@@ -1015,20 +1015,9 @@ class ActionPanel extends StatelessWidget {
 
   // Get enemy unit at position
   Unit? _getEnemyUnitAt(Position position) {
-    if (gameState.enemyFaction == null || gameState.enemyFaction!.units.isEmpty) {
-      return null;
-    }
-    
-    // Find any enemy unit at the selected position
-    final unitsAtPosition = gameState.enemyFaction!.units
-        .where((unit) => unit.position == position)
-        .toList();
-    
-    if (unitsAtPosition.isNotEmpty) {
-      return unitsAtPosition.first;
-    }
-    
-    return null;
+    final matches = gameState.units
+        .where((u) => u.position == position && u.ownerID != gameState.currentPlayerId);
+    return matches.isEmpty ? null : matches.first;
   }
   
   // Build enemy unit details when a tile with enemy unit is selected

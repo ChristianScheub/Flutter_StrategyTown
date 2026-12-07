@@ -16,6 +16,7 @@ enum ActionError {
   cannotFoundCity,
   cannotTrain,
   nothingToRepair,
+  nothingToAttack,
 }
 
 /// Outcome of applying a rule to a [GameState].

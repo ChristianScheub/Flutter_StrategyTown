@@ -15,5 +15,6 @@ ActionResult executeCommand(GameState state, GameCommand command) {
     TrainUnit c => TrainingRules.trainUnit(state, c.playerId, c.buildingId, c.unitType),
     UpgradeBuilding c => BuildRules.upgradeBuilding(state, c.playerId, c.buildingId),
     RepairWall c => BuildRules.repairWall(state, c.playerId, c.buildingId),
+    Attack c => CombatRules.attack(state, c.playerId, c.unitId, c.target),
   };
 }

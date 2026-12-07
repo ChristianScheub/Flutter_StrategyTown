@@ -51,6 +51,7 @@ class Archer extends MilitaryUnit {
         attackValue: 12,
         defenseValue: 4,
         maxHealth: 80,
+        attackRange: attackRange,
       ),
     );
   }

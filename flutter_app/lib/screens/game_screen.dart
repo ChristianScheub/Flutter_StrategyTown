@@ -259,8 +259,8 @@ class _GameScreenState extends ConsumerState<GameScreen> {
                   GameMap(
                     controller: _gameMapController, // Pass the controller to access GameMap methods
                     map: gameState.map,
-                    units: gameState.units,
-                    buildings: gameState.buildings,
+                    units: gameState.units.where((u) => u.ownerID == gameState.currentPlayerId).toList(),
+                    buildings: gameState.buildings.where((b) => b.ownerID == gameState.currentPlayerId).toList(),
                     cameraPosition: gameState.cameraPosition,
                     selectedUnitId: selection.selectedUnitId,
                     selectedBuildingId: selection.selectedBuildingId,
@@ -278,9 +278,9 @@ class _GameScreenState extends ConsumerState<GameScreen> {
                     onBuildingTap: (buildingId) {
                       ref.read(gameControllerProvider).selectBuilding(buildingId);
                     },
-                    // Pass enemy units and buildings if enemy faction exists
-                    enemyUnits: gameState.enemyFaction?.units,
-                    enemyBuildings: gameState.enemyFaction?.buildings,
+                    // Everything that belongs to another player is drawn as an opponent
+                    enemyUnits: gameState.units.where((u) => u.ownerID != gameState.currentPlayerId).toList(),
+                    enemyBuildings: gameState.buildings.where((b) => b.ownerID != gameState.currentPlayerId).toList(),
                   ),
                   
                   // Turn information overlay
@@ -296,7 +296,7 @@ class _GameScreenState extends ConsumerState<GameScreen> {
                       onJumpToFirstCity: () {
                         ref.read(gameControllerProvider).jumpToFirstCity();
                       },
-                      onJumpToEnemyHQ: gameState.enemyFaction?.headquarters != null 
+                      onJumpToEnemyHQ: gameState.buildings.any((b) => b.type == BuildingType.cityCenter && b.ownerID != gameState.currentPlayerId) 
                         ? () {
                           ref.read(gameControllerProvider).jumpToEnemyHeadquarters();
                         } 

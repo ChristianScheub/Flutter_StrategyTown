@@ -233,41 +233,10 @@ class GameController {
     _gameStateService.startNewGame();
   }
   
-  /// Baut ein Gebäude mit einer bestimmten Einheit
-  bool buildWithUnit(String unitId, BuildingType buildingType, Position position) {
-    try {
-      // Wähle die Einheit aus
-      selectUnit(unitId);
-      
-      // Wähle die Position aus
-      selectTile(position);
-      
-      // Wende die entsprechende spezialisierte Baumethode an
-      // Diese Methoden prüfen intern bereits, ob die gewählte Einheit vom korrekten Typ ist
-      switch (buildingType) {
-        case BuildingType.farm:
-          return buildFarm();
-        case BuildingType.lumberCamp:
-          return buildLumberCamp();
-        case BuildingType.mine:
-          return buildMine();
-        case BuildingType.barracks:
-          return buildBarracks();
-        case BuildingType.defensiveTower:
-          return buildDefensiveTower();
-        case BuildingType.wall:
-          return buildWall();
-        default:
-          // Für andere Gebäudetypen verwenden wir die allgemeine Methode
-          selectBuildingToBuild(buildingType);
-          return buildBuildingAtPosition(position);
-      }
-    } catch (e) {
-      print('Fehler beim Bauen des Gebäudes: $e');
-      return false;
-    }
-  }
-  
+  /// Builds with a specific unit at [position] (stateless, via commands).
+  bool buildWithUnit(String unitId, BuildingType buildingType, Position position) =>
+      _gameActionService.buildWithUnit(unitId, buildingType, position);
+
   /// Baut Farm mit einer spezifischen Farmer-Einheit
   bool buildFarmWithUnit(String unitId, Position position) {
     return buildWithUnit(unitId, BuildingType.farm, position);

@@ -1,0 +1,84 @@
+import '../models/buildings/building.dart';
+import '../models/buildings/wall.dart';
+import '../models/combat/combat_system.dart';
+import '../models/game/game_state.dart';
+import '../models/map/position.dart';
+import '../models/units/unit.dart';
+import '../services/score_service.dart';
+import 'action_result.dart';
+import 'rule_helpers.dart';
+
+/// Attacks between players. Targets are units and buildings of anyone else.
+class CombatRules {
+  CombatRules._();
+
+  static Unit? hostileUnitAt(GameState state, String playerId, Position pos) => state
+      .units
+      .where((u) => u.position == pos && u.ownerID != playerId)
+      .firstOrNull;
+
+  static Building? hostileBuildingAt(GameState state, String playerId, Position pos) =>
+      state.buildings
+          .where((b) => b.position == pos && b.ownerID != playerId)
+          .firstOrNull;
+
+  /// Whether [attacker] could attack [target] right now.
+  static bool canAttack(GameState state, Unit attacker, Position target) {
+    final cap = attacker.combatCapability;
+    if (cap == null || !attacker.canAct) return false;
+    if (!cap.canAttackAt(attacker.position, target)) return false;
+    return hostileUnitAt(state, attacker.ownerID, target) != null ||
+        hostileBuildingAt(state, attacker.ownerID, target) != null;
+  }
+
+  /// [unitId] attacks whatever hostile unit or building is at [target].
+  /// Units are attacked first; walls are damaged, other buildings are captured.
+  /// An attack uses up all remaining action points.
+  static ActionResult attack(
+      GameState state, String playerId, String unitId, Position target) {
+    final (unit, err) = RuleLookup.ownedUnit(state, playerId, unitId);
+    if (unit == null) return ActionResult.fail(state, err!);
+    if (unit.combatCapability == null) {
+      return ActionResult.fail(state, ActionError.wrongUnitType);
+    }
+    if (!unit.canAct) return ActionResult.fail(state, ActionError.cannotAct);
+    if (!unit.combatCapability!.canAttackAt(unit.position, target)) {
+      return ActionResult.fail(state, ActionError.outOfRange);
+    }
+
+    GameState next;
+    final defender = hostileUnitAt(state, playerId, target);
+    if (defender != null) {
+      next = CombatSystem.performAttack(state, unit, defender);
+    } else {
+      final building = hostileBuildingAt(state, playerId, target);
+      if (building == null) return ActionResult.fail(state, ActionError.nothingToAttack);
+      next = building is Wall
+          ? _damageWall(state, unit, building)
+          : _capture(state, building, playerId);
+    }
+    final spent = next.units
+        .map((u) => u.id == unit.id ? u.copyWith(actionsLeft: 0) : u)
+        .toList();
+    return ActionResult.ok(next.copyWith(units: spent));
+  }
+
+  static GameState _damageWall(GameState state, Unit attacker, Wall wall) {
+    final health = wall.currentHealth - attacker.combatCapability!.attackValue;
+    final buildings = health <= 0
+        ? state.buildings.where((b) => b.id != wall.id).toList()
+        : state.buildings
+            .map((b) => b.id == wall.id ? wall.copyWith(currentHealth: health) : b)
+            .toList();
+    return state.copyWith(buildings: buildings);
+  }
+
+  static GameState _capture(GameState state, Building building, String newOwner) {
+    final scored = ScoreService.handleBuildingCapture(state, building, newOwner);
+    return scored.copyWith(
+      buildings: scored.buildings
+          .map((b) => b.id == building.id ? b.copyWith(ownerID: newOwner) : b)
+          .toList(),
+    );
+  }
+}

@@ -1,0 +1,160 @@
+import '../../models/buildings/building.dart';
+import '../../models/map/position.dart';
+import '../../models/map/tile.dart';
+import '../../models/resource/resource.dart';
+import '../../models/units/unit.dart';
+import '../agent_session.dart';
+import 'ai_memory.dart';
+import 'ai_plan.dart';
+import 'ai_view.dart';
+import 'build_helper.dart';
+import 'map_scan.dart';
+
+/// Farmers, lumberjacks and miners: build the economy's buildings (which
+/// uses the worker up) and otherwise harvest resources from the map.
+class EconomyModule {
+  final AgentSession s;
+  final AiMemory mem;
+  final AiPlan plan;
+
+  EconomyModule(this.s, this.mem, this.plan);
+
+  static const _workerTypes = {UnitType.farmer, UnitType.lumberjack, UnitType.miner};
+
+  static BuildingType buildingFor(UnitType t) => switch (t) {
+        UnitType.farmer => BuildingType.farm,
+        UnitType.lumberjack => BuildingType.lumberCamp,
+        _ => BuildingType.mine,
+      };
+
+  int _target(BuildingType t) => switch (t) {
+        BuildingType.farm => plan.farmsTarget,
+        BuildingType.lumberCamp => plan.lumberTarget,
+        _ => plan.minesTarget,
+      };
+
+  void run() {
+    final ids = AiView(s.state, s.playerId)
+        .myUnits
+        .where((u) => _workerTypes.contains(u.type))
+        .map((u) => u.id)
+        .toList();
+    for (final id in ids) {
+      final unit = s.state.units.where((u) => u.id == id).firstOrNull;
+      if (unit == null || !unit.canAct) continue;
+      _work(unit);
+    }
+  }
+
+  void _work(Unit unit) {
+    final v = AiView(s.state, s.playerId);
+    final type = buildingFor(unit.type);
+    final cost = baseBuildingCosts[type] ?? const {};
+
+    if (!mem.builders.contains(unit.id)) {
+      final sameKind = v.unitsOf(unit.type).where((u) => mem.builders.contains(u.id)).length;
+      if (v.buildingCount(type) + sameKind < _target(type) && v.canAfford(cost)) {
+        mem.builders.add(unit.id);
+      }
+    }
+
+    if (mem.builders.contains(unit.id)) {
+      if (!v.canAfford(cost)) {
+        mem.builders.remove(unit.id);
+        mem.buildSites.remove(unit.id);
+      } else if (_buildTurn(unit, type, v)) {
+        return;
+      }
+    }
+
+    if (!_harvestTurn(unit, v)) {
+      // Nothing to harvest: put the worker to use building, even beyond the target.
+      final extraAllowed = v.buildingCount(type) < _target(type) * 2;
+      if (extraAllowed && v.canAfford(cost) && !mem.builders.contains(unit.id)) {
+        mem.builders.add(unit.id);
+        _buildTurn(unit, type, v);
+      }
+    }
+  }
+
+  /// Returns true if the unit spent its turn on building (or walking to a site).
+  bool _buildTurn(Unit unit, BuildingType type, AiView v) {
+    var site = mem.buildSites[unit.id];
+    final scan = MapScan(s.state);
+    if (site == null || !_siteStillValid(scan.tile(site), type)) {
+      site = _findSite(unit, type, v, scan);
+      if (site == null) {
+        mem.builders.remove(unit.id);
+        mem.buildSites.remove(unit.id);
+        return false;
+      }
+      mem.buildSites[unit.id] = site;
+    }
+    BuildHelper.goAndBuild(s, unit, type, site);
+    return true;
+  }
+
+  bool _siteStillValid(Tile t, BuildingType type) => switch (type) {
+        BuildingType.farm => t.canBuildFarm(),
+        BuildingType.lumberCamp => t.canBuildLumberCamp(),
+        _ => t.canBuildMine(),
+      };
+
+  Position? _findSite(Unit unit, BuildingType type, AiView v, MapScan scan) {
+    final city = v.nearestCity(unit.position) ?? v.myCities.firstOrNull;
+    if (city == null) return null;
+    final taken = mem.buildSites.values.toSet();
+
+    bool free(Tile t) => !taken.contains(t.position) && !scan.hostileUnitAt(t.position, s.playerId);
+
+    switch (type) {
+      case BuildingType.farm:
+        return scan.nearest(city.position, 9,
+            (t) => t.canBuildFarm() && t.resourceType == null && free(t),
+            minRadius: 2);
+      case BuildingType.lumberCamp:
+        return scan.nearest(city.position, 14, (t) => t.canBuildLumberCamp() && free(t));
+      default:
+        final wantIron = v.amount(ResourceType.iron) < 250;
+        final preferred = wantIron ? ResourceType.iron : ResourceType.stone;
+        return scan.nearest(city.position, 14,
+                (t) => t.canBuildMine() && t.resourceType == preferred && free(t)) ??
+            scan.nearest(city.position, 14, (t) => t.canBuildMine() && free(t));
+    }
+  }
+
+  /// Walk to the nearest suitable resource tile and harvest. Returns true if
+  /// the unit found something to do.
+  bool _harvestTurn(Unit unit, AiView v) {
+    final resource = switch (unit.type) {
+      UnitType.farmer => ResourceType.food,
+      UnitType.lumberjack => ResourceType.wood,
+      _ => v.amount(ResourceType.iron) < 250 ? ResourceType.iron : ResourceType.stone,
+    };
+    final scan = MapScan(s.state);
+    final target = scan.nearest(
+        unit.position,
+        12,
+        (t) =>
+            t.resourceType == resource &&
+            t.resourceAmount > 0 &&
+            t.isWalkable &&
+            !scan.hostileUnitAt(t.position, s.playerId));
+    if (target == null) return false;
+
+    final dist = unit.position.manhattanDistance(target);
+    if (dist > 0) {
+      if (dist <= unit.actionsLeft - 1) {
+        s.move(unit.id, target);
+      } else {
+        final step = scan.stepToward(unit, target);
+        if (step != null) s.move(unit.id, step);
+        return true;
+      }
+    }
+    for (var i = 0; i < 6; i++) {
+      if (!s.harvest(unit.id)) break;
+    }
+    return true;
+  }
+}
