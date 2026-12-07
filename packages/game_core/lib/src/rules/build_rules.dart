@@ -1,0 +1,205 @@
+import '../models/buildings/barracks.dart';
+import '../models/buildings/building.dart';
+import '../models/buildings/defensive_tower.dart';
+import '../models/buildings/farm.dart';
+import '../models/buildings/lumber_camp.dart';
+import '../models/buildings/mine.dart';
+import '../models/buildings/wall.dart';
+import '../models/game/game_state.dart';
+import '../models/map/position.dart';
+import '../models/map/tile.dart';
+import '../models/resource/resource.dart';
+import '../models/units/civilian/architect.dart';
+import '../models/units/civilian/farmer.dart';
+import '../models/units/civilian/lumberjack.dart';
+import '../models/units/civilian/miner.dart';
+import '../models/units/military/soldier.dart';
+import '../models/units/unit.dart';
+import '../models/units/unit_abilities.dart';
+import '../services/score_service.dart';
+import 'action_result.dart';
+import 'rule_helpers.dart';
+
+/// How a unit type builds a given building: which unit may do it, whether the
+/// unit is used up, and what the building looks like. One table instead of one
+/// method per building type.
+class _BuildSpec {
+  final bool Function(Unit) unitMatches;
+  final bool consumesUnit;
+  final int Function(Unit) actionCost;
+  final Building Function(Position, String ownerId, Tile tile) create;
+
+  const _BuildSpec({
+    required this.unitMatches,
+    required this.create,
+    this.consumesUnit = false,
+    required this.actionCost,
+  });
+}
+
+final Map<BuildingType, _BuildSpec> _buildSpecs = {
+  BuildingType.farm: _BuildSpec(
+    unitMatches: (u) => u is Farmer,
+    consumesUnit: true,
+    actionCost: (_) => 1,
+    create: (p, o, _) => Farm.create(p, ownerID: o),
+  ),
+  BuildingType.lumberCamp: _BuildSpec(
+    unitMatches: (u) => u is Lumberjack,
+    consumesUnit: true,
+    actionCost: (_) => 1,
+    create: (p, o, _) => LumberCamp.create(p, ownerID: o),
+  ),
+  BuildingType.mine: _BuildSpec(
+    unitMatches: (u) => u is Miner,
+    consumesUnit: true,
+    actionCost: (_) => 1,
+    create: (p, o, tile) => Mine.create(p,
+        isIronMine: tile.resourceType == ResourceType.iron, ownerID: o),
+  ),
+  BuildingType.barracks: _BuildSpec(
+    unitMatches: (u) => u is Commander,
+    actionCost: (_) => 2,
+    create: (p, o, _) => Barracks.create(p, ownerID: o),
+  ),
+  BuildingType.defensiveTower: _BuildSpec(
+    unitMatches: (u) => u is Architect,
+    actionCost: (u) => (u as Architect).getBuildActionCost(BuildingType.defensiveTower),
+    create: (p, o, _) => DefensiveTower.create(p, ownerID: o),
+  ),
+  BuildingType.wall: _BuildSpec(
+    unitMatches: (u) => u is Architect,
+    actionCost: (u) => (u as Architect).getBuildActionCost(BuildingType.wall),
+    create: (p, o, _) => Wall.create(p, ownerID: o),
+  ),
+};
+
+class BuildRules {
+  BuildRules._();
+
+  /// Building types that a specialised unit can build on its own tile.
+  static Iterable<BuildingType> get unitBuildableTypes => _buildSpecs.keys;
+
+  /// A settler founds a city on its tile and is used up.
+  static ActionResult foundCity(GameState state, String playerId, String unitId) {
+    final (unit, err) = RuleLookup.ownedUnit(state, playerId, unitId);
+    if (unit == null) return ActionResult.fail(state, err!);
+    if (!unit.canAct) return ActionResult.fail(state, ActionError.cannotAct);
+    if (unit is! SettlerCapable || !(unit as SettlerCapable).canFoundCity()) {
+      return ActionResult.fail(state, ActionError.cannotFoundCity);
+    }
+    final tile = state.map.getTile(unit.position);
+    if (!tile.canBuildOn) return ActionResult.fail(state, ActionError.cannotBuildHere);
+
+    final city = state.createBuilding(BuildingType.cityCenter, unit.position,
+        ownerID: unit.ownerID);
+    state.map.setTile(tile.copyWith(hasBuilding: true));
+    final next = state.copyWith(
+      units: state.units.where((u) => u.id != unit.id).toList(),
+      buildings: [...state.buildings, city],
+      selectedUnitId: null,
+    );
+    return ActionResult.ok(ScoreService.addCityFoundationPoints(next, unit.ownerID));
+  }
+
+  /// A specialised unit builds [type] on the tile it stands on.
+  static ActionResult buildWithUnit(
+      GameState state, String playerId, String unitId, BuildingType type) {
+    final spec = _buildSpecs[type];
+    if (spec == null) return ActionResult.fail(state, ActionError.cannotBuildHere);
+    final (unit, err) = RuleLookup.ownedUnit(state, playerId, unitId);
+    if (unit == null) return ActionResult.fail(state, err!);
+    if (!unit.canAct) return ActionResult.fail(state, ActionError.cannotAct);
+    if (!spec.unitMatches(unit)) return ActionResult.fail(state, ActionError.wrongUnitType);
+
+    final tile = state.map.getTile(unit.position);
+    if (!(unit as BuilderUnit).canBuild(type, tile)) {
+      return ActionResult.fail(state, ActionError.cannotBuildHere);
+    }
+    final cost = baseBuildingCosts[type] ?? {};
+    final resources = state.getPlayerResources(playerId);
+    if (!resources.hasEnoughMultiple(cost)) {
+      return ActionResult.fail(state, ActionError.notEnoughResources);
+    }
+
+    final building = spec.create(unit.position, playerId, tile);
+    state.map.setTile(tile.copyWith(hasBuilding: true));
+    final units = spec.consumesUnit
+        ? state.units.where((u) => u.id != unit.id).toList()
+        : state.units
+            .map((u) => u.id == unit.id
+                ? u.copyWith(actionsLeft: u.actionsLeft - spec.actionCost(unit))
+                : u)
+            .toList();
+    final paid = state.updatePlayerResources(playerId, resources.subtractMultiple(cost));
+    final next = paid.copyWith(
+      buildings: [...state.buildings, building],
+      units: units,
+      selectedUnitId: spec.consumesUnit ? null : state.selectedUnitId,
+    );
+    return ActionResult.ok(ScoreService.addBuildingUpgradePoints(next, building, playerId));
+  }
+
+  /// Places [type] at [position] without a builder unit (used by the
+  /// selection-based UI flow).
+  static ActionResult buildAt(
+      GameState state, String playerId, BuildingType type, Position position) {
+    final tile = state.map.getTile(position);
+    if (!tile.canBuildOn) return ActionResult.fail(state, ActionError.cannotBuildHere);
+
+    final enemyBuildings = state.enemyFaction?.buildings ?? [];
+    final probe = Building.create(type, position, ownerID: playerId);
+    if (!probe.isWithinSafeDistance(position, enemyBuildings)) {
+      return ActionResult.fail(state, ActionError.cannotBuildHere);
+    }
+    final cost = baseBuildingCosts[type] ?? {};
+    final resources = state.getPlayerResources(playerId);
+    if (!resources.hasEnoughMultiple(cost)) {
+      return ActionResult.fail(state, ActionError.notEnoughResources);
+    }
+    final building = state.createBuilding(type, position, ownerID: playerId);
+    state.map.setTile(tile.copyWith(hasBuilding: true));
+    final paid = state.updatePlayerResources(playerId, resources.subtractMultiple(cost));
+    final next = paid.copyWith(
+      buildings: [...state.buildings, building],
+      buildingToBuild: null,
+    );
+    return ActionResult.ok(ScoreService.addBuildingUpgradePoints(next, building, playerId));
+  }
+
+  static ActionResult upgradeBuilding(
+      GameState state, String playerId, String buildingId) {
+    final (building, err) = RuleLookup.ownedBuilding(state, playerId, buildingId);
+    if (building == null) return ActionResult.fail(state, err!);
+    final cost = building.getUpgradeCost();
+    final resources = state.getPlayerResources(playerId);
+    if (!resources.hasEnoughMultiple(cost)) {
+      return ActionResult.fail(state, ActionError.notEnoughResources);
+    }
+    final buildings =
+        state.buildings.map((b) => b.id == building.id ? b.upgrade() : b).toList();
+    final paid = state.updatePlayerResources(playerId, resources.subtractMultiple(cost));
+    return ActionResult.ok(ScoreService.addBuildingUpgradePoints(
+        paid.copyWith(buildings: buildings), building, playerId));
+  }
+
+  static ActionResult repairWall(
+      GameState state, String playerId, String buildingId) {
+    final (building, err) = RuleLookup.ownedBuilding(state, playerId, buildingId);
+    if (building == null) return ActionResult.fail(state, err!);
+    if (building is! Wall) return ActionResult.fail(state, ActionError.wrongUnitType);
+    final wall = building;
+    if (wall.currentHealth >= wall.maxHealth) {
+      return ActionResult.fail(state, ActionError.nothingToRepair);
+    }
+    final cost = wall.getRepairCost();
+    final resources = state.getPlayerResources(playerId);
+    if (!resources.hasEnoughMultiple(cost)) {
+      return ActionResult.fail(state, ActionError.notEnoughResources);
+    }
+    final buildings =
+        state.buildings.map((b) => b.id == wall.id ? wall.repair() : b).toList();
+    final paid = state.updatePlayerResources(playerId, resources.subtractMultiple(cost));
+    return ActionResult.ok(paid.copyWith(buildings: buildings));
+  }
+}

@@ -132,8 +132,7 @@ class GameController {
   
   /// Baut ein Gebäude an der Position (verwendet das aktuell ausgewählte Gebäude)
   bool buildBuildingAtPosition(Position position) {
-    _ref.read(gameStateProvider.notifier).buildBuilding(position);
-    return true;
+    return _ref.read(gameStateProvider.notifier).buildBuilding(position).ok;
   }
   
   /// Trainiert eine Einheit
@@ -143,8 +142,7 @@ class GameController {
   
   /// Allgemeine Trainings-Methode für UI
   bool trainUnitGeneric(UnitType unitType) {
-    _ref.read(gameStateProvider.notifier).trainUnit(unitType);
-    return true;
+    return _ref.read(gameStateProvider.notifier).trainUnit(unitType).ok;
   }
   
   /// Greift ein Ziel an
@@ -200,33 +198,27 @@ class GameController {
   
   /// Baut spezifische Gebäudetypen
   bool buildFarm() {
-    _ref.read(gameStateProvider.notifier).buildFarm();
-    return true;
+    return _ref.read(gameStateProvider.notifier).buildFarm().ok;
   }
   
   bool buildLumberCamp() {
-    _ref.read(gameStateProvider.notifier).buildLumberCamp();
-    return true;
+    return _ref.read(gameStateProvider.notifier).buildLumberCamp().ok;
   }
   
   bool buildMine() {
-    _ref.read(gameStateProvider.notifier).buildMine();
-    return true;
+    return _ref.read(gameStateProvider.notifier).buildMine().ok;
   }
   
   bool buildBarracks() {
-    _ref.read(gameStateProvider.notifier).buildBarracks();
-    return true;
+    return _ref.read(gameStateProvider.notifier).buildBarracks().ok;
   }
   
   bool buildDefensiveTower() {
-    _ref.read(gameStateProvider.notifier).buildDefensiveTower();
-    return true;
+    return _ref.read(gameStateProvider.notifier).buildDefensiveTower().ok;
   }
   
   bool buildWall() {
-    _ref.read(gameStateProvider.notifier).buildWall();
-    return true;
+    return _ref.read(gameStateProvider.notifier).buildWall().ok;
   }
   
   // === Game Management ===

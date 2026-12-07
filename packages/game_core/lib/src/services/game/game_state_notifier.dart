@@ -10,7 +10,7 @@ import 'package:game_core/src/services/game/unit_training_service.dart';
 import 'package:game_core/src/services/game/turn_service.dart';
 import 'package:game_core/src/services/game/camera_service.dart';
 import 'package:game_core/src/services/game/combat_service.dart';
-import 'package:game_core/src/services/score_service.dart';
+import 'package:game_core/src/rules/rules.dart';
 
 
 final gameStateProvider = StateNotifierProvider<GameStateNotifier, GameState>(
@@ -65,49 +65,26 @@ class GameStateNotifier extends StateNotifier<GameState> {
   void selectBuildingToBuild(BuildingType type) => _selectionService.selectBuildingToBuild(type);
   void selectUnitToTrain(UnitType type) => _selectionService.selectUnitToTrain(type);
   
-  void buildBuilding(Position position) => _buildingService.buildBuilding(position);
-  void trainUnit(UnitType unitType) => _unitTrainingService.trainUnit(unitType);
+  ActionResult buildBuilding(Position position) => _buildingService.buildBuilding(position);
+  ActionResult trainUnit(UnitType unitType) => _unitTrainingService.trainUnit(unitType);
+  ActionResult trainUnitIn(String buildingId, UnitType unitType) =>
+      _unitTrainingService.trainUnitIn(buildingId, unitType);
   
   void nextTurn() => _turnService.nextTurn();
   void attackEnemyTarget(Position targetPosition) => _combatService.attackEnemyTarget(targetPosition);
 
-  // Add missing specialized methods - delegate to services
-  void foundCity() {
-    final unit = state.selectedUnit;
-    if (unit == null || !(unit is SettlerCapable) || !unit.canAct) return;
-    
-    final settlerCapable = unit as SettlerCapable;
-    if (!settlerCapable.canFoundCity()) return;
-    
-    final tile = state.map.getTile(unit.position);
-    if (!tile.canBuildOn) return;
-    
-    final cityCenter = state.createBuilding(BuildingType.cityCenter, unit.position, ownerID: unit.ownerID);
-    final newTile = tile.copyWith(hasBuilding: true);
-    state.map.setTile(newTile);
-    
-    final newUnits = state.units.where((u) => u.id != unit.id).toList();
-    
-    updateState(ScoreService.addCityFoundationPoints(
-      state.copyWith(
-        units: newUnits,
-        buildings: [...state.buildings, cityCenter],
-        selectedUnitId: null,
-      ),
-      unit.ownerID
-    ));
-  }
+  // Actions delegate to the rule layer (see lib/src/rules) and return why they failed.
+  ActionResult foundCity() => _buildingService.foundCity();
+  ActionResult harvestResource() => _buildingService.harvestResource();
+  ActionResult upgradeBuilding() => _buildingService.upgradeBuilding();
+  ActionResult repairWall() => _buildingService.repairWall();
 
-  void harvestResource() => _buildingService.harvestResource();
-  void upgradeBuilding() => _buildingService.upgradeBuilding();
-  void repairWall() => _buildingService.repairWall();
-  
-  void buildFarm() => _buildingService.buildFarm();
-  void buildLumberCamp() => _buildingService.buildLumberCamp();
-  void buildMine() => _buildingService.buildMine();
-  void buildBarracks() => _buildingService.buildBarracks();
-  void buildDefensiveTower() => _buildingService.buildDefensiveTower();
-  void buildWall() => _buildingService.buildWall();
+  ActionResult buildFarm() => _buildingService.buildWithSelectedUnit(BuildingType.farm);
+  ActionResult buildLumberCamp() => _buildingService.buildWithSelectedUnit(BuildingType.lumberCamp);
+  ActionResult buildMine() => _buildingService.buildWithSelectedUnit(BuildingType.mine);
+  ActionResult buildBarracks() => _buildingService.buildWithSelectedUnit(BuildingType.barracks);
+  ActionResult buildDefensiveTower() => _buildingService.buildWithSelectedUnit(BuildingType.defensiveTower);
+  ActionResult buildWall() => _buildingService.buildWithSelectedUnit(BuildingType.wall);
 
   void selectUnitForDetails(String unitId) => _selectionService.selectUnitForDetails(unitId);
 }

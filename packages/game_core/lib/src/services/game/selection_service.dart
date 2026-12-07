@@ -1,6 +1,7 @@
 import 'package:game_core/src/models/buildings/building.dart';
 import 'package:game_core/src/models/map/position.dart';
 import 'package:game_core/src/models/units/unit.dart';
+import 'package:game_core/src/rules/rules.dart';
 import 'package:game_core/src/models/combat/combat_helper.dart';
 import 'package:game_core/src/services/game/base_game_service.dart';
 import 'package:game_core/src/services/game/game_state_notifier.dart';
@@ -73,11 +74,19 @@ class SelectionService extends BaseGameService {
   }
 
   void selectBuildingToBuild(BuildingType type) {
-    updateState(state.copyWith(buildingToBuild: type));
+    // copyWith clears the selection unless it is passed again, so keep it.
+    updateState(state.copyWith(
+      selectedUnitId: state.selectedUnitId,
+      buildingToBuild: type,
+    ));
   }
 
   void selectUnitToTrain(UnitType type) {
-    updateState(state.copyWith(unitToTrain: type));
+    // copyWith clears the selection unless it is passed again, so keep it.
+    updateState(state.copyWith(
+      selectedBuildingId: state.selectedBuildingId,
+      unitToTrain: type,
+    ));
   }
 
   void selectUnitForDetails(String unitId) {
@@ -102,24 +111,7 @@ class SelectionService extends BaseGameService {
 
   void _handleMovement(Position newPosition) {
     final unit = selectedUnit;
-    if (unit == null || !unit.canAct) return;
-
-    final tile = state.map.getTile(newPosition);
-    if (!tile.isWalkable) return;
-
-    final distance = unit.position.manhattanDistance(newPosition);
-    if (distance > unit.actionsLeft) return;
-
-    final newUnits = state.units.map((u) {
-      if (u.id == unit.id) {
-        return u.copyWith(
-          position: newPosition,
-          actionsLeft: u.actionsLeft - distance
-        );
-      }
-      return u;
-    }).toList();
-
-    updateState(state.copyWith(units: newUnits));
+    if (unit == null) return;
+    apply((s) => MovementRules.moveUnit(s, s.currentPlayerId, unit.id, newPosition));
   }
 }
