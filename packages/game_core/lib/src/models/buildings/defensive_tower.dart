@@ -110,24 +110,13 @@ class DefensiveTower extends Building implements DefensiveStructure {
     );
   }
 
-  /// Performs automatic tower attacks on enemy units in range
-  GameState performAutoAttack(GameState state, bool isEnemy) {
-    // Create virtual unit for attack
-    final virtualUnit = _createVirtualAttackUnit();
-    
-    // Get potential targets (either player or enemy units)
-    final targets = isEnemy ? state.units : (state.enemyFaction?.units ?? []);
-    
-    // Filter targets in range
-    final targetsInRange = targets.where((target) => 
-      target.position.manhattanDistance(position) <= attackRange
-    ).toList();
-    
-    if (targetsInRange.isEmpty) return state;
-    
-    // Attack the first target in range
-    // Der Parameter isEnemy bestimmt, ob der Turm dem Spieler oder der KI gehört
-    return CombatSystem.performAttack(state, virtualUnit, targetsInRange.first);
+  /// Fires at the first unit of another owner within range.
+  GameState performAutoAttack(GameState state) {
+    final target = state.units
+        .where((u) => u.ownerID != ownerID && u.position.manhattanDistance(position) <= attackRange)
+        .firstOrNull;
+    if (target == null) return state;
+    return CombatSystem.performAttack(state, _createVirtualAttackUnit(), target);
   }
 
   @override

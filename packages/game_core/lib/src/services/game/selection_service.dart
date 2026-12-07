@@ -1,6 +1,5 @@
 import 'package:game_core/src/commands/commands.dart';
 import 'package:game_core/src/models/buildings/building.dart';
-import 'package:game_core/src/models/combat/combat_helper.dart';
 import 'package:game_core/src/models/map/position.dart';
 import 'package:game_core/src/models/units/unit.dart';
 import 'package:game_core/src/rules/rules.dart';
@@ -25,9 +24,8 @@ class SelectionService extends BaseGameService {
   void selectTile(Position position) {
     final unit = selectedUnit;
     if (unit != null) {
-      if (state.enemyFaction != null &&
-          CombatHelper.canAttackEnemyAt(state, unit, position)) {
-        _handleAttack(unit, position);
+      if (CombatRules.canAttack(state, unit, position)) {
+        dispatch(Attack(state.currentPlayerId, unit.id, position));
         return;
       }
       if (MovementRules.isValidMove(state, unit, position)) {
@@ -46,9 +44,4 @@ class SelectionService extends BaseGameService {
 
   void selectUnitToTrain(UnitType type) =>
       setSelection(selection.withUnitToTrain(type));
-
-  void _handleAttack(Unit unit, Position target) {
-    updateState(CombatHelper.attackEnemyAt(state, unit, target));
-    setSelection(selection.prunedFor(state));
-  }
 }

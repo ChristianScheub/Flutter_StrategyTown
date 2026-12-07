@@ -96,13 +96,18 @@ class CameraService extends BaseGameService {
     }
   }
 
+  /// Jumps the camera to the nearest city that belongs to another player.
   void jumpToEnemyHeadquarters() {
-    if (state.enemyFaction?.headquarters == null) return;
-    
-    final headquartersPosition = state.enemyFaction!.headquarters!;
-    moveCamera(headquartersPosition);
-    _jumpCameraToPosition(headquartersPosition);
-    print('GameMap controller used to jump to enemy headquarters position: (${headquartersPosition.x}, ${headquartersPosition.y})');
+    final from = getFirstCityPosition() ?? state.cameraPosition;
+    final enemyCities = state.buildings
+        .where((b) => b.type == BuildingType.cityCenter && b.ownerID != state.currentPlayerId)
+        .toList();
+    if (enemyCities.isEmpty) return;
+    enemyCities.sort((a, b) =>
+        a.position.manhattanDistance(from).compareTo(b.position.manhattanDistance(from)));
+    final target = enemyCities.first.position;
+    moveCamera(target);
+    _jumpCameraToPosition(target);
   }
 
   void _selectBuilding(String buildingId) =>

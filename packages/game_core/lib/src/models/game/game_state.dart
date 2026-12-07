@@ -8,7 +8,6 @@ import '../buildings/lumber_camp.dart';
 import '../buildings/mine.dart';
 import '../buildings/wall.dart';
 import '../buildings/warehouse.dart';
-import '../enemy_faction.dart';
 import '../map/position.dart';
 import '../resource/resource.dart';
 import '../resource/resources_collection.dart';
@@ -28,7 +27,6 @@ class GameState extends Equatable {
   final ResourcesCollection resources; // Legacy: kept for main player resources
   final Position cameraPosition;
   final int turn;
-  final EnemyFaction? enemyFaction;
   final PlayerManager playerManager;
   final String currentPlayerId; // ADDED: Aktueller Spieler für Mehrspielerzüge
 
@@ -39,7 +37,6 @@ class GameState extends Equatable {
     required this.resources,
     required this.cameraPosition,
     required this.turn,
-    this.enemyFaction,
     required this.playerManager,
     this.currentPlayerId = '', // Leerer String als Default - wird erst beim Hinzufügen von Spielern gesetzt
   });
@@ -56,7 +53,6 @@ class GameState extends Equatable {
       resources: ResourcesCollection.initial(),
       cameraPosition: initialPosition,
       turn: 1,
-      enemyFaction: null,
       playerManager: PlayerManager.withDefaultPlayer(),
     );
   }
@@ -78,7 +74,6 @@ class GameState extends Equatable {
       resources: ResourcesCollection.initial(), // Legacy-Ressourcen für UI-Kompatibilität
       cameraPosition: initialPosition,
       turn: 1,
-      enemyFaction: null,
       playerManager: playerManager,
       currentPlayerId: '' // Wird beim Hinzufügen von Spielern gesetzt
     );
@@ -91,7 +86,6 @@ class GameState extends Equatable {
     ResourcesCollection? resources,
     Position? cameraPosition,
     int? turn,
-    EnemyFaction? enemyFaction,
     PlayerManager? playerManager,
     String? currentPlayerId,
   }) {
@@ -102,7 +96,6 @@ class GameState extends Equatable {
       resources: resources ?? this.resources,
       cameraPosition: cameraPosition ?? this.cameraPosition,
       turn: turn ?? this.turn,
-      enemyFaction: enemyFaction ?? this.enemyFaction,
       playerManager: playerManager ?? this.playerManager,
       currentPlayerId: currentPlayerId ?? this.currentPlayerId,
     );
@@ -396,7 +389,6 @@ class GameState extends Equatable {
       'resources': resources.toJson(),
       'cameraPosition': cameraPosition.toJson(),
       'turn': turn,
-      'enemyFaction': enemyFaction?.toJson(),
       'playerManager': playerManager.toJson(),
       'currentPlayerId': currentPlayerId,
     };
@@ -415,7 +407,6 @@ class GameState extends Equatable {
       resources: ResourcesCollection.fromJson(json['resources']),
       cameraPosition: Position.fromJson(json['cameraPosition']),
       turn: json['turn'],
-      enemyFaction: json['enemyFaction'] != null ? EnemyFaction.fromJson(json['enemyFaction']) : null,
       playerManager: json['playerManager'] != null 
           ? PlayerManager.fromJson(json['playerManager'])
           : PlayerManager.withDefaultPlayer(),
@@ -481,7 +472,6 @@ class GameState extends Equatable {
     resources,
     cameraPosition,
     turn,
-    enemyFaction,
     playerManager,
     currentPlayerId, // ADDED: Aktueller Spieler
   ];

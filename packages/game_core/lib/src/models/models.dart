@@ -25,6 +25,5 @@ export 'map/tile_map.dart';
 export 'resource/resource.dart';
 export 'resource/resources_collection.dart';
 
-export 'enemy_faction.dart';
 
 export 'game_rng.dart';

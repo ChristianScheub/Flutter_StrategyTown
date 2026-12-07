@@ -23,19 +23,51 @@ class TurnInfoPanel extends StatelessWidget {
   }
   
   // Konvertiert die interne Strategie-Bezeichnung in einen benutzerfreundlichen Text
-  String _getStrategyDescription(String strategy) {
-    switch (strategy) {
-      case 'recruit':
-        return 'Training Units';
-      case 'attack':
-        return 'Attacking';
-      case 'expand':
-        return 'Expanding Territory';
-      case 'build':
-        return 'Building';
-      default:
-        return 'Planning';
-    }
+  Widget _buildOpponentCard(Player opponent) {
+    final units = gameState.units.where((u) => u.ownerID == opponent.id).length;
+    final buildings = gameState.buildings.where((b) => b.ownerID == opponent.id);
+    final cities = buildings.where((b) => b.type == BuildingType.cityCenter).length;
+    final army = gameState.units
+        .where((u) => u.ownerID == opponent.id && u.isCombatUnit)
+        .length;
+    final eliminated = cities == 0 && units == 0;
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 4.0, horizontal: 8.0),
+      decoration: BoxDecoration(
+        color: Colors.red.withOpacity(0.1),
+        border: Border.all(color: Colors.red.shade800, width: 1),
+        borderRadius: BorderRadius.circular(4),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Expanded(
+                child: Text(
+                  'Opponent: ${opponent.name}',
+                  style: TextStyle(
+                    color: Colors.red.shade800,
+                    fontWeight: FontWeight.bold,
+                    fontSize: 12,
+                  ),
+                ),
+              ),
+              if (onJumpToEnemyHQ != null && cities > 0)
+                Icon(Icons.my_location, size: 12, color: Colors.red.shade800),
+            ],
+          ),
+          const SizedBox(height: 4),
+          Text(
+            eliminated
+                ? 'Eliminated'
+                : '$cities cities, $units units ($army fighters), ${buildings.length} buildings',
+            style: TextStyle(color: Colors.red.shade900, fontSize: 11),
+          ),
+        ],
+      ),
+    );
   }
 
   Widget _buildPlayerScores(BuildContext context) {
@@ -193,94 +225,15 @@ class TurnInfoPanel extends StatelessWidget {
             ),
           ),
           
-          if (gameState.enemyFaction != null) ...[
+          for (final opponent in gameState.playerManager.allPlayers
+              .where((p) => p.id != gameState.currentPlayerId)) ...[
             const SizedBox(height: 8),
             GestureDetector(
               onTap: onJumpToEnemyHQ,
-              child: Container(
-                padding: const EdgeInsets.symmetric(vertical: 4.0, horizontal: 8.0),
-                decoration: BoxDecoration(
-                  color: Colors.red.withOpacity(0.1),
-                  border: Border.all(color: Colors.red.shade800, width: 1),
-                  borderRadius: BorderRadius.circular(4),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Expanded(
-                          child: Text(
-                            'Enemy Civilization: ${gameState.enemyFaction!.name}',
-                            style: TextStyle(
-                              color: Colors.red.shade800,
-                              fontWeight: FontWeight.bold,
-                              fontSize: 12,
-                            ),
-                          ),
-                        ),
-                        if (onJumpToEnemyHQ != null)
-                          Icon(
-                            Icons.my_location,
-                            size: 12,
-                            color: Colors.red.shade800,
-                          ),
-                      ],
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      'Forces: ${gameState.enemyFaction!.units.length} units, ${gameState.enemyFaction!.buildings.length} buildings',
-                      style: TextStyle(
-                        color: Colors.red.shade900,
-                        fontSize: 11,
-                      ),
-                    ),
-                    if (gameState.enemyFaction!.currentStrategy != null) ...[
-                      const SizedBox(height: 2),
-                      Row(
-                        children: [
-                          Icon(
-                            Icons.psychology,
-                            size: 12,
-                            color: Colors.red.shade900,
-                          ),
-                          const SizedBox(width: 4),
-                          Text(
-                            _getStrategyDescription(gameState.enemyFaction!.currentStrategy!),
-                            style: TextStyle(
-                              color: Colors.red.shade900,
-                              fontSize: 11,
-                              fontStyle: FontStyle.italic,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          Icons.warning_amber,
-                          size: 12,
-                          color: Colors.red.shade900,
-                        ),
-                        const SizedBox(width: 4),
-                        Text(
-                          'Threat: ${gameState.enemyFaction!.aggressiveness}/10',
-                          style: TextStyle(
-                            color: Colors.red.shade900,
-                            fontSize: 11,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
+              child: _buildOpponentCard(opponent),
             ),
           ],
-          
+
           const SizedBox(height: 12),
           Container(
             width: double.infinity,

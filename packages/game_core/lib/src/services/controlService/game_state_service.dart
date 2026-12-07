@@ -61,11 +61,6 @@ class GameStateService {
       }
     }
     
-    // Füge auch Legacy enemyFaction hinzu, falls vorhanden
-    if (currentState.enemyFaction != null) {
-      allUnits.addAll(currentState.enemyFaction!.units);
-    }
-    
     return allUnits;
   }
 
@@ -84,11 +79,6 @@ class GameStateService {
       if (playerId != currentPlayer) {
         allBuildings.addAll(currentState.getBuildingsByOwner(playerId));
       }
-    }
-    
-    // Füge auch Legacy enemyFaction hinzu, falls vorhanden
-    if (currentState.enemyFaction != null) {
-      allBuildings.addAll(currentState.enemyFaction!.buildings);
     }
     
     return allBuildings;
@@ -222,8 +212,7 @@ class GameStateService {
   
   /// Startet ein neues Spiel
   void startNewGame() {
-    final newState = GameState.empty(); // Verwende leeres Spiel ohne Legacy-Player
-    _gameNotifier.updateState(newState);
+    _gameNotifier.startNewGame();
   }
 
 }
