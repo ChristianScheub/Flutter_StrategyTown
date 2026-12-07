@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../services/game/game_state_notifier.dart' show gameMapControllerProvider;
-import '../services/game_service.dart' as app_service;  // Add prefix to local game service
 import '../widgets/unified_action_panel.dart';
 import '../widgets/game_map.dart';
 import '../widgets/resource_panel.dart';
@@ -132,7 +131,7 @@ class _GameScreenState extends ConsumerState<GameScreen> {
                           final gameState = await SaveGameService.loadGame(quickSave['key']);
                           if (gameState != null) {
                             // Update the game state - use prefixed provider
-                            ref.read(app_service.gameServiceProvider.notifier).loadGameState(gameState);
+                            ref.read(gameStateProvider.notifier).loadGameState(gameState);
                             if (mounted) {
                               ScaffoldMessenger.of(context).showSnackBar(
                                 const SnackBar(content: Text('Quick save loaded')),

@@ -1,6 +1,5 @@
 // Services Export File
 export 'score_service.dart';
-export 'game_service.dart';
 
 export 'ai/ai_service.dart';
 export 'ai/ai_strategy_engine.dart';

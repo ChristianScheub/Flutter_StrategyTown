@@ -82,7 +82,7 @@ class _SaveLoadDialogState extends ConsumerState<SaveLoadDialog> {
   }
   
   Future<void> _saveGame() async {
-    final gameState = ref.read(gameServiceProvider);
+    final gameState = ref.read(gameStateProvider);
     final success = await SaveGameService.saveGame(
       gameState,
       name: _saveNameController.text.isNotEmpty 
@@ -113,7 +113,7 @@ class _SaveLoadDialogState extends ConsumerState<SaveLoadDialog> {
     
     if (gameState != null) {
       // Update the game state
-      ref.read(gameServiceProvider.notifier).loadGameState(gameState);
+      ref.read(gameStateProvider.notifier).loadGameState(gameState);
       
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
