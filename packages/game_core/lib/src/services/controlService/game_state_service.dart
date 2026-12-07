@@ -1,3 +1,4 @@
+import 'package:game_core/src/services/game/selection.dart';
 import 'package:riverpod/riverpod.dart';
 import 'package:game_core/src/models/game/game_state.dart';
 import 'package:game_core/src/models/buildings/building.dart';
@@ -177,12 +178,12 @@ class GameStateService {
   
   /// Holt die aktuell ausgewählte Einheit
   Unit? getSelectedUnit() {
-    return currentState.selectedUnit;
+    return ResolvedSelection(_ref.read(selectionProvider), currentState).selectedUnit;
   }
   
   /// Holt das aktuell ausgewählte Gebäude
   Building? getSelectedBuilding() {
-    return currentState.selectedBuilding;
+    return ResolvedSelection(_ref.read(selectionProvider), currentState).selectedBuilding;
   }
   
   /// Prüft ob eine bestimmte Ressourcenmenge verfügbar ist

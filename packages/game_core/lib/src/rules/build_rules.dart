@@ -93,11 +93,10 @@ class BuildRules {
 
     final city = state.createBuilding(BuildingType.cityCenter, unit.position,
         ownerID: unit.ownerID);
-    state.map.setTile(tile.copyWith(hasBuilding: true));
     final next = state.copyWith(
+      map: state.map.withTile(tile.copyWith(hasBuilding: true)),
       units: state.units.where((u) => u.id != unit.id).toList(),
       buildings: [...state.buildings, city],
-      selectedUnitId: null,
     );
     return ActionResult.ok(ScoreService.addCityFoundationPoints(next, unit.ownerID));
   }
@@ -123,7 +122,6 @@ class BuildRules {
     }
 
     final building = spec.create(unit.position, playerId, tile);
-    state.map.setTile(tile.copyWith(hasBuilding: true));
     final units = spec.consumesUnit
         ? state.units.where((u) => u.id != unit.id).toList()
         : state.units
@@ -133,9 +131,9 @@ class BuildRules {
             .toList();
     final paid = state.updatePlayerResources(playerId, resources.subtractMultiple(cost));
     final next = paid.copyWith(
+      map: state.map.withTile(tile.copyWith(hasBuilding: true)),
       buildings: [...state.buildings, building],
       units: units,
-      selectedUnitId: spec.consumesUnit ? null : state.selectedUnitId,
     );
     return ActionResult.ok(ScoreService.addBuildingUpgradePoints(next, building, playerId));
   }
@@ -158,11 +156,10 @@ class BuildRules {
       return ActionResult.fail(state, ActionError.notEnoughResources);
     }
     final building = state.createBuilding(type, position, ownerID: playerId);
-    state.map.setTile(tile.copyWith(hasBuilding: true));
     final paid = state.updatePlayerResources(playerId, resources.subtractMultiple(cost));
     final next = paid.copyWith(
+      map: state.map.withTile(tile.copyWith(hasBuilding: true)),
       buildings: [...state.buildings, building],
-      buildingToBuild: null,
     );
     return ActionResult.ok(ScoreService.addBuildingUpgradePoints(next, building, playerId));
   }

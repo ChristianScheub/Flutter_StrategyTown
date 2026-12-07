@@ -3,6 +3,7 @@ import 'package:game_core/game_core.dart';
 
 class ActionPanel extends StatelessWidget {
   final GameState gameState;
+  final ResolvedSelection selection;
   final VoidCallback onFoundCity;
   final Function(BuildingType) onBuildingSelect;
   final Function(UnitType) onUnitSelect;
@@ -22,6 +23,7 @@ class ActionPanel extends StatelessWidget {
   const ActionPanel({
     super.key,
     required this.gameState,
+    required this.selection,
     required this.onFoundCity,
     required this.onBuildingSelect,
     required this.onUnitSelect,
@@ -64,9 +66,9 @@ class ActionPanel extends StatelessWidget {
                   style: Theme.of(context).textTheme.titleMedium,
                 ),
               ),
-              if (gameState.selectedUnitId != null ||
-                  gameState.selectedBuildingId != null ||
-                  gameState.selectedTilePosition != null)
+              if (selection.selectedUnitId != null ||
+                  selection.selectedBuildingId != null ||
+                  selection.selectedTilePosition != null)
                 IconButton(
                   icon: const Icon(Icons.close),
                   onPressed: onClearSelection,
@@ -81,17 +83,17 @@ class ActionPanel extends StatelessWidget {
   }
 
   String _getActionPanelTitle() {
-    if (gameState.selectedUnitId != null) {
-      final unit = gameState.selectedUnit!;
+    if (selection.selectedUnitId != null) {
+      final unit = selection.selectedUnit!;
       return 'Selected: ${unit.displayName} (Actions: ${unit.actionsLeft}/${unit.maxActions})';
-    } else if (gameState.selectedBuildingId != null) {
-      final building = gameState.selectedBuilding!;
+    } else if (selection.selectedBuildingId != null) {
+      final building = selection.selectedBuilding!;
       return 'Selected: ${building.displayName} (Level ${building.level})';
-    } else if (gameState.selectedTilePosition != null) {
-      final tile = gameState.selectedTile!;
+    } else if (selection.selectedTilePosition != null) {
+      final tile = selection.selectedTile!;
       return 'Selected Tile: (${tile.position.x}, ${tile.position.y})';
-    } else if (gameState.buildingToBuild != null) {
-      switch (gameState.buildingToBuild!) {
+    } else if (selection.buildingToBuild != null) {
+      switch (selection.buildingToBuild!) {
         case BuildingType.cityCenter:
           return 'Building: City Center';
         case BuildingType.farm:
@@ -115,13 +117,13 @@ class ActionPanel extends StatelessWidget {
   }
 
   Widget _buildActionContent(BuildContext context) {
-    if (gameState.selectedUnitId != null) {
+    if (selection.selectedUnitId != null) {
       return _buildUnitActions(context);
-    } else if (gameState.selectedBuildingId != null) {
+    } else if (selection.selectedBuildingId != null) {
       return _buildBuildingActions(context);
-    } else if (gameState.selectedTilePosition != null) {
+    } else if (selection.selectedTilePosition != null) {
       return _buildTileActions(context);
-    } else if (gameState.buildingToBuild != null) {
+    } else if (selection.buildingToBuild != null) {
       return _buildBuildingPlacementInfo(context);
     } else {
       return _buildGeneralActions(context);
@@ -129,7 +131,7 @@ class ActionPanel extends StatelessWidget {
   }
 
   Widget _buildUnitActions(BuildContext context) {
-    final unit = gameState.selectedUnit!;
+    final unit = selection.selectedUnit!;
     final actions = <Widget>[];
 
     // Display combat stats if the unit is a combat unit
@@ -359,7 +361,7 @@ class ActionPanel extends StatelessWidget {
   }
 
   Widget _buildBuildingActions(BuildContext context) {
-    final building = gameState.selectedBuilding!;
+    final building = selection.selectedBuilding!;
     
     if (building.type == BuildingType.cityCenter) {
       final cityCenter = building as CityCenter;
@@ -485,8 +487,8 @@ class ActionPanel extends StatelessWidget {
   }
 
   Widget _buildTileActions(BuildContext context) {
-    final tile = gameState.selectedTile!;
-    final position = gameState.selectedTilePosition!;
+    final tile = selection.selectedTile!;
+    final position = selection.selectedTilePosition!;
     
     // Check if there's an enemy unit at this position
     final enemyUnit = _getEnemyUnitAt(position);
@@ -549,7 +551,7 @@ class ActionPanel extends StatelessWidget {
   }
 
   Widget _buildBuildingPlacementInfo(BuildContext context) {
-    final buildingType = gameState.buildingToBuild!;
+    final buildingType = selection.buildingToBuild!;
     final costs = baseBuildingCosts[buildingType] ?? {};
     
     return Column(
@@ -594,10 +596,10 @@ class ActionPanel extends StatelessWidget {
           }).toList(),
         ),
         const SizedBox(height: 12),
-        if (gameState.selectedTilePosition != null)
+        if (selection.selectedTilePosition != null)
           ElevatedButton.icon(
-            onPressed: gameState.selectedTile!.canBuildOn 
-                ? () => onBuild(gameState.selectedTilePosition!)
+            onPressed: selection.selectedTile!.canBuildOn 
+                ? () => onBuild(selection.selectedTilePosition!)
                 : null,
             icon: Text(_getBuildingEmoji(buildingType)),
             label: const Text('Build Here'),

@@ -1,117 +1,54 @@
+import 'package:game_core/src/commands/commands.dart';
 import 'package:game_core/src/models/buildings/building.dart';
+import 'package:game_core/src/models/combat/combat_helper.dart';
 import 'package:game_core/src/models/map/position.dart';
 import 'package:game_core/src/models/units/unit.dart';
 import 'package:game_core/src/rules/rules.dart';
-import 'package:game_core/src/models/combat/combat_helper.dart';
 import 'package:game_core/src/services/game/base_game_service.dart';
 import 'package:game_core/src/services/game/game_state_notifier.dart';
+import 'package:game_core/src/services/game/selection.dart';
 
+/// Translates UI-style interaction (pick a unit, tap a tile) into selection
+/// changes and rule calls.
 class SelectionService extends BaseGameService {
   SelectionService(GameStateNotifier notifier) : super(notifier);
 
-  void selectUnit(String unitId) {
-    updateState(state.copyWith(
-      selectedUnitId: unitId,
-      selectedBuildingId: null,
-      selectedTilePosition: null,
-      buildingToBuild: null,
-      unitToTrain: null,
-    ));
-  }
+  void selectUnit(String unitId) => setSelection(Selection.none.withUnit(unitId));
 
-  void selectBuilding(String buildingId) {
-    updateState(state.copyWith(
-      selectedUnitId: null,
-      selectedBuildingId: buildingId,
-      selectedTilePosition: null,
-      buildingToBuild: null,
-      unitToTrain: null,
-    ));
-  }
+  void selectBuilding(String buildingId) =>
+      setSelection(Selection.none.withBuilding(buildingId));
 
+  void selectUnitForDetails(String unitId) => selectUnit(unitId);
+
+  /// With a unit selected, tapping a tile attacks or moves; otherwise it
+  /// selects the tile.
   void selectTile(Position position) {
-    // Check if we should attack or move
-    if (state.selectedUnitId != null && selectedUnit != null) {
-      final selectedUnit = this.selectedUnit!;
-      
-      // Check for enemy attack
-      if (state.enemyFaction != null && 
-          CombatHelper.canAttackEnemyAt(state, selectedUnit, position)) {
-        _handleAttack(position);
-        return;
-      }
-      
-      // Check for movement
-      if (state.isValidMovePosition(position)) {
-        _handleMovement(position);
-        return;
-      }
-      
-      // Keep unit selected if clicking on its own position
-      if (selectedUnit.position == position) {
-        return;
-      }
-    }
-
-    // Default tile selection
-    updateState(state.copyWith(
-      selectedTilePosition: position,
-      selectedUnitId: null,
-      selectedBuildingId: null,
-      buildingToBuild: null,
-      unitToTrain: null,
-    ));
-  }
-
-  void clearSelection() {
-    updateState(state.copyWith(
-      selectedUnitId: null,
-      selectedBuildingId: null,
-      selectedTilePosition: null,
-      buildingToBuild: null,
-      unitToTrain: null,
-    ));
-  }
-
-  void selectBuildingToBuild(BuildingType type) {
-    // copyWith clears the selection unless it is passed again, so keep it.
-    updateState(state.copyWith(
-      selectedUnitId: state.selectedUnitId,
-      buildingToBuild: type,
-    ));
-  }
-
-  void selectUnitToTrain(UnitType type) {
-    // copyWith clears the selection unless it is passed again, so keep it.
-    updateState(state.copyWith(
-      selectedBuildingId: state.selectedBuildingId,
-      unitToTrain: type,
-    ));
-  }
-
-  void selectUnitForDetails(String unitId) {
-    updateState(state.copyWith(
-      selectedUnitId: unitId,
-      selectedBuildingId: null,
-      selectedTilePosition: null,
-      buildingToBuild: null,
-      unitToTrain: null,
-    ));
-  }
-
-  void _handleAttack(Position targetPosition) {
     final unit = selectedUnit;
-    if (unit == null || !CombatHelper.canAttackEnemyAt(state, unit, targetPosition)) {
-      return;
+    if (unit != null) {
+      if (state.enemyFaction != null &&
+          CombatHelper.canAttackEnemyAt(state, unit, position)) {
+        _handleAttack(unit, position);
+        return;
+      }
+      if (MovementRules.isValidMove(state, unit, position)) {
+        dispatch(MoveUnit(state.currentPlayerId, unit.id, position));
+        return;
+      }
+      if (unit.position == position) return;
     }
-    
-    final updatedState = CombatHelper.attackEnemyAt(state, unit, targetPosition);
-    updateState(updatedState);
+    setSelection(Selection.none.withTile(position));
   }
 
-  void _handleMovement(Position newPosition) {
-    final unit = selectedUnit;
-    if (unit == null) return;
-    apply((s) => MovementRules.moveUnit(s, s.currentPlayerId, unit.id, newPosition));
+  void clearSelection() => setSelection(Selection.none);
+
+  void selectBuildingToBuild(BuildingType type) =>
+      setSelection(selection.withBuildingToBuild(type));
+
+  void selectUnitToTrain(UnitType type) =>
+      setSelection(selection.withUnitToTrain(type));
+
+  void _handleAttack(Unit unit, Position target) {
+    updateState(CombatHelper.attackEnemyAt(state, unit, target));
+    setSelection(selection.prunedFor(state));
   }
 }

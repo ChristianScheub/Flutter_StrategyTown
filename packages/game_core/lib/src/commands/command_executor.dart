@@ -1,0 +1,19 @@
+import '../models/game/game_state.dart';
+import '../rules/rules.dart';
+import 'game_command.dart';
+
+/// The single place where commands become rule calls. Everything that changes
+/// the game (UI, REST, AI) goes through here.
+ActionResult executeCommand(GameState state, GameCommand command) {
+  return switch (command) {
+    MoveUnit c => MovementRules.moveUnit(state, c.playerId, c.unitId, c.target),
+    FoundCity c => BuildRules.foundCity(state, c.playerId, c.unitId),
+    BuildWithUnit c =>
+      BuildRules.buildWithUnit(state, c.playerId, c.unitId, c.buildingType),
+    BuildAt c => BuildRules.buildAt(state, c.playerId, c.buildingType, c.position),
+    Harvest c => HarvestRules.harvest(state, c.playerId, c.unitId),
+    TrainUnit c => TrainingRules.trainUnit(state, c.playerId, c.buildingId, c.unitType),
+    UpgradeBuilding c => BuildRules.upgradeBuilding(state, c.playerId, c.buildingId),
+    RepairWall c => BuildRules.repairWall(state, c.playerId, c.buildingId),
+  };
+}

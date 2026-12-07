@@ -136,7 +136,7 @@ class AIBuildStrategy {
       
       // Position als bebaut markieren
       final tile = state.map.getTile(buildPosition);
-      state.map.setTile(tile.copyWith(hasBuilding: true));
+      state = state.copyWith(map: state.map.withTile(tile.copyWith(hasBuilding: true)));
       
       // Ressourcen aktualisieren
       final newResources = faction.resources.subtractMultiple(buildingCost);

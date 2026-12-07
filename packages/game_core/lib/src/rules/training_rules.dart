@@ -31,10 +31,9 @@ class TrainingRules {
       if (entry.value > 0) paid = paid.subtract(entry.key, entry.value);
     }
     final unit = UnitFactory.createUnit(unitType, building.position, ownerID: playerId);
-    final next = state.updatePlayerResources(playerId, paid).copyWith(
-          units: [...state.units, unit],
-          unitToTrain: null,
-        );
+    final next = state
+        .updatePlayerResources(playerId, paid)
+        .copyWith(units: [...state.units, unit]);
     return ActionResult.ok(ScoreService.addUnitTrainingPoints(next, playerId));
   }
 }

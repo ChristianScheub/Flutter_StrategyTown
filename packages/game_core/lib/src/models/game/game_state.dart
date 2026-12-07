@@ -28,11 +28,6 @@ class GameState extends Equatable {
   final ResourcesCollection resources; // Legacy: kept for main player resources
   final Position cameraPosition;
   final int turn;
-  final String? selectedUnitId;
-  final String? selectedBuildingId;
-  final Position? selectedTilePosition;
-  final BuildingType? buildingToBuild;
-  final UnitType? unitToTrain;
   final EnemyFaction? enemyFaction;
   final PlayerManager playerManager;
   final String currentPlayerId; // ADDED: Aktueller Spieler für Mehrspielerzüge
@@ -44,11 +39,6 @@ class GameState extends Equatable {
     required this.resources,
     required this.cameraPosition,
     required this.turn,
-    this.selectedUnitId,
-    this.selectedBuildingId,
-    this.selectedTilePosition,
-    this.buildingToBuild,
-    this.unitToTrain,
     this.enemyFaction,
     required this.playerManager,
     this.currentPlayerId = '', // Leerer String als Default - wird erst beim Hinzufügen von Spielern gesetzt
@@ -101,11 +91,6 @@ class GameState extends Equatable {
     ResourcesCollection? resources,
     Position? cameraPosition,
     int? turn,
-    String? selectedUnitId,
-    String? selectedBuildingId,
-    Position? selectedTilePosition,
-    BuildingType? buildingToBuild,
-    UnitType? unitToTrain,
     EnemyFaction? enemyFaction,
     PlayerManager? playerManager,
     String? currentPlayerId,
@@ -117,11 +102,6 @@ class GameState extends Equatable {
       resources: resources ?? this.resources,
       cameraPosition: cameraPosition ?? this.cameraPosition,
       turn: turn ?? this.turn,
-      selectedUnitId: selectedUnitId,
-      selectedBuildingId: selectedBuildingId,
-      selectedTilePosition: selectedTilePosition,
-      buildingToBuild: buildingToBuild,
-      unitToTrain: unitToTrain,
       enemyFaction: enemyFaction ?? this.enemyFaction,
       playerManager: playerManager ?? this.playerManager,
       currentPlayerId: currentPlayerId ?? this.currentPlayerId,
@@ -212,82 +192,6 @@ class GameState extends Equatable {
   ResourcesCollection get currentPlayerResources => 
       currentPlayerId.isNotEmpty ? getPlayerResources(currentPlayerId) : ResourcesCollection.initial();
 
-  // Get selected unit
-  Unit? get selectedUnit {
-    if (selectedUnitId == null) return null;
-    try {
-      return units.firstWhere(
-        (unit) => unit.id == selectedUnitId,
-      );
-    } catch (e) {
-      return null;
-    }
-  }
-
-  // Get selected building
-  Building? get selectedBuilding {
-    if (selectedBuildingId == null) return null;
-    try {
-      return buildings.firstWhere(
-        (building) => building.id == selectedBuildingId,
-      );
-    } catch (e) {
-      return null;
-    }
-  }
-
-  // Get selected tile
-  Tile? get selectedTile {
-    if (selectedTilePosition == null) return null;
-    return map.getTile(selectedTilePosition!);
-  }
-
-  // Check if a position is valid for movement
-  bool isValidMovePosition(Position position) {
-    final tile = map.getTile(position);
-    if (!tile.isWalkable) return false;
-    
-    // Check if unit can move there based on actionsLeft
-    final unit = selectedUnit;
-    if (unit == null) return false;
-    
-    // Wenn die Einheit auf ihrer eigenen Position ist, ist dies gültig
-    if (unit.position == position) return true;
-    
-    // Check if position is within movement range (based on actionsLeft)
-    final distance = unit.position.manhattanDistance(position);
-    return distance > 0 && distance <= unit.actionsLeft;
-  }
-
-  // Gibt alle gültigen Bewegungspositionen für die ausgewählte Einheit zurück
-  List<Position> getValidMovePositions() {
-    final unit = selectedUnit;
-    if (unit == null || !unit.canAct) return [];
-    
-    final validPositions = <Position>[];
-    final range = unit.actionsLeft;
-    
-    // Überprüfe alle Positionen im Umkreis der Reichweite
-    for (int dx = -range; dx <= range; dx++) {
-      for (int dy = -range; dy <= range; dy++) {
-        // Überspringen, wenn die Manhattan-Distanz außerhalb der Reichweite liegt
-        if (dx.abs() + dy.abs() > range) continue;
-        
-        final newPosition = Position(x: unit.position.x + dx, y: unit.position.y + dy);
-        
-        // Überspringe die aktuelle Position der Einheit
-        if (newPosition == unit.position) continue;
-        
-        final tile = map.getTile(newPosition);
-        if (tile.isWalkable) {
-          validPositions.add(newPosition);
-        }
-      }
-    }
-    
-    return validPositions;
-  }
-
   // Next turn
   GameState nextTurn() {
     // Process end of turn effects for each player
@@ -306,11 +210,6 @@ class GameState extends Equatable {
     return newState.copyWith(
       units: newUnits,
       turn: turn + 1,
-      selectedUnitId: null,
-      selectedBuildingId: null,
-      selectedTilePosition: null,
-      buildingToBuild: null,
-      unitToTrain: null,
       // Remove automatic player switching
       // currentPlayerId: _nextPlayerId(),
     );
@@ -582,11 +481,6 @@ class GameState extends Equatable {
     resources,
     cameraPosition,
     turn,
-    selectedUnitId,
-    selectedBuildingId,
-    selectedTilePosition,
-    buildingToBuild,
-    unitToTrain,
     enemyFaction,
     playerManager,
     currentPlayerId, // ADDED: Aktueller Spieler

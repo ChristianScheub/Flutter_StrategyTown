@@ -1,3 +1,4 @@
+import 'package:game_core/src/services/game/selection.dart';
 import 'package:riverpod/riverpod.dart';
 import 'package:game_core/src/models/buildings/building.dart';
 import 'package:game_core/src/models/map/position.dart';
@@ -104,25 +105,10 @@ class CameraService extends BaseGameService {
     print('GameMap controller used to jump to enemy headquarters position: (${headquartersPosition.x}, ${headquartersPosition.y})');
   }
 
-  void _selectBuilding(String buildingId) {
-    updateState(state.copyWith(
-      selectedUnitId: null,
-      selectedBuildingId: buildingId,
-      selectedTilePosition: null,
-      buildingToBuild: null,
-      unitToTrain: null,
-    ));
-  }
+  void _selectBuilding(String buildingId) =>
+      setSelection(Selection.none.withBuilding(buildingId));
 
-  void _selectUnit(String unitId) {
-    updateState(state.copyWith(
-      selectedUnitId: unitId,
-      selectedBuildingId: null,
-      selectedTilePosition: null,
-      buildingToBuild: null,
-      unitToTrain: null,
-    ));
-  }
+  void _selectUnit(String unitId) => setSelection(Selection.none.withUnit(unitId));
 
   void _jumpCameraToPosition(Position position) {
     final controller = _ref.read(gameMapControllerProvider);
