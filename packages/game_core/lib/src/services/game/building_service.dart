@@ -12,9 +12,11 @@ class BuildingService extends BaseGameService {
   BuildingService(GameStateNotifier notifier) : super(notifier);
 
   ActionResult buildBuilding(Position position) {
-    final type = state.buildingToBuild;
+    final type = selection.buildingToBuild;
     if (type == null) return ActionResult.fail(state, ActionError.cannotBuildHere);
-    return apply((s) => BuildRules.buildAt(s, s.currentPlayerId, type, position));
+    final result = apply((s) => BuildRules.buildAt(s, s.currentPlayerId, type, position));
+    if (result.ok) setSelection(selection.withoutBuildingToBuild());
+    return result;
   }
 
   ActionResult foundCity() => _withSelectedUnit(
@@ -28,20 +30,20 @@ class BuildingService extends BaseGameService {
       (s, unitId) => HarvestRules.harvest(s, s.currentPlayerId, unitId));
 
   ActionResult upgradeBuilding() {
-    final id = state.selectedBuildingId;
+    final id = selection.buildingId;
     if (id == null) return ActionResult.fail(state, ActionError.buildingNotFound);
     return apply((s) => BuildRules.upgradeBuilding(s, s.currentPlayerId, id));
   }
 
   ActionResult repairWall() {
-    final id = state.selectedBuildingId;
+    final id = selection.buildingId;
     if (id == null) return ActionResult.fail(state, ActionError.buildingNotFound);
     return apply((s) => BuildRules.repairWall(s, s.currentPlayerId, id));
   }
 
   ActionResult _withSelectedUnit(
       ActionResult Function(GameState state, String unitId) rule) {
-    final id = state.selectedUnitId;
+    final id = selection.unitId;
     if (id == null) return ActionResult.fail(state, ActionError.unitNotFound);
     return apply((s) => rule(s, id));
   }

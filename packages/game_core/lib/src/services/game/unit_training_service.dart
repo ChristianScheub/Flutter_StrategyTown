@@ -8,12 +8,16 @@ class UnitTrainingService extends BaseGameService {
 
   /// Trains [unitType] in the selected building.
   ActionResult trainUnit(UnitType unitType) {
-    final buildingId = state.selectedBuildingId;
+    final buildingId = selection.buildingId;
     if (buildingId == null) return ActionResult.fail(state, ActionError.buildingNotFound);
     return trainUnitIn(buildingId, unitType);
   }
 
   /// Trains [unitType] in an explicit building, independent of the selection.
-  ActionResult trainUnitIn(String buildingId, UnitType unitType) =>
-      apply((s) => TrainingRules.trainUnit(s, s.currentPlayerId, buildingId, unitType));
+  ActionResult trainUnitIn(String buildingId, UnitType unitType) {
+    final result =
+        apply((s) => TrainingRules.trainUnit(s, s.currentPlayerId, buildingId, unitType));
+    if (result.ok) setSelection(selection.withoutUnitToTrain());
+    return result;
+  }
 }

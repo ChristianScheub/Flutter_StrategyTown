@@ -3,6 +3,7 @@ import 'package:game_core/src/models/game/game_state.dart';
 import 'package:game_core/src/models/resource/resource.dart';
 import 'package:game_core/src/models/units/unit.dart';
 import 'package:game_core/src/rules/action_result.dart';
+import 'package:game_core/src/services/game/selection.dart';
 import 'package:game_core/src/services/game/game_state_notifier.dart';
 
 /// Base class for all game services providing common functionality
@@ -23,15 +24,23 @@ abstract class BaseGameService {
   /// succeeded. Returns the result so callers can report why it failed.
   ActionResult apply(ActionResult Function(GameState state) rule) {
     final result = rule(state);
-    if (result.ok) updateState(result.state);
+    if (result.ok) {
+      updateState(result.state);
+      setSelection(selection.prunedFor(result.state));
+    }
     return result;
   }
 
-  /// Get selected unit safely
-  Unit? get selectedUnit => state.selectedUnit;
+  /// Current interaction selection (not part of the game state).
+  Selection get selection => _notifier.selection;
 
-  /// Get selected building safely  
-  Building? get selectedBuilding => state.selectedBuilding;
+  void setSelection(Selection selection) => _notifier.setSelection(selection);
+
+  /// Get selected unit safely
+  Unit? get selectedUnit => ResolvedSelection(selection, state).selectedUnit;
+
+  /// Get selected building safely
+  Building? get selectedBuilding => ResolvedSelection(selection, state).selectedBuilding;
 
   /// Check if player has enough resources
   bool hasEnoughResources(Map<ResourceType, int> cost) {

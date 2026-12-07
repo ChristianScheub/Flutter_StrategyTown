@@ -1,3 +1,4 @@
+import 'package:game_core/src/services/game/selection.dart';
 import 'package:riverpod/riverpod.dart';
 import 'package:game_core/src/models/buildings/building.dart';
 import 'package:game_core/src/models/map/tile.dart';
@@ -404,29 +405,30 @@ MULTIPLAYER COMMANDS:
     buffer.writeln("  Buildings: ${enemyBuildings.length}");
     buffer.writeln();
     
-    if (state.selectedUnitId != null) {
-      final unit = state.selectedUnit;
+    final sel = ResolvedSelection(_ref.read(selectionProvider), state);
+    if (sel.selectedUnitId != null) {
+      final unit = sel.selectedUnit;
       buffer.writeln("SELECTED UNIT: ${unit?.displayName} at (${unit?.position.x}, ${unit?.position.y})");
       buffer.writeln("  Actions left: ${unit?.actionsLeft}/${unit?.maxActions}");
     }
     
-    if (state.selectedBuildingId != null) {
-      final building = state.selectedBuilding;
+    if (sel.selectedBuildingId != null) {
+      final building = sel.selectedBuilding;
       buffer.writeln("SELECTED BUILDING: ${building?.displayName} at (${building?.position.x}, ${building?.position.y})");
       buffer.writeln("  Level: ${building?.level}");
     }
     
-    if (state.selectedTilePosition != null) {
-      final pos = state.selectedTilePosition!;
+    if (sel.selectedTilePosition != null) {
+      final pos = sel.selectedTilePosition!;
       buffer.writeln("SELECTED TILE: (${pos.x}, ${pos.y})");
     }
     
-    if (state.buildingToBuild != null) {
-      buffer.writeln("BUILDING TO BUILD: ${state.buildingToBuild}");
+    if (sel.buildingToBuild != null) {
+      buffer.writeln("BUILDING TO BUILD: ${sel.buildingToBuild}");
     }
     
-    if (state.unitToTrain != null) {
-      buffer.writeln("UNIT TO TRAIN: ${state.unitToTrain}");
+    if (sel.unitToTrain != null) {
+      buffer.writeln("UNIT TO TRAIN: ${sel.unitToTrain}");
     }
     
     return buffer.toString().trim();

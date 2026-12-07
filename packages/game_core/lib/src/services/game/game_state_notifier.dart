@@ -11,6 +11,7 @@ import 'package:game_core/src/services/game/turn_service.dart';
 import 'package:game_core/src/services/game/camera_service.dart';
 import 'package:game_core/src/services/game/combat_service.dart';
 import 'package:game_core/src/rules/rules.dart';
+import 'package:game_core/src/services/game/selection.dart';
 
 
 final gameStateProvider = StateNotifierProvider<GameStateNotifier, GameState>(
@@ -40,6 +41,11 @@ class GameStateNotifier extends StateNotifier<GameState> {
     _cameraService = CameraService(this, ref);
     _combatService = CombatService(this);
   }
+
+  // Selection lives in its own provider, not in the game state
+  Selection get selection => ref.read(selectionProvider);
+  void setSelection(Selection selection) =>
+      ref.read(selectionProvider.notifier).set(selection);
 
   // State management
   void updateState(GameState newState) {
