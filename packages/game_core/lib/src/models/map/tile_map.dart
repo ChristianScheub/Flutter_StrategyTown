@@ -1,66 +1,66 @@
 import 'dart:math';
+import 'package:equatable/equatable.dart';
 import '../game_rng.dart';
 import 'position.dart';
 import '../resource/resource.dart';
 import 'tile.dart';
 
-class TileMap {
-  final Map<String, Tile> _tiles = {};
+/// Immutable world map.
+///
+/// Terrain is a pure function of [seed] and position, so the map is infinite
+/// and never needs to be stored. Everything that changes during play (a
+/// building placed, a resource harvested) is kept as an override, and
+/// [withTile] returns a new map instead of mutating this one. Copies of the
+/// same game can therefore be changed independently (what-if planning, undo,
+/// simulation).
+class TileMap extends Equatable {
   /// World seed: the same seed yields the same map.
   final int seed;
-  
-  // Cache for performance
-  int _minX = 0;
-  int _maxX = 0;
-  int _minY = 0;
-  int _maxY = 0;
+  final Map<String, Tile> _overrides;
 
-  TileMap({int? seed}) : seed = seed ?? GameRng.nextWorldSeed() {
-    // Generate just the initial area needed for the start
-    generateArea(-10, -10, 10, 10);
-  }
+  /// Memoised generated terrain. It only caches the pure generator, so
+  /// sharing it between copies with the same seed is safe.
+  final Map<String, Tile> _generated;
 
-  int _cellSeed(int x, int y) =>
-      ((x * 73856093) ^ (y * 19349663) ^ ((seed % 65521) * 83492791)) & 0x7fffffff;
+  TileMap({int? seed})
+      : this._(seed ?? GameRng.nextWorldSeed(), const {}, <String, Tile>{});
+
+  TileMap._(this.seed, this._overrides, this._generated);
 
   String _tileKey(Position position) => '${position.x},${position.y}';
 
   /// Checks if a position is valid in the current map context
   bool isValidPosition(Position position) {
     const maxSize = 1000;
-    if (position.x.abs() > maxSize || position.y.abs() > maxSize) {
-      return false;
-    }
-    return true;
+    return position.x.abs() <= maxSize && position.y.abs() <= maxSize;
   }
 
   Tile getTile(Position position) {
     final key = _tileKey(position);
-    if (!_tiles.containsKey(key)) {
-      // Generate a new tile
-      _tiles[key] = _generateTile(position);
-      
-      // Update bounds
-      _minX = min(_minX, position.x);
-      _maxX = max(_maxX, position.x);
-      _minY = min(_minY, position.y);
-      _maxY = max(_maxY, position.y);
-    }
-    return _tiles[key]!;
+    return _overrides[key] ?? (_generated[key] ??= _generateTile(position));
   }
 
-  void setTile(Tile tile) {
-    _tiles[_tileKey(tile.position)] = tile;
-  }
+  /// Returns a new map with [tile] replacing the tile at its position.
+  TileMap withTile(Tile tile) => TileMap._(
+        seed,
+        Map.unmodifiable({..._overrides, _tileKey(tile.position): tile}),
+        _generated,
+      );
 
-  void generateArea(int minX, int minY, int maxX, int maxY) {
+  /// Tiles that differ from the generated terrain.
+  Iterable<Tile> get changedTiles => _overrides.values;
+
+  /// Pre-generates an area. Optional: only warms the cache for rendering.
+  void ensureAreaExists(int minX, int minY, int maxX, int maxY) {
     for (int y = minY; y <= maxY; y++) {
       for (int x = minX; x <= maxX; x++) {
-        final position = Position(x: x, y: y);
-        getTile(position);
+        getTile(Position(x: x, y: y));
       }
     }
   }
+
+  int _cellSeed(int x, int y) =>
+      ((x * 73856093) ^ (y * 19349663) ^ ((seed % 65521) * 83492791)) & 0x7fffffff;
 
   Tile _generateTile(Position position) {
     // Per-tile randomness derived from seed + position, so generation is reproducible.
@@ -229,68 +229,26 @@ class TileMap {
     return visibleTiles;
   }
 
-  List<Tile> getAllTiles() {
-    return _tiles.values.toList();
-  }
+  Map<String, dynamic> toJson() => {
+        'seed': seed,
+        'overrides': {
+          for (final e in _overrides.entries) e.key: e.value.toJson(),
+        },
+      };
 
-  int get minX => _minX;
-  int get maxX => _maxX;
-  int get minY => _minY;
-  int get maxY => _maxY;
-
-  // This method is called when the camera moves to load new areas
-  void ensureAreaExists(int minX, int minY, int maxX, int maxY) {
-    // Expand the area slightly to preload
-    const buffer = 5;
-    
-    // Check if we need to generate new areas
-    if (minX < _minX || maxX > _maxX || minY < _minY || maxY > _maxY) {
-      // Expand the area to be generated
-      minX = minX - buffer < _minX ? minX - buffer : _minX;
-      maxX = maxX + buffer > _maxX ? maxX + buffer : _maxX;
-      minY = minY - buffer < _minY ? minY - buffer : _minY;
-      maxY = maxY + buffer > _maxY ? maxY + buffer : _maxY;
-      
-      // Generate the expanded area
-      generateArea(minX, minY, maxX, maxY);
-    }
-  }
-
-  // Serialization methods
-  Map<String, dynamic> toJson() {
-    final Map<String, dynamic> tilesJson = {};
-    _tiles.forEach((key, tile) {
-      tilesJson[key] = tile.toJson();
-    });
-    
-    return {
-      'seed': seed,
-      'tiles': tilesJson,
-      'minX': _minX,
-      'maxX': _maxX,
-      'minY': _minY,
-      'maxY': _maxY,
-    };
-  }
-  
   factory TileMap.fromJson(Map<String, dynamic> json) {
-    final map = TileMap(seed: (json['seed'] as int?) ?? 0);
-    
-    // Clear default generated tiles
-    map._tiles.clear();
-    
-    // Restore bounds
-    map._minX = json['minX'];
-    map._maxX = json['maxX'];
-    map._minY = json['minY'];
-    map._maxY = json['maxY'];
-    
-    // Restore tiles
-    final tilesJson = json['tiles'] as Map<String, dynamic>;
-    tilesJson.forEach((key, tileJson) {
-      map._tiles[key] = Tile.fromJson(tileJson);
-    });
-    
-    return map;
+    final seed = (json['seed'] as int?) ?? 0;
+    // Old saves stored every generated tile under 'tiles'; treat them as overrides.
+    final raw = (json['overrides'] ?? json['tiles'] ?? const {}) as Map<String, dynamic>;
+    return TileMap._(
+      seed,
+      Map.unmodifiable({
+        for (final e in raw.entries) e.key: Tile.fromJson(e.value as Map<String, dynamic>),
+      }),
+      <String, Tile>{},
+    );
   }
+
+  @override
+  List<Object?> get props => [seed, _overrides];
 }

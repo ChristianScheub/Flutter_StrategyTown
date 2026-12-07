@@ -14,8 +14,8 @@ export 'game/base_game_service.dart';
 export 'game/building_service.dart';
 export 'game/combat_service.dart';
 export 'game/game_state_notifier.dart';
-export 'game/movement_service.dart';
 export 'game/selection_service.dart';
+export 'game/selection.dart';
 export 'game/turn_service.dart';
 export 'game/unit_training_service.dart';
 
@@ -25,3 +25,4 @@ export 'controlService/game_controller.dart';
 export 'controlService/game_screen_migration_helper.dart';
 export 'controlService/player_control_service.dart';
 export '../rules/rules.dart';
+export '../commands/commands.dart';

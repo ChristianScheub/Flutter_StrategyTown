@@ -5,6 +5,7 @@ import 'package:game_core/src/models/resource/resource.dart';
 import 'package:game_core/src/services/ai/ai_service.dart';
 import 'package:game_core/src/services/game/base_game_service.dart';
 import 'package:game_core/src/services/game/game_state_notifier.dart';
+import 'package:game_core/src/services/game/selection.dart';
 
 class TurnService extends BaseGameService {
   TurnService(GameStateNotifier notifier) : super(notifier);
@@ -44,6 +45,7 @@ class TurnService extends BaseGameService {
     );
     
     updateState(updatedState);
+    setSelection(Selection.none);
   }
 
   double _calculateDifficultyScale(int turn) {

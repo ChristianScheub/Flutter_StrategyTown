@@ -87,6 +87,7 @@ class _GameScreenState extends ConsumerState<GameScreen> {
   @override
   Widget build(BuildContext context) {
     final gameState = ref.watch(gameStateProvider);
+    final selection = ref.watch(resolvedSelectionProvider);
     
     return Scaffold(
       body: SafeArea(
@@ -261,12 +262,12 @@ class _GameScreenState extends ConsumerState<GameScreen> {
                     units: gameState.units,
                     buildings: gameState.buildings,
                     cameraPosition: gameState.cameraPosition,
-                    selectedUnitId: gameState.selectedUnitId,
-                    selectedBuildingId: gameState.selectedBuildingId,
-                    selectedTilePosition: gameState.selectedTilePosition,
+                    selectedUnitId: selection.selectedUnitId,
+                    selectedBuildingId: selection.selectedBuildingId,
+                    selectedTilePosition: selection.selectedTilePosition,
                     // Wenn eine Einheit ausgewählt ist, übergebe die gültigen Bewegungspositionen
-                    validMovePositions: gameState.selectedUnitId != null 
-                        ? gameState.getValidMovePositions()
+                    validMovePositions: selection.selectedUnit != null
+                        ? MovementRules.validMoves(gameState, selection.selectedUnit!)
                         : [],
                     onTileTap: (position) {
                       ref.read(gameControllerProvider).selectTile(position);
@@ -309,6 +310,7 @@ class _GameScreenState extends ConsumerState<GameScreen> {
             // Bottom action panel
             ActionPanel(
               gameState: gameState,
+              selection: selection,
               onFoundCity: () {
                 ref.read(gameControllerProvider).foundCity();
               },

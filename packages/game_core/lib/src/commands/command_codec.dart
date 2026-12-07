@@ -1,0 +1,77 @@
+import '../models/buildings/building.dart';
+import '../models/map/position.dart';
+import '../models/units/unit.dart';
+import 'game_command.dart';
+
+/// Thrown when JSON does not describe a valid command.
+class CommandParseException implements Exception {
+  final String message;
+  const CommandParseException(this.message);
+  @override
+  String toString() => 'CommandParseException: $message';
+}
+
+/// JSON <-> [GameCommand]. Shared by the REST API and any external agent so
+/// the wire format is defined exactly once.
+class CommandCodec {
+  CommandCodec._();
+
+  static Map<String, dynamic> toJson(GameCommand c) => {
+        'type': c.type,
+        'playerId': c.playerId,
+        ...switch (c) {
+          MoveUnit() => {'unitId': c.unitId, 'x': c.target.x, 'y': c.target.y},
+          FoundCity() => {'unitId': c.unitId},
+          BuildWithUnit() => {'unitId': c.unitId, 'buildingType': c.buildingType.name},
+          BuildAt() => {
+              'buildingType': c.buildingType.name,
+              'x': c.position.x,
+              'y': c.position.y,
+            },
+          Harvest() => {'unitId': c.unitId},
+          TrainUnit() => {'buildingId': c.buildingId, 'unitType': c.unitType.name},
+          UpgradeBuilding() => {'buildingId': c.buildingId},
+          RepairWall() => {'buildingId': c.buildingId},
+        },
+      };
+
+  static GameCommand fromJson(Map<String, dynamic> json) {
+    final type = _string(json, 'type');
+    final player = _string(json, 'playerId');
+    return switch (type) {
+      'moveUnit' => MoveUnit(player, _string(json, 'unitId'), _position(json)),
+      'foundCity' => FoundCity(player, _string(json, 'unitId')),
+      'buildWithUnit' => BuildWithUnit(
+          player, _string(json, 'unitId'), _enum(BuildingType.values, json, 'buildingType')),
+      'buildAt' => BuildAt(
+          player, _enum(BuildingType.values, json, 'buildingType'), _position(json)),
+      'harvest' => Harvest(player, _string(json, 'unitId')),
+      'trainUnit' => TrainUnit(
+          player, _string(json, 'buildingId'), _enum(UnitType.values, json, 'unitType')),
+      'upgradeBuilding' => UpgradeBuilding(player, _string(json, 'buildingId')),
+      'repairWall' => RepairWall(player, _string(json, 'buildingId')),
+      _ => throw CommandParseException('Unknown command type: $type'),
+    };
+  }
+
+  static String _string(Map<String, dynamic> json, String key) {
+    final v = json[key];
+    if (v is String && v.isNotEmpty) return v;
+    throw CommandParseException('Missing or invalid "$key"');
+  }
+
+  static Position _position(Map<String, dynamic> json) {
+    final x = json['x'];
+    final y = json['y'];
+    if (x is int && y is int) return Position(x: x, y: y);
+    throw const CommandParseException('Missing or invalid "x"/"y"');
+  }
+
+  static T _enum<T extends Enum>(List<T> values, Map<String, dynamic> json, String key) {
+    final name = _string(json, key);
+    for (final v in values) {
+      if (v.name == name) return v;
+    }
+    throw CommandParseException('Unknown $key: $name');
+  }
+}

@@ -1,5 +1,6 @@
 import '../models/game/game_state.dart';
 import '../models/map/position.dart';
+import '../models/units/unit.dart';
 import 'action_result.dart';
 import 'rule_helpers.dart';
 
@@ -26,5 +27,28 @@ class MovementRules {
             : u)
         .toList();
     return ActionResult.ok(state.copyWith(units: units));
+  }
+
+  /// Whether [unit] could move to [target] right now (standing still counts).
+  static bool isValidMove(GameState state, Unit unit, Position target) {
+    if (!state.map.getTile(target).isWalkable) return false;
+    if (unit.position == target) return true;
+    final distance = unit.position.manhattanDistance(target);
+    return distance > 0 && distance <= unit.actionsLeft;
+  }
+
+  /// All walkable tiles [unit] can reach with its remaining action points.
+  static List<Position> validMoves(GameState state, Unit unit) {
+    if (!unit.canAct) return [];
+    final range = unit.actionsLeft;
+    final result = <Position>[];
+    for (int dx = -range; dx <= range; dx++) {
+      for (int dy = -range; dy <= range; dy++) {
+        if (dx.abs() + dy.abs() > range || (dx == 0 && dy == 0)) continue;
+        final p = Position(x: unit.position.x + dx, y: unit.position.y + dy);
+        if (state.map.getTile(p).isWalkable) result.add(p);
+      }
+    }
+    return result;
   }
 }

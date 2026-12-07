@@ -26,7 +26,7 @@ class HarvestRules {
     final wanted = harvester.getHarvestAmount(type);
     final amount = tile.resourceAmount < wanted ? tile.resourceAmount : wanted;
     final remaining = tile.resourceAmount - amount;
-    state.map.setTile(tile.copyWith(
+    final map = state.map.withTile(tile.copyWith(
       resourceAmount: remaining,
       resourceType: remaining <= 0 ? null : type,
     ));
@@ -36,6 +36,6 @@ class HarvestRules {
         .toList();
     final updated = state.updatePlayerResources(
         playerId, state.getPlayerResources(playerId).add(type, amount));
-    return ActionResult.ok(updated.copyWith(units: units));
+    return ActionResult.ok(updated.copyWith(units: units, map: map));
   }
 }

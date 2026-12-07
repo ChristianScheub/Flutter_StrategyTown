@@ -37,7 +37,8 @@ class AIFactionInitializer {
     
     // Diese Position auf der Karte als bebaut markieren
     final tile = updatedState.map.getTile(position);
-    updatedState.map.setTile(tile.copyWith(hasBuilding: true));
+    updatedState = updatedState.copyWith(
+        map: updatedState.map.withTile(tile.copyWith(hasBuilding: true)));
     
     // Erstelle einen Farmer als erste Einheit (friedlicher Start)
     final farmer = UnitFactory.createUnit(

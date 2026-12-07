@@ -1,3 +1,4 @@
+import 'package:game_core/src/services/game/selection.dart';
 import 'package:riverpod/riverpod.dart';
 import 'package:game_core/src/models/map/position.dart';
 import 'package:game_core/src/models/units/unit.dart';
@@ -43,17 +44,17 @@ class GameScreenMigrationHelper {
   
   /// Ersetzt: ref.read(gameStateProvider.notifier).buildBuilding(position)
   void buildBuilding(Position position) {
-    final gameState = gameController.currentGameState;
-    if (gameState.buildingToBuild != null) {
-      gameController.buildBuilding(gameState.buildingToBuild!, position);
+    final type = _ref.read(selectionProvider).buildingToBuild;
+    if (type != null) {
+      gameController.buildBuilding(type, position);
     }
   }
   
   /// Ersetzt: ref.read(gameStateProvider.notifier).trainUnit(unitType)
   void trainUnit(UnitType unitType) {
-    final gameState = gameController.currentGameState;
-    if (gameState.selectedBuildingId != null) {
-      gameController.trainUnit(unitType, gameState.selectedBuildingId!);
+    final buildingId = _ref.read(selectionProvider).buildingId;
+    if (buildingId != null) {
+      gameController.trainUnit(unitType, buildingId);
     }
   }
   
