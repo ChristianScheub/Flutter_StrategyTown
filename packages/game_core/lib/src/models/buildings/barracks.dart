@@ -1,10 +1,10 @@
+import '../game_rng.dart';
 import 'package:game_core/game_core.dart';
 import 'building.dart';
 import 'building_abilities.dart';
 import '../map/position.dart';
 import '../resource/resource.dart';
 import '../units/unit.dart';
-import 'package:uuid/uuid.dart';
 
 class Barracks extends Building implements UnitTrainer, DefensiveStructure {
   // Lookup table for unit base costs
@@ -43,7 +43,7 @@ class Barracks extends Building implements UnitTrainer, DefensiveStructure {
 
   factory Barracks.create(Position position, {required String ownerID}) {
     return Barracks(
-      id: const Uuid().v4(),
+      id: GameRng.nextId(),
       position: position,
       ownerID: ownerID,
     );

@@ -1,4 +1,4 @@
-import 'package:uuid/uuid.dart';
+import '../../game_rng.dart';
 
 import '../../buildings/building.dart';
 import '../../map/position.dart';
@@ -42,7 +42,7 @@ class Architect extends CivilianUnit implements BuilderUnit {
 
   factory Architect.create(Position position, {int creationTurn = 0, required String ownerID}) {
     return Architect(
-      id: const Uuid().v4(),
+      id: GameRng.nextId(),
       position: position,
       creationTurn: creationTurn,
       ownerID: ownerID,

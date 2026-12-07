@@ -1,3 +1,4 @@
+import 'package:game_core/src/models/game_rng.dart';
 import 'dart:math';
 import 'package:game_core/src/models/buildings/building.dart';
 import 'package:game_core/src/models/buildings/barracks.dart';
@@ -11,7 +12,7 @@ import 'package:game_core/src/services/score_service.dart';
 
 /// Strategie für das Rekrutieren neuer Einheiten
 class AIRecruitStrategy {
-  final Random _random = Random();
+  final Random _random = GameRng.misc;
   
   /// Führt die Rekrutierungsstrategie aus
   GameState execute(GameState state, EnemyFaction faction, double difficultyScale) {

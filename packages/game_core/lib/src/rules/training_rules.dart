@@ -1,0 +1,40 @@
+import '../models/buildings/building_abilities.dart';
+import '../models/game/game_state.dart';
+import '../models/units/unit.dart';
+import '../models/units/unit_factory.dart';
+import '../services/score_service.dart';
+import 'action_result.dart';
+import 'rule_helpers.dart';
+
+class TrainingRules {
+  TrainingRules._();
+
+  /// Trains a [unitType] in the given building and pays its cost.
+  static ActionResult trainUnit(
+      GameState state, String playerId, String buildingId, UnitType unitType) {
+    final (building, err) = RuleLookup.ownedBuilding(state, playerId, buildingId);
+    if (building == null) return ActionResult.fail(state, err!);
+    if (building is! UnitTrainer) return ActionResult.fail(state, ActionError.cannotTrain);
+    final trainer = building as UnitTrainer;
+    if (!trainer.canTrainUnit(unitType)) {
+      return ActionResult.fail(state, ActionError.cannotTrain);
+    }
+    final cost = trainer.getTrainingCost(unitType);
+    final resources = state.getPlayerResources(playerId);
+    for (final entry in cost.entries) {
+      if (entry.value > 0 && !resources.hasEnough(entry.key, entry.value)) {
+        return ActionResult.fail(state, ActionError.notEnoughResources);
+      }
+    }
+    var paid = resources;
+    for (final entry in cost.entries) {
+      if (entry.value > 0) paid = paid.subtract(entry.key, entry.value);
+    }
+    final unit = UnitFactory.createUnit(unitType, building.position, ownerID: playerId);
+    final next = state.updatePlayerResources(playerId, paid).copyWith(
+          units: [...state.units, unit],
+          unitToTrain: null,
+        );
+    return ActionResult.ok(ScoreService.addUnitTrainingPoints(next, playerId));
+  }
+}

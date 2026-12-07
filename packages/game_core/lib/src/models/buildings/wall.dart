@@ -1,6 +1,6 @@
+import '../game_rng.dart';
 import 'building.dart';
 import '../map/position.dart';
-import 'package:uuid/uuid.dart';
 
 class Wall extends Building {
   static const int baseHealth = 200;
@@ -25,7 +25,7 @@ class Wall extends Building {
 
   factory Wall.create(Position position, {required String ownerID}) {
     return Wall(
-      id: const Uuid().v4(),
+      id: GameRng.nextId(),
       position: position,
       level: 1,
       ownerID: ownerID,

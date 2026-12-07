@@ -1,3 +1,4 @@
+import 'package:game_core/src/models/game_rng.dart';
 import 'dart:math';
 import 'package:game_core/src/models/buildings/building.dart';
 import 'package:game_core/src/models/enemy_faction.dart';
@@ -7,7 +8,7 @@ import 'package:game_core/src/models/units/unit.dart';
 
 /// Bestimmt die optimale Strategie für den aktuellen Spielzustand
 class AIStrategyDeterminer {
-  final Random _random = Random();
+  final Random _random = GameRng.misc;
   
   /// Bestimmt die beste Strategie basierend auf Spielstatus und eigenen Einheiten/Gebäuden
   /// Gibt jetzt ein Map-Objekt zurück: {main: 'attack', alsoBuild: true}

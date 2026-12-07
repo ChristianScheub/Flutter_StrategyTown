@@ -167,9 +167,7 @@ class GameActionService {
       _gameNotifier.selectBuildingToBuild(buildingType);
       
       // Position für den Bau auswählen
-      _gameNotifier.buildBuilding(position);
-      
-      return true;
+      return _gameNotifier.buildBuilding(position).ok;
     } catch (e) {
       print('Fehler beim Bauen des Gebäudes: $e');
       return false;
@@ -198,16 +196,8 @@ class GameActionService {
         return false;
       }
       
-      // Gebäude auswählen
-      selectBuilding(buildingId);
-      
-      // Einheit zum Trainieren auswählen
-      _gameNotifier.selectUnitToTrain(unitType);
-      
-      // Einheit trainieren
-      _gameNotifier.trainUnit(unitType);
-      
-      return true;
+      // Train directly in the given building (no selection needed)
+      return _gameNotifier.trainUnitIn(buildingId, unitType).ok;
     } catch (e) {
       print('Fehler beim Trainieren der Einheit: $e');
       return false;
@@ -252,8 +242,7 @@ class GameActionService {
   /// Gründet eine Stadt mit der ausgewählten Einheit
   bool foundCity() {
     try {
-      _gameNotifier.foundCity();
-      return true;
+      return _gameNotifier.foundCity().ok;
     } catch (e) {
       print('Fehler beim Gründen der Stadt: $e');
       return false;
@@ -263,8 +252,7 @@ class GameActionService {
   /// Erntet Ressourcen mit der ausgewählten Einheit
   bool harvestResource() {
     try {
-      _gameNotifier.harvestResource();
-      return true;
+      return _gameNotifier.harvestResource().ok;
     } catch (e) {
       print('Fehler beim Ernten der Ressourcen: $e');
       return false;
@@ -274,8 +262,7 @@ class GameActionService {
   /// Repariert eine Mauer
   bool repairWall() {
     try {
-      _gameNotifier.repairWall();
-      return true;
+      return _gameNotifier.repairWall().ok;
     } catch (e) {
       print('Fehler beim Reparieren der Mauer: $e');
       return false;
@@ -285,8 +272,7 @@ class GameActionService {
   /// Verbessert ein Gebäude
   bool upgradeBuilding() {
     try {
-      _gameNotifier.upgradeBuilding();
-      return true;
+      return _gameNotifier.upgradeBuilding().ok;
     } catch (e) {
       print('Fehler beim Verbessern des Gebäudes: $e');
       return false;
@@ -324,34 +310,19 @@ class GameActionService {
       
       // Je nach Gebäudetyp rufen wir die entsprechende spezialisierte Methode auf
       // Diese Methoden prüfen intern bereits, ob die gewählte Einheit vom korrekten Typ ist
-      switch (buildingType) {
-        case BuildingType.farm:
-          _gameNotifier.buildFarm();
-          break;
-        case BuildingType.lumberCamp:
-          _gameNotifier.buildLumberCamp();
-          break;
-        case BuildingType.mine:
-          _gameNotifier.buildMine();
-          break;
-        case BuildingType.barracks:
-          _gameNotifier.buildBarracks();
-          break;
-        case BuildingType.defensiveTower:
-          _gameNotifier.buildDefensiveTower();
-          break;
-        case BuildingType.wall:
-          _gameNotifier.buildWall();
-          break;
-        default:
-          // Für andere Gebäudetypen verwenden wir die allgemeine Methode
-          _gameNotifier.selectBuildingToBuild(buildingType);
-          _gameNotifier.buildBuilding(position);
-      }
-      
-      // Prüfen, ob ein Gebäude an dieser Position entstanden ist
-      final hasBuilding = _currentState.map.getTile(position).hasBuilding;
-      return hasBuilding;
+      final result = switch (buildingType) {
+        BuildingType.farm => _gameNotifier.buildFarm(),
+        BuildingType.lumberCamp => _gameNotifier.buildLumberCamp(),
+        BuildingType.mine => _gameNotifier.buildMine(),
+        BuildingType.barracks => _gameNotifier.buildBarracks(),
+        BuildingType.defensiveTower => _gameNotifier.buildDefensiveTower(),
+        BuildingType.wall => _gameNotifier.buildWall(),
+        _ => () {
+            _gameNotifier.selectBuildingToBuild(buildingType);
+            return _gameNotifier.buildBuilding(position);
+          }(),
+      };
+      return result.ok;
     } catch (e) {
       print('Fehler beim Bauen des Gebäudes: $e');
       return false;

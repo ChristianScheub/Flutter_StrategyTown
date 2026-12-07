@@ -1,0 +1,33 @@
+import '../models/game/game_state.dart';
+
+/// Why a game action was rejected.
+enum ActionError {
+  unitNotFound,
+  buildingNotFound,
+  notOwner,
+  cannotAct,
+  notWalkable,
+  outOfRange,
+  wrongUnitType,
+  cannotBuildHere,
+  notEnoughResources,
+  nothingToHarvest,
+  cannotHarvest,
+  cannotFoundCity,
+  cannotTrain,
+  nothingToRepair,
+}
+
+/// Outcome of applying a rule to a [GameState].
+///
+/// On success [state] is the new state; on failure it is the unchanged input
+/// state and [error] says why.
+class ActionResult {
+  final GameState state;
+  final ActionError? error;
+
+  const ActionResult.ok(this.state) : error = null;
+  const ActionResult.fail(this.state, ActionError this.error);
+
+  bool get ok => error == null;
+}

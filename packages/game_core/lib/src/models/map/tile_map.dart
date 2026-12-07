@@ -1,11 +1,13 @@
 import 'dart:math';
+import '../game_rng.dart';
 import 'position.dart';
 import '../resource/resource.dart';
 import 'tile.dart';
 
 class TileMap {
   final Map<String, Tile> _tiles = {};
-  final Random _random = Random();
+  /// World seed: the same seed yields the same map.
+  final int seed;
   
   // Cache for performance
   int _minX = 0;
@@ -13,10 +15,13 @@ class TileMap {
   int _minY = 0;
   int _maxY = 0;
 
-  TileMap() {
+  TileMap({int? seed}) : seed = seed ?? GameRng.nextWorldSeed() {
     // Generate just the initial area needed for the start
     generateArea(-10, -10, 10, 10);
   }
+
+  int _cellSeed(int x, int y) =>
+      ((x * 73856093) ^ (y * 19349663) ^ ((seed % 65521) * 83492791)) & 0x7fffffff;
 
   String _tileKey(Position position) => '${position.x},${position.y}';
 
@@ -58,8 +63,10 @@ class TileMap {
   }
 
   Tile _generateTile(Position position) {
+    // Per-tile randomness derived from seed + position, so generation is reproducible.
+    final rnd = Random(_cellSeed(position.x, position.y));
     // Enhanced procedural generation
-    final perlin = _simplifiedNoise(position.x, position.y);
+    final perlin = _simplifiedNoise(position.x, position.y, rnd);
     
     TileType type;
     ResourceType? resourceType;
@@ -72,7 +79,7 @@ class TileMap {
     
     // Use chunk as seed for random features
     final chunkSeed = chunkX * 1000 + chunkY;
-    final featureRandom = Random(chunkSeed);
+    final featureRandom = Random(chunkSeed * 31 + (seed % 65521));
     
     // Create water bodies (lakes)
     if (featureRandom.nextInt(100) < 15) {  // 15% chance for a lake
@@ -95,7 +102,7 @@ class TileMap {
       // Either horizontal or vertical river
       if (position.x % 50 == 0 || position.y % 40 == 0) {
         // Add some meandering by checking nearby positions
-        final riverWiggle = _random.nextInt(3) - 1;
+        final riverWiggle = rnd.nextInt(3) - 1;
         if (position.x % 50 == 0 && (position.y + riverWiggle) % 3 == 0) {
           return Tile(
             position: position,
@@ -121,7 +128,7 @@ class TileMap {
         // Mountain range with potential resources
         if (featureRandom.nextDouble() < 0.4) {
           resourceType = ResourceType.iron;
-          resourceAmount = _random.nextInt(30) + 20;
+          resourceAmount = rnd.nextInt(30) + 20;
         }
         return Tile(
           position: position,
@@ -142,7 +149,7 @@ class TileMap {
         // Dense forest with potential wood resources
         if (featureRandom.nextDouble() < 0.7) {
           resourceType = ResourceType.wood;
-          resourceAmount = _random.nextInt(40) + 10;
+          resourceAmount = rnd.nextInt(40) + 10;
         }
         return Tile(
           position: position,
@@ -160,28 +167,28 @@ class TileMap {
       type = TileType.mountain;
       
       // Mountains have a chance of iron
-      if (_random.nextDouble() < 0.3) {
+      if (rnd.nextDouble() < 0.3) {
         resourceType = ResourceType.iron;
-        resourceAmount = _random.nextInt(30) + 20;
+        resourceAmount = rnd.nextInt(30) + 20;
       }
     } else if (perlin > 0.65 && perlin <= 0.85) {
       type = TileType.forest;
       
       // Forests have wood resources
-      if (_random.nextDouble() < 0.7) {
+      if (rnd.nextDouble() < 0.7) {
         resourceType = ResourceType.wood;
-        resourceAmount = _random.nextInt(40) + 10;
+        resourceAmount = rnd.nextInt(40) + 10;
       }
     } else {
       type = TileType.grass;
       
       // Grass has a chance of food or stone
-      if (_random.nextDouble() < 0.15) {
+      if (rnd.nextDouble() < 0.15) {
         // Slightly higher chance for stone to ensure mines can be built
-        resourceType = _random.nextDouble() > 0.4
+        resourceType = rnd.nextDouble() > 0.4
             ? ResourceType.stone 
             : ResourceType.food;
-        resourceAmount = _random.nextInt(20) + 10;
+        resourceAmount = rnd.nextInt(20) + 10;
       }
     }
     
@@ -199,7 +206,7 @@ class TileMap {
     return distance <= size;
   }
   
-  double _simplifiedNoise(int x, int y) {
+  double _simplifiedNoise(int x, int y, Random rnd) {
     // More varied noise function combining multiple frequencies
     double value = sin(x * 0.1) * cos(y * 0.1);  // Base frequency
     value += sin(x * 0.05) * cos(y * 0.05) * 0.5;  // Lower frequency
@@ -207,7 +214,7 @@ class TileMap {
     
     // Add some randomness based on position
     final hash = (x * 13 + y * 7) % 100;
-    value += _random.nextDouble() * 0.2 * (hash / 100);
+    value += rnd.nextDouble() * 0.2 * (hash / 100);
     
     return (value + 1.2) / 2.4;  // Normalize to 0-1 range
   }
@@ -257,6 +264,7 @@ class TileMap {
     });
     
     return {
+      'seed': seed,
       'tiles': tilesJson,
       'minX': _minX,
       'maxX': _maxX,
@@ -266,7 +274,7 @@ class TileMap {
   }
   
   factory TileMap.fromJson(Map<String, dynamic> json) {
-    final map = TileMap();
+    final map = TileMap(seed: (json['seed'] as int?) ?? 0);
     
     // Clear default generated tiles
     map._tiles.clear();

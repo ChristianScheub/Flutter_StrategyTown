@@ -1,7 +1,7 @@
+import '../game_rng.dart';
 import 'building.dart';
 import '../map/position.dart';
 import '../resource/resource.dart';
-import 'package:uuid/uuid.dart';
 
 class Farm extends Building {
   final int foodPerTurn;
@@ -29,7 +29,7 @@ class Farm extends Building {
         ? productionValues[ResourceType.food]!
         : (baseProductionValues[BuildingType.farm]?[ResourceType.food] ?? 10);
     return Farm(
-      id: const Uuid().v4(),
+      id: GameRng.nextId(),
       position: position,
       foodPerTurn: food,
       ownerID: ownerID,

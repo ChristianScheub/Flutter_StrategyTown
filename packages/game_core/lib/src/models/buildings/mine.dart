@@ -1,7 +1,7 @@
+import '../game_rng.dart';
 import 'building.dart';
 import '../map/position.dart';
 import '../resource/resource.dart';
-import 'package:uuid/uuid.dart';
 
 class Mine extends Building {
   final int stonePerTurn;
@@ -36,7 +36,7 @@ class Mine extends Building {
         ? productionValues[ResourceType.iron]!
         : (isIronMine ? defaultIron : 3);
     return Mine(
-      id: const Uuid().v4(),
+      id: GameRng.nextId(),
       position: position,
       stonePerTurn: stone,
       ironPerTurn: iron,
