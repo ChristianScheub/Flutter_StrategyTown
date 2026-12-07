@@ -1,3 +1,4 @@
+import 'package:game_core/src/commands/commands.dart';
 import 'package:game_core/src/models/buildings/building.dart';
 import 'package:game_core/src/models/combat/combat_helper.dart';
 import 'package:game_core/src/models/map/position.dart';
@@ -30,7 +31,7 @@ class SelectionService extends BaseGameService {
         return;
       }
       if (MovementRules.isValidMove(state, unit, position)) {
-        apply((s) => MovementRules.moveUnit(s, s.currentPlayerId, unit.id, position));
+        dispatch(MoveUnit(state.currentPlayerId, unit.id, position));
         return;
       }
       if (unit.position == position) return;

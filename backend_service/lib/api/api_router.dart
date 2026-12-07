@@ -7,6 +7,7 @@ import 'handlers/building_handlers.dart';
 import 'handlers/quick_build_handlers.dart';
 import 'handlers/player_handlers.dart';
 import 'handlers/map_handlers.dart';
+import 'handlers/command_handlers.dart';
 
 /// Main API router that organizes all endpoints
 class ApiRouter {
@@ -17,6 +18,7 @@ class ApiRouter {
   late final QuickBuildHandlers _quickBuildHandlers;
   late final PlayerHandlers _playerHandlers;
   late final MapHandlers _mapHandlers;
+  late final CommandHandlers _commandHandlers;
   
   ApiRouter(this.container) {
     _gameHandlers = GameHandlers(container);
@@ -25,12 +27,17 @@ class ApiRouter {
     _quickBuildHandlers = QuickBuildHandlers(container);
     _playerHandlers = PlayerHandlers(container);
     _mapHandlers = MapHandlers(container);
+    _commandHandlers = CommandHandlers(container);
   }
   
   Router get router {
     final router = Router();
     
     // === Server Status ===
+    // Versioned, stateless API (same commands as the UI and AI agents)
+    router.post('/v1/commands', _commandHandlers.execute);
+    router.get('/v1/state', _commandHandlers.getState);
+
     router.get('/status', _gameHandlers.getStatus);
 
     // === Game Information ===
@@ -115,9 +122,9 @@ class ApiRouter {
     router.get('/player-statistics/<playerId>', (Request request, String playerId) => 
         _playerHandlers.getPlayerStatistics(request, playerId));
     router.get('/scoreboard', _playerHandlers.getScoreboard);
-    router.post('/players/add-human/<n>', (Request request, String name) => 
+    router.post('/players/add-human/<name>', (Request request, String name) => 
         _playerHandlers.addHumanPlayer(request, name));
-    router.post('/players/add-ai/<n>', (Request request, String name) => 
+    router.post('/players/add-ai/<name>', (Request request, String name) => 
         _playerHandlers.addAIPlayer(request, name));
     router.delete('/players/remove/<playerId>', (Request request, String playerId) => 
         _playerHandlers.removePlayer(request, playerId));

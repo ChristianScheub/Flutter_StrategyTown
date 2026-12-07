@@ -1,0 +1,77 @@
+import '../models/buildings/building.dart';
+import '../models/map/position.dart';
+import '../models/units/unit.dart';
+
+/// Something a player wants to do. Commands are plain data: the UI, the REST
+/// API and AI agents all build the same commands, and a single executor
+/// applies them to the game state.
+sealed class GameCommand {
+  /// The player issuing the command; ownership is checked by the rules.
+  final String playerId;
+  const GameCommand(this.playerId);
+
+  /// Stable wire name used in JSON.
+  String get type;
+}
+
+class MoveUnit extends GameCommand {
+  final String unitId;
+  final Position target;
+  const MoveUnit(super.playerId, this.unitId, this.target);
+  @override
+  String get type => 'moveUnit';
+}
+
+class FoundCity extends GameCommand {
+  final String unitId;
+  const FoundCity(super.playerId, this.unitId);
+  @override
+  String get type => 'foundCity';
+}
+
+/// A specialised unit builds [buildingType] on the tile it stands on.
+class BuildWithUnit extends GameCommand {
+  final String unitId;
+  final BuildingType buildingType;
+  const BuildWithUnit(super.playerId, this.unitId, this.buildingType);
+  @override
+  String get type => 'buildWithUnit';
+}
+
+/// Places a building at [position] without a builder unit.
+class BuildAt extends GameCommand {
+  final BuildingType buildingType;
+  final Position position;
+  const BuildAt(super.playerId, this.buildingType, this.position);
+  @override
+  String get type => 'buildAt';
+}
+
+class Harvest extends GameCommand {
+  final String unitId;
+  const Harvest(super.playerId, this.unitId);
+  @override
+  String get type => 'harvest';
+}
+
+class TrainUnit extends GameCommand {
+  final String buildingId;
+  final UnitType unitType;
+  const TrainUnit(super.playerId, this.buildingId, this.unitType);
+  @override
+  String get type => 'trainUnit';
+}
+
+class UpgradeBuilding extends GameCommand {
+  final String buildingId;
+  const UpgradeBuilding(super.playerId, this.buildingId);
+  @override
+  String get type => 'upgradeBuilding';
+}
+
+class RepairWall extends GameCommand {
+  final String buildingId;
+  const RepairWall(super.playerId, this.buildingId);
+  @override
+  String get type => 'repairWall';
+}

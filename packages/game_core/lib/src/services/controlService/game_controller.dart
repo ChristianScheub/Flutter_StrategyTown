@@ -1,4 +1,6 @@
 import 'package:riverpod/riverpod.dart';
+import 'package:game_core/src/commands/commands.dart';
+import 'package:game_core/src/rules/rules.dart';
 import 'package:game_core/src/models/game/game_state.dart';
 import 'package:game_core/src/models/buildings/building.dart';
 import 'package:game_core/src/models/units/unit.dart';
@@ -120,6 +122,10 @@ class GameController {
     _gameActionService.clearSelection();
   }
   
+  /// Applies a command to the game. The UI, REST API and AI agents all use this.
+  ActionResult dispatch(GameCommand command) =>
+      _ref.read(gameStateProvider.notifier).dispatch(command);
+
   /// Bewegt eine Einheit zu einer Position
   bool moveUnit(String unitId, Position targetPosition) {
     return _gameActionService.moveUnit(unitId, targetPosition);

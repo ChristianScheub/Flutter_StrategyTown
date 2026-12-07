@@ -1,3 +1,5 @@
+import 'package:game_core/src/rules/rules.dart';
+import 'package:game_core/src/commands/commands.dart';
 import 'package:game_core/game_core.dart';
 import 'package:riverpod/riverpod.dart';
 import 'package:game_core/src/models/game/game_state.dart';
@@ -125,39 +127,11 @@ class GameActionService {
     _gameNotifier.clearSelection();
   }
   
-  /// Bewegt eine Einheit zu einer Position
+  /// Moves a unit (stateless: no selection involved).
   bool moveUnit(String unitId, Position targetPosition) {
-    try {
-      // Finde die Einheit in allen Spieler-Einheiten
-      Unit? unit;
-      for (final playerId in _currentState.playerManager.playerIds) {
-        final playerUnits = _currentState.getUnitsByOwner(playerId);
-        unit = playerUnits.where((u) => u.id == unitId).firstOrNull;
-        if (unit != null) break;
-      }
-      
-      // Prüfe, ob die Einheit gefunden wurde und dem aktuellen Spieler gehört
-      if (unit == null) {
-        print('Einheit $unitId nicht gefunden');
-        return false;
-      }
-      
-      if (unit.ownerID != _currentState.currentPlayerId) {
-        print('Einheit $unitId gehört nicht dem aktuellen Spieler ${_currentState.currentPlayerId}');
-        return false;
-      }
-      
-      // Erst die Einheit auswählen
-      selectUnit(unitId);
-      
-      // Dann die Zielposition auswählen (bewegt automatisch wenn möglich)
-      selectTile(targetPosition);
-      
-      return true;
-    } catch (e) {
-      print('Fehler beim Bewegen der Einheit: $e');
-      return false;
-    }
+    return _gameNotifier
+        .dispatch(MoveUnit(_currentState.currentPlayerId, unitId, targetPosition))
+        .ok;
   }
   
   /// Baut ein Gebäude an einer Position
@@ -174,34 +148,9 @@ class GameActionService {
     }
   }
   
-  /// Trainiert eine Einheit in einem Gebäude
+  /// Trains a unit in a building (stateless: no selection involved).
   bool trainUnit(UnitType unitType, String buildingId) {
-    try {
-      // Finde das Gebäude in allen Spieler-Gebäuden
-      Building? building;
-      for (final playerId in _currentState.playerManager.playerIds) {
-        final playerBuildings = _currentState.getBuildingsByOwner(playerId);
-        building = playerBuildings.where((b) => b.id == buildingId).firstOrNull;
-        if (building != null) break;
-      }
-      
-      // Prüfe, ob das Gebäude gefunden wurde und dem aktuellen Spieler gehört
-      if (building == null) {
-        print('Gebäude $buildingId nicht gefunden');
-        return false;
-      }
-      
-      if (building.ownerID != _currentState.currentPlayerId) {
-        print('Gebäude $buildingId gehört nicht dem aktuellen Spieler ${_currentState.currentPlayerId}');
-        return false;
-      }
-      
-      // Train directly in the given building (no selection needed)
-      return _gameNotifier.trainUnitIn(buildingId, unitType).ok;
-    } catch (e) {
-      print('Fehler beim Trainieren der Einheit: $e');
-      return false;
-    }
+    return _gameNotifier.trainUnitIn(buildingId, unitType).ok;
   }
   
   /// Greift ein Ziel an
@@ -299,33 +248,19 @@ class GameActionService {
     _gameNotifier.jumpToFirstSettler();
   }
   
-  /// Baut ein Gebäude mit einer spezifischen Einheit
+  /// Builds with a specific unit at [position]: walks there first if needed.
   bool buildWithUnit(String unitId, BuildingType buildingType, Position position) {
-    try {
-      // Wähle die Einheit aus
-      selectUnit(unitId);
-      
-      // Wähle die Position aus 
-      selectTile(position);
-      
-      // Je nach Gebäudetyp rufen wir die entsprechende spezialisierte Methode auf
-      // Diese Methoden prüfen intern bereits, ob die gewählte Einheit vom korrekten Typ ist
-      final result = switch (buildingType) {
-        BuildingType.farm => _gameNotifier.buildFarm(),
-        BuildingType.lumberCamp => _gameNotifier.buildLumberCamp(),
-        BuildingType.mine => _gameNotifier.buildMine(),
-        BuildingType.barracks => _gameNotifier.buildBarracks(),
-        BuildingType.defensiveTower => _gameNotifier.buildDefensiveTower(),
-        BuildingType.wall => _gameNotifier.buildWall(),
-        _ => () {
-            _gameNotifier.selectBuildingToBuild(buildingType);
-            return _gameNotifier.buildBuilding(position);
-          }(),
-      };
-      return result.ok;
-    } catch (e) {
-      print('Fehler beim Bauen des Gebäudes: $e');
+    final player = _currentState.currentPlayerId;
+    final unit = _currentState.units.where((u) => u.id == unitId).firstOrNull;
+    if (unit == null) return false;
+    if (unit.position != position &&
+        !_gameNotifier.dispatch(MoveUnit(player, unitId, position)).ok) {
       return false;
     }
+    final isUnitBuildable = BuildRules.unitBuildableTypes.contains(buildingType);
+    final command = isUnitBuildable
+        ? BuildWithUnit(player, unitId, buildingType)
+        : BuildAt(player, buildingType, position);
+    return _gameNotifier.dispatch(command).ok;
   }
 }

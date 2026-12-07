@@ -25,3 +25,4 @@ export 'controlService/game_controller.dart';
 export 'controlService/game_screen_migration_helper.dart';
 export 'controlService/player_control_service.dart';
 export '../rules/rules.dart';
+export '../commands/commands.dart';

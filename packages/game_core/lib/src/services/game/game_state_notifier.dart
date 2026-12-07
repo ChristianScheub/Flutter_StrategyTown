@@ -10,6 +10,7 @@ import 'package:game_core/src/services/game/unit_training_service.dart';
 import 'package:game_core/src/services/game/turn_service.dart';
 import 'package:game_core/src/services/game/camera_service.dart';
 import 'package:game_core/src/services/game/combat_service.dart';
+import 'package:game_core/src/commands/commands.dart';
 import 'package:game_core/src/rules/rules.dart';
 import 'package:game_core/src/services/game/selection.dart';
 
@@ -46,6 +47,16 @@ class GameStateNotifier extends StateNotifier<GameState> {
   Selection get selection => ref.read(selectionProvider);
   void setSelection(Selection selection) =>
       ref.read(selectionProvider.notifier).set(selection);
+
+  /// Applies a command through the single executor and stores the result.
+  ActionResult dispatch(GameCommand command) {
+    final result = executeCommand(state, command);
+    if (result.ok) {
+      updateState(result.state);
+      setSelection(selection.prunedFor(result.state));
+    }
+    return result;
+  }
 
   // State management
   void updateState(GameState newState) {
