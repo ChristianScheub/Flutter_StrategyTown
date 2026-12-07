@@ -1,8 +1,11 @@
+import 'dart:convert';
 import 'package:riverpod/riverpod.dart';
 import 'package:game_core/game_core.dart';
 
 /// Headless-Simulation: passiver Mensch, KI laeuft N Runden. Gibt Statistik aus.
 void main(List<String> args) {
+  // Optional 3rd arg: seed for a reproducible run.
+  if (args.length > 2) GameRng.seed(int.parse(args[2]));
   final turns = args.isNotEmpty ? int.parse(args[0]) : 60;
   final every = args.length > 1 ? int.parse(args[1]) : 10;
   final c = ProviderContainer();
@@ -23,6 +26,7 @@ void main(List<String> args) {
     }
     print(buf);
   }
+  print('fingerprint=${jsonEncode(c.read(gameStateProvider).toJson()).hashCode}');
   report();
   for (var i = 0; i < turns; i++) {
     ctl.endTurn();

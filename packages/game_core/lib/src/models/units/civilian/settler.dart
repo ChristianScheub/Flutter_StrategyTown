@@ -1,4 +1,4 @@
-import 'package:uuid/uuid.dart';
+import '../../game_rng.dart';
 
 import '../../map/position.dart';
 import '../unit.dart';
@@ -39,7 +39,7 @@ class Settler extends CivilianUnit implements SettlerCapable {
 
   factory Settler.create(Position position, {int creationTurn = 0, required String ownerID}) {
     return Settler(
-      id: const Uuid().v4(),
+      id: GameRng.nextId(),
       position: position,
       creationTurn: creationTurn,
       ownerID: ownerID,

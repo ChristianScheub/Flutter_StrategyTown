@@ -1,3 +1,4 @@
+import 'package:game_core/src/models/game_rng.dart';
 import 'dart:math';
 import 'package:game_core/src/models/buildings/building.dart';
 import 'package:game_core/src/models/buildings/farm.dart';
@@ -15,7 +16,7 @@ import 'package:game_core/src/services/score_service.dart';
 
 /// Strategie für den Bau neuer Gebäude
 class AIBuildStrategy {
-  final Random _random = Random();
+  final Random _random = GameRng.misc;
   final AIExpandStrategy _expandStrategy = AIExpandStrategy();
   
   /// Führt die Baustrategie aus

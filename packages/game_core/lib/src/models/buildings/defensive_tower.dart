@@ -1,3 +1,4 @@
+import '../game_rng.dart';
 import 'building.dart';
 import 'building_abilities.dart';
 import '../map/position.dart';
@@ -5,7 +6,6 @@ import '../game/game_state.dart';
 import '../combat/combat_system.dart';
 import '../units/military/virtual_tower.dart';
 import '../units/capabilities/combat_capability.dart';
-import 'package:uuid/uuid.dart';
 
 class DefensiveTower extends Building implements DefensiveStructure {
   final int baseAttackValue;
@@ -31,7 +31,7 @@ class DefensiveTower extends Building implements DefensiveStructure {
 
   factory DefensiveTower.create(Position position, {int? baseAttackValue, required String ownerID}) {
     return DefensiveTower(
-      id: const Uuid().v4(),
+      id: GameRng.nextId(),
       position: position,
       baseAttackValue: baseAttackValue ?? 10,
       ownerID: ownerID,

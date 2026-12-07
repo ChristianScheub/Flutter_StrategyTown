@@ -1,3 +1,4 @@
+import 'package:game_core/src/models/game_rng.dart';
 import 'dart:math';
 import 'package:game_core/src/models/enemy_faction.dart';
 import 'package:game_core/src/models/game/game_state.dart';
@@ -7,7 +8,7 @@ import 'package:game_core/src/services/ai/utilities/ai_combat_evaluator.dart';
 
 /// Strategie für die Erweiterung des Territoriums und die Bewegung von Einheiten
 class AIExpandStrategy {
-  final Random _random = Random();
+  final Random _random = GameRng.misc;
   
   /// Führt die Erweiterungsstrategie aus
   GameState execute(GameState state, EnemyFaction faction, double difficultyScale) {

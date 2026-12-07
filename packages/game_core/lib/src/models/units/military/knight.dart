@@ -1,4 +1,4 @@
-import 'package:uuid/uuid.dart';
+import '../../game_rng.dart';
 
 import '../../map/position.dart';
 import '../unit.dart';
@@ -32,7 +32,7 @@ class Knight extends MilitaryUnit {
 
   factory Knight.create(Position position, {int creationTurn = 0, required String ownerID}) {
     return Knight(
-      id: const Uuid().v4(),
+      id: GameRng.nextId(),
       position: position,
       creationTurn: creationTurn,
       ownerID: ownerID,

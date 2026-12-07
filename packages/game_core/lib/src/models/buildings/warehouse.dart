@@ -1,8 +1,8 @@
+import '../game_rng.dart';
 import 'building.dart';
 import 'building_abilities.dart';
 import '../map/position.dart';
 import '../resource/resource.dart';
-import 'package:uuid/uuid.dart';
 
 class Warehouse extends Building implements ResourceStorage {
   final int baseStorage;
@@ -28,7 +28,7 @@ class Warehouse extends Building implements ResourceStorage {
 
   factory Warehouse.create(Position position, {int? baseStorage, required String ownerID}) {
     return Warehouse(
-      id: const Uuid().v4(),
+      id: GameRng.nextId(),
       position: position,
       baseStorage: baseStorage ?? 100,
       ownerID: ownerID,

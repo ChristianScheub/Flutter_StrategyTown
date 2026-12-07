@@ -1,9 +1,9 @@
+import '../game_rng.dart';
 import 'building.dart';
 import 'building_abilities.dart';
 import '../map/position.dart';
 import '../resource/resource.dart';
 import '../units/unit.dart';
-import 'package:uuid/uuid.dart';
 
 class CityCenter extends Building implements UnitTrainer {
   final Map<UnitType, int> unitCosts;
@@ -28,7 +28,7 @@ class CityCenter extends Building implements UnitTrainer {
 
   factory CityCenter.create(Position position, {required String ownerID}) {
     return CityCenter(
-      id: const Uuid().v4(),
+      id: GameRng.nextId(),
       position: position,
       unitCosts: const {
         UnitType.settler: 100,

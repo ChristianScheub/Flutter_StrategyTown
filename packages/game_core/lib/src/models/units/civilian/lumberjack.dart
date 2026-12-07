@@ -1,3 +1,4 @@
+import '../../game_rng.dart';
 import '../../buildings/building.dart';
 import '../../map/position.dart';
 import '../../resource/resource.dart';
@@ -8,7 +9,6 @@ import '../capabilities/building_capability.dart';
 import '../../map/tile.dart';
 import 'unit_base_classes.dart';
 import '../unit_abilities.dart';
-import 'package:uuid/uuid.dart';
 
 /// Holzfäller - eine spezialisierte Zivileinheit, die Holzfällerlager bauen und
 /// Holz sammeln kann
@@ -46,7 +46,7 @@ class Lumberjack extends CivilianUnit implements BuilderUnit, HarvesterUnit {
 
   factory Lumberjack.create(Position position, {int creationTurn = 0, required String ownerID}) {
     return Lumberjack(
-      id: const Uuid().v4(),
+      id: GameRng.nextId(),
       position: position,
       creationTurn: creationTurn,
       ownerID: ownerID,

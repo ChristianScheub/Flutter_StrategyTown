@@ -1,7 +1,7 @@
+import '../game_rng.dart';
 import 'building.dart';
 import '../map/position.dart';
 import '../resource/resource.dart';
-import 'package:uuid/uuid.dart';
 
 class LumberCamp extends Building {
   final int woodPerTurn;
@@ -29,7 +29,7 @@ class LumberCamp extends Building {
         ? productionValues[ResourceType.wood]!
         : (baseProductionValues[BuildingType.lumberCamp]?[ResourceType.wood] ?? 12);
     return LumberCamp(
-      id: const Uuid().v4(),
+      id: GameRng.nextId(),
       position: position,
       woodPerTurn: wood,
       ownerID: ownerID,

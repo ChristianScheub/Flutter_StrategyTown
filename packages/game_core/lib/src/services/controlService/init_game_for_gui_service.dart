@@ -1,6 +1,7 @@
 import 'dart:math';
 import 'package:collection/collection.dart';
 import 'package:riverpod/riverpod.dart';
+import 'package:game_core/src/models/game_rng.dart';
 import 'package:game_core/src/models/map/tile.dart'; // Added for TileType
 import 'package:game_core/src/models/units/unit.dart';
 import 'package:game_core/src/models/units/unit_factory.dart';
@@ -281,7 +282,7 @@ class InitGameForGuiService {
     ];
     
     // Startwinkel für den ersten Spieler - zufällig, um Variation zu haben
-    final random = Random();
+    final random = GameRng.misc;
     final startAngle = random.nextDouble() * 2 * pi;
     
     for (int i = 0; i < playerCount; i++) {

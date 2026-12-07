@@ -1,3 +1,4 @@
+import 'package:game_core/src/models/game_rng.dart';
 import 'dart:math';
 import 'package:game_core/src/models/buildings/city_center.dart';
 import 'package:game_core/src/models/enemy_faction.dart';
@@ -10,7 +11,7 @@ import 'package:game_core/src/services/score_service.dart';
 
 /// Initialisiert eine neue feindliche Fraktion
 class AIFactionInitializer {
-  final Random _random = Random();
+  final Random _random = GameRng.misc;
   
   /// Initialisiert eine neue feindliche Fraktion an einer geeigneten Position
   GameState initialize(GameState state) {

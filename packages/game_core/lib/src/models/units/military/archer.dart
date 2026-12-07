@@ -1,4 +1,4 @@
-import 'package:uuid/uuid.dart';
+import '../../game_rng.dart';
 
 import '../../map/position.dart';
 import '../unit.dart';
@@ -43,7 +43,7 @@ class Archer extends MilitaryUnit {
 
   factory Archer.create(Position position, {int creationTurn = 0, required String ownerID}) {
     return Archer(
-      id: const Uuid().v4(),
+      id: GameRng.nextId(),
       position: position,
       creationTurn: creationTurn,
       ownerID: ownerID,
