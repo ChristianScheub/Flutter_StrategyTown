@@ -1,7 +1,9 @@
 import '../models/game/game_state.dart';
+import '../models/buildings/wall.dart';
 import '../models/map/position.dart';
 import '../models/units/unit.dart';
 import 'action_result.dart';
+import 'combat_rules.dart';
 import 'rule_helpers.dart';
 
 class MovementRules {
@@ -21,11 +23,25 @@ class MovementRules {
     if (distance > unit.actionsLeft) {
       return ActionResult.fail(state, ActionError.outOfRange);
     }
+    // Hostile units must be attacked, not walked onto.
+    if (CombatRules.hostileUnitAt(state, playerId, target) != null) {
+      return ActionResult.fail(state, ActionError.occupied);
+    }
+    // Walking onto a hostile building takes it over (fighters only; walls block).
+    final hostileBuilding = CombatRules.hostileBuildingAt(state, playerId, target);
+    if (hostileBuilding != null &&
+        (unit.combatCapability == null || hostileBuilding is Wall)) {
+      return ActionResult.fail(state, ActionError.occupied);
+    }
     final units = state.units
         .map((u) => u.id == unit.id
             ? u.copyWith(position: target, actionsLeft: u.actionsLeft - distance)
             : u)
         .toList();
+    final moved = state.copyWith(units: units);
+    if (hostileBuilding != null) {
+      return ActionResult.ok(CombatRules.captureBuilding(moved, hostileBuilding, playerId));
+    }
     return ActionResult.ok(state.copyWith(units: units));
   }
 

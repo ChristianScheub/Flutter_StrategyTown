@@ -53,13 +53,13 @@ class EconomyModule {
 
     if (!mem.builders.contains(unit.id)) {
       final sameKind = v.unitsOf(unit.type).where((u) => mem.builders.contains(u.id)).length;
-      if (v.buildingCount(type) + sameKind < _target(type) && v.canAfford(cost)) {
+      if (v.buildingCount(type) + sameKind < _target(type) && plan.canSpend(v, cost)) {
         mem.builders.add(unit.id);
       }
     }
 
     if (mem.builders.contains(unit.id)) {
-      if (!v.canAfford(cost)) {
+      if (!plan.canSpend(v, cost)) {
         mem.builders.remove(unit.id);
         mem.buildSites.remove(unit.id);
       } else if (_buildTurn(unit, type, v)) {
@@ -70,7 +70,7 @@ class EconomyModule {
     if (!_harvestTurn(unit, v)) {
       // Nothing to harvest: put the worker to use building, even beyond the target.
       final extraAllowed = v.buildingCount(type) < _target(type) * 2;
-      if (extraAllowed && v.canAfford(cost) && !mem.builders.contains(unit.id)) {
+      if (extraAllowed && plan.canSpend(v, cost) && !mem.builders.contains(unit.id)) {
         mem.builders.add(unit.id);
         _buildTurn(unit, type, v);
       }
@@ -115,8 +115,7 @@ class EconomyModule {
       case BuildingType.lumberCamp:
         return scan.nearest(city.position, 14, (t) => t.canBuildLumberCamp() && free(t));
       default:
-        final wantIron = v.amount(ResourceType.iron) < 250;
-        final preferred = wantIron ? ResourceType.iron : ResourceType.stone;
+        final preferred = v.scarceMineral;
         return scan.nearest(city.position, 14,
                 (t) => t.canBuildMine() && t.resourceType == preferred && free(t)) ??
             scan.nearest(city.position, 14, (t) => t.canBuildMine() && free(t));
@@ -129,7 +128,7 @@ class EconomyModule {
     final resource = switch (unit.type) {
       UnitType.farmer => ResourceType.food,
       UnitType.lumberjack => ResourceType.wood,
-      _ => v.amount(ResourceType.iron) < 250 ? ResourceType.iron : ResourceType.stone,
+      _ => v.scarceMineral,
     };
     final scan = MapScan(s.state);
     final target = scan.nearest(

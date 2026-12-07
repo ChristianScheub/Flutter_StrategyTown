@@ -33,7 +33,7 @@ class RuleBasedAgent implements PlayerAgent {
     ExpansionModule(session, _memory).run();
     EconomyModule(session, _memory, plan).run();
     MilitaryModule(session, _memory, plan).run();
-    _upgradeWithSurplus(session);
+    if (!plan.savingForBarracks) _upgradeWithSurplus(session);
   }
 
   /// Spends surplus wood and stone on better production buildings.

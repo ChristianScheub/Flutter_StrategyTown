@@ -4,6 +4,7 @@ import 'package:game_core/game_core.dart';
 /// Lets N rule-based AI players play against each other, no human.
 /// Usage: dart run tool/ai_sim.dart [turns] [reportEvery] [seed] [players]
 void main(List<String> args) {
+  TurnOrchestrator.verbose = false;
   final turns = args.isNotEmpty ? int.parse(args[0]) : 100;
   final every = args.length > 1 ? int.parse(args[1]) : 10;
   GameRng.seed(args.length > 2 ? int.parse(args[2]) : 1);

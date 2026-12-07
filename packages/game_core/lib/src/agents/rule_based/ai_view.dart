@@ -33,6 +33,12 @@ class AiView {
 
   int get turn => state.turn;
 
+  /// The mineral that is currently more urgently needed: stone for
+  /// buildings first, then iron for soldiers.
+  ResourceType get scarceMineral => amount(ResourceType.stone) < 150
+      ? ResourceType.stone
+      : (amount(ResourceType.iron) < 250 ? ResourceType.iron : ResourceType.stone);
+
   int amount(ResourceType t) => state.getPlayerResources(me).getAmount(t);
 
   bool canAfford(Map<ResourceType, int> cost) =>

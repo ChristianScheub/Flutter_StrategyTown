@@ -17,6 +17,7 @@ enum ActionError {
   cannotTrain,
   nothingToRepair,
   nothingToAttack,
+  occupied,
 }
 
 /// Outcome of applying a rule to a [GameState].
