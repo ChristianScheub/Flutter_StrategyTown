@@ -6,6 +6,10 @@ environment:
   sdk: '>=3.0.0 <4.0.0'
 
 dependencies:
+  flutter:
+    sdk: flutter
+  game_core:
+    path: ../packages/game_core
   # HTTP server related
   shelf: ^1.4.1
   shelf_router: ^1.1.4
@@ -20,11 +24,15 @@ dependencies:
   shared_preferences: ^2.2.0
 
 dev_dependencies:
+  flutter_test:
+    sdk: flutter
   lints: ^2.1.0
   build_runner: ^2.4.6
   json_serializable: ^6.7.1
 
 # This tells Dart where to find the game code
-dependency_overrides:
-  flutter_sim_city:
-    path: ..
+
+flutter:
+  uses-material-design: true
+  assets:
+    - ../assets/images/
