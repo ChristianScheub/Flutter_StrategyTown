@@ -55,6 +55,11 @@ class TrainingModule {
         ? [UnitType.commander]
         : <UnitType>[];
 
+    // Under attack without barracks: levy commanders from the city as defenders.
+    final levy = (plan.phase == AiPhase.defend && !hasBarracks)
+        ? List.filled(_need(3 - v.unitCount(UnitType.commander)), UnitType.commander)
+        : <UnitType>[];
+
     final shortfall = _need(plan.armyTarget - v.army.length);
     final military = hasBarracks && wantsArmy
         ? List.generate(shortfall.clamp(0, 3), (_) => _militaryType(v))
@@ -67,7 +72,7 @@ class TrainingModule {
         : <UnitType>[];
 
     return switch (plan.phase) {
-      AiPhase.defend => [...military, ...architect, ...workers, ...commander],
+      AiPhase.defend => [...military, ...levy, ...architect, ...workers, ...commander],
       AiPhase.attack => [...military, ...workers, ...commander],
       AiPhase.expand => [...settler, ...workers, ...commander, ...military],
       AiPhase.armUp => [...commander, ...military, ...workers],

@@ -1,3 +1,4 @@
+import '../../models/buildings/wall.dart';
 import '../../models/game/game_state.dart';
 import '../../models/map/position.dart';
 import '../../models/map/tile.dart';
@@ -39,6 +40,17 @@ class MapScan {
   bool hostileUnitAt(Position p, String me) =>
       state.units.any((u) => u.position == p && u.ownerID != me);
 
+  /// Tiles [unit] cannot step onto: hostile units, hostile walls, and hostile
+  /// buildings for units that cannot capture.
+  bool blockedFor(Unit unit, Position p) {
+    if (hostileUnitAt(p, unit.ownerID)) return true;
+    for (final b in state.buildings) {
+      if (b.position != p || b.ownerID == unit.ownerID) continue;
+      if (b is Wall || !unit.isCombatUnit) return true;
+    }
+    return false;
+  }
+
   /// The reachable tile that gets [unit] closest to [target], or null if no
   /// reachable tile is closer than where it stands. [reserve] action points
   /// are kept back (e.g. for building or attacking after the move).
@@ -51,7 +63,7 @@ class MapScan {
     var bestSteps = 1 << 30;
     for (var d = 1; d <= budget; d++) {
       for (final p in ring(unit.position, d)) {
-        if (!tile(p).isWalkable || hostileUnitAt(p, unit.ownerID)) continue;
+        if (!tile(p).isWalkable || blockedFor(unit, p)) continue;
         final dist = p.manhattanDistance(target);
         if (dist < bestD || (dist == bestD && d < bestSteps && best != null)) {
           best = p;
@@ -72,7 +84,7 @@ class MapScan {
       for (final p in ring(unit.position, d)) {
         if (p.manhattanDistance(target) <= range &&
             tile(p).isWalkable &&
-            !hostileUnitAt(p, unit.ownerID)) {
+            !blockedFor(unit, p)) {
           return p;
         }
       }

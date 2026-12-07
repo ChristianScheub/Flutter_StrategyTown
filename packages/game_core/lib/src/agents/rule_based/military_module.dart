@@ -20,7 +20,12 @@ class MilitaryModule {
 
   void run() {
     _buildDefences();
-    final ids = AiView(s.state, s.playerId).army.map((u) => u.id).toList();
+    final view = AiView(s.state, s.playerId);
+    // Commanders defend too when the city is under threat.
+    final ids = [
+      ...view.army,
+      if (plan.phase == AiPhase.defend) ...view.unitsOf(UnitType.commander),
+    ].map((u) => u.id).toList();
     switch (plan.phase) {
       case AiPhase.defend:
         for (final id in ids) {
@@ -51,6 +56,7 @@ class MilitaryModule {
     for (final c in v.unitsOf(UnitType.commander)) {
       final unit = _unit(c.id);
       if (unit == null || !unit.canAct) continue;
+      // The barracks itself may use the reserve that other spending leaves untouched.
       if (v.buildingCount(BuildingType.barracks) < wantBarracks &&
           v.canAfford(baseBuildingCosts[BuildingType.barracks]!)) {
         _buildNearCity(unit, BuildingType.barracks, v);
@@ -66,7 +72,7 @@ class MilitaryModule {
       final unit = _unit(a.id);
       if (unit == null || !unit.canAct) continue;
       if (v.buildingCount(BuildingType.defensiveTower) < wantTowers &&
-          v.canAfford(baseBuildingCosts[BuildingType.defensiveTower]!)) {
+          plan.canSpend(v, baseBuildingCosts[BuildingType.defensiveTower]!)) {
         _buildNearCity(unit, BuildingType.defensiveTower, v);
       } else {
         _stayNearCity(unit, v);

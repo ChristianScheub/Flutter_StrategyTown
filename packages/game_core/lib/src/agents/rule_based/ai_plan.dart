@@ -34,6 +34,10 @@ class AiPlan {
   final int citiesTarget;
   final int armyTarget;
 
+  /// True while the AI wants an army but has no barracks yet: other spending
+  /// must leave enough for one, otherwise it is never affordable.
+  final bool savingForBarracks;
+
   /// The enemy player this AI would attack (the weakest neighbour), if any.
   final String? targetOwner;
 
@@ -45,6 +49,7 @@ class AiPlan {
     required this.citiesTarget,
     required this.armyTarget,
     required this.targetOwner,
+    required this.savingForBarracks,
   });
 
   static AiPlan decide(AiView v) {
@@ -60,6 +65,9 @@ class AiPlan {
     final foodSurplus = ((v.amount(ResourceType.food) - 800) ~/ 200).clamp(0, 12);
     final armyTarget = (2 + turn ~/ 6 + 3 * cities + foodSurplus).clamp(2, 50);
     final targetOwner = v.weakestNeighbour();
+    final savingForBarracks = cities > 0 &&
+        v.buildingCount(BuildingType.barracks) == 0 &&
+        (turn >= 12 || v.threatsNear(radius: 7).isNotEmpty);
 
     final threats = v.threatsNear(radius: 7);
     final threatStrength = threats.fold(0.0, (sum, u) => sum + AiView.strengthOf(u));
@@ -93,7 +101,19 @@ class AiPlan {
       citiesTarget: citiesTarget,
       armyTarget: armyTarget,
       targetOwner: targetOwner,
+      savingForBarracks: savingForBarracks,
     );
+  }
+
+  /// Whether [cost] can be paid without eating into the barracks reserve.
+  bool canSpend(AiView v, Map<ResourceType, int> cost) {
+    if (!v.canAfford(cost)) return false;
+    if (!savingForBarracks) return true;
+    final reserve = baseBuildingCosts[BuildingType.barracks] ?? const {};
+    for (final e in reserve.entries) {
+      if (v.amount(e.key) - (cost[e.key] ?? 0) < e.value) return false;
+    }
+    return true;
   }
 
   static bool _attackReady(AiView v, String? target) {

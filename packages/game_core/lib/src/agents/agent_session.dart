@@ -17,10 +17,20 @@ class AgentSession {
 
   AgentSession(this.state, this.playerId);
 
+  /// Accepted commands by type, and rejected ones by "type:reason" (for logs).
+  final Map<String, int> accepted = {};
+  final Map<String, int> rejected = {};
+
   /// Applies [command]; the state only changes if the rules accept it.
   ActionResult issue(GameCommand command) {
     final result = executeCommand(state, command);
-    if (result.ok) state = result.state;
+    if (result.ok) {
+      state = result.state;
+      accepted[command.type] = (accepted[command.type] ?? 0) + 1;
+    } else {
+      final key = '${command.type}:${result.error!.name}';
+      rejected[key] = (rejected[key] ?? 0) + 1;
+    }
     return result;
   }
 

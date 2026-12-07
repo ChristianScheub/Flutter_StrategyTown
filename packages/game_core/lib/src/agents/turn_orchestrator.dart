@@ -1,4 +1,7 @@
+import '../models/buildings/building.dart';
 import '../models/game/game_state.dart';
+import '../models/resource/resource.dart';
+import '../models/units/unit.dart';
 import 'agent_session.dart';
 import 'player_agent.dart';
 import 'rule_based/rule_based_agent.dart';
@@ -7,6 +10,9 @@ import 'rule_based/rule_based_agent.dart';
 /// with the same action points as a human; the order rotates each round so
 /// nobody always moves first.
 class TurnOrchestrator {
+  /// Prints one line per AI player and turn (phase, commands, empire size).
+  static bool verbose = true;
+
   final PlayerAgent Function(String playerId) _agentFactory;
   final Map<String, PlayerAgent> _agents = {};
 
@@ -39,8 +45,29 @@ class TurnOrchestrator {
         // A broken agent must never block the round for everyone else.
         print('AI player $id failed: $e\n$st');
       }
+      if (verbose) _log(session, _agents[id]);
       current = session.state;
     }
     return current;
+  }
+
+  void _log(AgentSession s, PlayerAgent? agent) {
+    final st = s.state;
+    final id = s.playerId;
+    final units = st.units.where((u) => u.ownerID == id).toList();
+    final army = units.where((u) => u.isCombatUnit && u.type != UnitType.commander).length;
+    final cities = st.buildings
+        .where((b) => b.ownerID == id && b.type == BuildingType.cityCenter)
+        .length;
+    final barracks = st.buildings
+        .where((b) => b.ownerID == id && b.type == BuildingType.barracks)
+        .length;
+    final r = st.getPlayerResources(id);
+    final phase = agent is RuleBasedAgent ? agent.lastPhase.name : '-';
+    print('[AI] turn ${st.turn} $id phase=$phase units=${units.length} army=$army '
+        'cities=$cities barracks=$barracks '
+        'res(w/s/i/f)=${r.getAmount(ResourceType.wood)}/${r.getAmount(ResourceType.stone)}/'
+        '${r.getAmount(ResourceType.iron)}/${r.getAmount(ResourceType.food)} '
+        'ok=${s.accepted} rejected=${s.rejected}');
   }
 }

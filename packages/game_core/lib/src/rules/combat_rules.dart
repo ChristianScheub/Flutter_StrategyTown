@@ -55,7 +55,7 @@ class CombatRules {
       if (building == null) return ActionResult.fail(state, ActionError.nothingToAttack);
       next = building is Wall
           ? _damageWall(state, unit, building)
-          : _capture(state, building, playerId);
+          : captureBuilding(state, building, playerId);
     }
     final spent = next.units
         .map((u) => u.id == unit.id ? u.copyWith(actionsLeft: 0) : u)
@@ -73,7 +73,8 @@ class CombatRules {
     return state.copyWith(buildings: buildings);
   }
 
-  static GameState _capture(GameState state, Building building, String newOwner) {
+  /// Hands [building] over to [newOwner] (with the score for the capture).
+  static GameState captureBuilding(GameState state, Building building, String newOwner) {
     final scored = ScoreService.handleBuildingCapture(state, building, newOwner);
     return scored.copyWith(
       buildings: scored.buildings

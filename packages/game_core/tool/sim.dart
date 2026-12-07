@@ -7,6 +7,7 @@ import 'package:game_core/game_core.dart';
 /// Prints units and buildings per player and a fingerprint of the initial
 /// state, which is identical for the same seed.
 void main(List<String> args) {
+  TurnOrchestrator.verbose = false;
   final turns = args.isNotEmpty ? int.parse(args[0]) : 60;
   final every = args.length > 1 ? int.parse(args[1]) : 10;
   if (args.length > 2) GameRng.seed(int.parse(args[2]));
