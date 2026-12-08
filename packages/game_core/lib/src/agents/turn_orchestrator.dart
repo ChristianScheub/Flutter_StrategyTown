@@ -15,6 +15,9 @@ class TurnOrchestrator {
   /// Prints one line per AI player and turn (phase, commands, empire size).
   static bool verbose = true;
 
+  /// How many times an agent threw while playing its turn (for the tournament tool).
+  static int agentErrors = 0;
+
   late final PlayerAgent Function(String playerId) _agentFactory;
   final Map<String, PlayerAgent> _agents = {};
 
@@ -86,6 +89,7 @@ class TurnOrchestrator {
         _agents.putIfAbsent(id, () => _agentFactory(id)).playTurn(session);
       } catch (e, st) {
         // A broken agent must never block the round for everyone else.
+        agentErrors++;
         print('AI player $id failed: $e\n$st');
       }
       if (verbose) _log(session, _agents[id]);

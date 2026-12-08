@@ -1,0 +1,221 @@
+import 'dart:io';
+
+import 'package:game_core/game_core.dart';
+import 'package:riverpod/riverpod.dart';
+
+/// Lets AI players play many games against each other and prints what came out:
+/// who won and when, how far the research got, what aircraft, ships and landings
+/// were used, how long a round takes, and whether an agent ever failed.
+///
+///   dart run tool/tournament.dart [--games 6] [--seed 1] [--players 3] [--turns 250]
+///       [--distance near|medium|far] [--levels easy,veryEasy,...] [--handicap "1:res=2,vision=6,settlers=1;2:..."]
+///       [--alltech] [--quiet] [--census 50]   (every N rounds a list of what each player has)
+///
+/// `--levels` names the level of each slot (the last is repeated). `--handicap`
+/// gives slots extra: `res` times the start resources, `vision` more tiles of
+/// sight, `settlers` extra start settlers. `--alltech` hands every AI that has a
+/// library the whole tree (to look at air, sea and landings early).
+/// Civilians, soldiers, aircraft, navy, buildings and cities of one player.
+String census(GameState s, String id, {bool detail = false}) {
+  final units = s.units.where((u) => u.ownerID == id).toList();
+  const civilTypes = {UnitType.settler, UnitType.farmer, UnitType.lumberjack, UnitType.miner, UnitType.architect};
+  final civ = units.where((u) => civilTypes.contains(u.type)).toList();
+  final air = units.where((u) => u.isAir).toList();
+  final navy = units.where((u) => u.isNaval).toList();
+  final soldiers = units.where((u) => !civilTypes.contains(u.type) && !u.isAir && !u.isNaval).toList();
+  final buildings = s.buildings.where((b) => b.ownerID == id).toList();
+  final cities = buildings.where((b) => b.type == BuildingType.cityCenter).length;
+  String types<T>(Iterable<T> items, String Function(T) name) {
+    final m = <String, int>{};
+    for (final i in items) {
+      m[name(i)] = (m[name(i)] ?? 0) + 1;
+    }
+    final e = m.entries.toList()..sort((a, b) => b.value.compareTo(a.value));
+    return e.map((x) => '${x.key} ${x.value}').join(', ');
+  }
+
+  final head = 'civ ${civ.length} soldiers ${soldiers.length} air ${air.length} navy ${navy.length} '
+      'buildings ${buildings.length - cities} cities $cities';
+  if (!detail) return head;
+  return '$head\n        civ: ${types(civ, (u) => u.type.name)}\n        soldiers: ${types(soldiers, (u) => u.type.name)}'
+      '\n        air: ${types(air, (u) => u.type.name)}\n        navy: ${types(navy, (u) => u.type.name)}'
+      '\n        buildings: ${types(buildings.where((b) => b.type != BuildingType.cityCenter), (b) => b.type.name)}';
+}
+
+void main(List<String> args) {
+  String opt(String name, String fallback) {
+    final i = args.indexOf('--$name');
+    return i >= 0 && i + 1 < args.length ? args[i + 1] : fallback;
+  }
+
+  final games = int.parse(opt('games', '6'));
+  final seed0 = int.parse(opt('seed', '1'));
+  final players = int.parse(opt('players', '3'));
+  final turns = int.parse(opt('turns', '250'));
+  final distance = StartDistance.values.firstWhere((d) => d.name == opt('distance', 'medium'));
+  final levels = opt('levels', 'easy').split(',');
+  final allTech = args.contains('--alltech');
+  final quiet = args.contains('--quiet');
+  final censusEvery = int.parse(opt('census', '0'));
+
+  // slot (0-based) -> handicap
+  final handicaps = <int, AiHandicap>{};
+  final spec = opt('handicap', '');
+  if (spec.isNotEmpty) {
+    for (final part in spec.split(';')) {
+      final slot = int.parse(part.split(':').first) - 1;
+      var res = 1.0, vision = 0, settlers = 0;
+      for (final kv in part.split(':').last.split(',')) {
+        final k = kv.split('=').first, v = kv.split('=').last;
+        if (k == 'res') res = double.parse(v);
+        if (k == 'vision') vision = int.parse(v);
+        if (k == 'settlers') settlers = int.parse(v);
+      }
+      handicaps[slot] = AiHandicap(resourceFactor: res, visionBonus: vision, extraSettlers: settlers);
+    }
+  }
+
+  TurnOrchestrator.verbose = false;
+  RuleBasedAgent.measure = true;
+  PathFinder.measure = true;
+  GameEventLog.enabled = true;
+  GameEventLog.echo = false;
+  GameEventLog.includeMoves = false;
+
+  final wins = List.filled(players, 0);
+  final techSum = List.filled(players, 0);
+  final techAt = <int, List<int>>{}; // turn -> techs of slot 1 over the games
+  var endTurns = 0, finished = 0, draws = 0;
+  var maxPlanes = 0, maxShips = 0, maxParas = 0, landings = 0, boardings = 0;
+  var gamesWithAir = 0, gamesWithSea = 0;
+  final roundMs = <double>[];
+  final startErrors = TurnOrchestrator.agentErrors;
+
+  print('Tournament: $games games, $players players, up to $turns turns, distance ${distance.name}, '
+      'levels $levels${handicaps.isEmpty ? '' : ', handicaps $spec'}${allTech ? ', all technologies' : ''}');
+
+  for (var g = 0; g < games; g++) {
+    final seed = seed0 + g;
+    GameRng.seed(seed);
+    GameEventLog.entries.clear();
+    final c = ProviderContainer();
+    c.read(initGameForGuiServiceProvider).initAITestGame(aiPlayerCount: players, distance: distance);
+    final notifier = c.read(gameStateProvider.notifier);
+    final ctl = c.read(gameControllerProvider);
+    final ids = c.read(gameStateProvider).playerManager.playerIds.toList();
+    for (var i = 0; i < ids.length; i++) {
+      final level = AiDifficulty.byName(levels[i < levels.length ? i : levels.length - 1]) ?? AiDifficulty.easy;
+      final h = handicaps[i] ?? AiHandicap.none;
+      // A handicap on the command line replaces the one of the level.
+      final profile = h.isNone ? level.profile : level.profile.copyWith(handicap: h);
+      notifier.setAiPlayerProfile(ids[i], profile);
+      if (!profile.handicap.isNone) {
+        notifier.updateState(AiHandicap.applyAtStart(c.read(gameStateProvider), ids[i], profile.handicap));
+      }
+    }
+
+    var planes = 0, ships = 0, paras = 0;
+    final watch = Stopwatch();
+    var turn = 0;
+    for (; turn < turns; turn++) {
+      var s = c.read(gameStateProvider);
+      if (s.isGameOver) break;
+      if (allTech) {
+        final all = TechTree.standard.technologies.map((t) => t.id).toSet();
+        notifier.updateState(s.copyWith(research: {
+          ...s.research,
+          for (final id in ids)
+            if (s.buildings.any((b) => b.ownerID == id && b.type == BuildingType.library))
+              id: PlayerResearch(completed: all, active: s.researchOf(id).active),
+        }));
+      }
+      watch
+        ..reset()
+        ..start();
+      ctl.endTurn();
+      watch.stop();
+      roundMs.add(watch.elapsedMicroseconds / 1000);
+      s = c.read(gameStateProvider);
+      if (censusEvery > 0 && (turn + 1) % censusEvery == 0) {
+        final phases = notifier.aiPhases;
+        print('  --- seed $seed, turn ${s.turn}');
+        for (final id in ids) {
+          print('    ${id.replaceFirst('ai_player_', '#')} [${phases[id] ?? '-'}] techs ${s.researchOf(id).completed.length}: ${census(s, id, detail: true)}');
+        }
+      }
+      if ((turn + 1) % 10 == 0 && !quiet) {
+        final line = [
+          for (final id in ids)
+            '${id.replaceFirst('ai_player_', '#')}:${s.buildings.where((b) => b.ownerID == id && b.type == BuildingType.cityCenter).length}c/'
+                '${s.units.where((u) => u.ownerID == id && u.isCombatUnit).length}a/'
+                '${s.researchOf(id).completed.length}t',
+        ].join(' ');
+        print('    seed $seed turn ${s.turn}: $line  (cities/army/techs, ${watch.elapsedMilliseconds} ms)');
+      }
+      if (turn % 5 == 0) {
+        final p = s.units.where((u) => u.isAir && u.isCombatUnit).length;
+        final sh = s.units.where((u) => u.isNaval && u.isCombatUnit).length;
+        final pa = s.units.where((u) => u.type == UnitType.paratrooper).length;
+        if (p > planes) planes = p;
+        if (sh > ships) ships = sh;
+        if (pa > paras) paras = pa;
+      }
+      if ([100, 200, 300, 400, 500].contains(s.turn)) {
+        techAt.putIfAbsent(s.turn, () => []).add(s.researchOf(ids.first).completed.length);
+      }
+    }
+    final end = c.read(gameStateProvider);
+    final active = end.activePlayerIds;
+    final winner = end.isGameOver && active.length == 1 ? active.first : null;
+    if (winner != null) {
+      wins[ids.indexOf(winner)]++;
+      finished++;
+      endTurns += end.turn;
+    } else {
+      draws++;
+    }
+    for (var i = 0; i < ids.length; i++) {
+      techSum[i] += end.researchOf(ids[i]).completed.length;
+    }
+    int count(String word) => GameEventLog.entries.where((e) => e.toLowerCase().contains(word)).length;
+    final dis = count('disembark');
+    final emb = count('embark') - dis;
+    landings += dis;
+    boardings += emb;
+    if (planes > maxPlanes) maxPlanes = planes;
+    if (ships > maxShips) maxShips = ships;
+    if (paras > maxParas) maxParas = paras;
+    if (planes > 0) gamesWithAir++;
+    if (ships > 0) gamesWithSea++;
+    if (!quiet) {
+      final techs = ids.map((id) => end.researchOf(id).completed.length).join('/');
+      if (censusEvery > 0) {
+        print('  --- final, seed $seed');
+        for (final id in ids) {
+          print('    ${id.replaceFirst('ai_player_', '#')}: ${census(end, id, detail: true)}');
+        }
+      }
+      print('  seed $seed: ${winner ?? 'no winner'} after ${end.turn} turns, techs $techs, '
+          'planes $planes ships $ships paratroopers $paras, embark $emb landings $dis');
+    }
+    c.dispose();
+  }
+
+  roundMs.sort();
+  double pct(double q) => roundMs.isEmpty ? 0 : roundMs[((roundMs.length - 1) * q).round()];
+  print('--- result');
+  print('wins by slot: ${[for (var i = 0; i < players; i++) '#${i + 1}=${wins[i]}'].join(' ')}  (no winner in $draws)');
+  if (finished > 0) print('average game length (finished games): ${(endTurns / finished).round()} turns');
+  print('average techs at the end per slot: ${[for (var i = 0; i < players; i++) (techSum[i] / games).toStringAsFixed(1)].join(' ')}');
+  if (techAt.isNotEmpty) {
+    print('techs of slot 1 at: ${techAt.entries.map((e) => 'turn ${e.key}: ${(e.value.reduce((a, b) => a + b) / e.value.length).toStringAsFixed(1)} (${e.value.length} games)').join(', ')}');
+  }
+  print('air in $gamesWithAir games (max $maxPlanes), sea in $gamesWithSea (max $maxShips), '
+      'paratroopers max $maxParas, boardings $boardings, landings $landings');
+  print('round time ms: median ${pct(0.5).toStringAsFixed(0)}, p90 ${pct(0.9).toStringAsFixed(0)}, max ${pct(1).toStringAsFixed(0)}');
+  final total = RuleBasedAgent.timings.values.fold(0, (a, b) => a + b);
+  print('AI time by part: ${(RuleBasedAgent.timings.entries.toList()..sort((a, b) => b.value.compareTo(a.value))).map((e) => '${e.key} ${(100 * e.value / (total == 0 ? 1 : total)).round()}%').join(', ')}  (all AI turns: ${(total / 1000000).toStringAsFixed(1)} s of ${(roundMs.fold(0.0, (a, b) => a + b) / 1000).toStringAsFixed(1)} s in all rounds)');
+  print('path searches: ${PathFinder.pathCalls} calls, ${(PathFinder.pathMicros / 1000000).toStringAsFixed(1)} s; reach searches: ${PathFinder.reachCalls} calls, ${(PathFinder.reachMicros / 1000000).toStringAsFixed(1)} s');
+  print('agent errors: ${TurnOrchestrator.agentErrors - startErrors}');
+  exit(0);
+}

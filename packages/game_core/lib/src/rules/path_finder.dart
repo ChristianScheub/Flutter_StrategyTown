@@ -20,8 +20,23 @@ class PathFinder {
 
   static const _dirs = [(1, 0), (-1, 0), (0, 1), (0, -1)];
 
+  /// Calls and time of the searches (a tool switches [measure] on).
+  static bool measure = false;
+  static int pathCalls = 0, pathMicros = 0, reachCalls = 0, reachMicros = 0, pathNodes = 0;
+
   /// Action-point cost to reach every tile within [budget] steps of [unit].
   static Map<Position, int> reachable(GameState state, Unit unit, int budget) {
+    if (measure) {
+      final w = Stopwatch()..start();
+      final r = _reachable(state, unit, budget);
+      reachCalls++;
+      reachMicros += w.elapsedMicroseconds;
+      return r;
+    }
+    return _reachable(state, unit, budget);
+  }
+
+  static Map<Position, int> _reachable(GameState state, Unit unit, int budget) {
     final ctx = _Context(state, unit);
     final cost = <Position, int>{unit.position: 0};
     final queue = Queue<Position>()..add(unit.position);
@@ -43,8 +58,42 @@ class PathFinder {
 
   /// The cost of the cheapest route to [target], or null if there is none
   /// within [maxNodes] explored tiles.
+  /// While on, routes are remembered by (kind of unit, start, target, budget).
+  /// An AI turns this on for its own turn: its soldiers stand in heaps and ask
+  /// the same question again and again. Hostile units and buildings do not move
+  /// while it plays, so the answers stay good for the turn (a wall that falls
+  /// during the turn is only noticed in the next one).
+  static bool memoize = false;
+  static final Map<String, List<Position>?> _memo = {};
+
+  static void clearMemo() => _memo.clear();
+
   static List<Position>? path(GameState state, Unit unit, Position target,
       {int maxNodes = 4000}) {
+    if (memoize) {
+      final key = '${unit.canCapture ? 1 : 0}${unit.isNaval ? 1 : 0}${unit.isAir ? 1 : 0}|'
+          '${unit.ownerID}|${unit.position.x},${unit.position.y}|${target.x},${target.y}|$maxNodes|'
+          '${identityHashCode(state.buildings)}'; // what-if worlds (other buildings) get their own answers
+      if (_memo.containsKey(key)) return _memo[key];
+      final route = _pathMeasured(state, unit, target, maxNodes);
+      _memo[key] = route;
+      return route;
+    }
+    return _pathMeasured(state, unit, target, maxNodes);
+  }
+
+  static List<Position>? _pathMeasured(GameState state, Unit unit, Position target, int maxNodes) {
+    if (measure) {
+      final w = Stopwatch()..start();
+      final r = _path(state, unit, target, maxNodes);
+      pathCalls++;
+      pathMicros += w.elapsedMicroseconds;
+      return r;
+    }
+    return _path(state, unit, target, maxNodes);
+  }
+
+  static List<Position>? _path(GameState state, Unit unit, Position target, int maxNodes) {
     if (unit.position == target) return const [];
     final ctx = _Context(state, unit);
     if (ctx.enter(target) == _Enter.no) return null;

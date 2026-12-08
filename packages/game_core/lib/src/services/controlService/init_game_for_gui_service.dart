@@ -139,6 +139,7 @@ class InitGameForGuiService {
   bool initAITestGame({
     int aiPlayerCount = 2,
     String aiNamePrefix = "AI Player",
+    StartDistance distance = StartDistance.near,
   }) {
     try {
       // Neues Spiel starten
@@ -162,6 +163,7 @@ class InitGameForGuiService {
       }
       
       // ADDED: Alle Spieler bekommen einen Startsiedler
+      _spawnRadius = distance.radius;
       _giveStartingUnitsToAllPlayers();
       
       print('KI-Testspiel erfolgreich initialisiert');

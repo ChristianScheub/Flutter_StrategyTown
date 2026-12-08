@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:game_core/game_core.dart';
 import 'package:game_core/src/models/game/player_manager.dart';
 import 'package:test/test.dart';
@@ -249,6 +251,52 @@ void main() {
       s = executeCommand(s, Embark('player', soldier.id, plane.id)).state;
       s = s.copyWith(units: s.units.where((u) => u.id != plane.id).toList()).cleanedCargo();
       expect(s.units.any((u) => u.id == soldier.id), isFalse);
+    });
+  });
+
+  group('save, load and the command interface', () {
+    test('aircraft, cargo, mines and airfields survive a save and load', () {
+      final field = building(BuildingType.airfield, -3, 0);
+      final flak = building(BuildingType.flakTower, -5, 0, 'ai');
+      final plane = unit(UnitType.transportPlane, -3, 0);
+      final soldier = unit(UnitType.soldierTroop, -4, 0);
+      final fighter = unit(UnitType.fighter, -3, 1);
+      final scout = unit(UnitType.scoutPlane, -3, 2);
+      final boat = unit(UnitType.minelayer, 3, 0);
+      var s = world(units: [plane, soldier, fighter, scout, boat], buildings: [field, flak]);
+      s = executeCommand(s, Embark('player', soldier.id, plane.id)).state;
+      s = executeCommand(s, LayMine('player', boat.id)).state;
+      s = s.copyWith(aiLevels: {'ai_player_1': 'easy'});
+
+      final loaded = GameState.fromJson(jsonDecode(jsonEncode(s.toJson())) as Map<String, dynamic>);
+      expect(loaded.units.map((u) => u.type).toSet(),
+          containsAll([UnitType.transportPlane, UnitType.fighter, UnitType.scoutPlane, UnitType.minelayer]));
+      expect(loaded.units.firstWhere((u) => u.id == fighter.id).currentHealth, fighter.currentHealth);
+      expect(loaded.buildings.map((b) => b.type), containsAll([BuildingType.airfield, BuildingType.flakTower]));
+      expect(loaded.cargo, s.cargo);
+      expect(loaded.isEmbarked(soldier.id), isTrue);
+      expect(loaded.mines, s.mines);
+      expect(loaded.aiLevels, {'ai_player_1': 'easy'});
+      // And it plays on: the plane flies, its passenger comes along.
+      final r = executeCommand(loaded, MoveUnit('player', plane.id, pos(-3, 5)));
+      expect(r.ok, isTrue);
+      expect(r.state.units.firstWhere((u) => u.id == soldier.id).position, pos(-3, 5));
+    });
+
+    test('the new buildings and units go through the command interface (REST) as JSON', () {
+      for (final cmd in <GameCommand>[
+        BuildAt('player', BuildingType.airfield, pos(-3, 0)),
+        BuildAt('player', BuildingType.flakTower, pos(-3, 1)),
+        TrainUnit('player', 'b1', UnitType.paratrooper),
+        TrainUnit('player', 'b1', UnitType.patrolBomber),
+        Attack('player', 'u1', pos(1, 1)),
+        Embark('player', 'u1', 'plane'),
+        Disembark('player', 'u1', pos(2, 3)),
+      ]) {
+        final back = CommandCodec.fromJson(CommandCodec.toJson(cmd));
+        expect(back.runtimeType, cmd.runtimeType);
+        expect(CommandCodec.toJson(back), CommandCodec.toJson(cmd));
+      }
     });
   });
 }

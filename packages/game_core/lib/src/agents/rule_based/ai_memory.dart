@@ -24,6 +24,9 @@ class AiMemory {
   /// Turn from which the AI looks for a coast to build a harbour again.
   int harbourRetryTurn = 0;
 
+  /// The wall chosen to break through for a target ("x,y"): (turn, building id).
+  final Map<String, (int, String?)> breachCache = {};
+
   /// Soldiers drafted onto a transport boat this turn; the army leaves them be.
   final Set<String> drafted = {};
 

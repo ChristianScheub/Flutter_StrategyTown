@@ -11,6 +11,9 @@ class GameEventLog {
 
   static bool enabled = false;
 
+  /// Whether every entry is also printed (tools turn this off and read [entries]).
+  static bool echo = true;
+
   /// Moves are the bulk of the lines; turn this off to keep only the rest.
   static bool includeMoves = true;
 
@@ -80,7 +83,7 @@ class GameEventLog {
       entries.add(text);
       if (entries.length > _maxEntries) entries.removeAt(0);
       // ignore: avoid_print
-      print(text);
+      if (echo) print(text);
     }
   }
 }

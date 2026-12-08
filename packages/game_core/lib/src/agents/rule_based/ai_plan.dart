@@ -115,7 +115,20 @@ class AiPlan {
     final siegeTarget = (targetOwnerEarly == null || probe == null)
         ? null
         : v.attackTargetOf(targetOwnerEarly, probe.position);
-    final breach = (siegeTarget == null || probe == null) ? null : v.findBreach(probe, siegeTarget);
+    // The breach is looked for every few turns (it is the dearest question the
+    // AI asks) and again at once when the wall chosen is gone.
+    Building? breach;
+    if (siegeTarget != null && probe != null) {
+      final key = '${siegeTarget.x},${siegeTarget.y}';
+      final cached = mem.breachCache[key];
+      final stillThere = cached?.$2 == null || v.enemyBuildings.any((b) => b.id == cached!.$2);
+      if (cached != null && v.turn - cached.$1 < 3 && stillThere) {
+        breach = cached.$2 == null ? null : v.enemyBuildings.firstWhere((b) => b.id == cached.$2);
+      } else {
+        breach = v.findBreach(probe, siegeTarget);
+        mem.breachCache[key] = (v.turn, breach?.id);
+      }
+    }
     final siegeNeed = siegeTarget == null ? 0 : v.siegeNeed(breach?.position ?? siegeTarget);
 
     // Own ambition: once the economy works, the AI builds a barracks and a

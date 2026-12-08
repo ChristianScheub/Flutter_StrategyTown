@@ -1,4 +1,5 @@
 import 'package:game_core/game_core.dart';
+import 'package:game_core/src/agents/rule_based/ai_view.dart';
 import 'package:riverpod/riverpod.dart';
 import 'package:test/test.dart';
 
@@ -60,6 +61,35 @@ void main() {
       expect(ctl.aiDifficultyOf('ai_player_1'), 'veryEasy');
       expect(ctl.aiDifficultyOf('ai_player_2'), 'easy');
       expect(ctl.aiDifficultyOf('ai_player_3'), 'veryEasy');
+    });
+
+    test('Medium starts with two settlers and twice the resources, the others do not', () {
+      final (c, settlers) = start(const GameSetup(levels: ['medium', 'easy']));
+      final s = c.read(gameStateProvider);
+      int settlersOf(String id) => s.units.where((u) => u.ownerID == id && u.type == UnitType.settler).length;
+      expect(settlersOf('ai_player_1'), 2);
+      expect(settlersOf('ai_player_2'), 1);
+      expect(settlersOf('human_player_1'), 1);
+      expect(settlers.length, 4);
+      final normal = s.getPlayerResources('ai_player_2');
+      final medium = s.getPlayerResources('ai_player_1');
+      for (final t in ResourceType.values) {
+        expect(medium.getAmount(t), normal.getAmount(t) * 2, reason: t.name);
+      }
+      expect(AiDifficulty.of(AiDifficulty.medium.profile), AiDifficulty.medium);
+      expect(AiDifficulty.medium.profile.handicap.visionBonus, 1);
+      expect(c.read(gameControllerProvider).aiDifficultyOf('ai_player_1'), 'medium');
+    });
+
+    test('Medium sees one tile farther than Easy', () {
+      final (c, _) = start(const GameSetup(levels: ['medium', 'easy']));
+      final s = c.read(gameStateProvider);
+      // The agent sets the sight of its player when it plays.
+      c.read(gameControllerProvider).endTurn();
+      final settler = s.units.firstWhere((u) => u.ownerID == 'ai_player_1');
+      final spot = Position(x: settler.position.x + 13, y: settler.position.y);
+      expect(AiView(s, 'ai_player_1').visible(spot), isTrue);
+      expect(AiView(s, 'ai_player_2').visible(Position(x: s.units.firstWhere((u) => u.ownerID == 'ai_player_2').position.x + 13, y: s.units.firstWhere((u) => u.ownerID == 'ai_player_2').position.y)), isFalse);
     });
 
     test('a level that is not built yet is refused for one player', () {

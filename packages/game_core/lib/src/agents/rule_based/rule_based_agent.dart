@@ -1,5 +1,6 @@
 import '../../models/buildings/building.dart';
 import '../../models/resource/resource.dart';
+import '../../rules/path_finder.dart';
 import '../agent_session.dart';
 import '../player_agent.dart';
 import 'ai_memory.dart';
@@ -26,6 +27,19 @@ class RuleBasedAgent implements PlayerAgent {
 
   RuleBasedAgent({this.profile = AiProfile.balanced});
 
+  /// Time spent in each part of the turn, in microseconds, summed over all
+  /// agents (a tool switches [measure] on to see where the time goes).
+  static bool measure = false;
+  static final Map<String, int> timings = {};
+
+  static T _timed<T>(String name, T Function() body) {
+    if (!measure) return body();
+    final watch = Stopwatch()..start();
+    final result = body();
+    timings[name] = (timings[name] ?? 0) + watch.elapsedMicroseconds;
+    return result;
+  }
+
   /// The plan of the most recent turn (for logging and debugging).
   AiPlan? lastPlan;
 
@@ -34,13 +48,25 @@ class RuleBasedAgent implements PlayerAgent {
 
   @override
   void playTurn(AgentSession session) {
+    // Routes are remembered for this turn only.
+    PathFinder.clearMemo();
+    PathFinder.memoize = true;
+    try {
+      _playTurn(session);
+    } finally {
+      PathFinder.memoize = false;
+      PathFinder.clearMemo();
+    }
+  }
+
+  void _playTurn(AgentSession session) {
     _memory.forgetMissing(session.state.units.map((u) => u.id).toSet());
     AiView.visionBonus[session.playerId] = profile.handicap.visionBonus;
 
     final view = AiView(session.state, session.playerId);
     _memory.trackFighters(view.army.map((u) => u.id).toSet(), view.turn);
 
-    final plan = AiPlan.decide(AiView(session.state, session.playerId), _memory, profile);
+    final plan = _timed('plan', () => AiPlan.decide(AiView(session.state, session.playerId), _memory, profile));
     lastPlan = plan;
     lastPhase = plan.phase;
 
@@ -48,17 +74,17 @@ class RuleBasedAgent implements PlayerAgent {
     _memory.drafted.clear();
     // Research and its buildings come before training: soldiers would eat the
     // iron the library, universities and airfields need.
-    ResearchModule(session, _memory, plan).run();
     final air = AirModule(session, plan, _memory);
     final fleet = FleetModule(session, plan, _memory);
-    air.train();
-    fleet.run();
-    TrainingModule(session, plan, _memory).run();
-    ExpansionModule(session, _memory).run();
-    EconomyModule(session, _memory, plan).run();
-    MilitaryModule(session, _memory, plan).run();
-    air.fly();
-    _upgradeWithSurplus(session, plan);
+    _timed('research', () => ResearchModule(session, _memory, plan).run());
+    _timed('air.train', air.train);
+    _timed('fleet', fleet.run);
+    _timed('training', () => TrainingModule(session, plan, _memory).run());
+    _timed('expansion', () => ExpansionModule(session, _memory).run());
+    _timed('economy', () => EconomyModule(session, _memory, plan).run());
+    _timed('military', () => MilitaryModule(session, _memory, plan).run());
+    _timed('air.fly', air.fly);
+    _timed('upgrade', () => _upgradeWithSurplus(session, plan));
   }
 
   /// What an upgrade must leave behind, so upgrading never starves other plans.
