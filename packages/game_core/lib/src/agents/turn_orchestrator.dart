@@ -4,6 +4,7 @@ import '../models/resource/resource.dart';
 import '../models/units/unit.dart';
 import 'agent_session.dart';
 import 'player_agent.dart';
+import 'rule_based/ai_profile.dart';
 import 'rule_based/rule_based_agent.dart';
 
 /// Lets every AI player take its turn. All AI players act in the same round
@@ -16,8 +17,8 @@ class TurnOrchestrator {
   final PlayerAgent Function(String playerId) _agentFactory;
   final Map<String, PlayerAgent> _agents = {};
 
-  TurnOrchestrator({PlayerAgent Function(String playerId)? agentFactory})
-      : _agentFactory = agentFactory ?? ((_) => RuleBasedAgent());
+  TurnOrchestrator({PlayerAgent Function(String playerId)? agentFactory, AiProfile profile = AiProfile.normal})
+      : _agentFactory = agentFactory ?? ((_) => RuleBasedAgent(profile: profile));
 
   /// The phase each rule-based agent chose in its latest turn (for debugging).
   Map<String, String> get phases => {
@@ -68,7 +69,12 @@ class TurnOrchestrator {
       types[u.type.name] = (types[u.type.name] ?? 0) + 1;
     }
     final phase = agent is RuleBasedAgent ? agent.lastPhase.name : '-';
-    print('[AI] turn ${st.turn} $id phase=$phase units=${units.length} army=$army '
+    final plan = agent is RuleBasedAgent ? agent.lastPlan : null;
+    final mood = plan == null
+        ? ''
+        : 'posture=${plan.posture.name} threat=${plan.threat.level.toStringAsFixed(2)} '
+            'gate=${plan.economyGate} (${plan.threat.reasons}) ';
+    print('[AI] turn ${st.turn} $id phase=$phase $mood' 'units=${units.length} army=$army '
         'cities=$cities barracks=$barracks '
         'res(w/s/i/f)=${r.getAmount(ResourceType.wood)}/${r.getAmount(ResourceType.stone)}/'
         '${r.getAmount(ResourceType.iron)}/${r.getAmount(ResourceType.food)} '

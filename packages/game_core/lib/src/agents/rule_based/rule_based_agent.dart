@@ -4,6 +4,7 @@ import '../agent_session.dart';
 import '../player_agent.dart';
 import 'ai_memory.dart';
 import 'ai_plan.dart';
+import 'ai_profile.dart';
 import 'ai_view.dart';
 import 'economy_module.dart';
 import 'expansion_module.dart';
@@ -18,6 +19,12 @@ import 'training_module.dart';
 /// then settlers, workers and the military.
 class RuleBasedAgent implements PlayerAgent {
   final AiMemory _memory = AiMemory();
+  final AiProfile profile;
+
+  RuleBasedAgent({this.profile = AiProfile.normal});
+
+  /// The plan of the most recent turn (for logging and debugging).
+  AiPlan? lastPlan;
 
   /// The phase chosen in the most recent turn (for logging and debugging).
   AiPhase lastPhase = AiPhase.found;
@@ -26,7 +33,8 @@ class RuleBasedAgent implements PlayerAgent {
   void playTurn(AgentSession session) {
     _memory.forgetMissing(session.state.units.map((u) => u.id).toSet());
 
-    final plan = AiPlan.decide(AiView(session.state, session.playerId));
+    final plan = AiPlan.decide(AiView(session.state, session.playerId), _memory, profile);
+    lastPlan = plan;
     lastPhase = plan.phase;
 
     TrainingModule(session, plan).run();

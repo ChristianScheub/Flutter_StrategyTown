@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import '../../models/buildings/building.dart';
 import '../../models/game/game_state.dart';
 import '../../models/map/position.dart';
@@ -21,6 +23,101 @@ class AiView {
   late final List<Unit> enemyUnits = state.units.where((u) => u.ownerID != me).toList();
   late final List<Building> enemyBuildings =
       state.buildings.where((b) => b.ownerID != me).toList();
+
+  /// How far the AI sees around its own buildings and units.
+  static const visionRadius = 12;
+
+  late final List<Position> _eyes = [
+    ...myBuildings.map((b) => b.position),
+    ...myUnits.map((u) => u.position),
+  ];
+
+  bool visible(Position p) => _eyes.any((e) => e.manhattanDistance(p) <= visionRadius);
+
+  /// Enemy units the AI knows about: everything within its vision, plus every
+  /// commander wherever it is (so it is never completely unprepared).
+  late final List<Unit> visibleEnemyUnits = enemyUnits
+      .where((u) => u.type == UnitType.commander || visible(u.position))
+      .toList();
+
+  /// Enemy buildings the AI knows about: everything within its vision, plus
+  /// every city.
+  late final List<Building> visibleEnemyBuildings = enemyBuildings
+      .where((b) => b.type == BuildingType.cityCenter || visible(b.position))
+      .toList();
+
+  /// Ids of all other players that own anything.
+  List<String> get enemyOwners => {
+        ...enemyBuildings.map((b) => b.ownerID),
+        ...enemyUnits.map((u) => u.ownerID),
+      }.toList();
+
+  /// Distance from [p] to the nearest of my buildings or units.
+  int distToNearestOwn(Position p) {
+    var best = 1 << 30;
+    for (final e in _eyes) {
+      final d = e.manhattanDistance(p);
+      if (d < best) best = d;
+    }
+    return best;
+  }
+
+  /// Distance between my nearest city and the nearest city of [owner].
+  int? cityDistanceTo(String owner) {
+    int? best;
+    for (final mine in myCities) {
+      for (final theirs in citiesOf(owner)) {
+        final d = mine.position.manhattanDistance(theirs.position);
+        if (best == null || d < best) best = d;
+      }
+    }
+    return best;
+  }
+
+  /// The asset of [owner] nearest to [from] (cities and buildings first).
+  Position? nearestEnemyAssetTo(String owner, Position from) =>
+      attackTargetOf(owner, from);
+
+  /// How safe one of my cities is: distance to the nearest enemy city,
+  /// barracks or visible fighter, plus a bonus for towers next to it.
+  double citySafety(Building city) {
+    var d = 40.0;
+    for (final b in enemyBuildings) {
+      if (b.type == BuildingType.cityCenter || b.type == BuildingType.barracks) {
+        d = min(d, city.position.manhattanDistance(b.position).toDouble());
+      }
+    }
+    for (final u in visibleEnemyUnits) {
+      if (u.isCombatUnit) {
+        d = min(d, city.position.manhattanDistance(u.position).toDouble());
+      }
+    }
+    return d + 2.0 * buildingsNear(city.position, radius: 5, type: BuildingType.defensiveTower);
+  }
+
+  /// The city closest to the enemy (where barracks and towers belong), or null
+  /// if there is no enemy.
+  Building? get frontCity {
+    if (enemyBuildings.isEmpty || myCities.isEmpty) return null;
+    final sorted = [...myCities]..sort((a, b) => citySafety(a).compareTo(citySafety(b)));
+    return sorted.first;
+  }
+
+  /// My cities in the order workers should be sent to: safe cities first, then
+  /// the least built-up. Workers can be killed, so they stay away from the front.
+  List<Building> economyCities(Position from, {BuildingType? type}) {
+    final list = [...myCities];
+    int bucket(Building c) => citySafety(c) < 12 ? 1 : 0;
+    list.sort((a, b) {
+      final s = bucket(a).compareTo(bucket(b));
+      if (s != 0) return s;
+      final c = buildingsNear(a.position, type: type).compareTo(buildingsNear(b.position, type: type));
+      return c != 0
+          ? c
+          : a.position.manhattanDistance(from).compareTo(b.position.manhattanDistance(from));
+    });
+    return list;
+  }
 
   List<Building> get myCities =>
       myBuildings.where((b) => b.type == BuildingType.cityCenter).toList();
@@ -88,18 +185,19 @@ class AiView {
   List<Building> citiesOf(String owner) =>
       enemyCities.where((b) => b.ownerID == owner).toList();
 
-  double armyStrengthOf(String owner) => enemyUnits
+  double armyStrengthOf(String owner) => visibleEnemyUnits
       .where((u) => u.ownerID == owner && u.isCombatUnit)
       .fold(0.0, (s, u) => s + strengthOf(u));
 
-  int armySizeOf(String owner) =>
-      enemyUnits.where((u) => u.ownerID == owner && u.isCombatUnit).length;
+  int armySizeOf(String owner) => visibleEnemyUnits
+      .where((u) => u.ownerID == owner && u.isCombatUnit)
+      .length;
 
   /// Rough defensive value of an enemy's army plus its towers.
   double defenceOf(String owner) =>
       armyStrengthOf(owner) +
       12.0 *
-          enemyBuildings
+          visibleEnemyBuildings
               .where((b) => b.ownerID == owner && b.type == BuildingType.defensiveTower)
               .length;
 
@@ -126,7 +224,7 @@ class AiView {
   }
 
   /// Enemy fighting units that could be a danger.
-  List<Unit> get enemyArmy => enemyUnits.where((u) => u.isCombatUnit).toList();
+  List<Unit> get enemyArmy => visibleEnemyUnits.where((u) => u.isCombatUnit).toList();
 
   double get enemyArmyStrength => enemyArmy.fold(0.0, (s, u) => s + strengthOf(u));
 

@@ -6,7 +6,7 @@ import '../agent_session.dart';
 import 'ai_memory.dart';
 import 'ai_plan.dart';
 import 'ai_view.dart';
-import 'build_helper.dart';
+import 'front_builder.dart';
 import 'map_scan.dart';
 
 /// Army, commanders (barracks) and architects (towers): defend, attack or
@@ -19,7 +19,7 @@ class MilitaryModule {
   MilitaryModule(this.s, this.mem, this.plan);
 
   void run() {
-    _buildDefences();
+    FrontBuilder(s, plan).run();
     final view = AiView(s.state, s.playerId);
     // Commanders defend too when the city is under threat.
     final ids = [
@@ -44,62 +44,6 @@ class MilitaryModule {
   }
 
   Unit? _unit(String id) => s.state.units.where((u) => u.id == id).firstOrNull;
-
-  // ---- builders: barracks and towers ---------------------------------------
-
-  void _buildDefences() {
-    final v = AiView(s.state, s.playerId);
-    if (v.myCities.isEmpty) return;
-    final wantBarracks = plan.barracksTarget;
-
-    for (final c in v.unitsOf(UnitType.commander)) {
-      final unit = _unit(c.id);
-      if (unit == null || !unit.canAct) continue;
-      // The barracks itself may use the reserve that other spending leaves untouched.
-      if (v.buildingCount(BuildingType.barracks) < wantBarracks &&
-          v.canAfford(baseBuildingCosts[BuildingType.barracks]!)) {
-        _buildNearCity(unit, BuildingType.barracks, v);
-      } else {
-        _stayNearCity(unit, v);
-      }
-    }
-
-    final wantTowers = plan.phase == AiPhase.defend
-        ? 2
-        : (v.turn >= 30 ? v.myCities.length : 0);
-    for (final a in v.unitsOf(UnitType.architect)) {
-      final unit = _unit(a.id);
-      if (unit == null || !unit.canAct) continue;
-      if (v.buildingCount(BuildingType.defensiveTower) < wantTowers &&
-          plan.canSpend(v, baseBuildingCosts[BuildingType.defensiveTower]!)) {
-        _buildNearCity(unit, BuildingType.defensiveTower, v);
-      } else {
-        _stayNearCity(unit, v);
-      }
-    }
-  }
-
-  /// Builds [type] next to one of my cities. Tries the nearest city first, then
-  /// the others, and widens the search, so a crowded or half-enclosed city does
-  /// not leave the builder standing around.
-  void _buildNearCity(Unit unit, BuildingType type, AiView v) {
-    final scan = MapScan(s.state);
-    final cities = [...v.myCities]..sort((a, b) =>
-        a.position.manhattanDistance(unit.position)
-            .compareTo(b.position.manhattanDistance(unit.position)));
-    for (final city in cities) {
-      final site = scan.nearestReachable(
-          unit,
-          city.position,
-          9,
-          (t) => t.canBuildOn && !scan.hostileUnitAt(t.position, s.playerId),
-          minRadius: 2);
-      if (site != null) {
-        BuildHelper.goAndBuild(s, unit, type, site);
-        return;
-      }
-    }
-  }
 
   void _stayNearCity(Unit unit, AiView v) {
     final city = v.nearestCity(unit.position);
