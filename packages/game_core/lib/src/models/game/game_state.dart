@@ -359,14 +359,25 @@ class GameState extends Equatable {
   bool isEliminated(String playerId) {
     if (turn < 2 || !playerManager.hasPlayer(playerId)) return false;
     if (roundsToTakeCity(playerId) == 0) return true;
-    bool owns(Building b) => b.ownerID == playerId;
-    final hasBase = buildings.any((b) =>
-        owns(b) &&
-        (b.type == BuildingType.cityCenter || b.type == BuildingType.barracks));
-    final hasUnit = units.any((u) =>
-        u.ownerID == playerId && (u.type == UnitType.settler || u.isCombatUnit));
-    return !hasBase && !hasUnit;
+    // Asked for every player after every command: the owners of a base and of
+    // a settler or fighter are collected once per list instead of searching
+    // the lists per player.
+    final hasBase = (_baseOwners[buildings] ??= {
+      for (final b in buildings)
+        if (b.type == BuildingType.cityCenter || b.type == BuildingType.barracks) b.ownerID,
+    }).contains(playerId);
+    if (hasBase) return false;
+    final hasUnit = (_fighterOwners[units] ??= {
+      for (final u in units)
+        if (u.type == UnitType.settler || u.isCombatUnit) u.ownerID,
+    }).contains(playerId);
+    return !hasUnit;
   }
+
+  /// Owners of a city or barracks, per list of buildings; owners of a settler
+  /// or fighter, per list of units (a state's lists are never changed).
+  static final Expando<Set<String>> _baseOwners = Expando();
+  static final Expando<Set<String>> _fighterOwners = Expando();
 
   /// Players that are still in the game.
   List<String> get activePlayerIds =>

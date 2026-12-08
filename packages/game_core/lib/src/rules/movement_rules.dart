@@ -65,11 +65,13 @@ class MovementRules {
       }
     }
 
-    var units = state.units
-        .map((u) => u.id == unit.id
-            ? u.copyWith(position: end, actionsLeft: hit ? 0 : u.actionsLeft - used)
-            : u)
-        .toList();
+    var units = List<Unit>.of(state.units);
+    for (var i = 0; i < units.length; i++) {
+      final u = units[i];
+      if (u.id == unit.id) {
+        units[i] = u.copyWith(position: end, actionsLeft: hit ? 0 : u.actionsLeft - used);
+      }
+    }
     if (hit) units = units.map((u) => u.id == unit.id ? _hurt(u, EngineeringRules.mineDamage) : u).whereType<Unit>().toList();
     // Passengers travel with their boat.
     final carried = state.cargo[unit.id] ?? const <String>[];

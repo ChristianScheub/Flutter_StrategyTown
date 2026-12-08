@@ -138,13 +138,66 @@ class PathFinder {
     final tx = target.x, ty = target.y;
     final targetKey = _key(tx, ty);
     final startKey = _key(unit.position.x, unit.position.y);
-    // A walled-in target can only be reached from next to its enclosure.
-    // Searches for one mostly run into their node limit, so its enclosure is
-    // looked at first: a small one always, a larger one for long searches
-    // (questions like "is my city sealed off?") and for targets a search of
-    // this turn already failed to reach.
     final shutKey = (targetKey, (unit.canCapture ? 1 : 0) + (unit.isNaval ? 2 : 0));
+    // A walled-in target this turn already proved shut off from here.
     if (memoize) {
+      final shut = ctx.enclosures[shutKey]?.$2;
+      if (shut != null && !_touches(shut, unit.position.x, unit.position.y)) return null;
+    }
+    int h(int x, int y) => (x - tx).abs() + (y - ty).abs();
+    final open = _KeyHeap();
+    final g = <int, int>{startKey: 0};
+    final from = <int, int>{};
+    open.add(h(unit.position.x, unit.position.y), startKey);
+    var explored = 0;
+    List<Position>? found;
+    // Runs the search until [limit] tiles are explored; true when it ended
+    // (target found, or nothing left to explore). Stopping and going on later
+    // explores exactly what one run would.
+    bool search(int limit) {
+      while (open.isNotEmpty && explored < limit) {
+        final pk = open.removeFirst();
+        if (pk == targetKey) {
+          final route = <Position>[];
+          var cur = targetKey;
+          while (cur != startKey) {
+            route.add(Position(x: cur ~/ _span - _shift, y: cur % _span - _shift));
+            cur = from[cur]!;
+          }
+          found = route.reversed.toList();
+          return true;
+        }
+        explored++;
+        final px = pk ~/ _span - _shift, py = pk % _span - _shift;
+        final base = g[pk]! + 1;
+        for (final d in _dirs) {
+          final nx = px + d.$1, ny = py + d.$2;
+          final enter = ctx.enterAt(nx, ny);
+          if (enter == _Enter.no) continue;
+          if (enter == _Enter.goalOnly && !(nx == tx && ny == ty)) continue;
+          final nk = _key(nx, ny);
+          if (base < (g[nk] ?? 1 << 30)) {
+            g[nk] = base;
+            from[nk] = pk;
+            open.add(base + h(nx, ny), nk);
+          }
+        }
+      }
+      return !open.isNotEmpty;
+    }
+
+    // Most routes are short and found within the first few tiles: those need
+    // no look at the target's surroundings.
+    if (memoize && maxNodes > _quickNodes) {
+      if (search(_quickNodes)) {
+        if (found == null) _failedTargets.add(shutKey);
+        return found;
+      }
+      // A walled-in target can only be reached from next to its enclosure.
+      // Searches for one mostly run into their node limit, so its enclosure is
+      // looked at now: a small one always, a larger one for long searches
+      // (questions like "is my city sealed off?") and for targets a search of
+      // this turn already failed to reach.
       final limit = (maxNodes >= 6000 || _failedTargets.contains(shutKey))
           ? _enclosureLimit
           : _smallEnclosureLimit;
@@ -155,45 +208,17 @@ class PathFinder {
       final shut = known.$2;
       if (shut != null && !_touches(shut, unit.position.x, unit.position.y)) return null;
     }
-    int h(int x, int y) => (x - tx).abs() + (y - ty).abs();
-    final open = _KeyHeap();
-    final g = <int, int>{startKey: 0};
-    final from = <int, int>{};
-    open.add(h(unit.position.x, unit.position.y), startKey);
-    var explored = 0;
-    while (open.isNotEmpty && explored < maxNodes) {
-      final pk = open.removeFirst();
-      if (pk == targetKey) {
-        final route = <Position>[];
-        var cur = targetKey;
-        while (cur != startKey) {
-          route.add(Position(x: cur ~/ _span - _shift, y: cur % _span - _shift));
-          cur = from[cur]!;
-        }
-        return route.reversed.toList();
-      }
-      explored++;
-      final px = pk ~/ _span - _shift, py = pk % _span - _shift;
-      final base = g[pk]! + 1;
-      for (final d in _dirs) {
-        final nx = px + d.$1, ny = py + d.$2;
-        final enter = ctx.enterAt(nx, ny);
-        if (enter == _Enter.no) continue;
-        if (enter == _Enter.goalOnly && !(nx == tx && ny == ty)) continue;
-        final nk = _key(nx, ny);
-        if (base < (g[nk] ?? 1 << 30)) {
-          g[nk] = base;
-          from[nk] = pk;
-          open.add(base + h(nx, ny), nk);
-        }
-      }
-    }
+    search(maxNodes);
+    if (found != null) return found;
     if (memoize) _failedTargets.add(shutKey);
     return null;
   }
 
   /// Largest enclosures looked at; a bigger one counts as open land.
   static const _enclosureLimit = 3000, _smallEnclosureLimit = 128;
+
+  /// Tiles a search explores before it looks at the target's enclosure.
+  static const _quickNodes = 128;
 
   /// The target and every freely enterable tile from which it can be walked
   /// to over freely enterable tiles, or null if that area is larger than
@@ -230,7 +255,7 @@ enum _Enter { yes, goalOnly, no }
 class _Context {
   final GameState state;
   Unit unit;
-  final Set<int> hostileUnits = {};
+  Set<int> hostileUnits = {};
   Map<int, Building> hostileBuildings = {};
   Set<int> dams = {};
   Set<int> foreignBuildings = {};
@@ -259,8 +284,9 @@ class _Context {
         identical(hit.state.buildings, state.buildings) &&
         identical(hit.state.diplomacy, state.diplomacy) &&
         identical(hit.state.map, state.map) &&
-        hit.hostileUnits.length == ctx.hostileUnits.length &&
-        hit.hostileUnits.containsAll(ctx.hostileUnits)) {
+        (identical(hit.hostileUnits, ctx.hostileUnits) ||
+            hit.hostileUnits.length == ctx.hostileUnits.length &&
+                hit.hostileUnits.containsAll(ctx.hostileUnits))) {
       ctx.reach = hit.reach;
       ctx.enclosures = hit.enclosures;
       ctx.enterCache = hit.enterCache;
@@ -280,12 +306,19 @@ class _Context {
     // One war check per owner, not per unit and building.
     final war = <String, bool>{};
     bool atWar(String other) => war[other] ??= DiplomacyRules.atWar(state, unit.ownerID, other);
-    for (final u in state.units) {
-      // Aircraft only block aircraft, everything else blocks its own layer.
-      if (atWar(u.ownerID) &&
-          !state.isEmbarked(u.id) &&
-          u.isAir == unit.isAir) {
-        hostileUnits.add(PathFinder._key(u.position.x, u.position.y));
+    // Every passenger once, instead of a look through all cargo per unit.
+    Set<String>? aboard;
+    // Aircraft only block aircraft, everything else blocks its own layer.
+    bool blocks(Unit u) =>
+        atWar(u.ownerID) &&
+        !(aboard ??= {for (final ids in state.cargo.values) ...ids}).contains(u.id) &&
+        u.isAir == unit.isAir;
+    final kept = _sameBlockers(previous, blocks);
+    if (kept != null) {
+      hostileUnits = kept;
+    } else {
+      for (final u in state.units) {
+        if (blocks(u)) hostileUnits.add(PathFinder._key(u.position.x, u.position.y));
       }
     }
     // The building sets depend on the buildings, the diplomacy and the owner
@@ -310,6 +343,32 @@ class _Context {
       }
       if (b.type == BuildingType.dam) dams.add(PathFinder._key(b.position.x, b.position.y));
     }
+  }
+
+  /// The blocking units of [previous] when they are the same here: a command
+  /// replaces a few units in the list (the one that moved), and where each
+  /// replaced unit blocks neither before nor after, or blocks the same tile,
+  /// the set is the same. Null when that does not settle it.
+  Set<int>? _sameBlockers(_Context? previous, bool Function(Unit) blocks) {
+    if (previous == null ||
+        previous.unit.ownerID != unit.ownerID ||
+        previous.unit.isAir != unit.isAir ||
+        !identical(previous.state.diplomacy, state.diplomacy) ||
+        !identical(previous.state.cargo, state.cargo)) {
+      return null;
+    }
+    final before = previous.state.units, now = state.units;
+    if (before.length != now.length) return null;
+    var changed = 0;
+    for (var i = 0; i < now.length; i++) {
+      final a = before[i], b = now[i];
+      if (identical(a, b)) continue;
+      if (++changed > 8) return null;
+      final was = blocks(a), is_ = blocks(b);
+      if (was != is_) return null;
+      if (was && a.position != b.position) return null;
+    }
+    return previous.hostileUnits;
   }
 
   _Enter enter(Position p) => enterAt(p.x, p.y);

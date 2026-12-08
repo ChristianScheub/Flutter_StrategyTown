@@ -54,12 +54,28 @@ class AiView {
   static List<String> _owners<T>(List<T> items, String Function(T) owner) =>
       _ownersOf[items] ??= {for (final i in items) owner(i)}.toList();
 
-  late final List<Unit> myUnits = state.units.where((u) => u.ownerID == me).toList();
+  late final List<Unit> myUnits =
+      _part(state.units, 'mine\n$me', (Unit u) => u.ownerID == me);
   late final List<Building> myBuildings =
-      state.buildings.where((b) => b.ownerID == me).toList();
-  late final List<Unit> enemyUnits = state.units.where((u) => opponents.contains(u.ownerID)).toList();
+      _part(state.buildings, 'mine\n$me', (Building b) => b.ownerID == me);
+  late final List<Unit> enemyUnits =
+      _part(state.units, _enemyKey, (Unit u) => opponents.contains(u.ownerID));
   late final List<Building> enemyBuildings =
-      state.buildings.where((b) => opponents.contains(b.ownerID)).toList();
+      _part(state.buildings, _enemyKey, (Building b) => opponents.contains(b.ownerID));
+
+  late final String _enemyKey = 'enemy\n${opponents.join('\n')}';
+
+  /// Parts of a list (mine, the enemy's, ...) by a key that names what they
+  /// hold. A state's lists are never changed, and the views of one state (or
+  /// of states that share a list, like the buildings while units move) ask
+  /// for the same parts again and again: each part is filtered once per list.
+  /// The parts are read-only and in the order of the list.
+  static final Expando<Map<String, List<Object?>>> _partsOf = Expando();
+
+  static List<T> _part<T>(List<T> items, String key, bool Function(T) test) {
+    final parts = _partsOf[items] ??= {};
+    return (parts[key] ??= List<T>.unmodifiable(items.where(test))) as List<T>;
+  }
 
   /// How far the AI sees around its own buildings and units.
   static const visionRadius = 12;
@@ -186,9 +202,11 @@ class AiView {
   }
 
   List<Building> get myCities =>
-      myBuildings.where((b) => b.type == BuildingType.cityCenter).toList();
+      _part(myBuildings, 'cities', _isCity).toList();
   List<Building> get enemyCities =>
-      enemyBuildings.where((b) => b.type == BuildingType.cityCenter).toList();
+      _part(enemyBuildings, 'cities', _isCity).toList();
+
+  static bool _isCity(Building b) => b.type == BuildingType.cityCenter;
 
   int buildingCount(BuildingType t) => myBuildings.where((b) => b.type == t).length;
   int unitCount(UnitType t) => myUnits.where((u) => u.type == t).length;
@@ -273,9 +291,9 @@ class AiView {
   /// Where to hit [owner] next: a city first, then a barracks, then any other
   /// building, then fighters. Nearest to [from] within each kind.
   Position? attackTargetOf(String owner, Position from) {
-    final buildings = enemyBuildings.where((b) => b.ownerID == owner).toList();
+    final buildings = _part(enemyBuildings, 'of\n$owner', (Building b) => b.ownerID == owner);
     for (final kind in [BuildingType.cityCenter, BuildingType.barracks]) {
-      final of = buildings.where((b) => b.type == kind).toList();
+      final of = _part(buildings, 'kind\n${kind.name}', (Building b) => b.type == kind);
       if (of.isNotEmpty) return _nearest(of.map((b) => b.position), from);
     }
     if (buildings.isNotEmpty) return _nearest(buildings.map((b) => b.position), from);
@@ -517,8 +535,14 @@ class AiView {
     // Each distance is worked out once instead of in every comparison; the
     // comparisons, and so the order, stay the same.
     final near = _NearGrid(anchors, radius);
+    // My buildings and workers are among the eyes and see farther than
+    // [radius]: an enemy this close to one of them is in sight anyway, so the
+    // sight test can be skipped (the list and its order stay the same).
+    final enemies = radius <= _sight
+        ? enemyUnits.where((u) => u.isCombatUnit)
+        : enemyArmy;
     final threats = [
-      for (final e in enemyArmy)
+      for (final e in enemies)
         if (near.anyWithin(e.position, radius))
           (_distToNearestOwn(e.position), e),
     ];
