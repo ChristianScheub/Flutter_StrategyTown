@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:game_core/game_core.dart';
+import 'package:game_core/src/agents/neural/episode.dart';
 import 'package:riverpod/riverpod.dart';
 
 /// Lets AI players play many games against each other and prints what came out:
@@ -8,7 +9,7 @@ import 'package:riverpod/riverpod.dart';
 /// were used, how long a round takes, and whether an agent ever failed.
 ///
 ///   dart run tool/tournament.dart [--games 6] [--seed 1] [--players 3] [--turns 250]
-///       [--distance near|medium|far] [--levels easy,veryEasy,...] [--handicap "1:res=2,vision=6,settlers=1;2:..."]
+///       [--distance near|medium|far] [--levels easy,veryEasy,erratic,turtle,rusher,mediumRich,...] [--handicap "1:res=2,vision=6,settlers=1;2:..."]
 ///       [--alltech] [--quiet] [--census 50]   (every N rounds a list of what each player has)
 ///
 /// `--levels` names the level of each slot (the last is repeated). `--handicap`
@@ -119,10 +120,13 @@ void main(List<String> args) {
     final ctl = c.read(gameControllerProvider);
     final ids = c.read(gameStateProvider).playerManager.playerIds.toList();
     for (var i = 0; i < ids.length; i++) {
-      final level = AiDifficulty.byName(levels[i < levels.length ? i : levels.length - 1]) ?? AiDifficulty.easy;
+      final name = levels[i < levels.length ? i : levels.length - 1];
+      // A level, or one of the simulation opponents (mediumRich, erratic, erraticRich,
+      // turtle, rusher; see lib/src/agents/neural/episode.dart).
+      final base = AiDifficulty.byName(name)?.profile ?? Opponent.byName(name)?.profile ?? AiDifficulty.easy.profile;
       final h = handicaps[i] ?? AiHandicap.none;
       // A handicap on the command line replaces the one of the level.
-      final profile = h.isNone ? level.profile : level.profile.copyWith(handicap: h);
+      final profile = h.isNone ? base : base.copyWith(handicap: h);
       notifier.setAiPlayerProfile(ids[i], profile);
       if (!profile.handicap.isNone) {
         notifier.updateState(AiHandicap.applyAtStart(c.read(gameStateProvider), ids[i], profile.handicap));

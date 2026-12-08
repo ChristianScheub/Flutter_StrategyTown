@@ -102,6 +102,17 @@ class AiProfile {
   /// it sees and changes it when the game turns.
   final bool doctrines;
 
+  /// How erratic it plays (0 = not at all): now and then it declares war out of
+  /// the blue, answers offers at random, sends its army on a sudden raid or moves
+  /// a unit for no reason, as a person or a language model might. 1 is the usual
+  /// strength of it. Used for test opponents (see `ErraticAgent`).
+  final double noise;
+
+  /// The name of a doctrine this player keeps all game (a test opponent that
+  /// always digs in or always rushes), or null to let it choose by the situation.
+  /// Only used with [doctrines].
+  final String? fixedDoctrine;
+
   const AiProfile({
     required this.aggressiveness,
     required this.caution,
@@ -110,6 +121,8 @@ class AiProfile {
     this.diplomacy = DiplomacyLevel.basic,
     this.neural = false,
     this.doctrines = false,
+    this.noise = 0,
+    this.fixedDoctrine,
   });
 
   AiProfile copyWith(
@@ -119,7 +132,9 @@ class AiProfile {
           AiHandicap? handicap,
           DiplomacyLevel? diplomacy,
           bool? neural,
-          bool? doctrines}) =>
+          bool? doctrines,
+          double? noise,
+          String? fixedDoctrine}) =>
       AiProfile(
         aggressiveness: aggressiveness ?? this.aggressiveness,
         caution: caution ?? this.caution,
@@ -128,6 +143,8 @@ class AiProfile {
         diplomacy: diplomacy ?? this.diplomacy,
         neural: neural ?? this.neural,
         doctrines: doctrines ?? this.doctrines,
+        noise: noise ?? this.noise,
+        fixedDoctrine: fixedDoctrine ?? this.fixedDoctrine,
       );
 
   /// Knob settings (how early and how hard it attacks, how careful it is).
