@@ -87,7 +87,13 @@ EpisodeResult playEpisode({
     if (s.isGameOver) outcome = s.winnerIds.contains(me) ? 1 : -1;
     if (s.isEliminated(me)) outcome = -1;
     final speed = outcome == 1 ? 0.2 * (1 - s.turn / maxTurns) : 0.0;
-    final fitness = outcome == 0 ? 0.8 * standing(s, me, ids) : outcome + speed;
+    final stand = standing(s, me, ids);
+    // A lost game still tells how close it was, so candidates can be told apart.
+    final fitness = outcome == 0
+        ? 0.8 * stand
+        : outcome == 1
+            ? 1 + speed
+            : -1 + 0.4 * (stand + 1) / 2;
     return EpisodeResult(outcome, s.turn, fitness);
   } finally {
     neuralOverride = null;
