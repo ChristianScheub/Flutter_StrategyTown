@@ -1,3 +1,4 @@
+import '../../models/game/game_state.dart';
 import '../../models/buildings/building.dart';
 import '../../models/buildings/building_abilities.dart';
 import '../../models/map/position.dart';
@@ -116,7 +117,7 @@ class AirModule {
 
   // ---- flying -----------------------------------------------------------------
 
-  Unit? _unit(String id) => s.state.units.where((u) => u.id == id).firstOrNull;
+  Unit? _unit(String id) => GameState.unitById(s.state.units, id);
 
   int _homeDistance(Position p) {
     var best = 1 << 30;
