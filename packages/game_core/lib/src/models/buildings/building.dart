@@ -250,8 +250,37 @@ abstract class Building extends Equatable {
     return this;
   }
 
-  /// Calculate upgrade costs based on base costs and level
+  /// What a producing building yields more per round after its next upgrade
+  /// (yield after minus yield before), for each resource it produces.
+  Map<ResourceType, int> yieldGainOfNextUpgrade() {
+    final before = getProduction();
+    if (before.isEmpty) return const {};
+    final after = upgrade().getProduction();
+    return {
+      for (final e in after.entries)
+        if (e.value - (before[e.key] ?? 0) > 0) e.key: e.value - (before[e.key] ?? 0),
+    };
+  }
+
+  /// First level at which a producing building is paid for out of what it
+  /// produces (levels 1 to 6 cost what they always did).
+  static const int paidInYieldFromLevel = 7;
+
+  /// From this level the upgrade costs five times the gain instead of twice.
+  static const int dearUpgradeFromLevel = 10;
+
+  /// Calculate upgrade costs based on base costs and level. Farms, lumber
+  /// camps and mines pay for the upgrades from level 7 on in what they
+  /// produce: twice the gain per round (it pays back in 2 rounds) up to level
+  /// 9, five times from level 10 (5 rounds).
   Map<ResourceType, int> getUpgradeCost() {
+    if (level >= paidInYieldFromLevel) {
+      final gain = yieldGainOfNextUpgrade();
+      if (gain.isNotEmpty) {
+        final times = level >= dearUpgradeFromLevel ? 5 : 2;
+        return {for (final e in gain.entries) e.key: times * e.value};
+      }
+    }
     final baseCosts = baseBuildingCosts[type] ?? {};
     final upgradeFactor = baseUpgradeFactors[type] ?? 1.3;
     

@@ -60,6 +60,7 @@ class GameStateNotifier extends StateNotifier<GameState> {
 
   /// Phase each AI player chose in its latest turn (for debugging).
   Map<String, String> get aiPhases => _turnService.aiPhases;
+  Map<String, String> get aiDoctrines => _turnService.aiDoctrines;
 
   /// Difficulty of the rule-based AI players.
   AiProfile get aiProfile => _turnService.aiProfile;

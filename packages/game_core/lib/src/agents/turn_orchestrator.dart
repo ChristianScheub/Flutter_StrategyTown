@@ -65,6 +65,13 @@ class TurnOrchestrator {
           if (e.value is RuleBasedAgent) e.key: (e.value as RuleBasedAgent).lastPhase.name,
       };
 
+  /// The doctrine each Medium player plays now (for debugging).
+  Map<String, String> get doctrines => {
+        for (final e in _agents.entries)
+          if (e.value is RuleBasedAgent && (e.value as RuleBasedAgent).memory.doctrine != null)
+            e.key: (e.value as RuleBasedAgent).memory.doctrine!.name,
+      };
+
   /// Forgets agent memory, e.g. when a new game starts or a game is loaded.
   void reset() => _agents.clear();
 
