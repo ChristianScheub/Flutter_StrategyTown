@@ -13,8 +13,10 @@ import '../../rules/research_rules.dart';
 import '../../rules/upkeep_rules.dart';
 import '../agent_session.dart';
 import 'ai_memory.dart';
+import 'rule_based_agent.dart';
 import 'ai_plan.dart';
 import 'ai_view.dart';
+import 'map_scan.dart';
 
 /// The AI's air force: trains fighters and bombers at its airfields and flies
 /// them. Aircraft only operate within fuel range of an airfield: they strike
@@ -44,11 +46,13 @@ class AirModule {
   /// Flies the aircraft (after the army has moved).
   void fly() {
     if (!plan.wantsResearch) return;
-    for (final id in AiView(s.state, s.playerId).airForce.map((u) => u.id).toList()) {
-      flyUnit(id);
-    }
-    scout();
-    airlift();
+    RuleBasedAgent.timed('air.fly.units', () {
+      for (final id in AiView(s.state, s.playerId).airForce.map((u) => u.id).toList()) {
+        flyUnit(id);
+      }
+    });
+    RuleBasedAgent.timed('air.fly.scout', scout);
+    RuleBasedAgent.timed('air.fly.lift', airlift);
   }
 
   // ---- training ---------------------------------------------------------------
@@ -351,7 +355,8 @@ class AirModule {
       if (!blocked || (atHome && cargo.length < 2 && v.unitCount(UnitType.paratrooper) > cargo.length)) continue;
       final target = v.attackTargetOf(owner, p.position);
       if (target == null) continue;
-      final drop = _bestDrop(v, p, target);
+      final jump = cargo.map((u) => u.spec.dropRange).reduce((a, b) => a < b ? a : b);
+      final drop = _bestDrop(v, p, target, jump);
       if (drop == null) {
         _stage(p, v); // fly on toward the target, always within fuel range
         continue;
@@ -388,19 +393,30 @@ class AirModule {
 
   /// The tile to fly to and the tile to drop on, when a drop within 3 tiles of
   /// the target is possible this turn from within fuel range; else null.
-  (Position, Position)? _bestDrop(AiView v, Unit plane, Position target) {
-    (Position, Position)? best;
-    var bestD = 4;
-    PathFinder.reachable(s.state, plane, plane.actionsLeft).forEach((p, _) {
-      if (_homeDistance(p) > plane.spec.fuel || _underFlak(v, p)) return;
-      final spots = _landingSpots(p, 4, target);
-      if (spots.isEmpty) return;
-      final d = spots.first.manhattanDistance(target);
-      if (d < bestD) {
-        bestD = d;
-        best = (p, spots.first);
+  /// Looks at the few free tiles near the target first and then for a tile to
+  /// fly to, instead of trying every tile in reach for every landing place.
+  (Position, Position)? _bestDrop(AiView v, Unit plane, Position target, int jump) {
+    final spots = <Position>[];
+    for (var d = 0; d <= 3; d++) {
+      for (final l in MapScan(s.state).ring(target, d)) {
+        if (s.state.map.getTile(l).type == TileType.water && !s.state.hasDamAt(l)) continue;
+        if (NavalRules.canLandOn(s.state, s.playerId, l)) spots.add(l);
       }
-    });
-    return best;
+    }
+    if (spots.isEmpty) return null;
+    // Near the target, but out of tower reach where that is possible.
+    double score(Position p) => p.manhattanDistance(target) + (v.inTowerRange(p) ? 1.5 : 0);
+    spots.sort((a, b) => score(a).compareTo(score(b)));
+    final fuel = plane.spec.fuel;
+    final reach = PathFinder.reachable(s.state, plane, plane.actionsLeft).keys.where((p) =>
+        _homeDistance(p) <= fuel && !_underFlak(v, p)).toList();
+    for (final l in spots.take(12)) {
+      final from = reach.where((p) => p.manhattanDistance(l) <= jump && p.manhattanDistance(l) >= 1).toList();
+      if (from.isEmpty) continue;
+      // The tile that keeps the plane closest to its airfield.
+      from.sort((a, b) => _homeDistance(a).compareTo(_homeDistance(b)));
+      return (from.first, l);
+    }
+    return null;
   }
 }

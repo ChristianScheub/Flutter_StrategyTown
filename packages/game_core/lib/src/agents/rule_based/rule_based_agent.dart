@@ -32,7 +32,7 @@ class RuleBasedAgent implements PlayerAgent {
   static bool measure = false;
   static final Map<String, int> timings = {};
 
-  static T _timed<T>(String name, T Function() body) {
+  static T timed<T>(String name, T Function() body) {
     if (!measure) return body();
     final watch = Stopwatch()..start();
     final result = body();
@@ -66,7 +66,7 @@ class RuleBasedAgent implements PlayerAgent {
     final view = AiView(session.state, session.playerId);
     _memory.trackFighters(view.army.map((u) => u.id).toSet(), view.turn);
 
-    final plan = _timed('plan', () => AiPlan.decide(AiView(session.state, session.playerId), _memory, profile));
+    final plan = timed('plan', () => AiPlan.decide(AiView(session.state, session.playerId), _memory, profile));
     lastPlan = plan;
     lastPhase = plan.phase;
 
@@ -76,15 +76,15 @@ class RuleBasedAgent implements PlayerAgent {
     // iron the library, universities and airfields need.
     final air = AirModule(session, plan, _memory);
     final fleet = FleetModule(session, plan, _memory);
-    _timed('research', () => ResearchModule(session, _memory, plan).run());
-    _timed('air.train', air.train);
-    _timed('fleet', fleet.run);
-    _timed('training', () => TrainingModule(session, plan, _memory).run());
-    _timed('expansion', () => ExpansionModule(session, _memory).run());
-    _timed('economy', () => EconomyModule(session, _memory, plan).run());
-    _timed('military', () => MilitaryModule(session, _memory, plan).run());
-    _timed('air.fly', air.fly);
-    _timed('upgrade', () => _upgradeWithSurplus(session, plan));
+    timed('research', () => ResearchModule(session, _memory, plan).run());
+    timed('air.train', air.train);
+    timed('fleet', fleet.run);
+    timed('training', () => TrainingModule(session, plan, _memory).run());
+    timed('expansion', () => ExpansionModule(session, _memory).run());
+    timed('economy', () => EconomyModule(session, _memory, plan).run());
+    timed('military', () => MilitaryModule(session, _memory, plan).run());
+    timed('air.fly', air.fly);
+    timed('upgrade', () => _upgradeWithSurplus(session, plan));
   }
 
   /// What an upgrade must leave behind, so upgrading never starves other plans.
