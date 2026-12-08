@@ -210,8 +210,24 @@ class DiplomacyModule {
     final target = _planTarget() ?? _targetFromBoredom();
     if (target == null || atWar.contains(target)) return;
     if (_smart && s.state.diplomacy.alliesOf(me).contains(target)) return;
+    if (_inTruce(target)) return;
     s.issue(DeclareWar(me, target));
   }
+
+  /// Improved logic: a peace that ended a war is kept for [truceRounds] to
+  /// build up (more army, towers, research) for one decisive campaign, instead
+  /// of declaring war again two rounds later. Broken early only when I am
+  /// clearly the stronger.
+  bool _inTruce(String target) {
+    if (!profile.advanced || !AiExperiment.on('truce')) return false;
+    final relation = s.state.diplomacy.relation(me, target);
+    if (relation.status != DiplomaticStatus.peace) return false;
+    if (mem.lastWarTurn == 0) return false; // never at war: no truce to keep
+    if (s.state.turn - relation.since >= truceRounds) return false;
+    return _mine < 1.5 * _strengthOf(target);
+  }
+
+  static const truceRounds = 30;
 
   /// The aim is to win: when nobody has fought for a long time, or only one
   /// player is left to beat, the AI picks the weakest neighbour and declares

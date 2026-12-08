@@ -208,6 +208,13 @@ void main(List<String> args) {
     for (var i = 0; i < ids.length; i++) {
       techSum[i] += end.researchOf(ids[i]).completed.length;
     }
+    // Who stands better at the end (to tell undecided games apart): cities
+    // and land/sea army per slot.
+    print('end state: ${[
+      for (var i = 0; i < ids.length; i++)
+        '#${i + 1}=${end.buildings.where((b) => b.ownerID == ids[i] && b.type == BuildingType.cityCenter).length}c/'
+            '${end.units.where((u) => u.ownerID == ids[i] && u.isCombatUnit && !u.isAir).length}a'
+    ].join(' ')}');
     int count(String word) => GameEventLog.entries.where((e) => e.toLowerCase().contains(word)).length;
     final dis = count('disembark');
     final emb = count('embark') - dis;

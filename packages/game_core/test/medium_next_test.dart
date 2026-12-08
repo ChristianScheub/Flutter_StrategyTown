@@ -3,6 +3,7 @@ import 'package:game_core/src/agents/rule_based/ai_memory.dart';
 import 'package:game_core/src/agents/rule_based/ai_plan.dart';
 import 'package:game_core/src/agents/rule_based/ai_view.dart';
 import 'package:game_core/src/agents/rule_based/defence_module.dart';
+import 'package:game_core/src/agents/rule_based/diplomacy_module.dart';
 import 'package:game_core/src/agents/rule_based/military_module.dart';
 import 'package:game_core/src/agents/rule_based/research_module.dart';
 import 'package:game_core/src/agents/rule_based/tactics.dart';
@@ -236,6 +237,32 @@ void main() {
         AiExperiment.off.remove('library');
       }
     });
+  });
+
+  test('after a peace that ended a war, war is not declared again at once unless far stronger', () {
+    // Even armies, peace made 4 rounds ago after a long war.
+    GameState at(int myArmy) {
+      final base = world(
+        turn: 200,
+        units: [
+          for (var i = 0; i < myArmy; i++) unit(UnitType.soldierTroop, -6 + i % 6, -8 + i ~/ 6),
+          for (var i = 0; i < 12; i++) unit(UnitType.soldierTroop, 30 + i % 4, 6 + i ~/ 4, owner: foe),
+        ],
+      );
+      return base.copyWith(
+          diplomacy: base.diplomacy.withRelation(me, foe, const Relation(DiplomaticStatus.peace, since: 196)));
+    }
+
+    bool declares(GameState s, AiDifficulty level) {
+      final mem = AiMemory()..lastWarTurn = 195;
+      final session = AgentSession(s, me);
+      DiplomacyModule(session, mem, level.profile).run();
+      return DiplomacyRules.atWar(session.state, me, foe);
+    }
+
+    expect(declares(at(12), AiDifficulty.medium), isTrue);
+    expect(declares(at(12), AiDifficulty.mediumNext), isFalse);
+    expect(declares(at(24), AiDifficulty.mediumNext), isTrue);
   });
 
   group('the market', () {
