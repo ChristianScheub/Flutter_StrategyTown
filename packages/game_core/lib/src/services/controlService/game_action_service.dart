@@ -180,6 +180,23 @@ class GameActionService {
     }
   }
   
+  /// Difficulty preset name of the AI players.
+  String get aiDifficulty {
+    final p = _gameNotifier.aiProfile;
+    for (final name in const ['easy', 'normal', 'hard']) {
+      final preset = AiProfile.preset(name)!;
+      if (preset.aggressiveness == p.aggressiveness && preset.caution == p.caution) return name;
+    }
+    return 'custom';
+  }
+
+  bool setAiDifficulty(String name) {
+    final preset = AiProfile.preset(name);
+    if (preset == null) return false;
+    _gameNotifier.setAiProfile(preset);
+    return true;
+  }
+
   /// Repariert eine Mauer
   bool repairWall() {
     try {

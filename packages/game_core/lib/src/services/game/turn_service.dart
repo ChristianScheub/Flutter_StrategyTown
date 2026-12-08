@@ -17,6 +17,10 @@ class TurnService extends BaseGameService {
   /// Phase each AI player chose in its latest turn (for debugging).
   Map<String, String> get aiPhases => _orchestrator.phases;
 
+  AiProfile get aiProfile => _orchestrator.profile;
+
+  void setAiProfile(AiProfile profile) => _orchestrator.setProfile(profile);
+
   /// Forget agent memory (new game or loaded game).
   void reset() => _orchestrator.reset();
 

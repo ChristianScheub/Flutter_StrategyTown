@@ -1,3 +1,4 @@
+import 'package:game_core/src/agents/rule_based/ai_profile.dart';
 import 'package:riverpod/riverpod.dart';
 import 'package:game_core/src/models/game/game_state.dart';
 import 'package:game_core/src/models/map/position.dart';
@@ -57,6 +58,10 @@ class GameStateNotifier extends StateNotifier<GameState> {
 
   /// Phase each AI player chose in its latest turn (for debugging).
   Map<String, String> get aiPhases => _turnService.aiPhases;
+
+  /// Difficulty of the rule-based AI players.
+  AiProfile get aiProfile => _turnService.aiProfile;
+  void setAiProfile(AiProfile profile) => _turnService.setAiProfile(profile);
 
   /// Starts a fresh, empty game and forgets AI agent memory.
   void startNewGame() {

@@ -14,11 +14,25 @@ class TurnOrchestrator {
   /// Prints one line per AI player and turn (phase, commands, empire size).
   static bool verbose = true;
 
-  final PlayerAgent Function(String playerId) _agentFactory;
+  late final PlayerAgent Function(String playerId) _agentFactory;
   final Map<String, PlayerAgent> _agents = {};
 
+  /// Difficulty of agents created from now on (see [setProfile]).
+  AiProfile _profile;
+
   TurnOrchestrator({PlayerAgent Function(String playerId)? agentFactory, AiProfile profile = AiProfile.normal})
-      : _agentFactory = agentFactory ?? ((_) => RuleBasedAgent(profile: profile));
+      : _profile = profile {
+    _agentFactory = agentFactory ?? ((_) => RuleBasedAgent(profile: _profile));
+  }
+
+  AiProfile get profile => _profile;
+
+  /// Changes the difficulty. The agents are recreated, so they start with
+  /// fresh memory but play on from the current game state.
+  void setProfile(AiProfile profile) {
+    _profile = profile;
+    _agents.clear();
+  }
 
   /// The phase each rule-based agent chose in its latest turn (for debugging).
   Map<String, String> get phases => {
