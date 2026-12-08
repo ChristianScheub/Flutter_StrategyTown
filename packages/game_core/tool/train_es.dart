@@ -62,6 +62,10 @@ Future<void> main(List<String> args) async {
   // the network also meets the late game.
   final longEvery = int.parse(opt('long-every', '4'));
   final longTurns = int.parse(opt('long-turns', '500'));
+  // Now and then a marathon: games run until somebody has won (up to this many
+  // rounds), one game per candidate because they take long.
+  final marathonEvery = int.parse(opt('marathon-every', '10'));
+  final marathonTurns = int.parse(opt('marathon-turns', '1000'));
   final evalGames = int.parse(opt('eval-games', '16'));
   final sigma = double.parse(opt('sigma', '0.06'));
   final lr = double.parse(opt('lr', '0.05'));
@@ -126,7 +130,10 @@ Future<void> main(List<String> args) async {
   for (var gen = startGen; gen < startGen + generations; gen++) {
     // The same games for every candidate of this generation.
     final gameRng = Random(seed * 100003 + gen);
-    final games = [for (var i = 0; i < gamesPer; i++) _sample(gameRng, opponents, mix, seed * 1000 + gen * 17 + i)];
+    final marathon = marathonEvery > 0 && (gen + 1) % marathonEvery == 0;
+    final games = [
+      for (var i = 0; i < (marathon ? 1 : gamesPer); i++) _sample(gameRng, opponents, mix, seed * 1000 + gen * 17 + i)
+    ];
     final eps = [
       for (var i = 0; i < pairs; i++) [for (var j = 0; j < n; j++) _gauss(rng)],
     ];
@@ -136,7 +143,7 @@ Future<void> main(List<String> args) async {
         [for (var j = 0; j < n; j++) theta[j] - sigma * e[j]],
       ],
     ];
-    final genTurns = longEvery > 0 && (gen + 1) % longEvery == 0 ? longTurns : turns;
+    final genTurns = marathon ? marathonTurns : (longEvery > 0 && (gen + 1) % longEvery == 0 ? longTurns : turns);
     final fitness = await _evaluateAll(candidates, games, genTurns, layers, workers);
 
     // Centered ranks: the best candidate +0.5, the worst -0.5.
@@ -158,7 +165,7 @@ Future<void> main(List<String> args) async {
 
     final mean = fitness.reduce((a, b) => a + b) / fitness.length;
     final best = fitness.reduce(max);
-    stdout.writeln('generation ${gen + 1} ($genTurns rounds): fitness mean ${mean.toStringAsFixed(3)}, best ${best.toStringAsFixed(3)} '
+    stdout.writeln('generation ${gen + 1} (${marathon ? 'marathon, up to ' : ''}$genTurns rounds): fitness mean ${mean.toStringAsFixed(3)}, best ${best.toStringAsFixed(3)} '
         '(${(clock.elapsed.inSeconds / 60).toStringAsFixed(1)} min)');
     File(out)
       ..createSync(recursive: true)
