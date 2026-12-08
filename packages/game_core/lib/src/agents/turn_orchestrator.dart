@@ -40,12 +40,14 @@ class TurnOrchestrator {
   void setProfile(AiProfile profile) {
     _profile = profile;
     _playerProfiles.clear();
+    _appliedLevels.clear();
     _agents.clear();
   }
 
   /// Gives one AI player its own difficulty.
   void setPlayerProfile(String playerId, AiProfile profile) {
     _playerProfiles[playerId] = profile;
+    _appliedLevels[playerId] = AiDifficulty.of(profile).name;
     _agents.remove(playerId);
   }
 
@@ -58,7 +60,18 @@ class TurnOrchestrator {
   /// Forgets agent memory, e.g. when a new game starts or a game is loaded.
   void reset() => _agents.clear();
 
+  /// The level each player was last given from a game state (so a loaded game
+  /// plays on the levels it was saved with).
+  final Map<String, String> _appliedLevels = {};
+
   GameState runAiPlayers(GameState state) {
+    state.aiLevels.forEach((id, name) {
+      if (_appliedLevels[id] == name) return;
+      final level = AiDifficulty.byName(name);
+      if (level == null || !level.available) return;
+      _appliedLevels[id] = name;
+      setPlayerProfile(id, level.profile);
+    });
     final ids = state.playerManager.allPlayers
         .where((p) => p.isAI && !state.isEliminated(p.id))
         .map((p) => p.id)

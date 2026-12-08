@@ -25,32 +25,42 @@ class ExploredArea {
     minX = maxX = minY = maxY = 0;
   }
 
-  /// Adds what [player] sees from where its buildings and units stand now.
-  void see(GameState state, String player) {
-    void from(Position p) {
-      if (!_anchors.add(_key(p.x, p.y))) return;
-      for (var dx = -radius; dx <= radius; dx++) {
-        final room = radius - dx.abs();
-        for (var dy = -room; dy <= room; dy++) {
-          final x = p.x + dx, y = p.y + dy;
-          if (_tiles.isEmpty) {
-            minX = maxX = x;
-            minY = maxY = y;
-          }
-          _tiles.add(_key(x, y));
-          if (x < minX) minX = x;
-          if (x > maxX) maxX = x;
-          if (y < minY) minY = y;
-          if (y > maxY) maxY = y;
+  void _from(Position p) {
+    if (!_anchors.add(_key(p.x, p.y))) return;
+    for (var dx = -radius; dx <= radius; dx++) {
+      final room = radius - dx.abs();
+      for (var dy = -room; dy <= room; dy++) {
+        final x = p.x + dx, y = p.y + dy;
+        if (_tiles.isEmpty) {
+          minX = maxX = x;
+          minY = maxY = y;
         }
+        _tiles.add(_key(x, y));
+        if (x < minX) minX = x;
+        if (x > maxX) maxX = x;
+        if (y < minY) minY = y;
+        if (y > maxY) maxY = y;
       }
     }
+  }
 
+  /// Adds what [player] sees from where its buildings and units stand now.
+  void see(GameState state, String player) {
     for (final b in state.buildings) {
-      if (b.ownerID == player) from(b.position);
+      if (b.ownerID == player) _from(b.position);
     }
     for (final u in state.units) {
-      if (u.ownerID == player) from(u.position);
+      if (u.ownerID == player) _from(u.position);
+    }
+  }
+
+  /// What has been seen, as the places it was seen from (small enough to save).
+  List<int> toJson() => _anchors.toList();
+
+  /// Takes the places saved by [toJson] and sees from them again.
+  void restore(List<int> anchors) {
+    for (final key in anchors) {
+      _from(_position(key));
     }
   }
 }

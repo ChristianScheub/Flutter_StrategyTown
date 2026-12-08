@@ -26,6 +26,12 @@ class _GameScreenState extends ConsumerState<GameScreen> {
 
   /// What the player has seen (for the mini map).
   final ExploredArea _explored = ExploredArea();
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    SaveGameService.exploredToSave = _explored;
+  }
   
   @override
   void initState() {
@@ -46,11 +52,18 @@ class _GameScreenState extends ConsumerState<GameScreen> {
   /// Remembers what the current player has seen. A new game, a loaded game or
   /// another player starts the picture again.
   void _trackExplored(GameState? before, GameState next) {
-    final fresh = before == null ||
+    final fresh = SaveGameService.pendingExplored != null ||
+        before == null ||
         next.turn < before.turn ||
         next.currentPlayerId != before.currentPlayerId ||
         next.playerManager.playerIds.length != before.playerManager.playerIds.length;
-    if (fresh) _explored.clear();
+    if (fresh) {
+      _explored.clear();
+      // A loaded game brings what it had seen.
+      final saved = SaveGameService.pendingExplored;
+      SaveGameService.pendingExplored = null;
+      if (saved != null) _explored.restore(saved);
+    }
     _explored.see(next, next.currentPlayerId);
   }
 

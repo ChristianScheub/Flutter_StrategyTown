@@ -35,6 +35,7 @@ class RuleBasedAgent implements PlayerAgent {
   @override
   void playTurn(AgentSession session) {
     _memory.forgetMissing(session.state.units.map((u) => u.id).toSet());
+    AiView.visionBonus[session.playerId] = profile.handicap.visionBonus;
 
     final view = AiView(session.state, session.playerId);
     _memory.trackFighters(view.army.map((u) => u.id).toSet(), view.turn);

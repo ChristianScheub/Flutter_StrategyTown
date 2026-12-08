@@ -46,6 +46,22 @@ void main() {
       expect(ctl.aiDifficultyOf('ai_player_3'), 'easy');
     });
 
+    test('the levels are saved with the game and a loaded game plays on them', () {
+      final (c, _) = start(const GameSetup(levels: ['veryEasy', 'easy', 'veryEasy']));
+      final saved = c.read(gameStateProvider).toJson();
+      expect(saved['aiLevels'], {'ai_player_1': 'veryEasy', 'ai_player_2': 'easy', 'ai_player_3': 'veryEasy'});
+
+      // A fresh program: everybody starts on the default level until the game is loaded.
+      final fresh = ProviderContainer();
+      addTearDown(fresh.dispose);
+      fresh.read(gameStateProvider.notifier).updateState(GameState.fromJson(saved));
+      fresh.read(gameControllerProvider).endTurn();
+      final ctl = fresh.read(gameControllerProvider);
+      expect(ctl.aiDifficultyOf('ai_player_1'), 'veryEasy');
+      expect(ctl.aiDifficultyOf('ai_player_2'), 'easy');
+      expect(ctl.aiDifficultyOf('ai_player_3'), 'veryEasy');
+    });
+
     test('a level that is not built yet is refused for one player', () {
       final (c, _) = start(const GameSetup());
       expect(c.read(gameControllerProvider).setAiDifficultyFor('ai_player_1', 'hard'), isFalse);

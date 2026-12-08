@@ -30,6 +30,11 @@ class AiView {
   /// How far the AI sees around its own buildings and units.
   static const visionRadius = 12;
 
+  /// Extra sight per player (see AiHandicap.visionBonus); the agent sets its own.
+  static final Map<String, int> visionBonus = {};
+
+  int get _sight => visionRadius + (visionBonus[me] ?? 0);
+
   late final List<Position> _eyes = [
     ...myBuildings.map((b) => b.position),
     ...myUnits.map((u) => u.position),
@@ -42,8 +47,8 @@ class AiView {
   ];
 
   bool visible(Position p) =>
-      _eyes.any((e) => e.manhattanDistance(p) <= visionRadius) ||
-      _farEyes.any((e) => e.$1.manhattanDistance(p) <= visionRadius + e.$2);
+      _eyes.any((e) => e.manhattanDistance(p) <= _sight) ||
+      _farEyes.any((e) => e.$1.manhattanDistance(p) <= _sight + e.$2);
 
   /// Enemy units the AI knows about: everything within its vision, plus every
   /// commander wherever it is (so it is never completely unprepared).

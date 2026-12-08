@@ -56,6 +56,9 @@ class GameState extends Equatable {
   /// Sea mines: "x,y" -> the player who laid it. Hidden from other players.
   final Map<String, String> mines;
 
+  /// The level each AI player plays on (`AiDifficulty.name`); saved with the game.
+  final Map<String, String> aiLevels;
+
   const GameState({
     required this.map,
     required this.units,
@@ -68,6 +71,7 @@ class GameState extends Equatable {
     this.research = const {},
     this.cargo = const {},
     this.mines = const {},
+    this.aiLevels = const {},
   });
 
   factory GameState.initial() {
@@ -120,6 +124,7 @@ class GameState extends Equatable {
     Map<String, PlayerResearch>? research,
     Map<String, List<String>>? cargo,
     Map<String, String>? mines,
+    Map<String, String>? aiLevels,
   }) {
     return GameState(
       map: map ?? this.map,
@@ -133,6 +138,7 @@ class GameState extends Equatable {
       research: research ?? this.research,
       cargo: cargo ?? this.cargo,
       mines: mines ?? this.mines,
+      aiLevels: aiLevels ?? this.aiLevels,
     );
   }
 
@@ -575,6 +581,7 @@ class GameState extends Equatable {
       'research': {for (final e in research.entries) e.key: e.value.toJson()},
       'cargo': {for (final e in cargo.entries) e.key: e.value},
       'mines': mines,
+      'aiLevels': aiLevels,
     };
   }
   
@@ -605,6 +612,10 @@ class GameState extends Equatable {
       },
       mines: {
         for (final e in (json['mines'] as Map<String, dynamic>? ?? const {}).entries)
+          e.key: e.value as String,
+      },
+      aiLevels: {
+        for (final e in (json['aiLevels'] as Map<String, dynamic>? ?? const {}).entries)
           e.key: e.value as String,
       },
     );
@@ -721,5 +732,6 @@ class GameState extends Equatable {
     research,
     cargo,
     mines,
+    aiLevels,
   ];
 }

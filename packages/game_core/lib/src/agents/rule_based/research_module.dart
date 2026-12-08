@@ -226,7 +226,9 @@ class ResearchModule {
     var bestScore = 1 << 30;
     for (final t in available) {
       var score = priority.indexOf(t.id);
-      if (score < 0) continue; // not something the AI uses
+      // What is not on the list comes last, the cheapest first: the universities
+      // never sit idle once the wanted technologies are learned.
+      if (score < 0) score = 1000 + t.cost.values.fold(0, (a, b) => a + b);
       if (plan.posture != Posture.calm && _martial.contains(t.id)) score -= 12;
       if (score >= bestScore || !_affordable(v, t.cost)) continue;
       bestScore = score;
