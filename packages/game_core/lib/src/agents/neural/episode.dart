@@ -43,7 +43,16 @@ class Opponent {
   /// plays erratically.
   static final erraticRich = Opponent('erraticRich', mediumRich.profile.copyWith(noise: 1.0));
 
-  static final all = [veryEasy, easy, medium, mediumRich, erratic, erraticRich];
+  /// Medium's logic without a head start that digs in all game: towers, walls,
+  /// pacts, few attacks. The way a person who walls himself in plays.
+  static final turtle = Opponent(
+      'turtle', AiDifficulty.medium.profile.copyWith(handicap: AiHandicap.none, fixedDoctrine: 'turtle'));
+
+  /// Medium's logic without a head start that rushes all game: early, hard, close combat.
+  static final rusher = Opponent(
+      'rusher', AiDifficulty.medium.profile.copyWith(handicap: AiHandicap.none, fixedDoctrine: 'rusher'));
+
+  static final all = [veryEasy, easy, medium, mediumRich, erratic, erraticRich, turtle, rusher];
 
   static Opponent? byName(String n) {
     for (final o in all) {

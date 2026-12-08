@@ -39,8 +39,20 @@ void main() {
       expect(_play(loud), isNot(_play(plain)), reason: 'strong noise must change the game');
     }, timeout: const Timeout(Duration(minutes: 4)));
 
+    test('a turtle walls itself in and builds a tower, a rusher does not', () {
+      int count(String json, String type) => RegExp('"type":"$type"').allMatches(json).length;
+      final plain = AiDifficulty.medium.profile.copyWith(handicap: AiHandicap.none);
+      final turtle = _play(plain.copyWith(fixedDoctrine: 'turtle'), turns: 120);
+      final rusher = _play(plain.copyWith(fixedDoctrine: 'rusher'), turns: 120);
+      expect(turtle, isNot(rusher), reason: 'different doctrines must play differently');
+      // It walls itself in: a ring around the city hall (12 tiles) is a big part of that.
+      expect(count(turtle, 'wall'), greaterThanOrEqualTo(8), reason: 'the turtle builds walls');
+      expect(count(rusher, 'wall'), 0, reason: 'the rusher builds none');
+      expect(count(turtle, 'defensiveTower'), greaterThanOrEqualTo(1));
+    }, timeout: const Timeout(Duration(minutes: 4)));
+
     test('the training opponents are known by name', () {
-      for (final n in ['veryEasy', 'easy', 'medium', 'mediumRich', 'erratic', 'erraticRich']) {
+      for (final n in ['veryEasy', 'easy', 'medium', 'mediumRich', 'erratic', 'erraticRich', 'turtle', 'rusher']) {
         expect(Opponent.byName(n), isNotNull, reason: n);
       }
       expect(Opponent.erratic.profile.noise, greaterThan(0));

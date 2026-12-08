@@ -45,7 +45,7 @@ Future<void> main(List<String> args) async {
     final mixEval = opt('mix', '15,60,25').split(',').map(int.parse).toList();
     // The test also holds the rich Medium (3000 of every resource at the start).
     final evalOpponents = [
-      for (final n in opt('eval-opponents', 'veryEasy,easy,medium,mediumRich,erratic,erraticRich').split(','))
+      for (final n in opt('eval-opponents', 'veryEasy,easy,medium,mediumRich,erratic,erraticRich,turtle,rusher').split(','))
         Opponent.byName(n) ?? Opponent.easy,
     ];
     await evaluate(
