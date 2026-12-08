@@ -36,6 +36,10 @@ class RuleBasedAgent implements PlayerAgent {
   /// The dials of the moment; a doctrine or a neural network sets them.
   StrategyKnobs knobs = StrategyKnobs.neutral;
 
+  /// Dials a neural network adds on top of the doctrine's (only for a player
+  /// that plays doctrines): all zero means plain doctrine play.
+  StrategyKnobs? dialOffset;
+
   RuleBasedAgent({this.profile = AiProfile.balanced});
 
   /// Time spent in each part of the turn, in microseconds, summed over all
@@ -80,7 +84,14 @@ class RuleBasedAgent implements PlayerAgent {
         _memory.doctrineTurn = session.state.turn;
         _memory.doctrine = DoctrineChooser.choose(AiView(session.state, session.playerId), _memory, _memory.doctrine);
       }
-      knobs = (_memory.doctrine ?? Doctrine.balanced).knobs;
+      final base = (_memory.doctrine ?? Doctrine.balanced).knobs;
+      final offset = dialOffset;
+      if (offset == null) {
+        knobs = base;
+      } else {
+        final a = base.toList(), b = offset.toList();
+        knobs = StrategyKnobs.fromList([for (var i = 0; i < a.length; i++) a[i] + b[i]]);
+      }
     }
     _memory.knobs = knobs;
     final effective = profile.copyWith(

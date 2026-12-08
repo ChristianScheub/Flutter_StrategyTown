@@ -53,6 +53,8 @@ class NeuralAgent implements PlayerAgent {
       _lastDecision = state.turn;
       lastKnobs = decide(net, state, session.playerId);
     }
+    // With doctrines the dials come on top of the doctrine's; without, they are the dials.
+    inner.dialOffset = lastKnobs;
     inner.knobs = lastKnobs;
     inner.playTurn(session);
   }

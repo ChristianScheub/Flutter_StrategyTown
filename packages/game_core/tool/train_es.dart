@@ -30,7 +30,7 @@ Future<void> main(List<String> args) async {
   }
 
   final workers = int.parse(opt('workers', '${Platform.numberOfProcessors}'));
-  final turns = int.parse(opt('turns', '500'));
+  final turns = int.parse(opt('turns', '200'));
   final opponents = [
     for (final n in opt('opponents', 'veryEasy,easy,medium,medium').split(','))
       Opponent.byName(n) ?? Opponent.easy,
@@ -54,11 +54,52 @@ Future<void> main(List<String> args) async {
   }
 
   final generations = int.parse(opt('generations', '40'));
-  final pairs = int.parse(opt('pairs', '8'));
+  final pairs = int.parse(opt('pairs', '12'));
   final mix = opt('mix', '15,60,25').split(',').map(int.parse).toList(); // 2, 3, 4 players
   final gamesPer = int.parse(opt('games-per', '2'));
-  final sigma = double.parse(opt('sigma', '0.12'));
-  final lr = double.parse(opt('lr', '0.08'));
+  final evalEvery = int.parse(opt('eval-every', '4'));
+  // Mostly short games (fast generations), every few generations a long one, so
+  // the network also meets the late game.
+  // Games per candidate by round limit, e.g. --games-by-turns 200:4,300:3,500:2,1000:2:
+  // short games are cheap, so more of them make the ranking of the candidates less
+  // a matter of luck. Without it every generation plays --games-per games.
+  final gamesByTurns = {
+    for (final e in opt('games-by-turns', '').split(',').where((e) => e.isNotEmpty))
+      int.parse(e.split(':')[0]): int.parse(e.split(':')[1]),
+  };
+  int gamesFor(int roundLimit) {
+    final keys = gamesByTurns.keys.toList()..sort();
+    for (final k in keys) {
+      if (roundLimit <= k) return gamesByTurns[k]!;
+    }
+    return gamesByTurns[keys.last]!;
+  }
+
+  final longEvery = int.parse(opt('long-every', '4'));
+  final longTurns = int.parse(opt('long-turns', '500'));
+  // Now and then a marathon: games run until somebody has won (up to this many
+  // rounds), one game per candidate because they take long.
+  final marathonEvery = int.parse(opt('marathon-every', '10'));
+  final marathonTurns = int.parse(opt('marathon-turns', '1000'));
+  // An explicit schedule: --cycle gives the rounds for the generations whose last
+  // digit is 1,2,...,9,0 (1000 or more = a marathon: games run until decided,
+  // one game per candidate); --overrides pins single generations, e.g. 15:1000,16:200.
+  final cycle = opt('cycle', '').split(',').where((e) => e.isNotEmpty).map(int.parse).toList();
+  final overrides = {
+    for (final e in opt('overrides', '').split(',').where((e) => e.isNotEmpty))
+      int.parse(e.split(':')[0]): int.parse(e.split(':')[1]),
+  };
+  int? scheduled(int generation) {
+    if (overrides.containsKey(generation)) return overrides[generation];
+    if (cycle.length == 10) return cycle[(generation + 9) % 10]; // last digit 1..9 -> 0..8, 0 -> 9
+    return null;
+  }
+
+  // Further generations that are marathons as well, e.g. --marathon-extra 15,25.
+  final marathonExtra = opt('marathon-extra', '').split(',').where((e) => e.isNotEmpty).map(int.parse).toSet();
+  final evalGames = int.parse(opt('eval-games', '16'));
+  final sigma = double.parse(opt('sigma', '0.06'));
+  final lr = double.parse(opt('lr', '0.05'));
   final seed = int.parse(opt('seed', '1'));
   final rng = Random(seed);
 
@@ -74,13 +115,61 @@ Future<void> main(List<String> args) async {
     theta = init.params;
   }
 
+  // Progress is measured on a FIXED set of games (the evaluation): the network
+  // that plays like the plain rule AI (all weights 0) is the line to beat. The
+  // better of it and the saved network is where the training starts, and the best
+  // network seen so far is kept apart.
+  final bestFile = out.replaceFirst('.json', '_best.json');
+  final zeros = List<double>.filled(n, 0);
+  double baseline;
+  var bestEval = 0.0;
+  var bestTheta = zeros;
+  if (args.contains('--keep-start') && File(bestFile).existsSync() && opt('baseline', '') != '') {
+    // Resuming a run whose start is known: no need to measure it again.
+    baseline = double.parse(opt('baseline', '0'));
+    final saved = jsonDecode(File(bestFile).readAsStringSync()) as Map;
+    bestEval = (saved['eval'] as num).toDouble();
+    bestTheta = (saved['params'] as List).cast<double>();
+    stdout.writeln('  neutral network (= plain rule AI): mean fitness ${baseline.toStringAsFixed(3)} (given), '
+        'best so far ${bestEval.toStringAsFixed(3)}');
+  } else {
+    stdout.writeln('measuring the start ($evalGames fixed games each) ...');
+    baseline = await evaluate(Mlp(layers, zeros), evalGames, opponents, mix, turns, workers);
+    stdout.writeln('  neutral network (= plain rule AI): mean fitness ${baseline.toStringAsFixed(3)}');
+    bestEval = baseline;
+    if (startGen > 0) {
+      final current = await evaluate(Mlp(layers, theta), evalGames, opponents, mix, turns, workers);
+      stdout.writeln('  saved network: mean fitness ${current.toStringAsFixed(3)}');
+      if (current > bestEval) {
+        bestEval = current;
+        bestTheta = List<double>.from(theta);
+      } else if (!args.contains('--keep-start')) {
+        stdout.writeln('  the saved network is no better than the neutral one: starting from neutral');
+        File(out.replaceFirst('.json', '_before_reset.json'))
+            .writeAsStringSync(jsonEncode({'layers': layers, 'generation': startGen, 'params': theta}));
+        theta = List<double>.from(zeros);
+      }
+    }
+  }
+  if (!File(bestFile).existsSync() || !args.contains('--keep-start')) {
+    File(bestFile).writeAsStringSync(jsonEncode({'layers': layers, 'generation': startGen, 'eval': bestEval, 'params': bestTheta}));
+  }
+
   stdout.writeln('training: $n weights, $pairs pairs, sigma $sigma, lr $lr, ${opponents.map((o) => o.name).join('+')}, '
       '$turns rounds, games of $mix % 2/3/4 players, $workers workers');
   final clock = Stopwatch()..start();
   for (var gen = startGen; gen < startGen + generations; gen++) {
     // The same games for every candidate of this generation.
     final gameRng = Random(seed * 100003 + gen);
-    final games = [for (var i = 0; i < gamesPer; i++) _sample(gameRng, opponents, mix, seed * 1000 + gen * 17 + i)];
+    final planned = scheduled(gen + 1);
+    final marathon = planned != null
+        ? planned >= marathonTurns
+        : (marathonEvery > 0 && (gen + 1) % marathonEvery == 0) || marathonExtra.contains(gen + 1);
+    final genTurns = planned ?? (marathon ? marathonTurns : (longEvery > 0 && (gen + 1) % longEvery == 0 ? longTurns : turns));
+    final gameCount = gamesByTurns.isNotEmpty ? gamesFor(genTurns) : (marathon ? 1 : gamesPer);
+    final games = [
+      for (var i = 0; i < gameCount; i++) _sample(gameRng, opponents, mix, seed * 1000 + gen * 17 + i)
+    ];
     final eps = [
       for (var i = 0; i < pairs; i++) [for (var j = 0; j < n; j++) _gauss(rng)],
     ];
@@ -90,7 +179,7 @@ Future<void> main(List<String> args) async {
         [for (var j = 0; j < n; j++) theta[j] - sigma * e[j]],
       ],
     ];
-    final fitness = await _evaluateAll(candidates, games, turns, layers, workers);
+    final fitness = await _evaluateAll(candidates, games, genTurns, layers, workers);
 
     // Centered ranks: the best candidate +0.5, the worst -0.5.
     final order = List.generate(fitness.length, (i) => i)..sort((a, b) => fitness[a].compareTo(fitness[b]));
@@ -105,24 +194,40 @@ Future<void> main(List<String> args) async {
         grad[j] += diff * eps[i][j];
       }
     }
-    for (var j = 0; j < n; j++) {
-      theta[j] += lr / pairs * grad[j];
+    // When all candidates did about the same (everybody won, or everybody lost) the
+    // ranks are noise: no step then.
+    final spread = fitness.reduce(max) - fitness.reduce(min);
+    final noSignal = spread < 0.05;
+    if (!noSignal) {
+      for (var j = 0; j < n; j++) {
+        theta[j] += lr / pairs * grad[j];
+      }
+    } else {
+      stdout.writeln('  (no signal: all candidates scored within ${spread.toStringAsFixed(3)}, no step)');
     }
 
     final mean = fitness.reduce((a, b) => a + b) / fitness.length;
     final best = fitness.reduce(max);
-    stdout.writeln('generation ${gen + 1}: fitness mean ${mean.toStringAsFixed(3)}, best ${best.toStringAsFixed(3)} '
+    stdout.writeln('generation ${gen + 1} (${marathon ? 'marathon, up to ' : ''}$genTurns rounds, $gameCount games each): fitness mean ${mean.toStringAsFixed(3)}, best ${best.toStringAsFixed(3)} '
         '(${(clock.elapsed.inSeconds / 60).toStringAsFixed(1)} min)');
     File(out)
       ..createSync(recursive: true)
       ..writeAsStringSync(jsonEncode({'layers': layers, 'generation': gen + 1, 'params': theta}));
 
-    // Every few generations: how does the current network itself do?
-    if ((gen + 1) % 5 == 0) {
-      await evaluate(Mlp(layers, theta), 8, opponents, mix, turns, workers);
+    // Every few generations: how does the current network itself do, on the same games?
+    if ((gen + 1) % evalEvery == 0) {
+      final score = await evaluate(Mlp(layers, theta), evalGames, opponents, mix, turns, workers);
+      stdout.writeln('  evaluation after generation ${gen + 1}: mean fitness ${score.toStringAsFixed(3)} '
+          '(neutral ${baseline.toStringAsFixed(3)}, best ${bestEval.toStringAsFixed(3)})');
+      if (score > bestEval) {
+        bestEval = score;
+        bestTheta = List<double>.from(theta);
+        File(bestFile).writeAsStringSync(jsonEncode({'layers': layers, 'generation': gen + 1, 'eval': bestEval, 'params': bestTheta}));
+        stdout.writeln('  new best network saved to $bestFile');
+      }
     }
   }
-  if (args.contains('--write-weights')) writeWeights(theta, layers);
+  if (args.contains('--write-weights')) writeWeights(bestTheta, layers);
   stdout.writeln('done after ${(clock.elapsed.inSeconds / 60).toStringAsFixed(1)} minutes');
   exit(0);
 }
@@ -194,7 +299,7 @@ Future<List<double>> _evaluateAll(
 
 /// Plays the network in [games] random games (see [_sample]) and says how it
 /// did: overall and by number of players. Won means it was the last one standing.
-Future<void> evaluate(
+Future<double> evaluate(
     Mlp net, int games, List<Opponent> levels, List<int> mix, int turns, int workers) async {
   final rng = Random(77001);
   final list = [for (var g = 0; g < games; g++) _sample(rng, levels, mix, 77000 + g)];
@@ -232,6 +337,7 @@ Future<void> evaluate(
     buffer.write(line('$p players', [for (var i = 0; i < games; i++) if (list[i].players == p) i]));
   }
   stdout.write(buffer);
+  return results.fold(0.0, (a, r) => a + r!.fitness) / games;
 }
 
 /// Writes the weights into the file the game reads them from.
