@@ -79,6 +79,31 @@ class MapScan {
     return best;
   }
 
+  /// The next step on the way to a tile from which [unit] can attack [target].
+  /// Works when [target] itself cannot be entered (e.g. a city with defenders
+  /// standing in it): it heads for the nearest reachable tile within [range].
+  Position? stepToAttack(Unit unit, Position target, int range) {
+    if (unit.position.manhattanDistance(target) <= range) return null;
+    final direct = stepToward(unit, target);
+    if (direct != null && PathFinder.path(state, unit, target) != null) return direct;
+    final candidates = <Position>[];
+    for (var d = 1; d <= range; d++) {
+      for (final p in ring(target, d)) {
+        if (tile(p).isWalkable) candidates.add(p);
+      }
+    }
+    candidates.sort((a, b) => a.manhattanDistance(unit.position)
+        .compareTo(b.manhattanDistance(unit.position)));
+    List<Position>? best;
+    for (final c in candidates.take(10)) {
+      final route = PathFinder.path(state, unit, c, maxNodes: 3000);
+      if (route != null && (best == null || route.length < best.length)) best = route;
+    }
+    if (best == null || best.isEmpty) return direct;
+    final budget = unit.actionsLeft;
+    return best[(budget < best.length ? budget : best.length) - 1];
+  }
+
   /// A tile within [range] of [target] that [unit] can reach while keeping
   /// [reserve] action points, or null. Prefers the cheapest to reach.
   Position? tileToAttackFrom(Unit unit, Position target, int range, {int reserve = 1}) {

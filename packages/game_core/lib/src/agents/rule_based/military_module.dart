@@ -63,6 +63,13 @@ class MilitaryModule {
     if (_retreatIfWeak(unit, v)) return;
     final threats = v.threatsNear();
     if (_engage(unit, threats, const [])) return;
+    // Standing opposite a weaker army: shoot at whatever is in reach.
+    final others = v.visibleEnemyUnits.where((u) => u.isCombatUnit).toList();
+    if (others.isNotEmpty &&
+        v.armyStrength > 1.3 * others.fold(0.0, (a, u) => a + AiView.strengthOf(u)) &&
+        _engage(unit, others, const [])) {
+      return;
+    }
     if (threats.isNotEmpty) {
       final step = MapScan(s.state).stepToward(unit, threats.first.position, reserve: 0);
       if (step != null) s.move(unit.id, step);
@@ -78,7 +85,8 @@ class MilitaryModule {
     final owner = plan.targetOwner;
     final target = owner == null ? null : v.attackTargetOf(owner, unit.position);
     if (target != null) {
-      final step = MapScan(s.state).stepToward(unit, target);
+      final range = unit.combatCapability?.attackRange ?? 1;
+      final step = MapScan(s.state).stepToAttack(unit, target, range);
       if (step != null) s.move(unit.id, step);
     }
   }
