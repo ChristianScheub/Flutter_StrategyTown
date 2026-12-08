@@ -7,6 +7,7 @@ import '../../models/units/unit_spec.dart';
 import '../../rules/research_rules.dart';
 import '../../rules/upkeep_rules.dart';
 import '../agent_session.dart';
+import 'ai_memory.dart';
 import 'ai_plan.dart';
 import 'ai_threat.dart';
 import 'ai_view.dart';
@@ -16,8 +17,9 @@ import 'ai_view.dart';
 class TrainingModule {
   final AgentSession s;
   final AiPlan plan;
+  final AiMemory mem;
 
-  TrainingModule(this.s, this.plan);
+  TrainingModule(this.s, this.plan, this.mem);
 
   static const _maxPerTurn = 4;
 
@@ -198,6 +200,13 @@ class TrainingModule {
           : v.economyCities(anchor);
     }
     for (final candidate in choices ?? [type]) {
+      // The air force is saving iron for an aircraft.
+      if (choices != null &&
+          plan.phase != AiPhase.defend &&
+          mem.reserveIron > 0 &&
+          v.amount(ResourceType.iron) < mem.reserveIron + 60) {
+        continue;
+      }
       // A unit that the farms cannot feed would only starve the army: allow it
       // when income covers it, or when the stock lasts a good while.
       final extra = (UnitSpecs.of(candidate).upkeep *

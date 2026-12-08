@@ -1,5 +1,6 @@
 import '../../models/buildings/building.dart';
 import '../../models/buildings/wall.dart';
+import '../../models/combat/combat_system.dart';
 import '../../models/map/position.dart';
 import '../../models/units/unit.dart';
 import '../../rules/path_finder.dart';
@@ -25,6 +26,7 @@ class MilitaryModule {
     // Commanders defend too when the city is under threat.
     final ids = [
       ...view.army,
+      ...view.navy,
       if (plan.phase == AiPhase.defend) ...view.unitsOf(UnitType.commander),
     ].map((u) => u.id).toList();
     switch (plan.phase) {
@@ -62,7 +64,7 @@ class MilitaryModule {
     if (unit == null || !unit.canAct) return;
     final v = AiView(s.state, s.playerId);
     if (_retreatIfWeak(unit, v)) return;
-    final threats = v.threatsNear();
+    final threats = v.threatsNear().where((e) => CombatSystem.canHit(unit, e)).toList();
     if (_engage(unit, threats, const [])) return;
     // Standing opposite a weaker army: shoot at whatever is in reach.
     final others = v.visibleEnemyUnits.where((u) => u.isCombatUnit).toList();
@@ -167,6 +169,7 @@ class MilitaryModule {
     Position? bestTarget;
     var bestScore = -1e9;
     for (final e in enemyUnits) {
+      if (!CombatSystem.canHit(unit, e)) continue; // e.g. aircraft
       final d = unit.position.manhattanDistance(e.position);
       if (d > reach) continue;
       var score = 10.0 - (e.combatCapability?.currentHealth ?? 0) / 10;
@@ -179,7 +182,7 @@ class MilitaryModule {
     }
     final ranged = cap.attackRange > 1;
     for (final b in enemyBuildings) {
-      if (ranged && b is! Wall) continue; // archers cannot capture
+      if (ranged && !unit.isSiege && b is! Wall) continue; // archers cannot capture
       final d = unit.position.manhattanDistance(b.position);
       if (d > reach) continue;
       var score = b.type == BuildingType.cityCenter ? 8.0 : (b is Wall ? 1.0 : 4.0);

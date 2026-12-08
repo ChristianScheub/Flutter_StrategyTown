@@ -373,8 +373,10 @@ class _GameMapState extends State<GameMap> {
     
     final visibleUnits = <Widget>[];
     
-    // Rendere Spielereinheiten
-    for (final unit in widget.units) {
+    // Aircraft are drawn last and a little aside, so they never hide the
+    // ground unit or ship beneath them.
+    final ordered = [...widget.units]..sort((a, b) => (a.isAir ? 1 : 0).compareTo(b.isAir ? 1 : 0));
+    for (final unit in ordered) {
       // Calculate screen position
       final screenX = centerX + 
           (unit.position.x - _mapPosition.x) * effectiveTileSize;
@@ -386,8 +388,8 @@ class _GameMapState extends State<GameMap> {
       
       visibleUnits.add(
         Positioned(
-          left: screenX - effectiveTileSize / 2,
-          top: screenY - effectiveTileSize / 2,
+          left: screenX - effectiveTileSize / 2 + (unit.isAir ? effectiveTileSize * 0.2 : 0),
+          top: screenY - effectiveTileSize / 2 - (unit.isAir ? effectiveTileSize * 0.2 : 0),
           child: GestureDetector(
             onTap: () {
               // A selected land unit next to my boat boards it instead of
@@ -429,8 +431,8 @@ class _GameMapState extends State<GameMap> {
         
         visibleUnits.add(
           Positioned(
-            left: screenX - effectiveTileSize / 2,
-            top: screenY - effectiveTileSize / 2,
+            left: screenX - effectiveTileSize / 2 + (enemyUnit.isAir ? effectiveTileSize * 0.2 : 0),
+            top: screenY - effectiveTileSize / 2 - (enemyUnit.isAir ? effectiveTileSize * 0.2 : 0),
             child: GestureDetector(
               onTap: () {
                 // Klick auf eine feindliche Einheit wählt die Kachel aus

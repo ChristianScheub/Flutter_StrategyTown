@@ -3,6 +3,7 @@ import '../../models/map/position.dart';
 import '../../models/research/technology.dart';
 import '../../models/resource/resource.dart';
 import '../../models/units/unit.dart';
+import '../../rules/build_rules.dart';
 import '../../rules/research_rules.dart';
 import '../agent_session.dart';
 import 'ai_memory.dart';
@@ -23,8 +24,9 @@ class ResearchModule {
   ResearchModule(this.s, this.mem, this.plan);
 
   /// What the AI wants to learn, roughly in this order: the economy first,
-  /// then arms and defence, then the later ages. Naval and air technologies are
-  /// not in the list (the AI does not use ships or aircraft yet).
+  /// then arms and defence, then the later ages. From the sea it takes fishing
+  /// and the warship, from the air flight, bombers, fighters and anti-air
+  /// (transport planes, paratroopers and mines it does not use).
   static const priority = [
     'tools', 'writing', 'milling', 'sawmilling', 'quarrying', 'granaries',
     'bronze_weapons', 'archery', 'masonry', 'ironworking', 'medicine',
@@ -32,8 +34,10 @@ class ResearchModule {
     'drill', 'steel_armour', 'composite_bows', 'trade', 'gunpowder', 'forestry',
     'crop_rotation', 'deep_mining', 'standing_army', 'cavalry_charge', 'artillery',
     'supply_lines', 'siege_crews', 'cavalry_tactics', 'fortification', 'engineering',
-    'electricity', 'rifled_weapons', 'sharpshooters', 'modern_logistics', 'heavy_ordnance',
+    'shipbuilding', 'fishing', 'electricity', 'radar', 'flight', 'bombers', 'fighters', 'anti_air',
+    'rifled_weapons', 'sharpshooters', 'modern_logistics', 'heavy_ordnance',
     'combustion', 'cavalry_doctrine', 'armoured_warfare', 'modern_medicine',
+    'navigation', 'naval_supremacy',
   ];
 
   /// Technologies that matter more when the AI feels threatened.
@@ -76,7 +80,47 @@ class ResearchModule {
         return building;
       }
     }
+    // Sea and sky, once the technologies are there.
+    if (done.contains('fishing') &&
+        v.buildingCount(BuildingType.harbour) < (v.myCities.length >= 5 ? 2 : 1) &&
+        v.turn >= mem.harbourRetryTurn) {
+      return BuildingType.harbour;
+    }
+    if (done.contains('flight') &&
+        v.buildingCount(BuildingType.airfield) < (1 + v.myCities.length ~/ 4).clamp(1, 3) &&
+        v.army.length >= 4) {
+      return BuildingType.airfield;
+    }
+    if (done.contains('anti_air') &&
+        v.enemyAirSeen &&
+        v.buildingCount(BuildingType.flakTower) < v.myCities.length.clamp(1, 3)) {
+      return BuildingType.flakTower;
+    }
     return null;
+  }
+
+  /// Where [type] should go: harbours on the coast, airfields at the front
+  /// city, flak towers in the city with the fewest, the rest near a safe city.
+  Position? _findSite(AiView v, Unit builder, BuildingType type, MapScan scan) {
+    switch (type) {
+      case BuildingType.harbour:
+        final cities = v.economyCities(builder.position);
+        if (cities.isEmpty) return null;
+        final site = scan.nearestReachable(
+            builder, cities.first.position, 14, (t) => t.canBuildOn && BuildRules.touchesWater(s.state, t.position));
+        if (site == null) mem.harbourRetryTurn = v.turn + 20; // no coast near: look again later
+        return site;
+      case BuildingType.airfield:
+        final origin = v.frontCity ?? (v.economyCities(builder.position).firstOrNull ?? v.myCities.first);
+        return scan.nearestReachable(builder, origin.position, 8, (t) => t.canBuildOn, minRadius: 2);
+      case BuildingType.flakTower:
+        final cities = v.citiesNeedingGrowth(builder.position, type: BuildingType.flakTower);
+        return scan.nearestReachable(builder, cities.first.position, 5, (t) => t.canBuildOn, minRadius: 1);
+      default:
+        final cities = v.economyCities(builder.position);
+        if (cities.isEmpty) return null;
+        return scan.nearestReachable(builder, cities.first.position, 8, (t) => t.canBuildOn, minRadius: 2);
+    }
   }
 
   bool _affordable(AiView v, Map<ResourceType, int> cost) =>
@@ -104,9 +148,7 @@ class ResearchModule {
     var site = mem.buildSites[builder.id];
     final scan = MapScan(s.state);
     if (!underway || site == null || !scan.tile(site).canBuildOn) {
-      final cities = v.economyCities(builder.position);
-      if (cities.isEmpty) return;
-      site = scan.nearestReachable(builder, cities.first.position, 8, (t) => t.canBuildOn, minRadius: 2);
+      site = _findSite(v, builder, type, scan);
       if (site == null) return;
       mem.buildSites[builder.id] = site;
       mem.homeProject[builder.id] = type;

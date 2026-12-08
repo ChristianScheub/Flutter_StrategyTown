@@ -5,7 +5,9 @@ import '../player_agent.dart';
 import 'ai_memory.dart';
 import 'ai_plan.dart';
 import 'ai_profile.dart';
+import 'air_module.dart';
 import 'ai_view.dart';
+import 'fleet_module.dart';
 import 'economy_module.dart';
 import 'expansion_module.dart';
 import 'military_module.dart';
@@ -42,11 +44,18 @@ class RuleBasedAgent implements PlayerAgent {
     lastPhase = plan.phase;
 
     _memory.homeBusy.clear();
-    TrainingModule(session, plan).run();
+    // Research and its buildings come before training: soldiers would eat the
+    // iron the library, universities and airfields need.
+    ResearchModule(session, _memory, plan).run();
+    final air = AirModule(session, plan, _memory);
+    final fleet = FleetModule(session, plan);
+    air.train();
+    fleet.run();
+    TrainingModule(session, plan, _memory).run();
     ExpansionModule(session, _memory).run();
     EconomyModule(session, _memory, plan).run();
-    ResearchModule(session, _memory, plan).run();
     MilitaryModule(session, _memory, plan).run();
+    air.fly();
     _upgradeWithSurplus(session, plan);
   }
 

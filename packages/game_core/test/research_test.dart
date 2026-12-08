@@ -64,10 +64,14 @@ void main() {
     test('a technology that is not built yet cannot be researched', () {
       final uni = b(BuildingType.university, 1);
       final s = world([b(BuildingType.library, 0), uni]);
-      expect(ResearchRules.startResearch(s, 'player', uni.id, 'bombers').error,
+      const tree = TechTree([
+        Technology(id: 'ghost', name: 'Ghost', description: '', turns: 3, era: 1, implemented: false),
+      ]);
+      expect(ResearchRules.startResearch(s, 'player', uni.id, 'ghost', tree: tree).error,
           ActionError.notAvailableYet);
-      expect(ResearchRules.available(s, 'player').every((t) => t.implemented), isTrue);
+      expect(ResearchRules.available(s, 'player', tree: tree), isEmpty);
     });
+
   });
 
   group('library', () {

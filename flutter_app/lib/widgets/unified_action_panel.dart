@@ -173,7 +173,26 @@ class ActionPanel extends StatelessWidget {
       );
     }
 
-    // A boat that carries land units
+    // Aircraft: how far it may stray from its airfield
+    if (unit.isAir && unit.spec.fuel > 0) {
+      final away = AirRules.distanceToAirfield(gameState, unit);
+      final ok = AirRules.inFuelRange(gameState, unit);
+      actions.add(Card(
+        color: ok ? null : Colors.red.shade50,
+        child: Padding(
+          padding: const EdgeInsets.all(8),
+          child: Text(
+            away == null
+                ? '⛽ No airfield: it loses half its health every round. Build an airfield.'
+                : '⛽ Fuel range ${unit.spec.fuel}. Airfield $away tiles away'
+                    '${ok ? '.' : ': out of range, it loses half its health at the end of the round.'}',
+            style: TextStyle(fontSize: 12, color: ok ? null : Colors.red.shade900),
+          ),
+        ),
+      ));
+    }
+
+    // A boat or plane that carries land units
     final capacity = NavalRules.capacity(unit.type);
     if (capacity > 0) {
       final onBoard = NavalRules.cargoOf(gameState, unit.id);
@@ -187,9 +206,9 @@ class ActionPanel extends StatelessWidget {
                   style: Theme.of(context).textTheme.titleSmall),
               Text(
                 onBoard.isEmpty
-                    ? 'Move a land unit next to the boat and tap the boat to board.'
+                    ? 'Move a land unit next to it and tap it to board.'
                     : onBoard.map((u) => _getUnitName(u.type)).join(', ') +
-                        '. Tap the unit on the boat, then the land beside it to unload.',
+                        '. Tap a passenger, then free land beside the transport to unload (paratroopers jump up to 4 tiles).',
                 style: const TextStyle(fontSize: 12),
               ),
             ],
@@ -400,6 +419,8 @@ class ActionPanel extends StatelessWidget {
         BuildingType.market,
         BuildingType.fortress,
         BuildingType.harbour,
+        BuildingType.airfield,
+        BuildingType.flakTower,
       ]) {
         if (!builderUnit.canBuild(type, tile)) continue;
         if (type == BuildingType.harbour && !BuildRules.touchesWater(gameState, unit.position)) continue;
@@ -531,7 +552,8 @@ class ActionPanel extends StatelessWidget {
       );
     } else if (building.type == BuildingType.barracks ||
         building.type == BuildingType.fortress ||
-        building.type == BuildingType.harbour) {
+        building.type == BuildingType.harbour ||
+        building.type == BuildingType.airfield) {
       final barracks = building as UnitTrainer;
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,

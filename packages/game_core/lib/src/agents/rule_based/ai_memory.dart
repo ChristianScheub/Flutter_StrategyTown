@@ -17,6 +17,13 @@ class AiMemory {
   /// leaves them alone.
   final Set<String> homeBusy = {};
 
+  /// Iron the air force is saving up for its next aircraft: soldiers wait
+  /// for it (except in defence), or they would eat every bit of iron.
+  int reserveIron = 0;
+
+  /// Turn from which the AI looks for a coast to build a harbour again.
+  int harbourRetryTurn = 0;
+
   /// Units chosen as builders (so two workers do not build the same thing).
   final Set<String> builders = {};
 

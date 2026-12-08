@@ -148,10 +148,27 @@ class AiView {
   bool canAfford(Map<ResourceType, int> cost) =>
       state.getPlayerResources(me).hasEnoughMultiple(cost);
 
-  /// Fighting units that belong to the army (commanders are builders).
+  /// Fighting units that belong to the land army (commanders are builders).
   List<Unit> get army => myUnits
-      .where((u) => u.isCombatUnit && u.type != UnitType.commander)
+      .where((u) => u.isCombatUnit && u.type != UnitType.commander && !u.isAir && !u.isNaval)
       .toList();
+
+  /// Armed ships.
+  List<Unit> get navy => myUnits.where((u) => u.isCombatUnit && u.isNaval).toList();
+
+  /// Armed aircraft.
+  List<Unit> get airForce => myUnits.where((u) => u.isCombatUnit && u.isAir).toList();
+
+  /// Whether the AI has seen enemy aircraft or an enemy airfield.
+  late final bool enemyAirSeen = visibleEnemyUnits.any((u) => u.isAir) ||
+      visibleEnemyBuildings.any((b) => b.type == BuildingType.airfield);
+
+  /// Enemy ships in sight.
+  late final List<Unit> visibleEnemyShips = visibleEnemyUnits.where((u) => u.isNaval).toList();
+
+  /// Enemy flak towers (aircraft stay out of their reach).
+  late final List<Building> knownEnemyFlak =
+      enemyBuildings.where((b) => b.type == BuildingType.flakTower).toList();
 
   static double strengthOf(Unit u) {
     final cap = u.combatCapability;
