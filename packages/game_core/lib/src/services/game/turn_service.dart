@@ -1,5 +1,6 @@
 import 'package:game_core/src/agents/agents.dart';
 import 'package:game_core/src/commands/game_event_log.dart';
+import 'package:game_core/src/commands/game_recorder.dart';
 import 'package:game_core/src/rules/research_rules.dart';
 import 'package:game_core/src/models/buildings/building.dart';
 import 'package:game_core/src/models/buildings/defensive_tower.dart';
@@ -32,16 +33,24 @@ class TurnService extends BaseGameService {
 
   void nextTurn() {
     if (state.isGameOver) return;
-    var next = _orchestrator.runAiPlayers(state);
-    next = _processTowerAttacks(next).cleanedCargo();
-    final afterTowers = next;
-    next = next.nextTurn().withoutEliminatedAssets();
-    GameEventLog.recordChanges(afterTowers, next, 'end of round (eliminated players are removed)');
+    final next = finishRound(_orchestrator.runAiPlayers(state), recordRound: true);
     updateState(next);
     setSelection(Selection.none);
   }
 
-  GameState _processTowerAttacks(GameState current) {
+  /// What happens when every player has moved: the towers fire, resources and
+  /// research move on, eliminated players are removed. Pure: the same state
+  /// always gives the same result, which a replay relies on.
+  static GameState finishRound(GameState state, {bool recordRound = false}) {
+    if (recordRound) GameRecorder.active?.endRound(state);
+    var next = _processTowerAttacks(state).cleanedCargo();
+    final afterTowers = next;
+    next = next.nextTurn().withoutEliminatedAssets();
+    GameEventLog.recordChanges(afterTowers, next, 'end of round (eliminated players are removed)');
+    return next;
+  }
+
+  static GameState _processTowerAttacks(GameState current) {
     var updated = current;
     for (final building in current.buildings) {
       if (building.type == BuildingType.fortress) {
