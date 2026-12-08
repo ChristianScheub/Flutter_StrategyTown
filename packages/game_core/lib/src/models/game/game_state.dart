@@ -466,7 +466,14 @@ class GameState extends Equatable {
 
   // Helper for deserializing buildings
   static Building _deserializeBuilding(Map<String, dynamic> json) {
-    final built = _buildFromJson(json);
+    // Production values and similar stats are not stored: they follow from the
+    // building type and level. Replaying the upgrades restores them exactly
+    // (and repairs older saves where they had been reset to level 1).
+    final level = (json['level'] as int?) ?? 1;
+    var built = _buildFromJson(json).copyWith(level: 1);
+    for (var l = 1; l < level; l++) {
+      built = built.upgrade();
+    }
     final max = json['maxHealth'] as int?;
     final current = json['currentHealth'] as int?;
     if (max == null && current == null) return built; // older saves

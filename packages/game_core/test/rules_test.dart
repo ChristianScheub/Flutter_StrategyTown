@@ -125,6 +125,22 @@ void main() {
   });
 
   group('saving', () {
+    test('production and level survive a save and load', () {
+      var farm = Building.create(BuildingType.farm, pos(0, 0), ownerID: 'p1');
+      var mine = Building.create(BuildingType.mine, pos(1, 0), ownerID: 'p1');
+      for (var i = 0; i < 6; i++) {
+        farm = farm.upgrade();
+        mine = mine.upgrade();
+      }
+      final loaded = GameState.fromJson(world(buildings: [farm, mine]).toJson());
+      final f = loaded.buildings.firstWhere((b) => b.id == farm.id);
+      final m = loaded.buildings.firstWhere((b) => b.id == mine.id);
+      expect(f.level, 7);
+      expect(f.getProduction(), farm.getProduction());
+      expect(m.getProduction(), mine.getProduction());
+      expect(f.maxHealth, farm.maxHealth);
+    });
+
     test('building health survives a save and load', () {
       final wall = Wall.create(pos(0, 0), ownerID: 'p1').copyWith(currentHealth: 42);
       final loaded = GameState.fromJson(world(buildings: [wall]).toJson());
