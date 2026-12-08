@@ -36,19 +36,46 @@ class AiView {
               : DiplomacyRules.atWar(state, me, id)))
         id,
     // Owners that are not in the player list but own things (scenarios).
-    for (final id in {...state.units.map((u) => u.ownerID), ...state.buildings.map((b) => b.ownerID)})
+    for (final id in {
+      ..._owners(state.units, (Unit u) => u.ownerID),
+      ..._owners(state.buildings, (Building b) => b.ownerID),
+    })
       if (id != me &&
           !state.playerManager.hasPlayer(id) &&
           (planning ? true : DiplomacyRules.atWar(state, me, id)))
         id,
   };
 
-  late final List<Unit> myUnits = state.units.where((u) => u.ownerID == me).toList();
+  /// The distinct owners in a list of units or buildings, in order of first
+  /// appearance. A state's lists are never changed, so this is worked out once
+  /// per list instead of once per view.
+  static final Expando<List<String>> _ownersOf = Expando();
+
+  static List<String> _owners<T>(List<T> items, String Function(T) owner) =>
+      _ownersOf[items] ??= {for (final i in items) owner(i)}.toList();
+
+  late final List<Unit> myUnits =
+      _part(state.units, 'mine\n$me', (Unit u) => u.ownerID == me);
   late final List<Building> myBuildings =
-      state.buildings.where((b) => b.ownerID == me).toList();
-  late final List<Unit> enemyUnits = state.units.where((u) => opponents.contains(u.ownerID)).toList();
+      _part(state.buildings, 'mine\n$me', (Building b) => b.ownerID == me);
+  late final List<Unit> enemyUnits =
+      _part(state.units, _enemyKey, (Unit u) => opponents.contains(u.ownerID));
   late final List<Building> enemyBuildings =
-      state.buildings.where((b) => opponents.contains(b.ownerID)).toList();
+      _part(state.buildings, _enemyKey, (Building b) => opponents.contains(b.ownerID));
+
+  late final String _enemyKey = 'enemy\n${opponents.join('\n')}';
+
+  /// Parts of a list (mine, the enemy's, ...) by a key that names what they
+  /// hold. A state's lists are never changed, and the views of one state (or
+  /// of states that share a list, like the buildings while units move) ask
+  /// for the same parts again and again: each part is filtered once per list.
+  /// The parts are read-only and in the order of the list.
+  static final Expando<Map<String, List<Object?>>> _partsOf = Expando();
+
+  static List<T> _part<T>(List<T> items, String key, bool Function(T) test) {
+    final parts = _partsOf[items] ??= {};
+    return (parts[key] ??= List<T>.unmodifiable(items.where(test))) as List<T>;
+  }
 
   /// How far the AI sees around its own buildings and units.
   static const visionRadius = 12;
@@ -58,10 +85,20 @@ class AiView {
 
   int get _sight => visionRadius + (visionBonus[me] ?? 0);
 
-  late final List<Position> _eyes = [
+  /// Where my buildings and units stand, each tile once (soldiers stand in
+  /// heaps, and only the nearest of them matters).
+  late final List<Position> _eyes = _distinct([
     ...myBuildings.map((b) => b.position),
     ...myUnits.map((u) => u.position),
-  ];
+  ]);
+
+  static List<Position> _distinct(Iterable<Position> ps) {
+    final seen = <int>{};
+    return [
+      for (final p in ps)
+        if (seen.add((p.x + 1048576) * 4194304 + (p.y + 1048576))) p,
+    ];
+  }
 
   /// Units that see farther than the rest (scout planes), with how much.
   late final List<(Position, int)> _farEyes = [
@@ -69,8 +106,10 @@ class AiView {
       if (u.spec.vision > 0) (u.position, u.spec.vision),
   ];
 
+  late final _NearGrid _eyeGrid = _NearGrid(_eyes, _sight);
+
   bool visible(Position p) =>
-      _eyes.any((e) => e.manhattanDistance(p) <= _sight) ||
+      _eyeGrid.anyWithin(p, _sight) ||
       _farEyes.any((e) => e.$1.manhattanDistance(p) <= _sight + e.$2);
 
   /// Enemy units the AI knows about: everything within its vision, plus every
@@ -163,9 +202,11 @@ class AiView {
   }
 
   List<Building> get myCities =>
-      myBuildings.where((b) => b.type == BuildingType.cityCenter).toList();
+      _part(myBuildings, 'cities', _isCity).toList();
   List<Building> get enemyCities =>
-      enemyBuildings.where((b) => b.type == BuildingType.cityCenter).toList();
+      _part(enemyBuildings, 'cities', _isCity).toList();
+
+  static bool _isCity(Building b) => b.type == BuildingType.cityCenter;
 
   int buildingCount(BuildingType t) => myBuildings.where((b) => b.type == t).length;
   int unitCount(UnitType t) => myUnits.where((u) => u.type == t).length;
@@ -250,9 +291,9 @@ class AiView {
   /// Where to hit [owner] next: a city first, then a barracks, then any other
   /// building, then fighters. Nearest to [from] within each kind.
   Position? attackTargetOf(String owner, Position from) {
-    final buildings = enemyBuildings.where((b) => b.ownerID == owner).toList();
+    final buildings = _part(enemyBuildings, 'of\n$owner', (Building b) => b.ownerID == owner);
     for (final kind in [BuildingType.cityCenter, BuildingType.barracks]) {
-      final of = buildings.where((b) => b.type == kind).toList();
+      final of = _part(buildings, 'kind\n${kind.name}', (Building b) => b.type == kind);
       if (of.isNotEmpty) return _nearest(of.map((b) => b.position), from);
     }
     if (buildings.isNotEmpty) return _nearest(buildings.map((b) => b.position), from);
@@ -311,64 +352,109 @@ class AiView {
   /// breach; once it is gone the plan is made again.
   Building? findBreach(Unit probe, Position target) {
     if (PathFinder.path(state, probe, target, maxNodes: 8000) != null) return null;
-    final walls = <Position, Building>{
+    // Tiles are keyed by one integer (hashing positions is the bulk of the
+    // work otherwise), and each tile's cost is worked out once; the search,
+    // its order and its sums are the same as with positions.
+    int key(int x, int y) => (x + 1048576) * 4194304 + (y + 1048576);
+    final walls = <int, Building>{
       for (final b in enemyBuildings)
-        if (b is Wall) b.position: b,
+        if (b is Wall) key(b.position.x, b.position.y): b,
     };
     final blockedBuildings = {
       for (final b in enemyBuildings)
-        if (b is! Wall && b.position != target) b.position,
+        if (b is! Wall && b.position != target) key(b.position.x, b.position.y),
     };
     final blockedUnits = {
       for (final u in state.units)
-        if (opponents.contains(u.ownerID)) u.position,
+        if (opponents.contains(u.ownerID)) key(u.position.x, u.position.y),
     };
     final towers = knownEnemyTowers;
-    double tileCost(Position p) {
-      var c = 1.0;
-      for (final t in towers) {
-        if (t.position.manhattanDistance(p) <= towerRange) c += 0.5 + t.level / 20;
-      }
-      final w = walls[p];
-      if (w != null) c += w.currentHealth / 150.0;
-      if (blockedUnits.contains(p)) c += 3;
-      return c;
-    }
+    final costs = <int, double>{};
+    double tileCost(int x, int y, int k) => costs[k] ??= () {
+          var c = 1.0;
+          for (final t in towers) {
+            if ((t.position.x - x).abs() + (t.position.y - y).abs() <= towerRange) {
+              c += 0.5 + t.level / 20;
+            }
+          }
+          final w = walls[k];
+          if (w != null) c += w.currentHealth / 150.0;
+          if (blockedUnits.contains(k)) c += 3;
+          return c;
+        }();
 
-    double h(Position p) => p.manhattanDistance(target).toDouble();
-    final open = PriorityQueue<(double, Position)>((x, y) => x.$1.compareTo(y.$1));
-    final dist = <Position, double>{probe.position: 0};
-    final from = <Position, Position>{};
-    open.add((h(probe.position), probe.position));
+    final tx = target.x, ty = target.y;
+    final sx = probe.position.x, sy = probe.position.y;
+    bool enterable(int x, int y) =>
+        state.map.getTileAt(x, y).isWalkable && !blockedBuildings.contains(key(x, y));
+    // A route ends at the target and only steps on enterable tiles. If the
+    // target's area of such tiles is small and the probe is not next to it,
+    // there is no route and the search below could only fail (it would look
+    // at up to 40000 tiles first).
+    if (sx != tx || sy != ty) {
+      if (!enterable(tx, ty)) return null;
+      final area = _areaAround(tx, ty, enterable, key);
+      if (area != null &&
+          !const [(1, 0), (-1, 0), (0, 1), (0, -1)]
+              .any((d) => area.contains(key(sx + d.$1, sy + d.$2)))) {
+        return null;
+      }
+    }
+    double h(int x, int y) => ((x - tx).abs() + (y - ty).abs()).toDouble();
+    final open = PriorityQueue<(double, int, int)>((a, b) => a.$1.compareTo(b.$1));
+    final startKey = key(sx, sy), targetKey = key(tx, ty);
+    final dist = <int, double>{startKey: 0};
+    final from = <int, int>{};
+    open.add((h(sx, sy), sx, sy));
     var explored = 0;
     while (open.isNotEmpty && explored < 40000) {
-      final (f, p) = open.removeFirst();
-      final d = dist[p]!;
-      if (f > d + h(p) + 1e-9) continue;
-      if (p == target) break;
+      final (f, px, py) = open.removeFirst();
+      final pk = key(px, py);
+      final d = dist[pk]!;
+      if (f > d + h(px, py) + 1e-9) continue;
+      if (pk == targetKey) break;
       explored++;
       for (final dir in const [(1, 0), (-1, 0), (0, 1), (0, -1)]) {
-        final n = Position(x: p.x + dir.$1, y: p.y + dir.$2);
-        if (!state.map.getTile(n).isWalkable) continue;
-        if (blockedBuildings.contains(n)) continue; // units can be fought, so they only cost extra
-        final nd = d + tileCost(n);
-        if (nd < (dist[n] ?? double.infinity)) {
-          dist[n] = nd;
-          from[n] = p;
-          open.add((nd + h(n), n));
+        final nx = px + dir.$1, ny = py + dir.$2;
+        if (!state.map.getTileAt(nx, ny).isWalkable) continue;
+        final nk = key(nx, ny);
+        if (blockedBuildings.contains(nk)) continue; // units can be fought, so they only cost extra
+        final nd = d + tileCost(nx, ny, nk);
+        if (nd < (dist[nk] ?? double.infinity)) {
+          dist[nk] = nd;
+          from[nk] = pk;
+          open.add((nd + h(nx, ny), nx, ny));
         }
       }
     }
-    if (!from.containsKey(target)) return null;
+    if (!from.containsKey(targetKey)) return null;
     // Walk the route back to the start; the wall nearest the army is the breach.
     Building? breach;
-    var cur = target;
-    while (cur != probe.position) {
+    var cur = targetKey;
+    while (cur != startKey) {
       final w = walls[cur];
       if (w != null) breach = w;
       cur = from[cur]!;
     }
     return breach;
+  }
+
+  /// The tile ([x], [y]) and every tile passing [enterable] that is joined to
+  /// it through such tiles, as keys; null if there are more than 3000.
+  static Set<int>? _areaAround(
+      int x, int y, bool Function(int, int) enterable, int Function(int, int) key) {
+    final area = <int>{key(x, y)};
+    final queue = <(int, int)>[(x, y)];
+    for (var i = 0; i < queue.length; i++) {
+      final (px, py) = queue[i];
+      for (final d in const [(1, 0), (-1, 0), (0, 1), (0, -1)]) {
+        final nx = px + d.$1, ny = py + d.$2;
+        if (!enterable(nx, ny) || !area.add(key(nx, ny))) continue;
+        if (area.length > 3000) return null;
+        queue.add((nx, ny));
+      }
+    }
+    return area;
   }
 
   /// Fighters a siege needs when the army works at [near] (the wall to break,
@@ -386,8 +472,11 @@ class AiView {
     return need.round();
   }
 
-  int _rangeOf(Building tower) =>
+  int _rangeOf(Building tower) => _towerRanges[tower.ownerID] ??=
       towerRange + ResearchRules.towerRangeBonus(state, tower.ownerID);
+
+  /// Tower reach per owner (asked for every tile a move or a step looks at).
+  final Map<String, int> _towerRanges = {};
 
   /// Whether [p] is within reach of a visible enemy tower.
   bool inTowerRange(Position p) =>
@@ -441,16 +530,32 @@ class AiView {
   double get enemyArmyStrength => enemyArmy.fold(0.0, (s, u) => s + strengthOf(u));
 
   /// Enemy fighting units close to anything of mine, nearest first.
-  List<Unit> threatsNear({int radius = 9}) {
-    final anchors = [
+  List<Unit> threatsNear({int radius = 9}) =>
+      _threats[radius] ??= List.unmodifiable(_threatsNear(radius));
+
+  final Map<int, List<Unit>> _threats = {};
+
+  List<Unit> _threatsNear(int radius) {
+    final anchors = _distinct([
       ...myBuildings.map((b) => b.position),
       ...myUnits.where((u) => !u.isCombatUnit).map((u) => u.position),
+    ]);
+    // Each distance is worked out once instead of in every comparison; the
+    // comparisons, and so the order, stay the same.
+    final near = _NearGrid(anchors, radius);
+    // My buildings and workers are among the eyes and see farther than
+    // [radius]: an enemy this close to one of them is in sight anyway, so the
+    // sight test can be skipped (the list and its order stay the same).
+    final enemies = radius <= _sight
+        ? enemyUnits.where((u) => u.isCombatUnit)
+        : enemyArmy;
+    final threats = [
+      for (final e in enemies)
+        if (near.anyWithin(e.position, radius))
+          (_distToNearestOwn(e.position), e),
     ];
-    final threats = enemyArmy
-        .where((e) => anchors.any((a) => a.manhattanDistance(e.position) <= radius))
-        .toList();
-    threats.sort((a, b) => _distToNearestOwn(a.position).compareTo(_distToNearestOwn(b.position)));
-    return threats;
+    threats.sort((a, b) => a.$1.compareTo(b.$1));
+    return [for (final t in threats) t.$2];
   }
 
   int _distToNearestOwn(Position p) {
@@ -497,5 +602,38 @@ class AiView {
       }
     }
     return best;
+  }
+}
+
+/// Positions sorted into square cells, to answer "is any of them within this
+/// Manhattan distance of a point?" by looking only at the nearby cells (the
+/// same answer as checking all of them).
+class _NearGrid {
+  final int _size;
+  final Map<int, List<Position>> _cells = {};
+
+  _NearGrid(List<Position> positions, int size) : _size = size < 1 ? 1 : size {
+    for (final p in positions) {
+      (_cells[_cell(_of(p.x), _of(p.y))] ??= []).add(p);
+    }
+  }
+
+  int _of(int v) => v >= 0 ? v ~/ _size : -((-v - 1) ~/ _size) - 1;
+  static int _cell(int cx, int cy) => (cx + 1048576) * 4194304 + (cy + 1048576);
+
+  bool anyWithin(Position p, int radius) {
+    if (radius < 0) return false;
+    final x0 = _of(p.x - radius), x1 = _of(p.x + radius);
+    final y0 = _of(p.y - radius), y1 = _of(p.y + radius);
+    for (var cx = x0; cx <= x1; cx++) {
+      for (var cy = y0; cy <= y1; cy++) {
+        final list = _cells[_cell(cx, cy)];
+        if (list == null) continue;
+        for (final e in list) {
+          if ((e.x - p.x).abs() + (e.y - p.y).abs() <= radius) return true;
+        }
+      }
+    }
+    return false;
   }
 }

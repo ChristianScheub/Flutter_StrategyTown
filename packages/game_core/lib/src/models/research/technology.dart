@@ -767,9 +767,17 @@ class TechTree {
   ]);
 
   Technology? byId(String id) {
-    for (final t in technologies) {
-      if (t.id == id) return t;
-    }
-    return null;
+    // Looked up very often (every research bonus asks for each completed
+    // technology), so the first technology per id is indexed once per tree.
+    final index = _indexes[technologies] ??= () {
+      final byId = <String, Technology>{};
+      for (final t in technologies) {
+        byId.putIfAbsent(t.id, () => t);
+      }
+      return byId;
+    }();
+    return index[id];
   }
+
+  static final Expando<Map<String, Technology>> _indexes = Expando();
 }

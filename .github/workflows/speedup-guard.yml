@@ -1,0 +1,75 @@
+name: speedup guard
+
+# A speed-up must not change the game at all and must be clearly faster. Pull
+# requests that carry the label `speedup` (only people with write access can set
+# it) and come from a branch of this repository are checked against their base:
+# identical results on fixed AI games, the full test suite, and the time saved.
+# When all of that holds and the time saved reaches SPEEDUP_MIN percent, the pull
+# request is merged. Otherwise the result is posted as a comment and nothing merges.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled]
+
+concurrency:
+  group: speedup-guard-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+  pull-requests: write
+
+env:
+  SPEEDUP_MIN: '20'
+
+jobs:
+  check:
+    if: >-
+      contains(github.event.pull_request.labels.*.name, 'speedup') &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: dart-lang/setup-dart@v1
+        with:
+          sdk: stable
+      - name: Check against the base branch
+        id: check
+        run: |
+          set +e
+          git fetch -q origin "${{ github.base_ref }}"
+          bash packages/game_core/tool/speedup_check.sh "${{ github.event.pull_request.head.sha }}" "origin/${{ github.base_ref }}" | tee check.txt
+          result=$(grep '^RESULT' check.txt | tail -1)
+          echo "result=$result" >> "$GITHUB_OUTPUT"
+          speed=$(echo "$result" | sed -n 's/.*speedup=\(-\?[0-9.]*\).*/\1/p')
+          echo "speedup=${speed:-0}" >> "$GITHUB_OUTPUT"
+          if echo "$result" | grep -q 'RESULT PASS' && python3 -c "import sys; sys.exit(0 if float('${speed:-0}') >= float('$SPEEDUP_MIN') else 1)"; then
+            echo "merge=yes" >> "$GITHUB_OUTPUT"
+          else
+            echo "merge=no" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Report
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          {
+            echo "### Speed-up check"
+            echo
+            echo '```'
+            cat check.txt
+            echo '```'
+            if [ "${{ steps.check.outputs.merge }}" = "yes" ]; then
+              echo "Verified identical and ${{ steps.check.outputs.speedup }} % faster (limit $SPEEDUP_MIN %): merging."
+            else
+              echo "Not merged: it needs identical results, green tests and at least $SPEEDUP_MIN % less time (measured ${{ steps.check.outputs.speedup }} %)."
+            fi
+          } > comment.md
+          gh pr comment "${{ github.event.pull_request.number }}" --body-file comment.md
+      - name: Merge
+        if: steps.check.outputs.merge == 'yes'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh pr merge "${{ github.event.pull_request.number }}" --merge --match-head-commit "${{ github.event.pull_request.head.sha }}"

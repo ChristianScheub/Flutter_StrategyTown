@@ -25,7 +25,7 @@ class MilitaryModule {
 
   void run() {
     FrontBuilder(s, plan, skip: mem.homeBusy).run();
-    final view = AiView(s.state, s.playerId);
+    final view = _view();
     // Commanders defend too when the city is under threat.
     final ids = [
       ...view.army,
@@ -201,6 +201,16 @@ class MilitaryModule {
     return t.safeAdvance(unit, step, goal);
   }
 
+  /// A view is worked out from the state alone, so the last one is used
+  /// again as long as no command has changed the state since.
+  AiView? _lastView;
+
+  AiView _view() {
+    final last = _lastView;
+    if (last != null && identical(last.state, s.state)) return last;
+    return _lastView = AiView(s.state, s.playerId);
+  }
+
   Unit? _unit(String id) => s.state.units.where((u) => u.id == id).firstOrNull;
 
   void _stayNearCity(Unit unit, AiView v) {
@@ -217,7 +227,7 @@ class MilitaryModule {
   void _defend(String id) {
     var unit = _unit(id);
     if (unit == null || !unit.canAct) return;
-    final v = AiView(s.state, s.playerId);
+    final v = _view();
     if (_retreatIfWeak(unit, v)) return;
     final threats = v.threatsNear().where((e) => CombatSystem.canHit(unit, e)).toList();
     if (_engage(unit, threats, const [])) return;
@@ -271,7 +281,7 @@ class MilitaryModule {
   void _attack(String id) {
     final unit = _unit(id);
     if (unit == null || !unit.canAct) return;
-    final v = AiView(s.state, s.playerId);
+    final v = _view();
     if (_retreatIfWeak(unit, v)) return;
     final scan = _advanceScan(v);
     // Already inside tower reach with too small an army: pull back first.
@@ -308,7 +318,7 @@ class MilitaryModule {
   void _hold(String id) {
     final unit = _unit(id);
     if (unit == null || !unit.canAct) return;
-    final v = AiView(s.state, s.playerId);
+    final v = _view();
     // Only fight enemy units that wandered into my territory.
     if (plan.avoidTowers && _leaveTowerRange(unit, v)) return;
     final intruders = v.threatsNear(radius: 6);

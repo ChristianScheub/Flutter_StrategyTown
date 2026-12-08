@@ -48,10 +48,28 @@ class CombatRules {
           u.isAir == mover.isAir)
       .firstOrNull;
 
-  static Building? hostileBuildingAt(GameState state, String playerId, Position pos) =>
-      state.buildings
-          .where((b) => b.position == pos && DiplomacyRules.atWar(state, playerId, b.ownerID))
-          .firstOrNull;
+  static Building? hostileBuildingAt(GameState state, String playerId, Position pos) {
+    for (final b in _buildingsAt(state.buildings)[pos] ?? const <Building>[]) {
+      if (DiplomacyRules.atWar(state, playerId, b.ownerID)) return b;
+    }
+    return null;
+  }
+
+  /// The buildings by tile, in the order of the list. Kept per list (a
+  /// state's lists are never changed): moves ask again and again while the
+  /// buildings stay the same.
+  static Map<Position, List<Building>> _buildingsAt(List<Building> buildings) =>
+      _byTile[buildings] ??= _group(buildings);
+
+  static final Expando<Map<Position, List<Building>>> _byTile = Expando();
+
+  static Map<Position, List<Building>> _group(List<Building> buildings) {
+    final out = <Position, List<Building>>{};
+    for (final b in buildings) {
+      (out[b.position] ??= []).add(b);
+    }
+    return out;
+  }
 
   /// Whether [attacker] could attack [target] right now.
   static bool canAttack(GameState state, Unit attacker, Position target) {
