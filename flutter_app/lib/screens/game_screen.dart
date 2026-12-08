@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../services/game/game_state_notifier.dart' show gameMapControllerProvider;
+import '../widgets/mini_map.dart';
+import '../widgets/new_game_dialog.dart';
 import '../widgets/unified_action_panel.dart';
 import '../widgets/game_map.dart';
 import '../widgets/resource_panel.dart';
@@ -21,6 +23,9 @@ class GameScreen extends ConsumerStatefulWidget {
 class _GameScreenState extends ConsumerState<GameScreen> {
   // Create a controller
   final GameMapController _gameMapController = GameMapController();
+
+  /// What the player has seen (for the mini map).
+  final ExploredArea _explored = ExploredArea();
   
   @override
   void initState() {
@@ -31,16 +36,36 @@ class _GameScreenState extends ConsumerState<GameScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       ref.read(gameMapControllerProvider.notifier).state = _gameMapController;
       
-      // Stelle sicher, dass das Spiel initialisiert ist und ein Spieler existiert
-      ref.read(gameScreenMigrationHelperProvider).ensureGameInitialized();
-
-      // The AI level chosen in an earlier session
-      SettingsService.loadAiDifficulty().then((saved) {
-        if (saved != null && mounted) {
-          ref.read(gameControllerProvider).setAiDifficulty(saved);
-        }
-      });
+      // Without a running game, ask how the new one should be.
+      if (ref.read(gameControllerProvider).getAllPlayerIds().isEmpty) {
+        _newGame(cancellable: false);
+      }
     });
+  }
+
+  /// Remembers what the current player has seen. A new game, a loaded game or
+  /// another player starts the picture again.
+  void _trackExplored(GameState? before, GameState next) {
+    final fresh = before == null ||
+        next.turn < before.turn ||
+        next.currentPlayerId != before.currentPlayerId ||
+        next.playerManager.playerIds.length != before.playerManager.playerIds.length;
+    if (fresh) _explored.clear();
+    _explored.see(next, next.currentPlayerId);
+  }
+
+  /// Asks for opponents, map size and start distance, then starts the game.
+  Future<void> _newGame({bool cancellable = true}) async {
+    final saved = await SettingsService.loadGameSetup();
+    if (!mounted) return;
+    final setup = await NewGameDialog.show(context, saved, cancellable: cancellable);
+    if (setup == null || !mounted) return;
+    await SettingsService.saveGameSetup(setup);
+    ref.read(initGameForGuiServiceProvider).initSinglePlayerGame(setup: setup);
+    final state = ref.read(gameStateProvider);
+    final mine = state.units.where((u) => u.ownerID == state.currentPlayerId).firstOrNull;
+    _gameMapController.setZoom?.call(setup.mapSize.initialZoom);
+    if (mine != null) _gameMapController.jumpToPosition?.call(mine.position);
   }
   
   @override
@@ -92,7 +117,7 @@ class _GameScreenState extends ConsumerState<GameScreen> {
     showDialog(
       context: context,
       builder: (dialogContext) => SimpleDialog(
-        title: const Text('AI Difficulty'),
+        title: const Text('AI Difficulty (all opponents)'),
         children: [
           for (final level in AiDifficulty.values)
             SimpleDialogOption(
@@ -203,7 +228,7 @@ class _GameScreenState extends ConsumerState<GameScreen> {
           FilledButton(
             onPressed: () {
               Navigator.of(dialogContext).pop();
-              ref.read(initGameForGuiServiceProvider).initSinglePlayerGame();
+              _newGame();
             },
             child: const Text('New game'),
           ),
@@ -222,6 +247,7 @@ class _GameScreenState extends ConsumerState<GameScreen> {
         _showGameOver(next);
       }
       if (previous != null) _announceFinishedResearch(previous, next);
+      _trackExplored(previous, next);
     });
     
     return Scaffold(
@@ -296,6 +322,9 @@ class _GameScreenState extends ConsumerState<GameScreen> {
                       case 'ai_difficulty':
                         _showDifficultyDialog();
                         break;
+                      case 'new_game':
+                        _newGame();
+                        break;
                       case 'research':
                         _showResearchDialog();
                         break;
@@ -304,6 +333,16 @@ class _GameScreenState extends ConsumerState<GameScreen> {
                   itemBuilder: (context) {
                     // Wir brauchen gameState hier eigentlich nicht mehr, da wir immer im Mehrspielermodus sind
                     return [
+                      const PopupMenuItem(
+                        value: 'new_game',
+                        child: Row(
+                          children: [
+                            Icon(Icons.add_circle_outline),
+                            SizedBox(width: 8),
+                            Text('New Game'),
+                          ],
+                        ),
+                      ),
                       const PopupMenuItem(
                         value: 'save',
                         child: Row(
@@ -425,6 +464,7 @@ class _GameScreenState extends ConsumerState<GameScreen> {
                     units: gameState.units.where((u) => u.ownerID == gameState.currentPlayerId).toList(),
                     buildings: gameState.buildings.where((b) => b.ownerID == gameState.currentPlayerId).toList(),
                     cameraPosition: gameState.cameraPosition,
+                    explored: _explored,
                     selectedUnitId: selection.selectedUnitId,
                     selectedBuildingId: selection.selectedBuildingId,
                     selectedTilePosition: selection.selectedTilePosition,

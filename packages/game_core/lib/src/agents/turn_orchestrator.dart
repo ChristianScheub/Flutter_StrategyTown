@@ -21,18 +21,32 @@ class TurnOrchestrator {
   /// Difficulty of agents created from now on (see [setProfile]).
   AiProfile _profile;
 
+  /// Players with a difficulty of their own (see [setPlayerProfile]).
+  final Map<String, AiProfile> _playerProfiles = {};
+
   TurnOrchestrator({PlayerAgent Function(String playerId)? agentFactory, AiProfile? profile})
       : _profile = profile ?? AiDifficulty.easy.profile {
-    _agentFactory = agentFactory ?? ((_) => RuleBasedAgent(profile: _profile));
+    _agentFactory = agentFactory ?? ((id) => RuleBasedAgent(profile: profileOf(id)));
   }
 
+  /// The difficulty of players without one of their own.
   AiProfile get profile => _profile;
 
-  /// Changes the difficulty. The agents are recreated, so they start with
-  /// fresh memory but play on from the current game state.
+  /// The difficulty [playerId] plays with.
+  AiProfile profileOf(String playerId) => _playerProfiles[playerId] ?? _profile;
+
+  /// Changes the difficulty of every AI player. The agents are recreated, so
+  /// they start with fresh memory but play on from the current game state.
   void setProfile(AiProfile profile) {
     _profile = profile;
+    _playerProfiles.clear();
     _agents.clear();
+  }
+
+  /// Gives one AI player its own difficulty.
+  void setPlayerProfile(String playerId, AiProfile profile) {
+    _playerProfiles[playerId] = profile;
+    _agents.remove(playerId);
   }
 
   /// The phase each rule-based agent chose in its latest turn (for debugging).

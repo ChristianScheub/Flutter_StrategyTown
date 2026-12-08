@@ -183,6 +183,18 @@ class GameActionService {
   /// The AI level in play, by name (veryEasy, easy, ...).
   String get aiDifficulty => AiDifficulty.of(_gameNotifier.aiProfile).name;
 
+  /// The level one AI player plays on, by name.
+  String aiDifficultyOf(String playerId) =>
+      AiDifficulty.of(_gameNotifier.aiProfileOf(playerId)).name;
+
+  /// Gives one AI player its own level. Levels that are not built yet are refused.
+  bool setAiDifficultyFor(String playerId, String name) {
+    final level = AiDifficulty.byName(name);
+    if (level == null || !level.available) return false;
+    _gameNotifier.setAiPlayerProfile(playerId, level.profile);
+    return true;
+  }
+
   /// Switches the AI level. Levels that are not built yet are refused.
   bool setAiDifficulty(String name) {
     final level = AiDifficulty.byName(name);
