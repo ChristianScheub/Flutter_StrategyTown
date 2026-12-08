@@ -13,7 +13,7 @@ enum AiDifficulty {
 
   /// Easy with a head start: a second settler, twice the start resources and
   /// one tile more sight. (More changes to its play may follow.)
-  medium('Medium', 'Like Easy, with a head start: two settlers, double start resources, sees one tile farther.', true),
+  medium('Medium', 'Like Easy, with a head start (two settlers, double start resources, one tile more sight), smarter diplomacy, and it plays a doctrine: rusher, turtle, boomer, sky and sea or raider.', true),
 
   /// A neural network makes its big decisions (doctrine, target, research,
   /// unit mix, diplomacy); the rule AI carries them out. Offered once a
@@ -38,7 +38,7 @@ enum AiDifficulty {
         AiDifficulty.hard => AiProfile.balanced.copyWith(
             researches: true, diplomacy: DiplomacyLevel.smart, neural: true),
         AiDifficulty.medium => AiProfile.balanced
-            .copyWith(researches: true, handicap: mediumHandicap, diplomacy: DiplomacyLevel.smart),
+            .copyWith(researches: true, handicap: mediumHandicap, diplomacy: DiplomacyLevel.smart, doctrines: true),
         _ => AiProfile.balanced.copyWith(researches: true),
       };
 

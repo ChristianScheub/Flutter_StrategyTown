@@ -216,6 +216,18 @@ class AiView {
   /// Enemy ships in sight.
   late final List<Unit> visibleEnemyShips = visibleEnemyUnits.where((u) => u.isNaval).toList();
 
+  /// Every other player still in the game (a view for choosing doctrines
+  /// sees them all, at war or not).
+  late final List<String> opponentsAndNeutrals = [
+    for (final id in state.activePlayerIds)
+      if (id != me && !state.diplomacy.alliesOf(me).contains(id)) id,
+  ];
+
+  /// The army strength of [owner] (everything it has, seen or not).
+  double strengthOfPlayer(String owner) => state.units
+      .where((u) => u.ownerID == owner && u.isCombatUnit && u.type != UnitType.commander)
+      .fold(0.0, (s, u) => s + strengthOf(u));
+
   /// Enemy flak towers (aircraft stay out of their reach).
   late final List<Building> knownEnemyFlak =
       enemyBuildings.where((b) => b.type == BuildingType.flakTower).toList();

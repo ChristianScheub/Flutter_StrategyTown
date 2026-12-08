@@ -1,10 +1,15 @@
 import '../../models/buildings/building.dart';
 import '../../models/map/position.dart';
+import 'doctrine.dart';
 import 'strategy_knobs.dart';
 
 /// What the AI remembers between turns. Everything here can be rebuilt from
 /// the game state, so losing it (new game, load) only costs a little time.
 class AiMemory {
+  /// The doctrine a Medium player plays now, and since when.
+  Doctrine? doctrine;
+  int doctrineTurn = -1000;
+
   /// The dials for this turn (the neutral ones unless a doctrine or a network sets them).
   StrategyKnobs knobs = StrategyKnobs.neutral;
 

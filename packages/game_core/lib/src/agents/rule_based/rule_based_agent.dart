@@ -11,6 +11,7 @@ import 'ai_view.dart';
 import 'strategy_knobs.dart';
 import 'fleet_module.dart';
 import 'diplomacy_module.dart';
+import 'doctrine.dart';
 import 'economy_module.dart';
 import 'expansion_module.dart';
 import 'military_module.dart';
@@ -71,6 +72,14 @@ class RuleBasedAgent implements PlayerAgent {
     _memory.forgetMissing(session.state.units.map((u) => u.id).toSet());
     AiView.visionBonus[session.playerId] = profile.handicap.visionBonus;
     // The dials of the moment, and the profile they bend.
+    if (profile.doctrines) {
+      // A doctrine for the situation, looked at again every few rounds.
+      if (session.state.turn - _memory.doctrineTurn >= DoctrineChooser.every) {
+        _memory.doctrineTurn = session.state.turn;
+        _memory.doctrine = DoctrineChooser.choose(AiView(session.state, session.playerId), _memory, _memory.doctrine);
+      }
+      knobs = (_memory.doctrine ?? Doctrine.balanced).knobs;
+    }
     _memory.knobs = knobs;
     final effective = profile.copyWith(
       aggressiveness: (profile.aggressiveness + 0.4 * knobs.aggression).clamp(0.05, 1.0),

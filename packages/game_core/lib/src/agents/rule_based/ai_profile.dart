@@ -92,6 +92,10 @@ class AiProfile {
   /// Whether a neural network makes its big decisions.
   final bool neural;
 
+  /// Whether it picks a doctrine (a setting of the strategy dials) from what
+  /// it sees and changes it when the game turns.
+  final bool doctrines;
+
   const AiProfile({
     required this.aggressiveness,
     required this.caution,
@@ -99,6 +103,7 @@ class AiProfile {
     this.handicap = AiHandicap.none,
     this.diplomacy = DiplomacyLevel.basic,
     this.neural = false,
+    this.doctrines = false,
   });
 
   AiProfile copyWith(
@@ -107,7 +112,8 @@ class AiProfile {
           bool? researches,
           AiHandicap? handicap,
           DiplomacyLevel? diplomacy,
-          bool? neural}) =>
+          bool? neural,
+          bool? doctrines}) =>
       AiProfile(
         aggressiveness: aggressiveness ?? this.aggressiveness,
         caution: caution ?? this.caution,
@@ -115,6 +121,7 @@ class AiProfile {
         handicap: handicap ?? this.handicap,
         diplomacy: diplomacy ?? this.diplomacy,
         neural: neural ?? this.neural,
+        doctrines: doctrines ?? this.doctrines,
       );
 
   /// Knob settings (how early and how hard it attacks, how careful it is).
