@@ -36,12 +36,23 @@ class AiView {
               : DiplomacyRules.atWar(state, me, id)))
         id,
     // Owners that are not in the player list but own things (scenarios).
-    for (final id in {...state.units.map((u) => u.ownerID), ...state.buildings.map((b) => b.ownerID)})
+    for (final id in {
+      ..._owners(state.units, (Unit u) => u.ownerID),
+      ..._owners(state.buildings, (Building b) => b.ownerID),
+    })
       if (id != me &&
           !state.playerManager.hasPlayer(id) &&
           (planning ? true : DiplomacyRules.atWar(state, me, id)))
         id,
   };
+
+  /// The distinct owners in a list of units or buildings, in order of first
+  /// appearance. A state's lists are never changed, so this is worked out once
+  /// per list instead of once per view.
+  static final Expando<List<String>> _ownersOf = Expando();
+
+  static List<String> _owners<T>(List<T> items, String Function(T) owner) =>
+      _ownersOf[items] ??= {for (final i in items) owner(i)}.toList();
 
   late final List<Unit> myUnits = state.units.where((u) => u.ownerID == me).toList();
   late final List<Building> myBuildings =
