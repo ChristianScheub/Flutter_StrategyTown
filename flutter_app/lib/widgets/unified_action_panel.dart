@@ -18,6 +18,7 @@ class ActionPanel extends StatelessWidget {
   final VoidCallback onBuildDefensiveTower;  // New callback
   final VoidCallback onBuildWall;            // New callback
   final VoidCallback onUpgradeBuilding;
+  final VoidCallback onRepairWall;
   final VoidCallback onJumpToFirstSettler;   // New callback for settler navigation
 
   const ActionPanel({
@@ -38,6 +39,7 @@ class ActionPanel extends StatelessWidget {
     required this.onBuildDefensiveTower,  // New callback
     required this.onBuildWall,            // New callback  
     required this.onUpgradeBuilding,
+    required this.onRepairWall,
     required this.onJumpToFirstSettler,   // New callback for settler navigation
   });
 
@@ -362,7 +364,11 @@ class ActionPanel extends StatelessWidget {
 
   Widget _buildBuildingActions(BuildContext context) {
     final building = selection.selectedBuilding!;
-    
+
+    if (building is Wall) {
+      return _buildWallActions(context, building);
+    }
+
     if (building.type == BuildingType.cityCenter) {
       final cityCenter = building as CityCenter;
       return Column(
@@ -652,6 +658,36 @@ class ActionPanel extends StatelessWidget {
   bool _playerHasSettlers(String playerId) {
     return gameState.units.any(
       (unit) => unit.ownerID == playerId && unit is SettlerCapable
+    );
+  }
+
+  /// Health of a wall and, for the owner, a button to repair it.
+  Widget _buildWallActions(BuildContext context, Wall wall) {
+    final health = 'Health: ${wall.currentHealth}/${wall.maxHealth}';
+    final isOwner = wall.ownerID == gameState.currentPlayerId;
+    if (!isOwner) return Text(health, style: Theme.of(context).textTheme.titleSmall);
+    if (!wall.needsRepair) {
+      return Text('$health (undamaged)', style: Theme.of(context).textTheme.titleSmall);
+    }
+    final cost = wall.getRepairCost();
+    final hasEnough =
+        gameState.getPlayerResources(gameState.currentPlayerId).hasEnoughMultiple(cost);
+    final costText = cost.entries
+        .where((e) => e.value > 0)
+        .map((e) => '${e.value} ${_getResourceEmoji(e.key)}')
+        .join(' ');
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(health, style: Theme.of(context).textTheme.titleSmall),
+        const SizedBox(height: 8),
+        ElevatedButton.icon(
+          onPressed: hasEnough ? onRepairWall : null,
+          icon: const Text('🔧'),
+          label: Text('Repair wall\n($costText)',
+              style: const TextStyle(fontSize: 12), textAlign: TextAlign.center),
+        ),
+      ],
     );
   }
 

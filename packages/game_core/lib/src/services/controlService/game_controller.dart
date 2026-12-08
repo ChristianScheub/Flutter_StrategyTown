@@ -167,6 +167,10 @@ class GameController {
   }
   
   /// Verbessert ein Gebäude
+  bool repairWall() {
+    return _gameActionService.repairWall();
+  }
+
   bool upgradeBuilding() {
     return _gameActionService.upgradeBuilding();
   }
