@@ -175,7 +175,7 @@ abstract class Building extends Equatable {
   int get range {
     switch (type) {
       case BuildingType.defensiveTower:
-        return 3;
+        return 5;
       case BuildingType.cityCenter:
       case BuildingType.barracks:
         return 2;

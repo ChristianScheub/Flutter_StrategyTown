@@ -153,39 +153,11 @@ class GameActionService {
     return _gameNotifier.trainUnitIn(buildingId, unitType).ok;
   }
   
-  /// Greift ein Ziel an
+  /// Attacks the hostile unit or building at [targetPosition] (stateless).
   bool attackTarget(String attackerUnitId, Position targetPosition) {
-    try {
-      // Finde die Angreifer-Einheit in allen Spieler-Einheiten
-      Unit? attackerUnit;
-      for (final playerId in _currentState.playerManager.playerIds) {
-        final playerUnits = _currentState.getUnitsByOwner(playerId);
-        attackerUnit = playerUnits.where((u) => u.id == attackerUnitId).firstOrNull;
-        if (attackerUnit != null) break;
-      }
-      
-      // Prüfe, ob die Einheit gefunden wurde und dem aktuellen Spieler gehört
-      if (attackerUnit == null) {
-        print('Angreifer-Einheit $attackerUnitId nicht gefunden');
-        return false;
-      }
-      
-      if (attackerUnit.ownerID != _currentState.currentPlayerId) {
-        print('Angreifer-Einheit $attackerUnitId gehört nicht dem aktuellen Spieler ${_currentState.currentPlayerId}');
-        return false;
-      }
-      
-      // Angreifer auswählen
-      selectUnit(attackerUnitId);
-      
-      // Ziel angreifen
-      _gameNotifier.attackEnemyTarget(targetPosition);
-      
-      return true;
-    } catch (e) {
-      print('Fehler beim Angriff: $e');
-      return false;
-    }
+    return _gameNotifier
+        .dispatch(Attack(_currentState.currentPlayerId, attackerUnitId, targetPosition))
+        .ok;
   }
   
   /// Gründet eine Stadt mit der ausgewählten Einheit

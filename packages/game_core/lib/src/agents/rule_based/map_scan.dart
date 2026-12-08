@@ -1,0 +1,118 @@
+import '../../models/buildings/wall.dart';
+import '../../models/game/game_state.dart';
+import '../../models/map/position.dart';
+import '../../models/map/tile.dart';
+import '../../models/units/unit.dart';
+import '../../rules/path_finder.dart';
+
+/// Map queries for the AI. Movement in this game is a hop: a unit can go to
+/// any walkable tile within its remaining action points (Manhattan distance),
+/// water in between does not block, so "pathfinding" is choosing a good tile.
+class MapScan {
+  final GameState state;
+  const MapScan(this.state);
+
+  Tile tile(Position p) => state.map.getTile(p);
+
+  /// Positions at exactly Manhattan distance [d] from [c].
+  Iterable<Position> ring(Position c, int d) sync* {
+    if (d == 0) {
+      yield c;
+      return;
+    }
+    for (var dx = -d; dx <= d; dx++) {
+      final dy = d - dx.abs();
+      yield Position(x: c.x + dx, y: c.y + dy);
+      if (dy != 0) yield Position(x: c.x + dx, y: c.y - dy);
+    }
+  }
+
+  /// The closest position to [from] (within [maxRadius]) whose tile passes [test].
+  Position? nearest(Position from, int maxRadius, bool Function(Tile) test,
+      {int minRadius = 0}) {
+    for (var d = minRadius; d <= maxRadius; d++) {
+      for (final p in ring(from, d)) {
+        if (test(tile(p))) return p;
+      }
+    }
+    return null;
+  }
+
+  bool hostileUnitAt(Position p, String me) =>
+      state.units.any((u) => u.position == p && u.ownerID != me);
+
+  /// Tiles [unit] cannot step onto: hostile units, hostile walls, and hostile
+  /// buildings for units that cannot capture.
+  bool blockedFor(Unit unit, Position p) {
+    if (hostileUnitAt(p, unit.ownerID)) return true;
+    for (final b in state.buildings) {
+      if (b.position != p || b.ownerID == unit.ownerID) continue;
+      if (b is Wall || !unit.isCombatUnit) return true;
+    }
+    return false;
+  }
+
+  /// A tile for [unit] to stop on this turn on its way to [target]: follows the
+  /// shortest route as far as the action points allow ([reserve] points are
+  /// kept back). If there is no complete route (e.g. the target is behind a
+  /// lake), it falls back to the reachable tile closest to the target.
+  /// Returns null if the unit cannot get any closer.
+  Position? stepToward(Unit unit, Position target, {int reserve = 0}) {
+    final budget = unit.actionsLeft - reserve;
+    if (budget <= 0) return null;
+    final route = PathFinder.path(state, unit, target);
+    if (route != null) {
+      if (route.isEmpty) return null;
+      return route[(budget < route.length ? budget : route.length) - 1];
+    }
+    final reach = PathFinder.reachable(state, unit, budget);
+    Position? best;
+    var bestD = unit.position.manhattanDistance(target);
+    reach.forEach((p, cost) {
+      if (cost == 0) return;
+      final d = p.manhattanDistance(target);
+      if (d < bestD) {
+        bestD = d;
+        best = p;
+      }
+    });
+    return best;
+  }
+
+  /// A tile within [range] of [target] that [unit] can reach while keeping
+  /// [reserve] action points, or null. Prefers the cheapest to reach.
+  Position? tileToAttackFrom(Unit unit, Position target, int range, {int reserve = 1}) {
+    if (unit.position.manhattanDistance(target) <= range) return unit.position;
+    final budget = unit.actionsLeft - reserve;
+    if (budget <= 0) return null;
+    Position? best;
+    var bestCost = 1 << 30;
+    PathFinder.reachable(state, unit, budget).forEach((p, cost) {
+      if (cost == 0 || cost >= bestCost) return;
+      if (p.manhattanDistance(target) <= range) {
+        best = p;
+        bestCost = cost;
+      }
+    });
+    return best;
+  }
+
+  /// Like [nearest] around [origin], but only returns tiles that [unit] can
+  /// actually walk to (checks a few candidates, so this stays cheap).
+  Position? nearestReachable(Unit unit, Position origin, int maxRadius,
+      bool Function(Tile) test,
+      {int minRadius = 0}) {
+    var tested = 0;
+    for (var d = minRadius; d <= maxRadius; d++) {
+      for (final p in ring(origin, d)) {
+        if (!test(tile(p))) continue;
+        if (p == unit.position ||
+            PathFinder.path(state, unit, p, maxNodes: 1500) != null) {
+          return p;
+        }
+        if (++tested >= 6) return null;
+      }
+    }
+    return null;
+  }
+}

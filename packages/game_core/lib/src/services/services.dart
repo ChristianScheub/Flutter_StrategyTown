@@ -1,18 +1,9 @@
 // Services Export File
 export 'score_service.dart';
 
-export 'ai/ai_service.dart';
-export 'ai/ai_strategy_engine.dart';
-export 'ai/initializers/ai_faction_initializer.dart';
-export 'ai/strategies/ai_attack_strategy.dart';
-export 'ai/strategies/ai_build_strategy.dart';
-export 'ai/strategies/ai_expand_strategy.dart';
-export 'ai/strategies/ai_recruit_strategy.dart';
-export 'ai/strategies/ai_strategy_determiner.dart';
 
 export 'game/base_game_service.dart';
 export 'game/building_service.dart';
-export 'game/combat_service.dart';
 export 'game/game_state_notifier.dart';
 export 'game/selection_service.dart';
 export 'game/selection.dart';
@@ -26,3 +17,4 @@ export 'controlService/game_screen_migration_helper.dart';
 export 'controlService/player_control_service.dart';
 export '../rules/rules.dart';
 export '../commands/commands.dart';
+export '../agents/agents.dart';

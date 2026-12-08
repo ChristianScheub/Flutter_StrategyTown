@@ -1,0 +1,133 @@
+import '../../models/buildings/building.dart';
+import '../../models/map/position.dart';
+import '../../models/map/tile.dart';
+import '../../models/resource/resource.dart';
+import '../../models/units/unit.dart';
+import '../../rules/path_finder.dart';
+import '../agent_session.dart';
+import 'ai_memory.dart';
+import 'ai_view.dart';
+import 'map_scan.dart';
+
+/// Settlers: found the first city, then look for good new land and settle it.
+class ExpansionModule {
+  final AgentSession s;
+  final AiMemory mem;
+
+  ExpansionModule(this.s, this.mem);
+
+  /// A new city must be at least this far from my own cities ...
+  static const minDistToOwnCity = 6;
+
+  /// ... and from other players' cities.
+  static const minDistToEnemyCity = 8;
+
+  void run() {
+    final ids = AiView(s.state, s.playerId)
+        .unitsOf(UnitType.settler)
+        .map((u) => u.id)
+        .toList();
+    for (final id in ids) {
+      final unit = s.state.units.where((u) => u.id == id).firstOrNull;
+      if (unit == null || !unit.canAct) continue;
+      final v = AiView(s.state, s.playerId);
+      if (v.myCities.isEmpty) {
+        _foundFirstCity(unit);
+      } else {
+        _settle(unit, v);
+      }
+    }
+  }
+
+  void _foundFirstCity(Unit unit) {
+    final scan = MapScan(s.state);
+    if (scan.tile(unit.position).canBuildOn) {
+      s.foundCity(unit.id);
+      return;
+    }
+    final spot = scan.nearestReachable(unit, unit.position, 10,
+        (t) => t.canBuildOn && _farFromEnemyCities(t.position, AiView(s.state, s.playerId)));
+    if (spot != null) {
+      final step = scan.stepToward(unit, spot);
+      if (step != null) s.move(unit.id, step);
+    }
+  }
+
+  void _settle(Unit unit, AiView v) {
+    final scan = MapScan(s.state);
+    var target = mem.settleTargets[unit.id];
+    if (target == null || !_siteOk(scan.tile(target), v)) {
+      target = _bestSite(unit, v, scan);
+      if (target == null) {
+        mem.settleTargets.remove(unit.id);
+        return;
+      }
+      mem.settleTargets[unit.id] = target;
+    }
+    if (unit.position == target) {
+      if (s.foundCity(unit.id)) mem.settleTargets.remove(unit.id);
+      return;
+    }
+    final step = scan.stepToward(unit, target);
+    if (step != null) s.move(unit.id, step);
+  }
+
+  bool _farFromEnemyCities(Position p, AiView v) =>
+      v.enemyCities.every((c) => c.position.manhattanDistance(p) >= minDistToEnemyCity);
+
+  bool _siteOk(Tile t, AiView v) {
+    if (!t.canBuildOn) return false;
+    for (final c in v.myCities) {
+      if (c.position.manhattanDistance(t.position) < minDistToOwnCity) return false;
+    }
+    return _farFromEnemyCities(t.position, v);
+  }
+
+  /// The best new city site near my territory: rich in resources around it,
+  /// not too far from the settler, and away from enemies.
+  Position? _bestSite(Unit unit, AiView v, MapScan scan) {
+    final home = v.nearestCity(unit.position);
+    if (home == null) return null;
+    for (final radius in const [(6, 14), (15, 24)]) {
+      final scored = <(double, Position)>[];
+      for (var d = radius.$1; d <= radius.$2; d += 1) {
+        for (final p in scan.ring(home.position, d)) {
+          if ((p.x + p.y) % 2 != 0) continue; // sample every other tile
+          if (!_siteOk(scan.tile(p), v)) continue;
+          scored.add((_score(p, unit, v, scan), p));
+        }
+      }
+      scored.sort((a, b) => b.$1.compareTo(a.$1));
+      // Only settle where the settler can actually walk: check the best few.
+      for (final c in scored.take(6)) {
+        if (PathFinder.path(s.state, unit, c.$2, maxNodes: 3000) != null) return c.$2;
+      }
+    }
+    return null;
+  }
+
+  double _score(Position p, Unit unit, AiView v, MapScan scan) {
+    var score = 0.0;
+    for (var dx = -3; dx <= 3; dx++) {
+      for (var dy = -3; dy <= 3; dy++) {
+        if (dx.abs() + dy.abs() > 3) continue;
+        final t = scan.tile(Position(x: p.x + dx, y: p.y + dy));
+        if (t.type == TileType.water) {
+          score -= 0.3;
+        } else if (t.resourceType == ResourceType.stone || t.resourceType == ResourceType.iron) {
+          score += 1.5;
+        } else if (t.resourceType == ResourceType.wood || t.resourceType == ResourceType.food) {
+          score += 1.0;
+        } else if (t.type == TileType.grass) {
+          score += 0.2;
+        }
+      }
+    }
+    score -= 0.35 * unit.position.manhattanDistance(p);
+    for (final e in v.enemyBuildings) {
+      final d = e.position.manhattanDistance(p);
+      if (d < 14) score -= (14 - d) * 0.5;
+    }
+    return score;
+  }
+}

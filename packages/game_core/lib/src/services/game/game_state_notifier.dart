@@ -9,7 +9,6 @@ import 'package:game_core/src/services/game/building_service.dart';
 import 'package:game_core/src/services/game/unit_training_service.dart';
 import 'package:game_core/src/services/game/turn_service.dart';
 import 'package:game_core/src/services/game/camera_service.dart';
-import 'package:game_core/src/services/game/combat_service.dart';
 import 'package:game_core/src/commands/commands.dart';
 import 'package:game_core/src/rules/rules.dart';
 import 'package:game_core/src/services/game/selection.dart';
@@ -32,7 +31,6 @@ class GameStateNotifier extends StateNotifier<GameState> {
   late final UnitTrainingService _unitTrainingService;
   late final TurnService _turnService;
   late final CameraService _cameraService;
-  late final CombatService _combatService;
 
   void _initializeServices() {
     _selectionService = SelectionService(this);
@@ -40,7 +38,6 @@ class GameStateNotifier extends StateNotifier<GameState> {
     _unitTrainingService = UnitTrainingService(this);
     _turnService = TurnService(this);
     _cameraService = CameraService(this, ref);
-    _combatService = CombatService(this);
   }
 
   // Selection lives in its own provider, not in the game state
@@ -58,6 +55,15 @@ class GameStateNotifier extends StateNotifier<GameState> {
     return result;
   }
 
+  /// Phase each AI player chose in its latest turn (for debugging).
+  Map<String, String> get aiPhases => _turnService.aiPhases;
+
+  /// Starts a fresh, empty game and forgets AI agent memory.
+  void startNewGame() {
+    _turnService.reset();
+    state = GameState.empty();
+  }
+
   // State management
   void updateState(GameState newState) {
     state = newState;
@@ -65,6 +71,7 @@ class GameStateNotifier extends StateNotifier<GameState> {
 
   // Load and save operations
   void loadGameState(GameState gameState) {
+    _turnService.reset();
     state = gameState;
   }
 
@@ -88,7 +95,12 @@ class GameStateNotifier extends StateNotifier<GameState> {
       _unitTrainingService.trainUnitIn(buildingId, unitType);
   
   void nextTurn() => _turnService.nextTurn();
-  void attackEnemyTarget(Position targetPosition) => _combatService.attackEnemyTarget(targetPosition);
+  /// The selected unit attacks whatever hostile unit or building is at [targetPosition].
+  ActionResult attackEnemyTarget(Position targetPosition) {
+    final unitId = selection.unitId;
+    if (unitId == null) return ActionResult.fail(state, ActionError.unitNotFound);
+    return dispatch(Attack(state.currentPlayerId, unitId, targetPosition));
+  }
 
   // Actions delegate to the rule layer (see lib/src/rules) and return why they failed.
   ActionResult foundCity() => _buildingService.foundCity();

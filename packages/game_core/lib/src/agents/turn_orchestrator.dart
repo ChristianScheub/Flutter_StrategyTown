@@ -1,0 +1,73 @@
+import '../models/buildings/building.dart';
+import '../models/game/game_state.dart';
+import '../models/resource/resource.dart';
+import '../models/units/unit.dart';
+import 'agent_session.dart';
+import 'player_agent.dart';
+import 'rule_based/rule_based_agent.dart';
+
+/// Lets every AI player take its turn. All AI players act in the same round
+/// with the same action points as a human; the order rotates each round so
+/// nobody always moves first.
+class TurnOrchestrator {
+  /// Prints one line per AI player and turn (phase, commands, empire size).
+  static bool verbose = true;
+
+  final PlayerAgent Function(String playerId) _agentFactory;
+  final Map<String, PlayerAgent> _agents = {};
+
+  TurnOrchestrator({PlayerAgent Function(String playerId)? agentFactory})
+      : _agentFactory = agentFactory ?? ((_) => RuleBasedAgent());
+
+  /// The phase each rule-based agent chose in its latest turn (for debugging).
+  Map<String, String> get phases => {
+        for (final e in _agents.entries)
+          if (e.value is RuleBasedAgent) e.key: (e.value as RuleBasedAgent).lastPhase.name,
+      };
+
+  /// Forgets agent memory, e.g. when a new game starts or a game is loaded.
+  void reset() => _agents.clear();
+
+  GameState runAiPlayers(GameState state) {
+    final ids = state.playerManager.allPlayers
+        .where((p) => p.isAI)
+        .map((p) => p.id)
+        .toList();
+    if (ids.isEmpty) return state;
+    final start = state.turn % ids.length;
+    var current = state;
+    for (var i = 0; i < ids.length; i++) {
+      final id = ids[(start + i) % ids.length];
+      final session = AgentSession(current, id);
+      try {
+        _agents.putIfAbsent(id, () => _agentFactory(id)).playTurn(session);
+      } catch (e, st) {
+        // A broken agent must never block the round for everyone else.
+        print('AI player $id failed: $e\n$st');
+      }
+      if (verbose) _log(session, _agents[id]);
+      current = session.state;
+    }
+    return current;
+  }
+
+  void _log(AgentSession s, PlayerAgent? agent) {
+    final st = s.state;
+    final id = s.playerId;
+    final units = st.units.where((u) => u.ownerID == id).toList();
+    final army = units.where((u) => u.isCombatUnit && u.type != UnitType.commander).length;
+    final cities = st.buildings
+        .where((b) => b.ownerID == id && b.type == BuildingType.cityCenter)
+        .length;
+    final barracks = st.buildings
+        .where((b) => b.ownerID == id && b.type == BuildingType.barracks)
+        .length;
+    final r = st.getPlayerResources(id);
+    final phase = agent is RuleBasedAgent ? agent.lastPhase.name : '-';
+    print('[AI] turn ${st.turn} $id phase=$phase units=${units.length} army=$army '
+        'cities=$cities barracks=$barracks '
+        'res(w/s/i/f)=${r.getAmount(ResourceType.wood)}/${r.getAmount(ResourceType.stone)}/'
+        '${r.getAmount(ResourceType.iron)}/${r.getAmount(ResourceType.food)} '
+        'ok=${s.accepted} rejected=${s.rejected}');
+  }
+}

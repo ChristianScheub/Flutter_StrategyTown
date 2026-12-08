@@ -145,7 +145,7 @@ class BuildRules {
     final tile = state.map.getTile(position);
     if (!tile.canBuildOn) return ActionResult.fail(state, ActionError.cannotBuildHere);
 
-    final enemyBuildings = state.enemyFaction?.buildings ?? [];
+    final enemyBuildings = state.buildings.where((b) => b.ownerID != playerId).toList();
     final probe = Building.create(type, position, ownerID: playerId);
     if (!probe.isWithinSafeDistance(position, enemyBuildings)) {
       return ActionResult.fail(state, ActionError.cannotBuildHere);

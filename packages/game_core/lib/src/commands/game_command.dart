@@ -75,3 +75,12 @@ class RepairWall extends GameCommand {
   @override
   String get type => 'repairWall';
 }
+
+/// [unitId] attacks the hostile unit or building at [target].
+class Attack extends GameCommand {
+  final String unitId;
+  final Position target;
+  const Attack(super.playerId, this.unitId, this.target);
+  @override
+  String get type => 'attack';
+}

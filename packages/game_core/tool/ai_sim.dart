@@ -1,0 +1,43 @@
+import 'package:riverpod/riverpod.dart';
+import 'package:game_core/game_core.dart';
+
+/// Lets N rule-based AI players play against each other, no human.
+/// Usage: dart run tool/ai_sim.dart [turns] [reportEvery] [seed] [players]
+void main(List<String> args) {
+  TurnOrchestrator.verbose = false;
+  final turns = args.isNotEmpty ? int.parse(args[0]) : 100;
+  final every = args.length > 1 ? int.parse(args[1]) : 10;
+  GameRng.seed(args.length > 2 ? int.parse(args[2]) : 1);
+  final players = args.length > 3 ? int.parse(args[3]) : 3;
+
+  final c = ProviderContainer();
+  c.read(initGameForGuiServiceProvider).initAITestGame(aiPlayerCount: players);
+  final ctl = c.read(gameControllerProvider);
+  final notifier = c.read(gameStateProvider.notifier);
+
+  String bcount(GameState s, String id, BuildingType t) =>
+      '${s.buildings.where((b) => b.ownerID == id && b.type == t).length}';
+
+  void report() {
+    final s = c.read(gameStateProvider);
+    final phases = notifier.aiPhases;
+    print('--- turn ${s.turn}');
+    for (final id in s.playerManager.playerIds) {
+      final u = s.units.where((x) => x.ownerID == id).toList();
+      final army = u.where((x) => x.isCombatUnit && x.type != UnitType.commander).length;
+      final r = s.getPlayerResources(id);
+      print('  $id [${phases[id] ?? '-'}] units=${u.length} army=$army '
+          'cities=${bcount(s, id, BuildingType.cityCenter)} farms=${bcount(s, id, BuildingType.farm)} '
+          'lumber=${bcount(s, id, BuildingType.lumberCamp)} mines=${bcount(s, id, BuildingType.mine)} '
+          'barracks=${bcount(s, id, BuildingType.barracks)} towers=${bcount(s, id, BuildingType.defensiveTower)} '
+          'res(w/s/i/f)=${r.getAmount(ResourceType.wood)}/${r.getAmount(ResourceType.stone)}/${r.getAmount(ResourceType.iron)}/${r.getAmount(ResourceType.food)} '
+          'pts=${s.playerManager.getPlayer(id)?.points}');
+    }
+  }
+
+  report();
+  for (var i = 0; i < turns; i++) {
+    ctl.endTurn();
+    if ((i + 1) % every == 0) report();
+  }
+}
