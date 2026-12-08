@@ -66,6 +66,8 @@ Future<void> main(List<String> args) async {
   // rounds), one game per candidate because they take long.
   final marathonEvery = int.parse(opt('marathon-every', '10'));
   final marathonTurns = int.parse(opt('marathon-turns', '1000'));
+  // Further generations that are marathons as well, e.g. --marathon-extra 15,25.
+  final marathonExtra = opt('marathon-extra', '').split(',').where((e) => e.isNotEmpty).map(int.parse).toSet();
   final evalGames = int.parse(opt('eval-games', '16'));
   final sigma = double.parse(opt('sigma', '0.06'));
   final lr = double.parse(opt('lr', '0.05'));
@@ -130,7 +132,7 @@ Future<void> main(List<String> args) async {
   for (var gen = startGen; gen < startGen + generations; gen++) {
     // The same games for every candidate of this generation.
     final gameRng = Random(seed * 100003 + gen);
-    final marathon = marathonEvery > 0 && (gen + 1) % marathonEvery == 0;
+    final marathon = (marathonEvery > 0 && (gen + 1) % marathonEvery == 0) || marathonExtra.contains(gen + 1);
     final games = [
       for (var i = 0; i < (marathon ? 1 : gamesPer); i++) _sample(gameRng, opponents, mix, seed * 1000 + gen * 17 + i)
     ];
