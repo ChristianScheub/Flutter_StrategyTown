@@ -1,0 +1,109 @@
+import '../models/game/game_state.dart';
+import '../models/map/position.dart';
+import '../models/map/tile.dart';
+import '../models/units/unit.dart';
+import 'action_result.dart';
+import 'rule_helpers.dart';
+
+/// Boats: where they appear, and how land units get on and off them.
+class NavalRules {
+  NavalRules._();
+
+  static const _dirs = [(1, 0), (-1, 0), (0, 1), (0, -1)];
+
+  /// How many land units a boat of [type] carries (0: none).
+  static int capacity(UnitType type) => switch (type) {
+        UnitType.scoutBoat => 4,
+        UnitType.cruiser => 6,
+        _ => 0,
+      };
+
+  static bool _isWater(GameState state, Position p) =>
+      state.map.getTile(p).type == TileType.water;
+
+  static bool _occupied(GameState state, Position p) =>
+      state.units.any((u) => u.position == p && !state.isEmbarked(u.id));
+
+  /// A free water tile for a boat built at [harbour]: next to it first, then
+  /// farther out (up to four tiles). Never the harbour's own land tile. Null
+  /// if the sea around the harbour is full.
+  static Position? spawnTile(GameState state, Position harbour) {
+    for (var radius = 1; radius <= 4; radius++) {
+      for (var dx = -radius; dx <= radius; dx++) {
+        final dy = radius - dx.abs();
+        for (final sy in dy == 0 ? [0] : [dy, -dy]) {
+          final p = Position(x: harbour.x + dx, y: harbour.y + sy);
+          if (_isWater(state, p) && !_occupied(state, p)) return p;
+        }
+      }
+    }
+    return null;
+  }
+
+  /// Whether a passenger of [playerId] could step onto [target] (free land).
+  static bool canLandOn(GameState state, String playerId, Position target) {
+    if (!state.map.getTile(target).isWalkable) return false;
+    return !state.units.any((u) => u.position == target && !state.isEmbarked(u.id)) &&
+        !state.buildings.any((b) => b.position == target && b.ownerID != playerId);
+  }
+
+  static List<Unit> cargoOf(GameState state, String boatId) {
+    final ids = state.cargo[boatId] ?? const <String>[];
+    return state.units.where((u) => ids.contains(u.id)).toList();
+  }
+
+  /// A land unit next to a boat of its owner steps on board and uses up its turn.
+  static ActionResult embark(GameState state, String playerId, String unitId, String boatId) {
+    final (unit, err) = RuleLookup.ownedUnit(state, playerId, unitId);
+    if (unit == null) return ActionResult.fail(state, err!);
+    final (boat, boatErr) = RuleLookup.ownedUnit(state, playerId, boatId);
+    if (boat == null) return ActionResult.fail(state, boatErr!);
+    if (unit.isNaval || capacity(boat.type) == 0) {
+      return ActionResult.fail(state, ActionError.wrongUnitType);
+    }
+    if (state.isEmbarked(unit.id)) return ActionResult.fail(state, ActionError.embarked);
+    if (!unit.canAct) return ActionResult.fail(state, ActionError.cannotAct);
+    if (unit.position.manhattanDistance(boat.position) != 1) {
+      return ActionResult.fail(state, ActionError.notAdjacent);
+    }
+    final onBoard = state.cargo[boat.id] ?? const <String>[];
+    if (onBoard.length >= capacity(boat.type)) {
+      return ActionResult.fail(state, ActionError.boatFull);
+    }
+    final units = state.units
+        .map((u) => u.id == unit.id ? u.copyWith(position: boat.position, actionsLeft: 0) : u)
+        .toList();
+    return ActionResult.ok(state.copyWith(
+      units: units,
+      cargo: {...state.cargo, boat.id: [...onBoard, unit.id]},
+    ));
+  }
+
+  /// A passenger steps off the boat onto a free land tile right next to it.
+  static ActionResult disembark(
+      GameState state, String playerId, String unitId, Position target) {
+    final (unit, err) = RuleLookup.ownedUnit(state, playerId, unitId);
+    if (unit == null) return ActionResult.fail(state, err!);
+    final boatId = state.cargo.entries
+        .where((e) => e.value.contains(unit.id))
+        .map((e) => e.key)
+        .firstOrNull;
+    if (boatId == null) return ActionResult.fail(state, ActionError.notEmbarked);
+    final boat = state.units.where((u) => u.id == boatId).firstOrNull;
+    if (boat == null) return ActionResult.fail(state, ActionError.notEmbarked);
+    if (boat.position.manhattanDistance(target) != 1) {
+      return ActionResult.fail(state, ActionError.notAdjacent);
+    }
+    if (!state.map.getTile(target).isWalkable) {
+      return ActionResult.fail(state, ActionError.notWalkable);
+    }
+    if (!canLandOn(state, playerId, target)) return ActionResult.fail(state, ActionError.occupied);
+    final rest = (state.cargo[boatId] ?? const <String>[]).where((id) => id != unit.id).toList();
+    final cargo = {...state.cargo};
+    rest.isEmpty ? cargo.remove(boatId) : cargo[boatId] = rest;
+    final units = state.units
+        .map((u) => u.id == unit.id ? u.copyWith(position: target, actionsLeft: 0) : u)
+        .toList();
+    return ActionResult.ok(state.copyWith(units: units, cargo: cargo));
+  }
+}

@@ -57,6 +57,7 @@ class Architect extends CivilianUnit implements BuilderUnit {
           BuildingType.masonsLodge,
           BuildingType.market,
           BuildingType.fortress,
+          BuildingType.harbour,
         ],
         actionCosts: {
           BuildingType.defensiveTower: 2,
@@ -68,6 +69,7 @@ class Architect extends CivilianUnit implements BuilderUnit {
           BuildingType.masonsLodge: 2,
           BuildingType.market: 2,
           BuildingType.fortress: 2,
+          BuildingType.harbour: 2,
         },
       ),
     );

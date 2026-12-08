@@ -37,7 +37,7 @@ class TileMap extends Equatable {
 
   Tile getTile(Position position) {
     final key = _tileKey(position);
-    return _overrides[key] ?? (_generated[key] ??= _generateTile(position));
+    return _overrides[key] ?? (_generated[key] ??= _withFish(_generateTile(position)));
   }
 
   /// Returns a new map with [tile] replacing the tile at its position.
@@ -57,6 +57,15 @@ class TileMap extends Equatable {
         getTile(Position(x: x, y: y));
       }
     }
+  }
+
+  /// Some water tiles hold fish (food for fishing boats), decided from the
+  /// seed and the position like everything else on the map.
+  Tile _withFish(Tile tile) {
+    if (tile.type != TileType.water || tile.resourceType != null) return tile;
+    final r = Random(_cellSeed(tile.position.x, tile.position.y) ^ 0x4F15);
+    if (r.nextInt(100) >= 8) return tile;
+    return tile.copyWith(resourceType: ResourceType.food, resourceAmount: 60 + r.nextInt(60));
   }
 
   int _cellSeed(int x, int y) =>

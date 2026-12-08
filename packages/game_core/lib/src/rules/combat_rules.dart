@@ -15,7 +15,7 @@ class CombatRules {
 
   static Unit? hostileUnitAt(GameState state, String playerId, Position pos) => state
       .units
-      .where((u) => u.position == pos && u.ownerID != playerId)
+      .where((u) => u.position == pos && u.ownerID != playerId && !state.isEmbarked(u.id))
       .firstOrNull;
 
   static Building? hostileBuildingAt(GameState state, String playerId, Position pos) =>
@@ -80,7 +80,8 @@ class CombatRules {
   /// destroyed (it must be captured), everything else is destroyed at 0 health.
   static GameState _ramBuilding(GameState state, Unit ram, Building building) {
     final bonus = 1 + ResearchRules.attackBonus(state, ram.ownerID, ram.type);
-    final damage = (ram.combatCapability!.attackValue * 5 * bonus).round();
+    final multiplier = ram.isNaval ? 3 : 5; // ship guns are weaker than rams and cannons
+    final damage = (ram.combatCapability!.attackValue * multiplier * bonus).round();
     var health = building.currentHealth - damage;
     if (building.type == BuildingType.cityCenter) {
       if (health < 1) health = 1;

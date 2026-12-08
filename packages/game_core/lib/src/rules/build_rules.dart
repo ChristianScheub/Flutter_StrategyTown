@@ -3,6 +3,7 @@ import '../models/buildings/building.dart';
 import '../models/buildings/defensive_tower.dart';
 import '../models/buildings/farm.dart';
 import '../models/buildings/fortress.dart';
+import '../models/buildings/harbour.dart';
 import '../models/buildings/library.dart';
 import '../models/buildings/market.dart';
 import '../models/buildings/masons_lodge.dart';
@@ -110,6 +111,11 @@ final Map<BuildingType, _BuildSpec> _buildSpecs = {
     actionCost: (u) => (u as Architect).getBuildActionCost(BuildingType.market),
     create: (p, o, _) => Market.create(p, ownerID: o),
   ),
+  BuildingType.harbour: _BuildSpec(
+    unitMatches: (u) => u is Architect,
+    actionCost: (u) => (u as Architect).getBuildActionCost(BuildingType.harbour),
+    create: (p, o, _) => Harbour.create(p, ownerID: o),
+  ),
   BuildingType.fortress: _BuildSpec(
     unitMatches: (u) => u is Architect,
     actionCost: (u) => (u as Architect).getBuildActionCost(BuildingType.fortress),
@@ -119,6 +125,15 @@ final Map<BuildingType, _BuildSpec> _buildSpecs = {
 
 class BuildRules {
   BuildRules._();
+
+  /// Whether [position] has a water tile right next to it (up, down, left, right).
+  static bool touchesWater(GameState state, Position position) {
+    for (final d in const [(1, 0), (-1, 0), (0, 1), (0, -1)]) {
+      final t = state.map.getTile(Position(x: position.x + d.$1, y: position.y + d.$2));
+      if (t.type == TileType.water) return true;
+    }
+    return false;
+  }
 
   /// The library holds all knowledge, so every player may have only one.
   static bool _onlyOnce(GameState state, String playerId, BuildingType type) =>
@@ -165,6 +180,9 @@ class BuildRules {
     if (!ResearchRules.canBuild(state, playerId, type)) {
       return ActionResult.fail(state, ActionError.notResearched);
     }
+    if (type == BuildingType.harbour && !touchesWater(state, unit.position)) {
+      return ActionResult.fail(state, ActionError.needsCoast);
+    }
     final tile = state.map.getTile(unit.position);
     if (!(unit as BuilderUnit).canBuild(type, tile)) {
       return ActionResult.fail(state, ActionError.cannotBuildHere);
@@ -202,6 +220,9 @@ class BuildRules {
     }
     if (!ResearchRules.canBuild(state, playerId, type)) {
       return ActionResult.fail(state, ActionError.notResearched);
+    }
+    if (type == BuildingType.harbour && !touchesWater(state, position)) {
+      return ActionResult.fail(state, ActionError.needsCoast);
     }
     final tile = state.map.getTile(position);
     if (!tile.canBuildOn) return ActionResult.fail(state, ActionError.cannotBuildHere);

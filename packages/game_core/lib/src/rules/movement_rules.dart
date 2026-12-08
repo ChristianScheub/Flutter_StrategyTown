@@ -1,8 +1,10 @@
 import '../models/game/game_state.dart';
 import '../models/map/position.dart';
+import '../models/map/tile.dart';
 import '../models/units/unit.dart';
 import 'action_result.dart';
 import 'combat_rules.dart';
+import 'naval_rules.dart';
 import 'path_finder.dart';
 import 'rule_helpers.dart';
 
@@ -17,7 +19,8 @@ class MovementRules {
     final (unit, err) = RuleLookup.ownedUnit(state, playerId, unitId);
     if (unit == null) return ActionResult.fail(state, err!);
     if (!unit.canAct) return ActionResult.fail(state, ActionError.cannotAct);
-    if (!state.map.getTile(target).isWalkable) {
+    final targetTile = state.map.getTile(target);
+    if (unit.isNaval ? targetTile.type != TileType.water : !targetTile.isWalkable) {
       return ActionResult.fail(state, ActionError.notWalkable);
     }
     if (unit.position.manhattanDistance(target) > unit.actionsLeft) {
@@ -38,7 +41,12 @@ class MovementRules {
             ? u.copyWith(position: target, actionsLeft: u.actionsLeft - steps)
             : u)
         .toList();
-    final moved = state.copyWith(units: units);
+    // Passengers travel with their boat.
+    final carried = state.cargo[unit.id] ?? const <String>[];
+    final withCargo = carried.isEmpty
+        ? units
+        : units.map((u) => carried.contains(u.id) ? u.copyWith(position: target) : u).toList();
+    final moved = state.copyWith(units: withCargo);
     if (hostileBuilding != null) {
       return ActionResult.ok(CombatRules.captureBuilding(moved, hostileBuilding, playerId));
     }
@@ -48,16 +56,49 @@ class MovementRules {
   /// Whether [unit] could move to [target] right now (standing still counts).
   static bool isValidMove(GameState state, Unit unit, Position target) {
     if (unit.position == target) return true;
-    if (!unit.canAct) return false;
-    return PathFinder.reachable(state, unit, unit.actionsLeft).containsKey(target);
+    if (!unit.canAct && !state.isEmbarked(unit.id)) return false;
+    return validMoves(state, unit).contains(target);
   }
 
-  /// All tiles [unit] can reach with its remaining action points.
+  /// The boat of [unit]'s owner on [target] that the unit could step on, if any.
+  static Unit? boardableBoat(GameState state, Unit unit, Position target) {
+    if (unit.isNaval || state.isEmbarked(unit.id) || !unit.canAct) return null;
+    if (unit.position.manhattanDistance(target) != 1) return null;
+    for (final boat in state.units) {
+      if (boat.ownerID == unit.ownerID &&
+          boat.position == target &&
+          NavalRules.capacity(boat.type) > (state.cargo[boat.id]?.length ?? 0) &&
+          (state.cargo[boat.id]?.length ?? 0) < NavalRules.capacity(boat.type)) {
+        return boat;
+      }
+    }
+    return null;
+  }
+
+  /// All tiles [unit] can reach with its remaining action points: by walking
+  /// (boats: sailing), onto a boat next to it, or, for a passenger, onto land
+  /// beside its boat.
   static List<Position> validMoves(GameState state, Unit unit) {
+    if (state.isEmbarked(unit.id)) {
+      final boat = state.units.where((b) => (state.cargo[b.id] ?? const []).contains(unit.id)).firstOrNull;
+      if (boat == null) return [];
+      return [
+        for (final d in const [(1, 0), (-1, 0), (0, 1), (0, -1)])
+          if (NavalRules.canLandOn(state, unit.ownerID, Position(x: boat.position.x + d.$1, y: boat.position.y + d.$2)))
+            Position(x: boat.position.x + d.$1, y: boat.position.y + d.$2),
+      ];
+    }
     if (!unit.canAct) return [];
-    return PathFinder.reachable(state, unit, unit.actionsLeft)
+    final moves = PathFinder.reachable(state, unit, unit.actionsLeft)
         .keys
         .where((p) => p != unit.position)
         .toList();
+    if (!unit.isNaval) {
+      for (final d in const [(1, 0), (-1, 0), (0, 1), (0, -1)]) {
+        final p = Position(x: unit.position.x + d.$1, y: unit.position.y + d.$2);
+        if (boardableBoat(state, unit, p) != null) moves.add(p);
+      }
+    }
+    return moves;
   }
 }

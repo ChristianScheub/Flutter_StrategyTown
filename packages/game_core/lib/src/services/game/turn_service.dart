@@ -29,7 +29,7 @@ class TurnService extends BaseGameService {
   void nextTurn() {
     if (state.isGameOver) return;
     var next = _orchestrator.runAiPlayers(state);
-    next = _processTowerAttacks(next);
+    next = _processTowerAttacks(next).cleanedCargo();
     final afterTowers = next;
     next = next.nextTurn().withoutEliminatedAssets();
     GameEventLog.recordChanges(afterTowers, next, 'end of round (eliminated players are removed)');

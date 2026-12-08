@@ -6,8 +6,23 @@ import 'game_event_log.dart';
 /// The single place where commands become rule calls. Everything that changes
 /// the game (UI, REST, AI) goes through here.
 ActionResult executeCommand(GameState state, GameCommand command) {
-  final result = _apply(state, command);
-  if (result.ok) GameEventLog.record(state, result.state, command);
+  // A unit on board a boat can only be told to step off.
+  final actor = switch (command) {
+    MoveUnit c => c.unitId,
+    FoundCity c => c.unitId,
+    BuildWithUnit c => c.unitId,
+    Harvest c => c.unitId,
+    Attack c => c.unitId,
+    _ => null,
+  };
+  if (actor != null && state.isEmbarked(actor)) {
+    return ActionResult.fail(state, ActionError.embarked);
+  }
+  final applied = _apply(state, command);
+  if (!applied.ok) return applied;
+  // Passengers of a sunk boat are lost.
+  final result = ActionResult.ok(applied.state.cleanedCargo());
+  GameEventLog.record(state, result.state, command);
   return result;
 }
 
@@ -27,6 +42,8 @@ ActionResult _apply(GameState state, GameCommand command) {
     UpgradeBuilding c => BuildRules.upgradeBuilding(state, c.playerId, c.buildingId),
     RepairWall c => BuildRules.repairWall(state, c.playerId, c.buildingId),
     Attack c => CombatRules.attack(state, c.playerId, c.unitId, c.target),
+    Embark c => NavalRules.embark(state, c.playerId, c.unitId, c.boatId),
+    Disembark c => NavalRules.disembark(state, c.playerId, c.unitId, c.target),
     Exchange c =>
       TradeRules.exchange(state, c.playerId, c.marketId, c.from, c.to, c.amount),
     StartResearch c =>

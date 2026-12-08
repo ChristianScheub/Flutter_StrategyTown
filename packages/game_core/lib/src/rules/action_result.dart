@@ -39,6 +39,18 @@ enum ActionError {
 
   /// The era of this technology is not open yet.
   eraLocked,
+
+  /// A harbour must stand right next to the water.
+  needsCoast,
+
+  /// No free water tile beside the harbour for a new boat.
+  noSpawnTile,
+
+  /// A unit on board a boat cannot act.
+  embarked,
+  notEmbarked,
+  boatFull,
+  notAdjacent,
   occupied,
   noPath,
   gameOver,

@@ -105,3 +105,21 @@ class Exchange extends GameCommand {
   @override
   String get type => 'exchange';
 }
+
+/// A land unit steps on board a boat next to it.
+class Embark extends GameCommand {
+  final String unitId;
+  final String boatId;
+  const Embark(super.playerId, this.unitId, this.boatId);
+  @override
+  String get type => 'embark';
+}
+
+/// A passenger steps off a boat onto the land tile at [target].
+class Disembark extends GameCommand {
+  final String unitId;
+  final Position target;
+  const Disembark(super.playerId, this.unitId, this.target);
+  @override
+  String get type => 'disembark';
+}

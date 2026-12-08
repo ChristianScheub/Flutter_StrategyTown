@@ -4,6 +4,7 @@ import '../models/buildings/building.dart';
 import '../models/buildings/wall.dart';
 import '../models/game/game_state.dart';
 import '../models/map/position.dart';
+import '../models/map/tile.dart';
 import '../models/units/unit.dart';
 
 /// Where a unit can walk. A unit moves one tile at a time (up, down, left or
@@ -93,7 +94,7 @@ class _Context {
 
   _Context(this.state, this.unit) {
     for (final u in state.units) {
-      if (u.ownerID != unit.ownerID) hostileUnits.add(u.position);
+      if (u.ownerID != unit.ownerID && !state.isEmbarked(u.id)) hostileUnits.add(u.position);
     }
     for (final b in state.buildings) {
       if (b.ownerID != unit.ownerID) hostileBuildings[b.position] = b;
@@ -101,7 +102,9 @@ class _Context {
   }
 
   _Enter enter(Position p) {
-    if (!state.map.getTile(p).isWalkable) return _Enter.no;
+    final tile = state.map.getTile(p);
+    // Boats sail on water only, everything else walks on land.
+    if (unit.isNaval ? tile.type != TileType.water : !tile.isWalkable) return _Enter.no;
     if (hostileUnits.contains(p)) return _Enter.no;
     final b = hostileBuildings[p];
     if (b == null) return _Enter.yes;

@@ -8,6 +8,7 @@ export 'buildings/farm.dart';
 export 'buildings/lumber_camp.dart';
 export 'buildings/mine.dart';
 export 'buildings/fortress.dart';
+export 'buildings/harbour.dart';
 export 'buildings/library.dart';
 export 'buildings/market.dart';
 export 'buildings/masons_lodge.dart';

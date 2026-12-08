@@ -9,6 +9,8 @@ import 'military/dragoon.dart';
 import 'military/cannon.dart';
 import 'military/tank.dart';
 import 'military/ram.dart';
+import 'military/war_boat.dart';
+import 'civilian/civilian_boat.dart';
 import 'military/rider.dart';
 import 'civilian/lumberjack.dart';
 import 'civilian/miner.dart';
@@ -57,6 +59,12 @@ class UnitFactory {
         return Cannon.create(position, creationTurn: currentTurn, ownerID: ownerID);
       case UnitType.tank:
         return Tank.create(position, creationTurn: currentTurn, ownerID: ownerID);
+      case UnitType.scoutBoat:
+      case UnitType.fishingBoat:
+        return CivilianBoat.create(type, position, creationTurn: currentTurn, ownerID: ownerID);
+      case UnitType.warship:
+      case UnitType.cruiser:
+        return WarBoat.create(type, position, creationTurn: currentTurn, ownerID: ownerID);
       case UnitType.architect:
         return Architect.create(position, creationTurn: currentTurn, ownerID: ownerID);
       case UnitType.virtualTower:
@@ -98,6 +106,14 @@ class UnitFactory {
         return 120;
       case UnitType.tank:
         return 200;
+      case UnitType.scoutBoat:
+        return 60;
+      case UnitType.fishingBoat:
+        return 40;
+      case UnitType.warship:
+        return 100;
+      case UnitType.cruiser:
+        return 160;
       case UnitType.architect:
         return 80;
       case UnitType.virtualTower:
@@ -118,7 +134,9 @@ class UnitFactory {
       UnitType.musketeer,
       UnitType.dragoon,
       UnitType.cannon,
-      UnitType.tank
+      UnitType.tank,
+      UnitType.warship,
+      UnitType.cruiser
     ].contains(type);
   }
   

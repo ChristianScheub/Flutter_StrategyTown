@@ -8,6 +8,7 @@ import '../buildings/lumber_camp.dart';
 import '../buildings/mine.dart';
 import '../buildings/library.dart';
 import '../buildings/fortress.dart';
+import '../buildings/harbour.dart';
 import '../buildings/market.dart';
 import '../buildings/masons_lodge.dart';
 import '../buildings/mill.dart';
@@ -44,6 +45,9 @@ class GameState extends Equatable {
   /// Research of each player (missing entry = nothing researched).
   final Map<String, PlayerResearch> research;
 
+  /// Land units carried by boats: boat id -> ids of the units on board.
+  final Map<String, List<String>> cargo;
+
   const GameState({
     required this.map,
     required this.units,
@@ -54,6 +58,7 @@ class GameState extends Equatable {
     required this.playerManager,
     this.currentPlayerId = '', // Leerer String als Default - wird erst beim Hinzufügen von Spielern gesetzt
     this.research = const {},
+    this.cargo = const {},
   });
 
   factory GameState.initial() {
@@ -104,6 +109,7 @@ class GameState extends Equatable {
     PlayerManager? playerManager,
     String? currentPlayerId,
     Map<String, PlayerResearch>? research,
+    Map<String, List<String>>? cargo,
   }) {
     return GameState(
       map: map ?? this.map,
@@ -115,6 +121,35 @@ class GameState extends Equatable {
       playerManager: playerManager ?? this.playerManager,
       currentPlayerId: currentPlayerId ?? this.currentPlayerId,
       research: research ?? this.research,
+      cargo: cargo ?? this.cargo,
+    );
+  }
+
+  /// Whether the unit is on board a boat (it then cannot act or be hit).
+  bool isEmbarked(String unitId) => cargo.values.any((l) => l.contains(unitId));
+
+  /// Drops cargo whose boat is gone (the passengers drown) and entries of
+  /// units that no longer exist.
+  GameState cleanedCargo() {
+    if (cargo.isEmpty) return this;
+    final ids = {for (final u in units) u.id};
+    final lost = <String>{};
+    final kept = <String, List<String>>{};
+    for (final e in cargo.entries) {
+      if (!ids.contains(e.key)) {
+        lost.addAll(e.value);
+      } else {
+        final alive = e.value.where(ids.contains).toList();
+        if (alive.isNotEmpty) kept[e.key] = alive;
+      }
+    }
+    if (lost.isEmpty && kept.length == cargo.length &&
+        kept.entries.every((e) => e.value.length == cargo[e.key]!.length)) {
+      return this;
+    }
+    return copyWith(
+      units: units.where((u) => !lost.contains(u.id)).toList(),
+      cargo: kept,
     );
   }
 
@@ -353,6 +388,8 @@ class GameState extends Equatable {
         return Market.create(position, ownerID: ownerID);
       case BuildingType.fortress:
         return Fortress.create(position, ownerID: ownerID);
+      case BuildingType.harbour:
+        return Harbour.create(position, ownerID: ownerID);
     }
   }
 
@@ -493,6 +530,7 @@ class GameState extends Equatable {
       'playerManager': playerManager.toJson(),
       'currentPlayerId': currentPlayerId,
       'research': {for (final e in research.entries) e.key: e.value.toJson()},
+      'cargo': {for (final e in cargo.entries) e.key: e.value},
     };
   }
   
@@ -516,6 +554,10 @@ class GameState extends Equatable {
       research: {
         for (final e in (json['research'] as Map<String, dynamic>? ?? const {}).entries)
           e.key: PlayerResearch.fromJson(e.value as Map<String, dynamic>),
+      },
+      cargo: {
+        for (final e in (json['cargo'] as Map<String, dynamic>? ?? const {}).entries)
+          e.key: (e.value as List<dynamic>).cast<String>(),
       },
     );
   }
@@ -603,6 +645,9 @@ class GameState extends Equatable {
       case BuildingType.fortress:
         return Fortress.create(position, ownerID: ownerID)
             .copyWith(id: id, level: level);
+      case BuildingType.harbour:
+        return Harbour.create(position, ownerID: ownerID)
+            .copyWith(id: id, level: level);
     }
   }
 
@@ -617,5 +662,6 @@ class GameState extends Equatable {
     playerManager,
     currentPlayerId, // ADDED: Aktueller Spieler
     research,
+    cargo,
   ];
 }

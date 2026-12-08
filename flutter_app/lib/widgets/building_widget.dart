@@ -112,6 +112,8 @@ class BuildingWidget extends StatelessWidget {
         baseColor = const Color(0xFFFFB74D);
       case BuildingType.fortress:
         baseColor = const Color(0xFF37474F);
+      case BuildingType.harbour:
+        baseColor = const Color(0xFF0277BD);
     }
     
     // Make enemy buildings darker to distinguish them

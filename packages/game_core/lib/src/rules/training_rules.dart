@@ -4,6 +4,7 @@ import '../models/units/unit.dart';
 import '../models/units/unit_factory.dart';
 import '../services/score_service.dart';
 import 'action_result.dart';
+import 'naval_rules.dart';
 import 'research_rules.dart';
 import 'rule_helpers.dart';
 
@@ -30,12 +31,18 @@ class TrainingRules {
         return ActionResult.fail(state, ActionError.notEnoughResources);
       }
     }
+    // Boats are launched on a free water tile beside the building, never on
+    // the land tile of the harbour itself.
+    final spawn = UnitFactory.createUnit(unitType, building.position, ownerID: playerId).isNaval
+        ? NavalRules.spawnTile(state, building.position)
+        : building.position;
+    if (spawn == null) return ActionResult.fail(state, ActionError.noSpawnTile);
     var paid = resources;
     for (final entry in cost.entries) {
       if (entry.value > 0) paid = paid.subtract(entry.key, entry.value);
     }
     final unit = ResearchRules.shapeNewUnit(state, playerId,
-        UnitFactory.createUnit(unitType, building.position, ownerID: playerId));
+        UnitFactory.createUnit(unitType, spawn, ownerID: playerId));
     final next = state
         .updatePlayerResources(playerId, paid)
         .copyWith(units: [...state.units, unit]);

@@ -8,6 +8,7 @@ import 'farm.dart';
 import 'lumber_camp.dart';
 import 'mine.dart';
 import 'fortress.dart';
+import 'harbour.dart';
 import 'library.dart';
 import 'market.dart';
 import 'masons_lodge.dart';
@@ -32,6 +33,7 @@ enum BuildingType {
   masonsLodge,
   market,
   fortress,
+  harbour,
   wall,
 }
 
@@ -103,6 +105,11 @@ const Map<BuildingType, Map<ResourceType, int>> baseBuildingCosts = {
     ResourceType.stone: 250,
     ResourceType.iron: 80,
   },
+  BuildingType.harbour: {
+    ResourceType.wood: 150,
+    ResourceType.stone: 80,
+    ResourceType.iron: 20,
+  },
 };
 
 /// Buildings that can only be built once the technology is researched.
@@ -112,6 +119,7 @@ const Map<BuildingType, String> buildingRequiresTech = {
   BuildingType.masonsLodge: 'quarrying',
   BuildingType.market: 'trade',
   BuildingType.fortress: 'fortification',
+  BuildingType.harbour: 'shipbuilding',
 };
 
 /// Basis-Upgrade-Faktoren für alle Gebäude
@@ -131,6 +139,7 @@ const Map<BuildingType, double> baseUpgradeFactors = {
   BuildingType.masonsLodge: 1.4,
   BuildingType.market: 1.4,
   BuildingType.fortress: 1.5,
+  BuildingType.harbour: 1.4,
 };
 
 /// Zentrale Produktionswerte für Gebäude
@@ -293,6 +302,8 @@ abstract class Building extends Equatable {
         return '⚖️';
       case BuildingType.fortress:
         return '🏯';
+      case BuildingType.harbour:
+        return '⚓';
     }
   }
 
@@ -329,6 +340,8 @@ abstract class Building extends Equatable {
         return Market.create(position, ownerID: ownerID);
       case BuildingType.fortress:
         return Fortress.create(position, ownerID: ownerID);
+      case BuildingType.harbour:
+        return Harbour.create(position, ownerID: ownerID);
     }
   }
 

@@ -34,6 +34,8 @@ class CommandCodec {
           UpgradeBuilding() => {'buildingId': c.buildingId},
           RepairWall() => {'buildingId': c.buildingId},
           Attack() => {'unitId': c.unitId, 'x': c.target.x, 'y': c.target.y},
+          Embark() => {'unitId': c.unitId, 'boatId': c.boatId},
+          Disembark() => {'unitId': c.unitId, 'x': c.target.x, 'y': c.target.y},
           Exchange() => {
               'marketId': c.marketId,
               'from': c.from.name,
@@ -60,6 +62,8 @@ class CommandCodec {
       'upgradeBuilding' => UpgradeBuilding(player, _string(json, 'buildingId')),
       'repairWall' => RepairWall(player, _string(json, 'buildingId')),
       'attack' => Attack(player, _string(json, 'unitId'), _position(json)),
+      'embark' => Embark(player, _string(json, 'unitId'), _string(json, 'boatId')),
+      'disembark' => Disembark(player, _string(json, 'unitId'), _position(json)),
       'exchange' => Exchange(
           player,
           _string(json, 'marketId'),

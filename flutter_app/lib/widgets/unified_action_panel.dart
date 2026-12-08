@@ -132,6 +132,8 @@ class ActionPanel extends StatelessWidget {
           return 'Building: Market';
         case BuildingType.fortress:
           return 'Building: Fortress';
+        case BuildingType.harbour:
+          return 'Building: Harbour';
       }
     } else {
       return 'Actions';
@@ -191,6 +193,34 @@ class ActionPanel extends StatelessWidget {
           ),
         ),
       );
+    }
+
+    // A boat that carries land units
+    final capacity = NavalRules.capacity(unit.type);
+    if (capacity > 0) {
+      final onBoard = NavalRules.cargoOf(gameState, unit.id);
+      actions.add(Card(
+        child: Padding(
+          padding: const EdgeInsets.all(8),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('Cargo: ${onBoard.length}/$capacity',
+                  style: Theme.of(context).textTheme.titleSmall),
+              Text(
+                onBoard.isEmpty
+                    ? 'Move a land unit next to the boat and tap the boat to board.'
+                    : onBoard.map((u) => _getUnitName(u.type)).join(', ') +
+                        '. Tap the unit on the boat, then the land beside it to unload.',
+                style: const TextStyle(fontSize: 12),
+              ),
+            ],
+          ),
+        ),
+      ));
+    }
+    if (gameState.isEmbarked(unit.id)) {
+      actions.add(const Text('On board a boat. Tap the land beside the boat to step off.'));
     }
 
     // Settler action - found city
@@ -354,8 +384,10 @@ class ActionPanel extends StatelessWidget {
         BuildingType.masonsLodge,
         BuildingType.market,
         BuildingType.fortress,
+        BuildingType.harbour,
       ]) {
         if (!builderUnit.canBuild(type, tile)) continue;
+        if (type == BuildingType.harbour && !BuildRules.touchesWater(gameState, unit.position)) continue;
         if (type == BuildingType.library && hasLibrary) continue;
         if (!ResearchRules.canBuild(gameState, gameState.currentPlayerId, type)) continue;
         final cost = baseBuildingCosts[type] ?? {};
@@ -483,7 +515,8 @@ class ActionPanel extends StatelessWidget {
         ],
       );
     } else if (building.type == BuildingType.barracks ||
-        building.type == BuildingType.fortress) {
+        building.type == BuildingType.fortress ||
+        building.type == BuildingType.harbour) {
       final barracks = building as UnitTrainer;
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -493,7 +526,7 @@ class ActionPanel extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                '${building.type == BuildingType.fortress ? 'Fortress' : 'Barracks'} Level: ${building.level}',
+                '${_getBuildingName(building.type)} Level: ${building.level}',
                 style: Theme.of(context).textTheme.titleSmall,
               ),
               _buildUpgradeButton(context, building),
@@ -1195,6 +1228,14 @@ class ActionPanel extends StatelessWidget {
         return 'Cannon';
       case UnitType.tank:
         return 'Tank';
+      case UnitType.scoutBoat:
+        return 'Scout Boat';
+      case UnitType.fishingBoat:
+        return 'Fishing Boat';
+      case UnitType.warship:
+        return 'Warship';
+      case UnitType.cruiser:
+        return 'Cruiser';
       case UnitType.architect:
         return 'Architect';
       case UnitType.virtualTower:
@@ -1234,6 +1275,14 @@ class ActionPanel extends StatelessWidget {
         return '💣';
       case UnitType.tank:
         return '🛡️';
+      case UnitType.scoutBoat:
+        return '⛵';
+      case UnitType.fishingBoat:
+        return '🎣';
+      case UnitType.warship:
+        return '🚢';
+      case UnitType.cruiser:
+        return '⚓';
       case UnitType.architect:
         return '👷';
       case UnitType.virtualTower:
@@ -1273,6 +1322,8 @@ class ActionPanel extends StatelessWidget {
         return 'Market';
       case BuildingType.fortress:
         return 'Fortress';
+      case BuildingType.harbour:
+        return 'Harbour';
     }
   }
 
@@ -1308,6 +1359,8 @@ class ActionPanel extends StatelessWidget {
         return '⚖️';
       case BuildingType.fortress:
         return '🏯';
+      case BuildingType.harbour:
+        return '⚓';
     }
   }
 

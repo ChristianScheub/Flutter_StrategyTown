@@ -20,6 +20,10 @@ enum UnitType {
   dragoon,
   cannon,
   tank,
+  scoutBoat,
+  fishingBoat,
+  warship,
+  cruiser,
   architect,
   virtualTower, // For tower combat calculations
 }
@@ -51,7 +55,18 @@ abstract class Unit extends Equatable {
   bool get canCapture => isCombatUnit && !isSiege;
 
   /// Siege weapons wreck buildings instead of capturing them.
-  bool get isSiege => type == UnitType.ram || type == UnitType.cannon;
+  bool get isSiege =>
+      type == UnitType.ram ||
+      type == UnitType.cannon ||
+      type == UnitType.warship ||
+      type == UnitType.cruiser;
+
+  /// Boats move on water only.
+  bool get isNaval =>
+      type == UnitType.scoutBoat ||
+      type == UnitType.fishingBoat ||
+      type == UnitType.warship ||
+      type == UnitType.cruiser;
   int get attackValue => combatCapability?.attackValue ?? 0;
   int get defenseValue => combatCapability?.defenseValue ?? 0;
   int get maxHealth => combatCapability?.maxHealth ?? 50;
@@ -197,6 +212,14 @@ abstract class Unit extends Equatable {
         return '💣';
       case UnitType.tank:
         return '🛡️';
+      case UnitType.scoutBoat:
+        return '⛵';
+      case UnitType.fishingBoat:
+        return '🎣';
+      case UnitType.warship:
+        return '🚢';
+      case UnitType.cruiser:
+        return '⚓';
       case UnitType.architect:
         return '🏗️';
       case UnitType.virtualTower:

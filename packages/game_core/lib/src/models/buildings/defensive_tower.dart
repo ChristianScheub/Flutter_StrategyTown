@@ -120,7 +120,7 @@ class DefensiveTower extends Building implements DefensiveStructure {
     int dist(Position p) => p.manhattanDistance(position);
 
     final units = state.units
-        .where((u) => u.ownerID != ownerID && dist(u.position) <= range)
+        .where((u) => u.ownerID != ownerID && dist(u.position) <= range && !state.isEmbarked(u.id))
         .toList()
       ..sort((a, b) {
         final byKind = (b.isCombatUnit ? 1 : 0).compareTo(a.isCombatUnit ? 1 : 0);
