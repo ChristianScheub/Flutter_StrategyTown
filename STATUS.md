@@ -74,6 +74,10 @@ neither protects its own library nor goes for the enemy's. Changes behind the fl
 - Medium distance timeline (seed 2): mediumNext attacks into many towers with an even army and
   trades badly (480 kills vs 788 losses). Suspect: readiness judged on local defence only. Ablation
   v17 (medium distance: base / no localDefence / no campaign) queued.
+- v17 result (medium distance, seeds 1-5, both seats, 10 games each, with defenceFloor, library
+  walls/towers, rich towers/walls, tower at high-level farms/camps/mines):
+  base: 3 won, 7 undecided (all 7 ahead), 0 lost. no localDefence: 2 won, 8 ahead. no campaign:
+  2 won, 7 ahead, 1 behind. Before (v15) it was 1 won and 5:5 ahead. Keep the base.
 
 Merged origin/main (speed-ups) into the branch; determinism_check gives identical checksums for
 medium/easy/veryEasy on main and on the branch; dart test green.
