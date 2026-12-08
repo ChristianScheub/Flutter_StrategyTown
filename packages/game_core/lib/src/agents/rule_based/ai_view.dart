@@ -182,9 +182,70 @@ class AiView {
 
   /// Enemy units the AI knows about: everything within its vision, plus every
   /// commander wherever it is (so it is never completely unprepared).
-  late final List<Unit> visibleEnemyUnits = enemyUnits
-      .where((u) => u.type == UnitType.commander || visible(u.position))
-      .toList();
+  late final List<Unit> visibleEnemyUnits = _visibleAfterMoves() ?? _visibleEnemyUnits();
+
+  List<Unit> _visibleEnemyUnits() {
+    _sightRef[me] = this;
+    return enemyUnits
+        .where((u) => u.type == UnitType.commander || visible(u.position))
+        .toList();
+  }
+
+  /// The last view per player whose enemies in sight were worked out in full.
+  static final Map<String, AiView> _sightRef = {};
+
+  /// The enemies in sight, worked out from the last full answer when only some
+  /// of my units moved since (the enemy, my buildings and my scouts are the
+  /// same). An enemy that a moved unit now sees is in sight; one that no eye
+  /// that left its tile used to see keeps its answer; for the rest the old
+  /// eyes without the tiles left empty are asked. Null when that does not
+  /// settle it.
+  List<Unit>? _visibleAfterMoves() {
+    final ref = _sightRef[me];
+    if (ref == null ||
+        ref._sight != _sight ||
+        !identical(ref.enemyUnits, enemyUnits) ||
+        !identical(ref.myBuildings, myBuildings)) {
+      return null;
+    }
+    final before = ref.myUnits, now = myUnits;
+    if (before.length != now.length) return null;
+    final left = <Position>[], arrived = <Position>[];
+    var changed = 0;
+    for (var i = 0; i < now.length; i++) {
+      final a = before[i], b = now[i];
+      if (identical(a, b)) continue;
+      if (++changed > 16 || a.spec.vision > 0 || b.spec.vision > 0) return null;
+      if (a.position != b.position) {
+        left.add(a.position);
+        arrived.add(b.position);
+      }
+    }
+    final sight = _sight;
+    // Tiles left without any of my units or buildings on them.
+    final empty = <int>{
+      for (final p in left)
+        if (!now.any((u) => u.position == p) && !myBuildings.any((b) => b.position == p))
+          (p.x + 1048576) * 4194304 + (p.y + 1048576),
+    };
+    final emptied = [
+      for (final p in left)
+        if (empty.contains((p.x + 1048576) * 4194304 + (p.y + 1048576))) p,
+    ];
+    final seenBefore = Set<Unit>.identity()..addAll(ref.visibleEnemyUnits);
+    bool seen(Unit e) {
+      final p = e.position;
+      if (arrived.any((a) => a.manhattanDistance(p) <= sight)) return true;
+      if (!emptied.any((r) => r.manhattanDistance(p) <= sight)) return seenBefore.contains(e);
+      return ref._eyeGrid.anyWithin(p, sight, except: empty) ||
+          ref._farEyes.any((f) => f.$1.manhattanDistance(p) <= sight + f.$2);
+    }
+
+    return [
+      for (final e in enemyUnits)
+        if (e.type == UnitType.commander || seen(e)) e,
+    ];
+  }
 
   /// Enemy buildings the AI knows about: everything within its vision, plus
   /// every city.
@@ -744,7 +805,9 @@ class _NearGrid {
   int _of(int v) => v >= 0 ? v ~/ _size : -((-v - 1) ~/ _size) - 1;
   static int _cell(int cx, int cy) => (cx + 1048576) * 4194304 + (cy + 1048576);
 
-  bool anyWithin(Position p, int radius) {
+  /// Whether a position lies within [radius] of [p] (positions keyed in
+  /// [except] do not count).
+  bool anyWithin(Position p, int radius, {Set<int>? except}) {
     if (radius < 0) return false;
     final x0 = _of(p.x - radius), x1 = _of(p.x + radius);
     final y0 = _of(p.y - radius), y1 = _of(p.y + radius);
@@ -753,7 +816,10 @@ class _NearGrid {
         final list = _cells[_cell(cx, cy)];
         if (list == null) continue;
         for (final e in list) {
-          if ((e.x - p.x).abs() + (e.y - p.y).abs() <= radius) return true;
+          if ((e.x - p.x).abs() + (e.y - p.y).abs() <= radius &&
+              (except == null || !except.contains(_cell(e.x, e.y)))) {
+            return true;
+          }
         }
       }
     }
