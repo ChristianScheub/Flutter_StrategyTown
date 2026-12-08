@@ -10,7 +10,6 @@ import 'ai_plan.dart';
 import 'ai_view.dart';
 import 'front_builder.dart';
 import 'map_scan.dart';
-import 'rule_based_agent.dart';
 
 /// Army, commanders (barracks) and architects (towers): defend, attack or
 /// hold depending on the phase.
@@ -22,7 +21,7 @@ class MilitaryModule {
   MilitaryModule(this.s, this.mem, this.plan);
 
   void run() {
-    RuleBasedAgent.timed('m.front', () => FrontBuilder(s, plan, skip: mem.homeBusy).run());
+    FrontBuilder(s, plan, skip: mem.homeBusy).run();
     final view = _view();
     // Commanders defend too when the city is under threat.
     final ids = [
@@ -33,16 +32,16 @@ class MilitaryModule {
     switch (plan.phase) {
       case AiPhase.defend:
         for (final id in ids) {
-          RuleBasedAgent.timed('m._defend', () => _defend(id));
+          _defend(id);
         }
       case AiPhase.attack:
       case AiPhase.found: // no city left: use the army to win one back
         for (final id in ids) {
-          RuleBasedAgent.timed('m._attack', () => _attack(id));
+          _attack(id);
         }
       default:
         for (final id in ids) {
-          RuleBasedAgent.timed('m._hold', () => _hold(id));
+          _hold(id);
         }
     }
   }
@@ -75,8 +74,8 @@ class MilitaryModule {
     if (unit == null || !unit.canAct) return;
     final v = _view();
     if (_retreatIfWeak(unit, v)) return;
-    final threats = RuleBasedAgent.timed('m.d.threats', () => v.threatsNear()).where((e) => CombatSystem.canHit(unit, e)).toList();
-    if (RuleBasedAgent.timed('m.d.engage', () => _engage(unit, threats, const []))) return;
+    final threats = v.threatsNear().where((e) => CombatSystem.canHit(unit, e)).toList();
+    if (_engage(unit, threats, const [])) return;
     // Standing opposite a weaker army: shoot at whatever is in reach.
     final others = v.visibleEnemyUnits.where((u) => u.isCombatUnit).toList();
     if (others.isNotEmpty &&
@@ -121,11 +120,10 @@ class MilitaryModule {
     final v = _view();
     if (_retreatIfWeak(unit, v)) return;
     final scan = _advanceScan(v);
-    RuleBasedAgent.timed('m.a.view', () => v.enemyBuildings.length + v.enemyUnits.length);
     // Already inside tower reach with too small an army: pull back first.
     if (plan.avoidTowers && _leaveTowerRange(unit, v)) return;
     final owner = plan.targetOwner;
-    final target = RuleBasedAgent.timed('m.a.target', () => owner == null ? null : v.attackTargetOf(owner, unit.position));
+    final target = owner == null ? null : v.attackTargetOf(owner, unit.position);
     // With a wall in the way the whole army works on one breach instead of
     // chipping at random walls.
     final breach = plan.breachId == null
@@ -134,7 +132,7 @@ class MilitaryModule {
     final buildings = breach == null
         ? v.enemyBuildings
         : [...v.enemyBuildings.where((b) => b is! Wall), breach];
-    if (RuleBasedAgent.timed('m.a.engage', () => _engage(unit, v.enemyUnits, buildings, scan: scan))) return;
+    if (_engage(unit, v.enemyUnits, buildings, scan: scan)) return;
     final goal = breach?.position ?? target;
     if (goal != null) {
       // A building is taken by walking in (or by melee), so head for the
@@ -143,8 +141,8 @@ class MilitaryModule {
       final range = (onlyBuilding && breach == null)
           ? 0
           : (unit.combatCapability?.attackRange ?? 1);
-      final step = RuleBasedAgent.timed('m.a.stepToAttack', () => scan.stepToAttack(unit, goal, range));
-      if (step != null) RuleBasedAgent.timed('m.a.move', () => s.move(unit.id, step));
+      final step = scan.stepToAttack(unit, goal, range);
+      if (step != null) s.move(unit.id, step);
     }
   }
 
