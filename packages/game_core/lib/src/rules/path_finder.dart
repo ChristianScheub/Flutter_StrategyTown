@@ -280,10 +280,12 @@ class _Context {
     // One war check per owner, not per unit and building.
     final war = <String, bool>{};
     bool atWar(String other) => war[other] ??= DiplomacyRules.atWar(state, unit.ownerID, other);
+    // Every passenger once, instead of a look through all cargo per unit.
+    final aboard = {for (final ids in state.cargo.values) ...ids};
     for (final u in state.units) {
       // Aircraft only block aircraft, everything else blocks its own layer.
       if (atWar(u.ownerID) &&
-          !state.isEmbarked(u.id) &&
+          !aboard.contains(u.id) &&
           u.isAir == unit.isAir) {
         hostileUnits.add(PathFinder._key(u.position.x, u.position.y));
       }
