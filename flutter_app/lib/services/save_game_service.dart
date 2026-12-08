@@ -103,4 +103,24 @@ class SaveGameService {
       return false;
     }
   }
+
+  static const String _recordingPrefix = 'game_recording_';
+
+  /// Keeps a recording (see GameRecorder) in the browser's storage. False if it
+  /// is too large for it.
+  static Future<bool> saveRecording(String text) async {
+    if (text.length > 4 * 1024 * 1024) return false;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      // Only the latest three are kept.
+      final keys = prefs.getKeys().where((k) => k.startsWith(_recordingPrefix)).toList()..sort();
+      for (final old in keys.length >= 3 ? keys.take(keys.length - 2) : const <String>[]) {
+        await prefs.remove(old);
+      }
+      return prefs.setString('$_recordingPrefix${DateTime.now().millisecondsSinceEpoch}', text);
+    } catch (e) {
+      print('Error saving recording: $e');
+      return false;
+    }
+  }
 }
