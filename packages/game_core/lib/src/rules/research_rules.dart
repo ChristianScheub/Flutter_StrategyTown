@@ -3,6 +3,7 @@ import '../models/game/game_state.dart';
 import '../models/research/player_research.dart';
 import '../models/research/technology.dart';
 import '../models/resource/resource.dart';
+import '../models/buildings/building_abilities.dart';
 import '../models/buildings/wall.dart';
 import '../models/units/unit.dart';
 import 'action_result.dart';
@@ -25,6 +26,23 @@ class ResearchRules {
   static double defenceBonus(GameState state, String playerId, UnitType type,
           {TechTree tree = TechTree.standard}) =>
       ResearchRules._done0(state, playerId, tree).fold(0.0, (sum, t) => sum + (t.defenceBonus[type] ?? 0));
+
+  /// What [unit] costs when trained in [trainer] after research discounts
+  /// (barracks units get cheaper with a standing army).
+  static Map<ResourceType, int> trainingCost(
+      GameState state, String playerId, UnitTrainer trainer, UnitType unit,
+      {TechTree tree = TechTree.standard}) {
+    final base = trainer.getTrainingCost(unit);
+    if (trainer is! Building || (trainer as Building).type != BuildingType.barracks) return base;
+    final discount =
+        _done0(state, playerId, tree).fold(0.0, (sum, t) => sum + t.trainDiscount).clamp(0.0, 0.8);
+    return base.map((k, v) => MapEntry(k, (v * (1 - discount)).round()));
+  }
+
+  /// Whether wounded units of [playerId] recover a little everywhere.
+  static bool healsAnywhere(GameState state, String playerId,
+          {TechTree tree = TechTree.standard}) =>
+      _done0(state, playerId, tree).any((t) => t.healAnywhere);
 
   /// Range added to the player's towers.
   static int towerRangeBonus(GameState state, String playerId,
@@ -112,7 +130,11 @@ class ResearchRules {
       YieldKind.minerals => BuildingType.masonsLodge,
     };
     final count = state.buildings.where((b) => b.ownerID == playerId && b.type == building).length;
-    return m + 0.15 * (count > 3 ? 3 : count);
+    var perBuilding = 0.15;
+    for (final t in _done0(state, playerId, tree)) {
+      perBuilding += t.bonusBuildingBoost[kind] ?? 0;
+    }
+    return m + perBuilding * (count > 3 ? 3 : count);
   }
 
   /// Share of maximum health that [playerId]'s units recover per round.

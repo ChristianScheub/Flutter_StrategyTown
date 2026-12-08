@@ -27,6 +27,8 @@ ActionResult _apply(GameState state, GameCommand command) {
     UpgradeBuilding c => BuildRules.upgradeBuilding(state, c.playerId, c.buildingId),
     RepairWall c => BuildRules.repairWall(state, c.playerId, c.buildingId),
     Attack c => CombatRules.attack(state, c.playerId, c.unitId, c.target),
+    Exchange c =>
+      TradeRules.exchange(state, c.playerId, c.marketId, c.from, c.to, c.amount),
     StartResearch c =>
       ResearchRules.startResearch(state, c.playerId, c.universityId, c.techId),
   };

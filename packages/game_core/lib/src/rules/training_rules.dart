@@ -23,7 +23,7 @@ class TrainingRules {
     if (!ResearchRules.canTrain(state, playerId, unitType)) {
       return ActionResult.fail(state, ActionError.notResearched);
     }
-    final cost = trainer.getTrainingCost(unitType);
+    final cost = ResearchRules.trainingCost(state, playerId, trainer, unitType);
     final resources = state.getPlayerResources(playerId);
     for (final entry in cost.entries) {
       if (entry.value > 0 && !resources.hasEnough(entry.key, entry.value)) {

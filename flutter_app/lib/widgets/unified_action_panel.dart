@@ -21,6 +21,7 @@ class ActionPanel extends StatelessWidget {
   final VoidCallback onRepairWall;
   final void Function(BuildingType type) onBuildSpecial;
   final void Function(String techId) onStartResearch;
+  final void Function(String marketId, ResourceType from, ResourceType to, int amount) onExchange;
   final VoidCallback onJumpToFirstSettler;   // New callback for settler navigation
 
   const ActionPanel({
@@ -44,6 +45,7 @@ class ActionPanel extends StatelessWidget {
     required this.onRepairWall,
     required this.onBuildSpecial,
     required this.onStartResearch,
+    required this.onExchange,
     required this.onJumpToFirstSettler,   // New callback for settler navigation
   });
 
@@ -126,6 +128,10 @@ class ActionPanel extends StatelessWidget {
           return 'Building: Mill';
         case BuildingType.masonsLodge:
           return "Building: Mason's Lodge";
+        case BuildingType.market:
+          return 'Building: Market';
+        case BuildingType.fortress:
+          return 'Building: Fortress';
       }
     } else {
       return 'Actions';
@@ -346,6 +352,8 @@ class ActionPanel extends StatelessWidget {
         BuildingType.sawmill,
         BuildingType.mill,
         BuildingType.masonsLodge,
+        BuildingType.market,
+        BuildingType.fortress,
       ]) {
         if (!builderUnit.canBuild(type, tile)) continue;
         if (type == BuildingType.library && hasLibrary) continue;
@@ -412,6 +420,9 @@ class ActionPanel extends StatelessWidget {
     if (building.type == BuildingType.university) {
       return _buildUniversityPanel(context, building);
     }
+    if (building.type == BuildingType.market) {
+      return _buildMarketPanel(context, building);
+    }
 
     if (building.type == BuildingType.cityCenter) {
       final cityCenter = building as CityCenter;
@@ -471,8 +482,9 @@ class ActionPanel extends StatelessWidget {
           ),
         ],
       );
-    } else if (building.type == BuildingType.barracks) {
-      final barracks = building as Barracks;
+    } else if (building.type == BuildingType.barracks ||
+        building.type == BuildingType.fortress) {
+      final barracks = building as UnitTrainer;
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -481,7 +493,7 @@ class ActionPanel extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                'Barracks Level: ${building.level}',
+                '${building.type == BuildingType.fortress ? 'Fortress' : 'Barracks'} Level: ${building.level}',
                 style: Theme.of(context).textTheme.titleSmall,
               ),
               _buildUpgradeButton(context, building),
@@ -497,10 +509,11 @@ class ActionPanel extends StatelessWidget {
             spacing: 8,
             runSpacing: 8,
             children: barracks.trainableUnits
-                .where((t) => ResearchRules.canTrain(gameState, barracks.ownerID, t))
+                .where((t) => ResearchRules.canTrain(gameState, building.ownerID, t))
                 .map((unitType) {
               // Get costs
-              final costs = barracks.getUnitCosts(unitType);
+              final costs = ResearchRules.trainingCost(
+                  gameState, building.ownerID, barracks, unitType);
               final costLabel = costs.entries
                   .where((e) => e.value > 0)
                   .map((e) => '${e.value} ${_getResourceEmoji(e.key)}')
@@ -711,6 +724,41 @@ class ActionPanel extends StatelessWidget {
   bool _playerHasSettlers(String playerId) {
     return gameState.units.any(
       (unit) => unit.ownerID == playerId && unit is SettlerCapable
+    );
+  }
+
+  /// The market: exchange resources, two given for one received.
+  Widget _buildMarketPanel(BuildContext context, Building market) {
+    final isOwner = market.ownerID == gameState.currentPlayerId;
+    final res = gameState.getPlayerResources(market.ownerID);
+    const types = [ResourceType.wood, ResourceType.stone, ResourceType.iron, ResourceType.food];
+    const give = 100;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('⚖️ Market: give $give, get ${give ~/ 2}',
+            style: Theme.of(context).textTheme.titleSmall),
+        const SizedBox(height: 6),
+        if (!isOwner)
+          const Text('Not your market.')
+        else
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              for (final from in types)
+                for (final to in types)
+                  if (from != to)
+                    ElevatedButton(
+                      onPressed: res.hasEnough(from, give)
+                          ? () => onExchange(market.id, from, to, give)
+                          : null,
+                      child: Text('$give ${_getResourceEmoji(from)} → ${give ~/ 2} ${_getResourceEmoji(to)}',
+                          style: const TextStyle(fontSize: 12)),
+                    ),
+            ],
+          ),
+      ],
     );
   }
 
@@ -1139,6 +1187,14 @@ class ActionPanel extends StatelessWidget {
         return 'Mercenary';
       case UnitType.ram:
         return 'Battering Ram';
+      case UnitType.musketeer:
+        return 'Musketeer';
+      case UnitType.dragoon:
+        return 'Dragoon';
+      case UnitType.cannon:
+        return 'Cannon';
+      case UnitType.tank:
+        return 'Tank';
       case UnitType.architect:
         return 'Architect';
       case UnitType.virtualTower:
@@ -1170,6 +1226,14 @@ class ActionPanel extends StatelessWidget {
         return '🗡️';
       case UnitType.ram:
         return '🐏';
+      case UnitType.musketeer:
+        return '🔫';
+      case UnitType.dragoon:
+        return '🏇';
+      case UnitType.cannon:
+        return '💣';
+      case UnitType.tank:
+        return '🛡️';
       case UnitType.architect:
         return '👷';
       case UnitType.virtualTower:
@@ -1205,6 +1269,10 @@ class ActionPanel extends StatelessWidget {
         return 'Mill';
       case BuildingType.masonsLodge:
         return "Mason's Lodge";
+      case BuildingType.market:
+        return 'Market';
+      case BuildingType.fortress:
+        return 'Fortress';
     }
   }
 
@@ -1236,6 +1304,10 @@ class ActionPanel extends StatelessWidget {
         return '🌬️';
       case BuildingType.masonsLodge:
         return '🧱';
+      case BuildingType.market:
+        return '⚖️';
+      case BuildingType.fortress:
+        return '🏯';
     }
   }
 

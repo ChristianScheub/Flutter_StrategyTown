@@ -1,3 +1,4 @@
+import 'package:game_core/src/models/resource/resource.dart';
 import 'package:riverpod/riverpod.dart';
 import 'package:game_core/src/commands/commands.dart';
 import 'package:game_core/src/rules/rules.dart';
@@ -170,6 +171,9 @@ class GameController {
   /// Difficulty of the AI players: 'easy', 'normal' or 'hard'.
   String get aiDifficulty => _gameActionService.aiDifficulty;
   bool setAiDifficulty(String name) => _gameActionService.setAiDifficulty(name);
+
+  bool exchange(String marketId, ResourceType from, ResourceType to, int amount) =>
+      _ref.read(gameStateProvider.notifier).exchange(marketId, from, to, amount).ok;
 
   bool startResearchAt(String universityId, String techId) =>
       _ref.read(gameStateProvider.notifier).startResearchAt(universityId, techId).ok;

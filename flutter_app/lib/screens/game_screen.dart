@@ -497,6 +497,9 @@ class _GameScreenState extends ConsumerState<GameScreen> {
               onBuildSpecial: (type) {
                 ref.read(gameControllerProvider).buildSelected(type);
               },
+              onExchange: (marketId, from, to, amount) {
+                ref.read(gameControllerProvider).exchange(marketId, from, to, amount);
+              },
               onStartResearch: (techId) {
                 ref.read(gameControllerProvider).startResearch(techId);
               },

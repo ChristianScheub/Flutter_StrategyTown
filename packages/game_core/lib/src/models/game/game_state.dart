@@ -7,6 +7,8 @@ import '../buildings/farm.dart';
 import '../buildings/lumber_camp.dart';
 import '../buildings/mine.dart';
 import '../buildings/library.dart';
+import '../buildings/fortress.dart';
+import '../buildings/market.dart';
 import '../buildings/masons_lodge.dart';
 import '../buildings/mill.dart';
 import '../buildings/sawmill.dart';
@@ -266,7 +268,8 @@ class GameState extends Equatable {
     // Reset unit actions
     // Wounded units recover next to their cities, then get their actions back.
     final newUnits = HealingRules.heal(_resetUnitActions(), buildings,
-        fractionFor: (owner) => ResearchRules.healFraction(this, owner));
+        fractionFor: (owner) => ResearchRules.healFraction(this, owner),
+        healsAnywhere: (owner) => ResearchRules.healsAnywhere(this, owner));
 
     // Research moves on a round; without a library knowledge is lost.
     newState = ResearchRules.advance(newState);
@@ -346,6 +349,10 @@ class GameState extends Equatable {
         return Mill.create(position, ownerID: ownerID);
       case BuildingType.masonsLodge:
         return MasonsLodge.create(position, ownerID: ownerID);
+      case BuildingType.market:
+        return Market.create(position, ownerID: ownerID);
+      case BuildingType.fortress:
+        return Fortress.create(position, ownerID: ownerID);
     }
   }
 
@@ -589,6 +596,12 @@ class GameState extends Equatable {
             .copyWith(id: id, level: level);
       case BuildingType.masonsLodge:
         return MasonsLodge.create(position, ownerID: ownerID)
+            .copyWith(id: id, level: level);
+      case BuildingType.market:
+        return Market.create(position, ownerID: ownerID)
+            .copyWith(id: id, level: level);
+      case BuildingType.fortress:
+        return Fortress.create(position, ownerID: ownerID)
             .copyWith(id: id, level: level);
     }
   }

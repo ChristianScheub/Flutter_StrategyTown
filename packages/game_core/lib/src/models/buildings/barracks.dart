@@ -30,6 +30,23 @@ class Barracks extends Building implements UnitTrainer, DefensiveStructure {
       ResourceType.wood: 100,
       ResourceType.iron: 40,
     },
+    UnitType.musketeer: {
+      ResourceType.food: 130,
+      ResourceType.iron: 40,
+    },
+    UnitType.dragoon: {
+      ResourceType.food: 140,
+      ResourceType.iron: 50,
+    },
+    UnitType.cannon: {
+      ResourceType.food: 120,
+      ResourceType.wood: 120,
+      ResourceType.iron: 90,
+    },
+    UnitType.tank: {
+      ResourceType.food: 200,
+      ResourceType.iron: 160,
+    },
   };
   
   Barracks({
@@ -131,6 +148,10 @@ class Barracks extends Building implements UnitTrainer, DefensiveStructure {
     UnitType.soldierTroop,
     UnitType.rider, // needs horseback riding
     UnitType.ram, // needs siege engineering
+    UnitType.musketeer, // needs gunpowder
+    UnitType.dragoon, // needs cavalry tactics
+    UnitType.cannon, // needs artillery
+    UnitType.tank, // needs the combustion engine
     if (level >= 3) UnitType.knight, // Unlock knight at level 3
   ];
 

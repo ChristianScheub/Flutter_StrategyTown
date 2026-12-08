@@ -40,7 +40,15 @@ class TurnService extends BaseGameService {
   GameState _processTowerAttacks(GameState current) {
     var updated = current;
     for (final building in current.buildings) {
-      if (building.type == BuildingType.defensiveTower) {
+      if (building.type == BuildingType.fortress) {
+        // A fortress fires like a tower of its level.
+        final before = updated;
+        final tower = DefensiveTower.create(building.position, ownerID: building.ownerID)
+            .copyWith(level: building.level);
+        updated = tower.performAutoAttack(updated,
+            rangeBonus: ResearchRules.towerRangeBonus(updated, building.ownerID));
+        GameEventLog.recordChanges(before, updated, 'fortress ${building.ownerID} L${building.level}');
+      } else if (building.type == BuildingType.defensiveTower) {
         final before = updated;
         updated = (building as DefensiveTower).performAutoAttack(updated,
             rangeBonus: ResearchRules.towerRangeBonus(updated, building.ownerID));

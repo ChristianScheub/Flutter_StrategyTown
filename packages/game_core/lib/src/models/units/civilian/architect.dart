@@ -55,6 +55,8 @@ class Architect extends CivilianUnit implements BuilderUnit {
           BuildingType.sawmill,
           BuildingType.mill,
           BuildingType.masonsLodge,
+          BuildingType.market,
+          BuildingType.fortress,
         ],
         actionCosts: {
           BuildingType.defensiveTower: 2,
@@ -64,6 +66,8 @@ class Architect extends CivilianUnit implements BuilderUnit {
           BuildingType.sawmill: 2,
           BuildingType.mill: 2,
           BuildingType.masonsLodge: 2,
+          BuildingType.market: 2,
+          BuildingType.fortress: 2,
         },
       ),
     );

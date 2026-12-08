@@ -2,7 +2,9 @@ import '../models/buildings/barracks.dart';
 import '../models/buildings/building.dart';
 import '../models/buildings/defensive_tower.dart';
 import '../models/buildings/farm.dart';
+import '../models/buildings/fortress.dart';
 import '../models/buildings/library.dart';
+import '../models/buildings/market.dart';
 import '../models/buildings/masons_lodge.dart';
 import '../models/buildings/mill.dart';
 import '../models/buildings/sawmill.dart';
@@ -102,6 +104,16 @@ final Map<BuildingType, _BuildSpec> _buildSpecs = {
     unitMatches: (u) => u is Architect,
     actionCost: (u) => (u as Architect).getBuildActionCost(BuildingType.masonsLodge),
     create: (p, o, _) => MasonsLodge.create(p, ownerID: o),
+  ),
+  BuildingType.market: _BuildSpec(
+    unitMatches: (u) => u is Architect,
+    actionCost: (u) => (u as Architect).getBuildActionCost(BuildingType.market),
+    create: (p, o, _) => Market.create(p, ownerID: o),
+  ),
+  BuildingType.fortress: _BuildSpec(
+    unitMatches: (u) => u is Architect,
+    actionCost: (u) => (u as Architect).getBuildActionCost(BuildingType.fortress),
+    create: (p, o, _) => Fortress.create(p, ownerID: o),
   ),
 };
 

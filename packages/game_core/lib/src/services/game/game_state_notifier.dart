@@ -1,5 +1,6 @@
 import 'package:game_core/src/agents/rule_based/ai_profile.dart';
 import 'package:riverpod/riverpod.dart';
+import 'package:game_core/src/models/resource/resource.dart';
 import 'package:game_core/src/models/game/game_state.dart';
 import 'package:game_core/src/models/map/position.dart';
 import 'package:game_core/src/models/buildings/building.dart';
@@ -115,6 +116,9 @@ class GameStateNotifier extends StateNotifier<GameState> {
   /// Starts [techId] at a given university (used by the research tree screen).
   ActionResult startResearchAt(String universityId, String techId) =>
       dispatch(StartResearch(state.currentPlayerId, universityId, techId));
+  /// Exchanges resources at one of my markets (2:1).
+  ActionResult exchange(String marketId, ResourceType from, ResourceType to, int amount) =>
+      dispatch(Exchange(state.currentPlayerId, marketId, from, to, amount));
   ActionResult startResearch(String techId) => _buildingService.startResearch(techId);
 
   ActionResult buildFarm() => _buildingService.buildWithSelectedUnit(BuildingType.farm);

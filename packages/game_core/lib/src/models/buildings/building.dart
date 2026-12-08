@@ -7,7 +7,9 @@ import 'defensive_tower.dart';
 import 'farm.dart';
 import 'lumber_camp.dart';
 import 'mine.dart';
+import 'fortress.dart';
 import 'library.dart';
+import 'market.dart';
 import 'masons_lodge.dart';
 import 'mill.dart';
 import 'sawmill.dart';
@@ -28,6 +30,8 @@ enum BuildingType {
   sawmill,
   mill,
   masonsLodge,
+  market,
+  fortress,
   wall,
 }
 
@@ -90,6 +94,15 @@ const Map<BuildingType, Map<ResourceType, int>> baseBuildingCosts = {
     ResourceType.stone: 60,
     ResourceType.iron: 10,
   },
+  BuildingType.market: {
+    ResourceType.wood: 120,
+    ResourceType.stone: 60,
+  },
+  BuildingType.fortress: {
+    ResourceType.wood: 150,
+    ResourceType.stone: 250,
+    ResourceType.iron: 80,
+  },
 };
 
 /// Buildings that can only be built once the technology is researched.
@@ -97,6 +110,8 @@ const Map<BuildingType, String> buildingRequiresTech = {
   BuildingType.sawmill: 'sawmilling',
   BuildingType.mill: 'milling',
   BuildingType.masonsLodge: 'quarrying',
+  BuildingType.market: 'trade',
+  BuildingType.fortress: 'fortification',
 };
 
 /// Basis-Upgrade-Faktoren für alle Gebäude
@@ -114,6 +129,8 @@ const Map<BuildingType, double> baseUpgradeFactors = {
   BuildingType.sawmill: 1.4,
   BuildingType.mill: 1.4,
   BuildingType.masonsLodge: 1.4,
+  BuildingType.market: 1.4,
+  BuildingType.fortress: 1.5,
 };
 
 /// Zentrale Produktionswerte für Gebäude
@@ -272,6 +289,10 @@ abstract class Building extends Equatable {
         return '🌬️';
       case BuildingType.masonsLodge:
         return '🧱';
+      case BuildingType.market:
+        return '⚖️';
+      case BuildingType.fortress:
+        return '🏯';
     }
   }
 
@@ -304,6 +325,10 @@ abstract class Building extends Equatable {
         return Mill.create(position, ownerID: ownerID);
       case BuildingType.masonsLodge:
         return MasonsLodge.create(position, ownerID: ownerID);
+      case BuildingType.market:
+        return Market.create(position, ownerID: ownerID);
+      case BuildingType.fortress:
+        return Fortress.create(position, ownerID: ownerID);
     }
   }
 

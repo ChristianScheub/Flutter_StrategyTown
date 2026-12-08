@@ -12,21 +12,26 @@ class HealingRules {
   static const int minHeal = 5;
 
   static List<Unit> heal(List<Unit> units, List<Building> buildings,
-      {double Function(String owner)? fractionFor}) {
+      {double Function(String owner)? fractionFor, bool Function(String owner)? healsAnywhere}) {
     final homes = buildings
         .where((b) => b.type == BuildingType.cityCenter || b.type == BuildingType.barracks)
         .toList();
-    return units.map((u) => _healed(u, homes, fractionFor?.call(u.ownerID) ?? healFraction)).toList();
+    return units
+        .map((u) => _healed(u, homes, fractionFor?.call(u.ownerID) ?? healFraction,
+            healsAnywhere?.call(u.ownerID) ?? false))
+        .toList();
   }
 
-  static Unit _healed(Unit unit, List<Building> homes, double fraction) {
+  static Unit _healed(Unit unit, List<Building> homes, double fraction, bool anywhere) {
     if (unit.currentHealth >= unit.maxHealth) return unit;
     final inCare = homes.any((b) =>
         b.ownerID == unit.ownerID &&
         (b.type == BuildingType.cityCenter || unit.isCombatUnit) &&
         b.position.manhattanDistance(unit.position) <= 1);
-    if (!inCare) return unit;
-    final amount = (unit.maxHealth * fraction).round().clamp(minHeal, unit.maxHealth);
+    if (!inCare && !anywhere) return unit;
+    // Away from home a unit recovers a quarter of the normal rate.
+    final rate = inCare ? fraction : fraction / 4;
+    final amount = (unit.maxHealth * rate).round().clamp(minHeal, unit.maxHealth);
     final health = (unit.currentHealth + amount).clamp(0, unit.maxHealth);
     return unit.combatCapability != null
         ? unit.copyWith(combatCapability: unit.combatCapability!.copyWith(currentHealth: health))

@@ -30,7 +30,7 @@ class CombatRules {
     if (hostileUnitAt(state, attacker.ownerID, target) != null) return true;
     final building = hostileBuildingAt(state, attacker.ownerID, target);
     return building != null &&
-        (building is Wall || attacker.type == UnitType.ram || !_isRanged(attacker));
+        (building is Wall || attacker.isSiege || !_isRanged(attacker));
   }
 
   /// Units that fight from a distance (archers) cannot capture buildings, so
@@ -60,10 +60,10 @@ class CombatRules {
     } else {
       final building = hostileBuildingAt(state, playerId, target);
       if (building == null) return ActionResult.fail(state, ActionError.nothingToAttack);
-      if (building is! Wall && unit.type != UnitType.ram && _isRanged(unit)) {
+      if (building is! Wall && !unit.isSiege && _isRanged(unit)) {
         return ActionResult.fail(state, ActionError.cannotCaptureAtRange);
       }
-      next = unit.type == UnitType.ram
+      next = unit.isSiege
           ? _ramBuilding(state, unit, building)
           : building is Wall
               ? _damageWall(state, unit, building)

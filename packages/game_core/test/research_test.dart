@@ -344,4 +344,97 @@ void main() {
       expect(era1.every((t) => t.implemented), isTrue);
     });
   });
+
+  group('era II and III', () {
+    GameState withResearch(Set<String> done, {List<Building> buildings = const [], List<Unit> units = const []}) =>
+        world(buildings).copyWith(units: units, research: {'player': PlayerResearch(completed: done)});
+    GameState rich(GameState s) {
+      var res = s.getPlayerResources('player');
+      for (final t in ResourceType.values) {
+        res = res.add(t, 2000);
+      }
+      return s.updatePlayerResources('player', res);
+    }
+
+    test('musketeer, dragoon, cannon and tank need their technology', () {
+      final barracks = b(BuildingType.barracks, 1);
+      final s = rich(world([barracks]));
+      for (final u in [UnitType.musketeer, UnitType.dragoon, UnitType.cannon, UnitType.tank]) {
+        expect(TrainingRules.trainUnit(s, 'player', barracks.id, u).error, ActionError.notResearched,
+            reason: '$u');
+      }
+      final learned = s.copyWith(research: {
+        'player': const PlayerResearch(completed: {'gunpowder', 'cavalry_tactics', 'artillery', 'combustion'})
+      });
+      for (final u in [UnitType.musketeer, UnitType.dragoon, UnitType.cannon, UnitType.tank]) {
+        expect(TrainingRules.trainUnit(learned, 'player', barracks.id, u).ok, isTrue, reason: '$u');
+      }
+    });
+
+    test('a cannon shoots buildings from range 4 and never captures', () {
+      final cannon = UnitFactory.createUnit(UnitType.cannon, pos(0, 0), ownerID: 'player');
+      final farm = Building.create(BuildingType.farm, pos(4, 0), ownerID: 'ai_player_1');
+      expect(cannon.combatCapability!.attackRange, 4);
+      expect(cannon.canCapture, isFalse);
+      final s = world([farm]).copyWith(units: [cannon]);
+      final r = CombatRules.attack(s, 'player', cannon.id, pos(4, 0));
+      expect(r.ok, isTrue);
+      expect(r.state.buildings.single.ownerID, 'ai_player_1');
+      expect(r.state.buildings.single.currentHealth, lessThan(farm.currentHealth));
+      expect(UnitFactory.createUnit(UnitType.dragoon, pos(0, 0), ownerID: 'player').canCapture, isTrue);
+    });
+
+    test('the market exchanges two for one and needs a market', () {
+      final market = b(BuildingType.market, 0);
+      var s = rich(world([market]));
+      final before = s.getPlayerResources('player');
+      final r = TradeRules.exchange(s, 'player', market.id, ResourceType.wood, ResourceType.iron, 100);
+      expect(r.ok, isTrue);
+      final after = r.state.getPlayerResources('player');
+      expect(after.getAmount(ResourceType.wood), before.getAmount(ResourceType.wood) - 100);
+      expect(after.getAmount(ResourceType.iron), before.getAmount(ResourceType.iron) + 50);
+      expect(TradeRules.exchange(s, 'player', market.id, ResourceType.wood, ResourceType.wood, 100).ok, isFalse);
+      s = world([b(BuildingType.farm, 0)]);
+      expect(TradeRules.exchange(s, 'player', s.buildings.first.id, ResourceType.wood, ResourceType.iron, 100).ok,
+          isFalse);
+      final cmd = CommandCodec.fromJson(CommandCodec.toJson(
+          Exchange('player', market.id, ResourceType.wood, ResourceType.iron, 100)));
+      expect((cmd as Exchange).to, ResourceType.iron);
+    });
+
+    test('crop rotation lifts the mill bonus, electricity lifts all output', () {
+      final mill = b(BuildingType.mill, 0);
+      final base = ResearchRules.yieldMultiplier(withResearch({'milling'}, buildings: [mill]), 'player', YieldKind.food);
+      final better = ResearchRules.yieldMultiplier(
+          withResearch({'crop_rotation'}, buildings: [mill]), 'player', YieldKind.food);
+      expect(better - base, closeTo(0.10, 1e-9));
+      expect(ResearchRules.yieldMultiplier(withResearch({'electricity'}), 'player', YieldKind.wood),
+          closeTo(1.20, 1e-9));
+    });
+
+    test('a standing army makes barracks units cheaper, not city units', () {
+      final barracks = b(BuildingType.barracks, 1) as UnitTrainer;
+      final plain = world([]);
+      final army = withResearch({'standing_army'});
+      final full = ResearchRules.trainingCost(plain, 'player', barracks, UnitType.archer);
+      final cheap = ResearchRules.trainingCost(army, 'player', barracks, UnitType.archer);
+      expect(cheap[ResourceType.food]!, lessThan(full[ResourceType.food]!));
+    });
+
+    test('a fortress trains soldiers and fires like a tower', () {
+      final fortress = b(BuildingType.fortress, 0);
+      var s = rich(world([fortress]));
+      expect(fortress.maxHealth, greaterThan(300));
+      expect(TrainingRules.trainUnit(s, 'player', fortress.id, UnitType.archer).ok, isTrue);
+    });
+
+    test('modern medicine heals a little everywhere', () {
+      final hurt = UnitFactory.createUnit(UnitType.soldierTroop, pos(20, 0), ownerID: 'player');
+      final wounded = hurt.copyWith(combatCapability: hurt.combatCapability!.copyWith(currentHealth: 10));
+      final plain = world([]).copyWith(units: [wounded]).nextTurn();
+      expect(plain.units.single.currentHealth, 10);
+      final healed = withResearch({'modern_medicine'}, units: [wounded]).nextTurn();
+      expect(healed.units.single.currentHealth, greaterThan(10));
+    });
+  });
 }

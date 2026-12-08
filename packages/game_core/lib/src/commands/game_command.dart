@@ -1,5 +1,6 @@
 import '../models/buildings/building.dart';
 import '../models/map/position.dart';
+import '../models/resource/resource.dart';
 import '../models/units/unit.dart';
 
 /// Something a player wants to do. Commands are plain data: the UI, the REST
@@ -92,4 +93,15 @@ class StartResearch extends GameCommand {
   const StartResearch(super.playerId, this.universityId, this.techId);
   @override
   String get type => 'startResearch';
+}
+
+/// Exchanges [amount] of [from] for [to] at a market (2:1).
+class Exchange extends GameCommand {
+  final String marketId;
+  final ResourceType from;
+  final ResourceType to;
+  final int amount;
+  const Exchange(super.playerId, this.marketId, this.from, this.to, this.amount);
+  @override
+  String get type => 'exchange';
 }

@@ -1,5 +1,6 @@
 import '../models/buildings/building.dart';
 import '../models/map/position.dart';
+import '../models/resource/resource.dart';
 import '../models/units/unit.dart';
 import 'game_command.dart';
 
@@ -33,6 +34,12 @@ class CommandCodec {
           UpgradeBuilding() => {'buildingId': c.buildingId},
           RepairWall() => {'buildingId': c.buildingId},
           Attack() => {'unitId': c.unitId, 'x': c.target.x, 'y': c.target.y},
+          Exchange() => {
+              'marketId': c.marketId,
+              'from': c.from.name,
+              'to': c.to.name,
+              'amount': c.amount,
+            },
           StartResearch() => {'universityId': c.universityId, 'techId': c.techId},
         },
       };
@@ -53,6 +60,12 @@ class CommandCodec {
       'upgradeBuilding' => UpgradeBuilding(player, _string(json, 'buildingId')),
       'repairWall' => RepairWall(player, _string(json, 'buildingId')),
       'attack' => Attack(player, _string(json, 'unitId'), _position(json)),
+      'exchange' => Exchange(
+          player,
+          _string(json, 'marketId'),
+          _enum(ResourceType.values, json, 'from'),
+          _enum(ResourceType.values, json, 'to'),
+          json['amount'] is int ? json['amount'] as int : throw const CommandParseException('Missing or invalid "amount"')),
       'startResearch' =>
         StartResearch(player, _string(json, 'universityId'), _string(json, 'techId')),
       _ => throw CommandParseException('Unknown command type: $type'),

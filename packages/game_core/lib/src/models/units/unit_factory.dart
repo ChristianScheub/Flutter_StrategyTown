@@ -4,6 +4,10 @@ import 'military/archer.dart';
 import 'civilian/farmer.dart';
 import 'military/knight.dart';
 import 'military/mercenary.dart';
+import 'military/musketeer.dart';
+import 'military/dragoon.dart';
+import 'military/cannon.dart';
+import 'military/tank.dart';
 import 'military/ram.dart';
 import 'military/rider.dart';
 import 'civilian/lumberjack.dart';
@@ -45,6 +49,14 @@ class UnitFactory {
         return Mercenary.create(position, creationTurn: currentTurn, ownerID: ownerID);
       case UnitType.ram:
         return Ram.create(position, creationTurn: currentTurn, ownerID: ownerID);
+      case UnitType.musketeer:
+        return Musketeer.create(position, creationTurn: currentTurn, ownerID: ownerID);
+      case UnitType.dragoon:
+        return Dragoon.create(position, creationTurn: currentTurn, ownerID: ownerID);
+      case UnitType.cannon:
+        return Cannon.create(position, creationTurn: currentTurn, ownerID: ownerID);
+      case UnitType.tank:
+        return Tank.create(position, creationTurn: currentTurn, ownerID: ownerID);
       case UnitType.architect:
         return Architect.create(position, creationTurn: currentTurn, ownerID: ownerID);
       case UnitType.virtualTower:
@@ -78,6 +90,14 @@ class UnitFactory {
         return 60;
       case UnitType.ram:
         return 80;
+      case UnitType.musketeer:
+        return 130;
+      case UnitType.dragoon:
+        return 140;
+      case UnitType.cannon:
+        return 120;
+      case UnitType.tank:
+        return 200;
       case UnitType.architect:
         return 80;
       case UnitType.virtualTower:
@@ -94,7 +114,11 @@ class UnitFactory {
       UnitType.archer,
       UnitType.rider,
       UnitType.mercenary,
-      UnitType.ram
+      UnitType.ram,
+      UnitType.musketeer,
+      UnitType.dragoon,
+      UnitType.cannon,
+      UnitType.tank
     ].contains(type);
   }
   

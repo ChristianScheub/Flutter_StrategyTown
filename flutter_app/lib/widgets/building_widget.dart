@@ -108,6 +108,10 @@ class BuildingWidget extends StatelessWidget {
         baseColor = const Color(0xFFAED581);
       case BuildingType.masonsLodge:
         baseColor = const Color(0xFF78909C);
+      case BuildingType.market:
+        baseColor = const Color(0xFFFFB74D);
+      case BuildingType.fortress:
+        baseColor = const Color(0xFF37474F);
     }
     
     // Make enemy buildings darker to distinguish them

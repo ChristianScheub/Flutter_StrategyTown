@@ -55,6 +55,15 @@ class Technology {
   /// Cheaper upgrades for all buildings, e.g. 0.10 for 10% less.
   final double upgradeDiscount;
 
+  /// Extra output of each bonus building (mill, sawmill, mason's lodge).
+  final Map<YieldKind, double> bonusBuildingBoost;
+
+  /// Units trained in barracks cost this much less.
+  final double trainDiscount;
+
+  /// Wounded units recover a little everywhere, not only in cities.
+  final bool healAnywhere;
+
   /// New walls get this much more health and cost this much less.
   final double wallHealthBonus;
   final double wallDiscount;
@@ -75,6 +84,9 @@ class Technology {
     this.attackBonus = const {},
     this.defenceBonus = const {},
     this.unlocksUnits = const [],
+    this.bonusBuildingBoost = const {},
+    this.trainDiscount = 0,
+    this.healAnywhere = false,
     this.towerRange = 0,
     this.upgradeDiscount = 0,
     this.wallHealthBonus = 0,
@@ -263,7 +275,7 @@ class TechTree {
       requires: ['milling'],
       era: 2,
       branch: TechBranch.economy,
-      implemented: false,
+      bonusBuildingBoost: {YieldKind.food: 0.10},
     ),
     Technology(
       id: 'deep_mining',
@@ -274,7 +286,7 @@ class TechTree {
       requires: ['quarrying'],
       era: 2,
       branch: TechBranch.economy,
-      implemented: false,
+      bonusBuildingBoost: {YieldKind.minerals: 0.10},
     ),
     Technology(
       id: 'forestry',
@@ -285,7 +297,7 @@ class TechTree {
       requires: ['sawmilling'],
       era: 2,
       branch: TechBranch.economy,
-      implemented: false,
+      bonusBuildingBoost: {YieldKind.wood: 0.10},
     ),
     Technology(
       id: 'trade',
@@ -296,7 +308,6 @@ class TechTree {
       requires: ['mathematics'],
       era: 2,
       branch: TechBranch.economy,
-      implemented: false,
     ),
     Technology(
       id: 'supply_lines',
@@ -318,7 +329,7 @@ class TechTree {
       requires: ['ironworking'],
       era: 2,
       branch: TechBranch.land,
-      implemented: false,
+      unlocksUnits: [UnitType.musketeer],
     ),
     Technology(
       id: 'cavalry_tactics',
@@ -329,7 +340,7 @@ class TechTree {
       requires: ['horseback_riding', 'gunpowder'],
       era: 2,
       branch: TechBranch.land,
-      implemented: false,
+      unlocksUnits: [UnitType.dragoon],
     ),
     Technology(
       id: 'artillery',
@@ -340,40 +351,40 @@ class TechTree {
       requires: ['gunpowder', 'siege_engineering'],
       era: 2,
       branch: TechBranch.land,
-      implemented: false,
+      unlocksUnits: [UnitType.cannon],
     ),
     Technology(
       id: 'standing_army',
       name: 'Standing army',
-      description: 'Barracks train two units per round.',
+      description: 'Units trained in barracks cost 15% less.',
       turns: 7,
       cost: {ResourceType.wood: 140, ResourceType.stone: 100, ResourceType.iron: 80},
       requires: ['ironworking'],
       era: 2,
       branch: TechBranch.land,
-      implemented: false,
+      trainDiscount: 0.15,
     ),
     Technology(
       id: 'fortification',
       name: 'Fortification',
-      description: 'Unlocks the fortress; walls +40% health.',
+      description: 'Unlocks the fortress (tower, barracks and strong walls in one); new walls +10% health.',
       turns: 8,
       cost: {ResourceType.wood: 150, ResourceType.stone: 200, ResourceType.iron: 60},
       requires: ['watchtowers', 'masonry'],
       era: 2,
       branch: TechBranch.defence,
-      implemented: false,
+      wallHealthBonus: 0.10,
     ),
     Technology(
       id: 'engineering',
       name: 'Engineering',
-      description: 'Era key. Opens the modern age.',
+      description: 'Era key. Opens the modern age. Upgrades cost 10% less.',
       turns: 8,
       cost: {ResourceType.wood: 180, ResourceType.stone: 160, ResourceType.iron: 100},
       requires: ['artillery', 'trade'],
       era: 2,
       branch: TechBranch.defence,
-      implemented: false,
+      upgradeDiscount: 0.10,
     ),
     Technology(
       id: 'shipbuilding',
@@ -472,7 +483,7 @@ class TechTree {
       requires: ['engineering'],
       era: 3,
       branch: TechBranch.economy,
-      implemented: false,
+      yieldBonus: {YieldKind.food: 0.20, YieldKind.wood: 0.20, YieldKind.minerals: 0.20},
     ),
     Technology(
       id: 'modern_logistics',
@@ -488,13 +499,13 @@ class TechTree {
     Technology(
       id: 'modern_medicine',
       name: 'Modern medicine',
-      description: 'Units heal everywhere; the university heals fully.',
+      description: 'Wounded units recover a little everywhere, not only next to a city.',
       turns: 10,
       cost: {ResourceType.wood: 250, ResourceType.stone: 200, ResourceType.iron: 150},
       requires: ['electricity'],
       era: 3,
       branch: TechBranch.science,
-      implemented: false,
+      healAnywhere: true,
     ),
     Technology(
       id: 'radar',
@@ -516,7 +527,7 @@ class TechTree {
       requires: ['engineering'],
       era: 3,
       branch: TechBranch.land,
-      implemented: false,
+      unlocksUnits: [UnitType.tank],
     ),
     Technology(
       id: 'air_defence_at_sea',
