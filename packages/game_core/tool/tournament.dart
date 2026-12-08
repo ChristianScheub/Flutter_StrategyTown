@@ -190,10 +190,13 @@ void main(List<String> args) {
       }
     }
     final end = c.read(gameStateProvider);
-    final active = end.activePlayerIds;
-    final winner = end.isGameOver && active.length == 1 ? active.first : null;
+    // An alliance can win together: every member counts as a winner.
+    final winners = end.isGameOver ? end.winnerIds : <String>[];
+    final winner = winners.isEmpty ? null : winners.join('+');
     if (winner != null) {
-      wins[ids.indexOf(winner)]++;
+      for (final w in winners) {
+        if (ids.contains(w)) wins[ids.indexOf(w)]++;
+      }
       finished++;
       endTurns += end.turn;
     } else {
