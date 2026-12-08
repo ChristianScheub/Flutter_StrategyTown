@@ -363,6 +363,27 @@ class AiPlan {
         best = c.position;
       }
     }
+    // The library holds all of the owner's research: taking it costs them
+    // every technology. Worth a longer march than the nearest city.
+    if (AiExperiment.on('library')) {
+      for (final b in v.enemyBuildings) {
+        if (b.ownerID != owner || b.type != BuildingType.library) continue;
+        final towers = v.knownEnemyTowers
+            .where((t) => t.ownerID == owner && t.position.manhattanDistance(b.position) <= 6)
+            .fold(0.0, (sum, t) => sum + 1 + t.level / 5);
+        final cost = b.position.manhattanDistance(origin) +
+            localDefence(v, b.position, radius: 10) / 15 +
+            12 * towers -
+            libraryBonus;
+        if (cost < bestCost) {
+          bestCost = cost;
+          best = b.position;
+        }
+      }
+    }
     return best;
   }
+
+  /// How many tiles farther the army marches for the enemy's library.
+  static const double libraryBonus = 25;
 }

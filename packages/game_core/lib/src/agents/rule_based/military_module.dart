@@ -3,6 +3,7 @@ import '../../models/buildings/wall.dart';
 import '../../models/combat/combat_system.dart';
 import '../../models/map/position.dart';
 import '../../models/units/unit.dart';
+import '../../rules/combat_rules.dart';
 import '../../rules/path_finder.dart';
 import '../agent_session.dart';
 import 'ai_memory.dart';
@@ -31,6 +32,7 @@ class MilitaryModule {
       ...view.navy,
       if (plan.phase == AiPhase.defend) ...view.unitsOf(UnitType.commander),
     ].map((u) => u.id).where((id) => !mem.drafted.contains(id)).toList();
+    if (plan.advanced && AiExperiment.on('library')) _guardLibrary(view, ids);
     if (plan.advanced && AiExperiment.on('allocate') && (plan.phase == AiPhase.defend || plan.phase == AiPhase.attack)) {
       _allocate(view, ids);
       return;
@@ -51,6 +53,59 @@ class MilitaryModule {
         }
     }
   }
+
+  /// Improved logic: the library holds every technology (losing it loses all
+  /// research), so at war a few land fighters stay on and next to it. They
+  /// strike whatever comes into reach but never leave it. They are taken out
+  /// of [ids].
+  void _guardLibrary(AiView view, List<String> ids) {
+    if (view.opponents.isEmpty) return;
+    final library = view.myBuildings.where((b) => b.type == BuildingType.library).firstOrNull;
+    if (library == null) return;
+    final home = library.position;
+    final byId = {for (final u in view.myUnits) u.id: u};
+    final candidates = [
+      for (final id in ids)
+        if (byId[id] case final u? when !u.isNaval && !u.isAir && u.type != UnitType.commander) u,
+    ]..sort((a, b) => a.position.manhattanDistance(home).compareTo(b.position.manhattanDistance(home)));
+    final guards = candidates.take(libraryGuards).toList();
+    for (final g in guards) {
+      ids.remove(g.id);
+      var unit = _unit(g.id);
+      if (unit == null || !unit.canAct) continue;
+      if (unit.position.manhattanDistance(home) > 1) {
+        // Walk back; onto the library tile if free (a unit on it blocks a capture).
+        final occupied = s.state.units.any((u) => u.position == home);
+        final path = occupied ? null : PathFinder.path(s.state, unit, home);
+        var moved = false;
+        if (path != null && path.length > 1) {
+          moved = s.move(unit.id, path[(path.length - 1).clamp(1, unit.actionsLeft)]);
+        }
+        if (!moved) {
+          final step = MapScan(s.state).stepToward(unit, home, reserve: 0);
+          if (step != null && step != unit.position) s.move(unit.id, step);
+        }
+        unit = _unit(g.id);
+        if (unit == null || !unit.canAct) continue;
+      }
+      // Strike from where it stands.
+      final t = _tac;
+      Unit? best;
+      var bestValue = 0.0;
+      for (final e in AiView(s.state, s.playerId).enemyUnits) {
+        if (!CombatRules.canAttack(s.state, unit, e.position)) continue;
+        final value = t == null ? 1.0 : t.attackValue(unit, e);
+        if (value > bestValue) {
+          bestValue = value;
+          best = e;
+        }
+      }
+      if (best != null) s.attack(unit.id, best.position);
+    }
+  }
+
+  /// How many fighters guard the library at war.
+  static const libraryGuards = 3;
 
   /// Defenders against the threat at home and the rest for the campaign
   /// (improved logic). Only as many units as the local threat needs defend,

@@ -182,6 +182,45 @@ void main() {
     expect(homeward(session.state), lessThan(army.length ~/ 2));
   });
 
+  group('the library', () {
+    test('at war a few fighters stay at the library, the rest goes on', () {
+      final army = [for (var i = 0; i < 8; i++) unit(UnitType.soldierTroop, 8 + i % 4, -6 + i ~/ 4)];
+      final s = world(
+        buildings: [Building.create(BuildingType.library, pos(-3, -3), ownerID: me)],
+        units: [...army],
+      );
+      final session = AgentSession(s, me);
+      MilitaryModule(session, AiMemory(), planOf(s, AiDifficulty.mediumNext)).run();
+      int nearLibrary(GameState st) => st.units
+          .where((u) => u.ownerID == me && u.position.manhattanDistance(pos(-3, -3)) <
+              army.firstWhere((a) => a.id == u.id).position.manhattanDistance(pos(-3, -3)))
+          .length;
+      expect(nearLibrary(session.state), MilitaryModule.libraryGuards);
+      final old = AgentSession(s, me);
+      MilitaryModule(old, AiMemory(), planOf(s, AiDifficulty.medium)).run();
+      expect(nearLibrary(old.state), lessThan(MilitaryModule.libraryGuards));
+    });
+
+    test('the campaign goes for the enemy library rather than a nearer city', () {
+      final army = [for (var i = 0; i < 20; i++) unit(UnitType.soldierTroop, 10 + i % 5, -8 + i ~/ 5)];
+      final s = world(
+        buildings: [
+          Building.create(BuildingType.cityCenter, pos(20, -6), ownerID: foe),
+          Building.create(BuildingType.library, pos(33, 2), ownerID: foe),
+        ],
+        units: army,
+      );
+      final v = AiView(s, me);
+      expect(AiPlan.campaignTargetOf(v, foe), pos(33, 2));
+      AiExperiment.off.add('library');
+      try {
+        expect(AiPlan.campaignTargetOf(v, foe), pos(20, -6));
+      } finally {
+        AiExperiment.off.remove('library');
+      }
+    });
+  });
+
   group('the market', () {
     GameState rich({required int food, required int iron, List<Building> extra = const [], List<Unit> units = const []}) {
       var s = world(

@@ -9,6 +9,7 @@ import '../../rules/upkeep_rules.dart';
 import '../agent_session.dart';
 import 'ai_memory.dart';
 import 'ai_plan.dart';
+import 'ai_profile.dart';
 import 'ai_threat.dart';
 import 'ai_view.dart';
 
@@ -24,7 +25,16 @@ class TrainingModule {
   static const _maxPerTurn = 4;
 
   /// A player that plays strategically (Medium) can train more per round.
-  int get _perTurn => plan.doctrines ? 10 : _maxPerTurn;
+  /// The improved Medium trains at twice that pace while it is at war: a long
+  /// war is won by whoever replaces its losses faster, and an army that is
+  /// still below its target is what decides it.
+  int _perTurn(AiView v) => !plan.doctrines
+      ? _maxPerTurn
+      : plan.advanced && AiExperiment.on('surge') && v.opponents.isNotEmpty
+          ? 2 * _surgeBase
+          : _surgeBase;
+
+  static const _surgeBase = 10;
 
   /// Food that stays in the store when soldiers are trained.
   static const _foodFloor = 120;
@@ -39,7 +49,7 @@ class TrainingModule {
     if (v.myCities.isEmpty) return;
     var trained = 0;
     for (final type in _wishlist(v)) {
-      if (trained >= _perTurn) break;
+      if (trained >= _perTurn(v)) break;
       if (_train(type)) trained++;
     }
   }
