@@ -34,6 +34,13 @@ class CommandCodec {
           UpgradeBuilding() => {'buildingId': c.buildingId},
           RepairWall() => {'buildingId': c.buildingId},
           Attack() => {'unitId': c.unitId, 'x': c.target.x, 'y': c.target.y},
+          LayMine() => {'unitId': c.unitId},
+          BuildOnWater() => {
+              'unitId': c.unitId,
+              'buildingType': c.buildingType.name,
+              'x': c.target.x,
+              'y': c.target.y,
+            },
           Embark() => {'unitId': c.unitId, 'boatId': c.boatId},
           Disembark() => {'unitId': c.unitId, 'x': c.target.x, 'y': c.target.y},
           Exchange() => {
@@ -62,6 +69,9 @@ class CommandCodec {
       'upgradeBuilding' => UpgradeBuilding(player, _string(json, 'buildingId')),
       'repairWall' => RepairWall(player, _string(json, 'buildingId')),
       'attack' => Attack(player, _string(json, 'unitId'), _position(json)),
+      'layMine' => LayMine(player, _string(json, 'unitId')),
+      'buildOnWater' => BuildOnWater(player, _string(json, 'unitId'),
+          _enum(BuildingType.values, json, 'buildingType'), _position(json)),
       'embark' => Embark(player, _string(json, 'unitId'), _string(json, 'boatId')),
       'disembark' => Disembark(player, _string(json, 'unitId'), _position(json)),
       'exchange' => Exchange(

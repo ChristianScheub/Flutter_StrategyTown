@@ -1,0 +1,102 @@
+import 'unit.dart';
+
+/// Where a unit can move. Land units walk, water units sail, air units (later)
+/// fly over everything.
+enum UnitDomain { land, water, air }
+
+/// Everything that distinguishes one kind of unit, in one place. To add a unit:
+/// add a [UnitType], one entry in [UnitSpecs], its research and where it is
+/// trained. Rules and screens read this table instead of switching on the type.
+class UnitSpec {
+  final String name;
+
+  /// Symbol on the map, and in the action panel (when it differs).
+  final String emoji;
+  final String? panelEmoji;
+
+  /// ARGB colour of the unit's marker.
+  final int color;
+
+  /// Food it costs to train when no building says otherwise.
+  final int foodCost;
+
+  final UnitDomain domain;
+
+  /// How many land units it carries (0: none).
+  final int capacity;
+
+  /// Damage multiplier against buildings (0: cannot wreck buildings). Such
+  /// units never capture them.
+  final int buildingDamage;
+
+  /// Whether the unit takes over a building it attacks or enters.
+  final bool captures;
+
+  /// Base values for units built from the table ([builtFromSpec]).
+  final bool builtFromSpec;
+  final int actions;
+  final int attack;
+  final int defense;
+  final int health;
+  final int range;
+
+  /// Food it catches per action when it harvests fish (0: does not fish).
+  final int harvestFood;
+
+  const UnitSpec({
+    required this.name,
+    required this.emoji,
+    this.panelEmoji,
+    required this.color,
+    required this.foodCost,
+    this.domain = UnitDomain.land,
+    this.capacity = 0,
+    this.buildingDamage = 0,
+    this.captures = true,
+    this.builtFromSpec = false,
+    this.actions = 2,
+    this.attack = 0,
+    this.defense = 0,
+    this.health = 50,
+    this.range = 1,
+    this.harvestFood = 0,
+  });
+}
+
+class UnitSpecs {
+  UnitSpecs._();
+
+  static UnitSpec of(UnitType type) => _specs[type]!;
+
+  static const _specs = <UnitType, UnitSpec>{
+    UnitType.settler: UnitSpec(name: 'Settler', emoji: '👨‍👩‍👧‍👦', panelEmoji: '👨‍🌾', color: 0xFF9C27B0, foodCost: 100),
+    UnitType.farmer: UnitSpec(name: 'Farmer', emoji: '👨‍🌾', panelEmoji: '🌾', color: 0xFF4CAF50, foodCost: 50),
+    UnitType.lumberjack: UnitSpec(name: 'Lumberjack', emoji: '🪓', color: 0xFFFF9800, foodCost: 40),
+    UnitType.miner: UnitSpec(name: 'Miner', emoji: '⛏️', color: 0xFF2196F3, foodCost: 60),
+    UnitType.commander: UnitSpec(name: 'Commander', emoji: '👨‍✈️', panelEmoji: '⚔️', color: 0xFFF44336, foodCost: 70),
+    UnitType.knight: UnitSpec(name: 'Knight', emoji: '🏇', panelEmoji: '🗡️', color: 0xFF3F51B5, foodCost: 150),
+    UnitType.soldierTroop: UnitSpec(name: 'Soldier Troop', emoji: '💂', panelEmoji: '👥', color: 0xFF795548, foodCost: 100),
+    UnitType.archer: UnitSpec(name: 'Archer', emoji: '🏹', color: 0xFF009688, foodCost: 120),
+    UnitType.architect: UnitSpec(name: 'Architect', emoji: '🏗️', panelEmoji: '👷', color: 0xFF9E9E9E, foodCost: 80),
+    UnitType.virtualTower: UnitSpec(name: 'Virtual Tower', emoji: '🗼', color: 0xFF00BCD4, foodCost: 0),
+
+    // ---- land, built from the table
+    UnitType.rider: UnitSpec(name: 'Rider', emoji: '🐎', color: 0xFFCDDC39, foodCost: 90, builtFromSpec: true, actions: 4, attack: 6, defense: 2, health: 50),
+    UnitType.mercenary: UnitSpec(name: 'Mercenary', emoji: '🗡️', color: 0xFFFF5722, foodCost: 60, builtFromSpec: true, actions: 2, attack: 11, defense: 6, health: 90),
+    UnitType.musketeer: UnitSpec(name: 'Musketeer', emoji: '🔫', color: 0xFFFFC107, foodCost: 130, builtFromSpec: true, actions: 2, attack: 14, defense: 7, health: 90, range: 2),
+    UnitType.dragoon: UnitSpec(name: 'Dragoon', emoji: '🏇', color: 0xFF8BC34A, foodCost: 140, builtFromSpec: true, actions: 3, attack: 12, defense: 6, health: 90),
+    UnitType.tank: UnitSpec(name: 'Tank', emoji: '🛡️', color: 0xFF1B5E20, foodCost: 200, builtFromSpec: true, actions: 3, attack: 24, defense: 12, health: 160),
+    UnitType.ram: UnitSpec(name: 'Battering Ram', emoji: '🐏', color: 0xFF607D8B, foodCost: 80, buildingDamage: 5, captures: false, builtFromSpec: true, actions: 2, attack: 8, defense: 3, health: 120),
+    UnitType.cannon: UnitSpec(name: 'Cannon', emoji: '💣', color: 0xFF37474F, foodCost: 120, buildingDamage: 5, captures: false, builtFromSpec: true, actions: 2, attack: 14, defense: 2, health: 70, range: 4),
+
+    // ---- water
+    UnitType.scoutBoat: UnitSpec(name: 'Scout Boat', emoji: '⛵', color: 0xFF03A9F4, foodCost: 60, domain: UnitDomain.water, capacity: 4, actions: 5, health: 70),
+    UnitType.fishingBoat: UnitSpec(name: 'Fishing Boat', emoji: '🎣', color: 0xFF4DD0E1, foodCost: 40, domain: UnitDomain.water, actions: 3, health: 50, harvestFood: 20),
+    UnitType.minelayer: UnitSpec(name: 'Minelayer', emoji: '🪢', color: 0xFF455A64, foodCost: 70, domain: UnitDomain.water, actions: 4, health: 60),
+    UnitType.minesweeper: UnitSpec(name: 'Minesweeper', emoji: '🧹', color: 0xFF78909C, foodCost: 70, domain: UnitDomain.water, actions: 4, health: 70),
+    UnitType.warship: UnitSpec(name: 'Warship', emoji: '🚢', color: 0xFF303F9F, foodCost: 100, domain: UnitDomain.water, buildingDamage: 3, captures: false, builtFromSpec: true, actions: 4, attack: 15, defense: 6, health: 100, range: 3),
+    UnitType.cruiser: UnitSpec(name: 'Cruiser', emoji: '⚓', color: 0xFF546E7A, foodCost: 160, domain: UnitDomain.water, capacity: 6, buildingDamage: 3, captures: false, builtFromSpec: true, actions: 5, attack: 9, defense: 8, health: 160, range: 2),
+    UnitType.galleon: UnitSpec(name: 'Galleon', emoji: '🏴‍☠️', color: 0xFF1A237E, foodCost: 180, domain: UnitDomain.water, buildingDamage: 3, captures: false, builtFromSpec: true, actions: 4, attack: 22, defense: 9, health: 170, range: 3),
+    UnitType.flakCruiser: UnitSpec(name: 'Flak Cruiser', emoji: '🛳️', color: 0xFF37474F, foodCost: 170, domain: UnitDomain.water, buildingDamage: 3, captures: false, builtFromSpec: true, actions: 5, attack: 8, defense: 8, health: 150, range: 3),
+  };
+}

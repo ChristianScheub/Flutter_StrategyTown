@@ -91,6 +91,7 @@ class _Context {
   final Unit unit;
   final Set<Position> hostileUnits = {};
   final Map<Position, Building> hostileBuildings = {};
+  final Set<Position> dams = {};
 
   _Context(this.state, this.unit) {
     for (final u in state.units) {
@@ -98,13 +99,18 @@ class _Context {
     }
     for (final b in state.buildings) {
       if (b.ownerID != unit.ownerID) hostileBuildings[b.position] = b;
+      if (b.type == BuildingType.dam) dams.add(b.position);
     }
   }
 
   _Enter enter(Position p) {
     final tile = state.map.getTile(p);
     // Boats sail on water only, everything else walks on land.
-    if (unit.isNaval ? tile.type != TileType.water : !tile.isWalkable) return _Enter.no;
+    if (unit.isNaval) {
+      if (tile.type != TileType.water || dams.contains(p)) return _Enter.no;
+    } else if (!(tile.isWalkable || (tile.type == TileType.water && dams.contains(p)))) {
+      return _Enter.no;
+    }
     if (hostileUnits.contains(p)) return _Enter.no;
     final b = hostileBuildings[p];
     if (b == null) return _Enter.yes;

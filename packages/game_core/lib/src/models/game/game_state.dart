@@ -7,6 +7,7 @@ import '../buildings/farm.dart';
 import '../buildings/lumber_camp.dart';
 import '../buildings/mine.dart';
 import '../buildings/library.dart';
+import '../buildings/dam.dart';
 import '../buildings/fortress.dart';
 import '../buildings/harbour.dart';
 import '../buildings/market.dart';
@@ -48,6 +49,9 @@ class GameState extends Equatable {
   /// Land units carried by boats: boat id -> ids of the units on board.
   final Map<String, List<String>> cargo;
 
+  /// Sea mines: "x,y" -> the player who laid it. Hidden from other players.
+  final Map<String, String> mines;
+
   const GameState({
     required this.map,
     required this.units,
@@ -59,6 +63,7 @@ class GameState extends Equatable {
     this.currentPlayerId = '', // Leerer String als Default - wird erst beim Hinzufügen von Spielern gesetzt
     this.research = const {},
     this.cargo = const {},
+    this.mines = const {},
   });
 
   factory GameState.initial() {
@@ -110,6 +115,7 @@ class GameState extends Equatable {
     String? currentPlayerId,
     Map<String, PlayerResearch>? research,
     Map<String, List<String>>? cargo,
+    Map<String, String>? mines,
   }) {
     return GameState(
       map: map ?? this.map,
@@ -122,7 +128,39 @@ class GameState extends Equatable {
       currentPlayerId: currentPlayerId ?? this.currentPlayerId,
       research: research ?? this.research,
       cargo: cargo ?? this.cargo,
+      mines: mines ?? this.mines,
     );
+  }
+
+  /// Whether a dam stands on [p] (a water tile land units can then cross).
+  bool hasDamAt(Position p) =>
+      buildings.any((b) => b.type == BuildingType.dam && b.position == p);
+
+  static String mineKey(Position p) => '${p.x},${p.y}';
+
+  static Position mineKeyPosition(String key) {
+    final parts = key.split(',');
+    return Position(x: int.parse(parts[0]), y: int.parse(parts[1]));
+  }
+
+  /// The mines [playerId] can see: its own, and enemy mines right next to one
+  /// of its boats.
+  Map<String, String> visibleMines(String playerId) {
+    if (mines.isEmpty) return const {};
+    final boats = units.where((u) => u.ownerID == playerId && u.isNaval).toList();
+    return {
+      for (final e in mines.entries)
+        if (e.value == playerId ||
+            boats.any((b) => mineKey(b.position) == e.key ||
+                _adjacent(b.position, e.key)))
+          e.key: e.value,
+    };
+  }
+
+  static bool _adjacent(Position p, String key) {
+    final parts = key.split(',');
+    final x = int.parse(parts[0]), y = int.parse(parts[1]);
+    return (p.x - x).abs() + (p.y - y).abs() <= 1;
   }
 
   /// Whether the unit is on board a boat (it then cannot act or be hit).
@@ -390,6 +428,8 @@ class GameState extends Equatable {
         return Fortress.create(position, ownerID: ownerID);
       case BuildingType.harbour:
         return Harbour.create(position, ownerID: ownerID);
+      case BuildingType.dam:
+        return Dam.create(position, ownerID: ownerID);
     }
   }
 
@@ -531,6 +571,7 @@ class GameState extends Equatable {
       'currentPlayerId': currentPlayerId,
       'research': {for (final e in research.entries) e.key: e.value.toJson()},
       'cargo': {for (final e in cargo.entries) e.key: e.value},
+      'mines': mines,
     };
   }
   
@@ -558,6 +599,10 @@ class GameState extends Equatable {
       cargo: {
         for (final e in (json['cargo'] as Map<String, dynamic>? ?? const {}).entries)
           e.key: (e.value as List<dynamic>).cast<String>(),
+      },
+      mines: {
+        for (final e in (json['mines'] as Map<String, dynamic>? ?? const {}).entries)
+          e.key: e.value as String,
       },
     );
   }
@@ -648,6 +693,9 @@ class GameState extends Equatable {
       case BuildingType.harbour:
         return Harbour.create(position, ownerID: ownerID)
             .copyWith(id: id, level: level);
+      case BuildingType.dam:
+        return Dam.create(position, ownerID: ownerID)
+            .copyWith(id: id, level: level);
     }
   }
 
@@ -663,5 +711,6 @@ class GameState extends Equatable {
     currentPlayerId, // ADDED: Aktueller Spieler
     research,
     cargo,
+    mines,
   ];
 }

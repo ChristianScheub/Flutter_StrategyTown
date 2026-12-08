@@ -1,17 +1,22 @@
 import '../../game_rng.dart';
-
 import '../../map/position.dart';
 import '../unit.dart';
+import '../unit_spec.dart';
 import '../civilian/unit_base_classes.dart';
 import '../capabilities/combat_capability.dart';
 import '../capabilities/building_capability.dart';
 import '../capabilities/harvesting_capability.dart';
 
-class Ram extends MilitaryUnit {
-  const Ram({
+/// A fighting unit whose values come from [UnitSpecs]: riders, mercenaries,
+/// musketeers, dragoons, tanks, rams, cannons and the armed ships. A new
+/// fighter needs a table entry, not a new class.
+class SpecUnit extends MilitaryUnit {
+  const SpecUnit({
     required String id,
+    required UnitType type,
     required Position position,
-    int actionsLeft = 2,
+    required int maxActions,
+    int? actionsLeft,
     bool isSelected = false,
     required CombatCapability combatCapability,
     int creationTurn = 0,
@@ -19,10 +24,10 @@ class Ram extends MilitaryUnit {
     required String ownerID,
   }) : super(
           id: id,
-          type: UnitType.ram,
+          type: type,
           position: position,
-          maxActions: 2,
-          actionsLeft: actionsLeft,
+          maxActions: maxActions,
+          actionsLeft: actionsLeft ?? maxActions,
           isSelected: isSelected,
           combatCapability: combatCapability,
           creationTurn: creationTurn,
@@ -30,16 +35,21 @@ class Ram extends MilitaryUnit {
           ownerID: ownerID,
         );
 
-  factory Ram.create(Position position, {int creationTurn = 0, required String ownerID}) {
-    return Ram(
+  factory SpecUnit.create(UnitType type, Position position,
+      {int creationTurn = 0, required String ownerID}) {
+    final spec = UnitSpecs.of(type);
+    return SpecUnit(
       id: GameRng.nextId(),
+      type: type,
       position: position,
+      maxActions: spec.actions,
       creationTurn: creationTurn,
       ownerID: ownerID,
-      combatCapability: const CombatCapability(
-        attackValue: 8,
-        defenseValue: 3,
-        maxHealth: 120,
+      combatCapability: CombatCapability(
+        attackValue: spec.attack,
+        defenseValue: spec.defense,
+        maxHealth: spec.health,
+        attackRange: spec.range,
       ),
     );
   }
@@ -57,9 +67,11 @@ class Ram extends MilitaryUnit {
     int? creationTurn,
     bool? hasBuiltSomething,
   }) {
-    return Ram(
+    return SpecUnit(
       id: id ?? this.id,
+      type: type,
       position: position ?? this.position,
+      maxActions: maxActions,
       actionsLeft: actionsLeft ?? this.actionsLeft,
       isSelected: isSelected ?? this.isSelected,
       combatCapability: (combatCapability ?? this.combatCapability) as CombatCapability,

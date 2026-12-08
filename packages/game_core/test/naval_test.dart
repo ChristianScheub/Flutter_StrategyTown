@@ -1,5 +1,6 @@
 import 'package:game_core/game_core.dart';
 import 'package:game_core/src/models/game/player_manager.dart';
+import 'package:game_core/src/models/units/civilian/unit_base_classes.dart';
 import 'package:test/test.dart';
 
 Position pos(int x, int y) => Position(x: x, y: y);
@@ -233,6 +234,158 @@ void main() {
       final s = coast(units: [ship]);
       expect(PathFinder.path(s, ship, pos(0, 0)), isNull);
       expect(PathFinder.path(s, ship, pos(5, 4)), isNotNull);
+    });
+  });
+
+  group('the unit table', () {
+    test('every unit type has a spec, and spec units are created from it', () {
+      for (final t in UnitType.values) {
+        final spec = UnitSpecs.of(t);
+        expect(spec.name, isNotEmpty, reason: '$t');
+        if (t == UnitType.virtualTower) continue;
+        final u = UnitFactory.createUnit(t, pos(0, 0), ownerID: 'player');
+        expect(u.type, t);
+        expect(u.isNaval, spec.domain == UnitDomain.water, reason: '$t');
+        if (spec.builtFromSpec) {
+          expect(u.maxActions, spec.actions, reason: '$t');
+          expect(u.combatCapability!.attackValue, spec.attack, reason: '$t');
+          expect(u.combatCapability!.attackRange, spec.range, reason: '$t');
+        }
+      }
+    });
+  });
+
+  group('sea mines', () {
+    GameState sea(List<Unit> units, {Set<String> done = const {}}) => coast(units: units, done: done);
+
+    test('a minelayer lays a mine on its water tile, once', () {
+      final layer = unit(UnitType.minelayer, 3, 0);
+      final s = sea([layer]);
+      final r = executeCommand(s, LayMine('player', layer.id));
+      expect(r.ok, isTrue);
+      expect(r.state.mines.length, 1);
+      expect(r.state.mines.values.single, 'player');
+      expect(executeCommand(r.state, LayMine('player', layer.id)).error, ActionError.alreadyMined);
+      final onLand = unit(UnitType.minelayer, 3, 1);
+      expect(LayMine('player', onLand.id), isA<LayMine>());
+    });
+
+    test('an enemy boat is stopped and hurt by a mine on its way, the mine is gone', () {
+      final boat = unit(UnitType.scoutBoat, 2, 0, 'ai_player_1');
+      var s = sea([boat]).copyWith(mines: {GameState.mineKey(pos(4, 0)): 'player'});
+      final r = MovementRules.moveUnit(s, 'ai_player_1', boat.id, pos(6, 0));
+      expect(r.ok, isTrue);
+      final after = r.state.units.single;
+      expect(after.position, pos(4, 0));
+      expect(after.actionsLeft, 0);
+      expect(after.currentHealth, boat.currentHealth - EngineeringRules.mineDamage < 0
+          ? 0 : boat.currentHealth - EngineeringRules.mineDamage);
+      expect(r.state.mines, isEmpty);
+    });
+
+    test('a mine sinks a weak boat and its passengers go down with it', () {
+      final soldier = unit(UnitType.soldierTroop, 0, 0, 'ai_player_1');
+      final boat = (unit(UnitType.scoutBoat, 1, 0, 'ai_player_1') as CivilianUnit)
+          .copyWithBase(currentHealth: 30); // damaged: one mine sinks it
+      var s = sea([soldier, boat]).copyWith(mines: {GameState.mineKey(pos(3, 0)): 'player'});
+      s = executeCommand(s, Embark('ai_player_1', soldier.id, boat.id)).state;
+      final r = executeCommand(s, MoveUnit('ai_player_1', boat.id, pos(4, 0)));
+      expect(r.ok, isTrue);
+      expect(r.state.units.where((u) => u.id == boat.id || u.id == soldier.id), isEmpty);
+    });
+
+    test('own boats pass over own mines and a minesweeper clears enemy mines unharmed', () {
+      final own = unit(UnitType.scoutBoat, 2, 0);
+      final sweeper = unit(UnitType.minesweeper, 2, 1, 'ai_player_1');
+      var s = sea([own, sweeper]).copyWith(mines: {
+        GameState.mineKey(pos(3, 0)): 'player',
+        GameState.mineKey(pos(3, 1)): 'player',
+      });
+      final ownMove = MovementRules.moveUnit(s, 'player', own.id, pos(5, 0));
+      expect(ownMove.state.units.firstWhere((u) => u.id == own.id).position, pos(5, 0));
+      expect(ownMove.state.mines.length, 2);
+      final sweep = MovementRules.moveUnit(s, 'ai_player_1', sweeper.id, pos(5, 1));
+      final after = sweep.state.units.firstWhere((u) => u.id == sweeper.id);
+      expect(after.position, pos(5, 1));
+      expect(after.currentHealth, sweeper.currentHealth);
+      expect(sweep.state.mines.containsKey(GameState.mineKey(pos(3, 1))), isFalse);
+    });
+
+    test('enemy mines are hidden until one of your boats is next to them', () {
+      final boat = unit(UnitType.scoutBoat, 2, 0, 'ai_player_1');
+      final s = sea([boat]).copyWith(mines: {
+        GameState.mineKey(pos(3, 0)): 'player',
+        GameState.mineKey(pos(7, 3)): 'player',
+      });
+      expect(s.visibleMines('player').length, 2);
+      expect(s.visibleMines('ai_player_1').keys, {GameState.mineKey(pos(3, 0))});
+    });
+
+    test('mines survive saving', () {
+      final s = sea([]).copyWith(mines: {GameState.mineKey(pos(3, 0)): 'player'});
+      expect(GameState.fromJson(s.toJson()).mines, s.mines);
+      expect(CommandCodec.fromJson(CommandCodec.toJson(LayMine('player', 'x'))), isA<LayMine>());
+    });
+  });
+
+  group('sea barriers and dams', () {
+    test('a minelayer builds a sea barrier that blocks enemy boats, not its own', () {
+      final layer = unit(UnitType.minelayer, 3, 0);
+      final enemy = unit(UnitType.scoutBoat, 5, 0, 'ai_player_1');
+      var s = coast(units: [layer, enemy], done: {'harbour_defences'});
+      final r = executeCommand(s, BuildOnWater('player', layer.id, BuildingType.wall, pos(4, 0)));
+      expect(r.ok, isTrue);
+      expect(r.state.buildings.single.position, pos(4, 0));
+      expect(PathFinder.path(r.state, enemy, pos(3, 1)), isNotNull, reason: 'around it');
+      final blocked = r.state.copyWith(units: [enemy.copyWith(position: pos(5, 0)), layer]);
+      // the straight way west is shut for the enemy, open for the owner
+      expect(MovementRules.validMoves(blocked, blocked.units.first).contains(pos(4, 0)), isFalse);
+      expect(PathFinder.reachable(blocked, layer, 1).containsKey(pos(4, 0)), isTrue);
+    });
+
+    test('building on water needs the technology and an adjacent free water tile', () {
+      final layer = unit(UnitType.minelayer, 3, 0);
+      final plain = coast(units: [layer]);
+      expect(EngineeringRules.buildOnWater(plain, 'player', layer.id, BuildingType.wall, pos(4, 0)).error,
+          ActionError.notResearched);
+      final learned = coast(units: [layer], done: {'harbour_defences'});
+      expect(EngineeringRules.buildOnWater(learned, 'player', layer.id, BuildingType.wall, pos(5, 0)).error,
+          ActionError.notAdjacent);
+      expect(EngineeringRules.buildOnWater(learned, 'player', layer.id, BuildingType.wall, pos(2, 0)).ok, isTrue);
+    });
+
+    test('an architect builds a dam that land units can cross but boats cannot', () {
+      final architect = unit(UnitType.architect, 0, 0);
+      final soldier = unit(UnitType.soldierTroop, 0, 1);
+      final boat = unit(UnitType.scoutBoat, 2, 0);
+      var s = coast(units: [architect, soldier, boat], done: {'hydraulics'});
+      // no dam: the soldier cannot step on the water tile
+      expect(MovementRules.moveUnit(s, 'player', soldier.id, pos(1, 1)).ok, isFalse);
+      s = executeCommand(s, BuildOnWater('player', architect.id, BuildingType.dam, pos(1, 0))).state;
+      expect(s.hasDamAt(pos(1, 0)), isTrue);
+      final r = MovementRules.moveUnit(s, 'player', soldier.id, pos(1, 0));
+      expect(r.ok, isTrue, reason: 'land units may stand on a dam');
+      expect(MovementRules.moveUnit(s, 'player', boat.id, pos(1, 0)).ok, isFalse);
+    });
+
+    test('a dam needs hydraulic engineering', () {
+      final architect = unit(UnitType.architect, 0, 0);
+      final s = coast(units: [architect]);
+      expect(EngineeringRules.buildOnWater(s, 'player', architect.id, BuildingType.dam, pos(1, 0)).error,
+          ActionError.notResearched);
+    });
+  });
+
+  group('galleon and flak cruiser', () {
+    test('the galleon hits harder than the warship, both need their technology', () {
+      expect(UnitSpecs.of(UnitType.galleon).attack, greaterThan(UnitSpecs.of(UnitType.warship).attack));
+      final harbour = Building.create(BuildingType.harbour, pos(0, 0), ownerID: 'player');
+      final s = coast(buildings: [harbour], done: {'shipbuilding'});
+      expect(TrainingRules.trainUnit(s, 'player', harbour.id, UnitType.galleon).error, ActionError.notResearched);
+      final learned = coast(buildings: [harbour], done: {'shipbuilding', 'naval_supremacy', 'air_defence_at_sea', 'naval_mines', 'minesweeping'});
+      for (final t in [UnitType.galleon, UnitType.flakCruiser, UnitType.minelayer, UnitType.minesweeper]) {
+        expect(TrainingRules.trainUnit(learned, 'player', harbour.id, t).ok, isTrue, reason: '$t');
+      }
     });
   });
 }

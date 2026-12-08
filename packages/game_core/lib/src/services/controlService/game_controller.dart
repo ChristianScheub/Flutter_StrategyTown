@@ -175,6 +175,11 @@ class GameController {
   bool exchange(String marketId, ResourceType from, ResourceType to, int amount) =>
       _ref.read(gameStateProvider.notifier).exchange(marketId, from, to, amount).ok;
 
+  bool layMine() => _ref.read(gameStateProvider.notifier).layMine().ok;
+
+  bool buildOnWater(BuildingType type, Position target) =>
+      _ref.read(gameStateProvider.notifier).buildOnWater(type, target).ok;
+
   bool startResearchAt(String universityId, String techId) =>
       _ref.read(gameStateProvider.notifier).startResearchAt(universityId, techId).ok;
 

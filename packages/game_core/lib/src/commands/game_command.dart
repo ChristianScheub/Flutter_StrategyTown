@@ -123,3 +123,21 @@ class Disembark extends GameCommand {
   @override
   String get type => 'disembark';
 }
+
+/// A minelayer lays a mine on the water tile it is on.
+class LayMine extends GameCommand {
+  final String unitId;
+  const LayMine(super.playerId, this.unitId);
+  @override
+  String get type => 'layMine';
+}
+
+/// A minelayer (sea barrier) or an architect (dam) builds on the water tile [target].
+class BuildOnWater extends GameCommand {
+  final String unitId;
+  final BuildingType buildingType;
+  final Position target;
+  const BuildOnWater(super.playerId, this.unitId, this.buildingType, this.target);
+  @override
+  String get type => 'buildOnWater';
+}

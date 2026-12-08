@@ -80,7 +80,7 @@ class CombatRules {
   /// destroyed (it must be captured), everything else is destroyed at 0 health.
   static GameState _ramBuilding(GameState state, Unit ram, Building building) {
     final bonus = 1 + ResearchRules.attackBonus(state, ram.ownerID, ram.type);
-    final multiplier = ram.isNaval ? 3 : 5; // ship guns are weaker than rams and cannons
+    final multiplier = ram.spec.buildingDamage;
     final damage = (ram.combatCapability!.attackValue * multiplier * bonus).round();
     var health = building.currentHealth - damage;
     if (building.type == BuildingType.cityCenter) {

@@ -3,15 +3,9 @@ import 'unit.dart';
 import 'military/archer.dart';
 import 'civilian/farmer.dart';
 import 'military/knight.dart';
-import 'military/mercenary.dart';
-import 'military/musketeer.dart';
-import 'military/dragoon.dart';
-import 'military/cannon.dart';
-import 'military/tank.dart';
-import 'military/ram.dart';
-import 'military/war_boat.dart';
 import 'civilian/civilian_boat.dart';
-import 'military/rider.dart';
+import 'military/spec_unit.dart';
+import 'unit_spec.dart';
 import 'civilian/lumberjack.dart';
 import 'civilian/miner.dart';
 import 'civilian/settler.dart';
@@ -28,6 +22,10 @@ import 'capabilities/combat_capability.dart';
 class UnitFactory {
   /// Erstellt eine neue Einheit des angegebenen Typs an der angegebenen Position
   static Unit createUnit(UnitType type, Position position, {int currentTurn = 0, required String ownerID}) {
+    // Units described only by the table.
+    if (UnitSpecs.of(type).builtFromSpec) {
+      return SpecUnit.create(type, position, creationTurn: currentTurn, ownerID: ownerID);
+    }
     switch (type) {
       case UnitType.settler:
         return Settler.create(position, creationTurn: currentTurn, ownerID: ownerID);
@@ -46,25 +44,29 @@ class UnitFactory {
       case UnitType.archer:
         return Archer.create(position, creationTurn: currentTurn, ownerID: ownerID);
       case UnitType.rider:
-        return Rider.create(position, creationTurn: currentTurn, ownerID: ownerID);
+        throw StateError('built from the unit table');
       case UnitType.mercenary:
-        return Mercenary.create(position, creationTurn: currentTurn, ownerID: ownerID);
+        throw StateError('built from the unit table');
       case UnitType.ram:
-        return Ram.create(position, creationTurn: currentTurn, ownerID: ownerID);
+        throw StateError('built from the unit table');
       case UnitType.musketeer:
-        return Musketeer.create(position, creationTurn: currentTurn, ownerID: ownerID);
+        throw StateError('built from the unit table');
       case UnitType.dragoon:
-        return Dragoon.create(position, creationTurn: currentTurn, ownerID: ownerID);
+        throw StateError('built from the unit table');
       case UnitType.cannon:
-        return Cannon.create(position, creationTurn: currentTurn, ownerID: ownerID);
+        throw StateError('built from the unit table');
       case UnitType.tank:
-        return Tank.create(position, creationTurn: currentTurn, ownerID: ownerID);
+        throw StateError('built from the unit table');
       case UnitType.scoutBoat:
       case UnitType.fishingBoat:
+      case UnitType.minelayer:
+      case UnitType.minesweeper:
         return CivilianBoat.create(type, position, creationTurn: currentTurn, ownerID: ownerID);
       case UnitType.warship:
       case UnitType.cruiser:
-        return WarBoat.create(type, position, creationTurn: currentTurn, ownerID: ownerID);
+      case UnitType.galleon:
+      case UnitType.flakCruiser:
+        throw StateError('built from the unit table');
       case UnitType.architect:
         return Architect.create(position, creationTurn: currentTurn, ownerID: ownerID);
       case UnitType.virtualTower:
@@ -74,73 +76,15 @@ class UnitFactory {
   }
   
   /// Gibt die Kosten für eine Einheit in Nahrungspunkten zurück
-  static int getUnitFoodCost(UnitType type) {
-    switch (type) {
-      case UnitType.settler:
-        return 100;
-      case UnitType.farmer:
-        return 50;
-      case UnitType.lumberjack:
-        return 40;
-      case UnitType.miner:
-        return 60;
-      case UnitType.commander:
-        return 70;
-      case UnitType.knight:
-        return 150;
-      case UnitType.soldierTroop:
-        return 100;
-      case UnitType.archer:
-        return 120;
-      case UnitType.rider:
-        return 90;
-      case UnitType.mercenary:
-        return 60;
-      case UnitType.ram:
-        return 80;
-      case UnitType.musketeer:
-        return 130;
-      case UnitType.dragoon:
-        return 140;
-      case UnitType.cannon:
-        return 120;
-      case UnitType.tank:
-        return 200;
-      case UnitType.scoutBoat:
-        return 60;
-      case UnitType.fishingBoat:
-        return 40;
-      case UnitType.warship:
-        return 100;
-      case UnitType.cruiser:
-        return 160;
-      case UnitType.architect:
-        return 80;
-      case UnitType.virtualTower:
-        return 0; // Virtual towers have no food cost as they can't be trained
-    }
-  }
-  
-  /// Prüft, ob eine Einheit eine Kampfeinheit ist
-  static bool isCombatUnit(UnitType type) {
-    return [
-      UnitType.commander,
-      UnitType.knight,
-      UnitType.soldierTroop,
-      UnitType.archer,
-      UnitType.rider,
-      UnitType.mercenary,
-      UnitType.ram,
-      UnitType.musketeer,
-      UnitType.dragoon,
-      UnitType.cannon,
-      UnitType.tank,
-      UnitType.warship,
-      UnitType.cruiser
-    ].contains(type);
-  }
-  
-  /// Prüft, ob eine Einheit eine Zivileinheit ist
+  static int getUnitFoodCost(UnitType type) => UnitSpecs.of(type).foodCost;
+
+    /// Prüft, ob eine Einheit eine Kampfeinheit ist
+  static bool isCombatUnit(UnitType type) =>
+      UnitSpecs.of(type).builtFromSpec ||
+      const [UnitType.commander, UnitType.knight, UnitType.soldierTroop, UnitType.archer]
+          .contains(type);
+
+    /// Prüft, ob eine Einheit eine Zivileinheit ist
   static bool isCivilianUnit(UnitType type) {
     return [
       UnitType.settler,

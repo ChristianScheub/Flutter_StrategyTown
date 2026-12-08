@@ -21,6 +21,8 @@ class ActionPanel extends StatelessWidget {
   final VoidCallback onRepairWall;
   final void Function(BuildingType type) onBuildSpecial;
   final void Function(String techId) onStartResearch;
+  final VoidCallback onLayMine;
+  final void Function(BuildingType type, Position target) onBuildOnWater;
   final void Function(String marketId, ResourceType from, ResourceType to, int amount) onExchange;
   final VoidCallback onJumpToFirstSettler;   // New callback for settler navigation
 
@@ -45,6 +47,8 @@ class ActionPanel extends StatelessWidget {
     required this.onRepairWall,
     required this.onBuildSpecial,
     required this.onStartResearch,
+    required this.onLayMine,
+    required this.onBuildOnWater,
     required this.onExchange,
     required this.onJumpToFirstSettler,   // New callback for settler navigation
   });
@@ -101,40 +105,7 @@ class ActionPanel extends StatelessWidget {
       final tile = selection.selectedTile!;
       return 'Selected Tile: (${tile.position.x}, ${tile.position.y})';
     } else if (selection.buildingToBuild != null) {
-      switch (selection.buildingToBuild!) {
-        case BuildingType.cityCenter:
-          return 'Building: City Center';
-        case BuildingType.farm:
-          return 'Building: Farm';
-        case BuildingType.mine:
-          return 'Building: Mine';
-        case BuildingType.lumberCamp:
-          return 'Building: Lumber Camp';
-        case BuildingType.warehouse:
-          return 'Building: Warehouse';
-        case BuildingType.barracks:
-          return 'Building: Barracks';
-        case BuildingType.defensiveTower:
-          return 'Building: Defensive Tower';
-        case BuildingType.wall:
-          return 'Building: Wall';
-        case BuildingType.library:
-          return 'Building: Library';
-        case BuildingType.university:
-          return 'Building: University';
-        case BuildingType.sawmill:
-          return 'Building: Sawmill';
-        case BuildingType.mill:
-          return 'Building: Mill';
-        case BuildingType.masonsLodge:
-          return "Building: Mason's Lodge";
-        case BuildingType.market:
-          return 'Building: Market';
-        case BuildingType.fortress:
-          return 'Building: Fortress';
-        case BuildingType.harbour:
-          return 'Building: Harbour';
-      }
+      return 'Building: ${BuildingSpecs.of(selection.buildingToBuild!).name}';
     } else {
       return 'Actions';
     }
@@ -218,6 +189,43 @@ class ActionPanel extends StatelessWidget {
           ),
         ),
       ));
+    }
+    // Minelayer: mines and sea barriers. Architect: dams.
+    if (unit.type == UnitType.minelayer) {
+      actions.add(ElevatedButton.icon(
+        onPressed: unit.canAct ? onLayMine : null,
+        icon: const Text('💥'),
+        label: Text(
+            'Lay mine\n(${EngineeringRules.mineCost.entries.map((e) => '${e.value} ${_getResourceEmoji(e.key)}').join(' ')})',
+            textAlign: TextAlign.center),
+      ));
+    }
+    final waterBuild = switch (unit.type) {
+      UnitType.minelayer => BuildingType.wall,
+      UnitType.architect => BuildingType.dam,
+      _ => null,
+    };
+    if (waterBuild != null &&
+        gameState.researchOf(unit.ownerID).completed.contains(
+            waterBuild == BuildingType.wall ? 'harbour_defences' : 'hydraulics')) {
+      const dirs = {'⬆': (0, -1), '⬇': (0, 1), '⬅': (-1, 0), '➡': (1, 0)};
+      final cost = ResearchRules.buildCost(gameState, unit.ownerID, waterBuild)
+          .entries
+          .map((e) => '${e.value} ${_getResourceEmoji(e.key)}')
+          .join(' ');
+      for (final d in dirs.entries) {
+        final target = Position(x: unit.position.x + d.value.$1, y: unit.position.y + d.value.$2);
+        final free = gameState.map.getTile(target).type == TileType.water &&
+            !gameState.buildings.any((b) => b.position == target) &&
+            !gameState.units.any((u) => u.position == target);
+        if (!free) continue;
+        actions.add(ElevatedButton(
+          onPressed: unit.actionsLeft >= 2 ? () => onBuildOnWater(waterBuild, target) : null,
+          child: Text(
+              '${waterBuild == BuildingType.dam ? 'Dam' : 'Sea barrier'} ${d.key}\n($cost)',
+              textAlign: TextAlign.center),
+        ));
+      }
     }
     if (gameState.isEmbarked(unit.id)) {
       actions.add(const Text('On board a boat. Tap the land beside the boat to step off.'));
@@ -1196,173 +1204,13 @@ class ActionPanel extends StatelessWidget {
     return Resource.resourceIcons[type] ?? '';
   }
 
-  String _getUnitName(UnitType type) {
-    switch (type) {
-      case UnitType.settler:
-        return 'Settler';
-      case UnitType.farmer:
-        return 'Farmer';
-      case UnitType.lumberjack:
-        return 'Lumberjack';
-      case UnitType.miner:
-        return 'Miner';
-      case UnitType.commander:
-        return 'Commander';
-      case UnitType.knight:
-        return 'Knight';
-      case UnitType.soldierTroop:
-        return 'Soldier Troop';
-      case UnitType.archer:
-        return 'Archer';
-      case UnitType.rider:
-        return 'Rider';
-      case UnitType.mercenary:
-        return 'Mercenary';
-      case UnitType.ram:
-        return 'Battering Ram';
-      case UnitType.musketeer:
-        return 'Musketeer';
-      case UnitType.dragoon:
-        return 'Dragoon';
-      case UnitType.cannon:
-        return 'Cannon';
-      case UnitType.tank:
-        return 'Tank';
-      case UnitType.scoutBoat:
-        return 'Scout Boat';
-      case UnitType.fishingBoat:
-        return 'Fishing Boat';
-      case UnitType.warship:
-        return 'Warship';
-      case UnitType.cruiser:
-        return 'Cruiser';
-      case UnitType.architect:
-        return 'Architect';
-      case UnitType.virtualTower:
-        return 'Virtual Tower';
-    }
-  }
+  String _getUnitName(UnitType type) => UnitSpecs.of(type).name;
 
-  String _getUnitEmoji(UnitType type) {
-    switch (type) {
-      case UnitType.settler:
-        return '👨‍🌾';
-      case UnitType.farmer:
-        return '🌾';
-      case UnitType.lumberjack:
-        return '🪓';
-      case UnitType.miner:
-        return '⛏️';
-      case UnitType.commander:
-        return '⚔️';
-      case UnitType.knight:
-        return '🗡️';
-      case UnitType.soldierTroop:
-        return '👥';
-      case UnitType.archer:
-        return '🏹';
-      case UnitType.rider:
-        return '🐎';
-      case UnitType.mercenary:
-        return '🗡️';
-      case UnitType.ram:
-        return '🐏';
-      case UnitType.musketeer:
-        return '🔫';
-      case UnitType.dragoon:
-        return '🏇';
-      case UnitType.cannon:
-        return '💣';
-      case UnitType.tank:
-        return '🛡️';
-      case UnitType.scoutBoat:
-        return '⛵';
-      case UnitType.fishingBoat:
-        return '🎣';
-      case UnitType.warship:
-        return '🚢';
-      case UnitType.cruiser:
-        return '⚓';
-      case UnitType.architect:
-        return '👷';
-      case UnitType.virtualTower:
-        return '🗼';
-    }
-  }
+  String _getUnitEmoji(UnitType type) => UnitSpecs.of(type).panelEmoji ?? UnitSpecs.of(type).emoji;
 
-  String _getBuildingName(BuildingType type) {
-    switch (type) {
-      case BuildingType.cityCenter:
-        return 'City Center';
-      case BuildingType.farm:
-        return 'Farm';
-      case BuildingType.lumberCamp:
-        return 'Lumber Camp';
-      case BuildingType.mine:
-        return 'Mine'; 
-      case BuildingType.barracks:
-        return 'Barracks';
-      case BuildingType.defensiveTower:
-        return 'Defensive Tower';
-      case BuildingType.wall:
-        return 'Wall';
-      case BuildingType.warehouse:
-        return 'Warehouse';
-      case BuildingType.library:
-        return 'Library';
-      case BuildingType.university:
-        return 'University';
-      case BuildingType.sawmill:
-        return 'Sawmill';
-      case BuildingType.mill:
-        return 'Mill';
-      case BuildingType.masonsLodge:
-        return "Mason's Lodge";
-      case BuildingType.market:
-        return 'Market';
-      case BuildingType.fortress:
-        return 'Fortress';
-      case BuildingType.harbour:
-        return 'Harbour';
-    }
-  }
+  String _getBuildingName(BuildingType type) => BuildingSpecs.of(type).name;
 
-  String _getBuildingEmoji(BuildingType type) {
-    switch (type) {
-      case BuildingType.cityCenter:
-        return '🏛️';
-      case BuildingType.farm:
-        return '🌾';
-      case BuildingType.mine:
-        return '⛏️';
-      case BuildingType.lumberCamp:
-        return '🪓';
-      case BuildingType.warehouse:
-        return '🏭';
-      case BuildingType.barracks:
-        return '🏰';
-      case BuildingType.defensiveTower:
-        return '🗼';
-      case BuildingType.wall:
-        return '🧱';
-      case BuildingType.library:
-        return '📚';
-      case BuildingType.university:
-        return '🎓';
-      case BuildingType.sawmill:
-        return '🪚';
-      case BuildingType.mill:
-        return '🌬️';
-      case BuildingType.masonsLodge:
-        return '🧱';
-      case BuildingType.market:
-        return '⚖️';
-      case BuildingType.fortress:
-        return '🏯';
-      case BuildingType.harbour:
-        return '⚓';
-    }
-  }
+  String _getBuildingEmoji(BuildingType type) => BuildingSpecs.of(type).emoji;
 
   // Get enemy unit at position
   Unit? _getEnemyUnitAt(Position position) {

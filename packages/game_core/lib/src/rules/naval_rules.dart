@@ -2,6 +2,7 @@ import '../models/game/game_state.dart';
 import '../models/map/position.dart';
 import '../models/map/tile.dart';
 import '../models/units/unit.dart';
+import '../models/units/unit_spec.dart';
 import 'action_result.dart';
 import 'rule_helpers.dart';
 
@@ -12,11 +13,7 @@ class NavalRules {
   static const _dirs = [(1, 0), (-1, 0), (0, 1), (0, -1)];
 
   /// How many land units a boat of [type] carries (0: none).
-  static int capacity(UnitType type) => switch (type) {
-        UnitType.scoutBoat => 4,
-        UnitType.cruiser => 6,
-        _ => 0,
-      };
+  static int capacity(UnitType type) => UnitSpecs.of(type).capacity;
 
   static bool _isWater(GameState state, Position p) =>
       state.map.getTile(p).type == TileType.water;
@@ -42,7 +39,7 @@ class NavalRules {
 
   /// Whether a passenger of [playerId] could step onto [target] (free land).
   static bool canLandOn(GameState state, String playerId, Position target) {
-    if (!state.map.getTile(target).isWalkable) return false;
+    if (!state.map.getTile(target).isWalkable && !state.hasDamAt(target)) return false;
     return !state.units.any((u) => u.position == target && !state.isEmbarked(u.id)) &&
         !state.buildings.any((b) => b.position == target && b.ownerID != playerId);
   }
@@ -94,7 +91,7 @@ class NavalRules {
     if (boat.position.manhattanDistance(target) != 1) {
       return ActionResult.fail(state, ActionError.notAdjacent);
     }
-    if (!state.map.getTile(target).isWalkable) {
+    if (!state.map.getTile(target).isWalkable && !state.hasDamAt(target)) {
       return ActionResult.fail(state, ActionError.notWalkable);
     }
     if (!canLandOn(state, playerId, target)) return ActionResult.fail(state, ActionError.occupied);

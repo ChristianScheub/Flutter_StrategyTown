@@ -51,6 +51,8 @@ enum ActionError {
   notEmbarked,
   boatFull,
   notAdjacent,
+  notWater,
+  alreadyMined,
   occupied,
   noPath,
   gameOver,

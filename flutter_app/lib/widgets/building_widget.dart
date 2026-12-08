@@ -79,42 +79,7 @@ class BuildingWidget extends StatelessWidget {
   }
 
   Color _getBuildingColor() {
-    Color baseColor;
-    
-    switch (building.type) {
-      case BuildingType.cityCenter:
-        baseColor = const Color(0xFF5D4037);
-      case BuildingType.farm:
-        baseColor = const Color(0xFF8BC34A);
-      case BuildingType.mine:
-        baseColor = const Color(0xFF607D8B);
-      case BuildingType.lumberCamp:
-        baseColor = const Color(0xFF795548);
-      case BuildingType.warehouse:
-        baseColor = const Color(0xFF9E9E9E);
-      case BuildingType.barracks:
-        baseColor = const Color(0xFFBDB76B); // gold-ish for barracks
-      case BuildingType.defensiveTower:
-        baseColor = const Color(0xFF4A148C); // deep purple for defensive tower
-      case BuildingType.wall:
-        baseColor = const Color(0xFF424242); // dark grey for wall
-      case BuildingType.library:
-        baseColor = const Color(0xFF6D4C41); // brown for the library
-      case BuildingType.university:
-        baseColor = const Color(0xFF283593); // indigo for the university
-      case BuildingType.sawmill:
-        baseColor = const Color(0xFF8D6E63);
-      case BuildingType.mill:
-        baseColor = const Color(0xFFAED581);
-      case BuildingType.masonsLodge:
-        baseColor = const Color(0xFF78909C);
-      case BuildingType.market:
-        baseColor = const Color(0xFFFFB74D);
-      case BuildingType.fortress:
-        baseColor = const Color(0xFF37474F);
-      case BuildingType.harbour:
-        baseColor = const Color(0xFF0277BD);
-    }
+    final baseColor = Color(BuildingSpecs.of(building.type).color);
     
     // Make enemy buildings darker to distinguish them
     if (isEnemy) {

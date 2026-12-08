@@ -404,6 +404,11 @@ class _GameScreenState extends ConsumerState<GameScreen> {
                     validMovePositions: selection.selectedUnit != null
                         ? MovementRules.validMoves(gameState, selection.selectedUnit!)
                         : [],
+                    mines: gameState
+                        .visibleMines(gameState.currentPlayerId)
+                        .keys
+                        .map(GameState.mineKeyPosition)
+                        .toList(),
                     onTileTap: (position) {
                       ref.read(gameControllerProvider).selectTile(position);
                     },
@@ -497,6 +502,9 @@ class _GameScreenState extends ConsumerState<GameScreen> {
               onBuildSpecial: (type) {
                 ref.read(gameControllerProvider).buildSelected(type);
               },
+              onLayMine: () => ref.read(gameControllerProvider).layMine(),
+              onBuildOnWater: (type, target) =>
+                  ref.read(gameControllerProvider).buildOnWater(type, target),
               onExchange: (marketId, from, to, amount) {
                 ref.read(gameControllerProvider).exchange(marketId, from, to, amount);
               },

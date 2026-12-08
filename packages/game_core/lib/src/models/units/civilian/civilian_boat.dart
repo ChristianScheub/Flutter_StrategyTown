@@ -3,14 +3,16 @@ import '../../map/position.dart';
 import '../../map/tile.dart';
 import '../../resource/resource.dart';
 import '../unit.dart';
+import '../unit_spec.dart';
 import '../unit_abilities.dart';
 import 'unit_base_classes.dart';
 import '../capabilities/building_capability.dart';
 import '../capabilities/combat_capability.dart';
 import '../capabilities/harvesting_capability.dart';
 
-/// An unarmed boat: the scout boat (carries land units across the water) and
-/// the fishing boat (catches fish, which become food).
+/// An unarmed boat: the scout boat (carries land units across the water), the
+/// fishing boat (catches fish, which become food), the minelayer (lays mines
+/// and builds sea barriers) and the minesweeper (clears mines).
 class CivilianBoat extends CivilianUnit implements HarvesterUnit {
   final HarvestingCapability? harvestingCapability;
 
@@ -44,19 +46,19 @@ class CivilianBoat extends CivilianUnit implements HarvesterUnit {
 
   factory CivilianBoat.create(UnitType type, Position position,
       {int creationTurn = 0, required String ownerID}) {
-    final fishing = type == UnitType.fishingBoat;
+    final spec = UnitSpecs.of(type);
     return CivilianBoat(
       id: GameRng.nextId(),
       type: type,
       position: position,
-      maxActions: fishing ? 3 : 5,
-      maxHealth: fishing ? 50 : 70,
+      maxActions: spec.actions,
+      maxHealth: spec.health,
       creationTurn: creationTurn,
       ownerID: ownerID,
-      harvestingCapability: fishing
-          ? const HarvestingCapability(
-              harvestEfficiency: {ResourceType.food: 20},
-              actionCosts: {ResourceType.food: 1},
+      harvestingCapability: spec.harvestFood > 0
+          ? HarvestingCapability(
+              harvestEfficiency: {ResourceType.food: spec.harvestFood},
+              actionCosts: const {ResourceType.food: 1},
             )
           : null,
     );

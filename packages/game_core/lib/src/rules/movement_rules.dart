@@ -1,9 +1,11 @@
 import '../models/game/game_state.dart';
 import '../models/map/position.dart';
 import '../models/map/tile.dart';
+import '../models/units/civilian/unit_base_classes.dart';
 import '../models/units/unit.dart';
 import 'action_result.dart';
 import 'combat_rules.dart';
+import 'engineering_rules.dart';
 import 'naval_rules.dart';
 import 'path_finder.dart';
 import 'rule_helpers.dart';
@@ -20,7 +22,8 @@ class MovementRules {
     if (unit == null) return ActionResult.fail(state, err!);
     if (!unit.canAct) return ActionResult.fail(state, ActionError.cannotAct);
     final targetTile = state.map.getTile(target);
-    if (unit.isNaval ? targetTile.type != TileType.water : !targetTile.isWalkable) {
+    final landOk = targetTile.isWalkable || state.hasDamAt(target);
+    if (unit.isNaval ? targetTile.type != TileType.water || state.hasDamAt(target) : !landOk) {
       return ActionResult.fail(state, ActionError.notWalkable);
     }
     if (unit.position.manhattanDistance(target) > unit.actionsLeft) {
@@ -36,21 +39,53 @@ class MovementRules {
       return ActionResult.fail(state, ActionError.noPath);
     }
     final hostileBuilding = CombatRules.hostileBuildingAt(state, playerId, target);
-    final units = state.units
+
+    // Sea mines: an enemy mine on the way stops a boat there and hurts it; a
+    // minesweeper clears every mine it sails over.
+    var end = target;
+    var used = steps;
+    var mines = state.mines;
+    var hit = false;
+    if (unit.isNaval && mines.isNotEmpty) {
+      final route = PathFinder.path(state, unit, target) ?? const <Position>[];
+      for (var i = 0; i < route.length; i++) {
+        final key = GameState.mineKey(route[i]);
+        final owner = mines[key];
+        if (owner == null || owner == playerId) continue;
+        mines = {...mines}..remove(key);
+        if (unit.type == UnitType.minesweeper) continue; // defused safely
+        end = route[i];
+        used = i + 1;
+        hit = true;
+        break;
+      }
+    }
+
+    var units = state.units
         .map((u) => u.id == unit.id
-            ? u.copyWith(position: target, actionsLeft: u.actionsLeft - steps)
+            ? u.copyWith(position: end, actionsLeft: hit ? 0 : u.actionsLeft - used)
             : u)
         .toList();
+    if (hit) units = units.map((u) => u.id == unit.id ? _hurt(u, EngineeringRules.mineDamage) : u).whereType<Unit>().toList();
     // Passengers travel with their boat.
     final carried = state.cargo[unit.id] ?? const <String>[];
     final withCargo = carried.isEmpty
         ? units
-        : units.map((u) => carried.contains(u.id) ? u.copyWith(position: target) : u).toList();
-    final moved = state.copyWith(units: withCargo);
-    if (hostileBuilding != null) {
+        : units.map((u) => carried.contains(u.id) ? u.copyWith(position: end) : u).toList();
+    final moved = state.copyWith(units: withCargo, mines: mines);
+    if (hostileBuilding != null && !hit) {
       return ActionResult.ok(CombatRules.captureBuilding(moved, hostileBuilding, playerId));
     }
     return ActionResult.ok(moved);
+  }
+
+  /// [unit] with [damage] taken (null when it does not survive).
+  static Unit? _hurt(Unit unit, int damage) {
+    final cap = unit.combatCapability;
+    final left = unit.currentHealth - damage;
+    if (left <= 0) return null;
+    if (cap != null) return unit.copyWith(combatCapability: cap.copyWith(currentHealth: left));
+    return (unit as CivilianUnit).copyWithBase(currentHealth: left);
   }
 
   /// Whether [unit] could move to [target] right now (standing still counts).

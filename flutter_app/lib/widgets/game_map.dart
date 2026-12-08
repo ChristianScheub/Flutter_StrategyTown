@@ -18,6 +18,9 @@ class GameMap extends StatefulWidget {
   final String? selectedBuildingId;
   final Position? selectedTilePosition;
   final List<Position> validMovePositions;
+
+  /// Sea mines the player can see (own ones, and enemy ones next to a boat).
+  final List<Position> mines;
   final Function(Position) onTileTap;
   final Function(String) onUnitTap;
   final Function(String) onBuildingTap;
@@ -36,6 +39,7 @@ class GameMap extends StatefulWidget {
     this.selectedBuildingId,
     this.selectedTilePosition,
     this.validMovePositions = const [], // Standard-Wert ist eine leere Liste
+    this.mines = const [],
     required this.onTileTap,
     required this.onUnitTap,
     required this.onBuildingTap,
@@ -120,6 +124,9 @@ class _GameMapState extends State<GameMap> {
           // Render the visible tiles
           ..._renderVisibleTiles(screenSize),
           
+          // Sea mines lie on the water below everything else
+          ..._renderMines(),
+
           // Render buildings first (will appear below units)
           ..._renderBuildings(),
           
@@ -167,6 +174,25 @@ class _GameMapState extends State<GameMap> {
     );
   }
   
+  List<Widget> _renderMines() {
+    final size = tileSize * _scale;
+    final screen = MediaQuery.of(context).size;
+    final centerX = screen.width / 2;
+    final centerY = screen.height / 2;
+    return [
+      for (final p in widget.mines)
+        Positioned(
+          left: centerX + (p.x - _mapPosition.x) * size - size / 2,
+          top: centerY + (p.y - _mapPosition.y) * size - size / 2,
+          width: size,
+          height: size,
+          child: IgnorePointer(
+            child: Center(child: Text('💥', style: TextStyle(fontSize: size * 0.45))),
+          ),
+        ),
+    ];
+  }
+
   Widget _zoomButton(IconData icon, String tooltip, double factor) {
     return Material(
       color: Colors.black.withOpacity(0.65),
