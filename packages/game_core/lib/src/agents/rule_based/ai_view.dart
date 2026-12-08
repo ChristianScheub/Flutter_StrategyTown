@@ -51,8 +51,32 @@ class AiView {
   /// per list instead of once per view.
   static final Expando<List<String>> _ownersOf = Expando();
 
-  static List<String> _owners<T>(List<T> items, String Function(T) owner) =>
-      _ownersOf[items] ??= {for (final i in items) owner(i)}.toList();
+  static List<String> _owners<T>(List<T> items, String Function(T) owner) {
+    final known = _ownersOf[items];
+    if (known != null) return known;
+    final last = _lastOwners[T];
+    final owners = (last != null && _sameOwners(last.$1 as List<T>, items, owner))
+        ? last.$2
+        : {for (final i in items) owner(i)}.toList();
+    _lastOwners[T] = (items, owners);
+    return _ownersOf[items] = owners;
+  }
+
+  /// The list the owners of each kind of entry were last worked out for.
+  static final Map<Type, (List<Object?>, List<String>)> _lastOwners = {};
+
+  /// Whether [now] has the owners of [before] in the same order: true when it
+  /// only replaces a few entries by entries of the same owner (a command
+  /// replaces the unit it moved).
+  static bool _sameOwners<T>(List<T> before, List<T> now, String Function(T) owner) {
+    if (before.length != now.length) return false;
+    var changed = 0;
+    for (var i = 0; i < now.length; i++) {
+      if (identical(before[i], now[i])) continue;
+      if (++changed > 8 || owner(before[i]) != owner(now[i])) return false;
+    }
+    return true;
+  }
 
   late final List<Unit> myUnits =
       _part(state.units, 'mine\n$me', (Unit u) => u.ownerID == me);
@@ -74,7 +98,51 @@ class AiView {
 
   static List<T> _part<T>(List<T> items, String key, bool Function(T) test) {
     final parts = _partsOf[items] ??= {};
-    return (parts[key] ??= List<T>.unmodifiable(items.where(test))) as List<T>;
+    final known = parts[key];
+    if (known != null) return known as List<T>;
+    final part = _partAfter(items, key, test) ?? List<T>.unmodifiable(items.where(test));
+    _lastPart[(T, key)] = (items, part);
+    return parts[key] = part;
+  }
+
+  /// The list each part (by kind of entry and key) was last filtered from,
+  /// with the part.
+  static final Map<(Type, String), (List<Object?>, List<Object?>)> _lastPart = {};
+
+  /// The part of [items] worked out from the part of the list it was last
+  /// filtered from, when that list differs in a few entries only (a command
+  /// replaces the unit it moved). Entries that are the same object pass the
+  /// test as before; a changed entry that is left out before and after leaves
+  /// the part as it was, and one that is in it before and after takes its
+  /// place. Null when that does not settle it.
+  static List<T>? _partAfter<T>(List<T> items, String key, bool Function(T) test) {
+    final last = _lastPart[(T, key)];
+    if (last == null) return null;
+    final (before, part) = last;
+    if (before.length != items.length) return null;
+    List<int>? changed;
+    for (var i = 0; i < items.length; i++) {
+      if (identical(before[i], items[i])) continue;
+      (changed ??= []).add(i);
+      if (changed.length > 4) return null;
+    }
+    if (changed == null) return part as List<T>;
+    List<T>? out;
+    for (final i in changed) {
+      final was = test(before[i] as T), now = test(items[i]);
+      if (was != now) return null;
+      if (!was) continue;
+      // Where the old entry stood in the part (it must stand there once).
+      var at = -1;
+      for (var j = 0; j < part.length; j++) {
+        if (!identical(part[j], before[i])) continue;
+        if (at >= 0) return null;
+        at = j;
+      }
+      if (at < 0) return null;
+      (out ??= List<T>.of(part as List<T>))[at] = items[i];
+    }
+    return out == null ? part as List<T> : List<T>.unmodifiable(out);
   }
 
   /// How far the AI sees around its own buildings and units.
