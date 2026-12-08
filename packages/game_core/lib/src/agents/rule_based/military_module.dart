@@ -78,8 +78,8 @@ class MilitaryModule {
         final occupied = s.state.units.any((u) => u.position == home);
         final path = occupied ? null : PathFinder.path(s.state, unit, home);
         var moved = false;
-        if (path != null && path.length > 1) {
-          moved = s.move(unit.id, path[(path.length - 1).clamp(1, unit.actionsLeft)]);
+        if (path != null && path.isNotEmpty && unit.actionsLeft > 0) {
+          moved = s.move(unit.id, path[(path.length < unit.actionsLeft ? path.length : unit.actionsLeft) - 1]);
         }
         if (!moved) {
           final step = MapScan(s.state).stepToward(unit, home, reserve: 0);

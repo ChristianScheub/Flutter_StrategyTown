@@ -6,6 +6,7 @@ import '../../rules/research_rules.dart';
 import '../agent_session.dart';
 import 'ai_memory.dart';
 import 'ai_plan.dart';
+import 'ai_profile.dart';
 import 'ai_threat.dart';
 import 'ai_view.dart';
 import 'build_helper.dart';
@@ -50,6 +51,7 @@ class DefenceModule {
     if (!ResearchRules.canBuild(s.state, s.playerId, BuildingType.defensiveTower)) return;
     final cost = ResearchRules.buildCost(s.state, s.playerId, BuildingType.defensiveTower);
     if (!cost.entries.every((e) => v.amount(e.key) - e.value >= (_keep[e.key] ?? 0))) return;
+    if (plan.advanced && AiExperiment.on('libraryTower') && _towerAtLibrary(v)) return;
     // The city that lacks a tower most, the most exposed first.
     final lacking = [
       for (final c in v.myCities)
@@ -80,5 +82,33 @@ class DefenceModule {
     final site = tiles.first;
     mem.homeBusy.add(architect.id);
     BuildHelper.goAndBuild(s, architect, BuildingType.defensiveTower, site);
+  }
+
+  /// Towers the improved Medium keeps right next to its library: losing the
+  /// library loses all research, and a tower is cheap and fires every round.
+  static const libraryTowers = 2;
+
+  /// Builds a tower next to the library when it has fewer than
+  /// [libraryTowers]. True if an architect was sent.
+  bool _towerAtLibrary(AiView v) {
+    final library = v.myBuildings.where((b) => b.type == BuildingType.library).firstOrNull;
+    if (library == null) return false;
+    final have = v.myBuildings
+        .where((b) => b.type == BuildingType.defensiveTower && b.position.manhattanDistance(library.position) <= 2)
+        .length;
+    if (have >= libraryTowers) return false;
+    final architect = v.unitsOf(UnitType.architect).where((a) => a.canAct && !mem.homeBusy.contains(a.id)).firstOrNull;
+    if (architect == null) return false;
+    final scan = MapScan(s.state);
+    final sites = [
+      for (var d = 1; d <= 2; d++)
+        for (final p in scan.ring(library.position, d))
+          if (scan.tile(p).canBuildOn) p,
+    ]..sort((a, b) => a.manhattanDistance(architect.position).compareTo(b.manhattanDistance(architect.position)));
+    if (sites.isEmpty) return false;
+    mem.homeBusy.add(architect.id);
+    BuildHelper.goAndBuild(s, architect, BuildingType.defensiveTower, sites.first);
+    return true;
+    return false;
   }
 }

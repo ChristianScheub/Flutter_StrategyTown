@@ -2,6 +2,7 @@ import 'package:game_core/game_core.dart';
 import 'package:game_core/src/agents/rule_based/ai_memory.dart';
 import 'package:game_core/src/agents/rule_based/ai_plan.dart';
 import 'package:game_core/src/agents/rule_based/ai_view.dart';
+import 'package:game_core/src/agents/rule_based/defence_module.dart';
 import 'package:game_core/src/agents/rule_based/military_module.dart';
 import 'package:game_core/src/agents/rule_based/research_module.dart';
 import 'package:game_core/src/agents/rule_based/tactics.dart';
@@ -199,6 +200,22 @@ void main() {
       final old = AgentSession(s, me);
       MilitaryModule(old, AiMemory(), planOf(s, AiDifficulty.medium)).run();
       expect(nearLibrary(old.state), lessThan(MilitaryModule.libraryGuards));
+    });
+
+    test('a tower goes up next to the library', () {
+      final s = world(
+        buildings: [Building.create(BuildingType.library, pos(-3, -3), ownerID: me)],
+        units: [unit(UnitType.architect, -3, -2)],
+      );
+      int towersAtLibrary(GameState st) => st.buildings
+          .where((b) => b.ownerID == me && b.type == BuildingType.defensiveTower && b.position.manhattanDistance(pos(-3, -3)) <= 2)
+          .length;
+      final session = AgentSession(s, me);
+      DefenceModule(session, AiMemory(), planOf(s, AiDifficulty.mediumNext)).run();
+      expect(towersAtLibrary(session.state), 1);
+      final old = AgentSession(s, me);
+      DefenceModule(old, AiMemory(), planOf(s, AiDifficulty.medium)).run();
+      expect(towersAtLibrary(old.state), 0);
     });
 
     test('the campaign goes for the enemy library rather than a nearer city', () {
