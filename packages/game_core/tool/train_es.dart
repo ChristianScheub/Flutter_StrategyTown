@@ -45,7 +45,7 @@ Future<void> main(List<String> args) async {
     final mixEval = opt('mix', '15,60,25').split(',').map(int.parse).toList();
     // The test also holds the rich Medium (3000 of every resource at the start).
     final evalOpponents = [
-      for (final n in opt('eval-opponents', 'veryEasy,easy,medium,mediumRich').split(','))
+      for (final n in opt('eval-opponents', 'veryEasy,easy,medium,mediumRich,erratic,erraticRich').split(','))
         Opponent.byName(n) ?? Opponent.easy,
     ];
     await evaluate(
@@ -53,6 +53,13 @@ Future<void> main(List<String> args) async {
     exit(0);
   }
 
+  // The periodic evaluation inside the training plays against a FIXED set of
+  // opponents, whatever the training opponents are: otherwise changing the training
+  // opponents would change the yardstick and the comparison with the neutral network.
+  final trainEvalOpponents = [
+    for (final n in opt('train-eval-opponents', 'veryEasy,easy,medium,medium').split(','))
+      Opponent.byName(n) ?? Opponent.easy,
+  ];
   final generations = int.parse(opt('generations', '40'));
   final pairs = int.parse(opt('pairs', '12'));
   final mix = opt('mix', '15,60,25').split(',').map(int.parse).toList(); // 2, 3, 4 players
@@ -134,11 +141,11 @@ Future<void> main(List<String> args) async {
         'best so far ${bestEval.toStringAsFixed(3)}');
   } else {
     stdout.writeln('measuring the start ($evalGames fixed games each) ...');
-    baseline = await evaluate(Mlp(layers, zeros), evalGames, opponents, mix, turns, workers);
+    baseline = await evaluate(Mlp(layers, zeros), evalGames, trainEvalOpponents, mix, turns, workers);
     stdout.writeln('  neutral network (= plain rule AI): mean fitness ${baseline.toStringAsFixed(3)}');
     bestEval = baseline;
     if (startGen > 0) {
-      final current = await evaluate(Mlp(layers, theta), evalGames, opponents, mix, turns, workers);
+      final current = await evaluate(Mlp(layers, theta), evalGames, trainEvalOpponents, mix, turns, workers);
       stdout.writeln('  saved network: mean fitness ${current.toStringAsFixed(3)}');
       if (current > bestEval) {
         bestEval = current;
@@ -216,7 +223,7 @@ Future<void> main(List<String> args) async {
 
     // Every few generations: how does the current network itself do, on the same games?
     if ((gen + 1) % evalEvery == 0) {
-      final score = await evaluate(Mlp(layers, theta), evalGames, opponents, mix, turns, workers);
+      final score = await evaluate(Mlp(layers, theta), evalGames, trainEvalOpponents, mix, turns, workers);
       stdout.writeln('  evaluation after generation ${gen + 1}: mean fitness ${score.toStringAsFixed(3)} '
           '(neutral ${baseline.toStringAsFixed(3)}, best ${bestEval.toStringAsFixed(3)})');
       if (score > bestEval) {
@@ -335,6 +342,11 @@ Future<double> evaluate(
   final buffer = StringBuffer(line('all games', List.generate(games, (i) => i)));
   for (var p = 2; p <= 4; p++) {
     buffer.write(line('$p players', [for (var i = 0; i < games; i++) if (list[i].players == p) i]));
+  }
+  // By opponent: the games in which that opponent took part (a game counts for each
+  // kind of opponent in it).
+  for (final o in levels.map((l) => l.name).toSet()) {
+    buffer.write(line('vs $o', [for (var i = 0; i < games; i++) if (list[i].opponents.any((x) => x.name == o)) i]));
   }
   stdout.write(buffer);
   return results.fold(0.0, (a, r) => a + r!.fitness) / games;

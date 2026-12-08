@@ -33,7 +33,17 @@ class Opponent {
           handicap: const AiHandicap(
               resourceFactor: 2, visionBonus: 1, extraSettlers: 1, resourceFloor: 3000)));
 
-  static final all = [veryEasy, easy, medium, mediumRich];
+  /// Medium's logic without a head start, but erratic: random wars, offers, raids
+  /// and sloppy moves, like a person (or a language model) who does not think the
+  /// way our AI does. A network must not only learn to beat one style of play.
+  static final erratic = Opponent(
+      'erratic', AiDifficulty.medium.profile.copyWith(handicap: AiHandicap.none, noise: 1.0));
+
+  /// The rich Medium (3000 of every resource, second settler, more sight) that
+  /// plays erratically.
+  static final erraticRich = Opponent('erraticRich', mediumRich.profile.copyWith(noise: 1.0));
+
+  static final all = [veryEasy, easy, medium, mediumRich, erratic, erraticRich];
 
   static Opponent? byName(String n) {
     for (final o in all) {
