@@ -14,10 +14,15 @@ import 'package:game_core/src/agents/neural/mlp.dart';
 /// AIs, many games at once (one isolate per game), and moves the weights toward
 /// the copies that did better.
 ///
-///   dart run tool/train_es.dart [--generations 60] [--pairs 12] [--sigma 0.12] [--lr 0.08]
-///       [--turns 200] [--opponents easy,medium] [--seed 1] [--workers 8]
-///       [--resume] [--out tool/saves/hard_net.json] [--write-weights]
-///   dart run tool/train_es.dart --eval [--games 16] [--opponents easy,medium] [--weights file]
+/// A game is drawn at random: 2, 3 or 4 players (mostly 3; several players is
+/// what it is for), opponents of the chosen levels, the network at any place,
+/// near, medium or far start. All candidates of a generation play the same games.
+///
+///   dart run tool/train_es.dart [--generations 40] [--pairs 8] [--sigma 0.12] [--lr 0.08]
+///       [--turns 500] [--opponents veryEasy,easy,medium,medium] [--mix 15,60,25] [--games-per 2]
+///       [--seed 1] [--workers 8] [--resume] [--out tool/saves/hard_net.json] [--write-weights]
+///   dart run tool/train_es.dart --eval [--games 20] [--turns 1000] [--weights file]
+///       [--eval-opponents veryEasy,easy,medium,mediumRich]
 Future<void> main(List<String> args) async {
   String opt(String name, String fallback) {
     final i = args.indexOf('--$name');
@@ -25,10 +30,10 @@ Future<void> main(List<String> args) async {
   }
 
   final workers = int.parse(opt('workers', '${Platform.numberOfProcessors}'));
-  final turns = int.parse(opt('turns', '200'));
+  final turns = int.parse(opt('turns', '500'));
   final opponents = [
-    for (final n in opt('opponents', 'easy,medium').split(','))
-      AiDifficulty.byName(n) ?? AiDifficulty.easy,
+    for (final n in opt('opponents', 'veryEasy,easy,medium,medium').split(','))
+      Opponent.byName(n) ?? Opponent.easy,
   ];
   final out = opt('out', 'tool/saves/hard_net.json');
   const layers = hardLayers;
@@ -37,12 +42,21 @@ Future<void> main(List<String> args) async {
   if (args.contains('--eval')) {
     final file = opt('weights', out);
     final params = (jsonDecode(File(file).readAsStringSync()) as Map)['params'] as List;
-    await evaluate(Mlp(layers, params.cast<double>()), int.parse(opt('games', '16')), opponents, turns, workers);
+    final mixEval = opt('mix', '15,60,25').split(',').map(int.parse).toList();
+    // The test also holds the rich Medium (3000 of every resource at the start).
+    final evalOpponents = [
+      for (final n in opt('eval-opponents', 'veryEasy,easy,medium,mediumRich').split(','))
+        Opponent.byName(n) ?? Opponent.easy,
+    ];
+    await evaluate(
+        Mlp(layers, params.cast<double>()), int.parse(opt('games', '20')), evalOpponents, mixEval, turns, workers);
     exit(0);
   }
 
-  final generations = int.parse(opt('generations', '60'));
-  final pairs = int.parse(opt('pairs', '12'));
+  final generations = int.parse(opt('generations', '40'));
+  final pairs = int.parse(opt('pairs', '8'));
+  final mix = opt('mix', '15,60,25').split(',').map(int.parse).toList(); // 2, 3, 4 players
+  final gamesPer = int.parse(opt('games-per', '2'));
   final sigma = double.parse(opt('sigma', '0.12'));
   final lr = double.parse(opt('lr', '0.08'));
   final seed = int.parse(opt('seed', '1'));
@@ -61,14 +75,12 @@ Future<void> main(List<String> args) async {
   }
 
   stdout.writeln('training: $n weights, $pairs pairs, sigma $sigma, lr $lr, ${opponents.map((o) => o.name).join('+')}, '
-      '$turns rounds, $workers workers');
+      '$turns rounds, games of $mix % 2/3/4 players, $workers workers');
   final clock = Stopwatch()..start();
   for (var gen = startGen; gen < startGen + generations; gen++) {
     // The same games for every candidate of this generation.
-    final games = <_Game>[
-      for (var i = 0; i < 2; i++)
-        _Game(opponents[(gen + i) % opponents.length], 1000 * seed + gen * 7 + i, i % 2),
-    ];
+    final gameRng = Random(seed * 100003 + gen);
+    final games = [for (var i = 0; i < gamesPer; i++) _sample(gameRng, opponents, mix, seed * 1000 + gen * 17 + i)];
     final eps = [
       for (var i = 0; i < pairs; i++) [for (var j = 0; j < n; j++) _gauss(rng)],
     ];
@@ -107,7 +119,7 @@ Future<void> main(List<String> args) async {
 
     // Every few generations: how does the current network itself do?
     if ((gen + 1) % 5 == 0) {
-      await evaluate(Mlp(layers, theta), 8, opponents, turns, workers);
+      await evaluate(Mlp(layers, theta), 8, opponents, mix, turns, workers);
     }
   }
   if (args.contains('--write-weights')) writeWeights(theta, layers);
@@ -116,10 +128,31 @@ Future<void> main(List<String> args) async {
 }
 
 class _Game {
-  final AiDifficulty opponent;
+  final List<Opponent> opponents;
   final int seed;
   final int slot;
-  _Game(this.opponent, this.seed, this.slot);
+  final StartDistance distance;
+  _Game(this.opponents, this.seed, this.slot, this.distance);
+
+  int get players => opponents.length + 1;
+  String get label => '${players}p ${opponents.map((o) => o.name).join('+')} ${distance.name} slot $slot';
+}
+
+/// A random game: how many players (by [mix] for 2, 3, 4), who the opponents are,
+/// where the network sits, how far apart everybody starts.
+_Game _sample(Random r, List<Opponent> levels, List<int> mix, int seed) {
+  var pick = r.nextInt(mix.fold(0, (a, b) => a + b));
+  var players = 2;
+  for (var i = 0; i < mix.length; i++) {
+    if (pick < mix[i]) {
+      players = 2 + i;
+      break;
+    }
+    pick -= mix[i];
+  }
+  final opponents = [for (var i = 1; i < players; i++) levels[r.nextInt(levels.length)]];
+  const distances = [StartDistance.near, StartDistance.medium, StartDistance.medium, StartDistance.far];
+  return _Game(opponents, seed, r.nextInt(players), distances[r.nextInt(distances.length)]);
 }
 
 double _gauss(Random r) {
@@ -145,10 +178,11 @@ Future<List<double>> _evaluateAll(
       final params = candidates[candidate];
       final r = await Isolate.run(() => playEpisode(
             network: Mlp(layers, params),
-            opponent: game.opponent,
+            opponents: game.opponents,
             seed: game.seed,
             slot: game.slot,
             maxTurns: turns,
+            distance: game.distance,
           ));
       results[candidate] += r.fitness / games.length;
     }
@@ -158,35 +192,46 @@ Future<List<double>> _evaluateAll(
   return results;
 }
 
-/// Plays the network against each opponent level and says how it did.
-Future<void> evaluate(Mlp net, int games, List<AiDifficulty> opponents, int turns, int workers) async {
-  for (final opp in opponents) {
-    var wins = 0, losses = 0, draws = 0;
-    var fitness = 0.0, length = 0;
-    var next = 0;
-    Future<void> worker() async {
-      while (true) {
-        final g = next++;
-        if (g >= games) return;
-        final r = await Isolate.run(() => playEpisode(
-              network: net,
-              opponent: opp,
-              seed: 77000 + g,
-              slot: g % 2,
-              maxTurns: turns,
-            ));
-        if (r.outcome == 1) wins++;
-        if (r.outcome == -1) losses++;
-        if (r.outcome == 0) draws++;
-        fitness += r.fitness;
-        length += r.turns;
-      }
+/// Plays the network in [games] random games (see [_sample]) and says how it
+/// did: overall and by number of players. Won means it was the last one standing.
+Future<void> evaluate(
+    Mlp net, int games, List<Opponent> levels, List<int> mix, int turns, int workers) async {
+  final rng = Random(77001);
+  final list = [for (var g = 0; g < games; g++) _sample(rng, levels, mix, 77000 + g)];
+  final results = List<EpisodeResult?>.filled(games, null);
+  var next = 0;
+  Future<void> worker() async {
+    while (true) {
+      final g = next++;
+      if (g >= games) return;
+      final game = list[g];
+      results[g] = await Isolate.run(() => playEpisode(
+            network: net,
+            opponents: game.opponents,
+            seed: game.seed,
+            slot: game.slot,
+            maxTurns: turns,
+            distance: game.distance,
+          ));
     }
-
-    await Future.wait([for (var w = 0; w < workers; w++) worker()]);
-    stdout.writeln('  vs ${opp.name}: $wins won, $losses lost, $draws undecided of $games '
-        '(mean fitness ${(fitness / games).toStringAsFixed(3)}, ${(length / games).round()} rounds)');
   }
+
+  await Future.wait([for (var w = 0; w < workers; w++) worker()]);
+  String line(String name, Iterable<int> idx) {
+    final i = idx.toList();
+    if (i.isEmpty) return '';
+    final won = i.where((k) => results[k]!.outcome == 1).length;
+    final lost = i.where((k) => results[k]!.outcome == -1).length;
+    final open = i.length - won - lost;
+    final fit = i.fold(0.0, (a, k) => a + results[k]!.fitness) / i.length;
+    return '  $name: $won won, $lost lost, $open undecided of ${i.length} (mean fitness ${fit.toStringAsFixed(3)})\n';
+  }
+
+  final buffer = StringBuffer(line('all games', List.generate(games, (i) => i)));
+  for (var p = 2; p <= 4; p++) {
+    buffer.write(line('$p players', [for (var i = 0; i < games; i++) if (list[i].players == p) i]));
+  }
+  stdout.write(buffer);
 }
 
 /// Writes the weights into the file the game reads them from.

@@ -9,10 +9,39 @@ import '../../services/controlService/game_controller.dart';
 import '../../services/controlService/init_game_for_gui_service.dart';
 import '../../services/game/game_state_notifier.dart';
 import '../rule_based/ai_difficulty.dart';
+import '../rule_based/ai_profile.dart';
 import '../rule_based/ai_view.dart';
 import '../turn_orchestrator.dart';
 import 'mlp.dart';
 import 'neural_agent.dart';
+
+/// A rule AI the network can play against: a level, or a harder test opponent.
+class Opponent {
+  final String name;
+  final AiProfile profile;
+  const Opponent(this.name, this.profile);
+
+  static final veryEasy = Opponent('veryEasy', AiDifficulty.veryEasy.profile);
+  static final easy = Opponent('easy', AiDifficulty.easy.profile);
+  static final medium = Opponent('medium', AiDifficulty.medium.profile);
+
+  /// Medium that also starts with 3000 of every resource: a stiff test for the
+  /// network, used in evaluations.
+  static final mediumRich = Opponent(
+      'mediumRich',
+      AiDifficulty.medium.profile.copyWith(
+          handicap: const AiHandicap(
+              resourceFactor: 2, visionBonus: 1, extraSettlers: 1, resourceFloor: 3000)));
+
+  static final all = [veryEasy, easy, medium, mediumRich];
+
+  static Opponent? byName(String n) {
+    for (final o in all) {
+      if (o.name == n) return o;
+    }
+    return null;
+  }
+}
 
 /// The result of one game of a network against a rule AI.
 class EpisodeResult {
@@ -26,50 +55,79 @@ class EpisodeResult {
   const EpisodeResult(this.outcome, this.turns, this.fitness);
 }
 
-/// How well [me] stands against [them]: cities and army, from -1 to 1.
-double standing(GameState s, String me, String them) {
+/// How well [me] stands among the others, from -1 to 1: its share of all
+/// cities and army strength, compared with a fair share (1 / players).
+double standing(GameState s, String me, List<String> everyone) {
   int cities(String id) =>
       s.buildings.where((b) => b.ownerID == id && b.type == BuildingType.cityCenter).length;
   double army(String id) => s.units
       .where((u) => u.ownerID == id && u.isCombatUnit && u.type != UnitType.commander)
       .fold(0.0, (a, u) => a + AiView.strengthOf(u));
-  final c1 = cities(me), c2 = cities(them);
-  final a1 = army(me), a2 = army(them);
-  return 0.6 * (c1 - c2) / (c1 + c2 + 1) + 0.4 * (a1 - a2) / (a1 + a2 + 1);
+  final totalCities = everyone.fold(0, (a, id) => a + cities(id));
+  final totalArmy = everyone.fold(0.0, (a, id) => a + army(id));
+  final fair = 1 / everyone.length;
+  // Where nobody has anything yet, everybody stands at a fair share.
+  final share = 0.6 * (totalCities == 0 ? fair : cities(me) / totalCities) +
+      0.4 * (totalArmy == 0 ? fair : army(me) / totalArmy);
+  final span = fair > 1 - fair ? fair : 1 - fair;
+  return ((share - fair) / span).clamp(-1.0, 1.0);
 }
 
-/// Plays one game of [network] against a rule AI of level [opponent] and
-/// scores it. The network sits inside the player's [NeuralAgent], exactly as
-/// it does when it plays for real. Runs in whatever isolate calls it (a
-/// trainer calls it in many at once).
+/// Plays one game of [network] against rule AIs of the levels in [opponents]
+/// (so with 1 to 3 opponents it is a game of 2 to 4 players) and scores it. The
+/// network sits inside the player's [NeuralAgent], exactly as it does when it
+/// plays for real. [slot] is the place of the network among the players (0 is
+/// the first). Runs in whatever isolate calls it (a trainer calls it in many
+/// at once). The game ends early when the network is out of it.
 EpisodeResult playEpisode({
   required Mlp network,
-  required AiDifficulty opponent,
+  required List<Opponent> opponents,
   required int seed,
   int slot = 0,
-  int maxTurns = 200,
+  int maxTurns = 500,
   StartDistance distance = StartDistance.near,
 }) {
   TurnOrchestrator.verbose = false;
   GameRng.seed(seed);
   final c = ProviderContainer();
   try {
-    c.read(initGameForGuiServiceProvider).initAITestGame(aiPlayerCount: 2, distance: distance);
-    final me = slot == 0 ? 'ai_player_1' : 'ai_player_2';
-    final them = slot == 0 ? 'ai_player_2' : 'ai_player_1';
+    final players = opponents.length + 1;
+    c.read(initGameForGuiServiceProvider).initAITestGame(aiPlayerCount: players, distance: distance);
+    final ids = [for (var i = 1; i <= players; i++) 'ai_player_$i'];
+    final me = ids[slot % players];
     final notifier = c.read(gameStateProvider.notifier);
-    notifier.setAiPlayerProfile(them, opponent.profile);
-    notifier.setAiPlayerProfile(me, AiDifficulty.hard.profile);
+    var next = 0;
+    for (final id in ids) {
+      if (id == me) {
+        notifier.setAiPlayerProfile(id, AiDifficulty.hard.profile);
+      } else {
+        final profile = opponents[next++].profile;
+        notifier.setAiPlayerProfile(id, profile);
+        // As in a real game, the opponent starts with what its level grants.
+        if (!profile.handicap.isNone) {
+          notifier.updateState(AiHandicap.applyAtStart(c.read(gameStateProvider), id, profile.handicap));
+        }
+      }
+    }
     neuralOverride = network;
     final ctl = c.read(gameControllerProvider);
-    for (var i = 0; i < maxTurns && !c.read(gameStateProvider).isGameOver; i++) {
+    for (var i = 0; i < maxTurns; i++) {
+      final s = c.read(gameStateProvider);
+      if (s.isGameOver || s.isEliminated(me)) break;
       ctl.endTurn();
     }
     final s = c.read(gameStateProvider);
     var outcome = 0;
     if (s.isGameOver) outcome = s.winnerIds.contains(me) ? 1 : -1;
+    if (s.isEliminated(me)) outcome = -1;
     final speed = outcome == 1 ? 0.2 * (1 - s.turn / maxTurns) : 0.0;
-    final fitness = outcome == 0 ? 0.8 * standing(s, me, them) : outcome + speed;
+    final stand = standing(s, me, ids);
+    // A lost game still tells how close it was, so candidates can be told apart.
+    final fitness = outcome == 0
+        ? 0.8 * stand
+        : outcome == 1
+            ? 1 + speed
+            : -1 + 0.4 * (stand + 1) / 2;
     return EpisodeResult(outcome, s.turn, fitness);
   } finally {
     neuralOverride = null;
