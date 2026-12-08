@@ -17,6 +17,9 @@ enum ActionError {
   cannotTrain,
   nothingToRepair,
   nothingToAttack,
+
+  /// Ranged units cannot take over a building: that needs a unit on the spot.
+  cannotCaptureAtRange,
   occupied,
   noPath,
   gameOver,
