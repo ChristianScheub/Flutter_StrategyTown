@@ -19,9 +19,10 @@ import 'package:game_core/src/agents/neural/mlp.dart';
 /// near, medium or far start. All candidates of a generation play the same games.
 ///
 ///   dart run tool/train_es.dart [--generations 40] [--pairs 8] [--sigma 0.12] [--lr 0.08]
-///       [--turns 500] [--opponents veryEasy,easy,medium] [--mix 15,60,25] [--games-per 2]
+///       [--turns 500] [--opponents veryEasy,easy,medium,medium] [--mix 15,60,25] [--games-per 2]
 ///       [--seed 1] [--workers 8] [--resume] [--out tool/saves/hard_net.json] [--write-weights]
 ///   dart run tool/train_es.dart --eval [--games 20] [--turns 1000] [--weights file]
+///       [--eval-opponents veryEasy,easy,medium,mediumRich]
 Future<void> main(List<String> args) async {
   String opt(String name, String fallback) {
     final i = args.indexOf('--$name');
@@ -31,8 +32,8 @@ Future<void> main(List<String> args) async {
   final workers = int.parse(opt('workers', '${Platform.numberOfProcessors}'));
   final turns = int.parse(opt('turns', '500'));
   final opponents = [
-    for (final n in opt('opponents', 'veryEasy,easy,medium').split(','))
-      AiDifficulty.byName(n) ?? AiDifficulty.easy,
+    for (final n in opt('opponents', 'veryEasy,easy,medium,medium').split(','))
+      Opponent.byName(n) ?? Opponent.easy,
   ];
   final out = opt('out', 'tool/saves/hard_net.json');
   const layers = hardLayers;
@@ -42,7 +43,13 @@ Future<void> main(List<String> args) async {
     final file = opt('weights', out);
     final params = (jsonDecode(File(file).readAsStringSync()) as Map)['params'] as List;
     final mixEval = opt('mix', '15,60,25').split(',').map(int.parse).toList();
-    await evaluate(Mlp(layers, params.cast<double>()), int.parse(opt('games', '20')), opponents, mixEval, turns, workers);
+    // The test also holds the rich Medium (3000 of every resource at the start).
+    final evalOpponents = [
+      for (final n in opt('eval-opponents', 'veryEasy,easy,medium,mediumRich').split(','))
+        Opponent.byName(n) ?? Opponent.easy,
+    ];
+    await evaluate(
+        Mlp(layers, params.cast<double>()), int.parse(opt('games', '20')), evalOpponents, mixEval, turns, workers);
     exit(0);
   }
 
@@ -121,7 +128,7 @@ Future<void> main(List<String> args) async {
 }
 
 class _Game {
-  final List<AiDifficulty> opponents;
+  final List<Opponent> opponents;
   final int seed;
   final int slot;
   final StartDistance distance;
@@ -133,7 +140,7 @@ class _Game {
 
 /// A random game: how many players (by [mix] for 2, 3, 4), who the opponents are,
 /// where the network sits, how far apart everybody starts.
-_Game _sample(Random r, List<AiDifficulty> levels, List<int> mix, int seed) {
+_Game _sample(Random r, List<Opponent> levels, List<int> mix, int seed) {
   var pick = r.nextInt(mix.fold(0, (a, b) => a + b));
   var players = 2;
   for (var i = 0; i < mix.length; i++) {
@@ -188,7 +195,7 @@ Future<List<double>> _evaluateAll(
 /// Plays the network in [games] random games (see [_sample]) and says how it
 /// did: overall and by number of players. Won means it was the last one standing.
 Future<void> evaluate(
-    Mlp net, int games, List<AiDifficulty> levels, List<int> mix, int turns, int workers) async {
+    Mlp net, int games, List<Opponent> levels, List<int> mix, int turns, int workers) async {
   final rng = Random(77001);
   final list = [for (var g = 0; g < games; g++) _sample(rng, levels, mix, 77000 + g)];
   final results = List<EpisodeResult?>.filled(games, null);

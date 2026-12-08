@@ -31,21 +31,27 @@ class AiHandicap {
   /// Settlers on top of the one everybody starts with.
   final int extraSettlers;
 
-  const AiHandicap({this.resourceFactor = 1, this.visionBonus = 0, this.extraSettlers = 0});
+  /// Every resource starts at least at this amount (0 = no floor).
+  final int resourceFloor;
+
+  const AiHandicap(
+      {this.resourceFactor = 1, this.visionBonus = 0, this.extraSettlers = 0, this.resourceFloor = 0});
 
   static const none = AiHandicap();
 
-  bool get isNone => resourceFactor == 1 && visionBonus == 0 && extraSettlers == 0;
+  bool get isNone => resourceFactor == 1 && visionBonus == 0 && extraSettlers == 0 && resourceFloor == 0;
 
   /// Gives [playerId] the start resources and settlers of [handicap]: more of
   /// each resource, and the extra settlers next to its first settler.
   static GameState applyAtStart(GameState state, String playerId, AiHandicap handicap) {
     var s = state;
-    if (handicap.resourceFactor != 1) {
+    if (handicap.resourceFactor != 1 || handicap.resourceFloor > 0) {
       var res = s.getPlayerResources(playerId);
       for (final t in ResourceType.values) {
         final have = res.getAmount(t);
-        final extra = (have * (handicap.resourceFactor - 1)).round();
+        var extra = (have * (handicap.resourceFactor - 1)).round();
+        final floorGap = handicap.resourceFloor - (have + extra);
+        if (floorGap > 0) extra += floorGap;
         if (extra > 0) res = res.add(t, extra);
       }
       s = s.updatePlayerResources(playerId, res);

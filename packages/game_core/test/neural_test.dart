@@ -71,7 +71,7 @@ void main() {
     test('the dials set from outside reach the rule AI, and a game with a network runs', () {
       final r = playEpisode(
         network: Mlp(hardLayers, List.filled(Mlp.paramCount(hardLayers), 0.0)),
-        opponents: [AiDifficulty.easy],
+        opponents: [Opponent.easy],
         seed: 12,
         maxTurns: 40,
       );
@@ -83,8 +83,8 @@ void main() {
     test('a game of three or four players runs, and the network can be placed anywhere', () {
       final net = Mlp(hardLayers, List.filled(Mlp.paramCount(hardLayers), 0.0));
       for (final (opponents, slot) in [
-        ([AiDifficulty.veryEasy, AiDifficulty.medium], 1),
-        ([AiDifficulty.easy, AiDifficulty.easy, AiDifficulty.veryEasy], 3),
+        ([Opponent.veryEasy, Opponent.mediumRich], 1),
+        ([Opponent.easy, Opponent.easy, Opponent.veryEasy], 3),
       ]) {
         final r = playEpisode(network: net, opponents: opponents, seed: 21, slot: slot, maxTurns: 30);
         expect(r.fitness, inInclusiveRange(-1, 1.3), reason: '${opponents.length + 1} players, slot $slot');
@@ -105,6 +105,23 @@ void main() {
           buildings: s.buildings.where((b) => b.ownerID == 'ai_player_1').toList(),
           units: s.units.where((u) => u.ownerID == 'ai_player_1').toList());
       expect(standing(only, 'ai_player_2', ids), lessThanOrEqualTo(0));
+    });
+
+    test('the rich Medium starts with 3000 of every resource, a plain Medium does not', () {
+      GameRng.seed(5);
+      final c = ProviderContainer();
+      addTearDown(c.dispose);
+      c.read(initGameForGuiServiceProvider).initAITestGame(aiPlayerCount: 2);
+      final notifier = c.read(gameStateProvider.notifier);
+      final h = Opponent.mediumRich.profile.handicap;
+      notifier.updateState(AiHandicap.applyAtStart(c.read(gameStateProvider), 'ai_player_1', h));
+      final rich = c.read(gameStateProvider).getPlayerResources('ai_player_1');
+      for (final t in ResourceType.values) {
+        expect(rich.getAmount(t), greaterThanOrEqualTo(3000), reason: t.name);
+      }
+      expect(c.read(gameStateProvider).getPlayerResources('ai_player_2').getAmount(ResourceType.wood), lessThan(3000));
+      expect(Opponent.medium.profile.handicap.resourceFloor, 0);
+      expect(Opponent.byName('mediumRich'), isNotNull);
     });
 
     test('the environment steps: reset gives an observation, step a result', () {

@@ -9,10 +9,39 @@ import '../../services/controlService/game_controller.dart';
 import '../../services/controlService/init_game_for_gui_service.dart';
 import '../../services/game/game_state_notifier.dart';
 import '../rule_based/ai_difficulty.dart';
+import '../rule_based/ai_profile.dart';
 import '../rule_based/ai_view.dart';
 import '../turn_orchestrator.dart';
 import 'mlp.dart';
 import 'neural_agent.dart';
+
+/// A rule AI the network can play against: a level, or a harder test opponent.
+class Opponent {
+  final String name;
+  final AiProfile profile;
+  const Opponent(this.name, this.profile);
+
+  static final veryEasy = Opponent('veryEasy', AiDifficulty.veryEasy.profile);
+  static final easy = Opponent('easy', AiDifficulty.easy.profile);
+  static final medium = Opponent('medium', AiDifficulty.medium.profile);
+
+  /// Medium that also starts with 3000 of every resource: a stiff test for the
+  /// network, used in evaluations.
+  static final mediumRich = Opponent(
+      'mediumRich',
+      AiDifficulty.medium.profile.copyWith(
+          handicap: const AiHandicap(
+              resourceFactor: 2, visionBonus: 1, extraSettlers: 1, resourceFloor: 3000)));
+
+  static final all = [veryEasy, easy, medium, mediumRich];
+
+  static Opponent? byName(String n) {
+    for (final o in all) {
+      if (o.name == n) return o;
+    }
+    return null;
+  }
+}
 
 /// The result of one game of a network against a rule AI.
 class EpisodeResult {
@@ -52,7 +81,7 @@ double standing(GameState s, String me, List<String> everyone) {
 /// at once). The game ends early when the network is out of it.
 EpisodeResult playEpisode({
   required Mlp network,
-  required List<AiDifficulty> opponents,
+  required List<Opponent> opponents,
   required int seed,
   int slot = 0,
   int maxTurns = 500,
@@ -72,7 +101,12 @@ EpisodeResult playEpisode({
       if (id == me) {
         notifier.setAiPlayerProfile(id, AiDifficulty.hard.profile);
       } else {
-        notifier.setAiPlayerProfile(id, opponents[next++].profile);
+        final profile = opponents[next++].profile;
+        notifier.setAiPlayerProfile(id, profile);
+        // As in a real game, the opponent starts with what its level grants.
+        if (!profile.handicap.isNone) {
+          notifier.updateState(AiHandicap.applyAtStart(c.read(gameStateProvider), id, profile.handicap));
+        }
       }
     }
     neuralOverride = network;
