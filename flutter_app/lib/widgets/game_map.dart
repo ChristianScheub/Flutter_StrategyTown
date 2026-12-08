@@ -364,6 +364,14 @@ class _GameMapState extends State<GameMap> {
           top: screenY - effectiveTileSize / 2,
           child: GestureDetector(
             onTap: () {
+              // A selected land unit next to my boat boards it instead of
+              // selecting the boat.
+              if (widget.selectedUnitId != null &&
+                  widget.selectedUnitId != unit.id &&
+                  widget.validMovePositions.contains(unit.position)) {
+                widget.onTileTap(unit.position);
+                return;
+              }
               // Always check for multiple objects at this position first
               final objectsAtPosition = _getSelectableObjectsAt(unit.position);
               if (objectsAtPosition.length > 1) {
