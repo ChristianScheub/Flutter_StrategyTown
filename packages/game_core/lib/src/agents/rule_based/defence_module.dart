@@ -53,6 +53,7 @@ class DefenceModule {
     if (!cost.entries.every((e) => v.amount(e.key) - e.value >= (_keep[e.key] ?? 0))) return;
     if (plan.advanced && AiExperiment.on('libraryTower') && _towerAtLibrary(v)) return;
     if (plan.advanced && AiExperiment.on('libraryWalls') && _wallsAtLibrary(v)) return;
+    if (plan.advanced && AiExperiment.on('ecoTowers') && _towerAtRichWork(v)) return;
     // The city that lacks a tower most, the most exposed first.
     final lacking = [
       for (final c in v.myCities)
@@ -110,7 +111,6 @@ class DefenceModule {
     mem.homeBusy.add(architect.id);
     BuildHelper.goAndBuild(s, architect, BuildingType.defensiveTower, sites.first);
     return true;
-    return false;
   }
 
   /// Walls on the four tiles next to the library (once its towers stand): a
@@ -132,6 +132,39 @@ class DefenceModule {
     free.sort((a, b) => a.manhattanDistance(architect.position).compareTo(b.manhattanDistance(architect.position)));
     mem.homeBusy.add(architect.id);
     BuildHelper.goAndBuild(s, architect, BuildingType.wall, free.first);
+    return true;
+  }
+
+  /// A farm, lumber camp or mine at this level is worth a tower of its own.
+  static const richWorkLevel = 8;
+
+  /// Improved logic: a high-level farm, lumber camp or mine yields as much as
+  /// several small ones, and an enemy fighter that walks in takes it over. So
+  /// each one gets a tower within two tiles (towers grow with the surplus).
+  /// The most valuable unguarded one first. True if an architect was sent.
+  bool _towerAtRichWork(AiView v) {
+    const works = {BuildingType.farm, BuildingType.lumberCamp, BuildingType.mine};
+    final towers = v.myBuildings.where((b) => b.type == BuildingType.defensiveTower).toList();
+    final unguarded = [
+      for (final b in v.myBuildings)
+        if (works.contains(b.type) &&
+            b.level >= richWorkLevel &&
+            !towers.any((t) => t.position.manhattanDistance(b.position) <= 3))
+          b,
+    ]..sort((a, b) => b.level.compareTo(a.level));
+    if (unguarded.isEmpty) return false;
+    final architect = v.unitsOf(UnitType.architect).where((a) => a.canAct && !mem.homeBusy.contains(a.id)).firstOrNull;
+    if (architect == null) return false;
+    final work = unguarded.first;
+    final scan = MapScan(s.state);
+    final sites = [
+      for (var d = 1; d <= 2; d++)
+        for (final p in scan.ring(work.position, d))
+          if (scan.tile(p).canBuildOn) p,
+    ]..sort((a, b) => a.manhattanDistance(architect.position).compareTo(b.manhattanDistance(architect.position)));
+    if (sites.isEmpty) return false;
+    mem.homeBusy.add(architect.id);
+    BuildHelper.goAndBuild(s, architect, BuildingType.defensiveTower, sites.first);
     return true;
   }
 }

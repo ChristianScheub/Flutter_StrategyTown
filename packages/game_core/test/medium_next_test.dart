@@ -371,6 +371,20 @@ void main() {
     expect(planOf(s, AiDifficulty.mediumNext).citiesTarget, greaterThan(10));
   });
 
+  test('a high-level farm gets a tower of its own', () {
+    final farm = Building.create(BuildingType.farm, pos(-2, -4), ownerID: me).copyWith(level: 12);
+    final s = world(buildings: [farm], units: [unit(UnitType.architect, -1, -3)]);
+    int towersByFarm(GameState st) => st.buildings
+        .where((b) => b.type == BuildingType.defensiveTower && b.position.manhattanDistance(farm.position) <= 3)
+        .length;
+    final session = AgentSession(s, me);
+    DefenceModule(session, AiMemory(), planOf(s, AiDifficulty.mediumNext)).run();
+    expect(towersByFarm(session.state), 1);
+    final old = AgentSession(s, me);
+    DefenceModule(old, AiMemory(), planOf(s, AiDifficulty.medium)).run();
+    expect(towersByFarm(old.state), 0);
+  });
+
   group('the market', () {
     GameState rich({required int food, required int iron, List<Building> extra = const [], List<Unit> units = const []}) {
       var s = world(
