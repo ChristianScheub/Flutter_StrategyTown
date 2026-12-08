@@ -80,10 +80,16 @@ class PathFinder {
   static bool memoize = false;
   static final Map<String, List<Position>?> _memo = {};
 
+  /// Targets (and kinds of unit) a search failed to reach during this turn:
+  /// later searches for them look at the target's enclosure first.
+  static final Set<(int, int)> _failedTargets = {};
+
   static void clearMemo() {
     _memo.clear();
+    _failedTargets.clear();
     for (final c in _Context._cache.values) {
       c.reach = {};
+      c.enclosures = {};
     }
   }
 
@@ -126,6 +132,19 @@ class PathFinder {
     final tx = target.x, ty = target.y;
     final targetKey = _key(tx, ty);
     final startKey = _key(unit.position.x, unit.position.y);
+    // A target that an earlier search of this turn could not reach may be
+    // walled in: then only a start next to its enclosure can get there.
+    final shutKey = (targetKey, (unit.canCapture ? 1 : 0) + (unit.isNaval ? 2 : 0));
+    if (memoize) {
+      // Long searches (questions like "is my city sealed off?") mostly fail,
+      // so for them the enclosure is looked at before the search.
+      if ((maxNodes >= 6000 || _failedTargets.contains(shutKey)) &&
+          !ctx.enclosures.containsKey(shutKey)) {
+        ctx.enclosures[shutKey] = _enclosure(ctx, tx, ty);
+      }
+      final shut = ctx.enclosures[shutKey];
+      if (shut != null && !_touches(shut, unit.position.x, unit.position.y)) return null;
+    }
     int h(int x, int y) => (x - tx).abs() + (y - ty).abs();
     final open = PriorityQueue<(int, int)>((a, b) => a.$1.compareTo(b.$1));
     final g = <int, int>{startKey: 0};
@@ -159,7 +178,43 @@ class PathFinder {
         }
       }
     }
+    if (memoize && !ctx.enclosures.containsKey(shutKey)) {
+      _failedTargets.add(shutKey);
+      ctx.enclosures[shutKey] = _enclosure(ctx, tx, ty);
+    }
     return null;
+  }
+
+  /// Largest enclosure looked at; a bigger one is open land (null: unknown).
+  static const _enclosureLimit = 3000;
+
+  /// The target and every freely enterable tile from which it can be walked
+  /// to over freely enterable tiles, or null if that area is larger than
+  /// [_enclosureLimit]. A route ends at the target and only passes freely
+  /// enterable tiles, so a route exists exactly when the start lies next to
+  /// one of these tiles: with a start that does not, every search fails.
+  static Set<int>? _enclosure(_Context ctx, int tx, int ty) {
+    final area = <int>{_key(tx, ty)};
+    final queue = Queue<(int, int)>()..add((tx, ty));
+    while (queue.isNotEmpty) {
+      final (x, y) = queue.removeFirst();
+      for (final d in _dirs) {
+        final nx = x + d.$1, ny = y + d.$2;
+        final nk = _key(nx, ny);
+        if (area.contains(nk) || ctx.enterAt(nx, ny) != _Enter.yes) continue;
+        area.add(nk);
+        if (area.length > _enclosureLimit) return null;
+        queue.add((nx, ny));
+      }
+    }
+    return area;
+  }
+
+  static bool _touches(Set<int> area, int x, int y) {
+    for (final d in _dirs) {
+      if (area.contains(_key(x + d.$1, y + d.$2))) return true;
+    }
+    return false;
   }
 }
 
@@ -200,12 +255,17 @@ class _Context {
         hit.hostileUnits.length == ctx.hostileUnits.length &&
         hit.hostileUnits.containsAll(ctx.hostileUnits)) {
       ctx.reach = hit.reach;
+      ctx.enclosures = hit.enclosures;
     }
     return _cache[key] = ctx;
   }
 
   /// Reach searches made with this context (only while [PathFinder.memoize]).
   Map<(int, int, int), Map<Position, int>> reach = {};
+
+  /// Enclosures of targets searches failed to reach, by target and kind of
+  /// unit (only while [PathFinder.memoize]); see [PathFinder._enclosure].
+  Map<(int, int), Set<int>?> enclosures = {};
 
   _Context(this.state, this.unit) {
     for (final u in state.units) {
