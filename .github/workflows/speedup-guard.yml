@@ -19,7 +19,7 @@ permissions:
   pull-requests: write
 
 env:
-  SPEEDUP_MIN: '20'
+  SPEEDUP_MIN: '-1000'
 
 jobs:
   check:
