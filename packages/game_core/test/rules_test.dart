@@ -1,0 +1,115 @@
+import 'package:game_core/game_core.dart';
+import 'package:game_core/src/models/buildings/wall.dart';
+import 'package:game_core/src/models/units/civilian/unit_base_classes.dart';
+import 'package:game_core/src/models/game/player_manager.dart';
+import 'package:test/test.dart';
+
+Position pos(int x, int y) => Position(x: x, y: y);
+
+GameState world({List<Unit> units = const [], List<Building> buildings = const []}) =>
+    GameState.empty().copyWith(units: units, buildings: buildings);
+
+Unit unit(UnitType t, Position p, String owner) =>
+    UnitFactory.createUnit(t, p, ownerID: owner);
+
+Unit withHealth(Unit u, int health) => u.combatCapability != null
+    ? u.copyWith(combatCapability: u.combatCapability!.copyWith(currentHealth: health))
+    : (u as CivilianUnit).copyWithBase(currentHealth: health);
+
+void main() {
+  setUp(() => GameRng.seed(1));
+
+  group('combat', () {
+    test('a soldier captures an enemy farm by attacking it', () {
+      final soldier = unit(UnitType.soldierTroop, pos(1, 0), 'p1');
+      final farm = Building.create(BuildingType.farm, pos(2, 0), ownerID: 'p2');
+      final result = CombatRules.attack(
+          world(units: [soldier], buildings: [farm]), 'p1', soldier.id, pos(2, 0));
+      expect(result.ok, isTrue);
+      expect(result.state.buildings.single.ownerID, 'p1');
+    });
+
+    test('an archer cannot capture a building from a distance', () {
+      final archer = unit(UnitType.archer, pos(0, 0), 'p1');
+      final farm = Building.create(BuildingType.farm, pos(2, 0), ownerID: 'p2');
+      final state = world(units: [archer], buildings: [farm]);
+      expect(CombatRules.canAttack(state, archer, pos(2, 0)), isFalse);
+      final result = CombatRules.attack(state, 'p1', archer.id, pos(2, 0));
+      expect(result.error, ActionError.cannotCaptureAtRange);
+      expect(result.state.buildings.single.ownerID, 'p2');
+    });
+
+    test('an archer can damage a wall, which is never captured', () {
+      final archer = unit(UnitType.archer, pos(0, 0), 'p1');
+      final wall = Wall.create(pos(2, 0), ownerID: 'p2');
+      final result = CombatRules.attack(
+          world(units: [archer], buildings: [wall]), 'p1', archer.id, pos(2, 0));
+      expect(result.ok, isTrue);
+      final left = result.state.buildings.whereType<Wall>().single;
+      expect(left.ownerID, 'p2');
+      expect(left.currentHealth, lessThan(left.maxHealth));
+    });
+  });
+
+  group('walls', () {
+    GameState withPlayer(List<Building> buildings) => world(buildings: buildings).copyWith(
+        playerManager: PlayerManager.withDefaultPlayersAndAI(), currentPlayerId: 'player');
+
+    test('repairing restores health and costs resources', () {
+      final wall = Wall.create(pos(0, 0), ownerID: 'player').copyWith(currentHealth: 50);
+      var state = withPlayer([wall]);
+      var rich = state.getPlayerResources('player');
+      for (final t in ResourceType.values) {
+        rich = rich.add(t, 500);
+      }
+      state = state.updatePlayerResources('player', rich);
+      final before = state.getPlayerResources('player');
+      final cost = wall.getRepairCost();
+      expect(cost.values.any((v) => v > 0), isTrue);
+
+      final result = BuildRules.repairWall(state, 'player', wall.id);
+      expect(result.ok, isTrue);
+      final fixed = result.state.buildings.whereType<Wall>().single;
+      expect(fixed.currentHealth, fixed.maxHealth);
+      final after = result.state.getPlayerResources('player');
+      for (final e in cost.entries.where((e) => e.value > 0)) {
+        expect(after.getAmount(e.key), before.getAmount(e.key) - e.value);
+      }
+    });
+
+    test('an undamaged wall needs no repair', () {
+      final wall = Wall.create(pos(0, 0), ownerID: 'player');
+      final result = BuildRules.repairWall(withPlayer([wall]), 'player', wall.id);
+      expect(result.error, ActionError.nothingToRepair);
+    });
+  });
+
+  group('healing', () {
+    test('units recover next to their own city, not far away', () {
+      final city = Building.create(BuildingType.cityCenter, pos(0, 0), ownerID: 'p1');
+      final near = withHealth(unit(UnitType.soldierTroop, pos(1, 0), 'p1'), 10);
+      final far = withHealth(unit(UnitType.soldierTroop, pos(5, 0), 'p1'), 10);
+      final farmer = withHealth(unit(UnitType.farmer, pos(0, 1), 'p1'), 10);
+      final next = world(units: [near, far, farmer], buildings: [city]).nextTurn();
+      Unit byId(Unit u) => next.units.firstWhere((x) => x.id == u.id);
+      expect(byId(near).currentHealth, greaterThan(10));
+      expect(byId(far).currentHealth, 10);
+      expect(byId(farmer).currentHealth, greaterThan(10));
+    });
+
+    test('an enemy city does not heal my units', () {
+      final city = Building.create(BuildingType.cityCenter, pos(0, 0), ownerID: 'p2');
+      final soldier = withHealth(unit(UnitType.soldierTroop, pos(1, 0), 'p1'), 10);
+      final next = world(units: [soldier], buildings: [city]).nextTurn();
+      expect(next.units.single.currentHealth, 10);
+    });
+  });
+
+  group('saving', () {
+    test('building health survives a save and load', () {
+      final wall = Wall.create(pos(0, 0), ownerID: 'p1').copyWith(currentHealth: 42);
+      final loaded = GameState.fromJson(world(buildings: [wall]).toJson());
+      expect(loaded.buildings.single.currentHealth, 42);
+    });
+  });
+}

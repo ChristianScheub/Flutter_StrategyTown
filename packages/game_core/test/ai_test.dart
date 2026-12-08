@@ -1,0 +1,47 @@
+import 'package:game_core/game_core.dart';
+import 'package:riverpod/riverpod.dart';
+import 'package:test/test.dart';
+
+/// Plays AI-only games headless and returns the final state.
+GameState play({required int seed, required int players, int maxTurns = 250}) {
+  TurnOrchestrator.verbose = false;
+  GameRng.seed(seed);
+  final c = ProviderContainer();
+  addTearDown(c.dispose);
+  c.read(initGameForGuiServiceProvider).initAITestGame(aiPlayerCount: players);
+  final ctl = c.read(gameControllerProvider);
+  for (var i = 0; i < maxTurns && !c.read(gameStateProvider).isGameOver; i++) {
+    ctl.endTurn();
+  }
+  return c.read(gameStateProvider);
+}
+
+void main() {
+  group('rule-based AI', () {
+    for (final seed in [1, 3, 5]) {
+      test('a 3-player game with seed $seed ends with a winner', () {
+        final end = play(seed: seed, players: 3);
+        expect(end.isGameOver, isTrue, reason: 'no winner after ${end.turn} turns');
+        expect(end.winnerId, isNotNull);
+      }, timeout: const Timeout(Duration(minutes: 3)));
+    }
+
+    test('the same seed gives the same game', () {
+      final a = play(seed: 2, players: 2);
+      final b = play(seed: 2, players: 2);
+      expect(a.turn, b.turn);
+      expect(a.winnerId, b.winnerId);
+    }, timeout: const Timeout(Duration(minutes: 3)));
+  });
+
+  group('difficulty presets', () {
+    test('harder presets attack earlier and with a smaller advantage', () {
+      expect(AiProfile.hard.earliestAttackTurn, lessThan(AiProfile.easy.earliestAttackTurn));
+      expect(AiProfile.hard.attackRatio, lessThan(AiProfile.easy.attackRatio));
+    });
+
+    test('unknown preset names are rejected', () {
+      expect(AiProfile.preset('nightmare'), isNull);
+    });
+  });
+}
