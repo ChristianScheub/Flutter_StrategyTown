@@ -78,7 +78,7 @@ class PathFinder {
   /// while it plays, so the answers stay good for the turn (a wall that falls
   /// during the turn is only noticed in the next one).
   static bool memoize = false;
-  static final Map<String, List<Position>?> _memo = {};
+  static final Map<(int, String, int, int, int, int), List<Position>?> _memo = {};
 
   /// Targets (and kinds of unit) a search failed to reach during this turn:
   /// later searches for them look at the target's enclosure first.
@@ -96,9 +96,14 @@ class PathFinder {
   static List<Position>? path(GameState state, Unit unit, Position target,
       {int maxNodes = 4000}) {
     if (memoize) {
-      final key = '${unit.canCapture ? 1 : 0}${unit.isNaval ? 1 : 0}${unit.isAir ? 1 : 0}|'
-          '${unit.ownerID}|${unit.position.x},${unit.position.y}|${target.x},${target.y}|$maxNodes|'
-          '${identityHashCode(state.buildings)}'; // what-if worlds (other buildings) get their own answers
+      final key = (
+        (unit.canCapture ? 1 : 0) + (unit.isNaval ? 2 : 0) + (unit.isAir ? 4 : 0),
+        unit.ownerID,
+        _key(unit.position.x, unit.position.y),
+        _key(target.x, target.y),
+        maxNodes,
+        identityHashCode(state.buildings), // what-if worlds (other buildings) get their own answers
+      );
       if (_memo.containsKey(key)) return _memo[key];
       final route = _pathMeasured(state, unit, target, maxNodes);
       _memo[key] = route;
