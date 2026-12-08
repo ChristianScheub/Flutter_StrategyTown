@@ -27,6 +27,19 @@ class PathFinder {
 
   /// Action-point cost to reach every tile within [budget] steps of [unit].
   static Map<Position, int> reachable(GameState state, Unit unit, int budget) {
+    if (memoize) {
+      // Exact: the answer only depends on what the context holds (it is
+      // carried to a new context only when that holds the same), on the
+      // start, the budget and the kind of unit.
+      final ctx = _Context.of(state, unit);
+      final key = (_key(unit.position.x, unit.position.y), budget,
+          (unit.canCapture ? 1 : 0) + (unit.isNaval ? 2 : 0));
+      return ctx.reach[key] ??= UnmodifiableMapView(_reachableMeasured(state, unit, budget));
+    }
+    return _reachableMeasured(state, unit, budget);
+  }
+
+  static Map<Position, int> _reachableMeasured(GameState state, Unit unit, int budget) {
     if (measure) {
       final w = Stopwatch()..start();
       final r = _reachable(state, unit, budget);
@@ -67,7 +80,12 @@ class PathFinder {
   static bool memoize = false;
   static final Map<String, List<Position>?> _memo = {};
 
-  static void clearMemo() => _memo.clear();
+  static void clearMemo() {
+    _memo.clear();
+    for (final c in _Context._cache.values) {
+      c.reach = {};
+    }
+  }
 
   static List<Position>? path(GameState state, Unit unit, Position target,
       {int maxNodes = 4000}) {
@@ -172,8 +190,22 @@ class _Context {
       hit.unit = unit;
       return hit;
     }
-    return _cache[key] = _Context(state, unit);
+    final ctx = _Context(state, unit);
+    // My own moves change the list of units but not what blocks me: the
+    // remembered reach searches stay right as long as everything is the same.
+    if (hit != null &&
+        identical(hit.state.buildings, state.buildings) &&
+        identical(hit.state.diplomacy, state.diplomacy) &&
+        identical(hit.state.map, state.map) &&
+        hit.hostileUnits.length == ctx.hostileUnits.length &&
+        hit.hostileUnits.containsAll(ctx.hostileUnits)) {
+      ctx.reach = hit.reach;
+    }
+    return _cache[key] = ctx;
   }
+
+  /// Reach searches made with this context (only while [PathFinder.memoize]).
+  Map<(int, int, int), Map<Position, int>> reach = {};
 
   _Context(this.state, this.unit) {
     for (final u in state.units) {
