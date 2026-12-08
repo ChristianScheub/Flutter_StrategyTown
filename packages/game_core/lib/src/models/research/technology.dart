@@ -55,6 +55,9 @@ class Technology {
   /// Tower range added for the player's towers.
   final int towerRange;
 
+  /// Share of the units' food upkeep that is saved (0.10 = 10% less).
+  final double upkeepDiscount;
+
   /// Cheaper upgrades for all buildings, e.g. 0.10 for 10% less.
   final double upgradeDiscount;
 
@@ -93,6 +96,7 @@ class Technology {
     this.healAnywhere = false,
     this.towerRange = 0,
     this.upgradeDiscount = 0,
+    this.upkeepDiscount = 0,
     this.wallHealthBonus = 0,
     this.wallDiscount = 0,
   });
@@ -151,6 +155,17 @@ class TechTree {
       requires: ['tools'],
       era: 1,
       branch: TechBranch.economy,
+    ),
+    Technology(
+      id: 'granaries',
+      name: 'Granaries',
+      description: 'Units eat 10% less food.',
+      turns: 4,
+      cost: {ResourceType.wood: 80, ResourceType.stone: 40},
+      requires: ['tools'],
+      era: 1,
+      branch: TechBranch.economy,
+      upkeepDiscount: 0.10,
     ),
     Technology(
       id: 'writing',
@@ -316,13 +331,13 @@ class TechTree {
     Technology(
       id: 'supply_lines',
       name: 'Supply lines',
-      description: 'Unit upkeep falls to 75%.',
+      description: 'Units eat 15% less food (25% less with Granaries).',
       turns: 8,
       cost: {ResourceType.wood: 160, ResourceType.stone: 100, ResourceType.iron: 40},
-      requires: ['trade'],
+      requires: ['trade', 'granaries'],
       era: 2,
       branch: TechBranch.economy,
-      implemented: false,
+      upkeepDiscount: 0.15,
     ),
     Technology(
       id: 'gunpowder',
@@ -490,13 +505,13 @@ class TechTree {
     Technology(
       id: 'modern_logistics',
       name: 'Modern logistics',
-      description: 'Unit upkeep falls to 50%.',
+      description: 'Units eat another 25% less food: half of the original upkeep with the earlier logistics.',
       turns: 10,
       cost: {ResourceType.wood: 250, ResourceType.stone: 200, ResourceType.iron: 120},
       requires: ['electricity', 'supply_lines'],
       era: 3,
       branch: TechBranch.economy,
-      implemented: false,
+      upkeepDiscount: 0.25,
     ),
     Technology(
       id: 'modern_medicine',

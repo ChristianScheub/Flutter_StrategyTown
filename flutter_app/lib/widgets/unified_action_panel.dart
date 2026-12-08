@@ -129,6 +129,13 @@ class ActionPanel extends StatelessWidget {
     final unit = selection.selectedUnit!;
     final actions = <Widget>[];
 
+    // What the unit eats every round
+    final upkeep = (unit.spec.upkeep *
+            ResearchRules.upkeepFactor(gameState, unit.ownerID))
+        .toStringAsFixed(unit.spec.upkeep == 0 ? 0 : 1);
+    actions.add(Text('Upkeep: $upkeep 🌾 per round',
+        style: TextStyle(fontSize: 12, color: Colors.grey.shade700)));
+
     // Display combat stats if the unit is a combat unit
     if (unit.isCombatUnit) {
       actions.add(

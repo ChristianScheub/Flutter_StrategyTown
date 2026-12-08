@@ -6,11 +6,17 @@ class ResourcePanel extends StatelessWidget {
   final String? playerName;
   final String? playerId;
 
+  /// Food per round: what farms and boats bring in, and what the units eat.
+  final int? foodIncome;
+  final int? foodUpkeep;
+
   const ResourcePanel({
     super.key,
     required this.resources,
     this.playerName,
     this.playerId,
+    this.foodIncome,
+    this.foodUpkeep,
   });
 
   @override
@@ -54,7 +60,24 @@ class ResourcePanel extends StatelessWidget {
               );
             }).toList(),
           ),
+          if (foodIncome != null && foodUpkeep != null) _foodLine(context),
         ],
+      ),
+    );
+  }
+
+  Widget _foodLine(BuildContext context) {
+    final net = foodIncome! - foodUpkeep!;
+    final starving = net < 0 && resources.getAmount(ResourceType.food) < -net * 5;
+    return Padding(
+      padding: const EdgeInsets.only(top: 4),
+      child: Text(
+        '🌾 per round: +$foodIncome income, −$foodUpkeep upkeep = ${net >= 0 ? '+' : ''}$net',
+        style: TextStyle(
+          fontSize: 12,
+          color: starving ? Colors.red.shade700 : (net < 0 ? Colors.orange.shade800 : Colors.green.shade800),
+          fontWeight: starving ? FontWeight.bold : FontWeight.normal,
+        ),
       ),
     );
   }

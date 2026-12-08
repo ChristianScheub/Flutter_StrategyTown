@@ -1,6 +1,7 @@
 import '../../models/buildings/building.dart';
 import '../../models/resource/resource.dart';
 import '../../models/units/unit.dart';
+import '../../rules/upkeep_rules.dart';
 import 'ai_memory.dart';
 import 'ai_profile.dart';
 import 'ai_threat.dart';
@@ -95,7 +96,11 @@ class AiPlan {
     final threat = ThreatModel.assess(v, mem, profile, economyGate: gate);
     final posture = threat.posture;
 
-    final farmsTarget = (2 + 2 * cities + turn ~/ 12).clamp(2, 5 * cities + 2);
+    // More farms when the units eat more than the farms bring in.
+    final foodNet = UpkeepRules.netFood(v.state, v.me);
+    final hungry = foodNet < 0 && v.amount(ResourceType.food) < -foodNet * 25;
+    final extraFarms = hungry ? ((-foodNet) / 12).ceil().clamp(1, 6) : 0;
+    final farmsTarget = ((2 + 2 * cities + turn ~/ 12).clamp(2, 5 * cities + 2)) + extraFarms;
     final lumberTarget = (1 + cities + turn ~/ 30).clamp(1, 2 * cities + 1);
     final minesTarget = (1 + cities + turn ~/ 25).clamp(1, 2 * cities + 1);
     final citiesTarget = (2 + turn ~/ 20).clamp(2, 8);

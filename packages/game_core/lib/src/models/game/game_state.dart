@@ -29,6 +29,7 @@ import '../units/unit_factory.dart';
 import '../units/civilian/settler.dart';
 import '../../rules/healing_rules.dart';
 import '../../rules/research_rules.dart';
+import '../../rules/upkeep_rules.dart';
 import 'player_manager.dart';
 import 'player.dart';
 
@@ -328,31 +329,26 @@ class GameState extends Equatable {
 
   // Next turn
   GameState nextTurn() {
-    // Process end of turn effects for each player
-    GameState newState = this;
-
     // Collect resources for all players
+    var s = this;
     for (final playerID in playerManager.playerIds) {
-      final currentPlayerResources = getPlayerResources(playerID);
-      final newPlayerResources = collectResourcesForPlayer(playerID, currentPlayerResources);
-      newState = newState.updatePlayerResources(playerID, newPlayerResources);
+      final current = getPlayerResources(playerID);
+      s = s.updatePlayerResources(playerID, collectResourcesForPlayer(playerID, current));
     }
 
-    // Reset unit actions
-    // Wounded units recover next to their cities, then get their actions back.
-    final newUnits = HealingRules.heal(_resetUnitActions(), buildings,
-        fractionFor: (owner) => ResearchRules.healFraction(this, owner),
-        healsAnywhere: (owner) => ResearchRules.healsAnywhere(this, owner));
+    // The units eat; without food they starve.
+    s = UpkeepRules.apply(s);
 
     // Research moves on a round; without a library knowledge is lost.
-    newState = ResearchRules.advance(newState);
+    s = ResearchRules.advance(s);
 
-    return newState.copyWith(
-      units: newUnits,
-      turn: turn + 1,
-      // Remove automatic player switching
-      // currentPlayerId: _nextPlayerId(),
-    );
+    // Wounded units recover next to their cities, then everyone gets the
+    // action points back.
+    final newUnits = HealingRules.heal(s._resetUnitActions(), s.buildings,
+        fractionFor: (owner) => ResearchRules.healFraction(s, owner),
+        healsAnywhere: (owner) => ResearchRules.healsAnywhere(s, owner));
+
+    return s.copyWith(units: newUnits, turn: turn + 1).cleanedCargo();
   }
 
   /// Removes a destroyed building and frees its tile.

@@ -3,6 +3,9 @@ import '../../models/buildings/building_abilities.dart';
 import '../../models/resource/resource.dart';
 import '../../models/units/unit.dart';
 import '../../models/units/unit_factory.dart';
+import '../../models/units/unit_spec.dart';
+import '../../rules/research_rules.dart';
+import '../../rules/upkeep_rules.dart';
 import '../agent_session.dart';
 import 'ai_plan.dart';
 import 'ai_threat.dart';
@@ -145,6 +148,13 @@ class TrainingModule {
           : v.economyCities(anchor);
     }
     for (final candidate in choices ?? [type]) {
+      // A unit that the farms cannot feed would only starve the army: allow it
+      // when income covers it, or when the stock lasts a good while.
+      final extra = (UnitSpecs.of(candidate).upkeep *
+              ResearchRules.upkeepFactor(s.state, s.playerId))
+          .ceil();
+      final net = UpkeepRules.netFood(s.state, s.playerId) - extra;
+      if (net < 0 && v.amount(ResourceType.food) < -net * 25) continue;
       // Do not spend the last food on soldiers (unless defending): farms,
       // civilians and the next round need some.
       if (choices != null &&

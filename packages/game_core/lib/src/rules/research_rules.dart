@@ -44,6 +44,13 @@ class ResearchRules {
           {TechTree tree = TechTree.standard}) =>
       _done0(state, playerId, tree).any((t) => t.healAnywhere);
 
+  /// What share of the nominal upkeep [playerId] pays (1.0 = all of it).
+  static double upkeepFactor(GameState state, String playerId,
+      {TechTree tree = TechTree.standard}) {
+    final saved = _done0(state, playerId, tree).fold(0.0, (sum, t) => sum + t.upkeepDiscount);
+    return (1 - saved).clamp(0.2, 1.0);
+  }
+
   /// Extra maximum health of [type] units of [playerId].
   static double healthBonus(GameState state, String playerId, UnitType type,
           {TechTree tree = TechTree.standard}) =>

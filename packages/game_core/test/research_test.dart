@@ -431,9 +431,13 @@ void main() {
     test('modern medicine heals a little everywhere', () {
       final hurt = UnitFactory.createUnit(UnitType.soldierTroop, pos(20, 0), ownerID: 'player');
       final wounded = hurt.copyWith(combatCapability: hurt.combatCapability!.copyWith(currentHealth: 10));
-      final plain = world([]).copyWith(units: [wounded]).nextTurn();
+      GameState fed(GameState s) =>
+          s.updatePlayerResources('player', s.getPlayerResources('player').add(ResourceType.food, 500));
+      final plain = fed(world([]).copyWith(units: [wounded])).nextTurn();
       expect(plain.units.single.currentHealth, 10);
-      final healed = withResearch({'modern_medicine'}, units: [wounded]).nextTurn();
+      final healed = fed(withResearch({'modern_medicine'},
+              buildings: [b(BuildingType.library, 0)], units: [wounded]))
+          .nextTurn();
       expect(healed.units.single.currentHealth, greaterThan(10));
     });
   });
@@ -495,6 +499,69 @@ void main() {
       final plain = dealt(world([]));
       final crews = dealt(world([]).copyWith(research: {'player': const PlayerResearch(completed: {'siege_crews'})}));
       expect(crews, greaterThan(plain));
+    });
+  });
+
+  group('upkeep', () {
+    GameState withUnits(List<Unit> units, {Set<String> done = const {}, int food = 1000}) {
+      var s = world([]).copyWith(units: units, research: {'player': PlayerResearch(completed: done)});
+      final res = s.getPlayerResources('player');
+      return s.updatePlayerResources(
+          'player', res.subtract(ResourceType.food, res.getAmount(ResourceType.food)).add(ResourceType.food, food));
+    }
+
+    Unit u(UnitType t, [String owner = 'player']) => UnitFactory.createUnit(t, pos(0, 0), ownerID: owner);
+
+    test('every unit eats its upkeep, the table decides', () {
+      final s = withUnits([u(UnitType.soldierTroop), u(UnitType.archer), u(UnitType.farmer)]);
+      expect(UpkeepRules.upkeepOf(s, 'player'), 2 + 2 + 1);
+      expect(UpkeepRules.upkeepOf(withUnits([u(UnitType.tank)]), 'player'), 5);
+      expect(UpkeepRules.upkeepOf(withUnits([u(UnitType.soldierTroop, 'ai_player_1')]), 'player'), 0);
+    });
+
+    test('the logistics technologies cut it: 100%, 90%, 75%, 50%', () {
+      final army = [for (var i = 0; i < 10; i++) u(UnitType.soldierTroop)]; // 20 nominal
+      expect(UpkeepRules.upkeepOf(withUnits(army), 'player'), 20);
+      expect(UpkeepRules.upkeepOf(withUnits(army, done: {'granaries'}), 'player'), 18);
+      expect(UpkeepRules.upkeepOf(withUnits(army, done: {'granaries', 'supply_lines'}), 'player'), 15);
+      expect(UpkeepRules.upkeepOf(
+          withUnits(army, done: {'granaries', 'supply_lines', 'modern_logistics'}), 'player'), 10);
+    });
+
+    test('a round deducts the upkeep from the food', () {
+      final s = withUnits([u(UnitType.soldierTroop), u(UnitType.soldierTroop)], food: 100);
+      final next = s.nextTurn();
+      expect(next.getPlayerResources('player').getAmount(ResourceType.food), 96);
+    });
+
+    test('with no food, units lose health and finally desert; the stock never goes negative', () {
+      var s = withUnits([u(UnitType.soldierTroop), u(UnitType.farmer)], food: 0);
+      final hp = s.units.first.currentHealth;
+      s = s.nextTurn();
+      expect(s.getPlayerResources('player').getAmount(ResourceType.food), 0);
+      expect(s.units.firstWhere((x) => x.type == UnitType.soldierTroop).currentHealth, lessThan(hp));
+      for (var i = 0; i < 12; i++) {
+        s = s.nextTurn();
+      }
+      expect(s.units, isEmpty, reason: 'everyone deserted');
+    });
+
+    test('farms keep the army alive: income counts against upkeep', () {
+      final farm = b(BuildingType.farm, 5);
+      final s = world([farm]).copyWith(units: [u(UnitType.soldierTroop)]);
+      expect(UpkeepRules.foodIncome(s, 'player'), greaterThan(0));
+      expect(UpkeepRules.netFood(s, 'player'), UpkeepRules.foodIncome(s, 'player') - 2);
+    });
+
+    test('a research bonus to health survives the round change', () {
+      final soldier = u(UnitType.soldierTroop);
+      var s = world([b(BuildingType.library, 0), b(BuildingType.university, 1)]).copyWith(units: [soldier]);
+      final uni = s.buildings.firstWhere((x) => x.type == BuildingType.university);
+      s = s.copyWith(research: {'player': PlayerResearch(active: {uni.id: ActiveResearch('drill', 1)})});
+      var res = s.getPlayerResources('player');
+      s = s.updatePlayerResources('player', res.add(ResourceType.food, 500));
+      final next = s.nextTurn();
+      expect(next.units.single.maxHealth, (soldier.maxHealth * 1.10).round());
     });
   });
 }

@@ -381,6 +381,8 @@ class _GameScreenState extends ConsumerState<GameScreen> {
                     resources: gameState.getPlayerResources(gameState.currentPlayerId),
                     playerName: gameState.playerManager.getPlayer(gameState.currentPlayerId)?.name,
                     playerId: gameState.currentPlayerId,
+                    foodIncome: UpkeepRules.foodIncome(gameState, gameState.currentPlayerId),
+                    foodUpkeep: UpkeepRules.upkeepOf(gameState, gameState.currentPlayerId),
                   ),
                 ),
               ],
