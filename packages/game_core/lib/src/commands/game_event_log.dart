@@ -1,4 +1,6 @@
+import '../models/buildings/building.dart';
 import '../models/game/game_state.dart';
+import '../models/units/unit.dart';
 import '../models/map/position.dart';
 import 'game_command.dart';
 
@@ -54,9 +56,16 @@ class GameEventLog {
   /// Buildings that changed owner or disappeared, and units that died.
   static List<String> describeChanges(GameState before, GameState after, {required String actor}) {
     final out = <String>[];
-    final afterBuildings = {for (final b in after.buildings) b.id: b};
-    for (final b in before.buildings) {
-      final now = afterBuildings[b.id];
+    // Most commands change one or two entries: where both lists hold the same
+    // ids in the same order, each entry is compared with its counterpart
+    // only (same lines as the look-up by id, without building maps).
+    final sameBuildings = _sameIds(before.buildings, after.buildings, (b) => b.id);
+    final afterBuildings =
+        sameBuildings ? const <String, Building>{} : {for (final b in after.buildings) b.id: b};
+    for (var i = 0; i < before.buildings.length; i++) {
+      final b = before.buildings[i];
+      if (sameBuildings && identical(b, after.buildings[i])) continue;
+      final now = sameBuildings ? after.buildings[i] : afterBuildings[b.id];
       if (now == null) {
         out.add('  DESTROYED ${b.type.name} ${_p(b.position)} of ${b.ownerID} by $actor');
       } else if (now.ownerID != b.ownerID) {
@@ -65,9 +74,12 @@ class GameEventLog {
         out.add('  DAMAGED ${b.type.name} ${_p(b.position)} of ${b.ownerID}: ${b.currentHealth} -> ${now.currentHealth}');
       }
     }
-    final afterUnits = {for (final u in after.units) u.id: u};
-    for (final u in before.units) {
-      final now = afterUnits[u.id];
+    final sameUnits = _sameIds(before.units, after.units, (u) => u.id);
+    final afterUnits = sameUnits ? const <String, Unit>{} : {for (final u in after.units) u.id: u};
+    for (var i = 0; i < before.units.length; i++) {
+      final u = before.units[i];
+      if (sameUnits && identical(u, after.units[i])) continue;
+      final now = sameUnits ? after.units[i] : afterUnits[u.id];
       if (now == null) {
         out.add('  KILLED ${u.type.name} ${_p(u.position)} of ${u.ownerID} (by $actor)');
       } else if (now.currentHealth < u.currentHealth) {
@@ -75,6 +87,16 @@ class GameEventLog {
       }
     }
     return out;
+  }
+
+  /// Whether [a] and [b] hold entries with the same ids in the same order
+  /// (ids are unique within a list).
+  static bool _sameIds<T>(List<T> a, List<T> b, String Function(T) id) {
+    if (a.length != b.length) return false;
+    for (var i = 0; i < a.length; i++) {
+      if (!identical(a[i], b[i]) && id(a[i]) != id(b[i])) return false;
+    }
+    return true;
   }
 
   static void _add(int turn, List<String> lines) {
