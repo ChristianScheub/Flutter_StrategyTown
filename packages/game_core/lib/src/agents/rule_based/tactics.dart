@@ -3,6 +3,7 @@ import '../../models/game/game_state.dart';
 import '../../models/map/position.dart';
 import '../../models/units/unit.dart';
 import '../../rules/diplomacy_rules.dart';
+import '../../rules/path_finder.dart';
 import '../../rules/research_rules.dart';
 import 'ai_view.dart';
 
@@ -56,11 +57,10 @@ class Tactics {
   bool kills(Unit attacker, Unit defender) => damage(attacker, defender) >= defender.currentHealth;
 
   /// Damage [unit] would take on [p] if every enemy that can reach the tile
-  /// next turn struck it. [skip] leaves out enemies already dead this turn.
-  double incoming(Unit unit, Position p, {Set<String> skip = const {}}) {
+  /// next turn struck it. [among] narrows the enemies looked at.
+  double incoming(Unit unit, Position p, {List<Unit>? among}) {
     var sum = 0.0;
-    for (final e in enemies) {
-      if (skip.contains(e.id)) continue;
+    for (final e in among ?? enemies) {
       if (e.position.manhattanDistance(p) > reachOf(e)) continue;
       sum += damage(e, unit);
     }
@@ -68,14 +68,17 @@ class Tactics {
   }
 
   /// Strength of the enemies that could strike [p] next turn.
-  double enemyPowerAt(Position p, {Set<String> skip = const {}}) {
+  double enemyPowerAt(Position p, {List<Unit>? among}) {
     var sum = 0.0;
-    for (final e in enemies) {
-      if (skip.contains(e.id)) continue;
+    for (final e in among ?? enemies) {
       if (e.position.manhattanDistance(p) <= reachOf(e) + 1) sum += AiView.strengthOf(e);
     }
     return sum;
   }
+
+  /// The enemies within [radius] of [p] (to keep the per-tile questions cheap).
+  List<Unit> near(Position p, int radius) =>
+      [for (final e in enemies) if (e.position.manhattanDistance(p) <= radius) e];
 
   /// Strength of my own land and sea fighters within [radius] of [p].
   double myPowerNear(Position p, int radius) {
@@ -97,5 +100,81 @@ class Tactics {
     final hp = target.currentHealth.clamp(1, 1 << 30);
     if (dmg >= hp) return 20 + 4 * threat;
     return 10 * threat * dmg / hp;
+  }
+
+  /// Share of its health a unit may expect to lose on a tile it walks to
+  /// without striking, before the advance waits for the rest of the army.
+  static const double safeShare = 0.35;
+
+  /// My force near a tile must be this much stronger than the enemies that
+  /// can strike it before a unit walks into their reach anyway.
+  static const double pushRatio = 1.5;
+
+  /// Where [unit] should stop on its way, given that [step] is where the plain
+  /// advance would take it. Keeps the step if it is safe enough or if my army
+  /// around it is clearly stronger than the enemies that can reach it (then
+  /// the trade is worth it). Otherwise it waits at the edge of the enemy's
+  /// reach: the reachable tile nearest to [goal] where it is safe, so the
+  /// army gathers and strikes together instead of arriving one by one.
+  /// Returns null to stay where it is.
+  Position? safeAdvance(Unit unit, Position step, Position goal) {
+    final local = near(step, 14);
+    if (local.isEmpty) return step;
+    final hp = unit.currentHealth.toDouble();
+    if (incoming(unit, step, among: local) < safeShare * hp) return step;
+    if (myPowerNear(step, 5) >= pushRatio * enemyPowerAt(step, among: local)) return step;
+    final here = unit.position;
+    final hereIncoming = incoming(unit, here, among: local);
+    Position? best;
+    var bestD = here.manhattanDistance(goal);
+    var bestIncoming = hereIncoming;
+    PathFinder.reachable(state, unit, unit.actionsLeft).forEach((p, cost) {
+      if (cost == 0) return;
+      final inc = incoming(unit, p, among: local);
+      final d = p.manhattanDistance(goal);
+      if (inc < safeShare * hp) {
+        // Safe: the nearest to the goal (or, standing in danger, any safe tile).
+        if (d < bestD || (hereIncoming >= safeShare * hp && bestIncoming >= safeShare * hp)) {
+          best = p;
+          bestD = d;
+          bestIncoming = inc;
+        }
+      } else if (hereIncoming >= safeShare * hp && inc < bestIncoming) {
+        // In danger where it stands and nothing is safe: the least bad tile.
+        best = p;
+        bestIncoming = inc;
+      }
+    });
+    return best;
+  }
+
+  /// The tile from which [unit] strikes [target] (within [range]), keeping
+  /// [reserve] action points for the attack: among the reachable tiles in
+  /// range, the one where the enemy's answer next turn hurts least (ties: the
+  /// cheaper to reach). A ranged unit so fires from as far back as it can.
+  /// [danger] tiles (e.g. under tower fire) are left out. Null if none.
+  Position? standFor(Unit unit, Position target, int range,
+      {int reserve = 1, bool Function(Position)? danger}) {
+    bool bad(Position p) => danger != null && danger(p);
+    final local = near(target, 16);
+    Position? best;
+    var bestScore = double.infinity;
+    void consider(Position p, int cost) {
+      if (p.manhattanDistance(target) > range || bad(p)) return;
+      final score = incoming(unit, p, among: local) + 0.01 * cost;
+      if (score < bestScore) {
+        bestScore = score;
+        best = p;
+      }
+    }
+
+    consider(unit.position, 0);
+    final budget = unit.actionsLeft - reserve;
+    if (budget > 0) {
+      PathFinder.reachable(state, unit, budget).forEach((p, cost) {
+        if (cost > 0) consider(p, cost);
+      });
+    }
+    return best;
   }
 }

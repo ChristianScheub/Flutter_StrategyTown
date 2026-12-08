@@ -1,0 +1,131 @@
+import 'package:game_core/game_core.dart';
+import 'package:game_core/src/agents/rule_based/ai_memory.dart';
+import 'package:game_core/src/agents/rule_based/ai_plan.dart';
+import 'package:game_core/src/agents/rule_based/ai_view.dart';
+import 'package:game_core/src/agents/rule_based/military_module.dart';
+import 'package:game_core/src/agents/rule_based/tactics.dart';
+import 'package:game_core/src/models/game/player_manager.dart';
+import 'package:test/test.dart';
+
+/// Scenarios for the improved Medium (the `advanced` logic of mediumNext).
+Position pos(int x, int y) => Position(x: x, y: y);
+const me = 'ai_player';
+const foe = 'player';
+
+Unit unit(UnitType t, int x, int y, {String owner = me, int? health}) {
+  var u = UnitFactory.createUnit(t, pos(x, y), ownerID: owner);
+  if (health != null) {
+    u = u.copyWith(combatCapability: u.combatCapability!.copyWith(currentHealth: health));
+  }
+  return u;
+}
+
+GameState world({List<Building> buildings = const [], List<Unit> units = const [], int turn = 120}) {
+  var s = GameState.empty().withEveryoneAtWar().copyWith(
+    playerManager: PlayerManager.withDefaultPlayersAndAI(),
+    currentPlayerId: me,
+    turn: turn,
+    buildings: [
+      Building.create(BuildingType.cityCenter, pos(0, 0), ownerID: me),
+      Building.create(BuildingType.cityCenter, pos(30, 0), ownerID: foe),
+      Building.create(BuildingType.farm, pos(-3, 5), ownerID: me),
+      Building.create(BuildingType.lumberCamp, pos(-4, 5), ownerID: me),
+      Building.create(BuildingType.mine, pos(-5, 5), ownerID: me),
+      ...buildings,
+    ],
+    units: units,
+  );
+  var res = s.getPlayerResources(me);
+  for (final t in ResourceType.values) {
+    res = res.add(t, 3000);
+  }
+  return s.updatePlayerResources(me, res);
+}
+
+AiPlan planOf(GameState s, AiDifficulty level) {
+  final mem = AiMemory()..lastPhase = AiPhase.attack.name;
+  return AiPlan.decide(AiView(s, me), mem, level.profile);
+}
+
+void main() {
+  setUp(() => GameRng.seed(1));
+
+  test('mediumNext is Medium with the advanced logic, not offered to the player', () {
+    expect(AiDifficulty.mediumNext.profile.advanced, isTrue);
+    expect(AiDifficulty.medium.profile.advanced, isFalse);
+    expect(AiDifficulty.mediumNext.available, isFalse);
+    expect(AiDifficulty.of(AiDifficulty.mediumNext.profile), AiDifficulty.mediumNext);
+    expect(AiDifficulty.byName('mediumNext'), AiDifficulty.mediumNext);
+  });
+
+  group('tactics', () {
+    test('damage follows the rules, a hit that kills is worth most', () {
+      final s = world();
+      final t = Tactics(s, me);
+      final archer = unit(UnitType.archer, 0, 0);
+      final hurt = unit(UnitType.soldierTroop, 2, 0, owner: foe, health: 5);
+      final fresh = unit(UnitType.soldierTroop, 2, 1, owner: foe);
+      expect(t.damage(archer, fresh), (12 * (1 - 5 * 0.05)).roundToDouble());
+      expect(t.kills(archer, hurt), isTrue);
+      expect(t.attackValue(archer, hurt), greaterThan(t.attackValue(archer, fresh)));
+    });
+
+    test('a lone unit waits at the edge of a stronger group instead of walking into its reach', () {
+      final soldier = unit(UnitType.soldierTroop, 10, 0);
+      final enemies = [
+        for (final p in [pos(16, -1), pos(16, 0), pos(16, 1), pos(17, 0)]) unit(UnitType.archer, p.x, p.y, owner: foe),
+      ];
+      final s = world(units: [soldier, ...enemies]);
+      final t = Tactics(s, me);
+      final step = t.safeAdvance(soldier, pos(12, 0), pos(30, 0));
+      // The planned step is inside the reach of all four archers; where it
+      // stops instead, they could do little harm.
+      expect(t.incoming(soldier, pos(12, 0)), greaterThanOrEqualTo(Tactics.safeShare * soldier.currentHealth));
+      final stop = step ?? soldier.position;
+      expect(t.incoming(soldier, stop), lessThan(Tactics.safeShare * soldier.currentHealth));
+    });
+
+    test('a strong army advances anyway', () {
+      final mine = [for (var i = 0; i < 12; i++) unit(UnitType.soldierTroop, 11 + i % 3, i ~/ 3 - 2)];
+      final enemy = unit(UnitType.archer, 18, 0, owner: foe);
+      final s = world(units: [...mine, enemy]);
+      final t = Tactics(s, me);
+      expect(t.safeAdvance(mine.first, pos(13, -2), pos(30, 0)), pos(13, -2));
+    });
+  });
+
+  test('the army finishes off the wounded enemy rather than scratching a fresh one', () {
+    // Enemies at the doorstep: the army defends.
+    final archer = unit(UnitType.archer, 2, 0);
+    final fresh = unit(UnitType.knight, 4, 0, owner: foe);
+    final hurt = unit(UnitType.knight, 2, 3, owner: foe, health: 4);
+    final s = world(units: [archer, fresh, hurt]);
+    final session = AgentSession(s, me);
+    MilitaryModule(session, AiMemory(), planOf(s, AiDifficulty.mediumNext)).run();
+    expect(session.state.units.any((u) => u.id == hurt.id), isFalse);
+    expect(session.state.units.firstWhere((u) => u.id == fresh.id).currentHealth, fresh.currentHealth);
+  });
+
+  test('an army on campaign sends a few units home against raiders, not all and not none', () {
+    // A big army stands on the way to the enemy city; two raiders come near home.
+    final army = [for (var i = 0; i < 16; i++) unit(UnitType.soldierTroop, 6 + 2 * (i % 4), i ~/ 4 - 6)];
+    final raiders = [unit(UnitType.soldierTroop, 3, 3, owner: foe), unit(UnitType.soldierTroop, 4, 3, owner: foe)];
+    final s = world(units: [...army, ...raiders]);
+    final plan = planOf(s, AiDifficulty.mediumNext);
+    expect(plan.phase, AiPhase.attack);
+    final session = AgentSession(s, me);
+    MilitaryModule(session, AiMemory(), plan).run();
+    int homeward(GameState st) => st.units
+        .where((u) => u.ownerID == me && army.any((a) => a.id == u.id))
+        .where((u) =>
+            u.position.manhattanDistance(pos(3, 3)) <
+            army.firstWhere((a) => a.id == u.id).position.manhattanDistance(pos(3, 3)) - 1)
+        .length;
+    // Old Medium marches on and leaves the raiders be; the improved one sends a few home.
+    final old = AgentSession(s, me);
+    MilitaryModule(old, AiMemory(), planOf(s, AiDifficulty.medium)).run();
+    expect(homeward(session.state), greaterThan(homeward(old.state)));
+    expect(homeward(session.state), greaterThan(0));
+    expect(homeward(session.state), lessThan(army.length ~/ 2));
+  });
+}

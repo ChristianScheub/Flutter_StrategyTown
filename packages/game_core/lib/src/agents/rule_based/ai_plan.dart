@@ -77,6 +77,12 @@ class AiPlan {
   /// The wall the whole army should break open (null if none is in the way).
   final String? breachId;
 
+  /// The player plays with the improved logic (see [AiProfile.advanced]).
+  final bool advanced;
+
+  /// The army is strong enough to attack [targetOwner] (whatever the phase).
+  final bool attackReady;
+
   const AiPlan({
     required this.phase,
     required this.posture,
@@ -96,6 +102,8 @@ class AiPlan {
     required this.doctrines,
     required this.wantsExpansion,
     required this.breachId,
+    this.advanced = false,
+    this.attackReady = false,
   });
 
   static AiPlan decide(AiView v, AiMemory mem, AiProfile profile) {
@@ -260,6 +268,8 @@ class AiPlan {
       doctrines: profile.doctrines,
       wantsExpansion: wantsExpansion,
       breachId: breach?.id,
+      advanced: profile.advanced,
+      attackReady: attackReady,
     );
   }
 

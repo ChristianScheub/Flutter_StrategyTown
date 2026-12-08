@@ -10,6 +10,7 @@ import 'ai_plan.dart';
 import 'ai_view.dart';
 import 'front_builder.dart';
 import 'map_scan.dart';
+import 'tactics.dart';
 
 /// Army, commanders (barracks) and architects (towers): defend, attack or
 /// hold depending on the phase.
@@ -29,6 +30,10 @@ class MilitaryModule {
       ...view.navy,
       if (plan.phase == AiPhase.defend) ...view.unitsOf(UnitType.commander),
     ].map((u) => u.id).where((id) => !mem.drafted.contains(id)).toList();
+    if (plan.advanced && (plan.phase == AiPhase.defend || plan.phase == AiPhase.attack)) {
+      _allocate(view, ids);
+      return;
+    }
     switch (plan.phase) {
       case AiPhase.defend:
         for (final id in ids) {
@@ -44,6 +49,59 @@ class MilitaryModule {
           _hold(id);
         }
     }
+  }
+
+  /// Defenders against the threat at home and the rest for the campaign
+  /// (improved logic). Only as many units as the local threat needs defend,
+  /// nearest first: a big army is not pinned down at home by a few raiders,
+  /// and an attack does not leave the cities bare.
+  void _allocate(AiView view, List<String> ids) {
+    final threats = view.threatsNear(radius: 7);
+    final byId = {for (final u in view.myUnits) u.id: u};
+    final units = [for (final id in ids) if (byId[id] != null) byId[id]!];
+    final defenders = <String>{};
+    if (threats.isNotEmpty) {
+      final need = 1.6 * threats.fold(0.0, (a, u) => a + AiView.strengthOf(u));
+      int distToThreat(Unit u) =>
+          threats.fold(1 << 30, (best, t) => t.position.manhattanDistance(u.position) < best ? t.position.manhattanDistance(u.position) : best);
+      final sorted = [...units]..sort((a, b) => distToThreat(a).compareTo(distToThreat(b)));
+      var have = 0.0;
+      for (final u in sorted) {
+        if (have >= need && u.type != UnitType.commander) continue;
+        defenders.add(u.id);
+        have += AiView.strengthOf(u);
+      }
+    }
+    final campaign = plan.phase == AiPhase.attack || plan.attackReady;
+    for (final u in units) {
+      if (defenders.contains(u.id)) _defend(u.id);
+    }
+    for (final u in units) {
+      if (defenders.contains(u.id) || u.type == UnitType.commander) continue;
+      campaign ? _attack(u.id) : _hold(u.id);
+    }
+  }
+
+  Tactics? _tactics;
+  int _tacticsUnits = -1;
+
+  /// The battlefield arithmetic of the improved logic, rebuilt when units
+  /// died or appeared since it was made (null for the other levels).
+  Tactics? get _tac {
+    if (!plan.advanced) return null;
+    if (_tactics == null || _tacticsUnits != s.state.units.length) {
+      _tactics = Tactics(s.state, s.playerId);
+      _tacticsUnits = s.state.units.length;
+    }
+    return _tactics;
+  }
+
+  /// The improved logic does not walk single units into the reach of a
+  /// stronger enemy group (see [Tactics.safeAdvance]).
+  Position? _guard(Unit unit, Position? step, Position goal) {
+    final t = _tac;
+    if (t == null || step == null) return step;
+    return t.safeAdvance(unit, step, goal);
   }
 
   Unit? _unit(String id) => s.state.units.where((u) => u.id == id).firstOrNull;
@@ -74,8 +132,9 @@ class MilitaryModule {
       return;
     }
     if (threats.isNotEmpty) {
-      final step = MapScan(s.state).stepToward(unit, threats.first.position, reserve: 0);
-      if (step != null) s.move(unit.id, step);
+      final step = _guard(unit, MapScan(s.state).stepToward(unit, threats.first.position, reserve: 0),
+          threats.first.position);
+      if (step != null && step != unit.position) s.move(unit.id, step);
     }
   }
 
@@ -131,8 +190,8 @@ class MilitaryModule {
       final range = (onlyBuilding && breach == null)
           ? 0
           : (unit.combatCapability?.attackRange ?? 1);
-      final step = scan.stepToAttack(unit, goal, range);
-      if (step != null) s.move(unit.id, step);
+      final step = _guard(unit, scan.stepToAttack(unit, goal, range), goal);
+      if (step != null && step != unit.position) s.move(unit.id, step);
     }
   }
 
@@ -168,12 +227,15 @@ class MilitaryModule {
 
     Position? bestTarget;
     var bestScore = -1e9;
+    final tac = _tac;
     for (final e in enemyUnits) {
       if (!CombatSystem.canHit(unit, e)) continue; // e.g. aircraft
       final d = unit.position.manhattanDistance(e.position);
       if (d > reach) continue;
-      var score = 10.0 - (e.combatCapability?.currentHealth ?? 0) / 10;
-      if (e.combatCapability == null) score += 5;
+      var score = tac != null
+          ? tac.attackValue(unit, e)
+          : 10.0 - (e.combatCapability?.currentHealth ?? 0) / 10;
+      if (tac == null && e.combatCapability == null) score += 5;
       score -= d * 0.1;
       if (score > bestScore) {
         bestScore = score;
@@ -194,7 +256,9 @@ class MilitaryModule {
     }
     if (bestTarget == null) return false;
 
-    final stand = scan.tileToAttackFrom(unit, bestTarget, cap.attackRange);
+    final stand = tac != null && cap.attackRange > 1
+        ? tac.standFor(unit, bestTarget, cap.attackRange, danger: scan.danger)
+        : scan.tileToAttackFrom(unit, bestTarget, cap.attackRange);
     if (stand == null) return false;
     if (stand != unit.position && !s.move(unit.id, stand)) return false;
     return s.attack(unit.id, bestTarget);
