@@ -27,12 +27,18 @@ class CombatRules {
     final cap = attacker.combatCapability;
     if (cap == null || !attacker.canAct) return false;
     if (!cap.canAttackAt(attacker.position, target)) return false;
-    return hostileUnitAt(state, attacker.ownerID, target) != null ||
-        hostileBuildingAt(state, attacker.ownerID, target) != null;
+    if (hostileUnitAt(state, attacker.ownerID, target) != null) return true;
+    final building = hostileBuildingAt(state, attacker.ownerID, target);
+    return building != null && (building is Wall || !_isRanged(attacker));
   }
 
+  /// Units that fight from a distance (archers) cannot capture buildings, so
+  /// they cannot take things from behind a wall.
+  static bool _isRanged(Unit unit) => (unit.combatCapability?.attackRange ?? 1) > 1;
+
   /// [unitId] attacks whatever hostile unit or building is at [target].
-  /// Units are attacked first; walls are damaged, other buildings are captured.
+  /// Units are attacked first; walls are damaged, other buildings are captured
+  /// (by melee units only; ranged units can only hit units and walls).
   /// An attack uses up all remaining action points.
   static ActionResult attack(
       GameState state, String playerId, String unitId, Position target) {
@@ -53,6 +59,9 @@ class CombatRules {
     } else {
       final building = hostileBuildingAt(state, playerId, target);
       if (building == null) return ActionResult.fail(state, ActionError.nothingToAttack);
+      if (building is! Wall && _isRanged(unit)) {
+        return ActionResult.fail(state, ActionError.cannotCaptureAtRange);
+      }
       next = building is Wall
           ? _damageWall(state, unit, building)
           : captureBuilding(state, building, playerId);

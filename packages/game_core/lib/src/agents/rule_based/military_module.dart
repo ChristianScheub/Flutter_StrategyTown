@@ -85,7 +85,10 @@ class MilitaryModule {
     final owner = plan.targetOwner;
     final target = owner == null ? null : v.attackTargetOf(owner, unit.position);
     if (target != null) {
-      final range = unit.combatCapability?.attackRange ?? 1;
+      // A building is taken by walking in (or by melee), so head for the
+      // building itself; only units are fought from a distance.
+      final onlyBuilding = !v.enemyUnits.any((u) => u.position == target);
+      final range = onlyBuilding ? 0 : (unit.combatCapability?.attackRange ?? 1);
       final step = MapScan(s.state).stepToAttack(unit, target, range);
       if (step != null) s.move(unit.id, step);
     }
@@ -132,7 +135,9 @@ class MilitaryModule {
         bestTarget = e.position;
       }
     }
+    final ranged = cap.attackRange > 1;
     for (final b in enemyBuildings) {
+      if (ranged && b is! Wall) continue; // archers cannot capture
       final d = unit.position.manhattanDistance(b.position);
       if (d > reach) continue;
       var score = b.type == BuildingType.cityCenter ? 8.0 : (b is Wall ? 1.0 : 4.0);
