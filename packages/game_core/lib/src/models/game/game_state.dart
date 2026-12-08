@@ -258,6 +258,15 @@ class GameState extends Equatable {
     );
   }
 
+  /// Removes a destroyed building and frees its tile.
+  GameState withoutBuilding(Building building) {
+    final tile = map.getTile(building.position);
+    return copyWith(
+      buildings: buildings.where((b) => b.id != building.id).toList(),
+      map: map.withTile(tile.copyWith(hasBuilding: false)),
+    );
+  }
+
   // Collect resources for a specific player
   ResourcesCollection collectResourcesForPlayer(String playerID, ResourcesCollection currentResources) {
     var newResources = currentResources;

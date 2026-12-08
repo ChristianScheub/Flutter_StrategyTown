@@ -103,6 +103,50 @@ void main() {
     });
   });
 
+  group('towers', () {
+    DefensiveTower tower(int level) {
+      var t = Building.create(BuildingType.defensiveTower, pos(0, 0), ownerID: 'p1');
+      for (var i = 1; i < level; i++) {
+        t = t.upgrade();
+      }
+      return t as DefensiveTower;
+    }
+
+    test('a tower destroys an enemy barracks in range when no unit is there', () {
+      final barracks = Building.create(BuildingType.barracks, pos(2, 1), ownerID: 'p2');
+      final state = world(buildings: [tower(20), barracks]);
+      final after = tower(20).performAutoAttack(state);
+      expect(after.buildings.where((b) => b.type == BuildingType.barracks), isEmpty);
+    });
+
+    test('a tower prefers enemy fighters to buildings and the nearest fighter first', () {
+      final barracks = Building.create(BuildingType.barracks, pos(2, 1), ownerID: 'p2');
+      final far = unit(UnitType.archer, pos(5, 0), 'p2');
+      final near = unit(UnitType.archer, pos(2, 0), 'p2');
+      final farmer = unit(UnitType.farmer, pos(1, 0), 'p2');
+      final after = tower(20)
+          .performAutoAttack(world(units: [far, farmer, near], buildings: [barracks]));
+      expect(after.units.map((u) => u.id), isNot(contains(near.id)));
+      expect(after.units.map((u) => u.id), containsAll([far.id, farmer.id]));
+      expect(after.buildings.any((b) => b.type == BuildingType.barracks), isTrue);
+    });
+
+    test('a tower never shoots a city center or reaches out of range', () {
+      final city = Building.create(BuildingType.cityCenter, pos(2, 0), ownerID: 'p2');
+      final farFarm = Building.create(BuildingType.farm, pos(9, 0), ownerID: 'p2');
+      final after = tower(20).performAutoAttack(world(buildings: [city, farFarm]));
+      expect(after.buildings.length, 2);
+      expect(after.buildings.every((b) => b.currentHealth == b.maxHealth), isTrue);
+    });
+
+    test('a weak tower damages a building without destroying it', () {
+      final barracks = Building.create(BuildingType.barracks, pos(2, 0), ownerID: 'p2');
+      final after = tower(1).performAutoAttack(world(buildings: [barracks]));
+      final hit = after.buildings.firstWhere((b) => b.type == BuildingType.barracks);
+      expect(hit.currentHealth, lessThan(hit.maxHealth));
+    });
+  });
+
   group('healing', () {
     test('units recover next to their own city, not far away', () {
       final city = Building.create(BuildingType.cityCenter, pos(0, 0), ownerID: 'p1');

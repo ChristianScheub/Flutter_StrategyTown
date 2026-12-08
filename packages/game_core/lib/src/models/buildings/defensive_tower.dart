@@ -111,13 +111,50 @@ class DefensiveTower extends Building implements DefensiveStructure {
     );
   }
 
-  /// Fires at the first unit of another owner within range.
+  /// Fires once per round. Enemy units come first (fighters before workers,
+  /// the nearest first); with no unit in range it shoots the nearest enemy
+  /// building instead (barracks first, then towers, other buildings, walls).
+  /// City centers are only ever captured, never shot down.
   GameState performAutoAttack(GameState state) {
-    final target = state.units
-        .where((u) => u.ownerID != ownerID && u.position.manhattanDistance(position) <= attackRange)
-        .firstOrNull;
-    if (target == null) return state;
-    return CombatSystem.performAttack(state, _createVirtualAttackUnit(), target);
+    int dist(Position p) => p.manhattanDistance(position);
+
+    final units = state.units
+        .where((u) => u.ownerID != ownerID && dist(u.position) <= attackRange)
+        .toList()
+      ..sort((a, b) {
+        final byKind = (b.isCombatUnit ? 1 : 0).compareTo(a.isCombatUnit ? 1 : 0);
+        return byKind != 0 ? byKind : dist(a.position).compareTo(dist(b.position));
+      });
+    if (units.isNotEmpty) {
+      return CombatSystem.performAttack(state, _createVirtualAttackUnit(), units.first);
+    }
+
+    int priority(Building b) => switch (b.type) {
+          BuildingType.barracks => 0,
+          BuildingType.defensiveTower => 1,
+          BuildingType.wall => 3,
+          _ => 2,
+        };
+    final targets = state.buildings
+        .where((b) =>
+            b.ownerID != ownerID &&
+            b.type != BuildingType.cityCenter &&
+            dist(b.position) <= attackRange)
+        .toList()
+      ..sort((a, b) {
+        final byPriority = priority(a).compareTo(priority(b));
+        return byPriority != 0 ? byPriority : dist(a.position).compareTo(dist(b.position));
+      });
+    if (targets.isEmpty) return state;
+
+    final target = targets.first;
+    final health = target.currentHealth - attackValue;
+    if (health <= 0) return state.withoutBuilding(target);
+    return state.copyWith(
+      buildings: state.buildings
+          .map((b) => b.id == target.id ? b.copyWith(currentHealth: health) : b)
+          .toList(),
+    );
   }
 
   @override
