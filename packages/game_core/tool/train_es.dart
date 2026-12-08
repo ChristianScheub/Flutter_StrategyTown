@@ -159,8 +159,16 @@ Future<void> main(List<String> args) async {
         grad[j] += diff * eps[i][j];
       }
     }
-    for (var j = 0; j < n; j++) {
-      theta[j] += lr / pairs * grad[j];
+    // When all candidates did about the same (everybody won, or everybody lost) the
+    // ranks are noise: no step then.
+    final spread = fitness.reduce(max) - fitness.reduce(min);
+    final noSignal = spread < 0.05;
+    if (!noSignal) {
+      for (var j = 0; j < n; j++) {
+        theta[j] += lr / pairs * grad[j];
+      }
+    } else {
+      stdout.writeln('  (no signal: all candidates scored within ${spread.toStringAsFixed(3)}, no step)');
     }
 
     final mean = fitness.reduce((a, b) => a + b) / fitness.length;
