@@ -185,6 +185,50 @@ class GameState extends Equatable {
   ResourcesCollection get currentPlayerResources => 
       currentPlayerId.isNotEmpty ? getPlayerResources(currentPlayerId) : ResourcesCollection.initial();
 
+  // ---- elimination and game over -------------------------------------------
+
+  /// A player is eliminated when nothing is left that could found or train
+  /// anything: no city center and no settler. Before the first round ends the
+  /// start units may not exist yet, so nobody is eliminated then.
+  bool isEliminated(String playerId) {
+    if (turn < 2 || !playerManager.hasPlayer(playerId)) return false;
+    final hasCity = buildings.any(
+        (b) => b.ownerID == playerId && b.type == BuildingType.cityCenter);
+    final hasSettler =
+        units.any((u) => u.ownerID == playerId && u.type == UnitType.settler);
+    return !hasCity && !hasSettler;
+  }
+
+  /// Players that are still in the game.
+  List<String> get activePlayerIds =>
+      playerManager.playerIds.where((id) => !isEliminated(id)).toList();
+
+  /// The game ends when at most one player is left, or when no human is left
+  /// (so a defeated human is not stuck in a game that keeps running).
+  bool get isGameOver {
+    if (turn < 2 || playerManager.playerCount < 2) return false;
+    if (activePlayerIds.length <= 1) return true;
+    final humans = playerManager.humanPlayers;
+    return humans.isNotEmpty && humans.every((h) => isEliminated(h.id));
+  }
+
+  /// The last player standing, or null while the game goes on (or on a draw).
+  String? get winnerId {
+    if (!isGameOver) return null;
+    final active = activePlayerIds;
+    return active.length == 1 ? active.first : null;
+  }
+
+  /// Removes everything that belongs to eliminated players.
+  GameState withoutEliminatedAssets() {
+    final out = playerManager.playerIds.where(isEliminated).toSet();
+    if (out.isEmpty) return this;
+    return copyWith(
+      units: units.where((u) => !out.contains(u.ownerID)).toList(),
+      buildings: buildings.where((b) => !out.contains(b.ownerID)).toList(),
+    );
+  }
+
   // Next turn
   GameState nextTurn() {
     // Process end of turn effects for each player

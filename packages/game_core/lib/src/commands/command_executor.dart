@@ -5,6 +5,10 @@ import 'game_command.dart';
 /// The single place where commands become rule calls. Everything that changes
 /// the game (UI, REST, AI) goes through here.
 ActionResult executeCommand(GameState state, GameCommand command) {
+  if (state.isGameOver) return ActionResult.fail(state, ActionError.gameOver);
+  if (state.isEliminated(command.playerId)) {
+    return ActionResult.fail(state, ActionError.eliminated);
+  }
   return switch (command) {
     MoveUnit c => MovementRules.moveUnit(state, c.playerId, c.unitId, c.target),
     FoundCity c => BuildRules.foundCity(state, c.playerId, c.unitId),

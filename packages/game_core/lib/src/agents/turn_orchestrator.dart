@@ -30,7 +30,7 @@ class TurnOrchestrator {
 
   GameState runAiPlayers(GameState state) {
     final ids = state.playerManager.allPlayers
-        .where((p) => p.isAI)
+        .where((p) => p.isAI && !state.isEliminated(p.id))
         .map((p) => p.id)
         .toList();
     if (ids.isEmpty) return state;

@@ -37,6 +37,11 @@ void main(List<String> args) {
 
   report();
   for (var i = 0; i < turns; i++) {
+    if (c.read(gameStateProvider).isGameOver) {
+      final s = c.read(gameStateProvider);
+      print('GAME OVER at turn ${s.turn}: winner=${s.winnerId}');
+      break;
+    }
     ctl.endTurn();
     if ((i + 1) % every == 0) report();
   }
