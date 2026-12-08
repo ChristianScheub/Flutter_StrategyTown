@@ -501,7 +501,12 @@ class AiView {
   double get enemyArmyStrength => enemyArmy.fold(0.0, (s, u) => s + strengthOf(u));
 
   /// Enemy fighting units close to anything of mine, nearest first.
-  List<Unit> threatsNear({int radius = 9}) {
+  List<Unit> threatsNear({int radius = 9}) =>
+      _threats[radius] ??= List.unmodifiable(_threatsNear(radius));
+
+  final Map<int, List<Unit>> _threats = {};
+
+  List<Unit> _threatsNear(int radius) {
     final anchors = _distinct([
       ...myBuildings.map((b) => b.position),
       ...myUnits.where((u) => !u.isCombatUnit).map((u) => u.position),
