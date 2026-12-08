@@ -120,6 +120,12 @@ class ActionPanel extends StatelessWidget {
           return 'Building: Library';
         case BuildingType.university:
           return 'Building: University';
+        case BuildingType.sawmill:
+          return 'Building: Sawmill';
+        case BuildingType.mill:
+          return 'Building: Mill';
+        case BuildingType.masonsLodge:
+          return "Building: Mason's Lodge";
       }
     } else {
       return 'Actions';
@@ -334,9 +340,16 @@ class ActionPanel extends StatelessWidget {
 
       // Library (one per player) and university
       final hasLibrary = ResearchRules.hasLibrary(gameState, gameState.currentPlayerId);
-      for (final type in const [BuildingType.library, BuildingType.university]) {
+      for (final type in const [
+        BuildingType.library,
+        BuildingType.university,
+        BuildingType.sawmill,
+        BuildingType.mill,
+        BuildingType.masonsLodge,
+      ]) {
         if (!builderUnit.canBuild(type, tile)) continue;
         if (type == BuildingType.library && hasLibrary) continue;
+        if (!ResearchRules.canBuild(gameState, gameState.currentPlayerId, type)) continue;
         final cost = baseBuildingCosts[type] ?? {};
         final enough = gameState.getPlayerResources(gameState.currentPlayerId).hasEnoughMultiple(cost);
         final costText = cost.entries.map((e) => '${e.value} ${_getResourceEmoji(e.key)}').join(' ');
@@ -1130,6 +1143,12 @@ class ActionPanel extends StatelessWidget {
         return 'Library';
       case BuildingType.university:
         return 'University';
+      case BuildingType.sawmill:
+        return 'Sawmill';
+      case BuildingType.mill:
+        return 'Mill';
+      case BuildingType.masonsLodge:
+        return "Mason's Lodge";
     }
   }
 
@@ -1155,6 +1174,12 @@ class ActionPanel extends StatelessWidget {
         return '📚';
       case BuildingType.university:
         return '🎓';
+      case BuildingType.sawmill:
+        return '🪚';
+      case BuildingType.mill:
+        return '🌬️';
+      case BuildingType.masonsLodge:
+        return '🧱';
     }
   }
 

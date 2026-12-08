@@ -8,6 +8,9 @@ import 'farm.dart';
 import 'lumber_camp.dart';
 import 'mine.dart';
 import 'library.dart';
+import 'masons_lodge.dart';
+import 'mill.dart';
+import 'sawmill.dart';
 import 'university.dart';
 import 'wall.dart';
 import 'warehouse.dart';
@@ -22,6 +25,9 @@ enum BuildingType {
   defensiveTower,
   library,
   university,
+  sawmill,
+  mill,
+  masonsLodge,
   wall,
 }
 
@@ -71,6 +77,26 @@ const Map<BuildingType, Map<ResourceType, int>> baseBuildingCosts = {
     ResourceType.stone: 100,
     ResourceType.iron: 60,
   },
+  BuildingType.sawmill: {
+    ResourceType.wood: 80,
+    ResourceType.stone: 30,
+  },
+  BuildingType.mill: {
+    ResourceType.wood: 60,
+    ResourceType.stone: 20,
+  },
+  BuildingType.masonsLodge: {
+    ResourceType.wood: 40,
+    ResourceType.stone: 60,
+    ResourceType.iron: 10,
+  },
+};
+
+/// Buildings that can only be built once the technology is researched.
+const Map<BuildingType, String> buildingRequiresTech = {
+  BuildingType.sawmill: 'sawmilling',
+  BuildingType.mill: 'milling',
+  BuildingType.masonsLodge: 'quarrying',
 };
 
 /// Basis-Upgrade-Faktoren für alle Gebäude
@@ -85,6 +111,9 @@ const Map<BuildingType, double> baseUpgradeFactors = {
   BuildingType.wall: 1.3,
   BuildingType.library: 1.4,
   BuildingType.university: 1.4,
+  BuildingType.sawmill: 1.4,
+  BuildingType.mill: 1.4,
+  BuildingType.masonsLodge: 1.4,
 };
 
 /// Zentrale Produktionswerte für Gebäude
@@ -237,6 +266,12 @@ abstract class Building extends Equatable {
         return '📚';
       case BuildingType.university:
         return '🎓';
+      case BuildingType.sawmill:
+        return '🪚';
+      case BuildingType.mill:
+        return '🌬️';
+      case BuildingType.masonsLodge:
+        return '🧱';
     }
   }
 
@@ -263,6 +298,12 @@ abstract class Building extends Equatable {
         return Library.create(position, ownerID: ownerID);
       case BuildingType.university:
         return University.create(position, ownerID: ownerID);
+      case BuildingType.sawmill:
+        return Sawmill.create(position, ownerID: ownerID);
+      case BuildingType.mill:
+        return Mill.create(position, ownerID: ownerID);
+      case BuildingType.masonsLodge:
+        return MasonsLodge.create(position, ownerID: ownerID);
     }
   }
 

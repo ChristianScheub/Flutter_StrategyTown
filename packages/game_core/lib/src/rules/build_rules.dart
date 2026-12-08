@@ -3,6 +3,9 @@ import '../models/buildings/building.dart';
 import '../models/buildings/defensive_tower.dart';
 import '../models/buildings/farm.dart';
 import '../models/buildings/library.dart';
+import '../models/buildings/masons_lodge.dart';
+import '../models/buildings/mill.dart';
+import '../models/buildings/sawmill.dart';
 import '../models/buildings/lumber_camp.dart';
 import '../models/buildings/mine.dart';
 import '../models/buildings/university.dart';
@@ -20,6 +23,7 @@ import '../models/units/unit.dart';
 import '../models/units/unit_abilities.dart';
 import '../services/score_service.dart';
 import 'action_result.dart';
+import 'research_rules.dart';
 import 'rule_helpers.dart';
 
 /// How a unit type builds a given building: which unit may do it, whether the
@@ -84,6 +88,21 @@ final Map<BuildingType, _BuildSpec> _buildSpecs = {
     actionCost: (u) => (u as Architect).getBuildActionCost(BuildingType.university),
     create: (p, o, _) => University.create(p, ownerID: o),
   ),
+  BuildingType.sawmill: _BuildSpec(
+    unitMatches: (u) => u is Architect,
+    actionCost: (u) => (u as Architect).getBuildActionCost(BuildingType.sawmill),
+    create: (p, o, _) => Sawmill.create(p, ownerID: o),
+  ),
+  BuildingType.mill: _BuildSpec(
+    unitMatches: (u) => u is Architect,
+    actionCost: (u) => (u as Architect).getBuildActionCost(BuildingType.mill),
+    create: (p, o, _) => Mill.create(p, ownerID: o),
+  ),
+  BuildingType.masonsLodge: _BuildSpec(
+    unitMatches: (u) => u is Architect,
+    actionCost: (u) => (u as Architect).getBuildActionCost(BuildingType.masonsLodge),
+    create: (p, o, _) => MasonsLodge.create(p, ownerID: o),
+  ),
 };
 
 class BuildRules {
@@ -131,6 +150,9 @@ class BuildRules {
     if (_onlyOnce(state, playerId, type)) {
       return ActionResult.fail(state, ActionError.alreadyBuilt);
     }
+    if (!ResearchRules.canBuild(state, playerId, type)) {
+      return ActionResult.fail(state, ActionError.notResearched);
+    }
     final tile = state.map.getTile(unit.position);
     if (!(unit as BuilderUnit).canBuild(type, tile)) {
       return ActionResult.fail(state, ActionError.cannotBuildHere);
@@ -164,6 +186,9 @@ class BuildRules {
       GameState state, String playerId, BuildingType type, Position position) {
     if (_onlyOnce(state, playerId, type)) {
       return ActionResult.fail(state, ActionError.alreadyBuilt);
+    }
+    if (!ResearchRules.canBuild(state, playerId, type)) {
+      return ActionResult.fail(state, ActionError.notResearched);
     }
     final tile = state.map.getTile(position);
     if (!tile.canBuildOn) return ActionResult.fail(state, ActionError.cannotBuildHere);

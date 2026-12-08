@@ -7,9 +7,13 @@ import '../buildings/farm.dart';
 import '../buildings/lumber_camp.dart';
 import '../buildings/mine.dart';
 import '../buildings/library.dart';
+import '../buildings/masons_lodge.dart';
+import '../buildings/mill.dart';
+import '../buildings/sawmill.dart';
 import '../buildings/university.dart';
 import '../buildings/wall.dart';
 import '../research/player_research.dart';
+import '../research/technology.dart';
 import '../buildings/warehouse.dart';
 import '../map/position.dart';
 import '../resource/resource.dart';
@@ -261,7 +265,8 @@ class GameState extends Equatable {
 
     // Reset unit actions
     // Wounded units recover next to their cities, then get their actions back.
-    final newUnits = HealingRules.heal(_resetUnitActions(), buildings);
+    final newUnits = HealingRules.heal(_resetUnitActions(), buildings,
+        fractionFor: (owner) => ResearchRules.healFraction(this, owner));
 
     // Research moves on a round; without a library knowledge is lost.
     newState = ResearchRules.advance(newState);
@@ -286,16 +291,20 @@ class GameState extends Equatable {
   // Collect resources for a specific player
   ResourcesCollection collectResourcesForPlayer(String playerID, ResourcesCollection currentResources) {
     var newResources = currentResources;
-    
+    // Research and bonus buildings raise the output of farms, camps and mines.
+    final food = ResearchRules.yieldMultiplier(this, playerID, YieldKind.food);
+    final wood = ResearchRules.yieldMultiplier(this, playerID, YieldKind.wood);
+    final minerals = ResearchRules.yieldMultiplier(this, playerID, YieldKind.minerals);
+
     for (final building in buildings) {
       if (building.ownerID == playerID) {
         if (building is Farm) {
-          newResources = newResources.add(ResourceType.food, building.foodPerTurn);
+          newResources = newResources.add(ResourceType.food, (building.foodPerTurn * food).round());
         } else if (building is Mine) {
-          newResources = newResources.add(ResourceType.stone, building.stonePerTurn);
-          newResources = newResources.add(ResourceType.iron, building.ironPerTurn);
+          newResources = newResources.add(ResourceType.stone, (building.stonePerTurn * minerals).round());
+          newResources = newResources.add(ResourceType.iron, (building.ironPerTurn * minerals).round());
         } else if (building is LumberCamp) {
-          newResources = newResources.add(ResourceType.wood, building.woodPerTurn);
+          newResources = newResources.add(ResourceType.wood, (building.woodPerTurn * wood).round());
         }
       }
     }
@@ -331,6 +340,12 @@ class GameState extends Equatable {
         return Library.create(position, ownerID: ownerID);
       case BuildingType.university:
         return University.create(position, ownerID: ownerID);
+      case BuildingType.sawmill:
+        return Sawmill.create(position, ownerID: ownerID);
+      case BuildingType.mill:
+        return Mill.create(position, ownerID: ownerID);
+      case BuildingType.masonsLodge:
+        return MasonsLodge.create(position, ownerID: ownerID);
     }
   }
 
@@ -565,6 +580,15 @@ class GameState extends Equatable {
             .copyWith(id: id, level: level);
       case BuildingType.university:
         return University.create(position, ownerID: ownerID)
+            .copyWith(id: id, level: level);
+      case BuildingType.sawmill:
+        return Sawmill.create(position, ownerID: ownerID)
+            .copyWith(id: id, level: level);
+      case BuildingType.mill:
+        return Mill.create(position, ownerID: ownerID)
+            .copyWith(id: id, level: level);
+      case BuildingType.masonsLodge:
+        return MasonsLodge.create(position, ownerID: ownerID)
             .copyWith(id: id, level: level);
     }
   }

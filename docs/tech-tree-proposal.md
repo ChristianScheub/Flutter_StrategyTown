@@ -96,7 +96,7 @@ Naval, era II
 - **Sea barrier** (Harbour defences, 7, Shipbuilding + Masonry): unlocks the **sea barrier** (chain or
   breakwater) on a water tile. Like a wall it blocks ships and has health. Together with mines and coastal
   towers a coast can be closed off at sea as well.
-- **Dam** (Hydraulic engineering, 9, Engineering is not needed, Masonry + Shipbuilding): unlocks the **dam**,
+- **Dam** (Hydraulic engineering, 9, Masonry + Shipbuilding): unlocks the **dam**,
   built on a shallow water tile. It turns the tile into passable land for land units. It can be used to
   attack across a strait, or to connect an island to the mainland. It can be destroyed, which cuts the way again.
 

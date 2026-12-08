@@ -11,21 +11,22 @@ class HealingRules {
   static const double healFraction = 0.2;
   static const int minHeal = 5;
 
-  static List<Unit> heal(List<Unit> units, List<Building> buildings) {
+  static List<Unit> heal(List<Unit> units, List<Building> buildings,
+      {double Function(String owner)? fractionFor}) {
     final homes = buildings
         .where((b) => b.type == BuildingType.cityCenter || b.type == BuildingType.barracks)
         .toList();
-    return units.map((u) => _healed(u, homes)).toList();
+    return units.map((u) => _healed(u, homes, fractionFor?.call(u.ownerID) ?? healFraction)).toList();
   }
 
-  static Unit _healed(Unit unit, List<Building> homes) {
+  static Unit _healed(Unit unit, List<Building> homes, double fraction) {
     if (unit.currentHealth >= unit.maxHealth) return unit;
     final inCare = homes.any((b) =>
         b.ownerID == unit.ownerID &&
         (b.type == BuildingType.cityCenter || unit.isCombatUnit) &&
         b.position.manhattanDistance(unit.position) <= 1);
     if (!inCare) return unit;
-    final amount = (unit.maxHealth * healFraction).round().clamp(minHeal, unit.maxHealth);
+    final amount = (unit.maxHealth * fraction).round().clamp(minHeal, unit.maxHealth);
     final health = (unit.currentHealth + amount).clamp(0, unit.maxHealth);
     return unit.combatCapability != null
         ? unit.copyWith(combatCapability: unit.combatCapability!.copyWith(currentHealth: health))

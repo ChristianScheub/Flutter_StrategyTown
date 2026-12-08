@@ -52,12 +52,18 @@ class Architect extends CivilianUnit implements BuilderUnit {
           BuildingType.wall,
           BuildingType.library,
           BuildingType.university,
+          BuildingType.sawmill,
+          BuildingType.mill,
+          BuildingType.masonsLodge,
         ],
         actionCosts: {
           BuildingType.defensiveTower: 2,
           BuildingType.wall: 1,
           BuildingType.library: 2,
           BuildingType.university: 2,
+          BuildingType.sawmill: 2,
+          BuildingType.mill: 2,
+          BuildingType.masonsLodge: 2,
         },
       ),
     );

@@ -14,6 +14,56 @@ class ResearchRules {
   static bool hasLibrary(GameState state, String playerId) => state.buildings
       .any((b) => b.ownerID == playerId && b.type == BuildingType.library);
 
+  /// Whether [playerId] may build [type] (some buildings need a technology).
+  static bool canBuild(GameState state, String playerId, BuildingType type,
+      {TechTree tree = TechTree.standard}) {
+    final needed = buildingRequiresTech[type];
+    return needed == null || state.researchOf(playerId).completed.contains(needed);
+  }
+
+  /// Output multiplier for farms (food), lumber camps (wood) or mines
+  /// (minerals): technologies add their bonus, and each bonus building
+  /// (mill, sawmill, mason's lodge; up to three) adds 15%.
+  static double yieldMultiplier(GameState state, String playerId, YieldKind kind,
+      {TechTree tree = TechTree.standard}) {
+    var m = 1.0;
+    for (final id in state.researchOf(playerId).completed) {
+      m += tree.byId(id)?.yieldBonus[kind] ?? 0;
+    }
+    final building = switch (kind) {
+      YieldKind.food => BuildingType.mill,
+      YieldKind.wood => BuildingType.sawmill,
+      YieldKind.minerals => BuildingType.masonsLodge,
+    };
+    final count = state.buildings.where((b) => b.ownerID == playerId && b.type == building).length;
+    return m + 0.15 * (count > 3 ? 3 : count);
+  }
+
+  /// Share of maximum health that [playerId]'s units recover per round.
+  static double healFraction(GameState state, String playerId,
+      {TechTree tree = TechTree.standard}) {
+    var best = 0.2;
+    for (final id in state.researchOf(playerId).completed) {
+      final f = tree.byId(id)?.healFraction;
+      if (f != null && f > best) best = f;
+    }
+    return best;
+  }
+
+  /// Rounds a research of [tech] takes for [playerId] (research technologies
+  /// shorten it, but never below 2 rounds, or the technology's own length if
+  /// that is shorter).
+  static int turnsFor(GameState state, String playerId, Technology tech,
+      {TechTree tree = TechTree.standard}) {
+    var saved = 0;
+    for (final id in state.researchOf(playerId).completed) {
+      saved += tree.byId(id)?.researchTurnsSaved ?? 0;
+    }
+    final floor = tech.turns < 2 ? tech.turns : 2;
+    final turns = tech.turns - saved;
+    return turns < floor ? floor : turns;
+  }
+
   /// Technologies [playerId] could start right now (known, not researched, not
   /// running, prerequisites done).
   static List<Technology> available(GameState state, String playerId,
@@ -57,7 +107,7 @@ class ResearchRules {
     }
 
     final paid = state.updatePlayerResources(playerId, resources.subtractMultiple(tech.cost));
-    final next = r.copyWith(active: {...r.active, universityId: ActiveResearch(techId, tech.turns)});
+    final next = r.copyWith(active: {...r.active, universityId: ActiveResearch(techId, turnsFor(state, playerId, tech, tree: tree))});
     return ActionResult.ok(paid.copyWith(research: {...paid.research, playerId: next}));
   }
 

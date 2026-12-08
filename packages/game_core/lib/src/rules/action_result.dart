@@ -30,6 +30,9 @@ enum ActionError {
   unknownTechnology,
   alreadyResearched,
   missingPrerequisite,
+
+  /// The building needs a technology the player has not researched.
+  notResearched,
   occupied,
   noPath,
   gameOver,

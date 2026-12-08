@@ -28,8 +28,8 @@ GameState tick(GameState s, [int n = 1]) {
 void main() {
   setUp(() => GameRng.seed(1));
 
-  test('the research tree is empty for now', () {
-    expect(TechTree.standard.technologies, isEmpty);
+  test('the standard tree has the era I economy so far', () {
+    expect(TechTree.standard.technologies.map((t) => t.id), containsAll(["tools", "sawmilling", "milling", "quarrying", "writing", "medicine"]));
   });
 
   group('library', () {
@@ -126,6 +126,67 @@ void main() {
       final cmd = CommandCodec.fromJson(CommandCodec.toJson(StartResearch('player', uni.id, 'a')));
       expect(cmd, isA<StartResearch>());
       expect((cmd as StartResearch).techId, 'a');
+    });
+  });
+
+  group('effects of the era I economy', () {
+    GameState withResearch(Set<String> done, List<Building> buildings) => world(buildings)
+        .copyWith(research: {'player': PlayerResearch(completed: done)});
+
+    test('tools raise the output of farms, camps and mines by 10%', () {
+      final s = withResearch({'tools'}, []);
+      for (final k in YieldKind.values) {
+        expect(ResearchRules.yieldMultiplier(s, 'player', k), closeTo(1.10, 1e-9));
+      }
+    });
+
+    test('a mill adds 15% food, up to three', () {
+      var s = withResearch({}, [b(BuildingType.mill, 0)]);
+      expect(ResearchRules.yieldMultiplier(s, 'player', YieldKind.food), closeTo(1.15, 1e-9));
+      expect(ResearchRules.yieldMultiplier(s, 'player', YieldKind.wood), closeTo(1.0, 1e-9));
+      s = withResearch({}, [for (var i = 0; i < 5; i++) b(BuildingType.mill, i)]);
+      expect(ResearchRules.yieldMultiplier(s, 'player', YieldKind.food), closeTo(1.45, 1e-9));
+    });
+
+    test('the bonus reaches the income of farms, sawmills raise wood', () {
+      final farm = b(BuildingType.farm, 1);
+      final camp = b(BuildingType.lumberCamp, 2);
+      final plain = world([farm, camp]);
+      final boosted = withResearch({'tools'}, [farm, camp, b(BuildingType.sawmill, 3)]);
+      final base = plain.collectResourcesForPlayer('player', plain.getPlayerResources('player'));
+      final more = boosted.collectResourcesForPlayer('player', boosted.getPlayerResources('player'));
+      expect(more.getAmount(ResourceType.food), greaterThan(base.getAmount(ResourceType.food)));
+      expect(more.getAmount(ResourceType.wood), greaterThan(base.getAmount(ResourceType.wood)));
+    });
+
+    test('bonus buildings need their technology', () {
+      final architect = UnitFactory.createUnit(UnitType.architect, pos(1, 0), ownerID: 'player');
+      var s = world([]).copyWith(units: [architect]);
+      var res = s.getPlayerResources('player');
+      for (final t in ResourceType.values) {
+        res = res.add(t, 1000);
+      }
+      s = s.updatePlayerResources('player', res);
+      expect(BuildRules.buildWithUnit(s, 'player', architect.id, BuildingType.sawmill).error,
+          ActionError.notResearched);
+      final learned = s.copyWith(research: {'player': const PlayerResearch(completed: {'sawmilling'})});
+      expect(BuildRules.buildWithUnit(learned, 'player', architect.id, BuildingType.sawmill).ok, isTrue);
+    });
+
+    test('writing shortens research but never below two rounds', () {
+      final s = withResearch({'writing'}, []);
+      final tools = TechTree.standard.byId('tools')!; // 3 rounds
+      expect(ResearchRules.turnsFor(s, 'player', tools), 2);
+      final plain = world([]);
+      expect(ResearchRules.turnsFor(plain, 'player', tools), 3);
+      const quick = Technology(id: 'q', name: 'q', description: '', turns: 5);
+      final twice = withResearch({'writing', 'tools'}, []);
+      expect(ResearchRules.turnsFor(twice, 'player', quick), 4);
+    });
+
+    test('medicine speeds up healing', () {
+      expect(ResearchRules.healFraction(world([]), 'player'), 0.2);
+      expect(ResearchRules.healFraction(withResearch({'medicine'}, []), 'player'), 0.3);
     });
   });
 }
