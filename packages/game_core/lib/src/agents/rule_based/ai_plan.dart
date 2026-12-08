@@ -1,4 +1,5 @@
 import '../../models/buildings/building.dart';
+import '../../models/map/position.dart';
 import '../../models/resource/resource.dart';
 import '../../models/units/unit.dart';
 import '../../rules/upkeep_rules.dart';
@@ -83,6 +84,11 @@ class AiPlan {
   /// The army is strong enough to attack [targetOwner] (whatever the phase).
   final bool attackReady;
 
+  /// The city of [targetOwner] the whole army goes for (improved logic: where
+  /// its defence is thinnest for the way there); null to let every unit take
+  /// the nearest.
+  final Position? campaignTarget;
+
   const AiPlan({
     required this.phase,
     required this.posture,
@@ -104,6 +110,7 @@ class AiPlan {
     required this.breachId,
     this.advanced = false,
     this.attackReady = false,
+    this.campaignTarget,
   });
 
   static AiPlan decide(AiView v, AiMemory mem, AiProfile profile) {
@@ -130,9 +137,10 @@ class AiPlan {
     // Where the siege would happen, and how big an army it needs.
     final targetOwnerEarly = v.weakestNeighbour(distanceWeight: k.distanceWeight);
     final probe = v.army.firstOrNull;
+    final campaign = profile.advanced && targetOwnerEarly != null ? campaignTargetOf(v, targetOwnerEarly) : null;
     final siegeTarget = (targetOwnerEarly == null || probe == null)
         ? null
-        : v.attackTargetOf(targetOwnerEarly, probe.position);
+        : campaign ?? v.attackTargetOf(targetOwnerEarly, probe.position);
     // The breach is looked for every few turns (it is the dearest question the
     // AI asks) and again at once when the wall chosen is gone.
     Building? breach;
@@ -202,9 +210,9 @@ class AiPlan {
       mem.citiesChangedTurn = turn;
     }
     final bold = mem.impatience(turn);
-    final attackReady = _attackReady(v, targetOwner, profile, mem.attackPenalty - bold + k.attackBoldness, siegeNeed) ||
+    final attackReady = _attackReady(v, targetOwner, profile, mem.attackPenalty - bold + k.attackBoldness, siegeNeed, campaign) ||
         (mem.lastPhase == AiPhase.attack.name &&
-            _attackReady(v, targetOwner, profile, -bold + k.attackBoldness, (siegeNeed * 0.6).round()));
+            _attackReady(v, targetOwner, profile, -bold + k.attackBoldness, (siegeNeed * 0.6).round(), campaign));
     final wantsExpansion = turn >= 6 &&
         cities < citiesTarget &&
         farms + v.unitCount(UnitType.farmer) >= 2 &&
@@ -270,6 +278,7 @@ class AiPlan {
       breachId: breach?.id,
       advanced: profile.advanced,
       attackReady: attackReady,
+      campaignTarget: campaign,
     );
   }
 
@@ -288,7 +297,7 @@ class AiPlan {
   /// defence (army and towers), by the factor the profile asks for. Works
   /// against a turtle too: it just takes a bigger army.
   static bool _attackReady(
-      AiView v, String? target, AiProfile profile, double penalty, int siegeNeed) {
+      AiView v, String? target, AiProfile profile, double penalty, int siegeNeed, Position? campaign) {
     if (target == null) return false;
     // No attack in the first rounds, and the nearer the enemy city the longer
     // the wait: neighbours get time to build up before they are overrun.
@@ -303,10 +312,53 @@ class AiPlan {
     // Towers are judged separately: they do not fight a battle, they bleed an
     // army that is on the move, so what matters is whether it is big enough
     // for the siege (and a bit bigger after recent heavy losses).
-    final defence = v.defenceOf(target, towers: false) * (1 + 0.3 * profile.caution);
+    // The improved logic weighs only what can defend the city it goes for.
+    final defence = (campaign != null ? localDefence(v, campaign) : v.defenceOf(target, towers: false)) *
+        (1 + 0.3 * profile.caution);
     final strongEnough =
         v.armyStrength > profile.attackRatio * (1 + penalty) * defence;
     final bigEnough = v.army.length >= siegeNeed * (1 + 0.25 * penalty);
     return mine.length >= 6 && strongEnough && bigEnough;
+  }
+
+  /// Strength of the enemy fighters that can come to the defence of [p]
+  /// within a few rounds (improved logic).
+  static double localDefence(AiView v, Position p, {int radius = 14}) => v.visibleEnemyUnits
+      .where((u) => u.isCombatUnit && !u.isAir && u.position.manhattanDistance(p) <= radius)
+      .fold(0.0, (sum, u) => sum + AiView.strengthOf(u));
+
+  /// The city of [owner] the campaign should go for: the one where the way
+  /// is short and the defence thin. Each fighter nearby counts like a few
+  /// tiles more of way, a tower like many (it kills a unit every round).
+  static Position? campaignTargetOf(AiView v, String owner) {
+    final cities = v.citiesOf(owner);
+    if (cities.isEmpty) return null;
+    final army = v.army;
+    Position origin;
+    if (army.isNotEmpty) {
+      var sx = 0, sy = 0;
+      for (final u in army) {
+        sx += u.position.x;
+        sy += u.position.y;
+      }
+      origin = Position(x: (sx / army.length).round(), y: (sy / army.length).round());
+    } else {
+      final home = v.myCities.firstOrNull;
+      if (home == null) return null;
+      origin = home.position;
+    }
+    Position? best;
+    var bestCost = double.infinity;
+    for (final c in cities) {
+      final towers = v.knownEnemyTowers
+          .where((t) => t.ownerID == owner && t.position.manhattanDistance(c.position) <= 6)
+          .fold(0.0, (sum, t) => sum + 1 + t.level / 5);
+      final cost = c.position.manhattanDistance(origin) + localDefence(v, c.position, radius: 10) / 15 + 12 * towers;
+      if (cost < bestCost) {
+        bestCost = cost;
+        best = c.position;
+      }
+    }
+    return best;
   }
 }

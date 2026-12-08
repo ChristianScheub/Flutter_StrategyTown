@@ -140,6 +140,12 @@ class MilitaryModule {
     if (_retreatIfWeak(unit, v)) return;
     final threats = v.threatsNear().where((e) => CombatSystem.canHit(unit, e)).toList();
     if (_engage(unit, threats, const [])) return;
+    // Improved logic: a strike costs nothing in return, so whoever is in
+    // reach is hit, near my cities or not (and an enemy building taken).
+    if (plan.advanced &&
+        _engage(unit, v.enemyUnits, [for (final b in v.enemyBuildings) if (b is! Wall) b])) {
+      return;
+    }
     // Standing opposite a weaker army: shoot at whatever is in reach.
     final others = v.visibleEnemyUnits.where((u) => u.isCombatUnit).toList();
     if (others.isNotEmpty &&
@@ -188,7 +194,12 @@ class MilitaryModule {
     // Already inside tower reach with too small an army: pull back first.
     if (plan.avoidTowers && _leaveTowerRange(unit, v)) return;
     final owner = plan.targetOwner;
-    final target = owner == null ? null : v.attackTargetOf(owner, unit.position);
+    final campaign = plan.campaignTarget;
+    final target = owner == null
+        ? null
+        : (campaign != null && v.enemyBuildings.any((b) => b.position == campaign && b.ownerID == owner))
+            ? campaign
+            : v.attackTargetOf(owner, unit.position);
     // With a wall in the way the whole army works on one breach instead of
     // chipping at random walls.
     final breach = plan.breachId == null
@@ -219,6 +230,7 @@ class MilitaryModule {
     if (plan.avoidTowers && _leaveTowerRange(unit, v)) return;
     final intruders = v.threatsNear(radius: 6);
     if (_engage(unit, intruders, const [])) return;
+    if (plan.advanced && _engage(unit, v.enemyUnits, const [])) return;
     _stayNearCity(unit, v);
   }
 

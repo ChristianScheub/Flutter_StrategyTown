@@ -54,6 +54,10 @@ void main(List<String> args) {
   final lostToTowers = {for (final id in ids) id: 0};
   final kills = {for (final id in ids) id: 0};
   final citiesTaken = {for (final id in ids) id: 0};
+  // Kills per player and attacking unit type (towers count as 'tower').
+  final killsByType = {for (final id in ids) id: <String, int>{}};
+  final attackLine = RegExp(r'^\[EVENT\] t\d+ (\S+) attack (\w+) ');
+  String? lastAttacker, lastAttackType;
   var seen = 0;
   var lastRelations = <String, String>{};
   final killed = RegExp(r'KILLED (\w+) \(.*?\) of (\S+) \(by (.*)\)');
@@ -68,6 +72,14 @@ void main(List<String> args) {
     s = c.read(gameStateProvider);
     final attacks = <String, int>{};
     for (final e in GameEventLog.entries.skip(seen < mark ? mark : seen)) {
+      final a = attackLine.firstMatch(e);
+      if (a != null) {
+        lastAttacker = a.group(1);
+        lastAttackType = a.group(2);
+      } else if (!e.contains('  KILLED') && !e.contains('  HIT') && !e.contains('  DAMAGED') &&
+          !e.contains('  CAPTURED') && !e.contains('  DESTROYED')) {
+        lastAttacker = null;
+      }
       final k = killed.firstMatch(e);
       if (k != null && ids.contains(k.group(2))) {
         final civil = const {'settler', 'farmer', 'lumberjack', 'miner', 'architect'}.contains(k.group(1));
@@ -76,10 +88,14 @@ void main(List<String> args) {
         if (by.startsWith('tower') || by.startsWith('fortress') || by.startsWith('flak')) {
           lostToTowers[k.group(2)!] = lostToTowers[k.group(2)!]! + 1;
           final owner = by.split(' ')[1];
+          if (killsByType.containsKey(owner)) killsByType[owner]!['tower'] = (killsByType[owner]!['tower'] ?? 0) + 1;
           if (kills.containsKey(owner)) kills[owner] = kills[owner]! + 1;
         } else {
           lostToUnits[k.group(2)!] = lostToUnits[k.group(2)!]! + 1;
           if (kills.containsKey(by)) kills[by] = kills[by]! + 1;
+          if (killsByType.containsKey(by) && lastAttacker == by && lastAttackType != null) {
+            killsByType[by]![lastAttackType!] = (killsByType[by]![lastAttackType!] ?? 0) + 1;
+          }
         }
       }
       final cap = captured.firstMatch(e);
@@ -114,11 +130,18 @@ void main(List<String> args) {
         final strength = army.fold(0.0, (a, u) => a + AiView.strengthOf(u));
         final cities = s.buildings.where((b) => b.ownerID == id && b.type == BuildingType.cityCenter).length;
         final towers = s.buildings.where((b) => b.ownerID == id && b.type == BuildingType.defensiveTower).length;
-        print('  t${s.turn} ${short(id)} ${levelOf[id]} [${phases[id]}/${doctrines[id] ?? '-'}] cities $cities '
+        final air = s.units.where((u) => u.ownerID == id && u.isAir && u.isCombatUnit).length;
+        final buildings = s.buildings.where((b) => b.ownerID == id).length;
+        final food = s.getPlayerResources(id).getAmount(ResourceType.food);
+        print('  t${s.turn} ${short(id)} ${levelOf[id]} [${phases[id]}/${doctrines[id] ?? '-'}] cities $cities buildings $buildings food $food air $air '
             'army ${army.length} (str ${strength.round()}) towers $towers techs ${s.researchOf(id).completed.length} '
             'kills ${kills[id]} lost ${lostToUnits[id]}+${lostToTowers[id]}(towers) cities taken ${citiesTaken[id]}');
       }
     }
+  }
+  for (final id in ids) {
+    final e = killsByType[id]!.entries.toList()..sort((a, b) => b.value.compareTo(a.value));
+    print('  kills of ${short(id)} by type: ${e.map((x) => '${x.key} ${x.value}').join(', ')}');
   }
   final end = c.read(gameStateProvider);
   final winners = end.isGameOver ? end.winnerIds : const <String>[];
