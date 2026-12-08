@@ -1,26 +1,29 @@
 # Status: further AI speed-ups (branch claude/hopeful-darwin-dp9don)
 
 ## Rules
-- Results must stay byte-identical: tool/determinism_check.dart against main, 15 extra games, Hard-level games, `dart test`.
-- A `perf:` pull request with the label `speedup` is opened only once the branch is about 40 % faster than the current main.
+- Results stay byte-identical: tool/determinism_check.dart against main, 15 extra games,
+  Hard-level games, the CI guard's game sets (tool/speedup_check.sh), `dart test`.
+- A `perf:` pull request with the label `speedup` is opened once the branch is about 40 %
+  faster than the current main.
 
 ## Merged
-- #22: about 25 % less AI time (AiView parts per list, enclosure check after a short search,
-  threats without sight test, elimination check per list, blocking units kept, move/building look-ups).
+- #22: about 25 % less AI time.
 
-## On this branch since #22
-1. AiView: owners and parts taken over from the list a command changed (about 3-5 %).
+## On this branch (against main 4823c10b)
+1. AiView: owners and parts taken over from the list a command changed.
+2. AiView: threats, nearest-building distances and army strength kept while only fighters move.
+3. ResearchRules: completed technologies looked up once per set.
+4. AirModule: airfields per list of buildings, other aircraft gathered once.
+5. Units by id through an index per list; cargo clean-up carried over.
+6. AiView: enemies in sight worked out from the last full answer after moves.
 
-## Measurements against main ecdbcb77
+## Measurements (AOT, base and branch side by side)
 | run | main | branch |
 |---|---|---|
-| determinism 3p (seeds 7,11,52) | 7.4 s | 7.1 s |
-| determinism 4p | 9.1 s | 8.7 s |
-
-## Findings
-- Training-like games (3 players, medium distance, 500 rounds, Hard level) take about 127 s of AI
-  time per game (seed 1); military 71 %, aircraft 15 %. These are the next targets.
+| guard set a (seeds 21,33,64; 2/3/4 players; 250 rounds; medium; with Hard) | 257.4 s | 148.7 s (-42 %) |
+| guard set b (seeds 5,13; 3/4 players; 300 rounds; far; with Hard) | 137.8 s | 102.9 s (-25 %) |
+| training-like (3 players, 500 rounds, medium, Hard; seeds 1,2; before item 5/6) | 243 s | 125 s (-49 %) |
 
 ## Next
-Profile the 500-round game: military module (attack/defend), aircraft staging, path searches,
-command execution (unit look-ups, cargo clean-up), FrontBuilder what-if searches.
+Command execution (attack: target look-up and sorting; move: blocking unit look-up), the
+event log's trimming (app and tournament only), economy city sorting, path searches.
