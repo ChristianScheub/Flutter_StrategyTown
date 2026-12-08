@@ -137,7 +137,9 @@ class AiPlan {
     // Where the siege would happen, and how big an army it needs.
     final targetOwnerEarly = v.weakestNeighbour(distanceWeight: k.distanceWeight);
     final probe = v.army.firstOrNull;
-    final campaign = profile.advanced && targetOwnerEarly != null ? campaignTargetOf(v, targetOwnerEarly) : null;
+    final campaign = profile.advanced && AiExperiment.on('campaign') && targetOwnerEarly != null
+        ? campaignTargetOf(v, targetOwnerEarly)
+        : null;
     final siegeTarget = (targetOwnerEarly == null || probe == null)
         ? null
         : campaign ?? v.attackTargetOf(targetOwnerEarly, probe.position);
@@ -313,7 +315,7 @@ class AiPlan {
     // army that is on the move, so what matters is whether it is big enough
     // for the siege (and a bit bigger after recent heavy losses).
     // The improved logic weighs only what can defend the city it goes for.
-    final defence = (campaign != null ? localDefence(v, campaign) : v.defenceOf(target, towers: false)) *
+    final defence = (campaign != null && AiExperiment.on('localDefence') ? localDefence(v, campaign) : v.defenceOf(target, towers: false)) *
         (1 + 0.3 * profile.caution);
     final strongEnough =
         v.armyStrength > profile.attackRatio * (1 + penalty) * defence;

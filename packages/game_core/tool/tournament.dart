@@ -71,6 +71,9 @@ void main(List<String> args) {
   final allTech = args.contains('--alltech');
   final quiet = args.contains('--quiet');
   final censusEvery = int.parse(opt('census', '0'));
+  // Parts of the improved logic to switch off (see AiExperiment).
+  final off = opt('off', '');
+  if (off.isNotEmpty) AiExperiment.off.addAll(off.split(','));
 
   // slot (0-based) -> handicap
   final handicaps = <int, AiHandicap>{};

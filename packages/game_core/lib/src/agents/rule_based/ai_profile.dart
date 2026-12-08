@@ -165,3 +165,14 @@ class AiProfile {
   /// Scales the wanted army size.
   double get armyFactor => 0.7 + 0.6 * caution;
 }
+
+/// Parts of the improved logic ([AiProfile.advanced]) that a tournament can
+/// switch off one by one, to measure what each is worth. All are on in play.
+class AiExperiment {
+  AiExperiment._();
+
+  /// Names of the parts that are off (e.g. 'campaign', 'evade').
+  static final Set<String> off = {};
+
+  static bool on(String part) => !off.contains(part);
+}

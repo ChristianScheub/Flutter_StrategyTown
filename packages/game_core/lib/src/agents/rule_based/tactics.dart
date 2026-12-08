@@ -5,6 +5,7 @@ import '../../models/units/unit.dart';
 import '../../rules/diplomacy_rules.dart';
 import '../../rules/path_finder.dart';
 import '../../rules/research_rules.dart';
+import 'ai_profile.dart';
 import 'ai_view.dart';
 
 /// Battlefield arithmetic for the army (the improved Medium).
@@ -22,8 +23,14 @@ class Tactics {
   /// Enemy fighters (at war with me, not on board a transport).
   final List<Unit> enemies;
 
+  /// How many turns each other player gets before my next turn (see
+  /// [turnsBeforeMyNext]). Enemies with none cannot hurt me before I move
+  /// again; enemies with two can walk up and strike twice.
+  final Map<String, int> turnsBefore;
+
   Tactics(this.state, this.me)
-      : enemies = [
+      : turnsBefore = turnsBeforeMyNext(state, me),
+        enemies = [
           for (final u in state.units)
             if (u.isCombatUnit &&
                 u.type != UnitType.virtualTower &&
@@ -32,25 +39,77 @@ class Tactics {
               u,
         ];
 
-  final Map<String, double> _attackBonus = {};
-  final Map<String, double> _defenceBonus = {};
+  /// Damage by (attacker owner, attacker type, defender owner, defender type):
+  /// it only depends on those and on research, which does not change in a turn.
+  final Map<int, double> _damage = {};
+  final Map<String, int> _owners = {};
+
+  int _ownerIndex(String id) => _owners.putIfAbsent(id, () => _owners.length);
 
   /// How far [u] can strike in its next turn: walk, then attack.
   static int reachOf(Unit u) => u.maxActions - 1 + (u.combatCapability?.attackRange ?? 1);
+
+  /// The AI players move one after another, and the order turns by one each
+  /// round (a human moves before them). So between two turns of mine some
+  /// players move once, some twice and some not at all: in a game of two the
+  /// last of a round is also the first of the next one and moves twice in a
+  /// row. This counts, for every other player, its turns before my next one.
+  static Map<String, int> turnsBeforeMyNext(GameState state, String me) {
+    final players = state.playerManager.allPlayers.where((p) => !state.isEliminated(p.id)).toList();
+    final ais = [for (final p in players) if (p.isAI) p.id];
+    final counts = <String, int>{
+      for (final p in players)
+        if (p.id != me) p.id: p.isAI ? 0 : 1,
+    };
+    final n = ais.length;
+    if (n == 0 || !ais.contains(me)) {
+      for (final id in counts.keys) {
+        counts[id] = 1;
+      }
+      return counts;
+    }
+    List<String> order(int turn) => [for (var i = 0; i < n; i++) ais[(turn % n + i) % n]];
+    final now = order(state.turn);
+    for (final id in now.skip(now.indexOf(me) + 1)) {
+      counts[id] = counts[id]! + 1;
+    }
+    final next = order(state.turn + 1);
+    for (final id in next.take(next.indexOf(me))) {
+      counts[id] = counts[id]! + 1;
+    }
+    return counts;
+  }
+
+  /// Turns [owner] gets before mine (1 for owners that are not players).
+  int turnsOf(String owner) => AiExperiment.on('turnOrder') ? turnsBefore[owner] ?? 1 : 1;
+
+  /// How much of [e]'s damage reaches a unit on [p] before my next turn: one
+  /// strike if it can walk there and strike, two if it moves twice and is in
+  /// reach already, one if it moves twice and needs both moves to get there.
+  int _strikesOn(Unit e, Position p) {
+    final k = turnsOf(e.ownerID);
+    if (k == 0) return 0;
+    final d = e.position.manhattanDistance(p);
+    final r = reachOf(e);
+    if (d <= r) return k >= 2 ? 2 : 1;
+    if (k >= 2 && d <= r + e.maxActions) return 1;
+    return 0;
+  }
 
   /// The damage [attacker] does to [defender] in one attack (the rules' formula).
   double damage(Unit attacker, Unit defender) {
     final cap = attacker.combatCapability;
     if (cap == null || !CombatSystem.canHit(attacker, defender)) return 0;
+    const n = 128;
+    final key = ((_ownerIndex(attacker.ownerID) * n + attacker.type.index) * 64 + _ownerIndex(defender.ownerID)) * n +
+        defender.type.index;
+    final cached = _damage[key];
+    if (cached != null) return cached;
     final raw = cap.calculateDamage(defender);
-    final a = 1 +
-        _attackBonus.putIfAbsent('${attacker.ownerID}|${attacker.type.name}',
-            () => ResearchRules.attackBonus(state, attacker.ownerID, attacker.type));
-    final d = 1 +
-        _defenceBonus.putIfAbsent('${defender.ownerID}|${defender.type.name}',
-            () => ResearchRules.defenceBonus(state, defender.ownerID, defender.type));
+    final a = 1 + ResearchRules.attackBonus(state, attacker.ownerID, attacker.type);
+    final d = 1 + ResearchRules.defenceBonus(state, defender.ownerID, defender.type);
     final kind = attacker.spec.strongAgainst[defender.spec.domain] ?? 1.0;
-    return (raw * a * kind / d).roundToDouble().clamp(1, 999);
+    return _damage[key] = (raw * a * kind / d).roundToDouble().clamp(1, 999);
   }
 
   /// Whether [attacker] kills [defender] with one attack.
@@ -61,8 +120,8 @@ class Tactics {
   double incoming(Unit unit, Position p, {List<Unit>? among}) {
     var sum = 0.0;
     for (final e in among ?? enemies) {
-      if (e.position.manhattanDistance(p) > reachOf(e)) continue;
-      sum += damage(e, unit);
+      final strikes = _strikesOn(e, p);
+      if (strikes > 0) sum += strikes * damage(e, unit);
     }
     return sum;
   }
@@ -71,7 +130,7 @@ class Tactics {
   double enemyPowerAt(Position p, {List<Unit>? among}) {
     var sum = 0.0;
     for (final e in among ?? enemies) {
-      if (e.position.manhattanDistance(p) <= reachOf(e) + 1) sum += AiView.strengthOf(e);
+      if (_strikesOn(e, p) > 0) sum += AiView.strengthOf(e);
     }
     return sum;
   }
@@ -118,7 +177,7 @@ class Tactics {
   /// army gathers and strikes together instead of arriving one by one.
   /// Returns null to stay where it is.
   Position? safeAdvance(Unit unit, Position step, Position goal) {
-    final local = near(step, 14);
+    final local = near(step, 20);
     if (local.isEmpty) return step;
     final hp = unit.currentHealth.toDouble();
     if (incoming(unit, step, among: local) < safeShare * hp) return step;
@@ -156,7 +215,7 @@ class Tactics {
   Position? standFor(Unit unit, Position target, int range,
       {int reserve = 1, bool Function(Position)? danger}) {
     bool bad(Position p) => danger != null && danger(p);
-    final local = near(target, 16);
+    final local = near(target, 20);
     Position? best;
     var bestScore = double.infinity;
     void consider(Position p, int cost) {
@@ -183,7 +242,7 @@ class Tactics {
   /// around it is clearly stronger (then it holds the line). Otherwise the
   /// reachable tile with the least expected damage (ties: nearest to [home]).
   Position? evade(Unit unit, Position? home) {
-    final local = near(unit.position, 14);
+    final local = near(unit.position, 20);
     if (local.isEmpty) return null;
     final hp = unit.currentHealth.toDouble();
     final here = incoming(unit, unit.position, among: local);

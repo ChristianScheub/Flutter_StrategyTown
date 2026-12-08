@@ -58,6 +58,46 @@ void main() {
     expect(AiDifficulty.byName('mediumNext'), AiDifficulty.mediumNext);
   });
 
+  group('turn order', () {
+    GameState ais(int n, int turn) {
+      final players = {
+        for (var i = 1; i <= n; i++)
+          'ai_$i': Player.ai(id: 'ai_$i', name: 'AI $i', resources: ResourcesCollection.initial()),
+      };
+      // Everybody owns a city, so nobody counts as out of the game.
+      return GameState.empty().copyWith(playerManager: PlayerManager(players: players), turn: turn, buildings: [
+        for (var i = 1; i <= n; i++) Building.create(BuildingType.cityCenter, pos(-20 * i, 20), ownerID: 'ai_$i'),
+      ]);
+    }
+
+    test('of two, the last of a round moves again first in the next one', () {
+      // Round 4: ai_1 then ai_2; round 5: ai_2 then ai_1.
+      final s = ais(2, 4);
+      expect(Tactics.turnsBeforeMyNext(s, 'ai_2'), {'ai_1': 0});
+      expect(Tactics.turnsBeforeMyNext(s, 'ai_1'), {'ai_2': 2});
+    });
+
+    test('of three, every player counts its own turns', () {
+      // Round 3: ai_1, ai_2, ai_3; round 4: ai_2, ai_3, ai_1.
+      final s = ais(3, 3);
+      expect(Tactics.turnsBeforeMyNext(s, 'ai_1'), {'ai_2': 2, 'ai_3': 2});
+      expect(Tactics.turnsBeforeMyNext(s, 'ai_3'), {'ai_1': 0, 'ai_2': 1});
+    });
+
+    test('an enemy that moves twice threatens farther, one that does not move not at all', () {
+      final s0 = ais(2, 4);
+      final mine = unit(UnitType.soldierTroop, 0, 0, owner: 'ai_1');
+      final archer = unit(UnitType.archer, 8, 0, owner: 'ai_2');
+      final s = s0.withEveryoneAtWar().copyWith(units: [mine, archer]);
+      // ai_2 moves twice before ai_1 again: 8 tiles is within walk + reach.
+      expect(Tactics(s, 'ai_1').incoming(mine, mine.position), greaterThan(0));
+      // ai_1 moves again before ai_2: nothing can hurt it in between.
+      final mine2 = unit(UnitType.soldierTroop, 7, 0, owner: 'ai_2');
+      final s2 = s0.withEveryoneAtWar().copyWith(units: [mine2, unit(UnitType.archer, 9, 0, owner: 'ai_1')]);
+      expect(Tactics(s2, 'ai_2').incoming(mine2, mine2.position), 0);
+    });
+  });
+
   group('tactics', () {
     test('damage follows the rules, a hit that kills is worth most', () {
       final s = world();

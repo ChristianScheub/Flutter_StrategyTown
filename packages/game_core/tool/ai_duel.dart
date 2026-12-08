@@ -25,6 +25,8 @@ void main(List<String> args) {
   final every = int.parse(opt('every', '20'));
   final distance = StartDistance.values.firstWhere((d) => d.name == opt('distance', 'medium'));
   final levels = opt('levels', 'medium').split(',');
+  final off = opt('off', '');
+  if (off.isNotEmpty) AiExperiment.off.addAll(off.split(','));
 
   TurnOrchestrator.verbose = false;
   GameEventLog.enabled = true;

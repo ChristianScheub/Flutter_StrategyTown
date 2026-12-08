@@ -7,6 +7,7 @@ import '../../rules/path_finder.dart';
 import '../agent_session.dart';
 import 'ai_memory.dart';
 import 'ai_plan.dart';
+import 'ai_profile.dart';
 import 'ai_view.dart';
 import 'front_builder.dart';
 import 'map_scan.dart';
@@ -30,7 +31,7 @@ class MilitaryModule {
       ...view.navy,
       if (plan.phase == AiPhase.defend) ...view.unitsOf(UnitType.commander),
     ].map((u) => u.id).where((id) => !mem.drafted.contains(id)).toList();
-    if (plan.advanced && (plan.phase == AiPhase.defend || plan.phase == AiPhase.attack)) {
+    if (plan.advanced && AiExperiment.on('allocate') && (plan.phase == AiPhase.defend || plan.phase == AiPhase.attack)) {
       _allocate(view, ids);
       return;
     }
@@ -87,6 +88,7 @@ class MilitaryModule {
   /// Units that did not strike and stand where the enemy could crush them
   /// next turn step out of its reach (see [Tactics.evade]).
   void _evadeAll(List<String> ids) {
+    if (!AiExperiment.on('evade')) return;
     final view = AiView(s.state, s.playerId);
     for (final id in ids) {
       final unit = _unit(id);
@@ -116,7 +118,7 @@ class MilitaryModule {
   /// stronger enemy group (see [Tactics.safeAdvance]).
   Position? _guard(Unit unit, Position? step, Position goal) {
     final t = _tac;
-    if (t == null || step == null) return step;
+    if (t == null || step == null || !AiExperiment.on('guard')) return step;
     return t.safeAdvance(unit, step, goal);
   }
 
@@ -143,6 +145,7 @@ class MilitaryModule {
     // Improved logic: a strike costs nothing in return, so whoever is in
     // reach is hit, near my cities or not (and an enemy building taken).
     if (plan.advanced &&
+        AiExperiment.on('strikeAll') &&
         _engage(unit, v.enemyUnits, [for (final b in v.enemyBuildings) if (b is! Wall) b])) {
       return;
     }
@@ -230,7 +233,7 @@ class MilitaryModule {
     if (plan.avoidTowers && _leaveTowerRange(unit, v)) return;
     final intruders = v.threatsNear(radius: 6);
     if (_engage(unit, intruders, const [])) return;
-    if (plan.advanced && _engage(unit, v.enemyUnits, const [])) return;
+    if (plan.advanced && AiExperiment.on('strikeAll') && _engage(unit, v.enemyUnits, const [])) return;
     _stayNearCity(unit, v);
   }
 
@@ -284,7 +287,7 @@ class MilitaryModule {
     }
     if (bestTarget == null) return false;
 
-    final stand = tac != null && cap.attackRange > 1
+    final stand = tac != null && cap.attackRange > 1 && AiExperiment.on('kite')
         ? tac.standFor(unit, bestTarget, cap.attackRange, danger: scan.danger)
         : scan.tileToAttackFrom(unit, bestTarget, cap.attackRange);
     if (stand == null) return false;
