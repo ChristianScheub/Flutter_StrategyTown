@@ -2,12 +2,14 @@ import '../../models/buildings/building.dart';
 import '../../models/buildings/building_abilities.dart';
 import '../../models/resource/resource.dart';
 import '../../models/units/unit.dart';
+import '../../models/units/unit_factory.dart';
 import '../agent_session.dart';
 import 'ai_plan.dart';
+import 'ai_threat.dart';
 import 'ai_view.dart';
 
 /// Decides what to train this turn and where. Workers and settlers come from
-/// the city center, soldiers from a barracks.
+/// the safest, least built-up city; soldiers from a barracks.
 class TrainingModule {
   final AgentSession s;
   final AiPlan plan;
@@ -15,6 +17,8 @@ class TrainingModule {
   TrainingModule(this.s, this.plan);
 
   static const _maxPerTurn = 4;
+
+  static const _military = {UnitType.archer, UnitType.soldierTroop, UnitType.knight};
 
   void run() {
     final v = AiView(s.state, s.playerId);
@@ -48,24 +52,18 @@ class TrainingModule {
     final civilians = v.unitCount(UnitType.farmer) +
         v.unitCount(UnitType.lumberjack) +
         v.unitCount(UnitType.miner);
-    final keepCivilians = (v.amount(ResourceType.food) >= 200 &&
-            civilians + workers.length < 1 + v.myCities.length)
-        ? [UnitType.farmer, UnitType.miner][civilians % 2]
-        : null;
-    if (keepCivilians != null) workers.add(keepCivilians);
+    if (v.amount(ResourceType.food) >= 200 && civilians + workers.length < 1 + v.myCities.length) {
+      workers.add([UnitType.farmer, UnitType.miner][civilians % 2]);
+    }
 
     final settler = (plan.phase == AiPhase.expand && v.unitCount(UnitType.settler) == 0)
         ? [UnitType.settler]
         : <UnitType>[];
 
-    final hasBarracks = v.buildingCount(BuildingType.barracks) > 0;
-    final wantsArmy = plan.phase == AiPhase.armUp ||
-        plan.phase == AiPhase.defend ||
-        plan.phase == AiPhase.attack ||
-        v.turn >= 15;
-    final commander = (v.buildingCount(BuildingType.barracks) < plan.barracksTarget &&
-            wantsArmy &&
-            v.unitCount(UnitType.commander) == 0)
+    final barracks = v.buildingCount(BuildingType.barracks);
+    final hasBarracks = barracks > 0;
+    final wantsArmy = plan.barracksTarget > 0;
+    final commander = (barracks < plan.barracksTarget && v.unitCount(UnitType.commander) == 0)
         ? [UnitType.commander]
         : <UnitType>[];
 
@@ -79,8 +77,10 @@ class TrainingModule {
         ? List.generate(shortfall.clamp(0, 3), (_) => _militaryType(v))
         : <UnitType>[];
 
-    final architect = (plan.phase == AiPhase.defend &&
-            v.buildingCount(BuildingType.defensiveTower) < 2 &&
+    // An architect builds towers and walls at the front once the AI is wary.
+    final architect = (plan.posture != Posture.calm &&
+            plan.economyGate &&
+            v.amount(ResourceType.stone) >= 100 &&
             v.unitCount(UnitType.architect) == 0)
         ? [UnitType.architect]
         : <UnitType>[];
@@ -88,9 +88,9 @@ class TrainingModule {
     return switch (plan.phase) {
       AiPhase.defend => [...military, ...levy, ...architect, ...workers, ...commander],
       AiPhase.attack => [...military, ...workers, ...commander],
-      AiPhase.expand => [...settler, ...workers, ...commander, ...military],
-      AiPhase.armUp => [...commander, ...military, ...workers],
-      _ => [...workers, ...commander, ...military],
+      AiPhase.expand => [...settler, ...workers, ...commander, ...military, ...architect],
+      AiPhase.armUp => [...commander, ...military, ...architect, ...workers],
+      _ => [...workers, ...commander, ...military, ...architect],
     };
   }
 
@@ -100,7 +100,9 @@ class TrainingModule {
     final iron = v.amount(ResourceType.iron);
     final soldiers = v.unitCount(UnitType.soldierTroop) + v.unitCount(UnitType.knight);
     final knightsPossible = v.myBuildings.any((b) =>
-        b.type == BuildingType.barracks && b is UnitTrainer && (b as UnitTrainer).canTrainUnit(UnitType.knight));
+        b.type == BuildingType.barracks &&
+        b is UnitTrainer &&
+        (b as UnitTrainer).canTrainUnit(UnitType.knight));
     if (iron >= 90 && v.turn >= 40 && knightsPossible) return UnitType.knight;
     return v.unitCount(UnitType.archer) <= soldiers ? UnitType.archer : UnitType.soldierTroop;
   }
@@ -120,10 +122,20 @@ class TrainingModule {
     if (choices != null) {
       buildings = v.myBuildings.where((b) => b.type == BuildingType.barracks).toList();
     } else {
-      // Civilians appear in the least built-up city so new and captured cities
-      // get their own workers.
-      final anchor = v.myCities.isEmpty ? null : v.myCities.first.position;
-      buildings = anchor == null ? const [] : v.citiesNeedingGrowth(anchor);
+      // Civilians keep a food reserve for a soldier when the posture asks for
+      // one, and appear in the safest, least built-up city.
+      if (!_military.contains(type) &&
+          v.amount(ResourceType.food) - UnitFactory.getUnitFoodCost(type) < plan.foodReserve) {
+        return false;
+      }
+      // Commanders and architects go to the front city (they build there);
+      // the rest stays away from it.
+      final anchor = v.myCities.first.position;
+      final front = v.frontCity;
+      final goesToFront = type == UnitType.commander || type == UnitType.architect;
+      buildings = goesToFront && front != null
+          ? [front, ...v.economyCities(anchor)]
+          : v.economyCities(anchor);
     }
     for (final candidate in choices ?? [type]) {
       for (final b in buildings) {

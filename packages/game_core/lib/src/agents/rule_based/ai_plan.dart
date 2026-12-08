@@ -1,6 +1,9 @@
 import '../../models/buildings/building.dart';
 import '../../models/resource/resource.dart';
 import '../../models/units/unit.dart';
+import 'ai_memory.dart';
+import 'ai_profile.dart';
+import 'ai_threat.dart';
 import 'ai_view.dart';
 
 /// What the AI is mainly trying to do this turn. Economy upkeep happens in
@@ -25,9 +28,17 @@ enum AiPhase {
   attack,
 }
 
-/// Targets and the current phase, derived from the game state alone.
+/// Targets, posture and the current phase, derived from the game state, the
+/// threat model and the AI's profile.
 class AiPlan {
   final AiPhase phase;
+  final Posture posture;
+  final ThreatAssessment threat;
+
+  /// One farm, one lumber camp and one mine stand: from here on the economy
+  /// can survive, so military spending is allowed beyond a real emergency.
+  final bool economyGate;
+
   final int farmsTarget;
   final int lumberTarget;
   final int minesTarget;
@@ -36,6 +47,10 @@ class AiPlan {
 
   /// How many barracks the AI wants (0 until an army is wanted).
   final int barracksTarget;
+
+  /// Food kept back when training civilians, so a soldier is always affordable
+  /// when the posture asks for one.
+  final int foodReserve;
 
   /// True while the AI wants an army but has no barracks yet: other spending
   /// must leave enough for one, otherwise it is never affordable.
@@ -46,52 +61,87 @@ class AiPlan {
 
   const AiPlan({
     required this.phase,
+    required this.posture,
+    required this.threat,
+    required this.economyGate,
     required this.farmsTarget,
     required this.lumberTarget,
     required this.minesTarget,
     required this.citiesTarget,
     required this.armyTarget,
-    required this.targetOwner,
-    required this.savingForBarracks,
     required this.barracksTarget,
+    required this.foodReserve,
+    required this.savingForBarracks,
+    required this.targetOwner,
   });
 
-  static AiPlan decide(AiView v) {
+  static AiPlan decide(AiView v, AiMemory mem, AiProfile profile) {
     final cities = v.myCities.length;
     final turn = v.turn;
     final farms = v.buildingCount(BuildingType.farm);
+
+    final gate = farms >= 1 &&
+        v.buildingCount(BuildingType.lumberCamp) >= 1 &&
+        v.buildingCount(BuildingType.mine) >= 1;
+    final threat = ThreatModel.assess(v, mem, profile, economyGate: gate);
+    final posture = threat.posture;
 
     final farmsTarget = (2 + 2 * cities + turn ~/ 12).clamp(2, 5 * cities + 2);
     final lumberTarget = (1 + cities + turn ~/ 30).clamp(1, 2 * cities + 1);
     final minesTarget = (1 + cities + turn ~/ 25).clamp(1, 2 * cities + 1);
     final citiesTarget = (2 + turn ~/ 20).clamp(2, 8);
-    // Spend surplus food on a bigger army instead of letting it pile up.
-    final foodSurplus = ((v.amount(ResourceType.food) - 800) ~/ 200).clamp(0, 12);
-    final armyTarget = (2 + turn ~/ 6 + 3 * cities + foodSurplus).clamp(2, 50);
-    final targetOwner = v.weakestNeighbour();
-    final savingForBarracks = cities > 0 &&
-        v.buildingCount(BuildingType.barracks) == 0 &&
-        (turn >= 12 || v.threatsNear(radius: 7).isNotEmpty);
 
+    // Own ambition: once the economy works, the AI builds a barracks and a
+    // small army by itself, whatever the others do.
+    final ambitious = gate && turn >= profile.barracksTurn;
+    final wantsArmy = gate && (posture != Posture.calm || ambitious);
+
+    // Army size: grows with time and cities, scaled by caution and posture.
+    final foodSurplus = ((v.amount(ResourceType.food) - 800) ~/ 200).clamp(0, 12);
+    final postureFactor = switch (posture) {
+      Posture.calm => 0.5,
+      Posture.wary => 1.0,
+      Posture.defensive => 1.5,
+    };
+    final armyBase = 2 + turn ~/ 8 + 2 * cities + foodSurplus;
+    final armyTarget =
+        (armyBase * profile.armyFactor * postureFactor).round().clamp(wantsArmy ? 2 : 0, 60);
+
+    final barracksTarget = !wantsArmy
+        ? 0
+        : (posture == Posture.calm ? 1 + cities ~/ 3 : 1 + cities ~/ 2);
+    final savingForBarracks =
+        cities > 0 && wantsArmy && v.buildingCount(BuildingType.barracks) == 0;
+
+    final foodReserve = switch (posture) {
+      Posture.calm => 0,
+      Posture.wary => profile.wariness,
+      Posture.defensive => 2 * profile.wariness,
+    };
+
+    final targetOwner = v.weakestNeighbour();
     final threats = v.threatsNear(radius: 7);
     final threatStrength = threats.fold(0.0, (sum, u) => sum + AiView.strengthOf(u));
-    final attackReady = _attackReady(v, targetOwner);
+    final attackReady = _attackReady(v, targetOwner, profile);
+    final wantsExpansion = turn >= 6 &&
+        cities < citiesTarget &&
+        farms + v.unitCount(UnitType.farmer) >= 2 &&
+        v.amount(ResourceType.food) >= 100 + foodReserve;
 
     final AiPhase phase;
     if (cities == 0) {
       phase = AiPhase.found;
-    } else if (threats.isNotEmpty &&
+    } else if ((threats.isNotEmpty || posture == Posture.defensive && threat.fightersClose) &&
         !(attackReady && v.armyStrength > 2.0 * threatStrength)) {
       // A threat only pins the AI down if its army cannot simply crush it.
       phase = AiPhase.defend;
     } else if (attackReady) {
       phase = AiPhase.attack;
-    } else if (turn >= 6 &&
-        cities < citiesTarget &&
-        farms + v.unitCount(UnitType.farmer) >= 2 &&
-        v.amount(ResourceType.food) >= 100) {
+    } else if (wantsArmy && posture != Posture.calm && v.army.length < armyTarget) {
+      phase = AiPhase.armUp;
+    } else if (wantsExpansion) {
       phase = AiPhase.expand;
-    } else if (turn >= 10 && v.army.length < armyTarget) {
+    } else if (wantsArmy && v.army.length < armyTarget) {
       phase = AiPhase.armUp;
     } else {
       phase = AiPhase.grow;
@@ -99,22 +149,20 @@ class AiPlan {
 
     return AiPlan(
       phase: phase,
+      posture: posture,
+      threat: threat,
+      economyGate: gate,
       farmsTarget: farmsTarget,
       lumberTarget: lumberTarget,
       minesTarget: minesTarget,
       citiesTarget: citiesTarget,
       armyTarget: armyTarget,
-      targetOwner: targetOwner,
+      barracksTarget: barracksTarget,
+      foodReserve: foodReserve,
       savingForBarracks: savingForBarracks,
-      barracksTarget: _wantsArmy(phase, turn) ? 1 + cities ~/ 2 : 0,
+      targetOwner: targetOwner,
     );
   }
-
-  static bool _wantsArmy(AiPhase phase, int turn) =>
-      phase == AiPhase.armUp ||
-      phase == AiPhase.defend ||
-      phase == AiPhase.attack ||
-      turn >= 15;
 
   /// Whether [cost] can be paid without eating into the barracks reserve.
   bool canSpend(AiView v, Map<ResourceType, int> cost) {
@@ -127,10 +175,17 @@ class AiPlan {
     return true;
   }
 
-  static bool _attackReady(AiView v, String? target) {
-    if (target == null || v.turn < 20) return false;
+  /// The army is clearly stronger than what the AI can see of the target's
+  /// defence (army and towers), by the factor the profile asks for. Works
+  /// against a turtle too: it just takes a bigger army.
+  static bool _attackReady(AiView v, String? target, AiProfile profile) {
+    if (target == null || v.turn < profile.earliestAttackTurn) return false;
     final mine = v.army;
-    if (mine.length >= 3 && v.armySizeOf(target) == 0) return true;
-    return mine.length >= 6 && v.armyStrength > 1.3 * v.defenceOf(target);
+    if (mine.length >= 3 && v.armySizeOf(target) == 0 && v.defenceOf(target) == 0) {
+      return true;
+    }
+    // Cautious AIs assume a bit more is out there than they can see.
+    final defence = v.defenceOf(target) * (1 + 0.3 * profile.caution);
+    return mine.length >= 6 && v.armyStrength > profile.attackRatio * defence;
   }
 }

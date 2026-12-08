@@ -107,7 +107,7 @@ class EconomyModule {
 
     // Try the city that has the least of this building first, then the others,
     // so every city grows instead of only the capital.
-    for (final city in v.citiesNeedingGrowth(unit.position, type: type)) {
+    for (final city in v.economyCities(unit.position, type: type)) {
       final Position? site;
       switch (type) {
         case BuildingType.farm:

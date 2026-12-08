@@ -1,0 +1,125 @@
+import 'dart:math';
+
+import '../../models/buildings/building.dart';
+import '../../models/units/unit.dart';
+import '../../models/units/unit_factory.dart';
+import '../../rules/path_finder.dart';
+import 'ai_memory.dart';
+import 'ai_profile.dart';
+import 'ai_view.dart';
+
+/// How the AI feels about the other players right now.
+enum Posture {
+  /// Nobody is a danger: economy only, no reserves.
+  calm,
+
+  /// Someone builds military or comes closer: barracks, a small army, a small
+  /// food reserve.
+  wary,
+
+  /// Fighters are close or clearly stronger: soldiers, towers, army together.
+  defensive,
+}
+
+class ThreatAssessment {
+  /// 0 (harmless) to 1 (about to be attacked), smoothed over the turns.
+  final double level;
+  final Posture posture;
+
+  /// Enemy fighters right next to my things.
+  final bool fightersClose;
+
+  /// Short explanation for the AI log.
+  final String reasons;
+
+  const ThreatAssessment(this.level, this.posture, this.fightersClose, this.reasons);
+}
+
+/// Turns what the AI can see into a threat level and a posture.
+///
+/// Signals: distance of the other cities, visible fighters and how close they
+/// are, their strength compared with mine, a visible barracks, and a commander
+/// (always noticed, wherever it is). The level rises at once and falls slowly,
+/// so the AI relaxes by itself once the other player stops arming.
+class ThreatModel {
+  ThreatModel._();
+
+  static ThreatAssessment assess(AiView v, AiMemory mem, AiProfile profile,
+      {required bool economyGate}) {
+    final owners = v.enemyOwners;
+    final myStrength =
+        v.armyStrength + 12.0 * v.buildingCount(BuildingType.defensiveTower) + 10;
+
+    var instant = 0.0;
+    var fightersClose = false;
+    var commanderAlert = false;
+    var why = 'no opponents';
+    for (final o in owners) {
+      final fighters = v.visibleEnemyUnits
+          .where((u) => u.ownerID == o && u.isCombatUnit && u.type != UnitType.commander)
+          .toList();
+      final strength = fighters.fold(0.0, (sum, u) => sum + AiView.strengthOf(u));
+
+      var prox = 0.0;
+      if (fighters.isNotEmpty) {
+        final d = fighters.map((u) => v.distToNearestOwn(u.position)).reduce(min);
+        prox = ((AiView.visionRadius - d) / AiView.visionRadius).clamp(0.0, 1.0);
+      }
+      if (prox >= 0.6) fightersClose = true;
+
+      final ratio = (strength / myStrength).clamp(0.0, 1.0);
+      final barracks = v.visibleEnemyBuildings
+          .any((b) => b.ownerID == o && b.type == BuildingType.barracks);
+      final commander =
+          v.enemyUnits.any((u) => u.ownerID == o && u.type == UnitType.commander);
+      if (commander) commanderAlert = true;
+      final cityDist = v.cityDistanceTo(o) ?? 40;
+
+      var level = 0.2 * (1 - cityDist / 40).clamp(0.0, 1.0) +
+          0.5 * prox +
+          0.35 * ratio +
+          (barracks ? 0.1 : 0) +
+          (commander ? 0.15 : 0);
+      if (!_reachable(v, mem, o)) level *= 0.4; // no land route: only archers matter
+
+      if (level > instant) {
+        instant = level;
+        why = '$o dist=$cityDist prox=${prox.toStringAsFixed(2)} '
+            'ratio=${ratio.toStringAsFixed(2)}'
+            '${barracks ? ' barracks' : ''}${commander ? ' commander' : ''}';
+      }
+    }
+
+    final level = max(instant, mem.threatLevel * 0.85).clamp(0.0, 1.0).toDouble();
+    mem.threatLevel = level;
+
+    final Posture posture;
+    if (!economyGate) {
+      // Only a real emergency may pull the AI away from building its economy.
+      posture = fightersClose ? Posture.defensive : Posture.calm;
+    } else if (level >= 0.55 || fightersClose) {
+      posture = Posture.defensive;
+    } else if (level >= 0.25 || commanderAlert) {
+      posture = Posture.wary;
+    } else {
+      posture = Posture.calm;
+    }
+    return ThreatAssessment(level, posture, fightersClose, why);
+  }
+
+  /// Whether [owner] can walk to my cities at all (checked every few turns).
+  static bool _reachable(AiView v, AiMemory mem, String owner) {
+    final cached = mem.reachCache[owner];
+    if (cached != null && v.turn - cached.$1 < 5) return cached.$2;
+    var ok = true;
+    final mine = v.myCities.firstOrNull;
+    final from = mine == null ? null : v.nearestEnemyAssetTo(owner, mine.position);
+    if (mine != null && from != null) {
+      final probe = UnitFactory.createUnit(UnitType.soldierTroop, from, ownerID: owner);
+      final world = v.state.copyWith(units: [probe]);
+      ok = PathFinder.path(world, probe, mine.position, maxNodes: 6000) != null;
+    }
+    mem.reachCache[owner] = (v.turn, ok);
+    return ok;
+  }
+}

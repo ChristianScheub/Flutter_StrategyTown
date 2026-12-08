@@ -12,6 +12,13 @@ class AiMemory {
   /// Units chosen as builders (so two workers do not build the same thing).
   final Set<String> builders = {};
 
+  /// Smoothed threat level (see [ThreatModel]): rises at once, falls slowly.
+  double threatLevel = 0;
+
+  /// Whether another player can reach my cities by land, with the turn it was
+  /// last checked.
+  final Map<String, (int, bool)> reachCache = {};
+
   /// Drops entries of units that no longer exist.
   void forgetMissing(Set<String> liveUnitIds) {
     settleTargets.removeWhere((id, _) => !liveUnitIds.contains(id));
