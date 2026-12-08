@@ -181,9 +181,15 @@ class AiPlan {
     // Starting an attack needs the full siege army (more after heavy losses).
     // Once under way it goes on while 60% of it is left: stopping halfway
     // wastes everything already spent on the breach.
-    final attackReady = _attackReady(v, targetOwner, profile, mem.attackPenalty, siegeNeed) ||
+    final signature = v.myCities.length * 1000 + v.enemyCities.length;
+    if (signature != mem.citySignature) {
+      mem.citySignature = signature;
+      mem.citiesChangedTurn = turn;
+    }
+    final bold = mem.impatience(turn);
+    final attackReady = _attackReady(v, targetOwner, profile, mem.attackPenalty - bold, siegeNeed) ||
         (mem.lastPhase == AiPhase.attack.name &&
-            _attackReady(v, targetOwner, profile, 0, (siegeNeed * 0.6).round()));
+            _attackReady(v, targetOwner, profile, -bold, (siegeNeed * 0.6).round()));
     final wantsExpansion = turn >= 6 &&
         cities < citiesTarget &&
         farms + v.unitCount(UnitType.farmer) >= 2 &&

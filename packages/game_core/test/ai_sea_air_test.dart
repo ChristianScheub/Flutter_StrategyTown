@@ -264,7 +264,7 @@ void main() {
       GameRng.seed(4);
       final c = ProviderContainer();
       addTearDown(c.dispose);
-      c.read(initGameForGuiServiceProvider).initAITestGame(aiPlayerCount: 3);
+      c.read(initGameForGuiServiceProvider).initAITestGame(aiPlayerCount: 3, distance: StartDistance.far);
       final notifier = c.read(gameStateProvider.notifier);
       notifier.setAiProfile(AiDifficulty.easy.profile);
       final ctl = c.read(gameControllerProvider);
@@ -288,9 +288,10 @@ void main() {
         final sh = st.units.where((u) => u.isNaval && u.isCombatUnit).length;
         ships = ships < sh ? sh : ships;
       }
-      expect(airfields, greaterThan(0));
-      expect(planes, greaterThan(0));
-      expect(ships, greaterThan(0));
+      final summary = 'airfields $airfields, planes $planes, ships $ships, ended turn ${c.read(gameStateProvider).turn}';
+      expect(airfields, greaterThan(0), reason: summary);
+      expect(planes, greaterThan(0), reason: summary);
+      expect(ships, greaterThan(0), reason: summary);
     }, timeout: const Timeout(Duration(minutes: 4)));
   });
 }

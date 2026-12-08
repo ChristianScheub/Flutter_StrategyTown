@@ -72,8 +72,11 @@ class ResearchModule {
   /// The next building of the research side, or null when nothing is missing.
   BuildingType? _nextProject(AiView v) {
     if (v.buildingCount(BuildingType.library) == 0) return BuildingType.library;
+    // Two universities first, then what the technologies unlock (harbour,
+    // airfield, flak), and only then the rest of the universities.
     final universities = (1 + v.myCities.length ~/ 2).clamp(1, 4);
-    if (v.buildingCount(BuildingType.university) < universities) return BuildingType.university;
+    final earlyUniversities = universities < 2 ? universities : 2;
+    if (v.buildingCount(BuildingType.university) < earlyUniversities) return BuildingType.university;
     final done = s.state.researchOf(s.playerId).completed;
     const bonus = [
       (BuildingType.mill, 'milling', BuildingType.farm, 4),
@@ -110,6 +113,7 @@ class ResearchModule {
         v.buildingCount(BuildingType.flakTower) < v.myCities.length.clamp(1, 3)) {
       return BuildingType.flakTower;
     }
+    if (v.buildingCount(BuildingType.university) < universities) return BuildingType.university;
     return null;
   }
 
