@@ -44,6 +44,9 @@ class _GameScreenState extends ConsumerState<GameScreen> {
 
   // A message when one of my researches has finished
   void _announceFinishedResearch(GameState before, GameState after) {
+    // Research finishes when a round ends. Loading or starting a game also
+    // changes the research, but that is not news.
+    if (after.turn != before.turn + 1) return;
     final me = after.currentPlayerId;
     final done = after
         .researchOf(me)
