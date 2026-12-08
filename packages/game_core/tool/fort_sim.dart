@@ -94,6 +94,6 @@ void main(List<String> args) {
       'cities=${g.buildings.where((b) => b.ownerID == 'ai_player_1' && b.type == BuildingType.cityCenter).length} '
       'food=${r.getAmount(ResourceType.food)} wood=${r.getAmount(ResourceType.wood)} humanCity=${g.buildings.any((b) => b.ownerID == human && b.type == BuildingType.cityCenter)}');
   final drops = GameEventLog.entries.where((e) => e.toLowerCase().contains('disembark')).length;
-  print('paratrooper drops: $drops');
+  print('paratrooper drops: $drops; AI techs=${g.researchOf('ai_player_1').completed.length} airfields=${g.buildings.where((b) => b.ownerID == 'ai_player_1' && b.type == BuildingType.airfield).length} flight=${g.researchOf('ai_player_1').completed.contains('flight')}');
   print('AI paratroopers (max) $maxParas, aircraft (max) $maxPlanes');
 }

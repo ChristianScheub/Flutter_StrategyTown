@@ -28,7 +28,7 @@ class MilitaryModule {
       ...view.army,
       ...view.navy,
       if (plan.phase == AiPhase.defend) ...view.unitsOf(UnitType.commander),
-    ].map((u) => u.id).toList();
+    ].map((u) => u.id).where((id) => !mem.drafted.contains(id)).toList();
     switch (plan.phase) {
       case AiPhase.defend:
         for (final id in ids) {

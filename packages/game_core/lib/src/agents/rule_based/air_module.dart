@@ -36,6 +36,7 @@ class AirModule {
     final v = AiView(s.state, s.playerId);
     if (v.myCities.isEmpty || v.buildingCount(BuildingType.airfield) == 0) return;
     _train(v);
+    _trainScout(v, v.myBuildings.where((b) => b.type == BuildingType.airfield).toList());
     _trainAirlift(AiView(s.state, s.playerId));
     load();
   }
@@ -46,6 +47,7 @@ class AirModule {
     for (final id in AiView(s.state, s.playerId).airForce.map((u) => u.id).toList()) {
       flyUnit(id);
     }
+    scout();
     airlift();
   }
 
@@ -263,14 +265,17 @@ class AirModule {
 
   // ---- airlift: paratroopers over the walls ------------------------------------
 
-  /// Whether the way by land to the target is shut (walls all round it).
+  /// Whether an airlift makes sense: the way by land to the target is shut
+  /// (walls, water), or a long detour (a mountain range in between), so that
+  /// paratroopers from the sky would be a surprise and a shortcut.
   bool _blocked(AiView v) {
     if (plan.breachId != null) return true;
     final owner = plan.targetOwner;
     final probe = v.army.firstOrNull;
     if (owner == null || probe == null) return false;
     final target = v.attackTargetOf(owner, probe.position);
-    return target != null && PathFinder.path(s.state, probe, target, maxNodes: 6000) == null;
+    if (target == null) return false;
+    return v.landWayShutOrLong(probe, target);
   }
 
   /// A transport plane and a few paratroopers when the land is closed.
@@ -278,6 +283,8 @@ class AirModule {
     final fields = v.myBuildings.where((b) => b.type == BuildingType.airfield).toList();
     if (fields.isEmpty || plan.targetOwner == null || !_blocked(v)) return;
     final wantsPlane = v.unitCount(UnitType.transportPlane) == 0;
+    // A scout plane first: it shows what stands at the target.
+    _trainScout(v, fields);
     final paras = v.unitCount(UnitType.paratrooper);
     final wants = [
       if (wantsPlane) UnitType.transportPlane,
@@ -290,6 +297,26 @@ class AirModule {
       for (final f in fields) {
         if (s.train(f.id, type)) break;
       }
+    }
+  }
+
+  void _trainScout(AiView v, List<Building> fields) {
+    if (v.unitCount(UnitType.scoutPlane) > 0) return;
+    if (!ResearchRules.canTrain(s.state, s.playerId, UnitType.scoutPlane)) return;
+    if (_foodAfter(v, UnitType.scoutPlane) < 60 || !_upkeepOk(v, UnitType.scoutPlane)) return;
+    for (final f in fields) {
+      if (s.train(f.id, UnitType.scoutPlane)) return;
+    }
+  }
+
+  /// The scout plane flies as far toward the enemy as its fuel allows and
+  /// shows the AI what is there (towers, flak, armies).
+  void scout() {
+    final v = AiView(s.state, s.playerId);
+    for (final plane in v.unitsOf(UnitType.scoutPlane)) {
+      final p = _unit(plane.id);
+      if (p == null || !p.canAct) continue;
+      _stage(p, AiView(s.state, s.playerId));
     }
   }
 
@@ -352,7 +379,10 @@ class AirModule {
         if (NavalRules.canLandOn(s.state, s.playerId, l)) spots.add(l);
       }
     }
-    spots.sort((a, b) => a.manhattanDistance(target).compareTo(b.manhattanDistance(target)));
+    // Near the target, but out of tower reach where that is possible.
+    final v = AiView(s.state, s.playerId);
+    double score(Position p) => p.manhattanDistance(target) + (v.inTowerRange(p) ? 1.5 : 0);
+    spots.sort((a, b) => score(a).compareTo(score(b)));
     return spots;
   }
 

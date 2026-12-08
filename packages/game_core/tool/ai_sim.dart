@@ -5,6 +5,8 @@ import 'package:game_core/game_core.dart';
 /// Usage: dart run tool/ai_sim.dart [turns] [reportEvery] [seed] [players] [veryEasy|easy] [alltech]
 void main(List<String> args) {
   TurnOrchestrator.verbose = false;
+  GameEventLog.enabled = true;
+  GameEventLog.entries.clear();
   final turns = args.isNotEmpty ? int.parse(args[0]) : 100;
   final every = args.length > 1 ? int.parse(args[1]) : 10;
   GameRng.seed(args.length > 2 ? int.parse(args[2]) : 1);
@@ -67,4 +69,11 @@ void main(List<String> args) {
     ctl.endTurn();
     if ((i + 1) % every == 0) report();
   }
+  final end = c.read(gameStateProvider);
+  for (final e in end.cargo.entries) {
+    final carrier = end.units.where((u) => u.id == e.key).firstOrNull;
+    print('cargo: ${carrier?.type.name} of ${carrier?.ownerID} at ${carrier?.position} carries ${e.value.length}');
+  }
+  int count(String word) => GameEventLog.entries.where((e) => e.toLowerCase().contains(word)).length;
+  print('events: embark=${count('embark') - count('disembark')} disembark=${count('disembark')} (scout planes/paratroopers/boats at work)');
 }

@@ -35,7 +35,15 @@ class AiView {
     ...myUnits.map((u) => u.position),
   ];
 
-  bool visible(Position p) => _eyes.any((e) => e.manhattanDistance(p) <= visionRadius);
+  /// Units that see farther than the rest (scout planes), with how much.
+  late final List<(Position, int)> _farEyes = [
+    for (final u in myUnits)
+      if (u.spec.vision > 0) (u.position, u.spec.vision),
+  ];
+
+  bool visible(Position p) =>
+      _eyes.any((e) => e.manhattanDistance(p) <= visionRadius) ||
+      _farEyes.any((e) => e.$1.manhattanDistance(p) <= visionRadius + e.$2);
 
   /// Enemy units the AI knows about: everything within its vision, plus every
   /// commander wherever it is (so it is never completely unprepared).
@@ -157,6 +165,15 @@ class AiView {
           !u.isNaval &&
           !state.isEmbarked(u.id))
       .toList();
+
+  /// Whether the way by land from [probe] to [target] is shut or a long
+  /// detour (walls, water, a mountain range): then the sky or the sea is the
+  /// better way.
+  bool landWayShutOrLong(Unit probe, Position target) {
+    final route = PathFinder.path(state, probe, target, maxNodes: 6000);
+    if (route == null) return true;
+    return route.length > probe.position.manhattanDistance(target) * 1.4 + 6;
+  }
 
   /// Armed ships.
   List<Unit> get navy => myUnits.where((u) => u.isCombatUnit && u.isNaval).toList();

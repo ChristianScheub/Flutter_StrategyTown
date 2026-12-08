@@ -26,16 +26,20 @@ class ResearchModule {
 
   /// What the AI wants to learn, roughly in this order: the economy first,
   /// then arms and defence, then the later ages. From the sea it takes fishing
-  /// and the warship, from the air flight, bombers, fighters and anti-air
-  /// (transport planes, paratroopers and mines it does not use).
+  /// and the warship, from the air flight, transport planes, paratroopers,
+  /// fighters, bombers and anti-air (mines and the cruiser it does not research
+  /// on purpose).
   static const priority = [
     'tools', 'writing', 'milling', 'sawmilling', 'quarrying', 'granaries',
     'bronze_weapons', 'archery', 'masonry', 'ironworking', 'medicine',
     'mathematics', 'watchtowers', 'horseback_riding', 'siege_engineering', 'mercenaries',
     'drill', 'steel_armour', 'composite_bows', 'trade', 'gunpowder', 'forestry',
-    'crop_rotation', 'deep_mining', 'standing_army', 'cavalry_charge', 'artillery',
-    'supply_lines', 'siege_crews', 'cavalry_tactics', 'fortification', 'engineering',
-    'shipbuilding', 'fishing', 'electricity', 'radar', 'flight', 'bombers', 'fighters', 'anti_air',
+    'shipbuilding', 'fishing', 'crop_rotation', 'deep_mining', 'standing_army',
+    'cavalry_charge', 'artillery', 'supply_lines', 'siege_crews', 'cavalry_tactics',
+    'fortification', 'engineering',
+    // The sky and the sea open up as soon as the age allows.
+    'flight', 'air_transport', 'paratroopers', 'electricity', 'radar', 'fighters',
+    'bombers', 'anti_air',
     'rifled_weapons', 'sharpshooters', 'modern_logistics', 'heavy_ordnance',
     'combustion', 'cavalry_doctrine', 'armoured_warfare', 'modern_medicine',
     'navigation', 'naval_supremacy',
@@ -68,7 +72,7 @@ class ResearchModule {
   /// The next building of the research side, or null when nothing is missing.
   BuildingType? _nextProject(AiView v) {
     if (v.buildingCount(BuildingType.library) == 0) return BuildingType.library;
-    final universities = (1 + v.myCities.length ~/ 3).clamp(1, 3);
+    final universities = (1 + v.myCities.length ~/ 2).clamp(1, 4);
     if (v.buildingCount(BuildingType.university) < universities) return BuildingType.university;
     final done = s.state.researchOf(s.playerId).completed;
     const bonus = [

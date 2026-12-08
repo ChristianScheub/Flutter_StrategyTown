@@ -61,7 +61,7 @@ void main() {
       s = s.updatePlayerResources(me, s.getPlayerResources(me).subtract(ResourceType.food, s.getPlayerResources(me).getAmount(ResourceType.food) - 20));
       final food = s.getPlayerResources(me).getAmount(ResourceType.food);
       final session = AgentSession(s, me);
-      FleetModule(session, planOf(s)).fish(boat.id);
+      FleetModule(session, planOf(s), AiMemory()).fish(boat.id);
       expect(session.state.getPlayerResources(me).getAmount(ResourceType.food), greaterThan(food));
       expect(session.state.units.single.position, pos(4, 0));
     });
@@ -72,7 +72,7 @@ void main() {
       final fishTile = s.map.getTile(pos(12, 0)).copyWith(resourceType: ResourceType.food, resourceAmount: 60);
       s = s.copyWith(map: s.map.withTile(fishTile));
       final session = AgentSession(s, me);
-      FleetModule(session, planOf(s)).fish(boat.id);
+      FleetModule(session, planOf(s), AiMemory()).fish(boat.id);
       expect(session.state.units.single.position.x, greaterThan(2));
     });
   });
@@ -192,6 +192,55 @@ void main() {
       final session = AgentSession(s, me);
       AirModule(session, planOf(s), AiMemory()).airlift();
       expect(session.state.isEmbarked(para.id), isTrue);
+    });
+  });
+
+  group('landing from the sea', () {
+    // Two islands: mine at x <= -8, the enemy's at x >= 6, sea between.
+    GameState islands(List<Unit> units) {
+      var map = TileMap(seed: 1);
+      // Water all along the strait, so there is no way round by land.
+      for (var x = -20; x <= 20; x++) {
+        for (var y = -60; y <= 60; y++) {
+          map = map.withTile(Tile(position: pos(x, y), type: (x <= -8 || x >= 6) ? TileType.grass : TileType.water));
+        }
+      }
+      return world(
+        units: units,
+        buildings: [
+          building(BuildingType.harbour, -8, 0),
+          building(BuildingType.cityCenter, 10, 0, 'player'),
+        ],
+      ).copyWith(map: map);
+    }
+
+    test('soldiers board a boat at the harbour, sail over and step ashore by the enemy city', () {
+      final boat = unit(UnitType.scoutBoat, -7, 0);
+      final soldiers = [for (var i = 0; i < 4; i++) unit(UnitType.soldierTroop, -10, i - 1)];
+      var s = islands([boat, ...soldiers]);
+      final plan = planOf(s);
+      expect(plan.targetOwner, 'player');
+      final mem = AiMemory();
+      for (var round = 0; round < 8; round++) {
+        final session = AgentSession(s, me);
+        FleetModule(session, plan, mem).seaLift();
+        s = session.state;
+        s = s.copyWith(units: s.units.map((u) => u.resetActions()).toList());
+      }
+      final ashore = s.units.where((u) => u.type == UnitType.soldierTroop && !s.isEmbarked(u.id) && u.position.x >= 6);
+      expect(ashore.length, greaterThanOrEqualTo(3));
+    });
+
+    test('with a way by land there is no landing', () {
+      final boat = unit(UnitType.scoutBoat, -7, 0);
+      final soldier = unit(UnitType.soldierTroop, -10, 0);
+      var s = world(units: [boat, soldier], buildings: [
+        building(BuildingType.harbour, 0, 0),
+        building(BuildingType.cityCenter, -6, 5, 'player'),
+      ]);
+      final session = AgentSession(s, me);
+      FleetModule(session, planOf(s), AiMemory()).seaLift();
+      expect(session.state.isEmbarked(soldier.id), isFalse);
     });
   });
 

@@ -24,6 +24,9 @@ class AiMemory {
   /// Turn from which the AI looks for a coast to build a harbour again.
   int harbourRetryTurn = 0;
 
+  /// Soldiers drafted onto a transport boat this turn; the army leaves them be.
+  final Set<String> drafted = {};
+
   /// Units chosen as builders (so two workers do not build the same thing).
   final Set<String> builders = {};
 

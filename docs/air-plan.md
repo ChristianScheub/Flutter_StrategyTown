@@ -141,4 +141,14 @@ The AI has to meet air at least halfway, or it is simply helpless:
   go home when hurt.
 - Research and these buildings are now paid before soldiers are trained, and the air force saves iron for its
   next aircraft; otherwise the soldiers eat all the iron.
-- The AI does not use transport planes, paratroopers, scout planes, mines or sea invasions.
+- **Airlift:** when the way by land to the target is shut (walls, water) or a long detour (more than 1.4 times the
+  straight distance plus 6, e.g. around a mountain range), it trains a transport plane and paratroopers, loads them at
+  the airfield, flies within fuel range and drops them within 3 tiles of the target, out of tower reach where it can.
+  The airfield is built as near the target as its cities allow (another one if none reaches it).
+- **Scouting:** one scout plane flies as far toward the enemy as its fuel allows; the AI sees 8 tiles farther from it
+  (towers, flak, armies), which matters for its siege planning.
+- **Sea landings:** when the land way is shut or long and a coast lies near the target, it trains a transport boat
+  at the harbour, soldiers walk to it and board, it sails to a water tile beside a free shore near the target and
+  the soldiers step ashore (`FleetModule.seaLift`).
+- It does not use mines. Research now takes shipbuilding, fishing, flight, air transport and paratroopers early,
+  but flight still needs the second age (about 40 technologies), so in normal games it arrives around round 110 to 140.

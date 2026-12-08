@@ -44,11 +44,12 @@ class RuleBasedAgent implements PlayerAgent {
     lastPhase = plan.phase;
 
     _memory.homeBusy.clear();
+    _memory.drafted.clear();
     // Research and its buildings come before training: soldiers would eat the
     // iron the library, universities and airfields need.
     ResearchModule(session, _memory, plan).run();
     final air = AirModule(session, plan, _memory);
-    final fleet = FleetModule(session, plan);
+    final fleet = FleetModule(session, plan, _memory);
     air.train();
     fleet.run();
     TrainingModule(session, plan, _memory).run();
