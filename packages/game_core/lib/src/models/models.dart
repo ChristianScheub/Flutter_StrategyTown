@@ -11,6 +11,8 @@ export 'buildings/building_spec.dart';
 export 'buildings/dam.dart';
 export 'units/unit_spec.dart';
 export 'buildings/fortress.dart';
+export 'buildings/airfield.dart';
+export 'buildings/flak_tower.dart';
 export 'buildings/harbour.dart';
 export 'buildings/library.dart';
 export 'buildings/market.dart';

@@ -23,14 +23,16 @@ class MovementRules {
     if (!unit.canAct) return ActionResult.fail(state, ActionError.cannotAct);
     final targetTile = state.map.getTile(target);
     final landOk = targetTile.isWalkable || state.hasDamAt(target);
-    if (unit.isNaval ? targetTile.type != TileType.water || state.hasDamAt(target) : !landOk) {
+    if (unit.isAir) {
+      // Aircraft fly anywhere.
+    } else if (unit.isNaval ? targetTile.type != TileType.water || state.hasDamAt(target) : !landOk) {
       return ActionResult.fail(state, ActionError.notWalkable);
     }
     if (unit.position.manhattanDistance(target) > unit.actionsLeft) {
       return ActionResult.fail(state, ActionError.outOfRange);
     }
     // Hostile units must be attacked, not walked onto.
-    if (CombatRules.hostileUnitAt(state, playerId, target) != null) {
+    if (CombatRules.blockingUnitAt(state, unit, target) != null) {
       return ActionResult.fail(state, ActionError.occupied);
     }
     final steps = PathFinder.reachable(state, unit, unit.actionsLeft)[target];
@@ -38,7 +40,8 @@ class MovementRules {
       // Close enough but no route: a wall, a hostile building or terrain is in the way.
       return ActionResult.fail(state, ActionError.noPath);
     }
-    final hostileBuilding = CombatRules.hostileBuildingAt(state, playerId, target);
+    final hostileBuilding =
+        unit.isAir ? null : CombatRules.hostileBuildingAt(state, playerId, target);
 
     // Sea mines: an enemy mine on the way stops a boat there and hurts it; a
     // minesweeper clears every mine it sails over.
@@ -97,7 +100,7 @@ class MovementRules {
 
   /// The boat of [unit]'s owner on [target] that the unit could step on, if any.
   static Unit? boardableBoat(GameState state, Unit unit, Position target) {
-    if (unit.isNaval || state.isEmbarked(unit.id) || !unit.canAct) return null;
+    if (unit.isNaval || unit.isAir || state.isEmbarked(unit.id) || !unit.canAct) return null;
     if (unit.position.manhattanDistance(target) != 1) return null;
     for (final boat in state.units) {
       if (boat.ownerID == unit.ownerID &&
@@ -128,7 +131,7 @@ class MovementRules {
         .keys
         .where((p) => p != unit.position)
         .toList();
-    if (!unit.isNaval) {
+    if (!unit.isNaval && !unit.isAir) {
       for (final d in const [(1, 0), (-1, 0), (0, 1), (0, -1)]) {
         final p = Position(x: unit.position.x + d.$1, y: unit.position.y + d.$2);
         if (boardableBoat(state, unit, p) != null) moves.add(p);

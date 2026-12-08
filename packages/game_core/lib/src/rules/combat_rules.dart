@@ -18,6 +18,32 @@ class CombatRules {
       .where((u) => u.position == pos && u.ownerID != playerId && !state.isEmbarked(u.id))
       .firstOrNull;
 
+  /// The hostile unit [attacker] would hit on [pos]: it must be allowed to
+  /// (aircraft only by anti-air units), and fighters pick aircraft first.
+  static Unit? targetAt(GameState state, Unit attacker, Position pos) {
+    final candidates = state.units
+        .where((u) =>
+            u.position == pos &&
+            u.ownerID != attacker.ownerID &&
+            !state.isEmbarked(u.id) &&
+            CombatSystem.canHit(attacker, u))
+        .toList();
+    if (candidates.isEmpty) return null;
+    candidates.sort((a, b) =>
+        (b.isAir ? 1 : 0).compareTo(a.isAir ? 1 : 0));
+    return candidates.first;
+  }
+
+  /// The hostile unit that stops [mover] from entering [pos]: only units in
+  /// the same layer (air or surface) block.
+  static Unit? blockingUnitAt(GameState state, Unit mover, Position pos) => state.units
+      .where((u) =>
+          u.position == pos &&
+          u.ownerID != mover.ownerID &&
+          !state.isEmbarked(u.id) &&
+          u.isAir == mover.isAir)
+      .firstOrNull;
+
   static Building? hostileBuildingAt(GameState state, String playerId, Position pos) =>
       state.buildings
           .where((b) => b.position == pos && b.ownerID != playerId)
@@ -28,10 +54,10 @@ class CombatRules {
     final cap = attacker.combatCapability;
     if (cap == null || !attacker.canAct) return false;
     if (!cap.canAttackAt(attacker.position, target)) return false;
-    if (hostileUnitAt(state, attacker.ownerID, target) != null) return true;
+    if (targetAt(state, attacker, target) != null) return true;
     final building = hostileBuildingAt(state, attacker.ownerID, target);
     return building != null &&
-        (building is Wall || attacker.isSiege || !_isRanged(attacker));
+        (building is Wall || attacker.isSiege || (attacker.canCapture && !_isRanged(attacker)));
   }
 
   /// Units that fight from a distance (archers) cannot capture buildings, so
@@ -55,13 +81,13 @@ class CombatRules {
     }
 
     GameState next;
-    final defender = hostileUnitAt(state, playerId, target);
+    final defender = targetAt(state, unit, target);
     if (defender != null) {
       next = CombatSystem.performAttack(state, unit, defender);
     } else {
       final building = hostileBuildingAt(state, playerId, target);
       if (building == null) return ActionResult.fail(state, ActionError.nothingToAttack);
-      if (building is! Wall && !unit.isSiege && _isRanged(unit)) {
+      if (building is! Wall && !unit.isSiege && (_isRanged(unit) || !unit.canCapture)) {
         return ActionResult.fail(state, ActionError.cannotCaptureAtRange);
       }
       next = unit.isSiege

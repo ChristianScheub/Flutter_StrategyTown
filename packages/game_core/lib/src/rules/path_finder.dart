@@ -95,7 +95,10 @@ class _Context {
 
   _Context(this.state, this.unit) {
     for (final u in state.units) {
-      if (u.ownerID != unit.ownerID && !state.isEmbarked(u.id)) hostileUnits.add(u.position);
+      // Aircraft only block aircraft, everything else blocks its own layer.
+      if (u.ownerID != unit.ownerID && !state.isEmbarked(u.id) && u.isAir == unit.isAir) {
+        hostileUnits.add(u.position);
+      }
     }
     for (final b in state.buildings) {
       if (b.ownerID != unit.ownerID) hostileBuildings[b.position] = b;
@@ -104,6 +107,8 @@ class _Context {
   }
 
   _Enter enter(Position p) {
+    // Aircraft fly over terrain, walls and buildings.
+    if (unit.isAir) return hostileUnits.contains(p) ? _Enter.no : _Enter.yes;
     final tile = state.map.getTile(p);
     // Boats sail on water only, everything else walks on land.
     if (unit.isNaval) {

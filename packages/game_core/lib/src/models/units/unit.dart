@@ -29,6 +29,12 @@ enum UnitType {
   minesweeper,
   galleon,
   flakCruiser,
+  scoutPlane,
+  fighter,
+  bomber,
+  transportPlane,
+  patrolBomber,
+  paratrooper,
   architect,
   virtualTower, // For tower combat calculations
 }
@@ -67,6 +73,10 @@ abstract class Unit extends Equatable {
 
   /// Moves on water only.
   bool get isNaval => spec.domain == UnitDomain.water;
+
+  /// Flies: ignores terrain, walls and buildings, and shares a tile with
+  /// ground units and ships.
+  bool get isAir => spec.domain == UnitDomain.air;
 
   int get attackValue => combatCapability?.attackValue ?? 0;
   int get defenseValue => combatCapability?.defenseValue ?? 0;

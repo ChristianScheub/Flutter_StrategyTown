@@ -9,6 +9,8 @@ import '../buildings/mine.dart';
 import '../buildings/library.dart';
 import '../buildings/dam.dart';
 import '../buildings/fortress.dart';
+import '../buildings/airfield.dart';
+import '../buildings/flak_tower.dart';
 import '../buildings/harbour.dart';
 import '../buildings/market.dart';
 import '../buildings/masons_lodge.dart';
@@ -27,6 +29,7 @@ import '../map/tile_map.dart';
 import '../units/unit.dart';
 import '../units/unit_factory.dart';
 import '../units/civilian/settler.dart';
+import '../../rules/air_rules.dart';
 import '../../rules/healing_rules.dart';
 import '../../rules/research_rules.dart';
 import '../../rules/upkeep_rules.dart';
@@ -348,7 +351,7 @@ class GameState extends Equatable {
         fractionFor: (owner) => ResearchRules.healFraction(s, owner),
         healsAnywhere: (owner) => ResearchRules.healsAnywhere(s, owner));
 
-    return s.copyWith(units: newUnits, turn: turn + 1).cleanedCargo();
+    return AirRules.endOfRound(s.copyWith(units: newUnits, turn: turn + 1)).cleanedCargo();
   }
 
   /// Removes a destroyed building and frees its tile.
@@ -426,6 +429,10 @@ class GameState extends Equatable {
         return Harbour.create(position, ownerID: ownerID);
       case BuildingType.dam:
         return Dam.create(position, ownerID: ownerID);
+      case BuildingType.airfield:
+        return Airfield.create(position, ownerID: ownerID);
+      case BuildingType.flakTower:
+        return FlakTower.create(position, ownerID: ownerID);
     }
   }
 
@@ -691,6 +698,12 @@ class GameState extends Equatable {
             .copyWith(id: id, level: level);
       case BuildingType.dam:
         return Dam.create(position, ownerID: ownerID)
+            .copyWith(id: id, level: level);
+      case BuildingType.airfield:
+        return Airfield.create(position, ownerID: ownerID)
+            .copyWith(id: id, level: level);
+      case BuildingType.flakTower:
+        return FlakTower.create(position, ownerID: ownerID)
             .copyWith(id: id, level: level);
     }
   }

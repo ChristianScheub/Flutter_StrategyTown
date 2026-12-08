@@ -3,6 +3,8 @@ import '../models/buildings/building.dart';
 import '../models/buildings/defensive_tower.dart';
 import '../models/buildings/farm.dart';
 import '../models/buildings/fortress.dart';
+import '../models/buildings/airfield.dart';
+import '../models/buildings/flak_tower.dart';
 import '../models/buildings/harbour.dart';
 import '../models/buildings/library.dart';
 import '../models/buildings/market.dart';
@@ -115,6 +117,16 @@ final Map<BuildingType, _BuildSpec> _buildSpecs = {
     unitMatches: (u) => u is Architect,
     actionCost: (u) => (u as Architect).getBuildActionCost(BuildingType.harbour),
     create: (p, o, _) => Harbour.create(p, ownerID: o),
+  ),
+  BuildingType.airfield: _BuildSpec(
+    unitMatches: (u) => u is Architect,
+    actionCost: (u) => (u as Architect).getBuildActionCost(BuildingType.airfield),
+    create: (p, o, _) => Airfield.create(p, ownerID: o),
+  ),
+  BuildingType.flakTower: _BuildSpec(
+    unitMatches: (u) => u is Architect,
+    actionCost: (u) => (u as Architect).getBuildActionCost(BuildingType.flakTower),
+    create: (p, o, _) => FlakTower.create(p, ownerID: o),
   ),
   BuildingType.fortress: _BuildSpec(
     unitMatches: (u) => u is Architect,

@@ -36,5 +36,7 @@ class BuildingSpecs {
     BuildingType.fortress: BuildingSpec('Fortress', '🏯', 0xFF37474F),
     BuildingType.harbour: BuildingSpec('Harbour', '⚓', 0xFF0277BD),
     BuildingType.dam: BuildingSpec('Dam', '🌉', 0xFF6D4C41),
+    BuildingType.airfield: BuildingSpec('Airfield', '🛩️', 0xFF546E7A),
+    BuildingType.flakTower: BuildingSpec('Flak Tower', '🎯', 0xFF6A1B9A),
   };
 }

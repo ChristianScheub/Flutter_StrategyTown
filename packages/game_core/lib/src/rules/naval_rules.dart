@@ -88,7 +88,8 @@ class NavalRules {
     if (boatId == null) return ActionResult.fail(state, ActionError.notEmbarked);
     final boat = state.units.where((u) => u.id == boatId).firstOrNull;
     if (boat == null) return ActionResult.fail(state, ActionError.notEmbarked);
-    if (boat.position.manhattanDistance(target) != 1) {
+    final reach = boat.position.manhattanDistance(target);
+    if (reach < 1 || reach > unit.spec.dropRange) {
       return ActionResult.fail(state, ActionError.notAdjacent);
     }
     if (!state.map.getTile(target).isWalkable && !state.hasDamAt(target)) {

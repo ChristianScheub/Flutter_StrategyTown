@@ -1,7 +1,7 @@
 import 'unit.dart';
 
-/// Where a unit can move. Land units walk, water units sail, air units (later)
-/// fly over everything.
+/// Where a unit can move. Land units walk, water units sail, air units fly
+/// over everything.
 enum UnitDomain { land, water, air }
 
 /// Everything that distinguishes one kind of unit, in one place. To add a unit:
@@ -46,6 +46,20 @@ class UnitSpec {
   /// Food it catches per action when it harvests fish (0: does not fish).
   final int harvestFood;
 
+  /// Aircraft only: how far from one of its own airfields it may end a round
+  /// (0: no fuel limit). Beyond it the aircraft is damaged every round.
+  final int fuel;
+
+  /// Damage multiplier against targets of another domain (default 1).
+  final Map<UnitDomain, double> strongAgainst;
+
+  /// Whether it can hit aircraft (ground units and ships cannot unless set).
+  final bool hitsAir;
+
+  /// How far from its transport a passenger of this kind may step off (1:
+  /// next to it; paratroopers jump farther).
+  final int dropRange;
+
   const UnitSpec({
     required this.name,
     required this.emoji,
@@ -64,6 +78,10 @@ class UnitSpec {
     this.health = 50,
     this.range = 1,
     this.harvestFood = 0,
+    this.fuel = 0,
+    this.strongAgainst = const {},
+    this.hitsAir = false,
+    this.dropRange = 1,
   });
 }
 
@@ -101,6 +119,14 @@ class UnitSpecs {
     UnitType.warship: UnitSpec(name: 'Warship', emoji: '🚢', color: 0xFF303F9F, foodCost: 100, upkeep: 4, domain: UnitDomain.water, buildingDamage: 3, captures: false, builtFromSpec: true, actions: 4, attack: 15, defense: 6, health: 100, range: 3),
     UnitType.cruiser: UnitSpec(name: 'Cruiser', emoji: '⚓', color: 0xFF546E7A, foodCost: 160, upkeep: 4, domain: UnitDomain.water, capacity: 6, buildingDamage: 3, captures: false, builtFromSpec: true, actions: 5, attack: 9, defense: 8, health: 160, range: 2),
     UnitType.galleon: UnitSpec(name: 'Galleon', emoji: '🏴‍☠️', color: 0xFF1A237E, foodCost: 180, upkeep: 5, domain: UnitDomain.water, buildingDamage: 3, captures: false, builtFromSpec: true, actions: 4, attack: 22, defense: 9, health: 170, range: 3),
-    UnitType.flakCruiser: UnitSpec(name: 'Flak Cruiser', emoji: '🛳️', color: 0xFF37474F, foodCost: 170, upkeep: 4, domain: UnitDomain.water, buildingDamage: 3, captures: false, builtFromSpec: true, actions: 5, attack: 8, defense: 8, health: 150, range: 3),
+    UnitType.flakCruiser: UnitSpec(name: 'Flak Cruiser', emoji: '🛳️', color: 0xFF37474F, foodCost: 170, upkeep: 4, domain: UnitDomain.water, buildingDamage: 3, captures: false, builtFromSpec: true, actions: 5, attack: 8, defense: 8, health: 150, range: 3, hitsAir: true, strongAgainst: {UnitDomain.air: 2.5}),
+
+    // ---- air
+    UnitType.scoutPlane: UnitSpec(name: 'Scout Plane', emoji: '🛩️', color: 0xFF81D4FA, foodCost: 80, upkeep: 2, domain: UnitDomain.air, actions: 8, health: 40, fuel: 12),
+    UnitType.fighter: UnitSpec(name: 'Fighter', emoji: '✈️', color: 0xFF1565C0, foodCost: 140, upkeep: 4, domain: UnitDomain.air, captures: false, builtFromSpec: true, actions: 7, attack: 14, defense: 6, health: 80, fuel: 8, hitsAir: true, strongAgainst: {UnitDomain.air: 2.0}),
+    UnitType.bomber: UnitSpec(name: 'Bomber', emoji: '🛫', color: 0xFF37474F, foodCost: 170, upkeep: 5, domain: UnitDomain.air, buildingDamage: 4, captures: false, builtFromSpec: true, actions: 6, attack: 12, defense: 3, health: 90, fuel: 10, strongAgainst: {UnitDomain.water: 1.5}),
+    UnitType.transportPlane: UnitSpec(name: 'Transport Plane', emoji: '🛬', color: 0xFF90A4AE, foodCost: 150, upkeep: 4, domain: UnitDomain.air, capacity: 4, actions: 6, health: 70, fuel: 10),
+    UnitType.patrolBomber: UnitSpec(name: 'Maritime Patrol Bomber', emoji: '🦅', color: 0xFF006064, foodCost: 160, upkeep: 4, domain: UnitDomain.air, buildingDamage: 2, captures: false, builtFromSpec: true, actions: 7, attack: 14, defense: 3, health: 80, fuel: 14, strongAgainst: {UnitDomain.water: 2.5, UnitDomain.land: 0.6}),
+    UnitType.paratrooper: UnitSpec(name: 'Paratrooper', emoji: '🪂', color: 0xFF558B2F, foodCost: 130, upkeep: 3, builtFromSpec: true, actions: 3, attack: 10, defense: 5, health: 80, dropRange: 4),
   };
 }
