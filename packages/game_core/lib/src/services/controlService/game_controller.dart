@@ -171,6 +171,9 @@ class GameController {
   String get aiDifficulty => _gameActionService.aiDifficulty;
   bool setAiDifficulty(String name) => _gameActionService.setAiDifficulty(name);
 
+  bool startResearchAt(String universityId, String techId) =>
+      _ref.read(gameStateProvider.notifier).startResearchAt(universityId, techId).ok;
+
   bool startResearch(String techId) => _gameActionService.startResearch(techId);
 
   bool repairWall() {

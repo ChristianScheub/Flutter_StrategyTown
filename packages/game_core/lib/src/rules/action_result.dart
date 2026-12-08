@@ -33,6 +33,9 @@ enum ActionError {
 
   /// The building needs a technology the player has not researched.
   notResearched,
+
+  /// The technology is in the tree but its effect is not built yet.
+  notAvailableYet,
   occupied,
   noPath,
   gameOver,

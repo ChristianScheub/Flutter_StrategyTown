@@ -112,6 +112,9 @@ class GameStateNotifier extends StateNotifier<GameState> {
   ActionResult harvestResource() => _buildingService.harvestResource();
   ActionResult upgradeBuilding() => _buildingService.upgradeBuilding();
   ActionResult repairWall() => _buildingService.repairWall();
+  /// Starts [techId] at a given university (used by the research tree screen).
+  ActionResult startResearchAt(String universityId, String techId) =>
+      dispatch(StartResearch(state.currentPlayerId, universityId, techId));
   ActionResult startResearch(String techId) => _buildingService.startResearch(techId);
 
   ActionResult buildFarm() => _buildingService.buildWithSelectedUnit(BuildingType.farm);

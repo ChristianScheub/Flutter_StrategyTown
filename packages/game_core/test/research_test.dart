@@ -32,6 +32,43 @@ void main() {
     expect(TechTree.standard.technologies.map((t) => t.id), containsAll(["tools", "sawmilling", "milling", "quarrying", "writing", "medicine"]));
   });
 
+  group('the standard tree', () {
+    final all = TechTree.standard.technologies;
+    test('every prerequisite exists and comes from the same or an earlier era', () {
+      for (final t in all) {
+        for (final r in t.requires) {
+          final req = TechTree.standard.byId(r);
+          expect(req, isNotNull, reason: '${t.id} needs unknown $r');
+          expect(req!.era, lessThanOrEqualTo(t.era), reason: '${t.id} needs $r');
+        }
+      }
+    });
+
+    test('ids are unique and there are no cycles', () {
+      expect(all.map((t) => t.id).toSet().length, all.length);
+      final done = <String>{};
+      var progressed = true;
+      while (progressed) {
+        progressed = false;
+        for (final t in all) {
+          if (!done.contains(t.id) && t.requires.every(done.contains)) {
+            done.add(t.id);
+            progressed = true;
+          }
+        }
+      }
+      expect(done.length, all.length);
+    });
+
+    test('a technology that is not built yet cannot be researched', () {
+      final uni = b(BuildingType.university, 1);
+      final s = world([b(BuildingType.library, 0), uni]);
+      expect(ResearchRules.startResearch(s, 'player', uni.id, 'bombers').error,
+          ActionError.notAvailableYet);
+      expect(ResearchRules.available(s, 'player').every((t) => t.implemented), isTrue);
+    });
+  });
+
   group('library', () {
     test('only one library per player', () {
       final architect = UnitFactory.createUnit(UnitType.architect, pos(1, 0), ownerID: 'player');

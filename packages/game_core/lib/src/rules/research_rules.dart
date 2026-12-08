@@ -72,6 +72,7 @@ class ResearchRules {
     final running = r.active.values.map((a) => a.techId).toSet();
     return tree.technologies
         .where((t) =>
+            t.implemented &&
             !r.completed.contains(t.id) &&
             !running.contains(t.id) &&
             t.requires.every(r.completed.contains))
@@ -90,6 +91,7 @@ class ResearchRules {
 
     final tech = tree.byId(techId);
     if (tech == null) return ActionResult.fail(state, ActionError.unknownTechnology);
+    if (!tech.implemented) return ActionResult.fail(state, ActionError.notAvailableYet);
 
     final r = state.researchOf(playerId);
     if (r.active.containsKey(universityId)) {

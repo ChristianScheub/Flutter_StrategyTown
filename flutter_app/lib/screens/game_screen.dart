@@ -6,6 +6,7 @@ import '../widgets/game_map.dart';
 import '../widgets/resource_panel.dart';
 import '../widgets/turn_info_panel.dart';
 import '../widgets/save_load_dialog.dart';
+import 'research_screen.dart';
 import '../services/save_game_service.dart';
 import 'package:game_core/game_core.dart';
 
@@ -41,57 +42,10 @@ class _GameScreenState extends ConsumerState<GameScreen> {
     super.dispose();
   }
 
-  // The research overview: library, universities and the (still empty) tree
+  // The research tree screen
   void _showResearchDialog() {
-    final state = ref.read(gameStateProvider);
-    final me = state.currentPlayerId;
-    final research = state.researchOf(me);
-    final hasLibrary = ResearchRules.hasLibrary(state, me);
-    final universities = state.buildings
-        .where((b) => b.ownerID == me && b.type == BuildingType.university)
-        .toList();
-    String nameOf(String id) => TechTree.standard.byId(id)?.name ?? id;
-
-    showDialog(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Research'),
-        content: SizedBox(
-          width: 420,
-          child: SingleChildScrollView(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(hasLibrary
-                    ? '📚 Library: built. Knowledge is stored.'
-                    : '📚 Library: missing. Build one (architect) to keep research. '
-                        'Without it the tree starts from the beginning.'),
-                const SizedBox(height: 12),
-                Text('🎓 Universities: ${universities.length}'),
-                for (final u in universities)
-                  Text(research.active[u.id] == null
-                      ? '   • at (${u.position.x}, ${u.position.y}): idle'
-                      : '   • at (${u.position.x}, ${u.position.y}): '
-                          '${nameOf(research.active[u.id]!.techId)} '
-                          '(${research.active[u.id]!.turnsLeft} rounds left)'),
-                const SizedBox(height: 16),
-                const Text('Research tree', style: TextStyle(fontWeight: FontWeight.bold)),
-                const SizedBox(height: 4),
-                if (TechTree.standard.technologies.isEmpty)
-                  const Text('Empty for now. Technologies will appear here.',
-                      style: TextStyle(fontStyle: FontStyle.italic))
-                else
-                  for (final t in TechTree.standard.technologies)
-                    Text('${research.completed.contains(t.id) ? '✔' : '○'} ${t.name}'),
-              ],
-            ),
-          ),
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Close')),
-        ],
-      ),
+    Navigator.of(context).push(
+      MaterialPageRoute(fullscreenDialog: true, builder: (_) => const ResearchScreen()),
     );
   }
 
