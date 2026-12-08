@@ -78,7 +78,23 @@ class MilitaryModule {
     }
     for (final u in units) {
       if (defenders.contains(u.id) || u.type == UnitType.commander) continue;
-      campaign ? _attack(u.id) : _hold(u.id);
+      // Without a campaign the rest defends as well: whoever can strike first should.
+      campaign ? _attack(u.id) : _defend(u.id);
+    }
+    _evadeAll(ids);
+  }
+
+  /// Units that did not strike and stand where the enemy could crush them
+  /// next turn step out of its reach (see [Tactics.evade]).
+  void _evadeAll(List<String> ids) {
+    final view = AiView(s.state, s.playerId);
+    for (final id in ids) {
+      final unit = _unit(id);
+      if (unit == null || !unit.canAct || unit.isNaval) continue;
+      final t = _tac;
+      if (t == null) return;
+      final step = t.evade(unit, view.nearestCity(unit.position)?.position);
+      if (step != null) s.move(unit.id, step);
     }
   }
 

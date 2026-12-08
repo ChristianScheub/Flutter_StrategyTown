@@ -85,6 +85,17 @@ void main() {
       expect(t.incoming(soldier, stop), lessThan(Tactics.safeShare * soldier.currentHealth));
     });
 
+    test('a unit that stands in reach of a stronger group steps out of it', () {
+      final soldier = unit(UnitType.soldierTroop, 2, -4);
+      final enemies = [for (var i = 0; i < 5; i++) unit(UnitType.archer, 6 + i % 2, -6 + i, owner: foe)];
+      final s = world(units: [soldier, ...enemies]);
+      final t = Tactics(s, me);
+      expect(t.incoming(soldier, soldier.position), greaterThanOrEqualTo(Tactics.safeShare * soldier.currentHealth));
+      final step = t.evade(soldier, pos(0, 0));
+      expect(step, isNotNull);
+      expect(t.incoming(soldier, step!), lessThan(t.incoming(soldier, soldier.position)));
+    });
+
     test('a strong army advances anyway', () {
       final mine = [for (var i = 0; i < 12; i++) unit(UnitType.soldierTroop, 11 + i % 3, i ~/ 3 - 2)];
       final enemy = unit(UnitType.archer, 18, 0, owner: foe);

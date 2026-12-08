@@ -1,6 +1,6 @@
 # medium-quality: status
 
-Stage: setup and baseline study (no behaviour change yet).
+Stage: first behaviour changes behind the flag, measuring.
 
 Committed:
 - `mediumNext` level (not offered in the UI): Medium plus the `AiProfile.advanced` flag, so new and
@@ -15,7 +15,19 @@ Baseline observations (Medium self-play, 4 games, 2/3/4 players):
   and units arrive one by one inside enemy reach without striking (suspected main tactical weakness).
 - 4-player diplomacy is incoherent at times (allied with A while A's enemy holds a pact with me).
 
-Tournament tables: none yet.
+Changes behind the flag so far (`tactics.dart`, `military_module.dart`):
+- battlefield arithmetic (damage by the rules' formula, expected damage on a tile next enemy turn)
+- kill-first target choice, ranged units fire from the tile with the least return fire
+- safe advance: no walking into reach of a stronger group without striking; strike when locally 1.5x
+- force allocation: only as many defenders as the local threat needs, the rest keeps the campaign
+- evade: units that did not strike and stand in a lethal spot step out of reach
+
+Tournament tables (new vs old Medium, 2 players, near+medium, seat-swapped):
+- v1 (safe advance + kill-first only): 1 won, 5 lost of 6 finished -> worse, stopped.
+  Diagnosis: non-striking units left standing inside enemy reach; defenders only held.
+- v4 (all of the above): running.
+
+Push to GitHub worked after the GitHub App was installed.
 
 Environment: 4 cores; one 2-player game ~1.5 min (AOT), 3-4 players several minutes.
 

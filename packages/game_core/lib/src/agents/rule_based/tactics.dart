@@ -177,4 +177,28 @@ class Tactics {
     }
     return best;
   }
+
+  /// Where [unit], which has not struck this turn, should step to get out of
+  /// the enemy's reach: null when it is safe where it stands, or when my force
+  /// around it is clearly stronger (then it holds the line). Otherwise the
+  /// reachable tile with the least expected damage (ties: nearest to [home]).
+  Position? evade(Unit unit, Position? home) {
+    final local = near(unit.position, 14);
+    if (local.isEmpty) return null;
+    final hp = unit.currentHealth.toDouble();
+    final here = incoming(unit, unit.position, among: local);
+    if (here < safeShare * hp) return null;
+    if (myPowerNear(unit.position, 5) >= pushRatio * enemyPowerAt(unit.position, among: local)) return null;
+    Position? best;
+    var bestScore = here;
+    PathFinder.reachable(state, unit, unit.actionsLeft).forEach((p, cost) {
+      if (cost == 0) return;
+      final score = incoming(unit, p, among: local) + (home == null ? 0 : 0.05 * p.manhattanDistance(home));
+      if (score < bestScore) {
+        bestScore = score;
+        best = p;
+      }
+    });
+    return best;
+  }
 }
