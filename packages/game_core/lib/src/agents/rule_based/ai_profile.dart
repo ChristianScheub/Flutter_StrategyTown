@@ -89,12 +89,16 @@ class AiProfile {
   /// How much diplomacy it uses.
   final DiplomacyLevel diplomacy;
 
+  /// Whether a neural network makes its big decisions.
+  final bool neural;
+
   const AiProfile({
     required this.aggressiveness,
     required this.caution,
     this.researches = false,
     this.handicap = AiHandicap.none,
     this.diplomacy = DiplomacyLevel.basic,
+    this.neural = false,
   });
 
   AiProfile copyWith(
@@ -102,13 +106,15 @@ class AiProfile {
           double? caution,
           bool? researches,
           AiHandicap? handicap,
-          DiplomacyLevel? diplomacy}) =>
+          DiplomacyLevel? diplomacy,
+          bool? neural}) =>
       AiProfile(
         aggressiveness: aggressiveness ?? this.aggressiveness,
         caution: caution ?? this.caution,
         researches: researches ?? this.researches,
         handicap: handicap ?? this.handicap,
         diplomacy: diplomacy ?? this.diplomacy,
+        neural: neural ?? this.neural,
       );
 
   /// Knob settings (how early and how hard it attacks, how careful it is).

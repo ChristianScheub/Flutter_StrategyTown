@@ -1,9 +1,13 @@
 import '../../models/buildings/building.dart';
 import '../../models/map/position.dart';
+import 'strategy_knobs.dart';
 
 /// What the AI remembers between turns. Everything here can be rebuilt from
 /// the game state, so losing it (new game, load) only costs a little time.
 class AiMemory {
+  /// The dials for this turn (the neutral ones unless a doctrine or a network sets them).
+  StrategyKnobs knobs = StrategyKnobs.neutral;
+
   /// Where each settler is heading to found a city.
   final Map<String, Position> settleTargets = {};
 

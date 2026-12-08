@@ -6,6 +6,7 @@ import 'agent_session.dart';
 import 'player_agent.dart';
 import 'rule_based/ai_difficulty.dart';
 import 'rule_based/ai_profile.dart';
+import 'neural/neural_agent.dart';
 import 'rule_based/rule_based_agent.dart';
 
 /// Lets every AI player take its turn. All AI players act in the same round
@@ -29,7 +30,11 @@ class TurnOrchestrator {
 
   TurnOrchestrator({PlayerAgent Function(String playerId)? agentFactory, AiProfile? profile})
       : _profile = profile ?? AiDifficulty.easy.profile {
-    _agentFactory = agentFactory ?? ((id) => RuleBasedAgent(profile: profileOf(id)));
+    _agentFactory = agentFactory ??
+        ((id) {
+          final p = profileOf(id);
+          return p.neural ? NeuralAgent(profile: p) : RuleBasedAgent(profile: p);
+        });
   }
 
   /// The difficulty of players without one of their own.

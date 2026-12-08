@@ -394,7 +394,7 @@ class AiView {
           .fold(0.0, (sum, t) => sum + 12.0 + 6.0 * t.level); // a tower kills a unit every round
 
   /// The enemy that is easiest and closest to attack, or null.
-  String? weakestNeighbour() {
+  String? weakestNeighbour({double distanceWeight = 0.8}) {
     String? best;
     var bestScore = double.infinity;
     for (final owner in enemyOwnersWithCities) {
@@ -406,7 +406,7 @@ class AiView {
         if (d < nearest) nearest = d;
       }
       if (nearest == 1 << 30) continue;
-      final score = defenceOf(owner) + 0.8 * nearest;
+      final score = defenceOf(owner) + distanceWeight * nearest;
       if (score < bestScore) {
         bestScore = score;
         best = owner;

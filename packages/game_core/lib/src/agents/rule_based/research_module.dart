@@ -234,6 +234,10 @@ class ResearchModule {
       // never sit idle once the wanted technologies are learned.
       if (score < 0) score = 1000 + t.cost.values.fold(0, (a, b) => a + b);
       if (plan.posture != Posture.calm && _martial.contains(t.id)) score -= 12;
+      // The dials move whole branches up or down the order.
+      final k = mem.knobs;
+      if (t.branch == TechBranch.land || t.branch == TechBranch.defence) score -= (12 * k.martialResearch).round();
+      if (t.branch == TechBranch.naval || t.branch == TechBranch.air) score -= (25 * k.navalAirResearch).round();
       if (score >= bestScore || !_affordable(v, t.cost)) continue;
       bestScore = score;
       best = t;

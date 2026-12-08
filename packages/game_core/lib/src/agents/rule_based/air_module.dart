@@ -58,7 +58,7 @@ class AirModule {
   // ---- training ---------------------------------------------------------------
 
   /// How many aircraft the AI wants: a few per four soldiers, at least two.
-  int _wantedCount(AiView v) => (v.army.length ~/ 4 + 1).clamp(2, 8);
+  int _wantedCount(AiView v) => ((v.army.length ~/ 4 + 1) * mem.knobs.airFactor).round().clamp(1, 12);
 
   void _train(AiView v) {
     final fields = v.myBuildings.where((b) => b.type == BuildingType.airfield).toList();

@@ -95,7 +95,7 @@ class DiplomacyModule {
         if (_warWith(me).length >= 2) return true;
         return mine < 1.1 * theirs;
       case ProposalKind.pact:
-        if (!_full || _traitor(other)) return false;
+        if (!_full || _traitor(other) || !mem.knobs.likesPacts) return false;
         // A pact would only keep me from winning.
         if (_wantsWarWith(other)) return false;
         // Not with the one it is about to attack (checked in _declareWar), and
@@ -103,7 +103,7 @@ class DiplomacyModule {
         if (_smart && theirs < 0.5 * mine && profile.aggressiveness > 0.5) return false;
         return true;
       case ProposalKind.alliance:
-        if (!_full || _traitor(other)) return false;
+        if (!_full || _traitor(other) || !mem.knobs.likesAlliances) return false;
         if (_wantsWarWith(other)) return false;
         if (_sharedEnemy(me, other)) return true;
         // Without a common enemy: only with someone clearly stronger.
@@ -143,7 +143,7 @@ class DiplomacyModule {
     others.sort((a, b) => distance(a).compareTo(distance(b)));
 
     // Alliance with someone who fights my enemy too.
-    for (final id in others.where((id) => !_wantsWarWith(id))) {
+    for (final id in others.where((id) => mem.knobs.offersAlliances && !_wantsWarWith(id))) {
       final status = state.diplomacy.status(me, id);
       if (status != DiplomaticStatus.peace && status != DiplomaticStatus.pact) continue;
       if (_sharedEnemy(me, id) && (!_smart || _strengthOf(id) >= 0.6 * _mine)) {
@@ -154,7 +154,7 @@ class DiplomacyModule {
     // no pact yet and I am busy at war elsewhere or wary.
     if (hasPact || openOffers >= 2) return;
     final busy = _warWith(me).isNotEmpty;
-    for (final id in others.where((id) => !_wantsWarWith(id))) {
+    for (final id in others.where((id) => mem.knobs.offersPacts && !_wantsWarWith(id))) {
       if (state.diplomacy.status(me, id) != DiplomaticStatus.peace) continue;
       final strong = _strengthOf(id) >= 0.8 * _mine;
       if (!(busy || strong) || !strong && !busy) continue;
@@ -225,7 +225,7 @@ class DiplomacyModule {
     ];
     final lastOne = outsiders.length == 1;
     if (!lastOne && state.turn - mem.lastWarTurn < 30) return null;
-    final target = v.weakestNeighbour();
+    final target = v.weakestNeighbour(distanceWeight: mem.knobs.distanceWeight);
     if (target == null || !outsiders.contains(target)) return null;
     if (state.diplomacy.status(me, target) != DiplomaticStatus.peace) return null;
     return v.armyStrength >= 0.7 * v.defenceOf(target) ? target : null;

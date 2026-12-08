@@ -150,7 +150,9 @@ class TrainingModule {
         1;
     final army = v.army;
     final rangedCount = army.where((u) => (u.combatCapability?.attackRange ?? 1) > 1).length;
-    final line = options.where((t) => ranged(t) == (rangedCount <= army.length - rangedCount)).toList();
+    // The dial moves the wished share of ranged soldiers (0.5 as always).
+    final wantRanged = army.isEmpty || rangedCount < army.length * mem.knobs.rangedShare;
+    final line = options.where((t) => ranged(t) == wantRanged).toList();
     return (line.isEmpty ? options : line).first;
   }
 
@@ -161,7 +163,7 @@ class TrainingModule {
     final options = _fighters(v, siege: true);
     if (options.isEmpty) return null;
     final have = v.army.where((u) => u.isSiege).length;
-    final wanted = (v.army.length ~/ 6).clamp(2, 8);
+    final wanted = ((v.army.length ~/ 6) * mem.knobs.siegeFactor).round().clamp(2, 12);
     return have < wanted ? options.first : null;
   }
 

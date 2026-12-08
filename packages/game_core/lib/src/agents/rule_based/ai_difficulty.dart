@@ -1,3 +1,4 @@
+import '../neural/neural_agent.dart';
 import 'ai_profile.dart';
 
 /// The levels the player can pick. A level is a profile of the rule AI (the
@@ -14,22 +15,28 @@ enum AiDifficulty {
   /// one tile more sight. (More changes to its play may follow.)
   medium('Medium', 'Like Easy, with a head start: two settlers, double start resources, sees one tile farther.', true),
 
-  /// To come: neural network players.
-  hard('Hard', 'Coming later.', false),
+  /// A neural network makes its big decisions (doctrine, target, research,
+  /// unit mix, diplomacy); the rule AI carries them out. Offered once a
+  /// trained network is built in.
+  hard('Hard', 'A neural network decides the strategy; the rule AI carries it out.', true),
   veryHard('Very hard', 'Coming later.', false);
 
   final String label;
   final String description;
 
-  /// Whether the level can be played yet.
-  final bool available;
+  final bool _available;
 
-  const AiDifficulty(this.label, this.description, this.available);
+  /// Whether the level can be played yet (Hard needs its trained network).
+  bool get available => _available && (this != AiDifficulty.hard || hardIsTrained);
+
+  const AiDifficulty(this.label, this.description, this._available);
 
   /// The settings of the rule AI for this level (only meaningful when [available]).
   AiProfile get profile => switch (this) {
         AiDifficulty.veryEasy => AiProfile.balanced,
         AiDifficulty.easy => AiProfile.balanced.copyWith(researches: true, diplomacy: DiplomacyLevel.full),
+        AiDifficulty.hard => AiProfile.balanced.copyWith(
+            researches: true, diplomacy: DiplomacyLevel.smart, neural: true),
         AiDifficulty.medium => AiProfile.balanced
             .copyWith(researches: true, handicap: mediumHandicap, diplomacy: DiplomacyLevel.smart),
         _ => AiProfile.balanced.copyWith(researches: true),
@@ -46,7 +53,9 @@ enum AiDifficulty {
   }
 
   /// The level whose profile matches [profile] (used to show the current one).
-  static AiDifficulty of(AiProfile profile) => !profile.handicap.isNone
+  static AiDifficulty of(AiProfile profile) => profile.neural
+      ? AiDifficulty.hard
+      : !profile.handicap.isNone
       ? AiDifficulty.medium
       : (profile.researches ? AiDifficulty.easy : AiDifficulty.veryEasy);
 }

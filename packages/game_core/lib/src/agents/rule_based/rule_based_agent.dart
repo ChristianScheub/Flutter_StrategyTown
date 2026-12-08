@@ -8,6 +8,7 @@ import 'ai_plan.dart';
 import 'ai_profile.dart';
 import 'air_module.dart';
 import 'ai_view.dart';
+import 'strategy_knobs.dart';
 import 'fleet_module.dart';
 import 'diplomacy_module.dart';
 import 'economy_module.dart';
@@ -24,7 +25,13 @@ import 'training_module.dart';
 /// then settlers, workers and the military.
 class RuleBasedAgent implements PlayerAgent {
   final AiMemory _memory = AiMemory();
+
+  /// What the AI remembers (read by a network that looks at the game).
+  AiMemory get memory => _memory;
   final AiProfile profile;
+
+  /// The dials of the moment; a doctrine or a neural network sets them.
+  StrategyKnobs knobs = StrategyKnobs.neutral;
 
   RuleBasedAgent({this.profile = AiProfile.balanced});
 
@@ -63,13 +70,19 @@ class RuleBasedAgent implements PlayerAgent {
   void _playTurn(AgentSession session) {
     _memory.forgetMissing(session.state.units.map((u) => u.id).toSet());
     AiView.visionBonus[session.playerId] = profile.handicap.visionBonus;
+    // The dials of the moment, and the profile they bend.
+    _memory.knobs = knobs;
+    final effective = profile.copyWith(
+      aggressiveness: (profile.aggressiveness + 0.4 * knobs.aggression).clamp(0.05, 1.0),
+      caution: (profile.caution + 0.4 * knobs.caution).clamp(0.05, 1.0),
+    );
 
     final view = AiView(session.state, session.playerId);
     _memory.trackFighters(view.army.map((u) => u.id).toSet(), view.turn);
 
     // Who is a friend and who an enemy is settled before the rest is planned.
-    timed('diplomacy', () => DiplomacyModule(session, _memory, profile).run());
-    final plan = timed('plan', () => AiPlan.decide(AiView(session.state, session.playerId), _memory, profile));
+    timed('diplomacy', () => DiplomacyModule(session, _memory, effective).run());
+    final plan = timed('plan', () => AiPlan.decide(AiView(session.state, session.playerId), _memory, effective));
     lastPlan = plan;
     lastPhase = plan.phase;
 
