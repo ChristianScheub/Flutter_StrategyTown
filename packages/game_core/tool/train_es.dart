@@ -60,6 +60,21 @@ Future<void> main(List<String> args) async {
   final evalEvery = int.parse(opt('eval-every', '4'));
   // Mostly short games (fast generations), every few generations a long one, so
   // the network also meets the late game.
+  // Games per candidate by round limit, e.g. --games-by-turns 200:4,300:3,500:2,1000:2:
+  // short games are cheap, so more of them make the ranking of the candidates less
+  // a matter of luck. Without it every generation plays --games-per games.
+  final gamesByTurns = {
+    for (final e in opt('games-by-turns', '').split(',').where((e) => e.isNotEmpty))
+      int.parse(e.split(':')[0]): int.parse(e.split(':')[1]),
+  };
+  int gamesFor(int roundLimit) {
+    final keys = gamesByTurns.keys.toList()..sort();
+    for (final k in keys) {
+      if (roundLimit <= k) return gamesByTurns[k]!;
+    }
+    return gamesByTurns[keys.last]!;
+  }
+
   final longEvery = int.parse(opt('long-every', '4'));
   final longTurns = int.parse(opt('long-turns', '500'));
   // Now and then a marathon: games run until somebody has won (up to this many
@@ -150,8 +165,10 @@ Future<void> main(List<String> args) async {
     final marathon = planned != null
         ? planned >= marathonTurns
         : (marathonEvery > 0 && (gen + 1) % marathonEvery == 0) || marathonExtra.contains(gen + 1);
+    final genTurns = planned ?? (marathon ? marathonTurns : (longEvery > 0 && (gen + 1) % longEvery == 0 ? longTurns : turns));
+    final gameCount = gamesByTurns.isNotEmpty ? gamesFor(genTurns) : (marathon ? 1 : gamesPer);
     final games = [
-      for (var i = 0; i < (marathon ? 1 : gamesPer); i++) _sample(gameRng, opponents, mix, seed * 1000 + gen * 17 + i)
+      for (var i = 0; i < gameCount; i++) _sample(gameRng, opponents, mix, seed * 1000 + gen * 17 + i)
     ];
     final eps = [
       for (var i = 0; i < pairs; i++) [for (var j = 0; j < n; j++) _gauss(rng)],
@@ -162,7 +179,6 @@ Future<void> main(List<String> args) async {
         [for (var j = 0; j < n; j++) theta[j] - sigma * e[j]],
       ],
     ];
-    final genTurns = planned ?? (marathon ? marathonTurns : (longEvery > 0 && (gen + 1) % longEvery == 0 ? longTurns : turns));
     final fitness = await _evaluateAll(candidates, games, genTurns, layers, workers);
 
     // Centered ranks: the best candidate +0.5, the worst -0.5.
@@ -192,7 +208,7 @@ Future<void> main(List<String> args) async {
 
     final mean = fitness.reduce((a, b) => a + b) / fitness.length;
     final best = fitness.reduce(max);
-    stdout.writeln('generation ${gen + 1} (${marathon ? 'marathon, up to ' : ''}$genTurns rounds): fitness mean ${mean.toStringAsFixed(3)}, best ${best.toStringAsFixed(3)} '
+    stdout.writeln('generation ${gen + 1} (${marathon ? 'marathon, up to ' : ''}$genTurns rounds, $gameCount games each): fitness mean ${mean.toStringAsFixed(3)}, best ${best.toStringAsFixed(3)} '
         '(${(clock.elapsed.inSeconds / 60).toStringAsFixed(1)} min)');
     File(out)
       ..createSync(recursive: true)
