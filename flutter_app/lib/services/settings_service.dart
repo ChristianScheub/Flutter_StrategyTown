@@ -1,3 +1,6 @@
+import 'dart:convert';
+
+import 'package:game_core/game_core.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Settings that stay between sessions.
@@ -13,5 +16,24 @@ class SettingsService {
   static Future<void> saveAiDifficulty(String name) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_aiDifficultyKey, name);
+  }
+
+  static const _gameSetupKey = 'setting_game_setup';
+
+  /// The opponents, map size and start distance chosen for the last game.
+  static Future<GameSetup> loadGameSetup() async {
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString(_gameSetupKey);
+    if (raw == null) return const GameSetup();
+    try {
+      return GameSetup.fromJson(jsonDecode(raw) as Map<String, dynamic>);
+    } catch (_) {
+      return const GameSetup();
+    }
+  }
+
+  static Future<void> saveGameSetup(GameSetup setup) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_gameSetupKey, jsonEncode(setup.toJson()));
   }
 }

@@ -23,6 +23,9 @@ class TurnService extends BaseGameService {
   AiProfile get aiProfile => _orchestrator.profile;
 
   void setAiProfile(AiProfile profile) => _orchestrator.setProfile(profile);
+  AiProfile aiProfileOf(String playerId) => _orchestrator.profileOf(playerId);
+  void setAiPlayerProfile(String playerId, AiProfile profile) =>
+      _orchestrator.setPlayerProfile(playerId, profile);
 
   /// Forget agent memory (new game or loaded game).
   void reset() => _orchestrator.reset();

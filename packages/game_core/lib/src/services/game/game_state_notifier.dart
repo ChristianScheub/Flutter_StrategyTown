@@ -63,6 +63,9 @@ class GameStateNotifier extends StateNotifier<GameState> {
   /// Difficulty of the rule-based AI players.
   AiProfile get aiProfile => _turnService.aiProfile;
   void setAiProfile(AiProfile profile) => _turnService.setAiProfile(profile);
+  AiProfile aiProfileOf(String playerId) => _turnService.aiProfileOf(playerId);
+  void setAiPlayerProfile(String playerId, AiProfile profile) =>
+      _turnService.setAiPlayerProfile(playerId, profile);
 
   /// Starts a fresh, empty game and forgets AI agent memory.
   void startNewGame() {

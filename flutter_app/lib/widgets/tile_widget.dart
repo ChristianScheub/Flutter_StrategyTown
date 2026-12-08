@@ -33,7 +33,11 @@ class TileWidget extends StatelessWidget {
         ),
       ),
       child: Center(
-        child: Column(
+        // Scales down instead of overflowing when the tile is small.
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Column(
+          mainAxisSize: MainAxisSize.min,
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             // Display appropriate icon based on tile type and resources
@@ -60,6 +64,7 @@ class TileWidget extends StatelessWidget {
                 ),
               ),
           ],
+        ),
         ),
       ),
     );

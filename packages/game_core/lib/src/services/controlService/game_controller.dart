@@ -171,6 +171,9 @@ class GameController {
   /// Difficulty of the AI players: 'easy', 'normal' or 'hard'.
   String get aiDifficulty => _gameActionService.aiDifficulty;
   bool setAiDifficulty(String name) => _gameActionService.setAiDifficulty(name);
+  String aiDifficultyOf(String playerId) => _gameActionService.aiDifficultyOf(playerId);
+  bool setAiDifficultyFor(String playerId, String name) =>
+      _gameActionService.setAiDifficultyFor(playerId, name);
 
   bool exchange(String marketId, ResourceType from, ResourceType to, int amount) =>
       _ref.read(gameStateProvider.notifier).exchange(marketId, from, to, amount).ok;

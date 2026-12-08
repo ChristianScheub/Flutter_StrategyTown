@@ -1,0 +1,77 @@
+import 'package:game_core/game_core.dart';
+import 'package:riverpod/riverpod.dart';
+import 'package:test/test.dart';
+
+/// Starts a game with [setup] and returns the container and the settlers' positions.
+(ProviderContainer, List<Position>) start(GameSetup setup, {int seed = 1}) {
+  GameRng.seed(seed);
+  final c = ProviderContainer();
+  addTearDown(c.dispose);
+  expect(c.read(initGameForGuiServiceProvider).initSinglePlayerGame(setup: setup), isTrue);
+  final s = c.read(gameStateProvider);
+  final settlers = s.units.where((u) => u.type == UnitType.settler).map((u) => u.position).toList();
+  return (c, settlers);
+}
+
+double averagePairDistance(List<Position> ps) {
+  var sum = 0, n = 0;
+  for (var i = 0; i < ps.length; i++) {
+    for (var j = i + 1; j < ps.length; j++) {
+      sum += ps[i].manhattanDistance(ps[j]);
+      n++;
+    }
+  }
+  return sum / n;
+}
+
+void main() {
+  group('game setup', () {
+    test('up to eight opponents, each with a settler, and at least the minimum distance apart', () {
+      final (c, settlers) = start(const GameSetup(levels: ['easy', 'veryEasy', 'easy', 'easy', 'veryEasy', 'easy', 'easy', 'veryEasy']));
+      final s = c.read(gameStateProvider);
+      expect(s.playerManager.playerIds.length, 9);
+      expect(settlers.length, 9);
+      for (var i = 0; i < settlers.length; i++) {
+        for (var j = i + 1; j < settlers.length; j++) {
+          expect(settlers[i].manhattanDistance(settlers[j]), greaterThanOrEqualTo(5));
+        }
+      }
+    });
+
+    test('every opponent plays on the level chosen for it', () {
+      final (c, _) = start(const GameSetup(levels: ['easy', 'veryEasy', 'easy']));
+      final ctl = c.read(gameControllerProvider);
+      expect(ctl.aiDifficultyOf('ai_player_1'), 'easy');
+      expect(ctl.aiDifficultyOf('ai_player_2'), 'veryEasy');
+      expect(ctl.aiDifficultyOf('ai_player_3'), 'easy');
+    });
+
+    test('a level that is not built yet is refused for one player', () {
+      final (c, _) = start(const GameSetup());
+      expect(c.read(gameControllerProvider).setAiDifficultyFor('ai_player_1', 'hard'), isFalse);
+      expect(c.read(gameControllerProvider).setAiDifficultyFor('ai_player_1', 'veryEasy'), isTrue);
+    });
+
+    test('near, medium and far start distances really are further apart', () {
+      double average(StartDistance d) {
+        var total = 0.0;
+        for (final seed in [1, 2, 3, 4]) {
+          total += averagePairDistance(start(GameSetup(distance: d), seed: seed).$2);
+        }
+        return total / 4;
+      }
+
+      final near = average(StartDistance.near), medium = average(StartDistance.medium), far = average(StartDistance.far);
+      expect(medium, greaterThan(near * 1.4));
+      expect(far, greaterThan(medium * 1.4));
+    });
+
+    test('the setup survives JSON, and the number of opponents stays between 1 and 8', () {
+      const setup = GameSetup(levels: ['easy', 'veryEasy'], mapSize: MapSize.large, distance: StartDistance.far);
+      expect(GameSetup.fromJson(setup.toJson()), setup);
+      expect(setup.withOpponents(20).opponents, 8);
+      expect(setup.withOpponents(0).opponents, 1);
+      expect(setup.withOpponents(3).levels, ['easy', 'veryEasy', 'veryEasy']);
+    });
+  });
+}

@@ -152,6 +152,10 @@ class TurnInfoPanel extends StatelessWidget {
           ),
         ],
       ),
+      // With many opponents the panel scrolls instead of overflowing.
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * 0.6),
+        child: SingleChildScrollView(
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.center,
@@ -286,6 +290,8 @@ class TurnInfoPanel extends StatelessWidget {
             ),
           ),
         ],
+      ),
+        ),
       ),
     );
   }
