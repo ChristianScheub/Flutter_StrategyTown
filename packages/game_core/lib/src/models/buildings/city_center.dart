@@ -74,6 +74,10 @@ class CityCenter extends Building implements UnitTrainer {
   Map<ResourceType, int> getTrainingCost(UnitType unitType) {
     if (!canTrainUnit(unitType)) return {};
 
+    // Mercenaries are bought with iron as well
+    if (unitType == UnitType.mercenary) {
+      return {ResourceType.food: 60, ResourceType.iron: 80};
+    }
     // Konvertiere die Kosten in ein ResourceType-Map
     return {ResourceType.food: unitCosts[unitType] ?? 0};
   }
@@ -95,6 +99,7 @@ class CityCenter extends Building implements UnitTrainer {
         UnitType.miner,
         UnitType.commander,
         UnitType.architect,
+        UnitType.mercenary, // needs mercenaries (research)
       ];
 
   @override

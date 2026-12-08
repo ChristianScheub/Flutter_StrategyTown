@@ -4,6 +4,7 @@ import '../models/resource/resource.dart';
 import '../models/units/unit.dart';
 import 'agent_session.dart';
 import 'player_agent.dart';
+import 'rule_based/ai_difficulty.dart';
 import 'rule_based/ai_profile.dart';
 import 'rule_based/rule_based_agent.dart';
 
@@ -20,8 +21,8 @@ class TurnOrchestrator {
   /// Difficulty of agents created from now on (see [setProfile]).
   AiProfile _profile;
 
-  TurnOrchestrator({PlayerAgent Function(String playerId)? agentFactory, AiProfile profile = AiProfile.normal})
-      : _profile = profile {
+  TurnOrchestrator({PlayerAgent Function(String playerId)? agentFactory, AiProfile? profile})
+      : _profile = profile ?? AiDifficulty.easy.profile {
     _agentFactory = agentFactory ?? ((_) => RuleBasedAgent(profile: _profile));
   }
 

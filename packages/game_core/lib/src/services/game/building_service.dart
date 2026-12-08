@@ -34,6 +34,17 @@ class BuildingService extends BaseGameService {
   ActionResult upgradeBuilding() =>
       _withSelectedBuilding((id) => dispatch(UpgradeBuilding(_player, id)));
 
+  /// The selected university starts researching [techId].
+  ActionResult startResearch(String techId) =>
+      _withSelectedBuilding((id) => dispatch(StartResearch(_player, id, techId)));
+
+  /// The selected minelayer lays a mine where it is.
+  ActionResult layMine() => _withSelectedUnit((id) => dispatch(LayMine(_player, id)));
+
+  /// The selected unit builds a sea barrier or a dam on the water tile [target].
+  ActionResult buildOnWater(BuildingType type, Position target) =>
+      _withSelectedUnit((id) => dispatch(BuildOnWater(_player, id, type, target)));
+
   ActionResult repairWall() =>
       _withSelectedBuilding((id) => dispatch(RepairWall(_player, id)));
 

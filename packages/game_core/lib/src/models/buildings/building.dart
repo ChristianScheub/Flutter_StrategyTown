@@ -7,6 +7,18 @@ import 'defensive_tower.dart';
 import 'farm.dart';
 import 'lumber_camp.dart';
 import 'mine.dart';
+import 'building_spec.dart';
+import 'airfield.dart';
+import 'dam.dart';
+import 'flak_tower.dart';
+import 'fortress.dart';
+import 'harbour.dart';
+import 'library.dart';
+import 'market.dart';
+import 'masons_lodge.dart';
+import 'mill.dart';
+import 'sawmill.dart';
+import 'university.dart';
 import 'wall.dart';
 import 'warehouse.dart';
 
@@ -18,7 +30,18 @@ enum BuildingType {
   warehouse,
   barracks,
   defensiveTower,
+  library,
+  university,
+  sawmill,
+  mill,
+  masonsLodge,
+  market,
+  fortress,
+  harbour,
+  dam,
   wall,
+  airfield,
+  flakTower,
 }
 
 /// Basis Baukosten für alle Gebäude
@@ -57,6 +80,70 @@ const Map<BuildingType, Map<ResourceType, int>> baseBuildingCosts = {
     ResourceType.stone: 40,
     ResourceType.wood: 10,
   },
+  BuildingType.library: {
+    ResourceType.wood: 100,
+    ResourceType.stone: 80,
+    ResourceType.iron: 20,
+  },
+  BuildingType.university: {
+    ResourceType.wood: 120,
+    ResourceType.stone: 100,
+    ResourceType.iron: 60,
+  },
+  BuildingType.sawmill: {
+    ResourceType.wood: 80,
+    ResourceType.stone: 30,
+  },
+  BuildingType.mill: {
+    ResourceType.wood: 60,
+    ResourceType.stone: 20,
+  },
+  BuildingType.masonsLodge: {
+    ResourceType.wood: 40,
+    ResourceType.stone: 60,
+    ResourceType.iron: 10,
+  },
+  BuildingType.market: {
+    ResourceType.wood: 120,
+    ResourceType.stone: 60,
+  },
+  BuildingType.fortress: {
+    ResourceType.wood: 150,
+    ResourceType.stone: 250,
+    ResourceType.iron: 80,
+  },
+  BuildingType.harbour: {
+    ResourceType.wood: 150,
+    ResourceType.stone: 80,
+    ResourceType.iron: 20,
+  },
+  BuildingType.dam: {
+    ResourceType.wood: 80,
+    ResourceType.stone: 150,
+  },
+  BuildingType.airfield: {
+    ResourceType.wood: 160,
+    ResourceType.stone: 120,
+    ResourceType.iron: 80,
+  },
+  BuildingType.flakTower: {
+    ResourceType.stone: 80,
+    ResourceType.wood: 40,
+    ResourceType.iron: 60,
+  },
+};
+
+/// Buildings that can only be built once the technology is researched.
+const Map<BuildingType, String> buildingRequiresTech = {
+  BuildingType.sawmill: 'sawmilling',
+  BuildingType.mill: 'milling',
+  BuildingType.masonsLodge: 'quarrying',
+  BuildingType.market: 'trade',
+  BuildingType.fortress: 'fortification',
+  BuildingType.harbour: 'shipbuilding',
+  BuildingType.dam: 'hydraulics',
+  BuildingType.airfield: 'flight',
+  BuildingType.flakTower: 'anti_air',
 };
 
 /// Basis-Upgrade-Faktoren für alle Gebäude
@@ -69,6 +156,17 @@ const Map<BuildingType, double> baseUpgradeFactors = {
   BuildingType.barracks: 1.4,
   BuildingType.defensiveTower: 1.4,
   BuildingType.wall: 1.3,
+  BuildingType.library: 1.4,
+  BuildingType.university: 1.4,
+  BuildingType.sawmill: 1.4,
+  BuildingType.mill: 1.4,
+  BuildingType.masonsLodge: 1.4,
+  BuildingType.market: 1.4,
+  BuildingType.fortress: 1.5,
+  BuildingType.harbour: 1.4,
+  BuildingType.dam: 1.3,
+  BuildingType.airfield: 1.4,
+  BuildingType.flakTower: 1.4,
 };
 
 /// Zentrale Produktionswerte für Gebäude
@@ -107,6 +205,7 @@ abstract class Building extends Equatable {
       case BuildingType.cityCenter:
         return 200;
       case BuildingType.defensiveTower:
+      case BuildingType.flakTower:
       case BuildingType.wall:
         return 150;
       case BuildingType.barracks:
@@ -199,26 +298,7 @@ abstract class Building extends Equatable {
     return '${result[0].toUpperCase()}${result.substring(1)}';
   }
 
-  String get emoji {
-    switch (type) {
-      case BuildingType.cityCenter:
-        return '🏛️';
-      case BuildingType.farm:
-        return '🌾';
-      case BuildingType.mine:
-        return '⛏️';
-      case BuildingType.lumberCamp:
-        return '🪓';
-      case BuildingType.warehouse:
-        return '🏭';
-      case BuildingType.barracks:
-        return '🏰';
-      case BuildingType.defensiveTower:
-        return '🗼';
-      case BuildingType.wall:
-        return '🧱';
-    }
-  }
+  String get emoji => BuildingSpecs.of(type).emoji;
 
   /// Factory method to create a building of a specific type
   static Building create(BuildingType type, Position position, {Map<ResourceType, int>? productionValues, required String ownerID}) {
@@ -239,6 +319,28 @@ abstract class Building extends Equatable {
         return DefensiveTower.create(position, ownerID: ownerID);
       case BuildingType.wall:
         return Wall.create(position, ownerID: ownerID);
+      case BuildingType.library:
+        return Library.create(position, ownerID: ownerID);
+      case BuildingType.university:
+        return University.create(position, ownerID: ownerID);
+      case BuildingType.sawmill:
+        return Sawmill.create(position, ownerID: ownerID);
+      case BuildingType.mill:
+        return Mill.create(position, ownerID: ownerID);
+      case BuildingType.masonsLodge:
+        return MasonsLodge.create(position, ownerID: ownerID);
+      case BuildingType.market:
+        return Market.create(position, ownerID: ownerID);
+      case BuildingType.fortress:
+        return Fortress.create(position, ownerID: ownerID);
+      case BuildingType.harbour:
+        return Harbour.create(position, ownerID: ownerID);
+      case BuildingType.dam:
+        return Dam.create(position, ownerID: ownerID);
+      case BuildingType.airfield:
+        return Airfield.create(position, ownerID: ownerID);
+      case BuildingType.flakTower:
+        return FlakTower.create(position, ownerID: ownerID);
     }
   }
 

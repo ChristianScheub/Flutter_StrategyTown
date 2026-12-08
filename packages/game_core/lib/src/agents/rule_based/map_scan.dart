@@ -64,7 +64,7 @@ class MapScan {
     if (hostileUnitAt(p, unit.ownerID)) return true;
     for (final b in state.buildings) {
       if (b.position != p || b.ownerID == unit.ownerID) continue;
-      if (b is Wall || !unit.isCombatUnit) return true;
+      if (b is Wall || !unit.canCapture) return true;
     }
     return false;
   }

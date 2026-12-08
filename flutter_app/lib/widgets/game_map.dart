@@ -18,6 +18,9 @@ class GameMap extends StatefulWidget {
   final String? selectedBuildingId;
   final Position? selectedTilePosition;
   final List<Position> validMovePositions;
+
+  /// Sea mines the player can see (own ones, and enemy ones next to a boat).
+  final List<Position> mines;
   final Function(Position) onTileTap;
   final Function(String) onUnitTap;
   final Function(String) onBuildingTap;
@@ -36,6 +39,7 @@ class GameMap extends StatefulWidget {
     this.selectedBuildingId,
     this.selectedTilePosition,
     this.validMovePositions = const [], // Standard-Wert ist eine leere Liste
+    this.mines = const [],
     required this.onTileTap,
     required this.onUnitTap,
     required this.onBuildingTap,
@@ -120,6 +124,9 @@ class _GameMapState extends State<GameMap> {
           // Render the visible tiles
           ..._renderVisibleTiles(screenSize),
           
+          // Sea mines lie on the water below everything else
+          ..._renderMines(),
+
           // Render buildings first (will appear below units)
           ..._renderBuildings(),
           
@@ -143,6 +150,23 @@ class _GameMapState extends State<GameMap> {
             ),
           ),
           
+          // Zoom buttons on the left edge of the map
+          Positioned(
+            left: 10,
+            top: 0,
+            bottom: 0,
+            child: Center(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  _zoomButton(Icons.add, 'Zoom in', 1.25),
+                  const SizedBox(height: 8),
+                  _zoomButton(Icons.remove, 'Zoom out', 0.8),
+                ],
+              ),
+            ),
+          ),
+
           // Grid overlay for debugging
           // _buildGridOverlay(screenSize),
         ],
@@ -150,6 +174,37 @@ class _GameMapState extends State<GameMap> {
     );
   }
   
+  List<Widget> _renderMines() {
+    final size = tileSize * _scale;
+    final screen = MediaQuery.of(context).size;
+    final centerX = screen.width / 2;
+    final centerY = screen.height / 2;
+    return [
+      for (final p in widget.mines)
+        Positioned(
+          left: centerX + (p.x - _mapPosition.x) * size - size / 2,
+          top: centerY + (p.y - _mapPosition.y) * size - size / 2,
+          width: size,
+          height: size,
+          child: IgnorePointer(
+            child: Center(child: Text('💥', style: TextStyle(fontSize: size * 0.45))),
+          ),
+        ),
+    ];
+  }
+
+  Widget _zoomButton(IconData icon, String tooltip, double factor) {
+    return Material(
+      color: Colors.black.withOpacity(0.65),
+      shape: const CircleBorder(),
+      child: IconButton(
+        tooltip: tooltip,
+        icon: Icon(icon, color: Colors.white),
+        onPressed: () => setState(() => _scale = (_scale * factor).clamp(0.5, 2.5)),
+      ),
+    );
+  }
+
   // Check if multiple selectable objects exist at a position
   List<Map<String, dynamic>> _getSelectableObjectsAt(Position position) {
     final objects = <Map<String, dynamic>>[];
@@ -318,8 +373,10 @@ class _GameMapState extends State<GameMap> {
     
     final visibleUnits = <Widget>[];
     
-    // Rendere Spielereinheiten
-    for (final unit in widget.units) {
+    // Aircraft are drawn last and a little aside, so they never hide the
+    // ground unit or ship beneath them.
+    final ordered = [...widget.units]..sort((a, b) => (a.isAir ? 1 : 0).compareTo(b.isAir ? 1 : 0));
+    for (final unit in ordered) {
       // Calculate screen position
       final screenX = centerX + 
           (unit.position.x - _mapPosition.x) * effectiveTileSize;
@@ -331,10 +388,18 @@ class _GameMapState extends State<GameMap> {
       
       visibleUnits.add(
         Positioned(
-          left: screenX - effectiveTileSize / 2,
-          top: screenY - effectiveTileSize / 2,
+          left: screenX - effectiveTileSize / 2 + (unit.isAir ? effectiveTileSize * 0.2 : 0),
+          top: screenY - effectiveTileSize / 2 - (unit.isAir ? effectiveTileSize * 0.2 : 0),
           child: GestureDetector(
             onTap: () {
+              // A selected land unit next to my boat boards it instead of
+              // selecting the boat.
+              if (widget.selectedUnitId != null &&
+                  widget.selectedUnitId != unit.id &&
+                  widget.validMovePositions.contains(unit.position)) {
+                widget.onTileTap(unit.position);
+                return;
+              }
               // Always check for multiple objects at this position first
               final objectsAtPosition = _getSelectableObjectsAt(unit.position);
               if (objectsAtPosition.length > 1) {
@@ -366,8 +431,8 @@ class _GameMapState extends State<GameMap> {
         
         visibleUnits.add(
           Positioned(
-            left: screenX - effectiveTileSize / 2,
-            top: screenY - effectiveTileSize / 2,
+            left: screenX - effectiveTileSize / 2 + (enemyUnit.isAir ? effectiveTileSize * 0.2 : 0),
+            top: screenY - effectiveTileSize / 2 - (enemyUnit.isAir ? effectiveTileSize * 0.2 : 0),
             child: GestureDetector(
               onTap: () {
                 // Klick auf eine feindliche Einheit wählt die Kachel aus

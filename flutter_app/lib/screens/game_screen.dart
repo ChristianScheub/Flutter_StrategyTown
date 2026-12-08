@@ -6,7 +6,9 @@ import '../widgets/game_map.dart';
 import '../widgets/resource_panel.dart';
 import '../widgets/turn_info_panel.dart';
 import '../widgets/save_load_dialog.dart';
+import 'research_screen.dart';
 import '../services/save_game_service.dart';
+import '../services/settings_service.dart';
 import 'package:game_core/game_core.dart';
 
 class GameScreen extends ConsumerStatefulWidget {
@@ -31,6 +33,13 @@ class _GameScreenState extends ConsumerState<GameScreen> {
       
       // Stelle sicher, dass das Spiel initialisiert ist und ein Spieler existiert
       ref.read(gameScreenMigrationHelperProvider).ensureGameInitialized();
+
+      // The AI level chosen in an earlier session
+      SettingsService.loadAiDifficulty().then((saved) {
+        if (saved != null && mounted) {
+          ref.read(gameControllerProvider).setAiDifficulty(saved);
+        }
+      });
     });
   }
   
@@ -39,6 +48,41 @@ class _GameScreenState extends ConsumerState<GameScreen> {
     // Clean up the provider
     ref.read(gameMapControllerProvider.notifier).state = null;
     super.dispose();
+  }
+
+  // A message when one of my researches has finished
+  void _announceFinishedResearch(GameState before, GameState after) {
+    // Research finishes when a round ends. Loading or starting a game also
+    // changes the research, but that is not news.
+    if (after.turn != before.turn + 1) return;
+    final me = after.currentPlayerId;
+    final done = after
+        .researchOf(me)
+        .completed
+        .difference(before.researchOf(me).completed);
+    for (final id in done) {
+      final tech = TechTree.standard.byId(id);
+      if (tech == null) continue;
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(
+          duration: const Duration(seconds: 6),
+          backgroundColor: Colors.green.shade700,
+          content: Text('🎓 Research complete: ${tech.name}. ${tech.description}'),
+          action: SnackBarAction(
+            label: 'TREE',
+            textColor: Colors.white,
+            onPressed: _showResearchDialog,
+          ),
+        ));
+    }
+  }
+
+  // The research tree screen
+  void _showResearchDialog() {
+    Navigator.of(context).push(
+      MaterialPageRoute(fullscreenDialog: true, builder: (_) => const ResearchScreen()),
+    );
   }
 
   // Pick how strong the AI opponents play
@@ -50,21 +94,39 @@ class _GameScreenState extends ConsumerState<GameScreen> {
       builder: (dialogContext) => SimpleDialog(
         title: const Text('AI Difficulty'),
         children: [
-          for (final name in const ['easy', 'normal', 'hard'])
+          for (final level in AiDifficulty.values)
             SimpleDialogOption(
-              onPressed: () {
-                controller.setAiDifficulty(name);
-                Navigator.pop(dialogContext);
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(content: Text('AI difficulty: $name')),
-                );
-              },
-              child: Row(
-                children: [
-                  Icon(name == current ? Icons.radio_button_checked : Icons.radio_button_off),
-                  const SizedBox(width: 8),
-                  Text(name[0].toUpperCase() + name.substring(1)),
-                ],
+              onPressed: level.available
+                  ? () {
+                      controller.setAiDifficulty(level.name);
+                      SettingsService.saveAiDifficulty(level.name);
+                      Navigator.pop(dialogContext);
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(content: Text('AI difficulty: ${level.label}')),
+                      );
+                    }
+                  : null,
+              child: Opacity(
+                opacity: level.available ? 1 : 0.45,
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Icon(level.name == current
+                        ? Icons.radio_button_checked
+                        : Icons.radio_button_off),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(level.label),
+                          Text(level.description,
+                              style: const TextStyle(fontSize: 12, color: Colors.grey)),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
         ],
@@ -159,6 +221,7 @@ class _GameScreenState extends ConsumerState<GameScreen> {
       if (next.isGameOver && !(previous?.isGameOver ?? false)) {
         _showGameOver(next);
       }
+      if (previous != null) _announceFinishedResearch(previous, next);
     });
     
     return Scaffold(
@@ -233,6 +296,9 @@ class _GameScreenState extends ConsumerState<GameScreen> {
                       case 'ai_difficulty':
                         _showDifficultyDialog();
                         break;
+                      case 'research':
+                        _showResearchDialog();
+                        break;
                     }
                   },
                   itemBuilder: (context) {
@@ -302,6 +368,16 @@ class _GameScreenState extends ConsumerState<GameScreen> {
                         ),
                       ),
                       const PopupMenuItem(
+                        value: 'research',
+                        child: Row(
+                          children: [
+                            Icon(Icons.school),
+                            SizedBox(width: 8),
+                            Text('Research'),
+                          ],
+                        ),
+                      ),
+                      const PopupMenuItem(
                         value: 'ai_difficulty',
                         child: Row(
                           children: [
@@ -331,6 +407,8 @@ class _GameScreenState extends ConsumerState<GameScreen> {
                     resources: gameState.getPlayerResources(gameState.currentPlayerId),
                     playerName: gameState.playerManager.getPlayer(gameState.currentPlayerId)?.name,
                     playerId: gameState.currentPlayerId,
+                    foodIncome: UpkeepRules.foodIncome(gameState, gameState.currentPlayerId),
+                    foodUpkeep: UpkeepRules.upkeepOf(gameState, gameState.currentPlayerId),
                   ),
                 ),
               ],
@@ -354,6 +432,11 @@ class _GameScreenState extends ConsumerState<GameScreen> {
                     validMovePositions: selection.selectedUnit != null
                         ? MovementRules.validMoves(gameState, selection.selectedUnit!)
                         : [],
+                    mines: gameState
+                        .visibleMines(gameState.currentPlayerId)
+                        .keys
+                        .map(GameState.mineKeyPosition)
+                        .toList(),
                     onTileTap: (position) {
                       ref.read(gameControllerProvider).selectTile(position);
                     },
@@ -443,6 +526,18 @@ class _GameScreenState extends ConsumerState<GameScreen> {
               },
               onUpgradeBuilding: () {
                 ref.read(gameControllerProvider).upgradeBuilding();
+              },
+              onBuildSpecial: (type) {
+                ref.read(gameControllerProvider).buildSelected(type);
+              },
+              onLayMine: () => ref.read(gameControllerProvider).layMine(),
+              onBuildOnWater: (type, target) =>
+                  ref.read(gameControllerProvider).buildOnWater(type, target),
+              onExchange: (marketId, from, to, amount) {
+                ref.read(gameControllerProvider).exchange(marketId, from, to, amount);
+              },
+              onStartResearch: (techId) {
+                ref.read(gameControllerProvider).startResearch(techId);
               },
               onRepairWall: () {
                 ref.read(gameControllerProvider).repairWall();

@@ -1,3 +1,4 @@
+import '../../models/buildings/building.dart';
 import '../../models/map/position.dart';
 
 /// What the AI remembers between turns. Everything here can be rebuilt from
@@ -8,6 +9,23 @@ class AiMemory {
 
   /// Units that were chosen to build a specific building, and where.
   final Map<String, Position> buildSites = {};
+
+  /// What each research architect is building (see ResearchModule).
+  final Map<String, BuildingType> homeProject = {};
+
+  /// Architects busy with the research side this turn; the front builder
+  /// leaves them alone.
+  final Set<String> homeBusy = {};
+
+  /// Iron the air force is saving up for its next aircraft: soldiers wait
+  /// for it (except in defence), or they would eat every bit of iron.
+  int reserveIron = 0;
+
+  /// Turn from which the AI looks for a coast to build a harbour again.
+  int harbourRetryTurn = 0;
+
+  /// Soldiers drafted onto a transport boat this turn; the army leaves them be.
+  final Set<String> drafted = {};
 
   /// Units chosen as builders (so two workers do not build the same thing).
   final Set<String> builders = {};

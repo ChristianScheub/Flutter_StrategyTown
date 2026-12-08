@@ -24,8 +24,21 @@ class SelectionService extends BaseGameService {
   void selectTile(Position position) {
     final unit = selectedUnit;
     if (unit != null) {
+      // A passenger steps off onto the land beside its boat.
+      if (state.isEmbarked(unit.id)) {
+        if (MovementRules.validMoves(state, unit).contains(position)) {
+          dispatch(Disembark(state.currentPlayerId, unit.id, position));
+        }
+        return;
+      }
       if (CombatRules.canAttack(state, unit, position)) {
         dispatch(Attack(state.currentPlayerId, unit.id, position));
+        return;
+      }
+      // A land unit next to a boat steps on board.
+      final boat = MovementRules.boardableBoat(state, unit, position);
+      if (boat != null) {
+        dispatch(Embark(state.currentPlayerId, unit.id, boat.id));
         return;
       }
       if (MovementRules.isValidMove(state, unit, position)) {

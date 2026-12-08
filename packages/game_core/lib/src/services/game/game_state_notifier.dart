@@ -1,5 +1,6 @@
 import 'package:game_core/src/agents/rule_based/ai_profile.dart';
 import 'package:riverpod/riverpod.dart';
+import 'package:game_core/src/models/resource/resource.dart';
 import 'package:game_core/src/models/game/game_state.dart';
 import 'package:game_core/src/models/map/position.dart';
 import 'package:game_core/src/models/buildings/building.dart';
@@ -112,12 +113,23 @@ class GameStateNotifier extends StateNotifier<GameState> {
   ActionResult harvestResource() => _buildingService.harvestResource();
   ActionResult upgradeBuilding() => _buildingService.upgradeBuilding();
   ActionResult repairWall() => _buildingService.repairWall();
+  /// Starts [techId] at a given university (used by the research tree screen).
+  ActionResult startResearchAt(String universityId, String techId) =>
+      dispatch(StartResearch(state.currentPlayerId, universityId, techId));
+  /// Exchanges resources at one of my markets (2:1).
+  ActionResult exchange(String marketId, ResourceType from, ResourceType to, int amount) =>
+      dispatch(Exchange(state.currentPlayerId, marketId, from, to, amount));
+  ActionResult layMine() => _buildingService.layMine();
+  ActionResult buildOnWater(BuildingType type, Position target) =>
+      _buildingService.buildOnWater(type, target);
+  ActionResult startResearch(String techId) => _buildingService.startResearch(techId);
 
   ActionResult buildFarm() => _buildingService.buildWithSelectedUnit(BuildingType.farm);
   ActionResult buildLumberCamp() => _buildingService.buildWithSelectedUnit(BuildingType.lumberCamp);
   ActionResult buildMine() => _buildingService.buildWithSelectedUnit(BuildingType.mine);
   ActionResult buildBarracks() => _buildingService.buildWithSelectedUnit(BuildingType.barracks);
   ActionResult buildDefensiveTower() => _buildingService.buildWithSelectedUnit(BuildingType.defensiveTower);
+  ActionResult buildSelected(BuildingType type) => _buildingService.buildWithSelectedUnit(type);
   ActionResult buildWall() => _buildingService.buildWithSelectedUnit(BuildingType.wall);
 
   void selectUnitForDetails(String unitId) => _selectionService.selectUnitForDetails(unitId);

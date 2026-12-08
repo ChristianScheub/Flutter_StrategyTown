@@ -180,21 +180,25 @@ class GameActionService {
     }
   }
   
-  /// Difficulty preset name of the AI players.
-  String get aiDifficulty {
-    final p = _gameNotifier.aiProfile;
-    for (final name in const ['easy', 'normal', 'hard']) {
-      final preset = AiProfile.preset(name)!;
-      if (preset.aggressiveness == p.aggressiveness && preset.caution == p.caution) return name;
-    }
-    return 'custom';
+  /// The AI level in play, by name (veryEasy, easy, ...).
+  String get aiDifficulty => AiDifficulty.of(_gameNotifier.aiProfile).name;
+
+  /// Switches the AI level. Levels that are not built yet are refused.
+  bool setAiDifficulty(String name) {
+    final level = AiDifficulty.byName(name);
+    if (level == null || !level.available) return false;
+    _gameNotifier.setAiProfile(level.profile);
+    return true;
   }
 
-  bool setAiDifficulty(String name) {
-    final preset = AiProfile.preset(name);
-    if (preset == null) return false;
-    _gameNotifier.setAiProfile(preset);
-    return true;
+  /// The selected university starts researching [techId].
+  bool startResearch(String techId) {
+    try {
+      return _gameNotifier.startResearch(techId).ok;
+    } catch (e) {
+      print('Error starting research: $e');
+      return false;
+    }
   }
 
   /// Repariert eine Mauer

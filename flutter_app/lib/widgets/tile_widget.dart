@@ -77,7 +77,7 @@ class TileWidget extends StatelessWidget {
         case ResourceType.iron:
           return '⛏️';
         case ResourceType.food:
-          return '🌾';
+          return tile.type == TileType.water ? '🐟' : '🌾';
         default:
           break;
       }

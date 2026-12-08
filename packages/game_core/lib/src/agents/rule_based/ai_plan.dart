@@ -1,6 +1,7 @@
 import '../../models/buildings/building.dart';
 import '../../models/resource/resource.dart';
 import '../../models/units/unit.dart';
+import '../../rules/upkeep_rules.dart';
 import 'ai_memory.dart';
 import 'ai_profile.dart';
 import 'ai_threat.dart';
@@ -63,6 +64,9 @@ class AiPlan {
   /// small to survive a siege: every tower kills about one unit per round).
   final bool avoidTowers;
 
+  /// The AI researches (its level allows it and its economy runs).
+  final bool wantsResearch;
+
   /// The wall the whole army should break open (null if none is in the way).
   final String? breachId;
 
@@ -81,6 +85,7 @@ class AiPlan {
     required this.savingForBarracks,
     required this.targetOwner,
     required this.avoidTowers,
+    required this.wantsResearch,
     required this.breachId,
   });
 
@@ -95,7 +100,11 @@ class AiPlan {
     final threat = ThreatModel.assess(v, mem, profile, economyGate: gate);
     final posture = threat.posture;
 
-    final farmsTarget = (2 + 2 * cities + turn ~/ 12).clamp(2, 5 * cities + 2);
+    // More farms when the units eat more than the farms bring in.
+    final foodNet = UpkeepRules.netFood(v.state, v.me);
+    final hungry = foodNet < 0 && v.amount(ResourceType.food) < -foodNet * 25;
+    final extraFarms = hungry ? ((-foodNet) / 12).ceil().clamp(1, 6) : 0;
+    final farmsTarget = ((2 + 2 * cities + turn ~/ 12).clamp(2, 5 * cities + 2)) + extraFarms;
     final lumberTarget = (1 + cities + turn ~/ 30).clamp(1, 2 * cities + 1);
     final minesTarget = (1 + cities + turn ~/ 25).clamp(1, 2 * cities + 1);
     final citiesTarget = (2 + turn ~/ 20).clamp(2, 8);
@@ -216,6 +225,7 @@ class AiPlan {
       savingForBarracks: savingForBarracks,
       targetOwner: targetOwner,
       avoidTowers: avoidTowers,
+      wantsResearch: profile.researches && gate && turn >= 10,
       breachId: breach?.id,
     );
   }

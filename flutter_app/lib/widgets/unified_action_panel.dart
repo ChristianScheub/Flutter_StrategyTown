@@ -19,6 +19,11 @@ class ActionPanel extends StatelessWidget {
   final VoidCallback onBuildWall;            // New callback
   final VoidCallback onUpgradeBuilding;
   final VoidCallback onRepairWall;
+  final void Function(BuildingType type) onBuildSpecial;
+  final void Function(String techId) onStartResearch;
+  final VoidCallback onLayMine;
+  final void Function(BuildingType type, Position target) onBuildOnWater;
+  final void Function(String marketId, ResourceType from, ResourceType to, int amount) onExchange;
   final VoidCallback onJumpToFirstSettler;   // New callback for settler navigation
 
   const ActionPanel({
@@ -40,6 +45,11 @@ class ActionPanel extends StatelessWidget {
     required this.onBuildWall,            // New callback  
     required this.onUpgradeBuilding,
     required this.onRepairWall,
+    required this.onBuildSpecial,
+    required this.onStartResearch,
+    required this.onLayMine,
+    required this.onBuildOnWater,
+    required this.onExchange,
     required this.onJumpToFirstSettler,   // New callback for settler navigation
   });
 
@@ -95,24 +105,7 @@ class ActionPanel extends StatelessWidget {
       final tile = selection.selectedTile!;
       return 'Selected Tile: (${tile.position.x}, ${tile.position.y})';
     } else if (selection.buildingToBuild != null) {
-      switch (selection.buildingToBuild!) {
-        case BuildingType.cityCenter:
-          return 'Building: City Center';
-        case BuildingType.farm:
-          return 'Building: Farm';
-        case BuildingType.mine:
-          return 'Building: Mine';
-        case BuildingType.lumberCamp:
-          return 'Building: Lumber Camp';
-        case BuildingType.warehouse:
-          return 'Building: Warehouse';
-        case BuildingType.barracks:
-          return 'Building: Barracks';
-        case BuildingType.defensiveTower:
-          return 'Building: Defensive Tower';
-        case BuildingType.wall:
-          return 'Building: Wall';
-      }
+      return 'Building: ${BuildingSpecs.of(selection.buildingToBuild!).name}';
     } else {
       return 'Actions';
     }
@@ -135,6 +128,13 @@ class ActionPanel extends StatelessWidget {
   Widget _buildUnitActions(BuildContext context) {
     final unit = selection.selectedUnit!;
     final actions = <Widget>[];
+
+    // What the unit eats every round
+    final upkeep = (unit.spec.upkeep *
+            ResearchRules.upkeepFactor(gameState, unit.ownerID))
+        .toStringAsFixed(unit.spec.upkeep == 0 ? 0 : 1);
+    actions.add(Text('Upkeep: $upkeep 🌾 per round',
+        style: TextStyle(fontSize: 12, color: Colors.grey.shade700)));
 
     // Display combat stats if the unit is a combat unit
     if (unit.isCombatUnit) {
@@ -171,6 +171,90 @@ class ActionPanel extends StatelessWidget {
           ),
         ),
       );
+    }
+
+    // Aircraft: how far it may stray from its airfield
+    if (unit.isAir && unit.spec.fuel > 0) {
+      final away = AirRules.distanceToAirfield(gameState, unit);
+      final ok = AirRules.inFuelRange(gameState, unit);
+      actions.add(Card(
+        color: ok ? null : Colors.red.shade50,
+        child: Padding(
+          padding: const EdgeInsets.all(8),
+          child: Text(
+            away == null
+                ? '⛽ No airfield: it loses half its health every round. Build an airfield.'
+                : '⛽ Fuel range ${unit.spec.fuel}. Airfield $away tiles away'
+                    '${ok ? '.' : ': out of range, it loses half its health at the end of the round.'}',
+            style: TextStyle(fontSize: 12, color: ok ? null : Colors.red.shade900),
+          ),
+        ),
+      ));
+    }
+
+    // A boat or plane that carries land units
+    final capacity = NavalRules.capacity(unit.type);
+    if (capacity > 0) {
+      final onBoard = NavalRules.cargoOf(gameState, unit.id);
+      actions.add(Card(
+        child: Padding(
+          padding: const EdgeInsets.all(8),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('Cargo: ${onBoard.length}/$capacity',
+                  style: Theme.of(context).textTheme.titleSmall),
+              Text(
+                onBoard.isEmpty
+                    ? 'Move a land unit next to it and tap it to board.'
+                    : onBoard.map((u) => _getUnitName(u.type)).join(', ') +
+                        '. Tap a passenger, then free land beside the transport to unload (paratroopers jump up to 4 tiles).',
+                style: const TextStyle(fontSize: 12),
+              ),
+            ],
+          ),
+        ),
+      ));
+    }
+    // Minelayer: mines and sea barriers. Architect: dams.
+    if (unit.type == UnitType.minelayer) {
+      actions.add(ElevatedButton.icon(
+        onPressed: unit.canAct ? onLayMine : null,
+        icon: const Text('💥'),
+        label: Text(
+            'Lay mine\n(${EngineeringRules.mineCost.entries.map((e) => '${e.value} ${_getResourceEmoji(e.key)}').join(' ')})',
+            textAlign: TextAlign.center),
+      ));
+    }
+    final waterBuild = switch (unit.type) {
+      UnitType.minelayer => BuildingType.wall,
+      UnitType.architect => BuildingType.dam,
+      _ => null,
+    };
+    if (waterBuild != null &&
+        gameState.researchOf(unit.ownerID).completed.contains(
+            waterBuild == BuildingType.wall ? 'harbour_defences' : 'hydraulics')) {
+      const dirs = {'⬆': (0, -1), '⬇': (0, 1), '⬅': (-1, 0), '➡': (1, 0)};
+      final cost = ResearchRules.buildCost(gameState, unit.ownerID, waterBuild)
+          .entries
+          .map((e) => '${e.value} ${_getResourceEmoji(e.key)}')
+          .join(' ');
+      for (final d in dirs.entries) {
+        final target = Position(x: unit.position.x + d.value.$1, y: unit.position.y + d.value.$2);
+        final free = gameState.map.getTile(target).type == TileType.water &&
+            !gameState.buildings.any((b) => b.position == target) &&
+            !gameState.units.any((u) => u.position == target);
+        if (!free) continue;
+        actions.add(ElevatedButton(
+          onPressed: unit.actionsLeft >= 2 ? () => onBuildOnWater(waterBuild, target) : null,
+          child: Text(
+              '${waterBuild == BuildingType.dam ? 'Dam' : 'Sea barrier'} ${d.key}\n($cost)',
+              textAlign: TextAlign.center),
+        ));
+      }
+    }
+    if (gameState.isEmbarked(unit.id)) {
+      actions.add(const Text('On board a boat. Tap the land beside the boat to step off.'));
     }
 
     // Settler action - found city
@@ -308,7 +392,7 @@ class ActionPanel extends StatelessWidget {
 
       // Wall
       if (builderUnit.canBuild(BuildingType.wall, tile)) {
-        final wallCost = baseBuildingCosts[BuildingType.wall] ?? {};
+        final wallCost = ResearchRules.buildCost(gameState, gameState.currentPlayerId, BuildingType.wall);
         final hasEnoughResources = gameState.getPlayerResources(gameState.currentPlayerId).hasEnoughMultiple(wallCost);
         
         final costText = wallCost.entries.map((e) => 
@@ -320,6 +404,36 @@ class ActionPanel extends StatelessWidget {
             onPressed: hasEnoughResources ? onBuildWall : null,
             icon: const Text('🧱'),
             label: Text('Build Wall\n($costText)', textAlign: TextAlign.center),
+          ),
+        );
+      }
+
+      // Library (one per player) and university
+      final hasLibrary = ResearchRules.hasLibrary(gameState, gameState.currentPlayerId);
+      for (final type in const [
+        BuildingType.library,
+        BuildingType.university,
+        BuildingType.sawmill,
+        BuildingType.mill,
+        BuildingType.masonsLodge,
+        BuildingType.market,
+        BuildingType.fortress,
+        BuildingType.harbour,
+        BuildingType.airfield,
+        BuildingType.flakTower,
+      ]) {
+        if (!builderUnit.canBuild(type, tile)) continue;
+        if (type == BuildingType.harbour && !BuildRules.touchesWater(gameState, unit.position)) continue;
+        if (type == BuildingType.library && hasLibrary) continue;
+        if (!ResearchRules.canBuild(gameState, gameState.currentPlayerId, type)) continue;
+        final cost = baseBuildingCosts[type] ?? {};
+        final enough = gameState.getPlayerResources(gameState.currentPlayerId).hasEnoughMultiple(cost);
+        final costText = cost.entries.map((e) => '${e.value} ${_getResourceEmoji(e.key)}').join(' ');
+        actions.add(
+          ElevatedButton.icon(
+            onPressed: enough ? () => onBuildSpecial(type) : null,
+            icon: Text(_getBuildingEmoji(type)),
+            label: Text('Build ${_getBuildingName(type)}\n($costText)', textAlign: TextAlign.center),
           ),
         );
       }
@@ -368,6 +482,15 @@ class ActionPanel extends StatelessWidget {
     if (building is Wall) {
       return _buildWallActions(context, building);
     }
+    if (building.type == BuildingType.library) {
+      return _buildLibraryInfo(context, building);
+    }
+    if (building.type == BuildingType.university) {
+      return _buildUniversityPanel(context, building);
+    }
+    if (building.type == BuildingType.market) {
+      return _buildMarketPanel(context, building);
+    }
 
     if (building.type == BuildingType.cityCenter) {
       final cityCenter = building as CityCenter;
@@ -403,16 +526,23 @@ class ActionPanel extends StatelessWidget {
               UnitType.miner,
               UnitType.commander,
               UnitType.architect,
+              if (ResearchRules.canTrain(gameState, cityCenter.ownerID, UnitType.mercenary))
+                UnitType.mercenary,
             ].map((unitType) {
               // Get the cost for this unit type
-              final unitCost = cityCenter.getUnitCost(unitType);
-              final hasEnoughFood = gameState.getPlayerResources(gameState.currentPlayerId).hasEnough(ResourceType.food, unitCost);
+              final costs = cityCenter.getTrainingCost(unitType);
+              final unitCost = costs[ResourceType.food] ?? cityCenter.getUnitCost(unitType);
+              final costLabel = costs.entries
+                  .map((e) => '${e.value} ${_getResourceEmoji(e.key)}')
+                  .join(' ');
+              final hasEnoughFood =
+                  gameState.getPlayerResources(gameState.currentPlayerId).hasEnoughMultiple(costs.isEmpty ? {ResourceType.food: unitCost} : costs);
               
               return ElevatedButton.icon(
                 onPressed: hasEnoughFood ? () => onTrain(unitType) : null,
                 icon: Text(_getUnitEmoji(unitType)),
                 label: Text(
-                  '${_getUnitName(unitType)}\n($unitCost 🌾)',
+                  '${_getUnitName(unitType)}\n(${costLabel.isEmpty ? '$unitCost 🌾' : costLabel})',
                   textAlign: TextAlign.center,
                 ),
               );
@@ -420,8 +550,11 @@ class ActionPanel extends StatelessWidget {
           ),
         ],
       );
-    } else if (building.type == BuildingType.barracks) {
-      final barracks = building as Barracks;
+    } else if (building.type == BuildingType.barracks ||
+        building.type == BuildingType.fortress ||
+        building.type == BuildingType.harbour ||
+        building.type == BuildingType.airfield) {
+      final barracks = building as UnitTrainer;
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -430,7 +563,7 @@ class ActionPanel extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                'Barracks Level: ${building.level}',
+                '${_getBuildingName(building.type)} Level: ${building.level}',
                 style: Theme.of(context).textTheme.titleSmall,
               ),
               _buildUpgradeButton(context, building),
@@ -445,23 +578,26 @@ class ActionPanel extends StatelessWidget {
           Wrap(
             spacing: 8,
             runSpacing: 8,
-            children: barracks.trainableUnits.map((unitType) {
+            children: barracks.trainableUnits
+                .where((t) => ResearchRules.canTrain(gameState, building.ownerID, t))
+                .map((unitType) {
               // Get costs
-              final costs = barracks.getUnitCosts(unitType);
-              final foodCost = costs[ResourceType.food] ?? 0;
-              final ironCost = costs[ResourceType.iron] ?? 0;
-              
+              final costs = ResearchRules.trainingCost(
+                  gameState, building.ownerID, barracks, unitType);
+              final costLabel = costs.entries
+                  .where((e) => e.value > 0)
+                  .map((e) => '${e.value} ${_getResourceEmoji(e.key)}')
+                  .join(', ');
+
               // Check if player has enough resources
               final playerResources = gameState.getPlayerResources(gameState.currentPlayerId);
-              final hasEnoughFood = playerResources.hasEnough(ResourceType.food, foodCost);
-              final hasEnoughIron = playerResources.hasEnough(ResourceType.iron, ironCost);
-              final hasResources = hasEnoughFood && hasEnoughIron;
+              final hasResources = playerResources.hasEnoughMultiple(costs);
               
               return ElevatedButton.icon(
                 onPressed: hasResources ? () => onTrain(unitType) : null,
                 icon: Text(_getUnitEmoji(unitType)),
                 label: Text(
-                  '${_getUnitName(unitType)}\n(${foodCost} 🌾, ${ironCost} ⛏️)',
+                  '${_getUnitName(unitType)}\n($costLabel)',
                   style: const TextStyle(fontSize: 12),
                   textAlign: TextAlign.center,
                 ),
@@ -661,6 +797,100 @@ class ActionPanel extends StatelessWidget {
     );
   }
 
+  /// The market: exchange resources, two given for one received.
+  Widget _buildMarketPanel(BuildContext context, Building market) {
+    final isOwner = market.ownerID == gameState.currentPlayerId;
+    final res = gameState.getPlayerResources(market.ownerID);
+    const types = [ResourceType.wood, ResourceType.stone, ResourceType.iron, ResourceType.food];
+    const give = 100;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('⚖️ Market: give $give, get ${give ~/ 2}',
+            style: Theme.of(context).textTheme.titleSmall),
+        const SizedBox(height: 6),
+        if (!isOwner)
+          const Text('Not your market.')
+        else
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              for (final from in types)
+                for (final to in types)
+                  if (from != to)
+                    ElevatedButton(
+                      onPressed: res.hasEnough(from, give)
+                          ? () => onExchange(market.id, from, to, give)
+                          : null,
+                      child: Text('$give ${_getResourceEmoji(from)} → ${give ~/ 2} ${_getResourceEmoji(to)}',
+                          style: const TextStyle(fontSize: 12)),
+                    ),
+            ],
+          ),
+      ],
+    );
+  }
+
+  /// The library: stores all knowledge. Lose it and the research is gone.
+  Widget _buildLibraryInfo(BuildContext context, Building library) {
+    final r = gameState.researchOf(library.ownerID);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('📚 Knowledge: ${r.completed.length} technologies researched',
+            style: Theme.of(context).textTheme.titleSmall),
+        const SizedBox(height: 4),
+        const Text(
+          'The library keeps everything that was researched. If it falls, the '
+          'research tree starts from the beginning.',
+          style: TextStyle(fontStyle: FontStyle.italic),
+        ),
+      ],
+    );
+  }
+
+  /// The university: shows what it is researching and what can be started.
+  Widget _buildUniversityPanel(BuildContext context, Building university) {
+    final owner = university.ownerID;
+    final isOwner = owner == gameState.currentPlayerId;
+    final hasLibrary = ResearchRules.hasLibrary(gameState, owner);
+    final running = gameState.researchOf(owner).active[university.id];
+    final techs = ResearchRules.available(gameState, owner);
+    final name = (String id) => TechTree.standard.byId(id)?.name ?? id;
+
+    final children = <Widget>[
+      Text('🎓 University', style: Theme.of(context).textTheme.titleSmall),
+      const SizedBox(height: 4),
+    ];
+    if (!hasLibrary) {
+      children.add(const Text('No library: build one to research (it stores the knowledge).'));
+    } else if (running != null) {
+      children.add(Text('Researching: ${name(running.techId)} (${running.turnsLeft} rounds left)'));
+    } else if (techs.isEmpty) {
+      children.add(const Text('Idle. There is nothing to research yet: the research tree is still empty.',
+          style: TextStyle(fontStyle: FontStyle.italic)));
+    } else if (isOwner) {
+      children.add(const Text('Idle. Choose a technology:'));
+      children.add(Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        children: [
+          for (final t in techs)
+            ElevatedButton(
+              onPressed: gameState
+                      .getPlayerResources(gameState.currentPlayerId)
+                      .hasEnoughMultiple(t.cost)
+                  ? () => onStartResearch(t.id)
+                  : null,
+              child: Text('${t.name} (${t.turns} rounds)'),
+            ),
+        ],
+      ));
+    }
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: children);
+  }
+
   /// Health of a wall and, for the owner, a button to repair it.
   Widget _buildWallActions(BuildContext context, Wall wall) {
     final health = 'Health: ${wall.currentHealth}/${wall.maxHealth}';
@@ -705,7 +935,8 @@ class ActionPanel extends StatelessWidget {
   // Erstellt einen Upgrade-Button mit den notwendigen Kosteninformationen
   Widget _buildUpgradeButton(BuildContext context, Building building) {
     // Upgrade-Kosten berechnen
-    final upgradeCost = building.getUpgradeCost();
+    final upgradeCost =
+        ResearchRules.upgradeCost(gameState, gameState.currentPlayerId, building);
     
     // Prüfen, ob genügend Ressourcen vorhanden sind
     final hasEnoughResources = gameState.getPlayerResources(gameState.currentPlayerId).hasEnoughMultiple(upgradeCost);
@@ -946,9 +1177,43 @@ class ActionPanel extends StatelessWidget {
           ),
         ],
       );
+    } else if (const [
+      BuildingType.sawmill,
+      BuildingType.mill,
+      BuildingType.masonsLodge,
+    ].contains(building.type)) {
+      return _buildBonusBuildingInfo(context, building);
     } else {
       return const Text('Building has no resource production.');
     }
+  }
+
+  /// What a mill, sawmill or mason's lodge adds: +15% to all farms, lumber
+  /// camps or mines, for up to three buildings of its kind.
+  Widget _buildBonusBuildingInfo(BuildContext context, Building building) {
+    final (kind, what, target) = switch (building.type) {
+      BuildingType.mill => (YieldKind.food, 'food', 'farms'),
+      BuildingType.sawmill => (YieldKind.wood, 'wood', 'lumber camps'),
+      _ => (YieldKind.minerals, 'stone and iron', 'mines'),
+    };
+    final owner = building.ownerID;
+    final count = gameState.buildings
+        .where((b) => b.ownerID == owner && b.type == building.type)
+        .length;
+    final active = count > 3 ? 3 : count;
+    final total = ResearchRules.yieldMultiplier(gameState, owner, kind);
+    final name = _getBuildingName(building.type);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('+15% $what from all $target',
+            style: Theme.of(context).textTheme.titleSmall),
+        const SizedBox(height: 4),
+        Text('$name count: $count (only the first 3 add the bonus, now $active)'),
+        Text('Output of your $target in total: +${((total - 1) * 100).round()}% '
+            '(including research)'),
+      ],
+    );
   }
 
   String _getResourceName(ResourceType type) {
@@ -968,97 +1233,13 @@ class ActionPanel extends StatelessWidget {
     return Resource.resourceIcons[type] ?? '';
   }
 
-  String _getUnitName(UnitType type) {
-    switch (type) {
-      case UnitType.settler:
-        return 'Settler';
-      case UnitType.farmer:
-        return 'Farmer';
-      case UnitType.lumberjack:
-        return 'Lumberjack';
-      case UnitType.miner:
-        return 'Miner';
-      case UnitType.commander:
-        return 'Commander';
-      case UnitType.knight:
-        return 'Knight';
-      case UnitType.soldierTroop:
-        return 'Soldier Troop';
-      case UnitType.archer:
-        return 'Archer';
-      case UnitType.architect:
-        return 'Architect';
-      case UnitType.virtualTower:
-        return 'Virtual Tower';
-    }
-  }
+  String _getUnitName(UnitType type) => UnitSpecs.of(type).name;
 
-  String _getUnitEmoji(UnitType type) {
-    switch (type) {
-      case UnitType.settler:
-        return '👨‍🌾';
-      case UnitType.farmer:
-        return '🌾';
-      case UnitType.lumberjack:
-        return '🪓';
-      case UnitType.miner:
-        return '⛏️';
-      case UnitType.commander:
-        return '⚔️';
-      case UnitType.knight:
-        return '🗡️';
-      case UnitType.soldierTroop:
-        return '👥';
-      case UnitType.archer:
-        return '🏹';
-      case UnitType.architect:
-        return '👷';
-      case UnitType.virtualTower:
-        return '🗼';
-    }
-  }
+  String _getUnitEmoji(UnitType type) => UnitSpecs.of(type).panelEmoji ?? UnitSpecs.of(type).emoji;
 
-  String _getBuildingName(BuildingType type) {
-    switch (type) {
-      case BuildingType.cityCenter:
-        return 'City Center';
-      case BuildingType.farm:
-        return 'Farm';
-      case BuildingType.lumberCamp:
-        return 'Lumber Camp';
-      case BuildingType.mine:
-        return 'Mine'; 
-      case BuildingType.barracks:
-        return 'Barracks';
-      case BuildingType.defensiveTower:
-        return 'Defensive Tower';
-      case BuildingType.wall:
-        return 'Wall';
-      case BuildingType.warehouse:
-        return 'Warehouse';
-    }
-  }
+  String _getBuildingName(BuildingType type) => BuildingSpecs.of(type).name;
 
-  String _getBuildingEmoji(BuildingType type) {
-    switch (type) {
-      case BuildingType.cityCenter:
-        return '🏛️';
-      case BuildingType.farm:
-        return '🌾';
-      case BuildingType.mine:
-        return '⛏️';
-      case BuildingType.lumberCamp:
-        return '🪓';
-      case BuildingType.warehouse:
-        return '🏭';
-      case BuildingType.barracks:
-        return '🏰';
-      case BuildingType.defensiveTower:
-        return '🗼';
-      case BuildingType.wall:
-        return '🧱';
-    }
-  }
+  String _getBuildingEmoji(BuildingType type) => BuildingSpecs.of(type).emoji;
 
   // Get enemy unit at position
   Unit? _getEnemyUnitAt(Position position) {

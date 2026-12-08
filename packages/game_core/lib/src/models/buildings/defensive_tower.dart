@@ -92,7 +92,7 @@ class DefensiveTower extends Building implements DefensiveStructure {
   int get attackValue => (baseAttackValue * (1 + (level - 1) * 0.3)).round(); // +30% pro Level
 
   /// Creates a virtual unit for tower attacks
-  VirtualUnit _createVirtualAttackUnit() {
+  VirtualUnit _createVirtualAttackUnit({int rangeBonus = 0}) {
     return VirtualUnit(
       id: '${id}_virtual',
       position: position,
@@ -103,7 +103,7 @@ class DefensiveTower extends Building implements DefensiveStructure {
         attackValue: attackValue,
         defenseValue: 0,
         maxHealth: 999,
-        attackRange: attackRange,
+        attackRange: attackRange + rangeBonus,
       ),
       creationTurn: 0,
       hasBuiltSomething: false,
@@ -115,18 +115,20 @@ class DefensiveTower extends Building implements DefensiveStructure {
   /// the nearest first); with no unit in range it shoots the nearest enemy
   /// building instead (barracks first, then towers, other buildings, walls).
   /// City centers are only ever captured, never shot down.
-  GameState performAutoAttack(GameState state) {
+  GameState performAutoAttack(GameState state, {int rangeBonus = 0}) {
+    final range = attackRange + rangeBonus;
     int dist(Position p) => p.manhattanDistance(position);
 
     final units = state.units
-        .where((u) => u.ownerID != ownerID && dist(u.position) <= attackRange)
+        .where((u) => u.ownerID != ownerID && !u.isAir && dist(u.position) <= range && !state.isEmbarked(u.id))
         .toList()
       ..sort((a, b) {
         final byKind = (b.isCombatUnit ? 1 : 0).compareTo(a.isCombatUnit ? 1 : 0);
         return byKind != 0 ? byKind : dist(a.position).compareTo(dist(b.position));
       });
     if (units.isNotEmpty) {
-      return CombatSystem.performAttack(state, _createVirtualAttackUnit(), units.first);
+      return CombatSystem.performAttack(
+          state, _createVirtualAttackUnit(rangeBonus: rangeBonus), units.first);
     }
 
     int priority(Building b) => switch (b.type) {
@@ -139,7 +141,7 @@ class DefensiveTower extends Building implements DefensiveStructure {
         .where((b) =>
             b.ownerID != ownerID &&
             b.type != BuildingType.cityCenter &&
-            dist(b.position) <= attackRange)
+            dist(b.position) <= range)
         .toList()
       ..sort((a, b) {
         final byPriority = priority(a).compareTo(priority(b));

@@ -2,8 +2,18 @@ import '../models/buildings/barracks.dart';
 import '../models/buildings/building.dart';
 import '../models/buildings/defensive_tower.dart';
 import '../models/buildings/farm.dart';
+import '../models/buildings/fortress.dart';
+import '../models/buildings/airfield.dart';
+import '../models/buildings/flak_tower.dart';
+import '../models/buildings/harbour.dart';
+import '../models/buildings/library.dart';
+import '../models/buildings/market.dart';
+import '../models/buildings/masons_lodge.dart';
+import '../models/buildings/mill.dart';
+import '../models/buildings/sawmill.dart';
 import '../models/buildings/lumber_camp.dart';
 import '../models/buildings/mine.dart';
+import '../models/buildings/university.dart';
 import '../models/buildings/wall.dart';
 import '../models/game/game_state.dart';
 import '../models/map/position.dart';
@@ -18,6 +28,7 @@ import '../models/units/unit.dart';
 import '../models/units/unit_abilities.dart';
 import '../services/score_service.dart';
 import 'action_result.dart';
+import 'research_rules.dart';
 import 'rule_helpers.dart';
 
 /// How a unit type builds a given building: which unit may do it, whether the
@@ -72,10 +83,74 @@ final Map<BuildingType, _BuildSpec> _buildSpecs = {
     actionCost: (u) => (u as Architect).getBuildActionCost(BuildingType.wall),
     create: (p, o, _) => Wall.create(p, ownerID: o),
   ),
+  BuildingType.library: _BuildSpec(
+    unitMatches: (u) => u is Architect,
+    actionCost: (u) => (u as Architect).getBuildActionCost(BuildingType.library),
+    create: (p, o, _) => Library.create(p, ownerID: o),
+  ),
+  BuildingType.university: _BuildSpec(
+    unitMatches: (u) => u is Architect,
+    actionCost: (u) => (u as Architect).getBuildActionCost(BuildingType.university),
+    create: (p, o, _) => University.create(p, ownerID: o),
+  ),
+  BuildingType.sawmill: _BuildSpec(
+    unitMatches: (u) => u is Architect,
+    actionCost: (u) => (u as Architect).getBuildActionCost(BuildingType.sawmill),
+    create: (p, o, _) => Sawmill.create(p, ownerID: o),
+  ),
+  BuildingType.mill: _BuildSpec(
+    unitMatches: (u) => u is Architect,
+    actionCost: (u) => (u as Architect).getBuildActionCost(BuildingType.mill),
+    create: (p, o, _) => Mill.create(p, ownerID: o),
+  ),
+  BuildingType.masonsLodge: _BuildSpec(
+    unitMatches: (u) => u is Architect,
+    actionCost: (u) => (u as Architect).getBuildActionCost(BuildingType.masonsLodge),
+    create: (p, o, _) => MasonsLodge.create(p, ownerID: o),
+  ),
+  BuildingType.market: _BuildSpec(
+    unitMatches: (u) => u is Architect,
+    actionCost: (u) => (u as Architect).getBuildActionCost(BuildingType.market),
+    create: (p, o, _) => Market.create(p, ownerID: o),
+  ),
+  BuildingType.harbour: _BuildSpec(
+    unitMatches: (u) => u is Architect,
+    actionCost: (u) => (u as Architect).getBuildActionCost(BuildingType.harbour),
+    create: (p, o, _) => Harbour.create(p, ownerID: o),
+  ),
+  BuildingType.airfield: _BuildSpec(
+    unitMatches: (u) => u is Architect,
+    actionCost: (u) => (u as Architect).getBuildActionCost(BuildingType.airfield),
+    create: (p, o, _) => Airfield.create(p, ownerID: o),
+  ),
+  BuildingType.flakTower: _BuildSpec(
+    unitMatches: (u) => u is Architect,
+    actionCost: (u) => (u as Architect).getBuildActionCost(BuildingType.flakTower),
+    create: (p, o, _) => FlakTower.create(p, ownerID: o),
+  ),
+  BuildingType.fortress: _BuildSpec(
+    unitMatches: (u) => u is Architect,
+    actionCost: (u) => (u as Architect).getBuildActionCost(BuildingType.fortress),
+    create: (p, o, _) => Fortress.create(p, ownerID: o),
+  ),
 };
 
 class BuildRules {
   BuildRules._();
+
+  /// Whether [position] has a water tile right next to it (up, down, left, right).
+  static bool touchesWater(GameState state, Position position) {
+    for (final d in const [(1, 0), (-1, 0), (0, 1), (0, -1)]) {
+      final t = state.map.getTile(Position(x: position.x + d.$1, y: position.y + d.$2));
+      if (t.type == TileType.water) return true;
+    }
+    return false;
+  }
+
+  /// The library holds all knowledge, so every player may have only one.
+  static bool _onlyOnce(GameState state, String playerId, BuildingType type) =>
+      type == BuildingType.library &&
+      state.buildings.any((b) => b.ownerID == playerId && b.type == BuildingType.library);
 
   /// Building types that a specialised unit can build on its own tile.
   static Iterable<BuildingType> get unitBuildableTypes => _buildSpecs.keys;
@@ -111,17 +186,27 @@ class BuildRules {
     if (!unit.canAct) return ActionResult.fail(state, ActionError.cannotAct);
     if (!spec.unitMatches(unit)) return ActionResult.fail(state, ActionError.wrongUnitType);
 
+    if (_onlyOnce(state, playerId, type)) {
+      return ActionResult.fail(state, ActionError.alreadyBuilt);
+    }
+    if (!ResearchRules.canBuild(state, playerId, type)) {
+      return ActionResult.fail(state, ActionError.notResearched);
+    }
+    if (type == BuildingType.harbour && !touchesWater(state, unit.position)) {
+      return ActionResult.fail(state, ActionError.needsCoast);
+    }
     final tile = state.map.getTile(unit.position);
     if (!(unit as BuilderUnit).canBuild(type, tile)) {
       return ActionResult.fail(state, ActionError.cannotBuildHere);
     }
-    final cost = baseBuildingCosts[type] ?? {};
+    final cost = ResearchRules.buildCost(state, playerId, type);
     final resources = state.getPlayerResources(playerId);
     if (!resources.hasEnoughMultiple(cost)) {
       return ActionResult.fail(state, ActionError.notEnoughResources);
     }
 
-    final building = spec.create(unit.position, playerId, tile);
+    final building = ResearchRules.shapeNewBuilding(
+        state, playerId, spec.create(unit.position, playerId, tile));
     final units = spec.consumesUnit
         ? state.units.where((u) => u.id != unit.id).toList()
         : state.units
@@ -142,6 +227,15 @@ class BuildRules {
   /// selection-based UI flow).
   static ActionResult buildAt(
       GameState state, String playerId, BuildingType type, Position position) {
+    if (_onlyOnce(state, playerId, type)) {
+      return ActionResult.fail(state, ActionError.alreadyBuilt);
+    }
+    if (!ResearchRules.canBuild(state, playerId, type)) {
+      return ActionResult.fail(state, ActionError.notResearched);
+    }
+    if (type == BuildingType.harbour && !touchesWater(state, position)) {
+      return ActionResult.fail(state, ActionError.needsCoast);
+    }
     final tile = state.map.getTile(position);
     if (!tile.canBuildOn) return ActionResult.fail(state, ActionError.cannotBuildHere);
 
@@ -150,12 +244,13 @@ class BuildRules {
     if (!probe.isWithinSafeDistance(position, enemyBuildings)) {
       return ActionResult.fail(state, ActionError.cannotBuildHere);
     }
-    final cost = baseBuildingCosts[type] ?? {};
+    final cost = ResearchRules.buildCost(state, playerId, type);
     final resources = state.getPlayerResources(playerId);
     if (!resources.hasEnoughMultiple(cost)) {
       return ActionResult.fail(state, ActionError.notEnoughResources);
     }
-    final building = state.createBuilding(type, position, ownerID: playerId);
+    final building = ResearchRules.shapeNewBuilding(
+        state, playerId, state.createBuilding(type, position, ownerID: playerId));
     final paid = state.updatePlayerResources(playerId, resources.subtractMultiple(cost));
     final next = paid.copyWith(
       map: state.map.withTile(tile.copyWith(hasBuilding: true)),
@@ -168,7 +263,7 @@ class BuildRules {
       GameState state, String playerId, String buildingId) {
     final (building, err) = RuleLookup.ownedBuilding(state, playerId, buildingId);
     if (building == null) return ActionResult.fail(state, err!);
-    final cost = building.getUpgradeCost();
+    final cost = ResearchRules.upgradeCost(state, playerId, building);
     final resources = state.getPlayerResources(playerId);
     if (!resources.hasEnoughMultiple(cost)) {
       return ActionResult.fail(state, ActionError.notEnoughResources);

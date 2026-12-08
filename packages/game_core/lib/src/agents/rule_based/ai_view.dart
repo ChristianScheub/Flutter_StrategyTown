@@ -7,6 +7,7 @@ import '../../models/map/position.dart';
 import '../../models/resource/resource.dart';
 import '../../models/units/unit.dart';
 import '../../rules/path_finder.dart';
+import '../../rules/research_rules.dart';
 
 /// A read-only snapshot of the game from one player's point of view.
 ///
@@ -34,7 +35,15 @@ class AiView {
     ...myUnits.map((u) => u.position),
   ];
 
-  bool visible(Position p) => _eyes.any((e) => e.manhattanDistance(p) <= visionRadius);
+  /// Units that see farther than the rest (scout planes), with how much.
+  late final List<(Position, int)> _farEyes = [
+    for (final u in myUnits)
+      if (u.spec.vision > 0) (u.position, u.spec.vision),
+  ];
+
+  bool visible(Position p) =>
+      _eyes.any((e) => e.manhattanDistance(p) <= visionRadius) ||
+      _farEyes.any((e) => e.$1.manhattanDistance(p) <= visionRadius + e.$2);
 
   /// Enemy units the AI knows about: everything within its vision, plus every
   /// commander wherever it is (so it is never completely unprepared).
@@ -147,10 +156,41 @@ class AiView {
   bool canAfford(Map<ResourceType, int> cost) =>
       state.getPlayerResources(me).hasEnoughMultiple(cost);
 
-  /// Fighting units that belong to the army (commanders are builders).
+  /// Fighting units that belong to the land army (commanders are builders).
   List<Unit> get army => myUnits
-      .where((u) => u.isCombatUnit && u.type != UnitType.commander)
+      .where((u) =>
+          u.isCombatUnit &&
+          u.type != UnitType.commander &&
+          !u.isAir &&
+          !u.isNaval &&
+          !state.isEmbarked(u.id))
       .toList();
+
+  /// Whether the way by land from [probe] to [target] is shut or a long
+  /// detour (walls, water, a mountain range): then the sky or the sea is the
+  /// better way.
+  bool landWayShutOrLong(Unit probe, Position target) {
+    final route = PathFinder.path(state, probe, target, maxNodes: 6000);
+    if (route == null) return true;
+    return route.length > probe.position.manhattanDistance(target) * 1.4 + 6;
+  }
+
+  /// Armed ships.
+  List<Unit> get navy => myUnits.where((u) => u.isCombatUnit && u.isNaval).toList();
+
+  /// Armed aircraft.
+  List<Unit> get airForce => myUnits.where((u) => u.isCombatUnit && u.isAir).toList();
+
+  /// Whether the AI has seen enemy aircraft or an enemy airfield.
+  late final bool enemyAirSeen = visibleEnemyUnits.any((u) => u.isAir) ||
+      visibleEnemyBuildings.any((b) => b.type == BuildingType.airfield);
+
+  /// Enemy ships in sight.
+  late final List<Unit> visibleEnemyShips = visibleEnemyUnits.where((u) => u.isNaval).toList();
+
+  /// Enemy flak towers (aircraft stay out of their reach).
+  late final List<Building> knownEnemyFlak =
+      enemyBuildings.where((b) => b.type == BuildingType.flakTower).toList();
 
   static double strengthOf(Unit u) {
     final cap = u.combatCapability;
@@ -306,14 +346,17 @@ class AiView {
     return need.round();
   }
 
+  int _rangeOf(Building tower) =>
+      towerRange + ResearchRules.towerRangeBonus(state, tower.ownerID);
+
   /// Whether [p] is within reach of a visible enemy tower.
   bool inTowerRange(Position p) =>
-      knownEnemyTowers.any((t) => t.position.manhattanDistance(p) <= towerRange);
+      knownEnemyTowers.any((t) => t.position.manhattanDistance(p) <= _rangeOf(t));
 
   /// Whether new units appearing at or next to [p] would be shot at once
   /// (tower reach plus the tiles around a building where units appear).
   bool underTowerFire(Position p) =>
-      knownEnemyTowers.any((t) => t.position.manhattanDistance(p) <= towerRange + 2);
+      knownEnemyTowers.any((t) => t.position.manhattanDistance(p) <= _rangeOf(t) + 2);
 
   /// Rough defensive value of an enemy's army plus its towers.
   double defenceOf(String owner, {bool towers = true}) =>

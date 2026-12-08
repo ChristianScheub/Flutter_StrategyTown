@@ -5,10 +5,13 @@ import '../player_agent.dart';
 import 'ai_memory.dart';
 import 'ai_plan.dart';
 import 'ai_profile.dart';
+import 'air_module.dart';
 import 'ai_view.dart';
+import 'fleet_module.dart';
 import 'economy_module.dart';
 import 'expansion_module.dart';
 import 'military_module.dart';
+import 'research_module.dart';
 import 'training_module.dart';
 
 /// The built-in AI. It plays by the same rules and commands as a human.
@@ -21,7 +24,7 @@ class RuleBasedAgent implements PlayerAgent {
   final AiMemory _memory = AiMemory();
   final AiProfile profile;
 
-  RuleBasedAgent({this.profile = AiProfile.normal});
+  RuleBasedAgent({this.profile = AiProfile.balanced});
 
   /// The plan of the most recent turn (for logging and debugging).
   AiPlan? lastPlan;
@@ -40,10 +43,20 @@ class RuleBasedAgent implements PlayerAgent {
     lastPlan = plan;
     lastPhase = plan.phase;
 
-    TrainingModule(session, plan).run();
+    _memory.homeBusy.clear();
+    _memory.drafted.clear();
+    // Research and its buildings come before training: soldiers would eat the
+    // iron the library, universities and airfields need.
+    ResearchModule(session, _memory, plan).run();
+    final air = AirModule(session, plan, _memory);
+    final fleet = FleetModule(session, plan, _memory);
+    air.train();
+    fleet.run();
+    TrainingModule(session, plan, _memory).run();
     ExpansionModule(session, _memory).run();
     EconomyModule(session, _memory, plan).run();
     MilitaryModule(session, _memory, plan).run();
+    air.fly();
     _upgradeWithSurplus(session, plan);
   }
 

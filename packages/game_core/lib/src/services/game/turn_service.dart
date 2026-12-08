@@ -1,7 +1,9 @@
 import 'package:game_core/src/agents/agents.dart';
 import 'package:game_core/src/commands/game_event_log.dart';
+import 'package:game_core/src/rules/research_rules.dart';
 import 'package:game_core/src/models/buildings/building.dart';
 import 'package:game_core/src/models/buildings/defensive_tower.dart';
+import 'package:game_core/src/models/buildings/flak_tower.dart';
 import 'package:game_core/src/models/game/game_state.dart';
 import 'package:game_core/src/services/game/base_game_service.dart';
 import 'package:game_core/src/services/game/game_state_notifier.dart';
@@ -28,7 +30,7 @@ class TurnService extends BaseGameService {
   void nextTurn() {
     if (state.isGameOver) return;
     var next = _orchestrator.runAiPlayers(state);
-    next = _processTowerAttacks(next);
+    next = _processTowerAttacks(next).cleanedCargo();
     final afterTowers = next;
     next = next.nextTurn().withoutEliminatedAssets();
     GameEventLog.recordChanges(afterTowers, next, 'end of round (eliminated players are removed)');
@@ -39,9 +41,23 @@ class TurnService extends BaseGameService {
   GameState _processTowerAttacks(GameState current) {
     var updated = current;
     for (final building in current.buildings) {
-      if (building.type == BuildingType.defensiveTower) {
+      if (building.type == BuildingType.fortress) {
+        // A fortress fires like a tower of its level.
         final before = updated;
-        updated = (building as DefensiveTower).performAutoAttack(updated);
+        final tower = DefensiveTower.create(building.position, ownerID: building.ownerID)
+            .copyWith(level: building.level);
+        updated = tower.performAutoAttack(updated,
+            rangeBonus: ResearchRules.towerRangeBonus(updated, building.ownerID));
+        GameEventLog.recordChanges(before, updated, 'fortress ${building.ownerID} L${building.level}');
+      } else if (building is FlakTower) {
+        final before = updated;
+        updated = building.performAutoAttack(updated,
+            rangeBonus: ResearchRules.towerRangeBonus(updated, building.ownerID));
+        GameEventLog.recordChanges(before, updated, 'flak tower ${building.ownerID} L${building.level}');
+      } else if (building.type == BuildingType.defensiveTower) {
+        final before = updated;
+        updated = (building as DefensiveTower).performAutoAttack(updated,
+            rangeBonus: ResearchRules.towerRangeBonus(updated, building.ownerID));
         GameEventLog.recordChanges(before, updated, 'tower ${building.ownerID} L${building.level}');
       }
     }
