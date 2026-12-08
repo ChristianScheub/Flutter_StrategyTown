@@ -1,7 +1,7 @@
 # Air: plan
 
-Status: plan only. Nothing of this is built. It sits on top of the unit and building tables
-(`UnitSpecs`, `BuildingSpecs`), the research system and the naval work.
+Status: built (branch `feature-research`), with the deviations listed at the end. It sits on top of the
+unit and building tables (`UnitSpecs`, `BuildingSpecs`), the research system and the naval work.
 
 ## Goal
 
@@ -115,3 +115,30 @@ The AI has to meet air at least halfway, or it is simply helpless:
   tagged anti-air units and towers.
 - Number of aircraft per airfield, and whether airfields can be upgraded for more.
 - Carriers: out of scope for now, possible later through the same cargo/domain system.
+
+## What was built, and how it differs from the plan
+
+- **Domain, layers, fuel:** `UnitDomain.air`; aircraft fly over everything and only block other aircraft
+  (`PathFinder`, `CombatRules.blockingUnitAt`). Ground units and ships hit aircraft only if the table says so
+  (`UnitSpec.hitsAir`: fighter, flak cruiser). `UnitSpec.strongAgainst` holds the multipliers.
+- **Fuel is soft:** an aircraft that ends a round farther than `UnitSpec.fuel` from its own airfield loses half its
+  health (it falls at 0). On the airfield it is repaired fully. Capacity per airfield is not limited.
+- **Units:** scout plane, fighter, bomber, transport plane (4 passengers, the cargo system), maritime patrol bomber,
+  paratrooper (`dropRange` 4: steps off a transport that far away; no separate `Airdrop` command).
+- **Buildings:** airfield (Flight) and flak tower (Anti-air, fires at aircraft only; an ordinary tower never does).
+- **Radar** is not a vision radius (there is no fog of war): it adds +1 range to towers and flak towers, and it
+  opens Anti-air and Air defence at sea.
+- **Not built:** carriers, scouting by the scout plane (no fog), maritime patrol for the AI, `Airdrop` as a command.
+- **Tests:** `test/air_test.dart` (rules), `test/ai_sea_air_test.dart` (AI behaviour and a whole game).
+  `tool/air_demo_save.dart` builds a save for trying the aircraft by hand.
+
+## The Easy AI at sea and in the air
+
+- Harbour (once fishing is researched, on the coast), up to two fishing boats per harbour when fish are near, and
+  a few warships (one per eight soldiers, at most three) that the military module moves like the army.
+- Airfield at the front city, flak towers once it has seen enemy aircraft, fighters and bombers in a mix (bombers
+  go for towers). Aircraft only strike from tiles within fuel range, wait at the edge of it, avoid enemy flak and
+  go home when hurt.
+- Research and these buildings are now paid before soldiers are trained, and the air force saves iron for its
+  next aircraft; otherwise the soldiers eat all the iron.
+- The AI does not use transport planes, paratroopers, scout planes, mines or sea invasions.
