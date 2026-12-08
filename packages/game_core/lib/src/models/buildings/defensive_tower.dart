@@ -3,6 +3,7 @@ import 'building.dart';
 import 'building_abilities.dart';
 import '../map/position.dart';
 import '../game/game_state.dart';
+import '../../rules/diplomacy_rules.dart';
 import '../combat/combat_system.dart';
 import '../units/military/virtual_tower.dart';
 import '../units/capabilities/combat_capability.dart';
@@ -116,11 +117,27 @@ class DefensiveTower extends Building implements DefensiveStructure {
   /// building instead (barracks first, then towers, other buildings, walls).
   /// City centers are only ever captured, never shot down.
   GameState performAutoAttack(GameState state, {int rangeBonus = 0}) {
+    var s = state;
+    for (var shot = 0; shot < shots; shot++) {
+      s = _fire(s, rangeBonus: rangeBonus);
+    }
+    return s;
+  }
+
+  /// How many shots a tower fires per round: 1 at levels 1 to 7, 2 from level 8,
+  /// 3 from level 15, and so on.
+  int get shots => 1 + (level - 1) ~/ 7;
+
+  GameState _fire(GameState state, {int rangeBonus = 0}) {
     final range = attackRange + rangeBonus;
     int dist(Position p) => p.manhattanDistance(position);
 
     final units = state.units
-        .where((u) => u.ownerID != ownerID && !u.isAir && dist(u.position) <= range && !state.isEmbarked(u.id))
+        .where((u) =>
+            DiplomacyRules.atWar(state, ownerID, u.ownerID) &&
+            !u.isAir &&
+            dist(u.position) <= range &&
+            !state.isEmbarked(u.id))
         .toList()
       ..sort((a, b) {
         final byKind = (b.isCombatUnit ? 1 : 0).compareTo(a.isCombatUnit ? 1 : 0);
@@ -139,7 +156,7 @@ class DefensiveTower extends Building implements DefensiveStructure {
         };
     final targets = state.buildings
         .where((b) =>
-            b.ownerID != ownerID &&
+            DiplomacyRules.atWar(state, ownerID, b.ownerID) &&
             b.type != BuildingType.cityCenter &&
             dist(b.position) <= range)
         .toList()

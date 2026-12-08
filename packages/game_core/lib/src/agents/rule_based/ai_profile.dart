@@ -3,6 +3,21 @@ import '../../models/resource/resource.dart';
 import '../../models/units/unit.dart';
 import '../../models/units/unit_factory.dart';
 
+/// How much diplomacy an AI uses. All levels share the same module; the level
+/// only says which of its rules are on.
+enum DiplomacyLevel {
+  /// War and peace only: it declares war when it would attack, and makes peace
+  /// when it is losing.
+  basic,
+
+  /// Also pacts and alliances, offered and accepted, and distrust of traitors.
+  full,
+
+  /// Also plays them: agrees targets with its allies, picks partners by
+  /// strength and may betray an ally when that wins the game.
+  smart,
+}
+
 /// What an AI gets on top of the rules: more at the start, and farther sight.
 /// A way to make an AI stronger without changing how it plays (a handicap in
 /// its favour), and a way to try out what a better level could look like.
@@ -71,19 +86,42 @@ class AiProfile {
   /// Extras on top of the rules (none for the normal levels).
   final AiHandicap handicap;
 
+  /// How much diplomacy it uses.
+  final DiplomacyLevel diplomacy;
+
+  /// Whether a neural network makes its big decisions.
+  final bool neural;
+
+  /// Whether it picks a doctrine (a setting of the strategy dials) from what
+  /// it sees and changes it when the game turns.
+  final bool doctrines;
+
   const AiProfile({
     required this.aggressiveness,
     required this.caution,
     this.researches = false,
     this.handicap = AiHandicap.none,
+    this.diplomacy = DiplomacyLevel.basic,
+    this.neural = false,
+    this.doctrines = false,
   });
 
-  AiProfile copyWith({double? aggressiveness, double? caution, bool? researches, AiHandicap? handicap}) =>
+  AiProfile copyWith(
+          {double? aggressiveness,
+          double? caution,
+          bool? researches,
+          AiHandicap? handicap,
+          DiplomacyLevel? diplomacy,
+          bool? neural,
+          bool? doctrines}) =>
       AiProfile(
         aggressiveness: aggressiveness ?? this.aggressiveness,
         caution: caution ?? this.caution,
         researches: researches ?? this.researches,
         handicap: handicap ?? this.handicap,
+        diplomacy: diplomacy ?? this.diplomacy,
+        neural: neural ?? this.neural,
+        doctrines: doctrines ?? this.doctrines,
       );
 
   /// Knob settings (how early and how hard it attacks, how careful it is).

@@ -67,6 +67,9 @@ class AiPlan {
   /// The AI researches (its level allows it and its economy runs).
   final bool wantsResearch;
 
+  /// The player plays strategically (Medium): doctrines, upgrades by payback, defence.
+  final bool doctrines;
+
   /// The economy can carry another city and there are fewer than wanted:
   /// settlers are trained in any phase but defence.
   final bool wantsExpansion;
@@ -90,6 +93,7 @@ class AiPlan {
     required this.targetOwner,
     required this.avoidTowers,
     required this.wantsResearch,
+    required this.doctrines,
     required this.wantsExpansion,
     required this.breachId,
   });
@@ -112,10 +116,11 @@ class AiPlan {
     final farmsTarget = ((2 + 2 * cities + turn ~/ 12).clamp(2, 5 * cities + 2)) + extraFarms;
     final lumberTarget = (1 + cities + turn ~/ 30).clamp(1, 2 * cities + 1);
     final minesTarget = (1 + cities + turn ~/ 25).clamp(1, 2 * cities + 1);
-    final citiesTarget = (2 + turn ~/ 20).clamp(2, 8);
+    final k = mem.knobs;
+    final citiesTarget = ((2 + turn ~/ 20) * k.citiesFactor).round().clamp(2, 10);
 
     // Where the siege would happen, and how big an army it needs.
-    final targetOwnerEarly = v.weakestNeighbour();
+    final targetOwnerEarly = v.weakestNeighbour(distanceWeight: k.distanceWeight);
     final probe = v.army.firstOrNull;
     final siegeTarget = (targetOwnerEarly == null || probe == null)
         ? null
@@ -152,10 +157,12 @@ class AiPlan {
     final wealth = v.amount(ResourceType.food) +
         v.amount(ResourceType.wood) +
         v.amount(ResourceType.stone);
-    final wealthBonus = (wealth ~/ 1500).clamp(0, 60);
+    // A player that plays strategically (Medium) turns its richer economy into
+    // soldiers faster: wealth counts for more and the army may grow larger.
+    final wealthBonus = profile.doctrines ? (wealth ~/ 600).clamp(0, 120) : (wealth ~/ 1500).clamp(0, 60);
     final armyBase = 2 + turn ~/ 8 + 2 * cities + foodSurplus + wealthBonus;
-    final armyCap = 60 + 15 * cities;
-    var armyTarget = (armyBase * profile.armyFactor * postureFactor)
+    final armyCap = (60 + 15 * cities) * (profile.doctrines ? 2 : 1);
+    var armyTarget = (armyBase * profile.armyFactor * postureFactor * k.armyFactor)
         .round()
         .clamp(wantsArmy ? 2 : 0, armyCap);
     // Facing towers, the army must grow to siege size before it moves.
@@ -165,7 +172,7 @@ class AiPlan {
 
     final barracksTarget = !wantsArmy
         ? 0
-        : (posture == Posture.calm ? 1 + cities ~/ 3 : 1 + cities ~/ 2);
+        : (posture == Posture.calm ? 1 + cities ~/ 3 : 1 + cities ~/ 2) * (profile.doctrines ? 2 : 1);
     final savingForBarracks =
         cities > 0 && wantsArmy && v.buildingCount(BuildingType.barracks) == 0;
 
@@ -175,7 +182,7 @@ class AiPlan {
       Posture.defensive => 2 * profile.wariness,
     };
 
-    final targetOwner = v.weakestNeighbour();
+    final targetOwner = v.weakestNeighbour(distanceWeight: k.distanceWeight);
     final threats = v.threatsNear(radius: 7);
     final threatStrength = threats.fold(0.0, (sum, u) => sum + AiView.strengthOf(u));
     // Starting an attack needs the full siege army (more after heavy losses).
@@ -187,9 +194,9 @@ class AiPlan {
       mem.citiesChangedTurn = turn;
     }
     final bold = mem.impatience(turn);
-    final attackReady = _attackReady(v, targetOwner, profile, mem.attackPenalty - bold, siegeNeed) ||
+    final attackReady = _attackReady(v, targetOwner, profile, mem.attackPenalty - bold + k.attackBoldness, siegeNeed) ||
         (mem.lastPhase == AiPhase.attack.name &&
-            _attackReady(v, targetOwner, profile, -bold, (siegeNeed * 0.6).round()));
+            _attackReady(v, targetOwner, profile, -bold + k.attackBoldness, (siegeNeed * 0.6).round()));
     final wantsExpansion = turn >= 6 &&
         cities < citiesTarget &&
         farms + v.unitCount(UnitType.farmer) >= 2 &&
@@ -250,6 +257,7 @@ class AiPlan {
       targetOwner: targetOwner,
       avoidTowers: avoidTowers,
       wantsResearch: profile.researches && gate && turn >= 10,
+      doctrines: profile.doctrines,
       wantsExpansion: wantsExpansion,
       breachId: breach?.id,
     );

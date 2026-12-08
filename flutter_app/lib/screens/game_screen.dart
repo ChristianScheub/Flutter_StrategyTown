@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../services/game/game_state_notifier.dart' show gameMapControllerProvider;
 import '../widgets/mini_map.dart';
@@ -8,6 +9,7 @@ import '../widgets/game_map.dart';
 import '../widgets/resource_panel.dart';
 import '../widgets/turn_info_panel.dart';
 import '../widgets/save_load_dialog.dart';
+import 'diplomacy_screen.dart';
 import 'research_screen.dart';
 import '../services/save_game_service.dart';
 import '../services/settings_service.dart';
@@ -26,6 +28,9 @@ class _GameScreenState extends ConsumerState<GameScreen> {
 
   /// What the player has seen (for the mini map).
   final ExploredArea _explored = ExploredArea();
+
+  /// The recording of the game being played (new and loaded games start one).
+  GameRecorder? _recorder;
 
   @override
   void didChangeDependencies() {
@@ -57,6 +62,14 @@ class _GameScreenState extends ConsumerState<GameScreen> {
         next.turn < before.turn ||
         next.currentPlayerId != before.currentPlayerId ||
         next.playerManager.playerIds.length != before.playerManager.playerIds.length;
+    final restart = before == null ||
+        next.turn < before.turn ||
+        next.playerManager.playerIds.length != before.playerManager.playerIds.length ||
+        SaveGameService.pendingExplored != null;
+    if (restart && !next.isGameOver) {
+      _recorder?.stop();
+      _recorder = GameRecorder.start(next, notes: {'source': 'app', 'rulesVersion': rulesVersion});
+    }
     if (fresh) {
       _explored.clear();
       // A loaded game brings what it had seen.
@@ -120,6 +133,50 @@ class _GameScreenState extends ConsumerState<GameScreen> {
   void _showResearchDialog() {
     Navigator.of(context).push(
       MaterialPageRoute(fullscreenDialog: true, builder: (_) => const ResearchScreen()),
+    );
+  }
+
+  /// The recording of this game: how much there is, saved in the browser's
+  /// storage or copied to the clipboard (to keep as a file).
+  void _showRecordingDialog() {
+    final recorder = _recorder;
+    if (recorder == null) return;
+    final text = recorder.toText();
+    final kb = (text.length / 1024).round();
+    showDialog(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Recording'),
+        content: Text(
+          'Every command of this game so far is recorded (${recorder.lines.length - 1} entries, $kb KB, '
+          'rules version $rulesVersion). A recording can be played again exactly and is data for training.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () async {
+              await Clipboard.setData(ClipboardData(text: text));
+              if (dialogContext.mounted) Navigator.pop(dialogContext);
+              if (mounted) {
+                ScaffoldMessenger.of(context)
+                    .showSnackBar(const SnackBar(content: Text('Recording copied to the clipboard')));
+              }
+            },
+            child: const Text('Copy'),
+          ),
+          FilledButton(
+            onPressed: () async {
+              final ok = await SaveGameService.saveRecording(text);
+              if (dialogContext.mounted) Navigator.pop(dialogContext);
+              if (mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                    content: Text(ok ? 'Recording saved' : 'Too large to save here; use Copy')));
+              }
+            },
+            child: const Text('Save'),
+          ),
+          TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Close')),
+        ],
+      ),
     );
   }
 
@@ -217,15 +274,16 @@ class _GameScreenState extends ConsumerState<GameScreen> {
 
   // Shown once when the game ends: victory, defeat or draw.
   void _showGameOver(GameState state) {
-    final winner = state.winnerId;
-    final humanWon = winner != null && state.playerManager.isHumanPlayer(winner);
-    final title = humanWon ? 'Victory!' : (winner == null ? 'Game over' : 'Defeat');
-    final winnerName =
-        winner == null ? null : state.playerManager.getPlayer(winner)?.name;
+    final winners = state.winnerIds;
+    final humanWon = winners.any(state.playerManager.isHumanPlayer);
+    final title = humanWon ? 'Victory!' : (winners.isEmpty ? 'Game over' : 'Defeat');
+    final winnerNames = winners.map((id) => state.playerManager.getPlayer(id)?.name ?? id).join(' and ');
     final text = humanWon
-        ? 'All opponents are eliminated. You win after ${state.turn - 1} turns.'
-        : (winnerName != null
-            ? '$winnerName has taken over. You have no city and no settler left.'
+        ? (winners.length > 1
+            ? 'Your alliance is the last one standing. You win together after ${state.turn - 1} turns.'
+            : 'All opponents are eliminated. You win after ${state.turn - 1} turns.')
+        : (winners.isNotEmpty
+            ? '$winnerNames ${winners.length > 1 ? 'have' : 'has'} taken over. You have no city and no settler left.'
             : 'No human player is left in the game.');
     showDialog(
       context: context,
@@ -341,6 +399,13 @@ class _GameScreenState extends ConsumerState<GameScreen> {
                       case 'research':
                         _showResearchDialog();
                         break;
+                      case 'recording':
+                        _showRecordingDialog();
+                        break;
+                      case 'diplomacy':
+                        Navigator.of(context).push(MaterialPageRoute(
+                            fullscreenDialog: true, builder: (_) => const DiplomacyScreen()));
+                        break;
                     }
                   },
                   itemBuilder: (context) {
@@ -416,6 +481,26 @@ class _GameScreenState extends ConsumerState<GameScreen> {
                             Icon(Icons.manage_accounts),
                             SizedBox(width: 8),
                             Text('Manage Players'),
+                          ],
+                        ),
+                      ),
+                      const PopupMenuItem(
+                        value: 'recording',
+                        child: Row(
+                          children: [
+                            Icon(Icons.fiber_manual_record),
+                            SizedBox(width: 8),
+                            Text('Recording'),
+                          ],
+                        ),
+                      ),
+                      const PopupMenuItem(
+                        value: 'diplomacy',
+                        child: Row(
+                          children: [
+                            Icon(Icons.handshake),
+                            SizedBox(width: 8),
+                            Text('Diplomacy'),
                           ],
                         ),
                       ),

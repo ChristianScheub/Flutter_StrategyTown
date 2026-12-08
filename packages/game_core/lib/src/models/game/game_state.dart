@@ -9,6 +9,7 @@ import '../buildings/mine.dart';
 import '../buildings/library.dart';
 import '../buildings/dam.dart';
 import '../buildings/fortress.dart';
+import 'diplomacy.dart';
 import '../buildings/airfield.dart';
 import '../buildings/flak_tower.dart';
 import '../buildings/harbour.dart';
@@ -30,6 +31,7 @@ import '../units/unit.dart';
 import '../units/unit_factory.dart';
 import '../units/civilian/settler.dart';
 import '../../rules/air_rules.dart';
+import '../../rules/diplomacy_rules.dart';
 import '../../rules/healing_rules.dart';
 import '../../rules/research_rules.dart';
 import '../../rules/upkeep_rules.dart';
@@ -63,6 +65,9 @@ class GameState extends Equatable {
   /// They have [homelessLimit] rounds to take a city, or they have lost.
   final Map<String, int> homeless;
 
+  /// Who is at war, at peace, in a pact or an alliance with whom.
+  final Diplomacy diplomacy;
+
   /// Rounds a player without a city and without a settler has to take a city.
   static const int homelessLimit = 10;
 
@@ -80,6 +85,7 @@ class GameState extends Equatable {
     this.mines = const {},
     this.aiLevels = const {},
     this.homeless = const {},
+    this.diplomacy = const Diplomacy(),
   });
 
   factory GameState.initial() {
@@ -134,6 +140,7 @@ class GameState extends Equatable {
     Map<String, String>? mines,
     Map<String, String>? aiLevels,
     Map<String, int>? homeless,
+    Diplomacy? diplomacy,
   }) {
     return GameState(
       map: map ?? this.map,
@@ -149,6 +156,7 @@ class GameState extends Equatable {
       mines: mines ?? this.mines,
       aiLevels: aiLevels ?? this.aiLevels,
       homeless: homeless ?? this.homeless,
+      diplomacy: diplomacy ?? this.diplomacy,
     );
   }
 
@@ -314,6 +322,14 @@ class GameState extends Equatable {
     return left < 0 ? 0 : left;
   }
 
+  /// Every player at war with every other (for tests and scenarios; a normal
+  /// game starts at peace).
+  GameState withEveryoneAtWar() =>
+      copyWith(diplomacy: diplomacy.copyWith(defaultStatus: DiplomaticStatus.war));
+
+  /// Pacts run out and old proposals lapse.
+  GameState withDiplomacyAged() => DiplomacyRules.endOfRound(this);
+
   /// The players without a city and a settler start (or stop) their count.
   GameState withHomelessTracked() {
     if (turn < 2) return this;
@@ -355,7 +371,10 @@ class GameState extends Equatable {
   /// (so a defeated human is not stuck in a game that keeps running).
   bool get isGameOver {
     if (turn < 2 || playerManager.playerCount < 2) return false;
-    if (activePlayerIds.length <= 1) return true;
+    final active = activePlayerIds;
+    if (active.length <= 1) return true;
+    // One alliance left: it wins together.
+    if (diplomacy.groupOf(active.first).containsAll(active)) return true;
     final humans = playerManager.humanPlayers;
     return humans.isNotEmpty && humans.every((h) => isEliminated(h.id));
   }
@@ -365,6 +384,14 @@ class GameState extends Equatable {
     if (!isGameOver) return null;
     final active = activePlayerIds;
     return active.length == 1 ? active.first : null;
+  }
+
+  /// Everybody who has won: the last player, or the last alliance together.
+  List<String> get winnerIds {
+    if (!isGameOver) return const [];
+    final active = activePlayerIds;
+    if (active.length == 1) return active;
+    return diplomacy.groupOf(active.first).containsAll(active) ? active : const [];
   }
 
   /// Removes everything that belongs to eliminated players.
@@ -398,7 +425,7 @@ class GameState extends Equatable {
         fractionFor: (owner) => ResearchRules.healFraction(s, owner),
         healsAnywhere: (owner) => ResearchRules.healsAnywhere(s, owner));
 
-    return AirRules.endOfRound(s.copyWith(units: newUnits, turn: turn + 1)).cleanedCargo().withHomelessTracked();
+    return AirRules.endOfRound(s.copyWith(units: newUnits, turn: turn + 1)).cleanedCargo().withHomelessTracked().withDiplomacyAged();
   }
 
   /// Removes a destroyed building and frees its tile.
@@ -624,6 +651,7 @@ class GameState extends Equatable {
       'mines': mines,
       'aiLevels': aiLevels,
       'homeless': homeless,
+      'diplomacy': diplomacy.toJson(),
     };
   }
   
@@ -660,6 +688,7 @@ class GameState extends Equatable {
         for (final e in (json['aiLevels'] as Map<String, dynamic>? ?? const {}).entries)
           e.key: e.value as String,
       },
+      diplomacy: Diplomacy.fromJson(json['diplomacy'] as Map<String, dynamic>?),
       homeless: {
         for (final e in (json['homeless'] as Map<String, dynamic>? ?? const {}).entries)
           e.key: e.value as int,
@@ -780,5 +809,6 @@ class GameState extends Equatable {
     mines,
     aiLevels,
     homeless,
+    diplomacy,
   ];
 }

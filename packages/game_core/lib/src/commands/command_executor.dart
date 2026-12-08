@@ -2,10 +2,13 @@ import '../models/game/game_state.dart';
 import '../rules/rules.dart';
 import 'game_command.dart';
 import 'game_event_log.dart';
+import '../models/game_rng.dart';
+import 'game_recorder.dart';
 
 /// The single place where commands become rule calls. Everything that changes
 /// the game (UI, REST, AI) goes through here.
 ActionResult executeCommand(GameState state, GameCommand command) {
+  final idsBefore = GameRng.idCalls;
   // A unit on board a boat can only be told to step off.
   final actor = switch (command) {
     MoveUnit c => c.unitId,
@@ -25,6 +28,7 @@ ActionResult executeCommand(GameState state, GameCommand command) {
   // Passengers of a sunk boat are lost.
   final result = ActionResult.ok(applied.state.cleanedCargo());
   GameEventLog.record(state, result.state, command);
+  GameRecorder.active?.command(state, command, idsBefore);
   return result;
 }
 
@@ -53,5 +57,9 @@ ActionResult _apply(GameState state, GameCommand command) {
       TradeRules.exchange(state, c.playerId, c.marketId, c.from, c.to, c.amount),
     StartResearch c =>
       ResearchRules.startResearch(state, c.playerId, c.universityId, c.techId),
+    DeclareWar c => DiplomacyRules.declareWar(state, c.playerId, c.other),
+    Propose c => DiplomacyRules.propose(state, c.playerId, c.other, c.kind),
+    Respond c => DiplomacyRules.respond(state, c.playerId, c.from, c.accept),
+    LeaveAlliance c => DiplomacyRules.leaveAlliance(state, c.playerId),
   };
 }

@@ -11,7 +11,7 @@ const tree = TechTree([
 
 Position pos(int x, int y) => Position(x: x, y: y);
 
-GameState world(List<Building> buildings) => GameState.empty().copyWith(
+GameState world(List<Building> buildings) => GameState.empty().withEveryoneAtWar().copyWith(
     buildings: buildings,
     playerManager: PlayerManager.withDefaultPlayersAndAI(),
     currentPlayerId: 'player');

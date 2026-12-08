@@ -5,6 +5,7 @@ import '../models/units/civilian/unit_base_classes.dart';
 import '../models/units/unit.dart';
 import 'action_result.dart';
 import 'combat_rules.dart';
+import 'diplomacy_rules.dart';
 import 'engineering_rules.dart';
 import 'naval_rules.dart';
 import 'path_finder.dart';
@@ -54,7 +55,7 @@ class MovementRules {
       for (var i = 0; i < route.length; i++) {
         final key = GameState.mineKey(route[i]);
         final owner = mines[key];
-        if (owner == null || owner == playerId) continue;
+        if (owner == null || owner == playerId || !DiplomacyRules.atWar(state, playerId, owner)) continue;
         mines = {...mines}..remove(key);
         if (unit.type == UnitType.minesweeper) continue; // defused safely
         end = route[i];

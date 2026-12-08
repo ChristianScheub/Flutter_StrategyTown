@@ -1,9 +1,18 @@
 import '../../models/buildings/building.dart';
 import '../../models/map/position.dart';
+import 'doctrine.dart';
+import 'strategy_knobs.dart';
 
 /// What the AI remembers between turns. Everything here can be rebuilt from
 /// the game state, so losing it (new game, load) only costs a little time.
 class AiMemory {
+  /// The doctrine a Medium player plays now, and since when.
+  Doctrine? doctrine;
+  int doctrineTurn = -1000;
+
+  /// The dials for this turn (the neutral ones unless a doctrine or a network sets them).
+  StrategyKnobs knobs = StrategyKnobs.neutral;
+
   /// Where each settler is heading to found a city.
   final Map<String, Position> settleTargets = {};
 
@@ -31,10 +40,17 @@ class AiMemory {
 
   /// 0 to 0.4: how much lower the bar for an attack is after a long time
   /// without a city changing hands (a war that goes nowhere is not won by waiting).
-  double impatience(int turn) => ((turn - citiesChangedTurn - 50) / 400).clamp(0.0, 0.4);
+  double impatience(int turn) => ((turn - citiesChangedTurn - 40) / 300).clamp(0.0, 0.5);
 
   /// The wall chosen to break through for a target ("x,y"): (turn, building id).
   final Map<String, (int, String?)> breachCache = {};
+
+  /// The last round this AI was at war with anybody (for deciding when peace has lasted too long).
+  int lastWarTurn = 0;
+
+  /// When this AI last proposed something to somebody ("kind|player" -> turn),
+  /// so it does not ask every round.
+  final Map<String, int> proposedAt = {};
 
   /// Soldiers drafted onto a transport boat this turn; the army leaves them be.
   final Set<String> drafted = {};

@@ -39,7 +39,21 @@ String census(GameState s, String id, {bool detail = false}) {
   if (!detail) return head;
   return '$head\n        civ: ${types(civ, (u) => u.type.name)}\n        soldiers: ${types(soldiers, (u) => u.type.name)}'
       '\n        air: ${types(air, (u) => u.type.name)}\n        navy: ${types(navy, (u) => u.type.name)}'
-      '\n        buildings: ${types(buildings.where((b) => b.type != BuildingType.cityCenter), (b) => b.type.name)}';
+      '\n        buildings: ${types(buildings.where((b) => b.type != BuildingType.cityCenter), (b) => b.type.name)}'
+      '\n        levels: ${_levels(buildings)}';
+}
+
+/// Average and highest level of what produces, and of towers and walls.
+String _levels(List<Building> buildings) {
+  String of(BuildingType t) {
+    final l = buildings.where((b) => b.type == t).map((b) => b.level).toList();
+    if (l.isEmpty) return '${t.name} -';
+    return '${t.name} avg ${(l.reduce((a, b) => a + b) / l.length).toStringAsFixed(1)} max ${l.reduce((a, b) => a > b ? a : b)}';
+  }
+
+  return [BuildingType.farm, BuildingType.lumberCamp, BuildingType.mine, BuildingType.defensiveTower, BuildingType.wall]
+      .map(of)
+      .join(', ');
 }
 
 void main(List<String> args) {
@@ -89,6 +103,7 @@ void main(List<String> args) {
   var maxPlanes = 0, maxShips = 0, maxParas = 0, landings = 0, boardings = 0;
   var gamesWithAir = 0, gamesWithSea = 0;
   final roundMs = <double>[];
+  final doctrineUse = <String, int>{};
   final startErrors = TurnOrchestrator.agentErrors;
 
   print('Tournament: $games games, $players players, up to $turns turns, distance ${distance.name}, '
@@ -138,9 +153,13 @@ void main(List<String> args) {
       s = c.read(gameStateProvider);
       if (censusEvery > 0 && (turn + 1) % censusEvery == 0) {
         final phases = notifier.aiPhases;
+        final doctrines = notifier.aiDoctrines;
         print('  --- seed $seed, turn ${s.turn}');
+        final d = s.diplomacy;
+        final rel = d.relations.entries.where((e) => e.value.status != DiplomaticStatus.peace).map((e) => '${e.key.replaceAll('ai_player_', '#')}=${e.value.status.name}(since ${e.value.since})').join(' ');
+        print('    diplomacy: ${rel.isEmpty ? 'all at peace' : rel}${d.traitors.isEmpty ? '' : ', traitors ${d.traitors.map((t) => t.replaceFirst('ai_player_', '#')).join(',')}'}');
         for (final id in ids) {
-          print('    ${id.replaceFirst('ai_player_', '#')} [${phases[id] ?? '-'}] techs ${s.researchOf(id).completed.length}: ${census(s, id, detail: true)}');
+          print('    ${id.replaceFirst('ai_player_', '#')} [${phases[id] ?? '-'}${doctrines[id] == null ? '' : '/${doctrines[id]}'}] techs ${s.researchOf(id).completed.length}: ${census(s, id, detail: true)}');
         }
       }
       if ((turn + 1) % 10 == 0 && !quiet) {
@@ -151,6 +170,12 @@ void main(List<String> args) {
                 '${s.researchOf(id).completed.length}t',
         ].join(' ');
         print('    seed $seed turn ${s.turn}: $line  (cities/army/techs, ${watch.elapsedMilliseconds} ms)');
+      }
+      if (turn % 10 == 0) {
+        for (final e in notifier.aiDoctrines.entries) {
+          final key = '${e.key.replaceFirst('ai_player_', '#')}:${e.value}';
+          doctrineUse[key] = (doctrineUse[key] ?? 0) + 1;
+        }
       }
       if (turn % 5 == 0) {
         final p = s.units.where((u) => u.isAir && u.isCombatUnit).length;
@@ -216,6 +241,10 @@ void main(List<String> args) {
   final total = RuleBasedAgent.timings.values.fold(0, (a, b) => a + b);
   print('AI time by part: ${(RuleBasedAgent.timings.entries.toList()..sort((a, b) => b.value.compareTo(a.value))).map((e) => '${e.key} ${(100 * e.value / (total == 0 ? 1 : total)).round()}%').join(', ')}  (all AI turns: ${(total / 1000000).toStringAsFixed(1)} s of ${(roundMs.fold(0.0, (a, b) => a + b) / 1000).toStringAsFixed(1)} s in all rounds)');
   print('path searches: ${PathFinder.pathCalls} calls, ${(PathFinder.pathMicros / 1000000).toStringAsFixed(1)} s; reach searches: ${PathFinder.reachCalls} calls, ${(PathFinder.reachMicros / 1000000).toStringAsFixed(1)} s');
+  if (doctrineUse.isNotEmpty) {
+    final list = doctrineUse.entries.toList()..sort((a, b) => a.key.compareTo(b.key));
+    print('doctrines used (samples every 10 rounds): ${list.map((e) => '${e.key} ${e.value}').join(', ')}');
+  }
   print('agent errors: ${TurnOrchestrator.agentErrors - startErrors}');
   exit(0);
 }

@@ -6,6 +6,7 @@ import '../models/map/position.dart';
 import '../models/units/unit.dart';
 import '../services/score_service.dart';
 import 'action_result.dart';
+import 'diplomacy_rules.dart';
 import 'research_rules.dart';
 import 'rule_helpers.dart';
 
@@ -15,7 +16,10 @@ class CombatRules {
 
   static Unit? hostileUnitAt(GameState state, String playerId, Position pos) => state
       .units
-      .where((u) => u.position == pos && u.ownerID != playerId && !state.isEmbarked(u.id))
+      .where((u) =>
+          u.position == pos &&
+          DiplomacyRules.atWar(state, playerId, u.ownerID) &&
+          !state.isEmbarked(u.id))
       .firstOrNull;
 
   /// The hostile unit [attacker] would hit on [pos]: it must be allowed to
@@ -24,7 +28,7 @@ class CombatRules {
     final candidates = state.units
         .where((u) =>
             u.position == pos &&
-            u.ownerID != attacker.ownerID &&
+            DiplomacyRules.atWar(state, attacker.ownerID, u.ownerID) &&
             !state.isEmbarked(u.id) &&
             CombatSystem.canHit(attacker, u))
         .toList();
@@ -39,14 +43,14 @@ class CombatRules {
   static Unit? blockingUnitAt(GameState state, Unit mover, Position pos) => state.units
       .where((u) =>
           u.position == pos &&
-          u.ownerID != mover.ownerID &&
+          DiplomacyRules.atWar(state, mover.ownerID, u.ownerID) &&
           !state.isEmbarked(u.id) &&
           u.isAir == mover.isAir)
       .firstOrNull;
 
   static Building? hostileBuildingAt(GameState state, String playerId, Position pos) =>
       state.buildings
-          .where((b) => b.position == pos && b.ownerID != playerId)
+          .where((b) => b.position == pos && DiplomacyRules.atWar(state, playerId, b.ownerID))
           .firstOrNull;
 
   /// Whether [attacker] could attack [target] right now.

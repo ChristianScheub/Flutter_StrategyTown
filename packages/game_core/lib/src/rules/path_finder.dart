@@ -6,6 +6,7 @@ import '../models/game/game_state.dart';
 import '../models/map/position.dart';
 import '../models/map/tile.dart';
 import '../models/units/unit.dart';
+import 'diplomacy_rules.dart';
 
 /// Where a unit can walk. A unit moves one tile at a time (up, down, left or
 /// right) and every step costs one action point.
@@ -141,16 +142,26 @@ class _Context {
   final Set<Position> hostileUnits = {};
   final Map<Position, Building> hostileBuildings = {};
   final Set<Position> dams = {};
+  final Set<Position> foreignBuildings = {};
 
   _Context(this.state, this.unit) {
     for (final u in state.units) {
       // Aircraft only block aircraft, everything else blocks its own layer.
-      if (u.ownerID != unit.ownerID && !state.isEmbarked(u.id) && u.isAir == unit.isAir) {
+      if (DiplomacyRules.atWar(state, unit.ownerID, u.ownerID) &&
+          !state.isEmbarked(u.id) &&
+          u.isAir == unit.isAir) {
         hostileUnits.add(u.position);
       }
     }
     for (final b in state.buildings) {
-      if (b.ownerID != unit.ownerID) hostileBuildings[b.position] = b;
+      if (b.ownerID == unit.ownerID) {
+        // own
+      } else if (DiplomacyRules.atWar(state, unit.ownerID, b.ownerID)) {
+        hostileBuildings[b.position] = b;
+      } else {
+        // At peace, in a pact or allied: its walls and buildings still keep me out.
+        foreignBuildings.add(b.position);
+      }
       if (b.type == BuildingType.dam) dams.add(b.position);
     }
   }
@@ -158,6 +169,7 @@ class _Context {
   _Enter enter(Position p) {
     // Aircraft fly over terrain, walls and buildings.
     if (unit.isAir) return hostileUnits.contains(p) ? _Enter.no : _Enter.yes;
+    if (foreignBuildings.contains(p)) return _Enter.no;
     final tile = state.map.getTile(p);
     // Boats sail on water only, everything else walks on land.
     if (unit.isNaval) {

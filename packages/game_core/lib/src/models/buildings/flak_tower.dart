@@ -1,5 +1,6 @@
 import '../combat/combat_system.dart';
 import '../game/game_state.dart';
+import '../../rules/diplomacy_rules.dart';
 import '../game_rng.dart';
 import '../map/position.dart';
 import 'building.dart';
@@ -58,7 +59,7 @@ class FlakTower extends Building {
     final targets = state.units
         .where((u) =>
             u.isAir &&
-            u.ownerID != ownerID &&
+            DiplomacyRules.atWar(state, ownerID, u.ownerID) &&
             u.position.manhattanDistance(position) <= range)
         .toList()
       ..sort((a, b) => a.position

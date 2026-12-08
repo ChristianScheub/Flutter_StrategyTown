@@ -1,6 +1,7 @@
 import '../units/civilian/unit_base_classes.dart';
 import '../units/unit.dart';
 import '../game/game_state.dart';
+import '../../rules/diplomacy_rules.dart';
 import '../../rules/research_rules.dart';
 import '../../services/score_service.dart';
 
@@ -10,7 +11,7 @@ class CombatSystem {
   /// Resolves one attack of [attacker] on [defender] and returns the new state.
   /// [attacker] may be a virtual unit (e.g. a tower) that is not in the state.
   static GameState performAttack(GameState state, Unit attacker, Unit defender) {
-    if (!_canAttack(attacker, defender)) return state;
+    if (!_canAttack(state, attacker, defender)) return state;
 
     final isTower = attacker.type == UnitType.virtualTower;
     final raw = attacker.combatCapability!.calculateDamage(defender);
@@ -51,9 +52,9 @@ class CombatSystem {
   static bool canHit(Unit attacker, Unit defender) =>
       !defender.isAir || attacker.spec.hitsAir;
 
-  static bool _canAttack(Unit attacker, Unit defender) {
+  static bool _canAttack(GameState state, Unit attacker, Unit defender) {
     if (attacker.combatCapability == null) return false;
-    if (attacker.ownerID == defender.ownerID) return false;
+    if (!DiplomacyRules.atWar(state, attacker.ownerID, defender.ownerID)) return false;
     if (!canHit(attacker, defender)) return false;
     if (!attacker.combatCapability!.canAttackAt(attacker.position, defender.position)) {
       return false;

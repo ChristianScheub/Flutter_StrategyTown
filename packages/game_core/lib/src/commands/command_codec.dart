@@ -1,4 +1,5 @@
 import '../models/buildings/building.dart';
+import '../models/game/diplomacy.dart';
 import '../models/map/position.dart';
 import '../models/resource/resource.dart';
 import '../models/units/unit.dart';
@@ -50,6 +51,10 @@ class CommandCodec {
               'amount': c.amount,
             },
           StartResearch() => {'universityId': c.universityId, 'techId': c.techId},
+          DeclareWar() => {'other': c.other},
+          Propose() => {'other': c.other, 'kind': c.kind.name},
+          Respond() => {'from': c.from, 'accept': c.accept},
+          LeaveAlliance() => <String, dynamic>{},
         },
       };
 
@@ -82,6 +87,11 @@ class CommandCodec {
           json['amount'] is int ? json['amount'] as int : throw const CommandParseException('Missing or invalid "amount"')),
       'startResearch' =>
         StartResearch(player, _string(json, 'universityId'), _string(json, 'techId')),
+      'declareWar' => DeclareWar(player, _string(json, 'other')),
+      'propose' => Propose(player, _string(json, 'other'), _enum(ProposalKind.values, json, 'kind')),
+      'respond' => Respond(player, _string(json, 'from'),
+          json['accept'] is bool ? json['accept'] as bool : throw const CommandParseException('Missing or invalid "accept"')),
+      'leaveAlliance' => LeaveAlliance(player),
       _ => throw CommandParseException('Unknown command type: $type'),
     };
   }

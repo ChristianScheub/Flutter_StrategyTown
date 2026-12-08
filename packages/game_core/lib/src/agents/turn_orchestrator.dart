@@ -6,6 +6,7 @@ import 'agent_session.dart';
 import 'player_agent.dart';
 import 'rule_based/ai_difficulty.dart';
 import 'rule_based/ai_profile.dart';
+import 'neural/neural_agent.dart';
 import 'rule_based/rule_based_agent.dart';
 
 /// Lets every AI player take its turn. All AI players act in the same round
@@ -29,7 +30,11 @@ class TurnOrchestrator {
 
   TurnOrchestrator({PlayerAgent Function(String playerId)? agentFactory, AiProfile? profile})
       : _profile = profile ?? AiDifficulty.easy.profile {
-    _agentFactory = agentFactory ?? ((id) => RuleBasedAgent(profile: profileOf(id)));
+    _agentFactory = agentFactory ??
+        ((id) {
+          final p = profileOf(id);
+          return p.neural ? NeuralAgent(profile: p) : RuleBasedAgent(profile: p);
+        });
   }
 
   /// The difficulty of players without one of their own.
@@ -58,6 +63,13 @@ class TurnOrchestrator {
   Map<String, String> get phases => {
         for (final e in _agents.entries)
           if (e.value is RuleBasedAgent) e.key: (e.value as RuleBasedAgent).lastPhase.name,
+      };
+
+  /// The doctrine each Medium player plays now (for debugging).
+  Map<String, String> get doctrines => {
+        for (final e in _agents.entries)
+          if (e.value is RuleBasedAgent && (e.value as RuleBasedAgent).memory.doctrine != null)
+            e.key: (e.value as RuleBasedAgent).memory.doctrine!.name,
       };
 
   /// Forgets agent memory, e.g. when a new game starts or a game is loaded.

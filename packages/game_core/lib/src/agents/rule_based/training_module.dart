@@ -23,6 +23,9 @@ class TrainingModule {
 
   static const _maxPerTurn = 4;
 
+  /// A player that plays strategically (Medium) can train more per round.
+  int get _perTurn => plan.doctrines ? 10 : _maxPerTurn;
+
   /// Food that stays in the store when soldiers are trained.
   static const _foodFloor = 120;
 
@@ -36,7 +39,7 @@ class TrainingModule {
     if (v.myCities.isEmpty) return;
     var trained = 0;
     for (final type in _wishlist(v)) {
-      if (trained >= _maxPerTurn) break;
+      if (trained >= _perTurn) break;
       if (_train(type)) trained++;
     }
   }
@@ -85,12 +88,15 @@ class TrainingModule {
         ? List.filled(_need(3 - v.unitCount(UnitType.commander)), UnitType.commander)
         : <UnitType>[];
 
-    final shortfall = _need(plan.armyTarget - v.army.length);
+    // (_need keeps a round's wishes small; a strategic player may wish for more.)
+    final shortfall = plan.doctrines
+        ? (plan.armyTarget - v.army.length).clamp(0, 99)
+        : _need(plan.armyTarget - v.army.length);
     final siegeType = hasBarracks && wantsArmy ? _siegeType(v) : null;
     final military = hasBarracks && wantsArmy
         ? [
             if (siegeType != null) siegeType,
-            ...List.generate(shortfall.clamp(0, 3), (_) => _militaryType(v)),
+            ...List.generate(shortfall.clamp(0, plan.doctrines ? 8 : 3), (_) => _militaryType(v)),
           ]
         : <UnitType>[];
 
@@ -98,7 +104,7 @@ class TrainingModule {
     final architect = ((plan.posture != Posture.calm || plan.wantsResearch) &&
             plan.economyGate &&
             v.amount(ResourceType.stone) >= 100 &&
-            v.unitCount(UnitType.architect) == 0)
+            v.unitCount(UnitType.architect) < _architectsWanted(v))
         ? [UnitType.architect]
         : <UnitType>[];
 
@@ -110,6 +116,11 @@ class TrainingModule {
       _ => [...settler, ...workers, ...commander, ...military, ...architect],
     };
   }
+
+  /// One architect; a player that plays strategically (Medium) keeps one more
+  /// for every three cities (at most three), to build towers beside the research.
+  int _architectsWanted(AiView v) =>
+      plan.doctrines ? (1 + v.myCities.length ~/ 3).clamp(1, 3) : 1;
 
   int _need(int n) => n < 0 ? 0 : (n > 2 ? 2 : n);
 
@@ -150,7 +161,9 @@ class TrainingModule {
         1;
     final army = v.army;
     final rangedCount = army.where((u) => (u.combatCapability?.attackRange ?? 1) > 1).length;
-    final line = options.where((t) => ranged(t) == (rangedCount <= army.length - rangedCount)).toList();
+    // The dial moves the wished share of ranged soldiers (0.5 as always).
+    final wantRanged = army.isEmpty || rangedCount < army.length * mem.knobs.rangedShare;
+    final line = options.where((t) => ranged(t) == wantRanged).toList();
     return (line.isEmpty ? options : line).first;
   }
 
@@ -161,7 +174,7 @@ class TrainingModule {
     final options = _fighters(v, siege: true);
     if (options.isEmpty) return null;
     final have = v.army.where((u) => u.isSiege).length;
-    final wanted = (v.army.length ~/ 6).clamp(2, 8);
+    final wanted = ((v.army.length ~/ 6) * mem.knobs.siegeFactor).round().clamp(2, 12);
     return have < wanted ? options.first : null;
   }
 
