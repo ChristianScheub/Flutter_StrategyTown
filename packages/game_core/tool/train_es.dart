@@ -58,6 +58,10 @@ Future<void> main(List<String> args) async {
   final mix = opt('mix', '15,60,25').split(',').map(int.parse).toList(); // 2, 3, 4 players
   final gamesPer = int.parse(opt('games-per', '2'));
   final evalEvery = int.parse(opt('eval-every', '4'));
+  // Mostly short games (fast generations), every few generations a long one, so
+  // the network also meets the late game.
+  final longEvery = int.parse(opt('long-every', '4'));
+  final longTurns = int.parse(opt('long-turns', '500'));
   final evalGames = int.parse(opt('eval-games', '16'));
   final sigma = double.parse(opt('sigma', '0.06'));
   final lr = double.parse(opt('lr', '0.05'));
@@ -82,24 +86,39 @@ Future<void> main(List<String> args) async {
   // network seen so far is kept apart.
   final bestFile = out.replaceFirst('.json', '_best.json');
   final zeros = List<double>.filled(n, 0);
-  stdout.writeln('measuring the start ($evalGames fixed games each) ...');
-  final baseline = await evaluate(Mlp(layers, zeros), evalGames, opponents, mix, turns, workers);
-  stdout.writeln('  neutral network (= plain rule AI): mean fitness ${baseline.toStringAsFixed(3)}');
-  var bestEval = baseline;
+  double baseline;
+  var bestEval = 0.0;
   var bestTheta = zeros;
-  if (startGen > 0) {
-    final current = await evaluate(Mlp(layers, theta), evalGames, opponents, mix, turns, workers);
-    stdout.writeln('  saved network: mean fitness ${current.toStringAsFixed(3)}');
-    if (current > bestEval) {
-      bestEval = current;
-      bestTheta = List<double>.from(theta);
-    } else if (!args.contains('--keep-start')) {
-      stdout.writeln('  the saved network is no better than the neutral one: starting from neutral');
-      File(out.replaceFirst('.json', '_before_reset.json')).writeAsStringSync(jsonEncode({'layers': layers, 'generation': startGen, 'params': theta}));
-      theta = List<double>.from(zeros);
+  if (args.contains('--keep-start') && File(bestFile).existsSync() && opt('baseline', '') != '') {
+    // Resuming a run whose start is known: no need to measure it again.
+    baseline = double.parse(opt('baseline', '0'));
+    final saved = jsonDecode(File(bestFile).readAsStringSync()) as Map;
+    bestEval = (saved['eval'] as num).toDouble();
+    bestTheta = (saved['params'] as List).cast<double>();
+    stdout.writeln('  neutral network (= plain rule AI): mean fitness ${baseline.toStringAsFixed(3)} (given), '
+        'best so far ${bestEval.toStringAsFixed(3)}');
+  } else {
+    stdout.writeln('measuring the start ($evalGames fixed games each) ...');
+    baseline = await evaluate(Mlp(layers, zeros), evalGames, opponents, mix, turns, workers);
+    stdout.writeln('  neutral network (= plain rule AI): mean fitness ${baseline.toStringAsFixed(3)}');
+    bestEval = baseline;
+    if (startGen > 0) {
+      final current = await evaluate(Mlp(layers, theta), evalGames, opponents, mix, turns, workers);
+      stdout.writeln('  saved network: mean fitness ${current.toStringAsFixed(3)}');
+      if (current > bestEval) {
+        bestEval = current;
+        bestTheta = List<double>.from(theta);
+      } else if (!args.contains('--keep-start')) {
+        stdout.writeln('  the saved network is no better than the neutral one: starting from neutral');
+        File(out.replaceFirst('.json', '_before_reset.json'))
+            .writeAsStringSync(jsonEncode({'layers': layers, 'generation': startGen, 'params': theta}));
+        theta = List<double>.from(zeros);
+      }
     }
   }
-  File(bestFile).writeAsStringSync(jsonEncode({'layers': layers, 'generation': startGen, 'eval': bestEval, 'params': bestTheta}));
+  if (!File(bestFile).existsSync() || !args.contains('--keep-start')) {
+    File(bestFile).writeAsStringSync(jsonEncode({'layers': layers, 'generation': startGen, 'eval': bestEval, 'params': bestTheta}));
+  }
 
   stdout.writeln('training: $n weights, $pairs pairs, sigma $sigma, lr $lr, ${opponents.map((o) => o.name).join('+')}, '
       '$turns rounds, games of $mix % 2/3/4 players, $workers workers');
@@ -117,7 +136,8 @@ Future<void> main(List<String> args) async {
         [for (var j = 0; j < n; j++) theta[j] - sigma * e[j]],
       ],
     ];
-    final fitness = await _evaluateAll(candidates, games, turns, layers, workers);
+    final genTurns = longEvery > 0 && (gen + 1) % longEvery == 0 ? longTurns : turns;
+    final fitness = await _evaluateAll(candidates, games, genTurns, layers, workers);
 
     // Centered ranks: the best candidate +0.5, the worst -0.5.
     final order = List.generate(fitness.length, (i) => i)..sort((a, b) => fitness[a].compareTo(fitness[b]));
@@ -138,7 +158,7 @@ Future<void> main(List<String> args) async {
 
     final mean = fitness.reduce((a, b) => a + b) / fitness.length;
     final best = fitness.reduce(max);
-    stdout.writeln('generation ${gen + 1}: fitness mean ${mean.toStringAsFixed(3)}, best ${best.toStringAsFixed(3)} '
+    stdout.writeln('generation ${gen + 1} ($genTurns rounds): fitness mean ${mean.toStringAsFixed(3)}, best ${best.toStringAsFixed(3)} '
         '(${(clock.elapsed.inSeconds / 60).toStringAsFixed(1)} min)');
     File(out)
       ..createSync(recursive: true)
