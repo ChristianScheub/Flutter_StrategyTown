@@ -13,13 +13,17 @@ the determinism check IDENTICAL to the baseline below and `dart test` green (210
 4. PathFinder: walled-in targets proven unreachable by a small flood fill (exact), cached per context.
 5. Position: direct == / hashCode with the identical Equatable hash value.
 6. GameEventLog: describe changes by comparing only changed entries.
+7. AiView.findBreach: integer keys + per-tile cost cache; exact unreachability proof (flood) before the 40000-node search.
+8. AiView: grid lookup for vision / threat anchors.
+9. PathFinder: small enclosure check (128 tiles) before every search in an AI turn.
+10. Diplomacy.key cached per pair; path memo with record keys; AiView owners per list cached.
 
 ## Determinism-check wall time (AOT, 3 processes in parallel, 4 cores)
 | players | baseline | now |
 |---|---|---|
-| 2 | 8.5 s | 3.2 s |
-| 3 | 41.8 s | 19.1 s |
-| 4 | 63.0 s | 27.6 s |
+| 2 | 8.5 s | 1.8 s |
+| 3 | 41.8 s | 11.3 s |
+| 4 | 63.0 s | 13.4 s |
 
 ## Committed
 - `packages/game_core/tool/determinism_check.dart`: plays seeds 7, 11, 52 with 2, 3 and 4
@@ -46,4 +50,4 @@ Tournament seed 7, 4 players, 120 turns: round median 55-79 ms, p90 ~420 ms; mil
 None yet.
 
 ## Next
-Command execution (moveUnit look-ups), AiView rebuilt per unit in the military module, Diplomacy key strings.
+Command execution (moveUnit look-ups), threatsNear per defending unit, FrontBuilder, stepToAttack.
