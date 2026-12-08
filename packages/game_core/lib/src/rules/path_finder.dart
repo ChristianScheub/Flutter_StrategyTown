@@ -138,13 +138,66 @@ class PathFinder {
     final tx = target.x, ty = target.y;
     final targetKey = _key(tx, ty);
     final startKey = _key(unit.position.x, unit.position.y);
-    // A walled-in target can only be reached from next to its enclosure.
-    // Searches for one mostly run into their node limit, so its enclosure is
-    // looked at first: a small one always, a larger one for long searches
-    // (questions like "is my city sealed off?") and for targets a search of
-    // this turn already failed to reach.
     final shutKey = (targetKey, (unit.canCapture ? 1 : 0) + (unit.isNaval ? 2 : 0));
+    // A walled-in target this turn already proved shut off from here.
     if (memoize) {
+      final shut = ctx.enclosures[shutKey]?.$2;
+      if (shut != null && !_touches(shut, unit.position.x, unit.position.y)) return null;
+    }
+    int h(int x, int y) => (x - tx).abs() + (y - ty).abs();
+    final open = _KeyHeap();
+    final g = <int, int>{startKey: 0};
+    final from = <int, int>{};
+    open.add(h(unit.position.x, unit.position.y), startKey);
+    var explored = 0;
+    List<Position>? found;
+    // Runs the search until [limit] tiles are explored; true when it ended
+    // (target found, or nothing left to explore). Stopping and going on later
+    // explores exactly what one run would.
+    bool search(int limit) {
+      while (open.isNotEmpty && explored < limit) {
+        final pk = open.removeFirst();
+        if (pk == targetKey) {
+          final route = <Position>[];
+          var cur = targetKey;
+          while (cur != startKey) {
+            route.add(Position(x: cur ~/ _span - _shift, y: cur % _span - _shift));
+            cur = from[cur]!;
+          }
+          found = route.reversed.toList();
+          return true;
+        }
+        explored++;
+        final px = pk ~/ _span - _shift, py = pk % _span - _shift;
+        final base = g[pk]! + 1;
+        for (final d in _dirs) {
+          final nx = px + d.$1, ny = py + d.$2;
+          final enter = ctx.enterAt(nx, ny);
+          if (enter == _Enter.no) continue;
+          if (enter == _Enter.goalOnly && !(nx == tx && ny == ty)) continue;
+          final nk = _key(nx, ny);
+          if (base < (g[nk] ?? 1 << 30)) {
+            g[nk] = base;
+            from[nk] = pk;
+            open.add(base + h(nx, ny), nk);
+          }
+        }
+      }
+      return !open.isNotEmpty;
+    }
+
+    // Most routes are short and found within the first few tiles: those need
+    // no look at the target's surroundings.
+    if (memoize && maxNodes > _quickNodes) {
+      if (search(_quickNodes)) {
+        if (found == null) _failedTargets.add(shutKey);
+        return found;
+      }
+      // A walled-in target can only be reached from next to its enclosure.
+      // Searches for one mostly run into their node limit, so its enclosure is
+      // looked at now: a small one always, a larger one for long searches
+      // (questions like "is my city sealed off?") and for targets a search of
+      // this turn already failed to reach.
       final limit = (maxNodes >= 6000 || _failedTargets.contains(shutKey))
           ? _enclosureLimit
           : _smallEnclosureLimit;
@@ -155,45 +208,17 @@ class PathFinder {
       final shut = known.$2;
       if (shut != null && !_touches(shut, unit.position.x, unit.position.y)) return null;
     }
-    int h(int x, int y) => (x - tx).abs() + (y - ty).abs();
-    final open = _KeyHeap();
-    final g = <int, int>{startKey: 0};
-    final from = <int, int>{};
-    open.add(h(unit.position.x, unit.position.y), startKey);
-    var explored = 0;
-    while (open.isNotEmpty && explored < maxNodes) {
-      final pk = open.removeFirst();
-      if (pk == targetKey) {
-        final route = <Position>[];
-        var cur = targetKey;
-        while (cur != startKey) {
-          route.add(Position(x: cur ~/ _span - _shift, y: cur % _span - _shift));
-          cur = from[cur]!;
-        }
-        return route.reversed.toList();
-      }
-      explored++;
-      final px = pk ~/ _span - _shift, py = pk % _span - _shift;
-      final base = g[pk]! + 1;
-      for (final d in _dirs) {
-        final nx = px + d.$1, ny = py + d.$2;
-        final enter = ctx.enterAt(nx, ny);
-        if (enter == _Enter.no) continue;
-        if (enter == _Enter.goalOnly && !(nx == tx && ny == ty)) continue;
-        final nk = _key(nx, ny);
-        if (base < (g[nk] ?? 1 << 30)) {
-          g[nk] = base;
-          from[nk] = pk;
-          open.add(base + h(nx, ny), nk);
-        }
-      }
-    }
+    search(maxNodes);
+    if (found != null) return found;
     if (memoize) _failedTargets.add(shutKey);
     return null;
   }
 
   /// Largest enclosures looked at; a bigger one counts as open land.
   static const _enclosureLimit = 3000, _smallEnclosureLimit = 128;
+
+  /// Tiles a search explores before it looks at the target's enclosure.
+  static const _quickNodes = 128;
 
   /// The target and every freely enterable tile from which it can be walked
   /// to over freely enterable tiles, or null if that area is larger than
