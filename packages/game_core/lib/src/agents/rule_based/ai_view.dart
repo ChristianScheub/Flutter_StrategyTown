@@ -454,8 +454,11 @@ class AiView {
     return need.round();
   }
 
-  int _rangeOf(Building tower) =>
+  int _rangeOf(Building tower) => _towerRanges[tower.ownerID] ??=
       towerRange + ResearchRules.towerRangeBonus(state, tower.ownerID);
+
+  /// Tower reach per owner (asked for every tile a move or a step looks at).
+  final Map<String, int> _towerRanges = {};
 
   /// Whether [p] is within reach of a visible enemy tower.
   bool inTowerRange(Position p) =>
