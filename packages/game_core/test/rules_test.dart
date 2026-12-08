@@ -124,11 +124,26 @@ void main() {
       final far = unit(UnitType.archer, pos(5, 0), 'p2');
       final near = unit(UnitType.archer, pos(2, 0), 'p2');
       final farmer = unit(UnitType.farmer, pos(1, 0), 'p2');
+      // Up to level 7 a tower fires once a round.
+      final after = tower(7)
+          .performAutoAttack(world(units: [far, farmer, near], buildings: [barracks]));
+      int health(Unit u, GameState s) => s.units.where((x) => x.id == u.id).firstOrNull?.currentHealth ?? 0;
+      final start = world(units: [far, farmer, near], buildings: [barracks]);
+      expect(health(near, after), lessThan(health(near, start)), reason: 'the nearest fighter is the target');
+      expect(health(far, after), health(far, start));
+      expect(health(farmer, after), health(farmer, start));
+      expect(after.buildings.firstWhere((b) => b.type == BuildingType.barracks).currentHealth, barracks.maxHealth);
+    });
+
+    test('a tower of level 20 fires three times: fighters first, then the farmer, buildings last', () {
+      final barracks = Building.create(BuildingType.barracks, pos(2, 1), ownerID: 'p2');
+      final far = unit(UnitType.archer, pos(5, 0), 'p2');
+      final near = unit(UnitType.archer, pos(2, 0), 'p2');
+      final farmer = unit(UnitType.farmer, pos(1, 0), 'p2');
       final after = tower(20)
           .performAutoAttack(world(units: [far, farmer, near], buildings: [barracks]));
-      expect(after.units.map((u) => u.id), isNot(contains(near.id)));
-      expect(after.units.map((u) => u.id), containsAll([far.id, farmer.id]));
-      expect(after.buildings.any((b) => b.type == BuildingType.barracks), isTrue);
+      expect(after.units, isEmpty, reason: 'three shots, three targets');
+      expect(after.buildings.firstWhere((b) => b.type == BuildingType.barracks).currentHealth, barracks.maxHealth);
     });
 
     test('a tower never shoots a city center or reaches out of range', () {
