@@ -62,6 +62,7 @@ class Warehouse extends Building implements ResourceStorage {
     return copyWith(
       level: level + 1,
       maxHealth: (maxHealth * 1.2).round(),
+      currentHealth: currentHealth + ((maxHealth * 1.2).round() - maxHealth), // keeps damage, adds the gain
       baseStorage: (baseStorage * 1.4).round(), // 40% mehr Speicherkapazität pro Level
     );
   }

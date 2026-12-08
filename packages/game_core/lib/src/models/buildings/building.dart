@@ -134,9 +134,13 @@ abstract class Building extends Equatable {
 
   /// Template-Methode für Upgrade: ruft spezifische Upgrades der Subklasse ab
   Building upgrade() {
+    // More maximum health; the gained points are added to the current health
+    // too, so an undamaged building stays undamaged.
+    final newMax = (maxHealth * 1.2).round();
     final upgraded = copyWith(
       level: level + 1,
-      maxHealth: (maxHealth * 1.2).round(),
+      maxHealth: newMax,
+      currentHealth: (currentHealth + (newMax - maxHealth)).clamp(0, newMax),
     );
     return upgraded.applyUpgradeValues();
   }

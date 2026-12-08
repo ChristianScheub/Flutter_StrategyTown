@@ -33,15 +33,6 @@ class Wall extends Building {
   }
 
   @override
-  Wall applyUpgradeValues() {
-    // Erhöhe maxHealth und currentHealth pro Level
-    return copyWith(
-      maxHealth: (maxHealth * 1.2).round(),
-      currentHealth: (currentHealth * 1.2).round(),
-    );
-  }
-
-  @override
   Wall copyWith({
     String? id,
     BuildingType? type,

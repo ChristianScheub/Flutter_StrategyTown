@@ -65,6 +65,7 @@ class DefensiveTower extends Building implements DefensiveStructure {
     return copyWith(
       level: level + 1,
       maxHealth: (maxHealth * 1.2).round(),
+      currentHealth: currentHealth + ((maxHealth * 1.2).round() - maxHealth), // keeps damage, adds the gain
       baseAttackValue: (baseAttackValue * 1.3).round(), // 30% mehr Schaden pro Level
     );
   }

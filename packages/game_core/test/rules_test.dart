@@ -84,6 +84,25 @@ void main() {
     });
   });
 
+  group('upgrades', () {
+    test('an undamaged building stays undamaged after upgrades', () {
+      for (final type in [BuildingType.wall, BuildingType.defensiveTower, BuildingType.farm]) {
+        var b = Building.create(type, pos(0, 0), ownerID: 'p1');
+        for (var i = 0; i < 4; i++) {
+          b = b.upgrade();
+          expect(b.currentHealth, b.maxHealth, reason: '$type level ${b.level}');
+        }
+        expect(b.maxHealth, greaterThan(Building.create(type, pos(0, 0), ownerID: 'p1').maxHealth));
+      }
+    });
+
+    test('a damaged building keeps its missing health when upgraded', () {
+      final wall = Wall.create(pos(0, 0), ownerID: 'p1').copyWith(currentHealth: 150);
+      final up = wall.upgrade();
+      expect(up.maxHealth - up.currentHealth, wall.maxHealth - wall.currentHealth);
+    });
+  });
+
   group('healing', () {
     test('units recover next to their own city, not far away', () {
       final city = Building.create(BuildingType.cityCenter, pos(0, 0), ownerID: 'p1');
