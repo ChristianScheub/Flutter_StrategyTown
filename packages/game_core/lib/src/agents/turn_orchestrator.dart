@@ -20,7 +20,7 @@ class TurnOrchestrator {
   /// Difficulty of agents created from now on (see [setProfile]).
   AiProfile _profile;
 
-  TurnOrchestrator({PlayerAgent Function(String playerId)? agentFactory, AiProfile profile = AiProfile.normal})
+  TurnOrchestrator({PlayerAgent Function(String playerId)? agentFactory, AiProfile profile = AiProfile.balanced})
       : _profile = profile {
     _agentFactory = agentFactory ?? ((_) => RuleBasedAgent(profile: _profile));
   }

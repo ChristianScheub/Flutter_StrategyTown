@@ -8,6 +8,7 @@ import '../widgets/turn_info_panel.dart';
 import '../widgets/save_load_dialog.dart';
 import 'research_screen.dart';
 import '../services/save_game_service.dart';
+import '../services/settings_service.dart';
 import 'package:game_core/game_core.dart';
 
 class GameScreen extends ConsumerStatefulWidget {
@@ -32,6 +33,13 @@ class _GameScreenState extends ConsumerState<GameScreen> {
       
       // Stelle sicher, dass das Spiel initialisiert ist und ein Spieler existiert
       ref.read(gameScreenMigrationHelperProvider).ensureGameInitialized();
+
+      // The AI level chosen in an earlier session
+      SettingsService.loadAiDifficulty().then((saved) {
+        if (saved != null && mounted) {
+          ref.read(gameControllerProvider).setAiDifficulty(saved);
+        }
+      });
     });
   }
   
@@ -86,21 +94,39 @@ class _GameScreenState extends ConsumerState<GameScreen> {
       builder: (dialogContext) => SimpleDialog(
         title: const Text('AI Difficulty'),
         children: [
-          for (final name in const ['easy', 'normal', 'hard'])
+          for (final level in AiDifficulty.values)
             SimpleDialogOption(
-              onPressed: () {
-                controller.setAiDifficulty(name);
-                Navigator.pop(dialogContext);
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(content: Text('AI difficulty: $name')),
-                );
-              },
-              child: Row(
-                children: [
-                  Icon(name == current ? Icons.radio_button_checked : Icons.radio_button_off),
-                  const SizedBox(width: 8),
-                  Text(name[0].toUpperCase() + name.substring(1)),
-                ],
+              onPressed: level.available
+                  ? () {
+                      controller.setAiDifficulty(level.name);
+                      SettingsService.saveAiDifficulty(level.name);
+                      Navigator.pop(dialogContext);
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(content: Text('AI difficulty: ${level.label}')),
+                      );
+                    }
+                  : null,
+              child: Opacity(
+                opacity: level.available ? 1 : 0.45,
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Icon(level.name == current
+                        ? Icons.radio_button_checked
+                        : Icons.radio_button_off),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(level.label),
+                          Text(level.description,
+                              style: const TextStyle(fontSize: 12, color: Colors.grey)),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
         ],

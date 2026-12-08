@@ -21,7 +21,10 @@ class FrontBuilder {
   final AgentSession s;
   final AiPlan plan;
 
-  FrontBuilder(this.s, this.plan);
+  /// Architects the research side is using this turn.
+  final Set<String> skip;
+
+  FrontBuilder(this.s, this.plan, {this.skip = const {}});
 
   /// Builders do not work where enemy fighters are this close.
   static const _dangerRadius = 6;
@@ -75,7 +78,7 @@ class FrontBuilder {
   void _architects(AiView v) {
     for (final a in v.unitsOf(UnitType.architect)) {
       final unit = _unit(a.id);
-      if (unit == null || !unit.canAct) continue;
+      if (unit == null || !unit.canAct || skip.contains(a.id)) continue;
       if (plan.posture == Posture.calm && v.turn < 60) {
         _idle(unit, v);
         continue;

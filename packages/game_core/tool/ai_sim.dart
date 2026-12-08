@@ -2,7 +2,7 @@ import 'package:riverpod/riverpod.dart';
 import 'package:game_core/game_core.dart';
 
 /// Lets N rule-based AI players play against each other, no human.
-/// Usage: dart run tool/ai_sim.dart [turns] [reportEvery] [seed] [players]
+/// Usage: dart run tool/ai_sim.dart [turns] [reportEvery] [seed] [players] [veryEasy|easy]
 void main(List<String> args) {
   TurnOrchestrator.verbose = false;
   final turns = args.isNotEmpty ? int.parse(args[0]) : 100;
@@ -14,6 +14,8 @@ void main(List<String> args) {
   c.read(initGameForGuiServiceProvider).initAITestGame(aiPlayerCount: players);
   final ctl = c.read(gameControllerProvider);
   final notifier = c.read(gameStateProvider.notifier);
+  final level = AiDifficulty.byName(args.length > 4 ? args[4] : 'veryEasy') ?? AiDifficulty.veryEasy;
+  notifier.setAiProfile(level.profile);
 
   String bcount(GameState s, String id, BuildingType t) =>
       '${s.buildings.where((b) => b.ownerID == id && b.type == t).length}';
@@ -31,7 +33,9 @@ void main(List<String> args) {
           'lumber=${bcount(s, id, BuildingType.lumberCamp)} mines=${bcount(s, id, BuildingType.mine)} '
           'barracks=${bcount(s, id, BuildingType.barracks)} towers=${bcount(s, id, BuildingType.defensiveTower)} '
           'res(w/s/i/f)=${r.getAmount(ResourceType.wood)}/${r.getAmount(ResourceType.stone)}/${r.getAmount(ResourceType.iron)}/${r.getAmount(ResourceType.food)} '
-          'pts=${s.playerManager.getPlayer(id)?.points}');
+          'pts=${s.playerManager.getPlayer(id)?.points} '
+          'lib=${bcount(s, id, BuildingType.library)} uni=${bcount(s, id, BuildingType.university)} '
+          'techs=${s.researchOf(id).completed.length}');
     }
   }
 

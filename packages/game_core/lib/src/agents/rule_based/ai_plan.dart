@@ -64,6 +64,9 @@ class AiPlan {
   /// small to survive a siege: every tower kills about one unit per round).
   final bool avoidTowers;
 
+  /// The AI researches (its level allows it and its economy runs).
+  final bool wantsResearch;
+
   /// The wall the whole army should break open (null if none is in the way).
   final String? breachId;
 
@@ -82,6 +85,7 @@ class AiPlan {
     required this.savingForBarracks,
     required this.targetOwner,
     required this.avoidTowers,
+    required this.wantsResearch,
     required this.breachId,
   });
 
@@ -221,6 +225,7 @@ class AiPlan {
       savingForBarracks: savingForBarracks,
       targetOwner: targetOwner,
       avoidTowers: avoidTowers,
+      wantsResearch: profile.researches && gate && turn >= 10,
       breachId: breach?.id,
     );
   }

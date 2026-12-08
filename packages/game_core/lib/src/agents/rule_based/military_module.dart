@@ -20,7 +20,7 @@ class MilitaryModule {
   MilitaryModule(this.s, this.mem, this.plan);
 
   void run() {
-    FrontBuilder(s, plan).run();
+    FrontBuilder(s, plan, skip: mem.homeBusy).run();
     final view = AiView(s.state, s.playerId);
     // Commanders defend too when the city is under threat.
     final ids = [

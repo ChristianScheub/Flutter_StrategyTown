@@ -9,6 +9,7 @@ import 'ai_view.dart';
 import 'economy_module.dart';
 import 'expansion_module.dart';
 import 'military_module.dart';
+import 'research_module.dart';
 import 'training_module.dart';
 
 /// The built-in AI. It plays by the same rules and commands as a human.
@@ -21,7 +22,7 @@ class RuleBasedAgent implements PlayerAgent {
   final AiMemory _memory = AiMemory();
   final AiProfile profile;
 
-  RuleBasedAgent({this.profile = AiProfile.normal});
+  RuleBasedAgent({this.profile = AiProfile.balanced});
 
   /// The plan of the most recent turn (for logging and debugging).
   AiPlan? lastPlan;
@@ -40,9 +41,11 @@ class RuleBasedAgent implements PlayerAgent {
     lastPlan = plan;
     lastPhase = plan.phase;
 
+    _memory.homeBusy.clear();
     TrainingModule(session, plan).run();
     ExpansionModule(session, _memory).run();
     EconomyModule(session, _memory, plan).run();
+    ResearchModule(session, _memory, plan).run();
     MilitaryModule(session, _memory, plan).run();
     _upgradeWithSurplus(session, plan);
   }

@@ -12,16 +12,32 @@ class AiProfile {
   /// to the perceived threat.
   final double caution;
 
-  const AiProfile({required this.aggressiveness, required this.caution});
+  /// Whether the AI researches: it builds a library and universities,
+  /// researches technologies and trains the units they unlock. Without it the
+  /// AI plays with what everyone starts with.
+  final bool researches;
 
-  static const easy = AiProfile(aggressiveness: 0.3, caution: 0.4);
-  static const normal = AiProfile(aggressiveness: 0.6, caution: 0.6);
-  static const hard = AiProfile(aggressiveness: 0.9, caution: 0.8);
+  const AiProfile({
+    required this.aggressiveness,
+    required this.caution,
+    this.researches = false,
+  });
+
+  AiProfile copyWith({double? aggressiveness, double? caution, bool? researches}) => AiProfile(
+        aggressiveness: aggressiveness ?? this.aggressiveness,
+        caution: caution ?? this.caution,
+        researches: researches ?? this.researches,
+      );
+
+  /// Knob settings (how early and how hard it attacks, how careful it is).
+  static const passive = AiProfile(aggressiveness: 0.3, caution: 0.4);
+  static const balanced = AiProfile(aggressiveness: 0.6, caution: 0.6);
+  static const aggressive = AiProfile(aggressiveness: 0.9, caution: 0.8);
 
   static AiProfile? preset(String name) => switch (name) {
-        'easy' => easy,
-        'normal' => normal,
-        'hard' => hard,
+        'passive' => passive,
+        'balanced' => balanced,
+        'aggressive' => aggressive,
         _ => null,
       };
 

@@ -1,0 +1,45 @@
+import 'ai_profile.dart';
+
+/// The levels the player can pick. A level is a profile of the rule AI (the
+/// same modules, other settings) or, later, a different kind of player.
+enum AiDifficulty {
+  /// The first rule AI: no research. Everything else it plays by the same rules.
+  veryEasy('Very easy', 'Plays with what everyone starts with: no research.', true),
+
+  /// The same AI, but it researches: library, universities, technologies, and
+  /// it trains the better units and builds the bonus buildings they unlock.
+  easy('Easy', 'Builds a library and universities, researches and uses what it learns.', true),
+
+  /// To come: an improved rule AI.
+  medium('Medium', 'Coming later.', false),
+
+  /// To come: neural network players.
+  hard('Hard', 'Coming later.', false),
+  veryHard('Very hard', 'Coming later.', false);
+
+  final String label;
+  final String description;
+
+  /// Whether the level can be played yet.
+  final bool available;
+
+  const AiDifficulty(this.label, this.description, this.available);
+
+  /// The settings of the rule AI for this level (only meaningful when [available]).
+  AiProfile get profile => switch (this) {
+        AiDifficulty.veryEasy => AiProfile.balanced,
+        AiDifficulty.easy => AiProfile.balanced.copyWith(researches: true),
+        _ => AiProfile.balanced.copyWith(researches: true),
+      };
+
+  static AiDifficulty? byName(String name) {
+    for (final d in values) {
+      if (d.name == name) return d;
+    }
+    return null;
+  }
+
+  /// The level whose profile matches [profile] (used to show the current one).
+  static AiDifficulty of(AiProfile profile) =>
+      profile.researches ? AiDifficulty.easy : AiDifficulty.veryEasy;
+}

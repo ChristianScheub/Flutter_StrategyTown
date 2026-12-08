@@ -24,7 +24,10 @@ class TrainingModule {
   /// Food that stays in the store when soldiers are trained.
   static const _foodFloor = 120;
 
-  static const _military = {UnitType.archer, UnitType.soldierTroop, UnitType.knight};
+  /// Fighters that are trained at barracks and fortresses (the units of the
+  /// table, plus the three classic ones), not commanders.
+  static bool _isMilitary(UnitType t) =>
+      t != UnitType.commander && UnitFactory.isCombatUnit(t) && UnitSpecs.of(t).domain == UnitDomain.land;
 
   void run() {
     final v = AiView(s.state, s.playerId);
@@ -79,12 +82,16 @@ class TrainingModule {
         : <UnitType>[];
 
     final shortfall = _need(plan.armyTarget - v.army.length);
+    final siegeType = hasBarracks && wantsArmy ? _siegeType(v) : null;
     final military = hasBarracks && wantsArmy
-        ? List.generate(shortfall.clamp(0, 3), (_) => _militaryType(v))
+        ? [
+            if (siegeType != null) siegeType,
+            ...List.generate(shortfall.clamp(0, 3), (_) => _militaryType(v)),
+          ]
         : <UnitType>[];
 
     // An architect builds towers and walls at the front once the AI is wary.
-    final architect = (plan.posture != Posture.calm &&
+    final architect = ((plan.posture != Posture.calm || plan.wantsResearch) &&
             plan.economyGate &&
             v.amount(ResourceType.stone) >= 100 &&
             v.unitCount(UnitType.architect) == 0)
@@ -102,39 +109,82 @@ class TrainingModule {
 
   int _need(int n) => n < 0 ? 0 : (n > 2 ? 2 : n);
 
-  UnitType _militaryType(AiView v) {
-    final iron = v.amount(ResourceType.iron);
-    final soldiers = v.unitCount(UnitType.soldierTroop) + v.unitCount(UnitType.knight);
-    final knightsPossible = v.myBuildings.any((b) =>
-        b.type == BuildingType.barracks &&
-        b is UnitTrainer &&
-        (b as UnitTrainer).canTrainUnit(UnitType.knight));
-    if (iron >= 90 && v.turn >= 40 && knightsPossible) return UnitType.knight;
-    return v.unitCount(UnitType.archer) <= soldiers ? UnitType.archer : UnitType.soldierTroop;
+  /// The land fighters the AI can train right now, strongest first. New units
+  /// show up here as soon as their technology is researched. Siege units are
+  /// listed separately.
+  List<UnitType> _fighters(AiView v, {required bool siege}) {
+    final trainers = v.myBuildings
+        .where((b) =>
+            (b.type == BuildingType.barracks || b.type == BuildingType.fortress) &&
+            !v.underTowerFire(b.position))
+        .whereType<UnitTrainer>()
+        .cast<UnitTrainer>();
+    final options = <UnitType, double>{};
+    for (final trainer in trainers) {
+      for (final t in trainer.trainableUnits) {
+        if (!_isMilitary(t) || !ResearchRules.canTrain(s.state, s.playerId, t)) continue;
+        final unit = UnitFactory.createUnit(t, v.myCities.first.position, ownerID: s.playerId);
+        if (unit.isSiege != siege) continue;
+        // Knights stay a late, iron-rich choice as before.
+        if (t == UnitType.knight && !(v.amount(ResourceType.iron) >= 90 && v.turn >= 40)) continue;
+        options[t] = AiView.strengthOf(unit);
+      }
+    }
+    return (options.keys.toList()..sort((a, b) => options[b]!.compareTo(options[a]!)));
   }
 
-  /// If the wanted soldier is too expensive right now, a cheaper one is better
+  /// The soldier to train next: the best of the line (ranged or close combat)
+  /// the army has fewer of.
+  UnitType _militaryType(AiView v) {
+    final options = _fighters(v, siege: false);
+    if (options.isEmpty) return UnitType.soldierTroop;
+    bool ranged(UnitType t) =>
+        (UnitFactory.createUnit(t, v.myCities.first.position, ownerID: s.playerId)
+                .combatCapability
+                ?.attackRange ??
+            1) >
+        1;
+    final army = v.army;
+    final rangedCount = army.where((u) => (u.combatCapability?.attackRange ?? 1) > 1).length;
+    final line = options.where((t) => ranged(t) == (rangedCount <= army.length - rangedCount)).toList();
+    return (line.isEmpty ? options : line).first;
+  }
+
+  /// A siege unit when the enemy sits behind towers or walls and the army
+  /// has too few of them.
+  UnitType? _siegeType(AiView v) {
+    if (v.knownEnemyTowers.isEmpty && plan.breachId == null) return null;
+    final options = _fighters(v, siege: true);
+    if (options.isEmpty) return null;
+    final have = v.army.where((u) => u.isSiege).length;
+    final wanted = (v.army.length ~/ 6).clamp(2, 8);
+    return have < wanted ? options.first : null;
+  }
+
+  /// If the wanted soldier is too expensive right now, another one is better
   /// than nothing (e.g. 115 food buys a soldier but not an archer).
-  static const _militaryChoices = {
-    UnitType.knight: [UnitType.knight, UnitType.soldierTroop, UnitType.archer],
-    UnitType.soldierTroop: [UnitType.soldierTroop, UnitType.archer],
-    UnitType.archer: [UnitType.archer, UnitType.soldierTroop],
-  };
+  List<UnitType> _choicesFor(UnitType type, AiView v) {
+    final siege = UnitSpecs.of(type).buildingDamage > 0;
+    final others = _fighters(v, siege: siege).where((t) => t != type).toList();
+    return [type, ...others];
+  }
 
   bool _train(UnitType type) {
     final v = AiView(s.state, s.playerId);
-    final choices = _militaryChoices[type];
+    final choices = _isMilitary(type) ? _choicesFor(type, v) : null;
     final List<Building> buildings;
     if (choices != null) {
       // A barracks under enemy tower fire only feeds the towers: its soldiers
       // would die the moment they appear.
       buildings = v.myBuildings
-          .where((b) => b.type == BuildingType.barracks && !v.underTowerFire(b.position))
+          .where((b) =>
+              (b.type == BuildingType.barracks || b.type == BuildingType.fortress) &&
+              !v.underTowerFire(b.position))
           .toList();
     } else {
       // Civilians keep a food reserve for a soldier when the posture asks for
       // one, and appear in the safest, least built-up city.
-      if (!_military.contains(type) &&
+      if (!_isMilitary(type) &&
           v.amount(ResourceType.food) - UnitFactory.getUnitFoodCost(type) < plan.foodReserve) {
         return false;
       }
