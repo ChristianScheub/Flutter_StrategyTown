@@ -117,7 +117,12 @@ class Diplomacy extends Equatable {
     this.traitors = const {},
   });
 
-  static String key(String a, String b) => a.compareTo(b) <= 0 ? '$a|$b' : '$b|$a';
+  static String key(String a, String b) =>
+      (_keys[a] ??= {})[b] ??= a.compareTo(b) <= 0 ? '$a|$b' : '$b|$a';
+
+  /// Keys already made: asked for at every war check, and building the string
+  /// each time was a noticeable part of the AI's work.
+  static final Map<String, Map<String, String>> _keys = {};
 
   Relation relation(String a, String b) =>
       relations[key(a, b)] ?? Relation(defaultStatus);

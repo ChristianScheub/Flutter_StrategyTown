@@ -25,9 +25,38 @@ class TileMap extends Equatable {
   TileMap({int? seed})
       : this._(seed ?? GameRng.nextWorldSeed(), const {}, <String, Tile>{});
 
-  TileMap._(this.seed, this._overrides, this._generated);
+  /// The same tiles as [_generated] and [_overrides], keyed by one integer:
+  /// building a string key for every look-up was the main cost of path
+  /// searches. [_generatedByKey] is shared together with [_generated].
+  final Map<int, Tile> _generatedByKey;
+
+  TileMap._(this.seed, this._overrides, this._generated,
+      [Map<int, Tile>? generatedByKey, this._overridesGiven])
+      : _generatedByKey = generatedByKey ?? <int, Tile>{};
+
+  /// [_overrides] keyed by integer, when the creator already had it.
+  final Map<int, Tile>? _overridesGiven;
 
   String _tileKey(Position position) => '${position.x},${position.y}';
+
+  // Plain arithmetic (no bit operations) keeps the key exact on the web too.
+  static const _keyLimit = 1048576, _keySpan = 4194304;
+  static int _intKey(int x, int y) => (x + _keyLimit) * _keySpan + (y + _keyLimit);
+
+  static bool _inKeyRange(int x, int y) => x.abs() < _keyLimit && y.abs() < _keyLimit;
+
+  late final Map<int, Tile> _overridesInt = _overridesGiven ?? _overridesKeyed();
+
+  Map<int, Tile> _overridesKeyed() {
+    final byKey = <int, Tile>{};
+    for (final e in _overrides.entries) {
+      final comma = e.key.indexOf(',');
+      final x = int.parse(e.key.substring(0, comma));
+      final y = int.parse(e.key.substring(comma + 1));
+      if (_inKeyRange(x, y)) byKey[_intKey(x, y)] = e.value;
+    }
+    return byKey;
+  }
 
   /// Checks if a position is valid in the current map context
   bool isValidPosition(Position position) {
@@ -35,7 +64,24 @@ class TileMap extends Equatable {
     return position.x.abs() <= maxSize && position.y.abs() <= maxSize;
   }
 
-  Tile getTile(Position position) {
+  Tile getTile(Position position) => getTileAt(position.x, position.y, position);
+
+  /// The tile at ([x], [y]); [position] may be passed if the caller has one.
+  Tile getTileAt(int x, int y, [Position? position]) {
+    if (!_inKeyRange(x, y)) {
+      return _lookUp(position ?? Position(x: x, y: y));
+    }
+    final k = _intKey(x, y);
+    final over = _overridesInt[k];
+    if (over != null) return over;
+    final known = _generatedByKey[k];
+    if (known != null) return known;
+    final p = position ?? Position(x: x, y: y);
+    final key = _tileKey(p);
+    return _generatedByKey[k] = (_generated[key] ??= _withFish(_generateTile(p)));
+  }
+
+  Tile _lookUp(Position position) {
     final key = _tileKey(position);
     return _overrides[key] ?? (_generated[key] ??= _withFish(_generateTile(position)));
   }
@@ -45,6 +91,12 @@ class TileMap extends Equatable {
         seed,
         Map.unmodifiable({..._overrides, _tileKey(tile.position): tile}),
         _generated,
+        _generatedByKey,
+        {
+          ..._overridesInt,
+          if (_inKeyRange(tile.position.x, tile.position.y))
+            _intKey(tile.position.x, tile.position.y): tile,
+        },
       );
 
   /// Tiles that differ from the generated terrain.

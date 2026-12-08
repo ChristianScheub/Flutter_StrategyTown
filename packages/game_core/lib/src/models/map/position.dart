@@ -62,6 +62,31 @@ class Position extends Equatable {
   @override
   List<Object?> get props => [x, y];
 
+  // Positions are compared and hashed all the time (map keys, "who stands
+  // here"). These give exactly what Equatable gives for [props], without
+  // building a list for every call: the same equality and the same hash value.
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is Position && other.runtimeType == runtimeType && other.x == x && other.y == y;
+
+  static final int _typeHash = const Position(x: 0, y: 0).runtimeType.hashCode;
+
+  static int _combine(int hash, int value) {
+    hash = 0x1fffffff & (hash + value.hashCode);
+    hash = 0x1fffffff & (hash + ((0x0007ffff & hash) << 10));
+    return hash ^ (hash >> 6);
+  }
+
+  @override
+  int get hashCode {
+    var hash = _combine(_combine(0, x), y);
+    hash = 0x1fffffff & (hash + ((0x03ffffff & hash) << 3));
+    hash = hash ^ (hash >> 11);
+    hash = 0x1fffffff & (hash + ((0x00003fff & hash) << 15));
+    return runtimeType == Position ? _typeHash ^ hash : runtimeType.hashCode ^ hash;
+  }
+
   @override
   String toString() => 'Position($x, $y)';
 }
