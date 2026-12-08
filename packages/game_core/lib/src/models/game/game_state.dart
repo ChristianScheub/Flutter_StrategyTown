@@ -187,16 +187,20 @@ class GameState extends Equatable {
 
   // ---- elimination and game over -------------------------------------------
 
-  /// A player is eliminated when nothing is left that could found or train
-  /// anything: no city center and no settler. Before the first round ends the
-  /// start units may not exist yet, so nobody is eliminated then.
+  /// A player is eliminated when nothing is left that could get them back in:
+  /// no city center, no settler, no barracks (which can still train soldiers)
+  /// and no fighter (who can still take a city or building over). Before the
+  /// first round ends the start units may not exist yet, so nobody is
+  /// eliminated then.
   bool isEliminated(String playerId) {
     if (turn < 2 || !playerManager.hasPlayer(playerId)) return false;
-    final hasCity = buildings.any(
-        (b) => b.ownerID == playerId && b.type == BuildingType.cityCenter);
-    final hasSettler =
-        units.any((u) => u.ownerID == playerId && u.type == UnitType.settler);
-    return !hasCity && !hasSettler;
+    bool owns(Building b) => b.ownerID == playerId;
+    final hasBase = buildings.any((b) =>
+        owns(b) &&
+        (b.type == BuildingType.cityCenter || b.type == BuildingType.barracks));
+    final hasUnit = units.any((u) =>
+        u.ownerID == playerId && (u.type == UnitType.settler || u.isCombatUnit));
+    return !hasBase && !hasUnit;
   }
 
   /// Players that are still in the game.

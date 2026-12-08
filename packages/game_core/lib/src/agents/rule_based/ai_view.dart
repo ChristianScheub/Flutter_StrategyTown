@@ -57,9 +57,33 @@ class AiView {
 
   double get armyStrength => army.fold(0.0, (s, u) => s + strengthOf(u));
 
-  /// Ids of the other players that still own a city.
-  List<String> get enemyOwnersWithCities =>
-      enemyCities.map((b) => b.ownerID).toSet().toList();
+  /// Ids of the other players that still own anything (a city, a barracks, any
+  /// building or any unit), so a player who lost the capital is still a target.
+  List<String> get enemyOwnersWithCities => {
+        ...enemyBuildings.map((b) => b.ownerID),
+        ...enemyUnits.where((u) => u.isCombatUnit).map((u) => u.ownerID),
+      }.toList();
+
+  /// Where to hit [owner] next: a city first, then a barracks, then any other
+  /// building, then fighters. Nearest to [from] within each kind.
+  Position? attackTargetOf(String owner, Position from) {
+    final buildings = enemyBuildings.where((b) => b.ownerID == owner).toList();
+    for (final kind in [BuildingType.cityCenter, BuildingType.barracks]) {
+      final of = buildings.where((b) => b.type == kind).toList();
+      if (of.isNotEmpty) return _nearest(of.map((b) => b.position), from);
+    }
+    if (buildings.isNotEmpty) return _nearest(buildings.map((b) => b.position), from);
+    final fighters = enemyUnits.where((u) => u.ownerID == owner && u.isCombatUnit);
+    return fighters.isEmpty ? null : _nearest(fighters.map((u) => u.position), from);
+  }
+
+  Position _nearest(Iterable<Position> ps, Position from) {
+    var best = ps.first;
+    for (final p in ps) {
+      if (p.manhattanDistance(from) < best.manhattanDistance(from)) best = p;
+    }
+    return best;
+  }
 
   List<Building> citiesOf(String owner) =>
       enemyCities.where((b) => b.ownerID == owner).toList();
@@ -85,12 +109,13 @@ class AiView {
     var bestScore = double.infinity;
     for (final owner in enemyOwnersWithCities) {
       var nearest = 1 << 30;
-      for (final c in citiesOf(owner)) {
-        final mine = nearestCity(c.position);
-        if (mine == null) continue;
-        final d = mine.position.manhattanDistance(c.position);
+      for (final mine in myCities) {
+        final target = attackTargetOf(owner, mine.position);
+        if (target == null) continue;
+        final d = mine.position.manhattanDistance(target);
         if (d < nearest) nearest = d;
       }
+      if (nearest == 1 << 30) continue;
       final score = defenceOf(owner) + 0.8 * nearest;
       if (score < bestScore) {
         bestScore = score;
@@ -125,6 +150,29 @@ class AiView {
       if (d < best) best = d;
     }
     return best;
+  }
+
+  /// How many of my buildings stand within [radius] of [center]
+  /// (optionally only of one [type]).
+  int buildingsNear(Position center, {int radius = 8, BuildingType? type}) =>
+      myBuildings
+          .where((b) =>
+              (type == null || b.type == type) &&
+              b.position.manhattanDistance(center) <= radius)
+          .length;
+
+  /// My cities, least built-up first (ties: nearest to [from] first). New and
+  /// captured cities get workers and buildings before the already busy ones.
+  List<Building> citiesNeedingGrowth(Position from, {BuildingType? type}) {
+    final list = [...myCities];
+    list.sort((a, b) {
+      final c = buildingsNear(a.position, type: type)
+          .compareTo(buildingsNear(b.position, type: type));
+      return c != 0
+          ? c
+          : a.position.manhattanDistance(from).compareTo(b.position.manhattanDistance(from));
+    });
+    return list;
   }
 
   /// The nearest of my cities to [p], or null if I have none.

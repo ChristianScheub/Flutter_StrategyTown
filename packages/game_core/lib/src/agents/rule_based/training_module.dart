@@ -1,4 +1,5 @@
 import '../../models/buildings/building.dart';
+import '../../models/buildings/building_abilities.dart';
 import '../../models/resource/resource.dart';
 import '../../models/units/unit.dart';
 import '../agent_session.dart';
@@ -42,6 +43,17 @@ class TrainingModule {
         : 0;
     workers.addAll(List.filled(harvesterMiners, UnitType.miner));
 
+    // Keep a few civilians around at all times (one per city), so the economy
+    // can keep growing in long games instead of freezing once the targets are met.
+    final civilians = v.unitCount(UnitType.farmer) +
+        v.unitCount(UnitType.lumberjack) +
+        v.unitCount(UnitType.miner);
+    final keepCivilians = (v.amount(ResourceType.food) >= 200 &&
+            civilians + workers.length < 1 + v.myCities.length)
+        ? [UnitType.farmer, UnitType.miner][civilians % 2]
+        : null;
+    if (keepCivilians != null) workers.add(keepCivilians);
+
     final settler = (plan.phase == AiPhase.expand && v.unitCount(UnitType.settler) == 0)
         ? [UnitType.settler]
         : <UnitType>[];
@@ -51,7 +63,9 @@ class TrainingModule {
         plan.phase == AiPhase.defend ||
         plan.phase == AiPhase.attack ||
         v.turn >= 15;
-    final commander = (!hasBarracks && wantsArmy && v.unitCount(UnitType.commander) == 0)
+    final commander = (v.buildingCount(BuildingType.barracks) < plan.barracksTarget &&
+            wantsArmy &&
+            v.unitCount(UnitType.commander) == 0)
         ? [UnitType.commander]
         : <UnitType>[];
 
@@ -85,7 +99,9 @@ class TrainingModule {
   UnitType _militaryType(AiView v) {
     final iron = v.amount(ResourceType.iron);
     final soldiers = v.unitCount(UnitType.soldierTroop) + v.unitCount(UnitType.knight);
-    if (iron >= 90 && v.turn >= 40) return UnitType.knight;
+    final knightsPossible = v.myBuildings.any((b) =>
+        b.type == BuildingType.barracks && b is UnitTrainer && (b as UnitTrainer).canTrainUnit(UnitType.knight));
+    if (iron >= 90 && v.turn >= 40 && knightsPossible) return UnitType.knight;
     return v.unitCount(UnitType.archer) <= soldiers ? UnitType.archer : UnitType.soldierTroop;
   }
 
@@ -100,8 +116,15 @@ class TrainingModule {
   bool _train(UnitType type) {
     final v = AiView(s.state, s.playerId);
     final choices = _militaryChoices[type];
-    final buildings = v.myBuildings.where((b) =>
-        choices != null ? b.type == BuildingType.barracks : b.type == BuildingType.cityCenter);
+    final List<Building> buildings;
+    if (choices != null) {
+      buildings = v.myBuildings.where((b) => b.type == BuildingType.barracks).toList();
+    } else {
+      // Civilians appear in the least built-up city so new and captured cities
+      // get their own workers.
+      final anchor = v.myCities.isEmpty ? null : v.myCities.first.position;
+      buildings = anchor == null ? const [] : v.citiesNeedingGrowth(anchor);
+    }
     for (final candidate in choices ?? [type]) {
       for (final b in buildings) {
         if (s.train(b.id, candidate)) return true;

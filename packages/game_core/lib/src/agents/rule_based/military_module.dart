@@ -50,8 +50,7 @@ class MilitaryModule {
   void _buildDefences() {
     final v = AiView(s.state, s.playerId);
     if (v.myCities.isEmpty) return;
-    final wantsArmy = plan.phase != AiPhase.grow && plan.phase != AiPhase.found || v.turn >= 15;
-    final wantBarracks = wantsArmy ? 1 + v.myCities.length ~/ 2 : 0;
+    final wantBarracks = plan.barracksTarget;
 
     for (final c in v.unitsOf(UnitType.commander)) {
       final unit = _unit(c.id);
@@ -80,17 +79,26 @@ class MilitaryModule {
     }
   }
 
+  /// Builds [type] next to one of my cities. Tries the nearest city first, then
+  /// the others, and widens the search, so a crowded or half-enclosed city does
+  /// not leave the builder standing around.
   void _buildNearCity(Unit unit, BuildingType type, AiView v) {
     final scan = MapScan(s.state);
-    final city = v.nearestCity(unit.position);
-    if (city == null) return;
-    final site = scan.nearestReachable(
-        unit,
-        city.position,
-        6,
-        (t) => t.canBuildOn && !scan.hostileUnitAt(t.position, s.playerId),
-        minRadius: 2);
-    if (site != null) BuildHelper.goAndBuild(s, unit, type, site);
+    final cities = [...v.myCities]..sort((a, b) =>
+        a.position.manhattanDistance(unit.position)
+            .compareTo(b.position.manhattanDistance(unit.position)));
+    for (final city in cities) {
+      final site = scan.nearestReachable(
+          unit,
+          city.position,
+          9,
+          (t) => t.canBuildOn && !scan.hostileUnitAt(t.position, s.playerId),
+          minRadius: 2);
+      if (site != null) {
+        BuildHelper.goAndBuild(s, unit, type, site);
+        return;
+      }
+    }
   }
 
   void _stayNearCity(Unit unit, AiView v) {
@@ -123,9 +131,10 @@ class MilitaryModule {
     final v = AiView(s.state, s.playerId);
     if (_retreatIfWeak(unit, v)) return;
     if (_engage(unit, v.enemyUnits, v.enemyBuildings)) return;
-    final target = _targetCity(unit, v, plan.targetOwner);
+    final owner = plan.targetOwner;
+    final target = owner == null ? null : v.attackTargetOf(owner, unit.position);
     if (target != null) {
-      final step = MapScan(s.state).stepToward(unit, target.position);
+      final step = MapScan(s.state).stepToward(unit, target);
       if (step != null) s.move(unit.id, step);
     }
   }
@@ -138,20 +147,6 @@ class MilitaryModule {
     final intruders = v.threatsNear(radius: 6);
     if (_engage(unit, intruders, const [])) return;
     _stayNearCity(unit, v);
-  }
-
-  Building? _targetCity(Unit unit, AiView v, String? owner) {
-    Building? best;
-    var bestD = 1 << 30;
-    final cities = owner == null ? v.enemyCities : v.citiesOf(owner);
-    for (final c in cities) {
-      final d = c.position.manhattanDistance(unit.position);
-      if (d < bestD) {
-        bestD = d;
-        best = c;
-      }
-    }
-    return best;
   }
 
   bool _retreatIfWeak(Unit unit, AiView v) {
