@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:math';
 
 import 'package:game_core/game_core.dart';
@@ -105,6 +106,36 @@ void main() {
           buildings: s.buildings.where((b) => b.ownerID == 'ai_player_1').toList(),
           units: s.units.where((u) => u.ownerID == 'ai_player_1').toList());
       expect(standing(only, 'ai_player_2', ids), lessThanOrEqualTo(0));
+    });
+
+    test('Hard plays Medium logic without the head start, and a zero network adds nothing', () {
+      final hard = AiDifficulty.hard.profile;
+      expect(hard.doctrines, isTrue);
+      expect(hard.handicap.isNone, isTrue);
+      String run(AiProfile profile, {Mlp? net}) {
+        TurnOrchestrator.verbose = false;
+        GameRng.seed(31);
+        final c = ProviderContainer();
+        addTearDown(c.dispose);
+        c.read(initGameForGuiServiceProvider).initAITestGame(aiPlayerCount: 2);
+        final n = c.read(gameStateProvider.notifier);
+        for (final id in ['ai_player_1', 'ai_player_2']) {
+          n.setAiPlayerProfile(id, profile);
+        }
+        neuralOverride = net;
+        final ctl = c.read(gameControllerProvider);
+        for (var i = 0; i < 50; i++) {
+          ctl.endTurn();
+        }
+        neuralOverride = null;
+        // The level label in the state differs by design; everything else must match.
+        final json = Map<String, dynamic>.from(c.read(gameStateProvider).toJson())..remove('aiLevels');
+        return jsonEncode(json);
+      }
+
+      final plain = run(hard.copyWith(neural: false));
+      final withZero = run(hard, net: Mlp(hardLayers, List.filled(Mlp.paramCount(hardLayers), 0.0)));
+      expect(withZero, plain, reason: 'dials of 0 must leave the doctrine play unchanged');
     });
 
     test('the rich Medium starts with 3000 of every resource, a plain Medium does not', () {
