@@ -79,8 +79,10 @@ class AiView {
       if (u.spec.vision > 0) (u.position, u.spec.vision),
   ];
 
+  late final _NearGrid _eyeGrid = _NearGrid(_eyes, _sight);
+
   bool visible(Position p) =>
-      _eyes.any((e) => e.manhattanDistance(p) <= _sight) ||
+      _eyeGrid.anyWithin(p, _sight) ||
       _farEyes.any((e) => e.$1.manhattanDistance(p) <= _sight + e.$2);
 
   /// Enemy units the AI knows about: everything within its vision, plus every
@@ -495,9 +497,10 @@ class AiView {
     ]);
     // Each distance is worked out once instead of in every comparison; the
     // comparisons, and so the order, stay the same.
+    final near = _NearGrid(anchors, radius);
     final threats = [
       for (final e in enemyArmy)
-        if (anchors.any((a) => a.manhattanDistance(e.position) <= radius))
+        if (near.anyWithin(e.position, radius))
           (_distToNearestOwn(e.position), e),
     ];
     threats.sort((a, b) => a.$1.compareTo(b.$1));
@@ -548,5 +551,38 @@ class AiView {
       }
     }
     return best;
+  }
+}
+
+/// Positions sorted into square cells, to answer "is any of them within this
+/// Manhattan distance of a point?" by looking only at the nearby cells (the
+/// same answer as checking all of them).
+class _NearGrid {
+  final int _size;
+  final Map<int, List<Position>> _cells = {};
+
+  _NearGrid(List<Position> positions, int size) : _size = size < 1 ? 1 : size {
+    for (final p in positions) {
+      (_cells[_cell(_of(p.x), _of(p.y))] ??= []).add(p);
+    }
+  }
+
+  int _of(int v) => v >= 0 ? v ~/ _size : -((-v - 1) ~/ _size) - 1;
+  static int _cell(int cx, int cy) => (cx + 1048576) * 4194304 + (cy + 1048576);
+
+  bool anyWithin(Position p, int radius) {
+    if (radius < 0) return false;
+    final x0 = _of(p.x - radius), x1 = _of(p.x + radius);
+    final y0 = _of(p.y - radius), y1 = _of(p.y + radius);
+    for (var cx = x0; cx <= x1; cx++) {
+      for (var cy = y0; cy <= y1; cy++) {
+        final list = _cells[_cell(cx, cy)];
+        if (list == null) continue;
+        for (final e in list) {
+          if ((e.x - p.x).abs() + (e.y - p.y).abs() <= radius) return true;
+        }
+      }
+    }
+    return false;
   }
 }
