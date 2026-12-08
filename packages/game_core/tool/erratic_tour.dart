@@ -30,6 +30,8 @@ void main(List<String> args) {
   final noise = double.parse(opt('noise', '1.0'));
   final distance = StartDistance.values.firstWhere((d) => d.name == opt('distance', 'near'));
   final levels = opt('levels', 'mediumNext,erratic').split(',');
+  final off = opt('off', '');
+  if (off.isNotEmpty) AiExperiment.off.addAll(off.split(','));
 
   TurnOrchestrator.verbose = false;
   GameRng.seed(seed);
@@ -55,8 +57,25 @@ void main(List<String> args) {
     return name.startsWith('erratic') ? ErraticAgent(inner, Random(seed * 31 + ids.indexOf(id)), noise) : inner;
   });
 
+  final every = int.parse(opt('every', '0'));
+  var relations = <String, String>{};
   for (var t = 0; t < turns && !state.isGameOver; t++) {
     state = TurnService.finishRound(orchestrator.runAiPlayers(state));
+    if (every <= 0) continue;
+    final now = {for (final e in state.diplomacy.relations.entries) e.key: e.value.status.name};
+    for (final e in now.entries) {
+      if (relations[e.key] != e.value) print('  t${state.turn} ${e.key} ${relations[e.key] ?? 'peace'} -> ${e.value}');
+    }
+    relations = now;
+    if (state.turn % every == 0) {
+      for (final id in ids) {
+        int n(BuildingType b) => state.buildings.where((x) => x.ownerID == id && x.type == b).length;
+        final army = state.units.where((u) => u.ownerID == id && u.isCombatUnit && !u.isAir).length;
+        print('  t${state.turn} $id ${levelOf[id]} cities ${n(BuildingType.cityCenter)} army $army '
+            'lib ${n(BuildingType.library)} towers ${n(BuildingType.defensiveTower)} walls ${n(BuildingType.wall)} '
+            'techs ${state.researchOf(id).completed.length}');
+      }
+    }
   }
   final winners = state.isGameOver ? state.winnerIds : <String>[];
   print(jsonEncode({

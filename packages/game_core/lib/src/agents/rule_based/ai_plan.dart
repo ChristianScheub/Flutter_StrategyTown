@@ -365,7 +365,7 @@ class AiPlan {
     }
     // The library holds all of the owner's research: taking it costs them
     // every technology. Worth a longer march than the nearest city.
-    if (AiExperiment.on('library')) {
+    if (AiExperiment.on('library') && AiExperiment.on('libraryTarget')) {
       for (final b in v.enemyBuildings) {
         if (b.ownerID != owner || b.type != BuildingType.library) continue;
         final towers = v.knownEnemyTowers
