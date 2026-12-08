@@ -55,12 +55,13 @@ class NavalRules {
     if (unit == null) return ActionResult.fail(state, err!);
     final (boat, boatErr) = RuleLookup.ownedUnit(state, playerId, boatId);
     if (boat == null) return ActionResult.fail(state, boatErr!);
-    if (unit.isNaval || capacity(boat.type) == 0) {
+    if (unit.isNaval || unit.isAir || capacity(boat.type) == 0) {
       return ActionResult.fail(state, ActionError.wrongUnitType);
     }
     if (state.isEmbarked(unit.id)) return ActionResult.fail(state, ActionError.embarked);
     if (!unit.canAct) return ActionResult.fail(state, ActionError.cannotAct);
-    if (unit.position.manhattanDistance(boat.position) != 1) {
+    // Next to the transport, or on its tile (units trained at an airfield stand there).
+    if (unit.position.manhattanDistance(boat.position) > 1) {
       return ActionResult.fail(state, ActionError.notAdjacent);
     }
     final onBoard = state.cargo[boat.id] ?? const <String>[];

@@ -4,6 +4,7 @@ import '../../models/research/technology.dart';
 import '../../models/resource/resource.dart';
 import '../../models/units/unit.dart';
 import '../../rules/build_rules.dart';
+import '../../rules/path_finder.dart';
 import '../../rules/research_rules.dart';
 import '../agent_session.dart';
 import 'ai_memory.dart';
@@ -86,8 +87,17 @@ class ResearchModule {
         v.turn >= mem.harbourRetryTurn) {
       return BuildingType.harbour;
     }
+    // One airfield per few cities, and another when the aircraft cannot reach
+    // the target from the ones it has (fuel range plus a drop of 4).
+    final airfields = v.buildingCount(BuildingType.airfield);
+    final goal = _airGoal(v, v.myCities.first.position);
+    final tooFar = goal != null &&
+        airfields > 0 &&
+        v.myBuildings
+            .where((b) => b.type == BuildingType.airfield)
+            .every((b) => b.position.manhattanDistance(goal) > 14);
     if (done.contains('flight') &&
-        v.buildingCount(BuildingType.airfield) < (1 + v.myCities.length ~/ 4).clamp(1, 3) &&
+        airfields < (tooFar ? 3 : (1 + v.myCities.length ~/ 4).clamp(1, 3)) &&
         v.army.length >= 4) {
       return BuildingType.airfield;
     }
@@ -95,6 +105,38 @@ class ResearchModule {
         v.enemyAirSeen &&
         v.buildingCount(BuildingType.flakTower) < v.myCities.length.clamp(1, 3)) {
       return BuildingType.flakTower;
+    }
+    return null;
+  }
+
+  /// Where the AI wants to strike: the target of the player it attacks, or the
+  /// nearest enemy asset.
+  Position? _airGoal(AiView v, Position from) {
+    final owner = plan.targetOwner;
+    return owner == null ? null : v.attackTargetOf(owner, from);
+  }
+
+  /// A site for an airfield as near the target as my cities allow (so the
+  /// fuel range and the paratroopers' jump reach it), outside tower fire.
+  Position? _airfieldSite(AiView v, Unit builder, MapScan scan) {
+    final goal = _airGoal(v, builder.position);
+    final cities = [...v.myCities.where((c) => !v.underTowerFire(c.position))];
+    if (cities.isEmpty) return null;
+    if (goal == null) {
+      final origin = v.frontCity ?? cities.first;
+      return scan.nearestReachable(builder, origin.position, 8, (t) => t.canBuildOn, minRadius: 2);
+    }
+    cities.sort((a, b) => a.position.manhattanDistance(goal).compareTo(b.position.manhattanDistance(goal)));
+    final city = cities.first.position;
+    final tiles = <Position>[];
+    for (var d = 2; d <= 8; d++) {
+      for (final p in scan.ring(city, d)) {
+        if (scan.tile(p).canBuildOn && !v.underTowerFire(p)) tiles.add(p);
+      }
+    }
+    tiles.sort((a, b) => a.manhattanDistance(goal).compareTo(b.manhattanDistance(goal)));
+    for (final p in tiles.take(6)) {
+      if (p == builder.position || PathFinder.path(s.state, builder, p, maxNodes: 1500) != null) return p;
     }
     return null;
   }
@@ -111,8 +153,7 @@ class ResearchModule {
         if (site == null) mem.harbourRetryTurn = v.turn + 20; // no coast near: look again later
         return site;
       case BuildingType.airfield:
-        final origin = v.frontCity ?? (v.economyCities(builder.position).firstOrNull ?? v.myCities.first);
-        return scan.nearestReachable(builder, origin.position, 8, (t) => t.canBuildOn, minRadius: 2);
+        return _airfieldSite(v, builder, scan);
       case BuildingType.flakTower:
         final cities = v.citiesNeedingGrowth(builder.position, type: BuildingType.flakTower);
         return scan.nearestReachable(builder, cities.first.position, 5, (t) => t.canBuildOn, minRadius: 1);

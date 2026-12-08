@@ -3,8 +3,11 @@ import '../../models/buildings/building_abilities.dart';
 import '../../models/map/position.dart';
 import '../../models/resource/resource.dart';
 import '../../models/combat/combat_system.dart';
+import '../../commands/game_command.dart';
+import '../../models/map/tile.dart';
 import '../../models/units/unit.dart';
 import '../../models/units/unit_factory.dart';
+import '../../rules/naval_rules.dart';
 import '../../rules/path_finder.dart';
 import '../../rules/research_rules.dart';
 import '../../rules/upkeep_rules.dart';
@@ -33,6 +36,8 @@ class AirModule {
     final v = AiView(s.state, s.playerId);
     if (v.myCities.isEmpty || v.buildingCount(BuildingType.airfield) == 0) return;
     _train(v);
+    _trainAirlift(AiView(s.state, s.playerId));
+    load();
   }
 
   /// Flies the aircraft (after the army has moved).
@@ -41,6 +46,7 @@ class AirModule {
     for (final id in AiView(s.state, s.playerId).airForce.map((u) => u.id).toList()) {
       flyUnit(id);
     }
+    airlift();
   }
 
   // ---- training ---------------------------------------------------------------
@@ -253,5 +259,118 @@ class AirModule {
       }
     });
     if (best != null && best != unit.position) s.move(unit.id, best!);
+  }
+
+  // ---- airlift: paratroopers over the walls ------------------------------------
+
+  /// Whether the way by land to the target is shut (walls all round it).
+  bool _blocked(AiView v) {
+    if (plan.breachId != null) return true;
+    final owner = plan.targetOwner;
+    final probe = v.army.firstOrNull;
+    if (owner == null || probe == null) return false;
+    final target = v.attackTargetOf(owner, probe.position);
+    return target != null && PathFinder.path(s.state, probe, target, maxNodes: 6000) == null;
+  }
+
+  /// A transport plane and a few paratroopers when the land is closed.
+  void _trainAirlift(AiView v) {
+    final fields = v.myBuildings.where((b) => b.type == BuildingType.airfield).toList();
+    if (fields.isEmpty || plan.targetOwner == null || !_blocked(v)) return;
+    final wantsPlane = v.unitCount(UnitType.transportPlane) == 0;
+    final paras = v.unitCount(UnitType.paratrooper);
+    final wants = [
+      if (wantsPlane) UnitType.transportPlane,
+      if (paras < 6) UnitType.paratrooper,
+      if (paras < 6) UnitType.paratrooper,
+    ];
+    for (final type in wants) {
+      if (!ResearchRules.canTrain(s.state, s.playerId, type)) continue;
+      if (_foodAfter(v, type) < 60 || !_upkeepOk(v, type)) continue;
+      for (final f in fields) {
+        if (s.train(f.id, type)) break;
+      }
+    }
+  }
+
+  /// Paratroopers next to (or at) a transport plane with room climb aboard.
+  /// Paratroopers climb aboard a transport plane at or next to them.
+  void load() {
+    final v = AiView(s.state, s.playerId);
+    for (final para in v.unitsOf(UnitType.paratrooper)) {
+      if (s.state.isEmbarked(para.id) || !para.canAct) continue;
+      for (final plane in AiView(s.state, s.playerId).unitsOf(UnitType.transportPlane)) {
+        if (plane.position.manhattanDistance(para.position) > 1) continue;
+        if (s.issue(Embark(s.playerId, para.id, plane.id)).ok) break;
+      }
+    }
+  }
+
+  /// Loaded transport planes drop their paratroopers once the land way is shut.
+  void airlift() {
+    final v = AiView(s.state, s.playerId);
+    for (final plane in v.unitsOf(UnitType.transportPlane)) {
+      var p = _unit(plane.id);
+      if (p == null || !p.canAct) continue;
+      final cargo = NavalRules.cargoOf(s.state, p.id);
+      if (cargo.isEmpty) {
+        if (_homeDistance(p.position) > p.spec.fuel) _goHome(p);
+        continue;
+      }
+      final owner = plan.targetOwner;
+      final blocked = owner != null && _blocked(v);
+      // Wait at the airfield for company, and while the land is open.
+      final atHome = _homeDistance(p.position) == 0;
+      if (!blocked || (atHome && cargo.length < 2 && v.unitCount(UnitType.paratrooper) > cargo.length)) continue;
+      final target = v.attackTargetOf(owner, p.position);
+      if (target == null) continue;
+      final drop = _bestDrop(v, p, target);
+      if (drop == null) {
+        _stage(p, v); // fly on toward the target, always within fuel range
+        continue;
+      }
+      if (drop.$1 != p.position && !s.move(p.id, drop.$1)) continue;
+      for (final passenger in cargo) {
+        final spot = _landingSpots(drop.$1, passenger.spec.dropRange, target).firstOrNull;
+        if (spot == null) break;
+        s.issue(Disembark(s.playerId, passenger.id, spot));
+      }
+      final after = _unit(plane.id);
+      if (after != null && after.canAct) _goHome(after);
+    }
+  }
+
+  /// Free land tiles a passenger can jump to from [from], nearest to [target] first.
+  List<Position> _landingSpots(Position from, int range, Position target) {
+    final spots = <Position>[];
+    for (var dx = -range; dx <= range; dx++) {
+      for (var dy = -range; dy <= range; dy++) {
+        final d = dx.abs() + dy.abs();
+        if (d < 1 || d > range) continue;
+        final l = Position(x: from.x + dx, y: from.y + dy);
+        if (s.state.map.getTile(l).type == TileType.water && !s.state.hasDamAt(l)) continue;
+        if (NavalRules.canLandOn(s.state, s.playerId, l)) spots.add(l);
+      }
+    }
+    spots.sort((a, b) => a.manhattanDistance(target).compareTo(b.manhattanDistance(target)));
+    return spots;
+  }
+
+  /// The tile to fly to and the tile to drop on, when a drop within 3 tiles of
+  /// the target is possible this turn from within fuel range; else null.
+  (Position, Position)? _bestDrop(AiView v, Unit plane, Position target) {
+    (Position, Position)? best;
+    var bestD = 4;
+    PathFinder.reachable(s.state, plane, plane.actionsLeft).forEach((p, _) {
+      if (_homeDistance(p) > plane.spec.fuel || _underFlak(v, p)) return;
+      final spots = _landingSpots(p, 4, target);
+      if (spots.isEmpty) return;
+      final d = spots.first.manhattanDistance(target);
+      if (d < bestD) {
+        bestD = d;
+        best = (p, spots.first);
+      }
+    });
+    return best;
   }
 }

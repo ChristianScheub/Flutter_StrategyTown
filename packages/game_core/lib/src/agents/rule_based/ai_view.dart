@@ -150,7 +150,12 @@ class AiView {
 
   /// Fighting units that belong to the land army (commanders are builders).
   List<Unit> get army => myUnits
-      .where((u) => u.isCombatUnit && u.type != UnitType.commander && !u.isAir && !u.isNaval)
+      .where((u) =>
+          u.isCombatUnit &&
+          u.type != UnitType.commander &&
+          !u.isAir &&
+          !u.isNaval &&
+          !state.isEmbarked(u.id))
       .toList();
 
   /// Armed ships.

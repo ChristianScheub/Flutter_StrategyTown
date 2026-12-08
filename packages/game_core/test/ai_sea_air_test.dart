@@ -139,6 +139,62 @@ void main() {
     });
   });
 
+  group('airlift', () {
+    // The enemy city at (-6, 0) is closed in by a ring of walls at distance 2.
+    GameState walled({required List<Unit> units, required Building field}) {
+      final walls = [
+        for (var dx = -2; dx <= 2; dx++)
+          for (var dy = -2; dy <= 2; dy++)
+            if (dx.abs() == 2 || dy.abs() == 2) building(BuildingType.wall, -6 + dx, dy, 'player'),
+      ];
+      final s = world(units: units, buildings: [field, building(BuildingType.cityCenter, -6, 0, 'player'), ...walls]);
+      // The game must not be over before it starts.
+      return s.copyWith(turn: 30);
+    }
+
+    test('paratroopers board the transport plane at the airfield', () {
+      final field = building(BuildingType.airfield, -14, 0);
+      final plane = unit(UnitType.transportPlane, -14, 0);
+      final para = unit(UnitType.paratrooper, -14, 0);
+      final session = AgentSession(walled(units: [plane, para, unit(UnitType.soldierTroop, -15, 3)], field: field), me);
+      AirModule(session, planOf(session.state), AiMemory()).load();
+      expect(session.state.isEmbarked(para.id), isTrue);
+    });
+
+    test('with the way shut by walls, the plane drops paratroopers next to the city', () {
+      final field = building(BuildingType.airfield, -12, 0);
+      final plane = unit(UnitType.transportPlane, -12, 0);
+      final paras = [for (var i = 0; i < 3; i++) unit(UnitType.paratrooper, -12, 0)];
+      var s = walled(units: [plane, ...paras, unit(UnitType.soldierTroop, -15, 3)], field: field);
+      for (final p in paras) {
+        s = NavalRules.embark(s, me, p.id, plane.id).state;
+      }
+      final session = AgentSession(s, me);
+      final plan = planOf(s);
+      expect(plan.targetOwner, 'player');
+      AirModule(session, plan, AiMemory()).airlift();
+      final landed = session.state.units.where((u) => u.type == UnitType.paratrooper).toList();
+      expect(landed.where((u) => !session.state.isEmbarked(u.id)).length, 3);
+      for (final u in landed) {
+        expect(u.position.manhattanDistance(pos(-6, 0)), lessThanOrEqualTo(4), reason: '${u.position}');
+      }
+      // The plane ends its turn within fuel range, and not above the enemy flak.
+      final after = session.state.units.firstWhere((u) => u.id == plane.id);
+      expect(AirRules.inFuelRange(session.state, after), isTrue);
+    });
+
+    test('with the way open, the paratroopers stay at home', () {
+      final field = building(BuildingType.airfield, -12, 0);
+      final plane = unit(UnitType.transportPlane, -12, 0);
+      final para = unit(UnitType.paratrooper, -12, 0);
+      var s = world(units: [plane, para, unit(UnitType.soldierTroop, -15, 3)], buildings: [field, building(BuildingType.cityCenter, -6, 0, 'player')]);
+      s = NavalRules.embark(s, me, para.id, plane.id).state;
+      final session = AgentSession(s, me);
+      AirModule(session, planOf(s), AiMemory()).airlift();
+      expect(session.state.isEmbarked(para.id), isTrue);
+    });
+  });
+
   group('a whole game', () {
     test('an easy AI that knows everything builds a harbour and an airfield and keeps its aircraft fed with fuel', () {
       TurnOrchestrator.verbose = false;
