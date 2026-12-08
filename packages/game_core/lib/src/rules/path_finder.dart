@@ -230,9 +230,9 @@ class _Context {
   final GameState state;
   Unit unit;
   final Set<int> hostileUnits = {};
-  final Map<int, Building> hostileBuildings = {};
-  final Set<int> dams = {};
-  final Set<int> foreignBuildings = {};
+  Map<int, Building> hostileBuildings = {};
+  Set<int> dams = {};
+  Set<int> foreignBuildings = {};
 
   // What the sets hold depends on the lists of units and buildings, the
   // diplomacy and the map (the same objects as long as nothing changed), and on
@@ -251,7 +251,7 @@ class _Context {
       hit.unit = unit;
       return hit;
     }
-    final ctx = _Context(state, unit);
+    final ctx = _Context(state, unit, hit);
     // My own moves change the list of units but not what blocks me: the
     // remembered reach searches stay right as long as everything is the same.
     if (hit != null &&
@@ -274,19 +274,33 @@ class _Context {
   /// [PathFinder._enclosure].
   Map<(int, int), (int, Set<int>?)> enclosures = {};
 
-  _Context(this.state, this.unit) {
+  _Context(this.state, this.unit, [_Context? previous]) {
+    // One war check per owner, not per unit and building.
+    final war = <String, bool>{};
+    bool atWar(String other) => war[other] ??= DiplomacyRules.atWar(state, unit.ownerID, other);
     for (final u in state.units) {
       // Aircraft only block aircraft, everything else blocks its own layer.
-      if (DiplomacyRules.atWar(state, unit.ownerID, u.ownerID) &&
+      if (atWar(u.ownerID) &&
           !state.isEmbarked(u.id) &&
           u.isAir == unit.isAir) {
         hostileUnits.add(PathFinder._key(u.position.x, u.position.y));
       }
     }
+    // The building sets depend on the buildings, the diplomacy and the owner
+    // only: a move changes none of them, so they are taken over unchanged.
+    if (previous != null &&
+        previous.unit.ownerID == unit.ownerID &&
+        identical(previous.state.buildings, state.buildings) &&
+        identical(previous.state.diplomacy, state.diplomacy)) {
+      hostileBuildings = previous.hostileBuildings;
+      dams = previous.dams;
+      foreignBuildings = previous.foreignBuildings;
+      return;
+    }
     for (final b in state.buildings) {
       if (b.ownerID == unit.ownerID) {
         // own
-      } else if (DiplomacyRules.atWar(state, unit.ownerID, b.ownerID)) {
+      } else if (atWar(b.ownerID)) {
         hostileBuildings[PathFinder._key(b.position.x, b.position.y)] = b;
       } else {
         // At peace, in a pact or allied: its walls and buildings still keep me out.
