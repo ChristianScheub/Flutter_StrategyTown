@@ -1,0 +1,127 @@
+import 'dart:io';
+
+import 'package:game_core/game_core.dart';
+import 'package:game_core/src/agents/rule_based/ai_view.dart';
+import 'package:riverpod/riverpod.dart';
+
+/// Plays one game between AI levels and prints a timeline to study it: every
+/// change of diplomacy, every city that changes hands, eliminations, and every
+/// [--every] rounds a line per player (phase, doctrine, cities, army, losses
+/// so far and what killed them: units or towers).
+///
+///   dart run tool/ai_duel.dart --seed 3 --players 3 --distance medium
+///       --levels mediumNext,medium,medium [--turns 600] [--every 20] [--attacks]
+///
+/// `--attacks` also prints every round's number of attacks per player.
+void main(List<String> args) {
+  String opt(String name, String fallback) {
+    final i = args.indexOf('--$name');
+    return i >= 0 && i + 1 < args.length ? args[i + 1] : fallback;
+  }
+
+  final seed = int.parse(opt('seed', '1'));
+  final players = int.parse(opt('players', '2'));
+  final turns = int.parse(opt('turns', '600'));
+  final every = int.parse(opt('every', '20'));
+  final distance = StartDistance.values.firstWhere((d) => d.name == opt('distance', 'medium'));
+  final levels = opt('levels', 'medium').split(',');
+
+  TurnOrchestrator.verbose = false;
+  GameEventLog.enabled = true;
+  GameEventLog.echo = false;
+  GameEventLog.includeMoves = false;
+  GameRng.seed(seed);
+  final c = ProviderContainer();
+  c.read(initGameForGuiServiceProvider).initAITestGame(aiPlayerCount: players, distance: distance);
+  final notifier = c.read(gameStateProvider.notifier);
+  final ctl = c.read(gameControllerProvider);
+  final ids = c.read(gameStateProvider).playerManager.playerIds.toList();
+  String short(String id) => id.replaceFirst('ai_player_', '#');
+  final levelOf = <String, String>{};
+  for (var i = 0; i < ids.length; i++) {
+    final name = levels[i < levels.length ? i : levels.length - 1];
+    final level = AiDifficulty.byName(name) ?? AiDifficulty.easy;
+    levelOf[ids[i]] = name;
+    notifier.setAiPlayerProfile(ids[i], level.profile);
+    if (!level.profile.handicap.isNone) {
+      notifier.updateState(AiHandicap.applyAtStart(c.read(gameStateProvider), ids[i], level.profile.handicap));
+    }
+  }
+  print('seed $seed, $players players, ${distance.name}: '
+      '${ids.map((id) => '${short(id)}=${levelOf[id]}').join(' ')}');
+
+  final lostToUnits = {for (final id in ids) id: 0};
+  final lostToTowers = {for (final id in ids) id: 0};
+  final kills = {for (final id in ids) id: 0};
+  final citiesTaken = {for (final id in ids) id: 0};
+  var seen = 0;
+  var lastRelations = <String, String>{};
+  final killed = RegExp(r'KILLED (\w+) \(.*?\) of (\S+) \(by (.*)\)');
+  final captured = RegExp(r'CAPTURED cityCenter (\(.*?\)) (\S+) -> (\S+)');
+
+  for (var turn = 0; turn < turns; turn++) {
+    var s = c.read(gameStateProvider);
+    if (s.isGameOver) break;
+    final before = s.activePlayerIds.toSet();
+    final mark = GameEventLog.entries.length;
+    ctl.endTurn();
+    s = c.read(gameStateProvider);
+    final attacks = <String, int>{};
+    for (final e in GameEventLog.entries.skip(seen < mark ? mark : seen)) {
+      final k = killed.firstMatch(e);
+      if (k != null && ids.contains(k.group(2))) {
+        final civil = const {'settler', 'farmer', 'lumberjack', 'miner', 'architect'}.contains(k.group(1));
+        if (civil) continue;
+        final by = k.group(3)!;
+        if (by.startsWith('tower') || by.startsWith('fortress') || by.startsWith('flak')) {
+          lostToTowers[k.group(2)!] = lostToTowers[k.group(2)!]! + 1;
+          final owner = by.split(' ')[1];
+          if (kills.containsKey(owner)) kills[owner] = kills[owner]! + 1;
+        } else {
+          lostToUnits[k.group(2)!] = lostToUnits[k.group(2)!]! + 1;
+          if (kills.containsKey(by)) kills[by] = kills[by]! + 1;
+        }
+      }
+      final cap = captured.firstMatch(e);
+      if (cap != null) {
+        if (citiesTaken.containsKey(cap.group(3))) citiesTaken[cap.group(3)!] = citiesTaken[cap.group(3)!]! + 1;
+        print('  t${s.turn} city ${cap.group(1)} ${short(cap.group(2)!)} -> ${short(cap.group(3)!)}');
+      }
+      if (args.contains('--attacks') && e.contains(' attack ')) {
+        final who = e.split(' ')[2];
+        attacks[who] = (attacks[who] ?? 0) + 1;
+      }
+    }
+    seen = GameEventLog.entries.length;
+    if (attacks.isNotEmpty) print('  t${s.turn} attacks ${attacks.entries.map((e) => '${short(e.key)}:${e.value}').join(' ')}');
+    final relations = {
+      for (final e in s.diplomacy.relations.entries) e.key: e.value.status.name,
+    };
+    for (final e in relations.entries) {
+      if (lastRelations[e.key] != e.value) {
+        print('  t${s.turn} ${e.key.split('|').map(short).join('-')} ${lastRelations[e.key] ?? 'peace'} -> ${e.value}');
+      }
+    }
+    lastRelations = relations;
+    for (final id in before.difference(s.activePlayerIds.toSet())) {
+      print('  t${s.turn} ${short(id)} (${levelOf[id]}) is out');
+    }
+    if (s.turn % every == 0) {
+      final phases = notifier.aiPhases;
+      final doctrines = notifier.aiDoctrines;
+      for (final id in s.activePlayerIds) {
+        final army = s.units.where((u) => u.ownerID == id && u.isCombatUnit && u.type != UnitType.commander).toList();
+        final strength = army.fold(0.0, (a, u) => a + AiView.strengthOf(u));
+        final cities = s.buildings.where((b) => b.ownerID == id && b.type == BuildingType.cityCenter).length;
+        final towers = s.buildings.where((b) => b.ownerID == id && b.type == BuildingType.defensiveTower).length;
+        print('  t${s.turn} ${short(id)} ${levelOf[id]} [${phases[id]}/${doctrines[id] ?? '-'}] cities $cities '
+            'army ${army.length} (str ${strength.round()}) towers $towers techs ${s.researchOf(id).completed.length} '
+            'kills ${kills[id]} lost ${lostToUnits[id]}+${lostToTowers[id]}(towers) cities taken ${citiesTaken[id]}');
+      }
+    }
+  }
+  final end = c.read(gameStateProvider);
+  final winners = end.isGameOver ? end.winnerIds : const <String>[];
+  print('end t${end.turn}: ${winners.isEmpty ? 'no winner' : winners.map((w) => '${short(w)} (${levelOf[w]})').join(' + ')}');
+  exit(0);
+}

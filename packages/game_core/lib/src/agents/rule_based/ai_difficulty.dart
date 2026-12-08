@@ -15,6 +15,10 @@ enum AiDifficulty {
   /// one tile more sight. (More changes to its play may follow.)
   medium('Medium', 'Like Easy, with a head start (two settlers, double start resources, one tile more sight), smarter diplomacy, and it plays a doctrine: rusher, turtle, boomer, sky and sea or raider.', true),
 
+  /// Medium with the improved logic, for comparing it with [medium] in
+  /// tournaments before it replaces it. Not offered to the player.
+  mediumNext('Medium (next)', 'Medium with improved strategy and tactics.', false),
+
   /// A neural network makes its big decisions (doctrine, target, research,
   /// unit mix, diplomacy); the rule AI carries them out. Offered once a
   /// trained network is built in.
@@ -39,6 +43,7 @@ enum AiDifficulty {
             researches: true, diplomacy: DiplomacyLevel.smart, neural: true),
         AiDifficulty.medium => AiProfile.balanced
             .copyWith(researches: true, handicap: mediumHandicap, diplomacy: DiplomacyLevel.smart, doctrines: true),
+        AiDifficulty.mediumNext => AiDifficulty.medium.profile.copyWith(advanced: true),
         _ => AiProfile.balanced.copyWith(researches: true),
       };
 
@@ -55,6 +60,8 @@ enum AiDifficulty {
   /// The level whose profile matches [profile] (used to show the current one).
   static AiDifficulty of(AiProfile profile) => profile.neural
       ? AiDifficulty.hard
+      : profile.advanced
+      ? AiDifficulty.mediumNext
       : !profile.handicap.isNone
       ? AiDifficulty.medium
       : (profile.researches ? AiDifficulty.easy : AiDifficulty.veryEasy);

@@ -102,6 +102,10 @@ class AiProfile {
   /// it sees and changes it when the game turns.
   final bool doctrines;
 
+  /// Whether it plays with the improved strategic and tactical logic
+  /// (threat-aware targets, better attack timing, focused fire and so on).
+  final bool advanced;
+
   const AiProfile({
     required this.aggressiveness,
     required this.caution,
@@ -110,6 +114,7 @@ class AiProfile {
     this.diplomacy = DiplomacyLevel.basic,
     this.neural = false,
     this.doctrines = false,
+    this.advanced = false,
   });
 
   AiProfile copyWith(
@@ -119,7 +124,8 @@ class AiProfile {
           AiHandicap? handicap,
           DiplomacyLevel? diplomacy,
           bool? neural,
-          bool? doctrines}) =>
+          bool? doctrines,
+          bool? advanced}) =>
       AiProfile(
         aggressiveness: aggressiveness ?? this.aggressiveness,
         caution: caution ?? this.caution,
@@ -128,6 +134,7 @@ class AiProfile {
         diplomacy: diplomacy ?? this.diplomacy,
         neural: neural ?? this.neural,
         doctrines: doctrines ?? this.doctrines,
+        advanced: advanced ?? this.advanced,
       );
 
   /// Knob settings (how early and how hard it attacks, how careful it is).
