@@ -95,7 +95,8 @@ jobs:
           APK=flutter_app/build/app/outputs/flutter-apk/app-release.apk
           APKSIGNER=$(find "${ANDROID_HOME:-$ANDROID_SDK_ROOT}/build-tools" -name apksigner -type f | sort -V | tail -1)
           echo "apksigner: $APKSIGNER"
-          # exits non-zero if the APK is not properly signed
+          # fails the step if the APK is not properly signed
+          set -o pipefail
           "$APKSIGNER" verify --verbose --print-certs "$APK" 2>&1 | grep -vi "^WARNING"
           cp "$APK" "StrategyTown-${VERSION_LABEL}.apk"
           echo "### Android APK" >> "$GITHUB_STEP_SUMMARY"
