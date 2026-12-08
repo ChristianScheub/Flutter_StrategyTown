@@ -45,6 +45,22 @@ class DiplomacyModule {
 
   bool _traitor(String id) => s.state.diplomacy.traitors.contains(id);
 
+  /// The players who are neither me nor allied with me and still in the game.
+  List<String> _outsiders() => [
+        for (final id in s.state.activePlayerIds)
+          if (id != me && !s.state.diplomacy.alliesOf(me).contains(id)) id,
+      ];
+
+  /// Whether the AI means to beat [id]: the last one standing against it, or
+  /// its chosen target while it is clearly the stronger.
+  bool _wantsWarWith(String id) {
+    final theirs = _strengthOf(id);
+    if (_mine < 1.2 * theirs) return false;
+    final outsiders = _outsiders();
+    if (outsiders.length == 1 && outsiders.first == id) return true;
+    return s.state.turn >= 40 && (id == _planTarget() || id == _targetFromBoredom());
+  }
+
   /// Whether [a] and [b] have an enemy in common.
   bool _sharedEnemy(String a, String b) => _warWith(a).intersection(_warWith(b)).isNotEmpty;
 
@@ -53,9 +69,10 @@ class DiplomacyModule {
   void run() {
     _answer();
     _makePeace();
-    if (_full) _offerPactsAndAlliances();
     if (_smart) _betrayIfWinning();
+    // War before pacts: whoever it wants to fight is not offered a pact.
     _declareWar();
+    if (_full) _offerPactsAndAlliances();
   }
 
   // ---- answering --------------------------------------------------------------------
@@ -79,12 +96,15 @@ class DiplomacyModule {
         return mine < 1.1 * theirs;
       case ProposalKind.pact:
         if (!_full || _traitor(other)) return false;
+        // A pact would only keep me from winning.
+        if (_wantsWarWith(other)) return false;
         // Not with the one it is about to attack (checked in _declareWar), and
         // not from a much weaker neighbour it could simply take.
         if (_smart && theirs < 0.5 * mine && profile.aggressiveness > 0.5) return false;
         return true;
       case ProposalKind.alliance:
         if (!_full || _traitor(other)) return false;
+        if (_wantsWarWith(other)) return false;
         if (_sharedEnemy(me, other)) return true;
         // Without a common enemy: only with someone clearly stronger.
         return theirs > 1.2 * mine;
@@ -123,7 +143,7 @@ class DiplomacyModule {
     others.sort((a, b) => distance(a).compareTo(distance(b)));
 
     // Alliance with someone who fights my enemy too.
-    for (final id in others) {
+    for (final id in others.where((id) => !_wantsWarWith(id))) {
       final status = state.diplomacy.status(me, id);
       if (status != DiplomaticStatus.peace && status != DiplomaticStatus.pact) continue;
       if (_sharedEnemy(me, id) && (!_smart || _strengthOf(id) >= 0.6 * _mine)) {
@@ -134,7 +154,7 @@ class DiplomacyModule {
     // no pact yet and I am busy at war elsewhere or wary.
     if (hasPact || openOffers >= 2) return;
     final busy = _warWith(me).isNotEmpty;
-    for (final id in others) {
+    for (final id in others.where((id) => !_wantsWarWith(id))) {
       if (state.diplomacy.status(me, id) != DiplomaticStatus.peace) continue;
       final strong = _strengthOf(id) >= 0.8 * _mine;
       if (!(busy || strong) || !strong && !busy) continue;

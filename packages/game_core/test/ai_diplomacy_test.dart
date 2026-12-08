@@ -142,6 +142,32 @@ void main() {
     });
   });
 
+  group('winning', () {
+    // Only a and b are left; a is clearly stronger.
+    GameState duel() {
+      var s = world(soldiers: {'a': 30, 'b': 10}, turn: 60);
+      return s.copyWith(
+          buildings: s.buildings.where((b) => b.ownerID == 'a' || b.ownerID == 'b').toList(),
+          units: s.units.where((u) => u.ownerID == 'a' || u.ownerID == 'b').toList());
+    }
+
+    test('the stronger of the last two neither accepts nor offers a pact', () {
+      var s = step(duel(), const Propose('b', 'a', ProposalKind.pact));
+      s = play(s, full);
+      expect(DiplomacyRules.statusOf(s, 'a', 'b'), isNot(DiplomaticStatus.pact));
+      final fresh = play(duel(), full);
+      expect(fresh.diplomacy.proposals.where((p) => p.from == 'a' && p.kind != ProposalKind.peace), isEmpty);
+    });
+
+    test('the weaker of the last two may still ask the stronger for a pact', () {
+      var s = duel();
+      final session = AgentSession(s, 'b');
+      DiplomacyModule(session, AiMemory(), full).run();
+      // b is weaker: it is not about to attack and a pact is a fair try.
+      expect(session.state.diplomacy.proposals.any((p) => p.from == 'b' && p.kind == ProposalKind.pact), isTrue);
+    });
+  });
+
   group('betrayal', () {
     // a and b are allied; c is out of the game; d is nearly beaten.
     GameState alliedWorld(int since) {
