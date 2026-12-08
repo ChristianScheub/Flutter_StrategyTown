@@ -5,6 +5,7 @@ import '../../models/resource/resource.dart';
 import '../../rules/research_rules.dart';
 import '../agent_session.dart';
 import 'ai_plan.dart';
+import 'ai_profile.dart';
 import 'ai_threat.dart';
 import 'ai_view.dart';
 
@@ -46,6 +47,7 @@ class UpgradeModule {
 
   void run() {
     _economy();
+    if (plan.advanced && AiExperiment.on('richTowers')) _richTowers();
     _defence();
     _repairWalls();
   }
@@ -102,6 +104,41 @@ class UpgradeModule {
       if (leaves && plan.canSpend(fresh, cost) && s.upgrade(b.id)) done++;
     }
   }
+
+  /// Improved logic: a tower gains about 30% damage per level (and a second
+  /// and third shot at levels 8 and 15) while its price grows by a quarter, so
+  /// once the stores are full the surplus goes into towers without the usual
+  /// level cap: those next to the library first, then those of the cities
+  /// nearest a rival. Only what costs less than [richShare] of the stores.
+  void _richTowers() {
+    var v = AiView(s.state, s.playerId);
+    final library = v.myBuildings.where((b) => b.type == BuildingType.library).firstOrNull;
+    final towers = v.myBuildings.where((b) => b.type == BuildingType.defensiveTower || b.type == BuildingType.fortress).toList();
+    if (towers.isEmpty) return;
+    double rank(Building t) {
+      if (library != null && t.position.manhattanDistance(library.position) <= 2) return -1000.0 + t.level;
+      final city = v.nearestCity(t.position);
+      return (city == null ? 50 : v.citySafety(city)).toDouble() + t.level;
+    }
+
+    towers.sort((a, b) => rank(a).compareTo(rank(b)));
+    var done = 0;
+    for (final t in towers) {
+      if (done >= _richPerTurn) break;
+      final current = s.state.buildings.where((x) => x.id == t.id).firstOrNull;
+      if (current == null) continue;
+      final cost = ResearchRules.upgradeCost(s.state, s.playerId, current);
+      if (!cost.entries.every((e) => e.value <= richShare * v.amount(e.key))) continue;
+      if (s.upgrade(current.id)) {
+        done++;
+        v = AiView(s.state, s.playerId);
+      }
+    }
+  }
+
+  /// The share of each store a tower upgrade may cost to count as surplus.
+  static const double richShare = 0.01;
+  static const int _richPerTurn = 6;
 
   void _repairWalls() {
     var repaired = 0;

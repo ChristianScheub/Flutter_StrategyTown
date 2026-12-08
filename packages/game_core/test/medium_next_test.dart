@@ -8,6 +8,7 @@ import 'package:game_core/src/agents/rule_based/military_module.dart';
 import 'package:game_core/src/agents/rule_based/research_module.dart';
 import 'package:game_core/src/agents/rule_based/tactics.dart';
 import 'package:game_core/src/agents/rule_based/trade_module.dart';
+import 'package:game_core/src/agents/rule_based/upgrade_module.dart';
 import 'package:game_core/src/models/game/player_manager.dart';
 import 'package:test/test.dart';
 
@@ -231,6 +232,24 @@ void main() {
       final session = AgentSession(s, me);
       DefenceModule(session, AiMemory(), planOf(s, AiDifficulty.mediumNext)).run();
       expect(session.state.buildings.where((b) => b.type == BuildingType.wall && b.position == pos(-3, -2)), hasLength(1));
+    });
+
+    test('with full stores the towers by the library grow past the usual level cap', () {
+      final tower = (Building.create(BuildingType.defensiveTower, pos(-3, -5), ownerID: me) as DefensiveTower)
+          .copyWith(level: 9);
+      var s = world(buildings: [Building.create(BuildingType.library, pos(-3, -3), ownerID: me), tower]);
+      var res = s.getPlayerResources(me);
+      for (final t in ResourceType.values) {
+        res = res.add(t, 10000000);
+      }
+      s = s.updatePlayerResources(me, res);
+      int level(GameState st) => st.buildings.firstWhere((b) => b.id == tower.id).level;
+      final session = AgentSession(s, me);
+      UpgradeModule(session, planOf(s, AiDifficulty.mediumNext)).run();
+      expect(level(session.state), greaterThan(9));
+      final old = AgentSession(s, me);
+      UpgradeModule(old, planOf(s, AiDifficulty.medium)).run();
+      expect(level(old.state), 9);
     });
 
     test('the campaign goes for the enemy library rather than a nearer city', () {
