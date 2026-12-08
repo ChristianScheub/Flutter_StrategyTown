@@ -3,6 +3,7 @@ import '../../models/game/game_state.dart';
 import '../../models/map/position.dart';
 import '../../models/map/tile.dart';
 import '../../models/units/unit.dart';
+import '../../rules/path_finder.dart';
 
 /// Map queries for the AI. Movement in this game is a hop: a unit can go to
 /// any walkable tile within its remaining action points (Manhattan distance),
@@ -51,42 +52,65 @@ class MapScan {
     return false;
   }
 
-  /// The reachable tile that gets [unit] closest to [target], or null if no
-  /// reachable tile is closer than where it stands. [reserve] action points
-  /// are kept back (e.g. for building or attacking after the move).
+  /// A tile for [unit] to stop on this turn on its way to [target]: follows the
+  /// shortest route as far as the action points allow ([reserve] points are
+  /// kept back). If there is no complete route (e.g. the target is behind a
+  /// lake), it falls back to the reachable tile closest to the target.
+  /// Returns null if the unit cannot get any closer.
   Position? stepToward(Unit unit, Position target, {int reserve = 0}) {
     final budget = unit.actionsLeft - reserve;
     if (budget <= 0) return null;
-    final here = unit.position.manhattanDistance(target);
-    Position? best;
-    var bestD = here;
-    var bestSteps = 1 << 30;
-    for (var d = 1; d <= budget; d++) {
-      for (final p in ring(unit.position, d)) {
-        if (!tile(p).isWalkable || blockedFor(unit, p)) continue;
-        final dist = p.manhattanDistance(target);
-        if (dist < bestD || (dist == bestD && d < bestSteps && best != null)) {
-          best = p;
-          bestD = dist;
-          bestSteps = d;
-        }
-      }
+    final route = PathFinder.path(state, unit, target);
+    if (route != null) {
+      if (route.isEmpty) return null;
+      return route[(budget < route.length ? budget : route.length) - 1];
     }
+    final reach = PathFinder.reachable(state, unit, budget);
+    Position? best;
+    var bestD = unit.position.manhattanDistance(target);
+    reach.forEach((p, cost) {
+      if (cost == 0) return;
+      final d = p.manhattanDistance(target);
+      if (d < bestD) {
+        bestD = d;
+        best = p;
+      }
+    });
     return best;
   }
 
   /// A tile within [range] of [target] that [unit] can reach while keeping
-  /// [reserve] action points, or null. Prefers the one needing the fewest steps.
+  /// [reserve] action points, or null. Prefers the cheapest to reach.
   Position? tileToAttackFrom(Unit unit, Position target, int range, {int reserve = 1}) {
-    final budget = unit.actionsLeft - reserve;
     if (unit.position.manhattanDistance(target) <= range) return unit.position;
-    for (var d = 1; d <= budget; d++) {
-      for (final p in ring(unit.position, d)) {
-        if (p.manhattanDistance(target) <= range &&
-            tile(p).isWalkable &&
-            !blockedFor(unit, p)) {
+    final budget = unit.actionsLeft - reserve;
+    if (budget <= 0) return null;
+    Position? best;
+    var bestCost = 1 << 30;
+    PathFinder.reachable(state, unit, budget).forEach((p, cost) {
+      if (cost == 0 || cost >= bestCost) return;
+      if (p.manhattanDistance(target) <= range) {
+        best = p;
+        bestCost = cost;
+      }
+    });
+    return best;
+  }
+
+  /// Like [nearest] around [origin], but only returns tiles that [unit] can
+  /// actually walk to (checks a few candidates, so this stays cheap).
+  Position? nearestReachable(Unit unit, Position origin, int maxRadius,
+      bool Function(Tile) test,
+      {int minRadius = 0}) {
+    var tested = 0;
+    for (var d = minRadius; d <= maxRadius; d++) {
+      for (final p in ring(origin, d)) {
+        if (!test(tile(p))) continue;
+        if (p == unit.position ||
+            PathFinder.path(state, unit, p, maxNodes: 1500) != null) {
           return p;
         }
+        if (++tested >= 6) return null;
       }
     }
     return null;

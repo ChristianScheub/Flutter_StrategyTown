@@ -84,7 +84,8 @@ class MilitaryModule {
     final scan = MapScan(s.state);
     final city = v.nearestCity(unit.position);
     if (city == null) return;
-    final site = scan.nearest(
+    final site = scan.nearestReachable(
+        unit,
         city.position,
         6,
         (t) => t.canBuildOn && !scan.hostileUnitAt(t.position, s.playerId),

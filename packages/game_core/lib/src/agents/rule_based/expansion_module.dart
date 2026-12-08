@@ -3,6 +3,7 @@ import '../../models/map/position.dart';
 import '../../models/map/tile.dart';
 import '../../models/resource/resource.dart';
 import '../../models/units/unit.dart';
+import '../../rules/path_finder.dart';
 import '../agent_session.dart';
 import 'ai_memory.dart';
 import 'ai_view.dart';
@@ -44,7 +45,8 @@ class ExpansionModule {
       s.foundCity(unit.id);
       return;
     }
-    final spot = scan.nearest(unit.position, 10, (t) => t.canBuildOn && _farFromEnemyCities(t.position, AiView(s.state, s.playerId)));
+    final spot = scan.nearestReachable(unit, unit.position, 10,
+        (t) => t.canBuildOn && _farFromEnemyCities(t.position, AiView(s.state, s.playerId)));
     if (spot != null) {
       final step = scan.stepToward(unit, spot);
       if (step != null) s.move(unit.id, step);
@@ -86,24 +88,22 @@ class ExpansionModule {
   Position? _bestSite(Unit unit, AiView v, MapScan scan) {
     final home = v.nearestCity(unit.position);
     if (home == null) return null;
-    Position? best;
-    var bestScore = -1e9;
     for (final radius in const [(6, 14), (15, 24)]) {
+      final scored = <(double, Position)>[];
       for (var d = radius.$1; d <= radius.$2; d += 1) {
         for (final p in scan.ring(home.position, d)) {
           if ((p.x + p.y) % 2 != 0) continue; // sample every other tile
-          final t = scan.tile(p);
-          if (!_siteOk(t, v)) continue;
-          final score = _score(p, unit, v, scan);
-          if (score > bestScore) {
-            bestScore = score;
-            best = p;
-          }
+          if (!_siteOk(scan.tile(p), v)) continue;
+          scored.add((_score(p, unit, v, scan), p));
         }
       }
-      if (best != null) return best;
+      scored.sort((a, b) => b.$1.compareTo(a.$1));
+      // Only settle where the settler can actually walk: check the best few.
+      for (final c in scored.take(6)) {
+        if (PathFinder.path(s.state, unit, c.$2, maxNodes: 3000) != null) return c.$2;
+      }
     }
-    return best;
+    return null;
   }
 
   double _score(Position p, Unit unit, AiView v, MapScan scan) {

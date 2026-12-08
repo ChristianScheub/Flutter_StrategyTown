@@ -2,28 +2,26 @@ import '../../models/buildings/building.dart';
 import '../../models/map/position.dart';
 import '../../models/units/unit.dart';
 import '../../models/units/unit_abilities.dart';
+import '../../rules/path_finder.dart';
 import '../agent_session.dart';
-import 'map_scan.dart';
 
 /// Walks a builder to a site and builds there. Building needs action points
 /// on the target tile, so the helper only builds when the unit can afford the
-/// walk and the build in one turn; otherwise it moves closer.
+/// walk and the build in one turn; otherwise it walks as far as it can.
 class BuildHelper {
   /// Returns true if the building was placed this turn.
   static bool goAndBuild(
       AgentSession session, Unit unit, BuildingType type, Position site) {
     if (unit is! BuilderUnit) return false;
     final cost = (unit as BuilderUnit).getBuildActionCost(type);
-    final dist = unit.position.manhattanDistance(site);
-    if (dist == 0) return session.build(unit.id, type);
-    if (dist + cost <= unit.actionsLeft) {
-      if (session.move(unit.id, site)) {
-        return session.build(unit.id, type);
-      }
-      return false;
+    final route = PathFinder.path(session.state, unit, site);
+    if (route == null) return false;
+    if (route.isEmpty) return session.build(unit.id, type);
+    if (route.length + cost <= unit.actionsLeft) {
+      return session.move(unit.id, site) && session.build(unit.id, type);
     }
-    final step = MapScan(session.state).stepToward(unit, site);
-    if (step != null) session.move(unit.id, step);
+    final steps = route.length < unit.actionsLeft ? route.length : unit.actionsLeft;
+    if (steps > 0) session.move(unit.id, route[steps - 1]);
     return false;
   }
 }

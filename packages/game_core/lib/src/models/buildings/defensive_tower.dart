@@ -85,7 +85,7 @@ class DefensiveTower extends Building implements DefensiveStructure {
   int get garrisonCapacity => 2; // Fester Wert für Türme
 
   @override
-  int get attackRange => 3; // Fester Wert für Türme
+  int get attackRange => 5; // Fixed tower range
 
   @override
   int get attackValue => (baseAttackValue * (1 + (level - 1) * 0.3)).round(); // +30% pro Level

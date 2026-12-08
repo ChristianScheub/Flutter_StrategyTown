@@ -109,16 +109,16 @@ class EconomyModule {
 
     switch (type) {
       case BuildingType.farm:
-        return scan.nearest(city.position, 9,
+        return scan.nearestReachable(unit, city.position, 9,
             (t) => t.canBuildFarm() && t.resourceType == null && free(t),
             minRadius: 2);
       case BuildingType.lumberCamp:
-        return scan.nearest(city.position, 14, (t) => t.canBuildLumberCamp() && free(t));
+        return scan.nearestReachable(unit, city.position, 14, (t) => t.canBuildLumberCamp() && free(t));
       default:
         final preferred = v.scarceMineral;
-        return scan.nearest(city.position, 14,
+        return scan.nearestReachable(unit, city.position, 14,
                 (t) => t.canBuildMine() && t.resourceType == preferred && free(t)) ??
-            scan.nearest(city.position, 14, (t) => t.canBuildMine() && free(t));
+            scan.nearestReachable(unit, city.position, 14, (t) => t.canBuildMine() && free(t));
     }
   }
 
@@ -131,7 +131,8 @@ class EconomyModule {
       _ => v.scarceMineral,
     };
     final scan = MapScan(s.state);
-    final target = scan.nearest(
+    final target = scan.nearestReachable(
+        unit,
         unit.position,
         12,
         (t) =>

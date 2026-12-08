@@ -18,6 +18,7 @@ enum ActionError {
   nothingToRepair,
   nothingToAttack,
   occupied,
+  noPath,
 }
 
 /// Outcome of applying a rule to a [GameState].
