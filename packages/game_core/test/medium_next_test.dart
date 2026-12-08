@@ -234,22 +234,29 @@ void main() {
       expect(session.state.buildings.where((b) => b.type == BuildingType.wall && b.position == pos(-3, -2)), hasLength(1));
     });
 
-    test('with full stores the towers by the library grow past the usual level cap', () {
+    test('with full stores the towers and walls by the library grow past the usual level cap', () {
       final tower = (Building.create(BuildingType.defensiveTower, pos(-3, -5), ownerID: me) as DefensiveTower)
           .copyWith(level: 9);
-      var s = world(buildings: [Building.create(BuildingType.library, pos(-3, -3), ownerID: me), tower]);
+      var s = world(buildings: [
+        Building.create(BuildingType.library, pos(-3, -3), ownerID: me),
+        tower,
+        Building.create(BuildingType.wall, pos(-3, -2), ownerID: me),
+      ]);
       var res = s.getPlayerResources(me);
       for (final t in ResourceType.values) {
         res = res.add(t, 10000000);
       }
       s = s.updatePlayerResources(me, res);
       int level(GameState st) => st.buildings.firstWhere((b) => b.id == tower.id).level;
+      int wallLevel(GameState st) => st.buildings.firstWhere((b) => b.type == BuildingType.wall).level;
       final session = AgentSession(s, me);
       UpgradeModule(session, planOf(s, AiDifficulty.mediumNext)).run();
       expect(level(session.state), greaterThan(9));
+      expect(wallLevel(session.state), greaterThan(1));
       final old = AgentSession(s, me);
       UpgradeModule(old, planOf(s, AiDifficulty.medium)).run();
       expect(level(old.state), 9);
+      expect(wallLevel(old.state), 1);
     });
 
     test('the campaign goes for the enemy library rather than a nearer city', () {

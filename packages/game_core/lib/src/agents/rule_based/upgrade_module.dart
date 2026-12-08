@@ -107,13 +107,21 @@ class UpgradeModule {
 
   /// Improved logic: a tower gains about 30% damage per level (and a second
   /// and third shot at levels 8 and 15) while its price grows by a quarter, so
-  /// once the stores are full the surplus goes into towers without the usual
-  /// level cap: those next to the library first, then those of the cities
-  /// nearest a rival. Only what costs less than [richShare] of the stores.
+  /// once the stores are full the surplus goes into towers (and walls) without
+  /// the usual level cap: those next to the library first, then those of the
+  /// cities nearest a rival. Only what costs less than [richShare] of the stores.
   void _richTowers() {
     var v = AiView(s.state, s.playerId);
     final library = v.myBuildings.where((b) => b.type == BuildingType.library).firstOrNull;
-    final towers = v.myBuildings.where((b) => b.type == BuildingType.defensiveTower || b.type == BuildingType.fortress).toList();
+    // Walls gain a fifth of their health per level for 15% more cost: the
+    // ring around the library and the walls of exposed cities grow with them.
+    final walls = AiExperiment.on('richWalls');
+    final towers = v.myBuildings
+        .where((b) =>
+            b.type == BuildingType.defensiveTower ||
+            b.type == BuildingType.fortress ||
+            (walls && b.type == BuildingType.wall))
+        .toList();
     if (towers.isEmpty) return;
     double rank(Building t) {
       if (library != null && t.position.manhattanDistance(library.position) <= 2) return -1000.0 + t.level;
@@ -138,7 +146,7 @@ class UpgradeModule {
 
   /// The share of each store a tower upgrade may cost to count as surplus.
   static const double richShare = 0.01;
-  static const int _richPerTurn = 6;
+  static const int _richPerTurn = 8;
 
   void _repairWalls() {
     var repaired = 0;
