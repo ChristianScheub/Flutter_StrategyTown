@@ -7,7 +7,7 @@ import 'package:test/test.dart';
 Position pos(int x, int y) => Position(x: x, y: y);
 
 GameState world({List<Unit> units = const [], List<Building> buildings = const []}) =>
-    GameState.empty().copyWith(units: units, buildings: buildings);
+    GameState.empty().copyWith(units: units, buildings: buildings).withEveryoneAtWar();
 
 Unit unit(UnitType t, Position p, String owner) =>
     UnitFactory.createUnit(t, p, ownerID: owner);

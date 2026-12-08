@@ -57,6 +57,24 @@ enum ActionError {
   noPath,
   gameOver,
   eliminated,
+
+  /// A diplomatic step the current relation does not allow.
+  diplomacyInvalid,
+
+  /// War cannot be declared yet after a peace treaty.
+  peaceLock,
+
+  /// An alliance cannot be left in its first rounds.
+  allianceLocked,
+
+  /// An alliance would have more than three members.
+  groupTooBig,
+
+  /// There is no such open proposal.
+  noProposal,
+
+  /// The same proposal is already open.
+  alreadyProposed,
 }
 
 /// Outcome of applying a rule to a [GameState].

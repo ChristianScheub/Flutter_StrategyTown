@@ -18,7 +18,7 @@ GameState world({List<Unit> units = const [], List<Building> buildings = const [
       map = map.withTile(Tile(position: pos(x, y), type: x >= 1 ? TileType.water : TileType.grass));
     }
   }
-  var s = GameState.empty().copyWith(
+  var s = GameState.empty().withEveryoneAtWar().copyWith(
     map: map,
     units: units,
     // Every player keeps a city far away, so the game is not over.

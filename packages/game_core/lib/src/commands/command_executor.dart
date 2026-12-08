@@ -53,5 +53,9 @@ ActionResult _apply(GameState state, GameCommand command) {
       TradeRules.exchange(state, c.playerId, c.marketId, c.from, c.to, c.amount),
     StartResearch c =>
       ResearchRules.startResearch(state, c.playerId, c.universityId, c.techId),
+    DeclareWar c => DiplomacyRules.declareWar(state, c.playerId, c.other),
+    Propose c => DiplomacyRules.propose(state, c.playerId, c.other, c.kind),
+    Respond c => DiplomacyRules.respond(state, c.playerId, c.from, c.accept),
+    LeaveAlliance c => DiplomacyRules.leaveAlliance(state, c.playerId),
   };
 }

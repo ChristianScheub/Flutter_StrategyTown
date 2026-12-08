@@ -3,6 +3,7 @@ import '../../models/game/game_state.dart';
 import '../../models/map/position.dart';
 import '../../models/map/tile.dart';
 import '../../models/units/unit.dart';
+import '../../rules/diplomacy_rules.dart';
 import '../../rules/path_finder.dart';
 
 /// Map queries for the AI. Movement in this game is a hop: a unit can go to
@@ -55,15 +56,15 @@ class MapScan {
     return null;
   }
 
-  bool hostileUnitAt(Position p, String me) =>
-      state.units.any((u) => u.position == p && u.ownerID != me);
+  bool hostileUnitAt(Position p, String me) => state.units
+      .any((u) => u.position == p && DiplomacyRules.atWar(state, me, u.ownerID));
 
   /// Tiles [unit] cannot step onto: hostile units, hostile walls, and hostile
   /// buildings for units that cannot capture.
   bool blockedFor(Unit unit, Position p) {
     if (hostileUnitAt(p, unit.ownerID)) return true;
     for (final b in state.buildings) {
-      if (b.position != p || b.ownerID == unit.ownerID) continue;
+      if (b.position != p || !DiplomacyRules.atWar(state, unit.ownerID, b.ownerID)) continue;
       if (b is Wall || !unit.canCapture) return true;
     }
     return false;

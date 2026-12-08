@@ -1,4 +1,5 @@
 import '../models/buildings/building.dart';
+import '../models/game/diplomacy.dart';
 import '../models/map/position.dart';
 import '../models/resource/resource.dart';
 import '../models/units/unit.dart';
@@ -140,4 +141,37 @@ class BuildOnWater extends GameCommand {
   const BuildOnWater(super.playerId, this.unitId, this.buildingType, this.target);
   @override
   String get type => 'buildOnWater';
+}
+
+/// [playerId] declares war on [other].
+class DeclareWar extends GameCommand {
+  final String other;
+  const DeclareWar(super.playerId, this.other);
+  @override
+  String get type => 'declareWar';
+}
+
+/// [playerId] offers [other] peace (when at war), a pact or an alliance.
+class Propose extends GameCommand {
+  final String other;
+  final ProposalKind kind;
+  const Propose(super.playerId, this.other, this.kind);
+  @override
+  String get type => 'propose';
+}
+
+/// [playerId] answers the proposal that [from] made.
+class Respond extends GameCommand {
+  final String from;
+  final bool accept;
+  const Respond(super.playerId, this.from, this.accept);
+  @override
+  String get type => 'respond';
+}
+
+/// [playerId] leaves its alliance (peace with the allies, not war).
+class LeaveAlliance extends GameCommand {
+  const LeaveAlliance(super.playerId);
+  @override
+  String get type => 'leaveAlliance';
 }

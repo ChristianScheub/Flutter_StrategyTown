@@ -16,7 +16,7 @@ GameState coast({List<Unit> units = const [], List<Building> buildings = const [
       ));
     }
   }
-  var s = GameState.empty().copyWith(
+  var s = GameState.empty().withEveryoneAtWar().copyWith(
     map: map,
     units: units,
     buildings: buildings,
