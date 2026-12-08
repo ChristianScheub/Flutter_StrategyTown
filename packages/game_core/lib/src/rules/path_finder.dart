@@ -105,7 +105,7 @@ class _Context {
     if (hostileUnits.contains(p)) return _Enter.no;
     final b = hostileBuildings[p];
     if (b == null) return _Enter.yes;
-    if (b is Wall || !unit.isCombatUnit) return _Enter.no;
+    if (b is Wall || !unit.canCapture) return _Enter.no;
     return _Enter.goalOnly;
   }
 }

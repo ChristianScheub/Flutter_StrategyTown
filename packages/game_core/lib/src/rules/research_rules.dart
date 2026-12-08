@@ -2,6 +2,9 @@ import '../models/buildings/building.dart';
 import '../models/game/game_state.dart';
 import '../models/research/player_research.dart';
 import '../models/research/technology.dart';
+import '../models/resource/resource.dart';
+import '../models/buildings/wall.dart';
+import '../models/units/unit.dart';
 import 'action_result.dart';
 import 'rule_helpers.dart';
 
@@ -13,6 +16,79 @@ class ResearchRules {
 
   static bool hasLibrary(GameState state, String playerId) => state.buildings
       .any((b) => b.ownerID == playerId && b.type == BuildingType.library);
+
+  /// Extra attack of [type] units of [playerId] (e.g. 0.15 = +15%).
+  static double attackBonus(GameState state, String playerId, UnitType type,
+          {TechTree tree = TechTree.standard}) =>
+      ResearchRules._done0(state, playerId, tree).fold(0.0, (sum, t) => sum + (t.attackBonus[type] ?? 0));
+
+  static double defenceBonus(GameState state, String playerId, UnitType type,
+          {TechTree tree = TechTree.standard}) =>
+      ResearchRules._done0(state, playerId, tree).fold(0.0, (sum, t) => sum + (t.defenceBonus[type] ?? 0));
+
+  /// Range added to the player's towers.
+  static int towerRangeBonus(GameState state, String playerId,
+          {TechTree tree = TechTree.standard}) =>
+      ResearchRules._done0(state, playerId, tree).fold(0, (sum, t) => sum + t.towerRange);
+
+  static Iterable<Technology> _done0(GameState state, String playerId, TechTree tree) sync* {
+    for (final id in state.researchOf(playerId).completed) {
+      final t = tree.byId(id);
+      if (t != null) yield t;
+    }
+  }
+
+  /// What upgrading [building] costs [playerId] after research discounts.
+  static Map<ResourceType, int> upgradeCost(GameState state, String playerId, Building building,
+      {TechTree tree = TechTree.standard}) {
+    final discount = _done0(state, playerId, tree)
+        .fold(0.0, (sum, t) => sum + t.upgradeDiscount)
+        .clamp(0.0, 0.8);
+    return building.getUpgradeCost().map((k, v) => MapEntry(k, (v * (1 - discount)).round()));
+  }
+
+  /// What building [type] costs [playerId] (walls get cheaper with masonry).
+  static Map<ResourceType, int> buildCost(GameState state, String playerId, BuildingType type,
+      {TechTree tree = TechTree.standard}) {
+    final base = baseBuildingCosts[type] ?? const <ResourceType, int>{};
+    if (type != BuildingType.wall) return base;
+    final discount = _done0(state, playerId, tree)
+        .fold(0.0, (sum, t) => sum + t.wallDiscount)
+        .clamp(0.0, 0.8);
+    return base.map((k, v) => MapEntry(k, (v * (1 - discount)).round()));
+  }
+
+  /// A newly built [building] of [playerId]: walls get the masonry health bonus.
+  static Building shapeNewBuilding(GameState state, String playerId, Building building,
+      {TechTree tree = TechTree.standard}) {
+    if (building is! Wall) return building;
+    final bonus = _done0(state, playerId, tree).fold(0.0, (sum, t) => sum + t.wallHealthBonus);
+    if (bonus <= 0) return building;
+    final max = (building.maxHealth * (1 + bonus)).round();
+    return building.copyWith(maxHealth: max, currentHealth: max);
+  }
+
+  /// Whether [playerId] may train [unit] (some units need a technology).
+  static bool canTrain(GameState state, String playerId, UnitType unit,
+      {TechTree tree = TechTree.standard}) {
+    final unlockers = tree.technologies.where((t) => t.unlocksUnits.contains(unit));
+    if (unlockers.isEmpty) return true;
+    final done = state.researchOf(playerId).completed;
+    return unlockers.any((t) => done.contains(t.id));
+  }
+
+  /// Whether the technologies of [era] are open to [playerId]: the previous
+  /// era must be researched to 60% including its key technology.
+  static bool eraUnlocked(GameState state, String playerId, int era,
+      {TechTree tree = TechTree.standard}) {
+    if (era <= 1) return true;
+    final previous = tree.technologies.where((t) => t.era == era - 1).toList();
+    final done = state.researchOf(playerId).completed;
+    final count = previous.where((t) => done.contains(t.id)).length;
+    final key = TechTree.eraKeys[era - 1];
+    return count >= (previous.length * TechTree.eraProgress).ceil() &&
+        (key == null || done.contains(key));
+  }
 
   /// Whether [playerId] may build [type] (some buildings need a technology).
   static bool canBuild(GameState state, String playerId, BuildingType type,
@@ -73,6 +149,7 @@ class ResearchRules {
     return tree.technologies
         .where((t) =>
             t.implemented &&
+            eraUnlocked(state, playerId, t.era, tree: tree) &&
             !r.completed.contains(t.id) &&
             !running.contains(t.id) &&
             t.requires.every(r.completed.contains))
@@ -92,6 +169,9 @@ class ResearchRules {
     final tech = tree.byId(techId);
     if (tech == null) return ActionResult.fail(state, ActionError.unknownTechnology);
     if (!tech.implemented) return ActionResult.fail(state, ActionError.notAvailableYet);
+    if (!eraUnlocked(state, playerId, tech.era, tree: tree)) {
+      return ActionResult.fail(state, ActionError.eraLocked);
+    }
 
     final r = state.researchOf(playerId);
     if (r.active.containsKey(universityId)) {

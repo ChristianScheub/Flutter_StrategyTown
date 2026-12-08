@@ -36,6 +36,9 @@ enum ActionError {
 
   /// The technology is in the tree but its effect is not built yet.
   notAvailableYet,
+
+  /// The era of this technology is not open yet.
+  eraLocked,
   occupied,
   noPath,
   gameOver,

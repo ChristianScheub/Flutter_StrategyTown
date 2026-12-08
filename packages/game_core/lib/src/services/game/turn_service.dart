@@ -1,5 +1,6 @@
 import 'package:game_core/src/agents/agents.dart';
 import 'package:game_core/src/commands/game_event_log.dart';
+import 'package:game_core/src/rules/research_rules.dart';
 import 'package:game_core/src/models/buildings/building.dart';
 import 'package:game_core/src/models/buildings/defensive_tower.dart';
 import 'package:game_core/src/models/game/game_state.dart';
@@ -41,7 +42,8 @@ class TurnService extends BaseGameService {
     for (final building in current.buildings) {
       if (building.type == BuildingType.defensiveTower) {
         final before = updated;
-        updated = (building as DefensiveTower).performAutoAttack(updated);
+        updated = (building as DefensiveTower).performAutoAttack(updated,
+            rangeBonus: ResearchRules.towerRangeBonus(updated, building.ownerID));
         GameEventLog.recordChanges(before, updated, 'tower ${building.ownerID} L${building.level}');
       }
     }

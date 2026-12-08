@@ -3,6 +3,9 @@ import 'unit.dart';
 import 'military/archer.dart';
 import 'civilian/farmer.dart';
 import 'military/knight.dart';
+import 'military/mercenary.dart';
+import 'military/ram.dart';
+import 'military/rider.dart';
 import 'civilian/lumberjack.dart';
 import 'civilian/miner.dart';
 import 'civilian/settler.dart';
@@ -36,6 +39,12 @@ class UnitFactory {
         return SoldierTroop.create(position, creationTurn: currentTurn, ownerID: ownerID);
       case UnitType.archer:
         return Archer.create(position, creationTurn: currentTurn, ownerID: ownerID);
+      case UnitType.rider:
+        return Rider.create(position, creationTurn: currentTurn, ownerID: ownerID);
+      case UnitType.mercenary:
+        return Mercenary.create(position, creationTurn: currentTurn, ownerID: ownerID);
+      case UnitType.ram:
+        return Ram.create(position, creationTurn: currentTurn, ownerID: ownerID);
       case UnitType.architect:
         return Architect.create(position, creationTurn: currentTurn, ownerID: ownerID);
       case UnitType.virtualTower:
@@ -63,6 +72,12 @@ class UnitFactory {
         return 100;
       case UnitType.archer:
         return 120;
+      case UnitType.rider:
+        return 90;
+      case UnitType.mercenary:
+        return 60;
+      case UnitType.ram:
+        return 80;
       case UnitType.architect:
         return 80;
       case UnitType.virtualTower:
@@ -76,7 +91,10 @@ class UnitFactory {
       UnitType.commander,
       UnitType.knight,
       UnitType.soldierTroop,
-      UnitType.archer
+      UnitType.archer,
+      UnitType.rider,
+      UnitType.mercenary,
+      UnitType.ram
     ].contains(type);
   }
   

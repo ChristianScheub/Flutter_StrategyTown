@@ -1,4 +1,5 @@
 import 'package:game_core/game_core.dart';
+import 'package:game_core/src/models/combat/combat_system.dart';
 import 'package:game_core/src/models/game/player_manager.dart';
 import 'package:test/test.dart';
 
@@ -224,6 +225,123 @@ void main() {
     test('medicine speeds up healing', () {
       expect(ResearchRules.healFraction(world([]), 'player'), 0.2);
       expect(ResearchRules.healFraction(withResearch({'medicine'}, []), 'player'), 0.3);
+    });
+  });
+
+  group('the rest of era I', () {
+    GameState withResearch(Set<String> done, {List<Building> buildings = const [], List<Unit> units = const []}) =>
+        world(buildings).copyWith(units: units, research: {'player': PlayerResearch(completed: done)});
+
+    Unit u(UnitType t, int x, String owner) => UnitFactory.createUnit(t, pos(x, 0), ownerID: owner);
+
+    num damageDealt(GameState s, Unit attacker, Unit defender) {
+      final before = defender.currentHealth;
+      final next = CombatSystem.performAttack(s, attacker, defender);
+      final after = next.units.where((x) => x.id == defender.id).firstOrNull;
+      return before - (after?.currentHealth ?? 0);
+    }
+
+    test('bronze weapons and archery raise damage, ironworking lowers damage taken', () {
+      final soldier = u(UnitType.soldierTroop, 0, 'player');
+      final archer = u(UnitType.archer, 0, 'player');
+      final foe = u(UnitType.soldierTroop, 1, 'ai_player_1');
+      Unit foeFor(GameState s) => foe;
+      final plain = world([]).copyWith(units: [soldier, archer, foe]);
+      final base = damageDealt(plain, soldier, foe);
+      final boosted = withResearch({'bronze_weapons'}, units: [soldier, archer, foe]);
+      expect(damageDealt(boosted, soldier, foeFor(boosted)), greaterThan(base));
+      final baseArcher = damageDealt(plain, archer, foe);
+      expect(damageDealt(withResearch({'archery'}, units: [soldier, archer, foe]), archer, foe),
+          greaterThan(baseArcher));
+      // ironworking is the defender's research
+      final tough = plain.copyWith(
+          research: {'ai_player_1': const PlayerResearch(completed: {'ironworking'})});
+      expect(damageDealt(tough, soldier, foe), lessThan(base));
+    });
+
+    test('rider, mercenary and ram need their technology', () {
+      final barracks = b(BuildingType.barracks, 1);
+      final city = b(BuildingType.cityCenter, 2);
+      var s = world([barracks, city]);
+      var res = s.getPlayerResources('player');
+      for (final t in ResourceType.values) {
+        res = res.add(t, 1000);
+      }
+      s = s.updatePlayerResources('player', res);
+      expect(TrainingRules.trainUnit(s, 'player', barracks.id, UnitType.rider).error, ActionError.notResearched);
+      expect(TrainingRules.trainUnit(s, 'player', barracks.id, UnitType.ram).error, ActionError.notResearched);
+      expect(TrainingRules.trainUnit(s, 'player', city.id, UnitType.mercenary).error, ActionError.notResearched);
+      final learned = s.copyWith(research: {
+        'player': const PlayerResearch(completed: {'horseback_riding', 'siege_engineering', 'mercenaries'})
+      });
+      expect(TrainingRules.trainUnit(learned, 'player', barracks.id, UnitType.rider).ok, isTrue);
+      expect(TrainingRules.trainUnit(learned, 'player', barracks.id, UnitType.ram).ok, isTrue);
+      expect(TrainingRules.trainUnit(learned, 'player', city.id, UnitType.mercenary).ok, isTrue);
+    });
+
+    test('a ram wrecks buildings, never captures, and leaves a city at 1 health', () {
+      final ram = u(UnitType.ram, 0, 'player');
+      final farm = Building.create(BuildingType.farm, pos(1, 0), ownerID: 'ai_player_1');
+      final city = Building.create(BuildingType.cityCenter, pos(1, 1), ownerID: 'ai_player_1');
+      final hit = CombatRules.attack(world([farm]).copyWith(units: [ram]), 'player', ram.id, pos(1, 0));
+      expect(hit.ok, isTrue);
+      // farm health 100, ram damage 8 * 5 = 40: damaged, still the enemy's
+      final left = hit.state.buildings.single;
+      expect(left.ownerID, 'ai_player_1');
+      expect(left.currentHealth, lessThan(left.maxHealth));
+      // destroyed after enough hits
+      var s = world([farm]).copyWith(units: [ram]);
+      for (var i = 0; i < 3; i++) {
+        s = CombatRules.attack(s.copyWith(units: [ram]), 'player', ram.id, pos(1, 0)).state;
+      }
+      expect(s.buildings, isEmpty);
+      // a city is only brought down to 1 health
+      var c = world([city]).copyWith(units: [ram.copyWith(position: pos(1, 0))]);
+      for (var i = 0; i < 12; i++) {
+        c = CombatRules.attack(c.copyWith(units: [ram.copyWith(position: pos(1, 0))]), 'player', ram.id, pos(1, 1)).state;
+      }
+      expect(c.buildings.single.currentHealth, 1);
+      expect(c.buildings.single.ownerID, 'ai_player_1');
+      // a ram cannot walk into a building to capture it
+      expect(u(UnitType.ram, 0, 'player').canCapture, isFalse);
+      expect(u(UnitType.soldierTroop, 0, 'player').canCapture, isTrue);
+    });
+
+    test('masonry makes walls cheaper and sturdier, mathematics makes upgrades cheaper', () {
+      final plain = world([]);
+      final masonry = withResearch({'masonry'});
+      final cost = ResearchRules.buildCost(plain, 'player', BuildingType.wall);
+      final cheaper = ResearchRules.buildCost(masonry, 'player', BuildingType.wall);
+      expect(cheaper[ResourceType.stone]!, lessThan(cost[ResourceType.stone]!));
+      final wall = ResearchRules.shapeNewBuilding(
+          masonry, 'player', Building.create(BuildingType.wall, pos(0, 0), ownerID: 'player'));
+      expect(wall.maxHealth, greaterThan(Building.create(BuildingType.wall, pos(0, 0), ownerID: 'player').maxHealth));
+      final farm = b(BuildingType.farm, 0);
+      expect(ResearchRules.upgradeCost(withResearch({'mathematics'}), 'player', farm)[ResourceType.wood]!,
+          lessThan(ResearchRules.upgradeCost(plain, 'player', farm)[ResourceType.wood]!));
+    });
+
+    test('watchtowers let a tower hit one tile farther', () {
+      final tower = Building.create(BuildingType.defensiveTower, pos(0, 0), ownerID: 'player') as DefensiveTower;
+      final foe = u(UnitType.archer, 6, 'ai_player_1'); // distance 6, normal range 5
+      final s = world([tower]).copyWith(units: [foe]);
+      expect(tower.performAutoAttack(s).units.single.currentHealth, foe.currentHealth);
+      expect(tower.performAutoAttack(s, rangeBonus: 1).units.single.currentHealth,
+          lessThan(foe.currentHealth));
+    });
+
+    test('the next era opens at 60% with the key technology', () {
+      final era1 = TechTree.standard.technologies.where((t) => t.era == 1).map((t) => t.id).toList();
+      final need = (era1.length * 0.6).ceil();
+      final noKey = era1.where((id) => id != 'ironworking').take(need).toSet();
+      expect(ResearchRules.eraUnlocked(withResearch(noKey), 'player', 2), isFalse);
+      expect(ResearchRules.eraUnlocked(withResearch({...noKey, 'ironworking'}), 'player', 2), isTrue);
+      expect(ResearchRules.eraUnlocked(world([]), 'player', 1), isTrue);
+    });
+
+    test('every era I technology has an effect and can be researched', () {
+      final era1 = TechTree.standard.technologies.where((t) => t.era == 1);
+      expect(era1.every((t) => t.implemented), isTrue);
     });
   });
 }

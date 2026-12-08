@@ -49,7 +49,10 @@ class _ResearchScreenState extends ConsumerState<ResearchScreen> {
       if (research.completed.contains(t.id)) return _Status.researched;
       if (research.active.values.any((a) => a.techId == t.id)) return _Status.researching;
       if (!t.implemented) return _Status.soon;
-      if (t.requires.every(research.completed.contains)) return _Status.available;
+      if (t.requires.every(research.completed.contains) &&
+          ResearchRules.eraUnlocked(state, me, t.era)) {
+        return _Status.available;
+      }
       return _Status.locked;
     }
 
@@ -150,6 +153,10 @@ class _ResearchScreenState extends ConsumerState<ResearchScreen> {
         children: [
           for (final era in const [1, 2, 3])
             ChoiceChip(
+              avatar: ResearchRules.eraUnlocked(ref.read(gameStateProvider),
+                      ref.read(gameStateProvider).currentPlayerId, era)
+                  ? null
+                  : const Icon(Icons.lock, size: 16),
               label: Text(
                 '${_eraNames[era]}  '
                 '(${tree.technologies.where((t) => t.era == era && research.completed.contains(t.id)).length}'
@@ -329,7 +336,10 @@ class _ResearchScreenState extends ConsumerState<ResearchScreen> {
     } else if (status == _Status.soon) {
       blocker = 'Its effect is not built yet.';
     } else if (status == _Status.locked) {
-      blocker = 'Research the requirements first.';
+      blocker = ResearchRules.eraUnlocked(state, me, t.era)
+          ? 'Research the requirements first.'
+          : 'This era opens when 60% of the previous era is researched, including its key '
+              'technology (${TechTree.standard.byId(TechTree.eraKeys[t.era - 1] ?? '')?.name ?? '-'}).';
     } else if (!hasLibrary) {
       blocker = 'Build a library first.';
     } else if (idle.isEmpty) {

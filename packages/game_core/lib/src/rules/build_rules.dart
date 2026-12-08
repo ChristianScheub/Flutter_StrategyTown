@@ -157,13 +157,14 @@ class BuildRules {
     if (!(unit as BuilderUnit).canBuild(type, tile)) {
       return ActionResult.fail(state, ActionError.cannotBuildHere);
     }
-    final cost = baseBuildingCosts[type] ?? {};
+    final cost = ResearchRules.buildCost(state, playerId, type);
     final resources = state.getPlayerResources(playerId);
     if (!resources.hasEnoughMultiple(cost)) {
       return ActionResult.fail(state, ActionError.notEnoughResources);
     }
 
-    final building = spec.create(unit.position, playerId, tile);
+    final building = ResearchRules.shapeNewBuilding(
+        state, playerId, spec.create(unit.position, playerId, tile));
     final units = spec.consumesUnit
         ? state.units.where((u) => u.id != unit.id).toList()
         : state.units
@@ -198,12 +199,13 @@ class BuildRules {
     if (!probe.isWithinSafeDistance(position, enemyBuildings)) {
       return ActionResult.fail(state, ActionError.cannotBuildHere);
     }
-    final cost = baseBuildingCosts[type] ?? {};
+    final cost = ResearchRules.buildCost(state, playerId, type);
     final resources = state.getPlayerResources(playerId);
     if (!resources.hasEnoughMultiple(cost)) {
       return ActionResult.fail(state, ActionError.notEnoughResources);
     }
-    final building = state.createBuilding(type, position, ownerID: playerId);
+    final building = ResearchRules.shapeNewBuilding(
+        state, playerId, state.createBuilding(type, position, ownerID: playerId));
     final paid = state.updatePlayerResources(playerId, resources.subtractMultiple(cost));
     final next = paid.copyWith(
       map: state.map.withTile(tile.copyWith(hasBuilding: true)),
@@ -216,7 +218,7 @@ class BuildRules {
       GameState state, String playerId, String buildingId) {
     final (building, err) = RuleLookup.ownedBuilding(state, playerId, buildingId);
     if (building == null) return ActionResult.fail(state, err!);
-    final cost = building.getUpgradeCost();
+    final cost = ResearchRules.upgradeCost(state, playerId, building);
     final resources = state.getPlayerResources(playerId);
     if (!resources.hasEnoughMultiple(cost)) {
       return ActionResult.fail(state, ActionError.notEnoughResources);

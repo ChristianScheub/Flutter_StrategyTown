@@ -21,6 +21,15 @@ class Barracks extends Building implements UnitTrainer, DefensiveStructure {
       ResourceType.food: 150,
       ResourceType.iron: 50,
     },
+    UnitType.rider: {
+      ResourceType.food: 90,
+      ResourceType.iron: 15,
+    },
+    UnitType.ram: {
+      ResourceType.food: 80,
+      ResourceType.wood: 100,
+      ResourceType.iron: 40,
+    },
   };
   
   Barracks({
@@ -120,6 +129,8 @@ class Barracks extends Building implements UnitTrainer, DefensiveStructure {
   List<UnitType> get trainableUnits => [
     UnitType.archer,
     UnitType.soldierTroop,
+    UnitType.rider, // needs horseback riding
+    UnitType.ram, // needs siege engineering
     if (level >= 3) UnitType.knight, // Unlock knight at level 3
   ];
 

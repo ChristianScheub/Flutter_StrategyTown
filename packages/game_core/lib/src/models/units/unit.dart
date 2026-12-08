@@ -13,6 +13,9 @@ enum UnitType {
   knight,
   soldierTroop,
   archer,
+  rider,
+  mercenary,
+  ram,
   architect,
   virtualTower, // For tower combat calculations
 }
@@ -39,6 +42,9 @@ abstract class Unit extends Equatable {
   final bool hasBuiltSomething;
 
   bool get isCombatUnit => combatCapability != null;
+
+  /// Whether this unit takes over buildings (battering rams only destroy).
+  bool get canCapture => isCombatUnit && type != UnitType.ram;
   int get attackValue => combatCapability?.attackValue ?? 0;
   int get defenseValue => combatCapability?.defenseValue ?? 0;
   int get maxHealth => combatCapability?.maxHealth ?? 50;
@@ -170,6 +176,12 @@ abstract class Unit extends Equatable {
         return '💂';
       case UnitType.archer:
         return '🏹';
+      case UnitType.rider:
+        return '🐎';
+      case UnitType.mercenary:
+        return '🗡️';
+      case UnitType.ram:
+        return '🐏';
       case UnitType.architect:
         return '🏗️';
       case UnitType.virtualTower:

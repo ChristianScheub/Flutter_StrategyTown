@@ -322,7 +322,7 @@ class ActionPanel extends StatelessWidget {
 
       // Wall
       if (builderUnit.canBuild(BuildingType.wall, tile)) {
-        final wallCost = baseBuildingCosts[BuildingType.wall] ?? {};
+        final wallCost = ResearchRules.buildCost(gameState, gameState.currentPlayerId, BuildingType.wall);
         final hasEnoughResources = gameState.getPlayerResources(gameState.currentPlayerId).hasEnoughMultiple(wallCost);
         
         final costText = wallCost.entries.map((e) => 
@@ -447,16 +447,23 @@ class ActionPanel extends StatelessWidget {
               UnitType.miner,
               UnitType.commander,
               UnitType.architect,
+              if (ResearchRules.canTrain(gameState, cityCenter.ownerID, UnitType.mercenary))
+                UnitType.mercenary,
             ].map((unitType) {
               // Get the cost for this unit type
-              final unitCost = cityCenter.getUnitCost(unitType);
-              final hasEnoughFood = gameState.getPlayerResources(gameState.currentPlayerId).hasEnough(ResourceType.food, unitCost);
+              final costs = cityCenter.getTrainingCost(unitType);
+              final unitCost = costs[ResourceType.food] ?? cityCenter.getUnitCost(unitType);
+              final costLabel = costs.entries
+                  .map((e) => '${e.value} ${_getResourceEmoji(e.key)}')
+                  .join(' ');
+              final hasEnoughFood =
+                  gameState.getPlayerResources(gameState.currentPlayerId).hasEnoughMultiple(costs.isEmpty ? {ResourceType.food: unitCost} : costs);
               
               return ElevatedButton.icon(
                 onPressed: hasEnoughFood ? () => onTrain(unitType) : null,
                 icon: Text(_getUnitEmoji(unitType)),
                 label: Text(
-                  '${_getUnitName(unitType)}\n($unitCost 🌾)',
+                  '${_getUnitName(unitType)}\n(${costLabel.isEmpty ? '$unitCost 🌾' : costLabel})',
                   textAlign: TextAlign.center,
                 ),
               );
@@ -489,23 +496,25 @@ class ActionPanel extends StatelessWidget {
           Wrap(
             spacing: 8,
             runSpacing: 8,
-            children: barracks.trainableUnits.map((unitType) {
+            children: barracks.trainableUnits
+                .where((t) => ResearchRules.canTrain(gameState, barracks.ownerID, t))
+                .map((unitType) {
               // Get costs
               final costs = barracks.getUnitCosts(unitType);
-              final foodCost = costs[ResourceType.food] ?? 0;
-              final ironCost = costs[ResourceType.iron] ?? 0;
-              
+              final costLabel = costs.entries
+                  .where((e) => e.value > 0)
+                  .map((e) => '${e.value} ${_getResourceEmoji(e.key)}')
+                  .join(', ');
+
               // Check if player has enough resources
               final playerResources = gameState.getPlayerResources(gameState.currentPlayerId);
-              final hasEnoughFood = playerResources.hasEnough(ResourceType.food, foodCost);
-              final hasEnoughIron = playerResources.hasEnough(ResourceType.iron, ironCost);
-              final hasResources = hasEnoughFood && hasEnoughIron;
+              final hasResources = playerResources.hasEnoughMultiple(costs);
               
               return ElevatedButton.icon(
                 onPressed: hasResources ? () => onTrain(unitType) : null,
                 icon: Text(_getUnitEmoji(unitType)),
                 label: Text(
-                  '${_getUnitName(unitType)}\n(${foodCost} 🌾, ${ironCost} ⛏️)',
+                  '${_getUnitName(unitType)}\n($costLabel)',
                   style: const TextStyle(fontSize: 12),
                   textAlign: TextAlign.center,
                 ),
@@ -808,7 +817,8 @@ class ActionPanel extends StatelessWidget {
   // Erstellt einen Upgrade-Button mit den notwendigen Kosteninformationen
   Widget _buildUpgradeButton(BuildContext context, Building building) {
     // Upgrade-Kosten berechnen
-    final upgradeCost = building.getUpgradeCost();
+    final upgradeCost =
+        ResearchRules.upgradeCost(gameState, gameState.currentPlayerId, building);
     
     // Prüfen, ob genügend Ressourcen vorhanden sind
     final hasEnoughResources = gameState.getPlayerResources(gameState.currentPlayerId).hasEnoughMultiple(upgradeCost);
@@ -1049,9 +1059,43 @@ class ActionPanel extends StatelessWidget {
           ),
         ],
       );
+    } else if (const [
+      BuildingType.sawmill,
+      BuildingType.mill,
+      BuildingType.masonsLodge,
+    ].contains(building.type)) {
+      return _buildBonusBuildingInfo(context, building);
     } else {
       return const Text('Building has no resource production.');
     }
+  }
+
+  /// What a mill, sawmill or mason's lodge adds: +15% to all farms, lumber
+  /// camps or mines, for up to three buildings of its kind.
+  Widget _buildBonusBuildingInfo(BuildContext context, Building building) {
+    final (kind, what, target) = switch (building.type) {
+      BuildingType.mill => (YieldKind.food, 'food', 'farms'),
+      BuildingType.sawmill => (YieldKind.wood, 'wood', 'lumber camps'),
+      _ => (YieldKind.minerals, 'stone and iron', 'mines'),
+    };
+    final owner = building.ownerID;
+    final count = gameState.buildings
+        .where((b) => b.ownerID == owner && b.type == building.type)
+        .length;
+    final active = count > 3 ? 3 : count;
+    final total = ResearchRules.yieldMultiplier(gameState, owner, kind);
+    final name = _getBuildingName(building.type);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('+15% $what from all $target',
+            style: Theme.of(context).textTheme.titleSmall),
+        const SizedBox(height: 4),
+        Text('$name count: $count (only the first 3 add the bonus, now $active)'),
+        Text('Output of your $target in total: +${((total - 1) * 100).round()}% '
+            '(including research)'),
+      ],
+    );
   }
 
   String _getResourceName(ResourceType type) {
@@ -1089,6 +1133,12 @@ class ActionPanel extends StatelessWidget {
         return 'Soldier Troop';
       case UnitType.archer:
         return 'Archer';
+      case UnitType.rider:
+        return 'Rider';
+      case UnitType.mercenary:
+        return 'Mercenary';
+      case UnitType.ram:
+        return 'Battering Ram';
       case UnitType.architect:
         return 'Architect';
       case UnitType.virtualTower:
@@ -1114,6 +1164,12 @@ class ActionPanel extends StatelessWidget {
         return '👥';
       case UnitType.archer:
         return '🏹';
+      case UnitType.rider:
+        return '🐎';
+      case UnitType.mercenary:
+        return '🗡️';
+      case UnitType.ram:
+        return '🐏';
       case UnitType.architect:
         return '👷';
       case UnitType.virtualTower:

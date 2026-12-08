@@ -1,6 +1,7 @@
 import '../units/civilian/unit_base_classes.dart';
 import '../units/unit.dart';
 import '../game/game_state.dart';
+import '../../rules/research_rules.dart';
 import '../../services/score_service.dart';
 
 /// Unit-versus-unit combat. Owner-agnostic: the defender is simply a unit in
@@ -16,7 +17,11 @@ class CombatSystem {
 
     // Every unit has hit points: fighters through their combat capability,
     // civilians (settler, farmer, lumberjack, miner, architect) directly.
-    final damage = attacker.combatCapability!.calculateDamage(defender);
+    final raw = attacker.combatCapability!.calculateDamage(defender);
+    // Research: attackers hit harder, defenders take less.
+    final attack = 1 + ResearchRules.attackBonus(state, attacker.ownerID, attacker.type);
+    final defence = 1 + ResearchRules.defenceBonus(state, defender.ownerID, defender.type);
+    final damage = (raw * attack / defence).round().clamp(1, 999);
     final remaining = defender.currentHealth - damage;
     final canTakeDamage = defender.combatCapability != null || defender is CivilianUnit;
 

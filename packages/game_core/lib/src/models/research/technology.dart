@@ -1,4 +1,5 @@
 import '../resource/resource.dart';
+import '../units/unit.dart';
 
 /// What an output bonus applies to.
 enum YieldKind { food, wood, minerals }
@@ -41,6 +42,23 @@ class Technology {
   /// Share of maximum health units recover per round (null: no change).
   final double? healFraction;
 
+  /// Extra attack / defence of one kind of unit, e.g. 0.15 for +15%.
+  final Map<UnitType, double> attackBonus;
+  final Map<UnitType, double> defenceBonus;
+
+  /// Units that can be trained once this is researched.
+  final List<UnitType> unlocksUnits;
+
+  /// Tower range added for the player's towers.
+  final int towerRange;
+
+  /// Cheaper upgrades for all buildings, e.g. 0.10 for 10% less.
+  final double upgradeDiscount;
+
+  /// New walls get this much more health and cost this much less.
+  final double wallHealthBonus;
+  final double wallDiscount;
+
   const Technology({
     required this.id,
     required this.name,
@@ -54,6 +72,13 @@ class Technology {
     this.yieldBonus = const {},
     this.researchTurnsSaved = 0,
     this.healFraction,
+    this.attackBonus = const {},
+    this.defenceBonus = const {},
+    this.unlocksUnits = const [],
+    this.towerRange = 0,
+    this.upgradeDiscount = 0,
+    this.wallHealthBonus = 0,
+    this.wallDiscount = 0,
   });
 }
 
@@ -61,6 +86,12 @@ class Technology {
 class TechTree {
   final List<Technology> technologies;
   const TechTree(this.technologies);
+
+  /// The technology that must be researched to leave an era.
+  static const Map<int, String> eraKeys = {1: 'ironworking', 2: 'engineering'};
+
+  /// Share of an era that must be researched before the next one opens.
+  static const double eraProgress = 0.6;
 
   /// The whole proposed tree (docs/tech-tree-proposal.md). Technologies with
   /// `implemented: false` can be seen but not researched yet.
@@ -106,17 +137,6 @@ class TechTree {
       branch: TechBranch.economy,
     ),
     Technology(
-      id: 'granaries',
-      name: 'Granaries',
-      description: 'Unit upkeep stays at 100%; stores food for hard times (needs the upkeep system).',
-      turns: 4,
-      cost: {ResourceType.wood: 80, ResourceType.stone: 40},
-      requires: ['tools'],
-      era: 1,
-      branch: TechBranch.economy,
-      implemented: false,
-    ),
-    Technology(
       id: 'writing',
       name: 'Writing',
       description: 'Every research takes one round less (at least 2).',
@@ -135,7 +155,7 @@ class TechTree {
       requires: ['writing'],
       era: 1,
       branch: TechBranch.science,
-      implemented: false,
+      upgradeDiscount: 0.10,
     ),
     Technology(
       id: 'medicine',
@@ -156,7 +176,7 @@ class TechTree {
       cost: {ResourceType.wood: 60, ResourceType.stone: 40, ResourceType.iron: 30},
       era: 1,
       branch: TechBranch.land,
-      implemented: false,
+      attackBonus: {UnitType.soldierTroop: 0.15},
     ),
     Technology(
       id: 'archery',
@@ -166,7 +186,7 @@ class TechTree {
       cost: {ResourceType.wood: 60, ResourceType.stone: 40, ResourceType.iron: 20},
       era: 1,
       branch: TechBranch.land,
-      implemented: false,
+      attackBonus: {UnitType.archer: 0.15},
     ),
     Technology(
       id: 'horseback_riding',
@@ -176,7 +196,7 @@ class TechTree {
       cost: {ResourceType.wood: 80, ResourceType.stone: 40, ResourceType.iron: 30},
       era: 1,
       branch: TechBranch.land,
-      implemented: false,
+      unlocksUnits: [UnitType.rider],
     ),
     Technology(
       id: 'mercenaries',
@@ -187,7 +207,7 @@ class TechTree {
       requires: ['bronze_weapons'],
       era: 1,
       branch: TechBranch.land,
-      implemented: false,
+      unlocksUnits: [UnitType.mercenary],
     ),
     Technology(
       id: 'siege_engineering',
@@ -198,7 +218,7 @@ class TechTree {
       requires: ['bronze_weapons', 'mathematics'],
       era: 1,
       branch: TechBranch.land,
-      implemented: false,
+      unlocksUnits: [UnitType.ram],
     ),
     Technology(
       id: 'masonry',
@@ -209,7 +229,8 @@ class TechTree {
       requires: ['quarrying'],
       era: 1,
       branch: TechBranch.defence,
-      implemented: false,
+      wallHealthBonus: 0.30,
+      wallDiscount: 0.20,
     ),
     Technology(
       id: 'watchtowers',
@@ -220,7 +241,7 @@ class TechTree {
       requires: ['masonry'],
       era: 1,
       branch: TechBranch.defence,
-      implemented: false,
+      towerRange: 1,
     ),
     Technology(
       id: 'ironworking',
@@ -231,7 +252,7 @@ class TechTree {
       requires: ['bronze_weapons', 'quarrying'],
       era: 1,
       branch: TechBranch.defence,
-      implemented: false,
+      defenceBonus: {UnitType.soldierTroop: 0.15, UnitType.mercenary: 0.15, UnitType.knight: 0.15, UnitType.rider: 0.15},
     ),
     Technology(
       id: 'crop_rotation',
@@ -283,7 +304,7 @@ class TechTree {
       description: 'Unit upkeep falls to 75%.',
       turns: 8,
       cost: {ResourceType.wood: 160, ResourceType.stone: 100, ResourceType.iron: 40},
-      requires: ['trade', 'granaries'],
+      requires: ['trade'],
       era: 2,
       branch: TechBranch.economy,
       implemented: false,

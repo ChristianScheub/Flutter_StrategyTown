@@ -258,6 +258,12 @@ class UnitWidget extends StatelessWidget {
           return Colors.brown.withOpacity(0.9);
         case UnitType.archer:
           return Colors.teal.withOpacity(0.9);
+        case UnitType.rider:
+          return Colors.lime.withOpacity(0.9);
+        case UnitType.mercenary:
+          return Colors.deepOrange.withOpacity(0.9);
+        case UnitType.ram:
+          return Colors.blueGrey.withOpacity(0.9);
         case UnitType.architect:
           return Colors.grey.withOpacity(0.9);
         case UnitType.virtualTower:
@@ -281,6 +287,12 @@ class UnitWidget extends StatelessWidget {
         return Colors.brown.withOpacity(0.7);
       case UnitType.archer:
         return Colors.teal.withOpacity(0.7);
+      case UnitType.rider:
+        return Colors.lime.withOpacity(0.7);
+      case UnitType.mercenary:
+        return Colors.deepOrange.withOpacity(0.7);
+      case UnitType.ram:
+        return Colors.blueGrey.withOpacity(0.7);
       case UnitType.architect:
         return Colors.grey.withOpacity(0.7);
       case UnitType.virtualTower:

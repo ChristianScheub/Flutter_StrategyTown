@@ -42,6 +42,31 @@ class _GameScreenState extends ConsumerState<GameScreen> {
     super.dispose();
   }
 
+  // A message when one of my researches has finished
+  void _announceFinishedResearch(GameState before, GameState after) {
+    final me = after.currentPlayerId;
+    final done = after
+        .researchOf(me)
+        .completed
+        .difference(before.researchOf(me).completed);
+    for (final id in done) {
+      final tech = TechTree.standard.byId(id);
+      if (tech == null) continue;
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(
+          duration: const Duration(seconds: 6),
+          backgroundColor: Colors.green.shade700,
+          content: Text('🎓 Research complete: ${tech.name}. ${tech.description}'),
+          action: SnackBarAction(
+            label: 'TREE',
+            textColor: Colors.white,
+            onPressed: _showResearchDialog,
+          ),
+        ));
+    }
+  }
+
   // The research tree screen
   void _showResearchDialog() {
     Navigator.of(context).push(
@@ -167,6 +192,7 @@ class _GameScreenState extends ConsumerState<GameScreen> {
       if (next.isGameOver && !(previous?.isGameOver ?? false)) {
         _showGameOver(next);
       }
+      if (previous != null) _announceFinishedResearch(previous, next);
     });
     
     return Scaffold(

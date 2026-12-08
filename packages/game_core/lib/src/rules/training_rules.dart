@@ -4,6 +4,7 @@ import '../models/units/unit.dart';
 import '../models/units/unit_factory.dart';
 import '../services/score_service.dart';
 import 'action_result.dart';
+import 'research_rules.dart';
 import 'rule_helpers.dart';
 
 class TrainingRules {
@@ -18,6 +19,9 @@ class TrainingRules {
     final trainer = building as UnitTrainer;
     if (!trainer.canTrainUnit(unitType)) {
       return ActionResult.fail(state, ActionError.cannotTrain);
+    }
+    if (!ResearchRules.canTrain(state, playerId, unitType)) {
+      return ActionResult.fail(state, ActionError.notResearched);
     }
     final cost = trainer.getTrainingCost(unitType);
     final resources = state.getPlayerResources(playerId);

@@ -7,6 +7,7 @@ import '../../models/map/position.dart';
 import '../../models/resource/resource.dart';
 import '../../models/units/unit.dart';
 import '../../rules/path_finder.dart';
+import '../../rules/research_rules.dart';
 
 /// A read-only snapshot of the game from one player's point of view.
 ///
@@ -306,14 +307,17 @@ class AiView {
     return need.round();
   }
 
+  int _rangeOf(Building tower) =>
+      towerRange + ResearchRules.towerRangeBonus(state, tower.ownerID);
+
   /// Whether [p] is within reach of a visible enemy tower.
   bool inTowerRange(Position p) =>
-      knownEnemyTowers.any((t) => t.position.manhattanDistance(p) <= towerRange);
+      knownEnemyTowers.any((t) => t.position.manhattanDistance(p) <= _rangeOf(t));
 
   /// Whether new units appearing at or next to [p] would be shot at once
   /// (tower reach plus the tiles around a building where units appear).
   bool underTowerFire(Position p) =>
-      knownEnemyTowers.any((t) => t.position.manhattanDistance(p) <= towerRange + 2);
+      knownEnemyTowers.any((t) => t.position.manhattanDistance(p) <= _rangeOf(t) + 2);
 
   /// Rough defensive value of an enemy's army plus its towers.
   double defenceOf(String owner, {bool towers = true}) =>

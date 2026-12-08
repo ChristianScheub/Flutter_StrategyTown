@@ -29,7 +29,8 @@ class CombatRules {
     if (!cap.canAttackAt(attacker.position, target)) return false;
     if (hostileUnitAt(state, attacker.ownerID, target) != null) return true;
     final building = hostileBuildingAt(state, attacker.ownerID, target);
-    return building != null && (building is Wall || !_isRanged(attacker));
+    return building != null &&
+        (building is Wall || attacker.type == UnitType.ram || !_isRanged(attacker));
   }
 
   /// Units that fight from a distance (archers) cannot capture buildings, so
@@ -59,17 +60,36 @@ class CombatRules {
     } else {
       final building = hostileBuildingAt(state, playerId, target);
       if (building == null) return ActionResult.fail(state, ActionError.nothingToAttack);
-      if (building is! Wall && _isRanged(unit)) {
+      if (building is! Wall && unit.type != UnitType.ram && _isRanged(unit)) {
         return ActionResult.fail(state, ActionError.cannotCaptureAtRange);
       }
-      next = building is Wall
-          ? _damageWall(state, unit, building)
-          : captureBuilding(state, building, playerId);
+      next = unit.type == UnitType.ram
+          ? _ramBuilding(state, unit, building)
+          : building is Wall
+              ? _damageWall(state, unit, building)
+              : captureBuilding(state, building, playerId);
     }
     final spent = next.units
         .map((u) => u.id == unit.id ? u.copyWith(actionsLeft: 0) : u)
         .toList();
     return ActionResult.ok(next.copyWith(units: spent));
+  }
+
+  /// A battering ram wrecks buildings. A city centre is damaged but never
+  /// destroyed (it must be captured), everything else is destroyed at 0 health.
+  static GameState _ramBuilding(GameState state, Unit ram, Building building) {
+    final damage = ram.combatCapability!.attackValue * 5;
+    var health = building.currentHealth - damage;
+    if (building.type == BuildingType.cityCenter) {
+      if (health < 1) health = 1;
+    } else if (health <= 0) {
+      return state.withoutBuilding(building);
+    }
+    return state.copyWith(
+      buildings: state.buildings
+          .map((b) => b.id == building.id ? b.copyWith(currentHealth: health) : b)
+          .toList(),
+    );
   }
 
   static GameState _damageWall(GameState state, Unit attacker, Wall wall) {
