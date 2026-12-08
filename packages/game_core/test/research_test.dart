@@ -437,4 +437,64 @@ void main() {
       expect(healed.units.single.currentHealth, greaterThan(10));
     });
   });
+
+  group('unit upgrades', () {
+    final library = b(BuildingType.library, 0);
+    final uni = b(BuildingType.university, 1);
+
+    GameState finishing(String techId, List<Unit> units) => world([library, uni]).copyWith(units: units, research: {
+          'player': PlayerResearch(active: {uni.id: ActiveResearch(techId, 1)})
+        });
+
+    test('drill raises the health of existing infantry and of new ones', () {
+      final soldier = UnitFactory.createUnit(UnitType.soldierTroop, pos(5, 0), ownerID: 'player');
+      final archer = UnitFactory.createUnit(UnitType.archer, pos(6, 0), ownerID: 'player');
+      final enemy = UnitFactory.createUnit(UnitType.soldierTroop, pos(9, 0), ownerID: 'ai_player_1');
+      final s = ResearchRules.advance(finishing('drill', [soldier, archer, enemy]));
+      Unit of(Unit u) => s.units.firstWhere((x) => x.id == u.id);
+      expect(of(soldier).maxHealth, (soldier.maxHealth * 1.10).round());
+      expect(of(soldier).currentHealth, of(soldier).maxHealth);
+      expect(of(archer).maxHealth, archer.maxHealth); // other lines are not touched
+      expect(of(enemy).maxHealth, enemy.maxHealth); // neither are other players
+      // a unit trained afterwards is born with the bonus
+      var rich = s.copyWith(buildings: [...s.buildings, b(BuildingType.barracks, 2)]);
+      var res = rich.getPlayerResources('player');
+      for (final t in ResourceType.values) {
+        res = res.add(t, 1000);
+      }
+      rich = rich.updatePlayerResources('player', res);
+      final barracks = rich.buildings.firstWhere((x) => x.type == BuildingType.barracks);
+      final trained = TrainingRules.trainUnit(rich, 'player', barracks.id, UnitType.soldierTroop).state;
+      final fresh = trained.units
+          .where((u) => u.type == UnitType.soldierTroop && u.ownerID == 'player' && u.id != soldier.id)
+          .first;
+      expect(fresh.maxHealth, (soldier.maxHealth * 1.10).round());
+    });
+
+    test('upgrades stack along a line and stay moderate', () {
+      final s = world([]).copyWith(research: {
+        'player': const PlayerResearch(completed: {
+          'bronze_weapons', 'drill', 'rifled_weapons', 'ironworking', 'steel_armour'
+        })
+      });
+      final attack = ResearchRules.attackBonus(s, 'player', UnitType.soldierTroop);
+      final defence = ResearchRules.defenceBonus(s, 'player', UnitType.soldierTroop);
+      final health = ResearchRules.healthBonus(s, 'player', UnitType.soldierTroop);
+      expect(attack, closeTo(0.35, 1e-9));
+      expect(defence, closeTo(0.35, 1e-9));
+      expect(health, closeTo(0.10, 1e-9));
+    });
+
+    test('siege crews make a ram hit buildings harder', () {
+      final ram = UnitFactory.createUnit(UnitType.ram, pos(0, 0), ownerID: 'player');
+      final farm = Building.create(BuildingType.farm, pos(1, 0), ownerID: 'ai_player_1');
+      int dealt(GameState s) {
+        final r = CombatRules.attack(s.copyWith(units: [ram], buildings: [farm]), 'player', ram.id, pos(1, 0));
+        return farm.currentHealth - r.state.buildings.single.currentHealth;
+      }
+      final plain = dealt(world([]));
+      final crews = dealt(world([]).copyWith(research: {'player': const PlayerResearch(completed: {'siege_crews'})}));
+      expect(crews, greaterThan(plain));
+    });
+  });
 }

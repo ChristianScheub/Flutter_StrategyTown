@@ -44,6 +44,21 @@ class ResearchRules {
           {TechTree tree = TechTree.standard}) =>
       _done0(state, playerId, tree).any((t) => t.healAnywhere);
 
+  /// Extra maximum health of [type] units of [playerId].
+  static double healthBonus(GameState state, String playerId, UnitType type,
+          {TechTree tree = TechTree.standard}) =>
+      _done0(state, playerId, tree).fold(0.0, (sum, t) => sum + (t.healthBonus[type] ?? 0));
+
+  /// A newly trained [unit] of [playerId] gets the health bonuses researched so far.
+  static Unit shapeNewUnit(GameState state, String playerId, Unit unit,
+      {TechTree tree = TechTree.standard}) {
+    final cap = unit.combatCapability;
+    final bonus = healthBonus(state, playerId, unit.type, tree: tree);
+    if (cap == null || bonus <= 0) return unit;
+    final max = (cap.maxHealth * (1 + bonus)).round();
+    return unit.copyWith(combatCapability: cap.copyWith(maxHealth: max, currentHealth: max));
+  }
+
   /// Range added to the player's towers.
   static int towerRangeBonus(GameState state, String playerId,
           {TechTree tree = TechTree.standard}) =>
@@ -215,6 +230,19 @@ class ResearchRules {
     return ActionResult.ok(paid.copyWith(research: {...paid.research, playerId: next}));
   }
 
+  static GameState _upgradeUnits(GameState state, String playerId, Technology tech) {
+    final units = state.units.map((u) {
+      final bonus = tech.healthBonus[u.type];
+      final cap = u.combatCapability;
+      if (u.ownerID != playerId || bonus == null || cap == null) return u;
+      final max = (cap.maxHealth * (1 + bonus)).round();
+      return u.copyWith(
+          combatCapability: cap.copyWith(
+              maxHealth: max, currentHealth: cap.currentHealth + (max - cap.maxHealth)));
+    }).toList();
+    return state.copyWith(units: units);
+  }
+
   /// End of a round: forget everything without a library, otherwise let every
   /// running research move on and finish what is done.
   static GameState advance(GameState state, {TechTree tree = TechTree.standard}) {
@@ -242,6 +270,12 @@ class ResearchRules {
           }
         }
         r = PlayerResearch(completed: completed, active: active);
+        // Health bonuses of freshly finished technologies reach existing units.
+        for (final id in completed.difference(e.value.completed)) {
+          final t = tree.byId(id);
+          if (t == null || t.healthBonus.isEmpty) continue;
+          state = _upgradeUnits(state, playerId, t);
+        }
       }
       if (!r.isEmpty) out[playerId] = r;
     }

@@ -6,6 +6,7 @@ import '../models/map/position.dart';
 import '../models/units/unit.dart';
 import '../services/score_service.dart';
 import 'action_result.dart';
+import 'research_rules.dart';
 import 'rule_helpers.dart';
 
 /// Attacks between players. Targets are units and buildings of anyone else.
@@ -78,7 +79,8 @@ class CombatRules {
   /// A battering ram wrecks buildings. A city centre is damaged but never
   /// destroyed (it must be captured), everything else is destroyed at 0 health.
   static GameState _ramBuilding(GameState state, Unit ram, Building building) {
-    final damage = ram.combatCapability!.attackValue * 5;
+    final bonus = 1 + ResearchRules.attackBonus(state, ram.ownerID, ram.type);
+    final damage = (ram.combatCapability!.attackValue * 5 * bonus).round();
     var health = building.currentHealth - damage;
     if (building.type == BuildingType.cityCenter) {
       if (health < 1) health = 1;

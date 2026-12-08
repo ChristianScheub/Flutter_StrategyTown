@@ -34,7 +34,8 @@ class TrainingRules {
     for (final entry in cost.entries) {
       if (entry.value > 0) paid = paid.subtract(entry.key, entry.value);
     }
-    final unit = UnitFactory.createUnit(unitType, building.position, ownerID: playerId);
+    final unit = ResearchRules.shapeNewUnit(state, playerId,
+        UnitFactory.createUnit(unitType, building.position, ownerID: playerId));
     final next = state
         .updatePlayerResources(playerId, paid)
         .copyWith(units: [...state.units, unit]);
