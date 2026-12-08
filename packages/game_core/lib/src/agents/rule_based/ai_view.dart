@@ -353,9 +353,24 @@ class AiView {
         }();
 
     final tx = target.x, ty = target.y;
+    final sx = probe.position.x, sy = probe.position.y;
+    bool enterable(int x, int y) =>
+        state.map.getTileAt(x, y).isWalkable && !blockedBuildings.contains(key(x, y));
+    // A route ends at the target and only steps on enterable tiles. If the
+    // target's area of such tiles is small and the probe is not next to it,
+    // there is no route and the search below could only fail (it would look
+    // at up to 40000 tiles first).
+    if (sx != tx || sy != ty) {
+      if (!enterable(tx, ty)) return null;
+      final area = _areaAround(tx, ty, enterable, key);
+      if (area != null &&
+          !const [(1, 0), (-1, 0), (0, 1), (0, -1)]
+              .any((d) => area.contains(key(sx + d.$1, sy + d.$2)))) {
+        return null;
+      }
+    }
     double h(int x, int y) => ((x - tx).abs() + (y - ty).abs()).toDouble();
     final open = PriorityQueue<(double, int, int)>((a, b) => a.$1.compareTo(b.$1));
-    final sx = probe.position.x, sy = probe.position.y;
     final startKey = key(sx, sy), targetKey = key(tx, ty);
     final dist = <int, double>{startKey: 0};
     final from = <int, int>{};
@@ -391,6 +406,24 @@ class AiView {
       cur = from[cur]!;
     }
     return breach;
+  }
+
+  /// The tile ([x], [y]) and every tile passing [enterable] that is joined to
+  /// it through such tiles, as keys; null if there are more than 3000.
+  static Set<int>? _areaAround(
+      int x, int y, bool Function(int, int) enterable, int Function(int, int) key) {
+    final area = <int>{key(x, y)};
+    final queue = <(int, int)>[(x, y)];
+    for (var i = 0; i < queue.length; i++) {
+      final (px, py) = queue[i];
+      for (final d in const [(1, 0), (-1, 0), (0, 1), (0, -1)]) {
+        final nx = px + d.$1, ny = py + d.$2;
+        if (!enterable(nx, ny) || !area.add(key(nx, ny))) continue;
+        if (area.length > 3000) return null;
+        queue.add((nx, ny));
+      }
+    }
+    return area;
   }
 
   /// Fighters a siege needs when the army works at [near] (the wall to break,
