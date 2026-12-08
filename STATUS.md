@@ -78,6 +78,12 @@ neither protects its own library nor goes for the enemy's. Changes behind the fl
   walls/towers, rich towers/walls, tower at high-level farms/camps/mines):
   base: 3 won, 7 undecided (all 7 ahead), 0 lost. no localDefence: 2 won, 8 ahead. no campaign:
   2 won, 7 ahead, 1 behind. Before (v15) it was 1 won and 5:5 ahead. Keep the base.
+- Long games (up to 1000 rounds, v20 = branch head), new vs old Medium:
+  2 players, seeds 1-4, near and medium distance, both seats (16 games): new Medium won 13,
+  3 undecided at round 1000 (new ahead in all 3), lost 0. Games end around round 120-670.
+  3 players, new vs two old Medium, seeds 1-2 near, all seats (6 games): new Medium won all 6,
+  3 of them as a shared alliance win with one old Medium; old Medium never won alone.
+- 3 players new/old/turtle (seeds 1-4 near, rotated, 12 games): new 7, old 4, turtle 1.
 
 Merged origin/main (speed-ups) into the branch; determinism_check gives identical checksums for
 medium/easy/veryEasy on main and on the branch; dart test green.
