@@ -265,6 +265,66 @@ void main() {
     expect(declares(at(24), AiDifficulty.mediumNext), isTrue);
   });
 
+  group('allies', () {
+    const ally = 'ally';
+    GameState three() {
+      final players = {
+        for (final id in [me, ally, foe, 'other'])
+          id: Player.ai(id: id, name: id, resources: ResourcesCollection.initial()),
+      };
+      final base = world(units: [
+        for (var i = 0; i < 12; i++) unit(UnitType.soldierTroop, -6 + i % 6, -8 + i ~/ 6),
+        for (var i = 0; i < 12; i++) unit(UnitType.soldierTroop, -6 + i % 6, 12 + i ~/ 6, owner: ally),
+        // In sight, so that I know I am the weaker alone.
+        for (var i = 0; i < 16; i++) unit(UnitType.soldierTroop, 6 + i % 4, 2 + i ~/ 4, owner: foe),
+        for (var i = 0; i < 12; i++) unit(UnitType.soldierTroop, -40 + i % 4, -36 + i ~/ 4, owner: 'other'),
+      ]);
+      var d = base.diplomacy
+          .withRelation(me, ally, const Relation(DiplomaticStatus.alliance, since: 50))
+          .withRelation(me, foe, const Relation(DiplomaticStatus.peace, since: 0))
+          .withRelation(ally, foe, const Relation(DiplomaticStatus.war, since: 100))
+          .withRelation(me, 'other', const Relation(DiplomaticStatus.peace))
+          .withRelation(ally, 'other', const Relation(DiplomaticStatus.peace))
+          .withRelation(foe, 'other', const Relation(DiplomaticStatus.peace));
+      return base.copyWith(
+        playerManager: PlayerManager(players: players),
+        diplomacy: d,
+        buildings: [
+          ...base.buildings,
+          Building.create(BuildingType.cityCenter, pos(-6, 20), ownerID: ally),
+          // A fourth player, at peace with everyone: the foe is not the last rival.
+          Building.create(BuildingType.cityCenter, pos(-40, -40), ownerID: 'other'),
+        ],
+      );
+    }
+
+    test("joins the ally's war against a common enemy when together clearly stronger", () {
+      final s = three();
+      bool declares(AiDifficulty level) {
+        final session = AgentSession(s, me);
+        // A war ended recently: no war out of boredom.
+        DiplomacyModule(session, AiMemory()..lastWarTurn = 110, level.profile).run();
+        return DiplomacyRules.atWar(session.state, me, foe);
+      }
+
+      expect(declares(AiDifficulty.mediumNext), isTrue);
+      expect(declares(AiDifficulty.medium), isFalse);
+    });
+
+    test("no pact with the ally's enemy", () {
+      final s = three();
+      final offered = s.copyWith(
+          diplomacy: s.diplomacy.copyWith(proposals: [const Proposal(foe, me, ProposalKind.pact, 119)]));
+      bool accepts(AiDifficulty level) {
+        final session = AgentSession(offered, me);
+        DiplomacyModule(session, AiMemory(), level.profile).run();
+        return session.state.diplomacy.status(me, foe) == DiplomaticStatus.pact;
+      }
+
+      expect(accepts(AiDifficulty.mediumNext), isFalse);
+    });
+  });
+
   group('the market', () {
     GameState rich({required int food, required int iron, List<Building> extra = const [], List<Unit> units = const []}) {
       var s = world(
