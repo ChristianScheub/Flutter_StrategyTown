@@ -34,6 +34,10 @@ class BuildingService extends BaseGameService {
   ActionResult upgradeBuilding() =>
       _withSelectedBuilding((id) => dispatch(UpgradeBuilding(_player, id)));
 
+  /// The selected university starts researching [techId].
+  ActionResult startResearch(String techId) =>
+      _withSelectedBuilding((id) => dispatch(StartResearch(_player, id, techId)));
+
   ActionResult repairWall() =>
       _withSelectedBuilding((id) => dispatch(RepairWall(_player, id)));
 

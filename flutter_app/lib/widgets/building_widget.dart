@@ -98,6 +98,10 @@ class BuildingWidget extends StatelessWidget {
         baseColor = const Color(0xFF4A148C); // deep purple for defensive tower
       case BuildingType.wall:
         baseColor = const Color(0xFF424242); // dark grey for wall
+      case BuildingType.library:
+        baseColor = const Color(0xFF6D4C41); // brown for the library
+      case BuildingType.university:
+        baseColor = const Color(0xFF283593); // indigo for the university
     }
     
     // Make enemy buildings darker to distinguish them

@@ -197,6 +197,16 @@ class GameActionService {
     return true;
   }
 
+  /// The selected university starts researching [techId].
+  bool startResearch(String techId) {
+    try {
+      return _gameNotifier.startResearch(techId).ok;
+    } catch (e) {
+      print('Error starting research: $e');
+      return false;
+    }
+  }
+
   /// Repariert eine Mauer
   bool repairWall() {
     try {

@@ -41,6 +41,60 @@ class _GameScreenState extends ConsumerState<GameScreen> {
     super.dispose();
   }
 
+  // The research overview: library, universities and the (still empty) tree
+  void _showResearchDialog() {
+    final state = ref.read(gameStateProvider);
+    final me = state.currentPlayerId;
+    final research = state.researchOf(me);
+    final hasLibrary = ResearchRules.hasLibrary(state, me);
+    final universities = state.buildings
+        .where((b) => b.ownerID == me && b.type == BuildingType.university)
+        .toList();
+    String nameOf(String id) => TechTree.standard.byId(id)?.name ?? id;
+
+    showDialog(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Research'),
+        content: SizedBox(
+          width: 420,
+          child: SingleChildScrollView(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(hasLibrary
+                    ? '📚 Library: built. Knowledge is stored.'
+                    : '📚 Library: missing. Build one (architect) to keep research. '
+                        'Without it the tree starts from the beginning.'),
+                const SizedBox(height: 12),
+                Text('🎓 Universities: ${universities.length}'),
+                for (final u in universities)
+                  Text(research.active[u.id] == null
+                      ? '   • at (${u.position.x}, ${u.position.y}): idle'
+                      : '   • at (${u.position.x}, ${u.position.y}): '
+                          '${nameOf(research.active[u.id]!.techId)} '
+                          '(${research.active[u.id]!.turnsLeft} rounds left)'),
+                const SizedBox(height: 16),
+                const Text('Research tree', style: TextStyle(fontWeight: FontWeight.bold)),
+                const SizedBox(height: 4),
+                if (TechTree.standard.technologies.isEmpty)
+                  const Text('Empty for now. Technologies will appear here.',
+                      style: TextStyle(fontStyle: FontStyle.italic))
+                else
+                  for (final t in TechTree.standard.technologies)
+                    Text('${research.completed.contains(t.id) ? '✔' : '○'} ${t.name}'),
+              ],
+            ),
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Close')),
+        ],
+      ),
+    );
+  }
+
   // Pick how strong the AI opponents play
   void _showDifficultyDialog() {
     final controller = ref.read(gameControllerProvider);
@@ -233,6 +287,9 @@ class _GameScreenState extends ConsumerState<GameScreen> {
                       case 'ai_difficulty':
                         _showDifficultyDialog();
                         break;
+                      case 'research':
+                        _showResearchDialog();
+                        break;
                     }
                   },
                   itemBuilder: (context) {
@@ -298,6 +355,16 @@ class _GameScreenState extends ConsumerState<GameScreen> {
                             Icon(Icons.manage_accounts),
                             SizedBox(width: 8),
                             Text('Manage Players'),
+                          ],
+                        ),
+                      ),
+                      const PopupMenuItem(
+                        value: 'research',
+                        child: Row(
+                          children: [
+                            Icon(Icons.school),
+                            SizedBox(width: 8),
+                            Text('Research'),
                           ],
                         ),
                       ),
@@ -443,6 +510,12 @@ class _GameScreenState extends ConsumerState<GameScreen> {
               },
               onUpgradeBuilding: () {
                 ref.read(gameControllerProvider).upgradeBuilding();
+              },
+              onBuildSpecial: (type) {
+                ref.read(gameControllerProvider).buildSelected(type);
+              },
+              onStartResearch: (techId) {
+                ref.read(gameControllerProvider).startResearch(techId);
               },
               onRepairWall: () {
                 ref.read(gameControllerProvider).repairWall();

@@ -6,7 +6,10 @@ import '../buildings/defensive_tower.dart';
 import '../buildings/farm.dart';
 import '../buildings/lumber_camp.dart';
 import '../buildings/mine.dart';
+import '../buildings/library.dart';
+import '../buildings/university.dart';
 import '../buildings/wall.dart';
+import '../research/player_research.dart';
 import '../buildings/warehouse.dart';
 import '../map/position.dart';
 import '../resource/resource.dart';
@@ -17,6 +20,7 @@ import '../units/unit.dart';
 import '../units/unit_factory.dart';
 import '../units/civilian/settler.dart';
 import '../../rules/healing_rules.dart';
+import '../../rules/research_rules.dart';
 import 'player_manager.dart';
 import 'player.dart';
 
@@ -31,6 +35,9 @@ class GameState extends Equatable {
   final PlayerManager playerManager;
   final String currentPlayerId; // ADDED: Aktueller Spieler für Mehrspielerzüge
 
+  /// Research of each player (missing entry = nothing researched).
+  final Map<String, PlayerResearch> research;
+
   const GameState({
     required this.map,
     required this.units,
@@ -40,6 +47,7 @@ class GameState extends Equatable {
     required this.turn,
     required this.playerManager,
     this.currentPlayerId = '', // Leerer String als Default - wird erst beim Hinzufügen von Spielern gesetzt
+    this.research = const {},
   });
 
   factory GameState.initial() {
@@ -89,6 +97,7 @@ class GameState extends Equatable {
     int? turn,
     PlayerManager? playerManager,
     String? currentPlayerId,
+    Map<String, PlayerResearch>? research,
   }) {
     return GameState(
       map: map ?? this.map,
@@ -99,8 +108,12 @@ class GameState extends Equatable {
       turn: turn ?? this.turn,
       playerManager: playerManager ?? this.playerManager,
       currentPlayerId: currentPlayerId ?? this.currentPlayerId,
+      research: research ?? this.research,
     );
   }
+
+  /// What [playerId] has researched and is researching.
+  PlayerResearch researchOf(String playerId) => research[playerId] ?? PlayerResearch.none;
 
   // Get units at position
   List<Unit> getUnitsAt(Position position) {
@@ -250,6 +263,9 @@ class GameState extends Equatable {
     // Wounded units recover next to their cities, then get their actions back.
     final newUnits = HealingRules.heal(_resetUnitActions(), buildings);
 
+    // Research moves on a round; without a library knowledge is lost.
+    newState = ResearchRules.advance(newState);
+
     return newState.copyWith(
       units: newUnits,
       turn: turn + 1,
@@ -311,6 +327,10 @@ class GameState extends Equatable {
         return DefensiveTower.create(position, ownerID: ownerID);
       case BuildingType.wall:
         return Wall.create(position, ownerID: ownerID);
+      case BuildingType.library:
+        return Library.create(position, ownerID: ownerID);
+      case BuildingType.university:
+        return University.create(position, ownerID: ownerID);
     }
   }
 
@@ -450,6 +470,7 @@ class GameState extends Equatable {
       'turn': turn,
       'playerManager': playerManager.toJson(),
       'currentPlayerId': currentPlayerId,
+      'research': {for (final e in research.entries) e.key: e.value.toJson()},
     };
   }
   
@@ -470,6 +491,10 @@ class GameState extends Equatable {
           ? PlayerManager.fromJson(json['playerManager'])
           : PlayerManager.withDefaultPlayer(),
       currentPlayerId: json['currentPlayerId'] ?? 'player',
+      research: {
+        for (final e in (json['research'] as Map<String, dynamic>? ?? const {}).entries)
+          e.key: PlayerResearch.fromJson(e.value as Map<String, dynamic>),
+      },
     );
   }
 
@@ -535,6 +560,12 @@ class GameState extends Equatable {
       case BuildingType.wall:
         return Wall.create(position, ownerID: ownerID)
             .copyWith(id: id, level: level);
+      case BuildingType.library:
+        return Library.create(position, ownerID: ownerID)
+            .copyWith(id: id, level: level);
+      case BuildingType.university:
+        return University.create(position, ownerID: ownerID)
+            .copyWith(id: id, level: level);
     }
   }
 
@@ -548,5 +579,6 @@ class GameState extends Equatable {
     turn,
     playerManager,
     currentPlayerId, // ADDED: Aktueller Spieler
+    research,
   ];
 }

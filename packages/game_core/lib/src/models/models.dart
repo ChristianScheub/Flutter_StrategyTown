@@ -7,7 +7,11 @@ export 'buildings/defensive_tower.dart';
 export 'buildings/farm.dart';
 export 'buildings/lumber_camp.dart';
 export 'buildings/mine.dart';
+export 'buildings/library.dart';
+export 'buildings/university.dart';
 export 'buildings/wall.dart';
+export 'research/player_research.dart';
+export 'research/technology.dart';
 export 'buildings/warehouse.dart';
 
 export 'units/unit.dart';

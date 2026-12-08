@@ -112,12 +112,14 @@ class GameStateNotifier extends StateNotifier<GameState> {
   ActionResult harvestResource() => _buildingService.harvestResource();
   ActionResult upgradeBuilding() => _buildingService.upgradeBuilding();
   ActionResult repairWall() => _buildingService.repairWall();
+  ActionResult startResearch(String techId) => _buildingService.startResearch(techId);
 
   ActionResult buildFarm() => _buildingService.buildWithSelectedUnit(BuildingType.farm);
   ActionResult buildLumberCamp() => _buildingService.buildWithSelectedUnit(BuildingType.lumberCamp);
   ActionResult buildMine() => _buildingService.buildWithSelectedUnit(BuildingType.mine);
   ActionResult buildBarracks() => _buildingService.buildWithSelectedUnit(BuildingType.barracks);
   ActionResult buildDefensiveTower() => _buildingService.buildWithSelectedUnit(BuildingType.defensiveTower);
+  ActionResult buildSelected(BuildingType type) => _buildingService.buildWithSelectedUnit(type);
   ActionResult buildWall() => _buildingService.buildWithSelectedUnit(BuildingType.wall);
 
   void selectUnitForDetails(String unitId) => _selectionService.selectUnitForDetails(unitId);

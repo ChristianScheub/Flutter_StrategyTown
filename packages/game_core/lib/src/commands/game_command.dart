@@ -84,3 +84,12 @@ class Attack extends GameCommand {
   @override
   String get type => 'attack';
 }
+
+/// A university starts researching [techId].
+class StartResearch extends GameCommand {
+  final String universityId;
+  final String techId;
+  const StartResearch(super.playerId, this.universityId, this.techId);
+  @override
+  String get type => 'startResearch';
+}

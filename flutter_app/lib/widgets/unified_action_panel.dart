@@ -19,6 +19,8 @@ class ActionPanel extends StatelessWidget {
   final VoidCallback onBuildWall;            // New callback
   final VoidCallback onUpgradeBuilding;
   final VoidCallback onRepairWall;
+  final void Function(BuildingType type) onBuildSpecial;
+  final void Function(String techId) onStartResearch;
   final VoidCallback onJumpToFirstSettler;   // New callback for settler navigation
 
   const ActionPanel({
@@ -40,6 +42,8 @@ class ActionPanel extends StatelessWidget {
     required this.onBuildWall,            // New callback  
     required this.onUpgradeBuilding,
     required this.onRepairWall,
+    required this.onBuildSpecial,
+    required this.onStartResearch,
     required this.onJumpToFirstSettler,   // New callback for settler navigation
   });
 
@@ -112,6 +116,10 @@ class ActionPanel extends StatelessWidget {
           return 'Building: Defensive Tower';
         case BuildingType.wall:
           return 'Building: Wall';
+        case BuildingType.library:
+          return 'Building: Library';
+        case BuildingType.university:
+          return 'Building: University';
       }
     } else {
       return 'Actions';
@@ -323,6 +331,23 @@ class ActionPanel extends StatelessWidget {
           ),
         );
       }
+
+      // Library (one per player) and university
+      final hasLibrary = ResearchRules.hasLibrary(gameState, gameState.currentPlayerId);
+      for (final type in const [BuildingType.library, BuildingType.university]) {
+        if (!builderUnit.canBuild(type, tile)) continue;
+        if (type == BuildingType.library && hasLibrary) continue;
+        final cost = baseBuildingCosts[type] ?? {};
+        final enough = gameState.getPlayerResources(gameState.currentPlayerId).hasEnoughMultiple(cost);
+        final costText = cost.entries.map((e) => '${e.value} ${_getResourceEmoji(e.key)}').join(' ');
+        actions.add(
+          ElevatedButton.icon(
+            onPressed: enough ? () => onBuildSpecial(type) : null,
+            icon: Text(_getBuildingEmoji(type)),
+            label: Text('Build ${_getBuildingName(type)}\n($costText)', textAlign: TextAlign.center),
+          ),
+        );
+      }
     }
 
     // Resource harvesting (only available for HarvesterUnit)
@@ -367,6 +392,12 @@ class ActionPanel extends StatelessWidget {
 
     if (building is Wall) {
       return _buildWallActions(context, building);
+    }
+    if (building.type == BuildingType.library) {
+      return _buildLibraryInfo(context, building);
+    }
+    if (building.type == BuildingType.university) {
+      return _buildUniversityPanel(context, building);
     }
 
     if (building.type == BuildingType.cityCenter) {
@@ -659,6 +690,65 @@ class ActionPanel extends StatelessWidget {
     return gameState.units.any(
       (unit) => unit.ownerID == playerId && unit is SettlerCapable
     );
+  }
+
+  /// The library: stores all knowledge. Lose it and the research is gone.
+  Widget _buildLibraryInfo(BuildContext context, Building library) {
+    final r = gameState.researchOf(library.ownerID);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('📚 Knowledge: ${r.completed.length} technologies researched',
+            style: Theme.of(context).textTheme.titleSmall),
+        const SizedBox(height: 4),
+        const Text(
+          'The library keeps everything that was researched. If it falls, the '
+          'research tree starts from the beginning.',
+          style: TextStyle(fontStyle: FontStyle.italic),
+        ),
+      ],
+    );
+  }
+
+  /// The university: shows what it is researching and what can be started.
+  Widget _buildUniversityPanel(BuildContext context, Building university) {
+    final owner = university.ownerID;
+    final isOwner = owner == gameState.currentPlayerId;
+    final hasLibrary = ResearchRules.hasLibrary(gameState, owner);
+    final running = gameState.researchOf(owner).active[university.id];
+    final techs = ResearchRules.available(gameState, owner);
+    final name = (String id) => TechTree.standard.byId(id)?.name ?? id;
+
+    final children = <Widget>[
+      Text('🎓 University', style: Theme.of(context).textTheme.titleSmall),
+      const SizedBox(height: 4),
+    ];
+    if (!hasLibrary) {
+      children.add(const Text('No library: build one to research (it stores the knowledge).'));
+    } else if (running != null) {
+      children.add(Text('Researching: ${name(running.techId)} (${running.turnsLeft} rounds left)'));
+    } else if (techs.isEmpty) {
+      children.add(const Text('Idle. There is nothing to research yet: the research tree is still empty.',
+          style: TextStyle(fontStyle: FontStyle.italic)));
+    } else if (isOwner) {
+      children.add(const Text('Idle. Choose a technology:'));
+      children.add(Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        children: [
+          for (final t in techs)
+            ElevatedButton(
+              onPressed: gameState
+                      .getPlayerResources(gameState.currentPlayerId)
+                      .hasEnoughMultiple(t.cost)
+                  ? () => onStartResearch(t.id)
+                  : null,
+              child: Text('${t.name} (${t.turns} rounds)'),
+            ),
+        ],
+      ));
+    }
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: children);
   }
 
   /// Health of a wall and, for the owner, a button to repair it.
@@ -1036,6 +1126,10 @@ class ActionPanel extends StatelessWidget {
         return 'Wall';
       case BuildingType.warehouse:
         return 'Warehouse';
+      case BuildingType.library:
+        return 'Library';
+      case BuildingType.university:
+        return 'University';
     }
   }
 
@@ -1057,6 +1151,10 @@ class ActionPanel extends StatelessWidget {
         return '🗼';
       case BuildingType.wall:
         return '🧱';
+      case BuildingType.library:
+        return '📚';
+      case BuildingType.university:
+        return '🎓';
     }
   }
 

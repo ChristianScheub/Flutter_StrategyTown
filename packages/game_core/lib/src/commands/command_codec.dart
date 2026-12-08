@@ -33,6 +33,7 @@ class CommandCodec {
           UpgradeBuilding() => {'buildingId': c.buildingId},
           RepairWall() => {'buildingId': c.buildingId},
           Attack() => {'unitId': c.unitId, 'x': c.target.x, 'y': c.target.y},
+          StartResearch() => {'universityId': c.universityId, 'techId': c.techId},
         },
       };
 
@@ -52,6 +53,8 @@ class CommandCodec {
       'upgradeBuilding' => UpgradeBuilding(player, _string(json, 'buildingId')),
       'repairWall' => RepairWall(player, _string(json, 'buildingId')),
       'attack' => Attack(player, _string(json, 'unitId'), _position(json)),
+      'startResearch' =>
+        StartResearch(player, _string(json, 'universityId'), _string(json, 'techId')),
       _ => throw CommandParseException('Unknown command type: $type'),
     };
   }

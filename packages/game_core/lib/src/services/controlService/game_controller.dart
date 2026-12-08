@@ -171,6 +171,8 @@ class GameController {
   String get aiDifficulty => _gameActionService.aiDifficulty;
   bool setAiDifficulty(String name) => _gameActionService.setAiDifficulty(name);
 
+  bool startResearch(String techId) => _gameActionService.startResearch(techId);
+
   bool repairWall() {
     return _gameActionService.repairWall();
   }
@@ -231,6 +233,11 @@ class GameController {
     return _ref.read(gameStateProvider.notifier).buildDefensiveTower().ok;
   }
   
+  /// Builds [type] (e.g. library, university) with the selected unit.
+  bool buildSelected(BuildingType type) {
+    return _ref.read(gameStateProvider.notifier).buildSelected(type).ok;
+  }
+
   bool buildWall() {
     return _ref.read(gameStateProvider.notifier).buildWall().ok;
   }

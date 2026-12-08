@@ -143,6 +143,23 @@ class _GameMapState extends State<GameMap> {
             ),
           ),
           
+          // Zoom buttons on the left edge of the map
+          Positioned(
+            left: 10,
+            top: 0,
+            bottom: 0,
+            child: Center(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  _zoomButton(Icons.add, 'Zoom in', 1.25),
+                  const SizedBox(height: 8),
+                  _zoomButton(Icons.remove, 'Zoom out', 0.8),
+                ],
+              ),
+            ),
+          ),
+
           // Grid overlay for debugging
           // _buildGridOverlay(screenSize),
         ],
@@ -150,6 +167,18 @@ class _GameMapState extends State<GameMap> {
     );
   }
   
+  Widget _zoomButton(IconData icon, String tooltip, double factor) {
+    return Material(
+      color: Colors.black.withOpacity(0.65),
+      shape: const CircleBorder(),
+      child: IconButton(
+        tooltip: tooltip,
+        icon: Icon(icon, color: Colors.white),
+        onPressed: () => setState(() => _scale = (_scale * factor).clamp(0.5, 2.5)),
+      ),
+    );
+  }
+
   // Check if multiple selectable objects exist at a position
   List<Map<String, dynamic>> _getSelectableObjectsAt(Position position) {
     final objects = <Map<String, dynamic>>[];

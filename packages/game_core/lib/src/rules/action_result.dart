@@ -20,6 +20,16 @@ enum ActionError {
 
   /// Ranged units cannot take over a building: that needs a unit on the spot.
   cannotCaptureAtRange,
+
+  /// A building that may only exist once per player (the library) is already there.
+  alreadyBuilt,
+
+  /// Research needs a library first.
+  noLibrary,
+  universityBusy,
+  unknownTechnology,
+  alreadyResearched,
+  missingPrerequisite,
   occupied,
   noPath,
   gameOver,

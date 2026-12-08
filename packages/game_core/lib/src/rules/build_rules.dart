@@ -2,8 +2,10 @@ import '../models/buildings/barracks.dart';
 import '../models/buildings/building.dart';
 import '../models/buildings/defensive_tower.dart';
 import '../models/buildings/farm.dart';
+import '../models/buildings/library.dart';
 import '../models/buildings/lumber_camp.dart';
 import '../models/buildings/mine.dart';
+import '../models/buildings/university.dart';
 import '../models/buildings/wall.dart';
 import '../models/game/game_state.dart';
 import '../models/map/position.dart';
@@ -72,10 +74,25 @@ final Map<BuildingType, _BuildSpec> _buildSpecs = {
     actionCost: (u) => (u as Architect).getBuildActionCost(BuildingType.wall),
     create: (p, o, _) => Wall.create(p, ownerID: o),
   ),
+  BuildingType.library: _BuildSpec(
+    unitMatches: (u) => u is Architect,
+    actionCost: (u) => (u as Architect).getBuildActionCost(BuildingType.library),
+    create: (p, o, _) => Library.create(p, ownerID: o),
+  ),
+  BuildingType.university: _BuildSpec(
+    unitMatches: (u) => u is Architect,
+    actionCost: (u) => (u as Architect).getBuildActionCost(BuildingType.university),
+    create: (p, o, _) => University.create(p, ownerID: o),
+  ),
 };
 
 class BuildRules {
   BuildRules._();
+
+  /// The library holds all knowledge, so every player may have only one.
+  static bool _onlyOnce(GameState state, String playerId, BuildingType type) =>
+      type == BuildingType.library &&
+      state.buildings.any((b) => b.ownerID == playerId && b.type == BuildingType.library);
 
   /// Building types that a specialised unit can build on its own tile.
   static Iterable<BuildingType> get unitBuildableTypes => _buildSpecs.keys;
@@ -111,6 +128,9 @@ class BuildRules {
     if (!unit.canAct) return ActionResult.fail(state, ActionError.cannotAct);
     if (!spec.unitMatches(unit)) return ActionResult.fail(state, ActionError.wrongUnitType);
 
+    if (_onlyOnce(state, playerId, type)) {
+      return ActionResult.fail(state, ActionError.alreadyBuilt);
+    }
     final tile = state.map.getTile(unit.position);
     if (!(unit as BuilderUnit).canBuild(type, tile)) {
       return ActionResult.fail(state, ActionError.cannotBuildHere);
@@ -142,6 +162,9 @@ class BuildRules {
   /// selection-based UI flow).
   static ActionResult buildAt(
       GameState state, String playerId, BuildingType type, Position position) {
+    if (_onlyOnce(state, playerId, type)) {
+      return ActionResult.fail(state, ActionError.alreadyBuilt);
+    }
     final tile = state.map.getTile(position);
     if (!tile.canBuildOn) return ActionResult.fail(state, ActionError.cannotBuildHere);
 

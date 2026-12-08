@@ -7,6 +7,8 @@ import 'defensive_tower.dart';
 import 'farm.dart';
 import 'lumber_camp.dart';
 import 'mine.dart';
+import 'library.dart';
+import 'university.dart';
 import 'wall.dart';
 import 'warehouse.dart';
 
@@ -18,6 +20,8 @@ enum BuildingType {
   warehouse,
   barracks,
   defensiveTower,
+  library,
+  university,
   wall,
 }
 
@@ -57,6 +61,16 @@ const Map<BuildingType, Map<ResourceType, int>> baseBuildingCosts = {
     ResourceType.stone: 40,
     ResourceType.wood: 10,
   },
+  BuildingType.library: {
+    ResourceType.wood: 100,
+    ResourceType.stone: 80,
+    ResourceType.iron: 20,
+  },
+  BuildingType.university: {
+    ResourceType.wood: 120,
+    ResourceType.stone: 100,
+    ResourceType.iron: 60,
+  },
 };
 
 /// Basis-Upgrade-Faktoren für alle Gebäude
@@ -69,6 +83,8 @@ const Map<BuildingType, double> baseUpgradeFactors = {
   BuildingType.barracks: 1.4,
   BuildingType.defensiveTower: 1.4,
   BuildingType.wall: 1.3,
+  BuildingType.library: 1.4,
+  BuildingType.university: 1.4,
 };
 
 /// Zentrale Produktionswerte für Gebäude
@@ -217,6 +233,10 @@ abstract class Building extends Equatable {
         return '🗼';
       case BuildingType.wall:
         return '🧱';
+      case BuildingType.library:
+        return '📚';
+      case BuildingType.university:
+        return '🎓';
     }
   }
 
@@ -239,6 +259,10 @@ abstract class Building extends Equatable {
         return DefensiveTower.create(position, ownerID: ownerID);
       case BuildingType.wall:
         return Wall.create(position, ownerID: ownerID);
+      case BuildingType.library:
+        return Library.create(position, ownerID: ownerID);
+      case BuildingType.university:
+        return University.create(position, ownerID: ownerID);
     }
   }
 

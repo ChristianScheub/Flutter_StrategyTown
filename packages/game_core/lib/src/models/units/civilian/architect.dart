@@ -47,10 +47,17 @@ class Architect extends CivilianUnit implements BuilderUnit {
       creationTurn: creationTurn,
       ownerID: ownerID,
       buildingCapability: BuildingCapability(
-        buildableTypes: [BuildingType.defensiveTower, BuildingType.wall],
+        buildableTypes: [
+          BuildingType.defensiveTower,
+          BuildingType.wall,
+          BuildingType.library,
+          BuildingType.university,
+        ],
         actionCosts: {
           BuildingType.defensiveTower: 2,
           BuildingType.wall: 1,
+          BuildingType.library: 2,
+          BuildingType.university: 2,
         },
       ),
     );
