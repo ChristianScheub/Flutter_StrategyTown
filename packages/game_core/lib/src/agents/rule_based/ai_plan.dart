@@ -67,6 +67,10 @@ class AiPlan {
   /// The AI researches (its level allows it and its economy runs).
   final bool wantsResearch;
 
+  /// The economy can carry another city and there are fewer than wanted:
+  /// settlers are trained in any phase but defence.
+  final bool wantsExpansion;
+
   /// The wall the whole army should break open (null if none is in the way).
   final String? breachId;
 
@@ -86,6 +90,7 @@ class AiPlan {
     required this.targetOwner,
     required this.avoidTowers,
     required this.wantsResearch,
+    required this.wantsExpansion,
     required this.breachId,
   });
 
@@ -239,6 +244,7 @@ class AiPlan {
       targetOwner: targetOwner,
       avoidTowers: avoidTowers,
       wantsResearch: profile.researches && gate && turn >= 10,
+      wantsExpansion: wantsExpansion,
       breachId: breach?.id,
     );
   }

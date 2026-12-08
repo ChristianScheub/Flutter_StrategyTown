@@ -244,6 +244,20 @@ void main() {
     });
   });
 
+  group('a player without a city', () {
+    test('keeps playing without an exception, with a harbour and an airfield left', () {
+      final harbour = building(BuildingType.harbour, 0, 0);
+      final field = building(BuildingType.airfield, -3, 0);
+      var s = world(units: [unit(UnitType.soldierTroop, -5, 0)], buildings: [harbour, field]);
+      // The only city is gone.
+      s = s.copyWith(buildings: s.buildings.where((b) => !(b.type == BuildingType.cityCenter && b.ownerID == me)).toList());
+      final session = AgentSession(s, me);
+      expect(() => RuleBasedAgent(profile: AiDifficulty.easy.profile).playTurn(session), returnsNormally);
+      expect(() => FleetModule(session, planOf(s), AiMemory()).run(), returnsNormally);
+      expect(() => AirModule(session, planOf(s), AiMemory()).train(), returnsNormally);
+    });
+  });
+
   group('a whole game', () {
     test('an easy AI that knows everything builds a harbour and an airfield and keeps its aircraft fed with fuel', () {
       TurnOrchestrator.verbose = false;

@@ -101,7 +101,7 @@ class AirModule {
       v.amount(ResourceType.food) - UnitFactory.getUnitFoodCost(type);
 
   bool _upkeepOk(AiView v, UnitType type) {
-    final extra = (UnitFactory.createUnit(type, v.myCities.first.position, ownerID: s.playerId)
+    final extra = (UnitFactory.createUnit(type, Position(x: 0, y: 0), ownerID: s.playerId)
                 .spec
                 .upkeep *
             ResearchRules.upkeepFactor(s.state, s.playerId))
