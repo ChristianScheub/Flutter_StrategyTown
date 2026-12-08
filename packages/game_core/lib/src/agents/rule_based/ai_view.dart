@@ -99,14 +99,18 @@ class AiView {
   /// if there is no enemy.
   Building? get frontCity {
     if (enemyBuildings.isEmpty || myCities.isEmpty) return null;
-    final sorted = [...myCities]..sort((a, b) => citySafety(a).compareTo(citySafety(b)));
+    // A city inside enemy tower reach cannot be a front base: whatever appears
+    // there is shot at once.
+    final usable = myCities.where((c) => !underTowerFire(c.position)).toList();
+    if (usable.isEmpty) return null;
+    final sorted = [...usable]..sort((a, b) => citySafety(a).compareTo(citySafety(b)));
     return sorted.first;
   }
 
   /// My cities in the order workers should be sent to: safe cities first, then
   /// the least built-up. Workers can be killed, so they stay away from the front.
   List<Building> economyCities(Position from, {BuildingType? type}) {
-    final list = [...myCities];
+    final list = myCities.where((c) => !underTowerFire(c.position)).toList();
     int bucket(Building c) => citySafety(c) < 12 ? 1 : 0;
     list.sort((a, b) {
       final s = bucket(a).compareTo(bucket(b));
@@ -204,6 +208,11 @@ class AiView {
   /// Whether [p] is within reach of a visible enemy tower.
   bool inTowerRange(Position p) =>
       visibleEnemyTowers.any((t) => t.position.manhattanDistance(p) <= towerRange);
+
+  /// Whether new units appearing at or next to [p] would be shot at once
+  /// (tower reach plus the tiles around a building where units appear).
+  bool underTowerFire(Position p) =>
+      visibleEnemyTowers.any((t) => t.position.manhattanDistance(p) <= towerRange + 2);
 
   /// Rough defensive value of an enemy's army plus its towers.
   double defenceOf(String owner) =>

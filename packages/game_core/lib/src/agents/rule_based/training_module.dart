@@ -123,7 +123,11 @@ class TrainingModule {
     final choices = _militaryChoices[type];
     final List<Building> buildings;
     if (choices != null) {
-      buildings = v.myBuildings.where((b) => b.type == BuildingType.barracks).toList();
+      // A barracks under enemy tower fire only feeds the towers: its soldiers
+      // would die the moment they appear.
+      buildings = v.myBuildings
+          .where((b) => b.type == BuildingType.barracks && !v.underTowerFire(b.position))
+          .toList();
     } else {
       // Civilians keep a food reserve for a soldier when the posture asks for
       // one, and appear in the safest, least built-up city.

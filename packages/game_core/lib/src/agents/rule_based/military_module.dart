@@ -2,6 +2,7 @@ import '../../models/buildings/building.dart';
 import '../../models/buildings/wall.dart';
 import '../../models/map/position.dart';
 import '../../models/units/unit.dart';
+import '../../rules/path_finder.dart';
 import '../agent_session.dart';
 import 'ai_memory.dart';
 import 'ai_plan.dart';
@@ -82,6 +83,25 @@ class MilitaryModule {
       ? MapScan(s.state, danger: v.inTowerRange)
       : MapScan(s.state);
 
+  /// Moves [unit] to the nearest tile outside the reach of enemy towers if it
+  /// stands inside it. Returns true if it moved.
+  bool _leaveTowerRange(Unit unit, AiView v) {
+    if (!v.inTowerRange(unit.position)) return false;
+    final reach = PathFinder.reachable(s.state, unit, unit.actionsLeft);
+    Position? best;
+    var bestD = 1 << 30;
+    reach.forEach((p, cost) {
+      if (cost == 0 || v.inTowerRange(p)) return;
+      final d = p.manhattanDistance(unit.position);
+      if (d < bestD) {
+        bestD = d;
+        best = p;
+      }
+    });
+    if (best == null) return false;
+    return s.move(unit.id, best!);
+  }
+
   void _attack(String id) {
     final unit = _unit(id);
     if (unit == null || !unit.canAct) return;
@@ -89,12 +109,7 @@ class MilitaryModule {
     if (_retreatIfWeak(unit, v)) return;
     final scan = _advanceScan(v);
     // Already inside tower reach with too small an army: pull back first.
-    if (plan.avoidTowers && v.inTowerRange(unit.position)) {
-      final city = v.nearestCity(unit.position);
-      final step = city == null ? null : MapScan(s.state).stepToward(unit, city.position);
-      if (step != null) s.move(unit.id, step);
-      return;
-    }
+    if (plan.avoidTowers && _leaveTowerRange(unit, v)) return;
     if (_engage(unit, v.enemyUnits, v.enemyBuildings, scan: scan)) return;
     final owner = plan.targetOwner;
     final target = owner == null ? null : v.attackTargetOf(owner, unit.position);
@@ -113,6 +128,7 @@ class MilitaryModule {
     if (unit == null || !unit.canAct) return;
     final v = AiView(s.state, s.playerId);
     // Only fight enemy units that wandered into my territory.
+    if (plan.avoidTowers && _leaveTowerRange(unit, v)) return;
     final intruders = v.threatsNear(radius: 6);
     if (_engage(unit, intruders, const [])) return;
     _stayNearCity(unit, v);
