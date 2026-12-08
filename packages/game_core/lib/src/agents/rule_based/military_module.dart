@@ -44,6 +44,37 @@ class MilitaryModule {
     }
   }
 
+  /// The wall to break open this turn (null if no wall is in the way). Found
+  /// once per turn: of the enemy walls near the target, the one whose removal
+  /// leaves the shortest way in.
+  Building? _breach;
+  bool _breachComputed = false;
+
+  Building? _breachWall(AiView v, Unit probe, Position target) {
+    if (_breachComputed) return _breach;
+    _breachComputed = true;
+    final world = s.state;
+    if (PathFinder.path(world, probe, target, maxNodes: 8000) != null) return null;
+    final walls = world.buildings
+        .where((b) => b is Wall && b.ownerID != s.playerId)
+        .where((b) => b.position.manhattanDistance(target) <= 14)
+        .toList()
+      ..sort((a, b) => a.position.manhattanDistance(probe.position)
+          .compareTo(b.position.manhattanDistance(probe.position)));
+    Building? best;
+    var bestLen = 1 << 30;
+    for (final w in walls.take(16)) {
+      final without = world.copyWith(
+          buildings: world.buildings.where((b) => b.id != w.id).toList());
+      final route = PathFinder.path(without, probe, target, maxNodes: 8000);
+      if (route != null && route.length < bestLen) {
+        bestLen = route.length;
+        best = w;
+      }
+    }
+    return _breach = best;
+  }
+
   Unit? _unit(String id) => s.state.units.where((u) => u.id == id).firstOrNull;
 
   void _stayNearCity(Unit unit, AiView v) {
@@ -110,15 +141,24 @@ class MilitaryModule {
     final scan = _advanceScan(v);
     // Already inside tower reach with too small an army: pull back first.
     if (plan.avoidTowers && _leaveTowerRange(unit, v)) return;
-    if (_engage(unit, v.enemyUnits, v.enemyBuildings, scan: scan)) return;
     final owner = plan.targetOwner;
     final target = owner == null ? null : v.attackTargetOf(owner, unit.position);
-    if (target != null) {
+    // With a wall in the way the whole army works on one breach instead of
+    // chipping at random walls.
+    final breach = target == null ? null : _breachWall(v, unit, target);
+    final buildings = breach == null
+        ? v.enemyBuildings
+        : [...v.enemyBuildings.where((b) => b is! Wall), breach];
+    if (_engage(unit, v.enemyUnits, buildings, scan: scan)) return;
+    final goal = breach?.position ?? target;
+    if (goal != null) {
       // A building is taken by walking in (or by melee), so head for the
       // building itself; only units are fought from a distance.
-      final onlyBuilding = !v.enemyUnits.any((u) => u.position == target);
-      final range = onlyBuilding ? 0 : (unit.combatCapability?.attackRange ?? 1);
-      final step = scan.stepToAttack(unit, target, range);
+      final onlyBuilding = !v.enemyUnits.any((u) => u.position == goal);
+      final range = (onlyBuilding && breach == null)
+          ? 0
+          : (unit.combatCapability?.attackRange ?? 1);
+      final step = scan.stepToAttack(unit, goal, range);
       if (step != null) s.move(unit.id, step);
     }
   }

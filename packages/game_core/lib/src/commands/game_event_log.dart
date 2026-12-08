@@ -58,6 +58,8 @@ class GameEventLog {
         out.add('  DESTROYED ${b.type.name} ${_p(b.position)} of ${b.ownerID} by $actor');
       } else if (now.ownerID != b.ownerID) {
         out.add('  CAPTURED ${b.type.name} ${_p(b.position)} ${b.ownerID} -> ${now.ownerID}');
+      } else if (now.currentHealth < b.currentHealth) {
+        out.add('  DAMAGED ${b.type.name} ${_p(b.position)} of ${b.ownerID}: ${b.currentHealth} -> ${now.currentHealth}');
       }
     }
     final afterUnits = {for (final u in after.units) u.id: u};

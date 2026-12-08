@@ -202,25 +202,40 @@ class AiView {
       .where((b) => b.type == BuildingType.defensiveTower)
       .toList();
 
+  /// Enemy towers the AI knows about: those in sight, plus the ones around an
+  /// enemy city (cities are always known, and towers do not move).
+  late final List<Building> knownEnemyTowers = enemyBuildings
+      .where((b) => b.type == BuildingType.defensiveTower)
+      .where((t) =>
+          visibleEnemyTowers.contains(t) ||
+          enemyCities.any((c) => c.position.manhattanDistance(t.position) <= 14))
+      .toList();
+
   /// Tower reach (a tower shoots this far, once per round).
   static const int towerRange = 5;
 
+  /// How many fighters a siege of the visible towers needs: every tower kills
+  /// about one unit per round, so the army must be big enough to break through
+  /// before it runs out. 0 when no tower is in sight.
+  int get siegeSize => knownEnemyTowers.isEmpty
+      ? 0
+      : 20 + knownEnemyTowers.fold(0, (sum, t) => sum + 3 + t.level ~/ 3);
+
   /// Whether [p] is within reach of a visible enemy tower.
   bool inTowerRange(Position p) =>
-      visibleEnemyTowers.any((t) => t.position.manhattanDistance(p) <= towerRange);
+      knownEnemyTowers.any((t) => t.position.manhattanDistance(p) <= towerRange);
 
   /// Whether new units appearing at or next to [p] would be shot at once
   /// (tower reach plus the tiles around a building where units appear).
   bool underTowerFire(Position p) =>
-      visibleEnemyTowers.any((t) => t.position.manhattanDistance(p) <= towerRange + 2);
+      knownEnemyTowers.any((t) => t.position.manhattanDistance(p) <= towerRange + 2);
 
   /// Rough defensive value of an enemy's army plus its towers.
   double defenceOf(String owner) =>
       armyStrengthOf(owner) +
-      12.0 *
-          visibleEnemyBuildings
-              .where((b) => b.ownerID == owner && b.type == BuildingType.defensiveTower)
-              .length;
+      knownEnemyTowers
+          .where((b) => b.ownerID == owner)
+          .fold(0.0, (sum, t) => sum + 12.0 + 6.0 * t.level); // a tower kills a unit every round
 
   /// The enemy that is easiest and closest to attack, or null.
   String? weakestNeighbour() {

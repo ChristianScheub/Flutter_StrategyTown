@@ -114,9 +114,14 @@ class AiPlan {
         v.amount(ResourceType.stone);
     final wealthBonus = (wealth ~/ 1500).clamp(0, 60);
     final armyBase = 2 + turn ~/ 8 + 2 * cities + foodSurplus + wealthBonus;
-    final armyTarget = (armyBase * profile.armyFactor * postureFactor)
+    final armyCap = 60 + 15 * cities;
+    var armyTarget = (armyBase * profile.armyFactor * postureFactor)
         .round()
-        .clamp(wantsArmy ? 2 : 0, 60 + 15 * cities);
+        .clamp(wantsArmy ? 2 : 0, armyCap);
+    // Facing towers, the army must grow to siege size before it moves.
+    if (wantsArmy && gate && v.siegeSize > 0) {
+      armyTarget = armyTarget < v.siegeSize + 5 ? (v.siegeSize + 5).clamp(0, armyCap) : armyTarget;
+    }
 
     final barracksTarget = !wantsArmy
         ? 0
@@ -176,8 +181,7 @@ class AiPlan {
 
     // A small army must not walk into tower fire: each tower in sight takes
     // about one unit per round.
-    final avoidTowers = v.visibleEnemyTowers.isNotEmpty &&
-        v.army.length < 8 + 3 * v.visibleEnemyTowers.length;
+    final avoidTowers = v.siegeSize > 0 && v.army.length < v.siegeSize;
 
     return AiPlan(
       phase: phase,

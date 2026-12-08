@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 import 'package:game_core/game_core.dart';
+import 'package:game_core/src/agents/rule_based/ai_view.dart';
 import 'package:riverpod/riverpod.dart';
 
 /// Runs a saved game forward with a passive human and reports how the rule AI
@@ -37,6 +38,7 @@ void main(List<String> args) {
       final g = c.read(gameStateProvider);
       if (g.isGameOver) break;
       ctl.endTurn();
+      if (Platform.environment['DEBUG_AI'] == '1' && (c.read(gameStateProvider).turn % 10 == 0)) { final vv = AiView(c.read(gameStateProvider), ai); print('PHASE t${c.read(gameStateProvider).turn} ${notifier.aiPhases} army=${vv.army.length} siege=${vv.siegeSize} knownTowers=${vv.knownEnemyTowers.length} visTowers=${vv.visibleEnemyTowers.length} cities=${vv.enemyCities.length}'); }
       for (; read < GameEventLog.entries.length; read++) {
         final e = GameEventLog.entries[read];
         if (e.contains('KILLED') && e.contains('of $ai') && e.contains('by tower')) lost++;
@@ -62,6 +64,11 @@ void main(List<String> args) {
     print('seed $seed: turns ${start}->${g.turn} humanCity=${alive ? 'held' : 'FELL at turn $cityFell'} '
         'aiLostToTowers=$lost humanBuildingsCaptured=$captured aiArmy=$army aiUnits=${aiUnits.length} '
         'aiFood=${r.getAmount(ResourceType.food)} gameOver=${g.isGameOver}');
+    if (Platform.environment['DEBUG_AI'] == '1') {
+      print('AI cities/barracks: ${g.buildings.where((b) => b.ownerID == ai && (b.type == BuildingType.cityCenter || b.type == BuildingType.barracks)).map((b) => '${b.type.name}(${b.position.x},${b.position.y})').join(' ')}');
+      final near = GameEventLog.entries.where((e) => e.contains('ai_player_1 move archer') && (e.contains('-> (2,-11)') || e.contains('(2,-11) ->'))).take(8);
+      for (final e in near) { print(e); }
+    }
     c.dispose();
   }
   print('SUMMARY humanCityHeld=$humanSurvived/$seeds avgAiLostToTowers=${totalKills / seeds} avgAiArmy=${totalArmy / seeds}');
