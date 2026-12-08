@@ -90,6 +90,7 @@ class PathFinder {
     for (final c in _Context._cache.values) {
       c.reach = {};
       c.enclosures = {};
+      c.enterCache = List.filled(4, null);
     }
   }
 
@@ -155,13 +156,13 @@ class PathFinder {
       if (shut != null && !_touches(shut, unit.position.x, unit.position.y)) return null;
     }
     int h(int x, int y) => (x - tx).abs() + (y - ty).abs();
-    final open = PriorityQueue<(int, int)>((a, b) => a.$1.compareTo(b.$1));
+    final open = _KeyHeap();
     final g = <int, int>{startKey: 0};
     final from = <int, int>{};
-    open.add((h(unit.position.x, unit.position.y), startKey));
+    open.add(h(unit.position.x, unit.position.y), startKey);
     var explored = 0;
     while (open.isNotEmpty && explored < maxNodes) {
-      final pk = open.removeFirst().$2;
+      final pk = open.removeFirst();
       if (pk == targetKey) {
         final route = <Position>[];
         var cur = targetKey;
@@ -183,7 +184,7 @@ class PathFinder {
         if (base < (g[nk] ?? 1 << 30)) {
           g[nk] = base;
           from[nk] = pk;
-          open.add((base + h(nx, ny), nk));
+          open.add(base + h(nx, ny), nk);
         }
       }
     }
@@ -262,6 +263,7 @@ class _Context {
         hit.hostileUnits.containsAll(ctx.hostileUnits)) {
       ctx.reach = hit.reach;
       ctx.enclosures = hit.enclosures;
+      ctx.enterCache = hit.enterCache;
     }
     return _cache[key] = ctx;
   }
@@ -312,8 +314,17 @@ class _Context {
 
   _Enter enter(Position p) => enterAt(p.x, p.y);
 
+  /// What [enterAt] answered, per kind of unit (boat or not, captures or not;
+  /// the layer is part of the context). Kept as long as the context's sets are.
+  List<Map<int, _Enter>?> enterCache = List.filled(4, null);
+
   _Enter enterAt(int x, int y) {
     final k = PathFinder._key(x, y);
+    final cache = enterCache[(unit.isNaval ? 2 : 0) + (unit.canCapture ? 1 : 0)] ??= {};
+    return cache[k] ??= _enterAt(x, y, k);
+  }
+
+  _Enter _enterAt(int x, int y, int k) {
     // Aircraft fly over terrain, walls and buildings.
     if (unit.isAir) return hostileUnits.contains(k) ? _Enter.no : _Enter.yes;
     if (foreignBuildings.contains(k)) return _Enter.no;
@@ -329,6 +340,57 @@ class _Context {
     if (b == null) return _Enter.yes;
     if (b is Wall || !unit.canCapture) return _Enter.no;
     return _Enter.goalOnly;
+  }
+}
+
+/// The binary heap of [PriorityQueue] for searches ordered by an int: the
+/// same comparisons and swaps (so the same order, ties included), without a
+/// record and a comparator call per entry.
+class _KeyHeap {
+  final List<int> _f = [], _k = [];
+
+  bool get isNotEmpty => _f.isNotEmpty;
+
+  void add(int f, int k) {
+    _f.add(f);
+    _k.add(k);
+    var i = _f.length - 1;
+    while (i > 0) {
+      final parent = (i - 1) ~/ 2;
+      if (_f[i] >= _f[parent]) break;
+      _swap(i, parent);
+      i = parent;
+    }
+  }
+
+  /// Removes the entry with the smallest order and returns its key.
+  int removeFirst() {
+    final top = _k[0];
+    final lastF = _f.removeLast(), lastK = _k.removeLast();
+    final n = _f.length;
+    if (n > 0) {
+      _f[0] = lastF;
+      _k[0] = lastK;
+      var i = 0;
+      while (true) {
+        final l = 2 * i + 1, r = 2 * i + 2;
+        var m = i;
+        if (l < n && _f[l] < _f[m]) m = l;
+        if (r < n && _f[r] < _f[m]) m = r;
+        if (m == i) break;
+        _swap(i, m);
+        i = m;
+      }
+    }
+    return top;
+  }
+
+  void _swap(int a, int b) {
+    final f = _f[a], k = _k[a];
+    _f[a] = _f[b];
+    _k[a] = _k[b];
+    _f[b] = f;
+    _k[b] = k;
   }
 }
 
