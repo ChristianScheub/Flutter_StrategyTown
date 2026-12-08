@@ -1,6 +1,6 @@
 # medium-quality: status
 
-Stage: first behaviour changes behind the flag, measuring.
+Stage: library changes give the first clear lead; validating (2p wide, then 3p/4p, then Easy/Very easy).
 
 Committed:
 - `mediumNext` level (not offered in the UI): Medium plus the `AiProfile.advanced` flag, so new and
@@ -44,6 +44,21 @@ round ~200 were wrong before):
 Human-seat play (tool/play.dart, two test games by a scripted human player, seed 5): both old and
 new Medium won (round 58 / 68). The players noted: the AI keeps a large stacked army with archers in
 front, strikes first, captures empty cities; little army in the first 40 rounds.
+
+Key rule found: a player without a library loses ALL research (ResearchRules.advance). Old Medium
+neither protects its own library nor goes for the enemy's. Changes behind the flag:
+- 3 land fighters guard the own library at war; 2 towers next to it.
+- the campaign target prefers the enemy library (25 tiles bonus): taking it wipes the rival's research.
+- the architect walks to its research project while saving up (library ~round 20 instead of ~36,
+  first university ~31 instead of none by 60 in seed 3, seat 2).
+- after a peace that ended a war, no new war for 30 rounds unless 1.5x stronger (no war/peace cycling).
+- the brief extra training pace at war (20/round) was removed again: the 10/round pace stays as is.
+
+- v13 (library guard + target + towers, 2p near, 8 games before it was stopped for newer changes):
+  mediumNext 7 won, old Medium 1 won, 0 draws.
+- v15 (all of the above, 2p near+medium seeds 1-5, 400 rounds): running.
+
+Tournament summaries now also count undecided games by who is ahead (cities, then army) at the end.
 
 Push to GitHub worked after the GitHub App was installed.
 
