@@ -255,7 +255,7 @@ enum _Enter { yes, goalOnly, no }
 class _Context {
   final GameState state;
   Unit unit;
-  final Set<int> hostileUnits = {};
+  Set<int> hostileUnits = {};
   Map<int, Building> hostileBuildings = {};
   Set<int> dams = {};
   Set<int> foreignBuildings = {};
@@ -284,8 +284,9 @@ class _Context {
         identical(hit.state.buildings, state.buildings) &&
         identical(hit.state.diplomacy, state.diplomacy) &&
         identical(hit.state.map, state.map) &&
-        hit.hostileUnits.length == ctx.hostileUnits.length &&
-        hit.hostileUnits.containsAll(ctx.hostileUnits)) {
+        (identical(hit.hostileUnits, ctx.hostileUnits) ||
+            hit.hostileUnits.length == ctx.hostileUnits.length &&
+                hit.hostileUnits.containsAll(ctx.hostileUnits))) {
       ctx.reach = hit.reach;
       ctx.enclosures = hit.enclosures;
       ctx.enterCache = hit.enterCache;
@@ -306,13 +307,18 @@ class _Context {
     final war = <String, bool>{};
     bool atWar(String other) => war[other] ??= DiplomacyRules.atWar(state, unit.ownerID, other);
     // Every passenger once, instead of a look through all cargo per unit.
-    final aboard = {for (final ids in state.cargo.values) ...ids};
-    for (final u in state.units) {
-      // Aircraft only block aircraft, everything else blocks its own layer.
-      if (atWar(u.ownerID) &&
-          !aboard.contains(u.id) &&
-          u.isAir == unit.isAir) {
-        hostileUnits.add(PathFinder._key(u.position.x, u.position.y));
+    Set<String>? aboard;
+    // Aircraft only block aircraft, everything else blocks its own layer.
+    bool blocks(Unit u) =>
+        atWar(u.ownerID) &&
+        !(aboard ??= {for (final ids in state.cargo.values) ...ids}).contains(u.id) &&
+        u.isAir == unit.isAir;
+    final kept = _sameBlockers(previous, blocks);
+    if (kept != null) {
+      hostileUnits = kept;
+    } else {
+      for (final u in state.units) {
+        if (blocks(u)) hostileUnits.add(PathFinder._key(u.position.x, u.position.y));
       }
     }
     // The building sets depend on the buildings, the diplomacy and the owner
@@ -337,6 +343,32 @@ class _Context {
       }
       if (b.type == BuildingType.dam) dams.add(PathFinder._key(b.position.x, b.position.y));
     }
+  }
+
+  /// The blocking units of [previous] when they are the same here: a command
+  /// replaces a few units in the list (the one that moved), and where each
+  /// replaced unit blocks neither before nor after, or blocks the same tile,
+  /// the set is the same. Null when that does not settle it.
+  Set<int>? _sameBlockers(_Context? previous, bool Function(Unit) blocks) {
+    if (previous == null ||
+        previous.unit.ownerID != unit.ownerID ||
+        previous.unit.isAir != unit.isAir ||
+        !identical(previous.state.diplomacy, state.diplomacy) ||
+        !identical(previous.state.cargo, state.cargo)) {
+      return null;
+    }
+    final before = previous.state.units, now = state.units;
+    if (before.length != now.length) return null;
+    var changed = 0;
+    for (var i = 0; i < now.length; i++) {
+      final a = before[i], b = now[i];
+      if (identical(a, b)) continue;
+      if (++changed > 8) return null;
+      final was = blocks(a), is_ = blocks(b);
+      if (was != is_) return null;
+      if (was && a.position != b.position) return null;
+    }
+    return previous.hostileUnits;
   }
 
   _Enter enter(Position p) => enterAt(p.x, p.y);
