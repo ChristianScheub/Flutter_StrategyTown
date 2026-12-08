@@ -38,7 +38,7 @@ class PathFinder {
   }
 
   static Map<Position, int> _reachable(GameState state, Unit unit, int budget) {
-    final ctx = _Context(state, unit);
+    final ctx = _Context.of(state, unit);
     final cost = <Position, int>{unit.position: 0};
     final queue = Queue<Position>()..add(unit.position);
     while (queue.isNotEmpty) {
@@ -94,39 +94,50 @@ class PathFinder {
     return _path(state, unit, target, maxNodes);
   }
 
+  // Tiles are keyed by one integer in the searches: hashing a Position (an
+  // Equatable) allocates, and a search touches thousands of tiles. Plain
+  // arithmetic keeps this exact on the web, where bit operations are 32 bit.
+  static const _span = 4194304, _shift = 1048576;
+  static int _key(int x, int y) => (x + _shift) * _span + (y + _shift);
+
   static List<Position>? _path(GameState state, Unit unit, Position target, int maxNodes) {
     if (unit.position == target) return const [];
-    final ctx = _Context(state, unit);
-    if (ctx.enter(target) == _Enter.no) return null;
+    final ctx = _Context.of(state, unit);
+    if (ctx.enterAt(target.x, target.y) == _Enter.no) return null;
 
-    int h(Position p) => p.manhattanDistance(target);
-    final open = PriorityQueue<(int, Position)>((a, b) => a.$1.compareTo(b.$1));
-    final g = <Position, int>{unit.position: 0};
-    final from = <Position, Position>{};
-    open.add((h(unit.position), unit.position));
+    final tx = target.x, ty = target.y;
+    final targetKey = _key(tx, ty);
+    final startKey = _key(unit.position.x, unit.position.y);
+    int h(int x, int y) => (x - tx).abs() + (y - ty).abs();
+    final open = PriorityQueue<(int, int)>((a, b) => a.$1.compareTo(b.$1));
+    final g = <int, int>{startKey: 0};
+    final from = <int, int>{};
+    open.add((h(unit.position.x, unit.position.y), startKey));
     var explored = 0;
     while (open.isNotEmpty && explored < maxNodes) {
-      final p = open.removeFirst().$2;
-      if (p == target) {
+      final pk = open.removeFirst().$2;
+      if (pk == targetKey) {
         final route = <Position>[];
-        var cur = target;
-        while (cur != unit.position) {
-          route.add(cur);
+        var cur = targetKey;
+        while (cur != startKey) {
+          route.add(Position(x: cur ~/ _span - _shift, y: cur % _span - _shift));
           cur = from[cur]!;
         }
         return route.reversed.toList();
       }
       explored++;
+      final px = pk ~/ _span - _shift, py = pk % _span - _shift;
+      final base = g[pk]! + 1;
       for (final d in _dirs) {
-        final n = Position(x: p.x + d.$1, y: p.y + d.$2);
-        final enter = ctx.enter(n);
+        final nx = px + d.$1, ny = py + d.$2;
+        final enter = ctx.enterAt(nx, ny);
         if (enter == _Enter.no) continue;
-        if (enter == _Enter.goalOnly && n != target) continue;
-        final cost = g[p]! + 1;
-        if (cost < (g[n] ?? 1 << 30)) {
-          g[n] = cost;
-          from[n] = p;
-          open.add((cost + h(n), n));
+        if (enter == _Enter.goalOnly && !(nx == tx && ny == ty)) continue;
+        final nk = _key(nx, ny);
+        if (base < (g[nk] ?? 1 << 30)) {
+          g[nk] = base;
+          from[nk] = pk;
+          open.add((base + h(nx, ny), nk));
         }
       }
     }
@@ -138,11 +149,31 @@ enum _Enter { yes, goalOnly, no }
 
 class _Context {
   final GameState state;
-  final Unit unit;
-  final Set<Position> hostileUnits = {};
-  final Map<Position, Building> hostileBuildings = {};
-  final Set<Position> dams = {};
-  final Set<Position> foreignBuildings = {};
+  Unit unit;
+  final Set<int> hostileUnits = {};
+  final Map<int, Building> hostileBuildings = {};
+  final Set<int> dams = {};
+  final Set<int> foreignBuildings = {};
+
+  // What the sets hold depends on the lists of units and buildings, the
+  // diplomacy and the map (the same objects as long as nothing changed), and on
+  // who asks and on which layer (air or not). Soldiers of one player ask again
+  // and again between two commands, so the sets are kept while those match.
+  static final Map<String, _Context> _cache = {};
+
+  static _Context of(GameState state, Unit unit) {
+    final key = '${unit.ownerID}|${unit.isAir ? 1 : 0}';
+    final hit = _cache[key];
+    if (hit != null &&
+        identical(hit.state.units, state.units) &&
+        identical(hit.state.buildings, state.buildings) &&
+        identical(hit.state.diplomacy, state.diplomacy) &&
+        identical(hit.state.map, state.map)) {
+      hit.unit = unit;
+      return hit;
+    }
+    return _cache[key] = _Context(state, unit);
+  }
 
   _Context(this.state, this.unit) {
     for (final u in state.units) {
@@ -150,35 +181,38 @@ class _Context {
       if (DiplomacyRules.atWar(state, unit.ownerID, u.ownerID) &&
           !state.isEmbarked(u.id) &&
           u.isAir == unit.isAir) {
-        hostileUnits.add(u.position);
+        hostileUnits.add(PathFinder._key(u.position.x, u.position.y));
       }
     }
     for (final b in state.buildings) {
       if (b.ownerID == unit.ownerID) {
         // own
       } else if (DiplomacyRules.atWar(state, unit.ownerID, b.ownerID)) {
-        hostileBuildings[b.position] = b;
+        hostileBuildings[PathFinder._key(b.position.x, b.position.y)] = b;
       } else {
         // At peace, in a pact or allied: its walls and buildings still keep me out.
-        foreignBuildings.add(b.position);
+        foreignBuildings.add(PathFinder._key(b.position.x, b.position.y));
       }
-      if (b.type == BuildingType.dam) dams.add(b.position);
+      if (b.type == BuildingType.dam) dams.add(PathFinder._key(b.position.x, b.position.y));
     }
   }
 
-  _Enter enter(Position p) {
+  _Enter enter(Position p) => enterAt(p.x, p.y);
+
+  _Enter enterAt(int x, int y) {
+    final k = PathFinder._key(x, y);
     // Aircraft fly over terrain, walls and buildings.
-    if (unit.isAir) return hostileUnits.contains(p) ? _Enter.no : _Enter.yes;
-    if (foreignBuildings.contains(p)) return _Enter.no;
-    final tile = state.map.getTile(p);
+    if (unit.isAir) return hostileUnits.contains(k) ? _Enter.no : _Enter.yes;
+    if (foreignBuildings.contains(k)) return _Enter.no;
+    final tile = state.map.getTile(Position(x: x, y: y));
     // Boats sail on water only, everything else walks on land.
     if (unit.isNaval) {
-      if (tile.type != TileType.water || dams.contains(p)) return _Enter.no;
-    } else if (!(tile.isWalkable || (tile.type == TileType.water && dams.contains(p)))) {
+      if (tile.type != TileType.water || dams.contains(k)) return _Enter.no;
+    } else if (!(tile.isWalkable || (tile.type == TileType.water && dams.contains(k)))) {
       return _Enter.no;
     }
-    if (hostileUnits.contains(p)) return _Enter.no;
-    final b = hostileBuildings[p];
+    if (hostileUnits.contains(k)) return _Enter.no;
+    final b = hostileBuildings[k];
     if (b == null) return _Enter.yes;
     if (b is Wall || !unit.canCapture) return _Enter.no;
     return _Enter.goalOnly;
