@@ -406,7 +406,10 @@ class AiView {
           .fold(0.0, (sum, t) => sum + 12.0 + 6.0 * t.level); // a tower kills a unit every round
 
   /// The enemy that is easiest and closest to attack, or null.
-  String? weakestNeighbour({double distanceWeight = 0.8}) {
+  ///
+  /// With [busyDiscount] below 1, a rival that is at war with somebody else
+  /// counts as that much weaker (its army is busy elsewhere).
+  String? weakestNeighbour({double distanceWeight = 0.8, double busyDiscount = 1}) {
     String? best;
     var bestScore = double.infinity;
     for (final owner in enemyOwnersWithCities) {
@@ -418,7 +421,12 @@ class AiView {
         if (d < nearest) nearest = d;
       }
       if (nearest == 1 << 30) continue;
-      final score = defenceOf(owner) + distanceWeight * nearest;
+      var defence = defenceOf(owner);
+      if (busyDiscount < 1 &&
+          state.activePlayerIds.any((o) => o != me && o != owner && DiplomacyRules.atWar(state, owner, o))) {
+        defence *= busyDiscount;
+      }
+      final score = defence + distanceWeight * nearest;
       if (score < bestScore) {
         bestScore = score;
         best = owner;

@@ -132,10 +132,12 @@ class AiPlan {
     final lumberTarget = (1 + cities + turn ~/ 30).clamp(1, 2 * cities + 1);
     final minesTarget = (1 + cities + turn ~/ 25).clamp(1, 2 * cities + 1);
     final k = mem.knobs;
+    // The improved logic prefers a rival whose army is busy with somebody else.
+    final busy = profile.advanced && AiExperiment.on('busyTarget') ? 0.7 : 1.0;
     final citiesTarget = ((2 + turn ~/ 20) * k.citiesFactor).round().clamp(2, 10);
 
     // Where the siege would happen, and how big an army it needs.
-    final targetOwnerEarly = v.weakestNeighbour(distanceWeight: k.distanceWeight);
+    final targetOwnerEarly = v.weakestNeighbour(distanceWeight: k.distanceWeight, busyDiscount: busy);
     final probe = v.army.firstOrNull;
     final campaign = profile.advanced && AiExperiment.on('campaign') && targetOwnerEarly != null
         ? campaignTargetOf(v, targetOwnerEarly)
@@ -200,7 +202,7 @@ class AiPlan {
       Posture.defensive => 2 * profile.wariness,
     };
 
-    final targetOwner = v.weakestNeighbour(distanceWeight: k.distanceWeight);
+    final targetOwner = v.weakestNeighbour(distanceWeight: k.distanceWeight, busyDiscount: busy);
     final threats = v.threatsNear(radius: 7);
     final threatStrength = threats.fold(0.0, (sum, u) => sum + AiView.strengthOf(u));
     // Starting an attack needs the full siege army (more after heavy losses).
