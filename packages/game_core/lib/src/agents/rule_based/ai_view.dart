@@ -58,10 +58,20 @@ class AiView {
 
   int get _sight => visionRadius + (visionBonus[me] ?? 0);
 
-  late final List<Position> _eyes = [
+  /// Where my buildings and units stand, each tile once (soldiers stand in
+  /// heaps, and only the nearest of them matters).
+  late final List<Position> _eyes = _distinct([
     ...myBuildings.map((b) => b.position),
     ...myUnits.map((u) => u.position),
-  ];
+  ]);
+
+  static List<Position> _distinct(Iterable<Position> ps) {
+    final seen = <int>{};
+    return [
+      for (final p in ps)
+        if (seen.add((p.x + 1048576) * 4194304 + (p.y + 1048576))) p,
+    ];
+  }
 
   /// Units that see farther than the rest (scout planes), with how much.
   late final List<(Position, int)> _farEyes = [
@@ -434,15 +444,19 @@ class AiView {
 
   /// Enemy fighting units close to anything of mine, nearest first.
   List<Unit> threatsNear({int radius = 9}) {
-    final anchors = [
+    final anchors = _distinct([
       ...myBuildings.map((b) => b.position),
       ...myUnits.where((u) => !u.isCombatUnit).map((u) => u.position),
+    ]);
+    // Each distance is worked out once instead of in every comparison; the
+    // comparisons, and so the order, stay the same.
+    final threats = [
+      for (final e in enemyArmy)
+        if (anchors.any((a) => a.manhattanDistance(e.position) <= radius))
+          (_distToNearestOwn(e.position), e),
     ];
-    final threats = enemyArmy
-        .where((e) => anchors.any((a) => a.manhattanDistance(e.position) <= radius))
-        .toList();
-    threats.sort((a, b) => _distToNearestOwn(a.position).compareTo(_distToNearestOwn(b.position)));
-    return threats;
+    threats.sort((a, b) => a.$1.compareTo(b.$1));
+    return [for (final t in threats) t.$2];
   }
 
   int _distToNearestOwn(Position p) {
