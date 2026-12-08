@@ -157,9 +157,11 @@ class AiPlan {
     final wealth = v.amount(ResourceType.food) +
         v.amount(ResourceType.wood) +
         v.amount(ResourceType.stone);
-    final wealthBonus = (wealth ~/ 1500).clamp(0, 60);
+    // A player that plays strategically (Medium) turns its richer economy into
+    // soldiers faster: wealth counts for more and the army may grow larger.
+    final wealthBonus = profile.doctrines ? (wealth ~/ 600).clamp(0, 120) : (wealth ~/ 1500).clamp(0, 60);
     final armyBase = 2 + turn ~/ 8 + 2 * cities + foodSurplus + wealthBonus;
-    final armyCap = 60 + 15 * cities;
+    final armyCap = (60 + 15 * cities) * (profile.doctrines ? 2 : 1);
     var armyTarget = (armyBase * profile.armyFactor * postureFactor * k.armyFactor)
         .round()
         .clamp(wantsArmy ? 2 : 0, armyCap);
@@ -170,7 +172,7 @@ class AiPlan {
 
     final barracksTarget = !wantsArmy
         ? 0
-        : (posture == Posture.calm ? 1 + cities ~/ 3 : 1 + cities ~/ 2);
+        : (posture == Posture.calm ? 1 + cities ~/ 3 : 1 + cities ~/ 2) * (profile.doctrines ? 2 : 1);
     final savingForBarracks =
         cities > 0 && wantsArmy && v.buildingCount(BuildingType.barracks) == 0;
 

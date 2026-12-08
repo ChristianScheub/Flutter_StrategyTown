@@ -23,6 +23,9 @@ class TrainingModule {
 
   static const _maxPerTurn = 4;
 
+  /// A player that plays strategically (Medium) can train more per round.
+  int get _perTurn => plan.doctrines ? 10 : _maxPerTurn;
+
   /// Food that stays in the store when soldiers are trained.
   static const _foodFloor = 120;
 
@@ -36,7 +39,7 @@ class TrainingModule {
     if (v.myCities.isEmpty) return;
     var trained = 0;
     for (final type in _wishlist(v)) {
-      if (trained >= _maxPerTurn) break;
+      if (trained >= _perTurn) break;
       if (_train(type)) trained++;
     }
   }
@@ -85,12 +88,15 @@ class TrainingModule {
         ? List.filled(_need(3 - v.unitCount(UnitType.commander)), UnitType.commander)
         : <UnitType>[];
 
-    final shortfall = _need(plan.armyTarget - v.army.length);
+    // (_need keeps a round's wishes small; a strategic player may wish for more.)
+    final shortfall = plan.doctrines
+        ? (plan.armyTarget - v.army.length).clamp(0, 99)
+        : _need(plan.armyTarget - v.army.length);
     final siegeType = hasBarracks && wantsArmy ? _siegeType(v) : null;
     final military = hasBarracks && wantsArmy
         ? [
             if (siegeType != null) siegeType,
-            ...List.generate(shortfall.clamp(0, 3), (_) => _militaryType(v)),
+            ...List.generate(shortfall.clamp(0, plan.doctrines ? 8 : 3), (_) => _militaryType(v)),
           ]
         : <UnitType>[];
 

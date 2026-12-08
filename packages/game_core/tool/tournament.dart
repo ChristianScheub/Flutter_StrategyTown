@@ -39,7 +39,21 @@ String census(GameState s, String id, {bool detail = false}) {
   if (!detail) return head;
   return '$head\n        civ: ${types(civ, (u) => u.type.name)}\n        soldiers: ${types(soldiers, (u) => u.type.name)}'
       '\n        air: ${types(air, (u) => u.type.name)}\n        navy: ${types(navy, (u) => u.type.name)}'
-      '\n        buildings: ${types(buildings.where((b) => b.type != BuildingType.cityCenter), (b) => b.type.name)}';
+      '\n        buildings: ${types(buildings.where((b) => b.type != BuildingType.cityCenter), (b) => b.type.name)}'
+      '\n        levels: ${_levels(buildings)}';
+}
+
+/// Average and highest level of what produces, and of towers and walls.
+String _levels(List<Building> buildings) {
+  String of(BuildingType t) {
+    final l = buildings.where((b) => b.type == t).map((b) => b.level).toList();
+    if (l.isEmpty) return '${t.name} -';
+    return '${t.name} avg ${(l.reduce((a, b) => a + b) / l.length).toStringAsFixed(1)} max ${l.reduce((a, b) => a > b ? a : b)}';
+  }
+
+  return [BuildingType.farm, BuildingType.lumberCamp, BuildingType.mine, BuildingType.defensiveTower, BuildingType.wall]
+      .map(of)
+      .join(', ');
 }
 
 void main(List<String> args) {
