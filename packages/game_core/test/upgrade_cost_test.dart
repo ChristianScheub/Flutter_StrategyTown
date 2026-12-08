@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:game_core/game_core.dart';
 import 'package:game_core/src/models/game/player_manager.dart';
 import 'package:test/test.dart';
@@ -120,6 +122,62 @@ void main() {
       expect(r.ok, isTrue);
       expect(r.state.getPlayerResources('player').getAmount(ResourceType.food), 0);
       expect(r.state.buildings.single.level, 8);
+    });
+  });
+
+  group('towers and walls', () {
+    test('every tower upgrade costs 25 % more than the one before, a wall upgrade 15 %', () {
+      for (final (type, growth) in [(BuildingType.defensiveTower, 1.25), (BuildingType.wall, 1.15)]) {
+        final first = atLevel(type, 1).getUpgradeCost();
+        // From the cost of the first upgrade of today: base cost x upgrade factor.
+        final base = baseBuildingCosts[type]!;
+        for (final e in base.entries) {
+          expect(first[e.key], (e.value * baseUpgradeFactors[type]!).round());
+        }
+        var previous = first;
+        for (var level = 2; level <= 12; level++) {
+          final cost = atLevel(type, level).getUpgradeCost();
+          for (final e in first.entries) {
+            expect(cost[e.key]! / previous[e.key]!, closeTo(growth, 0.03), reason: '${type.name} L$level ${e.key.name}');
+            expect(cost[e.key], (first[e.key]! * pow(growth, level - 1)).round() == cost[e.key] ? cost[e.key] : closeTo(first[e.key]! * pow(growth, level - 1), 1));
+          }
+          // All resources grow in the same proportion.
+          final ratios = [for (final e in first.entries) cost[e.key]! / e.value];
+          for (final r in ratios) {
+            expect(r, closeTo(ratios.first, 0.06));
+          }
+          previous = cost;
+        }
+      }
+    });
+  });
+
+  group('shots of a tower', () {
+    DefensiveTower tower(int level) => atLevel(BuildingType.defensiveTower, level) as DefensiveTower;
+
+    GameState field(DefensiveTower t, int enemies) {
+      return GameState.empty().withEveryoneAtWar().copyWith(
+        buildings: [t],
+        units: [
+          for (var i = 0; i < enemies; i++)
+            UnitFactory.createUnit(UnitType.soldierTroop, Position(x: 1 + i, y: 0), ownerID: 'ai'),
+        ],
+      );
+    }
+
+    // Units hit: hurt, or killed (a strong tower kills a soldier outright).
+    int hurt(GameState s, [int before = 5]) =>
+        s.units.where((u) => u.currentHealth < u.maxHealth).length + (before - s.units.length);
+
+    test('one shot at levels 1 to 7, two from level 8, three from level 15', () {
+      expect([for (final l in [1, 7, 8, 14, 15, 21, 22]) tower(l).shots], [1, 1, 2, 2, 3, 3, 4]);
+    });
+
+    test('the shots really hit: with several enemies in range a stronger tower hits more of them', () {
+      expect(hurt(tower(7).performAutoAttack(field(tower(7), 5))), 1);
+      expect(hurt(tower(8).performAutoAttack(field(tower(8), 5))), 2);
+      expect(hurt(tower(15).performAutoAttack(field(tower(15), 5))), 3);
+      expect(hurt(tower(22).performAutoAttack(field(tower(22), 5))), 4);
     });
   });
 }

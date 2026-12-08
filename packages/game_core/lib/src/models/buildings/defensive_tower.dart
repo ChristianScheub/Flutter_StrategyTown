@@ -117,6 +117,18 @@ class DefensiveTower extends Building implements DefensiveStructure {
   /// building instead (barracks first, then towers, other buildings, walls).
   /// City centers are only ever captured, never shot down.
   GameState performAutoAttack(GameState state, {int rangeBonus = 0}) {
+    var s = state;
+    for (var shot = 0; shot < shots; shot++) {
+      s = _fire(s, rangeBonus: rangeBonus);
+    }
+    return s;
+  }
+
+  /// How many shots a tower fires per round: 1 at levels 1 to 7, 2 from level 8,
+  /// 3 from level 15, and so on.
+  int get shots => 1 + (level - 1) ~/ 7;
+
+  GameState _fire(GameState state, {int rangeBonus = 0}) {
     final range = attackRange + rangeBonus;
     int dist(Position p) => p.manhattanDistance(position);
 

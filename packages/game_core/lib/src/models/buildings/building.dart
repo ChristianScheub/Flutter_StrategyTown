@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:equatable/equatable.dart';
 import '../map/position.dart';
 import '../resource/resource.dart';
@@ -262,6 +264,12 @@ abstract class Building extends Equatable {
     };
   }
 
+  /// By how much each upgrade of a tower or a wall costs more than the one before.
+  static const Map<BuildingType, double> growthPerUpgrade = {
+    BuildingType.defensiveTower: 1.25,
+    BuildingType.wall: 1.15,
+  };
+
   /// First level at which a producing building is paid for out of what it
   /// produces (levels 1 to 6 cost what they always did).
   static const int paidInYieldFromLevel = 7;
@@ -283,7 +291,16 @@ abstract class Building extends Equatable {
     }
     final baseCosts = baseBuildingCosts[type] ?? {};
     final upgradeFactor = baseUpgradeFactors[type] ?? 1.3;
-    
+
+    // Towers and walls: every upgrade costs a fixed share more than the one
+    // before (towers 25 %, walls 15 %), starting from the cost of the first
+    // upgrade, all resources in the same proportion.
+    final growth = growthPerUpgrade[this.type];
+    if (growth != null) {
+      final factor = pow(growth, level - 1);
+      return baseCosts.map((r, cost) => MapEntry(r, (cost * upgradeFactor * factor).round()));
+    }
+
     return baseCosts.map((type, cost) {
       final levelFactor = upgradeFactor * (1 + (level - 1) * 0.2); // Additional 20% per level
       return MapEntry(type, (cost * levelFactor).round());
