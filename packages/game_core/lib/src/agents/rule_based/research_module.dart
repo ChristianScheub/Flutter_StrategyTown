@@ -197,7 +197,10 @@ class ResearchModule {
     final Unit builder = architects.firstWhere(
         (a) => mem.homeProject[a.id] == type, orElse: () => architects.first);
     final underway = mem.homeProject[builder.id] == type && mem.buildSites.containsKey(builder.id);
-    if (!underway && !_affordable(v, cost)) return;
+    // Improved logic: while it saves up, the architect already walks to the
+    // site instead of being sent back and forth by the other modules.
+    final walkAhead = plan.advanced && AiExperiment.on('architects') && !underway && !_affordable(v, cost);
+    if (!underway && !walkAhead && !_affordable(v, cost)) return;
     if (!ResearchRules.canBuild(s.state, s.playerId, type)) return;
     if (v.visibleEnemyUnits.any((u) =>
         u.isCombatUnit && u.position.manhattanDistance(builder.position) <= 6)) {
@@ -212,6 +215,15 @@ class ResearchModule {
       if (site == null) return;
       mem.buildSites[builder.id] = site;
       mem.homeProject[builder.id] = type;
+    }
+    if (walkAhead) {
+      final route = PathFinder.path(s.state, builder, site);
+      if (route != null && route.length > 1) {
+        // Up to the tile before the site: building there costs no step later.
+        final steps = route.length - 1 < builder.actionsLeft ? route.length - 1 : builder.actionsLeft;
+        if (steps > 0) s.move(builder.id, route[steps - 1]);
+      }
+      return;
     }
     if (BuildHelper.goAndBuild(s, builder, type, site)) {
       mem.buildSites.remove(builder.id);

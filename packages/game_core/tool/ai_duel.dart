@@ -154,8 +154,13 @@ void main(List<String> args) {
         final air = s.units.where((u) => u.ownerID == id && u.isAir && u.isCombatUnit).length;
         final buildings = s.buildings.where((b) => b.ownerID == id).length;
         final food = s.getPlayerResources(id).getAmount(ResourceType.food);
+        int count(BuildingType t) => s.buildings.where((b) => b.ownerID == id && b.type == t).length;
+        final arch = s.units.where((u) => u.ownerID == id && u.type == UnitType.architect).length;
+        final res = s.getPlayerResources(id);
         print('  t${s.turn} ${short(id)} ${levelOf[id]} [${phases[id]}/${doctrines[id] ?? '-'}] cities $cities buildings $buildings food $food air $air '
             'army ${army.length} (str ${strength.round()}) towers $towers techs ${s.researchOf(id).completed.length} '
+            'lib ${count(BuildingType.library)} uni ${count(BuildingType.university)} arch $arch '
+            'wood ${res.getAmount(ResourceType.wood)} stone ${res.getAmount(ResourceType.stone)} iron ${res.getAmount(ResourceType.iron)} '
             'kills ${kills[id]} lost ${lostToUnits[id]}+${lostToTowers[id]}(towers) cities taken ${citiesTaken[id]}');
       }
     }
