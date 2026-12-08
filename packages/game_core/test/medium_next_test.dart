@@ -358,6 +358,12 @@ void main() {
     });
   });
 
+  test('the improved Medium wants more than ten cities in a long game', () {
+    final s = world(turn: 300);
+    expect(planOf(s, AiDifficulty.medium).citiesTarget, lessThanOrEqualTo(10));
+    expect(planOf(s, AiDifficulty.mediumNext).citiesTarget, greaterThan(10));
+  });
+
   group('the market', () {
     GameState rich({required int food, required int iron, List<Building> extra = const [], List<Unit> units = const []}) {
       var s = world(

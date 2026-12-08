@@ -136,7 +136,11 @@ class AiPlan {
     final k = mem.knobs;
     // The improved logic prefers a rival whose army is busy with somebody else.
     final busy = profile.advanced && AiExperiment.on('busyTarget') ? 0.7 : 1.0;
-    final citiesTarget = ((2 + turn ~/ 20) * k.citiesFactor).round().clamp(2, 10);
+    // Improved logic: free land is worth settling past ten cities (each one
+    // raises the army the AI keeps and what it produces).
+    final moreCities = profile.advanced && AiExperiment.on('expandMore');
+    final citiesTarget =
+        ((2 + turn ~/ (moreCities ? 16 : 20)) * k.citiesFactor).round().clamp(2, moreCities ? 16 : 10);
 
     // Where the siege would happen, and how big an army it needs.
     final targetOwnerEarly = v.weakestNeighbour(distanceWeight: k.distanceWeight, busyDiscount: busy);
