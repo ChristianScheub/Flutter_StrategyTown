@@ -98,7 +98,7 @@ class TrainingModule {
     final architect = ((plan.posture != Posture.calm || plan.wantsResearch) &&
             plan.economyGate &&
             v.amount(ResourceType.stone) >= 100 &&
-            v.unitCount(UnitType.architect) == 0)
+            v.unitCount(UnitType.architect) < _architectsWanted(v))
         ? [UnitType.architect]
         : <UnitType>[];
 
@@ -110,6 +110,11 @@ class TrainingModule {
       _ => [...settler, ...workers, ...commander, ...military, ...architect],
     };
   }
+
+  /// One architect; a player that plays strategically (Medium) keeps one more
+  /// for every three cities (at most three), to build towers beside the research.
+  int _architectsWanted(AiView v) =>
+      plan.doctrines ? (1 + v.myCities.length ~/ 3).clamp(1, 3) : 1;
 
   int _need(int n) => n < 0 ? 0 : (n > 2 ? 2 : n);
 

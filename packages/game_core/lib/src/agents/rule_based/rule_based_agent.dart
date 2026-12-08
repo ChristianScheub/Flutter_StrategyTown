@@ -9,7 +9,9 @@ import 'ai_profile.dart';
 import 'air_module.dart';
 import 'ai_view.dart';
 import 'strategy_knobs.dart';
+import 'upgrade_module.dart';
 import 'fleet_module.dart';
+import 'defence_module.dart';
 import 'diplomacy_module.dart';
 import 'doctrine.dart';
 import 'economy_module.dart';
@@ -102,6 +104,7 @@ class RuleBasedAgent implements PlayerAgent {
     final air = AirModule(session, plan, _memory);
     final fleet = FleetModule(session, plan, _memory);
     timed('research', () => ResearchModule(session, _memory, plan).run());
+    if (profile.doctrines) timed('defence', () => DefenceModule(session, _memory, plan).run());
     timed('air.train', air.train);
     timed('fleet', fleet.run);
     timed('training', () => TrainingModule(session, plan, _memory).run());
@@ -109,7 +112,8 @@ class RuleBasedAgent implements PlayerAgent {
     timed('economy', () => EconomyModule(session, _memory, plan).run());
     timed('military', () => MilitaryModule(session, _memory, plan).run());
     timed('air.fly', air.fly);
-    timed('upgrade', () => _upgradeWithSurplus(session, plan));
+    // Medium upgrades by payback, far beyond level 3; the others stay at level 3.
+    timed('upgrade', () => profile.doctrines ? UpgradeModule(session, plan).run() : _upgradeWithSurplus(session, plan));
   }
 
   /// What an upgrade must leave behind, so upgrading never starves other plans.

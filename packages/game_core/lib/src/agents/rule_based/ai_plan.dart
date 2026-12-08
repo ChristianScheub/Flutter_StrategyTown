@@ -67,6 +67,9 @@ class AiPlan {
   /// The AI researches (its level allows it and its economy runs).
   final bool wantsResearch;
 
+  /// The player plays strategically (Medium): doctrines, upgrades by payback, defence.
+  final bool doctrines;
+
   /// The economy can carry another city and there are fewer than wanted:
   /// settlers are trained in any phase but defence.
   final bool wantsExpansion;
@@ -90,6 +93,7 @@ class AiPlan {
     required this.targetOwner,
     required this.avoidTowers,
     required this.wantsResearch,
+    required this.doctrines,
     required this.wantsExpansion,
     required this.breachId,
   });
@@ -251,6 +255,7 @@ class AiPlan {
       targetOwner: targetOwner,
       avoidTowers: avoidTowers,
       wantsResearch: profile.researches && gate && turn >= 10,
+      doctrines: profile.doctrines,
       wantsExpansion: wantsExpansion,
       breachId: breach?.id,
     );
