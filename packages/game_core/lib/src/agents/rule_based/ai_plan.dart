@@ -103,9 +103,15 @@ class AiPlan {
       Posture.wary => 1.0,
       Posture.defensive => 1.5,
     };
-    final armyBase = 2 + turn ~/ 8 + 2 * cities + foodSurplus;
-    final armyTarget =
-        (armyBase * profile.armyFactor * postureFactor).round().clamp(wantsArmy ? 2 : 0, 60);
+    // Hoarded wealth is worth nothing: a rich AI keeps raising its army.
+    final wealth = v.amount(ResourceType.food) +
+        v.amount(ResourceType.wood) +
+        v.amount(ResourceType.stone);
+    final wealthBonus = (wealth ~/ 1500).clamp(0, 60);
+    final armyBase = 2 + turn ~/ 8 + 2 * cities + foodSurplus + wealthBonus;
+    final armyTarget = (armyBase * profile.armyFactor * postureFactor)
+        .round()
+        .clamp(wantsArmy ? 2 : 0, 60 + 15 * cities);
 
     final barracksTarget = !wantsArmy
         ? 0

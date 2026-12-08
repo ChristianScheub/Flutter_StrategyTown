@@ -65,9 +65,11 @@ class ThreatModel {
         final d = fighters.map((u) => v.distToNearestOwn(u.position)).reduce(min);
         prox = ((AiView.visionRadius - d) / AiView.visionRadius).clamp(0.0, 1.0);
       }
-      if (prox >= 0.6) fightersClose = true;
-
       final ratio = (strength / myStrength).clamp(0.0, 1.0);
+      // Fighters nearby only worry the AI if they are not clearly outmatched.
+      if (prox >= 0.6 && (ratio >= 0.35 || prox >= 0.85)) fightersClose = true;
+      // Weak fighters standing nearby are less of a danger than strong ones.
+      final proxWeight = ((ratio - 0.2) / 0.6).clamp(0.15, 1.0);
       final barracks = v.visibleEnemyBuildings
           .any((b) => b.ownerID == o && b.type == BuildingType.barracks);
       final commander =
@@ -76,7 +78,7 @@ class ThreatModel {
       final cityDist = v.cityDistanceTo(o) ?? 40;
 
       var level = 0.2 * (1 - cityDist / 40).clamp(0.0, 1.0) +
-          0.5 * prox +
+          0.5 * prox * proxWeight +
           0.35 * ratio +
           (barracks ? 0.1 : 0) +
           (commander ? 0.15 : 0);
