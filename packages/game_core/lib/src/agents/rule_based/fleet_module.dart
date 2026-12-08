@@ -30,7 +30,8 @@ class FleetModule {
   void run() {
     if (!plan.wantsResearch) return;
     final v = AiView(s.state, s.playerId);
-    if (v.buildingCount(BuildingType.harbour) == 0) return;
+    // Without a city there is nothing to feed ships from.
+    if (v.myCities.isEmpty || v.buildingCount(BuildingType.harbour) == 0) return;
     _train(v);
     for (final boat in AiView(s.state, s.playerId).unitsOf(UnitType.fishingBoat)) {
       fish(boat.id);
@@ -70,7 +71,7 @@ class FleetModule {
   bool _trainOne(AiView v, List<Building> harbours, UnitType type) {
     if (!ResearchRules.canTrain(s.state, s.playerId, type)) return false;
     if (v.amount(ResourceType.food) - UnitFactory.getUnitFoodCost(type) < _foodFloor) return false;
-    final extra = (UnitFactory.createUnit(type, v.myCities.first.position, ownerID: s.playerId)
+    final extra = (UnitFactory.createUnit(type, Position(x: 0, y: 0), ownerID: s.playerId)
                 .spec
                 .upkeep *
             ResearchRules.upkeepFactor(s.state, s.playerId))

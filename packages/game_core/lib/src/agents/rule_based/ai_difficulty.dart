@@ -10,8 +10,9 @@ enum AiDifficulty {
   /// it trains the better units and builds the bonus buildings they unlock.
   easy('Easy', 'Builds a library and universities, researches and uses what it learns.', true),
 
-  /// To come: an improved rule AI.
-  medium('Medium', 'Coming later.', false),
+  /// Easy with a head start: a second settler, twice the start resources and
+  /// one tile more sight. (More changes to its play may follow.)
+  medium('Medium', 'Like Easy, with a head start: two settlers, double start resources, sees one tile farther.', true),
 
   /// To come: neural network players.
   hard('Hard', 'Coming later.', false),
@@ -29,8 +30,12 @@ enum AiDifficulty {
   AiProfile get profile => switch (this) {
         AiDifficulty.veryEasy => AiProfile.balanced,
         AiDifficulty.easy => AiProfile.balanced.copyWith(researches: true),
+        AiDifficulty.medium => AiProfile.balanced.copyWith(researches: true, handicap: mediumHandicap),
         _ => AiProfile.balanced.copyWith(researches: true),
       };
+
+  /// What Medium gets on top of Easy.
+  static const mediumHandicap = AiHandicap(resourceFactor: 2, visionBonus: 1, extraSettlers: 1);
 
   static AiDifficulty? byName(String name) {
     for (final d in values) {
@@ -40,6 +45,7 @@ enum AiDifficulty {
   }
 
   /// The level whose profile matches [profile] (used to show the current one).
-  static AiDifficulty of(AiProfile profile) =>
-      profile.researches ? AiDifficulty.easy : AiDifficulty.veryEasy;
+  static AiDifficulty of(AiProfile profile) => !profile.handicap.isNone
+      ? AiDifficulty.medium
+      : (profile.researches ? AiDifficulty.easy : AiDifficulty.veryEasy);
 }

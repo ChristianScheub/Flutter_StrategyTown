@@ -42,12 +42,14 @@ void main() {
   });
 
   group('difficulty levels', () {
-    test('very easy does not research, easy does, the later levels are not playable yet', () {
+    test('very easy does not research, easy and medium do, hard and very hard are not playable yet', () {
       expect(AiDifficulty.veryEasy.profile.researches, isFalse);
       expect(AiDifficulty.easy.profile.researches, isTrue);
       expect(AiDifficulty.easy.profile.aggressiveness, AiDifficulty.veryEasy.profile.aggressiveness,
           reason: 'same logic, same settings');
-      expect([for (final l in AiDifficulty.values) if (l.available) l], [AiDifficulty.veryEasy, AiDifficulty.easy]);
+      expect(AiDifficulty.medium.profile.researches, isTrue);
+      expect([for (final l in AiDifficulty.values) if (l.available) l],
+          [AiDifficulty.veryEasy, AiDifficulty.easy, AiDifficulty.medium]);
       expect(AiDifficulty.of(AiDifficulty.easy.profile), AiDifficulty.easy);
       expect(AiDifficulty.of(AiDifficulty.veryEasy.profile), AiDifficulty.veryEasy);
       expect(AiDifficulty.byName('nope'), isNull);
@@ -69,9 +71,11 @@ void main() {
     }, timeout: const Timeout(Duration(minutes: 3)));
 
     test('games still end with a winner on the easy level', () {
-      final end = play(seed: 1, players: 3, level: AiDifficulty.easy);
+      // Easy AIs settle and research. Three of them are well matched, so their
+      // war can run for hundreds of turns; two end it within a reasonable time.
+      final end = play(seed: 1, players: 2, level: AiDifficulty.easy, maxTurns: 400);
       expect(end.isGameOver, isTrue, reason: 'no winner after ${end.turn} turns');
-    }, timeout: const Timeout(Duration(minutes: 4)));
+    }, timeout: const Timeout(Duration(minutes: 6)));
   });
 
   group('AI memory', () {

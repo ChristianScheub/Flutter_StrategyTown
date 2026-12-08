@@ -67,7 +67,9 @@ class TrainingModule {
       workers.add([UnitType.farmer, UnitType.miner][civilians % 2]);
     }
 
-    final settler = (plan.phase == AiPhase.expand && v.unitCount(UnitType.settler) == 0)
+    // Settling goes on beside the arming: an army of a hundred and two cities
+    // is not a strong empire. Only a fight at the doorstep stops it.
+    final settler = (plan.wantsExpansion && plan.phase != AiPhase.defend && v.unitCount(UnitType.settler) == 0)
         ? [UnitType.settler]
         : <UnitType>[];
 
@@ -102,10 +104,10 @@ class TrainingModule {
 
     return switch (plan.phase) {
       AiPhase.defend => [...military, ...levy, ...architect, ...workers, ...commander],
-      AiPhase.attack => [...military, ...workers, ...commander],
+      AiPhase.attack => [...settler, ...military, ...workers, ...commander],
       AiPhase.expand => [...settler, ...workers, ...commander, ...military, ...architect],
-      AiPhase.armUp => [...commander, ...military, ...architect, ...workers],
-      _ => [...workers, ...commander, ...military, ...architect],
+      AiPhase.armUp => [...settler, ...commander, ...military, ...architect, ...workers],
+      _ => [...settler, ...workers, ...commander, ...military, ...architect],
     };
   }
 

@@ -1,3 +1,54 @@
+import '../../models/game/game_state.dart';
+import '../../models/resource/resource.dart';
+import '../../models/units/unit.dart';
+import '../../models/units/unit_factory.dart';
+
+/// What an AI gets on top of the rules: more at the start, and farther sight.
+/// A way to make an AI stronger without changing how it plays (a handicap in
+/// its favour), and a way to try out what a better level could look like.
+class AiHandicap {
+  /// Start resources, times this (1 = as everyone).
+  final double resourceFactor;
+
+  /// How much farther than the usual 12 tiles the AI sees.
+  final int visionBonus;
+
+  /// Settlers on top of the one everybody starts with.
+  final int extraSettlers;
+
+  const AiHandicap({this.resourceFactor = 1, this.visionBonus = 0, this.extraSettlers = 0});
+
+  static const none = AiHandicap();
+
+  bool get isNone => resourceFactor == 1 && visionBonus == 0 && extraSettlers == 0;
+
+  /// Gives [playerId] the start resources and settlers of [handicap]: more of
+  /// each resource, and the extra settlers next to its first settler.
+  static GameState applyAtStart(GameState state, String playerId, AiHandicap handicap) {
+    var s = state;
+    if (handicap.resourceFactor != 1) {
+      var res = s.getPlayerResources(playerId);
+      for (final t in ResourceType.values) {
+        final have = res.getAmount(t);
+        final extra = (have * (handicap.resourceFactor - 1)).round();
+        if (extra > 0) res = res.add(t, extra);
+      }
+      s = s.updatePlayerResources(playerId, res);
+    }
+    if (handicap.extraSettlers > 0) {
+      final first = s.units.where((u) => u.ownerID == playerId && u.type == UnitType.settler).firstOrNull;
+      if (first != null) {
+        s = s.copyWith(units: [
+          ...s.units,
+          for (var i = 0; i < handicap.extraSettlers; i++)
+            UnitFactory.createUnit(UnitType.settler, first.position, ownerID: playerId, currentTurn: s.turn),
+        ]);
+      }
+    }
+    return s;
+  }
+}
+
 /// The two knobs that shape how an AI player behaves, plus presets.
 ///
 /// Both run from 0 to 1. They only scale thresholds in the plan (when to
@@ -17,16 +68,22 @@ class AiProfile {
   /// AI plays with what everyone starts with.
   final bool researches;
 
+  /// Extras on top of the rules (none for the normal levels).
+  final AiHandicap handicap;
+
   const AiProfile({
     required this.aggressiveness,
     required this.caution,
     this.researches = false,
+    this.handicap = AiHandicap.none,
   });
 
-  AiProfile copyWith({double? aggressiveness, double? caution, bool? researches}) => AiProfile(
+  AiProfile copyWith({double? aggressiveness, double? caution, bool? researches, AiHandicap? handicap}) =>
+      AiProfile(
         aggressiveness: aggressiveness ?? this.aggressiveness,
         caution: caution ?? this.caution,
         researches: researches ?? this.researches,
+        handicap: handicap ?? this.handicap,
       );
 
   /// Knob settings (how early and how hard it attacks, how careful it is).

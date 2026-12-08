@@ -24,6 +24,18 @@ class AiMemory {
   /// Turn from which the AI looks for a coast to build a harbour again.
   int harbourRetryTurn = 0;
 
+  /// The number of cities on the map when it last changed, and since when it
+  /// has been that: a long stand-off makes the AI bolder (see [impatience]).
+  int citySignature = -1;
+  int citiesChangedTurn = 0;
+
+  /// 0 to 0.4: how much lower the bar for an attack is after a long time
+  /// without a city changing hands (a war that goes nowhere is not won by waiting).
+  double impatience(int turn) => ((turn - citiesChangedTurn - 50) / 400).clamp(0.0, 0.4);
+
+  /// The wall chosen to break through for a target ("x,y"): (turn, building id).
+  final Map<String, (int, String?)> breachCache = {};
+
   /// Soldiers drafted onto a transport boat this turn; the army leaves them be.
   final Set<String> drafted = {};
 

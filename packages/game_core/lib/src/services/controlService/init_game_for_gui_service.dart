@@ -139,6 +139,7 @@ class InitGameForGuiService {
   bool initAITestGame({
     int aiPlayerCount = 2,
     String aiNamePrefix = "AI Player",
+    StartDistance distance = StartDistance.near,
   }) {
     try {
       // Neues Spiel starten
@@ -162,6 +163,7 @@ class InitGameForGuiService {
       }
       
       // ADDED: Alle Spieler bekommen einen Startsiedler
+      _spawnRadius = distance.radius;
       _giveStartingUnitsToAllPlayers();
       
       print('KI-Testspiel erfolgreich initialisiert');
@@ -231,6 +233,18 @@ class InitGameForGuiService {
 
   /// Gibt allen Spielern einen Startsiedler
   void _giveStartingUnitsToAllPlayers() {
+    _giveSettlers();
+    // AI players with a handicap start with more.
+    final notifier = _ref.read(gameStateProvider.notifier);
+    var state = _ref.read(gameStateProvider);
+    for (final p in state.playerManager.allPlayers.where((p) => p.isAI)) {
+      final handicap = notifier.aiProfileOf(p.id).handicap;
+      if (!handicap.isNone) state = AiHandicap.applyAtStart(state, p.id, handicap);
+    }
+    notifier.updateState(state);
+  }
+
+  void _giveSettlers() {
     final gameState = _ref.read(gameStateProvider);
     final notifier = _ref.read(gameStateProvider.notifier);
     

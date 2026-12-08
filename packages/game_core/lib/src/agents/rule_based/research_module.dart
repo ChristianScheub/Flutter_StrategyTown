@@ -72,8 +72,11 @@ class ResearchModule {
   /// The next building of the research side, or null when nothing is missing.
   BuildingType? _nextProject(AiView v) {
     if (v.buildingCount(BuildingType.library) == 0) return BuildingType.library;
+    // Two universities first, then what the technologies unlock (harbour,
+    // airfield, flak), and only then the rest of the universities.
     final universities = (1 + v.myCities.length ~/ 2).clamp(1, 4);
-    if (v.buildingCount(BuildingType.university) < universities) return BuildingType.university;
+    final earlyUniversities = universities < 2 ? universities : 2;
+    if (v.buildingCount(BuildingType.university) < earlyUniversities) return BuildingType.university;
     final done = s.state.researchOf(s.playerId).completed;
     const bonus = [
       (BuildingType.mill, 'milling', BuildingType.farm, 4),
@@ -110,6 +113,7 @@ class ResearchModule {
         v.buildingCount(BuildingType.flakTower) < v.myCities.length.clamp(1, 3)) {
       return BuildingType.flakTower;
     }
+    if (v.buildingCount(BuildingType.university) < universities) return BuildingType.university;
     return null;
   }
 
@@ -226,7 +230,9 @@ class ResearchModule {
     var bestScore = 1 << 30;
     for (final t in available) {
       var score = priority.indexOf(t.id);
-      if (score < 0) continue; // not something the AI uses
+      // What is not on the list comes last, the cheapest first: the universities
+      // never sit idle once the wanted technologies are learned.
+      if (score < 0) score = 1000 + t.cost.values.fold(0, (a, b) => a + b);
       if (plan.posture != Posture.calm && _martial.contains(t.id)) score -= 12;
       if (score >= bestScore || !_affordable(v, t.cost)) continue;
       bestScore = score;

@@ -1,3 +1,4 @@
+import 'package:game_core/src/agents/rule_based/ai_difficulty.dart';
 import 'package:game_core/src/agents/rule_based/ai_profile.dart';
 import 'package:riverpod/riverpod.dart';
 import 'package:game_core/src/models/resource/resource.dart';
@@ -62,10 +63,21 @@ class GameStateNotifier extends StateNotifier<GameState> {
 
   /// Difficulty of the rule-based AI players.
   AiProfile get aiProfile => _turnService.aiProfile;
-  void setAiProfile(AiProfile profile) => _turnService.setAiProfile(profile);
+  void setAiProfile(AiProfile profile) {
+    _turnService.setAiProfile(profile);
+    final name = AiDifficulty.of(profile).name;
+    state = state.copyWith(aiLevels: {
+      for (final p in state.playerManager.allPlayers)
+        if (p.isAI) p.id: name,
+    });
+  }
+
   AiProfile aiProfileOf(String playerId) => _turnService.aiProfileOf(playerId);
-  void setAiPlayerProfile(String playerId, AiProfile profile) =>
-      _turnService.setAiPlayerProfile(playerId, profile);
+
+  void setAiPlayerProfile(String playerId, AiProfile profile) {
+    _turnService.setAiPlayerProfile(playerId, profile);
+    state = state.copyWith(aiLevels: {...state.aiLevels, playerId: AiDifficulty.of(profile).name});
+  }
 
   /// Starts a fresh, empty game and forgets AI agent memory.
   void startNewGame() {

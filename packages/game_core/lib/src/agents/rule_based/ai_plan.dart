@@ -67,6 +67,10 @@ class AiPlan {
   /// The AI researches (its level allows it and its economy runs).
   final bool wantsResearch;
 
+  /// The economy can carry another city and there are fewer than wanted:
+  /// settlers are trained in any phase but defence.
+  final bool wantsExpansion;
+
   /// The wall the whole army should break open (null if none is in the way).
   final String? breachId;
 
@@ -86,6 +90,7 @@ class AiPlan {
     required this.targetOwner,
     required this.avoidTowers,
     required this.wantsResearch,
+    required this.wantsExpansion,
     required this.breachId,
   });
 
@@ -115,7 +120,20 @@ class AiPlan {
     final siegeTarget = (targetOwnerEarly == null || probe == null)
         ? null
         : v.attackTargetOf(targetOwnerEarly, probe.position);
-    final breach = (siegeTarget == null || probe == null) ? null : v.findBreach(probe, siegeTarget);
+    // The breach is looked for every few turns (it is the dearest question the
+    // AI asks) and again at once when the wall chosen is gone.
+    Building? breach;
+    if (siegeTarget != null && probe != null) {
+      final key = '${siegeTarget.x},${siegeTarget.y}';
+      final cached = mem.breachCache[key];
+      final stillThere = cached?.$2 == null || v.enemyBuildings.any((b) => b.id == cached!.$2);
+      if (cached != null && v.turn - cached.$1 < 3 && stillThere) {
+        breach = cached.$2 == null ? null : v.enemyBuildings.firstWhere((b) => b.id == cached.$2);
+      } else {
+        breach = v.findBreach(probe, siegeTarget);
+        mem.breachCache[key] = (v.turn, breach?.id);
+      }
+    }
     final siegeNeed = siegeTarget == null ? 0 : v.siegeNeed(breach?.position ?? siegeTarget);
 
     // Own ambition: once the economy works, the AI builds a barracks and a
@@ -163,9 +181,15 @@ class AiPlan {
     // Starting an attack needs the full siege army (more after heavy losses).
     // Once under way it goes on while 60% of it is left: stopping halfway
     // wastes everything already spent on the breach.
-    final attackReady = _attackReady(v, targetOwner, profile, mem.attackPenalty, siegeNeed) ||
+    final signature = v.myCities.length * 1000 + v.enemyCities.length;
+    if (signature != mem.citySignature) {
+      mem.citySignature = signature;
+      mem.citiesChangedTurn = turn;
+    }
+    final bold = mem.impatience(turn);
+    final attackReady = _attackReady(v, targetOwner, profile, mem.attackPenalty - bold, siegeNeed) ||
         (mem.lastPhase == AiPhase.attack.name &&
-            _attackReady(v, targetOwner, profile, 0, (siegeNeed * 0.6).round()));
+            _attackReady(v, targetOwner, profile, -bold, (siegeNeed * 0.6).round()));
     final wantsExpansion = turn >= 6 &&
         cities < citiesTarget &&
         farms + v.unitCount(UnitType.farmer) >= 2 &&
@@ -226,6 +250,7 @@ class AiPlan {
       targetOwner: targetOwner,
       avoidTowers: avoidTowers,
       wantsResearch: profile.researches && gate && turn >= 10,
+      wantsExpansion: wantsExpansion,
       breachId: breach?.id,
     );
   }
@@ -246,7 +271,12 @@ class AiPlan {
   /// against a turtle too: it just takes a bigger army.
   static bool _attackReady(
       AiView v, String? target, AiProfile profile, double penalty, int siegeNeed) {
-    if (target == null || v.turn < profile.earliestAttackTurn) return false;
+    if (target == null) return false;
+    // No attack in the first rounds, and the nearer the enemy city the longer
+    // the wait: neighbours get time to build up before they are overrun.
+    final gap = v.cityDistanceTo(target);
+    final noRushBefore = gap == null ? 0 : (30 + 2 * gap).clamp(40, 100);
+    if (v.turn < profile.earliestAttackTurn || v.turn < noRushBefore) return false;
     final mine = v.army;
     if (mine.length >= 3 && v.armySizeOf(target) == 0 && v.defenceOf(target) == 0) {
       return true;
