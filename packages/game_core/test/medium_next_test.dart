@@ -206,7 +206,7 @@ void main() {
     test('a tower goes up next to the library', () {
       final s = world(
         buildings: [Building.create(BuildingType.library, pos(-3, -3), ownerID: me)],
-        units: [unit(UnitType.architect, -3, -2)],
+        units: [unit(UnitType.architect, -1, -3)],
       );
       int towersAtLibrary(GameState st) => st.buildings
           .where((b) => b.ownerID == me && b.type == BuildingType.defensiveTower && b.position.manhattanDistance(pos(-3, -3)) <= 2)
@@ -217,6 +217,20 @@ void main() {
       final old = AgentSession(s, me);
       DefenceModule(old, AiMemory(), planOf(s, AiDifficulty.medium)).run();
       expect(towersAtLibrary(old.state), 0);
+    });
+
+    test('once its towers stand, walls close the tiles next to the library', () {
+      final s = world(
+        buildings: [
+          Building.create(BuildingType.library, pos(-3, -3), ownerID: me),
+          Building.create(BuildingType.defensiveTower, pos(-3, -5), ownerID: me),
+          Building.create(BuildingType.defensiveTower, pos(-5, -3), ownerID: me),
+        ],
+        units: [unit(UnitType.architect, -3, -2)],
+      );
+      final session = AgentSession(s, me);
+      DefenceModule(session, AiMemory(), planOf(s, AiDifficulty.mediumNext)).run();
+      expect(session.state.buildings.where((b) => b.type == BuildingType.wall && b.position == pos(-3, -2)), hasLength(1));
     });
 
     test('the campaign goes for the enemy library rather than a nearer city', () {

@@ -52,6 +52,7 @@ class DefenceModule {
     final cost = ResearchRules.buildCost(s.state, s.playerId, BuildingType.defensiveTower);
     if (!cost.entries.every((e) => v.amount(e.key) - e.value >= (_keep[e.key] ?? 0))) return;
     if (plan.advanced && AiExperiment.on('libraryTower') && _towerAtLibrary(v)) return;
+    if (plan.advanced && AiExperiment.on('libraryWalls') && _wallsAtLibrary(v)) return;
     // The city that lacks a tower most, the most exposed first.
     final lacking = [
       for (final c in v.myCities)
@@ -101,7 +102,7 @@ class DefenceModule {
     if (architect == null) return false;
     final scan = MapScan(s.state);
     final sites = [
-      for (var d = 1; d <= 2; d++)
+      for (var d = AiExperiment.on('libraryWalls') ? 2 : 1; d <= 2; d++)
         for (final p in scan.ring(library.position, d))
           if (scan.tile(p).canBuildOn) p,
     ]..sort((a, b) => a.manhattanDistance(architect.position).compareTo(b.manhattanDistance(architect.position)));
@@ -110,5 +111,27 @@ class DefenceModule {
     BuildHelper.goAndBuild(s, architect, BuildingType.defensiveTower, sites.first);
     return true;
     return false;
+  }
+
+  /// Walls on the four tiles next to the library (once its towers stand): a
+  /// fighter must break through before it can walk in and take it, under the
+  /// towers' fire. Cheaper than a garrison. True if an architect was sent.
+  bool _wallsAtLibrary(AiView v) {
+    final library = v.myBuildings.where((b) => b.type == BuildingType.library).firstOrNull;
+    if (library == null) return false;
+    final cost = ResearchRules.buildCost(s.state, s.playerId, BuildingType.wall);
+    if (!cost.entries.every((e) => v.amount(e.key) - e.value >= (_keep[e.key] ?? 0))) return false;
+    final architect = v.unitsOf(UnitType.architect).where((a) => a.canAct && !mem.homeBusy.contains(a.id)).firstOrNull;
+    if (architect == null) return false;
+    final scan = MapScan(s.state);
+    final free = [
+      for (final p in scan.ring(library.position, 1))
+        if (scan.tile(p).canBuildOn && !s.state.units.any((u) => u.position == p && u.id != architect.id)) p,
+    ];
+    if (free.isEmpty) return false;
+    free.sort((a, b) => a.manhattanDistance(architect.position).compareTo(b.manhattanDistance(architect.position)));
+    mem.homeBusy.add(architect.id);
+    BuildHelper.goAndBuild(s, architect, BuildingType.wall, free.first);
+    return true;
   }
 }

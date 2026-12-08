@@ -69,6 +69,7 @@ class MilitaryModule {
         if (byId[id] case final u? when !u.isNaval && !u.isAir && u.type != UnitType.commander) u,
     ]..sort((a, b) => a.position.manhattanDistance(home).compareTo(b.position.manhattanDistance(home)));
     final guards = candidates.take(libraryGuards).toList();
+    if (guards.isEmpty) return;
     for (final g in guards) {
       ids.remove(g.id);
       var unit = _unit(g.id);
@@ -104,8 +105,9 @@ class MilitaryModule {
     }
   }
 
-  /// How many fighters guard the library at war.
-  static const libraryGuards = 3;
+  /// How many fighters guard the library at war ('guard3' off: one, on the
+  /// library itself; 'libraryGuard' off: none).
+  static int get libraryGuards => !AiExperiment.on('libraryGuard') ? 0 : AiExperiment.on('guard3') ? 3 : 1;
 
   /// Defenders against the threat at home and the rest for the campaign
   /// (improved logic). Only as many units as the local threat needs defend,
