@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:game_core/game_core.dart';
@@ -11,6 +12,10 @@ import 'package:riverpod/riverpod.dart';
 ///
 ///   dart run tool/ai_duel.dart --seed 3 --players 3 --distance medium
 ///       --levels mediumNext,medium,medium [--turns 600] [--every 20] [--attacks]
+///       [--save-at 300 --save file.json] [--load file.json]
+///
+/// `--save-at`/`--save` write the game at that round; `--load` starts from such
+/// a file instead of a new game (the levels are given to its players in order).
 ///
 /// `--attacks` also prints every round's number of attacks per player.
 void main(List<String> args) {
@@ -35,6 +40,13 @@ void main(List<String> args) {
   GameRng.seed(seed);
   final c = ProviderContainer();
   c.read(initGameForGuiServiceProvider).initAITestGame(aiPlayerCount: players, distance: distance);
+  final load = opt('load', '');
+  if (load.isNotEmpty) {
+    c.read(gameStateProvider.notifier)
+        .updateState(GameState.fromJson(jsonDecode(File(load).readAsStringSync()) as Map<String, dynamic>));
+  }
+  final saveAt = int.parse(opt('save-at', '-1'));
+  final savePath = opt('save', '');
   final notifier = c.read(gameStateProvider.notifier);
   final ctl = c.read(gameControllerProvider);
   final ids = c.read(gameStateProvider).playerManager.playerIds.toList();
@@ -45,7 +57,7 @@ void main(List<String> args) {
     final level = AiDifficulty.byName(name) ?? AiDifficulty.easy;
     levelOf[ids[i]] = name;
     notifier.setAiPlayerProfile(ids[i], level.profile);
-    if (!level.profile.handicap.isNone) {
+    if (!level.profile.handicap.isNone && load.isEmpty) {
       notifier.updateState(AiHandicap.applyAtStart(c.read(gameStateProvider), ids[i], level.profile.handicap));
     }
   }
@@ -123,6 +135,10 @@ void main(List<String> args) {
     lastRelations = relations;
     for (final id in before.difference(s.activePlayerIds.toSet())) {
       print('  t${s.turn} ${short(id)} (${levelOf[id]}) is out');
+    }
+    if (s.turn == saveAt && savePath.isNotEmpty) {
+      File(savePath).writeAsStringSync(jsonEncode(s.toJson()));
+      print('  saved round ${s.turn} to $savePath');
     }
     if (s.turn % every == 0) {
       final phases = notifier.aiPhases;
