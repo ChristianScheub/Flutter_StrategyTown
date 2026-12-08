@@ -294,14 +294,14 @@ class AiView {
       state.getPlayerResources(me).hasEnoughMultiple(cost);
 
   /// Fighting units that belong to the land army (commanders are builders).
-  List<Unit> get army => myUnits
-      .where((u) =>
-          u.isCombatUnit &&
-          u.type != UnitType.commander &&
-          !u.isAir &&
-          !u.isNaval &&
-          !state.isEmbarked(u.id))
-      .toList();
+  List<Unit> get army => myUnits.where(_inArmy).toList();
+
+  bool _inArmy(Unit u) =>
+      u.isCombatUnit &&
+      u.type != UnitType.commander &&
+      !u.isAir &&
+      !u.isNaval &&
+      !state.isEmbarked(u.id);
 
   /// Whether the way by land from [probe] to [target] is shut or a long
   /// detour (walls, water, a mountain range): then the sky or the sea is the
@@ -347,7 +347,40 @@ class AiView {
     return cap.attackValue * 1.5 + cap.defenseValue + cap.currentHealth / 10;
   }
 
-  double get armyStrength => army.fold(0.0, (s, u) => s + strengthOf(u));
+  double get armyStrength => _armyStrength;
+
+  late final double _armyStrength = _strengthAfter() ?? _strengthOfArmy();
+
+  double _strengthOfArmy() {
+    final strength = army.fold(0.0, (s, u) => s + strengthOf(u));
+    _lastStrength[me] = (myUnits, state.cargo, strength);
+    return strength;
+  }
+
+  /// The list of my units, the cargo and the army strength of the last view.
+  static final Map<String, (List<Unit>, Map<String, List<String>>, double)> _lastStrength = {};
+
+  /// The army strength of the last view, when my units differ from its units
+  /// in a few entries only, each in the army before and after with the same
+  /// strength or out of it both times: then the same numbers are added in
+  /// the same order. Null when that does not settle it.
+  double? _strengthAfter() {
+    final last = _lastStrength[me];
+    if (last == null || !identical(last.$2, state.cargo)) return null;
+    final before = last.$1, now = myUnits;
+    if (identical(before, now)) return last.$3;
+    if (before.length != now.length) return null;
+    var changed = 0;
+    for (var i = 0; i < now.length; i++) {
+      final a = before[i], b = now[i];
+      if (identical(a, b)) continue;
+      if (++changed > 4) return null;
+      final inA = _inArmy(a), inB = _inArmy(b);
+      if (inA != inB || (inA && strengthOf(a) != strengthOf(b))) return null;
+    }
+    _lastStrength[me] = (now, state.cargo, last.$3);
+    return last.$3;
+  }
 
   /// Ids of the other players that still own anything (a city, a barracks, any
   /// building or any unit), so a player who lost the capital is still a target.
@@ -590,15 +623,39 @@ class AiView {
   double get enemyArmyStrength => enemyArmy.fold(0.0, (s, u) => s + strengthOf(u));
 
   /// Enemy fighting units close to anything of mine, nearest first.
-  List<Unit> threatsNear({int radius = 9}) =>
-      _threats[radius] ??= List.unmodifiable(_threatsNear(radius));
+  List<Unit> threatsNear({int radius = 9}) => _threats[radius] ??= _sharedThreats(radius);
+
+  /// The threats depend on the enemy's fighters, my buildings and my workers
+  /// only (see [_threatsNear]): while those lists are the same objects (my
+  /// fighters move, nothing else changes) the last answer is still right.
+  List<Unit> _sharedThreats(int radius) {
+    if (radius > _sight) return List.unmodifiable(_threatsNear(radius));
+    final key = (me, radius);
+    final last = _lastThreats[key];
+    if (last != null &&
+        identical(last.$1, enemyUnits) &&
+        identical(last.$2, myBuildings) &&
+        identical(last.$3, _myWorkers)) {
+      return last.$4;
+    }
+    final threats = List<Unit>.unmodifiable(_threatsNear(radius));
+    _lastThreats[key] = (enemyUnits, myBuildings, _myWorkers, threats);
+    return threats;
+  }
+
+  static final Map<(String, int), (List<Unit>, List<Building>, List<Unit>, List<Unit>)>
+      _lastThreats = {};
+
+  /// My units that do not fight, in list order.
+  late final List<Unit> _myWorkers =
+      _part(state.units, 'workers\n$me', (Unit u) => u.ownerID == me && !u.isCombatUnit);
 
   final Map<int, List<Unit>> _threats = {};
 
   List<Unit> _threatsNear(int radius) {
     final anchors = _distinct([
       ...myBuildings.map((b) => b.position),
-      ...myUnits.where((u) => !u.isCombatUnit).map((u) => u.position),
+      ..._myWorkers.map((u) => u.position),
     ]);
     // Each distance is worked out once instead of in every comparison; the
     // comparisons, and so the order, stay the same.
@@ -619,13 +676,19 @@ class AiView {
   }
 
   int _distToNearestOwn(Position p) {
-    var best = 1 << 30;
-    for (final b in myBuildings) {
-      final d = b.position.manhattanDistance(p);
-      if (d < best) best = d;
-    }
-    return best;
+    // Enemies stand still while I move: asked again and again per list of buildings.
+    final known = _nearestOwn[myBuildings] ??= {};
+    return known[(p.x + 1048576) * 4194304 + (p.y + 1048576)] ??= () {
+      var best = 1 << 30;
+      for (final b in myBuildings) {
+        final d = b.position.manhattanDistance(p);
+        if (d < best) best = d;
+      }
+      return best;
+    }();
   }
+
+  static final Expando<Map<int, int>> _nearestOwn = Expando();
 
   /// How many of my buildings stand within [radius] of [center]
   /// (optionally only of one [type]).
