@@ -2,6 +2,8 @@ import 'dart:math';
 
 import '../../models/buildings/building.dart';
 import '../../models/buildings/wall.dart';
+import '../../models/game/diplomacy.dart';
+import '../../rules/diplomacy_rules.dart';
 import '../../models/game/game_state.dart';
 import '../../models/map/position.dart';
 import '../../models/resource/resource.dart';
@@ -18,14 +20,35 @@ class AiView {
   final GameState state;
   final String me;
 
-  AiView(this.state, this.me);
+  /// With [planning] the view counts everybody as a possible opponent who is
+  /// not allied or bound by a pact (used to decide whom to declare war on);
+  /// otherwise only the players at war are opponents.
+  AiView(this.state, this.me, {this.planning = false});
+
+  final bool planning;
+
+  late final Set<String> opponents = {
+    for (final id in state.playerManager.playerIds)
+      if (id != me &&
+          (planning
+              ? !const {DiplomaticStatus.alliance, DiplomaticStatus.pact}
+                  .contains(state.diplomacy.status(me, id))
+              : DiplomacyRules.atWar(state, me, id)))
+        id,
+    // Owners that are not in the player list but own things (scenarios).
+    for (final id in {...state.units.map((u) => u.ownerID), ...state.buildings.map((b) => b.ownerID)})
+      if (id != me &&
+          !state.playerManager.hasPlayer(id) &&
+          (planning ? true : DiplomacyRules.atWar(state, me, id)))
+        id,
+  };
 
   late final List<Unit> myUnits = state.units.where((u) => u.ownerID == me).toList();
   late final List<Building> myBuildings =
       state.buildings.where((b) => b.ownerID == me).toList();
-  late final List<Unit> enemyUnits = state.units.where((u) => u.ownerID != me).toList();
+  late final List<Unit> enemyUnits = state.units.where((u) => opponents.contains(u.ownerID)).toList();
   late final List<Building> enemyBuildings =
-      state.buildings.where((b) => b.ownerID != me).toList();
+      state.buildings.where((b) => opponents.contains(b.ownerID)).toList();
 
   /// How far the AI sees around its own buildings and units.
   static const visionRadius = 12;
@@ -286,7 +309,7 @@ class AiView {
     };
     final blockedUnits = {
       for (final u in state.units)
-        if (u.ownerID != probe.ownerID) u.position,
+        if (opponents.contains(u.ownerID)) u.position,
     };
     final towers = knownEnemyTowers;
     double tileCost(Position p) {

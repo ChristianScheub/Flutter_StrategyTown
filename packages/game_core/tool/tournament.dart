@@ -139,6 +139,9 @@ void main(List<String> args) {
       if (censusEvery > 0 && (turn + 1) % censusEvery == 0) {
         final phases = notifier.aiPhases;
         print('  --- seed $seed, turn ${s.turn}');
+        final d = s.diplomacy;
+        final rel = d.relations.entries.where((e) => e.value.status != DiplomaticStatus.peace).map((e) => '${e.key.replaceAll('ai_player_', '#')}=${e.value.status.name}(since ${e.value.since})').join(' ');
+        print('    diplomacy: ${rel.isEmpty ? 'all at peace' : rel}${d.traitors.isEmpty ? '' : ', traitors ${d.traitors.map((t) => t.replaceFirst('ai_player_', '#')).join(',')}'}');
         for (final id in ids) {
           print('    ${id.replaceFirst('ai_player_', '#')} [${phases[id] ?? '-'}] techs ${s.researchOf(id).completed.length}: ${census(s, id, detail: true)}');
         }

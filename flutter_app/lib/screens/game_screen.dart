@@ -8,6 +8,7 @@ import '../widgets/game_map.dart';
 import '../widgets/resource_panel.dart';
 import '../widgets/turn_info_panel.dart';
 import '../widgets/save_load_dialog.dart';
+import 'diplomacy_screen.dart';
 import 'research_screen.dart';
 import '../services/save_game_service.dart';
 import '../services/settings_service.dart';
@@ -217,15 +218,16 @@ class _GameScreenState extends ConsumerState<GameScreen> {
 
   // Shown once when the game ends: victory, defeat or draw.
   void _showGameOver(GameState state) {
-    final winner = state.winnerId;
-    final humanWon = winner != null && state.playerManager.isHumanPlayer(winner);
-    final title = humanWon ? 'Victory!' : (winner == null ? 'Game over' : 'Defeat');
-    final winnerName =
-        winner == null ? null : state.playerManager.getPlayer(winner)?.name;
+    final winners = state.winnerIds;
+    final humanWon = winners.any(state.playerManager.isHumanPlayer);
+    final title = humanWon ? 'Victory!' : (winners.isEmpty ? 'Game over' : 'Defeat');
+    final winnerNames = winners.map((id) => state.playerManager.getPlayer(id)?.name ?? id).join(' and ');
     final text = humanWon
-        ? 'All opponents are eliminated. You win after ${state.turn - 1} turns.'
-        : (winnerName != null
-            ? '$winnerName has taken over. You have no city and no settler left.'
+        ? (winners.length > 1
+            ? 'Your alliance is the last one standing. You win together after ${state.turn - 1} turns.'
+            : 'All opponents are eliminated. You win after ${state.turn - 1} turns.')
+        : (winners.isNotEmpty
+            ? '$winnerNames ${winners.length > 1 ? 'have' : 'has'} taken over. You have no city and no settler left.'
             : 'No human player is left in the game.');
     showDialog(
       context: context,
@@ -341,6 +343,10 @@ class _GameScreenState extends ConsumerState<GameScreen> {
                       case 'research':
                         _showResearchDialog();
                         break;
+                      case 'diplomacy':
+                        Navigator.of(context).push(MaterialPageRoute(
+                            fullscreenDialog: true, builder: (_) => const DiplomacyScreen()));
+                        break;
                     }
                   },
                   itemBuilder: (context) {
@@ -416,6 +422,16 @@ class _GameScreenState extends ConsumerState<GameScreen> {
                             Icon(Icons.manage_accounts),
                             SizedBox(width: 8),
                             Text('Manage Players'),
+                          ],
+                        ),
+                      ),
+                      const PopupMenuItem(
+                        value: 'diplomacy',
+                        child: Row(
+                          children: [
+                            Icon(Icons.handshake),
+                            SizedBox(width: 8),
+                            Text('Diplomacy'),
                           ],
                         ),
                       ),

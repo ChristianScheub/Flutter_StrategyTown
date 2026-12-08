@@ -36,6 +36,13 @@ class AiMemory {
   /// The wall chosen to break through for a target ("x,y"): (turn, building id).
   final Map<String, (int, String?)> breachCache = {};
 
+  /// The last round this AI was at war with anybody (for deciding when peace has lasted too long).
+  int lastWarTurn = 0;
+
+  /// When this AI last proposed something to somebody ("kind|player" -> turn),
+  /// so it does not ask every round.
+  final Map<String, int> proposedAt = {};
+
   /// Soldiers drafted onto a transport boat this turn; the army leaves them be.
   final Set<String> drafted = {};
 

@@ -9,6 +9,7 @@ import 'ai_profile.dart';
 import 'air_module.dart';
 import 'ai_view.dart';
 import 'fleet_module.dart';
+import 'diplomacy_module.dart';
 import 'economy_module.dart';
 import 'expansion_module.dart';
 import 'military_module.dart';
@@ -66,6 +67,8 @@ class RuleBasedAgent implements PlayerAgent {
     final view = AiView(session.state, session.playerId);
     _memory.trackFighters(view.army.map((u) => u.id).toSet(), view.turn);
 
+    // Who is a friend and who an enemy is settled before the rest is planned.
+    timed('diplomacy', () => DiplomacyModule(session, _memory, profile).run());
     final plan = timed('plan', () => AiPlan.decide(AiView(session.state, session.playerId), _memory, profile));
     lastPlan = plan;
     lastPhase = plan.phase;

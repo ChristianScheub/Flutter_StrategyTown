@@ -29,8 +29,9 @@ enum AiDifficulty {
   /// The settings of the rule AI for this level (only meaningful when [available]).
   AiProfile get profile => switch (this) {
         AiDifficulty.veryEasy => AiProfile.balanced,
-        AiDifficulty.easy => AiProfile.balanced.copyWith(researches: true),
-        AiDifficulty.medium => AiProfile.balanced.copyWith(researches: true, handicap: mediumHandicap),
+        AiDifficulty.easy => AiProfile.balanced.copyWith(researches: true, diplomacy: DiplomacyLevel.full),
+        AiDifficulty.medium => AiProfile.balanced
+            .copyWith(researches: true, handicap: mediumHandicap, diplomacy: DiplomacyLevel.smart),
         _ => AiProfile.balanced.copyWith(researches: true),
       };
 
