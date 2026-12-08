@@ -81,7 +81,10 @@ void main(List<String> args) {
     var s = c.read(gameStateProvider);
     if (s.isGameOver) break;
     final before = s.activePlayerIds.toSet();
-    final mark = GameEventLog.entries.length;
+    // The log keeps a limited number of entries: start each round empty.
+    GameEventLog.entries.clear();
+    seen = 0;
+    const mark = 0;
     ctl.endTurn();
     s = c.read(gameStateProvider);
     final attacks = <String, int>{};

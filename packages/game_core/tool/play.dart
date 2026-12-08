@@ -159,7 +159,8 @@ void main(List<String> args) {
       print('  event: $e');
     }
     if (mine.length > 40) print('  ... ${mine.length - 40} more events');
-    logSeen = GameEventLog.entries.length;
+    GameEventLog.entries.clear(); // the log is bounded: keep it short
+    logSeen = 0;
   }
 
   void help() => print('''

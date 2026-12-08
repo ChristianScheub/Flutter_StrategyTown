@@ -27,6 +27,24 @@ Tournament tables (new vs old Medium, 2 players, near+medium, seat-swapped):
   Diagnosis: non-striking units left standing inside enemy reach; defenders only held.
 - v4 (all of the above): running.
 
+- v7 (tactics + campaign target + local defence, 2 players near/medium, 11 of 16 games before stopping):
+  mediumNext 2 won, old Medium 2 won, 7 draws at 400 rounds -> not better yet; draws dominate.
+
+Findings from long timelines (tool/ai_duel.dart, fixed: the event log is bounded, so stats after
+round ~200 were wrong before):
+- 2-player wars are a meat grinder: 1500-2500 units lost per side over 300 rounds, cities change
+  hands back and forth, kill ratio near 1:1. Both sides train at most 10 units per round (the AI's
+  own limit) and lose ~8 per round, so neither breaks through.
+- Stalemate rule: after 80 rounds of war a peace offer is made and accepted, war follows 2-3
+  rounds later (cycle).
+- Seed 7 (3 players): one start is an emergency position in the map corner, reachable only over
+  water/air; that game cannot be decided by land. Map/start problem, not AI: excluded from tuning.
+- Resources grow to billions late; the market only matters early.
+
+Human-seat play (tool/play.dart, two test games by a scripted human player, seed 5): both old and
+new Medium won (round 58 / 68). The players noted: the AI keeps a large stacked army with archers in
+front, strikes first, captures empty cities; little army in the first 40 rounds.
+
 Push to GitHub worked after the GitHub App was installed.
 
 Environment: 4 cores; one 2-player game ~1.5 min (AOT), 3-4 players several minutes.
