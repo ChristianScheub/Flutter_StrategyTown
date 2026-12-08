@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import '../../models/buildings/building.dart';
 import '../../models/map/position.dart';
 import '../../models/resource/resource.dart';
@@ -317,13 +319,24 @@ class AiPlan {
     // army that is on the move, so what matters is whether it is big enough
     // for the siege (and a bit bigger after recent heavy losses).
     // The improved logic weighs only what can defend the city it goes for.
-    final defence = (campaign != null && AiExperiment.on('localDefence') ? localDefence(v, campaign) : v.defenceOf(target, towers: false)) *
-        (1 + 0.3 * profile.caution);
+    final total = v.defenceOf(target, towers: false);
+    var defence = campaign != null && AiExperiment.on('localDefence') ? localDefence(v, campaign) : total;
+    // Only what is in sight counts locally, and the rest of the rival's army
+    // comes to help within a few rounds: never assume less than a good part
+    // of everything it is known to have.
+    if (campaign != null && AiExperiment.on('localDefence') && AiExperiment.on('defenceFloor')) {
+      defence = max(defence, defenceFloor * total);
+    }
+    defence *= 1 + 0.3 * profile.caution;
     final strongEnough =
         v.armyStrength > profile.attackRatio * (1 + penalty) * defence;
     final bigEnough = v.army.length >= siegeNeed * (1 + 0.25 * penalty);
     return mine.length >= 6 && strongEnough && bigEnough;
   }
+
+  /// The share of the rival's whole known defence a campaign reckons with at
+  /// least, however thin the defence near its target looks.
+  static const double defenceFloor = 0.7;
 
   /// Strength of the enemy fighters that can come to the defence of [p]
   /// within a few rounds (improved logic).
