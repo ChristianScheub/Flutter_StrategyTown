@@ -59,8 +59,15 @@ neither protects its own library nor goes for the enemy's. Changes behind the fl
 - v15 (all of the above, 2p near+medium seeds 1-5, 400 rounds, 20 games):
   near: mediumNext 8 won, old Medium 1 won, 1 undecided (mediumNext ahead).
   medium distance: mediumNext 1 won, 9 undecided (ahead 5:5 by cities/army) -> stalemate at the army cap.
-- v16a (3 guards + 2 towers, no walls, near): 8 won, 1 lost, 1 undecided (ahead). v16b (1 guard + walls)
-  and v16c (no guard, towers + walls) running to pick the cheapest library protection.
+- Library protection variants (near, 10 games each vs old Medium):
+  v16a 3 guards + 2 towers, no walls: 8 won / 1 lost / 1 undecided;
+  v16b 1 guard + wall ring + towers: 5 / 2 / 3;  v16c no guard, walls + towers: 5 / 3 / 2.
+  -> keep the 3 guards (under 1% of a late army). Walls are checked again (v20 vs v20_nowalls)
+  now that the surplus raises them.
+- Further changes from reading the modules: towers and walls are upgraded past the old level cap
+  with surplus (tower damage +30%/level, 2nd/3rd shot at 8/15; wall health +20%/level for +15%
+  cost); a tower beside every farm/lumber camp/mine from level 8; up to 5 architects; up to 16
+  founded cities (old cap 10); a campaign reckons with at least 70% of the rival's known defence.
 - Against the erratic opponent (Medium logic without handicap plus random wars/offers/raids/sloppy
   moves), 2 players, first 16 games each: old Medium 13 won 0 lost; mediumNext 12 won 2 lost (both
   seed 1). Single-game ablations of that loss flip either way (chaotic): needs the full set.
