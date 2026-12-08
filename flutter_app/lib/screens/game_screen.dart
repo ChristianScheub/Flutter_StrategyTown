@@ -400,6 +400,9 @@ class _GameScreenState extends ConsumerState<GameScreen> {
               onUpgradeBuilding: () {
                 ref.read(gameControllerProvider).upgradeBuilding();
               },
+              onRepairWall: () {
+                ref.read(gameControllerProvider).repairWall();
+              },
               onJumpToFirstSettler: () {
                 ref.read(gameControllerProvider).jumpToFirstSettler();
               },
