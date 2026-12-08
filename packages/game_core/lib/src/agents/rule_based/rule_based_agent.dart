@@ -33,6 +33,9 @@ class RuleBasedAgent implements PlayerAgent {
   void playTurn(AgentSession session) {
     _memory.forgetMissing(session.state.units.map((u) => u.id).toSet());
 
+    final view = AiView(session.state, session.playerId);
+    _memory.trackFighters(view.army.map((u) => u.id).toSet(), view.turn);
+
     final plan = AiPlan.decide(AiView(session.state, session.playerId), _memory, profile);
     lastPlan = plan;
     lastPhase = plan.phase;

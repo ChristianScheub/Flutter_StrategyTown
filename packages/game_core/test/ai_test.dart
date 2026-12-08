@@ -1,4 +1,5 @@
 import 'package:game_core/game_core.dart';
+import 'package:game_core/src/agents/rule_based/ai_memory.dart';
 import 'package:riverpod/riverpod.dart';
 import 'package:test/test.dart';
 
@@ -32,6 +33,21 @@ void main() {
       expect(a.turn, b.turn);
       expect(a.winnerId, b.winnerId);
     }, timeout: const Timeout(Duration(minutes: 3)));
+  });
+
+  group('AI memory', () {
+    test('heavy losses make the AI more careful, and it relaxes again', () {
+      final mem = AiMemory();
+      final ids = {for (var i = 0; i < 10; i++) 'u$i'};
+      mem.trackFighters(ids, 1);
+      mem.trackFighters({'u0', 'u1', 'u2', 'u3', 'u4'}, 2); // five lost at once
+      expect(mem.attackPenalty, greaterThan(0.4));
+      var penalty = mem.attackPenalty;
+      for (var t = 3; t < 40; t++) {
+        mem.trackFighters({'u0', 'u1', 'u2', 'u3', 'u4'}, t);
+      }
+      expect(mem.attackPenalty, lessThan(penalty));
+    });
   });
 
   group('difficulty presets', () {

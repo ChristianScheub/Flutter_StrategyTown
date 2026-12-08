@@ -59,6 +59,10 @@ class AiPlan {
   /// The enemy player this AI would attack (the weakest neighbour), if any.
   final String? targetOwner;
 
+  /// Keep the army out of reach of visible enemy towers (set while it is too
+  /// small to survive a siege: every tower kills about one unit per round).
+  final bool avoidTowers;
+
   const AiPlan({
     required this.phase,
     required this.posture,
@@ -73,6 +77,7 @@ class AiPlan {
     required this.foodReserve,
     required this.savingForBarracks,
     required this.targetOwner,
+    required this.avoidTowers,
   });
 
   static AiPlan decide(AiView v, AiMemory mem, AiProfile profile) {
@@ -128,13 +133,13 @@ class AiPlan {
     final targetOwner = v.weakestNeighbour();
     final threats = v.threatsNear(radius: 7);
     final threatStrength = threats.fold(0.0, (sum, u) => sum + AiView.strengthOf(u));
-    final attackReady = _attackReady(v, targetOwner, profile);
+    final attackReady = _attackReady(v, targetOwner, profile, mem.attackPenalty);
     final wantsExpansion = turn >= 6 &&
         cities < citiesTarget &&
         farms + v.unitCount(UnitType.farmer) >= 2 &&
         v.amount(ResourceType.food) >= 100 + foodReserve;
 
-    final AiPhase phase;
+    AiPhase phase;
     if (cities == 0) {
       phase = AiPhase.found;
     } else if ((threats.isNotEmpty || posture == Posture.defensive && threat.fightersClose) &&
@@ -153,6 +158,27 @@ class AiPlan {
       phase = AiPhase.grow;
     }
 
+    // Calm phases do not flip every turn: a phase lasts at least a few turns,
+    // unless something urgent (no city, enemies close) decides.
+    const urgent = {AiPhase.found, AiPhase.defend};
+    final previous = AiPhase.values.where((p) => p.name == mem.lastPhase).firstOrNull;
+    if (previous != null &&
+        previous != phase &&
+        !urgent.contains(phase) &&
+        !urgent.contains(previous) &&
+        turn - mem.phaseSince < 4) {
+      phase = previous;
+    }
+    if (phase.name != mem.lastPhase) {
+      mem.lastPhase = phase.name;
+      mem.phaseSince = turn;
+    }
+
+    // A small army must not walk into tower fire: each tower in sight takes
+    // about one unit per round.
+    final avoidTowers = v.visibleEnemyTowers.isNotEmpty &&
+        v.army.length < 8 + 3 * v.visibleEnemyTowers.length;
+
     return AiPlan(
       phase: phase,
       posture: posture,
@@ -167,6 +193,7 @@ class AiPlan {
       foodReserve: foodReserve,
       savingForBarracks: savingForBarracks,
       targetOwner: targetOwner,
+      avoidTowers: avoidTowers,
     );
   }
 
@@ -184,7 +211,7 @@ class AiPlan {
   /// The army is clearly stronger than what the AI can see of the target's
   /// defence (army and towers), by the factor the profile asks for. Works
   /// against a turtle too: it just takes a bigger army.
-  static bool _attackReady(AiView v, String? target, AiProfile profile) {
+  static bool _attackReady(AiView v, String? target, AiProfile profile, double penalty) {
     if (target == null || v.turn < profile.earliestAttackTurn) return false;
     final mine = v.army;
     if (mine.length >= 3 && v.armySizeOf(target) == 0 && v.defenceOf(target) == 0) {
@@ -192,6 +219,7 @@ class AiPlan {
     }
     // Cautious AIs assume a bit more is out there than they can see.
     final defence = v.defenceOf(target) * (1 + 0.3 * profile.caution);
-    return mine.length >= 6 && v.armyStrength > profile.attackRatio * defence;
+    return mine.length >= 6 &&
+        v.armyStrength > profile.attackRatio * (1 + penalty) * defence;
   }
 }

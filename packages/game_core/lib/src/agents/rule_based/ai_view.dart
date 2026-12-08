@@ -193,6 +193,18 @@ class AiView {
       .where((u) => u.ownerID == owner && u.isCombatUnit)
       .length;
 
+  /// Enemy towers I can see.
+  late final List<Building> visibleEnemyTowers = visibleEnemyBuildings
+      .where((b) => b.type == BuildingType.defensiveTower)
+      .toList();
+
+  /// Tower reach (a tower shoots this far, once per round).
+  static const int towerRange = 5;
+
+  /// Whether [p] is within reach of a visible enemy tower.
+  bool inTowerRange(Position p) =>
+      visibleEnemyTowers.any((t) => t.position.manhattanDistance(p) <= towerRange);
+
   /// Rough defensive value of an enemy's army plus its towers.
   double defenceOf(String owner) =>
       armyStrengthOf(owner) +

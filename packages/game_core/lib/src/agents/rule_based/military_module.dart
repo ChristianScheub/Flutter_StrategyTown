@@ -76,12 +76,26 @@ class MilitaryModule {
     }
   }
 
+  /// Map queries for an advance: with a small army the tiles within reach of
+  /// enemy towers are off limits.
+  MapScan _advanceScan(AiView v) => plan.avoidTowers
+      ? MapScan(s.state, danger: v.inTowerRange)
+      : MapScan(s.state);
+
   void _attack(String id) {
     final unit = _unit(id);
     if (unit == null || !unit.canAct) return;
     final v = AiView(s.state, s.playerId);
     if (_retreatIfWeak(unit, v)) return;
-    if (_engage(unit, v.enemyUnits, v.enemyBuildings)) return;
+    final scan = _advanceScan(v);
+    // Already inside tower reach with too small an army: pull back first.
+    if (plan.avoidTowers && v.inTowerRange(unit.position)) {
+      final city = v.nearestCity(unit.position);
+      final step = city == null ? null : MapScan(s.state).stepToward(unit, city.position);
+      if (step != null) s.move(unit.id, step);
+      return;
+    }
+    if (_engage(unit, v.enemyUnits, v.enemyBuildings, scan: scan)) return;
     final owner = plan.targetOwner;
     final target = owner == null ? null : v.attackTargetOf(owner, unit.position);
     if (target != null) {
@@ -89,7 +103,7 @@ class MilitaryModule {
       // building itself; only units are fought from a distance.
       final onlyBuilding = !v.enemyUnits.any((u) => u.position == target);
       final range = onlyBuilding ? 0 : (unit.combatCapability?.attackRange ?? 1);
-      final step = MapScan(s.state).stepToAttack(unit, target, range);
+      final step = scan.stepToAttack(unit, target, range);
       if (step != null) s.move(unit.id, step);
     }
   }
@@ -116,10 +130,11 @@ class MilitaryModule {
 
   /// Attack the best target this unit can reach this turn. Returns true if it
   /// attacked.
-  bool _engage(Unit unit, List<Unit> enemyUnits, List<Building> enemyBuildings) {
+  bool _engage(Unit unit, List<Unit> enemyUnits, List<Building> enemyBuildings,
+      {MapScan? scan}) {
     final cap = unit.combatCapability;
     if (cap == null) return false;
-    final scan = MapScan(s.state);
+    scan ??= MapScan(s.state);
     final reach = unit.actionsLeft - 1 + cap.attackRange;
 
     Position? bestTarget;
