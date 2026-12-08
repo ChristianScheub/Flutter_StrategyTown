@@ -16,6 +16,7 @@ import '../map/tile_map.dart';
 import '../units/unit.dart';
 import '../units/unit_factory.dart';
 import '../units/civilian/settler.dart';
+import '../../rules/healing_rules.dart';
 import 'player_manager.dart';
 import 'player.dart';
 
@@ -246,7 +247,8 @@ class GameState extends Equatable {
     }
 
     // Reset unit actions
-    final newUnits = _resetUnitActions();
+    // Wounded units recover next to their cities, then get their actions back.
+    final newUnits = HealingRules.heal(_resetUnitActions(), buildings);
 
     return newState.copyWith(
       units: newUnits,
