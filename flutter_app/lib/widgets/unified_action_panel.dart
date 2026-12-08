@@ -666,9 +666,7 @@ class ActionPanel extends StatelessWidget {
     final health = 'Health: ${wall.currentHealth}/${wall.maxHealth}';
     final isOwner = wall.ownerID == gameState.currentPlayerId;
     if (!isOwner) return Text(health, style: Theme.of(context).textTheme.titleSmall);
-    if (!wall.needsRepair) {
-      return Text('$health (undamaged)', style: Theme.of(context).textTheme.titleSmall);
-    }
+
     final cost = wall.getRepairCost();
     final hasEnough =
         gameState.getPlayerResources(gameState.currentPlayerId).hasEnoughMultiple(cost);
@@ -679,13 +677,26 @@ class ActionPanel extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(health, style: Theme.of(context).textTheme.titleSmall),
-        const SizedBox(height: 8),
-        ElevatedButton.icon(
-          onPressed: hasEnough ? onRepairWall : null,
-          icon: const Text('🔧'),
-          label: Text('Repair wall\n($costText)',
-              style: const TextStyle(fontSize: 12), textAlign: TextAlign.center),
+        // Buttons sit next to the text, not at the far right where the floating
+        // player button would cover them.
+        Wrap(
+          spacing: 16,
+          runSpacing: 8,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            Text(
+              wall.needsRepair ? health : '$health (undamaged)',
+              style: Theme.of(context).textTheme.titleSmall,
+            ),
+            _buildUpgradeButton(context, wall),
+            if (wall.needsRepair)
+              ElevatedButton.icon(
+                onPressed: hasEnough ? onRepairWall : null,
+                icon: const Text('🔧'),
+                label: Text('Repair wall\n($costText)',
+                    style: const TextStyle(fontSize: 12), textAlign: TextAlign.center),
+              ),
+          ],
         ),
       ],
     );

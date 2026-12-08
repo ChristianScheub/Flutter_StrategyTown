@@ -41,6 +41,37 @@ class _GameScreenState extends ConsumerState<GameScreen> {
     super.dispose();
   }
 
+  // Pick how strong the AI opponents play
+  void _showDifficultyDialog() {
+    final controller = ref.read(gameControllerProvider);
+    final current = controller.aiDifficulty;
+    showDialog(
+      context: context,
+      builder: (dialogContext) => SimpleDialog(
+        title: const Text('AI Difficulty'),
+        children: [
+          for (final name in const ['easy', 'normal', 'hard'])
+            SimpleDialogOption(
+              onPressed: () {
+                controller.setAiDifficulty(name);
+                Navigator.pop(dialogContext);
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(content: Text('AI difficulty: $name')),
+                );
+              },
+              child: Row(
+                children: [
+                  Icon(name == current ? Icons.radio_button_checked : Icons.radio_button_off),
+                  const SizedBox(width: 8),
+                  Text(name[0].toUpperCase() + name.substring(1)),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
   // Show the save dialog
   void _showSaveDialog() {
     showDialog(
@@ -199,6 +230,9 @@ class _GameScreenState extends ConsumerState<GameScreen> {
                       case 'switch_player':
                         _switchToNextPlayer();
                         break;
+                      case 'ai_difficulty':
+                        _showDifficultyDialog();
+                        break;
                     }
                   },
                   itemBuilder: (context) {
@@ -264,6 +298,16 @@ class _GameScreenState extends ConsumerState<GameScreen> {
                             Icon(Icons.manage_accounts),
                             SizedBox(width: 8),
                             Text('Manage Players'),
+                          ],
+                        ),
+                      ),
+                      const PopupMenuItem(
+                        value: 'ai_difficulty',
+                        child: Row(
+                          children: [
+                            Icon(Icons.speed),
+                            SizedBox(width: 8),
+                            Text('AI Difficulty'),
                           ],
                         ),
                       ),

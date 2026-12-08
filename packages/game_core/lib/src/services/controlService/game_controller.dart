@@ -167,6 +167,10 @@ class GameController {
   }
   
   /// Verbessert ein Gebäude
+  /// Difficulty of the AI players: 'easy', 'normal' or 'hard'.
+  String get aiDifficulty => _gameActionService.aiDifficulty;
+  bool setAiDifficulty(String name) => _gameActionService.setAiDifficulty(name);
+
   bool repairWall() {
     return _gameActionService.repairWall();
   }

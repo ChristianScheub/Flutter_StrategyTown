@@ -74,12 +74,12 @@ class CombatRules {
 
   static GameState _damageWall(GameState state, Unit attacker, Wall wall) {
     final health = wall.currentHealth - attacker.combatCapability!.attackValue;
-    final buildings = health <= 0
-        ? state.buildings.where((b) => b.id != wall.id).toList()
-        : state.buildings
-            .map((b) => b.id == wall.id ? wall.copyWith(currentHealth: health) : b)
-            .toList();
-    return state.copyWith(buildings: buildings);
+    if (health <= 0) return state.withoutBuilding(wall);
+    return state.copyWith(
+      buildings: state.buildings
+          .map((b) => b.id == wall.id ? wall.copyWith(currentHealth: health) : b)
+          .toList(),
+    );
   }
 
   /// Hands [building] over to [newOwner] (with the score for the capture).

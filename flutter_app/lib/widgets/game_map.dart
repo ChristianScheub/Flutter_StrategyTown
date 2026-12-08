@@ -437,6 +437,13 @@ class _GameMapState extends State<GameMap> {
           top: screenY - effectiveTileSize / 2,
           child: GestureDetector(
             onTap: () {
+              // A selected unit that can walk here moves onto the building
+              // (own walls and buildings are passable) instead of selecting it.
+              if (widget.selectedUnitId != null &&
+                  widget.validMovePositions.contains(building.position)) {
+                widget.onTileTap(building.position);
+                return;
+              }
               print('Building tapped: ${building.id} at position (${building.position.x}, ${building.position.y})');
               // Check if there are multiple objects at this position
               final objectsAtPosition = _getSelectableObjectsAt(building.position);

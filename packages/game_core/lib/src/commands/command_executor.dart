@@ -1,10 +1,17 @@
 import '../models/game/game_state.dart';
 import '../rules/rules.dart';
 import 'game_command.dart';
+import 'game_event_log.dart';
 
 /// The single place where commands become rule calls. Everything that changes
 /// the game (UI, REST, AI) goes through here.
 ActionResult executeCommand(GameState state, GameCommand command) {
+  final result = _apply(state, command);
+  if (result.ok) GameEventLog.record(state, result.state, command);
+  return result;
+}
+
+ActionResult _apply(GameState state, GameCommand command) {
   if (state.isGameOver) return ActionResult.fail(state, ActionError.gameOver);
   if (state.isEliminated(command.playerId)) {
     return ActionResult.fail(state, ActionError.eliminated);

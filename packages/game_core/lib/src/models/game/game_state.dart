@@ -16,6 +16,7 @@ import '../map/tile_map.dart';
 import '../units/unit.dart';
 import '../units/unit_factory.dart';
 import '../units/civilian/settler.dart';
+import '../../rules/healing_rules.dart';
 import 'player_manager.dart';
 import 'player.dart';
 
@@ -246,13 +247,23 @@ class GameState extends Equatable {
     }
 
     // Reset unit actions
-    final newUnits = _resetUnitActions();
+    // Wounded units recover next to their cities, then get their actions back.
+    final newUnits = HealingRules.heal(_resetUnitActions(), buildings);
 
     return newState.copyWith(
       units: newUnits,
       turn: turn + 1,
       // Remove automatic player switching
       // currentPlayerId: _nextPlayerId(),
+    );
+  }
+
+  /// Removes a destroyed building and frees its tile.
+  GameState withoutBuilding(Building building) {
+    final tile = map.getTile(building.position);
+    return copyWith(
+      buildings: buildings.where((b) => b.id != building.id).toList(),
+      map: map.withTile(tile.copyWith(hasBuilding: false)),
     );
   }
 
@@ -464,6 +475,21 @@ class GameState extends Equatable {
 
   // Helper for deserializing buildings
   static Building _deserializeBuilding(Map<String, dynamic> json) {
+    // Production values and similar stats are not stored: they follow from the
+    // building type and level. Replaying the upgrades restores them exactly
+    // (and repairs older saves where they had been reset to level 1).
+    final level = (json['level'] as int?) ?? 1;
+    var built = _buildFromJson(json).copyWith(level: 1);
+    for (var l = 1; l < level; l++) {
+      built = built.upgrade();
+    }
+    final max = json['maxHealth'] as int?;
+    final current = json['currentHealth'] as int?;
+    if (max == null && current == null) return built; // older saves
+    return built.copyWith(maxHealth: max, currentHealth: current);
+  }
+
+  static Building _buildFromJson(Map<String, dynamic> json) {
     final typeString = json['type'];
     BuildingType? buildingType;
     
