@@ -19,6 +19,37 @@ class AiMemory {
   /// last checked.
   final Map<String, (int, bool)> reachCache = {};
 
+  /// Phase of the last turn and since when it has been that phase, so the AI
+  /// does not flip between phases every turn.
+  String lastPhase = '';
+  int phaseSince = 0;
+
+  /// Fighters seen last turn, to notice how many were lost.
+  Set<String> knownFighters = {};
+
+  /// (turn, fighters lost) of the latest turns.
+  final List<(int, int)> losses = [];
+
+  /// Raised after heavy losses: the army must be this much stronger before the
+  /// AI attacks again. Fades back to zero over time.
+  double attackPenalty = 0;
+  int penaltyTurn = -100;
+
+  /// Compares the fighters alive now with last turn's and, after heavy losses,
+  /// makes the AI more careful about attacking.
+  void trackFighters(Set<String> fighterIds, int turn) {
+    final dead = knownFighters.difference(fighterIds).length;
+    if (dead > 0) losses.add((turn, dead));
+    knownFighters = fighterIds;
+    losses.removeWhere((l) => turn - l.$1 > 6);
+    final recent = losses.fold(0, (sum, l) => sum + l.$2);
+    if (recent >= 5 && turn - penaltyTurn >= 6) {
+      attackPenalty = (attackPenalty + 0.6).clamp(0.0, 3.0);
+      penaltyTurn = turn;
+    }
+    attackPenalty = (attackPenalty - 0.03).clamp(0.0, 3.0);
+  }
+
   /// Drops entries of units that no longer exist.
   void forgetMissing(Set<String> liveUnitIds) {
     settleTargets.removeWhere((id, _) => !liveUnitIds.contains(id));

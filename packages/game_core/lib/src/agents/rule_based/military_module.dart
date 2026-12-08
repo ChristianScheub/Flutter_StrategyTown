@@ -2,6 +2,7 @@ import '../../models/buildings/building.dart';
 import '../../models/buildings/wall.dart';
 import '../../models/map/position.dart';
 import '../../models/units/unit.dart';
+import '../../rules/path_finder.dart';
 import '../agent_session.dart';
 import 'ai_memory.dart';
 import 'ai_plan.dart';
@@ -76,20 +77,59 @@ class MilitaryModule {
     }
   }
 
+  /// Map queries for an advance: with a small army the tiles within reach of
+  /// enemy towers are off limits.
+  MapScan _advanceScan(AiView v) => plan.avoidTowers
+      ? MapScan(s.state, danger: v.inTowerRange)
+      : MapScan(s.state);
+
+  /// Moves [unit] to the nearest tile outside the reach of enemy towers if it
+  /// stands inside it. Returns true if it moved.
+  bool _leaveTowerRange(Unit unit, AiView v) {
+    if (!v.inTowerRange(unit.position)) return false;
+    final reach = PathFinder.reachable(s.state, unit, unit.actionsLeft);
+    Position? best;
+    var bestD = 1 << 30;
+    reach.forEach((p, cost) {
+      if (cost == 0 || v.inTowerRange(p)) return;
+      final d = p.manhattanDistance(unit.position);
+      if (d < bestD) {
+        bestD = d;
+        best = p;
+      }
+    });
+    if (best == null) return false;
+    return s.move(unit.id, best!);
+  }
+
   void _attack(String id) {
     final unit = _unit(id);
     if (unit == null || !unit.canAct) return;
     final v = AiView(s.state, s.playerId);
     if (_retreatIfWeak(unit, v)) return;
-    if (_engage(unit, v.enemyUnits, v.enemyBuildings)) return;
+    final scan = _advanceScan(v);
+    // Already inside tower reach with too small an army: pull back first.
+    if (plan.avoidTowers && _leaveTowerRange(unit, v)) return;
     final owner = plan.targetOwner;
     final target = owner == null ? null : v.attackTargetOf(owner, unit.position);
-    if (target != null) {
+    // With a wall in the way the whole army works on one breach instead of
+    // chipping at random walls.
+    final breach = plan.breachId == null
+        ? null
+        : v.enemyBuildings.where((b) => b.id == plan.breachId).firstOrNull;
+    final buildings = breach == null
+        ? v.enemyBuildings
+        : [...v.enemyBuildings.where((b) => b is! Wall), breach];
+    if (_engage(unit, v.enemyUnits, buildings, scan: scan)) return;
+    final goal = breach?.position ?? target;
+    if (goal != null) {
       // A building is taken by walking in (or by melee), so head for the
       // building itself; only units are fought from a distance.
-      final onlyBuilding = !v.enemyUnits.any((u) => u.position == target);
-      final range = onlyBuilding ? 0 : (unit.combatCapability?.attackRange ?? 1);
-      final step = MapScan(s.state).stepToAttack(unit, target, range);
+      final onlyBuilding = !v.enemyUnits.any((u) => u.position == goal);
+      final range = (onlyBuilding && breach == null)
+          ? 0
+          : (unit.combatCapability?.attackRange ?? 1);
+      final step = scan.stepToAttack(unit, goal, range);
       if (step != null) s.move(unit.id, step);
     }
   }
@@ -99,6 +139,7 @@ class MilitaryModule {
     if (unit == null || !unit.canAct) return;
     final v = AiView(s.state, s.playerId);
     // Only fight enemy units that wandered into my territory.
+    if (plan.avoidTowers && _leaveTowerRange(unit, v)) return;
     final intruders = v.threatsNear(radius: 6);
     if (_engage(unit, intruders, const [])) return;
     _stayNearCity(unit, v);
@@ -116,10 +157,11 @@ class MilitaryModule {
 
   /// Attack the best target this unit can reach this turn. Returns true if it
   /// attacked.
-  bool _engage(Unit unit, List<Unit> enemyUnits, List<Building> enemyBuildings) {
+  bool _engage(Unit unit, List<Unit> enemyUnits, List<Building> enemyBuildings,
+      {MapScan? scan}) {
     final cap = unit.combatCapability;
     if (cap == null) return false;
-    final scan = MapScan(s.state);
+    scan ??= MapScan(s.state);
     final reach = unit.actionsLeft - 1 + cap.attackRange;
 
     Position? bestTarget;

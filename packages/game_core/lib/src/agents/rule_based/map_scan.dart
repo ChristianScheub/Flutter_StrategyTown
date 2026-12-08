@@ -10,7 +10,24 @@ import '../../rules/path_finder.dart';
 /// water in between does not block, so "pathfinding" is choosing a good tile.
 class MapScan {
   final GameState state;
-  const MapScan(this.state);
+
+  /// Tiles to keep out of (e.g. within reach of enemy towers). A unit never
+  /// ends a step on such a tile, but may stay where it is.
+  final bool Function(Position)? danger;
+  const MapScan(this.state, {this.danger});
+
+  bool _bad(Position p) => danger != null && danger!(p);
+
+  /// The farthest point of [route] reachable with [budget] steps without
+  /// entering a danger tile, or null if even the first step is dangerous.
+  Position? _safeStep(List<Position> route, int budget) {
+    var last = -1;
+    for (var i = 0; i < route.length && i < budget; i++) {
+      if (_bad(route[i])) break;
+      last = i;
+    }
+    return last < 0 ? null : route[last];
+  }
 
   Tile tile(Position p) => state.map.getTile(p);
 
@@ -63,13 +80,14 @@ class MapScan {
     final route = PathFinder.path(state, unit, target);
     if (route != null) {
       if (route.isEmpty) return null;
+      if (danger != null) return _safeStep(route, budget);
       return route[(budget < route.length ? budget : route.length) - 1];
     }
     final reach = PathFinder.reachable(state, unit, budget);
     Position? best;
     var bestD = unit.position.manhattanDistance(target);
     reach.forEach((p, cost) {
-      if (cost == 0) return;
+      if (cost == 0 || _bad(p)) return;
       final d = p.manhattanDistance(target);
       if (d < bestD) {
         bestD = d;
@@ -89,7 +107,7 @@ class MapScan {
     final candidates = <Position>[];
     for (var d = 1; d <= range; d++) {
       for (final p in ring(target, d)) {
-        if (tile(p).isWalkable) candidates.add(p);
+        if (tile(p).isWalkable && !_bad(p)) candidates.add(p);
       }
     }
     candidates.sort((a, b) => a.manhattanDistance(unit.position)
@@ -101,19 +119,22 @@ class MapScan {
     }
     if (best == null || best.isEmpty) return direct;
     final budget = unit.actionsLeft;
+    if (danger != null) return _safeStep(best, budget);
     return best[(budget < best.length ? budget : best.length) - 1];
   }
 
   /// A tile within [range] of [target] that [unit] can reach while keeping
   /// [reserve] action points, or null. Prefers the cheapest to reach.
   Position? tileToAttackFrom(Unit unit, Position target, int range, {int reserve = 1}) {
-    if (unit.position.manhattanDistance(target) <= range) return unit.position;
+    if (unit.position.manhattanDistance(target) <= range && !_bad(unit.position)) {
+      return unit.position;
+    }
     final budget = unit.actionsLeft - reserve;
     if (budget <= 0) return null;
     Position? best;
     var bestCost = 1 << 30;
     PathFinder.reachable(state, unit, budget).forEach((p, cost) {
-      if (cost == 0 || cost >= bestCost) return;
+      if (cost == 0 || cost >= bestCost || _bad(p)) return;
       if (p.manhattanDistance(target) <= range) {
         best = p;
         bestCost = cost;

@@ -1,10 +1,12 @@
 import 'dart:math';
 
 import '../../models/buildings/building.dart';
+import '../../models/buildings/wall.dart';
 import '../../models/game/game_state.dart';
 import '../../models/map/position.dart';
 import '../../models/resource/resource.dart';
 import '../../models/units/unit.dart';
+import '../../rules/path_finder.dart';
 
 /// A read-only snapshot of the game from one player's point of view.
 ///
@@ -99,14 +101,18 @@ class AiView {
   /// if there is no enemy.
   Building? get frontCity {
     if (enemyBuildings.isEmpty || myCities.isEmpty) return null;
-    final sorted = [...myCities]..sort((a, b) => citySafety(a).compareTo(citySafety(b)));
+    // A city inside enemy tower reach cannot be a front base: whatever appears
+    // there is shot at once.
+    final usable = myCities.where((c) => !underTowerFire(c.position)).toList();
+    if (usable.isEmpty) return null;
+    final sorted = [...usable]..sort((a, b) => citySafety(a).compareTo(citySafety(b)));
     return sorted.first;
   }
 
   /// My cities in the order workers should be sent to: safe cities first, then
   /// the least built-up. Workers can be killed, so they stay away from the front.
   List<Building> economyCities(Position from, {BuildingType? type}) {
-    final list = [...myCities];
+    final list = myCities.where((c) => !underTowerFire(c.position)).toList();
     int bucket(Building c) => citySafety(c) < 12 ? 1 : 0;
     list.sort((a, b) {
       final s = bucket(a).compareTo(bucket(b));
@@ -193,13 +199,128 @@ class AiView {
       .where((u) => u.ownerID == owner && u.isCombatUnit)
       .length;
 
+  /// Enemy towers I can see.
+  late final List<Building> visibleEnemyTowers = visibleEnemyBuildings
+      .where((b) => b.type == BuildingType.defensiveTower)
+      .toList();
+
+  /// Enemy towers the AI knows about: those in sight, plus the ones around an
+  /// enemy city (cities are always known, and towers do not move).
+  late final List<Building> knownEnemyTowers = enemyBuildings
+      .where((b) => b.type == BuildingType.defensiveTower)
+      .where((t) =>
+          visibleEnemyTowers.contains(t) ||
+          enemyCities.any((c) => c.position.manhattanDistance(t.position) <= 14))
+      .toList();
+
+  /// Tower reach (a tower shoots this far, once per round).
+  static const int towerRange = 5;
+
+  /// How many fighters a siege of the visible towers needs: every tower kills
+  /// about one unit per round, so the army must be big enough to break through
+  /// before it runs out. 0 when no tower is in sight.
+  int get siegeSize => knownEnemyTowers.isEmpty
+      ? 0
+      : 20 + knownEnemyTowers.fold(0, (sum, t) => sum + 3 + t.level ~/ 3);
+
+  /// The wall the army should break open first on its way to [target], or null
+  /// if the way is open. Plans the cheapest route in which walls can be broken
+  /// (a wall tile costs more the more health it has) and tiles under tower
+  /// fire cost extra, so the plan prefers the weakest and least covered side
+  /// even if several walls must fall. The first wall on that route is the
+  /// breach; once it is gone the plan is made again.
+  Building? findBreach(Unit probe, Position target) {
+    if (PathFinder.path(state, probe, target, maxNodes: 8000) != null) return null;
+    final walls = <Position, Building>{
+      for (final b in enemyBuildings)
+        if (b is Wall) b.position: b,
+    };
+    final blockedBuildings = {
+      for (final b in enemyBuildings)
+        if (b is! Wall && b.position != target) b.position,
+    };
+    final blockedUnits = {
+      for (final u in state.units)
+        if (u.ownerID != probe.ownerID) u.position,
+    };
+    final towers = knownEnemyTowers;
+    double tileCost(Position p) {
+      var c = 1.0;
+      for (final t in towers) {
+        if (t.position.manhattanDistance(p) <= towerRange) c += 0.5 + t.level / 20;
+      }
+      final w = walls[p];
+      if (w != null) c += w.currentHealth / 150.0;
+      if (blockedUnits.contains(p)) c += 3;
+      return c;
+    }
+
+    double h(Position p) => p.manhattanDistance(target).toDouble();
+    final open = PriorityQueue<(double, Position)>((x, y) => x.$1.compareTo(y.$1));
+    final dist = <Position, double>{probe.position: 0};
+    final from = <Position, Position>{};
+    open.add((h(probe.position), probe.position));
+    var explored = 0;
+    while (open.isNotEmpty && explored < 40000) {
+      final (f, p) = open.removeFirst();
+      final d = dist[p]!;
+      if (f > d + h(p) + 1e-9) continue;
+      if (p == target) break;
+      explored++;
+      for (final dir in const [(1, 0), (-1, 0), (0, 1), (0, -1)]) {
+        final n = Position(x: p.x + dir.$1, y: p.y + dir.$2);
+        if (!state.map.getTile(n).isWalkable) continue;
+        if (blockedBuildings.contains(n)) continue; // units can be fought, so they only cost extra
+        final nd = d + tileCost(n);
+        if (nd < (dist[n] ?? double.infinity)) {
+          dist[n] = nd;
+          from[n] = p;
+          open.add((nd + h(n), n));
+        }
+      }
+    }
+    if (!from.containsKey(target)) return null;
+    // Walk the route back to the start; the wall nearest the army is the breach.
+    Building? breach;
+    var cur = target;
+    while (cur != probe.position) {
+      final w = walls[cur];
+      if (w != null) breach = w;
+      cur = from[cur]!;
+    }
+    return breach;
+  }
+
+  /// Fighters a siege needs when the army works at [near] (the wall to break,
+  /// or the target itself). Towers that cover the firing positions around
+  /// [near] bleed the army for the whole breach; the others only for the last
+  /// dash to the target. 0 when no tower is known.
+  int siegeNeed(Position near) {
+    if (knownEnemyTowers.isEmpty) return 0;
+    var need = 20.0;
+    for (final t in knownEnemyTowers) {
+      final weight = 3 + t.level ~/ 3;
+      final covers = t.position.manhattanDistance(near) <= towerRange + 3;
+      need += covers ? weight : weight * 0.25;
+    }
+    return need.round();
+  }
+
+  /// Whether [p] is within reach of a visible enemy tower.
+  bool inTowerRange(Position p) =>
+      knownEnemyTowers.any((t) => t.position.manhattanDistance(p) <= towerRange);
+
+  /// Whether new units appearing at or next to [p] would be shot at once
+  /// (tower reach plus the tiles around a building where units appear).
+  bool underTowerFire(Position p) =>
+      knownEnemyTowers.any((t) => t.position.manhattanDistance(p) <= towerRange + 2);
+
   /// Rough defensive value of an enemy's army plus its towers.
-  double defenceOf(String owner) =>
+  double defenceOf(String owner, {bool towers = true}) =>
       armyStrengthOf(owner) +
-      12.0 *
-          visibleEnemyBuildings
-              .where((b) => b.ownerID == owner && b.type == BuildingType.defensiveTower)
-              .length;
+      (!towers ? const <Building>[] : knownEnemyTowers)
+          .where((b) => b.ownerID == owner)
+          .fold(0.0, (sum, t) => sum + 12.0 + 6.0 * t.level); // a tower kills a unit every round
 
   /// The enemy that is easiest and closest to attack, or null.
   String? weakestNeighbour() {

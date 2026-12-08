@@ -59,6 +59,13 @@ class AiPlan {
   /// The enemy player this AI would attack (the weakest neighbour), if any.
   final String? targetOwner;
 
+  /// Keep the army out of reach of visible enemy towers (set while it is too
+  /// small to survive a siege: every tower kills about one unit per round).
+  final bool avoidTowers;
+
+  /// The wall the whole army should break open (null if none is in the way).
+  final String? breachId;
+
   const AiPlan({
     required this.phase,
     required this.posture,
@@ -73,6 +80,8 @@ class AiPlan {
     required this.foodReserve,
     required this.savingForBarracks,
     required this.targetOwner,
+    required this.avoidTowers,
+    required this.breachId,
   });
 
   static AiPlan decide(AiView v, AiMemory mem, AiProfile profile) {
@@ -90,6 +99,15 @@ class AiPlan {
     final lumberTarget = (1 + cities + turn ~/ 30).clamp(1, 2 * cities + 1);
     final minesTarget = (1 + cities + turn ~/ 25).clamp(1, 2 * cities + 1);
     final citiesTarget = (2 + turn ~/ 20).clamp(2, 8);
+
+    // Where the siege would happen, and how big an army it needs.
+    final targetOwnerEarly = v.weakestNeighbour();
+    final probe = v.army.firstOrNull;
+    final siegeTarget = (targetOwnerEarly == null || probe == null)
+        ? null
+        : v.attackTargetOf(targetOwnerEarly, probe.position);
+    final breach = (siegeTarget == null || probe == null) ? null : v.findBreach(probe, siegeTarget);
+    final siegeNeed = siegeTarget == null ? 0 : v.siegeNeed(breach?.position ?? siegeTarget);
 
     // Own ambition: once the economy works, the AI builds a barracks and a
     // small army by itself, whatever the others do.
@@ -109,9 +127,14 @@ class AiPlan {
         v.amount(ResourceType.stone);
     final wealthBonus = (wealth ~/ 1500).clamp(0, 60);
     final armyBase = 2 + turn ~/ 8 + 2 * cities + foodSurplus + wealthBonus;
-    final armyTarget = (armyBase * profile.armyFactor * postureFactor)
+    final armyCap = 60 + 15 * cities;
+    var armyTarget = (armyBase * profile.armyFactor * postureFactor)
         .round()
-        .clamp(wantsArmy ? 2 : 0, 60 + 15 * cities);
+        .clamp(wantsArmy ? 2 : 0, armyCap);
+    // Facing towers, the army must grow to siege size before it moves.
+    if (wantsArmy && gate && siegeNeed > 0) {
+      armyTarget = armyTarget < siegeNeed + 5 ? (siegeNeed + 5).clamp(0, armyCap) : armyTarget;
+    }
 
     final barracksTarget = !wantsArmy
         ? 0
@@ -128,13 +151,18 @@ class AiPlan {
     final targetOwner = v.weakestNeighbour();
     final threats = v.threatsNear(radius: 7);
     final threatStrength = threats.fold(0.0, (sum, u) => sum + AiView.strengthOf(u));
-    final attackReady = _attackReady(v, targetOwner, profile);
+    // Starting an attack needs the full siege army (more after heavy losses).
+    // Once under way it goes on while 60% of it is left: stopping halfway
+    // wastes everything already spent on the breach.
+    final attackReady = _attackReady(v, targetOwner, profile, mem.attackPenalty, siegeNeed) ||
+        (mem.lastPhase == AiPhase.attack.name &&
+            _attackReady(v, targetOwner, profile, 0, (siegeNeed * 0.6).round()));
     final wantsExpansion = turn >= 6 &&
         cities < citiesTarget &&
         farms + v.unitCount(UnitType.farmer) >= 2 &&
         v.amount(ResourceType.food) >= 100 + foodReserve;
 
-    final AiPhase phase;
+    AiPhase phase;
     if (cities == 0) {
       phase = AiPhase.found;
     } else if ((threats.isNotEmpty || posture == Posture.defensive && threat.fightersClose) &&
@@ -153,6 +181,26 @@ class AiPlan {
       phase = AiPhase.grow;
     }
 
+    // Calm phases do not flip every turn: a phase lasts at least a few turns,
+    // unless something urgent (no city, enemies close) decides.
+    const urgent = {AiPhase.found, AiPhase.defend};
+    final previous = AiPhase.values.where((p) => p.name == mem.lastPhase).firstOrNull;
+    if (previous != null &&
+        previous != phase &&
+        !urgent.contains(phase) &&
+        !urgent.contains(previous) &&
+        turn - mem.phaseSince < 4) {
+      phase = previous;
+    }
+    if (phase.name != mem.lastPhase) {
+      mem.lastPhase = phase.name;
+      mem.phaseSince = turn;
+    }
+
+    // A small army must not walk into tower fire: each tower in sight takes
+    // about one unit per round.
+    final avoidTowers = siegeNeed > 0 && v.army.length < siegeNeed;
+
     return AiPlan(
       phase: phase,
       posture: posture,
@@ -167,6 +215,8 @@ class AiPlan {
       foodReserve: foodReserve,
       savingForBarracks: savingForBarracks,
       targetOwner: targetOwner,
+      avoidTowers: avoidTowers,
+      breachId: breach?.id,
     );
   }
 
@@ -184,14 +234,21 @@ class AiPlan {
   /// The army is clearly stronger than what the AI can see of the target's
   /// defence (army and towers), by the factor the profile asks for. Works
   /// against a turtle too: it just takes a bigger army.
-  static bool _attackReady(AiView v, String? target, AiProfile profile) {
+  static bool _attackReady(
+      AiView v, String? target, AiProfile profile, double penalty, int siegeNeed) {
     if (target == null || v.turn < profile.earliestAttackTurn) return false;
     final mine = v.army;
     if (mine.length >= 3 && v.armySizeOf(target) == 0 && v.defenceOf(target) == 0) {
       return true;
     }
     // Cautious AIs assume a bit more is out there than they can see.
-    final defence = v.defenceOf(target) * (1 + 0.3 * profile.caution);
-    return mine.length >= 6 && v.armyStrength > profile.attackRatio * defence;
+    // Towers are judged separately: they do not fight a battle, they bleed an
+    // army that is on the move, so what matters is whether it is big enough
+    // for the siege (and a bit bigger after recent heavy losses).
+    final defence = v.defenceOf(target, towers: false) * (1 + 0.3 * profile.caution);
+    final strongEnough =
+        v.armyStrength > profile.attackRatio * (1 + penalty) * defence;
+    final bigEnough = v.army.length >= siegeNeed * (1 + 0.25 * penalty);
+    return mine.length >= 6 && strongEnough && bigEnough;
   }
 }

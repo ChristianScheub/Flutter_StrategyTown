@@ -18,6 +18,9 @@ class TrainingModule {
 
   static const _maxPerTurn = 4;
 
+  /// Food that stays in the store when soldiers are trained.
+  static const _foodFloor = 120;
+
   static const _military = {UnitType.archer, UnitType.soldierTroop, UnitType.knight};
 
   void run() {
@@ -120,7 +123,11 @@ class TrainingModule {
     final choices = _militaryChoices[type];
     final List<Building> buildings;
     if (choices != null) {
-      buildings = v.myBuildings.where((b) => b.type == BuildingType.barracks).toList();
+      // A barracks under enemy tower fire only feeds the towers: its soldiers
+      // would die the moment they appear.
+      buildings = v.myBuildings
+          .where((b) => b.type == BuildingType.barracks && !v.underTowerFire(b.position))
+          .toList();
     } else {
       // Civilians keep a food reserve for a soldier when the posture asks for
       // one, and appear in the safest, least built-up city.
@@ -138,6 +145,13 @@ class TrainingModule {
           : v.economyCities(anchor);
     }
     for (final candidate in choices ?? [type]) {
+      // Do not spend the last food on soldiers (unless defending): farms,
+      // civilians and the next round need some.
+      if (choices != null &&
+          plan.phase != AiPhase.defend &&
+          v.amount(ResourceType.food) - UnitFactory.getUnitFoodCost(candidate) < _foodFloor) {
+        continue;
+      }
       for (final b in buildings) {
         if (s.train(b.id, candidate)) return true;
       }
