@@ -198,7 +198,12 @@ class GameState extends Equatable {
   /// units that no longer exist.
   GameState cleanedCargo() {
     if (cargo.isEmpty) return this;
-    final ids = {for (final u in units) u.id};
+    // Only the ids named in the cargo matter: collect which of them are alive.
+    final named = {...cargo.keys, for (final list in cargo.values) ...list};
+    final ids = {
+      for (final u in units)
+        if (named.contains(u.id)) u.id,
+    };
     final lost = <String>{};
     final kept = <String, List<String>>{};
     for (final e in cargo.entries) {
