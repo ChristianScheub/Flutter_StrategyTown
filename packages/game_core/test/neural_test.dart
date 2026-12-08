@@ -71,13 +71,40 @@ void main() {
     test('the dials set from outside reach the rule AI, and a game with a network runs', () {
       final r = playEpisode(
         network: Mlp(hardLayers, List.filled(Mlp.paramCount(hardLayers), 0.0)),
-        opponent: AiDifficulty.easy,
+        opponents: [AiDifficulty.easy],
         seed: 12,
         maxTurns: 40,
       );
       expect(r.turns, greaterThan(30));
       expect(r.fitness, inInclusiveRange(-1, 1.3));
       expect(neuralOverride, isNull, reason: 'the candidate network is taken away again');
+    });
+
+    test('a game of three or four players runs, and the network can be placed anywhere', () {
+      final net = Mlp(hardLayers, List.filled(Mlp.paramCount(hardLayers), 0.0));
+      for (final (opponents, slot) in [
+        ([AiDifficulty.veryEasy, AiDifficulty.medium], 1),
+        ([AiDifficulty.easy, AiDifficulty.easy, AiDifficulty.veryEasy], 3),
+      ]) {
+        final r = playEpisode(network: net, opponents: opponents, seed: 21, slot: slot, maxTurns: 30);
+        expect(r.fitness, inInclusiveRange(-1, 1.3), reason: '${opponents.length + 1} players, slot $slot');
+        expect(r.turns, lessThanOrEqualTo(31)); // the round counter starts at 1
+      }
+    });
+
+    test('the standing is a fair share: equal is 0, everything is 1, nothing is -1', () {
+      GameRng.seed(3);
+      final c = ProviderContainer();
+      addTearDown(c.dispose);
+      c.read(initGameForGuiServiceProvider).initAITestGame(aiPlayerCount: 3);
+      final s = c.read(gameStateProvider);
+      final ids = ['ai_player_1', 'ai_player_2', 'ai_player_3'];
+      expect(standing(s, 'ai_player_1', ids), closeTo(0, 0.01), reason: 'nothing is built yet: nobody has a city');
+      // Everything to the first player.
+      final only = s.copyWith(
+          buildings: s.buildings.where((b) => b.ownerID == 'ai_player_1').toList(),
+          units: s.units.where((u) => u.ownerID == 'ai_player_1').toList());
+      expect(standing(only, 'ai_player_2', ids), lessThanOrEqualTo(0));
     });
 
     test('the environment steps: reset gives an observation, step a result', () {

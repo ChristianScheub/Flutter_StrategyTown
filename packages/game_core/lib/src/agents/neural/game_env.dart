@@ -107,7 +107,7 @@ class GameEnv {
 
   /// How well the learner stands: its cities and army against the opponent's,
   /// from -1 to 1.
-  double score(GameState s) => standing(s, me, them);
+  double score(GameState s) => standing(s, me, [me, them]);
 
   void close() {
     if (_started) {
