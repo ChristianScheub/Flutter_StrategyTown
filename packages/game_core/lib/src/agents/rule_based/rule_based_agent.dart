@@ -14,6 +14,7 @@ import 'fleet_module.dart';
 import 'defence_module.dart';
 import 'diplomacy_module.dart';
 import 'doctrine.dart';
+import 'fortify_module.dart';
 import 'economy_module.dart';
 import 'expansion_module.dart';
 import 'military_module.dart';
@@ -80,8 +81,12 @@ class RuleBasedAgent implements PlayerAgent {
     AiView.visionBonus[session.playerId] = profile.handicap.visionBonus;
     // The dials of the moment, and the profile they bend.
     if (profile.doctrines) {
-      // A doctrine for the situation, looked at again every few rounds.
-      if (session.state.turn - _memory.doctrineTurn >= DoctrineChooser.every) {
+      // A doctrine for the situation, looked at again every few rounds (or the one
+      // a test opponent keeps all game).
+      final fixed = profile.fixedDoctrine;
+      if (fixed != null) {
+        _memory.doctrine = Doctrine.values.firstWhere((d) => d.name == fixed, orElse: () => Doctrine.balanced);
+      } else if (session.state.turn - _memory.doctrineTurn >= DoctrineChooser.every) {
         _memory.doctrineTurn = session.state.turn;
         _memory.doctrine = DoctrineChooser.choose(AiView(session.state, session.playerId), _memory, _memory.doctrine);
       }
@@ -119,6 +124,7 @@ class RuleBasedAgent implements PlayerAgent {
     if (profile.advanced && AiExperiment.on('trade')) timed('trade', () => TradeModule(session).run());
     timed('research', () => ResearchModule(session, _memory, plan).run());
     if (profile.doctrines) timed('defence', () => DefenceModule(session, _memory, plan).run());
+    if (profile.fixedDoctrine == 'turtle') timed('fortify', () => FortifyModule(session, _memory, plan).run());
     timed('air.train', air.train);
     timed('fleet', fleet.run);
     timed('training', () => TrainingModule(session, plan, _memory).run());
