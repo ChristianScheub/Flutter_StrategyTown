@@ -30,7 +30,7 @@ Future<void> main(List<String> args) async {
   }
 
   final workers = int.parse(opt('workers', '${Platform.numberOfProcessors}'));
-  final turns = int.parse(opt('turns', '500'));
+  final turns = int.parse(opt('turns', '200'));
   final opponents = [
     for (final n in opt('opponents', 'veryEasy,easy,medium,medium').split(','))
       Opponent.byName(n) ?? Opponent.easy,
@@ -54,11 +54,13 @@ Future<void> main(List<String> args) async {
   }
 
   final generations = int.parse(opt('generations', '40'));
-  final pairs = int.parse(opt('pairs', '8'));
+  final pairs = int.parse(opt('pairs', '12'));
   final mix = opt('mix', '15,60,25').split(',').map(int.parse).toList(); // 2, 3, 4 players
   final gamesPer = int.parse(opt('games-per', '2'));
-  final sigma = double.parse(opt('sigma', '0.12'));
-  final lr = double.parse(opt('lr', '0.08'));
+  final evalEvery = int.parse(opt('eval-every', '4'));
+  final evalGames = int.parse(opt('eval-games', '16'));
+  final sigma = double.parse(opt('sigma', '0.06'));
+  final lr = double.parse(opt('lr', '0.05'));
   final seed = int.parse(opt('seed', '1'));
   final rng = Random(seed);
 
@@ -73,6 +75,31 @@ Future<void> main(List<String> args) async {
     final init = Mlp.random(layers, rng, scale: 0.08);
     theta = init.params;
   }
+
+  // Progress is measured on a FIXED set of games (the evaluation): the network
+  // that plays like the plain rule AI (all weights 0) is the line to beat. The
+  // better of it and the saved network is where the training starts, and the best
+  // network seen so far is kept apart.
+  final bestFile = out.replaceFirst('.json', '_best.json');
+  final zeros = List<double>.filled(n, 0);
+  stdout.writeln('measuring the start ($evalGames fixed games each) ...');
+  final baseline = await evaluate(Mlp(layers, zeros), evalGames, opponents, mix, turns, workers);
+  stdout.writeln('  neutral network (= plain rule AI): mean fitness ${baseline.toStringAsFixed(3)}');
+  var bestEval = baseline;
+  var bestTheta = zeros;
+  if (startGen > 0) {
+    final current = await evaluate(Mlp(layers, theta), evalGames, opponents, mix, turns, workers);
+    stdout.writeln('  saved network: mean fitness ${current.toStringAsFixed(3)}');
+    if (current > bestEval) {
+      bestEval = current;
+      bestTheta = List<double>.from(theta);
+    } else if (!args.contains('--keep-start')) {
+      stdout.writeln('  the saved network is no better than the neutral one: starting from neutral');
+      File(out.replaceFirst('.json', '_before_reset.json')).writeAsStringSync(jsonEncode({'layers': layers, 'generation': startGen, 'params': theta}));
+      theta = List<double>.from(zeros);
+    }
+  }
+  File(bestFile).writeAsStringSync(jsonEncode({'layers': layers, 'generation': startGen, 'eval': bestEval, 'params': bestTheta}));
 
   stdout.writeln('training: $n weights, $pairs pairs, sigma $sigma, lr $lr, ${opponents.map((o) => o.name).join('+')}, '
       '$turns rounds, games of $mix % 2/3/4 players, $workers workers');
@@ -117,12 +144,20 @@ Future<void> main(List<String> args) async {
       ..createSync(recursive: true)
       ..writeAsStringSync(jsonEncode({'layers': layers, 'generation': gen + 1, 'params': theta}));
 
-    // Every few generations: how does the current network itself do?
-    if ((gen + 1) % 5 == 0) {
-      await evaluate(Mlp(layers, theta), 8, opponents, mix, turns, workers);
+    // Every few generations: how does the current network itself do, on the same games?
+    if ((gen + 1) % evalEvery == 0) {
+      final score = await evaluate(Mlp(layers, theta), evalGames, opponents, mix, turns, workers);
+      stdout.writeln('  evaluation after generation ${gen + 1}: mean fitness ${score.toStringAsFixed(3)} '
+          '(neutral ${baseline.toStringAsFixed(3)}, best ${bestEval.toStringAsFixed(3)})');
+      if (score > bestEval) {
+        bestEval = score;
+        bestTheta = List<double>.from(theta);
+        File(bestFile).writeAsStringSync(jsonEncode({'layers': layers, 'generation': gen + 1, 'eval': bestEval, 'params': bestTheta}));
+        stdout.writeln('  new best network saved to $bestFile');
+      }
     }
   }
-  if (args.contains('--write-weights')) writeWeights(theta, layers);
+  if (args.contains('--write-weights')) writeWeights(bestTheta, layers);
   stdout.writeln('done after ${(clock.elapsed.inSeconds / 60).toStringAsFixed(1)} minutes');
   exit(0);
 }
@@ -194,7 +229,7 @@ Future<List<double>> _evaluateAll(
 
 /// Plays the network in [games] random games (see [_sample]) and says how it
 /// did: overall and by number of players. Won means it was the last one standing.
-Future<void> evaluate(
+Future<double> evaluate(
     Mlp net, int games, List<Opponent> levels, List<int> mix, int turns, int workers) async {
   final rng = Random(77001);
   final list = [for (var g = 0; g < games; g++) _sample(rng, levels, mix, 77000 + g)];
@@ -232,6 +267,7 @@ Future<void> evaluate(
     buffer.write(line('$p players', [for (var i = 0; i < games; i++) if (list[i].players == p) i]));
   }
   stdout.write(buffer);
+  return results.fold(0.0, (a, r) => a + r!.fitness) / games;
 }
 
 /// Writes the weights into the file the game reads them from.
