@@ -85,16 +85,60 @@ Air
 - Paratroopers (12, Air transport + Gunpowder): unlocks the **paratrooper**: lands anywhere within reach
   of an airfield.
 
+## Additions (second round)
+
+Naval, era II
+- **Sea mines** (Naval mines, 8, Navigation): unlocks the **minelayer** (boat). It places a mine on a water
+  tile. A ship that enters a mine tile takes heavy damage and the mine is used up. Mines are hidden from
+  enemies until a ship is next to them.
+- **Minesweeping** (8, Naval mines): unlocks the **minesweeper** (boat) which clears mines. Without it a
+  fleet must go around.
+- **Sea barrier** (Harbour defences, 7, Shipbuilding + Masonry): unlocks the **sea barrier** (chain or
+  breakwater) on a water tile. Like a wall it blocks ships and has health. Together with mines and coastal
+  towers a coast can be closed off at sea as well.
+- **Dam** (Hydraulic engineering, 9, Engineering is not needed, Masonry + Shipbuilding): unlocks the **dam**,
+  built on a shallow water tile. It turns the tile into passable land for land units. It can be used to
+  attack across a strait, or to connect an island to the mainland. It can be destroyed, which cuts the way again.
+
+Naval, era III
+- **Flak cruiser** (Air defence at sea, 11, Radar + Naval supremacy): a boat that is especially strong against
+  aircraft and weak against other ships.
+
+Air, era III
+- **Maritime patrol bomber** (Maritime patrol, 12, Flight + Navigation): an aircraft that sees far over
+  the sea and hits ships especially hard (strong against ships, weak against land targets).
+
+Fish and food
+- **Fish as a resource.** Water tiles get fish at random, like iron in the mountains, from the map seed
+  (deterministic). A fishing boat (era II) harvests them as **food**. Fish deplete like other resources;
+  optional: they slowly regrow, so a fleet is a long-term food source and not a one-off.
+
+Upkeep: units cost food every round
+- Every unit costs **food per round** as long as it lives. Idea (to be balanced):
+  civilians 1, soldiers and archers 2, mounted units 3, siege and ships 3-4, aircraft 5.
+- **Efficiency per era:** upkeep falls with logistics technologies: era I 100%, era II 75%, era III 50%
+  (technologies "Granaries", "Supply lines", "Modern logistics"). A bigger army becomes affordable
+  as the game goes on.
+- **When food runs out**, units lose health every round and finally desert. A food stock of zero is dangerous
+  and the AI has to plan for it.
+- Consequences: this ends hoarding of food, puts a real limit on army size, and makes farms, fish and the
+  new mill matter. The AI's training and army target have to take upkeep into account.
+
 ## What the implementation needs (so the effort is clear)
 
 1. **Effects layer.** A technology has effects: unlock unit, unlock building, percentage bonus to output,
    percentage bonus to unit stats, tower range, healing and so on. Production, combat, healing and training
    read them from the player's completed technologies.
-2. **New buildings** as bonus buildings: sawmill, mill, mason's lodge, market, harbour, airfield, fortress, flak tower.
-3. **New units:** mercenary, rider, ram, musketeer, dragoon, cannon, tank, boats, aircraft, paratrooper.
+2. **New buildings** as bonus buildings: sawmill, mill, mason's lodge, market, harbour, airfield, fortress,
+   flak tower, sea barrier, dam.
+3. **New units:** mercenary, rider, ram, musketeer, dragoon, cannon, tank, boats (transport, fishing, warship,
+   galleon, minelayer, minesweeper, flak cruiser), aircraft (scout, fighter, bomber, maritime patrol bomber,
+   transport), paratrooper.
 4. **Naval and air movement.** Boats move only on water, aircraft ignore terrain. Both need new rules in
    path finding and combat, and an AI that can use them.
-5. **AI.** The rule AI chooses research, builds library and universities and uses the new units.
+5. **Upkeep and fish.** A per-round food upkeep per unit, with the era efficiency, and fish on water tiles
+   in the map generation.
+6. **AI.** The rule AI chooses research, builds library and universities and uses the new units.
 
 Suggested order: 1 and the era I economy and military (small, useful at once), then siege (it answers
 the fortress problem), then era II land, then naval, then air.
