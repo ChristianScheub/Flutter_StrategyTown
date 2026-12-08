@@ -3,7 +3,9 @@ import 'package:game_core/src/agents/rule_based/ai_memory.dart';
 import 'package:game_core/src/agents/rule_based/ai_plan.dart';
 import 'package:game_core/src/agents/rule_based/ai_view.dart';
 import 'package:game_core/src/agents/rule_based/military_module.dart';
+import 'package:game_core/src/agents/rule_based/research_module.dart';
 import 'package:game_core/src/agents/rule_based/tactics.dart';
+import 'package:game_core/src/agents/rule_based/trade_module.dart';
 import 'package:game_core/src/models/game/player_manager.dart';
 import 'package:test/test.dart';
 
@@ -178,5 +180,67 @@ void main() {
     expect(homeward(session.state), greaterThan(homeward(old.state)));
     expect(homeward(session.state), greaterThan(0));
     expect(homeward(session.state), lessThan(army.length ~/ 2));
+  });
+
+  group('the market', () {
+    GameState rich({required int food, required int iron, List<Building> extra = const [], List<Unit> units = const []}) {
+      var s = world(
+          buildings: [
+            Building.create(BuildingType.library, pos(-2, -2), ownerID: me),
+            Building.create(BuildingType.university, pos(-3, -2), ownerID: me),
+            Building.create(BuildingType.university, pos(-4, -2), ownerID: me),
+            ...extra,
+          ],
+          units: units);
+      s = s.copyWith(research: {...s.research, me: PlayerResearch(completed: {'trade', 'writing', 'tools'})});
+      var res = s.getPlayerResources(me);
+      res = res.subtractMultiple({
+        ResourceType.food: res.getAmount(ResourceType.food),
+        ResourceType.iron: res.getAmount(ResourceType.iron),
+      }).add(ResourceType.food, food).add(ResourceType.iron, iron);
+      return s.updatePlayerResources(me, res);
+    }
+
+    test('idle food is turned into iron, and what is short is bought first', () {
+      final market = Building.create(BuildingType.market, pos(2, -3), ownerID: me);
+      final s = rich(food: 100000, iron: 10, extra: [market]);
+      final session = AgentSession(s, me);
+      TradeModule(session).run();
+      final res = session.state.getPlayerResources(me);
+      expect(res.getAmount(ResourceType.iron), greaterThan(10000));
+      // Enough food stays for a good while of upkeep and training.
+      expect(res.getAmount(ResourceType.food), greaterThanOrEqualTo(4 * TradeModule.target(ResourceType.food, 1)));
+    });
+
+    test('nothing is sold below twice its wanted stock, and short food is bought', () {
+      final market = Building.create(BuildingType.market, pos(2, -3), ownerID: me);
+      final s = rich(food: 1500, iron: 10, extra: [market]);
+      final session = AgentSession(s, me);
+      TradeModule(session).run();
+      final res = session.state.getPlayerResources(me);
+      expect(res.getAmount(ResourceType.food), greaterThan(1500));
+      expect(res.getAmount(ResourceType.iron), greaterThan(10));
+      for (final t in [ResourceType.wood, ResourceType.stone]) {
+        expect(res.getAmount(t), greaterThanOrEqualTo(2 * TradeModule.target(t, 1)));
+      }
+    });
+
+    test('the improved Medium builds a market once trade is known, old Medium does not', () {
+      bool builds(AiDifficulty level) {
+        final architect = unit(UnitType.architect, 1, -1);
+        final s = rich(food: 50000, iron: 500, units: [architect]);
+        final session = AgentSession(s, me);
+        final mem = AiMemory();
+        for (var round = 0; round < 6; round++) {
+          ResearchModule(session, mem, AiPlan.decide(AiView(session.state, me), mem, level.profile)).run();
+          mem.homeBusy.clear();
+          session.state = session.state.copyWith(units: session.state.units.map((u) => u.resetActions()).toList());
+        }
+        return session.state.buildings.any((b) => b.type == BuildingType.market);
+      }
+
+      expect(builds(AiDifficulty.mediumNext), isTrue);
+      expect(builds(AiDifficulty.medium), isFalse);
+    });
   });
 }

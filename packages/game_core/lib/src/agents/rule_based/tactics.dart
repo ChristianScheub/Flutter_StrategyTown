@@ -80,6 +80,10 @@ class Tactics {
     return counts;
   }
 
+  /// Whether no enemy moves before my next turn (I move twice in a row).
+  bool get enemiesWait =>
+      AiExperiment.on('turnOrder') && enemies.every((e) => turnsOf(e.ownerID) == 0);
+
   /// Turns [owner] gets before mine (1 for owners that are not players).
   int turnsOf(String owner) => AiExperiment.on('turnOrder') ? turnsBefore[owner] ?? 1 : 1;
 

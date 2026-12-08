@@ -85,6 +85,28 @@ class MilitaryModule {
     _evadeAll(ids);
   }
 
+  /// Improved logic: when no enemy moves before my next turn, a unit that
+  /// could not strike closes in on the nearest enemy fighter (out of tower
+  /// reach), so that it strikes first next turn. True if it moved.
+  bool _charge(Unit unit, AiView v) {
+    final t = _tac;
+    if (t == null || !AiExperiment.on('charge') || !t.enemiesWait) return false;
+    Unit? nearest;
+    var best = 11;
+    for (final e in t.enemies) {
+      if (!CombatSystem.canHit(unit, e)) continue;
+      final d = e.position.manhattanDistance(unit.position);
+      if (d < best) {
+        best = d;
+        nearest = e;
+      }
+    }
+    if (nearest == null) return false;
+    final range = unit.combatCapability?.attackRange ?? 1;
+    final step = MapScan(s.state, danger: v.inTowerRange).stepToAttack(unit, nearest.position, range);
+    return step != null && step != unit.position && s.move(unit.id, step);
+  }
+
   /// Units that did not strike and stand where the enemy could crush them
   /// next turn step out of its reach (see [Tactics.evade]).
   void _evadeAll(List<String> ids) {
@@ -156,6 +178,7 @@ class MilitaryModule {
         _engage(unit, others, const [])) {
       return;
     }
+    if (_charge(unit, v)) return;
     if (threats.isNotEmpty) {
       final step = _guard(unit, MapScan(s.state).stepToward(unit, threats.first.position, reserve: 0),
           threats.first.position);

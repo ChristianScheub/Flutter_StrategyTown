@@ -18,6 +18,7 @@ import 'economy_module.dart';
 import 'expansion_module.dart';
 import 'military_module.dart';
 import 'research_module.dart';
+import 'trade_module.dart';
 import 'training_module.dart';
 
 /// The built-in AI. It plays by the same rules and commands as a human.
@@ -103,6 +104,8 @@ class RuleBasedAgent implements PlayerAgent {
     // iron the library, universities and airfields need.
     final air = AirModule(session, plan, _memory);
     final fleet = FleetModule(session, plan, _memory);
+    // The improved logic first turns idle stock into what is short.
+    if (profile.advanced && AiExperiment.on('trade')) timed('trade', () => TradeModule(session).run());
     timed('research', () => ResearchModule(session, _memory, plan).run());
     if (profile.doctrines) timed('defence', () => DefenceModule(session, _memory, plan).run());
     timed('air.train', air.train);

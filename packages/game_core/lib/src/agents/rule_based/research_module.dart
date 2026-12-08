@@ -9,6 +9,7 @@ import '../../rules/research_rules.dart';
 import '../agent_session.dart';
 import 'ai_memory.dart';
 import 'ai_plan.dart';
+import 'ai_profile.dart';
 import 'ai_threat.dart';
 import 'ai_view.dart';
 import 'build_helper.dart';
@@ -74,7 +75,10 @@ class ResearchModule {
     if (v.buildingCount(BuildingType.library) == 0) return BuildingType.library;
     // Two universities first, then what the technologies unlock (harbour,
     // airfield, flak), and only then the rest of the universities.
-    final universities = (1 + v.myCities.length ~/ 2).clamp(1, 4);
+    // The improved logic, with the market to pay for them, runs more universities.
+    final universities = plan.advanced && AiExperiment.on('universities')
+        ? (2 + v.myCities.length ~/ 2).clamp(2, 6)
+        : (1 + v.myCities.length ~/ 2).clamp(1, 4);
     final earlyUniversities = universities < 2 ? universities : 2;
     if (v.buildingCount(BuildingType.university) < earlyUniversities) return BuildingType.university;
     final done = s.state.researchOf(s.playerId).completed;
@@ -87,6 +91,13 @@ class ResearchModule {
       if (done.contains(tech) && v.buildingCount(building) < 2 && v.buildingCount(source) >= needs) {
         return building;
       }
+    }
+    // The market turns idle food into iron, stone and wood (improved logic).
+    if (plan.advanced &&
+        AiExperiment.on('trade') &&
+        done.contains('trade') &&
+        v.buildingCount(BuildingType.market) == 0) {
+      return BuildingType.market;
     }
     // Sea and sky, once the technologies are there.
     if (done.contains('fishing') &&
