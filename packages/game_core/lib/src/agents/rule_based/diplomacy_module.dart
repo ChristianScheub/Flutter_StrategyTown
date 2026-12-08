@@ -51,13 +51,14 @@ class DiplomacyModule {
           if (id != me && !s.state.diplomacy.alliesOf(me).contains(id)) id,
       ];
 
-  /// Whether the AI means to beat [id]: the last one standing against it, or
-  /// its chosen target while it is clearly the stronger.
+  /// Whether the AI means to beat [id]: the last one standing against it (always,
+  /// however strong: a pact or an alliance with the last rival would only stop
+  /// the game), or its chosen target while it is clearly the stronger.
   bool _wantsWarWith(String id) {
-    final theirs = _strengthOf(id);
-    if (_mine < 1.2 * theirs) return false;
     final outsiders = _outsiders();
     if (outsiders.length == 1 && outsiders.first == id) return true;
+    final theirs = _strengthOf(id);
+    if (_mine < 1.2 * theirs) return false;
     return s.state.turn >= 40 && (id == _planTarget() || id == _targetFromBoredom());
   }
 

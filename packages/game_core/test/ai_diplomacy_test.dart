@@ -159,12 +159,29 @@ void main() {
       expect(fresh.diplomacy.proposals.where((p) => p.from == 'a' && p.kind != ProposalKind.peace), isEmpty);
     });
 
-    test('the weaker of the last two may still ask the stronger for a pact', () {
-      var s = duel();
-      final session = AgentSession(s, 'b');
+    test('the last two never make a pact, even when they are about equally strong', () {
+      GameState equal() {
+        var s = world(soldiers: {'a': 20, 'b': 20}, turn: 60);
+        return s.copyWith(
+            buildings: s.buildings.where((b) => b.ownerID == 'a' || b.ownerID == 'b').toList(),
+            units: s.units.where((u) => u.ownerID == 'a' || u.ownerID == 'b').toList());
+      }
+
+      var s = step(equal(), const Propose('b', 'a', ProposalKind.pact));
+      s = play(s, full);
+      expect(DiplomacyRules.statusOf(s, 'a', 'b'), isNot(DiplomaticStatus.pact));
+      var t = step(equal(), const Propose('b', 'a', ProposalKind.alliance));
+      t = play(t, full);
+      expect(DiplomacyRules.statusOf(t, 'a', 'b'), isNot(DiplomaticStatus.alliance));
+      final fresh = play(equal(), full);
+      expect(fresh.diplomacy.proposals.where((p) => p.from == 'a' && p.kind != ProposalKind.peace), isEmpty);
+    });
+
+    test('and the weaker of the last two does not ask the stronger for one either', () {
+      final session = AgentSession(duel(), 'b');
       DiplomacyModule(session, AiMemory(), full).run();
-      // b is weaker: it is not about to attack and a pact is a fair try.
-      expect(session.state.diplomacy.proposals.any((p) => p.from == 'b' && p.kind == ProposalKind.pact), isTrue);
+      // A pact would only stop the game: it plays on, or asks for peace once it is at war.
+      expect(session.state.diplomacy.proposals.where((p) => p.from == 'b' && p.kind != ProposalKind.peace), isEmpty);
     });
   });
 
