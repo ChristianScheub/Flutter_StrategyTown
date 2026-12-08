@@ -4,7 +4,9 @@ import '../models/buildings/building.dart';
 import '../models/buildings/wall.dart';
 import '../models/game/game_state.dart';
 import '../models/map/position.dart';
+import '../models/map/tile.dart';
 import '../models/units/unit.dart';
+import 'diplomacy_rules.dart';
 
 /// Where a unit can walk. A unit moves one tile at a time (up, down, left or
 /// right) and every step costs one action point.
@@ -19,8 +21,23 @@ class PathFinder {
 
   static const _dirs = [(1, 0), (-1, 0), (0, 1), (0, -1)];
 
+  /// Calls and time of the searches (a tool switches [measure] on).
+  static bool measure = false;
+  static int pathCalls = 0, pathMicros = 0, reachCalls = 0, reachMicros = 0, pathNodes = 0;
+
   /// Action-point cost to reach every tile within [budget] steps of [unit].
   static Map<Position, int> reachable(GameState state, Unit unit, int budget) {
+    if (measure) {
+      final w = Stopwatch()..start();
+      final r = _reachable(state, unit, budget);
+      reachCalls++;
+      reachMicros += w.elapsedMicroseconds;
+      return r;
+    }
+    return _reachable(state, unit, budget);
+  }
+
+  static Map<Position, int> _reachable(GameState state, Unit unit, int budget) {
     final ctx = _Context(state, unit);
     final cost = <Position, int>{unit.position: 0};
     final queue = Queue<Position>()..add(unit.position);
@@ -42,8 +59,42 @@ class PathFinder {
 
   /// The cost of the cheapest route to [target], or null if there is none
   /// within [maxNodes] explored tiles.
+  /// While on, routes are remembered by (kind of unit, start, target, budget).
+  /// An AI turns this on for its own turn: its soldiers stand in heaps and ask
+  /// the same question again and again. Hostile units and buildings do not move
+  /// while it plays, so the answers stay good for the turn (a wall that falls
+  /// during the turn is only noticed in the next one).
+  static bool memoize = false;
+  static final Map<String, List<Position>?> _memo = {};
+
+  static void clearMemo() => _memo.clear();
+
   static List<Position>? path(GameState state, Unit unit, Position target,
       {int maxNodes = 4000}) {
+    if (memoize) {
+      final key = '${unit.canCapture ? 1 : 0}${unit.isNaval ? 1 : 0}${unit.isAir ? 1 : 0}|'
+          '${unit.ownerID}|${unit.position.x},${unit.position.y}|${target.x},${target.y}|$maxNodes|'
+          '${identityHashCode(state.buildings)}'; // what-if worlds (other buildings) get their own answers
+      if (_memo.containsKey(key)) return _memo[key];
+      final route = _pathMeasured(state, unit, target, maxNodes);
+      _memo[key] = route;
+      return route;
+    }
+    return _pathMeasured(state, unit, target, maxNodes);
+  }
+
+  static List<Position>? _pathMeasured(GameState state, Unit unit, Position target, int maxNodes) {
+    if (measure) {
+      final w = Stopwatch()..start();
+      final r = _path(state, unit, target, maxNodes);
+      pathCalls++;
+      pathMicros += w.elapsedMicroseconds;
+      return r;
+    }
+    return _path(state, unit, target, maxNodes);
+  }
+
+  static List<Position>? _path(GameState state, Unit unit, Position target, int maxNodes) {
     if (unit.position == target) return const [];
     final ctx = _Context(state, unit);
     if (ctx.enter(target) == _Enter.no) return null;
@@ -90,22 +141,46 @@ class _Context {
   final Unit unit;
   final Set<Position> hostileUnits = {};
   final Map<Position, Building> hostileBuildings = {};
+  final Set<Position> dams = {};
+  final Set<Position> foreignBuildings = {};
 
   _Context(this.state, this.unit) {
     for (final u in state.units) {
-      if (u.ownerID != unit.ownerID) hostileUnits.add(u.position);
+      // Aircraft only block aircraft, everything else blocks its own layer.
+      if (DiplomacyRules.atWar(state, unit.ownerID, u.ownerID) &&
+          !state.isEmbarked(u.id) &&
+          u.isAir == unit.isAir) {
+        hostileUnits.add(u.position);
+      }
     }
     for (final b in state.buildings) {
-      if (b.ownerID != unit.ownerID) hostileBuildings[b.position] = b;
+      if (b.ownerID == unit.ownerID) {
+        // own
+      } else if (DiplomacyRules.atWar(state, unit.ownerID, b.ownerID)) {
+        hostileBuildings[b.position] = b;
+      } else {
+        // At peace, in a pact or allied: its walls and buildings still keep me out.
+        foreignBuildings.add(b.position);
+      }
+      if (b.type == BuildingType.dam) dams.add(b.position);
     }
   }
 
   _Enter enter(Position p) {
-    if (!state.map.getTile(p).isWalkable) return _Enter.no;
+    // Aircraft fly over terrain, walls and buildings.
+    if (unit.isAir) return hostileUnits.contains(p) ? _Enter.no : _Enter.yes;
+    if (foreignBuildings.contains(p)) return _Enter.no;
+    final tile = state.map.getTile(p);
+    // Boats sail on water only, everything else walks on land.
+    if (unit.isNaval) {
+      if (tile.type != TileType.water || dams.contains(p)) return _Enter.no;
+    } else if (!(tile.isWalkable || (tile.type == TileType.water && dams.contains(p)))) {
+      return _Enter.no;
+    }
     if (hostileUnits.contains(p)) return _Enter.no;
     final b = hostileBuildings[p];
     if (b == null) return _Enter.yes;
-    if (b is Wall || !unit.isCombatUnit) return _Enter.no;
+    if (b is Wall || !unit.canCapture) return _Enter.no;
     return _Enter.goalOnly;
   }
 }

@@ -1,6 +1,7 @@
 import '../../models/buildings/building.dart';
 import '../../models/resource/resource.dart';
 import '../../models/units/unit.dart';
+import '../../rules/upkeep_rules.dart';
 import 'ai_memory.dart';
 import 'ai_profile.dart';
 import 'ai_threat.dart';
@@ -59,6 +60,23 @@ class AiPlan {
   /// The enemy player this AI would attack (the weakest neighbour), if any.
   final String? targetOwner;
 
+  /// Keep the army out of reach of visible enemy towers (set while it is too
+  /// small to survive a siege: every tower kills about one unit per round).
+  final bool avoidTowers;
+
+  /// The AI researches (its level allows it and its economy runs).
+  final bool wantsResearch;
+
+  /// The player plays strategically (Medium): doctrines, upgrades by payback, defence.
+  final bool doctrines;
+
+  /// The economy can carry another city and there are fewer than wanted:
+  /// settlers are trained in any phase but defence.
+  final bool wantsExpansion;
+
+  /// The wall the whole army should break open (null if none is in the way).
+  final String? breachId;
+
   const AiPlan({
     required this.phase,
     required this.posture,
@@ -73,6 +91,11 @@ class AiPlan {
     required this.foodReserve,
     required this.savingForBarracks,
     required this.targetOwner,
+    required this.avoidTowers,
+    required this.wantsResearch,
+    required this.doctrines,
+    required this.wantsExpansion,
+    required this.breachId,
   });
 
   static AiPlan decide(AiView v, AiMemory mem, AiProfile profile) {
@@ -86,10 +109,37 @@ class AiPlan {
     final threat = ThreatModel.assess(v, mem, profile, economyGate: gate);
     final posture = threat.posture;
 
-    final farmsTarget = (2 + 2 * cities + turn ~/ 12).clamp(2, 5 * cities + 2);
+    // More farms when the units eat more than the farms bring in.
+    final foodNet = UpkeepRules.netFood(v.state, v.me);
+    final hungry = foodNet < 0 && v.amount(ResourceType.food) < -foodNet * 25;
+    final extraFarms = hungry ? ((-foodNet) / 12).ceil().clamp(1, 6) : 0;
+    final farmsTarget = ((2 + 2 * cities + turn ~/ 12).clamp(2, 5 * cities + 2)) + extraFarms;
     final lumberTarget = (1 + cities + turn ~/ 30).clamp(1, 2 * cities + 1);
     final minesTarget = (1 + cities + turn ~/ 25).clamp(1, 2 * cities + 1);
-    final citiesTarget = (2 + turn ~/ 20).clamp(2, 8);
+    final k = mem.knobs;
+    final citiesTarget = ((2 + turn ~/ 20) * k.citiesFactor).round().clamp(2, 10);
+
+    // Where the siege would happen, and how big an army it needs.
+    final targetOwnerEarly = v.weakestNeighbour(distanceWeight: k.distanceWeight);
+    final probe = v.army.firstOrNull;
+    final siegeTarget = (targetOwnerEarly == null || probe == null)
+        ? null
+        : v.attackTargetOf(targetOwnerEarly, probe.position);
+    // The breach is looked for every few turns (it is the dearest question the
+    // AI asks) and again at once when the wall chosen is gone.
+    Building? breach;
+    if (siegeTarget != null && probe != null) {
+      final key = '${siegeTarget.x},${siegeTarget.y}';
+      final cached = mem.breachCache[key];
+      final stillThere = cached?.$2 == null || v.enemyBuildings.any((b) => b.id == cached!.$2);
+      if (cached != null && v.turn - cached.$1 < 3 && stillThere) {
+        breach = cached.$2 == null ? null : v.enemyBuildings.firstWhere((b) => b.id == cached.$2);
+      } else {
+        breach = v.findBreach(probe, siegeTarget);
+        mem.breachCache[key] = (v.turn, breach?.id);
+      }
+    }
+    final siegeNeed = siegeTarget == null ? 0 : v.siegeNeed(breach?.position ?? siegeTarget);
 
     // Own ambition: once the economy works, the AI builds a barracks and a
     // small army by itself, whatever the others do.
@@ -107,15 +157,22 @@ class AiPlan {
     final wealth = v.amount(ResourceType.food) +
         v.amount(ResourceType.wood) +
         v.amount(ResourceType.stone);
-    final wealthBonus = (wealth ~/ 1500).clamp(0, 60);
+    // A player that plays strategically (Medium) turns its richer economy into
+    // soldiers faster: wealth counts for more and the army may grow larger.
+    final wealthBonus = profile.doctrines ? (wealth ~/ 600).clamp(0, 120) : (wealth ~/ 1500).clamp(0, 60);
     final armyBase = 2 + turn ~/ 8 + 2 * cities + foodSurplus + wealthBonus;
-    final armyTarget = (armyBase * profile.armyFactor * postureFactor)
+    final armyCap = (60 + 15 * cities) * (profile.doctrines ? 2 : 1);
+    var armyTarget = (armyBase * profile.armyFactor * postureFactor * k.armyFactor)
         .round()
-        .clamp(wantsArmy ? 2 : 0, 60 + 15 * cities);
+        .clamp(wantsArmy ? 2 : 0, armyCap);
+    // Facing towers, the army must grow to siege size before it moves.
+    if (wantsArmy && gate && siegeNeed > 0) {
+      armyTarget = armyTarget < siegeNeed + 5 ? (siegeNeed + 5).clamp(0, armyCap) : armyTarget;
+    }
 
     final barracksTarget = !wantsArmy
         ? 0
-        : (posture == Posture.calm ? 1 + cities ~/ 3 : 1 + cities ~/ 2);
+        : (posture == Posture.calm ? 1 + cities ~/ 3 : 1 + cities ~/ 2) * (profile.doctrines ? 2 : 1);
     final savingForBarracks =
         cities > 0 && wantsArmy && v.buildingCount(BuildingType.barracks) == 0;
 
@@ -125,16 +182,27 @@ class AiPlan {
       Posture.defensive => 2 * profile.wariness,
     };
 
-    final targetOwner = v.weakestNeighbour();
+    final targetOwner = v.weakestNeighbour(distanceWeight: k.distanceWeight);
     final threats = v.threatsNear(radius: 7);
     final threatStrength = threats.fold(0.0, (sum, u) => sum + AiView.strengthOf(u));
-    final attackReady = _attackReady(v, targetOwner, profile);
+    // Starting an attack needs the full siege army (more after heavy losses).
+    // Once under way it goes on while 60% of it is left: stopping halfway
+    // wastes everything already spent on the breach.
+    final signature = v.myCities.length * 1000 + v.enemyCities.length;
+    if (signature != mem.citySignature) {
+      mem.citySignature = signature;
+      mem.citiesChangedTurn = turn;
+    }
+    final bold = mem.impatience(turn);
+    final attackReady = _attackReady(v, targetOwner, profile, mem.attackPenalty - bold + k.attackBoldness, siegeNeed) ||
+        (mem.lastPhase == AiPhase.attack.name &&
+            _attackReady(v, targetOwner, profile, -bold + k.attackBoldness, (siegeNeed * 0.6).round()));
     final wantsExpansion = turn >= 6 &&
         cities < citiesTarget &&
         farms + v.unitCount(UnitType.farmer) >= 2 &&
         v.amount(ResourceType.food) >= 100 + foodReserve;
 
-    final AiPhase phase;
+    AiPhase phase;
     if (cities == 0) {
       phase = AiPhase.found;
     } else if ((threats.isNotEmpty || posture == Posture.defensive && threat.fightersClose) &&
@@ -153,6 +221,26 @@ class AiPlan {
       phase = AiPhase.grow;
     }
 
+    // Calm phases do not flip every turn: a phase lasts at least a few turns,
+    // unless something urgent (no city, enemies close) decides.
+    const urgent = {AiPhase.found, AiPhase.defend};
+    final previous = AiPhase.values.where((p) => p.name == mem.lastPhase).firstOrNull;
+    if (previous != null &&
+        previous != phase &&
+        !urgent.contains(phase) &&
+        !urgent.contains(previous) &&
+        turn - mem.phaseSince < 4) {
+      phase = previous;
+    }
+    if (phase.name != mem.lastPhase) {
+      mem.lastPhase = phase.name;
+      mem.phaseSince = turn;
+    }
+
+    // A small army must not walk into tower fire: each tower in sight takes
+    // about one unit per round.
+    final avoidTowers = siegeNeed > 0 && v.army.length < siegeNeed;
+
     return AiPlan(
       phase: phase,
       posture: posture,
@@ -167,6 +255,11 @@ class AiPlan {
       foodReserve: foodReserve,
       savingForBarracks: savingForBarracks,
       targetOwner: targetOwner,
+      avoidTowers: avoidTowers,
+      wantsResearch: profile.researches && gate && turn >= 10,
+      doctrines: profile.doctrines,
+      wantsExpansion: wantsExpansion,
+      breachId: breach?.id,
     );
   }
 
@@ -184,14 +277,26 @@ class AiPlan {
   /// The army is clearly stronger than what the AI can see of the target's
   /// defence (army and towers), by the factor the profile asks for. Works
   /// against a turtle too: it just takes a bigger army.
-  static bool _attackReady(AiView v, String? target, AiProfile profile) {
-    if (target == null || v.turn < profile.earliestAttackTurn) return false;
+  static bool _attackReady(
+      AiView v, String? target, AiProfile profile, double penalty, int siegeNeed) {
+    if (target == null) return false;
+    // No attack in the first rounds, and the nearer the enemy city the longer
+    // the wait: neighbours get time to build up before they are overrun.
+    final gap = v.cityDistanceTo(target);
+    final noRushBefore = gap == null ? 0 : (30 + 2 * gap).clamp(40, 100);
+    if (v.turn < profile.earliestAttackTurn || v.turn < noRushBefore) return false;
     final mine = v.army;
     if (mine.length >= 3 && v.armySizeOf(target) == 0 && v.defenceOf(target) == 0) {
       return true;
     }
     // Cautious AIs assume a bit more is out there than they can see.
-    final defence = v.defenceOf(target) * (1 + 0.3 * profile.caution);
-    return mine.length >= 6 && v.armyStrength > profile.attackRatio * defence;
+    // Towers are judged separately: they do not fight a battle, they bleed an
+    // army that is on the move, so what matters is whether it is big enough
+    // for the siege (and a bit bigger after recent heavy losses).
+    final defence = v.defenceOf(target, towers: false) * (1 + 0.3 * profile.caution);
+    final strongEnough =
+        v.armyStrength > profile.attackRatio * (1 + penalty) * defence;
+    final bigEnough = v.army.length >= siegeNeed * (1 + 0.25 * penalty);
+    return mine.length >= 6 && strongEnough && bigEnough;
   }
 }

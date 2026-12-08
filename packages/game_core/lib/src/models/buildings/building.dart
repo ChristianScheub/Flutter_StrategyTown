@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:equatable/equatable.dart';
 import '../map/position.dart';
 import '../resource/resource.dart';
@@ -7,6 +9,18 @@ import 'defensive_tower.dart';
 import 'farm.dart';
 import 'lumber_camp.dart';
 import 'mine.dart';
+import 'building_spec.dart';
+import 'airfield.dart';
+import 'dam.dart';
+import 'flak_tower.dart';
+import 'fortress.dart';
+import 'harbour.dart';
+import 'library.dart';
+import 'market.dart';
+import 'masons_lodge.dart';
+import 'mill.dart';
+import 'sawmill.dart';
+import 'university.dart';
 import 'wall.dart';
 import 'warehouse.dart';
 
@@ -18,7 +32,18 @@ enum BuildingType {
   warehouse,
   barracks,
   defensiveTower,
+  library,
+  university,
+  sawmill,
+  mill,
+  masonsLodge,
+  market,
+  fortress,
+  harbour,
+  dam,
   wall,
+  airfield,
+  flakTower,
 }
 
 /// Basis Baukosten für alle Gebäude
@@ -57,6 +82,70 @@ const Map<BuildingType, Map<ResourceType, int>> baseBuildingCosts = {
     ResourceType.stone: 40,
     ResourceType.wood: 10,
   },
+  BuildingType.library: {
+    ResourceType.wood: 100,
+    ResourceType.stone: 80,
+    ResourceType.iron: 20,
+  },
+  BuildingType.university: {
+    ResourceType.wood: 120,
+    ResourceType.stone: 100,
+    ResourceType.iron: 60,
+  },
+  BuildingType.sawmill: {
+    ResourceType.wood: 80,
+    ResourceType.stone: 30,
+  },
+  BuildingType.mill: {
+    ResourceType.wood: 60,
+    ResourceType.stone: 20,
+  },
+  BuildingType.masonsLodge: {
+    ResourceType.wood: 40,
+    ResourceType.stone: 60,
+    ResourceType.iron: 10,
+  },
+  BuildingType.market: {
+    ResourceType.wood: 120,
+    ResourceType.stone: 60,
+  },
+  BuildingType.fortress: {
+    ResourceType.wood: 150,
+    ResourceType.stone: 250,
+    ResourceType.iron: 80,
+  },
+  BuildingType.harbour: {
+    ResourceType.wood: 150,
+    ResourceType.stone: 80,
+    ResourceType.iron: 20,
+  },
+  BuildingType.dam: {
+    ResourceType.wood: 80,
+    ResourceType.stone: 150,
+  },
+  BuildingType.airfield: {
+    ResourceType.wood: 160,
+    ResourceType.stone: 120,
+    ResourceType.iron: 80,
+  },
+  BuildingType.flakTower: {
+    ResourceType.stone: 80,
+    ResourceType.wood: 40,
+    ResourceType.iron: 60,
+  },
+};
+
+/// Buildings that can only be built once the technology is researched.
+const Map<BuildingType, String> buildingRequiresTech = {
+  BuildingType.sawmill: 'sawmilling',
+  BuildingType.mill: 'milling',
+  BuildingType.masonsLodge: 'quarrying',
+  BuildingType.market: 'trade',
+  BuildingType.fortress: 'fortification',
+  BuildingType.harbour: 'shipbuilding',
+  BuildingType.dam: 'hydraulics',
+  BuildingType.airfield: 'flight',
+  BuildingType.flakTower: 'anti_air',
 };
 
 /// Basis-Upgrade-Faktoren für alle Gebäude
@@ -69,6 +158,17 @@ const Map<BuildingType, double> baseUpgradeFactors = {
   BuildingType.barracks: 1.4,
   BuildingType.defensiveTower: 1.4,
   BuildingType.wall: 1.3,
+  BuildingType.library: 1.4,
+  BuildingType.university: 1.4,
+  BuildingType.sawmill: 1.4,
+  BuildingType.mill: 1.4,
+  BuildingType.masonsLodge: 1.4,
+  BuildingType.market: 1.4,
+  BuildingType.fortress: 1.5,
+  BuildingType.harbour: 1.4,
+  BuildingType.dam: 1.3,
+  BuildingType.airfield: 1.4,
+  BuildingType.flakTower: 1.4,
 };
 
 /// Zentrale Produktionswerte für Gebäude
@@ -107,6 +207,7 @@ abstract class Building extends Equatable {
       case BuildingType.cityCenter:
         return 200;
       case BuildingType.defensiveTower:
+      case BuildingType.flakTower:
       case BuildingType.wall:
         return 150;
       case BuildingType.barracks:
@@ -151,11 +252,55 @@ abstract class Building extends Equatable {
     return this;
   }
 
-  /// Calculate upgrade costs based on base costs and level
+  /// What a producing building yields more per round after its next upgrade
+  /// (yield after minus yield before), for each resource it produces.
+  Map<ResourceType, int> yieldGainOfNextUpgrade() {
+    final before = getProduction();
+    if (before.isEmpty) return const {};
+    final after = upgrade().getProduction();
+    return {
+      for (final e in after.entries)
+        if (e.value - (before[e.key] ?? 0) > 0) e.key: e.value - (before[e.key] ?? 0),
+    };
+  }
+
+  /// By how much each upgrade of a tower or a wall costs more than the one before.
+  static const Map<BuildingType, double> growthPerUpgrade = {
+    BuildingType.defensiveTower: 1.25,
+    BuildingType.wall: 1.15,
+  };
+
+  /// First level at which a producing building is paid for out of what it
+  /// produces (levels 1 to 6 cost what they always did).
+  static const int paidInYieldFromLevel = 7;
+
+  /// From this level the upgrade costs five times the gain instead of twice.
+  static const int dearUpgradeFromLevel = 10;
+
+  /// Calculate upgrade costs based on base costs and level. Farms, lumber
+  /// camps and mines pay for the upgrades from level 7 on in what they
+  /// produce: twice the gain per round (it pays back in 2 rounds) up to level
+  /// 9, five times from level 10 (5 rounds).
   Map<ResourceType, int> getUpgradeCost() {
+    if (level >= paidInYieldFromLevel) {
+      final gain = yieldGainOfNextUpgrade();
+      if (gain.isNotEmpty) {
+        final times = level >= dearUpgradeFromLevel ? 5 : 2;
+        return {for (final e in gain.entries) e.key: times * e.value};
+      }
+    }
     final baseCosts = baseBuildingCosts[type] ?? {};
     final upgradeFactor = baseUpgradeFactors[type] ?? 1.3;
-    
+
+    // Towers and walls: every upgrade costs a fixed share more than the one
+    // before (towers 25 %, walls 15 %), starting from the cost of the first
+    // upgrade, all resources in the same proportion.
+    final growth = growthPerUpgrade[this.type];
+    if (growth != null) {
+      final factor = pow(growth, level - 1);
+      return baseCosts.map((r, cost) => MapEntry(r, (cost * upgradeFactor * factor).round()));
+    }
+
     return baseCosts.map((type, cost) {
       final levelFactor = upgradeFactor * (1 + (level - 1) * 0.2); // Additional 20% per level
       return MapEntry(type, (cost * levelFactor).round());
@@ -199,26 +344,7 @@ abstract class Building extends Equatable {
     return '${result[0].toUpperCase()}${result.substring(1)}';
   }
 
-  String get emoji {
-    switch (type) {
-      case BuildingType.cityCenter:
-        return '🏛️';
-      case BuildingType.farm:
-        return '🌾';
-      case BuildingType.mine:
-        return '⛏️';
-      case BuildingType.lumberCamp:
-        return '🪓';
-      case BuildingType.warehouse:
-        return '🏭';
-      case BuildingType.barracks:
-        return '🏰';
-      case BuildingType.defensiveTower:
-        return '🗼';
-      case BuildingType.wall:
-        return '🧱';
-    }
-  }
+  String get emoji => BuildingSpecs.of(type).emoji;
 
   /// Factory method to create a building of a specific type
   static Building create(BuildingType type, Position position, {Map<ResourceType, int>? productionValues, required String ownerID}) {
@@ -239,6 +365,28 @@ abstract class Building extends Equatable {
         return DefensiveTower.create(position, ownerID: ownerID);
       case BuildingType.wall:
         return Wall.create(position, ownerID: ownerID);
+      case BuildingType.library:
+        return Library.create(position, ownerID: ownerID);
+      case BuildingType.university:
+        return University.create(position, ownerID: ownerID);
+      case BuildingType.sawmill:
+        return Sawmill.create(position, ownerID: ownerID);
+      case BuildingType.mill:
+        return Mill.create(position, ownerID: ownerID);
+      case BuildingType.masonsLodge:
+        return MasonsLodge.create(position, ownerID: ownerID);
+      case BuildingType.market:
+        return Market.create(position, ownerID: ownerID);
+      case BuildingType.fortress:
+        return Fortress.create(position, ownerID: ownerID);
+      case BuildingType.harbour:
+        return Harbour.create(position, ownerID: ownerID);
+      case BuildingType.dam:
+        return Dam.create(position, ownerID: ownerID);
+      case BuildingType.airfield:
+        return Airfield.create(position, ownerID: ownerID);
+      case BuildingType.flakTower:
+        return FlakTower.create(position, ownerID: ownerID);
     }
   }
 

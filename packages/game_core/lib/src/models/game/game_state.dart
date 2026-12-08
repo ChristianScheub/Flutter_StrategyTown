@@ -6,7 +6,21 @@ import '../buildings/defensive_tower.dart';
 import '../buildings/farm.dart';
 import '../buildings/lumber_camp.dart';
 import '../buildings/mine.dart';
+import '../buildings/library.dart';
+import '../buildings/dam.dart';
+import '../buildings/fortress.dart';
+import 'diplomacy.dart';
+import '../buildings/airfield.dart';
+import '../buildings/flak_tower.dart';
+import '../buildings/harbour.dart';
+import '../buildings/market.dart';
+import '../buildings/masons_lodge.dart';
+import '../buildings/mill.dart';
+import '../buildings/sawmill.dart';
+import '../buildings/university.dart';
 import '../buildings/wall.dart';
+import '../research/player_research.dart';
+import '../research/technology.dart';
 import '../buildings/warehouse.dart';
 import '../map/position.dart';
 import '../resource/resource.dart';
@@ -16,7 +30,11 @@ import '../map/tile_map.dart';
 import '../units/unit.dart';
 import '../units/unit_factory.dart';
 import '../units/civilian/settler.dart';
+import '../../rules/air_rules.dart';
+import '../../rules/diplomacy_rules.dart';
 import '../../rules/healing_rules.dart';
+import '../../rules/research_rules.dart';
+import '../../rules/upkeep_rules.dart';
 import 'player_manager.dart';
 import 'player.dart';
 
@@ -31,6 +49,28 @@ class GameState extends Equatable {
   final PlayerManager playerManager;
   final String currentPlayerId; // ADDED: Aktueller Spieler für Mehrspielerzüge
 
+  /// Research of each player (missing entry = nothing researched).
+  final Map<String, PlayerResearch> research;
+
+  /// Land units carried by boats: boat id -> ids of the units on board.
+  final Map<String, List<String>> cargo;
+
+  /// Sea mines: "x,y" -> the player who laid it. Hidden from other players.
+  final Map<String, String> mines;
+
+  /// The level each AI player plays on (`AiDifficulty.name`); saved with the game.
+  final Map<String, String> aiLevels;
+
+  /// Players with no city and no settler: the round since which that is so.
+  /// They have [homelessLimit] rounds to take a city, or they have lost.
+  final Map<String, int> homeless;
+
+  /// Who is at war, at peace, in a pact or an alliance with whom.
+  final Diplomacy diplomacy;
+
+  /// Rounds a player without a city and without a settler has to take a city.
+  static const int homelessLimit = 10;
+
   const GameState({
     required this.map,
     required this.units,
@@ -40,6 +80,12 @@ class GameState extends Equatable {
     required this.turn,
     required this.playerManager,
     this.currentPlayerId = '', // Leerer String als Default - wird erst beim Hinzufügen von Spielern gesetzt
+    this.research = const {},
+    this.cargo = const {},
+    this.mines = const {},
+    this.aiLevels = const {},
+    this.homeless = const {},
+    this.diplomacy = const Diplomacy(),
   });
 
   factory GameState.initial() {
@@ -89,6 +135,12 @@ class GameState extends Equatable {
     int? turn,
     PlayerManager? playerManager,
     String? currentPlayerId,
+    Map<String, PlayerResearch>? research,
+    Map<String, List<String>>? cargo,
+    Map<String, String>? mines,
+    Map<String, String>? aiLevels,
+    Map<String, int>? homeless,
+    Diplomacy? diplomacy,
   }) {
     return GameState(
       map: map ?? this.map,
@@ -99,8 +151,76 @@ class GameState extends Equatable {
       turn: turn ?? this.turn,
       playerManager: playerManager ?? this.playerManager,
       currentPlayerId: currentPlayerId ?? this.currentPlayerId,
+      research: research ?? this.research,
+      cargo: cargo ?? this.cargo,
+      mines: mines ?? this.mines,
+      aiLevels: aiLevels ?? this.aiLevels,
+      homeless: homeless ?? this.homeless,
+      diplomacy: diplomacy ?? this.diplomacy,
     );
   }
+
+  /// Whether a dam stands on [p] (a water tile land units can then cross).
+  bool hasDamAt(Position p) =>
+      buildings.any((b) => b.type == BuildingType.dam && b.position == p);
+
+  static String mineKey(Position p) => '${p.x},${p.y}';
+
+  static Position mineKeyPosition(String key) {
+    final parts = key.split(',');
+    return Position(x: int.parse(parts[0]), y: int.parse(parts[1]));
+  }
+
+  /// The mines [playerId] can see: its own, and enemy mines right next to one
+  /// of its boats.
+  Map<String, String> visibleMines(String playerId) {
+    if (mines.isEmpty) return const {};
+    final boats = units.where((u) => u.ownerID == playerId && u.isNaval).toList();
+    return {
+      for (final e in mines.entries)
+        if (e.value == playerId ||
+            boats.any((b) => mineKey(b.position) == e.key ||
+                _adjacent(b.position, e.key)))
+          e.key: e.value,
+    };
+  }
+
+  static bool _adjacent(Position p, String key) {
+    final parts = key.split(',');
+    final x = int.parse(parts[0]), y = int.parse(parts[1]);
+    return (p.x - x).abs() + (p.y - y).abs() <= 1;
+  }
+
+  /// Whether the unit is on board a boat (it then cannot act or be hit).
+  bool isEmbarked(String unitId) => cargo.values.any((l) => l.contains(unitId));
+
+  /// Drops cargo whose boat is gone (the passengers drown) and entries of
+  /// units that no longer exist.
+  GameState cleanedCargo() {
+    if (cargo.isEmpty) return this;
+    final ids = {for (final u in units) u.id};
+    final lost = <String>{};
+    final kept = <String, List<String>>{};
+    for (final e in cargo.entries) {
+      if (!ids.contains(e.key)) {
+        lost.addAll(e.value);
+      } else {
+        final alive = e.value.where(ids.contains).toList();
+        if (alive.isNotEmpty) kept[e.key] = alive;
+      }
+    }
+    if (lost.isEmpty && kept.length == cargo.length &&
+        kept.entries.every((e) => e.value.length == cargo[e.key]!.length)) {
+      return this;
+    }
+    return copyWith(
+      units: units.where((u) => !lost.contains(u.id)).toList(),
+      cargo: kept,
+    );
+  }
+
+  /// What [playerId] has researched and is researching.
+  PlayerResearch researchOf(String playerId) => research[playerId] ?? PlayerResearch.none;
 
   // Get units at position
   List<Unit> getUnitsAt(Position position) {
@@ -188,6 +308,44 @@ class GameState extends Equatable {
 
   // ---- elimination and game over -------------------------------------------
 
+  bool _hasCityOrSettler(String playerId) =>
+      buildings.any((b) => b.ownerID == playerId && b.type == BuildingType.cityCenter) ||
+      units.any((u) => u.ownerID == playerId && u.type == UnitType.settler);
+
+  /// How many rounds [playerId] has left to take a city when it has neither a
+  /// city nor a settler (0: its time is up), or null when it is not in that
+  /// position.
+  int? roundsToTakeCity(String playerId) {
+    final since = homeless[playerId];
+    if (since == null || _hasCityOrSettler(playerId)) return null;
+    final left = homelessLimit - (turn - since);
+    return left < 0 ? 0 : left;
+  }
+
+  /// Every player at war with every other (for tests and scenarios; a normal
+  /// game starts at peace).
+  GameState withEveryoneAtWar() =>
+      copyWith(diplomacy: diplomacy.copyWith(defaultStatus: DiplomaticStatus.war));
+
+  /// Pacts run out and old proposals lapse.
+  GameState withDiplomacyAged() => DiplomacyRules.endOfRound(this);
+
+  /// The players without a city and a settler start (or stop) their count.
+  GameState withHomelessTracked() {
+    if (turn < 2) return this;
+    final next = {...homeless};
+    for (final id in playerManager.playerIds) {
+      if (_hasCityOrSettler(id)) {
+        next.remove(id);
+      } else {
+        next.putIfAbsent(id, () => turn);
+      }
+    }
+    return next.length == homeless.length && next.entries.every((e) => homeless[e.key] == e.value)
+        ? this
+        : copyWith(homeless: next);
+  }
+
   /// A player is eliminated when nothing is left that could get them back in:
   /// no city center, no settler, no barracks (which can still train soldiers)
   /// and no fighter (who can still take a city or building over). Before the
@@ -195,6 +353,7 @@ class GameState extends Equatable {
   /// eliminated then.
   bool isEliminated(String playerId) {
     if (turn < 2 || !playerManager.hasPlayer(playerId)) return false;
+    if (roundsToTakeCity(playerId) == 0) return true;
     bool owns(Building b) => b.ownerID == playerId;
     final hasBase = buildings.any((b) =>
         owns(b) &&
@@ -212,7 +371,10 @@ class GameState extends Equatable {
   /// (so a defeated human is not stuck in a game that keeps running).
   bool get isGameOver {
     if (turn < 2 || playerManager.playerCount < 2) return false;
-    if (activePlayerIds.length <= 1) return true;
+    final active = activePlayerIds;
+    if (active.length <= 1) return true;
+    // One alliance left: it wins together.
+    if (diplomacy.groupOf(active.first).containsAll(active)) return true;
     final humans = playerManager.humanPlayers;
     return humans.isNotEmpty && humans.every((h) => isEliminated(h.id));
   }
@@ -222,6 +384,14 @@ class GameState extends Equatable {
     if (!isGameOver) return null;
     final active = activePlayerIds;
     return active.length == 1 ? active.first : null;
+  }
+
+  /// Everybody who has won: the last player, or the last alliance together.
+  List<String> get winnerIds {
+    if (!isGameOver) return const [];
+    final active = activePlayerIds;
+    if (active.length == 1) return active;
+    return diplomacy.groupOf(active.first).containsAll(active) ? active : const [];
   }
 
   /// Removes everything that belongs to eliminated players.
@@ -236,26 +406,26 @@ class GameState extends Equatable {
 
   // Next turn
   GameState nextTurn() {
-    // Process end of turn effects for each player
-    GameState newState = this;
-
     // Collect resources for all players
+    var s = this;
     for (final playerID in playerManager.playerIds) {
-      final currentPlayerResources = getPlayerResources(playerID);
-      final newPlayerResources = collectResourcesForPlayer(playerID, currentPlayerResources);
-      newState = newState.updatePlayerResources(playerID, newPlayerResources);
+      final current = getPlayerResources(playerID);
+      s = s.updatePlayerResources(playerID, collectResourcesForPlayer(playerID, current));
     }
 
-    // Reset unit actions
-    // Wounded units recover next to their cities, then get their actions back.
-    final newUnits = HealingRules.heal(_resetUnitActions(), buildings);
+    // The units eat; without food they starve.
+    s = UpkeepRules.apply(s);
 
-    return newState.copyWith(
-      units: newUnits,
-      turn: turn + 1,
-      // Remove automatic player switching
-      // currentPlayerId: _nextPlayerId(),
-    );
+    // Research moves on a round; without a library knowledge is lost.
+    s = ResearchRules.advance(s);
+
+    // Wounded units recover next to their cities, then everyone gets the
+    // action points back.
+    final newUnits = HealingRules.heal(s._resetUnitActions(), s.buildings,
+        fractionFor: (owner) => ResearchRules.healFraction(s, owner),
+        healsAnywhere: (owner) => ResearchRules.healsAnywhere(s, owner));
+
+    return AirRules.endOfRound(s.copyWith(units: newUnits, turn: turn + 1)).cleanedCargo().withHomelessTracked().withDiplomacyAged();
   }
 
   /// Removes a destroyed building and frees its tile.
@@ -270,16 +440,20 @@ class GameState extends Equatable {
   // Collect resources for a specific player
   ResourcesCollection collectResourcesForPlayer(String playerID, ResourcesCollection currentResources) {
     var newResources = currentResources;
-    
+    // Research and bonus buildings raise the output of farms, camps and mines.
+    final food = ResearchRules.yieldMultiplier(this, playerID, YieldKind.food);
+    final wood = ResearchRules.yieldMultiplier(this, playerID, YieldKind.wood);
+    final minerals = ResearchRules.yieldMultiplier(this, playerID, YieldKind.minerals);
+
     for (final building in buildings) {
       if (building.ownerID == playerID) {
         if (building is Farm) {
-          newResources = newResources.add(ResourceType.food, building.foodPerTurn);
+          newResources = newResources.add(ResourceType.food, (building.foodPerTurn * food).round());
         } else if (building is Mine) {
-          newResources = newResources.add(ResourceType.stone, building.stonePerTurn);
-          newResources = newResources.add(ResourceType.iron, building.ironPerTurn);
+          newResources = newResources.add(ResourceType.stone, (building.stonePerTurn * minerals).round());
+          newResources = newResources.add(ResourceType.iron, (building.ironPerTurn * minerals).round());
         } else if (building is LumberCamp) {
-          newResources = newResources.add(ResourceType.wood, building.woodPerTurn);
+          newResources = newResources.add(ResourceType.wood, (building.woodPerTurn * wood).round());
         }
       }
     }
@@ -311,6 +485,28 @@ class GameState extends Equatable {
         return DefensiveTower.create(position, ownerID: ownerID);
       case BuildingType.wall:
         return Wall.create(position, ownerID: ownerID);
+      case BuildingType.library:
+        return Library.create(position, ownerID: ownerID);
+      case BuildingType.university:
+        return University.create(position, ownerID: ownerID);
+      case BuildingType.sawmill:
+        return Sawmill.create(position, ownerID: ownerID);
+      case BuildingType.mill:
+        return Mill.create(position, ownerID: ownerID);
+      case BuildingType.masonsLodge:
+        return MasonsLodge.create(position, ownerID: ownerID);
+      case BuildingType.market:
+        return Market.create(position, ownerID: ownerID);
+      case BuildingType.fortress:
+        return Fortress.create(position, ownerID: ownerID);
+      case BuildingType.harbour:
+        return Harbour.create(position, ownerID: ownerID);
+      case BuildingType.dam:
+        return Dam.create(position, ownerID: ownerID);
+      case BuildingType.airfield:
+        return Airfield.create(position, ownerID: ownerID);
+      case BuildingType.flakTower:
+        return FlakTower.create(position, ownerID: ownerID);
     }
   }
 
@@ -450,6 +646,12 @@ class GameState extends Equatable {
       'turn': turn,
       'playerManager': playerManager.toJson(),
       'currentPlayerId': currentPlayerId,
+      'research': {for (final e in research.entries) e.key: e.value.toJson()},
+      'cargo': {for (final e in cargo.entries) e.key: e.value},
+      'mines': mines,
+      'aiLevels': aiLevels,
+      'homeless': homeless,
+      'diplomacy': diplomacy.toJson(),
     };
   }
   
@@ -470,6 +672,27 @@ class GameState extends Equatable {
           ? PlayerManager.fromJson(json['playerManager'])
           : PlayerManager.withDefaultPlayer(),
       currentPlayerId: json['currentPlayerId'] ?? 'player',
+      research: {
+        for (final e in (json['research'] as Map<String, dynamic>? ?? const {}).entries)
+          e.key: PlayerResearch.fromJson(e.value as Map<String, dynamic>),
+      },
+      cargo: {
+        for (final e in (json['cargo'] as Map<String, dynamic>? ?? const {}).entries)
+          e.key: (e.value as List<dynamic>).cast<String>(),
+      },
+      mines: {
+        for (final e in (json['mines'] as Map<String, dynamic>? ?? const {}).entries)
+          e.key: e.value as String,
+      },
+      aiLevels: {
+        for (final e in (json['aiLevels'] as Map<String, dynamic>? ?? const {}).entries)
+          e.key: e.value as String,
+      },
+      diplomacy: Diplomacy.fromJson(json['diplomacy'] as Map<String, dynamic>?),
+      homeless: {
+        for (final e in (json['homeless'] as Map<String, dynamic>? ?? const {}).entries)
+          e.key: e.value as int,
+      },
     );
   }
 
@@ -535,6 +758,39 @@ class GameState extends Equatable {
       case BuildingType.wall:
         return Wall.create(position, ownerID: ownerID)
             .copyWith(id: id, level: level);
+      case BuildingType.library:
+        return Library.create(position, ownerID: ownerID)
+            .copyWith(id: id, level: level);
+      case BuildingType.university:
+        return University.create(position, ownerID: ownerID)
+            .copyWith(id: id, level: level);
+      case BuildingType.sawmill:
+        return Sawmill.create(position, ownerID: ownerID)
+            .copyWith(id: id, level: level);
+      case BuildingType.mill:
+        return Mill.create(position, ownerID: ownerID)
+            .copyWith(id: id, level: level);
+      case BuildingType.masonsLodge:
+        return MasonsLodge.create(position, ownerID: ownerID)
+            .copyWith(id: id, level: level);
+      case BuildingType.market:
+        return Market.create(position, ownerID: ownerID)
+            .copyWith(id: id, level: level);
+      case BuildingType.fortress:
+        return Fortress.create(position, ownerID: ownerID)
+            .copyWith(id: id, level: level);
+      case BuildingType.harbour:
+        return Harbour.create(position, ownerID: ownerID)
+            .copyWith(id: id, level: level);
+      case BuildingType.dam:
+        return Dam.create(position, ownerID: ownerID)
+            .copyWith(id: id, level: level);
+      case BuildingType.airfield:
+        return Airfield.create(position, ownerID: ownerID)
+            .copyWith(id: id, level: level);
+      case BuildingType.flakTower:
+        return FlakTower.create(position, ownerID: ownerID)
+            .copyWith(id: id, level: level);
     }
   }
 
@@ -548,5 +804,11 @@ class GameState extends Equatable {
     turn,
     playerManager,
     currentPlayerId, // ADDED: Aktueller Spieler
+    research,
+    cargo,
+    mines,
+    aiLevels,
+    homeless,
+    diplomacy,
   ];
 }

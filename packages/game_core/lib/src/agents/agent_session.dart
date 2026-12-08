@@ -44,5 +44,7 @@ class AgentSession {
       issue(TrainUnit(playerId, buildingId, type)).ok;
   bool attack(String unitId, Position target) =>
       issue(Attack(playerId, unitId, target)).ok;
+  bool startResearch(String universityId, String techId) =>
+      issue(StartResearch(playerId, universityId, techId)).ok;
   bool upgrade(String buildingId) => issue(UpgradeBuilding(playerId, buildingId)).ok;
 }

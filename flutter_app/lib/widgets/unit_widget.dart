@@ -238,54 +238,7 @@ class UnitWidget extends StatelessWidget {
     return tooltip;
   }
   
-  Color _getUnitColor() {
-    // Feindliche Einheiten haben dunklere, intensivere Farben
-    if (isEnemy) {
-      switch (unit.type) {
-        case UnitType.settler:
-          return Colors.purple.withOpacity(0.9);
-        case UnitType.farmer:
-          return Colors.green.withOpacity(0.9);
-        case UnitType.lumberjack:
-          return Colors.orange.withOpacity(0.9);
-        case UnitType.miner:
-          return Colors.blue.withOpacity(0.9);
-        case UnitType.commander:
-          return Colors.red.withOpacity(0.9);
-        case UnitType.knight:
-          return Colors.indigo.withOpacity(0.9);
-        case UnitType.soldierTroop:
-          return Colors.brown.withOpacity(0.9);
-        case UnitType.archer:
-          return Colors.teal.withOpacity(0.9);
-        case UnitType.architect:
-          return Colors.grey.withOpacity(0.9);
-        case UnitType.virtualTower:
-          return Colors.cyan.withOpacity(0.9);
-      }
-    } else {
-    switch (unit.type) {
-      case UnitType.settler:
-        return Colors.purple.withOpacity(0.7);
-      case UnitType.farmer:
-        return Colors.green.withOpacity(0.7);
-      case UnitType.lumberjack:
-        return Colors.orange.withOpacity(0.7);
-      case UnitType.miner:
-        return Colors.blue.withOpacity(0.7);
-      case UnitType.commander:
-        return Colors.red.withOpacity(0.7);
-      case UnitType.knight:
-        return Colors.indigo.withOpacity(0.7);
-      case UnitType.soldierTroop:
-        return Colors.brown.withOpacity(0.7);
-      case UnitType.archer:
-        return Colors.teal.withOpacity(0.7);
-      case UnitType.architect:
-        return Colors.grey.withOpacity(0.7);
-      case UnitType.virtualTower:
-        return Colors.cyan.withOpacity(0.7);
-    }
-    }
-  }
+  Color _getUnitColor() =>
+      // Enemy units are drawn stronger so they stand out.
+      Color(unit.spec.color).withOpacity(isEnemy ? 0.9 : 0.7);
 }

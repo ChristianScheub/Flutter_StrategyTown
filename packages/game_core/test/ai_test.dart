@@ -1,14 +1,21 @@
 import 'package:game_core/game_core.dart';
+import 'package:game_core/src/agents/rule_based/ai_memory.dart';
 import 'package:riverpod/riverpod.dart';
 import 'package:test/test.dart';
 
 /// Plays AI-only games headless and returns the final state.
-GameState play({required int seed, required int players, int maxTurns = 250}) {
+GameState play({
+  required int seed,
+  required int players,
+  int maxTurns = 250,
+  AiDifficulty level = AiDifficulty.veryEasy,
+}) {
   TurnOrchestrator.verbose = false;
   GameRng.seed(seed);
   final c = ProviderContainer();
   addTearDown(c.dispose);
   c.read(initGameForGuiServiceProvider).initAITestGame(aiPlayerCount: players);
+  c.read(gameStateProvider.notifier).setAiProfile(level.profile);
   final ctl = c.read(gameControllerProvider);
   for (var i = 0; i < maxTurns && !c.read(gameStateProvider).isGameOver; i++) {
     ctl.endTurn();
@@ -34,10 +41,62 @@ void main() {
     }, timeout: const Timeout(Duration(minutes: 3)));
   });
 
+  group('difficulty levels', () {
+    test('very easy does not research, easy and medium do, hard and very hard are not playable yet', () {
+      expect(AiDifficulty.veryEasy.profile.researches, isFalse);
+      expect(AiDifficulty.easy.profile.researches, isTrue);
+      expect(AiDifficulty.easy.profile.aggressiveness, AiDifficulty.veryEasy.profile.aggressiveness,
+          reason: 'same logic, same settings');
+      expect(AiDifficulty.medium.profile.researches, isTrue);
+      expect([for (final l in AiDifficulty.values) if (l.available) l],
+          [AiDifficulty.veryEasy, AiDifficulty.easy, AiDifficulty.medium]);
+      expect(AiDifficulty.of(AiDifficulty.easy.profile), AiDifficulty.easy);
+      expect(AiDifficulty.of(AiDifficulty.veryEasy.profile), AiDifficulty.veryEasy);
+      expect(AiDifficulty.byName('nope'), isNull);
+    });
+
+    test('the very easy AI never builds a library or researches', () {
+      final end = play(seed: 4, players: 2, maxTurns: 80);
+      for (final id in end.playerManager.playerIds) {
+        expect(end.researchOf(id).completed, isEmpty);
+        expect(end.buildings.where((b) => b.ownerID == id && b.type == BuildingType.library), isEmpty);
+      }
+    }, timeout: const Timeout(Duration(minutes: 3)));
+
+    test('the easy AI builds a library and universities and researches', () {
+      final end = play(seed: 4, players: 2, maxTurns: 80, level: AiDifficulty.easy);
+      final researched = [for (final id in end.playerManager.playerIds) end.researchOf(id).completed.length];
+      expect(researched.reduce((a, b) => a > b ? a : b), greaterThanOrEqualTo(5));
+      expect(end.buildings.any((b) => b.type == BuildingType.university), isTrue);
+    }, timeout: const Timeout(Duration(minutes: 3)));
+
+    test('games still end with a winner on the easy level', () {
+      // Easy AIs settle and research. Three of them are well matched, so their
+      // war can run for hundreds of turns; two end it within a reasonable time.
+      final end = play(seed: 1, players: 2, level: AiDifficulty.easy, maxTurns: 400);
+      expect(end.isGameOver, isTrue, reason: 'no winner after ${end.turn} turns');
+    }, timeout: const Timeout(Duration(minutes: 6)));
+  });
+
+  group('AI memory', () {
+    test('heavy losses make the AI more careful, and it relaxes again', () {
+      final mem = AiMemory();
+      final ids = {for (var i = 0; i < 10; i++) 'u$i'};
+      mem.trackFighters(ids, 1);
+      mem.trackFighters({'u0', 'u1', 'u2', 'u3', 'u4'}, 2); // five lost at once
+      expect(mem.attackPenalty, greaterThan(0.4));
+      var penalty = mem.attackPenalty;
+      for (var t = 3; t < 40; t++) {
+        mem.trackFighters({'u0', 'u1', 'u2', 'u3', 'u4'}, t);
+      }
+      expect(mem.attackPenalty, lessThan(penalty));
+    });
+  });
+
   group('difficulty presets', () {
     test('harder presets attack earlier and with a smaller advantage', () {
-      expect(AiProfile.hard.earliestAttackTurn, lessThan(AiProfile.easy.earliestAttackTurn));
-      expect(AiProfile.hard.attackRatio, lessThan(AiProfile.easy.attackRatio));
+      expect(AiProfile.aggressive.earliestAttackTurn, lessThan(AiProfile.passive.earliestAttackTurn));
+      expect(AiProfile.aggressive.attackRatio, lessThan(AiProfile.passive.attackRatio));
     });
 
     test('unknown preset names are rejected', () {

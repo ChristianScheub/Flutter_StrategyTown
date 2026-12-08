@@ -1,13 +1,59 @@
+import '../../models/buildings/building.dart';
 import '../../models/map/position.dart';
+import 'doctrine.dart';
+import 'strategy_knobs.dart';
 
 /// What the AI remembers between turns. Everything here can be rebuilt from
 /// the game state, so losing it (new game, load) only costs a little time.
 class AiMemory {
+  /// The doctrine a Medium player plays now, and since when.
+  Doctrine? doctrine;
+  int doctrineTurn = -1000;
+
+  /// The dials for this turn (the neutral ones unless a doctrine or a network sets them).
+  StrategyKnobs knobs = StrategyKnobs.neutral;
+
   /// Where each settler is heading to found a city.
   final Map<String, Position> settleTargets = {};
 
   /// Units that were chosen to build a specific building, and where.
   final Map<String, Position> buildSites = {};
+
+  /// What each research architect is building (see ResearchModule).
+  final Map<String, BuildingType> homeProject = {};
+
+  /// Architects busy with the research side this turn; the front builder
+  /// leaves them alone.
+  final Set<String> homeBusy = {};
+
+  /// Iron the air force is saving up for its next aircraft: soldiers wait
+  /// for it (except in defence), or they would eat every bit of iron.
+  int reserveIron = 0;
+
+  /// Turn from which the AI looks for a coast to build a harbour again.
+  int harbourRetryTurn = 0;
+
+  /// The number of cities on the map when it last changed, and since when it
+  /// has been that: a long stand-off makes the AI bolder (see [impatience]).
+  int citySignature = -1;
+  int citiesChangedTurn = 0;
+
+  /// 0 to 0.4: how much lower the bar for an attack is after a long time
+  /// without a city changing hands (a war that goes nowhere is not won by waiting).
+  double impatience(int turn) => ((turn - citiesChangedTurn - 40) / 300).clamp(0.0, 0.5);
+
+  /// The wall chosen to break through for a target ("x,y"): (turn, building id).
+  final Map<String, (int, String?)> breachCache = {};
+
+  /// The last round this AI was at war with anybody (for deciding when peace has lasted too long).
+  int lastWarTurn = 0;
+
+  /// When this AI last proposed something to somebody ("kind|player" -> turn),
+  /// so it does not ask every round.
+  final Map<String, int> proposedAt = {};
+
+  /// Soldiers drafted onto a transport boat this turn; the army leaves them be.
+  final Set<String> drafted = {};
 
   /// Units chosen as builders (so two workers do not build the same thing).
   final Set<String> builders = {};
@@ -18,6 +64,37 @@ class AiMemory {
   /// Whether another player can reach my cities by land, with the turn it was
   /// last checked.
   final Map<String, (int, bool)> reachCache = {};
+
+  /// Phase of the last turn and since when it has been that phase, so the AI
+  /// does not flip between phases every turn.
+  String lastPhase = '';
+  int phaseSince = 0;
+
+  /// Fighters seen last turn, to notice how many were lost.
+  Set<String> knownFighters = {};
+
+  /// (turn, fighters lost) of the latest turns.
+  final List<(int, int)> losses = [];
+
+  /// Raised after heavy losses: the army must be this much stronger before the
+  /// AI attacks again. Fades back to zero over time.
+  double attackPenalty = 0;
+  int penaltyTurn = -100;
+
+  /// Compares the fighters alive now with last turn's and, after heavy losses,
+  /// makes the AI more careful about attacking.
+  void trackFighters(Set<String> fighterIds, int turn) {
+    final dead = knownFighters.difference(fighterIds).length;
+    if (dead > 0) losses.add((turn, dead));
+    knownFighters = fighterIds;
+    losses.removeWhere((l) => turn - l.$1 > 6);
+    final recent = losses.fold(0, (sum, l) => sum + l.$2);
+    if (recent >= 5 && turn - penaltyTurn >= 6) {
+      attackPenalty = (attackPenalty + 0.6).clamp(0.0, 3.0);
+      penaltyTurn = turn;
+    }
+    attackPenalty = (attackPenalty - 0.03).clamp(0.0, 3.0);
+  }
 
   /// Drops entries of units that no longer exist.
   void forgetMissing(Set<String> liveUnitIds) {

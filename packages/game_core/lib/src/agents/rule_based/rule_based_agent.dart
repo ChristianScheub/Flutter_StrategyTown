@@ -1,14 +1,23 @@
 import '../../models/buildings/building.dart';
 import '../../models/resource/resource.dart';
+import '../../rules/path_finder.dart';
 import '../agent_session.dart';
 import '../player_agent.dart';
 import 'ai_memory.dart';
 import 'ai_plan.dart';
 import 'ai_profile.dart';
+import 'air_module.dart';
 import 'ai_view.dart';
+import 'strategy_knobs.dart';
+import 'upgrade_module.dart';
+import 'fleet_module.dart';
+import 'defence_module.dart';
+import 'diplomacy_module.dart';
+import 'doctrine.dart';
 import 'economy_module.dart';
 import 'expansion_module.dart';
 import 'military_module.dart';
+import 'research_module.dart';
 import 'training_module.dart';
 
 /// The built-in AI. It plays by the same rules and commands as a human.
@@ -19,9 +28,28 @@ import 'training_module.dart';
 /// then settlers, workers and the military.
 class RuleBasedAgent implements PlayerAgent {
   final AiMemory _memory = AiMemory();
+
+  /// What the AI remembers (read by a network that looks at the game).
+  AiMemory get memory => _memory;
   final AiProfile profile;
 
-  RuleBasedAgent({this.profile = AiProfile.normal});
+  /// The dials of the moment; a doctrine or a neural network sets them.
+  StrategyKnobs knobs = StrategyKnobs.neutral;
+
+  RuleBasedAgent({this.profile = AiProfile.balanced});
+
+  /// Time spent in each part of the turn, in microseconds, summed over all
+  /// agents (a tool switches [measure] on to see where the time goes).
+  static bool measure = false;
+  static final Map<String, int> timings = {};
+
+  static T timed<T>(String name, T Function() body) {
+    if (!measure) return body();
+    final watch = Stopwatch()..start();
+    final result = body();
+    timings[name] = (timings[name] ?? 0) + watch.elapsedMicroseconds;
+    return result;
+  }
 
   /// The plan of the most recent turn (for logging and debugging).
   AiPlan? lastPlan;
@@ -31,17 +59,61 @@ class RuleBasedAgent implements PlayerAgent {
 
   @override
   void playTurn(AgentSession session) {
-    _memory.forgetMissing(session.state.units.map((u) => u.id).toSet());
+    // Routes are remembered for this turn only.
+    PathFinder.clearMemo();
+    PathFinder.memoize = true;
+    try {
+      _playTurn(session);
+    } finally {
+      PathFinder.memoize = false;
+      PathFinder.clearMemo();
+    }
+  }
 
-    final plan = AiPlan.decide(AiView(session.state, session.playerId), _memory, profile);
+  void _playTurn(AgentSession session) {
+    _memory.forgetMissing(session.state.units.map((u) => u.id).toSet());
+    AiView.visionBonus[session.playerId] = profile.handicap.visionBonus;
+    // The dials of the moment, and the profile they bend.
+    if (profile.doctrines) {
+      // A doctrine for the situation, looked at again every few rounds.
+      if (session.state.turn - _memory.doctrineTurn >= DoctrineChooser.every) {
+        _memory.doctrineTurn = session.state.turn;
+        _memory.doctrine = DoctrineChooser.choose(AiView(session.state, session.playerId), _memory, _memory.doctrine);
+      }
+      knobs = (_memory.doctrine ?? Doctrine.balanced).knobs;
+    }
+    _memory.knobs = knobs;
+    final effective = profile.copyWith(
+      aggressiveness: (profile.aggressiveness + 0.4 * knobs.aggression).clamp(0.05, 1.0),
+      caution: (profile.caution + 0.4 * knobs.caution).clamp(0.05, 1.0),
+    );
+
+    final view = AiView(session.state, session.playerId);
+    _memory.trackFighters(view.army.map((u) => u.id).toSet(), view.turn);
+
+    // Who is a friend and who an enemy is settled before the rest is planned.
+    timed('diplomacy', () => DiplomacyModule(session, _memory, effective).run());
+    final plan = timed('plan', () => AiPlan.decide(AiView(session.state, session.playerId), _memory, effective));
     lastPlan = plan;
     lastPhase = plan.phase;
 
-    TrainingModule(session, plan).run();
-    ExpansionModule(session, _memory).run();
-    EconomyModule(session, _memory, plan).run();
-    MilitaryModule(session, _memory, plan).run();
-    _upgradeWithSurplus(session, plan);
+    _memory.homeBusy.clear();
+    _memory.drafted.clear();
+    // Research and its buildings come before training: soldiers would eat the
+    // iron the library, universities and airfields need.
+    final air = AirModule(session, plan, _memory);
+    final fleet = FleetModule(session, plan, _memory);
+    timed('research', () => ResearchModule(session, _memory, plan).run());
+    if (profile.doctrines) timed('defence', () => DefenceModule(session, _memory, plan).run());
+    timed('air.train', air.train);
+    timed('fleet', fleet.run);
+    timed('training', () => TrainingModule(session, plan, _memory).run());
+    timed('expansion', () => ExpansionModule(session, _memory).run());
+    timed('economy', () => EconomyModule(session, _memory, plan).run());
+    timed('military', () => MilitaryModule(session, _memory, plan).run());
+    timed('air.fly', air.fly);
+    // Medium upgrades by payback, far beyond level 3; the others stay at level 3.
+    timed('upgrade', () => profile.doctrines ? UpgradeModule(session, plan).run() : _upgradeWithSurplus(session, plan));
   }
 
   /// What an upgrade must leave behind, so upgrading never starves other plans.

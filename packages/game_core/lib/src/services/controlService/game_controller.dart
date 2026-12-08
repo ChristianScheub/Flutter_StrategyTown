@@ -1,3 +1,4 @@
+import 'package:game_core/src/models/resource/resource.dart';
 import 'package:riverpod/riverpod.dart';
 import 'package:game_core/src/commands/commands.dart';
 import 'package:game_core/src/rules/rules.dart';
@@ -170,6 +171,22 @@ class GameController {
   /// Difficulty of the AI players: 'easy', 'normal' or 'hard'.
   String get aiDifficulty => _gameActionService.aiDifficulty;
   bool setAiDifficulty(String name) => _gameActionService.setAiDifficulty(name);
+  String aiDifficultyOf(String playerId) => _gameActionService.aiDifficultyOf(playerId);
+  bool setAiDifficultyFor(String playerId, String name) =>
+      _gameActionService.setAiDifficultyFor(playerId, name);
+
+  bool exchange(String marketId, ResourceType from, ResourceType to, int amount) =>
+      _ref.read(gameStateProvider.notifier).exchange(marketId, from, to, amount).ok;
+
+  bool layMine() => _ref.read(gameStateProvider.notifier).layMine().ok;
+
+  bool buildOnWater(BuildingType type, Position target) =>
+      _ref.read(gameStateProvider.notifier).buildOnWater(type, target).ok;
+
+  bool startResearchAt(String universityId, String techId) =>
+      _ref.read(gameStateProvider.notifier).startResearchAt(universityId, techId).ok;
+
+  bool startResearch(String techId) => _gameActionService.startResearch(techId);
 
   bool repairWall() {
     return _gameActionService.repairWall();
@@ -231,6 +248,11 @@ class GameController {
     return _ref.read(gameStateProvider.notifier).buildDefensiveTower().ok;
   }
   
+  /// Builds [type] (e.g. library, university) with the selected unit.
+  bool buildSelected(BuildingType type) {
+    return _ref.read(gameStateProvider.notifier).buildSelected(type).ok;
+  }
+
   bool buildWall() {
     return _ref.read(gameStateProvider.notifier).buildWall().ok;
   }

@@ -1,0 +1,69 @@
+import 'package:game_core/game_core.dart';
+import 'package:riverpod/riverpod.dart';
+import 'package:test/test.dart';
+
+/// Plays [turns] rounds of an AI-only game while recording it.
+(GameRecorder, GameState) record({
+  required int seed,
+  int players = 3,
+  int turns = 60,
+  List<AiDifficulty> levels = const [AiDifficulty.easy],
+}) {
+  TurnOrchestrator.verbose = false;
+  GameRng.seed(seed);
+  final c = ProviderContainer();
+  addTearDown(c.dispose);
+  c.read(initGameForGuiServiceProvider).initAITestGame(aiPlayerCount: players);
+  final notifier = c.read(gameStateProvider.notifier);
+  final ids = c.read(gameStateProvider).playerManager.playerIds.toList();
+  for (var i = 0; i < ids.length; i++) {
+    notifier.setAiPlayerProfile(ids[i], levels[i % levels.length].profile);
+  }
+  final recorder = GameRecorder.start(c.read(gameStateProvider), notes: {
+    'levels': [for (var i = 0; i < ids.length; i++) levels[i % levels.length].name],
+  });
+  final ctl = c.read(gameControllerProvider);
+  for (var i = 0; i < turns && !c.read(gameStateProvider).isGameOver; i++) {
+    ctl.endTurn();
+  }
+  recorder.stop();
+  return (recorder, c.read(gameStateProvider));
+}
+
+void main() {
+  group('recording and replay', () {
+    test('a replay of a recorded AI game comes out exactly the same', () {
+      final (recorder, finalState) = record(seed: 3, turns: 70);
+      final text = recorder.toText();
+      expect(text.split('\n').first, contains('"rulesVersion":$rulesVersion'));
+      final r = GameRecorder.replay(text);
+      expect(r.rounds, greaterThan(40));
+      expect(r.rejected, 0, reason: 'every recorded command is accepted again');
+      expect(r.mismatches, 0, reason: 'every round checksum matches');
+      expect(r.checked, r.rounds);
+      expect(GameRecorder.checksum(r.state), GameRecorder.checksum(finalState));
+    }, timeout: const Timeout(Duration(minutes: 3)));
+
+    test('it holds the commands of every player and the level notes', () {
+      final (recorder, _) = record(seed: 4, players: 2, turns: 30, levels: [AiDifficulty.veryEasy, AiDifficulty.easy]);
+      final text = recorder.toText();
+      expect(text, contains('"playerId":"ai_player_1"'));
+      expect(text, contains('"playerId":"ai_player_2"'));
+      expect(text, contains('"levels":["veryEasy","easy"]'));
+    });
+
+    test('a recording of other rules is refused', () {
+      final (recorder, _) = record(seed: 5, players: 2, turns: 5);
+      final changed = recorder.toText().replaceFirst('"rulesVersion":$rulesVersion', '"rulesVersion":${rulesVersion + 1}');
+      expect(() => GameRecorder.replay(changed), throwsStateError);
+    });
+
+    test('a replay does not record itself', () {
+      final (recorder, _) = record(seed: 6, players: 2, turns: 8);
+      final again = GameRecorder.start(GameState.empty());
+      GameRecorder.replay(recorder.toText());
+      expect(again.lines.length, 1);
+      again.stop();
+    });
+  });
+}

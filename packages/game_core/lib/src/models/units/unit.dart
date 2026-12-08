@@ -3,6 +3,7 @@ import '../map/position.dart';
 import 'capabilities/combat_capability.dart';
 import 'capabilities/harvesting_capability.dart';
 import 'capabilities/building_capability.dart';
+import 'unit_spec.dart';
 
 enum UnitType {
   settler,
@@ -13,6 +14,27 @@ enum UnitType {
   knight,
   soldierTroop,
   archer,
+  rider,
+  mercenary,
+  ram,
+  musketeer,
+  dragoon,
+  cannon,
+  tank,
+  scoutBoat,
+  fishingBoat,
+  warship,
+  cruiser,
+  minelayer,
+  minesweeper,
+  galleon,
+  flakCruiser,
+  scoutPlane,
+  fighter,
+  bomber,
+  transportPlane,
+  patrolBomber,
+  paratrooper,
   architect,
   virtualTower, // For tower combat calculations
 }
@@ -39,6 +61,23 @@ abstract class Unit extends Equatable {
   final bool hasBuiltSomething;
 
   bool get isCombatUnit => combatCapability != null;
+
+  UnitSpec get spec => UnitSpecs.of(type);
+
+  /// Whether this unit takes over buildings (siege weapons and ships only
+  /// wreck them).
+  bool get canCapture => isCombatUnit && spec.captures;
+
+  /// Wrecks buildings instead of capturing them (rams, cannons, ships' guns).
+  bool get isSiege => spec.buildingDamage > 0;
+
+  /// Moves on water only.
+  bool get isNaval => spec.domain == UnitDomain.water;
+
+  /// Flies: ignores terrain, walls and buildings, and shares a tile with
+  /// ground units and ships.
+  bool get isAir => spec.domain == UnitDomain.air;
+
   int get attackValue => combatCapability?.attackValue ?? 0;
   int get defenseValue => combatCapability?.defenseValue ?? 0;
   int get maxHealth => combatCapability?.maxHealth ?? 50;
@@ -152,30 +191,7 @@ abstract class Unit extends Equatable {
         hasBuiltSomething,
       ];
 
-  String get emoji {
-    switch (type) {
-      case UnitType.settler:
-        return '👨‍👩‍👧‍👦';
-      case UnitType.farmer:
-        return '👨‍🌾';
-      case UnitType.lumberjack:
-        return '🪓';
-      case UnitType.miner:
-        return '⛏️';
-      case UnitType.commander:
-        return '👨‍✈️';
-      case UnitType.knight:
-        return '🏇';
-      case UnitType.soldierTroop:
-        return '💂';
-      case UnitType.archer:
-        return '🏹';
-      case UnitType.architect:
-        return '🏗️';
-      case UnitType.virtualTower:
-        return '🗼'; // Tower emoji for virtual tower unit
-    }
-  }
+  String get emoji => spec.emoji;
 
   // Serialization method for all units
   Map<String, dynamic> toJson() {

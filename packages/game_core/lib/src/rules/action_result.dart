@@ -20,10 +20,61 @@ enum ActionError {
 
   /// Ranged units cannot take over a building: that needs a unit on the spot.
   cannotCaptureAtRange,
+
+  /// A building that may only exist once per player (the library) is already there.
+  alreadyBuilt,
+
+  /// Research needs a library first.
+  noLibrary,
+  universityBusy,
+  unknownTechnology,
+  alreadyResearched,
+  missingPrerequisite,
+
+  /// The building needs a technology the player has not researched.
+  notResearched,
+
+  /// The technology is in the tree but its effect is not built yet.
+  notAvailableYet,
+
+  /// The era of this technology is not open yet.
+  eraLocked,
+
+  /// A harbour must stand right next to the water.
+  needsCoast,
+
+  /// No free water tile beside the harbour for a new boat.
+  noSpawnTile,
+
+  /// A unit on board a boat cannot act.
+  embarked,
+  notEmbarked,
+  boatFull,
+  notAdjacent,
+  notWater,
+  alreadyMined,
   occupied,
   noPath,
   gameOver,
   eliminated,
+
+  /// A diplomatic step the current relation does not allow.
+  diplomacyInvalid,
+
+  /// War cannot be declared yet after a peace treaty.
+  peaceLock,
+
+  /// An alliance cannot be left in its first rounds.
+  allianceLocked,
+
+  /// An alliance would have more than three members.
+  groupTooBig,
+
+  /// There is no such open proposal.
+  noProposal,
+
+  /// The same proposal is already open.
+  alreadyProposed,
 }
 
 /// Outcome of applying a rule to a [GameState].

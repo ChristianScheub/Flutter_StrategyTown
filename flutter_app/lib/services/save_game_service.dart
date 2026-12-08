@@ -2,10 +2,17 @@ import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:game_core/game_core.dart';
 
+import '../widgets/mini_map.dart';
+
 /// Handles saving and loading game states using SharedPreferences
 class SaveGameService {
   static const String _saveKeyPrefix = 'game_save_';
   static const String _saveListKey = 'game_save_list';
+
+  /// What the player has seen (for the mini map): saved with the game, and
+  /// handed back by [loadGame] in [pendingExplored].
+  static ExploredArea? exploredToSave;
+  static List<int>? pendingExplored;
   
   /// Returns a list of all saved games with their metadata
   static Future<List<Map<String, dynamic>>> getSaveList() async {
@@ -30,6 +37,7 @@ class SaveGameService {
       
       // Convert gameState to JSON string
       final gameStateJson = gameState.toJson();
+      if (exploredToSave != null) gameStateJson['explored'] = exploredToSave!.toJson();
       final gameStateString = jsonEncode(gameStateJson);
       
       // Save the game state
@@ -64,6 +72,7 @@ class SaveGameService {
       if (gameStateString == null) return null;
       
       final Map<String, dynamic> gameStateJson = jsonDecode(gameStateString);
+      pendingExplored = (gameStateJson['explored'] as List?)?.cast<int>();
       return GameState.fromJson(gameStateJson);
     } catch (e) {
       print('Error loading game: $e');
@@ -91,6 +100,26 @@ class SaveGameService {
       return true;
     } catch (e) {
       print('Error deleting save: $e');
+      return false;
+    }
+  }
+
+  static const String _recordingPrefix = 'game_recording_';
+
+  /// Keeps a recording (see GameRecorder) in the browser's storage. False if it
+  /// is too large for it.
+  static Future<bool> saveRecording(String text) async {
+    if (text.length > 4 * 1024 * 1024) return false;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      // Only the latest three are kept.
+      final keys = prefs.getKeys().where((k) => k.startsWith(_recordingPrefix)).toList()..sort();
+      for (final old in keys.length >= 3 ? keys.take(keys.length - 2) : const <String>[]) {
+        await prefs.remove(old);
+      }
+      return prefs.setString('$_recordingPrefix${DateTime.now().millisecondsSinceEpoch}', text);
+    } catch (e) {
+      print('Error saving recording: $e');
       return false;
     }
   }

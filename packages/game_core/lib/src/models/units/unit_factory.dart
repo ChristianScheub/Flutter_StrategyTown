@@ -3,6 +3,9 @@ import 'unit.dart';
 import 'military/archer.dart';
 import 'civilian/farmer.dart';
 import 'military/knight.dart';
+import 'civilian/civilian_boat.dart';
+import 'military/spec_unit.dart';
+import 'unit_spec.dart';
 import 'civilian/lumberjack.dart';
 import 'civilian/miner.dart';
 import 'civilian/settler.dart';
@@ -19,6 +22,10 @@ import 'capabilities/combat_capability.dart';
 class UnitFactory {
   /// Erstellt eine neue Einheit des angegebenen Typs an der angegebenen Position
   static Unit createUnit(UnitType type, Position position, {int currentTurn = 0, required String ownerID}) {
+    // Units described only by the table.
+    if (UnitSpecs.of(type).builtFromSpec) {
+      return SpecUnit.create(type, position, creationTurn: currentTurn, ownerID: ownerID);
+    }
     switch (type) {
       case UnitType.settler:
         return Settler.create(position, creationTurn: currentTurn, ownerID: ownerID);
@@ -36,6 +43,36 @@ class UnitFactory {
         return SoldierTroop.create(position, creationTurn: currentTurn, ownerID: ownerID);
       case UnitType.archer:
         return Archer.create(position, creationTurn: currentTurn, ownerID: ownerID);
+      case UnitType.rider:
+        throw StateError('built from the unit table');
+      case UnitType.mercenary:
+        throw StateError('built from the unit table');
+      case UnitType.ram:
+        throw StateError('built from the unit table');
+      case UnitType.musketeer:
+        throw StateError('built from the unit table');
+      case UnitType.dragoon:
+        throw StateError('built from the unit table');
+      case UnitType.cannon:
+        throw StateError('built from the unit table');
+      case UnitType.tank:
+        throw StateError('built from the unit table');
+      case UnitType.scoutBoat:
+      case UnitType.fishingBoat:
+      case UnitType.minelayer:
+      case UnitType.minesweeper:
+      case UnitType.scoutPlane:
+      case UnitType.transportPlane:
+        return CivilianBoat.create(type, position, creationTurn: currentTurn, ownerID: ownerID);
+      case UnitType.warship:
+      case UnitType.cruiser:
+      case UnitType.galleon:
+      case UnitType.flakCruiser:
+      case UnitType.fighter:
+      case UnitType.bomber:
+      case UnitType.patrolBomber:
+      case UnitType.paratrooper:
+        throw StateError('built from the unit table');
       case UnitType.architect:
         return Architect.create(position, creationTurn: currentTurn, ownerID: ownerID);
       case UnitType.virtualTower:
@@ -45,42 +82,15 @@ class UnitFactory {
   }
   
   /// Gibt die Kosten für eine Einheit in Nahrungspunkten zurück
-  static int getUnitFoodCost(UnitType type) {
-    switch (type) {
-      case UnitType.settler:
-        return 100;
-      case UnitType.farmer:
-        return 50;
-      case UnitType.lumberjack:
-        return 40;
-      case UnitType.miner:
-        return 60;
-      case UnitType.commander:
-        return 70;
-      case UnitType.knight:
-        return 150;
-      case UnitType.soldierTroop:
-        return 100;
-      case UnitType.archer:
-        return 120;
-      case UnitType.architect:
-        return 80;
-      case UnitType.virtualTower:
-        return 0; // Virtual towers have no food cost as they can't be trained
-    }
-  }
-  
-  /// Prüft, ob eine Einheit eine Kampfeinheit ist
-  static bool isCombatUnit(UnitType type) {
-    return [
-      UnitType.commander,
-      UnitType.knight,
-      UnitType.soldierTroop,
-      UnitType.archer
-    ].contains(type);
-  }
-  
-  /// Prüft, ob eine Einheit eine Zivileinheit ist
+  static int getUnitFoodCost(UnitType type) => UnitSpecs.of(type).foodCost;
+
+    /// Prüft, ob eine Einheit eine Kampfeinheit ist
+  static bool isCombatUnit(UnitType type) =>
+      UnitSpecs.of(type).builtFromSpec ||
+      const [UnitType.commander, UnitType.knight, UnitType.soldierTroop, UnitType.archer]
+          .contains(type);
+
+    /// Prüft, ob eine Einheit eine Zivileinheit ist
   static bool isCivilianUnit(UnitType type) {
     return [
       UnitType.settler,

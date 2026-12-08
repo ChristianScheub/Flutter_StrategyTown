@@ -1,0 +1,251 @@
+import '../../commands/game_command.dart';
+import '../../models/game/diplomacy.dart';
+import '../../models/units/unit.dart';
+import '../../rules/diplomacy_rules.dart';
+import '../agent_session.dart';
+import 'ai_memory.dart';
+import 'ai_plan.dart';
+import 'ai_profile.dart';
+import 'ai_view.dart';
+
+/// What the AI says to the other players. One module for every level; the
+/// profile's [DiplomacyLevel] decides which rules are on:
+///  * basic: declares war when it would attack, accepts peace when it is not
+///    winning, asks for peace when it is losing;
+///  * full: also offers and accepts pacts and alliances, and does not trust
+///    anyone who has betrayed an alliance;
+///  * smart: also picks partners by their strength, agrees its war target
+///    with its allies, and betrays an ally when that wins the game.
+class DiplomacyModule {
+  final AgentSession s;
+  final AiMemory mem;
+  final AiProfile profile;
+
+  DiplomacyModule(this.s, this.mem, this.profile);
+
+  String get me => s.playerId;
+  bool get _full => profile.diplomacy != DiplomacyLevel.basic;
+  bool get _smart => profile.diplomacy == DiplomacyLevel.smart;
+
+  /// How long between two proposals of one kind to one player.
+  static const int _cooldown = 4;
+
+  // ---- strengths ------------------------------------------------------------------
+
+  double _strengthOf(String id) => s.state.units
+      .where((u) => u.ownerID == id && u.isCombatUnit && u.type != UnitType.commander)
+      .fold(0.0, (sum, u) => sum + AiView.strengthOf(u));
+
+  double get _mine => _strengthOf(me);
+
+  Set<String> _warWith(String id) => {
+        for (final other in s.state.playerManager.playerIds)
+          if (other != id && !s.state.isEliminated(other) && DiplomacyRules.atWar(s.state, id, other)) other,
+      };
+
+  bool _traitor(String id) => s.state.diplomacy.traitors.contains(id);
+
+  /// The players who are neither me nor allied with me and still in the game.
+  List<String> _outsiders() => [
+        for (final id in s.state.activePlayerIds)
+          if (id != me && !s.state.diplomacy.alliesOf(me).contains(id)) id,
+      ];
+
+  /// Whether the AI means to beat [id]: the last one standing against it (always,
+  /// however strong: a pact or an alliance with the last rival would only stop
+  /// the game), or its chosen target while it is clearly the stronger.
+  bool _wantsWarWith(String id) {
+    final outsiders = _outsiders();
+    if (outsiders.length == 1 && outsiders.first == id) return true;
+    final theirs = _strengthOf(id);
+    if (_mine < 1.2 * theirs) return false;
+    return s.state.turn >= 40 && (id == _planTarget() || id == _targetFromBoredom());
+  }
+
+  /// Whether [a] and [b] have an enemy in common.
+  bool _sharedEnemy(String a, String b) => _warWith(a).intersection(_warWith(b)).isNotEmpty;
+
+  // ---- the turn ---------------------------------------------------------------------
+
+  void run() {
+    _answer();
+    _makePeace();
+    if (_smart) _betrayIfWinning();
+    // War before pacts: whoever it wants to fight is not offered a pact.
+    _declareWar();
+    if (_full) _offerPactsAndAlliances();
+  }
+
+  // ---- answering --------------------------------------------------------------------
+
+  void _answer() {
+    for (final p in s.state.diplomacy.proposals.where((p) => p.to == me).toList()) {
+      s.issue(Respond(me, p.from, _accepts(p)));
+    }
+  }
+
+  bool _accepts(Proposal p) {
+    final other = p.from;
+    final theirs = _strengthOf(other);
+    final mine = _mine;
+    switch (p.kind) {
+      case ProposalKind.peace:
+        final since = s.state.diplomacy.relation(me, other).since;
+        if (s.state.turn - since < 8) return false; // a war is not over after a few rounds
+        // Losing, or fighting on two fronts: peace is welcome. Winning: not yet.
+        if (_warWith(me).length >= 2) return true;
+        return mine < 1.1 * theirs;
+      case ProposalKind.pact:
+        if (!_full || _traitor(other) || !mem.knobs.likesPacts) return false;
+        // A pact would only keep me from winning.
+        if (_wantsWarWith(other)) return false;
+        // Not with the one it is about to attack (checked in _declareWar), and
+        // not from a much weaker neighbour it could simply take.
+        if (_smart && theirs < 0.5 * mine && profile.aggressiveness > 0.5) return false;
+        return true;
+      case ProposalKind.alliance:
+        if (!_full || _traitor(other) || !mem.knobs.likesAlliances) return false;
+        if (_wantsWarWith(other)) return false;
+        if (_sharedEnemy(me, other)) return true;
+        // Without a common enemy: only with someone clearly stronger.
+        return theirs > 1.2 * mine;
+    }
+  }
+
+  // ---- peace --------------------------------------------------------------------------
+
+  void _makePeace() {
+    for (final enemy in _warWith(me)) {
+      final since = s.state.diplomacy.relation(me, enemy).since;
+      final duration = s.state.turn - since;
+      final losing = _strengthOf(enemy) > 1.3 * _mine;
+      final stalemate = duration > 80;
+      if (!(losing && duration >= 8) && !stalemate) continue;
+      _propose(enemy, ProposalKind.peace);
+    }
+  }
+
+  // ---- pacts and alliances -------------------------------------------------------------
+
+  void _offerPactsAndAlliances() {
+    final state = s.state;
+    // Not in the first rounds, and one pact at a time: no spam of offers.
+    if (state.turn < 10) return;
+    final hasPact = state.playerManager.playerIds.any((id) =>
+        id != me && state.diplomacy.status(me, id) == DiplomaticStatus.pact);
+    final openOffers = state.diplomacy.proposals.where((p) => p.from == me).length;
+    final others = [
+      for (final id in state.playerManager.playerIds)
+        if (id != me && !state.isEliminated(id) && !_traitor(id)) id,
+    ];
+    final v = AiView(state, me, planning: true);
+    // Nearest first: neighbours are who a pact is for.
+    int distance(String id) => v.cityDistanceTo(id) ?? 1000;
+    others.sort((a, b) => distance(a).compareTo(distance(b)));
+
+    // Alliance with someone who fights my enemy too.
+    for (final id in others.where((id) => mem.knobs.offersAlliances && !_wantsWarWith(id))) {
+      final status = state.diplomacy.status(me, id);
+      if (status != DiplomaticStatus.peace && status != DiplomaticStatus.pact) continue;
+      if (_sharedEnemy(me, id) && (!_smart || _strengthOf(id) >= 0.6 * _mine)) {
+        if (_propose(id, ProposalKind.alliance)) return;
+      }
+    }
+    // A pact with the nearest neighbour who is a danger (strong), when it has
+    // no pact yet and I am busy at war elsewhere or wary.
+    if (hasPact || openOffers >= 2) return;
+    final busy = _warWith(me).isNotEmpty;
+    for (final id in others.where((id) => mem.knobs.offersPacts && !_wantsWarWith(id))) {
+      if (state.diplomacy.status(me, id) != DiplomaticStatus.peace) continue;
+      final strong = _strengthOf(id) >= 0.8 * _mine;
+      if (!(busy || strong) || !strong && !busy) continue;
+      // A pact with someone I want to attack would only tie my hands.
+      if (_smart && id == _planTarget()) continue;
+      if (_propose(id, ProposalKind.pact)) return;
+    }
+  }
+
+  // ---- betrayal ---------------------------------------------------------------------------
+
+  /// Smart: the game ends when only one alliance is left, so a win alone has
+  /// to be prepared while someone outside is still in. When those outside are
+  /// nearly beaten, an ally is the last real rival and I am clearly stronger,
+  /// I leave the alliance (peace; war is the next step).
+  void _betrayIfWinning() {
+    final state = s.state;
+    final allies = state.diplomacy.alliesOf(me);
+    if (allies.isEmpty) return;
+    final outsiders = [
+      for (final id in state.activePlayerIds)
+        if (id != me && !allies.contains(id)) id,
+    ];
+    if (outsiders.isEmpty) return; // the alliance has won already
+    final outsideStrength = outsiders.map(_strengthOf).fold(0.0, (a, b) => a > b ? a : b);
+    final strongestAlly = allies.map(_strengthOf).fold(0.0, (a, b) => a > b ? a : b);
+    if (outsideStrength > 0.4 * _mine || _mine < 1.6 * strongestAlly) return;
+    s.issue(LeaveAlliance(me)); // fails while the alliance is still binding
+  }
+
+  // ---- war ----------------------------------------------------------------------------------
+
+  String? _planTargetCache;
+  bool _planTargetKnown = false;
+
+  /// The player the AI would attack now (the same plan it uses to fight).
+  String? _planTarget() {
+    if (_planTargetKnown) return _planTargetCache;
+    _planTargetKnown = true;
+    final plan = AiPlan.decide(AiView(s.state, me, planning: true), mem, profile);
+    _planTargetCache = plan.phase == AiPhase.attack ? plan.targetOwner : null;
+    return _planTargetCache;
+  }
+
+  void _declareWar() {
+    // The plan is dear to work out: look at it every other round.
+    if (s.state.turn < 40 || s.state.turn % 2 != 0) return;
+    // One war at a time; a smart AI opens a second front only when far ahead.
+    final atWar = _warWith(me);
+    if (atWar.isNotEmpty) mem.lastWarTurn = s.state.turn;
+    if (atWar.isNotEmpty && !(_smart && atWar.length < 2 && _mine > 3 * _otherMax())) return;
+    final target = _planTarget() ?? _targetFromBoredom();
+    if (target == null || atWar.contains(target)) return;
+    if (_smart && s.state.diplomacy.alliesOf(me).contains(target)) return;
+    s.issue(DeclareWar(me, target));
+  }
+
+  /// The aim is to win: when nobody has fought for a long time, or only one
+  /// player is left to beat, the AI picks the weakest neighbour and declares
+  /// war even without a clear edge, as long as its army is not hopelessly smaller.
+  String? _targetFromBoredom() {
+    final state = s.state;
+    final v = AiView(state, me, planning: true);
+    if (v.army.length < 12 || state.turn < 80) return null;
+    final outsiders = [
+      for (final id in state.activePlayerIds)
+        if (id != me && !state.diplomacy.alliesOf(me).contains(id)) id,
+    ];
+    final lastOne = outsiders.length == 1;
+    if (!lastOne && state.turn - mem.lastWarTurn < 30) return null;
+    final target = v.weakestNeighbour(distanceWeight: mem.knobs.distanceWeight);
+    if (target == null || !outsiders.contains(target)) return null;
+    if (state.diplomacy.status(me, target) != DiplomaticStatus.peace) return null;
+    return v.armyStrength >= 0.7 * v.defenceOf(target) ? target : null;
+  }
+
+  double _otherMax() => s.state.playerManager.playerIds
+      .where((id) => id != me)
+      .map(_strengthOf)
+      .fold(1.0, (a, b) => a > b ? a : b);
+
+  // ---- helpers ---------------------------------------------------------------------------------
+
+  /// Proposes [kind] to [id] unless it did so a moment ago. True if sent.
+  bool _propose(String id, ProposalKind kind) {
+    final key = '${kind.name}|$id';
+    final last = mem.proposedAt[key];
+    if (last != null && s.state.turn - last < _cooldown) return false;
+    final r = s.issue(Propose(me, id, kind));
+    if (r.ok || r.error != null) mem.proposedAt[key] = s.state.turn;
+    return r.ok;
+  }
+}

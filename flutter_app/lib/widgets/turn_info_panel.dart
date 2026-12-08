@@ -58,6 +58,11 @@ class TurnInfoPanel extends StatelessWidget {
                 Icon(Icons.my_location, size: 12, color: Colors.red.shade800),
             ],
           ),
+          if (gameState.roundsToTakeCity(opponent.id) != null)
+            Text(
+              'No city, no settler: ${gameState.roundsToTakeCity(opponent.id)} rounds left',
+              style: TextStyle(color: Colors.red.shade900, fontSize: 11, fontWeight: FontWeight.bold),
+            ),
           const SizedBox(height: 4),
           Text(
             eliminated
@@ -152,6 +157,10 @@ class TurnInfoPanel extends StatelessWidget {
           ),
         ],
       ),
+      // With many opponents the panel scrolls instead of overflowing.
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * 0.6),
+        child: SingleChildScrollView(
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.center,
@@ -202,6 +211,25 @@ class TurnInfoPanel extends StatelessWidget {
               ],
             ),
           ),
+          // No city and no settler: the clock is running.
+          if (gameState.roundsToTakeCity(gameState.currentPlayerId) != null) ...[
+            const SizedBox(height: 6),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(6),
+              decoration: BoxDecoration(
+                color: Colors.red.withOpacity(0.15),
+                borderRadius: BorderRadius.circular(6),
+                border: Border.all(color: Colors.red),
+              ),
+              child: Text(
+                'No city and no settler: ${gameState.roundsToTakeCity(gameState.currentPlayerId)} '
+                'rounds left to take a city, or the game is lost.',
+                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.red),
+                textAlign: TextAlign.center,
+              ),
+            ),
+          ],
           const SizedBox(height: 8),
           
           // Player scores section
@@ -286,6 +314,8 @@ class TurnInfoPanel extends StatelessWidget {
             ),
           ),
         ],
+      ),
+        ),
       ),
     );
   }

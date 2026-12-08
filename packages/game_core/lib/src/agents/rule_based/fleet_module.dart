@@ -1,0 +1,281 @@
+import '../../models/buildings/building.dart';
+import '../../models/map/position.dart';
+import '../../models/map/tile.dart';
+import '../../models/resource/resource.dart';
+import '../../commands/game_command.dart';
+import '../../models/units/unit.dart';
+import '../../models/units/unit_factory.dart';
+import '../../rules/naval_rules.dart';
+import '../../rules/path_finder.dart';
+import '../../rules/research_rules.dart';
+import '../../rules/upkeep_rules.dart';
+import '../agent_session.dart';
+import 'ai_memory.dart';
+import 'ai_plan.dart';
+import 'ai_view.dart';
+import 'map_scan.dart';
+
+/// The AI at sea: fishing boats feed it from the water, and a few warships
+/// from the harbour bombard what stands near the coast (the military module
+/// moves and fires them like the land army).
+class FleetModule {
+  final AgentSession s;
+  final AiPlan plan;
+  final AiMemory mem;
+
+  FleetModule(this.s, this.plan, this.mem);
+
+  static const _foodFloor = 120;
+
+  void run() {
+    if (!plan.wantsResearch) return;
+    final v = AiView(s.state, s.playerId);
+    // Without a city there is nothing to feed ships from.
+    if (v.myCities.isEmpty || v.buildingCount(BuildingType.harbour) == 0) return;
+    _train(v);
+    for (final boat in AiView(s.state, s.playerId).unitsOf(UnitType.fishingBoat)) {
+      fish(boat.id);
+    }
+    seaLift();
+  }
+
+  // ---- training ---------------------------------------------------------------
+
+  void _train(AiView v) {
+    final harbours = v.myBuildings.where((b) => b.type == BuildingType.harbour).toList();
+    final fishers = v.unitCount(UnitType.fishingBoat);
+    final fishWanted = (harbours.length * 2).clamp(0, 4);
+    if (fishers < fishWanted && _hasFishNear(v, harbours)) {
+      _trainOne(v, harbours, UnitType.fishingBoat);
+    }
+    // A small fleet once the army is real: ships can wreck buildings on the coast.
+    final shipsWanted = ((v.army.length ~/ 8) * mem.knobs.seaFactor).round().clamp(0, 5);
+    if (v.navy.length < shipsWanted && plan.phase != AiPhase.found) {
+      for (final t in const [UnitType.galleon, UnitType.warship]) {
+        if (ResearchRules.canTrain(s.state, s.playerId, t) && _trainOne(v, harbours, t)) break;
+      }
+    }
+  }
+
+  bool _hasFishNear(AiView v, List<Building> harbours) {
+    for (final h in harbours) {
+      for (var d = 1; d <= 10; d++) {
+        for (final p in _ring(h.position, d)) {
+          if (_isFish(s.state.map.getTile(p))) return true;
+        }
+      }
+    }
+    return false;
+  }
+
+  bool _trainOne(AiView v, List<Building> harbours, UnitType type) {
+    if (!ResearchRules.canTrain(s.state, s.playerId, type)) return false;
+    if (v.amount(ResourceType.food) - UnitFactory.getUnitFoodCost(type) < _foodFloor) return false;
+    final extra = (UnitFactory.createUnit(type, Position(x: 0, y: 0), ownerID: s.playerId)
+                .spec
+                .upkeep *
+            ResearchRules.upkeepFactor(s.state, s.playerId))
+        .ceil();
+    final net = UpkeepRules.netFood(s.state, s.playerId) - extra;
+    if (net < 0 && v.amount(ResourceType.food) < -net * 25) return false;
+    for (final h in harbours) {
+      if (v.underTowerFire(h.position)) continue;
+      if (s.train(h.id, type)) return true;
+    }
+    return false;
+  }
+
+  // ---- fishing ----------------------------------------------------------------
+
+  static bool _isFish(Tile t) =>
+      t.type == TileType.water && t.resourceType == ResourceType.food && t.resourceAmount > 0;
+
+  Iterable<Position> _ring(Position c, int d) sync* {
+    for (var dx = -d; dx <= d; dx++) {
+      final dy = d - dx.abs();
+      yield Position(x: c.x + dx, y: c.y + dy);
+      if (dy != 0) yield Position(x: c.x + dx, y: c.y - dy);
+    }
+  }
+
+  /// Catches fish with one boat until its action points are used.
+  void fish(String id) {
+    var boat = s.state.units.where((u) => u.id == id).firstOrNull;
+    if (boat == null || !boat.canAct) return;
+    // A catch every action point; swim on when the tile is empty.
+    for (var guard = 0; guard < 6; guard++) {
+      boat = s.state.units.where((u) => u.id == id).firstOrNull;
+      if (boat == null || !boat.canAct) return;
+      if (_isFish(s.state.map.getTile(boat.position)) && s.harvest(boat.id)) continue;
+      final target = _nearestFish(boat);
+      if (target == null) return;
+      if (!s.move(boat.id, target)) return;
+    }
+  }
+
+  Position? _nearestFish(Unit boat) {
+    final reach = PathFinder.reachable(s.state, boat, boat.actionsLeft - 1);
+    Position? best;
+    var bestD = 1 << 30;
+    reach.forEach((p, cost) {
+      if (cost == 0 || !_isFish(s.state.map.getTile(p))) return;
+      final d = cost;
+      if (d < bestD) {
+        bestD = d;
+        best = p;
+      }
+    });
+    if (best != null) return best;
+    // None in reach: sail toward the nearest fish tile in sight.
+    Position? far;
+    for (var d = 1; d <= 14 && far == null; d++) {
+      for (final p in _ring(boat.position, d)) {
+        if (_isFish(s.state.map.getTile(p))) {
+          far = p;
+          break;
+        }
+      }
+    }
+    if (far == null) return null;
+    var closest = boat.position;
+    var closestD = boat.position.manhattanDistance(far);
+    reach.forEach((p, cost) {
+      final d = p.manhattanDistance(far!);
+      if (cost > 0 && d < closestD) {
+        closestD = d;
+        closest = p;
+      }
+    });
+    return closest == boat.position ? null : closest;
+  }
+
+  // ---- landings from the sea ---------------------------------------------------
+
+  /// The sea is the way to the target: no way by land, but a coast near it.
+  bool _seaWanted(AiView v) {
+    final owner = plan.targetOwner;
+    final probe = v.army.firstOrNull;
+    if (owner == null || probe == null) return false;
+    final target = v.attackTargetOf(owner, probe.position);
+    return target != null && v.landWayShutOrLong(probe, target);
+  }
+
+  /// A free land tile with water beside it, close to [target], that [boat]
+  /// can sail next to: (water tile to sail to, land tile to step onto).
+  (Position, Position)? _landingSite(Unit boat, Position target) {
+    final scan = MapScan(s.state);
+    final candidates = <Position>[];
+    for (var d = 1; d <= 9; d++) {
+      for (final p in scan.ring(target, d)) {
+        final t = scan.tile(p);
+        if (!t.isWalkable || !NavalRules.canLandOn(s.state, s.playerId, p)) continue;
+        candidates.add(p);
+      }
+    }
+    var tested = 0;
+    for (final land in candidates) {
+      for (final d in const [(1, 0), (-1, 0), (0, 1), (0, -1)]) {
+        final w = Position(x: land.x + d.$1, y: land.y + d.$2);
+        if (scan.tile(w).type != TileType.water) continue;
+        if (w == boat.position || PathFinder.path(s.state, boat, w, maxNodes: 3000) != null) return (w, land);
+        if (++tested >= 5) return null;
+      }
+    }
+    return null;
+  }
+
+  /// Soldiers board a boat at the harbour, sail to a coast by the target and
+  /// step ashore there.
+  void seaLift() {
+    final v = AiView(s.state, s.playerId);
+    final boats = v.myUnits
+        .where((u) => u.isNaval && NavalRules.capacity(u.type) > 0)
+        .toList();
+    final carrying = boats.any((b) => NavalRules.cargoOf(s.state, b.id).isNotEmpty);
+    if (!carrying && !_seaWanted(v)) return;
+    final harbours = v.myBuildings.where((b) => b.type == BuildingType.harbour).toList();
+    if (harbours.isEmpty) return;
+    if (boats.isEmpty) {
+      for (final t in const [UnitType.cruiser, UnitType.scoutBoat]) {
+        if (_trainOne(v, harbours, t)) break;
+      }
+      return;
+    }
+    final owner = plan.targetOwner;
+    for (final boat in boats) {
+      var b = s.state.units.where((u) => u.id == boat.id).firstOrNull;
+      if (b == null || !b.canAct || owner == null) continue;
+      final target = v.attackTargetOf(owner, b.position);
+      if (target == null) continue;
+      final capacity = NavalRules.capacity(b.type);
+      var cargo = NavalRules.cargoOf(s.state, b.id);
+      final nearHome = harbours.any((h) => h.position.manhattanDistance(b!.position) <= 6);
+      if (nearHome && cargo.length < capacity.clamp(1, 4)) {
+        _board(v, b, capacity.clamp(1, 4));
+        cargo = NavalRules.cargoOf(s.state, b.id);
+      }
+      if (cargo.length < capacity.clamp(1, 4) && nearHome) continue; // wait for a full boat
+      final site = _landingSite(b, target);
+      if (site == null) continue;
+      if (b.position != site.$1) {
+        final step = MapScan(s.state).stepToward(b, site.$1);
+        if (step != null) s.move(b.id, step);
+        b = s.state.units.where((u) => u.id == boat.id).firstOrNull;
+        if (b == null || b.position != site.$1) continue;
+      }
+      for (final passenger in cargo) {
+        final spots = _shore(b.position, target);
+        if (spots.isEmpty) break;
+        s.issue(Disembark(s.playerId, passenger.id, spots.first));
+      }
+    }
+  }
+
+  /// Free land tiles right beside [boat], nearest to [target] first.
+  List<Position> _shore(Position boat, Position target) {
+    final spots = [
+      for (final d in const [(1, 0), (-1, 0), (0, 1), (0, -1)])
+        Position(x: boat.x + d.$1, y: boat.y + d.$2),
+    ].where((p) => s.state.map.getTile(p).isWalkable && NavalRules.canLandOn(s.state, s.playerId, p)).toList();
+    spots.sort((a, b) => a.manhattanDistance(target).compareTo(b.manhattanDistance(target)));
+    return spots;
+  }
+
+  /// Draws soldiers to the boat: the nearest ones walk to a tile beside it and board.
+  void _board(AiView v, Unit boat, int wanted) {
+    final room = wanted - NavalRules.cargoOf(s.state, boat.id).length;
+    if (room <= 0) return;
+    final soldiers = v.army.where((u) => !u.isSiege && u.canAct).toList()
+      ..sort((a, b) => a.position
+          .manhattanDistance(boat.position)
+          .compareTo(b.position.manhattanDistance(boat.position)));
+    var boarded = 0;
+    for (final soldier in soldiers) {
+      if (boarded >= room) break;
+      mem.drafted.add(soldier.id);
+      var u = s.state.units.where((x) => x.id == soldier.id).firstOrNull;
+      if (u == null) continue;
+      if (u.position.manhattanDistance(boat.position) > 1) {
+        // A land tile beside the boat that the soldier can reach this turn.
+        final reach = PathFinder.reachable(s.state, u, u.actionsLeft - 1); // keep a point to climb aboard
+        Position? spot;
+        var best = 1 << 30;
+        for (final d in const [(1, 0), (-1, 0), (0, 1), (0, -1)]) {
+          final p = Position(x: boat.position.x + d.$1, y: boat.position.y + d.$2);
+          final cost = reach[p];
+          if (cost != null && cost < best && s.state.map.getTile(p).isWalkable) {
+            best = cost;
+            spot = p;
+          }
+        }
+        if (spot == null) {
+          final step = MapScan(s.state).stepToward(u, boat.position);
+          if (step != null) s.move(u.id, step);
+          continue;
+        }
+        if (!s.move(u.id, spot)) continue;
+      }
+      if (s.issue(Embark(s.playerId, u.id, boat.id)).ok) boarded++;
+    }
+  }
+}

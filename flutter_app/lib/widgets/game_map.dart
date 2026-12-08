@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_city_frontend/widgets/building_widget.dart';
+import 'package:flutter_city_frontend/widgets/mini_map.dart';
 import 'package:flutter_city_frontend/widgets/tile_widget.dart';
 import 'package:flutter_city_frontend/widgets/unit_widget.dart';
 import 'package:game_core/game_core.dart';
@@ -7,6 +8,9 @@ import 'package:game_core/game_core.dart';
 // Interface to access GameMap functionality
 class GameMapController {
   void Function(Position)? jumpToPosition;
+
+  /// Sets the zoom (1 = tiles at full size, smaller = further away).
+  void Function(double)? setZoom;
 }
 
 class GameMap extends StatefulWidget {
@@ -18,12 +22,18 @@ class GameMap extends StatefulWidget {
   final String? selectedBuildingId;
   final Position? selectedTilePosition;
   final List<Position> validMovePositions;
+
+  /// Sea mines the player can see (own ones, and enemy ones next to a boat).
+  final List<Position> mines;
   final Function(Position) onTileTap;
   final Function(String) onUnitTap;
   final Function(String) onBuildingTap;
   final GameMapController? controller; // Controller for external access
   final List<Unit>? enemyUnits; // Feindliche Einheiten
   final List<Building>? enemyBuildings; // Feindliche Gebäude
+
+  /// What the player has seen so far (for the mini map); none: no mini map.
+  final ExploredArea? explored;
 
   const GameMap({
     super.key,
@@ -36,11 +46,13 @@ class GameMap extends StatefulWidget {
     this.selectedBuildingId,
     this.selectedTilePosition,
     this.validMovePositions = const [], // Standard-Wert ist eine leere Liste
+    this.mines = const [],
     required this.onTileTap,
     required this.onUnitTap,
     required this.onBuildingTap,
     this.enemyUnits, // Feindliche Einheiten (optional)
     this.enemyBuildings, // Feindliche Gebäude (optional)
+    this.explored,
   });
 
   @override
@@ -56,6 +68,14 @@ class _GameMapState extends State<GameMap> {
   late Offset _lastPanPosition;
   late Position _mapPosition;
   double _scale = 1.0;
+
+  /// How far the player can zoom out and in.
+  static const double minScale = 0.1;
+  static const double maxScale = 2.5;
+
+  /// Below this the terrain is painted as one picture instead of one widget
+  /// per tile (thousands of tiles are on screen).
+  static const double simpleTerrainBelow = 0.3;
   
   @override
   void initState() {
@@ -65,6 +85,7 @@ class _GameMapState extends State<GameMap> {
     // Register jumpToPosition method with the controller
     if (widget.controller != null) {
       widget.controller!.jumpToPosition = jumpToPosition;
+      widget.controller!.setZoom = (z) => setState(() => _scale = z.clamp(minScale, maxScale));
     }
   }
   
@@ -78,6 +99,7 @@ class _GameMapState extends State<GameMap> {
     // Update controller if it changed
     if (widget.controller != oldWidget.controller && widget.controller != null) {
       widget.controller!.jumpToPosition = jumpToPosition;
+      widget.controller!.setZoom = (z) => setState(() => _scale = z.clamp(minScale, maxScale));
     }
   }
 
@@ -96,7 +118,7 @@ class _GameMapState extends State<GameMap> {
         setState(() {
           // Handle zooming (sanfteres Verhalten)
           if (details.scale != 1.0) {
-            final newScale = (_scale * details.scale).clamp(0.5, 2.5);
+            final newScale = (_scale * details.scale).clamp(minScale, maxScale);
             // Verhindern von zu schnellen Zoom-Änderungen
             _scale = newScale;
           }
@@ -118,8 +140,11 @@ class _GameMapState extends State<GameMap> {
           Container(color: Colors.black),
           
           // Render the visible tiles
-          ..._renderVisibleTiles(screenSize),
+          if (_scale < simpleTerrainBelow) _renderSimpleTerrain(screenSize) else ..._renderVisibleTiles(screenSize),
           
+          // Sea mines lie on the water below everything else
+          ..._renderMines(),
+
           // Render buildings first (will appear below units)
           ..._renderBuildings(),
           
@@ -143,6 +168,25 @@ class _GameMapState extends State<GameMap> {
             ),
           ),
           
+          // Zoom buttons on the left edge of the map
+          Positioned(
+            left: 10,
+            top: 0,
+            bottom: 0,
+            child: Center(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  _zoomButton(Icons.add, 'Zoom in', 1.25),
+                  const SizedBox(height: 8),
+                  _zoomButton(Icons.remove, 'Zoom out', 0.8),
+                ],
+              ),
+            ),
+          ),
+
+          if (widget.explored != null) _renderMiniMap(screenSize),
+
           // Grid overlay for debugging
           // _buildGridOverlay(screenSize),
         ],
@@ -150,6 +194,84 @@ class _GameMapState extends State<GameMap> {
     );
   }
   
+  /// Far away: the whole terrain in one picture, tapping still selects a tile.
+  Widget _renderSimpleTerrain(Size screenSize) {
+    final size = tileSize * _scale;
+    final columns = (screenSize.width / size).ceil() + 2;
+    final rows = (screenSize.height / size).ceil() + 2;
+    widget.map.ensureAreaExists(
+        _mapPosition.x - columns ~/ 2 - 1, _mapPosition.y - rows ~/ 2 - 1,
+        _mapPosition.x + columns ~/ 2 + 1, _mapPosition.y + rows ~/ 2 + 1);
+    return Positioned.fill(
+      child: GestureDetector(
+        onTapUp: (d) {
+          final x = _mapPosition.x + ((d.localPosition.dx - screenSize.width / 2) / size).round();
+          final y = _mapPosition.y + ((d.localPosition.dy - screenSize.height / 2) / size).round();
+          widget.onTileTap(Position(x: x, y: y));
+        },
+        child: CustomPaint(
+          painter: _TerrainPainter(
+            map: widget.map,
+            center: _mapPosition,
+            tileSize: size,
+            selected: widget.selectedTilePosition,
+            moves: widget.validMovePositions,
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _renderMiniMap(Size screen) {
+    final size = tileSize * _scale;
+    return Positioned(
+      left: 8,
+      top: 8,
+      child: MiniMap(
+        map: widget.map,
+        explored: widget.explored!,
+        myBuildings: widget.buildings,
+        myUnits: widget.units,
+        enemyBuildings: widget.enemyBuildings ?? const [],
+        camera: _mapPosition,
+        viewTilesX: screen.width / size,
+        viewTilesY: screen.height / size,
+        onJump: (p) => setState(() => _mapPosition = p),
+      ),
+    );
+  }
+
+  List<Widget> _renderMines() {
+    final size = tileSize * _scale;
+    final screen = MediaQuery.of(context).size;
+    final centerX = screen.width / 2;
+    final centerY = screen.height / 2;
+    return [
+      for (final p in widget.mines)
+        Positioned(
+          left: centerX + (p.x - _mapPosition.x) * size - size / 2,
+          top: centerY + (p.y - _mapPosition.y) * size - size / 2,
+          width: size,
+          height: size,
+          child: IgnorePointer(
+            child: Center(child: Text('💥', style: TextStyle(fontSize: size * 0.45))),
+          ),
+        ),
+    ];
+  }
+
+  Widget _zoomButton(IconData icon, String tooltip, double factor) {
+    return Material(
+      color: Colors.black.withOpacity(0.65),
+      shape: const CircleBorder(),
+      child: IconButton(
+        tooltip: tooltip,
+        icon: Icon(icon, color: Colors.white),
+        onPressed: () => setState(() => _scale = (_scale * factor).clamp(minScale, maxScale)),
+      ),
+    );
+  }
+
   // Check if multiple selectable objects exist at a position
   List<Map<String, dynamic>> _getSelectableObjectsAt(Position position) {
     final objects = <Map<String, dynamic>>[];
@@ -318,8 +440,10 @@ class _GameMapState extends State<GameMap> {
     
     final visibleUnits = <Widget>[];
     
-    // Rendere Spielereinheiten
-    for (final unit in widget.units) {
+    // Aircraft are drawn last and a little aside, so they never hide the
+    // ground unit or ship beneath them.
+    final ordered = [...widget.units]..sort((a, b) => (a.isAir ? 1 : 0).compareTo(b.isAir ? 1 : 0));
+    for (final unit in ordered) {
       // Calculate screen position
       final screenX = centerX + 
           (unit.position.x - _mapPosition.x) * effectiveTileSize;
@@ -331,10 +455,18 @@ class _GameMapState extends State<GameMap> {
       
       visibleUnits.add(
         Positioned(
-          left: screenX - effectiveTileSize / 2,
-          top: screenY - effectiveTileSize / 2,
+          left: screenX - effectiveTileSize / 2 + (unit.isAir ? effectiveTileSize * 0.2 : 0),
+          top: screenY - effectiveTileSize / 2 - (unit.isAir ? effectiveTileSize * 0.2 : 0),
           child: GestureDetector(
             onTap: () {
+              // A selected land unit next to my boat boards it instead of
+              // selecting the boat.
+              if (widget.selectedUnitId != null &&
+                  widget.selectedUnitId != unit.id &&
+                  widget.validMovePositions.contains(unit.position)) {
+                widget.onTileTap(unit.position);
+                return;
+              }
               // Always check for multiple objects at this position first
               final objectsAtPosition = _getSelectableObjectsAt(unit.position);
               if (objectsAtPosition.length > 1) {
@@ -366,8 +498,8 @@ class _GameMapState extends State<GameMap> {
         
         visibleUnits.add(
           Positioned(
-            left: screenX - effectiveTileSize / 2,
-            top: screenY - effectiveTileSize / 2,
+            left: screenX - effectiveTileSize / 2 + (enemyUnit.isAir ? effectiveTileSize * 0.2 : 0),
+            top: screenY - effectiveTileSize / 2 - (enemyUnit.isAir ? effectiveTileSize * 0.2 : 0),
             child: GestureDetector(
               onTap: () {
                 // Klick auf eine feindliche Einheit wählt die Kachel aus
@@ -588,4 +720,69 @@ class GridPainter extends CustomPainter {
   bool shouldRepaint(covariant CustomPainter oldDelegate) {
     return true;
   }
+}
+
+/// The terrain of the visible tiles as coloured squares.
+class _TerrainPainter extends CustomPainter {
+  final TileMap map;
+  final Position center;
+  final double tileSize;
+  final Position? selected;
+  final List<Position> moves;
+
+  _TerrainPainter({
+    required this.map,
+    required this.center,
+    required this.tileSize,
+    required this.selected,
+    required this.moves,
+  });
+
+  static const _colors = {
+    TileType.grass: Color(0xFF81C784),
+    TileType.forest: Color(0xFF2E7D32),
+    TileType.water: Color(0xFF42A5F5),
+    TileType.mountain: Color(0xFF757575),
+  };
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint();
+    final columns = (size.width / tileSize).ceil() + 2;
+    final rows = (size.height / tileSize).ceil() + 2;
+    for (var dy = -rows ~/ 2; dy <= rows ~/ 2; dy++) {
+      for (var dx = -columns ~/ 2; dx <= columns ~/ 2; dx++) {
+        final p = Position(x: center.x + dx, y: center.y + dy);
+        paint.color = _colors[map.getTile(p).type] ?? Colors.black;
+        final rect = Rect.fromLTWH(
+          size.width / 2 + dx * tileSize - tileSize / 2,
+          size.height / 2 + dy * tileSize - tileSize / 2,
+          tileSize + 0.5,
+          tileSize + 0.5,
+        );
+        canvas.drawRect(rect, paint);
+      }
+    }
+    final mark = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.5;
+    for (final p in moves) {
+      mark.color = Colors.greenAccent;
+      canvas.drawRect(_rectOf(p, size), mark);
+    }
+    if (selected != null) {
+      mark.color = Colors.yellow;
+      canvas.drawRect(_rectOf(selected!, size), mark);
+    }
+  }
+
+  Rect _rectOf(Position p, Size size) => Rect.fromLTWH(
+        size.width / 2 + (p.x - center.x) * tileSize - tileSize / 2,
+        size.height / 2 + (p.y - center.y) * tileSize - tileSize / 2,
+        tileSize,
+        tileSize,
+      );
+
+  @override
+  bool shouldRepaint(covariant _TerrainPainter old) => true;
 }

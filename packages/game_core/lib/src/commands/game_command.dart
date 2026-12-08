@@ -1,5 +1,7 @@
 import '../models/buildings/building.dart';
+import '../models/game/diplomacy.dart';
 import '../models/map/position.dart';
+import '../models/resource/resource.dart';
 import '../models/units/unit.dart';
 
 /// Something a player wants to do. Commands are plain data: the UI, the REST
@@ -83,4 +85,93 @@ class Attack extends GameCommand {
   const Attack(super.playerId, this.unitId, this.target);
   @override
   String get type => 'attack';
+}
+
+/// A university starts researching [techId].
+class StartResearch extends GameCommand {
+  final String universityId;
+  final String techId;
+  const StartResearch(super.playerId, this.universityId, this.techId);
+  @override
+  String get type => 'startResearch';
+}
+
+/// Exchanges [amount] of [from] for [to] at a market (2:1).
+class Exchange extends GameCommand {
+  final String marketId;
+  final ResourceType from;
+  final ResourceType to;
+  final int amount;
+  const Exchange(super.playerId, this.marketId, this.from, this.to, this.amount);
+  @override
+  String get type => 'exchange';
+}
+
+/// A land unit steps on board a boat next to it.
+class Embark extends GameCommand {
+  final String unitId;
+  final String boatId;
+  const Embark(super.playerId, this.unitId, this.boatId);
+  @override
+  String get type => 'embark';
+}
+
+/// A passenger steps off a boat onto the land tile at [target].
+class Disembark extends GameCommand {
+  final String unitId;
+  final Position target;
+  const Disembark(super.playerId, this.unitId, this.target);
+  @override
+  String get type => 'disembark';
+}
+
+/// A minelayer lays a mine on the water tile it is on.
+class LayMine extends GameCommand {
+  final String unitId;
+  const LayMine(super.playerId, this.unitId);
+  @override
+  String get type => 'layMine';
+}
+
+/// A minelayer (sea barrier) or an architect (dam) builds on the water tile [target].
+class BuildOnWater extends GameCommand {
+  final String unitId;
+  final BuildingType buildingType;
+  final Position target;
+  const BuildOnWater(super.playerId, this.unitId, this.buildingType, this.target);
+  @override
+  String get type => 'buildOnWater';
+}
+
+/// [playerId] declares war on [other].
+class DeclareWar extends GameCommand {
+  final String other;
+  const DeclareWar(super.playerId, this.other);
+  @override
+  String get type => 'declareWar';
+}
+
+/// [playerId] offers [other] peace (when at war), a pact or an alliance.
+class Propose extends GameCommand {
+  final String other;
+  final ProposalKind kind;
+  const Propose(super.playerId, this.other, this.kind);
+  @override
+  String get type => 'propose';
+}
+
+/// [playerId] answers the proposal that [from] made.
+class Respond extends GameCommand {
+  final String from;
+  final bool accept;
+  const Respond(super.playerId, this.from, this.accept);
+  @override
+  String get type => 'respond';
+}
+
+/// [playerId] leaves its alliance (peace with the allies, not war).
+class LeaveAlliance extends GameCommand {
+  const LeaveAlliance(super.playerId);
+  @override
+  String get type => 'leaveAlliance';
 }

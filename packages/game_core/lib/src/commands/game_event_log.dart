@@ -11,6 +11,9 @@ class GameEventLog {
 
   static bool enabled = false;
 
+  /// Whether every entry is also printed (tools turn this off and read [entries]).
+  static bool echo = true;
+
   /// Moves are the bulk of the lines; turn this off to keep only the rest.
   static bool includeMoves = true;
 
@@ -58,6 +61,8 @@ class GameEventLog {
         out.add('  DESTROYED ${b.type.name} ${_p(b.position)} of ${b.ownerID} by $actor');
       } else if (now.ownerID != b.ownerID) {
         out.add('  CAPTURED ${b.type.name} ${_p(b.position)} ${b.ownerID} -> ${now.ownerID}');
+      } else if (now.currentHealth < b.currentHealth) {
+        out.add('  DAMAGED ${b.type.name} ${_p(b.position)} of ${b.ownerID}: ${b.currentHealth} -> ${now.currentHealth}');
       }
     }
     final afterUnits = {for (final u in after.units) u.id: u};
@@ -78,7 +83,7 @@ class GameEventLog {
       entries.add(text);
       if (entries.length > _maxEntries) entries.removeAt(0);
       // ignore: avoid_print
-      print(text);
+      if (echo) print(text);
     }
   }
 }

@@ -1,12 +1,18 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../services/game/game_state_notifier.dart' show gameMapControllerProvider;
+import '../widgets/mini_map.dart';
+import '../widgets/new_game_dialog.dart';
 import '../widgets/unified_action_panel.dart';
 import '../widgets/game_map.dart';
 import '../widgets/resource_panel.dart';
 import '../widgets/turn_info_panel.dart';
 import '../widgets/save_load_dialog.dart';
+import 'diplomacy_screen.dart';
+import 'research_screen.dart';
 import '../services/save_game_service.dart';
+import '../services/settings_service.dart';
 import 'package:game_core/game_core.dart';
 
 class GameScreen extends ConsumerStatefulWidget {
@@ -19,6 +25,18 @@ class GameScreen extends ConsumerStatefulWidget {
 class _GameScreenState extends ConsumerState<GameScreen> {
   // Create a controller
   final GameMapController _gameMapController = GameMapController();
+
+  /// What the player has seen (for the mini map).
+  final ExploredArea _explored = ExploredArea();
+
+  /// The recording of the game being played (new and loaded games start one).
+  GameRecorder? _recorder;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    SaveGameService.exploredToSave = _explored;
+  }
   
   @override
   void initState() {
@@ -29,9 +47,51 @@ class _GameScreenState extends ConsumerState<GameScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       ref.read(gameMapControllerProvider.notifier).state = _gameMapController;
       
-      // Stelle sicher, dass das Spiel initialisiert ist und ein Spieler existiert
-      ref.read(gameScreenMigrationHelperProvider).ensureGameInitialized();
+      // Without a running game, ask how the new one should be.
+      if (ref.read(gameControllerProvider).getAllPlayerIds().isEmpty) {
+        _newGame(cancellable: false);
+      }
     });
+  }
+
+  /// Remembers what the current player has seen. A new game, a loaded game or
+  /// another player starts the picture again.
+  void _trackExplored(GameState? before, GameState next) {
+    final fresh = SaveGameService.pendingExplored != null ||
+        before == null ||
+        next.turn < before.turn ||
+        next.currentPlayerId != before.currentPlayerId ||
+        next.playerManager.playerIds.length != before.playerManager.playerIds.length;
+    final restart = before == null ||
+        next.turn < before.turn ||
+        next.playerManager.playerIds.length != before.playerManager.playerIds.length ||
+        SaveGameService.pendingExplored != null;
+    if (restart && !next.isGameOver) {
+      _recorder?.stop();
+      _recorder = GameRecorder.start(next, notes: {'source': 'app', 'rulesVersion': rulesVersion});
+    }
+    if (fresh) {
+      _explored.clear();
+      // A loaded game brings what it had seen.
+      final saved = SaveGameService.pendingExplored;
+      SaveGameService.pendingExplored = null;
+      if (saved != null) _explored.restore(saved);
+    }
+    _explored.see(next, next.currentPlayerId);
+  }
+
+  /// Asks for opponents, map size and start distance, then starts the game.
+  Future<void> _newGame({bool cancellable = true}) async {
+    final saved = await SettingsService.loadGameSetup();
+    if (!mounted) return;
+    final setup = await NewGameDialog.show(context, saved, cancellable: cancellable);
+    if (setup == null || !mounted) return;
+    await SettingsService.saveGameSetup(setup);
+    ref.read(initGameForGuiServiceProvider).initSinglePlayerGame(setup: setup);
+    final state = ref.read(gameStateProvider);
+    final mine = state.units.where((u) => u.ownerID == state.currentPlayerId).firstOrNull;
+    _gameMapController.setZoom?.call(setup.mapSize.initialZoom);
+    if (mine != null) _gameMapController.jumpToPosition?.call(mine.position);
   }
   
   @override
@@ -41,6 +101,85 @@ class _GameScreenState extends ConsumerState<GameScreen> {
     super.dispose();
   }
 
+  // A message when one of my researches has finished
+  void _announceFinishedResearch(GameState before, GameState after) {
+    // Research finishes when a round ends. Loading or starting a game also
+    // changes the research, but that is not news.
+    if (after.turn != before.turn + 1) return;
+    final me = after.currentPlayerId;
+    final done = after
+        .researchOf(me)
+        .completed
+        .difference(before.researchOf(me).completed);
+    for (final id in done) {
+      final tech = TechTree.standard.byId(id);
+      if (tech == null) continue;
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(
+          duration: const Duration(seconds: 6),
+          backgroundColor: Colors.green.shade700,
+          content: Text('🎓 Research complete: ${tech.name}. ${tech.description}'),
+          action: SnackBarAction(
+            label: 'TREE',
+            textColor: Colors.white,
+            onPressed: _showResearchDialog,
+          ),
+        ));
+    }
+  }
+
+  // The research tree screen
+  void _showResearchDialog() {
+    Navigator.of(context).push(
+      MaterialPageRoute(fullscreenDialog: true, builder: (_) => const ResearchScreen()),
+    );
+  }
+
+  /// The recording of this game: how much there is, saved in the browser's
+  /// storage or copied to the clipboard (to keep as a file).
+  void _showRecordingDialog() {
+    final recorder = _recorder;
+    if (recorder == null) return;
+    final text = recorder.toText();
+    final kb = (text.length / 1024).round();
+    showDialog(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Recording'),
+        content: Text(
+          'Every command of this game so far is recorded (${recorder.lines.length - 1} entries, $kb KB, '
+          'rules version $rulesVersion). A recording can be played again exactly and is data for training.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () async {
+              await Clipboard.setData(ClipboardData(text: text));
+              if (dialogContext.mounted) Navigator.pop(dialogContext);
+              if (mounted) {
+                ScaffoldMessenger.of(context)
+                    .showSnackBar(const SnackBar(content: Text('Recording copied to the clipboard')));
+              }
+            },
+            child: const Text('Copy'),
+          ),
+          FilledButton(
+            onPressed: () async {
+              final ok = await SaveGameService.saveRecording(text);
+              if (dialogContext.mounted) Navigator.pop(dialogContext);
+              if (mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                    content: Text(ok ? 'Recording saved' : 'Too large to save here; use Copy')));
+              }
+            },
+            child: const Text('Save'),
+          ),
+          TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Close')),
+        ],
+      ),
+    );
+  }
+
   // Pick how strong the AI opponents play
   void _showDifficultyDialog() {
     final controller = ref.read(gameControllerProvider);
@@ -48,23 +187,41 @@ class _GameScreenState extends ConsumerState<GameScreen> {
     showDialog(
       context: context,
       builder: (dialogContext) => SimpleDialog(
-        title: const Text('AI Difficulty'),
+        title: const Text('AI Difficulty (all opponents)'),
         children: [
-          for (final name in const ['easy', 'normal', 'hard'])
+          for (final level in AiDifficulty.values)
             SimpleDialogOption(
-              onPressed: () {
-                controller.setAiDifficulty(name);
-                Navigator.pop(dialogContext);
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(content: Text('AI difficulty: $name')),
-                );
-              },
-              child: Row(
-                children: [
-                  Icon(name == current ? Icons.radio_button_checked : Icons.radio_button_off),
-                  const SizedBox(width: 8),
-                  Text(name[0].toUpperCase() + name.substring(1)),
-                ],
+              onPressed: level.available
+                  ? () {
+                      controller.setAiDifficulty(level.name);
+                      SettingsService.saveAiDifficulty(level.name);
+                      Navigator.pop(dialogContext);
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(content: Text('AI difficulty: ${level.label}')),
+                      );
+                    }
+                  : null,
+              child: Opacity(
+                opacity: level.available ? 1 : 0.45,
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Icon(level.name == current
+                        ? Icons.radio_button_checked
+                        : Icons.radio_button_off),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(level.label),
+                          Text(level.description,
+                              style: const TextStyle(fontSize: 12, color: Colors.grey)),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
         ],
@@ -117,15 +274,16 @@ class _GameScreenState extends ConsumerState<GameScreen> {
 
   // Shown once when the game ends: victory, defeat or draw.
   void _showGameOver(GameState state) {
-    final winner = state.winnerId;
-    final humanWon = winner != null && state.playerManager.isHumanPlayer(winner);
-    final title = humanWon ? 'Victory!' : (winner == null ? 'Game over' : 'Defeat');
-    final winnerName =
-        winner == null ? null : state.playerManager.getPlayer(winner)?.name;
+    final winners = state.winnerIds;
+    final humanWon = winners.any(state.playerManager.isHumanPlayer);
+    final title = humanWon ? 'Victory!' : (winners.isEmpty ? 'Game over' : 'Defeat');
+    final winnerNames = winners.map((id) => state.playerManager.getPlayer(id)?.name ?? id).join(' and ');
     final text = humanWon
-        ? 'All opponents are eliminated. You win after ${state.turn - 1} turns.'
-        : (winnerName != null
-            ? '$winnerName has taken over. You have no city and no settler left.'
+        ? (winners.length > 1
+            ? 'Your alliance is the last one standing. You win together after ${state.turn - 1} turns.'
+            : 'All opponents are eliminated. You win after ${state.turn - 1} turns.')
+        : (winners.isNotEmpty
+            ? '$winnerNames ${winners.length > 1 ? 'have' : 'has'} taken over. You have no city and no settler left.'
             : 'No human player is left in the game.');
     showDialog(
       context: context,
@@ -141,7 +299,7 @@ class _GameScreenState extends ConsumerState<GameScreen> {
           FilledButton(
             onPressed: () {
               Navigator.of(dialogContext).pop();
-              ref.read(initGameForGuiServiceProvider).initSinglePlayerGame();
+              _newGame();
             },
             child: const Text('New game'),
           ),
@@ -159,6 +317,8 @@ class _GameScreenState extends ConsumerState<GameScreen> {
       if (next.isGameOver && !(previous?.isGameOver ?? false)) {
         _showGameOver(next);
       }
+      if (previous != null) _announceFinishedResearch(previous, next);
+      _trackExplored(previous, next);
     });
     
     return Scaffold(
@@ -233,11 +393,34 @@ class _GameScreenState extends ConsumerState<GameScreen> {
                       case 'ai_difficulty':
                         _showDifficultyDialog();
                         break;
+                      case 'new_game':
+                        _newGame();
+                        break;
+                      case 'research':
+                        _showResearchDialog();
+                        break;
+                      case 'recording':
+                        _showRecordingDialog();
+                        break;
+                      case 'diplomacy':
+                        Navigator.of(context).push(MaterialPageRoute(
+                            fullscreenDialog: true, builder: (_) => const DiplomacyScreen()));
+                        break;
                     }
                   },
                   itemBuilder: (context) {
                     // Wir brauchen gameState hier eigentlich nicht mehr, da wir immer im Mehrspielermodus sind
                     return [
+                      const PopupMenuItem(
+                        value: 'new_game',
+                        child: Row(
+                          children: [
+                            Icon(Icons.add_circle_outline),
+                            SizedBox(width: 8),
+                            Text('New Game'),
+                          ],
+                        ),
+                      ),
                       const PopupMenuItem(
                         value: 'save',
                         child: Row(
@@ -302,6 +485,36 @@ class _GameScreenState extends ConsumerState<GameScreen> {
                         ),
                       ),
                       const PopupMenuItem(
+                        value: 'recording',
+                        child: Row(
+                          children: [
+                            Icon(Icons.fiber_manual_record),
+                            SizedBox(width: 8),
+                            Text('Recording'),
+                          ],
+                        ),
+                      ),
+                      const PopupMenuItem(
+                        value: 'diplomacy',
+                        child: Row(
+                          children: [
+                            Icon(Icons.handshake),
+                            SizedBox(width: 8),
+                            Text('Diplomacy'),
+                          ],
+                        ),
+                      ),
+                      const PopupMenuItem(
+                        value: 'research',
+                        child: Row(
+                          children: [
+                            Icon(Icons.school),
+                            SizedBox(width: 8),
+                            Text('Research'),
+                          ],
+                        ),
+                      ),
+                      const PopupMenuItem(
                         value: 'ai_difficulty',
                         child: Row(
                           children: [
@@ -331,6 +544,8 @@ class _GameScreenState extends ConsumerState<GameScreen> {
                     resources: gameState.getPlayerResources(gameState.currentPlayerId),
                     playerName: gameState.playerManager.getPlayer(gameState.currentPlayerId)?.name,
                     playerId: gameState.currentPlayerId,
+                    foodIncome: UpkeepRules.foodIncome(gameState, gameState.currentPlayerId),
+                    foodUpkeep: UpkeepRules.upkeepOf(gameState, gameState.currentPlayerId),
                   ),
                 ),
               ],
@@ -347,6 +562,7 @@ class _GameScreenState extends ConsumerState<GameScreen> {
                     units: gameState.units.where((u) => u.ownerID == gameState.currentPlayerId).toList(),
                     buildings: gameState.buildings.where((b) => b.ownerID == gameState.currentPlayerId).toList(),
                     cameraPosition: gameState.cameraPosition,
+                    explored: _explored,
                     selectedUnitId: selection.selectedUnitId,
                     selectedBuildingId: selection.selectedBuildingId,
                     selectedTilePosition: selection.selectedTilePosition,
@@ -354,6 +570,11 @@ class _GameScreenState extends ConsumerState<GameScreen> {
                     validMovePositions: selection.selectedUnit != null
                         ? MovementRules.validMoves(gameState, selection.selectedUnit!)
                         : [],
+                    mines: gameState
+                        .visibleMines(gameState.currentPlayerId)
+                        .keys
+                        .map(GameState.mineKeyPosition)
+                        .toList(),
                     onTileTap: (position) {
                       ref.read(gameControllerProvider).selectTile(position);
                     },
@@ -443,6 +664,18 @@ class _GameScreenState extends ConsumerState<GameScreen> {
               },
               onUpgradeBuilding: () {
                 ref.read(gameControllerProvider).upgradeBuilding();
+              },
+              onBuildSpecial: (type) {
+                ref.read(gameControllerProvider).buildSelected(type);
+              },
+              onLayMine: () => ref.read(gameControllerProvider).layMine(),
+              onBuildOnWater: (type, target) =>
+                  ref.read(gameControllerProvider).buildOnWater(type, target),
+              onExchange: (marketId, from, to, amount) {
+                ref.read(gameControllerProvider).exchange(marketId, from, to, amount);
+              },
+              onStartResearch: (techId) {
+                ref.read(gameControllerProvider).startResearch(techId);
               },
               onRepairWall: () {
                 ref.read(gameControllerProvider).repairWall();

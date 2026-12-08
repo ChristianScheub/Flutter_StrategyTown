@@ -6,6 +6,8 @@ import '../models/map/position.dart';
 import '../models/units/unit.dart';
 import '../services/score_service.dart';
 import 'action_result.dart';
+import 'diplomacy_rules.dart';
+import 'research_rules.dart';
 import 'rule_helpers.dart';
 
 /// Attacks between players. Targets are units and buildings of anyone else.
@@ -14,12 +16,41 @@ class CombatRules {
 
   static Unit? hostileUnitAt(GameState state, String playerId, Position pos) => state
       .units
-      .where((u) => u.position == pos && u.ownerID != playerId)
+      .where((u) =>
+          u.position == pos &&
+          DiplomacyRules.atWar(state, playerId, u.ownerID) &&
+          !state.isEmbarked(u.id))
+      .firstOrNull;
+
+  /// The hostile unit [attacker] would hit on [pos]: it must be allowed to
+  /// (aircraft only by anti-air units), and fighters pick aircraft first.
+  static Unit? targetAt(GameState state, Unit attacker, Position pos) {
+    final candidates = state.units
+        .where((u) =>
+            u.position == pos &&
+            DiplomacyRules.atWar(state, attacker.ownerID, u.ownerID) &&
+            !state.isEmbarked(u.id) &&
+            CombatSystem.canHit(attacker, u))
+        .toList();
+    if (candidates.isEmpty) return null;
+    candidates.sort((a, b) =>
+        (b.isAir ? 1 : 0).compareTo(a.isAir ? 1 : 0));
+    return candidates.first;
+  }
+
+  /// The hostile unit that stops [mover] from entering [pos]: only units in
+  /// the same layer (air or surface) block.
+  static Unit? blockingUnitAt(GameState state, Unit mover, Position pos) => state.units
+      .where((u) =>
+          u.position == pos &&
+          DiplomacyRules.atWar(state, mover.ownerID, u.ownerID) &&
+          !state.isEmbarked(u.id) &&
+          u.isAir == mover.isAir)
       .firstOrNull;
 
   static Building? hostileBuildingAt(GameState state, String playerId, Position pos) =>
       state.buildings
-          .where((b) => b.position == pos && b.ownerID != playerId)
+          .where((b) => b.position == pos && DiplomacyRules.atWar(state, playerId, b.ownerID))
           .firstOrNull;
 
   /// Whether [attacker] could attack [target] right now.
@@ -27,9 +58,10 @@ class CombatRules {
     final cap = attacker.combatCapability;
     if (cap == null || !attacker.canAct) return false;
     if (!cap.canAttackAt(attacker.position, target)) return false;
-    if (hostileUnitAt(state, attacker.ownerID, target) != null) return true;
+    if (targetAt(state, attacker, target) != null) return true;
     final building = hostileBuildingAt(state, attacker.ownerID, target);
-    return building != null && (building is Wall || !_isRanged(attacker));
+    return building != null &&
+        (building is Wall || attacker.isSiege || (attacker.canCapture && !_isRanged(attacker)));
   }
 
   /// Units that fight from a distance (archers) cannot capture buildings, so
@@ -53,23 +85,44 @@ class CombatRules {
     }
 
     GameState next;
-    final defender = hostileUnitAt(state, playerId, target);
+    final defender = targetAt(state, unit, target);
     if (defender != null) {
       next = CombatSystem.performAttack(state, unit, defender);
     } else {
       final building = hostileBuildingAt(state, playerId, target);
       if (building == null) return ActionResult.fail(state, ActionError.nothingToAttack);
-      if (building is! Wall && _isRanged(unit)) {
+      if (building is! Wall && !unit.isSiege && (_isRanged(unit) || !unit.canCapture)) {
         return ActionResult.fail(state, ActionError.cannotCaptureAtRange);
       }
-      next = building is Wall
-          ? _damageWall(state, unit, building)
-          : captureBuilding(state, building, playerId);
+      next = unit.isSiege
+          ? _ramBuilding(state, unit, building)
+          : building is Wall
+              ? _damageWall(state, unit, building)
+              : captureBuilding(state, building, playerId);
     }
     final spent = next.units
         .map((u) => u.id == unit.id ? u.copyWith(actionsLeft: 0) : u)
         .toList();
     return ActionResult.ok(next.copyWith(units: spent));
+  }
+
+  /// A battering ram wrecks buildings. A city centre is damaged but never
+  /// destroyed (it must be captured), everything else is destroyed at 0 health.
+  static GameState _ramBuilding(GameState state, Unit ram, Building building) {
+    final bonus = 1 + ResearchRules.attackBonus(state, ram.ownerID, ram.type);
+    final multiplier = ram.spec.buildingDamage;
+    final damage = (ram.combatCapability!.attackValue * multiplier * bonus).round();
+    var health = building.currentHealth - damage;
+    if (building.type == BuildingType.cityCenter) {
+      if (health < 1) health = 1;
+    } else if (health <= 0) {
+      return state.withoutBuilding(building);
+    }
+    return state.copyWith(
+      buildings: state.buildings
+          .map((b) => b.id == building.id ? b.copyWith(currentHealth: health) : b)
+          .toList(),
+    );
   }
 
   static GameState _damageWall(GameState state, Unit attacker, Wall wall) {

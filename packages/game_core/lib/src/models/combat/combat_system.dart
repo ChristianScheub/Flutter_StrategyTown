@@ -1,6 +1,8 @@
 import '../units/civilian/unit_base_classes.dart';
 import '../units/unit.dart';
 import '../game/game_state.dart';
+import '../../rules/diplomacy_rules.dart';
+import '../../rules/research_rules.dart';
 import '../../services/score_service.dart';
 
 /// Unit-versus-unit combat. Owner-agnostic: the defender is simply a unit in
@@ -9,14 +11,22 @@ class CombatSystem {
   /// Resolves one attack of [attacker] on [defender] and returns the new state.
   /// [attacker] may be a virtual unit (e.g. a tower) that is not in the state.
   static GameState performAttack(GameState state, Unit attacker, Unit defender) {
-    if (!_canAttack(attacker, defender)) return state;
+    if (!_canAttack(state, attacker, defender)) return state;
 
     final isTower = attacker.type == UnitType.virtualTower;
-    final killedBy = attacker.ownerID;
+    final raw = attacker.combatCapability!.calculateDamage(defender);
+    // Research: attackers hit harder, defenders take less. The table says
+    // which kinds of target a unit is especially good (or bad) against.
+    final attack = 1 + ResearchRules.attackBonus(state, attacker.ownerID, attacker.type);
+    final defence = 1 + ResearchRules.defenceBonus(state, defender.ownerID, defender.type);
+    final kind = attacker.spec.strongAgainst[defender.spec.domain] ?? 1.0;
+    final damage = (raw * attack * kind / defence).round().clamp(1, 999);
+    return damageUnit(state, defender, damage, attacker.ownerID, isTower: isTower);
+  }
 
-    // Every unit has hit points: fighters through their combat capability,
-    // civilians (settler, farmer, lumberjack, miner, architect) directly.
-    final damage = attacker.combatCapability!.calculateDamage(defender);
+  /// [defender] takes [damage]; it is removed (and [killedBy] scores) at 0.
+  static GameState damageUnit(GameState state, Unit defender, int damage, String killedBy,
+      {bool isTower = true}) {
     final remaining = defender.currentHealth - damage;
     final canTakeDamage = defender.combatCapability != null || defender is CivilianUnit;
 
@@ -37,9 +47,15 @@ class CombatSystem {
     );
   }
 
-  static bool _canAttack(Unit attacker, Unit defender) {
+  /// Whether the table lets [attacker] hit [defender]: aircraft can only be
+  /// hit by units that can shoot at the sky.
+  static bool canHit(Unit attacker, Unit defender) =>
+      !defender.isAir || attacker.spec.hitsAir;
+
+  static bool _canAttack(GameState state, Unit attacker, Unit defender) {
     if (attacker.combatCapability == null) return false;
-    if (attacker.ownerID == defender.ownerID) return false;
+    if (!DiplomacyRules.atWar(state, attacker.ownerID, defender.ownerID)) return false;
+    if (!canHit(attacker, defender)) return false;
     if (!attacker.combatCapability!.canAttackAt(attacker.position, defender.position)) {
       return false;
     }

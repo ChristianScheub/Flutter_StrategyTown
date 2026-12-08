@@ -18,12 +18,16 @@ class InitGameForGuiService {
   InitGameForGuiService(this._ref);
   
   GameController get _gameController => _ref.read(gameControllerProvider);
+
+  /// Radius of the circle the start positions lie on (see [StartDistance]).
+  int _spawnRadius = StartDistance.near.radius;
   
   /// Initialisiert ein "Einzelspielerspiel" (nutzt intern trotzdem Mehrspieler-Modus)
   /// Fügt einen menschlichen Spieler und einen KI-Gegner hinzu
   bool initSinglePlayerGame({
     String humanPlayerName = "Player",
     String aiPlayerName = "Computer",
+    GameSetup setup = const GameSetup(levels: ['easy'], distance: StartDistance.near),
   }) {
     try {
       // Neues Spiel starten (im Mehrspieler-Modus)
@@ -41,20 +45,27 @@ class InitGameForGuiService {
       }
       
       // KI-Spieler hinzufügen
-      final aiAdded = _gameController.addAIPlayer(
-        aiPlayerName,
-        playerId: "ai_player_1",
-      );
-      
-      if (!aiAdded) {
-        print('Fehler: Konnte KI-Spieler nicht hinzufügen');
-        return false;
+      for (var i = 1; i <= setup.opponents; i++) {
+        final aiAdded = _gameController.addAIPlayer(
+          i == 1 ? aiPlayerName : '$aiPlayerName $i',
+          playerId: "ai_player_$i",
+        );
+        if (!aiAdded) {
+          print('Fehler: Konnte KI-Spieler nicht hinzufügen');
+          return false;
+        }
+        // Each opponent plays on its own level.
+        final level = AiDifficulty.byName(setup.levels[i - 1]);
+        if (level != null && level.available) {
+          _ref.read(gameStateProvider.notifier).setAiPlayerProfile("ai_player_$i", level.profile);
+        }
       }
       
       // Setze den menschlichen Spieler als aktuellen Player
       _gameController.switchToPlayer("human_player_1");
       
       // Alle Spieler bekommen einen Startsiedler
+      _spawnRadius = setup.distance.radius;
       _giveStartingUnitsToAllPlayers();
       
       print('Spiel erfolgreich initialisiert (Mehrspielermodus mit einem menschlichen Spieler)');
@@ -128,6 +139,7 @@ class InitGameForGuiService {
   bool initAITestGame({
     int aiPlayerCount = 2,
     String aiNamePrefix = "AI Player",
+    StartDistance distance = StartDistance.near,
   }) {
     try {
       // Neues Spiel starten
@@ -151,6 +163,7 @@ class InitGameForGuiService {
       }
       
       // ADDED: Alle Spieler bekommen einen Startsiedler
+      _spawnRadius = distance.radius;
       _giveStartingUnitsToAllPlayers();
       
       print('KI-Testspiel erfolgreich initialisiert');
@@ -220,6 +233,18 @@ class InitGameForGuiService {
 
   /// Gibt allen Spielern einen Startsiedler
   void _giveStartingUnitsToAllPlayers() {
+    _giveSettlers();
+    // AI players with a handicap start with more.
+    final notifier = _ref.read(gameStateProvider.notifier);
+    var state = _ref.read(gameStateProvider);
+    for (final p in state.playerManager.allPlayers.where((p) => p.isAI)) {
+      final handicap = notifier.aiProfileOf(p.id).handicap;
+      if (!handicap.isNone) state = AiHandicap.applyAtStart(state, p.id, handicap);
+    }
+    notifier.updateState(state);
+  }
+
+  void _giveSettlers() {
     final gameState = _ref.read(gameStateProvider);
     final notifier = _ref.read(gameStateProvider.notifier);
     
@@ -264,7 +289,7 @@ class InitGameForGuiService {
   List<Position> _generateStartPositions(int playerCount) {
     final gameState = _ref.read(gameStateProvider);
     final positions = <Position>[];
-    const baseSpacing = 10; // Mindestabstand zwischen Spielern für initiale Positionsberechnung
+    final baseSpacing = _spawnRadius; // Radius des Kreises der Startpositionen
     const maxAttempts = 100; // Erhöhte Anzahl von Versuchen
     const minPlayerDistance = 5; // Mindestabstand zwischen Spielern (Manhattan-Distanz)
     const minWalkableTiles = 4; // Mindestanzahl an begehbaren Nachbarkacheln
@@ -348,8 +373,9 @@ class InitGameForGuiService {
         print('Keine gültige Startposition für Spieler $i gefunden, suche Notlösung...');
         
         // Suche in einem größeren Bereich der Map
-        for (int y = -50; y <= 50 && !foundValid; y += 5) {
-          for (int x = -50; x <= 50 && !foundValid; x += 5) {
+        final reach = baseSpacing + 40;
+        for (int y = -reach; y <= reach && !foundValid; y += 5) {
+          for (int x = -reach; x <= reach && !foundValid; x += 5) {
             final testPosition = Position(x: x, y: y);
             
             if (!gameState.map.isValidPosition(testPosition)) continue;
