@@ -40,7 +40,15 @@ class CommandHandlers {
 
   /// GET /api/v1/state - the full game state as JSON.
   Response getState(Request request) =>
-      _json(200, {'ok': true, 'state': _controller.currentGameState.toJson()});
+      _json(200, {
+        'ok': true,
+        'status': {
+          'gameOver': _controller.currentGameState.isGameOver,
+          'winner': _controller.currentGameState.winnerId,
+          'activePlayers': _controller.currentGameState.activePlayerIds,
+        },
+        'state': _controller.currentGameState.toJson(),
+      });
 
   Response _error(int status, String code, String message) =>
       _json(status, {'ok': false, 'error': code, 'message': message});

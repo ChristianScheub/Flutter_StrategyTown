@@ -21,9 +21,10 @@ class TurnService extends BaseGameService {
   void reset() => _orchestrator.reset();
 
   void nextTurn() {
+    if (state.isGameOver) return;
     var next = _orchestrator.runAiPlayers(state);
     next = _processTowerAttacks(next);
-    next = next.nextTurn();
+    next = next.nextTurn().withoutEliminatedAssets();
     updateState(next);
     setSelection(Selection.none);
   }

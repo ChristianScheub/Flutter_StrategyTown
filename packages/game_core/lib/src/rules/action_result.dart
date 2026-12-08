@@ -19,6 +19,8 @@ enum ActionError {
   nothingToAttack,
   occupied,
   noPath,
+  gameOver,
+  eliminated,
 }
 
 /// Outcome of applying a rule to a [GameState].

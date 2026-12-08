@@ -101,25 +101,32 @@ class EconomyModule {
       };
 
   Position? _findSite(Unit unit, BuildingType type, AiView v, MapScan scan) {
-    final city = v.nearestCity(unit.position) ?? v.myCities.firstOrNull;
-    if (city == null) return null;
+    if (v.myCities.isEmpty) return null;
     final taken = mem.buildSites.values.toSet();
-
     bool free(Tile t) => !taken.contains(t.position) && !scan.hostileUnitAt(t.position, s.playerId);
 
-    switch (type) {
-      case BuildingType.farm:
-        return scan.nearestReachable(unit, city.position, 9,
-            (t) => t.canBuildFarm() && t.resourceType == null && free(t),
-            minRadius: 2);
-      case BuildingType.lumberCamp:
-        return scan.nearestReachable(unit, city.position, 14, (t) => t.canBuildLumberCamp() && free(t));
-      default:
-        final preferred = v.scarceMineral;
-        return scan.nearestReachable(unit, city.position, 14,
-                (t) => t.canBuildMine() && t.resourceType == preferred && free(t)) ??
-            scan.nearestReachable(unit, city.position, 14, (t) => t.canBuildMine() && free(t));
+    // Try the city that has the least of this building first, then the others,
+    // so every city grows instead of only the capital.
+    for (final city in v.citiesNeedingGrowth(unit.position, type: type)) {
+      final Position? site;
+      switch (type) {
+        case BuildingType.farm:
+          site = scan.nearestReachable(unit, city.position, 9,
+              (t) => t.canBuildFarm() && t.resourceType == null && free(t),
+              minRadius: 2);
+        case BuildingType.lumberCamp:
+          site = scan.nearestReachable(
+              unit, city.position, 14, (t) => t.canBuildLumberCamp() && free(t));
+        default:
+          final preferred = v.scarceMineral;
+          site = scan.nearestReachable(unit, city.position, 14,
+                  (t) => t.canBuildMine() && t.resourceType == preferred && free(t)) ??
+              scan.nearestReachable(
+                  unit, city.position, 14, (t) => t.canBuildMine() && free(t));
+      }
+      if (site != null) return site;
     }
+    return null;
   }
 
   /// Walk to the nearest suitable resource tile and harvest. Returns true if

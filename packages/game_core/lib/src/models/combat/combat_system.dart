@@ -1,3 +1,4 @@
+import '../units/civilian/unit_base_classes.dart';
 import '../units/unit.dart';
 import '../game/game_state.dart';
 import '../../services/score_service.dart';
@@ -13,29 +14,26 @@ class CombatSystem {
     final isTower = attacker.type == UnitType.virtualTower;
     final killedBy = attacker.ownerID;
 
-    // Units without combat capability (civilians) die from a single hit.
-    if (defender.combatCapability == null) {
-      final scored = ScoreService.handleUnitKill(state, defender, killedBy, isTowerKill: isTower);
-      return scored.copyWith(
-        units: scored.units.where((u) => u.id != defender.id).toList(),
-      );
-    }
-
+    // Every unit has hit points: fighters through their combat capability,
+    // civilians (settler, farmer, lumberjack, miner, architect) directly.
     final damage = attacker.combatCapability!.calculateDamage(defender);
-    final newHealth = defender.currentHealth - damage;
+    final remaining = defender.currentHealth - damage;
+    final canTakeDamage = defender.combatCapability != null || defender is CivilianUnit;
 
-    if (newHealth <= 0) {
+    if (remaining <= 0 || !canTakeDamage) {
       final scored = ScoreService.handleUnitKill(state, defender, killedBy, isTowerKill: isTower);
       return scored.copyWith(
         units: scored.units.where((u) => u.id != defender.id).toList(),
       );
     }
 
-    final updated = defender.copyWith(
-      combatCapability: defender.combatCapability!.copyWith(currentHealth: newHealth),
-    );
+    final Unit hurt = defender.combatCapability != null
+        ? defender.copyWith(
+            combatCapability:
+                defender.combatCapability!.copyWith(currentHealth: remaining))
+        : (defender as CivilianUnit).copyWithBase(currentHealth: remaining);
     return state.copyWith(
-      units: state.units.map((u) => u.id == defender.id ? updated : u).toList(),
+      units: state.units.map((u) => u.id == defender.id ? hurt : u).toList(),
     );
   }
 

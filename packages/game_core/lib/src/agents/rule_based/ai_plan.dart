@@ -34,6 +34,9 @@ class AiPlan {
   final int citiesTarget;
   final int armyTarget;
 
+  /// How many barracks the AI wants (0 until an army is wanted).
+  final int barracksTarget;
+
   /// True while the AI wants an army but has no barracks yet: other spending
   /// must leave enough for one, otherwise it is never affordable.
   final bool savingForBarracks;
@@ -50,6 +53,7 @@ class AiPlan {
     required this.armyTarget,
     required this.targetOwner,
     required this.savingForBarracks,
+    required this.barracksTarget,
   });
 
   static AiPlan decide(AiView v) {
@@ -102,8 +106,15 @@ class AiPlan {
       armyTarget: armyTarget,
       targetOwner: targetOwner,
       savingForBarracks: savingForBarracks,
+      barracksTarget: _wantsArmy(phase, turn) ? 1 + cities ~/ 2 : 0,
     );
   }
+
+  static bool _wantsArmy(AiPhase phase, int turn) =>
+      phase == AiPhase.armUp ||
+      phase == AiPhase.defend ||
+      phase == AiPhase.attack ||
+      turn >= 15;
 
   /// Whether [cost] can be paid without eating into the barracks reserve.
   bool canSpend(AiView v, Map<ResourceType, int> cost) {

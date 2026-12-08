@@ -84,10 +84,51 @@ class _GameScreenState extends ConsumerState<GameScreen> {
     );
   }
 
+  // Shown once when the game ends: victory, defeat or draw.
+  void _showGameOver(GameState state) {
+    final winner = state.winnerId;
+    final humanWon = winner != null && state.playerManager.isHumanPlayer(winner);
+    final title = humanWon ? 'Victory!' : (winner == null ? 'Game over' : 'Defeat');
+    final winnerName =
+        winner == null ? null : state.playerManager.getPlayer(winner)?.name;
+    final text = humanWon
+        ? 'All opponents are eliminated. You win after ${state.turn - 1} turns.'
+        : (winnerName != null
+            ? '$winnerName has taken over. You have no city and no settler left.'
+            : 'No human player is left in the game.');
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(title),
+        content: Text(text),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: const Text('Close'),
+          ),
+          FilledButton(
+            onPressed: () {
+              Navigator.of(dialogContext).pop();
+              ref.read(initGameForGuiServiceProvider).initSinglePlayerGame();
+            },
+            child: const Text('New game'),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final gameState = ref.watch(gameStateProvider);
     final selection = ref.watch(resolvedSelectionProvider);
+
+    ref.listen<GameState>(gameStateProvider, (previous, next) {
+      if (next.isGameOver && !(previous?.isGameOver ?? false)) {
+        _showGameOver(next);
+      }
+    });
     
     return Scaffold(
       body: SafeArea(
@@ -291,6 +332,10 @@ class _GameScreenState extends ConsumerState<GameScreen> {
                       gameState: gameState, // Übergebe den gesamten GameState
                       turn: gameState.turn, 
                       onNextTurn: () async {
+                        if (gameState.isGameOver) {
+                          _showGameOver(gameState);
+                          return;
+                        }
                         ref.read(gameControllerProvider).endTurn();
                       },
                       onJumpToFirstCity: () {

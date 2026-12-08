@@ -30,7 +30,7 @@ class TurnOrchestrator {
 
   GameState runAiPlayers(GameState state) {
     final ids = state.playerManager.allPlayers
-        .where((p) => p.isAI)
+        .where((p) => p.isAI && !state.isEliminated(p.id))
         .map((p) => p.id)
         .toList();
     if (ids.isEmpty) return state;
@@ -63,11 +63,15 @@ class TurnOrchestrator {
         .where((b) => b.ownerID == id && b.type == BuildingType.barracks)
         .length;
     final r = st.getPlayerResources(id);
+    final types = <String, int>{};
+    for (final u in units) {
+      types[u.type.name] = (types[u.type.name] ?? 0) + 1;
+    }
     final phase = agent is RuleBasedAgent ? agent.lastPhase.name : '-';
     print('[AI] turn ${st.turn} $id phase=$phase units=${units.length} army=$army '
         'cities=$cities barracks=$barracks '
         'res(w/s/i/f)=${r.getAmount(ResourceType.wood)}/${r.getAmount(ResourceType.stone)}/'
         '${r.getAmount(ResourceType.iron)}/${r.getAmount(ResourceType.food)} '
-        'ok=${s.accepted} rejected=${s.rejected}');
+        'types=$types ok=${s.accepted} rejected=${s.rejected}');
   }
 }
