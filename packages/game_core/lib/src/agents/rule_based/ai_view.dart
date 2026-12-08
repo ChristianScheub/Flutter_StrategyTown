@@ -321,59 +321,71 @@ class AiView {
   /// breach; once it is gone the plan is made again.
   Building? findBreach(Unit probe, Position target) {
     if (PathFinder.path(state, probe, target, maxNodes: 8000) != null) return null;
-    final walls = <Position, Building>{
+    // Tiles are keyed by one integer (hashing positions is the bulk of the
+    // work otherwise), and each tile's cost is worked out once; the search,
+    // its order and its sums are the same as with positions.
+    int key(int x, int y) => (x + 1048576) * 4194304 + (y + 1048576);
+    final walls = <int, Building>{
       for (final b in enemyBuildings)
-        if (b is Wall) b.position: b,
+        if (b is Wall) key(b.position.x, b.position.y): b,
     };
     final blockedBuildings = {
       for (final b in enemyBuildings)
-        if (b is! Wall && b.position != target) b.position,
+        if (b is! Wall && b.position != target) key(b.position.x, b.position.y),
     };
     final blockedUnits = {
       for (final u in state.units)
-        if (opponents.contains(u.ownerID)) u.position,
+        if (opponents.contains(u.ownerID)) key(u.position.x, u.position.y),
     };
     final towers = knownEnemyTowers;
-    double tileCost(Position p) {
-      var c = 1.0;
-      for (final t in towers) {
-        if (t.position.manhattanDistance(p) <= towerRange) c += 0.5 + t.level / 20;
-      }
-      final w = walls[p];
-      if (w != null) c += w.currentHealth / 150.0;
-      if (blockedUnits.contains(p)) c += 3;
-      return c;
-    }
+    final costs = <int, double>{};
+    double tileCost(int x, int y, int k) => costs[k] ??= () {
+          var c = 1.0;
+          for (final t in towers) {
+            if ((t.position.x - x).abs() + (t.position.y - y).abs() <= towerRange) {
+              c += 0.5 + t.level / 20;
+            }
+          }
+          final w = walls[k];
+          if (w != null) c += w.currentHealth / 150.0;
+          if (blockedUnits.contains(k)) c += 3;
+          return c;
+        }();
 
-    double h(Position p) => p.manhattanDistance(target).toDouble();
-    final open = PriorityQueue<(double, Position)>((x, y) => x.$1.compareTo(y.$1));
-    final dist = <Position, double>{probe.position: 0};
-    final from = <Position, Position>{};
-    open.add((h(probe.position), probe.position));
+    final tx = target.x, ty = target.y;
+    double h(int x, int y) => ((x - tx).abs() + (y - ty).abs()).toDouble();
+    final open = PriorityQueue<(double, int, int)>((a, b) => a.$1.compareTo(b.$1));
+    final sx = probe.position.x, sy = probe.position.y;
+    final startKey = key(sx, sy), targetKey = key(tx, ty);
+    final dist = <int, double>{startKey: 0};
+    final from = <int, int>{};
+    open.add((h(sx, sy), sx, sy));
     var explored = 0;
     while (open.isNotEmpty && explored < 40000) {
-      final (f, p) = open.removeFirst();
-      final d = dist[p]!;
-      if (f > d + h(p) + 1e-9) continue;
-      if (p == target) break;
+      final (f, px, py) = open.removeFirst();
+      final pk = key(px, py);
+      final d = dist[pk]!;
+      if (f > d + h(px, py) + 1e-9) continue;
+      if (pk == targetKey) break;
       explored++;
       for (final dir in const [(1, 0), (-1, 0), (0, 1), (0, -1)]) {
-        final n = Position(x: p.x + dir.$1, y: p.y + dir.$2);
-        if (!state.map.getTile(n).isWalkable) continue;
-        if (blockedBuildings.contains(n)) continue; // units can be fought, so they only cost extra
-        final nd = d + tileCost(n);
-        if (nd < (dist[n] ?? double.infinity)) {
-          dist[n] = nd;
-          from[n] = p;
-          open.add((nd + h(n), n));
+        final nx = px + dir.$1, ny = py + dir.$2;
+        if (!state.map.getTileAt(nx, ny).isWalkable) continue;
+        final nk = key(nx, ny);
+        if (blockedBuildings.contains(nk)) continue; // units can be fought, so they only cost extra
+        final nd = d + tileCost(nx, ny, nk);
+        if (nd < (dist[nk] ?? double.infinity)) {
+          dist[nk] = nd;
+          from[nk] = pk;
+          open.add((nd + h(nx, ny), nx, ny));
         }
       }
     }
-    if (!from.containsKey(target)) return null;
+    if (!from.containsKey(targetKey)) return null;
     // Walk the route back to the start; the wall nearest the army is the breach.
     Building? breach;
-    var cur = target;
-    while (cur != probe.position) {
+    var cur = targetKey;
+    while (cur != startKey) {
       final w = walls[cur];
       if (w != null) breach = w;
       cur = from[cur]!;
