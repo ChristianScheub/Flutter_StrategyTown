@@ -535,8 +535,14 @@ class AiView {
     // Each distance is worked out once instead of in every comparison; the
     // comparisons, and so the order, stay the same.
     final near = _NearGrid(anchors, radius);
+    // My buildings and workers are among the eyes and see farther than
+    // [radius]: an enemy this close to one of them is in sight anyway, so the
+    // sight test can be skipped (the list and its order stay the same).
+    final enemies = radius <= _sight
+        ? enemyUnits.where((u) => u.isCombatUnit)
+        : enemyArmy;
     final threats = [
-      for (final e in enemyArmy)
+      for (final e in enemies)
         if (near.anyWithin(e.position, radius))
           (_distToNearestOwn(e.position), e),
     ];
