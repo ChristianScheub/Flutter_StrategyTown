@@ -56,7 +56,20 @@ neither protects its own library nor goes for the enemy's. Changes behind the fl
 
 - v13 (library guard + target + towers, 2p near, 8 games before it was stopped for newer changes):
   mediumNext 7 won, old Medium 1 won, 0 draws.
-- v15 (all of the above, 2p near+medium seeds 1-5, 400 rounds): running.
+- v15 (all of the above, 2p near+medium seeds 1-5, 400 rounds, 20 games):
+  near: mediumNext 8 won, old Medium 1 won, 1 undecided (mediumNext ahead).
+  medium distance: mediumNext 1 won, 9 undecided (ahead 5:5 by cities/army) -> stalemate at the army cap.
+- v16a (3 guards + 2 towers, no walls, near): 8 won, 1 lost, 1 undecided (ahead). v16b (1 guard + walls)
+  and v16c (no guard, towers + walls) running to pick the cheapest library protection.
+- Against the erratic opponent (Medium logic without handicap plus random wars/offers/raids/sloppy
+  moves), 2 players, first 16 games each: old Medium 13 won 0 lost; mediumNext 12 won 2 lost (both
+  seed 1). Single-game ablations of that loss flip either way (chaotic): needs the full set.
+- Medium distance timeline (seed 2): mediumNext attacks into many towers with an even army and
+  trades badly (480 kills vs 788 losses). Suspect: readiness judged on local defence only. Ablation
+  v17 (medium distance: base / no localDefence / no campaign) queued.
+
+Merged origin/main (speed-ups) into the branch; determinism_check gives identical checksums for
+medium/easy/veryEasy on main and on the branch; dart test green.
 
 Tournament summaries now also count undecided games by who is ahead (cities, then army) at the end.
 
