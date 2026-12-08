@@ -45,14 +45,16 @@ while true; do
     exit 0
   fi
 
-  if ! pgrep -f "tool/train_es.dart" > /dev/null; then
+  # Match the Dart VM process itself: any other command line that merely mentions
+  # the script name (a shell, a monitor) must not count as the trainer.
+  if ! pgrep -f "dartvm.*train_es[.]dart" > /dev/null; then
     remaining=$(( TARGET_GEN - gen ))
     args=$(cat "$SAVES/train_args.txt" 2>/dev/null)
     run_log="/tmp/claude-501/t/train_wd_$(date +%m%d_%H%M%S).txt"
     say "trainer not running: starting it at generation $gen ($remaining to go), options: $args, log $run_log"
     ( cd "$CORE" && nohup dart run tool/train_es.dart --resume --generations "$remaining" ${=args} > "$run_log" 2>&1 & )
     sleep 15
-    pid=$(pgrep -f "tool/train_es.dart" | head -1)
+    pid=$(pgrep -f "dartvm.*train_es[.]dart" | head -1)
     [ -n "$pid" ] && caffeinate -i -s -w "$pid" > /dev/null 2>&1 &
   fi
 
