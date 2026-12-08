@@ -1,6 +1,6 @@
 # Neural player v2: a wider control interface
 
-Status: plan, not built. Written to be reviewed before any code.
+Status: plan, not built. Reviewed once (section 13); the revised design below replaces the first draft where they differ. Statements taken from the review that still have to be checked against the code when a control is built are marked (reviewer).
 
 ## 1. Why
 
@@ -50,7 +50,7 @@ needs new module code, only a policy that outputs the same vector.
    `AiDifficulty.hard` uses whichever trained network exists; v2 stays behind a flag until it
    beats v1 and the neutral network at the acceptance test (section 9). v1 stays on the branch
    `nn-checkpoints`.
-5. The existing 14 dials keep their meaning for Medium's doctrines.
+5. The existing 14 dials keep their meaning for Medium's doctrines. v2 never redefines them: new values are always `doctrine value + offset`, and the global dials `pacts`, `alliances` and `targetWeak` stay (Rusher and Raider depend on them).
 
 ## 4. v1 today (for reference)
 
@@ -62,51 +62,75 @@ siege, air, sea, pacts, alliances, targetWeak, eagerness (`strategy_knobs.dart`)
 (`NeuralAgent.interval`), the doctrine every 10. Hard = Medium's logic without its head start
 (second settler, double start resources, +1 sight), doctrines on, network dials added on top.
 
-## 5. v2 controls (about 44 outputs, each in [-1, 1], 0 = current behaviour)
+## 5. v2 controls (revised: about 30 outputs, each in [-1, 1], 0 = current behaviour)
 
-The mapping to code is a plan: every row must be checked against the module when it is built.
+The first draft had about 44 outputs. The review (section 13) showed that several had no code
+to attach to, or duplicated each other. Every control below must be checked against its module
+when it is built, and it only stays if the sensitivity test shows that it moves results.
 
-### A. Doctrine mix (6)
-Weights for balanced, rusher, turtle, boomer, skyAndSea, raider (softmax). The base dials are the
-weighted mix of the doctrine dials instead of the single chosen doctrine. 0 (all equal logits)
-must reproduce the chosen doctrine: implement as an offset on the chooser's logits.
+Rule for all: a control is an offset on what the module computes today, and 0 is an exact
+identity (`x * 1.0`, `x + 0.0`). No new path queries, unit creation, plan calls or memory
+writes on the zero path (section 3 and 11).
 
-### B. Economy (6)
-foodShare, woodShare, stoneShare, ironShare (weights for what new workers produce; `economy_module`),
-armyVsGrowth (share of income that goes to the army rather than buildings and upgrades),
-upgradeEagerness (when `upgrade_module` upgrades; Medium upgrades by payback).
+### A. Doctrine mix: dropped
+The doctrine chooser (`doctrine.dart`) is a chain of rules with no scores, and a doctrine only
+is its dial vector. A softmax mix is a linear combination of fixed vectors that the existing
+14-dial offset can already produce (reviewer). Dropped.
 
-### C. Expansion and research (5)
-expansion (pace of founding cities, exists), settlerCaution (how long a settler waits for an
-escort or a safer site), researchMartial and researchNavalAir (exist), researchEconomy
-(economy and library first).
+### B. Economy (4)
+What new workers do is decided by `farmsTarget`, `lumberTarget` and `minesTarget` in `ai_plan.dart`
+and the wishlist in `training_module.dart` (reviewer). Controls: three target multipliers (farms,
+lumber camps, mines) and one stone-versus-iron bias (there is one miner type; the split follows
+`scarceMineral` in `economy_module.dart`). `armyVsGrowth` and `upgradeEagerness` are dropped: there
+is no income split to attach to (spending follows the wishlist order and per-module reserves), and
+`UpgradeModule` runs last and only gets leftovers. A real budget allocator would be a new feature,
+not a dial.
 
-### D. Military (8)
-aggression and eagerness (split cleanly: pressure overall versus the edge needed to start a war),
-attackTiming (earliest round and army size for a first strike), concentration (how big the group
-is before it pushes, fewer trickling units), retreatThreshold (replaces the fixed 35 %), homeGuard
-(share of the army kept at home), siegeBeforeStorm (siege weapons first when towers cover a
-target), armySize (exists).
+### C. Expansion and research (3)
+`expansion` stays (it acts on `citiesTarget`, capped at 10, in `ai_plan.dart`), `researchMartial`,
+`researchNavalAir` stay, `researchEconomy` is added (the branch exists in the tech tree). `settlerCaution`
+is dropped (no escort or waiting logic to bend).
+
+### D. Military (5)
+One attack-willingness control replaces the trio `aggression`, `eagerness` and `attackTiming`, which all
+feed the same inequality in `ai_plan.dart` (together with `earliestAttackTurn`): the v1 dials
+`aggression` and `eagerness` keep their meaning for the doctrines, and v2 adds a single offset
+`attackWillingness` on that decision. Further: `retreatThreshold` (replaces the fixed 35 % in
+`military_module.dart`), `armySize`, and two controls that are new behaviour and need new module code
+(identity at 0): `concentration` (hold until a group of this size has gathered; today units move
+and attack one by one) and `homeGuard` (share of the army kept at home). `siegeBeforeStorm` is dropped
+(it overlaps `siege`, `avoidTowers` and the army target rule).
 
 ### E. Unit mix (4)
-ranged (exists), siege (exists), air (exists), sea (exists).
+`ranged`, `siege`, `air`, `sea` (exist).
 
-### F. Defence (3)
-towersPerCity (`defence_module`), wallRings (0 to 1: how much of the turtle behaviour of
-`fortify_module`, rings around city halls and the library), repair.
+### F. Defence (2)
+`towersPerCity` (`defence_module.dart`; the architect count caps the output) and `fortify` as an
+on/off switch (threshold on the output) for `FortifyModule`, which today runs only for the test
+opponent. A ring that is half built blocks nothing, so it is not continuous. `repair` is dropped
+(it only covers walls, which Hard does not build).
 
-### G. Per opponent (4 per opponent, for the 3 most relevant opponents, shared weights, see 7)
-attackPriority (whom to fight first; replaces the global `targetWeak`), peaceWill, allianceWill
-(replace the global `pacts` and `alliances`), betrayal (willingness to break an alliance or pact).
+### G. Per opponent (3 per opponent, keyed by player id)
+`attackPriority` (a per-owner bias in the target score of `weakestNeighbour`, `ai_view.dart`),
+`peaceWill` and `allianceWill` (offsets on the per-opponent acceptance and offer thresholds of
+`diplomacy_module.dart`; they are on/off thresholds today, so much of the range is flat and the
+mapping must make the offset move the threshold, not the output). `betrayal` is dropped:
+`LeaveAlliance` leaves the whole alliance, there is no per-opponent command. Global `pacts`,
+`alliances`, `targetWeak` stay in the v1 subset (doctrine meaning). The hard rules that dominate
+today (one war at a time, the 1.2x edge, turn >= 40, every other round) are not controls yet.
 
-Existing dials that change: `aggression` and `eagerness` are separated as above; `pacts`,
-`alliances` and `targetWeak` leave the global set and move into G. Every control gets a
-sensitivity test (section 9): a control that does not move results is removed or rescaled
-(for example +-0.4 on the profile is too timid).
+### H. Added after the review: controls that matter in 3 to 4 player games (4)
+`maxWars` (wars at once; today one), `targetLeader` (stop a runaway player, versus the weakest),
+`opportunism` (attack a player who is already at war with someone else), `stalemateTimer` (the
+boredom and peace-cycle timers, 80/30/80 rounds in `diplomacy_module.dart`). Each needs new code
+at an existing decision point and its zero test.
 
-Interaction with the quality work (`medium-quality`, `mediumNext`): its switches (library
-target, guard size, campaign rules) are natural candidates for controls once that branch is
-merged.
+### Later candidates (only if the sensitivity test and the staged training ask for them)
+barracks count and units per round, architect count, forward settling distance
+(`minDistToEnemyCity`), air and fleet strike aggressiveness.
+
+Total: B 4 + C 4 + D 5 + E 4 + F 2 + G 3 per opponent + H 4. With the v1 subset (14) embedded, v2 has
+about 40 values in total, but only about 30 beyond what v1 already sets.
 
 ## 6. Cadence
 
@@ -119,38 +143,44 @@ Jumping controls are acceptable (decision: no smoothing by default). A smoothing
 flicker hurts. Feeding the previous controls back as input is optional and decided by an
 ablation.
 
-## 7. Network
+## 7. Network (revised)
 
-- Input: today's 54 numbers (turn, cities, army, economy, research, buildings, air, 3 opponents
-  with 7 numbers each, and more) plus, per opponent, library present, tower cover, reachability
-  (is there a path, or walls), age of the relation; own library state; optionally the last
-  controls. About 110 to 120 inputs.
-- Hidden layer(s): 32 to 48 tanh units.
-- Output: A to F from the main head (about 32 values).
-- Per-opponent head: one small sub-network applied to each opponent's feature vector, with the
-  same weights for every opponent, outputs the 4 values of G. This keeps the parameter count
-  low and generalises to more opponents (the game allows up to 8) and to any order of
-  opponents.
+- Input: today's 54 numbers plus, per opponent, library present, tower cover, reachability (is there a
+  path, or walls), age of the relation, and the player id slot; own library state. The opponent slots of
+  the current observation are nearest, weakest and strongest and often point to the same player (always in
+  2-player games): the per-opponent head needs distinct players, so v2 describes every active opponent
+  (up to a cap, for example 7) once, sorted by a stable key.
+- Hidden layer: 16 to 24 tanh units. Most weights sit in the input layer, so inputs are pruned to what
+  the sensitivity test shows to matter. Target size: about 1,500 to 2,500 weights (v1: 2,222; the first
+  draft of v2: 5,000 to 8,000).
+- Per-opponent head: one small sub-network applied to every opponent with the same weights; outputs the
+  3 values of G, keyed by player id with a default entry for unknown players.
+- Output of the main head: B to F and H.
 - Last layers start at zero: an untrained v2 equals plain doctrine play.
-- Size: about 5,000 to 8,000 weights (v1: 2,222). Evolution strategies need more candidates and
-  more games per generation as this grows; see 8.
 
-## 8. Training
+## 8. Training (revised)
 
-Same method as v1 (`tool/train_es.dart`: evolution strategy, antithetic pairs, centred ranks,
-games run in parallel isolates, the same games for all candidates of a generation).
+The review pointed out that an evolution strategy with 24 candidates in several thousand
+dimensions has a gradient estimate that lines up with the true gradient only to about
+sqrt(24 / 6000) = 0.06, before counting win/loss noise. Changes:
 
-1. Stage 1: groups A to F trainable, G frozen at 0. Fewer effective dimensions, quicker
-   first progress.
-2. Stage 2: unfreeze G, continue from the stage 1 weights.
-3. Opponents: veryEasy, easy, medium (twice), mediumRich, erratic, erraticRich, turtle, rusher; later
-   `mediumNext`. Games of 2 to 4 players, any seat, near/medium/far start.
-4. Schedule: round limits per generation by cycle (200, 200, 500, 200, 1000, 200, 200, 500, 300,
-   1000 for the last digit 1 to 9 and 0), 5 games per candidate up to 500 rounds, 3 in marathons.
-5. Fixed evaluation against a fixed opponent set (so the yardstick does not move) and against
-   the neutral network; best network kept apart; checkpoints on `nn-checkpoints`.
-6. Possible extension if evolution strategies stall at this size: a policy-gradient method or
-   behaviour cloning from strong rule play (needs a separate tool chain; out of scope here).
+1. Stage 0, no network: optimise a constant offset vector of the controls (30 to 40 values) with
+   CMA-ES or a separable variant (population about 16), against the training opponents, with the
+   neutral network as the reference. This measures how much each control matters and yields a strong
+   policy that does not react to the game. Use it to initialise the output biases of the network.
+2. Stage 1: the network (about 1,500 to 2,500 weights) on top, groups B to F and H trainable, G frozen.
+3. Stage 2: unfreeze G and continue.
+4. Fitness: the difference against the neutral network on the same seeds (a paired comparison), more
+   seeds and fewer long games, dense standing credit instead of win/loss alone.
+5. Optimiser: momentum or Adam on the ES gradient, weight decay, a sigma schedule.
+6. Opponents: veryEasy, easy, medium (twice), mediumRich, erratic, erraticRich, turtle, rusher; later
+   `mediumNext`. Games of 2 to 4 players, any seat, near, medium and far start.
+7. Schedule: round limits per generation by cycle (200, 200, 500, 200, 1000, 200, 200, 500, 300, 1000),
+   5 games per candidate up to 500 rounds, 3 in marathons.
+8. Fixed evaluation against a fixed opponent set and against the neutral network; best network kept
+   apart; checkpoints on `nn-checkpoints`.
+9. A policy gradient method or behaviour cloning from strong rule play stay out of scope. Cloning the
+   doctrine is pointless anyway, since a zero initialisation already equals it.
 
 ## 9. Evaluation and the decision whether v2 is needed
 
@@ -189,7 +219,7 @@ numbers (`/tmp` notes are copied into `docs/` when it matters).
 - The determinism guarantee for the old levels is only as good as the check's coverage: the
   check runs several seeds and player counts, and also the Hard level.
 
-## 12. Open questions for the review
+## 12. Open questions (answered in section 13 where possible)
 
 - Is 2 rounds the right cadence, or should some controls (economy, research) be slower and
   others (retreat, concentration) faster, with separate heads?
@@ -198,3 +228,35 @@ numbers (`/tmp` notes are copied into `docs/` when it matters).
 - Should the doctrine mix replace the doctrine chooser or only offset it?
 - Which controls are redundant or missing?
 - Is evolution strategy the right method at 5,000 to 8,000 weights?
+
+## 13. Review (one pass, by a second model reading the plan against the code)
+
+Main findings, all taken into the revision above:
+
+1. Semantics: the doctrine mix (A) adds nothing the dial offset cannot do; per opponent controls must be the
+   doctrine value plus an offset so that Medium keeps its meaning; `aggression` and `eagerness` are not
+   redefined; the plan contradicted itself on `pacts`, `alliances` and `targetWeak`.
+2. Code points: several controls had nothing to attach to (`armyVsGrowth`, `settlerCaution`, `repair`,
+   per-opponent betrayal), some are duplicates (the attack-timing trio, `siegeBeforeStorm`), `wallRings` must
+   be a switch. Economy is decided by the target multipliers in `ai_plan.dart`.
+3. Missing for 3 to 4 players: maximum wars, target the leader versus the weakest, the stalemate timers,
+   opportunism (group H), production capacity and architect count (later candidates).
+4. Byte-identical old levels is achievable only if every new term is an exact identity at 0 and nothing else
+   changes on the zero path. Silent breakers: extra `PathFinder` queries (the results depend on which queries
+   ran earlier in the turn), extra unit creation (ids come from `GameRng.nextId`), extra `AiPlan.decide`
+   calls (it writes to memory and already runs twice per turn), rewritten expressions (floating-point
+   rounding). The determinism check must be extended: 500 or more rounds, all start distances, the new test
+   opponents (turtle, rusher, erratic) and Hard v1 weights, and it must compare the number of drawn ids.
+5. Training: shrink the network, add stage 0 (CMA-ES over constant offsets), paired fitness against the
+   neutral network, an optimiser with momentum and a sigma schedule.
+6. `AiControls` for non-neural controllers: key per-opponent controls by player id with a default entry;
+   keep named, absolute settings for scripted controllers (the normalised vector is only the network's
+   encoding); save a versioned list of control names with the weights (index order must not decide
+   meaning); freeze one immutable snapshot of the controls per turn (both plan calls read them); allow
+   discrete overrides (a target player or city, a rally point) because a stronger opponent needs commands,
+   not only threshold bends; share the feature extractor between controllers; avoid global registries
+   such as `externalKnobs` and `neuralOverride`; next to each zero test add a test that plus and minus one
+   change something.
+
+What the review could not check: runtime effects, how much any dial moves results, how early walls can be
+researched. Those are what the sensitivity test and stage 0 measure.
