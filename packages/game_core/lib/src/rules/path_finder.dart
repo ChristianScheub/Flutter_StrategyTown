@@ -204,7 +204,7 @@ class _Context {
     // Aircraft fly over terrain, walls and buildings.
     if (unit.isAir) return hostileUnits.contains(k) ? _Enter.no : _Enter.yes;
     if (foreignBuildings.contains(k)) return _Enter.no;
-    final tile = state.map.getTile(Position(x: x, y: y));
+    final tile = state.map.getTileAt(x, y);
     // Boats sail on water only, everything else walks on land.
     if (unit.isNaval) {
       if (tile.type != TileType.water || dams.contains(k)) return _Enter.no;
