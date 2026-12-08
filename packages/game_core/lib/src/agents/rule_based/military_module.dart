@@ -44,37 +44,6 @@ class MilitaryModule {
     }
   }
 
-  /// The wall to break open this turn (null if no wall is in the way). Found
-  /// once per turn: of the enemy walls near the target, the one whose removal
-  /// leaves the shortest way in.
-  Building? _breach;
-  bool _breachComputed = false;
-
-  Building? _breachWall(AiView v, Unit probe, Position target) {
-    if (_breachComputed) return _breach;
-    _breachComputed = true;
-    final world = s.state;
-    if (PathFinder.path(world, probe, target, maxNodes: 8000) != null) return null;
-    final walls = world.buildings
-        .where((b) => b is Wall && b.ownerID != s.playerId)
-        .where((b) => b.position.manhattanDistance(target) <= 14)
-        .toList()
-      ..sort((a, b) => a.position.manhattanDistance(probe.position)
-          .compareTo(b.position.manhattanDistance(probe.position)));
-    Building? best;
-    var bestLen = 1 << 30;
-    for (final w in walls.take(16)) {
-      final without = world.copyWith(
-          buildings: world.buildings.where((b) => b.id != w.id).toList());
-      final route = PathFinder.path(without, probe, target, maxNodes: 8000);
-      if (route != null && route.length < bestLen) {
-        bestLen = route.length;
-        best = w;
-      }
-    }
-    return _breach = best;
-  }
-
   Unit? _unit(String id) => s.state.units.where((u) => u.id == id).firstOrNull;
 
   void _stayNearCity(Unit unit, AiView v) {
@@ -145,7 +114,9 @@ class MilitaryModule {
     final target = owner == null ? null : v.attackTargetOf(owner, unit.position);
     // With a wall in the way the whole army works on one breach instead of
     // chipping at random walls.
-    final breach = target == null ? null : _breachWall(v, unit, target);
+    final breach = plan.breachId == null
+        ? null
+        : v.enemyBuildings.where((b) => b.id == plan.breachId).firstOrNull;
     final buildings = breach == null
         ? v.enemyBuildings
         : [...v.enemyBuildings.where((b) => b is! Wall), breach];
