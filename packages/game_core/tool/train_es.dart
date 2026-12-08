@@ -66,6 +66,20 @@ Future<void> main(List<String> args) async {
   // rounds), one game per candidate because they take long.
   final marathonEvery = int.parse(opt('marathon-every', '10'));
   final marathonTurns = int.parse(opt('marathon-turns', '1000'));
+  // An explicit schedule: --cycle gives the rounds for the generations whose last
+  // digit is 1,2,...,9,0 (1000 or more = a marathon: games run until decided,
+  // one game per candidate); --overrides pins single generations, e.g. 15:1000,16:200.
+  final cycle = opt('cycle', '').split(',').where((e) => e.isNotEmpty).map(int.parse).toList();
+  final overrides = {
+    for (final e in opt('overrides', '').split(',').where((e) => e.isNotEmpty))
+      int.parse(e.split(':')[0]): int.parse(e.split(':')[1]),
+  };
+  int? scheduled(int generation) {
+    if (overrides.containsKey(generation)) return overrides[generation];
+    if (cycle.length == 10) return cycle[(generation + 9) % 10]; // last digit 1..9 -> 0..8, 0 -> 9
+    return null;
+  }
+
   // Further generations that are marathons as well, e.g. --marathon-extra 15,25.
   final marathonExtra = opt('marathon-extra', '').split(',').where((e) => e.isNotEmpty).map(int.parse).toSet();
   final evalGames = int.parse(opt('eval-games', '16'));
@@ -132,7 +146,10 @@ Future<void> main(List<String> args) async {
   for (var gen = startGen; gen < startGen + generations; gen++) {
     // The same games for every candidate of this generation.
     final gameRng = Random(seed * 100003 + gen);
-    final marathon = (marathonEvery > 0 && (gen + 1) % marathonEvery == 0) || marathonExtra.contains(gen + 1);
+    final planned = scheduled(gen + 1);
+    final marathon = planned != null
+        ? planned >= marathonTurns
+        : (marathonEvery > 0 && (gen + 1) % marathonEvery == 0) || marathonExtra.contains(gen + 1);
     final games = [
       for (var i = 0; i < (marathon ? 1 : gamesPer); i++) _sample(gameRng, opponents, mix, seed * 1000 + gen * 17 + i)
     ];
@@ -145,7 +162,7 @@ Future<void> main(List<String> args) async {
         [for (var j = 0; j < n; j++) theta[j] - sigma * e[j]],
       ],
     ];
-    final genTurns = marathon ? marathonTurns : (longEvery > 0 && (gen + 1) % longEvery == 0 ? longTurns : turns);
+    final genTurns = planned ?? (marathon ? marathonTurns : (longEvery > 0 && (gen + 1) % longEvery == 0 ? longTurns : turns));
     final fitness = await _evaluateAll(candidates, games, genTurns, layers, workers);
 
     // Centered ranks: the best candidate +0.5, the worst -0.5.

@@ -40,7 +40,9 @@ while true; do
 
   gen=$(generation)
   if [ "$gen" -ge "$TARGET_GEN" ]; then
-    say "generation $gen reached the target $TARGET_GEN: pushing the final checkpoint and ending"
+    say "generation $gen reached the target $TARGET_GEN: stopping the trainer, pushing the final checkpoint and ending"
+    pkill -f "dartvm.*train_es[.]dart"
+    sleep 3
     zsh "$CORE/tool/push_checkpoint.sh" >> "$LOG" 2>&1
     exit 0
   fi
