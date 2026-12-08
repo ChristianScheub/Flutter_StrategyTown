@@ -271,7 +271,12 @@ class AiPlan {
   /// against a turtle too: it just takes a bigger army.
   static bool _attackReady(
       AiView v, String? target, AiProfile profile, double penalty, int siegeNeed) {
-    if (target == null || v.turn < profile.earliestAttackTurn) return false;
+    if (target == null) return false;
+    // No attack in the first rounds, and the nearer the enemy city the longer
+    // the wait: neighbours get time to build up before they are overrun.
+    final gap = v.cityDistanceTo(target);
+    final noRushBefore = gap == null ? 0 : (30 + 2 * gap).clamp(40, 100);
+    if (v.turn < profile.earliestAttackTurn || v.turn < noRushBefore) return false;
     final mine = v.army;
     if (mine.length >= 3 && v.armySizeOf(target) == 0 && v.defenceOf(target) == 0) {
       return true;

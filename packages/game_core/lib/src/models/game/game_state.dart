@@ -59,6 +59,13 @@ class GameState extends Equatable {
   /// The level each AI player plays on (`AiDifficulty.name`); saved with the game.
   final Map<String, String> aiLevels;
 
+  /// Players with no city and no settler: the round since which that is so.
+  /// They have [homelessLimit] rounds to take a city, or they have lost.
+  final Map<String, int> homeless;
+
+  /// Rounds a player without a city and without a settler has to take a city.
+  static const int homelessLimit = 10;
+
   const GameState({
     required this.map,
     required this.units,
@@ -72,6 +79,7 @@ class GameState extends Equatable {
     this.cargo = const {},
     this.mines = const {},
     this.aiLevels = const {},
+    this.homeless = const {},
   });
 
   factory GameState.initial() {
@@ -125,6 +133,7 @@ class GameState extends Equatable {
     Map<String, List<String>>? cargo,
     Map<String, String>? mines,
     Map<String, String>? aiLevels,
+    Map<String, int>? homeless,
   }) {
     return GameState(
       map: map ?? this.map,
@@ -139,6 +148,7 @@ class GameState extends Equatable {
       cargo: cargo ?? this.cargo,
       mines: mines ?? this.mines,
       aiLevels: aiLevels ?? this.aiLevels,
+      homeless: homeless ?? this.homeless,
     );
   }
 
@@ -290,6 +300,36 @@ class GameState extends Equatable {
 
   // ---- elimination and game over -------------------------------------------
 
+  bool _hasCityOrSettler(String playerId) =>
+      buildings.any((b) => b.ownerID == playerId && b.type == BuildingType.cityCenter) ||
+      units.any((u) => u.ownerID == playerId && u.type == UnitType.settler);
+
+  /// How many rounds [playerId] has left to take a city when it has neither a
+  /// city nor a settler (0: its time is up), or null when it is not in that
+  /// position.
+  int? roundsToTakeCity(String playerId) {
+    final since = homeless[playerId];
+    if (since == null || _hasCityOrSettler(playerId)) return null;
+    final left = homelessLimit - (turn - since);
+    return left < 0 ? 0 : left;
+  }
+
+  /// The players without a city and a settler start (or stop) their count.
+  GameState withHomelessTracked() {
+    if (turn < 2) return this;
+    final next = {...homeless};
+    for (final id in playerManager.playerIds) {
+      if (_hasCityOrSettler(id)) {
+        next.remove(id);
+      } else {
+        next.putIfAbsent(id, () => turn);
+      }
+    }
+    return next.length == homeless.length && next.entries.every((e) => homeless[e.key] == e.value)
+        ? this
+        : copyWith(homeless: next);
+  }
+
   /// A player is eliminated when nothing is left that could get them back in:
   /// no city center, no settler, no barracks (which can still train soldiers)
   /// and no fighter (who can still take a city or building over). Before the
@@ -297,6 +337,7 @@ class GameState extends Equatable {
   /// eliminated then.
   bool isEliminated(String playerId) {
     if (turn < 2 || !playerManager.hasPlayer(playerId)) return false;
+    if (roundsToTakeCity(playerId) == 0) return true;
     bool owns(Building b) => b.ownerID == playerId;
     final hasBase = buildings.any((b) =>
         owns(b) &&
@@ -357,7 +398,7 @@ class GameState extends Equatable {
         fractionFor: (owner) => ResearchRules.healFraction(s, owner),
         healsAnywhere: (owner) => ResearchRules.healsAnywhere(s, owner));
 
-    return AirRules.endOfRound(s.copyWith(units: newUnits, turn: turn + 1)).cleanedCargo();
+    return AirRules.endOfRound(s.copyWith(units: newUnits, turn: turn + 1)).cleanedCargo().withHomelessTracked();
   }
 
   /// Removes a destroyed building and frees its tile.
@@ -582,6 +623,7 @@ class GameState extends Equatable {
       'cargo': {for (final e in cargo.entries) e.key: e.value},
       'mines': mines,
       'aiLevels': aiLevels,
+      'homeless': homeless,
     };
   }
   
@@ -617,6 +659,10 @@ class GameState extends Equatable {
       aiLevels: {
         for (final e in (json['aiLevels'] as Map<String, dynamic>? ?? const {}).entries)
           e.key: e.value as String,
+      },
+      homeless: {
+        for (final e in (json['homeless'] as Map<String, dynamic>? ?? const {}).entries)
+          e.key: e.value as int,
       },
     );
   }
@@ -733,5 +779,6 @@ class GameState extends Equatable {
     cargo,
     mines,
     aiLevels,
+    homeless,
   ];
 }
