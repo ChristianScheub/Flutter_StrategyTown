@@ -464,6 +464,14 @@ class GameState extends Equatable {
 
   // Helper for deserializing buildings
   static Building _deserializeBuilding(Map<String, dynamic> json) {
+    final built = _buildFromJson(json);
+    final max = json['maxHealth'] as int?;
+    final current = json['currentHealth'] as int?;
+    if (max == null && current == null) return built; // older saves
+    return built.copyWith(maxHealth: max, currentHealth: current);
+  }
+
+  static Building _buildFromJson(Map<String, dynamic> json) {
     final typeString = json['type'];
     BuildingType? buildingType;
     

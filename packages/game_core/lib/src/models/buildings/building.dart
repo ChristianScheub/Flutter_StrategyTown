@@ -260,6 +260,8 @@ abstract class Building extends Equatable {
       'position': position.toJson(),
       'level': level,
       'ownerID': ownerID,
+      'maxHealth': maxHealth,
+      'currentHealth': currentHealth,
     };
   }
   
