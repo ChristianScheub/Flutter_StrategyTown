@@ -1,0 +1,84 @@
+import '../models/game/game_state.dart';
+import '../models/map/position.dart';
+import 'game_command.dart';
+
+/// A readable trace of what happens in a game: every accepted command of
+/// every player plus its consequences (buildings captured or destroyed, units
+/// lost). Off by default; the app switches it on and prints one `[EVENT]` line
+/// per entry, so a lost game can be replayed from the console afterwards.
+class GameEventLog {
+  GameEventLog._();
+
+  static bool enabled = false;
+
+  /// Moves are the bulk of the lines; turn this off to keep only the rest.
+  static bool includeMoves = true;
+
+  static const int _maxEntries = 20000;
+  static final List<String> entries = [];
+
+  static String _p(Position p) => '(${p.x},${p.y})';
+
+  /// Records [command] and what changed between [before] and [after].
+  static void record(GameState before, GameState after, GameCommand command) {
+    if (!enabled) return;
+    final t = before.turn;
+    final who = command.playerId;
+    final lines = <String>[];
+
+    switch (command) {
+      case MoveUnit c:
+        if (includeMoves) {
+          final u = before.units.where((u) => u.id == c.unitId).firstOrNull;
+          lines.add('$who move ${u?.type.name} ${u == null ? '?' : _p(u.position)} -> ${_p(c.target)}');
+        }
+      case Attack c:
+        final u = before.units.where((u) => u.id == c.unitId).firstOrNull;
+        lines.add('$who attack ${u?.type.name} ${u == null ? '?' : _p(u.position)} -> ${_p(c.target)}');
+      default:
+        lines.add('$who ${command.type}');
+    }
+    lines.addAll(describeChanges(before, after, actor: who));
+    _add(t, lines);
+  }
+
+  /// Consequences only (used for tower fire at the end of a round).
+  static void recordChanges(GameState before, GameState after, String source) {
+    if (!enabled) return;
+    _add(before.turn, describeChanges(before, after, actor: source));
+  }
+
+  /// Buildings that changed owner or disappeared, and units that died.
+  static List<String> describeChanges(GameState before, GameState after, {required String actor}) {
+    final out = <String>[];
+    final afterBuildings = {for (final b in after.buildings) b.id: b};
+    for (final b in before.buildings) {
+      final now = afterBuildings[b.id];
+      if (now == null) {
+        out.add('  DESTROYED ${b.type.name} ${_p(b.position)} of ${b.ownerID} by $actor');
+      } else if (now.ownerID != b.ownerID) {
+        out.add('  CAPTURED ${b.type.name} ${_p(b.position)} ${b.ownerID} -> ${now.ownerID}');
+      }
+    }
+    final afterUnits = {for (final u in after.units) u.id: u};
+    for (final u in before.units) {
+      final now = afterUnits[u.id];
+      if (now == null) {
+        out.add('  KILLED ${u.type.name} ${_p(u.position)} of ${u.ownerID} (by $actor)');
+      } else if (now.currentHealth < u.currentHealth) {
+        out.add('  HIT ${u.type.name} ${_p(u.position)} of ${u.ownerID}: ${u.currentHealth} -> ${now.currentHealth}');
+      }
+    }
+    return out;
+  }
+
+  static void _add(int turn, List<String> lines) {
+    for (final line in lines) {
+      final text = '[EVENT] t$turn $line';
+      entries.add(text);
+      if (entries.length > _maxEntries) entries.removeAt(0);
+      // ignore: avoid_print
+      print(text);
+    }
+  }
+}

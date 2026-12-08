@@ -1,4 +1,5 @@
 import 'package:game_core/src/agents/agents.dart';
+import 'package:game_core/src/commands/game_event_log.dart';
 import 'package:game_core/src/models/buildings/building.dart';
 import 'package:game_core/src/models/buildings/defensive_tower.dart';
 import 'package:game_core/src/models/game/game_state.dart';
@@ -28,7 +29,9 @@ class TurnService extends BaseGameService {
     if (state.isGameOver) return;
     var next = _orchestrator.runAiPlayers(state);
     next = _processTowerAttacks(next);
+    final afterTowers = next;
     next = next.nextTurn().withoutEliminatedAssets();
+    GameEventLog.recordChanges(afterTowers, next, 'end of round (eliminated players are removed)');
     updateState(next);
     setSelection(Selection.none);
   }
@@ -37,7 +40,9 @@ class TurnService extends BaseGameService {
     var updated = current;
     for (final building in current.buildings) {
       if (building.type == BuildingType.defensiveTower) {
+        final before = updated;
         updated = (building as DefensiveTower).performAutoAttack(updated);
+        GameEventLog.recordChanges(before, updated, 'tower ${building.ownerID} L${building.level}');
       }
     }
     return updated;

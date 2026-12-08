@@ -147,6 +147,19 @@ void main() {
     });
   });
 
+  group('event log', () {
+    test('records captures made by a command', () {
+      GameEventLog.enabled = true;
+      GameEventLog.entries.clear();
+      addTearDown(() => GameEventLog.enabled = false);
+      final soldier = unit(UnitType.soldierTroop, pos(1, 0), 'p1');
+      final farm = Building.create(BuildingType.farm, pos(2, 0), ownerID: 'p2');
+      final state = world(units: [soldier], buildings: [farm]);
+      executeCommand(state, Attack('p1', soldier.id, pos(2, 0)));
+      expect(GameEventLog.entries.any((e) => e.contains('CAPTURED farm (2,0) p2 -> p1')), isTrue);
+    });
+  });
+
   group('healing', () {
     test('units recover next to their own city, not far away', () {
       final city = Building.create(BuildingType.cityCenter, pos(0, 0), ownerID: 'p1');
