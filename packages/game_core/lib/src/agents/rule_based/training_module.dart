@@ -89,17 +89,23 @@ class TrainingModule {
     return v.unitCount(UnitType.archer) <= soldiers ? UnitType.archer : UnitType.soldierTroop;
   }
 
+  /// If the wanted soldier is too expensive right now, a cheaper one is better
+  /// than nothing (e.g. 115 food buys a soldier but not an archer).
+  static const _militaryChoices = {
+    UnitType.knight: [UnitType.knight, UnitType.soldierTroop, UnitType.archer],
+    UnitType.soldierTroop: [UnitType.soldierTroop, UnitType.archer],
+    UnitType.archer: [UnitType.archer, UnitType.soldierTroop],
+  };
+
   bool _train(UnitType type) {
     final v = AiView(s.state, s.playerId);
-    final military = {UnitType.archer, UnitType.soldierTroop, UnitType.knight}.contains(type);
+    final choices = _militaryChoices[type];
     final buildings = v.myBuildings.where((b) =>
-        military ? b.type == BuildingType.barracks : b.type == BuildingType.cityCenter);
-    for (final b in buildings) {
-      if (s.train(b.id, type)) return true;
-    }
-    // Fall back to a cheaper soldier if iron is short.
-    if (type == UnitType.knight || type == UnitType.soldierTroop) {
-      return _train(UnitType.archer);
+        choices != null ? b.type == BuildingType.barracks : b.type == BuildingType.cityCenter);
+    for (final candidate in choices ?? [type]) {
+      for (final b in buildings) {
+        if (s.train(b.id, candidate)) return true;
+      }
     }
     return false;
   }
