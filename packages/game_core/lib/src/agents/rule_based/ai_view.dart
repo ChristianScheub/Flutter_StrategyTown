@@ -481,6 +481,10 @@ class AiView {
     return best;
   }
 
+  /// [distToNearestOwn] where it is at most [limit]; otherwise a number
+  /// larger than [limit] (only the near ones are looked at, by grid cell).
+  int distToNearestOwnUpTo(Position p, int limit) => _eyeGrid.nearestWithin(p, limit);
+
   /// Distance between my nearest city and the nearest city of [owner].
   int? cityDistanceTo(String owner) {
     int? best;
@@ -1079,18 +1083,34 @@ class AiView {
   List<Unit>? _threatsAfterHits(List<Unit> before, List<Unit> threats) {
     final now = enemyUnits;
     if (before.length != now.length) return null;
-    final replaced = Map<Unit, Unit>.identity();
+    // At most 8 replaced units: a look through them costs less than an
+    // identity map.
+    final olds = <Unit>[], news = <Unit>[];
     final hint = ListChanges.between(before, now);
     for (var k = 0, count = hint?.length ?? now.length; k < count; k++) {
       final i = hint == null ? k : hint[k];
       final a = before[i], b = now[i];
       if (identical(a, b)) continue;
-      if (replaced.length >= 8 || a.position != b.position || a.isCombatUnit != b.isCombatUnit) {
+      if (olds.length >= 8 || a.position != b.position || a.isCombatUnit != b.isCombatUnit) {
         return null;
       }
-      replaced[a] = b;
+      olds.add(a);
+      news.add(b);
     }
-    return List<Unit>.unmodifiable([for (final t in threats) replaced[t] ?? t]);
+    // Nothing replaced: the same entries.
+    if (olds.isEmpty) return threats;
+    return List<Unit>.unmodifiable([
+      for (final t in threats) _replacedBy(t, olds, news),
+    ]);
+  }
+
+  /// [t], or what replaced it.
+  static Unit _replacedBy(Unit t, List<Unit> olds, List<Unit> news) {
+    // The last entry wins, as the map it replaces.
+    for (var j = olds.length - 1; j >= 0; j--) {
+      if (identical(olds[j], t)) return news[j];
+    }
+    return t;
   }
 
   /// My units that do not fight, in list order.
@@ -1238,6 +1258,42 @@ class _NearGrid {
   static int _ofSize(int v, int size) => v >= 0 ? v ~/ size : -((-v - 1) ~/ size) - 1;
   int _of(int v) => _ofSize(v, _size);
   static int _cell(int cx, int cy) => (cx + 1048576) * 4194304 + (cy + 1048576);
+
+  /// The distance from [p] to the nearest position, when it is at most
+  /// [radius]; otherwise [radius] + 1.
+  int nearestWithin(Position p, int radius) {
+    var best = radius + 1;
+    if (radius < 0) return best;
+    var x0 = _of(p.x - radius), x1 = _of(p.x + radius);
+    var y0 = _of(p.y - radius), y1 = _of(p.y + radius);
+    final box = _box;
+    if (box != null) {
+      if (x0 < _x0) x0 = _x0;
+      if (x1 >= _x0 + _width) x1 = _x0 + _width - 1;
+      if (y0 < _y0) y0 = _y0;
+      if (y1 >= _y0 + _height) y1 = _y0 + _height - 1;
+    } else if (_far == null) {
+      return best;
+    }
+    final size = _size, px = p.x, py = p.y;
+    for (var cx = x0; cx <= x1; cx++) {
+      final left = cx * size, right = left + size - 1;
+      final nearX = px < left ? left - px : (px > right ? px - right : 0);
+      for (var cy = y0; cy <= y1; cy++) {
+        final top = cy * size, bottom = top + size - 1;
+        final nearY = py < top ? top - py : (py > bottom ? py - bottom : 0);
+        // No tile of the cell is nearer than the best so far.
+        if (nearX + nearY >= best) continue;
+        final list = box != null ? box[(cx - _x0) * _height + (cy - _y0)] : _far![_cell(cx, cy)];
+        if (list == null) continue;
+        for (final e in list) {
+          final d = (e.x - px).abs() + (e.y - py).abs();
+          if (d < best) best = d;
+        }
+      }
+    }
+    return best;
+  }
 
   /// Whether a position lies within [radius] of [p] (positions keyed in
   /// [except] do not count).

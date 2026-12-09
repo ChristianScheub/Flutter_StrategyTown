@@ -409,7 +409,14 @@ class _Context {
     this.unit = unit;
     // One war check per owner, not per unit and building.
     final war = <String, bool>{};
-    bool atWar(String other) => war[other] ??= DiplomacyRules.atWar(state, unit.ownerID, other);
+    // The units of one owner stand together in the list: the last answer first.
+    String? lastOwner;
+    var lastWar = false;
+    bool atWar(String other) {
+      if (identical(other, lastOwner)) return lastWar;
+      lastOwner = other;
+      return lastWar = war[other] ??= DiplomacyRules.atWar(state, unit.ownerID, other);
+    }
     // Every passenger once, instead of a look through all cargo per unit.
     Set<String>? aboard;
     // Aircraft only block aircraft, everything else blocks its own layer.

@@ -69,7 +69,18 @@ class NavalRules {
   static List<Unit> cargoOf(GameState state, String boatId) {
     final ids = state.cargo[boatId] ?? const <String>[];
     if (ids.isEmpty) return <Unit>[];
-    return state.units.where((u) => ids.contains(u.id)).toList();
+    // The places of the passengers by the id index, in list order, each once
+    // (what a look through all units for their ids gives).
+    final units = state.units;
+    final places = <int>[];
+    for (final id in ids) {
+      places.addAll(GameState.placesOf(units, id));
+    }
+    places.sort();
+    return [
+      for (var k = 0; k < places.length; k++)
+        if (k == 0 || places[k] != places[k - 1]) units[places[k]],
+    ];
   }
 
   /// A land unit next to a boat of its owner steps on board and uses up its turn.

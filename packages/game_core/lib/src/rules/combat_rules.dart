@@ -33,11 +33,19 @@ class CombatRules {
     Unit? first, firstAir;
     var count = 0;
     final units = state.units;
+    // Units of one owner stand together on a tile: the war check is made
+    // once per run of owners.
+    String? lastOwner;
+    var lastWar = false;
     for (var i = 0; i < units.length; i++) {
       final u = units[i];
-      if (u.position.x == x &&
-          u.position.y == y &&
-          DiplomacyRules.atWar(state, attacker.ownerID, u.ownerID) &&
+      if (u.position.x != x || u.position.y != y) continue;
+      final owner = u.ownerID;
+      if (!identical(owner, lastOwner)) {
+        lastOwner = owner;
+        lastWar = DiplomacyRules.atWar(state, attacker.ownerID, owner);
+      }
+      if (lastWar &&
           !state.isEmbarked(u.id) &&
           CombatSystem.canHit(attacker, u)) {
         first ??= u;

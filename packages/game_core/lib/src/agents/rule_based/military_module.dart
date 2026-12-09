@@ -1,3 +1,4 @@
+import '../../models/list_changes.dart';
 import '../../models/game/game_state.dart';
 import '../../models/buildings/building.dart';
 import '../../models/buildings/wall.dart';
@@ -695,11 +696,34 @@ class MilitaryModule {
     for (final g in _grids) {
       if (identical(g.$1, units)) return g.$2;
     }
+    // A hit replaces an enemy by one on the same tile: the grid holds places
+    // and tiles only, so the last grid still holds for the new list.
+    if (_grids.isNotEmpty) {
+      final (last, lastGrid) = _grids.last;
+      if (_sameTiles(last, units)) {
+        if (_grids.length >= 4) _grids.removeAt(0);
+        _grids.add((units, lastGrid));
+        return lastGrid;
+      }
+    }
     final grid = _UnitGrid(units);
     if (_grids.length >= 4) _grids.removeAt(0);
     _grids.add((units, grid));
     return grid;
   }
+}
+
+/// Whether [now] holds units on the tiles of [before], place by place.
+bool _sameTiles(List<Unit> before, List<Unit> now) {
+  if (before.length != now.length) return false;
+  final hint = ListChanges.between(before, now);
+  for (var k = 0, count = hint?.length ?? now.length; k < count; k++) {
+    final i = hint == null ? k : hint[k];
+    final a = before[i], b = now[i];
+    if (identical(a, b)) continue;
+    if (a.position.x != b.position.x || a.position.y != b.position.y) return false;
+  }
+  return true;
 }
 
 /// The places of a list of units by grid cell.

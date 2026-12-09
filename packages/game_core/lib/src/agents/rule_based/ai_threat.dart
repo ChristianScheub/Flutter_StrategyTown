@@ -62,7 +62,9 @@ class ThreatModel {
 
       var prox = 0.0;
       if (fighters.isNotEmpty) {
-        final d = fighters.map((u) => v.distToNearestOwn(u.position)).reduce(min);
+        // Beyond sight the distance does not count (it gives no closeness),
+        // so only the eyes within it are looked at.
+        final d = fighters.map((u) => v.distToNearestOwnUpTo(u.position, AiView.visionRadius)).reduce(min);
         prox = ((AiView.visionRadius - d) / AiView.visionRadius).clamp(0.0, 1.0);
       }
       final ratio = (strength / myStrength).clamp(0.0, 1.0);

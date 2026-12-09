@@ -142,13 +142,23 @@ class ResearchRules {
   static bool eraUnlocked(GameState state, String playerId, int era,
       {TechTree tree = TechTree.standard}) {
     if (era <= 1) return true;
-    final previous = tree.technologies.where((t) => t.era == era - 1).toList();
     final done = state.researchOf(playerId).completed;
+    // The answer depends on the completed set (a state's sets are never
+    // changed), the era and the tree only: worked out once per set.
+    final eras = _erasOf[done] ??= _Eras(tree);
+    if (!identical(eras.tree, tree)) return _eraUnlocked(done, era, tree);
+    return eras.byEra[era] ??= _eraUnlocked(done, era, tree);
+  }
+
+  static bool _eraUnlocked(Set<String> done, int era, TechTree tree) {
+    final previous = tree.technologies.where((t) => t.era == era - 1).toList();
     final count = previous.where((t) => done.contains(t.id)).length;
     final key = TechTree.eraKeys[era - 1];
     return count >= (previous.length * TechTree.eraProgress).ceil() &&
         (key == null || done.contains(key));
   }
+
+  static final Expando<_Eras> _erasOf = Expando();
 
   /// Whether [playerId] may build [type] (some buildings need a technology).
   static bool canBuild(GameState state, String playerId, BuildingType type,
@@ -308,4 +318,11 @@ class ResearchRules {
     }
     return state.copyWith(research: out);
   }
+}
+
+/// The eras unlocked by one set of completed technologies of one tree.
+final class _Eras {
+  final TechTree tree;
+  final Map<int, bool> byEra = {};
+  _Eras(this.tree);
 }
