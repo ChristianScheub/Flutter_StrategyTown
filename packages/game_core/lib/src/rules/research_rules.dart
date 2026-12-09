@@ -1,5 +1,6 @@
 import '../models/buildings/building.dart';
 import '../models/game/game_state.dart';
+import '../models/game/type_counts.dart';
 import '../models/research/player_research.dart';
 import '../models/research/technology.dart';
 import '../models/resource/resource.dart';
@@ -191,7 +192,7 @@ class ResearchRules {
       YieldKind.wood => BuildingType.sawmill,
       YieldKind.minerals => BuildingType.masonsLodge,
     };
-    final count = state.buildings.where((b) => b.ownerID == playerId && b.type == building).length;
+    final count = TypeCounts.buildings(state.buildings, playerId, building);
     var perBuilding = 0.15;
     for (final t in _done0(state, playerId, tree)) {
       perBuilding += t.bonusBuildingBoost[kind] ?? 0;

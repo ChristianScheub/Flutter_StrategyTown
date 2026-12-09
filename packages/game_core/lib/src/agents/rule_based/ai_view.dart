@@ -7,6 +7,7 @@ import '../../models/buildings/wall.dart';
 import '../../models/game/diplomacy.dart';
 import '../../rules/diplomacy_rules.dart';
 import '../../models/game/game_state.dart';
+import '../../models/game/type_counts.dart';
 import '../../models/game/player_manager.dart';
 import '../../models/map/position.dart';
 import '../../models/resource/resource.dart';
@@ -677,8 +678,9 @@ class AiView {
 
   static bool _isCity(Building b) => b.type == BuildingType.cityCenter;
 
-  int buildingCount(BuildingType t) => myBuildings.where((b) => b.type == t).length;
-  int unitCount(UnitType t) => myUnits.where((u) => u.type == t).length;
+  // My buildings and units are those of the lists owned by me: counted per list.
+  int buildingCount(BuildingType t) => TypeCounts.buildings(state.buildings, me, t);
+  int unitCount(UnitType t) => TypeCounts.units(state.units, me, t);
   List<Unit> unitsOf(UnitType t) => myUnits.where((u) => u.type == t).toList();
 
   int get turn => state.turn;
