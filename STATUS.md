@@ -453,7 +453,7 @@ Control (current mediumEnhanced vs the original medium, tour_n16): 2 players see
 Round 5 (up to 1000 rounds, vs mediumNext with remember + sticky attack):
 - Sonnet, free, seed 21 medium: Sonnet eliminated at round 293.
 - Haiku, free, seed 22 FAR: Haiku eliminated at round 276 (the far map is now won).
-- Haiku, patient builder, seed 23 near: running.
+- Haiku, patient builder, seed 23 near: Haiku eliminated at round 511.
 Finding (Sonnet game, r168-196): mediumNext in the defend phase with ~300 fighters, its captured
 city -21,21 held by 5-17 against 170. Debug: in some rounds 109-275 of 285 fighters were marked
 "drafted" for a boat and left out of the army's orders. FleetModule._board drafted every soldier
@@ -464,3 +464,16 @@ bug is in the old levels; they stay unchanged.)
    the boat, none in the defend phase. Scenario test (30 soldiers, one boat: enhanced moves >10,
    next at most 4). Replay of the Sonnet game: 44-104 defenders at -21,21 instead of 5-17, the
    attackers driven off (indicative). Series n18 queued after n17 (same matrix incl. far).
+
+Finding (builder game, seed 23): mediumNext in the defend phase from r121 to r461 (356 of 510
+rounds), stalemate at 8 vs 11 cities with ~300 fighters each and stores in the hundreds of
+millions. Spy at r250: no enemy within 6 of any of its cities. Threats count within 7 of any own
+building (farms, mines, towers in the field), the Haiku army stood at outlying buildings, and the
+defend phase trains no settler, so it never expanded again.
+12. Settle in war (switch settleInWar, next only): in the defend phase the settler is still
+   trained (first in the list) unless enemy fighters stand within 6 of a city. Scenario test
+   (enemies at a far farm: enhanced 0 settlers, next 1; enemies near the city: 0). Replay of the
+   builder game: 16 cities at r241 instead of 8, Haiku out at r398 instead of r511 (indicative).
+   Series n19 queued after n18.
+n17 partial (remember + sticky vs mediumEnhanced): far 7:5, 2p 13:19, erratic 8:10, erraticRich
+10:8: about even, not yet a gain.
