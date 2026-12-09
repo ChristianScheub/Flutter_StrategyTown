@@ -166,7 +166,7 @@ class AirModule {
     final reach = unit.actionsLeft - 1;
     Set<Position>? aircraft;
 
-    Position? standFor(Position target) {
+    Position? standFor0(Position target) {
       if (unit!.position.manhattanDistance(target) <= 1) {
         final here = unit.position;
         return _homeDistance(here) <= fuel && !_underFlak(v, here) ? here : null;
@@ -184,6 +184,14 @@ class AirModule {
         }
       }
       return best;
+    }
+
+    // The answer depends on the target's tile only (enemies stand in stacks).
+    final standAt = <int, Position?>{};
+    Position? standFor(Position target) {
+      final key = (target.x + 1048576) * 4194304 + (target.y + 1048576);
+      if (standAt.containsKey(key)) return standAt[key];
+      return standAt[key] = standFor0(target);
     }
 
     for (final e in v.enemyUnits) {
