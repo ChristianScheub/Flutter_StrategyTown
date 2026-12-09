@@ -105,7 +105,7 @@ class PathFinder {
   static void clearMemo() {
     _memo.clear();
     _failedTargets.clear();
-    for (final c in _Context._cache.values) {
+    for (final c in _Context._cache.values.expand((l) => l).whereType<_Context>()) {
       c.reach = {};
       c.enclosures = {};
       c.enterCache = List.filled(4, null);
@@ -331,11 +331,12 @@ class _Context {
   // diplomacy and the map (the same objects as long as nothing changed), and on
   // who asks and on which layer (air or not). Soldiers of one player ask again
   // and again between two commands, so the sets are kept while those match.
-  static final Map<String, _Context> _cache = {};
+  static final Map<String, List<_Context?>> _cache = {};
 
   static _Context of(GameState state, Unit unit) {
-    final key = '${unit.ownerID}|${unit.isAir ? 1 : 0}';
-    final hit = _cache[key];
+    final slots = _cache[unit.ownerID] ??= List.filled(2, null);
+    final layer = unit.isAir ? 1 : 0;
+    final hit = slots[layer];
     if (hit != null &&
         identical(hit.state.units, state.units) &&
         identical(hit.state.buildings, state.buildings) &&
@@ -353,7 +354,8 @@ class _Context {
     // My own moves change the list of units but not what blocks me: the
     // remembered reach searches stay right as long as everything is the same.
     if (hit != null &&
-        identical(hit.state.buildings, state.buildings) &&
+        (identical(hit.state.buildings, state.buildings) ||
+            ctx._buildingsKept && hit._base == null && base == null) &&
         identical(hit.state.diplomacy, state.diplomacy) &&
         identical(hit.state.map, state.map) &&
         (identical(hit.hostileUnits, ctx.hostileUnits) ||
@@ -363,7 +365,7 @@ class _Context {
       ctx.enclosures = hit.enclosures;
       ctx.enterCache = hit.enterCache;
     }
-    return _cache[key] = ctx;
+    return slots[layer] = ctx;
   }
 
   /// Reach searches made with this context (only while [PathFinder.memoize]).
@@ -398,8 +400,9 @@ class _Context {
     // only: a move changes none of them, so they are taken over unchanged.
     if (previous != null &&
         previous.unit.ownerID == unit.ownerID &&
-        identical(previous.state.buildings, state.buildings) &&
-        identical(previous.state.diplomacy, state.diplomacy)) {
+        identical(previous.state.diplomacy, state.diplomacy) &&
+        _sameBuildingPlaces(previous.state.buildings, state.buildings)) {
+      _buildingsKept = true;
       hostileBuildings = previous.hostileBuildings;
       dams = previous.dams;
       foreignBuildings = previous.foreignBuildings;
@@ -418,6 +421,31 @@ class _Context {
     }
   }
 
+  /// Whether the building sets of [previous] hold here as well: the sets only
+  /// ask where a building stands, whose it is, whether it is a dam and whether
+  /// it is a wall. A building that only changed otherwise (it trained a unit)
+  /// keeps them.
+  bool _buildingsKept = false;
+
+  static bool _sameBuildingPlaces(List<Building> before, List<Building> now) {
+    if (identical(before, now)) return true;
+    if (before.length != now.length) return false;
+    final hint = ListChanges.between(before, now);
+    for (var k = 0, count = hint?.length ?? now.length; k < count; k++) {
+      final i = hint == null ? k : hint[k];
+      final a = before[i], b = now[i];
+      if (identical(a, b)) continue;
+      if (a.position.x != b.position.x ||
+          a.position.y != b.position.y ||
+          a.ownerID != b.ownerID ||
+          a.type != b.type ||
+          (a is Wall) != (b is Wall)) {
+        return false;
+      }
+    }
+    return true;
+  }
+
   /// The blocking units of [previous] when they are the same here: a command
   /// replaces a few units in the list (the one that moved), and where each
   /// replaced unit blocks neither before nor after, or blocks the same tile,
@@ -432,13 +460,11 @@ class _Context {
     }
     final before = previous.state.units, now = state.units;
     if (before.length != now.length) return null;
-    var changed = 0;
     final hint = ListChanges.between(before, now);
     for (var k = 0, count = hint?.length ?? now.length; k < count; k++) {
       final i = hint == null ? k : hint[k];
       final a = before[i], b = now[i];
       if (identical(a, b)) continue;
-      if (++changed > 8) return null;
       final was = blocks(a), is_ = blocks(b);
       if (was != is_) return null;
       if (was && a.position != b.position) return null;

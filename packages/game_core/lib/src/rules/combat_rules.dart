@@ -60,24 +60,50 @@ class CombatRules {
   }
 
   static Building? hostileBuildingAt(GameState state, String playerId, Position pos) {
-    for (final b in _buildingsAt(state.buildings)[pos] ?? const <Building>[]) {
+    final buildings = state.buildings;
+    final at = _buildingsAt(buildings)[(pos.x + 1048576) * 4194304 + (pos.y + 1048576)];
+    if (at == null) return null;
+    for (final i in at) {
+      final b = buildings[i];
       if (DiplomacyRules.atWar(state, playerId, b.ownerID)) return b;
     }
     return null;
   }
 
-  /// The buildings by tile, in the order of the list. Kept per list (a
-  /// state's lists are never changed): moves ask again and again while the
-  /// buildings stay the same.
-  static Map<Position, List<Building>> _buildingsAt(List<Building> buildings) =>
-      _byTile[buildings] ??= _group(buildings);
+  /// The indices of the buildings by tile, in the order of the list. Kept per
+  /// list (a state's lists are never changed): moves ask again and again
+  /// while the buildings stay the same. A new list whose buildings all stand
+  /// where those of the last one stood takes over its indices.
+  static Map<int, List<int>> _buildingsAt(List<Building> buildings) {
+    final known = _byTile[buildings];
+    if (known != null) return known;
+    final last = _lastList?.target;
+    final index = last != null && _samePlaces(last, buildings) ? _lastIndex! : _group(buildings);
+    _lastList = WeakReference(buildings);
+    _lastIndex = index;
+    return _byTile[buildings] = index;
+  }
 
-  static final Expando<Map<Position, List<Building>>> _byTile = Expando();
+  static final Expando<Map<int, List<int>>> _byTile = Expando();
+  static WeakReference<List<Building>>? _lastList;
+  static Map<int, List<int>>? _lastIndex;
 
-  static Map<Position, List<Building>> _group(List<Building> buildings) {
-    final out = <Position, List<Building>>{};
-    for (final b in buildings) {
-      (out[b.position] ??= []).add(b);
+  static bool _samePlaces(List<Building> a, List<Building> b) {
+    if (a.length != b.length) return false;
+    for (var i = 0; i < a.length; i++) {
+      final x = a[i], y = b[i];
+      if (identical(x, y)) continue;
+      final p = x.position, q = y.position;
+      if (p.x != q.x || p.y != q.y) return false;
+    }
+    return true;
+  }
+
+  static Map<int, List<int>> _group(List<Building> buildings) {
+    final out = <int, List<int>>{};
+    for (var i = 0; i < buildings.length; i++) {
+      final p = buildings[i].position;
+      (out[(p.x + 1048576) * 4194304 + (p.y + 1048576)] ??= []).add(i);
     }
     return out;
   }
