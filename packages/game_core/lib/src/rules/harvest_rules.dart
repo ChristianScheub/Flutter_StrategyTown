@@ -1,4 +1,5 @@
 import '../models/game/game_state.dart';
+import '../models/list_changes.dart';
 import '../models/units/unit_abilities.dart';
 import 'action_result.dart';
 import 'rule_helpers.dart';
@@ -31,9 +32,14 @@ class HarvestRules {
       resourceType: remaining <= 0 ? null : type,
     ));
     final cost = harvester.getHarvestActionCost(type);
-    final units = state.units
-        .map((u) => u.id == unit.id ? u.copyWith(actionsLeft: u.actionsLeft - cost) : u)
-        .toList();
+    // Every unit of that id, found by the id index, and the change noted.
+    final units = state.units.sublist(0); // a copy (sublist copies in one go)
+    final places = GameState.placesOf(state.units, unit.id);
+    for (final i in places) {
+      final u = units[i];
+      units[i] = u.copyWith(actionsLeft: u.actionsLeft - cost);
+    }
+    ListChanges.replaced(units, state.units, places);
     final updated = state.updatePlayerResources(
         playerId, state.getPlayerResources(playerId).add(type, amount));
     return ActionResult.ok(updated.copyWith(units: units, map: map));

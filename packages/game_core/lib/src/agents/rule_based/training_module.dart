@@ -118,7 +118,7 @@ class TrainingModule {
 
     return switch (plan.phase) {
       AiPhase.defend => [...settler, ...military, ...levy, ...architect, ...workers, ...commander],
-      AiPhase.attack => [...settler, ...military, ...workers, ...commander],
+      AiPhase.attack => [...settler, ...military, ...workers, ...commander, if (_siegeCrew) ...architect],
       AiPhase.expand => [...settler, ...workers, ...commander, ...military, ...architect],
       AiPhase.armUp => [...settler, ...commander, ...military, ...architect, ...workers],
       _ => [...settler, ...workers, ...commander, ...military, ...architect],
@@ -129,7 +129,12 @@ class TrainingModule {
   /// for every three cities (at most three), to build towers beside the research.
   /// The improved logic has more to build (towers and walls by the library,
   /// more universities): two more, at most five.
-  int _architectsWanted(AiView v) => !plan.doctrines
+  /// Next logic: a war needs two more architects for the siege towers.
+  bool get _siegeCrew => plan.next && AiExperiment.on('siegeCrew') && plan.targetOwner != null;
+
+  int _architectsWanted(AiView v) => (_siegeCrew ? 2 : 0) + _architectsBase(v);
+
+  int _architectsBase(AiView v) => !plan.doctrines
       ? 1
       : plan.advanced && AiExperiment.on('architects')
           ? (2 + v.myCities.length ~/ 3).clamp(2, 5)

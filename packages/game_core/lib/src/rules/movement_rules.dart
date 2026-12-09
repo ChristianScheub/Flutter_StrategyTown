@@ -66,7 +66,7 @@ class MovementRules {
       }
     }
 
-    var units = List<Unit>.of(state.units);
+    var units = state.units.sublist(0); // a copy (sublist copies in one go)
     final replaced = GameState.placesOf(state.units, unit.id);
     for (final i in replaced) {
       final u = units[i];

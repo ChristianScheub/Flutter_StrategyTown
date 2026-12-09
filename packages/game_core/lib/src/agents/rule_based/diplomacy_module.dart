@@ -147,11 +147,10 @@ class DiplomacyModule {
   static const landLeadRatio = 1.3;
 
   /// With such a lead, peace is refused while the army is at least this share
-  /// of the rival's ([landHoldNext] for the next logic).
-  static const landHoldRatio = 0.8;
-  static const landHoldNext = 0.6;
+  /// of the rival's.
+  static const landHoldRatio = 0.6;
 
-  double get _landHold => profile.next && AiExperiment.on('holdLead6') ? landHoldNext : landHoldRatio;
+  double get _landHold => landHoldRatio;
 
   void _makePeace() {
     for (final enemy in _warWith(me)) {

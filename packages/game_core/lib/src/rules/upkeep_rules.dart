@@ -31,14 +31,22 @@ class UpkeepRules {
     // What [GameState.collectResourcesForPlayer] adds to the food, summed
     // directly instead of building every resource collection on the way.
     final food = ResearchRules.yieldMultiplier(state, playerId, YieldKind.food);
+    // Kept per list of buildings, player and multiplier (asked by every AI
+    // plan while the buildings stay the same).
+    final kept = _incomes[state.buildings] ??= _Incomes();
+    if (kept.multiplier[playerId] == food) return kept.total[playerId]!;
     var total = 0;
     for (final building in state.buildings) {
       if (building.ownerID == playerId && building is Farm) {
         total += (building.foodPerTurn * food).round();
       }
     }
+    kept.multiplier[playerId] = food;
+    kept.total[playerId] = total;
     return total;
   }
+
+  static final Expando<_Incomes> _incomes = Expando();
 
   /// Income minus upkeep: what the food stock changes by per round.
   static int netFood(GameState state, String playerId) =>
@@ -81,4 +89,10 @@ class UpkeepRules {
     }
     return state.copyWith(units: units);
   }
+}
+
+/// See [UpkeepRules.foodIncome]: per player the multiplier and the total.
+final class _Incomes {
+  final Map<String, double> multiplier = {};
+  final Map<String, int> total = {};
 }
