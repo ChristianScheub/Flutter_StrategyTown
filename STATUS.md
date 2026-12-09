@@ -169,3 +169,9 @@ Development line: `mediumNext` = mediumEnhanced + `AiProfile.next`, compared aga
    (The other two variants switch the guard off for enhanced too, since switches are global:
    they are mirror matches and only show the harness is fair: 1/8 vs 1/8 and 2/6 vs 2/6.)
 
+   Result n3 (variants, with guardNear, 3 players vs erratic/erraticRich/mediumRich/turtle, 72
+   games each). Head to head (per game: next better = won while enhanced did not, else more
+   cities, then army): n1 47:58, margin 1.0 34:38, without peace offers 31:41, both 33:39.
+   mediumRich is the clear minus everywhere (enhanced ends with ~19 cities, next ~14).
+   Decision: coalition rule removed. New yardstick for all further steps: head to head (h2h.py).
+

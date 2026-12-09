@@ -116,7 +116,6 @@ class DiplomacyModule {
   // ---- peace --------------------------------------------------------------------------
 
   void _makePeace() {
-    if (_peaceOnAllButOne()) return;
     for (final enemy in _warWith(me)) {
       final since = s.state.diplomacy.relation(me, enemy).since;
       final duration = s.state.turn - since;
@@ -125,23 +124,6 @@ class DiplomacyModule {
       if (!(losing && duration >= 8) && !stalemate) continue;
       _propose(enemy, ProposalKind.peace);
     }
-  }
-
-  /// Next logic: at war with several players who together are stronger than
-  /// me, peace is offered to all of them but the weakest, so that the army
-  /// fights on one front. True if it took care of the peace offers.
-  bool _peaceOnAllButOne() {
-    if (!profile.next || !AiExperiment.on('coalition') || !AiExperiment.on('coalitionPeace')) return false;
-    final enemies = _warWith(me).toList();
-    if (enemies.length < 2) return false;
-    final total = enemies.map(_strengthOf).fold(0.0, (a, b) => a + b);
-    if (_mine >= total) return false;
-    enemies.sort((a, b) => _strengthOf(a).compareTo(_strengthOf(b)));
-    for (final enemy in enemies.skip(1)) {
-      final since = s.state.diplomacy.relation(me, enemy).since;
-      if (s.state.turn - since >= 8) _propose(enemy, ProposalKind.peace);
-    }
-    return true;
   }
 
   // ---- pacts and alliances -------------------------------------------------------------
@@ -231,30 +213,8 @@ class DiplomacyModule {
     if (target == null || atWar.contains(target)) return;
     if (_smart && s.state.diplomacy.alliesOf(me).contains(target)) return;
     if (_inTruce(target)) return;
-    if (_coalitionTooStrong(target)) return;
     s.issue(DeclareWar(me, target));
   }
-
-  /// Next logic: a war against [target] is a war against its allies too, on
-  /// top of the wars I already fight. Declared only when I am clearly stronger
-  /// than all of them together (unless [target] is the last rival left).
-  bool _coalitionTooStrong(String target) {
-    if (!profile.next || !AiExperiment.on('coalition')) return false;
-    final outsiders = _outsiders();
-    if (outsiders.length == 1 && outsiders.first == target) return false;
-    final mine = s.state.diplomacy.alliesOf(me);
-    final foes = {
-      target,
-      for (final a in s.state.diplomacy.alliesOf(target))
-        if (a != me && !mine.contains(a) && !s.state.isEliminated(a)) a,
-      ..._warWith(me),
-    };
-    final theirs = foes.map(_strengthOf).fold(0.0, (a, b) => a + b);
-    final ours = _mine + mine.map(_strengthOf).fold(0.0, (a, b) => a + b);
-    return ours < (AiExperiment.on('coalitionStrict') ? coalitionMargin : 1.0) * theirs;
-  }
-
-  static const coalitionMargin = 1.2;
 
   /// Improved logic: a peace that ended a war is kept for [truceRounds] to
   /// build up (more army, towers, research) for one decisive campaign, instead
