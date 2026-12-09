@@ -83,7 +83,10 @@ neither protects its own library nor goes for the enemy's. Changes behind the fl
   3 undecided at round 1000 (new ahead in all 3), lost 0. Games end around round 120-670.
   3 players, new vs two old Medium, seeds 1-2 near, all seats (6 games): new Medium won all 6,
   3 of them as a shared alliance win with one old Medium; old Medium never won alone.
-- 3 players new/old/turtle (seeds 1-4 near, rotated, 12 games): new 7, old 4, turtle 1.
+- 3 players new / old / simulation opponent (seeds 1-4 near, 400 rounds, seats rotated, 12 games
+  each; a shared alliance win counts for both):
+  turtle: new 7, old 4, turtle 1. rusher: new 9, old 7, rusher 0.
+  erratic: new 8, old 6, erratic 1. erraticRich: new 6, old 1, erraticRich 4.
 
 Merged origin/main (speed-ups) into the branch; determinism_check gives identical checksums for
 medium/easy/veryEasy on main and on the branch; dart test green.
