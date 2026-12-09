@@ -310,8 +310,13 @@ class GameState extends Equatable {
   // ---- elimination and game over -------------------------------------------
 
   bool _hasCityOrSettler(String playerId) =>
-      buildings.any((b) => b.ownerID == playerId && b.type == BuildingType.cityCenter) ||
-      units.any((u) => u.ownerID == playerId && u.type == UnitType.settler);
+      (_cityOwners[buildings] ??= {
+        for (final b in buildings)
+          if (b.type == BuildingType.cityCenter) b.ownerID,
+      }).contains(playerId) ||
+      _ownersOf(units).$2.contains(playerId);
+
+  static final Expando<Set<String>> _cityOwners = Expando();
 
   /// How many rounds [playerId] has left to take a city when it has neither a
   /// city nor a settler (0: its time is up), or null when it is not in that
@@ -363,42 +368,57 @@ class GameState extends Equatable {
         if (b.type == BuildingType.cityCenter || b.type == BuildingType.barracks) b.ownerID,
     }).contains(playerId);
     if (hasBase) return false;
-    final hasUnit = (_fighterOwners[units] ??= _fighterOwnersOf(units)).contains(playerId);
+    final hasUnit = _ownersOf(units).$1.contains(playerId);
     return !hasUnit;
   }
 
   static bool _isFighter(Unit u) => u.type == UnitType.settler || u.isCombatUnit;
 
-  /// The owners of a settler or fighter in [units]; taken over from the list
-  /// last worked out when [units] only replaces a few units by units of the
-  /// same owner and kind (a move, a hit).
-  static Set<String> _fighterOwnersOf(List<Unit> units) {
-    final last = _lastFighterOwners;
+  /// The owners of a settler or fighter in [units], and the owners of a
+  /// settler; kept per list, and taken over from the list last worked out
+  /// when [units] only replaces a few units by units of the same owner and
+  /// kind (a move, a hit).
+  static (Set<String>, Set<String>) _ownersOf(List<Unit> units) =>
+      _unitOwners[units] ??= _unitOwnersOf(units);
+
+  static final Expando<(Set<String>, Set<String>)> _unitOwners = Expando();
+
+  static (Set<String>, Set<String>) _unitOwnersOf(List<Unit> units) {
+    final last = _lastUnitOwners;
     if (last != null && last.$1.length == units.length) {
       final before = last.$1;
       var same = true, changed = 0;
       for (var i = 0; i < units.length; i++) {
         final a = before[i], b = units[i];
         if (identical(a, b)) continue;
-        if (++changed > 8 || a.ownerID != b.ownerID || _isFighter(a) != _isFighter(b)) {
+        if (++changed > 8 ||
+            a.ownerID != b.ownerID ||
+            _isFighter(a) != _isFighter(b) ||
+            (a.type == UnitType.settler) != (b.type == UnitType.settler)) {
           same = false;
           break;
         }
       }
       if (same) {
-        _lastFighterOwners = (units, last.$2);
+        _lastUnitOwners = (units, last.$2);
         return last.$2;
       }
     }
-    final owners = {
-      for (final u in units)
-        if (_isFighter(u)) u.ownerID,
-    };
-    _lastFighterOwners = (units, owners);
+    final owners = (
+      {
+        for (final u in units)
+          if (_isFighter(u)) u.ownerID,
+      },
+      {
+        for (final u in units)
+          if (u.type == UnitType.settler) u.ownerID,
+      },
+    );
+    _lastUnitOwners = (units, owners);
     return owners;
   }
 
-  static (List<Unit>, Set<String>)? _lastFighterOwners;
+  static (List<Unit>, (Set<String>, Set<String>))? _lastUnitOwners;
 
   /// The ids named in the cargo that belong to a unit, in list order. Kept
   /// from the last call when the cargo is the same and the units only differ
@@ -474,7 +494,6 @@ class GameState extends Equatable {
   /// Owners of a city or barracks, per list of buildings; owners of a settler
   /// or fighter, per list of units (a state's lists are never changed).
   static final Expando<Set<String>> _baseOwners = Expando();
-  static final Expando<Set<String>> _fighterOwners = Expando();
 
   /// Players that are still in the game.
   List<String> get activePlayerIds =>
