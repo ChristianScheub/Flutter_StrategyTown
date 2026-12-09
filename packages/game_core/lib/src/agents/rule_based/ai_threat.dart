@@ -64,7 +64,17 @@ class ThreatModel {
       if (fighters.isNotEmpty) {
         // Beyond sight the distance does not count (it gives no closeness),
         // so only the eyes within it are looked at.
-        final d = fighters.map((u) => v.distToNearestOwnUpTo(u.position, AiView.visionRadius)).reduce(min);
+        // The smallest distance: each tile asked once (fighters stand in
+        // stacks), and none can be nearer than 0.
+        var d = -1;
+        final asked = <int>{};
+        for (final u in fighters) {
+          final p = u.position;
+          if (!asked.add((p.x + 1048576) * 4194304 + (p.y + 1048576))) continue;
+          final e = v.distToNearestOwnUpTo(p, AiView.visionRadius);
+          if (d < 0 || e < d) d = e;
+          if (d == 0) break;
+        }
         prox = ((AiView.visionRadius - d) / AiView.visionRadius).clamp(0.0, 1.0);
       }
       final ratio = (strength / myStrength).clamp(0.0, 1.0);
