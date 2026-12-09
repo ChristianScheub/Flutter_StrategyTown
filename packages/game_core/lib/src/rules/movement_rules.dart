@@ -34,7 +34,7 @@ class MovementRules {
       return ActionResult.fail(state, ActionError.outOfRange);
     }
     // Hostile units must be attacked, not walked onto.
-    if (CombatRules.blockingUnitAt(state, unit, target) != null) {
+    if (PathFinder.blocked(state, unit, target)) {
       return ActionResult.fail(state, ActionError.occupied);
     }
     final steps = PathFinder.reachable(state, unit, unit.actionsLeft)[target];
@@ -67,13 +67,10 @@ class MovementRules {
     }
 
     var units = List<Unit>.of(state.units);
-    final replaced = <int>[];
-    for (var i = 0; i < units.length; i++) {
+    final replaced = GameState.placesOf(state.units, unit.id);
+    for (final i in replaced) {
       final u = units[i];
-      if (u.id == unit.id) {
-        units[i] = u.copyWith(position: end, actionsLeft: hit ? 0 : u.actionsLeft - used);
-        replaced.add(i);
-      }
+      units[i] = u.copyWith(position: end, actionsLeft: hit ? 0 : u.actionsLeft - used);
     }
     ListChanges.replaced(units, state.units, replaced);
     if (hit) units = units.map((u) => u.id == unit.id ? _hurt(u, EngineeringRules.mineDamage) : u).whereType<Unit>().toList();

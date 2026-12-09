@@ -133,10 +133,11 @@ class DefensiveTower extends Building implements DefensiveStructure {
     int dist(Position p) => p.manhattanDistance(position);
 
     final units = state.units
+        // The cheap distance test first (all tests are pure).
         .where((u) =>
-            DiplomacyRules.atWar(state, ownerID, u.ownerID) &&
-            !u.isAir &&
             dist(u.position) <= range &&
+            !u.isAir &&
+            DiplomacyRules.atWar(state, ownerID, u.ownerID) &&
             !state.isEmbarked(u.id))
         .toList()
       ..sort((a, b) {
@@ -156,9 +157,9 @@ class DefensiveTower extends Building implements DefensiveStructure {
         };
     final targets = state.buildings
         .where((b) =>
-            DiplomacyRules.atWar(state, ownerID, b.ownerID) &&
+            dist(b.position) <= range &&
             b.type != BuildingType.cityCenter &&
-            dist(b.position) <= range)
+            DiplomacyRules.atWar(state, ownerID, b.ownerID))
         .toList()
       ..sort((a, b) {
         final byPriority = priority(a).compareTo(priority(b));

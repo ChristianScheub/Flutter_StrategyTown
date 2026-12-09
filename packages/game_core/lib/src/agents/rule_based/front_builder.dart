@@ -135,7 +135,8 @@ class FrontBuilder {
     if (from == null) return null;
     final probe = UnitFactory.createUnit(UnitType.soldierTroop, from, ownerID: owner);
     final world = s.state.copyWith(units: [probe]); // only the probe: units do not matter here
-    final route = PathFinder.path(world, probe, front.position, maxNodes: 8000);
+    final route = _route(world, owner, from, front.position,
+        () => PathFinder.path(world, probe, front.position, maxNodes: 8000));
     if (route == null) return null; // already sealed off
     final band = route
         .where((p) {
@@ -149,12 +150,14 @@ class FrontBuilder {
     for (final p in band.take(10)) {
       final tile = world.map.getTile(p);
       if (tile.hasBuilding || !tile.isWalkable) continue;
-      final hypo = world.copyWith(
-        map: world.map.withTile(tile.copyWith(hasBuilding: true)),
-        buildings: [...world.buildings, Wall.create(p, ownerID: s.playerId)],
-      );
-      final length = _detourLength(world, owner, from, front.position, p, s.playerId,
-          () => PathFinder.path(hypo, probe, front.position, maxNodes: 8000)?.length);
+      final wall = Wall.create(p, ownerID: s.playerId);
+      final length = _detourLength(world, owner, from, front.position, p, s.playerId, () {
+        final hypo = world.copyWith(
+          map: world.map.withTile(tile.copyWith(hasBuilding: true)),
+          buildings: [...world.buildings, wall],
+        );
+        return PathFinder.path(hypo, probe, front.position, maxNodes: 8000)?.length;
+      });
       final gain = length == null ? 1000 : length - route.length;
       if (gain > bestGain) {
         bestGain = gain;
@@ -170,24 +173,34 @@ class FrontBuilder {
   /// the same objects, so the answers are kept for those.
   static int? _detourLength(GameState world, String owner, Position from, Position target,
       Position wall, String wallOwner, int? Function() search) {
-    final last = _detours;
-    final Map<(String, Position, Position, Position, String), int?> known;
-    if (last != null &&
-        identical(last.$1, world.buildings) &&
-        identical(last.$2, world.map) &&
-        identical(last.$3, world.diplomacy)) {
-      known = last.$4;
-    } else {
-      known = {};
-      _detours = (world.buildings, world.map, world.diplomacy, known);
-    }
+    final known = _known(world).detours;
     final key = (owner, from, target, wall, wallOwner);
     if (known.containsKey(key)) return known[key];
     return known[key] = search();
   }
 
-  static (List<Building>, TileMap, Diplomacy, Map<(String, Position, Position, Position, String), int?>)?
-      _detours;
+  /// The way from [from] to [target] in the game [world] without a wall more
+  /// ([search] finds it), kept like the detours.
+  static List<Position>? _route(GameState world, String owner, Position from, Position target,
+      List<Position>? Function() search) {
+    final known = _known(world).routes;
+    final key = (owner, from, target);
+    if (known.containsKey(key)) return known[key];
+    return known[key] = search();
+  }
+
+  static _Ways _known(GameState world) {
+    final last = _detours;
+    if (last != null &&
+        identical(last.buildings, world.buildings) &&
+        identical(last.map, world.map) &&
+        identical(last.diplomacy, world.diplomacy)) {
+      return last;
+    }
+    return _detours = _Ways(world.buildings, world.map, world.diplomacy);
+  }
+
+  static _Ways? _detours;
 
   // ---- helpers ---------------------------------------------------------------
 
@@ -247,4 +260,15 @@ class FrontBuilder {
       if (step != null) s.move(unit.id, step);
     }
   }
+}
+
+/// Ways worked out for one set of buildings, map and diplomacy.
+class _Ways {
+  final List<Building> buildings;
+  final TileMap map;
+  final Diplomacy diplomacy;
+  final Map<(String, Position, Position, Position, String), int?> detours = {};
+  final Map<(String, Position, Position), List<Position>?> routes = {};
+
+  _Ways(this.buildings, this.map, this.diplomacy);
 }
