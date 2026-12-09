@@ -256,7 +256,7 @@ class FleetModule {
     // boat. Every soldier that could not reach it this turn used to be
     // drafted and walk toward it, so for four seats the whole army left its
     // post (and in the defend phase none is sent at all).
-    if (plan.next && AiExperiment.on('draftFew')) {
+    if (plan.advanced && AiExperiment.on('draftFew')) {
       if (plan.phase == AiPhase.defend) return;
       soldiers = soldiers.take(room).toList();
     }
