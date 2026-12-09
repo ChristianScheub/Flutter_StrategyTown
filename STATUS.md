@@ -446,3 +446,21 @@ length kept it there 4 rounds, the army walked home.
 User decisions: unlimited tower and wall levels are intended and stay (no work on the fortress
 stand-off as a rule question). Games against language-model players run up to 1000 rounds from
 now on, so that every game gets a winner.
+
+Control (current mediumEnhanced vs the original medium, tour_n16): 2 players seeds 1-8 near+medium:
+31:1 (wins 15 vs 1, cities 17.0 vs 5.7); 3 players + erratic seeds 1-6: 17:1 (wins 12 vs 3).
+
+Round 5 (up to 1000 rounds, vs mediumNext with remember + sticky attack):
+- Sonnet, free, seed 21 medium: Sonnet eliminated at round 293.
+- Haiku, free, seed 22 FAR: Haiku eliminated at round 276 (the far map is now won).
+- Haiku, patient builder, seed 23 near: running.
+Finding (Sonnet game, r168-196): mediumNext in the defend phase with ~300 fighters, its captured
+city -21,21 held by 5-17 against 170. Debug: in some rounds 109-275 of 285 fighters were marked
+"drafted" for a boat and left out of the army's orders. FleetModule._board drafted every soldier
+in distance order and let each that could not reach the boat this turn walk toward it; only the
+ones that embarked counted, so for four seats the whole army walked to the harbour. (The same
+bug is in the old levels; they stay unchanged.)
+11. Draft few (switch draftFew, next only): only as many soldiers as there are seats are drawn to
+   the boat, none in the defend phase. Scenario test (30 soldiers, one boat: enhanced moves >10,
+   next at most 4). Replay of the Sonnet game: 44-104 defenders at -21,21 instead of 5-17, the
+   attackers driven off (indicative). Series n18 queued after n17 (same matrix incl. far).
