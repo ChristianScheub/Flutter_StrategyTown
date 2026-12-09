@@ -488,3 +488,5 @@ n17 final (remember + sticky, vs mediumEnhanced): far 7:5, 2p 13:19, erratic 8:1
 4-player games with briefing (user request): two language-model seats (Sonnet + Haiku, a team in practice) vs ai1 = mediumEnhanced and ai2 = mediumNext, up to 1000 rounds. play.dart got several seats (--humans 2, "as K") and --assist-level (the seats' economy runs with the mediumEnhanced logic, same head start). A small script feeds one game process the commands of both seats per segment. Both players get a briefing with everything learned so far (AI behaviour, weaknesses incl. the ones fixed only in mediumNext, what lost earlier games, a suggested team plan).
 - q1 seed 33 medium: Sonnet p1, Haiku p2: running.
 - q2 seed 34 medium: Haiku p1, Sonnet p2: running.
+
+n18 final (+ draft few): far 7:5, 2p 15:17, erratic 8:10, erraticRich 13:5, rusher 10:8, turtle 9:9; total 62:54 (53%). Slightly better than n17 (49%), still below 60%.
