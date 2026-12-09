@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import '../models/buildings/building.dart';
 import '../models/game/game_state.dart';
 import '../models/game_rng.dart';
 import '../services/game/turn_service.dart';
@@ -66,14 +67,20 @@ class GameRecorder {
   /// A number that says the same for two states with the same game in them
   /// (the map's cache of tiles, the camera and who is selected do not count).
   static int checksum(GameState state) {
-    final json = state.toJson(withMap: false, withView: false);
     // The hash of the JSON text, worked out while walking the values (the
     // text itself is not built); anything but plain values falls back to the
-    // text from jsonEncode.
+    // text from jsonEncode. Most buildings stay the same objects from round
+    // to round: the text of each is kept and hashed where it stands.
+    final json = state.toJson(withMap: false, withView: false, withBuildings: false);
     final hash = _JsonHash();
-    if (hash.add(json)) return hash.h;
-    return _hashText(0x811c9dc5, jsonEncode(json));
+    if (hash.addState(json, state.buildings)) return hash.h;
+    return _hashText(0x811c9dc5, jsonEncode(state.toJson(withMap: false, withView: false)));
   }
+
+  /// The JSON text of each building asked for (a building never changes).
+  static final Expando<String> _buildingText = Expando();
+
+  static String _textOf(Building b) => _buildingText[b] ??= jsonEncode(b.toJson());
 
   static int _hashText(int h, String text) {
     for (var i = 0; i < text.length; i++) {
@@ -162,12 +169,40 @@ class _JsonHash {
 
   void _text(String t) => h = GameRecorder._hashText(h, t);
 
+  /// Adds the JSON of a state written without its buildings ([json]), with
+  /// [buildings] in their place (right after the units) as their texts: the
+  /// text the whole state would give.
+  bool addState(Map<String, dynamic> json, List<Building> buildings) {
+    _unit(0x7b); // {
+    var first = true;
+    for (final e in json.entries) {
+      if (!first) _unit(0x2c);
+      first = false;
+      _string(e.key);
+      _unit(0x3a); // :
+      if (!add(e.value)) return false;
+      if (e.key == 'units') {
+        _unit(0x2c);
+        _string('buildings');
+        _unit(0x3a);
+        _unit(0x5b); // [
+        for (var i = 0; i < buildings.length; i++) {
+          if (i > 0) _unit(0x2c);
+          _text(GameRecorder._textOf(buildings[i]));
+        }
+        _unit(0x5d); // ]
+      }
+    }
+    _unit(0x7d); // }
+    return true;
+  }
+
   /// Adds [value]; false if it holds anything else (then [h] is of no use).
   bool add(Object? value) {
     if (value is String) {
       _string(value);
     } else if (value is int) {
-      _text(value.toString());
+      _int(value);
     } else if (value is double) {
       if (!value.isFinite) return false;
       _text(jsonEncode(value));
@@ -202,16 +237,43 @@ class _JsonHash {
   }
 
   /// A string in quotes; one with anything to escape as jsonEncode writes it.
+  /// Hashed while it is looked at: on the first character to escape the hash
+  /// goes back to where the string began and takes the encoded text instead.
   void _string(String t) {
+    final start = h;
+    var x = ((start ^ 0x22) * 0x01000193) & 0xffffffff;
     for (var i = 0; i < t.length; i++) {
       final c = t.codeUnitAt(i);
       if (c < 0x20 || c > 0x7e || c == 0x22 || c == 0x5c) {
+        h = start;
         _text(jsonEncode(t));
         return;
       }
+      x = ((x ^ c) * 0x01000193) & 0xffffffff;
     }
-    _unit(0x22);
-    _text(t);
-    _unit(0x22);
+    h = ((x ^ 0x22) * 0x01000193) & 0xffffffff;
+  }
+
+  /// The digits of [v] as [int.toString] writes them, without the text.
+  void _int(int v) {
+    if (v < 0) {
+      // The smallest int has no positive counterpart: leave it to the text.
+      if (v == -v) {
+        _text(v.toString());
+        return;
+      }
+      _unit(0x2d); // -
+      v = -v;
+    }
+    var div = 1;
+    while (v ~/ div >= 10) {
+      div *= 10;
+    }
+    var x = h;
+    while (div > 0) {
+      x = ((x ^ (0x30 + (v ~/ div) % 10)) * 0x01000193) & 0xffffffff;
+      div ~/= 10;
+    }
+    h = x;
   }
 }

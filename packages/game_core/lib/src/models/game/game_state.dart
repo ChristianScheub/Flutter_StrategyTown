@@ -879,11 +879,11 @@ class GameState extends Equatable {
   // Serialization methods
   /// [withMap] false leaves out the map, [withView] false the camera and who
   /// is selected (a checksum of the game needs neither).
-  Map<String, dynamic> toJson({bool withMap = true, bool withView = true}) {
+  Map<String, dynamic> toJson({bool withMap = true, bool withView = true, bool withBuildings = true}) {
     return {
       if (withMap) 'map': map.toJson(),
       'units': units.map((unit) => unit.toJson()).toList(),
-      'buildings': buildings.map((building) => building.toJson()).toList(),
+      if (withBuildings) 'buildings': buildings.map((building) => building.toJson()).toList(),
       'resources': resources.toJson(),
       if (withView) 'cameraPosition': cameraPosition.toJson(),
       'turn': turn,
