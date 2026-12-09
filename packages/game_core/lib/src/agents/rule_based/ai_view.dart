@@ -1018,12 +1018,30 @@ class AiView {
 
   /// How many of my buildings stand within [radius] of [center]
   /// (optionally only of one [type]).
-  int buildingsNear(Position center, {int radius = 8, BuildingType? type}) =>
-      myBuildings
-          .where((b) =>
-              (type == null || b.type == type) &&
-              b.position.manhattanDistance(center) <= radius)
-          .length;
+  int buildingsNear(Position center, {int radius = 8, BuildingType? type}) {
+    // The counts depend on the kinds and tiles of my buildings only: they are
+    // kept per player while those stay the same.
+    final ref = _nearRef[me];
+    Map<(int, int, BuildingType?), int> known;
+    if (ref != null && _sameKindsAndSpots(ref.$1, myBuildings)) {
+      known = ref.$2;
+      if (!identical(ref.$1, myBuildings)) _nearRef[me] = (myBuildings, known);
+    } else {
+      known = {};
+      _nearRef[me] = (myBuildings, known);
+    }
+    return known[(_key(center), radius, type)] ??= _buildingsNear(center, radius, type);
+  }
+
+  static final Map<String, (List<Building>, Map<(int, int, BuildingType?), int>)> _nearRef = {};
+
+  int _buildingsNear(Position center, int radius, BuildingType? type) {
+    var n = 0;
+    for (final b in myBuildings) {
+      if ((type == null || b.type == type) && b.position.manhattanDistance(center) <= radius) n++;
+    }
+    return n;
+  }
 
   /// My cities, least built-up first (ties: nearest to [from] first). New and
   /// captured cities get workers and buildings before the already busy ones.
