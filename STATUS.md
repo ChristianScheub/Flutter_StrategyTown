@@ -175,3 +175,11 @@ Development line: `mediumNext` = mediumEnhanced + `AiProfile.next`, compared aga
    mediumRich is the clear minus everywhere (enhanced ends with ~19 cities, next ~14).
    Decision: coalition rule removed. New yardstick for all further steps: head to head (h2h.py).
 
+   Result n4 (next without any library guard vs enhanced with 3 guards; 2 players seeds 1-8 near
+   and medium, 32 games, plus 3 players with erraticRich, 18 games): head to head 20:30 for
+   enhanced (2 players: 12:20; at medium distance all 16 undecided, enhanced ahead in most).
+   The guards are worth their cost; keep them, posted only when an enemy comes near (n2: equal).
+3. Ally first (switch allyFirst): with 3+ players and no ally, from round 20 offer an alliance to
+   the nearest neighbour that is not my target and has at least 60% of my strength. Series n6
+   running (3 players with every simulation opponent, seeds 1-6; 4 players, seeds 1-4).
+
