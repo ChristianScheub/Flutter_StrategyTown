@@ -87,6 +87,12 @@ neither protects its own library nor goes for the enemy's. Changes behind the fl
   each; a shared alliance win counts for both):
   turtle: new 7, old 4, turtle 1. rusher: new 9, old 7, rusher 0.
   erratic: new 8, old 6, erratic 1. erraticRich: new 6, old 1, erraticRich 4.
+  Games a Medium did not win (beaten or eliminated), of 12 each: turtle new 0 / old 3,
+  rusher 2 / 3, erratic 1 / 2, erraticRich 1 / 6. Three of erraticRich's four wins were shared
+  with new Medium as its ally. New Medium's four losses are all in the first seat (seeds 3 and 4).
+- Library walls (v20 vs v20 without library/rich walls, seeds 1-6 near, 12 games each): 7 won,
+  4 ahead, 1 behind vs 8 won, 3 ahead, 1 lost. No measurable difference; walls stay (cheap,
+  and they help against a human who goes for the library).
 
 Merged origin/main (speed-ups) into the branch; determinism_check gives identical checksums for
 medium/easy/veryEasy on main and on the branch; dart test green.
