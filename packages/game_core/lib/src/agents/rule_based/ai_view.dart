@@ -310,7 +310,10 @@ class AiView {
     // there is shot at once.
     final usable = myCities.where((c) => !underTowerFire(c.position)).toList();
     if (usable.isEmpty) return null;
-    final sorted = [...usable]..sort((a, b) => citySafety(a).compareTo(citySafety(b)));
+    // Each city's safety once, not once per comparison (same values, same order).
+    final safety = Map<Building, double>.identity();
+    double safe(Building c) => safety[c] ??= citySafety(c);
+    final sorted = [...usable]..sort((a, b) => safe(a).compareTo(safe(b)));
     return sorted.first;
   }
 
@@ -318,11 +321,14 @@ class AiView {
   /// the least built-up. Workers can be killed, so they stay away from the front.
   List<Building> economyCities(Position from, {BuildingType? type}) {
     final list = myCities.where((c) => !underTowerFire(c.position)).toList();
-    int bucket(Building c) => citySafety(c) < 12 ? 1 : 0;
+    // Each city's keys once, not once per comparison (same values, same order).
+    final buckets = Map<Building, int>.identity(), near = Map<Building, int>.identity();
+    int bucket(Building c) => buckets[c] ??= citySafety(c) < 12 ? 1 : 0;
+    int built(Building c) => near[c] ??= buildingsNear(c.position, type: type);
     list.sort((a, b) {
       final s = bucket(a).compareTo(bucket(b));
       if (s != 0) return s;
-      final c = buildingsNear(a.position, type: type).compareTo(buildingsNear(b.position, type: type));
+      final c = built(a).compareTo(built(b));
       return c != 0
           ? c
           : a.position.manhattanDistance(from).compareTo(b.position.manhattanDistance(from));
@@ -764,9 +770,10 @@ class AiView {
   /// captured cities get workers and buildings before the already busy ones.
   List<Building> citiesNeedingGrowth(Position from, {BuildingType? type}) {
     final list = [...myCities];
+    final near = Map<Building, int>.identity();
+    int built(Building c) => near[c] ??= buildingsNear(c.position, type: type);
     list.sort((a, b) {
-      final c = buildingsNear(a.position, type: type)
-          .compareTo(buildingsNear(b.position, type: type));
+      final c = built(a).compareTo(built(b));
       return c != 0
           ? c
           : a.position.manhattanDistance(from).compareTo(b.position.manhattanDistance(from));
