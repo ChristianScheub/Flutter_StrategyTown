@@ -53,8 +53,8 @@ field, chunks, renderer, painters), `ui3d/input/` (picking, tap rules),
 | 1 | Spike: `main_3d.dart`, tilted terrain, pan / pinch / wheel zoom | `ui-3d-m1` | done, PR #37 |
 | 2 | Picking and selection, highlights | `ui-3d-m2` | done, PR #38 |
 | 3 | Buildings and units as models | `ui-3d-m3` | done, PR #39 |
-| 4 | Fog, mines, move range, light, water animation, polish | `ui-3d-m4` | done, PR open |
-| 5 | Switch in the options menu (tiny diff) | `ui-3d-m5` | in progress |
+| 4 | Fog, mines, move range, light, water animation, polish | `ui-3d-m4` | done, PR #40 |
+| 5 | Switch in the options menu (tiny diff) | `ui-3d-m5` | done, PR open |
 
 The pull requests are stacked: each milestone branch starts from the previous
 one, so a later PR also lists the earlier commits until those are merged.
@@ -120,6 +120,15 @@ animation clock repainted the whole map all the time, so the clock ticks at
   editing or copying the 1000-line `GameScreen`. It does not record games
   (`GameRecorder`) and has no save/load menu; the real screen gets the 3D map
   in milestone 5.
+- Milestone 5 touches only `settings_service.dart` (key `setting_3d_map`,
+  load/save, default off) and `game_screen.dart` (menu entry "3D Map", the
+  map expression wrapped in `_withMapMode(...)`, a snack bar when the 3D map
+  falls back to 2D). `game_map.dart` stays unchanged.
+- Same view when switching (question 1, no answer after 60 minutes): the 3D
+  map reads the 2D view read-only from the mini map the 2D map builds (its
+  public `camera` and `viewTilesX`), see `ui3d/widgets/flat_map_view.dart`.
+  3D -> 2D goes through the existing `jumpToPosition` / `setZoom` of
+  `GameMapController`. No change to `game_map.dart` is needed any more.
 
 ## Questions for the coordinator
 
@@ -132,4 +141,5 @@ animation clock repainted the whole map all the time, so the clock ticks at
    `gameState.cameraPosition` (the last place the game jumped to) and the 2D
    map is put back where the 3D view was when switching back (that direction
    works through the existing `jumpToPosition`). I am going ahead without the
-   change until told otherwise.
+   change until told otherwise. *Resolved without that change, see
+   Decisions.*

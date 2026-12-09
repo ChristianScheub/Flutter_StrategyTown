@@ -21,6 +21,7 @@ import '../render/terrain_field.dart';
 import '../render/terrain_layer_painter.dart';
 import '../render/terrain_renderer.dart';
 import '../render/water_fx.dart';
+import 'flat_map_view.dart';
 
 /// The map drawn as a tilted 3D landscape. A drop-in replacement of
 /// [GameMap]: the same parameters, the same callbacks, the same controller.
@@ -52,6 +53,10 @@ class GameMap3D extends StatefulWidget {
   /// Called once when the 3D map gave up and shows [fallback].
   final void Function(Object error)? onFallback;
 
+  /// Where to look at first (instead of [cameraPosition]): the view of the
+  /// 2D map this one replaces.
+  final FlatMapView? start;
+
   const GameMap3D({
     super.key,
     this.controller,
@@ -72,11 +77,13 @@ class GameMap3D extends StatefulWidget {
     this.explored,
     this.fallback,
     this.onFallback,
+    this.start,
   });
 
   /// The 3D map with everything [map] was given; [map] itself is the
   /// fallback.
-  factory GameMap3D.fromGameMap(GameMap map, {Key? key, void Function(Object error)? onFallback}) => GameMap3D(
+  factory GameMap3D.fromGameMap(GameMap map, {Key? key, void Function(Object error)? onFallback, FlatMapView? start}) =>
+      GameMap3D(
         key: key,
         controller: map.controller,
         map: map.map,
@@ -96,6 +103,7 @@ class GameMap3D extends StatefulWidget {
         explored: map.explored,
         fallback: map,
         onFallback: onFallback,
+        start: start,
       );
 
   @override
@@ -126,7 +134,9 @@ class GameMap3DState extends State<GameMap3D> with SingleTickerProviderStateMixi
   @override
   void initState() {
     super.initState();
-    _camera = IsoCamera.atTile(widget.cameraPosition.x, widget.cameraPosition.y, zoom: IsoCamera.fromFlatZoom);
+    final from = widget.start?.center ?? widget.cameraPosition;
+    final zoom = (widget.start?.zoom ?? 1.0) * IsoCamera.fromFlatZoom;
+    _camera = IsoCamera.atTile(from.x, from.y, zoom: zoom.clamp(IsoCamera.minZoom, IsoCamera.maxZoom));
     _flight = AnimationController(vsync: this, duration: const Duration(milliseconds: 450))
       ..addListener(_onFlight);
     _attach(widget.controller);
@@ -236,6 +246,7 @@ class GameMap3DState extends State<GameMap3D> with SingleTickerProviderStateMixi
       setState(() {});
       widget.onFallback?.call(error);
     });
+    SchedulerBinding.instance.scheduleFrame();
   }
 
   Tile _tileAt(int x, int y) => widget.map.getTileAt(x, y);

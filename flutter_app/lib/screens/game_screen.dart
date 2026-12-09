@@ -6,6 +6,8 @@ import '../widgets/mini_map.dart';
 import '../widgets/new_game_dialog.dart';
 import '../widgets/unified_action_panel.dart';
 import '../widgets/game_map.dart';
+import '../ui3d/widgets/flat_map_view.dart';
+import '../ui3d/widgets/game_map_3d.dart';
 import '../widgets/resource_panel.dart';
 import '../widgets/turn_info_panel.dart';
 import '../widgets/save_load_dialog.dart';
@@ -32,6 +34,22 @@ class _GameScreenState extends ConsumerState<GameScreen> {
   /// The recording of the game being played (new and loaded games start one).
   GameRecorder? _recorder;
 
+  /// The map is drawn in 3D (options menu, remembered; off by default).
+  bool _map3d = false;
+
+  /// The view of the 2D map when 3D was switched on: 3D starts there.
+  FlatMapView? _map3dStart;
+
+  /// The 2D map, or the 3D map made from it when switched on. The 3D map
+  /// shows the 2D map by itself if it fails.
+  Widget _withMapMode(GameMap map) => !_map3d
+      ? map
+      : GameMap3D.fromGameMap(map, start: _map3dStart, onFallback: (_) {
+          setState(() => _map3d = false);
+          ScaffoldMessenger.of(context)
+              .showSnackBar(const SnackBar(content: Text('The 3D map could not be drawn. Showing the 2D map.')));
+        });
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
@@ -41,6 +59,9 @@ class _GameScreenState extends ConsumerState<GameScreen> {
   @override
   void initState() {
     super.initState();
+    SettingsService.loadMap3d().then((on) {
+      if (on && mounted) setState(() => _map3d = true);
+    });
     
     // Schedule a callback after the first frame to provide the controller to the provider
     // and initialize the game
@@ -402,6 +423,11 @@ class _GameScreenState extends ConsumerState<GameScreen> {
                       case 'recording':
                         _showRecordingDialog();
                         break;
+                      case 'map_3d':
+                        _map3dStart = _map3d ? null : FlatMapView.read(context);
+                        setState(() => _map3d = !_map3d);
+                        SettingsService.saveMap3d(_map3d);
+                        break;
                       case 'diplomacy':
                         Navigator.of(context).push(MaterialPageRoute(
                             fullscreenDialog: true, builder: (_) => const DiplomacyScreen()));
@@ -534,6 +560,11 @@ class _GameScreenState extends ConsumerState<GameScreen> {
                           ],
                         ),
                       ),
+                      CheckedPopupMenuItem(
+                        value: 'map_3d',
+                        checked: _map3d,
+                        child: const Text('3D Map'),
+                      ),
                     ];
                   },
                 ),
@@ -556,7 +587,7 @@ class _GameScreenState extends ConsumerState<GameScreen> {
               child: Stack(
                 children: [
                   // Game map
-                  GameMap(
+                  _withMapMode(GameMap(
                     controller: _gameMapController, // Pass the controller to access GameMap methods
                     map: gameState.map,
                     units: gameState.units.where((u) => u.ownerID == gameState.currentPlayerId).toList(),
@@ -587,7 +618,7 @@ class _GameScreenState extends ConsumerState<GameScreen> {
                     // Everything that belongs to another player is drawn as an opponent
                     enemyUnits: gameState.units.where((u) => u.ownerID != gameState.currentPlayerId).toList(),
                     enemyBuildings: gameState.buildings.where((b) => b.ownerID != gameState.currentPlayerId).toList(),
-                  ),
+                  )),
                   
                   // Turn information overlay
                   Positioned(

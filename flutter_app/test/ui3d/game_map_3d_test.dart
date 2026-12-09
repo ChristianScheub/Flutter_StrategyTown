@@ -3,8 +3,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_city_frontend/ui3d/camera/iso_camera.dart';
 import 'package:flutter_city_frontend/ui3d/input/picking.dart';
 import 'package:flutter_city_frontend/ui3d/render/terrain_field.dart';
+import 'package:flutter_city_frontend/ui3d/widgets/flat_map_view.dart';
 import 'package:flutter_city_frontend/ui3d/widgets/game_map_3d.dart';
 import 'package:flutter_city_frontend/widgets/game_map.dart';
+import 'package:flutter_city_frontend/widgets/mini_map.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_core/game_core.dart';
 
@@ -164,5 +166,32 @@ void main() {
     await tester.pumpWidget(host(flat()));
     await tester.pump();
     expect(find.text('Position: (7, -3)'), findsOneWidget);
+  });
+
+  testWidgets('switching to 3D can start where the 2D map was', (tester) async {
+    final controller = GameMapController();
+    GameMap flat() => GameMap(
+          controller: controller,
+          map: map,
+          units: const [],
+          buildings: const [],
+          cameraPosition: const Position(x: 0, y: 0),
+          explored: ExploredArea(),
+          onTileTap: (_) {},
+          onUnitTap: (_) {},
+          onBuildingTap: (_) {},
+        );
+    await tester.pumpWidget(host(flat()));
+    controller.jumpToPosition!(const Position(x: -12, y: 30));
+    controller.setZoom!(0.5);
+    await tester.pump();
+    final view = FlatMapView.read(tester.element(find.byType(SizedBox).first));
+    expect(view?.center, const Position(x: -12, y: 30));
+    expect(view!.zoom, closeTo(0.5, 1e-6));
+    await tester.pumpWidget(host(GameMap3D.fromGameMap(flat(), start: view)));
+    await tester.pump();
+    final cam = tester.state<GameMap3DState>(find.byType(GameMap3D)).camera;
+    expect(cam.centerTile, (-12, 30));
+    expect(cam.zoom, closeTo(0.5 * IsoCamera.fromFlatZoom, 1e-6));
   });
 }
