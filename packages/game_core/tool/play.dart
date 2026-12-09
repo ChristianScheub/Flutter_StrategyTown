@@ -428,6 +428,26 @@ commands (units/buildings by the short names from "show"):
           brief ? briefShow() : show();
         case 'brief':
           briefShow();
+        case 'spy':
+          // For analysing a game afterwards (sees everything): where player P's
+          // fighters stand relative to its library and cities, and who threatens them.
+          final s = st();
+          final id = 'ai_player_${w[1].replaceFirst('ai', '')}';
+          final lib = s.buildings.where((b) => b.ownerID == id && b.type == BuildingType.library).firstOrNull;
+          final mine = s.units.where((u) => u.ownerID == id && u.isCombatUnit).toList();
+          final foes = s.units.where((u) => u.ownerID == me && u.isCombatUnit).toList();
+          print('spy ${w[1]}: phase ${notifier.aiPhases[id]} fighters ${mine.length}; my fighters ${foes.length}');
+          if (lib != null) {
+            int near(List<Unit> us, int r) => us.where((u) => u.position.manhattanDistance(lib.position) <= r).length;
+            print('  library @${p(lib.position)} L${lib.level}: own fighters within 2/5/10: ${near(mine, 2)}/${near(mine, 5)}/${near(mine, 10)}; '
+                'enemy within 2/5/10: ${near(foes, 2)}/${near(foes, 5)}/${near(foes, 10)}; walls around: '
+                '${s.buildings.where((b) => b.ownerID == id && b.type == BuildingType.wall && b.position.manhattanDistance(lib.position) <= 1).length}; '
+                'towers within 2: ${s.buildings.where((b) => b.ownerID == id && b.type == BuildingType.defensiveTower && b.position.manhattanDistance(lib.position) <= 2).length}');
+          }
+          for (final c in s.buildings.where((b) => b.ownerID == id && b.type == BuildingType.cityCenter)) {
+            int near(List<Unit> us) => us.where((u) => u.position.manhattanDistance(c.position) <= 6).length;
+            print('  city @${p(c.position)}: own fighters within 6: ${near(mine)}, enemy within 6: ${near(foes)}');
+          }
         case 'order':
           order = w[1];
           orderAt = order == 'attack' ? Position(x: n(2), y: n(3)) : null;

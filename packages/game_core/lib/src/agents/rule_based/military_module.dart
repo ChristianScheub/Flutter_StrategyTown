@@ -192,6 +192,34 @@ class MilitaryModule {
     }
   }
 
+  /// Next logic: where the strongest group of attackers stands (the threat
+  /// with the most enemy strength within [clusterRadius] of it). The defence
+  /// gathers there instead of at whichever threat happens to come first, so
+  /// the bulk does not idle at quiet cities while one city or the library is
+  /// overrun. Worked out once a turn.
+  Position? _mainThreat(AiView v) {
+    if (_mainThreatDone) return _mainThreatAt;
+    _mainThreatDone = true;
+    final threats = v.threatsNear();
+    Position? best;
+    var bestPower = 0.0;
+    for (final t in threats) {
+      var power = 0.0;
+      for (final e in threats) {
+        if (e.position.manhattanDistance(t.position) <= clusterRadius) power += AiView.strengthOf(e);
+      }
+      if (power > bestPower) {
+        bestPower = power;
+        best = t.position;
+      }
+    }
+    return _mainThreatAt = best;
+  }
+
+  bool _mainThreatDone = false;
+  Position? _mainThreatAt;
+  static const clusterRadius = 4;
+
   Tactics? _tactics;
   int _tacticsUnits = -1;
 
@@ -260,8 +288,8 @@ class MilitaryModule {
     }
     if (_charge(unit, v)) return;
     if (threats.isNotEmpty) {
-      final step = _guard(unit, MapScan(s.state).stepToward(unit, threats.first.position, reserve: 0),
-          threats.first.position);
+      final goal = plan.next && AiExperiment.on('concentrate') ? _mainThreat(v) ?? threats.first.position : threats.first.position;
+      final step = _guard(unit, MapScan(s.state).stepToward(unit, goal, reserve: 0), goal);
       if (step != null && step != unit.position) s.move(unit.id, step);
     }
   }

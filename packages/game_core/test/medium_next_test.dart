@@ -409,6 +409,32 @@ void main() {
     expect(phase(AiDifficulty.mediumNext), AiPhase.attack);
   });
 
+  test('the next logic gathers its defence where the strongest attack stands, not at a lone raider', () {
+    // A lone raider by the home city, a strong attack on the second city; the
+    // army stands between the two.
+    final second = Building.create(BuildingType.cityCenter, pos(-14, 0), ownerID: me);
+    final raider = unit(UnitType.soldierTroop, 1, 1, owner: foe);
+    final attack = [for (var i = 0; i < 16; i++) unit(UnitType.soldierTroop, -17 + i % 6, 4 + i ~/ 6, owner: foe)];
+    final army = [for (var i = 0; i < 24; i++) unit(UnitType.soldierTroop, -8 + i % 6, -10 + i ~/ 6)];
+    final s = world(buildings: [second], units: [raider, ...attack, ...army]);
+    int closer(AiDifficulty level) {
+      final plan = AiPlan.decide(AiView(s, me), AiMemory()..lastPhase = AiPhase.defend.name, level.profile);
+      expect(plan.phase, AiPhase.defend);
+      final session = AgentSession(s, me);
+      MilitaryModule(session, AiMemory(), plan).run();
+      return session.state.units
+          .where((u) => army.any((a) => a.id == u.id))
+          .where((u) => u.position.manhattanDistance(pos(-14, 3)) <
+              army.firstWhere((a) => a.id == u.id).position.manhattanDistance(pos(-14, 3)))
+          .length;
+    }
+
+    final next = closer(AiDifficulty.mediumNext);
+    final enhanced = closer(AiDifficulty.mediumEnhanced);
+    expect(next, greaterThan(enhanced));
+    expect(next, greaterThan(army.length ~/ 2));
+  });
+
   test('the improved Medium wants more than ten cities in a long game', () {
     final s = world(turn: 300);
     expect(planOf(s, AiDifficulty.medium).citiesTarget, lessThanOrEqualTo(10));
