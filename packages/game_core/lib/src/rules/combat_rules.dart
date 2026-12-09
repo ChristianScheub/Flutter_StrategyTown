@@ -100,6 +100,16 @@ class CombatRules {
   /// while the buildings stay the same. A new list whose buildings all stand
   /// where those of the last one stood takes over its indices.
   static Map<int, List<int>> _buildingsAt(List<Building> buildings) {
+    // The list asked last first (before the expando).
+    if (identical(buildings, _askedList)) return _askedIndex!;
+    _askedList = buildings;
+    return _askedIndex = _buildingsAt0(buildings);
+  }
+
+  static List<Building>? _askedList;
+  static Map<int, List<int>>? _askedIndex;
+
+  static Map<int, List<int>> _buildingsAt0(List<Building> buildings) {
     final known = _byTile[buildings];
     if (known != null) return known;
     final last = _lastList?.target;

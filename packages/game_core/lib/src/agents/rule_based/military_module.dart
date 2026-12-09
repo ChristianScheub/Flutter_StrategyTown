@@ -658,22 +658,38 @@ class MilitaryModule {
     final tac = _tac;
     final hitsAir = unit.spec.hitsAir;
     final ux = unit.position.x, uy = unit.position.y;
-    // A long list is looked at only near the unit (by grid cell), in the
-    // order of the list, so ties go to the same target.
-    final near = enemyUnits.length < 48 ? null : _gridOf(enemyUnits).near(ux, uy, reach);
-    for (var k = 0, count = near?.length ?? enemyUnits.length; k < count; k++) {
-      final e = enemyUnits[near == null ? k : near[k]];
+    // The best score wins; of equal ones the first in the list (the place is
+    // compared, so the cells of a long list can be looked at in any order).
+    var bestAt = -1;
+    void consider(int i) {
+      final e = enemyUnits[i];
       final d = (ux - e.position.x).abs() + (uy - e.position.y).abs();
-      if (d > reach) continue;
-      if (!hitsAir && e.isAir) continue; // e.g. aircraft (see CombatSystem.canHit)
+      if (d > reach) return;
+      if (!hitsAir && e.isAir) return; // e.g. aircraft (see CombatSystem.canHit)
       var score = tac != null
           ? tac.attackValue(unit, e)
           : 10.0 - (e.combatCapability?.currentHealth ?? 0) / 10;
       if (tac == null && e.combatCapability == null) score += 5;
       score -= d * 0.1;
-      if (score > bestScore) {
+      if (score > bestScore || (score == bestScore && i < bestAt)) {
         bestScore = score;
+        bestAt = i;
         bestTarget = e.position;
+      }
+    }
+
+    // A long list is looked at only near the unit (by grid cell).
+    if (enemyUnits.length < 48) {
+      for (var i = 0; i < enemyUnits.length; i++) {
+        consider(i);
+      }
+    } else {
+      final cells = _gridOf(enemyUnits).cellsNear(ux, uy, reach);
+      for (var c = 0; c < cells.length; c++) {
+        final list = cells[c];
+        for (var k = 0; k < list.length; k++) {
+          consider(list[k]);
+        }
       }
     }
     final ranged = cap.attackRange > 1;
@@ -697,14 +713,15 @@ class MilitaryModule {
         bestTarget = b.position;
       }
     }
-    if (bestTarget == null) return false;
+    final target = bestTarget;
+    if (target == null) return false;
 
     final stand = tac != null && cap.attackRange > 1 && AiExperiment.on('kite')
-        ? tac.standFor(unit, bestTarget, cap.attackRange, danger: scan.danger)
-        : scan.tileToAttackFrom(unit, bestTarget, cap.attackRange);
+        ? tac.standFor(unit, target, cap.attackRange, danger: scan.danger)
+        : scan.tileToAttackFrom(unit, target, cap.attackRange);
     if (stand == null) return false;
     if (stand != unit.position && !s.move(unit.id, stand)) return false;
-    return s.attack(unit.id, bestTarget);
+    return s.attack(unit.id, target);
   }
 
   /// Grids of the last lists of enemies looked at (the views of one turn
@@ -765,43 +782,26 @@ class _UnitGrid {
   static int _of(int v) => v >= 0 ? v ~/ _size : -((-v - 1) ~/ _size) - 1;
   static int _cell(int cx, int cy) => (cx + 1048576) * 4194304 + (cy + 1048576);
 
-  /// The places, in ascending order, of the units in the square of cells
-  /// around ([x], [y]) that holds every tile within [radius] steps.
-  /// Read-only. Each cell holds its places in ascending order, so the cells
-  /// are merged instead of sorted.
-  List<int> near(int x, int y, int radius) {
-    if (radius < 0) return const [];
-    List<int>? out;
+  /// The cells of the square around ([x], [y]) that holds every tile within
+  /// [radius] steps, leaving out those wholly beyond reach (filled anew on
+  /// every call).
+  List<List<int>> cellsNear(int x, int y, int radius) {
+    final out = _found..clear();
+    if (radius < 0) return out;
     final x1 = _of(x + radius), y0 = _of(y - radius), y1 = _of(y + radius);
     for (var cx = _of(x - radius); cx <= x1; cx++) {
+      final left = cx * _size, right = left + _size - 1;
+      final nearX = x < left ? left - x : (x > right ? x - right : 0);
       for (var cy = y0; cy <= y1; cy++) {
+        final top = cy * _size, bottom = top + _size - 1;
+        final nearY = y < top ? top - y : (y > bottom ? y - bottom : 0);
+        if (nearX + nearY > radius) continue;
         final list = _cells[_cell(cx, cy)];
-        if (list != null) out = out == null ? list : _merged(out, list);
+        if (list != null) out.add(list);
       }
-    }
-    return out ?? const [];
-  }
-
-  /// Two ascending lists of distinct places as one.
-  static List<int> _merged(List<int> a, List<int> b) {
-    final out = List<int>.filled(a.length + b.length, 0);
-    var i = 0, j = 0, k = 0;
-    while (i < a.length && j < b.length) {
-      final x = a[i], y = b[j];
-      if (x < y) {
-        out[k++] = x;
-        i++;
-      } else {
-        out[k++] = y;
-        j++;
-      }
-    }
-    while (i < a.length) {
-      out[k++] = a[i++];
-    }
-    while (j < b.length) {
-      out[k++] = b[j++];
     }
     return out;
   }
+
+  static final List<List<int>> _found = [];
 }
