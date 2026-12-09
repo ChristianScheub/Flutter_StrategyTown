@@ -68,8 +68,15 @@ class ResearchRules {
 
   /// Range added to the player's towers.
   static int towerRangeBonus(GameState state, String playerId,
-          {TechTree tree = TechTree.standard}) =>
-      ResearchRules._done0(state, playerId, tree).fold(0, (sum, t) => sum + t.towerRange);
+          {TechTree tree = TechTree.standard}) {
+    final done = _done0(state, playerId, tree);
+    return _towerRangeOf[done] ??= done.fold<int>(0, (sum, t) => sum + t.towerRange);
+  }
+
+  /// Sums asked again and again (in every fight and AI check), kept per list
+  /// of completed technologies; each is summed as before, in the same order.
+  static final Expando<int> _towerRangeOf = Expando();
+  static final Expando<double> _upgradeDiscountOf = Expando();
 
   static Iterable<Technology> _done0(GameState state, String playerId, TechTree tree) {
     // Asked in every fight and many AI checks: the technologies are looked up
@@ -88,8 +95,8 @@ class ResearchRules {
   /// What upgrading [building] costs [playerId] after research discounts.
   static Map<ResourceType, int> upgradeCost(GameState state, String playerId, Building building,
       {TechTree tree = TechTree.standard}) {
-    final discount = _done0(state, playerId, tree)
-        .fold(0.0, (sum, t) => sum + t.upgradeDiscount)
+    final done = _done0(state, playerId, tree);
+    final discount = (_upgradeDiscountOf[done] ??= done.fold<double>(0.0, (sum, t) => sum + t.upgradeDiscount))
         .clamp(0.0, 0.8);
     return building.getUpgradeCost().map((k, v) => MapEntry(k, (v * (1 - discount)).round()));
   }

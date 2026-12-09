@@ -90,17 +90,18 @@ class AiView {
   /// The distinct owners in a list of units or buildings, in order of first
   /// appearance. A state's lists are never changed, so this is worked out once
   /// per list instead of once per view.
-  static final Expando<List<String>> _ownersOf = Expando();
+  static final Expando<_Owners> _ownersOf = Expando();
 
   static List<String> _owners<T>(List<T> items, String Function(T) owner, [String kind = '']) {
-    final known = _ownersOf[items];
+    final known = _ownersOf[items]?.list;
     if (known != null) return known;
     final last = _lastOwners[(T, kind)];
     final owners = (last != null && _sameOwners(last.$1 as List<T>, items, owner))
         ? last.$2
         : _distinctOwners(items, owner);
     _lastOwners[(T, kind)] = (items, owners);
-    return _ownersOf[items] = owners;
+    _ownersOf[items] = _Owners(owners);
+    return owners;
   }
 
   /// The owners in order of first appearance. There are a few players only:
@@ -160,10 +161,10 @@ class AiView {
   /// of states that share a list, like the buildings while units move) ask
   /// for the same parts again and again: each part is filtered once per list.
   /// The parts are read-only and in the order of the list.
-  static final Expando<Map<String, List<Object?>>> _partsOf = Expando();
+  static final Expando<_Parts> _partsOf = Expando();
 
   static List<T> _part<T>(List<T> items, String key, bool Function(T) test) {
-    final parts = _partsOf[items] ??= {};
+    final parts = (_partsOf[items] ??= _Parts()).byKey;
     final known = parts[key];
     if (known != null) return known as List<T>;
     final part = _partAfter(items, key, test) ?? _filtered(items, test);
@@ -1332,4 +1333,17 @@ class _IndexGrid {
       }
     }
   }
+}
+
+// Values kept per list in an [Expando] are held in plain classes: storing a
+// value checks its type, and for a generic type like a map that check cost
+// far more than the class check.
+
+final class _Owners {
+  final List<String> list;
+  _Owners(this.list);
+}
+
+final class _Parts {
+  final Map<String, List<Object?>> byKey = {};
 }

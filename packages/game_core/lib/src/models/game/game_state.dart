@@ -521,7 +521,7 @@ class GameState extends Equatable {
   }
 
   static Map<String, int> _idIndex(List<Unit> units) {
-    final known = _idsOf[units];
+    final known = _idsOf[units]?.index;
     if (known != null) return known;
     final last = _lastIds;
     Map<String, int>? index;
@@ -546,10 +546,13 @@ class GameState extends Equatable {
       return out;
     }();
     _lastIds = (units, index);
-    return _idsOf[units] = index;
+    _idsOf[units] = _Ids(index);
+    return index;
   }
 
-  static final Expando<Map<String, int>> _idsOf = Expando();
+  /// (Held in a plain class: storing a map in an [Expando] checks its
+  /// generic type, which cost more than the class check.)
+  static final Expando<_Ids> _idsOf = Expando();
   static (List<Unit>, Map<String, int>)? _lastIds;
 
   /// Owners of a city or barracks, per list of buildings; owners of a settler
@@ -1055,4 +1058,9 @@ class GameState extends Equatable {
     homeless,
     diplomacy,
   ];
+}
+
+final class _Ids {
+  final Map<String, int> index;
+  _Ids(this.index);
 }
