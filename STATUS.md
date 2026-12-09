@@ -421,3 +421,24 @@ games (the improved logic loses fewer units and fights on). The one cheap-lookin
 visible-enemy list per unit) cannot be cached by identity: the view and its lists are rebuilt
 after every move, and the real cost is the visibility update inside AiView, a hot inner loop that
 is out of scope here. No change made.
+
+Haiku/Sonnet round 4 (vs mediumNext, 2 players):
+- patient builder, seed 16 medium: no winner at round 300; Haiku 10 cities / 168, mediumNext 16 / 410
+  (112 rounds in the attack phase without a city taken: the known fortress stand-off).
+- builder + strike at the library, seed 17 near: Haiku eliminated at round 181.
+- builder, war of attrition, seed 18 FAR: no winner at round 350; Haiku 10 / 218, mediumNext 16 / 238.
+- free Haiku, seed 20 medium: Haiku eliminated at round 238.
+- free Sonnet, seed 19 medium: no winner at round 328, 13 vs 13 cities, Sonnet 303 vs 331 army:
+  the strongest opponent so far. (Its own report says mediumNext was beaten; the log says
+  otherwise: it simply saw none of ai1 any more.)
+Finding (far game): mediumNext at war from r126 to 350, in the attack phase, never reached a Haiku
+city. From r200 it switched exactly every 4 rounds between attack and armUp. Debug: the campaign
+reckons with the local defence (floor 70% of the known army); the known army of the rival is only
+what is in sight, so it was ~0 most rounds; every 8 rounds the Haiku army came into sight near the
+target, attackReady was false for that one round, the phase fell to armUp and the minimum phase
+length kept it there 4 rounds, the army walked home.
+9. Remember (switch remember): the largest seen defence of the rival is kept and fades by 2% a
+   round while out of sight. Scenario test.
+10. Sticky attack (switch stickyAttack): an attack under way is called off only after 3 rounds in a
+   row not ready. Scenario test. Replaying the far game: attack held to ~r202 and the Haiku library
+   was hit (indicative only). Series n17: 2p far seeds 1-6 (new), 2p near+medium, 3p matrix.
