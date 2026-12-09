@@ -409,7 +409,12 @@ class AiView {
 
   /// How safe one of my cities is: distance to the nearest enemy city,
   /// barracks or visible fighter, plus a bonus for towers next to it.
-  double citySafety(Building city) {
+  double citySafety(Building city) => _safety[city] ??= _citySafety(city);
+
+  /// The safety of each city asked for (a view of one state).
+  final Map<Building, double> _safety = Map.identity();
+
+  double _citySafety(Building city) {
     var d = 40.0;
     for (final b in enemyBuildings) {
       if (b.type == BuildingType.cityCenter || b.type == BuildingType.barracks) {
@@ -426,7 +431,9 @@ class AiView {
 
   /// The city closest to the enemy (where barracks and towers belong), or null
   /// if there is no enemy.
-  Building? get frontCity {
+  late final Building? frontCity = _frontCity();
+
+  Building? _frontCity() {
     if (enemyBuildings.isEmpty || myCities.isEmpty) return null;
     // A city inside enemy tower reach cannot be a front base: whatever appears
     // there is shot at once.
