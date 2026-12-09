@@ -105,3 +105,18 @@ Environment: 4 cores; one 2-player game ~1.5 min (AOT), 3-4 players several minu
 
 Next: threat-aware advance and kill-first target choice in the army (behind the flag), then
 tournaments new vs old Medium.
+
+Largest setting (9 players, far start, up to 1000 rounds; one of each: new Medium, old Medium,
+easy, veryEasy, mediumRich, erratic, erraticRich, turtle, rusher; 4 games, seat order reversed in
+two). No game ended with a winner. End state, cities/army:
+- seed 1: new 45/504 (most cities), mediumRich 41/364, old 10/427.
+- seed 2: rusher 33/624, turtle 24, erratic 22, erraticRich 16, new 16/469, mediumRich 12; old out.
+- seed 3: new 39/543 (most cities), rusher 17, turtle 16, old 14/454.
+- seed 4: new 53/371 (most cities), erraticRich 33/584, old 13/459.
+New Medium leads in three of four; old Medium never leads and is eliminated once.
+
+Promotion prepared (local, not pushed): medium = improved logic, mediumClassic = old Medium.
+Open point: neural/episode.dart builds the simulation opponents from AiDifficulty.medium, so
+after the promotion they would play the new logic too (erratic_test fails: the rusher then
+builds towers). Needs AiDifficulty.mediumClassic there; that file is outside this work's scope.
+
