@@ -1,5 +1,6 @@
 import '../../models/list_changes.dart';
 import 'dart:math';
+import 'dart:typed_data';
 
 import '../../models/buildings/building.dart';
 import '../../models/buildings/wall.dart';
@@ -217,11 +218,11 @@ class AiView {
     }
     // Enemy units hit since then stand where they stood: each is asked as the
     // unit it replaced.
-    Map<Unit, Unit>? hit;
+    List<int>? hit;
     if (!identical(ref.enemyUnits, enemyUnits)) {
       final was = ref.enemyUnits, enemies = enemyUnits;
       if (was.length != enemies.length) return null;
-      hit = Map<Unit, Unit>.identity();
+      hit = [];
       final hint = ListChanges.between(was, enemies);
       for (var k = 0, count = hint?.length ?? enemies.length; k < count; k++) {
         final i = hint == null ? k : hint[k];
@@ -232,7 +233,7 @@ class AiView {
             (a.type == UnitType.commander) != (b.type == UnitType.commander)) {
           return null;
         }
-        hit[b] = a;
+        hit.add(i);
       }
     }
     final before = ref.myUnits, now = myUnits;
@@ -264,54 +265,62 @@ class AiView {
       for (final p in left)
         if (empty.contains((p.x + 1048576) * 4194304 + (p.y + 1048576))) p,
     ];
-    // The last answer is a part of its enemy list in the same order: walking
-    // both side by side tells for every enemy whether it was in sight.
-    final refEnemies = ref.enemyUnits, refSeen = ref.visibleEnemyUnits, enemies = enemyUnits;
-    var j = 0;
-    // Null while every answer so far is the old one (then the old list is
-    // the answer); with hit enemies the new units have to be listed.
-    List<Unit>? out = hit == null ? null : [];
-    for (var i = 0; i < enemies.length; i++) {
-      final e = enemies[i];
-      final before = j < refSeen.length && identical(refSeen[j], refEnemies[i]);
-      if (before) j++;
-      var now = before;
-      if (e.type == UnitType.commander) {
-        now = true;
-      } else {
-        final p = e.position;
-        var near = false;
-        for (final a in arrived) {
-          if (a.manhattanDistance(p) <= sight) {
-            near = true;
-            break;
-          }
-        }
-        if (near) {
-          now = true;
-        } else {
-          var nearLeft = false;
-          for (final r in emptied) {
-            if (r.manhattanDistance(p) <= sight) {
-              nearLeft = true;
-              break;
-            }
-          }
-          if (nearLeft) {
-            now = ref._eyeGrid.anyWithin(p, sight, except: empty) ||
-                ref._farEyes.any((f) => f.$1.manhattanDistance(p) <= sight + f.$2);
-          }
-        }
-      }
-      if (out == null) {
-        if (now == before) continue;
-        // The first change: the enemies in sight so far are the old ones.
-        out = refSeen.sublist(0, before ? j - 1 : j);
-      }
-      if (now) out.add(e);
+    // Only enemies within sight of a tile a unit came to or left empty can
+    // change their answer (commanders are always in sight); the places of the
+    // last answer's enemies are found by grid cell, and they stand where the
+    // enemies stand now (a hit enemy stands where it stood).
+    final refSeen = ref.visibleEnemyUnits, enemies = enemyUnits;
+    final seenAt = ref._seenAt, grid = ref._enemyGrid;
+    Map<int, bool>? changes;
+    final near = <int>{};
+    for (final a in arrived) {
+      grid.within(a, sight, (i) {
+        if (enemies[i].type == UnitType.commander || !near.add(i)) return;
+        if (seenAt[i] < 0) (changes ??= {})[i] = true;
+      });
     }
-    return out ?? refSeen;
+    final asked = <int>{};
+    for (final r in emptied) {
+      grid.within(r, sight, (i) {
+        if (enemies[i].type == UnitType.commander || near.contains(i) || !asked.add(i)) return;
+        final p = enemies[i].position;
+        final now = ref._eyeGrid.anyWithin(p, sight, except: empty) ||
+            ref._farEyes.any((f) => f.$1.manhattanDistance(p) <= sight + f.$2);
+        if (now != seenAt[i] >= 0) (changes ??= {})[i] = now;
+      });
+    }
+    final news = changes;
+    if (news == null) {
+      if (hit == null) return refSeen;
+      // The same enemies in sight, with the hit ones as they are now.
+      final out = List<Unit>.of(refSeen);
+      for (final i in hit) {
+        if (seenAt[i] >= 0) out[seenAt[i]] = enemies[i];
+      }
+      return out;
+    }
+    return [
+      for (var i = 0; i < enemies.length; i++)
+        if (news[i] ?? seenAt[i] >= 0) enemies[i],
+    ];
   }
+
+  /// For each of [enemyUnits]: its place in [visibleEnemyUnits], or -1 if it
+  /// is not in sight (for the views worked out from this one).
+  late final Int32List _seenAt = _seenPlaces();
+
+  Int32List _seenPlaces() {
+    final seen = visibleEnemyUnits, enemies = enemyUnits;
+    final at = Int32List(enemies.length)..fillRange(0, enemies.length, -1);
+    var j = 0;
+    for (var i = 0; i < enemies.length && j < seen.length; i++) {
+      if (identical(seen[j], enemies[i])) at[i] = j++;
+    }
+    return at;
+  }
+
+  /// The places in [enemyUnits] by grid cell.
+  late final _IndexGrid _enemyGrid = _IndexGrid([for (final u in enemyUnits) u.position], _sight);
 
   /// Enemy buildings the AI knows about: everything within its vision, plus
   /// every city.
@@ -931,5 +940,39 @@ class _NearGrid {
       }
     }
     return false;
+  }
+}
+
+/// Places in a list of positions by grid cell, to find those near a position.
+class _IndexGrid {
+  final int _size;
+  final List<Position> _positions;
+  final Map<int, List<int>> _cells = {};
+
+  _IndexGrid(this._positions, int size) : _size = size < 1 ? 1 : size {
+    for (var i = 0; i < _positions.length; i++) {
+      final p = _positions[i];
+      (_cells[_cell(_of(p.x), _of(p.y))] ??= []).add(i);
+    }
+  }
+
+  int _of(int v) => v >= 0 ? v ~/ _size : -((-v - 1) ~/ _size) - 1;
+  static int _cell(int cx, int cy) => (cx + 1048576) * 4194304 + (cy + 1048576);
+
+  /// Calls [f] with the place of every position within [radius] of [p].
+  void within(Position p, int radius, void Function(int) f) {
+    if (radius < 0) return;
+    final x0 = _of(p.x - radius), x1 = _of(p.x + radius);
+    final y0 = _of(p.y - radius), y1 = _of(p.y + radius);
+    for (var cx = x0; cx <= x1; cx++) {
+      for (var cy = y0; cy <= y1; cy++) {
+        final list = _cells[_cell(cx, cy)];
+        if (list == null) continue;
+        for (final i in list) {
+          final e = _positions[i];
+          if ((e.x - p.x).abs() + (e.y - p.y).abs() <= radius) f(i);
+        }
+      }
+    }
   }
 }
