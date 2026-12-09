@@ -585,10 +585,30 @@ class AiView {
   }
 
   /// Ids of all other players that own anything.
-  List<String> get enemyOwners => {
-        ..._owners(enemyBuildings, (Building b) => b.ownerID, 'enemy'),
-        ..._owners(enemyUnits, (Unit u) => u.ownerID, 'enemy'),
-      }.toList();
+  /// The owners of enemy buildings, then of enemy units, each once in the
+  /// order of first appearance.
+  List<String> get enemyOwners {
+    final out = <String>[];
+    String? last;
+    void add(String o) {
+      if (identical(o, last)) return;
+      last = o;
+      for (var j = 0; j < out.length; j++) {
+        if (out[j] == o) return;
+      }
+      out.add(o);
+    }
+
+    final buildings = enemyBuildings;
+    for (var i = 0; i < buildings.length; i++) {
+      add(buildings[i].ownerID);
+    }
+    final units = enemyUnits;
+    for (var i = 0; i < units.length; i++) {
+      add(units[i].ownerID);
+    }
+    return out;
+  }
 
   /// Distance from [p] to the nearest of my buildings or units.
   int distToNearestOwn(Position p) {
