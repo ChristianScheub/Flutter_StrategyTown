@@ -550,3 +550,8 @@ k19 final (mediumNext with remember, sticky attack, draft few, settle in war vs 
 (beaten or eliminated) 16 vs 29; cities at the end higher in every setting. Per setting wins:
 2p 6:4, far 1:0, erratic 12:9, erraticRich 16:14, rusher 9:5, turtle 13:12. Head-to-head
 "better" 66:49 = 57% of decided. Below the 60% rule, but consistent in every setting.
+Ablation (2p seeds 1-8 near+medium, 1000 rounds, vs mediumEnhanced): all of k19 18:14 (wins 6:4);
+remember off 18:14 (wins 6:4, same); stickyAttack off 16:16 (wins 5:5, fewer cities). Neither part
+hurts in 2p; sticky attack helps, remember is neutral here (it was made for the far map). The 41%
+of n17 2p at 400 rounds was noise of the short games. Both kept. Series k20 (+ sticky campaign,
+match army) running.
