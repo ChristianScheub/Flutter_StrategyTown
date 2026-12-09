@@ -184,7 +184,7 @@ sqrt(24 / 6000) = 0.06, before counting win/loss noise. Changes:
 
 ## 9. Evaluation and the decision whether v2 is needed
 
-At the acceptance tests after generation 20, 40 and 60 of v1:
+The formal acceptance and the decision whether v2 is needed are made at generation 40 (the network is still fresh at 20, and `mediumNext` just joined the training opponents); at generation 20 there is only a light health check (fixed evaluation, dial probe, weight norm). The sensitivity test of item 1 does not depend on training progress and is done early. At the acceptance tests after generation 40, 60, ... of v1:
 
 1. Sensitivity of the 14 v1 dials: the same fixed games with each dial at -1, 0 and +1 (and all
    together), compared by wins and by a metric per dial (army size, cities, research...).
