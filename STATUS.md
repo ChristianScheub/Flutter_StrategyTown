@@ -545,3 +545,8 @@ army (ai2 624 -> 378 at r1051-1151). Only after ~1150 rounds, so the 1000-round 
 affected. Not changed (engine/rules area): asked the user.
 4-player summary (q1-q4, all played to the end): the AIs won all 4; language-model teams held out
 to rounds 566, 473, 1284 (q3: no winner at the 1000 limit) and 199.
+k19 final (mediumNext with remember, sticky attack, draft few, settle in war vs mediumEnhanced,
+1000 rounds, 116 games): wins (shared wins of allies count for each) 57 vs 44; games not won
+(beaten or eliminated) 16 vs 29; cities at the end higher in every setting. Per setting wins:
+2p 6:4, far 1:0, erratic 12:9, erraticRich 16:14, rusher 9:5, turtle 13:12. Head-to-head
+"better" 66:49 = 57% of decided. Below the 60% rule, but consistent in every setting.
