@@ -612,3 +612,5 @@ k28 (k27 + holdMore: six towers at the front, two elsewhere): h2h 124:104 = 54%,
 k29 (k27 + airPower): h2h 125:103 = 55%. 2p 60:36 (best so far), far 11:13, rusher 21:15, turtle 18:18, erratic 15:21. Every variant since k25 lies at 52-56%, and erratic games lose every time (k24 before siegeCrew: 12:6). k30 = k29 without siegeCrew is running.
 k30 (k29 without siegeCrew): h2h 109:119 = 48%. So siegeCrew is worth about 7 points (rusher 12:24 instead of 21:15). The erratic games lose either way (14:22): in the 3p rotation the cyclic order is always next -> enhanced -> erratic, so a seat effect is possible there.
 25. siegeMore (next): three siege architects, up to eight siege towers, +3 architects trained during an attack. Test included. k31 = k29 + siegeMore is running.
+
+Idea for later (a rule change, separate project and branch, needs the networks retrained): a military research branch with repeatable levels (about +25% attack and +20% health per level, cost x1.25 per level like towers), so that armies grow with the economy as towers do. Today towers are the only place a late surplus does anything, and units keep their fixed values.
