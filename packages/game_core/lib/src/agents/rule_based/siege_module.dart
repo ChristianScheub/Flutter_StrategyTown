@@ -45,10 +45,52 @@ class SiegeModule {
 
   Unit? _unit(String id) => GameState.unitById(s.state.units, id);
 
-  bool get _active => plan.phase == AiPhase.attack && plan.campaignTarget != null;
+  bool get _active => plan.targetOwner != null;
+
+  /// Enemy towers with more of my fighters in their reach than they have
+  /// shots: where my army stands at the enemy's towers in strength.
+  List<Building> _shelteredTowers(AiView v) {
+    final fighters = [
+      for (final u in v.army)
+        if (!u.isAir && !u.isNaval) u.position,
+    ];
+    if (fighters.isEmpty) return const [];
+    return [
+      for (final t in v.knownEnemyTowers)
+        if (fighters.where((p) => p.manhattanDistance(t.position) <= v.towerRangeOf(t)).length >=
+            _shots(t) + shieldMargin)
+          t,
+    ];
+  }
+
+  /// Where the siege goes: the sheltered enemy towers, else the fighter of
+  /// mine nearest to an enemy tower.
+  Position? _front(AiView v, List<Building> sheltered, {Position? from}) {
+    if (sheltered.isNotEmpty) {
+      if (from == null) return sheltered.first.position;
+      return sheltered
+          .map((t) => t.position)
+          .reduce((a, b) => a.manhattanDistance(from) <= b.manhattanDistance(from) ? a : b);
+    }
+    final towers = v.knownEnemyTowers;
+    Position? best;
+    var bestD = 1 << 30;
+    for (final u in v.army) {
+      if (u.isAir || u.isNaval) continue;
+      for (final t in towers) {
+        final d = u.position.manhattanDistance(t.position);
+        if (d < bestD) {
+          bestD = d;
+          best = u.position;
+        }
+      }
+    }
+    return best;
+  }
 
   /// Before the army moves: picks the architect for the siege (the front
-  /// builder leaves it alone). One architect always stays at home.
+  /// builder leaves it alone), the one nearest the front. One architect
+  /// always stays at home.
   void claim() {
     if (!_active) {
       mem.siegeArchitect = null;
@@ -56,14 +98,14 @@ class SiegeModule {
     }
     final v = AiView(s.state, s.playerId);
     final architects = v.unitsOf(UnitType.architect);
-    if (mem.siegeArchitect == null || !architects.any((a) => a.id == mem.siegeArchitect)) {
-      mem.siegeArchitect = null;
-      if (architects.length < 2) return;
-      final target = plan.campaignTarget!;
-      final sorted = [...architects]
-        ..sort((a, b) => a.position.manhattanDistance(target).compareTo(b.position.manhattanDistance(target)));
-      mem.siegeArchitect = sorted.first.id;
-    }
+    mem.siegeArchitect = null;
+    if (architects.length < 2) return;
+    // Every turn the one nearest to a place of siege (they move, the front too).
+    final sheltered = _shelteredTowers(v);
+    int distance(Unit a) => (_front(v, sheltered, from: a.position) ?? a.position).manhattanDistance(a.position);
+    final sorted = [...architects]..sort((a, b) => distance(a).compareTo(distance(b)));
+    if (_front(v, sheltered, from: sorted.first.position) == null) return;
+    mem.siegeArchitect = sorted.first.id;
     mem.homeBusy.add(mem.siegeArchitect!);
   }
 
@@ -76,11 +118,7 @@ class SiegeModule {
     final unit = _unit(id);
     if (unit == null || !unit.canAct) return;
     final v = AiView(s.state, s.playerId);
-    final target = plan.campaignTarget!;
-    final towers = [
-      for (final t in v.knownEnemyTowers)
-        if (t.position.manhattanDistance(target) <= 12) t,
-    ];
+    final towers = _shelteredTowers(v);
     final range = AiView.towerRange + ResearchRules.towerRangeBonus(s.state, s.playerId);
     final mine = [
       for (final b in v.myBuildings)
@@ -98,7 +136,8 @@ class SiegeModule {
       final next = _site(v, unit, towers, range, buildNow: false);
       if (next != null && next != unit.position && s.move(unit.id, next)) return;
     }
-    _follow(v, unit, target);
+    final front = _front(v, towers, from: unit.position);
+    if (front != null) _follow(v, unit, front);
   }
 
   /// A tile the architect reaches (and builds on this turn, with [buildNow]), within [range] of
@@ -141,18 +180,12 @@ class SiegeModule {
 
   static int _shots(Building t) => 1 + (t.level - 1) ~/ 7;
 
-  /// The architect keeps with the army: toward the campaign city, but only as
-  /// far as the army has come, and not into tower reach on its own.
-  void _follow(AiView v, Unit unit, Position target) {
-    final front = v.army.where((u) => !u.isAir && !u.isNaval).map((u) => u.position).toList();
-    if (front.isEmpty) return;
-    front.sort((a, b) => a.manhattanDistance(target).compareTo(b.manhattanDistance(target)));
-    // Behind the leading tenth of the army.
-    final goal = front[min(front.length - 1, front.length ~/ 10)];
+  /// The architect walks to the front, but not into tower reach on its own.
+  void _follow(AiView v, Unit unit, Position goal) {
     if (unit.position.manhattanDistance(goal) <= 2) return;
     final step = MapScan(s.state).stepToward(unit, goal, reserve: 0);
     if (step == null || step == unit.position) return;
-    if (v.inTowerRange(step) && !v.inTowerRange(unit.position)) return;
+    if (v.inTowerRange(step) && !v.inTowerRange(unit.position) && _shelteredTowers(v).isEmpty) return;
     s.move(unit.id, step);
   }
 
