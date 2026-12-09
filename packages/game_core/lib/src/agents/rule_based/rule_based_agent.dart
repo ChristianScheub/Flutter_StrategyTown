@@ -19,6 +19,7 @@ import 'economy_module.dart';
 import 'expansion_module.dart';
 import 'military_module.dart';
 import 'research_module.dart';
+import 'siege_module.dart';
 import 'trade_module.dart';
 import 'training_module.dart';
 
@@ -130,7 +131,10 @@ class RuleBasedAgent implements PlayerAgent {
     timed('training', () => TrainingModule(session, plan, _memory).run());
     timed('expansion', () => ExpansionModule(session, _memory).run());
     timed('economy', () => EconomyModule(session, _memory, plan).run());
+    final siege = profile.next && AiExperiment.on('siegeTower') ? SiegeModule(session, _memory, plan) : null;
+    siege?.claim();
     timed('military', () => MilitaryModule(session, _memory, plan).run());
+    if (siege != null) timed('siege', siege.run);
     timed('air.fly', air.fly);
     // Medium upgrades by payback, far beyond level 3; the others stay at level 3.
     timed('upgrade', () => profile.doctrines ? UpgradeModule(session, plan).run() : _upgradeWithSurplus(session, plan));

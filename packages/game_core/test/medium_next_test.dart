@@ -7,6 +7,7 @@ import 'package:game_core/src/agents/rule_based/diplomacy_module.dart';
 import 'package:game_core/src/agents/rule_based/doctrine.dart';
 import 'package:game_core/src/agents/rule_based/military_module.dart';
 import 'package:game_core/src/agents/rule_based/research_module.dart';
+import 'package:game_core/src/agents/rule_based/siege_module.dart';
 import 'package:game_core/src/agents/rule_based/tactics.dart';
 import 'package:game_core/src/agents/rule_based/trade_module.dart';
 import 'package:game_core/src/agents/rule_based/training_module.dart';
@@ -740,6 +741,58 @@ void main() {
     // At the city's door it defends.
     final close = world(units: [for (final r in raiders) r.copyWith(position: pos(r.position.x + 4, 2)), ...army, ...home]);
     expect(planOf(close, AiDifficulty.mediumEnhanced).phase, AiPhase.defend);
+  });
+
+  test('the next logic builds a siege tower among its army and raises it above the enemy tower', () {
+    final enemy = Building.create(BuildingType.defensiveTower, pos(28, 1), ownerID: foe).copyWith(level: 20);
+    final architect = unit(UnitType.architect, 23, 1);
+    final home = unit(UnitType.architect, -1, -1);
+    // The army in the tower's reach, far more than its shots, and more behind.
+    final army = [
+      for (var i = 0; i < 20; i++) unit(UnitType.soldierTroop, 23 + i % 5, const [-3, -2, 4, 5][i ~/ 5]),
+      for (var i = 0; i < 30; i++) unit(UnitType.soldierTroop, 14 + i % 6, -2 + i ~/ 6),
+    ];
+    var s = world(buildings: [enemy], units: [architect, home, ...army]);
+    // Open grass between the army and the tower.
+    var map = s.map;
+    for (var x = 13; x <= 27; x++) {
+      for (var y = -4; y <= 6; y++) {
+        map = map.withTile(Tile(position: pos(x, y), type: TileType.grass));
+      }
+    }
+    s = s.copyWith(map: map);
+    var res = s.getPlayerResources(me);
+    for (final t in ResourceType.values) {
+      res = res.add(t, 1000000000);
+    }
+    s = s.updatePlayerResources(me, res);
+    Position? walkedTo;
+    List<Building> siegeTowers(AiDifficulty level) {
+      final mem = AiMemory()..lastPhase = AiPhase.attack.name;
+      final plan = AiPlan.decide(AiView(s, me), mem, level.profile);
+      expect(plan.phase, AiPhase.attack);
+      final session = AgentSession(s, me);
+      final siege = SiegeModule(session, mem, plan)..claim();
+      siege.run();
+      walkedTo = GameState.unitById(session.state.units, architect.id)?.position;
+      return session.state.buildings
+          .where((b) => b.ownerID == me && b.type == BuildingType.defensiveTower)
+          .toList();
+    }
+
+    final built = siegeTowers(AiDifficulty.mediumNext);
+    expect(built, hasLength(1));
+    expect(built.single.position.manhattanDistance(enemy.position), lessThanOrEqualTo(5));
+    expect(built.single.level, greaterThan(enemy.level));
+    // From two tiles away it walks onto a site (and builds next turn).
+    final keep = s;
+    s = s.copyWith(units: [architect.copyWith(position: pos(21, 1)), home, ...army]);
+    expect(siegeTowers(AiDifficulty.mediumNext), isEmpty);
+    expect(walkedTo!.manhattanDistance(enemy.position), lessThanOrEqualTo(5));
+    s = keep;
+    // Without the army around, no tower is built (it would be shot down).
+    s = s.copyWith(units: [architect, home]);
+    expect(siegeTowers(AiDifficulty.mediumNext), isEmpty);
   });
 
   test('the improved Medium wants more than ten cities in a long game', () {
