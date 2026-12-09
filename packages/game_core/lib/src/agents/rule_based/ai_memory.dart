@@ -77,6 +77,10 @@ class AiMemory {
   /// Next logic: rounds in a row an attack under way was not ready any more.
   int attackNotReady = 0;
 
+  /// The city the campaign went for last round (next logic: it is kept
+  /// unless another one is clearly better).
+  Position? lastCampaign;
+
   /// Fighters seen last turn, to notice how many were lost.
   Set<String> knownFighters = {};
 

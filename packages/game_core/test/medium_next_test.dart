@@ -571,6 +571,26 @@ void main() {
     expect(settlersTrained(doorstep, AiDifficulty.mediumNext), 0);
   });
 
+  test('the next logic keeps its campaign city while the army marches', () {
+    GameState armyAt(int x, int y) => world(buildings: [
+      Building.create(BuildingType.cityCenter, pos(0, 30), ownerID: foe),
+    ], units: [
+      for (var i = 0; i < 20; i++) unit(UnitType.soldierTroop, x, y),
+    ]);
+    // On the way the army stands nearer the second city than the first.
+    final start = armyAt(15, 13);
+    final later = armyAt(13, 15);
+    Position? goalLater(AiDifficulty level) {
+      final mem = AiMemory()..lastPhase = AiPhase.attack.name;
+      final first = AiPlan.decide(AiView(start, me), mem, level.profile).campaignTarget;
+      expect(first, pos(30, 0));
+      return AiPlan.decide(AiView(later, me), mem, level.profile).campaignTarget;
+    }
+
+    expect(goalLater(AiDifficulty.mediumEnhanced), pos(0, 30));
+    expect(goalLater(AiDifficulty.mediumNext), pos(30, 0));
+  });
+
   test('the improved Medium wants more than ten cities in a long game', () {
     final s = world(turn: 300);
     expect(planOf(s, AiDifficulty.medium).citiesTarget, lessThanOrEqualTo(10));

@@ -156,8 +156,14 @@ class AiPlan {
     final targetOwnerEarly = v.weakestNeighbour(distanceWeight: k.distanceWeight, busyDiscount: busy);
     final probe = v.army.firstOrNull;
     final campaign = profile.advanced && AiExperiment.on('campaign') && targetOwnerEarly != null
-        ? campaignTargetOf(v, targetOwnerEarly)
+        ? campaignTargetOf(v, targetOwnerEarly,
+            keep: profile.next && AiExperiment.on('stickyCampaign') ? mem.lastCampaign : null)
         : null;
+    // Next logic: the city chosen stays the goal while it is still the rival's
+    // and no other one is clearly better. The cost of each city is measured
+    // from where the army stands, which moves as it marches: two cities of
+    // about the same cost took turns as the goal, and the army walked to and fro.
+    mem.lastCampaign = campaign;
     final siegeTarget = (targetOwnerEarly == null || probe == null)
         ? null
         : campaign ?? v.attackTargetOf(targetOwnerEarly, probe.position);
@@ -416,7 +422,7 @@ class AiPlan {
   /// The city of [owner] the campaign should go for: the one where the way
   /// is short and the defence thin. Each fighter nearby counts like a few
   /// tiles more of way, a tower like many (it kills a unit every round).
-  static Position? campaignTargetOf(AiView v, String owner) {
+  static Position? campaignTargetOf(AiView v, String owner, {Position? keep}) {
     final cities = v.citiesOf(owner);
     if (cities.isEmpty) return null;
     final army = v.army;
@@ -439,7 +445,10 @@ class AiPlan {
       final towers = v.knownEnemyTowers
           .where((t) => t.ownerID == owner && t.position.manhattanDistance(c.position) <= 6)
           .fold(0.0, (sum, t) => sum + 1 + t.level / 5);
-      final cost = c.position.manhattanDistance(origin) + localDefence(v, c.position, radius: 10) / 15 + 12 * towers;
+      final cost = c.position.manhattanDistance(origin) +
+          localDefence(v, c.position, radius: 10) / 15 +
+          12 * towers -
+          (c.position == keep ? campaignStick : 0);
       if (cost < bestCost) {
         bestCost = cost;
         best = c.position;
@@ -456,7 +465,8 @@ class AiPlan {
         final cost = b.position.manhattanDistance(origin) +
             localDefence(v, b.position, radius: 10) / 15 +
             12 * towers -
-            libraryBonus;
+            libraryBonus -
+            (b.position == keep ? campaignStick : 0);
         if (cost < bestCost) {
           bestCost = cost;
           best = b.position;
@@ -465,6 +475,10 @@ class AiPlan {
     }
     return best;
   }
+
+  /// How much cheaper (in tiles) the city the campaign already goes for
+  /// counts (next logic), so that the goal does not flip between two cities.
+  static const double campaignStick = 12;
 
   /// How many tiles farther the army marches for the enemy's library.
   static const double libraryBonus = 25;
