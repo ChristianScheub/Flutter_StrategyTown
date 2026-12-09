@@ -394,3 +394,9 @@ Result n14 (rally, mediumNext vs the new mediumEnhanced, 104 games): 57:46 = 55%
    erratic 7:11. Below the 60% rule, so no promotion; one small change against a mirror is
    within the noise. Series n15 (more seeds: 2p seeds 9-16, 3p erratic and erraticRich seeds 7-12)
    to see whether the erratic setting is a real loss.
+
+Result n15 (rally, more seeds): 2p seeds 9-16 10:22, erratic seeds 7-12 9:9, erraticRich 9:8.
+n14+n15 together 85:85 = 50%: rally as goal of every defender is neutral to slightly negative
+against the bots. Changed: the rally tile is used only when a unit finds no step toward the
+attackers at all (the mountain case); otherwise the old goal. The Haiku case stays fixed (43-90
+defenders at 4,8). Series n16: 2p seeds 1-16, 3p erratic/erraticRich/rusher/turtle seeds 1-6.
