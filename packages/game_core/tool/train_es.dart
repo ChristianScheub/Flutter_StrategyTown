@@ -131,6 +131,8 @@ Future<void> main(List<String> args) async {
   final evalTurns = int.parse(opt('eval-turns', '$turns'));
   final sigma = double.parse(opt('sigma', '0.06'));
   final lr = double.parse(opt('lr', '0.05'));
+  // Pull of every weight towards zero per step (lr * decay), against slow drift of the weight norm.
+  final weightDecay = double.parse(opt('weight-decay', '0'));
   final seed = int.parse(opt('seed', '1'));
   final rng = Random(seed);
 
@@ -243,7 +245,7 @@ Future<void> main(List<String> args) async {
     final noSignal = spread < 0.05;
     if (!noSignal) {
       for (var j = 0; j < n; j++) {
-        theta[j] += lr / pairs * grad[j];
+        theta[j] += lr / pairs * grad[j] - lr * weightDecay * theta[j];
       }
     } else {
       stdout.writeln('  (no signal: all candidates scored within ${spread.toStringAsFixed(3)}, no step)');
