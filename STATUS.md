@@ -508,3 +508,13 @@ the same game, so traces can be made afterwards) and analyze.py over both 4-play
 - ai2 in q2: 93 rounds in the defend phase with no enemy near a city (enemies at outlying buildings);
   it keeps settling there now (settle in war), but does not attack either: to look at.
 - Core towers reach level 60-86 (intended).
+Finding (traces q1/q2): in the attack phase the campaign city changed every ~5 rounds; 26-49 of
+the changes per game left a city that was still the enemy's, e.g. mediumNext in q1 r88-100
+switching every 2 rounds between 2,32 and -11,18. The cost of a city is measured from the army's
+centre, which moves as it marches, so two cities of about the same cost took turns.
+13. Sticky campaign (switch stickyCampaign, next only): the city the campaign already goes for
+   counts 12 tiles cheaper. Scenario test (army moving between two equal cities: enhanced
+   switches, next keeps its goal). Series k20 (1000 rounds) queued after k19 and the ablation.
+4-player round 2 (alliance working, briefing extended with the lessons of q1/q2, traces written):
+- q3 seed 35: Sonnet p1, Haiku p2 vs ai1 mediumEnhanced, ai2 mediumNext: running.
+- q4 seed 36: Haiku p1, Sonnet p2 vs ai1 mediumNext, ai2 mediumEnhanced: running.
