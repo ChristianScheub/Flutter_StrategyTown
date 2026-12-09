@@ -16,6 +16,10 @@ final Map<String, StrategyKnobs> externalKnobs = {};
 bool traceKnobs = false;
 final List<(int, String, List<double>)> knobTrace = [];
 
+/// A network for one player (league opponents: a frozen network of an earlier
+/// training state plays that seat). Looked up before [neuralOverride].
+final Map<String, Mlp> playerNetworks = {};
+
 /// Weights to use instead of the saved ones (a trainer sets them for its own
 /// isolate, to try a candidate network).
 Mlp? neuralOverride;
@@ -48,7 +52,7 @@ class NeuralAgent implements PlayerAgent {
 
   @override
   void playTurn(AgentSession session) {
-    final net = _net;
+    final net = playerNetworks[session.playerId] ?? _net;
     final state = session.state;
     final external = externalKnobs[session.playerId];
     if (external != null) {

@@ -177,4 +177,25 @@ void main() {
       expect(AiDifficulty.of(AiDifficulty.hard.profile), AiDifficulty.hard);
     });
   });
+
+  test('a league opponent (frozen network) plays a seat and leaves no trace', () {
+    final frozen = Mlp.random(hardLayers, Random(4), scale: 0.3);
+    final net = Mlp(hardLayers, List<double>.filled(Mlp.paramCount(hardLayers), 0));
+    traceKnobs = true;
+    knobTrace.clear();
+    final r = playEpisode(
+        network: net, opponents: [Opponent.net('net:test', frozen)], seed: 3, maxTurns: 25);
+    traceKnobs = false;
+    expect(r.turns, greaterThan(0));
+    // The seat of the league opponent (player 2) is steered by its own network, the
+    // trained one (player 1, all weights zero) keeps neutral dials.
+    final mine = knobTrace.where((e) => e.$2 == 'ai_player_1').toList();
+    final league = knobTrace.where((e) => e.$2 == 'ai_player_2').toList();
+    expect(mine, isNotEmpty);
+    expect(league, isNotEmpty);
+    expect(mine.every((e) => e.$3.every((v) => v == 0)), isTrue);
+    expect(league.any((e) => e.$3.any((v) => v != 0)), isTrue);
+    expect(playerNetworks, isEmpty);
+    expect(neuralOverride, isNull);
+  });
 }

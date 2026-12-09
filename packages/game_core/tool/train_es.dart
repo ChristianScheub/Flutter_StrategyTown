@@ -33,7 +33,7 @@ Future<void> main(List<String> args) async {
   final turns = int.parse(opt('turns', '200'));
   final opponents = [
     for (final n in opt('opponents', 'veryEasy,easy,medium,medium').split(','))
-      Opponent.byName(n) ?? Opponent.easy,
+      resolveOpponent(n),
   ];
   final out = opt('out', 'tool/saves/hard_net.json');
   const layers = hardLayers;
@@ -46,7 +46,7 @@ Future<void> main(List<String> args) async {
     // The test also holds the rich Medium (3000 of every resource at the start).
     final evalOpponents = [
       for (final n in opt('eval-opponents', 'veryEasy,easy,medium,mediumRich,erratic,erraticRich,turtle,rusher').split(','))
-        Opponent.byName(n) ?? Opponent.easy,
+        resolveOpponent(n),
     ];
     await evaluate(
         Mlp(layers, params.cast<double>()), int.parse(opt('games', '20')), evalOpponents, mixEval, turns, workers,
@@ -59,7 +59,7 @@ Future<void> main(List<String> args) async {
   // opponents would change the yardstick and the comparison with the neutral network.
   final trainEvalOpponents = [
     for (final n in opt('train-eval-opponents', 'veryEasy,easy,medium,medium').split(','))
-      Opponent.byName(n) ?? Opponent.easy,
+      resolveOpponent(n),
   ];
   final generations = int.parse(opt('generations', '40'));
   final pairs = int.parse(opt('pairs', '12'));
@@ -112,17 +112,17 @@ Future<void> main(List<String> args) async {
   // training opponents) and --marathon-required one that is in at least one game of every marathon.
   final marathonPool = [
     for (final n in opt('marathon-opponents', '').split(',').where((e) => e.isNotEmpty))
-      Opponent.byName(n) ?? Opponent.easy,
+      resolveOpponent(n),
   ];
   // Own opponent pools for single generations, e.g. --marathon-pools "50=medium+mediumNext;60=erratic+turtle".
   final generationPools = {
     for (final e in opt('marathon-pools', '').split(';').where((e) => e.contains('=')))
       int.parse(e.split('=')[0]): [
-        for (final n in e.split('=')[1].split('+')) Opponent.byName(n) ?? Opponent.easy,
+        for (final n in e.split('=')[1].split('+')) resolveOpponent(n),
       ],
   };
   final marathonRequiredName = opt('marathon-required', '');
-  final marathonRequired = marathonRequiredName.isEmpty ? null : Opponent.byName(marathonRequiredName);
+  final marathonRequired = marathonRequiredName.isEmpty ? null : resolveOpponent(marathonRequiredName);
 
   // Further generations that are marathons as well, e.g. --marathon-extra 15,25.
   final marathonExtra = opt('marathon-extra', '').split(',').where((e) => e.isNotEmpty).map(int.parse).toSet();
@@ -409,4 +409,20 @@ const List<int> hardLayers = $layers;
 const List<double> hardWeights = <double>[$body];
 ''');
   stdout.writeln('wrote ${theta.length} weights to lib/src/agents/neural/hard_weights.dart');
+}
+
+/// An opponent by name: a rule level, or a league opponent `net:<file>` (the frozen
+/// network in tool/saves/league/<file>.json plays that seat as Hard).
+Opponent resolveOpponent(String n) {
+  final known = Opponent.byName(n);
+  if (known != null) return known;
+  if (n.startsWith('net:')) {
+    final file = File('tool/saves/league/${n.substring(4)}.json');
+    if (file.existsSync()) {
+      final params = ((jsonDecode(file.readAsStringSync()) as Map)['params'] as List).cast<double>();
+      return Opponent.net(n, Mlp(hardLayers, params));
+    }
+    stdout.writeln('league network ${file.path} not found, plays as easy instead');
+  }
+  return Opponent.easy;
 }

@@ -19,7 +19,14 @@ import 'neural_agent.dart';
 class Opponent {
   final String name;
   final AiProfile profile;
-  const Opponent(this.name, this.profile);
+
+  /// Set for a league opponent: a frozen network (an earlier training state) that
+  /// plays this seat as Hard, instead of a plain rule AI.
+  final Mlp? network;
+  const Opponent(this.name, this.profile, [this.network]);
+
+  /// A league opponent: the Hard player (Medium logic, no head start) steered by [network].
+  factory Opponent.net(String name, Mlp network) => Opponent(name, AiDifficulty.hard.profile, network);
 
   static final veryEasy = Opponent('veryEasy', AiDifficulty.veryEasy.profile);
   static final easy = Opponent('easy', AiDifficulty.easy.profile);
@@ -124,8 +131,10 @@ EpisodeResult playEpisode({
       if (id == me) {
         notifier.setAiPlayerProfile(id, AiDifficulty.hard.profile);
       } else {
-        final profile = opponents[next++].profile;
+        final opponent = opponents[next++];
+        final profile = opponent.profile;
         notifier.setAiPlayerProfile(id, profile);
+        if (opponent.network != null) playerNetworks[id] = opponent.network!;
         // As in a real game, the opponent starts with what its level grants.
         if (!profile.handicap.isNone) {
           notifier.updateState(AiHandicap.applyAtStart(c.read(gameStateProvider), id, profile.handicap));
@@ -154,6 +163,7 @@ EpisodeResult playEpisode({
     return EpisodeResult(outcome, s.turn, fitness);
   } finally {
     neuralOverride = null;
+    playerNetworks.clear();
     c.dispose();
   }
 }
