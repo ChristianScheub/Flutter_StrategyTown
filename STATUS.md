@@ -164,3 +164,8 @@ Development line: `mediumNext` = mediumEnhanced + `AiProfile.next`, compared aga
    guardNear). Ablation n2 queued (2 players vs enhanced, seeds 1-8 near): guards only when
    threatened / always (3) / none.
 
+   Result n2 (2 players next vs enhanced, seeds 1-8 near, both seats, 16 games): guards only when
+   threatened: 3 won / 5 ahead each side, cities 13.4 vs 12.0, i.e. no loss, a little more growth.
+   (The other two variants switch the guard off for enhanced too, since switches are global:
+   they are mirror matches and only show the harness is fair: 1/8 vs 1/8 and 2/6 vs 2/6.)
+
