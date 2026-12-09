@@ -115,12 +115,18 @@ class DiplomacyModule {
 
   // ---- peace --------------------------------------------------------------------------
 
+  /// How much stronger (next logic) a player must be to refuse a stalemate peace.
+  static const pressOnRatio = 1.5;
+
   void _makePeace() {
     for (final enemy in _warWith(me)) {
       final since = s.state.diplomacy.relation(me, enemy).since;
       final duration = s.state.turn - since;
       final losing = _strengthOf(enemy) > 1.3 * _mine;
-      final stalemate = duration > 80;
+      // Next logic: a long war is no reason for peace while clearly stronger;
+      // the war goes on until it is won.
+      final stronger = profile.next && AiExperiment.on('pressOn') && _mine > pressOnRatio * _strengthOf(enemy);
+      final stalemate = duration > 80 && !stronger;
       if (!(losing && duration >= 8) && !stalemate) continue;
       _propose(enemy, ProposalKind.peace);
     }

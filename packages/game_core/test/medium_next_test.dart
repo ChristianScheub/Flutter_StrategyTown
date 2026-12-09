@@ -331,6 +331,24 @@ void main() {
     expect(declares(at(24), AiDifficulty.mediumEnhanced), isTrue);
   });
 
+  test('the next logic does not offer peace in a long war it is clearly winning', () {
+    // At war for 100 rounds, my army far stronger than what is seen of theirs.
+    final base = world(turn: 200, units: [
+      for (var i = 0; i < 30; i++) unit(UnitType.soldierTroop, -6 + i % 6, -8 + i ~/ 6),
+      for (var i = 0; i < 8; i++) unit(UnitType.soldierTroop, 30 + i % 4, 6 + i ~/ 4, owner: foe),
+    ]);
+    final s = base.copyWith(
+        diplomacy: base.diplomacy.withRelation(me, foe, const Relation(DiplomaticStatus.war, since: 100)));
+    bool offersPeace(AiDifficulty level) {
+      final session = AgentSession(s, me);
+      DiplomacyModule(session, AiMemory(), level.profile).run();
+      return session.state.diplomacy.proposals.any((p) => p.from == me && p.kind == ProposalKind.peace);
+    }
+
+    expect(offersPeace(AiDifficulty.mediumEnhanced), isTrue);
+    expect(offersPeace(AiDifficulty.mediumNext), isFalse);
+  });
+
   group('allies', () {
     const ally = 'ally';
     GameState three() {
