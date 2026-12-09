@@ -22,7 +22,7 @@ import 'package:game_core/src/agents/neural/mlp.dart';
 ///       [--turns 500] [--opponents veryEasy,easy,medium,medium] [--mix 15,60,25] [--games-per 2]
 ///       [--seed 1] [--workers 8] [--resume] [--out tool/saves/hard_net.json] [--write-weights]
 ///   dart run tool/train_es.dart --eval [--games 20] [--turns 1000] [--weights file]
-///       [--eval-opponents veryEasy,easy,medium,mediumRich]
+///       [--eval-opponents veryEasy,easy,medium,mediumRich] [--per-game]
 Future<void> main(List<String> args) async {
   String opt(String name, String fallback) {
     final i = args.indexOf('--$name');
@@ -49,7 +49,8 @@ Future<void> main(List<String> args) async {
         Opponent.byName(n) ?? Opponent.easy,
     ];
     await evaluate(
-        Mlp(layers, params.cast<double>()), int.parse(opt('games', '20')), evalOpponents, mixEval, turns, workers);
+        Mlp(layers, params.cast<double>()), int.parse(opt('games', '20')), evalOpponents, mixEval, turns, workers,
+        perGame: args.contains('--per-game'));
     exit(0);
   }
 
@@ -330,7 +331,8 @@ Future<List<double>> _evaluateAll(
 /// Plays the network in [games] random games (see [_sample]) and says how it
 /// did: overall and by number of players. Won means it was the last one standing.
 Future<double> evaluate(
-    Mlp net, int games, List<Opponent> levels, List<int> mix, int turns, int workers) async {
+    Mlp net, int games, List<Opponent> levels, List<int> mix, int turns, int workers,
+    {bool perGame = false}) async {
   final rng = Random(77001);
   final list = [for (var g = 0; g < games; g++) _sample(rng, levels, mix, 77000 + g)];
   final results = List<EpisodeResult?>.filled(games, null);
@@ -352,6 +354,15 @@ Future<double> evaluate(
   }
 
   await Future.wait([for (var w = 0; w < workers; w++) worker()]);
+  // One line per game (for paired comparisons between networks run on the same games).
+  if (perGame) {
+    for (var i = 0; i < games; i++) {
+      final r = results[i]!;
+      final outcome = r.outcome == 1 ? 'won' : (r.outcome == -1 ? 'lost' : 'open');
+      stdout.writeln('  game ${i.toString().padLeft(2)}: ${list[i].label} -> $outcome, '
+          'round ${r.turns}, fitness ${r.fitness.toStringAsFixed(3)}');
+    }
+  }
   String line(String name, Iterable<int> idx) {
     final i = idx.toList();
     if (i.isEmpty) return '';
