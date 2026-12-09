@@ -23,7 +23,24 @@ class TypeCounts {
   static final Expando<_Counts> _byUnits = Expando();
   static _Counts? _lastBuildings, _lastUnits;
 
+  // The list asked last is checked before the expandos.
+  static List<Building>? _askedBuildings;
+  static List<Unit>? _askedUnits;
+  static _Counts? _askedBuildingCounts, _askedUnitCounts;
+
   static _Counts _buildingCounts(List<Building> list) {
+    if (identical(list, _askedBuildings)) return _askedBuildingCounts!;
+    _askedBuildings = list;
+    return _askedBuildingCounts = _buildingCounts0(list);
+  }
+
+  static _Counts _unitCounts(List<Unit> list) {
+    if (identical(list, _askedUnits)) return _askedUnitCounts!;
+    _askedUnits = list;
+    return _askedUnitCounts = _unitCounts0(list);
+  }
+
+  static _Counts _buildingCounts0(List<Building> list) {
     final known = _byBuildings[list];
     if (known != null) return known;
     final counts = _counted(list, _lastBuildings, BuildingType.values.length,
@@ -32,7 +49,7 @@ class TypeCounts {
     return _lastBuildings = counts;
   }
 
-  static _Counts _unitCounts(List<Unit> list) {
+  static _Counts _unitCounts0(List<Unit> list) {
     final known = _byUnits[list];
     if (known != null) return known;
     final counts = _counted(list, _lastUnits, UnitType.values.length,

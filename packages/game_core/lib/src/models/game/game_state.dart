@@ -388,10 +388,7 @@ class GameState extends Equatable {
     // Asked for every player after every command: the owners of a base and of
     // a settler or fighter are collected once per list instead of searching
     // the lists per player.
-    final hasBase = (_baseOwners[buildings] ??= {
-      for (final b in buildings)
-        if (b.type == BuildingType.cityCenter || b.type == BuildingType.barracks) b.ownerID,
-    }).contains(playerId);
+    final hasBase = _baseOwnersOf(buildings).contains(playerId);
     if (hasBase) return false;
     final hasUnit = _ownersOf(units).$1.contains(playerId);
     return !hasUnit;
@@ -600,6 +597,19 @@ class GameState extends Equatable {
   /// Owners of a city or barracks, per list of buildings; owners of a settler
   /// or fighter, per list of units (a state's lists are never changed).
   static final Expando<Set<String>> _baseOwners = Expando();
+
+  /// The list [_baseOwnersOf] answered last, checked before the expando.
+  static List<Building>? _baseList;
+  static Set<String>? _baseFound;
+
+  static Set<String> _baseOwnersOf(List<Building> buildings) {
+    if (identical(buildings, _baseList)) return _baseFound!;
+    _baseList = buildings;
+    return _baseFound = _baseOwners[buildings] ??= {
+      for (final b in buildings)
+        if (b.type == BuildingType.cityCenter || b.type == BuildingType.barracks) b.ownerID,
+    };
+  }
 
   /// Players that are still in the game.
   List<String> get activePlayerIds =>

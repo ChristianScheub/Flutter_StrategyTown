@@ -94,7 +94,14 @@ class ResearchRules {
     // once per set of completed ids (a state's sets are never changed), in
     // the order of the set.
     final completed = state.researchOf(playerId).completed;
-    final byTree = _doneOf[completed] ??= Map.identity();
+    final Map<TechTree, List<Technology>> byTree;
+    if (identical(completed, _doneSet)) {
+      byTree = _doneMap!;
+    } else {
+      byTree = _doneOf[completed] ??= Map.identity();
+      _doneSet = completed;
+      _doneMap = byTree;
+    }
     return byTree[tree] ??= List.unmodifiable([
       for (final id in completed)
         if (tree.byId(id) case final t?) t,
@@ -102,6 +109,10 @@ class ResearchRules {
   }
 
   static final Expando<Map<TechTree, List<Technology>>> _doneOf = Expando();
+
+  /// The set [_done0] asked last, checked before the expando.
+  static Object? _doneSet;
+  static Map<TechTree, List<Technology>>? _doneMap;
 
   /// What upgrading [building] costs [playerId] after research discounts.
   static Map<ResourceType, int> upgradeCost(GameState state, String playerId, Building building,
@@ -183,9 +194,12 @@ class ResearchRules {
   /// (mill, sawmill, mason's lodge; up to three) adds 15%.
   static double yieldMultiplier(GameState state, String playerId, YieldKind kind,
       {TechTree tree = TechTree.standard}) {
+    // The completed technologies of the tree, in the order of the set (the
+    // same terms in the same order as looking each id up).
+    final done = _done0(state, playerId, tree);
     var m = 1.0;
-    for (final id in state.researchOf(playerId).completed) {
-      m += tree.byId(id)?.yieldBonus[kind] ?? 0;
+    for (final t in done) {
+      m += t.yieldBonus[kind] ?? 0;
     }
     final building = switch (kind) {
       YieldKind.food => BuildingType.mill,
@@ -194,7 +208,7 @@ class ResearchRules {
     };
     final count = TypeCounts.buildings(state.buildings, playerId, building);
     var perBuilding = 0.15;
-    for (final t in _done0(state, playerId, tree)) {
+    for (final t in done) {
       perBuilding += t.bonusBuildingBoost[kind] ?? 0;
     }
     return m + perBuilding * (count > 3 ? 3 : count);

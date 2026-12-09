@@ -131,12 +131,22 @@ class AirModule {
   /// Where the airfields of [owner] stand, in list order, per list of
   /// buildings (a state's lists are never changed; asked for every tile in reach).
   static List<Position> _airfields(List<Building> buildings, String owner) =>
-      (_airfieldsOf[buildings] ??= {})[owner] ??= [
+      _airfieldsByOwner(buildings)[owner] ??= [
         for (final b in buildings)
           if (b.type == BuildingType.airfield && b.ownerID == owner) b.position,
       ];
 
   static final Expando<Map<String, List<Position>>> _airfieldsOf = Expando();
+
+  /// The list asked last, checked before the expando.
+  static List<Building>? _airfieldsList;
+  static Map<String, List<Position>>? _airfieldsMap;
+
+  static Map<String, List<Position>> _airfieldsByOwner(List<Building> buildings) {
+    if (identical(buildings, _airfieldsList)) return _airfieldsMap!;
+    _airfieldsList = buildings;
+    return _airfieldsMap = _airfieldsOf[buildings] ??= {};
+  }
 
   /// Where aircraft other than [unit] stand.
   Set<Position> _otherAircraft(Unit unit) => {

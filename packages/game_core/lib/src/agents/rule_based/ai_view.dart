@@ -1302,7 +1302,15 @@ class AiView {
 
   int _distToNearestOwn(Position p) {
     // Enemies stand still while I move: asked again and again per list of buildings.
-    final known = _nearestOwn[myBuildings] ??= {};
+    final buildings = myBuildings;
+    final Map<int, int> known;
+    if (identical(buildings, _nearestOwnList)) {
+      known = _nearestOwnMap!;
+    } else {
+      known = _nearestOwn[buildings] ??= {};
+      _nearestOwnList = buildings;
+      _nearestOwnMap = known;
+    }
     return known[(p.x + 1048576) * 4194304 + (p.y + 1048576)] ??= () {
       var best = 1 << 30;
       for (final b in myBuildings) {
@@ -1314,6 +1322,10 @@ class AiView {
   }
 
   static final Expando<Map<int, int>> _nearestOwn = Expando();
+
+  /// The list [_distToNearestOwn] asked last, checked before the expando.
+  static List<Building>? _nearestOwnList;
+  static Map<int, int>? _nearestOwnMap;
 
   /// How many of my buildings stand within [radius] of [center]
   /// (optionally only of one [type]).
