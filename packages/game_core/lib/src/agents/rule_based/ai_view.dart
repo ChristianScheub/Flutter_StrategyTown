@@ -724,7 +724,13 @@ class AiView {
   // My buildings and units are those of the lists owned by me: counted per list.
   int buildingCount(BuildingType t) => TypeCounts.buildings(state.buildings, me, t);
   int unitCount(UnitType t) => TypeCounts.units(state.units, me, t);
-  List<Unit> unitsOf(UnitType t) => myUnits.where((u) => u.type == t).toList();
+  List<Unit> unitsOf(UnitType t) {
+    final units = myUnits, out = <Unit>[];
+    for (var i = 0; i < units.length; i++) {
+      if (units[i].type == t) out.add(units[i]);
+    }
+    return out;
+  }
 
   int get turn => state.turn;
 
@@ -915,8 +921,13 @@ class AiView {
     return best;
   }
 
-  List<Building> citiesOf(String owner) =>
-      enemyCities.where((b) => b.ownerID == owner).toList();
+  List<Building> citiesOf(String owner) {
+    final cities = _part(enemyBuildings, 'cities', _isCity), out = <Building>[];
+    for (var i = 0; i < cities.length; i++) {
+      if (cities[i].ownerID == owner) out.add(cities[i]);
+    }
+    return out;
+  }
 
   double armyStrengthOf(String owner) => visibleEnemyUnits
       .where((u) => u.ownerID == owner && u.isCombatUnit)

@@ -455,7 +455,12 @@ class MilitaryModule {
         break;
       }
     }
-    final out = all ? threats : threats.where((e) => CombatSystem.canHit(unit, e)).toList();
+    final out = all ? threats : <Unit>[];
+    if (!all) {
+      for (var i = 0; i < threats.length; i++) {
+        if (CombatSystem.canHit(unit, threats[i])) out.add(threats[i]);
+      }
+    }
     if (air) {
       _hittableAir = (threats, out);
     } else {
@@ -472,8 +477,14 @@ class MilitaryModule {
     final seen = v.visibleEnemyUnits;
     final last = _fighters;
     if (last != null && identical(last.$1, seen)) return (last.$2, last.$3);
-    final others = seen.where((u) => u.isCombatUnit).toList();
-    final strength = others.fold(0.0, (a, u) => a + AiView.strengthOf(u));
+    final others = <Unit>[];
+    var strength = 0.0;
+    for (var i = 0; i < seen.length; i++) {
+      final u = seen[i];
+      if (!u.isCombatUnit) continue;
+      others.add(u);
+      strength = strength + AiView.strengthOf(u);
+    }
     _fighters = (seen, others, strength);
     return (others, strength);
   }
