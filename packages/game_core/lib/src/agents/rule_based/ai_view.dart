@@ -7,6 +7,7 @@ import '../../models/buildings/wall.dart';
 import '../../models/game/diplomacy.dart';
 import '../../rules/diplomacy_rules.dart';
 import '../../models/game/game_state.dart';
+import '../../models/game/player_manager.dart';
 import '../../models/map/position.dart';
 import '../../models/resource/resource.dart';
 import '../../models/units/unit.dart';
@@ -30,24 +31,61 @@ class AiView {
 
   final bool planning;
 
-  late final Set<String> opponents = {
-    for (final id in state.playerManager.playerIds)
-      if (id != me &&
-          (planning
-              ? !const {DiplomaticStatus.alliance, DiplomaticStatus.pact}
-                  .contains(state.diplomacy.status(me, id))
-              : DiplomacyRules.atWar(state, me, id)))
-        id,
-    // Owners that are not in the player list but own things (scenarios).
-    for (final id in {
-      ..._owners(state.units, (Unit u) => u.ownerID),
-      ..._owners(state.buildings, (Building b) => b.ownerID),
-    })
-      if (id != me &&
-          !state.playerManager.hasPlayer(id) &&
-          (planning ? true : DiplomacyRules.atWar(state, me, id)))
-        id,
-  };
+  late final Set<String> opponents = _opponents();
+
+  Set<String> _opponents() {
+    final unitOwners = _owners(state.units, (Unit u) => u.ownerID);
+    final buildingOwners = _owners(state.buildings, (Building b) => b.ownerID);
+    final last = _lastOpponents;
+    if (last != null &&
+        last.me == me &&
+        last.planning == planning &&
+        identical(last.diplomacy, state.diplomacy) &&
+        identical(last.unitOwners, unitOwners) &&
+        identical(last.buildingOwners, buildingOwners) &&
+        last.players.sameRoster(state.playerManager)) {
+      return last.opponents;
+    }
+    final found = {
+      for (final id in state.playerManager.playerIds)
+        if (id != me &&
+            (planning
+                ? !const {DiplomaticStatus.alliance, DiplomaticStatus.pact}
+                    .contains(state.diplomacy.status(me, id))
+                : DiplomacyRules.atWar(state, me, id)))
+          id,
+      // Owners that are not in the player list but own things (scenarios).
+      for (final id in {...unitOwners, ...buildingOwners})
+        if (id != me &&
+            !state.playerManager.hasPlayer(id) &&
+            (planning ? true : DiplomacyRules.atWar(state, me, id)))
+          id,
+    };
+    _lastOpponents = (
+      me: me,
+      planning: planning,
+      diplomacy: state.diplomacy,
+      unitOwners: unitOwners,
+      buildingOwners: buildingOwners,
+      players: state.playerManager,
+      opponents: found,
+      key: 'enemy\n${found.join('\n')}',
+    );
+    return found;
+  }
+
+  /// The opponents last worked out, with everything they depend on (the
+  /// views of one turn mostly ask the same again).
+  static ({
+    String me,
+    bool planning,
+    Diplomacy diplomacy,
+    List<String> unitOwners,
+    List<String> buildingOwners,
+    PlayerManager players,
+    Set<String> opponents,
+    String key,
+  })? _lastOpponents;
 
   /// The distinct owners in a list of units or buildings, in order of first
   /// appearance. A state's lists are never changed, so this is worked out once
@@ -92,7 +130,9 @@ class AiView {
   late final List<Building> enemyBuildings =
       _part(state.buildings, _enemyKey, (Building b) => opponents.contains(b.ownerID));
 
-  late final String _enemyKey = 'enemy\n${opponents.join('\n')}';
+  late final String _enemyKey = identical(_lastOpponents?.opponents, opponents)
+      ? _lastOpponents!.key
+      : 'enemy\n${opponents.join('\n')}';
 
   /// Parts of a list (mine, the enemy's, ...) by a key that names what they
   /// hold. A state's lists are never changed, and the views of one state (or
