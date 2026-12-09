@@ -193,8 +193,19 @@ class GameState extends Equatable {
   }
 
   /// Whether the unit is on board a boat (it then cannot act or be hit).
-  bool isEmbarked(String unitId) =>
-      cargo.isNotEmpty && (_aboard[cargo] ??= {for (final l in cargo.values) ...l}).contains(unitId);
+  bool isEmbarked(String unitId) {
+    final c = cargo;
+    if (c.isEmpty) return false;
+    // The last map asked is kept aside: the same one is asked again and again.
+    if (!identical(c, _lastCargo)) {
+      _lastCargo = c;
+      _lastAboard = _aboard[c] ??= {for (final l in c.values) ...l};
+    }
+    return _lastAboard.contains(unitId);
+  }
+
+  static Map<String, List<String>>? _lastCargo;
+  static Set<String> _lastAboard = const {};
 
   /// Every passenger of a cargo map (those maps are never changed once a
   /// state holds them), instead of a look through all lists per question.
@@ -207,7 +218,13 @@ class GameState extends Equatable {
     // Only the ids named in the cargo matter: collect which of them are alive.
     final ids = _aliveNamed();
     // Usually every boat and passenger is still there: nothing to drop.
-    if (_allAlive(ids)) return this;
+    // The answer for a set of ids is kept: a set is only used again for the
+    // same cargo map.
+    if (!identical(ids, _allAliveOf)) {
+      _allAliveOf = ids;
+      _allAliveWas = _allAlive(ids);
+    }
+    if (_allAliveWas) return this;
     final lost = <String>{};
     final kept = <String, List<String>>{};
     for (final e in cargo.entries) {
@@ -476,6 +493,8 @@ class GameState extends Equatable {
   }
 
   static (Map<String, List<String>>, List<Unit>, Set<String>)? _lastAlive;
+  static Set<String>? _allAliveOf;
+  static bool _allAliveWas = false;
 
   /// The first unit with [id] in [units], or null. The ids are indexed once
   /// per list; a list made by replacing units with units of the same ids (a
