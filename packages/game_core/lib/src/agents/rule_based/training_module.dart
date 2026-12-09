@@ -1,5 +1,6 @@
 import '../../models/buildings/building.dart';
 import '../../models/buildings/building_abilities.dart';
+import '../../models/game/game_state.dart';
 import '../../models/resource/resource.dart';
 import '../../models/units/unit.dart';
 import '../../models/units/unit_factory.dart';
@@ -134,12 +135,7 @@ class TrainingModule {
   /// show up here as soon as their technology is researched. Siege units are
   /// listed separately.
   List<UnitType> _fighters(AiView v, {required bool siege}) {
-    final trainers = v.myBuildings
-        .where((b) =>
-            (b.type == BuildingType.barracks || b.type == BuildingType.fortress) &&
-            !v.underTowerFire(b.position))
-        .whereType<UnitTrainer>()
-        .cast<UnitTrainer>();
+    final trainers = _trainers(v);
     final options = <UnitType, double>{};
     for (final trainer in trainers) {
       for (final t in trainer.trainableUnits) {
@@ -153,6 +149,23 @@ class TrainingModule {
     }
     return (options.keys.toList()..sort((a, b) => options[b]!.compareTo(options[a]!)));
   }
+
+  /// My barracks and fortresses that are not under enemy tower fire; the
+  /// same for every view of one state, so kept for the last one.
+  List<UnitTrainer> _trainers(AiView v) {
+    final last = _lastTrainers;
+    if (last != null && identical(last.$1, v.state)) return last.$2;
+    final trainers = v.myBuildings
+        .where((b) =>
+            (b.type == BuildingType.barracks || b.type == BuildingType.fortress) &&
+            !v.underTowerFire(b.position))
+        .whereType<UnitTrainer>()
+        .toList();
+    _lastTrainers = (v.state, trainers);
+    return trainers;
+  }
+
+  (GameState, List<UnitTrainer>)? _lastTrainers;
 
   /// The soldier to train next: the best of the line (ranged or close combat)
   /// the army has fewer of.
