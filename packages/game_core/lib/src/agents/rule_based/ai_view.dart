@@ -929,13 +929,25 @@ class AiView {
     return out;
   }
 
-  double armyStrengthOf(String owner) => visibleEnemyUnits
-      .where((u) => u.ownerID == owner && u.isCombatUnit)
-      .fold(0.0, (s, u) => s + strengthOf(u));
+  double armyStrengthOf(String owner) {
+    final units = visibleEnemyUnits;
+    var s = 0.0;
+    for (var i = 0; i < units.length; i++) {
+      final u = units[i];
+      if (u.ownerID == owner && u.isCombatUnit) s = s + strengthOf(u);
+    }
+    return s;
+  }
 
-  int armySizeOf(String owner) => visibleEnemyUnits
-      .where((u) => u.ownerID == owner && u.isCombatUnit)
-      .length;
+  int armySizeOf(String owner) {
+    final units = visibleEnemyUnits;
+    var n = 0;
+    for (var i = 0; i < units.length; i++) {
+      final u = units[i];
+      if (u.ownerID == owner && u.isCombatUnit) n++;
+    }
+    return n;
+  }
 
   /// Enemy towers I can see.
   late final List<Building> visibleEnemyTowers = visibleEnemyBuildings
