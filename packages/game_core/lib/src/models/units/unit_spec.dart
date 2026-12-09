@@ -92,7 +92,11 @@ class UnitSpec {
 class UnitSpecs {
   UnitSpecs._();
 
-  static UnitSpec of(UnitType type) => _specs[type]!;
+  static UnitSpec of(UnitType type) => _byIndex[type.index]!;
+
+  /// [_specs] by the index of the type: asked for every unit in every search,
+  /// a list look-up instead of a hash look-up (the same objects).
+  static final List<UnitSpec?> _byIndex = [for (final t in UnitType.values) _specs[t]];
 
   static const _specs = <UnitType, UnitSpec>{
     UnitType.settler: UnitSpec(name: 'Settler', emoji: '👨‍👩‍👧‍👦', panelEmoji: '👨‍🌾', color: 0xFF9C27B0, foodCost: 100, upkeep: 1),

@@ -254,7 +254,17 @@ enum _Enter { yes, goalOnly, no }
 
 class _Context {
   final GameState state;
-  Unit unit;
+  Unit _unit;
+  Unit get unit => _unit;
+  set unit(Unit u) {
+    _unit = u;
+    _air = u.isAir;
+    _naval = u.isNaval;
+    _captures = u.canCapture;
+  }
+
+  // What the searches ask of the unit on every tile, worked out once per unit.
+  bool _air = false, _naval = false, _captures = false;
   Set<int> hostileUnits = {};
   Map<int, Building> hostileBuildings = {};
   Set<int> dams = {};
@@ -302,7 +312,8 @@ class _Context {
   /// [PathFinder._enclosure].
   Map<(int, int), (int, Set<int>?)> enclosures = {};
 
-  _Context(this.state, this.unit, [_Context? previous]) {
+  _Context(this.state, Unit unit, [_Context? previous]) : _unit = unit {
+    this.unit = unit;
     // One war check per owner, not per unit and building.
     final war = <String, bool>{};
     bool atWar(String other) => war[other] ??= DiplomacyRules.atWar(state, unit.ownerID, other);
@@ -379,17 +390,17 @@ class _Context {
 
   _Enter enterAt(int x, int y) {
     final k = PathFinder._key(x, y);
-    final cache = enterCache[(unit.isNaval ? 2 : 0) + (unit.canCapture ? 1 : 0)] ??= {};
+    final cache = enterCache[(_naval ? 2 : 0) + (_captures ? 1 : 0)] ??= {};
     return cache[k] ??= _enterAt(x, y, k);
   }
 
   _Enter _enterAt(int x, int y, int k) {
     // Aircraft fly over terrain, walls and buildings.
-    if (unit.isAir) return hostileUnits.contains(k) ? _Enter.no : _Enter.yes;
+    if (_air) return hostileUnits.contains(k) ? _Enter.no : _Enter.yes;
     if (foreignBuildings.contains(k)) return _Enter.no;
     final tile = state.map.getTileAt(x, y);
     // Boats sail on water only, everything else walks on land.
-    if (unit.isNaval) {
+    if (_naval) {
       if (tile.type != TileType.water || dams.contains(k)) return _Enter.no;
     } else if (!(tile.isWalkable || (tile.type == TileType.water && dams.contains(k)))) {
       return _Enter.no;
@@ -397,7 +408,7 @@ class _Context {
     if (hostileUnits.contains(k)) return _Enter.no;
     final b = hostileBuildings[k];
     if (b == null) return _Enter.yes;
-    if (b is Wall || !unit.canCapture) return _Enter.no;
+    if (b is Wall || !_captures) return _Enter.no;
     return _Enter.goalOnly;
   }
 }
