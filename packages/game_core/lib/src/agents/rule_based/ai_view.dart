@@ -107,16 +107,15 @@ class AiView {
   static final Map<(Type, String), (List<Object?>, List<String>)> _lastOwners = {};
 
   /// Whether [now] has the owners of [before] in the same order: true when it
-  /// only replaces a few entries by entries of the same owner (a command
-  /// replaces the unit it moved).
+  /// only replaces entries by entries of the same owner (a command replaces
+  /// the unit it moved, a new round every unit).
   static bool _sameOwners<T>(List<T> before, List<T> now, String Function(T) owner) {
     if (before.length != now.length) return false;
-    var changed = 0;
     final hint = ListChanges.between(before, now);
     for (var k = 0, count = hint?.length ?? now.length; k < count; k++) {
       final i = hint == null ? k : hint[k];
       if (identical(before[i], now[i])) continue;
-      if (++changed > 8 || owner(before[i]) != owner(now[i])) return false;
+      if (owner(before[i]) != owner(now[i])) return false;
     }
     return true;
   }

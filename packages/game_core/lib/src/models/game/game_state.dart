@@ -451,12 +451,12 @@ class GameState extends Equatable {
     final last = _lastAlive;
     if (last != null && identical(last.$1, cargo) && last.$2.length == units.length) {
       final before = last.$2;
-      var same = true, changed = 0;
+      var same = true;
       final hint = ListChanges.between(before, units);
       for (var k = 0, count = hint?.length ?? units.length; k < count; k++) {
         final i = hint == null ? k : hint[k];
         if (identical(before[i], units[i])) continue;
-        if (++changed > 8 || before[i].id != units[i].id) {
+        if (before[i].id != units[i].id) {
           same = false;
           break;
         }
@@ -478,9 +478,9 @@ class GameState extends Equatable {
   static (Map<String, List<String>>, List<Unit>, Set<String>)? _lastAlive;
 
   /// The first unit with [id] in [units], or null. The ids are indexed once
-  /// per list; a list a command made by replacing a few units with units of
-  /// the same ids (a move, a hit) has the same ids at the same places and
-  /// takes the index over.
+  /// per list; a list made by replacing units with units of the same ids (a
+  /// move, a hit, a new round) has the same ids at the same places and takes
+  /// the index over.
   /// The places of the units with id [id] in [units], in list order: from the
   /// index when every id is in the list once (always in a game), else by a
   /// pass over the list.
@@ -508,13 +508,12 @@ class GameState extends Equatable {
     Map<String, int>? index;
     if (last != null && last.$1.length == units.length) {
       final before = last.$1;
-      var changed = 0;
       index = last.$2;
       final hint = ListChanges.between(before, units);
       for (var k = 0, count = hint?.length ?? units.length; k < count; k++) {
         final i = hint == null ? k : hint[k];
         if (identical(before[i], units[i])) continue;
-        if (++changed > 8 || before[i].id != units[i].id) {
+        if (before[i].id != units[i].id) {
           index = null;
           break;
         }
