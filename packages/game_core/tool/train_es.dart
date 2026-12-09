@@ -102,6 +102,15 @@ Future<void> main(List<String> args) async {
     return null;
   }
 
+  // Marathons can have their own opponents: --marathon-opponents is the pool (empty: the
+  // training opponents) and --marathon-required one that is in every game of a marathon.
+  final marathonPool = [
+    for (final n in opt('marathon-opponents', '').split(',').where((e) => e.isNotEmpty))
+      Opponent.byName(n) ?? Opponent.easy,
+  ];
+  final marathonRequiredName = opt('marathon-required', '');
+  final marathonRequired = marathonRequiredName.isEmpty ? null : Opponent.byName(marathonRequiredName);
+
   // Further generations that are marathons as well, e.g. --marathon-extra 15,25.
   final marathonExtra = opt('marathon-extra', '').split(',').where((e) => e.isNotEmpty).map(int.parse).toSet();
   final evalGames = int.parse(opt('eval-games', '16'));
@@ -175,7 +184,9 @@ Future<void> main(List<String> args) async {
     final genTurns = planned ?? (marathon ? marathonTurns : (longEvery > 0 && (gen + 1) % longEvery == 0 ? longTurns : turns));
     final gameCount = gamesByTurns.isNotEmpty ? gamesFor(genTurns) : (marathon ? 1 : gamesPer);
     final games = [
-      for (var i = 0; i < gameCount; i++) _sample(gameRng, opponents, mix, seed * 1000 + gen * 17 + i)
+      for (var i = 0; i < gameCount; i++)
+        _sample(gameRng, marathon && marathonPool.isNotEmpty ? marathonPool : opponents, mix, seed * 1000 + gen * 17 + i,
+            required: marathon ? marathonRequired : null)
     ];
     final eps = [
       for (var i = 0; i < pairs; i++) [for (var j = 0; j < n; j++) _gauss(rng)],
@@ -252,7 +263,7 @@ class _Game {
 
 /// A random game: how many players (by [mix] for 2, 3, 4), who the opponents are,
 /// where the network sits, how far apart everybody starts.
-_Game _sample(Random r, List<Opponent> levels, List<int> mix, int seed) {
+_Game _sample(Random r, List<Opponent> levels, List<int> mix, int seed, {Opponent? required}) {
   var pick = r.nextInt(mix.fold(0, (a, b) => a + b));
   var players = 2;
   for (var i = 0; i < mix.length; i++) {
@@ -263,6 +274,10 @@ _Game _sample(Random r, List<Opponent> levels, List<int> mix, int seed) {
     pick -= mix[i];
   }
   final opponents = [for (var i = 1; i < players; i++) levels[r.nextInt(levels.length)]];
+  // An opponent that must be in every game (marathons): it takes the place of a random one.
+  if (required != null && !opponents.any((o) => o.name == required.name)) {
+    opponents[r.nextInt(opponents.length)] = required;
+  }
   const distances = [StartDistance.near, StartDistance.medium, StartDistance.medium, StartDistance.far];
   return _Game(opponents, seed, r.nextInt(players), distances[r.nextInt(distances.length)]);
 }
