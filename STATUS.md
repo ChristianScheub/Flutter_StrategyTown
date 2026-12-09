@@ -189,3 +189,16 @@ Development line: `mediumNext` = mediumEnhanced + `AiProfile.next`, compared aga
    4 players 6:10 head to head. Kept in next (survival in 3 players much better); not yet the
    60% needed.
 
+Medium distance stand-offs, cause: towers and walls gain 20% health per level and are upgraded
+without a cap by both sides (round 200: towers L30-40, walls L50-60; armies ~300 each). A melee
+unit could take a tower by walking in, but the wall rings are unbreakable, and towers do not shoot
+at aircraft but bombers cannot dent such health either. Mirror games therefore stall; against
+opponents who do not fortify like this it is an advantage. Left as is.
+
+Games against language-model players: tool/play.dart --assist hands the seat's economy to the
+Medium logic (with Medium's head start) and leaves strategy to the player: diplomacy and standing
+army orders (order attack X Y / defend / hold), brief summary, --log per-round census. Haiku
+agents play through a replay wrapper (the game is deterministic, every call replays the command
+file). First four games: 2 players vs mediumNext, seeds 1-4, styles aggressive conqueror, library
+hunter, sly diplomat, erratic human.
+
