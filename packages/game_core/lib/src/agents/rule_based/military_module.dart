@@ -34,6 +34,7 @@ class MilitaryModule {
       if (plan.phase == AiPhase.defend) ...view.unitsOf(UnitType.commander),
     ].map((u) => u.id).where((id) => !mem.drafted.contains(id)).toList();
     if (plan.advanced && AiExperiment.on('library')) _guardLibrary(view, ids);
+    if (plan.next && AiExperiment.on('garrison')) _garrison(view, ids);
     if (plan.advanced && AiExperiment.on('allocate') && (plan.phase == AiPhase.defend || plan.phase == AiPhase.attack)) {
       _allocate(view, ids);
       return;
@@ -111,6 +112,94 @@ class MilitaryModule {
       if (best != null) s.attack(unit.id, best.position);
     }
   }
+
+  /// Next logic: a city with no unit on it is taken by the first enemy
+  /// fighter that reaches its edge, whatever its health. So each city with an
+  /// enemy that can capture within [garrisonRadius] gets one land fighter on
+  /// its tile, the nearest that can get there this turn (one already on it
+  /// stays). From there it strikes what is in reach but does not leave. The
+  /// garrisons are taken out of [ids].
+  void _garrison(AiView view, List<String> ids) {
+    final raiders = [
+      for (final e in view.visibleEnemyUnits)
+        if (e.canCapture && !e.isAir && !e.isNaval) e,
+    ];
+    if (raiders.isEmpty) return;
+    final byId = {for (final u in view.myUnits) u.id: u};
+    final standing = {for (final u in s.state.units) u.position: u};
+    for (final city in view.myCities) {
+      final home = city.position;
+      if (!raiders.any((e) => e.position.manhattanDistance(home) <= garrisonRadius)) continue;
+      final on = standing[home];
+      String? guard;
+      if (on != null) {
+        if (on.ownerID != s.playerId || !ids.contains(on.id)) continue; // held by a unit of its own
+        guard = on.id;
+      } else {
+        // The nearest free land fighter that reaches the tile this turn.
+        final candidates = [
+          for (final id in ids)
+            if (byId[id] case final u?
+                when u.isCombatUnit && u.canAct && !u.isNaval && !u.isAir && !u.isSiege &&
+                    u.type != UnitType.commander && u.position.manhattanDistance(home) <= 2 * u.actionsLeft)
+              u,
+        ]..sort((a, b) => a.position.manhattanDistance(home).compareTo(b.position.manhattanDistance(home)));
+        Unit? onWay;
+        List<Position>? onWayPath;
+        for (final u in candidates) {
+          final path = PathFinder.path(s.state, u, home);
+          if (path == null || path.isEmpty) continue;
+          if (path.length > u.actionsLeft) {
+            if (onWay == null && path.length <= 2 * u.actionsLeft) {
+              onWay = u;
+              onWayPath = path;
+            }
+            continue;
+          }
+          if (s.move(u.id, home)) {
+            guard = u.id;
+            standing[home] = _unit(u.id)!;
+            break;
+          }
+        }
+        // None gets there this turn: the nearest sets out and is there next.
+        if (guard == null && onWay != null && onWay.actionsLeft > 0) {
+          final step = onWayPath![onWay.actionsLeft - 1];
+          if (!standing.containsKey(step) && s.move(onWay.id, step)) {
+            ids.remove(onWay.id);
+            standing[step] = _unit(onWay.id)!;
+            _strikeFromPlace(onWay.id);
+          }
+          continue;
+        }
+      }
+      if (guard == null) continue;
+      ids.remove(guard);
+      _strikeFromPlace(guard);
+    }
+  }
+
+  /// [id] hits the most valuable enemy in reach without moving.
+  void _strikeFromPlace(String id) {
+    final unit = _unit(id);
+    if (unit == null || !unit.canAct) return;
+    final t = _tac;
+    Unit? best;
+    var bestValue = 0.0;
+    for (final e in AiView(s.state, s.playerId).enemyUnits) {
+      if (!CombatRules.canAttack(s.state, unit, e.position)) continue;
+      final value = t == null ? 1.0 : t.attackValue(unit, e);
+      if (value > bestValue) {
+        bestValue = value;
+        best = e;
+      }
+    }
+    if (best != null) s.attack(unit.id, best.position);
+  }
+
+  /// How close (tiles) an enemy that can capture must be before a city gets
+  /// a garrison (next logic).
+  static const garrisonRadius = 4;
 
   /// How many fighters guard the library at war ('guard3' off: one, on the
   /// library itself; 'libraryGuard' off: none).

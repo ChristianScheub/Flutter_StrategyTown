@@ -642,6 +642,31 @@ void main() {
     expect(inReach(AiDifficulty.mediumNext), 0);
   });
 
+  test('the next logic puts a fighter on a city an enemy could take', () {
+    final raider = unit(UnitType.soldierTroop, 4, 0, owner: foe);
+    final mine = unit(UnitType.soldierTroop, 0, 2);
+    final s = world(units: [raider, mine]);
+    (Position?, String) after(AiDifficulty level) {
+      final session = AgentSession(s, me);
+      MilitaryModule(session, AiMemory(), planOf(s, level)).run();
+      final onCity = session.state.units.where((u) => u.position == pos(0, 0)).firstOrNull;
+      // The raider walks up and strikes the city.
+      final enemy = AgentSession(session.state.copyWith(currentPlayerId: foe), foe);
+      final r = GameState.unitById(enemy.state.units, raider.id);
+      if (r != null) {
+        for (final p in [pos(1, 0), pos(0, 1), pos(-1, 0), pos(0, -1)]) {
+          if (enemy.move(r.id, p)) break;
+        }
+        enemy.attack(r.id, pos(0, 0));
+      }
+      final city = enemy.state.buildings.firstWhere((b) => b.position == pos(0, 0));
+      return (onCity?.position, city.ownerID);
+    }
+
+    expect(after(AiDifficulty.mediumEnhanced).$1, isNot(pos(0, 0)));
+    expect(after(AiDifficulty.mediumNext), (pos(0, 0), me));
+  });
+
   test('the improved Medium wants more than ten cities in a long game', () {
     final s = world(turn: 300);
     expect(planOf(s, AiDifficulty.medium).citiesTarget, lessThanOrEqualTo(10));
