@@ -331,12 +331,35 @@ class AiView {
     return out;
   }
 
-  static List<Position> _distinct(Iterable<Position> ps) {
-    final seen = <int>{};
-    return [
-      for (final p in ps)
-        if (seen.add((p.x + 1048576) * 4194304 + (p.y + 1048576))) p,
-    ];
+  static List<Position> _distinct(List<Position> ps) {
+    if (ps.isEmpty) return [];
+    var x0 = ps[0].x, x1 = x0, y0 = ps[0].y, y1 = y0;
+    for (var i = 1; i < ps.length; i++) {
+      final p = ps[i];
+      if (p.x < x0) x0 = p.x;
+      if (p.x > x1) x1 = p.x;
+      if (p.y < y0) y0 = p.y;
+      if (p.y > y1) y1 = p.y;
+    }
+    final h = y1 - y0 + 1;
+    if ((x1 - x0 + 1) * h > 1 << 20) {
+      final seen = <int>{};
+      return [
+        for (final p in ps)
+          if (seen.add((p.x + 1048576) * 4194304 + (p.y + 1048576))) p,
+      ];
+    }
+    // The tiles marked in an array over the box around them (the first
+    // position on each tile kept, in order).
+    final marks = Uint8List((x1 - x0 + 1) * h), out = <Position>[];
+    for (var i = 0; i < ps.length; i++) {
+      final p = ps[i];
+      final at = (p.x - x0) * h + (p.y - y0);
+      if (marks[at] != 0) continue;
+      marks[at] = 1;
+      out.add(p);
+    }
+    return out;
   }
 
   /// Units that see farther than the rest (scout planes), with how much.
@@ -1239,8 +1262,17 @@ class AiView {
     return best;
   }
 
-  /// Enemy fighting units that could be a danger.
-  List<Unit> get enemyArmy => visibleEnemyUnits.where((u) => u.isCombatUnit).toList();
+  /// Enemy fighting units that could be a danger: the fighters among
+  /// [visibleEnemyUnits], in order (read only).
+  late final List<Unit> enemyArmy = _enemyArmy();
+
+  List<Unit> _enemyArmy() {
+    final seen = visibleEnemyUnits, out = <Unit>[];
+    for (var i = 0; i < seen.length; i++) {
+      if (seen[i].isCombatUnit) out.add(seen[i]);
+    }
+    return out;
+  }
 
   double get enemyArmyStrength => enemyArmy.fold(0.0, (s, u) => s + strengthOf(u));
 
@@ -1324,9 +1356,10 @@ class AiView {
   final Map<int, List<Unit>> _threats = {};
 
   List<Unit> _threatsNear(int radius) {
+    final bs = myBuildings, ws = _myWorkers;
     final anchors = _distinct([
-      ...myBuildings.map((b) => b.position),
-      ..._myWorkers.map((u) => u.position),
+      for (var i = 0; i < bs.length; i++) bs[i].position,
+      for (var i = 0; i < ws.length; i++) ws[i].position,
     ]);
     // Each distance is worked out once instead of in every comparison; the
     // comparisons, and so the order, stay the same.
@@ -1334,14 +1367,16 @@ class AiView {
     // My buildings and workers are among the eyes and see farther than
     // [radius]: an enemy this close to one of them is in sight anyway, so the
     // sight test can be skipped (the list and its order stay the same).
-    final enemies = radius <= _sight
-        ? enemyUnits.where((u) => u.isCombatUnit)
-        : enemyArmy;
-    final threats = [
-      for (final e in enemies)
-        if (near.anyWithin(e.position, radius))
-          (_distToNearestOwn(e.position), e),
-    ];
+    final all = radius <= _sight;
+    final enemies = all ? enemyUnits : enemyArmy;
+    final threats = <(int, Unit)>[];
+    for (var i = 0; i < enemies.length; i++) {
+      final e = enemies[i];
+      if (all && !e.isCombatUnit) continue;
+      if (near.anyWithin(e.position, radius)) {
+        threats.add((_distToNearestOwn(e.position), e));
+      }
+    }
     threats.sort((a, b) => a.$1.compareTo(b.$1));
     return [for (final t in threats) t.$2];
   }
