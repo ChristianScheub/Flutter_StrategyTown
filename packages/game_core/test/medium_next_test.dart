@@ -396,7 +396,7 @@ void main() {
     expect(peace(AiDifficulty.mediumEnhanced), (false, false));
   });
 
-  test('the next logic keeps such a war even with a somewhat smaller army', () {
+  test('the improved Medium keeps such a war even with a somewhat smaller army', () {
     final base = world(turn: 200, buildings: [
       for (var i = 1; i <= 5; i++) Building.create(BuildingType.cityCenter, pos(-12 + 6 * i, -12), ownerID: me),
       Building.create(BuildingType.cityCenter, pos(30, 12), ownerID: foe),
@@ -414,8 +414,8 @@ void main() {
       return answer.state.diplomacy.status(me, foe) == DiplomaticStatus.peace;
     }
 
-    expect(accepts(AiDifficulty.mediumEnhanced), isTrue);
-    expect(accepts(AiDifficulty.mediumNext), isFalse);
+    expect(accepts(AiDifficulty.medium), isTrue);
+    expect(accepts(AiDifficulty.mediumEnhanced), isFalse);
   });
 
   test('the improved Medium gives up booming at war with a stronger army', () {
@@ -743,7 +743,7 @@ void main() {
     expect(planOf(close, AiDifficulty.mediumEnhanced).phase, AiPhase.defend);
   });
 
-  test('the next logic builds a siege tower among its army and raises it above the enemy tower', () {
+  test('the improved Medium builds a siege tower among its army and raises it above the enemy tower', () {
     final enemy = Building.create(BuildingType.defensiveTower, pos(28, 1), ownerID: foe).copyWith(level: 20);
     final architect = unit(UnitType.architect, 23, 1);
     final home = unit(UnitType.architect, -1, -1);
@@ -780,19 +780,19 @@ void main() {
           .toList();
     }
 
-    final built = siegeTowers(AiDifficulty.mediumNext);
+    final built = siegeTowers(AiDifficulty.mediumEnhanced);
     expect(built, hasLength(1));
     expect(built.single.position.manhattanDistance(enemy.position), lessThanOrEqualTo(5));
     expect(built.single.level, greaterThan(enemy.level));
     // From two tiles away it walks onto a site (and builds next turn).
     final keep = s;
     s = s.copyWith(units: [architect.copyWith(position: pos(21, 1)), home, ...army]);
-    expect(siegeTowers(AiDifficulty.mediumNext), isEmpty);
+    expect(siegeTowers(AiDifficulty.mediumEnhanced), isEmpty);
     expect(walkedTo!.manhattanDistance(enemy.position), lessThanOrEqualTo(5));
     s = keep;
     // Without the army around, no tower is built (it would be shot down).
     s = s.copyWith(units: [architect, home]);
-    expect(siegeTowers(AiDifficulty.mediumNext), isEmpty);
+    expect(siegeTowers(AiDifficulty.mediumEnhanced), isEmpty);
   });
 
   test('the improved Medium wants more than ten cities in a long game', () {

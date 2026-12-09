@@ -596,3 +596,6 @@ k22 + k22b: 246 games, h2h 147:97 = 60% of the decided ones (k22 62%, k22b with 
 k23 (k22 + holdLead6, same seeds as k22, against the old enhanced): h2h 82:48 = 63% (k22: 62%), wins 56:40. Practically the same, most games identical: the 0.6 ratio rarely matters. The machine restarted in between; run.py now takes --done LOG and does not replay games already finished. k24 (holdLead6 + siegeTower against the new enhanced) is running.
 
 k24 (holdLead6 + siegeTower, against the NEW enhanced = old k22), 132 games, 1000 rounds: h2h 88:43 = 67%, wins 59:35, not-won 9:31. Clear in every group (rusher 15:3, erratic 12:6, turtle 12:6, 2p 31:17, far 8:4). Confirmation k24b (fresh seeds + easy/veryEasy) and ablation (each of the two parts off, 96 2p games) are running.
+
+## Promotion 2 (k24 into Medium enhanced)
+k24 + k24b: 246 games, h2h 154:91 = 63% (k24 67%, k24b with fresh seeds 58%), wins 104:68. Regression: 48/48 against easy and veryEasy (as before). Ablation (96 2p games each): siegeTower off -> 51% (the gain is gone), holdLead6 off -> 61% (neutral). Taken over as measured: siegeTower under `advanced`, landHoldRatio 0.6. Control game identical to the measured mediumNext, determinism check unchanged, 262 tests green.

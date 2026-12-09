@@ -14,7 +14,7 @@ import 'ai_view.dart';
 import 'build_helper.dart';
 import 'map_scan.dart';
 
-/// Next logic: siege towers. Late in a game the towers around a city are so
+/// Improved logic: siege towers. Late in a game the towers around a city are so
 /// high that an army cannot walk up to them. A tower does not only shoot at
 /// units: with none in reach it shoots barracks and towers, and a tower of the
 /// same level destroys another with one shot. New towers can be raised to the

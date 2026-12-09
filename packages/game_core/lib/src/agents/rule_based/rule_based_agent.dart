@@ -131,7 +131,7 @@ class RuleBasedAgent implements PlayerAgent {
     timed('training', () => TrainingModule(session, plan, _memory).run());
     timed('expansion', () => ExpansionModule(session, _memory).run());
     timed('economy', () => EconomyModule(session, _memory, plan).run());
-    final siege = profile.next && AiExperiment.on('siegeTower') ? SiegeModule(session, _memory, plan) : null;
+    final siege = profile.advanced && AiExperiment.on('siegeTower') ? SiegeModule(session, _memory, plan) : null;
     siege?.claim();
     timed('military', () => MilitaryModule(session, _memory, plan).run());
     if (siege != null) timed('siege', siege.run);
