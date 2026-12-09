@@ -50,7 +50,7 @@ Future<void> main(List<String> args) async {
     ];
     await evaluate(
         Mlp(layers, params.cast<double>()), int.parse(opt('games', '20')), evalOpponents, mixEval, turns, workers,
-        perGame: args.contains('--per-game'), hardAdvanced: args.contains('--hard-advanced'));
+        perGame: args.contains('--per-game'), hardAdvanced: args.contains('--hard-advanced'), seedOffset: int.parse(opt('eval-seed-offset', '0')));
     exit(0);
   }
 
@@ -133,6 +133,16 @@ Future<void> main(List<String> args) async {
   final lr = double.parse(opt('lr', '0.05'));
   // Pull of every weight towards zero per step (lr * decay), against slow drift of the weight norm.
   final weightDecay = double.parse(opt('weight-decay', '0'));
+  // With --anchor-file the decay pulls the weights towards that network (a known good one) instead of zero.
+  final anchorFile = opt('anchor-file', '');
+  final anchor = anchorFile.isEmpty
+      ? null
+      : ((jsonDecode(File(anchorFile).readAsStringSync()) as Map)['params'] as List).cast<double>();
+  // Which logic the network's seat plays on: 'old' (plain Medium logic) or 'advanced' (the improved logic).
+  final hardAdvancedTrain = opt('hard-base', 'old') == 'advanced';
+  // Fresh games for the periodic evaluation (seed offset) and the margin a new best must beat the old best by.
+  final evalSeedOffset = int.parse(opt('eval-seed-offset', '0'));
+  final bestMargin = double.parse(opt('best-margin', '0'));
   final seed = int.parse(opt('seed', '1'));
   final rng = Random(seed);
 
@@ -169,11 +179,13 @@ Future<void> main(List<String> args) async {
   } else {
     measured = true;
     stdout.writeln('measuring the start ($evalGames fixed games each, up to $evalTurns rounds) ...');
-    baseline = await evaluate(Mlp(layers, zeros), evalGames, trainEvalOpponents, mix, evalTurns, workers);
+    baseline = await evaluate(Mlp(layers, zeros), evalGames, trainEvalOpponents, mix, evalTurns, workers,
+        hardAdvanced: hardAdvancedTrain, seedOffset: evalSeedOffset);
     stdout.writeln('  neutral network (= plain rule AI): mean fitness ${baseline.toStringAsFixed(3)}');
     bestEval = baseline;
     if (startGen > 0) {
-      final current = await evaluate(Mlp(layers, theta), evalGames, trainEvalOpponents, mix, evalTurns, workers);
+      final current = await evaluate(Mlp(layers, theta), evalGames, trainEvalOpponents, mix, evalTurns, workers,
+          hardAdvanced: hardAdvancedTrain, seedOffset: evalSeedOffset);
       stdout.writeln('  saved network: mean fitness ${current.toStringAsFixed(3)}');
       if (current > bestEval) {
         bestEval = current;
@@ -215,8 +227,10 @@ Future<void> main(List<String> args) async {
       final game = games[gameRng.nextInt(games.length)];
       game.opponents[gameRng.nextInt(game.opponents.length)] = needed;
     }
+    // The noise of a generation depends on the generation number, so a restart does not replay old noise.
+    final epsRng = Random(seed * 1000003 + gen + 1);
     final eps = [
-      for (var i = 0; i < pairs; i++) [for (var j = 0; j < n; j++) _gauss(rng)],
+      for (var i = 0; i < pairs; i++) [for (var j = 0; j < n; j++) _gauss(epsRng)],
     ];
     final candidates = <List<double>>[
       for (final e in eps) ...[
@@ -224,7 +238,7 @@ Future<void> main(List<String> args) async {
         [for (var j = 0; j < n; j++) theta[j] - sigma * e[j]],
       ],
     ];
-    final fitness = await _evaluateAll(candidates, games, genTurns, layers, workers);
+    final fitness = await _evaluateAll(candidates, games, genTurns, layers, workers, hardAdvanced: hardAdvancedTrain);
 
     // Centered ranks: the best candidate +0.5, the worst -0.5.
     final order = List.generate(fitness.length, (i) => i)..sort((a, b) => fitness[a].compareTo(fitness[b]));
@@ -245,7 +259,7 @@ Future<void> main(List<String> args) async {
     final noSignal = spread < 0.05;
     if (!noSignal) {
       for (var j = 0; j < n; j++) {
-        theta[j] += lr / pairs * grad[j] - lr * weightDecay * theta[j];
+        theta[j] += lr / pairs * grad[j] - lr * weightDecay * (theta[j] - (anchor?[j] ?? 0));
       }
     } else {
       stdout.writeln('  (no signal: all candidates scored within ${spread.toStringAsFixed(3)}, no step)');
@@ -261,10 +275,11 @@ Future<void> main(List<String> args) async {
 
     // Every few generations: how does the current network itself do, on the same games?
     if ((gen + 1) % evalEvery == 0) {
-      final score = await evaluate(Mlp(layers, theta), evalGames, trainEvalOpponents, mix, evalTurns, workers);
+      final score = await evaluate(Mlp(layers, theta), evalGames, trainEvalOpponents, mix, evalTurns, workers,
+          hardAdvanced: hardAdvancedTrain, seedOffset: evalSeedOffset);
       stdout.writeln('  evaluation after generation ${gen + 1}: mean fitness ${score.toStringAsFixed(3)} '
           '(neutral ${baseline.toStringAsFixed(3)}, best ${bestEval.toStringAsFixed(3)})');
-      if (score > bestEval) {
+      if (score > bestEval + bestMargin) {
         bestEval = score;
         bestTheta = List<double>.from(theta);
         File(bestFile).writeAsStringSync(jsonEncode({'layers': layers, 'generation': gen + 1, 'eval': bestEval, 'params': bestTheta}));
@@ -313,7 +328,8 @@ double _gauss(Random r) {
 
 /// The mean fitness of each candidate over [games], many games at once.
 Future<List<double>> _evaluateAll(
-    List<List<double>> candidates, List<_Game> games, int turns, List<int> layers, int workers) async {
+    List<List<double>> candidates, List<_Game> games, int turns, List<int> layers, int workers,
+    {bool hardAdvanced = false}) async {
   final results = List<double>.filled(candidates.length, 0);
   final jobs = <(int, _Game)>[
     for (var i = 0; i < candidates.length; i++)
@@ -333,6 +349,7 @@ Future<List<double>> _evaluateAll(
             slot: game.slot,
             maxTurns: turns,
             distance: game.distance,
+            hardAdvanced: hardAdvanced,
           ));
       results[candidate] += r.fitness / games.length;
     }
@@ -346,9 +363,10 @@ Future<List<double>> _evaluateAll(
 /// did: overall and by number of players. Won means it was the last one standing.
 Future<double> evaluate(
     Mlp net, int games, List<Opponent> levels, List<int> mix, int turns, int workers,
-    {bool perGame = false, bool hardAdvanced = false}) async {
-  final rng = Random(77001);
-  final list = [for (var g = 0; g < games; g++) _sample(rng, levels, mix, 77000 + g)];
+    {bool perGame = false, bool hardAdvanced = false, int seedOffset = 0}) async {
+  // seedOffset 0 is the fixed evaluation set; another offset gives fresh games (to check that a result was no chance).
+  final rng = Random(77001 + seedOffset);
+  final list = [for (var g = 0; g < games; g++) _sample(rng, levels, mix, 77000 + seedOffset + g)];
   final results = List<EpisodeResult?>.filled(games, null);
   var next = 0;
   Future<void> worker() async {
