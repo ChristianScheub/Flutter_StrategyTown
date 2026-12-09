@@ -213,7 +213,7 @@ class AiView {
   /// settle it.
   List<Unit>? _visibleAfterMoves() {
     final ref = _sightRef[me];
-    if (ref == null || ref._sight != _sight || !_sameSpots(ref.myBuildings, myBuildings)) {
+    if (ref == null || ref._sight != _sight || !_sameSpots(ref.myBuildings, myBuildings, _buildingAt)) {
       return null;
     }
     // Enemy units hit since then stand where they stood: each is asked as the
@@ -321,16 +321,19 @@ class AiView {
 
   /// Whether my buildings [now] stand where they stood [before] (what they
   /// see does not depend on anything else).
-  static bool _sameSpots(List<Building> before, List<Building> now) {
+  static bool _sameSpots<T>(List<T> before, List<T> now, Position Function(T) at) {
     if (identical(before, now)) return true;
     if (before.length != now.length) return false;
     final hint = ListChanges.between(before, now);
     for (var k = 0, count = hint?.length ?? now.length; k < count; k++) {
       final i = hint == null ? k : hint[k];
-      if (!identical(before[i], now[i]) && before[i].position != now[i].position) return false;
+      if (!identical(before[i], now[i]) && at(before[i]) != at(now[i])) return false;
     }
     return true;
   }
+
+  static Position _buildingAt(Building b) => b.position;
+  static Position _unitAt(Unit u) => u.position;
 
   /// For each of [enemyUnits]: its place in [visibleEnemyUnits], or -1 if it
   /// is not in sight (for the views worked out from this one).
@@ -821,15 +824,22 @@ class AiView {
   /// Enemy fighting units close to anything of mine, nearest first.
   List<Unit> threatsNear({int radius = 9}) => _threats[radius] ??= _sharedThreats(radius);
 
-  /// The threats depend on the enemy's fighters, my buildings and my workers
-  /// only (see [_threatsNear]): while those lists are the same objects (my
+  /// The threats depend on the enemy's fighters and on where my buildings and
+  /// my workers stand only (see [_threatsNear]): while those are the same (my
   /// fighters move, nothing else changes) the last answer is still right.
   List<Unit> _sharedThreats(int radius) {
     if (radius > _sight) return List.unmodifiable(_threatsNear(radius));
     final key = (me, radius);
     final last = _lastThreats[key];
-    if (last != null && identical(last.$2, myBuildings) && identical(last.$3, _myWorkers)) {
-      if (identical(last.$1, enemyUnits)) return last.$4;
+    if (last != null &&
+        _sameSpots(last.$2, myBuildings, _buildingAt) &&
+        _sameSpots(last.$3, _myWorkers, _unitAt)) {
+      if (identical(last.$1, enemyUnits)) {
+        if (!identical(last.$2, myBuildings) || !identical(last.$3, _myWorkers)) {
+          _lastThreats[key] = (enemyUnits, myBuildings, _myWorkers, last.$4);
+        }
+        return last.$4;
+      }
       final kept = _threatsAfterHits(last.$1, last.$4);
       if (kept != null) {
         _lastThreats[key] = (enemyUnits, myBuildings, _myWorkers, kept);
