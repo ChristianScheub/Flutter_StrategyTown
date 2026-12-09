@@ -112,12 +112,41 @@ class AiView {
 
   static List<String> _ownersFor<T>(List<T> items, String Function(T) owner, String kind) {
     final last = _lastOwners[(T, kind)];
-    final owners = (last != null && _sameOwners(last.items, items, owner))
+    final owners = (last != null &&
+            (_sameOwners(last.items, items, owner) || _oneMoreOrLess(last, items, owner)))
         ? last.owners
         : _distinctOwners(items, owner);
     _lastOwners[(T, kind)] = _LastOwners(items, owners);
     _ownersOf[items] = _Owners(owners);
     return owners;
+  }
+
+  /// Whether [now] has the owners of [last], in the same order, when it is
+  /// its list with one entry added at the end (whose owner is among them),
+  /// or with one entry taken out whose owner stands before it as well.
+  static bool _oneMoreOrLess<T>(_LastOwners last, List<T> now, String Function(T) owner) {
+    final List<Object?> before = last.items, after = now;
+    if (after.length == before.length + 1) {
+      for (var i = 0; i < before.length; i++) {
+        if (!identical(before[i], after[i])) return false;
+      }
+      return last.owners.contains(owner(now[now.length - 1]));
+    }
+    if (after.length + 1 == before.length) {
+      var k = 0;
+      while (k < after.length && identical(before[k], after[k])) {
+        k++;
+      }
+      for (var i = k; i < after.length; i++) {
+        if (!identical(before[i + 1], after[i])) return false;
+      }
+      final gone = owner(before[k] as T);
+      for (var i = 0; i < k; i++) {
+        if (owner(now[i]) == gone) return true;
+      }
+      return false;
+    }
+    return false;
   }
 
   /// The owners in order of first appearance. There are a few players only:
