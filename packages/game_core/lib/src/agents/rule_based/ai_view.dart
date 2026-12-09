@@ -51,8 +51,32 @@ class AiView {
   /// per list instead of once per view.
   static final Expando<List<String>> _ownersOf = Expando();
 
-  static List<String> _owners<T>(List<T> items, String Function(T) owner) =>
-      _ownersOf[items] ??= {for (final i in items) owner(i)}.toList();
+  static List<String> _owners<T>(List<T> items, String Function(T) owner) {
+    final known = _ownersOf[items];
+    if (known != null) return known;
+    final last = _lastOwners[T];
+    final owners = (last != null && _sameOwners(last.$1 as List<T>, items, owner))
+        ? last.$2
+        : {for (final i in items) owner(i)}.toList();
+    _lastOwners[T] = (items, owners);
+    return _ownersOf[items] = owners;
+  }
+
+  /// The list the owners of each kind of entry were last worked out for.
+  static final Map<Type, (List<Object?>, List<String>)> _lastOwners = {};
+
+  /// Whether [now] has the owners of [before] in the same order: true when it
+  /// only replaces a few entries by entries of the same owner (a command
+  /// replaces the unit it moved).
+  static bool _sameOwners<T>(List<T> before, List<T> now, String Function(T) owner) {
+    if (before.length != now.length) return false;
+    var changed = 0;
+    for (var i = 0; i < now.length; i++) {
+      if (identical(before[i], now[i])) continue;
+      if (++changed > 8 || owner(before[i]) != owner(now[i])) return false;
+    }
+    return true;
+  }
 
   late final List<Unit> myUnits =
       _part(state.units, 'mine\n$me', (Unit u) => u.ownerID == me);
@@ -74,7 +98,51 @@ class AiView {
 
   static List<T> _part<T>(List<T> items, String key, bool Function(T) test) {
     final parts = _partsOf[items] ??= {};
-    return (parts[key] ??= List<T>.unmodifiable(items.where(test))) as List<T>;
+    final known = parts[key];
+    if (known != null) return known as List<T>;
+    final part = _partAfter(items, key, test) ?? List<T>.unmodifiable(items.where(test));
+    _lastPart[(T, key)] = (items, part);
+    return parts[key] = part;
+  }
+
+  /// The list each part (by kind of entry and key) was last filtered from,
+  /// with the part.
+  static final Map<(Type, String), (List<Object?>, List<Object?>)> _lastPart = {};
+
+  /// The part of [items] worked out from the part of the list it was last
+  /// filtered from, when that list differs in a few entries only (a command
+  /// replaces the unit it moved). Entries that are the same object pass the
+  /// test as before; a changed entry that is left out before and after leaves
+  /// the part as it was, and one that is in it before and after takes its
+  /// place. Null when that does not settle it.
+  static List<T>? _partAfter<T>(List<T> items, String key, bool Function(T) test) {
+    final last = _lastPart[(T, key)];
+    if (last == null) return null;
+    final (before, part) = last;
+    if (before.length != items.length) return null;
+    List<int>? changed;
+    for (var i = 0; i < items.length; i++) {
+      if (identical(before[i], items[i])) continue;
+      (changed ??= []).add(i);
+      if (changed.length > 4) return null;
+    }
+    if (changed == null) return part as List<T>;
+    List<T>? out;
+    for (final i in changed) {
+      final was = test(before[i] as T), now = test(items[i]);
+      if (was != now) return null;
+      if (!was) continue;
+      // Where the old entry stood in the part (it must stand there once).
+      var at = -1;
+      for (var j = 0; j < part.length; j++) {
+        if (!identical(part[j], before[i])) continue;
+        if (at >= 0) return null;
+        at = j;
+      }
+      if (at < 0) return null;
+      (out ??= List<T>.of(part as List<T>))[at] = items[i];
+    }
+    return out == null ? part as List<T> : List<T>.unmodifiable(out);
   }
 
   /// How far the AI sees around its own buildings and units.
@@ -114,9 +182,70 @@ class AiView {
 
   /// Enemy units the AI knows about: everything within its vision, plus every
   /// commander wherever it is (so it is never completely unprepared).
-  late final List<Unit> visibleEnemyUnits = enemyUnits
-      .where((u) => u.type == UnitType.commander || visible(u.position))
-      .toList();
+  late final List<Unit> visibleEnemyUnits = _visibleAfterMoves() ?? _visibleEnemyUnits();
+
+  List<Unit> _visibleEnemyUnits() {
+    _sightRef[me] = this;
+    return enemyUnits
+        .where((u) => u.type == UnitType.commander || visible(u.position))
+        .toList();
+  }
+
+  /// The last view per player whose enemies in sight were worked out in full.
+  static final Map<String, AiView> _sightRef = {};
+
+  /// The enemies in sight, worked out from the last full answer when only some
+  /// of my units moved since (the enemy, my buildings and my scouts are the
+  /// same). An enemy that a moved unit now sees is in sight; one that no eye
+  /// that left its tile used to see keeps its answer; for the rest the old
+  /// eyes without the tiles left empty are asked. Null when that does not
+  /// settle it.
+  List<Unit>? _visibleAfterMoves() {
+    final ref = _sightRef[me];
+    if (ref == null ||
+        ref._sight != _sight ||
+        !identical(ref.enemyUnits, enemyUnits) ||
+        !identical(ref.myBuildings, myBuildings)) {
+      return null;
+    }
+    final before = ref.myUnits, now = myUnits;
+    if (before.length != now.length) return null;
+    final left = <Position>[], arrived = <Position>[];
+    var changed = 0;
+    for (var i = 0; i < now.length; i++) {
+      final a = before[i], b = now[i];
+      if (identical(a, b)) continue;
+      if (++changed > 16 || a.spec.vision > 0 || b.spec.vision > 0) return null;
+      if (a.position != b.position) {
+        left.add(a.position);
+        arrived.add(b.position);
+      }
+    }
+    final sight = _sight;
+    // Tiles left without any of my units or buildings on them.
+    final empty = <int>{
+      for (final p in left)
+        if (!now.any((u) => u.position == p) && !myBuildings.any((b) => b.position == p))
+          (p.x + 1048576) * 4194304 + (p.y + 1048576),
+    };
+    final emptied = [
+      for (final p in left)
+        if (empty.contains((p.x + 1048576) * 4194304 + (p.y + 1048576))) p,
+    ];
+    final seenBefore = Set<Unit>.identity()..addAll(ref.visibleEnemyUnits);
+    bool seen(Unit e) {
+      final p = e.position;
+      if (arrived.any((a) => a.manhattanDistance(p) <= sight)) return true;
+      if (!emptied.any((r) => r.manhattanDistance(p) <= sight)) return seenBefore.contains(e);
+      return ref._eyeGrid.anyWithin(p, sight, except: empty) ||
+          ref._farEyes.any((f) => f.$1.manhattanDistance(p) <= sight + f.$2);
+    }
+
+    return [
+      for (final e in enemyUnits)
+        if (e.type == UnitType.commander || seen(e)) e,
+    ];
+  }
 
   /// Enemy buildings the AI knows about: everything within its vision, plus
   /// every city.
@@ -226,14 +355,14 @@ class AiView {
       state.getPlayerResources(me).hasEnoughMultiple(cost);
 
   /// Fighting units that belong to the land army (commanders are builders).
-  List<Unit> get army => myUnits
-      .where((u) =>
-          u.isCombatUnit &&
-          u.type != UnitType.commander &&
-          !u.isAir &&
-          !u.isNaval &&
-          !state.isEmbarked(u.id))
-      .toList();
+  List<Unit> get army => myUnits.where(_inArmy).toList();
+
+  bool _inArmy(Unit u) =>
+      u.isCombatUnit &&
+      u.type != UnitType.commander &&
+      !u.isAir &&
+      !u.isNaval &&
+      !state.isEmbarked(u.id);
 
   /// Whether the way by land from [probe] to [target] is shut or a long
   /// detour (walls, water, a mountain range): then the sky or the sea is the
@@ -279,7 +408,40 @@ class AiView {
     return cap.attackValue * 1.5 + cap.defenseValue + cap.currentHealth / 10;
   }
 
-  double get armyStrength => army.fold(0.0, (s, u) => s + strengthOf(u));
+  double get armyStrength => _armyStrength;
+
+  late final double _armyStrength = _strengthAfter() ?? _strengthOfArmy();
+
+  double _strengthOfArmy() {
+    final strength = army.fold(0.0, (s, u) => s + strengthOf(u));
+    _lastStrength[me] = (myUnits, state.cargo, strength);
+    return strength;
+  }
+
+  /// The list of my units, the cargo and the army strength of the last view.
+  static final Map<String, (List<Unit>, Map<String, List<String>>, double)> _lastStrength = {};
+
+  /// The army strength of the last view, when my units differ from its units
+  /// in a few entries only, each in the army before and after with the same
+  /// strength or out of it both times: then the same numbers are added in
+  /// the same order. Null when that does not settle it.
+  double? _strengthAfter() {
+    final last = _lastStrength[me];
+    if (last == null || !identical(last.$2, state.cargo)) return null;
+    final before = last.$1, now = myUnits;
+    if (identical(before, now)) return last.$3;
+    if (before.length != now.length) return null;
+    var changed = 0;
+    for (var i = 0; i < now.length; i++) {
+      final a = before[i], b = now[i];
+      if (identical(a, b)) continue;
+      if (++changed > 4) return null;
+      final inA = _inArmy(a), inB = _inArmy(b);
+      if (inA != inB || (inA && strengthOf(a) != strengthOf(b))) return null;
+    }
+    _lastStrength[me] = (now, state.cargo, last.$3);
+    return last.$3;
+  }
 
   /// Ids of the other players that still own anything (a city, a barracks, any
   /// building or any unit), so a player who lost the capital is still a target.
@@ -522,15 +684,39 @@ class AiView {
   double get enemyArmyStrength => enemyArmy.fold(0.0, (s, u) => s + strengthOf(u));
 
   /// Enemy fighting units close to anything of mine, nearest first.
-  List<Unit> threatsNear({int radius = 9}) =>
-      _threats[radius] ??= List.unmodifiable(_threatsNear(radius));
+  List<Unit> threatsNear({int radius = 9}) => _threats[radius] ??= _sharedThreats(radius);
+
+  /// The threats depend on the enemy's fighters, my buildings and my workers
+  /// only (see [_threatsNear]): while those lists are the same objects (my
+  /// fighters move, nothing else changes) the last answer is still right.
+  List<Unit> _sharedThreats(int radius) {
+    if (radius > _sight) return List.unmodifiable(_threatsNear(radius));
+    final key = (me, radius);
+    final last = _lastThreats[key];
+    if (last != null &&
+        identical(last.$1, enemyUnits) &&
+        identical(last.$2, myBuildings) &&
+        identical(last.$3, _myWorkers)) {
+      return last.$4;
+    }
+    final threats = List<Unit>.unmodifiable(_threatsNear(radius));
+    _lastThreats[key] = (enemyUnits, myBuildings, _myWorkers, threats);
+    return threats;
+  }
+
+  static final Map<(String, int), (List<Unit>, List<Building>, List<Unit>, List<Unit>)>
+      _lastThreats = {};
+
+  /// My units that do not fight, in list order.
+  late final List<Unit> _myWorkers =
+      _part(state.units, 'workers\n$me', (Unit u) => u.ownerID == me && !u.isCombatUnit);
 
   final Map<int, List<Unit>> _threats = {};
 
   List<Unit> _threatsNear(int radius) {
     final anchors = _distinct([
       ...myBuildings.map((b) => b.position),
-      ...myUnits.where((u) => !u.isCombatUnit).map((u) => u.position),
+      ..._myWorkers.map((u) => u.position),
     ]);
     // Each distance is worked out once instead of in every comparison; the
     // comparisons, and so the order, stay the same.
@@ -551,13 +737,19 @@ class AiView {
   }
 
   int _distToNearestOwn(Position p) {
-    var best = 1 << 30;
-    for (final b in myBuildings) {
-      final d = b.position.manhattanDistance(p);
-      if (d < best) best = d;
-    }
-    return best;
+    // Enemies stand still while I move: asked again and again per list of buildings.
+    final known = _nearestOwn[myBuildings] ??= {};
+    return known[(p.x + 1048576) * 4194304 + (p.y + 1048576)] ??= () {
+      var best = 1 << 30;
+      for (final b in myBuildings) {
+        final d = b.position.manhattanDistance(p);
+        if (d < best) best = d;
+      }
+      return best;
+    }();
   }
+
+  static final Expando<Map<int, int>> _nearestOwn = Expando();
 
   /// How many of my buildings stand within [radius] of [center]
   /// (optionally only of one [type]).
@@ -613,7 +805,9 @@ class _NearGrid {
   int _of(int v) => v >= 0 ? v ~/ _size : -((-v - 1) ~/ _size) - 1;
   static int _cell(int cx, int cy) => (cx + 1048576) * 4194304 + (cy + 1048576);
 
-  bool anyWithin(Position p, int radius) {
+  /// Whether a position lies within [radius] of [p] (positions keyed in
+  /// [except] do not count).
+  bool anyWithin(Position p, int radius, {Set<int>? except}) {
     if (radius < 0) return false;
     final x0 = _of(p.x - radius), x1 = _of(p.x + radius);
     final y0 = _of(p.y - radius), y1 = _of(p.y + radius);
@@ -622,7 +816,10 @@ class _NearGrid {
         final list = _cells[_cell(cx, cy)];
         if (list == null) continue;
         for (final e in list) {
-          if ((e.x - p.x).abs() + (e.y - p.y).abs() <= radius) return true;
+          if ((e.x - p.x).abs() + (e.y - p.y).abs() <= radius &&
+              (except == null || !except.contains(_cell(e.x, e.y)))) {
+            return true;
+          }
         }
       }
     }

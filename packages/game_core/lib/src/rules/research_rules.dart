@@ -71,12 +71,19 @@ class ResearchRules {
           {TechTree tree = TechTree.standard}) =>
       ResearchRules._done0(state, playerId, tree).fold(0, (sum, t) => sum + t.towerRange);
 
-  static Iterable<Technology> _done0(GameState state, String playerId, TechTree tree) sync* {
-    for (final id in state.researchOf(playerId).completed) {
-      final t = tree.byId(id);
-      if (t != null) yield t;
-    }
+  static Iterable<Technology> _done0(GameState state, String playerId, TechTree tree) {
+    // Asked in every fight and many AI checks: the technologies are looked up
+    // once per set of completed ids (a state's sets are never changed), in
+    // the order of the set.
+    final completed = state.researchOf(playerId).completed;
+    final byTree = _doneOf[completed] ??= Map.identity();
+    return byTree[tree] ??= List.unmodifiable([
+      for (final id in completed)
+        if (tree.byId(id) case final t?) t,
+    ]);
   }
+
+  static final Expando<Map<TechTree, List<Technology>>> _doneOf = Expando();
 
   /// What upgrading [building] costs [playerId] after research discounts.
   static Map<ResourceType, int> upgradeCost(GameState state, String playerId, Building building,
