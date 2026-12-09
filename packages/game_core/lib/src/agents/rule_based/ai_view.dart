@@ -258,7 +258,12 @@ class AiView {
       if (u.spec.vision > 0) (u.position, u.spec.vision),
   ];
 
-  late final _NearGrid _eyeGrid = _NearGrid(_eyes, _sight);
+  /// Cells of a third of the sight: most cells near an enemy lie wholly
+  /// within or wholly beyond sight, so few eyes are looked at one by one.
+  late final _NearGrid _eyeGrid = _NearGrid(_eyes, _fineCell);
+
+  /// A third of the sight (at least 2 tiles).
+  int get _fineCell => _sight ~/ 3 < 2 ? 2 : _sight ~/ 3;
 
   bool visible(Position p) =>
       _eyeGrid.anyWithin(p, _sight) ||
@@ -1248,10 +1253,24 @@ class _NearGrid {
     } else if (_far == null) {
       return false;
     }
+    final size = _size, px = p.x, py = p.y;
     for (var cx = x0; cx <= x1; cx++) {
+      // The nearest and farthest columns of the cell from [p].
+      final left = cx * size, right = left + size - 1;
+      final nearX = px < left ? left - px : (px > right ? px - right : 0);
+      final farX = px - left > right - px ? px - left : right - px;
       for (var cy = y0; cy <= y1; cy++) {
+        final top = cy * size, bottom = top + size - 1;
+        final nearY = py < top ? top - py : (py > bottom ? py - bottom : 0);
+        // No tile of the cell is within reach.
+        if (nearX + nearY > radius) continue;
         final list = box != null ? box[(cx - _x0) * _height + (cy - _y0)] : _far![_cell(cx, cy)];
         if (list == null) continue;
+        // Every tile of the cell is within reach (and a position stands in it).
+        if (except == null) {
+          final farY = py - top > bottom - py ? py - top : bottom - py;
+          if (farX + farY <= radius) return true;
+        }
         for (final e in list) {
           if ((e.x - p.x).abs() + (e.y - p.y).abs() <= radius &&
               (except == null || !except.contains(_cell(e.x, e.y)))) {
@@ -1287,13 +1306,28 @@ class _IndexGrid {
     if (radius < 0) return;
     final x0 = _of(p.x - radius), x1 = _of(p.x + radius);
     final y0 = _of(p.y - radius), y1 = _of(p.y + radius);
+    final size = _size, px = p.x, py = p.y;
     for (var cx = x0; cx <= x1; cx++) {
+      final left = cx * size, right = left + size - 1;
+      final nearX = px < left ? left - px : (px > right ? px - right : 0);
+      final farX = px - left > right - px ? px - left : right - px;
       for (var cy = y0; cy <= y1; cy++) {
+        final top = cy * size, bottom = top + size - 1;
+        final nearY = py < top ? top - py : (py > bottom ? py - bottom : 0);
+        if (nearX + nearY > radius) continue; // the cell lies beyond reach
         final list = _cells[_cell(cx, cy)];
         if (list == null) continue;
+        final farY = py - top > bottom - py ? py - top : bottom - py;
+        if (farX + farY <= radius) {
+          // The whole cell lies within reach.
+          for (final i in list) {
+            f(i);
+          }
+          continue;
+        }
         for (final i in list) {
           final e = _units[i].position;
-          if ((e.x - p.x).abs() + (e.y - p.y).abs() <= radius) f(i);
+          if ((e.x - px).abs() + (e.y - py).abs() <= radius) f(i);
         }
       }
     }

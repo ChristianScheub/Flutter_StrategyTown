@@ -719,17 +719,41 @@ class _UnitGrid {
 
   /// The places, in ascending order, of the units in the square of cells
   /// around ([x], [y]) that holds every tile within [radius] steps.
+  /// Read-only. Each cell holds its places in ascending order, so the cells
+  /// are merged instead of sorted.
   List<int> near(int x, int y, int radius) {
-    final out = <int>[];
-    if (radius < 0) return out;
+    if (radius < 0) return const [];
+    List<int>? out;
     final x1 = _of(x + radius), y0 = _of(y - radius), y1 = _of(y + radius);
     for (var cx = _of(x - radius); cx <= x1; cx++) {
       for (var cy = y0; cy <= y1; cy++) {
         final list = _cells[_cell(cx, cy)];
-        if (list != null) out.addAll(list);
+        if (list != null) out = out == null ? list : _merged(out, list);
       }
     }
-    out.sort();
+    return out ?? const [];
+  }
+
+  /// Two ascending lists of distinct places as one.
+  static List<int> _merged(List<int> a, List<int> b) {
+    final out = List<int>.filled(a.length + b.length, 0);
+    var i = 0, j = 0, k = 0;
+    while (i < a.length && j < b.length) {
+      final x = a[i], y = b[j];
+      if (x < y) {
+        out[k++] = x;
+        i++;
+      } else {
+        out[k++] = y;
+        j++;
+      }
+    }
+    while (i < a.length) {
+      out[k++] = a[i++];
+    }
+    while (j < b.length) {
+      out[k++] = b[j++];
+    }
     return out;
   }
 }
