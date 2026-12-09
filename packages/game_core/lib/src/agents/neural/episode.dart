@@ -26,8 +26,8 @@ class Opponent {
   const Opponent(this.name, this.profile, [this.network]);
 
   /// A league opponent: the Hard player (Medium logic, no head start) steered by [network].
-  factory Opponent.net(String name, Mlp network) =>
-      Opponent(name, AiDifficulty.hard.profile.copyWith(advanced: false), network);
+  factory Opponent.net(String name, Mlp network, {bool advanced = true}) =>
+      Opponent(name, AiDifficulty.hard.profile.copyWith(advanced: advanced), network);
 
   static final veryEasy = Opponent('veryEasy', AiDifficulty.veryEasy.profile);
   static final easy = Opponent('easy', AiDifficulty.easy.profile);
@@ -119,6 +119,8 @@ EpisodeResult playEpisode({
   StartDistance distance = StartDistance.near,
   // Test: the network's seat plays the improved logic (advanced) instead of the plain Medium logic.
   bool hardAdvanced = false,
+  // Weight of the standing in the score of an undecided game (a win pays 1 to 1.2).
+  double undecidedWeight = 0.8,
 }) {
   TurnOrchestrator.verbose = false;
   GameRng.seed(seed);
@@ -159,7 +161,7 @@ EpisodeResult playEpisode({
     final stand = standing(s, me, ids);
     // A lost game still tells how close it was, so candidates can be told apart.
     final fitness = outcome == 0
-        ? 0.8 * stand
+        ? undecidedWeight * stand
         : outcome == 1
             ? 1 + speed
             : -1 + 0.4 * (stand + 1) / 2;

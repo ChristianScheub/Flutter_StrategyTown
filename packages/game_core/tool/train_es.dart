@@ -143,6 +143,11 @@ Future<void> main(List<String> args) async {
   // Fresh games for the periodic evaluation (seed offset) and the margin a new best must beat the old best by.
   final evalSeedOffset = int.parse(opt('eval-seed-offset', '0'));
   final bestMargin = double.parse(opt('best-margin', '0'));
+  // Weight of the standing for undecided games in the TRAINING fitness (evaluations keep 0.8).
+  final undecidedWeight = double.parse(opt('undecided-weight', '0.8'));
+  // A smaller learning rate while the dials settle on a new base: --lr-warmup 0.03 --lr-warmup-until 90.
+  final lrWarmup = double.parse(opt('lr-warmup', '0'));
+  final lrWarmupUntil = int.parse(opt('lr-warmup-until', '0'));
   final seed = int.parse(opt('seed', '1'));
   final rng = Random(seed);
 
@@ -165,6 +170,7 @@ Future<void> main(List<String> args) async {
   final bestFile = out.replaceFirst('.json', '_best.json');
   final zeros = List<double>.filled(n, 0);
   double baseline;
+  final neutralRes = <EpisodeResult>[]; // per game of the neutral network on the validation games (for paired comparisons)
   var measured = false;
   var bestEval = 0.0;
   var bestTheta = zeros;
@@ -180,7 +186,7 @@ Future<void> main(List<String> args) async {
     measured = true;
     stdout.writeln('measuring the start ($evalGames fixed games each, up to $evalTurns rounds) ...');
     baseline = await evaluate(Mlp(layers, zeros), evalGames, trainEvalOpponents, mix, evalTurns, workers,
-        hardAdvanced: hardAdvancedTrain, seedOffset: evalSeedOffset);
+        hardAdvanced: hardAdvancedTrain, seedOffset: evalSeedOffset, collect: neutralRes);
     stdout.writeln('  neutral network (= plain rule AI): mean fitness ${baseline.toStringAsFixed(3)}');
     bestEval = baseline;
     if (startGen > 0) {
@@ -238,7 +244,7 @@ Future<void> main(List<String> args) async {
         [for (var j = 0; j < n; j++) theta[j] - sigma * e[j]],
       ],
     ];
-    final fitness = await _evaluateAll(candidates, games, genTurns, layers, workers, hardAdvanced: hardAdvancedTrain);
+    final fitness = await _evaluateAll(candidates, games, genTurns, layers, workers, hardAdvanced: hardAdvancedTrain, undecidedWeight: undecidedWeight);
 
     // Centered ranks: the best candidate +0.5, the worst -0.5.
     final order = List.generate(fitness.length, (i) => i)..sort((a, b) => fitness[a].compareTo(fitness[b]));
@@ -257,9 +263,10 @@ Future<void> main(List<String> args) async {
     // ranks are noise: no step then.
     final spread = fitness.reduce(max) - fitness.reduce(min);
     final noSignal = spread < 0.05;
+    final lrNow = (lrWarmup > 0 && gen + 1 <= lrWarmupUntil) ? lrWarmup : lr;
     if (!noSignal) {
       for (var j = 0; j < n; j++) {
-        theta[j] += lr / pairs * grad[j] - lr * weightDecay * (theta[j] - (anchor?[j] ?? 0));
+        theta[j] += lrNow / pairs * grad[j] - lrNow * weightDecay * (theta[j] - (anchor?[j] ?? 0));
       }
     } else {
       stdout.writeln('  (no signal: all candidates scored within ${spread.toStringAsFixed(3)}, no step)');
@@ -275,8 +282,21 @@ Future<void> main(List<String> args) async {
 
     // Every few generations: how does the current network itself do, on the same games?
     if ((gen + 1) % evalEvery == 0) {
+      final currentRes = <EpisodeResult>[];
       final score = await evaluate(Mlp(layers, theta), evalGames, trainEvalOpponents, mix, evalTurns, workers,
-          hardAdvanced: hardAdvancedTrain, seedOffset: evalSeedOffset);
+          hardAdvanced: hardAdvancedTrain, seedOffset: evalSeedOffset, collect: currentRes);
+      if (neutralRes.length == currentRes.length && currentRes.isNotEmpty) {
+        // Paired against the neutral network on the same games, and wins/losses apart from fitness.
+        final d = [for (var i = 0; i < currentRes.length; i++) currentRes[i].fitness - neutralRes[i].fitness];
+        final m = d.reduce((a, b) => a + b) / d.length;
+        final v = d.fold(0.0, (a, x) => a + (x - m) * (x - m)) / (d.length - 1);
+        final se = sqrt(v / d.length);
+        int count(List<EpisodeResult> r, int o) => r.where((e) => e.outcome == o).length;
+        final alarm = m < -0.06 || count(currentRes, -1) >= 2 * count(neutralRes, -1) + 2;
+        stdout.writeln('  validation: wins ${count(currentRes, 1)} losses ${count(currentRes, -1)} '
+            '(neutral wins ${count(neutralRes, 1)} losses ${count(neutralRes, -1)}), paired difference to neutral '
+            '${m >= 0 ? '+' : ''}${m.toStringAsFixed(3)} (SE ${se.toStringAsFixed(3)})${alarm ? '  ALARM' : ''}');
+      }
       stdout.writeln('  evaluation after generation ${gen + 1}: mean fitness ${score.toStringAsFixed(3)} '
           '(neutral ${baseline.toStringAsFixed(3)}, best ${bestEval.toStringAsFixed(3)})');
       if (score > bestEval + bestMargin) {
@@ -329,7 +349,7 @@ double _gauss(Random r) {
 /// The mean fitness of each candidate over [games], many games at once.
 Future<List<double>> _evaluateAll(
     List<List<double>> candidates, List<_Game> games, int turns, List<int> layers, int workers,
-    {bool hardAdvanced = false}) async {
+    {bool hardAdvanced = false, double undecidedWeight = 0.8}) async {
   final results = List<double>.filled(candidates.length, 0);
   final jobs = <(int, _Game)>[
     for (var i = 0; i < candidates.length; i++)
@@ -350,6 +370,7 @@ Future<List<double>> _evaluateAll(
             maxTurns: turns,
             distance: game.distance,
             hardAdvanced: hardAdvanced,
+            undecidedWeight: undecidedWeight,
           ));
       results[candidate] += r.fitness / games.length;
     }
@@ -363,7 +384,7 @@ Future<List<double>> _evaluateAll(
 /// did: overall and by number of players. Won means it was the last one standing.
 Future<double> evaluate(
     Mlp net, int games, List<Opponent> levels, List<int> mix, int turns, int workers,
-    {bool perGame = false, bool hardAdvanced = false, int seedOffset = 0}) async {
+    {bool perGame = false, bool hardAdvanced = false, int seedOffset = 0, List<EpisodeResult>? collect}) async {
   // seedOffset 0 is the fixed evaluation set; another offset gives fresh games (to check that a result was no chance).
   final rng = Random(77001 + seedOffset);
   final list = [for (var g = 0; g < games; g++) _sample(rng, levels, mix, 77000 + seedOffset + g)];
@@ -387,6 +408,7 @@ Future<double> evaluate(
   }
 
   await Future.wait([for (var w = 0; w < workers; w++) worker()]);
+  if (collect != null) collect..clear()..addAll(results.cast<EpisodeResult>());
   // One line per game (for paired comparisons between networks run on the same games).
   if (perGame) {
     for (var i = 0; i < games; i++) {
