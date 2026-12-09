@@ -38,8 +38,26 @@ class DefenceModule {
     if (plan.posture == Posture.defensive && v.citySafety(city) < 14) n = 3;
     // A turtle (cautious dials) wants one more.
     if (mem.knobs.caution > 0.4) n++;
+    // Next logic: with full stores a tower costs next to nothing, so the
+    // cities near a rival get [richFrontTowers] (captured ones are lost
+    // again otherwise).
+    if (_holdCities && v.amount(ResourceType.food) >= richFood &&
+        v.citySafety(city) - 2.0 * _towersNear(v, city) < frontDistance) {
+      n = n < richFrontTowers ? richFrontTowers : n;
+    }
     return n;
   }
+
+  bool get _holdCities => plan.next && AiExperiment.on('holdCities');
+
+  /// Food in store from which a frontier city gets more towers.
+  static const int richFood = 1000000;
+
+  /// Towers a city near a rival gets with full stores.
+  static const int richFrontTowers = 4;
+
+  /// A city this close to an enemy city, barracks or fighter is at the front.
+  static const double frontDistance = 20;
 
   int _towersNear(AiView v, Building city) => v.myBuildings
       .where((b) => b.type == BuildingType.defensiveTower && b.position.manhattanDistance(city.position) <= 4)

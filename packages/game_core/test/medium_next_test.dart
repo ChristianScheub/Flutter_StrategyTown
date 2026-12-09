@@ -895,4 +895,50 @@ void main() {
       expect(builds(AiDifficulty.medium), isFalse);
     });
   });
+
+  GameState rich(GameState s) {
+    var res = s.getPlayerResources(me);
+    for (final t in ResourceType.values) {
+      res = res.add(t, 100000000);
+    }
+    return s.updatePlayerResources(me, res);
+  }
+
+  test('the next logic raises a new tower at once to the level of the others', () {
+    final old = [
+      for (var i = 0; i < 3; i++)
+        Building.create(BuildingType.defensiveTower, pos(-6 + i, -6), ownerID: me).copyWith(level: 30),
+    ];
+    final fresh = Building.create(BuildingType.defensiveTower, pos(2, -3), ownerID: me);
+    final s = rich(world(buildings: [...old, fresh]));
+    int level(AiDifficulty d) {
+      final session = AgentSession(s, me);
+      UpgradeModule(session, planOf(s, d)).run();
+      return session.state.buildings.firstWhere((b) => b.id == fresh.id).level;
+    }
+
+    expect(without('holdCities', () => level(AiDifficulty.mediumNext)), lessThan(15));
+    expect(level(AiDifficulty.mediumNext), greaterThanOrEqualTo(27));
+  });
+
+  test('the next logic gives a city at the front more towers once the stores are full', () {
+    final towers = [
+      for (final p in [pos(2, 0), pos(0, 2), pos(-2, 0)]) Building.create(BuildingType.defensiveTower, p, ownerID: me),
+    ];
+    // An enemy city 12 tiles away.
+    final s = rich(world(
+      buildings: [...towers, Building.create(BuildingType.cityCenter, pos(12, 0), ownerID: foe)],
+      units: [unit(UnitType.architect, 2, -1)],
+    ));
+    int towersNow(AiDifficulty d) {
+      final session = AgentSession(s, me);
+      DefenceModule(session, AiMemory(), planOf(s, d)).run();
+      return session.state.buildings
+          .where((b) => b.ownerID == me && b.type == BuildingType.defensiveTower && b.position.manhattanDistance(pos(0, 0)) <= 4)
+          .length;
+    }
+
+    expect(without('holdCities', () => towersNow(AiDifficulty.mediumNext)), 3);
+    expect(towersNow(AiDifficulty.mediumNext), 4);
+  });
 }
