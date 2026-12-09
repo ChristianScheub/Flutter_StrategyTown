@@ -70,6 +70,13 @@ class AiMemory {
   String lastPhase = '';
   int phaseSince = 0;
 
+  /// Next logic: the largest defence (army, without towers) seen of each rival,
+  /// with the turn it was seen; it fades while out of sight (see AiPlan).
+  final Map<String, (int, double)> seenDefence = {};
+
+  /// Next logic: rounds in a row an attack under way was not ready any more.
+  int attackNotReady = 0;
+
   /// Fighters seen last turn, to notice how many were lost.
   Set<String> knownFighters = {};
 

@@ -224,9 +224,23 @@ class AiPlan {
       mem.citiesChangedTurn = turn;
     }
     final bold = mem.impatience(turn);
-    final attackReady = _attackReady(v, targetOwner, profile, mem.attackPenalty - bold + k.attackBoldness, siegeNeed, campaign) ||
+    // Next logic: an army out of sight is not gone. What was seen of the
+    // rival's army is remembered and fades slowly; without this a big enemy
+    // army that left the view made an attack look safe, the next sight of it
+    // called the attack off, and a far campaign turned back again and again.
+    double? knownDefence;
+    if (profile.next && AiExperiment.on('remember') && targetOwner != null) {
+      final seen = v.defenceOf(targetOwner, towers: false);
+      final last = mem.seenDefence[targetOwner];
+      final remembered = last == null ? 0.0 : last.$2 * pow(rememberFade, turn - last.$1);
+      if (seen >= remembered) mem.seenDefence[targetOwner] = (turn, seen);
+      knownDefence = max(seen, remembered);
+    }
+    final attackReady = _attackReady(v, targetOwner, profile, mem.attackPenalty - bold + k.attackBoldness, siegeNeed, campaign,
+            known: knownDefence) ||
         (mem.lastPhase == AiPhase.attack.name &&
-            _attackReady(v, targetOwner, profile, -bold + k.attackBoldness, (siegeNeed * 0.6).round(), campaign));
+            _attackReady(v, targetOwner, profile, -bold + k.attackBoldness, (siegeNeed * 0.6).round(), campaign,
+                known: knownDefence));
     final wantsExpansion = turn >= 6 &&
         cities < citiesTarget &&
         farms + v.unitCount(UnitType.farmer) >= 2 &&
@@ -240,7 +254,7 @@ class AiPlan {
         !_counterStrike(v, profile, targetOwner, threatStrength)) {
       // A threat only pins the AI down if its army cannot simply crush it.
       phase = AiPhase.defend;
-    } else if (attackReady || _counterStrike(v, profile, targetOwner, threatStrength)) {
+    } else if (attackReady || _counterStrike(v, profile, targetOwner, threatStrength) || _keepAttacking(mem, profile, attackReady)) {
       phase = AiPhase.attack;
     } else if (wantsArmy && posture != Posture.calm && v.army.length < armyTarget) {
       phase = AiPhase.armUp;
@@ -302,6 +316,22 @@ class AiPlan {
   /// pin me down for good. Clearly stronger than everything I know of it
   /// (army and towers) and than the threat at home, I strike back at it; the
   /// force allocation keeps enough fighters at home against the raiders.
+  /// Next logic: an attack under way is called off only after it has not
+  /// been ready for [stickyRounds] rounds in a row: a single sight of the
+  /// enemy's army near the target used to turn a far campaign back for the
+  /// minimum length of a phase, again and again, so it never arrived.
+  static bool _keepAttacking(AiMemory mem, AiProfile profile, bool attackReady) {
+    if (!profile.next || !AiExperiment.on('stickyAttack')) return false;
+    if (attackReady || mem.lastPhase != AiPhase.attack.name) {
+      mem.attackNotReady = 0;
+      return false;
+    }
+    mem.attackNotReady++;
+    return mem.attackNotReady < stickyRounds;
+  }
+
+  static const stickyRounds = 3;
+
   static bool _counterStrike(AiView v, AiProfile profile, String? owner, double threatStrength) {
     if (!profile.advanced || !AiExperiment.on('counter') || owner == null) return false;
     if (!v.opponents.contains(owner)) return false; // only an enemy I am at war with
@@ -325,7 +355,8 @@ class AiPlan {
   /// defence (army and towers), by the factor the profile asks for. Works
   /// against a turtle too: it just takes a bigger army.
   static bool _attackReady(
-      AiView v, String? target, AiProfile profile, double penalty, int siegeNeed, Position? campaign) {
+      AiView v, String? target, AiProfile profile, double penalty, int siegeNeed, Position? campaign,
+      {double? known}) {
     if (target == null) return false;
     // No attack in the first rounds, and the nearer the enemy city the longer
     // the wait: neighbours get time to build up before they are overrun.
@@ -333,7 +364,7 @@ class AiPlan {
     final noRushBefore = gap == null ? 0 : (30 + 2 * gap).clamp(40, 100);
     if (v.turn < profile.earliestAttackTurn || v.turn < noRushBefore) return false;
     final mine = v.army;
-    if (mine.length >= 3 && v.armySizeOf(target) == 0 && v.defenceOf(target) == 0) {
+    if (mine.length >= 3 && v.armySizeOf(target) == 0 && v.defenceOf(target) == 0 && (known ?? 0) == 0) {
       return true;
     }
     // Cautious AIs assume a bit more is out there than they can see.
@@ -341,7 +372,7 @@ class AiPlan {
     // army that is on the move, so what matters is whether it is big enough
     // for the siege (and a bit bigger after recent heavy losses).
     // The improved logic weighs only what can defend the city it goes for.
-    final total = v.defenceOf(target, towers: false);
+    final total = max(v.defenceOf(target, towers: false), known ?? 0);
     var defence = campaign != null && AiExperiment.on('localDefence') ? localDefence(v, campaign) : total;
     // Only what is in sight counts locally, and the rest of the rival's army
     // comes to help within a few rounds: never assume less than a good part
@@ -359,6 +390,10 @@ class AiPlan {
   /// The share of the rival's whole known defence a campaign reckons with at
   /// least, however thin the defence near its target looks.
   static const double defenceFloor = 0.7;
+
+  /// How fast (per round) the remembered strength of a rival's army fades
+  /// while it is out of sight (next logic): about half after 35 rounds.
+  static const double rememberFade = 0.98;
 
   /// Strength of the enemy fighters that can come to the defence of [p]
   /// within a few rounds (improved logic).

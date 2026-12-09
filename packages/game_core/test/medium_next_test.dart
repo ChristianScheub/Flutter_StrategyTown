@@ -506,6 +506,44 @@ void main() {
     expect(after(AiDifficulty.mediumNext), isNot(defender.position));
   });
 
+  test('the next logic does not call off an attack under way at the first bad sight', () {
+    // Under way against a rival whose army has just come into sight and is
+    // too strong for an attack to be started now.
+    final s = world(turn: 200, units: [
+      for (var i = 0; i < 20; i++) unit(UnitType.soldierTroop, 10 + i % 5, 2 + i ~/ 5),
+      for (var i = 0; i < 30; i++) unit(UnitType.soldierTroop, 22 + i % 6, 2 + i ~/ 6, owner: foe),
+    ]);
+    List<AiPhase> rounds(AiDifficulty level) {
+      final mem = AiMemory()
+        ..lastPhase = AiPhase.attack.name
+        ..phaseSince = 150;
+      return [for (var i = 0; i < 4; i++) AiPlan.decide(AiView(s, me), mem, level.profile).phase];
+    }
+
+    expect(rounds(AiDifficulty.mediumEnhanced).first, isNot(AiPhase.attack));
+    final next = rounds(AiDifficulty.mediumNext);
+    expect(next.take(AiPlan.stickyRounds - 1), everyElement(AiPhase.attack));
+    expect(next.last, isNot(AiPhase.attack));
+  });
+
+  test('the next logic remembers a rival army that went out of sight', () {
+    final seen = world(turn: 200, units: [
+      for (var i = 0; i < 20; i++) unit(UnitType.soldierTroop, 10 + i % 5, 2 + i ~/ 5),
+      for (var i = 0; i < 30; i++) unit(UnitType.soldierTroop, 22 + i % 6, 2 + i ~/ 6, owner: foe),
+    ]);
+    final gone = world(turn: 201, units: [
+      for (var i = 0; i < 20; i++) unit(UnitType.soldierTroop, 10 + i % 5, 2 + i ~/ 5),
+    ]);
+    bool readyAfter(AiDifficulty level) {
+      final mem = AiMemory()..lastPhase = AiPhase.armUp.name;
+      AiPlan.decide(AiView(seen, me), mem, level.profile);
+      return AiPlan.decide(AiView(gone, me), mem, level.profile).attackReady;
+    }
+
+    expect(readyAfter(AiDifficulty.mediumEnhanced), isTrue);
+    expect(readyAfter(AiDifficulty.mediumNext), isFalse);
+  });
+
   test('the improved Medium wants more than ten cities in a long game', () {
     final s = world(turn: 300);
     expect(planOf(s, AiDifficulty.medium).citiesTarget, lessThanOrEqualTo(10));
