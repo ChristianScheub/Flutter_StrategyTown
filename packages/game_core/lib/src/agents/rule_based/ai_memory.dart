@@ -81,6 +81,9 @@ class AiMemory {
   /// unless another one is clearly better).
   Position? lastCampaign;
 
+  /// The largest army (fighters) seen of each other player: (turn, count).
+  final Map<String, (int, double)> seenArmies = {};
+
   /// Fighters seen last turn, to notice how many were lost.
   Set<String> knownFighters = {};
 

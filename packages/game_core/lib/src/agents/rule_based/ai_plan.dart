@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import '../../models/buildings/building.dart';
+import '../../models/game/diplomacy.dart';
 import '../../models/map/position.dart';
 import '../../models/resource/resource.dart';
 import '../../models/units/unit.dart';
@@ -207,6 +208,13 @@ class AiPlan {
     var armyTarget = (armyBase * profile.armyFactor * postureFactor * k.armyFactor)
         .round()
         .clamp(wantsArmy ? 2 : 0, armyCap);
+    // Next logic: at peace the army stays small, and a neighbour that armed
+    // meanwhile broke the pact and walked over it. The army does not fall far
+    // behind the largest one seen of a player that is not an ally.
+    if (wantsArmy && profile.next && AiExperiment.on('matchArmy')) {
+      final floor = (matchShare * _largestRivalArmy(v, mem, turn)).round();
+      if (armyTarget < floor) armyTarget = floor.clamp(0, armyCap);
+    }
     // Facing towers, the army must grow to siege size before it moves.
     if (wantsArmy && gate && siegeNeed > 0) {
       armyTarget = armyTarget < siegeNeed + 5 ? (siegeNeed + 5).clamp(0, armyCap) : armyTarget;
@@ -345,6 +353,28 @@ class AiPlan {
   }
 
   static const stickyRounds = 3;
+
+  /// The share of the largest rival army the next logic keeps at least.
+  static const double matchShare = 0.8;
+
+  /// Fighters of the largest army seen of a player that is not my ally;
+  /// what went out of sight is remembered and fades like [rememberFade].
+  static double _largestRivalArmy(AiView v, AiMemory mem, int turn) {
+    final counts = <String, int>{};
+    for (final u in v.enemyArmy) {
+      counts[u.ownerID] = (counts[u.ownerID] ?? 0) + 1;
+    }
+    var largest = 0.0;
+    for (final owner in {...counts.keys, ...mem.seenArmies.keys}) {
+      if (v.state.diplomacy.status(v.me, owner) == DiplomaticStatus.alliance) continue;
+      final seen = (counts[owner] ?? 0).toDouble();
+      final last = mem.seenArmies[owner];
+      final remembered = last == null ? 0.0 : last.$2 * pow(rememberFade, turn - last.$1);
+      if (seen >= remembered) mem.seenArmies[owner] = (turn, seen);
+      largest = max(largest, max(seen, remembered));
+    }
+    return largest;
+  }
 
   /// How close to a city enemy fighters must be to stop the settling in the
   /// defence phase (next logic).

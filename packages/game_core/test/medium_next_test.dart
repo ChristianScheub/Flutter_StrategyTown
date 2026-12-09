@@ -591,6 +591,17 @@ void main() {
     expect(goalLater(AiDifficulty.mediumNext), pos(30, 0));
   });
 
+  test('the next logic keeps its army near the size of the largest rival army it has seen', () {
+    final s = world(units: [
+      for (var i = 0; i < 9; i++) unit(UnitType.soldierTroop, 20, -12 + 3 * i),
+      for (var i = 0; i < 150; i++) unit(UnitType.soldierTroop, 23 + i % 6, -12 + i ~/ 6, owner: foe),
+    ]);
+    final enhanced = planOf(s, AiDifficulty.mediumEnhanced).armyTarget;
+    final next = planOf(s, AiDifficulty.mediumNext).armyTarget;
+    expect(enhanced, lessThan(120));
+    expect(next, greaterThanOrEqualTo(120));
+  });
+
   test('the improved Medium wants more than ten cities in a long game', () {
     final s = world(turn: 300);
     expect(planOf(s, AiDifficulty.medium).citiesTarget, lessThanOrEqualTo(10));
