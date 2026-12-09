@@ -524,3 +524,14 @@ centre, which moves as it marches, so two cities of about the same cost took tur
   Trace: p2 (Sonnet) kept pacts with both AIs; its economy then has the "calm" posture, which keeps
   the army at half (86 fighters at r81-111 with ~600k food) while ai1 grew to 185 and broke the
   pact at r117. (Same rule for the AIs themselves; noted for the briefing, no change.)
+14. Match army (switch matchArmy, next only): the army target is at least 0.8 x the largest army
+   seen of a player that is not an ally (remembered, fading like remember). From q4: a player at
+   peace keeps half an army (calm posture) and was overrun when the armed neighbour broke the pact;
+   the same rule holds for the AI. Scenario test (150 rival fighters in sight: enhanced target < 120,
+   next >= 120). Measured together with sticky campaign in k20 (tour_n20 rebuilt with both).
+k19 2p (1000 rounds) done: mediumNext 6 wins vs mediumEnhanced 4, ahead-at-end 12 vs 10; only 10 of
+32 games decided even at 1000 rounds (mirror matches end in fortress stand-offs): more seeds will
+be needed for a firm promotion decision.
+Captured cities lost again (traces q1/q2/q4): about a quarter of the cities taken are retaken,
+mostly within 1-2 rounds (mediumNext q2: 10 of 19 within 15 rounds, 5 in 1 round). To look at
+(garrison of a freshly taken city), needs a replay to see why.
