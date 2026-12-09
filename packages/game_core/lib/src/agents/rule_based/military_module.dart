@@ -64,6 +64,13 @@ class MilitaryModule {
     final library = view.myBuildings.where((b) => b.type == BuildingType.library).firstOrNull;
     if (library == null) return;
     final home = library.position;
+    // Next logic: guards only once an enemy fighter is seen near the library;
+    // until then they march with the army.
+    if (plan.next &&
+        AiExperiment.on('guardNear') &&
+        !view.visibleEnemyUnits.any((e) => e.isCombatUnit && e.position.manhattanDistance(home) <= guardNearRadius)) {
+      return;
+    }
     final byId = {for (final u in view.myUnits) u.id: u};
     final candidates = [
       for (final id in ids)
@@ -108,6 +115,10 @@ class MilitaryModule {
 
   /// How many fighters guard the library at war ('guard3' off: one, on the
   /// library itself; 'libraryGuard' off: none).
+  /// How close (tiles) an enemy fighter must come to the library before the
+  /// guards of the next logic take post.
+  static const guardNearRadius = 10;
+
   static int get libraryGuards => !AiExperiment.on('libraryGuard') ? 0 : AiExperiment.on('guard3') ? 3 : 1;
 
   /// Defenders against the threat at home and the rest for the campaign

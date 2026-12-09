@@ -211,6 +211,25 @@ void main() {
       expect(nearLibrary(old.state), lessThan(MilitaryModule.libraryGuards));
     });
 
+    test('the next logic posts the guards only when an enemy comes near the library', () {
+      final army = [for (var i = 0; i < 8; i++) unit(UnitType.soldierTroop, 8 + i % 4, -6 + i ~/ 4)];
+      final library = Building.create(BuildingType.library, pos(-3, -3), ownerID: me);
+      int nearLibrary(GameState st) => st.units
+          .where((u) => u.ownerID == me && army.any((a) => a.id == u.id))
+          .where((u) => u.position.manhattanDistance(pos(-3, -3)) <
+              army.firstWhere((a) => a.id == u.id).position.manhattanDistance(pos(-3, -3)))
+          .length;
+      int guardsWith(List<Unit> enemies) {
+        final s = world(buildings: [library], units: [...army, ...enemies]);
+        final session = AgentSession(s, me);
+        MilitaryModule(session, AiMemory(), planOf(s, AiDifficulty.mediumNext)).run();
+        return nearLibrary(session.state);
+      }
+
+      expect(guardsWith(const []), 0);
+      expect(guardsWith([unit(UnitType.soldierTroop, -6, -9, owner: foe)]), greaterThan(0));
+    });
+
     test('a tower goes up next to the library', () {
       final s = world(
         buildings: [Building.create(BuildingType.library, pos(-3, -3), ownerID: me)],
@@ -356,6 +375,42 @@ void main() {
 
       expect(declares(AiDifficulty.mediumEnhanced), isTrue);
       expect(declares(AiDifficulty.medium), isFalse);
+    });
+
+    test('the next logic does not take on a coalition stronger than us', () {
+      // The foe has an ally of its own: together they outweigh me and my ally.
+      final base = three();
+      final s = base.copyWith(
+          diplomacy: base.diplomacy
+              .withRelation(foe, 'other', const Relation(DiplomaticStatus.alliance, since: 60)));
+      bool declares(AiDifficulty level) {
+        final session = AgentSession(s, me);
+        DiplomacyModule(session, AiMemory()..lastWarTurn = 110, level.profile).run();
+        return DiplomacyRules.atWar(session.state, me, foe);
+      }
+
+      expect(declares(AiDifficulty.mediumEnhanced), isTrue);
+      expect(declares(AiDifficulty.mediumNext), isFalse);
+    });
+
+    test('at war with two who together are stronger, peace is offered to the stronger one', () {
+      final base = three();
+      final s = base.copyWith(
+          diplomacy: base.diplomacy
+              .withRelation(me, ally, const Relation(DiplomaticStatus.peace, since: 50))
+              .withRelation(me, foe, const Relation(DiplomaticStatus.war, since: 100))
+              .withRelation(me, 'other', const Relation(DiplomaticStatus.war, since: 100)));
+      Set<String> offered(AiDifficulty level) {
+        final session = AgentSession(s, me);
+        DiplomacyModule(session, AiMemory(), level.profile).run();
+        return {
+          for (final p in session.state.diplomacy.proposals)
+            if (p.from == me && p.kind == ProposalKind.peace) p.to,
+        };
+      }
+
+      // The foe (16) is stronger than 'other' (12): peace with the foe, war on with 'other'.
+      expect(offered(AiDifficulty.mediumNext), {foe});
     });
 
     test("no pact with the ally's enemy", () {
