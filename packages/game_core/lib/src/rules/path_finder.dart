@@ -296,7 +296,7 @@ enum _Enter { yes, goalOnly, no }
 /// asked in an array (0: not asked yet, else the answer's index + 1), for
 /// tiles farther off in a map.
 class _EnterCache {
-  static const _size = 256;
+  static const _size = 128;
   final int ox, oy;
   final Uint8List near = Uint8List(_size * _size);
   final Map<int, _Enter> far = {};
