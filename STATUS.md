@@ -477,3 +477,6 @@ defend phase trains no settler, so it never expanded again.
    Series n19 queued after n18.
 n17 partial (remember + sticky vs mediumEnhanced): far 7:5, 2p 13:19, erratic 8:10, erraticRich
 10:8: about even, not yet a gain.
+
+Round 6 (up to 1000 rounds, vs mediumNext incl. settle in war): free Sonnet seed 24 near, free Haiku seed 25 medium: running.
+Ablation queued after n19: 2p near+medium with remember off, with stickyAttack off.
