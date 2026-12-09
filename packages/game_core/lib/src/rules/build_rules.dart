@@ -1,3 +1,4 @@
+import '../models/list_changes.dart';
 import '../models/buildings/barracks.dart';
 import '../models/buildings/building.dart';
 import '../models/buildings/defensive_tower.dart';
@@ -268,11 +269,25 @@ class BuildRules {
     if (!resources.hasEnoughMultiple(cost)) {
       return ActionResult.fail(state, ActionError.notEnoughResources);
     }
-    final buildings =
-        state.buildings.map((b) => b.id == building.id ? b.upgrade() : b).toList();
+    final buildings = _replaced(state.buildings, building.id, (b) => b.upgrade());
     final paid = state.updatePlayerResources(playerId, resources.subtractMultiple(cost));
     return ActionResult.ok(ScoreService.addBuildingUpgradePoints(
         paid.copyWith(buildings: buildings), building, playerId));
+  }
+
+  /// [buildings] with each building of id [id] replaced by [change] of it,
+  /// noted as such (see [ListChanges]).
+  static List<Building> _replaced(List<Building> buildings, String id, Building Function(Building) change) {
+    final out = List<Building>.of(buildings);
+    final places = <int>[];
+    for (var i = 0; i < out.length; i++) {
+      if (out[i].id == id) {
+        out[i] = change(out[i]);
+        places.add(i);
+      }
+    }
+    ListChanges.replaced(out, buildings, places);
+    return out;
   }
 
   static ActionResult repairWall(
@@ -289,8 +304,7 @@ class BuildRules {
     if (!resources.hasEnoughMultiple(cost)) {
       return ActionResult.fail(state, ActionError.notEnoughResources);
     }
-    final buildings =
-        state.buildings.map((b) => b.id == wall.id ? wall.repair() : b).toList();
+    final buildings = _replaced(state.buildings, wall.id, (_) => wall.repair());
     final paid = state.updatePlayerResources(playerId, resources.subtractMultiple(cost));
     return ActionResult.ok(paid.copyWith(buildings: buildings));
   }

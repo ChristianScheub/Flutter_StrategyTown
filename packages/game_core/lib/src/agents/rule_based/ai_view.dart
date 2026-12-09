@@ -98,9 +98,31 @@ class AiView {
     final last = _lastOwners[(T, kind)];
     final owners = (last != null && _sameOwners(last.$1 as List<T>, items, owner))
         ? last.$2
-        : {for (final i in items) owner(i)}.toList();
+        : _distinctOwners(items, owner);
     _lastOwners[(T, kind)] = (items, owners);
     return _ownersOf[items] = owners;
+  }
+
+  /// The owners in order of first appearance. There are a few players only:
+  /// a look through the owners found so far costs less than a set.
+  static List<String> _distinctOwners<T>(List<T> items, String Function(T) owner) {
+    final out = <String>[];
+    var last = '';
+    for (var i = 0; i < items.length; i++) {
+      final o = owner(items[i]);
+      // Entries of one owner mostly stand together.
+      if (out.isNotEmpty && (identical(o, last) || o == last)) continue;
+      last = o;
+      var known = false;
+      for (var j = 0; j < out.length; j++) {
+        if (out[j] == o) {
+          known = true;
+          break;
+        }
+      }
+      if (!known) out.add(o);
+    }
+    return out;
   }
 
   /// The list the owners of each kind of entry were last worked out for.
@@ -475,19 +497,22 @@ class AiView {
 
   /// Per player: the lists the safety values were worked out with, and the
   /// values by tile. A value depends on the city's tile, the kinds and tiles
-  /// of the enemy buildings and of my buildings and on the enemies in sight
-  /// only, so it is used again while those are the same.
+  /// of the enemy buildings and of my buildings and on where the enemies in
+  /// sight stand and whether they fight only, so it is used again while those
+  /// are the same.
   static final Map<String, (List<Building>, List<Unit>, List<Building>, Map<int, double>)> _safetyRef = {};
 
   double _keptSafety(Building city) {
     final ref = _safetyRef[me];
     Map<int, double> known;
     if (ref != null &&
-        identical(ref.$2, visibleEnemyUnits) &&
+        _sameFightersAndSpots(ref.$2, visibleEnemyUnits) &&
         _sameKindsAndSpots(ref.$1, enemyBuildings) &&
         _sameKindsAndSpots(ref.$3, myBuildings)) {
       known = ref.$4;
-      if (!identical(ref.$1, enemyBuildings) || !identical(ref.$3, myBuildings)) {
+      if (!identical(ref.$1, enemyBuildings) ||
+          !identical(ref.$2, visibleEnemyUnits) ||
+          !identical(ref.$3, myBuildings)) {
         _safetyRef[me] = (enemyBuildings, visibleEnemyUnits, myBuildings, known);
       }
     } else {
@@ -495,6 +520,23 @@ class AiView {
       _safetyRef[me] = (enemyBuildings, visibleEnemyUnits, myBuildings, known);
     }
     return known[_key(city.position)] ??= _citySafety(city);
+  }
+
+  /// Whether the units [now] fight or not and stand where those [before] do,
+  /// entry by entry (all a city's safety asks of the enemies in sight).
+  static bool _sameFightersAndSpots(List<Unit> before, List<Unit> now) {
+    if (identical(before, now)) return true;
+    if (before.length != now.length) return false;
+    for (var i = 0; i < now.length; i++) {
+      final a = before[i], b = now[i];
+      if (identical(a, b)) continue;
+      if (a.isCombatUnit != b.isCombatUnit ||
+          a.position.x != b.position.x ||
+          a.position.y != b.position.y) {
+        return false;
+      }
+    }
+    return true;
   }
 
   /// Whether the buildings [now] are of the kinds and on the tiles of those
@@ -777,19 +819,18 @@ class AiView {
         if (opponents.contains(u.ownerID)) key(u.position.x, u.position.y),
     };
     final towers = knownEnemyTowers;
-    final costs = <int, double>{};
-    double tileCost(int x, int y, int k) => costs[k] ??= () {
-          var c = 1.0;
-          for (final t in towers) {
-            if ((t.position.x - x).abs() + (t.position.y - y).abs() <= towerRange) {
-              c += 0.5 + t.level / 20;
-            }
-          }
-          final w = walls[k];
-          if (w != null) c += w.currentHealth / 150.0;
-          if (blockedUnits.contains(k)) c += 3;
-          return c;
-        }();
+    double costAt(int x, int y, int k) {
+      var c = 1.0;
+      for (final t in towers) {
+        if ((t.position.x - x).abs() + (t.position.y - y).abs() <= towerRange) {
+          c += 0.5 + t.level / 20;
+        }
+      }
+      final w = walls[k];
+      if (w != null) c += w.currentHealth / 150.0;
+      if (blockedUnits.contains(k)) c += 3;
+      return c;
+    }
 
     final tx = target.x, ty = target.y;
     final sx = probe.position.x, sy = probe.position.y;
@@ -806,44 +847,118 @@ class AiView {
         return null;
       }
     }
+    // Each tile's cost (worked out once), its distance and the step that
+    // reached it are kept in arrays around the start, stamped per search, and
+    // in maps for tiles farther off: the same values as with maps alone.
+    if (++_breachGen >= 0x3fffffff) {
+      _breachCostStamp.fillRange(0, _breachCostStamp.length, 0);
+      _breachDistStamp.fillRange(0, _breachDistStamp.length, 0);
+      _breachFromStamp.fillRange(0, _breachFromStamp.length, 0);
+      _breachGen = 1;
+    }
+    final gen = _breachGen;
+    const size = _breachSize;
+    final ox = sx - size ~/ 2, oy = sy - size ~/ 2;
+    int slot(int x, int y) {
+      final ix = x - ox, iy = y - oy;
+      return ix >= 0 && ix < size && iy >= 0 && iy < size ? ix * size + iy : -1;
+    }
+
+    final farCost = <int, double>{}, farDist = <int, double>{};
+    final farFrom = <int, int>{};
+    double tileCost(int x, int y, int k) {
+      final at = slot(x, y);
+      if (at < 0) return farCost[k] ??= costAt(x, y, k);
+      if (_breachCostStamp[at] == gen) return _breachCost[at];
+      final c = costAt(x, y, k);
+      _breachCostStamp[at] = gen;
+      _breachCost[at] = c;
+      return c;
+    }
+
+    double distAt(int x, int y, int k) {
+      final at = slot(x, y);
+      if (at < 0) return farDist[k] ?? double.infinity;
+      return _breachDistStamp[at] == gen ? _breachDist[at] : double.infinity;
+    }
+
     double h(int x, int y) => ((x - tx).abs() + (y - ty).abs()).toDouble();
     final open = PriorityQueue<(double, int, int)>((a, b) => a.$1.compareTo(b.$1));
-    final startKey = key(sx, sy), targetKey = key(tx, ty);
-    final dist = <int, double>{startKey: 0};
-    final from = <int, int>{};
+    final targetKey = key(tx, ty);
+    final startAt = slot(sx, sy);
+    _breachDistStamp[startAt] = gen;
+    _breachDist[startAt] = 0;
     open.add((h(sx, sy), sx, sy));
     var explored = 0;
     while (open.isNotEmpty && explored < 40000) {
       final (f, px, py) = open.removeFirst();
       final pk = key(px, py);
-      final d = dist[pk]!;
+      final d = distAt(px, py, pk);
       if (f > d + h(px, py) + 1e-9) continue;
       if (pk == targetKey) break;
       explored++;
-      for (final dir in const [(1, 0), (-1, 0), (0, 1), (0, -1)]) {
-        final nx = px + dir.$1, ny = py + dir.$2;
+      for (var di = 0; di < 4; di++) {
+        final nx = di == 0 ? px + 1 : (di == 1 ? px - 1 : px);
+        final ny = di == 2 ? py + 1 : (di == 3 ? py - 1 : py);
         if (!state.map.getTileAt(nx, ny).isWalkable) continue;
         final nk = key(nx, ny);
         if (blockedBuildings.contains(nk)) continue; // units can be fought, so they only cost extra
         final nd = d + tileCost(nx, ny, nk);
-        if (nd < (dist[nk] ?? double.infinity)) {
-          dist[nk] = nd;
-          from[nk] = pk;
+        final at = slot(nx, ny);
+        if (at < 0) {
+          if (nd < (farDist[nk] ?? double.infinity)) {
+            farDist[nk] = nd;
+            farFrom[nk] = pk;
+            open.add((nd + h(nx, ny), nx, ny));
+          }
+        } else if (nd < (_breachDistStamp[at] == gen ? _breachDist[at] : double.infinity)) {
+          _breachDistStamp[at] = gen;
+          _breachDist[at] = nd;
+          _breachFromStamp[at] = gen;
+          _breachFrom[at] = di;
           open.add((nd + h(nx, ny), nx, ny));
         }
       }
     }
-    if (!from.containsKey(targetKey)) return null;
+    final targetAt = slot(tx, ty);
+    final reached = targetAt < 0 ? farFrom.containsKey(targetKey) : _breachFromStamp[targetAt] == gen;
+    if (!reached) return null;
     // Walk the route back to the start; the wall nearest the army is the breach.
     Building? breach;
-    var cur = targetKey;
-    while (cur != startKey) {
-      final w = walls[cur];
+    var cx = tx, cy = ty;
+    while (cx != sx || cy != sy) {
+      final ck = key(cx, cy);
+      final w = walls[ck];
       if (w != null) breach = w;
-      cur = from[cur]!;
+      final at = slot(cx, cy);
+      if (at < 0) {
+        final prev = farFrom[ck]!;
+        cx = prev ~/ 4194304 - 1048576;
+        cy = prev % 4194304 - 1048576;
+      } else {
+        final di = _breachFrom[at];
+        if (di == 0) {
+          cx -= 1;
+        } else if (di == 1) {
+          cx += 1;
+        } else if (di == 2) {
+          cy -= 1;
+        } else {
+          cy += 1;
+        }
+      }
     }
     return breach;
   }
+
+  static const _breachSize = 256;
+  static final Float64List _breachCost = Float64List(_breachSize * _breachSize);
+  static final Float64List _breachDist = Float64List(_breachSize * _breachSize);
+  static final Uint8List _breachFrom = Uint8List(_breachSize * _breachSize);
+  static final Int32List _breachCostStamp = Int32List(_breachSize * _breachSize);
+  static final Int32List _breachDistStamp = Int32List(_breachSize * _breachSize);
+  static final Int32List _breachFromStamp = Int32List(_breachSize * _breachSize);
+  static int _breachGen = 0;
 
   /// Fighters a siege needs when the army works at [near] (the wall to break,
   /// or the target itself). Towers that cover the firing positions around

@@ -281,7 +281,13 @@ abstract class Building extends Equatable {
   /// camps and mines pay for the upgrades from level 7 on in what they
   /// produce: twice the gain per round (it pays back in 2 rounds) up to level
   /// 9, five times from level 10 (5 rounds).
-  Map<ResourceType, int> getUpgradeCost() {
+  Map<ResourceType, int> getUpgradeCost() => _upgradeCosts[this] ??= Map.unmodifiable(_upgradeCost());
+
+  /// The upgrade cost of each building asked for (read-only): it depends on
+  /// the building alone, which never changes, and the AI asks again and again.
+  static final Expando<Map<ResourceType, int>> _upgradeCosts = Expando();
+
+  Map<ResourceType, int> _upgradeCost() {
     if (level >= paidInYieldFromLevel) {
       final gain = yieldGainOfNextUpgrade();
       if (gain.isNotEmpty) {
