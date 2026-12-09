@@ -1,3 +1,4 @@
+import '../../models/map/position.dart';
 import '../../models/buildings/building.dart';
 import '../../models/buildings/building_abilities.dart';
 import '../../models/game/game_state.dart';
@@ -137,10 +138,11 @@ class TrainingModule {
   List<UnitType> _fighters(AiView v, {required bool siege}) {
     final trainers = _trainers(v);
     final options = <UnitType, double>{};
+    Position? at; // the first city, looked up once when first needed
     for (final trainer in trainers) {
       for (final t in trainer.trainableUnits) {
         if (!_isMilitary(t) || !ResearchRules.canTrain(s.state, s.playerId, t)) continue;
-        final unit = UnitFactory.createUnit(t, v.myCities.first.position, ownerID: s.playerId);
+        final unit = UnitFactory.createUnit(t, at ??= v.myCities.first.position, ownerID: s.playerId);
         if (unit.isSiege != siege) continue;
         // Knights stay a late, iron-rich choice as before.
         if (t == UnitType.knight && !(v.amount(ResourceType.iron) >= 90 && v.turn >= 40)) continue;
