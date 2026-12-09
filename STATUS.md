@@ -584,3 +584,5 @@ Quick test, 4 medium-distance games: still no winner at 1000, next ahead in citi
 k21 (k20 + towerCapture, staging, garrison), 116 games: wins 52:41, not-won 12:24, h2h 63:51 = 55%. Same level as k19/k20, within the noise. k22 is running.
 
 k22 (k21 + fieldWar + holdLead; 2p with 12 seeds), 132 games: wins 56:40, not-won 13:29, h2h 80:50 = 62%. First time over 60%. Strongest against turtle (15:8 wins) and rusher. Confirmation k22b with fresh seeds (2p 13-24, far 7-12, 3p 7-12) and regression vs easy/veryEasy (8 seeds x 3 distances x 2 seats, 1000 rounds) are running.
+
+Diplomacy log (seed 11, medium): war and peace alternate in a fixed rhythm (81 rounds of war, 31 of peace). Next accepted peace at 24:17 cities with its army at 0.79 of the rival army, so landHoldRatio went from 0.8 to 0.6. k23 (= k22 + that change, same seeds as k22) is queued after k22b.
