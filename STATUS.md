@@ -132,3 +132,19 @@ new 13.9 cities / 270 army, old 8.4 / 245; each eliminated twice (seed 3, second
 3 players new / old / mediumRich (seeds 1-4 near, rotated, 12 games): new 6 wins, mediumRich 5,
 old 0; new Medium never failed to win, old Medium failed in 6.
 
+## After the merge of PR 27 (Medium (enhanced))
+
+Development line: `mediumNext` = mediumEnhanced + `AiProfile.next`, compared against
+`mediumEnhanced` with the same rules as before.
+
+1. Coalition-aware diplomacy (switch 'coalition'). Seed 4, 3 players, first seat: Medium
+   (enhanced) declared war on a player whose ally then joined, fought two fronts from round 80 on,
+   lost its library around round 275 and was eliminated. Now:
+   - a war is declared only when I am 1.2 times as strong as the target, its allies and my
+     current enemies together (unless the target is the last rival);
+   - at war with several players stronger than me together, peace is offered to all but the
+     weakest.
+   Same game afterwards: survives, ends the two-front war, wins with an ally at round 351.
+   Measuring: 3 players next / enhanced / X for every simulation opponent (seeds 1-6, rotated),
+   4 players next / enhanced / erraticRich / medium (seeds 1-4).
+
