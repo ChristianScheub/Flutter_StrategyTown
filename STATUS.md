@@ -304,7 +304,7 @@ development line (now identical to mediumEnhanced).
 Pull request: NOT opened from this session. Creating it was refused by this session's permission
 settings (it needs the user's own go-ahead here); a peer request cannot replace that. The branch
 is ready (efac949f and later). The report for the pull request text is in
-docs below ("Report for the pull request"); whoever opens it can copy it from there.
+the section "Report for the pull request" at the end of this file; whoever opens it can copy it.
 
 ## Report for the pull request (promotion 2)
 
