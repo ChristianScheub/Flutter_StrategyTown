@@ -1,3 +1,4 @@
+import '../models/list_changes.dart';
 import '../models/map/tile_map.dart';
 import 'dart:collection';
 
@@ -379,7 +380,9 @@ class _Context {
     final before = previous.state.units, now = state.units;
     if (before.length != now.length) return null;
     var changed = 0;
-    for (var i = 0; i < now.length; i++) {
+    final hint = ListChanges.between(before, now);
+    for (var k = 0, count = hint?.length ?? now.length; k < count; k++) {
+      final i = hint == null ? k : hint[k];
       final a = before[i], b = now[i];
       if (identical(a, b)) continue;
       if (++changed > 8) return null;

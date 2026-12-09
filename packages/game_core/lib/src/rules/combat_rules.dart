@@ -1,3 +1,4 @@
+import '../models/list_changes.dart';
 import '../models/buildings/building.dart';
 import '../models/buildings/wall.dart';
 import '../models/combat/combat_system.dart';
@@ -25,13 +26,16 @@ class CombatRules {
   /// The hostile unit [attacker] would hit on [pos]: it must be allowed to
   /// (aircraft only by anti-air units), and fighters pick aircraft first.
   static Unit? targetAt(GameState state, Unit attacker, Position pos) {
-    final candidates = state.units
-        .where((u) =>
-            u.position == pos &&
+    final x = pos.x, y = pos.y;
+    final candidates = <Unit>[
+      for (final u in state.units)
+        if (u.position.x == x &&
+            u.position.y == y &&
             DiplomacyRules.atWar(state, attacker.ownerID, u.ownerID) &&
             !state.isEmbarked(u.id) &&
             CombatSystem.canHit(attacker, u))
-        .toList();
+          u,
+    ];
     if (candidates.isEmpty) return null;
     candidates.sort((a, b) =>
         (b.isAir ? 1 : 0).compareTo(a.isAir ? 1 : 0));
@@ -126,9 +130,14 @@ class CombatRules {
               : captureBuilding(state, building, playerId);
     }
     final spent = List<Unit>.of(next.units);
+    final replaced = <int>[];
     for (var i = 0; i < spent.length; i++) {
-      if (spent[i].id == unit.id) spent[i] = spent[i].copyWith(actionsLeft: 0);
+      if (spent[i].id == unit.id) {
+        spent[i] = spent[i].copyWith(actionsLeft: 0);
+        replaced.add(i);
+      }
     }
+    ListChanges.replaced(spent, next.units, replaced);
     return ActionResult.ok(next.copyWith(units: spent));
   }
 

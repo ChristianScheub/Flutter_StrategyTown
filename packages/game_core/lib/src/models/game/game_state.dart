@@ -1,3 +1,4 @@
+import '../list_changes.dart';
 import 'package:equatable/equatable.dart';
 import '../buildings/building.dart';
 import '../buildings/barracks.dart';
@@ -388,7 +389,9 @@ class GameState extends Equatable {
     if (last != null && last.$1.length == units.length) {
       final before = last.$1;
       var same = true, changed = 0;
-      for (var i = 0; i < units.length; i++) {
+      final hint = ListChanges.between(before, units);
+      for (var k = 0, count = hint?.length ?? units.length; k < count; k++) {
+        final i = hint == null ? k : hint[k];
         final a = before[i], b = units[i];
         if (identical(a, b)) continue;
         if (++changed > 8 ||
@@ -428,7 +431,9 @@ class GameState extends Equatable {
     if (last != null && identical(last.$1, cargo) && last.$2.length == units.length) {
       final before = last.$2;
       var same = true, changed = 0;
-      for (var i = 0; i < units.length; i++) {
+      final hint = ListChanges.between(before, units);
+      for (var k = 0, count = hint?.length ?? units.length; k < count; k++) {
+        final i = hint == null ? k : hint[k];
         if (identical(before[i], units[i])) continue;
         if (++changed > 8 || before[i].id != units[i].id) {
           same = false;
@@ -469,7 +474,9 @@ class GameState extends Equatable {
       final before = last.$1;
       var changed = 0;
       index = last.$2;
-      for (var i = 0; i < units.length; i++) {
+      final hint = ListChanges.between(before, units);
+      for (var k = 0, count = hint?.length ?? units.length; k < count; k++) {
+        final i = hint == null ? k : hint[k];
         if (identical(before[i], units[i])) continue;
         if (++changed > 8 || before[i].id != units[i].id) {
           index = null;
