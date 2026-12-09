@@ -202,11 +202,26 @@ class AiView {
   /// settle it.
   List<Unit>? _visibleAfterMoves() {
     final ref = _sightRef[me];
-    if (ref == null ||
-        ref._sight != _sight ||
-        !identical(ref.enemyUnits, enemyUnits) ||
-        !identical(ref.myBuildings, myBuildings)) {
+    if (ref == null || ref._sight != _sight || !identical(ref.myBuildings, myBuildings)) {
       return null;
+    }
+    // Enemy units hit since then stand where they stood: each is asked as the
+    // unit it replaced.
+    Map<Unit, Unit>? hit;
+    if (!identical(ref.enemyUnits, enemyUnits)) {
+      final was = ref.enemyUnits, enemies = enemyUnits;
+      if (was.length != enemies.length) return null;
+      hit = Map<Unit, Unit>.identity();
+      for (var i = 0; i < enemies.length; i++) {
+        final a = was[i], b = enemies[i];
+        if (identical(a, b)) continue;
+        if (hit.length >= 8 ||
+            a.position != b.position ||
+            (a.type == UnitType.commander) != (b.type == UnitType.commander)) {
+          return null;
+        }
+        hit[b] = a;
+      }
     }
     final before = ref.myUnits, now = myUnits;
     if (before.length != now.length) return null;
@@ -236,7 +251,9 @@ class AiView {
     bool seen(Unit e) {
       final p = e.position;
       if (arrived.any((a) => a.manhattanDistance(p) <= sight)) return true;
-      if (!emptied.any((r) => r.manhattanDistance(p) <= sight)) return seenBefore.contains(e);
+      if (!emptied.any((r) => r.manhattanDistance(p) <= sight)) {
+        return seenBefore.contains(hit?[e] ?? e);
+      }
       return ref._eyeGrid.anyWithin(p, sight, except: empty) ||
           ref._farEyes.any((f) => f.$1.manhattanDistance(p) <= sight + f.$2);
     }
@@ -699,11 +716,13 @@ class AiView {
     if (radius > _sight) return List.unmodifiable(_threatsNear(radius));
     final key = (me, radius);
     final last = _lastThreats[key];
-    if (last != null &&
-        identical(last.$1, enemyUnits) &&
-        identical(last.$2, myBuildings) &&
-        identical(last.$3, _myWorkers)) {
-      return last.$4;
+    if (last != null && identical(last.$2, myBuildings) && identical(last.$3, _myWorkers)) {
+      if (identical(last.$1, enemyUnits)) return last.$4;
+      final kept = _threatsAfterHits(last.$1, last.$4);
+      if (kept != null) {
+        _lastThreats[key] = (enemyUnits, myBuildings, _myWorkers, kept);
+        return kept;
+      }
     }
     final threats = List<Unit>.unmodifiable(_threatsNear(radius));
     _lastThreats[key] = (enemyUnits, myBuildings, _myWorkers, threats);
@@ -712,6 +731,26 @@ class AiView {
 
   static final Map<(String, int), (List<Unit>, List<Building>, List<Unit>, List<Unit>)>
       _lastThreats = {};
+
+  /// The threats of [before] carried over to the enemy units of this view,
+  /// when those only replace a few units by units on the same tile that fight
+  /// as much as before (a hit): the threats depend on tiles and on fighting
+  /// only, so the same entries come out in the same order, each now the unit
+  /// that replaced it. Null when the lists differ in any other way.
+  List<Unit>? _threatsAfterHits(List<Unit> before, List<Unit> threats) {
+    final now = enemyUnits;
+    if (before.length != now.length) return null;
+    final replaced = Map<Unit, Unit>.identity();
+    for (var i = 0; i < now.length; i++) {
+      final a = before[i], b = now[i];
+      if (identical(a, b)) continue;
+      if (replaced.length >= 8 || a.position != b.position || a.isCombatUnit != b.isCombatUnit) {
+        return null;
+      }
+      replaced[a] = b;
+    }
+    return List<Unit>.unmodifiable([for (final t in threats) replaced[t] ?? t]);
+  }
 
   /// My units that do not fight, in list order.
   late final List<Unit> _myWorkers =
