@@ -119,3 +119,9 @@ Promotion, by the user's decision: the improved logic is a level of its own,
 `mediumEnhanced` ('Medium (enhanced)', offered to the player). `medium` stays exactly as it was,
 so training and the simulation opponents (built on it in neural/episode.dart) are unaffected.
 `mediumNext` is the next development version; for now it plays exactly like mediumEnhanced.
+
+Against Easy and Very easy (2 players, seeds 1-5, near and medium distance, both seats, 400
+rounds, 20 games each): new Medium beats Easy 20/20 and Very easy 20/20 (average game length 128
+and 120 rounds); old Medium beats Easy 18/20 (2 undecided, one with Easy ahead) and Very easy
+20/20 (124 and 117 rounds). No regression.
+
