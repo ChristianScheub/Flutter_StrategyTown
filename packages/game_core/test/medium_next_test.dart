@@ -64,6 +64,9 @@ void main() {
     expect(AiDifficulty.byName('mediumEnhanced'), AiDifficulty.mediumEnhanced);
     expect(AiDifficulty.byName('mediumNext'), AiDifficulty.mediumNext);
     expect(AiDifficulty.mediumNext.profile.advanced, isTrue);
+    expect(AiDifficulty.mediumNext.profile.next, isTrue);
+    expect(AiDifficulty.mediumEnhanced.profile.next, isFalse);
+    expect(AiDifficulty.of(AiDifficulty.mediumNext.profile), AiDifficulty.mediumNext);
     expect(AiDifficulty.mediumNext.available, isFalse);
   });
 

@@ -83,6 +83,9 @@ class AiPlan {
   /// The player plays with the improved logic (see [AiProfile.advanced]).
   final bool advanced;
 
+  /// The player also plays the parts in development (see [AiProfile.next]).
+  final bool next;
+
   /// The army is strong enough to attack [targetOwner] (whatever the phase).
   final bool attackReady;
 
@@ -111,6 +114,7 @@ class AiPlan {
     required this.wantsExpansion,
     required this.breachId,
     this.advanced = false,
+    this.next = false,
     this.attackReady = false,
     this.campaignTarget,
   });
@@ -287,6 +291,7 @@ class AiPlan {
       wantsExpansion: wantsExpansion,
       breachId: breach?.id,
       advanced: profile.advanced,
+      next: profile.next,
       attackReady: attackReady,
       campaignTarget: campaign,
     );
