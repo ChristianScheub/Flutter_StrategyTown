@@ -145,9 +145,20 @@ class AiView {
     final parts = _partsOf[items] ??= {};
     final known = parts[key];
     if (known != null) return known as List<T>;
-    final part = _partAfter(items, key, test) ?? List<T>.unmodifiable(items.where(test));
+    final part = _partAfter(items, key, test) ?? _filtered(items, test);
     _lastPart[(T, key)] = (items, part);
     return parts[key] = part;
+  }
+
+  /// The entries of [items] that pass [test], in order, read-only (a plain
+  /// loop: an iterator chain cost more than the tests).
+  static List<T> _filtered<T>(List<T> items, bool Function(T) test) {
+    final out = <T>[];
+    for (var i = 0; i < items.length; i++) {
+      final e = items[i];
+      if (test(e)) out.add(e);
+    }
+    return List<T>.unmodifiable(out);
   }
 
   /// The list each part (by kind of entry and key) was last filtered from,
