@@ -599,3 +599,7 @@ k24 (holdLead6 + siegeTower, against the NEW enhanced = old k22), 132 games, 100
 
 ## Promotion 2 (k24 into Medium enhanced)
 k24 + k24b: 246 games, h2h 154:91 = 63% (k24 67%, k24b with fresh seeds 58%), wins 104:68. Regression: 48/48 against easy and veryEasy (as before). Ablation (96 2p games each): siegeTower off -> 51% (the gain is gone), holdLead6 off -> 61% (neutral). Taken over as measured: siegeTower under `advanced`, landHoldRatio 0.6. Control game identical to the measured mediumNext, determinism check unchanged, 262 tests green.
+
+## After promotion 2 (main contains siege towers as Medium enhanced)
+21. siegeCrew (next): two siege architects instead of one, up to five siege towers per siege, and architects are trained during the attack too (+2 while at war). Test included.
+k25 (siegeCrew against the new enhanced, 228 games, 1000 rounds, twice the seeds of k24): h2h 117:109 = 52%. Not enough; stays switched on only under next until something better replaces it. Far-distance games are never decided (24/24 without a winner, 16-36 cities each). Census of a far and a medium game is running to see why no city falls.
