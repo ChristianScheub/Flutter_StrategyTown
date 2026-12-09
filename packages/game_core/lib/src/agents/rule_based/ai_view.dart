@@ -149,9 +149,20 @@ class AiView {
   late final List<Building> myBuildings =
       _part(state.buildings, 'mine\n$me', (Building b) => b.ownerID == me);
   late final List<Unit> enemyUnits =
-      _part(state.units, _enemyKey, (Unit u) => opponents.contains(u.ownerID));
+      _part(state.units, _enemyKey, (Unit u) => _isOpponent(u.ownerID));
   late final List<Building> enemyBuildings =
-      _part(state.buildings, _enemyKey, (Building b) => opponents.contains(b.ownerID));
+      _part(state.buildings, _enemyKey, (Building b) => _isOpponent(b.ownerID));
+
+  /// Whether [owner] is in [opponents], the answer for the last owner asked
+  /// kept (lists hold the entries of one owner after another).
+  bool _isOpponent(String owner) {
+    if (owner == _askedOwner) return _askedIsOpponent;
+    _askedOwner = owner;
+    return _askedIsOpponent = opponents.contains(owner);
+  }
+
+  String? _askedOwner;
+  bool _askedIsOpponent = false;
 
   late final String _enemyKey = identical(_lastOpponents?.opponents, opponents)
       ? _lastOpponents!.key
