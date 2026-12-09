@@ -788,19 +788,8 @@ class AiView {
   /// or the target itself). Towers that cover the firing positions around
   /// [near] bleed the army for the whole breach; the others only for the last
   /// dash to the target. 0 when no tower is known.
-  int siegeNeed(Position near, {bool byShots = false}) {
+  int siegeNeed(Position near) {
     if (knownEnemyTowers.isEmpty) return 0;
-    if (byShots) {
-      // Improved logic: only the towers that reach the way in count, each by
-      // the units its shots take while the army crosses its reach.
-      var need = 0;
-      for (final t in knownEnemyTowers) {
-        if (t.position.manhattanDistance(near) <= _rangeOf(t) + 2) {
-          need += siegeShotWeight * (1 + (t.level - 1) ~/ 7) + 2;
-        }
-      }
-      return need == 0 ? 0 : 20 + need;
-    }
     var need = 20.0;
     for (final t in knownEnemyTowers) {
       final weight = 3 + t.level ~/ 3;
@@ -809,10 +798,6 @@ class AiView {
     }
     return need.round();
   }
-
-  /// Units a siege budgets per shot of a covering tower (the rounds of fire
-  /// while the army crosses its reach).
-  static const siegeShotWeight = 3;
 
   /// How far [tower] shoots (its owner's research included).
   int towerRangeOf(Building tower) => _rangeOf(tower);
