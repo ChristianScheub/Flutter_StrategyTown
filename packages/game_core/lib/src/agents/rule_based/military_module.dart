@@ -4,13 +4,16 @@ import '../../models/buildings/wall.dart';
 import '../../models/combat/combat_system.dart';
 import '../../models/map/position.dart';
 import '../../models/units/unit.dart';
+import '../../rules/combat_rules.dart';
 import '../../rules/path_finder.dart';
 import '../agent_session.dart';
 import 'ai_memory.dart';
 import 'ai_plan.dart';
+import 'ai_profile.dart';
 import 'ai_view.dart';
 import 'front_builder.dart';
 import 'map_scan.dart';
+import 'tactics.dart';
 
 /// Army, commanders (barracks) and architects (towers): defend, attack or
 /// hold depending on the phase.
@@ -30,6 +33,11 @@ class MilitaryModule {
       ...view.navy,
       if (plan.phase == AiPhase.defend) ...view.unitsOf(UnitType.commander),
     ].map((u) => u.id).where((id) => !mem.drafted.contains(id)).toList();
+    if (plan.advanced && AiExperiment.on('library')) _guardLibrary(view, ids);
+    if (plan.advanced && AiExperiment.on('allocate') && (plan.phase == AiPhase.defend || plan.phase == AiPhase.attack)) {
+      _allocate(view, ids);
+      return;
+    }
     switch (plan.phase) {
       case AiPhase.defend:
         for (final id in ids) {
@@ -45,6 +53,153 @@ class MilitaryModule {
           _hold(id);
         }
     }
+  }
+
+  /// Improved logic: the library holds every technology (losing it loses all
+  /// research), so at war a few land fighters stay on and next to it. They
+  /// strike whatever comes into reach but never leave it. They are taken out
+  /// of [ids].
+  void _guardLibrary(AiView view, List<String> ids) {
+    if (view.opponents.isEmpty) return;
+    final library = view.myBuildings.where((b) => b.type == BuildingType.library).firstOrNull;
+    if (library == null) return;
+    final home = library.position;
+    final byId = {for (final u in view.myUnits) u.id: u};
+    final candidates = [
+      for (final id in ids)
+        if (byId[id] case final u? when !u.isNaval && !u.isAir && u.type != UnitType.commander) u,
+    ]..sort((a, b) => a.position.manhattanDistance(home).compareTo(b.position.manhattanDistance(home)));
+    final guards = candidates.take(libraryGuards).toList();
+    if (guards.isEmpty) return;
+    for (final g in guards) {
+      ids.remove(g.id);
+      var unit = _unit(g.id);
+      if (unit == null || !unit.canAct) continue;
+      if (unit.position.manhattanDistance(home) > 1) {
+        // Walk back; onto the library tile if free (a unit on it blocks a capture).
+        final occupied = s.state.units.any((u) => u.position == home);
+        final path = occupied ? null : PathFinder.path(s.state, unit, home);
+        var moved = false;
+        if (path != null && path.isNotEmpty && unit.actionsLeft > 0) {
+          moved = s.move(unit.id, path[(path.length < unit.actionsLeft ? path.length : unit.actionsLeft) - 1]);
+        }
+        if (!moved) {
+          final step = MapScan(s.state).stepToward(unit, home, reserve: 0);
+          if (step != null && step != unit.position) s.move(unit.id, step);
+        }
+        unit = _unit(g.id);
+        if (unit == null || !unit.canAct) continue;
+      }
+      // Strike from where it stands.
+      final t = _tac;
+      Unit? best;
+      var bestValue = 0.0;
+      for (final e in AiView(s.state, s.playerId).enemyUnits) {
+        if (!CombatRules.canAttack(s.state, unit, e.position)) continue;
+        final value = t == null ? 1.0 : t.attackValue(unit, e);
+        if (value > bestValue) {
+          bestValue = value;
+          best = e;
+        }
+      }
+      if (best != null) s.attack(unit.id, best.position);
+    }
+  }
+
+  /// How many fighters guard the library at war ('guard3' off: one, on the
+  /// library itself; 'libraryGuard' off: none).
+  static int get libraryGuards => !AiExperiment.on('libraryGuard') ? 0 : AiExperiment.on('guard3') ? 3 : 1;
+
+  /// Defenders against the threat at home and the rest for the campaign
+  /// (improved logic). Only as many units as the local threat needs defend,
+  /// nearest first: a big army is not pinned down at home by a few raiders,
+  /// and an attack does not leave the cities bare.
+  void _allocate(AiView view, List<String> ids) {
+    final threats = view.threatsNear(radius: 7);
+    final byId = {for (final u in view.myUnits) u.id: u};
+    final units = [for (final id in ids) if (byId[id] != null) byId[id]!];
+    final defenders = <String>{};
+    if (threats.isNotEmpty) {
+      final need = 1.6 * threats.fold(0.0, (a, u) => a + AiView.strengthOf(u));
+      int distToThreat(Unit u) =>
+          threats.fold(1 << 30, (best, t) => t.position.manhattanDistance(u.position) < best ? t.position.manhattanDistance(u.position) : best);
+      final sorted = [...units]..sort((a, b) => distToThreat(a).compareTo(distToThreat(b)));
+      var have = 0.0;
+      for (final u in sorted) {
+        if (have >= need && u.type != UnitType.commander) continue;
+        defenders.add(u.id);
+        have += AiView.strengthOf(u);
+      }
+    }
+    final campaign = plan.phase == AiPhase.attack || plan.attackReady;
+    for (final u in units) {
+      if (defenders.contains(u.id)) _defend(u.id);
+    }
+    for (final u in units) {
+      if (defenders.contains(u.id) || u.type == UnitType.commander) continue;
+      // Without a campaign the rest defends as well: whoever can strike first should.
+      campaign ? _attack(u.id) : _defend(u.id);
+    }
+    _evadeAll(ids);
+  }
+
+  /// Improved logic: when no enemy moves before my next turn, a unit that
+  /// could not strike closes in on the nearest enemy fighter (out of tower
+  /// reach), so that it strikes first next turn. True if it moved.
+  bool _charge(Unit unit, AiView v) {
+    final t = _tac;
+    if (t == null || !AiExperiment.on('charge') || !t.enemiesWait) return false;
+    Unit? nearest;
+    var best = 11;
+    for (final e in t.enemies) {
+      if (!CombatSystem.canHit(unit, e)) continue;
+      final d = e.position.manhattanDistance(unit.position);
+      if (d < best) {
+        best = d;
+        nearest = e;
+      }
+    }
+    if (nearest == null) return false;
+    final range = unit.combatCapability?.attackRange ?? 1;
+    final step = MapScan(s.state, danger: v.inTowerRange).stepToAttack(unit, nearest.position, range);
+    return step != null && step != unit.position && s.move(unit.id, step);
+  }
+
+  /// Units that did not strike and stand where the enemy could crush them
+  /// next turn step out of its reach (see [Tactics.evade]).
+  void _evadeAll(List<String> ids) {
+    if (!AiExperiment.on('evade')) return;
+    final view = AiView(s.state, s.playerId);
+    for (final id in ids) {
+      final unit = _unit(id);
+      if (unit == null || !unit.canAct || unit.isNaval) continue;
+      final t = _tac;
+      if (t == null) return;
+      final step = t.evade(unit, view.nearestCity(unit.position)?.position);
+      if (step != null) s.move(unit.id, step);
+    }
+  }
+
+  Tactics? _tactics;
+  int _tacticsUnits = -1;
+
+  /// The battlefield arithmetic of the improved logic, rebuilt when units
+  /// died or appeared since it was made (null for the other levels).
+  Tactics? get _tac {
+    if (!plan.advanced) return null;
+    if (_tactics == null || _tacticsUnits != s.state.units.length) {
+      _tactics = Tactics(s.state, s.playerId);
+      _tacticsUnits = s.state.units.length;
+    }
+    return _tactics;
+  }
+
+  /// The improved logic does not walk single units into the reach of a
+  /// stronger enemy group (see [Tactics.safeAdvance]).
+  Position? _guard(Unit unit, Position? step, Position goal) {
+    final t = _tac;
+    if (t == null || step == null || !AiExperiment.on('guard')) return step;
+    return t.safeAdvance(unit, step, goal);
   }
 
   /// A view is worked out from the state alone, so the last one is used
@@ -77,6 +232,13 @@ class MilitaryModule {
     if (_retreatIfWeak(unit, v)) return;
     final threats = v.threatsNear().where((e) => CombatSystem.canHit(unit, e)).toList();
     if (_engage(unit, threats, const [])) return;
+    // Improved logic: a strike costs nothing in return, so whoever is in
+    // reach is hit, near my cities or not (and an enemy building taken).
+    if (plan.advanced &&
+        AiExperiment.on('strikeAll') &&
+        _engage(unit, v.enemyUnits, [for (final b in v.enemyBuildings) if (b is! Wall) b])) {
+      return;
+    }
     // Standing opposite a weaker army: shoot at whatever is in reach.
     final others = v.visibleEnemyUnits.where((u) => u.isCombatUnit).toList();
     if (others.isNotEmpty &&
@@ -84,9 +246,11 @@ class MilitaryModule {
         _engage(unit, others, const [])) {
       return;
     }
+    if (_charge(unit, v)) return;
     if (threats.isNotEmpty) {
-      final step = MapScan(s.state).stepToward(unit, threats.first.position, reserve: 0);
-      if (step != null) s.move(unit.id, step);
+      final step = _guard(unit, MapScan(s.state).stepToward(unit, threats.first.position, reserve: 0),
+          threats.first.position);
+      if (step != null && step != unit.position) s.move(unit.id, step);
     }
   }
 
@@ -124,7 +288,12 @@ class MilitaryModule {
     // Already inside tower reach with too small an army: pull back first.
     if (plan.avoidTowers && _leaveTowerRange(unit, v)) return;
     final owner = plan.targetOwner;
-    final target = owner == null ? null : v.attackTargetOf(owner, unit.position);
+    final campaign = plan.campaignTarget;
+    final target = owner == null
+        ? null
+        : (campaign != null && v.enemyBuildings.any((b) => b.position == campaign && b.ownerID == owner))
+            ? campaign
+            : v.attackTargetOf(owner, unit.position);
     // With a wall in the way the whole army works on one breach instead of
     // chipping at random walls.
     final breach = plan.breachId == null
@@ -142,8 +311,8 @@ class MilitaryModule {
       final range = (onlyBuilding && breach == null)
           ? 0
           : (unit.combatCapability?.attackRange ?? 1);
-      final step = scan.stepToAttack(unit, goal, range);
-      if (step != null) s.move(unit.id, step);
+      final step = _guard(unit, scan.stepToAttack(unit, goal, range), goal);
+      if (step != null && step != unit.position) s.move(unit.id, step);
     }
   }
 
@@ -155,6 +324,7 @@ class MilitaryModule {
     if (plan.avoidTowers && _leaveTowerRange(unit, v)) return;
     final intruders = v.threatsNear(radius: 6);
     if (_engage(unit, intruders, const [])) return;
+    if (plan.advanced && AiExperiment.on('strikeAll') && _engage(unit, v.enemyUnits, const [])) return;
     _stayNearCity(unit, v);
   }
 
@@ -179,12 +349,15 @@ class MilitaryModule {
 
     Position? bestTarget;
     var bestScore = -1e9;
+    final tac = _tac;
     for (final e in enemyUnits) {
       if (!CombatSystem.canHit(unit, e)) continue; // e.g. aircraft
       final d = unit.position.manhattanDistance(e.position);
       if (d > reach) continue;
-      var score = 10.0 - (e.combatCapability?.currentHealth ?? 0) / 10;
-      if (e.combatCapability == null) score += 5;
+      var score = tac != null
+          ? tac.attackValue(unit, e)
+          : 10.0 - (e.combatCapability?.currentHealth ?? 0) / 10;
+      if (tac == null && e.combatCapability == null) score += 5;
       score -= d * 0.1;
       if (score > bestScore) {
         bestScore = score;
@@ -205,7 +378,9 @@ class MilitaryModule {
     }
     if (bestTarget == null) return false;
 
-    final stand = scan.tileToAttackFrom(unit, bestTarget, cap.attackRange);
+    final stand = tac != null && cap.attackRange > 1 && AiExperiment.on('kite')
+        ? tac.standFor(unit, bestTarget, cap.attackRange, danger: scan.danger)
+        : scan.tileToAttackFrom(unit, bestTarget, cap.attackRange);
     if (stand == null) return false;
     if (stand != unit.position && !s.move(unit.id, stand)) return false;
     return s.attack(unit.id, bestTarget);

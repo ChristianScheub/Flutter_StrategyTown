@@ -1,37 +1,134 @@
-# Status: further AI speed-ups (branch claude/hopeful-darwin-dp9don)
+# medium-quality: status
 
-## Rules
-- Results stay byte-identical: tool/determinism_check.dart against main, 15 extra games,
-  Hard-level games, the CI guard's game sets (tool/speedup_check.sh), `dart test`.
-- A `perf:` pull request with the label `speedup` is opened once the branch is clearly
-  faster than the current main.
+Stage: library changes give the first clear lead; validating (2p wide, then 3p/4p, then Easy/Very easy).
 
-## Merged
-- #22: about 25 % less AI time.
-- #25: about 40-47 % less AI time.
+Committed:
+- `mediumNext` level (not offered in the UI): Medium plus the `AiProfile.advanced` flag, so new and
+  old Medium can play each other in one tournament. Behind the flag nothing differs yet.
+- `tool/ai_duel.dart`: one game with a timeline (diplomacy changes, city captures, eliminations,
+  per-player army, kills and losses to units / towers).
 
-## On this branch (against main c5c8b18d)
-1. Combat: the unit lists of an attack and a hit copied once.
-2. UnitSpecs by index; path contexts keep the kind of their unit.
-3. PathFinder: what-if worlds (one wall more) reuse the context of the real world.
-4. AiView: sort keys of the front and economy cities worked out once per sort.
-5. CombatRules: blocking unit look-up as a plain loop; fighter owners carried over.
-6. FrontBuilder: way lengths of what-if walls kept while the world is the same.
-7. GameState: owners of a city or settler kept per list for the homeless check.
-8. AiView: threats and enemies in sight carried over after hits.
-9. DiplomacyModule: strengths summed once per unit list.
-10. HealingRules: rates per owner, only for hurt units.
-11. GameRng: ids written from a hex table (same ids).
-12. Unit lists note the entries a move or a hit replaced: the kept answers for the last
-    list only look at those entries.
+Baseline observations (Medium self-play, 4 games, 2/3/4 players):
+- Armies grow to 200-300 land units; wars turn into long stand-offs (2-player far game still
+  undecided at turn 200 with ~270 soldiers each).
+- Combat has no counter-attack, so first strike decides. The army walks toward its target each turn
+  and units arrive one by one inside enemy reach without striking (suspected main tactical weakness).
+- 4-player diplomacy is incoherent at times (allied with A while A's enemy holds a pact with me).
 
-## Measurements (AOT, main and branch side by side)
-| run | main | branch |
-|---|---|---|
-| guard set a (seeds 21,33,64; 2/3/4 players; 250 rounds; medium; with Hard) | 146.2 s | 93.1 s (-36 %) |
-| guard set b (seeds 5,13; 3/4 players; 300 rounds; far; with Hard) | 101.0 s | 56.9 s (-44 %) |
-| quick (seeds 64,21; 4 players; 250 rounds) | 47.1 s | 29.2 s (-38 %) |
+Changes behind the flag so far (`tactics.dart`, `military_module.dart`):
+- battlefield arithmetic (damage by the rules' formula, expected damage on a tile next enemy turn)
+- kill-first target choice, ranged units fire from the tile with the least return fire
+- safe advance: no walking into reach of a stronger group without striking; strike when locally 1.5x
+- force allocation: only as many defenders as the local threat needs, the rest keeps the campaign
+- evade: units that did not strike and stand in a lethal spot step out of reach
 
-## Next
-Attack moves (step to attack, path searches), training wish list, economy turns, the
-plan's threat model, the breach search.
+Tournament tables (new vs old Medium, 2 players, near+medium, seat-swapped):
+- v1 (safe advance + kill-first only): 1 won, 5 lost of 6 finished -> worse, stopped.
+  Diagnosis: non-striking units left standing inside enemy reach; defenders only held.
+- v4 (all of the above): running.
+
+- v7 (tactics + campaign target + local defence, 2 players near/medium, 11 of 16 games before stopping):
+  mediumNext 2 won, old Medium 2 won, 7 draws at 400 rounds -> not better yet; draws dominate.
+
+Findings from long timelines (tool/ai_duel.dart, fixed: the event log is bounded, so stats after
+round ~200 were wrong before):
+- 2-player wars are a meat grinder: 1500-2500 units lost per side over 300 rounds, cities change
+  hands back and forth, kill ratio near 1:1. Both sides train at most 10 units per round (the AI's
+  own limit) and lose ~8 per round, so neither breaks through.
+- Stalemate rule: after 80 rounds of war a peace offer is made and accepted, war follows 2-3
+  rounds later (cycle).
+- Seed 7 (3 players): one start is an emergency position in the map corner, reachable only over
+  water/air; that game cannot be decided by land. Map/start problem, not AI: excluded from tuning.
+- Resources grow to billions late; the market only matters early.
+
+Human-seat play (tool/play.dart, two test games by a scripted human player, seed 5): both old and
+new Medium won (round 58 / 68). The players noted: the AI keeps a large stacked army with archers in
+front, strikes first, captures empty cities; little army in the first 40 rounds.
+
+Key rule found: a player without a library loses ALL research (ResearchRules.advance). Old Medium
+neither protects its own library nor goes for the enemy's. Changes behind the flag:
+- 3 land fighters guard the own library at war; 2 towers next to it.
+- the campaign target prefers the enemy library (25 tiles bonus): taking it wipes the rival's research.
+- the architect walks to its research project while saving up (library ~round 20 instead of ~36,
+  first university ~31 instead of none by 60 in seed 3, seat 2).
+- after a peace that ended a war, no new war for 30 rounds unless 1.5x stronger (no war/peace cycling).
+- the brief extra training pace at war (20/round) was removed again: the 10/round pace stays as is.
+
+- v13 (library guard + target + towers, 2p near, 8 games before it was stopped for newer changes):
+  mediumNext 7 won, old Medium 1 won, 0 draws.
+- v15 (all of the above, 2p near+medium seeds 1-5, 400 rounds, 20 games):
+  near: mediumNext 8 won, old Medium 1 won, 1 undecided (mediumNext ahead).
+  medium distance: mediumNext 1 won, 9 undecided (ahead 5:5 by cities/army) -> stalemate at the army cap.
+- Library protection variants (near, 10 games each vs old Medium):
+  v16a 3 guards + 2 towers, no walls: 8 won / 1 lost / 1 undecided;
+  v16b 1 guard + wall ring + towers: 5 / 2 / 3;  v16c no guard, walls + towers: 5 / 3 / 2.
+  -> keep the 3 guards (under 1% of a late army). Walls are checked again (v20 vs v20_nowalls)
+  now that the surplus raises them.
+- Further changes from reading the modules: towers and walls are upgraded past the old level cap
+  with surplus (tower damage +30%/level, 2nd/3rd shot at 8/15; wall health +20%/level for +15%
+  cost); a tower beside every farm/lumber camp/mine from level 8; up to 5 architects; up to 16
+  founded cities (old cap 10); a campaign reckons with at least 70% of the rival's known defence.
+- Against the erratic opponent (Medium logic without handicap plus random wars/offers/raids/sloppy
+  moves), 2 players, first 16 games each: old Medium 13 won 0 lost; mediumNext 12 won 2 lost (both
+  seed 1). Single-game ablations of that loss flip either way (chaotic): needs the full set.
+- Medium distance timeline (seed 2): mediumNext attacks into many towers with an even army and
+  trades badly (480 kills vs 788 losses). Suspect: readiness judged on local defence only. Ablation
+  v17 (medium distance: base / no localDefence / no campaign) queued.
+- v17 result (medium distance, seeds 1-5, both seats, 10 games each, with defenceFloor, library
+  walls/towers, rich towers/walls, tower at high-level farms/camps/mines):
+  base: 3 won, 7 undecided (all 7 ahead), 0 lost. no localDefence: 2 won, 8 ahead. no campaign:
+  2 won, 7 ahead, 1 behind. Before (v15) it was 1 won and 5:5 ahead. Keep the base.
+- Long games (up to 1000 rounds, v20 = branch head), new vs old Medium:
+  2 players, seeds 1-4, near and medium distance, both seats (16 games): new Medium won 13,
+  3 undecided at round 1000 (new ahead in all 3), lost 0. Games end around round 120-670.
+  3 players, new vs two old Medium, seeds 1-2 near, all seats (6 games): new Medium won all 6,
+  3 of them as a shared alliance win with one old Medium; old Medium never won alone.
+- 3 players new / old / simulation opponent (seeds 1-4 near, 400 rounds, seats rotated, 12 games
+  each; a shared alliance win counts for both):
+  turtle: new 7, old 4, turtle 1. rusher: new 9, old 7, rusher 0.
+  erratic: new 8, old 6, erratic 1. erraticRich: new 6, old 1, erraticRich 4.
+  Games a Medium did not win (beaten or eliminated), of 12 each: turtle new 0 / old 3,
+  rusher 2 / 3, erratic 1 / 2, erraticRich 1 / 6. Three of erraticRich's four wins were shared
+  with new Medium as its ally. New Medium's four losses are all in the first seat (seeds 3 and 4).
+- Library walls (v20 vs v20 without library/rich walls, seeds 1-6 near, 12 games each): 7 won,
+  4 ahead, 1 behind vs 8 won, 3 ahead, 1 lost. No measurable difference; walls stay (cheap,
+  and they help against a human who goes for the library).
+
+Merged origin/main (speed-ups) into the branch; determinism_check gives identical checksums for
+medium/easy/veryEasy on main and on the branch; dart test green.
+
+Tournament summaries now also count undecided games by who is ahead (cities, then army) at the end.
+
+Push to GitHub worked after the GitHub App was installed.
+
+Environment: 4 cores; one 2-player game ~1.5 min (AOT), 3-4 players several minutes.
+
+Next: threat-aware advance and kill-first target choice in the army (behind the flag), then
+tournaments new vs old Medium.
+
+Largest setting (9 players, far start, up to 1000 rounds; one of each: new Medium, old Medium,
+easy, veryEasy, mediumRich, erratic, erraticRich, turtle, rusher; 4 games, seat order reversed in
+two). No game ended with a winner. End state, cities/army:
+- seed 1: new 45/504 (most cities), mediumRich 41/364, old 10/427.
+- seed 2: rusher 33/624, turtle 24, erratic 22, erraticRich 16, new 16/469, mediumRich 12; old out.
+- seed 3: new 39/543 (most cities), rusher 17, turtle 16, old 14/454.
+- seed 4: new 53/371 (most cities), erraticRich 33/584, old 13/459.
+New Medium leads in three of four; old Medium never leads and is eliminated once.
+
+Promotion, by the user's decision: the improved logic is a level of its own,
+`mediumEnhanced` ('Medium (enhanced)', offered to the player). `medium` stays exactly as it was,
+so training and the simulation opponents (built on it in neural/episode.dart) are unaffected.
+`mediumNext` is the next development version; for now it plays exactly like mediumEnhanced.
+
+Against Easy and Very easy (2 players, seeds 1-5, near and medium distance, both seats, 400
+rounds, 20 games each): new Medium beats Easy 20/20 and Very easy 20/20 (average game length 128
+and 120 rounds); old Medium beats Easy 18/20 (2 undecided, one with Easy ahead) and Very easy
+20/20 (124 and 117 rounds). No regression.
+
+4 players, two new vs two old Medium (seeds 1-3 near, 4 seat patterns each, 400 rounds, 12 games):
+10 undecided at round 400, new Medium the strongest player in all 10; 2 shared alliance wins at
+round 52 (seed 3, one new and one old Medium together each time). Average end state per player:
+new 13.9 cities / 270 army, old 8.4 / 245; each eliminated twice (seed 3, second seat).
+3 players new / old / mediumRich (seeds 1-4 near, rotated, 12 games): new 6 wins, mediumRich 5,
+old 0; new Medium never failed to win, old Medium failed in 6.
+

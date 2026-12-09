@@ -72,6 +72,9 @@ void main(List<String> args) {
   final allTech = args.contains('--alltech');
   final quiet = args.contains('--quiet');
   final censusEvery = int.parse(opt('census', '0'));
+  // Parts of the improved logic to switch off (see AiExperiment).
+  final off = opt('off', '');
+  if (off.isNotEmpty) AiExperiment.off.addAll(off.split(','));
 
   // slot (0-based) -> handicap
   final handicaps = <int, AiHandicap>{};
@@ -209,6 +212,13 @@ void main(List<String> args) {
     for (var i = 0; i < ids.length; i++) {
       techSum[i] += end.researchOf(ids[i]).completed.length;
     }
+    // Who stands better at the end (to tell undecided games apart): cities
+    // and land/sea army per slot.
+    print('end state: ${[
+      for (var i = 0; i < ids.length; i++)
+        '#${i + 1}=${end.buildings.where((b) => b.ownerID == ids[i] && b.type == BuildingType.cityCenter).length}c/'
+            '${end.units.where((u) => u.ownerID == ids[i] && u.isCombatUnit && !u.isAir).length}a'
+    ].join(' ')}');
     int count(String word) => GameEventLog.entries.where((e) => e.toLowerCase().contains(word)).length;
     final dis = count('disembark');
     final emb = count('embark') - dis;

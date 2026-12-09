@@ -9,6 +9,7 @@ import '../../rules/upkeep_rules.dart';
 import '../agent_session.dart';
 import 'ai_memory.dart';
 import 'ai_plan.dart';
+import 'ai_profile.dart';
 import 'ai_threat.dart';
 import 'ai_view.dart';
 
@@ -119,8 +120,13 @@ class TrainingModule {
 
   /// One architect; a player that plays strategically (Medium) keeps one more
   /// for every three cities (at most three), to build towers beside the research.
-  int _architectsWanted(AiView v) =>
-      plan.doctrines ? (1 + v.myCities.length ~/ 3).clamp(1, 3) : 1;
+  /// The improved logic has more to build (towers and walls by the library,
+  /// more universities): two more, at most five.
+  int _architectsWanted(AiView v) => !plan.doctrines
+      ? 1
+      : plan.advanced && AiExperiment.on('architects')
+          ? (2 + v.myCities.length ~/ 3).clamp(2, 5)
+          : (1 + v.myCities.length ~/ 3).clamp(1, 3);
 
   int _need(int n) => n < 0 ? 0 : (n > 2 ? 2 : n);
 

@@ -109,6 +109,7 @@ class DiplomacyModule {
         return mine < 1.1 * theirs;
       case ProposalKind.pact:
         if (!_full || _traitor(other) || !mem.knobs.likesPacts) return false;
+        if (_fightsMyAlly(other)) return false;
         // A pact would only keep me from winning.
         if (_wantsWarWith(other)) return false;
         // Not with the one it is about to attack (checked in _declareWar), and
@@ -167,7 +168,7 @@ class DiplomacyModule {
     // no pact yet and I am busy at war elsewhere or wary.
     if (hasPact || openOffers >= 2) return;
     final busy = _warWith(me).isNotEmpty;
-    for (final id in others.where((id) => mem.knobs.offersPacts && !_wantsWarWith(id))) {
+    for (final id in others.where((id) => mem.knobs.offersPacts && !_wantsWarWith(id) && !_fightsMyAlly(id))) {
       if (state.diplomacy.status(me, id) != DiplomaticStatus.peace) continue;
       final strong = _strengthOf(id) >= 0.8 * _mine;
       if (!(busy || strong) || !strong && !busy) continue;
@@ -219,10 +220,60 @@ class DiplomacyModule {
     final atWar = _warWith(me);
     if (atWar.isNotEmpty) mem.lastWarTurn = s.state.turn;
     if (atWar.isNotEmpty && !(_smart && atWar.length < 2 && _mine > 3 * _otherMax())) return;
-    final target = _planTarget() ?? _targetFromBoredom();
+    // Improved logic: an ally's war comes before opening a new front.
+    final target = _allyWarTarget() ?? _planTarget() ?? _targetFromBoredom();
     if (target == null || atWar.contains(target)) return;
     if (_smart && s.state.diplomacy.alliesOf(me).contains(target)) return;
+    if (_inTruce(target)) return;
     s.issue(DeclareWar(me, target));
+  }
+
+  /// Improved logic: a peace that ended a war is kept for [truceRounds] to
+  /// build up (more army, towers, research) for one decisive campaign, instead
+  /// of declaring war again two rounds later. Broken early only when I am
+  /// clearly the stronger.
+  bool _inTruce(String target) {
+    if (!profile.advanced || !AiExperiment.on('truce')) return false;
+    final relation = s.state.diplomacy.relation(me, target);
+    if (relation.status != DiplomaticStatus.peace) return false;
+    if (mem.lastWarTurn == 0) return false; // never at war: no truce to keep
+    if (s.state.turn - relation.since >= truceRounds) return false;
+    return _mine < 1.5 * _strengthOf(target);
+  }
+
+  static const truceRounds = 30;
+
+  /// Improved logic: whether [id] is at war with one of my allies (then a
+  /// pact with it would tie my hands against my ally's enemy).
+  bool _fightsMyAlly(String id) {
+    if (!profile.advanced || !AiExperiment.on('allies')) return false;
+    final allies = s.state.diplomacy.alliesOf(me);
+    return allies.isNotEmpty && _warWith(id).any(allies.contains);
+  }
+
+  /// Improved logic: not at war myself, I join my allies' war against their
+  /// enemy (the strongest one they fight) when together we are clearly the
+  /// stronger: a common enemy is beaten faster than one by one.
+  String? _allyWarTarget() {
+    if (!profile.advanced || !AiExperiment.on('allies')) return null;
+    final allies = s.state.diplomacy.alliesOf(me);
+    if (allies.isEmpty) return null;
+    String? best;
+    var bestStrength = -1.0;
+    for (final ally in allies) {
+      for (final enemy in _warWith(ally)) {
+        if (enemy == me || allies.contains(enemy)) continue;
+        if (s.state.diplomacy.status(me, enemy) != DiplomaticStatus.peace || _inTruce(enemy)) continue;
+        final together = _mine + allies.map(_strengthOf).fold(0.0, (a, b) => a + b);
+        final theirs = _strengthOf(enemy);
+        if (together < 1.3 * theirs) continue;
+        if (theirs > bestStrength) {
+          bestStrength = theirs;
+          best = enemy;
+        }
+      }
+    }
+    return best;
   }
 
   /// The aim is to win: when nobody has fought for a long time, or only one
