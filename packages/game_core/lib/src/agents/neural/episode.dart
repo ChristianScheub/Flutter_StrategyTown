@@ -26,7 +26,8 @@ class Opponent {
   const Opponent(this.name, this.profile, [this.network]);
 
   /// A league opponent: the Hard player (Medium logic, no head start) steered by [network].
-  factory Opponent.net(String name, Mlp network) => Opponent(name, AiDifficulty.hard.profile, network);
+  factory Opponent.net(String name, Mlp network) =>
+      Opponent(name, AiDifficulty.hard.profile.copyWith(advanced: false), network);
 
   static final veryEasy = Opponent('veryEasy', AiDifficulty.veryEasy.profile);
   static final easy = Opponent('easy', AiDifficulty.easy.profile);
@@ -116,6 +117,8 @@ EpisodeResult playEpisode({
   int slot = 0,
   int maxTurns = 500,
   StartDistance distance = StartDistance.near,
+  // Test: the network's seat plays the improved logic (advanced) instead of the plain Medium logic.
+  bool hardAdvanced = false,
 }) {
   TurnOrchestrator.verbose = false;
   GameRng.seed(seed);
@@ -129,7 +132,7 @@ EpisodeResult playEpisode({
     var next = 0;
     for (final id in ids) {
       if (id == me) {
-        notifier.setAiPlayerProfile(id, AiDifficulty.hard.profile);
+        notifier.setAiPlayerProfile(id, AiDifficulty.hard.profile.copyWith(advanced: hardAdvanced));
       } else {
         final opponent = opponents[next++];
         final profile = opponent.profile;

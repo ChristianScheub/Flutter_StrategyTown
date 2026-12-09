@@ -50,7 +50,7 @@ Future<void> main(List<String> args) async {
     ];
     await evaluate(
         Mlp(layers, params.cast<double>()), int.parse(opt('games', '20')), evalOpponents, mixEval, turns, workers,
-        perGame: args.contains('--per-game'));
+        perGame: args.contains('--per-game'), hardAdvanced: args.contains('--hard-advanced'));
     exit(0);
   }
 
@@ -346,7 +346,7 @@ Future<List<double>> _evaluateAll(
 /// did: overall and by number of players. Won means it was the last one standing.
 Future<double> evaluate(
     Mlp net, int games, List<Opponent> levels, List<int> mix, int turns, int workers,
-    {bool perGame = false}) async {
+    {bool perGame = false, bool hardAdvanced = false}) async {
   final rng = Random(77001);
   final list = [for (var g = 0; g < games; g++) _sample(rng, levels, mix, 77000 + g)];
   final results = List<EpisodeResult?>.filled(games, null);
@@ -363,6 +363,7 @@ Future<double> evaluate(
             slot: game.slot,
             maxTurns: turns,
             distance: game.distance,
+            hardAdvanced: hardAdvanced,
           ));
     }
   }
