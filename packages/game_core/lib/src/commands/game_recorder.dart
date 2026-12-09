@@ -66,13 +66,10 @@ class GameRecorder {
   /// A number that says the same for two states with the same game in them
   /// (the map's cache of tiles, the camera and who is selected do not count).
   static int checksum(GameState state) {
-    final json = state.toJson()
-      ..remove('map')
-      ..remove('cameraPosition')
-      ..remove('currentPlayerId');
+    final text = jsonEncode(state.toJson(withMap: false, withView: false));
     var h = 0x811c9dc5;
-    for (final unit in jsonEncode(json).codeUnits) {
-      h = ((h ^ unit) * 0x01000193) & 0xffffffff;
+    for (var i = 0; i < text.length; i++) {
+      h = ((h ^ text.codeUnitAt(i)) * 0x01000193) & 0xffffffff;
     }
     return h;
   }

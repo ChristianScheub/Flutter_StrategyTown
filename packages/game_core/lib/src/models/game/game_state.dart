@@ -460,6 +460,21 @@ class GameState extends Equatable {
   /// per list; a list a command made by replacing a few units with units of
   /// the same ids (a move, a hit) has the same ids at the same places and
   /// takes the index over.
+  /// The places of the units with id [id] in [units], in list order: from the
+  /// index when every id is in the list once (always in a game), else by a
+  /// pass over the list.
+  static List<int> placesOf(List<Unit> units, String id) {
+    final index = _idIndex(units);
+    if (index.length == units.length) {
+      final at = index[id];
+      return at == null ? const [] : [at];
+    }
+    return [
+      for (var i = 0; i < units.length; i++)
+        if (units[i].id == id) i,
+    ];
+  }
+
   static Unit? unitById(List<Unit> units, String id) {
     final at = _idIndex(units)[id];
     return at == null ? null : units[at];
@@ -510,13 +525,33 @@ class GameState extends Equatable {
   /// (so a defeated human is not stuck in a game that keeps running).
   bool get isGameOver {
     if (turn < 2 || playerManager.playerCount < 2) return false;
-    final active = activePlayerIds;
-    if (active.length <= 1) return true;
+    // Asked after every command: the players still in are counted without
+    // building the list, and the alliance of the first one is kept per
+    // diplomacy (which is never changed).
+    final ids = playerManager.playerIds;
+    String? first;
+    var active = 0;
+    for (final id in ids) {
+      if (isEliminated(id)) continue;
+      active++;
+      first ??= id;
+    }
+    if (active <= 1) return true;
     // One alliance left: it wins together.
-    if (diplomacy.groupOf(active.first).containsAll(active)) return true;
+    final group = (_groups[diplomacy] ??= {})[first!] ??= diplomacy.groupOf(first);
+    var oneGroup = true;
+    for (final id in ids) {
+      if (!group.contains(id) && !isEliminated(id)) {
+        oneGroup = false;
+        break;
+      }
+    }
+    if (oneGroup) return true;
     final humans = playerManager.humanPlayers;
     return humans.isNotEmpty && humans.every((h) => isEliminated(h.id));
   }
+
+  static final Expando<Map<String, Set<String>>> _groups = Expando();
 
   /// The last player standing, or null while the game goes on (or on a draw).
   String? get winnerId {
@@ -775,16 +810,18 @@ class GameState extends Equatable {
   }
 
   // Serialization methods
-  Map<String, dynamic> toJson() {
+  /// [withMap] false leaves out the map, [withView] false the camera and who
+  /// is selected (a checksum of the game needs neither).
+  Map<String, dynamic> toJson({bool withMap = true, bool withView = true}) {
     return {
-      'map': map.toJson(),
+      if (withMap) 'map': map.toJson(),
       'units': units.map((unit) => unit.toJson()).toList(),
       'buildings': buildings.map((building) => building.toJson()).toList(),
       'resources': resources.toJson(),
-      'cameraPosition': cameraPosition.toJson(),
+      if (withView) 'cameraPosition': cameraPosition.toJson(),
       'turn': turn,
       'playerManager': playerManager.toJson(),
-      'currentPlayerId': currentPlayerId,
+      if (withView) 'currentPlayerId': currentPlayerId,
       'research': {for (final e in research.entries) e.key: e.value.toJson()},
       'cargo': {for (final e in cargo.entries) e.key: e.value},
       'mines': mines,

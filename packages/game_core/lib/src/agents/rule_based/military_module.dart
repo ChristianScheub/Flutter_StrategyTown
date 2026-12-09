@@ -318,7 +318,7 @@ class MilitaryModule {
     if (unit == null || !unit.canAct) return;
     final v = _view();
     if (_retreatIfWeak(unit, v)) return;
-    final threats = v.threatsNear().where((e) => CombatSystem.canHit(unit, e)).toList();
+    final threats = _hittable(v.threatsNear(), unit);
     if (_engage(unit, threats, const [])) return;
     // Improved logic: a strike costs nothing in return, so whoever is in
     // reach is hit, near my cities or not (and an enemy building taken).
@@ -328,9 +328,9 @@ class MilitaryModule {
       return;
     }
     // Standing opposite a weaker army: shoot at whatever is in reach.
-    final others = v.visibleEnemyUnits.where((u) => u.isCombatUnit).toList();
+    final (others, othersStrength) = _fightersInSight(v);
     if (others.isNotEmpty &&
-        v.armyStrength > 1.3 * others.fold(0.0, (a, u) => a + AiView.strengthOf(u)) &&
+        v.armyStrength > 1.3 * othersStrength &&
         _engage(unit, others, const [])) {
       return;
     }
@@ -350,6 +350,37 @@ class MilitaryModule {
       if (step != null && step != unit.position) s.move(unit.id, step);
     }
   }
+
+  /// The threats [unit] can hit; the same for every unit that can (or cannot)
+  /// hit aircraft, so kept per list of threats for both kinds.
+  List<Unit> _hittable(List<Unit> threats, Unit unit) {
+    final air = unit.spec.hitsAir;
+    final last = air ? _hittableAir : _hittableGround;
+    if (last != null && identical(last.$1, threats)) return last.$2;
+    final out = threats.where((e) => CombatSystem.canHit(unit, e)).toList();
+    if (air) {
+      _hittableAir = (threats, out);
+    } else {
+      _hittableGround = (threats, out);
+    }
+    return out;
+  }
+
+  (List<Unit>, List<Unit>)? _hittableAir, _hittableGround;
+
+  /// The enemy fighters in sight and their strength, kept per list of
+  /// enemies in sight.
+  (List<Unit>, double) _fightersInSight(AiView v) {
+    final seen = v.visibleEnemyUnits;
+    final last = _fighters;
+    if (last != null && identical(last.$1, seen)) return (last.$2, last.$3);
+    final others = seen.where((u) => u.isCombatUnit).toList();
+    final strength = others.fold(0.0, (a, u) => a + AiView.strengthOf(u));
+    _fighters = (seen, others, strength);
+    return (others, strength);
+  }
+
+  (List<Unit>, List<Unit>, double)? _fighters;
 
   /// Map queries for an advance: with a small army the tiles within reach of
   /// enemy towers are off limits.

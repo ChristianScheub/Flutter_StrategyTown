@@ -118,11 +118,17 @@ class ResearchRules {
   /// Whether [playerId] may train [unit] (some units need a technology).
   static bool canTrain(GameState state, String playerId, UnitType unit,
       {TechTree tree = TechTree.standard}) {
-    final unlockers = tree.technologies.where((t) => t.unlocksUnits.contains(unit));
+    final unlockers = identical(tree, TechTree.standard)
+        ? _standardUnlockers[unit] ??= tree.technologies.where((t) => t.unlocksUnits.contains(unit)).toList()
+        : tree.technologies.where((t) => t.unlocksUnits.contains(unit));
     if (unlockers.isEmpty) return true;
     final done = state.researchOf(playerId).completed;
     return unlockers.any((t) => done.contains(t.id));
   }
+
+  /// The technologies of the standard tree that unlock each unit, in tree
+  /// order (the tree is a constant).
+  static final Map<UnitType, List<Technology>> _standardUnlockers = {};
 
   /// Whether the technologies of [era] are open to [playerId]: the previous
   /// era must be researched to 60% including its key technology.
