@@ -269,7 +269,7 @@ class PlayerManager {
     for (final player in _players.values) {
       stats[player.id] = {
         'name': player.name,
-        'type': player.type.toString().split('.').last,
+        'type': player.type.name,
         'points': player.points,
         'isActive': player.isActive,
         'resources': player.resources.toJson(),

@@ -103,7 +103,7 @@ class ResourcesCollection extends Equatable {
   Map<String, dynamic> toJson() {
     final Map<String, dynamic> result = {};
     resources.forEach((key, resource) {
-      result[key.toString().split('.').last] = resource.amount;
+      result[key.name] = resource.amount;
     });
     return result;
   }
@@ -114,7 +114,7 @@ class ResourcesCollection extends Equatable {
     json.forEach((key, value) {
       // Find the matching resource type
       final resourceType = ResourceType.values.firstWhere(
-        (type) => type.toString().split('.').last == key,
+        (type) => type.name == key,
         orElse: () => ResourceType.food, // Default fallback
       );
       resourcesMap[resourceType] = Resource(type: resourceType, amount: value);
