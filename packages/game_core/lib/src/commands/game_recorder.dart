@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
 import '../models/buildings/building.dart';
 import '../models/game/game_state.dart';
@@ -211,37 +212,54 @@ class _JsonHash {
     return true;
   }
 
-  /// One field of an object: the comma before it unless [first].
-  bool _field(String key, Object? value, {bool first = false}) {
-    if (!first) _unit(0x2c);
-    _string(key);
-    _unit(0x3a);
-    return add(value);
+  /// The text in front of each value of a unit: the brace or comma, the key
+  /// in quotes and the colon (plain ASCII, nothing to escape).
+  static final List<Uint8List> _unitKeys = [
+    for (final k in const [
+      '{"id":', ',"type":', ',"position":{"x":', ',"y":', '},"maxActions":', //
+      ',"actionsLeft":', ',"isSelected":', ',"attackValue":', ',"defenseValue":',
+      ',"maxHealth":', ',"currentHealth":', ',"isCombatUnit":', ',"ownerID":',
+    ])
+      Uint8List.fromList(k.codeUnits),
+  ];
+
+  void _raw(Uint8List bytes) {
+    var x = h;
+    for (var i = 0; i < bytes.length; i++) {
+      x = ((x ^ bytes[i]) * 0x01000193) & 0xffffffff;
+    }
+    h = x;
   }
 
   /// A unit as [Unit.toJson] writes it, without the map.
   bool _addUnit(Unit u) {
-    _unit(0x7b);
-    _field('id', u.id, first: true);
-    _field('type', u.type.name);
-    _unit(0x2c);
-    _string('position');
-    _unit(0x3a);
-    _unit(0x7b);
-    _field('x', u.position.x, first: true);
-    _field('y', u.position.y);
-    _unit(0x7d);
-    if (!_field('maxActions', u.maxActions) ||
-        !_field('actionsLeft', u.actionsLeft) ||
-        !_field('isSelected', u.isSelected) ||
-        !_field('attackValue', u.attackValue) ||
-        !_field('defenseValue', u.defenseValue) ||
-        !_field('maxHealth', u.maxHealth) ||
-        !_field('currentHealth', u.currentHealth) ||
-        !_field('isCombatUnit', u.isCombatUnit) ||
-        !_field('ownerID', u.ownerID)) {
-      return false;
-    }
+    final keys = _unitKeys;
+    _raw(keys[0]);
+    _string(u.id);
+    _raw(keys[1]);
+    _string(u.type.name);
+    _raw(keys[2]);
+    _int(u.position.x);
+    _raw(keys[3]);
+    _int(u.position.y);
+    _raw(keys[4]);
+    if (!add(u.maxActions)) return false;
+    _raw(keys[5]);
+    if (!add(u.actionsLeft)) return false;
+    _raw(keys[6]);
+    if (!add(u.isSelected)) return false;
+    _raw(keys[7]);
+    if (!add(u.attackValue)) return false;
+    _raw(keys[8]);
+    if (!add(u.defenseValue)) return false;
+    _raw(keys[9]);
+    if (!add(u.maxHealth)) return false;
+    _raw(keys[10]);
+    if (!add(u.currentHealth)) return false;
+    _raw(keys[11]);
+    if (!add(u.isCombatUnit)) return false;
+    _raw(keys[12]);
+    if (!add(u.ownerID)) return false;
     _unit(0x7d);
     return true;
   }
