@@ -1,3 +1,4 @@
+import '../list_changes.dart';
 import '../units/civilian/unit_base_classes.dart';
 import '../units/unit.dart';
 import '../game/game_state.dart';
@@ -32,6 +33,19 @@ class CombatSystem {
 
     if (remaining <= 0 || !canTakeDamage) {
       final scored = ScoreService.handleUnitKill(state, defender, killedBy, isTowerKill: isTower);
+      final from = scored.units;
+      final places = GameState.placesOf(from, defender.id);
+      if (places.length == 1) {
+        // The one entry taken out (as the filter below would), noted so the
+        // id index of the new list follows from the old one.
+        final at = places.first;
+        final units = from.sublist(0, from.length - 1);
+        for (var i = at; i < units.length; i++) {
+          units[i] = from[i + 1];
+        }
+        GameState.noteRemoved(units, from, at);
+        return scored.copyWith(units: units);
+      }
       return scored.copyWith(
         units: scored.units.where((u) => u.id != defender.id).toList(),
       );
@@ -42,9 +56,13 @@ class CombatSystem {
             combatCapability:
                 defender.combatCapability!.copyWith(currentHealth: remaining))
         : (defender as CivilianUnit).copyWithBase(currentHealth: remaining);
-    return state.copyWith(
-      units: state.units.map((u) => u.id == defender.id ? hurt : u).toList(),
-    );
+    final units = state.units.sublist(0); // a copy (sublist copies in one go)
+    final replaced = GameState.placesOf(state.units, defender.id);
+    for (final i in replaced) {
+      units[i] = hurt;
+    }
+    ListChanges.replaced(units, state.units, replaced);
+    return state.copyWith(units: units);
   }
 
   /// Whether the table lets [attacker] hit [defender]: aircraft can only be

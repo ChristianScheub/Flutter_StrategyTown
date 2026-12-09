@@ -1,5 +1,7 @@
+import '../../models/map/position.dart';
 import '../../models/buildings/building.dart';
 import '../../models/buildings/building_abilities.dart';
+import '../../models/game/game_state.dart';
 import '../../models/resource/resource.dart';
 import '../../models/units/unit.dart';
 import '../../models/units/unit_factory.dart';
@@ -9,6 +11,7 @@ import '../../rules/upkeep_rules.dart';
 import '../agent_session.dart';
 import 'ai_memory.dart';
 import 'ai_plan.dart';
+import 'ai_profile.dart';
 import 'ai_threat.dart';
 import 'ai_view.dart';
 
@@ -72,7 +75,12 @@ class TrainingModule {
 
     // Settling goes on beside the arming: an army of a hundred and two cities
     // is not a strong empire. Only a fight at the doorstep stops it.
-    final settler = (plan.wantsExpansion && plan.phase != AiPhase.defend && v.unitCount(UnitType.settler) == 0)
+    // Next logic: enemies at a farm or a tower in the field are no fight at the
+    // doorstep; a long war along the border used to stop the settling for
+    // hundreds of rounds while the stores overflowed.
+    final settler = (plan.wantsExpansion &&
+            (plan.phase != AiPhase.defend || !plan.doorstep) &&
+            v.unitCount(UnitType.settler) == 0)
         ? [UnitType.settler]
         : <UnitType>[];
 
@@ -109,8 +117,8 @@ class TrainingModule {
         : <UnitType>[];
 
     return switch (plan.phase) {
-      AiPhase.defend => [...military, ...levy, ...architect, ...workers, ...commander],
-      AiPhase.attack => [...settler, ...military, ...workers, ...commander],
+      AiPhase.defend => [...settler, ...military, ...levy, ...architect, ...workers, ...commander],
+      AiPhase.attack => [...settler, ...military, ...workers, ...commander, if (_siegeCrew) ...architect],
       AiPhase.expand => [...settler, ...workers, ...commander, ...military, ...architect],
       AiPhase.armUp => [...settler, ...commander, ...military, ...architect, ...workers],
       _ => [...settler, ...workers, ...commander, ...military, ...architect],
@@ -119,8 +127,18 @@ class TrainingModule {
 
   /// One architect; a player that plays strategically (Medium) keeps one more
   /// for every three cities (at most three), to build towers beside the research.
-  int _architectsWanted(AiView v) =>
-      plan.doctrines ? (1 + v.myCities.length ~/ 3).clamp(1, 3) : 1;
+  /// The improved logic has more to build (towers and walls by the library,
+  /// more universities): two more, at most five.
+  /// Next logic: a war needs two more architects for the siege towers.
+  bool get _siegeCrew => plan.next && AiExperiment.on('siegeCrew') && plan.targetOwner != null;
+
+  int _architectsWanted(AiView v) => (_siegeCrew ? 2 : 0) + _architectsBase(v);
+
+  int _architectsBase(AiView v) => !plan.doctrines
+      ? 1
+      : plan.advanced && AiExperiment.on('architects')
+          ? (2 + v.myCities.length ~/ 3).clamp(2, 5)
+          : (1 + v.myCities.length ~/ 3).clamp(1, 3);
 
   int _need(int n) => n < 0 ? 0 : (n > 2 ? 2 : n);
 
@@ -128,17 +146,13 @@ class TrainingModule {
   /// show up here as soon as their technology is researched. Siege units are
   /// listed separately.
   List<UnitType> _fighters(AiView v, {required bool siege}) {
-    final trainers = v.myBuildings
-        .where((b) =>
-            (b.type == BuildingType.barracks || b.type == BuildingType.fortress) &&
-            !v.underTowerFire(b.position))
-        .whereType<UnitTrainer>()
-        .cast<UnitTrainer>();
+    final trainers = _trainers(v);
     final options = <UnitType, double>{};
+    Position? at; // the first city, looked up once when first needed
     for (final trainer in trainers) {
       for (final t in trainer.trainableUnits) {
         if (!_isMilitary(t) || !ResearchRules.canTrain(s.state, s.playerId, t)) continue;
-        final unit = UnitFactory.createUnit(t, v.myCities.first.position, ownerID: s.playerId);
+        final unit = UnitFactory.createUnit(t, at ??= v.myCities.first.position, ownerID: s.playerId);
         if (unit.isSiege != siege) continue;
         // Knights stay a late, iron-rich choice as before.
         if (t == UnitType.knight && !(v.amount(ResourceType.iron) >= 90 && v.turn >= 40)) continue;
@@ -147,6 +161,23 @@ class TrainingModule {
     }
     return (options.keys.toList()..sort((a, b) => options[b]!.compareTo(options[a]!)));
   }
+
+  /// My barracks and fortresses that are not under enemy tower fire; the
+  /// same for every view of one state, so kept for the last one.
+  List<UnitTrainer> _trainers(AiView v) {
+    final last = _lastTrainers;
+    if (last != null && identical(last.$1, v.state)) return last.$2;
+    final trainers = v.myBuildings
+        .where((b) =>
+            (b.type == BuildingType.barracks || b.type == BuildingType.fortress) &&
+            !v.underTowerFire(b.position))
+        .whereType<UnitTrainer>()
+        .toList();
+    _lastTrainers = (v.state, trainers);
+    return trainers;
+  }
+
+  (GameState, List<UnitTrainer>)? _lastTrainers;
 
   /// The soldier to train next: the best of the line (ranged or close combat)
   /// the army has fewer of.

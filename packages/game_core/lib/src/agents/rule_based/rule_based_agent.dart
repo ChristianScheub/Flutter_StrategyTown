@@ -14,10 +14,13 @@ import 'fleet_module.dart';
 import 'defence_module.dart';
 import 'diplomacy_module.dart';
 import 'doctrine.dart';
+import 'fortify_module.dart';
 import 'economy_module.dart';
 import 'expansion_module.dart';
 import 'military_module.dart';
 import 'research_module.dart';
+import 'siege_module.dart';
+import 'trade_module.dart';
 import 'training_module.dart';
 
 /// The built-in AI. It plays by the same rules and commands as a human.
@@ -79,10 +82,14 @@ class RuleBasedAgent implements PlayerAgent {
     AiView.visionBonus[session.playerId] = profile.handicap.visionBonus;
     // The dials of the moment, and the profile they bend.
     if (profile.doctrines) {
-      // A doctrine for the situation, looked at again every few rounds.
-      if (session.state.turn - _memory.doctrineTurn >= DoctrineChooser.every) {
+      // A doctrine for the situation, looked at again every few rounds (or the one
+      // a test opponent keeps all game).
+      final fixed = profile.fixedDoctrine;
+      if (fixed != null) {
+        _memory.doctrine = Doctrine.values.firstWhere((d) => d.name == fixed, orElse: () => Doctrine.balanced);
+      } else if (session.state.turn - _memory.doctrineTurn >= DoctrineChooser.every) {
         _memory.doctrineTurn = session.state.turn;
-        _memory.doctrine = DoctrineChooser.choose(AiView(session.state, session.playerId), _memory, _memory.doctrine);
+        _memory.doctrine = DoctrineChooser.choose(AiView(session.state, session.playerId), _memory, _memory.doctrine, improved: profile.advanced);
       }
       final base = (_memory.doctrine ?? Doctrine.balanced).knobs;
       final offset = dialOffset;
@@ -114,14 +121,20 @@ class RuleBasedAgent implements PlayerAgent {
     // iron the library, universities and airfields need.
     final air = AirModule(session, plan, _memory);
     final fleet = FleetModule(session, plan, _memory);
+    // The improved logic first turns idle stock into what is short.
+    if (profile.advanced && AiExperiment.on('trade')) timed('trade', () => TradeModule(session).run());
     timed('research', () => ResearchModule(session, _memory, plan).run());
     if (profile.doctrines) timed('defence', () => DefenceModule(session, _memory, plan).run());
+    if (profile.fixedDoctrine == 'turtle') timed('fortify', () => FortifyModule(session, _memory, plan).run());
     timed('air.train', air.train);
     timed('fleet', fleet.run);
     timed('training', () => TrainingModule(session, plan, _memory).run());
     timed('expansion', () => ExpansionModule(session, _memory).run());
     timed('economy', () => EconomyModule(session, _memory, plan).run());
+    final siege = profile.advanced && AiExperiment.on('siegeTower') ? SiegeModule(session, _memory, plan) : null;
+    siege?.claim();
     timed('military', () => MilitaryModule(session, _memory, plan).run());
+    if (siege != null) timed('siege', siege.run);
     timed('air.fly', air.fly);
     // Medium upgrades by payback, far beyond level 3; the others stay at level 3.
     timed('upgrade', () => profile.doctrines ? UpgradeModule(session, plan).run() : _upgradeWithSurplus(session, plan));

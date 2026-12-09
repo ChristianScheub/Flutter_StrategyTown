@@ -2,7 +2,10 @@ import '../models/buildings/building.dart';
 import '../models/game/game_state.dart';
 import '../models/resource/resource.dart';
 import '../models/units/unit.dart';
+import 'dart:math';
+
 import 'agent_session.dart';
+import 'erratic_agent.dart';
 import 'player_agent.dart';
 import 'rule_based/ai_difficulty.dart';
 import 'rule_based/ai_profile.dart';
@@ -33,7 +36,14 @@ class TurnOrchestrator {
     _agentFactory = agentFactory ??
         ((id) {
           final p = profileOf(id);
-          return p.neural ? NeuralAgent(profile: p) : RuleBasedAgent(profile: p);
+          final PlayerAgent agent = p.neural ? NeuralAgent(profile: p) : RuleBasedAgent(profile: p);
+          if (p.noise <= 0) return agent;
+          // The seed depends on the player only, so the same game plays out the same.
+          var seed = 17;
+          for (final c in id.codeUnits) {
+            seed = (seed * 31 + c) & 0x7fffffff;
+          }
+          return ErraticAgent(agent, Random(seed), p.noise);
         });
   }
 
@@ -58,6 +68,12 @@ class TurnOrchestrator {
     _appliedLevels[playerId] = AiDifficulty.of(profile).name;
     _agents.remove(playerId);
   }
+
+  /// The plan and memory of each rule-based agent after its latest turn (for analysing games).
+  Map<String, RuleBasedAgent> get ruleAgents => {
+        for (final e in _agents.entries)
+          if (e.value is RuleBasedAgent) e.key: e.value as RuleBasedAgent,
+      };
 
   /// The phase each rule-based agent chose in its latest turn (for debugging).
   Map<String, String> get phases => {

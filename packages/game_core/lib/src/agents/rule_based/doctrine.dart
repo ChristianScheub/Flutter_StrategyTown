@@ -1,4 +1,5 @@
 import 'ai_memory.dart';
+import 'ai_profile.dart';
 import 'ai_view.dart';
 import 'strategy_knobs.dart';
 
@@ -36,11 +37,20 @@ class DoctrineChooser {
   /// How often the choice is looked at again.
   static const int every = 10;
 
+  /// How much stronger an enemy at war must be before a boomer (improved logic) arms.
+  static const double warFooting = 1.1;
+
   /// The doctrine for [me] in [v] now. [previous] is what it played before (null at the start).
-  static Doctrine choose(AiView v, AiMemory mem, Doctrine? previous) {
+  /// [improved]: the improved logic of Medium (see [warFooting]).
+  static Doctrine choose(AiView v, AiMemory mem, Doctrine? previous, {bool improved = false}) {
     final turn = v.turn;
     final enemies = v.opponentsAndNeutrals;
     if (enemies.isEmpty || v.myCities.isEmpty) return previous ?? Doctrine.balanced;
+    // Improved logic: a boomer at war with a stronger army stops booming.
+    if (improved && AiExperiment.on('warFooting') && previous == Doctrine.boomer &&
+        v.opponents.any((o) => v.strengthOfPlayer(o) > warFooting * v.armyStrength)) {
+      return Doctrine.balanced;
+    }
 
     // Near the nearest rival city (in tiles between cities).
     var gap = 1 << 30;

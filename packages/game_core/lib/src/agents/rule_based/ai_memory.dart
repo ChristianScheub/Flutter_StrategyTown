@@ -55,6 +55,9 @@ class AiMemory {
   /// Soldiers drafted onto a transport boat this turn; the army leaves them be.
   final Set<String> drafted = {};
 
+  /// The architects that follow the army to build siege towers.
+  final List<String> siegeArchitects = [];
+
   /// Units chosen as builders (so two workers do not build the same thing).
   final Set<String> builders = {};
 
@@ -69,6 +72,20 @@ class AiMemory {
   /// does not flip between phases every turn.
   String lastPhase = '';
   int phaseSince = 0;
+
+  /// Next logic: the largest defence (army, without towers) seen of each rival,
+  /// with the turn it was seen; it fades while out of sight (see AiPlan).
+  final Map<String, (int, double)> seenDefence = {};
+
+  /// Next logic: rounds in a row an attack under way was not ready any more.
+  int attackNotReady = 0;
+
+  /// The city the campaign went for last round (next logic: it is kept
+  /// unless another one is clearly better).
+  Position? lastCampaign;
+
+  /// The largest army (fighters) seen of each other player: (turn, count).
+  final Map<String, (int, double)> seenArmies = {};
 
   /// Fighters seen last turn, to notice how many were lost.
   Set<String> knownFighters = {};

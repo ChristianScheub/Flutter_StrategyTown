@@ -1,4 +1,4 @@
-import '../../models/buildings/building.dart';
+import '../../models/game/game_state.dart';
 import '../../models/map/position.dart';
 import '../../models/map/tile.dart';
 import '../../models/resource/resource.dart';
@@ -28,7 +28,7 @@ class ExpansionModule {
         .map((u) => u.id)
         .toList();
     for (final id in ids) {
-      final unit = s.state.units.where((u) => u.id == id).firstOrNull;
+      final unit = GameState.unitById(s.state.units, id);
       if (unit == null || !unit.canAct) continue;
       final v = AiView(s.state, s.playerId);
       if (v.myCities.isEmpty) {

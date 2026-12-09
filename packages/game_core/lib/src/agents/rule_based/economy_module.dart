@@ -1,3 +1,4 @@
+import '../../models/game/game_state.dart';
 import '../../models/buildings/building.dart';
 import '../../models/map/position.dart';
 import '../../models/map/tile.dart';
@@ -40,7 +41,7 @@ class EconomyModule {
         .map((u) => u.id)
         .toList();
     for (final id in ids) {
-      final unit = s.state.units.where((u) => u.id == id).firstOrNull;
+      final unit = GameState.unitById(s.state.units, id);
       if (unit == null || !unit.canAct) continue;
       _work(unit);
     }

@@ -1,0 +1,176 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:game_core/game_core.dart';
+import 'package:game_core/src/agents/rule_based/ai_view.dart';
+import 'package:riverpod/riverpod.dart';
+
+/// Plays one game between AI levels and prints a timeline to study it: every
+/// change of diplomacy, every city that changes hands, eliminations, and every
+/// [--every] rounds a line per player (phase, doctrine, cities, army, losses
+/// so far and what killed them: units or towers).
+///
+///   dart run tool/ai_duel.dart --seed 3 --players 3 --distance medium
+///       --levels mediumNext,medium,medium [--turns 600] [--every 20] [--attacks]
+///       [--save-at 300 --save file.json] [--load file.json]
+///
+/// `--save-at`/`--save` write the game at that round; `--load` starts from such
+/// a file instead of a new game (the levels are given to its players in order).
+///
+/// `--attacks` also prints every round's number of attacks per player.
+void main(List<String> args) {
+  String opt(String name, String fallback) {
+    final i = args.indexOf('--$name');
+    return i >= 0 && i + 1 < args.length ? args[i + 1] : fallback;
+  }
+
+  final seed = int.parse(opt('seed', '1'));
+  final players = int.parse(opt('players', '2'));
+  final turns = int.parse(opt('turns', '600'));
+  final every = int.parse(opt('every', '20'));
+  final distance = StartDistance.values.firstWhere((d) => d.name == opt('distance', 'medium'));
+  final levels = opt('levels', 'medium').split(',');
+  final off = opt('off', '');
+  if (off.isNotEmpty) AiExperiment.off.addAll(off.split(','));
+
+  TurnOrchestrator.verbose = false;
+  GameEventLog.enabled = true;
+  GameEventLog.echo = false;
+  GameEventLog.includeMoves = false;
+  GameRng.seed(seed);
+  final c = ProviderContainer();
+  c.read(initGameForGuiServiceProvider).initAITestGame(aiPlayerCount: players, distance: distance);
+  final load = opt('load', '');
+  if (load.isNotEmpty) {
+    c.read(gameStateProvider.notifier)
+        .updateState(GameState.fromJson(jsonDecode(File(load).readAsStringSync()) as Map<String, dynamic>));
+  }
+  final saveAt = int.parse(opt('save-at', '-1'));
+  final savePath = opt('save', '');
+  final notifier = c.read(gameStateProvider.notifier);
+  final ctl = c.read(gameControllerProvider);
+  final ids = c.read(gameStateProvider).playerManager.playerIds.toList();
+  String short(String id) => id.replaceFirst('ai_player_', '#');
+  final levelOf = <String, String>{};
+  for (var i = 0; i < ids.length; i++) {
+    final name = levels[i < levels.length ? i : levels.length - 1];
+    final level = AiDifficulty.byName(name) ?? AiDifficulty.easy;
+    levelOf[ids[i]] = name;
+    notifier.setAiPlayerProfile(ids[i], level.profile);
+    if (!level.profile.handicap.isNone && load.isEmpty) {
+      notifier.updateState(AiHandicap.applyAtStart(c.read(gameStateProvider), ids[i], level.profile.handicap));
+    }
+  }
+  print('seed $seed, $players players, ${distance.name}: '
+      '${ids.map((id) => '${short(id)}=${levelOf[id]}').join(' ')}');
+
+  final lostToUnits = {for (final id in ids) id: 0};
+  final lostToTowers = {for (final id in ids) id: 0};
+  final kills = {for (final id in ids) id: 0};
+  final citiesTaken = {for (final id in ids) id: 0};
+  // Kills per player and attacking unit type (towers count as 'tower').
+  final killsByType = {for (final id in ids) id: <String, int>{}};
+  final attackLine = RegExp(r'^\[EVENT\] t\d+ (\S+) attack (\w+) ');
+  String? lastAttacker, lastAttackType;
+  var seen = 0;
+  var lastRelations = <String, String>{};
+  final killed = RegExp(r'KILLED (\w+) \(.*?\) of (\S+) \(by (.*)\)');
+  final captured = RegExp(r'CAPTURED cityCenter (\(.*?\)) (\S+) -> (\S+)');
+
+  for (var turn = 0; turn < turns; turn++) {
+    var s = c.read(gameStateProvider);
+    if (s.isGameOver) break;
+    final before = s.activePlayerIds.toSet();
+    // The log keeps a limited number of entries: start each round empty.
+    GameEventLog.entries.clear();
+    seen = 0;
+    const mark = 0;
+    ctl.endTurn();
+    s = c.read(gameStateProvider);
+    final attacks = <String, int>{};
+    for (final e in GameEventLog.entries.skip(seen < mark ? mark : seen)) {
+      final a = attackLine.firstMatch(e);
+      if (a != null) {
+        lastAttacker = a.group(1);
+        lastAttackType = a.group(2);
+      } else if (!e.contains('  KILLED') && !e.contains('  HIT') && !e.contains('  DAMAGED') &&
+          !e.contains('  CAPTURED') && !e.contains('  DESTROYED')) {
+        lastAttacker = null;
+      }
+      final k = killed.firstMatch(e);
+      if (k != null && ids.contains(k.group(2))) {
+        final civil = const {'settler', 'farmer', 'lumberjack', 'miner', 'architect'}.contains(k.group(1));
+        if (civil) continue;
+        final by = k.group(3)!;
+        if (by.startsWith('tower') || by.startsWith('fortress') || by.startsWith('flak')) {
+          lostToTowers[k.group(2)!] = lostToTowers[k.group(2)!]! + 1;
+          final owner = by.split(' ')[1];
+          if (killsByType.containsKey(owner)) killsByType[owner]!['tower'] = (killsByType[owner]!['tower'] ?? 0) + 1;
+          if (kills.containsKey(owner)) kills[owner] = kills[owner]! + 1;
+        } else {
+          lostToUnits[k.group(2)!] = lostToUnits[k.group(2)!]! + 1;
+          if (kills.containsKey(by)) kills[by] = kills[by]! + 1;
+          if (killsByType.containsKey(by) && lastAttacker == by && lastAttackType != null) {
+            killsByType[by]![lastAttackType!] = (killsByType[by]![lastAttackType!] ?? 0) + 1;
+          }
+        }
+      }
+      final cap = captured.firstMatch(e);
+      if (cap != null) {
+        if (citiesTaken.containsKey(cap.group(3))) citiesTaken[cap.group(3)!] = citiesTaken[cap.group(3)!]! + 1;
+        print('  t${s.turn} city ${cap.group(1)} ${short(cap.group(2)!)} -> ${short(cap.group(3)!)}');
+      }
+      if (args.contains('--attacks') && e.contains(' attack ')) {
+        final who = e.split(' ')[2];
+        attacks[who] = (attacks[who] ?? 0) + 1;
+      }
+    }
+    seen = GameEventLog.entries.length;
+    if (attacks.isNotEmpty) print('  t${s.turn} attacks ${attacks.entries.map((e) => '${short(e.key)}:${e.value}').join(' ')}');
+    final relations = {
+      for (final e in s.diplomacy.relations.entries) e.key: e.value.status.name,
+    };
+    for (final e in relations.entries) {
+      if (lastRelations[e.key] != e.value) {
+        print('  t${s.turn} ${e.key.split('|').map(short).join('-')} ${lastRelations[e.key] ?? 'peace'} -> ${e.value}');
+      }
+    }
+    lastRelations = relations;
+    for (final id in before.difference(s.activePlayerIds.toSet())) {
+      print('  t${s.turn} ${short(id)} (${levelOf[id]}) is out');
+    }
+    if (s.turn == saveAt && savePath.isNotEmpty) {
+      File(savePath).writeAsStringSync(jsonEncode(s.toJson()));
+      print('  saved round ${s.turn} to $savePath');
+    }
+    if (s.turn % every == 0) {
+      final phases = notifier.aiPhases;
+      final doctrines = notifier.aiDoctrines;
+      for (final id in s.activePlayerIds) {
+        final army = s.units.where((u) => u.ownerID == id && u.isCombatUnit && u.type != UnitType.commander).toList();
+        final strength = army.fold(0.0, (a, u) => a + AiView.strengthOf(u));
+        final cities = s.buildings.where((b) => b.ownerID == id && b.type == BuildingType.cityCenter).length;
+        final towers = s.buildings.where((b) => b.ownerID == id && b.type == BuildingType.defensiveTower).length;
+        final air = s.units.where((u) => u.ownerID == id && u.isAir && u.isCombatUnit).length;
+        final buildings = s.buildings.where((b) => b.ownerID == id).length;
+        final food = s.getPlayerResources(id).getAmount(ResourceType.food);
+        int count(BuildingType t) => s.buildings.where((b) => b.ownerID == id && b.type == t).length;
+        final arch = s.units.where((u) => u.ownerID == id && u.type == UnitType.architect).length;
+        final res = s.getPlayerResources(id);
+        print('  t${s.turn} ${short(id)} ${levelOf[id]} [${phases[id]}/${doctrines[id] ?? '-'}] cities $cities buildings $buildings food $food air $air '
+            'army ${army.length} (str ${strength.round()}) towers $towers techs ${s.researchOf(id).completed.length} '
+            'lib ${count(BuildingType.library)} uni ${count(BuildingType.university)} arch $arch '
+            'wood ${res.getAmount(ResourceType.wood)} stone ${res.getAmount(ResourceType.stone)} iron ${res.getAmount(ResourceType.iron)} '
+            'kills ${kills[id]} lost ${lostToUnits[id]}+${lostToTowers[id]}(towers) cities taken ${citiesTaken[id]}');
+      }
+    }
+  }
+  for (final id in ids) {
+    final e = killsByType[id]!.entries.toList()..sort((a, b) => b.value.compareTo(a.value));
+    print('  kills of ${short(id)} by type: ${e.map((x) => '${x.key} ${x.value}').join(', ')}');
+  }
+  final end = c.read(gameStateProvider);
+  final winners = end.isGameOver ? end.winnerIds : const <String>[];
+  print('end t${end.turn}: ${winners.isEmpty ? 'no winner' : winners.map((w) => '${short(w)} (${levelOf[w]})').join(' + ')}');
+  exit(0);
+}

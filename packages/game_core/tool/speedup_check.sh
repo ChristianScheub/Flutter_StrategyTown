@@ -45,7 +45,8 @@ set_b "$WORK/head" "$OUT/head.b.txt"
 tb2=$(timed_a "$WORK/base" "$OUT/base.a2.txt")
 th2=$(timed_a "$WORK/head" "$OUT/head.a2.txt")
 
-strip() { sed -E 's/ *\([0-9]+ ms\)//' "$1"; }
+# The per-game times and the closing "total N ms" line are timings, not results.
+strip() { sed -E 's/ *\([0-9]+ ms\)//; /^total [0-9]+ ms$/d' "$1"; }
 for set in a b; do
   if ! diff <(strip "$OUT/base.$set.txt") <(strip "$OUT/head.$set.txt") > "$OUT/diff.$set.txt"; then
     echo "DETERMINISM DIFFERS in set $set:"; head -10 "$OUT/diff.$set.txt"; ok=0
@@ -61,7 +62,8 @@ speed=$(python3 -c "print(round(100*(1-$best_head/$best_base),1))")
 echo "set a, best of two: base ${best_base}s, head ${best_head}s: ${speed} % less time"
 
 ( cd "$WORK/head/packages/game_core" && dart test > "$OUT/tests.txt" 2>&1 )
-if grep -q "All tests passed" "$OUT/tests.txt"; then echo "tests: all passed"; else echo "TESTS FAILED"; tail -15 "$OUT/tests.txt"; ok=0; fi
+test_rc=$?
+if [ $test_rc -eq 0 ]; then echo "tests: all passed ($(grep -oE '[0-9]+ tests? passed' "$OUT/tests.txt" | tail -1))"; else echo "TESTS FAILED (exit code $test_rc)"; tail -15 "$OUT/tests.txt"; ok=0; fi
 
 git -C "$REPO" worktree remove --force "$WORK/base" 2>/dev/null
 git -C "$REPO" worktree remove --force "$WORK/head" 2>/dev/null

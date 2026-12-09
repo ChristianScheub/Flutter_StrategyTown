@@ -69,27 +69,15 @@ class Archer extends MilitaryUnit {
     int? creationTurn,
     bool? hasBuiltSomething,
   }) {
-    final values = copyWithBaseValues(
-      id: id,
-      position: position,
-      actionsLeft: actionsLeft,
-      isSelected: isSelected,
-      combatCapability: combatCapability,
-      harvestingCapability: harvestingCapability,
-      buildingCapability: buildingCapability,
-      ownerID: ownerID,
-      creationTurn: creationTurn,
-      hasBuiltSomething: hasBuiltSomething,
-    );
     return Archer(
-      id: values['id'] as String,
-      position: values['position'] as Position,
-      actionsLeft: values['actionsLeft'] as int,
-      isSelected: values['isSelected'] as bool,
-      combatCapability: values['combatCapability'] as CombatCapability,
-      ownerID: values['ownerID'] as String,
-      creationTurn: values['creationTurn'] as int,
-      hasBuiltSomething: values['hasBuiltSomething'] as bool,
+      id: id ?? this.id,
+      position: position ?? this.position,
+      actionsLeft: actionsLeft ?? this.actionsLeft,
+      isSelected: isSelected ?? this.isSelected,
+      combatCapability: (combatCapability ?? this.combatCapability) as CombatCapability,
+      ownerID: ownerID ?? this.ownerID,
+      creationTurn: creationTurn ?? this.creationTurn,
+      hasBuiltSomething: hasBuiltSomething ?? this.hasBuiltSomething,
     );
   }
   

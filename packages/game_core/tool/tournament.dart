@@ -1,6 +1,8 @@
 import 'dart:io';
 
 import 'package:game_core/game_core.dart';
+import 'package:game_core/src/agents/neural/episode.dart';
+import 'package:game_core/src/agents/rule_based/ai_view.dart';
 import 'package:riverpod/riverpod.dart';
 
 /// Lets AI players play many games against each other and prints what came out:
@@ -8,7 +10,7 @@ import 'package:riverpod/riverpod.dart';
 /// were used, how long a round takes, and whether an agent ever failed.
 ///
 ///   dart run tool/tournament.dart [--games 6] [--seed 1] [--players 3] [--turns 250]
-///       [--distance near|medium|far] [--levels easy,veryEasy,...] [--handicap "1:res=2,vision=6,settlers=1;2:..."]
+///       [--distance near|medium|far] [--levels easy,veryEasy,erratic,turtle,rusher,mediumRich,...] [--handicap "1:res=2,vision=6,settlers=1;2:..."]
 ///       [--alltech] [--quiet] [--census 50]   (every N rounds a list of what each player has)
 ///
 /// `--levels` names the level of each slot (the last is repeated). `--handicap`
@@ -71,6 +73,9 @@ void main(List<String> args) {
   final allTech = args.contains('--alltech');
   final quiet = args.contains('--quiet');
   final censusEvery = int.parse(opt('census', '0'));
+  // Parts of the improved logic to switch off (see AiExperiment).
+  final off = opt('off', '');
+  if (off.isNotEmpty) AiExperiment.off.addAll(off.split(','));
 
   // slot (0-based) -> handicap
   final handicaps = <int, AiHandicap>{};
@@ -119,10 +124,13 @@ void main(List<String> args) {
     final ctl = c.read(gameControllerProvider);
     final ids = c.read(gameStateProvider).playerManager.playerIds.toList();
     for (var i = 0; i < ids.length; i++) {
-      final level = AiDifficulty.byName(levels[i < levels.length ? i : levels.length - 1]) ?? AiDifficulty.easy;
+      final name = levels[i < levels.length ? i : levels.length - 1];
+      // A level, or one of the simulation opponents (mediumRich, erratic, erraticRich,
+      // turtle, rusher; see lib/src/agents/neural/episode.dart).
+      final base = AiDifficulty.byName(name)?.profile ?? Opponent.byName(name)?.profile ?? AiDifficulty.easy.profile;
       final h = handicaps[i] ?? AiHandicap.none;
       // A handicap on the command line replaces the one of the level.
-      final profile = h.isNone ? level.profile : level.profile.copyWith(handicap: h);
+      final profile = h.isNone ? base : base.copyWith(handicap: h);
       notifier.setAiPlayerProfile(ids[i], profile);
       if (!profile.handicap.isNone) {
         notifier.updateState(AiHandicap.applyAtStart(c.read(gameStateProvider), ids[i], profile.handicap));
@@ -132,6 +140,7 @@ void main(List<String> args) {
     var planes = 0, ships = 0, paras = 0;
     final watch = Stopwatch();
     var turn = 0;
+    var lastRelations = <String, String>{};
     for (; turn < turns; turn++) {
       var s = c.read(gameStateProvider);
       if (s.isGameOver) break;
@@ -151,6 +160,24 @@ void main(List<String> args) {
       watch.stop();
       roundMs.add(watch.elapsedMicroseconds / 1000);
       s = c.read(gameStateProvider);
+      // With a census: every change of war and peace, and the offers of peace.
+      if (censusEvery > 0) {
+        String cities(String id) =>
+            '${id.replaceFirst('ai_player_', '#')}:${s.buildings.where((b) => b.ownerID == id && b.type == BuildingType.cityCenter).length}c/'
+            '${s.units.where((u) => u.ownerID == id && u.isCombatUnit && u.type != UnitType.commander).fold(0.0, (a, u) => a + AiView.strengthOf(u)).toStringAsFixed(0)}s';
+        for (final p in s.diplomacy.proposals) {
+          if (p.kind == ProposalKind.peace && p.turn == s.turn - 1) {
+            print('    r${s.turn} peace offer ${p.from.replaceFirst('ai_player_', '#')} -> ${p.to.replaceFirst('ai_player_', '#')} (${ids.map(cities).join(' ')})');
+          }
+        }
+        final now = {for (final e in s.diplomacy.relations.entries) e.key: e.value.status.name};
+        for (final e in now.entries) {
+          if (lastRelations[e.key] != null && lastRelations[e.key] != e.value) {
+            print('    r${s.turn} ${e.key.replaceAll('ai_player_', '#')} ${lastRelations[e.key]} -> ${e.value} (${ids.map(cities).join(' ')})');
+          }
+        }
+        lastRelations = now;
+      }
       if (censusEvery > 0 && (turn + 1) % censusEvery == 0) {
         final phases = notifier.aiPhases;
         final doctrines = notifier.aiDoctrines;
@@ -160,6 +187,24 @@ void main(List<String> args) {
         print('    diplomacy: ${rel.isEmpty ? 'all at peace' : rel}${d.traitors.isEmpty ? '' : ', traitors ${d.traitors.map((t) => t.replaceFirst('ai_player_', '#')).join(',')}'}');
         for (final id in ids) {
           print('    ${id.replaceFirst('ai_player_', '#')} [${phases[id] ?? '-'}${doctrines[id] == null ? '' : '/${doctrines[id]}'}] techs ${s.researchOf(id).completed.length}: ${census(s, id, detail: true)}');
+          final plan = notifier.ruleAgents[id]?.lastPlan;
+          if (plan != null) {
+            final v = AiView(s, id);
+            final th = v.threatsNear(radius: 7);
+            final ts = th.fold(0.0, (a, u) => a + AiView.strengthOf(u));
+            final t = plan.targetOwner;
+            print('      plan: threats ${th.length} (${ts.toStringAsFixed(0)}) army ${v.armyStrength.toStringAsFixed(0)} '
+                'target ${t?.replaceFirst('ai_player_', '#')} defence ${t == null ? '-' : v.defenceOf(t).toStringAsFixed(0)} '
+                'ready ${plan.attackReady} campaign ${plan.campaignTarget} armyTarget ${plan.armyTarget} doorstep ${plan.doorstep}');
+            final towers = [for (final b in s.buildings) if (b.ownerID == id && b.type == BuildingType.defensiveTower) b.level]..sort();
+            final walls = s.buildings.where((b) => b.ownerID == id && b.type == BuildingType.wall).length;
+            final enemyTowers = [for (final b in s.buildings) if (b.ownerID != id && b.type == BuildingType.defensiveTower) b.position];
+            final forward = s.buildings.where((b) => b.ownerID == id && b.type == BuildingType.defensiveTower &&
+                enemyTowers.any((p) => p.manhattanDistance(b.position) <= 7)).length;
+            print('      forward towers $forward, architects ${s.units.where((u) => u.ownerID == id && u.type == UnitType.architect).length}');
+            print('      towers ${towers.length} levels ${towers.isEmpty ? '-' : '${towers.first}..${towers[towers.length ~/ 2]}..${towers.last}'} walls $walls '
+                'food ${s.getPlayerResources(id).getAmount(ResourceType.food)}');
+          }
         }
       }
       if ((turn + 1) % 10 == 0 && !quiet) {
@@ -205,6 +250,13 @@ void main(List<String> args) {
     for (var i = 0; i < ids.length; i++) {
       techSum[i] += end.researchOf(ids[i]).completed.length;
     }
+    // Who stands better at the end (to tell undecided games apart): cities
+    // and land/sea army per slot.
+    print('end state: ${[
+      for (var i = 0; i < ids.length; i++)
+        '#${i + 1}=${end.buildings.where((b) => b.ownerID == ids[i] && b.type == BuildingType.cityCenter).length}c/'
+            '${end.units.where((u) => u.ownerID == ids[i] && u.isCombatUnit && !u.isAir).length}a'
+    ].join(' ')}');
     int count(String word) => GameEventLog.entries.where((e) => e.toLowerCase().contains(word)).length;
     final dis = count('disembark');
     final emb = count('embark') - dis;

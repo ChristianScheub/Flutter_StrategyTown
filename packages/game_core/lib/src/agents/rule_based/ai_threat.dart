@@ -62,7 +62,19 @@ class ThreatModel {
 
       var prox = 0.0;
       if (fighters.isNotEmpty) {
-        final d = fighters.map((u) => v.distToNearestOwn(u.position)).reduce(min);
+        // Beyond sight the distance does not count (it gives no closeness),
+        // so only the eyes within it are looked at.
+        // The smallest distance: each tile asked once (fighters stand in
+        // stacks), and none can be nearer than 0.
+        var d = -1;
+        final asked = <int>{};
+        for (final u in fighters) {
+          final p = u.position;
+          if (!asked.add((p.x + 1048576) * 4194304 + (p.y + 1048576))) continue;
+          final e = v.distToNearestOwnUpTo(p, AiView.visionRadius);
+          if (d < 0 || e < d) d = e;
+          if (d == 0) break;
+        }
         prox = ((AiView.visionRadius - d) / AiView.visionRadius).clamp(0.0, 1.0);
       }
       final ratio = (strength / myStrength).clamp(0.0, 1.0);
@@ -70,8 +82,8 @@ class ThreatModel {
       if (prox >= 0.6 && (ratio >= 0.35 || prox >= 0.85)) fightersClose = true;
       // Weak fighters standing nearby are less of a danger than strong ones.
       final proxWeight = ((ratio - 0.2) / 0.6).clamp(0.15, 1.0);
-      final barracks = v.visibleEnemyBuildings
-          .any((b) => b.ownerID == o && b.type == BuildingType.barracks);
+      final barracks =
+          v.anyVisibleEnemyBuilding((b) => b.ownerID == o && b.type == BuildingType.barracks);
       final commander =
           v.enemyUnits.any((u) => u.ownerID == o && u.type == UnitType.commander);
       if (commander) commanderAlert = true;

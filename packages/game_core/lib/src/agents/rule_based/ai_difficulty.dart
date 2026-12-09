@@ -15,6 +15,18 @@ enum AiDifficulty {
   /// one tile more sight. (More changes to its play may follow.)
   medium('Medium', 'Like Easy, with a head start (two settlers, double start resources, one tile more sight), smarter diplomacy, and it plays a doctrine: rusher, turtle, boomer, sky and sea or raider.', true),
 
+  /// Medium with the improved strategy and tactics: the same head start, but
+  /// it reckons who strikes first, guards its library, puts its surplus into
+  /// towers and walls, keeps a peace for a while, strikes back at an army that
+  /// hovers at its cities, defends where the strongest attack is and seeks an
+  /// ally among three or more players. [medium] itself stays as
+  /// it was (training and the simulation opponents are built on it).
+  mediumEnhanced('Medium (enhanced)', 'Medium with better strategy and tactics: it fights only where it is stronger, guards its library, fortifies with its surplus, keeps its peace treaties, strikes back and defends where the main attack comes, takes enemy towers, guards threatened cities and does not give up a war it is winning.', true),
+
+  /// The next development version of [mediumEnhanced], compared with it in
+  /// tournaments. Not offered to the player.
+  mediumNext('Medium (next)', 'The next version of Medium (enhanced), in development.', false),
+
   /// A neural network makes its big decisions (doctrine, target, research,
   /// unit mix, diplomacy); the rule AI carries them out. Offered once a
   /// trained network is built in.
@@ -41,6 +53,8 @@ enum AiDifficulty {
             researches: true, diplomacy: DiplomacyLevel.smart, doctrines: true, neural: true),
         AiDifficulty.medium => AiProfile.balanced
             .copyWith(researches: true, handicap: mediumHandicap, diplomacy: DiplomacyLevel.smart, doctrines: true),
+        AiDifficulty.mediumEnhanced => AiDifficulty.medium.profile.copyWith(advanced: true),
+        AiDifficulty.mediumNext => AiDifficulty.mediumEnhanced.profile.copyWith(next: true),
         _ => AiProfile.balanced.copyWith(researches: true),
       };
 
@@ -57,6 +71,10 @@ enum AiDifficulty {
   /// The level whose profile matches [profile] (used to show the current one).
   static AiDifficulty of(AiProfile profile) => profile.neural
       ? AiDifficulty.hard
+      : profile.next
+      ? AiDifficulty.mediumNext
+      : profile.advanced
+      ? AiDifficulty.mediumEnhanced
       : !profile.handicap.isNone
       ? AiDifficulty.medium
       : (profile.researches ? AiDifficulty.easy : AiDifficulty.veryEasy);

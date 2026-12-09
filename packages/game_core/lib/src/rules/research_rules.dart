@@ -20,12 +20,22 @@ class ResearchRules {
 
   /// Extra attack of [type] units of [playerId] (e.g. 0.15 = +15%).
   static double attackBonus(GameState state, String playerId, UnitType type,
-          {TechTree tree = TechTree.standard}) =>
-      ResearchRules._done0(state, playerId, tree).fold(0.0, (sum, t) => sum + (t.attackBonus[type] ?? 0));
+      {TechTree tree = TechTree.standard}) {
+    final done = ResearchRules._done0(state, playerId, tree);
+    final sums = _bonusesOf[done] ??= _Bonuses();
+    return sums.attack[type.index] ??= done.fold<double>(0.0, (sum, t) => sum + (t.attackBonus[type] ?? 0));
+  }
 
   static double defenceBonus(GameState state, String playerId, UnitType type,
-          {TechTree tree = TechTree.standard}) =>
-      ResearchRules._done0(state, playerId, tree).fold(0.0, (sum, t) => sum + (t.defenceBonus[type] ?? 0));
+      {TechTree tree = TechTree.standard}) {
+    final done = ResearchRules._done0(state, playerId, tree);
+    final sums = _bonusesOf[done] ??= _Bonuses();
+    return sums.defence[type.index] ??= done.fold<double>(0.0, (sum, t) => sum + (t.defenceBonus[type] ?? 0));
+  }
+
+  /// The attack and defence bonuses per unit type, kept per list of completed
+  /// technologies (asked in every fight; summed as before on the first ask).
+  static final Expando<_Bonuses> _bonusesOf = Expando();
 
   /// What [unit] costs when trained in [trainer] after research discounts
   /// (barracks units get cheaper with a standing army).
@@ -68,21 +78,35 @@ class ResearchRules {
 
   /// Range added to the player's towers.
   static int towerRangeBonus(GameState state, String playerId,
-          {TechTree tree = TechTree.standard}) =>
-      ResearchRules._done0(state, playerId, tree).fold(0, (sum, t) => sum + t.towerRange);
-
-  static Iterable<Technology> _done0(GameState state, String playerId, TechTree tree) sync* {
-    for (final id in state.researchOf(playerId).completed) {
-      final t = tree.byId(id);
-      if (t != null) yield t;
-    }
+          {TechTree tree = TechTree.standard}) {
+    final done = _done0(state, playerId, tree);
+    return _towerRangeOf[done] ??= done.fold<int>(0, (sum, t) => sum + t.towerRange);
   }
+
+  /// Sums asked again and again (in every fight and AI check), kept per list
+  /// of completed technologies; each is summed as before, in the same order.
+  static final Expando<int> _towerRangeOf = Expando();
+  static final Expando<double> _upgradeDiscountOf = Expando();
+
+  static Iterable<Technology> _done0(GameState state, String playerId, TechTree tree) {
+    // Asked in every fight and many AI checks: the technologies are looked up
+    // once per set of completed ids (a state's sets are never changed), in
+    // the order of the set.
+    final completed = state.researchOf(playerId).completed;
+    final byTree = _doneOf[completed] ??= Map.identity();
+    return byTree[tree] ??= List.unmodifiable([
+      for (final id in completed)
+        if (tree.byId(id) case final t?) t,
+    ]);
+  }
+
+  static final Expando<Map<TechTree, List<Technology>>> _doneOf = Expando();
 
   /// What upgrading [building] costs [playerId] after research discounts.
   static Map<ResourceType, int> upgradeCost(GameState state, String playerId, Building building,
       {TechTree tree = TechTree.standard}) {
-    final discount = _done0(state, playerId, tree)
-        .fold(0.0, (sum, t) => sum + t.upgradeDiscount)
+    final done = _done0(state, playerId, tree);
+    final discount = (_upgradeDiscountOf[done] ??= done.fold<double>(0.0, (sum, t) => sum + t.upgradeDiscount))
         .clamp(0.0, 0.8);
     return building.getUpgradeCost().map((k, v) => MapEntry(k, (v * (1 - discount)).round()));
   }
@@ -111,24 +135,40 @@ class ResearchRules {
   /// Whether [playerId] may train [unit] (some units need a technology).
   static bool canTrain(GameState state, String playerId, UnitType unit,
       {TechTree tree = TechTree.standard}) {
-    final unlockers = tree.technologies.where((t) => t.unlocksUnits.contains(unit));
+    final unlockers = identical(tree, TechTree.standard)
+        ? _standardUnlockers[unit] ??= tree.technologies.where((t) => t.unlocksUnits.contains(unit)).toList()
+        : tree.technologies.where((t) => t.unlocksUnits.contains(unit));
     if (unlockers.isEmpty) return true;
     final done = state.researchOf(playerId).completed;
     return unlockers.any((t) => done.contains(t.id));
   }
+
+  /// The technologies of the standard tree that unlock each unit, in tree
+  /// order (the tree is a constant).
+  static final Map<UnitType, List<Technology>> _standardUnlockers = {};
 
   /// Whether the technologies of [era] are open to [playerId]: the previous
   /// era must be researched to 60% including its key technology.
   static bool eraUnlocked(GameState state, String playerId, int era,
       {TechTree tree = TechTree.standard}) {
     if (era <= 1) return true;
-    final previous = tree.technologies.where((t) => t.era == era - 1).toList();
     final done = state.researchOf(playerId).completed;
+    // The answer depends on the completed set (a state's sets are never
+    // changed), the era and the tree only: worked out once per set.
+    final eras = _erasOf[done] ??= _Eras(tree);
+    if (!identical(eras.tree, tree)) return _eraUnlocked(done, era, tree);
+    return eras.byEra[era] ??= _eraUnlocked(done, era, tree);
+  }
+
+  static bool _eraUnlocked(Set<String> done, int era, TechTree tree) {
+    final previous = tree.technologies.where((t) => t.era == era - 1).toList();
     final count = previous.where((t) => done.contains(t.id)).length;
     final key = TechTree.eraKeys[era - 1];
     return count >= (previous.length * TechTree.eraProgress).ceil() &&
         (key == null || done.contains(key));
   }
+
+  static final Expando<_Eras> _erasOf = Expando();
 
   /// Whether [playerId] may build [type] (some buildings need a technology).
   static bool canBuild(GameState state, String playerId, BuildingType type,
@@ -288,4 +328,17 @@ class ResearchRules {
     }
     return state.copyWith(research: out);
   }
+}
+
+/// The eras unlocked by one set of completed technologies of one tree.
+final class _Eras {
+  final TechTree tree;
+  final Map<int, bool> byEra = {};
+  _Eras(this.tree);
+}
+
+/// See [ResearchRules.attackBonus]: the sums per [UnitType.index].
+final class _Bonuses {
+  final List<double?> attack = List<double?>.filled(UnitType.values.length, null);
+  final List<double?> defence = List<double?>.filled(UnitType.values.length, null);
 }
