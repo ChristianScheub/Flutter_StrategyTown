@@ -65,7 +65,8 @@ class MilitaryModule {
     if (library == null) return;
     final home = library.position;
     // Next logic: guards only once an enemy fighter is seen near the library;
-    // until then they march with the army.
+    // until then they march with the army. (Switch nextGuards off: none at all.)
+    if (plan.next && !AiExperiment.on('nextGuards')) return;
     if (plan.next &&
         AiExperiment.on('guardNear') &&
         !view.visibleEnemyUnits.any((e) => e.isCombatUnit && e.position.manhattanDistance(home) <= guardNearRadius)) {
