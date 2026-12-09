@@ -407,3 +407,17 @@ promotion PR will again need to be opened by the coordinator or the user). origi
 into medium-quality (fast-forward), tests green. Work continues behind `mediumNext` only.
 Noted from the coordinator: the new logic costs about 50% more time per game; to look at (where
 the time goes in the military module) once series n16 is done, without touching path_finder.dart.
+
+Result n16 (rally only as fallback; 136 games, next vs enhanced): 69:67 = 51%; 2p seeds 1-16
+35:29, erratic 9:9, erraticRich 7:11, rusher 9:9, turtle 9:9. Neutral against the bots (the
+stuck case is rare there), fixes the Haiku case; kept in mediumNext, no promotion on its own.
+
+Time per game (the coordinator's remark, about 50% slower): profiled with temporary timers (not
+committed), seed 1, 2 players, 250 rounds. medium,medium 17.6-19.9 s, mediumEnhanced x2 39-41 s.
+Inside the military module the cost per unit is about the same for both levels (defend: engage
+~10%, list of visible enemy fighters ~5%, threats filter ~3-4%; safe advance and charge 3% each,
+grouped allocation itself negligible). The extra time comes mostly from bigger armies and longer
+games (the improved logic loses fewer units and fights on). The one cheap-looking saving (the
+visible-enemy list per unit) cannot be cached by identity: the view and its lists are rebuilt
+after every move, and the real cost is the visibility update inside AiView, a hot inner loop that
+is out of scope here. No change made.
