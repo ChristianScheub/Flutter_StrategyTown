@@ -262,3 +262,11 @@ enemy fighters near the library and per city):
    balanced at the next doctrine check. Scenario test. Series n11 queued (concentrate + press on +
    war footing, same matrix).
 Haiku round 2 total: 3 of 4 eliminated by mediumNext, 1 undecided at round 200 (mediumNext ahead).
+
+Result n8 (same binary as n7):
+   | 3 players + mediumRich, seeds 1-6 | 18 | next 11 | enhanced 5 | next wins 9, not won 2 | enhanced wins 7, not won 4 |
+   | 4 players next/enhanced/erraticRich/medium, seeds 1-4 | 16 | next 9 | enhanced 7 | next wins 9, not won 2 | enhanced wins 7, not won 4 |
+   | mediumNext vs easy / veryEasy (near+medium, seeds 1-5, both seats) | 20 / 20 | won 20 / 20 | | | |
+   n7+n8 together: next better 84, enhanced better 52 = 62% of decided; no loss against easy or
+   veryEasy. The counter-strike version meets the promotion rule. Plan: wait for n9-n11 (the
+   fixes from the Haiku games, ~2 h each, 4 cores) and promote the best measured version.
