@@ -1,5 +1,6 @@
 import 'package:game_core/game_core.dart';
 import 'package:game_core/src/agents/rule_based/ai_memory.dart';
+import 'package:game_core/src/agents/rule_based/air_module.dart';
 import 'package:game_core/src/agents/rule_based/ai_plan.dart';
 import 'package:game_core/src/agents/rule_based/ai_view.dart';
 import 'package:game_core/src/agents/rule_based/defence_module.dart';
@@ -940,5 +941,26 @@ void main() {
 
     expect(without('holdCities', () => towersNow(AiDifficulty.mediumNext)), 3);
     expect(towersNow(AiDifficulty.mediumNext), 4);
+  });
+
+  test('with the next logic a bomber hits an enemy unit instead of a tower it cannot hurt', () {
+    final field = Building.create(BuildingType.airfield, pos(5, 0), ownerID: me);
+    final bomber = unit(UnitType.bomber, 5, 0);
+    final tower = Building.create(BuildingType.defensiveTower, pos(9, 0), ownerID: foe).copyWith(level: 30);
+    final soldier = unit(UnitType.soldierTroop, 8, 2, owner: foe);
+    final s = world(buildings: [field, tower], units: [bomber, soldier]);
+    (int, int) hit(AiDifficulty d) {
+      final session = AgentSession(s, me);
+      AirModule(session, planOf(s, d), AiMemory()).flyUnit(bomber.id);
+      final t = session.state.buildings.firstWhere((b) => b.id == tower.id);
+      final u = session.state.units.firstWhere((x) => x.id == soldier.id);
+      return (tower.currentHealth - t.currentHealth, soldier.currentHealth - u.currentHealth);
+    }
+
+    final old = without('airPower', () => hit(AiDifficulty.mediumNext));
+    // The old logic spends the attack on the tower (a scratch at most).
+    expect(old.$2, 0);
+    final next = hit(AiDifficulty.mediumNext);
+    expect(next.$2, greaterThan(0));
   });
 }
