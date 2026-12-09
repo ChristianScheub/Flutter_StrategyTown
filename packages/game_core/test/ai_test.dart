@@ -49,7 +49,7 @@ void main() {
           reason: 'same logic, same settings');
       expect(AiDifficulty.medium.profile.researches, isTrue);
       expect([for (final l in AiDifficulty.values) if (l.available) l],
-          [AiDifficulty.veryEasy, AiDifficulty.easy, AiDifficulty.medium]);
+          [AiDifficulty.veryEasy, AiDifficulty.easy, AiDifficulty.medium, AiDifficulty.mediumEnhanced]);
       expect(AiDifficulty.of(AiDifficulty.easy.profile), AiDifficulty.easy);
       expect(AiDifficulty.of(AiDifficulty.veryEasy.profile), AiDifficulty.veryEasy);
       expect(AiDifficulty.byName('nope'), isNull);

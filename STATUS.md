@@ -115,8 +115,7 @@ two). No game ended with a winner. End state, cities/army:
 - seed 4: new 53/371 (most cities), erraticRich 33/584, old 13/459.
 New Medium leads in three of four; old Medium never leads and is eliminated once.
 
-Promotion prepared (local, not pushed): medium = improved logic, mediumClassic = old Medium.
-Open point: neural/episode.dart builds the simulation opponents from AiDifficulty.medium, so
-after the promotion they would play the new logic too (erratic_test fails: the rusher then
-builds towers). Needs AiDifficulty.mediumClassic there; that file is outside this work's scope.
-
+Promotion, by the user's decision: the improved logic is a level of its own,
+`mediumEnhanced` ('Medium (enhanced)', offered to the player). `medium` stays exactly as it was,
+so training and the simulation opponents (built on it in neural/episode.dart) are unaffected.
+`mediumNext` is the next development version; for now it plays exactly like mediumEnhanced.

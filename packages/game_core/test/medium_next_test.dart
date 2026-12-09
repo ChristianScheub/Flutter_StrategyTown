@@ -9,7 +9,6 @@ import 'package:game_core/src/agents/rule_based/research_module.dart';
 import 'package:game_core/src/agents/rule_based/tactics.dart';
 import 'package:game_core/src/agents/rule_based/trade_module.dart';
 import 'package:game_core/src/agents/rule_based/upgrade_module.dart';
-import 'package:game_core/src/models/game/player_manager.dart';
 import 'package:test/test.dart';
 
 /// Scenarios for the improved Medium (the `advanced` logic of mediumNext).
@@ -55,12 +54,17 @@ AiPlan planOf(GameState s, AiDifficulty level) {
 void main() {
   setUp(() => GameRng.seed(1));
 
-  test('mediumNext is Medium with the advanced logic, not offered to the player', () {
-    expect(AiDifficulty.mediumNext.profile.advanced, isTrue);
+  test('Medium (enhanced) is Medium with the improved logic; Medium itself is unchanged', () {
+    expect(AiDifficulty.mediumEnhanced.profile.advanced, isTrue);
+    expect(AiDifficulty.mediumEnhanced.available, isTrue);
+    expect(AiDifficulty.mediumEnhanced.profile.handicap, AiDifficulty.mediumHandicap);
     expect(AiDifficulty.medium.profile.advanced, isFalse);
-    expect(AiDifficulty.mediumNext.available, isFalse);
-    expect(AiDifficulty.of(AiDifficulty.mediumNext.profile), AiDifficulty.mediumNext);
+    expect(AiDifficulty.of(AiDifficulty.mediumEnhanced.profile), AiDifficulty.mediumEnhanced);
+    expect(AiDifficulty.of(AiDifficulty.medium.profile), AiDifficulty.medium);
+    expect(AiDifficulty.byName('mediumEnhanced'), AiDifficulty.mediumEnhanced);
     expect(AiDifficulty.byName('mediumNext'), AiDifficulty.mediumNext);
+    expect(AiDifficulty.mediumNext.profile.advanced, isTrue);
+    expect(AiDifficulty.mediumNext.available, isFalse);
   });
 
   group('turn order', () {
@@ -157,7 +161,7 @@ void main() {
     final hurt = unit(UnitType.knight, 2, 3, owner: foe, health: 4);
     final s = world(units: [archer, fresh, hurt]);
     final session = AgentSession(s, me);
-    MilitaryModule(session, AiMemory(), planOf(s, AiDifficulty.mediumNext)).run();
+    MilitaryModule(session, AiMemory(), planOf(s, AiDifficulty.mediumEnhanced)).run();
     expect(session.state.units.any((u) => u.id == hurt.id), isFalse);
     expect(session.state.units.firstWhere((u) => u.id == fresh.id).currentHealth, fresh.currentHealth);
   });
@@ -167,7 +171,7 @@ void main() {
     final army = [for (var i = 0; i < 16; i++) unit(UnitType.soldierTroop, 6 + 2 * (i % 4), i ~/ 4 - 6)];
     final raiders = [unit(UnitType.soldierTroop, 3, 3, owner: foe), unit(UnitType.soldierTroop, 4, 3, owner: foe)];
     final s = world(units: [...army, ...raiders]);
-    final plan = planOf(s, AiDifficulty.mediumNext);
+    final plan = planOf(s, AiDifficulty.mediumEnhanced);
     expect(plan.phase, AiPhase.attack);
     final session = AgentSession(s, me);
     MilitaryModule(session, AiMemory(), plan).run();
@@ -193,7 +197,7 @@ void main() {
         units: [...army],
       );
       final session = AgentSession(s, me);
-      MilitaryModule(session, AiMemory(), planOf(s, AiDifficulty.mediumNext)).run();
+      MilitaryModule(session, AiMemory(), planOf(s, AiDifficulty.mediumEnhanced)).run();
       int nearLibrary(GameState st) => st.units
           .where((u) => u.ownerID == me && u.position.manhattanDistance(pos(-3, -3)) <
               army.firstWhere((a) => a.id == u.id).position.manhattanDistance(pos(-3, -3)))
@@ -213,7 +217,7 @@ void main() {
           .where((b) => b.ownerID == me && b.type == BuildingType.defensiveTower && b.position.manhattanDistance(pos(-3, -3)) <= 2)
           .length;
       final session = AgentSession(s, me);
-      DefenceModule(session, AiMemory(), planOf(s, AiDifficulty.mediumNext)).run();
+      DefenceModule(session, AiMemory(), planOf(s, AiDifficulty.mediumEnhanced)).run();
       expect(towersAtLibrary(session.state), 1);
       final old = AgentSession(s, me);
       DefenceModule(old, AiMemory(), planOf(s, AiDifficulty.medium)).run();
@@ -230,7 +234,7 @@ void main() {
         units: [unit(UnitType.architect, -3, -2)],
       );
       final session = AgentSession(s, me);
-      DefenceModule(session, AiMemory(), planOf(s, AiDifficulty.mediumNext)).run();
+      DefenceModule(session, AiMemory(), planOf(s, AiDifficulty.mediumEnhanced)).run();
       expect(session.state.buildings.where((b) => b.type == BuildingType.wall && b.position == pos(-3, -2)), hasLength(1));
     });
 
@@ -250,7 +254,7 @@ void main() {
       int level(GameState st) => st.buildings.firstWhere((b) => b.id == tower.id).level;
       int wallLevel(GameState st) => st.buildings.firstWhere((b) => b.type == BuildingType.wall).level;
       final session = AgentSession(s, me);
-      UpgradeModule(session, planOf(s, AiDifficulty.mediumNext)).run();
+      UpgradeModule(session, planOf(s, AiDifficulty.mediumEnhanced)).run();
       expect(level(session.state), greaterThan(9));
       expect(wallLevel(session.state), greaterThan(1));
       final old = AgentSession(s, me);
@@ -301,8 +305,8 @@ void main() {
     }
 
     expect(declares(at(12), AiDifficulty.medium), isTrue);
-    expect(declares(at(12), AiDifficulty.mediumNext), isFalse);
-    expect(declares(at(24), AiDifficulty.mediumNext), isTrue);
+    expect(declares(at(12), AiDifficulty.mediumEnhanced), isFalse);
+    expect(declares(at(24), AiDifficulty.mediumEnhanced), isTrue);
   });
 
   group('allies', () {
@@ -347,7 +351,7 @@ void main() {
         return DiplomacyRules.atWar(session.state, me, foe);
       }
 
-      expect(declares(AiDifficulty.mediumNext), isTrue);
+      expect(declares(AiDifficulty.mediumEnhanced), isTrue);
       expect(declares(AiDifficulty.medium), isFalse);
     });
 
@@ -361,14 +365,14 @@ void main() {
         return session.state.diplomacy.status(me, foe) == DiplomaticStatus.pact;
       }
 
-      expect(accepts(AiDifficulty.mediumNext), isFalse);
+      expect(accepts(AiDifficulty.mediumEnhanced), isFalse);
     });
   });
 
   test('the improved Medium wants more than ten cities in a long game', () {
     final s = world(turn: 300);
     expect(planOf(s, AiDifficulty.medium).citiesTarget, lessThanOrEqualTo(10));
-    expect(planOf(s, AiDifficulty.mediumNext).citiesTarget, greaterThan(10));
+    expect(planOf(s, AiDifficulty.mediumEnhanced).citiesTarget, greaterThan(10));
   });
 
   test('a high-level farm gets a tower of its own', () {
@@ -378,7 +382,7 @@ void main() {
         .where((b) => b.type == BuildingType.defensiveTower && b.position.manhattanDistance(farm.position) <= 3)
         .length;
     final session = AgentSession(s, me);
-    DefenceModule(session, AiMemory(), planOf(s, AiDifficulty.mediumNext)).run();
+    DefenceModule(session, AiMemory(), planOf(s, AiDifficulty.mediumEnhanced)).run();
     expect(towersByFarm(session.state), 1);
     final old = AgentSession(s, me);
     DefenceModule(old, AiMemory(), planOf(s, AiDifficulty.medium)).run();
@@ -442,7 +446,7 @@ void main() {
         return session.state.buildings.any((b) => b.type == BuildingType.market);
       }
 
-      expect(builds(AiDifficulty.mediumNext), isTrue);
+      expect(builds(AiDifficulty.mediumEnhanced), isTrue);
       expect(builds(AiDifficulty.medium), isFalse);
     });
   });
