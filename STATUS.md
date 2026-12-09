@@ -478,5 +478,7 @@ defend phase trains no settler, so it never expanded again.
 n17 partial (remember + sticky vs mediumEnhanced): far 7:5, 2p 13:19, erratic 8:10, erraticRich
 10:8: about even, not yet a gain.
 
-Round 6 (up to 1000 rounds, vs mediumNext incl. settle in war): free Sonnet seed 24 near, free Haiku seed 25 medium: running.
+Round 6 (up to 1000 rounds, vs mediumNext incl. settle in war):
+- free Sonnet seed 24 near: Sonnet eliminated at round 86 (only 6 calls, long blind steps; mediumNext at war from r41, 200 vs 87 fighters at r76, fastest win so far).
+- free Haiku seed 25 medium: running.
 Ablation queued after n19: 2p near+medium with remember off, with stickyAttack off.
