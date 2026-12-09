@@ -148,3 +148,19 @@ Development line: `mediumNext` = mediumEnhanced + `AiProfile.next`, compared aga
    Measuring: 3 players next / enhanced / X for every simulation opponent (seeds 1-6, rotated),
    4 players next / enhanced / erraticRich / medium (seeds 1-4).
 
+   Result n1 (next vs enhanced, 3 players with each simulation opponent, seeds 1-6 rotated, 18
+   games each; plus 4 players next/enhanced/erraticRich/medium, seeds 1-4, 16 games):
+   | opponent | next win / ahead / not won / cities | enhanced win / ahead / not won / cities |
+   | erraticRich | 4 / 3 / 3 / 12.3 | 6 / 8 / 1 / 17.4 |
+   | rusher | 12 / 0 / 2 / 12.2 | 12 / 4 / 2 / 12.4 |
+   | erratic | 12 / 3 / 0 / 15.2 | 7 / 2 / 5 / 10.7 |
+   | turtle | 10 / 0 / 2 / 11.8 | 11 / 6 / 1 / 14.4 |
+   | mediumRich | 7 / 4 / 2 / 14.1 | 7 / 6 / 0 / 17.5 |
+   | 4 players | 6 / 5 / 2 / 14.4 | 5 / 2 / 3 / 14.6 |
+   Not better overall (fewer wars, fewer cities). A loss looked at (seed 3, erraticRich) came from
+   the two others allying at round 30, not from the new rule. Variants queued (n3): margin 1.0
+   instead of 1.2 (switch coalitionStrict), without the peace offers (coalitionPeace), both.
+2. Library guards only when an enemy fighter is within 10 tiles of the library (switch
+   guardNear). Ablation n2 queued (2 players vs enhanced, seeds 1-8 near): guards only when
+   threatened / always (3) / none.
+

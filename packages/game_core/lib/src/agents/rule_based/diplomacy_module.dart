@@ -131,7 +131,7 @@ class DiplomacyModule {
   /// me, peace is offered to all of them but the weakest, so that the army
   /// fights on one front. True if it took care of the peace offers.
   bool _peaceOnAllButOne() {
-    if (!profile.next || !AiExperiment.on('coalition')) return false;
+    if (!profile.next || !AiExperiment.on('coalition') || !AiExperiment.on('coalitionPeace')) return false;
     final enemies = _warWith(me).toList();
     if (enemies.length < 2) return false;
     final total = enemies.map(_strengthOf).fold(0.0, (a, b) => a + b);
@@ -251,7 +251,7 @@ class DiplomacyModule {
     };
     final theirs = foes.map(_strengthOf).fold(0.0, (a, b) => a + b);
     final ours = _mine + mine.map(_strengthOf).fold(0.0, (a, b) => a + b);
-    return ours < coalitionMargin * theirs;
+    return ours < (AiExperiment.on('coalitionStrict') ? coalitionMargin : 1.0) * theirs;
   }
 
   static const coalitionMargin = 1.2;
