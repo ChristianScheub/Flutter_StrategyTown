@@ -1637,13 +1637,15 @@ class _IndexGrid {
         final farY = py - top > bottom - py ? py - top : bottom - py;
         if (farX + farY <= radius) {
           // The whole cell lies within reach.
-          for (final i in list) {
-            f(i);
+          for (var k = 0; k < list.length; k++) {
+            f(list[k]);
           }
           continue;
         }
-        for (final i in list) {
-          final e = _units[i].position;
+        final units = _units;
+        for (var k = 0; k < list.length; k++) {
+          final i = list[k];
+          final e = units[i].position;
           if ((e.x - px).abs() + (e.y - py).abs() <= radius) f(i);
         }
       }
