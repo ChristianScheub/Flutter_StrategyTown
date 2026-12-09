@@ -1,3 +1,4 @@
+import '../../models/game/game_state.dart';
 import '../../models/buildings/building.dart';
 import '../../models/buildings/wall.dart';
 import '../../models/combat/combat_system.dart';
@@ -211,7 +212,7 @@ class MilitaryModule {
     return _lastView = AiView(s.state, s.playerId);
   }
 
-  Unit? _unit(String id) => s.state.units.where((u) => u.id == id).firstOrNull;
+  Unit? _unit(String id) => GameState.unitById(s.state.units, id);
 
   void _stayNearCity(Unit unit, AiView v) {
     final city = v.nearestCity(unit.position);

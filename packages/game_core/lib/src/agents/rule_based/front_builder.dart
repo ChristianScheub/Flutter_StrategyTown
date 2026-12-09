@@ -1,3 +1,4 @@
+import '../../models/game/game_state.dart';
 import '../../models/buildings/building.dart';
 import '../../models/buildings/wall.dart';
 import '../../models/map/position.dart';
@@ -36,7 +37,7 @@ class FrontBuilder {
     _architects(v);
   }
 
-  Unit? _unit(String id) => s.state.units.where((u) => u.id == id).firstOrNull;
+  Unit? _unit(String id) => GameState.unitById(s.state.units, id);
 
   bool _unsafe(AiView v, Position p) => v.visibleEnemyUnits.any((u) =>
       u.isCombatUnit && u.type != UnitType.commander &&

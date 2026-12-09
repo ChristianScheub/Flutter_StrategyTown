@@ -199,11 +199,7 @@ class GameState extends Equatable {
   GameState cleanedCargo() {
     if (cargo.isEmpty) return this;
     // Only the ids named in the cargo matter: collect which of them are alive.
-    final named = {...cargo.keys, for (final list in cargo.values) ...list};
-    final ids = {
-      for (final u in units)
-        if (named.contains(u.id)) u.id,
-    };
+    final ids = _aliveNamed();
     final lost = <String>{};
     final kept = <String, List<String>>{};
     for (final e in cargo.entries) {
@@ -373,6 +369,77 @@ class GameState extends Equatable {
     }).contains(playerId);
     return !hasUnit;
   }
+
+  /// The ids named in the cargo that belong to a unit, in list order. Kept
+  /// from the last call when the cargo is the same and the units only differ
+  /// by units replaced with units of the same ids (after every command).
+  Set<String> _aliveNamed() {
+    final last = _lastAlive;
+    if (last != null && identical(last.$1, cargo) && last.$2.length == units.length) {
+      final before = last.$2;
+      var same = true, changed = 0;
+      for (var i = 0; i < units.length; i++) {
+        if (identical(before[i], units[i])) continue;
+        if (++changed > 8 || before[i].id != units[i].id) {
+          same = false;
+          break;
+        }
+      }
+      if (same) {
+        _lastAlive = (cargo, units, last.$3);
+        return last.$3;
+      }
+    }
+    final named = {...cargo.keys, for (final list in cargo.values) ...list};
+    final ids = {
+      for (final u in units)
+        if (named.contains(u.id)) u.id,
+    };
+    _lastAlive = (cargo, units, ids);
+    return ids;
+  }
+
+  static (Map<String, List<String>>, List<Unit>, Set<String>)? _lastAlive;
+
+  /// The first unit with [id] in [units], or null. The ids are indexed once
+  /// per list; a list a command made by replacing a few units with units of
+  /// the same ids (a move, a hit) has the same ids at the same places and
+  /// takes the index over.
+  static Unit? unitById(List<Unit> units, String id) {
+    final at = _idIndex(units)[id];
+    return at == null ? null : units[at];
+  }
+
+  static Map<String, int> _idIndex(List<Unit> units) {
+    final known = _idsOf[units];
+    if (known != null) return known;
+    final last = _lastIds;
+    Map<String, int>? index;
+    if (last != null && last.$1.length == units.length) {
+      final before = last.$1;
+      var changed = 0;
+      index = last.$2;
+      for (var i = 0; i < units.length; i++) {
+        if (identical(before[i], units[i])) continue;
+        if (++changed > 8 || before[i].id != units[i].id) {
+          index = null;
+          break;
+        }
+      }
+    }
+    index ??= () {
+      final out = <String, int>{};
+      for (var i = 0; i < units.length; i++) {
+        out.putIfAbsent(units[i].id, () => i);
+      }
+      return out;
+    }();
+    _lastIds = (units, index);
+    return _idsOf[units] = index;
+  }
+
+  static final Expando<Map<String, int>> _idsOf = Expando();
+  static (List<Unit>, Map<String, int>)? _lastIds;
 
   /// Owners of a city or barracks, per list of buildings; owners of a settler
   /// or fighter, per list of units (a state's lists are never changed).
