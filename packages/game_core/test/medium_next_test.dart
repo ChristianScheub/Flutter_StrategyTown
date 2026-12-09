@@ -9,6 +9,7 @@ import 'package:game_core/src/agents/rule_based/military_module.dart';
 import 'package:game_core/src/agents/rule_based/research_module.dart';
 import 'package:game_core/src/agents/rule_based/tactics.dart';
 import 'package:game_core/src/agents/rule_based/trade_module.dart';
+import 'package:game_core/src/agents/rule_based/training_module.dart';
 import 'package:game_core/src/agents/rule_based/upgrade_module.dart';
 import 'package:test/test.dart';
 
@@ -542,6 +543,32 @@ void main() {
 
     expect(readyAfter(AiDifficulty.mediumEnhanced), isTrue);
     expect(readyAfter(AiDifficulty.mediumNext), isFalse);
+  });
+
+  test('the next logic goes on settling while the enemy is only at a farm in the field', () {
+    GameState at(int y) => world(buildings: [
+      Building.create(BuildingType.farm, pos(0, 12), ownerID: me),
+      Building.create(BuildingType.farm, pos(1, 12), ownerID: me),
+    ], units: [
+      for (var i = 0; i < 3; i++) unit(UnitType.soldierTroop, i, y, owner: foe),
+    ]);
+    int settlersTrained(GameState s, AiDifficulty level) {
+      final plan = planOf(s, level);
+      expect(plan.phase, AiPhase.defend);
+      final session = AgentSession(s, me);
+      TrainingModule(session, plan, AiMemory()).run();
+      return session.state.units.where((u) => u.ownerID == me && u.type == UnitType.settler).length;
+    }
+
+    // Enemies at the farm, far from the city: no fight at the doorstep.
+    final field = at(16);
+    expect(planOf(field, AiDifficulty.mediumNext).doorstep, isFalse);
+    expect(settlersTrained(field, AiDifficulty.mediumEnhanced), 0);
+    expect(settlersTrained(field, AiDifficulty.mediumNext), 1);
+    // Enemies close to the city: the settling stops as before.
+    final doorstep = at(4);
+    expect(planOf(doorstep, AiDifficulty.mediumNext).doorstep, isTrue);
+    expect(settlersTrained(doorstep, AiDifficulty.mediumNext), 0);
   });
 
   test('the improved Medium wants more than ten cities in a long game', () {

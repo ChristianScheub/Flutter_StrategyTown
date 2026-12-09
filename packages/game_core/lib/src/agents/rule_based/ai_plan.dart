@@ -80,6 +80,11 @@ class AiPlan {
   /// The wall the whole army should break open (null if none is in the way).
   final String? breachId;
 
+  /// Enemy fighters stand close to one of my cities (not only to a farm or a
+  /// tower out in the field). Only such a fight stops the settling in the
+  /// defence phase of the next logic.
+  final bool doorstep;
+
   /// The player plays with the improved logic (see [AiProfile.advanced]).
   final bool advanced;
 
@@ -113,6 +118,7 @@ class AiPlan {
     required this.doctrines,
     required this.wantsExpansion,
     required this.breachId,
+    this.doorstep = true,
     this.advanced = false,
     this.next = false,
     this.attackReady = false,
@@ -305,6 +311,8 @@ class AiPlan {
       doctrines: profile.doctrines,
       wantsExpansion: wantsExpansion,
       breachId: breach?.id,
+      doorstep: !(profile.next && AiExperiment.on('settleInWar')) ||
+          threats.any((t) => v.myCities.any((c) => c.position.manhattanDistance(t.position) <= doorstepRadius)),
       advanced: profile.advanced,
       next: profile.next,
       attackReady: attackReady,
@@ -331,6 +339,10 @@ class AiPlan {
   }
 
   static const stickyRounds = 3;
+
+  /// How close to a city enemy fighters must be to stop the settling in the
+  /// defence phase (next logic).
+  static const doorstepRadius = 6;
 
   static bool _counterStrike(AiView v, AiProfile profile, String? owner, double threatStrength) {
     if (!profile.advanced || !AiExperiment.on('counter') || owner == null) return false;
