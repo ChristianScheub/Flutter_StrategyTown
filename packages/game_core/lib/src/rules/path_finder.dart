@@ -37,6 +37,12 @@ class PathFinder {
   static int pathCalls = 0, pathMicros = 0, reachCalls = 0, reachMicros = 0, pathNodes = 0;
 
   /// Action-point cost to reach every tile within [budget] steps of [unit].
+  /// Whether a hostile unit on [target] stops [unit] from entering it: the
+  /// same as [CombatRules.blockingUnitAt] being non-null, read from the
+  /// blocked tiles the searches work out anyway.
+  static bool blocked(GameState state, Unit unit, Position target) =>
+      _Context.of(state, unit).hostileUnits.contains(_key(target.x, target.y));
+
   static Map<Position, int> reachable(GameState state, Unit unit, int budget) {
     if (memoize) {
       // Exact: the answer only depends on what the context holds (it is
@@ -304,6 +310,25 @@ class PathFinder {
 
 enum _Enter { yes, goalOnly, no }
 
+/// What a kind of unit finds on each tile, for the tiles around the first one
+/// asked in an array (0: not asked yet, else the answer's index + 1), for
+/// tiles farther off in a map.
+class _EnterCache {
+  static const _size = 256;
+  final int ox, oy;
+  final Uint8List near = Uint8List(_size * _size);
+  final Map<int, _Enter> far = {};
+
+  _EnterCache(int x, int y)
+      : ox = x - _size ~/ 2,
+        oy = y - _size ~/ 2;
+
+  int slot(int x, int y) {
+    final ix = x - ox, iy = y - oy;
+    return ix >= 0 && ix < _size && iy >= 0 && iy < _size ? ix * _size + iy : -1;
+  }
+}
+
 class _Context {
   final GameState state;
   Unit _unit;
@@ -475,7 +500,7 @@ class _Context {
 
   /// What [enterAt] answered, per kind of unit (boat or not, captures or not;
   /// the layer is part of the context). Kept as long as the context's sets are.
-  List<Map<int, _Enter>?> enterCache = List.filled(4, null);
+  List<_EnterCache?> enterCache = List.filled(4, null);
 
   _Enter enterAt(int x, int y) {
     final k = PathFinder._key(x, y);
@@ -485,8 +510,14 @@ class _Context {
   }
 
   _Enter _enterFor(int x, int y, int k, bool naval, bool captures) {
-    final cache = enterCache[(naval ? 2 : 0) + (captures ? 1 : 0)] ??= {};
-    return cache[k] ??= _enterAt(x, y, k, naval, captures);
+    final cache = enterCache[(naval ? 2 : 0) + (captures ? 1 : 0)] ??= _EnterCache(x, y);
+    final at = cache.slot(x, y);
+    if (at < 0) return cache.far[k] ??= _enterAt(x, y, k, naval, captures);
+    final known = cache.near[at];
+    if (known != 0) return _Enter.values[known - 1];
+    final enter = _enterAt(x, y, k, naval, captures);
+    cache.near[at] = enter.index + 1;
+    return enter;
   }
 
   _Enter _enterAt(int x, int y, int k, bool naval, bool captures) {
