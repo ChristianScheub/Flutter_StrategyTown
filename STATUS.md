@@ -300,4 +300,58 @@ Promotion 2: mediumEnhanced takes over the next logic (counter-strike, grouped d
 war footing, ally first, guards near the library); the checks moved from `next` to `advanced`.
 Checked: the new mediumEnhanced plays move for move what mediumNext played in n12 (sample games),
 medium and the simulation opponents unchanged; dart test green. mediumNext stays as the next
-development line (now identical to mediumEnhanced). Pull request opened.
+development line (now identical to mediumEnhanced).
+Pull request: NOT opened from this session. Creating it was refused by this session's permission
+settings (it needs the user's own go-ahead here); a peer request cannot replace that. The branch
+is ready (efac949f and later). The report for the pull request text is in
+docs below ("Report for the pull request"); whoever opens it can copy it from there.
+
+## Report for the pull request (promotion 2)
+
+The logic developed under `mediumNext` since PR 27 moves into `mediumEnhanced`. `medium` is unchanged: training and the simulation opponents in `episode.dart` keep playing the same way. `mediumNext` stays as the development line and currently plays exactly like `mediumEnhanced`.
+
+### What changes (logic only: no new units, buildings, resources, rules or balance numbers)
+
+1. **Counter-strike.** In the old logic, an enemy army waiting near my cities kept the AI in the defend phase for 50-110 rounds, even when it was 2-2.5 times stronger. Now it attacks that enemy when its army is at least 1.3 times what it knows of the enemy's army and towers, and at least twice the threat at home.
+2. **Grouped defence.** Threats are now grouped: attackers within 4 tiles of each other form one group. The strongest group gets defenders first, nearest units first, until they reach 1.6 times its strength; then the next group. Units left over go on the campaign or, without one, to the strongest group. Before, every free unit walked to the threat nearest any of its buildings, often a lone raider, while a city or the library was overrun.
+3. **Press on.** After a long war (80+ rounds) the AI no longer offers peace while it is 1.5 times stronger.
+4. **War footing.** If the AI is playing the economy-first strategy (boomer) and is at war with an army 1.1 times stronger than its own, it switches to the balanced strategy.
+5. **Ally first.** With three or more players, from round 20, an AI without an ally offers an alliance to its nearest neighbour. That neighbour must not be its target and must be at peace with it (or bound to it by a pact), not at war with its ally, and at least 0.6 times as strong.
+6. **Library guards on demand.** Guards take post only once an enemy fighter comes within 10 tiles of the library; until then they march with the army.
+
+Each change has a scenario test in `test/medium_next_test.dart`.
+
+### Measurements (new = mediumNext with these changes, old = mediumEnhanced of PR 27, 400 rounds)
+
+"Better" per game: won while the other did not; otherwise more cities; otherwise the larger army.
+
+| Setting | Games | new better | old better | new wins / not won | old wins / not won |
+|---|---|---|---|---|---|
+| 2 players, near + medium distance, seeds 1-8, both seats | 32 | 18 | 13 | 5 / 3 | 3 / 5 |
+| 3 players + erraticRich, seeds 1-6, rotated | 18 | 10 | 8 | 9 / 3 | 9 / 3 |
+| 3 players + rusher | 18 | 13 | 5 | 13 / 1 | 4 / 10 |
+| 3 players + turtle | 18 | 13 | 5 | 11 / 0 | 7 / 4 |
+| 3 players + erratic | 18 | 13 | 5 | 11 / 1 | 6 / 6 |
+| **Subtotal** | 104 | **67** | **36** | 65% of decided games | |
+| 3 players + mediumRich, seeds 1-6 | 18 | 8 | 9 | 13 / 2 | 13 / 2 |
+| 4 players (new, old, erraticRich, medium), seeds 1-4 | 16 | 8 | 8 | 6 / 1 (16.7 cities) | 4 / 4 (10.4 cities) |
+
+All settings together: 83 : 53 = 61% of decided games.
+
+No regression against the weak levels: new vs Easy 20/20 wins, new vs Very easy 20/20 wins (near and medium distance, seeds 1-5, both seats).
+
+After the change, `mediumEnhanced` plays move for move what `mediumNext` played in these series (checked on sample games). `medium`, `easy`, `veryEasy` and the simulation opponents play unchanged.
+
+### Games against language-model players
+
+The `tool/play.dart` options added in this PR:
+- `--assist`: the seat's economy is run by the Medium logic, with Medium's head start.
+- `--brief`: a short summary each round.
+- `--log`: one line per round, with the AI phase and strategy.
+- `spy P`: a command that shows the fighters near the library and near each city.
+
+Haiku agents with different styles played diplomacy and army orders against mediumNext, 2 players, about 200 rounds:
+- Round 1 (seeds 1-4, before the counter-strike): mediumNext won 2 games; 2 were undecided with mediumNext far ahead. The logs showed the defend-phase stand-off that the counter-strike fixes.
+- Round 2 (seeds 5, 6, 8, 9, with the counter-strike): the Haiku player was eliminated in 3 of 4 games. The fourth was undecided at round 200 with mediumNext ahead (12 cities and 333 army vs 9 and 150). Two weak spots showed up: the scattered defence and the boomer strategy kept during an early war. The grouped defence, press on and war footing come from these games.
+
+`dart test` passes.
