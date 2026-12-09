@@ -64,6 +64,12 @@ class MilitaryModule {
     final library = view.myBuildings.where((b) => b.type == BuildingType.library).firstOrNull;
     if (library == null) return;
     final home = library.position;
+    // Guards only once an enemy fighter is seen near the library; until then
+    // they march with the army.
+    if (AiExperiment.on('guardNear') &&
+        !view.visibleEnemyUnits.any((e) => e.isCombatUnit && e.position.manhattanDistance(home) <= guardNearRadius)) {
+      return;
+    }
     final byId = {for (final u in view.myUnits) u.id: u};
     final candidates = [
       for (final id in ids)
@@ -108,13 +114,95 @@ class MilitaryModule {
 
   /// How many fighters guard the library at war ('guard3' off: one, on the
   /// library itself; 'libraryGuard' off: none).
+  /// How close (tiles) an enemy fighter must come to the library before the
+  /// guards of the improved logic take post.
+  static const guardNearRadius = 10;
+
   static int get libraryGuards => !AiExperiment.on('libraryGuard') ? 0 : AiExperiment.on('guard3') ? 3 : 1;
 
   /// Defenders against the threat at home and the rest for the campaign
   /// (improved logic). Only as many units as the local threat needs defend,
   /// nearest first: a big army is not pinned down at home by a few raiders,
   /// and an attack does not leave the cities bare.
+  /// Improved logic of [_allocate]: the threats are taken as groups (attackers
+  /// within [clusterRadius] of each other). The strongest group gets its
+  /// defenders first, nearest units first, until they are 1.6 times its
+  /// strength, then the next group, so the bulk is not drawn off to a lone
+  /// raider while a city or the library is overrun. Units left over go on the
+  /// campaign, or without one to the strongest group.
+  void _allocateGroups(AiView view, List<String> ids) {
+    final threats = view.threatsNear(radius: 7);
+    final byId = {for (final u in view.myUnits) u.id: u};
+    final free = [for (final id in ids) if (byId[id] != null) byId[id]!];
+    final goals = <String, Position>{};
+    final groups = <(Position, double)>[];
+    final left = [...threats];
+    while (left.isNotEmpty) {
+      // The centre: the threat with the most strength around it.
+      Unit? centre;
+      var best = -1.0;
+      for (final t in left) {
+        var power = 0.0;
+        for (final e in left) {
+          if (e.position.manhattanDistance(t.position) <= clusterRadius) power += AiView.strengthOf(e);
+        }
+        if (power > best) {
+          best = power;
+          centre = t;
+        }
+      }
+      final c = centre!.position;
+      left.removeWhere((e) => e.position.manhattanDistance(c) <= clusterRadius);
+      groups.add((c, best));
+    }
+    for (final (centre, power) in groups) {
+      final need = 1.6 * power;
+      free.sort((a, b) => a.position.manhattanDistance(centre).compareTo(b.position.manhattanDistance(centre)));
+      var have = 0.0;
+      while (free.isNotEmpty && have < need) {
+        final u = free.removeAt(0);
+        goals[u.id] = centre;
+        have += AiView.strengthOf(u);
+      }
+    }
+    final campaign = plan.phase == AiPhase.attack || plan.attackReady;
+    final main = groups.isEmpty ? null : groups.first.$1;
+    for (final id in goals.keys) {
+      _defend(id, goalAt: goals[id]);
+    }
+    for (final u in free) {
+      if (u.type == UnitType.commander) {
+        _defend(u.id);
+      } else {
+        campaign ? _attack(u.id) : _defend(u.id, goalAt: main);
+      }
+    }
+    _evadeAll(ids);
+  }
+
+  static const clusterRadius = 4;
+
+  /// The free walkable tile nearest to [centre] (up to 4 tiles away), or
+  /// [centre] itself if there is none.
+  Position _rallyBy(Position centre) => _rally[centre] ??= _findRally(centre);
+  final _rally = <Position, Position>{};
+
+  Position _findRally(Position centre) {
+    final scan = MapScan(s.state);
+    final taken = {for (final u in s.state.units) u.position};
+    for (var d = 1; d <= 4; d++) {
+      for (final p in scan.ring(centre, d)) {
+        if (!taken.contains(p) && scan.tile(p).isWalkable) return p;
+      }
+    }
+    return centre;
+  }
+
   void _allocate(AiView view, List<String> ids) {
+    if (plan.advanced && AiExperiment.on('concentrate')) {
+      _allocateGroups(view, ids);
+      return;
+    }
     final threats = view.threatsNear(radius: 7);
     final byId = {for (final u in view.myUnits) u.id: u};
     final units = [for (final id in ids) if (byId[id] != null) byId[id]!];
@@ -225,7 +313,7 @@ class MilitaryModule {
 
   // ---- army behaviour --------------------------------------------------------
 
-  void _defend(String id) {
+  void _defend(String id, {Position? goalAt}) {
     var unit = _unit(id);
     if (unit == null || !unit.canAct) return;
     final v = _view();
@@ -248,8 +336,17 @@ class MilitaryModule {
     }
     if (_charge(unit, v)) return;
     if (threats.isNotEmpty) {
-      final step = _guard(unit, MapScan(s.state).stepToward(unit, threats.first.position, reserve: 0),
-          threats.first.position);
+      // Improved logic: the group of attackers it was sent against (see [_allocateGroups]).
+      final goal = goalAt ?? threats.first.position;
+      var raw = MapScan(s.state).stepToward(unit, goal, reserve: 0);
+      // Next logic: no way leads onto the enemy's own tile, and the fallback
+      // (any nearer tile) gets stuck behind a mountain range; then the unit
+      // heads for a free tile next to it instead of staying where it is.
+      if (raw == null && goalAt != null && plan.next && AiExperiment.on('rally')) {
+        final rally = _rallyBy(goal);
+        if (rally != goal) raw = MapScan(s.state).stepToward(unit, rally, reserve: 0);
+      }
+      final step = _guard(unit, raw, goal);
       if (step != null && step != unit.position) s.move(unit.id, step);
     }
   }

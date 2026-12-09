@@ -17,13 +17,14 @@ enum AiDifficulty {
 
   /// Medium with the improved strategy and tactics: the same head start, but
   /// it reckons who strikes first, guards its library, puts its surplus into
-  /// towers and walls and keeps a peace for a while. [medium] itself stays as
+  /// towers and walls, keeps a peace for a while, strikes back at an army that
+  /// hovers at its cities, defends where the strongest attack is and seeks an
+  /// ally among three or more players. [medium] itself stays as
   /// it was (training and the simulation opponents are built on it).
-  mediumEnhanced('Medium (enhanced)', 'Medium with better strategy and tactics: it fights only where it is stronger, guards its library, fortifies with its surplus and keeps its peace treaties.', true),
+  mediumEnhanced('Medium (enhanced)', 'Medium with better strategy and tactics: it fights only where it is stronger, guards its library, fortifies with its surplus, keeps its peace treaties, strikes back and defends where the main attack comes.', true),
 
   /// The next development version of [mediumEnhanced], compared with it in
-  /// tournaments. Not offered to the player. For now it plays exactly like
-  /// [mediumEnhanced].
+  /// tournaments. Not offered to the player.
   mediumNext('Medium (next)', 'The next version of Medium (enhanced), in development.', false),
 
   /// A neural network makes its big decisions (doctrine, target, research,
@@ -53,7 +54,7 @@ enum AiDifficulty {
         AiDifficulty.medium => AiProfile.balanced
             .copyWith(researches: true, handicap: mediumHandicap, diplomacy: DiplomacyLevel.smart, doctrines: true),
         AiDifficulty.mediumEnhanced => AiDifficulty.medium.profile.copyWith(advanced: true),
-        AiDifficulty.mediumNext => AiDifficulty.mediumEnhanced.profile,
+        AiDifficulty.mediumNext => AiDifficulty.mediumEnhanced.profile.copyWith(next: true),
         _ => AiProfile.balanced.copyWith(researches: true),
       };
 
@@ -70,6 +71,8 @@ enum AiDifficulty {
   /// The level whose profile matches [profile] (used to show the current one).
   static AiDifficulty of(AiProfile profile) => profile.neural
       ? AiDifficulty.hard
+      : profile.next
+      ? AiDifficulty.mediumNext
       : profile.advanced
       ? AiDifficulty.mediumEnhanced
       : !profile.handicap.isNone
