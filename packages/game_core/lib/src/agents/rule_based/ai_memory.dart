@@ -55,6 +55,9 @@ class AiMemory {
   /// Soldiers drafted onto a transport boat this turn; the army leaves them be.
   final Set<String> drafted = {};
 
+  /// The architects that follow the army to build siege towers.
+  final List<String> siegeArchitects = [];
+
   /// Units chosen as builders (so two workers do not build the same thing).
   final Set<String> builders = {};
 

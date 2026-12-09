@@ -198,6 +198,10 @@ void main(List<String> args) {
                 'ready ${plan.attackReady} campaign ${plan.campaignTarget} armyTarget ${plan.armyTarget} doorstep ${plan.doorstep}');
             final towers = [for (final b in s.buildings) if (b.ownerID == id && b.type == BuildingType.defensiveTower) b.level]..sort();
             final walls = s.buildings.where((b) => b.ownerID == id && b.type == BuildingType.wall).length;
+            final enemyTowers = [for (final b in s.buildings) if (b.ownerID != id && b.type == BuildingType.defensiveTower) b.position];
+            final forward = s.buildings.where((b) => b.ownerID == id && b.type == BuildingType.defensiveTower &&
+                enemyTowers.any((p) => p.manhattanDistance(b.position) <= 7)).length;
+            print('      forward towers $forward, architects ${s.units.where((u) => u.ownerID == id && u.type == UnitType.architect).length}');
             print('      towers ${towers.length} levels ${towers.isEmpty ? '-' : '${towers.first}..${towers[towers.length ~/ 2]}..${towers.last}'} walls $walls '
                 'food ${s.getPlayerResources(id).getAmount(ResourceType.food)}');
           }

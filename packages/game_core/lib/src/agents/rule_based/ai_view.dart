@@ -799,6 +799,9 @@ class AiView {
     return need.round();
   }
 
+  /// How far [tower] shoots (its owner's research included).
+  int towerRangeOf(Building tower) => _rangeOf(tower);
+
   int _rangeOf(Building tower) => _towerRanges[tower.ownerID] ??=
       towerRange + ResearchRules.towerRangeBonus(state, tower.ownerID);
 
