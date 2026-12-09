@@ -571,3 +571,7 @@ were decided by round 80-170, before the towers grow.
    Series k21 (with 13-16) queued after k20.
 
 PR opened (user go-ahead): https://github.com/ChristianScheub/Flutter_StrategyTown/pull/32 (next logic behind mediumNext, resource overflow fix, play tool). Promotion follows in a separate PR once k20/k21 clear the rule. origin/main (PR 31) merged in, 254 tests pass.
+
+17. Garrison (next, switch `garrison`): when an enemy that can capture comes within 4 of a city, a land fighter goes onto the city tile (or sets out for it if it gets there next turn) and strikes from there. A city with a unit on it cannot be taken in one blow. Scenario test included.
+
+k20 (stickyCampaign + matchArmy, otherwise as k19), 116 games, 1000 rounds: wins 51:44, not-won 15:22, h2h 62:54 = 53% (k19: 57:44, 16:29, 57%). Within the noise (about +-5%), so neutral so far. k21 (+ towerCapture, staging, garrison) is running.
