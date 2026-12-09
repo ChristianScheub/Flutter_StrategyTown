@@ -298,12 +298,12 @@ class AiPlan {
     );
   }
 
-  /// Next logic: an enemy that keeps its army hovering at my cities must not
+  /// Improved logic: an enemy that keeps its army hovering at my cities must not
   /// pin me down for good. Clearly stronger than everything I know of it
   /// (army and towers) and than the threat at home, I strike back at it; the
   /// force allocation keeps enough fighters at home against the raiders.
   static bool _counterStrike(AiView v, AiProfile profile, String? owner, double threatStrength) {
-    if (!profile.next || !AiExperiment.on('counter') || owner == null) return false;
+    if (!profile.advanced || !AiExperiment.on('counter') || owner == null) return false;
     if (!v.opponents.contains(owner)) return false; // only an enemy I am at war with
     return v.armyStrength >= counterRatio * v.defenceOf(owner) && v.armyStrength >= 2 * threatStrength;
   }

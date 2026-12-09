@@ -64,11 +64,9 @@ class MilitaryModule {
     final library = view.myBuildings.where((b) => b.type == BuildingType.library).firstOrNull;
     if (library == null) return;
     final home = library.position;
-    // Next logic: guards only once an enemy fighter is seen near the library;
-    // until then they march with the army. (Switch nextGuards off: none at all.)
-    if (plan.next && !AiExperiment.on('nextGuards')) return;
-    if (plan.next &&
-        AiExperiment.on('guardNear') &&
+    // Guards only once an enemy fighter is seen near the library; until then
+    // they march with the army.
+    if (AiExperiment.on('guardNear') &&
         !view.visibleEnemyUnits.any((e) => e.isCombatUnit && e.position.manhattanDistance(home) <= guardNearRadius)) {
       return;
     }
@@ -117,7 +115,7 @@ class MilitaryModule {
   /// How many fighters guard the library at war ('guard3' off: one, on the
   /// library itself; 'libraryGuard' off: none).
   /// How close (tiles) an enemy fighter must come to the library before the
-  /// guards of the next logic take post.
+  /// guards of the improved logic take post.
   static const guardNearRadius = 10;
 
   static int get libraryGuards => !AiExperiment.on('libraryGuard') ? 0 : AiExperiment.on('guard3') ? 3 : 1;
@@ -126,7 +124,7 @@ class MilitaryModule {
   /// (improved logic). Only as many units as the local threat needs defend,
   /// nearest first: a big army is not pinned down at home by a few raiders,
   /// and an attack does not leave the cities bare.
-  /// Next logic of [_allocate]: the threats are taken as groups (attackers
+  /// Improved logic of [_allocate]: the threats are taken as groups (attackers
   /// within [clusterRadius] of each other). The strongest group gets its
   /// defenders first, nearest units first, until they are 1.6 times its
   /// strength, then the next group, so the bulk is not drawn off to a lone
@@ -185,7 +183,7 @@ class MilitaryModule {
   static const clusterRadius = 4;
 
   void _allocate(AiView view, List<String> ids) {
-    if (plan.next && AiExperiment.on('concentrate')) {
+    if (plan.advanced && AiExperiment.on('concentrate')) {
       _allocateGroups(view, ids);
       return;
     }
@@ -322,7 +320,7 @@ class MilitaryModule {
     }
     if (_charge(unit, v)) return;
     if (threats.isNotEmpty) {
-      // Next logic: the group of attackers it was sent against (see [_allocateGroups]).
+      // Improved logic: the group of attackers it was sent against (see [_allocateGroups]).
       final goal = goalAt ?? threats.first.position;
       final step = _guard(unit, MapScan(s.state).stepToward(unit, goal, reserve: 0), goal);
       if (step != null && step != unit.position) s.move(unit.id, step);

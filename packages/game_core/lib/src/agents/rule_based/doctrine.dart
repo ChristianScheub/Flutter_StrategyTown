@@ -37,17 +37,17 @@ class DoctrineChooser {
   /// How often the choice is looked at again.
   static const int every = 10;
 
-  /// How much stronger an enemy at war must be before a boomer (next logic) arms.
+  /// How much stronger an enemy at war must be before a boomer (improved logic) arms.
   static const double warFooting = 1.1;
 
   /// The doctrine for [me] in [v] now. [previous] is what it played before (null at the start).
-  /// [next]: the next logic of Medium (see [warFooting]).
-  static Doctrine choose(AiView v, AiMemory mem, Doctrine? previous, {bool next = false}) {
+  /// [improved]: the improved logic of Medium (see [warFooting]).
+  static Doctrine choose(AiView v, AiMemory mem, Doctrine? previous, {bool improved = false}) {
     final turn = v.turn;
     final enemies = v.opponentsAndNeutrals;
     if (enemies.isEmpty || v.myCities.isEmpty) return previous ?? Doctrine.balanced;
-    // Next logic: a boomer at war with a stronger army stops booming.
-    if (next && AiExperiment.on('warFooting') && previous == Doctrine.boomer &&
+    // Improved logic: a boomer at war with a stronger army stops booming.
+    if (improved && AiExperiment.on('warFooting') && previous == Doctrine.boomer &&
         v.opponents.any((o) => v.strengthOfPlayer(o) > warFooting * v.armyStrength)) {
       return Doctrine.balanced;
     }

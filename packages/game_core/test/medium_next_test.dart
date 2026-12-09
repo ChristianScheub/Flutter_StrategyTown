@@ -12,7 +12,7 @@ import 'package:game_core/src/agents/rule_based/trade_module.dart';
 import 'package:game_core/src/agents/rule_based/upgrade_module.dart';
 import 'package:test/test.dart';
 
-/// Scenarios for the improved Medium (the `advanced` logic of mediumNext).
+/// Scenarios for the improved Medium (the `advanced` logic of mediumEnhanced).
 Position pos(int x, int y) => Position(x: x, y: y);
 const me = 'ai_player';
 const foe = 'player';
@@ -66,7 +66,6 @@ void main() {
     expect(AiDifficulty.byName('mediumNext'), AiDifficulty.mediumNext);
     expect(AiDifficulty.mediumNext.profile.advanced, isTrue);
     expect(AiDifficulty.mediumNext.profile.next, isTrue);
-    expect(AiDifficulty.mediumEnhanced.profile.next, isFalse);
     expect(AiDifficulty.of(AiDifficulty.mediumNext.profile), AiDifficulty.mediumNext);
     expect(AiDifficulty.mediumNext.available, isFalse);
   });
@@ -200,8 +199,14 @@ void main() {
         buildings: [Building.create(BuildingType.library, pos(-3, -3), ownerID: me)],
         units: [...army],
       );
+      // (Posted at once here; see the next test for when they take post.)
+      AiExperiment.off.add('guardNear');
       final session = AgentSession(s, me);
-      MilitaryModule(session, AiMemory(), planOf(s, AiDifficulty.mediumEnhanced)).run();
+      try {
+        MilitaryModule(session, AiMemory(), planOf(s, AiDifficulty.mediumEnhanced)).run();
+      } finally {
+        AiExperiment.off.remove('guardNear');
+      }
       int nearLibrary(GameState st) => st.units
           .where((u) => u.ownerID == me && u.position.manhattanDistance(pos(-3, -3)) <
               army.firstWhere((a) => a.id == u.id).position.manhattanDistance(pos(-3, -3)))
@@ -212,7 +217,7 @@ void main() {
       expect(nearLibrary(old.state), lessThan(MilitaryModule.libraryGuards));
     });
 
-    test('the next logic posts the guards only when an enemy comes near the library', () {
+    test('the improved Medium posts the guards only when an enemy comes near the library', () {
       final army = [for (var i = 0; i < 8; i++) unit(UnitType.soldierTroop, 8 + i % 4, -6 + i ~/ 4)];
       final library = Building.create(BuildingType.library, pos(-3, -3), ownerID: me);
       int nearLibrary(GameState st) => st.units
@@ -223,7 +228,7 @@ void main() {
       int guardsWith(List<Unit> enemies) {
         final s = world(buildings: [library], units: [...army, ...enemies]);
         final session = AgentSession(s, me);
-        MilitaryModule(session, AiMemory(), planOf(s, AiDifficulty.mediumNext)).run();
+        MilitaryModule(session, AiMemory(), planOf(s, AiDifficulty.mediumEnhanced)).run();
         return nearLibrary(session.state);
       }
 
@@ -332,7 +337,7 @@ void main() {
     expect(declares(at(24), AiDifficulty.mediumEnhanced), isTrue);
   });
 
-  test('the next logic does not offer peace in a long war it is clearly winning', () {
+  test('the improved Medium does not offer peace in a long war it is clearly winning', () {
     // At war for 100 rounds, my army far stronger than what is seen of theirs.
     final base = world(turn: 200, units: [
       for (var i = 0; i < 30; i++) unit(UnitType.soldierTroop, -6 + i % 6, -8 + i ~/ 6),
@@ -346,19 +351,19 @@ void main() {
       return session.state.diplomacy.proposals.any((p) => p.from == me && p.kind == ProposalKind.peace);
     }
 
-    expect(offersPeace(AiDifficulty.mediumEnhanced), isTrue);
-    expect(offersPeace(AiDifficulty.mediumNext), isFalse);
+    expect(offersPeace(AiDifficulty.medium), isTrue);
+    expect(offersPeace(AiDifficulty.mediumEnhanced), isFalse);
   });
 
-  test('the next logic gives up booming at war with a stronger army', () {
+  test('the improved Medium gives up booming at war with a stronger army', () {
     final s = world(turn: 50, units: [
       for (var i = 0; i < 10; i++) unit(UnitType.soldierTroop, -6 + i % 5, -8 + i ~/ 5),
       for (var i = 0; i < 14; i++) unit(UnitType.soldierTroop, 8 + i % 5, 6 + i ~/ 5, owner: foe),
     ]);
-    Doctrine pick({required bool next}) =>
-        DoctrineChooser.choose(AiView(s, me), AiMemory(), Doctrine.boomer, next: next);
-    expect(pick(next: false), Doctrine.boomer);
-    expect(pick(next: true), Doctrine.balanced);
+    Doctrine pick({required bool improved}) =>
+        DoctrineChooser.choose(AiView(s, me), AiMemory(), Doctrine.boomer, improved: improved);
+    expect(pick(improved: false), Doctrine.boomer);
+    expect(pick(improved: true), Doctrine.balanced);
   });
 
   group('allies', () {
@@ -421,7 +426,7 @@ void main() {
     });
   });
 
-  test('after heavy losses the next logic still strikes back at raiders it clearly outweighs', () {
+  test('after heavy losses the improved Medium still strikes back at raiders it clearly outweighs', () {
     // A big army at home, two enemy raiders close to my city, the rest of the
     // enemy army in sight and far weaker than mine; earlier attacks went badly.
     final army = [for (var i = 0; i < 30; i++) unit(UnitType.soldierTroop, -6 + i % 6, -8 + i ~/ 6)];
@@ -435,11 +440,11 @@ void main() {
       return AiPlan.decide(AiView(s, me), mem, level.profile).phase;
     }
 
-    expect(phase(AiDifficulty.mediumEnhanced), AiPhase.defend);
-    expect(phase(AiDifficulty.mediumNext), AiPhase.attack);
+    expect(phase(AiDifficulty.medium), AiPhase.defend);
+    expect(phase(AiDifficulty.mediumEnhanced), AiPhase.attack);
   });
 
-  test('the next logic gathers its defence where the strongest attack stands, not at a lone raider', () {
+  test('the improved Medium gathers its defence where the strongest attack stands, not at a lone raider', () {
     // A lone raider by the home city, a strong attack on the second city; the
     // army stands between the two.
     final second = Building.create(BuildingType.cityCenter, pos(-14, 0), ownerID: me);
@@ -464,10 +469,10 @@ void main() {
           .length;
     }
 
-    final next = closer(AiDifficulty.mediumNext);
     final enhanced = closer(AiDifficulty.mediumEnhanced);
-    expect(next, greaterThan(enhanced));
-    expect(next, greaterThan(army.length ~/ 2));
+    final old = closer(AiDifficulty.medium);
+    expect(enhanced, greaterThan(old));
+    expect(enhanced, greaterThan(army.length ~/ 2));
   });
 
   test('the improved Medium wants more than ten cities in a long game', () {

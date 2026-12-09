@@ -17,9 +17,11 @@ enum AiDifficulty {
 
   /// Medium with the improved strategy and tactics: the same head start, but
   /// it reckons who strikes first, guards its library, puts its surplus into
-  /// towers and walls and keeps a peace for a while. [medium] itself stays as
+  /// towers and walls, keeps a peace for a while, strikes back at an army that
+  /// hovers at its cities, defends where the strongest attack is and seeks an
+  /// ally among three or more players. [medium] itself stays as
   /// it was (training and the simulation opponents are built on it).
-  mediumEnhanced('Medium (enhanced)', 'Medium with better strategy and tactics: it fights only where it is stronger, guards its library, fortifies with its surplus and keeps its peace treaties.', true),
+  mediumEnhanced('Medium (enhanced)', 'Medium with better strategy and tactics: it fights only where it is stronger, guards its library, fortifies with its surplus, keeps its peace treaties, strikes back and defends where the main attack comes.', true),
 
   /// The next development version of [mediumEnhanced], compared with it in
   /// tournaments. Not offered to the player.
