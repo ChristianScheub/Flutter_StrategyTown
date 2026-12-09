@@ -405,8 +405,15 @@ class GameState extends Equatable {
   /// kind (a move, a hit).
   static (Set<String>, Set<String>) _ownersOf(List<Unit> units) {
     _ownersAsked = true;
-    return _unitOwners[units] ??= _unitOwnersOf(units);
+    if (identical(units, _ownersList)) return _ownersFound!;
+    final found = _unitOwners[units] ??= _unitOwnersOf(units);
+    _ownersList = units;
+    return _ownersFound = found;
   }
+
+  /// The list [_ownersOf] answered last, with its answer.
+  static List<Unit>? _ownersList;
+  static (Set<String>, Set<String>)? _ownersFound;
 
   static final Expando<(Set<String>, Set<String>)> _unitOwners = Expando();
 
@@ -544,6 +551,9 @@ class GameState extends Equatable {
   static (List<Unit>, List<Unit>, int)? _removal;
 
   static _Ids _idIndex(List<Unit> units) {
+    // The list asked last first: most questions are about the latest list.
+    final recent = _lastIds;
+    if (recent != null && identical(recent.$1, units)) return recent.$2;
     final known = _idsOf[units];
     if (known != null) return known;
     final last = _lastIds;

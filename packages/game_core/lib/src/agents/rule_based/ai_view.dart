@@ -94,8 +94,23 @@ class AiView {
   static final Expando<_Owners> _ownersOf = Expando();
 
   static List<String> _owners<T>(List<T> items, String Function(T) owner, [String kind = '']) {
-    final known = _ownersOf[items]?.list;
-    if (known != null) return known;
+    // The last lists asked first (a look in the [Expando] cost more).
+    final recent = _ownersRecent;
+    for (var i = 0; i < recent.length; i++) {
+      if (identical(recent[i], items)) return _ownersRecentLists[i];
+    }
+    final known = _ownersOf[items]?.list ?? _ownersFor(items, owner, kind);
+    final slot = _ownersSlot = (_ownersSlot + 1) & 3;
+    recent[slot] = items;
+    _ownersRecentLists[slot] = known;
+    return known;
+  }
+
+  static final List<Object?> _ownersRecent = List.filled(4, null);
+  static final List<List<String>> _ownersRecentLists = List.filled(4, const []);
+  static int _ownersSlot = 0;
+
+  static List<String> _ownersFor<T>(List<T> items, String Function(T) owner, String kind) {
     final last = _lastOwners[(T, kind)];
     final owners = (last != null && _sameOwners(last.items, items, owner))
         ? last.owners
@@ -175,8 +190,25 @@ class AiView {
   /// The parts are read-only and in the order of the list.
   static final Expando<_Parts> _partsOf = Expando();
 
+  /// The parts of the last lists asked, before the look in [_partsOf].
+  static _Parts _partsFor(List<Object?> items) {
+    final recent = _partsRecent;
+    for (var i = 0; i < recent.length; i++) {
+      if (identical(recent[i], items)) return _partsRecentParts[i]!;
+    }
+    final parts = _partsOf[items] ??= _Parts();
+    final slot = _partsSlot = (_partsSlot + 1) & 3;
+    recent[slot] = items;
+    _partsRecentParts[slot] = parts;
+    return parts;
+  }
+
+  static final List<Object?> _partsRecent = List.filled(4, null);
+  static final List<_Parts?> _partsRecentParts = List.filled(4, null);
+  static int _partsSlot = 0;
+
   static List<T> _part<T>(List<T> items, String key, bool Function(T) test) {
-    final parts = (_partsOf[items] ??= _Parts()).byKey;
+    final parts = _partsFor(items).byKey;
     final known = parts[key];
     if (known != null) return known as List<T>;
     final last = _lastPart[(T, key)];
