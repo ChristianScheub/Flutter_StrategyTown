@@ -580,3 +580,5 @@ Finding (census with plan output, medium distance): from about r250 both sides h
 18. fieldWar (next): no enemy at a city, and the army >= 1.6 x threat + defence of the campaign city -> attack phase (the allocation keeps the defenders at the threat). Test included.
 19. holdLead (next): with >= 1.3x as many cities (and at least 3 more), no stalemate peace offer, and peace is refused while the army is >= 0.8 x the rival army. Test included.
 Quick test, 4 medium-distance games: still no winner at 1000, next ahead in cities in 3 of 4. k22 (all of it, 2p with 12 seeds) is queued after k21.
+
+k21 (k20 + towerCapture, staging, garrison), 116 games: wins 52:41, not-won 12:24, h2h 63:51 = 55%. Same level as k19/k20, within the noise. k22 is running.
