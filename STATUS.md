@@ -592,3 +592,5 @@ k22 + k22b: 246 games, h2h 147:97 = 60% of the decided ones (k22 62%, k22b with 
 
 ## After the promotion (main contains k22 as Medium enhanced)
 20. siegeTower (next): an architect follows the army; where enough of its own fighters stand in reach of enemy towers (more than their shots + 2), it builds a tower there and raises it above them (each upgrade <= 10% of the stores). Towers shoot units first and then barracks and towers, and a tower of the same level destroys another with one shot. Test included. Diagnosis: such sheltered moments are rare (30 of 300 rounds in seed 2) and the architect is usually 16-40 tiles away, so the effect is probably small. k24 (holdLead6 + siegeTower against the new enhanced) is queued after k23.
+
+k23 (k22 + holdLead6, same seeds as k22, against the old enhanced): h2h 82:48 = 63% (k22: 62%), wins 56:40. Practically the same, most games identical: the 0.6 ratio rarely matters. The machine restarted in between; run.py now takes --done LOG and does not replay games already finished. k24 (holdLead6 + siegeTower against the new enhanced) is running.
