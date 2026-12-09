@@ -363,12 +363,42 @@ class GameState extends Equatable {
         if (b.type == BuildingType.cityCenter || b.type == BuildingType.barracks) b.ownerID,
     }).contains(playerId);
     if (hasBase) return false;
-    final hasUnit = (_fighterOwners[units] ??= {
-      for (final u in units)
-        if (u.type == UnitType.settler || u.isCombatUnit) u.ownerID,
-    }).contains(playerId);
+    final hasUnit = (_fighterOwners[units] ??= _fighterOwnersOf(units)).contains(playerId);
     return !hasUnit;
   }
+
+  static bool _isFighter(Unit u) => u.type == UnitType.settler || u.isCombatUnit;
+
+  /// The owners of a settler or fighter in [units]; taken over from the list
+  /// last worked out when [units] only replaces a few units by units of the
+  /// same owner and kind (a move, a hit).
+  static Set<String> _fighterOwnersOf(List<Unit> units) {
+    final last = _lastFighterOwners;
+    if (last != null && last.$1.length == units.length) {
+      final before = last.$1;
+      var same = true, changed = 0;
+      for (var i = 0; i < units.length; i++) {
+        final a = before[i], b = units[i];
+        if (identical(a, b)) continue;
+        if (++changed > 8 || a.ownerID != b.ownerID || _isFighter(a) != _isFighter(b)) {
+          same = false;
+          break;
+        }
+      }
+      if (same) {
+        _lastFighterOwners = (units, last.$2);
+        return last.$2;
+      }
+    }
+    final owners = {
+      for (final u in units)
+        if (_isFighter(u)) u.ownerID,
+    };
+    _lastFighterOwners = (units, owners);
+    return owners;
+  }
+
+  static (List<Unit>, Set<String>)? _lastFighterOwners;
 
   /// The ids named in the cargo that belong to a unit, in list order. Kept
   /// from the last call when the cargo is the same and the units only differ

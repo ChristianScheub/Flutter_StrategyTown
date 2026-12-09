@@ -40,13 +40,20 @@ class CombatRules {
 
   /// The hostile unit that stops [mover] from entering [pos]: only units in
   /// the same layer (air or surface) block.
-  static Unit? blockingUnitAt(GameState state, Unit mover, Position pos) => state.units
-      .where((u) =>
-          u.position == pos &&
+  static Unit? blockingUnitAt(GameState state, Unit mover, Position pos) {
+    final x = pos.x, y = pos.y;
+    for (final u in state.units) {
+      final p = u.position;
+      if (p.x == x &&
+          p.y == y &&
           DiplomacyRules.atWar(state, mover.ownerID, u.ownerID) &&
           !state.isEmbarked(u.id) &&
-          u.isAir == mover.isAir)
-      .firstOrNull;
+          u.isAir == mover.isAir) {
+        return u;
+      }
+    }
+    return null;
+  }
 
   static Building? hostileBuildingAt(GameState state, String playerId, Position pos) {
     for (final b in _buildingsAt(state.buildings)[pos] ?? const <Building>[]) {
