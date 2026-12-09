@@ -475,6 +475,37 @@ void main() {
     expect(enhanced, greaterThan(army.length ~/ 2));
   });
 
+  test('the next logic finds the way round a mountain range to the attack it defends against', () {
+    // An attack on my second city; the defender stands north of a mountain
+    // range that only ends near my home city.
+    final second = Building.create(BuildingType.cityCenter, pos(-14, 0), ownerID: me);
+    final attack = [for (var i = 0; i < 6; i++) unit(UnitType.soldierTroop, -16 + i % 3, 5 + i ~/ 3, owner: foe)];
+    final defender = unit(UnitType.soldierTroop, -14, -8);
+    var s = world(buildings: [second], units: [...attack, defender]);
+    var map = s.map;
+    for (var x = -30; x <= 6; x++) {
+      for (var y = -14; y <= 10; y++) {
+        map = map.withTile(Tile(position: pos(x, y), type: y == -7 && x <= -2 ? TileType.mountain : TileType.grass));
+      }
+    }
+    s = s.copyWith(map: map);
+    Position after(AiDifficulty level) {
+      final plan = AiPlan.decide(
+          AiView(s, me),
+          AiMemory()
+            ..lastPhase = AiPhase.defend.name
+            ..attackPenalty = 3.0,
+          level.profile);
+      expect(plan.phase, AiPhase.defend);
+      final session = AgentSession(s, me);
+      MilitaryModule(session, AiMemory(), plan).run();
+      return session.state.units.firstWhere((u) => u.id == defender.id).position;
+    }
+
+    expect(after(AiDifficulty.mediumEnhanced), defender.position);
+    expect(after(AiDifficulty.mediumNext), isNot(defender.position));
+  });
+
   test('the improved Medium wants more than ten cities in a long game', () {
     final s = world(turn: 300);
     expect(planOf(s, AiDifficulty.medium).citiesTarget, lessThanOrEqualTo(10));

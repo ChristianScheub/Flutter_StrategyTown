@@ -153,7 +153,10 @@ class MilitaryModule {
       }
       final c = centre!.position;
       left.removeWhere((e) => e.position.manhattanDistance(c) <= clusterRadius);
-      groups.add((c, best));
+      // Next logic: the defenders head for a free tile by the group, not for
+      // the enemy's own tile: no way leads onto that, and then a unit behind
+      // a mountain range found no step at all and stayed where it was.
+      groups.add((plan.next && AiExperiment.on('rally') ? _rallyBy(c) : c, best));
     }
     for (final (centre, power) in groups) {
       final need = 1.6 * power;
@@ -181,6 +184,19 @@ class MilitaryModule {
   }
 
   static const clusterRadius = 4;
+
+  /// The free walkable tile nearest to [centre] (up to 4 tiles away), or
+  /// [centre] itself if there is none.
+  Position _rallyBy(Position centre) {
+    final scan = MapScan(s.state);
+    final taken = {for (final u in s.state.units) u.position};
+    for (var d = 1; d <= 4; d++) {
+      for (final p in scan.ring(centre, d)) {
+        if (!taken.contains(p) && scan.tile(p).isWalkable) return p;
+      }
+    }
+    return centre;
+  }
 
   void _allocate(AiView view, List<String> ids) {
     if (plan.advanced && AiExperiment.on('concentrate')) {
