@@ -1,3 +1,4 @@
+import '../models/buildings/building.dart';
 import '../models/game/game_state.dart';
 import '../models/map/position.dart';
 import '../models/map/tile.dart';
@@ -42,6 +43,27 @@ class NavalRules {
     if (!state.map.getTile(target).isWalkable && !state.hasDamAt(target)) return false;
     return !state.units.any((u) => u.position == target && !state.isEmbarked(u.id)) &&
         !state.buildings.any((b) => b.position == target && b.ownerID != playerId);
+  }
+
+  /// [canLandOn] for many tiles of one state: who stands where (and the
+  /// dams) is collected once.
+  static bool Function(Position) landing(GameState state, String playerId) {
+    int key(Position p) => (p.x + 1048576) * 4194304 + (p.y + 1048576);
+    final aboard = {for (final ids in state.cargo.values) ...ids};
+    final standing = {
+      for (final u in state.units)
+        if (!aboard.contains(u.id)) key(u.position),
+    };
+    final foreign = <int>{}, dams = <int>{};
+    for (final b in state.buildings) {
+      if (b.ownerID != playerId) foreign.add(key(b.position));
+      if (b.type == BuildingType.dam) dams.add(key(b.position));
+    }
+    return (target) {
+      final k = key(target);
+      if (!state.map.getTile(target).isWalkable && !dams.contains(k)) return false;
+      return !standing.contains(k) && !foreign.contains(k);
+    };
   }
 
   static List<Unit> cargoOf(GameState state, String boatId) {

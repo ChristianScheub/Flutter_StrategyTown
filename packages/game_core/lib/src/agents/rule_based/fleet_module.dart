@@ -164,11 +164,12 @@ class FleetModule {
   /// can sail next to: (water tile to sail to, land tile to step onto).
   (Position, Position)? _landingSite(Unit boat, Position target) {
     final scan = MapScan(s.state);
+    final canLand = NavalRules.landing(s.state, s.playerId);
     final candidates = <Position>[];
     for (var d = 1; d <= 9; d++) {
       for (final p in scan.ring(target, d)) {
         final t = scan.tile(p);
-        if (!t.isWalkable || !NavalRules.canLandOn(s.state, s.playerId, p)) continue;
+        if (!t.isWalkable || !canLand(p)) continue;
         candidates.add(p);
       }
     }
