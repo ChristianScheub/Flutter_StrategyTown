@@ -53,6 +53,16 @@ AiPlan planOf(GameState s, AiDifficulty level) {
   return AiPlan.decide(AiView(s, me), mem, level.profile);
 }
 
+/// [f] with the part [part] of the improved logic switched off.
+T without<T>(String part, T Function() f) {
+  AiExperiment.off.add(part);
+  try {
+    return f();
+  } finally {
+    AiExperiment.off.remove(part);
+  }
+}
+
 void main() {
   setUp(() => GameRng.seed(1));
 
@@ -165,7 +175,8 @@ void main() {
     final hurt = unit(UnitType.knight, 2, 3, owner: foe, health: 4);
     final s = world(units: [archer, fresh, hurt]);
     final session = AgentSession(s, me);
-    MilitaryModule(session, AiMemory(), planOf(s, AiDifficulty.mediumEnhanced)).run();
+    // (Without the garrison, which would post the archer on the city.)
+    without('garrison', () => MilitaryModule(session, AiMemory(), planOf(s, AiDifficulty.mediumEnhanced)).run());
     expect(session.state.units.any((u) => u.id == hurt.id), isFalse);
     expect(session.state.units.firstWhere((u) => u.id == fresh.id).currentHealth, fresh.currentHealth);
   });
@@ -356,7 +367,7 @@ void main() {
     expect(offersPeace(AiDifficulty.mediumEnhanced), isFalse);
   });
 
-  test('the next logic keeps up a long even war while it holds far more land', () {
+  test('the improved Medium keeps up a long even war while it holds far more land', () {
     // Armies of the same size, at war for 100 rounds; six cities against two.
     final base = world(turn: 200, buildings: [
       for (var i = 1; i <= 5; i++) Building.create(BuildingType.cityCenter, pos(-12 + 6 * i, -12), ownerID: me),
@@ -380,8 +391,30 @@ void main() {
       );
     }
 
-    expect(peace(AiDifficulty.mediumEnhanced), (true, true));
-    expect(peace(AiDifficulty.mediumNext), (false, false));
+    expect(without('holdLead', () => peace(AiDifficulty.mediumEnhanced)), (true, true));
+    expect(peace(AiDifficulty.mediumEnhanced), (false, false));
+  });
+
+  test('the next logic keeps such a war even with a somewhat smaller army', () {
+    final base = world(turn: 200, buildings: [
+      for (var i = 1; i <= 5; i++) Building.create(BuildingType.cityCenter, pos(-12 + 6 * i, -12), ownerID: me),
+      Building.create(BuildingType.cityCenter, pos(30, 12), ownerID: foe),
+    ], units: [
+      for (var i = 0; i < 10; i++) unit(UnitType.soldierTroop, -6 + i % 5, -8 + i ~/ 5),
+      for (var i = 0; i < 14; i++) unit(UnitType.soldierTroop, 30 + i % 5, 6 + i ~/ 5, owner: foe),
+    ]);
+    final asked = base.copyWith(
+        diplomacy: base.diplomacy
+            .withRelation(me, foe, const Relation(DiplomaticStatus.war, since: 100))
+            .copyWith(proposals: [const Proposal(foe, me, ProposalKind.peace, 199)]));
+    bool accepts(AiDifficulty level) {
+      final answer = AgentSession(asked, me);
+      DiplomacyModule(answer, AiMemory(), level.profile).run();
+      return answer.state.diplomacy.status(me, foe) == DiplomaticStatus.peace;
+    }
+
+    expect(accepts(AiDifficulty.mediumEnhanced), isTrue);
+    expect(accepts(AiDifficulty.mediumNext), isFalse);
   });
 
   test('the improved Medium gives up booming at war with a stronger army', () {
@@ -504,7 +537,7 @@ void main() {
     expect(enhanced, greaterThan(army.length ~/ 2));
   });
 
-  test('the next logic finds the way round a mountain range to the attack it defends against', () {
+  test('the improved Medium finds the way round a mountain range to the attack it defends against', () {
     // An attack on my second city; the defender stands north of a mountain
     // range that only ends near my home city.
     final second = Building.create(BuildingType.cityCenter, pos(-14, 0), ownerID: me);
@@ -531,11 +564,11 @@ void main() {
       return session.state.units.firstWhere((u) => u.id == defender.id).position;
     }
 
-    expect(after(AiDifficulty.mediumEnhanced), defender.position);
-    expect(after(AiDifficulty.mediumNext), isNot(defender.position));
+    expect(without('rally', () => after(AiDifficulty.mediumEnhanced)), defender.position);
+    expect(after(AiDifficulty.mediumEnhanced), isNot(defender.position));
   });
 
-  test('the next logic does not call off an attack under way at the first bad sight', () {
+  test('the improved Medium does not call off an attack under way at the first bad sight', () {
     // Under way against a rival whose army has just come into sight and is
     // too strong for an attack to be started now.
     final s = world(turn: 200, units: [
@@ -549,13 +582,13 @@ void main() {
       return [for (var i = 0; i < 4; i++) AiPlan.decide(AiView(s, me), mem, level.profile).phase];
     }
 
-    expect(rounds(AiDifficulty.mediumEnhanced).first, isNot(AiPhase.attack));
-    final next = rounds(AiDifficulty.mediumNext);
+    expect(without('stickyAttack', () => rounds(AiDifficulty.mediumEnhanced)).first, isNot(AiPhase.attack));
+    final next = rounds(AiDifficulty.mediumEnhanced);
     expect(next.take(AiPlan.stickyRounds - 1), everyElement(AiPhase.attack));
     expect(next.last, isNot(AiPhase.attack));
   });
 
-  test('the next logic remembers a rival army that went out of sight', () {
+  test('the improved Medium remembers a rival army that went out of sight', () {
     final seen = world(turn: 200, units: [
       for (var i = 0; i < 20; i++) unit(UnitType.soldierTroop, 10 + i % 5, 2 + i ~/ 5),
       for (var i = 0; i < 30; i++) unit(UnitType.soldierTroop, 22 + i % 6, 2 + i ~/ 6, owner: foe),
@@ -569,11 +602,11 @@ void main() {
       return AiPlan.decide(AiView(gone, me), mem, level.profile).attackReady;
     }
 
-    expect(readyAfter(AiDifficulty.mediumEnhanced), isTrue);
-    expect(readyAfter(AiDifficulty.mediumNext), isFalse);
+    expect(without('remember', () => readyAfter(AiDifficulty.mediumEnhanced)), isTrue);
+    expect(readyAfter(AiDifficulty.mediumEnhanced), isFalse);
   });
 
-  test('the next logic goes on settling while the enemy is only at a farm in the field', () {
+  test('the improved Medium goes on settling while the enemy is only at a farm in the field', () {
     GameState at(int y) => world(buildings: [
       Building.create(BuildingType.farm, pos(0, 12), ownerID: me),
       Building.create(BuildingType.farm, pos(1, 12), ownerID: me),
@@ -590,16 +623,16 @@ void main() {
 
     // Enemies at the farm, far from the city: no fight at the doorstep.
     final field = at(16);
-    expect(planOf(field, AiDifficulty.mediumNext).doorstep, isFalse);
-    expect(settlersTrained(field, AiDifficulty.mediumEnhanced), 0);
-    expect(settlersTrained(field, AiDifficulty.mediumNext), 1);
+    expect(planOf(field, AiDifficulty.mediumEnhanced).doorstep, isFalse);
+    expect(without('settleInWar', () => settlersTrained(field, AiDifficulty.mediumEnhanced)), 0);
+    expect(settlersTrained(field, AiDifficulty.mediumEnhanced), 1);
     // Enemies close to the city: the settling stops as before.
     final doorstep = at(4);
-    expect(planOf(doorstep, AiDifficulty.mediumNext).doorstep, isTrue);
-    expect(settlersTrained(doorstep, AiDifficulty.mediumNext), 0);
+    expect(planOf(doorstep, AiDifficulty.mediumEnhanced).doorstep, isTrue);
+    expect(settlersTrained(doorstep, AiDifficulty.mediumEnhanced), 0);
   });
 
-  test('the next logic keeps its campaign city while the army marches', () {
+  test('the improved Medium keeps its campaign city while the army marches', () {
     GameState armyAt(int x, int y) => world(buildings: [
       Building.create(BuildingType.cityCenter, pos(0, 30), ownerID: foe),
     ], units: [
@@ -615,22 +648,22 @@ void main() {
       return AiPlan.decide(AiView(later, me), mem, level.profile).campaignTarget;
     }
 
-    expect(goalLater(AiDifficulty.mediumEnhanced), pos(0, 30));
-    expect(goalLater(AiDifficulty.mediumNext), pos(30, 0));
+    expect(without('stickyCampaign', () => goalLater(AiDifficulty.mediumEnhanced)), pos(0, 30));
+    expect(goalLater(AiDifficulty.mediumEnhanced), pos(30, 0));
   });
 
-  test('the next logic keeps its army near the size of the largest rival army it has seen', () {
+  test('the improved Medium keeps its army near the size of the largest rival army it has seen', () {
     final s = world(units: [
       for (var i = 0; i < 9; i++) unit(UnitType.soldierTroop, 20, -12 + 3 * i),
       for (var i = 0; i < 150; i++) unit(UnitType.soldierTroop, 23 + i % 6, -12 + i ~/ 6, owner: foe),
     ]);
-    final enhanced = planOf(s, AiDifficulty.mediumEnhanced).armyTarget;
-    final next = planOf(s, AiDifficulty.mediumNext).armyTarget;
+    final enhanced = without('matchArmy', () => planOf(s, AiDifficulty.mediumEnhanced)).armyTarget;
+    final next = planOf(s, AiDifficulty.mediumEnhanced).armyTarget;
     expect(enhanced, lessThan(120));
     expect(next, greaterThanOrEqualTo(120));
   });
 
-  test('the next logic takes a tower before the city, and leaves a high one to the soldiers', () {
+  test('the improved Medium takes a tower before the city, and leaves a high one to the soldiers', () {
     final tower = Building.create(BuildingType.defensiveTower, pos(28, 1), ownerID: foe).copyWith(level: 20);
     final soldier = unit(UnitType.soldierTroop, 29, 1);
     final s = world(buildings: [tower], units: [soldier]);
@@ -641,11 +674,11 @@ void main() {
       return session.state.buildings.firstWhere((b) => b.id == tower.id).ownerID;
     }
 
-    expect(towerOwner(AiDifficulty.mediumEnhanced), foe);
-    expect(towerOwner(AiDifficulty.mediumNext), me);
+    expect(without('towerCapture', () => towerOwner(AiDifficulty.mediumEnhanced)), foe);
+    expect(towerOwner(AiDifficulty.mediumEnhanced), me);
   });
 
-  test('the next logic gathers at the edge of the towers before it goes in', () {
+  test('the improved Medium gathers at the edge of the towers before it goes in', () {
     final tower = Building.create(BuildingType.defensiveTower, pos(29, 0), ownerID: foe).copyWith(level: 10);
     // Each one step outside the tower's reach.
     final front = [
@@ -666,11 +699,11 @@ void main() {
           .length;
     }
 
-    expect(inReach(AiDifficulty.mediumEnhanced), greaterThan(0));
-    expect(inReach(AiDifficulty.mediumNext), 0);
+    expect(without('staging', () => inReach(AiDifficulty.mediumEnhanced)), greaterThan(0));
+    expect(inReach(AiDifficulty.mediumEnhanced), 0);
   });
 
-  test('the next logic puts a fighter on a city an enemy could take', () {
+  test('the improved Medium puts a fighter on a city an enemy could take', () {
     final raider = unit(UnitType.soldierTroop, 4, 0, owner: foe);
     final mine = unit(UnitType.soldierTroop, 0, 2);
     final s = world(units: [raider, mine]);
@@ -691,22 +724,22 @@ void main() {
       return (onCity?.position, city.ownerID);
     }
 
-    expect(after(AiDifficulty.mediumEnhanced).$1, isNot(pos(0, 0)));
-    expect(after(AiDifficulty.mediumNext), (pos(0, 0), me));
+    expect(without('garrison', () => after(AiDifficulty.mediumEnhanced)).$1, isNot(pos(0, 0)));
+    expect(after(AiDifficulty.mediumEnhanced), (pos(0, 0), me));
   });
 
-  test('the next logic attacks while the enemy army only stands out at its farms', () {
+  test('the improved Medium attacks while the enemy army only stands out at its farms', () {
     // Five raiders by the farms (far from the city), a big army of mine.
     final raiders = [for (var i = 0; i < 5; i++) unit(UnitType.soldierTroop, -6 + i, 9, owner: foe)];
     final army = [for (var i = 0; i < 48; i++) unit(UnitType.soldierTroop, 14 + i % 8, -3 + i ~/ 8)];
     // As many defend the enemy city: not twice as strong, no attack the usual way.
     final home = [for (var i = 0; i < 36; i++) unit(UnitType.soldierTroop, 24 + i % 5, -3 + i ~/ 5, owner: foe)];
     final s = world(units: [...raiders, ...army, ...home]);
-    expect(planOf(s, AiDifficulty.mediumEnhanced).phase, AiPhase.defend);
-    expect(planOf(s, AiDifficulty.mediumNext).phase, AiPhase.attack);
+    expect(without('fieldWar', () => planOf(s, AiDifficulty.mediumEnhanced)).phase, AiPhase.defend);
+    expect(planOf(s, AiDifficulty.mediumEnhanced).phase, AiPhase.attack);
     // At the city's door it defends.
     final close = world(units: [for (final r in raiders) r.copyWith(position: pos(r.position.x + 4, 2)), ...army, ...home]);
-    expect(planOf(close, AiDifficulty.mediumNext).phase, AiPhase.defend);
+    expect(planOf(close, AiDifficulty.mediumEnhanced).phase, AiPhase.defend);
   });
 
   test('the improved Medium wants more than ten cities in a long game', () {

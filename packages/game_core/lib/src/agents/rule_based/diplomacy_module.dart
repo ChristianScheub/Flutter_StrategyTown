@@ -107,7 +107,7 @@ class DiplomacyModule {
         if (s.state.turn - since < 8) return false; // a war is not over after a few rounds
         // Losing, or fighting on two fronts: peace is welcome. Winning: not yet.
         if (_warWith(me).length >= 2) return true;
-        if (_aheadInLand(other) && mine >= landHoldRatio * theirs) return false;
+        if (_aheadInLand(other) && mine >= _landHold * theirs) return false;
         return mine < 1.1 * theirs;
       case ProposalKind.pact:
         if (!_full || _traitor(other) || !mem.knobs.likesPacts) return false;
@@ -137,7 +137,7 @@ class DiplomacyModule {
   /// gives the rival time to rebuild and take the cities back; it ends the
   /// war only if I am losing it ([landHoldRatio]).
   bool _aheadInLand(String other) {
-    if (!profile.next || !AiExperiment.on('holdLead')) return false;
+    if (!profile.advanced || !AiExperiment.on('holdLead')) return false;
     int cities(String id) =>
         s.state.buildings.where((b) => b.ownerID == id && b.type == BuildingType.cityCenter).length;
     return cities(me) >= landLeadRatio * cities(other) && cities(me) >= cities(other) + 3;
@@ -147,8 +147,11 @@ class DiplomacyModule {
   static const landLeadRatio = 1.3;
 
   /// With such a lead, peace is refused while the army is at least this share
-  /// of the rival's.
+  /// of the rival's ([landHoldNext] for the next logic).
   static const landHoldRatio = 0.8;
+  static const landHoldNext = 0.6;
+
+  double get _landHold => profile.next && AiExperiment.on('holdLead6') ? landHoldNext : landHoldRatio;
 
   void _makePeace() {
     for (final enemy in _warWith(me)) {
