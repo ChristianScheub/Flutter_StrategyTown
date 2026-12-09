@@ -279,3 +279,13 @@ raider also left for the main attack. Replaced by:
    strength), then the next; units left over go on the campaign or, without one, to the strongest
    group. Scenario test updated (next 16 of 24 toward the attack, enhanced 0). Series n10/n11
    (built with v1) stopped; series n12 = concentrate v2 + press on + war footing, same matrix.
+
+Result n12 (concentrate v2 + press on + war footing, with the n7 version; 104 games, next vs enhanced):
+   | setting | games | next better | enhanced better | next wins / not won | enhanced wins / not won |
+   | 2 players near+medium, seeds 1-8 | 32 | 18 | 13 | 5 / 3 | 3 / 5 |
+   | 3 players + erraticRich | 18 | 10 | 8 | 9 / 3 | 9 / 3 |
+   | 3 players + rusher | 18 | 13 | 5 | 13 / 1 | 4 / 10 |
+   | 3 players + turtle | 18 | 13 | 5 | 11 / 0 | 7 / 4 |
+   | 3 players + erratic | 18 | 13 | 5 | 11 / 1 | 6 / 6 |
+   Total 67:36 = 65% of decided (n7: 62%). Best version so far. Series n13 running: easy and
+   veryEasy (20 each), 3 players + mediumRich, 4 players. If they pass: promotion.
