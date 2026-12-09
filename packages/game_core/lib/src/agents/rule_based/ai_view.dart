@@ -650,7 +650,63 @@ class AiView {
 
   /// Fighting units that belong to the land army (commanders are builders).
   /// Worked out once per view (read-only): it is asked many times a turn.
-  late final List<Unit> army = _filtered(myUnits, _inArmy);
+  late final List<Unit> army = _armyAfter() ?? _armyOf();
+
+  List<Unit> _armyOf() {
+    final out = _filtered(myUnits, _inArmy);
+    _lastArmy[me] = _LastArmy(myUnits, state.cargo, out);
+    return out;
+  }
+
+  /// The army of the last view per player, with my units and the cargo it
+  /// was worked out from.
+  static final Map<String, _LastArmy> _lastArmy = {};
+
+  /// The army of the last view carried over, when my units differ from its
+  /// units in a few entries only and the cargo is the same: an entry that is
+  /// the same object is in the army as before; a changed one that is out of
+  /// it before and after leaves the army as it was, and one that is in it
+  /// before and after takes its place. Null when that does not settle it.
+  List<Unit>? _armyAfter() {
+    final last = _lastArmy[me];
+    if (last == null || !identical(last.cargo, state.cargo)) return null;
+    final before = last.units, now = myUnits, part = last.army;
+    if (identical(before, now)) return part;
+    if (before.length != now.length) return null;
+    List<int>? changed;
+    final hint = ListChanges.between(before, now);
+    for (var k = 0, count = hint?.length ?? now.length; k < count; k++) {
+      final i = hint == null ? k : hint[k];
+      if (identical(before[i], now[i])) continue;
+      (changed ??= []).add(i);
+      if (changed.length > 4) return null;
+    }
+    if (changed == null) {
+      _lastArmy[me] = _LastArmy(now, state.cargo, part);
+      return part;
+    }
+    List<Unit>? out;
+    List<int>? places;
+    for (final i in changed) {
+      final was = _inArmy(before[i]), isNow = _inArmy(now[i]);
+      if (was != isNow) return null;
+      if (!was) continue;
+      // Where the old entry stood in the army (it must stand there once).
+      var at = -1;
+      for (var j = 0; j < part.length; j++) {
+        if (!identical(part[j], before[i])) continue;
+        if (at >= 0) return null;
+        at = j;
+      }
+      if (at < 0) return null;
+      (out ??= part.sublist(0))[at] = now[i];
+      (places ??= []).add(at);
+    }
+    final result = out ?? part;
+    if (out != null) ListChanges.replaced(out, part, places!);
+    _lastArmy[me] = _LastArmy(now, state.cargo, result);
+    return result;
+  }
 
   bool _inArmy(Unit u) =>
       u.isCombatUnit &&
@@ -1104,7 +1160,12 @@ class AiView {
     }
     // Nothing replaced: the same entries.
     if (olds.isEmpty) return threats;
-    return [for (final t in threats) _replacedBy(t, olds, news)];
+    // A copy (sublist copies in one go) with each entry replaced as needed.
+    final out = threats.sublist(0);
+    for (var i = 0; i < out.length; i++) {
+      out[i] = _replacedBy(out[i], olds, news);
+    }
+    return out;
   }
 
   /// [t], or what replaced it.
@@ -1349,6 +1410,13 @@ final class _LastOwners {
   final List<Object?> items;
   final List<String> owners;
   _LastOwners(this.items, this.owners);
+}
+
+final class _LastArmy {
+  final List<Unit> units;
+  final Map<String, List<String>> cargo;
+  final List<Unit> army;
+  _LastArmy(this.units, this.cargo, this.army);
 }
 
 final class _SafetyRef {
