@@ -614,3 +614,4 @@ k30 (k29 without siegeCrew): h2h 109:119 = 48%. So siegeCrew is worth about 7 po
 25. siegeMore (next): three siege architects, up to eight siege towers, +3 architects trained during an attack. Test included. k31 = k29 + siegeMore is running.
 
 Idea for later (a rule change, separate project and branch, needs the networks retrained): a military research branch with repeatable levels (about +25% attack and +20% health per level, cost x1.25 per level like towers), so that armies grow with the economy as towers do. Today towers are the only place a late surplus does anything, and units keep their fixed values.
+k31 (k29 + siegeMore): h2h 135:93 = 59%, wins 96:58 (2p 27:7, turtle 29:24, rusher 25:14, the first far win). Clearly the best so far. Confirmation k31b (fresh seeds: 2p 25-48, far 13-24, 3p 13-24) and regression against easy/veryEasy are running.
