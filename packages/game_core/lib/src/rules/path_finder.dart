@@ -188,8 +188,10 @@ class PathFinder {
     }
 
     // Most routes are short and found within the first few tiles: those need
-    // no look at the target's surroundings.
-    if (memoize && maxNodes > _quickNodes) {
+    // no look at the target's surroundings. What-if copies of the game (one
+    // wall more) are asked how long the way gets, which it mostly still is:
+    // they search straight away.
+    if (memoize && maxNodes > _quickNodes && ctx._base == null) {
       if (search(_quickNodes)) {
         if (found == null) _failedTargets.add(shutKey);
         return found;
