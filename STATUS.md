@@ -490,3 +490,5 @@ n17 final (remember + sticky, vs mediumEnhanced): far 7:5, 2p 13:19, erratic 8:1
 - q2 seed 34 medium: Haiku p1, Sonnet p2: running.
 
 n18 final (+ draft few): far 7:5, 2p 15:17, erratic 8:10, erraticRich 13:5, rusher 10:8, turtle 9:9; total 62:54 (53%). Slightly better than n17 (49%), still below 60%.
+
+User decision: measurement series run up to 1000 rounds from now on (a series may take half a day); only real wins count for a promotion, "ahead at the end" is reported apart. Series k19 (mediumNext with all of n17-n19 vs mediumEnhanced, 1000 rounds: 2p seeds 1-8 near+medium, far seeds 1-6, 3p erratic/erraticRich/rusher/turtle seeds 1-6), then the ablation (remember off, stickyAttack off) at 1000 rounds. The 400-round n19 run was stopped.
