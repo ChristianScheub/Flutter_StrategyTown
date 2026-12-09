@@ -555,3 +555,17 @@ remember off 18:14 (wins 6:4, same); stickyAttack off 16:16 (wins 5:5, fewer cit
 hurts in 2p; sticky attack helps, remember is neutral here (it was made for the far map). The 41%
 of n17 2p at 400 rounds was noise of the short games. Both kept. Series k20 (+ sticky campaign,
 match army) running.
+User decisions: tower values stay as they are (a rule change would mean retraining the neural
+network). The pull request for the next promotion may be opened by this session.
+Finding (rules): every fighter that can capture takes a tower (or any building but a wall) by
+attacking it from next to it, whatever its level or health; a ram or cannon only damages it (a
+level-60 tower has ~7 million health). So high towers are not beaten by siege but by reaching them.
+k19: all 16 games at medium distance ended without a winner at round 1000; at near distance most
+were decided by round 80-170, before the towers grow.
+15. Tower capture (switch towerCapture, next only): a fighter with a tower in reach takes it at once,
+   also when the army would otherwise pull back from the towers; siege units leave towers of level
+   15+ alone. Scenario test (soldier next to a level-20 tower: enhanced does not take it, next does).
+16. Staging (switch staging, next only): in the attack, a unit does not step into the towers' reach
+   until 3 fighters per tower shot covering the goal (or 80% of the army) stand near it.
+   Scenario test (4 fighters one step outside a tower, 40 far behind: enhanced steps in, next waits).
+   Series k21 (with 13-16) queued after k20.
