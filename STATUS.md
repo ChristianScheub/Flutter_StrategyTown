@@ -374,3 +374,17 @@ got stuck at a mountain range between the cities, so 110-150 units found no step
    round). Replaying the Haiku commands: 43-90 defenders at 4,8 instead of 1-14 (indicative).
    Series n14 running (same matrix as n12, next vs enhanced). Note: this commit is on
    medium-quality and so also in PR 30; it changes mediumNext only.
+
+Haiku 3-player games (Haiku vs mediumNext (with rally) vs easy, up to 1000 rounds):
+- diplomat/kingmaker (seed 14, near): Haiku eliminated at round 137. mediumNext made a pact with
+  Haiku (r17) but refused its alliance, attacked easy (Haiku's ally) at r81 and took it out by
+  r97 (8 -> 14 cities), Haiku never helped its ally; then war on Haiku at ~r100, out at r137
+  (mediumNext 21 cities / 386).
+- snowball (seed 15, medium): Haiku declared war on easy at r56; mediumNext, at war with easy since
+  r41, allied with easy against Haiku (r61), took 7 Haiku cities, accepted peace at r86, attacked
+  again at ~r126 and eliminated Haiku at r145 (mediumNext 17 cities / 367, easy 9 / 127).
+No weakness of mediumNext visible in these logs. Note: Haiku players keep reporting "workers
+killed during peace"; the events are `KILLED ... of human_player_1 (by human_player_1)`, i.e. its
+own settlers founding cities and workers used up for buildings, not attacks.
+Haiku totals so far: 12 games, Haiku won none; 8 eliminated, 4 undecided at round 200-220 (Medium
+ahead in all, closest: patient builder 11 vs 13 cities).
