@@ -582,3 +582,5 @@ Finding (census with plan output, medium distance): from about r250 both sides h
 Quick test, 4 medium-distance games: still no winner at 1000, next ahead in cities in 3 of 4. k22 (all of it, 2p with 12 seeds) is queued after k21.
 
 k21 (k20 + towerCapture, staging, garrison), 116 games: wins 52:41, not-won 12:24, h2h 63:51 = 55%. Same level as k19/k20, within the noise. k22 is running.
+
+k22 (k21 + fieldWar + holdLead; 2p with 12 seeds), 132 games: wins 56:40, not-won 13:29, h2h 80:50 = 62%. First time over 60%. Strongest against turtle (15:8 wins) and rusher. Confirmation k22b with fresh seeds (2p 13-24, far 7-12, 3p 7-12) and regression vs easy/veryEasy (8 seeds x 3 distances x 2 seats, 1000 rounds) are running.
