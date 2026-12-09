@@ -51,10 +51,9 @@ field, chunks, renderer, painters), `ui3d/input/` (picking, tap rules),
 | # | Content | Branch | State |
 |---|---------|--------|-------|
 | 1 | Spike: `main_3d.dart`, tilted terrain, pan / pinch / wheel zoom | `ui-3d-m1` | done, PR #37 |
-| 2 | Picking and selection, highlights | `ui-3d-m2` | done, PR open |
-
-| 3 | Buildings and units as models | `ui-3d-m3` | in progress |
-| 4 | Fog, mines, move range, light, water animation, polish | `ui-3d-m4` | planned |
+| 2 | Picking and selection, highlights | `ui-3d-m2` | done, PR #38 |
+| 3 | Buildings and units as models | `ui-3d-m3` | done, PR open |
+| 4 | Fog, mines, move range, light, water animation, polish | `ui-3d-m4` | in progress |
 | 5 | Switch in the options menu (tiny diff) | `ui-3d-m5` | planned |
 
 The pull requests are stacked: each milestone branch starts from the previous
@@ -80,6 +79,9 @@ these.
 | 3D (M2) | idle, unit selected (20 fps clock) | 1 / 1.4 ms | 38 / 44 ms | 39 / 45 ms |
 | 3D (M2) | zooming out (chunks being built) | 33 / 85 ms | 38 / 55 ms | 73 / 128 ms |
 | 3D (M2) | pan, fully zoomed out (71 chunks) | 6-11 / 45-48 ms | 39 / 47 ms | 45-52 / 85-90 ms |
+| 3D (M3, models) | pan, default zoom | 6 / 8 ms | 41 / 49 ms | 48 / 57 ms |
+| 3D (M3, models) | idle, unit selected | 2 / 1.6-5.8 ms | 41 / 47-51 ms | 44 / 51-58 ms |
+| 3D (M3, models) | pan, fully zoomed out (66 chunks) | 6-10 / 34-41 ms | 43 / 48 ms | 51-53 / 72-86 ms |
 
 Chunk images: 41-56 MB at the default zoom, 11-14 MB fully zoomed out. JS
 heap 33 MB (2D: 82 MB). On a real GPU the raster part is a few ms; the build
