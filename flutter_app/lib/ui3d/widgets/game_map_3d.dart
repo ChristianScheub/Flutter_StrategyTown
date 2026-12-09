@@ -57,6 +57,13 @@ class GameMap3D extends StatefulWidget {
   /// 2D map this one replaces.
   final FlatMapView? start;
 
+  /// Keeps the map's own controls (mini map, zoom buttons, position) this far
+  /// from the edges, for panels laid over the map.
+  final EdgeInsets controlsInsets;
+
+  /// Shows the tile in the middle of the view (bottom left).
+  final bool showPosition;
+
   const GameMap3D({
     super.key,
     this.controller,
@@ -78,11 +85,18 @@ class GameMap3D extends StatefulWidget {
     this.fallback,
     this.onFallback,
     this.start,
+    this.controlsInsets = EdgeInsets.zero,
+    this.showPosition = true,
   });
 
   /// The 3D map with everything [map] was given; [map] itself is the
   /// fallback.
-  factory GameMap3D.fromGameMap(GameMap map, {Key? key, void Function(Object error)? onFallback, FlatMapView? start}) =>
+  factory GameMap3D.fromGameMap(GameMap map,
+          {Key? key,
+          void Function(Object error)? onFallback,
+          FlatMapView? start,
+          EdgeInsets controlsInsets = EdgeInsets.zero,
+          bool showPosition = true}) =>
       GameMap3D(
         key: key,
         controller: map.controller,
@@ -104,6 +118,8 @@ class GameMap3D extends StatefulWidget {
         fallback: map,
         onFallback: onFallback,
         start: start,
+        controlsInsets: controlsInsets,
+        showPosition: showPosition,
       );
 
   @override
@@ -137,8 +153,7 @@ class GameMap3DState extends State<GameMap3D> with SingleTickerProviderStateMixi
     final from = widget.start?.center ?? widget.cameraPosition;
     final zoom = (widget.start?.zoom ?? 1.0) * IsoCamera.fromFlatZoom;
     _camera = IsoCamera.atTile(from.x, from.y, zoom: zoom.clamp(IsoCamera.minZoom, IsoCamera.maxZoom));
-    _flight = AnimationController(vsync: this, duration: const Duration(milliseconds: 450))
-      ..addListener(_onFlight);
+    _flight = AnimationController(vsync: this, duration: const Duration(milliseconds: 450))..addListener(_onFlight);
     _attach(widget.controller);
     if (_stats) SchedulerBinding.instance.addTimingsCallback(_onTimings);
   }
@@ -179,7 +194,8 @@ class GameMap3DState extends State<GameMap3D> with SingleTickerProviderStateMixi
   void _attach(GameMapController? c) {
     if (c == null) return;
     c.jumpToPosition = flyTo;
-    c.setZoom = (z) => setState(() => _camera.zoom = (z * IsoCamera.fromFlatZoom).clamp(IsoCamera.minZoom, IsoCamera.maxZoom));
+    c.setZoom =
+        (z) => setState(() => _camera.zoom = (z * IsoCamera.fromFlatZoom).clamp(IsoCamera.minZoom, IsoCamera.maxZoom));
   }
 
   @override
@@ -501,27 +517,28 @@ class GameMap3DState extends State<GameMap3D> with SingleTickerProviderStateMixi
                   ),
                 ),
               ),
-              Positioned(
-                bottom: 10,
-                left: 10,
-                child: IgnorePointer(
-                  child: Container(
-                    padding: const EdgeInsets.all(8),
-                    decoration: BoxDecoration(
-                      color: Colors.black.withValues(alpha: 0.7),
-                      borderRadius: BorderRadius.circular(4),
-                    ),
-                    child: Text(
-                      'Position: (${_camera.centerTile.$1}, ${_camera.centerTile.$2})',
-                      style: const TextStyle(color: Colors.white),
+              if (widget.showPosition)
+                Positioned(
+                  bottom: 10 + widget.controlsInsets.bottom,
+                  left: 10 + widget.controlsInsets.left,
+                  child: IgnorePointer(
+                    child: Container(
+                      padding: const EdgeInsets.all(8),
+                      decoration: BoxDecoration(
+                        color: Colors.black.withValues(alpha: 0.7),
+                        borderRadius: BorderRadius.circular(4),
+                      ),
+                      child: Text(
+                        'Position: (${_camera.centerTile.$1}, ${_camera.centerTile.$2})',
+                        style: const TextStyle(color: Colors.white),
+                      ),
                     ),
                   ),
                 ),
-              ),
               Positioned(
-                left: 10,
-                top: 0,
-                bottom: 0,
+                left: 10 + widget.controlsInsets.left,
+                top: widget.controlsInsets.top,
+                bottom: widget.controlsInsets.bottom,
                 child: Center(
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
@@ -545,8 +562,8 @@ class GameMap3DState extends State<GameMap3D> with SingleTickerProviderStateMixi
     final (across, down) = _camera.viewTiles;
     final (cx, cy) = _camera.centerTile;
     return Positioned(
-      left: 8,
-      top: 8,
+      left: 8 + widget.controlsInsets.left,
+      top: 8 + widget.controlsInsets.top,
       child: MiniMap(
         map: widget.map,
         explored: explored,

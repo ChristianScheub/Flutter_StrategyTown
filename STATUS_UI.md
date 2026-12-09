@@ -54,7 +54,8 @@ field, chunks, renderer, painters), `ui3d/input/` (picking, tap rules),
 | 2 | Picking and selection, highlights | `ui-3d-m2` | done, PR #38 |
 | 3 | Buildings and units as models | `ui-3d-m3` | done, PR #39 |
 | 4 | Fog, mines, move range, light, water animation, polish | `ui-3d-m4` | done, PR #40 |
-| 5 | Switch in the options menu (tiny diff) | `ui-3d-m5` | done, PR open |
+| 5 | Switch in the options menu (tiny diff) | `ui-3d-m5` | done, PR #41 |
+| 6 | Game interface for 3D (HUD), only while 3D is on | `ui-3d-m6` | done, PR open |
 
 The pull requests are stacked: each milestone branch starts from the previous
 one, so a later PR also lists the earlier commits until those are merged.
@@ -129,6 +130,16 @@ animation clock repainted the whole map all the time, so the clock ticks at
   public `camera` and `viewTilesX`), see `ui3d/widgets/flat_map_view.dart`.
   3D -> 2D goes through the existing `jumpToPosition` / `setZoom` of
   `GameMapController`. No change to `game_map.dart` is needed any more.
+
+- Milestone 6 (asked for by the owner after milestone 5): while the 3D map is
+  on, the game screen shows a different interface (`ui3d/hud/`): the map
+  fills the screen, a slim see-through bar on top (menu, resources, research,
+  round, player), the players on the right, a round "end turn" button bottom
+  right and the action panel only while something is selected. Keys: Enter,
+  Escape, R, C. The 2D interface is unchanged and stays the default. In
+  `game_screen.dart` the menu, the map and the action panel moved into their
+  own methods (`_gameMenu`, `_gameMap`, `_actionPanel`) so both layouts use the
+  same ones; `git diff -w` shows the real change.
 
 ## Questions for the coordinator
 

@@ -1,0 +1,92 @@
+// ignore: deprecated_member_use
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_city_frontend/ui3d/hud/game_hud_3d.dart';
+import 'package:flutter_city_frontend/ui3d/hud/hud_style.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:game_core/game_core.dart';
+
+import 'fake_map.dart';
+
+void main() {
+  final state = GameState(
+    map: TileMap(),
+    units: const [TestUnit(id: 'u1', position: Position(x: 0, y: 0), ownerID: 'player')],
+    buildings: const [],
+    resources: ResourcesCollection.initial(),
+    cameraPosition: const Position(x: 0, y: 0),
+    turn: 7,
+    playerManager: PlayerManager.withDefaultPlayersAndAI(),
+    currentPlayerId: 'player',
+  );
+
+  final calls = <String>[];
+
+  Widget hud(Selection selection, {Size size = const Size(1280, 800)}) => MediaQuery(
+        data: MediaQueryData(size: size),
+        child: MaterialApp(
+          theme: HudStyle.theme(ThemeData()),
+          home: Scaffold(
+            body: GameHud3D(
+              gameState: state,
+              selection: ResolvedSelection(selection, state),
+              map: const ColoredBox(color: Colors.green, key: ValueKey('map')),
+              menu: const Icon(Icons.menu),
+              actions: const Text('ACTIONS'),
+              onEndTurn: () => calls.add('end'),
+              onJumpToFirstCity: () => calls.add('city'),
+              onJumpToSettler: () => calls.add('settler'),
+              onResearch: () => calls.add('research'),
+              onSwitchPlayer: () => calls.add('switch'),
+              onClearSelection: () => calls.add('clear'),
+            ),
+          ),
+        ),
+      );
+
+  setUp(calls.clear);
+
+  testWidgets('the actions show only while something is selected', (tester) async {
+    await tester.pumpWidget(hud(Selection.none));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('map')), findsOneWidget);
+    expect(find.text('ACTIONS'), findsNothing);
+    expect(find.text('Round 7'), findsWidgets);
+
+    await tester.pumpWidget(hud(const Selection(unitId: 'u1')));
+    await tester.pumpAndSettle();
+    expect(find.text('ACTIONS'), findsOneWidget);
+  });
+
+  testWidgets('buttons and keys reach the game screen', (tester) async {
+    await tester.pumpWidget(hud(const Selection(unitId: 'u1')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('END TURN'));
+    await tester.tap(find.byIcon(Icons.science));
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyR);
+    expect(calls, ['end', 'research', 'end', 'clear', 'research']);
+  });
+
+  testWidgets('players and resources fit on a phone', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(hud(Selection.none, size: const Size(390, 844)));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.text('Player'), findsOneWidget);
+    expect(find.text('AI Opponent'), findsOneWidget);
+    // Tap the list of players for details.
+    await tester.tap(find.text('Players'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('0 cities'), findsWidgets);
+  });
+
+  test('large amounts are shortened on a phone', () {
+    expect(ResourceChipFormat.short(950), '950');
+    expect(ResourceChipFormat.short(1234), '1.2k');
+    expect(ResourceChipFormat.short(12345), '12k');
+  });
+}

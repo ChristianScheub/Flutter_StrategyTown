@@ -1,0 +1,542 @@
+// ignore: deprecated_member_use
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:game_core/game_core.dart';
+
+import '../render/scene_painter.dart' show OwnerColors;
+import 'hud_style.dart';
+
+/// The game interface shown while the map is drawn in 3D: the map fills the
+/// whole screen and everything else floats on top of it in dark, see-through
+/// panels, shown only when there is something to show.
+///
+/// - top: menu, resources, research, turn and player in one slim bar
+/// - right: the players and their points (tap for details)
+/// - bottom right: end turn and quick jumps
+/// - bottom: what can be done with the selection, only while something is
+///   selected
+///
+/// Keys: Enter ends the turn, Escape clears the selection, R opens research,
+/// C jumps to the first city.
+///
+/// It only shows what it is given and reports what was tapped; the game
+/// screen keeps doing the work.
+class GameHud3D extends StatefulWidget {
+  final GameState gameState;
+  final ResolvedSelection selection;
+
+  /// The map, drawn below everything else.
+  final Widget map;
+
+  /// The options menu button (keeps the menu of the game screen).
+  final Widget menu;
+
+  /// What can be done with the selection (the action panel of the game).
+  final Widget actions;
+
+  final VoidCallback onEndTurn;
+  final VoidCallback onJumpToFirstCity;
+  final VoidCallback? onJumpToEnemyHQ;
+  final VoidCallback onJumpToSettler;
+  final VoidCallback onResearch;
+  final VoidCallback onSwitchPlayer;
+  final VoidCallback onClearSelection;
+
+  const GameHud3D({
+    super.key,
+    required this.gameState,
+    required this.selection,
+    required this.map,
+    required this.menu,
+    required this.actions,
+    required this.onEndTurn,
+    required this.onJumpToFirstCity,
+    required this.onJumpToSettler,
+    required this.onResearch,
+    required this.onSwitchPlayer,
+    required this.onClearSelection,
+    this.onJumpToEnemyHQ,
+  });
+
+  /// How far the map keeps its own controls (mini map, zoom) away from the
+  /// edges so the panels of the HUD do not cover them.
+  static const EdgeInsets mapInsets = EdgeInsets.only(top: 60, bottom: 8);
+
+  @override
+  State<GameHud3D> createState() => _GameHud3DState();
+}
+
+class _GameHud3DState extends State<GameHud3D> {
+  bool _scoresOpen = false;
+
+  GameState get _state => widget.gameState;
+  ResolvedSelection get _sel => widget.selection;
+
+  bool get _hasSelection =>
+      _sel.selectedUnitId != null ||
+      _sel.selectedBuildingId != null ||
+      _sel.selectedTilePosition != null ||
+      _sel.buildingToBuild != null;
+
+  @override
+  Widget build(BuildContext context) {
+    final size = MediaQuery.sizeOf(context);
+    final compact = size.width < 720;
+    return CallbackShortcuts(
+      bindings: {
+        const SingleActivator(LogicalKeyboardKey.enter): widget.onEndTurn,
+        const SingleActivator(LogicalKeyboardKey.numpadEnter): widget.onEndTurn,
+        const SingleActivator(LogicalKeyboardKey.escape): widget.onClearSelection,
+        const SingleActivator(LogicalKeyboardKey.keyR): widget.onResearch,
+        const SingleActivator(LogicalKeyboardKey.keyC): widget.onJumpToFirstCity,
+      },
+      child: Focus(
+        autofocus: true,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            Positioned.fill(child: widget.map),
+            Positioned(top: 0, left: 0, right: 0, child: _topBar(compact)),
+            Positioned(top: 64 + MediaQuery.paddingOf(context).top, right: 10, child: _scores(compact)),
+            Positioned(right: 14, bottom: 14 + MediaQuery.paddingOf(context).bottom, child: _turnControls()),
+            Positioned(
+              left: compact ? 8 : 120,
+              right: compact ? 96 : 120,
+              bottom: 10 + MediaQuery.paddingOf(context).bottom,
+              child: Align(alignment: Alignment.bottomCenter, child: _bottom(size)),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // Top bar ------------------------------------------------------------------
+
+  Widget _topBar(bool compact) {
+    final me = _state.currentPlayerId;
+    final res = _state.getPlayerResources(me);
+    final income = UpkeepRules.foodIncome(_state, me);
+    final upkeep = UpkeepRules.upkeepOf(_state, me);
+    return Container(
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [Color(0xE6101620), Color(0x99101620), Color(0x00101620)],
+          stops: [0, 0.65, 1],
+        ),
+      ),
+      padding: EdgeInsets.fromLTRB(6, 4 + MediaQuery.paddingOf(context).top, 8, 14),
+      child: Row(
+        children: [
+          SizedBox(width: HudStyle.touch, height: HudStyle.touch, child: widget.menu),
+          const SizedBox(width: 4),
+          Expanded(
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  for (final type in ResourceType.values)
+                    _ResourceChip(
+                      compact: compact,
+                      type: type,
+                      amount: res.getAmount(type),
+                      perRound: type == ResourceType.food ? income - upkeep : null,
+                      detail: type == ResourceType.food ? '+$income income, −$upkeep upkeep per round' : null,
+                    ),
+                ],
+              ),
+            ),
+          ),
+          _researchChip(compact),
+          const SizedBox(width: 6),
+          if (!compact) ...[
+            _chip(
+              tooltip: 'Round ${_state.turn}',
+              child: Text('Round ${_state.turn}',
+                  style: const TextStyle(color: HudStyle.gold, fontWeight: FontWeight.w700)),
+              leading: Icons.hourglass_bottom,
+            ),
+            const SizedBox(width: 6),
+          ],
+          _playerChip(compact),
+        ],
+      ),
+    );
+  }
+
+  Widget _researchChip(bool compact) {
+    final research = _state.researchOf(_state.currentPlayerId);
+    final active = research.active.values.toList();
+    String label;
+    if (active.isEmpty) {
+      label = 'Choose research';
+    } else {
+      final first = active.first;
+      final name = TechTree.standard.byId(first.techId)?.name ?? first.techId;
+      label = '$name · ${first.turnsLeft}';
+      if (active.length > 1) label += ' +${active.length - 1}';
+    }
+    return _chip(
+      tooltip: 'Research (R)',
+      onTap: widget.onResearch,
+      leading: Icons.science,
+      highlight: active.isEmpty,
+      child: compact
+          ? const SizedBox.shrink()
+          : ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 180),
+              child: Text(label, overflow: TextOverflow.ellipsis, style: const TextStyle(color: HudStyle.text)),
+            ),
+    );
+  }
+
+  Widget _playerChip(bool compact) {
+    final me = _state.currentPlayerId;
+    final player = _state.playerManager.getPlayer(me);
+    final human = _state.isCurrentPlayerHuman;
+    return _chip(
+      tooltip: 'Playing: ${player?.name ?? me}${_state.playerManager.playerCount > 1 ? ' (tap to switch)' : ''}',
+      onTap: widget.onSwitchPlayer,
+      leading: human ? Icons.person : Icons.computer,
+      child: compact
+          ? const SizedBox.shrink()
+          : ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 140),
+              child: Text(player?.name ?? me,
+                  overflow: TextOverflow.ellipsis, style: const TextStyle(color: HudStyle.text)),
+            ),
+    );
+  }
+
+  Widget _chip({
+    required String tooltip,
+    required Widget child,
+    IconData? leading,
+    VoidCallback? onTap,
+    bool highlight = false,
+  }) {
+    return Tooltip(
+      message: tooltip,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(20),
+          onTap: onTap,
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 36, minWidth: 36),
+            padding: const EdgeInsets.symmetric(horizontal: 10),
+            decoration: BoxDecoration(
+              color: HudStyle.panel,
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: highlight ? HudStyle.gold : HudStyle.rim, width: highlight ? 1.5 : 1),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (leading != null) Icon(leading, size: 18, color: highlight ? HudStyle.gold : HudStyle.text),
+                if (leading != null && child is! SizedBox) const SizedBox(width: 6),
+                child,
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  // Players ------------------------------------------------------------------
+
+  Widget _scores(bool compact) {
+    final me = _state.currentPlayerId;
+    final ranking = ScoreService.getPlayerRanking(_state);
+    final others = {
+      for (final u in _state.units)
+        if (u.ownerID != me) u.ownerID,
+      for (final b in _state.buildings)
+        if (b.ownerID != me) b.ownerID,
+    };
+    final colors = OwnerColors.of(others);
+    return GestureDetector(
+      onTap: () => setState(() => _scoresOpen = !_scoresOpen),
+      child: AnimatedSize(
+        duration: const Duration(milliseconds: 180),
+        alignment: Alignment.topRight,
+        child: Container(
+          width: _scoresOpen ? 250 : (compact ? 132 : 170),
+          padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
+          decoration: HudStyle.box(),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Row(
+                children: [
+                  const Icon(Icons.emoji_events, size: 14, color: HudStyle.gold),
+                  const SizedBox(width: 6),
+                  const Expanded(
+                    child: Text('Players',
+                        style: TextStyle(color: HudStyle.gold, fontWeight: FontWeight.w700, fontSize: 12)),
+                  ),
+                  Icon(_scoresOpen ? Icons.expand_less : Icons.expand_more, size: 16, color: HudStyle.muted),
+                ],
+              ),
+              const SizedBox(height: 4),
+              for (final entry in ranking)
+                _playerRow(entry.key, entry.value, colors.of(entry.key, own: entry.key == me)),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _playerRow(String id, int points, Color color) {
+    final me = _state.currentPlayerId;
+    final name = _state.playerManager.getPlayer(id)?.name ?? id;
+    final row = Padding(
+      padding: const EdgeInsets.symmetric(vertical: 2),
+      child: Row(
+        children: [
+          Container(width: 9, height: 9, decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
+          const SizedBox(width: 6),
+          Expanded(
+            child: Text(
+              name,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                color: HudStyle.text,
+                fontSize: 12,
+                fontWeight: id == me ? FontWeight.w700 : FontWeight.w400,
+              ),
+            ),
+          ),
+          Text('$points',
+              style: const TextStyle(color: HudStyle.text, fontSize: 12, fontFeatures: [FontFeature.tabularFigures()])),
+        ],
+      ),
+    );
+    if (!_scoresOpen) return row;
+    final units = _state.units.where((u) => u.ownerID == id).length;
+    final buildings = _state.buildings.where((b) => b.ownerID == id);
+    final cities = buildings.where((b) => b.type == BuildingType.cityCenter).length;
+    final army = _state.units.where((u) => u.ownerID == id && u.isCombatUnit).length;
+    final left = _state.roundsToTakeCity(id);
+    final eliminated = cities == 0 && units == 0;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        row,
+        Padding(
+          padding: const EdgeInsets.only(left: 15, bottom: 4),
+          child: Text(
+            eliminated
+                ? 'Eliminated'
+                : '$cities cities · $units units ($army fighters) · ${buildings.length} buildings'
+                    '${left != null ? '\nNo city, no settler: $left rounds left' : ''}',
+            style: TextStyle(color: left != null || eliminated ? HudStyle.bad : HudStyle.muted, fontSize: 11),
+          ),
+        ),
+      ],
+    );
+  }
+
+  // End turn -----------------------------------------------------------------
+
+  Widget _turnControls() {
+    final me = _state.currentPlayerId;
+    final hasCity = _state.buildings.any((b) => b.ownerID == me && b.type == BuildingType.cityCenter);
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.end,
+      children: [
+        if (widget.onJumpToEnemyHQ != null) ...[
+          HudButton(
+              icon: Icons.my_location,
+              tooltip: 'Opponent capital',
+              onPressed: widget.onJumpToEnemyHQ,
+              color: HudStyle.bad),
+          const SizedBox(height: 8),
+        ],
+        HudButton(
+            icon: Icons.location_city,
+            tooltip: 'My first city (C)',
+            onPressed: hasCity ? widget.onJumpToFirstCity : null),
+        const SizedBox(height: 12),
+        _EndTurnButton(turn: _state.turn, onPressed: widget.onEndTurn),
+      ],
+    );
+  }
+
+  // Bottom -------------------------------------------------------------------
+
+  Widget _bottom(Size size) {
+    final Widget child;
+    if (_hasSelection) {
+      child = ConstrainedBox(
+        key: const ValueKey('actions'),
+        constraints: BoxConstraints(maxWidth: 760, maxHeight: size.height * 0.42),
+        child: Container(
+          clipBehavior: Clip.antiAlias,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(HudStyle.radius),
+            border: Border.all(color: HudStyle.rim),
+            boxShadow: const [BoxShadow(color: Color(0x66000000), blurRadius: 14, offset: Offset(0, 4))],
+          ),
+          child: SingleChildScrollView(child: widget.actions),
+        ),
+      );
+    } else if (_needsFirstCity) {
+      child = HudPanel(
+        key: const ValueKey('hint'),
+        padding: const EdgeInsets.fromLTRB(14, 6, 6, 6),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Flexible(
+              child: Text('Found your first city with your settler.', style: TextStyle(color: HudStyle.text)),
+            ),
+            const SizedBox(width: 10),
+            TextButton.icon(
+              onPressed: widget.onJumpToSettler,
+              icon: const Icon(Icons.explore, size: 18),
+              label: const Text('Find settler'),
+            ),
+          ],
+        ),
+      );
+    } else {
+      child = const SizedBox.shrink(key: ValueKey('none'));
+    }
+    return AnimatedSwitcher(
+      duration: const Duration(milliseconds: 160),
+      switchInCurve: Curves.easeOut,
+      transitionBuilder: (c, a) => FadeTransition(
+        opacity: a,
+        child: SlideTransition(position: Tween(begin: const Offset(0, 0.08), end: Offset.zero).animate(a), child: c),
+      ),
+      child: child,
+    );
+  }
+
+  bool get _needsFirstCity {
+    final me = _state.currentPlayerId;
+    final hasCity = _state.buildings.any((b) => b.ownerID == me && b.type == BuildingType.cityCenter);
+    return !hasCity && _state.units.any((u) => u.ownerID == me && u is SettlerCapable);
+  }
+}
+
+/// A resource in the top bar: icon, amount and (for food) the change per round.
+class _ResourceChip extends StatelessWidget {
+  final ResourceType type;
+  final int amount;
+  final int? perRound;
+  final String? detail;
+  final bool compact;
+
+  const _ResourceChip({
+    required this.type,
+    required this.amount,
+    required this.compact,
+    this.perRound,
+    this.detail,
+  });
+
+
+  @override
+  Widget build(BuildContext context) {
+    final name = type.name[0].toUpperCase() + type.name.substring(1);
+    final delta = perRound;
+    return Tooltip(
+      message: '$name: $amount${detail == null ? '' : ' ($detail)'}',
+      child: Padding(
+        padding: EdgeInsets.symmetric(horizontal: compact ? 3 : 6),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(Resource.resourceIcons[type] ?? '', style: const TextStyle(fontSize: 16)),
+            const SizedBox(width: 4),
+            Text(
+              compact ? ResourceChipFormat.short(amount) : '$amount',
+              style: const TextStyle(
+                color: HudStyle.text,
+                fontWeight: FontWeight.w600,
+                fontSize: 14,
+                fontFeatures: [FontFeature.tabularFigures()],
+              ),
+            ),
+            if (delta != null && !compact) ...[
+              const SizedBox(width: 3),
+              Text(
+                delta >= 0 ? '+$delta' : '$delta',
+                style: TextStyle(
+                    color: delta >= 0 ? HudStyle.good : HudStyle.bad, fontSize: 11, fontWeight: FontWeight.w600),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The large round button that ends the turn.
+class _EndTurnButton extends StatelessWidget {
+  final int turn;
+  final VoidCallback onPressed;
+
+  const _EndTurnButton({required this.turn, required this.onPressed});
+
+  @override
+  Widget build(BuildContext context) {
+    return Tooltip(
+      message: 'End round $turn (Enter)',
+      child: Material(
+        color: Colors.transparent,
+        shape: const CircleBorder(),
+        child: InkWell(
+          customBorder: const CircleBorder(),
+          onTap: onPressed,
+          child: Ink(
+            width: 76,
+            height: 76,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              gradient: const RadialGradient(
+                colors: [Color(0xFF3A4A62), Color(0xFF1A2230)],
+                center: Alignment(-0.3, -0.4),
+              ),
+              border: Border.all(color: HudStyle.gold, width: 2.5),
+              boxShadow: const [
+                BoxShadow(color: Color(0x88000000), blurRadius: 14, offset: Offset(0, 4)),
+                BoxShadow(color: Color(0x33E3C27E), blurRadius: 18),
+              ],
+            ),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                const Icon(Icons.skip_next_rounded, color: HudStyle.gold, size: 28),
+                const Text('END TURN',
+                    style: TextStyle(
+                        color: HudStyle.text, fontSize: 9.5, fontWeight: FontWeight.w800, letterSpacing: 0.8)),
+                Text('Round $turn', style: const TextStyle(color: HudStyle.muted, fontSize: 9)),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// How the top bar writes amounts.
+abstract final class ResourceChipFormat {
+  /// 950, 1.2k, 12k: short enough for a phone.
+  static String short(int v) {
+    final a = v.abs();
+    if (a < 1000) return '$v';
+    if (a < 10000) return '${(v / 1000).toStringAsFixed(1)}k';
+    return '${(v / 1000).round()}k';
+  }
+}
