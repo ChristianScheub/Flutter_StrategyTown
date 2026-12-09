@@ -602,6 +602,46 @@ void main() {
     expect(next, greaterThanOrEqualTo(120));
   });
 
+  test('the next logic takes a tower before the city, and leaves a high one to the soldiers', () {
+    final tower = Building.create(BuildingType.defensiveTower, pos(28, 1), ownerID: foe).copyWith(level: 20);
+    final soldier = unit(UnitType.soldierTroop, 29, 1);
+    final s = world(buildings: [tower], units: [soldier]);
+    String? towerOwner(AiDifficulty level) {
+      final session = AgentSession(s, me);
+      final plan = planOf(s, level);
+      MilitaryModule(session, AiMemory(), plan).run();
+      return session.state.buildings.firstWhere((b) => b.id == tower.id).ownerID;
+    }
+
+    expect(towerOwner(AiDifficulty.mediumEnhanced), foe);
+    expect(towerOwner(AiDifficulty.mediumNext), me);
+  });
+
+  test('the next logic gathers at the edge of the towers before it goes in', () {
+    final tower = Building.create(BuildingType.defensiveTower, pos(29, 0), ownerID: foe).copyWith(level: 10);
+    // Each one step outside the tower's reach.
+    final front = [
+      unit(UnitType.soldierTroop, 25, -2),
+      unit(UnitType.soldierTroop, 25, 2),
+      unit(UnitType.soldierTroop, 24, -1),
+      unit(UnitType.soldierTroop, 24, 1),
+    ];
+    final back = [for (var i = 0; i < 40; i++) unit(UnitType.soldierTroop, i % 8 - 4, 8 + i ~/ 8)];
+    final s = world(buildings: [tower], units: [...front, ...back]);
+    int inReach(AiDifficulty level) {
+      final plan = planOf(s, level);
+      expect(plan.phase, AiPhase.attack);
+      final session = AgentSession(s, me);
+      MilitaryModule(session, AiMemory(), plan).run();
+      return session.state.units
+          .where((u) => front.any((f) => f.id == u.id) && u.position.manhattanDistance(tower.position) <= 5)
+          .length;
+    }
+
+    expect(inReach(AiDifficulty.mediumEnhanced), greaterThan(0));
+    expect(inReach(AiDifficulty.mediumNext), 0);
+  });
+
   test('the improved Medium wants more than ten cities in a long game', () {
     final s = world(turn: 300);
     expect(planOf(s, AiDifficulty.medium).citiesTarget, lessThanOrEqualTo(10));
