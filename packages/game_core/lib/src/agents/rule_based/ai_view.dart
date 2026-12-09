@@ -237,10 +237,55 @@ class AiView {
 
   /// Where my buildings and units stand, each tile once (soldiers stand in
   /// heaps, and only the nearest of them matters).
-  late final List<Position> _eyes = _distinct([
-    ...myBuildings.map((b) => b.position),
-    ...myUnits.map((u) => u.position),
-  ]);
+  late final List<Position> _eyes = _eyesOf();
+
+  /// [_eyes]: the tiles of my buildings, then of my units, each once (in the
+  /// order [_distinct] keeps), marked in an array over the box around them.
+  List<Position> _eyesOf() {
+    final bs = myBuildings, us = myUnits;
+    if (bs.isEmpty && us.isEmpty) return [];
+    var x0 = 1 << 30, y0 = 1 << 30, x1 = -(1 << 30), y1 = -(1 << 30);
+    for (var i = 0; i < bs.length; i++) {
+      final p = bs[i].position;
+      if (p.x < x0) x0 = p.x;
+      if (p.x > x1) x1 = p.x;
+      if (p.y < y0) y0 = p.y;
+      if (p.y > y1) y1 = p.y;
+    }
+    for (var i = 0; i < us.length; i++) {
+      final p = us[i].position;
+      if (p.x < x0) x0 = p.x;
+      if (p.x > x1) x1 = p.x;
+      if (p.y < y0) y0 = p.y;
+      if (p.y > y1) y1 = p.y;
+    }
+    final w = x1 - x0 + 1, h = y1 - y0 + 1;
+    if (w * h > 1 << 22) {
+      return _distinct([
+        ...bs.map((b) => b.position),
+        ...us.map((u) => u.position),
+      ]);
+    }
+    final seen = Uint8List(w * h);
+    final out = <Position>[];
+    for (var i = 0; i < bs.length; i++) {
+      final p = bs[i].position;
+      final at = (p.x - x0) * h + (p.y - y0);
+      if (seen[at] == 0) {
+        seen[at] = 1;
+        out.add(p);
+      }
+    }
+    for (var i = 0; i < us.length; i++) {
+      final p = us[i].position;
+      final at = (p.x - x0) * h + (p.y - y0);
+      if (seen[at] == 0) {
+        seen[at] = 1;
+        out.add(p);
+      }
+    }
+    return out;
+  }
 
   static List<Position> _distinct(Iterable<Position> ps) {
     final seen = <int>{};
@@ -362,6 +407,11 @@ class AiView {
     final refSeen = ref.visibleEnemyUnits, enemies = enemyUnits;
     final seenAt = ref._seenAt;
     Map<int, bool>? changes;
+    if (arrived.length > 1) {
+      // Several units came to one tile: the tile is asked once.
+      final once = <int>{};
+      arrived.retainWhere((a) => once.add(_key(a)));
+    }
     if (arrived.isNotEmpty) {
       final unseen = ref._unseenGrid;
       for (final a in arrived) {
@@ -1284,14 +1334,18 @@ class _NearGrid {
   final int _size;
 
   /// The cells of the box around all positions, row by row, when it is small
-  /// enough; otherwise [_far] holds the cells by key.
-  final List<List<Position>?>? _box;
+  /// enough: the positions of cell c are [_xs] and [_ys] from [_start][c] to
+  /// [_start][c + 1]. Otherwise [_far] holds the cells by key.
+  final Int32List? _start;
+  final Int32List _xs, _ys;
   final Map<int, List<Position>>? _far;
   final int _x0, _y0, _width, _height;
 
+  static final Int32List _none = Int32List(0);
+
   factory _NearGrid(List<Position> positions, int size) {
     final s = size < 1 ? 1 : size;
-    if (positions.isEmpty) return _NearGrid._(s, null, null, 0, 0, 0, 0);
+    if (positions.isEmpty) return _NearGrid._(s, null, _none, _none, null, 0, 0, 0, 0);
     var x0 = _ofSize(positions.first.x, s), x1 = x0;
     var y0 = _ofSize(positions.first.y, s), y1 = y0;
     for (final p in positions) {
@@ -1307,16 +1361,34 @@ class _NearGrid {
       for (final p in positions) {
         (far[_cell(_ofSize(p.x, s), _ofSize(p.y, s))] ??= []).add(p);
       }
-      return _NearGrid._(s, null, far, 0, 0, 0, 0);
+      return _NearGrid._(s, null, _none, _none, far, 0, 0, 0, 0);
     }
-    final box = List<List<Position>?>.filled(width * height, null);
-    for (final p in positions) {
-      (box[(_ofSize(p.x, s) - x0) * height + (_ofSize(p.y, s) - y0)] ??= []).add(p);
+    // Counted per cell, then placed (the order within a cell does not matter:
+    // the questions ask whether any is near, or how near the nearest is).
+    final n = positions.length;
+    final cellOf = Int32List(n);
+    final start = Int32List(width * height + 1);
+    for (var i = 0; i < n; i++) {
+      final p = positions[i];
+      final c = (_ofSize(p.x, s) - x0) * height + (_ofSize(p.y, s) - y0);
+      cellOf[i] = c;
+      start[c + 1]++;
     }
-    return _NearGrid._(s, box, null, x0, y0, width, height);
+    for (var c = 0; c < width * height; c++) {
+      start[c + 1] += start[c];
+    }
+    final fill = Int32List.fromList(start);
+    final xs = Int32List(n), ys = Int32List(n);
+    for (var i = 0; i < n; i++) {
+      final at = fill[cellOf[i]]++;
+      xs[at] = positions[i].x;
+      ys[at] = positions[i].y;
+    }
+    return _NearGrid._(s, start, xs, ys, null, x0, y0, width, height);
   }
 
-  _NearGrid._(this._size, this._box, this._far, this._x0, this._y0, this._width, this._height);
+  _NearGrid._(this._size, this._start, this._xs, this._ys, this._far, this._x0, this._y0, this._width,
+      this._height);
 
   static int _ofSize(int v, int size) => v >= 0 ? v ~/ size : -((-v - 1) ~/ size) - 1;
   int _of(int v) => _ofSize(v, _size);
@@ -1329,8 +1401,8 @@ class _NearGrid {
     if (radius < 0) return best;
     var x0 = _of(p.x - radius), x1 = _of(p.x + radius);
     var y0 = _of(p.y - radius), y1 = _of(p.y + radius);
-    final box = _box;
-    if (box != null) {
+    final start = _start;
+    if (start != null) {
       if (x0 < _x0) x0 = _x0;
       if (x1 >= _x0 + _width) x1 = _x0 + _width - 1;
       if (y0 < _y0) y0 = _y0;
@@ -1339,6 +1411,7 @@ class _NearGrid {
       return best;
     }
     final size = _size, px = p.x, py = p.y;
+    final xs = _xs, ys = _ys;
     for (var cx = x0; cx <= x1; cx++) {
       final left = cx * size, right = left + size - 1;
       final nearX = px < left ? left - px : (px > right ? px - right : 0);
@@ -1347,11 +1420,19 @@ class _NearGrid {
         final nearY = py < top ? top - py : (py > bottom ? py - bottom : 0);
         // No tile of the cell is nearer than the best so far.
         if (nearX + nearY >= best) continue;
-        final list = box != null ? box[(cx - _x0) * _height + (cy - _y0)] : _far![_cell(cx, cy)];
-        if (list == null) continue;
-        for (final e in list) {
-          final d = (e.x - px).abs() + (e.y - py).abs();
-          if (d < best) best = d;
+        if (start != null) {
+          final c = (cx - _x0) * _height + (cy - _y0);
+          for (var j = start[c], end = start[c + 1]; j < end; j++) {
+            final d = (xs[j] - px).abs() + (ys[j] - py).abs();
+            if (d < best) best = d;
+          }
+        } else {
+          final list = _far![_cell(cx, cy)];
+          if (list == null) continue;
+          for (final e in list) {
+            final d = (e.x - px).abs() + (e.y - py).abs();
+            if (d < best) best = d;
+          }
         }
       }
     }
@@ -1364,8 +1445,8 @@ class _NearGrid {
     if (radius < 0) return false;
     var x0 = _of(p.x - radius), x1 = _of(p.x + radius);
     var y0 = _of(p.y - radius), y1 = _of(p.y + radius);
-    final box = _box;
-    if (box != null) {
+    final start = _start;
+    if (start != null) {
       if (x0 < _x0) x0 = _x0;
       if (x1 >= _x0 + _width) x1 = _x0 + _width - 1;
       if (y0 < _y0) y0 = _y0;
@@ -1374,6 +1455,7 @@ class _NearGrid {
       return false;
     }
     final size = _size, px = p.x, py = p.y;
+    final xs = _xs, ys = _ys;
     for (var cx = x0; cx <= x1; cx++) {
       // The nearest and farthest columns of the cell from [p].
       final left = cx * size, right = left + size - 1;
@@ -1384,17 +1466,34 @@ class _NearGrid {
         final nearY = py < top ? top - py : (py > bottom ? py - bottom : 0);
         // No tile of the cell is within reach.
         if (nearX + nearY > radius) continue;
-        final list = box != null ? box[(cx - _x0) * _height + (cy - _y0)] : _far![_cell(cx, cy)];
-        if (list == null) continue;
-        // Every tile of the cell is within reach (and a position stands in it).
-        if (except == null) {
-          final farY = py - top > bottom - py ? py - top : bottom - py;
-          if (farX + farY <= radius) return true;
-        }
-        for (final e in list) {
-          if ((e.x - p.x).abs() + (e.y - p.y).abs() <= radius &&
-              (except == null || !except.contains(_cell(e.x, e.y)))) {
-            return true;
+        if (start != null) {
+          final c = (cx - _x0) * _height + (cy - _y0);
+          final from = start[c], end = start[c + 1];
+          if (from == end) continue;
+          // Every tile of the cell is within reach (and a position stands in it).
+          if (except == null) {
+            final farY = py - top > bottom - py ? py - top : bottom - py;
+            if (farX + farY <= radius) return true;
+          }
+          for (var j = from; j < end; j++) {
+            final ex = xs[j], ey = ys[j];
+            if ((ex - px).abs() + (ey - py).abs() <= radius &&
+                (except == null || !except.contains(_cell(ex, ey)))) {
+              return true;
+            }
+          }
+        } else {
+          final list = _far![_cell(cx, cy)];
+          if (list == null) continue;
+          if (except == null) {
+            final farY = py - top > bottom - py ? py - top : bottom - py;
+            if (farX + farY <= radius) return true;
+          }
+          for (final e in list) {
+            if ((e.x - px).abs() + (e.y - py).abs() <= radius &&
+                (except == null || !except.contains(_cell(e.x, e.y)))) {
+              return true;
+            }
           }
         }
       }
