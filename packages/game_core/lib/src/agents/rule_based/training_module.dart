@@ -133,7 +133,9 @@ class TrainingModule {
   bool get _siegeCrew => plan.next && AiExperiment.on('siegeCrew') && plan.targetOwner != null;
 
   int _architectsWanted(AiView v) =>
-      (_siegeCrew ? (AiExperiment.on('siegeMore') ? 3 : 2) : 0) + _architectsBase(v);
+      (_siegeCrew ? _crewExtra : 0) + _architectsBase(v);
+
+  int get _crewExtra => !AiExperiment.on('siegeMore') ? 2 : !AiExperiment.on('siegeMax') ? 3 : 4;
 
   int _architectsBase(AiView v) => !plan.doctrines
       ? 1

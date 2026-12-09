@@ -816,7 +816,11 @@ void main() {
     // With a fourth architect the bigger crew takes three; one stays at home.
     s = world(buildings: [enemy], units: [...architects, unit(UnitType.architect, 21, 2), ...army]);
     expect(without('siegeMore', () => crew(AiDifficulty.mediumNext)), 2);
-    expect(crew(AiDifficulty.mediumNext), 3);
+    expect(without('siegeMax', () => crew(AiDifficulty.mediumNext)), 3);
+    // With a fifth the biggest crew takes four.
+    s = world(buildings: [enemy], units: [...architects, unit(UnitType.architect, 21, 2), unit(UnitType.architect, 22, -1), ...army]);
+    expect(without('siegeMax', () => crew(AiDifficulty.mediumNext)), 3);
+    expect(crew(AiDifficulty.mediumNext), 4);
   });
 
   test('the improved Medium wants more than ten cities in a long game', () {
