@@ -175,12 +175,28 @@ class GameMap3DState extends State<GameMap3D> with SingleTickerProviderStateMixi
   @override
   void dispose() {
     if (_stats) SchedulerBinding.instance.removeTimingsCallback(_onTimings);
+    _handOver();
     _flight.dispose();
     _clock.dispose();
     _models.dispose();
     _terrain.dispose();
     _tick.dispose();
     super.dispose();
+  }
+
+  /// When the 2D map takes over the controller (the player switched the 3D
+  /// map off), it starts where this view was, at about the same zoom.
+  void _handOver() {
+    final c = widget.controller;
+    if (c == null) return;
+    final ownJump = flyTo; // tear-offs of the same method compare equal
+    final (x, y) = _camera.centerTile;
+    final zoom = _camera.zoom / IsoCamera.fromFlatZoom;
+    SchedulerBinding.instance.addPostFrameCallback((_) {
+      if (c.jumpToPosition == null || c.jumpToPosition == ownJump) return;
+      c.setZoom?.call(zoom.clamp(0.1, 2.5));
+      c.jumpToPosition?.call(Position(x: x, y: y));
+    });
   }
 
   /// Moves the view smoothly so that tile [p] is in the middle.

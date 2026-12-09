@@ -145,4 +145,24 @@ void main() {
     expect(errors.single, isA<StateError>());
     expect(find.byType(GameMap), findsOneWidget);
   });
+
+  testWidgets('switching back to 2D hands over the place of the view', (tester) async {
+    final controller = GameMapController();
+    GameMap flat() => GameMap(
+          controller: controller,
+          map: map,
+          units: const [],
+          buildings: const [],
+          cameraPosition: const Position(x: 0, y: 0),
+          onTileTap: (_) {},
+          onUnitTap: (_) {},
+          onBuildingTap: (_) {},
+        );
+    await tester.pumpWidget(host(GameMap3D.fromGameMap(flat())));
+    controller.jumpToPosition!(const Position(x: 7, y: -3));
+    await settle(tester);
+    await tester.pumpWidget(host(flat()));
+    await tester.pump();
+    expect(find.text('Position: (7, -3)'), findsOneWidget);
+  });
 }
