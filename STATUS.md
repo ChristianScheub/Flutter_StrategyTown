@@ -289,3 +289,15 @@ Result n12 (concentrate v2 + press on + war footing, with the n7 version; 104 ga
    | 3 players + erratic | 18 | 13 | 5 | 11 / 1 | 6 / 6 |
    Total 67:36 = 65% of decided (n7: 62%). Best version so far. Series n13 running: easy and
    veryEasy (20 each), 3 players + mediumRich, 4 players. If they pass: promotion.
+
+Result n13 (same binary as n12):
+   | 3 players + mediumRich, seeds 1-6 | 18 | next 8 | enhanced 9 | next wins 13, not won 2 | enhanced wins 13, not won 2 |
+   | 4 players next/enhanced/erraticRich/medium, seeds 1-4 | 16 | next 8 | enhanced 8 | next wins 6, not won 1, cities 16.7 | enhanced wins 4, not won 4, cities 10.4 |
+   | mediumNext vs easy / veryEasy | 20 / 20 | won 20 / 20 | | | |
+   n12 + n13 together: 83:53 = 61% of decided games, no loss against easy or veryEasy.
+
+Promotion 2: mediumEnhanced takes over the next logic (counter-strike, grouped defence, press on,
+war footing, ally first, guards near the library); the checks moved from `next` to `advanced`.
+Checked: the new mediumEnhanced plays move for move what mediumNext played in n12 (sample games),
+medium and the simulation opponents unchanged; dart test green. mediumNext stays as the next
+development line (now identical to mediumEnhanced). Pull request opened.
