@@ -355,3 +355,22 @@ Haiku agents with different styles played diplomacy and army orders against medi
 - Round 2 (seeds 5, 6, 8, 9, with the counter-strike): the Haiku player was eliminated in 3 of 4 games. The fourth was undecided at round 200 with mediumNext ahead (12 cities and 333 army vs 9 and 150). Two weak spots showed up: the scattered defence and the boomer strategy kept during an early war. The grouped defence, press on and war footing come from these games.
 
 `dart test` passes.
+
+## After promotion 2 (PR 30): Haiku round 3 and the next line
+
+Haiku round 3 (vs the new mediumEnhanced = PR 30 logic, 2 players, ~200 rounds):
+- early rusher (seed 10, near): Haiku eliminated at round 155.
+- backstabber (seed 11, near): no winner at round 200; Haiku 1 city, mediumEnhanced 5+ cities, 207 fighters.
+- opportunist (seed 12, medium): no winner at round 201; Haiku 2 cities, mediumEnhanced 7 cities, ~278 fighters.
+- patient builder (seed 13, medium): no winner at round 220; Haiku 11 cities / 296, mediumEnhanced
+  13 / 319: the closest game so far (peace until ~120, then one big push).
+Finding (rusher game, spy r66-86): mediumEnhanced in the defend phase with 150-190 fighters, 80-120
+of them standing at a quiet city (6,-10) while 83-108 Haiku fighters took the city 4,8 (1-14
+defenders). The grouped defence assigned them correctly, but their goal was the enemy's own tile:
+no path leads onto an occupied tile, the fallback (nearest reachable tile closer to the goal)
+got stuck at a mountain range between the cities, so 110-150 units found no step per round.
+8. Rally (switch rally, next only): each group of attackers gets a free walkable tile next to it
+   as the goal. Scenario test (a defender north of a mountain range: enhanced stays, next walks
+   round). Replaying the Haiku commands: 43-90 defenders at 4,8 instead of 1-14 (indicative).
+   Series n14 running (same matrix as n12, next vs enhanced). Note: this commit is on
+   medium-quality and so also in PR 30; it changes mediumNext only.
