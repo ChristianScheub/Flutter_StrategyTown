@@ -1,6 +1,9 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
+import '../models/buildings/building.dart';
 import '../models/game/game_state.dart';
+import '../models/units/unit.dart';
 import '../models/game_rng.dart';
 import '../services/game/turn_service.dart';
 import 'command_codec.dart';
@@ -66,14 +69,27 @@ class GameRecorder {
   /// A number that says the same for two states with the same game in them
   /// (the map's cache of tiles, the camera and who is selected do not count).
   static int checksum(GameState state) {
-    final json = state.toJson(withMap: false, withView: false);
     // The hash of the JSON text, worked out while walking the values (the
     // text itself is not built); anything but plain values falls back to the
-    // text from jsonEncode.
+    // text from jsonEncode. Most buildings stay the same objects from round
+    // to round: the text of each is kept and hashed where it stands.
+    // The units are hashed field by field (building a map for each cost more
+    // than the hashing).
+    final json =
+        state.toJson(withMap: false, withView: false, withUnits: false, withBuildings: false);
     final hash = _JsonHash();
-    if (hash.add(json)) return hash.h;
-    return _hashText(0x811c9dc5, jsonEncode(json));
+    if (hash.addState(json, state.units, state.buildings)) return hash.h;
+    return checksumOfText(state);
   }
+
+  /// [checksum] worked out from the whole JSON text (for tests).
+  static int checksumOfText(GameState state) =>
+      _hashText(0x811c9dc5, jsonEncode(state.toJson(withMap: false, withView: false)));
+
+  /// The JSON text of each building asked for (a building never changes).
+  static final Expando<String> _buildingText = Expando();
+
+  static String _textOf(Building b) => _buildingText[b] ??= jsonEncode(b.toJson());
 
   static int _hashText(int h, String text) {
     for (var i = 0; i < text.length; i++) {
@@ -162,12 +178,98 @@ class _JsonHash {
 
   void _text(String t) => h = GameRecorder._hashText(h, t);
 
+  /// Adds the JSON of a state written without its units and buildings
+  /// ([json]), with [units] and [buildings] in front as the state writes
+  /// them first: the text the whole state would give. The units are added
+  /// field by field as [Unit.toJson] writes them, the buildings as their
+  /// kept texts.
+  bool addState(Map<String, dynamic> json, List<Unit> units, List<Building> buildings) {
+    _unit(0x7b); // {
+    _string('units');
+    _unit(0x3a); // :
+    _unit(0x5b); // [
+    for (var i = 0; i < units.length; i++) {
+      if (i > 0) _unit(0x2c);
+      if (!_addUnit(units[i])) return false;
+    }
+    _unit(0x5d); // ]
+    _unit(0x2c);
+    _string('buildings');
+    _unit(0x3a);
+    _unit(0x5b);
+    for (var i = 0; i < buildings.length; i++) {
+      if (i > 0) _unit(0x2c);
+      _text(GameRecorder._textOf(buildings[i]));
+    }
+    _unit(0x5d);
+    for (final e in json.entries) {
+      _unit(0x2c);
+      _string(e.key);
+      _unit(0x3a);
+      if (!add(e.value)) return false;
+    }
+    _unit(0x7d); // }
+    return true;
+  }
+
+  /// The text in front of each value of a unit: the brace or comma, the key
+  /// in quotes and the colon (plain ASCII, nothing to escape).
+  static final List<Uint8List> _unitKeys = [
+    for (final k in const [
+      '{"id":', ',"type":', ',"position":{"x":', ',"y":', '},"maxActions":', //
+      ',"actionsLeft":', ',"isSelected":', ',"attackValue":', ',"defenseValue":',
+      ',"maxHealth":', ',"currentHealth":', ',"isCombatUnit":', ',"ownerID":',
+    ])
+      Uint8List.fromList(k.codeUnits),
+  ];
+
+  void _raw(Uint8List bytes) {
+    var x = h;
+    for (var i = 0; i < bytes.length; i++) {
+      x = ((x ^ bytes[i]) * 0x01000193) & 0xffffffff;
+    }
+    h = x;
+  }
+
+  /// A unit as [Unit.toJson] writes it, without the map.
+  bool _addUnit(Unit u) {
+    final keys = _unitKeys;
+    _raw(keys[0]);
+    _string(u.id);
+    _raw(keys[1]);
+    _string(u.type.name);
+    _raw(keys[2]);
+    _int(u.position.x);
+    _raw(keys[3]);
+    _int(u.position.y);
+    _raw(keys[4]);
+    if (!add(u.maxActions)) return false;
+    _raw(keys[5]);
+    if (!add(u.actionsLeft)) return false;
+    _raw(keys[6]);
+    if (!add(u.isSelected)) return false;
+    _raw(keys[7]);
+    if (!add(u.attackValue)) return false;
+    _raw(keys[8]);
+    if (!add(u.defenseValue)) return false;
+    _raw(keys[9]);
+    if (!add(u.maxHealth)) return false;
+    _raw(keys[10]);
+    if (!add(u.currentHealth)) return false;
+    _raw(keys[11]);
+    if (!add(u.isCombatUnit)) return false;
+    _raw(keys[12]);
+    if (!add(u.ownerID)) return false;
+    _unit(0x7d);
+    return true;
+  }
+
   /// Adds [value]; false if it holds anything else (then [h] is of no use).
   bool add(Object? value) {
     if (value is String) {
       _string(value);
     } else if (value is int) {
-      _text(value.toString());
+      _int(value);
     } else if (value is double) {
       if (!value.isFinite) return false;
       _text(jsonEncode(value));
@@ -202,16 +304,43 @@ class _JsonHash {
   }
 
   /// A string in quotes; one with anything to escape as jsonEncode writes it.
+  /// Hashed while it is looked at: on the first character to escape the hash
+  /// goes back to where the string began and takes the encoded text instead.
   void _string(String t) {
+    final start = h;
+    var x = ((start ^ 0x22) * 0x01000193) & 0xffffffff;
     for (var i = 0; i < t.length; i++) {
       final c = t.codeUnitAt(i);
       if (c < 0x20 || c > 0x7e || c == 0x22 || c == 0x5c) {
+        h = start;
         _text(jsonEncode(t));
         return;
       }
+      x = ((x ^ c) * 0x01000193) & 0xffffffff;
     }
-    _unit(0x22);
-    _text(t);
-    _unit(0x22);
+    h = ((x ^ 0x22) * 0x01000193) & 0xffffffff;
+  }
+
+  /// The digits of [v] as [int.toString] writes them, without the text.
+  void _int(int v) {
+    if (v < 0) {
+      // The smallest int has no positive counterpart: leave it to the text.
+      if (v == -v) {
+        _text(v.toString());
+        return;
+      }
+      _unit(0x2d); // -
+      v = -v;
+    }
+    var div = 1;
+    while (v ~/ div >= 10) {
+      div *= 10;
+    }
+    var x = h;
+    while (div > 0) {
+      x = ((x ^ (0x30 + (v ~/ div) % 10)) * 0x01000193) & 0xffffffff;
+      div ~/= 10;
+    }
+    h = x;
   }
 }

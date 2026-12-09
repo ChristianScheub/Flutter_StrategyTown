@@ -1,3 +1,4 @@
+import '../../models/list_changes.dart';
 import '../../models/game/game_state.dart';
 import '../../models/buildings/building.dart';
 import '../../models/buildings/wall.dart';
@@ -446,7 +447,15 @@ class MilitaryModule {
     final air = unit.spec.hitsAir;
     final last = air ? _hittableAir : _hittableGround;
     if (last != null && identical(last.$1, threats)) return last.$2;
-    final out = threats.where((e) => CombatSystem.canHit(unit, e)).toList();
+    // Mostly every threat can be hit: then the threats themselves (read only).
+    var all = true;
+    for (var i = 0; i < threats.length; i++) {
+      if (!CombatSystem.canHit(unit, threats[i])) {
+        all = false;
+        break;
+      }
+    }
+    final out = all ? threats : threats.where((e) => CombatSystem.canHit(unit, e)).toList();
     if (air) {
       _hittableAir = (threats, out);
     } else {
@@ -512,7 +521,7 @@ class MilitaryModule {
     final campaign = plan.campaignTarget;
     final target = owner == null
         ? null
-        : (campaign != null && v.enemyBuildings.any((b) => b.position == campaign && b.ownerID == owner))
+        : (campaign != null && _anyAt(v.enemyBuildings, campaign, owner))
             ? campaign
             : v.attackTargetOf(owner, unit.position);
     // With a wall in the way the whole army works on one breach instead of
@@ -528,7 +537,7 @@ class MilitaryModule {
     if (goal != null) {
       // A building is taken by walking in (or by melee), so head for the
       // building itself; only units are fought from a distance.
-      final onlyBuilding = !v.enemyUnits.any((u) => u.position == goal);
+      final onlyBuilding = !_anyUnitAt(v.enemyUnits, goal);
       final range = (onlyBuilding && breach == null)
           ? 0
           : (unit.combatCapability?.attackRange ?? 1);
@@ -541,6 +550,28 @@ class MilitaryModule {
       if (step != null && step != unit.position) s.move(unit.id, step);
     }
   }
+
+  /// Whether a building of [owner] stands on [p] (a plain loop over the
+  /// coordinates: comparing positions as values cost more than the loop).
+  static bool _anyAt(List<Building> buildings, Position p, String owner) {
+    final x = p.x, y = p.y;
+    for (var i = 0; i < buildings.length; i++) {
+      final b = buildings[i];
+      if (b.position.x == x && b.position.y == y && b.ownerID == owner) return true;
+    }
+    return false;
+  }
+
+  /// Whether one of [units] stands on [p]. The tiles of a list are collected
+  /// once (the views of a turn share their lists of enemies).
+  static bool _anyUnitAt(List<Unit> units, Position p) {
+    final tiles = _tilesOf[units] ??= {
+      for (final u in units) (u.position.x + 1048576) * 4194304 + (u.position.y + 1048576),
+    };
+    return tiles.contains((p.x + 1048576) * 4194304 + (p.y + 1048576));
+  }
+
+  static final Expando<Set<int>> _tilesOf = Expando();
 
   List<Building> _towersInReach(Unit unit, AiView v) {
     final reach = unit.actionsLeft - 1 + (unit.combatCapability?.attackRange ?? 1);
@@ -616,7 +647,11 @@ class MilitaryModule {
     final tac = _tac;
     final hitsAir = unit.spec.hitsAir;
     final ux = unit.position.x, uy = unit.position.y;
-    for (final e in enemyUnits) {
+    // A long list is looked at only near the unit (by grid cell), in the
+    // order of the list, so ties go to the same target.
+    final near = enemyUnits.length < 48 ? null : _gridOf(enemyUnits).near(ux, uy, reach);
+    for (var k = 0, count = near?.length ?? enemyUnits.length; k < count; k++) {
+      final e = enemyUnits[near == null ? k : near[k]];
       final d = (ux - e.position.x).abs() + (uy - e.position.y).abs();
       if (d > reach) continue;
       if (!hitsAir && e.isAir) continue; // e.g. aircraft (see CombatSystem.canHit)
@@ -659,5 +694,103 @@ class MilitaryModule {
     if (stand == null) return false;
     if (stand != unit.position && !s.move(unit.id, stand)) return false;
     return s.attack(unit.id, bestTarget);
+  }
+
+  /// Grids of the last lists of enemies looked at (the views of one turn
+  /// share their lists while those enemies stay the same).
+  final List<_GridSlot> _gridSlots = [_GridSlot(), _GridSlot(), _GridSlot(), _GridSlot()];
+  var _gridNext = 0;
+
+  _UnitGrid _gridOf(List<Unit> units) {
+    final slots = _gridSlots;
+    for (final g in slots) {
+      if (identical(g.units, units)) return g.grid!;
+    }
+    // A hit replaces an enemy by one on the same tile: the grid holds places
+    // and tiles only, so the last grid still holds for the new list.
+    // (Up to four lists kept, the oldest one replaced first.)
+    final last = slots[(_gridNext + 3) % 4];
+    final lastUnits = last.units;
+    final grid = lastUnits != null && _sameTiles(lastUnits, units) ? last.grid! : _UnitGrid(units);
+    final slot = slots[_gridNext];
+    slot.units = units;
+    slot.grid = grid;
+    _gridNext = (_gridNext + 1) % 4;
+    return grid;
+  }
+}
+
+/// A list of units and its grid (see [MilitaryModule._gridOf]).
+final class _GridSlot {
+  List<Unit>? units;
+  _UnitGrid? grid;
+}
+
+/// Whether [now] holds units on the tiles of [before], place by place.
+bool _sameTiles(List<Unit> before, List<Unit> now) {
+  if (before.length != now.length) return false;
+  final hint = ListChanges.between(before, now);
+  for (var k = 0, count = hint?.length ?? now.length; k < count; k++) {
+    final i = hint == null ? k : hint[k];
+    final a = before[i], b = now[i];
+    if (identical(a, b)) continue;
+    if (a.position.x != b.position.x || a.position.y != b.position.y) return false;
+  }
+  return true;
+}
+
+/// The places of a list of units by grid cell.
+class _UnitGrid {
+  static const _size = 8;
+  final Map<int, List<int>> _cells = {};
+
+  _UnitGrid(List<Unit> units) {
+    for (var i = 0; i < units.length; i++) {
+      final p = units[i].position;
+      (_cells[_cell(_of(p.x), _of(p.y))] ??= []).add(i);
+    }
+  }
+
+  static int _of(int v) => v >= 0 ? v ~/ _size : -((-v - 1) ~/ _size) - 1;
+  static int _cell(int cx, int cy) => (cx + 1048576) * 4194304 + (cy + 1048576);
+
+  /// The places, in ascending order, of the units in the square of cells
+  /// around ([x], [y]) that holds every tile within [radius] steps.
+  /// Read-only. Each cell holds its places in ascending order, so the cells
+  /// are merged instead of sorted.
+  List<int> near(int x, int y, int radius) {
+    if (radius < 0) return const [];
+    List<int>? out;
+    final x1 = _of(x + radius), y0 = _of(y - radius), y1 = _of(y + radius);
+    for (var cx = _of(x - radius); cx <= x1; cx++) {
+      for (var cy = y0; cy <= y1; cy++) {
+        final list = _cells[_cell(cx, cy)];
+        if (list != null) out = out == null ? list : _merged(out, list);
+      }
+    }
+    return out ?? const [];
+  }
+
+  /// Two ascending lists of distinct places as one.
+  static List<int> _merged(List<int> a, List<int> b) {
+    final out = List<int>.filled(a.length + b.length, 0);
+    var i = 0, j = 0, k = 0;
+    while (i < a.length && j < b.length) {
+      final x = a[i], y = b[j];
+      if (x < y) {
+        out[k++] = x;
+        i++;
+      } else {
+        out[k++] = y;
+        j++;
+      }
+    }
+    while (i < a.length) {
+      out[k++] = a[i++];
+    }
+    while (j < b.length) {
+      out[k++] = b[j++];
+    }
+    return out;
   }
 }

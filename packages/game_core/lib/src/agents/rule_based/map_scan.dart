@@ -69,7 +69,7 @@ class MapScan {
     final units = state.units, diplomacy = state.diplomacy;
     final war = <String, bool>{};
     bool hostile(Unit u) => war[u.ownerID] ??= DiplomacyRules.atWar(state, me, u.ownerID);
-    final last = _hostile[me];
+    final last = _hostile[me]?.r;
     if (last != null && identical(last.$2, diplomacy)) {
       if (identical(last.$1, units)) return last.$3;
       final before = last.$1;
@@ -89,7 +89,7 @@ class MapScan {
         }
       }
       if (same) {
-        _hostile[me] = (units, diplomacy, last.$3);
+        _hostile[me] = _Hostile((units, diplomacy, last.$3));
         return last.$3;
       }
     }
@@ -97,11 +97,11 @@ class MapScan {
       for (final u in units)
         if (hostile(u)) (u.position.x + 1048576) * 4194304 + (u.position.y + 1048576),
     };
-    _hostile[me] = (units, diplomacy, tiles);
+    _hostile[me] = _Hostile((units, diplomacy, tiles));
     return tiles;
   }
 
-  static final Map<String, (List<Unit>, Diplomacy, Set<int>)> _hostile = {};
+  static final Map<String, _Hostile> _hostile = {};
 
   /// Tiles [unit] cannot step onto: hostile units, hostile walls, and hostile
   /// buildings for units that cannot capture.
@@ -206,4 +206,11 @@ class MapScan {
     }
     return null;
   }
+}
+
+/// See [MapScan._hostileTiles] (a plain class: a record of generic values
+/// stored in a map had its types checked on every store).
+final class _Hostile {
+  final (List<Unit>, Diplomacy, Set<int>) r;
+  _Hostile(this.r);
 }

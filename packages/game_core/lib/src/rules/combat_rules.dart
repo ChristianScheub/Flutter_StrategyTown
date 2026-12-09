@@ -27,20 +27,45 @@ class CombatRules {
   /// (aircraft only by anti-air units), and fighters pick aircraft first.
   static Unit? targetAt(GameState state, Unit attacker, Position pos) {
     final x = pos.x, y = pos.y;
-    final candidates = <Unit>[
-      for (final u in state.units)
-        if (u.position.x == x &&
-            u.position.y == y &&
-            DiplomacyRules.atWar(state, attacker.ownerID, u.ownerID) &&
-            !state.isEmbarked(u.id) &&
-            CombatSystem.canHit(attacker, u))
-          u,
-    ];
-    if (candidates.isEmpty) return null;
+    // The first aircraft standing there, else the first unit: what the sort
+    // below gives as long as it sorts by insertion (up to 32 entries, where
+    // equal entries keep their order). More hits on one tile take the sort.
+    Unit? first, firstAir;
+    var count = 0;
+    final units = state.units;
+    // Units of one owner stand together on a tile: the war check is made
+    // once per run of owners.
+    String? lastOwner;
+    var lastWar = false;
+    final hits = _hits..clear();
+    for (var i = 0; i < units.length; i++) {
+      final u = units[i];
+      if (u.position.x != x || u.position.y != y) continue;
+      final owner = u.ownerID;
+      if (!identical(owner, lastOwner)) {
+        lastOwner = owner;
+        lastWar = DiplomacyRules.atWar(state, attacker.ownerID, owner);
+      }
+      if (lastWar &&
+          !state.isEmbarked(u.id) &&
+          CombatSystem.canHit(attacker, u)) {
+        first ??= u;
+        if (u.isAir) firstAir ??= u;
+        count++;
+        hits.add(u);
+      }
+    }
+    if (count <= 32) return firstAir ?? first;
+    // Every unit that may be hit, in list order (collected in the pass above).
+    final candidates = hits.sublist(0);
+    hits.clear();
     candidates.sort((a, b) =>
         (b.isAir ? 1 : 0).compareTo(a.isAir ? 1 : 0));
     return candidates.first;
   }
+
+  /// Kept for [targetAt]: the units it may hit, filled anew on every call.
+  static final List<Unit> _hits = [];
 
   /// The hostile unit that stops [mover] from entering [pos]: only units in
   /// the same layer (air or surface) block.
@@ -60,24 +85,50 @@ class CombatRules {
   }
 
   static Building? hostileBuildingAt(GameState state, String playerId, Position pos) {
-    for (final b in _buildingsAt(state.buildings)[pos] ?? const <Building>[]) {
+    final buildings = state.buildings;
+    final at = _buildingsAt(buildings)[(pos.x + 1048576) * 4194304 + (pos.y + 1048576)];
+    if (at == null) return null;
+    for (final i in at) {
+      final b = buildings[i];
       if (DiplomacyRules.atWar(state, playerId, b.ownerID)) return b;
     }
     return null;
   }
 
-  /// The buildings by tile, in the order of the list. Kept per list (a
-  /// state's lists are never changed): moves ask again and again while the
-  /// buildings stay the same.
-  static Map<Position, List<Building>> _buildingsAt(List<Building> buildings) =>
-      _byTile[buildings] ??= _group(buildings);
+  /// The indices of the buildings by tile, in the order of the list. Kept per
+  /// list (a state's lists are never changed): moves ask again and again
+  /// while the buildings stay the same. A new list whose buildings all stand
+  /// where those of the last one stood takes over its indices.
+  static Map<int, List<int>> _buildingsAt(List<Building> buildings) {
+    final known = _byTile[buildings];
+    if (known != null) return known;
+    final last = _lastList?.target;
+    final index = last != null && _samePlaces(last, buildings) ? _lastIndex! : _group(buildings);
+    _lastList = WeakReference(buildings);
+    _lastIndex = index;
+    return _byTile[buildings] = index;
+  }
 
-  static final Expando<Map<Position, List<Building>>> _byTile = Expando();
+  static final Expando<Map<int, List<int>>> _byTile = Expando();
+  static WeakReference<List<Building>>? _lastList;
+  static Map<int, List<int>>? _lastIndex;
 
-  static Map<Position, List<Building>> _group(List<Building> buildings) {
-    final out = <Position, List<Building>>{};
-    for (final b in buildings) {
-      (out[b.position] ??= []).add(b);
+  static bool _samePlaces(List<Building> a, List<Building> b) {
+    if (a.length != b.length) return false;
+    for (var i = 0; i < a.length; i++) {
+      final x = a[i], y = b[i];
+      if (identical(x, y)) continue;
+      final p = x.position, q = y.position;
+      if (p.x != q.x || p.y != q.y) return false;
+    }
+    return true;
+  }
+
+  static Map<int, List<int>> _group(List<Building> buildings) {
+    final out = <int, List<int>>{};
+    for (var i = 0; i < buildings.length; i++) {
+      final p = buildings[i].position;
+      (out[(p.x + 1048576) * 4194304 + (p.y + 1048576)] ??= []).add(i);
     }
     return out;
   }
@@ -129,7 +180,7 @@ class CombatRules {
               ? _damageWall(state, unit, building)
               : captureBuilding(state, building, playerId);
     }
-    final spent = List<Unit>.of(next.units);
+    final spent = next.units.sublist(0); // a copy (sublist copies in one go)
     final replaced = GameState.placesOf(next.units, unit.id);
     for (final i in replaced) {
       spent[i] = spent[i].copyWith(actionsLeft: 0);

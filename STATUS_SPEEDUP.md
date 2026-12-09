@@ -11,38 +11,41 @@
 - #25: about 40-47 % less AI time.
 - #28: about 33-44 % less AI time (CI guard 32.6 %).
 - #31: CI guard 32.9 % less time.
+- #33: CI guard 30.6 % less time.
 
-## On this branch (against main 9e7af990)
-1. Landing sites: boats, passengers and dams looked up once per question set.
-2. Checksum: hashed while walking the state's JSON values instead of encoding a string.
-3. Units by id from the id index (economy, expansion, fleet, erratic agent).
-4. Hostile tiles per player kept while the diplomacy and the hostile units stay.
-5. Game-over check and cargo clean-up skip their work when nothing they depend on changed.
-6. AiView: city safety per view, front city once.
-7. Enclosures (path searches, wall breaches): flood fill over a stamped array (TileArea).
-8. TileMap: generated tiles in 64 x 64 arrays; changed tiles kept as a chain and made into
-   one map only when asked (a harvest no longer copies every changed tile).
-9. AiView: the grid of my eyes in a dense array; opponents kept while the diplomacy, the
-   roster and the owners stay the same.
-10. Ids built without a byte list; archer copies without a value map; enum names directly.
-11. Passengers as a set per cargo map; the reach check first when choosing a target.
-12. ListChanges: notes in a fixed table by identity instead of an Expando.
-13. Food income summed directly from the farms.
-14. Known enemy towers without filtering every enemy building for sight; enemy owners from the
-    owner lists kept per list.
-15. Training options look up the first city once.
+## On this branch (against main ceb5ac5f)
+1. Move range in an array; enemy tiles collected once per list.
+2. Round checksum: strings in one pass, numbers without text, each unit hashed field by field
+   from prepared key bytes, the text of each building kept.
+3. Path searches and floods: neighbours worked out in place, a smaller window per path context.
+4. Buildings near a tile counted once while my buildings keep their kinds and tiles.
+5. Breach search in arrays; city safety kept for the same fighters; upgrade cost per building;
+   building and harvest changes noted for the views.
+6. Eye grid with cells that are skipped beyond reach and accepted wholly in reach; enemy grid
+   cells merged instead of sorted; enemy grid kept through hits.
+7. Research sums (tower range, upgrade discount, attack and defence bonus) once per list of
+   technologies; eras unlocked kept per set.
+8. War checked once per run of owners; tower and attack targets found without a sort.
+9. Lists copied with sublist; parts and threats not copied again.
+10. Id index built in one backward pass and kept through kills (the dead unit's place is taken
+    out of the old index).
+11. Values kept in static maps held in plain classes (a record of generic lists had its types
+    checked on every store); the military module's grids in a ring of four slots.
+12. Enemies in sight asked once per tile; the army carried over from the last view; the nearest
+    fighter of a threat asked once per tile; food income kept per list of buildings.
 
 All checks identical: determinism_check against main, 15 extra games, Hard games, the CI guard's
 sets, 7 broad sets (mediumEnhanced, mediumNext, Hard with a random network, turtle, rusher,
-erratic, 300-500 rounds), `dart test` (new: tile map test).
+erratic, 300-500 rounds), `dart test`.
 
-## Measurements (AOT, CPU time, main 9e7af990 and branch one after the other)
+## Measurements (main ceb5ac5f and branch side by side)
 | run | main | branch |
 |---|---|---|
-| CI guard set a (seeds 21,33,64; 2-4 players; 250 rounds) | 79.7 s / 87.9 s | 54.8 s / 53.0 s (-31 to -40 %) |
-| tool/speedup_check.sh (JIT, best of two) | 79.6 s | 59.4 s (-25.4 %, PASS) |
+| instructions, 1 game (seed 21, 3 players, 250 rounds, 4 levels, AOT) | 47.51 G | 31.74 G (-33.2 %) |
+| tool/speedup_check.sh (JIT, best of two) | 56.0 s | 42.1 s (-24.8 %, PASS) |
 
 The machine is shared and its timings vary by up to 20 %, so every number is from runs side by side.
 
 ## Next
-Visible enemy buildings and towers per view, plan target of the diplomacy, unit list copies per move.
+Plan target of the diplomacy (the plan is worked out twice a turn), unit list copies per move,
+visible enemies after moves.

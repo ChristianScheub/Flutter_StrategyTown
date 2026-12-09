@@ -1,4 +1,5 @@
 import '../game_rng.dart';
+import '../units/unit.dart';
 import 'building.dart';
 import 'building_abilities.dart';
 import '../map/position.dart';
@@ -132,19 +133,51 @@ class DefensiveTower extends Building implements DefensiveStructure {
     final range = attackRange + rangeBonus;
     int dist(Position p) => p.manhattanDistance(position);
 
-    final units = state.units
-        // The cheap distance test first (all tests are pure).
-        .where((u) =>
-            dist(u.position) <= range &&
-            !u.isAir &&
-            DiplomacyRules.atWar(state, ownerID, u.ownerID) &&
-            !state.isEmbarked(u.id))
-        .toList()
-      ..sort((a, b) {
-        final byKind = (b.isCombatUnit ? 1 : 0).compareTo(a.isCombatUnit ? 1 : 0);
-        return byKind != 0 ? byKind : dist(a.position).compareTo(dist(b.position));
-      });
-    if (units.isNotEmpty) {
+    // The target is the first unit after a sort by kind and distance; up to
+    // 32 candidates that sort keeps the list order of equal ones, so the
+    // first best one in the list is the target. More take the sort below.
+    final all = state.units;
+    Unit? best;
+    var bestFights = false;
+    var bestDist = 0;
+    var count = 0;
+    String? lastOwner;
+    var lastWar = false;
+    for (var i = 0; i < all.length; i++) {
+      final u = all[i];
+      final d = dist(u.position);
+      if (d > range || u.isAir) continue;
+      final owner = u.ownerID;
+      if (!identical(owner, lastOwner)) {
+        lastOwner = owner;
+        lastWar = DiplomacyRules.atWar(state, ownerID, owner);
+      }
+      if (!lastWar || state.isEmbarked(u.id)) continue;
+      count++;
+      final fights = u.isCombatUnit;
+      if (best == null || (fights && !bestFights) || (fights == bestFights && d < bestDist)) {
+        best = u;
+        bestFights = fights;
+        bestDist = d;
+      }
+    }
+    if (best != null && count <= 32) {
+      return CombatSystem.performAttack(
+          state, _createVirtualAttackUnit(rangeBonus: rangeBonus), best);
+    }
+    if (count > 32) {
+      final units = state.units
+          // The cheap distance test first (all tests are pure).
+          .where((u) =>
+              dist(u.position) <= range &&
+              !u.isAir &&
+              DiplomacyRules.atWar(state, ownerID, u.ownerID) &&
+              !state.isEmbarked(u.id))
+          .toList()
+        ..sort((a, b) {
+          final byKind = (b.isCombatUnit ? 1 : 0).compareTo(a.isCombatUnit ? 1 : 0);
+          return byKind != 0 ? byKind : dist(a.position).compareTo(dist(b.position));
+        });
       return CombatSystem.performAttack(
           state, _createVirtualAttackUnit(rangeBonus: rangeBonus), units.first);
     }

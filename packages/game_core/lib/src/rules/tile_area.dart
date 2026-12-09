@@ -38,8 +38,11 @@ class TileArea {
     var minX = x, maxX = x, minY = y, maxY = y;
     for (var i = 0; i < xs.length; i++) {
       final px = xs[i], py = ys[i];
-      for (final d in _dirs) {
-        final nx = px + d.$1, ny = py + d.$2;
+      // The four neighbours in the order of [_dirs], worked out in place (a
+      // record per step made each sum a call).
+      for (var di = 0; di < 4; di++) {
+        final nx = di == 0 ? px + 1 : (di == 1 ? px - 1 : px);
+        final ny = di == 2 ? py + 1 : (di == 3 ? py - 1 : py);
         final ix = nx - ox, iy = ny - oy;
         final inside = ix >= 0 && ix < _size && iy >= 0 && iy < _size;
         if (inside) {
