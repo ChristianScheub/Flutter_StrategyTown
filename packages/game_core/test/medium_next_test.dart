@@ -391,6 +391,24 @@ void main() {
     });
   });
 
+  test('after heavy losses the next logic still strikes back at raiders it clearly outweighs', () {
+    // A big army at home, two enemy raiders close to my city, the rest of the
+    // enemy army in sight and far weaker than mine; earlier attacks went badly.
+    final army = [for (var i = 0; i < 30; i++) unit(UnitType.soldierTroop, -6 + i % 6, -8 + i ~/ 6)];
+    final raiders = [unit(UnitType.soldierTroop, 3, 2, owner: foe), unit(UnitType.soldierTroop, 4, 2, owner: foe)];
+    final rest = [for (var i = 0; i < 12; i++) unit(UnitType.soldierTroop, -6 + i % 6, -13 + i ~/ 6, owner: foe)];
+    final s = world(units: [...army, ...raiders, ...rest]);
+    AiPhase phase(AiDifficulty level) {
+      final mem = AiMemory()
+        ..lastPhase = AiPhase.defend.name
+        ..attackPenalty = 3.0;
+      return AiPlan.decide(AiView(s, me), mem, level.profile).phase;
+    }
+
+    expect(phase(AiDifficulty.mediumEnhanced), AiPhase.defend);
+    expect(phase(AiDifficulty.mediumNext), AiPhase.attack);
+  });
+
   test('the improved Medium wants more than ten cities in a long game', () {
     final s = world(turn: 300);
     expect(planOf(s, AiDifficulty.medium).citiesTarget, lessThanOrEqualTo(10));
