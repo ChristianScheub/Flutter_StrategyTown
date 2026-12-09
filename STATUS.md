@@ -575,3 +575,8 @@ PR opened (user go-ahead): https://github.com/ChristianScheub/Flutter_StrategyTo
 17. Garrison (next, switch `garrison`): when an enemy that can capture comes within 4 of a city, a land fighter goes onto the city tile (or sets out for it if it gets there next turn) and strikes from there. A city with a unit on it cannot be taken in one blow. Scenario test included.
 
 k20 (stickyCampaign + matchArmy, otherwise as k19), 116 games, 1000 rounds: wins 51:44, not-won 15:22, h2h 62:54 = 53% (k19: 57:44, 16:29, 57%). Within the noise (about +-5%), so neutral so far. k21 (+ towerCapture, staging, garrison) is running.
+
+Finding (census with plan output, medium distance): from about r250 both sides have about 500 units and towers up to level 70+, and food runs into the billions. Both stay in defence forever because enemy units stand at outlying buildings, and the target defence is never outweighed. Every 80 rounds a stalemate peace follows. The tower logic of k21 does not come into play at all, because it only runs in the attack phase.
+18. fieldWar (next): no enemy at a city, and the army >= 1.6 x threat + defence of the campaign city -> attack phase (the allocation keeps the defenders at the threat). Test included.
+19. holdLead (next): with >= 1.3x as many cities (and at least 3 more), no stalemate peace offer, and peace is refused while the army is >= 0.8 x the rival army. Test included.
+Quick test, 4 medium-distance games: still no winner at 1000, next ahead in cities in 3 of 4. k22 (all of it, 2p with 12 seeds) is queued after k21.
