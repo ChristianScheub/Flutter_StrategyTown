@@ -48,6 +48,8 @@ void main(List<String> args) {
   final assist = args.contains('--assist');
   final brief = args.contains('--brief');
   final logFile = opt('log', '');
+  // `--trace FILE`: one JSON line per round with everything worth analysing.
+  final traceFile = opt('trace', '');
   final humans = int.parse(opt('humans', '1'));
   final seats = [for (var k = 1; k <= humans; k++) 'human_player_$k'];
 
@@ -193,6 +195,8 @@ void main(List<String> args) {
 
   String result(ActionResult r) => r.ok ? 'ok' : 'failed: ${r.error?.name}';
 
+  var traceSeen = 0;
+  final assistPlans = <String, AiPlan>{};
   // The events of the last rounds played, kept so that every seat can see them.
   var lastEvents = <String>[];
   void events({bool fresh = true}) {
@@ -211,6 +215,7 @@ void main(List<String> args) {
     if (!fresh) return;
     GameEventLog.entries.clear(); // the log is bounded: keep it short
     logSeen = 0;
+    traceSeen = 0;
   }
 
   // ---- assist: economy by the Medium logic, army by standing orders ----------
@@ -226,6 +231,7 @@ void main(List<String> args) {
     final orderAt = orderAts[me];
     final session = AgentSession(st(), me);
     final plan = AiPlan.decide(AiView(session.state, me), assistMemory, assistProfile);
+    assistPlans[me] = plan;
     ResearchModule(session, assistMemory, plan).run();
     DefenceModule(session, assistMemory, plan).run();
     TrainingModule(session, plan, assistMemory).run();
@@ -284,7 +290,91 @@ void main(List<String> args) {
     notifier.updateState(session.state);
   }
 
+  final killRe = RegExp(r'KILLED (\w+) \((-?\d+),(-?\d+)\) of (\S+) \(by (\S+)\)');
+  final captureRe = RegExp(r'CAPTURED (\w+) \((-?\d+),(-?\d+)\) (\S+) -> (\S+)');
+  void traceRound() {
+    if (traceFile.isEmpty) return;
+    final s = st();
+    final fresh = GameEventLog.entries.skip(traceSeen).toList();
+    traceSeen = GameEventLog.entries.length;
+    final kills = <String, int>{};
+    final captures = <Map<String, Object>>[];
+    final destroyed = <String, int>{};
+    for (final e in fresh) {
+      final k = killRe.firstMatch(e);
+      if (k != null && k.group(4) != k.group(5)) {
+        final key = '${logName(k.group(5)!)}>${logName(k.group(4)!)}';
+        kills[key] = (kills[key] ?? 0) + 1;
+        continue;
+      }
+      final c = captureRe.firstMatch(e);
+      if (c != null) {
+        captures.add({
+          'type': c.group(1)!,
+          'at': '${c.group(2)},${c.group(3)}',
+          'from': logName(c.group(4)!),
+          'to': logName(c.group(5)!),
+        });
+        continue;
+      }
+      if (e.contains('DESTROYED')) {
+        final owner = RegExp(r'of (\S+)').firstMatch(e)?.group(1);
+        if (owner != null) destroyed[logName(owner)] = (destroyed[logName(owner)] ?? 0) + 1;
+      }
+    }
+    final agents = notifier.ruleAgents;
+    final players = <String, Object>{};
+    for (final id in s.playerManager.playerIds) {
+      final units = s.units.where((u) => u.ownerID == id).toList();
+      final byType = <String, int>{};
+      for (final u in units) {
+        byType[u.type.name] = (byType[u.type.name] ?? 0) + 1;
+      }
+      final own = s.buildings.where((b) => b.ownerID == id).toList();
+      final towers = own.where((b) => b.type == BuildingType.defensiveTower).toList();
+      final r = s.playerManager.getPlayer(id)?.resources;
+      final agent = agents[id];
+      final plan = agent?.lastPlan ?? assistPlans[id];
+      players[logName(id)] = {
+        'out': s.isEliminated(id),
+        'cities': [for (final b in own.where((b) => b.type == BuildingType.cityCenter)) '${b.position.x},${b.position.y}'],
+        'army': units.where((u) => u.isCombatUnit).length,
+        'units': byType,
+        'buildings': own.length,
+        'towers': towers.length,
+        'towerMaxLevel': towers.fold(0, (m, b) => b.level > m ? b.level : m),
+        'walls': own.where((b) => b.type == BuildingType.wall).length,
+        'library': own.where((b) => b.type == BuildingType.library).map((b) => '${b.position.x},${b.position.y}').firstOrNull,
+        'techs': s.researchOf(id).completed.length,
+        'res': {for (final t in ResourceType.values) t.name: r?.getAmount(t) ?? 0},
+        if (plan != null) ...{
+          'phase': plan.phase.name,
+          'posture': plan.posture.name,
+          'threat': double.parse(plan.threat.level.toStringAsFixed(2)),
+          'threatWhy': plan.threat.reasons,
+          'attackReady': plan.attackReady,
+          'target': plan.targetOwner == null ? null : logName(plan.targetOwner!),
+          'campaign': plan.campaignTarget == null ? null : '${plan.campaignTarget!.x},${plan.campaignTarget!.y}',
+          'armyTarget': plan.armyTarget,
+          'citiesTarget': plan.citiesTarget,
+          'wantsExpansion': plan.wantsExpansion,
+          'doorstep': plan.doorstep,
+        },
+        if (agent?.memory.doctrine != null) 'doctrine': agent!.memory.doctrine!.name,
+        if (orders.containsKey(id)) 'order': '${orders[id]}${orderAts[id] == null ? '' : ' ${p(orderAts[id]!)}'}',
+      };
+    }
+    final rel = {
+      for (final e in s.diplomacy.relations.entries)
+        if (e.value.status != DiplomaticStatus.peace) e.key.split('|').map(logName).join('-'): e.value.status.name,
+    };
+    File(traceFile).writeAsStringSync(
+        '${jsonEncode({'round': s.turn, 'players': players, 'diplomacy': rel, 'kills': kills, 'captures': captures, 'destroyed': destroyed})}\n',
+        mode: FileMode.append);
+  }
+
   void logRound() {
+    traceRound();
     if (logFile.isEmpty) return;
     final s = st();
     final parts = <String>[];
