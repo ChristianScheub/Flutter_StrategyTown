@@ -201,6 +201,8 @@ class GameState extends Equatable {
     if (cargo.isEmpty) return this;
     // Only the ids named in the cargo matter: collect which of them are alive.
     final ids = _aliveNamed();
+    // Usually every boat and passenger is still there: nothing to drop.
+    if (_allAlive(ids)) return this;
     final lost = <String>{};
     final kept = <String, List<String>>{};
     for (final e in cargo.entries) {
@@ -379,8 +381,10 @@ class GameState extends Equatable {
   /// settler; kept per list, and taken over from the list last worked out
   /// when [units] only replaces a few units by units of the same owner and
   /// kind (a move, a hit).
-  static (Set<String>, Set<String>) _ownersOf(List<Unit> units) =>
-      _unitOwners[units] ??= _unitOwnersOf(units);
+  static (Set<String>, Set<String>) _ownersOf(List<Unit> units) {
+    _ownersAsked = true;
+    return _unitOwners[units] ??= _unitOwnersOf(units);
+  }
 
   static final Expando<(Set<String>, Set<String>)> _unitOwners = Expando();
 
@@ -426,6 +430,18 @@ class GameState extends Equatable {
   /// The ids named in the cargo that belong to a unit, in list order. Kept
   /// from the last call when the cargo is the same and the units only differ
   /// by units replaced with units of the same ids (after every command).
+  /// Whether every boat in the cargo and every passenger is in [ids] (and no
+  /// boat is listed without passengers).
+  bool _allAlive(Set<String> ids) {
+    for (final e in cargo.entries) {
+      if (e.value.isEmpty || !ids.contains(e.key)) return false;
+      for (final id in e.value) {
+        if (!ids.contains(id)) return false;
+      }
+    }
+    return true;
+  }
+
   Set<String> _aliveNamed() {
     final last = _lastAlive;
     if (last != null && identical(last.$1, cargo) && last.$2.length == units.length) {
@@ -525,9 +541,37 @@ class GameState extends Equatable {
   /// (so a defeated human is not stuck in a game that keeps running).
   bool get isGameOver {
     if (turn < 2 || playerManager.playerCount < 2) return false;
-    // Asked after every command: the players still in are counted without
-    // building the list, and the alliance of the first one is kept per
-    // diplomacy (which is never changed).
+    // Asked before every command. The answer depends on the round, the
+    // players (who they are and whether human), the homeless counts, the
+    // diplomacy, the buildings and, if they were asked, the owners of
+    // settlers and fighters only: while those are the same (a move, a hit, a
+    // harvest), the last answer is still right.
+    final last = _lastGameOver;
+    if (last != null &&
+        last.$1 == turn &&
+        identical(last.$3, homeless) &&
+        identical(last.$4, diplomacy) &&
+        identical(last.$5, buildings) &&
+        last.$2.sameRoster(playerManager) &&
+        (last.$6 == null || identical(last.$6, _ownersOf(units)))) {
+      return last.$7;
+    }
+    _ownersAsked = false;
+    final over = _gameOver();
+    final owners = _ownersAsked ? _ownersOf(units) : null;
+    _lastGameOver = (turn, playerManager, homeless, diplomacy, buildings, owners, over);
+    return over;
+  }
+
+  static (int, PlayerManager, Map<String, int>, Diplomacy, List<Building>, (Set<String>, Set<String>)?, bool)?
+      _lastGameOver;
+
+  /// Set when the owners of settlers and fighters are asked for.
+  static bool _ownersAsked = false;
+
+  bool _gameOver() {
+    // The players still in are counted without building the list, and the
+    // alliance of the first one is kept per diplomacy (which is never changed).
     final ids = playerManager.playerIds;
     String? first;
     var active = 0;

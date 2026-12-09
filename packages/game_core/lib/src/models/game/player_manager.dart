@@ -72,6 +72,22 @@ class PlayerManager {
   /// Ist Mehrspieler-Spiel - immer true, da wir nun stets im Mehrspielermodus sind
   bool get isMultiplayer => true;
 
+  /// Whether [other] holds the same players in the same order, each human or
+  /// not as here (their resources may differ).
+  bool sameRoster(PlayerManager other) {
+    if (identical(this, other)) return true;
+    if (_players.length != other._players.length) return false;
+    final a = _players.entries.iterator, b = other._players.entries.iterator;
+    while (a.moveNext() && b.moveNext()) {
+      if (a.current.key != b.current.key ||
+          a.current.value.id != b.current.value.id ||
+          a.current.value.isHuman != b.current.value.isHuman) {
+        return false;
+      }
+    }
+    return true;
+  }
+
   /// Spieler-IDs
   List<String> get playerIds => _players.keys.toList();
 
