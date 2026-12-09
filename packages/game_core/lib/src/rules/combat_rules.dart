@@ -177,7 +177,9 @@ class CombatRules {
     GameState next;
     final defender = targetAt(state, unit, target);
     if (defender != null) {
-      next = CombatSystem.performAttack(state, unit, defender);
+      next = CombatSystem.performAttack(state, unit, defender, spentId: unit.id);
+      // The attacker is spent in the same copy (unless nothing happened).
+      if (!identical(next, state)) return ActionResult.ok(next);
     } else {
       final building = hostileBuildingAt(state, playerId, target);
       if (building == null) return ActionResult.fail(state, ActionError.nothingToAttack);
