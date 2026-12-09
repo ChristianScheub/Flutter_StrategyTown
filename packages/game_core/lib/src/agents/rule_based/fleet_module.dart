@@ -130,11 +130,21 @@ class FleetModule {
     if (best != null) return best;
     // None in reach: sail toward the nearest fish tile in sight.
     Position? far;
-    for (var d = 1; d <= 14 && far == null; d++) {
-      for (final p in _ring(boat.position, d)) {
-        if (_isFish(s.state.map.getTile(p))) {
+    final map = s.state.map, cx = boat.position.x, cy = boat.position.y;
+    search:
+    for (var d = 1; d <= 14; d++) {
+      for (var dx = -d; dx <= d; dx++) {
+        final dy = d - dx.abs();
+        var p = Position(x: cx + dx, y: cy + dy);
+        if (_isFish(map.getTile(p))) {
           far = p;
-          break;
+          break search;
+        }
+        if (dy == 0) continue;
+        p = Position(x: cx + dx, y: cy - dy);
+        if (_isFish(map.getTile(p))) {
+          far = p;
+          break search;
         }
       }
     }
