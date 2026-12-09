@@ -70,8 +70,8 @@ class ThreatModel {
       if (prox >= 0.6 && (ratio >= 0.35 || prox >= 0.85)) fightersClose = true;
       // Weak fighters standing nearby are less of a danger than strong ones.
       final proxWeight = ((ratio - 0.2) / 0.6).clamp(0.15, 1.0);
-      final barracks = v.visibleEnemyBuildings
-          .any((b) => b.ownerID == o && b.type == BuildingType.barracks);
+      final barracks =
+          v.anyVisibleEnemyBuilding((b) => b.ownerID == o && b.type == BuildingType.barracks);
       final commander =
           v.enemyUnits.any((u) => u.ownerID == o && u.type == UnitType.commander);
       if (commander) commanderAlert = true;

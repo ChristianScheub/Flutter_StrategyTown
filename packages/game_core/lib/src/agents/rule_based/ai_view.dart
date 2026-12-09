@@ -412,9 +412,20 @@ class AiView {
 
   /// Enemy buildings the AI knows about: everything within its vision, plus
   /// every city.
-  late final List<Building> visibleEnemyBuildings = enemyBuildings
+  List<Building> get visibleEnemyBuildings => _visibleEnemyBuildings ??= enemyBuildings
       .where((b) => b.type == BuildingType.cityCenter || visible(b.position))
       .toList();
+  List<Building>? _visibleEnemyBuildings;
+
+  /// Whether one of [visibleEnemyBuildings] passes [test]: only the enemy
+  /// buildings that pass it are asked whether they are in sight, unless the
+  /// list is known already.
+  bool anyVisibleEnemyBuilding(bool Function(Building) test) {
+    final known = _visibleEnemyBuildings;
+    if (known != null) return known.any(test);
+    return enemyBuildings
+        .any((b) => test(b) && (b.type == BuildingType.cityCenter || visible(b.position)));
+  }
 
   /// Ids of all other players that own anything.
   List<String> get enemyOwners => {
@@ -557,7 +568,7 @@ class AiView {
 
   /// Whether the AI has seen enemy aircraft or an enemy airfield.
   late final bool enemyAirSeen = visibleEnemyUnits.any((u) => u.isAir) ||
-      visibleEnemyBuildings.any((b) => b.type == BuildingType.airfield);
+      anyVisibleEnemyBuilding((b) => b.type == BuildingType.airfield);
 
   /// Enemy ships in sight.
   late final List<Unit> visibleEnemyShips = visibleEnemyUnits.where((u) => u.isNaval).toList();
