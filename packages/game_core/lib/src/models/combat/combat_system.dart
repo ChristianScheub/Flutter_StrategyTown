@@ -42,9 +42,11 @@ class CombatSystem {
             combatCapability:
                 defender.combatCapability!.copyWith(currentHealth: remaining))
         : (defender as CivilianUnit).copyWithBase(currentHealth: remaining);
-    return state.copyWith(
-      units: state.units.map((u) => u.id == defender.id ? hurt : u).toList(),
-    );
+    final units = List<Unit>.of(state.units);
+    for (var i = 0; i < units.length; i++) {
+      if (units[i].id == defender.id) units[i] = hurt;
+    }
+    return state.copyWith(units: units);
   }
 
   /// Whether the table lets [attacker] hit [defender]: aircraft can only be

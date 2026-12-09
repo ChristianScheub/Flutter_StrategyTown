@@ -118,9 +118,10 @@ class CombatRules {
               ? _damageWall(state, unit, building)
               : captureBuilding(state, building, playerId);
     }
-    final spent = next.units
-        .map((u) => u.id == unit.id ? u.copyWith(actionsLeft: 0) : u)
-        .toList();
+    final spent = List<Unit>.of(next.units);
+    for (var i = 0; i < spent.length; i++) {
+      if (spent[i].id == unit.id) spent[i] = spent[i].copyWith(actionsLeft: 0);
+    }
     return ActionResult.ok(next.copyWith(units: spent));
   }
 
