@@ -6,6 +6,7 @@ import '../../rules/research_rules.dart';
 import '../agent_session.dart';
 import 'ai_memory.dart';
 import 'ai_plan.dart';
+import 'ai_profile.dart';
 import 'ai_threat.dart';
 import 'ai_view.dart';
 import 'build_helper.dart';
@@ -50,6 +51,9 @@ class DefenceModule {
     if (!ResearchRules.canBuild(s.state, s.playerId, BuildingType.defensiveTower)) return;
     final cost = ResearchRules.buildCost(s.state, s.playerId, BuildingType.defensiveTower);
     if (!cost.entries.every((e) => v.amount(e.key) - e.value >= (_keep[e.key] ?? 0))) return;
+    if (plan.advanced && AiExperiment.on('libraryTower') && _towerAtLibrary(v)) return;
+    if (plan.advanced && AiExperiment.on('libraryWalls') && _wallsAtLibrary(v)) return;
+    if (plan.advanced && AiExperiment.on('ecoTowers') && _towerAtRichWork(v)) return;
     // The city that lacks a tower most, the most exposed first.
     final lacking = [
       for (final c in v.myCities)
@@ -80,5 +84,87 @@ class DefenceModule {
     final site = tiles.first;
     mem.homeBusy.add(architect.id);
     BuildHelper.goAndBuild(s, architect, BuildingType.defensiveTower, site);
+  }
+
+  /// Towers the improved Medium keeps right next to its library: losing the
+  /// library loses all research, and a tower is cheap and fires every round.
+  static const libraryTowers = 2;
+
+  /// Builds a tower next to the library when it has fewer than
+  /// [libraryTowers]. True if an architect was sent.
+  bool _towerAtLibrary(AiView v) {
+    final library = v.myBuildings.where((b) => b.type == BuildingType.library).firstOrNull;
+    if (library == null) return false;
+    final have = v.myBuildings
+        .where((b) => b.type == BuildingType.defensiveTower && b.position.manhattanDistance(library.position) <= 2)
+        .length;
+    if (have >= libraryTowers) return false;
+    final architect = v.unitsOf(UnitType.architect).where((a) => a.canAct && !mem.homeBusy.contains(a.id)).firstOrNull;
+    if (architect == null) return false;
+    final scan = MapScan(s.state);
+    final sites = [
+      for (var d = AiExperiment.on('libraryWalls') ? 2 : 1; d <= 2; d++)
+        for (final p in scan.ring(library.position, d))
+          if (scan.tile(p).canBuildOn) p,
+    ]..sort((a, b) => a.manhattanDistance(architect.position).compareTo(b.manhattanDistance(architect.position)));
+    if (sites.isEmpty) return false;
+    mem.homeBusy.add(architect.id);
+    BuildHelper.goAndBuild(s, architect, BuildingType.defensiveTower, sites.first);
+    return true;
+  }
+
+  /// Walls on the four tiles next to the library (once its towers stand): a
+  /// fighter must break through before it can walk in and take it, under the
+  /// towers' fire. Cheaper than a garrison. True if an architect was sent.
+  bool _wallsAtLibrary(AiView v) {
+    final library = v.myBuildings.where((b) => b.type == BuildingType.library).firstOrNull;
+    if (library == null) return false;
+    final cost = ResearchRules.buildCost(s.state, s.playerId, BuildingType.wall);
+    if (!cost.entries.every((e) => v.amount(e.key) - e.value >= (_keep[e.key] ?? 0))) return false;
+    final architect = v.unitsOf(UnitType.architect).where((a) => a.canAct && !mem.homeBusy.contains(a.id)).firstOrNull;
+    if (architect == null) return false;
+    final scan = MapScan(s.state);
+    final free = [
+      for (final p in scan.ring(library.position, 1))
+        if (scan.tile(p).canBuildOn && !s.state.units.any((u) => u.position == p && u.id != architect.id)) p,
+    ];
+    if (free.isEmpty) return false;
+    free.sort((a, b) => a.manhattanDistance(architect.position).compareTo(b.manhattanDistance(architect.position)));
+    mem.homeBusy.add(architect.id);
+    BuildHelper.goAndBuild(s, architect, BuildingType.wall, free.first);
+    return true;
+  }
+
+  /// A farm, lumber camp or mine at this level is worth a tower of its own.
+  static const richWorkLevel = 8;
+
+  /// Improved logic: a high-level farm, lumber camp or mine yields as much as
+  /// several small ones, and an enemy fighter that walks in takes it over. So
+  /// each one gets a tower within two tiles (towers grow with the surplus).
+  /// The most valuable unguarded one first. True if an architect was sent.
+  bool _towerAtRichWork(AiView v) {
+    const works = {BuildingType.farm, BuildingType.lumberCamp, BuildingType.mine};
+    final towers = v.myBuildings.where((b) => b.type == BuildingType.defensiveTower).toList();
+    final unguarded = [
+      for (final b in v.myBuildings)
+        if (works.contains(b.type) &&
+            b.level >= richWorkLevel &&
+            !towers.any((t) => t.position.manhattanDistance(b.position) <= 3))
+          b,
+    ]..sort((a, b) => b.level.compareTo(a.level));
+    if (unguarded.isEmpty) return false;
+    final architect = v.unitsOf(UnitType.architect).where((a) => a.canAct && !mem.homeBusy.contains(a.id)).firstOrNull;
+    if (architect == null) return false;
+    final work = unguarded.first;
+    final scan = MapScan(s.state);
+    final sites = [
+      for (var d = 1; d <= 2; d++)
+        for (final p in scan.ring(work.position, d))
+          if (scan.tile(p).canBuildOn) p,
+    ]..sort((a, b) => a.manhattanDistance(architect.position).compareTo(b.manhattanDistance(architect.position)));
+    if (sites.isEmpty) return false;
+    mem.homeBusy.add(architect.id);
+    BuildHelper.goAndBuild(s, architect, BuildingType.defensiveTower, sites.first);
+    return true;
   }
 }

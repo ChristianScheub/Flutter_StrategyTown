@@ -1,0 +1,449 @@
+import 'package:game_core/game_core.dart';
+import 'package:game_core/src/agents/rule_based/ai_memory.dart';
+import 'package:game_core/src/agents/rule_based/ai_plan.dart';
+import 'package:game_core/src/agents/rule_based/ai_view.dart';
+import 'package:game_core/src/agents/rule_based/defence_module.dart';
+import 'package:game_core/src/agents/rule_based/diplomacy_module.dart';
+import 'package:game_core/src/agents/rule_based/military_module.dart';
+import 'package:game_core/src/agents/rule_based/research_module.dart';
+import 'package:game_core/src/agents/rule_based/tactics.dart';
+import 'package:game_core/src/agents/rule_based/trade_module.dart';
+import 'package:game_core/src/agents/rule_based/upgrade_module.dart';
+import 'package:game_core/src/models/game/player_manager.dart';
+import 'package:test/test.dart';
+
+/// Scenarios for the improved Medium (the `advanced` logic of mediumNext).
+Position pos(int x, int y) => Position(x: x, y: y);
+const me = 'ai_player';
+const foe = 'player';
+
+Unit unit(UnitType t, int x, int y, {String owner = me, int? health}) {
+  var u = UnitFactory.createUnit(t, pos(x, y), ownerID: owner);
+  if (health != null) {
+    u = u.copyWith(combatCapability: u.combatCapability!.copyWith(currentHealth: health));
+  }
+  return u;
+}
+
+GameState world({List<Building> buildings = const [], List<Unit> units = const [], int turn = 120}) {
+  var s = GameState.empty().withEveryoneAtWar().copyWith(
+    playerManager: PlayerManager.withDefaultPlayersAndAI(),
+    currentPlayerId: me,
+    turn: turn,
+    buildings: [
+      Building.create(BuildingType.cityCenter, pos(0, 0), ownerID: me),
+      Building.create(BuildingType.cityCenter, pos(30, 0), ownerID: foe),
+      Building.create(BuildingType.farm, pos(-3, 5), ownerID: me),
+      Building.create(BuildingType.lumberCamp, pos(-4, 5), ownerID: me),
+      Building.create(BuildingType.mine, pos(-5, 5), ownerID: me),
+      ...buildings,
+    ],
+    units: units,
+  );
+  var res = s.getPlayerResources(me);
+  for (final t in ResourceType.values) {
+    res = res.add(t, 3000);
+  }
+  return s.updatePlayerResources(me, res);
+}
+
+AiPlan planOf(GameState s, AiDifficulty level) {
+  final mem = AiMemory()..lastPhase = AiPhase.attack.name;
+  return AiPlan.decide(AiView(s, me), mem, level.profile);
+}
+
+void main() {
+  setUp(() => GameRng.seed(1));
+
+  test('mediumNext is Medium with the advanced logic, not offered to the player', () {
+    expect(AiDifficulty.mediumNext.profile.advanced, isTrue);
+    expect(AiDifficulty.medium.profile.advanced, isFalse);
+    expect(AiDifficulty.mediumNext.available, isFalse);
+    expect(AiDifficulty.of(AiDifficulty.mediumNext.profile), AiDifficulty.mediumNext);
+    expect(AiDifficulty.byName('mediumNext'), AiDifficulty.mediumNext);
+  });
+
+  group('turn order', () {
+    GameState ais(int n, int turn) {
+      final players = {
+        for (var i = 1; i <= n; i++)
+          'ai_$i': Player.ai(id: 'ai_$i', name: 'AI $i', resources: ResourcesCollection.initial()),
+      };
+      // Everybody owns a city, so nobody counts as out of the game.
+      return GameState.empty().copyWith(playerManager: PlayerManager(players: players), turn: turn, buildings: [
+        for (var i = 1; i <= n; i++) Building.create(BuildingType.cityCenter, pos(-20 * i, 20), ownerID: 'ai_$i'),
+      ]);
+    }
+
+    test('of two, the last of a round moves again first in the next one', () {
+      // Round 4: ai_1 then ai_2; round 5: ai_2 then ai_1.
+      final s = ais(2, 4);
+      expect(Tactics.turnsBeforeMyNext(s, 'ai_2'), {'ai_1': 0});
+      expect(Tactics.turnsBeforeMyNext(s, 'ai_1'), {'ai_2': 2});
+    });
+
+    test('of three, every player counts its own turns', () {
+      // Round 3: ai_1, ai_2, ai_3; round 4: ai_2, ai_3, ai_1.
+      final s = ais(3, 3);
+      expect(Tactics.turnsBeforeMyNext(s, 'ai_1'), {'ai_2': 2, 'ai_3': 2});
+      expect(Tactics.turnsBeforeMyNext(s, 'ai_3'), {'ai_1': 0, 'ai_2': 1});
+    });
+
+    test('an enemy that moves twice threatens farther, one that does not move not at all', () {
+      final s0 = ais(2, 4);
+      final mine = unit(UnitType.soldierTroop, 0, 0, owner: 'ai_1');
+      final archer = unit(UnitType.archer, 8, 0, owner: 'ai_2');
+      final s = s0.withEveryoneAtWar().copyWith(units: [mine, archer]);
+      // ai_2 moves twice before ai_1 again: 8 tiles is within walk + reach.
+      expect(Tactics(s, 'ai_1').incoming(mine, mine.position), greaterThan(0));
+      // ai_1 moves again before ai_2: nothing can hurt it in between.
+      final mine2 = unit(UnitType.soldierTroop, 7, 0, owner: 'ai_2');
+      final s2 = s0.withEveryoneAtWar().copyWith(units: [mine2, unit(UnitType.archer, 9, 0, owner: 'ai_1')]);
+      expect(Tactics(s2, 'ai_2').incoming(mine2, mine2.position), 0);
+    });
+  });
+
+  group('tactics', () {
+    test('damage follows the rules, a hit that kills is worth most', () {
+      final s = world();
+      final t = Tactics(s, me);
+      final archer = unit(UnitType.archer, 0, 0);
+      final hurt = unit(UnitType.soldierTroop, 2, 0, owner: foe, health: 5);
+      final fresh = unit(UnitType.soldierTroop, 2, 1, owner: foe);
+      expect(t.damage(archer, fresh), (12 * (1 - 5 * 0.05)).roundToDouble());
+      expect(t.kills(archer, hurt), isTrue);
+      expect(t.attackValue(archer, hurt), greaterThan(t.attackValue(archer, fresh)));
+    });
+
+    test('a lone unit waits at the edge of a stronger group instead of walking into its reach', () {
+      final soldier = unit(UnitType.soldierTroop, 10, 0);
+      final enemies = [
+        for (final p in [pos(16, -1), pos(16, 0), pos(16, 1), pos(17, 0)]) unit(UnitType.archer, p.x, p.y, owner: foe),
+      ];
+      final s = world(units: [soldier, ...enemies]);
+      final t = Tactics(s, me);
+      final step = t.safeAdvance(soldier, pos(12, 0), pos(30, 0));
+      // The planned step is inside the reach of all four archers; where it
+      // stops instead, they could do little harm.
+      expect(t.incoming(soldier, pos(12, 0)), greaterThanOrEqualTo(Tactics.safeShare * soldier.currentHealth));
+      final stop = step ?? soldier.position;
+      expect(t.incoming(soldier, stop), lessThan(Tactics.safeShare * soldier.currentHealth));
+    });
+
+    test('a unit that stands in reach of a stronger group steps out of it', () {
+      final soldier = unit(UnitType.soldierTroop, 2, -4);
+      final enemies = [for (var i = 0; i < 5; i++) unit(UnitType.archer, 6 + i % 2, -6 + i, owner: foe)];
+      final s = world(units: [soldier, ...enemies]);
+      final t = Tactics(s, me);
+      expect(t.incoming(soldier, soldier.position), greaterThanOrEqualTo(Tactics.safeShare * soldier.currentHealth));
+      final step = t.evade(soldier, pos(0, 0));
+      expect(step, isNotNull);
+      expect(t.incoming(soldier, step!), lessThan(t.incoming(soldier, soldier.position)));
+    });
+
+    test('a strong army advances anyway', () {
+      final mine = [for (var i = 0; i < 12; i++) unit(UnitType.soldierTroop, 11 + i % 3, i ~/ 3 - 2)];
+      final enemy = unit(UnitType.archer, 18, 0, owner: foe);
+      final s = world(units: [...mine, enemy]);
+      final t = Tactics(s, me);
+      expect(t.safeAdvance(mine.first, pos(13, -2), pos(30, 0)), pos(13, -2));
+    });
+  });
+
+  test('the army finishes off the wounded enemy rather than scratching a fresh one', () {
+    // Enemies at the doorstep: the army defends.
+    final archer = unit(UnitType.archer, 2, 0);
+    final fresh = unit(UnitType.knight, 4, 0, owner: foe);
+    final hurt = unit(UnitType.knight, 2, 3, owner: foe, health: 4);
+    final s = world(units: [archer, fresh, hurt]);
+    final session = AgentSession(s, me);
+    MilitaryModule(session, AiMemory(), planOf(s, AiDifficulty.mediumNext)).run();
+    expect(session.state.units.any((u) => u.id == hurt.id), isFalse);
+    expect(session.state.units.firstWhere((u) => u.id == fresh.id).currentHealth, fresh.currentHealth);
+  });
+
+  test('an army on campaign sends a few units home against raiders, not all and not none', () {
+    // A big army stands on the way to the enemy city; two raiders come near home.
+    final army = [for (var i = 0; i < 16; i++) unit(UnitType.soldierTroop, 6 + 2 * (i % 4), i ~/ 4 - 6)];
+    final raiders = [unit(UnitType.soldierTroop, 3, 3, owner: foe), unit(UnitType.soldierTroop, 4, 3, owner: foe)];
+    final s = world(units: [...army, ...raiders]);
+    final plan = planOf(s, AiDifficulty.mediumNext);
+    expect(plan.phase, AiPhase.attack);
+    final session = AgentSession(s, me);
+    MilitaryModule(session, AiMemory(), plan).run();
+    int homeward(GameState st) => st.units
+        .where((u) => u.ownerID == me && army.any((a) => a.id == u.id))
+        .where((u) =>
+            u.position.manhattanDistance(pos(3, 3)) <
+            army.firstWhere((a) => a.id == u.id).position.manhattanDistance(pos(3, 3)) - 1)
+        .length;
+    // Old Medium marches on and leaves the raiders be; the improved one sends a few home.
+    final old = AgentSession(s, me);
+    MilitaryModule(old, AiMemory(), planOf(s, AiDifficulty.medium)).run();
+    expect(homeward(session.state), greaterThan(homeward(old.state)));
+    expect(homeward(session.state), greaterThan(0));
+    expect(homeward(session.state), lessThan(army.length ~/ 2));
+  });
+
+  group('the library', () {
+    test('at war a few fighters stay at the library, the rest goes on', () {
+      final army = [for (var i = 0; i < 8; i++) unit(UnitType.soldierTroop, 8 + i % 4, -6 + i ~/ 4)];
+      final s = world(
+        buildings: [Building.create(BuildingType.library, pos(-3, -3), ownerID: me)],
+        units: [...army],
+      );
+      final session = AgentSession(s, me);
+      MilitaryModule(session, AiMemory(), planOf(s, AiDifficulty.mediumNext)).run();
+      int nearLibrary(GameState st) => st.units
+          .where((u) => u.ownerID == me && u.position.manhattanDistance(pos(-3, -3)) <
+              army.firstWhere((a) => a.id == u.id).position.manhattanDistance(pos(-3, -3)))
+          .length;
+      expect(nearLibrary(session.state), MilitaryModule.libraryGuards);
+      final old = AgentSession(s, me);
+      MilitaryModule(old, AiMemory(), planOf(s, AiDifficulty.medium)).run();
+      expect(nearLibrary(old.state), lessThan(MilitaryModule.libraryGuards));
+    });
+
+    test('a tower goes up next to the library', () {
+      final s = world(
+        buildings: [Building.create(BuildingType.library, pos(-3, -3), ownerID: me)],
+        units: [unit(UnitType.architect, -1, -3)],
+      );
+      int towersAtLibrary(GameState st) => st.buildings
+          .where((b) => b.ownerID == me && b.type == BuildingType.defensiveTower && b.position.manhattanDistance(pos(-3, -3)) <= 2)
+          .length;
+      final session = AgentSession(s, me);
+      DefenceModule(session, AiMemory(), planOf(s, AiDifficulty.mediumNext)).run();
+      expect(towersAtLibrary(session.state), 1);
+      final old = AgentSession(s, me);
+      DefenceModule(old, AiMemory(), planOf(s, AiDifficulty.medium)).run();
+      expect(towersAtLibrary(old.state), 0);
+    });
+
+    test('once its towers stand, walls close the tiles next to the library', () {
+      final s = world(
+        buildings: [
+          Building.create(BuildingType.library, pos(-3, -3), ownerID: me),
+          Building.create(BuildingType.defensiveTower, pos(-3, -5), ownerID: me),
+          Building.create(BuildingType.defensiveTower, pos(-5, -3), ownerID: me),
+        ],
+        units: [unit(UnitType.architect, -3, -2)],
+      );
+      final session = AgentSession(s, me);
+      DefenceModule(session, AiMemory(), planOf(s, AiDifficulty.mediumNext)).run();
+      expect(session.state.buildings.where((b) => b.type == BuildingType.wall && b.position == pos(-3, -2)), hasLength(1));
+    });
+
+    test('with full stores the towers and walls by the library grow past the usual level cap', () {
+      final tower = (Building.create(BuildingType.defensiveTower, pos(-3, -5), ownerID: me) as DefensiveTower)
+          .copyWith(level: 9);
+      var s = world(buildings: [
+        Building.create(BuildingType.library, pos(-3, -3), ownerID: me),
+        tower,
+        Building.create(BuildingType.wall, pos(-3, -2), ownerID: me),
+      ]);
+      var res = s.getPlayerResources(me);
+      for (final t in ResourceType.values) {
+        res = res.add(t, 10000000);
+      }
+      s = s.updatePlayerResources(me, res);
+      int level(GameState st) => st.buildings.firstWhere((b) => b.id == tower.id).level;
+      int wallLevel(GameState st) => st.buildings.firstWhere((b) => b.type == BuildingType.wall).level;
+      final session = AgentSession(s, me);
+      UpgradeModule(session, planOf(s, AiDifficulty.mediumNext)).run();
+      expect(level(session.state), greaterThan(9));
+      expect(wallLevel(session.state), greaterThan(1));
+      final old = AgentSession(s, me);
+      UpgradeModule(old, planOf(s, AiDifficulty.medium)).run();
+      expect(level(old.state), 9);
+      expect(wallLevel(old.state), 1);
+    });
+
+    test('the campaign goes for the enemy library rather than a nearer city', () {
+      final army = [for (var i = 0; i < 20; i++) unit(UnitType.soldierTroop, 10 + i % 5, -8 + i ~/ 5)];
+      final s = world(
+        buildings: [
+          Building.create(BuildingType.cityCenter, pos(20, -6), ownerID: foe),
+          Building.create(BuildingType.library, pos(33, 2), ownerID: foe),
+        ],
+        units: army,
+      );
+      final v = AiView(s, me);
+      expect(AiPlan.campaignTargetOf(v, foe), pos(33, 2));
+      AiExperiment.off.add('library');
+      try {
+        expect(AiPlan.campaignTargetOf(v, foe), pos(20, -6));
+      } finally {
+        AiExperiment.off.remove('library');
+      }
+    });
+  });
+
+  test('after a peace that ended a war, war is not declared again at once unless far stronger', () {
+    // Even armies, peace made 4 rounds ago after a long war.
+    GameState at(int myArmy) {
+      final base = world(
+        turn: 200,
+        units: [
+          for (var i = 0; i < myArmy; i++) unit(UnitType.soldierTroop, -6 + i % 6, -8 + i ~/ 6),
+          for (var i = 0; i < 12; i++) unit(UnitType.soldierTroop, 30 + i % 4, 6 + i ~/ 4, owner: foe),
+        ],
+      );
+      return base.copyWith(
+          diplomacy: base.diplomacy.withRelation(me, foe, const Relation(DiplomaticStatus.peace, since: 196)));
+    }
+
+    bool declares(GameState s, AiDifficulty level) {
+      final mem = AiMemory()..lastWarTurn = 195;
+      final session = AgentSession(s, me);
+      DiplomacyModule(session, mem, level.profile).run();
+      return DiplomacyRules.atWar(session.state, me, foe);
+    }
+
+    expect(declares(at(12), AiDifficulty.medium), isTrue);
+    expect(declares(at(12), AiDifficulty.mediumNext), isFalse);
+    expect(declares(at(24), AiDifficulty.mediumNext), isTrue);
+  });
+
+  group('allies', () {
+    const ally = 'ally';
+    GameState three() {
+      final players = {
+        for (final id in [me, ally, foe, 'other'])
+          id: Player.ai(id: id, name: id, resources: ResourcesCollection.initial()),
+      };
+      final base = world(units: [
+        for (var i = 0; i < 12; i++) unit(UnitType.soldierTroop, -6 + i % 6, -8 + i ~/ 6),
+        for (var i = 0; i < 12; i++) unit(UnitType.soldierTroop, -6 + i % 6, 12 + i ~/ 6, owner: ally),
+        // In sight, so that I know I am the weaker alone.
+        for (var i = 0; i < 16; i++) unit(UnitType.soldierTroop, 6 + i % 4, 2 + i ~/ 4, owner: foe),
+        for (var i = 0; i < 12; i++) unit(UnitType.soldierTroop, -40 + i % 4, -36 + i ~/ 4, owner: 'other'),
+      ]);
+      var d = base.diplomacy
+          .withRelation(me, ally, const Relation(DiplomaticStatus.alliance, since: 50))
+          .withRelation(me, foe, const Relation(DiplomaticStatus.peace, since: 0))
+          .withRelation(ally, foe, const Relation(DiplomaticStatus.war, since: 100))
+          .withRelation(me, 'other', const Relation(DiplomaticStatus.peace))
+          .withRelation(ally, 'other', const Relation(DiplomaticStatus.peace))
+          .withRelation(foe, 'other', const Relation(DiplomaticStatus.peace));
+      return base.copyWith(
+        playerManager: PlayerManager(players: players),
+        diplomacy: d,
+        buildings: [
+          ...base.buildings,
+          Building.create(BuildingType.cityCenter, pos(-6, 20), ownerID: ally),
+          // A fourth player, at peace with everyone: the foe is not the last rival.
+          Building.create(BuildingType.cityCenter, pos(-40, -40), ownerID: 'other'),
+        ],
+      );
+    }
+
+    test("joins the ally's war against a common enemy when together clearly stronger", () {
+      final s = three();
+      bool declares(AiDifficulty level) {
+        final session = AgentSession(s, me);
+        // A war ended recently: no war out of boredom.
+        DiplomacyModule(session, AiMemory()..lastWarTurn = 110, level.profile).run();
+        return DiplomacyRules.atWar(session.state, me, foe);
+      }
+
+      expect(declares(AiDifficulty.mediumNext), isTrue);
+      expect(declares(AiDifficulty.medium), isFalse);
+    });
+
+    test("no pact with the ally's enemy", () {
+      final s = three();
+      final offered = s.copyWith(
+          diplomacy: s.diplomacy.copyWith(proposals: [const Proposal(foe, me, ProposalKind.pact, 119)]));
+      bool accepts(AiDifficulty level) {
+        final session = AgentSession(offered, me);
+        DiplomacyModule(session, AiMemory(), level.profile).run();
+        return session.state.diplomacy.status(me, foe) == DiplomaticStatus.pact;
+      }
+
+      expect(accepts(AiDifficulty.mediumNext), isFalse);
+    });
+  });
+
+  test('the improved Medium wants more than ten cities in a long game', () {
+    final s = world(turn: 300);
+    expect(planOf(s, AiDifficulty.medium).citiesTarget, lessThanOrEqualTo(10));
+    expect(planOf(s, AiDifficulty.mediumNext).citiesTarget, greaterThan(10));
+  });
+
+  test('a high-level farm gets a tower of its own', () {
+    final farm = Building.create(BuildingType.farm, pos(-2, -4), ownerID: me).copyWith(level: 12);
+    final s = world(buildings: [farm], units: [unit(UnitType.architect, -1, -3)]);
+    int towersByFarm(GameState st) => st.buildings
+        .where((b) => b.type == BuildingType.defensiveTower && b.position.manhattanDistance(farm.position) <= 3)
+        .length;
+    final session = AgentSession(s, me);
+    DefenceModule(session, AiMemory(), planOf(s, AiDifficulty.mediumNext)).run();
+    expect(towersByFarm(session.state), 1);
+    final old = AgentSession(s, me);
+    DefenceModule(old, AiMemory(), planOf(s, AiDifficulty.medium)).run();
+    expect(towersByFarm(old.state), 0);
+  });
+
+  group('the market', () {
+    GameState rich({required int food, required int iron, List<Building> extra = const [], List<Unit> units = const []}) {
+      var s = world(
+          buildings: [
+            Building.create(BuildingType.library, pos(-2, -2), ownerID: me),
+            Building.create(BuildingType.university, pos(-3, -2), ownerID: me),
+            Building.create(BuildingType.university, pos(-4, -2), ownerID: me),
+            ...extra,
+          ],
+          units: units);
+      s = s.copyWith(research: {...s.research, me: PlayerResearch(completed: {'trade', 'writing', 'tools'})});
+      var res = s.getPlayerResources(me);
+      res = res.subtractMultiple({
+        ResourceType.food: res.getAmount(ResourceType.food),
+        ResourceType.iron: res.getAmount(ResourceType.iron),
+      }).add(ResourceType.food, food).add(ResourceType.iron, iron);
+      return s.updatePlayerResources(me, res);
+    }
+
+    test('idle food is turned into iron, and what is short is bought first', () {
+      final market = Building.create(BuildingType.market, pos(2, -3), ownerID: me);
+      final s = rich(food: 100000, iron: 10, extra: [market]);
+      final session = AgentSession(s, me);
+      TradeModule(session).run();
+      final res = session.state.getPlayerResources(me);
+      expect(res.getAmount(ResourceType.iron), greaterThan(10000));
+      // Enough food stays for a good while of upkeep and training.
+      expect(res.getAmount(ResourceType.food), greaterThanOrEqualTo(4 * TradeModule.target(ResourceType.food, 1)));
+    });
+
+    test('nothing is sold below twice its wanted stock, and short food is bought', () {
+      final market = Building.create(BuildingType.market, pos(2, -3), ownerID: me);
+      final s = rich(food: 1500, iron: 10, extra: [market]);
+      final session = AgentSession(s, me);
+      TradeModule(session).run();
+      final res = session.state.getPlayerResources(me);
+      expect(res.getAmount(ResourceType.food), greaterThan(1500));
+      expect(res.getAmount(ResourceType.iron), greaterThan(10));
+      for (final t in [ResourceType.wood, ResourceType.stone]) {
+        expect(res.getAmount(t), greaterThanOrEqualTo(2 * TradeModule.target(t, 1)));
+      }
+    });
+
+    test('the improved Medium builds a market once trade is known, old Medium does not', () {
+      bool builds(AiDifficulty level) {
+        final architect = unit(UnitType.architect, 1, -1);
+        final s = rich(food: 50000, iron: 500, units: [architect]);
+        final session = AgentSession(s, me);
+        final mem = AiMemory();
+        for (var round = 0; round < 6; round++) {
+          ResearchModule(session, mem, AiPlan.decide(AiView(session.state, me), mem, level.profile)).run();
+          mem.homeBusy.clear();
+          session.state = session.state.copyWith(units: session.state.units.map((u) => u.resetActions()).toList());
+        }
+        return session.state.buildings.any((b) => b.type == BuildingType.market);
+      }
+
+      expect(builds(AiDifficulty.mediumNext), isTrue);
+      expect(builds(AiDifficulty.medium), isFalse);
+    });
+  });
+}
