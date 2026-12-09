@@ -68,6 +68,7 @@ class NavalRules {
 
   static List<Unit> cargoOf(GameState state, String boatId) {
     final ids = state.cargo[boatId] ?? const <String>[];
+    if (ids.isEmpty) return <Unit>[];
     return state.units.where((u) => ids.contains(u.id)).toList();
   }
 

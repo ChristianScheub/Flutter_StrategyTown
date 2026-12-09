@@ -193,7 +193,12 @@ class GameState extends Equatable {
   }
 
   /// Whether the unit is on board a boat (it then cannot act or be hit).
-  bool isEmbarked(String unitId) => cargo.values.any((l) => l.contains(unitId));
+  bool isEmbarked(String unitId) =>
+      cargo.isNotEmpty && (_aboard[cargo] ??= {for (final l in cargo.values) ...l}).contains(unitId);
+
+  /// Every passenger of a cargo map (those maps are never changed once a
+  /// state holds them), instead of a look through all lists per question.
+  static final Expando<Set<String>> _aboard = Expando();
 
   /// Drops cargo whose boat is gone (the passengers drown) and entries of
   /// units that no longer exist.
@@ -937,7 +942,7 @@ class GameState extends Equatable {
     BuildingType? buildingType;
     
     for (final type in BuildingType.values) {
-      if (type.toString().split('.').last == typeString) {
+      if (type.name == typeString) {
         buildingType = type;
         break;
       }
