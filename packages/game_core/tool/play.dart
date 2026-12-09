@@ -32,6 +32,10 @@ import 'package:riverpod/riverpod.dart';
 /// diplomacy and standing orders for the army (`order ...`). `--log FILE`
 /// appends one line per round about every player, for looking at a game later.
 /// `--brief` shows the short summary after each round instead of everything.
+/// `--assist-level L` runs the assisted economy with the logic of level L.
+/// `--humans N` seats N players (human_player_1..N, called p1..pN); `as K`
+/// switches the seat the following commands are for (default 1). Every seat
+/// moves in each round before the AI players.
 void main(List<String> args) {
   String opt(String name, String fallback) {
     final i = args.indexOf('--$name');
@@ -44,6 +48,8 @@ void main(List<String> args) {
   final assist = args.contains('--assist');
   final brief = args.contains('--brief');
   final logFile = opt('log', '');
+  final humans = int.parse(opt('humans', '1'));
+  final seats = [for (var k = 1; k <= humans; k++) 'human_player_$k'];
 
   TurnOrchestrator.verbose = false;
   GameEventLog.enabled = true;
@@ -54,11 +60,11 @@ void main(List<String> args) {
   final init = c.read(initGameForGuiServiceProvider);
   init.initAITestGame(aiPlayerCount: 0, distance: distance); // sets the spawn distance
   init.initCustomGame(playerConfigs: [
-    PlayerConfig.human('You', playerId: 'human_player_1'),
+    for (var k = 1; k <= humans; k++) PlayerConfig.human(k == 1 ? 'You' : 'Player $k', playerId: 'human_player_$k'),
     for (var i = 0; i < levels.length; i++) PlayerConfig.ai('AI ${i + 1}', playerId: 'ai_player_${i + 1}'),
   ]);
   final notifier = c.read(gameStateProvider.notifier);
-  const me = 'human_player_1';
+  var me = 'human_player_1';
   for (var i = 0; i < levels.length; i++) {
     final level = AiDifficulty.byName(levels[i]) ?? AiDifficulty.medium;
     final id = 'ai_player_${i + 1}';
@@ -69,7 +75,9 @@ void main(List<String> args) {
   }
   // With --assist the economy plays like Medium, so it gets Medium's head start too.
   if (assist) {
-    notifier.updateState(AiHandicap.applyAtStart(c.read(gameStateProvider), me, AiDifficulty.mediumHandicap));
+    for (final h in seats) {
+      notifier.updateState(AiHandicap.applyAtStart(c.read(gameStateProvider), h, AiDifficulty.mediumHandicap));
+    }
   }
   if (c.read(gameStateProvider).currentPlayerId != me) {
     c.read(gameControllerProvider).switchToPlayer(me);
@@ -87,7 +95,19 @@ void main(List<String> args) {
         return a;
       });
   String p(Position x) => '${x.x},${x.y}';
-  String who(String id) => id == me ? 'you' : id.replaceFirst('ai_player_', 'ai');
+  String who(String id) => id == me
+      ? 'you'
+      : id.startsWith('human_player_')
+          ? 'p${id.substring(13)}'
+          : id.replaceFirst('ai_player_', 'ai');
+  // Names in the log do not depend on the seat that is playing.
+  String logName(String id) => humans == 1 && id == 'human_player_1'
+      ? 'you'
+      : id.startsWith('human_player_')
+          ? 'p${id.substring(13)}'
+          : id.replaceFirst('ai_player_', 'ai');
+  String idOf(String name) =>
+      name.startsWith('p') ? 'human_player_${name.substring(1)}' : 'ai_player_${name.replaceFirst('ai', '')}';
 
   AiView view() => AiView(st(), me);
 
@@ -173,27 +193,37 @@ void main(List<String> args) {
 
   String result(ActionResult r) => r.ok ? 'ok' : 'failed: ${r.error?.name}';
 
-  void events() {
-    final lines = GameEventLog.entries.skip(logSeen).where((e) =>
-        e.contains('KILLED') || e.contains('CAPTURED') || e.contains('DESTROYED') ||
-        e.contains('declare') || e.contains('war') || e.contains('HIT'));
+  // The events of the last rounds played, kept so that every seat can see them.
+  var lastEvents = <String>[];
+  void events({bool fresh = true}) {
+    if (fresh) {
+      lastEvents = GameEventLog.entries.skip(logSeen).where((e) =>
+          e.contains('KILLED') || e.contains('CAPTURED') || e.contains('DESTROYED') ||
+          e.contains('declare') || e.contains('war') || e.contains('HIT')).toList();
+    }
+    final lines = lastEvents;
     final mine = lines.where((e) => e.contains(me) || e.contains('CAPTURED')).toList();
     final keep = brief ? 6 : 40;
     for (final e in mine.take(keep)) {
       print('  event: $e');
     }
     if (mine.length > keep) print('  ... ${mine.length - keep} more events');
+    if (!fresh) return;
     GameEventLog.entries.clear(); // the log is bounded: keep it short
     logSeen = 0;
   }
 
   // ---- assist: economy by the Medium logic, army by standing orders ----------
-  final assistMemory = AiMemory();
-  var order = 'defend';
-  Position? orderAt;
-  final assistProfile = AiDifficulty.medium.profile;
+  final memories = {for (final h in seats) h: AiMemory()};
+  final orders = {for (final h in seats) h: 'defend'};
+  final orderAts = <String, Position?>{};
+  // `--assist-level L` runs the economy with the logic of level L (default medium).
+  final assistProfile = (AiDifficulty.byName(opt('assist-level', 'medium')) ?? AiDifficulty.medium).profile;
 
   void runAssist() {
+    final assistMemory = memories[me]!;
+    final order = orders[me]!;
+    final orderAt = orderAts[me];
     final session = AgentSession(st(), me);
     final plan = AiPlan.decide(AiView(session.state, me), assistMemory, assistProfile);
     ResearchModule(session, assistMemory, plan).run();
@@ -266,18 +296,20 @@ void main(List<String> args) {
       final towers = s.buildings.where((b) => b.ownerID == id && b.type == BuildingType.defensiveTower).length;
       final phase = notifier.aiPhases[id];
       final doctrine = notifier.aiDoctrines[id];
-      parts.add('${who(id)}:${cities}c/${army}a/${techs}t/$towers' 'T$lib${s.isEliminated(id) ? '/out' : ''}'
+      parts.add('${logName(id)}:${cities}c/${army}a/${techs}t/$towers' 'T$lib${s.isEliminated(id) ? '/out' : ''}'
           '${phase == null ? '' : '[$phase${doctrine == null ? '' : '/$doctrine'}]'}');
     }
     final rel = s.diplomacy.relations.entries
         .where((e) => e.value.status != DiplomaticStatus.peace)
-        .map((e) => '${e.key.split('|').map(who).join('-')}=${e.value.status.name}')
+        .map((e) => '${e.key.split('|').map(logName).join('-')}=${e.value.status.name}')
         .join(' ');
     File(logFile).writeAsStringSync('round ${s.turn} ${parts.join(' ')} | $rel\n', mode: FileMode.append);
   }
 
   void briefShow() {
     final s = st();
+    if (s.isEliminated(me)) print('YOU ARE OUT (round ${s.turn})');
+    if (s.isGameOver) print('GAME OVER at round ${s.turn}: winner ${s.activePlayerIds.map(who).join(', ')}');
     final v = view();
     final r = s.playerManager.getPlayer(me)?.resources;
     int a(ResourceType t) => r?.getAmount(t) ?? 0;
@@ -297,7 +329,7 @@ void main(List<String> args) {
     }
     print('your cities: $cities');
     print('your units: ${counts.entries.map((e) => '${e.key} ${e.value}').join(', ')}');
-    print('order: $order${orderAt == null ? '' : ' ${p(orderAt)}'}');
+    print('order: ${orders[me]}${orderAts[me] == null ? '' : ' ${p(orderAts[me]!)}'}');
     for (final id in s.playerManager.playerIds.where((id) => id != me && !s.isEliminated(id))) {
       final seenUnits = s.units.where((u) => u.ownerID == id && u.isCombatUnit && v.visible(u.position)).toList();
       final seenCities = s.buildings
@@ -335,13 +367,15 @@ commands (units/buildings by the short names from "show"):
   upgrade B                upgrade building
   research B TECH          university B starts TECH
   techs                    list technologies you can research
-  war P | propose P KIND | respond P yes/no   diplomacy (P = ai1, ai2 ...; KIND peace/pact/alliance)
+  war P | propose P KIND | respond P yes/no   diplomacy (P = ai1, ai2 ..., p1, p2 ...; KIND peace/pact/alliance)
   brief                    short summary
   order attack X Y | order defend | order hold   standing order for the army (with --assist)
   end [N]                  end the round (N rounds with no orders)
   quit''');
 
-  print('You are "you" (human_player_1) against ${levels.length} AI: ${levels.join(', ')}. seed $seed. Type help.');
+  print(humans == 1
+      ? 'You are "you" (human_player_1) against ${levels.length} AI: ${levels.join(', ')}. seed $seed. Type help.'
+      : '$humans seats p1..p$humans (switch with "as K") and ${levels.length} AI: ${levels.join(', ')}. seed $seed. Type help.');
   show();
   for (var line = stdin.readLineSync(); line != null; line = stdin.readLineSync()) {
     final w = line.trim().split(RegExp(r'\s+'));
@@ -405,16 +439,21 @@ commands (units/buildings by the short names from "show"):
           final open = ResearchRules.available(s, me).map((t) => '${t.id}(${t.turns}r ${t.cost.entries.map((e) => '${e.value} ${e.key.name}').join(' ')})');
           print('available: ${open.join(', ')}');
         case 'war':
-          print(result(notifier.dispatch(DeclareWar(me, 'ai_player_${w[1].replaceFirst('ai', '')}'))));
+          print(result(notifier.dispatch(DeclareWar(me, idOf(w[1])))));
         case 'propose':
           final kind = ProposalKind.values.firstWhere((k) => k.name == w[2]);
-          print(result(notifier.dispatch(Propose(me, 'ai_player_${w[1].replaceFirst('ai', '')}', kind))));
+          print(result(notifier.dispatch(Propose(me, idOf(w[1]), kind))));
         case 'respond':
-          print(result(notifier.dispatch(Respond(me, 'ai_player_${w[1].replaceFirst('ai', '')}', w[2] == 'yes'))));
+          print(result(notifier.dispatch(Respond(me, idOf(w[1]), w[2] == 'yes'))));
         case 'end':
           final rounds = w.length > 1 ? n(1) : 1;
           for (var i = 0; i < rounds && !st().isGameOver; i++) {
-            if (assist && !st().isEliminated(me)) runAssist();
+            final seat = me;
+            for (final h in seats) {
+              me = h;
+              if (assist && st().playerManager.hasPlayer(h) && !st().isEliminated(h)) runAssist();
+            }
+            me = seat;
             c.read(gameControllerProvider).endTurn();
             logRound();
             if (st().currentPlayerId != me && st().playerManager.hasPlayer(me)) {
@@ -428,11 +467,21 @@ commands (units/buildings by the short names from "show"):
           brief ? briefShow() : show();
         case 'brief':
           briefShow();
+        case 'events':
+          events(fresh: false);
+        case 'as':
+          final k = n(1);
+          if (k < 1 || k > humans) {
+            print('no such seat');
+            break;
+          }
+          me = 'human_player_$k';
+          print('seat p$k');
         case 'spy':
           // For analysing a game afterwards (sees everything): where player P's
           // fighters stand relative to its library and cities, and who threatens them.
           final s = st();
-          final id = 'ai_player_${w[1].replaceFirst('ai', '')}';
+          final id = idOf(w[1]);
           final lib = s.buildings.where((b) => b.ownerID == id && b.type == BuildingType.library).firstOrNull;
           final mine = s.units.where((u) => u.ownerID == id && u.isCombatUnit).toList();
           final foes = s.units.where((u) => u.ownerID == me && u.isCombatUnit).toList();
@@ -449,9 +498,9 @@ commands (units/buildings by the short names from "show"):
             print('  city @${p(c.position)}: own fighters within 6: ${near(mine)}, enemy within 6: ${near(foes)}');
           }
         case 'order':
-          order = w[1];
-          orderAt = order == 'attack' ? Position(x: n(2), y: n(3)) : null;
-          print('order: $order');
+          orders[me] = w[1];
+          orderAts[me] = w[1] == 'attack' ? Position(x: n(2), y: n(3)) : null;
+          print('order: ${w[1]}');
         case 'save':
           File(w[1]).writeAsStringSync(jsonEncode(st().toJson()));
           print('saved');
