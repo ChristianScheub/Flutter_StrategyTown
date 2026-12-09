@@ -35,7 +35,7 @@ class MilitaryModule {
       if (plan.phase == AiPhase.defend) ...view.unitsOf(UnitType.commander),
     ].map((u) => u.id).where((id) => !mem.drafted.contains(id)).toList();
     if (plan.advanced && AiExperiment.on('library')) _guardLibrary(view, ids);
-    if (plan.next && AiExperiment.on('garrison')) _garrison(view, ids);
+    if (plan.advanced && AiExperiment.on('garrison')) _garrison(view, ids);
     if (plan.advanced && AiExperiment.on('allocate') && (plan.phase == AiPhase.defend || plan.phase == AiPhase.attack)) {
       _allocate(view, ids);
       return;
@@ -432,7 +432,7 @@ class MilitaryModule {
       // Next logic: no way leads onto the enemy's own tile, and the fallback
       // (any nearer tile) gets stuck behind a mountain range; then the unit
       // heads for a free tile next to it instead of staying where it is.
-      if (raw == null && goalAt != null && plan.next && AiExperiment.on('rally')) {
+      if (raw == null && goalAt != null && plan.advanced && AiExperiment.on('rally')) {
         final rally = _rallyBy(goal);
         if (rally != goal) raw = MapScan(s.state).stepToward(unit, rally, reserve: 0);
       }
@@ -581,8 +581,8 @@ class MilitaryModule {
     ];
   }
 
-  bool get _towerCapture => plan.next && AiExperiment.on('towerCapture');
-  bool get _staging => plan.next && AiExperiment.on('staging');
+  bool get _towerCapture => plan.advanced && AiExperiment.on('towerCapture');
+  bool get _staging => plan.advanced && AiExperiment.on('staging');
 
   static bool _shoots(Building b) =>
       b.type == BuildingType.defensiveTower || b.type == BuildingType.flakTower || b.type == BuildingType.fortress;

@@ -140,6 +140,7 @@ void main(List<String> args) {
     var planes = 0, ships = 0, paras = 0;
     final watch = Stopwatch();
     var turn = 0;
+    var lastRelations = <String, String>{};
     for (; turn < turns; turn++) {
       var s = c.read(gameStateProvider);
       if (s.isGameOver) break;
@@ -159,6 +160,24 @@ void main(List<String> args) {
       watch.stop();
       roundMs.add(watch.elapsedMicroseconds / 1000);
       s = c.read(gameStateProvider);
+      // With a census: every change of war and peace, and the offers of peace.
+      if (censusEvery > 0) {
+        String cities(String id) =>
+            '${id.replaceFirst('ai_player_', '#')}:${s.buildings.where((b) => b.ownerID == id && b.type == BuildingType.cityCenter).length}c/'
+            '${s.units.where((u) => u.ownerID == id && u.isCombatUnit && u.type != UnitType.commander).fold(0.0, (a, u) => a + AiView.strengthOf(u)).toStringAsFixed(0)}s';
+        for (final p in s.diplomacy.proposals) {
+          if (p.kind == ProposalKind.peace && p.turn == s.turn - 1) {
+            print('    r${s.turn} peace offer ${p.from.replaceFirst('ai_player_', '#')} -> ${p.to.replaceFirst('ai_player_', '#')} (${ids.map(cities).join(' ')})');
+          }
+        }
+        final now = {for (final e in s.diplomacy.relations.entries) e.key: e.value.status.name};
+        for (final e in now.entries) {
+          if (lastRelations[e.key] != null && lastRelations[e.key] != e.value) {
+            print('    r${s.turn} ${e.key.replaceAll('ai_player_', '#')} ${lastRelations[e.key]} -> ${e.value} (${ids.map(cities).join(' ')})');
+          }
+        }
+        lastRelations = now;
+      }
       if (censusEvery > 0 && (turn + 1) % censusEvery == 0) {
         final phases = notifier.aiPhases;
         final doctrines = notifier.aiDoctrines;

@@ -245,8 +245,13 @@ void main() {
             .length;
       }
 
-      expect(moved(AiDifficulty.mediumEnhanced), greaterThan(10));
-      expect(moved(AiDifficulty.mediumNext), lessThanOrEqualTo(NavalRules.capacity(UnitType.scoutBoat).clamp(1, 4)));
+      AiExperiment.off.add('draftFew');
+      try {
+        expect(moved(AiDifficulty.mediumEnhanced), greaterThan(10));
+      } finally {
+        AiExperiment.off.remove('draftFew');
+      }
+      expect(moved(AiDifficulty.mediumEnhanced), lessThanOrEqualTo(NavalRules.capacity(UnitType.scoutBoat).clamp(1, 4)));
     });
 
     test('with a way by land there is no landing', () {

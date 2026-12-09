@@ -158,7 +158,7 @@ class AiPlan {
     final probe = v.army.firstOrNull;
     final campaign = profile.advanced && AiExperiment.on('campaign') && targetOwnerEarly != null
         ? campaignTargetOf(v, targetOwnerEarly,
-            keep: profile.next && AiExperiment.on('stickyCampaign') ? mem.lastCampaign : null)
+            keep: profile.advanced && AiExperiment.on('stickyCampaign') ? mem.lastCampaign : null)
         : null;
     // Next logic: the city chosen stays the goal while it is still the rival's
     // and no other one is clearly better. The cost of each city is measured
@@ -211,7 +211,7 @@ class AiPlan {
     // Next logic: at peace the army stays small, and a neighbour that armed
     // meanwhile broke the pact and walked over it. The army does not fall far
     // behind the largest one seen of a player that is not an ally.
-    if (wantsArmy && profile.next && AiExperiment.on('matchArmy')) {
+    if (wantsArmy && profile.advanced && AiExperiment.on('matchArmy')) {
       final floor = (matchShare * _largestRivalArmy(v, mem, turn)).round();
       if (armyTarget < floor) armyTarget = floor.clamp(0, armyCap);
     }
@@ -249,7 +249,7 @@ class AiPlan {
     // army that left the view made an attack look safe, the next sight of it
     // called the attack off, and a far campaign turned back again and again.
     double? knownDefence;
-    if (profile.next && AiExperiment.on('remember') && targetOwner != null) {
+    if (profile.advanced && AiExperiment.on('remember') && targetOwner != null) {
       final seen = v.defenceOf(targetOwner, towers: false);
       final last = mem.seenDefence[targetOwner];
       final remembered = last == null ? 0.0 : last.$2 * pow(rememberFade, turn - last.$1);
@@ -274,7 +274,7 @@ class AiPlan {
     // hold the threat with the usual margin and still match what defends the
     // campaign city, it goes on the attack: the force allocation keeps the
     // defenders at the threat and sends the rest on the campaign.
-    final fieldWar = profile.next &&
+    final fieldWar = profile.advanced &&
         AiExperiment.on('fieldWar') &&
         cities > 0 &&
         threats.isNotEmpty &&
@@ -344,7 +344,7 @@ class AiPlan {
       doctrines: profile.doctrines,
       wantsExpansion: wantsExpansion,
       breachId: breach?.id,
-      doorstep: !(profile.next && AiExperiment.on('settleInWar')) || atDoorstep,
+      doorstep: !(profile.advanced && AiExperiment.on('settleInWar')) || atDoorstep,
       advanced: profile.advanced,
       next: profile.next,
       attackReady: attackReady,
@@ -361,7 +361,7 @@ class AiPlan {
   /// enemy's army near the target used to turn a far campaign back for the
   /// minimum length of a phase, again and again, so it never arrived.
   static bool _keepAttacking(AiMemory mem, AiProfile profile, bool attackReady) {
-    if (!profile.next || !AiExperiment.on('stickyAttack')) return false;
+    if (!profile.advanced || !AiExperiment.on('stickyAttack')) return false;
     if (attackReady || mem.lastPhase != AiPhase.attack.name) {
       mem.attackNotReady = 0;
       return false;
