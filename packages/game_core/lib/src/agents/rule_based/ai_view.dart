@@ -12,6 +12,7 @@ import '../../models/resource/resource.dart';
 import '../../models/units/unit.dart';
 import '../../rules/path_finder.dart';
 import '../../rules/research_rules.dart';
+import '../../rules/tile_area.dart';
 
 /// A read-only snapshot of the game from one player's point of view.
 ///
@@ -692,10 +693,8 @@ class AiView {
     // at up to 40000 tiles first).
     if (sx != tx || sy != ty) {
       if (!enterable(tx, ty)) return null;
-      final area = _areaAround(tx, ty, enterable, key);
-      if (area != null &&
-          !const [(1, 0), (-1, 0), (0, 1), (0, -1)]
-              .any((d) => area.contains(key(sx + d.$1, sy + d.$2)))) {
+      final area = TileArea.flood(tx, ty, enterable, 3000);
+      if (area != null && !area.touches(sx, sy)) {
         return null;
       }
     }
@@ -736,24 +735,6 @@ class AiView {
       cur = from[cur]!;
     }
     return breach;
-  }
-
-  /// The tile ([x], [y]) and every tile passing [enterable] that is joined to
-  /// it through such tiles, as keys; null if there are more than 3000.
-  static Set<int>? _areaAround(
-      int x, int y, bool Function(int, int) enterable, int Function(int, int) key) {
-    final area = <int>{key(x, y)};
-    final queue = <(int, int)>[(x, y)];
-    for (var i = 0; i < queue.length; i++) {
-      final (px, py) = queue[i];
-      for (final d in const [(1, 0), (-1, 0), (0, 1), (0, -1)]) {
-        final nx = px + d.$1, ny = py + d.$2;
-        if (!enterable(nx, ny) || !area.add(key(nx, ny))) continue;
-        if (area.length > 3000) return null;
-        queue.add((nx, ny));
-      }
-    }
-    return area;
   }
 
   /// Fighters a siege needs when the army works at [near] (the wall to break,
@@ -971,26 +952,64 @@ class AiView {
 /// same answer as checking all of them).
 class _NearGrid {
   final int _size;
-  final Map<int, List<Position>> _cells = {};
 
-  _NearGrid(List<Position> positions, int size) : _size = size < 1 ? 1 : size {
+  /// The cells of the box around all positions, row by row, when it is small
+  /// enough; otherwise [_far] holds the cells by key.
+  final List<List<Position>?>? _box;
+  final Map<int, List<Position>>? _far;
+  final int _x0, _y0, _width, _height;
+
+  factory _NearGrid(List<Position> positions, int size) {
+    final s = size < 1 ? 1 : size;
+    if (positions.isEmpty) return _NearGrid._(s, null, null, 0, 0, 0, 0);
+    var x0 = _ofSize(positions.first.x, s), x1 = x0;
+    var y0 = _ofSize(positions.first.y, s), y1 = y0;
     for (final p in positions) {
-      (_cells[_cell(_of(p.x), _of(p.y))] ??= []).add(p);
+      final cx = _ofSize(p.x, s), cy = _ofSize(p.y, s);
+      if (cx < x0) x0 = cx;
+      if (cx > x1) x1 = cx;
+      if (cy < y0) y0 = cy;
+      if (cy > y1) y1 = cy;
     }
+    final width = x1 - x0 + 1, height = y1 - y0 + 1;
+    if (width * height > 4096 + 4 * positions.length) {
+      final far = <int, List<Position>>{};
+      for (final p in positions) {
+        (far[_cell(_ofSize(p.x, s), _ofSize(p.y, s))] ??= []).add(p);
+      }
+      return _NearGrid._(s, null, far, 0, 0, 0, 0);
+    }
+    final box = List<List<Position>?>.filled(width * height, null);
+    for (final p in positions) {
+      (box[(_ofSize(p.x, s) - x0) * height + (_ofSize(p.y, s) - y0)] ??= []).add(p);
+    }
+    return _NearGrid._(s, box, null, x0, y0, width, height);
   }
 
-  int _of(int v) => v >= 0 ? v ~/ _size : -((-v - 1) ~/ _size) - 1;
+  _NearGrid._(this._size, this._box, this._far, this._x0, this._y0, this._width, this._height);
+
+  static int _ofSize(int v, int size) => v >= 0 ? v ~/ size : -((-v - 1) ~/ size) - 1;
+  int _of(int v) => _ofSize(v, _size);
   static int _cell(int cx, int cy) => (cx + 1048576) * 4194304 + (cy + 1048576);
 
   /// Whether a position lies within [radius] of [p] (positions keyed in
   /// [except] do not count).
   bool anyWithin(Position p, int radius, {Set<int>? except}) {
     if (radius < 0) return false;
-    final x0 = _of(p.x - radius), x1 = _of(p.x + radius);
-    final y0 = _of(p.y - radius), y1 = _of(p.y + radius);
+    var x0 = _of(p.x - radius), x1 = _of(p.x + radius);
+    var y0 = _of(p.y - radius), y1 = _of(p.y + radius);
+    final box = _box;
+    if (box != null) {
+      if (x0 < _x0) x0 = _x0;
+      if (x1 >= _x0 + _width) x1 = _x0 + _width - 1;
+      if (y0 < _y0) y0 = _y0;
+      if (y1 >= _y0 + _height) y1 = _y0 + _height - 1;
+    } else if (_far == null) {
+      return false;
+    }
     for (var cx = x0; cx <= x1; cx++) {
       for (var cy = y0; cy <= y1; cy++) {
-        final list = _cells[_cell(cx, cy)];
+        final list = box != null ? box[(cx - _x0) * _height + (cy - _y0)] : _far![_cell(cx, cy)];
         if (list == null) continue;
         for (final e in list) {
           if ((e.x - p.x).abs() + (e.y - p.y).abs() <= radius &&
