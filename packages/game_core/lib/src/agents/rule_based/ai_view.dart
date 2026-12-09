@@ -172,15 +172,17 @@ class AiView {
     return parts[key] = part;
   }
 
-  /// The entries of [items] that pass [test], in order, read-only (a plain
-  /// loop: an iterator chain cost more than the tests).
+  /// The entries of [items] that pass [test], in order, to be read only (a
+  /// plain loop: an iterator chain cost more than the tests). Not copied into
+  /// an unmodifiable list: that copy checked the type of every entry and cost
+  /// a good part of the filtering; no part is ever changed.
   static List<T> _filtered<T>(List<T> items, bool Function(T) test) {
     final out = <T>[];
     for (var i = 0; i < items.length; i++) {
       final e = items[i];
       if (test(e)) out.add(e);
     }
-    return List<T>.unmodifiable(out);
+    return out;
   }
 
   /// The list each part (by kind of entry and key) was last filtered from,
@@ -221,13 +223,12 @@ class AiView {
         at = j;
       }
       if (at < 0) return null;
-      (out ??= List<T>.of(part as List<T>))[at] = items[i];
+      (out ??= (part as List<T>).sublist(0))[at] = items[i];
       (places ??= []).add(at);
     }
     if (out == null) return part as List<T>;
-    final next = List<T>.unmodifiable(out);
-    ListChanges.replaced(next, part, places!);
-    return next;
+    ListChanges.replaced(out, part, places!);
+    return out;
   }
 
   /// How far the AI sees around its own buildings and units.
@@ -1049,7 +1050,7 @@ class AiView {
   /// my workers stand only (see [_threatsNear]): while those are the same (my
   /// fighters move, nothing else changes) the last answer is still right.
   List<Unit> _sharedThreats(int radius) {
-    if (radius > _sight) return List.unmodifiable(_threatsNear(radius));
+    if (radius > _sight) return _threatsNear(radius);
     final key = (me, radius);
     final last = _lastThreats[key];
     if (last != null &&
@@ -1067,7 +1068,7 @@ class AiView {
         return kept;
       }
     }
-    final threats = List<Unit>.unmodifiable(_threatsNear(radius));
+    final threats = _threatsNear(radius); // a fresh list, only read
     _lastThreats[key] = (enemyUnits, myBuildings, _myWorkers, threats);
     return threats;
   }
@@ -1099,9 +1100,7 @@ class AiView {
     }
     // Nothing replaced: the same entries.
     if (olds.isEmpty) return threats;
-    return List<Unit>.unmodifiable([
-      for (final t in threats) _replacedBy(t, olds, news),
-    ]);
+    return [for (final t in threats) _replacedBy(t, olds, news)];
   }
 
   /// [t], or what replaced it.

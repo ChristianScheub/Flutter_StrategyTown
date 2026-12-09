@@ -182,7 +182,7 @@ class CombatRules {
               ? _damageWall(state, unit, building)
               : captureBuilding(state, building, playerId);
     }
-    final spent = List<Unit>.of(next.units);
+    final spent = next.units.sublist(0); // a copy (sublist copies in one go)
     final replaced = GameState.placesOf(next.units, unit.id);
     for (final i in replaced) {
       spent[i] = spent[i].copyWith(actionsLeft: 0);

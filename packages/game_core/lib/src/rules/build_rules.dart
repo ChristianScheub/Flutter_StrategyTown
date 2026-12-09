@@ -278,7 +278,7 @@ class BuildRules {
   /// [buildings] with each building of id [id] replaced by [change] of it,
   /// noted as such (see [ListChanges]).
   static List<Building> _replaced(List<Building> buildings, String id, Building Function(Building) change) {
-    final out = List<Building>.of(buildings);
+    final out = buildings.sublist(0); // a copy (sublist copies in one go)
     final places = <int>[];
     for (var i = 0; i < out.length; i++) {
       if (out[i].id == id) {

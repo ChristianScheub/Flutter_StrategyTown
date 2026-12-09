@@ -1,6 +1,5 @@
 import '../models/game/game_state.dart';
 import '../models/list_changes.dart';
-import '../models/units/unit.dart';
 import '../models/units/unit_abilities.dart';
 import 'action_result.dart';
 import 'rule_helpers.dart';
@@ -34,7 +33,7 @@ class HarvestRules {
     ));
     final cost = harvester.getHarvestActionCost(type);
     // Every unit of that id, found by the id index, and the change noted.
-    final units = List<Unit>.of(state.units);
+    final units = state.units.sublist(0); // a copy (sublist copies in one go)
     final places = GameState.placesOf(state.units, unit.id);
     for (final i in places) {
       final u = units[i];

@@ -447,7 +447,15 @@ class MilitaryModule {
     final air = unit.spec.hitsAir;
     final last = air ? _hittableAir : _hittableGround;
     if (last != null && identical(last.$1, threats)) return last.$2;
-    final out = threats.where((e) => CombatSystem.canHit(unit, e)).toList();
+    // Mostly every threat can be hit: then the threats themselves (read only).
+    var all = true;
+    for (var i = 0; i < threats.length; i++) {
+      if (!CombatSystem.canHit(unit, threats[i])) {
+        all = false;
+        break;
+      }
+    }
+    final out = all ? threats : threats.where((e) => CombatSystem.canHit(unit, e)).toList();
     if (air) {
       _hittableAir = (threats, out);
     } else {
