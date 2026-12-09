@@ -177,6 +177,10 @@ void main(List<String> args) {
             print('      plan: threats ${th.length} (${ts.toStringAsFixed(0)}) army ${v.armyStrength.toStringAsFixed(0)} '
                 'target ${t?.replaceFirst('ai_player_', '#')} defence ${t == null ? '-' : v.defenceOf(t).toStringAsFixed(0)} '
                 'ready ${plan.attackReady} campaign ${plan.campaignTarget} armyTarget ${plan.armyTarget} doorstep ${plan.doorstep}');
+            final towers = [for (final b in s.buildings) if (b.ownerID == id && b.type == BuildingType.defensiveTower) b.level]..sort();
+            final walls = s.buildings.where((b) => b.ownerID == id && b.type == BuildingType.wall).length;
+            print('      towers ${towers.length} levels ${towers.isEmpty ? '-' : '${towers.first}..${towers[towers.length ~/ 2]}..${towers.last}'} walls $walls '
+                'food ${s.getPlayerResources(id).getAmount(ResourceType.food)}');
           }
         }
       }
