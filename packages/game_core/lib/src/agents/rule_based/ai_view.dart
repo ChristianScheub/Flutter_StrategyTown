@@ -7,11 +7,13 @@ import '../../models/buildings/wall.dart';
 import '../../models/game/diplomacy.dart';
 import '../../rules/diplomacy_rules.dart';
 import '../../models/game/game_state.dart';
+import '../../models/game/player_manager.dart';
 import '../../models/map/position.dart';
 import '../../models/resource/resource.dart';
 import '../../models/units/unit.dart';
 import '../../rules/path_finder.dart';
 import '../../rules/research_rules.dart';
+import '../../rules/tile_area.dart';
 
 /// A read-only snapshot of the game from one player's point of view.
 ///
@@ -29,43 +31,80 @@ class AiView {
 
   final bool planning;
 
-  late final Set<String> opponents = {
-    for (final id in state.playerManager.playerIds)
-      if (id != me &&
-          (planning
-              ? !const {DiplomaticStatus.alliance, DiplomaticStatus.pact}
-                  .contains(state.diplomacy.status(me, id))
-              : DiplomacyRules.atWar(state, me, id)))
-        id,
-    // Owners that are not in the player list but own things (scenarios).
-    for (final id in {
-      ..._owners(state.units, (Unit u) => u.ownerID),
-      ..._owners(state.buildings, (Building b) => b.ownerID),
-    })
-      if (id != me &&
-          !state.playerManager.hasPlayer(id) &&
-          (planning ? true : DiplomacyRules.atWar(state, me, id)))
-        id,
-  };
+  late final Set<String> opponents = _opponents();
+
+  Set<String> _opponents() {
+    final unitOwners = _owners(state.units, (Unit u) => u.ownerID);
+    final buildingOwners = _owners(state.buildings, (Building b) => b.ownerID);
+    final last = _lastOpponents;
+    if (last != null &&
+        last.me == me &&
+        last.planning == planning &&
+        identical(last.diplomacy, state.diplomacy) &&
+        identical(last.unitOwners, unitOwners) &&
+        identical(last.buildingOwners, buildingOwners) &&
+        last.players.sameRoster(state.playerManager)) {
+      return last.opponents;
+    }
+    final found = {
+      for (final id in state.playerManager.playerIds)
+        if (id != me &&
+            (planning
+                ? !const {DiplomaticStatus.alliance, DiplomaticStatus.pact}
+                    .contains(state.diplomacy.status(me, id))
+                : DiplomacyRules.atWar(state, me, id)))
+          id,
+      // Owners that are not in the player list but own things (scenarios).
+      for (final id in {...unitOwners, ...buildingOwners})
+        if (id != me &&
+            !state.playerManager.hasPlayer(id) &&
+            (planning ? true : DiplomacyRules.atWar(state, me, id)))
+          id,
+    };
+    _lastOpponents = (
+      me: me,
+      planning: planning,
+      diplomacy: state.diplomacy,
+      unitOwners: unitOwners,
+      buildingOwners: buildingOwners,
+      players: state.playerManager,
+      opponents: found,
+      key: 'enemy\n${found.join('\n')}',
+    );
+    return found;
+  }
+
+  /// The opponents last worked out, with everything they depend on (the
+  /// views of one turn mostly ask the same again).
+  static ({
+    String me,
+    bool planning,
+    Diplomacy diplomacy,
+    List<String> unitOwners,
+    List<String> buildingOwners,
+    PlayerManager players,
+    Set<String> opponents,
+    String key,
+  })? _lastOpponents;
 
   /// The distinct owners in a list of units or buildings, in order of first
   /// appearance. A state's lists are never changed, so this is worked out once
   /// per list instead of once per view.
   static final Expando<List<String>> _ownersOf = Expando();
 
-  static List<String> _owners<T>(List<T> items, String Function(T) owner) {
+  static List<String> _owners<T>(List<T> items, String Function(T) owner, [String kind = '']) {
     final known = _ownersOf[items];
     if (known != null) return known;
-    final last = _lastOwners[T];
+    final last = _lastOwners[(T, kind)];
     final owners = (last != null && _sameOwners(last.$1 as List<T>, items, owner))
         ? last.$2
         : {for (final i in items) owner(i)}.toList();
-    _lastOwners[T] = (items, owners);
+    _lastOwners[(T, kind)] = (items, owners);
     return _ownersOf[items] = owners;
   }
 
   /// The list the owners of each kind of entry were last worked out for.
-  static final Map<Type, (List<Object?>, List<String>)> _lastOwners = {};
+  static final Map<(Type, String), (List<Object?>, List<String>)> _lastOwners = {};
 
   /// Whether [now] has the owners of [before] in the same order: true when it
   /// only replaces a few entries by entries of the same owner (a command
@@ -91,7 +130,9 @@ class AiView {
   late final List<Building> enemyBuildings =
       _part(state.buildings, _enemyKey, (Building b) => opponents.contains(b.ownerID));
 
-  late final String _enemyKey = 'enemy\n${opponents.join('\n')}';
+  late final String _enemyKey = identical(_lastOpponents?.opponents, opponents)
+      ? _lastOpponents!.key
+      : 'enemy\n${opponents.join('\n')}';
 
   /// Parts of a list (mine, the enemy's, ...) by a key that names what they
   /// hold. A state's lists are never changed, and the views of one state (or
@@ -377,8 +418,8 @@ class AiView {
 
   /// Ids of all other players that own anything.
   List<String> get enemyOwners => {
-        ...enemyBuildings.map((b) => b.ownerID),
-        ...enemyUnits.map((u) => u.ownerID),
+        ..._owners(enemyBuildings, (Building b) => b.ownerID, 'enemy'),
+        ..._owners(enemyUnits, (Unit u) => u.ownerID, 'enemy'),
       }.toList();
 
   /// Distance from [p] to the nearest of my buildings or units.
@@ -409,7 +450,12 @@ class AiView {
 
   /// How safe one of my cities is: distance to the nearest enemy city,
   /// barracks or visible fighter, plus a bonus for towers next to it.
-  double citySafety(Building city) {
+  double citySafety(Building city) => _safety[city] ??= _citySafety(city);
+
+  /// The safety of each city asked for (a view of one state).
+  final Map<Building, double> _safety = Map.identity();
+
+  double _citySafety(Building city) {
     var d = 40.0;
     for (final b in enemyBuildings) {
       if (b.type == BuildingType.cityCenter || b.type == BuildingType.barracks) {
@@ -426,7 +472,9 @@ class AiView {
 
   /// The city closest to the enemy (where barracks and towers belong), or null
   /// if there is no enemy.
-  Building? get frontCity {
+  late final Building? frontCity = _frontCity();
+
+  Building? _frontCity() {
     if (enemyBuildings.isEmpty || myCities.isEmpty) return null;
     // A city inside enemy tower reach cannot be a front base: whatever appears
     // there is shot at once.
@@ -619,12 +667,19 @@ class AiView {
 
   /// Enemy towers the AI knows about: those in sight, plus the ones around an
   /// enemy city (cities are always known, and towers do not move).
-  late final List<Building> knownEnemyTowers = enemyBuildings
-      .where((b) => b.type == BuildingType.defensiveTower)
-      .where((t) =>
-          visibleEnemyTowers.contains(t) ||
-          enemyCities.any((c) => c.position.manhattanDistance(t.position) <= 14))
-      .toList();
+  late final List<Building> knownEnemyTowers = _knownEnemyTowers();
+
+  List<Building> _knownEnemyTowers() {
+    final cities = _part(enemyBuildings, 'cities', _isCity);
+    return enemyBuildings
+        .where((b) => b.type == BuildingType.defensiveTower)
+        .where((t) =>
+            // Near a city, or in sight (the same as being in [visibleEnemyTowers],
+            // without filtering every enemy building for it).
+            cities.any((c) => c.position.manhattanDistance(t.position) <= 14) ||
+            visible(t.position))
+        .toList();
+  }
 
   /// Tower reach (a tower shoots this far, once per round).
   static const int towerRange = 5;
@@ -685,10 +740,8 @@ class AiView {
     // at up to 40000 tiles first).
     if (sx != tx || sy != ty) {
       if (!enterable(tx, ty)) return null;
-      final area = _areaAround(tx, ty, enterable, key);
-      if (area != null &&
-          !const [(1, 0), (-1, 0), (0, 1), (0, -1)]
-              .any((d) => area.contains(key(sx + d.$1, sy + d.$2)))) {
+      final area = TileArea.flood(tx, ty, enterable, 3000);
+      if (area != null && !area.touches(sx, sy)) {
         return null;
       }
     }
@@ -729,24 +782,6 @@ class AiView {
       cur = from[cur]!;
     }
     return breach;
-  }
-
-  /// The tile ([x], [y]) and every tile passing [enterable] that is joined to
-  /// it through such tiles, as keys; null if there are more than 3000.
-  static Set<int>? _areaAround(
-      int x, int y, bool Function(int, int) enterable, int Function(int, int) key) {
-    final area = <int>{key(x, y)};
-    final queue = <(int, int)>[(x, y)];
-    for (var i = 0; i < queue.length; i++) {
-      final (px, py) = queue[i];
-      for (final d in const [(1, 0), (-1, 0), (0, 1), (0, -1)]) {
-        final nx = px + d.$1, ny = py + d.$2;
-        if (!enterable(nx, ny) || !area.add(key(nx, ny))) continue;
-        if (area.length > 3000) return null;
-        queue.add((nx, ny));
-      }
-    }
-    return area;
   }
 
   /// Fighters a siege needs when the army works at [near] (the wall to break,
@@ -964,26 +999,64 @@ class AiView {
 /// same answer as checking all of them).
 class _NearGrid {
   final int _size;
-  final Map<int, List<Position>> _cells = {};
 
-  _NearGrid(List<Position> positions, int size) : _size = size < 1 ? 1 : size {
+  /// The cells of the box around all positions, row by row, when it is small
+  /// enough; otherwise [_far] holds the cells by key.
+  final List<List<Position>?>? _box;
+  final Map<int, List<Position>>? _far;
+  final int _x0, _y0, _width, _height;
+
+  factory _NearGrid(List<Position> positions, int size) {
+    final s = size < 1 ? 1 : size;
+    if (positions.isEmpty) return _NearGrid._(s, null, null, 0, 0, 0, 0);
+    var x0 = _ofSize(positions.first.x, s), x1 = x0;
+    var y0 = _ofSize(positions.first.y, s), y1 = y0;
     for (final p in positions) {
-      (_cells[_cell(_of(p.x), _of(p.y))] ??= []).add(p);
+      final cx = _ofSize(p.x, s), cy = _ofSize(p.y, s);
+      if (cx < x0) x0 = cx;
+      if (cx > x1) x1 = cx;
+      if (cy < y0) y0 = cy;
+      if (cy > y1) y1 = cy;
     }
+    final width = x1 - x0 + 1, height = y1 - y0 + 1;
+    if (width * height > 4096 + 4 * positions.length) {
+      final far = <int, List<Position>>{};
+      for (final p in positions) {
+        (far[_cell(_ofSize(p.x, s), _ofSize(p.y, s))] ??= []).add(p);
+      }
+      return _NearGrid._(s, null, far, 0, 0, 0, 0);
+    }
+    final box = List<List<Position>?>.filled(width * height, null);
+    for (final p in positions) {
+      (box[(_ofSize(p.x, s) - x0) * height + (_ofSize(p.y, s) - y0)] ??= []).add(p);
+    }
+    return _NearGrid._(s, box, null, x0, y0, width, height);
   }
 
-  int _of(int v) => v >= 0 ? v ~/ _size : -((-v - 1) ~/ _size) - 1;
+  _NearGrid._(this._size, this._box, this._far, this._x0, this._y0, this._width, this._height);
+
+  static int _ofSize(int v, int size) => v >= 0 ? v ~/ size : -((-v - 1) ~/ size) - 1;
+  int _of(int v) => _ofSize(v, _size);
   static int _cell(int cx, int cy) => (cx + 1048576) * 4194304 + (cy + 1048576);
 
   /// Whether a position lies within [radius] of [p] (positions keyed in
   /// [except] do not count).
   bool anyWithin(Position p, int radius, {Set<int>? except}) {
     if (radius < 0) return false;
-    final x0 = _of(p.x - radius), x1 = _of(p.x + radius);
-    final y0 = _of(p.y - radius), y1 = _of(p.y + radius);
+    var x0 = _of(p.x - radius), x1 = _of(p.x + radius);
+    var y0 = _of(p.y - radius), y1 = _of(p.y + radius);
+    final box = _box;
+    if (box != null) {
+      if (x0 < _x0) x0 = _x0;
+      if (x1 >= _x0 + _width) x1 = _x0 + _width - 1;
+      if (y0 < _y0) y0 = _y0;
+      if (y1 >= _y0 + _height) y1 = _y0 + _height - 1;
+    } else if (_far == null) {
+      return false;
+    }
     for (var cx = x0; cx <= x1; cx++) {
       for (var cy = y0; cy <= y1; cy++) {
-        final list = _cells[_cell(cx, cy)];
+        final list = box != null ? box[(cx - _x0) * _height + (cy - _y0)] : _far![_cell(cx, cy)];
         if (list == null) continue;
         for (final e in list) {
           if ((e.x - p.x).abs() + (e.y - p.y).abs() <= radius &&

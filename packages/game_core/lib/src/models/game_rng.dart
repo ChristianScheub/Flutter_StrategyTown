@@ -1,3 +1,4 @@
+import 'dart:typed_data';
 import 'dart:math';
 
 /// Central source of randomness for the game.
@@ -61,16 +62,18 @@ class GameRng {
   /// Creates a UUID-v4-shaped ID from the game's random source.
   static String nextId() {
     _idCalls++;
-    final b = List<int>.generate(16, (_) => _idRandom.nextInt(256));
-    b[6] = (b[6] & 0x0f) | 0x40;
-    b[8] = (b[8] & 0x3f) | 0x80;
-    // Two lowercase hex digits per byte, a dash after bytes 4, 6, 8 and 10.
+    final rng = _idRandom;
     final out = _idChars;
     var at = 0;
+    // Two lowercase hex digits per byte, a dash after bytes 4, 6, 8 and 10;
+    // bytes 6 and 8 carry the version and variant bits.
     for (var i = 0; i < 16; i++) {
+      var b = rng.nextInt(256);
+      if (i == 6) b = (b & 0x0f) | 0x40;
+      if (i == 8) b = (b & 0x3f) | 0x80;
       if (i == 4 || i == 6 || i == 8 || i == 10) out[at++] = 0x2d;
-      out[at++] = _hexDigits[b[i] >> 4];
-      out[at++] = _hexDigits[b[i] & 0x0f];
+      out[at++] = _hexDigits[b >> 4];
+      out[at++] = _hexDigits[b & 0x0f];
     }
     return String.fromCharCodes(out);
   }
@@ -80,5 +83,5 @@ class GameRng {
     0x38, 0x39, 0x61, 0x62, 0x63, 0x64, 0x65, 0x66,
   ];
 
-  static final List<int> _idChars = List<int>.filled(36, 0);
+  static final Uint8List _idChars = Uint8List(36);
 }

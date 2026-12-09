@@ -10,6 +10,7 @@ import '../models/map/position.dart';
 import '../models/map/tile.dart';
 import '../models/units/unit.dart';
 import 'diplomacy_rules.dart';
+import 'tile_area.dart';
 
 /// Where a unit can walk. A unit moves one tile at a time (up, down, left or
 /// right) and every step costs one action point.
@@ -159,7 +160,7 @@ class PathFinder {
     // A walled-in target this turn already proved shut off from here.
     if (memoize) {
       final shut = ctx.enclosures[shutKey]?.$2;
-      if (shut != null && !_touches(shut, unit.position.x, unit.position.y)) return null;
+      if (shut != null && !shut.touches(unit.position.x, unit.position.y)) return null;
     }
     int h(int x, int y) => (x - tx).abs() + (y - ty).abs();
     final open = _KeyHeap();
@@ -264,7 +265,7 @@ class PathFinder {
         known = ctx.enclosures[shutKey] = (limit, _enclosure(ctx, tx, ty, limit));
       }
       final shut = known.$2;
-      if (shut != null && !_touches(shut, unit.position.x, unit.position.y)) return null;
+      if (shut != null && !shut.touches(unit.position.x, unit.position.y)) return null;
     }
     search(maxNodes);
     if (found != null) return found;
@@ -283,29 +284,8 @@ class PathFinder {
   /// [limit]. A route ends at the target and only passes freely
   /// enterable tiles, so a route exists exactly when the start lies next to
   /// one of these tiles: with a start that does not, every search fails.
-  static Set<int>? _enclosure(_Context ctx, int tx, int ty, int limit) {
-    final area = <int>{_key(tx, ty)};
-    final queue = Queue<(int, int)>()..add((tx, ty));
-    while (queue.isNotEmpty) {
-      final (x, y) = queue.removeFirst();
-      for (final d in _dirs) {
-        final nx = x + d.$1, ny = y + d.$2;
-        final nk = _key(nx, ny);
-        if (area.contains(nk) || ctx.enterAt(nx, ny) != _Enter.yes) continue;
-        area.add(nk);
-        if (area.length > limit) return null;
-        queue.add((nx, ny));
-      }
-    }
-    return area;
-  }
-
-  static bool _touches(Set<int> area, int x, int y) {
-    for (final d in _dirs) {
-      if (area.contains(_key(x + d.$1, y + d.$2))) return true;
-    }
-    return false;
-  }
+  static TileArea? _enclosure(_Context ctx, int tx, int ty, int limit) =>
+      TileArea.flood(tx, ty, (x, y) => ctx.enterAt(x, y) == _Enter.yes, limit);
 }
 
 enum _Enter { yes, goalOnly, no }
@@ -392,7 +372,7 @@ class _Context {
   /// Enclosures of targets by target and kind of unit, with the size limit
   /// they were looked at with (only while [PathFinder.memoize]); see
   /// [PathFinder._enclosure].
-  Map<(int, int), (int, Set<int>?)> enclosures = {};
+  Map<(int, int), (int, TileArea?)> enclosures = {};
 
   _Context(this.state, Unit unit, [_Context? previous]) : _unit = unit {
     this.unit = unit;

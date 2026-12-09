@@ -52,7 +52,7 @@ class Resource extends Equatable {
   @override
   String toString() => '$type: $amount';
 
-  String get name => type.toString().split('.').last;
+  String get name => type.name;
 
   String get displayName => '${name[0].toUpperCase()}${name.substring(1)}';
 

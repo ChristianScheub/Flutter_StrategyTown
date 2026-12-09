@@ -478,10 +478,12 @@ class MilitaryModule {
     Position? bestTarget;
     var bestScore = -1e9;
     final tac = _tac;
+    final hitsAir = unit.spec.hitsAir;
+    final ux = unit.position.x, uy = unit.position.y;
     for (final e in enemyUnits) {
-      if (!CombatSystem.canHit(unit, e)) continue; // e.g. aircraft
-      final d = unit.position.manhattanDistance(e.position);
+      final d = (ux - e.position.x).abs() + (uy - e.position.y).abs();
       if (d > reach) continue;
+      if (!hitsAir && e.isAir) continue; // e.g. aircraft (see CombatSystem.canHit)
       var score = tac != null
           ? tac.attackValue(unit, e)
           : 10.0 - (e.combatCapability?.currentHealth ?? 0) / 10;

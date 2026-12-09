@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:game_core/game_core.dart';
 import 'package:riverpod/riverpod.dart';
 import 'package:test/test.dart';
@@ -43,6 +45,29 @@ void main() {
       expect(r.checked, r.rounds);
       expect(GameRecorder.checksum(r.state), GameRecorder.checksum(finalState));
     }, timeout: const Timeout(Duration(minutes: 3)));
+
+    test('the checksum is the hash of the state as JSON text', () {
+      int byText(GameState state) {
+        final json = state.toJson()
+          ..remove('map')
+          ..remove('cameraPosition')
+          ..remove('currentPlayerId');
+        var h = 0x811c9dc5;
+        for (final unit in jsonEncode(json).codeUnits) {
+          h = ((h ^ unit) * 0x01000193) & 0xffffffff;
+        }
+        return h;
+      }
+
+      final (_, state) = record(seed: 6, players: 2, turns: 20);
+      expect(GameRecorder.checksum(state), byText(state));
+      // Text with characters that JSON escapes or that are not ASCII.
+      final odd = state.copyWith(cargo: {
+        'bo"at\\\n\u0001': ['ä', 'x\ty', '\u{1F600}'],
+      });
+      expect(GameRecorder.checksum(odd), byText(odd));
+      expect(GameRecorder.checksum(odd), isNot(GameRecorder.checksum(state)));
+    });
 
     test('it holds the commands of every player and the level notes', () {
       final (recorder, _) = record(seed: 4, players: 2, turns: 30, levels: [AiDifficulty.veryEasy, AiDifficulty.easy]);

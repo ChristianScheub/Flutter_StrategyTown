@@ -333,7 +333,7 @@ abstract class Building extends Equatable {
     }
   }
 
-  String get name => type.toString().split('.').last;
+  String get name => type.name;
 
   String get displayName {
     final rawName = name;
@@ -408,7 +408,7 @@ abstract class Building extends Equatable {
   Map<String, dynamic> toJson() {
     return {
       'id': id,
-      'type': type.toString().split('.').last,
+      'type': type.name,
       'position': position.toJson(),
       'level': level,
       'ownerID': ownerID,

@@ -99,8 +99,8 @@ class Tile extends Equatable {
   Map<String, dynamic> toJson() {
     return {
       'position': position.toJson(),
-      'type': type.toString().split('.').last,
-      'resourceType': resourceType?.toString().split('.').last,
+      'type': type.name,
+      'resourceType': resourceType?.name,
       'resourceAmount': resourceAmount,
       'hasBuilding': hasBuilding,
       'isSelected': isSelected,
@@ -113,7 +113,7 @@ class Tile extends Equatable {
     if (json['resourceType'] != null) {
       final resourceTypeString = json['resourceType'] as String;
       for (final type in ResourceType.values) {
-        if (type.toString().split('.').last == resourceTypeString) {
+        if (type.name == resourceTypeString) {
           resourceType = type;
           break;
         }
@@ -123,7 +123,7 @@ class Tile extends Equatable {
     return Tile(
       position: Position.fromJson(json['position']),
       type: TileType.values.firstWhere(
-        (type) => type.toString().split('.').last == json['type'],
+        (type) => type.name == json['type'],
       ),
       resourceType: resourceType,
       resourceAmount: json['resourceAmount'],

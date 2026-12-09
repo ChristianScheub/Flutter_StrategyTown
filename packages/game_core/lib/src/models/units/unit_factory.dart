@@ -108,7 +108,7 @@ class UnitFactory {
     // Find the proper unit type
     UnitType? unitType;
     for (final type in UnitType.values) {
-      if (type.toString().split('.').last == typeString) {
+      if (type.name == typeString) {
         unitType = type;
         break;
       }
