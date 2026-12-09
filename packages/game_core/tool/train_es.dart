@@ -74,6 +74,11 @@ Future<void> main(List<String> args) async {
     for (final e in opt('games-by-turns', '').split(',').where((e) => e.isNotEmpty))
       int.parse(e.split(':')[0]): int.parse(e.split(':')[1]),
   };
+  // Games per candidate for single generations, e.g. --games-overrides 20:10.
+  final gamesOverrides = {
+    for (final e in opt('games-overrides', '').split(',').where((e) => e.isNotEmpty))
+      int.parse(e.split(':')[0]): int.parse(e.split(':')[1]),
+  };
   int gamesFor(int roundLimit) {
     final keys = gamesByTurns.keys.toList()..sort();
     for (final k in keys) {
@@ -182,7 +187,8 @@ Future<void> main(List<String> args) async {
         ? planned >= marathonTurns
         : (marathonEvery > 0 && (gen + 1) % marathonEvery == 0) || marathonExtra.contains(gen + 1);
     final genTurns = planned ?? (marathon ? marathonTurns : (longEvery > 0 && (gen + 1) % longEvery == 0 ? longTurns : turns));
-    final gameCount = gamesByTurns.isNotEmpty ? gamesFor(genTurns) : (marathon ? 1 : gamesPer);
+    final gameCount = gamesOverrides[gen + 1] ??
+        (gamesByTurns.isNotEmpty ? gamesFor(genTurns) : (marathon ? 1 : gamesPer));
     final games = [
       for (var i = 0; i < gameCount; i++)
         _sample(gameRng, marathon && marathonPool.isNotEmpty ? marathonPool : opponents, mix, seed * 1000 + gen * 17 + i)
