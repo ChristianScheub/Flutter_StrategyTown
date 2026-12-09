@@ -224,3 +224,13 @@ was 53% (ally first; needs 60%). If counter-strike lifts it to 60% or more over 
 all simulation opponents, then: easy/veryEasy check (20+ games each), 4-player series, a second
 round of Haiku games, and a pull request. `medium` stays unchanged throughout.
 
+   Result n7 (counter-strike, with ally first and guardNear; 104 games, head to head next vs
+   enhanced): 64:40 = 62% of decided games.
+   | setting | games | next better | enhanced better | next wins / not won | enhanced wins / not won |
+   | 2 players near+medium, seeds 1-8, both seats | 32 | 17 | 15 | 2 / 1 | 1 / 2 |
+   | 3 players + erratic, seeds 1-6 rotated | 18 | 14 | 4 | 11 / 1 | 6 / 6 |
+   | 3 players + rusher | 18 | 12 | 6 | 10 / 2 | 5 / 9 |
+   | 3 players + turtle | 18 | 13 | 5 | 8 / 1 | 7 / 3 |
+   | 3 players + erraticRich | 18 | 8 | 10 | 10 / 2 | 10 / 2 |
+   Running (n8): 3 players + mediumRich, 4 players, easy and veryEasy (20 games each).
+
