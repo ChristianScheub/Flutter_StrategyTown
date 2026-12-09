@@ -125,3 +125,10 @@ rounds, 20 games each): new Medium beats Easy 20/20 and Very easy 20/20 (average
 and 120 rounds); old Medium beats Easy 18/20 (2 undecided, one with Easy ahead) and Very easy
 20/20 (124 and 117 rounds). No regression.
 
+4 players, two new vs two old Medium (seeds 1-3 near, 4 seat patterns each, 400 rounds, 12 games):
+10 undecided at round 400, new Medium the strongest player in all 10; 2 shared alliance wins at
+round 52 (seed 3, one new and one old Medium together each time). Average end state per player:
+new 13.9 cities / 270 army, old 8.4 / 245; each eliminated twice (seed 3, second seat).
+3 players new / old / mediumRich (seeds 1-4 near, rotated, 12 games): new 6 wins, mediumRich 5,
+old 0; new Medium never failed to win, old Medium failed in 6.
+
