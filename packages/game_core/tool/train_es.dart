@@ -114,6 +114,13 @@ Future<void> main(List<String> args) async {
     for (final n in opt('marathon-opponents', '').split(',').where((e) => e.isNotEmpty))
       Opponent.byName(n) ?? Opponent.easy,
   ];
+  // Own opponent pools for single generations, e.g. --marathon-pools "50=medium+mediumNext;60=erratic+turtle".
+  final generationPools = {
+    for (final e in opt('marathon-pools', '').split(';').where((e) => e.contains('=')))
+      int.parse(e.split('=')[0]): [
+        for (final n in e.split('=')[1].split('+')) Opponent.byName(n) ?? Opponent.easy,
+      ],
+  };
   final marathonRequiredName = opt('marathon-required', '');
   final marathonRequired = marathonRequiredName.isEmpty ? null : Opponent.byName(marathonRequiredName);
 
@@ -192,7 +199,8 @@ Future<void> main(List<String> args) async {
         (gamesByTurns.isNotEmpty ? gamesFor(genTurns) : (marathon ? 1 : gamesPer));
     final games = [
       for (var i = 0; i < gameCount; i++)
-        _sample(gameRng, marathon && marathonPool.isNotEmpty ? marathonPool : opponents, mix, seed * 1000 + gen * 17 + i)
+        _sample(gameRng, generationPools[gen + 1] ?? (marathon && marathonPool.isNotEmpty ? marathonPool : opponents), mix,
+            seed * 1000 + gen * 17 + i)
     ];
     // A marathon must meet the required opponent at least once: if none of its games has it,
     // it takes the place of a random opponent in a random game (all candidates play the same games).
