@@ -88,7 +88,7 @@ class RuleBasedAgent implements PlayerAgent {
         _memory.doctrine = Doctrine.values.firstWhere((d) => d.name == fixed, orElse: () => Doctrine.balanced);
       } else if (session.state.turn - _memory.doctrineTurn >= DoctrineChooser.every) {
         _memory.doctrineTurn = session.state.turn;
-        _memory.doctrine = DoctrineChooser.choose(AiView(session.state, session.playerId), _memory, _memory.doctrine);
+        _memory.doctrine = DoctrineChooser.choose(AiView(session.state, session.playerId), _memory, _memory.doctrine, improved: profile.advanced);
       }
       final base = (_memory.doctrine ?? Doctrine.balanced).knobs;
       final offset = dialOffset;

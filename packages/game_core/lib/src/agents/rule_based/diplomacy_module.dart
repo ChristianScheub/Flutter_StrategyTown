@@ -127,12 +127,18 @@ class DiplomacyModule {
 
   // ---- peace --------------------------------------------------------------------------
 
+  /// How much stronger (improved logic) a player must be to refuse a stalemate peace.
+  static const pressOnRatio = 1.5;
+
   void _makePeace() {
     for (final enemy in _warWith(me)) {
       final since = s.state.diplomacy.relation(me, enemy).since;
       final duration = s.state.turn - since;
       final losing = _strengthOf(enemy) > 1.3 * _mine;
-      final stalemate = duration > 80;
+      // Improved logic: a long war is no reason for peace while clearly stronger;
+      // the war goes on until it is won.
+      final stronger = profile.advanced && AiExperiment.on('pressOn') && _mine > pressOnRatio * _strengthOf(enemy);
+      final stalemate = duration > 80 && !stronger;
       if (!(losing && duration >= 8) && !stalemate) continue;
       _propose(enemy, ProposalKind.peace);
     }
@@ -164,6 +170,10 @@ class DiplomacyModule {
         if (_propose(id, ProposalKind.alliance)) return;
       }
     }
+    // Improved logic: with three or more players, without an ally of my own, I
+    // offer an alliance to the nearest neighbour I do not mean to attack,
+    // before the others ally against me.
+    if (profile.advanced && AiExperiment.on('allyFirst') && _smart && _allyFirst(others)) return;
     // A pact with the nearest neighbour who is a danger (strong), when it has
     // no pact yet and I am busy at war elsewhere or wary.
     if (hasPact || openOffers >= 2) return;
@@ -198,6 +208,25 @@ class DiplomacyModule {
     if (outsideStrength > 0.4 * _mine || _mine < 1.6 * strongestAlly) return;
     s.issue(LeaveAlliance(me)); // fails while the alliance is still binding
   }
+
+  /// See [_offerPactsAndAlliances]. [others] are sorted nearest first. True
+  /// if an offer was sent.
+  bool _allyFirst(List<String> others) {
+    final state = s.state;
+    if (state.turn < allyFirstFrom || state.activePlayerIds.length < 3) return false;
+    if (state.diplomacy.alliesOf(me).isNotEmpty) return false;
+    final target = _planTarget();
+    for (final id in others) {
+      if (id == target || _wantsWarWith(id) || _fightsMyAlly(id)) continue;
+      final status = state.diplomacy.status(me, id);
+      if (status != DiplomaticStatus.peace && status != DiplomaticStatus.pact) continue;
+      if (_strengthOf(id) < 0.6 * _mine) continue;
+      return _propose(id, ProposalKind.alliance);
+    }
+    return false;
+  }
+
+  static const allyFirstFrom = 20;
 
   // ---- war ----------------------------------------------------------------------------------
 

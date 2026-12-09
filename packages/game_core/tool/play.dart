@@ -2,7 +2,17 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:game_core/game_core.dart';
+import 'package:game_core/src/agents/rule_based/ai_memory.dart';
+import 'package:game_core/src/agents/rule_based/ai_plan.dart';
 import 'package:game_core/src/agents/rule_based/ai_view.dart';
+import 'package:game_core/src/agents/rule_based/defence_module.dart';
+import 'package:game_core/src/agents/rule_based/economy_module.dart';
+import 'package:game_core/src/agents/rule_based/expansion_module.dart';
+import 'package:game_core/src/agents/rule_based/front_builder.dart';
+import 'package:game_core/src/agents/rule_based/map_scan.dart';
+import 'package:game_core/src/agents/rule_based/research_module.dart';
+import 'package:game_core/src/agents/rule_based/training_module.dart';
+import 'package:game_core/src/agents/rule_based/upgrade_module.dart';
 import 'package:game_core/src/services/controlService/init_game_for_gui_service.dart'
     show PlayerConfig;
 import 'package:riverpod/riverpod.dart';
@@ -16,6 +26,12 @@ import 'package:riverpod/riverpod.dart';
 ///
 /// You are `human_player_1` and move first in every round. Type `help` for the
 /// commands. Only what your units and buildings can see is shown.
+///
+/// `--assist` hands your economy to the Medium logic (building, research,
+/// training, upgrades, with Medium's head start) and leaves you the strategy:
+/// diplomacy and standing orders for the army (`order ...`). `--log FILE`
+/// appends one line per round about every player, for looking at a game later.
+/// `--brief` shows the short summary after each round instead of everything.
 void main(List<String> args) {
   String opt(String name, String fallback) {
     final i = args.indexOf('--$name');
@@ -25,6 +41,9 @@ void main(List<String> args) {
   final seed = int.parse(opt('seed', '1'));
   final levels = opt('levels', 'medium').split(',');
   final distance = StartDistance.values.firstWhere((d) => d.name == opt('distance', 'medium'));
+  final assist = args.contains('--assist');
+  final brief = args.contains('--brief');
+  final logFile = opt('log', '');
 
   TurnOrchestrator.verbose = false;
   GameEventLog.enabled = true;
@@ -47,6 +66,10 @@ void main(List<String> args) {
     if (!level.profile.handicap.isNone) {
       notifier.updateState(AiHandicap.applyAtStart(c.read(gameStateProvider), id, level.profile.handicap));
     }
+  }
+  // With --assist the economy plays like Medium, so it gets Medium's head start too.
+  if (assist) {
+    notifier.updateState(AiHandicap.applyAtStart(c.read(gameStateProvider), me, AiDifficulty.mediumHandicap));
   }
   if (c.read(gameStateProvider).currentPlayerId != me) {
     c.read(gameControllerProvider).switchToPlayer(me);
@@ -155,12 +178,146 @@ void main(List<String> args) {
         e.contains('KILLED') || e.contains('CAPTURED') || e.contains('DESTROYED') ||
         e.contains('declare') || e.contains('war') || e.contains('HIT'));
     final mine = lines.where((e) => e.contains(me) || e.contains('CAPTURED')).toList();
-    for (final e in mine.take(40)) {
+    final keep = brief ? 6 : 40;
+    for (final e in mine.take(keep)) {
       print('  event: $e');
     }
-    if (mine.length > 40) print('  ... ${mine.length - 40} more events');
+    if (mine.length > keep) print('  ... ${mine.length - keep} more events');
     GameEventLog.entries.clear(); // the log is bounded: keep it short
     logSeen = 0;
+  }
+
+  // ---- assist: economy by the Medium logic, army by standing orders ----------
+  final assistMemory = AiMemory();
+  var order = 'defend';
+  Position? orderAt;
+  final assistProfile = AiDifficulty.medium.profile;
+
+  void runAssist() {
+    final session = AgentSession(st(), me);
+    final plan = AiPlan.decide(AiView(session.state, me), assistMemory, assistProfile);
+    ResearchModule(session, assistMemory, plan).run();
+    DefenceModule(session, assistMemory, plan).run();
+    TrainingModule(session, plan, assistMemory).run();
+    ExpansionModule(session, assistMemory).run();
+    EconomyModule(session, assistMemory, plan).run();
+    UpgradeModule(session, plan).run();
+    // Commanders build barracks, architects towers at the front.
+    FrontBuilder(session, plan, skip: assistMemory.homeBusy).run();
+    // The army follows the standing order.
+    final v = AiView(session.state, me);
+    final scan = MapScan(session.state);
+    final foes = session.state.units
+        .where((u) => u.ownerID != me && u.isCombatUnit && DiplomacyRules.atWar(session.state, me, u.ownerID))
+        .toList();
+    final foeBuildings = session.state.buildings
+        .where((b) => b.ownerID != me && DiplomacyRules.atWar(session.state, me, b.ownerID))
+        .toList();
+    for (final id in v.army.map((u) => u.id).toList()) {
+      final unit = session.state.units.where((u) => u.id == id).firstOrNull;
+      if (unit == null || !unit.canAct || unit.type == UnitType.commander) continue;
+      final cap = unit.combatCapability;
+      if (cap == null) continue;
+      final reach = unit.actionsLeft - 1 + cap.attackRange;
+      final home = v.nearestCity(unit.position)?.position;
+      // Fight whatever enemy is in reach (when defending: only near home).
+      bool inScope(Position p) => order != 'defend' || home == null || p.manhattanDistance(home) <= 8;
+      Position? target;
+      var best = 1 << 30;
+      for (final e in foes) {
+        final d = e.position.manhattanDistance(unit.position);
+        if (d <= reach && inScope(e.position) && e.currentHealth < best) {
+          best = e.currentHealth;
+          target = e.position;
+        }
+      }
+      if (target == null && order == 'attack') {
+        for (final b in foeBuildings) {
+          if (b.position.manhattanDistance(unit.position) <= reach) {
+            target = b.position;
+            break;
+          }
+        }
+      }
+      if (target != null) {
+        final stand = scan.tileToAttackFrom(unit, target, cap.attackRange);
+        if (stand != null && (stand == unit.position || session.move(unit.id, stand))) {
+          session.attack(unit.id, target);
+          continue;
+        }
+      }
+      final goal = order == 'attack' ? orderAt : (order == 'defend' ? home : null);
+      if (goal == null || goal.manhattanDistance(unit.position) <= (order == 'defend' ? 2 : 0)) continue;
+      final step = scan.stepToward(unit, goal);
+      if (step != null) session.move(unit.id, step);
+    }
+    notifier.updateState(session.state);
+  }
+
+  void logRound() {
+    if (logFile.isEmpty) return;
+    final s = st();
+    final parts = <String>[];
+    for (final id in s.playerManager.playerIds) {
+      final cities = s.buildings.where((b) => b.ownerID == id && b.type == BuildingType.cityCenter).length;
+      final army = s.units.where((u) => u.ownerID == id && u.isCombatUnit).length;
+      final techs = s.researchOf(id).completed.length;
+      final lib = s.buildings.any((b) => b.ownerID == id && b.type == BuildingType.library) ? 'L' : '-';
+      final towers = s.buildings.where((b) => b.ownerID == id && b.type == BuildingType.defensiveTower).length;
+      final phase = notifier.aiPhases[id];
+      final doctrine = notifier.aiDoctrines[id];
+      parts.add('${who(id)}:${cities}c/${army}a/${techs}t/$towers' 'T$lib${s.isEliminated(id) ? '/out' : ''}'
+          '${phase == null ? '' : '[$phase${doctrine == null ? '' : '/$doctrine'}]'}');
+    }
+    final rel = s.diplomacy.relations.entries
+        .where((e) => e.value.status != DiplomaticStatus.peace)
+        .map((e) => '${e.key.split('|').map(who).join('-')}=${e.value.status.name}')
+        .join(' ');
+    File(logFile).writeAsStringSync('round ${s.turn} ${parts.join(' ')} | $rel\n', mode: FileMode.append);
+  }
+
+  void briefShow() {
+    final s = st();
+    final v = view();
+    final r = s.playerManager.getPlayer(me)?.resources;
+    int a(ResourceType t) => r?.getAmount(t) ?? 0;
+    final rel = s.playerManager.playerIds
+        .where((id) => id != me && !s.isEliminated(id))
+        .map((id) => '${who(id)}:${s.diplomacy.status(me, id).name}')
+        .join(' ');
+    final counts = <String, int>{};
+    for (final u in v.myUnits) {
+      counts[u.type.name] = (counts[u.type.name] ?? 0) + 1;
+    }
+    final cities = v.myBuildings.where((b) => b.type == BuildingType.cityCenter).map((b) => p(b.position)).join(' ');
+    print('round ${s.turn} food ${a(ResourceType.food)} wood ${a(ResourceType.wood)} stone ${a(ResourceType.stone)} iron ${a(ResourceType.iron)} techs ${s.researchOf(me).completed.length}');
+    print('diplomacy: $rel');
+    for (final pr in s.diplomacy.proposals.where((x) => x.to == me)) {
+      print('  proposal from ${who(pr.from)}: ${pr.kind.name}');
+    }
+    print('your cities: $cities');
+    print('your units: ${counts.entries.map((e) => '${e.key} ${e.value}').join(', ')}');
+    print('order: $order${orderAt == null ? '' : ' ${p(orderAt)}'}');
+    for (final id in s.playerManager.playerIds.where((id) => id != me && !s.isEliminated(id))) {
+      final seenUnits = s.units.where((u) => u.ownerID == id && u.isCombatUnit && v.visible(u.position)).toList();
+      final seenCities = s.buildings
+          .where((b) => b.ownerID == id && b.type == BuildingType.cityCenter && v.visible(b.position))
+          .map((b) => p(b.position))
+          .join(' ');
+      final near = seenUnits.where((u) {
+        final c = v.nearestCity(u.position);
+        return c != null && c.position.manhattanDistance(u.position) <= 6;
+      }).length;
+      final lib = s.buildings
+          .where((b) => b.ownerID == id && b.type == BuildingType.library && v.visible(b.position))
+          .map((b) => p(b.position))
+          .join(' ');
+      final towers = s.buildings
+          .where((b) => b.ownerID == id && b.type == BuildingType.defensiveTower && v.visible(b.position))
+          .length;
+      print('${who(id)}: ${seenUnits.length} fighters seen ($near near your cities); cities seen: ${seenCities.isEmpty ? '-' : seenCities}'
+          '; towers seen $towers${lib.isEmpty ? '' : '; library at $lib'}');
+    }
   }
 
   void help() => print('''
@@ -179,6 +336,8 @@ commands (units/buildings by the short names from "show"):
   research B TECH          university B starts TECH
   techs                    list technologies you can research
   war P | propose P KIND | respond P yes/no   diplomacy (P = ai1, ai2 ...; KIND peace/pact/alliance)
+  brief                    short summary
+  order attack X Y | order defend | order hold   standing order for the army (with --assist)
   end [N]                  end the round (N rounds with no orders)
   quit''');
 
@@ -255,7 +414,9 @@ commands (units/buildings by the short names from "show"):
         case 'end':
           final rounds = w.length > 1 ? n(1) : 1;
           for (var i = 0; i < rounds && !st().isGameOver; i++) {
+            if (assist && !st().isEliminated(me)) runAssist();
             c.read(gameControllerProvider).endTurn();
+            logRound();
             if (st().currentPlayerId != me && st().playerManager.hasPlayer(me)) {
               c.read(gameControllerProvider).switchToPlayer(me);
             }
@@ -264,7 +425,33 @@ commands (units/buildings by the short names from "show"):
           if (st().isGameOver || st().isEliminated(me)) {
             print('GAME OVER at round ${st().turn}: ${st().isEliminated(me) ? 'you are out' : 'winner ${st().activePlayerIds.map(who).join(', ')}'}');
           }
-          show();
+          brief ? briefShow() : show();
+        case 'brief':
+          briefShow();
+        case 'spy':
+          // For analysing a game afterwards (sees everything): where player P's
+          // fighters stand relative to its library and cities, and who threatens them.
+          final s = st();
+          final id = 'ai_player_${w[1].replaceFirst('ai', '')}';
+          final lib = s.buildings.where((b) => b.ownerID == id && b.type == BuildingType.library).firstOrNull;
+          final mine = s.units.where((u) => u.ownerID == id && u.isCombatUnit).toList();
+          final foes = s.units.where((u) => u.ownerID == me && u.isCombatUnit).toList();
+          print('spy ${w[1]}: phase ${notifier.aiPhases[id]} fighters ${mine.length}; my fighters ${foes.length}');
+          if (lib != null) {
+            int near(List<Unit> us, int r) => us.where((u) => u.position.manhattanDistance(lib.position) <= r).length;
+            print('  library @${p(lib.position)} L${lib.level}: own fighters within 2/5/10: ${near(mine, 2)}/${near(mine, 5)}/${near(mine, 10)}; '
+                'enemy within 2/5/10: ${near(foes, 2)}/${near(foes, 5)}/${near(foes, 10)}; walls around: '
+                '${s.buildings.where((b) => b.ownerID == id && b.type == BuildingType.wall && b.position.manhattanDistance(lib.position) <= 1).length}; '
+                'towers within 2: ${s.buildings.where((b) => b.ownerID == id && b.type == BuildingType.defensiveTower && b.position.manhattanDistance(lib.position) <= 2).length}');
+          }
+          for (final c in s.buildings.where((b) => b.ownerID == id && b.type == BuildingType.cityCenter)) {
+            int near(List<Unit> us) => us.where((u) => u.position.manhattanDistance(c.position) <= 6).length;
+            print('  city @${p(c.position)}: own fighters within 6: ${near(mine)}, enemy within 6: ${near(foes)}');
+          }
+        case 'order':
+          order = w[1];
+          orderAt = order == 'attack' ? Position(x: n(2), y: n(3)) : null;
+          print('order: $order');
         case 'save':
           File(w[1]).writeAsStringSync(jsonEncode(st().toJson()));
           print('saved');

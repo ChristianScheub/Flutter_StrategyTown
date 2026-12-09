@@ -132,3 +132,271 @@ new 13.9 cities / 270 army, old 8.4 / 245; each eliminated twice (seed 3, second
 3 players new / old / mediumRich (seeds 1-4 near, rotated, 12 games): new 6 wins, mediumRich 5,
 old 0; new Medium never failed to win, old Medium failed in 6.
 
+## After the merge of PR 27 (Medium (enhanced))
+
+Development line: `mediumNext` = mediumEnhanced + `AiProfile.next`, compared against
+`mediumEnhanced` with the same rules as before.
+
+1. Coalition-aware diplomacy (switch 'coalition'). Seed 4, 3 players, first seat: Medium
+   (enhanced) declared war on a player whose ally then joined, fought two fronts from round 80 on,
+   lost its library around round 275 and was eliminated. Now:
+   - a war is declared only when I am 1.2 times as strong as the target, its allies and my
+     current enemies together (unless the target is the last rival);
+   - at war with several players stronger than me together, peace is offered to all but the
+     weakest.
+   Same game afterwards: survives, ends the two-front war, wins with an ally at round 351.
+   Measuring: 3 players next / enhanced / X for every simulation opponent (seeds 1-6, rotated),
+   4 players next / enhanced / erraticRich / medium (seeds 1-4).
+
+   Result n1 (next vs enhanced, 3 players with each simulation opponent, seeds 1-6 rotated, 18
+   games each; plus 4 players next/enhanced/erraticRich/medium, seeds 1-4, 16 games):
+   | opponent | next win / ahead / not won / cities | enhanced win / ahead / not won / cities |
+   | erraticRich | 4 / 3 / 3 / 12.3 | 6 / 8 / 1 / 17.4 |
+   | rusher | 12 / 0 / 2 / 12.2 | 12 / 4 / 2 / 12.4 |
+   | erratic | 12 / 3 / 0 / 15.2 | 7 / 2 / 5 / 10.7 |
+   | turtle | 10 / 0 / 2 / 11.8 | 11 / 6 / 1 / 14.4 |
+   | mediumRich | 7 / 4 / 2 / 14.1 | 7 / 6 / 0 / 17.5 |
+   | 4 players | 6 / 5 / 2 / 14.4 | 5 / 2 / 3 / 14.6 |
+   Not better overall (fewer wars, fewer cities). A loss looked at (seed 3, erraticRich) came from
+   the two others allying at round 30, not from the new rule. Variants queued (n3): margin 1.0
+   instead of 1.2 (switch coalitionStrict), without the peace offers (coalitionPeace), both.
+2. Library guards only when an enemy fighter is within 10 tiles of the library (switch
+   guardNear). Ablation n2 queued (2 players vs enhanced, seeds 1-8 near): guards only when
+   threatened / always (3) / none.
+
+   Result n2 (2 players next vs enhanced, seeds 1-8 near, both seats, 16 games): guards only when
+   threatened: 3 won / 5 ahead each side, cities 13.4 vs 12.0, i.e. no loss, a little more growth.
+   (The other two variants switch the guard off for enhanced too, since switches are global:
+   they are mirror matches and only show the harness is fair: 1/8 vs 1/8 and 2/6 vs 2/6.)
+
+   Result n3 (variants, with guardNear, 3 players vs erratic/erraticRich/mediumRich/turtle, 72
+   games each). Head to head (per game: next better = won while enhanced did not, else more
+   cities, then army): n1 47:58, margin 1.0 34:38, without peace offers 31:41, both 33:39.
+   mediumRich is the clear minus everywhere (enhanced ends with ~19 cities, next ~14).
+   Decision: coalition rule removed. New yardstick for all further steps: head to head (h2h.py).
+
+   Result n4 (next without any library guard vs enhanced with 3 guards; 2 players seeds 1-8 near
+   and medium, 32 games, plus 3 players with erraticRich, 18 games): head to head 20:30 for
+   enhanced (2 players: 12:20; at medium distance all 16 undecided, enhanced ahead in most).
+   The guards are worth their cost; keep them, posted only when an enemy comes near (n2: equal).
+3. Ally first (switch allyFirst): with 3+ players and no ally, from round 20 offer an alliance to
+   the nearest neighbour that is not my target and has at least 60% of my strength. Series n6
+   running (3 players with every simulation opponent, seeds 1-6; 4 players, seeds 1-4).
+
+   Result n6 (ally first, with guardNear; 106 games): head to head 56:50 (53%). Wins in the 90
+   three-player games: next 51, enhanced 38; games not won: next 9, enhanced 23
+   (rusher 3 vs 9, erraticRich 1 vs 5, turtle 1 vs 3, mediumRich 0 vs 2, erratic 4 vs 4).
+   4 players 6:10 head to head. Kept in next (survival in 3 players much better); not yet the
+   60% needed.
+
+Medium distance stand-offs, cause: towers and walls gain 20% health per level and are upgraded
+without a cap by both sides (round 200: towers L30-40, walls L50-60; armies ~300 each). A melee
+unit could take a tower by walking in, but the wall rings are unbreakable, and towers do not shoot
+at aircraft but bombers cannot dent such health either. Mirror games therefore stall; against
+opponents who do not fortify like this it is an advantage. Left as is.
+
+Games against language-model players: tool/play.dart --assist hands the seat's economy to the
+Medium logic (with Medium's head start) and leaves strategy to the player: diplomacy and standing
+army orders (order attack X Y / defend / hold), brief summary, --log per-round census. Haiku
+agents play through a replay wrapper (the game is deterministic, every call replays the command
+file). First four games: 2 players vs mediumNext, seeds 1-4, styles aggressive conqueror, library
+hunter, sly diplomat, erratic human.
+
+First four games against Haiku players (2 players, seeds 1-4, vs mediumNext, up to 200 rounds):
+- sly diplomat (seed 3): mediumNext won at round 111 (war at 80, Haiku's library lost at ~90).
+- library hunter (seed 2): mediumNext won at round 145; Haiku never reached the library.
+- erratic human (seed 4): no winner at round 200; Haiku 7 cities / 131 army, mediumNext 10 / 362.
+- conqueror (seed 1): stopped at round 152 (call limit); Haiku 7 cities / 90, mediumNext 10 / 302.
+Finding (from the per-round log with AI phases): in both undecided games mediumNext sat in the
+defend phase for 50-110 rounds (r89-200, r96-136) although up to 2.5 times stronger, because the
+Haiku army kept hovering near its cities, and the defend phase never strikes back.
+4. Counter-strike (switch counter): at war, threats at home, my army at least 1.3 times what I
+   know of that enemy (army and towers) and twice the threat at home -> attack phase against it;
+   the force allocation keeps enough fighters at home. Replaying the Haiku commands of both
+   undecided games with it: the Haiku seat is beaten by round ~61-66 in both (indicative only:
+   the recorded commands do not react). Series n7 running (2 players vs enhanced seeds 1-8 near
+   and medium; 3 players with erraticRich, rusher, turtle, erratic seeds 1-6).
+
+State (for coordination): the container restarted and stopped series n7; restarted at once
+(same binary, same games). Expected: 2 players ~30 min, the 72 three-player games ~1.5 h more.
+Next promotion (mediumNext -> mediumEnhanced): not yet. Up to now head to head next vs enhanced
+was 53% (ally first; needs 60%). If counter-strike lifts it to 60% or more over 2/3/4 players and
+all simulation opponents, then: easy/veryEasy check (20+ games each), 4-player series, a second
+round of Haiku games, and a pull request. `medium` stays unchanged throughout.
+
+   Result n7 (counter-strike, with ally first and guardNear; 104 games, head to head next vs
+   enhanced): 64:40 = 62% of decided games.
+   | setting | games | next better | enhanced better | next wins / not won | enhanced wins / not won |
+   | 2 players near+medium, seeds 1-8, both seats | 32 | 17 | 15 | 2 / 1 | 1 / 2 |
+   | 3 players + erratic, seeds 1-6 rotated | 18 | 14 | 4 | 11 / 1 | 6 / 6 |
+   | 3 players + rusher | 18 | 12 | 6 | 10 / 2 | 5 / 9 |
+   | 3 players + turtle | 18 | 13 | 5 | 8 / 1 | 7 / 3 |
+   | 3 players + erraticRich | 18 | 8 | 10 | 10 / 2 | 10 / 2 |
+   Running (n8): 3 players + mediumRich, 4 players, easy and veryEasy (20 games each).
+
+
+Second round of Haiku games (vs mediumNext with counter-strike, 2 players, up to ~200 rounds):
+- erratic human (seed 8): Haiku eliminated at round 159.
+- turtle then strike (seed 9): Haiku eliminated at round 208 (took 3 cities back for a while,
+  then ground down by an army of ~300).
+- harasser (seed 6): no winner at round 200; Haiku 9 cities / 150, mediumNext 12 / 333.
+- conqueror (seed 5): running.
+Findings from the harasser game (replayed with the new `spy P` command of tool/play.dart: own and
+enemy fighters near the library and per city):
+- r104-113 mediumNext lost its library and 3 cities while stronger (315 vs 255): its fighters
+  stood spread over quiet cities (40-154 each) while the attacked city had 1-9 defenders against
+  ~80, and the library none. In the defend phase every free fighter walked toward the threat
+  nearest to any of my buildings, which was a lone raider, not the main attack.
+- r158-179 it offered peace though twice as strong: the stalemate rule (war longer than 80
+  rounds -> offer peace) ignores strength.
+5. Concentrate (switch concentrate): in defence the free fighters go to where the strongest
+   group of attackers stands (most enemy strength within 4 tiles), not to the first threat.
+   Scenario test: lone raider at home, 16 attackers at the second city: enhanced sends none of
+   24 toward the attack, next 17. Series n9 queued (same matrix as n7).
+6. Press on (switch pressOn): no stalemate peace while 1.5 times stronger. Scenario test. Series
+   n10 queued (concentrate + press on, same matrix).
+- conqueror (seed 5): Haiku eliminated at round 193. Haiku declared war at round 31; mediumNext
+  played the boomer doctrine and stayed in it with ~30% less army (r41: 39 vs 52), lost its
+  library at r47 and a city by r71, and only turned the war around from r80.
+7. War footing (switch warFooting): a boomer at war with a stronger army (1.1 times) switches to
+   balanced at the next doctrine check. Scenario test. Series n11 queued (concentrate + press on +
+   war footing, same matrix).
+Haiku round 2 total: 3 of 4 eliminated by mediumNext, 1 undecided at round 200 (mediumNext ahead).
+
+Result n8 (same binary as n7):
+   | 3 players + mediumRich, seeds 1-6 | 18 | next 11 | enhanced 5 | next wins 9, not won 2 | enhanced wins 7, not won 4 |
+   | 4 players next/enhanced/erraticRich/medium, seeds 1-4 | 16 | next 9 | enhanced 7 | next wins 9, not won 2 | enhanced wins 7, not won 4 |
+   | mediumNext vs easy / veryEasy (near+medium, seeds 1-5, both seats) | 20 / 20 | won 20 / 20 | | | |
+   n7+n8 together: next better 84, enhanced better 52 = 62% of decided; no loss against easy or
+   veryEasy. The counter-strike version meets the promotion rule. Plan: wait for n9-n11 (the
+   fixes from the Haiku games, ~2 h each, 4 cores) and promote the best measured version.
+
+Result n9 (concentrate v1 alone, on top of the n7 version; 104 games): next better 60, enhanced
+better 43 = 58% (n7: 62%), fewer cities in 2p and with erraticRich. The defenders picked near a
+raider also left for the main attack. Replaced by:
+5b. Concentrate v2 (switch concentrate, `_allocateGroups`): the threats are grouped (within 4
+   tiles); the strongest group gets defenders first (nearest units, until 1.6 times its
+   strength), then the next; units left over go on the campaign or, without one, to the strongest
+   group. Scenario test updated (next 16 of 24 toward the attack, enhanced 0). Series n10/n11
+   (built with v1) stopped; series n12 = concentrate v2 + press on + war footing, same matrix.
+
+Result n12 (concentrate v2 + press on + war footing, with the n7 version; 104 games, next vs enhanced):
+   | setting | games | next better | enhanced better | next wins / not won | enhanced wins / not won |
+   | 2 players near+medium, seeds 1-8 | 32 | 18 | 13 | 5 / 3 | 3 / 5 |
+   | 3 players + erraticRich | 18 | 10 | 8 | 9 / 3 | 9 / 3 |
+   | 3 players + rusher | 18 | 13 | 5 | 13 / 1 | 4 / 10 |
+   | 3 players + turtle | 18 | 13 | 5 | 11 / 0 | 7 / 4 |
+   | 3 players + erratic | 18 | 13 | 5 | 11 / 1 | 6 / 6 |
+   Total 67:36 = 65% of decided (n7: 62%). Best version so far. Series n13 running: easy and
+   veryEasy (20 each), 3 players + mediumRich, 4 players. If they pass: promotion.
+
+Result n13 (same binary as n12):
+   | 3 players + mediumRich, seeds 1-6 | 18 | next 8 | enhanced 9 | next wins 13, not won 2 | enhanced wins 13, not won 2 |
+   | 4 players next/enhanced/erraticRich/medium, seeds 1-4 | 16 | next 8 | enhanced 8 | next wins 6, not won 1, cities 16.7 | enhanced wins 4, not won 4, cities 10.4 |
+   | mediumNext vs easy / veryEasy | 20 / 20 | won 20 / 20 | | | |
+   n12 + n13 together: 83:53 = 61% of decided games, no loss against easy or veryEasy.
+
+Promotion 2: mediumEnhanced takes over the next logic (counter-strike, grouped defence, press on,
+war footing, ally first, guards near the library); the checks moved from `next` to `advanced`.
+Checked: the new mediumEnhanced plays move for move what mediumNext played in n12 (sample games),
+medium and the simulation opponents unchanged; dart test green. mediumNext stays as the next
+development line (now identical to mediumEnhanced).
+Pull request: NOT opened from this session. Creating it was refused by this session's permission
+settings (it needs the user's own go-ahead here); a peer request cannot replace that. The branch
+is ready (efac949f and later). The report for the pull request text is in
+the section "Report for the pull request" at the end of this file; whoever opens it can copy it.
+
+## Report for the pull request (promotion 2)
+
+The logic developed under `mediumNext` since PR 27 moves into `mediumEnhanced`. `medium` is unchanged: training and the simulation opponents in `episode.dart` keep playing the same way. `mediumNext` stays as the development line and currently plays exactly like `mediumEnhanced`.
+
+### What changes (logic only: no new units, buildings, resources, rules or balance numbers)
+
+1. **Counter-strike.** In the old logic, an enemy army waiting near my cities kept the AI in the defend phase for 50-110 rounds, even when it was 2-2.5 times stronger. Now it attacks that enemy when its army is at least 1.3 times what it knows of the enemy's army and towers, and at least twice the threat at home.
+2. **Grouped defence.** Threats are now grouped: attackers within 4 tiles of each other form one group. The strongest group gets defenders first, nearest units first, until they reach 1.6 times its strength; then the next group. Units left over go on the campaign or, without one, to the strongest group. Before, every free unit walked to the threat nearest any of its buildings, often a lone raider, while a city or the library was overrun.
+3. **Press on.** After a long war (80+ rounds) the AI no longer offers peace while it is 1.5 times stronger.
+4. **War footing.** If the AI is playing the economy-first strategy (boomer) and is at war with an army 1.1 times stronger than its own, it switches to the balanced strategy.
+5. **Ally first.** With three or more players, from round 20, an AI without an ally offers an alliance to its nearest neighbour. That neighbour must not be its target and must be at peace with it (or bound to it by a pact), not at war with its ally, and at least 0.6 times as strong.
+6. **Library guards on demand.** Guards take post only once an enemy fighter comes within 10 tiles of the library; until then they march with the army.
+
+Each change has a scenario test in `test/medium_next_test.dart`.
+
+### Measurements (new = mediumNext with these changes, old = mediumEnhanced of PR 27, 400 rounds)
+
+"Better" per game: won while the other did not; otherwise more cities; otherwise the larger army.
+
+| Setting | Games | new better | old better | new wins / not won | old wins / not won |
+|---|---|---|---|---|---|
+| 2 players, near + medium distance, seeds 1-8, both seats | 32 | 18 | 13 | 5 / 3 | 3 / 5 |
+| 3 players + erraticRich, seeds 1-6, rotated | 18 | 10 | 8 | 9 / 3 | 9 / 3 |
+| 3 players + rusher | 18 | 13 | 5 | 13 / 1 | 4 / 10 |
+| 3 players + turtle | 18 | 13 | 5 | 11 / 0 | 7 / 4 |
+| 3 players + erratic | 18 | 13 | 5 | 11 / 1 | 6 / 6 |
+| **Subtotal** | 104 | **67** | **36** | 65% of decided games | |
+| 3 players + mediumRich, seeds 1-6 | 18 | 8 | 9 | 13 / 2 | 13 / 2 |
+| 4 players (new, old, erraticRich, medium), seeds 1-4 | 16 | 8 | 8 | 6 / 1 (16.7 cities) | 4 / 4 (10.4 cities) |
+
+All settings together: 83 : 53 = 61% of decided games.
+
+No regression against the weak levels: new vs Easy 20/20 wins, new vs Very easy 20/20 wins (near and medium distance, seeds 1-5, both seats).
+
+After the change, `mediumEnhanced` plays move for move what `mediumNext` played in these series (checked on sample games). `medium`, `easy`, `veryEasy` and the simulation opponents play unchanged.
+
+### Games against language-model players
+
+The `tool/play.dart` options added in this PR:
+- `--assist`: the seat's economy is run by the Medium logic, with Medium's head start.
+- `--brief`: a short summary each round.
+- `--log`: one line per round, with the AI phase and strategy.
+- `spy P`: a command that shows the fighters near the library and near each city.
+
+Haiku agents with different styles played diplomacy and army orders against mediumNext, 2 players, about 200 rounds:
+- Round 1 (seeds 1-4, before the counter-strike): mediumNext won 2 games; 2 were undecided with mediumNext far ahead. The logs showed the defend-phase stand-off that the counter-strike fixes.
+- Round 2 (seeds 5, 6, 8, 9, with the counter-strike): the Haiku player was eliminated in 3 of 4 games. The fourth was undecided at round 200 with mediumNext ahead (12 cities and 333 army vs 9 and 150). Two weak spots showed up: the scattered defence and the boomer strategy kept during an early war. The grouped defence, press on and war footing come from these games.
+
+`dart test` passes.
+
+## After promotion 2 (PR 30): Haiku round 3 and the next line
+
+Haiku round 3 (vs the new mediumEnhanced = PR 30 logic, 2 players, ~200 rounds):
+- early rusher (seed 10, near): Haiku eliminated at round 155.
+- backstabber (seed 11, near): no winner at round 200; Haiku 1 city, mediumEnhanced 5+ cities, 207 fighters.
+- opportunist (seed 12, medium): no winner at round 201; Haiku 2 cities, mediumEnhanced 7 cities, ~278 fighters.
+- patient builder (seed 13, medium): no winner at round 220; Haiku 11 cities / 296, mediumEnhanced
+  13 / 319: the closest game so far (peace until ~120, then one big push).
+Finding (rusher game, spy r66-86): mediumEnhanced in the defend phase with 150-190 fighters, 80-120
+of them standing at a quiet city (6,-10) while 83-108 Haiku fighters took the city 4,8 (1-14
+defenders). The grouped defence assigned them correctly, but their goal was the enemy's own tile:
+no path leads onto an occupied tile, the fallback (nearest reachable tile closer to the goal)
+got stuck at a mountain range between the cities, so 110-150 units found no step per round.
+8. Rally (switch rally, next only): each group of attackers gets a free walkable tile next to it
+   as the goal. Scenario test (a defender north of a mountain range: enhanced stays, next walks
+   round). Replaying the Haiku commands: 43-90 defenders at 4,8 instead of 1-14 (indicative).
+   Series n14 running (same matrix as n12, next vs enhanced). Note: this commit is on
+   medium-quality and so also in PR 30; it changes mediumNext only.
+
+Haiku 3-player games (Haiku vs mediumNext (with rally) vs easy, up to 1000 rounds):
+- diplomat/kingmaker (seed 14, near): Haiku eliminated at round 137. mediumNext made a pact with
+  Haiku (r17) but refused its alliance, attacked easy (Haiku's ally) at r81 and took it out by
+  r97 (8 -> 14 cities), Haiku never helped its ally; then war on Haiku at ~r100, out at r137
+  (mediumNext 21 cities / 386).
+- snowball (seed 15, medium): Haiku declared war on easy at r56; mediumNext, at war with easy since
+  r41, allied with easy against Haiku (r61), took 7 Haiku cities, accepted peace at r86, attacked
+  again at ~r126 and eliminated Haiku at r145 (mediumNext 17 cities / 367, easy 9 / 127).
+No weakness of mediumNext visible in these logs. Note: Haiku players keep reporting "workers
+killed during peace"; the events are `KILLED ... of human_player_1 (by human_player_1)`, i.e. its
+own settlers founding cities and workers used up for buildings, not attacks.
+Haiku totals so far: 12 games, Haiku won none; 8 eliminated, 4 undecided at round 200-220 (Medium
+ahead in all, closest: patient builder 11 vs 13 cities).
+
+Result n14 (rally, mediumNext vs the new mediumEnhanced, 104 games): 57:46 = 55% of decided.
+   2p 18:14 (cities 15.9 vs 13.8), erraticRich 8:9, rusher 11:7, turtle 13:5 (wins 14 vs 9),
+   erratic 7:11. Below the 60% rule, so no promotion; one small change against a mirror is
+   within the noise. Series n15 (more seeds: 2p seeds 9-16, 3p erratic and erraticRich seeds 7-12)
+   to see whether the erratic setting is a real loss.
+
+Result n15 (rally, more seeds): 2p seeds 9-16 10:22, erratic seeds 7-12 9:9, erraticRich 9:8.
+n14+n15 together 85:85 = 50%: rally as goal of every defender is neutral to slightly negative
+against the bots. Changed: the rally tile is used only when a unit finds no step toward the
+attackers at all (the mountain case); otherwise the old goal. The Haiku case stays fixed (43-90
+defenders at 4,8). Series n16: 2p seeds 1-16, 3p erratic/erraticRich/rusher/turtle seeds 1-6.

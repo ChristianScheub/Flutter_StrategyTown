@@ -105,6 +105,11 @@ class AiProfile {
   /// Whether it plays with the improved strategic and tactical logic
   /// (threat-aware targets, better attack timing, focused fire and so on).
   final bool advanced;
+
+  /// Whether it also plays the parts still in development on top of
+  /// [advanced] (the level mediumNext), compared in tournaments with
+  /// mediumEnhanced before they are taken over.
+  final bool next;
   /// How erratic it plays (0 = not at all): now and then it declares war out of
   /// the blue, answers offers at random, sends its army on a sudden raid or moves
   /// a unit for no reason, as a person or a language model might. 1 is the usual
@@ -125,6 +130,7 @@ class AiProfile {
     this.neural = false,
     this.doctrines = false,
     this.advanced = false,
+    this.next = false,
     this.noise = 0,
     this.fixedDoctrine,
   });
@@ -138,6 +144,7 @@ class AiProfile {
           bool? neural,
           bool? doctrines,
           bool? advanced,
+          bool? next,
           double? noise,
           String? fixedDoctrine}) =>
       AiProfile(
@@ -149,6 +156,7 @@ class AiProfile {
         neural: neural ?? this.neural,
         doctrines: doctrines ?? this.doctrines,
         advanced: advanced ?? this.advanced,
+        next: next ?? this.next,
         noise: noise ?? this.noise,
         fixedDoctrine: fixedDoctrine ?? this.fixedDoctrine,
       );
