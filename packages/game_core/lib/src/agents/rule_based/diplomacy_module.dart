@@ -152,6 +152,10 @@ class DiplomacyModule {
         if (_propose(id, ProposalKind.alliance)) return;
       }
     }
+    // Next logic: with three or more players, without an ally of my own, I
+    // offer an alliance to the nearest neighbour I do not mean to attack,
+    // before the others ally against me.
+    if (profile.next && AiExperiment.on('allyFirst') && _smart && _allyFirst(others)) return;
     // A pact with the nearest neighbour who is a danger (strong), when it has
     // no pact yet and I am busy at war elsewhere or wary.
     if (hasPact || openOffers >= 2) return;
@@ -186,6 +190,25 @@ class DiplomacyModule {
     if (outsideStrength > 0.4 * _mine || _mine < 1.6 * strongestAlly) return;
     s.issue(LeaveAlliance(me)); // fails while the alliance is still binding
   }
+
+  /// See [_offerPactsAndAlliances]. [others] are sorted nearest first. True
+  /// if an offer was sent.
+  bool _allyFirst(List<String> others) {
+    final state = s.state;
+    if (state.turn < allyFirstFrom || state.activePlayerIds.length < 3) return false;
+    if (state.diplomacy.alliesOf(me).isNotEmpty) return false;
+    final target = _planTarget();
+    for (final id in others) {
+      if (id == target || _wantsWarWith(id) || _fightsMyAlly(id)) continue;
+      final status = state.diplomacy.status(me, id);
+      if (status != DiplomaticStatus.peace && status != DiplomaticStatus.pact) continue;
+      if (_strengthOf(id) < 0.6 * _mine) continue;
+      return _propose(id, ProposalKind.alliance);
+    }
+    return false;
+  }
+
+  static const allyFirstFrom = 20;
 
   // ---- war ----------------------------------------------------------------------------------
 
