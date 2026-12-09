@@ -1,3 +1,4 @@
+import 'dart:typed_data';
 import 'dart:math';
 import 'package:equatable/equatable.dart';
 import '../game_rng.dart';
@@ -16,23 +17,32 @@ import 'tile.dart';
 class TileMap extends Equatable {
   /// World seed: the same seed yields the same map.
   final int seed;
-  final Map<String, Tile> _overrides;
+
+  /// Tiles that differ from the generated terrain, by "x,y". A map made by
+  /// [withTile] only notes the tile it changed: copying all changed tiles for
+  /// every harvest was a large cost, and the full map is rarely asked for.
+  final _Overrides _changes;
+  Map<String, Tile> get _overrides => _changes.all;
 
   /// Memoised generated terrain. It only caches the pure generator, so
   /// sharing it between copies with the same seed is safe.
   final Map<String, Tile> _generated;
 
   TileMap({int? seed})
-      : this._(seed ?? GameRng.nextWorldSeed(), const {}, <String, Tile>{});
+      : this._(seed ?? GameRng.nextWorldSeed(), _Overrides(const {}), <String, Tile>{});
 
   /// The same tiles as [_generated] and [_overrides], keyed by one integer:
   /// building a string key for every look-up was the main cost of path
   /// searches. [_generatedByKey] is shared together with [_generated].
   final Map<int, Tile> _generatedByKey;
 
-  TileMap._(this.seed, this._overrides, this._generated,
-      [Map<int, Tile>? generatedByKey, this._overridesGiven])
-      : _generatedByKey = generatedByKey ?? <int, Tile>{};
+  TileMap._(this.seed, this._changes, this._generated,
+      [Map<int, Tile>? generatedByKey, this._overridesGiven, _TileGrid? grid])
+      : _generatedByKey = generatedByKey ?? <int, Tile>{},
+        _grid = grid ?? _TileGrid();
+
+  /// The tiles near the centre in arrays, shared together with [_generated].
+  final _TileGrid _grid;
 
   /// [_overrides] keyed by integer, when the creator already had it.
   final Map<int, Tile>? _overridesGiven;
@@ -54,6 +64,7 @@ class TileMap extends Equatable {
       final x = int.parse(e.key.substring(0, comma));
       final y = int.parse(e.key.substring(comma + 1));
       if (_inKeyRange(x, y)) byKey[_intKey(x, y)] = e.value;
+      _grid.markOverridden(x, y);
     }
     return byKey;
   }
@@ -68,6 +79,21 @@ class TileMap extends Equatable {
 
   /// The tile at ([x], [y]); [position] may be passed if the caller has one.
   Tile getTileAt(int x, int y, [Position? position]) {
+    if (_TileGrid.covers(x, y)) {
+      final overrides = _overridesInt;
+      final grid = _grid;
+      final chunk = _TileGrid.chunkOf(x, y), slot = _TileGrid.slotOf(x, y);
+      if (grid.overridden(chunk, slot)) {
+        final over = overrides[_intKey(x, y)];
+        if (over != null) return over;
+      }
+      final known = grid.tileAt(chunk, slot);
+      if (known != null) return known;
+      final p = position ?? Position(x: x, y: y);
+      final tile = _generated[_tileKey(p)] ??= _withFish(_generateTile(p));
+      grid.put(chunk, slot, tile);
+      return tile;
+    }
     if (!_inKeyRange(x, y)) {
       return _lookUp(position ?? Position(x: x, y: y));
     }
@@ -90,7 +116,7 @@ class TileMap extends Equatable {
   TileMap withTile(Tile tile) {
     final next = TileMap._(
       seed,
-      Map.unmodifiable({..._overrides, _tileKey(tile.position): tile}),
+      _changes.withTile(_tileKey(tile.position), tile),
       _generated,
       _generatedByKey,
       {
@@ -98,7 +124,9 @@ class TileMap extends Equatable {
         if (_inKeyRange(tile.position.x, tile.position.y))
           _intKey(tile.position.x, tile.position.y): tile,
       },
+      _grid,
     );
+    _grid.markOverridden(tile.position.x, tile.position.y);
     _madeFrom[next] = (this, tile.position.x, tile.position.y);
     return next;
   }
@@ -313,13 +341,89 @@ class TileMap extends Equatable {
     final raw = (json['overrides'] ?? json['tiles'] ?? const {}) as Map<String, dynamic>;
     return TileMap._(
       seed,
-      Map.unmodifiable({
+      _Overrides(Map.unmodifiable({
         for (final e in raw.entries) e.key: Tile.fromJson(e.value as Map<String, dynamic>),
-      }),
+      })),
       <String, Tile>{},
     );
   }
 
   @override
   List<Object?> get props => [seed, _overrides];
+}
+
+/// Generated tiles of the area around the centre, in arrays of 64 x 64 tiles
+/// created when first needed, and which of those tiles any map sharing it has
+/// changed: a map only looks for a change of its own where one was ever made.
+/// Hash look-ups for every tile asked were a large part of path searches.
+class _TileGrid {
+  static const _half = 1024, _side = 64, _chunks = 2 * _half ~/ _side;
+
+  final List<List<Tile?>?> _tiles = List.filled(_chunks * _chunks, null);
+  final List<Uint8List?> _changed = List.filled(_chunks * _chunks, null);
+
+  static bool covers(int x, int y) => x >= -_half && x < _half && y >= -_half && y < _half;
+
+  static int chunkOf(int x, int y) => (x + _half) ~/ _side * _chunks + (y + _half) ~/ _side;
+
+  static int slotOf(int x, int y) => (x + _half) % _side * _side + (y + _half) % _side;
+
+  bool overridden(int chunk, int slot) {
+    final changed = _changed[chunk];
+    return changed != null && changed[slot] == 1;
+  }
+
+  Tile? tileAt(int chunk, int slot) => _tiles[chunk]?[slot];
+
+  void put(int chunk, int slot, Tile tile) =>
+      (_tiles[chunk] ??= List<Tile?>.filled(_side * _side, null))[slot] = tile;
+
+  void markOverridden(int x, int y) {
+    if (!covers(x, y)) return;
+    (_changed[chunkOf(x, y)] ??= Uint8List(_side * _side))[slotOf(x, y)] = 1;
+  }
+}
+
+/// The changed tiles of a map: either all of them, or those of an earlier map
+/// plus the tiles changed since, worked out into one map when first asked.
+class _Overrides {
+  Map<String, Tile>? _all;
+  Map<String, Tile>? _base;
+  _Change? _since;
+
+  _Overrides(Map<String, Tile> all) : _all = all;
+
+  _Overrides._(this._base, this._since);
+
+  _Overrides withTile(String key, Tile tile) {
+    final all = _all;
+    return all != null
+        ? _Overrides._(all, _Change(key, tile, null))
+        : _Overrides._(_base, _Change(key, tile, _since));
+  }
+
+  Map<String, Tile> get all {
+    final known = _all;
+    if (known != null) return known;
+    final changes = <_Change>[];
+    for (var c = _since; c != null; c = c.before) {
+      changes.add(c);
+    }
+    // The same as copying the map with one tile more for every change in turn.
+    final all = Map<String, Tile>.of(_base!);
+    for (var i = changes.length - 1; i >= 0; i--) {
+      all[changes[i].key] = changes[i].tile;
+    }
+    _base = null;
+    _since = null;
+    return _all = Map.unmodifiable(all);
+  }
+}
+
+class _Change {
+  final String key;
+  final Tile tile;
+  final _Change? before;
+
+  const _Change(this.key, this.tile, this.before);
 }

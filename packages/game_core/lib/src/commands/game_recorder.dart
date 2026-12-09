@@ -66,8 +66,16 @@ class GameRecorder {
   /// A number that says the same for two states with the same game in them
   /// (the map's cache of tiles, the camera and who is selected do not count).
   static int checksum(GameState state) {
-    final text = jsonEncode(state.toJson(withMap: false, withView: false));
-    var h = 0x811c9dc5;
+    final json = state.toJson(withMap: false, withView: false);
+    // The hash of the JSON text, worked out while walking the values (the
+    // text itself is not built); anything but plain values falls back to the
+    // text from jsonEncode.
+    final hash = _JsonHash();
+    if (hash.add(json)) return hash.h;
+    return _hashText(0x811c9dc5, jsonEncode(json));
+  }
+
+  static int _hashText(int h, String text) {
     for (var i = 0; i < text.length; i++) {
       h = ((h ^ text.codeUnitAt(i)) * 0x01000193) & 0xffffffff;
     }
@@ -142,4 +150,68 @@ class ReplayResult {
   const ReplayResult(this.state, this.rounds, this.checked, this.mismatches, this.rejected);
 
   bool get exact => mismatches == 0 && rejected == 0;
+}
+
+/// The hash of [GameRecorder.checksum] over the text jsonEncode would write
+/// for a value, without writing it: maps, lists, strings, numbers, booleans
+/// and null as jsonEncode writes them.
+class _JsonHash {
+  int h = 0x811c9dc5;
+
+  void _unit(int c) => h = ((h ^ c) * 0x01000193) & 0xffffffff;
+
+  void _text(String t) => h = GameRecorder._hashText(h, t);
+
+  /// Adds [value]; false if it holds anything else (then [h] is of no use).
+  bool add(Object? value) {
+    if (value is String) {
+      _string(value);
+    } else if (value is int) {
+      _text(value.toString());
+    } else if (value is double) {
+      if (!value.isFinite) return false;
+      _text(jsonEncode(value));
+    } else if (value is bool) {
+      _text(value ? 'true' : 'false');
+    } else if (value == null) {
+      _text('null');
+    } else if (value is List) {
+      _unit(0x5b); // [
+      for (var i = 0; i < value.length; i++) {
+        if (i > 0) _unit(0x2c); // ,
+        if (!add(value[i])) return false;
+      }
+      _unit(0x5d); // ]
+    } else if (value is Map) {
+      _unit(0x7b); // {
+      var first = true;
+      for (final e in value.entries) {
+        final key = e.key;
+        if (key is! String) return false;
+        if (!first) _unit(0x2c);
+        first = false;
+        _string(key);
+        _unit(0x3a); // :
+        if (!add(e.value)) return false;
+      }
+      _unit(0x7d); // }
+    } else {
+      return false;
+    }
+    return true;
+  }
+
+  /// A string in quotes; one with anything to escape as jsonEncode writes it.
+  void _string(String t) {
+    for (var i = 0; i < t.length; i++) {
+      final c = t.codeUnitAt(i);
+      if (c < 0x20 || c > 0x7e || c == 0x22 || c == 0x5c) {
+        _text(jsonEncode(t));
+        return;
+      }
+    }
+    _unit(0x22);
+    _text(t);
+    _unit(0x22);
+  }
 }

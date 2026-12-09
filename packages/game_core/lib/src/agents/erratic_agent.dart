@@ -1,3 +1,4 @@
+import '../models/game/game_state.dart';
 import 'dart:math';
 
 import '../commands/game_command.dart';
@@ -58,7 +59,7 @@ class ErraticAgent implements PlayerAgent {
       final target = raidOn == null ? null : v.citiesOf(raidOn!).firstOrNull;
       if (target != null) {
         for (final u in v.army) {
-          final unit = s.state.units.where((x) => x.id == u.id).firstOrNull;
+          final unit = GameState.unitById(s.state.units, u.id);
           if (unit == null || !unit.canAct) continue;
           final path = PathFinder.path(s.state, unit, target.position);
           if (path == null || path.isEmpty) continue;
@@ -71,7 +72,7 @@ class ErraticAgent implements PlayerAgent {
     // Sloppy moves: a few units step somewhere at random.
     for (final u in v.army) {
       if (!_chance(0.05)) continue;
-      final unit = s.state.units.where((x) => x.id == u.id).firstOrNull;
+      final unit = GameState.unitById(s.state.units, u.id);
       if (unit == null || !unit.canAct) continue;
       final d = [(1, 0), (-1, 0), (0, 1), (0, -1)][rng.nextInt(4)];
       s.move(unit.id, Position(x: unit.position.x + d.$1, y: unit.position.y + d.$2));

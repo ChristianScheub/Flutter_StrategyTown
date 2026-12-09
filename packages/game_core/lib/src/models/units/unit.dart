@@ -169,7 +169,7 @@ abstract class Unit extends Equatable {
 
   bool get canAct => actionsLeft > 0;
 
-  String get name => type.toString().split('.').last;
+  String get name => type.name;
 
   String get displayName => '${name[0].toUpperCase()}${name.substring(1)}';
 
@@ -197,7 +197,7 @@ abstract class Unit extends Equatable {
   Map<String, dynamic> toJson() {
     return {
       'id': id,
-      'type': type.toString().split('.').last,
+      'type': type.name,
       'position': position.toJson(),
       'maxActions': maxActions,
       'actionsLeft': actionsLeft,

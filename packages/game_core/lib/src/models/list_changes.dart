@@ -8,15 +8,26 @@
 class ListChanges {
   ListChanges._();
 
-  /// Per copied list: the list it was copied from (held weakly) and the
-  /// indices it replaced.
-  static final Expando<(WeakReference<List<Object?>>, List<int>)> _madeFrom = Expando();
+  /// Per copied list: the copy and the list it was copied from (both held
+  /// weakly) and the indices it replaced, in a slot picked by the copy's
+  /// identity. A later copy in the same slot pushes the note out: a lost note
+  /// only means that a comparison looks at every entry. (An [Expando] made
+  /// every note cost more than the comparisons it saves.)
+  static const _slots = 2048;
+  static final List<WeakReference<List<Object?>>?> _copies = List.filled(_slots, null);
+  static final List<WeakReference<List<Object?>>?> _froms = List.filled(_slots, null);
+  static final List<List<int>?> _indices = List.filled(_slots, null);
+
+  static int _slot(List<Object?> list) => identityHashCode(list) % _slots;
 
   /// Notes that [copy] is [from] with only the entries at [indices] replaced
   /// (same length, every other entry the same object).
   static void replaced(List<Object?> copy, List<Object?> from, List<int> indices) {
     if (copy.length != from.length) return;
-    _madeFrom[copy] = (WeakReference(from), indices);
+    final i = _slot(copy);
+    _copies[i] = WeakReference(copy);
+    _froms[i] = WeakReference(from);
+    _indices[i] = indices;
   }
 
   /// The indices, in ascending order, at which [now] may hold another entry
@@ -29,14 +40,15 @@ class ListChanges {
     List<int>? one;
     Set<int>? more;
     for (var steps = 0; steps < 16; steps++) {
-      final step = _madeFrom[list];
-      if (step == null) return null;
-      final from = step.$1.target;
+      final i = _slot(list);
+      if (!identical(_copies[i]?.target, list)) return null;
+      final from = _froms[i]!.target;
       if (from == null) return null;
+      final indices = _indices[i]!;
       if (one == null) {
-        one = step.$2;
+        one = indices;
       } else {
-        (more ??= {...one}).addAll(step.$2);
+        (more ??= {...one}).addAll(indices);
       }
       if (identical(from, before)) {
         if (more == null) return one;

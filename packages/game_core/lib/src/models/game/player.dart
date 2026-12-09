@@ -135,7 +135,7 @@ class Player extends Equatable {
     return {
       'id': id,
       'name': name,
-      'type': type.toString().split('.').last,
+      'type': type.name,
       'resources': resources.toJson(),
       'points': points,
       'isActive': isActive,

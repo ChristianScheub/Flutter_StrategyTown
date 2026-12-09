@@ -1,6 +1,7 @@
 import '../models/game/game_state.dart';
 import '../models/resource/resource.dart';
-import '../models/resource/resources_collection.dart';
+import '../models/buildings/farm.dart';
+import '../models/research/technology.dart';
 import '../models/units/unit.dart';
 import '../models/units/unit_spec.dart';
 import '../models/units/civilian/unit_base_classes.dart';
@@ -27,9 +28,16 @@ class UpkeepRules {
 
   /// Food [playerId]'s farms and boats bring in per round (before upkeep).
   static int foodIncome(GameState state, String playerId) {
-    final now = state.getPlayerResources(playerId);
-    final next = state.collectResourcesForPlayer(playerId, now);
-    return next.getAmount(ResourceType.food) - now.getAmount(ResourceType.food);
+    // What [GameState.collectResourcesForPlayer] adds to the food, summed
+    // directly instead of building every resource collection on the way.
+    final food = ResearchRules.yieldMultiplier(state, playerId, YieldKind.food);
+    var total = 0;
+    for (final building in state.buildings) {
+      if (building.ownerID == playerId && building is Farm) {
+        total += (building.foodPerTurn * food).round();
+      }
+    }
+    return total;
   }
 
   /// Income minus upkeep: what the food stock changes by per round.
