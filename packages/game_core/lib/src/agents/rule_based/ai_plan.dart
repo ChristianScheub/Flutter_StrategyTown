@@ -236,10 +236,11 @@ class AiPlan {
     if (cities == 0) {
       phase = AiPhase.found;
     } else if ((threats.isNotEmpty || posture == Posture.defensive && threat.fightersClose) &&
-        !(attackReady && v.armyStrength > 2.0 * threatStrength)) {
+        !(attackReady && v.armyStrength > 2.0 * threatStrength) &&
+        !_counterStrike(v, profile, targetOwner, threatStrength)) {
       // A threat only pins the AI down if its army cannot simply crush it.
       phase = AiPhase.defend;
-    } else if (attackReady) {
+    } else if (attackReady || _counterStrike(v, profile, targetOwner, threatStrength)) {
       phase = AiPhase.attack;
     } else if (wantsArmy && posture != Posture.calm && v.army.length < armyTarget) {
       phase = AiPhase.armUp;
@@ -296,6 +297,18 @@ class AiPlan {
       campaignTarget: campaign,
     );
   }
+
+  /// Next logic: an enemy that keeps its army hovering at my cities must not
+  /// pin me down for good. Clearly stronger than everything I know of it
+  /// (army and towers) and than the threat at home, I strike back at it; the
+  /// force allocation keeps enough fighters at home against the raiders.
+  static bool _counterStrike(AiView v, AiProfile profile, String? owner, double threatStrength) {
+    if (!profile.next || !AiExperiment.on('counter') || owner == null) return false;
+    if (!v.opponents.contains(owner)) return false; // only an enemy I am at war with
+    return v.armyStrength >= counterRatio * v.defenceOf(owner) && v.armyStrength >= 2 * threatStrength;
+  }
+
+  static const counterRatio = 1.3;
 
   /// Whether [cost] can be paid without eating into the barracks reserve.
   bool canSpend(AiView v, Map<ResourceType, int> cost) {

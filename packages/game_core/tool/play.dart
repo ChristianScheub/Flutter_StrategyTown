@@ -264,7 +264,10 @@ void main(List<String> args) {
       final techs = s.researchOf(id).completed.length;
       final lib = s.buildings.any((b) => b.ownerID == id && b.type == BuildingType.library) ? 'L' : '-';
       final towers = s.buildings.where((b) => b.ownerID == id && b.type == BuildingType.defensiveTower).length;
-      parts.add('${who(id)}:${cities}c/${army}a/${techs}t/$towers' 'T$lib${s.isEliminated(id) ? '/out' : ''}');
+      final phase = notifier.aiPhases[id];
+      final doctrine = notifier.aiDoctrines[id];
+      parts.add('${who(id)}:${cities}c/${army}a/${techs}t/$towers' 'T$lib${s.isEliminated(id) ? '/out' : ''}'
+          '${phase == null ? '' : '[$phase${doctrine == null ? '' : '/$doctrine'}]'}');
     }
     final rel = s.diplomacy.relations.entries
         .where((e) => e.value.status != DiplomaticStatus.peace)
