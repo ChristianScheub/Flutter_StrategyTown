@@ -455,15 +455,16 @@ class MilitaryModule {
     return false;
   }
 
-  /// Whether one of [units] stands on [p].
+  /// Whether one of [units] stands on [p]. The tiles of a list are collected
+  /// once (the views of a turn share their lists of enemies).
   static bool _anyUnitAt(List<Unit> units, Position p) {
-    final x = p.x, y = p.y;
-    for (var i = 0; i < units.length; i++) {
-      final q = units[i].position;
-      if (q.x == x && q.y == y) return true;
-    }
-    return false;
+    final tiles = _tilesOf[units] ??= {
+      for (final u in units) (u.position.x + 1048576) * 4194304 + (u.position.y + 1048576),
+    };
+    return tiles.contains((p.x + 1048576) * 4194304 + (p.y + 1048576));
   }
+
+  static final Expando<Set<int>> _tilesOf = Expando();
 
   void _hold(String id) {
     final unit = _unit(id);

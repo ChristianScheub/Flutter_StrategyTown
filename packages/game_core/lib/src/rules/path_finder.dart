@@ -70,23 +70,50 @@ class PathFinder {
 
   static Map<Position, int> _reachable(GameState state, Unit unit, int budget) {
     final ctx = _Context.of(state, unit);
-    final cost = <Position, int>{unit.position: 0};
-    final queue = Queue<Position>()..add(unit.position);
-    while (queue.isNotEmpty) {
-      final p = queue.removeFirst();
-      final c = cost[p]!;
+    final start = unit.position;
+    final cost = <Position, int>{start: 0};
+    // The tiles in the map are marked in an array around the start (asking
+    // the map for every neighbour was most of the work); the walk, and so the
+    // order of the map, is the same.
+    if (++_reachGen >= 0x3fffffff) {
+      _reachStamp.fillRange(0, _reachStamp.length, 0);
+      _reachGen = 1;
+    }
+    final gen = _reachGen;
+    final ox = start.x - _half, oy = start.y - _half;
+    _reachStamp[_half * _window + _half] = gen;
+    // The queue: tiles in the order they were reached, with their cost.
+    final xs = <int>[start.x], ys = <int>[start.y], cs = <int>[0];
+    for (var q = 0; q < xs.length; q++) {
+      final px = xs[q], py = ys[q], c = cs[q];
       if (c >= budget) continue;
-      for (final d in _dirs) {
-        final n = Position(x: p.x + d.$1, y: p.y + d.$2);
-        if (cost.containsKey(n)) continue;
-        final enter = ctx.enter(n);
+      for (var di = 0; di < 4; di++) {
+        final nx = di == 0 ? px + 1 : (di == 1 ? px - 1 : px);
+        final ny = di == 2 ? py + 1 : (di == 3 ? py - 1 : py);
+        final ix = nx - ox, iy = ny - oy;
+        final inside = ix >= 0 && ix < _window && iy >= 0 && iy < _window;
+        if (inside) {
+          if (_reachStamp[ix * _window + iy] == gen) continue;
+        } else if (cost.containsKey(Position(x: nx, y: ny))) {
+          continue;
+        }
+        final enter = ctx.enterAt(nx, ny);
         if (enter == _Enter.no) continue;
-        cost[n] = c + 1;
-        if (enter == _Enter.yes) queue.add(n); // goal-only tiles are not walked through
+        if (inside) _reachStamp[ix * _window + iy] = gen;
+        cost[Position(x: nx, y: ny)] = c + 1;
+        if (enter == _Enter.yes) {
+          // goal-only tiles are not walked through
+          xs.add(nx);
+          ys.add(ny);
+          cs.add(c + 1);
+        }
       }
     }
     return cost;
   }
+
+  static final Int32List _reachStamp = Int32List(_window * _window);
+  static int _reachGen = 0;
 
   /// The cost of the cheapest route to [target], or null if there is none
   /// within [maxNodes] explored tiles.
