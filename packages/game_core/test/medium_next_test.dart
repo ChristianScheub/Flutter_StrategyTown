@@ -895,4 +895,25 @@ void main() {
       expect(builds(AiDifficulty.medium), isFalse);
     });
   });
+
+  test('the next logic sizes a siege by the shots of the towers at the target, not by every tower it knows', () {
+    // One tower covers the enemy city; twenty high ones stand at a far city.
+    final near = Building.create(BuildingType.defensiveTower, pos(29, 1), ownerID: foe).copyWith(level: 50);
+    final far = [
+      for (var i = 0; i < 20; i++)
+        Building.create(BuildingType.defensiveTower, pos(25 + i % 10, 58 + i ~/ 10 * 4), ownerID: foe).copyWith(level: 100),
+      Building.create(BuildingType.cityCenter, pos(30, 60), ownerID: foe),
+    ];
+    final army = [for (var i = 0; i < 100; i++) unit(UnitType.soldierTroop, i % 10 + 2, -5 + i ~/ 10)];
+    final s = world(buildings: [near, ...far], units: army);
+    final enhanced = planOf(s, AiDifficulty.mediumEnhanced);
+    final next = planOf(s, AiDifficulty.mediumNext);
+    final old = without('siegeShots', () => planOf(s, AiDifficulty.mediumNext));
+    expect(enhanced.avoidTowers, isTrue);
+    expect(old.avoidTowers, isTrue);
+    expect(next.avoidTowers, isFalse);
+    // A tower at the target still counts: one army too small for it stays out.
+    final few = world(buildings: [near, ...far], units: army.take(30).toList());
+    expect(planOf(few, AiDifficulty.mediumNext).avoidTowers, isTrue);
+  });
 }

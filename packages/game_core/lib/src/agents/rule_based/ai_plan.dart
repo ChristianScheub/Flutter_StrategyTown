@@ -182,7 +182,8 @@ class AiPlan {
         mem.breachCache[key] = (v.turn, breach?.id);
       }
     }
-    final siegeNeed = siegeTarget == null ? 0 : v.siegeNeed(breach?.position ?? siegeTarget);
+    final siegeNeed = siegeTarget == null ? 0 : v.siegeNeed(breach?.position ?? siegeTarget,
+            byShots: profile.next && AiExperiment.on('siegeShots'));
 
     // Own ambition: once the economy works, the AI builds a barracks and a
     // small army by itself, whatever the others do.
