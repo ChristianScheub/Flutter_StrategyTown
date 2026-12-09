@@ -239,6 +239,8 @@ class AiView {
     final before = ref.myUnits, now = myUnits;
     if (before.length != now.length) return null;
     final left = <Position>[], arrived = <Position>[];
+    // How many more (or fewer) of my units stand on a tile than then.
+    Map<int, int>? moved;
     var changed = 0;
     final hint = ListChanges.between(before, now);
     for (var k = 0, count = hint?.length ?? now.length; k < count; k++) {
@@ -249,6 +251,10 @@ class AiView {
       if (a.position != b.position) {
         left.add(a.position);
         arrived.add(b.position);
+        moved ??= {};
+        final from = _key(a.position), to = _key(b.position);
+        moved[from] = (moved[from] ?? 0) - 1;
+        moved[to] = (moved[to] ?? 0) + 1;
       }
     }
     // Nobody moved and no enemy was hit (attacks, hits on my units): every
@@ -256,38 +262,46 @@ class AiView {
     if (left.isEmpty && hit == null) return ref.visibleEnemyUnits;
     final sight = _sight;
     // Tiles left without any of my units or buildings on them.
+    final standing = ref._unitsAt, built = ref._buildingsAt;
     final empty = <int>{
       for (final p in left)
-        if (!now.any((u) => u.position == p) && !myBuildings.any((b) => b.position == p))
-          (p.x + 1048576) * 4194304 + (p.y + 1048576),
+        if ((standing[_key(p)] ?? 0) + (moved![_key(p)] ?? 0) == 0 && !built.contains(_key(p)))
+          _key(p),
     };
     final emptied = [
       for (final p in left)
         if (empty.contains((p.x + 1048576) * 4194304 + (p.y + 1048576))) p,
     ];
     // Only enemies within sight of a tile a unit came to or left empty can
-    // change their answer (commanders are always in sight); the places of the
-    // last answer's enemies are found by grid cell, and they stand where the
-    // enemies stand now (a hit enemy stands where it stood).
+    // change their answer (commanders are always in sight): one that was not
+    // in sight is when it is near a tile a unit came to, and one that was is
+    // not when it is near a tile left empty only and the eyes left there saw
+    // it. The places of the last answer's enemies are found by grid cell, and
+    // they stand where the enemies stand now (a hit enemy stands where it stood).
     final refSeen = ref.visibleEnemyUnits, enemies = enemyUnits;
-    final seenAt = ref._seenAt, grid = ref._enemyGrid;
+    final seenAt = ref._seenAt;
     Map<int, bool>? changes;
-    final near = <int>{};
-    for (final a in arrived) {
-      grid.within(a, sight, (i) {
-        if (enemies[i].type == UnitType.commander || !near.add(i)) return;
-        if (seenAt[i] < 0) (changes ??= {})[i] = true;
-      });
+    if (arrived.isNotEmpty) {
+      final unseen = ref._unseenGrid;
+      for (final a in arrived) {
+        unseen.within(a, sight, (i) => (changes ??= {})[i] = true);
+      }
     }
-    final asked = <int>{};
-    for (final r in emptied) {
-      grid.within(r, sight, (i) {
-        if (enemies[i].type == UnitType.commander || near.contains(i) || !asked.add(i)) return;
-        final p = enemies[i].position;
-        final now = ref._eyeGrid.anyWithin(p, sight, except: empty) ||
-            ref._farEyes.any((f) => f.$1.manhattanDistance(p) <= sight + f.$2);
-        if (now != seenAt[i] >= 0) (changes ??= {})[i] = now;
-      });
+    if (emptied.isNotEmpty) {
+      final seen = ref._seenGrid;
+      Set<int>? asked;
+      for (final r in emptied) {
+        seen.within(r, sight, (i) {
+          if (emptied.length > 1 && !(asked ??= {}).add(i)) return;
+          final p = enemies[i].position;
+          for (final a in arrived) {
+            if (a.manhattanDistance(p) <= sight) return;
+          }
+          final now = ref._eyeGrid.anyWithin(p, sight, except: empty) ||
+              ref._farEyes.any((f) => f.$1.manhattanDistance(p) <= sight + f.$2);
+          if (!now) (changes ??= {})[i] = false;
+        });
+      }
     }
     final news = changes;
     if (news == null) {
@@ -319,8 +333,25 @@ class AiView {
     return at;
   }
 
-  /// The places in [enemyUnits] by grid cell.
-  late final _IndexGrid _enemyGrid = _IndexGrid([for (final u in enemyUnits) u.position], _sight);
+  /// The places in [enemyUnits] by grid cell: of the enemies not in sight,
+  /// and of those in sight but commanders.
+  late final _IndexGrid _unseenGrid = _IndexGrid(enemyUnits, _sight, (i) => _seenAt[i] < 0);
+  late final _IndexGrid _seenGrid = _IndexGrid(
+      enemyUnits, _sight, (i) => _seenAt[i] >= 0 && enemyUnits[i].type != UnitType.commander);
+
+  /// How many of my units stand on each tile, and the tiles of my buildings
+  /// (keyed by [_key]).
+  late final Map<int, int> _unitsAt = () {
+    final at = <int, int>{};
+    for (final u in myUnits) {
+      final k = _key(u.position);
+      at[k] = (at[k] ?? 0) + 1;
+    }
+    return at;
+  }();
+  late final Set<int> _buildingsAt = {for (final b in myBuildings) _key(b.position)};
+
+  static int _key(Position p) => (p.x + 1048576) * 4194304 + (p.y + 1048576);
 
   /// Enemy buildings the AI knows about: everything within its vision, plus
   /// every city.
@@ -943,15 +974,17 @@ class _NearGrid {
   }
 }
 
-/// Places in a list of positions by grid cell, to find those near a position.
+/// Places in a list of units by grid cell, to find those near a position.
 class _IndexGrid {
   final int _size;
-  final List<Position> _positions;
+  final List<Unit> _units;
   final Map<int, List<int>> _cells = {};
 
-  _IndexGrid(this._positions, int size) : _size = size < 1 ? 1 : size {
-    for (var i = 0; i < _positions.length; i++) {
-      final p = _positions[i];
+  /// The places of the [units] that pass [test].
+  _IndexGrid(this._units, int size, bool Function(int) test) : _size = size < 1 ? 1 : size {
+    for (var i = 0; i < _units.length; i++) {
+      if (!test(i)) continue;
+      final p = _units[i].position;
       (_cells[_cell(_of(p.x), _of(p.y))] ??= []).add(i);
     }
   }
@@ -969,7 +1002,7 @@ class _IndexGrid {
         final list = _cells[_cell(cx, cy)];
         if (list == null) continue;
         for (final i in list) {
-          final e = _positions[i];
+          final e = _units[i].position;
           if ((e.x - p.x).abs() + (e.y - p.y).abs() <= radius) f(i);
         }
       }
