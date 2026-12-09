@@ -1,3 +1,4 @@
+import '../models/list_changes.dart';
 import '../models/buildings/building.dart';
 import '../models/buildings/wall.dart';
 import '../models/combat/combat_system.dart';
@@ -25,13 +26,16 @@ class CombatRules {
   /// The hostile unit [attacker] would hit on [pos]: it must be allowed to
   /// (aircraft only by anti-air units), and fighters pick aircraft first.
   static Unit? targetAt(GameState state, Unit attacker, Position pos) {
-    final candidates = state.units
-        .where((u) =>
-            u.position == pos &&
+    final x = pos.x, y = pos.y;
+    final candidates = <Unit>[
+      for (final u in state.units)
+        if (u.position.x == x &&
+            u.position.y == y &&
             DiplomacyRules.atWar(state, attacker.ownerID, u.ownerID) &&
             !state.isEmbarked(u.id) &&
             CombatSystem.canHit(attacker, u))
-        .toList();
+          u,
+    ];
     if (candidates.isEmpty) return null;
     candidates.sort((a, b) =>
         (b.isAir ? 1 : 0).compareTo(a.isAir ? 1 : 0));
@@ -40,13 +44,20 @@ class CombatRules {
 
   /// The hostile unit that stops [mover] from entering [pos]: only units in
   /// the same layer (air or surface) block.
-  static Unit? blockingUnitAt(GameState state, Unit mover, Position pos) => state.units
-      .where((u) =>
-          u.position == pos &&
+  static Unit? blockingUnitAt(GameState state, Unit mover, Position pos) {
+    final x = pos.x, y = pos.y;
+    for (final u in state.units) {
+      final p = u.position;
+      if (p.x == x &&
+          p.y == y &&
           DiplomacyRules.atWar(state, mover.ownerID, u.ownerID) &&
           !state.isEmbarked(u.id) &&
-          u.isAir == mover.isAir)
-      .firstOrNull;
+          u.isAir == mover.isAir) {
+        return u;
+      }
+    }
+    return null;
+  }
 
   static Building? hostileBuildingAt(GameState state, String playerId, Position pos) {
     for (final b in _buildingsAt(state.buildings)[pos] ?? const <Building>[]) {
@@ -118,9 +129,15 @@ class CombatRules {
               ? _damageWall(state, unit, building)
               : captureBuilding(state, building, playerId);
     }
-    final spent = next.units
-        .map((u) => u.id == unit.id ? u.copyWith(actionsLeft: 0) : u)
-        .toList();
+    final spent = List<Unit>.of(next.units);
+    final replaced = <int>[];
+    for (var i = 0; i < spent.length; i++) {
+      if (spent[i].id == unit.id) {
+        spent[i] = spent[i].copyWith(actionsLeft: 0);
+        replaced.add(i);
+      }
+    }
+    ListChanges.replaced(spent, next.units, replaced);
     return ActionResult.ok(next.copyWith(units: spent));
   }
 

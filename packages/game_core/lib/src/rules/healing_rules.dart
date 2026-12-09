@@ -16,10 +16,20 @@ class HealingRules {
     final homes = buildings
         .where((b) => b.type == BuildingType.cityCenter || b.type == BuildingType.barracks)
         .toList();
-    return units
-        .map((u) => _healed(u, homes, fractionFor?.call(u.ownerID) ?? healFraction,
-            healsAnywhere?.call(u.ownerID) ?? false))
-        .toList();
+    // The rates depend on the owner only: asked once per owner, and only for
+    // units that are hurt.
+    final fractions = <String, double>{};
+    final anywhere = <String, bool>{};
+    return [
+      for (final u in units)
+        u.currentHealth >= u.maxHealth
+            ? u
+            : _healed(
+                u,
+                homes,
+                fractions.putIfAbsent(u.ownerID, () => fractionFor?.call(u.ownerID) ?? healFraction),
+                anywhere.putIfAbsent(u.ownerID, () => healsAnywhere?.call(u.ownerID) ?? false)),
+    ];
   }
 
   static Unit _healed(Unit unit, List<Building> homes, double fraction, bool anywhere) {

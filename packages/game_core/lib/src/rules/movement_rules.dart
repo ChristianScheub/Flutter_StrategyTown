@@ -1,3 +1,4 @@
+import '../models/list_changes.dart';
 import '../models/game/game_state.dart';
 import '../models/map/position.dart';
 import '../models/map/tile.dart';
@@ -66,12 +67,15 @@ class MovementRules {
     }
 
     var units = List<Unit>.of(state.units);
+    final replaced = <int>[];
     for (var i = 0; i < units.length; i++) {
       final u = units[i];
       if (u.id == unit.id) {
         units[i] = u.copyWith(position: end, actionsLeft: hit ? 0 : u.actionsLeft - used);
+        replaced.add(i);
       }
     }
+    ListChanges.replaced(units, state.units, replaced);
     if (hit) units = units.map((u) => u.id == unit.id ? _hurt(u, EngineeringRules.mineDamage) : u).whereType<Unit>().toList();
     // Passengers travel with their boat.
     final carried = state.cargo[unit.id] ?? const <String>[];

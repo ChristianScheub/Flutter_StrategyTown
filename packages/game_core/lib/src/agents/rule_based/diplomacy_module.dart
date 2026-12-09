@@ -32,9 +32,21 @@ class DiplomacyModule {
 
   // ---- strengths ------------------------------------------------------------------
 
-  double _strengthOf(String id) => s.state.units
-      .where((u) => u.ownerID == id && u.isCombatUnit && u.type != UnitType.commander)
-      .fold(0.0, (sum, u) => sum + AiView.strengthOf(u));
+  double _strengthOf(String id) => (_strengths[s.state.units] ??= _strengthsOf(s.state.units))[id] ?? 0.0;
+
+  /// The strength of every owner, summed in list order as before; worked out
+  /// once per unit list instead of once per question.
+  static Map<String, double> _strengthsOf(List<Unit> units) {
+    final sums = <String, double>{};
+    for (final u in units) {
+      if (u.isCombatUnit && u.type != UnitType.commander) {
+        sums[u.ownerID] = (sums[u.ownerID] ?? 0.0) + AiView.strengthOf(u);
+      }
+    }
+    return sums;
+  }
+
+  static final Expando<Map<String, double>> _strengths = Expando();
 
   double get _mine => _strengthOf(me);
 
