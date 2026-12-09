@@ -194,18 +194,36 @@ class MapScan {
       bool Function(Tile) test,
       {int minRadius = 0}) {
     var tested = 0;
+    final map = state.map, cx = origin.x, cy = origin.y;
+    // 1: found, -1: give up, 0: go on. The ring is walked in the order of
+    // [ring] without its generator.
+    int check(int x, int y) {
+      final p = Position(x: x, y: y);
+      if (!test(map.getTile(p))) return 0;
+      if (p == unit.position ||
+          PathFinder.path(state, unit, p, maxNodes: 1500) != null) {
+        _found = p;
+        return 1;
+      }
+      return ++tested >= 6 ? -1 : 0;
+    }
     for (var d = minRadius; d <= maxRadius; d++) {
-      for (final p in ring(origin, d)) {
-        if (!test(tile(p))) continue;
-        if (p == unit.position ||
-            PathFinder.path(state, unit, p, maxNodes: 1500) != null) {
-          return p;
-        }
-        if (++tested >= 6) return null;
+      if (d == 0) {
+        final r = check(cx, cy);
+        if (r != 0) return r > 0 ? _found : null;
+        continue;
+      }
+      for (var dx = -d; dx <= d; dx++) {
+        final dy = d - dx.abs();
+        var r = check(cx + dx, cy + dy);
+        if (r == 0 && dy != 0) r = check(cx + dx, cy - dy);
+        if (r != 0) return r > 0 ? _found : null;
       }
     }
     return null;
   }
+
+  static Position? _found;
 }
 
 /// See [MapScan._hostileTiles] (a plain class: a record of generic values
