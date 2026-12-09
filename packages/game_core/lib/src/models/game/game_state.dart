@@ -538,13 +538,14 @@ class GameState extends Equatable {
         }
       }
     }
-    index ??= () {
-      final out = <String, int>{};
-      for (var i = 0; i < units.length; i++) {
-        out.putIfAbsent(units[i].id, () => i);
+    if (index == null) {
+      // The first place of each id: filled from the back, the first place is
+      // written last (the index is only looked up, its order is never read).
+      index = <String, int>{};
+      for (var i = units.length - 1; i >= 0; i--) {
+        index[units[i].id] = i;
       }
-      return out;
-    }();
+    }
     _lastIds = (units, index);
     _idsOf[units] = _Ids(index);
     return index;
