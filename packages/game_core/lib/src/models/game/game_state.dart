@@ -486,6 +486,10 @@ class GameState extends Equatable {
         _lastAlive = (cargo, units, last.$3);
         return last.$3;
       }
+    } else if (last != null && identical(last.$1, cargo) && _oneMoreOrLessUnnamed(last.$2, units)) {
+      // A unit trained or one fallen, and not one the cargo names.
+      _lastAlive = (cargo, units, last.$3);
+      return last.$3;
     }
     // The named ids that are in the list (only asked whether they are in
     // it): from the id index of the list when it is already there.
@@ -511,6 +515,36 @@ class GameState extends Equatable {
   }
 
   static (Map<String, List<String>>, List<Unit>, Set<String>)? _lastAlive;
+
+  /// Whether [now] is [before] with one unit added at the end or one taken
+  /// out, every other entry the same object, and the cargo does not name
+  /// that unit's id.
+  bool _oneMoreOrLessUnnamed(List<Unit> before, List<Unit> now) {
+    final Unit odd;
+    if (now.length == before.length + 1) {
+      for (var i = 0; i < before.length; i++) {
+        if (!identical(before[i], now[i])) return false;
+      }
+      odd = now[before.length];
+    } else if (now.length + 1 == before.length) {
+      var k = 0;
+      while (k < now.length && identical(before[k], now[k])) {
+        k++;
+      }
+      for (var i = k; i < now.length; i++) {
+        if (!identical(before[i + 1], now[i])) return false;
+      }
+      odd = before[k];
+    } else {
+      return false;
+    }
+    final id = odd.id;
+    if (cargo.containsKey(id)) return false;
+    for (final list in cargo.values) {
+      if (list.contains(id)) return false;
+    }
+    return true;
+  }
   static Set<String>? _allAliveOf;
   static bool _allAliveWas = false;
 
