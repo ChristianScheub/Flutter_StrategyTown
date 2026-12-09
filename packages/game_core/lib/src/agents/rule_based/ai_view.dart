@@ -698,7 +698,10 @@ class AiView {
   /// My cities in the order workers should be sent to: safe cities first, then
   /// the least built-up. Workers can be killed, so they stay away from the front.
   List<Building> economyCities(Position from, {BuildingType? type}) {
-    final list = myCities.where((c) => !underTowerFire(c.position)).toList();
+    final cities = _part(myBuildings, 'cities', _isCity), list = <Building>[];
+    for (var i = 0; i < cities.length; i++) {
+      if (!underTowerFire(cities[i].position)) list.add(cities[i]);
+    }
     // Each city's keys once, not once per comparison (same values, same order).
     final buckets = Map<Building, int>.identity(), near = Map<Building, int>.identity();
     int bucket(Building c) => buckets[c] ??= citySafety(c) < 12 ? 1 : 0;
@@ -895,10 +898,30 @@ class AiView {
 
   /// Ids of the other players that still own anything (a city, a barracks, any
   /// building or any unit), so a player who lost the capital is still a target.
-  List<String> get enemyOwnersWithCities => {
-        ...enemyBuildings.map((b) => b.ownerID),
-        ...enemyUnits.where((u) => u.isCombatUnit).map((u) => u.ownerID),
-      }.toList();
+  /// The owners of enemy buildings, then of enemy fighters, each once in the
+  /// order of first appearance (a look through the few found so far).
+  List<String> get enemyOwnersWithCities {
+    final out = <String>[];
+    String? last;
+    void add(String o) {
+      if (identical(o, last)) return;
+      last = o;
+      for (var j = 0; j < out.length; j++) {
+        if (out[j] == o) return;
+      }
+      out.add(o);
+    }
+
+    final buildings = enemyBuildings;
+    for (var i = 0; i < buildings.length; i++) {
+      add(buildings[i].ownerID);
+    }
+    final units = enemyUnits;
+    for (var i = 0; i < units.length; i++) {
+      if (units[i].isCombatUnit) add(units[i].ownerID);
+    }
+    return out;
+  }
 
   /// Where to hit [owner] next: a city first, then a barracks, then any other
   /// building, then fighters. Nearest to [from] within each kind.
