@@ -45,8 +45,8 @@ set_b "$WORK/head" "$OUT/head.b.txt"
 tb2=$(timed_a "$WORK/base" "$OUT/base.a2.txt")
 th2=$(timed_a "$WORK/head" "$OUT/head.a2.txt")
 
-# Timings differ from run to run: the (N ms) of each game and the total line.
-strip() { sed -E 's/ *\([0-9]+ ms\)//; /^total [0-9]+ ms/d' "$1"; }
+# The per-game times and the closing "total N ms" line are timings, not results.
+strip() { sed -E 's/ *\([0-9]+ ms\)//; /^total [0-9]+ ms$/d' "$1"; }
 for set in a b; do
   if ! diff <(strip "$OUT/base.$set.txt") <(strip "$OUT/head.$set.txt") > "$OUT/diff.$set.txt"; then
     echo "DETERMINISM DIFFERS in set $set:"; head -10 "$OUT/diff.$set.txt"; ok=0

@@ -11,7 +11,7 @@ class RuleLookup {
   /// matching [ActionError].
   static (Unit?, ActionError?) ownedUnit(
       GameState state, String playerId, String unitId) {
-    final unit = state.units.where((u) => u.id == unitId).firstOrNull;
+    final unit = GameState.unitById(state.units, unitId);
     if (unit == null) return (null, ActionError.unitNotFound);
     if (unit.ownerID != playerId) return (null, ActionError.notOwner);
     return (unit, null);

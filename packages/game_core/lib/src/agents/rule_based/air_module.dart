@@ -1,3 +1,4 @@
+import '../../models/game/game_state.dart';
 import '../../models/buildings/building.dart';
 import '../../models/buildings/building_abilities.dart';
 import '../../models/map/position.dart';
@@ -116,17 +117,32 @@ class AirModule {
 
   // ---- flying -----------------------------------------------------------------
 
-  Unit? _unit(String id) => s.state.units.where((u) => u.id == id).firstOrNull;
+  Unit? _unit(String id) => GameState.unitById(s.state.units, id);
 
   int _homeDistance(Position p) {
     var best = 1 << 30;
-    for (final b in s.state.buildings) {
-      if (b.type != BuildingType.airfield || b.ownerID != s.playerId) continue;
-      final d = b.position.manhattanDistance(p);
+    for (final f in _airfields(s.state.buildings, s.playerId)) {
+      final d = f.manhattanDistance(p);
       if (d < best) best = d;
     }
     return best;
   }
+
+  /// Where the airfields of [owner] stand, in list order, per list of
+  /// buildings (a state's lists are never changed; asked for every tile in reach).
+  static List<Position> _airfields(List<Building> buildings, String owner) =>
+      (_airfieldsOf[buildings] ??= {})[owner] ??= [
+        for (final b in buildings)
+          if (b.type == BuildingType.airfield && b.ownerID == owner) b.position,
+      ];
+
+  static final Expando<Map<String, List<Position>>> _airfieldsOf = Expando();
+
+  /// Where aircraft other than [unit] stand.
+  Set<Position> _otherAircraft(Unit unit) => {
+        for (final u in s.state.units)
+          if (u.isAir && u.id != unit.id) u.position,
+      };
 
   /// Whether an enemy flak tower could shoot at [p].
   bool _underFlak(AiView v, Position p) => v.knownEnemyFlak
@@ -148,6 +164,7 @@ class AirModule {
     Position? bestTarget;
     var bestScore = -1e9;
     final reach = unit.actionsLeft - 1;
+    Set<Position>? aircraft;
 
     Position? standFor(Position target) {
       if (unit!.position.manhattanDistance(target) <= 1) {
@@ -160,7 +177,7 @@ class AirModule {
         final p = Position(x: target.x + d.$1, y: target.y + d.$2);
         final cost = unit.position.manhattanDistance(p);
         if (cost > reach || _homeDistance(p) > fuel || _underFlak(v, p)) continue;
-        if (s.state.units.any((u) => u.position == p && u.isAir && u.id != unit.id)) continue;
+        if ((aircraft ??= _otherAircraft(unit)).contains(p)) continue;
         if (cost < bestD) {
           bestD = cost;
           best = p;
@@ -255,9 +272,10 @@ class AirModule {
     // The reachable tile nearest the goal that keeps a tile of fuel margin.
     Position? best;
     var bestD = 1 << 30;
+    final aircraft = _otherAircraft(unit);
     PathFinder.reachable(s.state, unit, unit.actionsLeft).forEach((p, _) {
       if (_homeDistance(p) > fuel - 1 || _underFlak(v, p)) return;
-      if (s.state.units.any((u) => u.position == p && u.isAir && u.id != unit.id)) return;
+      if (aircraft.contains(p)) return;
       final d = p.manhattanDistance(goal);
       if (d < bestD) {
         bestD = d;
