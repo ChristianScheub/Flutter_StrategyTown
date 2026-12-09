@@ -75,7 +75,12 @@ class TrainingModule {
 
     // Settling goes on beside the arming: an army of a hundred and two cities
     // is not a strong empire. Only a fight at the doorstep stops it.
-    final settler = (plan.wantsExpansion && plan.phase != AiPhase.defend && v.unitCount(UnitType.settler) == 0)
+    // Next logic: enemies at a farm or a tower in the field are no fight at the
+    // doorstep; a long war along the border used to stop the settling for
+    // hundreds of rounds while the stores overflowed.
+    final settler = (plan.wantsExpansion &&
+            (plan.phase != AiPhase.defend || !plan.doorstep) &&
+            v.unitCount(UnitType.settler) == 0)
         ? [UnitType.settler]
         : <UnitType>[];
 
@@ -112,7 +117,7 @@ class TrainingModule {
         : <UnitType>[];
 
     return switch (plan.phase) {
-      AiPhase.defend => [...military, ...levy, ...architect, ...workers, ...commander],
+      AiPhase.defend => [...settler, ...military, ...levy, ...architect, ...workers, ...commander],
       AiPhase.attack => [...settler, ...military, ...workers, ...commander],
       AiPhase.expand => [...settler, ...workers, ...commander, ...military, ...architect],
       AiPhase.armUp => [...settler, ...commander, ...military, ...architect, ...workers],

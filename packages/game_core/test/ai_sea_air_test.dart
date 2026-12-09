@@ -231,6 +231,29 @@ void main() {
       expect(ashore.length, greaterThanOrEqualTo(3));
     });
 
+    test('the next logic draws only as many soldiers to the boat as there is room for', () {
+      final boat = unit(UnitType.scoutBoat, -7, 0);
+      final army = [for (var i = 0; i < 30; i++) unit(UnitType.soldierTroop, -10 - i % 3, -15 + i ~/ 3)];
+      final s = islands([boat, ...army]);
+      int moved(AiDifficulty level) {
+        final session = AgentSession(s, me);
+        final plan = AiPlan.decide(AiView(s, me), AiMemory(), level.profile);
+        final mem = AiMemory();
+        FleetModule(session, plan, mem).seaLift();
+        return session.state.units
+            .where((u) => army.any((a) => a.id == u.id && a.position != u.position))
+            .length;
+      }
+
+      AiExperiment.off.add('draftFew');
+      try {
+        expect(moved(AiDifficulty.mediumEnhanced), greaterThan(10));
+      } finally {
+        AiExperiment.off.remove('draftFew');
+      }
+      expect(moved(AiDifficulty.mediumEnhanced), lessThanOrEqualTo(NavalRules.capacity(UnitType.scoutBoat).clamp(1, 4)));
+    });
+
     test('with a way by land there is no landing', () {
       final boat = unit(UnitType.scoutBoat, -7, 0);
       final soldier = unit(UnitType.soldierTroop, -10, 0);

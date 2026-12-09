@@ -1,4 +1,5 @@
 import '../../commands/game_command.dart';
+import '../../models/buildings/building.dart';
 import '../../models/game/diplomacy.dart';
 import '../../models/units/unit.dart';
 import '../../rules/diplomacy_rules.dart';
@@ -106,6 +107,7 @@ class DiplomacyModule {
         if (s.state.turn - since < 8) return false; // a war is not over after a few rounds
         // Losing, or fighting on two fronts: peace is welcome. Winning: not yet.
         if (_warWith(me).length >= 2) return true;
+        if (_aheadInLand(other) && mine >= _landHold * theirs) return false;
         return mine < 1.1 * theirs;
       case ProposalKind.pact:
         if (!_full || _traitor(other) || !mem.knobs.likesPacts) return false;
@@ -130,6 +132,27 @@ class DiplomacyModule {
   /// How much stronger (improved logic) a player must be to refuse a stalemate peace.
   static const pressOnRatio = 1.5;
 
+  /// Next logic: a war in which I hold clearly more cities than [other] is
+  /// being won, even with armies of about the same size. A peace then only
+  /// gives the rival time to rebuild and take the cities back; it ends the
+  /// war only if I am losing it ([landHoldRatio]).
+  bool _aheadInLand(String other) {
+    if (!profile.advanced || !AiExperiment.on('holdLead')) return false;
+    int cities(String id) =>
+        s.state.buildings.where((b) => b.ownerID == id && b.type == BuildingType.cityCenter).length;
+    return cities(me) >= landLeadRatio * cities(other) && cities(me) >= cities(other) + 3;
+  }
+
+  /// How many more cities (as a ratio) count as a lead in land.
+  static const landLeadRatio = 1.3;
+
+  /// With such a lead, peace is refused while the army is at least this share
+  /// of the rival's ([landHoldNext] for the next logic).
+  static const landHoldRatio = 0.8;
+  static const landHoldNext = 0.6;
+
+  double get _landHold => profile.next && AiExperiment.on('holdLead6') ? landHoldNext : landHoldRatio;
+
   void _makePeace() {
     for (final enemy in _warWith(me)) {
       final since = s.state.diplomacy.relation(me, enemy).since;
@@ -138,7 +161,7 @@ class DiplomacyModule {
       // Improved logic: a long war is no reason for peace while clearly stronger;
       // the war goes on until it is won.
       final stronger = profile.advanced && AiExperiment.on('pressOn') && _mine > pressOnRatio * _strengthOf(enemy);
-      final stalemate = duration > 80 && !stronger;
+      final stalemate = duration > 80 && !stronger && !_aheadInLand(enemy);
       if (!(losing && duration >= 8) && !stalemate) continue;
       _propose(enemy, ProposalKind.peace);
     }
