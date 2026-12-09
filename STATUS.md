@@ -569,3 +569,5 @@ were decided by round 80-170, before the towers grow.
    until 3 fighters per tower shot covering the goal (or 80% of the army) stand near it.
    Scenario test (4 fighters one step outside a tower, 40 far behind: enhanced steps in, next waits).
    Series k21 (with 13-16) queued after k20.
+
+PR opened (user go-ahead): https://github.com/ChristianScheub/Flutter_StrategyTown/pull/32 (next logic behind mediumNext, resource overflow fix, play tool). Promotion follows in a separate PR once k20/k21 clear the rule. origin/main (PR 31) merged in, 254 tests pass.
