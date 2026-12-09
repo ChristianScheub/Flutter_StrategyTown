@@ -535,3 +535,4 @@ be needed for a firm promotion decision.
 Captured cities lost again (traces q1/q2/q4): about a quarter of the cities taken are retaken,
 mostly within 1-2 rounds (mediumNext q2: 10 of 19 within 15 rounds, 5 in 1 round). To look at
 (garrison of a freshly taken city), needs a replay to see why.
+- q3: Sonnet (p1) eliminated at round 706 (peak 17 cities / ~340 at r230-290; lost its library to ai2 at ~r328 while its army was out). Haiku (p2) still in at r726 with 20 cities / 375 vs ai1 (mediumEnhanced) 31 / 477, ai2 (mediumNext) 29 / 456. Core towers at level 90+.
