@@ -536,3 +536,12 @@ Captured cities lost again (traces q1/q2/q4): about a quarter of the cities take
 mostly within 1-2 rounds (mediumNext q2: 10 of 19 within 15 rounds, 5 in 1 round). To look at
 (garrison of a freshly taken city), needs a replay to see why.
 - q3: Sonnet (p1) eliminated at round 706 (peak 17 cities / ~340 at r230-290; lost its library to ai2 at ~r328 while its army was out). Haiku (p2) still in at r726 with 20 cities / 375 vs ai1 (mediumEnhanced) 31 / 477, ai2 (mediumNext) 29 / 456. Core towers at level 90+.
+- q3 final: Haiku (p2) eliminated at round 1284 (the 2-seat script had no round limit; now capped
+  at 1000). At round 1000: Haiku 15 cities / 269, ai1 (mediumEnhanced) 34 / 409, ai2 (mediumNext)
+  31 / 558: no winner at the limit, the AIs far ahead. ai2 took 89 cities and lost 52 over the game.
+Bug found in the trace (engine, not logic): resources overflow the 64-bit integer in very long games
+(ai2 food from +8.9e18 to -8.9e18 at round 1176, repeatedly after). Negative food then starves the
+army (ai2 624 -> 378 at r1051-1151). Only after ~1150 rounds, so the 1000-round series are not
+affected. Not changed (engine/rules area): asked the user.
+4-player summary (q1-q4, all played to the end): the AIs won all 4; language-model teams held out
+to rounds 566, 473, 1284 (q3: no winner at the 1000 limit) and 199.
