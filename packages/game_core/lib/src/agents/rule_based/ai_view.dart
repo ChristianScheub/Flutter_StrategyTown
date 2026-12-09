@@ -201,6 +201,9 @@ class AiView {
         .toList();
   }
 
+  /// The enemies in sight as a set (asked by the views after this one).
+  late final Set<Unit> _seenSet = Set<Unit>.identity()..addAll(visibleEnemyUnits);
+
   /// The last view per player whose enemies in sight were worked out in full.
   static final Map<String, AiView> _sightRef = {};
 
@@ -250,6 +253,9 @@ class AiView {
         arrived.add(b.position);
       }
     }
+    // Nobody moved and no enemy was hit (attacks, hits on my units): every
+    // enemy keeps its answer, so the list is the same.
+    if (left.isEmpty && hit == null) return ref.visibleEnemyUnits;
     final sight = _sight;
     // Tiles left without any of my units or buildings on them.
     final empty = <int>{
@@ -261,7 +267,7 @@ class AiView {
       for (final p in left)
         if (empty.contains((p.x + 1048576) * 4194304 + (p.y + 1048576))) p,
     ];
-    final seenBefore = Set<Unit>.identity()..addAll(ref.visibleEnemyUnits);
+    final seenBefore = ref._seenSet;
     bool seen(Unit e) {
       final p = e.position;
       if (arrived.any((a) => a.manhattanDistance(p) <= sight)) return true;
