@@ -795,6 +795,25 @@ void main() {
     expect(siegeTowers(AiDifficulty.mediumEnhanced), isEmpty);
   });
 
+  test('the next logic sends two architects to the siege', () {
+    final enemy = Building.create(BuildingType.defensiveTower, pos(28, 1), ownerID: foe).copyWith(level: 20);
+    final architects = [unit(UnitType.architect, 23, 1), unit(UnitType.architect, 20, 0), unit(UnitType.architect, -1, -1)];
+    final army = [
+      for (var i = 0; i < 20; i++) unit(UnitType.soldierTroop, 23 + i % 5, const [-3, -2, 4, 5][i ~/ 5]),
+      for (var i = 0; i < 30; i++) unit(UnitType.soldierTroop, 14 + i % 6, -2 + i ~/ 6),
+    ];
+    final s = world(buildings: [enemy], units: [...architects, ...army]);
+    int crew(AiDifficulty level) {
+      final mem = AiMemory()..lastPhase = AiPhase.attack.name;
+      final plan = AiPlan.decide(AiView(s, me), mem, level.profile);
+      SiegeModule(AgentSession(s, me), mem, plan).claim();
+      return mem.siegeArchitects.length;
+    }
+
+    expect(crew(AiDifficulty.mediumEnhanced), 1);
+    expect(crew(AiDifficulty.mediumNext), 2);
+  });
+
   test('the improved Medium wants more than ten cities in a long game', () {
     final s = world(turn: 300);
     expect(planOf(s, AiDifficulty.medium).citiesTarget, lessThanOrEqualTo(10));

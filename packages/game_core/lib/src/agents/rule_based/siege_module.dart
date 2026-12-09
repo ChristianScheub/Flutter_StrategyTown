@@ -10,6 +10,7 @@ import '../../rules/research_rules.dart';
 import '../agent_session.dart';
 import 'ai_memory.dart';
 import 'ai_plan.dart';
+import 'ai_profile.dart';
 import 'ai_view.dart';
 import 'build_helper.dart';
 import 'map_scan.dart';
@@ -88,33 +89,45 @@ class SiegeModule {
     return best;
   }
 
-  /// Before the army moves: picks the architect for the siege (the front
-  /// builder leaves it alone), the one nearest the front. One architect
+  /// Next logic ('siegeCrew'): two architects and more towers per siege.
+  bool get _crew => plan.next && AiExperiment.on('siegeCrew');
+
+  int get _maxTowers => _crew ? maxTowersCrew : maxTowers;
+
+  /// Siege towers this close to one target at most with a crew of two.
+  static const maxTowersCrew = 5;
+
+  /// Before the army moves: picks the architects for the siege (the front
+  /// builder leaves them alone), those nearest the front. One architect
   /// always stays at home.
   void claim() {
-    if (!_active) {
-      mem.siegeArchitect = null;
-      return;
-    }
+    mem.siegeArchitects.clear();
+    if (!_active) return;
     final v = AiView(s.state, s.playerId);
     final architects = v.unitsOf(UnitType.architect);
-    mem.siegeArchitect = null;
-    if (architects.length < 2) return;
-    // Every turn the one nearest to a place of siege (they move, the front too).
+    final count = min(_crew ? 2 : 1, architects.length - 1);
+    if (count <= 0) return;
+    // Every turn those nearest to a place of siege (they move, the front too).
     final sheltered = _shelteredTowers(v);
     int distance(Unit a) => (_front(v, sheltered, from: a.position) ?? a.position).manhattanDistance(a.position);
     final sorted = [...architects]..sort((a, b) => distance(a).compareTo(distance(b)));
     if (_front(v, sheltered, from: sorted.first.position) == null) return;
-    mem.siegeArchitect = sorted.first.id;
-    mem.homeBusy.add(mem.siegeArchitect!);
+    for (final a in sorted.take(count)) {
+      mem.siegeArchitects.add(a.id);
+      mem.homeBusy.add(a.id);
+    }
   }
 
   /// After the army has moved.
   void run() {
     _raise(AiView(s.state, s.playerId));
     if (!_active) return;
-    final id = mem.siegeArchitect;
-    if (id == null) return;
+    for (final id in mem.siegeArchitects) {
+      _work(id);
+    }
+  }
+
+  void _work(String id) {
     final unit = _unit(id);
     if (unit == null || !unit.canAct) return;
     final v = AiView(s.state, s.playerId);
@@ -124,7 +137,7 @@ class SiegeModule {
       for (final b in v.myBuildings)
         if (b.type == BuildingType.defensiveTower && towers.any((t) => t.position.manhattanDistance(b.position) <= range)) b,
     ];
-    if (towers.isNotEmpty && mine.length < maxTowers &&
+    if (towers.isNotEmpty && mine.length < _maxTowers &&
         plan.canSpend(v, baseBuildingCosts[BuildingType.defensiveTower]!)) {
       final site = _site(v, unit, towers, range, buildNow: true);
       if (site != null && BuildHelper.goAndBuild(s, unit, BuildingType.defensiveTower, site)) {
