@@ -52,7 +52,7 @@ void main() {
     }, timeout: const Timeout(Duration(minutes: 4)));
 
     test('the training opponents are known by name', () {
-      for (final n in ['veryEasy', 'easy', 'medium', 'mediumRich', 'erratic', 'erraticRich', 'turtle', 'rusher']) {
+      for (final n in ['veryEasy', 'easy', 'medium', 'mediumRich', 'erratic', 'erraticRich', 'turtle', 'rusher', 'mediumNext']) {
         expect(Opponent.byName(n), isNotNull, reason: n);
       }
       expect(Opponent.erratic.profile.noise, greaterThan(0));

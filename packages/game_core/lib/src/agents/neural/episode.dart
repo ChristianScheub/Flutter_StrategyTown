@@ -52,7 +52,11 @@ class Opponent {
   static final rusher = Opponent(
       'rusher', AiDifficulty.medium.profile.copyWith(handicap: AiHandicap.none, fixedDoctrine: 'rusher'));
 
-  static final all = [veryEasy, easy, medium, mediumRich, erratic, erraticRich, turtle, rusher];
+  /// Medium with its head start and the improved strategy and tactics of the quality
+  /// work (`AiDifficulty.mediumNext`): a different style of play from plain Medium.
+  static final mediumNext = Opponent('mediumNext', AiDifficulty.mediumNext.profile);
+
+  static final all = [veryEasy, easy, medium, mediumRich, erratic, erraticRich, turtle, rusher, mediumNext];
 
   static Opponent? byName(String n) {
     for (final o in all) {
