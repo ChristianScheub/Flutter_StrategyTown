@@ -126,7 +126,69 @@ class MilitaryModule {
   /// (improved logic). Only as many units as the local threat needs defend,
   /// nearest first: a big army is not pinned down at home by a few raiders,
   /// and an attack does not leave the cities bare.
+  /// Next logic of [_allocate]: the threats are taken as groups (attackers
+  /// within [clusterRadius] of each other). The strongest group gets its
+  /// defenders first, nearest units first, until they are 1.6 times its
+  /// strength, then the next group, so the bulk is not drawn off to a lone
+  /// raider while a city or the library is overrun. Units left over go on the
+  /// campaign, or without one to the strongest group.
+  void _allocateGroups(AiView view, List<String> ids) {
+    final threats = view.threatsNear(radius: 7);
+    final byId = {for (final u in view.myUnits) u.id: u};
+    final free = [for (final id in ids) if (byId[id] != null) byId[id]!];
+    final goals = <String, Position>{};
+    final groups = <(Position, double)>[];
+    final left = [...threats];
+    while (left.isNotEmpty) {
+      // The centre: the threat with the most strength around it.
+      Unit? centre;
+      var best = -1.0;
+      for (final t in left) {
+        var power = 0.0;
+        for (final e in left) {
+          if (e.position.manhattanDistance(t.position) <= clusterRadius) power += AiView.strengthOf(e);
+        }
+        if (power > best) {
+          best = power;
+          centre = t;
+        }
+      }
+      final c = centre!.position;
+      left.removeWhere((e) => e.position.manhattanDistance(c) <= clusterRadius);
+      groups.add((c, best));
+    }
+    for (final (centre, power) in groups) {
+      final need = 1.6 * power;
+      free.sort((a, b) => a.position.manhattanDistance(centre).compareTo(b.position.manhattanDistance(centre)));
+      var have = 0.0;
+      while (free.isNotEmpty && have < need) {
+        final u = free.removeAt(0);
+        goals[u.id] = centre;
+        have += AiView.strengthOf(u);
+      }
+    }
+    final campaign = plan.phase == AiPhase.attack || plan.attackReady;
+    final main = groups.isEmpty ? null : groups.first.$1;
+    for (final id in goals.keys) {
+      _defend(id, goalAt: goals[id]);
+    }
+    for (final u in free) {
+      if (u.type == UnitType.commander) {
+        _defend(u.id);
+      } else {
+        campaign ? _attack(u.id) : _defend(u.id, goalAt: main);
+      }
+    }
+    _evadeAll(ids);
+  }
+
+  static const clusterRadius = 4;
+
   void _allocate(AiView view, List<String> ids) {
+    if (plan.next && AiExperiment.on('concentrate')) {
+      _allocateGroups(view, ids);
+      return;
+    }
     final threats = view.threatsNear(radius: 7);
     final byId = {for (final u in view.myUnits) u.id: u};
     final units = [for (final id in ids) if (byId[id] != null) byId[id]!];
@@ -192,34 +254,6 @@ class MilitaryModule {
     }
   }
 
-  /// Next logic: where the strongest group of attackers stands (the threat
-  /// with the most enemy strength within [clusterRadius] of it). The defence
-  /// gathers there instead of at whichever threat happens to come first, so
-  /// the bulk does not idle at quiet cities while one city or the library is
-  /// overrun. Worked out once a turn.
-  Position? _mainThreat(AiView v) {
-    if (_mainThreatDone) return _mainThreatAt;
-    _mainThreatDone = true;
-    final threats = v.threatsNear();
-    Position? best;
-    var bestPower = 0.0;
-    for (final t in threats) {
-      var power = 0.0;
-      for (final e in threats) {
-        if (e.position.manhattanDistance(t.position) <= clusterRadius) power += AiView.strengthOf(e);
-      }
-      if (power > bestPower) {
-        bestPower = power;
-        best = t.position;
-      }
-    }
-    return _mainThreatAt = best;
-  }
-
-  bool _mainThreatDone = false;
-  Position? _mainThreatAt;
-  static const clusterRadius = 4;
-
   Tactics? _tactics;
   int _tacticsUnits = -1;
 
@@ -265,7 +299,7 @@ class MilitaryModule {
 
   // ---- army behaviour --------------------------------------------------------
 
-  void _defend(String id) {
+  void _defend(String id, {Position? goalAt}) {
     var unit = _unit(id);
     if (unit == null || !unit.canAct) return;
     final v = _view();
@@ -288,7 +322,8 @@ class MilitaryModule {
     }
     if (_charge(unit, v)) return;
     if (threats.isNotEmpty) {
-      final goal = plan.next && AiExperiment.on('concentrate') ? _mainThreat(v) ?? threats.first.position : threats.first.position;
+      // Next logic: the group of attackers it was sent against (see [_allocateGroups]).
+      final goal = goalAt ?? threats.first.position;
       final step = _guard(unit, MapScan(s.state).stepToward(unit, goal, reserve: 0), goal);
       if (step != null && step != unit.position) s.move(unit.id, step);
     }

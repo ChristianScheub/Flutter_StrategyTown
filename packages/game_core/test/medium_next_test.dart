@@ -448,7 +448,12 @@ void main() {
     final army = [for (var i = 0; i < 24; i++) unit(UnitType.soldierTroop, -8 + i % 6, -10 + i ~/ 6)];
     final s = world(buildings: [second], units: [raider, ...attack, ...army]);
     int closer(AiDifficulty level) {
-      final plan = AiPlan.decide(AiView(s, me), AiMemory()..lastPhase = AiPhase.defend.name, level.profile);
+      final plan = AiPlan.decide(
+          AiView(s, me),
+          AiMemory()
+            ..lastPhase = AiPhase.defend.name
+            ..attackPenalty = 3.0,
+          level.profile);
       expect(plan.phase, AiPhase.defend);
       final session = AgentSession(s, me);
       MilitaryModule(session, AiMemory(), plan).run();

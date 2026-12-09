@@ -270,3 +270,12 @@ Result n8 (same binary as n7):
    n7+n8 together: next better 84, enhanced better 52 = 62% of decided; no loss against easy or
    veryEasy. The counter-strike version meets the promotion rule. Plan: wait for n9-n11 (the
    fixes from the Haiku games, ~2 h each, 4 cores) and promote the best measured version.
+
+Result n9 (concentrate v1 alone, on top of the n7 version; 104 games): next better 60, enhanced
+better 43 = 58% (n7: 62%), fewer cities in 2p and with erraticRich. The defenders picked near a
+raider also left for the main attack. Replaced by:
+5b. Concentrate v2 (switch concentrate, `_allocateGroups`): the threats are grouped (within 4
+   tiles); the strongest group gets defenders first (nearest units, until 1.6 times its
+   strength), then the next; units left over go on the campaign or, without one, to the strongest
+   group. Scenario test updated (next 16 of 24 toward the attack, enhanced 0). Series n10/n11
+   (built with v1) stopped; series n12 = concentrate v2 + press on + war footing, same matrix.
