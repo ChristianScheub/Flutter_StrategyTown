@@ -183,3 +183,9 @@ Development line: `mediumNext` = mediumEnhanced + `AiProfile.next`, compared aga
    the nearest neighbour that is not my target and has at least 60% of my strength. Series n6
    running (3 players with every simulation opponent, seeds 1-6; 4 players, seeds 1-4).
 
+   Result n6 (ally first, with guardNear; 106 games): head to head 56:50 (53%). Wins in the 90
+   three-player games: next 51, enhanced 38; games not won: next 9, enhanced 23
+   (rusher 3 vs 9, erraticRich 1 vs 5, turtle 1 vs 3, mediumRich 0 vs 2, erratic 4 vs 4).
+   4 players 6:10 head to head. Kept in next (survival in 3 players much better); not yet the
+   60% needed.
+
