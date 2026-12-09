@@ -9,6 +9,7 @@ import 'ambient_clock.dart';
 import 'models.dart';
 import 'scene.dart';
 import 'terrain_field.dart';
+import 'water_fx.dart';
 
 /// Colours of the owners: the current player is always blue, opponents get
 /// the other colours in the order of their sorted ids (stable over a game).
@@ -57,6 +58,12 @@ class ScenePainter extends CustomPainter {
   final OwnerColors colors;
   final ModelPainter models;
   final AmbientClock clock;
+
+  /// Visible water for the glitter and surf (empty: none drawn).
+  final List<WaterTile> water;
+
+  /// Whether the player has not seen tile p (opponents there are dimmed).
+  final bool Function(Position p)? unseen;
   final void Function(Object error, StackTrace stack) onError;
 
   ScenePainter({
@@ -67,6 +74,8 @@ class ScenePainter extends CustomPainter {
     required this.colors,
     required this.models,
     required this.clock,
+    this.water = const [],
+    this.unseen,
     required this.onError,
   }) : super(repaint: clock);
 
@@ -83,9 +92,16 @@ class ScenePainter extends CustomPainter {
       final c = cam.centerBase;
       canvas.translate(-c.dx, -c.dy);
       final t = clock.seconds;
+      WaterEffects.paint(canvas, water, t);
       _tileMarks(canvas, t);
       for (final o in scene) {
+        final dim = !o.own && o.kind != SceneKind.mine && (unseen?.call(o.position) ?? false);
+        if (dim) {
+          // Known only from afar: the opponent shows faded.
+          canvas.saveLayer(o.hitBox.inflate(14).translate(0, -o.lift), Paint()..color = const Color(0x8C000000));
+        }
         _object(canvas, o, t);
+        if (dim) canvas.restore();
       }
       for (final o in scene) {
         if (!o.own && overlay.targets.contains(o.position)) _target(canvas, o, t);

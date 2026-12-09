@@ -123,4 +123,26 @@ void main() {
     expect(tiles, [const Position(x: 5, y: 2)]);
     expect(buildings, isEmpty);
   });
+
+  testWidgets('if the 3D map fails it shows the 2D map it was made from', (tester) async {
+    final errors = <Object>[];
+    final flat = GameMap(
+      map: map,
+      units: const [],
+      buildings: const [],
+      cameraPosition: const Position(x: 1, y: 1),
+      onTileTap: (_) {},
+      onUnitTap: (_) {},
+      onBuildingTap: (_) {},
+    );
+    await tester.pumpWidget(host(GameMap3D.fromGameMap(flat, onFallback: errors.add)));
+    await tester.pump();
+    final state = tester.state<GameMap3DState>(find.byType(GameMap3D));
+    state.debugFail(StateError('broken'));
+    await tester.pump();
+    await tester.pump();
+    expect(tester.takeException(), isA<StateError>());
+    expect(errors.single, isA<StateError>());
+    expect(find.byType(GameMap), findsOneWidget);
+  });
 }

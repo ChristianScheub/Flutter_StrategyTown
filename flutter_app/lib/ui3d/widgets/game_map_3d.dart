@@ -16,9 +16,11 @@ import '../render/ambient_clock.dart';
 import '../render/models.dart';
 import '../render/scene.dart';
 import '../render/scene_painter.dart';
+import '../render/terrain_chunk.dart' show SeenLookup;
 import '../render/terrain_field.dart';
 import '../render/terrain_layer_painter.dart';
 import '../render/terrain_renderer.dart';
+import '../render/water_fx.dart';
 
 /// The map drawn as a tilted 3D landscape. A drop-in replacement of
 /// [GameMap]: the same parameters, the same callbacks, the same controller.
@@ -205,6 +207,10 @@ class GameMap3DState extends State<GameMap3D> with SingleTickerProviderStateMixi
     });
   }
 
+  /// Gives up as if drawing had failed (for tests of the fallback).
+  @visibleForTesting
+  void debugFail(Object error) => _fail(error, StackTrace.current);
+
   void _fail(Object error, StackTrace stack) {
     if (_failure != null) return;
     _failure = error;
@@ -253,6 +259,24 @@ class GameMap3DState extends State<GameMap3D> with SingleTickerProviderStateMixi
   }
 
   List<SceneObject> _scene = const [];
+
+  // Visible water, kept while the view stays on the same tiles.
+  (TileRect, Object, int)? _waterKey;
+  List<WaterTile> _water = const [];
+
+  /// Below this zoom the water's glitter is too small to see.
+  static const double _waterFxZoom = 0.55;
+
+  List<WaterTile> _visibleWater(SeenLookup? seen) {
+    if (_camera.zoom < _waterFxZoom) return const [];
+    final r = _camera.visibleTiles(maxZ: 0, above: 0);
+    final key = (r, widget.map as Object, _seenVersion);
+    if (key != _waterKey) {
+      _waterKey = key;
+      _water = WaterEffects.collect(r, _tileAt, seen);
+    }
+    return _water;
+  }
 
   TapResolver get _resolver => TapResolver(
         units: widget.units,
@@ -386,12 +410,15 @@ class GameMap3DState extends State<GameMap3D> with SingleTickerProviderStateMixi
         camera: _camera,
       );
       final targets = _targets();
+      final SeenLookup? seen = explored == null ? null : (x, y) => explored.contains(Position(x: x, y: y));
+      final water = _visibleWater(seen);
       // Tick only while something on the screen moves.
       _clock.running = TickerMode.valuesOf(context).enabled &&
           (widget.selectedTilePosition != null ||
               widget.selectedUnitId != null ||
               widget.selectedBuildingId != null ||
               targets.isNotEmpty ||
+              water.isNotEmpty ||
               _scene.any((o) => o.kind == SceneKind.mine || o.isAir));
       final enemies = [
         for (final u in widget.enemyUnits ?? const <Unit>[]) u.ownerID,
@@ -414,7 +441,7 @@ class GameMap3DState extends State<GameMap3D> with SingleTickerProviderStateMixi
                       camera: _camera.copy(),
                       devicePixelRatio: dpr,
                       tileAt: _tileAt,
-                      seen: explored == null ? null : (x, y) => explored.contains(Position(x: x, y: y)),
+                      seen: seen,
                       mapVersion: widget.map,
                       seenVersion: _seenVersion,
                       tick: _tick,
@@ -440,6 +467,8 @@ class GameMap3DState extends State<GameMap3D> with SingleTickerProviderStateMixi
                       colors: OwnerColors.of(enemies),
                       models: _models,
                       clock: _clock,
+                      water: water,
+                      unseen: explored == null ? null : (p) => !explored.contains(p),
                       onError: _fail,
                     ),
                   ),

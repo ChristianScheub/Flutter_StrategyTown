@@ -256,14 +256,9 @@ class _ChunkPainter {
     final hc = water ? 0.0 : d.tileHeight(x, y);
     final hn = d.cornerHeight(x, y), he = d.cornerHeight(x + 1, y);
     final hs = d.cornerHeight(x + 1, y + 1), hw = d.cornerHeight(x, y + 1);
-    // The centre's fog is softened by its corners, so the fog edge has no
-    // pattern of dark tile centres.
-    final seenC = (2 * d.seen(x, y) +
-            d.cornerSeen(x, y) +
-            d.cornerSeen(x + 1, y) +
-            d.cornerSeen(x + 1, y + 1) +
-            d.cornerSeen(x, y + 1)) /
-        6;
+    // The centre's fog is the mean of its corners (each the mean of four
+    // tiles), so the stepped edge of the explored area becomes a soft line.
+    final seenC = (d.cornerSeen(x, y) + d.cornerSeen(x + 1, y) + d.cornerSeen(x + 1, y + 1) + d.cornerSeen(x, y + 1)) / 4;
     int fogged(int c, double s) => d.fog ? ColorMath.fog(c, s) : c;
     final cc = fogged(water ? d.waterColor(x, y) : d.landColor(x, y), seenC);
     int corner(int cx, int cy) => fogged(water ? d.waterCorner(cx, cy) : d.landCorner(cx, cy), d.cornerSeen(cx, cy));
@@ -474,10 +469,10 @@ class _ChunkPainter {
     paint
       ..style = ui.PaintingStyle.stroke
       ..strokeWidth = 0.8;
-    _color(0x88FFFFFF, seen);
+    _color(0x55FFFFFF, seen);
     canvas.drawOval(Rect.fromCenter(center: p, width: 14, height: 6), paint);
     paint.style = ui.PaintingStyle.fill;
-    _color(ColorMath.argb(Ui3dTheme.fish), seen);
+    _color(0xB0DDE8EE, seen);
     canvas.drawPath(
         Path()
           ..moveTo(p.dx - 4, p.dy - 1)
