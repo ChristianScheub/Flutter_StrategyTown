@@ -193,7 +193,9 @@ abstract class Unit extends Equatable {
 
   String get emoji => spec.emoji;
 
-  // Serialization method for all units
+  // Serialization method for all units. The round checksum
+  // (GameRecorder.checksum) hashes these fields in this order without
+  // building the map: keep both in step.
   Map<String, dynamic> toJson() {
     return {
       'id': id,

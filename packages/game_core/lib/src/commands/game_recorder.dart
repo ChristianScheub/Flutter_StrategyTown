@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import '../models/buildings/building.dart';
 import '../models/game/game_state.dart';
+import '../models/units/unit.dart';
 import '../models/game_rng.dart';
 import '../services/game/turn_service.dart';
 import 'command_codec.dart';
@@ -71,11 +72,18 @@ class GameRecorder {
     // text itself is not built); anything but plain values falls back to the
     // text from jsonEncode. Most buildings stay the same objects from round
     // to round: the text of each is kept and hashed where it stands.
-    final json = state.toJson(withMap: false, withView: false, withBuildings: false);
+    // The units are hashed field by field (building a map for each cost more
+    // than the hashing).
+    final json =
+        state.toJson(withMap: false, withView: false, withUnits: false, withBuildings: false);
     final hash = _JsonHash();
-    if (hash.addState(json, state.buildings)) return hash.h;
-    return _hashText(0x811c9dc5, jsonEncode(state.toJson(withMap: false, withView: false)));
+    if (hash.addState(json, state.units, state.buildings)) return hash.h;
+    return checksumOfText(state);
   }
+
+  /// [checksum] worked out from the whole JSON text (for tests).
+  static int checksumOfText(GameState state) =>
+      _hashText(0x811c9dc5, jsonEncode(state.toJson(withMap: false, withView: false)));
 
   /// The JSON text of each building asked for (a building never changes).
   static final Expando<String> _buildingText = Expando();
@@ -169,31 +177,72 @@ class _JsonHash {
 
   void _text(String t) => h = GameRecorder._hashText(h, t);
 
-  /// Adds the JSON of a state written without its buildings ([json]), with
-  /// [buildings] in their place (right after the units) as their texts: the
-  /// text the whole state would give.
-  bool addState(Map<String, dynamic> json, List<Building> buildings) {
+  /// Adds the JSON of a state written without its units and buildings
+  /// ([json]), with [units] and [buildings] in front as the state writes
+  /// them first: the text the whole state would give. The units are added
+  /// field by field as [Unit.toJson] writes them, the buildings as their
+  /// kept texts.
+  bool addState(Map<String, dynamic> json, List<Unit> units, List<Building> buildings) {
     _unit(0x7b); // {
-    var first = true;
+    _string('units');
+    _unit(0x3a); // :
+    _unit(0x5b); // [
+    for (var i = 0; i < units.length; i++) {
+      if (i > 0) _unit(0x2c);
+      if (!_addUnit(units[i])) return false;
+    }
+    _unit(0x5d); // ]
+    _unit(0x2c);
+    _string('buildings');
+    _unit(0x3a);
+    _unit(0x5b);
+    for (var i = 0; i < buildings.length; i++) {
+      if (i > 0) _unit(0x2c);
+      _text(GameRecorder._textOf(buildings[i]));
+    }
+    _unit(0x5d);
     for (final e in json.entries) {
-      if (!first) _unit(0x2c);
-      first = false;
+      _unit(0x2c);
       _string(e.key);
-      _unit(0x3a); // :
+      _unit(0x3a);
       if (!add(e.value)) return false;
-      if (e.key == 'units') {
-        _unit(0x2c);
-        _string('buildings');
-        _unit(0x3a);
-        _unit(0x5b); // [
-        for (var i = 0; i < buildings.length; i++) {
-          if (i > 0) _unit(0x2c);
-          _text(GameRecorder._textOf(buildings[i]));
-        }
-        _unit(0x5d); // ]
-      }
     }
     _unit(0x7d); // }
+    return true;
+  }
+
+  /// One field of an object: the comma before it unless [first].
+  bool _field(String key, Object? value, {bool first = false}) {
+    if (!first) _unit(0x2c);
+    _string(key);
+    _unit(0x3a);
+    return add(value);
+  }
+
+  /// A unit as [Unit.toJson] writes it, without the map.
+  bool _addUnit(Unit u) {
+    _unit(0x7b);
+    _field('id', u.id, first: true);
+    _field('type', u.type.name);
+    _unit(0x2c);
+    _string('position');
+    _unit(0x3a);
+    _unit(0x7b);
+    _field('x', u.position.x, first: true);
+    _field('y', u.position.y);
+    _unit(0x7d);
+    if (!_field('maxActions', u.maxActions) ||
+        !_field('actionsLeft', u.actionsLeft) ||
+        !_field('isSelected', u.isSelected) ||
+        !_field('attackValue', u.attackValue) ||
+        !_field('defenseValue', u.defenseValue) ||
+        !_field('maxHealth', u.maxHealth) ||
+        !_field('currentHealth', u.currentHealth) ||
+        !_field('isCombatUnit', u.isCombatUnit) ||
+        !_field('ownerID', u.ownerID)) {
+      return false;
+    }
+    _unit(0x7d);
     return true;
   }
 

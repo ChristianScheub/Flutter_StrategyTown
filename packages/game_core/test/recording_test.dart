@@ -67,6 +67,19 @@ void main() {
       });
       expect(GameRecorder.checksum(odd), byText(odd));
       expect(GameRecorder.checksum(odd), isNot(GameRecorder.checksum(state)));
+      expect(GameRecorder.checksumOfText(odd), byText(odd));
+    });
+
+    test('the checksum holds for every kind of unit', () {
+      final (_, state) = record(seed: 6, players: 2, turns: 5);
+      final extra = [
+        for (final t in UnitType.values)
+          if (t != UnitType.virtualTower) // made by towers only
+          UnitFactory.createUnit(t, const Position(x: -3, y: 70000), ownerID: 'ow"n\u00e9r'),
+      ];
+      final all = state.copyWith(units: [...state.units, ...extra]);
+      expect(GameRecorder.checksum(all), GameRecorder.checksumOfText(all));
+      expect(GameRecorder.checksum(all), isNot(GameRecorder.checksum(state)));
     });
 
     test('it holds the commands of every player and the level notes', () {
