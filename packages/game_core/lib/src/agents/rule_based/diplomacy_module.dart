@@ -148,7 +148,7 @@ class DiplomacyModule {
 
   /// With such a lead, peace is refused while the army is at least this share
   /// of the rival's.
-  static const landHoldRatio = 0.8;
+  static const landHoldRatio = 0.6;
 
   void _makePeace() {
     for (final enemy in _warWith(me)) {
