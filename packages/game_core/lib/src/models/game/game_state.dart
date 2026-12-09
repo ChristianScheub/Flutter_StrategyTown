@@ -510,13 +510,33 @@ class GameState extends Equatable {
   /// (so a defeated human is not stuck in a game that keeps running).
   bool get isGameOver {
     if (turn < 2 || playerManager.playerCount < 2) return false;
-    final active = activePlayerIds;
-    if (active.length <= 1) return true;
+    // Asked after every command: the players still in are counted without
+    // building the list, and the alliance of the first one is kept per
+    // diplomacy (which is never changed).
+    final ids = playerManager.playerIds;
+    String? first;
+    var active = 0;
+    for (final id in ids) {
+      if (isEliminated(id)) continue;
+      active++;
+      first ??= id;
+    }
+    if (active <= 1) return true;
     // One alliance left: it wins together.
-    if (diplomacy.groupOf(active.first).containsAll(active)) return true;
+    final group = (_groups[diplomacy] ??= {})[first!] ??= diplomacy.groupOf(first);
+    var oneGroup = true;
+    for (final id in ids) {
+      if (!group.contains(id) && !isEliminated(id)) {
+        oneGroup = false;
+        break;
+      }
+    }
+    if (oneGroup) return true;
     final humans = playerManager.humanPlayers;
     return humans.isNotEmpty && humans.every((h) => isEliminated(h.id));
   }
+
+  static final Expando<Map<String, Set<String>>> _groups = Expando();
 
   /// The last player standing, or null while the game goes on (or on a draw).
   String? get winnerId {
