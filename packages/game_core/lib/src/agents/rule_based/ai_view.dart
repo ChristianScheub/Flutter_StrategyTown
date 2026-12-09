@@ -471,7 +471,46 @@ class AiView {
 
   /// How safe one of my cities is: distance to the nearest enemy city,
   /// barracks or visible fighter, plus a bonus for towers next to it.
-  double citySafety(Building city) => _safety[city] ??= _citySafety(city);
+  double citySafety(Building city) => _safety[city] ??= _keptSafety(city);
+
+  /// Per player: the lists the safety values were worked out with, and the
+  /// values by tile. A value depends on the city's tile, the kinds and tiles
+  /// of the enemy buildings and of my buildings and on the enemies in sight
+  /// only, so it is used again while those are the same.
+  static final Map<String, (List<Building>, List<Unit>, List<Building>, Map<int, double>)> _safetyRef = {};
+
+  double _keptSafety(Building city) {
+    final ref = _safetyRef[me];
+    Map<int, double> known;
+    if (ref != null &&
+        identical(ref.$2, visibleEnemyUnits) &&
+        _sameKindsAndSpots(ref.$1, enemyBuildings) &&
+        _sameKindsAndSpots(ref.$3, myBuildings)) {
+      known = ref.$4;
+      if (!identical(ref.$1, enemyBuildings) || !identical(ref.$3, myBuildings)) {
+        _safetyRef[me] = (enemyBuildings, visibleEnemyUnits, myBuildings, known);
+      }
+    } else {
+      known = {};
+      _safetyRef[me] = (enemyBuildings, visibleEnemyUnits, myBuildings, known);
+    }
+    return known[_key(city.position)] ??= _citySafety(city);
+  }
+
+  /// Whether the buildings [now] are of the kinds and on the tiles of those
+  /// [before], entry by entry.
+  static bool _sameKindsAndSpots(List<Building> before, List<Building> now) {
+    if (identical(before, now)) return true;
+    if (before.length != now.length) return false;
+    final hint = ListChanges.between(before, now);
+    for (var k = 0, count = hint?.length ?? now.length; k < count; k++) {
+      final i = hint == null ? k : hint[k];
+      final a = before[i], b = now[i];
+      if (identical(a, b)) continue;
+      if (a.type != b.type || a.position.x != b.position.x || a.position.y != b.position.y) return false;
+    }
+    return true;
+  }
 
   /// The safety of each city asked for (a view of one state).
   final Map<Building, double> _safety = Map.identity();
@@ -552,7 +591,8 @@ class AiView {
       state.getPlayerResources(me).hasEnoughMultiple(cost);
 
   /// Fighting units that belong to the land army (commanders are builders).
-  List<Unit> get army => myUnits.where(_inArmy).toList();
+  /// Worked out once per view (read-only): it is asked many times a turn.
+  late final List<Unit> army = _filtered(myUnits, _inArmy);
 
   bool _inArmy(Unit u) =>
       u.isCombatUnit &&
