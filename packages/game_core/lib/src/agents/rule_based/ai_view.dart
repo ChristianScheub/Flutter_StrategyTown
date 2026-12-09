@@ -92,19 +92,19 @@ class AiView {
   /// per list instead of once per view.
   static final Expando<List<String>> _ownersOf = Expando();
 
-  static List<String> _owners<T>(List<T> items, String Function(T) owner) {
+  static List<String> _owners<T>(List<T> items, String Function(T) owner, [String kind = '']) {
     final known = _ownersOf[items];
     if (known != null) return known;
-    final last = _lastOwners[T];
+    final last = _lastOwners[(T, kind)];
     final owners = (last != null && _sameOwners(last.$1 as List<T>, items, owner))
         ? last.$2
         : {for (final i in items) owner(i)}.toList();
-    _lastOwners[T] = (items, owners);
+    _lastOwners[(T, kind)] = (items, owners);
     return _ownersOf[items] = owners;
   }
 
   /// The list the owners of each kind of entry were last worked out for.
-  static final Map<Type, (List<Object?>, List<String>)> _lastOwners = {};
+  static final Map<(Type, String), (List<Object?>, List<String>)> _lastOwners = {};
 
   /// Whether [now] has the owners of [before] in the same order: true when it
   /// only replaces a few entries by entries of the same owner (a command
@@ -418,8 +418,8 @@ class AiView {
 
   /// Ids of all other players that own anything.
   List<String> get enemyOwners => {
-        ...enemyBuildings.map((b) => b.ownerID),
-        ...enemyUnits.map((u) => u.ownerID),
+        ..._owners(enemyBuildings, (Building b) => b.ownerID, 'enemy'),
+        ..._owners(enemyUnits, (Unit u) => u.ownerID, 'enemy'),
       }.toList();
 
   /// Distance from [p] to the nearest of my buildings or units.
