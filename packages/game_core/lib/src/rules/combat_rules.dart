@@ -130,12 +130,9 @@ class CombatRules {
               : captureBuilding(state, building, playerId);
     }
     final spent = List<Unit>.of(next.units);
-    final replaced = <int>[];
-    for (var i = 0; i < spent.length; i++) {
-      if (spent[i].id == unit.id) {
-        spent[i] = spent[i].copyWith(actionsLeft: 0);
-        replaced.add(i);
-      }
+    final replaced = GameState.placesOf(next.units, unit.id);
+    for (final i in replaced) {
+      spent[i] = spent[i].copyWith(actionsLeft: 0);
     }
     ListChanges.replaced(spent, next.units, replaced);
     return ActionResult.ok(next.copyWith(units: spent));

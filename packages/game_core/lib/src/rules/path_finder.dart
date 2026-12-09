@@ -1,3 +1,4 @@
+import 'dart:typed_data';
 import '../models/list_changes.dart';
 import '../models/map/tile_map.dart';
 import 'dart:collection';
@@ -23,11 +24,25 @@ class PathFinder {
 
   static const _dirs = [(1, 0), (-1, 0), (0, 1), (0, -1)];
 
+  /// The tiles around the start of a search kept in arrays (see [_path]):
+  /// [_window] tiles wide, a stamp per search instead of clearing them.
+  static const _window = 256, _half = 128;
+  static final Int32List _gValue = Int32List(_window * _window);
+  static final Int32List _gStamp = Int32List(_window * _window);
+  static final Uint8List _step = Uint8List(_window * _window);
+  static int _gen = 0;
+
   /// Calls and time of the searches (a tool switches [measure] on).
   static bool measure = false;
   static int pathCalls = 0, pathMicros = 0, reachCalls = 0, reachMicros = 0, pathNodes = 0;
 
   /// Action-point cost to reach every tile within [budget] steps of [unit].
+  /// Whether a hostile unit on [target] stops [unit] from entering it: the
+  /// same as [CombatRules.blockingUnitAt] being non-null, read from the
+  /// blocked tiles the searches work out anyway.
+  static bool blocked(GameState state, Unit unit, Position target) =>
+      _Context.of(state, unit).hostileUnits.contains(_key(target.x, target.y));
+
   static Map<Position, int> reachable(GameState state, Unit unit, int budget) {
     if (memoize) {
       // Exact: the answer only depends on what the context holds (it is
@@ -148,8 +163,31 @@ class PathFinder {
     }
     int h(int x, int y) => (x - tx).abs() + (y - ty).abs();
     final open = _KeyHeap();
-    final g = <int, int>{startKey: 0};
-    final from = <int, int>{};
+    // The costs and the way back are kept in arrays for the tiles around the
+    // start (the way back as the step taken), in maps for tiles farther off:
+    // the same values as with maps alone, without hashing every tile.
+    if (++_gen >= 0x3fffffff) {
+      _gStamp.fillRange(0, _gStamp.length, 0);
+      _gen = 1;
+    }
+    final gen = _gen;
+    final ox = unit.position.x - _half, oy = unit.position.y - _half;
+    final gFar = <int, int>{};
+    final fromFar = <int, int>{};
+    int slot(int x, int y) {
+      final ix = x - ox, iy = y - oy;
+      return ix >= 0 && ix < _window && iy >= 0 && iy < _window ? ix * _window + iy : -1;
+    }
+
+    int gOf(int x, int y, int k) {
+      final at = slot(x, y);
+      if (at < 0) return gFar[k] ?? 1 << 30;
+      return _gStamp[at] == gen ? _gValue[at] : 1 << 30;
+    }
+
+    final startSlot = slot(unit.position.x, unit.position.y);
+    _gStamp[startSlot] = gen;
+    _gValue[startSlot] = 0;
     open.add(h(unit.position.x, unit.position.y), startKey);
     var explored = 0;
     List<Position>? found;
@@ -163,24 +201,40 @@ class PathFinder {
           final route = <Position>[];
           var cur = targetKey;
           while (cur != startKey) {
-            route.add(Position(x: cur ~/ _span - _shift, y: cur % _span - _shift));
-            cur = from[cur]!;
+            final cx = cur ~/ _span - _shift, cy = cur % _span - _shift;
+            route.add(Position(x: cx, y: cy));
+            final at = slot(cx, cy);
+            if (at < 0) {
+              cur = fromFar[cur]!;
+            } else {
+              final d = _dirs[_step[at]];
+              cur = _key(cx - d.$1, cy - d.$2);
+            }
           }
           found = route.reversed.toList();
           return true;
         }
         explored++;
         final px = pk ~/ _span - _shift, py = pk % _span - _shift;
-        final base = g[pk]! + 1;
-        for (final d in _dirs) {
+        final base = gOf(px, py, pk) + 1;
+        for (var di = 0; di < _dirs.length; di++) {
+          final d = _dirs[di];
           final nx = px + d.$1, ny = py + d.$2;
           final enter = ctx.enterAt(nx, ny);
           if (enter == _Enter.no) continue;
           if (enter == _Enter.goalOnly && !(nx == tx && ny == ty)) continue;
           final nk = _key(nx, ny);
-          if (base < (g[nk] ?? 1 << 30)) {
-            g[nk] = base;
-            from[nk] = pk;
+          final at = slot(nx, ny);
+          if (at < 0) {
+            if (base < (gFar[nk] ?? 1 << 30)) {
+              gFar[nk] = base;
+              fromFar[nk] = pk;
+              open.add(base + h(nx, ny), nk);
+            }
+          } else if (_gStamp[at] != gen || base < _gValue[at]) {
+            _gStamp[at] = gen;
+            _gValue[at] = base;
+            _step[at] = di;
             open.add(base + h(nx, ny), nk);
           }
         }
@@ -255,6 +309,25 @@ class PathFinder {
 }
 
 enum _Enter { yes, goalOnly, no }
+
+/// What a kind of unit finds on each tile, for the tiles around the first one
+/// asked in an array (0: not asked yet, else the answer's index + 1), for
+/// tiles farther off in a map.
+class _EnterCache {
+  static const _size = 256;
+  final int ox, oy;
+  final Uint8List near = Uint8List(_size * _size);
+  final Map<int, _Enter> far = {};
+
+  _EnterCache(int x, int y)
+      : ox = x - _size ~/ 2,
+        oy = y - _size ~/ 2;
+
+  int slot(int x, int y) {
+    final ix = x - ox, iy = y - oy;
+    return ix >= 0 && ix < _size && iy >= 0 && iy < _size ? ix * _size + iy : -1;
+  }
+}
 
 class _Context {
   final GameState state;
@@ -427,7 +500,7 @@ class _Context {
 
   /// What [enterAt] answered, per kind of unit (boat or not, captures or not;
   /// the layer is part of the context). Kept as long as the context's sets are.
-  List<Map<int, _Enter>?> enterCache = List.filled(4, null);
+  List<_EnterCache?> enterCache = List.filled(4, null);
 
   _Enter enterAt(int x, int y) {
     final k = PathFinder._key(x, y);
@@ -437,8 +510,14 @@ class _Context {
   }
 
   _Enter _enterFor(int x, int y, int k, bool naval, bool captures) {
-    final cache = enterCache[(naval ? 2 : 0) + (captures ? 1 : 0)] ??= {};
-    return cache[k] ??= _enterAt(x, y, k, naval, captures);
+    final cache = enterCache[(naval ? 2 : 0) + (captures ? 1 : 0)] ??= _EnterCache(x, y);
+    final at = cache.slot(x, y);
+    if (at < 0) return cache.far[k] ??= _enterAt(x, y, k, naval, captures);
+    final known = cache.near[at];
+    if (known != 0) return _Enter.values[known - 1];
+    final enter = _enterAt(x, y, k, naval, captures);
+    cache.near[at] = enter.index + 1;
+    return enter;
   }
 
   _Enter _enterAt(int x, int y, int k, bool naval, bool captures) {

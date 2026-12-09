@@ -9,29 +9,30 @@
 ## Merged
 - #22: about 25 % less AI time.
 - #25: about 40-47 % less AI time.
+- #28: about 33-44 % less AI time (CI guard 32.6 %).
 
-## On this branch (against main c5c8b18d)
-1. Combat: the unit lists of an attack and a hit copied once.
-2. UnitSpecs by index; path contexts keep the kind of their unit.
-3. PathFinder: what-if worlds (one wall more) reuse the context of the real world.
-4. AiView: sort keys of the front and economy cities worked out once per sort.
-5. CombatRules: blocking unit look-up as a plain loop; fighter owners carried over.
-6. FrontBuilder: way lengths of what-if walls kept while the world is the same.
-7. GameState: owners of a city or settler kept per list for the homeless check.
-8. AiView: threats and enemies in sight carried over after hits.
-9. DiplomacyModule: strengths summed once per unit list.
-10. HealingRules: rates per owner, only for hurt units.
-11. GameRng: ids written from a hex table (same ids).
-12. Unit lists note the entries a move or a hit replaced: the kept answers for the last
-    list only look at those entries.
+## On this branch (against main 836f2c4c)
+1. AiView: enemies in sight kept when nobody moved or was hit; worked out from the last
+   full answer only for the enemies near tiles a unit came to or left empty (grid per kind).
+2. AiView: enemies in sight and threats kept while my buildings and workers stand where they stood.
+3. MilitaryModule: defenders share the filtered threats and enemy fighters.
+4. PathFinder: costs, way back and tile answers in arrays around the start; blocked tiles for moves.
+5. Moves, attacks and hits replace the unit at its place from the id index.
+6. FrontBuilder: the way in without a wall kept like the detours; what-if map only when searched.
+7. Training: trainers kept per state; unlocking technologies looked up once.
+8. Checksum: the state's JSON built without the map and the view.
+9. DefensiveTower: distance test first; GameState: game-over check without lists.
 
-## Measurements (AOT, main and branch side by side)
+All checks identical: determinism_check against main, 15 extra games, Hard games, the CI guard's
+sets, 7 broad sets (mediumEnhanced, mediumNext, Hard with a random network, turtle, rusher,
+erratic, 300-500 rounds), `dart test`.
+
+## Measurements (AOT, CPU time, main 836f2c4c and branch one after the other)
 | run | main | branch |
 |---|---|---|
-| guard set a (seeds 21,33,64; 2/3/4 players; 250 rounds; medium; with Hard) | 146.2 s | 93.1 s (-36 %) |
-| guard set b (seeds 5,13; 3/4 players; 300 rounds; far; with Hard) | 101.0 s | 56.9 s (-44 %) |
-| quick (seeds 64,21; 4 players; 250 rounds) | 47.1 s | 29.2 s (-38 %) |
+| CI guard set a (seeds 21,33,64; 2-4 players; 250 rounds) | 94.8 s / 98.4 s | 70.6 s / 71.3 s (-26 to -28 %) |
+
+The machine is shared and its timings vary by up to 20 %, so every number is from runs side by side.
 
 ## Next
-Attack moves (step to attack, path searches), training wish list, economy turns, the
-plan's threat model, the breach search.
+Command execution (validation copies), economy harvest commands, fleet and air modules.
