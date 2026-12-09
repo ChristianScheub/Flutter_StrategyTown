@@ -217,3 +217,10 @@ Haiku army kept hovering near its cities, and the defend phase never strikes bac
    the recorded commands do not react). Series n7 running (2 players vs enhanced seeds 1-8 near
    and medium; 3 players with erraticRich, rusher, turtle, erratic seeds 1-6).
 
+State (for coordination): the container restarted and stopped series n7; restarted at once
+(same binary, same games). Expected: 2 players ~30 min, the 72 three-player games ~1.5 h more.
+Next promotion (mediumNext -> mediumEnhanced): not yet. Up to now head to head next vs enhanced
+was 53% (ally first; needs 60%). If counter-strike lifts it to 60% or more over 2/3/4 players and
+all simulation opponents, then: easy/veryEasy check (20+ games each), 4-player series, a second
+round of Haiku games, and a pull request. `medium` stays unchanged throughout.
+
