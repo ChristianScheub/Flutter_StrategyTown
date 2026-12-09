@@ -201,9 +201,6 @@ class AiView {
         .toList();
   }
 
-  /// The enemies in sight as a set (asked by the views after this one).
-  late final Set<Unit> _seenSet = Set<Unit>.identity()..addAll(visibleEnemyUnits);
-
   /// The last view per player whose enemies in sight were worked out in full.
   static final Map<String, AiView> _sightRef = {};
 
@@ -267,21 +264,53 @@ class AiView {
       for (final p in left)
         if (empty.contains((p.x + 1048576) * 4194304 + (p.y + 1048576))) p,
     ];
-    final seenBefore = ref._seenSet;
-    bool seen(Unit e) {
-      final p = e.position;
-      if (arrived.any((a) => a.manhattanDistance(p) <= sight)) return true;
-      if (!emptied.any((r) => r.manhattanDistance(p) <= sight)) {
-        return seenBefore.contains(hit?[e] ?? e);
+    // The last answer is a part of its enemy list in the same order: walking
+    // both side by side tells for every enemy whether it was in sight.
+    final refEnemies = ref.enemyUnits, refSeen = ref.visibleEnemyUnits, enemies = enemyUnits;
+    var j = 0;
+    // Null while every answer so far is the old one (then the old list is
+    // the answer); with hit enemies the new units have to be listed.
+    List<Unit>? out = hit == null ? null : [];
+    for (var i = 0; i < enemies.length; i++) {
+      final e = enemies[i];
+      final before = j < refSeen.length && identical(refSeen[j], refEnemies[i]);
+      if (before) j++;
+      var now = before;
+      if (e.type == UnitType.commander) {
+        now = true;
+      } else {
+        final p = e.position;
+        var near = false;
+        for (final a in arrived) {
+          if (a.manhattanDistance(p) <= sight) {
+            near = true;
+            break;
+          }
+        }
+        if (near) {
+          now = true;
+        } else {
+          var nearLeft = false;
+          for (final r in emptied) {
+            if (r.manhattanDistance(p) <= sight) {
+              nearLeft = true;
+              break;
+            }
+          }
+          if (nearLeft) {
+            now = ref._eyeGrid.anyWithin(p, sight, except: empty) ||
+                ref._farEyes.any((f) => f.$1.manhattanDistance(p) <= sight + f.$2);
+          }
+        }
       }
-      return ref._eyeGrid.anyWithin(p, sight, except: empty) ||
-          ref._farEyes.any((f) => f.$1.manhattanDistance(p) <= sight + f.$2);
+      if (out == null) {
+        if (now == before) continue;
+        // The first change: the enemies in sight so far are the old ones.
+        out = refSeen.sublist(0, before ? j - 1 : j);
+      }
+      if (now) out.add(e);
     }
-
-    return [
-      for (final e in enemyUnits)
-        if (e.type == UnitType.commander || seen(e)) e,
-    ];
+    return out ?? refSeen;
   }
 
   /// Enemy buildings the AI knows about: everything within its vision, plus
