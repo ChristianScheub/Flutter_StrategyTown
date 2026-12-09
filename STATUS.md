@@ -496,3 +496,15 @@ User decision: measurement series run up to 1000 rounds from now on (a series ma
 - Harness bug found: proposals between the two seats lapsed at the end of the round before the partner could answer, so the team alliance never formed in q1/q2 (both tried). Fixed in the script (answers to the partner are repeated after both seats have sent); the running players were told.
 - q2 final: Haiku (p1) eliminated at round 473 (game over, ai1 and ai2 allied winners). End: ai1 mediumEnhanced 16 cities / 319, ai2 mediumNext 66 / 646. ai2 was the stronger, persistent attacker in both humans' reports.
 - q1: Sonnet stopped by itself at round 419 (13 cities / 230; ai1 35 / 503, ai2 25 / 476); sent back to play to the end.
+- q1 final: Haiku (p2) eliminated at round 487, Sonnet (p1) at round 566 (game over, ai1 and ai2 allied winners).
+  End: ai1 mediumEnhanced 44 cities / 579, ai2 mediumNext 43 / 575.
+Trace (new `--trace` of play.dart: one JSON line per round with cities, units, resources, towers,
+plan, threat and target of every player, kills, captures, diplomacy; replaying the commands gives
+the same game, so traces can be made afterwards) and analyze.py over both 4-player games:
+- q1: ai1 took 52 cities, lost 20; ai2 took 44, lost 18; both killed ~2.3-2.4k units and lost 0.8-1.0k.
+- q2: ai2 (mediumNext) took 71 cities, lost 20, 66 cities at the end; ai1 (mediumEnhanced) 65% of the
+  rounds in the attack phase but only 87 units killed and 1 city taken in 470 rounds (a campaign
+  that never arrives: the far-campaign problem that remember + sticky address in mediumNext).
+- ai2 in q2: 93 rounds in the defend phase with no enemy near a city (enemies at outlying buildings);
+  it keeps settling there now (settle in war), but does not attack either: to look at.
+- Core towers reach level 60-86 (intended).
