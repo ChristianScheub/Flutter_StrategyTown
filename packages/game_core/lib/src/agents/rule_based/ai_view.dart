@@ -167,8 +167,11 @@ class AiView {
     final parts = (_partsOf[items] ??= _Parts()).byKey;
     final known = parts[key];
     if (known != null) return known as List<T>;
-    final part = _partAfter(items, key, test) ?? _filtered(items, test);
-    _lastPart[(T, key)] = (items, part);
+    final last = _lastPart[(T, key)];
+    final after = last == null ? null : _partAfter(items, last, test);
+    final part = after ?? _filtered(items, test);
+    // A part carried over keeps the places of the entries it took them from.
+    _lastPart[(T, key)] = _LastPart(items, part, after != null ? last!.placeOf : null);
     return parts[key] = part;
   }
 
@@ -187,7 +190,7 @@ class AiView {
 
   /// The list each part (by kind of entry and key) was last filtered from,
   /// with the part.
-  static final Map<(Type, String), (List<Object?>, List<Object?>)> _lastPart = {};
+  static final Map<(Type, String), _LastPart> _lastPart = {};
 
   /// The part of [items] worked out from the part of the list it was last
   /// filtered from, when that list differs in a few entries only (a command
@@ -195,10 +198,8 @@ class AiView {
   /// test as before; a changed entry that is left out before and after leaves
   /// the part as it was, and one that is in it before and after takes its
   /// place. Null when that does not settle it.
-  static List<T>? _partAfter<T>(List<T> items, String key, bool Function(T) test) {
-    final last = _lastPart[(T, key)];
-    if (last == null) return null;
-    final (before, part) = last;
+  static List<T>? _partAfter<T>(List<T> items, _LastPart last, bool Function(T) test) {
+    final before = last.items, part = last.part;
     if (before.length != items.length) return null;
     List<int>? changed;
     final hint = ListChanges.between(before, items);
@@ -215,13 +216,8 @@ class AiView {
       final was = test(before[i] as T), now = test(items[i]);
       if (was != now) return null;
       if (!was) continue;
-      // Where the old entry stood in the part (it must stand there once).
-      var at = -1;
-      for (var j = 0; j < part.length; j++) {
-        if (!identical(part[j], before[i])) continue;
-        if (at >= 0) return null;
-        at = j;
-      }
+      // Where the old entry stood in the part.
+      final at = last.placeIn(i);
       if (at < 0) return null;
       (out ??= (part as List<T>).sublist(0))[at] = items[i];
       (places ??= []).add(at);
@@ -1506,6 +1502,37 @@ class _IndexGrid {
 final class _Owners {
   final List<String> list;
   _Owners(this.list);
+}
+
+/// The list a part was last filtered from, with the part (see
+/// [AiView._partAfter]) and, once asked, the place in the part of each
+/// entry of the list (-1 when it is not in the part). The places stay the
+/// same for a part carried over: it only replaces entries in their places.
+final class _LastPart {
+  final List<Object?> items;
+  final List<Object?> part;
+  Int32List? placeOf;
+  _LastPart(this.items, this.part, this.placeOf);
+
+  int placeIn(int i) {
+    var places = placeOf;
+    if (places == null) {
+      // The part holds the entries that pass, in list order: walked along.
+      places = Int32List(items.length);
+      var j = 0;
+      for (var k = 0; k < items.length; k++) {
+        if (j < part.length && identical(items[k], part[j])) {
+          places[k] = j++;
+        } else {
+          places[k] = -1;
+        }
+      }
+      if (j != part.length) return -1;
+      placeOf = places;
+    }
+    final at = places[i];
+    return at >= 0 && identical(part[at], items[i]) ? at : -1;
+  }
 }
 
 final class _Parts {
