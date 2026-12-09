@@ -460,6 +460,21 @@ class GameState extends Equatable {
   /// per list; a list a command made by replacing a few units with units of
   /// the same ids (a move, a hit) has the same ids at the same places and
   /// takes the index over.
+  /// The places of the units with id [id] in [units], in list order: from the
+  /// index when every id is in the list once (always in a game), else by a
+  /// pass over the list.
+  static List<int> placesOf(List<Unit> units, String id) {
+    final index = _idIndex(units);
+    if (index.length == units.length) {
+      final at = index[id];
+      return at == null ? const [] : [at];
+    }
+    return [
+      for (var i = 0; i < units.length; i++)
+        if (units[i].id == id) i,
+    ];
+  }
+
   static Unit? unitById(List<Unit> units, String id) {
     final at = _idIndex(units)[id];
     return at == null ? null : units[at];

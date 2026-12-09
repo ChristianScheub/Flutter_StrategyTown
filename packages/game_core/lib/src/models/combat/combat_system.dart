@@ -44,12 +44,9 @@ class CombatSystem {
                 defender.combatCapability!.copyWith(currentHealth: remaining))
         : (defender as CivilianUnit).copyWithBase(currentHealth: remaining);
     final units = List<Unit>.of(state.units);
-    final replaced = <int>[];
-    for (var i = 0; i < units.length; i++) {
-      if (units[i].id == defender.id) {
-        units[i] = hurt;
-        replaced.add(i);
-      }
+    final replaced = GameState.placesOf(state.units, defender.id);
+    for (final i in replaced) {
+      units[i] = hurt;
     }
     ListChanges.replaced(units, state.units, replaced);
     return state.copyWith(units: units);
