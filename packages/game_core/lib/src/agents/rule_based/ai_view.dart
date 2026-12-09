@@ -96,10 +96,10 @@ class AiView {
     final known = _ownersOf[items]?.list;
     if (known != null) return known;
     final last = _lastOwners[(T, kind)];
-    final owners = (last != null && _sameOwners(last.$1 as List<T>, items, owner))
-        ? last.$2
+    final owners = (last != null && _sameOwners(last.items, items, owner))
+        ? last.owners
         : _distinctOwners(items, owner);
-    _lastOwners[(T, kind)] = (items, owners);
+    _lastOwners[(T, kind)] = _LastOwners(items, owners);
     _ownersOf[items] = _Owners(owners);
     return owners;
   }
@@ -127,18 +127,18 @@ class AiView {
   }
 
   /// The list the owners of each kind of entry were last worked out for.
-  static final Map<(Type, String), (List<Object?>, List<String>)> _lastOwners = {};
+  static final Map<(Type, String), _LastOwners> _lastOwners = {};
 
   /// Whether [now] has the owners of [before] in the same order: true when it
   /// only replaces entries by entries of the same owner (a command replaces
   /// the unit it moved, a new round every unit).
-  static bool _sameOwners<T>(List<T> before, List<T> now, String Function(T) owner) {
+  static bool _sameOwners<T>(List<Object?> before, List<T> now, String Function(T) owner) {
     if (before.length != now.length) return false;
     final hint = ListChanges.between(before, now);
     for (var k = 0, count = hint?.length ?? now.length; k < count; k++) {
       final i = hint == null ? k : hint[k];
       if (identical(before[i], now[i])) continue;
-      if (owner(before[i]) != owner(now[i])) return false;
+      if (owner(before[i] as T) != owner(now[i])) return false;
     }
     return true;
   }
@@ -277,9 +277,14 @@ class AiView {
 
   List<Unit> _visibleEnemyUnits() {
     _sightRef[me] = this;
-    return enemyUnits
-        .where((u) => u.type == UnitType.commander || visible(u.position))
-        .toList();
+    // Enemies stand in stacks: each tile is asked once.
+    final seen = <int, bool>{};
+    return [
+      for (final u in enemyUnits)
+        if (u.type == UnitType.commander ||
+            (seen[(u.position.x + 1048576) * 4194304 + (u.position.y + 1048576)] ??= visible(u.position)))
+          u,
+    ];
   }
 
   /// The last view per player whose enemies in sight were worked out in full.
@@ -511,10 +516,10 @@ class AiView {
   /// of the enemy buildings and of my buildings and on where the enemies in
   /// sight stand and whether they fight only, so it is used again while those
   /// are the same.
-  static final Map<String, (List<Building>, List<Unit>, List<Building>, Map<int, double>)> _safetyRef = {};
+  static final Map<String, _SafetyRef> _safetyRef = {};
 
   double _keptSafety(Building city) {
-    final ref = _safetyRef[me];
+    final ref = _safetyRef[me]?.r;
     Map<int, double> known;
     if (ref != null &&
         _sameFightersAndSpots(ref.$2, visibleEnemyUnits) &&
@@ -524,11 +529,11 @@ class AiView {
       if (!identical(ref.$1, enemyBuildings) ||
           !identical(ref.$2, visibleEnemyUnits) ||
           !identical(ref.$3, myBuildings)) {
-        _safetyRef[me] = (enemyBuildings, visibleEnemyUnits, myBuildings, known);
+        _safetyRef[me] = _SafetyRef((enemyBuildings, visibleEnemyUnits, myBuildings, known));
       }
     } else {
       known = {};
-      _safetyRef[me] = (enemyBuildings, visibleEnemyUnits, myBuildings, known);
+      _safetyRef[me] = _SafetyRef((enemyBuildings, visibleEnemyUnits, myBuildings, known));
     }
     return known[_key(city.position)] ??= _citySafety(city);
   }
@@ -704,19 +709,19 @@ class AiView {
 
   double _strengthOfArmy() {
     final strength = army.fold(0.0, (s, u) => s + strengthOf(u));
-    _lastStrength[me] = (myUnits, state.cargo, strength);
+    _lastStrength[me] = _LastStrength((myUnits, state.cargo, strength));
     return strength;
   }
 
   /// The list of my units, the cargo and the army strength of the last view.
-  static final Map<String, (List<Unit>, Map<String, List<String>>, double)> _lastStrength = {};
+  static final Map<String, _LastStrength> _lastStrength = {};
 
   /// The army strength of the last view, when my units differ from its units
   /// in a few entries only, each in the army before and after with the same
   /// strength or out of it both times: then the same numbers are added in
   /// the same order. Null when that does not settle it.
   double? _strengthAfter() {
-    final last = _lastStrength[me];
+    final last = _lastStrength[me]?.r;
     if (last == null || !identical(last.$2, state.cargo)) return null;
     final before = last.$1, now = myUnits;
     if (identical(before, now)) return last.$3;
@@ -731,7 +736,7 @@ class AiView {
       final inA = _inArmy(a), inB = _inArmy(b);
       if (inA != inB || (inA && strengthOf(a) != strengthOf(b))) return null;
     }
-    _lastStrength[me] = (now, state.cargo, last.$3);
+    _lastStrength[me] = _LastStrength((now, state.cargo, last.$3));
     return last.$3;
   }
 
@@ -1054,27 +1059,26 @@ class AiView {
     final key = (me, radius);
     final last = _lastThreats[key];
     if (last != null &&
-        _sameSpots(last.$2, myBuildings, _buildingAt) &&
-        _sameSpots(last.$3, _myWorkers, _unitAt)) {
-      if (identical(last.$1, enemyUnits)) {
-        if (!identical(last.$2, myBuildings) || !identical(last.$3, _myWorkers)) {
-          _lastThreats[key] = (enemyUnits, myBuildings, _myWorkers, last.$4);
+        _sameSpots(last.buildings, myBuildings, _buildingAt) &&
+        _sameSpots(last.workers, _myWorkers, _unitAt)) {
+      if (identical(last.enemies, enemyUnits)) {
+        if (!identical(last.buildings, myBuildings) || !identical(last.workers, _myWorkers)) {
+          _lastThreats[key] = _Threats(enemyUnits, myBuildings, _myWorkers, last.threats);
         }
-        return last.$4;
+        return last.threats;
       }
-      final kept = _threatsAfterHits(last.$1, last.$4);
+      final kept = _threatsAfterHits(last.enemies, last.threats);
       if (kept != null) {
-        _lastThreats[key] = (enemyUnits, myBuildings, _myWorkers, kept);
+        _lastThreats[key] = _Threats(enemyUnits, myBuildings, _myWorkers, kept);
         return kept;
       }
     }
     final threats = _threatsNear(radius); // a fresh list, only read
-    _lastThreats[key] = (enemyUnits, myBuildings, _myWorkers, threats);
+    _lastThreats[key] = _Threats(enemyUnits, myBuildings, _myWorkers, threats);
     return threats;
   }
 
-  static final Map<(String, int), (List<Unit>, List<Building>, List<Unit>, List<Unit>)>
-      _lastThreats = {};
+  static final Map<(String, int), _Threats> _lastThreats = {};
 
   /// The threats of [before] carried over to the enemy units of this view,
   /// when those only replace a few units by units on the same tile that fight
@@ -1161,19 +1165,19 @@ class AiView {
   int buildingsNear(Position center, {int radius = 8, BuildingType? type}) {
     // The counts depend on the kinds and tiles of my buildings only: they are
     // kept per player while those stay the same.
-    final ref = _nearRef[me];
+    final ref = _nearRef[me]?.r;
     Map<(int, int, BuildingType?), int> known;
     if (ref != null && _sameKindsAndSpots(ref.$1, myBuildings)) {
       known = ref.$2;
-      if (!identical(ref.$1, myBuildings)) _nearRef[me] = (myBuildings, known);
+      if (!identical(ref.$1, myBuildings)) _nearRef[me] = _NearRef((myBuildings, known));
     } else {
       known = {};
-      _nearRef[me] = (myBuildings, known);
+      _nearRef[me] = _NearRef((myBuildings, known));
     }
     return known[(_key(center), radius, type)] ??= _buildingsNear(center, radius, type);
   }
 
-  static final Map<String, (List<Building>, Map<(int, int, BuildingType?), int>)> _nearRef = {};
+  static final Map<String, _NearRef> _nearRef = {};
 
   int _buildingsNear(Position center, int radius, BuildingType? type) {
     var n = 0;
@@ -1337,6 +1341,40 @@ class _NearGrid {
     }
     return false;
   }
+}
+
+/// Values kept in static maps are held in plain classes: a record of
+/// generic lists stored in a map had its types checked on every store.
+final class _LastOwners {
+  final List<Object?> items;
+  final List<String> owners;
+  _LastOwners(this.items, this.owners);
+}
+
+final class _SafetyRef {
+  final (List<Building>, List<Unit>, List<Building>, Map<int, double>) r;
+  _SafetyRef(this.r);
+}
+
+final class _LastStrength {
+  final (List<Unit>, Map<String, List<String>>, double) r;
+  _LastStrength(this.r);
+}
+
+final class _NearRef {
+  final (List<Building>, Map<(int, int, BuildingType?), int>) r;
+  _NearRef(this.r);
+}
+
+/// See [AiView._sharedThreats]: the last answer per player and radius, with
+/// what it was worked out from (a plain class: a record of lists stored in a
+/// map had its generic types checked on every store).
+final class _Threats {
+  final List<Unit> enemies;
+  final List<Building> buildings;
+  final List<Unit> workers;
+  final List<Unit> threats;
+  _Threats(this.enemies, this.buildings, this.workers, this.threats);
 }
 
 /// Places in a list of units by grid cell, to find those near a position.

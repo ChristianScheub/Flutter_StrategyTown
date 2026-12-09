@@ -37,6 +37,7 @@ class CombatRules {
     // once per run of owners.
     String? lastOwner;
     var lastWar = false;
+    final hits = _hits..clear();
     for (var i = 0; i < units.length; i++) {
       final u = units[i];
       if (u.position.x != x || u.position.y != y) continue;
@@ -51,23 +52,20 @@ class CombatRules {
         first ??= u;
         if (u.isAir) firstAir ??= u;
         count++;
+        hits.add(u);
       }
     }
     if (count <= 32) return firstAir ?? first;
-    final candidates = <Unit>[
-      for (final u in state.units)
-        if (u.position.x == x &&
-            u.position.y == y &&
-            DiplomacyRules.atWar(state, attacker.ownerID, u.ownerID) &&
-            !state.isEmbarked(u.id) &&
-            CombatSystem.canHit(attacker, u))
-          u,
-    ];
-    if (candidates.isEmpty) return null;
+    // Every unit that may be hit, in list order (collected in the pass above).
+    final candidates = hits.sublist(0);
+    hits.clear();
     candidates.sort((a, b) =>
         (b.isAir ? 1 : 0).compareTo(a.isAir ? 1 : 0));
     return candidates.first;
   }
+
+  /// Kept for [targetAt]: the units it may hit, filled anew on every call.
+  static final List<Unit> _hits = [];
 
   /// The hostile unit that stops [mover] from entering [pos]: only units in
   /// the same layer (air or surface) block.

@@ -483,11 +483,25 @@ class GameState extends Equatable {
         return last.$3;
       }
     }
-    final named = {...cargo.keys, for (final list in cargo.values) ...list};
-    final ids = {
-      for (final u in units)
-        if (named.contains(u.id)) u.id,
-    };
+    // The named ids that are in the list (only asked whether they are in
+    // it): from the id index of the list when it is already there.
+    final index = _idsOf[units];
+    final Set<String> ids;
+    if (index != null) {
+      ids = <String>{
+        for (final id in cargo.keys)
+          if (index.at(id) != null) id,
+        for (final list in cargo.values)
+          for (final id in list)
+            if (index.at(id) != null) id,
+      };
+    } else {
+      final named = {...cargo.keys, for (final list in cargo.values) ...list};
+      ids = {
+        for (final u in units)
+          if (named.contains(u.id)) u.id,
+      };
+    }
     _lastAlive = (cargo, units, ids);
     return ids;
   }
@@ -504,9 +518,9 @@ class GameState extends Equatable {
   /// index when every id is in the list once (always in a game), else by a
   /// pass over the list.
   static List<int> placesOf(List<Unit> units, String id) {
-    final index = _idIndex(units);
-    if (index.length == units.length) {
-      final at = index[id];
+    final ids = _idIndex(units);
+    if (ids.unique) {
+      final at = ids.at(id);
       return at == null ? const [] : [at];
     }
     return [
@@ -516,45 +530,62 @@ class GameState extends Equatable {
   }
 
   static Unit? unitById(List<Unit> units, String id) {
-    final at = _idIndex(units)[id];
+    final at = _idIndex(units).at(id);
     return at == null ? null : units[at];
   }
 
-  static Map<String, int> _idIndex(List<Unit> units) {
-    final known = _idsOf[units]?.index;
+  /// Notes that [copy] is [from] without the entry at [at] (a unit that died):
+  /// the index of [copy] is then the one of [from] with that place taken out,
+  /// instead of a new one built over the whole list.
+  static void noteRemoved(List<Unit> copy, List<Unit> from, int at) {
+    _removal = (copy, from, at);
+  }
+
+  static (List<Unit>, List<Unit>, int)? _removal;
+
+  static _Ids _idIndex(List<Unit> units) {
+    final known = _idsOf[units];
     if (known != null) return known;
     final last = _lastIds;
-    Map<String, int>? index;
+    _Ids? ids;
     if (last != null && last.$1.length == units.length) {
       final before = last.$1;
-      index = last.$2;
+      ids = last.$2;
       final hint = ListChanges.between(before, units);
       for (var k = 0, count = hint?.length ?? units.length; k < count; k++) {
         final i = hint == null ? k : hint[k];
         if (identical(before[i], units[i])) continue;
         if (before[i].id != units[i].id) {
-          index = null;
+          ids = null;
           break;
         }
       }
     }
-    if (index == null) {
+    final removal = _removal;
+    if (ids == null && removal != null && identical(removal.$1, units)) {
+      final from = _idsOf[removal.$2];
+      if (from != null && from.unique && from.removed.length < 8) {
+        ids = _Ids(from.index, [...from.removed, removal.$3], true);
+      }
+    }
+    if (ids == null) {
       // The first place of each id: filled from the back, the first place is
       // written last (the index is only looked up, its order is never read).
-      index = <String, int>{};
+      final index = <String, int>{};
       for (var i = units.length - 1; i >= 0; i--) {
         index[units[i].id] = i;
       }
+      ids = _Ids(index, const [], index.length == units.length);
     }
-    _lastIds = (units, index);
-    _idsOf[units] = _Ids(index);
-    return index;
+    _lastIds = (units, ids);
+    _idsOf[units] = ids;
+    return ids;
   }
 
   /// (Held in a plain class: storing a map in an [Expando] checks its
   /// generic type, which cost more than the class check.)
   static final Expando<_Ids> _idsOf = Expando();
-  static (List<Unit>, Map<String, int>)? _lastIds;
+  static (List<Unit>, _Ids)? _lastIds;
 
   /// Owners of a city or barracks, per list of buildings; owners of a settler
   /// or fighter, per list of units (a state's lists are never changed).
@@ -1061,7 +1092,22 @@ class GameState extends Equatable {
   ];
 }
 
+/// The place of each id in a list of units: [index] over an earlier list,
+/// from which the places in [removed] were taken out one after the other
+/// (each in the list of its own step). [unique]: every id is in the list once.
 final class _Ids {
   final Map<String, int> index;
-  _Ids(this.index);
+  final List<int> removed;
+  final bool unique;
+  _Ids(this.index, this.removed, this.unique);
+
+  int? at(String id) {
+    var at = index[id];
+    if (at == null) return null;
+    for (final r in removed) {
+      if (at == r) return null;
+      if (at! > r) at--;
+    }
+    return at;
+  }
 }

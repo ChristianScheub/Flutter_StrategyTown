@@ -698,27 +698,32 @@ class MilitaryModule {
 
   /// Grids of the last lists of enemies looked at (the views of one turn
   /// share their lists while those enemies stay the same).
-  final List<(List<Unit>, _UnitGrid)> _grids = [];
+  final List<_GridSlot> _gridSlots = [_GridSlot(), _GridSlot(), _GridSlot(), _GridSlot()];
+  var _gridNext = 0;
 
   _UnitGrid _gridOf(List<Unit> units) {
-    for (final g in _grids) {
-      if (identical(g.$1, units)) return g.$2;
+    final slots = _gridSlots;
+    for (final g in slots) {
+      if (identical(g.units, units)) return g.grid!;
     }
     // A hit replaces an enemy by one on the same tile: the grid holds places
     // and tiles only, so the last grid still holds for the new list.
-    if (_grids.isNotEmpty) {
-      final (last, lastGrid) = _grids.last;
-      if (_sameTiles(last, units)) {
-        if (_grids.length >= 4) _grids.removeAt(0);
-        _grids.add((units, lastGrid));
-        return lastGrid;
-      }
-    }
-    final grid = _UnitGrid(units);
-    if (_grids.length >= 4) _grids.removeAt(0);
-    _grids.add((units, grid));
+    // (Up to four lists kept, the oldest one replaced first.)
+    final last = slots[(_gridNext + 3) % 4];
+    final lastUnits = last.units;
+    final grid = lastUnits != null && _sameTiles(lastUnits, units) ? last.grid! : _UnitGrid(units);
+    final slot = slots[_gridNext];
+    slot.units = units;
+    slot.grid = grid;
+    _gridNext = (_gridNext + 1) % 4;
     return grid;
   }
+}
+
+/// A list of units and its grid (see [MilitaryModule._gridOf]).
+final class _GridSlot {
+  List<Unit>? units;
+  _UnitGrid? grid;
 }
 
 /// Whether [now] holds units on the tiles of [before], place by place.

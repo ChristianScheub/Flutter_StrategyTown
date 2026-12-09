@@ -33,6 +33,19 @@ class CombatSystem {
 
     if (remaining <= 0 || !canTakeDamage) {
       final scored = ScoreService.handleUnitKill(state, defender, killedBy, isTowerKill: isTower);
+      final from = scored.units;
+      final places = GameState.placesOf(from, defender.id);
+      if (places.length == 1) {
+        // The one entry taken out (as the filter below would), noted so the
+        // id index of the new list follows from the old one.
+        final at = places.first;
+        final units = from.sublist(0, from.length - 1);
+        for (var i = at; i < units.length; i++) {
+          units[i] = from[i + 1];
+        }
+        GameState.noteRemoved(units, from, at);
+        return scored.copyWith(units: units);
+      }
       return scored.copyWith(
         units: scored.units.where((u) => u.id != defender.id).toList(),
       );

@@ -20,12 +20,22 @@ class ResearchRules {
 
   /// Extra attack of [type] units of [playerId] (e.g. 0.15 = +15%).
   static double attackBonus(GameState state, String playerId, UnitType type,
-          {TechTree tree = TechTree.standard}) =>
-      ResearchRules._done0(state, playerId, tree).fold(0.0, (sum, t) => sum + (t.attackBonus[type] ?? 0));
+      {TechTree tree = TechTree.standard}) {
+    final done = ResearchRules._done0(state, playerId, tree);
+    final sums = _bonusesOf[done] ??= _Bonuses();
+    return sums.attack[type.index] ??= done.fold<double>(0.0, (sum, t) => sum + (t.attackBonus[type] ?? 0));
+  }
 
   static double defenceBonus(GameState state, String playerId, UnitType type,
-          {TechTree tree = TechTree.standard}) =>
-      ResearchRules._done0(state, playerId, tree).fold(0.0, (sum, t) => sum + (t.defenceBonus[type] ?? 0));
+      {TechTree tree = TechTree.standard}) {
+    final done = ResearchRules._done0(state, playerId, tree);
+    final sums = _bonusesOf[done] ??= _Bonuses();
+    return sums.defence[type.index] ??= done.fold<double>(0.0, (sum, t) => sum + (t.defenceBonus[type] ?? 0));
+  }
+
+  /// The attack and defence bonuses per unit type, kept per list of completed
+  /// technologies (asked in every fight; summed as before on the first ask).
+  static final Expando<_Bonuses> _bonusesOf = Expando();
 
   /// What [unit] costs when trained in [trainer] after research discounts
   /// (barracks units get cheaper with a standing army).
@@ -325,4 +335,10 @@ final class _Eras {
   final TechTree tree;
   final Map<int, bool> byEra = {};
   _Eras(this.tree);
+}
+
+/// See [ResearchRules.attackBonus]: the sums per [UnitType.index].
+final class _Bonuses {
+  final List<double?> attack = List<double?>.filled(UnitType.values.length, null);
+  final List<double?> defence = List<double?>.filled(UnitType.values.length, null);
 }
