@@ -234,3 +234,24 @@ round of Haiku games, and a pull request. `medium` stays unchanged throughout.
    | 3 players + erraticRich | 18 | 8 | 10 | 10 / 2 | 10 / 2 |
    Running (n8): 3 players + mediumRich, 4 players, easy and veryEasy (20 games each).
 
+
+Second round of Haiku games (vs mediumNext with counter-strike, 2 players, up to ~200 rounds):
+- erratic human (seed 8): Haiku eliminated at round 159.
+- turtle then strike (seed 9): Haiku eliminated at round 208 (took 3 cities back for a while,
+  then ground down by an army of ~300).
+- harasser (seed 6): no winner at round 200; Haiku 9 cities / 150, mediumNext 12 / 333.
+- conqueror (seed 5): running.
+Findings from the harasser game (replayed with the new `spy P` command of tool/play.dart: own and
+enemy fighters near the library and per city):
+- r104-113 mediumNext lost its library and 3 cities while stronger (315 vs 255): its fighters
+  stood spread over quiet cities (40-154 each) while the attacked city had 1-9 defenders against
+  ~80, and the library none. In the defend phase every free fighter walked toward the threat
+  nearest to any of my buildings, which was a lone raider, not the main attack.
+- r158-179 it offered peace though twice as strong: the stalemate rule (war longer than 80
+  rounds -> offer peace) ignores strength.
+5. Concentrate (switch concentrate): in defence the free fighters go to where the strongest
+   group of attackers stands (most enemy strength within 4 tiles), not to the first threat.
+   Scenario test: lone raider at home, 16 attackers at the second city: enhanced sends none of
+   24 toward the attack, next 17. Series n9 queued (same matrix as n7).
+6. Press on (switch pressOn): no stalemate peace while 1.5 times stronger. Scenario test. Series
+   n10 queued (concentrate + press on, same matrix).
