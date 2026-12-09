@@ -518,3 +518,9 @@ centre, which moves as it marches, so two cities of about the same cost took tur
 4-player round 2 (alliance working, briefing extended with the lessons of q1/q2, traces written):
 - q3 seed 35: Sonnet p1, Haiku p2 vs ai1 mediumEnhanced, ai2 mediumNext: running.
 - q4 seed 36: Haiku p1, Sonnet p2 vs ai1 mediumNext, ai2 mediumEnhanced: running.
+- q4 final: both language-model players eliminated at round 199 (game over, ai1 and ai2 allied
+  winners). ai1 (mediumNext) 20 cities / 404, took 11 cities, lost 1, killed 803 units for 265;
+  ai2 (mediumEnhanced) 15 / 381, took 10, lost 3. The players were picked off one at a time.
+  Trace: p2 (Sonnet) kept pacts with both AIs; its economy then has the "calm" posture, which keeps
+  the army at half (86 fighters at r81-111 with ~600k food) while ai1 grew to 185 and broke the
+  pact at r117. (Same rule for the AIs themselves; noted for the briefing, no change.)
