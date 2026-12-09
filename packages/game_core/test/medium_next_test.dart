@@ -667,6 +667,20 @@ void main() {
     expect(after(AiDifficulty.mediumNext), (pos(0, 0), me));
   });
 
+  test('the next logic attacks while the enemy army only stands out at its farms', () {
+    // Five raiders by the farms (far from the city), a big army of mine.
+    final raiders = [for (var i = 0; i < 5; i++) unit(UnitType.soldierTroop, -6 + i, 9, owner: foe)];
+    final army = [for (var i = 0; i < 48; i++) unit(UnitType.soldierTroop, 14 + i % 8, -3 + i ~/ 8)];
+    // As many defend the enemy city: not twice as strong, no attack the usual way.
+    final home = [for (var i = 0; i < 36; i++) unit(UnitType.soldierTroop, 24 + i % 5, -3 + i ~/ 5, owner: foe)];
+    final s = world(units: [...raiders, ...army, ...home]);
+    expect(planOf(s, AiDifficulty.mediumEnhanced).phase, AiPhase.defend);
+    expect(planOf(s, AiDifficulty.mediumNext).phase, AiPhase.attack);
+    // At the city's door it defends.
+    final close = world(units: [for (final r in raiders) r.copyWith(position: pos(r.position.x + 4, 2)), ...army, ...home]);
+    expect(planOf(close, AiDifficulty.mediumNext).phase, AiPhase.defend);
+  });
+
   test('the improved Medium wants more than ten cities in a long game', () {
     final s = world(turn: 300);
     expect(planOf(s, AiDifficulty.medium).citiesTarget, lessThanOrEqualTo(10));

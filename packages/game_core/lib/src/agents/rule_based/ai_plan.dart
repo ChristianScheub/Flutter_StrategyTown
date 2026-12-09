@@ -266,9 +266,28 @@ class AiPlan {
         farms + v.unitCount(UnitType.farmer) >= 2 &&
         v.amount(ResourceType.food) >= 100 + foodReserve;
 
+    final atDoorstep =
+        threats.any((t) => v.myCities.any((c) => c.position.manhattanDistance(t.position) <= doorstepRadius));
+    // Next logic: two even rivals whose armies meet out at the farms and towers
+    // between them both stay in defence for good, as neither is ever twice as
+    // strong as the other. While no enemy stands at a city and the army can
+    // hold the threat with the usual margin and still match what defends the
+    // campaign city, it goes on the attack: the force allocation keeps the
+    // defenders at the threat and sends the rest on the campaign.
+    final fieldWar = profile.next &&
+        AiExperiment.on('fieldWar') &&
+        cities > 0 &&
+        threats.isNotEmpty &&
+        !atDoorstep &&
+        campaign != null &&
+        targetOwner != null &&
+        v.armyStrength >= fieldWarHold * threatStrength + localDefence(v, campaign);
+
     AiPhase phase;
     if (cities == 0) {
       phase = AiPhase.found;
+    } else if (fieldWar) {
+      phase = AiPhase.attack;
     } else if ((threats.isNotEmpty || posture == Posture.defensive && threat.fightersClose) &&
         !(attackReady && v.armyStrength > 2.0 * threatStrength) &&
         !_counterStrike(v, profile, targetOwner, threatStrength)) {
@@ -325,8 +344,7 @@ class AiPlan {
       doctrines: profile.doctrines,
       wantsExpansion: wantsExpansion,
       breachId: breach?.id,
-      doorstep: !(profile.next && AiExperiment.on('settleInWar')) ||
-          threats.any((t) => v.myCities.any((c) => c.position.manhattanDistance(t.position) <= doorstepRadius)),
+      doorstep: !(profile.next && AiExperiment.on('settleInWar')) || atDoorstep,
       advanced: profile.advanced,
       next: profile.next,
       attackReady: attackReady,
@@ -438,6 +456,10 @@ class AiPlan {
   /// The share of the rival's whole known defence a campaign reckons with at
   /// least, however thin the defence near its target looks.
   static const double defenceFloor = 0.7;
+
+  /// How much of the threat's strength stays to hold it when the next logic
+  /// goes on the attack in a war out in the field (as in the force allocation).
+  static const double fieldWarHold = 1.6;
 
   /// How fast (per round) the remembered strength of a rival's army fades
   /// while it is out of sight (next logic): about half after 35 rounds.
