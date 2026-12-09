@@ -1,3 +1,4 @@
+import 'dart:typed_data';
 import '../models/list_changes.dart';
 import '../models/map/tile_map.dart';
 import 'dart:collection';
@@ -22,6 +23,14 @@ class PathFinder {
   PathFinder._();
 
   static const _dirs = [(1, 0), (-1, 0), (0, 1), (0, -1)];
+
+  /// The tiles around the start of a search kept in arrays (see [_path]):
+  /// [_window] tiles wide, a stamp per search instead of clearing them.
+  static const _window = 256, _half = 128;
+  static final Int32List _gValue = Int32List(_window * _window);
+  static final Int32List _gStamp = Int32List(_window * _window);
+  static final Uint8List _step = Uint8List(_window * _window);
+  static int _gen = 0;
 
   /// Calls and time of the searches (a tool switches [measure] on).
   static bool measure = false;
@@ -148,8 +157,31 @@ class PathFinder {
     }
     int h(int x, int y) => (x - tx).abs() + (y - ty).abs();
     final open = _KeyHeap();
-    final g = <int, int>{startKey: 0};
-    final from = <int, int>{};
+    // The costs and the way back are kept in arrays for the tiles around the
+    // start (the way back as the step taken), in maps for tiles farther off:
+    // the same values as with maps alone, without hashing every tile.
+    if (++_gen >= 0x3fffffff) {
+      _gStamp.fillRange(0, _gStamp.length, 0);
+      _gen = 1;
+    }
+    final gen = _gen;
+    final ox = unit.position.x - _half, oy = unit.position.y - _half;
+    final gFar = <int, int>{};
+    final fromFar = <int, int>{};
+    int slot(int x, int y) {
+      final ix = x - ox, iy = y - oy;
+      return ix >= 0 && ix < _window && iy >= 0 && iy < _window ? ix * _window + iy : -1;
+    }
+
+    int gOf(int x, int y, int k) {
+      final at = slot(x, y);
+      if (at < 0) return gFar[k] ?? 1 << 30;
+      return _gStamp[at] == gen ? _gValue[at] : 1 << 30;
+    }
+
+    final startSlot = slot(unit.position.x, unit.position.y);
+    _gStamp[startSlot] = gen;
+    _gValue[startSlot] = 0;
     open.add(h(unit.position.x, unit.position.y), startKey);
     var explored = 0;
     List<Position>? found;
@@ -163,24 +195,40 @@ class PathFinder {
           final route = <Position>[];
           var cur = targetKey;
           while (cur != startKey) {
-            route.add(Position(x: cur ~/ _span - _shift, y: cur % _span - _shift));
-            cur = from[cur]!;
+            final cx = cur ~/ _span - _shift, cy = cur % _span - _shift;
+            route.add(Position(x: cx, y: cy));
+            final at = slot(cx, cy);
+            if (at < 0) {
+              cur = fromFar[cur]!;
+            } else {
+              final d = _dirs[_step[at]];
+              cur = _key(cx - d.$1, cy - d.$2);
+            }
           }
           found = route.reversed.toList();
           return true;
         }
         explored++;
         final px = pk ~/ _span - _shift, py = pk % _span - _shift;
-        final base = g[pk]! + 1;
-        for (final d in _dirs) {
+        final base = gOf(px, py, pk) + 1;
+        for (var di = 0; di < _dirs.length; di++) {
+          final d = _dirs[di];
           final nx = px + d.$1, ny = py + d.$2;
           final enter = ctx.enterAt(nx, ny);
           if (enter == _Enter.no) continue;
           if (enter == _Enter.goalOnly && !(nx == tx && ny == ty)) continue;
           final nk = _key(nx, ny);
-          if (base < (g[nk] ?? 1 << 30)) {
-            g[nk] = base;
-            from[nk] = pk;
+          final at = slot(nx, ny);
+          if (at < 0) {
+            if (base < (gFar[nk] ?? 1 << 30)) {
+              gFar[nk] = base;
+              fromFar[nk] = pk;
+              open.add(base + h(nx, ny), nk);
+            }
+          } else if (_gStamp[at] != gen || base < _gValue[at]) {
+            _gStamp[at] = gen;
+            _gValue[at] = base;
+            _step[at] = di;
             open.add(base + h(nx, ny), nk);
           }
         }
