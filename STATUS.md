@@ -442,3 +442,7 @@ length kept it there 4 rounds, the army walked home.
 10. Sticky attack (switch stickyAttack): an attack under way is called off only after 3 rounds in a
    row not ready. Scenario test. Replaying the far game: attack held to ~r202 and the Haiku library
    was hit (indicative only). Series n17: 2p far seeds 1-6 (new), 2p near+medium, 3p matrix.
+
+User decisions: unlimited tower and wall levels are intended and stay (no work on the fortress
+stand-off as a rule question). Games against language-model players run up to 1000 rounds from
+now on, so that every game gets a winner.
