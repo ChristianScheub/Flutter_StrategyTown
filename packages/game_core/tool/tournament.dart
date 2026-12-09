@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:game_core/game_core.dart';
 import 'package:game_core/src/agents/neural/episode.dart';
+import 'package:game_core/src/agents/rule_based/ai_view.dart';
 import 'package:riverpod/riverpod.dart';
 
 /// Lets AI players play many games against each other and prints what came out:
@@ -167,6 +168,20 @@ void main(List<String> args) {
         print('    diplomacy: ${rel.isEmpty ? 'all at peace' : rel}${d.traitors.isEmpty ? '' : ', traitors ${d.traitors.map((t) => t.replaceFirst('ai_player_', '#')).join(',')}'}');
         for (final id in ids) {
           print('    ${id.replaceFirst('ai_player_', '#')} [${phases[id] ?? '-'}${doctrines[id] == null ? '' : '/${doctrines[id]}'}] techs ${s.researchOf(id).completed.length}: ${census(s, id, detail: true)}');
+          final plan = notifier.ruleAgents[id]?.lastPlan;
+          if (plan != null) {
+            final v = AiView(s, id);
+            final th = v.threatsNear(radius: 7);
+            final ts = th.fold(0.0, (a, u) => a + AiView.strengthOf(u));
+            final t = plan.targetOwner;
+            print('      plan: threats ${th.length} (${ts.toStringAsFixed(0)}) army ${v.armyStrength.toStringAsFixed(0)} '
+                'target ${t?.replaceFirst('ai_player_', '#')} defence ${t == null ? '-' : v.defenceOf(t).toStringAsFixed(0)} '
+                'ready ${plan.attackReady} campaign ${plan.campaignTarget} armyTarget ${plan.armyTarget} doorstep ${plan.doorstep}');
+            final towers = [for (final b in s.buildings) if (b.ownerID == id && b.type == BuildingType.defensiveTower) b.level]..sort();
+            final walls = s.buildings.where((b) => b.ownerID == id && b.type == BuildingType.wall).length;
+            print('      towers ${towers.length} levels ${towers.isEmpty ? '-' : '${towers.first}..${towers[towers.length ~/ 2]}..${towers.last}'} walls $walls '
+                'food ${s.getPlayerResources(id).getAmount(ResourceType.food)}');
+          }
         }
       }
       if ((turn + 1) % 10 == 0 && !quiet) {

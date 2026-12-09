@@ -69,6 +69,12 @@ class TurnOrchestrator {
     _agents.remove(playerId);
   }
 
+  /// The plan and memory of each rule-based agent after its latest turn (for analysing games).
+  Map<String, RuleBasedAgent> get ruleAgents => {
+        for (final e in _agents.entries)
+          if (e.value is RuleBasedAgent) e.key: e.value as RuleBasedAgent,
+      };
+
   /// The phase each rule-based agent chose in its latest turn (for debugging).
   Map<String, String> get phases => {
         for (final e in _agents.entries)

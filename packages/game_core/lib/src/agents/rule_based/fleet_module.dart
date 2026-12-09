@@ -13,6 +13,7 @@ import '../../rules/upkeep_rules.dart';
 import '../agent_session.dart';
 import 'ai_memory.dart';
 import 'ai_plan.dart';
+import 'ai_profile.dart';
 import 'ai_view.dart';
 import 'map_scan.dart';
 
@@ -247,10 +248,18 @@ class FleetModule {
   void _board(AiView v, Unit boat, int wanted) {
     final room = wanted - NavalRules.cargoOf(s.state, boat.id).length;
     if (room <= 0) return;
-    final soldiers = v.army.where((u) => !u.isSiege && u.canAct).toList()
+    var soldiers = v.army.where((u) => !u.isSiege && u.canAct).toList()
       ..sort((a, b) => a.position
           .manhattanDistance(boat.position)
           .compareTo(b.position.manhattanDistance(boat.position)));
+    // Next logic: only as many soldiers as there is room for are drawn to the
+    // boat. Every soldier that could not reach it this turn used to be
+    // drafted and walk toward it, so for four seats the whole army left its
+    // post (and in the defend phase none is sent at all).
+    if (plan.next && AiExperiment.on('draftFew')) {
+      if (plan.phase == AiPhase.defend) return;
+      soldiers = soldiers.take(room).toList();
+    }
     var boarded = 0;
     for (final soldier in soldiers) {
       if (boarded >= room) break;
