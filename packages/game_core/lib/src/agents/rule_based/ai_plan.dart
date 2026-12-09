@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import '../../models/buildings/building.dart';
+import '../../models/game/diplomacy.dart';
 import '../../models/map/position.dart';
 import '../../models/resource/resource.dart';
 import '../../models/units/unit.dart';
@@ -80,6 +81,11 @@ class AiPlan {
   /// The wall the whole army should break open (null if none is in the way).
   final String? breachId;
 
+  /// Enemy fighters stand close to one of my cities (not only to a farm or a
+  /// tower out in the field). Only such a fight stops the settling in the
+  /// defence phase of the next logic.
+  final bool doorstep;
+
   /// The player plays with the improved logic (see [AiProfile.advanced]).
   final bool advanced;
 
@@ -113,6 +119,7 @@ class AiPlan {
     required this.doctrines,
     required this.wantsExpansion,
     required this.breachId,
+    this.doorstep = true,
     this.advanced = false,
     this.next = false,
     this.attackReady = false,
@@ -150,8 +157,14 @@ class AiPlan {
     final targetOwnerEarly = v.weakestNeighbour(distanceWeight: k.distanceWeight, busyDiscount: busy);
     final probe = v.army.firstOrNull;
     final campaign = profile.advanced && AiExperiment.on('campaign') && targetOwnerEarly != null
-        ? campaignTargetOf(v, targetOwnerEarly)
+        ? campaignTargetOf(v, targetOwnerEarly,
+            keep: profile.next && AiExperiment.on('stickyCampaign') ? mem.lastCampaign : null)
         : null;
+    // Next logic: the city chosen stays the goal while it is still the rival's
+    // and no other one is clearly better. The cost of each city is measured
+    // from where the army stands, which moves as it marches: two cities of
+    // about the same cost took turns as the goal, and the army walked to and fro.
+    mem.lastCampaign = campaign;
     final siegeTarget = (targetOwnerEarly == null || probe == null)
         ? null
         : campaign ?? v.attackTargetOf(targetOwnerEarly, probe.position);
@@ -195,6 +208,13 @@ class AiPlan {
     var armyTarget = (armyBase * profile.armyFactor * postureFactor * k.armyFactor)
         .round()
         .clamp(wantsArmy ? 2 : 0, armyCap);
+    // Next logic: at peace the army stays small, and a neighbour that armed
+    // meanwhile broke the pact and walked over it. The army does not fall far
+    // behind the largest one seen of a player that is not an ally.
+    if (wantsArmy && profile.next && AiExperiment.on('matchArmy')) {
+      final floor = (matchShare * _largestRivalArmy(v, mem, turn)).round();
+      if (armyTarget < floor) armyTarget = floor.clamp(0, armyCap);
+    }
     // Facing towers, the army must grow to siege size before it moves.
     if (wantsArmy && gate && siegeNeed > 0) {
       armyTarget = armyTarget < siegeNeed + 5 ? (siegeNeed + 5).clamp(0, armyCap) : armyTarget;
@@ -224,23 +244,56 @@ class AiPlan {
       mem.citiesChangedTurn = turn;
     }
     final bold = mem.impatience(turn);
-    final attackReady = _attackReady(v, targetOwner, profile, mem.attackPenalty - bold + k.attackBoldness, siegeNeed, campaign) ||
+    // Next logic: an army out of sight is not gone. What was seen of the
+    // rival's army is remembered and fades slowly; without this a big enemy
+    // army that left the view made an attack look safe, the next sight of it
+    // called the attack off, and a far campaign turned back again and again.
+    double? knownDefence;
+    if (profile.next && AiExperiment.on('remember') && targetOwner != null) {
+      final seen = v.defenceOf(targetOwner, towers: false);
+      final last = mem.seenDefence[targetOwner];
+      final remembered = last == null ? 0.0 : last.$2 * pow(rememberFade, turn - last.$1);
+      if (seen >= remembered) mem.seenDefence[targetOwner] = (turn, seen);
+      knownDefence = max(seen, remembered);
+    }
+    final attackReady = _attackReady(v, targetOwner, profile, mem.attackPenalty - bold + k.attackBoldness, siegeNeed, campaign,
+            known: knownDefence) ||
         (mem.lastPhase == AiPhase.attack.name &&
-            _attackReady(v, targetOwner, profile, -bold + k.attackBoldness, (siegeNeed * 0.6).round(), campaign));
+            _attackReady(v, targetOwner, profile, -bold + k.attackBoldness, (siegeNeed * 0.6).round(), campaign,
+                known: knownDefence));
     final wantsExpansion = turn >= 6 &&
         cities < citiesTarget &&
         farms + v.unitCount(UnitType.farmer) >= 2 &&
         v.amount(ResourceType.food) >= 100 + foodReserve;
 
+    final atDoorstep =
+        threats.any((t) => v.myCities.any((c) => c.position.manhattanDistance(t.position) <= doorstepRadius));
+    // Next logic: two even rivals whose armies meet out at the farms and towers
+    // between them both stay in defence for good, as neither is ever twice as
+    // strong as the other. While no enemy stands at a city and the army can
+    // hold the threat with the usual margin and still match what defends the
+    // campaign city, it goes on the attack: the force allocation keeps the
+    // defenders at the threat and sends the rest on the campaign.
+    final fieldWar = profile.next &&
+        AiExperiment.on('fieldWar') &&
+        cities > 0 &&
+        threats.isNotEmpty &&
+        !atDoorstep &&
+        campaign != null &&
+        targetOwner != null &&
+        v.armyStrength >= fieldWarHold * threatStrength + localDefence(v, campaign);
+
     AiPhase phase;
     if (cities == 0) {
       phase = AiPhase.found;
+    } else if (fieldWar) {
+      phase = AiPhase.attack;
     } else if ((threats.isNotEmpty || posture == Posture.defensive && threat.fightersClose) &&
         !(attackReady && v.armyStrength > 2.0 * threatStrength) &&
         !_counterStrike(v, profile, targetOwner, threatStrength)) {
       // A threat only pins the AI down if its army cannot simply crush it.
       phase = AiPhase.defend;
-    } else if (attackReady || _counterStrike(v, profile, targetOwner, threatStrength)) {
+    } else if (attackReady || _counterStrike(v, profile, targetOwner, threatStrength) || _keepAttacking(mem, profile, attackReady)) {
       phase = AiPhase.attack;
     } else if (wantsArmy && posture != Posture.calm && v.army.length < armyTarget) {
       phase = AiPhase.armUp;
@@ -291,6 +344,7 @@ class AiPlan {
       doctrines: profile.doctrines,
       wantsExpansion: wantsExpansion,
       breachId: breach?.id,
+      doorstep: !(profile.next && AiExperiment.on('settleInWar')) || atDoorstep,
       advanced: profile.advanced,
       next: profile.next,
       attackReady: attackReady,
@@ -302,6 +356,48 @@ class AiPlan {
   /// pin me down for good. Clearly stronger than everything I know of it
   /// (army and towers) and than the threat at home, I strike back at it; the
   /// force allocation keeps enough fighters at home against the raiders.
+  /// Next logic: an attack under way is called off only after it has not
+  /// been ready for [stickyRounds] rounds in a row: a single sight of the
+  /// enemy's army near the target used to turn a far campaign back for the
+  /// minimum length of a phase, again and again, so it never arrived.
+  static bool _keepAttacking(AiMemory mem, AiProfile profile, bool attackReady) {
+    if (!profile.next || !AiExperiment.on('stickyAttack')) return false;
+    if (attackReady || mem.lastPhase != AiPhase.attack.name) {
+      mem.attackNotReady = 0;
+      return false;
+    }
+    mem.attackNotReady++;
+    return mem.attackNotReady < stickyRounds;
+  }
+
+  static const stickyRounds = 3;
+
+  /// The share of the largest rival army the next logic keeps at least.
+  static const double matchShare = 0.8;
+
+  /// Fighters of the largest army seen of a player that is not my ally;
+  /// what went out of sight is remembered and fades like [rememberFade].
+  static double _largestRivalArmy(AiView v, AiMemory mem, int turn) {
+    final counts = <String, int>{};
+    for (final u in v.enemyArmy) {
+      counts[u.ownerID] = (counts[u.ownerID] ?? 0) + 1;
+    }
+    var largest = 0.0;
+    for (final owner in {...counts.keys, ...mem.seenArmies.keys}) {
+      if (v.state.diplomacy.status(v.me, owner) == DiplomaticStatus.alliance) continue;
+      final seen = (counts[owner] ?? 0).toDouble();
+      final last = mem.seenArmies[owner];
+      final remembered = last == null ? 0.0 : last.$2 * pow(rememberFade, turn - last.$1);
+      if (seen >= remembered) mem.seenArmies[owner] = (turn, seen);
+      largest = max(largest, max(seen, remembered));
+    }
+    return largest;
+  }
+
+  /// How close to a city enemy fighters must be to stop the settling in the
+  /// defence phase (next logic).
+  static const doorstepRadius = 6;
+
   static bool _counterStrike(AiView v, AiProfile profile, String? owner, double threatStrength) {
     if (!profile.advanced || !AiExperiment.on('counter') || owner == null) return false;
     if (!v.opponents.contains(owner)) return false; // only an enemy I am at war with
@@ -325,7 +421,8 @@ class AiPlan {
   /// defence (army and towers), by the factor the profile asks for. Works
   /// against a turtle too: it just takes a bigger army.
   static bool _attackReady(
-      AiView v, String? target, AiProfile profile, double penalty, int siegeNeed, Position? campaign) {
+      AiView v, String? target, AiProfile profile, double penalty, int siegeNeed, Position? campaign,
+      {double? known}) {
     if (target == null) return false;
     // No attack in the first rounds, and the nearer the enemy city the longer
     // the wait: neighbours get time to build up before they are overrun.
@@ -333,7 +430,7 @@ class AiPlan {
     final noRushBefore = gap == null ? 0 : (30 + 2 * gap).clamp(40, 100);
     if (v.turn < profile.earliestAttackTurn || v.turn < noRushBefore) return false;
     final mine = v.army;
-    if (mine.length >= 3 && v.armySizeOf(target) == 0 && v.defenceOf(target) == 0) {
+    if (mine.length >= 3 && v.armySizeOf(target) == 0 && v.defenceOf(target) == 0 && (known ?? 0) == 0) {
       return true;
     }
     // Cautious AIs assume a bit more is out there than they can see.
@@ -341,7 +438,7 @@ class AiPlan {
     // army that is on the move, so what matters is whether it is big enough
     // for the siege (and a bit bigger after recent heavy losses).
     // The improved logic weighs only what can defend the city it goes for.
-    final total = v.defenceOf(target, towers: false);
+    final total = max(v.defenceOf(target, towers: false), known ?? 0);
     var defence = campaign != null && AiExperiment.on('localDefence') ? localDefence(v, campaign) : total;
     // Only what is in sight counts locally, and the rest of the rival's army
     // comes to help within a few rounds: never assume less than a good part
@@ -360,6 +457,14 @@ class AiPlan {
   /// least, however thin the defence near its target looks.
   static const double defenceFloor = 0.7;
 
+  /// How much of the threat's strength stays to hold it when the next logic
+  /// goes on the attack in a war out in the field (as in the force allocation).
+  static const double fieldWarHold = 1.6;
+
+  /// How fast (per round) the remembered strength of a rival's army fades
+  /// while it is out of sight (next logic): about half after 35 rounds.
+  static const double rememberFade = 0.98;
+
   /// Strength of the enemy fighters that can come to the defence of [p]
   /// within a few rounds (improved logic).
   static double localDefence(AiView v, Position p, {int radius = 14}) => v.visibleEnemyUnits
@@ -369,7 +474,7 @@ class AiPlan {
   /// The city of [owner] the campaign should go for: the one where the way
   /// is short and the defence thin. Each fighter nearby counts like a few
   /// tiles more of way, a tower like many (it kills a unit every round).
-  static Position? campaignTargetOf(AiView v, String owner) {
+  static Position? campaignTargetOf(AiView v, String owner, {Position? keep}) {
     final cities = v.citiesOf(owner);
     if (cities.isEmpty) return null;
     final army = v.army;
@@ -392,7 +497,10 @@ class AiPlan {
       final towers = v.knownEnemyTowers
           .where((t) => t.ownerID == owner && t.position.manhattanDistance(c.position) <= 6)
           .fold(0.0, (sum, t) => sum + 1 + t.level / 5);
-      final cost = c.position.manhattanDistance(origin) + localDefence(v, c.position, radius: 10) / 15 + 12 * towers;
+      final cost = c.position.manhattanDistance(origin) +
+          localDefence(v, c.position, radius: 10) / 15 +
+          12 * towers -
+          (c.position == keep ? campaignStick : 0);
       if (cost < bestCost) {
         bestCost = cost;
         best = c.position;
@@ -409,7 +517,8 @@ class AiPlan {
         final cost = b.position.manhattanDistance(origin) +
             localDefence(v, b.position, radius: 10) / 15 +
             12 * towers -
-            libraryBonus;
+            libraryBonus -
+            (b.position == keep ? campaignStick : 0);
         if (cost < bestCost) {
           bestCost = cost;
           best = b.position;
@@ -418,6 +527,10 @@ class AiPlan {
     }
     return best;
   }
+
+  /// How much cheaper (in tiles) the city the campaign already goes for
+  /// counts (next logic), so that the goal does not flip between two cities.
+  static const double campaignStick = 12;
 
   /// How many tiles farther the army marches for the enemy's library.
   static const double libraryBonus = 25;
