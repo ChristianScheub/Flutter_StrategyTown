@@ -1,3 +1,4 @@
+import '../models/list_changes.dart';
 import '../models/game/game_state.dart';
 import '../models/map/position.dart';
 import '../models/map/tile.dart';
@@ -33,7 +34,7 @@ class MovementRules {
       return ActionResult.fail(state, ActionError.outOfRange);
     }
     // Hostile units must be attacked, not walked onto.
-    if (CombatRules.blockingUnitAt(state, unit, target) != null) {
+    if (PathFinder.blocked(state, unit, target)) {
       return ActionResult.fail(state, ActionError.occupied);
     }
     final steps = PathFinder.reachable(state, unit, unit.actionsLeft)[target];
@@ -65,13 +66,13 @@ class MovementRules {
       }
     }
 
-    var units = List<Unit>.of(state.units);
-    for (var i = 0; i < units.length; i++) {
+    var units = state.units.sublist(0); // a copy (sublist copies in one go)
+    final replaced = GameState.placesOf(state.units, unit.id);
+    for (final i in replaced) {
       final u = units[i];
-      if (u.id == unit.id) {
-        units[i] = u.copyWith(position: end, actionsLeft: hit ? 0 : u.actionsLeft - used);
-      }
+      units[i] = u.copyWith(position: end, actionsLeft: hit ? 0 : u.actionsLeft - used);
     }
+    ListChanges.replaced(units, state.units, replaced);
     if (hit) units = units.map((u) => u.id == unit.id ? _hurt(u, EngineeringRules.mineDamage) : u).whereType<Unit>().toList();
     // Passengers travel with their boat.
     final carried = state.cargo[unit.id] ?? const <String>[];

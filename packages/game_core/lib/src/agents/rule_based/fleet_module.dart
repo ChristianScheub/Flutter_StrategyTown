@@ -1,3 +1,4 @@
+import '../../models/game/game_state.dart';
 import '../../models/buildings/building.dart';
 import '../../models/map/position.dart';
 import '../../models/map/tile.dart';
@@ -12,6 +13,7 @@ import '../../rules/upkeep_rules.dart';
 import '../agent_session.dart';
 import 'ai_memory.dart';
 import 'ai_plan.dart';
+import 'ai_profile.dart';
 import 'ai_view.dart';
 import 'map_scan.dart';
 
@@ -100,11 +102,11 @@ class FleetModule {
 
   /// Catches fish with one boat until its action points are used.
   void fish(String id) {
-    var boat = s.state.units.where((u) => u.id == id).firstOrNull;
+    var boat = GameState.unitById(s.state.units, id);
     if (boat == null || !boat.canAct) return;
     // A catch every action point; swim on when the tile is empty.
     for (var guard = 0; guard < 6; guard++) {
-      boat = s.state.units.where((u) => u.id == id).firstOrNull;
+      boat = GameState.unitById(s.state.units, id);
       if (boat == null || !boat.canAct) return;
       if (_isFish(s.state.map.getTile(boat.position)) && s.harvest(boat.id)) continue;
       final target = _nearestFish(boat);
@@ -164,11 +166,12 @@ class FleetModule {
   /// can sail next to: (water tile to sail to, land tile to step onto).
   (Position, Position)? _landingSite(Unit boat, Position target) {
     final scan = MapScan(s.state);
+    final canLand = NavalRules.landing(s.state, s.playerId);
     final candidates = <Position>[];
     for (var d = 1; d <= 9; d++) {
       for (final p in scan.ring(target, d)) {
         final t = scan.tile(p);
-        if (!t.isWalkable || !NavalRules.canLandOn(s.state, s.playerId, p)) continue;
+        if (!t.isWalkable || !canLand(p)) continue;
         candidates.add(p);
       }
     }
@@ -203,7 +206,7 @@ class FleetModule {
     }
     final owner = plan.targetOwner;
     for (final boat in boats) {
-      var b = s.state.units.where((u) => u.id == boat.id).firstOrNull;
+      var b = GameState.unitById(s.state.units, boat.id);
       if (b == null || !b.canAct || owner == null) continue;
       final target = v.attackTargetOf(owner, b.position);
       if (target == null) continue;
@@ -220,7 +223,7 @@ class FleetModule {
       if (b.position != site.$1) {
         final step = MapScan(s.state).stepToward(b, site.$1);
         if (step != null) s.move(b.id, step);
-        b = s.state.units.where((u) => u.id == boat.id).firstOrNull;
+        b = GameState.unitById(s.state.units, boat.id);
         if (b == null || b.position != site.$1) continue;
       }
       for (final passenger in cargo) {
@@ -245,15 +248,23 @@ class FleetModule {
   void _board(AiView v, Unit boat, int wanted) {
     final room = wanted - NavalRules.cargoOf(s.state, boat.id).length;
     if (room <= 0) return;
-    final soldiers = v.army.where((u) => !u.isSiege && u.canAct).toList()
+    var soldiers = v.army.where((u) => !u.isSiege && u.canAct).toList()
       ..sort((a, b) => a.position
           .manhattanDistance(boat.position)
           .compareTo(b.position.manhattanDistance(boat.position)));
+    // Next logic: only as many soldiers as there is room for are drawn to the
+    // boat. Every soldier that could not reach it this turn used to be
+    // drafted and walk toward it, so for four seats the whole army left its
+    // post (and in the defend phase none is sent at all).
+    if (plan.advanced && AiExperiment.on('draftFew')) {
+      if (plan.phase == AiPhase.defend) return;
+      soldiers = soldiers.take(room).toList();
+    }
     var boarded = 0;
     for (final soldier in soldiers) {
       if (boarded >= room) break;
       mem.drafted.add(soldier.id);
-      var u = s.state.units.where((x) => x.id == soldier.id).firstOrNull;
+      var u = GameState.unitById(s.state.units, soldier.id);
       if (u == null) continue;
       if (u.position.manhattanDistance(boat.position) > 1) {
         // A land tile beside the boat that the soldier can reach this turn.

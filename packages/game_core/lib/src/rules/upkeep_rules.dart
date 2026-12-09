@@ -1,6 +1,7 @@
 import '../models/game/game_state.dart';
 import '../models/resource/resource.dart';
-import '../models/resource/resources_collection.dart';
+import '../models/buildings/farm.dart';
+import '../models/research/technology.dart';
 import '../models/units/unit.dart';
 import '../models/units/unit_spec.dart';
 import '../models/units/civilian/unit_base_classes.dart';
@@ -27,10 +28,25 @@ class UpkeepRules {
 
   /// Food [playerId]'s farms and boats bring in per round (before upkeep).
   static int foodIncome(GameState state, String playerId) {
-    final now = state.getPlayerResources(playerId);
-    final next = state.collectResourcesForPlayer(playerId, now);
-    return next.getAmount(ResourceType.food) - now.getAmount(ResourceType.food);
+    // What [GameState.collectResourcesForPlayer] adds to the food, summed
+    // directly instead of building every resource collection on the way.
+    final food = ResearchRules.yieldMultiplier(state, playerId, YieldKind.food);
+    // Kept per list of buildings, player and multiplier (asked by every AI
+    // plan while the buildings stay the same).
+    final kept = _incomes[state.buildings] ??= _Incomes();
+    if (kept.multiplier[playerId] == food) return kept.total[playerId]!;
+    var total = 0;
+    for (final building in state.buildings) {
+      if (building.ownerID == playerId && building is Farm) {
+        total += (building.foodPerTurn * food).round();
+      }
+    }
+    kept.multiplier[playerId] = food;
+    kept.total[playerId] = total;
+    return total;
   }
+
+  static final Expando<_Incomes> _incomes = Expando();
 
   /// Income minus upkeep: what the food stock changes by per round.
   static int netFood(GameState state, String playerId) =>
@@ -73,4 +89,10 @@ class UpkeepRules {
     }
     return state.copyWith(units: units);
   }
+}
+
+/// See [UpkeepRules.foodIncome]: per player the multiplier and the total.
+final class _Incomes {
+  final Map<String, double> multiplier = {};
+  final Map<String, int> total = {};
 }

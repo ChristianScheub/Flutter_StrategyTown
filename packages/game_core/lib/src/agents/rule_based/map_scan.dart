@@ -1,5 +1,7 @@
 import '../../models/buildings/wall.dart';
+import '../../models/game/diplomacy.dart';
 import '../../models/game/game_state.dart';
+import '../../models/list_changes.dart';
 import '../../models/map/position.dart';
 import '../../models/map/tile.dart';
 import '../../models/units/unit.dart';
@@ -56,8 +58,50 @@ class MapScan {
     return null;
   }
 
-  bool hostileUnitAt(Position p, String me) => state.units
-      .any((u) => u.position == p && DiplomacyRules.atWar(state, me, u.ownerID));
+  bool hostileUnitAt(Position p, String me) =>
+      _hostileTiles(state, me).contains((p.x + 1048576) * 4194304 + (p.y + 1048576));
+
+  /// The tiles with a unit at war with [me] on them. They depend on the units
+  /// and the diplomacy only, so they are kept per player and taken over when a
+  /// command only replaced units that are not at war with [me], or hostile
+  /// ones on the same tile.
+  static Set<int> _hostileTiles(GameState state, String me) {
+    final units = state.units, diplomacy = state.diplomacy;
+    final war = <String, bool>{};
+    bool hostile(Unit u) => war[u.ownerID] ??= DiplomacyRules.atWar(state, me, u.ownerID);
+    final last = _hostile[me]?.r;
+    if (last != null && identical(last.$2, diplomacy)) {
+      if (identical(last.$1, units)) return last.$3;
+      final before = last.$1;
+      var same = before.length == units.length;
+      if (same) {
+        var changed = 0;
+        final hint = ListChanges.between(before, units);
+        for (var k = 0, count = hint?.length ?? units.length; k < count; k++) {
+          final i = hint == null ? k : hint[k];
+          final a = before[i], b = units[i];
+          if (identical(a, b)) continue;
+          final was = hostile(a), now = hostile(b);
+          if (++changed > 8 || was != now || (was && a.position != b.position)) {
+            same = false;
+            break;
+          }
+        }
+      }
+      if (same) {
+        _hostile[me] = _Hostile((units, diplomacy, last.$3));
+        return last.$3;
+      }
+    }
+    final tiles = <int>{
+      for (final u in units)
+        if (hostile(u)) (u.position.x + 1048576) * 4194304 + (u.position.y + 1048576),
+    };
+    _hostile[me] = _Hostile((units, diplomacy, tiles));
+    return tiles;
+  }
+
+  static final Map<String, _Hostile> _hostile = {};
 
   /// Tiles [unit] cannot step onto: hostile units, hostile walls, and hostile
   /// buildings for units that cannot capture.
@@ -162,4 +206,11 @@ class MapScan {
     }
     return null;
   }
+}
+
+/// See [MapScan._hostileTiles] (a plain class: a record of generic values
+/// stored in a map had its types checked on every store).
+final class _Hostile {
+  final (List<Unit>, Diplomacy, Set<int>) r;
+  _Hostile(this.r);
 }

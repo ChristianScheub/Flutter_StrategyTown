@@ -34,11 +34,11 @@ class GameEventLog {
     switch (command) {
       case MoveUnit c:
         if (includeMoves) {
-          final u = before.units.where((u) => u.id == c.unitId).firstOrNull;
+          final u = GameState.unitById(before.units, c.unitId);
           lines.add('$who move ${u?.type.name} ${u == null ? '?' : _p(u.position)} -> ${_p(c.target)}');
         }
       case Attack c:
-        final u = before.units.where((u) => u.id == c.unitId).firstOrNull;
+        final u = GameState.unitById(before.units, c.unitId);
         lines.add('$who attack ${u?.type.name} ${u == null ? '?' : _p(u.position)} -> ${_p(c.target)}');
       default:
         lines.add('$who ${command.type}');

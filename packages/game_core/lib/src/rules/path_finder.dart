@@ -1,3 +1,6 @@
+import 'dart:typed_data';
+import '../models/list_changes.dart';
+import '../models/map/tile_map.dart';
 import 'dart:collection';
 
 import '../models/buildings/building.dart';
@@ -7,6 +10,7 @@ import '../models/map/position.dart';
 import '../models/map/tile.dart';
 import '../models/units/unit.dart';
 import 'diplomacy_rules.dart';
+import 'tile_area.dart';
 
 /// Where a unit can walk. A unit moves one tile at a time (up, down, left or
 /// right) and every step costs one action point.
@@ -21,11 +25,25 @@ class PathFinder {
 
   static const _dirs = [(1, 0), (-1, 0), (0, 1), (0, -1)];
 
+  /// The tiles around the start of a search kept in arrays (see [_path]):
+  /// [_window] tiles wide, a stamp per search instead of clearing them.
+  static const _window = 256, _half = 128;
+  static final Int32List _gValue = Int32List(_window * _window);
+  static final Int32List _gStamp = Int32List(_window * _window);
+  static final Uint8List _step = Uint8List(_window * _window);
+  static int _gen = 0;
+
   /// Calls and time of the searches (a tool switches [measure] on).
   static bool measure = false;
   static int pathCalls = 0, pathMicros = 0, reachCalls = 0, reachMicros = 0, pathNodes = 0;
 
   /// Action-point cost to reach every tile within [budget] steps of [unit].
+  /// Whether a hostile unit on [target] stops [unit] from entering it: the
+  /// same as [CombatRules.blockingUnitAt] being non-null, read from the
+  /// blocked tiles the searches work out anyway.
+  static bool blocked(GameState state, Unit unit, Position target) =>
+      _Context.of(state, unit).hostileUnits.contains(_key(target.x, target.y));
+
   static Map<Position, int> reachable(GameState state, Unit unit, int budget) {
     if (memoize) {
       // Exact: the answer only depends on what the context holds (it is
@@ -52,23 +70,50 @@ class PathFinder {
 
   static Map<Position, int> _reachable(GameState state, Unit unit, int budget) {
     final ctx = _Context.of(state, unit);
-    final cost = <Position, int>{unit.position: 0};
-    final queue = Queue<Position>()..add(unit.position);
-    while (queue.isNotEmpty) {
-      final p = queue.removeFirst();
-      final c = cost[p]!;
+    final start = unit.position;
+    final cost = <Position, int>{start: 0};
+    // The tiles in the map are marked in an array around the start (asking
+    // the map for every neighbour was most of the work); the walk, and so the
+    // order of the map, is the same.
+    if (++_reachGen >= 0x3fffffff) {
+      _reachStamp.fillRange(0, _reachStamp.length, 0);
+      _reachGen = 1;
+    }
+    final gen = _reachGen;
+    final ox = start.x - _half, oy = start.y - _half;
+    _reachStamp[_half * _window + _half] = gen;
+    // The queue: tiles in the order they were reached, with their cost.
+    final xs = <int>[start.x], ys = <int>[start.y], cs = <int>[0];
+    for (var q = 0; q < xs.length; q++) {
+      final px = xs[q], py = ys[q], c = cs[q];
       if (c >= budget) continue;
-      for (final d in _dirs) {
-        final n = Position(x: p.x + d.$1, y: p.y + d.$2);
-        if (cost.containsKey(n)) continue;
-        final enter = ctx.enter(n);
+      for (var di = 0; di < 4; di++) {
+        final nx = di == 0 ? px + 1 : (di == 1 ? px - 1 : px);
+        final ny = di == 2 ? py + 1 : (di == 3 ? py - 1 : py);
+        final ix = nx - ox, iy = ny - oy;
+        final inside = ix >= 0 && ix < _window && iy >= 0 && iy < _window;
+        if (inside) {
+          if (_reachStamp[ix * _window + iy] == gen) continue;
+        } else if (cost.containsKey(Position(x: nx, y: ny))) {
+          continue;
+        }
+        final enter = ctx.enterAt(nx, ny);
         if (enter == _Enter.no) continue;
-        cost[n] = c + 1;
-        if (enter == _Enter.yes) queue.add(n); // goal-only tiles are not walked through
+        if (inside) _reachStamp[ix * _window + iy] = gen;
+        cost[Position(x: nx, y: ny)] = c + 1;
+        if (enter == _Enter.yes) {
+          // goal-only tiles are not walked through
+          xs.add(nx);
+          ys.add(ny);
+          cs.add(c + 1);
+        }
       }
     }
     return cost;
   }
+
+  static final Int32List _reachStamp = Int32List(_window * _window);
+  static int _reachGen = 0;
 
   /// The cost of the cheapest route to [target], or null if there is none
   /// within [maxNodes] explored tiles.
@@ -87,7 +132,7 @@ class PathFinder {
   static void clearMemo() {
     _memo.clear();
     _failedTargets.clear();
-    for (final c in _Context._cache.values) {
+    for (final c in _Context._cache.values.expand((l) => l).whereType<_Context>()) {
       c.reach = {};
       c.enclosures = {};
       c.enterCache = List.filled(4, null);
@@ -142,12 +187,35 @@ class PathFinder {
     // A walled-in target this turn already proved shut off from here.
     if (memoize) {
       final shut = ctx.enclosures[shutKey]?.$2;
-      if (shut != null && !_touches(shut, unit.position.x, unit.position.y)) return null;
+      if (shut != null && !shut.touches(unit.position.x, unit.position.y)) return null;
     }
     int h(int x, int y) => (x - tx).abs() + (y - ty).abs();
     final open = _KeyHeap();
-    final g = <int, int>{startKey: 0};
-    final from = <int, int>{};
+    // The costs and the way back are kept in arrays for the tiles around the
+    // start (the way back as the step taken), in maps for tiles farther off:
+    // the same values as with maps alone, without hashing every tile.
+    if (++_gen >= 0x3fffffff) {
+      _gStamp.fillRange(0, _gStamp.length, 0);
+      _gen = 1;
+    }
+    final gen = _gen;
+    final ox = unit.position.x - _half, oy = unit.position.y - _half;
+    final gFar = <int, int>{};
+    final fromFar = <int, int>{};
+    int slot(int x, int y) {
+      final ix = x - ox, iy = y - oy;
+      return ix >= 0 && ix < _window && iy >= 0 && iy < _window ? ix * _window + iy : -1;
+    }
+
+    int gOf(int x, int y, int k) {
+      final at = slot(x, y);
+      if (at < 0) return gFar[k] ?? 1 << 30;
+      return _gStamp[at] == gen ? _gValue[at] : 1 << 30;
+    }
+
+    final startSlot = slot(unit.position.x, unit.position.y);
+    _gStamp[startSlot] = gen;
+    _gValue[startSlot] = 0;
     open.add(h(unit.position.x, unit.position.y), startKey);
     var explored = 0;
     List<Position>? found;
@@ -161,24 +229,42 @@ class PathFinder {
           final route = <Position>[];
           var cur = targetKey;
           while (cur != startKey) {
-            route.add(Position(x: cur ~/ _span - _shift, y: cur % _span - _shift));
-            cur = from[cur]!;
+            final cx = cur ~/ _span - _shift, cy = cur % _span - _shift;
+            route.add(Position(x: cx, y: cy));
+            final at = slot(cx, cy);
+            if (at < 0) {
+              cur = fromFar[cur]!;
+            } else {
+              final d = _dirs[_step[at]];
+              cur = _key(cx - d.$1, cy - d.$2);
+            }
           }
           found = route.reversed.toList();
           return true;
         }
         explored++;
         final px = pk ~/ _span - _shift, py = pk % _span - _shift;
-        final base = g[pk]! + 1;
-        for (final d in _dirs) {
-          final nx = px + d.$1, ny = py + d.$2;
+        final base = gOf(px, py, pk) + 1;
+        // The four neighbours in the order of [_dirs], worked out in place
+        // (a record per step made each sum a call).
+        for (var di = 0; di < 4; di++) {
+          final nx = di == 0 ? px + 1 : (di == 1 ? px - 1 : px);
+          final ny = di == 2 ? py + 1 : (di == 3 ? py - 1 : py);
           final enter = ctx.enterAt(nx, ny);
           if (enter == _Enter.no) continue;
           if (enter == _Enter.goalOnly && !(nx == tx && ny == ty)) continue;
           final nk = _key(nx, ny);
-          if (base < (g[nk] ?? 1 << 30)) {
-            g[nk] = base;
-            from[nk] = pk;
+          final at = slot(nx, ny);
+          if (at < 0) {
+            if (base < (gFar[nk] ?? 1 << 30)) {
+              gFar[nk] = base;
+              fromFar[nk] = pk;
+              open.add(base + h(nx, ny), nk);
+            }
+          } else if (_gStamp[at] != gen || base < _gValue[at]) {
+            _gStamp[at] = gen;
+            _gValue[at] = base;
+            _step[at] = di;
             open.add(base + h(nx, ny), nk);
           }
         }
@@ -187,8 +273,10 @@ class PathFinder {
     }
 
     // Most routes are short and found within the first few tiles: those need
-    // no look at the target's surroundings.
-    if (memoize && maxNodes > _quickNodes) {
+    // no look at the target's surroundings. What-if copies of the game (one
+    // wall more) are asked how long the way gets, which it mostly still is:
+    // they search straight away.
+    if (memoize && maxNodes > _quickNodes && ctx._base == null) {
       if (search(_quickNodes)) {
         if (found == null) _failedTargets.add(shutKey);
         return found;
@@ -206,7 +294,7 @@ class PathFinder {
         known = ctx.enclosures[shutKey] = (limit, _enclosure(ctx, tx, ty, limit));
       }
       final shut = known.$2;
-      if (shut != null && !_touches(shut, unit.position.x, unit.position.y)) return null;
+      if (shut != null && !shut.touches(unit.position.x, unit.position.y)) return null;
     }
     search(maxNodes);
     if (found != null) return found;
@@ -225,36 +313,44 @@ class PathFinder {
   /// [limit]. A route ends at the target and only passes freely
   /// enterable tiles, so a route exists exactly when the start lies next to
   /// one of these tiles: with a start that does not, every search fails.
-  static Set<int>? _enclosure(_Context ctx, int tx, int ty, int limit) {
-    final area = <int>{_key(tx, ty)};
-    final queue = Queue<(int, int)>()..add((tx, ty));
-    while (queue.isNotEmpty) {
-      final (x, y) = queue.removeFirst();
-      for (final d in _dirs) {
-        final nx = x + d.$1, ny = y + d.$2;
-        final nk = _key(nx, ny);
-        if (area.contains(nk) || ctx.enterAt(nx, ny) != _Enter.yes) continue;
-        area.add(nk);
-        if (area.length > limit) return null;
-        queue.add((nx, ny));
-      }
-    }
-    return area;
-  }
-
-  static bool _touches(Set<int> area, int x, int y) {
-    for (final d in _dirs) {
-      if (area.contains(_key(x + d.$1, y + d.$2))) return true;
-    }
-    return false;
-  }
+  static TileArea? _enclosure(_Context ctx, int tx, int ty, int limit) =>
+      TileArea.flood(tx, ty, (x, y) => ctx.enterAt(x, y) == _Enter.yes, limit);
 }
 
 enum _Enter { yes, goalOnly, no }
 
+/// What a kind of unit finds on each tile, for the tiles around the first one
+/// asked in an array (0: not asked yet, else the answer's index + 1), for
+/// tiles farther off in a map.
+class _EnterCache {
+  static const _size = 128;
+  final int ox, oy;
+  final Uint8List near = Uint8List(_size * _size);
+  final Map<int, _Enter> far = {};
+
+  _EnterCache(int x, int y)
+      : ox = x - _size ~/ 2,
+        oy = y - _size ~/ 2;
+
+  int slot(int x, int y) {
+    final ix = x - ox, iy = y - oy;
+    return ix >= 0 && ix < _size && iy >= 0 && iy < _size ? ix * _size + iy : -1;
+  }
+}
+
 class _Context {
   final GameState state;
-  Unit unit;
+  Unit _unit;
+  Unit get unit => _unit;
+  set unit(Unit u) {
+    _unit = u;
+    _air = u.isAir;
+    _naval = u.isNaval;
+    _captures = u.canCapture;
+  }
+
+  // What the searches ask of the unit on every tile, worked out once per unit.
+  bool _air = false, _naval = false, _captures = false;
   Set<int> hostileUnits = {};
   Map<int, Building> hostileBuildings = {};
   Set<int> dams = {};
@@ -264,11 +360,12 @@ class _Context {
   // diplomacy and the map (the same objects as long as nothing changed), and on
   // who asks and on which layer (air or not). Soldiers of one player ask again
   // and again between two commands, so the sets are kept while those match.
-  static final Map<String, _Context> _cache = {};
+  static final Map<String, List<_Context?>> _cache = {};
 
   static _Context of(GameState state, Unit unit) {
-    final key = '${unit.ownerID}|${unit.isAir ? 1 : 0}';
-    final hit = _cache[key];
+    final slots = _cache[unit.ownerID] ??= List.filled(2, null);
+    final layer = unit.isAir ? 1 : 0;
+    final hit = slots[layer];
     if (hit != null &&
         identical(hit.state.units, state.units) &&
         identical(hit.state.buildings, state.buildings) &&
@@ -278,10 +375,16 @@ class _Context {
       return hit;
     }
     final ctx = _Context(state, unit, hit);
+    final base = ctx._base = _Context._baseFor(state, hit) ?? _Context._baseFor(state, hit?._base);
+    if (base != null) {
+      final added = state.buildings.last.position;
+      ctx._changedKey = PathFinder._key(added.x, added.y);
+    }
     // My own moves change the list of units but not what blocks me: the
     // remembered reach searches stay right as long as everything is the same.
     if (hit != null &&
-        identical(hit.state.buildings, state.buildings) &&
+        (identical(hit.state.buildings, state.buildings) ||
+            ctx._buildingsKept && hit._base == null && base == null) &&
         identical(hit.state.diplomacy, state.diplomacy) &&
         identical(hit.state.map, state.map) &&
         (identical(hit.hostileUnits, ctx.hostileUnits) ||
@@ -291,7 +394,7 @@ class _Context {
       ctx.enclosures = hit.enclosures;
       ctx.enterCache = hit.enterCache;
     }
-    return _cache[key] = ctx;
+    return slots[layer] = ctx;
   }
 
   /// Reach searches made with this context (only while [PathFinder.memoize]).
@@ -300,12 +403,20 @@ class _Context {
   /// Enclosures of targets by target and kind of unit, with the size limit
   /// they were looked at with (only while [PathFinder.memoize]); see
   /// [PathFinder._enclosure].
-  Map<(int, int), (int, Set<int>?)> enclosures = {};
+  Map<(int, int), (int, TileArea?)> enclosures = {};
 
-  _Context(this.state, this.unit, [_Context? previous]) {
+  _Context(this.state, Unit unit, [_Context? previous]) : _unit = unit {
+    this.unit = unit;
     // One war check per owner, not per unit and building.
     final war = <String, bool>{};
-    bool atWar(String other) => war[other] ??= DiplomacyRules.atWar(state, unit.ownerID, other);
+    // The units of one owner stand together in the list: the last answer first.
+    String? lastOwner;
+    var lastWar = false;
+    bool atWar(String other) {
+      if (identical(other, lastOwner)) return lastWar;
+      lastOwner = other;
+      return lastWar = war[other] ??= DiplomacyRules.atWar(state, unit.ownerID, other);
+    }
     // Every passenger once, instead of a look through all cargo per unit.
     Set<String>? aboard;
     // Aircraft only block aircraft, everything else blocks its own layer.
@@ -325,8 +436,9 @@ class _Context {
     // only: a move changes none of them, so they are taken over unchanged.
     if (previous != null &&
         previous.unit.ownerID == unit.ownerID &&
-        identical(previous.state.buildings, state.buildings) &&
-        identical(previous.state.diplomacy, state.diplomacy)) {
+        identical(previous.state.diplomacy, state.diplomacy) &&
+        _sameBuildingPlaces(previous.state.buildings, state.buildings)) {
+      _buildingsKept = true;
       hostileBuildings = previous.hostileBuildings;
       dams = previous.dams;
       foreignBuildings = previous.foreignBuildings;
@@ -345,6 +457,31 @@ class _Context {
     }
   }
 
+  /// Whether the building sets of [previous] hold here as well: the sets only
+  /// ask where a building stands, whose it is, whether it is a dam and whether
+  /// it is a wall. A building that only changed otherwise (it trained a unit)
+  /// keeps them.
+  bool _buildingsKept = false;
+
+  static bool _sameBuildingPlaces(List<Building> before, List<Building> now) {
+    if (identical(before, now)) return true;
+    if (before.length != now.length) return false;
+    final hint = ListChanges.between(before, now);
+    for (var k = 0, count = hint?.length ?? now.length; k < count; k++) {
+      final i = hint == null ? k : hint[k];
+      final a = before[i], b = now[i];
+      if (identical(a, b)) continue;
+      if (a.position.x != b.position.x ||
+          a.position.y != b.position.y ||
+          a.ownerID != b.ownerID ||
+          a.type != b.type ||
+          (a is Wall) != (b is Wall)) {
+        return false;
+      }
+    }
+    return true;
+  }
+
   /// The blocking units of [previous] when they are the same here: a command
   /// replaces a few units in the list (the one that moved), and where each
   /// replaced unit blocks neither before nor after, or blocks the same tile,
@@ -359,11 +496,11 @@ class _Context {
     }
     final before = previous.state.units, now = state.units;
     if (before.length != now.length) return null;
-    var changed = 0;
-    for (var i = 0; i < now.length; i++) {
+    final hint = ListChanges.between(before, now);
+    for (var k = 0, count = hint?.length ?? now.length; k < count; k++) {
+      final i = hint == null ? k : hint[k];
       final a = before[i], b = now[i];
       if (identical(a, b)) continue;
-      if (++changed > 8) return null;
       final was = blocks(a), is_ = blocks(b);
       if (was != is_) return null;
       if (was && a.position != b.position) return null;
@@ -373,23 +510,65 @@ class _Context {
 
   _Enter enter(Position p) => enterAt(p.x, p.y);
 
+  /// A context of the same unit layer on the same units, cargo and diplomacy
+  /// whose state differs from this one by one building more, standing on the
+  /// one tile the map changed ([_changedKey]): a what-if copy of the game with
+  /// one wall more. Everywhere else a unit enters exactly as there, so its
+  /// answers are used (and the search does not start from nothing).
+  _Context? _base;
+  int _changedKey = 0;
+
+  /// [candidate] when [state] is its state with one building added on the one
+  /// tile the map changed; null otherwise.
+  static _Context? _baseFor(GameState state, _Context? candidate) {
+    if (candidate == null) return null;
+    final was = candidate.state;
+    if (!identical(was.units, state.units) ||
+        !identical(was.cargo, state.cargo) ||
+        !identical(was.diplomacy, state.diplomacy)) {
+      return null;
+    }
+    final made = TileMap.madeFrom(state.map);
+    if (made == null || !identical(made.$1, was.map)) return null;
+    final before = was.buildings, now = state.buildings;
+    if (now.length != before.length + 1) return null;
+    for (var i = 0; i < before.length; i++) {
+      if (!identical(before[i], now[i])) return null;
+    }
+    final added = now.last.position;
+    if (added.x != made.$2 || added.y != made.$3) return null;
+    return candidate;
+  }
+
   /// What [enterAt] answered, per kind of unit (boat or not, captures or not;
   /// the layer is part of the context). Kept as long as the context's sets are.
-  List<Map<int, _Enter>?> enterCache = List.filled(4, null);
+  List<_EnterCache?> enterCache = List.filled(4, null);
 
   _Enter enterAt(int x, int y) {
     final k = PathFinder._key(x, y);
-    final cache = enterCache[(unit.isNaval ? 2 : 0) + (unit.canCapture ? 1 : 0)] ??= {};
-    return cache[k] ??= _enterAt(x, y, k);
+    final base = _base;
+    if (base != null && k != _changedKey) return base._enterFor(x, y, k, _naval, _captures);
+    return _enterFor(x, y, k, _naval, _captures);
   }
 
-  _Enter _enterAt(int x, int y, int k) {
+  _Enter _enterFor(int x, int y, int k, bool naval, bool captures) {
+    final cache = enterCache[(naval ? 2 : 0) + (captures ? 1 : 0)] ??= _EnterCache(x, y);
+    final at = cache.slot(x, y);
+    if (at < 0) return cache.far[k] ??= _enterAt(x, y, k, naval, captures);
+    final known = cache.near[at];
+    if (known != 0) return _Enter.values[known - 1];
+    final enter = _enterAt(x, y, k, naval, captures);
+    cache.near[at] = enter.index + 1;
+    return enter;
+  }
+
+  _Enter _enterAt(int x, int y, int k, bool naval, bool captures) {
     // Aircraft fly over terrain, walls and buildings.
-    if (unit.isAir) return hostileUnits.contains(k) ? _Enter.no : _Enter.yes;
+    if (_air) return hostileUnits.contains(k) ? _Enter.no : _Enter.yes;
     if (foreignBuildings.contains(k)) return _Enter.no;
     final tile = state.map.getTileAt(x, y);
     // Boats sail on water only, everything else walks on land.
-    if (unit.isNaval) {
+    if (naval) {
       if (tile.type != TileType.water || dams.contains(k)) return _Enter.no;
     } else if (!(tile.isWalkable || (tile.type == TileType.water && dams.contains(k)))) {
       return _Enter.no;
@@ -397,7 +576,7 @@ class _Context {
     if (hostileUnits.contains(k)) return _Enter.no;
     final b = hostileBuildings[k];
     if (b == null) return _Enter.yes;
-    if (b is Wall || !unit.canCapture) return _Enter.no;
+    if (b is Wall || !captures) return _Enter.no;
     return _Enter.goalOnly;
   }
 }

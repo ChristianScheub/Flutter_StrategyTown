@@ -169,7 +169,7 @@ abstract class Unit extends Equatable {
 
   bool get canAct => actionsLeft > 0;
 
-  String get name => type.toString().split('.').last;
+  String get name => type.name;
 
   String get displayName => '${name[0].toUpperCase()}${name.substring(1)}';
 
@@ -193,11 +193,13 @@ abstract class Unit extends Equatable {
 
   String get emoji => spec.emoji;
 
-  // Serialization method for all units
+  // Serialization method for all units. The round checksum
+  // (GameRecorder.checksum) hashes these fields in this order without
+  // building the map: keep both in step.
   Map<String, dynamic> toJson() {
     return {
       'id': id,
-      'type': type.toString().split('.').last,
+      'type': type.name,
       'position': position.toJson(),
       'maxActions': maxActions,
       'actionsLeft': actionsLeft,

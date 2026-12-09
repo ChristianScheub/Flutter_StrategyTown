@@ -102,6 +102,25 @@ class AiProfile {
   /// it sees and changes it when the game turns.
   final bool doctrines;
 
+  /// Whether it plays with the improved strategic and tactical logic
+  /// (threat-aware targets, better attack timing, focused fire and so on).
+  final bool advanced;
+
+  /// Whether it also plays the parts still in development on top of
+  /// [advanced] (the level mediumNext), compared in tournaments with
+  /// mediumEnhanced before they are taken over.
+  final bool next;
+  /// How erratic it plays (0 = not at all): now and then it declares war out of
+  /// the blue, answers offers at random, sends its army on a sudden raid or moves
+  /// a unit for no reason, as a person or a language model might. 1 is the usual
+  /// strength of it. Used for test opponents (see `ErraticAgent`).
+  final double noise;
+
+  /// The name of a doctrine this player keeps all game (a test opponent that
+  /// always digs in or always rushes), or null to let it choose by the situation.
+  /// Only used with [doctrines].
+  final String? fixedDoctrine;
+
   const AiProfile({
     required this.aggressiveness,
     required this.caution,
@@ -110,6 +129,10 @@ class AiProfile {
     this.diplomacy = DiplomacyLevel.basic,
     this.neural = false,
     this.doctrines = false,
+    this.advanced = false,
+    this.next = false,
+    this.noise = 0,
+    this.fixedDoctrine,
   });
 
   AiProfile copyWith(
@@ -119,7 +142,11 @@ class AiProfile {
           AiHandicap? handicap,
           DiplomacyLevel? diplomacy,
           bool? neural,
-          bool? doctrines}) =>
+          bool? doctrines,
+          bool? advanced,
+          bool? next,
+          double? noise,
+          String? fixedDoctrine}) =>
       AiProfile(
         aggressiveness: aggressiveness ?? this.aggressiveness,
         caution: caution ?? this.caution,
@@ -128,6 +155,10 @@ class AiProfile {
         diplomacy: diplomacy ?? this.diplomacy,
         neural: neural ?? this.neural,
         doctrines: doctrines ?? this.doctrines,
+        advanced: advanced ?? this.advanced,
+        next: next ?? this.next,
+        noise: noise ?? this.noise,
+        fixedDoctrine: fixedDoctrine ?? this.fixedDoctrine,
       );
 
   /// Knob settings (how early and how hard it attacks, how careful it is).
@@ -157,4 +188,15 @@ class AiProfile {
 
   /// Scales the wanted army size.
   double get armyFactor => 0.7 + 0.6 * caution;
+}
+
+/// Parts of the improved logic ([AiProfile.advanced]) that a tournament can
+/// switch off one by one, to measure what each is worth. All are on in play.
+class AiExperiment {
+  AiExperiment._();
+
+  /// Names of the parts that are off (e.g. 'campaign', 'evade').
+  static final Set<String> off = {};
+
+  static bool on(String part) => !off.contains(part);
 }

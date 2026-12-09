@@ -1,6 +1,9 @@
+import '../../models/game/diplomacy.dart';
+import '../../models/game/game_state.dart';
 import '../../models/buildings/building.dart';
 import '../../models/buildings/wall.dart';
 import '../../models/map/position.dart';
+import '../../models/map/tile_map.dart';
 import '../../models/map/tile.dart';
 import '../../models/resource/resource.dart';
 import '../../models/units/unit.dart';
@@ -36,7 +39,7 @@ class FrontBuilder {
     _architects(v);
   }
 
-  Unit? _unit(String id) => s.state.units.where((u) => u.id == id).firstOrNull;
+  Unit? _unit(String id) => GameState.unitById(s.state.units, id);
 
   bool _unsafe(AiView v, Position p) => v.visibleEnemyUnits.any((u) =>
       u.isCombatUnit && u.type != UnitType.commander &&
@@ -132,7 +135,8 @@ class FrontBuilder {
     if (from == null) return null;
     final probe = UnitFactory.createUnit(UnitType.soldierTroop, from, ownerID: owner);
     final world = s.state.copyWith(units: [probe]); // only the probe: units do not matter here
-    final route = PathFinder.path(world, probe, front.position, maxNodes: 8000);
+    final route = _route(world, owner, from, front.position,
+        () => PathFinder.path(world, probe, front.position, maxNodes: 8000));
     if (route == null) return null; // already sealed off
     final band = route
         .where((p) {
@@ -146,12 +150,15 @@ class FrontBuilder {
     for (final p in band.take(10)) {
       final tile = world.map.getTile(p);
       if (tile.hasBuilding || !tile.isWalkable) continue;
-      final hypo = world.copyWith(
-        map: world.map.withTile(tile.copyWith(hasBuilding: true)),
-        buildings: [...world.buildings, Wall.create(p, ownerID: s.playerId)],
-      );
-      final next = PathFinder.path(hypo, probe, front.position, maxNodes: 8000);
-      final gain = next == null ? 1000 : next.length - route.length;
+      final wall = Wall.create(p, ownerID: s.playerId);
+      final length = _detourLength(world, owner, from, front.position, p, s.playerId, () {
+        final hypo = world.copyWith(
+          map: world.map.withTile(tile.copyWith(hasBuilding: true)),
+          buildings: [...world.buildings, wall],
+        );
+        return PathFinder.path(hypo, probe, front.position, maxNodes: 8000)?.length;
+      });
+      final gain = length == null ? 1000 : length - route.length;
       if (gain > bestGain) {
         bestGain = gain;
         best = p;
@@ -159,6 +166,41 @@ class FrontBuilder {
     }
     return bestGain >= 4 ? best : null;
   }
+
+  /// The length of the way from [from] to [target] in the game [world] with a
+  /// wall of [wallOwner] more at [wall] ([search] finds it). Architects of one player ask the
+  /// same again and again while the buildings, the map and the diplomacy stay
+  /// the same objects, so the answers are kept for those.
+  static int? _detourLength(GameState world, String owner, Position from, Position target,
+      Position wall, String wallOwner, int? Function() search) {
+    final known = _known(world).detours;
+    final key = (owner, from, target, wall, wallOwner);
+    if (known.containsKey(key)) return known[key];
+    return known[key] = search();
+  }
+
+  /// The way from [from] to [target] in the game [world] without a wall more
+  /// ([search] finds it), kept like the detours.
+  static List<Position>? _route(GameState world, String owner, Position from, Position target,
+      List<Position>? Function() search) {
+    final known = _known(world).routes;
+    final key = (owner, from, target);
+    if (known.containsKey(key)) return known[key];
+    return known[key] = search();
+  }
+
+  static _Ways _known(GameState world) {
+    final last = _detours;
+    if (last != null &&
+        identical(last.buildings, world.buildings) &&
+        identical(last.map, world.map) &&
+        identical(last.diplomacy, world.diplomacy)) {
+      return last;
+    }
+    return _detours = _Ways(world.buildings, world.map, world.diplomacy);
+  }
+
+  static _Ways? _detours;
 
   // ---- helpers ---------------------------------------------------------------
 
@@ -218,4 +260,15 @@ class FrontBuilder {
       if (step != null) s.move(unit.id, step);
     }
   }
+}
+
+/// Ways worked out for one set of buildings, map and diplomacy.
+class _Ways {
+  final List<Building> buildings;
+  final TileMap map;
+  final Diplomacy diplomacy;
+  final Map<(String, Position, Position, Position, String), int?> detours = {};
+  final Map<(String, Position, Position), List<Position>?> routes = {};
+
+  _Ways(this.buildings, this.map, this.diplomacy);
 }
