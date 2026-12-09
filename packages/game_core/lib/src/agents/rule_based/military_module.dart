@@ -480,7 +480,11 @@ class MilitaryModule {
     final tac = _tac;
     final hitsAir = unit.spec.hitsAir;
     final ux = unit.position.x, uy = unit.position.y;
-    for (final e in enemyUnits) {
+    // A long list is looked at only near the unit (by grid cell), in the
+    // order of the list, so ties go to the same target.
+    final near = enemyUnits.length < 48 ? null : _gridOf(enemyUnits).near(ux, uy, reach);
+    for (var k = 0, count = near?.length ?? enemyUnits.length; k < count; k++) {
+      final e = enemyUnits[near == null ? k : near[k]];
       final d = (ux - e.position.x).abs() + (uy - e.position.y).abs();
       if (d > reach) continue;
       if (!hitsAir && e.isAir) continue; // e.g. aircraft (see CombatSystem.canHit)
@@ -514,5 +518,51 @@ class MilitaryModule {
     if (stand == null) return false;
     if (stand != unit.position && !s.move(unit.id, stand)) return false;
     return s.attack(unit.id, bestTarget);
+  }
+
+  /// Grids of the last lists of enemies looked at (the views of one turn
+  /// share their lists while those enemies stay the same).
+  final List<(List<Unit>, _UnitGrid)> _grids = [];
+
+  _UnitGrid _gridOf(List<Unit> units) {
+    for (final g in _grids) {
+      if (identical(g.$1, units)) return g.$2;
+    }
+    final grid = _UnitGrid(units);
+    if (_grids.length >= 4) _grids.removeAt(0);
+    _grids.add((units, grid));
+    return grid;
+  }
+}
+
+/// The places of a list of units by grid cell.
+class _UnitGrid {
+  static const _size = 8;
+  final Map<int, List<int>> _cells = {};
+
+  _UnitGrid(List<Unit> units) {
+    for (var i = 0; i < units.length; i++) {
+      final p = units[i].position;
+      (_cells[_cell(_of(p.x), _of(p.y))] ??= []).add(i);
+    }
+  }
+
+  static int _of(int v) => v >= 0 ? v ~/ _size : -((-v - 1) ~/ _size) - 1;
+  static int _cell(int cx, int cy) => (cx + 1048576) * 4194304 + (cy + 1048576);
+
+  /// The places, in ascending order, of the units in the square of cells
+  /// around ([x], [y]) that holds every tile within [radius] steps.
+  List<int> near(int x, int y, int radius) {
+    final out = <int>[];
+    if (radius < 0) return out;
+    final x1 = _of(x + radius), y0 = _of(y - radius), y1 = _of(y + radius);
+    for (var cx = _of(x - radius); cx <= x1; cx++) {
+      for (var cy = y0; cy <= y1; cy++) {
+        final list = _cells[_cell(cx, cy)];
+        if (list != null) out.addAll(list);
+      }
+    }
+    out.sort();
+    return out;
   }
 }
