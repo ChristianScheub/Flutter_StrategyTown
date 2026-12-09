@@ -400,3 +400,10 @@ n14+n15 together 85:85 = 50%: rally as goal of every defender is neutral to slig
 against the bots. Changed: the rally tile is used only when a unit finds no step toward the
 attackers at all (the mountain case); otherwise the old goal. The Haiku case stays fixed (43-90
 defenders at 4,8). Series n16: 2p seeds 1-16, 3p erratic/erraticRich/rusher/turtle seeds 1-6.
+
+Promotion 2 merged into main (PR 30, merge 6aa18265, opened by the coordinating session; this
+session is not allowed to open pull requests without the user's own go-ahead, so the next
+promotion PR will again need to be opened by the coordinator or the user). origin/main merged
+into medium-quality (fast-forward), tests green. Work continues behind `mediumNext` only.
+Noted from the coordinator: the new logic costs about 50% more time per game; to look at (where
+the time goes in the military module) once series n16 is done, without touching path_finder.dart.
