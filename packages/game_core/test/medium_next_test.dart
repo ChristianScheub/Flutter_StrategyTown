@@ -356,6 +356,34 @@ void main() {
     expect(offersPeace(AiDifficulty.mediumEnhanced), isFalse);
   });
 
+  test('the next logic keeps up a long even war while it holds far more land', () {
+    // Armies of the same size, at war for 100 rounds; six cities against two.
+    final base = world(turn: 200, buildings: [
+      for (var i = 1; i <= 5; i++) Building.create(BuildingType.cityCenter, pos(-12 + 6 * i, -12), ownerID: me),
+      Building.create(BuildingType.cityCenter, pos(30, 12), ownerID: foe),
+    ], units: [
+      for (var i = 0; i < 10; i++) unit(UnitType.soldierTroop, -6 + i % 5, -8 + i ~/ 5),
+      for (var i = 0; i < 10; i++) unit(UnitType.soldierTroop, 30 + i % 5, 6 + i ~/ 5, owner: foe),
+    ]);
+    final atWar = base.copyWith(
+        diplomacy: base.diplomacy.withRelation(me, foe, const Relation(DiplomaticStatus.war, since: 100)));
+    final asked = atWar.copyWith(
+        diplomacy: atWar.diplomacy.copyWith(proposals: [const Proposal(foe, me, ProposalKind.peace, 199)]));
+    (bool, bool) peace(AiDifficulty level) {
+      final offer = AgentSession(atWar, me);
+      DiplomacyModule(offer, AiMemory(), level.profile).run();
+      final answer = AgentSession(asked, me);
+      DiplomacyModule(answer, AiMemory(), level.profile).run();
+      return (
+        offer.state.diplomacy.proposals.any((p) => p.from == me && p.kind == ProposalKind.peace),
+        answer.state.diplomacy.status(me, foe) == DiplomaticStatus.peace,
+      );
+    }
+
+    expect(peace(AiDifficulty.mediumEnhanced), (true, true));
+    expect(peace(AiDifficulty.mediumNext), (false, false));
+  });
+
   test('the improved Medium gives up booming at war with a stronger army', () {
     final s = world(turn: 50, units: [
       for (var i = 0; i < 10; i++) unit(UnitType.soldierTroop, -6 + i % 5, -8 + i ~/ 5),
