@@ -27,6 +27,25 @@ class CombatRules {
   /// (aircraft only by anti-air units), and fighters pick aircraft first.
   static Unit? targetAt(GameState state, Unit attacker, Position pos) {
     final x = pos.x, y = pos.y;
+    // The first aircraft standing there, else the first unit: what the sort
+    // below gives as long as it sorts by insertion (up to 32 entries, where
+    // equal entries keep their order). More hits on one tile take the sort.
+    Unit? first, firstAir;
+    var count = 0;
+    final units = state.units;
+    for (var i = 0; i < units.length; i++) {
+      final u = units[i];
+      if (u.position.x == x &&
+          u.position.y == y &&
+          DiplomacyRules.atWar(state, attacker.ownerID, u.ownerID) &&
+          !state.isEmbarked(u.id) &&
+          CombatSystem.canHit(attacker, u)) {
+        first ??= u;
+        if (u.isAir) firstAir ??= u;
+        count++;
+      }
+    }
+    if (count <= 32) return firstAir ?? first;
     final candidates = <Unit>[
       for (final u in state.units)
         if (u.position.x == x &&

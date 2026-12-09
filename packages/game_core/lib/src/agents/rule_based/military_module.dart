@@ -419,7 +419,7 @@ class MilitaryModule {
     final campaign = plan.campaignTarget;
     final target = owner == null
         ? null
-        : (campaign != null && v.enemyBuildings.any((b) => b.position == campaign && b.ownerID == owner))
+        : (campaign != null && _anyAt(v.enemyBuildings, campaign, owner))
             ? campaign
             : v.attackTargetOf(owner, unit.position);
     // With a wall in the way the whole army works on one breach instead of
@@ -435,13 +435,34 @@ class MilitaryModule {
     if (goal != null) {
       // A building is taken by walking in (or by melee), so head for the
       // building itself; only units are fought from a distance.
-      final onlyBuilding = !v.enemyUnits.any((u) => u.position == goal);
+      final onlyBuilding = !_anyUnitAt(v.enemyUnits, goal);
       final range = (onlyBuilding && breach == null)
           ? 0
           : (unit.combatCapability?.attackRange ?? 1);
       final step = _guard(unit, scan.stepToAttack(unit, goal, range), goal);
       if (step != null && step != unit.position) s.move(unit.id, step);
     }
+  }
+
+  /// Whether a building of [owner] stands on [p] (a plain loop over the
+  /// coordinates: comparing positions as values cost more than the loop).
+  static bool _anyAt(List<Building> buildings, Position p, String owner) {
+    final x = p.x, y = p.y;
+    for (var i = 0; i < buildings.length; i++) {
+      final b = buildings[i];
+      if (b.position.x == x && b.position.y == y && b.ownerID == owner) return true;
+    }
+    return false;
+  }
+
+  /// Whether one of [units] stands on [p].
+  static bool _anyUnitAt(List<Unit> units, Position p) {
+    final x = p.x, y = p.y;
+    for (var i = 0; i < units.length; i++) {
+      final q = units[i].position;
+      if (q.x == x && q.y == y) return true;
+    }
+    return false;
   }
 
   void _hold(String id) {
