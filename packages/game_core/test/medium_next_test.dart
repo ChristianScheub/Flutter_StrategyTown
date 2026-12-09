@@ -803,7 +803,7 @@ void main() {
       for (var i = 0; i < 20; i++) unit(UnitType.soldierTroop, 23 + i % 5, const [-3, -2, 4, 5][i ~/ 5]),
       for (var i = 0; i < 30; i++) unit(UnitType.soldierTroop, 14 + i % 6, -2 + i ~/ 6),
     ];
-    final s = world(buildings: [enemy], units: [...architects, ...army]);
+    var s = world(buildings: [enemy], units: [...architects, ...army]);
     int crew(AiDifficulty level) {
       final mem = AiMemory()..lastPhase = AiPhase.attack.name;
       final plan = AiPlan.decide(AiView(s, me), mem, level.profile);
@@ -813,6 +813,10 @@ void main() {
 
     expect(crew(AiDifficulty.mediumEnhanced), 1);
     expect(crew(AiDifficulty.mediumNext), 2);
+    // With a fourth architect the bigger crew takes three; one stays at home.
+    s = world(buildings: [enemy], units: [...architects, unit(UnitType.architect, 21, 2), ...army]);
+    expect(without('siegeMore', () => crew(AiDifficulty.mediumNext)), 2);
+    expect(crew(AiDifficulty.mediumNext), 3);
   });
 
   test('the improved Medium wants more than ten cities in a long game', () {

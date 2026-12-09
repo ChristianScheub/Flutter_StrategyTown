@@ -132,7 +132,8 @@ class TrainingModule {
   /// Next logic: a war needs two more architects for the siege towers.
   bool get _siegeCrew => plan.next && AiExperiment.on('siegeCrew') && plan.targetOwner != null;
 
-  int _architectsWanted(AiView v) => (_siegeCrew ? 2 : 0) + _architectsBase(v);
+  int _architectsWanted(AiView v) =>
+      (_siegeCrew ? (AiExperiment.on('siegeMore') ? 3 : 2) : 0) + _architectsBase(v);
 
   int _architectsBase(AiView v) => !plan.doctrines
       ? 1
