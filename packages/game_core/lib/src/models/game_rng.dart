@@ -64,10 +64,21 @@ class GameRng {
     final b = List<int>.generate(16, (_) => _idRandom.nextInt(256));
     b[6] = (b[6] & 0x0f) | 0x40;
     b[8] = (b[8] & 0x3f) | 0x80;
-    String h(int from, int to) => b
-        .sublist(from, to)
-        .map((v) => v.toRadixString(16).padLeft(2, '0'))
-        .join();
-    return '${h(0, 4)}-${h(4, 6)}-${h(6, 8)}-${h(8, 10)}-${h(10, 16)}';
+    // Two lowercase hex digits per byte, a dash after bytes 4, 6, 8 and 10.
+    final out = _idChars;
+    var at = 0;
+    for (var i = 0; i < 16; i++) {
+      if (i == 4 || i == 6 || i == 8 || i == 10) out[at++] = 0x2d;
+      out[at++] = _hexDigits[b[i] >> 4];
+      out[at++] = _hexDigits[b[i] & 0x0f];
+    }
+    return String.fromCharCodes(out);
   }
+
+  static const List<int> _hexDigits = [
+    0x30, 0x31, 0x32, 0x33, 0x34, 0x35, 0x36, 0x37, //
+    0x38, 0x39, 0x61, 0x62, 0x63, 0x64, 0x65, 0x66,
+  ];
+
+  static final List<int> _idChars = List<int>.filled(36, 0);
 }

@@ -1,3 +1,4 @@
+import '../list_changes.dart';
 import '../units/civilian/unit_base_classes.dart';
 import '../units/unit.dart';
 import '../game/game_state.dart';
@@ -42,9 +43,16 @@ class CombatSystem {
             combatCapability:
                 defender.combatCapability!.copyWith(currentHealth: remaining))
         : (defender as CivilianUnit).copyWithBase(currentHealth: remaining);
-    return state.copyWith(
-      units: state.units.map((u) => u.id == defender.id ? hurt : u).toList(),
-    );
+    final units = List<Unit>.of(state.units);
+    final replaced = <int>[];
+    for (var i = 0; i < units.length; i++) {
+      if (units[i].id == defender.id) {
+        units[i] = hurt;
+        replaced.add(i);
+      }
+    }
+    ListChanges.replaced(units, state.units, replaced);
+    return state.copyWith(units: units);
   }
 
   /// Whether the table lets [attacker] hit [defender]: aircraft can only be

@@ -1,3 +1,4 @@
+import '../../models/list_changes.dart';
 import 'dart:math';
 
 import '../../models/buildings/building.dart';
@@ -71,7 +72,9 @@ class AiView {
   static bool _sameOwners<T>(List<T> before, List<T> now, String Function(T) owner) {
     if (before.length != now.length) return false;
     var changed = 0;
-    for (var i = 0; i < now.length; i++) {
+    final hint = ListChanges.between(before, now);
+    for (var k = 0, count = hint?.length ?? now.length; k < count; k++) {
+      final i = hint == null ? k : hint[k];
       if (identical(before[i], now[i])) continue;
       if (++changed > 8 || owner(before[i]) != owner(now[i])) return false;
     }
@@ -121,13 +124,16 @@ class AiView {
     final (before, part) = last;
     if (before.length != items.length) return null;
     List<int>? changed;
-    for (var i = 0; i < items.length; i++) {
+    final hint = ListChanges.between(before, items);
+    for (var k = 0, count = hint?.length ?? items.length; k < count; k++) {
+      final i = hint == null ? k : hint[k];
       if (identical(before[i], items[i])) continue;
       (changed ??= []).add(i);
       if (changed.length > 4) return null;
     }
     if (changed == null) return part as List<T>;
     List<T>? out;
+    List<int>? places;
     for (final i in changed) {
       final was = test(before[i] as T), now = test(items[i]);
       if (was != now) return null;
@@ -141,8 +147,12 @@ class AiView {
       }
       if (at < 0) return null;
       (out ??= List<T>.of(part as List<T>))[at] = items[i];
+      (places ??= []).add(at);
     }
-    return out == null ? part as List<T> : List<T>.unmodifiable(out);
+    if (out == null) return part as List<T>;
+    final next = List<T>.unmodifiable(out);
+    ListChanges.replaced(next, part, places!);
+    return next;
   }
 
   /// How far the AI sees around its own buildings and units.
@@ -202,17 +212,36 @@ class AiView {
   /// settle it.
   List<Unit>? _visibleAfterMoves() {
     final ref = _sightRef[me];
-    if (ref == null ||
-        ref._sight != _sight ||
-        !identical(ref.enemyUnits, enemyUnits) ||
-        !identical(ref.myBuildings, myBuildings)) {
+    if (ref == null || ref._sight != _sight || !identical(ref.myBuildings, myBuildings)) {
       return null;
+    }
+    // Enemy units hit since then stand where they stood: each is asked as the
+    // unit it replaced.
+    Map<Unit, Unit>? hit;
+    if (!identical(ref.enemyUnits, enemyUnits)) {
+      final was = ref.enemyUnits, enemies = enemyUnits;
+      if (was.length != enemies.length) return null;
+      hit = Map<Unit, Unit>.identity();
+      final hint = ListChanges.between(was, enemies);
+      for (var k = 0, count = hint?.length ?? enemies.length; k < count; k++) {
+        final i = hint == null ? k : hint[k];
+        final a = was[i], b = enemies[i];
+        if (identical(a, b)) continue;
+        if (hit.length >= 8 ||
+            a.position != b.position ||
+            (a.type == UnitType.commander) != (b.type == UnitType.commander)) {
+          return null;
+        }
+        hit[b] = a;
+      }
     }
     final before = ref.myUnits, now = myUnits;
     if (before.length != now.length) return null;
     final left = <Position>[], arrived = <Position>[];
     var changed = 0;
-    for (var i = 0; i < now.length; i++) {
+    final hint = ListChanges.between(before, now);
+    for (var k = 0, count = hint?.length ?? now.length; k < count; k++) {
+      final i = hint == null ? k : hint[k];
       final a = before[i], b = now[i];
       if (identical(a, b)) continue;
       if (++changed > 16 || a.spec.vision > 0 || b.spec.vision > 0) return null;
@@ -236,7 +265,9 @@ class AiView {
     bool seen(Unit e) {
       final p = e.position;
       if (arrived.any((a) => a.manhattanDistance(p) <= sight)) return true;
-      if (!emptied.any((r) => r.manhattanDistance(p) <= sight)) return seenBefore.contains(e);
+      if (!emptied.any((r) => r.manhattanDistance(p) <= sight)) {
+        return seenBefore.contains(hit?[e] ?? e);
+      }
       return ref._eyeGrid.anyWithin(p, sight, except: empty) ||
           ref._farEyes.any((f) => f.$1.manhattanDistance(p) <= sight + f.$2);
     }
@@ -310,7 +341,10 @@ class AiView {
     // there is shot at once.
     final usable = myCities.where((c) => !underTowerFire(c.position)).toList();
     if (usable.isEmpty) return null;
-    final sorted = [...usable]..sort((a, b) => citySafety(a).compareTo(citySafety(b)));
+    // Each city's safety once, not once per comparison (same values, same order).
+    final safety = Map<Building, double>.identity();
+    double safe(Building c) => safety[c] ??= citySafety(c);
+    final sorted = [...usable]..sort((a, b) => safe(a).compareTo(safe(b)));
     return sorted.first;
   }
 
@@ -318,11 +352,14 @@ class AiView {
   /// the least built-up. Workers can be killed, so they stay away from the front.
   List<Building> economyCities(Position from, {BuildingType? type}) {
     final list = myCities.where((c) => !underTowerFire(c.position)).toList();
-    int bucket(Building c) => citySafety(c) < 12 ? 1 : 0;
+    // Each city's keys once, not once per comparison (same values, same order).
+    final buckets = Map<Building, int>.identity(), near = Map<Building, int>.identity();
+    int bucket(Building c) => buckets[c] ??= citySafety(c) < 12 ? 1 : 0;
+    int built(Building c) => near[c] ??= buildingsNear(c.position, type: type);
     list.sort((a, b) {
       final s = bucket(a).compareTo(bucket(b));
       if (s != 0) return s;
-      final c = buildingsNear(a.position, type: type).compareTo(buildingsNear(b.position, type: type));
+      final c = built(a).compareTo(built(b));
       return c != 0
           ? c
           : a.position.manhattanDistance(from).compareTo(b.position.manhattanDistance(from));
@@ -432,7 +469,9 @@ class AiView {
     if (identical(before, now)) return last.$3;
     if (before.length != now.length) return null;
     var changed = 0;
-    for (var i = 0; i < now.length; i++) {
+    final hint = ListChanges.between(before, now);
+    for (var k = 0, count = hint?.length ?? now.length; k < count; k++) {
+      final i = hint == null ? k : hint[k];
       final a = before[i], b = now[i];
       if (identical(a, b)) continue;
       if (++changed > 4) return null;
@@ -701,11 +740,13 @@ class AiView {
     if (radius > _sight) return List.unmodifiable(_threatsNear(radius));
     final key = (me, radius);
     final last = _lastThreats[key];
-    if (last != null &&
-        identical(last.$1, enemyUnits) &&
-        identical(last.$2, myBuildings) &&
-        identical(last.$3, _myWorkers)) {
-      return last.$4;
+    if (last != null && identical(last.$2, myBuildings) && identical(last.$3, _myWorkers)) {
+      if (identical(last.$1, enemyUnits)) return last.$4;
+      final kept = _threatsAfterHits(last.$1, last.$4);
+      if (kept != null) {
+        _lastThreats[key] = (enemyUnits, myBuildings, _myWorkers, kept);
+        return kept;
+      }
     }
     final threats = List<Unit>.unmodifiable(_threatsNear(radius));
     _lastThreats[key] = (enemyUnits, myBuildings, _myWorkers, threats);
@@ -714,6 +755,28 @@ class AiView {
 
   static final Map<(String, int), (List<Unit>, List<Building>, List<Unit>, List<Unit>)>
       _lastThreats = {};
+
+  /// The threats of [before] carried over to the enemy units of this view,
+  /// when those only replace a few units by units on the same tile that fight
+  /// as much as before (a hit): the threats depend on tiles and on fighting
+  /// only, so the same entries come out in the same order, each now the unit
+  /// that replaced it. Null when the lists differ in any other way.
+  List<Unit>? _threatsAfterHits(List<Unit> before, List<Unit> threats) {
+    final now = enemyUnits;
+    if (before.length != now.length) return null;
+    final replaced = Map<Unit, Unit>.identity();
+    final hint = ListChanges.between(before, now);
+    for (var k = 0, count = hint?.length ?? now.length; k < count; k++) {
+      final i = hint == null ? k : hint[k];
+      final a = before[i], b = now[i];
+      if (identical(a, b)) continue;
+      if (replaced.length >= 8 || a.position != b.position || a.isCombatUnit != b.isCombatUnit) {
+        return null;
+      }
+      replaced[a] = b;
+    }
+    return List<Unit>.unmodifiable([for (final t in threats) replaced[t] ?? t]);
+  }
 
   /// My units that do not fight, in list order.
   late final List<Unit> _myWorkers =
@@ -772,9 +835,10 @@ class AiView {
   /// captured cities get workers and buildings before the already busy ones.
   List<Building> citiesNeedingGrowth(Position from, {BuildingType? type}) {
     final list = [...myCities];
+    final near = Map<Building, int>.identity();
+    int built(Building c) => near[c] ??= buildingsNear(c.position, type: type);
     list.sort((a, b) {
-      final c = buildingsNear(a.position, type: type)
-          .compareTo(buildingsNear(b.position, type: type));
+      final c = built(a).compareTo(built(b));
       return c != 0
           ? c
           : a.position.manhattanDistance(from).compareTo(b.position.manhattanDistance(from));

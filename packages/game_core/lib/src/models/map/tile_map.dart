@@ -87,17 +87,27 @@ class TileMap extends Equatable {
   }
 
   /// Returns a new map with [tile] replacing the tile at its position.
-  TileMap withTile(Tile tile) => TileMap._(
-        seed,
-        Map.unmodifiable({..._overrides, _tileKey(tile.position): tile}),
-        _generated,
-        _generatedByKey,
-        {
-          ..._overridesInt,
-          if (_inKeyRange(tile.position.x, tile.position.y))
-            _intKey(tile.position.x, tile.position.y): tile,
-        },
-      );
+  TileMap withTile(Tile tile) {
+    final next = TileMap._(
+      seed,
+      Map.unmodifiable({..._overrides, _tileKey(tile.position): tile}),
+      _generated,
+      _generatedByKey,
+      {
+        ..._overridesInt,
+        if (_inKeyRange(tile.position.x, tile.position.y))
+          _intKey(tile.position.x, tile.position.y): tile,
+      },
+    );
+    _madeFrom[next] = (this, tile.position.x, tile.position.y);
+    return next;
+  }
+
+  /// The map [map] was made from with [withTile], and the tile it changed
+  /// (every other tile is the same), or null.
+  static (TileMap, int, int)? madeFrom(TileMap map) => _madeFrom[map];
+
+  static final Expando<(TileMap, int, int)> _madeFrom = Expando();
 
   /// Tiles that differ from the generated terrain.
   Iterable<Tile> get changedTiles => _overrides.values;

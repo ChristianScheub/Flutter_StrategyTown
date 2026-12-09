@@ -105,3 +105,30 @@ Environment: 4 cores; one 2-player game ~1.5 min (AOT), 3-4 players several minu
 
 Next: threat-aware advance and kill-first target choice in the army (behind the flag), then
 tournaments new vs old Medium.
+
+Largest setting (9 players, far start, up to 1000 rounds; one of each: new Medium, old Medium,
+easy, veryEasy, mediumRich, erratic, erraticRich, turtle, rusher; 4 games, seat order reversed in
+two). No game ended with a winner. End state, cities/army:
+- seed 1: new 45/504 (most cities), mediumRich 41/364, old 10/427.
+- seed 2: rusher 33/624, turtle 24, erratic 22, erraticRich 16, new 16/469, mediumRich 12; old out.
+- seed 3: new 39/543 (most cities), rusher 17, turtle 16, old 14/454.
+- seed 4: new 53/371 (most cities), erraticRich 33/584, old 13/459.
+New Medium leads in three of four; old Medium never leads and is eliminated once.
+
+Promotion, by the user's decision: the improved logic is a level of its own,
+`mediumEnhanced` ('Medium (enhanced)', offered to the player). `medium` stays exactly as it was,
+so training and the simulation opponents (built on it in neural/episode.dart) are unaffected.
+`mediumNext` is the next development version; for now it plays exactly like mediumEnhanced.
+
+Against Easy and Very easy (2 players, seeds 1-5, near and medium distance, both seats, 400
+rounds, 20 games each): new Medium beats Easy 20/20 and Very easy 20/20 (average game length 128
+and 120 rounds); old Medium beats Easy 18/20 (2 undecided, one with Easy ahead) and Very easy
+20/20 (124 and 117 rounds). No regression.
+
+4 players, two new vs two old Medium (seeds 1-3 near, 4 seat patterns each, 400 rounds, 12 games):
+10 undecided at round 400, new Medium the strongest player in all 10; 2 shared alliance wins at
+round 52 (seed 3, one new and one old Medium together each time). Average end state per player:
+new 13.9 cities / 270 army, old 8.4 / 245; each eliminated twice (seed 3, second seat).
+3 players new / old / mediumRich (seeds 1-4 near, rotated, 12 games): new 6 wins, mediumRich 5,
+old 0; new Medium never failed to win, old Medium failed in 6.
+

@@ -1,7 +1,9 @@
+import '../../models/game/diplomacy.dart';
 import '../../models/game/game_state.dart';
 import '../../models/buildings/building.dart';
 import '../../models/buildings/wall.dart';
 import '../../models/map/position.dart';
+import '../../models/map/tile_map.dart';
 import '../../models/map/tile.dart';
 import '../../models/resource/resource.dart';
 import '../../models/units/unit.dart';
@@ -151,8 +153,9 @@ class FrontBuilder {
         map: world.map.withTile(tile.copyWith(hasBuilding: true)),
         buildings: [...world.buildings, Wall.create(p, ownerID: s.playerId)],
       );
-      final next = PathFinder.path(hypo, probe, front.position, maxNodes: 8000);
-      final gain = next == null ? 1000 : next.length - route.length;
+      final length = _detourLength(world, owner, from, front.position, p, s.playerId,
+          () => PathFinder.path(hypo, probe, front.position, maxNodes: 8000)?.length);
+      final gain = length == null ? 1000 : length - route.length;
       if (gain > bestGain) {
         bestGain = gain;
         best = p;
@@ -160,6 +163,31 @@ class FrontBuilder {
     }
     return bestGain >= 4 ? best : null;
   }
+
+  /// The length of the way from [from] to [target] in the game [world] with a
+  /// wall of [wallOwner] more at [wall] ([search] finds it). Architects of one player ask the
+  /// same again and again while the buildings, the map and the diplomacy stay
+  /// the same objects, so the answers are kept for those.
+  static int? _detourLength(GameState world, String owner, Position from, Position target,
+      Position wall, String wallOwner, int? Function() search) {
+    final last = _detours;
+    final Map<(String, Position, Position, Position, String), int?> known;
+    if (last != null &&
+        identical(last.$1, world.buildings) &&
+        identical(last.$2, world.map) &&
+        identical(last.$3, world.diplomacy)) {
+      known = last.$4;
+    } else {
+      known = {};
+      _detours = (world.buildings, world.map, world.diplomacy, known);
+    }
+    final key = (owner, from, target, wall, wallOwner);
+    if (known.containsKey(key)) return known[key];
+    return known[key] = search();
+  }
+
+  static (List<Building>, TileMap, Diplomacy, Map<(String, Position, Position, Position, String), int?>)?
+      _detours;
 
   // ---- helpers ---------------------------------------------------------------
 

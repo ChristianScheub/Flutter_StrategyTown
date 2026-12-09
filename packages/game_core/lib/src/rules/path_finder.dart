@@ -1,3 +1,5 @@
+import '../models/list_changes.dart';
+import '../models/map/tile_map.dart';
 import 'dart:collection';
 
 import '../models/buildings/building.dart';
@@ -187,8 +189,10 @@ class PathFinder {
     }
 
     // Most routes are short and found within the first few tiles: those need
-    // no look at the target's surroundings.
-    if (memoize && maxNodes > _quickNodes) {
+    // no look at the target's surroundings. What-if copies of the game (one
+    // wall more) are asked how long the way gets, which it mostly still is:
+    // they search straight away.
+    if (memoize && maxNodes > _quickNodes && ctx._base == null) {
       if (search(_quickNodes)) {
         if (found == null) _failedTargets.add(shutKey);
         return found;
@@ -254,7 +258,17 @@ enum _Enter { yes, goalOnly, no }
 
 class _Context {
   final GameState state;
-  Unit unit;
+  Unit _unit;
+  Unit get unit => _unit;
+  set unit(Unit u) {
+    _unit = u;
+    _air = u.isAir;
+    _naval = u.isNaval;
+    _captures = u.canCapture;
+  }
+
+  // What the searches ask of the unit on every tile, worked out once per unit.
+  bool _air = false, _naval = false, _captures = false;
   Set<int> hostileUnits = {};
   Map<int, Building> hostileBuildings = {};
   Set<int> dams = {};
@@ -278,6 +292,11 @@ class _Context {
       return hit;
     }
     final ctx = _Context(state, unit, hit);
+    final base = ctx._base = _Context._baseFor(state, hit) ?? _Context._baseFor(state, hit?._base);
+    if (base != null) {
+      final added = state.buildings.last.position;
+      ctx._changedKey = PathFinder._key(added.x, added.y);
+    }
     // My own moves change the list of units but not what blocks me: the
     // remembered reach searches stay right as long as everything is the same.
     if (hit != null &&
@@ -302,7 +321,8 @@ class _Context {
   /// [PathFinder._enclosure].
   Map<(int, int), (int, Set<int>?)> enclosures = {};
 
-  _Context(this.state, this.unit, [_Context? previous]) {
+  _Context(this.state, Unit unit, [_Context? previous]) : _unit = unit {
+    this.unit = unit;
     // One war check per owner, not per unit and building.
     final war = <String, bool>{};
     bool atWar(String other) => war[other] ??= DiplomacyRules.atWar(state, unit.ownerID, other);
@@ -360,7 +380,9 @@ class _Context {
     final before = previous.state.units, now = state.units;
     if (before.length != now.length) return null;
     var changed = 0;
-    for (var i = 0; i < now.length; i++) {
+    final hint = ListChanges.between(before, now);
+    for (var k = 0, count = hint?.length ?? now.length; k < count; k++) {
+      final i = hint == null ? k : hint[k];
       final a = before[i], b = now[i];
       if (identical(a, b)) continue;
       if (++changed > 8) return null;
@@ -373,23 +395,59 @@ class _Context {
 
   _Enter enter(Position p) => enterAt(p.x, p.y);
 
+  /// A context of the same unit layer on the same units, cargo and diplomacy
+  /// whose state differs from this one by one building more, standing on the
+  /// one tile the map changed ([_changedKey]): a what-if copy of the game with
+  /// one wall more. Everywhere else a unit enters exactly as there, so its
+  /// answers are used (and the search does not start from nothing).
+  _Context? _base;
+  int _changedKey = 0;
+
+  /// [candidate] when [state] is its state with one building added on the one
+  /// tile the map changed; null otherwise.
+  static _Context? _baseFor(GameState state, _Context? candidate) {
+    if (candidate == null) return null;
+    final was = candidate.state;
+    if (!identical(was.units, state.units) ||
+        !identical(was.cargo, state.cargo) ||
+        !identical(was.diplomacy, state.diplomacy)) {
+      return null;
+    }
+    final made = TileMap.madeFrom(state.map);
+    if (made == null || !identical(made.$1, was.map)) return null;
+    final before = was.buildings, now = state.buildings;
+    if (now.length != before.length + 1) return null;
+    for (var i = 0; i < before.length; i++) {
+      if (!identical(before[i], now[i])) return null;
+    }
+    final added = now.last.position;
+    if (added.x != made.$2 || added.y != made.$3) return null;
+    return candidate;
+  }
+
   /// What [enterAt] answered, per kind of unit (boat or not, captures or not;
   /// the layer is part of the context). Kept as long as the context's sets are.
   List<Map<int, _Enter>?> enterCache = List.filled(4, null);
 
   _Enter enterAt(int x, int y) {
     final k = PathFinder._key(x, y);
-    final cache = enterCache[(unit.isNaval ? 2 : 0) + (unit.canCapture ? 1 : 0)] ??= {};
-    return cache[k] ??= _enterAt(x, y, k);
+    final base = _base;
+    if (base != null && k != _changedKey) return base._enterFor(x, y, k, _naval, _captures);
+    return _enterFor(x, y, k, _naval, _captures);
   }
 
-  _Enter _enterAt(int x, int y, int k) {
+  _Enter _enterFor(int x, int y, int k, bool naval, bool captures) {
+    final cache = enterCache[(naval ? 2 : 0) + (captures ? 1 : 0)] ??= {};
+    return cache[k] ??= _enterAt(x, y, k, naval, captures);
+  }
+
+  _Enter _enterAt(int x, int y, int k, bool naval, bool captures) {
     // Aircraft fly over terrain, walls and buildings.
-    if (unit.isAir) return hostileUnits.contains(k) ? _Enter.no : _Enter.yes;
+    if (_air) return hostileUnits.contains(k) ? _Enter.no : _Enter.yes;
     if (foreignBuildings.contains(k)) return _Enter.no;
     final tile = state.map.getTileAt(x, y);
     // Boats sail on water only, everything else walks on land.
-    if (unit.isNaval) {
+    if (naval) {
       if (tile.type != TileType.water || dams.contains(k)) return _Enter.no;
     } else if (!(tile.isWalkable || (tile.type == TileType.water && dams.contains(k)))) {
       return _Enter.no;
@@ -397,7 +455,7 @@ class _Context {
     if (hostileUnits.contains(k)) return _Enter.no;
     final b = hostileBuildings[k];
     if (b == null) return _Enter.yes;
-    if (b is Wall || !unit.canCapture) return _Enter.no;
+    if (b is Wall || !captures) return _Enter.no;
     return _Enter.goalOnly;
   }
 }
