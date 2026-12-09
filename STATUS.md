@@ -202,3 +202,18 @@ agents play through a replay wrapper (the game is deterministic, every call repl
 file). First four games: 2 players vs mediumNext, seeds 1-4, styles aggressive conqueror, library
 hunter, sly diplomat, erratic human.
 
+First four games against Haiku players (2 players, seeds 1-4, vs mediumNext, up to 200 rounds):
+- sly diplomat (seed 3): mediumNext won at round 111 (war at 80, Haiku's library lost at ~90).
+- library hunter (seed 2): mediumNext won at round 145; Haiku never reached the library.
+- erratic human (seed 4): no winner at round 200; Haiku 7 cities / 131 army, mediumNext 10 / 362.
+- conqueror (seed 1): stopped at round 152 (call limit); Haiku 7 cities / 90, mediumNext 10 / 302.
+Finding (from the per-round log with AI phases): in both undecided games mediumNext sat in the
+defend phase for 50-110 rounds (r89-200, r96-136) although up to 2.5 times stronger, because the
+Haiku army kept hovering near its cities, and the defend phase never strikes back.
+4. Counter-strike (switch counter): at war, threats at home, my army at least 1.3 times what I
+   know of that enemy (army and towers) and twice the threat at home -> attack phase against it;
+   the force allocation keeps enough fighters at home. Replaying the Haiku commands of both
+   undecided games with it: the Haiku seat is beaten by round ~61-66 in both (indicative only:
+   the recorded commands do not react). Series n7 running (2 players vs enhanced seeds 1-8 near
+   and medium; 3 players with erraticRich, rusher, turtle, erratic seeds 1-6).
+
