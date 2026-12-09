@@ -242,27 +242,31 @@ class _JsonHash {
     _int(u.position.x);
     _raw(keys[3]);
     _int(u.position.y);
+    // The values have fixed types: each is added as [add] adds its type.
     _raw(keys[4]);
-    if (!add(u.maxActions)) return false;
+    _int(u.maxActions);
     _raw(keys[5]);
-    if (!add(u.actionsLeft)) return false;
+    _int(u.actionsLeft);
     _raw(keys[6]);
-    if (!add(u.isSelected)) return false;
+    _raw(u.isSelected ? _true : _false);
     _raw(keys[7]);
-    if (!add(u.attackValue)) return false;
+    _int(u.attackValue);
     _raw(keys[8]);
-    if (!add(u.defenseValue)) return false;
+    _int(u.defenseValue);
     _raw(keys[9]);
-    if (!add(u.maxHealth)) return false;
+    _int(u.maxHealth);
     _raw(keys[10]);
-    if (!add(u.currentHealth)) return false;
+    _int(u.currentHealth);
     _raw(keys[11]);
-    if (!add(u.isCombatUnit)) return false;
+    _raw(u.isCombatUnit ? _true : _false);
     _raw(keys[12]);
-    if (!add(u.ownerID)) return false;
+    _string(u.ownerID);
     _unit(0x7d);
     return true;
   }
+
+  static final Uint8List _true = Uint8List.fromList('true'.codeUnits),
+      _false = Uint8List.fromList('false'.codeUnits);
 
   /// Adds [value]; false if it holds anything else (then [h] is of no use).
   bool add(Object? value) {
