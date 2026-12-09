@@ -388,3 +388,9 @@ killed during peace"; the events are `KILLED ... of human_player_1 (by human_pla
 own settlers founding cities and workers used up for buildings, not attacks.
 Haiku totals so far: 12 games, Haiku won none; 8 eliminated, 4 undecided at round 200-220 (Medium
 ahead in all, closest: patient builder 11 vs 13 cities).
+
+Result n14 (rally, mediumNext vs the new mediumEnhanced, 104 games): 57:46 = 55% of decided.
+   2p 18:14 (cities 15.9 vs 13.8), erraticRich 8:9, rusher 11:7, turtle 13:5 (wins 14 vs 9),
+   erratic 7:11. Below the 60% rule, so no promotion; one small change against a mirror is
+   within the noise. Series n15 (more seeds: 2p seeds 9-16, 3p erratic and erraticRich seeds 7-12)
+   to see whether the erratic setting is a real loss.
