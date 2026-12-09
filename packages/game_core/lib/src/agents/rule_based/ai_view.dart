@@ -213,7 +213,7 @@ class AiView {
   /// settle it.
   List<Unit>? _visibleAfterMoves() {
     final ref = _sightRef[me];
-    if (ref == null || ref._sight != _sight || !identical(ref.myBuildings, myBuildings)) {
+    if (ref == null || ref._sight != _sight || !_sameSpots(ref.myBuildings, myBuildings)) {
       return null;
     }
     // Enemy units hit since then stand where they stood: each is asked as the
@@ -317,6 +317,19 @@ class AiView {
       for (var i = 0; i < enemies.length; i++)
         if (news[i] ?? seenAt[i] >= 0) enemies[i],
     ];
+  }
+
+  /// Whether my buildings [now] stand where they stood [before] (what they
+  /// see does not depend on anything else).
+  static bool _sameSpots(List<Building> before, List<Building> now) {
+    if (identical(before, now)) return true;
+    if (before.length != now.length) return false;
+    final hint = ListChanges.between(before, now);
+    for (var k = 0, count = hint?.length ?? now.length; k < count; k++) {
+      final i = hint == null ? k : hint[k];
+      if (!identical(before[i], now[i]) && before[i].position != now[i].position) return false;
+    }
+    return true;
   }
 
   /// For each of [enemyUnits]: its place in [visibleEnemyUnits], or -1 if it
