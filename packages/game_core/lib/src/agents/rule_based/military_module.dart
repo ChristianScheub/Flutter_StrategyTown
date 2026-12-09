@@ -153,10 +153,7 @@ class MilitaryModule {
       }
       final c = centre!.position;
       left.removeWhere((e) => e.position.manhattanDistance(c) <= clusterRadius);
-      // Next logic: the defenders head for a free tile by the group, not for
-      // the enemy's own tile: no way leads onto that, and then a unit behind
-      // a mountain range found no step at all and stayed where it was.
-      groups.add((plan.next && AiExperiment.on('rally') ? _rallyBy(c) : c, best));
+      groups.add((c, best));
     }
     for (final (centre, power) in groups) {
       final need = 1.6 * power;
@@ -187,7 +184,10 @@ class MilitaryModule {
 
   /// The free walkable tile nearest to [centre] (up to 4 tiles away), or
   /// [centre] itself if there is none.
-  Position _rallyBy(Position centre) {
+  Position _rallyBy(Position centre) => _rally[centre] ??= _findRally(centre);
+  final _rally = <Position, Position>{};
+
+  Position _findRally(Position centre) {
     final scan = MapScan(s.state);
     final taken = {for (final u in s.state.units) u.position};
     for (var d = 1; d <= 4; d++) {
@@ -338,7 +338,15 @@ class MilitaryModule {
     if (threats.isNotEmpty) {
       // Improved logic: the group of attackers it was sent against (see [_allocateGroups]).
       final goal = goalAt ?? threats.first.position;
-      final step = _guard(unit, MapScan(s.state).stepToward(unit, goal, reserve: 0), goal);
+      var raw = MapScan(s.state).stepToward(unit, goal, reserve: 0);
+      // Next logic: no way leads onto the enemy's own tile, and the fallback
+      // (any nearer tile) gets stuck behind a mountain range; then the unit
+      // heads for a free tile next to it instead of staying where it is.
+      if (raw == null && goalAt != null && plan.next && AiExperiment.on('rally')) {
+        final rally = _rallyBy(goal);
+        if (rally != goal) raw = MapScan(s.state).stepToward(unit, rally, reserve: 0);
+      }
+      final step = _guard(unit, raw, goal);
       if (step != null && step != unit.position) s.move(unit.id, step);
     }
   }
