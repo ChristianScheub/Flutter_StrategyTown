@@ -12,6 +12,10 @@ import 'observation.dart';
 /// that player's [NeuralAgent] uses them and asks no network.
 final Map<String, StrategyKnobs> externalKnobs = {};
 
+/// For tools: when on, every decision of a network is recorded (turn, player, the dials).
+bool traceKnobs = false;
+final List<(int, String, List<double>)> knobTrace = [];
+
 /// Weights to use instead of the saved ones (a trainer sets them for its own
 /// isolate, to try a candidate network).
 Mlp? neuralOverride;
@@ -52,6 +56,7 @@ class NeuralAgent implements PlayerAgent {
     } else if (net != null && state.turn - _lastDecision >= interval) {
       _lastDecision = state.turn;
       lastKnobs = decide(net, state, session.playerId);
+      if (traceKnobs) knobTrace.add((state.turn, session.playerId, lastKnobs.toList()));
     }
     // With doctrines the dials come on top of the doctrine's; without, they are the dials.
     inner.dialOffset = lastKnobs;
