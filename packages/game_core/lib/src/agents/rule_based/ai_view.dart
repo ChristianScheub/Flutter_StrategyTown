@@ -90,16 +90,14 @@ class AiView {
 
   /// The distinct owners in a list of units or buildings, in order of first
   /// appearance. A state's lists are never changed, so this is worked out once
-  /// per list instead of once per view.
-  static final Expando<_Owners> _ownersOf = Expando();
-
+  /// per list (kept for the last lists asked) instead of once per view.
   static List<String> _owners<T>(List<T> items, String Function(T) owner, [String kind = '']) {
-    // The last lists asked first (a look in the [Expando] cost more).
+    // The last lists asked first.
     final recent = _ownersRecent;
     for (var i = 0; i < recent.length; i++) {
       if (identical(recent[i], items)) return _ownersRecentLists[i];
     }
-    final known = _ownersOf[items]?.list ?? _ownersFor(items, owner, kind);
+    final known = _ownersFor(items, owner, kind);
     final slot = _ownersSlot = (_ownersSlot + 1) & 3;
     recent[slot] = items;
     _ownersRecentLists[slot] = known;
@@ -117,7 +115,6 @@ class AiView {
         ? last.owners
         : _distinctOwners(items, owner);
     _lastOwners[(T, kind)] = _LastOwners(items, owners);
-    _ownersOf[items] = _Owners(owners);
     return owners;
   }
 
@@ -1786,11 +1783,6 @@ class _IndexGrid {
 // Values kept per list in an [Expando] are held in plain classes: storing a
 // value checks its type, and for a generic type like a map that check cost
 // far more than the class check.
-
-final class _Owners {
-  final List<String> list;
-  _Owners(this.list);
-}
 
 /// The list a part was last filtered from, with the part (see
 /// [AiView._partAfter]) and, once asked, the place in the part of each
