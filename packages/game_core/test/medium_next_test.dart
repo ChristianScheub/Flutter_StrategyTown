@@ -4,6 +4,7 @@ import 'package:game_core/src/agents/rule_based/ai_plan.dart';
 import 'package:game_core/src/agents/rule_based/ai_view.dart';
 import 'package:game_core/src/agents/rule_based/defence_module.dart';
 import 'package:game_core/src/agents/rule_based/diplomacy_module.dart';
+import 'package:game_core/src/agents/rule_based/doctrine.dart';
 import 'package:game_core/src/agents/rule_based/military_module.dart';
 import 'package:game_core/src/agents/rule_based/research_module.dart';
 import 'package:game_core/src/agents/rule_based/tactics.dart';
@@ -347,6 +348,17 @@ void main() {
 
     expect(offersPeace(AiDifficulty.mediumEnhanced), isTrue);
     expect(offersPeace(AiDifficulty.mediumNext), isFalse);
+  });
+
+  test('the next logic gives up booming at war with a stronger army', () {
+    final s = world(turn: 50, units: [
+      for (var i = 0; i < 10; i++) unit(UnitType.soldierTroop, -6 + i % 5, -8 + i ~/ 5),
+      for (var i = 0; i < 14; i++) unit(UnitType.soldierTroop, 8 + i % 5, 6 + i ~/ 5, owner: foe),
+    ]);
+    Doctrine pick({required bool next}) =>
+        DoctrineChooser.choose(AiView(s, me), AiMemory(), Doctrine.boomer, next: next);
+    expect(pick(next: false), Doctrine.boomer);
+    expect(pick(next: true), Doctrine.balanced);
   });
 
   group('allies', () {

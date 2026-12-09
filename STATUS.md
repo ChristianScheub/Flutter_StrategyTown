@@ -255,3 +255,10 @@ enemy fighters near the library and per city):
    24 toward the attack, next 17. Series n9 queued (same matrix as n7).
 6. Press on (switch pressOn): no stalemate peace while 1.5 times stronger. Scenario test. Series
    n10 queued (concentrate + press on, same matrix).
+- conqueror (seed 5): Haiku eliminated at round 193. Haiku declared war at round 31; mediumNext
+  played the boomer doctrine and stayed in it with ~30% less army (r41: 39 vs 52), lost its
+  library at r47 and a city by r71, and only turned the war around from r80.
+7. War footing (switch warFooting): a boomer at war with a stronger army (1.1 times) switches to
+   balanced at the next doctrine check. Scenario test. Series n11 queued (concentrate + press on +
+   war footing, same matrix).
+Haiku round 2 total: 3 of 4 eliminated by mediumNext, 1 undecided at round 200 (mediumNext ahead).
