@@ -50,9 +50,10 @@ field, chunks, renderer, painters), `ui3d/input/` (picking, tap rules),
 
 | # | Content | Branch | State |
 |---|---------|--------|-------|
-| 1 | Spike: `main_3d.dart`, tilted terrain, pan / pinch / wheel zoom | `ui-3d-m1` | done, PR open |
-| 2 | Picking and selection, highlights | `ui-3d-m2` | in progress |
-| 3 | Buildings and units as models | `ui-3d-m3` | planned |
+| 1 | Spike: `main_3d.dart`, tilted terrain, pan / pinch / wheel zoom | `ui-3d-m1` | done, PR #37 |
+| 2 | Picking and selection, highlights | `ui-3d-m2` | done, PR open |
+
+| 3 | Buildings and units as models | `ui-3d-m3` | in progress |
 | 4 | Fog, mines, move range, light, water animation, polish | `ui-3d-m4` | planned |
 | 5 | Switch in the options menu (tiny diff) | `ui-3d-m5` | planned |
 
@@ -62,17 +63,32 @@ one, so a later PR also lists the earlier commits until those are merged.
 
 ## Measurements
 
-Web release build (`flutter build web -t lib/main_3d.dart`), headless Chromium
-with SwiftShader (software GPU, so pessimistic), 1280 x 800, medium map,
-requestAnimationFrame intervals while dragging continuously:
+Method: web release build with `--dart-define=UI3D_STATS=true` (the map
+prints Flutter's own `FrameTiming`s every 3 s), headless Chromium with
+SwiftShader (a software GPU: every frame costs ~37 ms of raster for the
+whole window, whatever is drawn), 1280 x 800, medium map. For comparison the
+old 2D map was measured the same way (a temporary entry point, not
+committed). Earlier numbers in PR #37 used requestAnimationFrame intervals,
+which also count idle frames and are too optimistic; they are replaced by
+these.
 
-| Milestone | Scene | median | p95 | JS heap |
-|-----------|-------|--------|-----|---------|
-| 1 | pan, default zoom | 16.7 ms | 66.7 ms | 58 MB |
-| 1 | pan, fully zoomed out (~150 x 150 tiles) | 16.7 ms | 66.7 ms | 58 MB |
+| Map | Scene | build avg / p95 | raster avg / p95 | total avg / p95 |
+|-----|-------|-----------------|------------------|-----------------|
+| 2D (old) | pan, default zoom | 43 / 58 ms | 38 / 45 ms | 82 / 100 ms |
+| 2D (old) | pan, zoomed out | 42 / 53 ms | 38 / 44 ms | 81 / 97 ms |
+| 3D (M2) | pan, default zoom (8 chunks) | 6-9 / 9-35 ms | 39 / 46 ms | 47 / 54-80 ms |
+| 3D (M2) | idle, unit selected (20 fps clock) | 1 / 1.4 ms | 38 / 44 ms | 39 / 45 ms |
+| 3D (M2) | zooming out (chunks being built) | 33 / 85 ms | 38 / 55 ms | 73 / 128 ms |
+| 3D (M2) | pan, fully zoomed out (71 chunks) | 6-11 / 45-48 ms | 39 / 47 ms | 45-52 / 85-90 ms |
 
-The p95 spikes are frames in which new chunks are built (bounded at ~7 ms of
-building plus their rasterisation on the software GPU).
+Chunk images: 41-56 MB at the default zoom, 11-14 MB fully zoomed out. JS
+heap 33 MB (2D: 82 MB). On a real GPU the raster part is a few ms; the build
+part (Dart) is what the map itself costs.
+
+Lessons: drawing chunk pictures (vector) every frame was too slow, so
+chunks are images up to 2 screen pixels per base pixel now; and a 60 fps
+animation clock repainted the whole map all the time, so the clock ticks at
+20 fps and only while something on the screen moves.
 
 ## Checks
 

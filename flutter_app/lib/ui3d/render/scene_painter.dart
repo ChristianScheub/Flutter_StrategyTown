@@ -1,0 +1,217 @@
+import 'dart:math' as math;
+
+import 'package:flutter/rendering.dart';
+import 'package:game_core/game_core.dart';
+
+import '../camera/iso_camera.dart';
+import '../theme/ui3d_theme.dart';
+import 'ambient_clock.dart';
+import 'models.dart';
+import 'scene.dart';
+import 'terrain_field.dart';
+
+/// Colours of the owners: the current player is always blue, opponents get
+/// the other colours in the order of their sorted ids (stable over a game).
+class OwnerColors {
+  final Map<String, Color> _enemy;
+
+  OwnerColors._(this._enemy);
+
+  factory OwnerColors.of(Iterable<String> enemyIds) {
+    final ids = enemyIds.toSet().toList()..sort();
+    return OwnerColors._({
+      for (var i = 0; i < ids.length; i++) ids[i]: Ui3dTheme.enemyColors[i % Ui3dTheme.enemyColors.length],
+    });
+  }
+
+  Color of(String ownerId, {required bool own}) =>
+      own ? Ui3dTheme.ownColor : (_enemy[ownerId] ?? Ui3dTheme.enemyColors.first);
+}
+
+/// What the scene layer shows besides the objects themselves.
+class SceneOverlay {
+  final Position? selectedTile;
+  final List<Position> moves;
+  final String? selectedUnitId;
+  final String? selectedBuildingId;
+
+  /// Opponent tiles the selected unit can attack.
+  final Set<Position> targets;
+
+  const SceneOverlay({
+    this.selectedTile,
+    this.moves = const [],
+    this.selectedUnitId,
+    this.selectedBuildingId,
+    this.targets = const {},
+  });
+}
+
+/// Paints everything that moves or changes often: highlights, units,
+/// buildings, mines and the water's glitter. Repaints with [clock].
+class ScenePainter extends CustomPainter {
+  final IsoCamera camera;
+  final List<SceneObject> scene;
+  final TerrainField field;
+  final SceneOverlay overlay;
+  final OwnerColors colors;
+  final ModelPainter models;
+  final AmbientClock clock;
+  final void Function(Object error, StackTrace stack) onError;
+
+  ScenePainter({
+    required this.camera,
+    required this.scene,
+    required this.field,
+    required this.overlay,
+    required this.colors,
+    required this.models,
+    required this.clock,
+    required this.onError,
+  }) : super(repaint: clock);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    var saved = false;
+    try {
+      final cam = camera.copy()..viewport = size;
+      canvas.save();
+      saved = true;
+      canvas.clipRect(Offset.zero & size);
+      canvas.translate(size.width / 2, size.height / 2);
+      canvas.scale(cam.zoom);
+      final c = cam.centerBase;
+      canvas.translate(-c.dx, -c.dy);
+      final t = clock.seconds;
+      _tileMarks(canvas, t);
+      for (final o in scene) {
+        _object(canvas, o, t);
+      }
+      for (final o in scene) {
+        if (!o.own && overlay.targets.contains(o.position)) _target(canvas, o, t);
+      }
+    } catch (e, s) {
+      onError(e, s);
+    } finally {
+      if (saved) canvas.restore();
+    }
+  }
+
+  // Highlights on the ground ---------------------------------------------------
+
+  Path _outline(Position p, {double inset = 0.06}) {
+    final s = field.surface(p.x, p.y);
+    final x = p.x.toDouble(), y = p.y.toDouble();
+    final a = inset, b = 1 - inset;
+    Offset at(double u, double v) => IsoProjection.toBase(x + u, y + v, s.heightAt(x + u, y + v) + 0.01);
+    final path = Path()..moveTo(at(a, a).dx, at(a, a).dy);
+    // Follow the four edges with a few points each, so the outline lies on
+    // hills too.
+    const steps = 4;
+    for (final (u0, v0, u1, v1) in [(a, a, b, a), (b, a, b, b), (b, b, a, b), (a, b, a, a)]) {
+      for (var i = 1; i <= steps; i++) {
+        final f = i / steps;
+        final q = at(u0 + (u1 - u0) * f, v0 + (v1 - v0) * f);
+        path.lineTo(q.dx, q.dy);
+      }
+    }
+    return path..close();
+  }
+
+  void _tileMarks(Canvas canvas, double t) {
+    final fill = Paint()..style = PaintingStyle.fill;
+    final line = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeJoin = StrokeJoin.round;
+    final pulse = 0.5 + 0.5 * math.sin(t * math.pi * 2 / 1.6);
+    for (final p in overlay.moves) {
+      if (!camera.tileMayShow(p.x, p.y)) continue;
+      final path = _outline(p, inset: 0.1);
+      fill.color = Ui3dTheme.moveTarget.withValues(alpha: 0.16 + 0.08 * pulse);
+      canvas.drawPath(path, fill);
+      line
+        ..color = Ui3dTheme.moveTarget.withValues(alpha: 0.85)
+        ..strokeWidth = 1.4;
+      canvas.drawPath(path, line);
+    }
+    final sel = overlay.selectedTile;
+    if (sel != null) {
+      final path = _outline(sel, inset: 0.02);
+      fill.color = Ui3dTheme.selection.withValues(alpha: 0.14 + 0.12 * pulse);
+      canvas.drawPath(path, fill);
+      line
+        ..color = const Color(0x59000000)
+        ..strokeWidth = 3.6;
+      canvas.drawPath(path, line);
+      line
+        ..color = Ui3dTheme.selection
+        ..strokeWidth = 2.0;
+      canvas.drawPath(path, line);
+    }
+  }
+
+  // Objects --------------------------------------------------------------------
+
+  void _object(Canvas canvas, SceneObject o, double t) {
+    switch (o.kind) {
+      case SceneKind.mine:
+        models.seaMine(canvas, o.ground, t + o.position.x * 0.37);
+      case SceneKind.building:
+        final b = o.building!;
+        final selected = o.own && b.id == overlay.selectedBuildingId;
+        if (selected) _ring(canvas, o.ground, SceneLayout.buildingHalfWidth * 0.95, t);
+        models.building(canvas, b, o.ground, colors.of(b.ownerID, own: o.own), t);
+      case SceneKind.unit:
+        final u = o.unit!;
+        final selected = o.own && u.id == overlay.selectedUnitId;
+        if (selected) _ring(canvas, o.ground, u.isNaval ? 15 : 10, t);
+        models.unit(canvas, u, o.ground, o.lift, colors.of(u.ownerID, own: o.own), t);
+        if (selected) _arrow(canvas, o.anchor.translate(0, -SceneLayout.unitHeight - 6), t);
+    }
+  }
+
+  void _ring(Canvas canvas, Offset ground, double r, double t) {
+    final pulse = 0.5 + 0.5 * math.sin(t * math.pi * 2 / 1.2);
+    final rect = Rect.fromCenter(center: ground, width: r * 2.4, height: r * 1.2);
+    canvas.drawOval(rect, Paint()..color = Ui3dTheme.selection.withValues(alpha: 0.18 + 0.12 * pulse));
+    canvas.drawOval(
+        rect,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.6
+          ..color = Ui3dTheme.selection);
+  }
+
+  void _arrow(Canvas canvas, Offset tip, double t) {
+    final p = tip.translate(0, -2.5 * math.sin(t * math.pi * 2 / 0.9).abs());
+    final path = Path()
+      ..moveTo(p.dx, p.dy)
+      ..lineTo(p.dx - 4.5, p.dy - 6)
+      ..lineTo(p.dx + 4.5, p.dy - 6)
+      ..close();
+    canvas.drawPath(path, Paint()..color = Ui3dTheme.selection);
+    canvas.drawPath(
+        path,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 0.8
+          ..color = const Color(0x8A000000));
+  }
+
+  void _target(Canvas canvas, SceneObject o, double t) {
+    final c = o.anchor.translate(0, o.kind == SceneKind.building ? -18 : -12);
+    final r = 9 + 1.5 * math.sin(t * math.pi * 2 / 0.8);
+    final line = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.8
+      ..color = Ui3dTheme.attack;
+    canvas.drawCircle(c, r, Paint()..color = Ui3dTheme.attack.withValues(alpha: 0.22));
+    canvas.drawCircle(c, r, line);
+    for (final d in [const Offset(1, 0), const Offset(-1, 0), const Offset(0, 1), const Offset(0, -1)]) {
+      canvas.drawLine(c + d * (r - 4), c + d * (r + 4), line);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant ScenePainter old) => true;
+}

@@ -56,8 +56,10 @@ class TerrainRenderer {
   /// Images of chunks are dropped (least recently used first) above this.
   final int imageBudgetBytes;
 
-  /// Above this pixel ratio chunks are drawn as pictures (sharp when close).
-  static const double pictureAbove = 1.0;
+  /// Above this pixel ratio chunks are drawn as pictures (sharp when close,
+  /// where only a few chunks are on the screen). Below it every chunk is one
+  /// image: a frame costs one textured quad per chunk.
+  static const double pictureAbove = 2.0;
 
   TerrainRenderer({
     this.buildBudget = const Duration(milliseconds: 7),
@@ -73,10 +75,11 @@ class TerrainRenderer {
   bool get hasPending => stats.chunksPending > 0;
 
   /// The resolution an image needs for [pixelScale] screen pixels per base
-  /// pixel: the next step up in steps of the square root of two.
+  /// pixel: the next step up in steps of the square root of two (at most
+  /// [pictureAbove]).
   static double imageScaleFor(double pixelScale) {
     final steps = (math.log(pixelScale) / math.ln2 * 2).ceil();
-    return math.pow(2, steps / 2).toDouble().clamp(1 / 16, 1.0);
+    return math.pow(2, steps / 2).toDouble().clamp(1 / 16, pictureAbove);
   }
 
   /// The chunks that may be visible for [camera], back to front.

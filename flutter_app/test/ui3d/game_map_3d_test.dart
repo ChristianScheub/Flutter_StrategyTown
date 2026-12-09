@@ -8,6 +8,16 @@ import 'package:flutter_city_frontend/widgets/game_map.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_core/game_core.dart';
 
+import 'fake_map.dart';
+
+/// The map's clock never stops (water, selection), so pumpAndSettle would
+/// wait forever: pump a second of frames instead.
+Future<void> settle(WidgetTester tester) async {
+  for (var i = 0; i < 12; i++) {
+    await tester.pump(const Duration(milliseconds: 100));
+  }
+}
+
 void main() {
   final map = TileMap(seed: 42);
 
@@ -50,7 +60,7 @@ void main() {
     )));
     controller.setZoom!(0.5);
     controller.jumpToPosition!(const Position(x: 20, y: -5));
-    await tester.pumpAndSettle();
+    await settle(tester);
     final cam = tester.state<GameMap3DState>(find.byType(GameMap3D)).camera;
     expect(cam.zoom, closeTo(0.5 * IsoCamera.fromFlatZoom, 1e-9));
     expect(cam.centerTile, (20, -5));
@@ -70,11 +80,47 @@ void main() {
     final state = tester.state<GameMap3DState>(find.byType(GameMap3D));
     final before = (state.camera.centerX, state.camera.centerY);
     await tester.drag(find.byType(GameMap3D), const Offset(-200, 0));
-    await tester.pumpAndSettle();
+    await settle(tester);
     expect((state.camera.centerX, state.camera.centerY), isNot(before));
 
     await tester.pumpWidget(build(const Position(x: 9, y: 9)));
-    await tester.pumpAndSettle();
+    await settle(tester);
     expect(state.camera.centerTile, (9, 9));
+  });
+
+  testWidgets('a tap on my unit selects it, on two of my things asks', (tester) async {
+    final units = <String>[];
+    final buildings = <String>[];
+    final tiles = <Position>[];
+    final me = TestUnit(id: 'u1', position: const Position(x: 2, y: 2), ownerID: 'me');
+    final farm = Farm(id: 'f1', position: const Position(x: 5, y: 2), foodPerTurn: 1, ownerID: 'me');
+    final settlerOnFarm = TestUnit(id: 'u2', position: const Position(x: 5, y: 2), ownerID: 'me');
+    await tester.pumpWidget(host(GameMap3D(
+      map: map,
+      units: [me, settlerOnFarm],
+      buildings: [farm],
+      cameraPosition: const Position(x: 3, y: 2),
+      onTileTap: tiles.add,
+      onUnitTap: units.add,
+      onBuildingTap: buildings.add,
+    )));
+    await tester.pump();
+    final state = tester.state<GameMap3DState>(find.byType(GameMap3D));
+    final origin = tester.getTopLeft(find.byType(GameMap3D));
+    final cam = state.camera;
+    final h = TerrainField(map.getTileAt).standHeight(2, 2);
+    final unitPoint = cam.worldToScreen(2.5, 2.5, h) + const Offset(0, -10);
+    await tester.tapAt(origin + unitPoint);
+    await tester.pump();
+    expect(units, ['u1']);
+
+    final farmPoint = cam.worldToScreen(5.5, 2.5, TerrainField(map.getTileAt).standHeight(5, 2)) + const Offset(-14, -30);
+    await tester.tapAt(origin + farmPoint);
+    await settle(tester);
+    expect(find.text('Auswahl'), findsOneWidget);
+    await tester.tap(find.text('Kachel auswählen'));
+    await settle(tester);
+    expect(tiles, [const Position(x: 5, y: 2)]);
+    expect(buildings, isEmpty);
   });
 }

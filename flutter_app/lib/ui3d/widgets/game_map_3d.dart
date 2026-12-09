@@ -11,6 +11,11 @@ import '../../widgets/game_map.dart' show GameMap, GameMapController;
 import '../../widgets/mini_map.dart';
 import '../camera/iso_camera.dart';
 import '../input/picking.dart';
+import '../input/tap_resolver.dart';
+import '../render/ambient_clock.dart';
+import '../render/models.dart';
+import '../render/scene.dart';
+import '../render/scene_painter.dart';
 import '../render/terrain_field.dart';
 import '../render/terrain_layer_painter.dart';
 import '../render/terrain_renderer.dart';
@@ -95,10 +100,14 @@ class GameMap3D extends StatefulWidget {
   State<GameMap3D> createState() => GameMap3DState();
 }
 
-class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
+class GameMap3DState extends State<GameMap3D> with SingleTickerProviderStateMixin {
   late IsoCamera _camera;
   final TerrainRenderer _terrain = TerrainRenderer();
   final RepaintTick _tick = RepaintTick();
+  final ModelPainter _models = ModelPainter();
+
+  /// Drives everything that moves (water, selection, aircraft).
+  final AmbientClock _clock = AmbientClock();
 
   /// Flight of the camera to a new place.
   late final AnimationController _flight;
@@ -119,6 +128,32 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
     _flight = AnimationController(vsync: this, duration: const Duration(milliseconds: 450))
       ..addListener(_onFlight);
     _attach(widget.controller);
+    if (_stats) SchedulerBinding.instance.addTimingsCallback(_onTimings);
+  }
+
+  /// `--dart-define=UI3D_STATS=true` prints frame times to the console.
+  static const bool _stats = bool.fromEnvironment('UI3D_STATS');
+  final List<FrameTiming> _timings = [];
+  DateTime _lastStats = DateTime.now();
+
+  void _onTimings(List<FrameTiming> timings) {
+    _timings.addAll(timings);
+    final now = DateTime.now();
+    if (now.difference(_lastStats).inSeconds < 3 || _timings.isEmpty) return;
+    _lastStats = now;
+    double ms(Duration d) => d.inMicroseconds / 1000;
+    String line(String name, List<double> v) {
+      v.sort();
+      final avg = v.reduce((a, b) => a + b) / v.length;
+      return '$name avg ${avg.toStringAsFixed(1)} p95 ${v[(v.length * 0.95).floor().clamp(0, v.length - 1)].toStringAsFixed(1)} ms';
+    }
+
+    final t = _terrain.stats;
+    debugPrint('ui3d ${_timings.length} frames | ${line('build', [for (final f in _timings) ms(f.buildDuration)])}'
+        ' | ${line('raster', [for (final f in _timings) ms(f.rasterDuration)])}'
+        ' | ${line('total', [for (final f in _timings) ms(f.totalSpan)])}'
+        ' | chunks ${t.chunksVisible} visible, ${t.cachedChunks} cached, images ${(t.imageBytes / 1048576).toStringAsFixed(0)} MB');
+    _timings.clear();
   }
 
   @override
@@ -137,7 +172,10 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
 
   @override
   void dispose() {
+    if (_stats) SchedulerBinding.instance.removeTimingsCallback(_onTimings);
     _flight.dispose();
+    _clock.dispose();
+    _models.dispose();
     _terrain.dispose();
     _tick.dispose();
     super.dispose();
@@ -214,14 +252,107 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
     }
   }
 
+  List<SceneObject> _scene = const [];
+
+  TapResolver get _resolver => TapResolver(
+        units: widget.units,
+        buildings: widget.buildings,
+        enemyUnits: widget.enemyUnits ?? const [],
+        enemyBuildings: widget.enemyBuildings ?? const [],
+        selectedUnitId: widget.selectedUnitId,
+        validMoves: widget.validMovePositions,
+      );
+
+  /// What a tap at [screen] (local pixels) asks for.
+  MapTap tapAt(Offset screen) {
+    final base = _camera.screenToBase(screen);
+    final object = SceneLayout.hit(_scene, base);
+    final tile = TilePicker.pick(base, TerrainField(_tileAt));
+    return _resolver.resolve(object: object, tile: tile);
+  }
+
   void _onTapUp(TapUpDetails d) {
+    final MapTap tap;
     try {
-      final base = _camera.screenToBase(d.localPosition);
-      final tile = TilePicker.pick(base, TerrainField(_tileAt));
-      widget.onTileTap(tile);
+      tap = tapAt(d.localPosition);
     } catch (e, s) {
       _fail(e, s);
+      return;
     }
+    switch (tap) {
+      case TapTile(:final position):
+        widget.onTileTap(position);
+      case TapUnit(:final id):
+        widget.onUnitTap(id);
+      case TapBuilding(:final id):
+        widget.onBuildingTap(id);
+      case ChooseAt(:final position):
+        _choose(position);
+    }
+  }
+
+  /// Several of my things on one tile: the same choice the 2D map offers.
+  void _choose(Position position) {
+    final buildings = widget.buildings.where((b) => b.position == position).toList();
+    final units = widget.units.where((u) => u.position == position).toList();
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Auswahl'),
+        content: SizedBox(
+          width: double.minPositive,
+          child: ListView(
+            shrinkWrap: true,
+            children: [
+              for (final b in buildings)
+                ListTile(
+                  leading: const Icon(Icons.home_work),
+                  title: Text(b.name),
+                  subtitle: const Text('Gebäude'),
+                  onTap: () {
+                    Navigator.of(context).pop();
+                    widget.onBuildingTap(b.id);
+                  },
+                ),
+              for (final u in units)
+                ListTile(
+                  leading: const Icon(Icons.person),
+                  title: Text(u.name),
+                  subtitle: const Text('Einheit'),
+                  onTap: () {
+                    Navigator.of(context).pop();
+                    widget.onUnitTap(u.id);
+                  },
+                ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () {
+              Navigator.of(context).pop();
+              widget.onTileTap(position);
+            },
+            child: const Text('Kachel auswählen'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Opponent tiles the selected unit can attack (as the 2D map marks them).
+  Set<Position> _targets() {
+    final id = widget.selectedUnitId;
+    if (id == null) return const {};
+    final unit = widget.units.where((u) => u.id == id).firstOrNull;
+    if (unit is! CombatCapable) return const {};
+    final attacker = unit as CombatCapable;
+    return {
+      for (final u in widget.enemyUnits ?? const <Unit>[])
+        if (attacker.canAttackAt(u.position)) u.position,
+      for (final b in widget.enemyBuildings ?? const <Building>[])
+        if (attacker.canAttackAt(b.position)) b.position,
+    };
   }
 
   void _zoomBy(double factor) {
@@ -244,6 +375,28 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
       _camera.viewport = size;
       final dpr = MediaQuery.maybeDevicePixelRatioOf(context) ?? 1.0;
       final explored = widget.explored;
+      final field = TerrainField(_tileAt);
+      _scene = SceneLayout.build(
+        field: field,
+        units: widget.units,
+        buildings: widget.buildings,
+        enemyUnits: widget.enemyUnits ?? const [],
+        enemyBuildings: widget.enemyBuildings ?? const [],
+        mines: widget.mines,
+        camera: _camera,
+      );
+      final targets = _targets();
+      // Tick only while something on the screen moves.
+      _clock.running = TickerMode.valuesOf(context).enabled &&
+          (widget.selectedTilePosition != null ||
+              widget.selectedUnitId != null ||
+              widget.selectedBuildingId != null ||
+              targets.isNotEmpty ||
+              _scene.any((o) => o.kind == SceneKind.mine || o.isAir));
+      final enemies = [
+        for (final u in widget.enemyUnits ?? const <Unit>[]) u.ownerID,
+        for (final b in widget.enemyBuildings ?? const <Building>[]) b.ownerID,
+      ];
       return Listener(
         onPointerSignal: _onPointerSignal,
         child: GestureDetector(
@@ -265,6 +418,28 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
                       mapVersion: widget.map,
                       seenVersion: _seenVersion,
                       tick: _tick,
+                      onError: _fail,
+                    ),
+                  ),
+                ),
+              ),
+              Positioned.fill(
+                child: RepaintBoundary(
+                  child: CustomPaint(
+                    painter: ScenePainter(
+                      camera: _camera.copy(),
+                      scene: _scene,
+                      field: field,
+                      overlay: SceneOverlay(
+                        selectedTile: widget.selectedTilePosition,
+                        moves: widget.validMovePositions,
+                        selectedUnitId: widget.selectedUnitId,
+                        selectedBuildingId: widget.selectedBuildingId,
+                        targets: targets,
+                      ),
+                      colors: OwnerColors.of(enemies),
+                      models: _models,
+                      clock: _clock,
                       onError: _fail,
                     ),
                   ),
