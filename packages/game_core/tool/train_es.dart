@@ -50,7 +50,7 @@ Future<void> main(List<String> args) async {
     ];
     await evaluate(
         Mlp(layers, params.cast<double>()), int.parse(opt('games', '20')), evalOpponents, mixEval, turns, workers,
-        perGame: args.contains('--per-game'), hardAdvanced: args.contains('--hard-advanced'), seedOffset: int.parse(opt('eval-seed-offset', '0')));
+        perGame: args.contains('--per-game'), hardAdvanced: !args.contains('--hard-old'), seedOffset: int.parse(opt('eval-seed-offset', '0')));
     exit(0);
   }
 
@@ -139,7 +139,7 @@ Future<void> main(List<String> args) async {
       ? null
       : ((jsonDecode(File(anchorFile).readAsStringSync()) as Map)['params'] as List).cast<double>();
   // Which logic the network's seat plays on: 'old' (plain Medium logic) or 'advanced' (the improved logic).
-  final hardAdvancedTrain = opt('hard-base', 'old') == 'advanced';
+  final hardAdvancedTrain = opt('hard-base', 'advanced') == 'advanced';
   // Fresh games for the periodic evaluation (seed offset) and the margin a new best must beat the old best by.
   final evalSeedOffset = int.parse(opt('eval-seed-offset', '0'));
   final bestMargin = double.parse(opt('best-margin', '0'));
@@ -349,7 +349,7 @@ double _gauss(Random r) {
 /// The mean fitness of each candidate over [games], many games at once.
 Future<List<double>> _evaluateAll(
     List<List<double>> candidates, List<_Game> games, int turns, List<int> layers, int workers,
-    {bool hardAdvanced = false, double undecidedWeight = 0.8}) async {
+    {bool hardAdvanced = true, double undecidedWeight = 0.8}) async {
   final results = List<double>.filled(candidates.length, 0);
   final jobs = <(int, _Game)>[
     for (var i = 0; i < candidates.length; i++)
@@ -384,7 +384,7 @@ Future<List<double>> _evaluateAll(
 /// did: overall and by number of players. Won means it was the last one standing.
 Future<double> evaluate(
     Mlp net, int games, List<Opponent> levels, List<int> mix, int turns, int workers,
-    {bool perGame = false, bool hardAdvanced = false, int seedOffset = 0, List<EpisodeResult>? collect}) async {
+    {bool perGame = false, bool hardAdvanced = true, int seedOffset = 0, List<EpisodeResult>? collect}) async {
   // seedOffset 0 is the fixed evaluation set; another offset gives fresh games (to check that a result was no chance).
   final rng = Random(77001 + seedOffset);
   final list = [for (var g = 0; g < games; g++) _sample(rng, levels, mix, 77000 + seedOffset + g)];

@@ -117,8 +117,8 @@ EpisodeResult playEpisode({
   int slot = 0,
   int maxTurns = 500,
   StartDistance distance = StartDistance.near,
-  // Test: the network's seat plays the improved logic (advanced) instead of the plain Medium logic.
-  bool hardAdvanced = false,
+  // Which logic the network's seat plays: the improved one (advanced, as Hard does) or the old plain Medium logic.
+  bool hardAdvanced = true,
   // Weight of the standing in the score of an undecided game (a win pays 1 to 1.2).
   double undecidedWeight = 0.8,
 }) {

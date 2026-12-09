@@ -47,10 +47,10 @@ enum AiDifficulty {
   AiProfile get profile => switch (this) {
         AiDifficulty.veryEasy => AiProfile.balanced,
         AiDifficulty.easy => AiProfile.balanced.copyWith(researches: true, diplomacy: DiplomacyLevel.full),
-        // Medium's logic (doctrines, upgrades, defence) without its head start; the
+        // The improved Medium logic (as in Medium (enhanced)) without the head start; the
         // network moves the dials on top of the doctrine.
         AiDifficulty.hard => AiProfile.balanced.copyWith(
-            researches: true, diplomacy: DiplomacyLevel.smart, doctrines: true, neural: true),
+            researches: true, diplomacy: DiplomacyLevel.smart, doctrines: true, advanced: true, neural: true),
         AiDifficulty.medium => AiProfile.balanced
             .copyWith(researches: true, handicap: mediumHandicap, diplomacy: DiplomacyLevel.smart, doctrines: true),
         AiDifficulty.mediumEnhanced => AiDifficulty.medium.profile.copyWith(advanced: true),
