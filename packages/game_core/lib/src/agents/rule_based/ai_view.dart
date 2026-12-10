@@ -186,13 +186,21 @@ class AiView {
   }
 
   late final List<Unit> myUnits =
-      _part(state.units, 'mine\n$me', (Unit u) => u.ownerID == me);
+      _part(state.units, _keyed(_mineKeys, 'mine', me), (Unit u) => u.ownerID == me);
   late final List<Building> myBuildings =
-      _part(state.buildings, 'mine\n$me', (Building b) => b.ownerID == me);
+      _part(state.buildings, _keyed(_mineKeys, 'mine', me), (Building b) => b.ownerID == me);
   late final List<Unit> enemyUnits =
       _part(state.units, _enemyKey, (Unit u) => _isOpponent(u.ownerID));
   late final List<Building> enemyBuildings =
       _part(state.buildings, _enemyKey, (Building b) => _isOpponent(b.ownerID));
+
+  /// The key of a part for [id] ('[prefix]\n[id]'), the same string each
+  /// time: a key made anew was hashed and compared letter by letter.
+  static String _keyed(Map<String, String> keys, String prefix, String id) =>
+      keys[id] ??= '$prefix\n$id';
+
+  static final Map<String, String> _mineKeys = {}, _workerKeys = {}, _ofKeys = {};
+  static final List<String> _kindKeys = [for (final k in BuildingType.values) 'kind\n${k.name}'];
 
   /// Whether [owner] is in [opponents], the answer for the last owner asked
   /// kept (lists hold the entries of one owner after another).
@@ -1005,9 +1013,9 @@ class AiView {
   /// Where to hit [owner] next: a city first, then a barracks, then any other
   /// building, then fighters. Nearest to [from] within each kind.
   Position? attackTargetOf(String owner, Position from) {
-    final buildings = _part(enemyBuildings, 'of\n$owner', (Building b) => b.ownerID == owner);
+    final buildings = _part(enemyBuildings, _keyed(_ofKeys, 'of', owner), (Building b) => b.ownerID == owner);
     for (final kind in [BuildingType.cityCenter, BuildingType.barracks]) {
-      final of = _part(buildings, 'kind\n${kind.name}', (Building b) => b.type == kind);
+      final of = _part(buildings, _kindKeys[kind.index], (Building b) => b.type == kind);
       if (of.isNotEmpty) return _nearest(of.map((b) => b.position), from);
     }
     if (buildings.isNotEmpty) return _nearest(buildings.map((b) => b.position), from);
@@ -1416,7 +1424,7 @@ class AiView {
 
   /// My units that do not fight, in list order.
   late final List<Unit> _myWorkers =
-      _part(state.units, 'workers\n$me', (Unit u) => u.ownerID == me && !u.isCombatUnit);
+      _part(state.units, _keyed(_workerKeys, 'workers', me), (Unit u) => u.ownerID == me && !u.isCombatUnit);
 
   final Map<int, List<Unit>> _threats = {};
 
