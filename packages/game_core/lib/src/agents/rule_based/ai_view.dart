@@ -1416,11 +1416,24 @@ class AiView {
     final all = radius <= _sight;
     final enemies = all ? enemyUnits : enemyArmy;
     final threats = <(int, Unit)>[];
+    // Enemies stand in heaps, one after another: the answers for the last
+    // tile asked are kept.
+    var lastX = 0, lastY = 0, lastDist = -1;
+    var asked = false, lastNear = false;
     for (var i = 0; i < enemies.length; i++) {
       final e = enemies[i];
       if (all && !e.isCombatUnit) continue;
-      if (near.anyWithin(e.position, radius)) {
-        threats.add((_distToNearestOwn(e.position), e));
+      final p = e.position;
+      if (!asked || p.x != lastX || p.y != lastY) {
+        asked = true;
+        lastX = p.x;
+        lastY = p.y;
+        lastNear = near.anyWithin(p, radius);
+        lastDist = -1;
+      }
+      if (lastNear) {
+        if (lastDist < 0) lastDist = _distToNearestOwn(p);
+        threats.add((lastDist, e));
       }
     }
     threats.sort((a, b) => a.$1.compareTo(b.$1));
