@@ -67,6 +67,7 @@ field, chunks, renderer, painters), `ui3d/input/` (picking, tap rules),
 | 15 | Phone panel at full width with the turn buttons above it, readable header, calm fog, meadows, faint tile grid, round shadows | `ui-3d-m15` | merged (#54) |
 | 16 | Build preview on the map, drawn models in combat and pick list, fewer chunk images while zooming out | `ui-3d-m16` | merged (#55) |
 | 17 | Units hop as they walk with dust where they set off and land, mountain peaks with snow, dark band behind the resource row | `ui-3d-m17` | done, PR #56 |
+| 18 | Fixes: attack targets marked again, used up quarries and fields keep their look; a paved square under cities | `ui-3d-m18` | done, PR open |
 
 The pull requests are stacked: each milestone branch starts from the previous
 one, so a later PR also lists the earlier commits until those are merged.
@@ -331,6 +332,22 @@ the same run (frame times within the noise).
     over bright ground; it lets taps through.
   - A screen vignette was tried and dropped: a full-window gradient added
     5 to 7 ms of raster per frame in the software-GPU benchmark.
+
+- Milestone 18 (two fixes reported from a phone):
+  - Attack targets were never marked on the 3D map: it asked whether the
+    selected unit implements `CombatCapable`, which no unit does any more
+    (the same dead check is in the 2D map, which stays untouched). The
+    screen now passes the tiles `CombatRules.canAttack` allows, the same
+    list the combat card shows, as `GameMap3D.attackTargets`. A target tile
+    gets a red outline on the ground and one white marker with a red
+    cross-hair above its tallest model, readable over red units and in
+    stacks.
+  - A used up quarry, iron pit or field looked like plain grass. The rules
+    keep the resource type on the tile with an amount of 0 (and a mine can
+    still be built on such stone), so the map now draws an empty pit with a
+    marker stake, or a ploughed field, and the tile card says a mine or
+    farm can still be built.
+  - The city stands on a paved square.
 
 ## Questions for the coordinator
 
