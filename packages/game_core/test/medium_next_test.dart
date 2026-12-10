@@ -393,7 +393,7 @@ void main() {
       );
     }
 
-    expect(without('holdLead', () => peace(AiDifficulty.mediumEnhanced)), (true, true));
+    expect(without('holdLead', () => without('lastFoe', () => peace(AiDifficulty.mediumEnhanced))), (true, true));
     expect(peace(AiDifficulty.mediumEnhanced), (false, false));
   });
 
@@ -975,7 +975,7 @@ void main() {
     expect(without('expandMax', () => planOf(s, AiDifficulty.mediumEnhanced)).citiesTarget, lessThanOrEqualTo(16));
   });
 
-  test('the next logic makes no peace with its last rival in an even war', () {
+  test('the improved Medium makes no peace with its last rival in an even war', () {
     // Two players left, even armies, at war for 100 rounds; the rival asks for peace.
     final base = world(turn: 200, units: [
       for (var i = 0; i < 12; i++) unit(UnitType.soldierTroop, -6 + i % 6, -8 + i ~/ 6),
@@ -996,15 +996,14 @@ void main() {
       );
     }
 
-    expect(peace(AiDifficulty.mediumEnhanced), (true, true));
-    expect(without('lastFoe', () => peace(AiDifficulty.mediumNext)), (true, true));
-    expect(peace(AiDifficulty.mediumNext), (false, false));
+    expect(peace(AiDifficulty.medium), (true, true));
+    expect(without('lastFoe', () => peace(AiDifficulty.mediumEnhanced)), (true, true));
+    expect(peace(AiDifficulty.mediumEnhanced), (false, false));
   });
 
-  test('the next logic wants more than thirty cities late in a long game', () {
+  test('the improved Medium wants more than thirty cities late in a long game', () {
     final s = world(turn: 800);
-    expect(planOf(s, AiDifficulty.mediumEnhanced).citiesTarget, 30);
-    expect(without('expandAll', () => planOf(s, AiDifficulty.mediumNext)).citiesTarget, 30);
-    expect(planOf(s, AiDifficulty.mediumNext).citiesTarget, greaterThan(30));
+    expect(without('expandAll', () => planOf(s, AiDifficulty.mediumEnhanced)).citiesTarget, 30);
+    expect(planOf(s, AiDifficulty.mediumEnhanced).citiesTarget, greaterThan(30));
   });
 }

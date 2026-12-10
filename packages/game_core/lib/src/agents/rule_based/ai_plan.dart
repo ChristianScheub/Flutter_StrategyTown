@@ -39,7 +39,7 @@ class AiPlan {
   /// Cities the improved logic wants at most ('expandMax').
   static const expandMaxCities = 30;
 
-  /// Cities the next logic wants at most ('expandAll'): late in a long game
+  /// Cities the improved logic wants at most ('expandAll'): late in a long game
   /// the two Medium rivals hold about thirty cities each, and the free land
   /// still left decides who is ahead.
   static const expandAllCities = 50;
@@ -161,7 +161,7 @@ class AiPlan {
     // Improved logic ('expandMax'): while free land is left, a long game is decided
     // by land; the cap of sixteen cities left it to the rival.
     final maxCities = profile.advanced && AiExperiment.on('expandMax');
-    final allCities = profile.next && AiExperiment.on('expandAll');
+    final allCities = profile.advanced && AiExperiment.on('expandAll');
     final citiesTarget = ((2 + turn ~/ (moreCities ? 16 : 20)) * k.citiesFactor)
         .round()
         .clamp(2, maxCities ? (allCities ? expandAllCities : expandMaxCities) : moreCities ? 16 : 10);

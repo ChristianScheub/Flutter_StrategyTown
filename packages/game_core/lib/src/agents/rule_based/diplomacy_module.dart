@@ -153,13 +153,13 @@ class DiplomacyModule {
 
   double get _landHold => landHoldRatio;
 
-  /// Next logic ('lastFoe'): against the last rival in the game a peace never
+  /// Improved logic ('lastFoe'): against the last rival in the game a peace never
   /// ends anything. Both sides only grow their towers in it, and the war
   /// starts again thirty rounds later against higher walls. So against the
   /// last rival a peace is offered only when losing, and accepted only when
   /// clearly weaker ([lastFoePeaceRatio]).
   bool _lastFoe(String other) {
-    if (!profile.next || !AiExperiment.on('lastFoe')) return false;
+    if (!profile.advanced || !AiExperiment.on('lastFoe')) return false;
     final outsiders = _outsiders();
     return outsiders.length == 1 && outsiders.first == other;
   }
