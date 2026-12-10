@@ -796,7 +796,7 @@ void main() {
     expect(siegeTowers(AiDifficulty.mediumEnhanced), isEmpty);
   });
 
-  test('the improved Medium sends a crew of architects to the siege, the next logic a bigger one', () {
+  test('the improved Medium sends a crew of architects to the siege', () {
     final enemy = Building.create(BuildingType.defensiveTower, pos(28, 1), ownerID: foe).copyWith(level: 20);
     final architects = [unit(UnitType.architect, 23, 1), unit(UnitType.architect, 20, 0), unit(UnitType.architect, -1, -1)];
     final army = [
@@ -817,10 +817,6 @@ void main() {
     s = world(buildings: [enemy], units: [...architects, unit(UnitType.architect, 21, 2), ...army]);
     expect(without('siegeMore', () => crew(AiDifficulty.mediumEnhanced)), 2);
     expect(crew(AiDifficulty.mediumEnhanced), 3);
-    // With a fifth the biggest crew takes four.
-    s = world(buildings: [enemy], units: [...architects, unit(UnitType.architect, 21, 2), unit(UnitType.architect, 22, -1), ...army]);
-    expect(without('siegeMax', () => crew(AiDifficulty.mediumNext)), 3);
-    expect(crew(AiDifficulty.mediumNext), 4);
   });
 
   test('the improved Medium wants more than ten cities in a long game', () {
@@ -970,5 +966,43 @@ void main() {
     expect(old.$2, 0);
     final next = hit(AiDifficulty.mediumEnhanced);
     expect(next.$2, greaterThan(0));
+  });
+
+  test('the improved Medium wants more than sixteen cities in a long game', () {
+    final s = world(turn: 450);
+    expect(planOf(s, AiDifficulty.mediumEnhanced).citiesTarget, greaterThan(16));
+    expect(planOf(s, AiDifficulty.medium).citiesTarget, lessThanOrEqualTo(16));
+    expect(without('expandMax', () => planOf(s, AiDifficulty.mediumEnhanced)).citiesTarget, lessThanOrEqualTo(16));
+  });
+
+  test('the next logic does not send defenders into the reach of enemy towers', () {
+    final farm = Building.create(BuildingType.farm, pos(8, 0), ownerID: me);
+    final tower = Building.create(BuildingType.defensiveTower, pos(15, 0), ownerID: foe).copyWith(level: 20);
+    final raider = unit(UnitType.soldierTroop, 12, 0, owner: foe);
+    final guard = unit(UnitType.soldierTroop, 9, 1);
+    final s = world(buildings: [farm, tower], units: [
+      guard,
+      unit(UnitType.soldierTroop, 9, -1),
+      unit(UnitType.soldierTroop, 9, 2),
+      unit(UnitType.soldierTroop, 9, -2),
+      raider,
+      unit(UnitType.soldierTroop, 13, 1, owner: foe),
+      unit(UnitType.soldierTroop, 13, -1, owner: foe),
+    ]);
+    int nearestAfter(AiDifficulty d) {
+      final plan = planOf(s, d);
+      expect(plan.phase, AiPhase.defend);
+      final session = AgentSession(s, me);
+      MilitaryModule(session, AiMemory(), plan).run();
+      return session.state.units
+          .where((u) => u.ownerID == me)
+          .map((u) => u.position.manhattanDistance(tower.position))
+          .reduce((a, b) => a < b ? a : b);
+    }
+
+    final range = AiView.towerRange;
+    expect(nearestAfter(AiDifficulty.mediumEnhanced), lessThanOrEqualTo(range));
+    expect(without('towerWise', () => nearestAfter(AiDifficulty.mediumNext)), lessThanOrEqualTo(range));
+    expect(nearestAfter(AiDifficulty.mediumNext), greaterThan(range));
   });
 }

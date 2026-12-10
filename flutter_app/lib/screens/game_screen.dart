@@ -6,8 +6,13 @@ import '../widgets/mini_map.dart';
 import '../widgets/new_game_dialog.dart';
 import '../widgets/unified_action_panel.dart';
 import '../widgets/game_map.dart';
+import '../ui3d/hud/action_panel_3d.dart';
+import '../ui3d/hud/difficulty_3d.dart';
+import '../ui3d/hud/diplomacy_3d.dart';
 import '../ui3d/hud/game_hud_3d.dart';
+import '../ui3d/hud/game_over_3d.dart';
 import '../ui3d/hud/hud_style.dart';
+import '../ui3d/hud/save_load_3d.dart';
 import '../ui3d/hud/tech_tree_3d.dart';
 import '../ui3d/widgets/flat_map_view.dart';
 import '../ui3d/widgets/game_map_3d.dart';
@@ -166,6 +171,16 @@ class _GameScreenState extends ConsumerState<GameScreen> {
     }
   }
 
+  // The diplomacy screen
+  void _showDiplomacy() {
+    if (_map3d) {
+      Diplomacy3D.show(context);
+      return;
+    }
+    Navigator.of(context).push(MaterialPageRoute(
+        fullscreenDialog: true, builder: (_) => const DiplomacyScreen()));
+  }
+
   // The research tree screen
   void _showResearchDialog() {
     if (_map3d) {
@@ -225,6 +240,16 @@ class _GameScreenState extends ConsumerState<GameScreen> {
   void _showDifficultyDialog() {
     final controller = ref.read(gameControllerProvider);
     final current = controller.aiDifficulty;
+    if (_map3d) {
+      Difficulty3D.show(context, current: current, onPick: (level) {
+        controller.setAiDifficulty(level.name);
+        SettingsService.saveAiDifficulty(level.name);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('AI difficulty: ${level.label}')),
+        );
+      });
+      return;
+    }
     showDialog(
       context: _dialogContext,
       builder: (dialogContext) => SimpleDialog(
@@ -272,6 +297,10 @@ class _GameScreenState extends ConsumerState<GameScreen> {
 
   // Show the save dialog
   void _showSaveDialog() {
+    if (_map3d) {
+      SaveLoad3D.show(context, saving: true);
+      return;
+    }
     showDialog(
       context: _dialogContext,
       builder: (context) => const SaveLoadDialog(isSaving: true),
@@ -280,6 +309,10 @@ class _GameScreenState extends ConsumerState<GameScreen> {
   
   // Show the load dialog
   void _showLoadDialog() {
+    if (_map3d) {
+      SaveLoad3D.show(context, saving: false);
+      return;
+    }
     showDialog(
       context: _dialogContext,
       builder: (context) => const SaveLoadDialog(isSaving: false),
@@ -326,6 +359,10 @@ class _GameScreenState extends ConsumerState<GameScreen> {
         : (winners.isNotEmpty
             ? '$winnerNames ${winners.length > 1 ? 'have' : 'has'} taken over. You have no city and no settler left.'
             : 'No human player is left in the game.');
+    if (_map3d) {
+      GameOver3D.show(_dialogContext, victory: humanWon, title: title, text: text, onNewGame: _newGame);
+      return;
+    }
     showDialog(
       context: _dialogContext,
       barrierDismissible: false,
@@ -374,14 +411,32 @@ class _GameScreenState extends ConsumerState<GameScreen> {
             selection: selection,
             map: _withMapMode(_gameMap(gameState, selection)),
             menu: _gameMenu(),
-            actions: _actionPanel(gameState, selection),
+            actions: ActionPanel3D(
+              gameState: gameState,
+              selection: selection,
+              details: _actionPanel(gameState, selection),
+              onFoundCity: () => controller.foundCity(),
+              onHarvest: () => controller.harvestResource(),
+              onBuild: (type) => controller.buildSelected(type),
+              onTrain: (type) => controller.trainUnitGeneric(type),
+              onUpgrade: () => controller.upgradeBuilding(),
+              onRepairWall: () => controller.repairWall(),
+              onLayMine: () => controller.layMine(),
+              onClose: controller.clearSelection,
+            ),
             onEndTurn: () => _endTurn(gameState),
             onJumpToFirstCity: controller.jumpToFirstCity,
             onJumpToEnemyHQ: enemyCity ? controller.jumpToEnemyHeadquarters : null,
             onJumpToSettler: controller.jumpToFirstSettler,
             onResearch: _showResearchDialog,
+            onDiplomacy: _showDiplomacy,
             onSwitchPlayer: _switchToNextPlayer,
             onClearSelection: controller.clearSelection,
+            onFocusUnit: (unit) {
+              controller.selectUnit(unit.id);
+              _gameMapController.jumpToPosition?.call(unit.position);
+            },
+            onLookAt: (p) => _gameMapController.jumpToPosition?.call(p),
           );
         }),
       ),
@@ -469,8 +524,7 @@ class _GameScreenState extends ConsumerState<GameScreen> {
             SettingsService.saveMap3d(_map3d);
             break;
           case 'diplomacy':
-            Navigator.of(context).push(MaterialPageRoute(
-                fullscreenDialog: true, builder: (_) => const DiplomacyScreen()));
+            _showDiplomacy();
             break;
         }
       },

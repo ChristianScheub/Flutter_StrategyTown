@@ -77,6 +77,15 @@ class _TechTree3DState extends ConsumerState<TechTree3D> {
   int? _era;
   String? _selected;
 
+  /// On a phone the tree opens a little zoomed out.
+  final _phoneView = TransformationController(Matrix4.diagonal3Values(0.85, 0.85, 1));
+
+  @override
+  void dispose() {
+    _phoneView.dispose();
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(gameStateProvider);
@@ -86,7 +95,8 @@ class _TechTree3DState extends ConsumerState<TechTree3D> {
     // Open the newest era that is unlocked.
     final era = _era ??= [3, 2, 1].firstWhere((e) => ResearchRules.eraUnlocked(state, me, e), orElse: () => 1);
     final techs = tree.technologies.where((t) => t.era == era).toList();
-    final layout = TechLayout.of(techs);
+    final compact = MediaQuery.sizeOf(context).width < 600;
+    final layout = TechLayout.of(techs, compact: compact);
     final selected = _selected == null ? null : tree.byId(_selected!);
     final wide = MediaQuery.sizeOf(context).width >= 900;
     final details = selected == null ? null : _details(selected, state, me, research, wide);
@@ -105,13 +115,13 @@ class _TechTree3DState extends ConsumerState<TechTree3D> {
                 decoration: HudStyle.box(color: const Color(0xF20D131B), radius: 16),
                 child: Column(
                   children: [
-                    _header(state, me, research, era),
+                    _header(state, me, research, era, compact),
                     const Divider(height: 1, color: HudStyle.rim),
                     Expanded(
                       child: Row(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          Expanded(child: _graph(techs, layout, state, me, research)),
+                          Expanded(child: _graph(techs, layout, state, me, research, compact)),
                           if (wide && details != null)
                             Container(
                               width: 340,
@@ -139,55 +149,74 @@ class _TechTree3DState extends ConsumerState<TechTree3D> {
 
   // Header -------------------------------------------------------------------
 
-  Widget _header(GameState state, String me, PlayerResearch research, int era) {
+  Widget _header(GameState state, String me, PlayerResearch research, int era, bool compact) {
     final tree = TechTree.standard;
     final hasLibrary = ResearchRules.hasLibrary(state, me);
     final unis = state.buildings.where((b) => b.ownerID == me && b.type == BuildingType.university).length;
     final busy = research.active.length;
+    final tabs = [
+      for (final e in const [1, 2, 3])
+        _eraTab(
+          e,
+          selected: e == era,
+          open: ResearchRules.eraUnlocked(state, me, e),
+          done: tree.technologies.where((t) => t.era == e && research.completed.contains(t.id)).length,
+          total: tree.technologies.where((t) => t.era == e).length,
+        ),
+    ];
+    final status = Text(
+      hasLibrary
+          ? 'Library built · universities: $unis ($busy researching)'
+          : 'No library: build one with an architect to research.',
+      style: TextStyle(color: hasLibrary ? HudStyle.muted : HudStyle.bad, fontSize: 12),
+    );
+    final close = HudButton(
+      icon: Icons.close,
+      tooltip: 'Close (Esc)',
+      size: HudStyle.touch,
+      onPressed: () => Navigator.of(context).maybePop(),
+    );
+    const title = Row(mainAxisSize: MainAxisSize.min, children: [
+      Icon(Icons.science, color: HudStyle.gold),
+      SizedBox(width: 8),
+      Text('Research', style: TextStyle(color: HudStyle.gold, fontSize: 20, fontWeight: FontWeight.w700)),
+    ]);
+    if (compact) {
+      // Title and close on one line, the eras as a strip to swipe.
+      return Padding(
+        padding: const EdgeInsets.fromLTRB(16, 8, 8, 10),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [title, const Spacer(), close]),
+          const SizedBox(height: 6),
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(children: [
+              for (final t in tabs) Padding(padding: const EdgeInsets.only(right: 6), child: t),
+            ]),
+          ),
+          const SizedBox(height: 8),
+          status,
+        ]),
+      );
+    }
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 10, 8, 10),
-      child: Wrap(
-        spacing: 10,
-        runSpacing: 8,
-        crossAxisAlignment: WrapCrossAlignment.center,
-        alignment: WrapAlignment.spaceBetween,
-        children: [
-          const Row(mainAxisSize: MainAxisSize.min, children: [
-            Icon(Icons.science, color: HudStyle.gold),
-            SizedBox(width: 8),
-            Text('Research', style: TextStyle(color: HudStyle.gold, fontSize: 20, fontWeight: FontWeight.w700)),
-          ]),
-          Wrap(
-            spacing: 6,
-            runSpacing: 6,
+      child: Row(children: [
+        title,
+        const SizedBox(width: 16),
+        Expanded(
+          child: Wrap(
+            spacing: 10,
+            runSpacing: 8,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              for (final e in const [1, 2, 3])
-                Padding(
-                  padding: EdgeInsets.zero,
-                  child: _eraTab(
-                    e,
-                    selected: e == era,
-                    open: ResearchRules.eraUnlocked(state, me, e),
-                    done: tree.technologies.where((t) => t.era == e && research.completed.contains(t.id)).length,
-                    total: tree.technologies.where((t) => t.era == e).length,
-                  ),
-                ),
+              Wrap(spacing: 6, runSpacing: 6, children: tabs),
+              status,
             ],
           ),
-          Text(
-            hasLibrary
-                ? 'Library built · universities: $unis ($busy researching)'
-                : 'No library: build one with an architect to research.',
-            style: TextStyle(color: hasLibrary ? HudStyle.muted : HudStyle.bad, fontSize: 12),
-          ),
-          HudButton(
-            icon: Icons.close,
-            tooltip: 'Close (Esc)',
-            size: 38,
-            onPressed: () => Navigator.of(context).maybePop(),
-          ),
-        ],
-      ),
+        ),
+        close,
+      ]),
     );
   }
 
@@ -200,7 +229,7 @@ class _TechTree3DState extends ConsumerState<TechTree3D> {
       }),
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 150),
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
         decoration: BoxDecoration(
           color: selected ? const Color(0x33E3C27E) : Colors.transparent,
           borderRadius: BorderRadius.circular(20),
@@ -224,8 +253,11 @@ class _TechTree3DState extends ConsumerState<TechTree3D> {
 
   // Graph --------------------------------------------------------------------
 
-  Widget _graph(List<Technology> techs, TechLayout layout, GameState state, String me, PlayerResearch research) {
+  Widget _graph(
+      List<Technology> techs, TechLayout layout, GameState state, String me, PlayerResearch research, bool compact) {
     return InteractiveViewer(
+      key: ValueKey('graph$compact'),
+      transformationController: compact ? _phoneView : null,
       constrained: false,
       minScale: 0.4,
       maxScale: 2.0,
@@ -251,20 +283,25 @@ class _TechTree3DState extends ConsumerState<TechTree3D> {
               Positioned(
                 left: 12,
                 top: row.top,
-                width: TechLayout.labelW - 16,
+                width: layout.label - (compact ? 12 : 16),
                 height: row.height,
-                child: Row(
-                  children: [
-                    Icon(TechTree3D.iconOf(row.branch), size: 16, color: HudStyle.muted),
-                    const SizedBox(width: 6),
-                    Expanded(
-                      child: Text(
-                        TechTree3D.branchNames[row.branch]!,
-                        style: const TextStyle(color: HudStyle.muted, fontWeight: FontWeight.w600, fontSize: 12),
+                child: compact
+                    ? Tooltip(
+                        message: TechTree3D.branchNames[row.branch]!,
+                        child: Icon(TechTree3D.iconOf(row.branch), size: 20, color: HudStyle.muted),
+                      )
+                    : Row(
+                        children: [
+                          Icon(TechTree3D.iconOf(row.branch), size: 16, color: HudStyle.muted),
+                          const SizedBox(width: 6),
+                          Expanded(
+                            child: Text(
+                              TechTree3D.branchNames[row.branch]!,
+                              style: const TextStyle(color: HudStyle.muted, fontWeight: FontWeight.w600, fontSize: 12),
+                            ),
+                          ),
+                        ],
                       ),
-                    ),
-                  ],
-                ),
               ),
             for (final t in techs)
               Positioned.fromRect(
@@ -515,13 +552,25 @@ class TechLayout {
   static const double labelW = 130;
   static const double branchGap = 28;
 
+  /// On a phone the branch column shows only its icon and the nodes are a
+  /// little narrower, so more of the tree fits the screen.
+  static const double compactLabelW = 44;
+  static const double compactNodeW = 172;
+  static const double compactGapX = 40;
+
   final Map<String, Rect> rects;
   final List<TechRow> rows;
   final Size size;
 
-  const TechLayout({required this.rects, required this.rows, required this.size});
+  /// Width of the branch column on the left.
+  final double label;
 
-  factory TechLayout.of(List<Technology> techs) {
+  const TechLayout({required this.rects, required this.rows, required this.size, this.label = labelW});
+
+  factory TechLayout.of(List<Technology> techs, {bool compact = false}) {
+    final labelW = compact ? compactLabelW : TechLayout.labelW;
+    final nodeW = compact ? compactNodeW : TechLayout.nodeW;
+    final gapX = compact ? compactGapX : TechLayout.gapX;
     final byId = {for (final t in techs) t.id: t};
     final tier = <String, int>{};
     int tierOf(Technology t) => tier.putIfAbsent(t.id, () {
@@ -558,7 +607,7 @@ class TechLayout {
       y += height + branchGap;
     }
     final maxTier = tier.values.fold(0, (a, b) => a > b ? a : b);
-    return TechLayout(rects: rects, rows: rows, size: Size(labelW + (maxTier + 1) * (nodeW + gapX), y));
+    return TechLayout(rects: rects, rows: rows, size: Size(labelW + (maxTier + 1) * (nodeW + gapX), y), label: labelW);
   }
 }
 

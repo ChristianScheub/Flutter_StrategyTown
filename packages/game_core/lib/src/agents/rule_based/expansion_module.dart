@@ -94,6 +94,11 @@ class ExpansionModule {
         for (final p in scan.ring(home.position, d)) {
           if ((p.x + p.y) % 2 != 0) continue; // sample every other tile
           if (!_siteOk(scan.tile(p), v)) continue;
+          // Two settlers on the way (next logic) do not go for the same land.
+          if (mem.settleTargets.entries.any((e) =>
+              e.key != unit.id && e.value.manhattanDistance(p) < minDistToOwnCity)) {
+            continue;
+          }
           scored.add((_score(p, unit, v, scan), p));
         }
       }

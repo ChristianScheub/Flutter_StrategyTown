@@ -1,0 +1,709 @@
+// ignore: deprecated_member_use
+import 'package:flutter/foundation.dart' show defaultTargetPlatform, TargetPlatform;
+// ignore: deprecated_member_use
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show HapticFeedback;
+import 'package:game_core/game_core.dart';
+
+import '../render/resource_look.dart';
+import 'hud_style.dart';
+import 'model_icon.dart';
+
+/// One thing the selection can do, worked out by asking the game's own rule
+/// on the current state (the rules return a new state and change nothing),
+/// so a button is enabled exactly when the game would accept it.
+class PanelAction {
+  final String id;
+  final String emoji;
+  final String label;
+  final Map<ResourceType, int> cost;
+
+  /// Whether it is something that is paid for (build, train, upgrade).
+  final bool paid;
+
+  /// Why it cannot be done now (null: it can).
+  final String? blocked;
+  final VoidCallback onPressed;
+
+  /// A drawn picture for the button (a model of what is built or trained);
+  /// the emoji is used when there is none.
+  final Widget? art;
+
+  const PanelAction({
+    required this.id,
+    required this.emoji,
+    required this.label,
+    required this.onPressed,
+    this.art,
+    this.cost = const {},
+    this.paid = false,
+    this.blocked,
+  });
+
+  bool get enabled => blocked == null;
+}
+
+/// What a selected unit or building can do in the 3D game: a header with
+/// portrait, health and actions left, and a row of large buttons (easy to
+/// hit with a finger), each with its cost and, when it cannot be done, the
+/// reason. Everything the classic panel shows besides (markets, research,
+/// building on water, details) is one tap away under "Details".
+class ActionPanel3D extends StatefulWidget {
+  final GameState gameState;
+  final ResolvedSelection selection;
+
+  /// The classic action panel, shown under "Details" and for selections this
+  /// panel does not cover (tiles, placing a building).
+  final Widget details;
+
+  final VoidCallback onFoundCity;
+  final VoidCallback onHarvest;
+  final void Function(BuildingType type) onBuild;
+  final void Function(UnitType type) onTrain;
+  final VoidCallback onUpgrade;
+  final VoidCallback onRepairWall;
+  final VoidCallback onLayMine;
+  final VoidCallback onClose;
+
+  const ActionPanel3D({
+    super.key,
+    required this.gameState,
+    required this.selection,
+    required this.details,
+    required this.onFoundCity,
+    required this.onHarvest,
+    required this.onBuild,
+    required this.onTrain,
+    required this.onUpgrade,
+    required this.onRepairWall,
+    required this.onLayMine,
+    required this.onClose,
+  });
+
+  /// Whether the screen is driven by fingers (phones and tablets), where
+  /// everything is made larger.
+  /// The kinds of units that can harvest what lies on [tile] (asked of the
+  /// units themselves, the same check the harvest rule makes).
+  static List<UnitType> harvesters(Tile tile) {
+    final type = tile.resourceType;
+    if (type == null || tile.resourceAmount <= 0) return const [];
+    return _harvesters.putIfAbsent((type, tile.type), () {
+      final found = <UnitType>[];
+      for (final u in UnitType.values) {
+        try {
+          final unit = UnitFactory.createUnit(u, tile.position, ownerID: '');
+          if (unit is HarvesterUnit && (unit as HarvesterUnit).canHarvest(type, tile)) found.add(u);
+        } catch (_) {
+          // A unit that cannot be made out of context harvests nothing here.
+        }
+      }
+      return found;
+    });
+  }
+
+  static final _harvesters = <(ResourceType, TileType), List<UnitType>>{};
+
+  static const tileNames = {
+    TileType.grass: 'Grassland',
+    TileType.water: 'Water',
+    TileType.mountain: 'Mountains',
+    TileType.forest: 'Forest',
+  };
+  static const tileEmoji = {TileType.grass: '🌿', TileType.water: '🌊', TileType.mountain: '⛰️', TileType.forest: '🌲'};
+
+  static bool touch(BuildContext context) {
+    final platform = defaultTargetPlatform;
+    return platform == TargetPlatform.iOS ||
+        platform == TargetPlatform.android ||
+        MediaQuery.sizeOf(context).shortestSide < 600;
+  }
+
+  /// The actions for [selection], in the order they are shown.
+  static List<PanelAction> actionsFor(GameState state, ResolvedSelection selection, ActionPanel3D cb) {
+    final me = state.currentPlayerId;
+    final unit = selection.selectedUnit;
+    if (unit != null) return unit.ownerID == me ? _unitActions(state, unit, cb) : const [];
+    final building = selection.selectedBuilding;
+    if (building != null && building.ownerID == me) return _buildingActions(state, building, cb);
+    return const [];
+  }
+
+  static String? _why(ActionError? e) => switch (e) {
+        null => null,
+        ActionError.notEnoughResources => 'Not enough resources',
+        ActionError.cannotAct => 'No actions left',
+        ActionError.cannotBuildHere => 'Not on this tile',
+        ActionError.needsCoast => 'Needs the coast',
+        ActionError.alreadyBuilt => 'Only one allowed',
+        ActionError.notResearched => 'Research needed',
+        ActionError.noSpawnTile => 'No free tile',
+        ActionError.nothingToRepair => 'Undamaged',
+        ActionError.nothingToHarvest => 'Nothing here',
+        ActionError.cannotHarvest => 'Cannot harvest this',
+        ActionError.occupied => 'Tile is taken',
+        ActionError.embarked => 'On board',
+        _ => 'Not possible',
+      };
+
+  static List<PanelAction> _unitActions(GameState real, Unit unit, ActionPanel3D cb) {
+    final me = real.currentPlayerId;
+    final out = <PanelAction>[];
+    // The rules stop at "no actions left" before they say what the unit
+    // could do at all: ask them with the unit rested, then mark what it
+    // cannot do this round.
+    final tired = !unit.canAct;
+    final state = tired
+        ? real.copyWith(units: [
+            for (final u in real.units)
+              if (u.id == unit.id) u.copyWith(actionsLeft: u.maxActions) else u
+          ])
+        : real;
+    String? why(ActionError? e) => e == null && tired ? _why(ActionError.cannotAct) : _why(e);
+    if (unit is SettlerCapable) {
+      final r = BuildRules.foundCity(state, me, unit.id);
+      out.add(PanelAction(
+          id: 'city',
+          emoji: '🏛️',
+          art: const ModelIcon.building(BuildingType.cityCenter, size: 34),
+          label: 'Found city',
+          blocked: why(r.error),
+          onPressed: cb.onFoundCity));
+    }
+    final tile = state.map.getTile(unit.position);
+    if (unit is HarvesterUnit && tile.resourceType != null && tile.resourceAmount > 0) {
+      final type = tile.resourceType!;
+      final r = HarvestRules.harvest(state, me, unit.id);
+      // What the harvest brings: the difference in the player's stock.
+      final gain =
+          r.ok ? r.state.getPlayerResources(me).getAmount(type) - state.getPlayerResources(me).getAmount(type) : 0;
+      if (r.ok || r.error != ActionError.cannotHarvest) {
+        out.add(PanelAction(
+          id: 'harvest',
+          emoji: Resource.resourceIcons[type] ?? '🧰',
+          art: ResourceIcon(type, size: 30),
+          label: r.ok ? 'Harvest +$gain' : 'Harvest',
+          blocked: why(r.error),
+          onPressed: cb.onHarvest,
+        ));
+      }
+    }
+    for (final type in BuildRules.unitBuildableTypes) {
+      final r = BuildRules.buildWithUnit(state, me, unit.id, type);
+      if (r.error == ActionError.wrongUnitType || r.error == ActionError.alreadyBuilt) continue;
+      if (r.error == ActionError.notResearched) continue;
+      final spec = BuildingSpecs.of(type);
+      out.add(PanelAction(
+        id: 'build:${type.name}',
+        emoji: spec.emoji,
+        art: ModelIcon.building(type, size: 34),
+        label: spec.name,
+        cost: ResearchRules.buildCost(state, me, type),
+        paid: true,
+        blocked: why(r.error),
+        onPressed: () => cb.onBuild(type),
+      ));
+    }
+    final mine = EngineeringRules.layMine(state, me, unit.id);
+    if (mine.ok || (mine.error != ActionError.wrongUnitType && mine.error != ActionError.unitNotFound)) {
+      out.add(PanelAction(
+          id: 'mine', emoji: '💥', label: 'Lay sea mine', blocked: why(mine.error), onPressed: cb.onLayMine));
+    }
+    return out;
+  }
+
+  static List<PanelAction> _buildingActions(GameState state, Building b, ActionPanel3D cb) {
+    final me = state.currentPlayerId;
+    final out = <PanelAction>[];
+    if (b is UnitTrainer) {
+      final trainer = b as UnitTrainer;
+      for (final type in trainer.trainableUnits) {
+        final r = TrainingRules.trainUnit(state, me, b.id, type);
+        if (r.error == ActionError.cannotTrain) continue;
+        final spec = UnitSpecs.of(type);
+        out.add(PanelAction(
+          id: 'train:${type.name}',
+          emoji: spec.emoji,
+          art: ModelIcon.unit(type, size: 34),
+          label: spec.name,
+          cost: ResearchRules.trainingCost(state, me, trainer, type),
+          paid: true,
+          blocked: _why(r.error),
+          onPressed: () => cb.onTrain(type),
+        ));
+      }
+    }
+    final up = BuildRules.upgradeBuilding(state, me, b.id);
+    if (up.ok || up.error == ActionError.notEnoughResources) {
+      out.add(PanelAction(
+        id: 'upgrade',
+        emoji: '⬆️',
+        art: const Icon(Icons.keyboard_double_arrow_up_rounded, color: HudStyle.gold, size: 30),
+        label: 'Upgrade to ${b.level + 1}',
+        cost: b.getUpgradeCost(),
+        paid: true,
+        blocked: _why(up.error),
+        onPressed: cb.onUpgrade,
+      ));
+    }
+    if (b is Wall) {
+      final r = BuildRules.repairWall(state, me, b.id);
+      out.add(PanelAction(
+          id: 'repair',
+          emoji: '🔧',
+          art: const Icon(Icons.construction_rounded, color: HudStyle.gold, size: 28),
+          label: 'Repair',
+          blocked: _why(r.error),
+          onPressed: cb.onRepairWall));
+    }
+    return out;
+  }
+
+  @override
+  State<ActionPanel3D> createState() => _ActionPanel3DState();
+}
+
+class _ActionPanel3DState extends State<ActionPanel3D> {
+  bool _details = false;
+  List<PanelAction>? _actions;
+
+  @override
+  void didUpdateWidget(ActionPanel3D old) {
+    super.didUpdateWidget(old);
+    if (!identical(old.gameState, widget.gameState) ||
+        old.selection.selectedUnitId != widget.selection.selectedUnitId ||
+        old.selection.selectedBuildingId != widget.selection.selectedBuildingId) {
+      _actions = null;
+    }
+  }
+
+  ResolvedSelection get _sel => widget.selection;
+
+  @override
+  Widget build(BuildContext context) {
+    final unit = _sel.selectedUnit;
+    final building = _sel.selectedBuilding;
+    if (unit == null && building == null) {
+      final tile = _sel.selectedTile;
+      final p = _sel.selectedTilePosition;
+      final enemy = p != null && widget.gameState.units.any((u) => u.position == p);
+      // A plain tile gets its own card; placing a building and units on
+      // the tile keep the classic panel, which says those best.
+      if (tile != null && _sel.buildingToBuild == null && !enemy) return _tileCard(tile, ActionPanel3D.touch(context));
+      return _classic();
+    }
+    final big = ActionPanel3D.touch(context);
+    final actions = _actions ??= ActionPanel3D.actionsFor(widget.gameState, _sel, widget);
+    return Container(
+      decoration: HudStyle.box(color: HudStyle.panelSolid),
+      padding: EdgeInsets.fromLTRB(12, 10, 6, big ? 12 : 10),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _header(unit, building, big),
+          if (actions.isNotEmpty) ...[
+            SizedBox(height: big ? 10 : 8),
+            SizedBox(
+              height: big ? 100 : 88,
+              // The row fades out at the right edge when there is more to swipe to.
+              child: ShaderMask(
+                shaderCallback: (r) => const LinearGradient(
+                  colors: [Color(0xFFFFFFFF), Color(0xFFFFFFFF), Color(0x00FFFFFF)],
+                  stops: [0, 0.93, 1],
+                ).createShader(r),
+                blendMode: BlendMode.dstIn,
+                child: ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  itemCount: actions.length,
+                  separatorBuilder: (_, __) => const SizedBox(width: 8),
+                  itemBuilder: (context, i) => _ActionTile(action: actions[i], big: big),
+                  padding: const EdgeInsets.only(right: 24),
+                ),
+              ),
+            ),
+          ],
+          if (_details) ...[
+            const SizedBox(height: 8),
+            Padding(padding: const EdgeInsets.only(right: 6), child: _classic()),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _classic() => Container(
+        clipBehavior: Clip.antiAlias,
+        foregroundDecoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(HudStyle.radius),
+          border: Border.all(color: HudStyle.rim),
+        ),
+        decoration: BoxDecoration(borderRadius: BorderRadius.circular(HudStyle.radius)),
+        child: Theme(data: _classicTheme(context), child: widget.details),
+      );
+
+  /// The classic panel inside the dark HUD: larger, rounder buttons.
+  ThemeData _classicTheme(BuildContext context) {
+    final base = Theme.of(context);
+    final big = ActionPanel3D.touch(context);
+    return base.copyWith(
+      elevatedButtonTheme: ElevatedButtonThemeData(
+        style: ElevatedButton.styleFrom(
+          minimumSize: Size(0, big ? 48 : 40),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+          backgroundColor: const Color(0xFF2A3546),
+          foregroundColor: HudStyle.text,
+          disabledBackgroundColor: const Color(0x22FFFFFF),
+          disabledForegroundColor: HudStyle.muted,
+          side: const BorderSide(color: HudStyle.rim),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+          textStyle: TextStyle(fontSize: big ? 14 : 13, fontWeight: FontWeight.w600),
+        ),
+      ),
+      iconButtonTheme: IconButtonThemeData(
+        style: IconButton.styleFrom(minimumSize: const Size(HudStyle.touch, HudStyle.touch)),
+      ),
+    );
+  }
+
+  Widget _tileCard(Tile tile, bool big) {
+    final type = tile.resourceType;
+    final amount = tile.resourceAmount;
+    final full = type == null ? 1 : ResourceLook.fullAmount(type, tile.type);
+    final share = type == null ? 0.0 : (amount / full).clamp(0.0, 1.0);
+    final who = ActionPanel3D.harvesters(tile);
+    final portrait = big ? 52.0 : 46.0;
+    final hint = type != null && amount > 0
+        ? who.isEmpty
+            ? 'Nobody can harvest this yet.'
+            : 'Bring a ${who.map((u) => UnitFactory.createUnit(u, tile.position, ownerID: '').spec.name).join(' or ')} to harvest it.'
+        : tile.type == TileType.forest
+            ? tile.canBuildOn
+                ? 'No wood to harvest here, but you can build.'
+                : 'No wood to harvest here.'
+            : tile.canBuildOn
+                ? 'Free land to build on.'
+                : tile.type == TileType.water
+                    ? 'Boats sail here.'
+                    : 'Nothing to harvest here.';
+    return Container(
+      key: const ValueKey('tileCard'),
+      decoration: HudStyle.box(color: HudStyle.panelSolid),
+      padding: EdgeInsets.fromLTRB(12, 10, 6, big ? 12 : 10),
+      child: Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
+        Container(
+          width: portrait,
+          height: portrait,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: const Color(0x22FFFFFF),
+            border: Border.all(color: HudStyle.rim, width: 2),
+          ),
+          child: type != null && amount > 0
+              ? ResourceIcon(type, size: portrait * 0.6)
+              : Icon(_terrainIcon(tile.type), color: const Color(0xFFB9C7A8), size: portrait * 0.52),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+            Text(
+              type != null && amount > 0
+                  ? '${ActionPanel3D.tileNames[tile.type]} · ${ResourceLook.name(type)}'
+                  : tile.type == TileType.forest
+                      ? 'Forest without wood'
+                      : ActionPanel3D.tileNames[tile.type]!,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(color: HudStyle.text, fontWeight: FontWeight.w700, fontSize: big ? 17 : 15.5),
+            ),
+            if (type != null && amount > 0) ...[
+              const SizedBox(height: 5),
+              Row(children: [
+                SizedBox(
+                  width: 110,
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(4),
+                    child: LinearProgressIndicator(
+                      value: share,
+                      minHeight: 7,
+                      backgroundColor: const Color(0x22FFFFFF),
+                      color: HudStyle.gold,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Text('$amount left', style: const TextStyle(color: HudStyle.muted, fontSize: 12.5)),
+              ]),
+            ],
+            const SizedBox(height: 4),
+            Text(hint, style: const TextStyle(color: HudStyle.muted, fontSize: 12.5)),
+          ]),
+        ),
+        IconButton(
+          tooltip: 'Close (Esc)',
+          icon: const Icon(Icons.close, color: HudStyle.text),
+          style: IconButton.styleFrom(minimumSize: const Size(HudStyle.touch, HudStyle.touch)),
+          onPressed: widget.onClose,
+        ),
+      ]),
+    );
+  }
+
+  Widget _header(Unit? unit, Building? building, bool big) {
+    final mine = (unit?.ownerID ?? building!.ownerID) == widget.gameState.currentPlayerId;
+    final emoji = unit?.emoji ?? building!.emoji;
+    final name = unit?.spec.name ?? building!.displayName;
+    final hp = unit?.currentHealth ?? building!.currentHealth;
+    final maxHp = unit?.maxHealth ?? building!.maxHealth;
+    final ring = mine ? HudStyle.own : HudStyle.bad;
+    final portrait = big ? 52.0 : 46.0;
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        Container(
+          width: portrait,
+          height: portrait,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            gradient: const RadialGradient(colors: [Color(0xFF324055), Color(0xFF1A2230)]),
+            border: Border.all(color: ring, width: 2.2),
+          ),
+          child: unit != null
+              ? ModelIcon.unit(unit.type, owner: mine ? HudStyle.own : HudStyle.bad, size: portrait * 0.82)
+              : building != null
+                  ? ModelIcon.building(building.type, owner: mine ? HudStyle.own : HudStyle.bad, size: portrait * 0.82)
+                  : Text(emoji, style: TextStyle(fontSize: portrait * 0.48)),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Row(children: [
+                Flexible(
+                  child: Text(
+                    building != null ? '$name · Level ${building.level}' : name,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(color: HudStyle.text, fontWeight: FontWeight.w700, fontSize: big ? 16 : 15),
+                  ),
+                ),
+                if (!mine) ...[
+                  const SizedBox(width: 6),
+                  const Text('Enemy', style: TextStyle(color: HudStyle.bad, fontSize: 12)),
+                ],
+              ]),
+              const SizedBox(height: 4),
+              Wrap(crossAxisAlignment: WrapCrossAlignment.center, spacing: 6, runSpacing: 4, children: [
+                SizedBox(width: big ? 110 : 96, child: _HealthBar(hp: hp, max: maxHp)),
+                Text('$hp/$maxHp', style: const TextStyle(color: HudStyle.muted, fontSize: 11.5)),
+                if (unit != null && mine) ...[
+                  _ActionPips(left: unit.actionsLeft, max: unit.maxActions),
+                ],
+              ]),
+              if (unit != null && unit.isCombatUnit) ...[
+                const SizedBox(height: 3),
+                Text('⚔ ${unit.attackValue}   🛡 ${unit.defenseValue}',
+                    style: const TextStyle(color: HudStyle.muted, fontSize: 12)),
+              ],
+            ],
+          ),
+        ),
+        if (mine)
+          TextButton(
+            onPressed: () => setState(() => _details = !_details),
+            style: TextButton.styleFrom(minimumSize: const Size(64, HudStyle.touch)),
+            child: Text(_details ? 'Less' : 'Details'),
+          ),
+        IconButton(
+          tooltip: 'Close (Esc)',
+          onPressed: widget.onClose,
+          icon: const Icon(Icons.close),
+          style: IconButton.styleFrom(minimumSize: const Size(HudStyle.touch, HudStyle.touch)),
+        ),
+      ],
+    );
+  }
+}
+
+class _HealthBar extends StatelessWidget {
+  final int hp, max;
+
+  const _HealthBar({required this.hp, required this.max});
+
+  @override
+  Widget build(BuildContext context) {
+    final f = max <= 0 ? 0.0 : (hp / max).clamp(0.0, 1.0);
+    final color = f > 0.5 ? HudStyle.good : (f > 0.25 ? const Color(0xFFE8C25A) : HudStyle.bad);
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(4),
+      child: SizedBox(
+        height: 7,
+        child: Stack(fit: StackFit.expand, children: [
+          const ColoredBox(color: Color(0x33FFFFFF)),
+          FractionallySizedBox(alignment: Alignment.centerLeft, widthFactor: f, child: ColoredBox(color: color)),
+        ]),
+      ),
+    );
+  }
+}
+
+/// Filled dots for the actions left this round.
+class _ActionPips extends StatelessWidget {
+  final int left, max;
+
+  const _ActionPips({required this.left, required this.max});
+
+  @override
+  Widget build(BuildContext context) => Tooltip(
+        message: '$left of $max actions left',
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          for (var i = 0; i < max.clamp(0, 8); i++)
+            Container(
+              width: 8,
+              height: 8,
+              margin: const EdgeInsets.only(right: 3),
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: i < left ? HudStyle.gold : Colors.transparent,
+                border: Border.all(color: HudStyle.gold.withValues(alpha: 0.7)),
+              ),
+            ),
+        ]),
+      );
+}
+
+/// A large square button: icon, name, cost; dimmed with the reason when it
+/// cannot be done.
+class _ActionTile extends StatefulWidget {
+  final PanelAction action;
+  final bool big;
+
+  const _ActionTile({required this.action, required this.big});
+
+  @override
+  State<_ActionTile> createState() => _ActionTileState();
+}
+
+class _ActionTileState extends State<_ActionTile> {
+  bool _down = false;
+
+  void _press(bool down) {
+    if (_down != down && mounted) setState(() => _down = down);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final a = widget.action;
+    final big = widget.big;
+    final width = big ? 96.0 : 86.0;
+    return Tooltip(
+      message: a.blocked == null ? a.label : '${a.label}: ${a.blocked}',
+      // Gives a little under the finger.
+      child: AnimatedScale(
+        scale: _down && a.enabled ? 0.95 : 1,
+        duration: const Duration(milliseconds: 90),
+        child: Opacity(
+          opacity: a.enabled ? 1 : 0.5,
+          child: Material(
+            color: Colors.transparent,
+            child: InkWell(
+              key: ValueKey('action:${a.id}'),
+              onTapDown: (_) => _press(true),
+              onTapUp: (_) => _press(false),
+              onTapCancel: () => _press(false),
+              onTap: a.enabled
+                  ? () {
+                      if (big) HapticFeedback.lightImpact();
+                      a.onPressed();
+                    }
+                  : null,
+              borderRadius: BorderRadius.circular(12),
+              child: Ink(
+                width: width,
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [Color(0xFF34425A), Color(0xFF222C3B)],
+                  ),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: a.enabled ? HudStyle.gold.withValues(alpha: 0.7) : HudStyle.rim),
+                ),
+                padding: const EdgeInsets.fromLTRB(4, 6, 4, 5),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    SizedBox(
+                      height: big ? 34 : 30,
+                      child: Center(child: a.art ?? Text(a.emoji, style: TextStyle(fontSize: big ? 26 : 22))),
+                    ),
+                    Text(
+                      a.label,
+                      maxLines: 2,
+                      textAlign: TextAlign.center,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                          color: HudStyle.text, fontSize: big ? 12 : 11.5, fontWeight: FontWeight.w600, height: 1.1),
+                    ),
+                    if (a.blocked != null && a.blocked != 'Not enough resources')
+                      Text(a.blocked!,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(color: HudStyle.bad, fontSize: 10))
+                    else if (a.paid)
+                      _Cost(cost: a.cost, short: a.blocked != null)
+                    else
+                      const SizedBox(height: 12),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _Cost extends StatelessWidget {
+  final Map<ResourceType, int> cost;
+  final bool short;
+
+  const _Cost({required this.cost, required this.short});
+
+  @override
+  Widget build(BuildContext context) {
+    final parts = [
+      for (final e in cost.entries)
+        if (e.value > 0) e
+    ];
+    if (parts.isEmpty) return const Text('free', style: TextStyle(color: HudStyle.good, fontSize: 12));
+    final style = TextStyle(color: short ? const Color(0xFFF08A80) : const Color(0xFFC9D0DC), fontSize: 12);
+    return FittedBox(
+      fit: BoxFit.scaleDown,
+      child: Row(mainAxisSize: MainAxisSize.min, children: [
+        for (var i = 0; i < parts.length; i++) ...[
+          if (i > 0) const SizedBox(width: 4),
+          Text('${parts[i].value}', style: style),
+          const SizedBox(width: 1),
+          ResourceIcon(parts[i].key, size: 13),
+        ],
+      ]),
+    );
+  }
+}
+
+IconData _terrainIcon(TileType type) {
+  switch (type) {
+    case TileType.water:
+      return Icons.water_rounded;
+    case TileType.forest:
+      return Icons.forest_rounded;
+    case TileType.mountain:
+      return Icons.terrain_rounded;
+    case TileType.grass:
+      return Icons.grass_rounded;
+  }
+}

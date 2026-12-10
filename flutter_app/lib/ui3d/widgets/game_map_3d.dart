@@ -1,19 +1,23 @@
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/gestures.dart';
 // The app still builds on Flutter releases before material_ui.
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
+import 'package:flutter/services.dart' show HapticFeedback;
 import 'package:game_core/game_core.dart';
 
 import '../../widgets/game_map.dart' show GameMap, GameMapController;
 import '../../widgets/mini_map.dart';
 import '../camera/iso_camera.dart';
+import '../hud/hud_style.dart';
 import '../input/picking.dart';
 import '../input/tap_resolver.dart';
 import '../render/ambient_clock.dart';
 import '../render/motion.dart';
+import '../render/resource_look.dart';
 import '../render/profile.dart';
 import '../render/models.dart';
 import '../render/scene.dart';
@@ -154,6 +158,14 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
 
   Offset _lastFocal = Offset.zero;
   double _lastScale = 1;
+
+  /// The map keeps sliding a little after a quick swipe and slows down.
+  late final Ticker _glide;
+  Offset _glideVelocity = Offset.zero;
+  Duration _glideLast = Duration.zero;
+
+  /// How fast a glide slows down (per second, exponential).
+  static const double _glideFriction = 4.5;
   Object? _failure;
 
   /// The camera (for tests and the screen around the map).
@@ -166,6 +178,7 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
     final zoom = (widget.start?.zoom ?? 1.0) * IsoCamera.fromFlatZoom;
     _camera = IsoCamera.atTile(from.x, from.y, zoom: zoom.clamp(IsoCamera.minZoom, IsoCamera.maxZoom));
     _flight = AnimationController(vsync: this, duration: const Duration(milliseconds: 450))..addListener(_onFlight);
+    _glide = createTicker(_onGlide);
     _motionTicker = createTicker((_) {
       if (!_motion.busy(_now)) _motionTicker.stop();
       _motionFrame.value++;
@@ -220,6 +233,7 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
     _handOver();
     _flight.dispose();
     _motionTicker.dispose();
+    _glide.dispose();
     _motionFrame.dispose();
     _clock.dispose();
     _models.dispose();
@@ -246,6 +260,7 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
   /// Moves the view smoothly so that tile [p] is in the middle.
   void flyTo(Position p) {
     if (!mounted) return;
+    _stopGlide();
     _flightFrom = (_camera.centerX, _camera.centerY);
     _flightTo = (p.x + 0.5, p.y + 0.5);
     final far = (_flightTo.$1 - _flightFrom.$1).abs() + (_flightTo.$2 - _flightFrom.$2).abs() > 80;
@@ -267,6 +282,11 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
     });
   }
 
+  /// How the tile at ([x], [y]) is drawn (resources scaled to how much was
+  /// first seen there).
+  @visibleForTesting
+  Tile debugLookAt(int x, int y) => _lookAt(x, y);
+
   /// Gives up as if drawing had failed (for tests of the fallback).
   @visibleForTesting
   void debugFail(Object error) => _fail(error, StackTrace.current);
@@ -285,6 +305,36 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
 
   Tile _tileAt(int x, int y) => widget.map.getTileAt(x, y);
 
+  /// How much each resource tile held when this map first showed it, so a
+  /// tile looks as full as it was found and emptier with every harvest
+  /// (tiles start with different amounts). Kept with this map only.
+  final Map<int, int> _found = {};
+  int? _foundSeed;
+
+  /// Tiles as the terrain draws them: the resource amount scaled to what
+  /// the tile was found with.
+  Tile _lookAt(int x, int y) {
+    final t = widget.map.getTileAt(x, y);
+    final type = t.resourceType;
+    if (_foundSeed != widget.map.seed) {
+      _found.clear();
+      _foundSeed = widget.map.seed;
+    }
+    final key = (x + 0x8000) * 0x10000 + (y + 0x8000);
+    if (type == null || t.resourceAmount <= 0) {
+      // A forest whose wood was seen and is now gone is drawn as cut forest
+      // (wood with nothing left); a forest that never had wood stays wild.
+      if (t.type == TileType.forest && _found.containsKey(key)) {
+        return t.copyWith(resourceType: ResourceType.wood, resourceAmount: 0);
+      }
+      return t;
+    }
+    final found = _found.putIfAbsent(key, () => t.resourceAmount);
+    final full = ResourceLook.fullAmount(type, t.type);
+    final shown = found <= 0 ? full : (t.resourceAmount * full / found).ceil();
+    return shown == t.resourceAmount ? t : t.copyWith(resourceAmount: shown);
+  }
+
   int get _seenVersion {
     final e = widget.explored;
     if (e == null) return 0;
@@ -295,6 +345,7 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
 
   void _onScaleStart(ScaleStartDetails d) {
     _flight.stop();
+    _stopGlide();
     _lastFocal = d.localFocalPoint;
     _lastScale = 1;
   }
@@ -308,6 +359,32 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
       _camera.panBy(d.localFocalPoint - _lastFocal);
       _lastFocal = d.localFocalPoint;
     });
+  }
+
+  void _onScaleEnd(ScaleEndDetails d) {
+    final v = d.velocity.pixelsPerSecond;
+    // Only after a swipe with one finger (or the mouse), not after a pinch.
+    if (_lastScale != 1 || d.pointerCount > 1 || v.distance < 200 || !TickerMode.valuesOf(context).enabled) return;
+    _glideVelocity = v.distance > 4000 ? v / v.distance * 4000 : v;
+    _glideLast = Duration.zero;
+    _glide.start();
+  }
+
+  void _onGlide(Duration elapsed) {
+    final dt = ((elapsed - _glideLast).inMicroseconds / 1e6).clamp(0.0, 0.05);
+    _glideLast = elapsed;
+    if (dt == 0) return;
+    final decay = math.exp(-_glideFriction * dt);
+    // The distance covered in dt while slowing down from v to v * decay.
+    final step = _glideVelocity * ((1 - decay) / _glideFriction);
+    _glideVelocity *= decay;
+    setState(() => _camera.panBy(step));
+    if (_glideVelocity.distance < 15) _stopGlide();
+  }
+
+  void _stopGlide() {
+    if (_glide.isActive) _glide.stop();
+    _glideVelocity = Offset.zero;
   }
 
   void _onPointerSignal(PointerSignalEvent e) {
@@ -364,6 +441,12 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
       _fail(e, s);
       return;
     }
+    // A short tick and flash under the finger: the tap was taken.
+    if (_fingers) HapticFeedback.selectionClick();
+    if (tap case TapTile(:final position) || ChooseAt(:final position)) {
+      _motion.tap(position, _now);
+      if (!_motionTicker.isActive && TickerMode.valuesOf(context).enabled) _motionTicker.start();
+    }
     switch (tap) {
       case TapTile(:final position):
         widget.onTileTap(position);
@@ -376,49 +459,60 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
     }
   }
 
-  /// Several of my things on one tile: the same choice the 2D map offers.
+  /// Several of my things on one tile: the same choice the 2D map offers,
+  /// as large rows that are easy to hit with a finger.
   void _choose(Position position) {
     final buildings = widget.buildings.where((b) => b.position == position).toList();
     final units = widget.units.where((u) => u.position == position).toList();
+    Widget row(BuildContext context, String emoji, String title, String kind, VoidCallback pick) => InkWell(
+          borderRadius: BorderRadius.circular(10),
+          onTap: () {
+            Navigator.of(context).pop();
+            pick();
+          },
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 56),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+            margin: const EdgeInsets.only(bottom: 6),
+            decoration: BoxDecoration(
+              color: const Color(0xFF263040),
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: HudStyle.rim),
+            ),
+            child: Row(children: [
+              Text(emoji, style: const TextStyle(fontSize: 24)),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(title,
+                    style: const TextStyle(color: HudStyle.text, fontWeight: FontWeight.w600, fontSize: 15)),
+              ),
+              Text(kind, style: const TextStyle(color: HudStyle.muted, fontSize: 12)),
+            ]),
+          ),
+        );
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Auswahl'),
+        title: const Text('What do you want to select?'),
         content: SizedBox(
-          width: double.minPositive,
+          width: 340,
           child: ListView(
             shrinkWrap: true,
             children: [
               for (final b in buildings)
-                ListTile(
-                  leading: const Icon(Icons.home_work),
-                  title: Text(b.name),
-                  subtitle: const Text('Gebäude'),
-                  onTap: () {
-                    Navigator.of(context).pop();
-                    widget.onBuildingTap(b.id);
-                  },
-                ),
-              for (final u in units)
-                ListTile(
-                  leading: const Icon(Icons.person),
-                  title: Text(u.name),
-                  subtitle: const Text('Einheit'),
-                  onTap: () {
-                    Navigator.of(context).pop();
-                    widget.onUnitTap(u.id);
-                  },
-                ),
+                row(context, b.emoji, b.displayName, 'Building', () => widget.onBuildingTap(b.id)),
+              for (final u in units) row(context, u.emoji, u.spec.name, 'Unit', () => widget.onUnitTap(u.id)),
             ],
           ),
         ),
         actions: [
           TextButton(
+            style: TextButton.styleFrom(minimumSize: const Size(0, HudStyle.touch)),
             onPressed: () {
               Navigator.of(context).pop();
               widget.onTileTap(position);
             },
-            child: const Text('Kachel auswählen'),
+            child: const Text('Select the tile'),
           ),
         ],
       ),
@@ -467,6 +561,7 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
         buildings: [...widget.buildings, ...?widget.enemyBuildings],
         now: _now,
         own: mine.contains,
+        tileAt: _tileAt,
       );
       if (_motion.busy(_now) && !_motionTicker.isActive && TickerMode.valuesOf(context).enabled) {
         _motionTicker.start();
@@ -497,9 +592,14 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
       ];
       return Listener(
         onPointerSignal: _onPointerSignal,
+        onPointerDown: (e) {
+          _stopGlide();
+          if (e.kind == PointerDeviceKind.touch && !_touched) setState(() => _touched = true);
+        },
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
           onScaleStart: _onScaleStart,
+          onScaleEnd: _onScaleEnd,
           onScaleUpdate: _onScaleUpdate,
           onTapUp: _onTapUp,
           child: Stack(
@@ -511,7 +611,7 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
                       renderer: _terrain,
                       camera: _camera.copy(),
                       devicePixelRatio: dpr,
-                      tileAt: _tileAt,
+                      tileAt: _lookAt,
                       seen: seen,
                       mapVersion: widget.map,
                       seenVersion: _seenVersion,
@@ -566,21 +666,24 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
                     ),
                   ),
                 ),
-              Positioned(
-                left: 10 + widget.controlsInsets.left,
-                top: widget.controlsInsets.top,
-                bottom: widget.controlsInsets.bottom,
-                child: Center(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      _zoomButton(Icons.add, 'Zoom in', 1.25),
-                      const SizedBox(height: 8),
-                      _zoomButton(Icons.remove, 'Zoom out', 0.8),
-                    ],
+              // Phones and tablets zoom with two fingers; the buttons are
+              // for mouse and trackpad.
+              if (!_fingers)
+                Positioned(
+                  left: 10 + widget.controlsInsets.left,
+                  top: widget.controlsInsets.top,
+                  bottom: widget.controlsInsets.bottom,
+                  child: Center(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        _zoomButton(Icons.add, 'Zoom in', 1.25),
+                        const SizedBox(height: 8),
+                        _zoomButton(Icons.remove, 'Zoom out', 0.8),
+                      ],
+                    ),
                   ),
                 ),
-              ),
               if (explored != null) _miniMap(explored),
             ],
           ),
@@ -607,15 +710,13 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
     );
   }
 
-  Widget _zoomButton(IconData icon, String tooltip, double factor) {
-    return Material(
-      color: Colors.black.withValues(alpha: 0.65),
-      shape: const CircleBorder(),
-      child: IconButton(
-        tooltip: tooltip,
-        icon: Icon(icon, color: Colors.white),
-        onPressed: () => _zoomBy(factor),
-      ),
-    );
-  }
+  /// A finger has touched the map (seen from the first touch, for browsers
+  /// that do not tell the platform).
+  bool _touched = false;
+
+  bool get _fingers =>
+      _touched || defaultTargetPlatform == TargetPlatform.iOS || defaultTargetPlatform == TargetPlatform.android;
+
+  Widget _zoomButton(IconData icon, String tooltip, double factor) =>
+      HudButton(icon: icon, tooltip: tooltip, onPressed: () => _zoomBy(factor));
 }

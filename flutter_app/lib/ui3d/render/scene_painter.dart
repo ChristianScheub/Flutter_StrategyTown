@@ -173,7 +173,7 @@ class ScenePainter extends CustomPainter {
       canvas.drawPath(path, fill);
       line
         ..color = Ui3dTheme.moveTarget.withValues(alpha: 0.85)
-        ..strokeWidth = 1.4;
+        ..strokeWidth = 1.8;
       canvas.drawPath(path, line);
     }
     final sel = overlay.selectedTile;
@@ -182,12 +182,12 @@ class ScenePainter extends CustomPainter {
       fill.color = Ui3dTheme.selection.withValues(alpha: 0.14 + 0.12 * pulse);
       canvas.drawPath(path, fill);
       line
-        ..color = const Color(0x59000000)
-        ..strokeWidth = 3.6;
+        ..color = const Color(0x66000000)
+        ..strokeWidth = 4.6;
       canvas.drawPath(path, line);
       line
-        ..color = Ui3dTheme.selection
-        ..strokeWidth = 2.0;
+        ..color = Ui3dTheme.selection.withValues(alpha: 0.75 + 0.25 * pulse)
+        ..strokeWidth = 2.6;
       canvas.drawPath(path, line);
     }
   }
@@ -202,7 +202,7 @@ class ScenePainter extends CustomPainter {
         final b = o.building!;
         final selected = o.own && b.id == overlay.selectedBuildingId;
         if (selected) _ring(canvas, o.ground, SceneLayout.buildingHalfWidth * 0.95, t);
-        models.building(canvas, b, o.ground, colors.of(b.ownerID, own: o.own), t);
+        models.building(canvas, b, o.ground, colors.of(b.ownerID, own: o.own), t, links: o.links);
       case SceneKind.unit:
         final u = o.unit!;
         final selected = o.own && u.id == overlay.selectedUnitId;
@@ -216,11 +216,17 @@ class ScenePainter extends CustomPainter {
     final pulse = 0.5 + 0.5 * math.sin(t * math.pi * 2 / 1.2);
     final rect = Rect.fromCenter(center: ground, width: r * 2.4, height: r * 1.2);
     canvas.drawOval(rect, Paint()..color = Ui3dTheme.selection.withValues(alpha: 0.18 + 0.12 * pulse));
+    final line = Paint()..style = PaintingStyle.stroke;
+    // A dark rim below the gold line keeps it readable on light ground.
     canvas.drawOval(
         rect,
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 1.6
+        line
+          ..strokeWidth = 3.4
+          ..color = const Color(0x55000000));
+    canvas.drawOval(
+        rect,
+        line
+          ..strokeWidth = 2.1
           ..color = Ui3dTheme.selection);
   }
 

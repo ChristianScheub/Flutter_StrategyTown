@@ -1,0 +1,158 @@
+// ignore: deprecated_member_use
+import 'package:flutter/material.dart';
+import 'package:flutter_city_frontend/ui3d/hud/action_panel_3d.dart';
+import 'package:flutter_city_frontend/ui3d/hud/hud_style.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:game_core/game_core.dart';
+
+void main() {
+  GameState stateWith(List<Unit> units, {List<Building> buildings = const [], TileMap? map}) => GameState(
+        map: map ?? TileMap(),
+        units: units,
+        buildings: buildings,
+        resources: ResourcesCollection.initial(),
+        cameraPosition: const Position(x: 0, y: 0),
+        turn: 3,
+        playerManager: PlayerManager.withDefaultPlayersAndAI(),
+        currentPlayerId: 'player',
+      );
+  final calls = <String>[];
+  ActionPanel3D panel(GameState s, Selection sel) => ActionPanel3D(
+        gameState: s,
+        selection: ResolvedSelection(sel, s),
+        details: const Text('CLASSIC'),
+        onFoundCity: () => calls.add('city'),
+        onHarvest: () => calls.add('harvest'),
+        onBuild: (t) => calls.add('build ${t.name}'),
+        onTrain: (t) => calls.add('train ${t.name}'),
+        onUpgrade: () => calls.add('upgrade'),
+        onRepairWall: () => calls.add('repair'),
+        onLayMine: () => calls.add('mine'),
+        onClose: () => calls.add('close'),
+      );
+  setUp(calls.clear);
+
+  // A plain grass map around the origin.
+  TileMap grass() {
+    var m = TileMap();
+    for (var x = 0; x < 4; x++) {
+      for (var y = 0; y < 4; y++) {
+        m = m.withTile(Tile(position: Position(x: x, y: y), type: TileType.grass));
+      }
+    }
+    return m;
+  }
+
+  test('a settler can found a city; the actions follow the rules', () {
+    final settler = UnitFactory.createUnit(UnitType.settler, const Position(x: 1, y: 1), ownerID: 'player');
+    final s = stateWith([settler], map: grass());
+    final actions =
+        ActionPanel3D.actionsFor(s, ResolvedSelection(Selection(unitId: settler.id), s), panel(s, Selection.none));
+    final city = actions.firstWhere((a) => a.id == 'city');
+    expect(city.enabled, BuildRules.foundCity(s, 'player', settler.id).ok);
+  });
+
+  test('a farmer on food can harvest and the gain is shown', () {
+    final farmer = UnitFactory.createUnit(UnitType.farmer, const Position(x: 1, y: 1), ownerID: 'player');
+    final map = grass().withTile(const Tile(
+        position: Position(x: 1, y: 1), type: TileType.grass, resourceType: ResourceType.food, resourceAmount: 20));
+    final s = stateWith([farmer], map: map);
+    final actions =
+        ActionPanel3D.actionsFor(s, ResolvedSelection(Selection(unitId: farmer.id), s), panel(s, Selection.none));
+    final harvest = actions.firstWhere((a) => a.id == 'harvest');
+    expect(harvest.enabled, isTrue);
+    expect(harvest.label, startsWith('Harvest +'));
+    expect(actions.any((a) => a.id == 'build:farm'), isTrue);
+
+    // Out of actions: still listed, but blocked with the reason.
+    final tired = stateWith([farmer.copyWith(actionsLeft: 0)], map: map);
+    final later = ActionPanel3D.actionsFor(
+        tired, ResolvedSelection(Selection(unitId: farmer.id), tired), panel(tired, Selection.none));
+    expect(later.map((a) => a.id).toSet(), actions.map((a) => a.id).toSet());
+    expect(later.every((a) => a.blocked == 'No actions left'), isTrue);
+  });
+
+  test('a city trains units; an enemy shows no buttons', () {
+    final city = Building.create(BuildingType.cityCenter, const Position(x: 1, y: 1), ownerID: 'player');
+    final s = stateWith(const [], buildings: [city], map: grass());
+    final actions =
+        ActionPanel3D.actionsFor(s, ResolvedSelection(Selection(buildingId: city.id), s), panel(s, Selection.none));
+    expect(actions.where((a) => a.id.startsWith('train:')), isNotEmpty);
+    final theirs = Building.create(BuildingType.cityCenter, const Position(x: 2, y: 2), ownerID: 'ai_player');
+    final s2 = stateWith(const [], buildings: [theirs], map: grass());
+    expect(
+        ActionPanel3D.actionsFor(
+            s2, ResolvedSelection(Selection(buildingId: theirs.id), s2), panel(s2, Selection.none)),
+        isEmpty);
+  });
+
+  testWidgets('large buttons call the game, details open the classic panel', (tester) async {
+    final farmer = UnitFactory.createUnit(UnitType.farmer, const Position(x: 1, y: 1), ownerID: 'player');
+    final map = grass().withTile(const Tile(
+        position: Position(x: 1, y: 1), type: TileType.grass, resourceType: ResourceType.food, resourceAmount: 20));
+    final s = stateWith([farmer], map: map);
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(MaterialApp(
+      theme: HudStyle.theme(ThemeData()),
+      home: Scaffold(body: Align(alignment: Alignment.bottomCenter, child: panel(s, Selection(unitId: farmer.id)))),
+    ));
+    expect(tester.takeException(), isNull);
+    final harvest = find.byKey(const ValueKey('action:harvest'));
+    expect(tester.getSize(harvest).width, greaterThanOrEqualTo(HudStyle.touch));
+    expect(tester.getSize(harvest).height, greaterThanOrEqualTo(HudStyle.touch));
+    await tester.tap(harvest);
+    expect(calls, ['harvest']);
+    expect(find.text('CLASSIC'), findsNothing);
+    await tester.tap(find.text('Details'));
+    await tester.pump();
+    expect(find.text('CLASSIC'), findsOneWidget);
+    await tester.tap(find.byTooltip('Close (Esc)'));
+    expect(calls.last, 'close');
+  });
+
+  test('the units that can harvest a tile are asked, not guessed', () {
+    const wood = Tile(
+        position: Position(x: 1, y: 1), type: TileType.forest, resourceType: ResourceType.wood, resourceAmount: 30);
+    const food =
+        Tile(position: Position(x: 1, y: 1), type: TileType.grass, resourceType: ResourceType.food, resourceAmount: 10);
+    expect(ActionPanel3D.harvesters(wood), contains(UnitType.lumberjack));
+    expect(ActionPanel3D.harvesters(food), contains(UnitType.farmer));
+    expect(ActionPanel3D.harvesters(wood), isNot(contains(UnitType.farmer)));
+    expect(ActionPanel3D.harvesters(const Tile(position: Position(x: 0, y: 0), type: TileType.grass)), isEmpty);
+  });
+
+  testWidgets('a tile gets its own card with what is left and who can harvest it', (tester) async {
+    final map = grass().withTile(const Tile(
+        position: Position(x: 2, y: 2), type: TileType.forest, resourceType: ResourceType.wood, resourceAmount: 20));
+    final s = stateWith(const [], map: map);
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(MaterialApp(
+      theme: HudStyle.theme(ThemeData()),
+      home: Scaffold(
+          body: Align(alignment: Alignment.bottomCenter, child: panel(s, const Selection(tile: Position(x: 2, y: 2))))),
+    ));
+    expect(tester.takeException(), isNull);
+    expect(find.byKey(const ValueKey('tileCard')), findsOneWidget);
+    expect(find.text('Forest · wood'), findsOneWidget);
+    expect(find.text('20 left'), findsOneWidget);
+    expect(find.textContaining('Lumberjack'), findsOneWidget);
+    expect(find.text('CLASSIC'), findsNothing);
+    await tester.tap(find.byTooltip('Close (Esc)'));
+    expect(calls.last, 'close');
+  });
+
+  testWidgets('a forest without wood says so', (tester) async {
+    final map = grass().withTile(const Tile(position: Position(x: 2, y: 2), type: TileType.forest));
+    final s = stateWith(const [], map: map);
+    await tester.pumpWidget(MaterialApp(
+      theme: HudStyle.theme(ThemeData()),
+      home: Scaffold(body: panel(s, const Selection(tile: Position(x: 2, y: 2)))),
+    ));
+    expect(find.text('Forest without wood'), findsOneWidget);
+    expect(find.textContaining('No wood to harvest'), findsOneWidget);
+  });
+}

@@ -59,7 +59,11 @@ field, chunks, renderer, painters), `ui3d/input/` (picking, tap rules),
 | 7 | Research tree and dialogs in the 3D style | `ui-3d-m7` | done, PR #43 |
 | 8 | Animations: units glide, new things grow | `ui-3d-m8` | done, PR #45 |
 | 9 | Performance: batched terrain, own mini map | `ui-3d-m9` | done, PR #46 |
-| 10 | Effects: damage numbers, hits, lunge, death, rings | `ui-3d-m10` | done, PR open |
+| 10 | Effects: damage numbers, hits, lunge, death, rings | `ui-3d-m10` | done, PR #47 |
+| 11 | Game feel: victory/defeat, combat preview, resources that change when harvested, joined walls, touch action panel, diplomacy | `ui-3d-m11` | done, PR #48 |
+| 12 | Phones: tapping next to tall models, save/load, research tree, tile card, dialog buttons, haptics | `ui-3d-m12` | done, PR #49 |
+| 13 | Readable terrain: wood to harvest vs. wild vs. cut forest, boulders, stronger selection, pressable action tiles | `ui-3d-m13` | done, PR open |
+| 14 | Drawn icons instead of emoji, soft edge of the explored area, compact AI difficulty picker | `ui-3d-m14` | done, PR #53 |
 
 The pull requests are stacked: each milestone branch starts from the previous
 one, so a later PR also lists the earlier commits until those are merged.
@@ -97,6 +101,14 @@ these.
 | 3D (M9) | idle, unit selected | 1.4-1.9 / 2-5 ms | 35 / 40 ms | 37 / 42-44 ms |
 | 3D (M9) | zooming out | 3-13 / 11-33 ms | 41-43 / 48-66 ms | 46-54 / 53-86 ms |
 | 3D (M9) | pan, fully zoomed out | 4-5 / 15-16 ms | 42-43 / 47-53 ms | 47 / 55-61 ms |
+| 3D (M11) | pan, default zoom | 2.6-2.8 / 5-5.4 ms | 29-30 / 35-37 ms | 32-33 / 38-42 ms |
+| 3D (M11) | idle, unit selected | 1.1-1.9 / 1.5-3.9 ms | 31-33 / 38-40 ms | 33-35 / 39-48 ms |
+| 3D (M11) | zooming out | 5-11 / 13-20 ms | 37-40 / 48 ms | 46-49 / 55-59 ms |
+| 3D (M11) | pan, fully zoomed out | 3-5 / 10-17 ms | 41-42 / 48-49 ms | 44-48 / 55-59 ms |
+| 3D (M12) | pan, default zoom | 3.0-3.1 / 5.7-6.4 ms | 31-32 / 38-39 ms | 35 / 42 ms |
+| 3D (M12) | idle, unit selected | 1.1-1.7 / 1.4-3.9 ms | 31 / 38-39 ms | 33 / 39-43 ms |
+| 3D (M12) | zooming out | 3-11 / 12-15 ms | 35-40 / 43-47 ms | 44-46 / 52-56 ms |
+| 3D (M12) | pan, fully zoomed out | 2.7-4.0 / 12-14 ms | 39 / 46-48 ms | 42-44 / 51-56 ms |
 
 Chunk images: 41-56 MB at the default zoom, 11-14 MB fully zoomed out. JS
 heap 33 MB (2D: 82 MB). On a real GPU the raster part is a few ms; the build
@@ -124,6 +136,18 @@ Milestone 9 (performance), measured per part with the new profile line
   has its own (`MiniMap3D`): the known world as a diamond like the main view,
   drawn into a one-pixel-per-tile image only when it changes; 0.1-0.2 ms a
   frame.
+
+Milestone 11: the richer resource tiles (quarries, fields, forests with
+stumps) cost nothing extra while panning: they are recorded into the chunk
+pictures once and the chunk signature changes only when a resource drops to
+the next of its 4 harvest stages. Smooth (per-corner) light replaced the
+flat per-tile light, also inside the chunk picture. JS heap 61 MB.
+
+Milestone 14: measured against milestone 13 on the same machine, three
+runs each, alternating: pan at default zoom and idle with a unit selected
+average 39.8 ms total per frame for both (SwiftShader). Single runs drift
+by up to 5 ms, so only alternating runs are compared. The icons are cached
+render data (one default model per type), not game state.
 
 ## Checks
 
@@ -190,6 +214,68 @@ Milestone 9 (performance), measured per part with the new profile line
   away in dust; a new building or city gets a golden ring with sparks, a new
   unit a puff of dust. All drawn in the scene layer while the vsync ticker
   runs; nothing when nothing changed.
+
+- Milestone 11 (asked for by the owner):
+  - Victory and defeat get their own screen (`hud/game_over_3d.dart`,
+    confetti or ash) with the same texts as the 2D dialog.
+  - A selected unit that can attack shows what each attack would do
+    (`hud/combat_3d.dart`). The numbers come from `CombatRules.attack` run on
+    the current state; the result is thrown away, the game state is never
+    changed. A short banner names both sides of every fight that happened.
+  - A "Round n" banner, the number of units that can still act on the end
+    turn button (N steps through them), and the map keeps gliding after a
+    swipe.
+  - Stone and iron show as quarries, food as a field, wood as a forest; each
+    has 4 pictures for how much is left (`render/resource_look.dart`), and a
+    harvest shows the worker, chips and "+n". A tile counts as full with the
+    amount it had when first seen.
+  - Walls next to walls, towers or cities are drawn as one wall
+    (`WallLink` in `render/scene.dart`); every piece stays its own tile to
+    tap.
+  - Own action panel (`hud/action_panel_3d.dart`): big tiles (96 x 100 on
+    touch) for what the selected unit or building can do, with cost and the
+    reason when it cannot. Each tile is checked by running the matching rule
+    on the current state, the same way as the combat preview. The classic
+    panel stays available behind "Details". Zoom buttons hide once the map
+    has been touched.
+  - Diplomacy in the 3D style (`hud/diplomacy_3d.dart`), from the menu, a
+    handshake in the top bar (gold while offers wait) or D. Same commands as
+    `DiplomacyScreen`, which stays for 2D.
+
+- Milestone 12 (phones, asked for by the owner after trying it on a phone):
+  - A tap next to a tall model (a tower in front of the tile) moved the unit
+    onto the tower. With a unit selected, the reachable ground tile under
+    the finger now wins over a model of my own in front of it; the
+    opponent's things stay targets (`input/tap_resolver.dart`).
+  - Save and load (`hud/save_load_3d.dart`): big rows, one tap loads, a save
+    can replace an older one. The classic dialog stays for 2D.
+  - The research tree on a phone: title and close on one line, eras as a
+    strip, the branch column shows only icons, the tree opens a little
+    zoomed out (`TechLayout.of(..., compact: true)`).
+  - A selected tile shows its own card: terrain, what is left of the
+    resource, and which units can harvest it (asked of the units, the same
+    `canHarvest` the harvest rule uses).
+  - All buttons of the 3D theme are at least 44 px high; on a phone with one
+    human player the top bar leaves out the player chip so all resources fit.
+  - A short haptic tick on map taps (phones) and on end turn, and a short
+    flash on the tile a tap landed on.
+  - On a phone the players list starts as a small pill ("#1 of 2") and the
+    row of actions fades at its edge when there is more to swipe to.
+
+- Milestone 13: a forest with wood to harvest is a bright, leafy wood with a
+  pile of logs; a forest without wood is dark pines only; a forest whose
+  wood was seen and is gone shows stumps. The game state cannot tell a cut
+  forest from one that never had wood, so the map remembers where it saw
+  wood (drawing only). Rocky land gets boulders; the selection outline and
+  ring are stronger; action tiles give a little under the finger.
+
+- Milestone 14: the 3D panels show drawn pictures instead of emoji: action
+  buttons show the building or unit they make (painted by the map's own
+  model painter, without health bar), costs and the top bar show small
+  painted wood, stone, iron and food. The edge of the explored area fades
+  over about two tiles with a little fixed noise, so it no longer ends in a
+  straight line. The AI difficulty has its own 3D picker: one row per level
+  with a strength gauge and a one-line summary that opens to the full text.
 
 ## Questions for the coordinator
 
