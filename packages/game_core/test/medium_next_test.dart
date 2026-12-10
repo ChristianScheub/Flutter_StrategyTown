@@ -974,4 +974,30 @@ void main() {
     expect(planOf(s, AiDifficulty.medium).citiesTarget, lessThanOrEqualTo(16));
     expect(without('expandMax', () => planOf(s, AiDifficulty.mediumEnhanced)).citiesTarget, lessThanOrEqualTo(16));
   });
+
+  test('the next logic makes no peace with its last rival in an even war', () {
+    // Two players left, even armies, at war for 100 rounds; the rival asks for peace.
+    final base = world(turn: 200, units: [
+      for (var i = 0; i < 12; i++) unit(UnitType.soldierTroop, -6 + i % 6, -8 + i ~/ 6),
+      for (var i = 0; i < 12; i++) unit(UnitType.soldierTroop, 30 + i % 4, 6 + i ~/ 4, owner: foe),
+    ]);
+    final atWar = base.copyWith(
+        diplomacy: base.diplomacy.withRelation(me, foe, const Relation(DiplomaticStatus.war, since: 100)));
+    final asked = atWar.copyWith(
+        diplomacy: atWar.diplomacy.copyWith(proposals: [const Proposal(foe, me, ProposalKind.peace, 199)]));
+    (bool, bool) peace(AiDifficulty level) {
+      final offer = AgentSession(atWar, me);
+      DiplomacyModule(offer, AiMemory(), level.profile).run();
+      final answer = AgentSession(asked, me);
+      DiplomacyModule(answer, AiMemory(), level.profile).run();
+      return (
+        offer.state.diplomacy.proposals.any((p) => p.from == me && p.kind == ProposalKind.peace),
+        answer.state.diplomacy.status(me, foe) == DiplomaticStatus.peace,
+      );
+    }
+
+    expect(peace(AiDifficulty.mediumEnhanced), (true, true));
+    expect(without('lastFoe', () => peace(AiDifficulty.mediumNext)), (true, true));
+    expect(peace(AiDifficulty.mediumNext), (false, false));
+  });
 }

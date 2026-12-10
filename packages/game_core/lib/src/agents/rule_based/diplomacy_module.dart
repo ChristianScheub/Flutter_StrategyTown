@@ -108,6 +108,7 @@ class DiplomacyModule {
         // Losing, or fighting on two fronts: peace is welcome. Winning: not yet.
         if (_warWith(me).length >= 2) return true;
         if (_aheadInLand(other) && mine >= _landHold * theirs) return false;
+        if (_lastFoe(other)) return mine < lastFoePeaceRatio * theirs;
         return mine < 1.1 * theirs;
       case ProposalKind.pact:
         if (!_full || _traitor(other) || !mem.knobs.likesPacts) return false;
@@ -152,6 +153,20 @@ class DiplomacyModule {
 
   double get _landHold => landHoldRatio;
 
+  /// Next logic ('lastFoe'): against the last rival in the game a peace never
+  /// ends anything. Both sides only grow their towers in it, and the war
+  /// starts again thirty rounds later against higher walls. So against the
+  /// last rival a peace is offered only when losing, and accepted only when
+  /// clearly weaker ([lastFoePeaceRatio]).
+  bool _lastFoe(String other) {
+    if (!profile.next || !AiExperiment.on('lastFoe')) return false;
+    final outsiders = _outsiders();
+    return outsiders.length == 1 && outsiders.first == other;
+  }
+
+  /// Against the last rival, peace is accepted only below this share of its strength.
+  static const lastFoePeaceRatio = 0.8;
+
   void _makePeace() {
     for (final enemy in _warWith(me)) {
       final since = s.state.diplomacy.relation(me, enemy).since;
@@ -160,7 +175,7 @@ class DiplomacyModule {
       // Improved logic: a long war is no reason for peace while clearly stronger;
       // the war goes on until it is won.
       final stronger = profile.advanced && AiExperiment.on('pressOn') && _mine > pressOnRatio * _strengthOf(enemy);
-      final stalemate = duration > 80 && !stronger && !_aheadInLand(enemy);
+      final stalemate = duration > 80 && !stronger && !_aheadInLand(enemy) && !_lastFoe(enemy);
       if (!(losing && duration >= 8) && !stalemate) continue;
       _propose(enemy, ProposalKind.peace);
     }
