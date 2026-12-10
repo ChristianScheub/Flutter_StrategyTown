@@ -1062,15 +1062,24 @@ class AiView {
 
   List<Building> _knownEnemyTowers() {
     final cities = _part(enemyBuildings, 'cities', _isCity);
-    return enemyBuildings
-        .where((b) => b.type == BuildingType.defensiveTower)
-        .where((t) =>
-            // Near a city, or in sight (the same as being in [visibleEnemyTowers],
-            // without filtering every enemy building for it).
-            cities.any((c) => c.position.manhattanDistance(t.position) <= 14) ||
-            visible(t.position))
-        .toList();
+    final towers = _part(enemyBuildings, 'towers', _isTower), out = <Building>[];
+    for (var i = 0; i < towers.length; i++) {
+      final t = towers[i];
+      // Near a city, or in sight (the same as being in [visibleEnemyTowers],
+      // without filtering every enemy building for it).
+      var near = false;
+      for (var j = 0; j < cities.length; j++) {
+        if (cities[j].position.manhattanDistance(t.position) <= 14) {
+          near = true;
+          break;
+        }
+      }
+      if (near || visible(t.position)) out.add(t);
+    }
+    return out;
   }
+
+  static bool _isTower(Building b) => b.type == BuildingType.defensiveTower;
 
   /// Tower reach (a tower shoots this far, once per round).
   static const int towerRange = 5;
