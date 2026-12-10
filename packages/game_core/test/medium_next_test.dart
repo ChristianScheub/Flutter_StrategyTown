@@ -1038,4 +1038,24 @@ void main() {
     // Not toward the enemy.
     expect(site!.manhattanDistance(pos(3, 2)), greaterThanOrEqualTo(pos(-2, 2).manhattanDistance(pos(3, 2))));
   });
+
+  test('the next logic raises towers at a city with enemies at the gate', () {
+    // Two architects by the city hall, enemy soldiers four tiles away.
+    final s = world(units: [
+      unit(UnitType.architect, -1, 1),
+      unit(UnitType.architect, 1, -1),
+      for (var i = 0; i < 4; i++) unit(UnitType.soldierTroop, 4, -2 + i, owner: foe),
+    ]);
+    int towers(AiDifficulty level) {
+      final session = AgentSession(s, me);
+      DefenceModule(session, AiMemory(), planOf(s, level)).run();
+      return session.state.buildings
+          .where((b) => b.ownerID == me && b.type == BuildingType.defensiveTower)
+          .length;
+    }
+
+    expect(towers(AiDifficulty.mediumEnhanced), 0);
+    expect(without('holdOut', () => towers(AiDifficulty.mediumNext)), 0);
+    expect(towers(AiDifficulty.mediumNext), 2);
+  });
 }

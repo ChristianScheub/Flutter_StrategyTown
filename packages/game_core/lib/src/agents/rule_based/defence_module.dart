@@ -2,6 +2,8 @@ import '../../models/buildings/building.dart';
 import '../../models/map/position.dart';
 import '../../models/resource/resource.dart';
 import '../../models/units/unit.dart';
+import '../../models/units/unit_abilities.dart';
+import '../../rules/path_finder.dart';
 import '../../rules/research_rules.dart';
 import '../agent_session.dart';
 import 'ai_memory.dart';
@@ -69,6 +71,7 @@ class DefenceModule {
     final v = AiView(s.state, s.playerId);
     if (!ResearchRules.canBuild(s.state, s.playerId, BuildingType.defensiveTower)) return;
     final cost = ResearchRules.buildCost(s.state, s.playerId, BuildingType.defensiveTower);
+    if (plan.next && AiExperiment.on('holdOut') && _holdOut(v, cost)) return;
     if (!cost.entries.every((e) => v.amount(e.key) - e.value >= (_keep[e.key] ?? 0))) return;
     if (plan.advanced && AiExperiment.on('libraryTower') && _towerAtLibrary(v)) return;
     if (plan.advanced && AiExperiment.on('libraryWalls') && _wallsAtLibrary(v)) return;
@@ -104,6 +107,69 @@ class DefenceModule {
     mem.homeBusy.add(architect.id);
     BuildHelper.goAndBuild(s, architect, BuildingType.defensiveTower, site);
   }
+
+  /// Next logic ('holdOut'): a city with enemy fighters close by gets towers at
+  /// once. The usual builder waits while enemies are within six tiles, so a
+  /// city under attack got none; a tower goes up in one go and fires every
+  /// round. Every free architect that can reach a free tile next to a
+  /// threatened city (out of enemy tower fire) builds one there, up to
+  /// [holdOutTowers] per city. True if any was built.
+  bool _holdOut(AiView v, Map<ResourceType, int> cost) {
+    final enemies = v.visibleEnemyUnits.where((u) => u.isCombatUnit).toList();
+    if (enemies.isEmpty) return false;
+    final threatened = [
+      for (final c in v.myCities)
+        if (enemies.any((u) => u.position.manhattanDistance(c.position) <= holdOutRadius) &&
+            _towersNear(v, c) < holdOutTowers)
+          c,
+    ];
+    if (threatened.isEmpty) return false;
+    var built = false;
+    for (final architect in v.unitsOf(UnitType.architect)) {
+      final a = s.state.units.where((u) => u.id == architect.id).firstOrNull;
+      if (a == null || !a.canAct || mem.homeBusy.contains(a.id) || a is! BuilderUnit) continue;
+      if (!v.canAfford(cost)) break;
+      final reach = a.actionsLeft - (a as BuilderUnit).getBuildActionCost(BuildingType.defensiveTower);
+      if (reach < 0) continue;
+      final now = AiView(s.state, s.playerId);
+      final scan = MapScan(s.state);
+      Position? site;
+      var best = 1 << 30;
+      for (final c in threatened) {
+        if (_towersNear(now, c) >= holdOutTowers) continue;
+        if (c.position.manhattanDistance(a.position) > reach + 3) continue;
+        for (var d = 1; d <= 3; d++) {
+          for (final p in scan.ring(c.position, d)) {
+            if (!scan.tile(p).canBuildOn || now.underTowerFire(p)) continue;
+            final steps = p.manhattanDistance(a.position);
+            if (steps > reach) continue;
+            final score = steps * 4 + d;
+            if (score < best) {
+              best = score;
+              site = p;
+            }
+          }
+        }
+      }
+      if (site == null) continue;
+      if (site != a.position) {
+        final route = PathFinder.path(s.state, a, site);
+        if (route == null || route.length > reach) continue;
+        if (!s.move(a.id, site)) continue;
+      }
+      if (s.build(a.id, BuildingType.defensiveTower)) {
+        mem.homeBusy.add(a.id);
+        built = true;
+      }
+    }
+    return built;
+  }
+
+  /// Enemy fighters this close to a city make the next logic raise towers there.
+  static const int holdOutRadius = 6;
+
+  /// Towers within four tiles of a threatened city the next logic builds up to.
+  static const int holdOutTowers = 4;
 
   /// Towers the improved Medium keeps right next to its library: losing the
   /// library loses all research, and a tower is cheap and fires every round.
