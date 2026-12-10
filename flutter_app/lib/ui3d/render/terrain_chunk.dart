@@ -545,8 +545,11 @@ class _ChunkPainter {
     for (var i = 0; i < stumps && count + i < spots.length; i++) {
       items.add((spots[count + i].$1, spots[count + i].$2, 2, 0.8 + r.nextDouble() * 0.4));
     }
-    // A pile of cut logs in front: wood can be harvested here.
-    if (!wild && stage >= 1) items.add((0.8, 0.8, 3, 1.0));
+    // A pile of cut logs in front of about every other tile, a little off
+    // the same spot each time: wood can be harvested here, without a
+    // pile on every tile marching across the wood in a grid.
+    final pile = PlaceNoise.unit(x, y, 49);
+    if (!wild && stage >= 1 && pile < 0.5) items.add((0.7 + 0.3 * pile, 0.85 - 0.3 * pile, 3, 1.0));
     // A forest floor under a standing forest: from afar the wood reads as
     // wood. Wild forest gets a darker, colder floor than wood to harvest.
     if (count >= 4) {

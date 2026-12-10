@@ -583,10 +583,17 @@ class _GameHud3DState extends State<GameHud3D> {
               child: Text('Found your first city with your settler.', style: TextStyle(color: HudStyle.text)),
             ),
             const SizedBox(width: 10),
-            TextButton.icon(
+            // The one thing to do now: a filled gold button.
+            FilledButton.icon(
               onPressed: widget.onJumpToSettler,
+              style: FilledButton.styleFrom(
+                backgroundColor: HudStyle.gold,
+                foregroundColor: const Color(0xFF1A1408),
+                minimumSize: const Size(0, HudStyle.touch),
+                shape: const StadiumBorder(),
+              ),
               icon: const Icon(Icons.explore, size: 18),
-              label: const Text('Find settler'),
+              label: const Text('Find settler', style: TextStyle(fontWeight: FontWeight.w700)),
             ),
           ],
         ),
