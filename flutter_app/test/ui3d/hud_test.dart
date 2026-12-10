@@ -105,6 +105,13 @@ void main() {
     expect(endTurn.bottom, lessThan(panel.top));
     await tester.tap(find.text('END TURN'));
     expect(calls, ['end']);
+    // Back and forth between the two layouts keeps one of each.
+    await tester.pumpWidget(hud(Selection.none, size: const Size(390, 844)));
+    await tester.pumpAndSettle();
+    await tester.pumpWidget(hud(const Selection(unitId: 'u1'), size: const Size(390, 844)));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.text('END TURN'), findsOneWidget);
   });
 
   testWidgets('a new round is announced and the idle units can be stepped through', (tester) async {

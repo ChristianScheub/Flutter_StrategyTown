@@ -89,6 +89,12 @@ class GameHud3D extends StatefulWidget {
 class _GameHud3DState extends State<GameHud3D> {
   bool _scoresOpen = false;
 
+  /// The turn buttons and the bottom panel move between the phone layout
+  /// (stacked) and the side-by-side one: these keys carry their state
+  /// (the end turn pulse, the panel's details) along.
+  final _turnKey = GlobalKey(debugLabel: 'turnControls');
+  final _bottomKey = GlobalKey(debugLabel: 'bottom');
+
   /// Which unit "next unit" showed last, to step on from there.
   String? _lastFocused;
 
@@ -218,19 +224,27 @@ class _GameHud3DState extends State<GameHud3D> {
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
-                    Padding(padding: const EdgeInsets.only(right: 6), child: _turnControls()),
+                    Padding(
+                        padding: const EdgeInsets.only(right: 6),
+                        child: KeyedSubtree(key: _turnKey, child: _turnControls())),
                     const SizedBox(height: 8),
-                    Align(alignment: Alignment.bottomCenter, child: _bottom(Size(size.width, size.height * 0.75))),
+                    Align(
+                        alignment: Alignment.bottomCenter,
+                        child: KeyedSubtree(key: _bottomKey, child: _bottom(Size(size.width, size.height * 0.75)))),
                   ],
                 ),
               )
             else ...[
-              Positioned(right: 14, bottom: 14 + MediaQuery.paddingOf(context).bottom, child: _turnControls()),
+              Positioned(
+                  right: 14,
+                  bottom: 14 + MediaQuery.paddingOf(context).bottom,
+                  child: KeyedSubtree(key: _turnKey, child: _turnControls())),
               Positioned(
                 left: compact ? 8 : 120,
                 right: compact ? 96 : 120,
                 bottom: 10 + MediaQuery.paddingOf(context).bottom,
-                child: Align(alignment: Alignment.bottomCenter, child: _bottom(size)),
+                child: Align(
+                    alignment: Alignment.bottomCenter, child: KeyedSubtree(key: _bottomKey, child: _bottom(size))),
               ),
             ],
           ],
