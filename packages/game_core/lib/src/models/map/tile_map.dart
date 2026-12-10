@@ -83,11 +83,14 @@ class TileMap extends Equatable {
       final overrides = _overridesInt;
       final grid = _grid;
       final chunk = _TileGrid.chunkOf(x, y), slot = _TileGrid.slotOf(x, y);
-      if (grid.overridden(chunk, slot)) {
+      // [_TileGrid.overridden] and [_TileGrid.tileAt], written out.
+      final changed = grid._changed[chunk];
+      if (changed != null && changed[slot] == 1) {
         final over = overrides[_intKey(x, y)];
         if (over != null) return over;
       }
-      final known = grid.tileAt(chunk, slot);
+      final tiles = grid._tiles[chunk];
+      final known = tiles == null ? null : tiles[slot];
       if (known != null) return known;
       final p = position ?? Position(x: x, y: y);
       final tile = _generated[_tileKey(p)] ??= _withFish(_generateTile(p));
