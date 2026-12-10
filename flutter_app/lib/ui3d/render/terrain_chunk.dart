@@ -518,14 +518,29 @@ class _ChunkPainter {
           _forest(x, y, seen, 3, wild: true);
         }
       case TileType.grass:
-        // A field or a quarry takes the tile; grass tufts only elsewhere.
-        if (stage == 0) _grass(x, y, seen);
+        // A field or a quarry takes the tile (also once it is used up);
+        // grass tufts only elsewhere.
+        if (t.resourceType == null) _grass(x, y, seen);
       case TileType.mountain:
-        _mountain(x, y, seen, bare: stage == 0);
+        _mountain(x, y, seen, bare: t.resourceType == null);
       case TileType.water:
         break;
     }
-    if (stage == 0) return;
+    if (stage == 0) {
+      // Used up, but the tile keeps its kind and what can be built there:
+      // an empty quarry pit or a stubble field, never plain grass.
+      switch (t.resourceType) {
+        case ResourceType.stone:
+          _quarry(x, y, seen, 0, ColorMath.argb(Ui3dTheme.stone), ore: false);
+        case ResourceType.iron:
+          _quarry(x, y, seen, 0, 0xFF77706A, ore: true);
+        case ResourceType.food when t.type != TileType.water:
+          _field(x, y, seen, 0);
+        default:
+          break;
+      }
+      return;
+    }
     switch (t.resourceType) {
       case ResourceType.stone:
         _quarry(x, y, seen, stage, ColorMath.argb(Ui3dTheme.stone), ore: false);
@@ -707,7 +722,7 @@ class _ChunkPainter {
     final c = _at(x, y, 0.5, 0.5);
     things.ellipse(c + const Offset(0, 1), 17, 7.5, ColorMath.withAlpha(gravel, 0x99), segments: 12);
     final blocks = <(double, double, double)>[];
-    final big = switch (stage) { 3 => 3, 2 => 2, _ => 1 };
+    final big = switch (stage) { 3 => 3, 2 => 2, 1 => 1, _ => 0 };
     const spots = [(0.42, 0.38), (0.62, 0.5), (0.36, 0.62), (0.58, 0.28), (0.3, 0.45)];
     for (var i = 0; i < big; i++) {
       final (u, v) = spots[i];
@@ -716,6 +731,17 @@ class _ChunkPainter {
     }
     for (var i = 0; i < 3 + (3 - stage); i++) {
       blocks.add((0.25 + r.nextDouble() * 0.5, 0.3 + r.nextDouble() * 0.45, 1.2 + r.nextDouble() * 1.2));
+    }
+    if (stage == 0) {
+      // An empty pit: a darker hollow with a rim of spoil, and a stake
+      // with a marker cloth so the site can be told from bare ground.
+      things.ellipse(
+          c + const Offset(0, 1), 10, 4.4, _c(ColorMath.shade(ColorMath.mix(color, 0xFF6E6457, 0.45), 0.62), seen),
+          segments: 12);
+      final stake = _at(x, y, 0.7, 0.32);
+      things.line(stake, stake + const Offset(0, -9), 1.1, _c(0xFF6B4F2C, seen));
+      things.tri(stake + const Offset(0, -9), stake + const Offset(4.5, -7.6), stake + const Offset(0, -6.2),
+          _c(ore ? 0xFFE08A4E : 0xFFD9D2C4, seen));
     }
     blocks.sort((a, b) => (a.$1 + a.$2).compareTo(b.$1 + b.$2));
     for (final (u, v, size) in blocks) {
@@ -776,7 +802,7 @@ class _ChunkPainter {
     things.quad(_at(x, y, a, a), _at(x, y, b, a), _at(x, y, b, b), _at(x, y, a, b), soil);
     // Rows run along v; the ripe ones are those with u above the cut.
     const rows = 5;
-    final ripe = switch (stage) { 3 => rows, 2 => 3, _ => 1 };
+    final ripe = switch (stage) { 3 => rows, 2 => 3, 1 => 1, _ => 0 };
     for (var i = 0; i < rows; i++) {
       final u = a + (i + 0.5) * (b - a) / rows;
       final standing = i >= rows - ripe;
@@ -797,7 +823,7 @@ class _ChunkPainter {
       }
     }
     // A sheaf at the edge once the harvest has begun.
-    if (stage < 3) {
+    if (stage > 0 && stage < 3) {
       final p = _at(x, y, a + 0.06, b - 0.1);
       things.tri(p + const Offset(-2.6, 0.5), p + const Offset(0, -7), p + const Offset(2.6, 0.5), grain);
       things.line(p + const Offset(-2.2, -2.2), p + const Offset(2.2, -2.2), 0.9, grainDark);

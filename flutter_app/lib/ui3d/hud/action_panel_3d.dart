@@ -401,15 +401,19 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
         ? who.isEmpty
             ? 'Nobody can harvest this yet.'
             : 'Bring a ${who.map((u) => UnitFactory.createUnit(u, tile.position, ownerID: '').spec.name).join(' or ')} to harvest it.'
-        : tile.type == TileType.forest
-            ? tile.canBuildOn
-                ? 'No wood to harvest here, but you can build.'
-                : 'No wood to harvest here.'
-            : tile.canBuildOn
-                ? 'Free land to build on.'
-                : tile.type == TileType.water
-                    ? 'Boats sail here.'
-                    : 'Nothing to harvest here.';
+        : (type == ResourceType.stone || type == ResourceType.iron) && tile.canBuildMine()
+            ? 'All the ${ResourceLook.name(type!)} is taken. A Miner can still build a mine here.'
+            : type == ResourceType.food && tile.type != TileType.water && tile.canBuildFarm()
+                ? 'The field is harvested. A Farmer can build a farm here.'
+                : tile.type == TileType.forest
+                    ? tile.canBuildOn
+                        ? 'No wood to harvest here, but you can build.'
+                        : 'No wood to harvest here.'
+                    : tile.canBuildOn
+                        ? 'Free land to build on.'
+                        : tile.type == TileType.water
+                            ? 'Boats sail here.'
+                            : 'Nothing to harvest here.';
     return Container(
       key: const ValueKey('tileCard'),
       decoration: HudStyle.box(color: HudStyle.panelSolid),

@@ -7,6 +7,7 @@ import '../widgets/new_game_dialog.dart';
 import '../widgets/unified_action_panel.dart';
 import '../widgets/game_map.dart';
 import '../ui3d/hud/action_panel_3d.dart';
+import '../ui3d/hud/combat_3d.dart' show CombatPreview;
 import '../ui3d/hud/difficulty_3d.dart';
 import '../ui3d/hud/diplomacy_3d.dart';
 import '../ui3d/hud/game_hud_3d.dart';
@@ -68,10 +69,13 @@ class _GameScreenState extends ConsumerState<GameScreen> {
 
   /// The 2D map, or the 3D map made from it when switched on. The 3D map
   /// shows the 2D map by itself if it fails.
-  Widget _withMapMode(GameMap map) => !_map3d
+  Widget _withMapMode(GameMap map, GameState gameState, ResolvedSelection selection) => !_map3d
       ? map
       : GameMap3D.fromGameMap(map,
           ghost: _ghost,
+          attackTargets: selection.selectedUnit == null
+              ? const {}
+              : CombatPreview.targets(gameState, selection.selectedUnit!),
           start: _map3dStart,
           controlsInsets: GameHud3D.mapInsets,
           showPosition: false,
@@ -426,7 +430,7 @@ class _GameScreenState extends ConsumerState<GameScreen> {
           return GameHud3D(
             gameState: gameState,
             selection: selection,
-            map: _withMapMode(_gameMap(gameState, selection)),
+            map: _withMapMode(_gameMap(gameState, selection), gameState, selection),
             menu: _gameMenu(),
             actions: ActionPanel3D(
               gameState: gameState,
@@ -879,7 +883,7 @@ class _GameScreenState extends ConsumerState<GameScreen> {
               child: Stack(
                 children: [
                   // Game map
-                  _withMapMode(_gameMap(gameState, selection)),
+                  _withMapMode(_gameMap(gameState, selection), gameState, selection),
                   
                   // Turn information overlay
                   Positioned(

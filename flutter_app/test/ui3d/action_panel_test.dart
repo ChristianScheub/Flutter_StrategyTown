@@ -205,4 +205,17 @@ void main() {
     expect(find.text('Forest without wood'), findsOneWidget);
     expect(find.textContaining('No wood to harvest'), findsOneWidget);
   });
+
+  testWidgets('a used up quarry or field still says what can be built there', (tester) async {
+    for (final (type, text) in [(ResourceType.stone, 'build a mine'), (ResourceType.food, 'build a farm')]) {
+      final map = grass().withTile(
+          Tile(position: const Position(x: 2, y: 2), type: TileType.grass, resourceType: type, resourceAmount: 0));
+      final s = stateWith(const [], map: map);
+      await tester.pumpWidget(MaterialApp(
+        theme: HudStyle.theme(ThemeData()),
+        home: Scaffold(body: panel(s, const Selection(tile: Position(x: 2, y: 2)))),
+      ));
+      expect(find.textContaining(text), findsOneWidget);
+    }
+  });
 }

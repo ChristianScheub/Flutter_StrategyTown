@@ -10,6 +10,7 @@ import '../../widgets/mini_map.dart';
 import '../../widgets/new_game_dialog.dart';
 import '../../widgets/unified_action_panel.dart';
 import '../hud/action_panel_3d.dart';
+import '../hud/combat_3d.dart' show CombatPreview;
 import '../hud/diplomacy_3d.dart';
 import '../hud/game_hud_3d.dart';
 import '../hud/game_over_3d.dart';
@@ -130,6 +131,8 @@ class _Game3DScreenState extends ConsumerState<Game3DScreen> {
               controlsInsets: GameHud3D.mapInsets,
               showPosition: false,
               ghost: _ghost,
+              attackTargets:
+                  selection.selectedUnit == null ? const {} : CombatPreview.targets(gameState, selection.selectedUnit!),
             ),
             menu: PopupMenuButton<String>(
               icon: const Icon(Icons.menu),
