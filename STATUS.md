@@ -634,3 +634,8 @@ k32 (siegeMax: four architects, twelve siege towers, against the new enhanced, 3
 Confirmation k33b (fresh seeds: far 13-24, 2p 25-48, 3p 13-24, 4p mix 25-48): h2h 219:105 = 68 %. k33 + k33b: 441:207 = 68 % over 648 games. Regression (k33 binary, seeds 1-8, near/medium/far, both seats): easy 48/48 wins, veryEasy 48/48, original medium 45 wins + 3 ahead. Wins are about even (k33b 2p 13:13, 4p 45:47, 3p a little fewer for next against erratic and rusher); the gain is land: average cities 2p 27.3 vs 17.7, far 35.2 vs 21.6, 4p 19.0 vs 17.5.
 expandMax now runs under `advanced`. Control games: new mediumEnhanced (seed 3 2p near vs medium, seed 5 3p medium vs medium + turtle, 400 rounds) play exactly like tour_n33 mediumNext. determinism_check: seed 52 hashes unchanged. Note for the training seat: Medium (enhanced) now settles up to 30 cities, which shifts the baseline.
 towerWise (item 27) stays next-only; k34 will measure it against the new enhanced.
+
+## After promotion 4 (PR 51 merged, main 3eb5d419)
+
+Request from the owner's side: next promotion texts report wins and "not won" next to the better-per-game figure, and the focus is turning a lead into finished games (both the training and the acceptance count wins).
+28. closeOut (next): enemies in the reach of their own towers, away from my cities (more than 2 tiles), no longer count as threats in the plan, and the defensive posture alone no longer pins the army at home when every enemy close by stands under its own towers. In seed 2 the next logic sat in defence for 850 rounds with 13 to 30 cities against 3 to 4, so the siege crew never went out. Test included. k35 (towerWise + closeOut against the new enhanced) is queued after k34.

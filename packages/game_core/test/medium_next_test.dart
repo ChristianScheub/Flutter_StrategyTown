@@ -1002,7 +1002,24 @@ void main() {
 
     final range = AiView.towerRange;
     expect(nearestAfter(AiDifficulty.mediumEnhanced), lessThanOrEqualTo(range));
-    expect(without('towerWise', () => nearestAfter(AiDifficulty.mediumNext)), lessThanOrEqualTo(range));
-    expect(nearestAfter(AiDifficulty.mediumNext), greaterThan(range));
+    // (closeOut would leave the defence here: see the next test)
+    without('closeOut', () {
+      expect(without('towerWise', () => nearestAfter(AiDifficulty.mediumNext)), lessThanOrEqualTo(range));
+      expect(nearestAfter(AiDifficulty.mediumNext), greaterThan(range));
+    });
+  });
+
+  test('the next logic does not stay home for enemies standing under their own towers', () {
+    final farm = Building.create(BuildingType.farm, pos(8, 0), ownerID: me);
+    final tower = Building.create(BuildingType.defensiveTower, pos(15, 0), ownerID: foe).copyWith(level: 20);
+    final s = world(buildings: [farm, tower], units: [
+      for (final y in [-2, -1, 1, 2]) unit(UnitType.soldierTroop, 9, y),
+      unit(UnitType.soldierTroop, 12, 0, owner: foe),
+      unit(UnitType.soldierTroop, 13, 1, owner: foe),
+      unit(UnitType.soldierTroop, 13, -1, owner: foe),
+    ]);
+    expect(planOf(s, AiDifficulty.mediumEnhanced).phase, AiPhase.defend);
+    expect(without('closeOut', () => planOf(s, AiDifficulty.mediumNext)).phase, AiPhase.defend);
+    expect(planOf(s, AiDifficulty.mediumNext).phase, isNot(AiPhase.defend));
   });
 }
