@@ -6,6 +6,7 @@ import 'package:flutter/gestures.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
+import 'package:flutter/services.dart' show HapticFeedback;
 import 'package:game_core/game_core.dart';
 
 import '../../widgets/game_map.dart' show GameMap, GameMapController;
@@ -427,6 +428,8 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
       _fail(e, s);
       return;
     }
+    // A short tick under the finger: the tap was taken (phones only).
+    if (_fingers) HapticFeedback.selectionClick();
     switch (tap) {
       case TapTile(:final position):
         widget.onTileTap(position);

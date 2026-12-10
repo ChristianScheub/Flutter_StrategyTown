@@ -670,7 +670,10 @@ class _EndTurnButtonState extends State<_EndTurnButton> with SingleTickerProvide
         shape: const CircleBorder(),
         child: InkWell(
           customBorder: const CircleBorder(),
-          onTap: widget.onPressed,
+          onTap: () {
+            HapticFeedback.mediumImpact();
+            widget.onPressed();
+          },
           child: AnimatedBuilder(
             animation: _pulse,
             builder: (context, child) {
