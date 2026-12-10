@@ -72,10 +72,10 @@ class _ModelIconPainter extends CustomPainter {
     // high, buildings about 60 wide and high.
     final unit = u == null ? null : _units[u] ??= UnitFactory.createUnit(u, _at, ownerID: '');
     final naval = (unit?.isNaval ?? false) || (unit?.isAir ?? false);
-    final box = u == null ? 62.0 : (naval ? 42.0 : 27.0);
+    final box = u == null ? 62.0 : (naval ? 42.0 : 28.0);
     final k = size.shortestSide / box;
     canvas.save();
-    canvas.translate(size.width / 2, size.height * (u == null ? 0.8 : (naval ? 0.76 : 0.94)));
+    canvas.translate(size.width / 2, size.height * (u == null ? 0.8 : (naval ? 0.76 : 0.96)));
     canvas.scale(k);
     try {
       if (unit != null) {

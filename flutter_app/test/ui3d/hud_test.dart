@@ -114,6 +114,17 @@ void main() {
     expect(find.text('END TURN'), findsOneWidget);
   });
 
+  testWidgets('a phone held sideways keeps the panel beside the turn buttons', (tester) async {
+    tester.view.physicalSize = const Size(667, 375);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(hud(const Selection(unitId: 'u1'), size: const Size(667, 375)));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.byKey(const ValueKey('stackedBottom')), findsNothing);
+    expect(find.text('ACTIONS'), findsOneWidget);
+  });
+
   testWidgets('a new round is announced and the idle units can be stepped through', (tester) async {
     final focused = <String>[];
     GameState at(int turn) => GameState(

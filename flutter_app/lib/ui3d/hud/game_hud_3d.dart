@@ -212,7 +212,8 @@ class _GameHud3DState extends State<GameHud3D> {
                   child: Center(child: ClashBanner(key: ValueKey(_clashCount), clash: _clash!)),
                 ),
               ),
-            if (compact && _hasSelection)
+            // Only when the window is tall enough (not a phone held sideways).
+            if (compact && _hasSelection && size.height >= 560)
               // On a phone an open panel gets the full width; the turn
               // buttons step up and stand on top of it.
               Positioned(
