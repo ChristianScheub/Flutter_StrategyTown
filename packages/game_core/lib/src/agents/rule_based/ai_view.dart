@@ -35,8 +35,8 @@ class AiView {
   late final Set<String> opponents = _opponents();
 
   Set<String> _opponents() {
-    final unitOwners = _owners(state.units, (Unit u) => u.ownerID);
-    final buildingOwners = _owners(state.buildings, (Building b) => b.ownerID);
+    final unitOwners = _owners(state.units, (Unit u) => u.ownerID, 0);
+    final buildingOwners = _owners(state.buildings, (Building b) => b.ownerID, 1);
     final last = _lastOpponents;
     if (last != null &&
         last.me == me &&
@@ -91,7 +91,7 @@ class AiView {
   /// The distinct owners in a list of units or buildings, in order of first
   /// appearance. A state's lists are never changed, so this is worked out once
   /// per list (kept for the last lists asked) instead of once per view.
-  static List<String> _owners<T>(List<T> items, String Function(T) owner, [String kind = '']) {
+  static List<String> _owners<T>(List<T> items, String Function(T) owner, int kind) {
     // The last lists asked first.
     final recent = _ownersRecent;
     for (var i = 0; i < recent.length; i++) {
@@ -108,13 +108,13 @@ class AiView {
   static final List<List<String>> _ownersRecentLists = List.filled(4, const []);
   static int _ownersSlot = 0;
 
-  static List<String> _ownersFor<T>(List<T> items, String Function(T) owner, String kind) {
-    final last = _lastOwners[(T, kind)];
+  static List<String> _ownersFor<T>(List<T> items, String Function(T) owner, int kind) {
+    final last = _lastOwners[kind];
     final owners = (last != null &&
             (_sameOwners(last.items, items, owner) || _oneMoreOrLess(last, items, owner)))
         ? last.owners
         : _distinctOwners(items, owner);
-    _lastOwners[(T, kind)] = _LastOwners(items, owners);
+    _lastOwners[kind] = _LastOwners(items, owners);
     return owners;
   }
 
@@ -168,8 +168,9 @@ class AiView {
     return out;
   }
 
-  /// The list the owners of each kind of entry were last worked out for.
-  static final Map<(Type, String), _LastOwners> _lastOwners = {};
+  /// The list the owners of each kind of entry (0 units, 1 buildings) were
+  /// last worked out for.
+  static final List<_LastOwners?> _lastOwners = List.filled(2, null);
 
   /// Whether [now] has the owners of [before] in the same order: true when it
   /// only replaces entries by entries of the same owner (a command replaces
