@@ -25,9 +25,17 @@ class ModelIcon extends StatelessWidget {
   @override
   Widget build(BuildContext context) => SizedBox.square(
         dimension: size,
-        child: CustomPaint(painter: _ModelIconPainter(unitType, buildingType, owner)),
+        // Its own layer, marked complex and still: the engine keeps it as a
+        // raster instead of drawing the model's paths again every frame.
+        child: RepaintBoundary(
+          child: CustomPaint(isComplex: true, painter: _ModelIconPainter(unitType, buildingType, owner)),
+        ),
       );
 }
+
+@visibleForTesting
+void debugDrawModelIcon(Canvas canvas, Size size, {UnitType? unit, BuildingType? building}) =>
+    _ModelIconPainter.draw(canvas, size, unit, building, const Color(0xFF3B82F6));
 
 class _ModelIconPainter extends CustomPainter {
   final UnitType? unitType;
@@ -36,23 +44,33 @@ class _ModelIconPainter extends CustomPainter {
 
   _ModelIconPainter(this.unitType, this.buildingType, this.owner);
 
+  // Render-only caches: one model painter and one default model per type,
+  // never tied to a game (bounded by the enums).
   static final _models = ModelPainter();
   static final _units = <UnitType, Unit>{};
   static final _buildings = <BuildingType, Building>{};
+  static final _broken = <Object?>{};
   static const _at = Position(x: 0, y: 0);
 
   @override
   void paint(Canvas canvas, Size size) {
-    final u = unitType;
-    final b = buildingType;
+    final key = unitType ?? buildingType;
+    if (_broken.contains(key)) return;
+    try {
+      draw(canvas, size, unitType, buildingType, owner);
+    } catch (_) {
+      // A model that cannot be made out of context (such as the virtual
+      // tower units): the icon stays empty and is not tried again.
+      _broken.add(key);
+    }
+  }
+
+  /// Draws the icon, throwing if the model cannot be made (the widget
+  /// swallows that; tests call this directly to see every type draws).
+  static void draw(Canvas canvas, Size size, UnitType? u, BuildingType? b, Color owner) {
     // Model sizes in base pixels (see SceneLayout): units stand about 30
     // high, buildings about 60 wide and high.
-    Unit? unit;
-    try {
-      if (u != null) unit = _units[u] ??= UnitFactory.createUnit(u, _at, ownerID: '');
-    } catch (_) {
-      return; // a unit that cannot be made out of context: no icon
-    }
+    final unit = u == null ? null : _units[u] ??= UnitFactory.createUnit(u, _at, ownerID: '');
     final naval = (unit?.isNaval ?? false) || (unit?.isAir ?? false);
     final box = u == null ? 62.0 : (naval ? 46.0 : 32.0);
     final k = size.shortestSide / box;
@@ -66,8 +84,6 @@ class _ModelIconPainter extends CustomPainter {
         final building = _buildings[b] ??= Building.create(b, _at, ownerID: '');
         _models.building(canvas, building, Offset.zero, owner, 0);
       }
-    } catch (_) {
-      // A model that cannot be made out of context: the icon stays empty.
     } finally {
       canvas.restore();
     }
@@ -86,8 +102,8 @@ class ResourceIcon extends StatelessWidget {
   const ResourceIcon(this.type, {super.key, this.size = 16});
 
   @override
-  Widget build(BuildContext context) =>
-      SizedBox.square(dimension: size, child: CustomPaint(painter: _ResourcePainter(type)));
+  Widget build(BuildContext context) => SizedBox.square(
+      dimension: size, child: RepaintBoundary(child: CustomPaint(isComplex: true, painter: _ResourcePainter(type))));
 }
 
 class _ResourcePainter extends CustomPainter {
