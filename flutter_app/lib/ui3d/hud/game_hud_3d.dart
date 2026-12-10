@@ -20,8 +20,8 @@ import 'hud_style.dart';
 ///   selected
 ///
 /// Keys: Enter ends the turn, Escape clears the selection, R opens research,
-/// C jumps to the first city, Space or N steps to the next unit that can
-/// still act.
+/// C jumps to the first city, N steps to the next unit that has not acted
+/// yet.
 ///
 /// A banner announces every new round and every change of player.
 ///
@@ -99,9 +99,14 @@ class _GameHud3DState extends State<GameHud3D> {
     super.didUpdateWidget(old);
     final before = old.gameState;
     if (before.turn != _state.turn || before.currentPlayerId != _state.currentPlayerId) {
-      _bannerKey = '${_state.turn}/${_state.currentPlayerId}';
       _lastFocused = null;
+      // A new round, or a person takes over (hot seat); not every computer
+      // player in between.
+      if (before.turn != _state.turn || _state.isCurrentPlayerHuman) {
+        _bannerKey = '${_state.turn}/${_state.currentPlayerId}';
+      }
     }
+    if (!identical(before, _state) || old.selection.selectedUnitId != _sel.selectedUnitId) _odds = null;
     final clash = Clash.between(before, _state, old.selection.selectedUnitId);
     if (clash != null) {
       _clash = clash;
@@ -109,12 +114,24 @@ class _GameHud3DState extends State<GameHud3D> {
     }
   }
 
-  /// Own units that still have actions this round, in a stable order.
+  /// What attacking would do for the selected unit; worked out once per
+  /// state and selection.
+  List<CombatOdds>? _odds;
+
+  List<CombatOdds> get _combatOdds {
+    final unit = _sel.selectedUnit;
+    return _odds ??= unit == null ? const [] : CombatPreview.of(_state, unit);
+  }
+
+  /// Own units that have not done anything yet this round, in a stable
+  /// order (none while a computer player is at it; units carried on a ship
+  /// do not count).
   List<Unit> get _idleUnits {
+    if (!_state.isCurrentPlayerHuman) return const [];
     final me = _state.currentPlayerId;
     return [
       for (final u in _state.units)
-        if (u.ownerID == me && u.canAct && u.actionsLeft >= u.maxActions) u
+        if (u.ownerID == me && u.canAct && u.actionsLeft >= u.maxActions && !_state.isEmbarked(u.id)) u
     ];
   }
 
@@ -149,7 +166,6 @@ class _GameHud3DState extends State<GameHud3D> {
         const SingleActivator(LogicalKeyboardKey.keyR): widget.onResearch,
         const SingleActivator(LogicalKeyboardKey.keyC): widget.onJumpToFirstCity,
         const SingleActivator(LogicalKeyboardKey.keyN): _focusNextUnit,
-        const SingleActivator(LogicalKeyboardKey.space): _focusNextUnit,
       },
       child: Focus(
         autofocus: true,
@@ -467,7 +483,7 @@ class _GameHud3DState extends State<GameHud3D> {
     final Widget child;
     if (_hasSelection) {
       final unit = _sel.selectedUnit;
-      final odds = unit == null ? const <CombatOdds>[] : CombatPreview.of(_state, unit);
+      final odds = _combatOdds;
       final actions = ConstrainedBox(
         key: const ValueKey('actions'),
         constraints: BoxConstraints(maxWidth: 760, maxHeight: size.height * 0.42),
@@ -679,15 +695,16 @@ class _EndTurnButtonState extends State<_EndTurnButton> with SingleTickerProvide
         ),
       ),
     );
-    if (widget.idle == 0) return button;
-    return Stack(clipBehavior: Clip.none, children: [
-      button,
+    // The badge sits on the rim, inside the area that takes taps.
+    if (widget.idle == 0) return Padding(padding: const EdgeInsets.only(left: 8, top: 8), child: button);
+    return Stack(children: [
+      Padding(padding: const EdgeInsets.only(left: 8, top: 8), child: button),
       Positioned(
-        left: -6,
-        top: -6,
+        left: 0,
+        top: 0,
         child: Tooltip(
           message: '${widget.idle} ${widget.idle == 1 ? 'unit has' : 'units have'} not moved yet'
-              '${widget.onIdle != null ? ' (tap or Space: next)' : ''}',
+              '${widget.onIdle != null ? ' (tap or N: next)' : ''}',
           child: GestureDetector(
             key: const Key('idleUnits'),
             onTap: widget.onIdle,
@@ -769,7 +786,10 @@ class _RoundBannerState extends State<_RoundBanner> with SingleTickerProviderSta
           Row(mainAxisSize: MainAxisSize.min, children: [
             Icon(widget.human ? Icons.person : Icons.computer, size: 13, color: HudStyle.muted),
             const SizedBox(width: 5),
-            Text(widget.player, style: const TextStyle(color: HudStyle.text, fontSize: 13)),
+            Flexible(
+              child: Text(widget.player,
+                  overflow: TextOverflow.ellipsis, style: const TextStyle(color: HudStyle.text, fontSize: 13)),
+            ),
           ]),
         ]),
       ),

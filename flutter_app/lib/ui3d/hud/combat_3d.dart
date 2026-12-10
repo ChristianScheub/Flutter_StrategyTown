@@ -266,7 +266,7 @@ class Clash {
     final reach = was.combatCapability!;
     final byId = {for (final u in after.units) u.id: u};
     for (final u in before.units) {
-      if (u.ownerID == me || !reach.canAttackAt(was.position, u.position)) continue;
+      if (!DiplomacyRules.atWar(before, me, u.ownerID) || !reach.canAttackAt(was.position, u.position)) continue;
       final left = byId[u.id];
       if (left != null && left.currentHealth >= u.currentHealth) continue;
       return Clash(
@@ -282,7 +282,7 @@ class Clash {
     }
     final buildings = {for (final b in after.buildings) b.id: b};
     for (final b in before.buildings) {
-      if (b.ownerID == me || !reach.canAttackAt(was.position, b.position)) continue;
+      if (!DiplomacyRules.atWar(before, me, b.ownerID) || !reach.canAttackAt(was.position, b.position)) continue;
       final left = buildings[b.id];
       final captured = left != null && left.ownerID == me;
       if (left != null && !captured && left.currentHealth >= b.currentHealth) continue;

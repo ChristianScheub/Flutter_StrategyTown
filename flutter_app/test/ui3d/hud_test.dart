@@ -128,7 +128,7 @@ void main() {
 
     await tester.tap(find.byKey(const Key('idleUnits')));
     await tester.tap(find.byKey(const Key('idleUnits')));
-    await tester.sendKeyEvent(LogicalKeyboardKey.space);
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyN);
     expect(focused, ['a', 'b', 'a']);
   });
 

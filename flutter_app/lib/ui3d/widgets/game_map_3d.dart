@@ -14,6 +14,7 @@ import '../input/picking.dart';
 import '../input/tap_resolver.dart';
 import '../render/ambient_clock.dart';
 import '../render/motion.dart';
+import '../render/resource_look.dart';
 import '../render/profile.dart';
 import '../render/models.dart';
 import '../render/scene.dart';
@@ -296,6 +297,28 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
 
   Tile _tileAt(int x, int y) => widget.map.getTileAt(x, y);
 
+  /// How much each resource tile held when this map first showed it, so a
+  /// tile looks as full as it was found and emptier with every harvest
+  /// (tiles start with different amounts). Kept with this map only.
+  final Map<int, int> _found = {};
+  int? _foundSeed;
+
+  /// Tiles as the terrain draws them: the resource amount scaled to what
+  /// the tile was found with.
+  Tile _lookAt(int x, int y) {
+    final t = widget.map.getTileAt(x, y);
+    final type = t.resourceType;
+    if (type == null || t.resourceAmount <= 0) return t;
+    if (_foundSeed != widget.map.seed) {
+      _found.clear();
+      _foundSeed = widget.map.seed;
+    }
+    final found = _found.putIfAbsent((x + 0x8000) * 0x10000 + (y + 0x8000), () => t.resourceAmount);
+    final full = ResourceLook.fullAmount(type, t.type);
+    final shown = found <= 0 ? full : (t.resourceAmount * full / found).ceil();
+    return shown == t.resourceAmount ? t : t.copyWith(resourceAmount: shown);
+  }
+
   int get _seenVersion {
     final e = widget.explored;
     if (e == null) return 0;
@@ -505,6 +528,7 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
         buildings: [...widget.buildings, ...?widget.enemyBuildings],
         now: _now,
         own: mine.contains,
+        tileAt: _tileAt,
       );
       if (_motion.busy(_now) && !_motionTicker.isActive && TickerMode.valuesOf(context).enabled) {
         _motionTicker.start();
@@ -551,7 +575,7 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
                       renderer: _terrain,
                       camera: _camera.copy(),
                       devicePixelRatio: dpr,
-                      tileAt: _tileAt,
+                      tileAt: _lookAt,
                       seen: seen,
                       mapVersion: widget.map,
                       seenVersion: _seenVersion,

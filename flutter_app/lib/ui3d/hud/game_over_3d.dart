@@ -50,34 +50,44 @@ class GameOver3D extends StatefulWidget {
     required this.onNewGame,
   });
 
-  /// Shows the screen over everything in [context]'s navigator.
+  /// Whether the screen is up (the end can be reported twice: by the turn
+  /// that ended the game and by the end turn button).
+  static bool _showing = false;
+
+  /// Shows the screen over everything in [context]'s navigator (once).
   static Future<void> show(
     BuildContext context, {
     required bool victory,
     required String title,
     required String text,
     required VoidCallback onNewGame,
-  }) {
-    return Navigator.of(context).push(PageRouteBuilder<void>(
-      opaque: false,
-      barrierDismissible: false,
-      transitionDuration: const Duration(milliseconds: 500),
-      reverseTransitionDuration: const Duration(milliseconds: 250),
-      pageBuilder: (routeContext, _, __) => Theme(
-        data: HudStyle.theme(Theme.of(context)),
-        child: GameOver3D(
-          victory: victory,
-          title: title,
-          text: text,
-          onClose: () => Navigator.of(routeContext).pop(),
-          onNewGame: () {
-            Navigator.of(routeContext).pop();
-            onNewGame();
-          },
+  }) async {
+    if (_showing) return;
+    _showing = true;
+    try {
+      await Navigator.of(context).push(PageRouteBuilder<void>(
+        opaque: false,
+        barrierDismissible: false,
+        transitionDuration: const Duration(milliseconds: 500),
+        reverseTransitionDuration: const Duration(milliseconds: 250),
+        pageBuilder: (routeContext, _, __) => Theme(
+          data: HudStyle.theme(Theme.of(context)),
+          child: GameOver3D(
+            victory: victory,
+            title: title,
+            text: text,
+            onClose: () => Navigator.of(routeContext).pop(),
+            onNewGame: () {
+              Navigator.of(routeContext).pop();
+              onNewGame();
+            },
+          ),
         ),
-      ),
-      transitionsBuilder: (_, animation, __, child) => FadeTransition(opacity: animation, child: child),
-    ));
+        transitionsBuilder: (_, animation, __, child) => FadeTransition(opacity: animation, child: child),
+      ));
+    } finally {
+      _showing = false;
+    }
   }
 
   @override

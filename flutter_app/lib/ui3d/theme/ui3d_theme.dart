@@ -102,6 +102,9 @@ class ColorMath {
 
   static int argb(Color c) => c.toARGB32();
 
+  /// [c] with alpha [a] (0..255).
+  static int withAlpha(int c, int a) => (c & 0x00FFFFFF) | (a << 24);
+
   /// [c] with every channel multiplied by [f] (clamped), alpha kept.
   static int shade(int c, double f) {
     final a = (c >> 24) & 0xFF;
