@@ -660,10 +660,14 @@ class AiView {
 
   /// Distance between my nearest city and the nearest city of [owner].
   int? cityDistanceTo(String owner) {
+    final mine = _part(myBuildings, 'cities', _isCity);
+    if (mine.isEmpty) return null;
+    final theirs = citiesOf(owner);
     int? best;
-    for (final mine in myCities) {
-      for (final theirs in citiesOf(owner)) {
-        final d = mine.position.manhattanDistance(theirs.position);
+    for (var i = 0; i < mine.length; i++) {
+      final p = mine[i].position;
+      for (var j = 0; j < theirs.length; j++) {
+        final d = p.manhattanDistance(theirs[j].position);
         if (best == null || d < best) best = d;
       }
     }
@@ -1147,10 +1151,7 @@ class AiView {
     // at up to 40000 tiles first).
     if (sx != tx || sy != ty) {
       if (!enterable(tx, ty)) return null;
-      final area = TileArea.flood(tx, ty, enterable, 3000);
-      if (area != null && !area.touches(sx, sy)) {
-        return null;
-      }
+      if (TileArea.cutOff(tx, ty, enterable, 3000, sx, sy)) return null;
     }
     // Each tile's cost (worked out once), its distance and the step that
     // reached it are kept in arrays around the start, stamped per search, and

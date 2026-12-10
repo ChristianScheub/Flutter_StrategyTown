@@ -30,18 +30,38 @@ class TileArea {
 
   /// The tile ([x], [y]) and every tile passing [enterable] that is joined to
   /// it through such tiles; null if there are more than [limit].
-  static TileArea? flood(int x, int y, bool Function(int, int) enterable, int limit) {
-    if (_busy) return _flood(x, y, enterable, limit, Int32List(1024), Int32List(1024));
+  static TileArea? flood(int x, int y, bool Function(int, int) enterable, int limit) =>
+      _walk(x, y, enterable, limit, null, 0, 0);
+
+  /// Whether the area of ([x], [y]) (as [flood] finds it) is at most [limit]
+  /// tiles and no tile next to ([nearX], [nearY]) belongs to it: the same as
+  /// `area != null && !area.touches(nearX, nearY)`. The walk stops as soon
+  /// as it reaches a tile next to ([nearX], [nearY]): the answer is then no,
+  /// whether the area would have stayed within [limit] or not.
+  static bool cutOff(int x, int y, bool Function(int, int) enterable, int limit, int nearX, int nearY) {
+    if ((x - nearX).abs() + (y - nearY).abs() == 1) return false;
+    _reachedNear = false;
+    final area = _walk(x, y, enterable, limit, true, nearX, nearY);
+    return !_reachedNear && area != null;
+  }
+
+  static bool _reachedNear = false;
+
+  static TileArea? _walk(int x, int y, bool Function(int, int) enterable, int limit,
+      bool? stopNear, int nearX, int nearY) {
+    if (_busy) {
+      return _flood(x, y, enterable, limit, Int32List(1024), Int32List(1024), stopNear, nearX, nearY);
+    }
     _busy = true;
     try {
-      return _flood(x, y, enterable, limit, _xs, _ys);
+      return _flood(x, y, enterable, limit, _xs, _ys, stopNear, nearX, nearY);
     } finally {
       _busy = false;
     }
   }
 
   static TileArea? _flood(int x, int y, bool Function(int, int) enterable, int limit,
-      Int32List xs, Int32List ys) {
+      Int32List xs, Int32List ys, bool? stopNear, int nearX, int nearY) {
     var gen = ++_gen;
     if (gen >= 1 << 30) {
       _stamp.fillRange(0, _stamp.length, 0);
@@ -84,6 +104,10 @@ class TileArea {
           }
           xs = bx;
           ys = by;
+        }
+        if (stopNear != null && (nx - nearX).abs() + (ny - nearY).abs() == 1) {
+          _reachedNear = true;
+          return null;
         }
         xs[n] = nx;
         ys[n++] = ny;
