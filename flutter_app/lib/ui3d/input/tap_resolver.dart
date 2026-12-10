@@ -118,6 +118,16 @@ class TapResolver {
       return ownObjectsAt(tile) > 1 ? ChooseAt(tile) : TapTile(tile);
     }
     final p = object.position;
+    // A tall model (a tower, a house, a unit in front) covers the tiles
+    // behind it. With a unit selected, the ground under the finger is what
+    // counts when the unit can go there; enemy units stay targets.
+    if (selectedUnitId != null &&
+        p != tile &&
+        object.kind != PickedKind.enemyUnit &&
+        object.id != selectedUnitId &&
+        validMoves.contains(tile)) {
+      return TapTile(tile);
+    }
     switch (object.kind) {
       case PickedKind.enemyUnit:
       case PickedKind.enemyBuilding:

@@ -54,17 +54,50 @@ void main() {
         validMoves: const [here, Position(x: 4, y: 4)],
       );
       expect(r.resolve(object: const PickedObject(PickedKind.ownUnit, 'boat', here), tile: here), const TapTile(here));
-      expect(r.resolve(object: const PickedObject(PickedKind.ownBuilding, 'f', Position(x: 4, y: 4)), tile: here),
+      expect(
+          r.resolve(
+              object: const PickedObject(PickedKind.ownBuilding, 'f', Position(x: 4, y: 4)),
+              tile: const Position(x: 4, y: 4)),
           const TapTile(Position(x: 4, y: 4)));
       // Tapping the selected unit itself still selects it.
       expect(r.resolve(object: const PickedObject(PickedKind.ownUnit, 'a', Position(x: 0, y: 0)), tile: here),
           const TapUnit('a'));
     });
 
+    test('with a unit selected, the ground under the finger beats a tall model in front of it', () {
+      const tower = Position(x: 4, y: 4), behind = Position(x: 3, y: 3);
+      final r = TapResolver(
+        units: [settler('a', 2, 2), settler('b', 5, 5)],
+        buildings: [farm('t', 4, 4)],
+        enemyUnits: [settler('e', 6, 6, owner: 'ai')],
+        selectedUnitId: 'a',
+        validMoves: const [behind, tower],
+      );
+      expect(r.resolve(object: const PickedObject(PickedKind.ownBuilding, 't', tower), tile: behind),
+          const TapTile(behind));
+      expect(r.resolve(object: const PickedObject(PickedKind.ownUnit, 'b', Position(x: 5, y: 5)), tile: behind),
+          const TapTile(behind));
+      // The foot of the tower is still the tower's tile.
+      expect(
+          r.resolve(object: const PickedObject(PickedKind.ownBuilding, 't', tower), tile: tower), const TapTile(tower));
+      // Enemy units stay targets; ground the unit cannot reach does not count.
+      expect(r.resolve(object: const PickedObject(PickedKind.enemyUnit, '', Position(x: 6, y: 6)), tile: behind),
+          const TapTile(Position(x: 6, y: 6)));
+      expect(
+          r.resolve(object: const PickedObject(PickedKind.ownBuilding, 't', tower), tile: const Position(x: 9, y: 9)),
+          const TapTile(tower),
+          reason: 'the tower itself is reachable, as before');
+      // Without a selected unit the model is selected as before.
+      final idle = TapResolver(units: const [], buildings: [farm('t', 4, 4)], validMoves: const [behind]);
+      expect(idle.resolve(object: const PickedObject(PickedKind.ownBuilding, 't', tower), tile: behind),
+          const TapBuilding('t'));
+    });
+
     test('several of my things on one tile ask which one', () {
       final r = TapResolver(units: [settler('a', 2, 3)], buildings: [farm('f', 2, 3)]);
       expect(r.resolve(tile: here), const ChooseAt(here));
-      expect(r.resolve(object: const PickedObject(PickedKind.ownBuilding, 'f', here), tile: here), const ChooseAt(here));
+      expect(
+          r.resolve(object: const PickedObject(PickedKind.ownBuilding, 'f', here), tile: here), const ChooseAt(here));
     });
   });
 
@@ -92,18 +125,21 @@ void main() {
     });
 
     test('enemy models are reported as enemies', () {
-      final scene = SceneLayout.build(field: field, units: const [], buildings: const [], enemyUnits: [settler('e', 0, 0, owner: 'ai')]);
+      final scene = SceneLayout.build(
+          field: field, units: const [], buildings: const [], enemyUnits: [settler('e', 0, 0, owner: 'ai')]);
       expect(SceneLayout.hit(scene, scene.single.anchor.translate(0, -8))?.kind, PickedKind.enemyUnit);
     });
 
     test('units sharing a tile stand apart', () {
-      final scene = SceneLayout.build(field: field, units: [settler('a', 0, 0), settler('b', 0, 0)], buildings: const []);
+      final scene =
+          SceneLayout.build(field: field, units: [settler('a', 0, 0), settler('b', 0, 0)], buildings: const []);
       expect(scene[0].ground.dx, isNot(scene[1].ground.dx));
     });
 
     test('things far outside the view are left out', () {
       final cam = IsoCamera(centerX: 0, centerY: 0, viewport: const Size(400, 300));
-      final scene = SceneLayout.build(field: field, units: [settler('near', 0, 0), settler('far', 300, 300)], buildings: const [], camera: cam);
+      final scene = SceneLayout.build(
+          field: field, units: [settler('near', 0, 0), settler('far', 300, 300)], buildings: const [], camera: cam);
       expect(scene.map((o) => o.id), ['near']);
     });
   });
