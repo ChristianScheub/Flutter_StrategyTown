@@ -388,10 +388,7 @@ class GameState extends Equatable {
     // Asked for every player after every command: the owners of a base and of
     // a settler or fighter are collected once per list instead of searching
     // the lists per player.
-    final hasBase = (_baseOwners[buildings] ??= {
-      for (final b in buildings)
-        if (b.type == BuildingType.cityCenter || b.type == BuildingType.barracks) b.ownerID,
-    }).contains(playerId);
+    final hasBase = _baseOwnersOf(buildings).contains(playerId);
     if (hasBase) return false;
     final hasUnit = _ownersOf(units).$1.contains(playerId);
     return !hasUnit;
@@ -405,8 +402,15 @@ class GameState extends Equatable {
   /// kind (a move, a hit).
   static (Set<String>, Set<String>) _ownersOf(List<Unit> units) {
     _ownersAsked = true;
-    return _unitOwners[units] ??= _unitOwnersOf(units);
+    if (identical(units, _ownersList)) return _ownersFound!;
+    final found = _unitOwners[units] ??= _unitOwnersOf(units);
+    _ownersList = units;
+    return _ownersFound = found;
   }
+
+  /// The list [_ownersOf] answered last, with its answer.
+  static List<Unit>? _ownersList;
+  static (Set<String>, Set<String>)? _ownersFound;
 
   static final Expando<(Set<String>, Set<String>)> _unitOwners = Expando();
 
@@ -482,6 +486,10 @@ class GameState extends Equatable {
         _lastAlive = (cargo, units, last.$3);
         return last.$3;
       }
+    } else if (last != null && identical(last.$1, cargo) && _oneMoreOrLessUnnamed(last.$2, units)) {
+      // A unit trained or one fallen, and not one the cargo names.
+      _lastAlive = (cargo, units, last.$3);
+      return last.$3;
     }
     // The named ids that are in the list (only asked whether they are in
     // it): from the id index of the list when it is already there.
@@ -507,6 +515,36 @@ class GameState extends Equatable {
   }
 
   static (Map<String, List<String>>, List<Unit>, Set<String>)? _lastAlive;
+
+  /// Whether [now] is [before] with one unit added at the end or one taken
+  /// out, every other entry the same object, and the cargo does not name
+  /// that unit's id.
+  bool _oneMoreOrLessUnnamed(List<Unit> before, List<Unit> now) {
+    final Unit odd;
+    if (now.length == before.length + 1) {
+      for (var i = 0; i < before.length; i++) {
+        if (!identical(before[i], now[i])) return false;
+      }
+      odd = now[before.length];
+    } else if (now.length + 1 == before.length) {
+      var k = 0;
+      while (k < now.length && identical(before[k], now[k])) {
+        k++;
+      }
+      for (var i = k; i < now.length; i++) {
+        if (!identical(before[i + 1], now[i])) return false;
+      }
+      odd = before[k];
+    } else {
+      return false;
+    }
+    final id = odd.id;
+    if (cargo.containsKey(id)) return false;
+    for (final list in cargo.values) {
+      if (list.contains(id)) return false;
+    }
+    return true;
+  }
   static Set<String>? _allAliveOf;
   static bool _allAliveWas = false;
 
@@ -544,6 +582,9 @@ class GameState extends Equatable {
   static (List<Unit>, List<Unit>, int)? _removal;
 
   static _Ids _idIndex(List<Unit> units) {
+    // The list asked last first: most questions are about the latest list.
+    final recent = _lastIds;
+    if (recent != null && identical(recent.$1, units)) return recent.$2;
     final known = _idsOf[units];
     if (known != null) return known;
     final last = _lastIds;
@@ -590,6 +631,19 @@ class GameState extends Equatable {
   /// Owners of a city or barracks, per list of buildings; owners of a settler
   /// or fighter, per list of units (a state's lists are never changed).
   static final Expando<Set<String>> _baseOwners = Expando();
+
+  /// The list [_baseOwnersOf] answered last, checked before the expando.
+  static List<Building>? _baseList;
+  static Set<String>? _baseFound;
+
+  static Set<String> _baseOwnersOf(List<Building> buildings) {
+    if (identical(buildings, _baseList)) return _baseFound!;
+    _baseList = buildings;
+    return _baseFound = _baseOwners[buildings] ??= {
+      for (final b in buildings)
+        if (b.type == BuildingType.cityCenter || b.type == BuildingType.barracks) b.ownerID,
+    };
+  }
 
   /// Players that are still in the game.
   List<String> get activePlayerIds =>
@@ -715,26 +769,36 @@ class GameState extends Equatable {
 
   // Collect resources for a specific player
   ResourcesCollection collectResourcesForPlayer(String playerID, ResourcesCollection currentResources) {
-    var newResources = currentResources;
     // Research and bonus buildings raise the output of farms, camps and mines.
     final food = ResearchRules.yieldMultiplier(this, playerID, YieldKind.food);
     final wood = ResearchRules.yieldMultiplier(this, playerID, YieldKind.wood);
     final minerals = ResearchRules.yieldMultiplier(this, playerID, YieldKind.minerals);
 
+    // The amounts after each building's yield, added one after another as
+    // [ResourcesCollection.add] would, in the order the types were first
+    // added; the collection is made once at the end.
+    final have = currentResources.resources;
+    final totals = <ResourceType, int>{};
+    void add(ResourceType type, int amount) {
+      totals[type] = Resource.saturatingAdd(totals[type] ?? have[type]?.amount ?? 0, amount);
+    }
+
     for (final building in buildings) {
       if (building.ownerID == playerID) {
         if (building is Farm) {
-          newResources = newResources.add(ResourceType.food, (building.foodPerTurn * food).round());
+          add(ResourceType.food, (building.foodPerTurn * food).round());
         } else if (building is Mine) {
-          newResources = newResources.add(ResourceType.stone, (building.stonePerTurn * minerals).round());
-          newResources = newResources.add(ResourceType.iron, (building.ironPerTurn * minerals).round());
+          add(ResourceType.stone, (building.stonePerTurn * minerals).round());
+          add(ResourceType.iron, (building.ironPerTurn * minerals).round());
         } else if (building is LumberCamp) {
-          newResources = newResources.add(ResourceType.wood, (building.woodPerTurn * wood).round());
+          add(ResourceType.wood, (building.woodPerTurn * wood).round());
         }
       }
     }
-    
-    return newResources;
+    if (totals.isEmpty) return currentResources;
+    final out = Map<ResourceType, Resource>.from(have);
+    totals.forEach((type, amount) => out[type] = Resource(type: type, amount: amount));
+    return ResourcesCollection(resources: out);
   }
 
   // Reset unit actions for new turn

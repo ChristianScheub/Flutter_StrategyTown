@@ -76,6 +76,8 @@ class PlayerManager {
   /// not as here (their resources may differ).
   bool sameRoster(PlayerManager other) {
     if (identical(this, other)) return true;
+    final mine = _rosters[this];
+    if (mine != null && identical(mine, _rosters[other])) return true;
     if (_players.length != other._players.length) return false;
     final a = _players.entries.iterator, b = other._players.entries.iterator;
     while (a.moveNext() && b.moveNext()) {
@@ -147,9 +149,21 @@ class PlayerManager {
     }
     
     final newPlayers = Map<String, Player>.from(_players);
+    final old = newPlayers[updatedPlayer.id]!;
     newPlayers[updatedPlayer.id] = updatedPlayer;
-    return PlayerManager(players: newPlayers);
+    final updated = PlayerManager(players: newPlayers);
+    // The same players in the same order, the same ids and kinds: the
+    // roster carries over.
+    if (old.id == updatedPlayer.id && old.isHuman == updatedPlayer.isHuman) {
+      _rosters[updated] = _rosterOf(this);
+    }
+    return updated;
   }
+
+  /// A token per roster: managers that share it have the same roster.
+  static final Expando<Object> _rosters = Expando();
+
+  static Object _rosterOf(PlayerManager m) => _rosters[m] ??= Object();
 
   /// Generiert eine eindeutige KI-ID
   String generateUniqueAIId() {

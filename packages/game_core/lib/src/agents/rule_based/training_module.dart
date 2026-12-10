@@ -172,12 +172,15 @@ class TrainingModule {
   List<UnitTrainer> _trainers(AiView v) {
     final last = _lastTrainers;
     if (last != null && identical(last.$1, v.state)) return last.$2;
-    final trainers = v.myBuildings
-        .where((b) =>
-            (b.type == BuildingType.barracks || b.type == BuildingType.fortress) &&
-            !v.underTowerFire(b.position))
-        .whereType<UnitTrainer>()
-        .toList();
+    final buildings = v.myBuildings, trainers = <UnitTrainer>[];
+    for (var i = 0; i < buildings.length; i++) {
+      final b = buildings[i];
+      if ((b.type == BuildingType.barracks || b.type == BuildingType.fortress) &&
+          b is UnitTrainer &&
+          !v.underTowerFire(b.position)) {
+        trainers.add(b as UnitTrainer);
+      }
+    }
     _lastTrainers = (v.state, trainers);
     return trainers;
   }

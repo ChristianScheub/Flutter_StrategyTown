@@ -181,7 +181,9 @@ class DiplomacyModule {
     ];
     final v = AiView(state, me, planning: true);
     // Nearest first: neighbours are who a pact is for.
-    int distance(String id) => v.cityDistanceTo(id) ?? 1000;
+    // Worked out once per player, not once per comparison.
+    final distances = <String, int>{};
+    int distance(String id) => distances[id] ??= v.cityDistanceTo(id) ?? 1000;
     others.sort((a, b) => distance(a).compareTo(distance(b)));
 
     // Alliance with someone who fights my enemy too.

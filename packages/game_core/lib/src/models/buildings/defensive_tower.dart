@@ -129,6 +129,9 @@ class DefensiveTower extends Building implements DefensiveStructure {
   /// 3 from level 15, and so on.
   int get shots => 1 + (level - 1) ~/ 7;
 
+  /// Kept for [_fire]: the units it may hit, filled anew on every call.
+  static final List<Unit> _hits = [];
+
   GameState _fire(GameState state, {int rangeBonus = 0}) {
     final range = attackRange + rangeBonus;
     int dist(Position p) => p.manhattanDistance(position);
@@ -143,6 +146,8 @@ class DefensiveTower extends Building implements DefensiveStructure {
     var count = 0;
     String? lastOwner;
     var lastWar = false;
+    // Every unit that may be hit, in list order (for the sort below).
+    final hits = _hits..clear();
     for (var i = 0; i < all.length; i++) {
       final u = all[i];
       final d = dist(u.position);
@@ -154,6 +159,7 @@ class DefensiveTower extends Building implements DefensiveStructure {
       }
       if (!lastWar || state.isEmbarked(u.id)) continue;
       count++;
+      hits.add(u);
       final fights = u.isCombatUnit;
       if (best == null || (fights && !bestFights) || (fights == bestFights && d < bestDist)) {
         best = u;
@@ -166,14 +172,7 @@ class DefensiveTower extends Building implements DefensiveStructure {
           state, _createVirtualAttackUnit(rangeBonus: rangeBonus), best);
     }
     if (count > 32) {
-      final units = state.units
-          // The cheap distance test first (all tests are pure).
-          .where((u) =>
-              dist(u.position) <= range &&
-              !u.isAir &&
-              DiplomacyRules.atWar(state, ownerID, u.ownerID) &&
-              !state.isEmbarked(u.id))
-          .toList()
+      final units = hits.sublist(0)
         ..sort((a, b) {
           final byKind = (b.isCombatUnit ? 1 : 0).compareTo(a.isCombatUnit ? 1 : 0);
           return byKind != 0 ? byKind : dist(a.position).compareTo(dist(b.position));
@@ -188,13 +187,17 @@ class DefensiveTower extends Building implements DefensiveStructure {
           BuildingType.wall => 3,
           _ => 2,
         };
-    final targets = state.buildings
-        .where((b) =>
-            dist(b.position) <= range &&
-            b.type != BuildingType.cityCenter &&
-            DiplomacyRules.atWar(state, ownerID, b.ownerID))
-        .toList()
-      ..sort((a, b) {
+    final buildings = state.buildings;
+    final targets = <Building>[];
+    for (var i = 0; i < buildings.length; i++) {
+      final b = buildings[i];
+      if (dist(b.position) <= range &&
+          b.type != BuildingType.cityCenter &&
+          DiplomacyRules.atWar(state, ownerID, b.ownerID)) {
+        targets.add(b);
+      }
+    }
+    targets.sort((a, b) {
         final byPriority = priority(a).compareTo(priority(b));
         return byPriority != 0 ? byPriority : dist(a.position).compareTo(dist(b.position));
       });

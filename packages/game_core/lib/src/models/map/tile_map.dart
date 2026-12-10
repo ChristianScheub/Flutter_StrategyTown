@@ -37,7 +37,7 @@ class TileMap extends Equatable {
   final Map<int, Tile> _generatedByKey;
 
   TileMap._(this.seed, this._changes, this._generated,
-      [Map<int, Tile>? generatedByKey, this._overridesGiven, _TileGrid? grid])
+      [Map<int, Tile>? generatedByKey, this._overridesGiven, _TileGrid? grid, this._madeFrom])
       : _generatedByKey = generatedByKey ?? <int, Tile>{},
         _grid = grid ?? _TileGrid();
 
@@ -45,7 +45,7 @@ class TileMap extends Equatable {
   final _TileGrid _grid;
 
   /// [_overrides] keyed by integer, when the creator already had it.
-  final Map<int, Tile>? _overridesGiven;
+  final _IntTiles? _overridesGiven;
 
   String _tileKey(Position position) => '${position.x},${position.y}';
 
@@ -55,7 +55,7 @@ class TileMap extends Equatable {
 
   static bool _inKeyRange(int x, int y) => x.abs() < _keyLimit && y.abs() < _keyLimit;
 
-  late final Map<int, Tile> _overridesInt = _overridesGiven ?? _overridesKeyed();
+  late final _IntTiles _overridesInt = _overridesGiven ?? _IntTiles(_overridesKeyed());
 
   Map<int, Tile> _overridesKeyed() {
     final byKey = <int, Tile>{};
@@ -83,11 +83,14 @@ class TileMap extends Equatable {
       final overrides = _overridesInt;
       final grid = _grid;
       final chunk = _TileGrid.chunkOf(x, y), slot = _TileGrid.slotOf(x, y);
-      if (grid.overridden(chunk, slot)) {
+      // [_TileGrid.overridden] and [_TileGrid.tileAt], written out.
+      final changed = grid._changed[chunk];
+      if (changed != null && changed[slot] == 1) {
         final over = overrides[_intKey(x, y)];
         if (over != null) return over;
       }
-      final known = grid.tileAt(chunk, slot);
+      final tiles = grid._tiles[chunk];
+      final known = tiles == null ? null : tiles[slot];
       if (known != null) return known;
       final p = position ?? Position(x: x, y: y);
       final tile = _generated[_tileKey(p)] ??= _withFish(_generateTile(p));
@@ -119,23 +122,23 @@ class TileMap extends Equatable {
       _changes.withTile(_tileKey(tile.position), tile),
       _generated,
       _generatedByKey,
-      {
-        ..._overridesInt,
-        if (_inKeyRange(tile.position.x, tile.position.y))
-          _intKey(tile.position.x, tile.position.y): tile,
-      },
+      _inKeyRange(tile.position.x, tile.position.y)
+          ? _overridesInt.withTile(_intKey(tile.position.x, tile.position.y), tile)
+          : _overridesInt,
       _grid,
+      (this, tile.position.x, tile.position.y),
     );
     _grid.markOverridden(tile.position.x, tile.position.y);
-    _madeFrom[next] = (this, tile.position.x, tile.position.y);
     return next;
   }
 
   /// The map [map] was made from with [withTile], and the tile it changed
   /// (every other tile is the same), or null.
-  static (TileMap, int, int)? madeFrom(TileMap map) => _madeFrom[map];
+  static (TileMap, int, int)? madeFrom(TileMap map) => map._madeFrom;
 
-  static final Expando<(TileMap, int, int)> _madeFrom = Expando();
+  /// See [madeFrom] (a field instead of an expando, whose table grew with
+  /// every map and was rebuilt often).
+  final (TileMap, int, int)? _madeFrom;
 
   /// Tiles that differ from the generated terrain.
   Iterable<Tile> get changedTiles => _overrides.values;
@@ -352,6 +355,36 @@ class TileMap extends Equatable {
   List<Object?> get props => [seed, _overrides];
 }
 
+/// The changed tiles keyed by integer: a map, and the tiles changed since it
+/// was made (the newest last), which are merged into a new map every four
+/// changes instead of the map being copied for every change.
+final class _IntTiles {
+  final Map<int, Tile> _base;
+  final List<int> _keys;
+  final List<Tile> _tiles;
+
+  _IntTiles(this._base, [this._keys = const [], this._tiles = const []]);
+
+  Tile? operator [](int k) {
+    final keys = _keys;
+    for (var i = keys.length - 1; i >= 0; i--) {
+      if (keys[i] == k) return _tiles[i];
+    }
+    return _base[k];
+  }
+
+  /// These tiles with [tile] at [k].
+  _IntTiles withTile(int k, Tile tile) {
+    if (_keys.length < 4) return _IntTiles(_base, [..._keys, k], [..._tiles, tile]);
+    final all = Map<int, Tile>.of(_base);
+    for (var i = 0; i < _keys.length; i++) {
+      all[_keys[i]] = _tiles[i];
+    }
+    all[k] = tile;
+    return _IntTiles(all);
+  }
+}
+
 /// Generated tiles of the area around the centre, in arrays of 64 x 64 tiles
 /// created when first needed, and which of those tiles any map sharing it has
 /// changed: a map only looks for a change of its own where one was ever made.
@@ -364,9 +397,12 @@ class _TileGrid {
 
   static bool covers(int x, int y) => x >= -_half && x < _half && y >= -_half && y < _half;
 
-  static int chunkOf(int x, int y) => (x + _half) ~/ _side * _chunks + (y + _half) ~/ _side;
+  // Only asked for tiles it [covers]: x + _half and y + _half are then
+  // between 0 and 2047, where shifts and masks give the same as ~/ and %
+  // (on the web too).
+  static int chunkOf(int x, int y) => ((x + _half) >> 6) * _chunks + ((y + _half) >> 6);
 
-  static int slotOf(int x, int y) => (x + _half) % _side * _side + (y + _half) % _side;
+  static int slotOf(int x, int y) => (((x + _half) & 63) << 6) + ((y + _half) & 63);
 
   bool overridden(int chunk, int slot) {
     final changed = _changed[chunk];

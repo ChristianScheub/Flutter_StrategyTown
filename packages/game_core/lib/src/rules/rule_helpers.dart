@@ -19,7 +19,14 @@ class RuleLookup {
 
   static (Building?, ActionError?) ownedBuilding(
       GameState state, String playerId, String buildingId) {
-    final building = state.buildings.where((b) => b.id == buildingId).firstOrNull;
+    Building? building;
+    final buildings = state.buildings;
+    for (var i = 0; i < buildings.length; i++) {
+      if (buildings[i].id == buildingId) {
+        building = buildings[i];
+        break;
+      }
+    }
     if (building == null) return (null, ActionError.buildingNotFound);
     if (building.ownerID != playerId) return (null, ActionError.notOwner);
     return (building, null);

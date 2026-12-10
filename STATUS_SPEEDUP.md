@@ -13,39 +13,34 @@
 - #31: CI guard 32.9 % less time.
 - #33: CI guard 30.6 % less time.
 
-## On this branch (against main ceb5ac5f)
-1. Move range in an array; enemy tiles collected once per list.
-2. Round checksum: strings in one pass, numbers without text, each unit hashed field by field
-   from prepared key bytes, the text of each building kept.
-3. Path searches and floods: neighbours worked out in place, a smaller window per path context.
-4. Buildings near a tile counted once while my buildings keep their kinds and tiles.
-5. Breach search in arrays; city safety kept for the same fighters; upgrade cost per building;
-   building and harvest changes noted for the views.
-6. Eye grid with cells that are skipped beyond reach and accepted wholly in reach; enemy grid
-   cells merged instead of sorted; enemy grid kept through hits.
-7. Research sums (tower range, upgrade discount, attack and defence bonus) once per list of
-   technologies; eras unlocked kept per set.
-8. War checked once per run of owners; tower and attack targets found without a sort.
-9. Lists copied with sublist; parts and threats not copied again.
-10. Id index built in one backward pass and kept through kills (the dead unit's place is taken
-    out of the old index).
-11. Values kept in static maps held in plain classes (a record of generic lists had its types
-    checked on every store); the military module's grids in a ring of four slots.
-12. Enemies in sight asked once per tile; the army carried over from the last view; the nearest
-    fighter of a threat asked once per tile; food income kept per list of buildings.
+## On this branch (against main 4e55bc06)
+1. Part lists, threats, visible enemies and owners worked out from the last lists (plain loops,
+   change notes, parts kept with their places, the same key strings per player).
+2. Path search: heap that keeps its size, blockers kept while the wars stay the same or one unit
+   came or went, tile grid read in place, tiles by integer with the last few changes.
+3. Map: the map a map was made from kept in a field instead of an expando (that table grew with
+   every map and kept being rebuilt), walkability set once per tile.
+4. Breach search stops its enclosure walk once it reaches the army.
+5. Buildings: yield gain and upgrade cost worked out once per building; yields of a round
+   summed per type.
+6. Combat: attacker spent in the copy the hit makes, units by tile followed from list to list,
+   enemies out of reach passed over before the scoring.
+7. Ids written without a check per byte; rosters, cargo ids and id indexes carried over.
+8. Diplomacy: city distances once per player while sorting.
 
 All checks identical: determinism_check against main, 15 extra games, Hard games, the CI guard's
 sets, 7 broad sets (mediumEnhanced, mediumNext, Hard with a random network, turtle, rusher,
 erratic, 300-500 rounds), `dart test`.
 
-## Measurements (main ceb5ac5f and branch side by side)
+## Measurements (main 4e55bc06 and branch side by side)
 | run | main | branch |
 |---|---|---|
-| instructions, 1 game (seed 21, 3 players, 250 rounds, 4 levels, AOT) | 47.51 G | 31.74 G (-33.2 %) |
-| tool/speedup_check.sh (JIT, best of two) | 56.0 s | 42.1 s (-24.8 %, PASS) |
+| instructions, 1 game (seed 21, 3 players, 250 rounds, 4 levels, AOT) | 31.81 G | 22.25 G (-30.1 %) |
+| set a under dart run, internal total (two runs) | 36.2 / 35.0 s | 26.7 / 26.3 s (-25 to -26 %) |
+| tool/speedup_check.sh (JIT, best of two) | 36.7 s | 28.6 s (-22.2 %, PASS) |
 
 The machine is shared and its timings vary by up to 20 %, so every number is from runs side by side.
 
 ## Next
-Plan target of the diplomacy (the plan is worked out twice a turn), unit list copies per move,
-visible enemies after moves.
+Unit list copies per move, path contexts rebuilt against an old list, the remaining expandos
+(id index, parts), the AI's test units for training choices.
