@@ -3,12 +3,17 @@ import 'package:flutter/material.dart';
 import 'package:game_core/game_core.dart';
 
 import 'hud_style.dart';
+import 'model_icon.dart';
 
 /// What one attack of the selected unit would do to one target.
 class CombatOdds {
   final Position at;
   final String name;
   final String emoji;
+
+  /// What the target is, for its drawn icon (one of the two is set).
+  final UnitType? unitType;
+  final BuildingType? buildingType;
   final int healthBefore;
   final int healthAfter;
   final int maxHealth;
@@ -23,6 +28,8 @@ class CombatOdds {
     required this.at,
     required this.name,
     required this.emoji,
+    this.unitType,
+    this.buildingType,
     required this.healthBefore,
     required this.healthAfter,
     required this.maxHealth,
@@ -71,6 +78,7 @@ abstract final class CombatPreview {
         at: at,
         name: unit.spec.name,
         emoji: unit.emoji,
+        unitType: unit.type,
         healthBefore: unit.currentHealth,
         healthAfter: left?.currentHealth ?? 0,
         maxHealth: unit.maxHealth,
@@ -84,6 +92,7 @@ abstract final class CombatPreview {
       at: at,
       name: buildingName(building.type),
       emoji: '🏰',
+      buildingType: building.type,
       healthBefore: building.currentHealth,
       healthAfter: left?.currentHealth ?? 0,
       maxHealth: building.maxHealth,
@@ -157,7 +166,7 @@ class CombatPreviewCard extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 3),
         child: Row(children: [
-          SizedBox(width: 22, child: Text(o.emoji, style: const TextStyle(fontSize: 15))),
+          SizedBox(width: 26, child: _icon(o.unitType, o.buildingType, o.emoji, HudStyle.bad, 24)),
           SizedBox(
             width: 92,
             child: Text(o.name,
@@ -234,6 +243,11 @@ class Clash {
   final String attackerEmoji;
   final String defender;
   final String defenderEmoji;
+
+  /// What met, for the drawn icons (null: the emoji is shown).
+  final UnitType? attackerType;
+  final UnitType? defenderUnit;
+  final BuildingType? defenderBuilding;
   final int damage;
   final bool destroyed;
   final bool captured;
@@ -244,6 +258,9 @@ class Clash {
     required this.attackerEmoji,
     required this.defender,
     required this.defenderEmoji,
+    this.attackerType,
+    this.defenderUnit,
+    this.defenderBuilding,
     required this.damage,
     required this.destroyed,
     required this.captured,
@@ -272,8 +289,10 @@ class Clash {
       return Clash(
         attacker: was.spec.name,
         attackerEmoji: was.emoji,
+        attackerType: was.type,
         defender: u.spec.name,
         defenderEmoji: u.emoji,
+        defenderUnit: u.type,
         damage: u.currentHealth - (left?.currentHealth ?? 0),
         destroyed: left == null,
         captured: false,
@@ -289,8 +308,10 @@ class Clash {
       return Clash(
         attacker: was.spec.name,
         attackerEmoji: was.emoji,
+        attackerType: was.type,
         defender: CombatPreview.buildingName(b.type),
         defenderEmoji: '🏰',
+        defenderBuilding: b.type,
         damage: left == null ? b.currentHealth : (captured ? 0 : b.currentHealth - left.currentHealth),
         destroyed: left == null,
         captured: captured,
@@ -359,7 +380,7 @@ class _ClashBannerState extends State<ClashBanner> with SingleTickerProviderStat
             child: Row(mainAxisSize: MainAxisSize.min, children: [
               Transform.translate(
                 offset: Offset(-60 * (1 - come) + 6 * flash, 0),
-                child: _side(c.attackerEmoji, c.attacker, HudStyle.own),
+                child: _side(_icon(c.attackerType, null, c.attackerEmoji, HudStyle.own, 36), c.attacker, HudStyle.own),
               ),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 14),
@@ -384,7 +405,8 @@ class _ClashBannerState extends State<ClashBanner> with SingleTickerProviderStat
                 offset: Offset(60 * (1 - come) + 10 * flash, 0),
                 child: Opacity(
                   opacity: c.destroyed ? (1 - 0.7 * stamp.clamp(0.0, 1.0)) : 1,
-                  child: _side(c.defenderEmoji, c.defender, HudStyle.bad),
+                  child: _side(_icon(c.defenderUnit, c.defenderBuilding, c.defenderEmoji, HudStyle.bad, 36), c.defender,
+                      HudStyle.bad),
                 ),
               ),
             ]),
@@ -394,7 +416,7 @@ class _ClashBannerState extends State<ClashBanner> with SingleTickerProviderStat
     );
   }
 
-  Widget _side(String emoji, String name, Color color) => SizedBox(
+  Widget _side(Widget icon, String name, Color color) => SizedBox(
         width: 84,
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           Container(
@@ -406,7 +428,7 @@ class _ClashBannerState extends State<ClashBanner> with SingleTickerProviderStat
               color: const Color(0xFF1E2836),
               border: Border.all(color: color, width: 2),
             ),
-            child: Text(emoji, style: const TextStyle(fontSize: 22)),
+            child: icon,
           ),
           const SizedBox(height: 4),
           Text(name,
@@ -414,4 +436,12 @@ class _ClashBannerState extends State<ClashBanner> with SingleTickerProviderStat
               style: const TextStyle(color: HudStyle.text, fontSize: 11.5, fontWeight: FontWeight.w600)),
         ]),
       );
+}
+
+/// The drawn model of a unit or building in [owner]'s colour, or [emoji]
+/// when neither is known.
+Widget _icon(UnitType? unit, BuildingType? building, String emoji, Color owner, double size) {
+  if (unit != null) return ModelIcon.unit(unit, owner: owner, size: size);
+  if (building != null) return ModelIcon.building(building, owner: owner, size: size);
+  return Text(emoji, style: TextStyle(fontSize: size * 0.6));
 }

@@ -33,6 +33,7 @@ void main() {
     final o = odds.single;
     expect(o.at, enemy.position);
     expect(o.name, 'Archer');
+    expect(o.unitType, UnitType.archer, reason: 'for the drawn icon');
 
     final real = CombatRules.attack(state, 'player', knight.id, enemy.position).state;
     final hit = real.units.where((u) => u.id == enemy.id).firstOrNull;
@@ -66,6 +67,8 @@ void main() {
     expect(clash, isNotNull);
     expect(clash!.attacker, 'Knight');
     expect(clash.defender, 'Archer');
+    expect(clash.attackerType, UnitType.knight);
+    expect(clash.defenderUnit, UnitType.archer);
     expect(clash.damage, greaterThan(0));
     // A move is no clash.
     final moved = before.copyWith(units: [
