@@ -1,5 +1,4 @@
 import '../../models/list_changes.dart';
-import 'dart:math';
 import 'dart:typed_data';
 
 import '../../models/buildings/building.dart';
@@ -734,18 +733,28 @@ class AiView {
   final Map<Building, double> _safety = Map.identity();
 
   double _citySafety(Building city) {
-    var d = 40.0;
-    for (final b in enemyBuildings) {
+    // The nearest distance (whole tiles, at most 40): the minimum of the same
+    // values taken as doubles.
+    var d = 40;
+    final cx = city.position.x, cy = city.position.y;
+    final bs = enemyBuildings;
+    for (var i = 0; i < bs.length; i++) {
+      final b = bs[i];
       if (b.type == BuildingType.cityCenter || b.type == BuildingType.barracks) {
-        d = min(d, city.position.manhattanDistance(b.position).toDouble());
+        final p = b.position;
+        final e = (cx - p.x).abs() + (cy - p.y).abs();
+        if (e < d) d = e;
       }
     }
-    for (final u in visibleEnemyUnits) {
-      if (u.isCombatUnit) {
-        d = min(d, city.position.manhattanDistance(u.position).toDouble());
-      }
+    final us = visibleEnemyUnits;
+    for (var i = 0; i < us.length; i++) {
+      final u = us[i];
+      if (!u.isCombatUnit) continue;
+      final p = u.position;
+      final e = (cx - p.x).abs() + (cy - p.y).abs();
+      if (e < d) d = e;
     }
-    return d + 2.0 * buildingsNear(city.position, radius: 5, type: BuildingType.defensiveTower);
+    return d.toDouble() + 2.0 * buildingsNear(city.position, radius: 5, type: BuildingType.defensiveTower);
   }
 
   /// The city closest to the enemy (where barracks and towers belong), or null
