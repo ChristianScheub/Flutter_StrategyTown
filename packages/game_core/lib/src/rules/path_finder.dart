@@ -401,9 +401,9 @@ class _Context {
   // What the searches ask of the unit on every tile, worked out once per unit.
   bool _air = false, _naval = false, _captures = false;
   Set<int> hostileUnits = {};
-  Map<int, Building> hostileBuildings = {};
-  Set<int> dams = {};
-  Set<int> foreignBuildings = {};
+
+  /// What stands on each tile with a building (see [_BuildingTiles]).
+  _BuildingTiles buildingTiles = _BuildingTiles.none;
 
   // What the sets hold depends on the lists of units and buildings, the
   // diplomacy and the map (the same objects as long as nothing changed), and on
@@ -500,21 +500,26 @@ class _Context {
         _sameWars(previous.state.diplomacy, state.diplomacy) &&
         _sameBuildingPlaces(previous.state.buildings, state.buildings)) {
       _buildingsKept = true;
-      hostileBuildings = previous.hostileBuildings;
-      dams = previous.dams;
-      foreignBuildings = previous.foreignBuildings;
+      buildingTiles = previous.buildingTiles;
       return;
     }
-    for (final b in state.buildings) {
+    final buildings = state.buildings;
+    final tiles = buildingTiles = _BuildingTiles(buildings.length);
+    for (var i = 0; i < buildings.length; i++) {
+      final b = buildings[i];
+      final x = b.position.x, y = b.position.y;
+      final k = PathFinder._key(x, y);
       if (b.ownerID == unit.ownerID) {
         // own
       } else if (atWar(b.ownerID)) {
-        hostileBuildings[PathFinder._key(b.position.x, b.position.y)] = b;
+        // The last hostile building on a tile is the one asked about.
+        tiles.mark(k, x, y, _BuildingTiles.hostile | (b is Wall ? _BuildingTiles.wall : 0),
+            _BuildingTiles.hostile | _BuildingTiles.wall);
       } else {
         // At peace, in a pact or allied: its walls and buildings still keep me out.
-        foreignBuildings.add(PathFinder._key(b.position.x, b.position.y));
+        tiles.mark(k, x, y, _BuildingTiles.foreign, 0);
       }
-      if (b.type == BuildingType.dam) dams.add(PathFinder._key(b.position.x, b.position.y));
+      if (b.type == BuildingType.dam) tiles.mark(k, x, y, _BuildingTiles.dam, 0);
     }
   }
 
@@ -678,19 +683,75 @@ class _Context {
   _Enter _enterAt(int x, int y, int k, bool naval, bool captures) {
     // Aircraft fly over terrain, walls and buildings.
     if (_air) return hostileUnits.contains(k) ? _Enter.no : _Enter.yes;
-    if (foreignBuildings.contains(k)) return _Enter.no;
+    final marks = buildingTiles.at(k, x, y);
+    if (marks & _BuildingTiles.foreign != 0) return _Enter.no;
     final tile = state.map.getTileAt(x, y);
+    final dam = marks & _BuildingTiles.dam != 0;
     // Boats sail on water only, everything else walks on land.
     if (naval) {
-      if (tile.type != TileType.water || dams.contains(k)) return _Enter.no;
-    } else if (!(tile.isWalkable || (tile.type == TileType.water && dams.contains(k)))) {
+      if (tile.type != TileType.water || dam) return _Enter.no;
+    } else if (!(tile.isWalkable || (tile.type == TileType.water && dam))) {
       return _Enter.no;
     }
     if (hostileUnits.contains(k)) return _Enter.no;
-    final b = hostileBuildings[k];
-    if (b == null) return _Enter.yes;
-    if (b is Wall || !captures) return _Enter.no;
+    if (marks & _BuildingTiles.hostile == 0) return _Enter.yes;
+    if (marks & _BuildingTiles.wall != 0 || !captures) return _Enter.no;
     return _Enter.goalOnly;
+  }
+}
+
+/// The tiles with buildings as a unit's searches see them: per tile key a few
+/// marks (a building of someone I am not at war with, a dam, a hostile
+/// building and whether that is a wall), in an open-addressing table sized
+/// for the buildings once (no growing, one probe for all questions).
+final class _BuildingTiles {
+  static const foreign = 1, dam = 2, hostile = 4, wall = 8;
+
+  final List<int> _keys;
+  final Uint8List _marks;
+
+  _BuildingTiles._(this._keys, this._marks);
+
+  factory _BuildingTiles(int buildings) {
+    var cap = 16;
+    while (cap < 2 * buildings + 2) {
+      cap *= 2;
+    }
+    return _BuildingTiles._(List<int>.filled(cap, -1), Uint8List(cap));
+  }
+
+  static final none = _BuildingTiles(0);
+
+  static int _slot(int x, int y, int cap) =>
+      ((x + PathFinder._shift) * 92821 + (y + PathFinder._shift)) % cap;
+
+  /// The marks of tile [k] (of ([x], [y])); 0 without a building.
+  int at(int k, int x, int y) {
+    final keys = _keys, cap = keys.length;
+    var i = _slot(x, y, cap);
+    while (true) {
+      final kk = keys[i];
+      if (kk == k) return _marks[i];
+      if (kk == -1) return 0;
+      i = i + 1 == cap ? 0 : i + 1;
+    }
+  }
+
+  /// Takes the marks [clear] off tile [k] and puts [set] on.
+  void mark(int k, int x, int y, int set, int clear) {
+    final keys = _keys, cap = keys.length;
+    var i = _slot(x, y, cap);
+    while (true) {
+      final kk = keys[i];
+      if (kk == k) break;
+      if (kk == -1) {
+        keys[i] = k;
+        break;
+      }
+      i = i + 1 == cap ? 0 : i + 1;
+    }
+    final was = _marks[i];
+    _marks[i] = (was - (was & clear)) | set;
   }
 }
 
