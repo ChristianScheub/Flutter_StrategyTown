@@ -151,8 +151,8 @@ void main() {
     final farmPoint = cam.worldToScreen(5.5, 2.5, TerrainField(map.getTileAt).standHeight(5, 2)) + const Offset(-14, -30);
     await tester.tapAt(origin + farmPoint);
     await settle(tester);
-    expect(find.text('Auswahl'), findsOneWidget);
-    await tester.tap(find.text('Kachel auswählen'));
+    expect(find.text('What do you want to select?'), findsOneWidget);
+    await tester.tap(find.text('Select the tile'));
     await settle(tester);
     expect(tiles, [const Position(x: 5, y: 2)]);
     expect(buildings, isEmpty);

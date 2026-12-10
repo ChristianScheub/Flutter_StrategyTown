@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/gestures.dart';
 // The app still builds on Flutter releases before material_ui.
 // ignore: deprecated_member_use
@@ -10,6 +11,7 @@ import 'package:game_core/game_core.dart';
 import '../../widgets/game_map.dart' show GameMap, GameMapController;
 import '../../widgets/mini_map.dart';
 import '../camera/iso_camera.dart';
+import '../hud/hud_style.dart';
 import '../input/picking.dart';
 import '../input/tap_resolver.dart';
 import '../render/ambient_clock.dart';
@@ -437,49 +439,60 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
     }
   }
 
-  /// Several of my things on one tile: the same choice the 2D map offers.
+  /// Several of my things on one tile: the same choice the 2D map offers,
+  /// as large rows that are easy to hit with a finger.
   void _choose(Position position) {
     final buildings = widget.buildings.where((b) => b.position == position).toList();
     final units = widget.units.where((u) => u.position == position).toList();
+    Widget row(BuildContext context, String emoji, String title, String kind, VoidCallback pick) => InkWell(
+          borderRadius: BorderRadius.circular(10),
+          onTap: () {
+            Navigator.of(context).pop();
+            pick();
+          },
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 56),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+            margin: const EdgeInsets.only(bottom: 6),
+            decoration: BoxDecoration(
+              color: const Color(0xFF263040),
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: HudStyle.rim),
+            ),
+            child: Row(children: [
+              Text(emoji, style: const TextStyle(fontSize: 24)),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(title,
+                    style: const TextStyle(color: HudStyle.text, fontWeight: FontWeight.w600, fontSize: 15)),
+              ),
+              Text(kind, style: const TextStyle(color: HudStyle.muted, fontSize: 12)),
+            ]),
+          ),
+        );
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Auswahl'),
+        title: const Text('What do you want to select?'),
         content: SizedBox(
-          width: double.minPositive,
+          width: 340,
           child: ListView(
             shrinkWrap: true,
             children: [
               for (final b in buildings)
-                ListTile(
-                  leading: const Icon(Icons.home_work),
-                  title: Text(b.name),
-                  subtitle: const Text('Gebäude'),
-                  onTap: () {
-                    Navigator.of(context).pop();
-                    widget.onBuildingTap(b.id);
-                  },
-                ),
-              for (final u in units)
-                ListTile(
-                  leading: const Icon(Icons.person),
-                  title: Text(u.name),
-                  subtitle: const Text('Einheit'),
-                  onTap: () {
-                    Navigator.of(context).pop();
-                    widget.onUnitTap(u.id);
-                  },
-                ),
+                row(context, b.emoji, b.displayName, 'Building', () => widget.onBuildingTap(b.id)),
+              for (final u in units) row(context, u.emoji, u.spec.name, 'Unit', () => widget.onUnitTap(u.id)),
             ],
           ),
         ),
         actions: [
           TextButton(
+            style: TextButton.styleFrom(minimumSize: const Size(0, HudStyle.touch)),
             onPressed: () {
               Navigator.of(context).pop();
               widget.onTileTap(position);
             },
-            child: const Text('Kachel auswählen'),
+            child: const Text('Select the tile'),
           ),
         ],
       ),
@@ -559,7 +572,10 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
       ];
       return Listener(
         onPointerSignal: _onPointerSignal,
-        onPointerDown: (_) => _stopGlide(),
+        onPointerDown: (e) {
+          _stopGlide();
+          if (e.kind == PointerDeviceKind.touch && !_touched) setState(() => _touched = true);
+        },
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
           onScaleStart: _onScaleStart,
@@ -630,21 +646,24 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
                     ),
                   ),
                 ),
-              Positioned(
-                left: 10 + widget.controlsInsets.left,
-                top: widget.controlsInsets.top,
-                bottom: widget.controlsInsets.bottom,
-                child: Center(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      _zoomButton(Icons.add, 'Zoom in', 1.25),
-                      const SizedBox(height: 8),
-                      _zoomButton(Icons.remove, 'Zoom out', 0.8),
-                    ],
+              // Phones and tablets zoom with two fingers; the buttons are
+              // for mouse and trackpad.
+              if (!_fingers)
+                Positioned(
+                  left: 10 + widget.controlsInsets.left,
+                  top: widget.controlsInsets.top,
+                  bottom: widget.controlsInsets.bottom,
+                  child: Center(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        _zoomButton(Icons.add, 'Zoom in', 1.25),
+                        const SizedBox(height: 8),
+                        _zoomButton(Icons.remove, 'Zoom out', 0.8),
+                      ],
+                    ),
                   ),
                 ),
-              ),
               if (explored != null) _miniMap(explored),
             ],
           ),
@@ -671,15 +690,13 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
     );
   }
 
-  Widget _zoomButton(IconData icon, String tooltip, double factor) {
-    return Material(
-      color: Colors.black.withValues(alpha: 0.65),
-      shape: const CircleBorder(),
-      child: IconButton(
-        tooltip: tooltip,
-        icon: Icon(icon, color: Colors.white),
-        onPressed: () => _zoomBy(factor),
-      ),
-    );
-  }
+  /// A finger has touched the map (seen from the first touch, for browsers
+  /// that do not tell the platform).
+  bool _touched = false;
+
+  bool get _fingers =>
+      _touched || defaultTargetPlatform == TargetPlatform.iOS || defaultTargetPlatform == TargetPlatform.android;
+
+  Widget _zoomButton(IconData icon, String tooltip, double factor) =>
+      HudButton(icon: icon, tooltip: tooltip, onPressed: () => _zoomBy(factor));
 }

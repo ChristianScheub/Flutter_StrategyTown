@@ -486,16 +486,8 @@ class _GameHud3DState extends State<GameHud3D> {
       final odds = _combatOdds;
       final actions = ConstrainedBox(
         key: const ValueKey('actions'),
-        constraints: BoxConstraints(maxWidth: 760, maxHeight: size.height * 0.42),
-        child: Container(
-          clipBehavior: Clip.antiAlias,
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(HudStyle.radius),
-            border: Border.all(color: HudStyle.rim),
-            boxShadow: const [BoxShadow(color: Color(0x66000000), blurRadius: 14, offset: Offset(0, 4))],
-          ),
-          child: SingleChildScrollView(child: widget.actions),
-        ),
+        constraints: BoxConstraints(maxWidth: 760, maxHeight: size.height * 0.5),
+        child: SingleChildScrollView(child: widget.actions),
       );
       child = odds.isEmpty
           ? actions

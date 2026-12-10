@@ -9,6 +9,7 @@ import '../../widgets/game_map.dart' show GameMapController;
 import '../../widgets/mini_map.dart';
 import '../../widgets/new_game_dialog.dart';
 import '../../widgets/unified_action_panel.dart';
+import '../hud/action_panel_3d.dart';
 import '../hud/game_hud_3d.dart';
 import '../hud/game_over_3d.dart';
 import '../hud/hud_style.dart';
@@ -131,30 +132,42 @@ class _Game3DScreenState extends ConsumerState<Game3DScreen> {
                 ),
               ],
             ),
-            actions: ActionPanel(
+            actions: ActionPanel3D(
               gameState: gameState,
               selection: selection,
-              onFoundCity: controller.foundCity,
-              onBuildingSelect: controller.selectBuildingToBuild,
-              onUnitSelect: controller.selectUnitToTrain,
-              onBuild: controller.buildBuildingAtPosition,
-              onTrain: controller.trainUnitGeneric,
-              onHarvest: controller.harvestResource,
-              onClearSelection: controller.clearSelection,
-              onBuildFarm: controller.buildFarm,
-              onBuildLumberCamp: controller.buildLumberCamp,
-              onBuildMine: controller.buildMine,
-              onBuildBarracks: controller.buildBarracks,
-              onBuildDefensiveTower: controller.buildDefensiveTower,
-              onBuildWall: controller.buildWall,
-              onUpgradeBuilding: controller.upgradeBuilding,
-              onBuildSpecial: controller.buildSelected,
-              onLayMine: controller.layMine,
-              onBuildOnWater: controller.buildOnWater,
-              onExchange: controller.exchange,
-              onStartResearch: controller.startResearch,
-              onRepairWall: controller.repairWall,
-              onJumpToFirstSettler: controller.jumpToFirstSettler,
+              details: ActionPanel(
+                gameState: gameState,
+                selection: selection,
+                onFoundCity: controller.foundCity,
+                onBuildingSelect: controller.selectBuildingToBuild,
+                onUnitSelect: controller.selectUnitToTrain,
+                onBuild: controller.buildBuildingAtPosition,
+                onTrain: controller.trainUnitGeneric,
+                onHarvest: controller.harvestResource,
+                onClearSelection: controller.clearSelection,
+                onBuildFarm: controller.buildFarm,
+                onBuildLumberCamp: controller.buildLumberCamp,
+                onBuildMine: controller.buildMine,
+                onBuildBarracks: controller.buildBarracks,
+                onBuildDefensiveTower: controller.buildDefensiveTower,
+                onBuildWall: controller.buildWall,
+                onUpgradeBuilding: controller.upgradeBuilding,
+                onBuildSpecial: controller.buildSelected,
+                onLayMine: controller.layMine,
+                onBuildOnWater: controller.buildOnWater,
+                onExchange: controller.exchange,
+                onStartResearch: controller.startResearch,
+                onRepairWall: controller.repairWall,
+                onJumpToFirstSettler: controller.jumpToFirstSettler,
+              ),
+              onFoundCity: () => controller.foundCity(),
+              onHarvest: () => controller.harvestResource(),
+              onBuild: (type) => controller.buildSelected(type),
+              onTrain: (type) => controller.trainUnitGeneric(type),
+              onUpgrade: () => controller.upgradeBuilding(),
+              onRepairWall: () => controller.repairWall(),
+              onLayMine: () => controller.layMine(),
+              onClose: controller.clearSelection,
             ),
             onEndTurn: () {
               if (gameState.isGameOver) {

@@ -6,6 +6,7 @@ import '../widgets/mini_map.dart';
 import '../widgets/new_game_dialog.dart';
 import '../widgets/unified_action_panel.dart';
 import '../widgets/game_map.dart';
+import '../ui3d/hud/action_panel_3d.dart';
 import '../ui3d/hud/game_hud_3d.dart';
 import '../ui3d/hud/game_over_3d.dart';
 import '../ui3d/hud/hud_style.dart';
@@ -379,7 +380,19 @@ class _GameScreenState extends ConsumerState<GameScreen> {
             selection: selection,
             map: _withMapMode(_gameMap(gameState, selection)),
             menu: _gameMenu(),
-            actions: _actionPanel(gameState, selection),
+            actions: ActionPanel3D(
+              gameState: gameState,
+              selection: selection,
+              details: _actionPanel(gameState, selection),
+              onFoundCity: () => controller.foundCity(),
+              onHarvest: () => controller.harvestResource(),
+              onBuild: (type) => controller.buildSelected(type),
+              onTrain: (type) => controller.trainUnitGeneric(type),
+              onUpgrade: () => controller.upgradeBuilding(),
+              onRepairWall: () => controller.repairWall(),
+              onLayMine: () => controller.layMine(),
+              onClose: controller.clearSelection,
+            ),
             onEndTurn: () => _endTurn(gameState),
             onJumpToFirstCity: controller.jumpToFirstCity,
             onJumpToEnemyHQ: enemyCity ? controller.jumpToEnemyHeadquarters : null,
