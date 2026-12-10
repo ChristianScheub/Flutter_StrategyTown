@@ -403,16 +403,35 @@ class GameState extends Equatable {
   static (Set<String>, Set<String>) _ownersOf(List<Unit> units) {
     _ownersAsked = true;
     if (identical(units, _ownersList)) return _ownersFound!;
-    final found = _unitOwners[units] ??= _unitOwnersOf(units);
+    // The last lists asked, in a ring (an expando's table grew with every
+    // list and was rebuilt often); a list not among them is worked out again
+    // (from the last one, mostly).
+    final lists = _ownersRing;
+    (Set<String>, Set<String>)? found;
+    for (var i = 0; i < lists.length; i++) {
+      if (identical(lists[i], units)) {
+        found = _ownersRingFound[i];
+        break;
+      }
+    }
+    if (found == null) {
+      found = _unitOwnersOf(units);
+      final slot = _ownersRingNext = (_ownersRingNext + 1) & 7;
+      lists[slot] = units;
+      _ownersRingFound[slot] = found;
+    }
     _ownersList = units;
     return _ownersFound = found;
   }
+
+  static final List<List<Unit>?> _ownersRing = List.filled(8, null);
+  static final List<(Set<String>, Set<String>)?> _ownersRingFound = List.filled(8, null);
+  static int _ownersRingNext = 0;
 
   /// The list [_ownersOf] answered last, with its answer.
   static List<Unit>? _ownersList;
   static (Set<String>, Set<String>)? _ownersFound;
 
-  static final Expando<(Set<String>, Set<String>)> _unitOwners = Expando();
 
   static (Set<String>, Set<String>) _unitOwnersOf(List<Unit> units) {
     final last = _lastUnitOwners;
@@ -493,7 +512,7 @@ class GameState extends Equatable {
     }
     // The named ids that are in the list (only asked whether they are in
     // it): from the id index of the list when it is already there.
-    final index = _idsOf[units];
+    final index = _idsAmong(units);
     final Set<String> ids;
     if (index != null) {
       ids = <String>{
@@ -581,13 +600,24 @@ class GameState extends Equatable {
 
   static (List<Unit>, List<Unit>, int)? _removal;
 
+  /// The place [copy] took out of [from], when that was the last removal
+  /// noted (see [noteRemoved]); -1 when not known.
+  static int removedAt(List<Object?> copy, List<Object?> from) {
+    final r = _removal;
+    return r != null && identical(r.$1, copy) && identical(r.$2, from) ? r.$3 : -1;
+  }
+
   static _Ids _idIndex(List<Unit> units) {
     // The list asked last first: most questions are about the latest list.
     final recent = _lastIds;
     if (recent != null && identical(recent.$1, units)) return recent.$2;
-    final known = _idsOf[units];
+    final known = _idsAmong(units);
     if (known != null) return known;
-    final last = _lastIds;
+    // The list worked from: the last one asked, or else the latest one kept
+    // of about the same length (questions about a what-if copy of the game
+    // with other units come in between).
+    var last = _lastIds;
+    if (last == null || (last.$1.length - units.length).abs() > 1) last = _idsNear(units.length) ?? last;
     _Ids? ids;
     if (last != null && last.$1.length == units.length) {
       final before = last.$1;
@@ -602,12 +632,26 @@ class GameState extends Equatable {
         }
       }
     }
+    // One unit more at the end (one trained): the index of the list before,
+    // with the new id noted.
+    if (ids == null && last != null && units.length == last.$1.length + 1) {
+      final before = last.$1, from = last.$2;
+      if (from.unique && from.steps.length < 32) {
+        var same = true;
+        for (var i = 0; i < before.length; i++) {
+          if (!identical(before[i], units[i]) && before[i].id != units[i].id) {
+            same = false;
+            break;
+          }
+        }
+        final id = units[before.length].id;
+        if (same && !from.everHeld(id)) ids = from.withAdded(id, before.length);
+      }
+    }
     final removal = _removal;
     if (ids == null && removal != null && identical(removal.$1, units)) {
-      final from = _idsOf[removal.$2];
-      if (from != null && from.unique && from.removed.length < 8) {
-        ids = _Ids(from.index, [...from.removed, removal.$3], true);
-      }
+      final from = _idsAmong(removal.$2);
+      if (from != null && from.unique && from.steps.length < 32) ids = from.withRemoved(removal.$3);
     }
     if (ids == null) {
       // The first place of each id: filled from the back, the first place is
@@ -616,16 +660,41 @@ class GameState extends Equatable {
       for (var i = units.length - 1; i >= 0; i--) {
         index[units[i].id] = i;
       }
-      ids = _Ids(index, const [], index.length == units.length);
+      ids = _Ids(index, const [], const [], index.length == units.length);
     }
     _lastIds = (units, ids);
-    _idsOf[units] = ids;
+    final slot = _idsNext = (_idsNext + 1) & 7;
+    _idsLists[slot] = units;
+    _idsKept[slot] = ids;
     return ids;
   }
 
-  /// (Held in a plain class: storing a map in an [Expando] checks its
-  /// generic type, which cost more than the class check.)
-  static final Expando<_Ids> _idsOf = Expando();
+  /// The latest list kept whose length differs from [length] by one at most,
+  /// with its index.
+  static (List<Unit>, _Ids)? _idsNear(int length) {
+    for (var k = 0; k < 8; k++) {
+      final slot = (_idsNext - k) & 7;
+      final list = _idsLists[slot];
+      if (list != null && (list.length - length).abs() <= 1) return (list, _idsKept[slot]!);
+    }
+    return null;
+  }
+
+  /// The index of [units] if it is one of the last lists indexed.
+  static _Ids? _idsAmong(List<Unit> units) {
+    final lists = _idsLists;
+    for (var i = 0; i < lists.length; i++) {
+      if (identical(lists[i], units)) return _idsKept[i];
+    }
+    return null;
+  }
+
+  /// The last lists indexed, in a ring (an expando's table grew with every
+  /// list and was rebuilt often); a list not among them is indexed again.
+  static final List<List<Unit>?> _idsLists = List.filled(8, null);
+  static final List<_Ids?> _idsKept = List.filled(8, null);
+  static int _idsNext = 0;
+
   static (List<Unit>, _Ids)? _lastIds;
 
   /// Owners of a city or barracks, per list of buildings; owners of a settler
@@ -638,11 +707,43 @@ class GameState extends Equatable {
 
   static Set<String> _baseOwnersOf(List<Building> buildings) {
     if (identical(buildings, _baseList)) return _baseFound!;
+    final last = _baseList, lastFound = _baseFound;
     _baseList = buildings;
+    // A building that only changed otherwise (an upgrade, a unit in training),
+    // or one added at the end, leaves the owners of a base as they were.
+    if (last != null && lastFound != null && _sameBaseOwners(last, buildings, lastFound)) {
+      return _baseFound = lastFound;
+    }
     return _baseFound = _baseOwners[buildings] ??= {
       for (final b in buildings)
-        if (b.type == BuildingType.cityCenter || b.type == BuildingType.barracks) b.ownerID,
+        if (_isBase(b)) b.ownerID,
     };
+  }
+
+  static bool _isBase(Building b) => b.type == BuildingType.cityCenter || b.type == BuildingType.barracks;
+
+  /// Whether [now] has the base owners [found] of [before]: the same list but
+  /// for entries replaced by ones of the same owner that are a base exactly
+  /// when those were, or with one entry added at the end that is no base or
+  /// whose owner has one already.
+  static bool _sameBaseOwners(List<Building> before, List<Building> now, Set<String> found) {
+    if (now.length == before.length + 1) {
+      for (var i = 0; i < before.length; i++) {
+        if (!identical(before[i], now[i])) return false;
+      }
+      final added = now[before.length];
+      return !_isBase(added) || found.contains(added.ownerID);
+    }
+    if (now.length != before.length) return false;
+    final hint = ListChanges.between(before, now);
+    for (var k = 0, count = hint?.length ?? now.length; k < count; k++) {
+      final i = hint == null ? k : hint[k];
+      final a = before[i], b = now[i];
+      if (identical(a, b)) continue;
+      final base = _isBase(a);
+      if (base != _isBase(b) || base && a.ownerID != b.ownerID) return false;
+    }
+    return true;
   }
 
   /// Players that are still in the game.
@@ -1157,18 +1258,41 @@ class GameState extends Equatable {
 }
 
 /// The place of each id in a list of units: [index] over an earlier list,
-/// from which the places in [removed] were taken out one after the other
-/// (each in the list of its own step). [unique]: every id is in the list once.
+/// followed by [steps] one after the other: a place taken out (a value of 0
+/// or more), or an id added at the end (-1, its id in [added] in the same
+/// order). [unique]: every id is in the list once.
 final class _Ids {
   final Map<String, int> index;
-  final List<int> removed;
+  final List<int> steps;
+  final List<String> added;
   final bool unique;
-  _Ids(this.index, this.removed, this.unique);
+  _Ids(this.index, this.steps, this.added, this.unique);
+
+  /// Whether [id] was in any of the lists this index followed.
+  bool everHeld(String id) => index.containsKey(id) || added.contains(id);
+
+  _Ids withRemoved(int at) => _Ids(index, [...steps, at], added, true);
+
+  _Ids withAdded(String id, int at) => _Ids(index, [...steps, -1 - at], [...added, id], true);
 
   int? at(String id) {
     var at = index[id];
-    if (at == null) return null;
-    for (final r in removed) {
+    var from = 0;
+    if (at == null) {
+      // An id added on the way: its place then, moved by the steps after.
+      var a = 0;
+      for (var j = 0; j < steps.length && at == null; j++) {
+        if (steps[j] >= 0) continue;
+        if (added[a++] == id) {
+          at = -1 - steps[j];
+          from = j + 1;
+        }
+      }
+      if (at == null) return null;
+    }
+    for (var j = from; j < steps.length; j++) {
+      final r = steps[j];
+      if (r < 0) continue; // an id added at the end moves no one
       if (at == r) return null;
       if (at! > r) at--;
     }

@@ -42,8 +42,13 @@ class UpgradeModule {
   /// An upgrade must pay back within this many rounds (early levels are dearer).
   static const _maxPayback = 30.0;
 
-  static double _value(Map<ResourceType, int> m) =>
-      m.entries.fold(0.0, (sum, e) => sum + e.value * (_worth[e.key] ?? 1.0));
+  static double _value(Map<ResourceType, int> m) {
+    var sum = 0.0;
+    for (final e in m.entries) {
+      sum = sum + e.value * (_worth[e.key] ?? 1.0);
+    }
+    return sum;
+  }
 
   /// The first building of the state with [id], or null (a plain loop).
   Building? _buildingById(String id) {
@@ -67,11 +72,17 @@ class UpgradeModule {
   void _economy() {
     final v = AiView(s.state, s.playerId);
     final candidates = <(double, Building)>[];
+    // The value of each upgrade cost is summed as [_value] of
+    // [ResearchRules.upgradeCost] does, without building the map.
+    final discount = ResearchRules.upgradeDiscount(s.state, s.playerId);
     for (final b in v.myBuildings) {
       final gain = b.yieldGainOfNextUpgrade();
       if (gain.isEmpty) continue;
-      final cost = ResearchRules.upgradeCost(s.state, s.playerId, b);
-      final payback = _value(cost) / _value(gain).clamp(1, double.infinity);
+      var cost = 0.0;
+      for (final e in b.getUpgradeCost().entries) {
+        cost = cost + (e.value * (1 - discount)).round() * (_worth[e.key] ?? 1.0);
+      }
+      final payback = cost / _value(gain).clamp(1, double.infinity);
       if (payback <= _maxPayback) candidates.add((payback, b));
     }
     candidates.sort((a, b) => a.$1.compareTo(b.$1));

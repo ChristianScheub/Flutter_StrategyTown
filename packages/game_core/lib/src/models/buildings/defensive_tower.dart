@@ -4,6 +4,7 @@ import 'building.dart';
 import 'building_abilities.dart';
 import '../map/position.dart';
 import '../game/game_state.dart';
+import '../../rules/combat_rules.dart';
 import '../../rules/diplomacy_rules.dart';
 import '../combat/combat_system.dart';
 import '../units/military/virtual_tower.dart';
@@ -140,6 +141,52 @@ class DefensiveTower extends Building implements DefensiveStructure {
     // 32 candidates that sort keeps the list order of equal ones, so the
     // first best one in the list is the target. More take the sort below.
     final all = state.units;
+    // The units on the tiles within range, by place (the places of a tile
+    // are in no order: of equal candidates the one with the smaller place,
+    // the first in the list, wins). More than 32 candidates go through the
+    // pass over the list below and its sort.
+    {
+      Unit? best;
+      var bestFights = false;
+      var bestDist = 0, bestAt = -1, count = 0;
+      String? lastOwner;
+      var lastWar = false;
+      final px = position.x, py = position.y;
+      for (var dx = -range; dx <= range && count <= 32; dx++) {
+        final rest = range - dx.abs();
+        for (var dy = -rest; dy <= rest; dy++) {
+          final places = CombatRules.unitPlacesAt(all, px + dx, py + dy);
+          if (places == null) continue;
+          final d = dx.abs() + dy.abs();
+          for (var j = 0; j < places.length; j++) {
+            final i = places[j];
+            final u = all[i];
+            if (u.isAir) continue;
+            final owner = u.ownerID;
+            if (!identical(owner, lastOwner)) {
+              lastOwner = owner;
+              lastWar = DiplomacyRules.atWar(state, ownerID, owner);
+            }
+            if (!lastWar || state.isEmbarked(u.id)) continue;
+            count++;
+            final fights = u.isCombatUnit;
+            if (best == null ||
+                (fights && !bestFights) ||
+                (fights == bestFights && (d < bestDist || d == bestDist && i < bestAt))) {
+              best = u;
+              bestFights = fights;
+              bestDist = d;
+              bestAt = i;
+            }
+          }
+        }
+      }
+      if (best != null && count <= 32) {
+        return CombatSystem.performAttack(
+            state, _createVirtualAttackUnit(rangeBonus: rangeBonus), best);
+      }
+      if (count == 0) return _fireAtBuilding(state, range, rangeBonus);
+    }
     Unit? best;
     var bestFights = false;
     var bestDist = 0;
@@ -181,6 +228,12 @@ class DefensiveTower extends Building implements DefensiveStructure {
           state, _createVirtualAttackUnit(rangeBonus: rangeBonus), units.first);
     }
 
+    return _fireAtBuilding(state, range, rangeBonus);
+  }
+
+  /// With no unit to hit: the nearest enemy building in range by kind.
+  GameState _fireAtBuilding(GameState state, int range, int rangeBonus) {
+    int dist(Position p) => p.manhattanDistance(position);
     int priority(Building b) => switch (b.type) {
           BuildingType.barracks => 0,
           BuildingType.defensiveTower => 1,

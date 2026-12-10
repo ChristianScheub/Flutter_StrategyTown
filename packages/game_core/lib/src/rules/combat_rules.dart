@@ -1,3 +1,4 @@
+import 'dart:typed_data';
 import '../models/list_changes.dart';
 import '../models/buildings/building.dart';
 import '../models/buildings/wall.dart';
@@ -36,13 +37,16 @@ class CombatRules {
     // The units on the tile, in list order.
     final at = _unitsByTile(units)[(x + 1048576) * 4194304 + (y + 1048576)];
     if (at == null || at.isEmpty) return null;
-    final here = _ascending(at);
+    final n = _ascending(at);
+    final here = _order;
     // Units of one owner stand together on a tile: the war check is made
     // once per run of owners.
     String? lastOwner;
     var lastWar = false;
-    final hits = _hits..clear();
-    for (var j = 0; j < here.length; j++) {
+    // The units that may be hit, in list order: the first [count] entries of
+    // a list used again from call to call (clearing it gave its room back).
+    final hits = _hits;
+    for (var j = 0; j < n; j++) {
       final u = units[here[j]];
       final owner = u.ownerID;
       if (!identical(owner, lastOwner)) {
@@ -54,21 +58,26 @@ class CombatRules {
           CombatSystem.canHit(attacker, u)) {
         first ??= u;
         if (u.isAir) firstAir ??= u;
+        if (count < hits.length) {
+          hits[count] = u;
+        } else {
+          hits.add(u);
+        }
         count++;
-        hits.add(u);
       }
     }
     if (count <= 32) return firstAir ?? first;
-    // Every unit that may be hit, in list order (collected in the pass above).
-    final candidates = hits.sublist(0);
-    hits.clear();
+    final candidates = hits.sublist(0, count);
     candidates.sort((a, b) =>
         (b.isAir ? 1 : 0).compareTo(a.isAir ? 1 : 0));
     return candidates.first;
   }
 
-  /// Kept for [targetAt]: the units it may hit, filled anew on every call.
-  static final List<Unit> _hits = [];
+  /// The places of the units standing on ([x], [y]) in [units], in no order
+  /// (read only), or null when none stands there.
+  static List<int>? unitPlacesAt(List<Unit> units, int x, int y) =>
+      _unitsByTile(units)[(x + 1048576) * 4194304 + (y + 1048576)];
+
 
   /// The places of the units by tile (in no order), for the list asked last.
   /// A new list is compared with that one: only the places that hold
@@ -132,29 +141,33 @@ class CombatRules {
     }
   }
 
-  /// [places] in ascending order, in a list kept for it.
-  static List<int> _ascending(List<int> places) {
-    final out = _order..clear();
-    if (places.length > 256) {
-      return out
-        ..addAll(places)
-        ..sort();
+  /// Kept for [targetAt]: the units it may hit.
+  static final List<Unit> _hits = [];
+
+  /// [places] in ascending order, written to [_order]; returns how many.
+  static int _ascending(List<int> places) {
+    final m = places.length;
+    if (_order.length < m) _order = Int32List(2 * m);
+    final out = _order;
+    if (m > 256) {
+      out.setRange(0, m, places.toList()..sort());
+      return m;
     }
     // Mostly in order already: each one put in its place from the back.
-    for (var k = 0; k < places.length; k++) {
+    for (var k = 0; k < m; k++) {
       final v = places[k];
-      out.add(v);
-      var j = out.length - 1;
+      var j = k;
       while (j > 0 && out[j - 1] > v) {
         out[j] = out[j - 1];
         j--;
       }
       out[j] = v;
     }
-    return out;
+    return m;
   }
 
-  static final List<int> _order = [];
+  /// See [_ascending] (the buffer is used again from call to call).
+  static Int32List _order = Int32List(64);
 
   /// The hostile unit that stops [mover] from entering [pos]: only units in
   /// the same layer (air or surface) block.
@@ -184,33 +197,50 @@ class CombatRules {
     return null;
   }
 
-  /// The indices of the buildings by tile, in the order of the list. Kept per
-  /// list (a state's lists are never changed): moves ask again and again
-  /// while the buildings stay the same. A new list whose buildings all stand
-  /// where those of the last one stood takes over its indices.
+  /// The indices of the buildings by tile, in the order of the list, for the
+  /// list asked last. A new list is followed from that one: one whose
+  /// buildings stand where those of the last one stood takes the index over,
+  /// one with a building more at the end (a building put up, a what-if wall)
+  /// or the last one taken away changes the index in place; any other list
+  /// is grouped anew.
   static Map<int, List<int>> _buildingsAt(List<Building> buildings) {
-    // The list asked last first (before the expando).
     if (identical(buildings, _askedList)) return _askedIndex!;
+    final last = _askedList, index = _askedIndex;
     _askedList = buildings;
-    return _askedIndex = _buildingsAt0(buildings);
+    if (last != null && index != null) {
+      final n = last.length;
+      if (buildings.length == n && _samePlaces(last, buildings)) return index;
+      if (buildings.length == n + 1 && _samePrefix(last, buildings, n)) {
+        final p = buildings[n].position;
+        (index[(p.x + 1048576) * 4194304 + (p.y + 1048576)] ??= []).add(n);
+        return index;
+      }
+      if (buildings.length + 1 == n && _samePrefix(last, buildings, n - 1)) {
+        final p = last[n - 1].position;
+        final k = (p.x + 1048576) * 4194304 + (p.y + 1048576);
+        final at = index[k]!;
+        // The last place is the largest: it stands at the end of its tile's list.
+        at.removeLast();
+        if (at.isEmpty) index.remove(k);
+        return index;
+      }
+    }
+    return _askedIndex = _group(buildings);
   }
 
   static List<Building>? _askedList;
   static Map<int, List<int>>? _askedIndex;
 
-  static Map<int, List<int>> _buildingsAt0(List<Building> buildings) {
-    final known = _byTile[buildings];
-    if (known != null) return known;
-    final last = _lastList?.target;
-    final index = last != null && _samePlaces(last, buildings) ? _lastIndex! : _group(buildings);
-    _lastList = WeakReference(buildings);
-    _lastIndex = index;
-    return _byTile[buildings] = index;
+  /// Whether the first [n] buildings of [a] and [b] stand on the same tiles.
+  static bool _samePrefix(List<Building> a, List<Building> b, int n) {
+    for (var i = 0; i < n; i++) {
+      final x = a[i], y = b[i];
+      if (identical(x, y)) continue;
+      final p = x.position, q = y.position;
+      if (p.x != q.x || p.y != q.y) return false;
+    }
+    return true;
   }
-
-  static final Expando<Map<int, List<int>>> _byTile = Expando();
-  static WeakReference<List<Building>>? _lastList;
-  static Map<int, List<int>>? _lastIndex;
 
   static bool _samePlaces(List<Building> a, List<Building> b) {
     if (a.length != b.length) return false;

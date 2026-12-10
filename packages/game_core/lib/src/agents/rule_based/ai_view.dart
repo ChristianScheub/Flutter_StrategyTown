@@ -222,23 +222,24 @@ class AiView {
   /// of states that share a list, like the buildings while units move) ask
   /// for the same parts again and again: each part is filtered once per list.
   /// The parts are read-only and in the order of the list.
-  static final Expando<_Parts> _partsOf = Expando();
 
-  /// The parts of the last lists asked, before the look in [_partsOf].
+  /// The parts of the last lists asked, in a ring.
   static _Parts _partsFor(List<Object?> items) {
     final recent = _partsRecent;
     for (var i = 0; i < recent.length; i++) {
       if (identical(recent[i], items)) return _partsRecentParts[i]!;
     }
-    final parts = _partsOf[items] ??= _Parts();
-    final slot = _partsSlot = (_partsSlot + 1) & 3;
+    // A list not among the last ones asked starts without parts: each is
+    // worked out again (mostly from the part of the last list).
+    final parts = _Parts();
+    final slot = _partsSlot = (_partsSlot + 1) & 15;
     recent[slot] = items;
     _partsRecentParts[slot] = parts;
     return parts;
   }
 
-  static final List<Object?> _partsRecent = List.filled(4, null);
-  static final List<_Parts?> _partsRecentParts = List.filled(4, null);
+  static final List<Object?> _partsRecent = List.filled(16, null);
+  static final List<_Parts?> _partsRecentParts = List.filled(16, null);
   static int _partsSlot = 0;
 
   static List<T> _part<T>(List<T> items, String key, bool Function(T) test) {
@@ -248,8 +249,7 @@ class AiView {
     final last = _lastPart[(T, key)];
     final after = last == null ? null : _partAfter(items, last, test);
     final part = after ?? _filtered(items, test);
-    // A part carried over keeps the places of the entries it took them from.
-    _lastPart[(T, key)] = _LastPart(items, part, after != null ? last!.placeOf : null);
+    _lastPart[(T, key)] = _LastPart(items, part);
     return parts[key] = part;
   }
 
@@ -278,14 +278,14 @@ class AiView {
   /// place. Null when that does not settle it.
   static List<T>? _partAfter<T>(List<T> items, _LastPart last, bool Function(T) test) {
     final before = last.items, part = last.part;
-    if (before.length != items.length) return null;
+    if (before.length != items.length) return _partOneMoreOrLess(items, last, test);
     List<int>? changed;
     final hint = ListChanges.between(before, items);
     for (var k = 0, count = hint?.length ?? items.length; k < count; k++) {
       final i = hint == null ? k : hint[k];
       if (identical(before[i], items[i])) continue;
       (changed ??= []).add(i);
-      if (changed.length > 4) return null;
+      if (changed.length > 64) return null;
     }
     if (changed == null) return part as List<T>;
     List<T>? out;
@@ -303,6 +303,33 @@ class AiView {
     if (out == null) return part as List<T>;
     ListChanges.replaced(out, part, places!);
     return out;
+  }
+
+  /// [_partAfter] for a list with one entry taken out (a unit that died, as
+  /// noted by the rule that took it out) or one added at the end (a new
+  /// unit), every other entry the same object in the same order. Null when
+  /// that does not settle it.
+  static List<T>? _partOneMoreOrLess<T>(List<T> items, _LastPart last, bool Function(T) test) {
+    final before = last.items, part = last.part as List<T>;
+    if (items.length + 1 == before.length) {
+      final r = GameState.removedAt(items, before);
+      if (r < 0) return null;
+      if (!test(before[r] as T)) return part;
+      final at = last.placeIn(r);
+      if (at < 0) return null;
+      return [
+        for (var i = 0; i < at; i++) part[i],
+        for (var i = at + 1; i < part.length; i++) part[i],
+      ];
+    }
+    if (items.length == before.length + 1) {
+      for (var i = 0; i < before.length; i++) {
+        if (!identical(before[i], items[i])) return null;
+      }
+      final added = items[before.length];
+      return test(added) ? [...part, added] : part;
+    }
+    return null;
   }
 
   /// How far the AI sees around its own buildings and units.
@@ -338,13 +365,15 @@ class AiView {
       if (p.y > y1) y1 = p.y;
     }
     final w = x1 - x0 + 1, h = y1 - y0 + 1;
-    if (w * h > 1 << 22) {
+    if (w * h > 1 << 22 || us.length >= 1 << 14) {
       return _distinct([
         ...bs.map((b) => b.position),
         ...us.map((u) => u.position),
       ]);
     }
-    final seen = Uint8List(w * h);
+    // Per tile: twice the number of my units on it, plus one if one of my
+    // buildings stands there (kept for [_unitsOnTile] and [_builtOnTile]).
+    final seen = Uint16List(w * h);
     final out = <Position>[];
     for (var i = 0; i < bs.length; i++) {
       final p = bs[i].position;
@@ -357,12 +386,41 @@ class AiView {
     for (var i = 0; i < us.length; i++) {
       final p = us[i].position;
       final at = (p.x - x0) * h + (p.y - y0);
-      if (seen[at] == 0) {
-        seen[at] = 1;
-        out.add(p);
-      }
+      final was = seen[at];
+      if (was == 0) out.add(p);
+      seen[at] = was + 2;
     }
+    _tiles = seen;
+    _tilesX0 = x0;
+    _tilesY0 = y0;
+    _tilesW = w;
+    _tilesH = h;
     return out;
+  }
+
+  /// See [_eyesOf]: the marks per tile over the box around my buildings and
+  /// units (null when the box was too big for an array).
+  Uint16List? _tiles;
+  int _tilesX0 = 0, _tilesY0 = 0, _tilesW = 0, _tilesH = 0;
+
+  /// How many of my units stand on [p].
+  int _unitsOnTile(Position p) {
+    _eyes;
+    final tiles = _tiles;
+    if (tiles == null) return _unitsAt[_key(p)] ?? 0;
+    final dx = p.x - _tilesX0, dy = p.y - _tilesY0;
+    if (dx < 0 || dy < 0 || dx >= _tilesW || dy >= _tilesH) return 0;
+    return tiles[dx * _tilesH + dy] >> 1;
+  }
+
+  /// Whether one of my buildings stands on [p].
+  bool _builtOnTile(Position p) {
+    _eyes;
+    final tiles = _tiles;
+    if (tiles == null) return _buildingsAt.contains(_key(p));
+    final dx = p.x - _tilesX0, dy = p.y - _tilesY0;
+    if (dx < 0 || dy < 0 || dx >= _tilesW || dy >= _tilesH) return false;
+    return tiles[dx * _tilesH + dy] & 1 != 0;
   }
 
   static List<Position> _distinct(List<Position> ps) {
@@ -419,14 +477,27 @@ class AiView {
 
   List<Unit> _visibleEnemyUnits() {
     _sightRef[me] = this;
-    // Enemies stand in stacks: each tile is asked once.
+    // Enemies stand in stacks: each tile is asked once (a stack mostly
+    // stands together in the list: the last tile's answer first).
     final seen = <int, bool>{};
-    return [
-      for (final u in enemyUnits)
-        if (u.type == UnitType.commander ||
-            (seen[(u.position.x + 1048576) * 4194304 + (u.position.y + 1048576)] ??= visible(u.position)))
-          u,
-    ];
+    final enemies = enemyUnits, out = <Unit>[];
+    var lastX = 0, lastY = 0, last = false, any = false;
+    for (var i = 0; i < enemies.length; i++) {
+      final u = enemies[i];
+      if (u.type == UnitType.commander) {
+        out.add(u);
+        continue;
+      }
+      final p = u.position;
+      if (!any || p.x != lastX || p.y != lastY) {
+        any = true;
+        lastX = p.x;
+        lastY = p.y;
+        last = seen[(p.x + 1048576) * 4194304 + (p.y + 1048576)] ??= visible(p);
+      }
+      if (last) out.add(u);
+    }
+    return out;
   }
 
   /// The last view per player whose enemies in sight were worked out in full.
@@ -466,8 +537,6 @@ class AiView {
     final before = ref.myUnits, now = myUnits;
     if (before.length != now.length) return null;
     final left = <Position>[], arrived = <Position>[];
-    // How many more (or fewer) of my units stand on a tile than then.
-    Map<int, int>? moved;
     var changed = 0;
     final hint = ListChanges.between(before, now);
     for (var k = 0, count = hint?.length ?? now.length; k < count; k++) {
@@ -478,10 +547,6 @@ class AiView {
       if (a.position != b.position) {
         left.add(a.position);
         arrived.add(b.position);
-        moved ??= {};
-        final from = _key(a.position), to = _key(b.position);
-        moved[from] = (moved[from] ?? 0) - 1;
-        moved[to] = (moved[to] ?? 0) + 1;
       }
     }
     // Nobody moved and no enemy was hit (attacks, hits on my units): every
@@ -489,11 +554,9 @@ class AiView {
     if (left.isEmpty && hit == null) return ref.visibleEnemyUnits;
     final sight = _sight;
     // Tiles left without any of my units or buildings on them.
-    final standing = ref._unitsAt, built = ref._buildingsAt;
     final empty = <int>{
       for (final p in left)
-        if ((standing[_key(p)] ?? 0) + (moved![_key(p)] ?? 0) == 0 && !built.contains(_key(p)))
-          _key(p),
+        if (ref._unitsOnTile(p) + _movedTo(p, left, arrived) == 0 && !ref._builtOnTile(p)) _key(p),
     };
     final emptied = [
       for (final p in left)
@@ -507,7 +570,8 @@ class AiView {
     // they stand where the enemies stand now (a hit enemy stands where it stood).
     final refSeen = ref.visibleEnemyUnits, enemies = enemyUnits;
     final seenAt = ref._seenAt;
-    Map<int, bool>? changes;
+    // Per enemy: 1 now in sight, 2 no longer, 0 as before.
+    Int8List? changes;
     if (arrived.length > 1) {
       // Several units came to one tile: the tile is asked once.
       final once = <int>{};
@@ -516,22 +580,29 @@ class AiView {
     if (arrived.isNotEmpty) {
       final unseen = ref._unseenGrid;
       for (final a in arrived) {
-        unseen.within(a, sight, (i) => (changes ??= {})[i] = true);
+        unseen.within(a, sight, (i) => (changes ??= Int8List(enemies.length))[i] = 1);
       }
     }
     if (emptied.isNotEmpty) {
       final seen = ref._seenGrid;
-      Set<int>? asked;
+      // Each enemy is asked once (marked by its place in the list).
+      final asked = emptied.length > 1 ? Uint8List(enemies.length) : null;
       for (final r in emptied) {
         seen.within(r, sight, (i) {
-          if (emptied.length > 1 && !(asked ??= {}).add(i)) return;
-          final p = enemies[i].position;
-          for (final a in arrived) {
-            if (a.manhattanDistance(p) <= sight) return;
+          if (asked != null) {
+            if (asked[i] != 0) return;
+            asked[i] = 1;
           }
-          final now = ref._eyeGrid.anyWithin(p, sight, except: empty) ||
-              ref._farEyes.any((f) => f.$1.manhattanDistance(p) <= sight + f.$2);
-          if (!now) (changes ??= {})[i] = false;
+          final p = enemies[i].position;
+          for (var k = 0; k < arrived.length; k++) {
+            if (arrived[k].manhattanDistance(p) <= sight) return;
+          }
+          if (ref._eyeGrid.anyWithin(p, sight, except: empty)) return;
+          final far = ref._farEyes;
+          for (var k = 0; k < far.length; k++) {
+            if (far[k].$1.manhattanDistance(p) <= sight + far[k].$2) return;
+          }
+          (changes ??= Int8List(enemies.length))[i] = 2;
         });
       }
     }
@@ -547,8 +618,20 @@ class AiView {
     }
     return [
       for (var i = 0; i < enemies.length; i++)
-        if (news[i] ?? seenAt[i] >= 0) enemies[i],
+        if (news[i] == 0 ? seenAt[i] >= 0 : news[i] == 1) enemies[i],
     ];
+  }
+
+  /// How many more (or fewer) of my units stand on [p] than then: those that
+  /// [arrived] there less those that [left] it (a few moves only).
+  static int _movedTo(Position p, List<Position> left, List<Position> arrived) {
+    var n = 0;
+    for (var i = 0; i < left.length; i++) {
+      final a = left[i], b = arrived[i];
+      if (a.x == p.x && a.y == p.y) n--;
+      if (b.x == p.x && b.y == p.y) n++;
+    }
+    return n;
   }
 
   /// Whether my buildings [now] stand where they stood [before] (what they
@@ -793,19 +876,19 @@ class AiView {
     for (var i = 0; i < cities.length; i++) {
       if (!underTowerFire(cities[i].position)) list.add(cities[i]);
     }
-    // Each city's keys once, not once per comparison (same values, same order).
-    final buckets = Map<Building, int>.identity(), near = Map<Building, int>.identity();
-    int bucket(Building c) => buckets[c] ??= citySafety(c) < 12 ? 1 : 0;
-    int built(Building c) => near[c] ??= buildingsNear(c.position, type: type);
-    list.sort((a, b) {
-      final s = bucket(a).compareTo(bucket(b));
-      if (s != 0) return s;
-      final c = built(a).compareTo(built(b));
-      return c != 0
-          ? c
-          : a.position.manhattanDistance(from).compareTo(b.position.manhattanDistance(from));
-    });
-    return list;
+    // Each city's keys once, not once per comparison (same values, same order):
+    // safe first, then the least built-up, then the nearest, sorted by place.
+    final n = list.length;
+    if (n < 2) return list;
+    final keys = List<int>.filled(n, 0), order = List<int>.generate(n, (i) => i);
+    for (var i = 0; i < n; i++) {
+      final c = list[i];
+      keys[i] = (citySafety(c) < 12 ? 0x10000000000 : 0) +
+          buildingsNear(c.position, type: type) * 0x100000 +
+          c.position.manhattanDistance(from);
+    }
+    order.sort((a, b) => keys[a].compareTo(keys[b]));
+    return [for (var i = 0; i < n; i++) list[order[i]]];
   }
 
   List<Building> get myCities =>
@@ -1774,11 +1857,19 @@ class _IndexGrid {
   final List<Unit> _units;
   final Map<int, List<int>> _cells = {};
 
+  /// Where each unit kept stands, read without going through the unit.
+  final Int32List _xs, _ys;
+
   /// The places of the [units] that pass [test].
-  _IndexGrid(this._units, int size, bool Function(int) test) : _size = size < 1 ? 1 : size {
+  _IndexGrid(this._units, int size, bool Function(int) test)
+      : _size = size < 1 ? 1 : size,
+        _xs = Int32List(_units.length),
+        _ys = Int32List(_units.length) {
     for (var i = 0; i < _units.length; i++) {
       if (!test(i)) continue;
       final p = _units[i].position;
+      _xs[i] = p.x;
+      _ys[i] = p.y;
       (_cells[_cell(_of(p.x), _of(p.y))] ??= []).add(i);
     }
   }
@@ -1810,11 +1901,10 @@ class _IndexGrid {
           }
           continue;
         }
-        final units = _units;
+        final xs = _xs, ys = _ys;
         for (var k = 0; k < list.length; k++) {
           final i = list[k];
-          final e = units[i].position;
-          if ((e.x - px).abs() + (e.y - py).abs() <= radius) f(i);
+          if ((xs[i] - px).abs() + (ys[i] - py).abs() <= radius) f(i);
         }
       }
     }
@@ -1826,33 +1916,27 @@ class _IndexGrid {
 // far more than the class check.
 
 /// The list a part was last filtered from, with the part (see
-/// [AiView._partAfter]) and, once asked, the place in the part of each
-/// entry of the list (-1 when it is not in the part). The places stay the
-/// same for a part carried over: it only replaces entries in their places.
+/// [AiView._partAfter]).
 final class _LastPart {
   final List<Object?> items;
   final List<Object?> part;
-  Int32List? placeOf;
-  _LastPart(this.items, this.part, this.placeOf);
+  _LastPart(this.items, this.part);
 
+  /// The place in the part of entry [i] of the list (-1 when it is not in
+  /// it). The part holds the entries that pass, in list order: the entry is
+  /// looked for from where it would stand if the part were spread evenly over
+  /// the list, outwards (a few changed entries are asked, once each).
   int placeIn(int i) {
-    var places = placeOf;
-    if (places == null) {
-      // The part holds the entries that pass, in list order: walked along.
-      places = Int32List(items.length);
-      var j = 0;
-      for (var k = 0; k < items.length; k++) {
-        if (j < part.length && identical(items[k], part[j])) {
-          places[k] = j++;
-        } else {
-          places[k] = -1;
-        }
-      }
-      if (j != part.length) return -1;
-      placeOf = places;
+    final item = items[i], n = part.length;
+    if (n == 0) return -1;
+    final guess = items.length <= 1 ? 0 : (i * (n - 1)) ~/ (items.length - 1);
+    for (var d = 0; d < n; d++) {
+      final up = guess + d, down = guess - d - 1;
+      if (up < n && identical(part[up], item)) return up;
+      if (down >= 0 && identical(part[down], item)) return down;
+      if (up >= n && down < 0) break;
     }
-    final at = places[i];
-    return at >= 0 && identical(part[at], items[i]) ? at : -1;
+    return -1;
   }
 }
 

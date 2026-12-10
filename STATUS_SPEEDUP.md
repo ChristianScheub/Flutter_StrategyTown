@@ -13,34 +13,32 @@
 - #31: CI guard 32.9 % less time.
 - #33: CI guard 30.6 % less time.
 
-## On this branch (against main 4e55bc06)
-1. Part lists, threats, visible enemies and owners worked out from the last lists (plain loops,
-   change notes, parts kept with their places, the same key strings per player).
-2. Path search: heap that keeps its size, blockers kept while the wars stay the same or one unit
-   came or went, tile grid read in place, tiles by integer with the last few changes.
-3. Map: the map a map was made from kept in a field instead of an expando (that table grew with
-   every map and kept being rebuilt), walkability set once per tile.
-4. Breach search stops its enclosure walk once it reaches the army.
-5. Buildings: yield gain and upgrade cost worked out once per building; yields of a round
-   summed per type.
-6. Combat: attacker spent in the copy the hit makes, units by tile followed from list to list,
-   enemies out of reach passed over before the scoring.
-7. Ids written without a check per byte; rosters, cargo ids and id indexes carried over.
-8. Diplomacy: city distances once per player while sorting.
+## On this branch (against main 17d9ad5c)
+1. AI view: sight after moves with marks instead of sets, units and buildings per tile from one
+   array, enemies on the tile of the one before keep its answer.
+2. Part lists (mine, the enemy's, workers): a changed entry's place looked for near where it
+   would stand, parts carried over with up to 64 changed entries and with one unit removed or
+   added at the end.
+3. Path search: building tiles in one open-addressing table, reach answers in a read-only map
+   over arrays, route and reach memos keyed by classes, the context's answers array read in place.
+4. Game state: id index followed step by step from the latest list of about the same length,
+   base owners kept while a building list only changed otherwise or grew by one.
+5. Combat target search and the military's cell search fill reused buffers.
+6. Upgrades: discount and economy summed without building maps; economy cities sorted by
+   keys worked out once per city.
 
 All checks identical: determinism_check against main, 15 extra games, Hard games, the CI guard's
 sets, 7 broad sets (mediumEnhanced, mediumNext, Hard with a random network, turtle, rusher,
 erratic, 300-500 rounds), `dart test`.
 
-## Measurements (main 4e55bc06 and branch side by side)
+## Measurements
 | run | main | branch |
 |---|---|---|
-| instructions, 1 game (seed 21, 3 players, 250 rounds, 4 levels, AOT) | 31.81 G | 22.25 G (-30.1 %) |
-| set a under dart run, internal total (two runs) | 36.2 / 35.0 s | 26.7 / 26.3 s (-25 to -26 %) |
-| tool/speedup_check.sh (JIT, best of two) | 36.7 s | 28.6 s (-22.2 %, PASS) |
+| instructions, 1 game (seed 21, 3 players, 250 rounds, 4 levels, AOT), since the last merge | 19.75 G | 19.08 G (-3.4 %) |
+| tool/speedup_check.sh (JIT, best of two) | 37.4 s | 33.7 s (-9.7 %, PASS) |
 
 The machine is shared and its timings vary by up to 20 %, so every number is from runs side by side.
 
 ## Next
-Unit list copies per move, path contexts rebuilt against an old list, the remaining expandos
-(id index, parts), the AI's test units for training choices.
+Visible enemies carried along per command instead of asked anew; unit list copies per move
+(only with another layout of the units in the state).
