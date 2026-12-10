@@ -271,7 +271,9 @@ class _GameHud3DState extends State<GameHud3D> {
             ),
             const SizedBox(width: 6),
           ],
-          _playerChip(compact),
+          // On a phone the resources need the room; with one human player
+          // the players panel already shows who plays.
+          if (!compact || _state.playerManager.humanPlayerCount > 1) _playerChip(compact),
         ],
       ),
     );

@@ -69,8 +69,17 @@ abstract final class HudStyle {
           disabledBackgroundColor: const Color(0x22FFFFFF),
           side: const BorderSide(color: rim),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+          minimumSize: const Size(64, touch),
         ),
       ),
+      // Every button of a dialog is at least a finger high.
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(
+            minimumSize: const Size(64, touch), padding: const EdgeInsets.symmetric(horizontal: 16)),
+      ),
+      filledButtonTheme: FilledButtonThemeData(style: FilledButton.styleFrom(minimumSize: const Size(64, touch))),
+      outlinedButtonTheme: OutlinedButtonThemeData(style: OutlinedButton.styleFrom(minimumSize: const Size(64, touch))),
+      iconButtonTheme: IconButtonThemeData(style: IconButton.styleFrom(minimumSize: const Size(touch, touch))),
       snackBarTheme: SnackBarThemeData(
         backgroundColor: panelSolid,
         contentTextStyle: const TextStyle(color: text),
