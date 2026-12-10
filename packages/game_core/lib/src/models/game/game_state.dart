@@ -769,26 +769,36 @@ class GameState extends Equatable {
 
   // Collect resources for a specific player
   ResourcesCollection collectResourcesForPlayer(String playerID, ResourcesCollection currentResources) {
-    var newResources = currentResources;
     // Research and bonus buildings raise the output of farms, camps and mines.
     final food = ResearchRules.yieldMultiplier(this, playerID, YieldKind.food);
     final wood = ResearchRules.yieldMultiplier(this, playerID, YieldKind.wood);
     final minerals = ResearchRules.yieldMultiplier(this, playerID, YieldKind.minerals);
 
+    // The amounts after each building's yield, added one after another as
+    // [ResourcesCollection.add] would, in the order the types were first
+    // added; the collection is made once at the end.
+    final have = currentResources.resources;
+    final totals = <ResourceType, int>{};
+    void add(ResourceType type, int amount) {
+      totals[type] = Resource.saturatingAdd(totals[type] ?? have[type]?.amount ?? 0, amount);
+    }
+
     for (final building in buildings) {
       if (building.ownerID == playerID) {
         if (building is Farm) {
-          newResources = newResources.add(ResourceType.food, (building.foodPerTurn * food).round());
+          add(ResourceType.food, (building.foodPerTurn * food).round());
         } else if (building is Mine) {
-          newResources = newResources.add(ResourceType.stone, (building.stonePerTurn * minerals).round());
-          newResources = newResources.add(ResourceType.iron, (building.ironPerTurn * minerals).round());
+          add(ResourceType.stone, (building.stonePerTurn * minerals).round());
+          add(ResourceType.iron, (building.ironPerTurn * minerals).round());
         } else if (building is LumberCamp) {
-          newResources = newResources.add(ResourceType.wood, (building.woodPerTurn * wood).round());
+          add(ResourceType.wood, (building.woodPerTurn * wood).round());
         }
       }
     }
-    
-    return newResources;
+    if (totals.isEmpty) return currentResources;
+    final out = Map<ResourceType, Resource>.from(have);
+    totals.forEach((type, amount) => out[type] = Resource(type: type, amount: amount));
+    return ResourcesCollection(resources: out);
   }
 
   // Reset unit actions for new turn
