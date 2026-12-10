@@ -278,7 +278,7 @@ class AiView {
   /// place. Null when that does not settle it.
   static List<T>? _partAfter<T>(List<T> items, _LastPart last, bool Function(T) test) {
     final before = last.items, part = last.part;
-    if (before.length != items.length) return null;
+    if (before.length != items.length) return _partOneMoreOrLess(items, last, test);
     List<int>? changed;
     final hint = ListChanges.between(before, items);
     for (var k = 0, count = hint?.length ?? items.length; k < count; k++) {
@@ -303,6 +303,33 @@ class AiView {
     if (out == null) return part as List<T>;
     ListChanges.replaced(out, part, places!);
     return out;
+  }
+
+  /// [_partAfter] for a list with one entry taken out (a unit that died, as
+  /// noted by the rule that took it out) or one added at the end (a new
+  /// unit), every other entry the same object in the same order. Null when
+  /// that does not settle it.
+  static List<T>? _partOneMoreOrLess<T>(List<T> items, _LastPart last, bool Function(T) test) {
+    final before = last.items, part = last.part as List<T>;
+    if (items.length + 1 == before.length) {
+      final r = GameState.removedAt(items, before);
+      if (r < 0) return null;
+      if (!test(before[r] as T)) return part;
+      final at = last.placeIn(r);
+      if (at < 0) return null;
+      return [
+        for (var i = 0; i < at; i++) part[i],
+        for (var i = at + 1; i < part.length; i++) part[i],
+      ];
+    }
+    if (items.length == before.length + 1) {
+      for (var i = 0; i < before.length; i++) {
+        if (!identical(before[i], items[i])) return null;
+      }
+      final added = items[before.length];
+      return test(added) ? [...part, added] : part;
+    }
+    return null;
   }
 
   /// How far the AI sees around its own buildings and units.

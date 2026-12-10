@@ -600,6 +600,13 @@ class GameState extends Equatable {
 
   static (List<Unit>, List<Unit>, int)? _removal;
 
+  /// The place [copy] took out of [from], when that was the last removal
+  /// noted (see [noteRemoved]); -1 when not known.
+  static int removedAt(List<Object?> copy, List<Object?> from) {
+    final r = _removal;
+    return r != null && identical(r.$1, copy) && identical(r.$2, from) ? r.$3 : -1;
+  }
+
   static _Ids _idIndex(List<Unit> units) {
     // The list asked last first: most questions are about the latest list.
     final recent = _lastIds;
