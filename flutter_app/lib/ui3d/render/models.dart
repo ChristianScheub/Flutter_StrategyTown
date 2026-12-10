@@ -660,7 +660,8 @@ class ModelPainter {
   // Units ------------------------------------------------------------------
 
   /// Draws [u] standing at [ground] ([lift] pixels above it when flying).
-  void unit(Canvas canvas, Unit u, Offset ground, double lift, Color owner, double t) {
+  /// [marks]: health bar and action dots (left out for icons).
+  void unit(Canvas canvas, Unit u, Offset ground, double lift, Color owner, double t, {bool marks = true}) {
     final phase = (u.id.hashCode % 100) / 100 * math.pi * 2;
     double top;
     if (u.isAir) {
@@ -670,6 +671,7 @@ class ModelPainter {
     } else {
       top = _landUnit(canvas, u.type, ground, owner, t);
     }
+    if (!marks) return;
     var y = ground.dy - lift - top - 3;
     if (u.currentHealth < u.maxHealth && u.maxHealth > 0) {
       _bar(canvas, Offset(ground.dx, y), 16, u.currentHealth / u.maxHealth);

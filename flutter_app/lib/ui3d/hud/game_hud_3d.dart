@@ -8,6 +8,7 @@ import 'package:game_core/game_core.dart';
 import '../render/scene_painter.dart' show OwnerColors;
 import 'combat_3d.dart';
 import 'hud_style.dart';
+import 'model_icon.dart';
 
 /// The game interface shown while the map is drawn in 3D: the map fills the
 /// whole screen and everything else floats on top of it in dark, see-through
@@ -618,7 +619,7 @@ class _ResourceChip extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(Resource.resourceIcons[type] ?? '', style: const TextStyle(fontSize: 16)),
+            ResourceIcon(type, size: 18),
             const SizedBox(width: 4),
             Text(
               compact ? ResourceChipFormat.short(amount) : '$amount',
