@@ -1857,11 +1857,19 @@ class _IndexGrid {
   final List<Unit> _units;
   final Map<int, List<int>> _cells = {};
 
+  /// Where each unit kept stands, read without going through the unit.
+  final Int32List _xs, _ys;
+
   /// The places of the [units] that pass [test].
-  _IndexGrid(this._units, int size, bool Function(int) test) : _size = size < 1 ? 1 : size {
+  _IndexGrid(this._units, int size, bool Function(int) test)
+      : _size = size < 1 ? 1 : size,
+        _xs = Int32List(_units.length),
+        _ys = Int32List(_units.length) {
     for (var i = 0; i < _units.length; i++) {
       if (!test(i)) continue;
       final p = _units[i].position;
+      _xs[i] = p.x;
+      _ys[i] = p.y;
       (_cells[_cell(_of(p.x), _of(p.y))] ??= []).add(i);
     }
   }
@@ -1893,11 +1901,10 @@ class _IndexGrid {
           }
           continue;
         }
-        final units = _units;
+        final xs = _xs, ys = _ys;
         for (var k = 0; k < list.length; k++) {
           final i = list[k];
-          final e = units[i].position;
-          if ((e.x - px).abs() + (e.y - py).abs() <= radius) f(i);
+          if ((xs[i] - px).abs() + (ys[i] - py).abs() <= radius) f(i);
         }
       }
     }
