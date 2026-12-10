@@ -1000,4 +1000,11 @@ void main() {
     expect(without('lastFoe', () => peace(AiDifficulty.mediumNext)), (true, true));
     expect(peace(AiDifficulty.mediumNext), (false, false));
   });
+
+  test('the next logic wants more than thirty cities late in a long game', () {
+    final s = world(turn: 800);
+    expect(planOf(s, AiDifficulty.mediumEnhanced).citiesTarget, 30);
+    expect(without('expandAll', () => planOf(s, AiDifficulty.mediumNext)).citiesTarget, 30);
+    expect(planOf(s, AiDifficulty.mediumNext).citiesTarget, greaterThan(30));
+  });
 }
