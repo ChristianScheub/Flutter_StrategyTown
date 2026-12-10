@@ -57,7 +57,8 @@ field, chunks, renderer, painters), `ui3d/input/` (picking, tap rules),
 | 5 | Switch in the options menu (tiny diff) | `ui-3d-m5` | done, PR #41 |
 | 6 | Game interface for 3D (HUD), only while 3D is on | `ui-3d-m6` | done, PR #42 |
 | 7 | Research tree and dialogs in the 3D style | `ui-3d-m7` | done, PR #43 |
-| 8 | Animations: units glide, new things grow | `ui-3d-m8` | done, PR open |
+| 8 | Animations: units glide, new things grow | `ui-3d-m8` | done, PR #45 |
+| 9 | Performance: batched terrain, own mini map | `ui-3d-m9` | done, PR open |
 
 The pull requests are stacked: each milestone branch starts from the previous
 one, so a later PR also lists the earlier commits until those are merged.
@@ -88,6 +89,13 @@ these.
 | 3D (M4, water fx) | pan, default zoom | 4-5 / 9-12 ms | 40-46 / 50-56 ms | 44-51 / 55-61 ms |
 | 3D (M4, water fx) | idle, unit selected | 1-4 / 1-13 ms | 39-41 / 49 ms | 41-45 / 51-54 ms |
 | 3D (M4, water fx) | pan, fully zoomed out (72 chunks) | 4-11 / 18-31 ms | 39-42 / 46-53 ms | 43-53 / 58-75 ms |
+| 3D (M8, before M9) | pan, default zoom | 4-5 / 8-9 ms | 45 / 52-54 ms | 50 / 61-66 ms |
+| 3D (M8, before M9) | zooming out | 25-54 / 108-121 ms | 43-50 / 53-64 ms | 76-99 / 158-169 ms |
+| 3D (M8, before M9) | pan, fully zoomed out | 10-18 / 50-51 ms | 43-44 / 52 ms | 54-61 / 89-95 ms |
+| 3D (M9) | pan, default zoom | 3-4 / 7-8 ms | 36-37 / 43 ms | 40-41 / 48-49 ms |
+| 3D (M9) | idle, unit selected | 1.4-1.9 / 2-5 ms | 35 / 40 ms | 37 / 42-44 ms |
+| 3D (M9) | zooming out | 3-13 / 11-33 ms | 41-43 / 48-66 ms | 46-54 / 53-86 ms |
+| 3D (M9) | pan, fully zoomed out | 4-5 / 15-16 ms | 42-43 / 47-53 ms | 47 / 55-61 ms |
 
 Chunk images: 41-56 MB at the default zoom, 11-14 MB fully zoomed out. JS
 heap 33 MB (2D: 82 MB). On a real GPU the raster part is a few ms; the build
@@ -97,6 +105,24 @@ Lessons: drawing chunk pictures (vector) every frame was too slow, so
 chunks are images up to 2 screen pixels per base pixel now; and a 60 fps
 animation clock repainted the whole map all the time, so the clock ticks at
 20 fps and only while something on the screen moves.
+
+Milestone 9 (performance), measured per part with the new profile line
+(`terrain ... ms/paint (records n x ms, images n x ms) | scene | minimap`):
+
+- A new terrain chunk cost 10-15 ms to record and 12-26 ms to turn into an
+  image: every tree, tuft and stone was its own draw call (often a new
+  `Path`). Now everything standing on one diagonal of a chunk is one
+  `drawVertices` batch, and corner heights and colours are worked out once
+  per corner instead of four times: 2-2.7 ms per chunk to record, 2.5-4 ms
+  per small image.
+- Unknown land shows its shape and colour only (no trees or stones there).
+- Chunks are drawn as pictures from 1 screen pixel per base pixel up
+  (`pictureAbove` 1.0, was 2.0): no 23 ms image making while panning close
+  up, and less raster.
+- The mini map of the 2D map drew every known tile every frame; the 3D map
+  has its own (`MiniMap3D`): the known world as a diamond like the main view,
+  drawn into a one-pixel-per-tile image only when it changes; 0.1-0.2 ms a
+  frame.
 
 ## Checks
 

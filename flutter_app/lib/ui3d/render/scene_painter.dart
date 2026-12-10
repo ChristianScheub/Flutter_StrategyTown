@@ -8,6 +8,7 @@ import '../camera/iso_camera.dart';
 import '../theme/ui3d_theme.dart';
 import 'ambient_clock.dart';
 import 'motion.dart';
+import 'profile.dart';
 import 'models.dart';
 import 'scene.dart';
 import 'terrain_field.dart';
@@ -90,6 +91,7 @@ class ScenePainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
+    final watch = Stopwatch()..start();
     var saved = false;
     try {
       final cam = camera.copy()..viewport = size;
@@ -131,6 +133,8 @@ class ScenePainter extends CustomPainter {
       onError(e, s);
     } finally {
       if (saved) canvas.restore();
+      Ui3dProfile.sceneUs += watch.elapsedMicroseconds;
+      Ui3dProfile.scenePaints++;
     }
   }
 

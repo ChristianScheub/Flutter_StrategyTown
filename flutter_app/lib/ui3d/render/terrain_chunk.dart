@@ -1,7 +1,7 @@
 import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
-import 'dart:ui' show Canvas, Offset, Paint, Path, Rect;
+import 'dart:ui' show Canvas, Offset, Paint, Rect;
 
 import 'package:game_core/game_core.dart';
 
@@ -118,7 +118,19 @@ class _ChunkData {
   double seen(int x, int y) => seenTile[_i(x, y)];
   bool isWater(int x, int y) => tiles[_i(x, y)].type == TileType.water;
 
+  // Corners are shared by four tiles: work each out once.
+  final Float64List _cornerH = Float64List(n * n)..fillRange(0, n * n, double.nan);
+  final Int32List _landC = Int32List(n * n);
+  final Int32List _waterC = Int32List(n * n);
+
   double cornerHeight(int cx, int cy) {
+    final i = _i(cx, cy);
+    final cached = _cornerH[i];
+    if (!cached.isNaN) return cached;
+    return _cornerH[i] = _cornerHeight(cx, cy);
+  }
+
+  double _cornerHeight(int cx, int cy) {
     var sum = 0.0;
     for (var dy = -1; dy <= 0; dy++) {
       for (var dx = -1; dx <= 0; dx++) {
@@ -169,6 +181,13 @@ class _ChunkData {
 
   /// Colour of a corner as land triangles use it.
   int landCorner(int cx, int cy) {
+    final i = _i(cx, cy);
+    final cached = _landC[i];
+    if (cached != 0) return cached;
+    return _landC[i] = _landCorner(cx, cy);
+  }
+
+  int _landCorner(int cx, int cy) {
     var r = 0, g = 0, b = 0, water = 0, rock = 0;
     for (var dy = -1; dy <= 0; dy++) {
       for (var dx = -1; dx <= 0; dx++) {
@@ -189,6 +208,13 @@ class _ChunkData {
 
   /// Colour of a corner as water triangles use it.
   int waterCorner(int cx, int cy) {
+    final i = _i(cx, cy);
+    final cached = _waterC[i];
+    if (cached != 0) return cached;
+    return _waterC[i] = _waterCorner(cx, cy);
+  }
+
+  int _waterCorner(int cx, int cy) {
     var land = false;
     var r = 0, g = 0, b = 0, count = 0;
     for (var dy = -1; dy <= 0; dy++) {
@@ -209,10 +235,81 @@ class _ChunkData {
   }
 }
 
+/// Triangles with one colour each, drawn with one call.
+class _Batch {
+  final List<double> pos = [];
+  final List<int> col = [];
+
+  bool get isEmpty => pos.isEmpty;
+
+  void tri(Offset a, Offset b, Offset c, int color) {
+    pos
+      ..add(a.dx)
+      ..add(a.dy)
+      ..add(b.dx)
+      ..add(b.dy)
+      ..add(c.dx)
+      ..add(c.dy);
+    col
+      ..add(color)
+      ..add(color)
+      ..add(color);
+  }
+
+  void quad(Offset a, Offset b, Offset c, Offset d, int color) {
+    tri(a, b, c, color);
+    tri(a, c, d, color);
+  }
+
+  void rect(double l, double t, double w, double h, int color) =>
+      quad(Offset(l, t), Offset(l + w, t), Offset(l + w, t + h), Offset(l, t + h), color);
+
+  /// A filled ellipse as a fan of [segments] triangles.
+  void ellipse(Offset c, double rx, double ry, int color, {int segments = 10}) {
+    var prev = Offset(c.dx + rx, c.dy);
+    for (var i = 1; i <= segments; i++) {
+      final a = i / segments * 2 * math.pi;
+      final next = Offset(c.dx + rx * math.cos(a), c.dy + ry * math.sin(a));
+      tri(c, prev, next, color);
+      prev = next;
+    }
+  }
+
+  /// The outline of an ellipse, [w] wide.
+  void ring(Offset c, double rx, double ry, double w, int color, {int segments = 14}) {
+    Offset at(double a, double grow) => Offset(c.dx + (rx + grow) * math.cos(a), c.dy + (ry + grow) * math.sin(a));
+    for (var i = 0; i < segments; i++) {
+      final a0 = i / segments * 2 * math.pi, a1 = (i + 1) / segments * 2 * math.pi;
+      quad(at(a0, -w / 2), at(a0, w / 2), at(a1, w / 2), at(a1, -w / 2), color);
+    }
+  }
+
+  /// A straight line [w] wide.
+  void line(Offset a, Offset b, double w, int color) {
+    final d = b - a;
+    final len = d.distance;
+    if (len == 0) return;
+    final n = Offset(-d.dy / len, d.dx / len) * (w / 2);
+    quad(a + n, b + n, b - n, a - n, color);
+  }
+
+  void flush(Canvas canvas, Paint paint) {
+    if (pos.isEmpty) return;
+    final v = ui.Vertices.raw(ui.VertexMode.triangles, Float32List.fromList(pos), colors: Int32List.fromList(col));
+    canvas.drawVertices(v, ui.BlendMode.dst, paint);
+    v.dispose();
+    pos.clear();
+    col.clear();
+  }
+}
+
 class _ChunkPainter {
   final _ChunkData d;
   final Canvas canvas;
   final Paint paint = Paint()..isAntiAlias = true;
+
+  /// What stands on the tiles of the current diagonal.
+  final _Batch things = _Batch();
 
   _ChunkPainter(this.d, this.canvas);
 
@@ -221,18 +318,18 @@ class _ChunkPainter {
 
   void draw() {
     // Back to front, one diagonal (x + y = const) at a time: first its
-    // ground, then what stands on it.
+    // ground, then what stands on it; each of the two is one draw call.
     for (var diag = 0; diag <= 2 * size; diag++) {
       final positions = <double>[];
       final colors = <int>[];
-      final things = <(int, int)>[];
+      final onTop = <(int, int)>[];
       for (var lx = 0; lx <= size; lx++) {
         final ly = diag - lx;
         if (ly < 0 || ly > size) continue;
         final x = d.x0 + lx, y = d.y0 + ly;
         _tile(x, y, positions, colors);
         final apron = lx == size || ly == size;
-        if (!apron) things.add((x, y));
+        if (!apron) onTop.add((x, y));
       }
       if (positions.isNotEmpty) {
         final v = ui.Vertices.raw(
@@ -243,9 +340,10 @@ class _ChunkPainter {
         canvas.drawVertices(v, ui.BlendMode.dst, paint);
         v.dispose();
       }
-      for (final (x, y) in things) {
+      for (final (x, y) in onTop) {
         _decorate(x, y);
       }
+      things.flush(canvas, paint);
     }
   }
 
@@ -311,14 +409,16 @@ class _ChunkPainter {
 
   Offset _at(int x, int y, double u, double v) => IsoProjection.toBase(x + u, y + v, _surface(x, y, u, v));
 
-  void _color(int argb, double seen) {
-    paint.color = ui.Color(d.fog ? ColorMath.fog(argb, seen) : argb);
-  }
+  /// [argb] as the player sees it ([seen] 0: unexplored).
+  int _c(int argb, double seen) => d.fog ? ColorMath.fog(argb, seen) : argb;
 
   void _decorate(int x, int y) {
     final t = d.tile(x, y);
     final seen = d.seen(x, y);
     if (t.hasBuilding) return; // the building stands here
+    // Unknown land is only its shape and colour: trees and stones there
+    // would be dark noise.
+    if (seen == 0) return;
     switch (t.type) {
       case TileType.forest:
         _forest(x, y, seen);
@@ -369,82 +469,54 @@ class _ChunkPainter {
     }
   }
 
-  void _treeShadow(Offset p, double s, double seen) {
-    _color(0x40000000, 1);
-    canvas.drawOval(Rect.fromCenter(center: p + Offset(4 * s, 0.5), width: 11 * s, height: 4.5 * s), paint);
+  void _treeShadow(Offset p, double s) {
+    things.ellipse(p + Offset(4 * s, 0.5), 5.5 * s, 2.25 * s, 0x40000000, segments: 8);
   }
 
   void _pine(Offset p, double s, double seen) {
-    _treeShadow(p, s, seen);
-    _color(ColorMath.argb(Ui3dTheme.trunk), seen);
-    canvas.drawRect(Rect.fromLTWH(p.dx - 0.9 * s, p.dy - 4 * s, 1.8 * s, 4 * s), paint);
-    final dark = ColorMath.argb(Ui3dTheme.pine), light = ColorMath.argb(Ui3dTheme.pineLight);
+    _treeShadow(p, s);
+    things.rect(p.dx - 0.9 * s, p.dy - 4 * s, 1.8 * s, 4 * s, _c(ColorMath.argb(Ui3dTheme.trunk), seen));
+    final dark = _c(ColorMath.argb(Ui3dTheme.pine), seen), light = _c(ColorMath.argb(Ui3dTheme.pineLight), seen);
     for (var k = 0; k < 2; k++) {
       final base = p.dy - (3 + k * 5) * s;
       final top = base - (11 - k * 2) * s;
       final half = (5.5 - k * 1.4) * s;
-      _color(light, seen);
-      canvas.drawPath(
-          Path()
-            ..moveTo(p.dx, top)
-            ..lineTo(p.dx - half, base)
-            ..lineTo(p.dx, base + 0.8 * s)
-            ..close(),
-          paint);
-      _color(dark, seen);
-      canvas.drawPath(
-          Path()
-            ..moveTo(p.dx, top)
-            ..lineTo(p.dx, base + 0.8 * s)
-            ..lineTo(p.dx + half, base)
-            ..close(),
-          paint);
+      things.tri(Offset(p.dx, top), Offset(p.dx - half, base), Offset(p.dx, base + 0.8 * s), light);
+      things.tri(Offset(p.dx, top), Offset(p.dx, base + 0.8 * s), Offset(p.dx + half, base), dark);
     }
   }
 
   void _broadleaf(Offset p, double s, double seen) {
-    _treeShadow(p, s, seen);
-    _color(ColorMath.argb(Ui3dTheme.trunk), seen);
-    canvas.drawRect(Rect.fromLTWH(p.dx - 1 * s, p.dy - 6 * s, 2 * s, 6 * s), paint);
+    _treeShadow(p, s);
+    things.rect(p.dx - 1 * s, p.dy - 6 * s, 2 * s, 6 * s, _c(ColorMath.argb(Ui3dTheme.trunk), seen));
     final c = p + Offset(0, -10 * s);
-    _color(ColorMath.argb(Ui3dTheme.leaf), seen);
-    canvas.drawCircle(c, 6 * s, paint);
-    _color(ColorMath.argb(Ui3dTheme.leafLight), seen);
-    canvas.drawCircle(c + Offset(-1.8 * s, -1.8 * s), 3.6 * s, paint);
+    things.ellipse(c, 6 * s, 6 * s, _c(ColorMath.argb(Ui3dTheme.leaf), seen), segments: 12);
+    things.ellipse(c + Offset(-1.8 * s, -1.8 * s), 3.6 * s, 3.6 * s, _c(ColorMath.argb(Ui3dTheme.leafLight), seen),
+        segments: 10);
   }
 
   void _grass(int x, int y, double seen) {
     final r = PlaceNoise.randomFor(x, y, 31);
     final tufts = r.nextInt(3);
-    paint
-      ..style = ui.PaintingStyle.stroke
-      ..strokeWidth = 0.8;
+    final green = _c(0xFF4F8A2E, seen);
     for (var i = 0; i < tufts; i++) {
       final p = _at(x, y, 0.2 + r.nextDouble() * 0.6, 0.2 + r.nextDouble() * 0.6);
-      _color(0xFF4F8A2E, seen);
-      canvas.drawLine(p, p + const Offset(-1.2, -2.6), paint);
-      canvas.drawLine(p, p + const Offset(0, -3.2), paint);
-      canvas.drawLine(p, p + const Offset(1.2, -2.6), paint);
+      things.line(p, p + const Offset(-1.2, -2.6), 0.8, green);
+      things.line(p, p + const Offset(0, -3.2), 0.8, green);
+      things.line(p, p + const Offset(1.2, -2.6), 0.8, green);
     }
-    paint.style = ui.PaintingStyle.fill;
     if (r.nextDouble() < 0.12) {
       final p = _at(x, y, 0.3 + r.nextDouble() * 0.4, 0.3 + r.nextDouble() * 0.4);
-      _color(r.nextBool() ? 0xFFF4E04D : 0xFFF2F2F2, seen);
-      canvas.drawCircle(p + const Offset(0, -1), 1.1, paint);
+      things.ellipse(p + const Offset(0, -1), 1.1, 1.1, _c(r.nextBool() ? 0xFFF4E04D : 0xFFF2F2F2, seen), segments: 6);
     }
   }
 
   void _mountain(int x, int y, double seen) {
     final r = PlaceNoise.randomFor(x, y, 41);
-    paint
-      ..style = ui.PaintingStyle.stroke
-      ..strokeWidth = 0.9;
     for (var i = 0; i < 2; i++) {
       final p = _at(x, y, 0.25 + r.nextDouble() * 0.5, 0.25 + r.nextDouble() * 0.5);
-      _color(0x55302A25, seen);
-      canvas.drawLine(p, p + Offset(3 + r.nextDouble() * 3, 1.5), paint);
+      things.line(p, p + Offset(3 + r.nextDouble() * 3, 1.5), 0.9, _c(0x55302A25, seen));
     }
-    paint.style = ui.PaintingStyle.fill;
   }
 
   void _boulders(int x, int y, double seen, int color) {
@@ -452,42 +524,26 @@ class _ChunkPainter {
     for (var i = 0; i < 3; i++) {
       final p = _at(x, y, 0.3 + r.nextDouble() * 0.4, 0.3 + r.nextDouble() * 0.4);
       final s = 2.2 + r.nextDouble() * 1.6;
-      _color(ColorMath.shade(color, 0.7), seen);
-      canvas.drawOval(Rect.fromCenter(center: p + Offset(0, -s * 0.5), width: s * 2.4, height: s * 1.7), paint);
-      _color(color, seen);
-      canvas.drawOval(Rect.fromCenter(center: p + Offset(-s * 0.3, -s * 0.8), width: s * 1.6, height: s * 1.1), paint);
+      things.ellipse(p + Offset(0, -s * 0.5), s * 1.2, s * 0.85, _c(ColorMath.shade(color, 0.7), seen), segments: 8);
+      things.ellipse(p + Offset(-s * 0.3, -s * 0.8), s * 0.8, s * 0.55, _c(color, seen), segments: 8);
     }
   }
 
   void _berries(int x, int y, double seen) {
     final p = _at(x, y, 0.5, 0.5);
-    _color(0xFF3E7A2A, seen);
-    canvas.drawOval(Rect.fromCenter(center: p + const Offset(0, -3), width: 11, height: 7), paint);
+    things.ellipse(p + const Offset(0, -3), 5.5, 3.5, _c(0xFF3E7A2A, seen));
     final r = PlaceNoise.randomFor(x, y, 61);
-    _color(ColorMath.argb(Ui3dTheme.berry), seen);
+    final berry = _c(ColorMath.argb(Ui3dTheme.berry), seen);
     for (var i = 0; i < 5; i++) {
-      canvas.drawCircle(p + Offset(-4 + r.nextDouble() * 8, -5 + r.nextDouble() * 3.5), 0.9, paint);
+      things.ellipse(p + Offset(-4 + r.nextDouble() * 8, -5 + r.nextDouble() * 3.5), 0.9, 0.9, berry, segments: 5);
     }
   }
 
   void _fish(int x, int y, double seen) {
     final p = _at(x, y, 0.5, 0.5);
-    paint
-      ..style = ui.PaintingStyle.stroke
-      ..strokeWidth = 0.8;
-    _color(0x55FFFFFF, seen);
-    canvas.drawOval(Rect.fromCenter(center: p, width: 14, height: 6), paint);
-    paint.style = ui.PaintingStyle.fill;
-    _color(0xB0DDE8EE, seen);
-    canvas.drawPath(
-        Path()
-          ..moveTo(p.dx - 4, p.dy - 1)
-          ..quadraticBezierTo(p.dx, p.dy - 4, p.dx + 3, p.dy - 1)
-          ..quadraticBezierTo(p.dx, p.dy + 1.5, p.dx - 4, p.dy - 1)
-          ..moveTo(p.dx + 3, p.dy - 1)
-          ..lineTo(p.dx + 5.5, p.dy - 3)
-          ..lineTo(p.dx + 5.5, p.dy + 0.8)
-          ..close(),
-        paint);
+    things.ring(p, 7, 3, 0.8, _c(0x55FFFFFF, seen));
+    final body = _c(0xB0DDE8EE, seen);
+    things.ellipse(Offset(p.dx - 0.5, p.dy - 1), 3.5, 1.6, body, segments: 8);
+    things.tri(Offset(p.dx + 2.5, p.dy - 1), Offset(p.dx + 5.5, p.dy - 3), Offset(p.dx + 5.5, p.dy + 0.8), body);
   }
 }

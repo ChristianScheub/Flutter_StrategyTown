@@ -4,6 +4,7 @@ import 'dart:ui' show Canvas, Paint, Rect;
 
 import '../camera/iso_camera.dart';
 import '../theme/ui3d_theme.dart';
+import 'profile.dart';
 import 'terrain_chunk.dart';
 import 'terrain_field.dart';
 
@@ -59,7 +60,7 @@ class TerrainRenderer {
   /// Above this pixel ratio chunks are drawn as pictures (sharp when close,
   /// where only a few chunks are on the screen). Below it every chunk is one
   /// image: a frame costs one textured quad per chunk.
-  static const double pictureAbove = 2.0;
+  static const double pictureAbove = 1.0;
 
   TerrainRenderer({
     this.buildBudget = const Duration(milliseconds: 7),
@@ -153,8 +154,13 @@ class TerrainRenderer {
       }
       if (entry == null) {
         if (mayBuild) {
+          final t0 = watch.elapsedMicroseconds;
           final sig = TerrainChunk.signature(cx, cy, tileAt, seen);
+          final t1 = watch.elapsedMicroseconds;
           entry = _ChunkEntry(sig, mapVersion, seenVersion, TerrainChunk.record(cx, cy, tileAt, seen));
+          Ui3dProfile.signatureUs += t1 - t0;
+          Ui3dProfile.recordUs += watch.elapsedMicroseconds - t1;
+          Ui3dProfile.records++;
           _chunks[key] = entry;
           stats.chunksBuilt++;
         } else {
@@ -188,9 +194,12 @@ class TerrainRenderer {
       }
     }
     _evict();
+    Ui3dProfile.terrainUs += watch.elapsedMicroseconds;
+    Ui3dProfile.paints++;
   }
 
   void _makeImage(_ChunkEntry entry, Rect bounds, double scale) {
+    final watch = Stopwatch()..start();
     try {
       final w = (bounds.width * scale).ceil(), h = (bounds.height * scale).ceil();
       final recorder = ui.PictureRecorder();
@@ -205,6 +214,8 @@ class TerrainRenderer {
         ..image = img
         ..imageScale = scale;
       stats.imagesMade++;
+      Ui3dProfile.imageUs += watch.elapsedMicroseconds;
+      Ui3dProfile.images++;
     } catch (_) {
       // Some backends cannot make images synchronously: draw pictures.
       _imagesWork = false;

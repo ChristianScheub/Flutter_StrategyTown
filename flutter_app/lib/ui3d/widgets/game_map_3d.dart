@@ -14,6 +14,7 @@ import '../input/picking.dart';
 import '../input/tap_resolver.dart';
 import '../render/ambient_clock.dart';
 import '../render/motion.dart';
+import '../render/profile.dart';
 import '../render/models.dart';
 import '../render/scene.dart';
 import '../render/scene_painter.dart';
@@ -23,6 +24,7 @@ import '../render/terrain_layer_painter.dart';
 import '../render/terrain_renderer.dart';
 import '../render/water_fx.dart';
 import 'flat_map_view.dart';
+import 'mini_map_3d.dart';
 
 /// The map drawn as a tilted 3D landscape. A drop-in replacement of
 /// [GameMap]: the same parameters, the same callbacks, the same controller.
@@ -193,7 +195,7 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
     debugPrint('ui3d ${_timings.length} frames | ${line('build', [for (final f in _timings) ms(f.buildDuration)])}'
         ' | ${line('raster', [for (final f in _timings) ms(f.rasterDuration)])}'
         ' | ${line('total', [for (final f in _timings) ms(f.totalSpan)])}'
-        ' | chunks ${t.chunksVisible} visible, ${t.cachedChunks} cached, images ${(t.imageBytes / 1048576).toStringAsFixed(0)} MB');
+        ' | chunks ${t.chunksVisible} visible, ${t.cachedChunks} cached, images ${(t.imageBytes / 1048576).toStringAsFixed(0)} MB | ${Ui3dProfile.report()}');
     _timings.clear();
   }
 
@@ -586,20 +588,18 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
   }
 
   Widget _miniMap(ExploredArea explored) {
-    final (across, down) = _camera.viewTiles;
-    final (cx, cy) = _camera.centerTile;
+    final phone = (MediaQuery.maybeSizeOf(context)?.width ?? 1000) < 600;
     return Positioned(
       left: 8 + widget.controlsInsets.left,
       top: 8 + widget.controlsInsets.top,
-      child: MiniMap(
+      child: MiniMap3D(
         map: widget.map,
         explored: explored,
         myBuildings: widget.buildings,
         myUnits: widget.units,
         enemyBuildings: widget.enemyBuildings ?? const [],
-        camera: Position(x: cx, y: cy),
-        viewTilesX: across,
-        viewTilesY: down,
+        camera: _camera,
+        size: phone ? const Size(136, 84) : const Size(184, 112),
         onJump: flyTo,
       ),
     );
