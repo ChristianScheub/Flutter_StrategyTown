@@ -30,6 +30,18 @@ void main() {
     }
   });
 
+  test('the phone layout is narrower and keeps the same order', () {
+    final techs = tree.technologies.where((t) => t.era == 1).toList();
+    final wide = TechLayout.of(techs);
+    final phone = TechLayout.of(techs, compact: true);
+    expect(phone.size.width, lessThan(wide.size.width));
+    expect(phone.label, TechLayout.compactLabelW);
+    for (final t in techs) {
+      expect(phone.rects[t.id]!.top, wide.rects[t.id]!.top, reason: t.id);
+      expect(phone.rects[t.id]!.left, greaterThanOrEqualTo(phone.label));
+    }
+  });
+
   test('at the start the first technologies are available, the rest locked', () {
     final state = GameState(
       map: TileMap(),

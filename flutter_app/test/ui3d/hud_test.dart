@@ -76,12 +76,101 @@ void main() {
     await tester.pumpWidget(hud(Selection.none, size: const Size(390, 844)));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
+    // On a phone the players start as a small pill to leave the map free.
+    expect(find.byKey(const ValueKey('playersPill')), findsOneWidget);
+    expect(find.text('AI Opponent'), findsNothing);
+    expect(tester.getSize(find.byKey(const ValueKey('playersPill'))).height, greaterThanOrEqualTo(HudStyle.touch));
+    await tester.tap(find.byKey(const ValueKey('playersPill')));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
     expect(find.text('Player'), findsOneWidget);
     expect(find.text('AI Opponent'), findsOneWidget);
-    // Tap the list of players for details.
+    expect(find.textContaining('0 cities'), findsWidgets);
+    // And closes again.
     await tester.tap(find.text('Players'));
     await tester.pumpAndSettle();
-    expect(find.textContaining('0 cities'), findsWidgets);
+    expect(find.byKey(const ValueKey('playersPill')), findsOneWidget);
+  });
+
+  testWidgets('on a phone an open panel is full width with end turn above it', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(hud(const Selection(unitId: 'u1'), size: const Size(390, 844)));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.byKey(const ValueKey('stackedBottom')), findsOneWidget);
+    final panel = tester.getRect(find.text('ACTIONS'));
+    final endTurn = tester.getRect(find.text('END TURN'));
+    expect(endTurn.bottom, lessThan(panel.top));
+    await tester.tap(find.text('END TURN'));
+    expect(calls, ['end']);
+    // Back and forth between the two layouts keeps one of each.
+    await tester.pumpWidget(hud(Selection.none, size: const Size(390, 844)));
+    await tester.pumpAndSettle();
+    await tester.pumpWidget(hud(const Selection(unitId: 'u1'), size: const Size(390, 844)));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.text('END TURN'), findsOneWidget);
+  });
+
+  testWidgets('a phone held sideways keeps the panel beside the turn buttons', (tester) async {
+    tester.view.physicalSize = const Size(667, 375);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(hud(const Selection(unitId: 'u1'), size: const Size(667, 375)));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.byKey(const ValueKey('stackedBottom')), findsNothing);
+    expect(find.text('ACTIONS'), findsOneWidget);
+  });
+
+  testWidgets('a new round is announced and the idle units can be stepped through', (tester) async {
+    final focused = <String>[];
+    GameState at(int turn) => GameState(
+          map: TileMap(),
+          units: const [
+            TestUnit(id: 'a', position: Position(x: 0, y: 0), ownerID: 'player'),
+            TestUnit(id: 'b', position: Position(x: 2, y: 0), ownerID: 'player'),
+          ],
+          buildings: const [],
+          resources: ResourcesCollection.initial(),
+          cameraPosition: const Position(x: 0, y: 0),
+          turn: turn,
+          playerManager: PlayerManager.withDefaultPlayersAndAI(),
+          currentPlayerId: 'player',
+        );
+    Widget build(GameState s) => MaterialApp(
+          theme: HudStyle.theme(ThemeData()),
+          home: Scaffold(
+            body: GameHud3D(
+              gameState: s,
+              selection: ResolvedSelection(Selection.none, s),
+              map: const SizedBox.expand(),
+              menu: const Icon(Icons.menu),
+              actions: const SizedBox(),
+              onEndTurn: () {},
+              onJumpToFirstCity: () {},
+              onJumpToSettler: () {},
+              onResearch: () {},
+              onSwitchPlayer: () {},
+              onClearSelection: () {},
+              onFocusUnit: (u) => focused.add(u.id),
+            ),
+          ),
+        );
+    await tester.pumpWidget(build(at(3)));
+    expect(find.text('ROUND 4'), findsNothing);
+    await tester.pumpWidget(build(at(4)));
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.text('ROUND 4'), findsOneWidget);
+    await tester.pumpAndSettle();
+    expect(find.text('ROUND 4'), findsNothing, reason: 'the banner goes away by itself');
+
+    await tester.tap(find.byKey(const Key('idleUnits')));
+    await tester.tap(find.byKey(const Key('idleUnits')));
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyN);
+    expect(focused, ['a', 'b', 'a']);
   });
 
   test('large amounts are shortened on a phone', () {

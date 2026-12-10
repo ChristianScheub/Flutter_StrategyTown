@@ -90,6 +90,38 @@ void main() {
     expect(state.camera.centerTile, (9, 9));
   });
 
+  testWidgets('a quick swipe keeps the map sliding a little', (tester) async {
+    await tester.pumpWidget(host(GameMap3D(
+      map: map,
+      units: const [],
+      buildings: const [],
+      cameraPosition: const Position(x: 8, y: 8),
+      onTileTap: (_) {},
+      onUnitTap: (_) {},
+      onBuildingTap: (_) {},
+    )));
+    final state = tester.state<GameMap3DState>(find.byType(GameMap3D));
+    await tester.fling(find.byType(GameMap3D), const Offset(-150, 0), 1500);
+    final released = state.camera.centerX;
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.pump(const Duration(milliseconds: 100));
+    final gliding = state.camera.centerX;
+    expect(gliding, isNot(released), reason: 'it keeps moving after the finger is gone');
+    for (var i = 0; i < 120; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    final stopped = state.camera.centerX;
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(state.camera.centerX, stopped, reason: 'and comes to rest');
+
+    // A slow drag does not glide.
+    await tester.drag(find.byType(GameMap3D), const Offset(-60, 0));
+    final after = state.camera.centerX;
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(state.camera.centerX, after);
+    await settle(tester);
+  });
+
   testWidgets('a tap on my unit selects it, on two of my things asks', (tester) async {
     final units = <String>[];
     final buildings = <String>[];
@@ -116,11 +148,12 @@ void main() {
     await tester.pump();
     expect(units, ['u1']);
 
-    final farmPoint = cam.worldToScreen(5.5, 2.5, TerrainField(map.getTileAt).standHeight(5, 2)) + const Offset(-14, -30);
+    final farmPoint =
+        cam.worldToScreen(5.5, 2.5, TerrainField(map.getTileAt).standHeight(5, 2)) + const Offset(-14, -30);
     await tester.tapAt(origin + farmPoint);
     await settle(tester);
-    expect(find.text('Auswahl'), findsOneWidget);
-    await tester.tap(find.text('Kachel auswählen'));
+    expect(find.text('What do you want to select?'), findsOneWidget);
+    await tester.tap(find.text('Select the tile'));
     await settle(tester);
     expect(tiles, [const Position(x: 5, y: 2)]);
     expect(buildings, isEmpty);
@@ -193,5 +226,33 @@ void main() {
     final cam = tester.state<GameMap3DState>(find.byType(GameMap3D)).camera;
     expect(cam.centerTile, (-12, 30));
     expect(cam.zoom, closeTo(0.5 * IsoCamera.fromFlatZoom, 1e-6));
+  });
+
+  testWidgets('wild forest, wood to harvest and cut forest look different', (tester) async {
+    const wild = Position(x: 2, y: 2), wood = Position(x: 3, y: 2);
+    var m = TileMap(seed: 7).withTile(const Tile(position: wild, type: TileType.forest)).withTile(
+        const Tile(position: wood, type: TileType.forest, resourceType: ResourceType.wood, resourceAmount: 30));
+    Widget at(TileMap m) => host(GameMap3D(
+          map: m,
+          units: const [],
+          buildings: const [],
+          cameraPosition: const Position(x: 2, y: 2),
+          onTileTap: (_) {},
+          onUnitTap: (_) {},
+          onBuildingTap: (_) {},
+        ));
+    await tester.pumpWidget(at(m));
+    await tester.pump();
+    final state = tester.state<GameMap3DState>(find.byType(GameMap3D));
+    expect(state.debugLookAt(wild.x, wild.y).resourceType, isNull, reason: 'a wild forest has no wood to show');
+    expect(state.debugLookAt(wood.x, wood.y).resourceType, ResourceType.wood);
+    expect(state.debugLookAt(wood.x, wood.y).resourceAmount, greaterThan(0));
+    // All the wood is taken: the rules leave no resource on the tile.
+    m = m.withTile(const Tile(position: wood, type: TileType.forest));
+    await tester.pumpWidget(at(m));
+    await tester.pump();
+    final cut = state.debugLookAt(wood.x, wood.y);
+    expect((cut.resourceType, cut.resourceAmount), (ResourceType.wood, 0), reason: 'a cut forest: wood with none left');
+    expect(state.debugLookAt(wild.x, wild.y).resourceType, isNull);
   });
 }

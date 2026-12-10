@@ -8,6 +8,17 @@ import 'terrain_field.dart';
 
 enum SceneKind { building, unit, mine }
 
+/// A wall joins a neighbour: towards tile (+dx, +dy), [reach] tiles long
+/// (to the shared edge, or further into a tower), ending [rise] base
+/// pixels higher than it starts.
+class WallLink {
+  final int dx, dy;
+  final double reach;
+  final double rise;
+
+  const WallLink(this.dx, this.dy, this.reach, this.rise);
+}
+
 /// One thing standing on the map, placed in base pixels.
 class SceneObject {
   final SceneKind kind;
@@ -31,6 +42,9 @@ class SceneObject {
   /// Drawing order: smaller first.
   final double order;
 
+  /// For a wall: the walls and towers next to it that it joins.
+  final List<WallLink> links;
+
   const SceneObject({
     required this.kind,
     required this.id,
@@ -42,6 +56,7 @@ class SceneObject {
     this.lift = 0,
     required this.hitBox,
     required this.order,
+    this.links = const [],
   });
 
   bool get isAir => unit?.isAir ?? false;
@@ -61,6 +76,7 @@ class SceneObject {
         lift: this.lift + lift,
         hitBox: hitBox.shift(by).translate(0, -lift),
         order: order,
+        links: links,
       );
 }
 
@@ -90,6 +106,30 @@ class SceneLayout {
     final heights = <Position, double>{};
     double h(Position p) => heights[p] ??= field.standHeight(p.x, p.y);
 
+    // Walls join the walls and towers of the same owner next to them.
+    final defences = <Position, Building>{
+      for (final list in [buildings, enemyBuildings])
+        for (final b in list)
+          if (_joins(b.type)) b.position: b,
+    };
+    List<WallLink> linksOf(Building b) {
+      final out = <WallLink>[];
+      bool wallAt(int dx, int dy) {
+        final n = defences[Position(x: b.position.x + dx, y: b.position.y + dy)];
+        return n != null && n.ownerID == b.ownerID;
+      }
+
+      for (final (dx, dy) in _around) {
+        final n = defences[Position(x: b.position.x + dx, y: b.position.y + dy)];
+        if (n == null || n.ownerID != b.ownerID) continue;
+        // Across a corner only if the two tiles beside it do not join already.
+        if (dx != 0 && dy != 0 && (wallAt(dx, 0) || wallAt(0, dy))) continue;
+        final rise = (h(n.position) - h(b.position)) * IsoProjection.heightPx * 0.5;
+        out.add(WallLink(dx, dy, n.type == BuildingType.wall ? 0.5 : 0.72, rise));
+      }
+      return out;
+    }
+
     for (final (list, own) in [(buildings, true), (enemyBuildings, false)]) {
       for (final b in list) {
         if (!shows(b.position)) continue;
@@ -103,6 +143,7 @@ class SceneLayout {
           ground: g,
           hitBox: Rect.fromLTRB(g.dx - buildingHalfWidth, g.dy - buildingHeight, g.dx + buildingHalfWidth, g.dy + 12),
           order: (b.position.x + b.position.y) * 10.0,
+          links: b.type == BuildingType.wall ? linksOf(b) : const [],
         ));
       }
     }
@@ -164,6 +205,15 @@ class SceneLayout {
   }
 
   /// The front-most object whose model is drawn at [base], if any.
+  static bool _joins(BuildingType t) =>
+      t == BuildingType.wall ||
+      t == BuildingType.defensiveTower ||
+      t == BuildingType.flakTower ||
+      t == BuildingType.fortress ||
+      t == BuildingType.cityCenter;
+
+  static const _around = [(1, 0), (0, 1), (-1, 0), (0, -1), (1, 1), (-1, 1), (-1, -1), (1, -1)];
+
   static PickedObject? hit(List<SceneObject> scene, Offset base) {
     for (var i = scene.length - 1; i >= 0; i--) {
       final o = scene[i];

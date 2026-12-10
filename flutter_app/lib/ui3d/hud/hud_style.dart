@@ -69,8 +69,17 @@ abstract final class HudStyle {
           disabledBackgroundColor: const Color(0x22FFFFFF),
           side: const BorderSide(color: rim),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+          minimumSize: const Size(64, touch),
         ),
       ),
+      // Every button of a dialog is at least a finger high.
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(
+            minimumSize: const Size(64, touch), padding: const EdgeInsets.symmetric(horizontal: 16)),
+      ),
+      filledButtonTheme: FilledButtonThemeData(style: FilledButton.styleFrom(minimumSize: const Size(64, touch))),
+      outlinedButtonTheme: OutlinedButtonThemeData(style: OutlinedButton.styleFrom(minimumSize: const Size(64, touch))),
+      iconButtonTheme: IconButtonThemeData(style: IconButton.styleFrom(minimumSize: const Size(touch, touch))),
       snackBarTheme: SnackBarThemeData(
         backgroundColor: panelSolid,
         contentTextStyle: const TextStyle(color: text),
@@ -121,22 +130,28 @@ class HudButton extends StatelessWidget {
     final enabled = onPressed != null;
     return Tooltip(
       message: tooltip,
-      child: Material(
-        color: Colors.transparent,
-        shape: const CircleBorder(),
-        child: InkWell(
-          customBorder: const CircleBorder(),
-          onTap: onPressed,
-          child: Ink(
-            width: size,
-            height: size,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: HudStyle.panel,
-              border: Border.all(color: enabled ? HudStyle.rim : const Color(0x22FFFFFF)),
-              boxShadow: const [BoxShadow(color: Color(0x55000000), blurRadius: 8, offset: Offset(0, 2))],
+      // The shadow is outside the Material: as ink it was cut off square.
+      child: DecoratedBox(
+        decoration: const BoxDecoration(
+          shape: BoxShape.circle,
+          boxShadow: [BoxShadow(color: Color(0x55000000), blurRadius: 8, offset: Offset(0, 2))],
+        ),
+        child: Material(
+          color: Colors.transparent,
+          shape: const CircleBorder(),
+          child: InkWell(
+            customBorder: const CircleBorder(),
+            onTap: onPressed,
+            child: Ink(
+              width: size,
+              height: size,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: HudStyle.panel,
+                border: Border.all(color: enabled ? HudStyle.rim : const Color(0x22FFFFFF)),
+              ),
+              child: Icon(icon, size: size * 0.48, color: enabled ? (color ?? HudStyle.text) : HudStyle.muted),
             ),
-            child: Icon(icon, size: size * 0.48, color: enabled ? (color ?? HudStyle.text) : HudStyle.muted),
           ),
         ),
       ),

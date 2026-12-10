@@ -1,0 +1,320 @@
+// ignore: deprecated_member_use
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:game_core/game_core.dart';
+
+import '../../services/save_game_service.dart';
+import 'hud_style.dart';
+
+/// One saved game as the save list describes it.
+class SaveEntry {
+  final String key;
+  final String name;
+  final DateTime time;
+
+  const SaveEntry(this.key, this.name, this.time);
+
+  static SaveEntry of(Map<String, dynamic> data) => SaveEntry(
+        data['key'] as String? ?? '',
+        data['name'] as String? ?? 'Unnamed save',
+        DateTime.tryParse(data['timestamp'] as String? ?? '') ?? DateTime.fromMillisecondsSinceEpoch(0),
+      );
+
+  /// "just now", "5 min ago", "3 h ago", "yesterday", "4 days ago", or the date.
+  static String ago(DateTime time, DateTime now) {
+    final d = now.difference(time);
+    if (d.inMinutes < 1) return 'just now';
+    if (d.inMinutes < 60) return '${d.inMinutes} min ago';
+    if (d.inHours < 24) return '${d.inHours} h ago';
+    if (d.inDays == 1) return 'yesterday';
+    if (d.inDays < 7) return '${d.inDays} days ago';
+    return '${time.day}.${time.month}.${time.year}';
+  }
+}
+
+/// Saving and loading in the style of the 3D interface: big rows that are
+/// easy to hit with a finger. Loading is one tap on a save; saving can
+/// replace an existing save. Uses the same [SaveGameService] as the classic
+/// dialog, which stays for the 2D interface.
+class SaveLoad3D extends ConsumerStatefulWidget {
+  final bool saving;
+
+  const SaveLoad3D({super.key, required this.saving});
+
+  static Future<void> show(BuildContext context, {required bool saving}) {
+    final theme = HudStyle.theme(Theme.of(context));
+    return Navigator.of(context).push(PageRouteBuilder<void>(
+      opaque: false,
+      barrierColor: const Color(0x99000000),
+      transitionDuration: const Duration(milliseconds: 200),
+      reverseTransitionDuration: const Duration(milliseconds: 150),
+      pageBuilder: (_, __, ___) => Theme(data: theme, child: SaveLoad3D(saving: saving)),
+      transitionsBuilder: (_, a, __, child) => FadeTransition(
+        opacity: a,
+        child: ScaleTransition(scale: Tween(begin: 0.97, end: 1.0).animate(a), child: child),
+      ),
+    ));
+  }
+
+  @override
+  ConsumerState<SaveLoad3D> createState() => _SaveLoad3DState();
+}
+
+class _SaveLoad3DState extends ConsumerState<SaveLoad3D> {
+  final _name = TextEditingController();
+  List<SaveEntry>? _saves;
+  SaveEntry? _replace;
+  bool _busy = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _refresh();
+  }
+
+  @override
+  void dispose() {
+    _name.dispose();
+    super.dispose();
+  }
+
+  Future<void> _refresh() async {
+    List<SaveEntry> saves;
+    try {
+      saves = (await SaveGameService.getSaveList()).map(SaveEntry.of).toList();
+    } catch (_) {
+      saves = const [];
+    }
+    saves.sort((a, b) => b.time.compareTo(a.time));
+    if (mounted) setState(() => _saves = saves);
+  }
+
+  void _tell(String text) => ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(text)));
+
+  Future<void> _save() async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    final name = _name.text.trim();
+    final ok = await SaveGameService.saveGame(ref.read(gameStateProvider), name: name.isEmpty ? null : name);
+    final old = _replace;
+    if (ok && old != null) await SaveGameService.deleteSave(old.key);
+    if (!mounted) return;
+    setState(() => _busy = false);
+    _tell(ok ? 'Game saved' : 'Could not save the game');
+    if (ok) Navigator.of(context).pop();
+  }
+
+  Future<void> _load(SaveEntry save) async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    final state = await SaveGameService.loadGame(save.key);
+    if (!mounted) return;
+    setState(() => _busy = false);
+    if (state == null) {
+      _tell('Could not load "${save.name}"');
+      return;
+    }
+    ref.read(gameStateProvider.notifier).loadGameState(state);
+    _tell('Loaded "${save.name}"');
+    Navigator.of(context).pop();
+  }
+
+  Future<void> _delete(SaveEntry save) async {
+    final sure = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: const Text('Delete this save?'),
+        content: Text('"${save.name}" is removed for good.'),
+        actions: [
+          TextButton(
+            style: TextButton.styleFrom(minimumSize: const Size(88, HudStyle.touch)),
+            onPressed: () => Navigator.pop(c, false),
+            child: const Text('Keep'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(minimumSize: const Size(88, HudStyle.touch), backgroundColor: HudStyle.bad),
+            onPressed: () => Navigator.pop(c, true),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+    if (sure != true) return;
+    await SaveGameService.deleteSave(save.key);
+    if (_replace?.key == save.key) _replace = null;
+    await _refresh();
+  }
+
+  void _pickToReplace(SaveEntry save) => setState(() {
+        if (_replace?.key == save.key) {
+          _replace = null;
+          _name.clear();
+        } else {
+          _replace = save;
+          _name.text = save.name;
+        }
+      });
+
+  @override
+  Widget build(BuildContext context) {
+    final saves = _saves;
+    final now = DateTime.now();
+    final title = widget.saving ? 'Save game' : 'Load game';
+    return CallbackShortcuts(
+      bindings: {const SingleActivator(LogicalKeyboardKey.escape): () => Navigator.of(context).pop()},
+      child: Focus(
+        autofocus: !widget.saving,
+        child: Scaffold(
+          backgroundColor: Colors.transparent,
+          body: SafeArea(
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 560),
+                child: Container(
+                  margin: const EdgeInsets.all(12),
+                  decoration: HudStyle.box(color: HudStyle.panelSolid, radius: 16),
+                  child: Column(mainAxisSize: MainAxisSize.min, children: [
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 6, 6, 6),
+                      child: Row(children: [
+                        Icon(widget.saving ? Icons.save : Icons.folder_open, color: HudStyle.gold),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text(title,
+                              style: const TextStyle(
+                                  color: HudStyle.gold, fontSize: 20, fontWeight: FontWeight.w800, letterSpacing: 0.5)),
+                        ),
+                        IconButton(
+                          tooltip: 'Close (Esc)',
+                          icon: const Icon(Icons.close),
+                          style: IconButton.styleFrom(minimumSize: const Size(HudStyle.touch, HudStyle.touch)),
+                          onPressed: () => Navigator.of(context).pop(),
+                        ),
+                      ]),
+                    ),
+                    const Divider(height: 1, color: HudStyle.rim),
+                    if (widget.saving) _saveBar(),
+                    Flexible(
+                      child: saves == null
+                          ? const Padding(padding: EdgeInsets.all(32), child: CircularProgressIndicator())
+                          : saves.isEmpty
+                              ? const Padding(
+                                  padding: EdgeInsets.all(32),
+                                  child: Text('No saved games yet.', style: TextStyle(color: HudStyle.muted)),
+                                )
+                              : ListView(
+                                  shrinkWrap: true,
+                                  padding: EdgeInsets.fromLTRB(12, widget.saving ? 4 : 12, 12, 12),
+                                  children: [
+                                    if (widget.saving)
+                                      const Padding(
+                                        padding: EdgeInsets.fromLTRB(4, 8, 4, 6),
+                                        child: Text('TAP A SAVE TO REPLACE IT',
+                                            style: TextStyle(
+                                                color: HudStyle.muted,
+                                                fontSize: 11.5,
+                                                fontWeight: FontWeight.w700,
+                                                letterSpacing: 1.1)),
+                                      ),
+                                    for (final s in saves) _row(s, now),
+                                  ],
+                                ),
+                    ),
+                  ]),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _saveBar() => Padding(
+        padding: const EdgeInsets.fromLTRB(14, 14, 14, 6),
+        child: Row(children: [
+          Expanded(
+            child: TextField(
+              key: const ValueKey('saveName'),
+              controller: _name,
+              autofocus: false,
+              textInputAction: TextInputAction.done,
+              onSubmitted: (_) => _save(),
+              style: const TextStyle(color: HudStyle.text, fontSize: 16),
+              decoration: InputDecoration(
+                hintText: 'Name (optional)',
+                hintStyle: const TextStyle(color: HudStyle.muted),
+                filled: true,
+                fillColor: const Color(0x14FFFFFF),
+                contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+                border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(10), borderSide: const BorderSide(color: HudStyle.rim)),
+                enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(10), borderSide: const BorderSide(color: HudStyle.rim)),
+                focusedBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(10), borderSide: const BorderSide(color: HudStyle.gold)),
+              ),
+            ),
+          ),
+          const SizedBox(width: 10),
+          FilledButton.icon(
+            key: const ValueKey('saveButton'),
+            style: FilledButton.styleFrom(minimumSize: const Size(110, 50)),
+            onPressed: _busy ? null : _save,
+            icon: Icon(_replace == null ? Icons.save : Icons.sync),
+            label: Text(_replace == null ? 'Save' : 'Replace'),
+          ),
+        ]),
+      );
+
+  Widget _row(SaveEntry s, DateTime now) {
+    final chosen = _replace?.key == s.key;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Material(
+        color: chosen ? HudStyle.gold.withValues(alpha: 0.14) : const Color(0x14FFFFFF),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12),
+          side: BorderSide(color: chosen ? HudStyle.gold : HudStyle.rim),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          key: ValueKey('save:${s.key}'),
+          onTap: _busy ? null : () => widget.saving ? _pickToReplace(s) : _load(s),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 64),
+            child: Row(children: [
+              const SizedBox(width: 14),
+              Icon(s.name == 'Quick Save' ? Icons.bolt : Icons.bookmark_outline,
+                  color: chosen ? HudStyle.gold : HudStyle.muted),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                  Text(s.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(color: HudStyle.text, fontWeight: FontWeight.w700, fontSize: 15.5)),
+                  const SizedBox(height: 2),
+                  Text(
+                      '${SaveEntry.ago(s.time, now)} · ${s.time.day}.${s.time.month}. '
+                      '${s.time.hour}:${s.time.minute.toString().padLeft(2, '0')}',
+                      style: const TextStyle(color: HudStyle.muted, fontSize: 12.5)),
+                ]),
+              ),
+              if (!widget.saving) const Icon(Icons.play_arrow, color: HudStyle.gold),
+              IconButton(
+                tooltip: 'Delete',
+                icon: const Icon(Icons.delete_outline),
+                color: HudStyle.muted,
+                style: IconButton.styleFrom(minimumSize: const Size(52, 52)),
+                onPressed: _busy ? null : () => _delete(s),
+              ),
+              const SizedBox(width: 4),
+            ]),
+          ),
+        ),
+      ),
+    );
+  }
+}
