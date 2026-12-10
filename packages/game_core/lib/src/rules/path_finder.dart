@@ -177,6 +177,22 @@ class PathFinder {
   static int _key(int x, int y) => (x + _shift) * _span + (y + _shift);
 
   static List<Position>? _path(GameState state, Unit unit, Position target, int maxNodes) {
+    // One heap is used again from search to search (its lists keep their
+    // size); a search started while another runs gets its own.
+    if (_heapBusy) return _pathWith(state, unit, target, maxNodes, _KeyHeap());
+    _heapBusy = true;
+    try {
+      return _pathWith(state, unit, target, maxNodes, _heap.._n = 0);
+    } finally {
+      _heapBusy = false;
+    }
+  }
+
+  static final _KeyHeap _heap = _KeyHeap();
+  static bool _heapBusy = false;
+
+  static List<Position>? _pathWith(
+      GameState state, Unit unit, Position target, int maxNodes, _KeyHeap open) {
     if (unit.position == target) return const [];
     final ctx = _Context.of(state, unit);
     if (ctx.enterAt(target.x, target.y) == _Enter.no) return null;
@@ -191,7 +207,6 @@ class PathFinder {
       if (shut != null && !shut.touches(unit.position.x, unit.position.y)) return null;
     }
     int h(int x, int y) => (x - tx).abs() + (y - ty).abs();
-    final open = _KeyHeap();
     // The costs and the way back are kept in arrays for the tiles around the
     // start (the way back as the step taken), in maps for tiles farther off:
     // the same values as with maps alone, without hashing every tile.
