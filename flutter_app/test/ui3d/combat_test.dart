@@ -43,6 +43,13 @@ void main() {
     expect(identical(state.units, units), isTrue, reason: 'the state is left alone');
   });
 
+  test('the map marks exactly the tiles the rule lets the unit attack', () {
+    final state = atWar([knight, enemy, far]);
+    expect(CombatPreview.targets(state, knight), {enemy.position});
+    final spent = atWar([knight.copyWith(actionsLeft: 0), enemy]);
+    expect(CombatPreview.targets(spent, spent.units.first), isEmpty);
+  });
+
   test('no preview at peace, for spent units or for other players', () {
     final peace = GameState(
       map: TileMap(),

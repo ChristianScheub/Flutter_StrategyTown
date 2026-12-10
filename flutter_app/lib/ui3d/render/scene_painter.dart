@@ -147,9 +147,7 @@ class ScenePainter extends CustomPainter {
         if (dim) canvas.restore();
         if (grow < 1) canvas.restore();
       }
-      for (final o in scene) {
-        if (!o.own && overlay.targets.contains(o.position)) _target(canvas, o, t);
-      }
+      if (overlay.targets.isNotEmpty) _targetMarkers(canvas, m, now, t);
       m?.paintEffects(canvas, now, field, models, (id, own) => colors.of(id, own: own));
       _ghost(canvas, t);
     } catch (e, s) {
@@ -196,6 +194,22 @@ class ScenePainter extends CustomPainter {
       line
         ..color = Ui3dTheme.moveTarget.withValues(alpha: 0.85)
         ..strokeWidth = 1.8;
+      canvas.drawPath(path, line);
+    }
+    // Tiles the selected unit can attack: a red outline on the ground, so
+    // the target reads even under a crowd of units in the opponent's red.
+    for (final p in overlay.targets) {
+      if (!camera.tileMayShow(p.x, p.y)) continue;
+      final path = _outline(p, inset: 0.06);
+      fill.color = Ui3dTheme.attack.withValues(alpha: 0.18 + 0.12 * pulse);
+      canvas.drawPath(path, fill);
+      line
+        ..color = const Color(0x8C000000)
+        ..strokeWidth = 4.4;
+      canvas.drawPath(path, line);
+      line
+        ..color = Ui3dTheme.attack.withValues(alpha: 0.8 + 0.2 * pulse)
+        ..strokeWidth = 2.4;
       canvas.drawPath(path, line);
     }
     final sel = overlay.selectedTile;
@@ -288,17 +302,45 @@ class ScenePainter extends CustomPainter {
           ..color = const Color(0x8A000000));
   }
 
-  void _target(Canvas canvas, SceneObject o, double t) {
-    final c = o.anchor.translate(0, o.kind == SceneKind.building ? -18 : -12);
-    final r = 9 + 1.5 * math.sin(t * math.pi * 2 / 0.8);
+  /// One marker per target tile, floating above the tallest model there:
+  /// a white disc with a red cross-hair and a pointer down to the tile.
+  /// White on dark outline stands out from red units and from the ground.
+  void _targetMarkers(Canvas canvas, SceneMotion? m, double now, double t) {
+    final tops = <Position, Offset>{};
+    for (final placed in scene) {
+      if (placed.own || placed.kind == SceneKind.mine || !overlay.targets.contains(placed.position)) continue;
+      final o = m == null ? placed : m.place(placed, now, field);
+      final top = Offset(o.anchor.dx, o.hitBox.top - o.lift);
+      final had = tops[o.position];
+      tops[o.position] = had == null ? top : Offset((had.dx + top.dx) / 2, math.min(had.dy, top.dy));
+    }
+    for (final top in tops.values) {
+      _targetMarker(canvas, top, t);
+    }
+  }
+
+  void _targetMarker(Canvas canvas, Offset top, double t) {
+    final bob = 1.6 * math.sin(t * math.pi * 2 / 1.2);
+    final c = top.translate(0, -15 + bob);
+    const r = 8.5;
+    final tip = c.translate(0, r + 6);
+    final pointer = Path()
+      ..moveTo(c.dx - 4.5, c.dy + r - 1.5)
+      ..lineTo(tip.dx, tip.dy)
+      ..lineTo(c.dx + 4.5, c.dy + r - 1.5)
+      ..close();
+    canvas.drawCircle(c.translate(0, 1.2), r + 1.8, Paint()..color = const Color(0x66000000));
+    canvas.drawPath(pointer, Paint()..color = Ui3dTheme.attack);
+    canvas.drawCircle(c, r + 1.4, Paint()..color = Ui3dTheme.attack);
+    canvas.drawCircle(c, r, Paint()..color = const Color(0xFFFFFFFF));
     final line = Paint()
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.8
+      ..strokeWidth = 1.6
+      ..strokeCap = StrokeCap.round
       ..color = Ui3dTheme.attack;
-    canvas.drawCircle(c, r, Paint()..color = Ui3dTheme.attack.withValues(alpha: 0.22));
-    canvas.drawCircle(c, r, line);
+    canvas.drawCircle(c, r * 0.5, line);
     for (final d in [const Offset(1, 0), const Offset(-1, 0), const Offset(0, 1), const Offset(0, -1)]) {
-      canvas.drawLine(c + d * (r - 4), c + d * (r + 4), line);
+      canvas.drawLine(c + d * (r * 0.25), c + d * (r * 0.8), line);
     }
   }
 

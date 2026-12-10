@@ -45,17 +45,23 @@ class CombatOdds {
 /// state and the game's state is not touched, so the numbers are exactly
 /// what an attack would do (combat has no luck in it).
 abstract final class CombatPreview {
-  /// The targets [attacker] could hit right now, at most [limit] of them,
-  /// closest first.
-  static List<CombatOdds> of(GameState state, Unit attacker, {int limit = 4}) {
-    if (!attacker.isCombatUnit || !attacker.canAct || attacker.ownerID != state.currentPlayerId) return const [];
+  /// Every tile [attacker] could attack right now, by the game's own rule
+  /// (range, actions left, war, what stands there). The map marks these.
+  static Set<Position> targets(GameState state, Unit attacker) {
+    if (!attacker.isCombatUnit || !attacker.canAct || attacker.ownerID != state.currentPlayerId) return const {};
     final me = attacker.ownerID;
-    final places = <Position>{
+    return {
       for (final u in state.units)
         if (u.ownerID != me && CombatRules.canAttack(state, attacker, u.position)) u.position,
       for (final b in state.buildings)
         if (b.ownerID != me && CombatRules.canAttack(state, attacker, b.position)) b.position,
-    }.toList()
+    };
+  }
+
+  /// The targets [attacker] could hit right now, at most [limit] of them,
+  /// closest first.
+  static List<CombatOdds> of(GameState state, Unit attacker, {int limit = 4}) {
+    final places = targets(state, attacker).toList()
       ..sort((a, b) => _distance(a, attacker.position).compareTo(_distance(b, attacker.position)));
     final odds = <CombatOdds>[];
     for (final at in places.take(limit)) {

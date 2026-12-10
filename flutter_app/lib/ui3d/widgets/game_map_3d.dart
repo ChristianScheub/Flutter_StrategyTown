@@ -76,6 +76,10 @@ class GameMap3D extends StatefulWidget {
   /// panel while a build button is pressed or hovered).
   final ValueListenable<PlacementGhost?>? ghost;
 
+  /// Tiles the selected unit can attack, worked out by the screen with the
+  /// game's own rule. Without it the map guesses from the unit's range.
+  final Set<Position>? attackTargets;
+
   const GameMap3D({
     super.key,
     this.controller,
@@ -100,6 +104,7 @@ class GameMap3D extends StatefulWidget {
     this.controlsInsets = EdgeInsets.zero,
     this.showPosition = true,
     this.ghost,
+    this.attackTargets,
   });
 
   /// The 3D map with everything [map] was given; [map] itself is the
@@ -110,7 +115,8 @@ class GameMap3D extends StatefulWidget {
           FlatMapView? start,
           EdgeInsets controlsInsets = EdgeInsets.zero,
           bool showPosition = true,
-          ValueListenable<PlacementGhost?>? ghost}) =>
+          ValueListenable<PlacementGhost?>? ghost,
+          Set<Position>? attackTargets}) =>
       GameMap3D(
         key: key,
         controller: map.controller,
@@ -135,6 +141,7 @@ class GameMap3D extends StatefulWidget {
         controlsInsets: controlsInsets,
         showPosition: showPosition,
         ghost: ghost,
+        attackTargets: attackTargets,
       );
 
   @override
@@ -528,18 +535,21 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
     );
   }
 
-  /// Opponent tiles the selected unit can attack (as the 2D map marks them).
+  /// Opponent tiles the selected unit can attack: as the screen worked
+  /// them out, else by the unit's range alone.
   Set<Position> _targets() {
+    final given = widget.attackTargets;
+    if (given != null) return given;
     final id = widget.selectedUnitId;
     if (id == null) return const {};
     final unit = widget.units.where((u) => u.id == id).firstOrNull;
-    if (unit is! CombatCapable) return const {};
-    final attacker = unit as CombatCapable;
+    final reach = unit?.combatCapability;
+    if (unit == null || reach == null || !unit.canAct) return const {};
     return {
       for (final u in widget.enemyUnits ?? const <Unit>[])
-        if (attacker.canAttackAt(u.position)) u.position,
+        if (reach.canAttackAt(unit.position, u.position)) u.position,
       for (final b in widget.enemyBuildings ?? const <Building>[])
-        if (attacker.canAttackAt(b.position)) b.position,
+        if (reach.canAttackAt(unit.position, b.position)) b.position,
     };
   }
 
