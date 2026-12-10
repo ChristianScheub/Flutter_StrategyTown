@@ -1,7 +1,7 @@
 import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
-import 'dart:ui' show Canvas, Offset, Paint, Rect;
+import 'dart:ui' show Canvas, Color, Offset, Paint, PaintingStyle, Path, Rect;
 
 import 'package:game_core/game_core.dart';
 
@@ -222,7 +222,13 @@ class _ChunkData {
       case TileType.water:
         return ColorMath.argb(Ui3dTheme.sand);
       case TileType.grass:
-        return ColorMath.mix(ColorMath.argb(Ui3dTheme.grass), ColorMath.argb(Ui3dTheme.grassDry), n * n * 0.8);
+        // Meadows: patches a few tiles wide are a little lighter or darker,
+        // so open land is not one flat green.
+        final patch = 0.55 * PlaceNoise.unit((x / 3).floor(), (y / 3).floor(), 5) +
+            0.45 * PlaceNoise.unit(((x + 1) / 2).floor(), (y / 2).floor(), 6);
+        return ColorMath.shade(
+            ColorMath.mix(ColorMath.argb(Ui3dTheme.grass), ColorMath.argb(Ui3dTheme.grassDry), n * n * 0.8),
+            0.93 + 0.14 * patch);
       case TileType.forest:
         return ColorMath.mix(ColorMath.argb(Ui3dTheme.forestFloor), ColorMath.argb(Ui3dTheme.grass), n * 0.25);
       case TileType.mountain:
@@ -400,6 +406,7 @@ class _ChunkPainter {
         canvas.drawVertices(v, ui.BlendMode.dst, paint);
         v.dispose();
       }
+      _grid(onTop);
       for (final (x, y) in onTop) {
         _decorate(x, y);
       }
@@ -408,6 +415,30 @@ class _ChunkPainter {
   }
 
   // Ground ------------------------------------------------------------------
+
+  final Paint _gridPaint = Paint()
+    ..style = PaintingStyle.stroke
+    ..strokeWidth = 0.7
+    ..color = const Color(0x17000000);
+
+  /// A faint outline of each explored land tile (its north and west edges;
+  /// the others come with the neighbours): tiles are easy to tell apart and
+  /// to aim at, as on a board. One path for the whole diagonal.
+  void _grid(List<(int, int)> tiles) {
+    final path = Path();
+    var any = false;
+    Offset at(int cx, int cy) => IsoProjection.toBase(cx.toDouble(), cy.toDouble(), d.cornerHeight(cx, cy));
+    for (final (x, y) in tiles) {
+      if (d.isWater(x, y) || d.seen(x, y) < 1) continue;
+      final n = at(x, y), e = at(x + 1, y), w = at(x, y + 1);
+      path
+        ..moveTo(w.dx, w.dy)
+        ..lineTo(n.dx, n.dy)
+        ..lineTo(e.dx, e.dy);
+      any = true;
+    }
+    if (any) canvas.drawPath(path, _gridPaint);
+  }
 
   void _tile(int x, int y, List<double> pos, List<int> col) {
     final water = d.isWater(x, y);
@@ -540,8 +571,11 @@ class _ChunkPainter {
     for (var i = 0; i < stumps && count + i < spots.length; i++) {
       items.add((spots[count + i].$1, spots[count + i].$2, 2, 0.8 + r.nextDouble() * 0.4));
     }
-    // A pile of cut logs in front: wood can be harvested here.
-    if (!wild && stage >= 1) items.add((0.8, 0.8, 3, 1.0));
+    // A pile of cut logs in front of about every other tile, a little off
+    // the same spot each time: wood can be harvested here, without a
+    // pile on every tile marching across the wood in a grid.
+    final pile = PlaceNoise.unit(x, y, 49);
+    if (!wild && stage >= 1 && pile < 0.5) items.add((0.7 + 0.3 * pile, 0.85 - 0.3 * pile, 3, 1.0));
     // A forest floor under a standing forest: from afar the wood reads as
     // wood. Wild forest gets a darker, colder floor than wood to harvest.
     if (count >= 4) {

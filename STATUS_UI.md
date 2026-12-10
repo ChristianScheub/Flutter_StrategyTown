@@ -64,6 +64,7 @@ field, chunks, renderer, painters), `ui3d/input/` (picking, tap rules),
 | 12 | Phones: tapping next to tall models, save/load, research tree, tile card, dialog buttons, haptics | `ui-3d-m12` | done, PR #49 |
 | 13 | Readable terrain: wood to harvest vs. wild vs. cut forest, boulders, stronger selection, pressable action tiles | `ui-3d-m13` | done, PR open |
 | 14 | Drawn icons instead of emoji, soft edge of the explored area, compact AI difficulty picker | `ui-3d-m14` | done, PR #53 |
+| 15 | Phone panel at full width with the turn buttons above it, readable header, calm fog, meadows, faint tile grid, round shadows | `ui-3d-m15` | done, PR #54 |
 
 The pull requests are stacked: each milestone branch starts from the previous
 one, so a later PR also lists the earlier commits until those are merged.
@@ -148,6 +149,10 @@ runs each, alternating: pan at default zoom and idle with a unit selected
 average 39.8 ms total per frame for both (SwiftShader). Single runs drift
 by up to 5 ms, so only alternating runs are compared. The icons are cached
 render data (one default model per type), not game state.
+
+Milestone 15: against milestone 14, three alternating runs each (pan at
+default zoom and idle): 44.1 ms vs. 45.8 ms total per frame on average, so
+the tile outlines cost nothing measurable.
 
 ## Checks
 
@@ -276,6 +281,21 @@ render data (one default model per type), not game state.
   over about two tiles with a little fixed noise, so it no longer ends in a
   straight line. The AI difficulty has its own 3D picker: one row per level
   with a strength gauge and a one-line summary that opens to the full text.
+
+- Milestone 15 (from a visual critique by a second reviewer):
+  - On a phone (tall enough) an open action panel takes the full width and
+    the turn buttons stand on top of it; held sideways the side-by-side
+    layout stays, since stacked they would not fit. Global keys keep the
+    buttons' and panel's state when the layout switches.
+  - The panel header gives the name its own line; the building level is a
+    small "Lv" tag and Details is an icon below 600 px.
+  - Unexplored land is a calm night blue with only a trace of its relief.
+  - Open grass has meadow patches; explored land tiles have a faint outline
+    (drawn into the chunk picture, one path per diagonal).
+  - Log piles stand on about every other tile with wood, a little off the
+    same spot, instead of in a grid.
+  - Round HUD buttons keep a round shadow (as ink inside the Material it
+    was cut off square); the first-city hint has a gold button.
 
 ## Questions for the coordinator
 
