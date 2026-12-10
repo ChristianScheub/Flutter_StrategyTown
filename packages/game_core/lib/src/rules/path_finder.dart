@@ -70,6 +70,22 @@ class PathFinder {
   }
 
   static Map<Position, int> _reachable(GameState state, Unit unit, int budget) {
+    // The queue's buffers are used again from walk to walk; a walk started
+    // while another runs gets its own.
+    if (_queueBusy) return _reachableWith(state, unit, budget, Int32List(256), Int32List(256), Int32List(256));
+    _queueBusy = true;
+    try {
+      return _reachableWith(state, unit, budget, _qx, _qy, _qc);
+    } finally {
+      _queueBusy = false;
+    }
+  }
+
+  static Int32List _qx = Int32List(1024), _qy = Int32List(1024), _qc = Int32List(1024);
+  static bool _queueBusy = false;
+
+  static Map<Position, int> _reachableWith(
+      GameState state, Unit unit, int budget, Int32List xs, Int32List ys, Int32List cs) {
     final ctx = _Context.of(state, unit);
     final start = unit.position;
     final cost = <Position, int>{start: 0};
@@ -83,9 +99,13 @@ class PathFinder {
     final gen = _reachGen;
     final ox = start.x - _half, oy = start.y - _half;
     _reachStamp[_half * _window + _half] = gen;
-    // The queue: tiles in the order they were reached, with their cost.
-    final xs = <int>[start.x], ys = <int>[start.y], cs = <int>[0];
-    for (var q = 0; q < xs.length; q++) {
+    // The queue: tiles in the order they were reached, with their cost (the
+    // first [n] entries of the buffers).
+    xs[0] = start.x;
+    ys[0] = start.y;
+    cs[0] = 0;
+    var n = 1;
+    for (var q = 0; q < n; q++) {
       final px = xs[q], py = ys[q], c = cs[q];
       if (c >= budget) continue;
       for (var di = 0; di < 4; di++) {
@@ -104,9 +124,22 @@ class PathFinder {
         cost[Position(x: nx, y: ny)] = c + 1;
         if (enter == _Enter.yes) {
           // goal-only tiles are not walked through
-          xs.add(nx);
-          ys.add(ny);
-          cs.add(c + 1);
+          if (n == xs.length) {
+            final bx = Int32List(n * 2)..setRange(0, n, xs);
+            final by = Int32List(n * 2)..setRange(0, n, ys);
+            final bc = Int32List(n * 2)..setRange(0, n, cs);
+            if (identical(xs, _qx)) {
+              _qx = bx;
+              _qy = by;
+              _qc = bc;
+            }
+            xs = bx;
+            ys = by;
+            cs = bc;
+          }
+          xs[n] = nx;
+          ys[n] = ny;
+          cs[n++] = c + 1;
         }
       }
     }
