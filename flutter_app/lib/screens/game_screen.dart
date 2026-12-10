@@ -32,6 +32,7 @@ import '../services/auto_harvest/auto_harvest_save.dart';
 import '../widgets/auto_harvest_toggle.dart';
 import '../widgets/travel_button.dart';
 import '../widgets/demolish_confirm.dart';
+import '../widgets/ai_level_label.dart';
 import '../services/settings_service.dart';
 import 'package:game_core/game_core.dart';
 
@@ -466,6 +467,7 @@ class _GameScreenState extends ConsumerState<GameScreen> {
               onRepairWall: () => controller.repairWall(),
               onLayMine: () => controller.layMine(),
               onDemolish: () => _demolish(gameState, selection),
+              aiLevelOf: (id) => AiLevelLabel.of(ref, gameState, id),
               onClose: controller.clearSelection,
               preview: _ghost,
               extra: _autoHarvestToggle(gameState, selection.selectedUnit) ??

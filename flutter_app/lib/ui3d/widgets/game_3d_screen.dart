@@ -21,6 +21,7 @@ import '../plan/wall_plan_runner.dart';
 import '../plan/wall_plan_ui.dart';
 import 'game_map_3d.dart';
 import '../../widgets/demolish_confirm.dart';
+import '../../widgets/ai_level_label.dart';
 
 /// A lean game screen around the 3D map, started by `main_3d.dart` to try
 /// the map without touching the real game screen. It reads the game through
@@ -214,6 +215,7 @@ class _Game3DScreenState extends ConsumerState<Game3DScreen> {
                   onRepairWall: () => controller.repairWall(),
                   onLayMine: () => controller.layMine(),
                   onDemolish: demolish,
+                  aiLevelOf: (id) => AiLevelLabel.of(ref, gameState, id),
                   onClose: controller.clearSelection,
                   preview: _ghost,
                   extra: _walls.cardFor(gameState, selection.selectedUnit, plans),

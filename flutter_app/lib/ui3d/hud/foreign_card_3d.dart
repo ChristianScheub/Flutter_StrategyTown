@@ -1,0 +1,353 @@
+import 'package:flutter/material.dart';
+import 'package:game_core/game_core.dart';
+
+import '../../widgets/building_level_text.dart';
+import '../render/scene_painter.dart' show OwnerColors;
+import 'hud_style.dart';
+import 'model_icon.dart';
+
+/// What stands on a tile that is not mine: whose it is (name, colour as on
+/// the map, war or peace, the computer's level) and, for each building and
+/// unit, the same look as my own selection (model, name, health, level,
+/// strength).
+class ForeignCard3D extends StatelessWidget {
+  final GameState state;
+  final Position tile;
+  final VoidCallback onClose;
+
+  /// The level a computer player plays on (null: a person, or unknown).
+  final AiDifficulty? Function(String playerId)? aiLevelOf;
+
+  final bool big;
+
+  const ForeignCard3D({
+    super.key,
+    required this.state,
+    required this.tile,
+    required this.onClose,
+    this.aiLevelOf,
+    this.big = false,
+  });
+
+  /// Rows shown per owner before "+ n more".
+  static const maxRows = 3;
+
+  /// Small text on the dark panel: lighter than [HudStyle.muted] so it
+  /// stays readable at 12 px.
+  static const Color soft = Color(0xFFC3CAD3);
+
+  /// The card is not wider than this (on a wide screen it is centred).
+  static const double maxWidth = 480;
+
+  /// [owner]'s colour lightened for text on the dark panel.
+  static Color textColor(Color owner) => Color.lerp(owner, Colors.white, 0.3)!;
+
+  /// The buildings and units of others on [tile], grouped by owner (the
+  /// owner of the building first), buildings before units.
+  static Map<String, List<Object>> objectsAt(GameState state, Position tile) {
+    final me = state.currentPlayerId;
+    final out = <String, List<Object>>{};
+    for (final b in state.buildings) {
+      if (b.position == tile && b.ownerID != me) (out[b.ownerID] ??= []).add(b);
+    }
+    for (final u in state.units) {
+      if (u.position == tile && u.ownerID != me) (out[u.ownerID] ??= []).add(u);
+    }
+    return out;
+  }
+
+  /// The colour [ownerId] has on the map.
+  static Color colorOf(GameState state, String ownerId) {
+    final me = state.currentPlayerId;
+    final colors = OwnerColors.of({
+      for (final u in state.units)
+        if (u.ownerID != me) u.ownerID,
+      for (final b in state.buildings)
+        if (b.ownerID != me) b.ownerID,
+    });
+    return colors.of(ownerId, own: ownerId == me);
+  }
+
+  /// "At war", "At peace", "Pact · 4 rounds", "Allied" between me and
+  /// [other], with its colour, icon and what it means.
+  static (String, Color, IconData, String) relation(GameState state, String other) {
+    final me = state.currentPlayerId;
+    final status = DiplomacyRules.statusOf(state, me, other);
+    final left = DiplomacyRules.roundsLeft(state, me, other);
+    return switch (status) {
+      DiplomaticStatus.war => (
+          'At war',
+          HudStyle.bad,
+          Icons.local_fire_department_rounded,
+          'At war: your units can attack theirs, and theirs yours.'
+        ),
+      DiplomaticStatus.peace => (
+          'At peace',
+          const Color(0xFF9DB6D6),
+          Icons.handshake_outlined,
+          'At peace: nobody attacks. Declare war in Diplomacy to attack.'
+        ),
+      DiplomaticStatus.pact => (
+          left == null ? 'Pact' : 'Pact · $left ${left == 1 ? 'round' : 'rounds'}',
+          const Color(0xFF8CB8F0),
+          Icons.description_outlined,
+          'Non-aggression pact: peace that cannot be ended yet.'
+        ),
+      DiplomaticStatus.alliance => (
+          'Allied',
+          HudStyle.good,
+          Icons.favorite_rounded,
+          'Allied: you fight on the same side.'
+        ),
+    };
+  }
+
+  /// The kind of a unit, shown as its tag.
+  static String unitClass(Unit u) {
+    if (u.isAir) return 'Aircraft';
+    if (u.isNaval) return 'Ship';
+    final c = u.combatCapability;
+    if (c == null) return 'Civilian';
+    return c.attackRange > 1 ? 'Ranged' : 'Fighter';
+  }
+
+  /// One line on what a unit does and how far it gets.
+  static String unitRole(Unit u) {
+    final moves = '${u.maxActions} ${u.maxActions == 1 ? 'move' : 'moves'}';
+    final c = u.combatCapability;
+    if (c != null) return 'Range ${c.attackRange} · $moves';
+    final what = switch (u.type) {
+      UnitType.settler => 'Founds a new city',
+      UnitType.farmer => 'Harvests food, builds farms',
+      UnitType.lumberjack => 'Harvests wood, builds camps',
+      UnitType.miner => 'Mines stone and iron',
+      UnitType.architect => 'Builds special buildings',
+      UnitType.fishingBoat => 'Catches fish',
+      _ => null,
+    };
+    return what == null ? moves : '$what · $moves';
+  }
+
+  /// One line on what a building does.
+  static String buildingRole(Building b) {
+    final level = BuildingLevelText.now(b);
+    if (level != null) return level;
+    return switch (b.type) {
+      BuildingType.cityCenter => 'Capture it to take the city',
+      BuildingType.farm => 'Produces food',
+      BuildingType.lumberCamp => 'Produces wood',
+      BuildingType.mine => 'Produces stone and iron',
+      BuildingType.barracks => 'Trains soldiers',
+      BuildingType.defensiveTower => 'Shoots at enemies nearby',
+      BuildingType.flakTower => 'Shoots down aircraft',
+      BuildingType.fortress => 'Strong defence, trains troops',
+      BuildingType.wall => 'Blocks the way',
+      BuildingType.library => 'Stores their research',
+      BuildingType.university => 'Researches technology',
+      BuildingType.market => 'Trades resources',
+      BuildingType.harbour => 'Builds boats',
+      BuildingType.airfield => 'Builds and refuels aircraft',
+      BuildingType.dam => 'Holds back water',
+      BuildingType.warehouse => 'Stores goods',
+      BuildingType.sawmill => 'More wood',
+      BuildingType.mill => 'More food',
+      BuildingType.masonsLodge => 'More stone and iron',
+    };
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final groups = objectsAt(state, tile);
+    final card = Container(
+      key: const ValueKey('foreignCard'),
+      decoration: HudStyle.box(color: HudStyle.panelSolid),
+      padding: EdgeInsets.fromLTRB(12, 10, 6, big ? 12 : 10),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final (i, e) in groups.entries.indexed) ...[
+            if (i > 0) const Divider(height: 16, thickness: 1, color: HudStyle.rim),
+            _owner(e.key, close: i == 0),
+            const SizedBox(height: 6),
+            for (final o in e.value.take(maxRows)) _row(o, colorOf(state, e.key)),
+            if (e.value.length > maxRows)
+              Padding(
+                padding: const EdgeInsets.only(left: 4, top: 2),
+                child: Text('+ ${e.value.length - maxRows} more here',
+                    style: const TextStyle(color: HudStyle.text, fontSize: 13)),
+              ),
+          ],
+        ],
+      ),
+    );
+    return Center(
+      heightFactor: 1,
+      child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: maxWidth), child: card),
+    );
+  }
+
+  Widget _owner(String id, {required bool close}) {
+    final color = colorOf(state, id);
+    final name = state.playerManager.getPlayer(id)?.name ?? id;
+    final (rel, relColor, relIcon, relTip) = relation(state, id);
+    final ai = aiLevelOf?.call(id);
+    Widget chip(String text, Color c, {Key? key, String? tip, IconData? icon}) {
+      final box = Container(
+        key: key,
+        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+        decoration: BoxDecoration(
+          color: c.withValues(alpha: 0.22),
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(color: c.withValues(alpha: 0.7)),
+        ),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          if (icon != null) ...[Icon(icon, size: 12, color: c), const SizedBox(width: 4)],
+          Text(text, style: TextStyle(color: c, fontSize: 12, fontWeight: FontWeight.w700)),
+        ]),
+      );
+      return tip == null ? box : Tooltip(message: tip, child: box);
+    }
+
+    return Row(children: [
+      // The owner's colour as on the map: a pennant on a dark disc.
+      Container(
+        key: ValueKey('owner-$id'),
+        width: 32,
+        height: 32,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: const Color(0xFF1A2230),
+          border: Border.all(color: color, width: 2.2),
+        ),
+        child: Icon(Icons.flag_rounded, size: 18, color: color),
+      ),
+      const SizedBox(width: 9),
+      Expanded(
+        child: Wrap(crossAxisAlignment: WrapCrossAlignment.center, spacing: 6, runSpacing: 3, children: [
+          Text(name,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                color: textColor(color),
+                fontWeight: FontWeight.w800,
+                fontSize: big ? 16 : 15,
+                shadows: const [Shadow(color: Color(0x99000000), blurRadius: 2)],
+              )),
+          chip(rel, relColor, key: ValueKey('relation-$id'), tip: relTip, icon: relIcon),
+          if (ai != null) chip('AI: ${ai.label}', HudStyle.gold, key: ValueKey('ai-$id'), tip: ai.description),
+        ]),
+      ),
+      if (close)
+        IconButton(
+          tooltip: 'Close (Esc)',
+          onPressed: onClose,
+          icon: const Icon(Icons.close, color: HudStyle.text),
+          style: IconButton.styleFrom(minimumSize: const Size(HudStyle.touch, HudStyle.touch)),
+        ),
+    ]);
+  }
+
+  Widget _row(Object o, Color color) {
+    final b = o is Building ? o : null;
+    final u = o is Unit ? o : null;
+    final name = u?.spec.name ?? b!.displayName;
+    final hp = u?.currentHealth ?? b!.currentHealth;
+    final maxHp = u?.maxHealth ?? b!.maxHealth;
+    final portrait = big ? 52.0 : 46.0;
+    final combat = u?.combatCapability;
+    return Padding(
+      key: ValueKey('foreign-${u?.id ?? b!.id}'),
+      padding: const EdgeInsets.only(bottom: 6, right: 6),
+      child: Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
+        Container(
+          width: portrait,
+          height: portrait,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            gradient: const RadialGradient(colors: [Color(0xFF324055), Color(0xFF1A2230)]),
+            border: Border.all(color: color, width: 2.2),
+          ),
+          child: u != null
+              ? ModelIcon.unit(u.type, owner: color, size: portrait * 0.82)
+              : ModelIcon.building(b!.type, owner: color, size: portrait * 0.82),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+            Row(children: [
+              Flexible(
+                child: Text(name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(color: HudStyle.text, fontWeight: FontWeight.w700, fontSize: big ? 16 : 15)),
+              ),
+              const SizedBox(width: 6),
+              if (b != null)
+                _Tag('Lv ${b.level}', HudStyle.gold)
+              else
+                _Tag(unitClass(u!), u.isCombatUnit ? HudStyle.bad : soft),
+            ]),
+            const SizedBox(height: 4),
+            Row(children: [
+              SizedBox(width: big ? 110 : 96, child: _Bar(hp: hp, max: maxHp)),
+              const SizedBox(width: 6),
+              Text('$hp/$maxHp', style: const TextStyle(color: soft, fontSize: 12.5)),
+              if (combat != null) ...[
+                const SizedBox(width: 10),
+                const Tooltip(message: 'Attack', child: Icon(Icons.flash_on_rounded, size: 14, color: soft)),
+                Text(' ${u!.attackValue}', style: const TextStyle(color: soft, fontSize: 12.5)),
+                const SizedBox(width: 8),
+                const Tooltip(message: 'Defence', child: Icon(Icons.shield_outlined, size: 14, color: soft)),
+                Text(' ${u.defenseValue}', style: const TextStyle(color: soft, fontSize: 12.5)),
+              ],
+            ]),
+            const SizedBox(height: 3),
+            Text(b != null ? buildingRole(b) : unitRole(u!),
+                maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: soft, fontSize: 12.5)),
+          ]),
+        ),
+      ]),
+    );
+  }
+}
+
+class _Tag extends StatelessWidget {
+  final String text;
+  final Color color;
+
+  const _Tag(this.text, this.color);
+
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(6),
+          border: Border.all(color: color.withValues(alpha: 0.6)),
+        ),
+        child: Text(text, style: TextStyle(color: color, fontSize: 12, fontWeight: FontWeight.w700)),
+      );
+}
+
+class _Bar extends StatelessWidget {
+  final int hp, max;
+
+  const _Bar({required this.hp, required this.max});
+
+  @override
+  Widget build(BuildContext context) {
+    final f = max <= 0 ? 0.0 : (hp / max).clamp(0.0, 1.0);
+    final color = f > 0.5 ? HudStyle.good : (f > 0.25 ? const Color(0xFFE8C25A) : HudStyle.bad);
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(4),
+      child: SizedBox(
+        height: 8,
+        child: Stack(fit: StackFit.expand, children: [
+          const ColoredBox(color: Color(0x33FFFFFF)),
+          FractionallySizedBox(alignment: Alignment.centerLeft, widthFactor: f, child: ColoredBox(color: color)),
+        ]),
+      ),
+    );
+  }
+}

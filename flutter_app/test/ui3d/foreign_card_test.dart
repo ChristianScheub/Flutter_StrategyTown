@@ -1,0 +1,126 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_city_frontend/ui3d/hud/action_panel_3d.dart';
+import 'package:flutter_city_frontend/ui3d/hud/foreign_card_3d.dart';
+import 'package:flutter_city_frontend/ui3d/hud/hud_style.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:game_core/game_core.dart';
+
+const at = Position(x: 2, y: 2);
+
+TileMap grass() {
+  var m = TileMap();
+  for (var x = 0; x < 4; x++) {
+    for (var y = 0; y < 4; y++) {
+      m = m.withTile(Tile(position: Position(x: x, y: y), type: TileType.grass));
+    }
+  }
+  return m;
+}
+
+GameState stateWith({List<Unit> units = const [], List<Building> buildings = const []}) => GameState(
+      map: grass(),
+      units: units,
+      buildings: buildings,
+      resources: ResourcesCollection.initial(),
+      cameraPosition: const Position(x: 0, y: 0),
+      turn: 3,
+      playerManager: PlayerManager.withDefaultPlayersAndAI(),
+      currentPlayerId: 'player',
+    ).withEveryoneAtWar();
+
+void main() {
+  final calls = <String>[];
+  setUp(calls.clear);
+
+  Widget panel(GameState s) => MaterialApp(
+        theme: HudStyle.theme(ThemeData()),
+        home: Scaffold(
+          body: Align(
+            alignment: Alignment.bottomCenter,
+            child: ActionPanel3D(
+              gameState: s,
+              selection: ResolvedSelection(const Selection(tile: at), s),
+              details: const Text('CLASSIC'),
+              onFoundCity: () {},
+              onHarvest: () {},
+              onBuild: (_) {},
+              onTrain: (_) {},
+              onUpgrade: () {},
+              onRepairWall: () {},
+              onLayMine: () {},
+              onClose: () => calls.add('close'),
+              aiLevelOf: (id) => id == 'ai_player' ? AiDifficulty.values.first : null,
+            ),
+          ),
+        ),
+      );
+
+  Future<void> phone(WidgetTester tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+  }
+
+  testWidgets('someone else\'s building: owner, relation, AI level, name, level, what it does', (tester) async {
+    await phone(tester);
+    final mill = Building.create(BuildingType.mill, at, ownerID: 'ai_player').upgrade();
+    final s = stateWith(buildings: [mill]);
+    await tester.pumpWidget(panel(s));
+    expect(tester.takeException(), isNull);
+    expect(find.byKey(const ValueKey('foreignCard')), findsOneWidget);
+    expect(find.byKey(const ValueKey('tileCard')), findsNothing);
+    expect(find.text(s.playerManager.getPlayer('ai_player')!.name), findsOneWidget);
+    expect(find.text('At war'), findsOneWidget);
+    expect(find.byIcon(Icons.local_fire_department_rounded), findsOneWidget);
+    expect(find.text('AI: ${AiDifficulty.values.first.label}'), findsOneWidget);
+    expect(find.text('Mill'), findsOneWidget);
+    expect(find.text('Lv 2'), findsOneWidget);
+    expect(find.text(ForeignCard3D.buildingRole(mill)), findsOneWidget);
+    await tester.tap(find.byTooltip('Close (Esc)'));
+    expect(calls, ['close']);
+  });
+
+  testWidgets('units of another player show strength and health; a building comes first', (tester) async {
+    await phone(tester);
+    final soldier = UnitFactory.createUnit(UnitType.soldierTroop, at, ownerID: 'ai_player');
+    final farmer = UnitFactory.createUnit(UnitType.farmer, at, ownerID: 'ai_player');
+    final city = Building.create(BuildingType.cityCenter, at, ownerID: 'ai_player');
+    final s = stateWith(units: [soldier, farmer], buildings: [city]);
+    await tester.pumpWidget(panel(s));
+    expect(tester.takeException(), isNull);
+    final rows = ForeignCard3D.objectsAt(s, at)['ai_player']!;
+    expect(rows.first, isA<Building>());
+    expect(find.text(soldier.spec.name), findsOneWidget);
+    expect(find.text(' ${soldier.attackValue}'), findsWidgets);
+    expect(find.text('${soldier.currentHealth}/${soldier.maxHealth}'), findsOneWidget);
+    expect(find.text('Civilian'), findsOneWidget);
+    expect(find.text('Fighter'), findsOneWidget);
+    expect(find.text(ForeignCard3D.unitRole(farmer)), findsOneWidget);
+    expect(find.text('City Center'), findsOneWidget);
+  });
+
+  test('relations read as the diplomacy says', () {
+    final s = stateWith();
+    expect(ForeignCard3D.relation(s, 'ai_player').$1, 'At war');
+    final calm = GameState(
+      map: grass(),
+      units: const [],
+      buildings: const [],
+      resources: ResourcesCollection.initial(),
+      cameraPosition: const Position(x: 0, y: 0),
+      turn: 3,
+      playerManager: PlayerManager.withDefaultPlayersAndAI(),
+      currentPlayerId: 'player',
+    );
+    expect(ForeignCard3D.relation(calm, 'ai_player').$1, 'At peace');
+  });
+
+  testWidgets('every building type fits on a phone', (tester) async {
+    await phone(tester);
+    for (final t in BuildingType.values) {
+      final s = stateWith(buildings: [Building.create(t, at, ownerID: 'ai_player')]);
+      await tester.pumpWidget(panel(s));
+      expect(tester.takeException(), isNull, reason: '$t');
+    }
+  });
+}
