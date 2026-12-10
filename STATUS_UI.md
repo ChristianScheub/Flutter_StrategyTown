@@ -64,7 +64,7 @@ field, chunks, renderer, painters), `ui3d/input/` (picking, tap rules),
 | 12 | Phones: tapping next to tall models, save/load, research tree, tile card, dialog buttons, haptics | `ui-3d-m12` | done, PR #49 |
 | 13 | Readable terrain: wood to harvest vs. wild vs. cut forest, boulders, stronger selection, pressable action tiles | `ui-3d-m13` | done, PR open |
 | 14 | Drawn icons instead of emoji, soft edge of the explored area, compact AI difficulty picker | `ui-3d-m14` | done, PR #53 |
-| 15 | Phone panel at full width with the turn buttons above it, readable header, calm fog, meadows, faint tile grid, round shadows | `ui-3d-m15` | done, PR open |
+| 15 | Phone panel at full width with the turn buttons above it, readable header, calm fog, meadows, faint tile grid, round shadows | `ui-3d-m15` | done, PR #54 |
 
 The pull requests are stacked: each milestone branch starts from the previous
 one, so a later PR also lists the earlier commits until those are merged.
