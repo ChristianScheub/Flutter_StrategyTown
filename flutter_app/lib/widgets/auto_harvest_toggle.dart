@@ -41,7 +41,8 @@ class _AutoHarvestToggleState extends ConsumerState<AutoHarvestToggle> {
     if (!AutoHarvestToggle.offeredFor(widget.gameState, widget.unit)) return const SizedBox.shrink();
     final runner = ref.watch(autoHarvestProvider);
     final unit = widget.unit;
-    final order = runner.orderOf(unit.id);
+    final any = runner.orderOf(unit.id);
+    final order = any != null && any.isHarvest ? any : null; // a travel order is not shown here
     final types = AutoHarvestService.resourcesOf(unit);
     final chosen = order?.resource ?? _choice ?? AutoHarvestService.defaultResource(unit)!;
     final on = order != null;
@@ -82,20 +83,21 @@ class _AutoHarvestToggleState extends ConsumerState<AutoHarvestToggle> {
   }
 }
 
-/// The small mark on a unit that has an auto-harvest order.
+/// The small mark on a unit that has an order (auto-harvest or travel).
 class AutoHarvestBadge extends StatelessWidget {
   final double size;
+  final IconData icon;
 
-  const AutoHarvestBadge({super.key, required this.size});
+  const AutoHarvestBadge({super.key, required this.size, this.icon = Icons.autorenew});
 
   @override
   Widget build(BuildContext context) => Container(
-        key: const ValueKey('auto-harvest-badge'),
+        key: ValueKey(icon == Icons.flag ? 'travel-badge' : 'auto-harvest-badge'),
         padding: const EdgeInsets.all(1),
         decoration: BoxDecoration(
           color: Colors.black.withValues(alpha: 0.7),
           shape: BoxShape.circle,
         ),
-        child: Icon(Icons.autorenew, size: size, color: Colors.lightGreenAccent),
+        child: Icon(icon, size: size, color: Colors.lightGreenAccent),
       );
 }
