@@ -1,0 +1,197 @@
+// ignore: deprecated_member_use
+import 'package:flutter/material.dart';
+import 'package:flutter_city_frontend/ui3d/camera/iso_camera.dart';
+import 'package:flutter_city_frontend/ui3d/input/picking.dart';
+import 'package:flutter_city_frontend/ui3d/render/terrain_field.dart';
+import 'package:flutter_city_frontend/ui3d/widgets/flat_map_view.dart';
+import 'package:flutter_city_frontend/ui3d/widgets/game_map_3d.dart';
+import 'package:flutter_city_frontend/widgets/game_map.dart';
+import 'package:flutter_city_frontend/widgets/mini_map.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:game_core/game_core.dart';
+
+import 'fake_map.dart';
+
+/// The map's clock never stops (water, selection), so pumpAndSettle would
+/// wait forever: pump a second of frames instead.
+Future<void> settle(WidgetTester tester) async {
+  for (var i = 0; i < 12; i++) {
+    await tester.pump(const Duration(milliseconds: 100));
+  }
+}
+
+void main() {
+  final map = TileMap(seed: 42);
+
+  Widget host(Widget child) => MaterialApp(home: Scaffold(body: SizedBox(width: 800, height: 600, child: child)));
+
+  testWidgets('draws, and a tap selects the tile drawn under the finger', (tester) async {
+    final taps = <Position>[];
+    await tester.pumpWidget(host(GameMap3D(
+      map: map,
+      units: const [],
+      buildings: const [],
+      cameraPosition: const Position(x: 3, y: 4),
+      onTileTap: taps.add,
+      onUnitTap: (_) {},
+      onBuildingTap: (_) {},
+    )));
+    await tester.pump();
+    final state = tester.state<GameMap3DState>(find.byType(GameMap3D));
+    final cam = state.camera;
+    expect(cam.centerTile, (3, 4));
+
+    const point = Offset(430, 280);
+    final topLeft = tester.getTopLeft(find.byType(GameMap3D));
+    await tester.tapAt(topLeft + point);
+    await tester.pump();
+    expect(taps, [TilePicker.pick(cam.screenToBase(point), TerrainField(map.getTileAt))]);
+  });
+
+  testWidgets('the controller moves and zooms the view', (tester) async {
+    final controller = GameMapController();
+    await tester.pumpWidget(host(GameMap3D(
+      controller: controller,
+      map: map,
+      units: const [],
+      buildings: const [],
+      cameraPosition: const Position(x: 0, y: 0),
+      onTileTap: (_) {},
+      onUnitTap: (_) {},
+      onBuildingTap: (_) {},
+    )));
+    controller.setZoom!(0.5);
+    controller.jumpToPosition!(const Position(x: 20, y: -5));
+    await settle(tester);
+    final cam = tester.state<GameMap3DState>(find.byType(GameMap3D)).camera;
+    expect(cam.zoom, closeTo(0.5 * IsoCamera.fromFlatZoom, 1e-9));
+    expect(cam.centerTile, (20, -5));
+  });
+
+  testWidgets('dragging pans and a new camera position flies there', (tester) async {
+    Widget build(Position p) => host(GameMap3D(
+          map: map,
+          units: const [],
+          buildings: const [],
+          cameraPosition: p,
+          onTileTap: (_) {},
+          onUnitTap: (_) {},
+          onBuildingTap: (_) {},
+        ));
+    await tester.pumpWidget(build(const Position(x: 0, y: 0)));
+    final state = tester.state<GameMap3DState>(find.byType(GameMap3D));
+    final before = (state.camera.centerX, state.camera.centerY);
+    await tester.drag(find.byType(GameMap3D), const Offset(-200, 0));
+    await settle(tester);
+    expect((state.camera.centerX, state.camera.centerY), isNot(before));
+
+    await tester.pumpWidget(build(const Position(x: 9, y: 9)));
+    await settle(tester);
+    expect(state.camera.centerTile, (9, 9));
+  });
+
+  testWidgets('a tap on my unit selects it, on two of my things asks', (tester) async {
+    final units = <String>[];
+    final buildings = <String>[];
+    final tiles = <Position>[];
+    final me = TestUnit(id: 'u1', position: const Position(x: 2, y: 2), ownerID: 'me');
+    final farm = Farm(id: 'f1', position: const Position(x: 5, y: 2), foodPerTurn: 1, ownerID: 'me');
+    final settlerOnFarm = TestUnit(id: 'u2', position: const Position(x: 5, y: 2), ownerID: 'me');
+    await tester.pumpWidget(host(GameMap3D(
+      map: map,
+      units: [me, settlerOnFarm],
+      buildings: [farm],
+      cameraPosition: const Position(x: 3, y: 2),
+      onTileTap: tiles.add,
+      onUnitTap: units.add,
+      onBuildingTap: buildings.add,
+    )));
+    await tester.pump();
+    final state = tester.state<GameMap3DState>(find.byType(GameMap3D));
+    final origin = tester.getTopLeft(find.byType(GameMap3D));
+    final cam = state.camera;
+    final h = TerrainField(map.getTileAt).standHeight(2, 2);
+    final unitPoint = cam.worldToScreen(2.5, 2.5, h) + const Offset(0, -10);
+    await tester.tapAt(origin + unitPoint);
+    await tester.pump();
+    expect(units, ['u1']);
+
+    final farmPoint = cam.worldToScreen(5.5, 2.5, TerrainField(map.getTileAt).standHeight(5, 2)) + const Offset(-14, -30);
+    await tester.tapAt(origin + farmPoint);
+    await settle(tester);
+    expect(find.text('Auswahl'), findsOneWidget);
+    await tester.tap(find.text('Kachel auswählen'));
+    await settle(tester);
+    expect(tiles, [const Position(x: 5, y: 2)]);
+    expect(buildings, isEmpty);
+  });
+
+  testWidgets('if the 3D map fails it shows the 2D map it was made from', (tester) async {
+    final errors = <Object>[];
+    final flat = GameMap(
+      map: map,
+      units: const [],
+      buildings: const [],
+      cameraPosition: const Position(x: 1, y: 1),
+      onTileTap: (_) {},
+      onUnitTap: (_) {},
+      onBuildingTap: (_) {},
+    );
+    await tester.pumpWidget(host(GameMap3D.fromGameMap(flat, onFallback: errors.add)));
+    await tester.pump();
+    final state = tester.state<GameMap3DState>(find.byType(GameMap3D));
+    state.debugFail(StateError('broken'));
+    await tester.pump();
+    await tester.pump();
+    expect(tester.takeException(), isA<StateError>());
+    expect(errors.single, isA<StateError>());
+    expect(find.byType(GameMap), findsOneWidget);
+  });
+
+  testWidgets('switching back to 2D hands over the place of the view', (tester) async {
+    final controller = GameMapController();
+    GameMap flat() => GameMap(
+          controller: controller,
+          map: map,
+          units: const [],
+          buildings: const [],
+          cameraPosition: const Position(x: 0, y: 0),
+          onTileTap: (_) {},
+          onUnitTap: (_) {},
+          onBuildingTap: (_) {},
+        );
+    await tester.pumpWidget(host(GameMap3D.fromGameMap(flat())));
+    controller.jumpToPosition!(const Position(x: 7, y: -3));
+    await settle(tester);
+    await tester.pumpWidget(host(flat()));
+    await tester.pump();
+    expect(find.text('Position: (7, -3)'), findsOneWidget);
+  });
+
+  testWidgets('switching to 3D can start where the 2D map was', (tester) async {
+    final controller = GameMapController();
+    GameMap flat() => GameMap(
+          controller: controller,
+          map: map,
+          units: const [],
+          buildings: const [],
+          cameraPosition: const Position(x: 0, y: 0),
+          explored: ExploredArea(),
+          onTileTap: (_) {},
+          onUnitTap: (_) {},
+          onBuildingTap: (_) {},
+        );
+    await tester.pumpWidget(host(flat()));
+    controller.jumpToPosition!(const Position(x: -12, y: 30));
+    controller.setZoom!(0.5);
+    await tester.pump();
+    final view = FlatMapView.read(tester.element(find.byType(SizedBox).first));
+    expect(view?.center, const Position(x: -12, y: 30));
+    expect(view!.zoom, closeTo(0.5, 1e-6));
+    await tester.pumpWidget(host(GameMap3D.fromGameMap(flat(), start: view)));
+    await tester.pump();
+    final cam = tester.state<GameMap3DState>(find.byType(GameMap3D)).camera;
+    expect(cam.centerTile, (-12, 30));
+    expect(cam.zoom, closeTo(0.5 * IsoCamera.fromFlatZoom, 1e-6));
+  });
+}

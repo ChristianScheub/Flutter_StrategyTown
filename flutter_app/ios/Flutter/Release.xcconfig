@@ -1,2 +1,4 @@
 #include? "Pods/Target Support Files/Pods-Runner/Pods-Runner.release.xcconfig"
 #include "Generated.xcconfig"
+// Written by the iOS release workflow when signing secrets are set (not in git).
+#include? "CISigning.xcconfig"

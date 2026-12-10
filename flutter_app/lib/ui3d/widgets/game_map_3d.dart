@@ -1,0 +1,621 @@
+import 'dart:math' as math;
+
+import 'package:flutter/gestures.dart';
+// The app still builds on Flutter releases before material_ui.
+// ignore: deprecated_member_use
+import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
+import 'package:game_core/game_core.dart';
+
+import '../../widgets/game_map.dart' show GameMap, GameMapController;
+import '../../widgets/mini_map.dart';
+import '../camera/iso_camera.dart';
+import '../input/picking.dart';
+import '../input/tap_resolver.dart';
+import '../render/ambient_clock.dart';
+import '../render/motion.dart';
+import '../render/profile.dart';
+import '../render/models.dart';
+import '../render/scene.dart';
+import '../render/scene_painter.dart';
+import '../render/terrain_chunk.dart' show SeenLookup;
+import '../render/terrain_field.dart';
+import '../render/terrain_layer_painter.dart';
+import '../render/terrain_renderer.dart';
+import '../render/water_fx.dart';
+import 'flat_map_view.dart';
+import 'mini_map_3d.dart';
+
+/// The map drawn as a tilted 3D landscape. A drop-in replacement of
+/// [GameMap]: the same parameters, the same callbacks, the same controller.
+///
+/// It only reads what it is given and reports taps through the callbacks; it
+/// never changes the game. If drawing fails it shows [fallback] (usually the
+/// 2D map) instead and calls [onFallback] once.
+class GameMap3D extends StatefulWidget {
+  final TileMap map;
+  final List<Unit> units;
+  final List<Building> buildings;
+  final Position cameraPosition;
+  final String? selectedUnitId;
+  final String? selectedBuildingId;
+  final Position? selectedTilePosition;
+  final List<Position> validMovePositions;
+  final List<Position> mines;
+  final Function(Position) onTileTap;
+  final Function(String) onUnitTap;
+  final Function(String) onBuildingTap;
+  final GameMapController? controller;
+  final List<Unit>? enemyUnits;
+  final List<Building>? enemyBuildings;
+  final ExploredArea? explored;
+
+  /// Shown instead of the 3D map if it fails.
+  final Widget? fallback;
+
+  /// Called once when the 3D map gave up and shows [fallback].
+  final void Function(Object error)? onFallback;
+
+  /// Where to look at first (instead of [cameraPosition]): the view of the
+  /// 2D map this one replaces.
+  final FlatMapView? start;
+
+  /// Keeps the map's own controls (mini map, zoom buttons, position) this far
+  /// from the edges, for panels laid over the map.
+  final EdgeInsets controlsInsets;
+
+  /// Shows the tile in the middle of the view (bottom left).
+  final bool showPosition;
+
+  const GameMap3D({
+    super.key,
+    this.controller,
+    required this.map,
+    required this.units,
+    required this.buildings,
+    required this.cameraPosition,
+    this.selectedUnitId,
+    this.selectedBuildingId,
+    this.selectedTilePosition,
+    this.validMovePositions = const [],
+    this.mines = const [],
+    required this.onTileTap,
+    required this.onUnitTap,
+    required this.onBuildingTap,
+    this.enemyUnits,
+    this.enemyBuildings,
+    this.explored,
+    this.fallback,
+    this.onFallback,
+    this.start,
+    this.controlsInsets = EdgeInsets.zero,
+    this.showPosition = true,
+  });
+
+  /// The 3D map with everything [map] was given; [map] itself is the
+  /// fallback.
+  factory GameMap3D.fromGameMap(GameMap map,
+          {Key? key,
+          void Function(Object error)? onFallback,
+          FlatMapView? start,
+          EdgeInsets controlsInsets = EdgeInsets.zero,
+          bool showPosition = true}) =>
+      GameMap3D(
+        key: key,
+        controller: map.controller,
+        map: map.map,
+        units: map.units,
+        buildings: map.buildings,
+        cameraPosition: map.cameraPosition,
+        selectedUnitId: map.selectedUnitId,
+        selectedBuildingId: map.selectedBuildingId,
+        selectedTilePosition: map.selectedTilePosition,
+        validMovePositions: map.validMovePositions,
+        mines: map.mines,
+        onTileTap: map.onTileTap,
+        onUnitTap: map.onUnitTap,
+        onBuildingTap: map.onBuildingTap,
+        enemyUnits: map.enemyUnits,
+        enemyBuildings: map.enemyBuildings,
+        explored: map.explored,
+        fallback: map,
+        onFallback: onFallback,
+        start: start,
+        controlsInsets: controlsInsets,
+        showPosition: showPosition,
+      );
+
+  @override
+  State<GameMap3D> createState() => GameMap3DState();
+}
+
+class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
+  late IsoCamera _camera;
+  final TerrainRenderer _terrain = TerrainRenderer();
+  final RepaintTick _tick = RepaintTick();
+  final ModelPainter _models = ModelPainter();
+
+  /// Drives everything that moves (water, selection, aircraft).
+  final AmbientClock _clock = AmbientClock();
+
+  /// Units gliding to their new tile, new things growing out of the ground;
+  /// a vsync ticker repaints while something of that moves.
+  final SceneMotion _motion = SceneMotion();
+  final Stopwatch _motionWatch = Stopwatch()..start();
+  final ValueNotifier<int> _motionFrame = ValueNotifier(0);
+  late final Ticker _motionTicker;
+
+  double get _now => _motionWatch.elapsedMicroseconds / 1e6;
+
+  /// Flight of the camera to a new place.
+  late final AnimationController _flight;
+  (double, double) _flightFrom = (0, 0);
+  (double, double) _flightTo = (0, 0);
+
+  Offset _lastFocal = Offset.zero;
+  double _lastScale = 1;
+  Object? _failure;
+
+  /// The camera (for tests and the screen around the map).
+  IsoCamera get camera => _camera;
+
+  @override
+  void initState() {
+    super.initState();
+    final from = widget.start?.center ?? widget.cameraPosition;
+    final zoom = (widget.start?.zoom ?? 1.0) * IsoCamera.fromFlatZoom;
+    _camera = IsoCamera.atTile(from.x, from.y, zoom: zoom.clamp(IsoCamera.minZoom, IsoCamera.maxZoom));
+    _flight = AnimationController(vsync: this, duration: const Duration(milliseconds: 450))..addListener(_onFlight);
+    _motionTicker = createTicker((_) {
+      if (!_motion.busy(_now)) _motionTicker.stop();
+      _motionFrame.value++;
+    });
+    _attach(widget.controller);
+    if (_stats) SchedulerBinding.instance.addTimingsCallback(_onTimings);
+  }
+
+  /// `--dart-define=UI3D_STATS=true` prints frame times to the console.
+  static const bool _stats = bool.fromEnvironment('UI3D_STATS');
+  final List<FrameTiming> _timings = [];
+  DateTime _lastStats = DateTime.now();
+
+  void _onTimings(List<FrameTiming> timings) {
+    _timings.addAll(timings);
+    final now = DateTime.now();
+    if (now.difference(_lastStats).inSeconds < 3 || _timings.isEmpty) return;
+    _lastStats = now;
+    double ms(Duration d) => d.inMicroseconds / 1000;
+    String line(String name, List<double> v) {
+      v.sort();
+      final avg = v.reduce((a, b) => a + b) / v.length;
+      return '$name avg ${avg.toStringAsFixed(1)} p95 ${v[(v.length * 0.95).floor().clamp(0, v.length - 1)].toStringAsFixed(1)} ms';
+    }
+
+    final t = _terrain.stats;
+    debugPrint('ui3d ${_timings.length} frames | ${line('build', [for (final f in _timings) ms(f.buildDuration)])}'
+        ' | ${line('raster', [for (final f in _timings) ms(f.rasterDuration)])}'
+        ' | ${line('total', [for (final f in _timings) ms(f.totalSpan)])}'
+        ' | chunks ${t.chunksVisible} visible, ${t.cachedChunks} cached, images ${(t.imageBytes / 1048576).toStringAsFixed(0)} MB | ${Ui3dProfile.report()}');
+    _timings.clear();
+  }
+
+  @override
+  void didUpdateWidget(GameMap3D old) {
+    super.didUpdateWidget(old);
+    if (old.cameraPosition != widget.cameraPosition) flyTo(widget.cameraPosition);
+    if (old.controller != widget.controller) _attach(widget.controller);
+    if (old.map.seed != widget.map.seed) _terrain.clear();
+  }
+
+  void _attach(GameMapController? c) {
+    if (c == null) return;
+    c.jumpToPosition = flyTo;
+    c.setZoom =
+        (z) => setState(() => _camera.zoom = (z * IsoCamera.fromFlatZoom).clamp(IsoCamera.minZoom, IsoCamera.maxZoom));
+  }
+
+  @override
+  void dispose() {
+    if (_stats) SchedulerBinding.instance.removeTimingsCallback(_onTimings);
+    _handOver();
+    _flight.dispose();
+    _motionTicker.dispose();
+    _motionFrame.dispose();
+    _clock.dispose();
+    _models.dispose();
+    _terrain.dispose();
+    _tick.dispose();
+    super.dispose();
+  }
+
+  /// When the 2D map takes over the controller (the player switched the 3D
+  /// map off), it starts where this view was, at about the same zoom.
+  void _handOver() {
+    final c = widget.controller;
+    if (c == null) return;
+    final ownJump = flyTo; // tear-offs of the same method compare equal
+    final (x, y) = _camera.centerTile;
+    final zoom = _camera.zoom / IsoCamera.fromFlatZoom;
+    SchedulerBinding.instance.addPostFrameCallback((_) {
+      if (c.jumpToPosition == null || c.jumpToPosition == ownJump) return;
+      c.setZoom?.call(zoom.clamp(0.1, 2.5));
+      c.jumpToPosition?.call(Position(x: x, y: y));
+    });
+  }
+
+  /// Moves the view smoothly so that tile [p] is in the middle.
+  void flyTo(Position p) {
+    if (!mounted) return;
+    _flightFrom = (_camera.centerX, _camera.centerY);
+    _flightTo = (p.x + 0.5, p.y + 0.5);
+    final far = (_flightTo.$1 - _flightFrom.$1).abs() + (_flightTo.$2 - _flightFrom.$2).abs() > 80;
+    if (far || !TickerMode.valuesOf(context).enabled) {
+      setState(() {
+        _camera.centerX = _flightTo.$1;
+        _camera.centerY = _flightTo.$2;
+      });
+      return;
+    }
+    _flight.forward(from: 0);
+  }
+
+  void _onFlight() {
+    final t = Curves.easeInOutCubic.transform(_flight.value);
+    setState(() {
+      _camera.centerX = _flightFrom.$1 + (_flightTo.$1 - _flightFrom.$1) * t;
+      _camera.centerY = _flightFrom.$2 + (_flightTo.$2 - _flightFrom.$2) * t;
+    });
+  }
+
+  /// Gives up as if drawing had failed (for tests of the fallback).
+  @visibleForTesting
+  void debugFail(Object error) => _fail(error, StackTrace.current);
+
+  void _fail(Object error, StackTrace stack) {
+    if (_failure != null) return;
+    _failure = error;
+    FlutterError.reportError(FlutterErrorDetails(exception: error, stack: stack, library: '3D map'));
+    SchedulerBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      setState(() {});
+      widget.onFallback?.call(error);
+    });
+    SchedulerBinding.instance.scheduleFrame();
+  }
+
+  Tile _tileAt(int x, int y) => widget.map.getTileAt(x, y);
+
+  int get _seenVersion {
+    final e = widget.explored;
+    if (e == null) return 0;
+    return Object.hash(e.count, e.minX, e.maxX, e.minY, e.maxY);
+  }
+
+  // Input ----------------------------------------------------------------------
+
+  void _onScaleStart(ScaleStartDetails d) {
+    _flight.stop();
+    _lastFocal = d.localFocalPoint;
+    _lastScale = 1;
+  }
+
+  void _onScaleUpdate(ScaleUpdateDetails d) {
+    setState(() {
+      if (d.scale != _lastScale) {
+        _camera.zoomAt(d.localFocalPoint, d.scale / _lastScale);
+        _lastScale = d.scale;
+      }
+      _camera.panBy(d.localFocalPoint - _lastFocal);
+      _lastFocal = d.localFocalPoint;
+    });
+  }
+
+  void _onPointerSignal(PointerSignalEvent e) {
+    if (e is PointerScrollEvent) {
+      GestureBinding.instance.pointerSignalResolver.register(e, (event) {
+        final s = event as PointerScrollEvent;
+        setState(() => _camera.zoomAt(s.localPosition, math.exp(-s.scrollDelta.dy / 400)));
+      });
+    }
+  }
+
+  List<SceneObject> _scene = const [];
+
+  // Visible water, kept while the view stays on the same tiles.
+  (TileRect, Object, int)? _waterKey;
+  List<WaterTile> _water = const [];
+
+  /// Below this zoom the water's glitter is too small to see.
+  static const double _waterFxZoom = 0.55;
+
+  List<WaterTile> _visibleWater(SeenLookup? seen) {
+    if (_camera.zoom < _waterFxZoom) return const [];
+    final r = _camera.visibleTiles(maxZ: 0, above: 0);
+    final key = (r, widget.map as Object, _seenVersion);
+    if (key != _waterKey) {
+      _waterKey = key;
+      _water = WaterEffects.collect(r, _tileAt, seen);
+    }
+    return _water;
+  }
+
+  TapResolver get _resolver => TapResolver(
+        units: widget.units,
+        buildings: widget.buildings,
+        enemyUnits: widget.enemyUnits ?? const [],
+        enemyBuildings: widget.enemyBuildings ?? const [],
+        selectedUnitId: widget.selectedUnitId,
+        validMoves: widget.validMovePositions,
+      );
+
+  /// What a tap at [screen] (local pixels) asks for.
+  MapTap tapAt(Offset screen) {
+    final base = _camera.screenToBase(screen);
+    final object = SceneLayout.hit(_scene, base);
+    final tile = TilePicker.pick(base, TerrainField(_tileAt));
+    return _resolver.resolve(object: object, tile: tile);
+  }
+
+  void _onTapUp(TapUpDetails d) {
+    final MapTap tap;
+    try {
+      tap = tapAt(d.localPosition);
+    } catch (e, s) {
+      _fail(e, s);
+      return;
+    }
+    switch (tap) {
+      case TapTile(:final position):
+        widget.onTileTap(position);
+      case TapUnit(:final id):
+        widget.onUnitTap(id);
+      case TapBuilding(:final id):
+        widget.onBuildingTap(id);
+      case ChooseAt(:final position):
+        _choose(position);
+    }
+  }
+
+  /// Several of my things on one tile: the same choice the 2D map offers.
+  void _choose(Position position) {
+    final buildings = widget.buildings.where((b) => b.position == position).toList();
+    final units = widget.units.where((u) => u.position == position).toList();
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Auswahl'),
+        content: SizedBox(
+          width: double.minPositive,
+          child: ListView(
+            shrinkWrap: true,
+            children: [
+              for (final b in buildings)
+                ListTile(
+                  leading: const Icon(Icons.home_work),
+                  title: Text(b.name),
+                  subtitle: const Text('Gebäude'),
+                  onTap: () {
+                    Navigator.of(context).pop();
+                    widget.onBuildingTap(b.id);
+                  },
+                ),
+              for (final u in units)
+                ListTile(
+                  leading: const Icon(Icons.person),
+                  title: Text(u.name),
+                  subtitle: const Text('Einheit'),
+                  onTap: () {
+                    Navigator.of(context).pop();
+                    widget.onUnitTap(u.id);
+                  },
+                ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () {
+              Navigator.of(context).pop();
+              widget.onTileTap(position);
+            },
+            child: const Text('Kachel auswählen'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Opponent tiles the selected unit can attack (as the 2D map marks them).
+  Set<Position> _targets() {
+    final id = widget.selectedUnitId;
+    if (id == null) return const {};
+    final unit = widget.units.where((u) => u.id == id).firstOrNull;
+    if (unit is! CombatCapable) return const {};
+    final attacker = unit as CombatCapable;
+    return {
+      for (final u in widget.enemyUnits ?? const <Unit>[])
+        if (attacker.canAttackAt(u.position)) u.position,
+      for (final b in widget.enemyBuildings ?? const <Building>[])
+        if (attacker.canAttackAt(b.position)) b.position,
+    };
+  }
+
+  void _zoomBy(double factor) {
+    setState(() => _camera.zoomAt(_camera.screenCenter, factor));
+  }
+
+  // Building -----------------------------------------------------------------
+
+  @override
+  Widget build(BuildContext context) {
+    if (_failure != null) {
+      return widget.fallback ??
+          const ColoredBox(
+            color: Colors.black,
+            child: Center(child: Text('The 3D map could not be drawn.', style: TextStyle(color: Colors.white))),
+          );
+    }
+    return LayoutBuilder(builder: (context, constraints) {
+      final size = constraints.biggest;
+      _camera.viewport = size;
+      final dpr = MediaQuery.maybeDevicePixelRatioOf(context) ?? 1.0;
+      final explored = widget.explored;
+      final field = TerrainField(_tileAt);
+      final mine = {for (final u in widget.units) u.ownerID, for (final b in widget.buildings) b.ownerID};
+      _motion.update(
+        units: [...widget.units, ...?widget.enemyUnits],
+        buildings: [...widget.buildings, ...?widget.enemyBuildings],
+        now: _now,
+        own: mine.contains,
+      );
+      if (_motion.busy(_now) && !_motionTicker.isActive && TickerMode.valuesOf(context).enabled) {
+        _motionTicker.start();
+      }
+      _scene = SceneLayout.build(
+        field: field,
+        units: widget.units,
+        buildings: widget.buildings,
+        enemyUnits: widget.enemyUnits ?? const [],
+        enemyBuildings: widget.enemyBuildings ?? const [],
+        mines: widget.mines,
+        camera: _camera,
+      );
+      final targets = _targets();
+      final SeenLookup? seen = explored == null ? null : (x, y) => explored.contains(Position(x: x, y: y));
+      final water = _visibleWater(seen);
+      // Tick only while something on the screen moves.
+      _clock.running = TickerMode.valuesOf(context).enabled &&
+          (widget.selectedTilePosition != null ||
+              widget.selectedUnitId != null ||
+              widget.selectedBuildingId != null ||
+              targets.isNotEmpty ||
+              water.isNotEmpty ||
+              _scene.any((o) => o.kind == SceneKind.mine || o.isAir));
+      final enemies = [
+        for (final u in widget.enemyUnits ?? const <Unit>[]) u.ownerID,
+        for (final b in widget.enemyBuildings ?? const <Building>[]) b.ownerID,
+      ];
+      return Listener(
+        onPointerSignal: _onPointerSignal,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onScaleStart: _onScaleStart,
+          onScaleUpdate: _onScaleUpdate,
+          onTapUp: _onTapUp,
+          child: Stack(
+            children: [
+              Positioned.fill(
+                child: RepaintBoundary(
+                  child: CustomPaint(
+                    painter: TerrainLayerPainter(
+                      renderer: _terrain,
+                      camera: _camera.copy(),
+                      devicePixelRatio: dpr,
+                      tileAt: _tileAt,
+                      seen: seen,
+                      mapVersion: widget.map,
+                      seenVersion: _seenVersion,
+                      tick: _tick,
+                      onError: _fail,
+                    ),
+                  ),
+                ),
+              ),
+              Positioned.fill(
+                child: RepaintBoundary(
+                  child: CustomPaint(
+                    painter: ScenePainter(
+                      camera: _camera.copy(),
+                      scene: _scene,
+                      field: field,
+                      overlay: SceneOverlay(
+                        selectedTile: widget.selectedTilePosition,
+                        moves: widget.validMovePositions,
+                        selectedUnitId: widget.selectedUnitId,
+                        selectedBuildingId: widget.selectedBuildingId,
+                        targets: targets,
+                      ),
+                      colors: OwnerColors.of(enemies),
+                      models: _models,
+                      clock: _clock,
+                      water: water,
+                      unseen: explored == null ? null : (p) => !explored.contains(p),
+                      onError: _fail,
+                      motion: _motion,
+                      motionTime: () => _now,
+                      repaint: _motionFrame,
+                    ),
+                  ),
+                ),
+              ),
+              if (widget.showPosition)
+                Positioned(
+                  bottom: 10 + widget.controlsInsets.bottom,
+                  left: 10 + widget.controlsInsets.left,
+                  child: IgnorePointer(
+                    child: Container(
+                      padding: const EdgeInsets.all(8),
+                      decoration: BoxDecoration(
+                        color: Colors.black.withValues(alpha: 0.7),
+                        borderRadius: BorderRadius.circular(4),
+                      ),
+                      child: Text(
+                        'Position: (${_camera.centerTile.$1}, ${_camera.centerTile.$2})',
+                        style: const TextStyle(color: Colors.white),
+                      ),
+                    ),
+                  ),
+                ),
+              Positioned(
+                left: 10 + widget.controlsInsets.left,
+                top: widget.controlsInsets.top,
+                bottom: widget.controlsInsets.bottom,
+                child: Center(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      _zoomButton(Icons.add, 'Zoom in', 1.25),
+                      const SizedBox(height: 8),
+                      _zoomButton(Icons.remove, 'Zoom out', 0.8),
+                    ],
+                  ),
+                ),
+              ),
+              if (explored != null) _miniMap(explored),
+            ],
+          ),
+        ),
+      );
+    });
+  }
+
+  Widget _miniMap(ExploredArea explored) {
+    final phone = (MediaQuery.maybeSizeOf(context)?.width ?? 1000) < 600;
+    return Positioned(
+      left: 8 + widget.controlsInsets.left,
+      top: 8 + widget.controlsInsets.top,
+      child: MiniMap3D(
+        map: widget.map,
+        explored: explored,
+        myBuildings: widget.buildings,
+        myUnits: widget.units,
+        enemyBuildings: widget.enemyBuildings ?? const [],
+        camera: _camera,
+        size: phone ? const Size(136, 84) : const Size(184, 112),
+        onJump: flyTo,
+      ),
+    );
+  }
+
+  Widget _zoomButton(IconData icon, String tooltip, double factor) {
+    return Material(
+      color: Colors.black.withValues(alpha: 0.65),
+      shape: const CircleBorder(),
+      child: IconButton(
+        tooltip: tooltip,
+        icon: Icon(icon, color: Colors.white),
+        onPressed: () => _zoomBy(factor),
+      ),
+    );
+  }
+}

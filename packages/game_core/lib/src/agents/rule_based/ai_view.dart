@@ -1,5 +1,4 @@
 import '../../models/list_changes.dart';
-import 'dart:math';
 import 'dart:typed_data';
 
 import '../../models/buildings/building.dart';
@@ -7,6 +6,7 @@ import '../../models/buildings/wall.dart';
 import '../../models/game/diplomacy.dart';
 import '../../rules/diplomacy_rules.dart';
 import '../../models/game/game_state.dart';
+import '../../models/game/type_counts.dart';
 import '../../models/game/player_manager.dart';
 import '../../models/map/position.dart';
 import '../../models/resource/resource.dart';
@@ -34,8 +34,8 @@ class AiView {
   late final Set<String> opponents = _opponents();
 
   Set<String> _opponents() {
-    final unitOwners = _owners(state.units, (Unit u) => u.ownerID);
-    final buildingOwners = _owners(state.buildings, (Building b) => b.ownerID);
+    final unitOwners = _owners(state.units, (Unit u) => u.ownerID, 0);
+    final buildingOwners = _owners(state.buildings, (Building b) => b.ownerID, 1);
     final last = _lastOpponents;
     if (last != null &&
         last.me == me &&
@@ -89,19 +89,60 @@ class AiView {
 
   /// The distinct owners in a list of units or buildings, in order of first
   /// appearance. A state's lists are never changed, so this is worked out once
-  /// per list instead of once per view.
-  static final Expando<_Owners> _ownersOf = Expando();
+  /// per list (kept for the last lists asked) instead of once per view.
+  static List<String> _owners<T>(List<T> items, String Function(T) owner, int kind) {
+    // The last lists asked first.
+    final recent = _ownersRecent;
+    for (var i = 0; i < recent.length; i++) {
+      if (identical(recent[i], items)) return _ownersRecentLists[i];
+    }
+    final known = _ownersFor(items, owner, kind);
+    final slot = _ownersSlot = (_ownersSlot + 1) & 3;
+    recent[slot] = items;
+    _ownersRecentLists[slot] = known;
+    return known;
+  }
 
-  static List<String> _owners<T>(List<T> items, String Function(T) owner, [String kind = '']) {
-    final known = _ownersOf[items]?.list;
-    if (known != null) return known;
-    final last = _lastOwners[(T, kind)];
-    final owners = (last != null && _sameOwners(last.items, items, owner))
+  static final List<Object?> _ownersRecent = List.filled(4, null);
+  static final List<List<String>> _ownersRecentLists = List.filled(4, const []);
+  static int _ownersSlot = 0;
+
+  static List<String> _ownersFor<T>(List<T> items, String Function(T) owner, int kind) {
+    final last = _lastOwners[kind];
+    final owners = (last != null &&
+            (_sameOwners(last.items, items, owner) || _oneMoreOrLess(last, items, owner)))
         ? last.owners
         : _distinctOwners(items, owner);
-    _lastOwners[(T, kind)] = _LastOwners(items, owners);
-    _ownersOf[items] = _Owners(owners);
+    _lastOwners[kind] = _LastOwners(items, owners);
     return owners;
+  }
+
+  /// Whether [now] has the owners of [last], in the same order, when it is
+  /// its list with one entry added at the end (whose owner is among them),
+  /// or with one entry taken out whose owner stands before it as well.
+  static bool _oneMoreOrLess<T>(_LastOwners last, List<T> now, String Function(T) owner) {
+    final List<Object?> before = last.items, after = now;
+    if (after.length == before.length + 1) {
+      for (var i = 0; i < before.length; i++) {
+        if (!identical(before[i], after[i])) return false;
+      }
+      return last.owners.contains(owner(now[now.length - 1]));
+    }
+    if (after.length + 1 == before.length) {
+      var k = 0;
+      while (k < after.length && identical(before[k], after[k])) {
+        k++;
+      }
+      for (var i = k; i < after.length; i++) {
+        if (!identical(before[i + 1], after[i])) return false;
+      }
+      final gone = owner(before[k] as T);
+      for (var i = 0; i < k; i++) {
+        if (owner(now[i]) == gone) return true;
+      }
+      return false;
+    }
+    return false;
   }
 
   /// The owners in order of first appearance. There are a few players only:
@@ -126,8 +167,9 @@ class AiView {
     return out;
   }
 
-  /// The list the owners of each kind of entry were last worked out for.
-  static final Map<(Type, String), _LastOwners> _lastOwners = {};
+  /// The list the owners of each kind of entry (0 units, 1 buildings) were
+  /// last worked out for.
+  static final List<_LastOwners?> _lastOwners = List.filled(2, null);
 
   /// Whether [now] has the owners of [before] in the same order: true when it
   /// only replaces entries by entries of the same owner (a command replaces
@@ -144,13 +186,32 @@ class AiView {
   }
 
   late final List<Unit> myUnits =
-      _part(state.units, 'mine\n$me', (Unit u) => u.ownerID == me);
+      _part(state.units, _keyed(_mineKeys, 'mine', me), (Unit u) => u.ownerID == me);
   late final List<Building> myBuildings =
-      _part(state.buildings, 'mine\n$me', (Building b) => b.ownerID == me);
+      _part(state.buildings, _keyed(_mineKeys, 'mine', me), (Building b) => b.ownerID == me);
   late final List<Unit> enemyUnits =
-      _part(state.units, _enemyKey, (Unit u) => opponents.contains(u.ownerID));
+      _part(state.units, _enemyKey, (Unit u) => _isOpponent(u.ownerID));
   late final List<Building> enemyBuildings =
-      _part(state.buildings, _enemyKey, (Building b) => opponents.contains(b.ownerID));
+      _part(state.buildings, _enemyKey, (Building b) => _isOpponent(b.ownerID));
+
+  /// The key of a part for [id] ('[prefix]\n[id]'), the same string each
+  /// time: a key made anew was hashed and compared letter by letter.
+  static String _keyed(Map<String, String> keys, String prefix, String id) =>
+      keys[id] ??= '$prefix\n$id';
+
+  static final Map<String, String> _mineKeys = {}, _workerKeys = {}, _ofKeys = {};
+  static final List<String> _kindKeys = [for (final k in BuildingType.values) 'kind\n${k.name}'];
+
+  /// Whether [owner] is in [opponents], the answer for the last owner asked
+  /// kept (lists hold the entries of one owner after another).
+  bool _isOpponent(String owner) {
+    if (owner == _askedOwner) return _askedIsOpponent;
+    _askedOwner = owner;
+    return _askedIsOpponent = opponents.contains(owner);
+  }
+
+  String? _askedOwner;
+  bool _askedIsOpponent = false;
 
   late final String _enemyKey = identical(_lastOpponents?.opponents, opponents)
       ? _lastOpponents!.key
@@ -163,12 +224,32 @@ class AiView {
   /// The parts are read-only and in the order of the list.
   static final Expando<_Parts> _partsOf = Expando();
 
+  /// The parts of the last lists asked, before the look in [_partsOf].
+  static _Parts _partsFor(List<Object?> items) {
+    final recent = _partsRecent;
+    for (var i = 0; i < recent.length; i++) {
+      if (identical(recent[i], items)) return _partsRecentParts[i]!;
+    }
+    final parts = _partsOf[items] ??= _Parts();
+    final slot = _partsSlot = (_partsSlot + 1) & 3;
+    recent[slot] = items;
+    _partsRecentParts[slot] = parts;
+    return parts;
+  }
+
+  static final List<Object?> _partsRecent = List.filled(4, null);
+  static final List<_Parts?> _partsRecentParts = List.filled(4, null);
+  static int _partsSlot = 0;
+
   static List<T> _part<T>(List<T> items, String key, bool Function(T) test) {
-    final parts = (_partsOf[items] ??= _Parts()).byKey;
+    final parts = _partsFor(items).byKey;
     final known = parts[key];
     if (known != null) return known as List<T>;
-    final part = _partAfter(items, key, test) ?? _filtered(items, test);
-    _lastPart[(T, key)] = (items, part);
+    final last = _lastPart[(T, key)];
+    final after = last == null ? null : _partAfter(items, last, test);
+    final part = after ?? _filtered(items, test);
+    // A part carried over keeps the places of the entries it took them from.
+    _lastPart[(T, key)] = _LastPart(items, part, after != null ? last!.placeOf : null);
     return parts[key] = part;
   }
 
@@ -187,7 +268,7 @@ class AiView {
 
   /// The list each part (by kind of entry and key) was last filtered from,
   /// with the part.
-  static final Map<(Type, String), (List<Object?>, List<Object?>)> _lastPart = {};
+  static final Map<(Type, String), _LastPart> _lastPart = {};
 
   /// The part of [items] worked out from the part of the list it was last
   /// filtered from, when that list differs in a few entries only (a command
@@ -195,10 +276,8 @@ class AiView {
   /// test as before; a changed entry that is left out before and after leaves
   /// the part as it was, and one that is in it before and after takes its
   /// place. Null when that does not settle it.
-  static List<T>? _partAfter<T>(List<T> items, String key, bool Function(T) test) {
-    final last = _lastPart[(T, key)];
-    if (last == null) return null;
-    final (before, part) = last;
+  static List<T>? _partAfter<T>(List<T> items, _LastPart last, bool Function(T) test) {
+    final before = last.items, part = last.part;
     if (before.length != items.length) return null;
     List<int>? changed;
     final hint = ListChanges.between(before, items);
@@ -215,13 +294,8 @@ class AiView {
       final was = test(before[i] as T), now = test(items[i]);
       if (was != now) return null;
       if (!was) continue;
-      // Where the old entry stood in the part (it must stand there once).
-      var at = -1;
-      for (var j = 0; j < part.length; j++) {
-        if (!identical(part[j], before[i])) continue;
-        if (at >= 0) return null;
-        at = j;
-      }
+      // Where the old entry stood in the part.
+      final at = last.placeIn(i);
       if (at < 0) return null;
       (out ??= (part as List<T>).sublist(0))[at] = items[i];
       (places ??= []).add(at);
@@ -241,17 +315,85 @@ class AiView {
 
   /// Where my buildings and units stand, each tile once (soldiers stand in
   /// heaps, and only the nearest of them matters).
-  late final List<Position> _eyes = _distinct([
-    ...myBuildings.map((b) => b.position),
-    ...myUnits.map((u) => u.position),
-  ]);
+  late final List<Position> _eyes = _eyesOf();
 
-  static List<Position> _distinct(Iterable<Position> ps) {
-    final seen = <int>{};
-    return [
-      for (final p in ps)
-        if (seen.add((p.x + 1048576) * 4194304 + (p.y + 1048576))) p,
-    ];
+  /// [_eyes]: the tiles of my buildings, then of my units, each once (in the
+  /// order [_distinct] keeps), marked in an array over the box around them.
+  List<Position> _eyesOf() {
+    final bs = myBuildings, us = myUnits;
+    if (bs.isEmpty && us.isEmpty) return [];
+    var x0 = 1 << 30, y0 = 1 << 30, x1 = -(1 << 30), y1 = -(1 << 30);
+    for (var i = 0; i < bs.length; i++) {
+      final p = bs[i].position;
+      if (p.x < x0) x0 = p.x;
+      if (p.x > x1) x1 = p.x;
+      if (p.y < y0) y0 = p.y;
+      if (p.y > y1) y1 = p.y;
+    }
+    for (var i = 0; i < us.length; i++) {
+      final p = us[i].position;
+      if (p.x < x0) x0 = p.x;
+      if (p.x > x1) x1 = p.x;
+      if (p.y < y0) y0 = p.y;
+      if (p.y > y1) y1 = p.y;
+    }
+    final w = x1 - x0 + 1, h = y1 - y0 + 1;
+    if (w * h > 1 << 22) {
+      return _distinct([
+        ...bs.map((b) => b.position),
+        ...us.map((u) => u.position),
+      ]);
+    }
+    final seen = Uint8List(w * h);
+    final out = <Position>[];
+    for (var i = 0; i < bs.length; i++) {
+      final p = bs[i].position;
+      final at = (p.x - x0) * h + (p.y - y0);
+      if (seen[at] == 0) {
+        seen[at] = 1;
+        out.add(p);
+      }
+    }
+    for (var i = 0; i < us.length; i++) {
+      final p = us[i].position;
+      final at = (p.x - x0) * h + (p.y - y0);
+      if (seen[at] == 0) {
+        seen[at] = 1;
+        out.add(p);
+      }
+    }
+    return out;
+  }
+
+  static List<Position> _distinct(List<Position> ps) {
+    if (ps.isEmpty) return [];
+    var x0 = ps[0].x, x1 = x0, y0 = ps[0].y, y1 = y0;
+    for (var i = 1; i < ps.length; i++) {
+      final p = ps[i];
+      if (p.x < x0) x0 = p.x;
+      if (p.x > x1) x1 = p.x;
+      if (p.y < y0) y0 = p.y;
+      if (p.y > y1) y1 = p.y;
+    }
+    final h = y1 - y0 + 1;
+    if ((x1 - x0 + 1) * h > 1 << 20) {
+      final seen = <int>{};
+      return [
+        for (final p in ps)
+          if (seen.add((p.x + 1048576) * 4194304 + (p.y + 1048576))) p,
+      ];
+    }
+    // The tiles marked in an array over the box around them (the first
+    // position on each tile kept, in order).
+    final marks = Uint8List((x1 - x0 + 1) * h), out = <Position>[];
+    for (var i = 0; i < ps.length; i++) {
+      final p = ps[i];
+      final at = (p.x - x0) * h + (p.y - y0);
+      if (marks[at] != 0) continue;
+      marks[at] = 1;
+      out.add(p);
+    }
+    return out;
   }
 
   /// Units that see farther than the rest (scout planes), with how much.
@@ -366,6 +508,11 @@ class AiView {
     final refSeen = ref.visibleEnemyUnits, enemies = enemyUnits;
     final seenAt = ref._seenAt;
     Map<int, bool>? changes;
+    if (arrived.length > 1) {
+      // Several units came to one tile: the tile is asked once.
+      final once = <int>{};
+      arrived.retainWhere((a) => once.add(_key(a)));
+    }
     if (arrived.isNotEmpty) {
       final unseen = ref._unseenGrid;
       for (final a in arrived) {
@@ -472,10 +619,30 @@ class AiView {
   }
 
   /// Ids of all other players that own anything.
-  List<String> get enemyOwners => {
-        ..._owners(enemyBuildings, (Building b) => b.ownerID, 'enemy'),
-        ..._owners(enemyUnits, (Unit u) => u.ownerID, 'enemy'),
-      }.toList();
+  /// The owners of enemy buildings, then of enemy units, each once in the
+  /// order of first appearance.
+  List<String> get enemyOwners {
+    final out = <String>[];
+    String? last;
+    void add(String o) {
+      if (identical(o, last)) return;
+      last = o;
+      for (var j = 0; j < out.length; j++) {
+        if (out[j] == o) return;
+      }
+      out.add(o);
+    }
+
+    final buildings = enemyBuildings;
+    for (var i = 0; i < buildings.length; i++) {
+      add(buildings[i].ownerID);
+    }
+    final units = enemyUnits;
+    for (var i = 0; i < units.length; i++) {
+      add(units[i].ownerID);
+    }
+    return out;
+  }
 
   /// Distance from [p] to the nearest of my buildings or units.
   int distToNearestOwn(Position p) {
@@ -493,10 +660,14 @@ class AiView {
 
   /// Distance between my nearest city and the nearest city of [owner].
   int? cityDistanceTo(String owner) {
+    final mine = _part(myBuildings, 'cities', _isCity);
+    if (mine.isEmpty) return null;
+    final theirs = citiesOf(owner);
     int? best;
-    for (final mine in myCities) {
-      for (final theirs in citiesOf(owner)) {
-        final d = mine.position.manhattanDistance(theirs.position);
+    for (var i = 0; i < mine.length; i++) {
+      final p = mine[i].position;
+      for (var j = 0; j < theirs.length; j++) {
+        final d = p.manhattanDistance(theirs[j].position);
         if (best == null || d < best) best = d;
       }
     }
@@ -574,18 +745,28 @@ class AiView {
   final Map<Building, double> _safety = Map.identity();
 
   double _citySafety(Building city) {
-    var d = 40.0;
-    for (final b in enemyBuildings) {
+    // The nearest distance (whole tiles, at most 40): the minimum of the same
+    // values taken as doubles.
+    var d = 40;
+    final cx = city.position.x, cy = city.position.y;
+    final bs = enemyBuildings;
+    for (var i = 0; i < bs.length; i++) {
+      final b = bs[i];
       if (b.type == BuildingType.cityCenter || b.type == BuildingType.barracks) {
-        d = min(d, city.position.manhattanDistance(b.position).toDouble());
+        final p = b.position;
+        final e = (cx - p.x).abs() + (cy - p.y).abs();
+        if (e < d) d = e;
       }
     }
-    for (final u in visibleEnemyUnits) {
-      if (u.isCombatUnit) {
-        d = min(d, city.position.manhattanDistance(u.position).toDouble());
-      }
+    final us = visibleEnemyUnits;
+    for (var i = 0; i < us.length; i++) {
+      final u = us[i];
+      if (!u.isCombatUnit) continue;
+      final p = u.position;
+      final e = (cx - p.x).abs() + (cy - p.y).abs();
+      if (e < d) d = e;
     }
-    return d + 2.0 * buildingsNear(city.position, radius: 5, type: BuildingType.defensiveTower);
+    return d.toDouble() + 2.0 * buildingsNear(city.position, radius: 5, type: BuildingType.defensiveTower);
   }
 
   /// The city closest to the enemy (where barracks and towers belong), or null
@@ -608,7 +789,10 @@ class AiView {
   /// My cities in the order workers should be sent to: safe cities first, then
   /// the least built-up. Workers can be killed, so they stay away from the front.
   List<Building> economyCities(Position from, {BuildingType? type}) {
-    final list = myCities.where((c) => !underTowerFire(c.position)).toList();
+    final cities = _part(myBuildings, 'cities', _isCity), list = <Building>[];
+    for (var i = 0; i < cities.length; i++) {
+      if (!underTowerFire(cities[i].position)) list.add(cities[i]);
+    }
     // Each city's keys once, not once per comparison (same values, same order).
     final buckets = Map<Building, int>.identity(), near = Map<Building, int>.identity();
     int bucket(Building c) => buckets[c] ??= citySafety(c) < 12 ? 1 : 0;
@@ -631,9 +815,16 @@ class AiView {
 
   static bool _isCity(Building b) => b.type == BuildingType.cityCenter;
 
-  int buildingCount(BuildingType t) => myBuildings.where((b) => b.type == t).length;
-  int unitCount(UnitType t) => myUnits.where((u) => u.type == t).length;
-  List<Unit> unitsOf(UnitType t) => myUnits.where((u) => u.type == t).toList();
+  // My buildings and units are those of the lists owned by me: counted per list.
+  int buildingCount(BuildingType t) => TypeCounts.buildings(state.buildings, me, t);
+  int unitCount(UnitType t) => TypeCounts.units(state.units, me, t);
+  List<Unit> unitsOf(UnitType t) {
+    final units = myUnits, out = <Unit>[];
+    for (var i = 0; i < units.length; i++) {
+      if (units[i].type == t) out.add(units[i]);
+    }
+    return out;
+  }
 
   int get turn => state.turn;
 
@@ -798,17 +989,37 @@ class AiView {
 
   /// Ids of the other players that still own anything (a city, a barracks, any
   /// building or any unit), so a player who lost the capital is still a target.
-  List<String> get enemyOwnersWithCities => {
-        ...enemyBuildings.map((b) => b.ownerID),
-        ...enemyUnits.where((u) => u.isCombatUnit).map((u) => u.ownerID),
-      }.toList();
+  /// The owners of enemy buildings, then of enemy fighters, each once in the
+  /// order of first appearance (a look through the few found so far).
+  List<String> get enemyOwnersWithCities {
+    final out = <String>[];
+    String? last;
+    void add(String o) {
+      if (identical(o, last)) return;
+      last = o;
+      for (var j = 0; j < out.length; j++) {
+        if (out[j] == o) return;
+      }
+      out.add(o);
+    }
+
+    final buildings = enemyBuildings;
+    for (var i = 0; i < buildings.length; i++) {
+      add(buildings[i].ownerID);
+    }
+    final units = enemyUnits;
+    for (var i = 0; i < units.length; i++) {
+      if (units[i].isCombatUnit) add(units[i].ownerID);
+    }
+    return out;
+  }
 
   /// Where to hit [owner] next: a city first, then a barracks, then any other
   /// building, then fighters. Nearest to [from] within each kind.
   Position? attackTargetOf(String owner, Position from) {
-    final buildings = _part(enemyBuildings, 'of\n$owner', (Building b) => b.ownerID == owner);
+    final buildings = _part(enemyBuildings, _keyed(_ofKeys, 'of', owner), (Building b) => b.ownerID == owner);
     for (final kind in [BuildingType.cityCenter, BuildingType.barracks]) {
-      final of = _part(buildings, 'kind\n${kind.name}', (Building b) => b.type == kind);
+      final of = _part(buildings, _kindKeys[kind.index], (Building b) => b.type == kind);
       if (of.isNotEmpty) return _nearest(of.map((b) => b.position), from);
     }
     if (buildings.isNotEmpty) return _nearest(buildings.map((b) => b.position), from);
@@ -824,16 +1035,33 @@ class AiView {
     return best;
   }
 
-  List<Building> citiesOf(String owner) =>
-      enemyCities.where((b) => b.ownerID == owner).toList();
+  List<Building> citiesOf(String owner) {
+    final cities = _part(enemyBuildings, 'cities', _isCity), out = <Building>[];
+    for (var i = 0; i < cities.length; i++) {
+      if (cities[i].ownerID == owner) out.add(cities[i]);
+    }
+    return out;
+  }
 
-  double armyStrengthOf(String owner) => visibleEnemyUnits
-      .where((u) => u.ownerID == owner && u.isCombatUnit)
-      .fold(0.0, (s, u) => s + strengthOf(u));
+  double armyStrengthOf(String owner) {
+    final units = visibleEnemyUnits;
+    var s = 0.0;
+    for (var i = 0; i < units.length; i++) {
+      final u = units[i];
+      if (u.ownerID == owner && u.isCombatUnit) s = s + strengthOf(u);
+    }
+    return s;
+  }
 
-  int armySizeOf(String owner) => visibleEnemyUnits
-      .where((u) => u.ownerID == owner && u.isCombatUnit)
-      .length;
+  int armySizeOf(String owner) {
+    final units = visibleEnemyUnits;
+    var n = 0;
+    for (var i = 0; i < units.length; i++) {
+      final u = units[i];
+      if (u.ownerID == owner && u.isCombatUnit) n++;
+    }
+    return n;
+  }
 
   /// Enemy towers I can see.
   late final List<Building> visibleEnemyTowers = visibleEnemyBuildings
@@ -846,15 +1074,24 @@ class AiView {
 
   List<Building> _knownEnemyTowers() {
     final cities = _part(enemyBuildings, 'cities', _isCity);
-    return enemyBuildings
-        .where((b) => b.type == BuildingType.defensiveTower)
-        .where((t) =>
-            // Near a city, or in sight (the same as being in [visibleEnemyTowers],
-            // without filtering every enemy building for it).
-            cities.any((c) => c.position.manhattanDistance(t.position) <= 14) ||
-            visible(t.position))
-        .toList();
+    final towers = _part(enemyBuildings, 'towers', _isTower), out = <Building>[];
+    for (var i = 0; i < towers.length; i++) {
+      final t = towers[i];
+      // Near a city, or in sight (the same as being in [visibleEnemyTowers],
+      // without filtering every enemy building for it).
+      var near = false;
+      for (var j = 0; j < cities.length; j++) {
+        if (cities[j].position.manhattanDistance(t.position) <= 14) {
+          near = true;
+          break;
+        }
+      }
+      if (near || visible(t.position)) out.add(t);
+    }
+    return out;
   }
+
+  static bool _isTower(Building b) => b.type == BuildingType.defensiveTower;
 
   /// Tower reach (a tower shoots this far, once per round).
   static const int towerRange = 5;
@@ -914,10 +1151,7 @@ class AiView {
     // at up to 40000 tiles first).
     if (sx != tx || sy != ty) {
       if (!enterable(tx, ty)) return null;
-      final area = TileArea.flood(tx, ty, enterable, 3000);
-      if (area != null && !area.touches(sx, sy)) {
-        return null;
-      }
+      if (TileArea.cutOff(tx, ty, enterable, 3000, sx, sy)) return null;
     }
     // Each tile's cost (worked out once), its distance and the step that
     // reached it are kept in arrays around the start, stamped per search, and
@@ -1102,8 +1336,17 @@ class AiView {
     return best;
   }
 
-  /// Enemy fighting units that could be a danger.
-  List<Unit> get enemyArmy => visibleEnemyUnits.where((u) => u.isCombatUnit).toList();
+  /// Enemy fighting units that could be a danger: the fighters among
+  /// [visibleEnemyUnits], in order (read only).
+  late final List<Unit> enemyArmy = _enemyArmy();
+
+  List<Unit> _enemyArmy() {
+    final seen = visibleEnemyUnits, out = <Unit>[];
+    for (var i = 0; i < seen.length; i++) {
+      if (seen[i].isCombatUnit) out.add(seen[i]);
+    }
+    return out;
+  }
 
   double get enemyArmyStrength => enemyArmy.fold(0.0, (s, u) => s + strengthOf(u));
 
@@ -1182,14 +1425,15 @@ class AiView {
 
   /// My units that do not fight, in list order.
   late final List<Unit> _myWorkers =
-      _part(state.units, 'workers\n$me', (Unit u) => u.ownerID == me && !u.isCombatUnit);
+      _part(state.units, _keyed(_workerKeys, 'workers', me), (Unit u) => u.ownerID == me && !u.isCombatUnit);
 
   final Map<int, List<Unit>> _threats = {};
 
   List<Unit> _threatsNear(int radius) {
+    final bs = myBuildings, ws = _myWorkers;
     final anchors = _distinct([
-      ...myBuildings.map((b) => b.position),
-      ..._myWorkers.map((u) => u.position),
+      for (var i = 0; i < bs.length; i++) bs[i].position,
+      for (var i = 0; i < ws.length; i++) ws[i].position,
     ]);
     // Each distance is worked out once instead of in every comparison; the
     // comparisons, and so the order, stay the same.
@@ -1197,21 +1441,44 @@ class AiView {
     // My buildings and workers are among the eyes and see farther than
     // [radius]: an enemy this close to one of them is in sight anyway, so the
     // sight test can be skipped (the list and its order stay the same).
-    final enemies = radius <= _sight
-        ? enemyUnits.where((u) => u.isCombatUnit)
-        : enemyArmy;
-    final threats = [
-      for (final e in enemies)
-        if (near.anyWithin(e.position, radius))
-          (_distToNearestOwn(e.position), e),
-    ];
+    final all = radius <= _sight;
+    final enemies = all ? enemyUnits : enemyArmy;
+    final threats = <(int, Unit)>[];
+    // Enemies stand in heaps, one after another: the answers for the last
+    // tile asked are kept.
+    var lastX = 0, lastY = 0, lastDist = -1;
+    var asked = false, lastNear = false;
+    for (var i = 0; i < enemies.length; i++) {
+      final e = enemies[i];
+      if (all && !e.isCombatUnit) continue;
+      final p = e.position;
+      if (!asked || p.x != lastX || p.y != lastY) {
+        asked = true;
+        lastX = p.x;
+        lastY = p.y;
+        lastNear = near.anyWithin(p, radius);
+        lastDist = -1;
+      }
+      if (lastNear) {
+        if (lastDist < 0) lastDist = _distToNearestOwn(p);
+        threats.add((lastDist, e));
+      }
+    }
     threats.sort((a, b) => a.$1.compareTo(b.$1));
     return [for (final t in threats) t.$2];
   }
 
   int _distToNearestOwn(Position p) {
     // Enemies stand still while I move: asked again and again per list of buildings.
-    final known = _nearestOwn[myBuildings] ??= {};
+    final buildings = myBuildings;
+    final Map<int, int> known;
+    if (identical(buildings, _nearestOwnList)) {
+      known = _nearestOwnMap!;
+    } else {
+      known = _nearestOwn[buildings] ??= {};
+      _nearestOwnList = buildings;
+      _nearestOwnMap = known;
+    }
     return known[(p.x + 1048576) * 4194304 + (p.y + 1048576)] ??= () {
       var best = 1 << 30;
       for (final b in myBuildings) {
@@ -1223,6 +1490,10 @@ class AiView {
   }
 
   static final Expando<Map<int, int>> _nearestOwn = Expando();
+
+  /// The list [_distToNearestOwn] asked last, checked before the expando.
+  static List<Building>? _nearestOwnList;
+  static Map<int, int>? _nearestOwnMap;
 
   /// How many of my buildings stand within [radius] of [center]
   /// (optionally only of one [type]).
@@ -1288,14 +1559,18 @@ class _NearGrid {
   final int _size;
 
   /// The cells of the box around all positions, row by row, when it is small
-  /// enough; otherwise [_far] holds the cells by key.
-  final List<List<Position>?>? _box;
+  /// enough: the positions of cell c are [_xs] and [_ys] from [_start][c] to
+  /// [_start][c + 1]. Otherwise [_far] holds the cells by key.
+  final Int32List? _start;
+  final Int32List _xs, _ys;
   final Map<int, List<Position>>? _far;
   final int _x0, _y0, _width, _height;
 
+  static final Int32List _none = Int32List(0);
+
   factory _NearGrid(List<Position> positions, int size) {
     final s = size < 1 ? 1 : size;
-    if (positions.isEmpty) return _NearGrid._(s, null, null, 0, 0, 0, 0);
+    if (positions.isEmpty) return _NearGrid._(s, null, _none, _none, null, 0, 0, 0, 0);
     var x0 = _ofSize(positions.first.x, s), x1 = x0;
     var y0 = _ofSize(positions.first.y, s), y1 = y0;
     for (final p in positions) {
@@ -1311,16 +1586,34 @@ class _NearGrid {
       for (final p in positions) {
         (far[_cell(_ofSize(p.x, s), _ofSize(p.y, s))] ??= []).add(p);
       }
-      return _NearGrid._(s, null, far, 0, 0, 0, 0);
+      return _NearGrid._(s, null, _none, _none, far, 0, 0, 0, 0);
     }
-    final box = List<List<Position>?>.filled(width * height, null);
-    for (final p in positions) {
-      (box[(_ofSize(p.x, s) - x0) * height + (_ofSize(p.y, s) - y0)] ??= []).add(p);
+    // Counted per cell, then placed (the order within a cell does not matter:
+    // the questions ask whether any is near, or how near the nearest is).
+    final n = positions.length;
+    final cellOf = Int32List(n);
+    final start = Int32List(width * height + 1);
+    for (var i = 0; i < n; i++) {
+      final p = positions[i];
+      final c = (_ofSize(p.x, s) - x0) * height + (_ofSize(p.y, s) - y0);
+      cellOf[i] = c;
+      start[c + 1]++;
     }
-    return _NearGrid._(s, box, null, x0, y0, width, height);
+    for (var c = 0; c < width * height; c++) {
+      start[c + 1] += start[c];
+    }
+    final fill = Int32List.fromList(start);
+    final xs = Int32List(n), ys = Int32List(n);
+    for (var i = 0; i < n; i++) {
+      final at = fill[cellOf[i]]++;
+      xs[at] = positions[i].x;
+      ys[at] = positions[i].y;
+    }
+    return _NearGrid._(s, start, xs, ys, null, x0, y0, width, height);
   }
 
-  _NearGrid._(this._size, this._box, this._far, this._x0, this._y0, this._width, this._height);
+  _NearGrid._(this._size, this._start, this._xs, this._ys, this._far, this._x0, this._y0, this._width,
+      this._height);
 
   static int _ofSize(int v, int size) => v >= 0 ? v ~/ size : -((-v - 1) ~/ size) - 1;
   int _of(int v) => _ofSize(v, _size);
@@ -1333,8 +1626,8 @@ class _NearGrid {
     if (radius < 0) return best;
     var x0 = _of(p.x - radius), x1 = _of(p.x + radius);
     var y0 = _of(p.y - radius), y1 = _of(p.y + radius);
-    final box = _box;
-    if (box != null) {
+    final start = _start;
+    if (start != null) {
       if (x0 < _x0) x0 = _x0;
       if (x1 >= _x0 + _width) x1 = _x0 + _width - 1;
       if (y0 < _y0) y0 = _y0;
@@ -1343,6 +1636,7 @@ class _NearGrid {
       return best;
     }
     final size = _size, px = p.x, py = p.y;
+    final xs = _xs, ys = _ys;
     for (var cx = x0; cx <= x1; cx++) {
       final left = cx * size, right = left + size - 1;
       final nearX = px < left ? left - px : (px > right ? px - right : 0);
@@ -1351,11 +1645,19 @@ class _NearGrid {
         final nearY = py < top ? top - py : (py > bottom ? py - bottom : 0);
         // No tile of the cell is nearer than the best so far.
         if (nearX + nearY >= best) continue;
-        final list = box != null ? box[(cx - _x0) * _height + (cy - _y0)] : _far![_cell(cx, cy)];
-        if (list == null) continue;
-        for (final e in list) {
-          final d = (e.x - px).abs() + (e.y - py).abs();
-          if (d < best) best = d;
+        if (start != null) {
+          final c = (cx - _x0) * _height + (cy - _y0);
+          for (var j = start[c], end = start[c + 1]; j < end; j++) {
+            final d = (xs[j] - px).abs() + (ys[j] - py).abs();
+            if (d < best) best = d;
+          }
+        } else {
+          final list = _far![_cell(cx, cy)];
+          if (list == null) continue;
+          for (final e in list) {
+            final d = (e.x - px).abs() + (e.y - py).abs();
+            if (d < best) best = d;
+          }
         }
       }
     }
@@ -1368,8 +1670,8 @@ class _NearGrid {
     if (radius < 0) return false;
     var x0 = _of(p.x - radius), x1 = _of(p.x + radius);
     var y0 = _of(p.y - radius), y1 = _of(p.y + radius);
-    final box = _box;
-    if (box != null) {
+    final start = _start;
+    if (start != null) {
       if (x0 < _x0) x0 = _x0;
       if (x1 >= _x0 + _width) x1 = _x0 + _width - 1;
       if (y0 < _y0) y0 = _y0;
@@ -1378,6 +1680,7 @@ class _NearGrid {
       return false;
     }
     final size = _size, px = p.x, py = p.y;
+    final xs = _xs, ys = _ys;
     for (var cx = x0; cx <= x1; cx++) {
       // The nearest and farthest columns of the cell from [p].
       final left = cx * size, right = left + size - 1;
@@ -1388,17 +1691,34 @@ class _NearGrid {
         final nearY = py < top ? top - py : (py > bottom ? py - bottom : 0);
         // No tile of the cell is within reach.
         if (nearX + nearY > radius) continue;
-        final list = box != null ? box[(cx - _x0) * _height + (cy - _y0)] : _far![_cell(cx, cy)];
-        if (list == null) continue;
-        // Every tile of the cell is within reach (and a position stands in it).
-        if (except == null) {
-          final farY = py - top > bottom - py ? py - top : bottom - py;
-          if (farX + farY <= radius) return true;
-        }
-        for (final e in list) {
-          if ((e.x - p.x).abs() + (e.y - p.y).abs() <= radius &&
-              (except == null || !except.contains(_cell(e.x, e.y)))) {
-            return true;
+        if (start != null) {
+          final c = (cx - _x0) * _height + (cy - _y0);
+          final from = start[c], end = start[c + 1];
+          if (from == end) continue;
+          // Every tile of the cell is within reach (and a position stands in it).
+          if (except == null) {
+            final farY = py - top > bottom - py ? py - top : bottom - py;
+            if (farX + farY <= radius) return true;
+          }
+          for (var j = from; j < end; j++) {
+            final ex = xs[j], ey = ys[j];
+            if ((ex - px).abs() + (ey - py).abs() <= radius &&
+                (except == null || !except.contains(_cell(ex, ey)))) {
+              return true;
+            }
+          }
+        } else {
+          final list = _far![_cell(cx, cy)];
+          if (list == null) continue;
+          if (except == null) {
+            final farY = py - top > bottom - py ? py - top : bottom - py;
+            if (farX + farY <= radius) return true;
+          }
+          for (final e in list) {
+            if ((e.x - px).abs() + (e.y - py).abs() <= radius &&
+                (except == null || !except.contains(_cell(e.x, e.y)))) {
+              return true;
+            }
           }
         }
       }
@@ -1485,13 +1805,15 @@ class _IndexGrid {
         final farY = py - top > bottom - py ? py - top : bottom - py;
         if (farX + farY <= radius) {
           // The whole cell lies within reach.
-          for (final i in list) {
-            f(i);
+          for (var k = 0; k < list.length; k++) {
+            f(list[k]);
           }
           continue;
         }
-        for (final i in list) {
-          final e = _units[i].position;
+        final units = _units;
+        for (var k = 0; k < list.length; k++) {
+          final i = list[k];
+          final e = units[i].position;
           if ((e.x - px).abs() + (e.y - py).abs() <= radius) f(i);
         }
       }
@@ -1503,9 +1825,35 @@ class _IndexGrid {
 // value checks its type, and for a generic type like a map that check cost
 // far more than the class check.
 
-final class _Owners {
-  final List<String> list;
-  _Owners(this.list);
+/// The list a part was last filtered from, with the part (see
+/// [AiView._partAfter]) and, once asked, the place in the part of each
+/// entry of the list (-1 when it is not in the part). The places stay the
+/// same for a part carried over: it only replaces entries in their places.
+final class _LastPart {
+  final List<Object?> items;
+  final List<Object?> part;
+  Int32List? placeOf;
+  _LastPart(this.items, this.part, this.placeOf);
+
+  int placeIn(int i) {
+    var places = placeOf;
+    if (places == null) {
+      // The part holds the entries that pass, in list order: walked along.
+      places = Int32List(items.length);
+      var j = 0;
+      for (var k = 0; k < items.length; k++) {
+        if (j < part.length && identical(items[k], part[j])) {
+          places[k] = j++;
+        } else {
+          places[k] = -1;
+        }
+      }
+      if (j != part.length) return -1;
+      placeOf = places;
+    }
+    final at = places[i];
+    return at >= 0 && identical(part[at], items[i]) ? at : -1;
+  }
 }
 
 final class _Parts {

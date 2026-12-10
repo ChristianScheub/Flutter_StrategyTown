@@ -11,7 +11,9 @@ import '../../services/score_service.dart';
 class CombatSystem {
   /// Resolves one attack of [attacker] on [defender] and returns the new state.
   /// [attacker] may be a virtual unit (e.g. a tower) that is not in the state.
-  static GameState performAttack(GameState state, Unit attacker, Unit defender) {
+  /// With [spentId], the units of that id end the attack without actions
+  /// left (as a copy of the result with them spent would), in the same copy.
+  static GameState performAttack(GameState state, Unit attacker, Unit defender, {String? spentId}) {
     if (!_canAttack(state, attacker, defender)) return state;
 
     final isTower = attacker.type == UnitType.virtualTower;
@@ -22,12 +24,12 @@ class CombatSystem {
     final defence = 1 + ResearchRules.defenceBonus(state, defender.ownerID, defender.type);
     final kind = attacker.spec.strongAgainst[defender.spec.domain] ?? 1.0;
     final damage = (raw * attack * kind / defence).round().clamp(1, 999);
-    return damageUnit(state, defender, damage, attacker.ownerID, isTower: isTower);
+    return damageUnit(state, defender, damage, attacker.ownerID, isTower: isTower, spentId: spentId);
   }
 
   /// [defender] takes [damage]; it is removed (and [killedBy] scores) at 0.
   static GameState damageUnit(GameState state, Unit defender, int damage, String killedBy,
-      {bool isTower = true}) {
+      {bool isTower = true, String? spentId}) {
     final remaining = defender.currentHealth - damage;
     final canTakeDamage = defender.combatCapability != null || defender is CivilianUnit;
 
@@ -44,11 +46,12 @@ class CombatSystem {
           units[i] = from[i + 1];
         }
         GameState.noteRemoved(units, from, at);
+        if (spentId != null) _spend(units, spentId);
         return scored.copyWith(units: units);
       }
-      return scored.copyWith(
-        units: scored.units.where((u) => u.id != defender.id).toList(),
-      );
+      final units = scored.units.where((u) => u.id != defender.id).toList();
+      if (spentId != null) _spend(units, spentId);
+      return scored.copyWith(units: units);
     }
 
     final Unit hurt = defender.combatCapability != null
@@ -61,8 +64,23 @@ class CombatSystem {
     for (final i in replaced) {
       units[i] = hurt;
     }
-    ListChanges.replaced(units, state.units, replaced);
+    if (spentId == null) {
+      ListChanges.replaced(units, state.units, replaced);
+    } else {
+      final spent = GameState.placesOf(state.units, spentId);
+      for (final i in spent) {
+        units[i] = units[i].copyWith(actionsLeft: 0);
+      }
+      ListChanges.replaced(units, state.units, ({...replaced, ...spent}.toList()..sort()));
+    }
     return state.copyWith(units: units);
+  }
+
+  /// The units of [id] in [units] (a new list) without actions left.
+  static void _spend(List<Unit> units, String id) {
+    for (final i in GameState.placesOf(units, id)) {
+      units[i] = units[i].copyWith(actionsLeft: 0);
+    }
   }
 
   /// Whether the table lets [attacker] hit [defender]: aircraft can only be

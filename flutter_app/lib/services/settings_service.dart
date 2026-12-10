@@ -36,4 +36,17 @@ class SettingsService {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_gameSetupKey, jsonEncode(setup.toJson()));
   }
+
+  static const _map3dKey = 'setting_3d_map';
+
+  /// Whether the map is drawn in 3D (off unless the player switched it on).
+  static Future<bool> loadMap3d() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getBool(_map3dKey) ?? false;
+  }
+
+  static Future<void> saveMap3d(bool on) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_map3dKey, on);
+  }
 }
