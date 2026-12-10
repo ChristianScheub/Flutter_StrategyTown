@@ -238,7 +238,8 @@ class ModelPainter {
           _fill(canvas, [base.translate(-2, 0), base.translate(2, 0), base.translate(2, -2), base.translate(-2, -2)],
               const Color(0xFF5E605C));
         }
-        _fill(canvas, [o.p(-0.21, 0.201, 24), o.p(0.21, 0.201, 24), o.p(0.21, 0.201, 21), o.p(-0.21, 0.201, 21)], owner);
+        _fill(
+            canvas, [o.p(-0.21, 0.201, 24), o.p(0.21, 0.201, 24), o.p(0.21, 0.201, 21), o.p(-0.21, 0.201, 21)], owner);
         top = 40;
       case BuildingType.library:
         _groundShadow(canvas, o, 0.26, 0.2, 16);
@@ -315,7 +316,9 @@ class ModelPainter {
         for (var i = 0; i < 3; i++) {
           final x = -0.3 + i * 0.3;
           _door(canvas, o, 0.13, x - 0.04, x + 0.04, 0, 6, const Color(0xFF6FB4D2));
-          _fill(canvas, [o.p(x - 0.04, 0.14, 0), o.p(x + 0.04, 0.14, 0), o.p(x + 0.06, 0.32, 0), o.p(x - 0.06, 0.32, 0)],
+          _fill(
+              canvas,
+              [o.p(x - 0.04, 0.14, 0), o.p(x + 0.04, 0.14, 0), o.p(x + 0.06, 0.32, 0), o.p(x - 0.06, 0.32, 0)],
               const Color(0xAAE8F6FB));
         }
         _fill(canvas, [o.p(-0.1, 0.131, 11), o.p(0.1, 0.131, 11), o.p(0.1, 0.131, 8), o.p(-0.1, 0.131, 8)], owner);
@@ -328,10 +331,12 @@ class ModelPainter {
         top = 16;
       case BuildingType.airfield:
         // runway along x and a hangar
-        _fill(canvas, [o.p(-0.48, -0.12), o.p(0.48, -0.12), o.p(0.48, 0.12), o.p(-0.48, 0.12)], const Color(0xFF55585A));
+        _fill(
+            canvas, [o.p(-0.48, -0.12), o.p(0.48, -0.12), o.p(0.48, 0.12), o.p(-0.48, 0.12)], const Color(0xFF55585A));
         for (var i = 0; i < 4; i++) {
           final x = -0.4 + i * 0.22;
-          _fill(canvas, [o.p(x, -0.015), o.p(x + 0.1, -0.015), o.p(x + 0.1, 0.015), o.p(x, 0.015)], const Color(0xFFEDEDED));
+          _fill(canvas, [o.p(x, -0.015), o.p(x + 0.1, -0.015), o.p(x + 0.1, 0.015), o.p(x, 0.015)],
+              const Color(0xFFEDEDED));
         }
         final h = _Iso(o.p(-0.2, -0.33), o.s);
         _box(canvas, h, 0.16, 0.12, 9, const Color(0xFF9DA4A8));
@@ -528,7 +533,14 @@ class ModelPainter {
     _box(canvas, _Iso(o.p(a - w, 0), o.s), w, a, wh, _stone);
     _box(canvas, _Iso(o.p(0, a - w), o.s), a, w, wh, _stone);
     _door(canvas, _Iso(o.p(0, a - w), o.s), w, -0.07, 0.07, 0, 8);
-    _fill(canvas, [o.p(-0.25, a + 0.001, wh - 1), o.p(-0.12, a + 0.001, wh - 1), o.p(-0.12, a + 0.001, wh - 7), o.p(-0.25, a + 0.001, wh - 7)],
+    _fill(
+        canvas,
+        [
+          o.p(-0.25, a + 0.001, wh - 1),
+          o.p(-0.12, a + 0.001, wh - 1),
+          o.p(-0.12, a + 0.001, wh - 7),
+          o.p(-0.25, a + 0.001, wh - 7)
+        ],
         owner);
     _tower(canvas, _Iso(o.p(a * 0.92, a * 0.92), o.s), wh + 6);
     return 34;
@@ -693,13 +705,14 @@ class ModelPainter {
     _stroke(canvas, g.translate(-1.5 * s, 0), g.translate(-1.1 * s, -7 * s), _dark, 1.6 * s);
     _stroke(canvas, g.translate(1.5 * s, 0), g.translate(1.1 * s, -7 * s), _dark, 1.6 * s);
     // body: lit left half, shaded right half
-    final body = RRect.fromRectAndRadius(Rect.fromLTRB(g.dx - 3.4 * s, g.dy - 15 * s, g.dx + 3.4 * s, g.dy - 6.5 * s),
-        Radius.circular(2 * s));
+    final body = RRect.fromRectAndRadius(
+        Rect.fromLTRB(g.dx - 3.4 * s, g.dy - 15 * s, g.dx + 3.4 * s, g.dy - 6.5 * s), Radius.circular(2 * s));
     _p.color = _shade(owner, 0.75);
     canvas.drawRRect(body, _p);
     _p.color = owner;
     canvas.drawRRect(
-        RRect.fromRectAndRadius(Rect.fromLTRB(g.dx - 3.4 * s, g.dy - 15 * s, g.dx, g.dy - 6.5 * s), Radius.circular(2 * s)),
+        RRect.fromRectAndRadius(
+            Rect.fromLTRB(g.dx - 3.4 * s, g.dy - 15 * s, g.dx, g.dy - 6.5 * s), Radius.circular(2 * s)),
         _p);
     // belt
     _stroke(canvas, g.translate(-3.2 * s, -8.5 * s), g.translate(3.2 * s, -8.5 * s), const Color(0xFF3B2A1A), 0.9 * s);
@@ -738,7 +751,9 @@ class ModelPainter {
         break;
       case _Weapon.spear:
         _stroke(canvas, hand.translate(0, 6 * s), hand.translate(0.6 * s, -12 * s), _wood, 0.8 * s);
-        _fill(canvas, [hand.translate(-0.6 * s, -12 * s), hand.translate(1.8 * s, -12 * s), hand.translate(0.6 * s, -15 * s)],
+        _fill(
+            canvas,
+            [hand.translate(-0.6 * s, -12 * s), hand.translate(1.8 * s, -12 * s), hand.translate(0.6 * s, -15 * s)],
             _steel);
       case _Weapon.pitchfork:
         _stroke(canvas, hand.translate(0, 5 * s), hand.translate(0, -10 * s), _wood, 0.8 * s);
@@ -747,7 +762,14 @@ class ModelPainter {
         }
       case _Weapon.axe:
         _stroke(canvas, hand.translate(0, 3 * s), hand.translate(1 * s, -8 * s), _wood, 0.9 * s);
-        _fill(canvas, [hand.translate(1 * s, -8 * s), hand.translate(4 * s, -9 * s), hand.translate(4 * s, -5 * s), hand.translate(1 * s, -6 * s)],
+        _fill(
+            canvas,
+            [
+              hand.translate(1 * s, -8 * s),
+              hand.translate(4 * s, -9 * s),
+              hand.translate(4 * s, -5 * s),
+              hand.translate(1 * s, -6 * s)
+            ],
             _steel);
       case _Weapon.pick:
         _stroke(canvas, hand.translate(0, 3 * s), hand.translate(0.5 * s, -8 * s), _wood, 0.9 * s);
@@ -761,14 +783,17 @@ class ModelPainter {
         _line
           ..color = const Color(0xFF6B4A2A)
           ..strokeWidth = 0.9 * s;
-        canvas.drawArc(Rect.fromCenter(center: hand.translate(0.5 * s, -2 * s), width: 5 * s, height: 13 * s), -math.pi / 2,
-            math.pi, false, _line);
-        _stroke(canvas, hand.translate(0.5 * s, -8.5 * s), hand.translate(0.5 * s, 4.5 * s), const Color(0xAAFFFFFF), 0.3);
+        canvas.drawArc(Rect.fromCenter(center: hand.translate(0.5 * s, -2 * s), width: 5 * s, height: 13 * s),
+            -math.pi / 2, math.pi, false, _line);
+        _stroke(
+            canvas, hand.translate(0.5 * s, -8.5 * s), hand.translate(0.5 * s, 4.5 * s), const Color(0xAAFFFFFF), 0.3);
       case _Weapon.sword:
         _stroke(canvas, hand, hand.translate(2 * s, -9 * s), const Color(0xFFD9DEE2), 1 * s);
-        _stroke(canvas, hand.translate(-1.4 * s, -1 * s), hand.translate(1.6 * s, 0.4 * s), const Color(0xFF8A6A2A), 0.9 * s);
+        _stroke(canvas, hand.translate(-1.4 * s, -1 * s), hand.translate(1.6 * s, 0.4 * s), const Color(0xFF8A6A2A),
+            0.9 * s);
       case _Weapon.musket:
-        _stroke(canvas, hand.translate(-1 * s, 3 * s), hand.translate(1.5 * s, -12 * s), const Color(0xFF4A3520), 1 * s);
+        _stroke(
+            canvas, hand.translate(-1 * s, 3 * s), hand.translate(1.5 * s, -12 * s), const Color(0xFF4A3520), 1 * s);
         _stroke(canvas, hand.translate(0.8 * s, -8 * s), hand.translate(1.5 * s, -12 * s), _steel, 0.8 * s);
       case _Weapon.plan:
         _p.color = const Color(0xFFDCE8F2);
@@ -824,7 +849,8 @@ class ModelPainter {
     // hull: pointed towards +x
     final bow = o.p(len + 0.08, 0, 3), sternL = o.p(-len, wid, 3), sternR = o.p(-len, -wid, 3);
     final midL = o.p(len * 0.6, wid, 3), midR = o.p(len * 0.6, -wid, 3);
-    _fill(canvas, [o.p(-len, wid, -1), o.p(len * 0.6, wid, -1), o.p(len + 0.08, 0, 1), bow, midL, sternL], _shade(hull, 0.9));
+    _fill(canvas, [o.p(-len, wid, -1), o.p(len * 0.6, wid, -1), o.p(len + 0.08, 0, 1), bow, midL, sternL],
+        _shade(hull, 0.9));
     _fill(canvas, [o.p(len * 0.6, -wid, -1), o.p(len + 0.08, 0, 1), bow, midR], _shade(hull, 0.65));
     _fill(canvas, [sternL, midL, bow, midR, sternR], _shade(hull, 1.25));
     _stroke(canvas, sternL, midL, owner, 1.2);

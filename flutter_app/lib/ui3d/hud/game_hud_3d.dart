@@ -443,7 +443,6 @@ class _ResourceChip extends StatelessWidget {
     this.detail,
   });
 
-
   @override
   Widget build(BuildContext context) {
     final name = type.name[0].toUpperCase() + type.name.substring(1);

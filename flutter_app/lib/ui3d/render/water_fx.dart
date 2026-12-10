@@ -72,7 +72,8 @@ class WaterEffects {
       final inset = 0.1 + 0.07 * breath;
       final bucket = (breath * _buckets).floor().clamp(0, _buckets - 1);
       final c = x + 0.5, d = y + 0.5;
-      Offset at(double wx, double wy) => IsoProjection.toBase(c + (wx - c) * (1 - 2 * inset), d + (wy - d) * (1 - 2 * inset));
+      Offset at(double wx, double wy) =>
+          IsoProjection.toBase(c + (wx - c) * (1 - 2 * inset), d + (wy - d) * (1 - 2 * inset));
       if (shore & 1 != 0) add(surf[bucket], at(x + 0.0, y + 0.0), at(x + 1.0, y + 0.0));
       if (shore & 2 != 0) add(surf[bucket], at(x + 1.0, y + 0.0), at(x + 1.0, y + 1.0));
       if (shore & 4 != 0) add(surf[bucket], at(x + 1.0, y + 1.0), at(x + 0.0, y + 1.0));

@@ -8,6 +8,7 @@ import '../widgets/unified_action_panel.dart';
 import '../widgets/game_map.dart';
 import '../ui3d/hud/game_hud_3d.dart';
 import '../ui3d/hud/hud_style.dart';
+import '../ui3d/hud/tech_tree_3d.dart';
 import '../ui3d/widgets/flat_map_view.dart';
 import '../ui3d/widgets/game_map_3d.dart';
 import '../widgets/resource_panel.dart';
@@ -41,6 +42,15 @@ class _GameScreenState extends ConsumerState<GameScreen> {
 
   /// The view of the 2D map when 3D was switched on: 3D starts there.
   FlatMapView? _map3dStart;
+
+  /// A place below the theme of the 3D interface, so dialogs opened while
+  /// the 3D map is on look like it.
+  BuildContext? _hudContext;
+
+  BuildContext get _dialogContext {
+    final hud = _hudContext;
+    return _map3d && hud != null && hud.mounted ? hud : context;
+  }
 
   /// The 2D map, or the 3D map made from it when switched on. The 3D map
   /// shows the 2D map by itself if it fails.
@@ -111,7 +121,7 @@ class _GameScreenState extends ConsumerState<GameScreen> {
   Future<void> _newGame({bool cancellable = true}) async {
     final saved = await SettingsService.loadGameSetup();
     if (!mounted) return;
-    final setup = await NewGameDialog.show(context, saved, cancellable: cancellable);
+    final setup = await NewGameDialog.show(_dialogContext, saved, cancellable: cancellable);
     if (setup == null || !mounted) return;
     await SettingsService.saveGameSetup(setup);
     ref.read(initGameForGuiServiceProvider).initSinglePlayerGame(setup: setup);
@@ -158,6 +168,10 @@ class _GameScreenState extends ConsumerState<GameScreen> {
 
   // The research tree screen
   void _showResearchDialog() {
+    if (_map3d) {
+      TechTree3D.show(context);
+      return;
+    }
     Navigator.of(context).push(
       MaterialPageRoute(fullscreenDialog: true, builder: (_) => const ResearchScreen()),
     );
@@ -171,7 +185,7 @@ class _GameScreenState extends ConsumerState<GameScreen> {
     final text = recorder.toText();
     final kb = (text.length / 1024).round();
     showDialog(
-      context: context,
+      context: _dialogContext,
       builder: (dialogContext) => AlertDialog(
         title: const Text('Recording'),
         content: Text(
@@ -212,7 +226,7 @@ class _GameScreenState extends ConsumerState<GameScreen> {
     final controller = ref.read(gameControllerProvider);
     final current = controller.aiDifficulty;
     showDialog(
-      context: context,
+      context: _dialogContext,
       builder: (dialogContext) => SimpleDialog(
         title: const Text('AI Difficulty (all opponents)'),
         children: [
@@ -259,7 +273,7 @@ class _GameScreenState extends ConsumerState<GameScreen> {
   // Show the save dialog
   void _showSaveDialog() {
     showDialog(
-      context: context,
+      context: _dialogContext,
       builder: (context) => const SaveLoadDialog(isSaving: true),
     );
   }
@@ -267,7 +281,7 @@ class _GameScreenState extends ConsumerState<GameScreen> {
   // Show the load dialog
   void _showLoadDialog() {
     showDialog(
-      context: context,
+      context: _dialogContext,
       builder: (context) => const SaveLoadDialog(isSaving: false),
     );
   }
@@ -275,7 +289,7 @@ class _GameScreenState extends ConsumerState<GameScreen> {
   // Show multiplayer setup dialog
   void _showMultiplayerSetupDialog() {
     showDialog(
-      context: context,
+      context: _dialogContext,
       builder: (context) => _MultiplayerSetupDialog(),
     );
   }
@@ -283,7 +297,7 @@ class _GameScreenState extends ConsumerState<GameScreen> {
   // Show player management dialog
   void _showPlayerManagementDialog() {
     showDialog(
-      context: context,
+      context: _dialogContext,
       builder: (context) => _PlayerManagementDialog(),
     );
   }
@@ -313,7 +327,7 @@ class _GameScreenState extends ConsumerState<GameScreen> {
             ? '$winnerNames ${winners.length > 1 ? 'have' : 'has'} taken over. You have no city and no settler left.'
             : 'No human player is left in the game.');
     showDialog(
-      context: context,
+      context: _dialogContext,
       barrierDismissible: false,
       builder: (dialogContext) => AlertDialog(
         title: Text(title),
@@ -353,20 +367,23 @@ class _GameScreenState extends ConsumerState<GameScreen> {
       data: HudStyle.theme(Theme.of(context)),
       child: Scaffold(
         backgroundColor: const Color(0xFF0B1016),
-        body: GameHud3D(
-          gameState: gameState,
-          selection: selection,
-          map: _withMapMode(_gameMap(gameState, selection)),
-          menu: _gameMenu(),
-          actions: _actionPanel(gameState, selection),
-          onEndTurn: () => _endTurn(gameState),
-          onJumpToFirstCity: controller.jumpToFirstCity,
-          onJumpToEnemyHQ: enemyCity ? controller.jumpToEnemyHeadquarters : null,
-          onJumpToSettler: controller.jumpToFirstSettler,
-          onResearch: _showResearchDialog,
-          onSwitchPlayer: _switchToNextPlayer,
-          onClearSelection: controller.clearSelection,
-        ),
+        body: Builder(builder: (hudContext) {
+          _hudContext = hudContext;
+          return GameHud3D(
+            gameState: gameState,
+            selection: selection,
+            map: _withMapMode(_gameMap(gameState, selection)),
+            menu: _gameMenu(),
+            actions: _actionPanel(gameState, selection),
+            onEndTurn: () => _endTurn(gameState),
+            onJumpToFirstCity: controller.jumpToFirstCity,
+            onJumpToEnemyHQ: enemyCity ? controller.jumpToEnemyHeadquarters : null,
+            onJumpToSettler: controller.jumpToFirstSettler,
+            onResearch: _showResearchDialog,
+            onSwitchPlayer: _switchToNextPlayer,
+            onClearSelection: controller.clearSelection,
+          );
+        }),
       ),
     );
   }

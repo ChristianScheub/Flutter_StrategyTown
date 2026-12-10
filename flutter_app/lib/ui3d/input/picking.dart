@@ -45,10 +45,7 @@ class TilePicker {
     final e = IsoProjection.toBase(x + 1, y, s.east);
     final so = IsoProjection.toBase(x + 1, y + 1, s.south);
     final w = IsoProjection.toBase(x, y + 1, s.west);
-    return _inTriangle(p, n, e, c) ||
-        _inTriangle(p, e, so, c) ||
-        _inTriangle(p, so, w, c) ||
-        _inTriangle(p, w, n, c);
+    return _inTriangle(p, n, e, c) || _inTriangle(p, e, so, c) || _inTriangle(p, so, w, c) || _inTriangle(p, w, n, c);
   }
 
   static bool _inTriangle(Offset p, Offset a, Offset b, Offset c) {

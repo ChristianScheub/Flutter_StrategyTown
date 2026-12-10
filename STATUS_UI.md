@@ -55,7 +55,8 @@ field, chunks, renderer, painters), `ui3d/input/` (picking, tap rules),
 | 3 | Buildings and units as models | `ui-3d-m3` | done, PR #39 |
 | 4 | Fog, mines, move range, light, water animation, polish | `ui-3d-m4` | done, PR #40 |
 | 5 | Switch in the options menu (tiny diff) | `ui-3d-m5` | done, PR #41 |
-| 6 | Game interface for 3D (HUD), only while 3D is on | `ui-3d-m6` | done, PR open |
+| 6 | Game interface for 3D (HUD), only while 3D is on | `ui-3d-m6` | done, PR #42 |
+| 7 | Research tree and dialogs in the 3D style | `ui-3d-m7` | done, PR open |
 
 The pull requests are stacked: each milestone branch starts from the previous
 one, so a later PR also lists the earlier commits until those are merged.
@@ -140,6 +141,13 @@ animation clock repainted the whole map all the time, so the clock ticks at
   `game_screen.dart` the menu, the map and the action panel moved into their
   own methods (`_gameMenu`, `_gameMap`, `_actionPanel`) so both layouts use the
   same ones; `git diff -w` shows the real change.
+
+- Milestone 7: with the 3D map on, "Research" (menu, top bar, key R) opens
+  `TechTree3D` (`ui3d/hud/tech_tree_3d.dart`), a dark version of the research
+  tree with the same rules and texts as `ResearchScreen` (which stays for
+  2D). Dialogs opened from the game screen while 3D is on (new game, save,
+  load, difficulty, players, game over) get the dark theme through
+  `_dialogContext`, a context below the theme of the 3D interface.
 
 ## Questions for the coordinator
 

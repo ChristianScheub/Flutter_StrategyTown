@@ -106,8 +106,9 @@ class _Game3DScreenState extends ConsumerState<Game3DScreen> {
                     selectedUnitId: selection.selectedUnitId,
                     selectedBuildingId: selection.selectedBuildingId,
                     selectedTilePosition: selection.selectedTilePosition,
-                    validMovePositions:
-                        selection.selectedUnit != null ? MovementRules.validMoves(gameState, selection.selectedUnit!) : [],
+                    validMovePositions: selection.selectedUnit != null
+                        ? MovementRules.validMoves(gameState, selection.selectedUnit!)
+                        : [],
                     mines: gameState.visibleMines(me).keys.map(GameState.mineKeyPosition).toList(),
                     onTileTap: (p) => ref.read(gameControllerProvider).selectTile(p),
                     onUnitTap: (id) => ref.read(gameControllerProvider).selectUnit(id),
@@ -125,10 +126,10 @@ class _Game3DScreenState extends ConsumerState<Game3DScreen> {
                         if (!gameState.isGameOver) ref.read(gameControllerProvider).endTurn();
                       },
                       onJumpToFirstCity: () => ref.read(gameControllerProvider).jumpToFirstCity(),
-                      onJumpToEnemyHQ: gameState.buildings
-                              .any((b) => b.type == BuildingType.cityCenter && b.ownerID != me)
-                          ? () => ref.read(gameControllerProvider).jumpToEnemyHeadquarters()
-                          : null,
+                      onJumpToEnemyHQ:
+                          gameState.buildings.any((b) => b.type == BuildingType.cityCenter && b.ownerID != me)
+                              ? () => ref.read(gameControllerProvider).jumpToEnemyHeadquarters()
+                              : null,
                     ),
                   ),
                 ],

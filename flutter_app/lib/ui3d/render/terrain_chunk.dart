@@ -129,8 +129,7 @@ class _ChunkData {
     return sum / 4;
   }
 
-  double cornerSeen(int cx, int cy) =>
-      (seen(cx - 1, cy - 1) + seen(cx, cy - 1) + seen(cx - 1, cy) + seen(cx, cy)) / 4;
+  double cornerSeen(int cx, int cy) => (seen(cx - 1, cy - 1) + seen(cx, cy - 1) + seen(cx - 1, cy) + seen(cx, cy)) / 4;
 
   /// Fraction of water around a water tile: 1 is open sea.
   double depth(int x, int y) {
@@ -164,7 +163,8 @@ class _ChunkData {
   int waterColor(int x, int y) {
     final d = depth(x, y);
     final t = ((d - 0.45) / 0.55).clamp(0.0, 1.0);
-    return ColorMath.mix(ColorMath.argb(Ui3dTheme.waterShallow), ColorMath.argb(Ui3dTheme.waterDeep), t * t * (3 - 2 * t));
+    return ColorMath.mix(
+        ColorMath.argb(Ui3dTheme.waterShallow), ColorMath.argb(Ui3dTheme.waterDeep), t * t * (3 - 2 * t));
   }
 
   /// Colour of a corner as land triangles use it.
@@ -258,7 +258,8 @@ class _ChunkPainter {
     final hs = d.cornerHeight(x + 1, y + 1), hw = d.cornerHeight(x, y + 1);
     // The centre's fog is the mean of its corners (each the mean of four
     // tiles), so the stepped edge of the explored area becomes a soft line.
-    final seenC = (d.cornerSeen(x, y) + d.cornerSeen(x + 1, y) + d.cornerSeen(x + 1, y + 1) + d.cornerSeen(x, y + 1)) / 4;
+    final seenC =
+        (d.cornerSeen(x, y) + d.cornerSeen(x + 1, y) + d.cornerSeen(x + 1, y + 1) + d.cornerSeen(x, y + 1)) / 4;
     int fogged(int c, double s) => d.fog ? ColorMath.fog(c, s) : c;
     final cc = fogged(water ? d.waterColor(x, y) : d.landColor(x, y), seenC);
     int corner(int cx, int cy) => fogged(water ? d.waterCorner(cx, cy) : d.landCorner(cx, cy), d.cornerSeen(cx, cy));
@@ -350,7 +351,12 @@ class _ChunkPainter {
     final count = 3 + r.nextInt(3);
     final trees = <(double, double, double, bool)>[];
     for (var i = 0; i < count; i++) {
-      trees.add((0.15 + r.nextDouble() * 0.7, 0.15 + r.nextDouble() * 0.7, 0.8 + r.nextDouble() * 0.45, r.nextDouble() < 0.6));
+      trees.add((
+        0.15 + r.nextDouble() * 0.7,
+        0.15 + r.nextDouble() * 0.7,
+        0.8 + r.nextDouble() * 0.45,
+        r.nextDouble() < 0.6
+      ));
     }
     trees.sort((a, b) => (a.$1 + a.$2).compareTo(b.$1 + b.$2));
     for (final (u, v, s, pine) in trees) {

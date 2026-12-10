@@ -31,8 +31,7 @@ class IsoProjection {
   }
 
   /// The world point at height [z] that is drawn at the base point.
-  static (double, double) toWorldAt(Offset base, double z) =>
-      toWorld(Offset(base.dx, base.dy + z * heightPx));
+  static (double, double) toWorldAt(Offset base, double z) => toWorld(Offset(base.dx, base.dy + z * heightPx));
 
   /// Screen offset of a world vector (no translation), in base pixels.
   static Offset vector(double dx, double dy) => Offset((dx - dy) * halfW, (dx + dy) * halfH);
