@@ -967,4 +967,11 @@ void main() {
     final next = hit(AiDifficulty.mediumEnhanced);
     expect(next.$2, greaterThan(0));
   });
+
+  test('the next logic wants more than sixteen cities in a long game', () {
+    final s = world(turn: 450);
+    expect(planOf(s, AiDifficulty.mediumEnhanced).citiesTarget, lessThanOrEqualTo(16));
+    expect(planOf(s, AiDifficulty.mediumNext).citiesTarget, greaterThan(16));
+    expect(without('expandMax', () => planOf(s, AiDifficulty.mediumNext)).citiesTarget, lessThanOrEqualTo(16));
+  });
 }
