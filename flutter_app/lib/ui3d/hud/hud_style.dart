@@ -1,0 +1,145 @@
+// ignore: deprecated_member_use
+import 'package:flutter/material.dart';
+
+/// Colours and shapes of the game interface around the 3D map: dark, slightly
+/// see-through panels with a thin warm rim, so the map stays visible.
+abstract final class HudStyle {
+  static const Color panel = Color(0xD9131A24);
+  static const Color panelSolid = Color(0xF2131A24);
+  static const Color rim = Color(0x59E3C27E);
+  static const Color gold = Color(0xFFE3C27E);
+  static const Color text = Color(0xFFEFE8DA);
+  static const Color muted = Color(0xFFA7AFB9);
+  static const Color good = Color(0xFF8FD48A);
+  static const Color bad = Color(0xFFFF8A7A);
+  static const Color own = Color(0xFF5B9BE6);
+  static const double radius = 12;
+
+  /// The smallest size of anything one taps (touch friendly).
+  static const double touch = 44;
+
+  static BoxDecoration box({double radius = HudStyle.radius, Color color = panel}) => BoxDecoration(
+        color: color,
+        borderRadius: BorderRadius.circular(radius),
+        border: Border.all(color: rim),
+        boxShadow: const [BoxShadow(color: Color(0x66000000), blurRadius: 12, offset: Offset(0, 3))],
+      );
+
+  /// The theme for everything shown on top of the 3D map (panels, menus,
+  /// dialogs opened from there).
+  static ThemeData theme(ThemeData base) {
+    final scheme = ColorScheme.fromSeed(
+      seedColor: gold,
+      brightness: Brightness.dark,
+    ).copyWith(
+      primary: gold,
+      onPrimary: const Color(0xFF241A08),
+      secondary: own,
+      surface: panel,
+      onSurface: text,
+      surfaceContainerHighest: const Color(0xFF263040),
+    );
+    return ThemeData(
+      colorScheme: scheme,
+      brightness: Brightness.dark,
+      useMaterial3: base.useMaterial3,
+      visualDensity: base.visualDensity,
+      textTheme: base.textTheme.apply(bodyColor: text, displayColor: text),
+      iconTheme: const IconThemeData(color: text),
+      cardTheme: const CardThemeData(color: Color(0x33FFFFFF), elevation: 0),
+      dividerColor: rim,
+      tooltipTheme: TooltipThemeData(
+        decoration: box(radius: 6, color: panelSolid),
+        textStyle: const TextStyle(color: text, fontSize: 12),
+        waitDuration: const Duration(milliseconds: 400),
+      ),
+      popupMenuTheme: PopupMenuThemeData(
+        color: panelSolid,
+        textStyle: const TextStyle(color: text),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(radius), side: const BorderSide(color: rim)),
+      ),
+      dialogTheme: DialogThemeData(
+        backgroundColor: panelSolid,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(radius), side: const BorderSide(color: rim)),
+      ),
+      elevatedButtonTheme: ElevatedButtonThemeData(
+        style: ElevatedButton.styleFrom(
+          backgroundColor: const Color(0xFF2A3546),
+          foregroundColor: text,
+          disabledBackgroundColor: const Color(0x22FFFFFF),
+          side: const BorderSide(color: rim),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+        ),
+      ),
+      snackBarTheme: SnackBarThemeData(
+        backgroundColor: panelSolid,
+        contentTextStyle: const TextStyle(color: text),
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(radius), side: const BorderSide(color: rim)),
+      ),
+    );
+  }
+}
+
+/// A dark, see-through panel of the HUD.
+class HudPanel extends StatelessWidget {
+  final Widget child;
+  final EdgeInsetsGeometry padding;
+  final double radius;
+
+  const HudPanel(
+      {super.key, required this.child, this.padding = const EdgeInsets.all(10), this.radius = HudStyle.radius});
+
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: padding,
+        decoration: HudStyle.box(radius: radius),
+        child: child,
+      );
+}
+
+/// A round button of the HUD with a tooltip (mouse) and a large enough area
+/// to hit with a finger.
+class HudButton extends StatelessWidget {
+  final IconData icon;
+  final String tooltip;
+  final VoidCallback? onPressed;
+  final double size;
+  final Color? color;
+
+  const HudButton({
+    super.key,
+    required this.icon,
+    required this.tooltip,
+    required this.onPressed,
+    this.size = HudStyle.touch,
+    this.color,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final enabled = onPressed != null;
+    return Tooltip(
+      message: tooltip,
+      child: Material(
+        color: Colors.transparent,
+        shape: const CircleBorder(),
+        child: InkWell(
+          customBorder: const CircleBorder(),
+          onTap: onPressed,
+          child: Ink(
+            width: size,
+            height: size,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: HudStyle.panel,
+              border: Border.all(color: enabled ? HudStyle.rim : const Color(0x22FFFFFF)),
+              boxShadow: const [BoxShadow(color: Color(0x55000000), blurRadius: 8, offset: Offset(0, 2))],
+            ),
+            child: Icon(icon, size: size * 0.48, color: enabled ? (color ?? HudStyle.text) : HudStyle.muted),
+          ),
+        ),
+      ),
+    );
+  }
+}

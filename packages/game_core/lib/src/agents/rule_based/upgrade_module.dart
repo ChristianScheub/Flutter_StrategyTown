@@ -56,6 +56,7 @@ class UpgradeModule {
 
   void run() {
     _economy();
+    if (plan.advanced && AiExperiment.on('holdCities')) _catchUp();
     if (plan.advanced && AiExperiment.on('richTowers')) _richTowers();
     _defence();
     _repairWalls();
@@ -152,6 +153,36 @@ class UpgradeModule {
       }
     }
   }
+
+  /// Improved logic: a new tower (one in a captured city, or just built) is raised
+  /// at once to [catchUpGap] below the middle level of my towers; level by
+  /// level it would stand weak for many rounds. Each upgrade costs at most
+  /// [catchUpShare] of the stores.
+  void _catchUp() {
+    var v = AiView(s.state, s.playerId);
+    final towers = v.myBuildings.where((b) => b.type == BuildingType.defensiveTower).toList();
+    if (towers.length < 3) return;
+    final levels = towers.map((t) => t.level).toList()..sort();
+    final wanted = levels[levels.length ~/ 2] - catchUpGap;
+    final low = towers.where((t) => t.level < wanted).toList()..sort((a, b) => a.level.compareTo(b.level));
+    var raised = 0;
+    for (final t in low) {
+      if (raised >= catchUpPerTurn) break;
+      raised++;
+      for (var guard = 0; guard < 300; guard++) {
+        final current = s.state.buildings.where((x) => x.id == t.id).firstOrNull;
+        if (current == null || current.level >= wanted) break;
+        final cost = ResearchRules.upgradeCost(s.state, s.playerId, current);
+        if (!cost.entries.every((e) => e.value <= catchUpShare * v.amount(e.key))) break;
+        if (!s.upgrade(current.id)) break;
+        v = AiView(s.state, s.playerId);
+      }
+    }
+  }
+
+  static const int catchUpGap = 3;
+  static const int catchUpPerTurn = 3;
+  static const double catchUpShare = 0.05;
 
   /// The share of each store a tower upgrade may cost to count as surplus.
   static const double richShare = 0.01;

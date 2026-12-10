@@ -125,15 +125,20 @@ class TrainingModule {
     };
   }
 
+  /// Improved logic: a war needs more architects for the siege towers.
+  bool get _siegeCrew => plan.advanced && AiExperiment.on('siegeCrew') && plan.targetOwner != null;
+
+  int _architectsWanted(AiView v) =>
+      (_siegeCrew ? _crewExtra : 0) + _architectsBase(v);
+
+  /// Two more for a siege crew, three for the bigger one, four for the
+  /// biggest (next logic).
+  int get _crewExtra => !AiExperiment.on('siegeMore') ? 2 : !(plan.next && AiExperiment.on('siegeMax')) ? 3 : 4;
+
   /// One architect; a player that plays strategically (Medium) keeps one more
   /// for every three cities (at most three), to build towers beside the research.
   /// The improved logic has more to build (towers and walls by the library,
   /// more universities): two more, at most five.
-  /// Next logic: a war needs two more architects for the siege towers.
-  bool get _siegeCrew => plan.next && AiExperiment.on('siegeCrew') && plan.targetOwner != null;
-
-  int _architectsWanted(AiView v) => (_siegeCrew ? 2 : 0) + _architectsBase(v);
-
   int _architectsBase(AiView v) => !plan.doctrines
       ? 1
       : plan.advanced && AiExperiment.on('architects')

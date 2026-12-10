@@ -18,6 +18,8 @@ import 'rule_based_agent.dart';
 import 'ai_plan.dart';
 import 'ai_view.dart';
 import 'map_scan.dart';
+import 'military_module.dart';
+import 'ai_profile.dart';
 
 /// The AI's air force: trains fighters and bombers at its airfields and flies
 /// them. Aircraft only operate within fuel range of an airfield: they strike
@@ -59,7 +61,18 @@ class AirModule {
   // ---- training ---------------------------------------------------------------
 
   /// How many aircraft the AI wants: a few per four soldiers, at least two.
-  int _wantedCount(AiView v) => ((v.army.length ~/ 4 + 1) * mem.knobs.airFactor).round().clamp(1, 12);
+  int _wantedCount(AiView v) =>
+      ((v.army.length ~/ 4 + 1) * mem.knobs.airFactor).round().clamp(1, _rich(v) ? richAirCap : 12);
+
+  /// Improved logic ('airPower'): towers do not shoot at aircraft, so once the
+  /// stores are full more of them fly, fighters first (they hit harder and
+  /// guard the sky), and bombers leave towers alone that they cannot hurt.
+  bool get _airPower => plan.advanced && AiExperiment.on('airPower');
+
+  bool _rich(AiView v) => _airPower && v.amount(ResourceType.food) >= richFood;
+
+  static const int richFood = 1000000;
+  static const int richAirCap = 30;
 
   void _train(AiView v) {
     final fields = v.myBuildings.where((b) => b.type == BuildingType.airfield).toList();
@@ -74,7 +87,7 @@ class AirModule {
       // Against enemy aircraft the first fighters come first; otherwise bombers
       // (the ones that break towers) keep pace with the fighters that guard them.
       if (v.enemyAirSeen && fighters < 2) UnitType.fighter,
-      if (needsBombers && bombers <= fighters) UnitType.bomber,
+      if (needsBombers && (_rich(v) ? 2 * bombers < fighters : bombers <= fighters)) UnitType.bomber,
       if (v.visibleEnemyShips.isNotEmpty && v.unitCount(UnitType.patrolBomber) < 2) UnitType.patrolBomber,
       UnitType.fighter,
       UnitType.bomber,
@@ -222,6 +235,10 @@ class AirModule {
     if (unit.isSiege) {
       for (final b in v.enemyBuildings) {
         if (b.position.manhattanDistance(unit.position) > reach + 1) continue;
+        if (_airPower && b.level >= MilitaryModule.siegeUselessLevel &&
+            (b.type == BuildingType.defensiveTower || b.type == BuildingType.fortress)) {
+          continue;
+        }
         final stand = standFor(b.position);
         if (stand == null) continue;
         var score = switch (b.type) {
