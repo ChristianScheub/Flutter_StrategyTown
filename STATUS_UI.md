@@ -67,7 +67,7 @@ field, chunks, renderer, painters), `ui3d/input/` (picking, tap rules),
 | 15 | Phone panel at full width with the turn buttons above it, readable header, calm fog, meadows, faint tile grid, round shadows | `ui-3d-m15` | merged (#54) |
 | 16 | Build preview on the map, drawn models in combat and pick list, fewer chunk images while zooming out | `ui-3d-m16` | merged (#55) |
 | 17 | Units hop as they walk with dust where they set off and land, mountain peaks with snow, dark band behind the resource row | `ui-3d-m17` | done, PR #56 |
-| 18 | Fixes: attack targets marked again, used up quarries and fields keep their look; a paved square under cities | `ui-3d-m18` | done, PR open |
+| 18 | Fixes: attack targets marked again, used up quarries and fields keep their look; a paved square under cities | `ui-3d-m18` | done, PR #60 |
 
 The pull requests are stacked: each milestone branch starts from the previous
 one, so a later PR also lists the earlier commits until those are merged.
