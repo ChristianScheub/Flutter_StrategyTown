@@ -1,6 +1,6 @@
 import 'dart:math' as math;
 
-import 'package:flutter/foundation.dart' show defaultTargetPlatform;
+import 'package:flutter/foundation.dart' show ValueListenable, defaultTargetPlatform;
 import 'package:flutter/gestures.dart';
 // The app still builds on Flutter releases before material_ui.
 // ignore: deprecated_member_use
@@ -13,6 +13,7 @@ import '../../widgets/game_map.dart' show GameMap, GameMapController;
 import '../../widgets/mini_map.dart';
 import '../camera/iso_camera.dart';
 import '../hud/hud_style.dart';
+import '../hud/model_icon.dart';
 import '../input/picking.dart';
 import '../input/tap_resolver.dart';
 import '../render/ambient_clock.dart';
@@ -71,6 +72,10 @@ class GameMap3D extends StatefulWidget {
   /// Shows the tile in the middle of the view (bottom left).
   final bool showPosition;
 
+  /// A building shown see-through before it is built (set by the action
+  /// panel while a build button is pressed or hovered).
+  final ValueListenable<PlacementGhost?>? ghost;
+
   const GameMap3D({
     super.key,
     this.controller,
@@ -94,6 +99,7 @@ class GameMap3D extends StatefulWidget {
     this.start,
     this.controlsInsets = EdgeInsets.zero,
     this.showPosition = true,
+    this.ghost,
   });
 
   /// The 3D map with everything [map] was given; [map] itself is the
@@ -103,7 +109,8 @@ class GameMap3D extends StatefulWidget {
           void Function(Object error)? onFallback,
           FlatMapView? start,
           EdgeInsets controlsInsets = EdgeInsets.zero,
-          bool showPosition = true}) =>
+          bool showPosition = true,
+          ValueListenable<PlacementGhost?>? ghost}) =>
       GameMap3D(
         key: key,
         controller: map.controller,
@@ -127,6 +134,7 @@ class GameMap3D extends StatefulWidget {
         start: start,
         controlsInsets: controlsInsets,
         showPosition: showPosition,
+        ghost: ghost,
       );
 
   @override
@@ -464,7 +472,7 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
   void _choose(Position position) {
     final buildings = widget.buildings.where((b) => b.position == position).toList();
     final units = widget.units.where((u) => u.position == position).toList();
-    Widget row(BuildContext context, String emoji, String title, String kind, VoidCallback pick) => InkWell(
+    Widget row(BuildContext context, Widget icon, String title, String kind, VoidCallback pick) => InkWell(
           borderRadius: BorderRadius.circular(10),
           onTap: () {
             Navigator.of(context).pop();
@@ -480,7 +488,7 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
               border: Border.all(color: HudStyle.rim),
             ),
             child: Row(children: [
-              Text(emoji, style: const TextStyle(fontSize: 24)),
+              SizedBox.square(dimension: 40, child: icon),
               const SizedBox(width: 12),
               Expanded(
                 child: Text(title,
@@ -500,8 +508,9 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
             shrinkWrap: true,
             children: [
               for (final b in buildings)
-                row(context, b.emoji, b.displayName, 'Building', () => widget.onBuildingTap(b.id)),
-              for (final u in units) row(context, u.emoji, u.spec.name, 'Unit', () => widget.onUnitTap(u.id)),
+                row(context, ModelIcon.building(b.type), b.displayName, 'Building', () => widget.onBuildingTap(b.id)),
+              for (final u in units)
+                row(context, ModelIcon.unit(u.type), u.spec.name, 'Unit', () => widget.onUnitTap(u.id)),
             ],
           ),
         ),
@@ -644,6 +653,7 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
                       motion: _motion,
                       motionTime: () => _now,
                       repaint: _motionFrame,
+                      ghost: widget.ghost,
                     ),
                   ),
                 ),

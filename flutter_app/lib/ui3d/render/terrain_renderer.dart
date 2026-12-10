@@ -172,9 +172,13 @@ class TerrainRenderer {
       entry.lastUsed = _frame;
 
       if (useImages) {
-        if (entry.imageScale != wantScale && (watch.elapsed < buildBudget || entry.image == null)) {
+        // An image one step (square root of two) sharper than needed is
+        // kept and drawn smaller, so zooming out makes fewer new images; a
+        // blurrier one, or a sharper one (memory), is made again.
+        final fits = entry.image != null && entry.imageScale >= wantScale && entry.imageScale <= wantScale * 1.42;
+        if (!fits && (watch.elapsed < buildBudget || entry.image == null)) {
           _makeImage(entry, bounds, wantScale);
-        } else if (entry.imageScale != wantScale) {
+        } else if (!fits) {
           stats.chunksPending++;
         }
       }

@@ -1,6 +1,6 @@
 import 'dart:math' as math;
 
-import 'package:flutter/foundation.dart' show Listenable;
+import 'package:flutter/foundation.dart' show Listenable, ValueListenable;
 import 'package:flutter/rendering.dart';
 import 'package:game_core/game_core.dart';
 
@@ -30,6 +30,22 @@ class OwnerColors {
 
   Color of(String ownerId, {required bool own}) =>
       own ? Ui3dTheme.ownColor : (_enemy[ownerId] ?? Ui3dTheme.enemyColors.first);
+}
+
+/// A building about to be built, drawn see-through on its tile: green when
+/// the game would take it there, red when not.
+class PlacementGhost {
+  final BuildingType type;
+  final Position at;
+  final bool ok;
+
+  const PlacementGhost(this.type, this.at, {required this.ok});
+
+  @override
+  bool operator ==(Object other) => other is PlacementGhost && other.type == type && other.at == at && other.ok == ok;
+
+  @override
+  int get hashCode => Object.hash(type, at, ok);
 }
 
 /// What the scene layer shows besides the objects themselves.
@@ -73,6 +89,10 @@ class ScenePainter extends CustomPainter {
   final SceneMotion? motion;
   final double Function()? motionTime;
 
+  /// A building shown before it is built (while a build button is pressed
+  /// or hovered).
+  final ValueListenable<PlacementGhost?>? ghost;
+
   ScenePainter({
     required this.camera,
     required this.scene,
@@ -86,8 +106,9 @@ class ScenePainter extends CustomPainter {
     required this.onError,
     this.motion,
     this.motionTime,
+    this.ghost,
     Listenable? repaint,
-  }) : super(repaint: repaint == null ? clock : Listenable.merge([clock, repaint]));
+  }) : super(repaint: Listenable.merge([clock, if (repaint != null) repaint, if (ghost != null) ghost]));
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -130,6 +151,7 @@ class ScenePainter extends CustomPainter {
         if (!o.own && overlay.targets.contains(o.position)) _target(canvas, o, t);
       }
       m?.paintEffects(canvas, now, field, models, (id, own) => colors.of(id, own: own));
+      _ghost(canvas, t);
     } catch (e, s) {
       onError(e, s);
     } finally {
@@ -210,6 +232,26 @@ class ScenePainter extends CustomPainter {
         models.unit(canvas, u, o.ground, o.lift, colors.of(u.ownerID, own: o.own), t);
         if (selected) _arrow(canvas, o.anchor.translate(0, -SceneLayout.unitHeight - 6), t);
     }
+  }
+
+  void _ghost(Canvas canvas, double t) {
+    final g = ghost?.value;
+    if (g == null || !camera.tileMayShow(g.at.x, g.at.y)) return;
+    final color = g.ok ? Ui3dTheme.moveTarget : Ui3dTheme.attack;
+    final path = _outline(g.at, inset: 0.04);
+    canvas.drawPath(path, Paint()..color = color.withValues(alpha: 0.22));
+    canvas.drawPath(
+        path,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2.4
+          ..color = color.withValues(alpha: 0.9));
+    final ground = IsoProjection.toBase(g.at.x + 0.5, g.at.y + 0.5, field.standHeight(g.at.x, g.at.y));
+    final probe = Building.create(g.type, g.at, ownerID: '');
+    final box = Rect.fromLTRB(ground.dx - 60, ground.dy - 100, ground.dx + 60, ground.dy + 24);
+    canvas.saveLayer(box, Paint()..color = Color.fromRGBO(255, 255, 255, g.ok ? 0.65 : 0.45));
+    models.building(canvas, probe, ground, g.ok ? Ui3dTheme.ownColor : Ui3dTheme.attack, t);
+    canvas.restore();
   }
 
   void _ring(Canvas canvas, Offset ground, double r, double t) {
