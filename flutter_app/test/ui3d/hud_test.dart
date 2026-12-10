@@ -92,6 +92,21 @@ void main() {
     expect(find.byKey(const ValueKey('playersPill')), findsOneWidget);
   });
 
+  testWidgets('on a phone an open panel is full width with end turn above it', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(hud(const Selection(unitId: 'u1'), size: const Size(390, 844)));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.byKey(const ValueKey('stackedBottom')), findsOneWidget);
+    final panel = tester.getRect(find.text('ACTIONS'));
+    final endTurn = tester.getRect(find.text('END TURN'));
+    expect(endTurn.bottom, lessThan(panel.top));
+    await tester.tap(find.text('END TURN'));
+    expect(calls, ['end']);
+  });
+
   testWidgets('a new round is announced and the idle units can be stepped through', (tester) async {
     final focused = <String>[];
     GameState at(int turn) => GameState(
