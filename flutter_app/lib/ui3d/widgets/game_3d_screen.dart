@@ -8,9 +8,10 @@ import '../../services/settings_service.dart';
 import '../../widgets/game_map.dart' show GameMapController;
 import '../../widgets/mini_map.dart';
 import '../../widgets/new_game_dialog.dart';
-import '../../widgets/resource_panel.dart';
-import '../../widgets/turn_info_panel.dart';
 import '../../widgets/unified_action_panel.dart';
+import '../hud/game_hud_3d.dart';
+import '../hud/hud_style.dart';
+import '../hud/tech_tree_3d.dart';
 import 'game_map_3d.dart';
 
 /// A lean game screen around the 3D map, started by `main_3d.dart` to try
@@ -27,6 +28,9 @@ class Game3DScreen extends ConsumerStatefulWidget {
 class _Game3DScreenState extends ConsumerState<Game3DScreen> {
   final GameMapController _mapController = GameMapController();
   final ExploredArea _explored = ExploredArea();
+
+  /// Below the dark theme, for dialogs.
+  BuildContext? _hudContext;
 
   @override
   void initState() {
@@ -50,7 +54,8 @@ class _Game3DScreenState extends ConsumerState<Game3DScreen> {
   Future<void> _newGame({bool cancellable = true}) async {
     final saved = await SettingsService.loadGameSetup();
     if (!mounted) return;
-    final setup = await NewGameDialog.show(context, saved, cancellable: cancellable);
+    final hud = _hudContext;
+    final setup = await NewGameDialog.show(hud != null && hud.mounted ? hud : context, saved, cancellable: cancellable);
     if (setup == null || !mounted) return;
     await SettingsService.saveGameSetup(setup);
     ref.read(initGameForGuiServiceProvider).initSinglePlayerGame(setup: setup);
@@ -71,71 +76,51 @@ class _Game3DScreenState extends ConsumerState<Game3DScreen> {
     final me = gameState.currentPlayerId;
     final controller = ref.read(gameControllerProvider);
 
-    return Scaffold(
-      body: SafeArea(
-        child: Column(
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: ResourcePanel(
-                    resources: gameState.getPlayerResources(me),
-                    playerName: gameState.playerManager.getPlayer(me)?.name,
-                    playerId: me,
-                    foodIncome: UpkeepRules.foodIncome(gameState, me),
-                    foodUpkeep: UpkeepRules.upkeepOf(gameState, me),
-                  ),
-                ),
-                IconButton(
-                  tooltip: 'New game',
-                  icon: const Icon(Icons.add_circle_outline),
-                  onPressed: _newGame,
+    final enemyCity = gameState.buildings.any((b) => b.type == BuildingType.cityCenter && b.ownerID != me);
+    return Theme(
+      data: HudStyle.theme(Theme.of(context)),
+      child: Scaffold(
+        backgroundColor: const Color(0xFF0B1016),
+        body: Builder(builder: (hudContext) {
+          _hudContext = hudContext;
+          return GameHud3D(
+            gameState: gameState,
+            selection: selection,
+            map: GameMap3D(
+              controller: _mapController,
+              map: gameState.map,
+              units: gameState.units.where((u) => u.ownerID == me).toList(),
+              buildings: gameState.buildings.where((b) => b.ownerID == me).toList(),
+              cameraPosition: gameState.cameraPosition,
+              explored: _explored,
+              selectedUnitId: selection.selectedUnitId,
+              selectedBuildingId: selection.selectedBuildingId,
+              selectedTilePosition: selection.selectedTilePosition,
+              validMovePositions:
+                  selection.selectedUnit != null ? MovementRules.validMoves(gameState, selection.selectedUnit!) : [],
+              mines: gameState.visibleMines(me).keys.map(GameState.mineKeyPosition).toList(),
+              onTileTap: (p) => ref.read(gameControllerProvider).selectTile(p),
+              onUnitTap: (id) => ref.read(gameControllerProvider).selectUnit(id),
+              onBuildingTap: (id) => ref.read(gameControllerProvider).selectBuilding(id),
+              enemyUnits: gameState.units.where((u) => u.ownerID != me).toList(),
+              enemyBuildings: gameState.buildings.where((b) => b.ownerID != me).toList(),
+              controlsInsets: GameHud3D.mapInsets,
+              showPosition: false,
+            ),
+            menu: PopupMenuButton<String>(
+              icon: const Icon(Icons.menu),
+              tooltip: 'Menu',
+              onSelected: (v) {
+                if (v == 'new') _newGame();
+              },
+              itemBuilder: (_) => const [
+                PopupMenuItem(
+                  value: 'new',
+                  child: Row(children: [Icon(Icons.add_circle_outline), SizedBox(width: 8), Text('New Game')]),
                 ),
               ],
             ),
-            Expanded(
-              child: Stack(
-                children: [
-                  GameMap3D(
-                    controller: _mapController,
-                    map: gameState.map,
-                    units: gameState.units.where((u) => u.ownerID == me).toList(),
-                    buildings: gameState.buildings.where((b) => b.ownerID == me).toList(),
-                    cameraPosition: gameState.cameraPosition,
-                    explored: _explored,
-                    selectedUnitId: selection.selectedUnitId,
-                    selectedBuildingId: selection.selectedBuildingId,
-                    selectedTilePosition: selection.selectedTilePosition,
-                    validMovePositions: selection.selectedUnit != null
-                        ? MovementRules.validMoves(gameState, selection.selectedUnit!)
-                        : [],
-                    mines: gameState.visibleMines(me).keys.map(GameState.mineKeyPosition).toList(),
-                    onTileTap: (p) => ref.read(gameControllerProvider).selectTile(p),
-                    onUnitTap: (id) => ref.read(gameControllerProvider).selectUnit(id),
-                    onBuildingTap: (id) => ref.read(gameControllerProvider).selectBuilding(id),
-                    enemyUnits: gameState.units.where((u) => u.ownerID != me).toList(),
-                    enemyBuildings: gameState.buildings.where((b) => b.ownerID != me).toList(),
-                  ),
-                  Positioned(
-                    top: 16,
-                    right: 16,
-                    child: TurnInfoPanel(
-                      gameState: gameState,
-                      turn: gameState.turn,
-                      onNextTurn: () async {
-                        if (!gameState.isGameOver) ref.read(gameControllerProvider).endTurn();
-                      },
-                      onJumpToFirstCity: () => ref.read(gameControllerProvider).jumpToFirstCity(),
-                      onJumpToEnemyHQ:
-                          gameState.buildings.any((b) => b.type == BuildingType.cityCenter && b.ownerID != me)
-                              ? () => ref.read(gameControllerProvider).jumpToEnemyHeadquarters()
-                              : null,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            ActionPanel(
+            actions: ActionPanel(
               gameState: gameState,
               selection: selection,
               onFoundCity: controller.foundCity,
@@ -160,8 +145,17 @@ class _Game3DScreenState extends ConsumerState<Game3DScreen> {
               onRepairWall: controller.repairWall,
               onJumpToFirstSettler: controller.jumpToFirstSettler,
             ),
-          ],
-        ),
+            onEndTurn: () {
+              if (!gameState.isGameOver) controller.endTurn();
+            },
+            onJumpToFirstCity: controller.jumpToFirstCity,
+            onJumpToEnemyHQ: enemyCity ? controller.jumpToEnemyHeadquarters : null,
+            onJumpToSettler: controller.jumpToFirstSettler,
+            onResearch: () => TechTree3D.show(hudContext),
+            onSwitchPlayer: controller.switchToNextPlayer,
+            onClearSelection: controller.clearSelection,
+          );
+        }),
       ),
     );
   }
