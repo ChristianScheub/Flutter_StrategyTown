@@ -221,7 +221,7 @@ class MilitaryModule {
   /// raider while a city or the library is overrun. Units left over go on the
   /// campaign, or without one to the strongest group.
   void _allocateGroups(AiView view, List<String> ids) {
-    final threats = _towerWise ? _outsideTowers(view, view.threatsNear(radius: 7)) : view.threatsNear(radius: 7);
+    final threats = view.threatsNear(radius: 7);
     final byId = {for (final u in view.myUnits) u.id: u};
     final free = [for (final id in ids) if (byId[id] != null) byId[id]!];
     final goals = <String, Position>{};
@@ -408,7 +408,7 @@ class MilitaryModule {
     if (unit == null || !unit.canAct) return;
     final v = _view();
     if (_retreatIfWeak(unit, v)) return;
-    final threats = _hittable(_towerWise ? _outsideTowers(v, v.threatsNear()) : v.threatsNear(), unit);
+    final threats = _hittable(v.threatsNear(), unit);
     if (_engage(unit, threats, const [])) return;
     // Improved logic: a strike costs nothing in return, so whoever is in
     // reach is hit, near my cities or not (and an enemy building taken).
@@ -428,7 +428,7 @@ class MilitaryModule {
     if (threats.isNotEmpty) {
       // Improved logic: the group of attackers it was sent against (see [_allocateGroups]).
       final goal = goalAt ?? threats.first.position;
-      var raw = MapScan(s.state, danger: _towerWise ? v.inTowerRange : null).stepToward(unit, goal, reserve: 0);
+      var raw = MapScan(s.state).stepToward(unit, goal, reserve: 0);
       // Next logic: no way leads onto the enemy's own tile, and the fallback
       // (any nearer tile) gets stuck behind a mountain range; then the unit
       // heads for a free tile next to it instead of staying where it is.
@@ -439,38 +439,7 @@ class MilitaryModule {
       final step = _guard(unit, raw, goal);
       if (step != null && step != unit.position) s.move(unit.id, step);
     }
-    // Next logic: a defender that is left standing in the reach of an enemy
-    // tower away from my cities steps out before the towers fire.
-    if (_towerWise) {
-      final u = _unit(id);
-      if (u != null && u.canAct && !_nearMyCity(v, u.position)) _leaveTowerRange(u, v);
-    }
   }
-
-  /// Next logic ('towerWise'): late in a game both sides make as many
-  /// soldiers as a round allows, and most of them die to towers. Enemies that
-  /// stand in the reach of their own towers, away from my cities, are left to
-  /// my towers: defenders neither go for them nor walk into that reach.
-  bool get _towerWise => plan.next && AiExperiment.on('towerWise');
-
-  /// Tiles this close to one of my cities are defended whatever fires there.
-  static const towerWiseCityRadius = 2;
-
-  bool _nearMyCity(AiView v, Position p) =>
-      v.myCities.any((c) => c.position.manhattanDistance(p) <= towerWiseCityRadius);
-
-  /// [threats] without those in the reach of an enemy tower away from my
-  /// cities (the same list when none is left out).
-  List<Unit> _outsideTowers(AiView v, List<Unit> threats) {
-    final last = _outside;
-    if (last != null && identical(last.$1, threats)) return last.$2;
-    final kept = threats.where((e) => _nearMyCity(v, e.position) || !v.inTowerRange(e.position)).toList();
-    final out = kept.length == threats.length ? threats : kept;
-    _outside = (threats, out);
-    return out;
-  }
-
-  (List<Unit>, List<Unit>)? _outside;
 
   /// The threats [unit] can hit; the same for every unit that can (or cannot)
   /// hit aircraft, so kept per list of threats for both kinds.
