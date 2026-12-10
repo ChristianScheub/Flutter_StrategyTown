@@ -45,7 +45,7 @@ class TileMap extends Equatable {
   final _TileGrid _grid;
 
   /// [_overrides] keyed by integer, when the creator already had it.
-  final Map<int, Tile>? _overridesGiven;
+  final _IntTiles? _overridesGiven;
 
   String _tileKey(Position position) => '${position.x},${position.y}';
 
@@ -55,7 +55,7 @@ class TileMap extends Equatable {
 
   static bool _inKeyRange(int x, int y) => x.abs() < _keyLimit && y.abs() < _keyLimit;
 
-  late final Map<int, Tile> _overridesInt = _overridesGiven ?? _overridesKeyed();
+  late final _IntTiles _overridesInt = _overridesGiven ?? _IntTiles(_overridesKeyed());
 
   Map<int, Tile> _overridesKeyed() {
     final byKey = <int, Tile>{};
@@ -122,11 +122,9 @@ class TileMap extends Equatable {
       _changes.withTile(_tileKey(tile.position), tile),
       _generated,
       _generatedByKey,
-      {
-        ..._overridesInt,
-        if (_inKeyRange(tile.position.x, tile.position.y))
-          _intKey(tile.position.x, tile.position.y): tile,
-      },
+      _inKeyRange(tile.position.x, tile.position.y)
+          ? _overridesInt.withTile(_intKey(tile.position.x, tile.position.y), tile)
+          : _overridesInt,
       _grid,
     );
     _grid.markOverridden(tile.position.x, tile.position.y);
@@ -353,6 +351,36 @@ class TileMap extends Equatable {
 
   @override
   List<Object?> get props => [seed, _overrides];
+}
+
+/// The changed tiles keyed by integer: a map, and the tiles changed since it
+/// was made (the newest last), which are merged into a new map every eight
+/// changes instead of the map being copied for every change.
+final class _IntTiles {
+  final Map<int, Tile> _base;
+  final List<int> _keys;
+  final List<Tile> _tiles;
+
+  _IntTiles(this._base, [this._keys = const [], this._tiles = const []]);
+
+  Tile? operator [](int k) {
+    final keys = _keys;
+    for (var i = keys.length - 1; i >= 0; i--) {
+      if (keys[i] == k) return _tiles[i];
+    }
+    return _base[k];
+  }
+
+  /// These tiles with [tile] at [k].
+  _IntTiles withTile(int k, Tile tile) {
+    if (_keys.length < 8) return _IntTiles(_base, [..._keys, k], [..._tiles, tile]);
+    final all = Map<int, Tile>.of(_base);
+    for (var i = 0; i < _keys.length; i++) {
+      all[_keys[i]] = _tiles[i];
+    }
+    all[k] = tile;
+    return _IntTiles(all);
+  }
 }
 
 /// Generated tiles of the area around the centre, in arrays of 64 x 64 tiles
