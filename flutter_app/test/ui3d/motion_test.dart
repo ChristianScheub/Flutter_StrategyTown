@@ -45,4 +45,29 @@ void main() {
     expect(m.grow('u', 1 + SceneMotion.appearTime), closeTo(1, 1e-9));
     expect(m.grow('other', 1), 1);
   });
+
+  test('a hit shows, the attacker lunges, the dead sink away', () {
+    final m = SceneMotion();
+    final me = TestUnit(id: 'a', position: const Position(x: 0, y: 0), ownerID: 'me', type: UnitType.knight);
+    final them = TestUnit(id: 'b', position: const Position(x: 1, y: 0), ownerID: 'ai', type: UnitType.knight, hp: 30);
+    m.update(units: [me, them], buildings: const [], now: 0);
+    expect(m.busy(0), isFalse);
+    // My knight attacks: it used an action, theirs lost health.
+    final hitMe = TestUnit(
+        id: 'a', position: const Position(x: 0, y: 0), ownerID: 'me', type: UnitType.knight, actionsLeft: 1);
+    final hurt = TestUnit(id: 'b', position: const Position(x: 1, y: 0), ownerID: 'ai', type: UnitType.knight, hp: 12);
+    m.update(units: [hitMe, hurt], buildings: const [], now: 1);
+    expect(m.busy(1), isTrue);
+    final at = placed(hitMe);
+    final lunged = m.place(at, 1 + SceneMotion.lungeTime * 0.33, field);
+    final toward = IsoProjection.toBase(1.5, 0.5, field.standHeight(1, 0)) - at.ground;
+    final moved = lunged.ground - at.ground;
+    expect(moved.distance, greaterThan(5));
+    expect(moved.dx * toward.dx + moved.dy * toward.dy, greaterThan(0), reason: 'towards the target');
+    expect(m.place(at, 1 + SceneMotion.lungeTime, field).ground, at.ground);
+    // Theirs is gone: it sinks away for a while.
+    m.update(units: [hitMe], buildings: const [], now: 3);
+    expect(m.busy(3), isTrue);
+    expect(m.busy(3 + SceneMotion.textTime), isFalse);
+  });
 }

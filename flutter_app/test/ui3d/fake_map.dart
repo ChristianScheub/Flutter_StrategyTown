@@ -37,7 +37,14 @@ class TestUnit extends Unit {
     super.type = UnitType.settler,
     super.maxActions = 2,
     super.actionsLeft = 2,
+    this.hp,
   });
+
+  /// Health for tests (null: full).
+  final int? hp;
+
+  @override
+  int get currentHealth => hp ?? maxHealth;
 
   @override
   Unit copyWith({
@@ -58,5 +65,6 @@ class TestUnit extends Unit {
         ownerID: ownerID ?? this.ownerID,
         type: type,
         actionsLeft: actionsLeft ?? this.actionsLeft,
+        hp: hp,
       );
 }

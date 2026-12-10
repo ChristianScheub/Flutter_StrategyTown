@@ -461,10 +461,12 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
       final dpr = MediaQuery.maybeDevicePixelRatioOf(context) ?? 1.0;
       final explored = widget.explored;
       final field = TerrainField(_tileAt);
+      final mine = {for (final u in widget.units) u.ownerID, for (final b in widget.buildings) b.ownerID};
       _motion.update(
         units: [...widget.units, ...?widget.enemyUnits],
         buildings: [...widget.buildings, ...?widget.enemyBuildings],
         now: _now,
+        own: mine.contains,
       );
       if (_motion.busy(_now) && !_motionTicker.isActive && TickerMode.valuesOf(context).enabled) {
         _motionTicker.start();

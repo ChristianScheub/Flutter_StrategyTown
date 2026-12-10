@@ -4,72 +4,185 @@ import 'dart:ui';
 import 'package:game_core/game_core.dart';
 
 import '../camera/iso_camera.dart';
+import 'models.dart';
 import 'scene.dart';
 import 'terrain_field.dart';
 
 /// Short animations of the things on the map, worked out from what changed
-/// between two looks at the game: a unit that moved glides (with a small
-/// hop) from its old tile to its new one, and a unit or building that
-/// appeared grows out of the ground.
+/// between two looks at the game:
 ///
-/// Only looks: the game state already has the new place, so taps and rules
+/// - a unit that moved glides (with a small hop) to its new tile;
+/// - a unit or building that appeared grows out of the ground (a city or
+///   building with a golden ring and sparks, a unit with a puff of dust);
+/// - a unit or building that lost health shows the damage as a rising
+///   number, shakes and sparks; the unit that hit it (one of yours or
+///   theirs next to it that just used an action) lunges at it;
+/// - a unit that is gone sinks into the ground in a cloud of dust.
+///
+/// Only looks: the game state already has the result, so taps and rules
 /// are not affected. Times are seconds of one clock the caller owns.
 class SceneMotion {
   /// Moves of more tiles than this jump (a loaded game, a teleport).
   static const int maxTiles = 4;
   static const double appearTime = 0.38;
+  static const double textTime = 1.0;
+  static const double hitTime = 0.32;
+  static const double lungeTime = 0.36;
+  static const double deathTime = 0.6;
+  static const double ringTime = 0.75;
 
   static double moveTime(int tiles) => math.min(0.55, 0.2 + 0.1 * tiles);
 
   final Map<String, Position> _last = {};
+  final Map<String, int> _hp = {};
+  final Map<String, int> _actions = {};
+  final Map<String, (Unit, bool)> _lastUnits = {};
   final Map<String, _Move> _moves = {};
   final Map<String, double> _born = {};
+  final Map<String, double> _hit = {};
+  final Map<String, _Lunge> _lunges = {};
+  final List<_Effect> _effects = [];
   bool _first = true;
 
-  /// Takes the current units and buildings at [now].
-  void update({required Iterable<Unit> units, required Iterable<Building> buildings, required double now}) {
+  /// Takes the current units and buildings at [now]. [own] tells whose they
+  /// are (the player's own are drawn in the own colour).
+  void update({
+    required Iterable<Unit> units,
+    required Iterable<Building> buildings,
+    required double now,
+    bool Function(String ownerId)? own,
+  }) {
     final seen = <String>{};
+    final damaged = <(Position, int)>[];
+    final acted = <Unit>[];
     for (final u in units) {
       seen.add(u.id);
       final prev = _last[u.id];
       if (prev == null) {
-        if (!_first) _born[u.id] = now;
+        if (!_first) {
+          _born[u.id] = now;
+          _effects.add(_Effect.dust(u.position, now, small: true));
+        }
       } else if (prev != u.position) {
-        final tiles = math.max((prev.x - u.position.x).abs(), (prev.y - u.position.y).abs());
+        final tiles = _dist(prev, u.position);
         if (tiles <= maxTiles) {
-          // Keep gliding from where it is drawn now if it was still moving.
           _moves[u.id] = _Move(prev, u.position, now, moveTime(tiles));
         } else {
           _moves.remove(u.id);
         }
+      } else if ((_actions[u.id] ?? 0) > u.actionsLeft) {
+        acted.add(u);
       }
+      _hpChange(u.id, u.position, u.currentHealth, now, damaged);
+      _actions[u.id] = u.actionsLeft;
       _last[u.id] = u.position;
+      _lastUnits[u.id] = (u, own?.call(u.ownerID) ?? true);
     }
     for (final b in buildings) {
       seen.add(b.id);
-      if (!_last.containsKey(b.id) && !_first) _born[b.id] = now;
+      if (!_last.containsKey(b.id) && !_first) {
+        _born[b.id] = now;
+        _effects.add(_Effect.ring(b.position, now, big: b.type == BuildingType.cityCenter));
+      }
+      _hpChange(b.id, b.position, b.currentHealth, now, damaged);
       _last[b.id] = b.position;
     }
+    // Units that are gone sink away where they stood.
+    for (final e in _lastUnits.entries.toList()) {
+      if (seen.contains(e.key)) continue;
+      final (u, mine) = e.value;
+      if (!_first) {
+        _effects.add(_Effect.death(u, mine, now));
+        _effects.add(_Effect.dust(u.position, now));
+        final hp = _hp[e.key];
+        if (hp != null && hp > 0) {
+          _effects.add(_Effect.text(u.position, '-$hp', const Color(0xFFFF6B5B), now));
+          damaged.add((u.position, hp));
+        }
+      }
+      _lastUnits.remove(e.key);
+    }
+    // Who hit whom: a unit that used an action without moving, near the
+    // damage.
+    for (final (target, _) in damaged) {
+      Unit? best;
+      var bestD = 1 << 30;
+      for (final u in acted) {
+        final d = _dist(u.position, target);
+        if (d >= 1 && d <= 3 && d < bestD) {
+          best = u;
+          bestD = d;
+        }
+      }
+      if (best != null) {
+        _lunges[best.id] = _Lunge(best.position, target, now);
+        acted.remove(best);
+      }
+    }
     _last.removeWhere((id, _) => !seen.contains(id));
+    _hp.removeWhere((id, _) => !seen.contains(id));
+    _actions.removeWhere((id, _) => !seen.contains(id));
     _moves.removeWhere((id, m) => !seen.contains(id) || now >= m.end);
     _born.removeWhere((id, t) => !seen.contains(id) || now >= t + appearTime);
+    _hit.removeWhere((id, t) => now >= t + hitTime);
+    _lunges.removeWhere((id, l) => now >= l.start + lungeTime);
+    _effects.removeWhere((e) => now >= e.start + e.duration);
     _first = false;
   }
 
+  void _hpChange(String id, Position p, int hp, double now, List<(Position, int)> damaged) {
+    final prev = _hp[id];
+    _hp[id] = hp;
+    if (prev == null || _first || prev == hp) return;
+    if (hp < prev) {
+      _effects.add(_Effect.text(p, '-${prev - hp}', const Color(0xFFFF6B5B), now));
+      _effects.add(_Effect.sparks(p, now));
+      _hit[id] = now;
+      damaged.add((p, prev - hp));
+    } else {
+      _effects.add(_Effect.text(p, '+${hp - prev}', const Color(0xFF7BD88F), now));
+    }
+  }
+
+  static int _dist(Position a, Position b) => math.max((a.x - b.x).abs(), (a.y - b.y).abs());
+
   /// Something is still animating at [now].
   bool busy(double now) =>
-      _moves.values.any((m) => now < m.end) || _born.values.any((t) => now < t + appearTime);
+      _moves.values.any((m) => now < m.end) ||
+      _born.values.any((t) => now < t + appearTime) ||
+      _hit.values.any((t) => now < t + hitTime) ||
+      _lunges.values.any((l) => now < l.start + lungeTime) ||
+      _effects.any((e) => now < e.start + e.duration);
 
-  /// [o] where it is drawn at [now]: on its way if it is moving.
+  static Offset _ground(Position p, TerrainField field) =>
+      IsoProjection.toBase(p.x + 0.5, p.y + 0.5, field.standHeight(p.x, p.y));
+
+  /// [o] where it is drawn at [now]: on its way, lunging or shaking.
   SceneObject place(SceneObject o, double now, TerrainField field) {
+    var by = Offset.zero;
+    var lift = 0.0;
     final m = _moves[o.id];
-    if (m == null || o.kind != SceneKind.unit || now >= m.end) return o;
-    final t = ((now - m.start) / m.duration).clamp(0.0, 1.0);
-    final e = t * t * (3 - 2 * t);
-    Offset at(Position p) => IsoProjection.toBase(p.x + 0.5, p.y + 0.5, field.standHeight(p.x, p.y));
-    final back = (at(m.from) - at(m.to)) * (1 - e);
-    final hop = (o.unit?.isNaval ?? false) || o.isAir ? 0.0 : math.sin(t * math.pi) * 5;
-    return o.moved(back, lift: hop);
+    if (m != null && o.kind == SceneKind.unit && now < m.end) {
+      final t = ((now - m.start) / m.duration).clamp(0.0, 1.0);
+      final e = t * t * (3 - 2 * t);
+      by += (_ground(m.from, field) - _ground(m.to, field)) * (1 - e);
+      lift += (o.unit?.isNaval ?? false) || o.isAir ? 0.0 : math.sin(t * math.pi) * 5;
+    }
+    final l = _lunges[o.id];
+    if (l != null && now < l.start + lungeTime) {
+      final t = (now - l.start) / lungeTime;
+      // Out fast (a third), back slowly.
+      final k = t < 0.33 ? math.pow(t / 0.33, 2).toDouble() : 1 - math.pow((t - 0.33) / 0.67, 0.6).toDouble();
+      final d = _ground(l.target, field) - _ground(l.from, field);
+      by += d * (0.35 * k);
+    }
+    final h = _hit[o.id];
+    if (h != null && now < h + hitTime) {
+      final t = (now - h) / hitTime;
+      by += Offset(math.sin(t * math.pi * 6) * 2.2 * (1 - t), 0);
+    }
+    if (by == Offset.zero && lift == 0) return o;
+    return o.moved(by, lift: lift);
   }
 
   /// How far [id] has grown out of the ground at [now] (1: fully there).
@@ -82,6 +195,99 @@ class SceneMotion {
     final u = t - 1;
     return 1 + (c + 1) * u * u * u + c * u * u;
   }
+
+  /// Draws rings, sparks, dust, sinking units and numbers (on top of the
+  /// scene, in base pixels).
+  void paintEffects(
+    Canvas canvas,
+    double now,
+    TerrainField field,
+    ModelPainter models,
+    Color Function(String ownerId, bool own) colorOf,
+  ) {
+    for (final e in _effects) {
+      final t = (now - e.start) / e.duration;
+      if (t < 0 || t >= 1) continue;
+      final g = _ground(e.at, field);
+      switch (e.kind) {
+        case _Kind.ring:
+          _ring(canvas, g, t, e.big);
+        case _Kind.sparks:
+          _sparks(canvas, g.translate(0, -14), t, e.seed);
+        case _Kind.dust:
+          _dust(canvas, g, t, e.seed, e.big ? 1.0 : 0.6);
+        case _Kind.death:
+          final u = e.unit!;
+          final alpha = (1 - t) * (1 - t);
+          canvas.saveLayer(
+            Rect.fromCenter(center: g.translate(0, -16), width: 60, height: 60),
+            Paint()..color = Color.fromRGBO(0, 0, 0, alpha),
+          );
+          models.unit(canvas, u, g.translate(0, 8 * t), u.isAir ? 26 * (1 - t) : 0, colorOf(u.ownerID, e.big), e.start);
+          canvas.restore();
+        case _Kind.text:
+          _text(canvas, g.translate(0, -34 - 28 * _Ease.easeOut(t)), e.text!, e.color, t);
+      }
+    }
+  }
+
+  void _ring(Canvas canvas, Offset g, double t, bool big) {
+    final r = (big ? 1.4 : 0.9) * IsoProjection.halfW * (0.3 + _Ease.easeOut(t));
+    final a = (1 - t);
+    final paint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2.6 * (1 - t) + 0.6
+      ..color = Color.fromRGBO(0xE8, 0xC2, 0x6A, a);
+    canvas.drawOval(Rect.fromCenter(center: g, width: r * 2, height: r), paint);
+    // Sparks rising around it.
+    final p = Paint();
+    for (var i = 0; i < 10; i++) {
+      final ang = i / 10 * 2 * math.pi;
+      final rise = 6 + 26 * t * (0.6 + 0.4 * ((i * 37) % 10) / 10);
+      final o = g + Offset(math.cos(ang) * r * 0.8, math.sin(ang) * r * 0.4 - rise);
+      p.color = Color.fromRGBO(0xFF, 0xE8, 0xA0, a);
+      canvas.drawCircle(o, 1.4 * (1 - t) + 0.4, p);
+    }
+  }
+
+  void _sparks(Canvas canvas, Offset c, double t, int seed) {
+    final p = Paint()
+      ..strokeWidth = 1.4
+      ..strokeCap = StrokeCap.round
+      ..color = Color.fromRGBO(0xFF, 0xF1, 0xB0, 1 - t);
+    for (var i = 0; i < 7; i++) {
+      final ang = (i / 7 + seed * 0.13) * 2 * math.pi;
+      final dir = Offset(math.cos(ang), math.sin(ang) * 0.7);
+      final r0 = 3 + 10 * t, r1 = r0 + 5 * (1 - t);
+      canvas.drawLine(c + dir * r0, c + dir * r1, p);
+    }
+    canvas.drawCircle(c, 5 * (1 - t), Paint()..color = Color.fromRGBO(255, 255, 255, 0.7 * (1 - t)));
+  }
+
+  void _dust(Canvas canvas, Offset g, double t, int seed, double size) {
+    final p = Paint()..color = Color.fromRGBO(0xCF, 0xC6, 0xB0, 0.55 * (1 - t));
+    for (var i = 0; i < 6; i++) {
+      final ang = (i / 6 + seed * 0.07) * 2 * math.pi;
+      final d = (6 + 14 * _Ease.easeOut(t)) * size;
+      final o = g + Offset(math.cos(ang) * d, math.sin(ang) * d * 0.45 - 3 * t);
+      canvas.drawCircle(o, (3 + 6 * t) * size, p);
+    }
+  }
+
+  void _text(Canvas canvas, Offset at, String text, Color color, double t) {
+    final alpha = t < 0.7 ? 1.0 : 1 - (t - 0.7) / 0.3;
+    final scale = t < 0.12 ? 0.6 + 0.4 * (t / 0.12) * 1.15 : 1.0;
+    final builder = ParagraphBuilder(ParagraphStyle(textAlign: TextAlign.center))
+      ..pushStyle(TextStyle(
+        color: color.withValues(alpha: alpha),
+        fontSize: 13 * scale,
+        fontWeight: FontWeight.w800,
+        shadows: [Shadow(color: Color.fromRGBO(0, 0, 0, 0.85 * alpha), blurRadius: 2, offset: const Offset(0, 1))],
+      ))
+      ..addText(text);
+    final para = builder.build()..layout(const ParagraphConstraints(width: 60));
+    canvas.drawParagraph(para, at.translate(-30, -para.height / 2));
+  }
 }
 
 class _Move {
@@ -93,4 +299,46 @@ class _Move {
   _Move(this.from, this.to, this.start, this.duration);
 
   double get end => start + duration;
+}
+
+class _Lunge {
+  final Position from;
+  final Position target;
+  final double start;
+  _Lunge(this.from, this.target, this.start);
+}
+
+enum _Kind { ring, sparks, dust, death, text }
+
+class _Effect {
+  final _Kind kind;
+  final Position at;
+  final double start;
+  final double duration;
+  final bool big;
+  final int seed;
+  final String? text;
+  final Color color;
+  final Unit? unit;
+
+  _Effect._(this.kind, this.at, this.start, this.duration,
+      {this.big = false, this.seed = 0, this.text, this.color = const Color(0xFFFFFFFF), this.unit});
+
+  factory _Effect.ring(Position p, double now, {bool big = false}) =>
+      _Effect._(_Kind.ring, p, now, SceneMotion.ringTime, big: big);
+  factory _Effect.sparks(Position p, double now) =>
+      _Effect._(_Kind.sparks, p, now, SceneMotion.hitTime, seed: p.x * 7 + p.y);
+  factory _Effect.dust(Position p, double now, {bool small = false}) =>
+      _Effect._(_Kind.dust, p, now, small ? 0.45 : SceneMotion.deathTime, big: !small, seed: p.x + p.y * 3);
+  factory _Effect.text(Position p, String text, Color color, double now) =>
+      _Effect._(_Kind.text, p, now, SceneMotion.textTime, text: text, color: color);
+
+  /// [mine]: the unit was the player's own (for its colour).
+  factory _Effect.death(Unit u, bool mine, double now) =>
+      _Effect._(_Kind.death, u.position, now, SceneMotion.deathTime, unit: u, big: mine);
+}
+
+/// The few easing curves used here (without importing the widgets library).
+abstract final class _Ease {
+  static double easeOut(double t) => 1 - (1 - t) * (1 - t);
 }

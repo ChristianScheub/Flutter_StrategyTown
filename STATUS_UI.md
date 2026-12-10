@@ -58,7 +58,8 @@ field, chunks, renderer, painters), `ui3d/input/` (picking, tap rules),
 | 6 | Game interface for 3D (HUD), only while 3D is on | `ui-3d-m6` | done, PR #42 |
 | 7 | Research tree and dialogs in the 3D style | `ui-3d-m7` | done, PR #43 |
 | 8 | Animations: units glide, new things grow | `ui-3d-m8` | done, PR #45 |
-| 9 | Performance: batched terrain, own mini map | `ui-3d-m9` | done, PR open |
+| 9 | Performance: batched terrain, own mini map | `ui-3d-m9` | done, PR #46 |
+| 10 | Effects: damage numbers, hits, lunge, death, rings | `ui-3d-m10` | done, PR open |
 
 The pull requests are stacked: each milestone branch starts from the previous
 one, so a later PR also lists the earlier commits until those are merged.
@@ -182,6 +183,13 @@ Milestone 9 (performance), measured per part with the new profile line
   the ground (0.38 s). Only the drawing moves; taps and the game state use
   the new place at once. A vsync ticker repaints only while something
   animates.
+
+- Milestone 10: `SceneMotion` also compares health and actions: lost health
+  shows a rising number, sparks and a shake; the unit next to it that just
+  used an action without moving lunges at it; a unit that is gone sinks
+  away in dust; a new building or city gets a golden ring with sparks, a new
+  unit a puff of dust. All drawn in the scene layer while the vsync ticker
+  runs; nothing when nothing changed.
 
 ## Questions for the coordinator
 

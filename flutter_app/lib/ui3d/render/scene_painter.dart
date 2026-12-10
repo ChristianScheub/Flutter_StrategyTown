@@ -129,6 +129,7 @@ class ScenePainter extends CustomPainter {
       for (final o in scene) {
         if (!o.own && overlay.targets.contains(o.position)) _target(canvas, o, t);
       }
+      m?.paintEffects(canvas, now, field, models, (id, own) => colors.of(id, own: own));
     } catch (e, s) {
       onError(e, s);
     } finally {
