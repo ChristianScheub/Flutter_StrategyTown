@@ -279,6 +279,12 @@ class PathFinder {
     open.add(h(unit.position.x, unit.position.y), startKey);
     var explored = 0;
     List<Position>? found;
+    // The context's array of answers for this kind of unit (none for a
+    // what-if copy, which asks its base first).
+    final naval = ctx._naval, captures = ctx._captures;
+    final cache = ctx._base == null ? ctx._enterCacheAt(target.x, target.y) : null;
+    final near = cache?.near;
+    final cox = cache?.ox ?? 0, coy = cache?.oy ?? 0;
     // Runs the search until [limit] tiles are explored; true when it ended
     // (target found, or nothing left to explore). Stopping and going on later
     // explores exactly what one run would.
@@ -310,9 +316,22 @@ class PathFinder {
         for (var di = 0; di < 4; di++) {
           final nx = di == 0 ? px + 1 : (di == 1 ? px - 1 : px);
           final ny = di == 2 ? py + 1 : (di == 3 ? py - 1 : py);
-          final enter = ctx.enterAt(nx, ny);
-          if (enter == _Enter.no) continue;
-          if (enter == _Enter.goalOnly && !(nx == tx && ny == ty)) continue;
+          // [_Context.enterAt], with the array of answers read in place.
+          final int enter;
+          final ix = nx - cox, iy = ny - coy;
+          if (near != null && ix >= 0 && ix < _EnterCache._size && iy >= 0 && iy < _EnterCache._size) {
+            final at = ix * _EnterCache._size + iy;
+            var known = near[at];
+            if (known == 0) {
+              known = ctx._enterAt(nx, ny, _key(nx, ny), naval, captures).index + 1;
+              near[at] = known;
+            }
+            enter = known - 1;
+          } else {
+            enter = ctx.enterAt(nx, ny).index;
+          }
+          if (enter == _noIndex) continue;
+          if (enter == _goalOnlyIndex && !(nx == tx && ny == ty)) continue;
           final nk = _key(nx, ny);
           final at = slot(nx, ny);
           if (at < 0) {
@@ -378,6 +397,9 @@ class PathFinder {
 }
 
 enum _Enter { yes, goalOnly, no }
+
+/// The indices of [_Enter.goalOnly] and [_Enter.no] (in the order above).
+const _goalOnlyIndex = 1, _noIndex = 2;
 
 /// What a kind of unit finds on each tile, for the tiles around the first one
 /// asked in an array (0: not asked yet, else the answer's index + 1), for
@@ -679,6 +701,11 @@ class _Context {
     if (base != null && k != _changedKey) return base._enterFor(x, y, k, _naval, _captures);
     return _enterFor(x, y, k, _naval, _captures);
   }
+
+  /// The array of answers for the current kind of unit (made around ([x],
+  /// [y]) when there is none yet).
+  _EnterCache _enterCacheAt(int x, int y) =>
+      enterCache[(_naval ? 2 : 0) + (_captures ? 1 : 0)] ??= _EnterCache(x, y);
 
   _Enter _enterFor(int x, int y, int k, bool naval, bool captures) {
     final cache = enterCache[(naval ? 2 : 0) + (captures ? 1 : 0)] ??= _EnterCache(x, y);
