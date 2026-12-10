@@ -67,6 +67,11 @@ class CombatRules {
     return candidates.first;
   }
 
+  /// The places of the units standing on ([x], [y]) in [units], in no order
+  /// (read only), or null when none stands there.
+  static List<int>? unitPlacesAt(List<Unit> units, int x, int y) =>
+      _unitsByTile(units)[(x + 1048576) * 4194304 + (y + 1048576)];
+
   /// Kept for [targetAt]: the units it may hit, filled anew on every call.
   static final List<Unit> _hits = [];
 
