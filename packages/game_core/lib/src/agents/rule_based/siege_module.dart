@@ -1,7 +1,6 @@
 import 'dart:math';
 
 import '../../models/buildings/building.dart';
-import '../../models/buildings/defensive_tower.dart';
 import '../../models/game/game_state.dart';
 import '../../models/map/position.dart';
 import '../../models/units/unit.dart';
@@ -219,8 +218,7 @@ class SiegeModule {
       if (b.type != BuildingType.defensiveTower) continue;
       final faced = enemy.where((t) => t.position.manhattanDistance(b.position) <= range);
       if (faced.isEmpty) continue;
-      final top = faced.map((t) => t.level).reduce(max);
-      final wanted = _margin ? _survivingLevel(b, faced, v, top) : top + levelMargin;
+      final wanted = faced.map((t) => t.level).reduce(max) + levelMargin;
       for (var guard = 0; guard < 400; guard++) {
         final current = s.state.buildings.where((x) => x.id == b.id).firstOrNull;
         if (current == null || current.level >= wanted) break;
@@ -230,30 +228,5 @@ class SiegeModule {
         if (!s.upgrade(current.id)) break;
       }
     }
-  }
-
-  /// Next logic ('siegeMargin'): a tower gains 30 % attack per level but only
-  /// 20 % health, so high towers kill towers far above their own level (a
-  /// level 40 tower one shot up to level 56, a level 60 tower up to 87). Three
-  /// levels above the enemy is then no margin at all: the tower is raised until
-  /// it outlives a whole round of fire from every enemy tower that reaches it.
-  bool get _margin => plan.next && AiExperiment.on('siegeMargin');
-
-  /// The most levels above the highest faced tower a tower is raised to.
-  static const maxMargin = 60;
-
-  int _survivingLevel(Building b, Iterable<Building> faced, AiView v, int top) {
-    var fire = 0.0;
-    for (final t in faced) {
-      if (t is! DefensiveTower) continue;
-      if (t.position.manhattanDistance(b.position) > v.towerRangeOf(t)) continue;
-      fire += t.attackValue.toDouble() * t.shots;
-    }
-    if (b is! DefensiveTower) return top + levelMargin;
-    var tower = b;
-    while (tower.level < top + maxMargin && tower.currentHealth.toDouble() <= fire) {
-      tower = tower.upgrade();
-    }
-    return max(tower.level, top + levelMargin);
   }
 }
