@@ -451,14 +451,27 @@ class AiView {
 
   List<Unit> _visibleEnemyUnits() {
     _sightRef[me] = this;
-    // Enemies stand in stacks: each tile is asked once.
+    // Enemies stand in stacks: each tile is asked once (a stack mostly
+    // stands together in the list: the last tile's answer first).
     final seen = <int, bool>{};
-    return [
-      for (final u in enemyUnits)
-        if (u.type == UnitType.commander ||
-            (seen[(u.position.x + 1048576) * 4194304 + (u.position.y + 1048576)] ??= visible(u.position)))
-          u,
-    ];
+    final enemies = enemyUnits, out = <Unit>[];
+    var lastX = 0, lastY = 0, last = false, any = false;
+    for (var i = 0; i < enemies.length; i++) {
+      final u = enemies[i];
+      if (u.type == UnitType.commander) {
+        out.add(u);
+        continue;
+      }
+      final p = u.position;
+      if (!any || p.x != lastX || p.y != lastY) {
+        any = true;
+        lastX = p.x;
+        lastY = p.y;
+        last = seen[(p.x + 1048576) * 4194304 + (p.y + 1048576)] ??= visible(p);
+      }
+      if (last) out.add(u);
+    }
+    return out;
   }
 
   /// The last view per player whose enemies in sight were worked out in full.
