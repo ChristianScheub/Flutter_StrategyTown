@@ -33,14 +33,17 @@ class CombatRules {
     Unit? first, firstAir;
     var count = 0;
     final units = state.units;
+    // The units on the tile, in list order.
+    final at = _unitsByTile(units)[(x + 1048576) * 4194304 + (y + 1048576)];
+    if (at == null || at.isEmpty) return null;
+    final here = _ascending(at);
     // Units of one owner stand together on a tile: the war check is made
     // once per run of owners.
     String? lastOwner;
     var lastWar = false;
     final hits = _hits..clear();
-    for (var i = 0; i < units.length; i++) {
-      final u = units[i];
-      if (u.position.x != x || u.position.y != y) continue;
+    for (var j = 0; j < here.length; j++) {
+      final u = units[here[j]];
       final owner = u.ownerID;
       if (!identical(owner, lastOwner)) {
         lastOwner = owner;
@@ -66,6 +69,92 @@ class CombatRules {
 
   /// Kept for [targetAt]: the units it may hit, filled anew on every call.
   static final List<Unit> _hits = [];
+
+  /// The places of the units by tile (in no order), for the list asked last.
+  /// A new list is compared with that one: only the places that hold
+  /// another unit (one that moved, came or went) are looked at again.
+  static Map<int, List<int>> _unitsByTile(List<Unit> units) {
+    final before = _tileList;
+    if (identical(before, units)) return _tileIndex;
+    final index = _tileIndex;
+    _tileList = units;
+    if (before == null) {
+      for (var i = 0; i < units.length; i++) {
+        _addAt(index, _tileKey(units[i].position), i);
+      }
+      return index;
+    }
+    final n0 = before.length, n1 = units.length;
+    final common = n0 < n1 ? n0 : n1;
+    final hint = n0 == n1 ? ListChanges.between(before, units) : null;
+    for (var k = 0, count = hint?.length ?? common; k < count; k++) {
+      final i = hint == null ? k : hint[k];
+      final a = before[i], b = units[i];
+      if (identical(a, b)) continue;
+      final from = _tileKey(a.position), to = _tileKey(b.position);
+      if (from == to) continue;
+      _takeAt(index, from, i);
+      _addAt(index, to, i);
+    }
+    for (var i = n0 - 1; i >= common; i--) {
+      _takeAt(index, _tileKey(before[i].position), i);
+    }
+    for (var i = common; i < n1; i++) {
+      _addAt(index, _tileKey(units[i].position), i);
+    }
+    return index;
+  }
+
+  static List<Unit>? _tileList;
+  static final Map<int, List<int>> _tileIndex = {};
+
+  /// Where each place stands in the places of its tile.
+  static final List<int> _slotOf = [];
+
+  static int _tileKey(Position p) => (p.x + 1048576) * 4194304 + (p.y + 1048576);
+
+  static void _addAt(Map<int, List<int>> index, int key, int i) {
+    final at = index[key] ??= [];
+    while (_slotOf.length <= i) {
+      _slotOf.add(0);
+    }
+    _slotOf[i] = at.length;
+    at.add(i);
+  }
+
+  static void _takeAt(Map<int, List<int>> index, int key, int i) {
+    final at = index[key]!;
+    final last = at.removeLast();
+    if (last != i) {
+      final j = _slotOf[i];
+      at[j] = last;
+      _slotOf[last] = j;
+    }
+  }
+
+  /// [places] in ascending order, in a list kept for it.
+  static List<int> _ascending(List<int> places) {
+    final out = _order..clear();
+    if (places.length > 256) {
+      return out
+        ..addAll(places)
+        ..sort();
+    }
+    // Mostly in order already: each one put in its place from the back.
+    for (var k = 0; k < places.length; k++) {
+      final v = places[k];
+      out.add(v);
+      var j = out.length - 1;
+      while (j > 0 && out[j - 1] > v) {
+        out[j] = out[j - 1];
+        j--;
+      }
+      out[j] = v;
+    }
+    return out;
+  }
+
+  static final List<int> _order = [];
 
   /// The hostile unit that stops [mover] from entering [pos]: only units in
   /// the same layer (air or surface) block.
