@@ -39,10 +39,6 @@ class AiPlan {
   /// Cities the improved logic wants at most ('expandMax').
   static const expandMaxCities = 30;
 
-  /// Enemies this close to one of my cities stay a threat even under their
-  /// own towers ('closeOut').
-  static const closeOutCityRadius = 2;
-
   final AiPhase phase;
   final Posture posture;
   final ThreatAssessment threat;
@@ -244,21 +240,7 @@ class AiPlan {
     };
 
     final targetOwner = v.weakestNeighbour(distanceWeight: k.distanceWeight, busyDiscount: busy);
-    // Next logic ('closeOut'): enemies that stand in the reach of their own
-    // towers away from my cities are no threat the army must stay home for
-    // (my towers and the defenders keep them off); with them counted, a far
-    // stronger player stayed in defence for hundreds of rounds and never
-    // finished a rival it was well ahead of.
-    final nearThreats = v.threatsNear(radius: 7);
-    final closeOut = profile.next && AiExperiment.on('closeOut');
-    final threats = closeOut
-        ? [
-            for (final t in nearThreats)
-              if (!v.inTowerRange(t.position) ||
-                  v.myCities.any((c) => c.position.manhattanDistance(t.position) <= closeOutCityRadius))
-                t,
-          ]
-        : nearThreats;
+    final threats = v.threatsNear(radius: 7);
     final threatStrength = threats.fold(0.0, (sum, u) => sum + AiView.strengthOf(u));
     // Starting an attack needs the full siege army (more after heavy losses).
     // Once under way it goes on while 60% of it is left: stopping halfway
@@ -313,11 +295,7 @@ class AiPlan {
       phase = AiPhase.found;
     } else if (fieldWar) {
       phase = AiPhase.attack;
-    } else if ((threats.isNotEmpty ||
-            posture == Posture.defensive &&
-                threat.fightersClose &&
-                // (the enemies close by all stand under their own towers)
-                !(closeOut && nearThreats.isNotEmpty)) &&
+    } else if ((threats.isNotEmpty || posture == Posture.defensive && threat.fightersClose) &&
         !(attackReady && v.armyStrength > 2.0 * threatStrength) &&
         !_counterStrike(v, profile, targetOwner, threatStrength)) {
       // A threat only pins the AI down if its army cannot simply crush it.
