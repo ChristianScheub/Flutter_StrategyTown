@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:game_core/game_core.dart';
 
+import '../widgets/ai_level_label.dart';
+
 /// Diplomacy: where you stand with each player, what the others have with
 /// each other, and what you can offer or declare. Offers you made are
 /// answered by the computer players at the end of your round.
@@ -153,6 +155,8 @@ class DiplomacyScreen extends ConsumerWidget {
               Expanded(
                 child: Text(name(other), style: Theme.of(context).textTheme.titleSmall),
               ),
+              if (AiLevelLabel.chip(ref, state, other) case final level?)
+                Padding(padding: const EdgeInsets.only(right: 6), child: level),
               if (d.traitors.contains(other))
                 const Padding(
                   padding: EdgeInsets.only(right: 6),

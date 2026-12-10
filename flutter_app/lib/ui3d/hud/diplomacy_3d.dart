@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:game_core/game_core.dart';
 
 import '../render/scene_painter.dart' show OwnerColors;
+import '../../widgets/ai_level_label.dart';
 import 'hud_style.dart';
 
 /// Diplomacy over the 3D map: offers to you first, then a card for every
@@ -346,6 +347,10 @@ class Diplomacy3D extends ConsumerWidget {
                         message: 'Left an alliance', child: Icon(Icons.warning_amber, size: 16, color: HudStyle.bad)),
                   ],
                 ]),
+                if (AiLevelLabel.chip(ref, state, other,
+                        background: HudStyle.muted.withValues(alpha: 0.25), foreground: HudStyle.text)
+                    case final level?)
+                  Padding(padding: const EdgeInsets.only(top: 3), child: level),
                 const SizedBox(height: 2),
                 Text('$points points · $cities ${cities == 1 ? 'city' : 'cities'} · $army fighters',
                     style: const TextStyle(color: HudStyle.muted, fontSize: 12)),
