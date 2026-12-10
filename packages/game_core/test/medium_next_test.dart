@@ -1006,4 +1006,11 @@ void main() {
     expect(without('expandAll', () => planOf(s, AiDifficulty.mediumEnhanced)).citiesTarget, 30);
     expect(planOf(s, AiDifficulty.mediumEnhanced).citiesTarget, greaterThan(30));
   });
+
+  test('the next logic wants more than fifty cities very late in a long game', () {
+    final s = world(turn: 1000);
+    expect(planOf(s, AiDifficulty.mediumEnhanced).citiesTarget, 50);
+    expect(without('expandHuge', () => planOf(s, AiDifficulty.mediumNext)).citiesTarget, 50);
+    expect(planOf(s, AiDifficulty.mediumNext).citiesTarget, greaterThan(50));
+  });
 }
