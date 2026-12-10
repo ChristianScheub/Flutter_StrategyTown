@@ -202,7 +202,7 @@ class ScenePainter extends CustomPainter {
         final b = o.building!;
         final selected = o.own && b.id == overlay.selectedBuildingId;
         if (selected) _ring(canvas, o.ground, SceneLayout.buildingHalfWidth * 0.95, t);
-        models.building(canvas, b, o.ground, colors.of(b.ownerID, own: o.own), t);
+        models.building(canvas, b, o.ground, colors.of(b.ownerID, own: o.own), t, links: o.links);
       case SceneKind.unit:
         final u = o.unit!;
         final selected = o.own && u.id == overlay.selectedUnitId;

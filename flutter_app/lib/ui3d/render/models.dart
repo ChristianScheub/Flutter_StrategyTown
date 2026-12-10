@@ -5,6 +5,7 @@ import 'package:game_core/game_core.dart';
 
 import '../camera/iso_camera.dart';
 import '../theme/ui3d_theme.dart';
+import 'scene.dart' show WallLink;
 
 /// Points around one spot of the map: x and y in tiles (x down-right,
 /// y down-left), z in base pixels upwards. Models are written in these units.
@@ -187,7 +188,7 @@ class ModelPainter {
   // Buildings ----------------------------------------------------------------
 
   /// Draws [b] standing at [ground] in [owner]'s colour.
-  void building(Canvas canvas, Building b, Offset ground, Color owner, double t) {
+  void building(Canvas canvas, Building b, Offset ground, Color owner, double t, {List<WallLink> links = const []}) {
     final level = b.level.clamp(1, 8);
     final s = 1 + 0.06 * (math.min(level, 6) - 1);
     final o = _Iso(ground, s);
@@ -323,6 +324,8 @@ class ModelPainter {
         }
         _fill(canvas, [o.p(-0.1, 0.131, 11), o.p(0.1, 0.131, 11), o.p(0.1, 0.131, 8), o.p(-0.1, 0.131, 8)], owner);
         top = 18;
+      case BuildingType.wall when links.isNotEmpty:
+        top = _joinedWall(canvas, ground, s, links, owner);
       case BuildingType.wall:
         _groundShadow(canvas, o, 0.36, 0.36, 10);
         _box(canvas, o, 0.36, 0.36, 10, _stone);
@@ -345,6 +348,81 @@ class ModelPainter {
         top = 20;
     }
     _badges(canvas, b, ground.translate(0, -top * s - 6), owner);
+  }
+
+  /// A wall that runs on to its neighbours: a post in the middle and a
+  /// stretch of wall towards every wall or tower it joins, so a line of
+  /// walls reads as one wall. Lengths stay at map scale so stretches meet;
+  /// only the height grows with the level.
+  double _joinedWall(Canvas canvas, Offset ground, double s, List<WallLink> links, Color owner) {
+    final o = _Iso(ground);
+    final h = 14 * s;
+    // Back stretches first, then the sides, the post, the front ones.
+    final ordered = [...links]..sort((a, b) => (a.dx + a.dy).compareTo(b.dx + b.dy));
+    var post = false;
+    for (final l in ordered) {
+      if (!post && l.dx + l.dy > 0) {
+        _wallPost(canvas, o, h, owner);
+        post = true;
+      }
+      _wallStretch(canvas, o, l, h, l.dx != 0 && l.dy != 0 ? 0.17 : 0.13);
+    }
+    if (!post) _wallPost(canvas, o, h, owner);
+    return h + 8;
+  }
+
+  void _wallPost(Canvas canvas, _Iso o, double h, Color owner) {
+    _box(canvas, o, 0.18, 0.18, h + 4, _stoneDark);
+    _crenels(canvas, o, 0.18, 0.18, h + 4, _shade(_stoneDark, 0.9), n: 2);
+    _fill(
+        canvas, [o.p(-0.05, 0.151, h), o.p(0.05, 0.151, h), o.p(0.05, 0.151, h - 4), o.p(-0.05, 0.151, h - 4)], owner);
+  }
+
+  void _wallStretch(Canvas canvas, _Iso o, WallLink l, double h, double w) {
+    final len = math.sqrt(l.dx * l.dx + l.dy * l.dy);
+    final ux = l.dx / len, uy = l.dy / len; // along
+    final px = -uy, py = ux; // across
+    final reach = l.reach * len;
+    final ex = ux * reach, ey = uy * reach;
+    // Footprint: from the middle to the end, w to either side; the far end
+    // follows the ground to the neighbour.
+    Offset at(double x, double y, double z, bool far) => o.p(x, y, z + (far ? l.rise * (l.reach / 0.5) : 0));
+    final a0 = (px * w, py * w), a1 = (-px * w, -py * w);
+    final b0 = (ex + px * w, ey + py * w), b1 = (ex - px * w, ey - py * w);
+    // A side is seen if it faces the viewer (towards +x and +y).
+    void side(double sx, double sy, (double, double) a, (double, double) b) {
+      final f = sx * sx * 0.72 + sy * sy; // facing +y is lit, +x is in shade
+      _fill(
+          canvas,
+          [at(a.$1, a.$2, 0, false), at(b.$1, b.$2, 0, true), at(b.$1, b.$2, h, true), at(a.$1, a.$2, h, false)],
+          _shade(_stone, f.clamp(0.6, 1.0)));
+    }
+
+    if (px + py > 0) {
+      side(px, py, a0, b0);
+    } else if (px + py < 0) {
+      side(-px, -py, a1, b1);
+    } else {
+      side(px.abs(), py.abs(), px > 0 ? a0 : a1, px > 0 ? b0 : b1);
+    }
+    // The end facing the viewer (it meets the next stretch or a tower).
+    if (ux + uy > 0) {
+      _fill(
+          canvas,
+          [at(b0.$1, b0.$2, 0, true), at(b1.$1, b1.$2, 0, true), at(b1.$1, b1.$2, h, true), at(b0.$1, b0.$2, h, true)],
+          _shade(_stone, 0.8));
+    }
+    // Top and merlons along it.
+    _fill(
+        canvas,
+        [at(a0.$1, a0.$2, h, false), at(b0.$1, b0.$2, h, true), at(b1.$1, b1.$2, h, true), at(a1.$1, a1.$2, h, false)],
+        _shade(_stone, 1.12));
+    final n = (reach / 0.14).floor();
+    for (var i = 1; i <= n; i++) {
+      final f = (i - 0.3) / (n + 0.4);
+      final z = h + l.rise * (l.reach / 0.5) * f;
+      _box(canvas, _Iso(o.p(ex * f, ey * f, z), o.s), 0.045, 0.045, 3.5, _stoneDark);
+    }
   }
 
   double _cityCenter(Canvas canvas, _Iso o, Color owner, Color roof, int level, double t) {
