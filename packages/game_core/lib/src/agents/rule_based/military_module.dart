@@ -687,8 +687,9 @@ class MilitaryModule {
         consider(i);
       }
     } else {
-      final cells = _gridOf(enemyUnits).cellsNear(ux, uy, reach);
-      for (var c = 0; c < cells.length; c++) {
+      final found = _gridOf(enemyUnits).cellsNear(ux, uy, reach);
+      final cells = _UnitGrid._found;
+      for (var c = 0; c < found; c++) {
         final list = cells[c];
         for (var k = 0; k < list.length; k++) {
           final i = list[k];
@@ -791,11 +792,13 @@ class _UnitGrid {
   static int _cell(int cx, int cy) => (cx + 1048576) * 4194304 + (cy + 1048576);
 
   /// The cells of the square around ([x], [y]) that holds every tile within
-  /// [radius] steps, leaving out those wholly beyond reach (filled anew on
-  /// every call).
-  List<List<int>> cellsNear(int x, int y, int radius) {
-    final out = _found..clear();
-    if (radius < 0) return out;
+  /// [radius] steps, leaving out those wholly beyond reach: written to the
+  /// first entries of [_found] (used again from call to call); returns how
+  /// many.
+  int cellsNear(int x, int y, int radius) {
+    final out = _found;
+    var n = 0;
+    if (radius < 0) return 0;
     final x1 = _of(x + radius), y0 = _of(y - radius), y1 = _of(y + radius);
     for (var cx = _of(x - radius); cx <= x1; cx++) {
       final left = cx * _size, right = left + _size - 1;
@@ -805,10 +808,16 @@ class _UnitGrid {
         final nearY = y < top ? top - y : (y > bottom ? y - bottom : 0);
         if (nearX + nearY > radius) continue;
         final list = _cells[_cell(cx, cy)];
-        if (list != null) out.add(list);
+        if (list == null) continue;
+        if (n < out.length) {
+          out[n] = list;
+        } else {
+          out.add(list);
+        }
+        n++;
       }
     }
-    return out;
+    return n;
   }
 
   static final List<List<int>> _found = [];
