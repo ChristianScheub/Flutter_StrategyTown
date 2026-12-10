@@ -10,6 +10,7 @@ import 'package:flutter/services.dart' show HapticFeedback;
 import 'package:game_core/game_core.dart';
 
 import '../../widgets/game_map.dart' show GameMap, GameMapController;
+import '../../services/auto_harvest/auto_travel_service.dart' show TravelRoute;
 import '../../widgets/mini_map.dart';
 import '../camera/iso_camera.dart';
 import '../hud/hud_style.dart';
@@ -55,6 +56,12 @@ class GameMap3D extends StatefulWidget {
   final List<Building>? enemyBuildings;
   final ExploredArea? explored;
 
+  /// Destinations of own travelling units (a flag on each).
+  final List<Position> travelDestinations;
+
+  /// Planned ways of own travelling units (a line with the turn stops).
+  final List<TravelRoute> travelRoutes;
+
   /// Shown instead of the 3D map if it fails.
   final Widget? fallback;
 
@@ -98,6 +105,8 @@ class GameMap3D extends StatefulWidget {
     this.enemyUnits,
     this.enemyBuildings,
     this.explored,
+    this.travelDestinations = const [],
+    this.travelRoutes = const [],
     this.fallback,
     this.onFallback,
     this.start,
@@ -135,6 +144,8 @@ class GameMap3D extends StatefulWidget {
         enemyUnits: map.enemyUnits,
         enemyBuildings: map.enemyBuildings,
         explored: map.explored,
+        travelDestinations: map.travelDestinations,
+        travelRoutes: map.travelRoutes,
         fallback: map,
         onFallback: onFallback,
         start: start,
@@ -559,6 +570,14 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
 
   // Building -----------------------------------------------------------------
 
+  /// The planned way of the (one) travelling unit shown: its tile first.
+  List<Position> _routeTiles() {
+    if (widget.travelRoutes.isEmpty) return const [];
+    final r = widget.travelRoutes.first;
+    final unit = widget.units.where((u) => u.id == r.unitId).firstOrNull;
+    return unit == null ? const [] : [unit.position, ...r.tiles];
+  }
+
   @override
   Widget build(BuildContext context) {
     if (_failure != null) {
@@ -653,6 +672,12 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
                         selectedUnitId: widget.selectedUnitId,
                         selectedBuildingId: widget.selectedBuildingId,
                         targets: targets,
+                        route: _routeTiles(),
+                        routeStops: [
+                          for (final r in widget.travelRoutes)
+                            for (final i in r.turnEnds) r.tiles[i],
+                        ],
+                        goals: widget.travelDestinations,
                       ),
                       colors: OwnerColors.of(enemies),
                       models: _models,

@@ -2,8 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_city_frontend/widgets/building_widget.dart';
 import 'package:flutter_city_frontend/widgets/mini_map.dart';
 import 'package:flutter_city_frontend/widgets/tile_widget.dart';
+import 'package:flutter_city_frontend/widgets/travel_route_layer.dart';
 import 'package:flutter_city_frontend/widgets/unit_widget.dart';
 import 'package:game_core/game_core.dart';
+
+import '../services/auto_harvest/auto_travel_service.dart';
 
 // Interface to access GameMap functionality
 class GameMapController {
@@ -44,6 +47,9 @@ class GameMap extends StatefulWidget {
   /// Where own travelling units are going (a flag on each tile).
   final List<Position> travelDestinations;
 
+  /// Planned ways of own travelling units (a line with the turn stops).
+  final List<TravelRoute> travelRoutes;
+
   const GameMap({
     super.key,
     this.controller,
@@ -65,6 +71,7 @@ class GameMap extends StatefulWidget {
     this.autoHarvestUnitIds = const {},
     this.travellingUnitIds = const {},
     this.travelDestinations = const [],
+    this.travelRoutes = const [],
   });
 
   @override
@@ -156,6 +163,7 @@ class _GameMapState extends State<GameMap> {
           
           // Sea mines lie on the water below everything else
           ..._renderMines(),
+          ..._renderTravelRoutes(),
           ..._renderTravelDestinations(),
 
           // Render buildings first (will appear below units)
@@ -270,6 +278,18 @@ class _GameMapState extends State<GameMap> {
             child: Center(child: Text('💥', style: TextStyle(fontSize: size * 0.45))),
           ),
         ),
+    ];
+  }
+
+  /// The planned way of each travelling unit in [GameMap.travelRoutes].
+  List<Widget> _renderTravelRoutes() {
+    if (widget.travelRoutes.isEmpty) return const [];
+    final screen = MediaQuery.of(context).size;
+    final center = Offset(screen.width / 2, screen.height / 2);
+    return [
+      for (final route in widget.travelRoutes)
+        if (widget.units.where((u) => u.id == route.unitId).firstOrNull case final unit?)
+          ...TravelRouteLayer.build(route, unit.position, _mapPosition, center, tileSize * _scale, screen),
     ];
   }
 

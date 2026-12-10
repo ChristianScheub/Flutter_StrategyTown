@@ -709,6 +709,11 @@ class _GameScreenState extends ConsumerState<GameScreen> {
           if (e.value.isTravel && gameState.units.any((u) => u.id == e.key && u.ownerID == gameState.currentPlayerId))
             e.value.destination!,
       ],
+      // The planned way of the selected unit when it is travelling.
+      travelRoutes: [
+        if (selection.selectedUnit case final unit? when unit.ownerID == gameState.currentPlayerId)
+          if (ref.read(autoHarvestProvider).travelRoute(gameState, unit) case final route?) route,
+      ],
       selectedUnitId: selection.selectedUnitId,
       selectedBuildingId: selection.selectedBuildingId,
       selectedTilePosition: selection.selectedTilePosition,

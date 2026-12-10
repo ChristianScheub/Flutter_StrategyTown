@@ -58,12 +58,25 @@ class SceneOverlay {
   /// Opponent tiles the selected unit can attack.
   final Set<Position> targets;
 
+  /// The planned way of a travelling unit: its own tile first, the
+  /// destination last (empty: none).
+  final List<Position> route;
+
+  /// Where on [route] the unit should stand at the end of turn 1, 2, ...
+  final List<Position> routeStops;
+
+  /// Destinations of own travelling units (a flag on each).
+  final List<Position> goals;
+
   const SceneOverlay({
     this.selectedTile,
     this.moves = const [],
     this.selectedUnitId,
     this.selectedBuildingId,
     this.targets = const {},
+    this.route = const [],
+    this.routeStops = const [],
+    this.goals = const [],
   });
 }
 
@@ -126,6 +139,7 @@ class ScenePainter extends CustomPainter {
       final t = clock.seconds;
       WaterEffects.paint(canvas, water, t);
       _tileMarks(canvas, t);
+      _route(canvas);
       final m = motion;
       final now = motionTime?.call() ?? 0;
       for (final placed in scene) {
@@ -225,6 +239,72 @@ class ScenePainter extends CustomPainter {
         ..color = Ui3dTheme.selection.withValues(alpha: 0.75 + 0.25 * pulse)
         ..strokeWidth = 2.6;
       canvas.drawPath(path, line);
+    }
+  }
+
+  static const Color _routeColor = Color(0xFFFFD54F);
+
+  Offset _groundOf(Position p) => IsoProjection.toBase(p.x + 0.5, p.y + 0.5, field.standHeight(p.x, p.y));
+
+  /// The planned way of a travelling unit (dashes on the ground), the end of
+  /// each turn on it (numbered) and the flags on the destinations.
+  void _route(Canvas canvas) {
+    final route = overlay.route;
+    if (route.length > 1) {
+      final shadow = Paint()
+        ..color = const Color(0x73000000)
+        ..strokeWidth = 4.2
+        ..strokeCap = StrokeCap.round;
+      final line = Paint()
+        ..color = _routeColor
+        ..strokeWidth = 2.2
+        ..strokeCap = StrokeCap.round;
+      for (var i = 1; i < route.length; i++) {
+        final a = route[i - 1], b = route[i];
+        if (!camera.tileMayShow(a.x, a.y) && !camera.tileMayShow(b.x, b.y)) continue;
+        final ga = _groundOf(a), gb = _groundOf(b);
+        final from = Offset.lerp(ga, gb, 0.2)!, to = Offset.lerp(ga, gb, 0.8)!;
+        canvas.drawLine(from, to, shadow);
+        canvas.drawLine(from, to, line);
+      }
+    }
+    for (var i = 0; i < overlay.routeStops.length; i++) {
+      final p = overlay.routeStops[i];
+      if (!camera.tileMayShow(p.x, p.y)) continue;
+      final last = i == overlay.routeStops.length - 1;
+      final c = _groundOf(p).translate(last ? 11 : 0, last ? -6 : 0);
+      canvas.drawCircle(c, 7.5, Paint()..color = const Color(0xC0000000));
+      canvas.drawCircle(
+          c,
+          7.5,
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 1.3
+            ..color = _routeColor);
+      final text = TextPainter(
+        text: TextSpan(
+            text: '${i + 1}',
+            style: TextStyle(color: const Color(0xFFFFFFFF), fontSize: i + 1 >= 100 ? 6.5 : 8.5, fontWeight: FontWeight.w700)),
+        textDirection: TextDirection.ltr,
+      )..layout();
+      text.paint(canvas, c - Offset(text.width / 2, text.height / 2));
+    }
+    for (final g in overlay.goals.toSet()) {
+      if (!camera.tileMayShow(g.x, g.y)) continue;
+      final base = _groundOf(g);
+      final top = base.translate(0, -22);
+      canvas.drawLine(
+          base,
+          top,
+          Paint()
+            ..color = const Color(0xFF4E342E)
+            ..strokeWidth = 1.6);
+      final flag = Path()
+        ..moveTo(top.dx, top.dy)
+        ..lineTo(top.dx + 11, top.dy + 4)
+        ..lineTo(top.dx, top.dy + 8)
+        ..close();
+      canvas.drawPath(flag, Paint()..color = Ui3dTheme.attack);
     }
   }
 
