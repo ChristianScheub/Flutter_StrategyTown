@@ -508,7 +508,8 @@ class AiView {
     // they stand where the enemies stand now (a hit enemy stands where it stood).
     final refSeen = ref.visibleEnemyUnits, enemies = enemyUnits;
     final seenAt = ref._seenAt;
-    Map<int, bool>? changes;
+    // Per enemy: 1 now in sight, 2 no longer, 0 as before.
+    Int8List? changes;
     if (arrived.length > 1) {
       // Several units came to one tile: the tile is asked once.
       final once = <int>{};
@@ -517,7 +518,7 @@ class AiView {
     if (arrived.isNotEmpty) {
       final unseen = ref._unseenGrid;
       for (final a in arrived) {
-        unseen.within(a, sight, (i) => (changes ??= {})[i] = true);
+        unseen.within(a, sight, (i) => (changes ??= Int8List(enemies.length))[i] = 1);
       }
     }
     if (emptied.isNotEmpty) {
@@ -539,7 +540,7 @@ class AiView {
           for (var k = 0; k < far.length; k++) {
             if (far[k].$1.manhattanDistance(p) <= sight + far[k].$2) return;
           }
-          (changes ??= {})[i] = false;
+          (changes ??= Int8List(enemies.length))[i] = 2;
         });
       }
     }
@@ -555,7 +556,7 @@ class AiView {
     }
     return [
       for (var i = 0; i < enemies.length; i++)
-        if (news[i] ?? seenAt[i] >= 0) enemies[i],
+        if (news[i] == 0 ? seenAt[i] >= 0 : news[i] == 1) enemies[i],
     ];
   }
 
