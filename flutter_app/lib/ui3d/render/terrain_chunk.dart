@@ -7,6 +7,7 @@ import 'package:game_core/game_core.dart';
 
 import '../camera/iso_camera.dart';
 import '../theme/ui3d_theme.dart';
+import 'resource_look.dart';
 import 'terrain_field.dart';
 
 /// Tells whether the player has seen a tile; null: everything is seen.
@@ -54,6 +55,8 @@ class TerrainChunk {
       for (var x = x0; x < x0 + n; x++) {
         final t = tileAt(x, y);
         var code = t.type.index | ((t.resourceType?.index ?? 7) << 2) | ((t.hasBuilding ? 1 : 0) << 5);
+        // How much is left shows too (a harvested tile looks emptier).
+        code |= ResourceLook.stage(t) << 7;
         if (seen != null && seen(x, y)) code |= 1 << 6;
         h = (h * 31 + code) & 0x3fffffff;
       }
@@ -139,6 +142,31 @@ class _ChunkData {
       }
     }
     return sum / 4;
+  }
+
+  final Float64List _cornerLight = Float64List(n * n)..fillRange(0, n * n, double.nan);
+
+  /// How brightly the ground at a corner is lit, from the slope around it
+  /// (the corners next to it), so light changes smoothly across tiles
+  /// instead of jumping from triangle to triangle.
+  double cornerLight(int cx, int cy) {
+    final i = _i(cx, cy);
+    final cached = _cornerLight[i];
+    if (!cached.isNaN) return cached;
+    final gx = (cornerHeight(cx + 1, cy) - cornerHeight(cx - 1, cy)) / 2;
+    final gy = (cornerHeight(cx, cy + 1) - cornerHeight(cx, cy - 1)) / 2;
+    return _cornerLight[i] = slopeLight(gx, gy);
+  }
+
+  /// Brightness of ground rising by [gx] per tile towards +x and [gy]
+  /// towards +y (1: as bright as flat ground).
+  static double slopeLight(double gx, double gy) {
+    const z = _ChunkPainter.zScale;
+    final nx = -gx * z, ny = -gy * z;
+    final len = math.sqrt(nx * nx + ny * ny + 1);
+    final l = Ui3dTheme.light;
+    final dot = (nx * l.x + ny * l.y + l.z) / len;
+    return ((Ui3dTheme.ambient + Ui3dTheme.diffuse * math.max(0, dot)) / Ui3dTheme.flatBrightness).clamp(0.6, 1.25);
   }
 
   double cornerSeen(int cx, int cy) => (seen(cx - 1, cy - 1) + seen(cx, cy - 1) + seen(cx - 1, cy) + seen(cx, cy)) / 4;
@@ -363,39 +391,35 @@ class _ChunkPainter {
     int corner(int cx, int cy) => fogged(water ? d.waterCorner(cx, cy) : d.landCorner(cx, cy), d.cornerSeen(cx, cy));
     final cn = corner(x, y), ce = corner(x + 1, y), cs = corner(x + 1, y + 1), cw = corner(x, y + 1);
 
+    // Land is lit per corner and blended across the triangles (smooth
+    // shading); water stays flat.
+    var ln = cn, le = ce, ls = cs, lw = cw, lc = cc;
+    if (!water) {
+      ln = ColorMath.shade(cn, d.cornerLight(x, y));
+      le = ColorMath.shade(ce, d.cornerLight(x + 1, y));
+      ls = ColorMath.shade(cs, d.cornerLight(x + 1, y + 1));
+      lw = ColorMath.shade(cw, d.cornerLight(x, y + 1));
+      // The centre leans with its own tile: a peak or a dip still shows.
+      final gx = ((he + hs) - (hn + hw)) / 2, gy = ((hs + hw) - (hn + he)) / 2;
+      lc = ColorMath.shade(cc, _ChunkData.slopeLight(gx, gy));
+    }
     final c = (x + 0.5, y + 0.5, hc), n = (x + 0.0, y + 0.0, hn), e = (x + 1.0, y + 0.0, he);
     final s = (x + 1.0, y + 1.0, hs), w = (x + 0.0, y + 1.0, hw);
     // north, west, east, south: back to front
-    _tri(pos, col, n, e, c, cn, ce, cc, water);
-    _tri(pos, col, w, n, c, cw, cn, cc, water);
-    _tri(pos, col, e, s, c, ce, cs, cc, water);
-    _tri(pos, col, s, w, c, cs, cw, cc, water);
+    _tri(pos, col, n, e, c, ln, le, lc);
+    _tri(pos, col, w, n, c, lw, ln, lc);
+    _tri(pos, col, e, s, c, le, ls, lc);
+    _tri(pos, col, s, w, c, ls, lw, lc);
   }
 
   void _tri(List<double> pos, List<int> col, (double, double, double) a, (double, double, double) b,
-      (double, double, double) c, int ca, int cb, int cc, bool flat) {
-    var shade = 1.0;
-    if (!flat) {
-      // Normal of the triangle (counter clockwise seen from above).
-      final ux = b.$1 - a.$1, uy = b.$2 - a.$2, uz = (b.$3 - a.$3) * zScale;
-      final vx = c.$1 - a.$1, vy = c.$2 - a.$2, vz = (c.$3 - a.$3) * zScale;
-      var nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
-      if (nz < 0) {
-        nx = -nx;
-        ny = -ny;
-        nz = -nz;
-      }
-      final len = math.sqrt(nx * nx + ny * ny + nz * nz);
-      final l = Ui3dTheme.light;
-      final dot = (nx * l.x + ny * l.y + nz * l.z) / len;
-      shade = ((Ui3dTheme.ambient + Ui3dTheme.diffuse * math.max(0, dot)) / Ui3dTheme.flatBrightness).clamp(0.6, 1.25);
-    }
+      (double, double, double) c, int ca, int cb, int cc) {
     for (final (p, color) in [(a, ca), (b, cb), (c, cc)]) {
       final o = IsoProjection.toBase(p.$1, p.$2, p.$3);
       pos
         ..add(o.dx)
         ..add(o.dy);
-      col.add(flat ? color : ColorMath.shade(color, shade));
+      col.add(color);
     }
   }
 
@@ -419,26 +443,29 @@ class _ChunkPainter {
     // Unknown land is only its shape and colour: trees and stones there
     // would be dark noise.
     if (seen == 0) return;
+    final stage = ResourceLook.stage(t);
     switch (t.type) {
       case TileType.forest:
-        _forest(x, y, seen);
+        _forest(x, y, seen, t.resourceType == ResourceType.wood ? stage : 0);
       case TileType.grass:
-        _grass(x, y, seen);
+        // A field or a quarry takes the tile; grass tufts only elsewhere.
+        if (stage == 0) _grass(x, y, seen);
       case TileType.mountain:
         _mountain(x, y, seen);
       case TileType.water:
         break;
     }
+    if (stage == 0) return;
     switch (t.resourceType) {
       case ResourceType.stone:
-        _boulders(x, y, seen, ColorMath.argb(Ui3dTheme.stone));
+        _quarry(x, y, seen, stage, ColorMath.argb(Ui3dTheme.stone), ore: false);
       case ResourceType.iron:
-        _boulders(x, y, seen, ColorMath.argb(Ui3dTheme.iron));
+        _quarry(x, y, seen, stage, 0xFF77706A, ore: true);
       case ResourceType.food:
         if (t.type == TileType.water) {
-          _fish(x, y, seen);
+          _fish(x, y, seen, stage);
         } else {
-          _berries(x, y, seen);
+          _field(x, y, seen, stage);
         }
       case ResourceType.wood:
       case null:
@@ -446,26 +473,69 @@ class _ChunkPainter {
     }
   }
 
-  void _forest(int x, int y, double seen) {
+  /// Trees by how much wood is left: a dense wood (3), thinned out (2), a
+  /// few trees among stumps and a log pile (1), stumps and one tree where
+  /// nothing is left to cut (0).
+  void _forest(int x, int y, double seen, int stage) {
     final r = PlaceNoise.randomFor(x, y, 21);
-    final count = 3 + r.nextInt(3);
-    final trees = <(double, double, double, bool)>[];
-    for (var i = 0; i < count; i++) {
-      trees.add((
-        0.15 + r.nextDouble() * 0.7,
-        0.15 + r.nextDouble() * 0.7,
-        0.8 + r.nextDouble() * 0.45,
-        r.nextDouble() < 0.6
-      ));
+    final count = switch (stage) { 3 => 6 + r.nextInt(2), 2 => 4, 1 => 2, _ => 1 };
+    final stumps = switch (stage) { 3 => 0, 2 => 1, 1 => 3, _ => 3 };
+    // Places on a jittered grid, so trees do not pile up.
+    final spots = <(double, double)>[
+      for (var i = 0; i < 3; i++)
+        for (var j = 0; j < 3; j++)
+          (0.2 + i * 0.3 + (r.nextDouble() - 0.5) * 0.16, 0.2 + j * 0.3 + (r.nextDouble() - 0.5) * 0.16)
+    ];
+    for (var i = spots.length - 1; i > 0; i--) {
+      final k = r.nextInt(i + 1);
+      final tmp = spots[i];
+      spots[i] = spots[k];
+      spots[k] = tmp;
     }
-    trees.sort((a, b) => (a.$1 + a.$2).compareTo(b.$1 + b.$2));
-    for (final (u, v, s, pine) in trees) {
+    final items = <(double, double, int, double)>[]; // u, v, kind (0 pine, 1 leaf, 2 stump, 3 logs), size
+    for (var i = 0; i < count && i < spots.length; i++) {
+      items.add((spots[i].$1, spots[i].$2, r.nextDouble() < 0.6 ? 0 : 1, 0.8 + r.nextDouble() * 0.45));
+    }
+    for (var i = 0; i < stumps && count + i < spots.length; i++) {
+      items.add((spots[count + i].$1, spots[count + i].$2, 2, 0.8 + r.nextDouble() * 0.4));
+    }
+    if (stage == 1) items.add((0.62, 0.7, 3, 1.0));
+    items.sort((a, b) => (a.$1 + a.$2).compareTo(b.$1 + b.$2));
+    for (final (u, v, kind, size) in items) {
       final p = _at(x, y, u, v);
-      if (pine) {
-        _pine(p, s, seen);
-      } else {
-        _broadleaf(p, s, seen);
+      switch (kind) {
+        case 0:
+          _pine(p, size, seen);
+        case 1:
+          _broadleaf(p, size, seen);
+        case 2:
+          _stump(p, size, seen);
+        default:
+          _logs(p, seen);
       }
+    }
+  }
+
+  void _stump(Offset p, double s, double seen) {
+    final bark = _c(ColorMath.argb(Ui3dTheme.trunk), seen);
+    things.ellipse(p + Offset(1.5 * s, 0.4), 2.6 * s, 1.1 * s, 0x33000000, segments: 8);
+    things.rect(p.dx - 1.6 * s, p.dy - 2.4 * s, 3.2 * s, 2.4 * s, bark);
+    things.ellipse(p + Offset(0, -2.4 * s), 1.6 * s, 0.8 * s, _c(0xFFD9B27A, seen), segments: 8);
+  }
+
+  /// A small stack of cut logs: wood is being taken here.
+  void _logs(Offset p, double seen) {
+    final bark = _c(0xFF6B4423, seen), barkDark = _c(0xFF4A2E17, seen);
+    final cut = _c(0xFFD9AE6E, seen), ring = _c(0xFFA87A45, seen);
+    things.ellipse(p + const Offset(2, 1.5), 10, 3.4, 0x33000000, segments: 8);
+    for (final (dx, dy) in const [(-4.0, 0.0), (4.0, 0.0), (0.0, -4.2)]) {
+      final c = p + Offset(dx, dy - 2.2);
+      // A log lying across the view: a bar with its cut end facing us.
+      things.quad(c + const Offset(0, -2.3), c + const Offset(8, -6.2), c + const Offset(8, -1.6),
+          c + const Offset(0, 2.3), bark);
+      things.line(c + const Offset(0.5, 1.2), c + const Offset(8, -2.6), 0.9, barkDark);
+      things.ellipse(c, 2.4, 2.4, cut, segments: 10);
+      things.ring(c, 1.2, 1.2, 0.5, ring, segments: 8);
     }
   }
 
@@ -519,31 +589,104 @@ class _ChunkPainter {
     }
   }
 
-  void _boulders(int x, int y, double seen, int color) {
+  /// Stone (or ore) to break: big angular blocks on a patch of gravel and
+  /// rubble. The more has been taken, the fewer and smaller the blocks.
+  void _quarry(int x, int y, double seen, int stage, int color, {required bool ore}) {
     final r = PlaceNoise.randomFor(x, y, 51);
-    for (var i = 0; i < 3; i++) {
-      final p = _at(x, y, 0.3 + r.nextDouble() * 0.4, 0.3 + r.nextDouble() * 0.4);
-      final s = 2.2 + r.nextDouble() * 1.6;
-      things.ellipse(p + Offset(0, -s * 0.5), s * 1.2, s * 0.85, _c(ColorMath.shade(color, 0.7), seen), segments: 8);
-      things.ellipse(p + Offset(-s * 0.3, -s * 0.8), s * 0.8, s * 0.55, _c(color, seen), segments: 8);
+    final gravel = _c(ColorMath.mix(color, 0xFF6E6457, 0.45), seen);
+    final c = _at(x, y, 0.5, 0.5);
+    things.ellipse(c + const Offset(0, 1), 17, 7.5, ColorMath.withAlpha(gravel, 0x99), segments: 12);
+    final blocks = <(double, double, double)>[];
+    final big = switch (stage) { 3 => 3, 2 => 2, _ => 1 };
+    const spots = [(0.42, 0.38), (0.62, 0.5), (0.36, 0.62), (0.58, 0.28), (0.3, 0.45)];
+    for (var i = 0; i < big; i++) {
+      final (u, v) = spots[i];
+      final size = (stage == 1 ? 3.6 : 5.0) + r.nextDouble() * (stage == 3 ? 2.6 : 1.4);
+      blocks.add((u + (r.nextDouble() - 0.5) * 0.06, v + (r.nextDouble() - 0.5) * 0.06, size));
+    }
+    for (var i = 0; i < 3 + (3 - stage); i++) {
+      blocks.add((0.25 + r.nextDouble() * 0.5, 0.3 + r.nextDouble() * 0.45, 1.2 + r.nextDouble() * 1.2));
+    }
+    blocks.sort((a, b) => (a.$1 + a.$2).compareTo(b.$1 + b.$2));
+    for (final (u, v, size) in blocks) {
+      _rock(_at(x, y, u, v), size, color, seen, r, ore: ore && size > 3);
     }
   }
 
-  void _berries(int x, int y, double seen) {
-    final p = _at(x, y, 0.5, 0.5);
-    things.ellipse(p + const Offset(0, -3), 5.5, 3.5, _c(0xFF3E7A2A, seen));
-    final r = PlaceNoise.randomFor(x, y, 61);
-    final berry = _c(ColorMath.argb(Ui3dTheme.berry), seen);
-    for (var i = 0; i < 5; i++) {
-      things.ellipse(p + Offset(-4 + r.nextDouble() * 8, -5 + r.nextDouble() * 3.5), 0.9, 0.9, berry, segments: 5);
+  /// One block of rock: a light top, a lit left side and a dark right side.
+  void _rock(Offset p, double s, int color, double seen, math.Random r, {bool ore = false}) {
+    final w = s * (1.0 + r.nextDouble() * 0.3), h = s * (0.8 + r.nextDouble() * 0.6);
+    things.ellipse(p + Offset(w * 0.5, 0.6), w * 1.3, w * 0.5, 0x40000000, segments: 8);
+    double j() => (r.nextDouble() - 0.5) * s * 0.35;
+    // Base (wider) and top (narrower, jittered) diamonds.
+    final bl = p + Offset(-w, 0), bf = p + Offset(0, w * 0.5), br = p + Offset(w, 0);
+    final t = p + Offset(j(), -h);
+    final tl = t + Offset(-w * 0.72 + j(), j() * 0.4), tf = t + Offset(j() * 0.5, w * 0.36);
+    final tr = t + Offset(w * 0.7 + j(), j() * 0.4), tb = t + Offset(j() * 0.5, -w * 0.36);
+    things.quad(tl, tf, bf, bl, _c(ColorMath.shade(color, 0.86), seen));
+    things.quad(tf, tr, br, bf, _c(ColorMath.shade(color, 0.6), seen));
+    things.quad(tb, tr, tf, tl, _c(ColorMath.shade(color, 1.18), seen));
+    // A crack in the lit side.
+    things.line(Offset.lerp(tl, tf, 0.45)!, Offset.lerp(bl, bf, 0.6)!, 0.6, _c(ColorMath.shade(color, 0.55), seen));
+    if (ore) {
+      final vein = _c(ColorMath.argb(Ui3dTheme.iron), seen);
+      for (var i = 0; i < 3; i++) {
+        final a = Offset.lerp(Offset.lerp(tl, bl, 0.3 + 0.2 * i)!, Offset.lerp(tf, bf, 0.4)!, r.nextDouble())!;
+        things.ellipse(a, 0.9, 0.7, vein, segments: 5);
+      }
+      things.ellipse(Offset.lerp(tb, tf, 0.5)!, 1.1, 0.6, _c(0xFFE08A4E, seen), segments: 6);
     }
   }
 
-  void _fish(int x, int y, double seen) {
-    final p = _at(x, y, 0.5, 0.5);
-    things.ring(p, 7, 3, 0.8, _c(0x55FFFFFF, seen));
+  /// A field: brown furrows and golden grain. A harvested part is bare
+  /// stubble; the last row stands alone before the field is empty.
+  void _field(int x, int y, double seen, int stage) {
+    const a = 0.12, b = 0.88;
+    final soil = _c(0xFF8A6A40, seen), furrow = _c(0xFF6B4F2C, seen), stubble = _c(0xFFB9A06A, seen);
+    final grain = _c(0xFFE2BE55, seen), grainDark = _c(0xFFB8902E, seen), grainLight = _c(0xFFF4DC8A, seen);
+    things.quad(_at(x, y, a, a), _at(x, y, b, a), _at(x, y, b, b), _at(x, y, a, b), soil);
+    // Rows run along v; the ripe ones are those with u above the cut.
+    const rows = 5;
+    final ripe = switch (stage) { 3 => rows, 2 => 3, _ => 1 };
+    for (var i = 0; i < rows; i++) {
+      final u = a + (i + 0.5) * (b - a) / rows;
+      final standing = i >= rows - ripe;
+      things.line(_at(x, y, u, a + 0.02), _at(x, y, u, b - 0.02), 2.2, standing ? grainDark : furrow);
+    }
+    for (var i = 0; i < rows; i++) {
+      final u = a + (i + 0.5) * (b - a) / rows;
+      final standing = i >= rows - ripe;
+      for (var k = 0; k < 5; k++) {
+        final v = a + (k + 0.5) * (b - a) / 5;
+        final p = _at(x, y, u, v);
+        if (standing) {
+          things.tri(p + const Offset(-1.6, 0.4), p + const Offset(0, -5.2), p + const Offset(1.6, 0.4), grain);
+          things.line(p + const Offset(0, -4.6), p + const Offset(0.5, -6.4), 1.0, grainLight);
+        } else {
+          things.line(p, p + const Offset(0, -1.4), 0.8, stubble);
+        }
+      }
+    }
+    // A sheaf at the edge once the harvest has begun.
+    if (stage < 3) {
+      final p = _at(x, y, a + 0.06, b - 0.1);
+      things.tri(p + const Offset(-2.6, 0.5), p + const Offset(0, -7), p + const Offset(2.6, 0.5), grain);
+      things.line(p + const Offset(-2.2, -2.2), p + const Offset(2.2, -2.2), 0.9, grainDark);
+    }
+  }
+
+  /// Fish under the surface: a school that thins out as it is fished.
+  void _fish(int x, int y, double seen, int stage) {
+    final c = _at(x, y, 0.5, 0.5);
+    things.ring(c, 9, 4, 0.8, _c(0x55FFFFFF, seen));
     final body = _c(0xB0DDE8EE, seen);
-    things.ellipse(Offset(p.dx - 0.5, p.dy - 1), 3.5, 1.6, body, segments: 8);
-    things.tri(Offset(p.dx + 2.5, p.dy - 1), Offset(p.dx + 5.5, p.dy - 3), Offset(p.dx + 5.5, p.dy + 0.8), body);
+    const places = [(0.0, 0.0, 1.0), (-6.0, 2.5, -1.0), (5.0, 3.0, 1.0)];
+    for (var i = 0; i < stage; i++) {
+      final (dx, dy, dir) = places[i];
+      final p = c + Offset(dx, dy);
+      things.ellipse(Offset(p.dx - 0.5 * dir, p.dy - 1), 3.5, 1.6, body, segments: 8);
+      things.tri(Offset(p.dx + 2.5 * dir, p.dy - 1), Offset(p.dx + 5.5 * dir, p.dy - 3),
+          Offset(p.dx + 5.5 * dir, p.dy + 0.8), body);
+    }
   }
 }

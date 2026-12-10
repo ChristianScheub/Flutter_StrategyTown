@@ -17,7 +17,10 @@ import 'terrain_field.dart';
 /// - a unit or building that lost health shows the damage as a rising
 ///   number, shakes and sparks; the unit that hit it (one of yours or
 ///   theirs next to it that just used an action) lunges at it;
-/// - a unit that is gone sinks into the ground in a cloud of dust.
+/// - a unit that is gone sinks into the ground in a cloud of dust;
+/// - a unit that harvested where it stands swings at its work, chips of
+///   wood, stone or grain fly and the amount rises as "+n" (with a puff
+///   when the tile is used up).
 ///
 /// Only looks: the game state already has the result, so taps and rules
 /// are not affected. Times are seconds of one clock the caller owns.
@@ -30,6 +33,7 @@ class SceneMotion {
   static const double lungeTime = 0.36;
   static const double deathTime = 0.6;
   static const double ringTime = 0.75;
+  static const double workTime = 0.7;
 
   static double moveTime(int tiles) => math.min(0.55, 0.2 + 0.1 * tiles);
 
@@ -41,6 +45,10 @@ class SceneMotion {
   final Map<String, double> _born = {};
   final Map<String, double> _hit = {};
   final Map<String, _Lunge> _lunges = {};
+  final Map<String, double> _work = {};
+
+  /// What lay on the tiles units stood on at the last look.
+  final Map<Position, (ResourceType?, int)> _ground0 = {};
   final List<_Effect> _effects = [];
   bool _first = true;
 
@@ -51,7 +59,9 @@ class SceneMotion {
     required Iterable<Building> buildings,
     required double now,
     bool Function(String ownerId)? own,
+    Tile Function(int x, int y)? tileAt,
   }) {
+    final ground = <Position, (ResourceType?, int)>{};
     final seen = <String>{};
     final damaged = <(Position, int)>[];
     final acted = <Unit>[];
@@ -74,6 +84,15 @@ class SceneMotion {
         acted.add(u);
       }
       _hpChange(u.id, u.position, u.currentHealth, now, damaged);
+      if (tileAt != null) {
+        final t = tileAt(u.position.x, u.position.y);
+        final here = (t.resourceType, t.resourceAmount);
+        ground[u.position] = here;
+        final before = _ground0[u.position];
+        if (!_first && prev == u.position && before != null && before.$1 != null && here.$2 < before.$2) {
+          _harvested(u, before.$1!, before.$2 - here.$2, here.$2 <= 0, now);
+        }
+      }
       _actions[u.id] = u.actionsLeft;
       _last[u.id] = u.position;
       _lastUnits[u.id] = (u, own?.call(u.ownerID) ?? true);
@@ -126,6 +145,12 @@ class SceneMotion {
     _born.removeWhere((id, t) => !seen.contains(id) || now >= t + appearTime);
     _hit.removeWhere((id, t) => now >= t + hitTime);
     _lunges.removeWhere((id, l) => now >= l.start + lungeTime);
+    _work.removeWhere((id, t) => !seen.contains(id) || now >= t + workTime);
+    if (tileAt != null) {
+      _ground0
+        ..clear()
+        ..addAll(ground);
+    }
     _effects.removeWhere((e) => now >= e.start + e.duration);
     _first = false;
   }
@@ -144,6 +169,20 @@ class SceneMotion {
     }
   }
 
+  void _harvested(Unit u, ResourceType type, int amount, bool emptied, double now) {
+    _work[u.id] = now;
+    _effects.add(_Effect.chips(u.position, type, now));
+    _effects.add(_Effect.text(u.position, '+$amount', _resourceColor(type), now + 0.12));
+    if (emptied) _effects.add(_Effect.dust(u.position, now + 0.3));
+  }
+
+  static Color _resourceColor(ResourceType type) => switch (type) {
+        ResourceType.wood => const Color(0xFFE0B07A),
+        ResourceType.stone => const Color(0xFFE4E1DA),
+        ResourceType.iron => const Color(0xFFF0A070),
+        ResourceType.food => const Color(0xFFF4D76A),
+      };
+
   static int _dist(Position a, Position b) => math.max((a.x - b.x).abs(), (a.y - b.y).abs());
 
   /// Something is still animating at [now].
@@ -152,6 +191,7 @@ class SceneMotion {
       _born.values.any((t) => now < t + appearTime) ||
       _hit.values.any((t) => now < t + hitTime) ||
       _lunges.values.any((l) => now < l.start + lungeTime) ||
+      _work.values.any((t) => now < t + workTime) ||
       _effects.any((e) => now < e.start + e.duration);
 
   static Offset _ground(Position p, TerrainField field) =>
@@ -180,6 +220,13 @@ class SceneMotion {
     if (h != null && now < h + hitTime) {
       final t = (now - h) / hitTime;
       by += Offset(math.sin(t * math.pi * 6) * 2.2 * (1 - t), 0);
+    }
+    final w = _work[o.id];
+    if (w != null && now < w + workTime) {
+      // Two swings: a quick dip forward and back.
+      final t = (now - w) / workTime;
+      final swing = math.sin(t * math.pi * 4).abs() * (1 - t);
+      by += Offset(2.2 * swing, 2.4 * swing);
     }
     if (by == Offset.zero && lift == 0) return o;
     return o.moved(by, lift: lift);
@@ -225,6 +272,8 @@ class SceneMotion {
           );
           models.unit(canvas, u, g.translate(0, 8 * t), u.isAir ? 26 * (1 - t) : 0, colorOf(u.ownerID, e.big), e.start);
           canvas.restore();
+        case _Kind.chips:
+          _chips(canvas, g, t, e.resource!, e.seed);
         case _Kind.text:
           _text(canvas, g.translate(0, -34 - 28 * _Ease.easeOut(t)), e.text!, e.color, t);
       }
@@ -274,6 +323,39 @@ class SceneMotion {
     }
   }
 
+  /// Bits of what is harvested flying up and falling back: wood chips,
+  /// stone splinters, grain.
+  void _chips(Canvas canvas, Offset g, double t, ResourceType type, int seed) {
+    final (a, b) = switch (type) {
+      ResourceType.wood => (const Color(0xFFC89A5E), const Color(0xFF7A4E28)),
+      ResourceType.stone => (const Color(0xFFD8D3CB), const Color(0xFF8D877E)),
+      ResourceType.iron => (const Color(0xFFB0683F), const Color(0xFF6C6560)),
+      ResourceType.food => (const Color(0xFFF2CF5B), const Color(0xFFB9922F)),
+    };
+    final p = Paint();
+    final alpha = t < 0.75 ? 1.0 : 1 - (t - 0.75) / 0.25;
+    for (var i = 0; i < 10; i++) {
+      final k = (i * 7919 + seed * 31) % 1000 / 1000;
+      final ang = -math.pi / 2 + (k - 0.5) * 2.4;
+      final speed = 30 + 26 * ((i * 37 + seed) % 10) / 10;
+      // A throw: out along the angle, pulled down by gravity.
+      final x = math.cos(ang) * speed * t;
+      final y = math.sin(ang) * speed * t + 70 * t * t;
+      final c = g + Offset(x, y - 8);
+      p.color = (i.isEven ? a : b).withValues(alpha: alpha);
+      final s = 1.2 + (i % 3) * 0.5;
+      if (type == ResourceType.wood || type == ResourceType.stone) {
+        canvas.save();
+        canvas.translate(c.dx, c.dy);
+        canvas.rotate(t * 9 + i);
+        canvas.drawRect(Rect.fromCenter(center: Offset.zero, width: s * 2.2, height: s * 1.2), p);
+        canvas.restore();
+      } else {
+        canvas.drawCircle(c, s * 0.8, p);
+      }
+    }
+  }
+
   void _text(Canvas canvas, Offset at, String text, Color color, double t) {
     final alpha = t < 0.7 ? 1.0 : 1 - (t - 0.7) / 0.3;
     final scale = t < 0.12 ? 0.6 + 0.4 * (t / 0.12) * 1.15 : 1.0;
@@ -308,7 +390,7 @@ class _Lunge {
   _Lunge(this.from, this.target, this.start);
 }
 
-enum _Kind { ring, sparks, dust, death, text }
+enum _Kind { ring, sparks, dust, death, text, chips }
 
 class _Effect {
   final _Kind kind;
@@ -320,9 +402,13 @@ class _Effect {
   final String? text;
   final Color color;
   final Unit? unit;
+  final ResourceType? resource;
 
   _Effect._(this.kind, this.at, this.start, this.duration,
-      {this.big = false, this.seed = 0, this.text, this.color = const Color(0xFFFFFFFF), this.unit});
+      {this.big = false, this.seed = 0, this.text, this.color = const Color(0xFFFFFFFF), this.unit, this.resource});
+
+  factory _Effect.chips(Position p, ResourceType type, double now) =>
+      _Effect._(_Kind.chips, p, now, SceneMotion.workTime, resource: type, seed: p.x * 13 + p.y * 5);
 
   factory _Effect.ring(Position p, double now, {bool big = false}) =>
       _Effect._(_Kind.ring, p, now, SceneMotion.ringTime, big: big);

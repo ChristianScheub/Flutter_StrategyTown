@@ -4,6 +4,7 @@ import 'package:flutter_city_frontend/ui3d/camera/iso_camera.dart';
 import 'package:flutter_city_frontend/ui3d/render/terrain_chunk.dart';
 import 'package:flutter_city_frontend/ui3d/render/terrain_field.dart';
 import 'package:flutter_city_frontend/ui3d/render/terrain_renderer.dart';
+import 'package:flutter_city_frontend/ui3d/render/resource_look.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_core/game_core.dart';
 
@@ -137,5 +138,30 @@ void main() {
         }
       }
     });
+  });
+
+  test('resources show how much is left', () {
+    Tile t(ResourceType? type, int amount, [TileType tile = TileType.grass]) =>
+        Tile(position: const Position(x: 0, y: 0), type: tile, resourceType: type, resourceAmount: amount);
+    expect(ResourceLook.stage(t(ResourceType.stone, 25)), 3);
+    expect(ResourceLook.stage(t(ResourceType.stone, 12)), 2);
+    expect(ResourceLook.stage(t(ResourceType.stone, 3)), 1);
+    expect(ResourceLook.stage(t(null, 0)), 0);
+    expect(ResourceLook.stage(t(ResourceType.food, 100, TileType.water)), 3);
+    expect(ResourceLook.stage(t(ResourceType.wood, 45, TileType.forest)), 3);
+
+    // A harvest that changes the look draws the chunk anew.
+    var amount = 25;
+    Tile at(int x, int y) => x == 3 && y == 3 ? t(ResourceType.food, amount) : t(null, 0);
+    final full = TerrainChunk.signature(0, 0, at, null);
+    amount = 22;
+    expect(TerrainChunk.signature(0, 0, at, null), full, reason: 'still looks full');
+    amount = 5;
+    expect(TerrainChunk.signature(0, 0, at, null), isNot(full));
+    for (final stage in [3, 2, 1]) {
+      amount = [0, 5, 12, 25][stage];
+      final picture = TerrainChunk.record(0, 0, at, null);
+      picture.dispose();
+    }
   });
 }

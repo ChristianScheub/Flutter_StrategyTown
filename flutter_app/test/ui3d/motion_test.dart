@@ -70,4 +70,32 @@ void main() {
     expect(m.busy(3), isTrue);
     expect(m.busy(3 + SceneMotion.textTime), isFalse);
   });
+
+  test('harvesting where a unit stands plays the work and leaves when done', () {
+    final m = SceneMotion();
+    var amount = 25;
+    Tile tileAt(int x, int y) => Tile(
+          position: Position(x: x, y: y),
+          type: TileType.forest,
+          resourceType: amount > 0 ? ResourceType.wood : null,
+          resourceAmount: amount,
+        );
+    m.update(units: [unit(2, 2)], buildings: const [], now: 0, tileAt: tileAt);
+    m.update(units: [unit(2, 2)], buildings: const [], now: 0.5, tileAt: tileAt);
+    expect(m.busy(0.5), isFalse, reason: 'nothing changed');
+    amount = 15;
+    m.update(units: [unit(2, 2)], buildings: const [], now: 1, tileAt: tileAt);
+    expect(m.busy(1), isTrue);
+    final at = placed(unit(2, 2));
+    expect(m.place(at, 1 + SceneMotion.workTime / 8, field).ground, isNot(at.ground), reason: 'the unit swings');
+    expect(m.busy(1 + SceneMotion.textTime + 0.2), isFalse);
+
+    // Walking onto a tile with less on it is no harvest.
+    amount = 25;
+    m.update(units: [unit(3, 2)], buildings: const [], now: 5, tileAt: tileAt);
+    amount = 10;
+    m.update(units: [unit(2, 2)], buildings: const [], now: 6, tileAt: tileAt);
+    expect(m.place(at, 6 + SceneMotion.workTime / 8, field).ground, isNot(at.ground), reason: 'that is the glide');
+    expect(m.busy(6 + SceneMotion.moveTime(1) + 0.01), isFalse);
+  });
 }
