@@ -108,15 +108,15 @@ void main() {
   });
 
   group('renderer', () {
-    test('image resolutions step by the square root of two, up to 2', () {
+    test('image resolutions step by the square root of two, up to where pictures take over', () {
+      const top = TerrainRenderer.pictureAbove;
       expect(TerrainRenderer.imageScaleFor(1.0), 1.0);
       expect(TerrainRenderer.imageScaleFor(0.9), 1.0);
       expect(TerrainRenderer.imageScaleFor(0.7), closeTo(0.7071, 1e-3));
       expect(TerrainRenderer.imageScaleFor(0.5), closeTo(0.5, 1e-9));
       expect(TerrainRenderer.imageScaleFor(0.001), 1 / 16);
-      expect(TerrainRenderer.imageScaleFor(1.9), 2.0);
-      expect(TerrainRenderer.imageScaleFor(5), 2.0);
-      for (var s = 0.07; s <= 2; s += 0.01) {
+      expect(TerrainRenderer.imageScaleFor(5), top);
+      for (var s = 0.07; s <= top; s += 0.01) {
         final r = TerrainRenderer.imageScaleFor(s);
         expect(r, greaterThanOrEqualTo(s - 1e-9));
         expect(r, lessThan(s * 1.42));
