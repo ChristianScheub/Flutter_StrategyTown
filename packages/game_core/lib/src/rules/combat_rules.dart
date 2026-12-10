@@ -1,3 +1,4 @@
+import 'dart:typed_data';
 import '../models/list_changes.dart';
 import '../models/buildings/building.dart';
 import '../models/buildings/wall.dart';
@@ -36,13 +37,16 @@ class CombatRules {
     // The units on the tile, in list order.
     final at = _unitsByTile(units)[(x + 1048576) * 4194304 + (y + 1048576)];
     if (at == null || at.isEmpty) return null;
-    final here = _ascending(at);
+    final n = _ascending(at);
+    final here = _order;
     // Units of one owner stand together on a tile: the war check is made
     // once per run of owners.
     String? lastOwner;
     var lastWar = false;
-    final hits = _hits..clear();
-    for (var j = 0; j < here.length; j++) {
+    // The units that may be hit, in list order: the first [count] entries of
+    // a list used again from call to call (clearing it gave its room back).
+    final hits = _hits;
+    for (var j = 0; j < n; j++) {
       final u = units[here[j]];
       final owner = u.ownerID;
       if (!identical(owner, lastOwner)) {
@@ -54,14 +58,16 @@ class CombatRules {
           CombatSystem.canHit(attacker, u)) {
         first ??= u;
         if (u.isAir) firstAir ??= u;
+        if (count < hits.length) {
+          hits[count] = u;
+        } else {
+          hits.add(u);
+        }
         count++;
-        hits.add(u);
       }
     }
     if (count <= 32) return firstAir ?? first;
-    // Every unit that may be hit, in list order (collected in the pass above).
-    final candidates = hits.sublist(0);
-    hits.clear();
+    final candidates = hits.sublist(0, count);
     candidates.sort((a, b) =>
         (b.isAir ? 1 : 0).compareTo(a.isAir ? 1 : 0));
     return candidates.first;
@@ -72,8 +78,6 @@ class CombatRules {
   static List<int>? unitPlacesAt(List<Unit> units, int x, int y) =>
       _unitsByTile(units)[(x + 1048576) * 4194304 + (y + 1048576)];
 
-  /// Kept for [targetAt]: the units it may hit, filled anew on every call.
-  static final List<Unit> _hits = [];
 
   /// The places of the units by tile (in no order), for the list asked last.
   /// A new list is compared with that one: only the places that hold
@@ -137,29 +141,33 @@ class CombatRules {
     }
   }
 
-  /// [places] in ascending order, in a list kept for it.
-  static List<int> _ascending(List<int> places) {
-    final out = _order..clear();
-    if (places.length > 256) {
-      return out
-        ..addAll(places)
-        ..sort();
+  /// Kept for [targetAt]: the units it may hit.
+  static final List<Unit> _hits = [];
+
+  /// [places] in ascending order, written to [_order]; returns how many.
+  static int _ascending(List<int> places) {
+    final m = places.length;
+    if (_order.length < m) _order = Int32List(2 * m);
+    final out = _order;
+    if (m > 256) {
+      out.setRange(0, m, places.toList()..sort());
+      return m;
     }
     // Mostly in order already: each one put in its place from the back.
-    for (var k = 0; k < places.length; k++) {
+    for (var k = 0; k < m; k++) {
       final v = places[k];
-      out.add(v);
-      var j = out.length - 1;
+      var j = k;
       while (j > 0 && out[j - 1] > v) {
         out[j] = out[j - 1];
         j--;
       }
       out[j] = v;
     }
-    return out;
+    return m;
   }
 
-  static final List<int> _order = [];
+  /// See [_ascending] (the buffer is used again from call to call).
+  static Int32List _order = Int32List(64);
 
   /// The hostile unit that stops [mover] from entering [pos]: only units in
   /// the same layer (air or surface) block.
