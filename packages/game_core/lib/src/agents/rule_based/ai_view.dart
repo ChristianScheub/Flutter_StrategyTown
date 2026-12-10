@@ -285,7 +285,7 @@ class AiView {
       final i = hint == null ? k : hint[k];
       if (identical(before[i], items[i])) continue;
       (changed ??= []).add(i);
-      if (changed.length > 4) return null;
+      if (changed.length > 64) return null;
     }
     if (changed == null) return part as List<T>;
     List<T>? out;
