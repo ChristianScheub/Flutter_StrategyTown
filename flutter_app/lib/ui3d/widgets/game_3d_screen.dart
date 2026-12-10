@@ -17,6 +17,8 @@ import '../hud/game_over_3d.dart';
 import '../hud/hud_style.dart';
 import '../hud/tech_tree_3d.dart';
 import '../render/scene_painter.dart' show PlacementGhost;
+import '../plan/wall_plan_runner.dart';
+import '../plan/wall_plan_ui.dart';
 import 'game_map_3d.dart';
 
 /// A lean game screen around the 3D map, started by `main_3d.dart` to try
@@ -37,21 +39,33 @@ class _Game3DScreenState extends ConsumerState<Game3DScreen> {
   final ValueNotifier<PlacementGhost?> _ghost = ValueNotifier(null);
   final ExploredArea _explored = ExploredArea();
 
+  /// The wall plan being laid out and what the map shows of plans.
+  final WallPlanUi _walls = WallPlanUi();
+
   /// Below the dark theme, for dialogs.
   BuildContext? _hudContext;
 
   @override
   void dispose() {
     _ghost.dispose();
+    _walls.dispose();
     super.dispose();
   }
 
   @override
   void initState() {
     super.initState();
+    _walls.addListener(_onWalls);
+    ref.read(wallPlanProvider).onNotices = (notices) {
+      if (mounted) showWallPlanNotices(_hudContext ?? context, notices);
+    };
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (ref.read(gameControllerProvider).getAllPlayerIds().isEmpty) _newGame(cancellable: false);
     });
+  }
+
+  void _onWalls() {
+    if (mounted) setState(() {});
   }
 
   /// Remembers what the current player has seen (as the normal screen does).
@@ -79,6 +93,11 @@ class _Game3DScreenState extends ConsumerState<Game3DScreen> {
     if (mine != null) _mapController.jumpToPosition?.call(mine.position);
   }
 
+  void _message(String text) {
+    final hud = _hudContext;
+    showWallPlanNotices(hud != null && hud.mounted ? hud : context, [PlanNotice('', text)]);
+  }
+
   void _showGameOver(GameState state) {
     final hud = _hudContext;
     final end = GameOverText.of(state);
@@ -92,6 +111,7 @@ class _Game3DScreenState extends ConsumerState<Game3DScreen> {
     final selection = ref.watch(resolvedSelectionProvider);
     ref.listen<GameState>(gameStateProvider, (before, next) {
       _trackExplored(before, next);
+      wallPlansOnGameChanged(ref.read(wallPlanProvider), before, next);
       if (next.isGameOver && !(before?.isGameOver ?? false)) _showGameOver(next);
     });
     if (_explored.count == 0 && gameState.playerManager.playerIds.isNotEmpty) {
@@ -99,6 +119,9 @@ class _Game3DScreenState extends ConsumerState<Game3DScreen> {
     }
     final me = gameState.currentPlayerId;
     final controller = ref.read(gameControllerProvider);
+    final plans = ref.watch(wallPlanProvider);
+    _walls.sync(gameState, selection.selectedUnitId, plans);
+    final planSheet = _walls.sheet(plans, onMessage: (text) => _message(text));
 
     final enemyCity = gameState.buildings.any((b) => b.type == BuildingType.cityCenter && b.ownerID != me);
     return Theme(
@@ -131,6 +154,9 @@ class _Game3DScreenState extends ConsumerState<Game3DScreen> {
               controlsInsets: GameHud3D.mapInsets,
               showPosition: false,
               ghost: _ghost,
+              wallPlan: _walls.view,
+              planInput: _walls.input,
+              frame: _walls.frame,
               attackTargets:
                   selection.selectedUnit == null ? const {} : CombatPreview.targets(gameState, selection.selectedUnit!),
             ),
@@ -147,44 +173,46 @@ class _Game3DScreenState extends ConsumerState<Game3DScreen> {
                 ),
               ],
             ),
-            actions: ActionPanel3D(
-              gameState: gameState,
-              selection: selection,
-              details: ActionPanel(
-                gameState: gameState,
-                selection: selection,
-                onFoundCity: controller.foundCity,
-                onBuildingSelect: controller.selectBuildingToBuild,
-                onUnitSelect: controller.selectUnitToTrain,
-                onBuild: controller.buildBuildingAtPosition,
-                onTrain: controller.trainUnitGeneric,
-                onHarvest: controller.harvestResource,
-                onClearSelection: controller.clearSelection,
-                onBuildFarm: controller.buildFarm,
-                onBuildLumberCamp: controller.buildLumberCamp,
-                onBuildMine: controller.buildMine,
-                onBuildBarracks: controller.buildBarracks,
-                onBuildDefensiveTower: controller.buildDefensiveTower,
-                onBuildWall: controller.buildWall,
-                onUpgradeBuilding: controller.upgradeBuilding,
-                onBuildSpecial: controller.buildSelected,
-                onLayMine: controller.layMine,
-                onBuildOnWater: controller.buildOnWater,
-                onExchange: controller.exchange,
-                onStartResearch: controller.startResearch,
-                onRepairWall: controller.repairWall,
-                onJumpToFirstSettler: controller.jumpToFirstSettler,
-              ),
-              onFoundCity: () => controller.foundCity(),
-              onHarvest: () => controller.harvestResource(),
-              onBuild: (type) => controller.buildSelected(type),
-              onTrain: (type) => controller.trainUnitGeneric(type),
-              onUpgrade: () => controller.upgradeBuilding(),
-              onRepairWall: () => controller.repairWall(),
-              onLayMine: () => controller.layMine(),
-              onClose: controller.clearSelection,
-              preview: _ghost,
-            ),
+            actions: planSheet ??
+                ActionPanel3D(
+                  gameState: gameState,
+                  selection: selection,
+                  details: ActionPanel(
+                    gameState: gameState,
+                    selection: selection,
+                    onFoundCity: controller.foundCity,
+                    onBuildingSelect: controller.selectBuildingToBuild,
+                    onUnitSelect: controller.selectUnitToTrain,
+                    onBuild: controller.buildBuildingAtPosition,
+                    onTrain: controller.trainUnitGeneric,
+                    onHarvest: controller.harvestResource,
+                    onClearSelection: controller.clearSelection,
+                    onBuildFarm: controller.buildFarm,
+                    onBuildLumberCamp: controller.buildLumberCamp,
+                    onBuildMine: controller.buildMine,
+                    onBuildBarracks: controller.buildBarracks,
+                    onBuildDefensiveTower: controller.buildDefensiveTower,
+                    onBuildWall: controller.buildWall,
+                    onUpgradeBuilding: controller.upgradeBuilding,
+                    onBuildSpecial: controller.buildSelected,
+                    onLayMine: controller.layMine,
+                    onBuildOnWater: controller.buildOnWater,
+                    onExchange: controller.exchange,
+                    onStartResearch: controller.startResearch,
+                    onRepairWall: controller.repairWall,
+                    onJumpToFirstSettler: controller.jumpToFirstSettler,
+                  ),
+                  onFoundCity: () => controller.foundCity(),
+                  onHarvest: () => controller.harvestResource(),
+                  onBuild: (type) => controller.buildSelected(type),
+                  onTrain: (type) => controller.trainUnitGeneric(type),
+                  onUpgrade: () => controller.upgradeBuilding(),
+                  onRepairWall: () => controller.repairWall(),
+                  onLayMine: () => controller.layMine(),
+                  onClose: controller.clearSelection,
+                  preview: _ghost,
+                  extra: _walls.cardFor(gameState, selection.selectedUnit, plans),
+                ),
             onEndTurn: () {
               if (gameState.isGameOver) {
                 _showGameOver(gameState);

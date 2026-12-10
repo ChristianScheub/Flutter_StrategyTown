@@ -1,0 +1,516 @@
+// ignore: deprecated_member_use
+import 'package:flutter/material.dart';
+import 'package:game_core/game_core.dart';
+
+import '../plan/wall_plan.dart';
+import '../plan/wall_plan_draft.dart';
+import 'action_panel_3d.dart';
+import 'game_hud_3d.dart' show ScrollsItself;
+import 'hud_style.dart';
+
+/// Laying out a wall plan for an architect: a ring around a city, a line
+/// drawn on the map, or tiles tapped one by one. Shown in place of the
+/// action panel; the map shows the plan as it takes shape.
+class WallPlanSheet extends StatelessWidget with ScrollsItself {
+  final WallPlanDraft draft;
+  final void Function(WallPlan plan) onStart;
+  final VoidCallback onCancel;
+
+  const WallPlanSheet({super.key, required this.draft, required this.onStart, required this.onCancel});
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(listenable: draft, builder: (context, _) => _build(context));
+
+  Widget _build(BuildContext context) {
+    final big = ActionPanel3D.touch(context);
+    final state = draft.state;
+    final unit = GameState.unitById(state.units, draft.unitId);
+    final player = unit?.ownerID ?? state.currentPlayerId;
+    final plan = draft.plan;
+    final walls = draft.wallsToBuild;
+    final cost = WallPlanner.costOf(state, player);
+    final affordable = WallPlanner.affordable(state, player);
+    final researched = ResearchRules.canBuild(state, player, WallPlanner.wall);
+    final hasCity = draft.center != null;
+    final double gap = big ? 8 : 10;
+    return Container(
+      key: const ValueKey('wallPlanSheet'),
+      decoration: HudStyle.box(color: HudStyle.panelSolid),
+      padding: EdgeInsets.fromLTRB(14, 10, 8, big ? 14 : 12),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(children: [
+            const Icon(Icons.fort, color: HudStyle.gold, size: 22),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(draft.changing ? 'Change wall plan' : 'Plan walls',
+                  style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: HudStyle.text)),
+            ),
+            if (big)
+              Tooltip(
+                key: const ValueKey('planLegend'),
+                triggerMode: TooltipTriggerMode.tap,
+                showDuration: const Duration(seconds: 6),
+                message: 'Numbers: build order\n~  water or mountain closes the ring\n'
+                    'Gate: left open\n×  a building is in the way',
+                child: const SizedBox(
+                  width: HudStyle.touch,
+                  height: HudStyle.touch,
+                  child: Icon(Icons.help_outline, color: HudStyle.muted),
+                ),
+              ),
+            IconButton(
+              tooltip: 'Cancel',
+              onPressed: onCancel,
+              icon: const Icon(Icons.close),
+            ),
+          ]),
+          Flexible(
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.only(right: 6),
+                    child: Text(_hint(big), style: const TextStyle(fontSize: 13, color: HudStyle.muted, height: 1.3)),
+                  ),
+                  SizedBox(height: gap),
+                  Padding(
+                    padding: const EdgeInsets.only(right: 6),
+                    child: Row(children: [
+                      for (final (mode, icon, label) in const [
+                        (PlanMode.ring, Icons.crop_square, 'Ring around city'),
+                        (PlanMode.line, Icons.timeline, 'Draw a line'),
+                        (PlanMode.tap, Icons.touch_app, 'Tap tiles'),
+                      ]) ...[
+                        if (mode != PlanMode.ring) const SizedBox(width: 8),
+                        Expanded(
+                            child: _ModeButton(
+                          key: ValueKey('mode-${mode.name}'),
+                          icon: icon,
+                          label: label,
+                          selected: draft.mode == mode,
+                          enabled: mode != PlanMode.ring || hasCity,
+                          onTap: () => draft.setMode(mode),
+                        )),
+                      ],
+                    ]),
+                  ),
+                  SizedBox(height: gap),
+                  if (draft.mode == PlanMode.ring)
+                    Padding(
+                      padding: const EdgeInsets.only(right: 6),
+                      child: Row(children: [
+                        const Expanded(
+                            child: Text('Distance from the city',
+                                style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: HudStyle.text))),
+                        for (var r = 1; r <= 3; r++) ...[
+                          const SizedBox(width: 6),
+                          _Pill(
+                            key: ValueKey('radius-$r'),
+                            label: '$r',
+                            selected: draft.radius == r,
+                            onTap: () => draft.setRadius(r),
+                          ),
+                        ],
+                      ]),
+                    )
+                  else
+                    Padding(
+                      padding: const EdgeInsets.only(right: 6),
+                      child: Row(children: [
+                        Expanded(
+                          child: OutlinedButton.icon(
+                            key: const ValueKey('planUndo'),
+                            onPressed: draft.canUndo ? draft.undo : null,
+                            icon: const Icon(Icons.undo, size: 18),
+                            label: Text(draft.mode == PlanMode.line ? 'Undo corner' : 'Undo tile'),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: OutlinedButton(
+                            key: const ValueKey('planClear'),
+                            onPressed: draft.canUndo ? draft.clear : null,
+                            child: const Text('Clear'),
+                          ),
+                        ),
+                      ]),
+                    ),
+                  // On a phone the marks are explained behind the help button.
+                  if (!big) ...[
+                    SizedBox(height: gap),
+                    const _Legend(),
+                  ],
+                ],
+              ),
+            ),
+          ),
+          SizedBox(height: gap),
+          Padding(
+            padding: const EdgeInsets.only(right: 6),
+            child: _Summary(
+              walls: walls,
+              rounds: draft.rounds,
+              openings: draft.mode == PlanMode.ring ? draft.openings : null,
+              cost: cost,
+              affordable: affordable,
+              researched: researched,
+            ),
+          ),
+          SizedBox(height: gap),
+          Padding(
+            padding: const EdgeInsets.only(right: 6),
+            child: Row(children: [
+              OutlinedButton(onPressed: onCancel, child: const Text('Cancel')),
+              const SizedBox(width: 8),
+              Expanded(
+                child: FilledButton(
+                  key: const ValueKey('startWallPlan'),
+                  onPressed: plan == null || !researched ? null : () => onStart(plan),
+                  style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+                  child: Text(draft.changing ? 'Go on with this plan' : 'Start wall plan',
+                      style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+                ),
+              ),
+            ]),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// What to do on the map; shorter on a phone, where the map is small.
+  String _hint(bool short) => switch (draft.mode) {
+        PlanMode.ring when short => 'Tap a planned wall to leave a gate; tap again to close it.',
+        PlanMode.ring => 'The architect walks the plan by himself, one wall per round. '
+            'Tap a planned wall to leave it open as a gate (again to close it), or another city to ring that one.',
+        PlanMode.line when short => 'Drag with one finger; drag again for a corner. Two fingers move the map.',
+        PlanMode.line => 'Drag along the map with one finger; lift and drag again for a corner. '
+            'Two fingers still move the map.',
+        PlanMode.tap when short => 'Tap tiles in build order. Tap again to take one out.',
+        PlanMode.tap => 'Tap the tiles that should get a wall, in the order to build them. Tap again to take one out.',
+      };
+}
+
+class _ModeButton extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final bool selected;
+  final bool enabled;
+  final VoidCallback onTap;
+
+  const _ModeButton(
+      {super.key,
+      required this.icon,
+      required this.label,
+      required this.selected,
+      required this.enabled,
+      required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final fg = !enabled ? HudStyle.muted.withValues(alpha: 0.5) : (selected ? const Color(0xFFF2D9A6) : HudStyle.text);
+    return Semantics(
+      selected: selected,
+      button: true,
+      child: Material(
+        color: selected ? const Color(0xFF3A2F17) : const Color(0xFF1E2836),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12),
+          side: BorderSide(color: selected ? HudStyle.gold : const Color(0x1FFFFFFF), width: selected ? 1.5 : 1),
+        ),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(12),
+          onTap: enabled ? onTap : null,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 52),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+              child: Column(mainAxisSize: MainAxisSize.min, mainAxisAlignment: MainAxisAlignment.center, children: [
+                Icon(icon, size: 20, color: fg),
+                const SizedBox(height: 2),
+                Text(label,
+                    textAlign: TextAlign.center,
+                    maxLines: 2,
+                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: fg, height: 1.15)),
+              ]),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _Pill extends StatelessWidget {
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  const _Pill({super.key, required this.label, required this.selected, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+        selected: selected,
+        button: true,
+        child: Material(
+          color: selected ? const Color(0xFF3A2F17) : const Color(0xFF1E2836),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+            side: BorderSide(color: selected ? HudStyle.gold : const Color(0x24FFFFFF), width: selected ? 1.5 : 1),
+          ),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(12),
+            onTap: onTap,
+            child: SizedBox(
+              width: HudStyle.touch,
+              height: HudStyle.touch,
+              child: Center(
+                child: Text(label,
+                    style: TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                        color: selected ? const Color(0xFFF2D9A6) : HudStyle.text)),
+              ),
+            ),
+          ),
+        ),
+      );
+}
+
+/// What the marks on the map mean.
+class _Legend extends StatelessWidget {
+  const _Legend();
+
+  @override
+  Widget build(BuildContext context) {
+    Widget item(String mark, Color bg, Color fg, String text, {bool outlined = true}) => Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              constraints: const BoxConstraints(minWidth: 22),
+              height: 20,
+              padding: const EdgeInsets.symmetric(horizontal: 5),
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: bg,
+                borderRadius: BorderRadius.circular(10),
+                border: outlined ? Border.all(color: fg, width: 1.3) : null,
+              ),
+              child: Text(mark, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: fg, height: 1)),
+            ),
+            const SizedBox(width: 6),
+            Text(text, style: const TextStyle(fontSize: 12, color: HudStyle.muted)),
+          ],
+        );
+    return Wrap(
+      spacing: 12,
+      runSpacing: 6,
+      children: [
+        item('1', const Color(0xFFE6EEFA), const Color(0xFF1A2230), 'Build order', outlined: false),
+        item('~', const Color(0xFF0F2A3A), const Color(0xFF9AD3F0), 'Water/mountain'),
+        item('Gate', const Color(0xFF131A24), HudStyle.gold, 'Left open'),
+        item('×', const Color(0xFF2A1512), HudStyle.bad, 'In the way'),
+      ],
+    );
+  }
+}
+
+class _Summary extends StatelessWidget {
+  final int walls;
+  final Map<ResourceType, int> cost;
+  final int rounds;
+
+  /// For a ring: the gates left open and the tiles where a building is in
+  /// the way (null for other plans).
+  final (int, int)? openings;
+  final int affordable;
+  final bool researched;
+
+  const _Summary(
+      {required this.walls,
+      required this.rounds,
+      required this.openings,
+      required this.cost,
+      required this.affordable,
+      required this.researched});
+
+  @override
+  Widget build(BuildContext context) {
+    final stone = (cost[ResourceType.stone] ?? 0) * walls;
+    final wood = (cost[ResourceType.wood] ?? 0) * walls;
+    // A missing research stops the plan; short stone only slows it down.
+    final String? warning = researched ? null : 'Walls are not researched yet.';
+    final String? note = !researched || walls == 0 || affordable >= walls
+        ? null
+        : affordable == 0
+            ? 'No stone for a wall yet. The architect starts once you have it.'
+            : 'You can pay for $affordable now. The architect builds the rest when you have more.';
+    final o = openings;
+    final (String, Color, IconData)? closure = o == null || walls == 0
+        ? null
+        : o.$2 > 0
+            ? (
+                'Not closed: ${o.$2} ${o.$2 == 1 ? 'tile is' : 'tiles are'} in the way',
+                HudStyle.gold,
+                Icons.lock_open_rounded
+              )
+            : o.$1 > 0
+                ? ('Ring closed, ${o.$1} ${o.$1 == 1 ? 'gate' : 'gates'} left open', HudStyle.good, Icons.lock_outline)
+                : ('Ring closed', HudStyle.good, Icons.lock_outline);
+    Widget line(IconData icon, Color color, String text) => Padding(
+          padding: const EdgeInsets.only(top: 6),
+          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Icon(icon, size: 17, color: color),
+            const SizedBox(width: 6),
+            Expanded(child: Text(text, style: TextStyle(fontSize: 13, color: color, height: 1.3))),
+          ]),
+        );
+    return Container(
+      key: const ValueKey('wallPlanSummary'),
+      padding: const EdgeInsets.fromLTRB(12, 9, 12, 9),
+      decoration: BoxDecoration(color: const Color(0xFF1A2433), borderRadius: BorderRadius.circular(12)),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(children: [
+          Text(walls == 0 ? 'No walls yet' : '$walls ${walls == 1 ? 'wall' : 'walls'}',
+              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: HudStyle.text)),
+          if (walls > 0)
+            Text('  ·  ~$rounds ${rounds == 1 ? 'round' : 'rounds'}',
+                style: const TextStyle(fontSize: 13, color: HudStyle.muted)),
+          if (walls > 0)
+            Expanded(
+              child: Text('Stone $stone · Wood $wood',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.end,
+                  style: const TextStyle(fontSize: 13, color: HudStyle.muted)),
+            ),
+        ]),
+        if (closure != null) line(closure.$3, closure.$2, closure.$1),
+        if (warning != null) line(Icons.warning_amber_rounded, HudStyle.bad, warning),
+        if (note != null) line(Icons.info_outline, HudStyle.gold, note),
+      ]),
+    );
+  }
+}
+
+/// Under the architect's header: his running plan (progress, why it waits,
+/// pause, change, stop), or the button that starts planning.
+class WallPlanCard extends StatelessWidget {
+  final GameState gameState;
+  final Unit unit;
+  final WallPlan? plan;
+  final (PlanHold, Position?)? hold;
+  final VoidCallback onPlan;
+  final VoidCallback onEdit;
+  final void Function(bool paused) onPause;
+  final VoidCallback onStop;
+
+  const WallPlanCard({
+    super.key,
+    required this.gameState,
+    required this.unit,
+    required this.plan,
+    required this.hold,
+    required this.onPlan,
+    required this.onEdit,
+    required this.onPause,
+    required this.onStop,
+  });
+
+  /// Shown for architects of the current, human player.
+  static bool offeredFor(GameState state, Unit unit) =>
+      unit.type == UnitType.architect && unit.ownerID == state.currentPlayerId && state.isHumanPlayer(unit.ownerID);
+
+  @override
+  Widget build(BuildContext context) {
+    final p = plan;
+    if (p == null) {
+      return Align(
+        alignment: Alignment.centerLeft,
+        child: OutlinedButton.icon(
+          key: const ValueKey('planWalls'),
+          onPressed: onPlan,
+          icon: const Icon(Icons.fort, size: 18),
+          label: const Text('Plan walls'),
+        ),
+      );
+    }
+    final remaining = WallPlanner.remaining(gameState, unit.ownerID, p).length;
+    final built = p.total - remaining;
+    final status = p.paused
+        ? 'Paused. The architect does not work on the plan.'
+        : switch (hold?.$1) {
+            PlanHold.resources => 'Waits for more stone and wood (${_costText()} a wall), then goes on.',
+            PlanHold.noWay => 'Waits: no way to the next wall right now.',
+            PlanHold.notResearched => 'Waits: walls are not researched yet.',
+            null => 'Builds by himself each round: next is wall ${built + 1} of ${p.total}.',
+          };
+    return Container(
+      key: const ValueKey('wallPlanCard'),
+      margin: const EdgeInsets.only(right: 6),
+      padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
+      decoration: BoxDecoration(color: const Color(0xFF1A2433), borderRadius: BorderRadius.circular(12)),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(children: [
+          const Icon(Icons.fort, size: 18, color: HudStyle.gold),
+          const SizedBox(width: 6),
+          Expanded(
+            child: Text('Wall plan $built/${p.total}',
+                style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: HudStyle.text)),
+          ),
+        ]),
+        const SizedBox(height: 6),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(4),
+          child: LinearProgressIndicator(
+            value: p.total == 0 ? 0 : built / p.total,
+            minHeight: 6,
+            backgroundColor: const Color(0xFF263040),
+            color: p.paused || hold != null ? HudStyle.gold : HudStyle.good,
+          ),
+        ),
+        const SizedBox(height: 6),
+        Text(status,
+            style:
+                TextStyle(fontSize: 13, color: hold != null && !p.paused ? HudStyle.bad : HudStyle.muted, height: 1.3)),
+        const SizedBox(height: 8),
+        Row(children: [
+          for (final (key, icon, label, onTap) in [
+            (
+              'planPause',
+              p.paused ? Icons.play_arrow : Icons.pause,
+              p.paused ? 'Resume' : 'Pause',
+              () => onPause(!p.paused)
+            ),
+            ('planEdit', Icons.edit, 'Change', onEdit),
+            ('planStop', Icons.close, 'Stop', onStop),
+          ]) ...[
+            if (key != 'planPause') const SizedBox(width: 8),
+            Expanded(
+              child: OutlinedButton.icon(
+                key: ValueKey(key),
+                onPressed: onTap,
+                style: OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 6)),
+                icon: Icon(icon, size: 18),
+                label: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
+              ),
+            ),
+          ],
+        ]),
+      ]),
+    );
+  }
+
+  String _costText() {
+    final cost = WallPlanner.costOf(gameState, unit.ownerID);
+    return [
+      for (final e in cost.entries)
+        if (e.value > 0) '${e.value} ${e.key.name}'
+    ].join(' + ');
+  }
+}

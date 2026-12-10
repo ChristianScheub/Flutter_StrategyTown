@@ -26,6 +26,7 @@ import '../render/scene.dart';
 import '../render/scene_painter.dart';
 import '../render/terrain_chunk.dart' show SeenLookup;
 import '../render/terrain_field.dart';
+import '../plan/wall_plan_draft.dart' show WallPlanView;
 import '../render/terrain_layer_painter.dart';
 import '../render/terrain_renderer.dart';
 import '../render/water_fx.dart';
@@ -87,6 +88,17 @@ class GameMap3D extends StatefulWidget {
   /// game's own rule. Without it the map guesses from the unit's range.
   final Set<Position>? attackTargets;
 
+  /// A wall plan to show (being laid out, or the selected architect's).
+  final ValueListenable<WallPlanView?>? wallPlan;
+
+  /// While a wall plan is laid out: taps go to it instead of selecting, and
+  /// one finger draws on the map (two fingers still move and zoom it).
+  final MapTileInput? planInput;
+
+  /// Tiles to bring into view above a bottom sheet (the wall plan being laid
+  /// out): each new value moves the map there, and zooms out if it is wider.
+  final ValueListenable<TileRect?>? frame;
+
   const GameMap3D({
     super.key,
     this.controller,
@@ -114,6 +126,9 @@ class GameMap3D extends StatefulWidget {
     this.showPosition = true,
     this.ghost,
     this.attackTargets,
+    this.wallPlan,
+    this.planInput,
+    this.frame,
   });
 
   /// The 3D map with everything [map] was given; [map] itself is the
@@ -125,7 +140,10 @@ class GameMap3D extends StatefulWidget {
           EdgeInsets controlsInsets = EdgeInsets.zero,
           bool showPosition = true,
           ValueListenable<PlacementGhost?>? ghost,
-          Set<Position>? attackTargets}) =>
+          Set<Position>? attackTargets,
+          ValueListenable<WallPlanView?>? wallPlan,
+          MapTileInput? planInput,
+          ValueListenable<TileRect?>? frame}) =>
       GameMap3D(
         key: key,
         controller: map.controller,
@@ -153,10 +171,23 @@ class GameMap3D extends StatefulWidget {
         showPosition: showPosition,
         ghost: ghost,
         attackTargets: attackTargets,
+        wallPlan: wallPlan,
+        planInput: planInput,
+        frame: frame,
       );
 
   @override
   State<GameMap3D> createState() => GameMap3DState();
+}
+
+/// Taps and one-finger drags on tiles, for laying out a plan on the map.
+class MapTileInput {
+  final void Function(Position tile) onTap;
+  final void Function(Position tile)? onDragStart;
+  final void Function(Position tile)? onDragUpdate;
+  final VoidCallback? onDragEnd;
+
+  const MapTileInput({required this.onTap, this.onDragStart, this.onDragUpdate, this.onDragEnd});
 }
 
 class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
@@ -210,6 +241,7 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
       _motionFrame.value++;
     });
     _attach(widget.controller);
+    widget.frame?.addListener(_onFrame);
     if (_stats) SchedulerBinding.instance.addTimingsCallback(_onTimings);
   }
 
@@ -243,6 +275,10 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
     super.didUpdateWidget(old);
     if (old.cameraPosition != widget.cameraPosition) flyTo(widget.cameraPosition);
     if (old.controller != widget.controller) _attach(widget.controller);
+    if (old.frame != widget.frame) {
+      old.frame?.removeListener(_onFrame);
+      widget.frame?.addListener(_onFrame);
+    }
     if (old.map.seed != widget.map.seed) _terrain.clear();
   }
 
@@ -257,6 +293,7 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
   void dispose() {
     if (_stats) SchedulerBinding.instance.removeTimingsCallback(_onTimings);
     _handOver();
+    widget.frame?.removeListener(_onFrame);
     _flight.dispose();
     _motionTicker.dispose();
     _glide.dispose();
@@ -284,11 +321,39 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
   }
 
   /// Moves the view smoothly so that tile [p] is in the middle.
-  void flyTo(Position p) {
+  void flyTo(Position p) => _flyToWorld(p.x + 0.5, p.y + 0.5);
+
+  /// Brings [widget.frame] into the upper half of the view, which a bottom
+  /// sheet leaves free, zooming out if it does not fit there.
+  void _onFrame() {
+    final r = widget.frame?.value;
+    final view = _camera.viewport;
+    if (r == null || !mounted || view.isEmpty) return;
+    final corners = [
+      IsoProjection.toBase(r.minX.toDouble(), r.minY.toDouble()),
+      IsoProjection.toBase(r.maxX + 1.0, r.minY.toDouble()),
+      IsoProjection.toBase(r.minX.toDouble(), r.maxY + 1.0),
+      IsoProjection.toBase(r.maxX + 1.0, r.maxY + 1.0),
+    ];
+    final box = corners
+        .skip(1)
+        .fold(Rect.fromPoints(corners[0], corners[0]), (b, c) => b.expandToInclude(Rect.fromPoints(c, c)));
+    // Walls and badges stand above their tiles.
+    final shown = Rect.fromLTRB(box.left, box.top - 2 * IsoProjection.heightPx, box.right, box.bottom);
+    const top = 0.1, bottom = 0.52;
+    final fit = math.min(view.width * 0.8 / shown.width, view.height * (bottom - top) / shown.height);
+    if (fit < _camera.zoom) setState(() => _camera.zoom = math.max(IsoCamera.minZoom, fit));
+    // The middle of the frame goes to the middle of the free part.
+    final lift = (0.5 - (top + bottom) / 2) * view.height / _camera.zoom;
+    final (x, y) = IsoProjection.toWorld(shown.center + Offset(0, lift));
+    _flyToWorld(x, y);
+  }
+
+  void _flyToWorld(double x, double y) {
     if (!mounted) return;
     _stopGlide();
     _flightFrom = (_camera.centerX, _camera.centerY);
-    _flightTo = (p.x + 0.5, p.y + 0.5);
+    _flightTo = (x, y);
     final far = (_flightTo.$1 - _flightFrom.$1).abs() + (_flightTo.$2 - _flightFrom.$2).abs() > 80;
     if (far || !TickerMode.valuesOf(context).enabled) {
       setState(() {
@@ -369,14 +434,47 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
 
   // Input ----------------------------------------------------------------------
 
+  /// True while one finger draws a plan instead of moving the map.
+  bool _drawing = false;
+
   void _onScaleStart(ScaleStartDetails d) {
     _flight.stop();
     _stopGlide();
     _lastFocal = d.localFocalPoint;
     _lastScale = 1;
+    final input = widget.planInput;
+    if (input?.onDragStart != null && d.pointerCount == 1) {
+      final tile = _tileUnder(d.localFocalPoint);
+      if (tile != null) {
+        _drawing = true;
+        input!.onDragStart!(tile);
+      }
+    }
+  }
+
+  /// The tile drawn under [screen], or null if picking failed.
+  Position? _tileUnder(Offset screen) {
+    try {
+      return TilePicker.pick(_camera.screenToBase(screen), TerrainField(_tileAt));
+    } catch (e, s) {
+      _fail(e, s);
+      return null;
+    }
   }
 
   void _onScaleUpdate(ScaleUpdateDetails d) {
+    if (_drawing) {
+      if (d.pointerCount > 1) {
+        // A second finger: it was a pinch after all.
+        _drawing = false;
+        widget.planInput?.onDragEnd?.call();
+      } else {
+        final tile = _tileUnder(d.localFocalPoint);
+        if (tile != null) widget.planInput?.onDragUpdate?.call(tile);
+        _lastFocal = d.localFocalPoint;
+        return;
+      }
+    }
     setState(() {
       if (d.scale != _lastScale) {
         _camera.zoomAt(d.localFocalPoint, d.scale / _lastScale);
@@ -388,6 +486,11 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
   }
 
   void _onScaleEnd(ScaleEndDetails d) {
+    if (_drawing) {
+      _drawing = false;
+      widget.planInput?.onDragEnd?.call();
+      return;
+    }
     final v = d.velocity.pixelsPerSecond;
     // Only after a swipe with one finger (or the mouse), not after a pinch.
     if (_lastScale != 1 || d.pointerCount > 1 || v.distance < 200 || !TickerMode.valuesOf(context).enabled) return;
@@ -460,6 +563,16 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
   }
 
   void _onTapUp(TapUpDetails d) {
+    final input = widget.planInput;
+    if (input != null) {
+      final tile = _tileUnder(d.localPosition);
+      if (tile == null) return;
+      if (_fingers) HapticFeedback.selectionClick();
+      _motion.tap(tile, _now);
+      if (!_motionTicker.isActive && TickerMode.valuesOf(context).enabled) _motionTicker.start();
+      input.onTap(tile);
+      return;
+    }
     final MapTap tap;
     try {
       tap = tapAt(d.localPosition);
@@ -689,6 +802,7 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
                       motionTime: () => _now,
                       repaint: _motionFrame,
                       ghost: widget.ghost,
+                      wallPlan: widget.wallPlan,
                     ),
                   ),
                 ),
