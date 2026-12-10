@@ -48,6 +48,20 @@ class SceneObject {
 
   /// Where the model is drawn from (on the ground, or in the air).
   Offset get anchor => ground.translate(0, -lift);
+
+  /// The same object drawn [by] further and [lift] higher (for animations).
+  SceneObject moved(Offset by, {double lift = 0}) => SceneObject(
+        kind: kind,
+        id: id,
+        position: position,
+        own: own,
+        unit: unit,
+        building: building,
+        ground: ground + by,
+        lift: this.lift + lift,
+        hitBox: hitBox.shift(by).translate(0, -lift),
+        order: order,
+      );
 }
 
 /// Places units, buildings and mines on the terrain. Pure: the same input

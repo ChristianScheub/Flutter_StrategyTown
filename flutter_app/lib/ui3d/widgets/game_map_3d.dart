@@ -13,6 +13,7 @@ import '../camera/iso_camera.dart';
 import '../input/picking.dart';
 import '../input/tap_resolver.dart';
 import '../render/ambient_clock.dart';
+import '../render/motion.dart';
 import '../render/models.dart';
 import '../render/scene.dart';
 import '../render/scene_painter.dart';
@@ -126,7 +127,7 @@ class GameMap3D extends StatefulWidget {
   State<GameMap3D> createState() => GameMap3DState();
 }
 
-class GameMap3DState extends State<GameMap3D> with SingleTickerProviderStateMixin {
+class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
   late IsoCamera _camera;
   final TerrainRenderer _terrain = TerrainRenderer();
   final RepaintTick _tick = RepaintTick();
@@ -134,6 +135,15 @@ class GameMap3DState extends State<GameMap3D> with SingleTickerProviderStateMixi
 
   /// Drives everything that moves (water, selection, aircraft).
   final AmbientClock _clock = AmbientClock();
+
+  /// Units gliding to their new tile, new things growing out of the ground;
+  /// a vsync ticker repaints while something of that moves.
+  final SceneMotion _motion = SceneMotion();
+  final Stopwatch _motionWatch = Stopwatch()..start();
+  final ValueNotifier<int> _motionFrame = ValueNotifier(0);
+  late final Ticker _motionTicker;
+
+  double get _now => _motionWatch.elapsedMicroseconds / 1e6;
 
   /// Flight of the camera to a new place.
   late final AnimationController _flight;
@@ -154,6 +164,10 @@ class GameMap3DState extends State<GameMap3D> with SingleTickerProviderStateMixi
     final zoom = (widget.start?.zoom ?? 1.0) * IsoCamera.fromFlatZoom;
     _camera = IsoCamera.atTile(from.x, from.y, zoom: zoom.clamp(IsoCamera.minZoom, IsoCamera.maxZoom));
     _flight = AnimationController(vsync: this, duration: const Duration(milliseconds: 450))..addListener(_onFlight);
+    _motionTicker = createTicker((_) {
+      if (!_motion.busy(_now)) _motionTicker.stop();
+      _motionFrame.value++;
+    });
     _attach(widget.controller);
     if (_stats) SchedulerBinding.instance.addTimingsCallback(_onTimings);
   }
@@ -203,6 +217,8 @@ class GameMap3DState extends State<GameMap3D> with SingleTickerProviderStateMixi
     if (_stats) SchedulerBinding.instance.removeTimingsCallback(_onTimings);
     _handOver();
     _flight.dispose();
+    _motionTicker.dispose();
+    _motionFrame.dispose();
     _clock.dispose();
     _models.dispose();
     _terrain.dispose();
@@ -443,6 +459,14 @@ class GameMap3DState extends State<GameMap3D> with SingleTickerProviderStateMixi
       final dpr = MediaQuery.maybeDevicePixelRatioOf(context) ?? 1.0;
       final explored = widget.explored;
       final field = TerrainField(_tileAt);
+      _motion.update(
+        units: [...widget.units, ...?widget.enemyUnits],
+        buildings: [...widget.buildings, ...?widget.enemyBuildings],
+        now: _now,
+      );
+      if (_motion.busy(_now) && !_motionTicker.isActive && TickerMode.valuesOf(context).enabled) {
+        _motionTicker.start();
+      }
       _scene = SceneLayout.build(
         field: field,
         units: widget.units,
@@ -513,6 +537,9 @@ class GameMap3DState extends State<GameMap3D> with SingleTickerProviderStateMixi
                       water: water,
                       unseen: explored == null ? null : (p) => !explored.contains(p),
                       onError: _fail,
+                      motion: _motion,
+                      motionTime: () => _now,
+                      repaint: _motionFrame,
                     ),
                   ),
                 ),

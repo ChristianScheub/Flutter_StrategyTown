@@ -56,7 +56,8 @@ field, chunks, renderer, painters), `ui3d/input/` (picking, tap rules),
 | 4 | Fog, mines, move range, light, water animation, polish | `ui-3d-m4` | done, PR #40 |
 | 5 | Switch in the options menu (tiny diff) | `ui-3d-m5` | done, PR #41 |
 | 6 | Game interface for 3D (HUD), only while 3D is on | `ui-3d-m6` | done, PR #42 |
-| 7 | Research tree and dialogs in the 3D style | `ui-3d-m7` | done, PR open |
+| 7 | Research tree and dialogs in the 3D style | `ui-3d-m7` | done, PR #43 |
+| 8 | Animations: units glide, new things grow | `ui-3d-m8` | done, PR open |
 
 The pull requests are stacked: each milestone branch starts from the previous
 one, so a later PR also lists the earlier commits until those are merged.
@@ -148,6 +149,13 @@ animation clock repainted the whole map all the time, so the clock ticks at
   2D). Dialogs opened from the game screen while 3D is on (new game, save,
   load, difficulty, players, game over) get the dark theme through
   `_dialogContext`, a context below the theme of the 3D interface.
+
+- Milestone 8: `render/motion.dart` compares the units and buildings it is
+  given with the ones of the last build. A unit that moved up to 4 tiles
+  glides there (0.2-0.55 s, a small hop on land), something new grows out of
+  the ground (0.38 s). Only the drawing moves; taps and the game state use
+  the new place at once. A vsync ticker repaints only while something
+  animates.
 
 ## Questions for the coordinator
 

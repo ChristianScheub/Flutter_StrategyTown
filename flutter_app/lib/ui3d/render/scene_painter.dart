@@ -1,11 +1,13 @@
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart' show Listenable;
 import 'package:flutter/rendering.dart';
 import 'package:game_core/game_core.dart';
 
 import '../camera/iso_camera.dart';
 import '../theme/ui3d_theme.dart';
 import 'ambient_clock.dart';
+import 'motion.dart';
 import 'models.dart';
 import 'scene.dart';
 import 'terrain_field.dart';
@@ -66,6 +68,10 @@ class ScenePainter extends CustomPainter {
   final bool Function(Position p)? unseen;
   final void Function(Object error, StackTrace stack) onError;
 
+  /// Animations of units and buildings, and the time for them.
+  final SceneMotion? motion;
+  final double Function()? motionTime;
+
   ScenePainter({
     required this.camera,
     required this.scene,
@@ -77,7 +83,10 @@ class ScenePainter extends CustomPainter {
     this.water = const [],
     this.unseen,
     required this.onError,
-  }) : super(repaint: clock);
+    this.motion,
+    this.motionTime,
+    Listenable? repaint,
+  }) : super(repaint: repaint == null ? clock : Listenable.merge([clock, repaint]));
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -94,7 +103,18 @@ class ScenePainter extends CustomPainter {
       final t = clock.seconds;
       WaterEffects.paint(canvas, water, t);
       _tileMarks(canvas, t);
-      for (final o in scene) {
+      final m = motion;
+      final now = motionTime?.call() ?? 0;
+      for (final placed in scene) {
+        final o = m == null ? placed : m.place(placed, now, field);
+        final grow = m == null || o.kind == SceneKind.mine ? 1.0 : m.grow(o.id, now);
+        if (grow <= 0) continue;
+        if (grow < 1) {
+          canvas.save();
+          canvas.translate(o.ground.dx, o.ground.dy);
+          canvas.scale(grow);
+          canvas.translate(-o.ground.dx, -o.ground.dy);
+        }
         final dim = !o.own && o.kind != SceneKind.mine && (unseen?.call(o.position) ?? false);
         if (dim) {
           // Known only from afar: the opponent shows faded.
@@ -102,6 +122,7 @@ class ScenePainter extends CustomPainter {
         }
         _object(canvas, o, t);
         if (dim) canvas.restore();
+        if (grow < 1) canvas.restore();
       }
       for (final o in scene) {
         if (!o.own && overlay.targets.contains(o.position)) _target(canvas, o, t);
