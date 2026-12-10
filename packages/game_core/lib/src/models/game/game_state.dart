@@ -707,11 +707,43 @@ class GameState extends Equatable {
 
   static Set<String> _baseOwnersOf(List<Building> buildings) {
     if (identical(buildings, _baseList)) return _baseFound!;
+    final last = _baseList, lastFound = _baseFound;
     _baseList = buildings;
+    // A building that only changed otherwise (an upgrade, a unit in training),
+    // or one added at the end, leaves the owners of a base as they were.
+    if (last != null && lastFound != null && _sameBaseOwners(last, buildings, lastFound)) {
+      return _baseFound = lastFound;
+    }
     return _baseFound = _baseOwners[buildings] ??= {
       for (final b in buildings)
-        if (b.type == BuildingType.cityCenter || b.type == BuildingType.barracks) b.ownerID,
+        if (_isBase(b)) b.ownerID,
     };
+  }
+
+  static bool _isBase(Building b) => b.type == BuildingType.cityCenter || b.type == BuildingType.barracks;
+
+  /// Whether [now] has the base owners [found] of [before]: the same list but
+  /// for entries replaced by ones of the same owner that are a base exactly
+  /// when those were, or with one entry added at the end that is no base or
+  /// whose owner has one already.
+  static bool _sameBaseOwners(List<Building> before, List<Building> now, Set<String> found) {
+    if (now.length == before.length + 1) {
+      for (var i = 0; i < before.length; i++) {
+        if (!identical(before[i], now[i])) return false;
+      }
+      final added = now[before.length];
+      return !_isBase(added) || found.contains(added.ownerID);
+    }
+    if (now.length != before.length) return false;
+    final hint = ListChanges.between(before, now);
+    for (var k = 0, count = hint?.length ?? now.length; k < count; k++) {
+      final i = hint == null ? k : hint[k];
+      final a = before[i], b = now[i];
+      if (identical(a, b)) continue;
+      final base = _isBase(a);
+      if (base != _isBase(b) || base && a.ownerID != b.ownerID) return false;
+    }
+    return true;
   }
 
   /// Players that are still in the game.
