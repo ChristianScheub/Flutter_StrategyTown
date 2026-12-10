@@ -429,6 +429,12 @@ class ModelPainter {
     // houses around the keep grow with the level
     final houses = <(double, double)>[(-0.3, -0.28), (0.28, -0.3), (-0.32, 0.18), (0.3, 0.22)];
     final shown = math.min(houses.length, 1 + level);
+    // A paved square under the town, so the city stands out from the land
+    // around it also when zoomed out.
+    const e = 0.46;
+    _fill(canvas, [o.p(-e, -e), o.p(e, -e), o.p(e, e), o.p(-e, e)], const Color(0xB3CDBB94));
+    const f = 0.3;
+    _fill(canvas, [o.p(-f, -f), o.p(f, -f), o.p(f, f), o.p(-f, f)], const Color(0x40FFFFFF));
     _groundShadow(canvas, o, 0.22, 0.22, 30);
     // houses behind the keep first
     for (var i = 0; i < shown; i++) {
