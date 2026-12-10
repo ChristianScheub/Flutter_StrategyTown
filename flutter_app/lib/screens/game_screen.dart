@@ -7,6 +7,7 @@ import '../widgets/new_game_dialog.dart';
 import '../widgets/unified_action_panel.dart';
 import '../widgets/game_map.dart';
 import '../ui3d/hud/action_panel_3d.dart';
+import '../ui3d/hud/difficulty_3d.dart';
 import '../ui3d/hud/diplomacy_3d.dart';
 import '../ui3d/hud/game_hud_3d.dart';
 import '../ui3d/hud/game_over_3d.dart';
@@ -239,6 +240,16 @@ class _GameScreenState extends ConsumerState<GameScreen> {
   void _showDifficultyDialog() {
     final controller = ref.read(gameControllerProvider);
     final current = controller.aiDifficulty;
+    if (_map3d) {
+      Difficulty3D.show(context, current: current, onPick: (level) {
+        controller.setAiDifficulty(level.name);
+        SettingsService.saveAiDifficulty(level.name);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('AI difficulty: ${level.label}')),
+        );
+      });
+      return;
+    }
     showDialog(
       context: _dialogContext,
       builder: (dialogContext) => SimpleDialog(

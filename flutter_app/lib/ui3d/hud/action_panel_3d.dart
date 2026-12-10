@@ -7,6 +7,7 @@ import 'package:game_core/game_core.dart';
 
 import '../render/resource_look.dart';
 import 'hud_style.dart';
+import 'model_icon.dart';
 
 /// One thing the selection can do, worked out by asking the game's own rule
 /// on the current state (the rules return a new state and change nothing),
@@ -24,11 +25,16 @@ class PanelAction {
   final String? blocked;
   final VoidCallback onPressed;
 
+  /// A drawn picture for the button (a model of what is built or trained);
+  /// the emoji is used when there is none.
+  final Widget? art;
+
   const PanelAction({
     required this.id,
     required this.emoji,
     required this.label,
     required this.onPressed,
+    this.art,
     this.cost = const {},
     this.paid = false,
     this.blocked,
@@ -155,8 +161,13 @@ class ActionPanel3D extends StatefulWidget {
     String? why(ActionError? e) => e == null && tired ? _why(ActionError.cannotAct) : _why(e);
     if (unit is SettlerCapable) {
       final r = BuildRules.foundCity(state, me, unit.id);
-      out.add(
-          PanelAction(id: 'city', emoji: '🏛️', label: 'Found city', blocked: why(r.error), onPressed: cb.onFoundCity));
+      out.add(PanelAction(
+          id: 'city',
+          emoji: '🏛️',
+          art: const ModelIcon.building(BuildingType.cityCenter, size: 34),
+          label: 'Found city',
+          blocked: why(r.error),
+          onPressed: cb.onFoundCity));
     }
     final tile = state.map.getTile(unit.position);
     if (unit is HarvesterUnit && tile.resourceType != null && tile.resourceAmount > 0) {
@@ -169,6 +180,7 @@ class ActionPanel3D extends StatefulWidget {
         out.add(PanelAction(
           id: 'harvest',
           emoji: Resource.resourceIcons[type] ?? '🧰',
+          art: ResourceIcon(type, size: 30),
           label: r.ok ? 'Harvest +$gain' : 'Harvest',
           blocked: why(r.error),
           onPressed: cb.onHarvest,
@@ -183,6 +195,7 @@ class ActionPanel3D extends StatefulWidget {
       out.add(PanelAction(
         id: 'build:${type.name}',
         emoji: spec.emoji,
+        art: ModelIcon.building(type, size: 34),
         label: spec.name,
         cost: ResearchRules.buildCost(state, me, type),
         paid: true,
@@ -210,6 +223,7 @@ class ActionPanel3D extends StatefulWidget {
         out.add(PanelAction(
           id: 'train:${type.name}',
           emoji: spec.emoji,
+          art: ModelIcon.unit(type, size: 34),
           label: spec.name,
           cost: ResearchRules.trainingCost(state, me, trainer, type),
           paid: true,
@@ -223,6 +237,7 @@ class ActionPanel3D extends StatefulWidget {
       out.add(PanelAction(
         id: 'upgrade',
         emoji: '⬆️',
+        art: const Icon(Icons.keyboard_double_arrow_up_rounded, color: HudStyle.gold, size: 30),
         label: 'Upgrade to ${b.level + 1}',
         cost: b.getUpgradeCost(),
         paid: true,
@@ -232,8 +247,13 @@ class ActionPanel3D extends StatefulWidget {
     }
     if (b is Wall) {
       final r = BuildRules.repairWall(state, me, b.id);
-      out.add(
-          PanelAction(id: 'repair', emoji: '🔧', label: 'Repair', blocked: _why(r.error), onPressed: cb.onRepairWall));
+      out.add(PanelAction(
+          id: 'repair',
+          emoji: '🔧',
+          art: const Icon(Icons.construction_rounded, color: HudStyle.gold, size: 28),
+          label: 'Repair',
+          blocked: _why(r.error),
+          onPressed: cb.onRepairWall));
     }
     return out;
   }
@@ -379,9 +399,9 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
             color: const Color(0x22FFFFFF),
             border: Border.all(color: HudStyle.rim, width: 2),
           ),
-          child: Text(
-              type != null && amount > 0 ? Resource.resourceIcons[type] ?? '' : ActionPanel3D.tileEmoji[tile.type]!,
-              style: TextStyle(fontSize: portrait * 0.46)),
+          child: type != null && amount > 0
+              ? ResourceIcon(type, size: portrait * 0.6)
+              : Icon(_terrainIcon(tile.type), color: const Color(0xFFB9C7A8), size: portrait * 0.52),
         ),
         const SizedBox(width: 12),
         Expanded(
@@ -449,7 +469,11 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
             gradient: const RadialGradient(colors: [Color(0xFF324055), Color(0xFF1A2230)]),
             border: Border.all(color: ring, width: 2.2),
           ),
-          child: Text(emoji, style: TextStyle(fontSize: portrait * 0.48)),
+          child: unit != null
+              ? ModelIcon.unit(unit.type, owner: mine ? HudStyle.own : HudStyle.bad, size: portrait * 0.82)
+              : building != null
+                  ? ModelIcon.building(building.type, owner: mine ? HudStyle.own : HudStyle.bad, size: portrait * 0.82)
+                  : Text(emoji, style: TextStyle(fontSize: portrait * 0.48)),
         ),
         const SizedBox(width: 10),
         Expanded(
@@ -611,7 +635,10 @@ class _ActionTileState extends State<_ActionTile> {
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text(a.emoji, style: TextStyle(fontSize: big ? 26 : 22)),
+                    SizedBox(
+                      height: big ? 34 : 30,
+                      child: Center(child: a.art ?? Text(a.emoji, style: TextStyle(fontSize: big ? 26 : 22))),
+                    ),
                     Text(
                       a.label,
                       maxLines: 2,
@@ -650,12 +677,33 @@ class _Cost extends StatelessWidget {
   Widget build(BuildContext context) {
     final parts = [
       for (final e in cost.entries)
-        if (e.value > 0) '${e.value}${Resource.resourceIcons[e.key] ?? ''}'
+        if (e.value > 0) e
     ];
     if (parts.isEmpty) return const Text('free', style: TextStyle(color: HudStyle.good, fontSize: 12));
-    return Text(parts.join(' '),
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        style: TextStyle(color: short ? const Color(0xFFF08A80) : const Color(0xFFC9D0DC), fontSize: 12));
+    final style = TextStyle(color: short ? const Color(0xFFF08A80) : const Color(0xFFC9D0DC), fontSize: 12);
+    return FittedBox(
+      fit: BoxFit.scaleDown,
+      child: Row(mainAxisSize: MainAxisSize.min, children: [
+        for (var i = 0; i < parts.length; i++) ...[
+          if (i > 0) const SizedBox(width: 4),
+          Text('${parts[i].value}', style: style),
+          const SizedBox(width: 1),
+          ResourceIcon(parts[i].key, size: 13),
+        ],
+      ]),
+    );
+  }
+}
+
+IconData _terrainIcon(TileType type) {
+  switch (type) {
+    case TileType.water:
+      return Icons.water_rounded;
+    case TileType.forest:
+      return Icons.forest_rounded;
+    case TileType.mountain:
+      return Icons.terrain_rounded;
+    case TileType.grass:
+      return Icons.grass_rounded;
   }
 }
