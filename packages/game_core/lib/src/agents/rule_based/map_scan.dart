@@ -198,8 +198,8 @@ class MapScan {
     // 1: found, -1: give up, 0: go on. The ring is walked in the order of
     // [ring] without its generator.
     int check(int x, int y) {
+      if (!test(map.getTileAt(x, y))) return 0;
       final p = Position(x: x, y: y);
-      if (!test(map.getTile(p))) return 0;
       if (p == unit.position ||
           PathFinder.path(state, unit, p, maxNodes: 1500) != null) {
         _found = p;
