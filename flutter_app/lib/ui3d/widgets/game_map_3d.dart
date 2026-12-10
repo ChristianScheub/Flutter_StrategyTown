@@ -282,6 +282,11 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
     });
   }
 
+  /// How the tile at ([x], [y]) is drawn (resources scaled to how much was
+  /// first seen there).
+  @visibleForTesting
+  Tile debugLookAt(int x, int y) => _lookAt(x, y);
+
   /// Gives up as if drawing had failed (for tests of the fallback).
   @visibleForTesting
   void debugFail(Object error) => _fail(error, StackTrace.current);
