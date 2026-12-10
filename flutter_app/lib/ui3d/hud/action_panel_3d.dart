@@ -328,8 +328,12 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
                   scrollDirection: Axis.horizontal,
                   itemCount: actions.length,
                   separatorBuilder: (_, __) => const SizedBox(width: 8),
-                  itemBuilder: (context, i) =>
-                      _ActionTile(action: actions[i], big: big, preview: _ghostFor(actions[i])),
+                  itemBuilder: (context, i) => _ActionTile(
+                      key: ValueKey(actions[i].id),
+                      action: actions[i],
+                      big: big,
+                      ghost: _ghostFor(actions[i]),
+                      preview: widget.preview),
                   padding: const EdgeInsets.only(right: 24),
                 ),
               ),
@@ -462,20 +466,12 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
     );
   }
 
-  /// Shows [a]'s building on the selected unit's tile, or nothing.
-  void Function(bool on)? _ghostFor(PanelAction a) {
-    final notifier = widget.preview;
+  /// [a]'s building on the selected unit's tile, or null.
+  PlacementGhost? _ghostFor(PanelAction a) {
     final type = a.builds;
     final at = _sel.selectedUnit?.position;
-    if (notifier == null || type == null || at == null) return null;
-    return (on) {
-      final ghost = PlacementGhost(type, at, ok: a.enabled);
-      if (on) {
-        notifier.value = ghost;
-      } else if (notifier.value == ghost) {
-        notifier.value = null;
-      }
-    };
+    if (widget.preview == null || type == null || at == null) return null;
+    return PlacementGhost(type, at, ok: a.enabled);
   }
 
   Widget _header(Unit? unit, Building? building, bool big) {
@@ -625,10 +621,11 @@ class _ActionTile extends StatefulWidget {
   final PanelAction action;
   final bool big;
 
-  /// Shows or hides the building on the map (null: nothing to show).
-  final void Function(bool on)? preview;
+  /// The building to show on the map while pressed or hovered, and where.
+  final PlacementGhost? ghost;
+  final ValueNotifier<PlacementGhost?>? preview;
 
-  const _ActionTile({required this.action, required this.big, this.preview});
+  const _ActionTile({super.key, required this.action, required this.big, this.ghost, this.preview});
 
   @override
   State<_ActionTile> createState() => _ActionTileState();
@@ -637,7 +634,8 @@ class _ActionTile extends StatefulWidget {
 class _ActionTileState extends State<_ActionTile> {
   bool _down = false;
 
-  bool _showing = false;
+  /// What this tile put on the map (cleared by that, whatever changed since).
+  PlacementGhost? _shown;
 
   void _press(bool down) {
     if (_down != down && mounted) setState(() => _down = down);
@@ -645,9 +643,25 @@ class _ActionTileState extends State<_ActionTile> {
   }
 
   void _show(bool on) {
-    if (_showing == on) return;
-    _showing = on;
-    widget.preview?.call(on);
+    final notifier = widget.preview;
+    if (notifier == null) return;
+    if (on && widget.ghost != null) {
+      _shown = notifier.value = widget.ghost;
+    } else if (!on && _shown != null) {
+      if (notifier.value == _shown) notifier.value = null;
+      _shown = null;
+    }
+  }
+
+  @override
+  void didUpdateWidget(_ActionTile old) {
+    super.didUpdateWidget(old);
+    // Still pressed or hovered but the building or its place changed:
+    // show the new one.
+    if (_shown != null && widget.ghost != _shown) {
+      _show(false);
+      if (widget.ghost != null) _show(true);
+    }
   }
 
   @override

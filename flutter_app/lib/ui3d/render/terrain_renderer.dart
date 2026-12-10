@@ -172,10 +172,10 @@ class TerrainRenderer {
       entry.lastUsed = _frame;
 
       if (useImages) {
-        // An image up to twice as sharp as needed is kept and drawn smaller
-        // (zooming out then makes no new images); a blurrier one, or one
-        // far too big for memory, is made again.
-        final fits = entry.image != null && entry.imageScale >= wantScale && entry.imageScale <= wantScale * 2.01;
+        // An image one step (square root of two) sharper than needed is
+        // kept and drawn smaller, so zooming out makes fewer new images; a
+        // blurrier one, or a sharper one (memory), is made again.
+        final fits = entry.image != null && entry.imageScale >= wantScale && entry.imageScale <= wantScale * 1.42;
         if (!fits && (watch.elapsed < buildBudget || entry.image == null)) {
           _makeImage(entry, bounds, wantScale);
         } else if (!fits) {

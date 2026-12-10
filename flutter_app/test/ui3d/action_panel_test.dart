@@ -82,6 +82,24 @@ void main() {
     expect(calls, contains('city'));
   });
 
+  testWidgets('a held build button leaves nothing behind when the panel goes', (tester) async {
+    final settler = UnitFactory.createUnit(UnitType.settler, const Position(x: 1, y: 1), ownerID: 'player');
+    final s = stateWith([settler], map: grass());
+    final preview = ValueNotifier<PlacementGhost?>(null);
+    addTearDown(preview.dispose);
+    Widget app(Widget child) => MaterialApp(
+        theme: HudStyle.theme(ThemeData()),
+        home: Scaffold(body: Align(alignment: Alignment.bottomCenter, child: child)));
+    await tester.pumpWidget(app(panel(s, Selection(unitId: settler.id), preview: preview)));
+    final gesture = await tester.startGesture(tester.getCenter(find.byKey(const ValueKey('action:city'))));
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(preview.value, isNotNull);
+    // The selection changes under the finger: the panel is gone.
+    await tester.pumpWidget(app(const SizedBox()));
+    expect(preview.value, isNull);
+    await gesture.up();
+  });
+
   test('a farmer on food can harvest and the gain is shown', () {
     final farmer = UnitFactory.createUnit(UnitType.farmer, const Position(x: 1, y: 1), ownerID: 'player');
     final map = grass().withTile(const Tile(
