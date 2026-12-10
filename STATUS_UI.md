@@ -61,7 +61,7 @@ field, chunks, renderer, painters), `ui3d/input/` (picking, tap rules),
 | 9 | Performance: batched terrain, own mini map | `ui-3d-m9` | done, PR #46 |
 | 10 | Effects: damage numbers, hits, lunge, death, rings | `ui-3d-m10` | done, PR #47 |
 | 11 | Game feel: victory/defeat, combat preview, resources that change when harvested, joined walls, touch action panel, diplomacy | `ui-3d-m11` | done, PR #48 |
-| 12 | Phones: tapping next to tall models, save/load, research tree, tile card, dialog buttons, haptics | `ui-3d-m12` | in progress |
+| 12 | Phones: tapping next to tall models, save/load, research tree, tile card, dialog buttons, haptics | `ui-3d-m12` | done, PR open |
 
 The pull requests are stacked: each milestone branch starts from the previous
 one, so a later PR also lists the earlier commits until those are merged.
@@ -103,6 +103,10 @@ these.
 | 3D (M11) | idle, unit selected | 1.1-1.9 / 1.5-3.9 ms | 31-33 / 38-40 ms | 33-35 / 39-48 ms |
 | 3D (M11) | zooming out | 5-11 / 13-20 ms | 37-40 / 48 ms | 46-49 / 55-59 ms |
 | 3D (M11) | pan, fully zoomed out | 3-5 / 10-17 ms | 41-42 / 48-49 ms | 44-48 / 55-59 ms |
+| 3D (M12) | pan, default zoom | 3.0-3.1 / 5.7-6.4 ms | 31-32 / 38-39 ms | 35 / 42 ms |
+| 3D (M12) | idle, unit selected | 1.1-1.7 / 1.4-3.9 ms | 31 / 38-39 ms | 33 / 39-43 ms |
+| 3D (M12) | zooming out | 3-11 / 12-15 ms | 35-40 / 43-47 ms | 44-46 / 52-56 ms |
+| 3D (M12) | pan, fully zoomed out | 2.7-4.0 / 12-14 ms | 39 / 46-48 ms | 42-44 / 51-56 ms |
 
 Chunk images: 41-56 MB at the default zoom, 11-14 MB fully zoomed out. JS
 heap 33 MB (2D: 82 MB). On a real GPU the raster part is a few ms; the build
@@ -245,7 +249,10 @@ flat per-tile light, also inside the chunk picture. JS heap 61 MB.
     `canHarvest` the harvest rule uses).
   - All buttons of the 3D theme are at least 44 px high; on a phone with one
     human player the top bar leaves out the player chip so all resources fit.
-  - A short haptic tick on map taps (phones) and on end turn.
+  - A short haptic tick on map taps (phones) and on end turn, and a short
+    flash on the tile a tap landed on.
+  - On a phone the players list starts as a small pill ("#1 of 2") and the
+    row of actions fades at its edge when there is more to swipe to.
 
 ## Questions for the coordinator
 
