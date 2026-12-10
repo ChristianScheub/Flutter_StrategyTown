@@ -169,7 +169,39 @@ class _ChunkData {
     return ((Ui3dTheme.ambient + Ui3dTheme.diffuse * math.max(0, dot)) / Ui3dTheme.flatBrightness).clamp(0.6, 1.25);
   }
 
-  double cornerSeen(int cx, int cy) => (seen(cx - 1, cy - 1) + seen(cx, cy - 1) + seen(cx - 1, cy) + seen(cx, cy)) / 4;
+  /// How much of a corner is explored, from the four tiles around it and,
+  /// more weakly, the ring of twelve behind them: the edge of the explored
+  /// area fades over about two tiles instead of one.
+  double cornerSeen(int cx, int cy) {
+    final i = _i(cx, cy);
+    final cached = _cornerS[i];
+    if (!cached.isNaN) return cached;
+    if (!fog) return _cornerS[i] = 1;
+    var sum = 0.0, weight = 0.0;
+    for (var dy = -2; dy <= 1; dy++) {
+      final ly = cy + dy - oy;
+      if (ly < 0 || ly >= n) continue;
+      final wy = dy == -2 || dy == 1 ? 1.0 : 3.0;
+      for (var dx = -2; dx <= 1; dx++) {
+        final lx = cx + dx - ox;
+        if (lx < 0 || lx >= n) continue;
+        final w = wy * (dx == -2 || dx == 1 ? 1.0 : 3.0);
+        sum += seenTile[ly * n + lx] * w;
+        weight += w;
+      }
+    }
+    // Only along the edge: a little fixed noise, so the edge of a square of
+    // sight wanders like a cloud bank instead of running straight. Then
+    // eased, so the explored side stays clear and the dark side settles.
+    var s = sum / weight;
+    if (s > 0 && s < 1) {
+      final wobble = 0.65 * PlaceNoise.unit(cx ~/ 3, cy ~/ 3, 47) + 0.35 * PlaceNoise.unit(cx, cy, 48) - 0.5;
+      s = (s + wobble * 1.6 * s * (1 - s)).clamp(0.0, 1.0);
+    }
+    return _cornerS[i] = s * s * (3 - 2 * s);
+  }
+
+  final Float64List _cornerS = Float64List(n * n)..fillRange(0, n * n, double.nan);
 
   /// Fraction of water around a water tile: 1 is open sea.
   double depth(int x, int y) {
