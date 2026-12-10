@@ -42,14 +42,21 @@ void main() {
   });
 
   group('difficulty levels', () {
-    test('very easy does not research, easy and medium do, hard and very hard are not playable yet', () {
+    test('very easy does not research, easy and medium do, the placeholder level is not playable yet', () {
       expect(AiDifficulty.veryEasy.profile.researches, isFalse);
       expect(AiDifficulty.easy.profile.researches, isTrue);
       expect(AiDifficulty.easy.profile.aggressiveness, AiDifficulty.veryEasy.profile.aggressiveness,
           reason: 'same logic, same settings');
       expect(AiDifficulty.medium.profile.researches, isTrue);
       expect([for (final l in AiDifficulty.values) if (l.available) l],
-          [AiDifficulty.veryEasy, AiDifficulty.easy, AiDifficulty.medium, AiDifficulty.mediumEnhanced]);
+          [
+            AiDifficulty.veryEasy,
+            AiDifficulty.easy,
+            AiDifficulty.medium,
+            AiDifficulty.hardRules,
+            AiDifficulty.mediumEnhanced,
+            AiDifficulty.hard,
+          ]);
       expect(AiDifficulty.of(AiDifficulty.easy.profile), AiDifficulty.easy);
       expect(AiDifficulty.of(AiDifficulty.veryEasy.profile), AiDifficulty.veryEasy);
       expect(AiDifficulty.byName('nope'), isNull);

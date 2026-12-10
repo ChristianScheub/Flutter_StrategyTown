@@ -94,7 +94,7 @@ void main() {
 
     test('a level that is not built yet is refused for one player', () {
       final (c, _) = start(const GameSetup());
-      expect(c.read(gameControllerProvider).setAiDifficultyFor('ai_player_1', 'hard'), isFalse);
+      expect(c.read(gameControllerProvider).setAiDifficultyFor('ai_player_1', 'veryHard'), isFalse);
       expect(c.read(gameControllerProvider).setAiDifficultyFor('ai_player_1', 'veryEasy'), isTrue);
     });
 
