@@ -1,0 +1,143 @@
+# Status: auto-harvest standing order
+
+Owner of this file: the auto-harvest work in `flutter_app/`.
+Other status files (`STATUS.md`, `STATUS_SPEEDUP.md`, `STATUS_UI.md`) are not touched.
+
+## Goal
+
+The human player can switch a lumberjack, miner or farmer to "auto-harvest".
+From then on the unit works by itself every turn: it harvests where it stands
+while the tile gives its resource, walks to the nearest tile with the resource
+when the tile is empty, and goes on until the player cancels or a stop
+condition applies. It saves clicks; it does not change what a unit can do.
+
+## Where it lives
+
+Everything is in `flutter_app/`. Nothing under `packages/`, `backend_service/`,
+`.github/` or `docs/` is changed.
+
+| File | What |
+| --- | --- |
+| `lib/services/auto_harvest/auto_order.dart` | `AutoOrder` (the resource to harvest), JSON |
+| `lib/services/auto_harvest/auto_harvest_service.dart` | the pure planner: state + player + orders -> commands, notices, dropped orders |
+| `lib/services/auto_harvest/auto_harvest_runner.dart` | keeps the orders, runs the plan through `dispatch`, watches state changes |
+| `lib/services/auto_harvest/auto_harvest_provider.dart` | Riverpod provider, and the hook the game screen calls on every state change |
+| `lib/services/auto_harvest/auto_harvest_save.dart` | stores the orders next to a save slot |
+| `lib/services/auto_harvest/auto_harvest_messages.dart` | shows the notices as one snack bar |
+| `lib/widgets/auto_harvest_toggle.dart` | the "Auto-harvest" chip (with stone/iron choice) and the unit mark |
+
+Small edits to existing files (additive only):
+
+- `screens/game_screen.dart`: hands every game state change to the runner
+  from the existing `ref.listen`, wires the messages, passes the switch to both
+  panels and the order ids to the 2D map.
+- `widgets/unified_action_panel.dart`: optional `unitExtra` (shown after the
+  unit's actions).
+- `ui3d/hud/action_panel_3d.dart`: optional `extra` (shown under the header).
+- `widgets/game_map.dart`, `widgets/unit_widget.dart`: optional ids / flag for
+  the small mark (top left of the unit, a spot only fighters use otherwise).
+- `services/save_game_service.dart`: three calls into `AutoHarvestSave`
+  (save, load, delete).
+
+With no order set and no harvesting unit selected the screens are as before.
+
+## How it works
+
+- **Commands.** The planner only returns `MoveUnit` and `Harvest`. It works the
+  plan out by asking `MovementRules.moveUnit` / `HarvestRules.harvest` what a
+  step would do (they return a new state and change nothing), so it never
+  plans a step the game would refuse and never writes to the event log or the
+  recording. The runner then gives the commands through
+  `GameController.dispatch`, the same path the buttons use: rules, costs,
+  events, recording and replays see exactly what a click would give. No new
+  command, rule or model field.
+- **Generic.** The resources come from the unit (`HarvesterUnit`,
+  `getHarvestAmount(type) > 0`), the harvest check is the rule's own
+  (`resourceType`, `amount > 0`, `canHarvest(type, tile)`). Boats and aircraft
+  are left out (fishing boats are not in scope). A unit with more than one
+  resource (miner) gets a choice; stone is the default.
+- **Target.** `PathFinder.reachable(state, unit, 12)` (the search behind the
+  move preview) gives every tile the unit can walk to within 12 steps with its
+  real path length; water, bare mountains, foreign buildings and hostile units
+  are already respected there. Candidates are tiles with the resource that the
+  unit can harvest, that the player has seen, and that are not in an enemy's
+  reach. They are sorted by (path length + 3 if more than 4 tiles from every
+  own building, y, x). The walk goes along `PathFinder.path` to the farthest
+  tile the move rule accepts this turn.
+- **Per turn** each unit gets at most `actionsLeft + 8` commands, and at most
+  64 units are planned per turn. The searches are bounded (radius 12 reach,
+  2000 nodes for the route). Nothing runs per frame.
+- **Trigger.** The runner sees every state change. When the turn number or the
+  current player changes and the current player is human, it runs the orders
+  of that player once for that (turn, player) — after the AIs have moved and
+  the actions are refilled (`TurnService.nextTurn` makes this one state
+  change). It runs in a microtask, so not inside the notification. Switching an
+  order on runs that unit at once. Turn handling and AI turns are unchanged.
+- **Stop conditions.**
+  - unit gone (died, disbanded): order removed, "Lumberjack lost: ...";
+  - owner changed (captured): order removed;
+  - unit moved or used up actions in the same turn while the runner was not
+    acting: manual control, order removed;
+  - an enemy fighter (a player at war, any unit with combat capability) within
+    3 tiles of the unit, or the walk would end within 3 tiles of one: nothing
+    this turn, "Farmer stopped: enemy near", order kept;
+  - targets within 3 tiles or within (moves + attack range) of an enemy fighter
+    are skipped; if only such targets exist: "stopped: enemy near";
+  - nothing in reach: "Miner: no stone in reach, waiting", order kept;
+  - a command the game refuses: rest of that unit's steps dropped, order kept;
+  - the player switches the chip off.
+- **Only the human player.** The planner and the runner act only for the
+  current player, only if human, and only on units that player owns. Orders
+  for other players' units cannot be set and are never carried out.
+
+## Decisions
+
+- **Enemy = at war.** Everybody starts at peace in this game; counting every
+  foreign fighter at peace would stop workers near any neighbour all game.
+- **"Territory".** The game has no territory or borders, so "home" is within
+  4 tiles of one of the player's own buildings; tiles farther away count as 3
+  steps farther. Foreign buildings are never entered (the reach search already
+  forbids it).
+- **Fog of war.** The main map has no fog; the mini map's `ExploredArea` is used
+  as "seen" (it always covers 12 tiles around the player's units, so within
+  the search radius everything is seen in practice).
+- **Hot-seat with several humans.** Orders run for whichever human player is
+  current when a turn starts or the player is switched, once per (turn, player).
+- **Loaded games** run their orders from the next turn on (the load itself does
+  not start them).
+- **Save layout.** Orders go under `auto_harvest_<save key>` in
+  SharedPreferences, beside the slot; the slot's JSON is not changed and a save
+  without orders writes no extra entry. On load, ids not in the game are
+  dropped. A new game (turn going back, another map seed or player count)
+  clears the orders.
+- **Backend.** The app has no client for `backend_service` (`utils/http_utils.dart`
+  is not used anywhere); all commands are local. Nothing to do there.
+- **3D.** The 3D action panel shows the same switch under its header (and the
+  classic panel under "Details" has it too). The 3D map does not draw the
+  small unit mark; the panel shows whether the order is on.
+- **Milestone commits.** The 3D panel hook landed in the UI commit (milestone 3)
+  because both panels use the same widget; milestone 6 adds its test.
+
+## Tests
+
+`flutter test test/auto_harvest/` (only the new tests were run locally, as
+asked; CI runs the rest):
+
+| File | Tests |
+| --- | --- |
+| `planner_lumberjack_test.dart` | 17: harvest, empty -> next, far walk, nothing in reach, path vs. straight line, tie order, home preference, determinism, enemy near, peace, threatened targets, dead unit, AI and foreign units untouched, wrong resource, no actions, which units qualify |
+| `planner_kinds_test.dart` | 28: the shared behaviours for lumberjack, miner (stone), miner (iron), farmer; miner choice, bare mountains block, emptied iron mountain |
+| `runner_test.dart` | 11: starts on switch-on, several turns until empty then walks on, manual move / harvest cancel, death, capture, enemy pause and resume, refused command keeps order, AI player never acts, new game clears, end turn through the real `GameController` |
+| `toggle_test.dart` | 4: chip on/off, miner stone/iron choice, no chip for foreign or non-harvesting units, unit mark |
+| `panel_3d_test.dart` | 1: the switch in the 3D panel |
+| `save_load_test.dart` | 5: orders survive save/load with stale ids dropped, save without orders unchanged, old save loads unchanged, delete, unreadable orders |
+
+All 66 pass. `flutter analyze` reports nothing for the new files; the
+warnings left in `game_screen.dart`, `save_game_service.dart` and other files
+were there before.
+
+## Open points
+
+- Web, iOS and Android builds were not run locally (heavy); the CI builds web
+  and Android.
+- The 3D map has no mark on units with an order (the 3D panel shows it).
