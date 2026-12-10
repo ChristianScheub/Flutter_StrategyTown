@@ -354,7 +354,7 @@ class TileMap extends Equatable {
 }
 
 /// The changed tiles keyed by integer: a map, and the tiles changed since it
-/// was made (the newest last), which are merged into a new map every eight
+/// was made (the newest last), which are merged into a new map every four
 /// changes instead of the map being copied for every change.
 final class _IntTiles {
   final Map<int, Tile> _base;
@@ -373,7 +373,7 @@ final class _IntTiles {
 
   /// These tiles with [tile] at [k].
   _IntTiles withTile(int k, Tile tile) {
-    if (_keys.length < 8) return _IntTiles(_base, [..._keys, k], [..._tiles, tile]);
+    if (_keys.length < 4) return _IntTiles(_base, [..._keys, k], [..._tiles, tile]);
     final all = Map<int, Tile>.of(_base);
     for (var i = 0; i < _keys.length; i++) {
       all[_keys[i]] = _tiles[i];
