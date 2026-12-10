@@ -676,9 +676,14 @@ class _ChunkPainter {
       things.line(p, p + Offset(3 + r.nextDouble() * 3, 1.5), 0.9, _c(0x55302A25, seen));
     }
     if (!bare) return; // a quarry takes the tile
-    // A few boulders with a lit and a shaded side, so rocky land reads as
-    // rock and not as grey ground.
-    final n = 1 + r.nextInt(3);
+    // A peak (sometimes two) with a lit and a shaded face and, up high, a
+    // cap of snow: mountains read as mountains, not as grey ground.
+    final h = d.tileHeight(x, y);
+    final snow = h > 1.0;
+    if (r.nextDouble() < 0.45) _peak(_at(x, y, 0.32, 0.36), 9 + r.nextDouble() * 3, 10 + 6 * h, snow, seen, r);
+    _peak(_at(x, y, 0.55, 0.55), 12 + r.nextDouble() * 4, 14 + 10 * h, snow, seen, r);
+    // A few boulders in front, so rocky land reads as rock.
+    final n = r.nextInt(2);
     final rocks = [
       for (var i = 0; i < n; i++) (0.25 + r.nextDouble() * 0.5, 0.25 + r.nextDouble() * 0.5, 3.2 + r.nextDouble() * 2.6)
     ]..sort((a, b) => (a.$1 + a.$2).compareTo(b.$1 + b.$2));
@@ -708,6 +713,25 @@ class _ChunkPainter {
     blocks.sort((a, b) => (a.$1 + a.$2).compareTo(b.$1 + b.$2));
     for (final (u, v, size) in blocks) {
       _rock(_at(x, y, u, v), size, color, seen, r, ore: ore && size > 3);
+    }
+  }
+
+  /// A rocky peak seen from the front: a lit left face, a shaded right face
+  /// and, when [snow], their tops white.
+  void _peak(Offset c, double w, double height, bool snow, double seen, math.Random r) {
+    final apex = c + Offset((r.nextDouble() - 0.5) * w * 0.5, -height);
+    final left = c + Offset(-w, 0), right = c + Offset(w, 0), front = c + Offset(0, w * 0.45);
+    things.ellipse(c + Offset(w * 0.4, w * 0.25), w * 1.25, w * 0.45, 0x38000000, segments: 10);
+    final lit = _c(0xFF9A9085, seen), shade = _c(0xFF5F5851, seen);
+    things.tri(left, apex, front, lit);
+    things.tri(apex, right, front, shade);
+    // A crease down the front edge.
+    things.line(apex, front, 0.7, _c(0x66352F2A, seen));
+    if (snow) {
+      Offset down(Offset to, double f) => apex + (to - apex) * f;
+      const f = 0.38;
+      things.tri(down(left, f), apex, down(front, f), _c(0xFFF4F6F8, seen));
+      things.tri(apex, down(right, f), down(front, f), _c(0xFFC5CFDA, seen));
     }
   }
 
