@@ -512,7 +512,7 @@ class GameState extends Equatable {
     }
     // The named ids that are in the list (only asked whether they are in
     // it): from the id index of the list when it is already there.
-    final index = _idsOf[units];
+    final index = _idsAmong(units);
     final Set<String> ids;
     if (index != null) {
       ids = <String>{
@@ -604,7 +604,7 @@ class GameState extends Equatable {
     // The list asked last first: most questions are about the latest list.
     final recent = _lastIds;
     if (recent != null && identical(recent.$1, units)) return recent.$2;
-    final known = _idsOf[units];
+    final known = _idsAmong(units);
     if (known != null) return known;
     final last = _lastIds;
     _Ids? ids;
@@ -623,7 +623,7 @@ class GameState extends Equatable {
     }
     final removal = _removal;
     if (ids == null && removal != null && identical(removal.$1, units)) {
-      final from = _idsOf[removal.$2];
+      final from = _idsAmong(removal.$2);
       if (from != null && from.unique && from.removed.length < 8) {
         ids = _Ids(from.index, [...from.removed, removal.$3], true);
       }
@@ -638,13 +638,27 @@ class GameState extends Equatable {
       ids = _Ids(index, const [], index.length == units.length);
     }
     _lastIds = (units, ids);
-    _idsOf[units] = ids;
+    final slot = _idsNext = (_idsNext + 1) & 7;
+    _idsLists[slot] = units;
+    _idsKept[slot] = ids;
     return ids;
   }
 
-  /// (Held in a plain class: storing a map in an [Expando] checks its
-  /// generic type, which cost more than the class check.)
-  static final Expando<_Ids> _idsOf = Expando();
+  /// The index of [units] if it is one of the last lists indexed.
+  static _Ids? _idsAmong(List<Unit> units) {
+    final lists = _idsLists;
+    for (var i = 0; i < lists.length; i++) {
+      if (identical(lists[i], units)) return _idsKept[i];
+    }
+    return null;
+  }
+
+  /// The last lists indexed, in a ring (an expando's table grew with every
+  /// list and was rebuilt often); a list not among them is indexed again.
+  static final List<List<Unit>?> _idsLists = List.filled(8, null);
+  static final List<_Ids?> _idsKept = List.filled(8, null);
+  static int _idsNext = 0;
+
   static (List<Unit>, _Ids)? _lastIds;
 
   /// Owners of a city or barracks, per list of buildings; owners of a settler
