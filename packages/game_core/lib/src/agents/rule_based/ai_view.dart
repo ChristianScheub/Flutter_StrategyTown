@@ -222,23 +222,24 @@ class AiView {
   /// of states that share a list, like the buildings while units move) ask
   /// for the same parts again and again: each part is filtered once per list.
   /// The parts are read-only and in the order of the list.
-  static final Expando<_Parts> _partsOf = Expando();
 
-  /// The parts of the last lists asked, before the look in [_partsOf].
+  /// The parts of the last lists asked, in a ring.
   static _Parts _partsFor(List<Object?> items) {
     final recent = _partsRecent;
     for (var i = 0; i < recent.length; i++) {
       if (identical(recent[i], items)) return _partsRecentParts[i]!;
     }
-    final parts = _partsOf[items] ??= _Parts();
-    final slot = _partsSlot = (_partsSlot + 1) & 3;
+    // A list not among the last ones asked starts without parts: each is
+    // worked out again (mostly from the part of the last list).
+    final parts = _Parts();
+    final slot = _partsSlot = (_partsSlot + 1) & 15;
     recent[slot] = items;
     _partsRecentParts[slot] = parts;
     return parts;
   }
 
-  static final List<Object?> _partsRecent = List.filled(4, null);
-  static final List<_Parts?> _partsRecentParts = List.filled(4, null);
+  static final List<Object?> _partsRecent = List.filled(16, null);
+  static final List<_Parts?> _partsRecentParts = List.filled(16, null);
   static int _partsSlot = 0;
 
   static List<T> _part<T>(List<T> items, String key, bool Function(T) test) {
