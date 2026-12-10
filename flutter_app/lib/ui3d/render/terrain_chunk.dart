@@ -451,7 +451,7 @@ class _ChunkPainter {
         // A field or a quarry takes the tile; grass tufts only elsewhere.
         if (stage == 0) _grass(x, y, seen);
       case TileType.mountain:
-        _mountain(x, y, seen);
+        _mountain(x, y, seen, bare: stage == 0);
       case TileType.water:
         break;
     }
@@ -500,6 +500,13 @@ class _ChunkPainter {
       items.add((spots[count + i].$1, spots[count + i].$2, 2, 0.8 + r.nextDouble() * 0.4));
     }
     if (stage == 1) items.add((0.62, 0.7, 3, 1.0));
+    // Darker forest floor under a standing forest: from afar the wood reads
+    // as wood, not as a sprinkle of trees on grass.
+    if (count >= 4) {
+      things.ellipse(_at(x, y, 0.5, 0.5), IsoProjection.halfW * 0.7, IsoProjection.halfH * 0.7,
+          ColorMath.withAlpha(_c(0xFF1F4A1C, seen), 0x48),
+          segments: 12);
+    }
     items.sort((a, b) => (a.$1 + a.$2).compareTo(b.$1 + b.$2));
     for (final (u, v, kind, size) in items) {
       final p = _at(x, y, u, v);
@@ -581,11 +588,21 @@ class _ChunkPainter {
     }
   }
 
-  void _mountain(int x, int y, double seen) {
+  void _mountain(int x, int y, double seen, {required bool bare}) {
     final r = PlaceNoise.randomFor(x, y, 41);
     for (var i = 0; i < 2; i++) {
       final p = _at(x, y, 0.25 + r.nextDouble() * 0.5, 0.25 + r.nextDouble() * 0.5);
       things.line(p, p + Offset(3 + r.nextDouble() * 3, 1.5), 0.9, _c(0x55302A25, seen));
+    }
+    if (!bare) return; // a quarry takes the tile
+    // A few boulders with a lit and a shaded side, so rocky land reads as
+    // rock and not as grey ground.
+    final n = 1 + r.nextInt(3);
+    final rocks = [
+      for (var i = 0; i < n; i++) (0.25 + r.nextDouble() * 0.5, 0.25 + r.nextDouble() * 0.5, 3.2 + r.nextDouble() * 2.6)
+    ]..sort((a, b) => (a.$1 + a.$2).compareTo(b.$1 + b.$2));
+    for (final (u, v, size) in rocks) {
+      _rock(_at(x, y, u, v), size, ColorMath.argb(Ui3dTheme.rock), seen, r);
     }
   }
 
