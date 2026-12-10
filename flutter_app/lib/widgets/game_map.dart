@@ -38,6 +38,12 @@ class GameMap extends StatefulWidget {
   /// Own units with an auto-harvest order (marked on the map).
   final Set<String> autoHarvestUnitIds;
 
+  /// Own units on their way to a destination (marked on the map).
+  final Set<String> travellingUnitIds;
+
+  /// Where own travelling units are going (a flag on each tile).
+  final List<Position> travelDestinations;
+
   const GameMap({
     super.key,
     this.controller,
@@ -57,6 +63,8 @@ class GameMap extends StatefulWidget {
     this.enemyBuildings, // Feindliche Gebäude (optional)
     this.explored,
     this.autoHarvestUnitIds = const {},
+    this.travellingUnitIds = const {},
+    this.travelDestinations = const [],
   });
 
   @override
@@ -148,6 +156,7 @@ class _GameMapState extends State<GameMap> {
           
           // Sea mines lie on the water below everything else
           ..._renderMines(),
+          ..._renderTravelDestinations(),
 
           // Render buildings first (will appear below units)
           ..._renderBuildings(),
@@ -259,6 +268,28 @@ class _GameMapState extends State<GameMap> {
           height: size,
           child: IgnorePointer(
             child: Center(child: Text('💥', style: TextStyle(fontSize: size * 0.45))),
+          ),
+        ),
+    ];
+  }
+
+  /// A flag on every tile an own unit is walking to.
+  List<Widget> _renderTravelDestinations() {
+    if (widget.travelDestinations.isEmpty) return const [];
+    final size = tileSize * _scale;
+    final screen = MediaQuery.of(context).size;
+    final centerX = screen.width / 2;
+    final centerY = screen.height / 2;
+    return [
+      for (final p in widget.travelDestinations.toSet())
+        Positioned(
+          key: ValueKey('travel-flag-${p.x}-${p.y}'),
+          left: centerX + (p.x - _mapPosition.x) * size - size / 2,
+          top: centerY + (p.y - _mapPosition.y) * size - size / 2,
+          width: size,
+          height: size,
+          child: IgnorePointer(
+            child: Center(child: Text('🚩', style: TextStyle(fontSize: size * 0.45))),
           ),
         ),
     ];
@@ -486,6 +517,7 @@ class _GameMapState extends State<GameMap> {
               size: effectiveTileSize,
               isEnemy: false,
               autoHarvest: widget.autoHarvestUnitIds.contains(unit.id),
+              travelling: widget.travellingUnitIds.contains(unit.id),
             ),
           ),
         ),

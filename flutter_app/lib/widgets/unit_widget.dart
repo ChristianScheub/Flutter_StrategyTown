@@ -10,12 +10,16 @@ class UnitWidget extends StatelessWidget {
   /// The unit has an auto-harvest order (a small mark top left).
   final bool autoHarvest;
 
+  /// The unit is on its way to a destination (a small flag top left).
+  final bool travelling;
+
   const UnitWidget({
     super.key,
     required this.unit,
     required this.size,
     this.isEnemy = false, // Standardmäßig ist eine Einheit keine feindliche Einheit
     this.autoHarvest = false,
+    this.travelling = false,
   });
 
   @override
@@ -139,8 +143,11 @@ class UnitWidget extends StatelessWidget {
               ),
             ),
           
-          if (autoHarvest)
-            Positioned(left: 0, top: 0, child: AutoHarvestBadge(size: size * 0.22)),
+          if (autoHarvest || travelling)
+            Positioned(
+                left: 0,
+                top: 0,
+                child: AutoHarvestBadge(size: size * 0.22, icon: travelling ? Icons.flag : Icons.autorenew)),
 
           // Numerische Gesundheitsanzeige für alle Einheiten
           Positioned(

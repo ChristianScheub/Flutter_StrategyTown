@@ -21,6 +21,9 @@ enum AutoNoticeKind {
 
   /// The player commanded the unit by hand: the order was removed.
   cancelled,
+
+  /// A travelling unit reached its destination: the order is done.
+  arrived,
 }
 
 class AutoNotice {
@@ -134,6 +137,7 @@ class AutoHarvestService {
     for (final unit in state.units) {
       final order = orders[unit.id];
       if (order == null || !present.add(unit.id)) continue;
+      if (!order.isHarvest) continue; // a travel order: see AutoTravelService
       if (unit.ownerID != playerId) continue; // another player's unit: not ours to touch
       if (!human) continue;
       if (!resourcesOf(unit).contains(order.resource)) {
@@ -165,6 +169,7 @@ class AutoHarvestService {
       return UnitPlan(steps, notices, {if (start == null || start.ownerID != playerId) unitId}, state);
     }
     final resource = order.resource;
+    if (resource == null) return UnitPlan(steps, notices, const {}, state);
     if (!resourcesOf(start).contains(resource)) {
       return UnitPlan(steps, notices, {unitId}, state);
     }
@@ -293,6 +298,12 @@ class AutoHarvestService {
   }
 
   /// The fighting units of players [playerId] is at war with.
+  static List<Unit> enemiesOf(GameState s, String playerId) => _enemies(s, playerId);
+
+  /// Whether one of [enemies] stands within [dangerRadius] of [p] or could
+  /// reach and attack it in its next turn.
+  static bool inEnemyReach(Position p, List<Unit> enemies) => _inEnemyReach(p, enemies);
+
   static List<Unit> _enemies(GameState s, String playerId) => [
         for (final u in s.units)
           if (u.ownerID != playerId && u.isCombatUnit && DiplomacyRules.atWar(s, playerId, u.ownerID)) u,

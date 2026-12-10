@@ -11,6 +11,10 @@ final autoHarvestProvider = ChangeNotifierProvider<AutoHarvestRunner>((ref) => A
       dispatch: (command) => ref.read(gameControllerProvider).dispatch(command),
     ));
 
+/// The unit the player is choosing a destination for ("Send to…" was
+/// pressed): the next tap on the map is its destination. Null: none.
+final travelPickProvider = StateProvider<String?>((ref) => null);
+
 /// What the game screen calls on every change of the game state: a loaded
 /// game brings its orders, a new game starts without any, and otherwise the
 /// runner looks at what changed (see [AutoHarvestRunner.observe]).

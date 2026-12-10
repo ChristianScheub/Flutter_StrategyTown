@@ -138,8 +138,52 @@ All 66 pass. `flutter analyze` reports nothing for the new files; the
 warnings left in `game_screen.dart`, `save_game_service.dart` and other files
 were there before.
 
+## Travel orders ("Send to…")
+
+Branch `auto-travel`. A second kind of standing order on the same runner,
+store and save slot: a unit walks to a chosen tile over as many turns as it
+takes.
+
+- **Order.** `AutoOrder.travel(destination)` next to `AutoOrder(resource)`; one
+  order per unit (a travel order replaces auto-harvest). JSON
+  `{"travel": {"x": .., "y": ..}}`; the old `{"resource": ..}` still reads.
+- **Planner** (`auto_travel_service.dart`). Each turn one `MoveUnit` to the
+  tile the rule-based AI would pick: `MapScan.stepToward` (shortest route as
+  far as the action points go; without a complete route the reachable tile
+  closest to the goal). `MapScan` is imported from `game_core/src` (read only,
+  `implementation_imports` ignored on that line); if its signature changes, CI
+  shows it here.
+- **Danger.** Civilians (settler, workers) use the AI's danger filter: tiles in
+  reach of an enemy at war are not ended on (the destination excepted). Like
+  the AI, the unit walks its route as far as it is safe and waits there
+  ("Settler stopped: enemy on the way"); an enemy within 3 tiles pauses it.
+  Fighters ignore the filter but stop when an enemy is within their reach
+  (moves - 1 + attack range, as the AI reckons it): the player decides.
+- **End.** Arrival removes the order ("Knight arrived at (x, y)"). Manual
+  control, death and capture remove it as before. Three turns in a row with
+  the way blocked: the order is given up with a message (waiting for an
+  enemy does not count).
+- **Refused destinations** (with a message): not the player's unit, aircraft
+  (fuel) or a unit on board, a tile the unit can never stand on (water for
+  land units, land for boats, bare mountain, foreign building), farther than
+  60 tiles, the unit's own tile.
+- **UI.** "Send to…" chip in the unit panel (2D and 3D); while it waits, the
+  next tap on the map (tile, unit or building) is the destination. The
+  message gives the turns (from the path finder's route, the first turn with
+  the actions left). While travelling the chip shows destination and turns;
+  its cross stops the trip. The 2D map shows a flag on the destination and a
+  small flag on the unit. The 3D map shows neither (the panel does).
+- **Tests.** `travel_test.dart` (11) and `travel_ui_test.dart` (5): long trips
+  arrive in the estimated number of turns, ways round water for settler,
+  lumberjack, farmer and knight, determinism, refusals, enemy pause, waiting
+  at the edge of enemy reach, passing an enemy off the route without ending a
+  turn in its reach, manual cancel, death, AI never moved, unreachable island
+  given up, replace and save/restore, chip, cancel, map flag and badge. With
+  the auto-harvest tests: 82, all passing.
+
 ## Open points
 
 - Web, iOS and Android builds were not run locally (heavy); the CI builds web
   and Android.
-- The 3D map has no mark on units with an order (the 3D panel shows it).
+- The 3D map has no mark on units with an order and no destination flag (the 3D panel shows them).
+- Civilians do not plan a way round an enemy's reach; they wait at its edge (the AI's behaviour). A route that avoids danger would need a path search with a danger cost, i.e. a change in `game_core`.

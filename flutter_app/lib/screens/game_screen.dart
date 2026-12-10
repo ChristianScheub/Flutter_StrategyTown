@@ -27,6 +27,7 @@ import '../services/auto_harvest/auto_harvest_messages.dart';
 import '../services/auto_harvest/auto_harvest_provider.dart';
 import '../services/auto_harvest/auto_harvest_save.dart';
 import '../widgets/auto_harvest_toggle.dart';
+import '../widgets/travel_button.dart';
 import '../services/settings_service.dart';
 import 'package:game_core/game_core.dart';
 
@@ -691,7 +692,19 @@ class _GameScreenState extends ConsumerState<GameScreen> {
       buildings: gameState.buildings.where((b) => b.ownerID == gameState.currentPlayerId).toList(),
       cameraPosition: gameState.cameraPosition,
       explored: _explored,
-      autoHarvestUnitIds: ref.read(autoHarvestProvider).orders.keys.toSet(),
+      autoHarvestUnitIds: {
+        for (final e in ref.read(autoHarvestProvider).orders.entries)
+          if (e.value.isHarvest) e.key,
+      },
+      travellingUnitIds: {
+        for (final e in ref.read(autoHarvestProvider).orders.entries)
+          if (e.value.isTravel) e.key,
+      },
+      travelDestinations: [
+        for (final e in ref.read(autoHarvestProvider).orders.entries)
+          if (e.value.isTravel && gameState.units.any((u) => u.id == e.key && u.ownerID == gameState.currentPlayerId))
+            e.value.destination!,
+      ],
       selectedUnitId: selection.selectedUnitId,
       selectedBuildingId: selection.selectedBuildingId,
       selectedTilePosition: selection.selectedTilePosition,
@@ -705,12 +718,17 @@ class _GameScreenState extends ConsumerState<GameScreen> {
           .map(GameState.mineKeyPosition)
           .toList(),
       onTileTap: (position) {
+        if (_sendPickedUnitTo(position)) return;
         ref.read(gameControllerProvider).selectTile(position);
       },
       onUnitTap: (unitId) {
+        final at = GameState.unitById(gameState.units, unitId)?.position;
+        if (at != null && _sendPickedUnitTo(at)) return;
         ref.read(gameControllerProvider).selectUnit(unitId);
       },
       onBuildingTap: (buildingId) {
+        final at = gameState.buildings.where((b) => b.id == buildingId).firstOrNull?.position;
+        if (at != null && _sendPickedUnitTo(at)) return;
         ref.read(gameControllerProvider).selectBuilding(buildingId);
       },
       // Everything that belongs to another player is drawn as an opponent
@@ -719,11 +737,30 @@ class _GameScreenState extends ConsumerState<GameScreen> {
     );
   }
 
-  /// The auto-harvest switch for [unit], if it is offered for it.
-  Widget? _autoHarvestToggle(GameState gameState, Unit? unit) =>
-      unit != null && AutoHarvestToggle.offeredFor(gameState, unit)
-          ? AutoHarvestToggle(key: ValueKey('auto-harvest-${unit.id}'), gameState: gameState, unit: unit)
-          : null;
+  /// The standing orders for [unit] ("Send to…" and the auto-harvest
+  /// switch), if any is offered for it.
+  Widget? _autoHarvestToggle(GameState gameState, Unit? unit) {
+    if (unit == null) return null;
+    final travel = TravelButton.offeredFor(gameState, unit);
+    final harvest = AutoHarvestToggle.offeredFor(gameState, unit);
+    if (!travel && !harvest) return null;
+    return Wrap(spacing: 6, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
+      if (travel) TravelButton(key: ValueKey('travel-${unit.id}'), gameState: gameState, unit: unit),
+      if (harvest) AutoHarvestToggle(key: ValueKey('auto-harvest-${unit.id}'), gameState: gameState, unit: unit),
+    ]);
+  }
+
+  /// While "Send to…" waits for a destination: sends the unit to [position]
+  /// and says how long it takes (or why not). False when nothing waits.
+  bool _sendPickedUnitTo(Position position) {
+    final text = TravelButton.sendPicked(
+        ref.read(autoHarvestProvider), ref.read(travelPickProvider.notifier), ref.read(gameStateProvider), position);
+    if (text == null) return false;
+    ScaffoldMessenger.maybeOf(context)
+      ?..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(duration: const Duration(seconds: 3), content: Text(text)));
+    return true;
+  }
 
   /// What can be done with the selection (bottom).
   Widget _actionPanel(GameState gameState, ResolvedSelection selection) {
@@ -802,6 +839,7 @@ class _GameScreenState extends ConsumerState<GameScreen> {
     final selection = ref.watch(resolvedSelectionProvider);
     // The marks of units with an auto-harvest order follow the orders.
     ref.watch(autoHarvestProvider);
+    ref.watch(travelPickProvider);
 
     ref.listen<GameState>(gameStateProvider, (previous, next) {
       if (next.isGameOver && !(previous?.isGameOver ?? false)) {

@@ -5,6 +5,7 @@ import 'package:game_core/game_core.dart';
 
 import 'auto_harvest_service.dart';
 import 'auto_order.dart';
+import 'auto_travel_service.dart';
 
 /// Keeps the human player's auto-harvest orders and carries them out.
 ///
@@ -70,6 +71,25 @@ class AutoHarvestRunner extends ChangeNotifier {
     return true;
   }
 
+  /// Sends [unitId] to [destination]: it walks there by itself over as many
+  /// turns as it takes, starting at once with the actions it still has. Any
+  /// other order of the unit is replaced. Returns why it was refused, or null.
+  TravelRefusal? setTravel(String unitId, Position destination) {
+    final state = read();
+    final unit = GameState.unitById(state.units, unitId);
+    if (unit == null) return TravelRefusal.notYours;
+    final refused = AutoTravelService.check(state, unit, destination);
+    if (refused != null) return refused;
+    _orders[unitId] = AutoOrder.travel(destination);
+    _stuck.remove(unitId);
+    notifyListeners();
+    _runUnits(state.currentPlayerId, only: unitId);
+    return null;
+  }
+
+  /// Turns in a row a travelling unit got no closer to its destination.
+  final Map<String, int> _stuck = {};
+
   /// Switches the order of [unitId] off.
   void clearOrder(String unitId) {
     if (_orders.remove(unitId) != null) notifyListeners();
@@ -79,6 +99,7 @@ class AutoHarvestRunner extends ChangeNotifier {
   void clearAll() {
     _done.clear();
     _own.clear();
+    _stuck.clear();
     if (_orders.isEmpty) return;
     _orders.clear();
     notifyListeners();
@@ -90,12 +111,18 @@ class AutoHarvestRunner extends ChangeNotifier {
     _orders.clear();
     _done.clear();
     _own.clear();
+    _stuck.clear();
     final ids = orders.keys.toList()..sort();
     for (final id in ids) {
       final unit = GameState.unitById(state.units, id);
+      final order = orders[id]!;
       if (unit == null || !state.isHumanPlayer(unit.ownerID)) continue;
-      if (!AutoHarvestService.resourcesOf(unit).contains(orders[id]!.resource)) continue;
-      _orders[id] = orders[id]!;
+      if (order.isTravel) {
+        if (unit.isAir || !AutoTravelService.canStandOn(state, unit, order.destination!)) continue;
+      } else if (!AutoHarvestService.resourcesOf(unit).contains(order.resource)) {
+        continue;
+      }
+      _orders[id] = order;
     }
     notifyListeners();
   }
@@ -177,16 +204,37 @@ class AutoHarvestRunner extends ChangeNotifier {
         if (count++ >= AutoHarvestService.maxUnitsPerTurn) break;
         final order = _orders[id];
         if (order == null) continue;
-        final plan = AutoHarvestService.planUnit(read(), playerId, id, order, seen: seen);
+        final before = read();
+        final plan = order.isTravel
+            ? AutoTravelService.planUnit(before, playerId, id, order)
+            : AutoHarvestService.planUnit(before, playerId, id, order, seen: seen);
         notices.addAll(plan.notices);
         if (plan.dropped.isNotEmpty) {
           _orders.removeWhere((k, _) => plan.dropped.contains(k));
+          for (final k in plan.dropped) {
+            _stuck.remove(k);
+          }
           changed = true;
         }
         for (final step in plan.steps) {
           final result = dispatch(step.command);
           if (!result.ok) break; // the game said no: drop the rest of this unit's steps, keep the order
           _own.add(result.state);
+        }
+        if (order.isTravel && _orders.containsKey(id) && only == null) {
+          if (plan.notices.any((n) => n.kind == AutoNoticeKind.blocked)) {
+            final turns = (_stuck[id] ?? 0) + 1;
+            _stuck[id] = turns;
+            if (turns >= AutoTravelService.maxStuckTurns) {
+              _orders.remove(id);
+              _stuck.remove(id);
+              changed = true;
+              final name = GameState.unitById(read().units, id)?.spec.name ?? 'Unit';
+              notices.add(AutoNotice(id, AutoNoticeKind.removed, '$name cannot get any closer: travel order given up'));
+            }
+          } else {
+            _stuck.remove(id);
+          }
         }
       }
     } finally {
