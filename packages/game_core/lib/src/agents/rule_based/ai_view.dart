@@ -522,17 +522,24 @@ class AiView {
     }
     if (emptied.isNotEmpty) {
       final seen = ref._seenGrid;
-      Set<int>? asked;
+      // Each enemy is asked once (marked by its place in the list).
+      final asked = emptied.length > 1 ? Uint8List(enemies.length) : null;
       for (final r in emptied) {
         seen.within(r, sight, (i) {
-          if (emptied.length > 1 && !(asked ??= {}).add(i)) return;
-          final p = enemies[i].position;
-          for (final a in arrived) {
-            if (a.manhattanDistance(p) <= sight) return;
+          if (asked != null) {
+            if (asked[i] != 0) return;
+            asked[i] = 1;
           }
-          final now = ref._eyeGrid.anyWithin(p, sight, except: empty) ||
-              ref._farEyes.any((f) => f.$1.manhattanDistance(p) <= sight + f.$2);
-          if (!now) (changes ??= {})[i] = false;
+          final p = enemies[i].position;
+          for (var k = 0; k < arrived.length; k++) {
+            if (arrived[k].manhattanDistance(p) <= sight) return;
+          }
+          if (ref._eyeGrid.anyWithin(p, sight, except: empty)) return;
+          final far = ref._farEyes;
+          for (var k = 0; k < far.length; k++) {
+            if (far[k].$1.manhattanDistance(p) <= sight + far[k].$2) return;
+          }
+          (changes ??= {})[i] = false;
         });
       }
     }
