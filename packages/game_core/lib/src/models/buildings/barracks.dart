@@ -135,11 +135,23 @@ class Barracks extends Building implements UnitTrainer, DefensiveStructure {
       ResourceType.iron: unitType == UnitType.knight ? 50 : (unitType == UnitType.soldierTroop ? 30 : 20),
     };
     
-    // Apply level discount
-    final discount = 1.0 - ((level - 1) * 0.1); // 10% discount per level
+    // Level discount: rising evenly to [maxTrainingDiscount] at the highest
+    // level (never more, so units never get free).
+    final discount = 1.0 - trainingDiscount;
     return baseCosts.map((type, cost) =>
       MapEntry(type, (cost * discount).round())
     );
+  }
+
+  /// The share the highest level takes off the training costs.
+  static const double maxTrainingDiscount = 0.5;
+
+  /// The share this barracks' level takes off the training costs: 0 at level
+  /// 1, [maxTrainingDiscount] at the highest level (about 5.6% per level).
+  double get trainingDiscount {
+    final max = maxLevel ?? 10;
+    if (max <= 1) return 0;
+    return maxTrainingDiscount * (effectiveLevel - 1) / (max - 1);
   }
 
   @override

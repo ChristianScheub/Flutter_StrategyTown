@@ -75,6 +75,9 @@ enum ActionError {
 
   /// The same proposal is already open.
   alreadyProposed,
+
+  /// The building is at the highest level its type has.
+  maxLevel,
 }
 
 /// Outcome of applying a rule to a [GameState].

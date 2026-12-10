@@ -5,6 +5,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show HapticFeedback;
 import 'package:game_core/game_core.dart';
 
+import '../../widgets/building_level_text.dart';
+
 import '../render/resource_look.dart';
 import '../render/scene_painter.dart' show PlacementGhost;
 import 'hud_style.dart';
@@ -156,6 +158,7 @@ class ActionPanel3D extends StatefulWidget {
         ActionError.cannotHarvest => 'Cannot harvest this',
         ActionError.occupied => 'Tile is taken',
         ActionError.embarked => 'On board',
+        ActionError.maxLevel => 'Highest level',
         _ => 'Not possible',
       };
 
@@ -249,13 +252,24 @@ class ActionPanel3D extends StatefulWidget {
       }
     }
     final up = BuildRules.upgradeBuilding(state, me, b.id);
+    if (up.error == ActionError.maxLevel) {
+      out.add(PanelAction(
+        id: 'upgrade',
+        emoji: '✅',
+        art: const Icon(Icons.verified_rounded, color: HudStyle.gold, size: 28),
+        label: BuildingLevelText.maxLevel(b) ?? 'Max level',
+        blocked: BuildingLevelText.now(b) ?? 'Highest level',
+        onPressed: cb.onUpgrade,
+      ));
+    }
     if (up.ok || up.error == ActionError.notEnoughResources) {
+      final effect = BuildingLevelText.next(b);
       out.add(PanelAction(
         id: 'upgrade',
         emoji: '⬆️',
         art: const Icon(Icons.keyboard_double_arrow_up_rounded, color: HudStyle.gold, size: 30),
-        label: 'Upgrade to ${b.level + 1}',
-        cost: b.getUpgradeCost(),
+        label: effect == null ? 'Upgrade to ${b.level + 1}' : 'Upgrade to ${b.level + 1}: $effect',
+        cost: ResearchRules.upgradeCost(state, me, b),
         paid: true,
         blocked: _why(up.error),
         onPressed: cb.onUpgrade,

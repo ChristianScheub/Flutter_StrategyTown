@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:game_core/game_core.dart';
+import 'building_level_text.dart';
 
 class ActionPanel extends StatelessWidget {
   final GameState gameState;
@@ -182,6 +183,8 @@ class ActionPanel extends StatelessWidget {
     if (unit.isAir && unit.spec.fuel > 0) {
       final away = AirRules.distanceToAirfield(gameState, unit);
       final ok = AirRules.inFuelRange(gameState, unit);
+      // Upgraded airfields reach farther: what is left of the range.
+      final slack = AirRules.fuelSlack(gameState, unit) ?? 0;
       actions.add(Card(
         color: ok ? null : Colors.red.shade50,
         child: Padding(
@@ -189,8 +192,8 @@ class ActionPanel extends StatelessWidget {
           child: Text(
             away == null
                 ? '⛽ No airfield: it loses half its health every round. Build an airfield.'
-                : '⛽ Fuel range ${unit.spec.fuel}. Airfield $away tiles away'
-                    '${ok ? '.' : ': out of range, it loses half its health at the end of the round.'}',
+                : '⛽ Fuel range ${unit.spec.fuel} (more around upgraded airfields). Airfield $away tiles away'
+                    '${ok ? ', $slack more ${slack == 1 ? 'tile' : 'tiles'} possible.' : ': out of range, it loses half its health at the end of the round.'}',
             style: TextStyle(fontSize: 12, color: ok ? null : Colors.red.shade900),
           ),
         ),
@@ -942,6 +945,17 @@ class ActionPanel extends StatelessWidget {
 
   // Erstellt einen Upgrade-Button mit den notwendigen Kosteninformationen
   Widget _buildUpgradeButton(BuildContext context, Building building) {
+    // At its highest level: no button, what it gives instead.
+    final max = BuildingLevelText.maxLevel(building);
+    if (max != null) {
+      final now = BuildingLevelText.now(building);
+      return Chip(
+        key: const ValueKey('max-level'),
+        avatar: const Icon(Icons.verified, size: 18),
+        label: Text(now == null ? max : '$max\n$now', style: const TextStyle(fontSize: 12), textAlign: TextAlign.center),
+      );
+    }
+    final effect = BuildingLevelText.next(building);
     // Upgrade-Kosten berechnen
     final upgradeCost =
         ResearchRules.upgradeCost(gameState, gameState.currentPlayerId, building);
@@ -973,7 +987,7 @@ class ActionPanel extends StatelessWidget {
         onPressed: hasEnoughResources ? onUpgradeBuilding : null,
         icon: const Text('⬆️'),
         label: Text(
-          'Upgrade to Level ${building.level + 1}\n($costText)',
+          'Upgrade to Level ${building.level + 1}\n($costText)${effect == null ? '' : '\n$effect'}',
           style: const TextStyle(fontSize: 12),
           textAlign: TextAlign.center,
         ),
@@ -1197,7 +1211,8 @@ class ActionPanel extends StatelessWidget {
   }
 
   /// What a mill, sawmill or mason's lodge adds: +15% to all farms, lumber
-  /// camps or mines, for up to three buildings of its kind.
+  /// camps or mines (+5% more at each of levels 2 and 3), for up to three
+  /// buildings of its kind.
   Widget _buildBonusBuildingInfo(BuildContext context, Building building) {
     final (kind, what, target) = switch (building.type) {
       BuildingType.mill => (YieldKind.food, 'food', 'farms'),
@@ -1214,10 +1229,11 @@ class ActionPanel extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('+15% $what from all $target',
+        Text('+${15 + 5 * (building.effectiveLevel - 1)}% $what from all $target',
             style: Theme.of(context).textTheme.titleSmall),
         const SizedBox(height: 4),
-        Text('$name count: $count (only the first 3 add the bonus, now $active)'),
+        Text('15% at level 1, +5% at each of levels 2 and 3 (the highest).'),
+        Text('$name count: $count (the best 3 add their bonus, now $active)'),
         Text('Output of your $target in total: +${((total - 1) * 100).round()}% '
             '(including research)'),
       ],

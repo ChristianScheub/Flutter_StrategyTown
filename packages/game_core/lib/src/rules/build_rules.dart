@@ -282,6 +282,7 @@ class BuildRules {
       GameState state, String playerId, String buildingId) {
     final (building, err) = RuleLookup.ownedBuilding(state, playerId, buildingId);
     if (building == null) return ActionResult.fail(state, err!);
+    if (building.atMaxLevel) return ActionResult.fail(state, ActionError.maxLevel);
     final cost = ResearchRules.upgradeCost(state, playerId, building);
     final resources = state.getPlayerResources(playerId);
     if (!resources.hasEnoughMultiple(cost)) {
