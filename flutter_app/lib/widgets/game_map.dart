@@ -35,6 +35,9 @@ class GameMap extends StatefulWidget {
   /// What the player has seen so far (for the mini map); none: no mini map.
   final ExploredArea? explored;
 
+  /// Own units with an auto-harvest order (marked on the map).
+  final Set<String> autoHarvestUnitIds;
+
   const GameMap({
     super.key,
     this.controller,
@@ -53,6 +56,7 @@ class GameMap extends StatefulWidget {
     this.enemyUnits, // Feindliche Einheiten (optional)
     this.enemyBuildings, // Feindliche Gebäude (optional)
     this.explored,
+    this.autoHarvestUnitIds = const {},
   });
 
   @override
@@ -481,6 +485,7 @@ class _GameMapState extends State<GameMap> {
                   : unit,
               size: effectiveTileSize,
               isEnemy: false,
+              autoHarvest: widget.autoHarvestUnitIds.contains(unit.id),
             ),
           ),
         ),

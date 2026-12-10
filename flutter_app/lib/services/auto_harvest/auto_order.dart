@@ -1,0 +1,50 @@
+import 'package:game_core/game_core.dart';
+
+/// A standing order for one unit of the human player: harvest [resource]
+/// every turn, walking on to the next tile with it when one is empty.
+///
+/// The order lives only in the app (not in the game state): it is carried out
+/// with the ordinary commands a player could give by hand.
+class AutoOrder {
+  final ResourceType resource;
+
+  const AutoOrder(this.resource);
+
+  Map<String, dynamic> toJson() => {'resource': resource.name};
+
+  /// The order in [json], or null when it cannot be read (an unknown resource).
+  static AutoOrder? fromJson(Object? json) {
+    if (json is! Map) return null;
+    final name = json['resource'];
+    for (final type in ResourceType.values) {
+      if (type.name == name) return AutoOrder(type);
+    }
+    return null;
+  }
+
+  /// All [orders] as JSON, keyed by unit id (sorted, so the text is stable).
+  static Map<String, dynamic> encodeAll(Map<String, AutoOrder> orders) {
+    final ids = orders.keys.toList()..sort();
+    return {for (final id in ids) id: orders[id]!.toJson()};
+  }
+
+  /// The orders in [json]; entries that cannot be read are left out.
+  static Map<String, AutoOrder> decodeAll(Object? json) {
+    final out = <String, AutoOrder>{};
+    if (json is! Map) return out;
+    for (final entry in json.entries) {
+      final order = fromJson(entry.value);
+      if (entry.key is String && order != null) out[entry.key as String] = order;
+    }
+    return out;
+  }
+
+  @override
+  bool operator ==(Object other) => other is AutoOrder && other.resource == resource;
+
+  @override
+  int get hashCode => resource.hashCode;
+
+  @override
+  String toString() => 'AutoOrder(${resource.name})';
+}

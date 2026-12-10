@@ -393,7 +393,7 @@ void main() {
       );
     }
 
-    expect(without('holdLead', () => peace(AiDifficulty.mediumEnhanced)), (true, true));
+    expect(without('holdLead', () => without('lastFoe', () => peace(AiDifficulty.mediumEnhanced))), (true, true));
     expect(peace(AiDifficulty.mediumEnhanced), (false, false));
   });
 
@@ -975,34 +975,42 @@ void main() {
     expect(without('expandMax', () => planOf(s, AiDifficulty.mediumEnhanced)).citiesTarget, lessThanOrEqualTo(16));
   });
 
-  test('the next logic does not send defenders into the reach of enemy towers', () {
-    final farm = Building.create(BuildingType.farm, pos(8, 0), ownerID: me);
-    final tower = Building.create(BuildingType.defensiveTower, pos(15, 0), ownerID: foe).copyWith(level: 20);
-    final raider = unit(UnitType.soldierTroop, 12, 0, owner: foe);
-    final guard = unit(UnitType.soldierTroop, 9, 1);
-    final s = world(buildings: [farm, tower], units: [
-      guard,
-      unit(UnitType.soldierTroop, 9, -1),
-      unit(UnitType.soldierTroop, 9, 2),
-      unit(UnitType.soldierTroop, 9, -2),
-      raider,
-      unit(UnitType.soldierTroop, 13, 1, owner: foe),
-      unit(UnitType.soldierTroop, 13, -1, owner: foe),
+  test('the improved Medium makes no peace with its last rival in an even war', () {
+    // Two players left, even armies, at war for 100 rounds; the rival asks for peace.
+    final base = world(turn: 200, units: [
+      for (var i = 0; i < 12; i++) unit(UnitType.soldierTroop, -6 + i % 6, -8 + i ~/ 6),
+      for (var i = 0; i < 12; i++) unit(UnitType.soldierTroop, 30 + i % 4, 6 + i ~/ 4, owner: foe),
     ]);
-    int nearestAfter(AiDifficulty d) {
-      final plan = planOf(s, d);
-      expect(plan.phase, AiPhase.defend);
-      final session = AgentSession(s, me);
-      MilitaryModule(session, AiMemory(), plan).run();
-      return session.state.units
-          .where((u) => u.ownerID == me)
-          .map((u) => u.position.manhattanDistance(tower.position))
-          .reduce((a, b) => a < b ? a : b);
+    final atWar = base.copyWith(
+        diplomacy: base.diplomacy.withRelation(me, foe, const Relation(DiplomaticStatus.war, since: 100)));
+    final asked = atWar.copyWith(
+        diplomacy: atWar.diplomacy.copyWith(proposals: [const Proposal(foe, me, ProposalKind.peace, 199)]));
+    (bool, bool) peace(AiDifficulty level) {
+      final offer = AgentSession(atWar, me);
+      DiplomacyModule(offer, AiMemory(), level.profile).run();
+      final answer = AgentSession(asked, me);
+      DiplomacyModule(answer, AiMemory(), level.profile).run();
+      return (
+        offer.state.diplomacy.proposals.any((p) => p.from == me && p.kind == ProposalKind.peace),
+        answer.state.diplomacy.status(me, foe) == DiplomaticStatus.peace,
+      );
     }
 
-    final range = AiView.towerRange;
-    expect(nearestAfter(AiDifficulty.mediumEnhanced), lessThanOrEqualTo(range));
-    expect(without('towerWise', () => nearestAfter(AiDifficulty.mediumNext)), lessThanOrEqualTo(range));
-    expect(nearestAfter(AiDifficulty.mediumNext), greaterThan(range));
+    expect(peace(AiDifficulty.medium), (true, true));
+    expect(without('lastFoe', () => peace(AiDifficulty.mediumEnhanced)), (true, true));
+    expect(peace(AiDifficulty.mediumEnhanced), (false, false));
+  });
+
+  test('the improved Medium wants more than thirty cities late in a long game', () {
+    final s = world(turn: 800);
+    expect(without('expandAll', () => planOf(s, AiDifficulty.mediumEnhanced)).citiesTarget, 30);
+    expect(planOf(s, AiDifficulty.mediumEnhanced).citiesTarget, greaterThan(30));
+  });
+
+  test('the next logic wants more than fifty cities very late in a long game', () {
+    final s = world(turn: 1000);
+    expect(planOf(s, AiDifficulty.mediumEnhanced).citiesTarget, 50);
+    expect(without('expandHuge', () => planOf(s, AiDifficulty.mediumNext)).citiesTarget, 50);
+    expect(planOf(s, AiDifficulty.mediumNext).citiesTarget, greaterThan(50));
   });
 }

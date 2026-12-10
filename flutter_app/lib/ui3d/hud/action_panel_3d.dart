@@ -74,6 +74,9 @@ class ActionPanel3D extends StatefulWidget {
   /// through on the map where it would stand.
   final ValueNotifier<PlacementGhost?>? preview;
 
+  /// More for a selected unit, under the header (the auto-harvest switch).
+  final Widget? extra;
+
   const ActionPanel3D({
     super.key,
     required this.gameState,
@@ -88,6 +91,7 @@ class ActionPanel3D extends StatefulWidget {
     required this.onLayMine,
     required this.onClose,
     this.preview,
+    this.extra,
   });
 
   /// Whether the screen is driven by fingers (phones and tablets), where
@@ -313,6 +317,10 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           _header(unit, building, big),
+          if (unit != null && widget.extra != null) ...[
+            const SizedBox(height: 6),
+            widget.extra!,
+          ],
           if (actions.isNotEmpty) ...[
             SizedBox(height: big ? 10 : 8),
             SizedBox(
