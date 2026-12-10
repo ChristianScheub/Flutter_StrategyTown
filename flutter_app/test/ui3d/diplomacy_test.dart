@@ -90,4 +90,24 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Diplomacy'), findsNothing);
   });
+
+  testWidgets('long names of two others at war still fit a phone', (tester) async {
+    var state = start();
+    state = state.copyWith(
+      playerManager: state.playerManager
+          .addPlayer(Player.ai(id: 'a2', name: 'The Northern Confederation', resources: ResourcesCollection.initial()))
+          .addPlayer(
+              Player.ai(id: 'a3', name: 'United River Clans of the East', resources: ResourcesCollection.initial())),
+      units: [
+        ...state.units,
+        UnitFactory.createUnit(UnitType.archer, const Position(x: 12, y: 2), ownerID: 'a2'),
+        UnitFactory.createUnit(UnitType.archer, const Position(x: 14, y: 2), ownerID: 'a3'),
+      ],
+    );
+    state = DiplomacyRules.declareWar(state, 'a2', 'a3').state;
+    await open(tester, state, size: const Size(390, 844));
+    await tester.scrollUntilVisible(find.text('BETWEEN THE OTHERS'), 200);
+    expect(tester.takeException(), isNull);
+    expect(find.text('War'), findsWidgets);
+  });
 }

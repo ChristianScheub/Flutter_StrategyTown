@@ -80,7 +80,9 @@ void main() {
       // The foot of the tower is still the tower's tile.
       expect(
           r.resolve(object: const PickedObject(PickedKind.ownBuilding, 't', tower), tile: tower), const TapTile(tower));
-      // Enemy units stay targets; ground the unit cannot reach does not count.
+      // The opponent's things stay targets; ground the unit cannot reach does not count.
+      expect(r.resolve(object: const PickedObject(PickedKind.enemyBuilding, '', Position(x: 7, y: 7)), tile: behind),
+          const TapTile(Position(x: 7, y: 7)));
       expect(r.resolve(object: const PickedObject(PickedKind.enemyUnit, '', Position(x: 6, y: 6)), tile: behind),
           const TapTile(Position(x: 6, y: 6)));
       expect(
