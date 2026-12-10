@@ -66,8 +66,9 @@ field, chunks, renderer, painters), `ui3d/input/` (picking, tap rules),
 | 14 | Drawn icons instead of emoji, soft edge of the explored area, compact AI difficulty picker | `ui-3d-m14` | merged (#53) |
 | 15 | Phone panel at full width with the turn buttons above it, readable header, calm fog, meadows, faint tile grid, round shadows | `ui-3d-m15` | merged (#54) |
 | 16 | Build preview on the map, drawn models in combat and pick list, fewer chunk images while zooming out | `ui-3d-m16` | merged (#55) |
-| 17 | Units hop as they walk with dust where they set off and land, mountain peaks with snow, dark band behind the resource row | `ui-3d-m17` | done, PR #56 |
-| 18 | Fixes: attack targets marked again, used up quarries and fields keep their look; a paved square under cities | `ui-3d-m18` | done, PR #60 |
+| 17 | Units hop as they walk with dust where they set off and land, mountain peaks with snow, dark band behind the resource row | `ui-3d-m17` | merged (#56) |
+| 18 | Fixes: attack targets marked again, used up quarries and fields keep their look; a paved square under cities | `ui-3d-m18` | merged (#60) |
+| 19 | Wall plan for the architect: a ring around a city, a drawn line or tapped tiles; he then walks and builds by himself each round | `ui-3d-m19` | done, PR #64 |
 
 The pull requests are stacked: each milestone branch starts from the previous
 one, so a later PR also lists the earlier commits until those are merged.
@@ -348,6 +349,30 @@ the same run (frame times within the noise).
     marker stake, or a ploughed field, and the tile card says a mine or
     farm can still be built.
   - The city stands on a paved square.
+
+- Milestone 19 (wall plan for the architect):
+  - Ringing a city meant walking the architect by hand, one step and one
+    wall per round. Now his panel has "Plan walls": a ring at distance 1 to
+    3 around the nearest own city, a line drawn with one finger (two
+    fingers still move the map), or tiles tapped in order. The map shows
+    the plan as pale see-through walls with numbers for the build order;
+    water and mountains close the ring by themselves, other buildings are
+    marked as in the way, and a tapped ring tile is left open as a gate.
+  - A ring leaves out its four corners: units move in four directions only,
+    so the ring is still closed, and the 3D walls join across the corners.
+    Forest and resource tiles take walls, as the rules allow.
+  - The summary says how many walls, about how many rounds (walking
+    included), the cost, whether the ring is closed, and how many walls the
+    stone in stock pays for.
+  - At the start of each of the player's turns the plan sends ordinary
+    `MoveUnit` and `BuildWithUnit` commands through the game controller,
+    the same commands a player's taps send; it decides them by trying them
+    on a copy of the state with the game's own rules. Short of stone the
+    architect waits; commanded by hand the plan pauses; Change, Pause and
+    Stop sit on his panel. Plans live in the screen (no saved state) and are
+    dropped with a new or loaded game.
+  - While planning, the map zooms and pans so the plan fits above the sheet;
+    the sheet keeps its summary and Start button in view on a phone.
 
 ## Questions for the coordinator
 

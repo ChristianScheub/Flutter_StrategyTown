@@ -5,6 +5,8 @@ import 'package:flutter/rendering.dart';
 import 'package:game_core/game_core.dart';
 
 import '../camera/iso_camera.dart';
+import '../plan/wall_plan.dart';
+import '../plan/wall_plan_draft.dart';
 import '../theme/ui3d_theme.dart';
 import 'ambient_clock.dart';
 import 'motion.dart';
@@ -106,6 +108,9 @@ class ScenePainter extends CustomPainter {
   /// or hovered).
   final ValueListenable<PlacementGhost?>? ghost;
 
+  /// A wall plan: the one being laid out, or the selected architect's.
+  final ValueListenable<WallPlanView?>? wallPlan;
+
   ScenePainter({
     required this.camera,
     required this.scene,
@@ -120,8 +125,11 @@ class ScenePainter extends CustomPainter {
     this.motion,
     this.motionTime,
     this.ghost,
+    this.wallPlan,
     Listenable? repaint,
-  }) : super(repaint: Listenable.merge([clock, if (repaint != null) repaint, if (ghost != null) ghost]));
+  }) : super(
+            repaint: Listenable.merge(
+                [clock, if (repaint != null) repaint, if (ghost != null) ghost, if (wallPlan != null) wallPlan]));
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -164,6 +172,7 @@ class ScenePainter extends CustomPainter {
       if (overlay.targets.isNotEmpty) _targetMarkers(canvas, m, now, t);
       m?.paintEffects(canvas, now, field, models, (id, own) => colors.of(id, own: own));
       _ghost(canvas, t);
+      _wallPlan(canvas, t);
     } catch (e, s) {
       onError(e, s);
     } finally {
@@ -299,7 +308,8 @@ class ScenePainter extends CustomPainter {
       final text = TextPainter(
         text: TextSpan(
             text: '${i + 1}',
-            style: TextStyle(color: const Color(0xFFFFFFFF), fontSize: i + 1 >= 100 ? 6.5 : 8.5, fontWeight: FontWeight.w700)),
+            style: TextStyle(
+                color: const Color(0xFFFFFFFF), fontSize: i + 1 >= 100 ? 6.5 : 8.5, fontWeight: FontWeight.w700)),
         textDirection: TextDirection.ltr,
       )..layout();
       text.paint(canvas, Offset(-text.width / 2, -text.height / 2));
@@ -362,6 +372,142 @@ class ScenePainter extends CustomPainter {
     canvas.saveLayer(box, Paint()..color = Color.fromRGBO(255, 255, 255, g.ok ? 0.65 : 0.45));
     models.building(canvas, probe, ground, g.ok ? Ui3dTheme.ownColor : Ui3dTheme.attack, t);
     canvas.restore();
+  }
+
+  /// A wall plan on the map: see-through walls where walls go, numbered in
+  /// the order the architect builds them, the next one bright; water and
+  /// mountains that close the line, gates left open and tiles where nothing
+  /// can go, each marked.
+  void _wallPlan(Canvas canvas, double t) {
+    final v = wallPlan?.value;
+    if (v == null || v.tiles.isEmpty) return;
+    final pulse = 0.5 + 0.5 * math.sin(t * math.pi * 2 / 1.2);
+    final fill = Paint();
+    final line = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeJoin = StrokeJoin.round;
+    final walls = <(Position, Offset)>[];
+    for (final tile in v.tiles) {
+      final p = tile.at;
+      if (!camera.tileMayShow(p.x, p.y)) continue;
+      final next = p == v.next;
+      final color = switch (tile.spot) {
+        // Still to build: a pale ghost, so it reads neither as a standing
+        // wall nor as the gold of the selection; only the next one is gold.
+        PlanSpot.wall => next ? Ui3dTheme.selection : _planGhost,
+        PlanSpot.built => null,
+        PlanSpot.barrier => _planBlue,
+        PlanSpot.gate => _planGold,
+        PlanSpot.blocked => _planRed,
+      };
+      if (color == null) continue;
+      final path = _outline(p, inset: 0.07);
+      if (tile.spot != PlanSpot.gate) {
+        fill.color = color.withValues(alpha: next ? 0.2 + 0.14 * pulse : 0.14);
+        canvas.drawPath(path, fill);
+      }
+      line
+        ..color = const Color(0x66000000)
+        ..strokeWidth = 3.6;
+      canvas.drawPath(path, line);
+      line
+        ..color = color.withValues(alpha: tile.spot == PlanSpot.wall && !next && !v.draft ? 0.7 : 0.95)
+        ..strokeWidth = next ? 2.6 : 1.8;
+      canvas.drawPath(path, line);
+      if (tile.spot == PlanSpot.wall) {
+        walls.add((p, IsoProjection.toBase(p.x + 0.5, p.y + 0.5, field.standHeight(p.x, p.y))));
+      }
+    }
+    if (walls.isNotEmpty) {
+      // One see-through layer for all the planned walls.
+      var box = Rect.fromCenter(center: walls.first.$2, width: 1, height: 1);
+      for (final (_, g) in walls) {
+        box = box.expandToInclude(Rect.fromLTRB(g.dx - 40, g.dy - 60, g.dx + 40, g.dy + 20));
+      }
+      // Cooled down and faint: plans, not buildings.
+      canvas.saveLayer(
+          box,
+          Paint()
+            ..color = Color.fromRGBO(255, 255, 255, v.draft ? 0.5 : 0.38)
+            ..colorFilter = const ColorFilter.mode(Color(0xFFB4CCEE), BlendMode.modulate));
+      for (final (p, g) in walls) {
+        if (p != v.next) models.building(canvas, _planWall(p), g, Ui3dTheme.ownColor, t);
+      }
+      canvas.restore();
+      final next = v.next;
+      final at = walls.where((w) => w.$1 == next).firstOrNull;
+      if (next != null && at != null) {
+        // The next wall keeps its colours, a little stronger.
+        canvas.saveLayer(box, Paint()..color = const Color.fromRGBO(255, 255, 255, 0.7));
+        models.building(canvas, _planWall(next), at.$2, Ui3dTheme.selection, t);
+        canvas.restore();
+      }
+    }
+    for (final tile in v.tiles) {
+      final p = tile.at;
+      if (!camera.tileMayShow(p.x, p.y)) continue;
+      final (text, bg, fg) = switch (tile.spot) {
+        PlanSpot.wall => (
+            '${v.order[p] ?? ''}',
+            p == v.next ? Ui3dTheme.selection : _planGhost,
+            const Color(0xFF1A2230)
+          ),
+        PlanSpot.built => ('', _planGold, _planGold),
+        PlanSpot.barrier => (
+            field.tileAt(p.x, p.y).type == TileType.water ? '~' : '^',
+            const Color(0xFF0F2A3A),
+            _planBlue
+          ),
+        PlanSpot.gate => ('Gate', const Color(0xFF131A24), _planGold),
+        PlanSpot.blocked => ('\u00d7', const Color(0xFF2A1512), _planRed),
+      };
+      if (text.isEmpty) continue;
+      if (tile.spot == PlanSpot.wall && !v.draft && p != v.next) continue; // a running plan: only the next number
+      final ground = IsoProjection.toBase(p.x + 0.5, p.y + 0.5, field.standHeight(p.x, p.y));
+      final lift = tile.spot == PlanSpot.wall ? 34.0 + (p == v.next ? 2 * pulse : 0) : 10.0;
+      _planBadge(canvas, ground.translate(0, -lift), text, bg, fg, outlined: tile.spot != PlanSpot.wall);
+    }
+  }
+
+  static const Color _planGold = Color(0xFFE3C27E);
+  static const Color _planGhost = Color(0xFFE6EEFA);
+  static const Color _planBlue = Color(0xFF9AD3F0);
+  static const Color _planRed = Color(0xFFFF8A7A);
+
+  static final Map<Position, Building> _planWalls = {};
+
+  /// A wall at [p] to draw a planned one with (kept, as the models cache by
+  /// building).
+  static Building _planWall(Position p) {
+    if (_planWalls.length > 400) _planWalls.clear();
+    return _planWalls.putIfAbsent(p, () => Building.create(BuildingType.wall, p, ownerID: ''));
+  }
+
+  static final Map<String, TextPainter> _badgeText = {};
+
+  void _planBadge(Canvas canvas, Offset c, String text, Color bg, Color fg, {required bool outlined}) {
+    final key = '$text|${fg.toARGB32()}';
+    if (_badgeText.length > 200) _badgeText.clear();
+    final tp = _badgeText.putIfAbsent(
+        key,
+        () => TextPainter(
+              text: TextSpan(
+                  text: text, style: TextStyle(color: fg, fontSize: 10.5, fontWeight: FontWeight.w800, height: 1)),
+              textDirection: TextDirection.ltr,
+            )..layout());
+    final w = math.max(17.0, tp.width + 9);
+    final r = RRect.fromRectAndRadius(Rect.fromCenter(center: c, width: w, height: 17), const Radius.circular(8.5));
+    canvas.drawRRect(r.shift(const Offset(0, 1)), Paint()..color = const Color(0x66000000));
+    canvas.drawRRect(r, Paint()..color = bg);
+    if (outlined) {
+      canvas.drawRRect(
+          r,
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 1.3
+            ..color = fg);
+    }
+    tp.paint(canvas, c - Offset(tp.width / 2, tp.height / 2));
   }
 
   void _ring(Canvas canvas, Offset ground, double r, double t) {

@@ -7,6 +7,8 @@ import '../widgets/new_game_dialog.dart';
 import '../widgets/unified_action_panel.dart';
 import '../widgets/game_map.dart';
 import '../ui3d/hud/action_panel_3d.dart';
+import '../ui3d/plan/wall_plan_runner.dart';
+import '../ui3d/plan/wall_plan_ui.dart';
 import '../ui3d/hud/combat_3d.dart' show CombatPreview;
 import '../ui3d/hud/difficulty_3d.dart';
 import '../ui3d/hud/diplomacy_3d.dart';
@@ -49,6 +51,9 @@ class _GameScreenState extends ConsumerState<GameScreen> {
   /// 3D: the building a pressed or hovered build button would put down.
   final ValueNotifier<PlacementGhost?> _ghost = ValueNotifier(null);
 
+  /// 3D: the wall plan being laid out and what the map shows of plans.
+  final WallPlanUi _walls = WallPlanUi();
+
   /// The recording of the game being played (new and loaded games start one).
   GameRecorder? _recorder;
 
@@ -73,6 +78,9 @@ class _GameScreenState extends ConsumerState<GameScreen> {
       ? map
       : GameMap3D.fromGameMap(map,
           ghost: _ghost,
+          wallPlan: _walls.view,
+          planInput: _walls.input,
+          frame: _walls.frame,
           attackTargets: selection.selectedUnit == null
               ? const {}
               : CombatPreview.targets(gameState, selection.selectedUnit!),
@@ -100,6 +108,10 @@ class _GameScreenState extends ConsumerState<GameScreen> {
   @override
   void initState() {
     super.initState();
+    _walls.addListener(_onWalls);
+    ref.read(wallPlanProvider).onNotices = (notices) {
+      if (mounted) showWallPlanNotices(_dialogContext, notices);
+    };
     SettingsService.loadMap3d().then((on) {
       if (on && mounted) setState(() => _map3d = true);
     });
@@ -161,7 +173,12 @@ class _GameScreenState extends ConsumerState<GameScreen> {
     // Clean up the provider
     ref.read(gameMapControllerProvider.notifier).state = null;
     _ghost.dispose();
+    _walls.dispose();
     super.dispose();
+  }
+
+  void _onWalls() {
+    if (mounted) setState(() {});
   }
 
   // A message when one of my researches has finished
@@ -419,6 +436,10 @@ class _GameScreenState extends ConsumerState<GameScreen> {
   /// panels float over it (see [GameHud3D]).
   Widget _build3d(GameState gameState, ResolvedSelection selection) {
     final controller = ref.read(gameControllerProvider);
+    final plans = ref.watch(wallPlanProvider);
+    _walls.sync(gameState, selection.selectedUnitId, plans);
+    final planSheet = _walls.sheet(plans,
+        onMessage: (text) => showWallPlanNotices(_dialogContext, [PlanNotice('', text)]));
     final enemyCity = gameState.buildings
         .any((b) => b.type == BuildingType.cityCenter && b.ownerID != gameState.currentPlayerId);
     return Theme(
@@ -432,7 +453,7 @@ class _GameScreenState extends ConsumerState<GameScreen> {
             selection: selection,
             map: _withMapMode(_gameMap(gameState, selection), gameState, selection),
             menu: _gameMenu(),
-            actions: ActionPanel3D(
+            actions: planSheet ?? ActionPanel3D(
               gameState: gameState,
               selection: selection,
               details: _actionPanel(gameState, selection),
@@ -445,7 +466,8 @@ class _GameScreenState extends ConsumerState<GameScreen> {
               onLayMine: () => controller.layMine(),
               onClose: controller.clearSelection,
               preview: _ghost,
-              extra: _autoHarvestToggle(gameState, selection.selectedUnit),
+              extra: _autoHarvestToggle(gameState, selection.selectedUnit) ??
+                  _walls.cardFor(gameState, selection.selectedUnit, plans),
             ),
             onEndTurn: () => _endTurn(gameState),
             onJumpToFirstCity: controller.jumpToFirstCity,
@@ -857,6 +879,7 @@ class _GameScreenState extends ConsumerState<GameScreen> {
       if (previous != null) _announceFinishedResearch(previous, next);
       _trackExplored(previous, next);
       autoHarvestOnGameChanged(ref.read(autoHarvestProvider), previous, next);
+      wallPlansOnGameChanged(ref.read(wallPlanProvider), previous, next);
     });
     if (_map3d) return _build3d(gameState, selection);
 

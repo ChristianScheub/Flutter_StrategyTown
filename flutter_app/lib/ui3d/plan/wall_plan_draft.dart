@@ -1,0 +1,239 @@
+import 'package:flutter/foundation.dart';
+import 'package:game_core/game_core.dart';
+
+import 'wall_plan.dart';
+
+/// How the player lays out a plan.
+enum PlanMode { ring, line, tap }
+
+/// What the map shows of a wall plan: each tile with what it is, the build
+/// order of the walls and the wall the architect goes for next.
+class WallPlanView {
+  final List<PlanTile> tiles;
+  final Map<Position, int> order;
+  final Position? next;
+
+  /// A plan being laid out (brighter, with gates and barriers marked).
+  final bool draft;
+
+  const WallPlanView({required this.tiles, required this.order, this.next, this.draft = false});
+
+  /// The view of [tiles] with walls numbered in their order.
+  factory WallPlanView.of(List<PlanTile> tiles, {Position? next, bool draft = false}) {
+    final order = <Position, int>{};
+    var n = 0;
+    for (final t in tiles) {
+      if (t.spot == PlanSpot.wall || t.spot == PlanSpot.built) order[t.at] = ++n;
+    }
+    return WallPlanView(tiles: tiles, order: order, next: next, draft: draft);
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      other is WallPlanView &&
+      other.draft == draft &&
+      other.next == next &&
+      listEquals(other.tiles, tiles) &&
+      mapEquals(other.order, order);
+
+  @override
+  int get hashCode => Object.hash(Object.hashAll(tiles), next, draft);
+}
+
+/// A wall plan while the player lays it out: a ring around a city, a line
+/// drawn with the finger, or tiles tapped one by one. Gates are walls of the
+/// ring or line the player left open.
+class WallPlanDraft extends ChangeNotifier {
+  WallPlanDraft({required this.unitId, required GameState state}) : _state = state {
+    final unit = GameState.unitById(state.units, unitId);
+    final at = unit?.position ?? const Position(x: 0, y: 0);
+    center = nearestCity(state, unit?.ownerID ?? state.currentPlayerId, at);
+    if (center == null) mode = PlanMode.line;
+  }
+
+  final String unitId;
+  GameState _state;
+
+  /// Whether this changes a plan that was already running.
+  bool changing = false;
+
+  PlanMode mode = PlanMode.ring;
+
+  /// The city the ring goes around.
+  Position? center;
+  int radius = 2;
+
+  /// The corners of the drawn line, and the end the finger is on now.
+  final List<Position> corners = [];
+  Position? _dragEnd;
+
+  /// Tiles tapped one by one, in order.
+  final List<Position> picked = [];
+
+  /// Walls left open.
+  final Set<Position> gates = {};
+
+  static const int maxRadius = 4;
+
+  GameState get state => _state;
+
+  /// Takes the newest game state without telling listeners (the screen
+  /// passes it while it builds anyway).
+  void updateState(GameState s) => _state = s;
+
+  String get _player => GameState.unitById(_state.units, unitId)?.ownerID ?? _state.currentPlayerId;
+
+  /// The own city closest to [at].
+  static Position? nearestCity(GameState state, String playerId, Position at) {
+    Position? best;
+    for (final b in state.buildings) {
+      if (b.type != BuildingType.cityCenter || b.ownerID != playerId) continue;
+      if (best == null || b.position.manhattanDistance(at) < best.manhattanDistance(at)) best = b.position;
+    }
+    return best;
+  }
+
+  /// The tiles of the plan, in the order they are walked.
+  List<Position> get tiles {
+    final unit = GameState.unitById(_state.units, unitId);
+    switch (mode) {
+      case PlanMode.ring:
+        final c = center;
+        return c == null ? const [] : WallPlanner.ring(c, radius, startNear: unit?.position);
+      case PlanMode.line:
+        final points = [...corners, if (_dragEnd != null && (corners.isEmpty || corners.last != _dragEnd)) _dragEnd!];
+        final line = WallPlanner.polyline(points);
+        // Start at the end the architect is closer to.
+        if (unit != null &&
+            line.length > 1 &&
+            line.last.manhattanDistance(unit.position) < line.first.manhattanDistance(unit.position)) {
+          return line.reversed.toList();
+        }
+        return line;
+      case PlanMode.tap:
+        return List.of(picked);
+    }
+  }
+
+  List<PlanTile> get classified => WallPlanner.classify(_state, _player, tiles, gates: gates);
+
+  WallPlanView get view => WallPlanView.of(classified, draft: true);
+
+  /// The plan to start (null while it has no wall to build).
+  WallPlan? get plan {
+    final p = WallPlanner.planOf(unitId, classified);
+    return WallPlanner.remaining(_state, _player, p).isEmpty ? null : p;
+  }
+
+  /// Walls still to build in this plan.
+  /// About how many rounds the architect needs for the walls still to build.
+  int get rounds => WallPlanner.roundsFor(GameState.unitById(_state.units, unitId)?.position, [
+        for (final t in classified)
+          if (t.spot == PlanSpot.wall) t.at
+      ]);
+
+  /// The gates and the tiles with a building in the way.
+  (int, int) get openings {
+    final c = classified;
+    return (c.where((t) => t.spot == PlanSpot.gate).length, c.where((t) => t.spot == PlanSpot.blocked).length);
+  }
+
+  int get wallsToBuild => classified.where((t) => t.spot == PlanSpot.wall).length;
+
+  void setMode(PlanMode m) {
+    if (m == mode) return;
+    mode = m;
+    gates.clear();
+    notifyListeners();
+  }
+
+  void setRadius(int r) {
+    final v = r.clamp(1, maxRadius);
+    if (v == radius) return;
+    radius = v;
+    gates.clear();
+    notifyListeners();
+  }
+
+  /// A tap on the map while planning.
+  void tapTile(Position p) {
+    switch (mode) {
+      case PlanMode.ring:
+        final building = _state.getBuildingAt(p);
+        if (building != null && building.type == BuildingType.cityCenter && building.ownerID == _player) {
+          center = p;
+          gates.clear();
+        } else if (tiles.contains(p)) {
+          _toggleGate(p);
+        } else {
+          return;
+        }
+      case PlanMode.line:
+        if (tiles.contains(p) && corners.length > 1) {
+          _toggleGate(p);
+        } else if (corners.isEmpty || corners.last != p) {
+          corners.add(p);
+        } else {
+          return;
+        }
+      case PlanMode.tap:
+        if (!picked.remove(p)) picked.add(p);
+    }
+    notifyListeners();
+  }
+
+  void _toggleGate(Position p) {
+    final spot = WallPlanner.spotOf(_state, _player, p);
+    if (spot != PlanSpot.wall) return;
+    if (!gates.remove(p)) gates.add(p);
+  }
+
+  /// The finger went down on [p] to draw (line mode).
+  void dragStart(Position p) {
+    if (mode != PlanMode.line) return;
+    if (corners.isEmpty || corners.last != p) corners.add(p);
+    _dragEnd = p;
+    notifyListeners();
+  }
+
+  void dragUpdate(Position p) {
+    if (mode != PlanMode.line || p == _dragEnd) return;
+    _dragEnd = p;
+    notifyListeners();
+  }
+
+  void dragEnd() {
+    final end = _dragEnd;
+    _dragEnd = null;
+    if (end != null && (corners.isEmpty || corners.last != end)) corners.add(end);
+    notifyListeners();
+  }
+
+  bool get canUndo => switch (mode) {
+        PlanMode.ring => gates.isNotEmpty,
+        PlanMode.line => corners.isNotEmpty,
+        PlanMode.tap => picked.isNotEmpty,
+      };
+
+  /// Takes back the last corner, tile or gate.
+  void undo() {
+    switch (mode) {
+      case PlanMode.ring:
+        if (gates.isNotEmpty) gates.remove(gates.last);
+      case PlanMode.line:
+        if (corners.isNotEmpty) corners.removeLast();
+        gates.removeWhere((g) => !tiles.contains(g));
+      case PlanMode.tap:
+        if (picked.isNotEmpty) picked.removeLast();
+    }
+    notifyListeners();
+  }
+
+  void clear() {
+    corners.clear();
+    picked.clear();
+    gates.clear();
+    _dragEnd = null;
+    notifyListeners();
+  }
+}

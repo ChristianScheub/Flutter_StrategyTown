@@ -28,6 +28,10 @@ import 'model_icon.dart';
 ///
 /// It only shows what it is given and reports what was tapped; the game
 /// screen keeps doing the work.
+/// A panel for the bottom of the HUD that keeps its main buttons in view
+/// and scrolls the rest itself, instead of being scrolled as a whole.
+mixin ScrollsItself on Widget {}
+
 class GameHud3D extends StatefulWidget {
   final GameState gameState;
   final ResolvedSelection selection;
@@ -592,8 +596,12 @@ class _GameHud3DState extends State<GameHud3D> {
       final odds = _combatOdds;
       final actions = ConstrainedBox(
         key: const ValueKey('actions'),
-        constraints: BoxConstraints(maxWidth: 760, maxHeight: size.height * 0.5),
-        child: SingleChildScrollView(child: widget.actions),
+        // A panel that keeps its buttons in view may take a little more: the
+        // map shows what it lays out above it.
+        constraints: BoxConstraints(
+            maxWidth: 760,
+            maxHeight: widget.actions is ScrollsItself ? MediaQuery.sizeOf(context).height * 0.46 : size.height * 0.5),
+        child: widget.actions is ScrollsItself ? widget.actions : SingleChildScrollView(child: widget.actions),
       );
       child = odds.isEmpty
           ? actions
