@@ -1,5 +1,6 @@
 import 'package:game_core/game_core.dart';
 import 'package:game_core/src/agents/rule_based/ai_memory.dart';
+import 'package:game_core/src/agents/rule_based/air_module.dart';
 import 'package:game_core/src/agents/rule_based/ai_plan.dart';
 import 'package:game_core/src/agents/rule_based/ai_view.dart';
 import 'package:game_core/src/agents/rule_based/defence_module.dart';
@@ -795,14 +796,14 @@ void main() {
     expect(siegeTowers(AiDifficulty.mediumEnhanced), isEmpty);
   });
 
-  test('the next logic sends two architects to the siege', () {
+  test('the improved Medium sends a crew of architects to the siege, the next logic a bigger one', () {
     final enemy = Building.create(BuildingType.defensiveTower, pos(28, 1), ownerID: foe).copyWith(level: 20);
     final architects = [unit(UnitType.architect, 23, 1), unit(UnitType.architect, 20, 0), unit(UnitType.architect, -1, -1)];
     final army = [
       for (var i = 0; i < 20; i++) unit(UnitType.soldierTroop, 23 + i % 5, const [-3, -2, 4, 5][i ~/ 5]),
       for (var i = 0; i < 30; i++) unit(UnitType.soldierTroop, 14 + i % 6, -2 + i ~/ 6),
     ];
-    final s = world(buildings: [enemy], units: [...architects, ...army]);
+    var s = world(buildings: [enemy], units: [...architects, ...army]);
     int crew(AiDifficulty level) {
       final mem = AiMemory()..lastPhase = AiPhase.attack.name;
       final plan = AiPlan.decide(AiView(s, me), mem, level.profile);
@@ -810,8 +811,16 @@ void main() {
       return mem.siegeArchitects.length;
     }
 
-    expect(crew(AiDifficulty.mediumEnhanced), 1);
-    expect(crew(AiDifficulty.mediumNext), 2);
+    expect(without('siegeCrew', () => crew(AiDifficulty.mediumEnhanced)), 1);
+    expect(crew(AiDifficulty.mediumEnhanced), 2);
+    // With a fourth architect the bigger crew takes three; one stays at home.
+    s = world(buildings: [enemy], units: [...architects, unit(UnitType.architect, 21, 2), ...army]);
+    expect(without('siegeMore', () => crew(AiDifficulty.mediumEnhanced)), 2);
+    expect(crew(AiDifficulty.mediumEnhanced), 3);
+    // With a fifth the biggest crew takes four.
+    s = world(buildings: [enemy], units: [...architects, unit(UnitType.architect, 21, 2), unit(UnitType.architect, 22, -1), ...army]);
+    expect(without('siegeMax', () => crew(AiDifficulty.mediumNext)), 3);
+    expect(crew(AiDifficulty.mediumNext), 4);
   });
 
   test('the improved Medium wants more than ten cities in a long game', () {
@@ -894,5 +903,72 @@ void main() {
       expect(builds(AiDifficulty.mediumEnhanced), isTrue);
       expect(builds(AiDifficulty.medium), isFalse);
     });
+  });
+
+  GameState rich(GameState s) {
+    var res = s.getPlayerResources(me);
+    for (final t in ResourceType.values) {
+      res = res.add(t, 100000000);
+    }
+    return s.updatePlayerResources(me, res);
+  }
+
+  test('the improved Medium raises a new tower at once to the level of the others', () {
+    final old = [
+      for (var i = 0; i < 3; i++)
+        Building.create(BuildingType.defensiveTower, pos(-6 + i, -6), ownerID: me).copyWith(level: 30),
+    ];
+    final fresh = Building.create(BuildingType.defensiveTower, pos(2, -3), ownerID: me);
+    final s = rich(world(buildings: [...old, fresh]));
+    int level(AiDifficulty d) {
+      final session = AgentSession(s, me);
+      UpgradeModule(session, planOf(s, d)).run();
+      return session.state.buildings.firstWhere((b) => b.id == fresh.id).level;
+    }
+
+    expect(without('holdCities', () => level(AiDifficulty.mediumEnhanced)), lessThan(15));
+    expect(level(AiDifficulty.mediumEnhanced), greaterThanOrEqualTo(27));
+  });
+
+  test('the improved Medium gives a city at the front more towers once the stores are full', () {
+    final towers = [
+      for (final p in [pos(2, 0), pos(0, 2), pos(-2, 0)]) Building.create(BuildingType.defensiveTower, p, ownerID: me),
+    ];
+    // An enemy city 12 tiles away.
+    final s = rich(world(
+      buildings: [...towers, Building.create(BuildingType.cityCenter, pos(12, 0), ownerID: foe)],
+      units: [unit(UnitType.architect, 2, -1)],
+    ));
+    int towersNow(AiDifficulty d) {
+      final session = AgentSession(s, me);
+      DefenceModule(session, AiMemory(), planOf(s, d)).run();
+      return session.state.buildings
+          .where((b) => b.ownerID == me && b.type == BuildingType.defensiveTower && b.position.manhattanDistance(pos(0, 0)) <= 4)
+          .length;
+    }
+
+    expect(without('holdCities', () => towersNow(AiDifficulty.mediumEnhanced)), 3);
+    expect(towersNow(AiDifficulty.mediumEnhanced), 4);
+  });
+
+  test('a bomber of the improved Medium hits an enemy unit instead of a tower it cannot hurt', () {
+    final field = Building.create(BuildingType.airfield, pos(5, 0), ownerID: me);
+    final bomber = unit(UnitType.bomber, 5, 0);
+    final tower = Building.create(BuildingType.defensiveTower, pos(9, 0), ownerID: foe).copyWith(level: 30);
+    final soldier = unit(UnitType.soldierTroop, 8, 2, owner: foe);
+    final s = world(buildings: [field, tower], units: [bomber, soldier]);
+    (int, int) hit(AiDifficulty d) {
+      final session = AgentSession(s, me);
+      AirModule(session, planOf(s, d), AiMemory()).flyUnit(bomber.id);
+      final t = session.state.buildings.firstWhere((b) => b.id == tower.id);
+      final u = session.state.units.firstWhere((x) => x.id == soldier.id);
+      return (tower.currentHealth - t.currentHealth, soldier.currentHealth - u.currentHealth);
+    }
+
+    final old = without('airPower', () => hit(AiDifficulty.mediumEnhanced));
+    // The old logic spends the attack on the tower (a scratch at most).
+    expect(old.$2, 0);
+    final next = hit(AiDifficulty.mediumEnhanced);
+    expect(next.$2, greaterThan(0));
   });
 }

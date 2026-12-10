@@ -89,10 +89,22 @@ class SiegeModule {
     return best;
   }
 
-  /// Next logic ('siegeCrew'): two architects and more towers per siege.
-  bool get _crew => plan.next && AiExperiment.on('siegeCrew');
+  /// Improved logic ('siegeCrew'): two architects and more towers per siege.
+  bool get _crew => plan.advanced && AiExperiment.on('siegeCrew');
 
-  int get _maxTowers => _crew ? maxTowersCrew : maxTowers;
+  int get _maxTowers => _crew ? (_max ? maxTowersMax : _more ? maxTowersMore : maxTowersCrew) : maxTowers;
+
+  /// Next logic ('siegeMax'): the biggest crew.
+  bool get _max => plan.next && _more && AiExperiment.on('siegeMax');
+
+  /// Siege towers this close to one target at most with the biggest crew.
+  static const maxTowersMax = 12;
+
+  /// Improved logic ('siegeMore'): a bigger crew still.
+  bool get _more => _crew && AiExperiment.on('siegeMore');
+
+  /// Siege towers this close to one target at most with the bigger crew.
+  static const maxTowersMore = 8;
 
   /// Siege towers this close to one target at most with a crew of two.
   static const maxTowersCrew = 5;
@@ -105,7 +117,7 @@ class SiegeModule {
     if (!_active) return;
     final v = AiView(s.state, s.playerId);
     final architects = v.unitsOf(UnitType.architect);
-    final count = min(_crew ? 2 : 1, architects.length - 1);
+    final count = min(_crew ? (_max ? 4 : _more ? 3 : 2) : 1, architects.length - 1);
     if (count <= 0) return;
     // Every turn those nearest to a place of siege (they move, the front too).
     final sheltered = _shelteredTowers(v);
