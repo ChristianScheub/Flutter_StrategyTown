@@ -67,15 +67,31 @@ class GameRng {
     var at = 0;
     // Two lowercase hex digits per byte, a dash after bytes 4, 6, 8 and 10;
     // bytes 6 and 8 carry the version and variant bits.
-    for (var i = 0; i < 16; i++) {
-      var b = rng.nextInt(256);
-      if (i == 6) b = (b & 0x0f) | 0x40;
-      if (i == 8) b = (b & 0x3f) | 0x80;
-      if (i == 4 || i == 6 || i == 8 || i == 10) out[at++] = 0x2d;
-      out[at++] = _hexDigits[b >> 4];
-      out[at++] = _hexDigits[b & 0x0f];
+    // The bytes in four groups of 4, 2, 2, 2 and one of 6, a dash between.
+    for (var i = 0; i < 4; i++) {
+      at = _hex(out, at, rng.nextInt(256));
+    }
+    out[at++] = 0x2d;
+    at = _hex(out, at, rng.nextInt(256));
+    at = _hex(out, at, rng.nextInt(256));
+    out[at++] = 0x2d;
+    at = _hex(out, at, (rng.nextInt(256) & 0x0f) | 0x40);
+    at = _hex(out, at, rng.nextInt(256));
+    out[at++] = 0x2d;
+    at = _hex(out, at, (rng.nextInt(256) & 0x3f) | 0x80);
+    at = _hex(out, at, rng.nextInt(256));
+    out[at++] = 0x2d;
+    for (var i = 0; i < 6; i++) {
+      at = _hex(out, at, rng.nextInt(256));
     }
     return String.fromCharCodes(out);
+  }
+
+  /// Writes [b] as two lowercase hex digits at [at]; the place after them.
+  static int _hex(Uint8List out, int at, int b) {
+    out[at] = _hexDigits[b >> 4];
+    out[at + 1] = _hexDigits[b & 0x0f];
+    return at + 2;
   }
 
   static const List<int> _hexDigits = [

@@ -24,7 +24,8 @@ class Tile extends Equatable {
     this.resourceAmount = 0,
     this.hasBuilding = false,
     this.isSelected = false,
-  });
+  }) : isWalkable =
+            type != TileType.water && (type != TileType.mountain || resourceType == ResourceType.iron);
 
   Tile copyWith({
     Position? position,
@@ -44,7 +45,9 @@ class Tile extends Equatable {
     );
   }
 
-  bool get isWalkable => type != TileType.water && (type != TileType.mountain || resourceType == ResourceType.iron);
+  /// Whether units can walk on it (not water; a mountain only with iron).
+  /// Set once: tiles never change, and the path search asks it all the time.
+  final bool isWalkable;
   
   bool get canBuildOn => 
       type == TileType.grass && 

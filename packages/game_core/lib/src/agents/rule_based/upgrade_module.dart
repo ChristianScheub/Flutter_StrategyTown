@@ -45,6 +45,15 @@ class UpgradeModule {
   static double _value(Map<ResourceType, int> m) =>
       m.entries.fold(0.0, (sum, e) => sum + e.value * (_worth[e.key] ?? 1.0));
 
+  /// The first building of the state with [id], or null (a plain loop).
+  Building? _buildingById(String id) {
+    final buildings = s.state.buildings;
+    for (var i = 0; i < buildings.length; i++) {
+      if (buildings[i].id == id) return buildings[i];
+    }
+    return null;
+  }
+
   void run() {
     _economy();
     if (plan.advanced && AiExperiment.on('holdCities')) _catchUp();
@@ -70,7 +79,7 @@ class UpgradeModule {
     for (final (payback, b) in candidates) {
       if (done >= _perTurn) break;
       final fresh = AiView(s.state, s.playerId);
-      final current = s.state.buildings.where((x) => x.id == b.id).firstOrNull;
+      final current = _buildingById(b.id);
       if (current == null) continue;
       final cost = ResearchRules.upgradeCost(s.state, s.playerId, current);
       final leaves = cost.entries.every((e) => fresh.amount(e.key) - e.value >= (_keep[e.key] ?? 0));
@@ -134,7 +143,7 @@ class UpgradeModule {
     var done = 0;
     for (final t in towers) {
       if (done >= _richPerTurn) break;
-      final current = s.state.buildings.where((x) => x.id == t.id).firstOrNull;
+      final current = _buildingById(t.id);
       if (current == null) continue;
       final cost = ResearchRules.upgradeCost(s.state, s.playerId, current);
       if (!cost.entries.every((e) => e.value <= richShare * v.amount(e.key))) continue;

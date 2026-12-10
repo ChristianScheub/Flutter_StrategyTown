@@ -221,7 +221,7 @@ class MilitaryModule {
   /// raider while a city or the library is overrun. Units left over go on the
   /// campaign, or without one to the strongest group.
   void _allocateGroups(AiView view, List<String> ids) {
-    final threats = view.threatsNear(radius: 7);
+    final threats = _towerWise ? _outsideTowers(view, view.threatsNear(radius: 7)) : view.threatsNear(radius: 7);
     final byId = {for (final u in view.myUnits) u.id: u};
     final free = [for (final id in ids) if (byId[id] != null) byId[id]!];
     final goals = <String, Position>{};
@@ -408,7 +408,7 @@ class MilitaryModule {
     if (unit == null || !unit.canAct) return;
     final v = _view();
     if (_retreatIfWeak(unit, v)) return;
-    final threats = _hittable(v.threatsNear(), unit);
+    final threats = _hittable(_towerWise ? _outsideTowers(v, v.threatsNear()) : v.threatsNear(), unit);
     if (_engage(unit, threats, const [])) return;
     // Improved logic: a strike costs nothing in return, so whoever is in
     // reach is hit, near my cities or not (and an enemy building taken).
@@ -428,7 +428,7 @@ class MilitaryModule {
     if (threats.isNotEmpty) {
       // Improved logic: the group of attackers it was sent against (see [_allocateGroups]).
       final goal = goalAt ?? threats.first.position;
-      var raw = MapScan(s.state).stepToward(unit, goal, reserve: 0);
+      var raw = MapScan(s.state, danger: _towerWise ? v.inTowerRange : null).stepToward(unit, goal, reserve: 0);
       // Next logic: no way leads onto the enemy's own tile, and the fallback
       // (any nearer tile) gets stuck behind a mountain range; then the unit
       // heads for a free tile next to it instead of staying where it is.
@@ -439,7 +439,38 @@ class MilitaryModule {
       final step = _guard(unit, raw, goal);
       if (step != null && step != unit.position) s.move(unit.id, step);
     }
+    // Next logic: a defender that is left standing in the reach of an enemy
+    // tower away from my cities steps out before the towers fire.
+    if (_towerWise) {
+      final u = _unit(id);
+      if (u != null && u.canAct && !_nearMyCity(v, u.position)) _leaveTowerRange(u, v);
+    }
   }
+
+  /// Next logic ('towerWise'): late in a game both sides make as many
+  /// soldiers as a round allows, and most of them die to towers. Enemies that
+  /// stand in the reach of their own towers, away from my cities, are left to
+  /// my towers: defenders neither go for them nor walk into that reach.
+  bool get _towerWise => plan.next && AiExperiment.on('towerWise');
+
+  /// Tiles this close to one of my cities are defended whatever fires there.
+  static const towerWiseCityRadius = 2;
+
+  bool _nearMyCity(AiView v, Position p) =>
+      v.myCities.any((c) => c.position.manhattanDistance(p) <= towerWiseCityRadius);
+
+  /// [threats] without those in the reach of an enemy tower away from my
+  /// cities (the same list when none is left out).
+  List<Unit> _outsideTowers(AiView v, List<Unit> threats) {
+    final last = _outside;
+    if (last != null && identical(last.$1, threats)) return last.$2;
+    final kept = threats.where((e) => _nearMyCity(v, e.position) || !v.inTowerRange(e.position)).toList();
+    final out = kept.length == threats.length ? threats : kept;
+    _outside = (threats, out);
+    return out;
+  }
+
+  (List<Unit>, List<Unit>)? _outside;
 
   /// The threats [unit] can hit; the same for every unit that can (or cannot)
   /// hit aircraft, so kept per list of threats for both kinds.
@@ -455,7 +486,12 @@ class MilitaryModule {
         break;
       }
     }
-    final out = all ? threats : threats.where((e) => CombatSystem.canHit(unit, e)).toList();
+    final out = all ? threats : <Unit>[];
+    if (!all) {
+      for (var i = 0; i < threats.length; i++) {
+        if (CombatSystem.canHit(unit, threats[i])) out.add(threats[i]);
+      }
+    }
     if (air) {
       _hittableAir = (threats, out);
     } else {
@@ -472,8 +508,14 @@ class MilitaryModule {
     final seen = v.visibleEnemyUnits;
     final last = _fighters;
     if (last != null && identical(last.$1, seen)) return (last.$2, last.$3);
-    final others = seen.where((u) => u.isCombatUnit).toList();
-    final strength = others.fold(0.0, (a, u) => a + AiView.strengthOf(u));
+    final others = <Unit>[];
+    var strength = 0.0;
+    for (var i = 0; i < seen.length; i++) {
+      final u = seen[i];
+      if (!u.isCombatUnit) continue;
+      others.add(u);
+      strength = strength + AiView.strengthOf(u);
+    }
     _fighters = (seen, others, strength);
     return (others, strength);
   }
@@ -647,26 +689,49 @@ class MilitaryModule {
     final tac = _tac;
     final hitsAir = unit.spec.hitsAir;
     final ux = unit.position.x, uy = unit.position.y;
-    // A long list is looked at only near the unit (by grid cell), in the
-    // order of the list, so ties go to the same target.
-    final near = enemyUnits.length < 48 ? null : _gridOf(enemyUnits).near(ux, uy, reach);
-    for (var k = 0, count = near?.length ?? enemyUnits.length; k < count; k++) {
-      final e = enemyUnits[near == null ? k : near[k]];
+    // The best score wins; of equal ones the first in the list (the place is
+    // compared, so the cells of a long list can be looked at in any order).
+    var bestAt = -1;
+    void consider(int i) {
+      final e = enemyUnits[i];
       final d = (ux - e.position.x).abs() + (uy - e.position.y).abs();
-      if (d > reach) continue;
-      if (!hitsAir && e.isAir) continue; // e.g. aircraft (see CombatSystem.canHit)
+      if (d > reach) return;
+      if (!hitsAir && e.isAir) return; // e.g. aircraft (see CombatSystem.canHit)
       var score = tac != null
           ? tac.attackValue(unit, e)
           : 10.0 - (e.combatCapability?.currentHealth ?? 0) / 10;
       if (tac == null && e.combatCapability == null) score += 5;
       score -= d * 0.1;
-      if (score > bestScore) {
+      if (score > bestScore || (score == bestScore && i < bestAt)) {
         bestScore = score;
+        bestAt = i;
         bestTarget = e.position;
       }
     }
+
+    // A long list is looked at only near the unit (by grid cell). Enemies
+    // out of reach are passed over before [consider] is called (most are).
+    if (enemyUnits.length < 48) {
+      for (var i = 0; i < enemyUnits.length; i++) {
+        final p = enemyUnits[i].position;
+        if ((ux - p.x).abs() + (uy - p.y).abs() > reach) continue;
+        consider(i);
+      }
+    } else {
+      final cells = _gridOf(enemyUnits).cellsNear(ux, uy, reach);
+      for (var c = 0; c < cells.length; c++) {
+        final list = cells[c];
+        for (var k = 0; k < list.length; k++) {
+          final i = list[k];
+          final p = enemyUnits[i].position;
+          if ((ux - p.x).abs() + (uy - p.y).abs() > reach) continue;
+          consider(i);
+        }
+      }
+    }
     final ranged = cap.attackRange > 1;
-    for (final b in enemyBuildings) {
+    for (var j = 0; j < enemyBuildings.length; j++) {
+      final b = enemyBuildings[j];
       if (ranged && !unit.isSiege && b is! Wall) continue; // archers cannot capture
       final d = unit.position.manhattanDistance(b.position);
       if (d > reach) continue;
@@ -686,14 +751,15 @@ class MilitaryModule {
         bestTarget = b.position;
       }
     }
-    if (bestTarget == null) return false;
+    final target = bestTarget;
+    if (target == null) return false;
 
     final stand = tac != null && cap.attackRange > 1 && AiExperiment.on('kite')
-        ? tac.standFor(unit, bestTarget, cap.attackRange, danger: scan.danger)
-        : scan.tileToAttackFrom(unit, bestTarget, cap.attackRange);
+        ? tac.standFor(unit, target, cap.attackRange, danger: scan.danger)
+        : scan.tileToAttackFrom(unit, target, cap.attackRange);
     if (stand == null) return false;
     if (stand != unit.position && !s.move(unit.id, stand)) return false;
-    return s.attack(unit.id, bestTarget);
+    return s.attack(unit.id, target);
   }
 
   /// Grids of the last lists of enemies looked at (the views of one turn
@@ -703,7 +769,8 @@ class MilitaryModule {
 
   _UnitGrid _gridOf(List<Unit> units) {
     final slots = _gridSlots;
-    for (final g in slots) {
+    for (var i = 0; i < slots.length; i++) {
+      final g = slots[i];
       if (identical(g.units, units)) return g.grid!;
     }
     // A hit replaces an enemy by one on the same tile: the grid holds places
@@ -754,43 +821,26 @@ class _UnitGrid {
   static int _of(int v) => v >= 0 ? v ~/ _size : -((-v - 1) ~/ _size) - 1;
   static int _cell(int cx, int cy) => (cx + 1048576) * 4194304 + (cy + 1048576);
 
-  /// The places, in ascending order, of the units in the square of cells
-  /// around ([x], [y]) that holds every tile within [radius] steps.
-  /// Read-only. Each cell holds its places in ascending order, so the cells
-  /// are merged instead of sorted.
-  List<int> near(int x, int y, int radius) {
-    if (radius < 0) return const [];
-    List<int>? out;
+  /// The cells of the square around ([x], [y]) that holds every tile within
+  /// [radius] steps, leaving out those wholly beyond reach (filled anew on
+  /// every call).
+  List<List<int>> cellsNear(int x, int y, int radius) {
+    final out = _found..clear();
+    if (radius < 0) return out;
     final x1 = _of(x + radius), y0 = _of(y - radius), y1 = _of(y + radius);
     for (var cx = _of(x - radius); cx <= x1; cx++) {
+      final left = cx * _size, right = left + _size - 1;
+      final nearX = x < left ? left - x : (x > right ? x - right : 0);
       for (var cy = y0; cy <= y1; cy++) {
+        final top = cy * _size, bottom = top + _size - 1;
+        final nearY = y < top ? top - y : (y > bottom ? y - bottom : 0);
+        if (nearX + nearY > radius) continue;
         final list = _cells[_cell(cx, cy)];
-        if (list != null) out = out == null ? list : _merged(out, list);
+        if (list != null) out.add(list);
       }
-    }
-    return out ?? const [];
-  }
-
-  /// Two ascending lists of distinct places as one.
-  static List<int> _merged(List<int> a, List<int> b) {
-    final out = List<int>.filled(a.length + b.length, 0);
-    var i = 0, j = 0, k = 0;
-    while (i < a.length && j < b.length) {
-      final x = a[i], y = b[j];
-      if (x < y) {
-        out[k++] = x;
-        i++;
-      } else {
-        out[k++] = y;
-        j++;
-      }
-    }
-    while (i < a.length) {
-      out[k++] = a[i++];
-    }
-    while (j < b.length) {
-      out[k++] = b[j++];
     }
     return out;
   }
+
+  static final List<List<int>> _found = [];
 }

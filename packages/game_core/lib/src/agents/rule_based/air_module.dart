@@ -144,12 +144,22 @@ class AirModule {
   /// Where the airfields of [owner] stand, in list order, per list of
   /// buildings (a state's lists are never changed; asked for every tile in reach).
   static List<Position> _airfields(List<Building> buildings, String owner) =>
-      (_airfieldsOf[buildings] ??= {})[owner] ??= [
+      _airfieldsByOwner(buildings)[owner] ??= [
         for (final b in buildings)
           if (b.type == BuildingType.airfield && b.ownerID == owner) b.position,
       ];
 
   static final Expando<Map<String, List<Position>>> _airfieldsOf = Expando();
+
+  /// The list asked last, checked before the expando.
+  static List<Building>? _airfieldsList;
+  static Map<String, List<Position>>? _airfieldsMap;
+
+  static Map<String, List<Position>> _airfieldsByOwner(List<Building> buildings) {
+    if (identical(buildings, _airfieldsList)) return _airfieldsMap!;
+    _airfieldsList = buildings;
+    return _airfieldsMap = _airfieldsOf[buildings] ??= {};
+  }
 
   /// Where aircraft other than [unit] stand.
   Set<Position> _otherAircraft(Unit unit) => {
@@ -179,7 +189,7 @@ class AirModule {
     final reach = unit.actionsLeft - 1;
     Set<Position>? aircraft;
 
-    Position? standFor(Position target) {
+    Position? standFor0(Position target) {
       if (unit!.position.manhattanDistance(target) <= 1) {
         final here = unit.position;
         return _homeDistance(here) <= fuel && !_underFlak(v, here) ? here : null;
@@ -197,6 +207,14 @@ class AirModule {
         }
       }
       return best;
+    }
+
+    // The answer depends on the target's tile only (enemies stand in stacks).
+    final standAt = <int, Position?>{};
+    Position? standFor(Position target) {
+      final key = (target.x + 1048576) * 4194304 + (target.y + 1048576);
+      if (standAt.containsKey(key)) return standAt[key];
+      return standAt[key] = standFor0(target);
     }
 
     for (final e in v.enemyUnits) {

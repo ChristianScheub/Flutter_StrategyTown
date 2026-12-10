@@ -5,6 +5,7 @@ import 'dart:collection';
 
 import '../models/buildings/building.dart';
 import '../models/buildings/wall.dart';
+import '../models/game/diplomacy.dart';
 import '../models/game/game_state.dart';
 import '../models/map/position.dart';
 import '../models/map/tile.dart';
@@ -428,15 +429,27 @@ class _Context {
     if (kept != null) {
       hostileUnits = kept;
     } else {
-      for (final u in state.units) {
-        if (blocks(u)) hostileUnits.add(PathFinder._key(u.position.x, u.position.y));
+      // As [blocks], written out; units of a heap stand one after another,
+      // so their tile is added once.
+      final air = unit.isAir;
+      final units = state.units;
+      var lastKey = -1;
+      for (var i = 0; i < units.length; i++) {
+        final u = units[i];
+        if (!atWar(u.ownerID) || u.isAir != air) continue;
+        if ((aboard ??= {for (final ids in state.cargo.values) ...ids}).contains(u.id)) continue;
+        final p = u.position;
+        final k = PathFinder._key(p.x, p.y);
+        if (k == lastKey) continue;
+        lastKey = k;
+        hostileUnits.add(k);
       }
     }
     // The building sets depend on the buildings, the diplomacy and the owner
     // only: a move changes none of them, so they are taken over unchanged.
     if (previous != null &&
         previous.unit.ownerID == unit.ownerID &&
-        identical(previous.state.diplomacy, state.diplomacy) &&
+        _sameWars(previous.state.diplomacy, state.diplomacy) &&
         _sameBuildingPlaces(previous.state.buildings, state.buildings)) {
       _buildingsKept = true;
       hostileBuildings = previous.hostileBuildings;
@@ -490,12 +503,12 @@ class _Context {
     if (previous == null ||
         previous.unit.ownerID != unit.ownerID ||
         previous.unit.isAir != unit.isAir ||
-        !identical(previous.state.diplomacy, state.diplomacy) ||
-        !identical(previous.state.cargo, state.cargo)) {
+        !identical(previous.state.cargo, state.cargo) ||
+        !_sameWars(previous.state.diplomacy, state.diplomacy)) {
       return null;
     }
     final before = previous.state.units, now = state.units;
-    if (before.length != now.length) return null;
+    if (before.length != now.length) return _oneMoreOrLess(previous.hostileUnits, before, now, blocks);
     final hint = ListChanges.between(before, now);
     for (var k = 0, count = hint?.length ?? now.length; k < count; k++) {
       final i = hint == null ? k : hint[k];
@@ -506,6 +519,58 @@ class _Context {
       if (was && a.position != b.position) return null;
     }
     return previous.hostileUnits;
+  }
+
+  /// Whether every pair of players is at war under [a] exactly when it is
+  /// under [b] (all a context asks of the diplomacy).
+  static bool _sameWars(Diplomacy a, Diplomacy b) {
+    if (identical(a, b)) return true;
+    const war = DiplomaticStatus.war;
+    final aWar = a.defaultStatus == war;
+    if (aWar != (b.defaultStatus == war)) return false;
+    final ra = a.relations, rb = b.relations;
+    if (identical(ra, rb)) return true;
+    for (final e in ra.entries) {
+      if ((e.value.status == war) != ((rb[e.key]?.status ?? b.defaultStatus) == war)) return false;
+    }
+    for (final e in rb.entries) {
+      if (!ra.containsKey(e.key) && (e.value.status == war) != aWar) return false;
+    }
+    return true;
+  }
+
+  /// The tiles of the blocking units of [now] when it is [before] with one
+  /// unit added at the end or one taken out (every other entry the same
+  /// object), worked out from [blockers], the tiles of [before]; null when
+  /// [now] differs otherwise.
+  static Set<int>? _oneMoreOrLess(
+      Set<int> blockers, List<Unit> before, List<Unit> now, bool Function(Unit) blocks) {
+    if (now.length == before.length + 1) {
+      for (var i = 0; i < before.length; i++) {
+        if (!identical(before[i], now[i])) return null;
+      }
+      final added = now[before.length];
+      if (!blocks(added)) return blockers;
+      final k = PathFinder._key(added.position.x, added.position.y);
+      return blockers.contains(k) ? blockers : ({...blockers}..add(k));
+    }
+    if (now.length + 1 != before.length) return null;
+    var at = 0;
+    while (at < now.length && identical(before[at], now[at])) {
+      at++;
+    }
+    for (var i = at; i < now.length; i++) {
+      if (!identical(before[i + 1], now[i])) return null;
+    }
+    final gone = before[at];
+    if (!blocks(gone)) return blockers;
+    // Another blocker on its tile keeps the tile blocked.
+    final x = gone.position.x, y = gone.position.y;
+    for (var i = 0; i < now.length; i++) {
+      final p = now[i].position;
+      if (p.x == x && p.y == y && blocks(now[i])) return blockers;
+    }
+    return {...blockers}..remove(PathFinder._key(x, y));
   }
 
   _Enter enter(Position p) => enterAt(p.x, p.y);
@@ -585,50 +650,58 @@ class _Context {
 /// same comparisons and swaps (so the same order, ties included), without a
 /// record and a comparator call per entry.
 class _KeyHeap {
+  // The entries are the first [_n] of the lists; the lists only grow (no
+  // shrinking on every removal). An entry moving up or down is held aside
+  // and written once where it stops: the same places as swapping it along.
   final List<int> _f = [], _k = [];
+  int _n = 0;
 
-  bool get isNotEmpty => _f.isNotEmpty;
+  bool get isNotEmpty => _n > 0;
 
   void add(int f, int k) {
-    _f.add(f);
-    _k.add(k);
-    var i = _f.length - 1;
+    final fs = _f, ks = _k;
+    var i = _n++;
+    if (i == fs.length) {
+      fs.add(f);
+      ks.add(k);
+    }
     while (i > 0) {
       final parent = (i - 1) ~/ 2;
-      if (_f[i] >= _f[parent]) break;
-      _swap(i, parent);
+      if (f >= fs[parent]) break;
+      fs[i] = fs[parent];
+      ks[i] = ks[parent];
       i = parent;
     }
+    fs[i] = f;
+    ks[i] = k;
   }
 
   /// Removes the entry with the smallest order and returns its key.
   int removeFirst() {
-    final top = _k[0];
-    final lastF = _f.removeLast(), lastK = _k.removeLast();
-    final n = _f.length;
+    final fs = _f, ks = _k;
+    final top = ks[0];
+    final n = --_n;
     if (n > 0) {
-      _f[0] = lastF;
-      _k[0] = lastK;
+      final f = fs[n], k = ks[n];
       var i = 0;
       while (true) {
         final l = 2 * i + 1, r = 2 * i + 2;
         var m = i;
-        if (l < n && _f[l] < _f[m]) m = l;
-        if (r < n && _f[r] < _f[m]) m = r;
+        var mf = f;
+        if (l < n && fs[l] < mf) {
+          m = l;
+          mf = fs[l];
+        }
+        if (r < n && fs[r] < mf) m = r;
         if (m == i) break;
-        _swap(i, m);
+        fs[i] = fs[m];
+        ks[i] = ks[m];
         i = m;
       }
+      fs[i] = f;
+      ks[i] = k;
     }
     return top;
-  }
-
-  void _swap(int a, int b) {
-    final f = _f[a], k = _k[a];
-    _f[a] = _f[b];
-    _k[a] = _k[b];
-    _f[b] = f;
-    _k[b] = k;
   }
 }
 

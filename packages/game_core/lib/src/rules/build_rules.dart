@@ -208,13 +208,31 @@ class BuildRules {
 
     final building = ResearchRules.shapeNewBuilding(
         state, playerId, spec.create(unit.position, playerId, tile));
-    final units = spec.consumesUnit
-        ? state.units.where((u) => u.id != unit.id).toList()
-        : state.units
-            .map((u) => u.id == unit.id
-                ? u.copyWith(actionsLeft: u.actionsLeft - spec.actionCost(unit))
-                : u)
-            .toList();
+    // The unit taken out or spent in a copy of the list (as a filter or a
+    // map over it would), noted so the caches of the new list follow from
+    // the old one.
+    final from = state.units;
+    final places = GameState.placesOf(from, unit.id);
+    final List<Unit> units;
+    if (spec.consumesUnit) {
+      if (places.length == 1) {
+        final at = places.first;
+        units = from.sublist(0, from.length - 1);
+        for (var i = at; i < units.length; i++) {
+          units[i] = from[i + 1];
+        }
+        GameState.noteRemoved(units, from, at);
+      } else {
+        units = from.where((u) => u.id != unit.id).toList();
+      }
+    } else {
+      units = from.sublist(0);
+      for (final i in places) {
+        final u = units[i];
+        units[i] = u.copyWith(actionsLeft: u.actionsLeft - spec.actionCost(unit));
+      }
+      ListChanges.replaced(units, from, places);
+    }
     final paid = state.updatePlayerResources(playerId, resources.subtractMultiple(cost));
     final next = paid.copyWith(
       map: state.map.withTile(tile.copyWith(hasBuilding: true)),

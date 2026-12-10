@@ -38,7 +38,7 @@ class ListChanges {
     if (before.length != now.length) return null;
     var list = now;
     List<int>? one;
-    Set<int>? more;
+    List<int>? more;
     for (var steps = 0; steps < 16; steps++) {
       final i = _slot(list);
       if (!identical(_copies[i]?.target, list)) return null;
@@ -48,14 +48,41 @@ class ListChanges {
       if (one == null) {
         one = indices;
       } else {
-        (more ??= {...one}).addAll(indices);
+        // Kept ascending and without repeats: each index put in its place
+        // (a few indices), or through a set (many).
+        final merged = more ??= _sortedUnique(one);
+        if (merged.length + indices.length > 64) {
+          more = ({...merged, ...indices}.toList()..sort());
+        } else {
+          for (final x in indices) {
+            _insert(merged, x);
+          }
+        }
       }
       if (identical(from, before)) {
-        if (more == null) return one;
-        return more.toList()..sort();
+        return more ?? one;
       }
       list = from;
     }
     return null;
+  }
+
+  static List<int> _sortedUnique(List<int> xs) {
+    if (xs.length > 64) return {...xs}.toList()..sort();
+    final out = <int>[];
+    for (final x in xs) {
+      _insert(out, x);
+    }
+    return out;
+  }
+
+  /// Puts [x] into the ascending list [out] unless it is there already.
+  static void _insert(List<int> out, int x) {
+    var j = out.length;
+    while (j > 0 && out[j - 1] > x) {
+      j--;
+    }
+    if (j > 0 && out[j - 1] == x) return;
+    out.insert(j, x);
   }
 }

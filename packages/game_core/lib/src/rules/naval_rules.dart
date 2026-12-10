@@ -41,8 +41,18 @@ class NavalRules {
   /// Whether a passenger of [playerId] could step onto [target] (free land).
   static bool canLandOn(GameState state, String playerId, Position target) {
     if (!state.map.getTile(target).isWalkable && !state.hasDamAt(target)) return false;
-    return !state.units.any((u) => u.position == target && !state.isEmbarked(u.id)) &&
-        !state.buildings.any((b) => b.position == target && b.ownerID != playerId);
+    final x = target.x, y = target.y;
+    final units = state.units;
+    for (var i = 0; i < units.length; i++) {
+      final p = units[i].position;
+      if (p.x == x && p.y == y && !state.isEmbarked(units[i].id)) return false;
+    }
+    final buildings = state.buildings;
+    for (var i = 0; i < buildings.length; i++) {
+      final p = buildings[i].position;
+      if (p.x == x && p.y == y && buildings[i].ownerID != playerId) return false;
+    }
+    return true;
   }
 
   /// [canLandOn] for many tiles of one state: who stands where (and the

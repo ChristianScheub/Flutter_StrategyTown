@@ -254,7 +254,13 @@ abstract class Building extends Equatable {
 
   /// What a producing building yields more per round after its next upgrade
   /// (yield after minus yield before), for each resource it produces.
-  Map<ResourceType, int> yieldGainOfNextUpgrade() {
+  Map<ResourceType, int> yieldGainOfNextUpgrade() => _yieldGain;
+
+  /// [yieldGainOfNextUpgrade], worked out once: it depends on the building
+  /// alone, which never changes (read only).
+  late final Map<ResourceType, int> _yieldGain = _gainOfNextUpgrade();
+
+  Map<ResourceType, int> _gainOfNextUpgrade() {
     final before = getProduction();
     if (before.isEmpty) return const {};
     final after = upgrade().getProduction();
@@ -281,11 +287,11 @@ abstract class Building extends Equatable {
   /// camps and mines pay for the upgrades from level 7 on in what they
   /// produce: twice the gain per round (it pays back in 2 rounds) up to level
   /// 9, five times from level 10 (5 rounds).
-  Map<ResourceType, int> getUpgradeCost() => _upgradeCosts[this] ??= Map.unmodifiable(_upgradeCost());
+  Map<ResourceType, int> getUpgradeCost() => _upgradeCosts;
 
-  /// The upgrade cost of each building asked for (read-only): it depends on
-  /// the building alone, which never changes, and the AI asks again and again.
-  static final Expando<Map<ResourceType, int>> _upgradeCosts = Expando();
+  /// The upgrade cost, worked out once (read-only): it depends on the
+  /// building alone, which never changes, and the AI asks again and again.
+  late final Map<ResourceType, int> _upgradeCosts = Map.unmodifiable(_upgradeCost());
 
   Map<ResourceType, int> _upgradeCost() {
     if (level >= paidInYieldFromLevel) {
