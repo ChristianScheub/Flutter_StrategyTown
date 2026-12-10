@@ -61,10 +61,28 @@ destroyed airfield, healing, save and load. `flutter_app/test/
 building_level_text_test.dart` (2). The air, naval, research, rules,
 upgrade-cost and AI sea/air tests pass; the whole game_core suite runs in CI.
 
+## No upgrades; up to three libraries (follow-up)
+
+- Library, university, market, dam and warehouse: their level has no effect,
+  so they cannot be upgraded any more (`maxBuildingLevels` = 1; the upgrade
+  is refused with `maxLevel`, the panels show "No upgrades"). Older saves
+  keep their levels.
+- Libraries: a player may build up to three
+  (`BuildRules.maxPerPlayer`); a fourth is refused with `alreadyBuilt`.
+  Before, only one was allowed, so losing it lost all research. The rule is
+  the same as before ("without a library everything is forgotten"), but now
+  it bites only when the last one is gone. The research views show
+  "Libraries: n of 3".
+- AI: unchanged. It builds a library only when it has none and only
+  upgrades buildings with a yield gain.
+- Tests: `research_test.dart` (third allowed, fourth refused, other players'
+  libraries do not count, knowledge kept while one remains and lost with the
+  last), `building_levels_test.dart` (the five types refuse upgrades),
+  `building_level_text_test.dart` ("No upgrades").
+
 ## Not changed (open)
 
-- Library, university, market, dam, warehouse: the level still has no
-  effect and is not capped (the warehouse as a whole does nothing).
+- The warehouse as a whole does nothing.
 - Farms, camps and mines from level 7: the upgrade cost is based on
   `getProduction`, which counts the level twice, so it is about three times
   the real gain.

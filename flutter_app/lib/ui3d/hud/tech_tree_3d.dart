@@ -166,7 +166,7 @@ class _TechTree3DState extends ConsumerState<TechTree3D> {
     ];
     final status = Text(
       hasLibrary
-          ? 'Library built · universities: $unis ($busy researching)'
+          ? 'Libraries: ${state.buildings.where((b) => b.ownerID == me && b.type == BuildingType.library).length} of 3 · universities: $unis ($busy researching)'
           : 'No library: build one with an architect to research.',
       style: TextStyle(color: hasLibrary ? HudStyle.muted : HudStyle.bad, fontSize: 12),
     );

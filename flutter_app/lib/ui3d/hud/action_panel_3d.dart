@@ -150,7 +150,7 @@ class ActionPanel3D extends StatefulWidget {
         ActionError.cannotAct => 'No actions left',
         ActionError.cannotBuildHere => 'Not on this tile',
         ActionError.needsCoast => 'Needs the coast',
-        ActionError.alreadyBuilt => 'Only one allowed',
+        ActionError.alreadyBuilt => 'Limit reached (max ${BuildRules.maxPerPlayer[BuildingType.library]} libraries)',
         ActionError.notResearched => 'Research needed',
         ActionError.noSpawnTile => 'No free tile',
         ActionError.nothingToRepair => 'Undamaged',

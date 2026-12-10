@@ -28,7 +28,7 @@ void main() {
   setUp(() => GameRng.seed(1));
 
   group('highest levels', () {
-    test('mill, sawmill and mason\'s lodge stop at 3; barracks, harbour and airfield at 10; others have none', () {
+    test('mill, sawmill and mason\'s lodge stop at 3; barracks, harbour and airfield at 10; library, university, market, dam and warehouse at 1; others have none', () {
       for (final (type, max) in [
         (BuildingType.mill, 3),
         (BuildingType.sawmill, 3),
@@ -48,6 +48,18 @@ void main() {
         expect(refused.ok, isFalse, reason: '$type above $max');
         expect(refused.error, ActionError.maxLevel);
         expect(refused.state.getPlayerResources('player'), s.getPlayerResources('player'), reason: 'nothing paid');
+      }
+      for (final type in [
+        BuildingType.library,
+        BuildingType.university,
+        BuildingType.market,
+        BuildingType.dam,
+        BuildingType.warehouse,
+      ]) {
+        final s = world([at(type, 0)], extra: plenty);
+        expect(s.buildings.single.maxLevel, 1, reason: '$type');
+        final refused = BuildRules.upgradeBuilding(s, 'player', s.buildings.single.id);
+        expect(refused.error, ActionError.maxLevel, reason: '$type cannot be upgraded');
       }
       expect(at(BuildingType.farm, 0, level: 12).maxLevel, isNull);
       expect(at(BuildingType.defensiveTower, 0, level: 20).atMaxLevel, isFalse);

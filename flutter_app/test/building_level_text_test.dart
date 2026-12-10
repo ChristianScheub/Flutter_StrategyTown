@@ -30,4 +30,17 @@ void main() {
     expect(BuildingLevelText.now(harbour), 'Boats trained here 45% cheaper');
     expect(BuildingLevelText.maxLevel(at(BuildingType.farm, level: 20)), isNull);
   });
+
+  test('library, university, market, dam and warehouse: no upgrades', () {
+    for (final t in [
+      BuildingType.library,
+      BuildingType.university,
+      BuildingType.market,
+      BuildingType.dam,
+      BuildingType.warehouse,
+    ]) {
+      expect(BuildingLevelText.maxLevel(at(t)), 'No upgrades', reason: '$t');
+      expect(BuildingLevelText.next(at(t)), isNull, reason: '$t');
+    }
+  });
 }

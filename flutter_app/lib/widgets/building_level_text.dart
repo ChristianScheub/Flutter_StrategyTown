@@ -27,8 +27,12 @@ class BuildingLevelText {
     };
   }
 
-  /// "Max level (N)" for a building at its highest level, else null.
-  static String? maxLevel(Building b) => b.atMaxLevel ? 'Max level (${b.maxLevel})' : null;
+  /// "Max level (N)" for a building at its highest level ("No upgrades" for
+  /// one whose level has no effect), else null.
+  static String? maxLevel(Building b) {
+    if (!b.atMaxLevel) return null;
+    return b.maxLevel == 1 ? 'No upgrades' : 'Max level (${b.maxLevel})';
+  }
 
   static String? _effect(Building b) => switch (b) {
         Harbour h => 'Boats trained here ${_pct(h.boatDiscount)} cheaper',

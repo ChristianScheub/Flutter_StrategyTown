@@ -11,8 +11,9 @@ import 'action_result.dart';
 import 'rule_helpers.dart';
 
 /// Research: a library stores the knowledge, a university does the work (one
-/// research at a time per university). Without a library everything that was
-/// researched is forgotten.
+/// research at a time per university). A player may have up to three
+/// libraries; only when the last one is gone is everything that was
+/// researched forgotten.
 class ResearchRules {
   ResearchRules._();
 

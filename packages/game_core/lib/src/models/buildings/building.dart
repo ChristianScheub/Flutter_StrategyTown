@@ -159,6 +159,12 @@ const Map<BuildingType, int> maxBuildingLevels = {
   BuildingType.barracks: 10,
   BuildingType.harbour: 10,
   BuildingType.airfield: 10,
+  // Their level has no effect: they cannot be upgraded.
+  BuildingType.library: 1,
+  BuildingType.university: 1,
+  BuildingType.market: 1,
+  BuildingType.dam: 1,
+  BuildingType.warehouse: 1,
 };
 
 /// Basis-Upgrade-Faktoren für alle Gebäude
