@@ -403,16 +403,35 @@ class GameState extends Equatable {
   static (Set<String>, Set<String>) _ownersOf(List<Unit> units) {
     _ownersAsked = true;
     if (identical(units, _ownersList)) return _ownersFound!;
-    final found = _unitOwners[units] ??= _unitOwnersOf(units);
+    // The last lists asked, in a ring (an expando's table grew with every
+    // list and was rebuilt often); a list not among them is worked out again
+    // (from the last one, mostly).
+    final lists = _ownersRing;
+    (Set<String>, Set<String>)? found;
+    for (var i = 0; i < lists.length; i++) {
+      if (identical(lists[i], units)) {
+        found = _ownersRingFound[i];
+        break;
+      }
+    }
+    if (found == null) {
+      found = _unitOwnersOf(units);
+      final slot = _ownersRingNext = (_ownersRingNext + 1) & 7;
+      lists[slot] = units;
+      _ownersRingFound[slot] = found;
+    }
     _ownersList = units;
     return _ownersFound = found;
   }
+
+  static final List<List<Unit>?> _ownersRing = List.filled(8, null);
+  static final List<(Set<String>, Set<String>)?> _ownersRingFound = List.filled(8, null);
+  static int _ownersRingNext = 0;
 
   /// The list [_ownersOf] answered last, with its answer.
   static List<Unit>? _ownersList;
   static (Set<String>, Set<String>)? _ownersFound;
 
-  static final Expando<(Set<String>, Set<String>)> _unitOwners = Expando();
 
   static (Set<String>, Set<String>) _unitOwnersOf(List<Unit> units) {
     final last = _lastUnitOwners;
