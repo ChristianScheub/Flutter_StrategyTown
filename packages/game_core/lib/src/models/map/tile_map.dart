@@ -37,7 +37,7 @@ class TileMap extends Equatable {
   final Map<int, Tile> _generatedByKey;
 
   TileMap._(this.seed, this._changes, this._generated,
-      [Map<int, Tile>? generatedByKey, this._overridesGiven, _TileGrid? grid])
+      [Map<int, Tile>? generatedByKey, this._overridesGiven, _TileGrid? grid, this._madeFrom])
       : _generatedByKey = generatedByKey ?? <int, Tile>{},
         _grid = grid ?? _TileGrid();
 
@@ -126,17 +126,19 @@ class TileMap extends Equatable {
           ? _overridesInt.withTile(_intKey(tile.position.x, tile.position.y), tile)
           : _overridesInt,
       _grid,
+      (this, tile.position.x, tile.position.y),
     );
     _grid.markOverridden(tile.position.x, tile.position.y);
-    _madeFrom[next] = (this, tile.position.x, tile.position.y);
     return next;
   }
 
   /// The map [map] was made from with [withTile], and the tile it changed
   /// (every other tile is the same), or null.
-  static (TileMap, int, int)? madeFrom(TileMap map) => _madeFrom[map];
+  static (TileMap, int, int)? madeFrom(TileMap map) => map._madeFrom;
 
-  static final Expando<(TileMap, int, int)> _madeFrom = Expando();
+  /// See [madeFrom] (a field instead of an expando, whose table grew with
+  /// every map and was rebuilt often).
+  final (TileMap, int, int)? _madeFrom;
 
   /// Tiles that differ from the generated terrain.
   Iterable<Tile> get changedTiles => _overrides.values;
