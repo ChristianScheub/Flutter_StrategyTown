@@ -796,7 +796,7 @@ void main() {
     expect(siegeTowers(AiDifficulty.mediumEnhanced), isEmpty);
   });
 
-  test('the improved Medium sends a crew of architects to the siege, the next logic a bigger one', () {
+  test('the improved Medium sends a crew of architects to the siege', () {
     final enemy = Building.create(BuildingType.defensiveTower, pos(28, 1), ownerID: foe).copyWith(level: 20);
     final architects = [unit(UnitType.architect, 23, 1), unit(UnitType.architect, 20, 0), unit(UnitType.architect, -1, -1)];
     final army = [
@@ -817,10 +817,6 @@ void main() {
     s = world(buildings: [enemy], units: [...architects, unit(UnitType.architect, 21, 2), ...army]);
     expect(without('siegeMore', () => crew(AiDifficulty.mediumEnhanced)), 2);
     expect(crew(AiDifficulty.mediumEnhanced), 3);
-    // With a fifth the biggest crew takes four.
-    s = world(buildings: [enemy], units: [...architects, unit(UnitType.architect, 21, 2), unit(UnitType.architect, 22, -1), ...army]);
-    expect(without('siegeMax', () => crew(AiDifficulty.mediumNext)), 3);
-    expect(crew(AiDifficulty.mediumNext), 4);
   });
 
   test('the improved Medium wants more than ten cities in a long game', () {

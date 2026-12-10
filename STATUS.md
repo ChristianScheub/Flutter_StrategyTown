@@ -625,3 +625,4 @@ PR 44 merged into main (3772f57d); origin/main merged into medium-quality (it br
 k31c, measured with the k31 binary (next = what became promotion 3, enhanced = before it):
 - Against the original medium (2p, 48 games): next wins 42 and is ahead in the other 6. The original medium holds 1.0 city on average at the end.
 - 4-player games with four different AIs (96 games): wins next 53, enhanced 48, medium 16, turtle 10, erratic 8, rusher 5, easy 5. Average cities at the end: next 14.0, enhanced 13.8, medium 2.9, turtle 2.8, erratic 2.0, rusher 1.6, easy 0.7. The two Mediums usually win together as allies, so the 4p table hardly separates them.
+k32 (siegeMax: four architects, twelve siege towers, against the new enhanced, 324 games incl. 4p): h2h 151:173 = 47%. far 8:16, erratic 9:27, 4p 43:53. Worse; siegeMax removed. Three architects is the right crew size.

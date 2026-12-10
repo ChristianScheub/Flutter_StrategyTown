@@ -131,9 +131,8 @@ class TrainingModule {
   int _architectsWanted(AiView v) =>
       (_siegeCrew ? _crewExtra : 0) + _architectsBase(v);
 
-  /// Two more for a siege crew, three for the bigger one, four for the
-  /// biggest (next logic).
-  int get _crewExtra => !AiExperiment.on('siegeMore') ? 2 : !(plan.next && AiExperiment.on('siegeMax')) ? 3 : 4;
+  /// Two more for a siege crew, three for the bigger one.
+  int get _crewExtra => AiExperiment.on('siegeMore') ? 3 : 2;
 
   /// One architect; a player that plays strategically (Medium) keeps one more
   /// for every three cities (at most three), to build towers beside the research.
