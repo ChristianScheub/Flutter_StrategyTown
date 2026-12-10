@@ -2,6 +2,7 @@
 import 'package:flutter/foundation.dart' show defaultTargetPlatform, TargetPlatform;
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show HapticFeedback;
 import 'package:game_core/game_core.dart';
 
 import '../render/resource_look.dart';
@@ -545,60 +546,85 @@ class _ActionPips extends StatelessWidget {
 
 /// A large square button: icon, name, cost; dimmed with the reason when it
 /// cannot be done.
-class _ActionTile extends StatelessWidget {
+class _ActionTile extends StatefulWidget {
   final PanelAction action;
   final bool big;
 
   const _ActionTile({required this.action, required this.big});
 
   @override
+  State<_ActionTile> createState() => _ActionTileState();
+}
+
+class _ActionTileState extends State<_ActionTile> {
+  bool _down = false;
+
+  void _press(bool down) {
+    if (_down != down && mounted) setState(() => _down = down);
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final a = action;
+    final a = widget.action;
+    final big = widget.big;
     final width = big ? 96.0 : 86.0;
     return Tooltip(
       message: a.blocked == null ? a.label : '${a.label}: ${a.blocked}',
-      child: Opacity(
-        opacity: a.enabled ? 1 : 0.5,
-        child: Material(
-          color: Colors.transparent,
-          child: InkWell(
-            key: ValueKey('action:${a.id}'),
-            onTap: a.enabled ? a.onPressed : null,
-            borderRadius: BorderRadius.circular(12),
-            child: Ink(
-              width: width,
-              decoration: BoxDecoration(
-                gradient: const LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [Color(0xFF34425A), Color(0xFF222C3B)],
-                ),
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: a.enabled ? HudStyle.gold.withValues(alpha: 0.7) : HudStyle.rim),
-              ),
-              padding: const EdgeInsets.fromLTRB(4, 6, 4, 5),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(a.emoji, style: TextStyle(fontSize: big ? 26 : 22)),
-                  Text(
-                    a.label,
-                    maxLines: 2,
-                    textAlign: TextAlign.center,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                        color: HudStyle.text, fontSize: big ? 12 : 11.5, fontWeight: FontWeight.w600, height: 1.1),
+      // Gives a little under the finger.
+      child: AnimatedScale(
+        scale: _down && a.enabled ? 0.95 : 1,
+        duration: const Duration(milliseconds: 90),
+        child: Opacity(
+          opacity: a.enabled ? 1 : 0.5,
+          child: Material(
+            color: Colors.transparent,
+            child: InkWell(
+              key: ValueKey('action:${a.id}'),
+              onTapDown: (_) => _press(true),
+              onTapUp: (_) => _press(false),
+              onTapCancel: () => _press(false),
+              onTap: a.enabled
+                  ? () {
+                      if (big) HapticFeedback.lightImpact();
+                      a.onPressed();
+                    }
+                  : null,
+              borderRadius: BorderRadius.circular(12),
+              child: Ink(
+                width: width,
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [Color(0xFF34425A), Color(0xFF222C3B)],
                   ),
-                  if (a.blocked != null && a.blocked != 'Not enough resources')
-                    Text(a.blocked!,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(color: HudStyle.bad, fontSize: 10))
-                  else if (a.paid)
-                    _Cost(cost: a.cost, short: a.blocked != null)
-                  else
-                    const SizedBox(height: 12),
-                ],
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: a.enabled ? HudStyle.gold.withValues(alpha: 0.7) : HudStyle.rim),
+                ),
+                padding: const EdgeInsets.fromLTRB(4, 6, 4, 5),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(a.emoji, style: TextStyle(fontSize: big ? 26 : 22)),
+                    Text(
+                      a.label,
+                      maxLines: 2,
+                      textAlign: TextAlign.center,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                          color: HudStyle.text, fontSize: big ? 12 : 11.5, fontWeight: FontWeight.w600, height: 1.1),
+                    ),
+                    if (a.blocked != null && a.blocked != 'Not enough resources')
+                      Text(a.blocked!,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(color: HudStyle.bad, fontSize: 10))
+                    else if (a.paid)
+                      _Cost(cost: a.cost, short: a.blocked != null)
+                    else
+                      const SizedBox(height: 12),
+                  ],
+                ),
               ),
             ),
           ),
