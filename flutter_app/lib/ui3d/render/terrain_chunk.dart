@@ -1,7 +1,7 @@
 import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
-import 'dart:ui' show Canvas, Offset, Paint, Rect;
+import 'dart:ui' show Canvas, Color, Offset, Paint, PaintingStyle, Path, Rect;
 
 import 'package:game_core/game_core.dart';
 
@@ -405,6 +405,7 @@ class _ChunkPainter {
         canvas.drawVertices(v, ui.BlendMode.dst, paint);
         v.dispose();
       }
+      _grid(onTop);
       for (final (x, y) in onTop) {
         _decorate(x, y);
       }
@@ -413,6 +414,30 @@ class _ChunkPainter {
   }
 
   // Ground ------------------------------------------------------------------
+
+  final Paint _gridPaint = Paint()
+    ..style = PaintingStyle.stroke
+    ..strokeWidth = 0.7
+    ..color = const Color(0x17000000);
+
+  /// A faint outline of each explored land tile (its north and west edges;
+  /// the others come with the neighbours): tiles are easy to tell apart and
+  /// to aim at, as on a board. One path for the whole diagonal.
+  void _grid(List<(int, int)> tiles) {
+    final path = Path();
+    var any = false;
+    Offset at(int cx, int cy) => IsoProjection.toBase(cx.toDouble(), cy.toDouble(), d.cornerHeight(cx, cy));
+    for (final (x, y) in tiles) {
+      if (d.isWater(x, y) || d.seen(x, y) < 1) continue;
+      final n = at(x, y), e = at(x + 1, y), w = at(x, y + 1);
+      path
+        ..moveTo(w.dx, w.dy)
+        ..lineTo(n.dx, n.dy)
+        ..lineTo(e.dx, e.dy);
+      any = true;
+    }
+    if (any) canvas.drawPath(path, _gridPaint);
+  }
 
   void _tile(int x, int y, List<double> pos, List<int> col) {
     final water = d.isWater(x, y);
