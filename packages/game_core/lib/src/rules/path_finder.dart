@@ -5,6 +5,7 @@ import 'dart:collection';
 
 import '../models/buildings/building.dart';
 import '../models/buildings/wall.dart';
+import '../models/game/diplomacy.dart';
 import '../models/game/game_state.dart';
 import '../models/map/position.dart';
 import '../models/map/tile.dart';
@@ -448,7 +449,7 @@ class _Context {
     // only: a move changes none of them, so they are taken over unchanged.
     if (previous != null &&
         previous.unit.ownerID == unit.ownerID &&
-        identical(previous.state.diplomacy, state.diplomacy) &&
+        _sameWars(previous.state.diplomacy, state.diplomacy) &&
         _sameBuildingPlaces(previous.state.buildings, state.buildings)) {
       _buildingsKept = true;
       hostileBuildings = previous.hostileBuildings;
@@ -502,12 +503,12 @@ class _Context {
     if (previous == null ||
         previous.unit.ownerID != unit.ownerID ||
         previous.unit.isAir != unit.isAir ||
-        !identical(previous.state.diplomacy, state.diplomacy) ||
-        !identical(previous.state.cargo, state.cargo)) {
+        !identical(previous.state.cargo, state.cargo) ||
+        !_sameWars(previous.state.diplomacy, state.diplomacy)) {
       return null;
     }
     final before = previous.state.units, now = state.units;
-    if (before.length != now.length) return null;
+    if (before.length != now.length) return _oneMoreOrLess(previous.hostileUnits, before, now, blocks);
     final hint = ListChanges.between(before, now);
     for (var k = 0, count = hint?.length ?? now.length; k < count; k++) {
       final i = hint == null ? k : hint[k];
@@ -518,6 +519,58 @@ class _Context {
       if (was && a.position != b.position) return null;
     }
     return previous.hostileUnits;
+  }
+
+  /// Whether every pair of players is at war under [a] exactly when it is
+  /// under [b] (all a context asks of the diplomacy).
+  static bool _sameWars(Diplomacy a, Diplomacy b) {
+    if (identical(a, b)) return true;
+    const war = DiplomaticStatus.war;
+    final aWar = a.defaultStatus == war;
+    if (aWar != (b.defaultStatus == war)) return false;
+    final ra = a.relations, rb = b.relations;
+    if (identical(ra, rb)) return true;
+    for (final e in ra.entries) {
+      if ((e.value.status == war) != ((rb[e.key]?.status ?? b.defaultStatus) == war)) return false;
+    }
+    for (final e in rb.entries) {
+      if (!ra.containsKey(e.key) && (e.value.status == war) != aWar) return false;
+    }
+    return true;
+  }
+
+  /// The tiles of the blocking units of [now] when it is [before] with one
+  /// unit added at the end or one taken out (every other entry the same
+  /// object), worked out from [blockers], the tiles of [before]; null when
+  /// [now] differs otherwise.
+  static Set<int>? _oneMoreOrLess(
+      Set<int> blockers, List<Unit> before, List<Unit> now, bool Function(Unit) blocks) {
+    if (now.length == before.length + 1) {
+      for (var i = 0; i < before.length; i++) {
+        if (!identical(before[i], now[i])) return null;
+      }
+      final added = now[before.length];
+      if (!blocks(added)) return blockers;
+      final k = PathFinder._key(added.position.x, added.position.y);
+      return blockers.contains(k) ? blockers : ({...blockers}..add(k));
+    }
+    if (now.length + 1 != before.length) return null;
+    var at = 0;
+    while (at < now.length && identical(before[at], now[at])) {
+      at++;
+    }
+    for (var i = at; i < now.length; i++) {
+      if (!identical(before[i + 1], now[i])) return null;
+    }
+    final gone = before[at];
+    if (!blocks(gone)) return blockers;
+    // Another blocker on its tile keeps the tile blocked.
+    final x = gone.position.x, y = gone.position.y;
+    for (var i = 0; i < now.length; i++) {
+      final p = now[i].position;
+      if (p.x == x && p.y == y && blocks(now[i])) return blockers;
+    }
+    return {...blockers}..remove(PathFinder._key(x, y));
   }
 
   _Enter enter(Position p) => enterAt(p.x, p.y);
