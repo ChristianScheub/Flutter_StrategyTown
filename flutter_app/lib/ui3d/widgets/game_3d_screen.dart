@@ -10,6 +10,7 @@ import '../../widgets/mini_map.dart';
 import '../../widgets/new_game_dialog.dart';
 import '../../widgets/unified_action_panel.dart';
 import '../hud/action_panel_3d.dart';
+import '../hud/diplomacy_3d.dart';
 import '../hud/game_hud_3d.dart';
 import '../hud/game_over_3d.dart';
 import '../hud/hud_style.dart';
@@ -180,6 +181,7 @@ class _Game3DScreenState extends ConsumerState<Game3DScreen> {
             onJumpToEnemyHQ: enemyCity ? controller.jumpToEnemyHeadquarters : null,
             onJumpToSettler: controller.jumpToFirstSettler,
             onResearch: () => TechTree3D.show(hudContext),
+            onDiplomacy: () => Diplomacy3D.show(hudContext),
             onSwitchPlayer: controller.switchToNextPlayer,
             onClearSelection: controller.clearSelection,
             onFocusUnit: (unit) {

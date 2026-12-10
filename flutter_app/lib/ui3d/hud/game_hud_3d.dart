@@ -55,6 +55,9 @@ class GameHud3D extends StatefulWidget {
   /// Moves the view to a tile (for the targets of the combat preview).
   final ValueChanged<Position>? onLookAt;
 
+  /// Opens diplomacy. Without it the top bar shows no diplomacy button.
+  final VoidCallback? onDiplomacy;
+
   const GameHud3D({
     super.key,
     required this.gameState,
@@ -71,6 +74,7 @@ class GameHud3D extends StatefulWidget {
     this.onJumpToEnemyHQ,
     this.onFocusUnit,
     this.onLookAt,
+    this.onDiplomacy,
   });
 
   /// How far the map keeps its own controls (mini map, zoom) away from the
@@ -166,6 +170,7 @@ class _GameHud3DState extends State<GameHud3D> {
         const SingleActivator(LogicalKeyboardKey.keyR): widget.onResearch,
         const SingleActivator(LogicalKeyboardKey.keyC): widget.onJumpToFirstCity,
         const SingleActivator(LogicalKeyboardKey.keyN): _focusNextUnit,
+        if (widget.onDiplomacy != null) const SingleActivator(LogicalKeyboardKey.keyD): widget.onDiplomacy!,
       },
       child: Focus(
         autofocus: true,
@@ -253,6 +258,10 @@ class _GameHud3DState extends State<GameHud3D> {
           ),
           _researchChip(compact),
           const SizedBox(width: 6),
+          if (widget.onDiplomacy != null) ...[
+            _diplomacyChip(),
+            const SizedBox(width: 6),
+          ],
           if (!compact) ...[
             _chip(
               tooltip: 'Round ${_state.turn}',
@@ -291,6 +300,20 @@ class _GameHud3DState extends State<GameHud3D> {
               constraints: const BoxConstraints(maxWidth: 180),
               child: Text(label, overflow: TextOverflow.ellipsis, style: const TextStyle(color: HudStyle.text)),
             ),
+    );
+  }
+
+  Widget _diplomacyChip() {
+    final me = _state.currentPlayerId;
+    final offers = _state.diplomacy.proposals.where((p) => p.to == me).length;
+    return _chip(
+      tooltip: offers > 0 ? 'Diplomacy (D) · $offers new offers' : 'Diplomacy (D)',
+      onTap: widget.onDiplomacy,
+      leading: Icons.handshake,
+      highlight: offers > 0,
+      child: offers > 0
+          ? Text('$offers', style: const TextStyle(color: HudStyle.gold, fontWeight: FontWeight.w800))
+          : const SizedBox.shrink(),
     );
   }
 

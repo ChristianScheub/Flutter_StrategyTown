@@ -7,6 +7,7 @@ import '../widgets/new_game_dialog.dart';
 import '../widgets/unified_action_panel.dart';
 import '../widgets/game_map.dart';
 import '../ui3d/hud/action_panel_3d.dart';
+import '../ui3d/hud/diplomacy_3d.dart';
 import '../ui3d/hud/game_hud_3d.dart';
 import '../ui3d/hud/game_over_3d.dart';
 import '../ui3d/hud/hud_style.dart';
@@ -166,6 +167,16 @@ class _GameScreenState extends ConsumerState<GameScreen> {
           ),
         ));
     }
+  }
+
+  // The diplomacy screen
+  void _showDiplomacy() {
+    if (_map3d) {
+      Diplomacy3D.show(context);
+      return;
+    }
+    Navigator.of(context).push(MaterialPageRoute(
+        fullscreenDialog: true, builder: (_) => const DiplomacyScreen()));
   }
 
   // The research tree screen
@@ -398,6 +409,7 @@ class _GameScreenState extends ConsumerState<GameScreen> {
             onJumpToEnemyHQ: enemyCity ? controller.jumpToEnemyHeadquarters : null,
             onJumpToSettler: controller.jumpToFirstSettler,
             onResearch: _showResearchDialog,
+            onDiplomacy: _showDiplomacy,
             onSwitchPlayer: _switchToNextPlayer,
             onClearSelection: controller.clearSelection,
             onFocusUnit: (unit) {
@@ -492,8 +504,7 @@ class _GameScreenState extends ConsumerState<GameScreen> {
             SettingsService.saveMap3d(_map3d);
             break;
           case 'diplomacy':
-            Navigator.of(context).push(MaterialPageRoute(
-                fullscreenDialog: true, builder: (_) => const DiplomacyScreen()));
+            _showDiplomacy();
             break;
         }
       },
