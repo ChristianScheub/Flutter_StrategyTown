@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_city_frontend/ui3d/hud/action_panel_3d.dart';
 import 'package:flutter_city_frontend/ui3d/hud/hud_style.dart';
+import 'package:flutter_city_frontend/ui3d/render/scene_painter.dart' show PlacementGhost;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_core/game_core.dart';
 
@@ -17,7 +18,7 @@ void main() {
         currentPlayerId: 'player',
       );
   final calls = <String>[];
-  ActionPanel3D panel(GameState s, Selection sel) => ActionPanel3D(
+  ActionPanel3D panel(GameState s, Selection sel, {ValueNotifier<PlacementGhost?>? preview}) => ActionPanel3D(
         gameState: s,
         selection: ResolvedSelection(sel, s),
         details: const Text('CLASSIC'),
@@ -29,6 +30,7 @@ void main() {
         onRepairWall: () => calls.add('repair'),
         onLayMine: () => calls.add('mine'),
         onClose: () => calls.add('close'),
+        preview: preview,
       );
   setUp(calls.clear);
 
@@ -50,6 +52,34 @@ void main() {
         ActionPanel3D.actionsFor(s, ResolvedSelection(Selection(unitId: settler.id), s), panel(s, Selection.none));
     final city = actions.firstWhere((a) => a.id == 'city');
     expect(city.enabled, BuildRules.foundCity(s, 'player', settler.id).ok);
+  });
+
+  testWidgets('holding a build button shows the building on the map', (tester) async {
+    final settler = UnitFactory.createUnit(UnitType.settler, const Position(x: 1, y: 1), ownerID: 'player');
+    final s = stateWith([settler], map: grass());
+    final preview = ValueNotifier<PlacementGhost?>(null);
+    addTearDown(preview.dispose);
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(MaterialApp(
+      theme: HudStyle.theme(ThemeData()),
+      home: Scaffold(
+          body: Align(
+              alignment: Alignment.bottomCenter, child: panel(s, Selection(unitId: settler.id), preview: preview))),
+    ));
+    final city = find.byKey(const ValueKey('action:city'));
+    final gesture = await tester.startGesture(tester.getCenter(city));
+    // In a scrolling row a press counts once it is not the start of a swipe.
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(
+        preview.value,
+        PlacementGhost(BuildingType.cityCenter, settler.position,
+            ok: BuildRules.foundCity(s, 'player', settler.id).ok));
+    await gesture.up();
+    await tester.pump();
+    expect(preview.value, isNull, reason: 'gone once the finger is lifted');
+    expect(calls, contains('city'));
   });
 
   test('a farmer on food can harvest and the gain is shown', () {

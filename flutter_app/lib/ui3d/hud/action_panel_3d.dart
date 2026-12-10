@@ -6,6 +6,7 @@ import 'package:flutter/services.dart' show HapticFeedback;
 import 'package:game_core/game_core.dart';
 
 import '../render/resource_look.dart';
+import '../render/scene_painter.dart' show PlacementGhost;
 import 'hud_style.dart';
 import 'model_icon.dart';
 
@@ -29,7 +30,11 @@ class PanelAction {
   /// the emoji is used when there is none.
   final Widget? art;
 
+  /// The building it puts on the unit's tile (shown on the map before).
+  final BuildingType? builds;
+
   const PanelAction({
+    this.builds,
     required this.id,
     required this.emoji,
     required this.label,
@@ -65,6 +70,10 @@ class ActionPanel3D extends StatefulWidget {
   final VoidCallback onLayMine;
   final VoidCallback onClose;
 
+  /// Set while a build button is pressed or hovered: the building, see-
+  /// through on the map where it would stand.
+  final ValueNotifier<PlacementGhost?>? preview;
+
   const ActionPanel3D({
     super.key,
     required this.gameState,
@@ -78,6 +87,7 @@ class ActionPanel3D extends StatefulWidget {
     required this.onRepairWall,
     required this.onLayMine,
     required this.onClose,
+    this.preview,
   });
 
   /// Whether the screen is driven by fingers (phones and tablets), where
@@ -165,6 +175,7 @@ class ActionPanel3D extends StatefulWidget {
           id: 'city',
           emoji: '🏛️',
           art: const ModelIcon.building(BuildingType.cityCenter, size: 34),
+          builds: BuildingType.cityCenter,
           label: 'Found city',
           blocked: why(r.error),
           onPressed: cb.onFoundCity));
@@ -196,6 +207,7 @@ class ActionPanel3D extends StatefulWidget {
         id: 'build:${type.name}',
         emoji: spec.emoji,
         art: ModelIcon.building(type, size: 34),
+        builds: type,
         label: spec.name,
         cost: ResearchRules.buildCost(state, me, type),
         paid: true,
@@ -316,7 +328,8 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
                   scrollDirection: Axis.horizontal,
                   itemCount: actions.length,
                   separatorBuilder: (_, __) => const SizedBox(width: 8),
-                  itemBuilder: (context, i) => _ActionTile(action: actions[i], big: big),
+                  itemBuilder: (context, i) =>
+                      _ActionTile(action: actions[i], big: big, preview: _ghostFor(actions[i])),
                   padding: const EdgeInsets.only(right: 24),
                 ),
               ),
@@ -447,6 +460,22 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
         ),
       ]),
     );
+  }
+
+  /// Shows [a]'s building on the selected unit's tile, or nothing.
+  void Function(bool on)? _ghostFor(PanelAction a) {
+    final notifier = widget.preview;
+    final type = a.builds;
+    final at = _sel.selectedUnit?.position;
+    if (notifier == null || type == null || at == null) return null;
+    return (on) {
+      final ghost = PlacementGhost(type, at, ok: a.enabled);
+      if (on) {
+        notifier.value = ghost;
+      } else if (notifier.value == ghost) {
+        notifier.value = null;
+      }
+    };
   }
 
   Widget _header(Unit? unit, Building? building, bool big) {
@@ -596,7 +625,10 @@ class _ActionTile extends StatefulWidget {
   final PanelAction action;
   final bool big;
 
-  const _ActionTile({required this.action, required this.big});
+  /// Shows or hides the building on the map (null: nothing to show).
+  final void Function(bool on)? preview;
+
+  const _ActionTile({required this.action, required this.big, this.preview});
 
   @override
   State<_ActionTile> createState() => _ActionTileState();
@@ -605,8 +637,23 @@ class _ActionTile extends StatefulWidget {
 class _ActionTileState extends State<_ActionTile> {
   bool _down = false;
 
+  bool _showing = false;
+
   void _press(bool down) {
     if (_down != down && mounted) setState(() => _down = down);
+    _show(down);
+  }
+
+  void _show(bool on) {
+    if (_showing == on) return;
+    _showing = on;
+    widget.preview?.call(on);
+  }
+
+  @override
+  void dispose() {
+    _show(false);
+    super.dispose();
   }
 
   @override
@@ -614,65 +661,69 @@ class _ActionTileState extends State<_ActionTile> {
     final a = widget.action;
     final big = widget.big;
     final width = big ? 96.0 : 86.0;
-    return Tooltip(
-      message: a.blocked == null ? a.label : '${a.label}: ${a.blocked}',
-      // Gives a little under the finger.
-      child: AnimatedScale(
-        scale: _down && a.enabled ? 0.95 : 1,
-        duration: const Duration(milliseconds: 90),
-        child: Opacity(
-          opacity: a.enabled ? 1 : 0.5,
-          child: Material(
-            color: Colors.transparent,
-            child: InkWell(
-              key: ValueKey('action:${a.id}'),
-              onTapDown: (_) => _press(true),
-              onTapUp: (_) => _press(false),
-              onTapCancel: () => _press(false),
-              onTap: a.enabled
-                  ? () {
-                      if (big) HapticFeedback.lightImpact();
-                      a.onPressed();
-                    }
-                  : null,
-              borderRadius: BorderRadius.circular(12),
-              child: Ink(
-                width: width,
-                decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [Color(0xFF34425A), Color(0xFF222C3B)],
+    return MouseRegion(
+      onEnter: (_) => _show(true),
+      onExit: (_) => _show(false),
+      child: Tooltip(
+        message: a.blocked == null ? a.label : '${a.label}: ${a.blocked}',
+        // Gives a little under the finger.
+        child: AnimatedScale(
+          scale: _down && a.enabled ? 0.95 : 1,
+          duration: const Duration(milliseconds: 90),
+          child: Opacity(
+            opacity: a.enabled ? 1 : 0.5,
+            child: Material(
+              color: Colors.transparent,
+              child: InkWell(
+                key: ValueKey('action:${a.id}'),
+                onTapDown: (_) => _press(true),
+                onTapUp: (_) => _press(false),
+                onTapCancel: () => _press(false),
+                onTap: a.enabled
+                    ? () {
+                        if (big) HapticFeedback.lightImpact();
+                        a.onPressed();
+                      }
+                    : null,
+                borderRadius: BorderRadius.circular(12),
+                child: Ink(
+                  width: width,
+                  decoration: BoxDecoration(
+                    gradient: const LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [Color(0xFF34425A), Color(0xFF222C3B)],
+                    ),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: a.enabled ? HudStyle.gold.withValues(alpha: 0.7) : HudStyle.rim),
                   ),
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: a.enabled ? HudStyle.gold.withValues(alpha: 0.7) : HudStyle.rim),
-                ),
-                padding: const EdgeInsets.fromLTRB(4, 6, 4, 5),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    SizedBox(
-                      height: big ? 34 : 30,
-                      child: Center(child: a.art ?? Text(a.emoji, style: TextStyle(fontSize: big ? 26 : 22))),
-                    ),
-                    Text(
-                      a.label,
-                      maxLines: 2,
-                      textAlign: TextAlign.center,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                          color: HudStyle.text, fontSize: big ? 12 : 11.5, fontWeight: FontWeight.w600, height: 1.1),
-                    ),
-                    if (a.blocked != null && a.blocked != 'Not enough resources')
-                      Text(a.blocked!,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(color: HudStyle.bad, fontSize: 10))
-                    else if (a.paid)
-                      _Cost(cost: a.cost, short: a.blocked != null)
-                    else
-                      const SizedBox(height: 12),
-                  ],
+                  padding: const EdgeInsets.fromLTRB(4, 6, 4, 5),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      SizedBox(
+                        height: big ? 34 : 30,
+                        child: Center(child: a.art ?? Text(a.emoji, style: TextStyle(fontSize: big ? 26 : 22))),
+                      ),
+                      Text(
+                        a.label,
+                        maxLines: 2,
+                        textAlign: TextAlign.center,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                            color: HudStyle.text, fontSize: big ? 12 : 11.5, fontWeight: FontWeight.w600, height: 1.1),
+                      ),
+                      if (a.blocked != null && a.blocked != 'Not enough resources')
+                        Text(a.blocked!,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(color: HudStyle.bad, fontSize: 10))
+                      else if (a.paid)
+                        _Cost(cost: a.cost, short: a.blocked != null)
+                      else
+                        const SizedBox(height: 12),
+                    ],
+                  ),
                 ),
               ),
             ),

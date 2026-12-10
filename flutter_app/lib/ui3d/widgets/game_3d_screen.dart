@@ -15,6 +15,7 @@ import '../hud/game_hud_3d.dart';
 import '../hud/game_over_3d.dart';
 import '../hud/hud_style.dart';
 import '../hud/tech_tree_3d.dart';
+import '../render/scene_painter.dart' show PlacementGhost;
 import 'game_map_3d.dart';
 
 /// A lean game screen around the 3D map, started by `main_3d.dart` to try
@@ -30,10 +31,19 @@ class Game3DScreen extends ConsumerStatefulWidget {
 
 class _Game3DScreenState extends ConsumerState<Game3DScreen> {
   final GameMapController _mapController = GameMapController();
+
+  /// The building a pressed or hovered build button would put down.
+  final ValueNotifier<PlacementGhost?> _ghost = ValueNotifier(null);
   final ExploredArea _explored = ExploredArea();
 
   /// Below the dark theme, for dialogs.
   BuildContext? _hudContext;
+
+  @override
+  void dispose() {
+    _ghost.dispose();
+    super.dispose();
+  }
 
   @override
   void initState() {
@@ -119,6 +129,7 @@ class _Game3DScreenState extends ConsumerState<Game3DScreen> {
               enemyBuildings: gameState.buildings.where((b) => b.ownerID != me).toList(),
               controlsInsets: GameHud3D.mapInsets,
               showPosition: false,
+              ghost: _ghost,
             ),
             menu: PopupMenuButton<String>(
               icon: const Icon(Icons.menu),
@@ -169,6 +180,7 @@ class _Game3DScreenState extends ConsumerState<Game3DScreen> {
               onRepairWall: () => controller.repairWall(),
               onLayMine: () => controller.layMine(),
               onClose: controller.clearSelection,
+              preview: _ghost,
             ),
             onEndTurn: () {
               if (gameState.isGameOver) {

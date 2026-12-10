@@ -1,6 +1,6 @@
 import 'dart:math' as math;
 
-import 'package:flutter/foundation.dart' show defaultTargetPlatform;
+import 'package:flutter/foundation.dart' show ValueListenable, defaultTargetPlatform;
 import 'package:flutter/gestures.dart';
 // The app still builds on Flutter releases before material_ui.
 // ignore: deprecated_member_use
@@ -72,6 +72,10 @@ class GameMap3D extends StatefulWidget {
   /// Shows the tile in the middle of the view (bottom left).
   final bool showPosition;
 
+  /// A building shown see-through before it is built (set by the action
+  /// panel while a build button is pressed or hovered).
+  final ValueListenable<PlacementGhost?>? ghost;
+
   const GameMap3D({
     super.key,
     this.controller,
@@ -95,6 +99,7 @@ class GameMap3D extends StatefulWidget {
     this.start,
     this.controlsInsets = EdgeInsets.zero,
     this.showPosition = true,
+    this.ghost,
   });
 
   /// The 3D map with everything [map] was given; [map] itself is the
@@ -104,7 +109,8 @@ class GameMap3D extends StatefulWidget {
           void Function(Object error)? onFallback,
           FlatMapView? start,
           EdgeInsets controlsInsets = EdgeInsets.zero,
-          bool showPosition = true}) =>
+          bool showPosition = true,
+          ValueListenable<PlacementGhost?>? ghost}) =>
       GameMap3D(
         key: key,
         controller: map.controller,
@@ -128,6 +134,7 @@ class GameMap3D extends StatefulWidget {
         start: start,
         controlsInsets: controlsInsets,
         showPosition: showPosition,
+        ghost: ghost,
       );
 
   @override
@@ -646,6 +653,7 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
                       motion: _motion,
                       motionTime: () => _now,
                       repaint: _motionFrame,
+                      ghost: widget.ghost,
                     ),
                   ),
                 ),

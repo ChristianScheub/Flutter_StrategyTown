@@ -14,6 +14,7 @@ import '../ui3d/hud/game_over_3d.dart';
 import '../ui3d/hud/hud_style.dart';
 import '../ui3d/hud/save_load_3d.dart';
 import '../ui3d/hud/tech_tree_3d.dart';
+import '../ui3d/render/scene_painter.dart' show PlacementGhost;
 import '../ui3d/widgets/flat_map_view.dart';
 import '../ui3d/widgets/game_map_3d.dart';
 import '../widgets/resource_panel.dart';
@@ -39,6 +40,9 @@ class _GameScreenState extends ConsumerState<GameScreen> {
   /// What the player has seen (for the mini map).
   final ExploredArea _explored = ExploredArea();
 
+  /// 3D: the building a pressed or hovered build button would put down.
+  final ValueNotifier<PlacementGhost?> _ghost = ValueNotifier(null);
+
   /// The recording of the game being played (new and loaded games start one).
   GameRecorder? _recorder;
 
@@ -62,6 +66,7 @@ class _GameScreenState extends ConsumerState<GameScreen> {
   Widget _withMapMode(GameMap map) => !_map3d
       ? map
       : GameMap3D.fromGameMap(map,
+          ghost: _ghost,
           start: _map3dStart,
           controlsInsets: GameHud3D.mapInsets,
           showPosition: false,
@@ -140,6 +145,7 @@ class _GameScreenState extends ConsumerState<GameScreen> {
   void dispose() {
     // Clean up the provider
     ref.read(gameMapControllerProvider.notifier).state = null;
+    _ghost.dispose();
     super.dispose();
   }
 
@@ -423,6 +429,7 @@ class _GameScreenState extends ConsumerState<GameScreen> {
               onRepairWall: () => controller.repairWall(),
               onLayMine: () => controller.layMine(),
               onClose: controller.clearSelection,
+              preview: _ghost,
             ),
             onEndTurn: () => _endTurn(gameState),
             onJumpToFirstCity: controller.jumpToFirstCity,
