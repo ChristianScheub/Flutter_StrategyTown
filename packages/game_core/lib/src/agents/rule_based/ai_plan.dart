@@ -36,7 +36,7 @@ enum AiPhase {
 /// Targets, posture and the current phase, derived from the game state, the
 /// threat model and the AI's profile.
 class AiPlan {
-  /// Cities the next logic wants at most ('expandMax').
+  /// Cities the improved logic wants at most ('expandMax').
   static const expandMaxCities = 30;
 
   final AiPhase phase;
@@ -153,9 +153,9 @@ class AiPlan {
     // Improved logic: free land is worth settling past ten cities (each one
     // raises the army the AI keeps and what it produces).
     final moreCities = profile.advanced && AiExperiment.on('expandMore');
-    // Next logic ('expandMax'): while free land is left, a long game is decided
+    // Improved logic ('expandMax'): while free land is left, a long game is decided
     // by land; the cap of sixteen cities left it to the rival.
-    final maxCities = profile.next && AiExperiment.on('expandMax');
+    final maxCities = profile.advanced && AiExperiment.on('expandMax');
     final citiesTarget = ((2 + turn ~/ (moreCities ? 16 : 20)) * k.citiesFactor)
         .round()
         .clamp(2, maxCities ? expandMaxCities : moreCities ? 16 : 10);

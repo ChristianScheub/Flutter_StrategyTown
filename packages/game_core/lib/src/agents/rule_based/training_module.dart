@@ -131,10 +131,10 @@ class TrainingModule {
   int _architectsWanted(AiView v) =>
       (_siegeCrew ? _crewExtra : 0) + _architectsBase(v);
 
-  /// Settlers on the way at once: one, and with the next logic ('expandMax')
+  /// Settlers on the way at once: one, and with the improved logic ('expandMax')
   /// two once the stores are full (the land goes to whoever gets there first).
   int _settlersAtOnce(AiView v) =>
-      plan.next && AiExperiment.on('expandMax') && v.amount(ResourceType.food) >= 1000000 ? 2 : 1;
+      plan.advanced && AiExperiment.on('expandMax') && v.amount(ResourceType.food) >= 1000000 ? 2 : 1;
 
   /// Two more for a siege crew, three for the bigger one.
   int get _crewExtra => AiExperiment.on('siegeMore') ? 3 : 2;
