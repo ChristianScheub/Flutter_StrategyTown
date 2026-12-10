@@ -284,11 +284,20 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
             SizedBox(height: big ? 10 : 8),
             SizedBox(
               height: big ? 100 : 88,
-              child: ListView.separated(
-                scrollDirection: Axis.horizontal,
-                itemCount: actions.length,
-                separatorBuilder: (_, __) => const SizedBox(width: 8),
-                itemBuilder: (context, i) => _ActionTile(action: actions[i], big: big),
+              // The row fades out at the right edge when there is more to swipe to.
+              child: ShaderMask(
+                shaderCallback: (r) => const LinearGradient(
+                  colors: [Color(0xFFFFFFFF), Color(0xFFFFFFFF), Color(0x00FFFFFF)],
+                  stops: [0, 0.93, 1],
+                ).createShader(r),
+                blendMode: BlendMode.dstIn,
+                child: ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  itemCount: actions.length,
+                  separatorBuilder: (_, __) => const SizedBox(width: 8),
+                  itemBuilder: (context, i) => _ActionTile(action: actions[i], big: big),
+                  padding: const EdgeInsets.only(right: 24),
+                ),
               ),
             ),
           ],
@@ -611,10 +620,10 @@ class _Cost extends StatelessWidget {
       for (final e in cost.entries)
         if (e.value > 0) '${e.value}${Resource.resourceIcons[e.key] ?? ''}'
     ];
-    if (parts.isEmpty) return const Text('free', style: TextStyle(color: HudStyle.good, fontSize: 10.5));
+    if (parts.isEmpty) return const Text('free', style: TextStyle(color: HudStyle.good, fontSize: 12));
     return Text(parts.join(' '),
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
-        style: TextStyle(color: short ? HudStyle.bad : HudStyle.muted, fontSize: 10.5));
+        style: TextStyle(color: short ? const Color(0xFFF08A80) : const Color(0xFFC9D0DC), fontSize: 12));
   }
 }
