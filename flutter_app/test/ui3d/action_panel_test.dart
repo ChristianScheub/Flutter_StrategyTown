@@ -144,4 +144,15 @@ void main() {
     await tester.tap(find.byTooltip('Close (Esc)'));
     expect(calls.last, 'close');
   });
+
+  testWidgets('a forest without wood says so', (tester) async {
+    final map = grass().withTile(const Tile(position: Position(x: 2, y: 2), type: TileType.forest));
+    final s = stateWith(const [], map: map);
+    await tester.pumpWidget(MaterialApp(
+      theme: HudStyle.theme(ThemeData()),
+      home: Scaffold(body: panel(s, const Selection(tile: Position(x: 2, y: 2)))),
+    ));
+    expect(find.text('Forest without wood'), findsOneWidget);
+    expect(find.textContaining('No wood to harvest'), findsOneWidget);
+  });
 }

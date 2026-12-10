@@ -322,11 +322,10 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
     }
     final key = (x + 0x8000) * 0x10000 + (y + 0x8000);
     if (type == null || t.resourceAmount <= 0) {
-      // A forest without wood is cut only if wood was seen there; many
-      // forests never had any and are drawn as full woods (drawing only).
-      if (t.type == TileType.forest && !_found.containsKey(key)) {
-        return t.copyWith(
-            resourceType: ResourceType.wood, resourceAmount: ResourceLook.fullAmount(ResourceType.wood, t.type));
+      // A forest whose wood was seen and is now gone is drawn as cut forest
+      // (wood with nothing left); a forest that never had wood stays wild.
+      if (t.type == TileType.forest && _found.containsKey(key)) {
+        return t.copyWith(resourceType: ResourceType.wood, resourceAmount: 0);
       }
       return t;
     }

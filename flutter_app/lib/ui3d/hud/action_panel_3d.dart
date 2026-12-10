@@ -356,11 +356,15 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
         ? who.isEmpty
             ? 'Nobody can harvest this yet.'
             : 'Bring a ${who.map((u) => UnitFactory.createUnit(u, tile.position, ownerID: '').spec.name).join(' or ')} to harvest it.'
-        : tile.canBuildOn
-            ? 'Free land to build on.'
-            : tile.type == TileType.water
-                ? 'Boats sail here.'
-                : 'Nothing to harvest here.';
+        : tile.type == TileType.forest
+            ? tile.canBuildOn
+                ? 'No wood to harvest here, but you can build.'
+                : 'No wood to harvest here.'
+            : tile.canBuildOn
+                ? 'Free land to build on.'
+                : tile.type == TileType.water
+                    ? 'Boats sail here.'
+                    : 'Nothing to harvest here.';
     return Container(
       key: const ValueKey('tileCard'),
       decoration: HudStyle.box(color: HudStyle.panelSolid),
@@ -385,7 +389,9 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
             Text(
               type != null && amount > 0
                   ? '${ActionPanel3D.tileNames[tile.type]} · ${ResourceLook.name(type)}'
-                  : ActionPanel3D.tileNames[tile.type]!,
+                  : tile.type == TileType.forest
+                      ? 'Forest without wood'
+                      : ActionPanel3D.tileNames[tile.type]!,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(color: HudStyle.text, fontWeight: FontWeight.w700, fontSize: big ? 17 : 15.5),

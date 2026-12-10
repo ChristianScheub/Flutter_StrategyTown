@@ -228,7 +228,7 @@ void main() {
     expect(cam.zoom, closeTo(0.5 * IsoCamera.fromFlatZoom, 1e-6));
   });
 
-  testWidgets('a forest looks cut only where wood was seen and harvested', (tester) async {
+  testWidgets('wild forest, wood to harvest and cut forest look different', (tester) async {
     const wild = Position(x: 2, y: 2), wood = Position(x: 3, y: 2);
     var m = TileMap(seed: 7).withTile(const Tile(position: wild, type: TileType.forest)).withTile(
         const Tile(position: wood, type: TileType.forest, resourceType: ResourceType.wood, resourceAmount: 30));
@@ -244,13 +244,15 @@ void main() {
     await tester.pumpWidget(at(m));
     await tester.pump();
     final state = tester.state<GameMap3DState>(find.byType(GameMap3D));
-    expect(state.debugLookAt(wild.x, wild.y).resourceType, ResourceType.wood, reason: 'a wild forest is full');
+    expect(state.debugLookAt(wild.x, wild.y).resourceType, isNull, reason: 'a wild forest has no wood to show');
+    expect(state.debugLookAt(wood.x, wood.y).resourceType, ResourceType.wood);
     expect(state.debugLookAt(wood.x, wood.y).resourceAmount, greaterThan(0));
     // All the wood is taken: the rules leave no resource on the tile.
     m = m.withTile(const Tile(position: wood, type: TileType.forest));
     await tester.pumpWidget(at(m));
     await tester.pump();
-    expect(state.debugLookAt(wood.x, wood.y).resourceType, isNull, reason: 'a cut forest stays cut');
-    expect(state.debugLookAt(wild.x, wild.y).resourceType, ResourceType.wood);
+    final cut = state.debugLookAt(wood.x, wood.y);
+    expect((cut.resourceType, cut.resourceAmount), (ResourceType.wood, 0), reason: 'a cut forest: wood with none left');
+    expect(state.debugLookAt(wild.x, wild.y).resourceType, isNull);
   });
 }
