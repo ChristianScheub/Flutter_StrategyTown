@@ -11,6 +11,8 @@ while the tile gives its resource, walks to the nearest tile with the resource
 when the tile is empty, and goes on until the player cancels or a stop
 condition applies. It saves clicks; it does not change what a unit can do.
 
+Branch `auto-harvest`, pull request #58 (against `main`).
+
 ## Where it lives
 
 Everything is in `flutter_app/`. Nothing under `packages/`, `backend_service/`,
