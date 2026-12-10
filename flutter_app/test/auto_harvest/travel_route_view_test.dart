@@ -4,6 +4,7 @@ import 'package:flutter_city_frontend/services/auto_harvest/auto_harvest_runner.
 import 'package:flutter_city_frontend/services/auto_harvest/auto_travel_service.dart';
 import 'package:flutter_city_frontend/ui3d/widgets/game_map_3d.dart';
 import 'package:flutter_city_frontend/widgets/game_map.dart';
+import 'package:flutter_city_frontend/widgets/travel_route_layer.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_core/game_core.dart';
 
@@ -140,6 +141,14 @@ void main() {
       expect(errors, isEmpty);
       expect(tester.takeException(), isNull);
       expect(find.byType(GameMap3D), findsOneWidget);
+    });
+
+    test('zoomed far out only every n-th turn is numbered', () {
+      final long = TravelRoute('k', const Position(x: 0, y: 0), List.filled(100, const Position(x: 0, y: 0)),
+          [for (var e = 1; e < 100; e += 2) e]..add(99));
+      expect(TravelRouteLayer.markerEvery(long, 60, 25), 1);
+      expect(TravelRouteLayer.markerEvery(long, 6, 14), 2);
+      expect(TravelRouteLayer.markerEvery(long, 1, 14), 10);
     });
 
     test('the 3D map takes the route and the flags over from the 2D map', () {

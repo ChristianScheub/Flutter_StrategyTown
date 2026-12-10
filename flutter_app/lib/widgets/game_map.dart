@@ -235,6 +235,7 @@ class _GameMapState extends State<GameMap> {
             map: widget.map,
             center: _mapPosition,
             tileSize: size,
+            screen: screenSize,
             selected: widget.selectedTilePosition,
             moves: widget.validMovePositions,
           ),
@@ -787,10 +788,16 @@ class _TerrainPainter extends CustomPainter {
   final Position? selected;
   final List<Position> moves;
 
+  /// The screen size: tile [center] is drawn in its middle, where the units,
+  /// the tiles of the closer zoom and taps place it too (not in the middle
+  /// of the map area, which is smaller).
+  final Size screen;
+
   _TerrainPainter({
     required this.map,
     required this.center,
     required this.tileSize,
+    required this.screen,
     required this.selected,
     required this.moves,
   });
@@ -805,15 +812,15 @@ class _TerrainPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint();
-    final columns = (size.width / tileSize).ceil() + 2;
-    final rows = (size.height / tileSize).ceil() + 2;
+    final columns = (screen.width / tileSize).ceil() + 2;
+    final rows = (screen.height / tileSize).ceil() + 2;
     for (var dy = -rows ~/ 2; dy <= rows ~/ 2; dy++) {
       for (var dx = -columns ~/ 2; dx <= columns ~/ 2; dx++) {
         final p = Position(x: center.x + dx, y: center.y + dy);
         paint.color = _colors[map.getTile(p).type] ?? Colors.black;
         final rect = Rect.fromLTWH(
-          size.width / 2 + dx * tileSize - tileSize / 2,
-          size.height / 2 + dy * tileSize - tileSize / 2,
+          screen.width / 2 + dx * tileSize - tileSize / 2,
+          screen.height / 2 + dy * tileSize - tileSize / 2,
           tileSize + 0.5,
           tileSize + 0.5,
         );
@@ -834,8 +841,8 @@ class _TerrainPainter extends CustomPainter {
   }
 
   Rect _rectOf(Position p, Size size) => Rect.fromLTWH(
-        size.width / 2 + (p.x - center.x) * tileSize - tileSize / 2,
-        size.height / 2 + (p.y - center.y) * tileSize - tileSize / 2,
+        screen.width / 2 + (p.x - center.x) * tileSize - tileSize / 2,
+        screen.height / 2 + (p.y - center.y) * tileSize - tileSize / 2,
         tileSize,
         tileSize,
       );

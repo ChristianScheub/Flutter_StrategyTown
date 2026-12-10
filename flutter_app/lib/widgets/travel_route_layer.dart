@@ -22,6 +22,7 @@ class TravelRouteLayer {
     final area = visible.inflate(size);
     final points = [at(from), for (final p in route.tiles) at(p)];
     final marker = (size * 0.42).clamp(14.0, 30.0);
+    final every = markerEvery(route, size, marker);
     return [
       Positioned.fill(
         key: ValueKey('travel-route-${route.unitId}'),
@@ -30,9 +31,23 @@ class TravelRouteLayer {
         ),
       ),
       for (var i = 0; i < route.turnEnds.length; i++)
-        if (area.contains(at(route.tiles[route.turnEnds[i]])))
+        if ((i + 1) % every == 0 || i == route.turnEnds.length - 1)
+          if (area.contains(at(route.tiles[route.turnEnds[i]])))
           _marker(i + 1, at(route.tiles[route.turnEnds[i]]), marker, last: i == route.turnEnds.length - 1, size: size),
     ];
+  }
+
+  /// Zoomed far out the stops of successive turns lie closer than a marker
+  /// is wide: then only every n-th turn is numbered (and the last).
+  static int markerEvery(TravelRoute route, double tile, double marker) {
+    final ends = route.turnEnds;
+    final per = ends.length > 1 ? ends[1] - ends[0] : ends.isEmpty ? 1 : ends[0] + 1;
+    final gap = per * tile;
+    if (gap >= marker * 1.3) return 1;
+    for (final n in const [2, 5, 10, 20, 50, 100]) {
+      if (gap * n >= marker * 1.3) return n;
+    }
+    return 200;
   }
 
   static Widget _marker(int turn, Offset c, double d, {required bool last, required double size}) {
