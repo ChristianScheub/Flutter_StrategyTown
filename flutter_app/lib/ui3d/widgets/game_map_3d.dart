@@ -428,8 +428,12 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
       _fail(e, s);
       return;
     }
-    // A short tick under the finger: the tap was taken (phones only).
+    // A short tick and flash under the finger: the tap was taken.
     if (_fingers) HapticFeedback.selectionClick();
+    if (tap case TapTile(:final position) || ChooseAt(:final position)) {
+      _motion.tap(position, _now);
+      if (!_motionTicker.isActive && TickerMode.valuesOf(context).enabled) _motionTicker.start();
+    }
     switch (tap) {
       case TapTile(:final position):
         widget.onTileTap(position);
