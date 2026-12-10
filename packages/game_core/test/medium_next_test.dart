@@ -1000,4 +1000,35 @@ void main() {
     expect(without('lastFoe', () => peace(AiDifficulty.mediumNext)), (true, true));
     expect(peace(AiDifficulty.mediumNext), (false, false));
   });
+
+  test('the next logic raises a tower that faces a high enemy tower until it outlives its fire', () {
+    Building raised(Building t, int level) {
+      var b = t as DefensiveTower;
+      while (b.level < level) {
+        b = b.upgrade();
+      }
+      return b;
+    }
+
+    final mine = raised(Building.create(BuildingType.defensiveTower, pos(0, 0), ownerID: me), 40);
+    final theirs = raised(Building.create(BuildingType.defensiveTower, pos(4, 0), ownerID: foe), 40);
+    final plain = world(turn: 300, buildings: [mine, theirs]);
+    var stores = plain.getPlayerResources(me);
+    for (final t in ResourceType.values) {
+      stores = stores.add(t, 1000000000000);
+    }
+    final base = plain.updatePlayerResources(me, stores);
+    final s = base.copyWith(
+        diplomacy: base.diplomacy.withRelation(me, foe, const Relation(DiplomaticStatus.war, since: 200)));
+    int level(AiDifficulty d) {
+      final session = AgentSession(s, me);
+      SiegeModule(session, AiMemory(), planOf(s, d)).run();
+      return session.state.buildings.firstWhere((b) => b.id == mine.id).level;
+    }
+
+    // A level 40 tower fires six shots that kill a tower up to level 56 each.
+    expect(level(AiDifficulty.mediumEnhanced), 43);
+    expect(without('siegeMargin', () => level(AiDifficulty.mediumNext)), 43);
+    expect(level(AiDifficulty.mediumNext), greaterThan(60));
+  });
 }
