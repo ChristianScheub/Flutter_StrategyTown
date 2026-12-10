@@ -45,6 +45,9 @@ class BuildingService extends BaseGameService {
   ActionResult buildOnWater(BuildingType type, Position target) =>
       _withSelectedUnit((id) => dispatch(BuildOnWater(_player, id, type, target)));
 
+  /// The selected architect tears down the own building it stands on.
+  ActionResult demolish() => _withSelectedUnit((id) => dispatch(Demolish(_player, id)));
+
   ActionResult repairWall() =>
       _withSelectedBuilding((id) => dispatch(RepairWall(_player, id)));
 

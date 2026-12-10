@@ -139,6 +139,7 @@ class GameStateNotifier extends StateNotifier<GameState> {
   ActionResult exchange(String marketId, ResourceType from, ResourceType to, int amount) =>
       dispatch(Exchange(state.currentPlayerId, marketId, from, to, amount));
   ActionResult layMine() => _buildingService.layMine();
+  ActionResult demolish() => _buildingService.demolish();
   ActionResult buildOnWater(BuildingType type, Position target) =>
       _buildingService.buildOnWater(type, target);
   ActionResult startResearch(String techId) => _buildingService.startResearch(techId);

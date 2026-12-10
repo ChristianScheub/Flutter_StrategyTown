@@ -180,6 +180,9 @@ class GameController {
 
   bool layMine() => _ref.read(gameStateProvider.notifier).layMine().ok;
 
+  /// The selected architect tears down the own building it stands on.
+  bool demolish() => _ref.read(gameStateProvider.notifier).demolish().ok;
+
   bool buildOnWater(BuildingType type, Position target) =>
       _ref.read(gameStateProvider.notifier).buildOnWater(type, target).ok;
 

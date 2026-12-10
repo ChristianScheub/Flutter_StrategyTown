@@ -17,6 +17,7 @@ ActionResult executeCommand(GameState state, GameCommand command) {
     Harvest c => c.unitId,
     Attack c => c.unitId,
     LayMine c => c.unitId,
+    Demolish c => c.unitId,
     BuildOnWater c => c.unitId,
     _ => null,
   };
@@ -49,6 +50,7 @@ ActionResult _apply(GameState state, GameCommand command) {
     RepairWall c => BuildRules.repairWall(state, c.playerId, c.buildingId),
     Attack c => CombatRules.attack(state, c.playerId, c.unitId, c.target),
     LayMine c => EngineeringRules.layMine(state, c.playerId, c.unitId),
+    Demolish c => BuildRules.demolish(state, c.playerId, c.unitId),
     BuildOnWater c => EngineeringRules.buildOnWater(
         state, c.playerId, c.unitId, c.buildingType, c.target),
     Embark c => NavalRules.embark(state, c.playerId, c.unitId, c.boatId),

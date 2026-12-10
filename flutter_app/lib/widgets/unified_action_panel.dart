@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:game_core/game_core.dart';
 import 'building_level_text.dart';
+import 'demolish_confirm.dart';
 
 class ActionPanel extends StatelessWidget {
   final GameState gameState;
@@ -23,6 +24,10 @@ class ActionPanel extends StatelessWidget {
   final void Function(BuildingType type) onBuildSpecial;
   final void Function(String techId) onStartResearch;
   final VoidCallback onLayMine;
+
+  /// An architect tears down the own building it stands on (the screen asks
+  /// first); null: no such button.
+  final VoidCallback? onDemolish;
   final void Function(BuildingType type, Position target) onBuildOnWater;
   final void Function(String marketId, ResourceType from, ResourceType to, int amount) onExchange;
 
@@ -57,6 +62,7 @@ class ActionPanel extends StatelessWidget {
     required this.onExchange,
     required this.onJumpToFirstSettler,   // New callback for settler navigation
     this.unitExtra,
+    this.onDemolish,
   });
 
   @override
@@ -221,6 +227,25 @@ class ActionPanel extends StatelessWidget {
               ),
             ],
           ),
+        ),
+      ));
+    }
+    // Architect on an own building: tear it down.
+    final demolish = onDemolish;
+    final target = demolish == null
+        ? null
+        : BuildRules.buildingToDemolish(gameState, gameState.currentPlayerId, unit.id);
+    if (demolish != null && target != null) {
+      final why = DemolishConfirm.blocked(BuildRules.demolish(gameState, gameState.currentPlayerId, unit.id).error);
+      actions.add(Tooltip(
+        message: why ?? 'Removes the building, nothing is paid back',
+        child: ElevatedButton.icon(
+          key: const ValueKey('demolish'),
+          onPressed: why == null ? demolish : null,
+          style: ElevatedButton.styleFrom(foregroundColor: Colors.red.shade800),
+          icon: const Icon(Icons.delete_forever),
+          label: Text(why == null ? DemolishConfirm.label(target) : '${DemolishConfirm.label(target)}\n($why)',
+              textAlign: TextAlign.center),
         ),
       ));
     }

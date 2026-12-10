@@ -31,6 +31,7 @@ import '../services/auto_harvest/auto_harvest_provider.dart';
 import '../services/auto_harvest/auto_harvest_save.dart';
 import '../widgets/auto_harvest_toggle.dart';
 import '../widgets/travel_button.dart';
+import '../widgets/demolish_confirm.dart';
 import '../services/settings_service.dart';
 import 'package:game_core/game_core.dart';
 
@@ -464,6 +465,7 @@ class _GameScreenState extends ConsumerState<GameScreen> {
               onUpgrade: () => controller.upgradeBuilding(),
               onRepairWall: () => controller.repairWall(),
               onLayMine: () => controller.layMine(),
+              onDemolish: () => _demolish(gameState, selection),
               onClose: controller.clearSelection,
               preview: _ghost,
               extra: _autoHarvestToggle(gameState, selection.selectedUnit) ??
@@ -794,6 +796,11 @@ class _GameScreenState extends ConsumerState<GameScreen> {
   }
 
   /// What can be done with the selection (bottom).
+  /// The selected architect tears down the building it stands on, once the
+  /// player has confirmed it.
+  void _demolish(GameState gameState, ResolvedSelection selection) => DemolishConfirm.run(
+      _dialogContext, gameState, selection.selectedUnit?.id, () => ref.read(gameControllerProvider).demolish());
+
   Widget _actionPanel(GameState gameState, ResolvedSelection selection) {
     return ActionPanel(
       gameState: gameState,
@@ -847,6 +854,7 @@ class _GameScreenState extends ConsumerState<GameScreen> {
         ref.read(gameControllerProvider).buildSelected(type);
       },
       onLayMine: () => ref.read(gameControllerProvider).layMine(),
+      onDemolish: () => _demolish(gameState, selection),
       onBuildOnWater: (type, target) =>
           ref.read(gameControllerProvider).buildOnWater(type, target),
       onExchange: (marketId, from, to, amount) {

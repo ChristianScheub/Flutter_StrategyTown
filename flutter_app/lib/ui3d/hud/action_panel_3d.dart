@@ -6,6 +6,7 @@ import 'package:flutter/services.dart' show HapticFeedback;
 import 'package:game_core/game_core.dart';
 
 import '../../widgets/building_level_text.dart';
+import '../../widgets/demolish_confirm.dart';
 
 import '../render/resource_look.dart';
 import '../render/scene_painter.dart' show PlacementGhost;
@@ -72,6 +73,10 @@ class ActionPanel3D extends StatefulWidget {
   final VoidCallback onLayMine;
   final VoidCallback onClose;
 
+  /// An architect tears down the own building it stands on (the screen asks
+  /// first); null: no such button.
+  final VoidCallback? onDemolish;
+
   /// Set while a build button is pressed or hovered: the building, see-
   /// through on the map where it would stand.
   final ValueNotifier<PlacementGhost?>? preview;
@@ -92,6 +97,7 @@ class ActionPanel3D extends StatefulWidget {
     required this.onRepairWall,
     required this.onLayMine,
     required this.onClose,
+    this.onDemolish,
     this.preview,
     this.extra,
   });
@@ -159,6 +165,7 @@ class ActionPanel3D extends StatefulWidget {
         ActionError.occupied => 'Tile is taken',
         ActionError.embarked => 'On board',
         ActionError.maxLevel => 'Highest level',
+        ActionError.cannotDemolish => 'The city centre stays',
         _ => 'Not possible',
       };
 
@@ -220,6 +227,18 @@ class ActionPanel3D extends StatefulWidget {
         paid: true,
         blocked: why(r.error),
         onPressed: () => cb.onBuild(type),
+      ));
+    }
+    final demolish = cb.onDemolish;
+    final target = demolish == null ? null : BuildRules.buildingToDemolish(state, me, unit.id);
+    if (demolish != null && target != null) {
+      out.add(PanelAction(
+        id: 'demolish',
+        emoji: '🧨',
+        art: const Icon(Icons.delete_forever, color: HudStyle.bad, size: 30),
+        label: DemolishConfirm.label(target),
+        blocked: why(BuildRules.demolish(state, me, unit.id).error),
+        onPressed: demolish,
       ));
     }
     final mine = EngineeringRules.layMine(state, me, unit.id);

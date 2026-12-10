@@ -338,4 +338,40 @@ class BuildRules {
     final paid = state.updatePlayerResources(playerId, resources.subtractMultiple(cost));
     return ActionResult.ok(paid.copyWith(buildings: buildings));
   }
+
+  /// The own building the architect [unitId] stands on, if any.
+  static Building? buildingToDemolish(GameState state, String playerId, String unitId) {
+    final unit = GameState.unitById(state.units, unitId);
+    if (unit == null || unit.ownerID != playerId || unit.type != UnitType.architect) return null;
+    for (final b in state.buildings) {
+      if (b.position == unit.position && b.ownerID == playerId) return b;
+    }
+    return null;
+  }
+
+  /// An architect tears down the own building it stands on. Nothing is paid
+  /// back and the architect's turn is over. A city centre cannot be torn down
+  /// (it is the city). What the building gave goes with it, e.g. research is
+  /// forgotten when the last library is gone.
+  static ActionResult demolish(GameState state, String playerId, String unitId) {
+    final (unit, err) = RuleLookup.ownedUnit(state, playerId, unitId);
+    if (unit == null) return ActionResult.fail(state, err!);
+    if (unit.type != UnitType.architect) return ActionResult.fail(state, ActionError.wrongUnitType);
+    if (!unit.canAct) return ActionResult.fail(state, ActionError.cannotAct);
+    Building? building;
+    for (final b in state.buildings) {
+      if (b.position == unit.position) {
+        building = b;
+        break;
+      }
+    }
+    if (building == null) return ActionResult.fail(state, ActionError.buildingNotFound);
+    if (building.ownerID != playerId) return ActionResult.fail(state, ActionError.notOwner);
+    if (building.type == BuildingType.cityCenter) {
+      return ActionResult.fail(state, ActionError.cannotDemolish);
+    }
+    final gone = state.withoutBuilding(building);
+    final units = gone.units.map((u) => u.id == unit.id ? u.copyWith(actionsLeft: 0) : u).toList();
+    return ActionResult.ok(gone.copyWith(units: units));
+  }
 }

@@ -1,0 +1,82 @@
+import 'package:flutter/material.dart';
+import 'package:game_core/game_core.dart';
+
+/// Tearing down a building with an architect: the panels show the button,
+/// this asks first whether the building should really go.
+class DemolishConfirm {
+  DemolishConfirm._();
+
+  /// The label of the button for [b] ("Tear down Mill").
+  static String label(Building b) => 'Tear down ${BuildingSpecs.of(b.type).name}';
+
+  /// Why the button cannot be used now (null: it can).
+  static String? blocked(ActionError? e) => switch (e) {
+        null => null,
+        ActionError.cannotDemolish => 'The city centre stays',
+        ActionError.cannotAct => 'No actions left',
+        _ => 'Not possible here',
+      };
+
+  /// What goes with the building besides itself, as a warning in the dialog.
+  static String? warning(GameState state, Building b) {
+    if (b.type == BuildingType.library &&
+        state.buildings.where((x) => x.ownerID == b.ownerID && x.type == BuildingType.library).length == 1) {
+      return 'This is your last library: all research will be forgotten.';
+    }
+    if (b.type == BuildingType.university && state.researchOf(b.ownerID).active.containsKey(b.id)) {
+      return 'The research running here is lost.';
+    }
+    return null;
+  }
+
+  /// Asks whether [b] should be torn down; true when the player confirms.
+  static Future<bool> ask(BuildContext context, GameState state, Building b) async {
+    final spec = BuildingSpecs.of(b.type);
+    final warn = warning(state, b);
+    final yes = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        key: const ValueKey('demolish-dialog'),
+        title: Text('Tear down the ${spec.name}?'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('${spec.emoji} ${spec.name} (level ${b.level}) is removed for good. '
+                'Nothing is paid back and the architect\'s turn ends.'),
+            if (warn != null) ...[
+              const SizedBox(height: 8),
+              Text(warn,
+                  key: const ValueKey('demolish-warning'),
+                  style: const TextStyle(color: Colors.red, fontWeight: FontWeight.bold)),
+            ],
+          ],
+        ),
+        actions: [
+          TextButton(
+            key: const ValueKey('demolish-cancel'),
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton.icon(
+            key: const ValueKey('demolish-confirm'),
+            style: FilledButton.styleFrom(backgroundColor: Colors.red.shade700),
+            onPressed: () => Navigator.of(context).pop(true),
+            icon: const Icon(Icons.delete_forever),
+            label: const Text('Tear down'),
+          ),
+        ],
+      ),
+    );
+    return yes ?? false;
+  }
+
+  /// Asks for the building the selected architect [unitId] stands on and,
+  /// when confirmed, calls [demolish].
+  static Future<void> run(BuildContext context, GameState state, String? unitId, void Function() demolish) async {
+    if (unitId == null) return;
+    final b = BuildRules.buildingToDemolish(state, state.currentPlayerId, unitId);
+    if (b == null) return;
+    if (await ask(context, state, b)) demolish();
+  }
+}
