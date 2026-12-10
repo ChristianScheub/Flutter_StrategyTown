@@ -796,7 +796,7 @@ void main() {
     expect(siegeTowers(AiDifficulty.mediumEnhanced), isEmpty);
   });
 
-  test('the next logic sends two architects to the siege', () {
+  test('the improved Medium sends a crew of architects to the siege, the next logic a bigger one', () {
     final enemy = Building.create(BuildingType.defensiveTower, pos(28, 1), ownerID: foe).copyWith(level: 20);
     final architects = [unit(UnitType.architect, 23, 1), unit(UnitType.architect, 20, 0), unit(UnitType.architect, -1, -1)];
     final army = [
@@ -811,12 +811,12 @@ void main() {
       return mem.siegeArchitects.length;
     }
 
-    expect(crew(AiDifficulty.mediumEnhanced), 1);
-    expect(crew(AiDifficulty.mediumNext), 2);
+    expect(without('siegeCrew', () => crew(AiDifficulty.mediumEnhanced)), 1);
+    expect(crew(AiDifficulty.mediumEnhanced), 2);
     // With a fourth architect the bigger crew takes three; one stays at home.
     s = world(buildings: [enemy], units: [...architects, unit(UnitType.architect, 21, 2), ...army]);
-    expect(without('siegeMore', () => crew(AiDifficulty.mediumNext)), 2);
-    expect(without('siegeMax', () => crew(AiDifficulty.mediumNext)), 3);
+    expect(without('siegeMore', () => crew(AiDifficulty.mediumEnhanced)), 2);
+    expect(crew(AiDifficulty.mediumEnhanced), 3);
     // With a fifth the biggest crew takes four.
     s = world(buildings: [enemy], units: [...architects, unit(UnitType.architect, 21, 2), unit(UnitType.architect, 22, -1), ...army]);
     expect(without('siegeMax', () => crew(AiDifficulty.mediumNext)), 3);
@@ -913,7 +913,7 @@ void main() {
     return s.updatePlayerResources(me, res);
   }
 
-  test('the next logic raises a new tower at once to the level of the others', () {
+  test('the improved Medium raises a new tower at once to the level of the others', () {
     final old = [
       for (var i = 0; i < 3; i++)
         Building.create(BuildingType.defensiveTower, pos(-6 + i, -6), ownerID: me).copyWith(level: 30),
@@ -926,11 +926,11 @@ void main() {
       return session.state.buildings.firstWhere((b) => b.id == fresh.id).level;
     }
 
-    expect(without('holdCities', () => level(AiDifficulty.mediumNext)), lessThan(15));
-    expect(level(AiDifficulty.mediumNext), greaterThanOrEqualTo(27));
+    expect(without('holdCities', () => level(AiDifficulty.mediumEnhanced)), lessThan(15));
+    expect(level(AiDifficulty.mediumEnhanced), greaterThanOrEqualTo(27));
   });
 
-  test('the next logic gives a city at the front more towers once the stores are full', () {
+  test('the improved Medium gives a city at the front more towers once the stores are full', () {
     final towers = [
       for (final p in [pos(2, 0), pos(0, 2), pos(-2, 0)]) Building.create(BuildingType.defensiveTower, p, ownerID: me),
     ];
@@ -947,11 +947,11 @@ void main() {
           .length;
     }
 
-    expect(without('holdCities', () => towersNow(AiDifficulty.mediumNext)), 3);
-    expect(towersNow(AiDifficulty.mediumNext), 4);
+    expect(without('holdCities', () => towersNow(AiDifficulty.mediumEnhanced)), 3);
+    expect(towersNow(AiDifficulty.mediumEnhanced), 4);
   });
 
-  test('with the next logic a bomber hits an enemy unit instead of a tower it cannot hurt', () {
+  test('a bomber of the improved Medium hits an enemy unit instead of a tower it cannot hurt', () {
     final field = Building.create(BuildingType.airfield, pos(5, 0), ownerID: me);
     final bomber = unit(UnitType.bomber, 5, 0);
     final tower = Building.create(BuildingType.defensiveTower, pos(9, 0), ownerID: foe).copyWith(level: 30);
@@ -965,10 +965,10 @@ void main() {
       return (tower.currentHealth - t.currentHealth, soldier.currentHealth - u.currentHealth);
     }
 
-    final old = without('airPower', () => hit(AiDifficulty.mediumNext));
+    final old = without('airPower', () => hit(AiDifficulty.mediumEnhanced));
     // The old logic spends the attack on the tower (a scratch at most).
     expect(old.$2, 0);
-    final next = hit(AiDifficulty.mediumNext);
+    final next = hit(AiDifficulty.mediumEnhanced);
     expect(next.$2, greaterThan(0));
   });
 }

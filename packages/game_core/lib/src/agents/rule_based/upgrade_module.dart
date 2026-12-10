@@ -47,7 +47,7 @@ class UpgradeModule {
 
   void run() {
     _economy();
-    if (plan.next && AiExperiment.on('holdCities')) _catchUp();
+    if (plan.advanced && AiExperiment.on('holdCities')) _catchUp();
     if (plan.advanced && AiExperiment.on('richTowers')) _richTowers();
     _defence();
     _repairWalls();
@@ -145,7 +145,7 @@ class UpgradeModule {
     }
   }
 
-  /// Next logic: a new tower (one in a captured city, or just built) is raised
+  /// Improved logic: a new tower (one in a captured city, or just built) is raised
   /// at once to [catchUpGap] below the middle level of my towers; level by
   /// level it would stand weak for many rounds. Each upgrade costs at most
   /// [catchUpShare] of the stores.

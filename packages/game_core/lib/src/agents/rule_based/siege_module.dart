@@ -89,18 +89,18 @@ class SiegeModule {
     return best;
   }
 
-  /// Next logic ('siegeCrew'): two architects and more towers per siege.
-  bool get _crew => plan.next && AiExperiment.on('siegeCrew');
+  /// Improved logic ('siegeCrew'): two architects and more towers per siege.
+  bool get _crew => plan.advanced && AiExperiment.on('siegeCrew');
 
   int get _maxTowers => _crew ? (_max ? maxTowersMax : _more ? maxTowersMore : maxTowersCrew) : maxTowers;
 
   /// Next logic ('siegeMax'): the biggest crew.
-  bool get _max => _more && AiExperiment.on('siegeMax');
+  bool get _max => plan.next && _more && AiExperiment.on('siegeMax');
 
   /// Siege towers this close to one target at most with the biggest crew.
   static const maxTowersMax = 12;
 
-  /// Next logic ('siegeMore'): a bigger crew still.
+  /// Improved logic ('siegeMore'): a bigger crew still.
   bool get _more => _crew && AiExperiment.on('siegeMore');
 
   /// Siege towers this close to one target at most with the bigger crew.

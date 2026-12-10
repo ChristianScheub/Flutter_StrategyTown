@@ -64,10 +64,10 @@ class AirModule {
   int _wantedCount(AiView v) =>
       ((v.army.length ~/ 4 + 1) * mem.knobs.airFactor).round().clamp(1, _rich(v) ? richAirCap : 12);
 
-  /// Next logic ('airPower'): towers do not shoot at aircraft, so once the
+  /// Improved logic ('airPower'): towers do not shoot at aircraft, so once the
   /// stores are full more of them fly, fighters first (they hit harder and
   /// guard the sky), and bombers leave towers alone that they cannot hurt.
-  bool get _airPower => plan.next && AiExperiment.on('airPower');
+  bool get _airPower => plan.advanced && AiExperiment.on('airPower');
 
   bool _rich(AiView v) => _airPower && v.amount(ResourceType.food) >= richFood;
 

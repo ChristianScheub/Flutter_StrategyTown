@@ -21,7 +21,7 @@ enum AiDifficulty {
   /// hovers at its cities, defends where the strongest attack is and seeks an
   /// ally among three or more players. [medium] itself stays as
   /// it was (training and the simulation opponents are built on it).
-  mediumEnhanced('Medium (enhanced)', 'Medium with better strategy and tactics: it fights only where it is stronger, guards its library, fortifies with its surplus, keeps its peace treaties, strikes back and defends where the main attack comes, takes enemy towers, guards threatened cities and does not give up a war it is winning.', true),
+  mediumEnhanced('Medium (enhanced)', 'Medium with better strategy and tactics: it fights only where it is stronger, guards its library, fortifies with its surplus, keeps its peace treaties, strikes back and defends where the main attack comes, takes enemy towers, besieges with towers of its own, guards threatened cities and does not give up a war it is winning.', true),
 
   /// The next development version of [mediumEnhanced], compared with it in
   /// tournaments. Not offered to the player.
