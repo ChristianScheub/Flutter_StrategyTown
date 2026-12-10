@@ -3,6 +3,7 @@ import '../../models/map/position.dart';
 import '../../models/research/technology.dart';
 import '../../models/resource/resource.dart';
 import '../../models/units/unit.dart';
+import '../../models/units/unit_abilities.dart';
 import '../../rules/build_rules.dart';
 import '../../rules/path_finder.dart';
 import '../../rules/research_rules.dart';
@@ -62,13 +63,55 @@ class ResearchModule {
 
   void run() {
     if (!plan.wantsResearch) return;
-    final v = AiView(s.state, s.playerId);
+    var v = AiView(s.state, s.playerId);
     if (v.myCities.isEmpty) return;
+    if (_saveLibrary(v)) v = AiView(s.state, s.playerId);
     _buildHome(v);
     _research(AiView(s.state, s.playerId));
   }
 
   // ---- buildings --------------------------------------------------------------
+
+  /// Next logic ('saveLibrary'): all research lives in the library and is
+  /// lost at the end of the round in which it falls. An enemy that takes it
+  /// early in a round leaves me my turn: an architect that can reach a free
+  /// tile and build there at once puts up a new library before the round
+  /// ends, as far from the enemy as it can. True if it was built.
+  bool _saveLibrary(AiView v) {
+    if (!plan.next || !AiExperiment.on('saveLibrary')) return false;
+    if (v.buildingCount(BuildingType.library) > 0) return false;
+    if (s.state.researchOf(s.playerId).completed.isEmpty) return false;
+    if (!v.canAfford(ResearchRules.buildCost(s.state, s.playerId, BuildingType.library))) return false;
+    final scan = MapScan(s.state);
+    final enemies = v.visibleEnemyUnits.where((u) => u.isCombatUnit).toList();
+    int danger(Position p) => enemies.isEmpty
+        ? 0
+        : -enemies.map((u) => u.position.manhattanDistance(p)).reduce((a, b) => a < b ? a : b);
+    for (final builder in v.unitsOf(UnitType.architect).where((a) => a.canAct)) {
+      if (builder is! BuilderUnit) continue;
+      final reach = builder.actionsLeft - (builder as BuilderUnit).getBuildActionCost(BuildingType.library);
+      if (reach < 0) continue;
+      final sites = <Position>[
+        for (var d = 0; d <= reach; d++)
+          for (final p in scan.ring(builder.position, d))
+            if (scan.tile(p).canBuildOn && !v.underTowerFire(p)) p,
+      ]..sort((a, b) => danger(a).compareTo(danger(b)));
+      for (final site in sites.take(8)) {
+        if (site == builder.position) {
+          if (s.build(builder.id, BuildingType.library)) return true;
+          continue;
+        }
+        final route = PathFinder.path(s.state, builder, site);
+        if (route == null || route.length > reach) continue;
+        if (s.move(builder.id, site) && s.build(builder.id, BuildingType.library)) {
+          mem.buildSites.remove(builder.id);
+          mem.homeProject.remove(builder.id);
+          return true;
+        }
+      }
+    }
+    return false;
+  }
 
   /// The next building of the research side, or null when nothing is missing.
   BuildingType? _nextProject(AiView v) {

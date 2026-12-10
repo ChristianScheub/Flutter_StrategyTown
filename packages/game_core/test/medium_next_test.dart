@@ -1013,4 +1013,29 @@ void main() {
     expect(without('expandHuge', () => planOf(s, AiDifficulty.mediumNext)).citiesTarget, 50);
     expect(planOf(s, AiDifficulty.mediumNext).citiesTarget, greaterThan(50));
   });
+
+  test('the next logic puts up a new library at once when it lost its own', () {
+    // The library fell this round; an architect stands near home, an enemy
+    // soldier a few tiles east.
+    var s = world(units: [
+      unit(UnitType.architect, -2, 2),
+      unit(UnitType.soldierTroop, 3, 2, owner: foe),
+    ]);
+    s = s.copyWith(research: {...s.research, me: const PlayerResearch(completed: {'tools', 'writing'})});
+    Position? built(AiDifficulty level) {
+      final session = AgentSession(s, me);
+      ResearchModule(session, AiMemory(), planOf(s, level)).run();
+      return session.state.buildings
+          .where((b) => b.ownerID == me && b.type == BuildingType.library)
+          .firstOrNull
+          ?.position;
+    }
+
+    expect(built(AiDifficulty.mediumEnhanced), isNull);
+    expect(without('saveLibrary', () => built(AiDifficulty.mediumNext)), isNull);
+    final site = built(AiDifficulty.mediumNext);
+    expect(site, isNotNull);
+    // Not toward the enemy.
+    expect(site!.manhattanDistance(pos(3, 2)), greaterThanOrEqualTo(pos(-2, 2).manhattanDistance(pos(3, 2))));
+  });
 }
