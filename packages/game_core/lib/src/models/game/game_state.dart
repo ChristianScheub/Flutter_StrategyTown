@@ -606,7 +606,11 @@ class GameState extends Equatable {
     if (recent != null && identical(recent.$1, units)) return recent.$2;
     final known = _idsAmong(units);
     if (known != null) return known;
-    final last = _lastIds;
+    // The list worked from: the last one asked, or else the latest one kept
+    // of about the same length (questions about a what-if copy of the game
+    // with other units come in between).
+    var last = _lastIds;
+    if (last == null || (last.$1.length - units.length).abs() > 1) last = _idsNear(units.length) ?? last;
     _Ids? ids;
     if (last != null && last.$1.length == units.length) {
       final before = last.$1;
@@ -621,12 +625,26 @@ class GameState extends Equatable {
         }
       }
     }
+    // One unit more at the end (one trained): the index of the list before,
+    // with the new id noted.
+    if (ids == null && last != null && units.length == last.$1.length + 1) {
+      final before = last.$1, from = last.$2;
+      if (from.unique && from.steps.length < 32) {
+        var same = true;
+        for (var i = 0; i < before.length; i++) {
+          if (!identical(before[i], units[i]) && before[i].id != units[i].id) {
+            same = false;
+            break;
+          }
+        }
+        final id = units[before.length].id;
+        if (same && !from.everHeld(id)) ids = from.withAdded(id, before.length);
+      }
+    }
     final removal = _removal;
     if (ids == null && removal != null && identical(removal.$1, units)) {
       final from = _idsAmong(removal.$2);
-      if (from != null && from.unique && from.removed.length < 8) {
-        ids = _Ids(from.index, [...from.removed, removal.$3], true);
-      }
+      if (from != null && from.unique && from.steps.length < 32) ids = from.withRemoved(removal.$3);
     }
     if (ids == null) {
       // The first place of each id: filled from the back, the first place is
@@ -635,13 +653,24 @@ class GameState extends Equatable {
       for (var i = units.length - 1; i >= 0; i--) {
         index[units[i].id] = i;
       }
-      ids = _Ids(index, const [], index.length == units.length);
+      ids = _Ids(index, const [], const [], index.length == units.length);
     }
     _lastIds = (units, ids);
     final slot = _idsNext = (_idsNext + 1) & 7;
     _idsLists[slot] = units;
     _idsKept[slot] = ids;
     return ids;
+  }
+
+  /// The latest list kept whose length differs from [length] by one at most,
+  /// with its index.
+  static (List<Unit>, _Ids)? _idsNear(int length) {
+    for (var k = 0; k < 8; k++) {
+      final slot = (_idsNext - k) & 7;
+      final list = _idsLists[slot];
+      if (list != null && (list.length - length).abs() <= 1) return (list, _idsKept[slot]!);
+    }
+    return null;
   }
 
   /// The index of [units] if it is one of the last lists indexed.
@@ -1190,18 +1219,41 @@ class GameState extends Equatable {
 }
 
 /// The place of each id in a list of units: [index] over an earlier list,
-/// from which the places in [removed] were taken out one after the other
-/// (each in the list of its own step). [unique]: every id is in the list once.
+/// followed by [steps] one after the other: a place taken out (a value of 0
+/// or more), or an id added at the end (-1, its id in [added] in the same
+/// order). [unique]: every id is in the list once.
 final class _Ids {
   final Map<String, int> index;
-  final List<int> removed;
+  final List<int> steps;
+  final List<String> added;
   final bool unique;
-  _Ids(this.index, this.removed, this.unique);
+  _Ids(this.index, this.steps, this.added, this.unique);
+
+  /// Whether [id] was in any of the lists this index followed.
+  bool everHeld(String id) => index.containsKey(id) || added.contains(id);
+
+  _Ids withRemoved(int at) => _Ids(index, [...steps, at], added, true);
+
+  _Ids withAdded(String id, int at) => _Ids(index, [...steps, -1 - at], [...added, id], true);
 
   int? at(String id) {
     var at = index[id];
-    if (at == null) return null;
-    for (final r in removed) {
+    var from = 0;
+    if (at == null) {
+      // An id added on the way: its place then, moved by the steps after.
+      var a = 0;
+      for (var j = 0; j < steps.length && at == null; j++) {
+        if (steps[j] >= 0) continue;
+        if (added[a++] == id) {
+          at = -1 - steps[j];
+          from = j + 1;
+        }
+      }
+      if (at == null) return null;
+    }
+    for (var j = from; j < steps.length; j++) {
+      final r = steps[j];
+      if (r < 0) continue; // an id added at the end moves no one
       if (at == r) return null;
       if (at! > r) at--;
     }
