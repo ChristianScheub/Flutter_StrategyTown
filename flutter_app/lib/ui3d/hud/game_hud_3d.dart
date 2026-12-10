@@ -271,7 +271,9 @@ class _GameHud3DState extends State<GameHud3D> {
             ),
             const SizedBox(width: 6),
           ],
-          _playerChip(compact),
+          // On a phone the resources need the room; with one human player
+          // the players panel already shows who plays.
+          if (!compact || _state.playerManager.humanPlayerCount > 1) _playerChip(compact),
         ],
       ),
     );
@@ -383,6 +385,32 @@ class _GameHud3DState extends State<GameHud3D> {
         if (b.ownerID != me) b.ownerID,
     };
     final colors = OwnerColors.of(others);
+    if (compact && !_scoresOpen) {
+      // On a phone the list stays a small pill until it is opened: the map
+      // needs the room more than the scores.
+      final place = ranking.indexWhere((e) => e.key == me) + 1;
+      return Semantics(
+        button: true,
+        label: 'Players',
+        child: GestureDetector(
+          key: const ValueKey('playersPill'),
+          onTap: () => setState(() => _scoresOpen = true),
+          child: Container(
+            height: HudStyle.touch,
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            decoration: HudStyle.box(radius: 22),
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              const Icon(Icons.emoji_events, size: 16, color: HudStyle.gold),
+              const SizedBox(width: 6),
+              Text(place > 0 ? '#$place of ${ranking.length}' : '${ranking.length}',
+                  style: const TextStyle(color: HudStyle.text, fontWeight: FontWeight.w700, fontSize: 13)),
+              const SizedBox(width: 2),
+              const Icon(Icons.expand_more, size: 16, color: HudStyle.muted),
+            ]),
+          ),
+        ),
+      );
+    }
     return GestureDetector(
       onTap: () => setState(() => _scoresOpen = !_scoresOpen),
       child: AnimatedSize(
@@ -668,7 +696,10 @@ class _EndTurnButtonState extends State<_EndTurnButton> with SingleTickerProvide
         shape: const CircleBorder(),
         child: InkWell(
           customBorder: const CircleBorder(),
-          onTap: widget.onPressed,
+          onTap: () {
+            HapticFeedback.mediumImpact();
+            widget.onPressed();
+          },
           child: AnimatedBuilder(
             animation: _pulse,
             builder: (context, child) {

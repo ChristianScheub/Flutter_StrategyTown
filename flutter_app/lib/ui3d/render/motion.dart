@@ -33,6 +33,9 @@ class SceneMotion {
   static const double lungeTime = 0.36;
   static const double deathTime = 0.6;
   static const double ringTime = 0.75;
+
+  /// How long the flash under a finger lasts.
+  static const double tapTime = 0.32;
   static const double workTime = 0.7;
 
   static double moveTime(int tiles) => math.min(0.55, 0.2 + 0.1 * tiles);
@@ -185,6 +188,12 @@ class SceneMotion {
 
   static int _dist(Position a, Position b) => math.max((a.x - b.x).abs(), (a.y - b.y).abs());
 
+  /// A short flash on the tile a tap landed on, so a finger sees what it hit.
+  void tap(Position p, double now) {
+    _effects.removeWhere((e) => e.kind == _Kind.tap);
+    _effects.add(_Effect._(_Kind.tap, p, now, tapTime));
+  }
+
   /// Something is still animating at [now].
   bool busy(double now) =>
       _moves.values.any((m) => now < m.end) ||
@@ -276,8 +285,30 @@ class SceneMotion {
           _chips(canvas, g, t, e.resource!, e.seed);
         case _Kind.text:
           _text(canvas, g.translate(0, -34 - 28 * _Ease.easeOut(t)), e.text!, e.color, t);
+        case _Kind.tap:
+          _tapFlash(canvas, g, t);
       }
     }
+  }
+
+  void _tapFlash(Canvas canvas, Offset g, double t) {
+    final k = 0.82 + 0.22 * _Ease.easeOut(t);
+    const w = IsoProjection.halfW, h = IsoProjection.halfH;
+    final path = Path()
+      ..moveTo(g.dx, g.dy - h * k)
+      ..lineTo(g.dx + w * k, g.dy)
+      ..lineTo(g.dx, g.dy + h * k)
+      ..lineTo(g.dx - w * k, g.dy)
+      ..close();
+    final a = (1 - t) * (1 - t);
+    canvas.drawPath(path, Paint()..color = Color.fromRGBO(255, 255, 255, 0.22 * a));
+    canvas.drawPath(
+      path,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.6
+        ..color = Color.fromRGBO(255, 255, 255, 0.9 * a),
+    );
   }
 
   void _ring(Canvas canvas, Offset g, double t, bool big) {
@@ -390,7 +421,7 @@ class _Lunge {
   _Lunge(this.from, this.target, this.start);
 }
 
-enum _Kind { ring, sparks, dust, death, text, chips }
+enum _Kind { ring, sparks, dust, death, text, chips, tap }
 
 class _Effect {
   final _Kind kind;

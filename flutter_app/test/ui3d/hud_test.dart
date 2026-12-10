@@ -76,12 +76,20 @@ void main() {
     await tester.pumpWidget(hud(Selection.none, size: const Size(390, 844)));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
+    // On a phone the players start as a small pill to leave the map free.
+    expect(find.byKey(const ValueKey('playersPill')), findsOneWidget);
+    expect(find.text('AI Opponent'), findsNothing);
+    expect(tester.getSize(find.byKey(const ValueKey('playersPill'))).height, greaterThanOrEqualTo(HudStyle.touch));
+    await tester.tap(find.byKey(const ValueKey('playersPill')));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
     expect(find.text('Player'), findsOneWidget);
     expect(find.text('AI Opponent'), findsOneWidget);
-    // Tap the list of players for details.
+    expect(find.textContaining('0 cities'), findsWidgets);
+    // And closes again.
     await tester.tap(find.text('Players'));
     await tester.pumpAndSettle();
-    expect(find.textContaining('0 cities'), findsWidgets);
+    expect(find.byKey(const ValueKey('playersPill')), findsOneWidget);
   });
 
   testWidgets('a new round is announced and the idle units can be stepped through', (tester) async {

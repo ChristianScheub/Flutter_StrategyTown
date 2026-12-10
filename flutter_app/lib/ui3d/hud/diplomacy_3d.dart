@@ -377,11 +377,19 @@ class Diplomacy3D extends ConsumerWidget {
         child: Row(mainAxisSize: MainAxisSize.min, children: [
           Container(width: 9, height: 9, decoration: BoxDecoration(color: ca, shape: BoxShape.circle)),
           const SizedBox(width: 5),
-          Text(a, style: const TextStyle(color: HudStyle.text, fontSize: 12.5)),
+          Flexible(
+              child: Text(a,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(color: HudStyle.text, fontSize: 12.5))),
           const Text('  –  ', style: TextStyle(color: HudStyle.muted)),
           Container(width: 9, height: 9, decoration: BoxDecoration(color: cb, shape: BoxShape.circle)),
           const SizedBox(width: 5),
-          Text(b, style: const TextStyle(color: HudStyle.text, fontSize: 12.5)),
+          Flexible(
+              child: Text(b,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(color: HudStyle.text, fontSize: 12.5))),
           const SizedBox(width: 8),
           statusPill(s),
         ]),
