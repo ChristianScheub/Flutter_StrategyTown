@@ -680,8 +680,15 @@ class _ChunkPainter {
     // cap of snow: mountains read as mountains, not as grey ground.
     final h = d.tileHeight(x, y);
     final snow = h > 1.0;
-    if (r.nextDouble() < 0.45) _peak(_at(x, y, 0.32, 0.36), 9 + r.nextDouble() * 3, 10 + 6 * h, snow, seen, r);
-    _peak(_at(x, y, 0.55, 0.55), 12 + r.nextDouble() * 4, 14 + 10 * h, snow, seen, r);
+    // A skirt of scree joins the foot of the peaks into one ridge.
+    things.ellipse(_at(x, y, 0.48, 0.5) + const Offset(0, 2), 19, 8, _c(0x598A7F72, seen), segments: 12);
+    // Heights vary from tile to tile, so a range does not read as a row of
+    // identical cones.
+    final tall = 0.75 + r.nextDouble() * 0.55;
+    if (r.nextDouble() < 0.45) {
+      _peak(_at(x, y, 0.32, 0.36), 9 + r.nextDouble() * 3, (10 + 6 * h) * (0.8 + r.nextDouble() * 0.4), snow, seen, r);
+    }
+    _peak(_at(x, y, 0.55, 0.55), 12 + r.nextDouble() * 4, (14 + 10 * h) * tall, snow, seen, r);
     // A few boulders in front, so rocky land reads as rock.
     final n = r.nextInt(2);
     final rocks = [
