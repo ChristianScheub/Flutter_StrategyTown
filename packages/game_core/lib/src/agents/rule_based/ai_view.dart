@@ -249,8 +249,7 @@ class AiView {
     final last = _lastPart[(T, key)];
     final after = last == null ? null : _partAfter(items, last, test);
     final part = after ?? _filtered(items, test);
-    // A part carried over keeps the places of the entries it took them from.
-    _lastPart[(T, key)] = _LastPart(items, part, after != null ? last!.placeOf : null);
+    _lastPart[(T, key)] = _LastPart(items, part);
     return parts[key] = part;
   }
 
@@ -1883,33 +1882,27 @@ class _IndexGrid {
 // far more than the class check.
 
 /// The list a part was last filtered from, with the part (see
-/// [AiView._partAfter]) and, once asked, the place in the part of each
-/// entry of the list (-1 when it is not in the part). The places stay the
-/// same for a part carried over: it only replaces entries in their places.
+/// [AiView._partAfter]).
 final class _LastPart {
   final List<Object?> items;
   final List<Object?> part;
-  Int32List? placeOf;
-  _LastPart(this.items, this.part, this.placeOf);
+  _LastPart(this.items, this.part);
 
+  /// The place in the part of entry [i] of the list (-1 when it is not in
+  /// it). The part holds the entries that pass, in list order: the entry is
+  /// looked for from where it would stand if the part were spread evenly over
+  /// the list, outwards (a few changed entries are asked, once each).
   int placeIn(int i) {
-    var places = placeOf;
-    if (places == null) {
-      // The part holds the entries that pass, in list order: walked along.
-      places = Int32List(items.length);
-      var j = 0;
-      for (var k = 0; k < items.length; k++) {
-        if (j < part.length && identical(items[k], part[j])) {
-          places[k] = j++;
-        } else {
-          places[k] = -1;
-        }
-      }
-      if (j != part.length) return -1;
-      placeOf = places;
+    final item = items[i], n = part.length;
+    if (n == 0) return -1;
+    final guess = items.length <= 1 ? 0 : (i * (n - 1)) ~/ (items.length - 1);
+    for (var d = 0; d < n; d++) {
+      final up = guess + d, down = guess - d - 1;
+      if (up < n && identical(part[up], item)) return up;
+      if (down >= 0 && identical(part[down], item)) return down;
+      if (up >= n && down < 0) break;
     }
-    final at = places[i];
-    return at >= 0 && identical(part[at], items[i]) ? at : -1;
+    return -1;
   }
 }
 
