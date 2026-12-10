@@ -11,6 +11,7 @@ import '../ui3d/hud/diplomacy_3d.dart';
 import '../ui3d/hud/game_hud_3d.dart';
 import '../ui3d/hud/game_over_3d.dart';
 import '../ui3d/hud/hud_style.dart';
+import '../ui3d/hud/save_load_3d.dart';
 import '../ui3d/hud/tech_tree_3d.dart';
 import '../ui3d/widgets/flat_map_view.dart';
 import '../ui3d/widgets/game_map_3d.dart';
@@ -285,6 +286,10 @@ class _GameScreenState extends ConsumerState<GameScreen> {
 
   // Show the save dialog
   void _showSaveDialog() {
+    if (_map3d) {
+      SaveLoad3D.show(context, saving: true);
+      return;
+    }
     showDialog(
       context: _dialogContext,
       builder: (context) => const SaveLoadDialog(isSaving: true),
@@ -293,6 +298,10 @@ class _GameScreenState extends ConsumerState<GameScreen> {
   
   // Show the load dialog
   void _showLoadDialog() {
+    if (_map3d) {
+      SaveLoad3D.show(context, saving: false);
+      return;
+    }
     showDialog(
       context: _dialogContext,
       builder: (context) => const SaveLoadDialog(isSaving: false),
