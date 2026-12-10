@@ -147,7 +147,7 @@ class UnitWidget extends StatelessWidget {
             Positioned(
                 left: 0,
                 top: 0,
-                child: AutoHarvestBadge(size: size * 0.22, icon: travelling ? Icons.flag : Icons.autorenew)),
+                child: AutoHarvestBadge(size: size * (travelling ? 0.3 : 0.22), icon: travelling ? Icons.flag : Icons.autorenew)),
 
           // Numerische Gesundheitsanzeige für alle Einheiten
           Positioned(

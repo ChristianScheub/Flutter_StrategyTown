@@ -30,7 +30,7 @@ class AiLevelLabel {
         child: Text('AI: ${level.label}',
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: TextStyle(color: foreground, fontSize: 11, fontWeight: FontWeight.w600)),
+            style: TextStyle(color: foreground, fontSize: 12, fontWeight: FontWeight.w600)),
       ),
     );
   }

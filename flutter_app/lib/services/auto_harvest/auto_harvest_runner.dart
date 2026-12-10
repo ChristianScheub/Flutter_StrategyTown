@@ -100,11 +100,10 @@ class AutoHarvestRunner extends ChangeNotifier {
     if (_orders.remove(unitId) != null) notifyListeners();
   }
 
-  /// Steps left on the kept route of a travelling unit (null: none kept).
-  int? travelStepsLeft(Unit unit) {
-    final goal = _orders[unit.id]?.destination;
-    return goal == null ? null : _routes.stepsLeft(unit.id, unit.position, goal);
-  }
+  /// Turns until a travelling unit arrives, as the chip, the message and the
+  /// numbered stops on the map give them: from its planned route ([travelRoute]).
+  /// Null: no travel order or no route found.
+  int? travelTurns(GameState state, Unit unit) => travelRoute(state, unit)?.turns;
 
   /// The way a travelling unit is expected to walk from where it stands to
   /// its destination (null: no travel order, or no route found). Uses the

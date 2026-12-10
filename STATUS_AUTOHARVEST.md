@@ -220,6 +220,37 @@ Branch `claude/gallant-ritchie-dnijrw`.
   boxed in, the runner's route only for travelling units, 2D line and
   numbered markers, 3D map paints the route without errors.
 
+## Tried in the browser; review of the screenshots
+
+The web build was played in a headless browser (2D, 3D, phone size,
+diplomacy) and the screenshots reviewed by two more models. Changed after
+that:
+
+- **One turn count.** The message after sending said one turn more than the
+  chip (it counted before the first steps). Message, chip and the numbered
+  stops now all come from the planned route (`AutoHarvestRunner.travelTurns`).
+- **Stop button.** The chip's small cross is now a separate stop button
+  (44 x 44, stop icon, unlike the panel's close cross); the chip shows a flag
+  instead of a check mark.
+- **Choosing a destination** shows a hint ("Tap the destination on the map
+  (up to 500 tiles away)") with a Cancel button; the hint lies over the
+  panel, so it cancels itself.
+- **Travelling units** carry a larger flag badge in the route's yellow on the
+  2D map (the destination flag was there already).
+- **3D far zoom:** turn markers keep a readable size on the screen and, where
+  they would overlap, only every n-th turn is numbered, as in 2D.
+- **Diplomacy (2D):** the AI level sits next to the name, 12 px, in its own
+  colour (it looked like the status chip).
+- **Bug found (pre-existing):** zoomed far out, the 2D map's coloured-square
+  terrain was centred on the map area while units, move marks, taps and the
+  route use the screen centre, so the terrain lay many tiles off (a route
+  seemed to cross lakes). The terrain now uses the screen centre too.
+
+Not done (larger, left for later): a route preview before confirming, a
+"frame the route" button, routes on the mini map, the ETA as an absolute
+turn, the 2D/3D diplomacy button order and the German "(kostenlos)" label in
+the action panel (not part of this work).
+
 ## AI level in the diplomacy views
 
 The classic diplomacy screen and the 3D diplomacy view show the level each

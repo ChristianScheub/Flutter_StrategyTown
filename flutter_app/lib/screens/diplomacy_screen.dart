@@ -153,10 +153,14 @@ class DiplomacyScreen extends ConsumerWidget {
           children: [
             Row(children: [
               Expanded(
-                child: Text(name(other), style: Theme.of(context).textTheme.titleSmall),
+                child: Wrap(spacing: 8, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
+                  Text(name(other), style: Theme.of(context).textTheme.titleSmall),
+                  if (AiLevelLabel.chip(ref, state, other,
+                          background: Colors.indigo.shade50, foreground: Colors.indigo.shade900)
+                      case final level?)
+                    level,
+                ]),
               ),
-              if (AiLevelLabel.chip(ref, state, other) case final level?)
-                Padding(padding: const EdgeInsets.only(right: 6), child: level),
               if (d.traitors.contains(other))
                 const Padding(
                   padding: EdgeInsets.only(right: 6),

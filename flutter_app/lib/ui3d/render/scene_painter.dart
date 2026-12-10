@@ -268,14 +268,29 @@ class ScenePainter extends CustomPainter {
         canvas.drawLine(from, to, line);
       }
     }
-    for (var i = 0; i < overlay.routeStops.length; i++) {
-      final p = overlay.routeStops[i];
+    // Markers keep a readable size on the screen; zoomed far out only every
+    // n-th turn is numbered (and the last), as on the 2D map.
+    final stops = overlay.routeStops;
+    final zoom = camera.zoom <= 0 ? 1.0 : camera.zoom;
+    final k = math.max(1.0, 1 / zoom);
+    final gap = stops.length > 1 ? (_groundOf(stops[1]) - _groundOf(stops[0])).distance : double.infinity;
+    var every = 1;
+    for (final n in const [1, 2, 5, 10, 20, 50, 100, 200]) {
+      every = n;
+      if (gap * n >= 7.5 * k * 2.6) break;
+    }
+    for (var i = 0; i < stops.length; i++) {
+      final p = stops[i];
+      final last = i == stops.length - 1;
+      if (!last && (i + 1) % every != 0) continue;
       if (!camera.tileMayShow(p.x, p.y)) continue;
-      final last = i == overlay.routeStops.length - 1;
-      final c = _groundOf(p).translate(last ? 11 : 0, last ? -6 : 0);
-      canvas.drawCircle(c, 7.5, Paint()..color = const Color(0xC0000000));
+      final c = _groundOf(p).translate(last ? 11 * k : 0, last ? -6 * k : 0);
+      canvas.save();
+      canvas.translate(c.dx, c.dy);
+      canvas.scale(k);
+      canvas.drawCircle(Offset.zero, 7.5, Paint()..color = const Color(0xC0000000));
       canvas.drawCircle(
-          c,
+          Offset.zero,
           7.5,
           Paint()
             ..style = PaintingStyle.stroke
@@ -287,7 +302,8 @@ class ScenePainter extends CustomPainter {
             style: TextStyle(color: const Color(0xFFFFFFFF), fontSize: i + 1 >= 100 ? 6.5 : 8.5, fontWeight: FontWeight.w700)),
         textDirection: TextDirection.ltr,
       )..layout();
-      text.paint(canvas, c - Offset(text.width / 2, text.height / 2));
+      text.paint(canvas, Offset(-text.width / 2, -text.height / 2));
+      canvas.restore();
     }
     for (final g in overlay.goals.toSet()) {
       if (!camera.tileMayShow(g.x, g.y)) continue;

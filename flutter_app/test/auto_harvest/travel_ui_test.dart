@@ -72,6 +72,32 @@ void main() {
     expect(c.read(autoHarvestProvider).orders, isEmpty);
   });
 
+  testWidgets('the message, the chip and the map count the same turns; the stop button is easy to hit',
+      (tester) async {
+    final c = containerWith(world(testMap(), [unitAt(UnitType.settler, 2, 2, id: 's')]));
+    await pumpButton(tester, c, 's');
+    await tester.tap(find.byKey(const ValueKey('travel')));
+    await tester.pump();
+    expect(find.byKey(const ValueKey('travel-hint')), findsOneWidget, reason: 'choosing says what to do');
+    await tester.pump(const Duration(seconds: 1)); // the hint slides in
+    await tester.tap(find.text('Cancel'));
+    await tester.pump();
+    expect(c.read(travelPickProvider), isNull, reason: 'the hint cancels choosing');
+    await tester.tap(find.byKey(const ValueKey('travel')));
+    await tester.pump();
+    final text = TravelButton.sendPicked(c.read(autoHarvestProvider), c.read(travelPickProvider.notifier),
+        c.read(gameStateProvider), const Position(x: 21, y: 20));
+    await tester.pump();
+    final s = c.read(gameStateProvider);
+    final unit = GameState.unitById(s.units, 's')!;
+    final turns = c.read(autoHarvestProvider).travelRoute(s, unit)!.turns;
+    expect(text, endsWith('about $turns turns'));
+    expect(find.textContaining('~$turns turns'), findsOneWidget);
+    final stop = tester.getSize(find.byKey(const ValueKey('travel-stop')));
+    expect(stop.width, greaterThanOrEqualTo(44));
+    expect(stop.height, greaterThanOrEqualTo(44));
+  });
+
   test('a refused tile says why', () {
     final c = containerWith(world(testMap(tiles: [water(9, 9)]), [unitAt(UnitType.lumberjack, 2, 2, id: 'lj')]));
     c.read(travelPickProvider.notifier).state = 'lj';
