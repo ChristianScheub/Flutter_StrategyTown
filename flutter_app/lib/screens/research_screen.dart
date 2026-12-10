@@ -132,13 +132,16 @@ class _ResearchScreenState extends ConsumerState<ResearchScreen> {
         .where((b) => b.ownerID == me && b.type == BuildingType.university)
         .length;
     final busy = state.researchOf(me).active.length;
+    final libs = state.buildings
+        .where((b) => b.ownerID == me && b.type == BuildingType.library)
+        .length;
     return Container(
       width: double.infinity,
       color: hasLibrary ? Colors.green.shade50 : Colors.orange.shade50,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       child: Text(
         hasLibrary
-            ? '📚 Library built.  🎓 Universities: $unis ($busy researching).'
+            ? '📚 Libraries: $libs of 3 (knowledge is lost only with the last one).  🎓 Universities: $unis ($busy researching).'
             : '📚 No library: build one with an architect to research. Without it all knowledge is lost.',
       ),
     );

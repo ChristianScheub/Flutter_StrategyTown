@@ -148,10 +148,21 @@ class BuildRules {
     return false;
   }
 
-  /// The library holds all knowledge, so every player may have only one.
-  static bool _onlyOnce(GameState state, String playerId, BuildingType type) =>
-      type == BuildingType.library &&
-      state.buildings.any((b) => b.ownerID == playerId && b.type == BuildingType.library);
+  /// How many of a building type a player may have at most (the others have
+  /// no limit). The libraries hold all knowledge: it is lost only when the
+  /// last one is gone.
+  static const Map<BuildingType, int> maxPerPlayer = {BuildingType.library: 3};
+
+  /// Whether [playerId] already has as many of [type] as allowed.
+  static bool _onlyOnce(GameState state, String playerId, BuildingType type) {
+    final max = maxPerPlayer[type];
+    if (max == null) return false;
+    var count = 0;
+    for (final b in state.buildings) {
+      if (b.ownerID == playerId && b.type == type && ++count >= max) return true;
+    }
+    return false;
+  }
 
   /// Building types that a specialised unit can build on its own tile.
   static Iterable<BuildingType> get unitBuildableTypes => _buildSpecs.keys;
@@ -282,6 +293,7 @@ class BuildRules {
       GameState state, String playerId, String buildingId) {
     final (building, err) = RuleLookup.ownedBuilding(state, playerId, buildingId);
     if (building == null) return ActionResult.fail(state, err!);
+    if (building.atMaxLevel) return ActionResult.fail(state, ActionError.maxLevel);
     final cost = ResearchRules.upgradeCost(state, playerId, building);
     final resources = state.getPlayerResources(playerId);
     if (!resources.hasEnoughMultiple(cost)) {

@@ -11,8 +11,9 @@ import 'action_result.dart';
 import 'rule_helpers.dart';
 
 /// Research: a library stores the knowledge, a university does the work (one
-/// research at a time per university). Without a library everything that was
-/// researched is forgotten.
+/// research at a time per university). A player may have up to three
+/// libraries; only when the last one is gone is everything that was
+/// researched forgotten.
 class ResearchRules {
   ResearchRules._();
 
@@ -211,12 +212,38 @@ class ResearchRules {
       YieldKind.wood => BuildingType.sawmill,
       YieldKind.minerals => BuildingType.masonsLodge,
     };
-    final count = TypeCounts.buildings(state.buildings, playerId, building);
-    var perBuilding = 0.15;
+    var perBuilding = bonusPerBuilding;
     for (final t in done) {
       perBuilding += t.bonusBuildingBoost[kind] ?? 0;
     }
-    return m + perBuilding * (count > 3 ? 3 : count);
+    return m + bonusBuildingsShare(state, playerId, building, perBuilding);
+  }
+
+  /// What each bonus building (mill, sawmill, mason's lodge) adds at level 1.
+  static const double bonusPerBuilding = 0.15;
+
+  /// What each level above 1 of a bonus building adds (up to its highest
+  /// level, 3).
+  static const double bonusPerLevel = 0.05;
+
+  /// How many bonus buildings of one kind count (the best ones).
+  static const int bonusBuildingsCounted = 3;
+
+  /// The share the bonus buildings of [type] of [playerId] add: [perBuilding]
+  /// each plus [bonusPerLevel] for each level above 1, for the
+  /// [bonusBuildingsCounted] highest.
+  static double bonusBuildingsShare(GameState state, String playerId, BuildingType type, double perBuilding) {
+    // Most players have none or one; the count is cached per building list.
+    if (TypeCounts.buildings(state.buildings, playerId, type) == 0) return 0;
+    final levels = <int>[
+      for (final b in state.buildings)
+        if (b.ownerID == playerId && b.type == type) b.effectiveLevel,
+    ]..sort((a, b) => b.compareTo(a));
+    var share = 0.0;
+    for (final level in levels.take(bonusBuildingsCounted)) {
+      share += perBuilding + bonusPerLevel * (level - 1);
+    }
+    return share;
   }
 
   /// Share of maximum health that [playerId]'s units recover per round.

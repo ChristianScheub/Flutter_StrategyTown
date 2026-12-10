@@ -30,18 +30,30 @@ class TravelButton extends ConsumerWidget {
     final picking = ref.watch(travelPickProvider) == unit.id;
     final goal = runner.orderOf(unit.id)?.destination;
     if (goal != null) {
-      final turns = AutoTravelService.estimate(gameState, unit, goal).turns;
-      return InputChip(
-        key: const ValueKey('travel'),
-        avatar: const Icon(Icons.flag, size: 18),
-        label: Text('To (${goal.x}, ${goal.y})${turns == null ? '' : ' · ~$turns ${turns == 1 ? 'turn' : 'turns'}'}'),
-        tooltip: 'Walking there by itself. Tap the cross to stop.',
-        selected: true,
-        deleteIcon: const Icon(Icons.close, key: ValueKey('travel-stop'), size: 18),
-        deleteButtonTooltipMessage: 'Stop the trip',
-        onDeleted: () => ref.read(autoHarvestProvider).clearOrder(unit.id),
-        onPressed: () => ref.read(travelPickProvider.notifier).state = unit.id,
-      );
+      final turns = runner.travelTurns(gameState, unit);
+      return Row(mainAxisSize: MainAxisSize.min, children: [
+        Flexible(
+          child: InputChip(
+            key: const ValueKey('travel'),
+            avatar: const Icon(Icons.flag, size: 18),
+            showCheckmark: false,
+            label: Text('To (${goal.x}, ${goal.y})${turns == null ? '' : ' · ~$turns ${turns == 1 ? 'turn' : 'turns'}'}',
+                overflow: TextOverflow.ellipsis),
+            tooltip: 'Walking there by itself, turn by turn',
+            selected: true,
+            onPressed: () => ref.read(travelPickProvider.notifier).state = unit.id,
+          ),
+        ),
+        // Its own button, big enough to hit and unlike the panel's close
+        // cross: it ends a trip of many turns.
+        IconButton(
+          key: const ValueKey('travel-stop'),
+          tooltip: 'Stop the trip',
+          constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
+          icon: const Icon(Icons.stop_circle_outlined),
+          onPressed: () => ref.read(autoHarvestProvider).clearOrder(unit.id),
+        ),
+      ]);
     }
     return ActionChip(
       key: const ValueKey('travel'),
@@ -51,7 +63,26 @@ class TravelButton extends ConsumerWidget {
           ? 'Tap a tile on the map; tap here to cancel'
           : 'Choose a far tile: the unit walks there by itself, turn by turn',
       backgroundColor: picking ? Theme.of(context).colorScheme.primaryContainer : null,
-      onPressed: () => ref.read(travelPickProvider.notifier).state = picking ? null : unit.id,
+      onPressed: () {
+        ref.read(travelPickProvider.notifier).state = picking ? null : unit.id;
+        final messenger = ScaffoldMessenger.maybeOf(context);
+        messenger?.hideCurrentSnackBar();
+        if (!picking) {
+          // It lies over the panel: it has the cancel button itself.
+          final pick = ref.read(travelPickProvider.notifier);
+          messenger?.showSnackBar(SnackBar(
+            key: const ValueKey('travel-hint'),
+            duration: const Duration(seconds: 10),
+            content: const Text('Tap the destination on the map (up to ${AutoTravelService.maxDistance} tiles away)'),
+            action: SnackBarAction(
+              label: 'Cancel',
+              onPressed: () {
+                if (pick.state == unit.id) pick.state = null;
+              },
+            ),
+          ));
+        }
+      },
     );
   }
 
@@ -74,12 +105,14 @@ class TravelButton extends ConsumerWidget {
     pick.state = null;
     final unit = GameState.unitById(state.units, unitId);
     if (unit == null) return null;
-    final estimate = AutoTravelService.estimate(state, unit, position);
     final refused = runner.setTravel(unitId, position);
     final name = unit.spec.name;
-    final turns = estimate.turns;
     if (refused != null) return refusalText(name, refused);
     if (!runner.hasOrder(unitId)) return '$name arrived at (${position.x}, ${position.y})';
+    // After its first steps, counted as the chip counts.
+    final now = runner.read();
+    final moved = GameState.unitById(now.units, unitId) ?? unit;
+    final turns = runner.travelTurns(now, moved);
     if (turns == null) return '$name: no known route to (${position.x}, ${position.y}), heading that way';
     return '$name: on the way to (${position.x}, ${position.y}), about $turns ${turns == 1 ? 'turn' : 'turns'}';
   }

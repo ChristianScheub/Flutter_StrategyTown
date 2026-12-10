@@ -148,6 +148,25 @@ const Map<BuildingType, String> buildingRequiresTech = {
   BuildingType.flakTower: 'anti_air',
 };
 
+/// The highest level of the building types whose level is capped (the
+/// others have none). A building of an older save above its cap keeps its
+/// level, but its level bonus counts only up to the cap.
+const Map<BuildingType, int> maxBuildingLevels = {
+  // Each adds 15% to farms, camps or mines, levels 2 and 3 another 5% each.
+  BuildingType.mill: 3,
+  BuildingType.sawmill: 3,
+  BuildingType.masonsLodge: 3,
+  BuildingType.barracks: 10,
+  BuildingType.harbour: 10,
+  BuildingType.airfield: 10,
+  // Their level has no effect: they cannot be upgraded.
+  BuildingType.library: 1,
+  BuildingType.university: 1,
+  BuildingType.market: 1,
+  BuildingType.dam: 1,
+  BuildingType.warehouse: 1,
+};
+
 /// Basis-Upgrade-Faktoren für alle Gebäude
 const Map<BuildingType, double> baseUpgradeFactors = {
   BuildingType.cityCenter: 1.5,
@@ -234,6 +253,21 @@ abstract class Building extends Equatable {
   }
 
   /// Template-Methode für Upgrade: ruft spezifische Upgrades der Subklasse ab
+  /// The highest level of this building's type, or null if it has none.
+  int? get maxLevel => maxBuildingLevels[type];
+
+  /// Whether this building cannot be upgraded any further.
+  bool get atMaxLevel {
+    final max = maxLevel;
+    return max != null && level >= max;
+  }
+
+  /// [level], but at most [maxLevel]: the level its bonuses count with.
+  int get effectiveLevel {
+    final max = maxLevel;
+    return max != null && level > max ? max : level;
+  }
+
   Building upgrade() {
     // More maximum health; the gained points are added to the current health
     // too, so an undamaged building stays undamaged.

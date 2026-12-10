@@ -75,16 +75,36 @@ void main() {
   });
 
   group('library', () {
-    test('only one library per player', () {
+    GameState withArchitect(List<Building> libraries) {
       final architect = UnitFactory.createUnit(UnitType.architect, pos(1, 0), ownerID: 'player');
-      var s = world([b(BuildingType.library, 5)]).copyWith(units: [architect]);
+      var s = world(libraries).copyWith(units: [architect]);
       var res = s.getPlayerResources('player');
       for (final t in ResourceType.values) {
         res = res.add(t, 1000);
       }
-      s = s.updatePlayerResources('player', res);
-      final r = BuildRules.buildWithUnit(s, 'player', architect.id, BuildingType.library);
-      expect(r.error, ActionError.alreadyBuilt);
+      return s.updatePlayerResources('player', res);
+    }
+
+    test('up to three libraries per player, a fourth is refused', () {
+      var s = withArchitect([b(BuildingType.library, 5), b(BuildingType.library, 6)]);
+      final architect = s.units.single;
+      final third = BuildRules.buildWithUnit(s, 'player', architect.id, BuildingType.library);
+      expect(third.ok, isTrue);
+      expect(third.state.buildings.where((x) => x.type == BuildingType.library).length, 3);
+
+      s = withArchitect([b(BuildingType.library, 5), b(BuildingType.library, 6), b(BuildingType.library, 7)]);
+      final fourth = BuildRules.buildWithUnit(s, 'player', s.units.single.id, BuildingType.library);
+      expect(fourth.error, ActionError.alreadyBuilt);
+    });
+
+    test('libraries of other players do not count against the limit', () {
+      final s = withArchitect([
+        b(BuildingType.library, 5),
+        b(BuildingType.library, 6),
+        b(BuildingType.library, 7, owner: 'ai_player'),
+      ]);
+      final r = BuildRules.buildWithUnit(s, 'player', s.units.single.id, BuildingType.library);
+      expect(r.ok, isTrue);
     });
 
     test('an architect can build a university, several of them', () {
@@ -145,6 +165,22 @@ void main() {
       expect(s.researchOf('player').completed, {'a'});
       // the library is destroyed
       s = s.copyWith(buildings: s.buildings.where((x) => x.type != BuildingType.library).toList());
+      s = tick(s);
+      expect(s.researchOf('player').isEmpty, isTrue);
+    });
+
+    test('knowledge stays while one of several libraries remains, it is lost with the last', () {
+      final l1 = b(BuildingType.library, 0), l2 = b(BuildingType.library, 3), l3 = b(BuildingType.library, 4);
+      var s = world([l1, l2, l3, uni]);
+      s = ResearchRules.startResearch(s, 'player', uni.id, 'a', tree: tree).state;
+      s = tick(s, 2);
+      expect(s.researchOf('player').completed, {'a'});
+      // two libraries are destroyed: still known
+      s = s.copyWith(buildings: s.buildings.where((x) => x.id != l1.id && x.id != l2.id).toList());
+      s = tick(s);
+      expect(s.researchOf('player').completed, {'a'});
+      // the last one goes: all is forgotten
+      s = s.copyWith(buildings: s.buildings.where((x) => x.id != l3.id).toList());
       s = tick(s);
       expect(s.researchOf('player').isEmpty, isTrue);
     });

@@ -65,6 +65,18 @@ class Harbour extends Building implements UnitTrainer {
   @override
   bool canTrainUnit(UnitType unitType) => _costs.containsKey(unitType);
 
+  /// What each level above 1 takes off the cost of the boats trained here.
+  static const double discountPerLevel = 0.05;
+
+  /// The share of the boat costs this harbour's level takes off: 5% per level
+  /// above 1, 45% at the highest level (10). Never more, so a boat is never free.
+  double get boatDiscount => discountPerLevel * (effectiveLevel - 1);
+
   @override
-  Map<ResourceType, int> getTrainingCost(UnitType unitType) => _costs[unitType] ?? const {};
+  Map<ResourceType, int> getTrainingCost(UnitType unitType) {
+    final base = _costs[unitType] ?? const <ResourceType, int>{};
+    final discount = boatDiscount;
+    if (discount <= 0) return base;
+    return base.map((k, v) => MapEntry(k, (v * (1 - discount)).round()));
+  }
 }

@@ -207,4 +207,53 @@ void main() {
     expect(plan.commands, isEmpty);
     expect(plan.dropped, isEmpty);
   });
+
+  test('trips of about 400 tiles on generated maps arrive, in about the estimated turns', () {
+    for (final seed in [1, 2, 3]) {
+      final map = TileMap(seed: seed);
+      Position walkableNear(Position p) {
+        for (var r = 0; r < 40; r++) {
+          for (var dx = -r; dx <= r; dx++) {
+            final q = Position(x: p.x + dx, y: p.y + r - dx.abs());
+            if (map.getTile(q).isWalkable) return q;
+          }
+        }
+        return p;
+      }
+
+      final start = walkableNear(const Position(x: 0, y: 0));
+      final goal = walkableNear(Position(x: start.x + 200, y: start.y + 200));
+      expect(start.manhattanDistance(goal), greaterThanOrEqualTo(395));
+      // Plenty of food: on a trip of 100+ turns the knight must not starve.
+      final w = world(map, [unitAt(UnitType.knight, start.x, start.y, id: 'k')]);
+      final g = Game(w.updatePlayerResources('player', w.getPlayerResources('player').add(ResourceType.food, 1000000)));
+      final eta = AutoTravelService.estimate(g.state, g.unit('k'), goal);
+      expect(eta.turns, isNotNull, reason: 'seed $seed: a route was found');
+      final watch = Stopwatch()..start();
+      expect(g.runner.setTravel('k', goal), isNull);
+      var turns = 1;
+      while (g.runner.hasOrder('k') && turns < eta.turns! + 20) {
+        g.endTurn();
+        turns++;
+      }
+      // ignore: avoid_print
+      print('seed $seed: ${start.manhattanDistance(goal)} tiles, route ${eta.steps}, '
+          'estimated ${eta.turns} turns, took $turns, ${watch.elapsedMilliseconds} ms in all');
+      expect(g.unit('k').position, goal, reason: 'seed $seed');
+      expect(turns, lessThanOrEqualTo(eta.turns! + 2), reason: 'seed $seed');
+    }
+  });
+
+  test('destinations up to 500 tiles away are accepted', () {
+    final g = Game(world(testMap(), [unitAt(UnitType.knight, 5, 5, id: 'k').copyWith(actionsLeft: 0)]));
+    expect(AutoTravelService.maxDistance, greaterThanOrEqualTo(400));
+    var far = const Position(x: 5 + 300, y: 5 + 200);
+    while (!g.state.map.getTile(far).isWalkable) {
+      far = Position(x: far.x - 1, y: far.y);
+    }
+    expect(5 + 300 + 5 + 200 - far.x - far.y, lessThan(100));
+    expect(AutoTravelService.check(g.state, g.unit('k'), far), isNull);
+    expect(AutoTravelService.check(g.state, g.unit('k'), const Position(x: 5 + 300, y: 5 + 300)),
+        TravelRefusal.tooFar);
+  });
 }

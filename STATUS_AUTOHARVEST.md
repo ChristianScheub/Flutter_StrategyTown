@@ -166,13 +166,14 @@ takes.
 - **Refused destinations** (with a message): not the player's unit, aircraft
   (fuel) or a unit on board, a tile the unit can never stand on (water for
   land units, land for boats, bare mountain, foreign building), farther than
-  60 tiles, the unit's own tile.
+  500 tiles (Manhattan), the unit's own tile.
 - **UI.** "Send to…" chip in the unit panel (2D and 3D); while it waits, the
   next tap on the map (tile, unit or building) is the destination. The
   message gives the turns (from the path finder's route, the first turn with
   the actions left). While travelling the chip shows destination and turns;
   its cross stops the trip. The 2D map shows a flag on the destination and a
   small flag on the unit. The 3D map shows neither (the panel does).
+  (Superseded below: both maps now show the planned way.)
 - **Tests.** `travel_test.dart` (11) and `travel_ui_test.dart` (5): long trips
   arrive in the estimated number of turns, ways round water for settler,
   lumberjack, farmer and knight, determinism, refusals, enemy pause, waiting
@@ -181,9 +182,87 @@ takes.
   given up, replace and save/restore, chip, cancel, map flag and badge. With
   the auto-harvest tests: 82, all passing.
 
+## Long trips and the planned way
+
+Branch `claude/gallant-ritchie-dnijrw`.
+
+- **Range 60 -> 500 tiles.** The AI's own searches stop at 4000 to 8000
+  nodes, which found no route beyond about 250 tiles. Travel orders now search
+  the whole route once with `PathFinder.path(..., maxNodes: 200000)` (the
+  same `game_core` function with a larger budget; no change there) and keep it
+  in `TravelRoutes` (in memory, per unit). Measured on generated maps: 400
+  tiles found in 5 to 30 ms (worst seen about 160 ms, once per route).
+- **Waypoints.** Farther than 40 tiles from the goal, the unit heads each
+  turn for the tile 30 steps ahead on the kept route; the AI's step logic
+  (`MapScan.stepToward`, danger filter included) walks it there. Within 40
+  tiles it heads for the goal itself, as before. Off the kept route (it went
+  round something) the route is searched again; a route that was not found is
+  searched again every 5 turns (meanwhile the unit heads for the goal as the
+  AI does). Routes are not saved; after loading they are worked out again.
+- **Turns.** The chip's "~N turns" counts from the kept route; turn 1 uses
+  the actions left now, then the unit's full moves per turn.
+- **The planned way on the map.** For the selected own travelling unit both
+  maps draw the route: a yellow dashed line from the unit to the flag, and a
+  numbered marker where the unit should stand at the end of each turn (1, 2,
+  ...; the last one at the flag). In 2D only the part on the screen is built
+  and it takes no taps (`travel_route_layer.dart`, a small hook in
+  `game_map.dart`). In 3D the line, the markers and a flag on every
+  destination are painted on the ground by the scene painter (additive fields
+  on `SceneOverlay` and `GameMap3D`, filled by `GameMap3D.fromGameMap`). Only
+  the selected unit's way is shown so a turn start with many travellers does
+  not search many long routes at once. The way is a forecast: enemies, a
+  unit in the way or a changed map can make the real walk differ.
+- **Tests.** `travel_test.dart`: trips of about 400 tiles on generated maps
+  (seeds 1 to 3) arrive in exactly the estimated turns (133 to 135);
+  destinations up to 500 tiles are accepted, farther ones refused.
+  `travel_route_view_test.dart` (9): turn stops agree with the estimate,
+  route kept and shortened as the unit walks it, no route at the goal or when
+  boxed in, the runner's route only for travelling units, 2D line and
+  numbered markers, 3D map paints the route without errors.
+
+## Tried in the browser; review of the screenshots
+
+The web build was played in a headless browser (2D, 3D, phone size,
+diplomacy) and the screenshots reviewed by two more models. Changed after
+that:
+
+- **One turn count.** The message after sending said one turn more than the
+  chip (it counted before the first steps). Message, chip and the numbered
+  stops now all come from the planned route (`AutoHarvestRunner.travelTurns`).
+- **Stop button.** The chip's small cross is now a separate stop button
+  (44 x 44, stop icon, unlike the panel's close cross); the chip shows a flag
+  instead of a check mark.
+- **Choosing a destination** shows a hint ("Tap the destination on the map
+  (up to 500 tiles away)") with a Cancel button; the hint lies over the
+  panel, so it cancels itself.
+- **Travelling units** carry a larger flag badge in the route's yellow on the
+  2D map (the destination flag was there already).
+- **3D far zoom:** turn markers keep a readable size on the screen and, where
+  they would overlap, only every n-th turn is numbered, as in 2D.
+- **Diplomacy (2D):** the AI level sits next to the name, 12 px, in its own
+  colour (it looked like the status chip).
+- **Bug found (pre-existing):** zoomed far out, the 2D map's coloured-square
+  terrain was centred on the map area while units, move marks, taps and the
+  route use the screen centre, so the terrain lay many tiles off (a route
+  seemed to cross lakes). The terrain now uses the screen centre too.
+
+Not done (larger, left for later): a route preview before confirming, a
+"frame the route" button, routes on the mini map, the ETA as an absolute
+turn, the 2D/3D diplomacy button order and the German "(kostenlos)" label in
+the action panel (not part of this work).
+
+## AI level in the diplomacy views
+
+The classic diplomacy screen and the 3D diplomacy view show the level each
+computer player plays on ("AI: Medium (enhanced)", the level's description as
+tooltip), taken from `GameState.aiLevels` (saved with the game), else from the
+controller (`aiDifficultyOf`). Human players get none. In 3D it is a line of
+its own under the name so long names still fit a phone. Tests:
+`test/diplomacy_ai_level_test.dart` (3).
+
 ## Open points
 
 - Web, iOS and Android builds were not run locally (heavy); the CI builds web
   and Android.
-- The 3D map has no mark on units with an order and no destination flag (the 3D panel shows them).
+- The 3D map has no mark on units with an order (the 3D panel shows it); destination flags and the planned way are drawn.
 - Civilians do not plan a way round an enemy's reach; they wait at its edge (the AI's behaviour). A route that avoids danger would need a path search with a danger cost, i.e. a change in `game_core`.

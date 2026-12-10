@@ -98,6 +98,7 @@ class AutoHarvestBadge extends StatelessWidget {
           color: Colors.black.withValues(alpha: 0.7),
           shape: BoxShape.circle,
         ),
-        child: Icon(icon, size: size, color: Colors.lightGreenAccent),
+        // The flag of a trip in the route's yellow, as on the map.
+        child: Icon(icon, size: size, color: icon == Icons.flag ? const Color(0xFFFFD54F) : Colors.lightGreenAccent),
       );
 }

@@ -23,12 +23,31 @@ class AirRules {
     return best;
   }
 
+  /// How many tiles an airfield's level adds to the fuel range of aircraft
+  /// around it: one for every two levels (up to +5 at level 10).
+  static int fuelBonus(Building airfield) => airfield.effectiveLevel ~/ 2;
+
+  /// How far [unit] could still be from its own airfields and stay in fuel
+  /// range: the most, over its airfields, of its fuel plus the airfield's
+  /// [fuelBonus] minus its distance (null: it has no airfield). Each airfield
+  /// covers its own radius, so a far, upgraded one can reach where a near
+  /// one does not.
+  static int? fuelSlack(GameState state, Unit unit) {
+    int? best;
+    for (final b in state.buildings) {
+      if (b.type != BuildingType.airfield || b.ownerID != unit.ownerID) continue;
+      final slack = unit.spec.fuel + fuelBonus(b) - b.position.manhattanDistance(unit.position);
+      if (best == null || slack > best) best = slack;
+    }
+    return best;
+  }
+
   /// Whether [unit] is within reach of an own airfield (always true for
   /// anything that needs no fuel).
   static bool inFuelRange(GameState state, Unit unit) {
     if (!unit.isAir || unit.spec.fuel == 0) return true;
-    final d = distanceToAirfield(state, unit);
-    return d != null && d <= unit.spec.fuel;
+    final slack = fuelSlack(state, unit);
+    return slack != null && slack >= 0;
   }
 
   /// End of round: aircraft out of fuel range are damaged (and fall when

@@ -21,7 +21,7 @@ enum ActionError {
   /// Ranged units cannot take over a building: that needs a unit on the spot.
   cannotCaptureAtRange,
 
-  /// A building that may only exist once per player (the library) is already there.
+  /// The player already has as many of this building as allowed (libraries: 3).
   alreadyBuilt,
 
   /// Research needs a library first.
@@ -75,6 +75,9 @@ enum ActionError {
 
   /// The same proposal is already open.
   alreadyProposed,
+
+  /// The building is at the highest level its type has.
+  maxLevel,
 }
 
 /// Outcome of applying a rule to a [GameState].
