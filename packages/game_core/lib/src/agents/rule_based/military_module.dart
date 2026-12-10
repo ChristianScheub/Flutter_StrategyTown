@@ -678,9 +678,12 @@ class MilitaryModule {
       }
     }
 
-    // A long list is looked at only near the unit (by grid cell).
+    // A long list is looked at only near the unit (by grid cell). Enemies
+    // out of reach are passed over before [consider] is called (most are).
     if (enemyUnits.length < 48) {
       for (var i = 0; i < enemyUnits.length; i++) {
+        final p = enemyUnits[i].position;
+        if ((ux - p.x).abs() + (uy - p.y).abs() > reach) continue;
         consider(i);
       }
     } else {
@@ -688,7 +691,10 @@ class MilitaryModule {
       for (var c = 0; c < cells.length; c++) {
         final list = cells[c];
         for (var k = 0; k < list.length; k++) {
-          consider(list[k]);
+          final i = list[k];
+          final p = enemyUnits[i].position;
+          if ((ux - p.x).abs() + (uy - p.y).abs() > reach) continue;
+          consider(i);
         }
       }
     }
