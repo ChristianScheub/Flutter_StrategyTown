@@ -65,6 +65,7 @@ field, chunks, renderer, painters), `ui3d/input/` (picking, tap rules),
 | 13 | Readable terrain: wood to harvest vs. wild vs. cut forest, boulders, stronger selection, pressable action tiles | `ui-3d-m13` | done, PR open |
 | 14 | Drawn icons instead of emoji, soft edge of the explored area, compact AI difficulty picker | `ui-3d-m14` | done, PR #53 |
 | 15 | Phone panel at full width with the turn buttons above it, readable header, calm fog, meadows, faint tile grid, round shadows | `ui-3d-m15` | done, PR #54 |
+| 16 | Build preview on the map, drawn models in combat and pick list, fewer chunk images while zooming out | `ui-3d-m16` | done, PR open |
 
 The pull requests are stacked: each milestone branch starts from the previous
 one, so a later PR also lists the earlier commits until those are merged.
@@ -153,6 +154,9 @@ render data (one default model per type), not game state.
 Milestone 15: against milestone 14, three alternating runs each (pan at
 default zoom and idle): 44.1 ms vs. 45.8 ms total per frame on average, so
 the tile outlines cost nothing measurable.
+
+Milestone 16: zooming out made 74-94 chunk images instead of 100-118 in
+the same run (frame times within the noise).
 
 ## Checks
 
@@ -296,6 +300,21 @@ the tile outlines cost nothing measurable.
     same spot, instead of in a grid.
   - Round HUD buttons keep a round shadow (as ink inside the Material it
     was cut off square); the first-city hint has a gold button.
+
+- Milestone 16:
+  - While a build button is hovered (mouse) or held (finger), the building
+    stands see-through on the unit's tile, outlined green when the game
+    would take it (the button's own dry-run) and red when not. The screen
+    owns one ValueNotifier shared by the panel and the map; each button
+    clears exactly what it showed, also when the panel goes away under the
+    finger.
+  - The combat preview, the clash banner and the pick list show the drawn
+    models instead of emoji.
+  - A chunk image one zoom step sharper than needed is kept and drawn
+    smaller: about a fifth fewer images are made while zooming out.
+  - A placement preview for the classic "choose building, then tile" flow
+    was tried and dropped: the selection cannot hold a building type and a
+    tile at once, so that flow does not reach the map.
 
 ## Questions for the coordinator
 
