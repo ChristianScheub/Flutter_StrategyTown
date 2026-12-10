@@ -60,7 +60,8 @@ field, chunks, renderer, painters), `ui3d/input/` (picking, tap rules),
 | 8 | Animations: units glide, new things grow | `ui-3d-m8` | done, PR #45 |
 | 9 | Performance: batched terrain, own mini map | `ui-3d-m9` | done, PR #46 |
 | 10 | Effects: damage numbers, hits, lunge, death, rings | `ui-3d-m10` | done, PR #47 |
-| 11 | Game feel: victory/defeat, combat preview, resources that change when harvested, joined walls, touch action panel, diplomacy | `ui-3d-m11` | done, PR open |
+| 11 | Game feel: victory/defeat, combat preview, resources that change when harvested, joined walls, touch action panel, diplomacy | `ui-3d-m11` | done, PR #48 |
+| 12 | Phones: tapping next to tall models, save/load, research tree, tile card, dialog buttons, haptics | `ui-3d-m12` | in progress |
 
 The pull requests are stacked: each milestone branch starts from the previous
 one, so a later PR also lists the earlier commits until those are merged.
@@ -228,6 +229,23 @@ flat per-tile light, also inside the chunk picture. JS heap 61 MB.
   - Diplomacy in the 3D style (`hud/diplomacy_3d.dart`), from the menu, a
     handshake in the top bar (gold while offers wait) or D. Same commands as
     `DiplomacyScreen`, which stays for 2D.
+
+- Milestone 12 (phones, asked for by the owner after trying it on a phone):
+  - A tap next to a tall model (a tower in front of the tile) moved the unit
+    onto the tower. With a unit selected, the reachable ground tile under
+    the finger now wins over a model of my own in front of it; the
+    opponent's things stay targets (`input/tap_resolver.dart`).
+  - Save and load (`hud/save_load_3d.dart`): big rows, one tap loads, a save
+    can replace an older one. The classic dialog stays for 2D.
+  - The research tree on a phone: title and close on one line, eras as a
+    strip, the branch column shows only icons, the tree opens a little
+    zoomed out (`TechLayout.of(..., compact: true)`).
+  - A selected tile shows its own card: terrain, what is left of the
+    resource, and which units can harvest it (asked of the units, the same
+    `canHarvest` the harvest rule uses).
+  - All buttons of the 3D theme are at least 44 px high; on a phone with one
+    human player the top bar leaves out the player chip so all resources fit.
+  - A short haptic tick on map taps (phones) and on end turn.
 
 ## Questions for the coordinator
 
