@@ -63,6 +63,7 @@ field, chunks, renderer, painters), `ui3d/input/` (picking, tap rules),
 | 11 | Game feel: victory/defeat, combat preview, resources that change when harvested, joined walls, touch action panel, diplomacy | `ui-3d-m11` | done, PR #48 |
 | 12 | Phones: tapping next to tall models, save/load, research tree, tile card, dialog buttons, haptics | `ui-3d-m12` | done, PR #49 |
 | 13 | Readable terrain: wood to harvest vs. wild vs. cut forest, boulders, stronger selection, pressable action tiles | `ui-3d-m13` | done, PR open |
+| 14 | Drawn icons instead of emoji, soft edge of the explored area, compact AI difficulty picker | `ui-3d-m14` | done, PR open |
 
 The pull requests are stacked: each milestone branch starts from the previous
 one, so a later PR also lists the earlier commits until those are merged.
@@ -141,6 +142,12 @@ stumps) cost nothing extra while panning: they are recorded into the chunk
 pictures once and the chunk signature changes only when a resource drops to
 the next of its 4 harvest stages. Smooth (per-corner) light replaced the
 flat per-tile light, also inside the chunk picture. JS heap 61 MB.
+
+Milestone 14: measured against milestone 13 on the same machine, three
+runs each, alternating: pan at default zoom and idle with a unit selected
+average 39.8 ms total per frame for both (SwiftShader). Single runs drift
+by up to 5 ms, so only alternating runs are compared. The icons are cached
+render data (one default model per type), not game state.
 
 ## Checks
 
@@ -261,6 +268,14 @@ flat per-tile light, also inside the chunk picture. JS heap 61 MB.
   forest from one that never had wood, so the map remembers where it saw
   wood (drawing only). Rocky land gets boulders; the selection outline and
   ring are stronger; action tiles give a little under the finger.
+
+- Milestone 14: the 3D panels show drawn pictures instead of emoji: action
+  buttons show the building or unit they make (painted by the map's own
+  model painter, without health bar), costs and the top bar show small
+  painted wood, stone, iron and food. The edge of the explored area fades
+  over about two tiles with a little fixed noise, so it no longer ends in a
+  straight line. The AI difficulty has its own 3D picker: one row per level
+  with a strength gauge and a one-line summary that opens to the full text.
 
 ## Questions for the coordinator
 
