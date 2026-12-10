@@ -339,13 +339,15 @@ class AiView {
       if (p.y > y1) y1 = p.y;
     }
     final w = x1 - x0 + 1, h = y1 - y0 + 1;
-    if (w * h > 1 << 22) {
+    if (w * h > 1 << 22 || us.length >= 1 << 14) {
       return _distinct([
         ...bs.map((b) => b.position),
         ...us.map((u) => u.position),
       ]);
     }
-    final seen = Uint8List(w * h);
+    // Per tile: twice the number of my units on it, plus one if one of my
+    // buildings stands there (kept for [_unitsOnTile] and [_builtOnTile]).
+    final seen = Uint16List(w * h);
     final out = <Position>[];
     for (var i = 0; i < bs.length; i++) {
       final p = bs[i].position;
@@ -358,12 +360,41 @@ class AiView {
     for (var i = 0; i < us.length; i++) {
       final p = us[i].position;
       final at = (p.x - x0) * h + (p.y - y0);
-      if (seen[at] == 0) {
-        seen[at] = 1;
-        out.add(p);
-      }
+      final was = seen[at];
+      if (was == 0) out.add(p);
+      seen[at] = was + 2;
     }
+    _tiles = seen;
+    _tilesX0 = x0;
+    _tilesY0 = y0;
+    _tilesW = w;
+    _tilesH = h;
     return out;
+  }
+
+  /// See [_eyesOf]: the marks per tile over the box around my buildings and
+  /// units (null when the box was too big for an array).
+  Uint16List? _tiles;
+  int _tilesX0 = 0, _tilesY0 = 0, _tilesW = 0, _tilesH = 0;
+
+  /// How many of my units stand on [p].
+  int _unitsOnTile(Position p) {
+    _eyes;
+    final tiles = _tiles;
+    if (tiles == null) return _unitsAt[_key(p)] ?? 0;
+    final dx = p.x - _tilesX0, dy = p.y - _tilesY0;
+    if (dx < 0 || dy < 0 || dx >= _tilesW || dy >= _tilesH) return 0;
+    return tiles[dx * _tilesH + dy] >> 1;
+  }
+
+  /// Whether one of my buildings stands on [p].
+  bool _builtOnTile(Position p) {
+    _eyes;
+    final tiles = _tiles;
+    if (tiles == null) return _buildingsAt.contains(_key(p));
+    final dx = p.x - _tilesX0, dy = p.y - _tilesY0;
+    if (dx < 0 || dy < 0 || dx >= _tilesW || dy >= _tilesH) return false;
+    return tiles[dx * _tilesH + dy] & 1 != 0;
   }
 
   static List<Position> _distinct(List<Position> ps) {
@@ -490,11 +521,9 @@ class AiView {
     if (left.isEmpty && hit == null) return ref.visibleEnemyUnits;
     final sight = _sight;
     // Tiles left without any of my units or buildings on them.
-    final standing = ref._unitsAt, built = ref._buildingsAt;
     final empty = <int>{
       for (final p in left)
-        if ((standing[_key(p)] ?? 0) + (moved![_key(p)] ?? 0) == 0 && !built.contains(_key(p)))
-          _key(p),
+        if (ref._unitsOnTile(p) + (moved![_key(p)] ?? 0) == 0 && !ref._builtOnTile(p)) _key(p),
     };
     final emptied = [
       for (final p in left)
