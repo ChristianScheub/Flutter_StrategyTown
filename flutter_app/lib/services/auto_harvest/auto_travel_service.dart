@@ -25,6 +25,55 @@ enum TravelRefusal {
   alreadyThere,
 }
 
+/// The long routes of travelling units, kept between turns (in memory only:
+/// after loading a game they are worked out again).
+class TravelRoutes {
+  final Map<String, _Route> _byUnit = {};
+
+  void forget(String unitId) => _byUnit.remove(unitId);
+
+  /// Steps left on the kept route of [unitId] from [at] to [goal], or null
+  /// when no route to [goal] is kept or [at] is not on it.
+  int? stepsLeft(String unitId, Position at, Position goal) {
+    final r = _byUnit[unitId];
+    final tiles = r?.tiles;
+    if (r == null || tiles == null || r.goal != goal) return null;
+    final i = tiles.indexOf(at);
+    return i < 0 ? null : tiles.length - 1 - i;
+  }
+  void clear() => _byUnit.clear();
+  int get length => _byUnit.length;
+}
+
+/// The way a travelling unit is expected to walk, for the map.
+class TravelRoute {
+  final String unitId;
+  final Position goal;
+
+  /// The tiles still to walk, after the unit's own tile; the last is [goal].
+  final List<Position> tiles;
+
+  /// Where in [tiles] the unit should stand at the end of turn 1, 2, ...
+  /// (counted as [AutoTravelService.estimateFor] counts turns); the last one
+  /// is the goal.
+  final List<int> turnEnds;
+
+  const TravelRoute(this.unitId, this.goal, this.tiles, this.turnEnds);
+
+  /// Turns until arrival.
+  int get turns => turnEnds.length;
+}
+
+class _Route {
+  final Position goal;
+
+  /// The tiles from the unit's position then (first) to the goal (last);
+  /// null: no route was found.
+  final List<Position>? tiles;
+  final int turn;
+  const _Route(this.goal, this.tiles, this.turn);
+}
+
 /// What the game knows about a trip before it starts.
 class TravelEstimate {
   /// Steps along the route, or null if no complete route was found (the unit
@@ -52,10 +101,22 @@ class AutoTravelService {
   AutoTravelService._();
 
   /// The farthest destination (Manhattan distance) a unit can be sent to.
-  static const int maxDistance = 60;
+  static const int maxDistance = 500;
 
-  /// Nodes for one route search (the AI uses 3000 to 8000 for far goals).
-  static const int routeNodes = 6000;
+  /// Nodes for one search of the whole route. The AI's own searches stop at
+  /// 4000 to 8000 nodes, which often finds no route beyond about 250 tiles;
+  /// this many found routes of 400 tiles in 5 to 30 ms on generated maps.
+  static const int routeNodes = 200000;
+
+  /// Up to this distance the unit heads straight for the destination as the
+  /// AI does; farther away it heads for a waypoint on its long route.
+  static const int nearRange = 40;
+
+  /// How far ahead on the long route the waypoint of a turn lies.
+  static const int waypointAhead = 30;
+
+  /// Turns before a route that was not found is searched for again.
+  static const int retryTurns = 5;
 
   /// Turns without getting closer before the order is given up.
   static const int maxStuckTurns = 3;
@@ -93,7 +154,12 @@ class AutoTravelService {
   static TravelEstimate estimate(GameState state, Unit unit, Position destination) {
     final route = PathFinder.path(state, unit, destination, maxNodes: routeNodes);
     if (route == null) return const TravelEstimate(null, null);
-    final steps = route.length;
+    return estimateFor(unit, route.length);
+  }
+
+  /// The turns for [steps] steps of [unit] (the first turn with the actions
+  /// it has left).
+  static TravelEstimate estimateFor(Unit unit, int steps) {
     if (steps == 0) return const TravelEstimate(0, 0);
     final first = unit.actionsLeft;
     if (steps <= first) return TravelEstimate(steps, first > 0 ? 1 : 2);
@@ -102,10 +168,55 @@ class AutoTravelService {
     return TravelEstimate(steps, (first > 0 ? 1 : 0) + (rest + per - 1) ~/ per);
   }
 
+  /// Where in a route of [steps] steps [unit] should stand at the end of each
+  /// turn (the first turn with the actions it has left).
+  static List<int> turnEnds(Unit unit, int steps) {
+    final ends = <int>[];
+    final per = unit.maxActions < 1 ? 1 : unit.maxActions;
+    var walked = unit.actionsLeft > 0 ? unit.actionsLeft : per;
+    while (walked < steps) {
+      ends.add(walked - 1);
+      walked += per;
+    }
+    if (steps > 0) ends.add(steps - 1);
+    return ends;
+  }
+
+  /// The route [unit] is expected to take to [goal], or null if none is
+  /// found. Kept in [routes]: the long route the unit follows, worked out
+  /// again only when the unit is off it (and, if none was found, every
+  /// [retryTurns] turns).
+  static TravelRoute? plannedRoute(GameState state, Unit unit, Position goal, TravelRoutes routes) {
+    if (unit.position == goal) return null;
+    final ahead = _ahead(state, unit, goal, routes);
+    if (ahead == null || ahead.isEmpty) return null;
+    return TravelRoute(unit.id, goal, ahead, turnEnds(unit, ahead.length));
+  }
+
+  /// The tiles after [unit] on its kept route to [goal], worked out and kept
+  /// when there is none or [unit] is off it. Null: no route found.
+  static List<Position>? _ahead(GameState state, Unit unit, Position goal, TravelRoutes? routes) {
+    final known = routes?._byUnit[unit.id];
+    if (known != null && known.goal == goal) {
+      final tiles = known.tiles;
+      if (tiles == null) {
+        if (state.turn - known.turn < retryTurns) return null;
+      } else {
+        final at = tiles.indexOf(unit.position);
+        if (at >= 0) return tiles.sublist(at + 1);
+      }
+    }
+    final route = PathFinder.path(state, unit, goal, maxNodes: routeNodes);
+    routes?._byUnit[unit.id] = _Route(goal, route == null ? null : [unit.position, ...route], state.turn);
+    return route;
+  }
+
   /// The commands for [unitId] this turn on its way to the order's
   /// destination, and the state they lead to. [dropped] holds the unit when
-  /// it has arrived (or is gone): its order is done.
-  static UnitPlan planUnit(GameState state, String playerId, String unitId, AutoOrder order) {
+  /// it has arrived (or is gone): its order is done. [routes] keeps long
+  /// routes between turns (none: worked out each time).
+  static UnitPlan planUnit(GameState state, String playerId, String unitId, AutoOrder order,
+      {TravelRoutes? routes}) {
     final steps = <AutoStep>[];
     final notices = <AutoNotice>[];
     final goal = order.destination;
@@ -143,10 +254,13 @@ class AutoTravelService {
     final danger = unit.isCombatUnit || enemies.isEmpty
         ? null
         : (Position p) => p != goal && AutoHarvestService.inEnemyReach(p, enemies);
-    final step = MapScan(state, danger: danger).stepToward(unit, goal);
+    // Far away: head for a waypoint on the long route (the AI's own step
+    // logic finds its way there; a far goal is beyond its search).
+    final local = _waypoint(state, unit, goal, routes) ?? goal;
+    final step = MapScan(state, danger: danger).stepToward(unit, local);
     if ((step == null || step == unit.position) &&
         danger != null &&
-        MapScan(state).stepToward(unit, goal) != null) {
+        MapScan(state).stepToward(unit, local) != null) {
       notices.add(AutoNotice(unitId, AutoNoticeKind.enemyNear, '$name stopped: enemy on the way'));
       return UnitPlan(steps, notices, const {}, state);
     }
@@ -165,6 +279,18 @@ class AutoTravelService {
       return UnitPlan(steps, notices, {unitId}, r.state);
     }
     return UnitPlan(steps, notices, const {}, r.state);
+  }
+
+  /// The tile to head for this turn when [goal] is far: [waypointAhead] steps
+  /// on along the long route from where [unit] stands. The route is searched
+  /// once and kept in [routes]; again when the unit is off it (it went round
+  /// something), and every [retryTurns] turns while none is found. Null: head
+  /// for [goal] itself.
+  static Position? _waypoint(GameState state, Unit unit, Position goal, TravelRoutes? routes) {
+    if (unit.position.manhattanDistance(goal) <= nearRange) return null;
+    final ahead = _ahead(state, unit, goal, routes);
+    if (ahead == null || ahead.isEmpty) return null;
+    return ahead[(ahead.length < waypointAhead ? ahead.length : waypointAhead) - 1];
   }
 
   /// How far a fighter can strike in its next turn (as the AI reckons it).

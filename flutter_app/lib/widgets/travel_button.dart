@@ -30,7 +30,13 @@ class TravelButton extends ConsumerWidget {
     final picking = ref.watch(travelPickProvider) == unit.id;
     final goal = runner.orderOf(unit.id)?.destination;
     if (goal != null) {
-      final turns = AutoTravelService.estimate(gameState, unit, goal).turns;
+      // From the route kept for the trip; near the end a short search.
+      final left = runner.travelStepsLeft(unit);
+      final turns = left != null
+          ? AutoTravelService.estimateFor(unit, left).turns
+          : unit.position.manhattanDistance(goal) <= AutoTravelService.nearRange
+              ? AutoTravelService.estimate(gameState, unit, goal).turns
+              : null;
       return InputChip(
         key: const ValueKey('travel'),
         avatar: const Icon(Icons.flag, size: 18),

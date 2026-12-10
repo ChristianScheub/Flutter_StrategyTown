@@ -82,6 +82,7 @@ class AutoHarvestRunner extends ChangeNotifier {
     if (refused != null) return refused;
     _orders[unitId] = AutoOrder.travel(destination);
     _stuck.remove(unitId);
+    _routes.forget(unitId);
     notifyListeners();
     _runUnits(state.currentPlayerId, only: unitId);
     return null;
@@ -90,9 +91,28 @@ class AutoHarvestRunner extends ChangeNotifier {
   /// Turns in a row a travelling unit got no closer to its destination.
   final Map<String, int> _stuck = {};
 
+  /// The long routes of travelling units (see [AutoTravelService]).
+  final TravelRoutes _routes = TravelRoutes();
+
   /// Switches the order of [unitId] off.
   void clearOrder(String unitId) {
+    _routes.forget(unitId);
     if (_orders.remove(unitId) != null) notifyListeners();
+  }
+
+  /// Steps left on the kept route of a travelling unit (null: none kept).
+  int? travelStepsLeft(Unit unit) {
+    final goal = _orders[unit.id]?.destination;
+    return goal == null ? null : _routes.stepsLeft(unit.id, unit.position, goal);
+  }
+
+  /// The way a travelling unit is expected to walk from where it stands to
+  /// its destination (null: no travel order, or no route found). Uses the
+  /// route the unit follows, worked out once and kept.
+  TravelRoute? travelRoute(GameState state, Unit unit) {
+    final goal = _orders[unit.id]?.destination;
+    if (goal == null) return null;
+    return AutoTravelService.plannedRoute(state, unit, goal, _routes);
   }
 
   /// Forgets all orders (a new game).
@@ -100,6 +120,7 @@ class AutoHarvestRunner extends ChangeNotifier {
     _done.clear();
     _own.clear();
     _stuck.clear();
+    _routes.clear();
     if (_orders.isEmpty) return;
     _orders.clear();
     notifyListeners();
@@ -112,6 +133,7 @@ class AutoHarvestRunner extends ChangeNotifier {
     _done.clear();
     _own.clear();
     _stuck.clear();
+    _routes.clear();
     final ids = orders.keys.toList()..sort();
     for (final id in ids) {
       final unit = GameState.unitById(state.units, id);
@@ -206,13 +228,14 @@ class AutoHarvestRunner extends ChangeNotifier {
         if (order == null) continue;
         final before = read();
         final plan = order.isTravel
-            ? AutoTravelService.planUnit(before, playerId, id, order)
+            ? AutoTravelService.planUnit(before, playerId, id, order, routes: _routes)
             : AutoHarvestService.planUnit(before, playerId, id, order, seen: seen);
         notices.addAll(plan.notices);
         if (plan.dropped.isNotEmpty) {
           _orders.removeWhere((k, _) => plan.dropped.contains(k));
           for (final k in plan.dropped) {
             _stuck.remove(k);
+            _routes.forget(k);
           }
           changed = true;
         }
