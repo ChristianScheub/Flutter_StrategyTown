@@ -111,4 +111,37 @@ void main() {
     await tester.tap(find.byTooltip('Close (Esc)'));
     expect(calls.last, 'close');
   });
+
+  test('the units that can harvest a tile are asked, not guessed', () {
+    const wood = Tile(
+        position: Position(x: 1, y: 1), type: TileType.forest, resourceType: ResourceType.wood, resourceAmount: 30);
+    const food =
+        Tile(position: Position(x: 1, y: 1), type: TileType.grass, resourceType: ResourceType.food, resourceAmount: 10);
+    expect(ActionPanel3D.harvesters(wood), contains(UnitType.lumberjack));
+    expect(ActionPanel3D.harvesters(food), contains(UnitType.farmer));
+    expect(ActionPanel3D.harvesters(wood), isNot(contains(UnitType.farmer)));
+    expect(ActionPanel3D.harvesters(const Tile(position: Position(x: 0, y: 0), type: TileType.grass)), isEmpty);
+  });
+
+  testWidgets('a tile gets its own card with what is left and who can harvest it', (tester) async {
+    final map = grass().withTile(const Tile(
+        position: Position(x: 2, y: 2), type: TileType.forest, resourceType: ResourceType.wood, resourceAmount: 20));
+    final s = stateWith(const [], map: map);
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(MaterialApp(
+      theme: HudStyle.theme(ThemeData()),
+      home: Scaffold(
+          body: Align(alignment: Alignment.bottomCenter, child: panel(s, const Selection(tile: Position(x: 2, y: 2))))),
+    ));
+    expect(tester.takeException(), isNull);
+    expect(find.byKey(const ValueKey('tileCard')), findsOneWidget);
+    expect(find.text('Forest · wood'), findsOneWidget);
+    expect(find.text('20 left'), findsOneWidget);
+    expect(find.textContaining('Lumberjack'), findsOneWidget);
+    expect(find.text('CLASSIC'), findsNothing);
+    await tester.tap(find.byTooltip('Close (Esc)'));
+    expect(calls.last, 'close');
+  });
 }

@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart' show defaultTargetPlatform, TargetPlatf
 import 'package:flutter/material.dart';
 import 'package:game_core/game_core.dart';
 
+import '../render/resource_look.dart';
 import 'hud_style.dart';
 
 /// One thing the selection can do, worked out by asking the game's own rule
@@ -74,6 +75,35 @@ class ActionPanel3D extends StatefulWidget {
 
   /// Whether the screen is driven by fingers (phones and tablets), where
   /// everything is made larger.
+  /// The kinds of units that can harvest what lies on [tile] (asked of the
+  /// units themselves, the same check the harvest rule makes).
+  static List<UnitType> harvesters(Tile tile) {
+    final type = tile.resourceType;
+    if (type == null || tile.resourceAmount <= 0) return const [];
+    return _harvesters.putIfAbsent((type, tile.type), () {
+      final found = <UnitType>[];
+      for (final u in UnitType.values) {
+        try {
+          final unit = UnitFactory.createUnit(u, tile.position, ownerID: '');
+          if (unit is HarvesterUnit && (unit as HarvesterUnit).canHarvest(type, tile)) found.add(u);
+        } catch (_) {
+          // A unit that cannot be made out of context harvests nothing here.
+        }
+      }
+      return found;
+    });
+  }
+
+  static final _harvesters = <(ResourceType, TileType), List<UnitType>>{};
+
+  static const tileNames = {
+    TileType.grass: 'Grassland',
+    TileType.water: 'Water',
+    TileType.mountain: 'Mountains',
+    TileType.forest: 'Forest',
+  };
+  static const tileEmoji = {TileType.grass: '🌿', TileType.water: '🌊', TileType.mountain: '⛰️', TileType.forest: '🌲'};
+
   static bool touch(BuildContext context) {
     final platform = defaultTargetPlatform;
     return platform == TargetPlatform.iOS ||
@@ -231,8 +261,15 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
   Widget build(BuildContext context) {
     final unit = _sel.selectedUnit;
     final building = _sel.selectedBuilding;
-    // Tiles and placing a building: the classic panel says it best.
-    if (unit == null && building == null) return _classic();
+    if (unit == null && building == null) {
+      final tile = _sel.selectedTile;
+      final p = _sel.selectedTilePosition;
+      final enemy = p != null && widget.gameState.units.any((u) => u.position == p);
+      // A plain tile gets its own card; placing a building and units on
+      // the tile keep the classic panel, which says those best.
+      if (tile != null && _sel.buildingToBuild == null && !enemy) return _tileCard(tile, ActionPanel3D.touch(context));
+      return _classic();
+    }
     final big = ActionPanel3D.touch(context);
     final actions = _actions ??= ActionPanel3D.actionsFor(widget.gameState, _sel, widget);
     return Container(
@@ -295,6 +332,84 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
       iconButtonTheme: IconButtonThemeData(
         style: IconButton.styleFrom(minimumSize: const Size(HudStyle.touch, HudStyle.touch)),
       ),
+    );
+  }
+
+  Widget _tileCard(Tile tile, bool big) {
+    final type = tile.resourceType;
+    final amount = tile.resourceAmount;
+    final full = type == null ? 1 : ResourceLook.fullAmount(type, tile.type);
+    final share = type == null ? 0.0 : (amount / full).clamp(0.0, 1.0);
+    final who = ActionPanel3D.harvesters(tile);
+    final portrait = big ? 52.0 : 46.0;
+    final hint = type != null && amount > 0
+        ? who.isEmpty
+            ? 'Nobody can harvest this yet.'
+            : 'Bring a ${who.map((u) => UnitFactory.createUnit(u, tile.position, ownerID: '').spec.name).join(' or ')} to harvest it.'
+        : tile.canBuildOn
+            ? 'Free land to build on.'
+            : tile.type == TileType.water
+                ? 'Boats sail here.'
+                : 'Nothing to harvest here.';
+    return Container(
+      key: const ValueKey('tileCard'),
+      decoration: HudStyle.box(color: HudStyle.panelSolid),
+      padding: EdgeInsets.fromLTRB(12, 10, 6, big ? 12 : 10),
+      child: Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
+        Container(
+          width: portrait,
+          height: portrait,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: const Color(0x22FFFFFF),
+            border: Border.all(color: HudStyle.rim, width: 2),
+          ),
+          child: Text(
+              type != null && amount > 0 ? Resource.resourceIcons[type] ?? '' : ActionPanel3D.tileEmoji[tile.type]!,
+              style: TextStyle(fontSize: portrait * 0.46)),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+            Text(
+              type != null && amount > 0
+                  ? '${ActionPanel3D.tileNames[tile.type]} · ${ResourceLook.name(type)}'
+                  : ActionPanel3D.tileNames[tile.type]!,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(color: HudStyle.text, fontWeight: FontWeight.w700, fontSize: big ? 17 : 15.5),
+            ),
+            if (type != null && amount > 0) ...[
+              const SizedBox(height: 5),
+              Row(children: [
+                SizedBox(
+                  width: 110,
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(4),
+                    child: LinearProgressIndicator(
+                      value: share,
+                      minHeight: 7,
+                      backgroundColor: const Color(0x22FFFFFF),
+                      color: HudStyle.gold,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Text('$amount left', style: const TextStyle(color: HudStyle.muted, fontSize: 12.5)),
+              ]),
+            ],
+            const SizedBox(height: 4),
+            Text(hint, style: const TextStyle(color: HudStyle.muted, fontSize: 12.5)),
+          ]),
+        ),
+        IconButton(
+          tooltip: 'Close (Esc)',
+          icon: const Icon(Icons.close, color: HudStyle.text),
+          style: IconButton.styleFrom(minimumSize: const Size(HudStyle.touch, HudStyle.touch)),
+          onPressed: widget.onClose,
+        ),
+      ]),
     );
   }
 
