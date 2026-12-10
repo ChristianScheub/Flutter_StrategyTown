@@ -428,8 +428,20 @@ class _Context {
     if (kept != null) {
       hostileUnits = kept;
     } else {
-      for (final u in state.units) {
-        if (blocks(u)) hostileUnits.add(PathFinder._key(u.position.x, u.position.y));
+      // As [blocks], written out; units of a heap stand one after another,
+      // so their tile is added once.
+      final air = unit.isAir;
+      final units = state.units;
+      var lastKey = -1;
+      for (var i = 0; i < units.length; i++) {
+        final u = units[i];
+        if (!atWar(u.ownerID) || u.isAir != air) continue;
+        if ((aboard ??= {for (final ids in state.cargo.values) ...ids}).contains(u.id)) continue;
+        final p = u.position;
+        final k = PathFinder._key(p.x, p.y);
+        if (k == lastKey) continue;
+        lastKey = k;
+        hostileUnits.add(k);
       }
     }
     // The building sets depend on the buildings, the diplomacy and the owner
