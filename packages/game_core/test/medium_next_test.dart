@@ -974,4 +974,35 @@ void main() {
     expect(planOf(s, AiDifficulty.mediumNext).citiesTarget, greaterThan(16));
     expect(without('expandMax', () => planOf(s, AiDifficulty.mediumNext)).citiesTarget, lessThanOrEqualTo(16));
   });
+
+  test('the next logic does not send defenders into the reach of enemy towers', () {
+    final farm = Building.create(BuildingType.farm, pos(8, 0), ownerID: me);
+    final tower = Building.create(BuildingType.defensiveTower, pos(15, 0), ownerID: foe).copyWith(level: 20);
+    final raider = unit(UnitType.soldierTroop, 12, 0, owner: foe);
+    final guard = unit(UnitType.soldierTroop, 9, 1);
+    final s = world(buildings: [farm, tower], units: [
+      guard,
+      unit(UnitType.soldierTroop, 9, -1),
+      unit(UnitType.soldierTroop, 9, 2),
+      unit(UnitType.soldierTroop, 9, -2),
+      raider,
+      unit(UnitType.soldierTroop, 13, 1, owner: foe),
+      unit(UnitType.soldierTroop, 13, -1, owner: foe),
+    ]);
+    int nearestAfter(AiDifficulty d) {
+      final plan = planOf(s, d);
+      expect(plan.phase, AiPhase.defend);
+      final session = AgentSession(s, me);
+      MilitaryModule(session, AiMemory(), plan).run();
+      return session.state.units
+          .where((u) => u.ownerID == me)
+          .map((u) => u.position.manhattanDistance(tower.position))
+          .reduce((a, b) => a < b ? a : b);
+    }
+
+    final range = AiView.towerRange;
+    expect(nearestAfter(AiDifficulty.mediumEnhanced), lessThanOrEqualTo(range));
+    expect(without('towerWise', () => nearestAfter(AiDifficulty.mediumNext)), lessThanOrEqualTo(range));
+    expect(nearestAfter(AiDifficulty.mediumNext), greaterThan(range));
+  });
 }
