@@ -498,8 +498,6 @@ class AiView {
     final before = ref.myUnits, now = myUnits;
     if (before.length != now.length) return null;
     final left = <Position>[], arrived = <Position>[];
-    // How many more (or fewer) of my units stand on a tile than then.
-    Map<int, int>? moved;
     var changed = 0;
     final hint = ListChanges.between(before, now);
     for (var k = 0, count = hint?.length ?? now.length; k < count; k++) {
@@ -510,10 +508,6 @@ class AiView {
       if (a.position != b.position) {
         left.add(a.position);
         arrived.add(b.position);
-        moved ??= {};
-        final from = _key(a.position), to = _key(b.position);
-        moved[from] = (moved[from] ?? 0) - 1;
-        moved[to] = (moved[to] ?? 0) + 1;
       }
     }
     // Nobody moved and no enemy was hit (attacks, hits on my units): every
@@ -523,7 +517,7 @@ class AiView {
     // Tiles left without any of my units or buildings on them.
     final empty = <int>{
       for (final p in left)
-        if (ref._unitsOnTile(p) + (moved![_key(p)] ?? 0) == 0 && !ref._builtOnTile(p)) _key(p),
+        if (ref._unitsOnTile(p) + _movedTo(p, left, arrived) == 0 && !ref._builtOnTile(p)) _key(p),
     };
     final emptied = [
       for (final p in left)
@@ -587,6 +581,18 @@ class AiView {
       for (var i = 0; i < enemies.length; i++)
         if (news[i] == 0 ? seenAt[i] >= 0 : news[i] == 1) enemies[i],
     ];
+  }
+
+  /// How many more (or fewer) of my units stand on [p] than then: those that
+  /// [arrived] there less those that [left] it (a few moves only).
+  static int _movedTo(Position p, List<Position> left, List<Position> arrived) {
+    var n = 0;
+    for (var i = 0; i < left.length; i++) {
+      final a = left[i], b = arrived[i];
+      if (a.x == p.x && a.y == p.y) n--;
+      if (b.x == p.x && b.y == p.y) n++;
+    }
+    return n;
   }
 
   /// Whether my buildings [now] stand where they stood [before] (what they
