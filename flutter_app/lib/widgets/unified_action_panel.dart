@@ -24,6 +24,10 @@ class ActionPanel extends StatelessWidget {
   final VoidCallback onLayMine;
   final void Function(BuildingType type, Position target) onBuildOnWater;
   final void Function(String marketId, ResourceType from, ResourceType to, int amount) onExchange;
+
+  /// More for a selected unit, shown after its actions (the auto-harvest
+  /// switch); null: nothing more.
+  final Widget? Function(Unit unit)? unitExtra;
   final VoidCallback onJumpToFirstSettler;   // New callback for settler navigation
 
   const ActionPanel({
@@ -51,6 +55,7 @@ class ActionPanel extends StatelessWidget {
     required this.onBuildOnWater,
     required this.onExchange,
     required this.onJumpToFirstSettler,   // New callback for settler navigation
+    this.unitExtra,
   });
 
   @override
@@ -462,6 +467,9 @@ class ActionPanel extends StatelessWidget {
         );
       }
     }
+
+    final extra = unitExtra?.call(unit);
+    if (extra != null) actions.add(extra);
 
     if (actions.isEmpty) {
       actions.add(

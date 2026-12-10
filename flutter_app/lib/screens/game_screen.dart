@@ -26,6 +26,7 @@ import '../services/save_game_service.dart';
 import '../services/auto_harvest/auto_harvest_messages.dart';
 import '../services/auto_harvest/auto_harvest_provider.dart';
 import '../services/auto_harvest/auto_harvest_save.dart';
+import '../widgets/auto_harvest_toggle.dart';
 import '../services/settings_service.dart';
 import 'package:game_core/game_core.dart';
 
@@ -439,6 +440,7 @@ class _GameScreenState extends ConsumerState<GameScreen> {
               onLayMine: () => controller.layMine(),
               onClose: controller.clearSelection,
               preview: _ghost,
+              extra: _autoHarvestToggle(gameState, selection.selectedUnit),
             ),
             onEndTurn: () => _endTurn(gameState),
             onJumpToFirstCity: controller.jumpToFirstCity,
@@ -689,6 +691,7 @@ class _GameScreenState extends ConsumerState<GameScreen> {
       buildings: gameState.buildings.where((b) => b.ownerID == gameState.currentPlayerId).toList(),
       cameraPosition: gameState.cameraPosition,
       explored: _explored,
+      autoHarvestUnitIds: ref.read(autoHarvestProvider).orders.keys.toSet(),
       selectedUnitId: selection.selectedUnitId,
       selectedBuildingId: selection.selectedBuildingId,
       selectedTilePosition: selection.selectedTilePosition,
@@ -716,11 +719,18 @@ class _GameScreenState extends ConsumerState<GameScreen> {
     );
   }
 
+  /// The auto-harvest switch for [unit], if it is offered for it.
+  Widget? _autoHarvestToggle(GameState gameState, Unit? unit) =>
+      unit != null && AutoHarvestToggle.offeredFor(gameState, unit)
+          ? AutoHarvestToggle(key: ValueKey('auto-harvest-${unit.id}'), gameState: gameState, unit: unit)
+          : null;
+
   /// What can be done with the selection (bottom).
   Widget _actionPanel(GameState gameState, ResolvedSelection selection) {
     return ActionPanel(
       gameState: gameState,
       selection: selection,
+      unitExtra: (unit) => _autoHarvestToggle(gameState, unit),
       onFoundCity: () {
         ref.read(gameControllerProvider).foundCity();
       },
@@ -790,6 +800,8 @@ class _GameScreenState extends ConsumerState<GameScreen> {
   Widget build(BuildContext context) {
     final gameState = ref.watch(gameStateProvider);
     final selection = ref.watch(resolvedSelectionProvider);
+    // The marks of units with an auto-harvest order follow the orders.
+    ref.watch(autoHarvestProvider);
 
     ref.listen<GameState>(gameStateProvider, (previous, next) {
       if (next.isGameOver && !(previous?.isGameOver ?? false)) {
