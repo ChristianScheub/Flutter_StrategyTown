@@ -850,19 +850,19 @@ class AiView {
     for (var i = 0; i < cities.length; i++) {
       if (!underTowerFire(cities[i].position)) list.add(cities[i]);
     }
-    // Each city's keys once, not once per comparison (same values, same order).
-    final buckets = Map<Building, int>.identity(), near = Map<Building, int>.identity();
-    int bucket(Building c) => buckets[c] ??= citySafety(c) < 12 ? 1 : 0;
-    int built(Building c) => near[c] ??= buildingsNear(c.position, type: type);
-    list.sort((a, b) {
-      final s = bucket(a).compareTo(bucket(b));
-      if (s != 0) return s;
-      final c = built(a).compareTo(built(b));
-      return c != 0
-          ? c
-          : a.position.manhattanDistance(from).compareTo(b.position.manhattanDistance(from));
-    });
-    return list;
+    // Each city's keys once, not once per comparison (same values, same order):
+    // safe first, then the least built-up, then the nearest, sorted by place.
+    final n = list.length;
+    if (n < 2) return list;
+    final keys = List<int>.filled(n, 0), order = List<int>.generate(n, (i) => i);
+    for (var i = 0; i < n; i++) {
+      final c = list[i];
+      keys[i] = (citySafety(c) < 12 ? 0x10000000000 : 0) +
+          buildingsNear(c.position, type: type) * 0x100000 +
+          c.position.manhattanDistance(from);
+    }
+    order.sort((a, b) => keys[a].compareTo(keys[b]));
+    return [for (var i = 0; i < n; i++) list[order[i]]];
   }
 
   List<Building> get myCities =>
