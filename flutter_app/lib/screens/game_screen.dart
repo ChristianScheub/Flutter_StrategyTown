@@ -23,6 +23,9 @@ import '../widgets/save_load_dialog.dart';
 import 'diplomacy_screen.dart';
 import 'research_screen.dart';
 import '../services/save_game_service.dart';
+import '../services/auto_harvest/auto_harvest_messages.dart';
+import '../services/auto_harvest/auto_harvest_provider.dart';
+import '../services/auto_harvest/auto_harvest_save.dart';
 import '../services/settings_service.dart';
 import 'package:game_core/game_core.dart';
 
@@ -80,6 +83,12 @@ class _GameScreenState extends ConsumerState<GameScreen> {
   void didChangeDependencies() {
     super.didChangeDependencies();
     SaveGameService.exploredToSave = _explored;
+    final autoHarvest = ref.read(autoHarvestProvider);
+    AutoHarvestSave.ordersToSave = () => autoHarvest.orders;
+    autoHarvest.seen = _explored.contains;
+    autoHarvest.onNotices = (notices) {
+      if (mounted) showAutoHarvestNotices(context, notices);
+    };
   }
   
   @override
@@ -788,6 +797,7 @@ class _GameScreenState extends ConsumerState<GameScreen> {
       }
       if (previous != null) _announceFinishedResearch(previous, next);
       _trackExplored(previous, next);
+      autoHarvestOnGameChanged(ref.read(autoHarvestProvider), previous, next);
     });
     if (_map3d) return _build3d(gameState, selection);
 
