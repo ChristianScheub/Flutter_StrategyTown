@@ -63,7 +63,7 @@ field, chunks, renderer, painters), `ui3d/input/` (picking, tap rules),
 | 11 | Game feel: victory/defeat, combat preview, resources that change when harvested, joined walls, touch action panel, diplomacy | `ui-3d-m11` | done, PR #48 |
 | 12 | Phones: tapping next to tall models, save/load, research tree, tile card, dialog buttons, haptics | `ui-3d-m12` | done, PR #49 |
 | 13 | Readable terrain: wood to harvest vs. wild vs. cut forest, boulders, stronger selection, pressable action tiles | `ui-3d-m13` | done, PR open |
-| 14 | Drawn icons instead of emoji, soft edge of the explored area, compact AI difficulty picker | `ui-3d-m14` | done, PR open |
+| 14 | Drawn icons instead of emoji, soft edge of the explored area, compact AI difficulty picker | `ui-3d-m14` | done, PR #53 |
 
 The pull requests are stacked: each milestone branch starts from the previous
 one, so a later PR also lists the earlier commits until those are merged.
