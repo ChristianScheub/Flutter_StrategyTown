@@ -7,6 +7,7 @@ import '../widgets/new_game_dialog.dart';
 import '../widgets/unified_action_panel.dart';
 import '../widgets/game_map.dart';
 import '../ui3d/hud/game_hud_3d.dart';
+import '../ui3d/hud/game_over_3d.dart';
 import '../ui3d/hud/hud_style.dart';
 import '../ui3d/hud/tech_tree_3d.dart';
 import '../ui3d/widgets/flat_map_view.dart';
@@ -326,6 +327,10 @@ class _GameScreenState extends ConsumerState<GameScreen> {
         : (winners.isNotEmpty
             ? '$winnerNames ${winners.length > 1 ? 'have' : 'has'} taken over. You have no city and no settler left.'
             : 'No human player is left in the game.');
+    if (_map3d) {
+      GameOver3D.show(_dialogContext, victory: humanWon, title: title, text: text, onNewGame: _newGame);
+      return;
+    }
     showDialog(
       context: _dialogContext,
       barrierDismissible: false,
@@ -382,6 +387,11 @@ class _GameScreenState extends ConsumerState<GameScreen> {
             onResearch: _showResearchDialog,
             onSwitchPlayer: _switchToNextPlayer,
             onClearSelection: controller.clearSelection,
+            onFocusUnit: (unit) {
+              controller.selectUnit(unit.id);
+              _gameMapController.jumpToPosition?.call(unit.position);
+            },
+            onLookAt: (p) => _gameMapController.jumpToPosition?.call(p),
           );
         }),
       ),

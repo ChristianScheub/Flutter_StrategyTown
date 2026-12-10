@@ -154,6 +154,14 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
 
   Offset _lastFocal = Offset.zero;
   double _lastScale = 1;
+
+  /// The map keeps sliding a little after a quick swipe and slows down.
+  late final Ticker _glide;
+  Offset _glideVelocity = Offset.zero;
+  Duration _glideLast = Duration.zero;
+
+  /// How fast a glide slows down (per second, exponential).
+  static const double _glideFriction = 4.5;
   Object? _failure;
 
   /// The camera (for tests and the screen around the map).
@@ -166,6 +174,7 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
     final zoom = (widget.start?.zoom ?? 1.0) * IsoCamera.fromFlatZoom;
     _camera = IsoCamera.atTile(from.x, from.y, zoom: zoom.clamp(IsoCamera.minZoom, IsoCamera.maxZoom));
     _flight = AnimationController(vsync: this, duration: const Duration(milliseconds: 450))..addListener(_onFlight);
+    _glide = createTicker(_onGlide);
     _motionTicker = createTicker((_) {
       if (!_motion.busy(_now)) _motionTicker.stop();
       _motionFrame.value++;
@@ -220,6 +229,7 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
     _handOver();
     _flight.dispose();
     _motionTicker.dispose();
+    _glide.dispose();
     _motionFrame.dispose();
     _clock.dispose();
     _models.dispose();
@@ -246,6 +256,7 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
   /// Moves the view smoothly so that tile [p] is in the middle.
   void flyTo(Position p) {
     if (!mounted) return;
+    _stopGlide();
     _flightFrom = (_camera.centerX, _camera.centerY);
     _flightTo = (p.x + 0.5, p.y + 0.5);
     final far = (_flightTo.$1 - _flightFrom.$1).abs() + (_flightTo.$2 - _flightFrom.$2).abs() > 80;
@@ -295,6 +306,7 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
 
   void _onScaleStart(ScaleStartDetails d) {
     _flight.stop();
+    _stopGlide();
     _lastFocal = d.localFocalPoint;
     _lastScale = 1;
   }
@@ -308,6 +320,32 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
       _camera.panBy(d.localFocalPoint - _lastFocal);
       _lastFocal = d.localFocalPoint;
     });
+  }
+
+  void _onScaleEnd(ScaleEndDetails d) {
+    final v = d.velocity.pixelsPerSecond;
+    // Only after a swipe with one finger (or the mouse), not after a pinch.
+    if (_lastScale != 1 || d.pointerCount > 1 || v.distance < 200 || !TickerMode.valuesOf(context).enabled) return;
+    _glideVelocity = v.distance > 4000 ? v / v.distance * 4000 : v;
+    _glideLast = Duration.zero;
+    _glide.start();
+  }
+
+  void _onGlide(Duration elapsed) {
+    final dt = ((elapsed - _glideLast).inMicroseconds / 1e6).clamp(0.0, 0.05);
+    _glideLast = elapsed;
+    if (dt == 0) return;
+    final decay = math.exp(-_glideFriction * dt);
+    // The distance covered in dt while slowing down from v to v * decay.
+    final step = _glideVelocity * ((1 - decay) / _glideFriction);
+    _glideVelocity *= decay;
+    setState(() => _camera.panBy(step));
+    if (_glideVelocity.distance < 15) _stopGlide();
+  }
+
+  void _stopGlide() {
+    if (_glide.isActive) _glide.stop();
+    _glideVelocity = Offset.zero;
   }
 
   void _onPointerSignal(PointerSignalEvent e) {
@@ -497,9 +535,11 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
       ];
       return Listener(
         onPointerSignal: _onPointerSignal,
+        onPointerDown: (_) => _stopGlide(),
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
           onScaleStart: _onScaleStart,
+          onScaleEnd: _onScaleEnd,
           onScaleUpdate: _onScaleUpdate,
           onTapUp: _onTapUp,
           child: Stack(

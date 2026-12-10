@@ -10,6 +10,7 @@ import '../../widgets/mini_map.dart';
 import '../../widgets/new_game_dialog.dart';
 import '../../widgets/unified_action_panel.dart';
 import '../hud/game_hud_3d.dart';
+import '../hud/game_over_3d.dart';
 import '../hud/hud_style.dart';
 import '../hud/tech_tree_3d.dart';
 import 'game_map_3d.dart';
@@ -65,11 +66,21 @@ class _Game3DScreenState extends ConsumerState<Game3DScreen> {
     if (mine != null) _mapController.jumpToPosition?.call(mine.position);
   }
 
+  void _showGameOver(GameState state) {
+    final hud = _hudContext;
+    final end = GameOverText.of(state);
+    GameOver3D.show(hud != null && hud.mounted ? hud : context,
+        victory: end.victory, title: end.title, text: end.text, onNewGame: _newGame);
+  }
+
   @override
   Widget build(BuildContext context) {
     final gameState = ref.watch(gameStateProvider);
     final selection = ref.watch(resolvedSelectionProvider);
-    ref.listen<GameState>(gameStateProvider, _trackExplored);
+    ref.listen<GameState>(gameStateProvider, (before, next) {
+      _trackExplored(before, next);
+      if (next.isGameOver && !(before?.isGameOver ?? false)) _showGameOver(next);
+    });
     if (_explored.count == 0 && gameState.playerManager.playerIds.isNotEmpty) {
       _explored.see(gameState, gameState.currentPlayerId);
     }
@@ -146,7 +157,11 @@ class _Game3DScreenState extends ConsumerState<Game3DScreen> {
               onJumpToFirstSettler: controller.jumpToFirstSettler,
             ),
             onEndTurn: () {
-              if (!gameState.isGameOver) controller.endTurn();
+              if (gameState.isGameOver) {
+                _showGameOver(gameState);
+              } else {
+                controller.endTurn();
+              }
             },
             onJumpToFirstCity: controller.jumpToFirstCity,
             onJumpToEnemyHQ: enemyCity ? controller.jumpToEnemyHeadquarters : null,
@@ -154,6 +169,11 @@ class _Game3DScreenState extends ConsumerState<Game3DScreen> {
             onResearch: () => TechTree3D.show(hudContext),
             onSwitchPlayer: controller.switchToNextPlayer,
             onClearSelection: controller.clearSelection,
+            onFocusUnit: (unit) {
+              controller.selectUnit(unit.id);
+              _mapController.jumpToPosition?.call(unit.position);
+            },
+            onLookAt: (p) => _mapController.jumpToPosition?.call(p),
           );
         }),
       ),
