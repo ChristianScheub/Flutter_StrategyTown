@@ -10,6 +10,7 @@ import '../../widgets/demolish_confirm.dart';
 
 import '../render/resource_look.dart';
 import '../render/scene_painter.dart' show PlacementGhost;
+import 'fire_stats.dart';
 import 'foreign_card_3d.dart';
 import 'hud_style.dart';
 import 'model_icon.dart';
@@ -547,6 +548,7 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
     final hp = unit?.currentHealth ?? building!.currentHealth;
     final maxHp = unit?.maxHealth ?? building!.maxHealth;
     final ring = mine ? HudStyle.own : HudStyle.bad;
+    final fire = building == null ? null : TowerFire.of(widget.gameState, building);
     final portrait = big ? 52.0 : 46.0;
     return Row(
       crossAxisAlignment: CrossAxisAlignment.center,
@@ -597,13 +599,11 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
               ]),
               if (unit != null && unit.isCombatUnit) ...[
                 const SizedBox(height: 3),
-                Row(mainAxisSize: MainAxisSize.min, children: [
-                  const Icon(Icons.flash_on_rounded, size: 14, color: HudStyle.muted),
-                  Text(' ${unit.attackValue}', style: const TextStyle(color: HudStyle.muted, fontSize: 12)),
-                  const SizedBox(width: 12),
-                  const Icon(Icons.shield_outlined, size: 14, color: HudStyle.muted),
-                  Text(' ${unit.defenseValue}', style: const TextStyle(color: HudStyle.muted, fontSize: 12)),
-                ]),
+                FireStats.unit(unit, color: HudStyle.muted, size: 12, moves: false),
+              ],
+              if (building != null && fire != null) ...[
+                const SizedBox(height: 3),
+                FireStats.tower(fire, color: HudStyle.muted, size: 12),
               ],
             ],
           ),

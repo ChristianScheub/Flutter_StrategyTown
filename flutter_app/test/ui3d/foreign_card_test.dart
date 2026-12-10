@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_city_frontend/ui3d/hud/action_panel_3d.dart';
+import 'package:flutter_city_frontend/ui3d/hud/fire_stats.dart';
 import 'package:flutter_city_frontend/ui3d/hud/foreign_card_3d.dart';
 import 'package:flutter_city_frontend/ui3d/hud/hud_style.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -122,5 +123,82 @@ void main() {
       await tester.pumpWidget(panel(s));
       expect(tester.takeException(), isNull, reason: '$t');
     }
+  });
+
+  group('range and shots', () {
+    test('a tower: damage, range with research, shots per round and the level of the next shot', () {
+      var tower = Building.create(BuildingType.defensiveTower, at, ownerID: 'ai_player') as DefensiveTower;
+      final s = stateWith(buildings: [tower]);
+      var f = TowerFire.of(s, tower)!;
+      expect(f.range, tower.attackRange + ResearchRules.towerRangeBonus(s, 'ai_player'));
+      expect(f.shots, 1);
+      expect(f.nextShotAt, 8);
+      expect(f.damage, tower.attackValue);
+      for (var i = 1; i < 8; i++) {
+        tower = tower.upgrade();
+      }
+      f = TowerFire.of(s, tower)!;
+      expect(f.shots, 2);
+      expect(f.nextShotAt, 15);
+    });
+
+    test('a fortress fires like a tower of its level, without drawing ids; flak hits aircraft only', () {
+      final fort = Building.create(BuildingType.fortress, at, ownerID: 'ai_player');
+      final s = stateWith(buildings: [fort]);
+      final before = GameRng.idCalls;
+      final f = TowerFire.of(s, fort)!;
+      expect(GameRng.idCalls, before);
+      expect(f.shots, 1);
+      expect(f.airOnly, isFalse);
+      final flak = Building.create(BuildingType.flakTower, at, ownerID: 'ai_player');
+      expect(TowerFire.of(s, flak)!.airOnly, isTrue);
+      expect(TowerFire.of(s, flak)!.range, FlakTower.baseRange + ResearchRules.towerRangeBonus(s, 'ai_player'));
+      expect(TowerFire.of(s, Building.create(BuildingType.farm, at, ownerID: 'ai_player')), isNull);
+    });
+
+    testWidgets('the card shows range and shots of an enemy tower and the range of an enemy archer', (tester) async {
+      await phone(tester);
+      final tower = Building.create(BuildingType.defensiveTower, at, ownerID: 'ai_player');
+      final archer = UnitFactory.createUnit(UnitType.archer, at, ownerID: 'ai_player');
+      final s = stateWith(buildings: [tower], units: [archer]);
+      await tester.pumpWidget(panel(s));
+      expect(tester.takeException(), isNull);
+      final f = TowerFire.of(s, tower)!;
+      expect(find.text(' ${f.range}'), findsOneWidget);
+      expect(find.text(' 1/round'), findsOneWidget);
+      expect(find.text(f.targets), findsOneWidget);
+      expect(find.text(' ${archer.combatCapability!.attackRange}'), findsOneWidget);
+    });
+
+    testWidgets('my own tower shows them too', (tester) async {
+      await phone(tester);
+      final tower = Building.create(BuildingType.defensiveTower, at, ownerID: 'player');
+      final s = stateWith(buildings: [tower]);
+      await tester.pumpWidget(MaterialApp(
+        theme: HudStyle.theme(ThemeData()),
+        home: Scaffold(
+          body: Align(
+            alignment: Alignment.bottomCenter,
+            child: ActionPanel3D(
+              gameState: s,
+              selection: ResolvedSelection(Selection(buildingId: tower.id), s),
+              details: const Text('CLASSIC'),
+              onFoundCity: () {},
+              onHarvest: () {},
+              onBuild: (_) {},
+              onTrain: (_) {},
+              onUpgrade: () {},
+              onRepairWall: () {},
+              onLayMine: () {},
+              onClose: () {},
+            ),
+          ),
+        ),
+      ));
+      expect(tester.takeException(), isNull);
+      expect(find.byKey(const ValueKey('stat-range')), findsOneWidget);
+      expect(find.byKey(const ValueKey('stat-shots')), findsOneWidget);
+      expect(find.text(' 1/round'), findsOneWidget);
+    });
   });
 }

@@ -3,6 +3,7 @@ import 'package:game_core/game_core.dart';
 
 import '../../widgets/building_level_text.dart';
 import '../render/scene_painter.dart' show OwnerColors;
+import 'fire_stats.dart';
 import 'hud_style.dart';
 import 'model_icon.dart';
 
@@ -256,6 +257,7 @@ class ForeignCard3D extends StatelessWidget {
     final maxHp = u?.maxHealth ?? b!.maxHealth;
     final portrait = big ? 52.0 : 46.0;
     final combat = u?.combatCapability;
+    final fire = b == null ? null : TowerFire.of(state, b);
     return Padding(
       key: ValueKey('foreign-${u?.id ?? b!.id}'),
       padding: const EdgeInsets.only(bottom: 6, right: 6),
@@ -294,18 +296,18 @@ class ForeignCard3D extends StatelessWidget {
               SizedBox(width: big ? 110 : 96, child: _Bar(hp: hp, max: maxHp)),
               const SizedBox(width: 6),
               Text('$hp/$maxHp', style: const TextStyle(color: soft, fontSize: 12.5)),
-              if (combat != null) ...[
-                const SizedBox(width: 10),
-                const Tooltip(message: 'Attack', child: Icon(Icons.flash_on_rounded, size: 14, color: soft)),
-                Text(' ${u!.attackValue}', style: const TextStyle(color: soft, fontSize: 12.5)),
-                const SizedBox(width: 8),
-                const Tooltip(message: 'Defence', child: Icon(Icons.shield_outlined, size: 14, color: soft)),
-                Text(' ${u.defenseValue}', style: const TextStyle(color: soft, fontSize: 12.5)),
-              ],
             ]),
             const SizedBox(height: 3),
-            Text(b != null ? buildingRole(b) : unitRole(u!),
-                maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: soft, fontSize: 12.5)),
+            // Fighters and shooting buildings: attack, defence, range, shots.
+            if (combat != null)
+              FireStats.unit(u!, color: soft)
+            else if (fire != null) ...[
+              FireStats.tower(fire, color: soft),
+              const SizedBox(height: 2),
+              Text(fire.targets, style: const TextStyle(color: soft, fontSize: 12.5)),
+            ] else
+              Text(b != null ? buildingRole(b) : unitRole(u!),
+                  maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: soft, fontSize: 12.5)),
           ]),
         ),
       ]),
