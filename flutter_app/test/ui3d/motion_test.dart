@@ -25,7 +25,8 @@ void main() {
     expect(half.lift, greaterThan(target.lift));
     final end = m.place(target, 1 + SceneMotion.moveTime(1), field);
     expect(end.ground, target.ground);
-    expect(m.busy(1 + SceneMotion.moveTime(1)), isFalse);
+    // The landing puff of dust is the last thing.
+    expect(m.busy(1 + SceneMotion.moveTime(1) + SceneMotion.puffTime), isFalse);
   });
 
   test('a long jump is not animated', () {
@@ -96,6 +97,6 @@ void main() {
     amount = 10;
     m.update(units: [unit(2, 2)], buildings: const [], now: 6, tileAt: tileAt);
     expect(m.place(at, 6 + SceneMotion.workTime / 8, field).ground, isNot(at.ground), reason: 'that is the glide');
-    expect(m.busy(6 + SceneMotion.moveTime(1) + 0.01), isFalse);
+    expect(m.busy(6 + SceneMotion.moveTime(1) + SceneMotion.puffTime), isFalse);
   });
 }

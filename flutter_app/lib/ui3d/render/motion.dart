@@ -38,6 +38,9 @@ class SceneMotion {
   static const double tapTime = 0.32;
   static const double workTime = 0.7;
 
+  /// A small puff of dust (feet setting off and landing, something new).
+  static const double puffTime = 0.45;
+
   static double moveTime(int tiles) => math.min(0.55, 0.2 + 0.1 * tiles);
 
   final Map<String, Position> _last = {};
@@ -79,7 +82,14 @@ class SceneMotion {
       } else if (prev != u.position) {
         final tiles = _dist(prev, u.position);
         if (tiles <= maxTiles) {
-          _moves[u.id] = _Move(prev, u.position, now, moveTime(tiles));
+          final move = _Move(prev, u.position, now, moveTime(tiles));
+          _moves[u.id] = move;
+          // Feet on the ground: a puff where it sets off and where it lands.
+          if (!u.isNaval && !u.isAir) {
+            _effects
+              ..add(_Effect.dust(prev, now, small: true))
+              ..add(_Effect.dust(u.position, move.end - 0.05, small: true));
+          }
         } else {
           _moves.remove(u.id);
         }
@@ -215,7 +225,12 @@ class SceneMotion {
       final t = ((now - m.start) / m.duration).clamp(0.0, 1.0);
       final e = t * t * (3 - 2 * t);
       by += (_ground(m.from, field) - _ground(m.to, field)) * (1 - e);
-      lift += (o.unit?.isNaval ?? false) || o.isAir ? 0.0 : math.sin(t * math.pi) * 5;
+      if (!((o.unit?.isNaval ?? false) || o.isAir)) {
+        // A low arc over the whole way plus a small hop per half tile:
+        // it walks instead of sliding.
+        final steps = 2 * _dist(m.from, m.to);
+        lift += math.sin(t * math.pi) * 3 + (math.sin(t * math.pi * steps)).abs() * 2.2;
+      }
     }
     final l = _lunges[o.id];
     if (l != null && now < l.start + lungeTime) {
@@ -446,7 +461,8 @@ class _Effect {
   factory _Effect.sparks(Position p, double now) =>
       _Effect._(_Kind.sparks, p, now, SceneMotion.hitTime, seed: p.x * 7 + p.y);
   factory _Effect.dust(Position p, double now, {bool small = false}) =>
-      _Effect._(_Kind.dust, p, now, small ? 0.45 : SceneMotion.deathTime, big: !small, seed: p.x + p.y * 3);
+      _Effect._(_Kind.dust, p, now, small ? SceneMotion.puffTime : SceneMotion.deathTime,
+          big: !small, seed: p.x + p.y * 3);
   factory _Effect.text(Position p, String text, Color color, double now) =>
       _Effect._(_Kind.text, p, now, SceneMotion.textTime, text: text, color: color);
 

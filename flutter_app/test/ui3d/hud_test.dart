@@ -52,6 +52,10 @@ void main() {
     expect(find.byKey(const ValueKey('map')), findsOneWidget);
     expect(find.text('ACTIONS'), findsNothing);
     expect(find.text('Round 7'), findsWidgets);
+    // The dark band behind the resource row lets taps through to the map.
+    final scrim = find.byKey(const ValueKey('topScrim'));
+    expect(scrim, findsOneWidget);
+    expect(find.ancestor(of: scrim, matching: find.byType(IgnorePointer)), findsWidgets);
 
     await tester.pumpWidget(hud(const Selection(unitId: 'u1')));
     await tester.pumpAndSettle();

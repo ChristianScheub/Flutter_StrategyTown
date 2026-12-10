@@ -185,6 +185,25 @@ class _GameHud3DState extends State<GameHud3D> {
           fit: StackFit.expand,
           children: [
             Positioned.fill(child: widget.map),
+            // A soft dark band keeps the resource row readable over bright ground.
+            Positioned(
+              top: 0,
+              left: 0,
+              right: 0,
+              height: 64 + MediaQuery.paddingOf(context).top,
+              child: const IgnorePointer(
+                child: DecoratedBox(
+                  key: ValueKey('topScrim'),
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [Color(0x990B1420), Color(0x000B1420)],
+                    ),
+                  ),
+                ),
+              ),
+            ),
             Positioned(top: 0, left: 0, right: 0, child: _topBar(compact)),
             if (_bannerKey != null)
               Positioned(

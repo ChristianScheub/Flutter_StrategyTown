@@ -60,12 +60,13 @@ field, chunks, renderer, painters), `ui3d/input/` (picking, tap rules),
 | 8 | Animations: units glide, new things grow | `ui-3d-m8` | done, PR #45 |
 | 9 | Performance: batched terrain, own mini map | `ui-3d-m9` | done, PR #46 |
 | 10 | Effects: damage numbers, hits, lunge, death, rings | `ui-3d-m10` | done, PR #47 |
-| 11 | Game feel: victory/defeat, combat preview, resources that change when harvested, joined walls, touch action panel, diplomacy | `ui-3d-m11` | done, PR #48 |
-| 12 | Phones: tapping next to tall models, save/load, research tree, tile card, dialog buttons, haptics | `ui-3d-m12` | done, PR #49 |
-| 13 | Readable terrain: wood to harvest vs. wild vs. cut forest, boulders, stronger selection, pressable action tiles | `ui-3d-m13` | done, PR open |
-| 14 | Drawn icons instead of emoji, soft edge of the explored area, compact AI difficulty picker | `ui-3d-m14` | done, PR #53 |
-| 15 | Phone panel at full width with the turn buttons above it, readable header, calm fog, meadows, faint tile grid, round shadows | `ui-3d-m15` | done, PR #54 |
-| 16 | Build preview on the map, drawn models in combat and pick list, fewer chunk images while zooming out | `ui-3d-m16` | done, PR #55 |
+| 11 | Game feel: victory/defeat, combat preview, resources that change when harvested, joined walls, touch action panel, diplomacy | `ui-3d-m11` | merged (#48) |
+| 12 | Phones: tapping next to tall models, save/load, research tree, tile card, dialog buttons, haptics | `ui-3d-m12` | merged (#49) |
+| 13 | Readable terrain: wood to harvest vs. wild vs. cut forest, boulders, stronger selection, pressable action tiles | `ui-3d-m13` | merged (#52) |
+| 14 | Drawn icons instead of emoji, soft edge of the explored area, compact AI difficulty picker | `ui-3d-m14` | merged (#53) |
+| 15 | Phone panel at full width with the turn buttons above it, readable header, calm fog, meadows, faint tile grid, round shadows | `ui-3d-m15` | merged (#54) |
+| 16 | Build preview on the map, drawn models in combat and pick list, fewer chunk images while zooming out | `ui-3d-m16` | merged (#55) |
+| 17 | Units hop as they walk with dust where they set off and land, mountain peaks with snow, dark band behind the resource row | `ui-3d-m17` | done, PR #56 |
 
 The pull requests are stacked: each milestone branch starts from the previous
 one, so a later PR also lists the earlier commits until those are merged.
@@ -315,6 +316,21 @@ the same run (frame times within the noise).
   - A placement preview for the classic "choose building, then tile" flow
     was tried and dropped: the selection cannot hold a building type and a
     tile at once, so that flow does not reach the map.
+
+- Milestone 17:
+  - A walking land unit makes small hops (two per tile) on top of its arc,
+    with a puff of dust where it sets off and one where it lands. Ships and
+    aircraft glide as before. The move takes the same time; only the dust
+    keeps the scene busy 0.45 s longer.
+  - Bare mountain tiles get one or two peaks with a lit and a shaded face
+    and a crease; above a height of 1.0 they carry snow. Peak heights vary
+    per tile (0.75 to 1.3) and a skirt of scree joins the feet into a ridge.
+    All of it is recorded into the chunk picture, so it costs nothing per
+    frame (chunk record about 3 ms, as before).
+  - A dark gradient band sits behind the top bar so the resource row reads
+    over bright ground; it lets taps through.
+  - A screen vignette was tried and dropped: a full-window gradient added
+    5 to 7 ms of raster per frame in the software-GPU benchmark.
 
 ## Questions for the coordinator
 
