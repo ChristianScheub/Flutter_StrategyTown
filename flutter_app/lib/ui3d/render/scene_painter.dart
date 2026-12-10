@@ -310,7 +310,7 @@ class ScenePainter extends CustomPainter {
     for (final placed in scene) {
       if (placed.own || placed.kind == SceneKind.mine || !overlay.targets.contains(placed.position)) continue;
       final o = m == null ? placed : m.place(placed, now, field);
-      final top = Offset(o.anchor.dx, o.hitBox.top - o.lift);
+      final top = Offset(o.anchor.dx, o.hitBox.top); // the hit box already rides the lift
       final had = tops[o.position];
       tops[o.position] = had == null ? top : Offset((had.dx + top.dx) / 2, math.min(had.dy, top.dy));
     }
