@@ -130,10 +130,12 @@ class ColorMath {
     if (seen >= 1) return c;
     final r = (c >> 16) & 0xFF, g = (c >> 8) & 0xFF, b = c & 0xFF;
     final grey = (r * 0.3 + g * 0.59 + b * 0.11);
+    // A calm night blue: only a faint trace of how bright the land is
+    // (relief and coasts), none of its colour or small-scale noise.
     const k = Ui3dTheme.fogBrightness;
-    final fr = (grey * 0.7 + r * 0.3) * k;
-    final fg = (grey * 0.7 + g * 0.3) * k;
-    final fb = (grey * 0.7 + b * 0.3) * k + 10;
+    final fr = 12 + grey * k * 0.42;
+    final fg = 18 + grey * k * 0.46;
+    final fb = 30 + grey * k * 0.55;
     final dark = (c & 0xFF000000) |
         (fr.round().clamp(0, 255) << 16) |
         (fg.round().clamp(0, 255) << 8) |

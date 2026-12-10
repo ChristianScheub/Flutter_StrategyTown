@@ -206,13 +206,33 @@ class _GameHud3DState extends State<GameHud3D> {
                   child: Center(child: ClashBanner(key: ValueKey(_clashCount), clash: _clash!)),
                 ),
               ),
-            Positioned(right: 14, bottom: 14 + MediaQuery.paddingOf(context).bottom, child: _turnControls()),
-            Positioned(
-              left: compact ? 8 : 120,
-              right: compact ? 96 : 120,
-              bottom: 10 + MediaQuery.paddingOf(context).bottom,
-              child: Align(alignment: Alignment.bottomCenter, child: _bottom(size)),
-            ),
+            if (compact && _hasSelection)
+              // On a phone an open panel gets the full width; the turn
+              // buttons step up and stand on top of it.
+              Positioned(
+                left: 8,
+                right: 8,
+                bottom: 10 + MediaQuery.paddingOf(context).bottom,
+                child: Column(
+                  key: const ValueKey('stackedBottom'),
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Padding(padding: const EdgeInsets.only(right: 6), child: _turnControls()),
+                    const SizedBox(height: 8),
+                    Align(alignment: Alignment.bottomCenter, child: _bottom(Size(size.width, size.height * 0.75))),
+                  ],
+                ),
+              )
+            else ...[
+              Positioned(right: 14, bottom: 14 + MediaQuery.paddingOf(context).bottom, child: _turnControls()),
+              Positioned(
+                left: compact ? 8 : 120,
+                right: compact ? 96 : 120,
+                bottom: 10 + MediaQuery.paddingOf(context).bottom,
+                child: Align(alignment: Alignment.bottomCenter, child: _bottom(size)),
+              ),
+            ],
           ],
         ),
       ),
@@ -690,54 +710,67 @@ class _EndTurnButtonState extends State<_EndTurnButton> with SingleTickerProvide
 
   @override
   Widget build(BuildContext context) {
+    // The shadow and glow sit outside the Material: drawn as ink inside it
+    // they were cut off at its square bounds.
     final button = Tooltip(
       message: 'End round ${widget.turn} (Enter)',
-      child: Material(
-        color: Colors.transparent,
-        shape: const CircleBorder(),
-        child: InkWell(
-          customBorder: const CircleBorder(),
-          onTap: () {
-            HapticFeedback.mediumImpact();
-            widget.onPressed();
-          },
-          child: AnimatedBuilder(
-            animation: _pulse,
-            builder: (context, child) {
-              // 0 → 1 → 0 three times.
-              final glow = _pulse.isAnimating ? (0.5 - 0.5 * math.cos(_pulse.value * 6 * math.pi)) : 0.0;
-              return Ink(
-                width: 82,
-                height: 82,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  gradient: const RadialGradient(
-                    colors: [Color(0xFF3A4A62), Color(0xFF1A2230)],
-                    center: Alignment(-0.3, -0.4),
-                  ),
-                  border: Border.all(color: HudStyle.gold, width: 2.5),
-                  boxShadow: [
-                    const BoxShadow(color: Color(0x88000000), blurRadius: 14, offset: Offset(0, 4)),
-                    BoxShadow(
-                      color: HudStyle.gold.withValues(alpha: 0.2 + 0.55 * glow),
-                      blurRadius: 18 + 16 * glow,
-                      spreadRadius: 6 * glow,
-                    ),
-                  ],
+      child: AnimatedBuilder(
+        animation: _pulse,
+        builder: (context, child) {
+          // 0 → 1 → 0 three times.
+          final glow = _pulse.isAnimating ? (0.5 - 0.5 * math.cos(_pulse.value * 6 * math.pi)) : 0.0;
+          return DecoratedBox(
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              boxShadow: [
+                const BoxShadow(color: Color(0x88000000), blurRadius: 14, offset: Offset(0, 4)),
+                BoxShadow(
+                  color: HudStyle.gold.withValues(alpha: 0.2 + 0.55 * glow),
+                  blurRadius: 18 + 16 * glow,
+                  spreadRadius: 6 * glow,
                 ),
-                child: child,
-              );
-            },
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                const Icon(Icons.skip_next_rounded, color: HudStyle.gold, size: 28),
-                const Text('END TURN',
-                    style:
-                        TextStyle(color: HudStyle.text, fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 0.6)),
-                Text('Round ${widget.turn}',
-                    style: const TextStyle(color: Color(0xFFB8C0CC), fontSize: 10.5, fontWeight: FontWeight.w600)),
               ],
+            ),
+            child: child,
+          );
+        },
+        child: Material(
+          color: Colors.transparent,
+          shape: const CircleBorder(),
+          child: InkWell(
+            customBorder: const CircleBorder(),
+            onTap: () {
+              HapticFeedback.mediumImpact();
+              widget.onPressed();
+            },
+            child: AnimatedBuilder(
+              animation: _pulse,
+              builder: (context, child) {
+                return Ink(
+                  width: 82,
+                  height: 82,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: const RadialGradient(
+                      colors: [Color(0xFF3A4A62), Color(0xFF1A2230)],
+                      center: Alignment(-0.3, -0.4),
+                    ),
+                    border: Border.all(color: HudStyle.gold, width: 2.5),
+                  ),
+                  child: child,
+                );
+              },
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  const Icon(Icons.skip_next_rounded, color: HudStyle.gold, size: 28),
+                  const Text('END TURN',
+                      style: TextStyle(
+                          color: HudStyle.text, fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 0.6)),
+                  Text('Round ${widget.turn}',
+                      style: const TextStyle(color: Color(0xFFB8C0CC), fontSize: 10.5, fontWeight: FontWeight.w600)),
+                ],
+              ),
             ),
           ),
         ),

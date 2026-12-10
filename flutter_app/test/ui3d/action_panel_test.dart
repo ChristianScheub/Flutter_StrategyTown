@@ -105,7 +105,9 @@ void main() {
     await tester.tap(harvest);
     expect(calls, ['harvest']);
     expect(find.text('CLASSIC'), findsNothing);
-    await tester.tap(find.text('Details'));
+    // On a phone, Details is an icon so the name keeps its room.
+    expect(find.text('Details'), findsNothing);
+    await tester.tap(find.byTooltip('Details'));
     await tester.pump();
     expect(find.text('CLASSIC'), findsOneWidget);
     await tester.tap(find.byTooltip('Close (Esc)'));

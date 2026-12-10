@@ -130,22 +130,28 @@ class HudButton extends StatelessWidget {
     final enabled = onPressed != null;
     return Tooltip(
       message: tooltip,
-      child: Material(
-        color: Colors.transparent,
-        shape: const CircleBorder(),
-        child: InkWell(
-          customBorder: const CircleBorder(),
-          onTap: onPressed,
-          child: Ink(
-            width: size,
-            height: size,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: HudStyle.panel,
-              border: Border.all(color: enabled ? HudStyle.rim : const Color(0x22FFFFFF)),
-              boxShadow: const [BoxShadow(color: Color(0x55000000), blurRadius: 8, offset: Offset(0, 2))],
+      // The shadow is outside the Material: as ink it was cut off square.
+      child: DecoratedBox(
+        decoration: const BoxDecoration(
+          shape: BoxShape.circle,
+          boxShadow: [BoxShadow(color: Color(0x55000000), blurRadius: 8, offset: Offset(0, 2))],
+        ),
+        child: Material(
+          color: Colors.transparent,
+          shape: const CircleBorder(),
+          child: InkWell(
+            customBorder: const CircleBorder(),
+            onTap: onPressed,
+            child: Ink(
+              width: size,
+              height: size,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: HudStyle.panel,
+                border: Border.all(color: enabled ? HudStyle.rim : const Color(0x22FFFFFF)),
+              ),
+              child: Icon(icon, size: size * 0.48, color: enabled ? (color ?? HudStyle.text) : HudStyle.muted),
             ),
-            child: Icon(icon, size: size * 0.48, color: enabled ? (color ?? HudStyle.text) : HudStyle.muted),
           ),
         ),
       ),

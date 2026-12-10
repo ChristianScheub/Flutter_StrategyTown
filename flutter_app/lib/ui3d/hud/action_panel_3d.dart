@@ -484,7 +484,8 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
               Row(children: [
                 Flexible(
                   child: Text(
-                    building != null ? '$name · Level ${building.level}' : name,
+                    name,
+                    maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(color: HudStyle.text, fontWeight: FontWeight.w700, fontSize: big ? 16 : 15),
                   ),
@@ -498,23 +499,38 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
               Wrap(crossAxisAlignment: WrapCrossAlignment.center, spacing: 6, runSpacing: 4, children: [
                 SizedBox(width: big ? 110 : 96, child: _HealthBar(hp: hp, max: maxHp)),
                 Text('$hp/$maxHp', style: const TextStyle(color: HudStyle.muted, fontSize: 11.5)),
+                if (building != null) _LevelBadge(level: building.level),
                 if (unit != null && mine) ...[
                   _ActionPips(left: unit.actionsLeft, max: unit.maxActions),
                 ],
               ]),
               if (unit != null && unit.isCombatUnit) ...[
                 const SizedBox(height: 3),
-                Text('⚔ ${unit.attackValue}   🛡 ${unit.defenseValue}',
-                    style: const TextStyle(color: HudStyle.muted, fontSize: 12)),
+                Row(mainAxisSize: MainAxisSize.min, children: [
+                  const Icon(Icons.flash_on_rounded, size: 14, color: HudStyle.muted),
+                  Text(' ${unit.attackValue}', style: const TextStyle(color: HudStyle.muted, fontSize: 12)),
+                  const SizedBox(width: 12),
+                  const Icon(Icons.shield_outlined, size: 14, color: HudStyle.muted),
+                  Text(' ${unit.defenseValue}', style: const TextStyle(color: HudStyle.muted, fontSize: 12)),
+                ]),
               ],
             ],
           ),
         ),
-        if (mine)
+        if (mine && MediaQuery.sizeOf(context).width >= 600)
           TextButton(
             onPressed: () => setState(() => _details = !_details),
             style: TextButton.styleFrom(minimumSize: const Size(64, HudStyle.touch)),
             child: Text(_details ? 'Less' : 'Details'),
+          )
+        else if (mine)
+          // On a phone the word would squeeze the name: an icon instead.
+          IconButton(
+            key: const ValueKey('details'),
+            tooltip: _details ? 'Less' : 'Details',
+            onPressed: () => setState(() => _details = !_details),
+            icon: Icon(_details ? Icons.expand_less_rounded : Icons.tune_rounded, color: HudStyle.gold),
+            style: IconButton.styleFrom(minimumSize: const Size(HudStyle.touch, HudStyle.touch)),
           ),
         IconButton(
           tooltip: 'Close (Esc)',
@@ -665,6 +681,24 @@ class _ActionTileState extends State<_ActionTile> {
       ),
     );
   }
+}
+
+/// A small "Lv 2" tag next to a building's health.
+class _LevelBadge extends StatelessWidget {
+  final int level;
+
+  const _LevelBadge({required this.level});
+
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(6),
+          border: Border.all(color: HudStyle.gold.withValues(alpha: 0.6)),
+        ),
+        child:
+            Text('Lv $level', style: const TextStyle(color: HudStyle.gold, fontSize: 11, fontWeight: FontWeight.w700)),
+      );
 }
 
 class _Cost extends StatelessWidget {

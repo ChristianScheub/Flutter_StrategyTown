@@ -222,7 +222,12 @@ class _ChunkData {
       case TileType.water:
         return ColorMath.argb(Ui3dTheme.sand);
       case TileType.grass:
-        return ColorMath.mix(ColorMath.argb(Ui3dTheme.grass), ColorMath.argb(Ui3dTheme.grassDry), n * n * 0.8);
+        // Meadows: patches a few tiles wide are a little lighter or darker,
+        // so open land is not one flat green.
+        final patch = 0.55 * PlaceNoise.unit(x ~/ 3, y ~/ 3, 5) + 0.45 * PlaceNoise.unit((x + 1) ~/ 2, y ~/ 2, 6);
+        return ColorMath.shade(
+            ColorMath.mix(ColorMath.argb(Ui3dTheme.grass), ColorMath.argb(Ui3dTheme.grassDry), n * n * 0.8),
+            0.93 + 0.14 * patch);
       case TileType.forest:
         return ColorMath.mix(ColorMath.argb(Ui3dTheme.forestFloor), ColorMath.argb(Ui3dTheme.grass), n * 0.25);
       case TileType.mountain:
