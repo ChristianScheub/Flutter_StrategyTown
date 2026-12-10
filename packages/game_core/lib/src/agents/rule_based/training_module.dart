@@ -80,7 +80,7 @@ class TrainingModule {
     // hundreds of rounds while the stores overflowed.
     final settler = (plan.wantsExpansion &&
             (plan.phase != AiPhase.defend || !plan.doorstep) &&
-            v.unitCount(UnitType.settler) == 0)
+            v.unitCount(UnitType.settler) < _settlersAtOnce(v))
         ? [UnitType.settler]
         : <UnitType>[];
 
@@ -131,9 +131,13 @@ class TrainingModule {
   int _architectsWanted(AiView v) =>
       (_siegeCrew ? _crewExtra : 0) + _architectsBase(v);
 
-  /// Two more for a siege crew, three for the bigger one, four for the
-  /// biggest (next logic).
-  int get _crewExtra => !AiExperiment.on('siegeMore') ? 2 : !(plan.next && AiExperiment.on('siegeMax')) ? 3 : 4;
+  /// Settlers on the way at once: one, and with the improved logic ('expandMax')
+  /// two once the stores are full (the land goes to whoever gets there first).
+  int _settlersAtOnce(AiView v) =>
+      plan.advanced && AiExperiment.on('expandMax') && v.amount(ResourceType.food) >= 1000000 ? 2 : 1;
+
+  /// Two more for a siege crew, three for the bigger one.
+  int get _crewExtra => AiExperiment.on('siegeMore') ? 3 : 2;
 
   /// One architect; a player that plays strategically (Medium) keeps one more
   /// for every three cities (at most three), to build towers beside the research.
