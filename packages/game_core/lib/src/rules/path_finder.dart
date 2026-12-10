@@ -597,50 +597,58 @@ class _Context {
 /// same comparisons and swaps (so the same order, ties included), without a
 /// record and a comparator call per entry.
 class _KeyHeap {
+  // The entries are the first [_n] of the lists; the lists only grow (no
+  // shrinking on every removal). An entry moving up or down is held aside
+  // and written once where it stops: the same places as swapping it along.
   final List<int> _f = [], _k = [];
+  int _n = 0;
 
-  bool get isNotEmpty => _f.isNotEmpty;
+  bool get isNotEmpty => _n > 0;
 
   void add(int f, int k) {
-    _f.add(f);
-    _k.add(k);
-    var i = _f.length - 1;
+    final fs = _f, ks = _k;
+    var i = _n++;
+    if (i == fs.length) {
+      fs.add(f);
+      ks.add(k);
+    }
     while (i > 0) {
       final parent = (i - 1) ~/ 2;
-      if (_f[i] >= _f[parent]) break;
-      _swap(i, parent);
+      if (f >= fs[parent]) break;
+      fs[i] = fs[parent];
+      ks[i] = ks[parent];
       i = parent;
     }
+    fs[i] = f;
+    ks[i] = k;
   }
 
   /// Removes the entry with the smallest order and returns its key.
   int removeFirst() {
-    final top = _k[0];
-    final lastF = _f.removeLast(), lastK = _k.removeLast();
-    final n = _f.length;
+    final fs = _f, ks = _k;
+    final top = ks[0];
+    final n = --_n;
     if (n > 0) {
-      _f[0] = lastF;
-      _k[0] = lastK;
+      final f = fs[n], k = ks[n];
       var i = 0;
       while (true) {
         final l = 2 * i + 1, r = 2 * i + 2;
         var m = i;
-        if (l < n && _f[l] < _f[m]) m = l;
-        if (r < n && _f[r] < _f[m]) m = r;
+        var mf = f;
+        if (l < n && fs[l] < mf) {
+          m = l;
+          mf = fs[l];
+        }
+        if (r < n && fs[r] < mf) m = r;
         if (m == i) break;
-        _swap(i, m);
+        fs[i] = fs[m];
+        ks[i] = ks[m];
         i = m;
       }
+      fs[i] = f;
+      ks[i] = k;
     }
     return top;
-  }
-
-  void _swap(int a, int b) {
-    final f = _f[a], k = _k[a];
-    _f[a] = _f[b];
-    _k[a] = _k[b];
-    _f[b] = f;
-    _k[b] = k;
   }
 }
 
