@@ -1,0 +1,198 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+import 'package:game_core/game_core.dart';
+
+import 'auto_harvest_service.dart';
+import 'auto_order.dart';
+
+/// Keeps the human player's auto-harvest orders and carries them out.
+///
+/// The orders are carried out with the ordinary commands ([MoveUnit],
+/// [Harvest]) through [dispatch], the same path the buttons use, so the rules,
+/// costs, events and the recording see exactly what a click would give. Only
+/// units of the current player are touched, and only when that player is
+/// human: AI players are never affected.
+class AutoHarvestRunner extends ChangeNotifier {
+  AutoHarvestRunner({
+    required this.read,
+    required this.dispatch,
+    this.seen,
+    void Function(void Function())? schedule,
+  }) : _schedule = schedule ?? scheduleMicrotask;
+
+  /// The current game state.
+  final GameState Function() read;
+
+  /// Gives a command to the game (the game controller's dispatch).
+  final ActionResult Function(GameCommand command) dispatch;
+
+  /// Tiles the player has seen (null: all): only those are walked to.
+  bool Function(Position)? seen;
+
+  /// Messages for the player (set by the screen).
+  void Function(List<AutoNotice> notices)? onNotices;
+
+  final void Function(void Function()) _schedule;
+
+  final Map<String, AutoOrder> _orders = {};
+
+  /// The orders, by unit id (read only).
+  Map<String, AutoOrder> get orders => Map.unmodifiable(_orders);
+
+  AutoOrder? orderOf(String unitId) => _orders[unitId];
+  bool hasOrder(String unitId) => _orders.containsKey(unitId);
+
+  /// True while the runner gives its own commands.
+  bool _running = false;
+
+  /// The states the runner's own commands produced (not the player's doing).
+  final Set<GameState> _own = Set.identity();
+
+  /// The (turn, player) pairs the orders were already carried out for.
+  final Set<(int, String)> _done = {};
+
+  /// Switches the order of [unitId] on (harvesting [resource]) and lets the
+  /// unit start at once with the actions it still has. Only for a unit of the
+  /// current, human player that can harvest [resource]. False if refused.
+  bool setOrder(String unitId, ResourceType resource) {
+    final state = read();
+    final unit = GameState.unitById(state.units, unitId);
+    if (unit == null ||
+        unit.ownerID != state.currentPlayerId ||
+        !state.isHumanPlayer(unit.ownerID) ||
+        !AutoHarvestService.resourcesOf(unit).contains(resource)) {
+      return false;
+    }
+    _orders[unitId] = AutoOrder(resource);
+    notifyListeners();
+    _runUnits(state.currentPlayerId, only: unitId);
+    return true;
+  }
+
+  /// Switches the order of [unitId] off.
+  void clearOrder(String unitId) {
+    if (_orders.remove(unitId) != null) notifyListeners();
+  }
+
+  /// Forgets all orders (a new game).
+  void clearAll() {
+    _done.clear();
+    _own.clear();
+    if (_orders.isEmpty) return;
+    _orders.clear();
+    notifyListeners();
+  }
+
+  /// Takes over [orders] (a loaded game): orders of units that are not in
+  /// [state], or not of a human player, are left out.
+  void restore(Map<String, AutoOrder> orders, GameState state) {
+    _orders.clear();
+    _done.clear();
+    _own.clear();
+    final ids = orders.keys.toList()..sort();
+    for (final id in ids) {
+      final unit = GameState.unitById(state.units, id);
+      if (unit == null || !state.isHumanPlayer(unit.ownerID)) continue;
+      if (!AutoHarvestService.resourcesOf(unit).contains(orders[id]!.resource)) continue;
+      _orders[id] = orders[id]!;
+    }
+    notifyListeners();
+  }
+
+  /// To be called on every change of the game state. Removes the orders of
+  /// units that are gone or changed hands, removes the order of a unit the
+  /// player moved or commanded by hand, and carries out the orders when a new
+  /// turn of a human player begins.
+  void observe(GameState? before, GameState next) {
+    if (before == null) return;
+    final own = _running || _own.contains(next);
+    if (_orders.isNotEmpty) {
+      final notices = <AutoNotice>[];
+      final ids = _orders.keys.toList()..sort();
+      for (final id in ids) {
+        final was = GameState.unitById(before.units, id);
+        final now = GameState.unitById(next.units, id);
+        final name = (was ?? now)?.spec.name ?? 'Unit';
+        if (now == null) {
+          _orders.remove(id);
+          if (was != null) {
+            notices.add(AutoNotice(id, AutoNoticeKind.removed, '$name lost: auto-harvest removed'));
+          }
+        } else if (was != null && now.ownerID != was.ownerID) {
+          _orders.remove(id);
+          notices.add(AutoNotice(id, AutoNoticeKind.removed, '$name captured: auto-harvest removed'));
+        } else if (!next.isHumanPlayer(now.ownerID)) {
+          _orders.remove(id);
+        } else if (!own &&
+            was != null &&
+            next.turn == before.turn &&
+            (now.position != was.position || now.actionsLeft < was.actionsLeft)) {
+          // Manual control wins.
+          _orders.remove(id);
+          notices.add(AutoNotice(id, AutoNoticeKind.cancelled, '$name: auto-harvest off (commanded by hand)'));
+        }
+      }
+      if (notices.isNotEmpty) {
+        notifyListeners();
+        onNotices?.call(notices);
+      }
+    }
+    if (own) return;
+    // A new turn of a human player: the units have their actions back.
+    final player = next.currentPlayerId;
+    final newTurn = next.turn != before.turn || player != before.currentPlayerId;
+    if (newTurn && _orders.isNotEmpty && next.isHumanPlayer(player) && !next.isGameOver) {
+      final key = (next.turn, player);
+      if (_done.add(key)) _schedule(() => _runUnits(player));
+    }
+  }
+
+  /// Carries out the orders of [playerId] now (normally done by [observe] at
+  /// the start of a turn).
+  void runTurn() {
+    final state = read();
+    _done.add((state.turn, state.currentPlayerId));
+    _runUnits(state.currentPlayerId);
+  }
+
+  void _runUnits(String playerId, {String? only}) {
+    if (_running) return;
+    final start = read();
+    // The player's turn only, and never for an AI player.
+    if (start.currentPlayerId != playerId || !start.isHumanPlayer(playerId) || start.isGameOver) return;
+    _running = true;
+    _own.clear();
+    final notices = <AutoNotice>[];
+    var changed = false;
+    try {
+      final ids = [
+        for (final u in start.units)
+          if (u.ownerID == playerId && _orders.containsKey(u.id) && (only == null || u.id == only)) u.id,
+      ];
+      final unique = <String>{};
+      var count = 0;
+      for (final id in ids) {
+        if (!unique.add(id)) continue;
+        if (count++ >= AutoHarvestService.maxUnitsPerTurn) break;
+        final order = _orders[id];
+        if (order == null) continue;
+        final plan = AutoHarvestService.planUnit(read(), playerId, id, order, seen: seen);
+        notices.addAll(plan.notices);
+        if (plan.dropped.isNotEmpty) {
+          _orders.removeWhere((k, _) => plan.dropped.contains(k));
+          changed = true;
+        }
+        for (final step in plan.steps) {
+          final result = dispatch(step.command);
+          if (!result.ok) break; // the game said no: drop the rest of this unit's steps, keep the order
+          _own.add(result.state);
+        }
+      }
+    } finally {
+      _running = false;
+    }
+    if (changed) notifyListeners();
+    if (notices.isNotEmpty) onNotices?.call(notices);
+  }
+}

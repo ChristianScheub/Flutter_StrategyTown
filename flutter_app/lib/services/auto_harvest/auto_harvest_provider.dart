@@ -1,0 +1,32 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:game_core/game_core.dart';
+
+import 'auto_harvest_runner.dart';
+import 'auto_harvest_save.dart';
+
+/// The human player's auto-harvest orders and the runner that carries them
+/// out, giving its commands through the game controller like the buttons do.
+final autoHarvestProvider = ChangeNotifierProvider<AutoHarvestRunner>((ref) => AutoHarvestRunner(
+      read: () => ref.read(gameStateProvider),
+      dispatch: (command) => ref.read(gameControllerProvider).dispatch(command),
+    ));
+
+/// What the game screen calls on every change of the game state: a loaded
+/// game brings its orders, a new game starts without any, and otherwise the
+/// runner looks at what changed (see [AutoHarvestRunner.observe]).
+void autoHarvestOnGameChanged(AutoHarvestRunner runner, GameState? before, GameState next) {
+  final loaded = AutoHarvestSave.pendingOrders;
+  if (loaded != null) {
+    AutoHarvestSave.pendingOrders = null;
+    runner.restore(loaded, next);
+    return;
+  }
+  if (before == null ||
+      next.turn < before.turn ||
+      next.map.seed != before.map.seed ||
+      next.playerManager.playerIds.length != before.playerManager.playerIds.length) {
+    runner.clearAll();
+    return;
+  }
+  runner.observe(before, next);
+}

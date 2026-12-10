@@ -1,16 +1,21 @@
 import 'package:flutter/material.dart';
 import 'package:game_core/game_core.dart';
+import 'auto_harvest_toggle.dart';
 
 class UnitWidget extends StatelessWidget {
   final Unit unit;
   final double size;
   final bool isEnemy; // Kennzeichnet, ob es eine feindliche Einheit ist
 
+  /// The unit has an auto-harvest order (a small mark top left).
+  final bool autoHarvest;
+
   const UnitWidget({
     super.key,
     required this.unit,
     required this.size,
     this.isEnemy = false, // Standardmäßig ist eine Einheit keine feindliche Einheit
+    this.autoHarvest = false,
   });
 
   @override
@@ -134,6 +139,9 @@ class UnitWidget extends StatelessWidget {
               ),
             ),
           
+          if (autoHarvest)
+            Positioned(left: 0, top: 0, child: AutoHarvestBadge(size: size * 0.22)),
+
           // Numerische Gesundheitsanzeige für alle Einheiten
           Positioned(
             right: 0,

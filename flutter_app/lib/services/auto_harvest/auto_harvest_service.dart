@@ -1,0 +1,338 @@
+import 'package:game_core/game_core.dart';
+
+import 'auto_order.dart';
+
+/// What happened to an order, for a short message to the player.
+enum AutoNoticeKind {
+  /// The tile ran empty (or held nothing): the unit walks to the next one.
+  walking,
+
+  /// Nothing of the resource is in reach: the unit waits this turn.
+  waiting,
+
+  /// An enemy is close: the order is paused for this turn.
+  enemyNear,
+
+  /// The unit could not take a step toward the resource this turn.
+  blocked,
+
+  /// The unit is gone or no longer the player's: the order was removed.
+  removed,
+
+  /// The player commanded the unit by hand: the order was removed.
+  cancelled,
+}
+
+class AutoNotice {
+  final String unitId;
+  final AutoNoticeKind kind;
+  final String text;
+
+  const AutoNotice(this.unitId, this.kind, this.text);
+
+  @override
+  String toString() => text;
+}
+
+/// One command of the plan and the unit it is for.
+class AutoStep {
+  final String unitId;
+  final GameCommand command;
+
+  const AutoStep(this.unitId, this.command);
+
+  @override
+  String toString() => switch (command) {
+        MoveUnit c => 'move $unitId -> (${c.target.x},${c.target.y})',
+        Harvest _ => 'harvest $unitId',
+        _ => '${command.type} $unitId',
+      };
+}
+
+/// What one unit (or all units) should do this turn.
+class AutoPlan {
+  /// The commands, in the order they are to be given.
+  final List<AutoStep> steps;
+
+  /// Messages for the player.
+  final List<AutoNotice> notices;
+
+  /// Orders to remove: the unit is gone, belongs to someone else now, or
+  /// cannot harvest the resource.
+  final Set<String> dropped;
+
+  const AutoPlan(this.steps, this.notices, this.dropped);
+
+  List<GameCommand> get commands => [for (final s in steps) s.command];
+}
+
+/// Plans the standing "auto-harvest" orders of the human player.
+///
+/// Pure: the game state is only read, and the plan is worked out by asking the
+/// game's own rules what each command would do (the rules return a new state
+/// and change nothing), so the commands are exactly those a player could give
+/// by hand. The same state and orders always give the same plan.
+class AutoHarvestService {
+  AutoHarvestService._();
+
+  /// How far (in steps) the unit looks for the next tile with its resource.
+  static const int searchRadius = 12;
+
+  /// An enemy fighter this close (in tiles) pauses the order.
+  static const int dangerRadius = 3;
+
+  /// Tiles this close to one of the player's own buildings count as "home":
+  /// a tile farther away is treated as [awayPenalty] steps farther.
+  static const int homeRadius = 4;
+  static const int awayPenalty = 3;
+
+  /// At most this many commands more than the unit has action points.
+  static const int extraSteps = 8;
+
+  /// At most this many units are planned for in one turn.
+  static const int maxUnitsPerTurn = 64;
+
+  /// The resources [unit] can harvest by itself on land, asked of the unit's
+  /// own harvesting capability (boats and aircraft are not covered).
+  static List<ResourceType> resourcesOf(Unit unit) {
+    if (unit is! HarvesterUnit || unit.isNaval || unit.isAir) return const [];
+    final harvester = unit as HarvesterUnit;
+    return [
+      for (final type in ResourceType.values)
+        if (harvester.getHarvestAmount(type) > 0) type,
+    ];
+  }
+
+  /// Whether [unit] can be given an auto-harvest order at all.
+  static bool supports(Unit unit) => resourcesOf(unit).isNotEmpty;
+
+  /// The resource an order starts with: stone for a unit that can harvest it
+  /// (a miner), else the first one the unit can harvest.
+  static ResourceType? defaultResource(Unit unit) {
+    final types = resourcesOf(unit);
+    if (types.isEmpty) return null;
+    return types.contains(ResourceType.stone) ? ResourceType.stone : types.first;
+  }
+
+  /// The plan for every unit of [playerId] with an order, one unit after the
+  /// other (in the order of the game's unit list), each planned on the state
+  /// the units before it leave behind.
+  ///
+  /// Only units owned by [playerId] are ever planned for, and only when
+  /// [playerId] is a human player. [seen] limits the targets to tiles the
+  /// player has seen (null: all).
+  static AutoPlan planTurn(GameState state, String playerId, Map<String, AutoOrder> orders,
+      {bool Function(Position)? seen}) {
+    final steps = <AutoStep>[];
+    final notices = <AutoNotice>[];
+    final dropped = <String>{};
+    if (orders.isEmpty) return AutoPlan(steps, notices, dropped);
+    final human = state.isHumanPlayer(playerId);
+    final present = <String>{};
+    var s = state;
+    var planned = 0;
+    for (final unit in state.units) {
+      final order = orders[unit.id];
+      if (order == null || !present.add(unit.id)) continue;
+      if (unit.ownerID != playerId) continue; // another player's unit: not ours to touch
+      if (!human) continue;
+      if (!resourcesOf(unit).contains(order.resource)) {
+        dropped.add(unit.id);
+        continue;
+      }
+      if (planned++ >= maxUnitsPerTurn) break;
+      final plan = planUnit(s, playerId, unit.id, order, seen: seen);
+      steps.addAll(plan.steps);
+      notices.addAll(plan.notices);
+      dropped.addAll(plan.dropped);
+      s = plan.after;
+    }
+    // Orders of units that no longer exist.
+    final owners = {for (final u in state.units) u.id: u.ownerID};
+    for (final id in orders.keys.toList()..sort()) {
+      if (!owners.containsKey(id)) dropped.add(id);
+    }
+    return AutoPlan(steps, notices, dropped);
+  }
+
+  /// The commands for one unit this turn, and the state they lead to.
+  static UnitPlan planUnit(GameState state, String playerId, String unitId, AutoOrder order,
+      {bool Function(Position)? seen}) {
+    final steps = <AutoStep>[];
+    final notices = <AutoNotice>[];
+    final start = GameState.unitById(state.units, unitId);
+    if (start == null || start.ownerID != playerId || !state.isHumanPlayer(playerId)) {
+      return UnitPlan(steps, notices, {if (start == null || start.ownerID != playerId) unitId}, state);
+    }
+    final resource = order.resource;
+    if (!resourcesOf(start).contains(resource)) {
+      return UnitPlan(steps, notices, {unitId}, state);
+    }
+    final name = start.spec.name;
+    if (!start.canAct || state.isEmbarked(unitId)) return UnitPlan(steps, notices, const {}, state);
+    if (_enemyWithin(state, playerId, start.position, dangerRadius)) {
+      notices.add(AutoNotice(unitId, AutoNoticeKind.enemyNear, '$name stopped: enemy near'));
+      return UnitPlan(steps, notices, const {}, state);
+    }
+
+    var s = state;
+    final limit = start.actionsLeft + extraSteps;
+    var told = false;
+    while (steps.length < limit) {
+      final unit = GameState.unitById(s.units, unitId);
+      if (unit == null || !unit.canAct) break;
+      final tile = s.map.getTile(unit.position);
+      if (_harvestableHere(unit, tile, resource)) {
+        final r = HarvestRules.harvest(s, playerId, unitId);
+        if (!r.ok) break;
+        steps.add(AutoStep(unitId, Harvest(playerId, unitId)));
+        s = r.state;
+        continue;
+      }
+      final target = _target(s, playerId, unit, resource, seen);
+      if (target.position == null) {
+        if (steps.isEmpty || steps.last.command is! MoveUnit) {
+          notices.add(target.threatened
+              ? AutoNotice(unitId, AutoNoticeKind.enemyNear, '$name stopped: enemy near')
+              : AutoNotice(unitId, AutoNoticeKind.waiting, '$name: no ${resource.name} in reach, waiting'));
+        }
+        break;
+      }
+      final dest = _stepToward(s, unit, target.position!);
+      if (dest == null || dest == unit.position) {
+        notices.add(AutoNotice(unitId, AutoNoticeKind.blocked, '$name: the way is blocked, waiting'));
+        break;
+      }
+      if (_enemyWithin(s, playerId, dest, dangerRadius)) {
+        notices.add(AutoNotice(unitId, AutoNoticeKind.enemyNear, '$name stopped: enemy near'));
+        break;
+      }
+      final r = MovementRules.moveUnit(s, playerId, unitId, dest);
+      if (!r.ok) break;
+      if (!told) {
+        told = true;
+        final emptied = steps.isNotEmpty || tile.resourceType == null && _placeOf(resource, tile);
+        notices.add(AutoNotice(
+            unitId,
+            AutoNoticeKind.walking,
+            emptied
+                ? '$name: ${_place(resource)} empty, walking to the next one'
+                : '$name: walking to the next ${_place(resource)}'));
+      }
+      steps.add(AutoStep(unitId, MoveUnit(playerId, unitId, dest)));
+      s = r.state;
+    }
+    return UnitPlan(steps, notices, const {}, s);
+  }
+
+  /// Whether [unit] can harvest [resource] on [tile]: the same checks the
+  /// harvest rule makes.
+  static bool _harvestableHere(Unit unit, Tile tile, ResourceType resource) =>
+      unit is HarvesterUnit &&
+      tile.resourceType == resource &&
+      tile.resourceAmount > 0 &&
+      (unit as HarvesterUnit).canHarvest(resource, tile);
+
+  /// The nearest tile with [resource] that [unit] can reach and harvest on,
+  /// by real path length (tiles away from home count as farther), ties by
+  /// (y, x). `threatened` tells whether tiles were left out only because an
+  /// enemy is close to them.
+  static ({Position? position, bool threatened}) _target(
+      GameState s, String playerId, Unit unit, ResourceType resource, bool Function(Position)? seen) {
+    // The same search the map uses to show where a unit can go: walls,
+    // water, foreign buildings and hostile units are respected.
+    final reach = PathFinder.reachable(s, unit, searchRadius);
+    final home = [
+      for (final b in s.buildings)
+        if (b.ownerID == playerId) b.position,
+    ];
+    final enemies = _enemies(s, playerId);
+    final candidates = <(int, int, int)>[]; // (score, y, x)
+    var threatened = false;
+    for (final entry in reach.entries) {
+      final p = entry.key;
+      if (p == unit.position) continue;
+      final tile = s.map.getTile(p);
+      if (!_harvestableHere(unit, tile, resource)) continue;
+      if (seen != null && !seen(p)) continue;
+      if (PathFinder.blocked(s, unit, p)) continue;
+      if (_inEnemyReach(p, enemies)) {
+        threatened = true;
+        continue;
+      }
+      final atHome = home.any((h) => h.manhattanDistance(p) <= homeRadius);
+      candidates.add((entry.value + (atHome ? 0 : awayPenalty), p.y, p.x));
+    }
+    if (candidates.isEmpty) return (position: null, threatened: threatened);
+    candidates.sort((a, b) {
+      final byScore = a.$1.compareTo(b.$1);
+      if (byScore != 0) return byScore;
+      final byY = a.$2.compareTo(b.$2);
+      return byY != 0 ? byY : a.$3.compareTo(b.$3);
+    });
+    final best = candidates.first;
+    return (position: Position(x: best.$3, y: best.$2), threatened: false);
+  }
+
+  /// The farthest tile on the way to [target] that [unit] can move to this
+  /// turn (as the move rule checks it), or null if there is no way.
+  static Position? _stepToward(GameState s, Unit unit, Position target) {
+    final route = PathFinder.path(s, unit, target, maxNodes: 2000);
+    if (route == null || route.isEmpty) return null;
+    final reach = PathFinder.reachable(s, unit, unit.actionsLeft);
+    for (var i = route.length - 1; i >= 0; i--) {
+      final p = route[i];
+      final cost = reach[p];
+      if (cost == null || cost > unit.actionsLeft) continue;
+      if (unit.position.manhattanDistance(p) > unit.actionsLeft) continue;
+      if (PathFinder.blocked(s, unit, p)) continue;
+      if (!s.map.getTile(p).isWalkable && !s.hasDamAt(p)) continue;
+      return p;
+    }
+    return null;
+  }
+
+  /// The fighting units of players [playerId] is at war with.
+  static List<Unit> _enemies(GameState s, String playerId) => [
+        for (final u in s.units)
+          if (u.ownerID != playerId && u.isCombatUnit && DiplomacyRules.atWar(s, playerId, u.ownerID)) u,
+      ];
+
+  static bool _enemyWithin(GameState s, String playerId, Position p, int radius) =>
+      _enemies(s, playerId).any((e) => e.position.manhattanDistance(p) <= radius);
+
+  /// Whether one of [enemies] could reach and attack [p] in its next turn, or
+  /// stands within [dangerRadius] of it.
+  static bool _inEnemyReach(Position p, List<Unit> enemies) {
+    for (final e in enemies) {
+      final range = e.combatCapability?.attackRange ?? 1;
+      final reach = e.maxActions + range;
+      final d = e.position.manhattanDistance(p);
+      if (d <= dangerRadius || d <= reach) return true;
+    }
+    return false;
+  }
+
+  /// Whether [tile] is the kind of place [resource] is found on (a forest for
+  /// wood): used only to word the message.
+  static bool _placeOf(ResourceType resource, Tile tile) => switch (resource) {
+        ResourceType.wood => tile.type == TileType.forest,
+        ResourceType.iron => tile.type == TileType.mountain,
+        ResourceType.stone || ResourceType.food => false, // found on open grass
+      };
+
+  static String _place(ResourceType resource) => switch (resource) {
+        ResourceType.wood => 'forest',
+        ResourceType.stone => 'stone deposit',
+        ResourceType.iron => 'iron deposit',
+        ResourceType.food => 'field',
+      };
+}
+
+/// The plan for one unit.
+class UnitPlan extends AutoPlan {
+  /// The state after the commands.
+  final GameState after;
+
+  const UnitPlan(super.steps, super.notices, super.dropped, this.after);
+}

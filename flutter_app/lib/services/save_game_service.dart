@@ -3,6 +3,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:game_core/game_core.dart';
 
 import '../widgets/mini_map.dart';
+import 'auto_harvest/auto_harvest_save.dart';
 
 /// Handles saving and loading game states using SharedPreferences
 class SaveGameService {
@@ -42,6 +43,7 @@ class SaveGameService {
       
       // Save the game state
       await prefs.setString(saveKey, gameStateString);
+      await AutoHarvestSave.saveFor(prefs, saveKey);
       
       // Create metadata for the save list
       final saveMetadata = {
@@ -73,7 +75,9 @@ class SaveGameService {
       
       final Map<String, dynamic> gameStateJson = jsonDecode(gameStateString);
       pendingExplored = (gameStateJson['explored'] as List?)?.cast<int>();
-      return GameState.fromJson(gameStateJson);
+      final loaded = GameState.fromJson(gameStateJson);
+      AutoHarvestSave.loadFor(prefs, saveKey);
+      return loaded;
     } catch (e) {
       print('Error loading game: $e');
       return null;
@@ -88,6 +92,7 @@ class SaveGameService {
       
       // Remove the game state
       await prefs.remove(saveKey);
+      await AutoHarvestSave.deleteFor(prefs, saveKey);
       
       // Remove from save list
       List<String> saveList = prefs.getStringList(_saveListKey) ?? [];
