@@ -364,9 +364,12 @@ class _TileGrid {
 
   static bool covers(int x, int y) => x >= -_half && x < _half && y >= -_half && y < _half;
 
-  static int chunkOf(int x, int y) => (x + _half) ~/ _side * _chunks + (y + _half) ~/ _side;
+  // Only asked for tiles it [covers]: x + _half and y + _half are then
+  // between 0 and 2047, where shifts and masks give the same as ~/ and %
+  // (on the web too).
+  static int chunkOf(int x, int y) => ((x + _half) >> 6) * _chunks + ((y + _half) >> 6);
 
-  static int slotOf(int x, int y) => (x + _half) % _side * _side + (y + _half) % _side;
+  static int slotOf(int x, int y) => (((x + _half) & 63) << 6) + ((y + _half) & 63);
 
   bool overridden(int chunk, int slot) {
     final changed = _changed[chunk];
