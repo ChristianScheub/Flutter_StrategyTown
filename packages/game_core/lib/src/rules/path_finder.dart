@@ -51,7 +51,7 @@ class PathFinder {
       // carried to a new context only when that holds the same), on the
       // start, the budget and the kind of unit.
       final ctx = _Context.of(state, unit);
-      final key = (_key(unit.position.x, unit.position.y), budget,
+      final key = _ReachKey(_key(unit.position.x, unit.position.y), budget,
           (unit.canCapture ? 1 : 0) + (unit.isNaval ? 2 : 0));
       return ctx.reach[key] ??= _reachableMeasured(state, unit, budget);
     }
@@ -164,7 +164,10 @@ class PathFinder {
   /// while it plays, so the answers stay good for the turn (a wall that falls
   /// during the turn is only noticed in the next one).
   static bool memoize = false;
-  static final Map<(int, String, int, int, int, int), List<Position>?> _memo = {};
+  static final Map<_RouteKey, List<Position>> _memo = {};
+
+  /// Stands in [_memo] for a search that found no route.
+  static final List<Position> _noRoute = List.unmodifiable(const <Position>[]);
 
   /// Targets (and kinds of unit) a search failed to reach during this turn:
   /// later searches for them look at the target's enclosure first.
@@ -183,7 +186,7 @@ class PathFinder {
   static List<Position>? path(GameState state, Unit unit, Position target,
       {int maxNodes = 4000}) {
     if (memoize) {
-      final key = (
+      final key = _RouteKey(
         (unit.canCapture ? 1 : 0) + (unit.isNaval ? 2 : 0) + (unit.isAir ? 4 : 0),
         unit.ownerID,
         _key(unit.position.x, unit.position.y),
@@ -191,9 +194,10 @@ class PathFinder {
         maxNodes,
         identityHashCode(state.buildings), // what-if worlds (other buildings) get their own answers
       );
-      if (_memo.containsKey(key)) return _memo[key];
+      final known = _memo[key];
+      if (known != null) return identical(known, _noRoute) ? null : known;
       final route = _pathMeasured(state, unit, target, maxNodes);
-      _memo[key] = route;
+      _memo[key] = route ?? _noRoute;
       return route;
     }
     return _pathMeasured(state, unit, target, maxNodes);
@@ -454,7 +458,7 @@ class _Context {
   }
 
   /// Reach searches made with this context (only while [PathFinder.memoize]).
-  Map<(int, int, int), Map<Position, int>> reach = {};
+  Map<_ReachKey, Map<Position, int>> reach = {};
 
   /// Enclosures of targets by target and kind of unit, with the size limit
   /// they were looked at with (only while [PathFinder.memoize]); see
@@ -705,6 +709,43 @@ class _Context {
     if (marks & _BuildingTiles.wall != 0 || !captures) return _Enter.no;
     return _Enter.goalOnly;
   }
+}
+
+/// The key of a remembered route (see [PathFinder.path]): the kind of unit,
+/// its owner, start and target, the node limit and the buildings' list. A
+/// class with its hash worked out once (a record was hashed field by field
+/// on every lookup).
+final class _RouteKey {
+  final int kind, from, to, maxNodes, world;
+  final String owner;
+  @override
+  final int hashCode;
+
+  _RouteKey(this.kind, this.owner, this.from, this.to, this.maxNodes, this.world)
+      : hashCode = Object.hash(kind, owner, from, to, maxNodes, world);
+
+  @override
+  bool operator ==(Object other) =>
+      other is _RouteKey &&
+      other.from == from &&
+      other.to == to &&
+      other.kind == kind &&
+      other.maxNodes == maxNodes &&
+      other.world == world &&
+      other.owner == owner;
+}
+
+/// The key of a remembered reach search: start, budget and kind of unit.
+final class _ReachKey {
+  final int from, budget, kind;
+  @override
+  final int hashCode;
+
+  _ReachKey(this.from, this.budget, this.kind) : hashCode = Object.hash(from, budget, kind);
+
+  @override
+  bool operator ==(Object other) =>
+      other is _ReachKey && other.from == from && other.budget == budget && other.kind == kind;
 }
 
 /// The answer of [PathFinder.reachable]: the tiles in the order they were
