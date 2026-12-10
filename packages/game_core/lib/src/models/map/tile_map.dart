@@ -55,7 +55,7 @@ class TileMap extends Equatable {
 
   static bool _inKeyRange(int x, int y) => x.abs() < _keyLimit && y.abs() < _keyLimit;
 
-  late final _IntTiles _overridesInt = _overridesGiven ?? _IntTiles(_overridesKeyed());
+  late final _IntTiles _overridesInt = _overridesGiven ?? _IntTiles(_TileTable.of(_overridesKeyed()));
 
   Map<int, Tile> _overridesKeyed() {
     final byKey = <int, Tile>{};
@@ -86,7 +86,7 @@ class TileMap extends Equatable {
       // [_TileGrid.overridden] and [_TileGrid.tileAt], written out.
       final changed = grid._changed[chunk];
       if (changed != null && changed[slot] == 1) {
-        final over = overrides[_intKey(x, y)];
+        final over = overrides.at(_intKey(x, y), x, y);
         if (over != null) return over;
       }
       final tiles = grid._tiles[chunk];
@@ -101,7 +101,7 @@ class TileMap extends Equatable {
       return _lookUp(position ?? Position(x: x, y: y));
     }
     final k = _intKey(x, y);
-    final over = _overridesInt[k];
+    final over = _overridesInt.at(k, x, y);
     if (over != null) return over;
     final known = _generatedByKey[k];
     if (known != null) return known;
@@ -123,7 +123,7 @@ class TileMap extends Equatable {
       _generated,
       _generatedByKey,
       _inKeyRange(tile.position.x, tile.position.y)
-          ? _overridesInt.withTile(_intKey(tile.position.x, tile.position.y), tile)
+          ? _overridesInt.withTile(_intKey(tile.position.x, tile.position.y), tile.position.x, tile.position.y, tile)
           : _overridesInt,
       _grid,
       (this, tile.position.x, tile.position.y),
@@ -359,29 +359,119 @@ class TileMap extends Equatable {
 /// was made (the newest last), which are merged into a new map every four
 /// changes instead of the map being copied for every change.
 final class _IntTiles {
-  final Map<int, Tile> _base;
+  final _TileTable _base;
   final List<int> _keys;
   final List<Tile> _tiles;
 
-  _IntTiles(this._base, [this._keys = const [], this._tiles = const []]);
+  _IntTiles(this._base, [List<int>? keys, List<Tile>? tiles])
+      : _keys = keys ?? <int>[],
+        _tiles = tiles ?? <Tile>[];
 
-  Tile? operator [](int k) {
+  /// The tile at key [k] (of ([x], [y])), or null.
+  Tile? at(int k, int x, int y) {
     final keys = _keys;
     for (var i = keys.length - 1; i >= 0; i--) {
       if (keys[i] == k) return _tiles[i];
     }
-    return _base[k];
+    return _base.at(k, x, y);
   }
 
-  /// These tiles with [tile] at [k].
-  _IntTiles withTile(int k, Tile tile) {
+  /// These tiles with [tile] at [k] (of ([x], [y])).
+  _IntTiles withTile(int k, int x, int y, Tile tile) {
     if (_keys.length < 4) return _IntTiles(_base, [..._keys, k], [..._tiles, tile]);
-    final all = Map<int, Tile>.of(_base);
+    final all = _base.copy(_keys.length + 1);
     for (var i = 0; i < _keys.length; i++) {
-      all[_keys[i]] = _tiles[i];
+      all.putKey(_keys[i], _tiles[i]);
     }
-    all[k] = tile;
+    all.put(k, x, y, tile);
     return _IntTiles(all);
+  }
+}
+
+/// Tiles by integer key in a table with open addressing: the slot comes from
+/// the tile's coordinates (plain arithmetic, exact on the web too), and
+/// slots are tried one after another from there. At most half the slots are
+/// used. A look-up in a hash map was a good part of asking for a changed tile.
+final class _TileTable {
+  List<int> _keys;
+  List<Tile?> _tiles;
+  int _count;
+
+  _TileTable._(this._keys, this._tiles, this._count);
+
+  factory _TileTable.of(Map<int, Tile> byKey) {
+    var cap = 16;
+    while (cap < 2 * byKey.length + 2) {
+      cap *= 2;
+    }
+    final table = _TileTable._(List<int>.filled(cap, -1), List<Tile?>.filled(cap, null), 0);
+    for (final e in byKey.entries) {
+      table.putKey(e.key, e.value);
+    }
+    return table;
+  }
+
+  static int _slot(int x, int y, int cap) =>
+      ((x + TileMap._keyLimit) * 92821 + (y + TileMap._keyLimit)) % cap;
+
+  Tile? at(int k, int x, int y) {
+    final keys = _keys, cap = keys.length;
+    var i = _slot(x, y, cap);
+    while (true) {
+      final kk = keys[i];
+      if (kk == k) return _tiles[i];
+      if (kk == -1) return null;
+      i = i + 1 == cap ? 0 : i + 1;
+    }
+  }
+
+  /// Puts [tile] at [k] (of ([x], [y])), in place: only for a table made
+  /// for that (see [copy]).
+  void put(int k, int x, int y, Tile tile) {
+    if (2 * (_count + 1) > _keys.length) _grow();
+    final keys = _keys, cap = keys.length;
+    var i = _slot(x, y, cap);
+    while (true) {
+      final kk = keys[i];
+      if (kk == k) {
+        _tiles[i] = tile;
+        return;
+      }
+      if (kk == -1) {
+        keys[i] = k;
+        _tiles[i] = tile;
+        _count++;
+        return;
+      }
+      i = i + 1 == cap ? 0 : i + 1;
+    }
+  }
+
+  void _grow() {
+    final oldKeys = _keys, oldTiles = _tiles;
+    final cap = oldKeys.length * 2;
+    _keys = List<int>.filled(cap, -1);
+    _tiles = List<Tile?>.filled(cap, null);
+    _count = 0;
+    for (var i = 0; i < oldKeys.length; i++) {
+      if (oldKeys[i] != -1) putKey(oldKeys[i], oldTiles[i]!);
+    }
+  }
+
+  /// [put] with the coordinates worked out from the key.
+  void putKey(int k, Tile tile) =>
+      put(k, k ~/ TileMap._keySpan - TileMap._keyLimit, k % TileMap._keySpan - TileMap._keyLimit, tile);
+
+  /// A copy with room for [more] tiles.
+  _TileTable copy(int more) {
+    if (2 * (_count + more) > _keys.length) {
+      final out = _TileTable._(List<int>.filled(_keys.length, -1), List<Tile?>.filled(_keys.length, null), 0);
+      for (var i = 0; i < _keys.length; i++) {
+        if (_keys[i] != -1) out.putKey(_keys[i], _tiles[i]!);
+      }
+      return out;
+    }
+    return _TileTable._(List<int>.of(_keys, growable: false), List<Tile?>.of(_tiles, growable: false), _count);
   }
 }
 
