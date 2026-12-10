@@ -693,7 +693,8 @@ class MilitaryModule {
       }
     }
     final ranged = cap.attackRange > 1;
-    for (final b in enemyBuildings) {
+    for (var j = 0; j < enemyBuildings.length; j++) {
+      final b = enemyBuildings[j];
       if (ranged && !unit.isSiege && b is! Wall) continue; // archers cannot capture
       final d = unit.position.manhattanDistance(b.position);
       if (d > reach) continue;
@@ -731,7 +732,8 @@ class MilitaryModule {
 
   _UnitGrid _gridOf(List<Unit> units) {
     final slots = _gridSlots;
-    for (final g in slots) {
+    for (var i = 0; i < slots.length; i++) {
+      final g = slots[i];
       if (identical(g.units, units)) return g.grid!;
     }
     // A hit replaces an enemy by one on the same tile: the grid holds places
