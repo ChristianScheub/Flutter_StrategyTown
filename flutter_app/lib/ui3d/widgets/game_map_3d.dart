@@ -282,6 +282,11 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
     });
   }
 
+  /// How the tile at ([x], [y]) is drawn (resources scaled to how much was
+  /// first seen there).
+  @visibleForTesting
+  Tile debugLookAt(int x, int y) => _lookAt(x, y);
+
   /// Gives up as if drawing had failed (for tests of the fallback).
   @visibleForTesting
   void debugFail(Object error) => _fail(error, StackTrace.current);
@@ -311,12 +316,20 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
   Tile _lookAt(int x, int y) {
     final t = widget.map.getTileAt(x, y);
     final type = t.resourceType;
-    if (type == null || t.resourceAmount <= 0) return t;
     if (_foundSeed != widget.map.seed) {
       _found.clear();
       _foundSeed = widget.map.seed;
     }
-    final found = _found.putIfAbsent((x + 0x8000) * 0x10000 + (y + 0x8000), () => t.resourceAmount);
+    final key = (x + 0x8000) * 0x10000 + (y + 0x8000);
+    if (type == null || t.resourceAmount <= 0) {
+      // A forest whose wood was seen and is now gone is drawn as cut forest
+      // (wood with nothing left); a forest that never had wood stays wild.
+      if (t.type == TileType.forest && _found.containsKey(key)) {
+        return t.copyWith(resourceType: ResourceType.wood, resourceAmount: 0);
+      }
+      return t;
+    }
+    final found = _found.putIfAbsent(key, () => t.resourceAmount);
     final full = ResourceLook.fullAmount(type, t.type);
     final shown = found <= 0 ? full : (t.resourceAmount * full / found).ceil();
     return shown == t.resourceAmount ? t : t.copyWith(resourceAmount: shown);

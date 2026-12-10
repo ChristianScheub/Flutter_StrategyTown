@@ -148,7 +148,8 @@ void main() {
     await tester.pump();
     expect(units, ['u1']);
 
-    final farmPoint = cam.worldToScreen(5.5, 2.5, TerrainField(map.getTileAt).standHeight(5, 2)) + const Offset(-14, -30);
+    final farmPoint =
+        cam.worldToScreen(5.5, 2.5, TerrainField(map.getTileAt).standHeight(5, 2)) + const Offset(-14, -30);
     await tester.tapAt(origin + farmPoint);
     await settle(tester);
     expect(find.text('What do you want to select?'), findsOneWidget);
@@ -225,5 +226,33 @@ void main() {
     final cam = tester.state<GameMap3DState>(find.byType(GameMap3D)).camera;
     expect(cam.centerTile, (-12, 30));
     expect(cam.zoom, closeTo(0.5 * IsoCamera.fromFlatZoom, 1e-6));
+  });
+
+  testWidgets('wild forest, wood to harvest and cut forest look different', (tester) async {
+    const wild = Position(x: 2, y: 2), wood = Position(x: 3, y: 2);
+    var m = TileMap(seed: 7).withTile(const Tile(position: wild, type: TileType.forest)).withTile(
+        const Tile(position: wood, type: TileType.forest, resourceType: ResourceType.wood, resourceAmount: 30));
+    Widget at(TileMap m) => host(GameMap3D(
+          map: m,
+          units: const [],
+          buildings: const [],
+          cameraPosition: const Position(x: 2, y: 2),
+          onTileTap: (_) {},
+          onUnitTap: (_) {},
+          onBuildingTap: (_) {},
+        ));
+    await tester.pumpWidget(at(m));
+    await tester.pump();
+    final state = tester.state<GameMap3DState>(find.byType(GameMap3D));
+    expect(state.debugLookAt(wild.x, wild.y).resourceType, isNull, reason: 'a wild forest has no wood to show');
+    expect(state.debugLookAt(wood.x, wood.y).resourceType, ResourceType.wood);
+    expect(state.debugLookAt(wood.x, wood.y).resourceAmount, greaterThan(0));
+    // All the wood is taken: the rules leave no resource on the tile.
+    m = m.withTile(const Tile(position: wood, type: TileType.forest));
+    await tester.pumpWidget(at(m));
+    await tester.pump();
+    final cut = state.debugLookAt(wood.x, wood.y);
+    expect((cut.resourceType, cut.resourceAmount), (ResourceType.wood, 0), reason: 'a cut forest: wood with none left');
+    expect(state.debugLookAt(wild.x, wild.y).resourceType, isNull);
   });
 }

@@ -61,7 +61,8 @@ field, chunks, renderer, painters), `ui3d/input/` (picking, tap rules),
 | 9 | Performance: batched terrain, own mini map | `ui-3d-m9` | done, PR #46 |
 | 10 | Effects: damage numbers, hits, lunge, death, rings | `ui-3d-m10` | done, PR #47 |
 | 11 | Game feel: victory/defeat, combat preview, resources that change when harvested, joined walls, touch action panel, diplomacy | `ui-3d-m11` | done, PR #48 |
-| 12 | Phones: tapping next to tall models, save/load, research tree, tile card, dialog buttons, haptics | `ui-3d-m12` | done, PR open |
+| 12 | Phones: tapping next to tall models, save/load, research tree, tile card, dialog buttons, haptics | `ui-3d-m12` | done, PR #49 |
+| 13 | Readable terrain: wood to harvest vs. wild vs. cut forest, boulders, stronger selection, pressable action tiles | `ui-3d-m13` | done, PR open |
 
 The pull requests are stacked: each milestone branch starts from the previous
 one, so a later PR also lists the earlier commits until those are merged.
@@ -253,6 +254,13 @@ flat per-tile light, also inside the chunk picture. JS heap 61 MB.
     flash on the tile a tap landed on.
   - On a phone the players list starts as a small pill ("#1 of 2") and the
     row of actions fades at its edge when there is more to swipe to.
+
+- Milestone 13: a forest with wood to harvest is a bright, leafy wood with a
+  pile of logs; a forest without wood is dark pines only; a forest whose
+  wood was seen and is gone shows stumps. The game state cannot tell a cut
+  forest from one that never had wood, so the map remembers where it saw
+  wood (drawing only). Rocky land gets boulders; the selection outline and
+  ring are stronger; action tiles give a little under the finger.
 
 ## Questions for the coordinator
 

@@ -446,12 +446,19 @@ class _ChunkPainter {
     final stage = ResourceLook.stage(t);
     switch (t.type) {
       case TileType.forest:
-        _forest(x, y, seen, t.resourceType == ResourceType.wood ? stage : 0);
+        // Three looks: wood to harvest (bright mixed wood with a log pile),
+        // wild forest without wood (dark pines only), and cut forest (wood
+        // was there and is gone: stumps).
+        if (t.resourceType == ResourceType.wood) {
+          _forest(x, y, seen, stage);
+        } else {
+          _forest(x, y, seen, 3, wild: true);
+        }
       case TileType.grass:
         // A field or a quarry takes the tile; grass tufts only elsewhere.
         if (stage == 0) _grass(x, y, seen);
       case TileType.mountain:
-        _mountain(x, y, seen);
+        _mountain(x, y, seen, bare: stage == 0);
       case TileType.water:
         break;
     }
@@ -476,7 +483,7 @@ class _ChunkPainter {
   /// Trees by how much wood is left: a dense wood (3), thinned out (2), a
   /// few trees among stumps and a log pile (1), stumps and one tree where
   /// nothing is left to cut (0).
-  void _forest(int x, int y, double seen, int stage) {
+  void _forest(int x, int y, double seen, int stage, {bool wild = false}) {
     final r = PlaceNoise.randomFor(x, y, 21);
     final count = switch (stage) { 3 => 6 + r.nextInt(2), 2 => 4, 1 => 2, _ => 1 };
     final stumps = switch (stage) { 3 => 0, 2 => 1, 1 => 3, _ => 3 };
@@ -494,12 +501,22 @@ class _ChunkPainter {
     }
     final items = <(double, double, int, double)>[]; // u, v, kind (0 pine, 1 leaf, 2 stump, 3 logs), size
     for (var i = 0; i < count && i < spots.length; i++) {
-      items.add((spots[i].$1, spots[i].$2, r.nextDouble() < 0.6 ? 0 : 1, 0.8 + r.nextDouble() * 0.45));
+      // Wood to harvest is mostly leafy; a wild forest is dark pines only.
+      final kind = wild ? 4 : (r.nextDouble() < 0.35 ? 0 : 1);
+      items.add((spots[i].$1, spots[i].$2, kind, 0.8 + r.nextDouble() * 0.45));
     }
     for (var i = 0; i < stumps && count + i < spots.length; i++) {
       items.add((spots[count + i].$1, spots[count + i].$2, 2, 0.8 + r.nextDouble() * 0.4));
     }
-    if (stage == 1) items.add((0.62, 0.7, 3, 1.0));
+    // A pile of cut logs in front: wood can be harvested here.
+    if (!wild && stage >= 1) items.add((0.8, 0.8, 3, 1.0));
+    // A forest floor under a standing forest: from afar the wood reads as
+    // wood. Wild forest gets a darker, colder floor than wood to harvest.
+    if (count >= 4) {
+      things.ellipse(_at(x, y, 0.5, 0.5), IsoProjection.halfW * 0.7, IsoProjection.halfH * 0.7,
+          ColorMath.withAlpha(_c(wild ? 0xFF0F2A1E : 0xFF2E5A1C, seen), wild ? 0x70 : 0x40),
+          segments: 12);
+    }
     items.sort((a, b) => (a.$1 + a.$2).compareTo(b.$1 + b.$2));
     for (final (u, v, kind, size) in items) {
       final p = _at(x, y, u, v);
@@ -510,6 +527,8 @@ class _ChunkPainter {
           _broadleaf(p, size, seen);
         case 2:
           _stump(p, size, seen);
+        case 4:
+          _pine(p, size * 1.08, seen, dark: true);
         default:
           _logs(p, seen);
       }
@@ -543,16 +562,19 @@ class _ChunkPainter {
     things.ellipse(p + Offset(4 * s, 0.5), 5.5 * s, 2.25 * s, 0x40000000, segments: 8);
   }
 
-  void _pine(Offset p, double s, double seen) {
+  /// [dark]: a deep, cold green for wild forest that has no wood to take.
+  void _pine(Offset p, double s, double seen, {bool dark = false}) {
     _treeShadow(p, s);
     things.rect(p.dx - 0.9 * s, p.dy - 4 * s, 1.8 * s, 4 * s, _c(ColorMath.argb(Ui3dTheme.trunk), seen));
-    final dark = _c(ColorMath.argb(Ui3dTheme.pine), seen), light = _c(ColorMath.argb(Ui3dTheme.pineLight), seen);
+    final shadeSide = dark ? 0xFF143A2A : ColorMath.argb(Ui3dTheme.pine);
+    final litSide = dark ? 0xFF22573D : ColorMath.argb(Ui3dTheme.pineLight);
+    final dark0 = _c(shadeSide, seen), light = _c(litSide, seen);
     for (var k = 0; k < 2; k++) {
       final base = p.dy - (3 + k * 5) * s;
       final top = base - (11 - k * 2) * s;
       final half = (5.5 - k * 1.4) * s;
       things.tri(Offset(p.dx, top), Offset(p.dx - half, base), Offset(p.dx, base + 0.8 * s), light);
-      things.tri(Offset(p.dx, top), Offset(p.dx, base + 0.8 * s), Offset(p.dx + half, base), dark);
+      things.tri(Offset(p.dx, top), Offset(p.dx, base + 0.8 * s), Offset(p.dx + half, base), dark0);
     }
   }
 
@@ -581,11 +603,21 @@ class _ChunkPainter {
     }
   }
 
-  void _mountain(int x, int y, double seen) {
+  void _mountain(int x, int y, double seen, {required bool bare}) {
     final r = PlaceNoise.randomFor(x, y, 41);
     for (var i = 0; i < 2; i++) {
       final p = _at(x, y, 0.25 + r.nextDouble() * 0.5, 0.25 + r.nextDouble() * 0.5);
       things.line(p, p + Offset(3 + r.nextDouble() * 3, 1.5), 0.9, _c(0x55302A25, seen));
+    }
+    if (!bare) return; // a quarry takes the tile
+    // A few boulders with a lit and a shaded side, so rocky land reads as
+    // rock and not as grey ground.
+    final n = 1 + r.nextInt(3);
+    final rocks = [
+      for (var i = 0; i < n; i++) (0.25 + r.nextDouble() * 0.5, 0.25 + r.nextDouble() * 0.5, 3.2 + r.nextDouble() * 2.6)
+    ]..sort((a, b) => (a.$1 + a.$2).compareTo(b.$1 + b.$2));
+    for (final (u, v, size) in rocks) {
+      _rock(_at(x, y, u, v), size, ColorMath.argb(Ui3dTheme.rock), seen, r);
     }
   }
 

@@ -706,8 +706,8 @@ class _EndTurnButtonState extends State<_EndTurnButton> with SingleTickerProvide
               // 0 → 1 → 0 three times.
               final glow = _pulse.isAnimating ? (0.5 - 0.5 * math.cos(_pulse.value * 6 * math.pi)) : 0.0;
               return Ink(
-                width: 76,
-                height: 76,
+                width: 82,
+                height: 82,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
                   gradient: const RadialGradient(
@@ -732,9 +732,10 @@ class _EndTurnButtonState extends State<_EndTurnButton> with SingleTickerProvide
               children: [
                 const Icon(Icons.skip_next_rounded, color: HudStyle.gold, size: 28),
                 const Text('END TURN',
-                    style: TextStyle(
-                        color: HudStyle.text, fontSize: 9.5, fontWeight: FontWeight.w800, letterSpacing: 0.8)),
-                Text('Round ${widget.turn}', style: const TextStyle(color: HudStyle.muted, fontSize: 9)),
+                    style:
+                        TextStyle(color: HudStyle.text, fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 0.6)),
+                Text('Round ${widget.turn}',
+                    style: const TextStyle(color: Color(0xFFB8C0CC), fontSize: 10.5, fontWeight: FontWeight.w600)),
               ],
             ),
           ),

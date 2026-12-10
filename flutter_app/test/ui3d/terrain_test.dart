@@ -164,4 +164,17 @@ void main() {
       picture.dispose();
     }
   });
+
+  test('wild forest, wood to harvest and cut forest are drawn apart', () {
+    Tile forest(ResourceType? type, int amount) =>
+        Tile(position: const Position(x: 3, y: 3), type: TileType.forest, resourceType: type, resourceAmount: amount);
+    final looks = [forest(null, 0), forest(ResourceType.wood, 40), forest(ResourceType.wood, 0)];
+    final signatures = {
+      for (final look in looks) TerrainChunk.signature(0, 0, (x, y) => x == 3 && y == 3 ? look : forest(null, 0), null),
+    };
+    expect(signatures, hasLength(3));
+    for (final look in looks) {
+      TerrainChunk.record(0, 0, (x, y) => x == 3 && y == 3 ? look : forest(null, 0), null).dispose();
+    }
+  });
 }
