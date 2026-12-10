@@ -68,7 +68,7 @@ field, chunks, renderer, painters), `ui3d/input/` (picking, tap rules),
 | 16 | Build preview on the map, drawn models in combat and pick list, fewer chunk images while zooming out | `ui-3d-m16` | merged (#55) |
 | 17 | Units hop as they walk with dust where they set off and land, mountain peaks with snow, dark band behind the resource row | `ui-3d-m17` | merged (#56) |
 | 18 | Fixes: attack targets marked again, used up quarries and fields keep their look; a paved square under cities | `ui-3d-m18` | merged (#60) |
-| 19 | Wall plan for the architect: a ring around a city, a drawn line or tapped tiles; he then walks and builds by himself each round | `ui-3d-m19` | done, PR #M19PR |
+| 19 | Wall plan for the architect: a ring around a city, a drawn line or tapped tiles; he then walks and builds by himself each round | `ui-3d-m19` | done, PR #64 |
 
 The pull requests are stacked: each milestone branch starts from the previous
 one, so a later PR also lists the earlier commits until those are merged.
