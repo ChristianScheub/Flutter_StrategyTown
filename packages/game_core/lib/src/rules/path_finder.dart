@@ -53,7 +53,7 @@ class PathFinder {
       final ctx = _Context.of(state, unit);
       final key = (_key(unit.position.x, unit.position.y), budget,
           (unit.canCapture ? 1 : 0) + (unit.isNaval ? 2 : 0));
-      return ctx.reach[key] ??= UnmodifiableMapView(_reachableMeasured(state, unit, budget));
+      return ctx.reach[key] ??= _reachableMeasured(state, unit, budget);
     }
     return _reachableMeasured(state, unit, budget);
   }
@@ -88,7 +88,10 @@ class PathFinder {
       GameState state, Unit unit, int budget, Int32List xs, Int32List ys, Int32List cs) {
     final ctx = _Context.of(state, unit);
     final start = unit.position;
-    final cost = <Position, int>{start: 0};
+    // The tiles reached in order with their costs (the answer); tiles outside
+    // the array are remembered by key.
+    final cost = _ReachMap(start);
+    Set<int>? outside;
     // The tiles in the map are marked in an array around the start (asking
     // the map for every neighbour was most of the work); the walk, and so the
     // order of the map, is the same.
@@ -115,13 +118,17 @@ class PathFinder {
         final inside = ix >= 0 && ix < _window && iy >= 0 && iy < _window;
         if (inside) {
           if (_reachStamp[ix * _window + iy] == gen) continue;
-        } else if (cost.containsKey(Position(x: nx, y: ny))) {
+        } else if (nx == start.x && ny == start.y || (outside != null && outside.contains(_key(nx, ny)))) {
           continue;
         }
         final enter = ctx.enterAt(nx, ny);
         if (enter == _Enter.no) continue;
-        if (inside) _reachStamp[ix * _window + iy] = gen;
-        cost[Position(x: nx, y: ny)] = c + 1;
+        if (inside) {
+          _reachStamp[ix * _window + iy] = gen;
+        } else {
+          (outside ??= {}).add(_key(nx, ny));
+        }
+        cost._add(Position(x: nx, y: ny), c + 1);
         if (enter == _Enter.yes) {
           // goal-only tiles are not walked through
           if (n == xs.length) {
@@ -143,7 +150,7 @@ class PathFinder {
         }
       }
     }
-    return cost;
+    return cost.._index();
   }
 
   static final Int32List _reachStamp = Int32List(_window * _window);
@@ -698,6 +705,97 @@ class _Context {
     if (marks & _BuildingTiles.wall != 0 || !captures) return _Enter.no;
     return _Enter.goalOnly;
   }
+}
+
+/// The answer of [PathFinder.reachable]: the tiles in the order they were
+/// reached, with their costs, and an open-addressing table over them for
+/// lookups. Read only.
+final class _ReachMap extends MapBase<Position, int> {
+  final List<Position> _tiles;
+  final List<int> _costs = [0];
+  Int32List _slots = _noSlots;
+
+  static final _noSlots = Int32List(0);
+
+  _ReachMap(Position start) : _tiles = [start];
+
+  void _add(Position p, int c) {
+    _tiles.add(p);
+    _costs.add(c);
+  }
+
+  static int _slot(int x, int y, int cap) =>
+      ((x + PathFinder._shift) * 92821 + (y + PathFinder._shift)) % cap;
+
+  /// Builds the lookup table (once all tiles are in): each slot holds the
+  /// place of a tile plus one, 0 when empty.
+  void _index() {
+    var cap = 16;
+    while (cap < 2 * _tiles.length) {
+      cap *= 2;
+    }
+    final slots = Int32List(cap);
+    for (var i = 0; i < _tiles.length; i++) {
+      final p = _tiles[i];
+      var at = _slot(p.x, p.y, cap);
+      while (slots[at] != 0) {
+        at = at + 1 == cap ? 0 : at + 1;
+      }
+      slots[at] = i + 1;
+    }
+    _slots = slots;
+  }
+
+  int _find(Object? key) {
+    if (key is! Position) return -1;
+    final slots = _slots, cap = slots.length, x = key.x, y = key.y;
+    var at = _slot(x, y, cap);
+    while (true) {
+      final i = slots[at] - 1;
+      if (i < 0) return -1;
+      final p = _tiles[i];
+      if (p.x == x && p.y == y) return i;
+      at = at + 1 == cap ? 0 : at + 1;
+    }
+  }
+
+  @override
+  int? operator [](Object? key) {
+    final i = _find(key);
+    return i < 0 ? null : _costs[i];
+  }
+
+  @override
+  bool containsKey(Object? key) => _find(key) >= 0;
+
+  @override
+  int get length => _tiles.length;
+
+  @override
+  bool get isEmpty => false;
+
+  @override
+  bool get isNotEmpty => true;
+
+  @override
+  Iterable<Position> get keys => _tiles;
+
+  @override
+  void forEach(void Function(Position key, int value) action) {
+    final tiles = _tiles, costs = _costs;
+    for (var i = 0; i < tiles.length; i++) {
+      action(tiles[i], costs[i]);
+    }
+  }
+
+  @override
+  void operator []=(Position key, int value) => throw UnsupportedError('read only');
+
+  @override
+  int? remove(Object? key) => throw UnsupportedError('read only');
+
+  @override
+  void clear() => throw UnsupportedError('read only');
 }
 
 /// The tiles with buildings as a unit's searches see them: per tile key a few
