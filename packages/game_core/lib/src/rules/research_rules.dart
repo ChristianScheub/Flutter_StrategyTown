@@ -117,10 +117,15 @@ class ResearchRules {
   /// What upgrading [building] costs [playerId] after research discounts.
   static Map<ResourceType, int> upgradeCost(GameState state, String playerId, Building building,
       {TechTree tree = TechTree.standard}) {
-    final done = _done0(state, playerId, tree);
-    final discount = (_upgradeDiscountOf[done] ??= done.fold<double>(0.0, (sum, t) => sum + t.upgradeDiscount))
-        .clamp(0.0, 0.8);
+    final discount = upgradeDiscount(state, playerId, tree: tree);
     return building.getUpgradeCost().map((k, v) => MapEntry(k, (v * (1 - discount)).round()));
+  }
+
+  /// The share [upgradeCost] takes off every upgrade of [playerId].
+  static double upgradeDiscount(GameState state, String playerId, {TechTree tree = TechTree.standard}) {
+    final done = _done0(state, playerId, tree);
+    return (_upgradeDiscountOf[done] ??= done.fold<double>(0.0, (sum, t) => sum + t.upgradeDiscount))
+        .clamp(0.0, 0.8);
   }
 
   /// What building [type] costs [playerId] (walls get cheaper with masonry).
