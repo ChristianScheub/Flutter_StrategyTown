@@ -3,6 +3,7 @@ import 'package:game_core/game_core.dart';
 
 import 'auto_harvest_runner.dart';
 import 'auto_harvest_save.dart';
+import 'send_build.dart';
 
 /// The human player's auto-harvest orders and the runner that carries them
 /// out, giving its commands through the game controller like the buttons do.
@@ -14,6 +15,10 @@ final autoHarvestProvider = ChangeNotifierProvider<AutoHarvestRunner>((ref) => A
 /// The unit the player is choosing a destination for ("Send to…" was
 /// pressed): the next tap on the map is its destination. Null: none.
 final travelPickProvider = StateProvider<String?>((ref) => null);
+
+/// A builder unit's destination was tapped: the player chooses what it
+/// builds there before it is sent. Null: none.
+final sendBuildDraftProvider = StateProvider<SendBuildDraft?>((ref) => null);
 
 /// What the game screen calls on every change of the game state: a loaded
 /// game brings its orders, a new game starts without any, and otherwise the

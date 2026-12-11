@@ -6,6 +6,8 @@ import 'package:game_core/game_core.dart';
 import '../services/auto_harvest/auto_harvest_provider.dart';
 import '../services/auto_harvest/auto_harvest_runner.dart';
 import '../services/auto_harvest/auto_travel_service.dart';
+import '../services/auto_harvest/send_build.dart';
+import '../ui3d/hud/model_icon.dart';
 
 /// "Send to…" for a selected unit of the human player: after a tap on it,
 /// the next tap on the map is the unit's destination, which it then walks to
@@ -28,19 +30,60 @@ class TravelButton extends ConsumerWidget {
     if (!offeredFor(gameState, unit)) return const SizedBox.shrink();
     final runner = ref.watch(autoHarvestProvider);
     final picking = ref.watch(travelPickProvider) == unit.id;
-    final goal = runner.orderOf(unit.id)?.destination;
+    final order = runner.orderOf(unit.id);
+    final goal = order?.destination;
     if (goal != null) {
+      final build = order!.build;
       final turns = runner.travelTurns(gameState, unit);
+      final where = '(${goal.x}, ${goal.y})';
+      final when = turns == null ? '' : ' · ~$turns ${turns == 1 ? 'turn' : 'turns'}';
+      // At the destination with a building to put up: waiting for the
+      // resources (or for its actions, next turn).
+      final short = build != null && unit.position == goal ? SendBuild.missing(gameState, unit.ownerID, build) : null;
+      final waiting = short != null && short.isNotEmpty;
+      final String label;
+      final String tooltip;
+      // With a building: its name, and where and when below it (a phone
+      // would cut a single line short).
+      String? second;
+      if (build == null) {
+        label = 'To $where$when';
+        tooltip = 'Walking there by itself, turn by turn';
+      } else if (short == null) {
+        label = SendBuild.nameOf(build);
+        second = '$where$when';
+        tooltip = 'Walking there by itself, then builds the ${SendBuild.nameOf(build)}';
+      } else if (waiting) {
+        label = 'Waiting to build ${SendBuild.nameOf(build)}: needs ${SendBuild.missingText(gameState, unit.ownerID, build)}';
+        tooltip = 'Builds it as soon as you have the resources';
+      } else {
+        label = 'Builds ${SendBuild.nameOf(build)} next turn';
+        tooltip = 'At the destination: builds it with its next actions';
+      }
+      const amber = Color(0xFFE3A84E);
       return Row(mainAxisSize: MainAxisSize.min, children: [
         Flexible(
           child: InputChip(
             key: const ValueKey('travel'),
-            avatar: const Icon(Icons.flag, size: 18),
+            avatar: build == null
+                ? const Icon(Icons.flag, size: 18)
+                : waiting
+                    ? const Icon(Icons.schedule_rounded, size: 18, color: amber)
+                    : ModelIcon.building(build, size: 20),
             showCheckmark: false,
-            label: Text('To (${goal.x}, ${goal.y})${turns == null ? '' : ' · ~$turns ${turns == 1 ? 'turn' : 'turns'}'}',
-                overflow: TextOverflow.ellipsis),
-            tooltip: 'Walking there by itself, turn by turn',
+            label: second == null
+                ? Text(label, overflow: TextOverflow.ellipsis)
+                : Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
+                    Text(second,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(fontSize: 12, color: Theme.of(context).hintColor)),
+                  ]),
+            tooltip: tooltip,
             selected: true,
+            side: waiting ? const BorderSide(color: amber) : null,
+            selectedColor: waiting ? amber.withValues(alpha: 0.18) : null,
             onPressed: () => ref.read(travelPickProvider.notifier).state = unit.id,
           ),
         ),
@@ -103,17 +146,41 @@ class TravelButton extends ConsumerWidget {
     final unitId = pick.state;
     if (unitId == null) return null;
     pick.state = null;
+    return sendTo(runner, state, unitId, position);
+  }
+
+  /// Sends [unitId] to [position] (and has it build [build] there) and
+  /// returns what to tell the player. Null when the unit is gone.
+  static String? sendTo(AutoHarvestRunner runner, GameState state, String unitId, Position position,
+      {BuildingType? build}) {
     final unit = GameState.unitById(state.units, unitId);
     if (unit == null) return null;
-    final refused = runner.setTravel(unitId, position);
+    final refused = runner.setTravel(unitId, position, build: build);
     final name = unit.spec.name;
     if (refused != null) return refusalText(name, refused);
-    if (!runner.hasOrder(unitId)) return '$name arrived at (${position.x}, ${position.y})';
-    // After its first steps, counted as the chip counts.
+    final at = '(${position.x}, ${position.y})';
+    final what = build == null ? null : SendBuild.nameOf(build);
     final now = runner.read();
+    if (!runner.hasOrder(unitId)) {
+      if (what == null) return '$name arrived at $at';
+      final built = now.getBuildingAt(position);
+      return built != null && built.type == build && built.ownerID == unit.ownerID
+          ? '$name built ${SendBuild.withArticle(what)} at $at'
+          : "$name couldn't build $what at $at";
+    }
+    // After its first steps, counted as the chip counts.
     final moved = GameState.unitById(now.units, unitId) ?? unit;
+    if (what != null && moved.position == position) {
+      final short = SendBuild.missing(now, unit.ownerID, build!);
+      return short.isEmpty
+          ? '$name is at $at: builds the $what next turn'
+          : '$name is waiting at $at: needs ${SendBuild.missingText(now, unit.ownerID, build)} to build $what';
+    }
     final turns = runner.travelTurns(now, moved);
-    if (turns == null) return '$name: no known route to (${position.x}, ${position.y}), heading that way';
-    return '$name: on the way to (${position.x}, ${position.y}), about $turns ${turns == 1 ? 'turn' : 'turns'}';
+    final purpose = what == null ? '' : ' to build $what';
+    if (turns == null) return '$name: no known route to $at, heading that way$purpose';
+    return what == null
+        ? '$name: on the way to $at, about $turns ${turns == 1 ? 'turn' : 'turns'}'
+        : '$name: heading to $at$purpose, about $turns ${turns == 1 ? 'turn' : 'turns'}';
   }
 }

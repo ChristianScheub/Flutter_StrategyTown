@@ -72,15 +72,17 @@ class AutoHarvestRunner extends ChangeNotifier {
   }
 
   /// Sends [unitId] to [destination]: it walks there by itself over as many
-  /// turns as it takes, starting at once with the actions it still has. Any
-  /// other order of the unit is replaced. Returns why it was refused, or null.
-  TravelRefusal? setTravel(String unitId, Position destination) {
+  /// turns as it takes, starting at once with the actions it still has, and
+  /// builds [build] there on arrival if one is given. Any other order of the
+  /// unit is replaced. Returns why it was refused, or null.
+  TravelRefusal? setTravel(String unitId, Position destination, {BuildingType? build}) {
     final state = read();
     final unit = GameState.unitById(state.units, unitId);
     if (unit == null) return TravelRefusal.notYours;
     final refused = AutoTravelService.check(state, unit, destination);
     if (refused != null) return refused;
-    _orders[unitId] = AutoOrder.travel(destination);
+    _orders[unitId] = AutoOrder.travel(destination, build: build);
+    _waiting.remove(unitId);
     _stuck.remove(unitId);
     _routes.forget(unitId);
     notifyListeners();
@@ -94,9 +96,14 @@ class AutoHarvestRunner extends ChangeNotifier {
   /// The long routes of travelling units (see [AutoTravelService]).
   final TravelRoutes _routes = TravelRoutes();
 
+  /// Units waiting at their destination for the resources to build: the
+  /// player is told once, not every turn.
+  final Set<String> _waiting = {};
+
   /// Switches the order of [unitId] off.
   void clearOrder(String unitId) {
     _routes.forget(unitId);
+    _waiting.remove(unitId);
     if (_orders.remove(unitId) != null) notifyListeners();
   }
 
@@ -120,6 +127,7 @@ class AutoHarvestRunner extends ChangeNotifier {
     _own.clear();
     _stuck.clear();
     _routes.clear();
+    _waiting.clear();
     if (_orders.isEmpty) return;
     _orders.clear();
     notifyListeners();
@@ -133,6 +141,7 @@ class AutoHarvestRunner extends ChangeNotifier {
     _own.clear();
     _stuck.clear();
     _routes.clear();
+    _waiting.clear();
     final ids = orders.keys.toList()..sort();
     for (final id in ids) {
       final unit = GameState.unitById(state.units, id);
@@ -177,8 +186,14 @@ class AutoHarvestRunner extends ChangeNotifier {
             next.turn == before.turn &&
             (now.position != was.position || now.actionsLeft < was.actionsLeft)) {
           // Manual control wins.
-          _orders.remove(id);
-          notices.add(AutoNotice(id, AutoNoticeKind.cancelled, '$name: auto-harvest off (commanded by hand)'));
+          final build = _orders.remove(id)?.build;
+          _waiting.remove(id);
+          notices.add(AutoNotice(
+              id,
+              AutoNoticeKind.cancelled,
+              build == null
+                  ? '$name: auto-harvest off (commanded by hand)'
+                  : '$name: build order cancelled (commanded by hand)'));
         }
       }
       if (notices.isNotEmpty) {
@@ -229,12 +244,17 @@ class AutoHarvestRunner extends ChangeNotifier {
         final plan = order.isTravel
             ? AutoTravelService.planUnit(before, playerId, id, order, routes: _routes)
             : AutoHarvestService.planUnit(before, playerId, id, order, seen: seen);
-        notices.addAll(plan.notices);
+        for (final n in plan.notices) {
+          // Waiting for resources is told once.
+          if (n.kind == AutoNoticeKind.waitingToBuild && !_waiting.add(n.unitId)) continue;
+          notices.add(n);
+        }
         if (plan.dropped.isNotEmpty) {
           _orders.removeWhere((k, _) => plan.dropped.contains(k));
           for (final k in plan.dropped) {
             _stuck.remove(k);
             _routes.forget(k);
+            _waiting.remove(k);
           }
           changed = true;
         }

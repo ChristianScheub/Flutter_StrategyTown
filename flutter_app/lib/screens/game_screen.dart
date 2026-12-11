@@ -33,6 +33,9 @@ import '../services/save_game_service.dart';
 import '../services/auto_harvest/auto_harvest_messages.dart';
 import '../services/auto_harvest/auto_harvest_provider.dart';
 import '../services/auto_harvest/auto_harvest_save.dart';
+import '../services/auto_harvest/auto_travel_service.dart';
+import '../services/auto_harvest/send_build.dart';
+import '../ui3d/hud/send_build_sheet.dart';
 import '../widgets/auto_harvest_toggle.dart';
 import '../widgets/travel_button.dart';
 import '../widgets/demolish_confirm.dart';
@@ -79,6 +82,10 @@ class _GameScreenState extends ConsumerState<GameScreen> {
 
   /// 3D: the wall plan being laid out and what the map shows of plans.
   final WallPlanUi _walls = WallPlanUi();
+
+  /// The route of a unit about to be sent ("Send to…" and build), worked
+  /// out once per destination.
+  final TravelRoutes _draftRoutes = TravelRoutes();
 
   /// The recording of the game being played (new and loaded games start one).
   GameRecorder? _recorder;
@@ -495,7 +502,7 @@ class _GameScreenState extends ConsumerState<GameScreen> {
             map: _withMapMode(_gameMap(gameState, selection), gameState, selection),
             menu: _gameMenu(),
             showCombatOdds: troop == null,
-            actions: planSheet ?? _troopPanel(gameState, troop) ?? ActionPanel3D(
+            actions: planSheet ?? _sendBuildSheet(gameState) ?? _troopPanel(gameState, troop) ?? ActionPanel3D(
               gameState: gameState,
               selection: selection,
               details: _actionPanel(gameState, selection),
@@ -775,10 +782,14 @@ class _GameScreenState extends ConsumerState<GameScreen> {
         for (final e in ref.read(autoHarvestProvider).orders.entries)
           if (e.value.isTravel && gameState.units.any((u) => u.id == e.key && u.ownerID == gameState.currentPlayerId))
             e.value.destination!,
+        if (_draftRoute(gameState) case final route?) route.goal,
       ],
-      // The planned way of the selected unit when it is travelling.
+      // The planned way of the selected unit when it is travelling, or of
+      // the unit about to be sent.
       travelRoutes: [
-        if (selection.selectedUnit case final unit? when unit.ownerID == gameState.currentPlayerId)
+        if (_draftRoute(gameState) case final route?)
+          route
+        else if (selection.selectedUnit case final unit? when unit.ownerID == gameState.currentPlayerId)
           if (ref.read(autoHarvestProvider).travelRoute(gameState, unit) case final route?) route,
       ],
       selectedUnitId: selection.selectedUnitId,
@@ -1073,15 +1084,99 @@ class _GameScreenState extends ConsumerState<GameScreen> {
   }
 
   /// While "Send to…" waits for a destination: sends the unit to [position]
-  /// and says how long it takes (or why not). False when nothing waits.
+  /// and says how long it takes (or why not). A unit that can build is not
+  /// sent yet: the player first chooses what it builds there. While that is
+  /// chosen, a tap moves the destination. False when nothing waits.
   bool _sendPickedUnitTo(Position position) {
+    final state = ref.read(gameStateProvider);
+    final draftCtl = ref.read(sendBuildDraftProvider.notifier);
+    final draft = draftCtl.state;
+    final pickCtl = ref.read(travelPickProvider.notifier);
+    final picked = pickCtl.state;
+    final unitId = draft?.unitId ?? picked;
+    final unit = unitId == null ? null : GameState.unitById(state.units, unitId);
+    if (unit != null && (draft != null || SendBuild.isBuilder(state, unit))) {
+      final refused = AutoTravelService.check(state, unit, position);
+      if (refused != null) {
+        if (draft != null && position == draft.destination) return true;
+        _say(TravelButton.refusalText(unit.spec.name, refused));
+        // A wrong first tap keeps waiting for the destination.
+        return true;
+      }
+      pickCtl.state = null;
+      final options = SendBuild.options(state, unit, position);
+      // The building chosen before (or of the trip being changed) stays
+      // chosen where it can be built.
+      final before = draft != null ? draft.build : ref.read(autoHarvestProvider).orderOf(unit.id)?.build;
+      final build = draft != null || before != null
+          ? SendBuild.keep(unit, before, options)
+          : SendBuild.preselect(unit, options);
+      draftCtl.state = SendBuildDraft(unit.id, position, build);
+      ScaffoldMessenger.maybeOf(context)?.hideCurrentSnackBar();
+      return true;
+    }
     final text = TravelButton.sendPicked(
         ref.read(autoHarvestProvider), ref.read(travelPickProvider.notifier), ref.read(gameStateProvider), position);
     if (text == null) return false;
-    ScaffoldMessenger.maybeOf(context)
-      ?..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(duration: const Duration(seconds: 3), content: Text(text)));
+    _say(text);
     return true;
+  }
+
+  void _say(String text) => ScaffoldMessenger.maybeOf(context)
+    ?..hideCurrentSnackBar()
+    ..showSnackBar(SnackBar(duration: const Duration(seconds: 3), content: Text(text)));
+
+  /// The unit about to be sent and its draft, while both are valid.
+  (SendBuildDraft, Unit)? _draft(GameState state) {
+    final draft = ref.read(sendBuildDraftProvider);
+    if (draft == null) return null;
+    final unit = GameState.unitById(state.units, draft.unitId);
+    if (unit == null || unit.ownerID != state.currentPlayerId || !state.isHumanPlayer(unit.ownerID)) return null;
+    return (draft, unit);
+  }
+
+  /// The way the unit about to be sent would walk (null: none).
+  TravelRoute? _draftRoute(GameState state) {
+    final d = _draft(state);
+    if (d == null) return null;
+    return AutoTravelService.plannedRoute(state, d.$2, d.$1.destination, _draftRoutes);
+  }
+
+  /// "Send to…" for a builder: what to build at the destination, then send.
+  Widget? _sendBuildSheet(GameState state) {
+    final draft = ref.read(sendBuildDraftProvider);
+    if (draft == null) return null;
+    final d = _draft(state);
+    if (d == null) {
+      // The unit is gone or it is no longer the player's turn.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && ref.read(sendBuildDraftProvider) == draft) {
+          ref.read(sendBuildDraftProvider.notifier).state = null;
+        }
+      });
+      return null;
+    }
+    final ctl = ref.read(sendBuildDraftProvider.notifier);
+    return SendBuildSheet(
+      key: ValueKey('sendBuild-${draft.unitId}'),
+      state: state,
+      draft: draft,
+      turns: _draftRoute(state)?.turns,
+      preview: _ghost,
+      onChoose: (build) => ctl.state = draft.choose(build),
+      onCancel: () {
+        ctl.state = null;
+        _draftRoutes.clear();
+      },
+      onSend: () {
+        ctl.state = null;
+        _draftRoutes.clear();
+        final text = TravelButton.sendTo(ref.read(autoHarvestProvider), ref.read(gameStateProvider), draft.unitId,
+            draft.destination,
+            build: draft.build);
+        if (text != null) _say(text);
+      },
+    );
   }
 
   /// What can be done with the selection (bottom).
@@ -1168,6 +1263,7 @@ class _GameScreenState extends ConsumerState<GameScreen> {
     // The marks of units with an auto-harvest order follow the orders.
     ref.watch(autoHarvestProvider);
     ref.watch(travelPickProvider);
+    ref.watch(sendBuildDraftProvider);
 
     ref.listen<GameState>(gameStateProvider, (previous, next) {
       if (next.isGameOver && !(previous?.isGameOver ?? false)) {
@@ -1232,8 +1328,17 @@ class _GameScreenState extends ConsumerState<GameScreen> {
               ),
             ),
             
-            // Bottom action panel
-            _actionPanel(gameState, selection),
+            // Bottom action panel (or what a unit about to be sent builds)
+            if (_sendBuildSheet(gameState) case final sheet?)
+              Theme(
+                data: HudStyle.theme(Theme.of(context)),
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.5),
+                  child: SingleChildScrollView(child: sheet),
+                ),
+              )
+            else
+              _actionPanel(gameState, selection),
           ],
         ),
       ),
