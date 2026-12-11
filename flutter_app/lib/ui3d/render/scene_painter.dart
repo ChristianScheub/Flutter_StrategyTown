@@ -672,22 +672,54 @@ class ScenePainter extends CustomPainter {
   /// a white disc with a red cross-hair and a pointer down to the tile.
   /// White on dark outline stands out from red units and from the ground.
   void _targetMarkers(Canvas canvas, SceneMotion? m, double now, double t) {
-    final tops = <Position, Offset>{};
-    for (final placed in scene) {
-      if (placed.own || placed.kind == SceneKind.mine || !overlay.targets.contains(placed.position)) continue;
-      final o = m == null ? placed : m.place(placed, now, field);
-      final top = Offset(o.anchor.dx, o.hitBox.top); // the hit box already rides the lift
-      final had = tops[o.position];
-      tops[o.position] = had == null ? top : Offset((had.dx + top.dx) / 2, math.min(had.dy, top.dy));
-    }
+    final tops = targetTops(scene, overlay.targets, place: m == null ? null : (o) => m.place(o, now, field));
     for (final top in tops.values) {
       _targetMarker(canvas, top, t);
     }
   }
 
+  /// Where the target marker of each target tile stands (base pixels): above
+  /// the tallest opponent's model there. [place] moves a model to where it is
+  /// drawn right now (while it walks).
+  static Map<Position, Offset> targetTops(List<SceneObject> scene, Set<Position> targets,
+      {SceneObject Function(SceneObject o)? place}) {
+    final tops = <Position, Offset>{};
+    for (final placed in scene) {
+      if (placed.own || placed.kind == SceneKind.mine || !targets.contains(placed.position)) continue;
+      final o = place == null ? placed : place(placed);
+      final top = Offset(o.anchor.dx, o.hitBox.top); // the hit box already rides the lift
+      final had = tops[o.position];
+      tops[o.position] = had == null ? top : Offset((had.dx + top.dx) / 2, math.min(had.dy, top.dy));
+    }
+    return tops;
+  }
+
+  /// The centre of the marker above [top] (without its gentle bob).
+  static Offset targetMarkerCenter(Offset top) => top.translate(0, -15);
+
+  /// The target tile whose marker a tap at [base] hits, if any. The marker
+  /// floats above the model, often over a tile the unit could walk to; a tap
+  /// on it means the target, not that tile. The area to hit is at least
+  /// [minScreen] screen pixels wide at [zoom] (a finger).
+  static Position? targetMarkerAt(List<SceneObject> scene, Set<Position> targets, Offset base, double zoom,
+      {double minScreen = 44}) {
+    if (targets.isEmpty) return null;
+    final radius = math.max(11.0, minScreen / 2 / zoom);
+    Position? best;
+    var bestD = double.infinity;
+    for (final e in targetTops(scene, targets).entries) {
+      final d = (targetMarkerCenter(e.value) - base).distance;
+      if (d <= radius && d < bestD) {
+        best = e.key;
+        bestD = d;
+      }
+    }
+    return best;
+  }
+
   void _targetMarker(Canvas canvas, Offset top, double t) {
     final bob = 1.6 * math.sin(t * math.pi * 2 / 1.2);
-    final c = top.translate(0, -15 + bob);
+    final c = targetMarkerCenter(top).translate(0, bob);
     const r = 8.5;
     final tip = c.translate(0, r + 6);
     final pointer = Path()

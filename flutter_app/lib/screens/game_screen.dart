@@ -98,6 +98,9 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
   /// 3D: the wall plan being laid out and what the map shows of plans.
   final WallPlanUi _walls = WallPlanUi();
 
+  /// Where the 3D HUD's panels cover the map (the map keeps targets clear).
+  final ValueNotifier<List<Rect>> _mapCover = ValueNotifier(const []);
+
   /// The game saves itself every 15 minutes (and when the app goes to the
   /// background), with its recording.
   late final AutoSaver _autoSaver = AutoSaver(
@@ -183,6 +186,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
           wallPlan: _walls.view,
           planInput: _walls.input,
           frame: _walls.frame,
+          covered: _mapCover,
           attackTargets: selection.selectedUnit == null
               ? const {}
               : CombatPreview.targets(gameState, selection.selectedUnit!),
@@ -287,6 +291,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     ref.read(gameMapControllerProvider.notifier).state = null;
     _ghost.dispose();
     _walls.dispose();
+    _mapCover.dispose();
     super.dispose();
   }
 
@@ -583,6 +588,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
             showCombatOdds: troop == null,
             needs: army?.needs.length ?? 0,
             onNeeds: _openArmyOverview,
+            cover: _mapCover,
             onNextNeed: _nextNeed,
             banner: _armyBanner(gameState),
             actions: planSheet ??
@@ -593,7 +599,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
                 _withTileStrip(gameState, selection, ActionPanel3D(
               gameState: gameState,
               selection: selection,
-              details: _actionPanel(gameState, selection),
+              details: _actionPanel(gameState, selection, embedded: true),
               onFoundCity: () => controller.foundCity(),
               onHarvest: () => controller.harvestResource(),
               onBuild: (type) => controller.buildSelected(type),
@@ -1337,10 +1343,11 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
   void _demolish(GameState gameState, ResolvedSelection selection) => DemolishConfirm.run(
       _dialogContext, gameState, selection.selectedUnit?.id, () => ref.read(gameControllerProvider).demolish());
 
-  Widget _actionPanel(GameState gameState, ResolvedSelection selection) {
+  Widget _actionPanel(GameState gameState, ResolvedSelection selection, {bool embedded = false}) {
     return ActionPanel(
       gameState: gameState,
       selection: selection,
+      embedded: embedded,
       unitExtra: (unit) => _autoHarvestToggle(gameState, unit),
       onFoundCity: () {
         ref.read(gameControllerProvider).foundCity();

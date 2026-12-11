@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/services.dart';
 import 'package:game_core/game_core.dart';
 
@@ -81,6 +82,11 @@ class GameHud3D extends StatefulWidget {
   /// Shown under the top bar (e.g. the thing that needs the player).
   final Widget? banner;
 
+  /// Where the panel at the bottom and the turn buttons cover the map
+  /// (global pixels), written after every layout. The map uses it to keep the
+  /// tiles one can tap clear of them.
+  final ValueNotifier<List<Rect>>? cover;
+
   const GameHud3D({
     super.key,
     required this.gameState,
@@ -104,6 +110,7 @@ class GameHud3D extends StatefulWidget {
     this.onNeeds,
     this.onNextNeed,
     this.banner,
+    this.cover,
   });
 
   /// How far the map keeps its own controls (mini map, zoom) away from the
@@ -210,8 +217,22 @@ class _GameHud3DState extends State<GameHud3D> {
       _sel.selectedTilePosition != null ||
       _sel.buildingToBuild != null;
 
+  /// Tells [GameHud3D.cover] where the bottom panel and the turn buttons are.
+  void _reportCover() {
+    final cover = widget.cover;
+    if (cover == null || !mounted) return;
+    final rects = <Rect>[
+      for (final key in [_bottomKey, _turnKey])
+        if (key.currentContext?.findRenderObject() case final RenderBox box
+            when box.attached && box.hasSize && !box.size.isEmpty)
+          box.localToGlobal(Offset.zero) & box.size,
+    ];
+    if (!listEquals(rects, cover.value)) cover.value = rects;
+  }
+
   @override
   Widget build(BuildContext context) {
+    if (widget.cover != null) WidgetsBinding.instance.addPostFrameCallback((_) => _reportCover());
     final size = MediaQuery.sizeOf(context);
     final compact = size.width < 720;
     return CallbackShortcuts(

@@ -115,7 +115,7 @@ class ForeignCard3D extends StatelessWidget {
 
   /// One line on what a unit does and how far it gets.
   static String unitRole(Unit u) {
-    final moves = '${u.maxActions} ${u.maxActions == 1 ? 'move' : 'moves'}';
+    final moves = '${u.maxActions} ${u.maxActions == 1 ? 'action' : 'actions'}';
     final c = u.combatCapability;
     if (c != null) return 'Range ${c.attackRange} · $moves';
     final what = switch (u.type) {

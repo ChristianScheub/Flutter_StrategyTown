@@ -53,7 +53,7 @@ class TroopPanel3D extends StatelessWidget {
                 Text.rich(
                   TextSpan(children: [
                     TextSpan(
-                        text: '$ready ready',
+                        text: '$ready of ${troop.size} ready',
                         style: TextStyle(color: ready > 0 ? HudStyle.gold : HudStyle.muted, fontWeight: FontWeight.w600)),
                     TextSpan(text: '  ·  health ${(health * 100).round()} %'),
                   ]),

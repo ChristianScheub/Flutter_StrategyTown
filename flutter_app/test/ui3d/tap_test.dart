@@ -1,6 +1,7 @@
 import 'package:flutter_city_frontend/ui3d/camera/iso_camera.dart';
 import 'package:flutter_city_frontend/ui3d/input/tap_resolver.dart';
 import 'package:flutter_city_frontend/ui3d/render/scene.dart';
+import 'package:flutter_city_frontend/ui3d/render/scene_painter.dart';
 import 'package:flutter/painting.dart' show Size;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_core/game_core.dart';
@@ -143,6 +144,27 @@ void main() {
       final scene = SceneLayout.build(
           field: field, units: [settler('near', 0, 0), settler('far', 300, 300)], buildings: const [], camera: cam);
       expect(scene.map((o) => o.id), ['near']);
+    });
+  });
+
+  group('target markers', () {
+    final field = FakeMap().field;
+    const there = Position(x: 4, y: 4);
+    final scene = SceneLayout.build(
+        field: field, units: const [], buildings: const [], enemyUnits: [settler('e', there.x, there.y, owner: 'ai')]);
+    final top = ScenePainter.targetTops(scene, {there})[there]!;
+    final marker = ScenePainter.targetMarkerCenter(top);
+
+    test('a tap on the marker above a target means that target', () {
+      expect(ScenePainter.targetMarkerAt(scene, {there}, marker, 1), there);
+      // A finger wide around it, also when zoomed in or out.
+      expect(ScenePainter.targetMarkerAt(scene, {there}, marker.translate(18, 0), 1), there);
+      expect(ScenePainter.targetMarkerAt(scene, {there}, marker.translate(0, 30), 0.5), there);
+    });
+
+    test('only targets have a marker, and only near it', () {
+      expect(ScenePainter.targetMarkerAt(scene, const {}, marker, 1), isNull);
+      expect(ScenePainter.targetMarkerAt(scene, {there}, marker.translate(40, 0), 1), isNull);
     });
   });
 }
