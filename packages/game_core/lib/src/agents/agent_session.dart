@@ -28,6 +28,9 @@ class AgentSession {
   GameState get state => _known.of(real);
 
   /// Sets the game itself (for tests and tools that place things by hand).
+  /// The known game follows it on: a game whose remembered buildings differ
+  /// while units and buildings are the same is not noticed, so such a state
+  /// belongs in a new session.
   set state(GameState state) => real = state;
 
   /// Accepted commands by type, and rejected ones by "type:reason" (for logs).

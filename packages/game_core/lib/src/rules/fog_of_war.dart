@@ -248,7 +248,7 @@ class PerceptionTracker {
     final moved = <(Position, Position)>[];
     for (final i in changed) {
       final was = before.units[i], now = real.units[i];
-      if (was.id != now.id) return null;
+      if (was.id != now.id || was.ownerID != now.ownerID || was.type != now.type) return null;
       if (was.position == now.position) continue;
       // Only units of the side move in its turn; a scout plane sees farther.
       if (!side.contains(now.ownerID) || now.spec.vision > 0) return null;
