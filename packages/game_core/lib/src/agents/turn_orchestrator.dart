@@ -121,7 +121,7 @@ class TurnOrchestrator {
         print('AI player $id failed: $e\n$st');
       }
       if (verbose) _log(session, _agents[id]);
-      current = session.state;
+      current = session.real;
     }
     return current;
   }

@@ -1,3 +1,4 @@
+import 'fog_memory.dart';
 import '../list_changes.dart';
 import 'package:equatable/equatable.dart';
 import '../buildings/building.dart';
@@ -80,6 +81,14 @@ class GameState extends Equatable {
   /// timeline). Not part of [GameRecorder.checksum].
   final List<RoundStats> history;
 
+  /// Fog of war (chosen when the game starts): every player knows only what
+  /// its own units and buildings, and those of its allies, see now, and the
+  /// buildings it has seen before (see [fogMemory] and `Perception`).
+  final bool fogOfWar;
+
+  /// With [fogOfWar]: what each player remembers of the others' buildings.
+  final Map<String, FogMemory> fogMemory;
+
   /// Rounds a player without a city and without a settler has to take a city.
   static const int homelessLimit = 10;
 
@@ -101,6 +110,8 @@ class GameState extends Equatable {
     this.capitalMoved = const {},
     this.diplomacy = const Diplomacy(),
     this.history = const [],
+    this.fogOfWar = false,
+    this.fogMemory = const {},
   });
 
   factory GameState.initial() {
@@ -159,6 +170,8 @@ class GameState extends Equatable {
     Map<String, int>? capitalMoved,
     Diplomacy? diplomacy,
     List<RoundStats>? history,
+    bool? fogOfWar,
+    Map<String, FogMemory>? fogMemory,
   }) {
     return GameState(
       map: map ?? this.map,
@@ -178,6 +191,8 @@ class GameState extends Equatable {
       capitalMoved: capitalMoved ?? this.capitalMoved,
       diplomacy: diplomacy ?? this.diplomacy,
       history: history ?? this.history,
+      fogOfWar: fogOfWar ?? this.fogOfWar,
+      fogMemory: fogMemory ?? this.fogMemory,
     );
   }
 
@@ -1132,6 +1147,13 @@ class GameState extends Equatable {
       if (capitalMoved.isNotEmpty) 'capitalMoved': capitalMoved,
       'diplomacy': diplomacy.toJson(),
       if (withView && history.isNotEmpty) 'history': [for (final r in history) r.toJson()],
+      // Only in games with fog of war, so other games stay as they were.
+      if (fogOfWar) 'fogOfWar': true,
+      if (fogOfWar && fogMemory.values.any((m) => !m.isEmpty))
+        'fogMemory': {
+          for (final e in fogMemory.entries)
+            if (!e.value.isEmpty) e.key: e.value.toJson(),
+        },
     };
   }
   
@@ -1185,8 +1207,16 @@ class GameState extends Equatable {
         for (final r in (json['history'] as List<dynamic>? ?? const []))
           RoundStats.fromJson(r as Map<String, dynamic>),
       ],
+      fogOfWar: json['fogOfWar'] == true,
+      fogMemory: {
+        for (final e in (json['fogMemory'] as Map<String, dynamic>? ?? const {}).entries)
+          e.key: FogMemory.fromJson(e.value as Map<String, dynamic>?, _deserializeBuilding),
+      },
     );
   }
+
+  /// A building from its JSON (as [toJson] writes them).
+  static Building buildingFromJson(Map<String, dynamic> json) => _deserializeBuilding(json);
 
   // Helper for deserializing buildings
   static Building _deserializeBuilding(Map<String, dynamic> json) {
@@ -1312,6 +1342,8 @@ class GameState extends Equatable {
     capitalMoved,
     diplomacy,
     history,
+    fogOfWar,
+    fogMemory,
   ];
 }
 

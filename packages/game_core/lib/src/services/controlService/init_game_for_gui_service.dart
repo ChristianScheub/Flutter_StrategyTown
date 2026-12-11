@@ -70,6 +70,7 @@ class InitGameForGuiService {
       // Alle Spieler bekommen einen Startsiedler
       _spawnRadius = setup.distance.radius;
       _giveStartingUnitsToAllPlayers();
+      _ref.read(gameStateProvider.notifier).setFogOfWar(setup.fogOfWar);
       
       print('Spiel erfolgreich initialisiert (Mehrspielermodus mit einem menschlichen Spieler)');
       print('- Menschlicher Spieler: $humanPlayerName');

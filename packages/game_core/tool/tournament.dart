@@ -12,6 +12,7 @@ import 'package:riverpod/riverpod.dart';
 ///   dart run tool/tournament.dart [--games 6] [--seed 1] [--players 3] [--turns 250]
 ///       [--distance near|medium|far] [--levels easy,veryEasy,erratic,turtle,rusher,mediumRich,...] [--handicap "1:res=2,vision=6,settlers=1;2:..."]
 ///       [--alltech] [--quiet] [--census 50]   (every N rounds a list of what each player has)
+///       [--fog]   (fog of war: every player knows only what it sees and has seen)
 ///
 /// `--levels` names the level of each slot (the last is repeated). `--handicap`
 /// gives slots extra: `res` times the start resources, `vision` more tiles of
@@ -136,6 +137,7 @@ void main(List<String> args) {
         notifier.updateState(AiHandicap.applyAtStart(c.read(gameStateProvider), ids[i], profile.handicap));
       }
     }
+    if (args.contains('--fog')) notifier.setFogOfWar(true);
 
     var planes = 0, ships = 0, paras = 0;
     final watch = Stopwatch();

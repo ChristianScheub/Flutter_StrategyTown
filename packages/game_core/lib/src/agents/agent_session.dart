@@ -4,6 +4,7 @@ import '../models/game/game_state.dart';
 import '../models/map/position.dart';
 import '../models/units/unit.dart';
 import '../rules/action_result.dart';
+import '../rules/fog_of_war.dart';
 
 /// One player's working copy of the game during that player's turn.
 ///
@@ -11,11 +12,32 @@ import '../rules/action_result.dart';
 /// through the same [executeCommand] the UI and REST API use. Because the
 /// state is an immutable value, an agent can also copy it for what-if
 /// planning. The orchestrator commits the final [state] once the turn ends.
+///
+/// With fog of war the agent sees the game as its player knows it ([state],
+/// see `Perception`), while its commands change the game itself ([real]).
 class AgentSession {
-  GameState state;
+  /// The game itself.
+  GameState real;
   final String playerId;
 
-  AgentSession(this.state, this.playerId);
+  AgentSession(this.real, this.playerId);
+
+  GameState? _seenOf;
+  GameState? _seen;
+
+  /// The game as [playerId] knows it: without fog of war the game itself.
+  GameState get state {
+    final real = this.real;
+    if (!real.fogOfWar) return real;
+    if (!identical(_seenOf, real)) {
+      _seen = Perception.of(real, playerId);
+      _seenOf = real;
+    }
+    return _seen!;
+  }
+
+  /// Sets the game itself (for tests and tools that place things by hand).
+  set state(GameState state) => real = state;
 
   /// Accepted commands by type, and rejected ones by "type:reason" (for logs).
   final Map<String, int> accepted = {};
@@ -23,9 +45,9 @@ class AgentSession {
 
   /// Applies [command]; the state only changes if the rules accept it.
   ActionResult issue(GameCommand command) {
-    final result = executeCommand(state, command);
+    final result = executeCommand(real, command);
     if (result.ok) {
-      state = result.state;
+      real = result.state;
       accepted[command.type] = (accepted[command.type] ?? 0) + 1;
     } else {
       final key = '${command.type}:${result.error!.name}';
