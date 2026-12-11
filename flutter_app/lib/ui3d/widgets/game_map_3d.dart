@@ -30,6 +30,7 @@ import '../plan/wall_plan_draft.dart' show WallPlanView;
 import '../render/terrain_layer_painter.dart';
 import '../render/terrain_renderer.dart';
 import '../render/water_fx.dart';
+import '../troops/troop.dart' show troopName;
 import 'flat_map_view.dart';
 import 'mini_map_3d.dart';
 
@@ -52,6 +53,14 @@ class GameMap3D extends StatefulWidget {
   final Function(Position) onTileTap;
   final Function(String) onUnitTap;
   final Function(String) onBuildingTap;
+
+  /// Selects all my units of one kind on a tile as a troop. Without it a
+  /// tile with several of my units asks for one of them.
+  final void Function(Position at, UnitType type)? onTroopTap;
+
+  /// My and others' units on board a ship: the ship stands for them on the
+  /// map, and they are no troop (each is chosen on its own to go ashore).
+  final Set<String> passengers;
   final GameMapController? controller;
   final List<Unit>? enemyUnits;
   final List<Building>? enemyBuildings;
@@ -114,6 +123,8 @@ class GameMap3D extends StatefulWidget {
     required this.onTileTap,
     required this.onUnitTap,
     required this.onBuildingTap,
+    this.onTroopTap,
+    this.passengers = const {},
     this.enemyUnits,
     this.enemyBuildings,
     this.explored,
@@ -143,7 +154,9 @@ class GameMap3D extends StatefulWidget {
           Set<Position>? attackTargets,
           ValueListenable<WallPlanView?>? wallPlan,
           MapTileInput? planInput,
-          ValueListenable<TileRect?>? frame}) =>
+          ValueListenable<TileRect?>? frame,
+          void Function(Position at, UnitType type)? onTroopTap,
+          Set<String> passengers = const {}}) =>
       GameMap3D(
         key: key,
         controller: map.controller,
@@ -159,6 +172,8 @@ class GameMap3D extends StatefulWidget {
         onTileTap: map.onTileTap,
         onUnitTap: map.onUnitTap,
         onBuildingTap: map.onBuildingTap,
+        onTroopTap: onTroopTap,
+        passengers: passengers,
         enemyUnits: map.enemyUnits,
         enemyBuildings: map.enemyBuildings,
         explored: map.explored,
@@ -598,11 +613,27 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
     }
   }
 
-  /// Several of my things on one tile: the same choice the 2D map offers,
-  /// as large rows that are easy to hit with a finger.
+  /// Several of my things on one tile. Units of one kind are one troop: a
+  /// tile with only one troop selects it at once; otherwise the player
+  /// chooses, from large rows that are easy to hit with a finger, one row per
+  /// building and per troop (not per unit).
   void _choose(Position position) {
     final buildings = widget.buildings.where((b) => b.position == position).toList();
     final units = widget.units.where((u) => u.position == position).toList();
+    final troops = <UnitType, List<Unit>>{};
+    final aboard = <Unit>[];
+    for (final u in units) {
+      if (widget.passengers.contains(u.id)) {
+        aboard.add(u);
+      } else {
+        (troops[u.type] ??= []).add(u);
+      }
+    }
+    final onTroop = widget.onTroopTap;
+    if (onTroop != null && buildings.isEmpty && aboard.isEmpty && troops.length == 1) {
+      onTroop(position, troops.keys.single);
+      return;
+    }
     Widget row(BuildContext context, Widget icon, String title, String kind, VoidCallback pick) => InkWell(
           borderRadius: BorderRadius.circular(10),
           onTap: () {
@@ -640,8 +671,19 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
             children: [
               for (final b in buildings)
                 row(context, ModelIcon.building(b.type), b.displayName, 'Building', () => widget.onBuildingTap(b.id)),
-              for (final u in units)
-                row(context, ModelIcon.unit(u.type), u.spec.name, 'Unit', () => widget.onUnitTap(u.id)),
+              // The largest troops first.
+              for (final MapEntry(key: type, value: list) in troops.entries.toList()
+                ..sort((a, b) => b.value.length.compareTo(a.value.length)))
+                if (onTroop == null)
+                  for (final u in list)
+                    row(context, ModelIcon.unit(u.type), u.spec.name, 'Unit', () => widget.onUnitTap(u.id))
+                else if (list.length == 1)
+                  row(context, ModelIcon.unit(type), list.single.spec.name, 'Unit', () => widget.onUnitTap(list.single.id))
+                else
+                  row(context, ModelIcon.unit(type), '${list.length} ${troopName(type, list.length)}',
+                      '${list.where((u) => u.canAct).length} ready', () => onTroop(position, type)),
+              for (final u in aboard)
+                row(context, ModelIcon.unit(u.type), u.spec.name, 'On board', () => widget.onUnitTap(u.id)),
             ],
           ),
         ),
@@ -725,6 +767,8 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
         enemyBuildings: widget.enemyBuildings ?? const [],
         mines: widget.mines,
         camera: _camera,
+        selectedUnitId: widget.selectedUnitId,
+        passengers: widget.passengers,
       );
       final targets = _targets();
       final SeenLookup? seen = explored == null ? null : (x, y) => explored.contains(Position(x: x, y: y));

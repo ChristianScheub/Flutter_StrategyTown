@@ -5,6 +5,7 @@ import '../../widgets/building_level_text.dart';
 import '../render/scene_painter.dart' show OwnerColors;
 import 'fire_stats.dart';
 import 'hud_style.dart';
+import '../troops/troop.dart' show troopName;
 import 'model_icon.dart';
 
 /// What stands on a tile that is not mine: whose it is (name, colour as on
@@ -159,6 +160,7 @@ class ForeignCard3D extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final groups = objectsAt(state, tile);
+    final grouped = {for (final e in groups.entries) e.key: _grouped(e.value)};
     final card = Container(
       key: const ValueKey('foreignCard'),
       decoration: HudStyle.box(color: HudStyle.panelSolid),
@@ -171,11 +173,12 @@ class ForeignCard3D extends StatelessWidget {
             if (i > 0) const Divider(height: 16, thickness: 1, color: HudStyle.rim),
             _owner(e.key, close: i == 0),
             const SizedBox(height: 6),
-            for (final o in e.value.take(maxRows)) _row(o, colorOf(state, e.key)),
-            if (e.value.length > maxRows)
+            for (final o in grouped[e.key]!.take(maxRows)) _row(o.$1, colorOf(state, e.key), group: o.$2),
+            if (grouped[e.key]!.length > maxRows)
               Padding(
                 padding: const EdgeInsets.only(left: 4, top: 2),
-                child: Text('+ ${e.value.length - maxRows} more here',
+                child: Text(
+                    '+ ${grouped[e.key]!.skip(maxRows).fold<int>(0, (n, o) => n + o.$2.length)} more here',
                     style: const TextStyle(color: HudStyle.text, fontSize: 13)),
               ),
           ],
@@ -249,12 +252,34 @@ class ForeignCard3D extends StatelessWidget {
     ]);
   }
 
-  Widget _row(Object o, Color color) {
+  /// One row per building and per kind of unit: a troop of many units of
+  /// one kind is one row with their number, not a row for each.
+  static List<(Object, List<Unit>)> _grouped(List<Object> objects) {
+    final out = <(Object, List<Unit>)>[];
+    final byType = <UnitType, List<Unit>>{};
+    for (final o in objects) {
+      if (o is Unit) {
+        final list = byType[o.type];
+        if (list == null) {
+          final fresh = byType[o.type] = [o];
+          out.add((o, fresh));
+        } else {
+          list.add(o);
+        }
+      } else {
+        out.add((o, const []));
+      }
+    }
+    return out;
+  }
+
+  Widget _row(Object o, Color color, {List<Unit> group = const []}) {
     final b = o is Building ? o : null;
     final u = o is Unit ? o : null;
-    final name = u?.spec.name ?? b!.displayName;
-    final hp = u?.currentHealth ?? b!.currentHealth;
-    final maxHp = u?.maxHealth ?? b!.maxHealth;
+    final many = group.length > 1;
+    final name = many ? '${group.length} ${troopName(u!.type, group.length)}' : u?.spec.name ?? b!.displayName;
+    final hp = many ? group.fold<int>(0, (n, x) => n + x.currentHealth) : u?.currentHealth ?? b!.currentHealth;
+    final maxHp = many ? group.fold<int>(0, (n, x) => n + x.maxHealth) : u?.maxHealth ?? b!.maxHealth;
     final portrait = big ? 52.0 : 46.0;
     final combat = u?.combatCapability;
     final fire = b == null ? null : TowerFire.of(state, b);
@@ -295,7 +320,8 @@ class ForeignCard3D extends StatelessWidget {
             Row(children: [
               SizedBox(width: big ? 110 : 96, child: _Bar(hp: hp, max: maxHp)),
               const SizedBox(width: 6),
-              Text('$hp/$maxHp', style: const TextStyle(color: soft, fontSize: 12.5)),
+              Text(many ? 'health ${maxHp == 0 ? 0 : (hp * 100 / maxHp).round()} %' : '$hp/$maxHp',
+                  style: const TextStyle(color: soft, fontSize: 12.5)),
             ]),
             const SizedBox(height: 3),
             // Fighters and shooting buildings: attack, defence, range, shots.

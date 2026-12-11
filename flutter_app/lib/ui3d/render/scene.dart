@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:ui';
 
 import 'package:game_core/game_core.dart';
@@ -45,6 +46,12 @@ class SceneObject {
   /// For a wall: the walls and towers next to it that it joins.
   final List<WallLink> links;
 
+  /// On the front figure of an owner's first troop on a tile: how many of
+  /// the owner's units stand on the tile, and how many of them can still
+  /// act (1 and 0 on every other figure).
+  final int stackCount;
+  final int stackReady;
+
   const SceneObject({
     required this.kind,
     required this.id,
@@ -57,6 +64,8 @@ class SceneObject {
     required this.hitBox,
     required this.order,
     this.links = const [],
+    this.stackCount = 1,
+    this.stackReady = 0,
   });
 
   bool get isAir => unit?.isAir ?? false;
@@ -77,6 +86,8 @@ class SceneObject {
         hitBox: hitBox.shift(by).translate(0, -lift),
         order: order,
         links: links,
+        stackCount: stackCount,
+        stackReady: stackReady,
       );
 }
 
@@ -91,6 +102,19 @@ class SceneLayout {
   static const double shipHalfWidth = 17, shipHeight = 24;
   static const double airLift = 26;
 
+  /// Where the figures of a troop stand around its place: the front one,
+  /// then two behind it. More units are shown by the count, not by figures.
+  static const List<Offset> _formation = [Offset(0, 4), Offset(-6.5, -2), Offset(6.5, -2)];
+
+  /// The most figures a troop is drawn with.
+  static int get troopFigures => _formation.length;
+
+  /// Between the troops of one tile, and the most room they take together.
+  static const double troopSpacing = 20, troopRow = 44;
+
+  /// The height of the count drawn above a troop, in base pixels at zoom 1.
+  static const double badgeHeight = 15;
+
   /// Everything of the lists that can show for [camera] (all of it if null).
   static List<SceneObject> build({
     required TerrainField field,
@@ -100,6 +124,8 @@ class SceneLayout {
     List<Building> enemyBuildings = const [],
     List<Position> mines = const [],
     IsoCamera? camera,
+    String? selectedUnitId,
+    Set<String> passengers = const {},
   }) {
     bool shows(Position p) => camera == null || camera.tileMayShow(p.x, p.y, maxZ: TerrainField.maxHeight, above: 80);
     final out = <SceneObject>[];
@@ -161,43 +187,79 @@ class SceneLayout {
       ));
     }
 
-    // Ground units sharing a tile stand side by side.
-    final ground = <Position, int>{};
-    final crowd = <Position, int>{};
-    for (final u in [...units, ...enemyUnits]) {
-      if (!u.isAir) crowd[u.position] = (crowd[u.position] ?? 0) + 1;
-    }
-    final buildingTiles = {for (final b in buildings) b.position, for (final b in enemyBuildings) b.position};
+    // The units of one owner and kind on a tile form a troop, drawn as at
+    // most [troopFigures] figures in a small formation inside the tile; the
+    // troops of a tile stand side by side (aircraft above them). However
+    // many units there are, the tile stays readable and its neighbours stay
+    // free. The selected unit is always one of the figures.
+    final tiles = <Position, List<_Troop>>{};
     for (final (list, own) in [(units, true), (enemyUnits, false)]) {
       for (final u in list) {
-        if (!shows(u.position)) continue;
-        final air = u.isAir;
-        var g = IsoProjection.toBase(u.position.x + 0.5, u.position.y + 0.5, h(u.position));
-        final onBuilding = buildingTiles.contains(u.position);
-        if (!air) {
-          final n = crowd[u.position] ?? 1;
-          final i = ground[u.position] = (ground[u.position] ?? -1) + 1;
-          if (n > 1) g = g.translate((i - (n - 1) / 2) * 13, 0);
-          // A unit in front of the building on its tile.
-          if (onBuilding) g = g.translate(0, 9);
+        // Units on board are carried by their ship: not drawn, not counted.
+        if (!shows(u.position) || passengers.contains(u.id)) continue;
+        final troops = tiles[u.position] ??= [];
+        var troop = troops.where((t) => t.owner == u.ownerID && t.type == u.type).firstOrNull;
+        if (troop == null) troops.add(troop = _Troop(u.ownerID, u.type, own, air: u.isAir, naval: u.isNaval));
+        if (u.id == selectedUnitId) {
+          troop.units.insert(0, u);
         } else {
-          g = g.translate(9, 0);
+          troop.units.add(u);
         }
-        final naval = u.isNaval;
-        final hw = naval ? shipHalfWidth : unitHalfWidth;
-        final ht = naval ? shipHeight : unitHeight;
-        final lift = air ? airLift : 0.0;
-        out.add(SceneObject(
-          kind: SceneKind.unit,
-          id: u.id,
-          position: u.position,
-          own: own,
-          unit: u,
-          ground: g,
-          lift: lift,
-          hitBox: Rect.fromLTRB(g.dx - hw, g.dy - lift - ht, g.dx + hw, g.dy - lift + 6),
-          order: air ? 1e9 + (u.position.x + u.position.y) * 10.0 : (u.position.x + u.position.y) * 10.0 + 5,
-        ));
+      }
+    }
+    final buildingTiles = {for (final b in buildings) b.position, for (final b in enemyBuildings) b.position};
+    for (final MapEntry(key: at, value: troops) in tiles.entries) {
+      final base = IsoProjection.toBase(at.x + 0.5, at.y + 0.5, h(at));
+      // A unit in front of the building on its tile.
+      final g0 = buildingTiles.contains(at) ? base.translate(0, 9) : base;
+      final ground = [for (final t in troops) if (!t.air) t];
+      final air = [for (final t in troops) if (t.air) t];
+      final n = ground.length;
+      final spacing = n > 1 ? math.min(troopSpacing, troopRow / (n - 1)) : 0.0;
+      final counted = <String>{};
+      for (final troop in troops) {
+        final gi = troop.air ? air.indexOf(troop) : ground.indexOf(troop);
+        // Every other troop a little back when three or more share a tile;
+        // aircraft to the side, above the ground troops, side by side too.
+        final centre = troop.air
+            ? base.translate(9 + gi * 16.0, -gi * 4.0)
+            : g0.translate((gi - (n - 1) / 2) * spacing, n > 2 ? (gi.isOdd ? -3.0 : 3.0) : 0.0);
+        // The count of all the owner's units here, on its first troop.
+        var count = 1, ready = 0;
+        if (counted.add(troop.owner)) {
+          count = 0;
+          for (final t in troops) {
+            if (t.owner != troop.owner) continue;
+            count += t.units.length;
+            ready += t.units.where((u) => u.actionsLeft > 0).length;
+          }
+        }
+        final shown = math.min(troop.units.length, _formation.length);
+        // Ships are wider: their formation is spread further.
+        final spread = troop.naval ? 2.2 : 1.0;
+        for (var k = 0; k < shown; k++) {
+          final u = troop.units[k];
+          final g = shown > 1 ? centre + _formation[k] * spread : centre;
+          final hw = troop.naval ? shipHalfWidth : unitHalfWidth;
+          final ht = troop.naval ? shipHeight : unitHeight;
+          final lift = troop.air ? airLift : 0.0;
+          final carries = k == 0 && count > 1;
+          out.add(SceneObject(
+            kind: SceneKind.unit,
+            id: u.id,
+            position: at,
+            own: troop.own,
+            unit: u,
+            ground: g,
+            lift: lift,
+            // The count above the front figure can be tapped too.
+            hitBox: Rect.fromLTRB(g.dx - hw, g.dy - lift - ht - (carries ? badgeHeight + 4 : 0), g.dx + hw, g.dy - lift + 6),
+            // The front figure over the two behind it; aircraft over all.
+            order: (troop.air ? 1e9 : 0) + (at.x + at.y) * 10.0 + 5 + (k == 0 ? 0.01 : 0) + gi * 0.001,
+            stackCount: k == 0 ? count : 1,
+            stackReady: k == 0 ? ready : 0,
+          ));
+        }
       }
     }
     out.sort((a, b) => a.order.compareTo(b.order));
@@ -228,4 +290,16 @@ class SceneLayout {
     }
     return null;
   }
+}
+
+/// The ground units of one owner and kind on one tile.
+class _Troop {
+  final String owner;
+  final UnitType type;
+  final bool own;
+  final bool air;
+  final bool naval;
+  final List<Unit> units = [];
+
+  _Troop(this.owner, this.type, this.own, {required this.air, required this.naval});
 }
