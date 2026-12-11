@@ -263,7 +263,8 @@ class _SaveLoad3DState extends ConsumerState<SaveLoad3D> {
               onSubmitted: (_) => _save(),
               style: const TextStyle(color: HudStyle.text, fontSize: 16),
               decoration: InputDecoration(
-                hintText: 'Name (optional)',
+                // The name the save gets when none is typed.
+                hintText: SaveGameService.defaultName,
                 hintStyle: const TextStyle(color: HudStyle.muted),
                 filled: true,
                 fillColor: const Color(0x14FFFFFF),
@@ -316,7 +317,9 @@ class _SaveLoad3DState extends ConsumerState<SaveLoad3D> {
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(color: HudStyle.text, fontWeight: FontWeight.w700, fontSize: 15.5)),
                   const SizedBox(height: 2),
-                  Text(s.details(now), style: const TextStyle(color: HudStyle.muted, fontSize: 12.5)),
+                  Text('${SaveGameService.kindOf(s.name)} · ${s.details(now)}',
+                      key: ValueKey('saveKind:${s.key}'),
+                      style: const TextStyle(color: HudStyle.muted, fontSize: 12.5)),
                 ]),
               ),
               if (!widget.saving) const Icon(Icons.play_arrow, color: HudStyle.gold),

@@ -55,6 +55,17 @@ class SaveGameService {
         .toList();
   }
   
+  /// The name a save gets when none is typed (the list shows its round and
+  /// when it was made).
+  static const String defaultName = 'Save';
+
+  /// What kind of save [name] is, for the save list.
+  static String kindOf(String name) => name == 'Quick Save'
+      ? 'Quick save'
+      : name.startsWith(autoSaveName)
+          ? 'Autosave'
+          : 'Saved';
+
   /// Saves the current game state
   /// Returns true if successful, false otherwise ([lastProblem] says why)
   static Future<bool> saveGame(GameState gameState, {String? name}) async {
@@ -73,7 +84,7 @@ class SaveGameService {
       }
       saveKey = '$_saveKeyPrefix$stamp';
       // The list shows the round and when, so the name needs no date.
-      final saveName = name ?? 'Save';
+      final saveName = name ?? defaultName;
 
       // Convert gameState to JSON string
       final gameStateJson = gameState.toJson();
