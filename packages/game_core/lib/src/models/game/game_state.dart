@@ -882,9 +882,6 @@ class GameState extends Equatable {
     // The units eat; without food they starve.
     s = UpkeepRules.apply(s);
 
-    // Buildings set to repair themselves take their tenth of health.
-    s = BuildRules.autoRepairAll(s);
-
     // Research moves on a round; without a library knowledge is lost.
     s = ResearchRules.advance(s);
 
@@ -894,7 +891,12 @@ class GameState extends Equatable {
         fractionFor: (owner) => ResearchRules.healFraction(s, owner),
         healsAnywhere: (owner) => ResearchRules.healsAnywhere(s, owner));
 
-    return AirRules.endOfRound(s.copyWith(units: newUnits, turn: turn + 1)).cleanedCargo().withHomelessTracked().withDiplomacyAged();
+    // Buildings set to repair themselves take their tenth of health as the
+    // new round begins: that is the round's repair (no second one by hand).
+    return BuildRules.autoRepairAll(AirRules.endOfRound(s.copyWith(units: newUnits, turn: turn + 1)))
+        .cleanedCargo()
+        .withHomelessTracked()
+        .withDiplomacyAged();
   }
 
   /// Removes a destroyed building and frees its tile.

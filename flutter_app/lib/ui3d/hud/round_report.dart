@@ -71,7 +71,7 @@ class RoundReport {
     final area = CityArea.of(after);
     String placeOf(Position p) {
       final city = area.countrysideCityOf(me, p) ?? area.cityAt(p);
-      return city == null ? 'Near ${tileText(p)}' : 'Near ${area.nameOf(city.id)}';
+      return 'Near ${city == null ? nearestCityName(after, me, p) : area.nameOf(city.id)}';
     }
 
     final enemiesAfter = [
@@ -339,7 +339,7 @@ class _RoundReportViewState extends State<RoundReportView> {
         child: SingleChildScrollView(
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             if (attack.isNotEmpty) ...[
-              section(Icons.sports_martial_arts, 'UNDER ATTACK · ${places.length} ${places.length == 1 ? 'place' : 'places'}',
+              section(Icons.sports_martial_arts, '${r.hits + r.losses > 0 ? 'UNDER ATTACK' : 'FIGHTING'} · ${places.length} ${places.length == 1 ? 'place' : 'places'}',
                   HudStyle.bad),
               for (final p in places.entries) ...[
                 Padding(
@@ -388,4 +388,17 @@ class _RoundReportViewState extends State<RoundReportView> {
       ]),
     ]);
   }
+}
+
+/// The nearest city of [me] within 10 tiles of [p] by name, else the tile
+/// ("(12, -4)"): places read as places, not as coordinates.
+String nearestCityName(GameState state, String me, Position p) {
+  Building? best;
+  var dist = 11;
+  for (final b in state.buildings) {
+    if (b.type != BuildingType.cityCenter || b.ownerID != me) continue;
+    final d = b.position.manhattanDistance(p);
+    if (d < dist) (best, dist) = (b, d);
+  }
+  return best == null ? tileText(p) : CityArea.of(state).nameOf(best.id);
 }

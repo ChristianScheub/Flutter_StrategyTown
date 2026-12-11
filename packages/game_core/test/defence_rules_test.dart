@@ -83,6 +83,8 @@ void main() {
       final step = BuildRules.repairStep(hurt).$1;
       s = s.nextTurn();
       expect(s.buildings.firstWhere((b) => b.id == hurt.id).currentHealth, hurt.currentHealth + step);
+      // That was the round's repair: none more by hand.
+      expect(BuildRules.repair(s, 'player', hurt.id).error, ActionError.repairedThisRound);
       s = s.nextTurn();
       expect(s.buildings.firstWhere((b) => b.id == hurt.id).currentHealth, hurt.currentHealth + 2 * step);
       final again = GameState.fromJson(s.toJson());

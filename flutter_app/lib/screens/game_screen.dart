@@ -652,7 +652,13 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     if (base == null || !next.isCurrentPlayerHuman) return;
     _reportBase = null;
     if (next.currentPlayerId != base.currentPlayerId || next.turn != base.turn + 1) return;
-    final report = RoundReport.between(base, next, next.currentPlayerId, visible: _explored.contains);
+    final raw = RoundReport.between(base, next, next.currentPlayerId, visible: _explored.contains);
+    final report = RoundReport(raw.turn, raw.player, [
+      // An empty city in reach of an enemy: the first thing to see.
+      for (final n in ArmyOverview.emptyCities(next, visible: _explored.contains))
+        ReportEntry(ReportSection.needsYou, Icons.location_city, HudStyle.bad, n.title, at: n.focus, needs: true),
+      ...raw.entries,
+    ]);
     if (_report case final old?) {
       _earlierReports.insert(0, old);
       if (_earlierReports.length > 3) _earlierReports.removeLast();
@@ -1456,13 +1462,20 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
   }
 
   /// "2 Archers from (−4, 19)" for each troop that could join, and whether it does.
+  /// How far a helper stands from the attacking troop, in words.
+  static String _away(Position a, Position b) => switch ((a.x - b.x).abs() + (a.y - b.y).abs()) {
+        0 => 'same tile',
+        1 => 'next tile',
+        final d => '$d tiles away',
+      };
+
   List<(String, bool)> _helperRows(GameState state, _TroopFocus focus, Position target) {
     final troop = Troop.of(state, focus.at, focus.type, state.currentPlayerId);
     final ids = {for (final u in troop.chosen(focus.count)) u.id};
     return [
       for (final t in TroopAttack.helpers(state, target, ids))
         if (TroopAttack.reaching(state, t, target, ids).length case final n)
-          ('$n ${troopName(t.type, n)} from ${tileText(t.at)}', _joined.contains((t.at, t.type))),
+          ('$n ${troopName(t.type, n)} · ${_away(t.at, focus.at)}', _joined.contains((t.at, t.type))),
     ];
   }
 

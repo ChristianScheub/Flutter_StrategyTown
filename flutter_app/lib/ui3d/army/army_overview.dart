@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:game_core/game_core.dart';
 import 'package:game_core/src/agents/rule_based/ai_view.dart' show AiView;
+import '../hud/round_report.dart' show nearestCityName;
 import '../render/defense_view.dart';
 
 import '../../services/auto_harvest/auto_harvest_service.dart';
@@ -301,6 +302,19 @@ class ArmyOverview {
 
   /// Own cities nobody stands on that an enemy who takes cities can reach
   /// next turn, with the nearest free fighter to send there.
+  /// The player's empty cities a visible enemy melee unit can reach next
+  /// turn (the round report lists them too).
+  static List<ArmyNeed> emptyCities(GameState state, {bool Function(Position)? visible}) {
+    final me = state.currentPlayerId;
+    return _emptyCities(state, [
+      for (final u in state.units)
+        if (u.ownerID == me && !state.isEmbarked(u.id)) u,
+    ], [
+      for (final e in AutoHarvestService.enemiesOf(state, me))
+        if (visible == null || visible(e.position)) e,
+    ]);
+  }
+
   static List<ArmyNeed> _emptyCities(GameState state, List<Unit> own, List<Unit> enemies) {
     if (enemies.isEmpty) return const [];
     final me = state.currentPlayerId;
@@ -375,7 +389,7 @@ class ArmyOverview {
       out.add(ArmyNeed(
         strength: (mine.round(), theirs.round(), towers),
         ArmyNeedKind.front,
-        'Front near ${tileText(focus)}: ${c.length} ${c.length == 1 ? 'unit' : 'units'} in danger',
+        'Front near ${nearestCityName(state, state.currentPlayerId, focus)}: ${c.length} ${c.length == 1 ? 'unit' : 'units'} in danger',
         '${armyName(c)} · ${stacks.length} enemy ${stacks.length == 1 ? 'stack can' : 'stacks can'} hit them next turn',
         focus,
         type,
@@ -475,3 +489,4 @@ class ArmyOverview {
     return out;
   }
 }
+

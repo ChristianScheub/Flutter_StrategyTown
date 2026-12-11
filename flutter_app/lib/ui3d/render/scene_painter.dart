@@ -397,6 +397,16 @@ class ScenePainter extends CustomPainter {
         ),
       )..layout();
 
+  static final Map<String, TextPainter> _dangerText = {};
+
+  /// The expected tower damage on a danger tile, e.g. "−14".
+  static TextPainter _dangerLabel(String text) => _dangerText[text] ??= TextPainter(
+        textDirection: TextDirection.ltr,
+        text: TextSpan(
+            text: text,
+            style: const TextStyle(color: Color(0xFFFFFFFF), fontSize: 9.5, fontWeight: FontWeight.w800, height: 1)),
+      )..layout();
+
   static final Map<int, TextPainter> _hammers = {};
 
   /// The hammer of a build site, [size] pixels high.
@@ -436,6 +446,7 @@ class ScenePainter extends CustomPainter {
     // Move tiles in reach of an enemy tower: hatched red with a tower mark
     // (not colour alone).
     if (defense != null) {
+      final sameDamage = defense.danger.values.toSet().length <= 1;
       for (final e in defense.danger.entries) {
         final p = e.key;
         if (!camera.tileMayShow(p.x, p.y)) continue;
@@ -454,12 +465,23 @@ class ScenePainter extends CustomPainter {
           ..color = Ui3dTheme.attack
           ..strokeWidth = 2;
         canvas.drawPath(path, line);
-        final mark = _glyph(Icons.castle_rounded.codePoint, Icons.castle_rounded.fontFamily, b.height * 0.5,
-            const Color(0xFFFFFFFF));
-        final c = b.center.translate(b.width * 0.18, -b.height * 0.05);
+        final c = b.center.translate(0, -b.height * 0.05);
         fill.color = Ui3dTheme.attack;
-        canvas.drawCircle(c, b.height * 0.3, fill);
-        mark.paint(canvas, c - Offset(mark.width / 2, mark.height / 2));
+        if (!sameDamage) {
+          // Towers hit differently here: the number tells the tiles apart.
+          final mark = _glyph(Icons.castle_rounded.codePoint, Icons.castle_rounded.fontFamily, 10, const Color(0xFFFFFFFF));
+          final dmg = _dangerLabel('\u2212${e.value}');
+          final w = mark.width + dmg.width + 10;
+          final r = RRect.fromRectAndRadius(Rect.fromCenter(center: c, width: w, height: 15), const Radius.circular(7.5));
+          canvas.drawRRect(r, fill);
+          mark.paint(canvas, Offset(r.left + 3, c.dy - mark.height / 2));
+          dmg.paint(canvas, Offset(r.left + 5 + mark.width, c.dy - dmg.height / 2));
+        } else {
+          // One value everywhere: the unit panel names it, the tiles carry a mark.
+          final mark = _glyph(Icons.castle_rounded.codePoint, Icons.castle_rounded.fontFamily, 11, const Color(0xFFFFFFFF));
+          canvas.drawCircle(c, 9, fill);
+          mark.paint(canvas, c - Offset(mark.width / 2, mark.height / 2));
+        }
       }
     }
     // Tiles the selected unit can attack: a red outline on the ground, so

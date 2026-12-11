@@ -159,14 +159,16 @@ extension _ArmyCommand on _GameScreenState {
                   final city = CityArea.of(state).cityAt(need.focus);
                   final cityName = city == null ? tileText(need.focus) : CityArea.of(state).nameOf(city.id);
                   final when = need.guardRounds == 0
-                      ? 'It arrives this round.'
-                      : 'It arrives in about ${need.guardRounds} ${need.guardRounds == 1 ? 'round' : 'rounds'}.';
+                      ? 'It gets there this turn.'
+                      : need.guardRounds == 1
+                          ? 'It walks part of the way now and gets there next turn.'
+                          : 'It walks part of the way now and gets there in about ${need.guardRounds} turns.';
                   final yes = await showDialog<bool>(
                     context: _dialogContext,
                     builder: (c) => AlertDialog(
                       key: const ValueKey('guard-dialog'),
                       title: Text('Send ${unit.spec.name} to $cityName?'),
-                      content: Text('From ${tileText(unit.position)}. $when'),
+                      content: Text('The nearest ${unit.spec.name} is ${unit.position.manhattanDistance(need.focus)} tiles away. $when'),
                       actions: [
                         TextButton(onPressed: () => Navigator.of(c).pop(false), child: const Text('Cancel')),
                         FilledButton(
@@ -182,7 +184,15 @@ extension _ArmyCommand on _GameScreenState {
                   if (need.guardRounds == 0) {
                     ref.read(gameControllerProvider).dispatch(MoveUnit(now.currentPlayerId, unit.id, need.focus));
                   } else {
-                    final text = TravelButton.sendTo(ref.read(autoHarvestProvider), now, unit.id, need.focus);
+                    // Walk as far as it can now, the rest as a march.
+                    final route = PathFinder.path(now, unit, need.focus, maxNodes: 3000);
+                    if (route != null && unit.actionsLeft > 0 && route.length > unit.actionsLeft) {
+                      ref
+                          .read(gameControllerProvider)
+                          .dispatch(MoveUnit(now.currentPlayerId, unit.id, route[unit.actionsLeft - 1]));
+                    }
+                    final text =
+                        TravelButton.sendTo(ref.read(autoHarvestProvider), ref.read(gameStateProvider), unit.id, need.focus);
                     if (text != null) _say(text);
                   }
                 },

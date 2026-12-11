@@ -361,15 +361,31 @@ class ForeignCard3D extends StatelessWidget {
             ]),
             const SizedBox(height: 3),
             // Fighters and shooting buildings: attack, defence, range, shots.
-            if (combat != null)
-              many ? FireStats.troop(group, color: soft) : FireStats.unit(u!, color: soft)
-            else if (fire != null) ...[
+            if (combat != null) ...[
+              many ? FireStats.troop(group, color: soft) : FireStats.unit(u!, color: soft),
+              // Sheltered by its tower, barracks or wall: harder to hit.
+              if (u != null)
+                if (GarrisonRules.buildingOf(state, u) case final shelter?)
+                Padding(
+                  padding: const EdgeInsets.only(top: 2),
+                  child: Text(
+                      'Sheltered in ${shelter.displayName}: +${GarrisonRules.bonus(state, u)} defence',
+                      key: const ValueKey('foreignGarrison'),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(color: HudStyle.gold, fontSize: 12.5)),
+                ),
+            ] else if (fire != null) ...[
               FireStats.tower(fire, color: soft),
               const SizedBox(height: 2),
               Text(fire.targets, style: const TextStyle(color: soft, fontSize: 12.5)),
             ] else
+              // How a city is taken reads in full (up to three lines).
               Text(b != null ? (cityRole(state, b) ?? buildingRole(b)) : unitRole(u!),
-                  maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: soft, fontSize: 12.5)),
+                  key: const ValueKey('foreignRole'),
+                  maxLines: b != null && cityRole(state, b) != null ? 3 : 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(color: soft, fontSize: 12.5)),
           ]),
         ),
       ]),
