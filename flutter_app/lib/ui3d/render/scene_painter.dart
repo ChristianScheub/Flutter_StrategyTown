@@ -136,6 +136,7 @@ class ScenePainter extends CustomPainter {
     final watch = Stopwatch()..start();
     var saved = false;
     try {
+      models.beginFrame();
       final cam = camera.copy()..viewport = size;
       canvas.save();
       saved = true;
@@ -167,7 +168,7 @@ class ScenePainter extends CustomPainter {
           // Known only from afar: the opponent shows faded.
           canvas.saveLayer(o.hitBox.inflate(14).translate(0, -o.lift), Paint()..color = const Color(0x8C000000));
         }
-        _object(canvas, o, t);
+        _object(canvas, o, t, still: identical(o, placed));
         if (dim) canvas.restore();
         if (grow < 1) canvas.restore();
         if (o.kind == SceneKind.unit && o.stackCount > 1 && grow >= 1) badges.add((o, dim));
@@ -345,7 +346,9 @@ class ScenePainter extends CustomPainter {
 
   // Objects --------------------------------------------------------------------
 
-  void _object(Canvas canvas, SceneObject o, double t) {
+  /// [still]: not moving now, so its model may come from the pictures made
+  /// before ([ModelPainter.cachedBuilding]).
+  void _object(Canvas canvas, SceneObject o, double t, {bool still = false}) {
     switch (o.kind) {
       case SceneKind.mine:
         models.seaMine(canvas, o.ground, t + o.position.x * 0.37);
@@ -353,12 +356,20 @@ class ScenePainter extends CustomPainter {
         final b = o.building!;
         final selected = o.own && b.id == overlay.selectedBuildingId;
         if (selected) _ring(canvas, o.ground, SceneLayout.buildingHalfWidth * 0.95, t);
-        models.building(canvas, b, o.ground, colors.of(b.ownerID, own: o.own), t, links: o.links);
+        if (still) {
+          models.cachedBuilding(canvas, b, o.ground, colors.of(b.ownerID, own: o.own), t, links: o.links);
+        } else {
+          models.building(canvas, b, o.ground, colors.of(b.ownerID, own: o.own), t, links: o.links);
+        }
       case SceneKind.unit:
         final u = o.unit!;
         final selected = o.own && u.id == overlay.selectedUnitId;
         if (selected) _ring(canvas, o.ground, u.isNaval ? 15 : 10, t);
-        models.unit(canvas, u, o.ground, o.lift, colors.of(u.ownerID, own: o.own), t);
+        if (still) {
+          models.cachedUnit(canvas, u, o.ground, o.lift, colors.of(u.ownerID, own: o.own), t);
+        } else {
+          models.unit(canvas, u, o.ground, o.lift, colors.of(u.ownerID, own: o.own), t);
+        }
         if (selected) _arrow(canvas, o.anchor.translate(0, -SceneLayout.unitHeight - 6), t);
     }
   }

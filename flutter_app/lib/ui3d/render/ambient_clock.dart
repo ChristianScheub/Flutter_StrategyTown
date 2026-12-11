@@ -15,7 +15,11 @@ class AmbientClock extends ChangeNotifier {
   AmbientClock({this.interval = const Duration(milliseconds: 50)});
 
   /// Seconds since the clock was made (only advancing while running).
-  double get seconds => _watch.elapsedMicroseconds / 1e6;
+  double get seconds => frozen ? 1.0 : _watch.elapsedMicroseconds / 1e6;
+
+  /// `--dart-define=UI3D_FREEZE=true`: time stands still, so two builds draw
+  /// the same picture (for comparing screenshots).
+  static const bool frozen = bool.fromEnvironment('UI3D_FREEZE');
 
   bool get running => _timer != null;
 

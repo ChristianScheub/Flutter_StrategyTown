@@ -855,7 +855,7 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
                       water: water,
                       unseen: explored == null ? null : (p) => !explored.contains(p),
                       onError: _fail,
-                      motion: _motion,
+                      motion: AmbientClock.frozen ? null : _motion,
                       motionTime: () => _now,
                       repaint: _motionFrame,
                       ghost: widget.ghost,
