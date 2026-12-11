@@ -36,6 +36,18 @@ import '../widgets/ai_level_label.dart';
 import '../services/settings_service.dart';
 import 'package:game_core/game_core.dart';
 
+/// The extras of a selected unit in the 3D panel, one under the other:
+/// "Send to…" and auto-harvest, and the wall plan of an architect. Both are
+/// shown; null when there is neither.
+Widget? unitPanelExtras(Widget? travel, Widget? walls) {
+  if (travel == null || walls == null) return travel ?? walls;
+  return Column(
+    mainAxisSize: MainAxisSize.min,
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [travel, const SizedBox(height: 6), walls],
+  );
+}
+
 class GameScreen extends ConsumerStatefulWidget {
   const GameScreen({super.key});
 
@@ -470,8 +482,9 @@ class _GameScreenState extends ConsumerState<GameScreen> {
               aiLevelOf: (id) => AiLevelLabel.of(ref, gameState, id),
               onClose: controller.clearSelection,
               preview: _ghost,
-              extra: _autoHarvestToggle(gameState, selection.selectedUnit) ??
-                  _walls.cardFor(gameState, selection.selectedUnit, plans),
+              extra: unitPanelExtras(
+                  _autoHarvestToggle(gameState, selection.selectedUnit),
+                  _walls.cardFor(gameState, selection.selectedUnit, plans)),
             ),
             onEndTurn: () => _endTurn(gameState),
             onJumpToFirstCity: controller.jumpToFirstCity,
