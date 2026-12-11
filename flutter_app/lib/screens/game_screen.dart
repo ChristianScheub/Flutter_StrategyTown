@@ -548,6 +548,7 @@ class _GameScreenState extends ConsumerState<GameScreen> {
                 _sendBuildSheet(gameState) ??
                 _marchCard(gameState) ??
                 _troopPanel(gameState, troop) ??
+                _unitMarchPanel(gameState, troop == null ? selection.selectedUnit : null) ??
                 _withTileStrip(gameState, selection, ActionPanel3D(
               gameState: gameState,
               selection: selection,
@@ -915,7 +916,13 @@ class _GameScreenState extends ConsumerState<GameScreen> {
       // Workers are given their orders one by one: the first that can still
       // act is selected, the strip over the panel steps on to the others.
       final one = lead ?? state.units.where((u) => u.position == at && u.type == type).firstOrNull;
-      if (_troop != null) setState(() => _troop = null);
+      if (_troop != null || _march != null || _marchAside != null) {
+        setState(() {
+          _troop = null;
+          _march = null;
+          _marchAside = null;
+        });
+      }
       if (one != null) controller.selectUnit(one.id);
       return;
     }
