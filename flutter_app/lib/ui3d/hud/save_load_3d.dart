@@ -13,13 +13,33 @@ class SaveEntry {
   final String name;
   final DateTime time;
 
-  const SaveEntry(this.key, this.name, this.time);
+  /// The round the game was in; null for saves made before it was kept.
+  final int? turn;
+
+  const SaveEntry(this.key, this.name, this.time, [this.turn]);
 
   static SaveEntry of(Map<String, dynamic> data) => SaveEntry(
         data['key'] as String? ?? '',
         data['name'] as String? ?? 'Unnamed save',
         DateTime.tryParse(data['timestamp'] as String? ?? '') ?? DateTime.fromMillisecondsSinceEpoch(0),
+        (data['turn'] as num?)?.toInt(),
       );
+
+  /// The second line of a save in the list, in one format for every save:
+  /// "Round 8 · 7 min ago", from a day back "Round 8 · 11 Dec, 09:41".
+  String details(DateTime now) {
+    final when = now.difference(time).inHours < 24 ? ago(time, now) : date(time, now);
+    return turn == null ? when : 'Round $turn · $when';
+  }
+
+  static const _months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+  /// "11 Dec, 09:41" ("11 Dec 2025, 09:41" in another year).
+  static String date(DateTime time, DateTime now) {
+    String two(int v) => v.toString().padLeft(2, '0');
+    final year = time.year == now.year ? '' : ' ${time.year}';
+    return '${time.day} ${_months[time.month - 1]}$year, ${two(time.hour)}:${two(time.minute)}';
+  }
 
   /// "just now", "5 min ago", "3 h ago", "yesterday", "4 days ago", or the date.
   static String ago(DateTime time, DateTime now) {
@@ -296,10 +316,7 @@ class _SaveLoad3DState extends ConsumerState<SaveLoad3D> {
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(color: HudStyle.text, fontWeight: FontWeight.w700, fontSize: 15.5)),
                   const SizedBox(height: 2),
-                  Text(
-                      '${SaveEntry.ago(s.time, now)} · ${s.time.day}.${s.time.month}. '
-                      '${s.time.hour}:${s.time.minute.toString().padLeft(2, '0')}',
-                      style: const TextStyle(color: HudStyle.muted, fontSize: 12.5)),
+                  Text(s.details(now), style: const TextStyle(color: HudStyle.muted, fontSize: 12.5)),
                 ]),
               ),
               if (!widget.saving) const Icon(Icons.play_arrow, color: HudStyle.gold),

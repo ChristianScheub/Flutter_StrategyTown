@@ -11,7 +11,12 @@ import 'fake_map.dart';
 void main() {
   final state = GameState(
     map: TileMap(),
-    units: const [TestUnit(id: 'u1', position: Position(x: 0, y: 0), ownerID: 'player')],
+    // The computer still has a unit far away: a game that runs, not one
+    // that has ended (that shows "RESULTS" instead of END TURN).
+    units: const [
+      TestUnit(id: 'u1', position: Position(x: 0, y: 0), ownerID: 'player'),
+      TestUnit(id: 'ai1', position: Position(x: 40, y: 40), ownerID: 'ai_player'),
+    ],
     buildings: const [],
     resources: ResourcesCollection.initial(),
     cameraPosition: const Position(x: 0, y: 0),
@@ -140,6 +145,7 @@ void main() {
           units: const [
             TestUnit(id: 'a', position: Position(x: 0, y: 0), ownerID: 'player'),
             TestUnit(id: 'b', position: Position(x: 2, y: 0), ownerID: 'player'),
+            TestUnit(id: 'ai1', position: Position(x: 40, y: 40), ownerID: 'ai_player'),
           ],
           buildings: const [],
           resources: ResourcesCollection.initial(),
@@ -185,5 +191,41 @@ void main() {
     expect(ResourceChipFormat.short(950), '950');
     expect(ResourceChipFormat.short(1234), '1.2k');
     expect(ResourceChipFormat.short(12345), '12k');
+  });
+
+  testWidgets('once the game has ended the round button shows the results', (tester) async {
+    final over = GameState(
+      map: TileMap(),
+      units: const [TestUnit(id: 'u1', position: Position(x: 0, y: 0), ownerID: 'player')],
+      buildings: const [],
+      resources: ResourcesCollection.initial(),
+      cameraPosition: const Position(x: 0, y: 0),
+      turn: 7,
+      playerManager: PlayerManager.withDefaultPlayersAndAI(),
+      currentPlayerId: 'player',
+    );
+    expect(over.isGameOver, isTrue);
+    await tester.pumpWidget(MaterialApp(
+      theme: HudStyle.theme(ThemeData()),
+      home: Scaffold(
+        body: GameHud3D(
+          gameState: over,
+          selection: ResolvedSelection(Selection.none, over),
+          map: const SizedBox.expand(),
+          menu: const Icon(Icons.menu),
+          actions: const SizedBox.shrink(),
+          onEndTurn: () => calls.add('results'),
+          onJumpToFirstCity: () {},
+          onJumpToSettler: () {},
+          onResearch: () {},
+          onSwitchPlayer: () {},
+          onClearSelection: () {},
+        ),
+      ),
+    ));
+    await tester.pumpAndSettle();
+    expect(find.text('END TURN'), findsNothing);
+    await tester.tap(find.text('RESULTS'));
+    expect(calls, ['results']);
   });
 }

@@ -44,6 +44,34 @@ class Diplomacy3D extends ConsumerWidget {
         DiplomaticStatus.alliance => Icons.shield,
       };
 
+  /// Asks before war is declared on [name], like tearing down a building:
+  /// it cannot be taken back at once. [withdrawn]: my open offers to them end.
+  static Future<bool> confirmWar(BuildContext context, String name, {bool withdrawn = false}) async {
+    final yes = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        key: const ValueKey('war-dialog'),
+        title: Text('Declare war on $name?'),
+        content: Text('Peace ends now.${withdrawn ? ' Your open offers to $name are withdrawn.' : ''}'),
+        actions: [
+          TextButton(
+            key: const ValueKey('war-cancel'),
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton.icon(
+            key: const ValueKey('war-confirm'),
+            style: FilledButton.styleFrom(backgroundColor: const Color(0xFFD9534F), foregroundColor: Colors.white),
+            onPressed: () => Navigator.of(context).pop(true),
+            icon: const Icon(Icons.gpp_maybe),
+            label: const Text('Declare war'),
+          ),
+        ],
+      ),
+    );
+    return yes ?? false;
+  }
+
   void _do(BuildContext context, WidgetRef ref, GameCommand command, [String? done]) {
     final result = ref.read(gameControllerProvider).dispatch(command);
     final text = result.ok ? done : 'Not possible: ${result.error?.name}';
@@ -273,7 +301,7 @@ class Diplomacy3D extends ConsumerWidget {
     final human = state.playerManager.isHumanPlayer(other);
 
     Widget action(String label, IconData icon, GameCommand command,
-            {bool enabled = true, String? done, bool danger = false}) =>
+            {bool enabled = true, String? done, bool danger = false, Future<bool> Function()? confirm}) =>
         OutlinedButton.icon(
           style: OutlinedButton.styleFrom(
             minimumSize: const Size(0, HudStyle.touch),
@@ -281,7 +309,12 @@ class Diplomacy3D extends ConsumerWidget {
             side: BorderSide(color: danger ? HudStyle.bad.withValues(alpha: 0.7) : HudStyle.rim),
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
           ),
-          onPressed: enabled ? () => _do(context, ref, command, done) : null,
+          onPressed: enabled
+              ? () async {
+                  if (confirm != null && !await confirm()) return;
+                  if (context.mounted) _do(context, ref, command, done);
+                }
+              : null,
           icon: Icon(icon, size: 18),
           label: Text(label),
         );
@@ -301,7 +334,10 @@ class Diplomacy3D extends ConsumerWidget {
         action('Leave alliance', Icons.logout, LeaveAlliance(me), enabled: left == 0, done: 'You left the alliance'),
       if (r.status == DiplomaticStatus.peace)
         action('Declare war', Icons.gpp_maybe, DeclareWar(me, other),
-            enabled: lock == 0, done: 'War declared on ${name(other)}', danger: true),
+            enabled: lock == 0,
+            done: 'War declared on ${name(other)}',
+            danger: true,
+            confirm: () => confirmWar(context, name(other), withdrawn: sent.isNotEmpty)),
     ];
 
     final notes = <String>[

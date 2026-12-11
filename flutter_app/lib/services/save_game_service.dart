@@ -40,7 +40,8 @@ class SaveGameService {
         stamp++; // two saves in the same millisecond keep their own keys
       }
       final saveKey = '$_saveKeyPrefix$stamp';
-      final saveName = name ?? 'Save ${timestamp.day}/${timestamp.month} ${timestamp.hour}:${timestamp.minute}';
+      // The list shows the round and when, so the name needs no date.
+      final saveName = name ?? 'Save';
       
       // Convert gameState to JSON string
       final gameStateJson = gameState.toJson();
@@ -58,6 +59,7 @@ class SaveGameService {
         'key': saveKey,
         'name': saveName,
         'timestamp': timestamp.toIso8601String(),
+        'turn': gameState.turn,
       };
       
       // Update save list
@@ -130,9 +132,7 @@ class SaveGameService {
   /// [autoSavesKept]. If the storage is full, the oldest ones go first and it is
   /// tried once more. True if the game was saved.
   static Future<bool> autoSave(GameState gameState) async {
-    final now = DateTime.now();
-    String two(int v) => v.toString().padLeft(2, '0');
-    final name = '$autoSaveName ${two(now.day)}/${two(now.month)} ${two(now.hour)}:${two(now.minute)}';
+    const name = autoSaveName;
     var ok = await saveGame(gameState, name: name);
     if (!ok) {
       await _pruneAutoSaves(keep: 1);

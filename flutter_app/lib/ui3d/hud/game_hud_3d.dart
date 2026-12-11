@@ -703,16 +703,18 @@ class _GameHud3DState extends State<GameHud3D> {
           _EndTurnButton(
             turn: _state.turn,
             onPressed: widget.onEndTurn,
-            idle: _state.isCurrentPlayerHuman ? needs : 0,
+            idle: _state.isCurrentPlayerHuman && !_state.isGameOver ? needs : 0,
             onIdle: widget.onNeeds,
             needs: true,
+            over: _state.isGameOver,
           )
         else
           _EndTurnButton(
             turn: _state.turn,
             onPressed: widget.onEndTurn,
-            idle: idle.length,
+            idle: _state.isGameOver ? 0 : idle.length,
             onIdle: widget.onFocusUnit == null ? null : _focusNextUnit,
+            over: _state.isGameOver,
           ),
       ],
     );
@@ -858,8 +860,17 @@ class _EndTurnButton extends StatefulWidget {
   /// [idle] counts what needs the player (the army overview), not units.
   final bool needs;
 
+  /// The game has ended: the button no longer ends a round but shows the
+  /// results again (gold, trophy, "RESULTS"; no badge).
+  final bool over;
+
   const _EndTurnButton(
-      {required this.turn, required this.onPressed, required this.idle, this.onIdle, this.needs = false});
+      {required this.turn,
+      required this.onPressed,
+      required this.idle,
+      this.onIdle,
+      this.needs = false,
+      this.over = false});
 
   @override
   State<_EndTurnButton> createState() => _EndTurnButtonState();
@@ -896,8 +907,9 @@ class _EndTurnButtonState extends State<_EndTurnButton> with SingleTickerProvide
   Widget build(BuildContext context) {
     // The shadow and glow sit outside the Material: drawn as ink inside it
     // they were cut off at its square bounds.
+    final over = widget.over;
     final button = Tooltip(
-      message: 'End round ${widget.turn} (Enter)',
+      message: over ? 'Results of the game' : 'End round ${widget.turn} (Enter)',
       child: AnimatedBuilder(
         animation: _pulse,
         builder: (context, child) {
@@ -935,26 +947,41 @@ class _EndTurnButtonState extends State<_EndTurnButton> with SingleTickerProvide
                   height: 82,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    gradient: const RadialGradient(
-                      colors: [Color(0xFF3A4A62), Color(0xFF1A2230)],
-                      center: Alignment(-0.3, -0.4),
-                    ),
-                    border: Border.all(color: HudStyle.gold, width: 2.5),
+                    gradient: over
+                        ? null
+                        : const RadialGradient(
+                            colors: [Color(0xFF3A4A62), Color(0xFF1A2230)],
+                            center: Alignment(-0.3, -0.4),
+                          ),
+                    color: over ? HudStyle.gold : null,
+                    border: Border.all(color: over ? const Color(0xFFF3DDA8) : HudStyle.gold, width: 2.5),
                   ),
                   child: child,
                 );
               },
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  const Icon(Icons.skip_next_rounded, color: HudStyle.gold, size: 28),
-                  const Text('END TURN',
-                      style: TextStyle(
-                          color: HudStyle.text, fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 0.6)),
-                  Text('Round ${widget.turn}',
-                      style: const TextStyle(color: Color(0xFFB8C0CC), fontSize: 10.5, fontWeight: FontWeight.w600)),
-                ],
-              ),
+              child: over
+                  ? const Column(
+                      key: ValueKey('resultsButton'),
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(Icons.emoji_events, color: Color(0xFF241A08), size: 28),
+                        Text('RESULTS',
+                            style: TextStyle(
+                                color: Color(0xFF241A08), fontSize: 12, fontWeight: FontWeight.w800, letterSpacing: 0.6)),
+                      ],
+                    )
+                  : Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        const Icon(Icons.skip_next_rounded, color: HudStyle.gold, size: 28),
+                        const Text('END TURN',
+                            style: TextStyle(
+                                color: HudStyle.text, fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 0.6)),
+                        Text('Round ${widget.turn}',
+                            style: const TextStyle(
+                                color: Color(0xFFB8C0CC), fontSize: 10.5, fontWeight: FontWeight.w600)),
+                      ],
+                    ),
             ),
           ),
         ),
