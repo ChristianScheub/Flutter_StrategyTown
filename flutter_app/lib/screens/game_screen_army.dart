@@ -80,6 +80,7 @@ extension _ArmyCommand on _GameScreenState {
     _marchPick = null;
     _march = null;
     _marchAside = null;
+    _marchAsideFor = null;
   }
 
   /// The overview as a sheet over the map; it follows the game while open.
@@ -453,17 +454,33 @@ extension _ArmyCommand on _GameScreenState {
 
   /// The march panel for a single selected unit (no troop) that marches.
   Widget? _unitMarchPanel(GameState state, Unit? unit) {
+    // A march set aside for one unit comes back once that unit is no longer
+    // the one selected.
+    if (_marchAsideFor != null && unit?.id != _marchAsideFor) {
+      _marchAside = null;
+      _marchAsideFor = null;
+    }
     if (unit == null || unit.ownerID != state.currentPlayerId || !state.isCurrentPlayerHuman) return null;
-    if (ref.read(autoHarvestProvider).marchOf(unit.id) == null) return null;
-    return _marchPanel(state, Troop.of(state, unit.position, unit.type, state.currentPlayerId));
+    final group = ref.read(autoHarvestProvider).marchOf(unit.id);
+    if (group == null) return null;
+    return _marchPanel(state, Troop.of(state, unit.position, unit.type, state.currentPlayerId),
+        march: group, unitId: unit.id);
   }
 
   /// The panel of a selected troop that marches (null: it does not, or the
   /// player set it aside to plan an attack).
-  Widget? _marchPanel(GameState state, Troop troop) {
+  ///
+  /// [march] is the march of the selected unit; without it, the troop's
+  /// lead's march (or else that of any unit of the troop). For a single unit
+  /// ([unitId]) the panel set aside comes back once another unit was selected.
+  Widget? _marchPanel(GameState state, Troop troop, {String? march, String? unitId}) {
     final runner = ref.read(autoHarvestProvider);
-    final group = troop.units.map((u) => runner.marchOf(u.id)).whereType<String>().firstOrNull;
-    if (group == null || group == _marchAside) return null;
+    final lead = troop.lead;
+    final group = march ??
+        (lead == null ? null : runner.marchOf(lead.id)) ??
+        troop.units.map((u) => runner.marchOf(u.id)).whereType<String>().firstOrNull;
+    if (group == null) return null;
+    if (group == _marchAside && (unitId == null || unitId == _marchAsideFor)) return null;
     final goal = runner.marchGoal(group);
     if (goal == null) return null;
     final members = [
@@ -487,7 +504,10 @@ extension _ArmyCommand on _GameScreenState {
         _troopNotice('March ended: they stay here.');
       },
       onNewTarget: () => _startMarchPick([for (final u in members) u.id]),
-      onPlanAttack: () => _update(() => _marchAside = group),
+      onPlanAttack: () => _update(() {
+        _marchAside = group;
+        _marchAsideFor = unitId;
+      }),
       onGoOn: () {
         runner.goOn(group);
         final stop = runner.stopOf(group);

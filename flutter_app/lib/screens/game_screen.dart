@@ -139,6 +139,9 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
   /// 3D: the march whose panel is set aside while the player plans an attack.
   String? _marchAside;
 
+  /// The single unit selected when its march was set aside (null: a troop).
+  String? _marchAsideFor;
+
   /// 3D: which of the things that need the player is looked at (-1: none).
   int _needIndex = -1;
 
@@ -946,6 +949,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
       _troopAttack = null;
       _troopMove = null;
       _marchAside = null;
+      _marchAsideFor = null;
       return null;
     }
     return troop;
@@ -968,6 +972,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
           _troop = null;
           _march = null;
           _marchAside = null;
+          _marchAsideFor = null;
         });
       }
       if (one != null) controller.selectUnit(one.id);
@@ -980,7 +985,10 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
       _troopAttack = null;
       _troopMove = null;
       _march = null;
-      if (same == null || same.at != at || same.type != type) _marchAside = null;
+      if (same == null || same.at != at || same.type != type) {
+        _marchAside = null;
+        _marchAsideFor = null;
+      }
     });
     controller.selectUnit(lead.id);
   }
