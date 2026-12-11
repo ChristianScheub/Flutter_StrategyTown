@@ -170,7 +170,7 @@ class _StartScreenState extends ConsumerState<StartScreen> {
             const SizedBox(height: 10),
             const Text('Found cities. Shape a world.', style: TextStyle(color: HudStyle.muted, fontSize: 15, letterSpacing: .5)),
           ]);
-          return Stack(children: [
+          return Stack(fit: StackFit.expand, children: [
             Positioned.fill(child: StartBackdrop(focusX: wide ? .55 : .7)),
             Positioned.fill(
               child: DecoratedBox(

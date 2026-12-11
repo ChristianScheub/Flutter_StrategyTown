@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_city_frontend/screens/start/load_game_screen.dart';
 import 'package:flutter_city_frontend/screens/start/new_game_screen.dart';
+import 'package:flutter_city_frontend/screens/start/start_backdrop.dart';
 import 'package:flutter_city_frontend/screens/start/start_screen.dart';
 import 'package:flutter_city_frontend/services/save_game_service.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -44,6 +45,7 @@ void main() {
         expect(find.text('Takes about a minute'), findsOneWidget);
         expect(find.byKey(const ValueKey('how-to-play')), findsOneWidget);
         expect(find.byKey(const ValueKey('options')), findsOneWidget);
+        expect(tester.getSize(find.byType(StartBackdrop)), size, reason: 'the scene covers the whole screen');
       });
 
       testWidgets('with a save (${size.width.toInt()} wide): continue shows what was saved and load is offered', (tester) async {
@@ -108,6 +110,15 @@ void main() {
         });
       });
     }
+
+    testWidgets('a low wide window scrolls one column instead of squeezing the rival list away', (tester) async {
+      useSize(tester, const Size(933, 598));
+      await run(tester, six, () async {
+        expect(find.byKey(const ValueKey('rival-list')), findsNothing);
+        expect(find.byKey(const ValueKey('rival-5')), findsOneWidget);
+        expect(find.byKey(const ValueKey('start-game')), findsOneWidget);
+      });
+    });
 
     testWidgets('eight rivals are the most, one the least', (tester) async {
       useSize(tester, wide);

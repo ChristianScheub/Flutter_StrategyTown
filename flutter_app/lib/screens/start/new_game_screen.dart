@@ -248,7 +248,8 @@ class _NewGameScreenState extends State<NewGameScreen> {
     return Theme(
       data: HudStyle.theme(Theme.of(context)),
       child: LayoutBuilder(builder: (context, c) {
-        final wide = c.maxWidth >= 900;
+        // Three columns need height too: on a low window the rival list would be squeezed away.
+        final wide = c.maxWidth >= 900 && c.maxHeight >= 660;
         final header = Padding(
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
           child: Row(children: [
@@ -270,7 +271,12 @@ class _NewGameScreenState extends State<NewGameScreen> {
               )
             : SingleChildScrollView(
                 padding: const EdgeInsets.fromLTRB(12, 4, 12, 16),
-                child: Column(children: [_rivals(scrollList: false), const SizedBox(height: 10), _world(), const SizedBox(height: 10), _summary(withStart: false)]),
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 640),
+                    child: Column(children: [_rivals(scrollList: false), const SizedBox(height: 10), _world(), const SizedBox(height: 10), _summary(withStart: false)]),
+                  ),
+                ),
               );
         return Scaffold(
           backgroundColor: const Color(0xFF101826),

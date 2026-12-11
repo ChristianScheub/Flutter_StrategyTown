@@ -117,6 +117,9 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
   );
   Timer? _autoSaveTimer;
 
+  /// Kept for [dispose], where `ref` may no longer be used.
+  late final StateController<GameMapController?> _mapControllerHolder;
+
   /// The route of a unit about to be sent ("Send to…" and build), worked
   /// out once per destination.
   final TravelRoutes _draftRoutes = TravelRoutes();
@@ -226,6 +229,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
   @override
   void initState() {
     super.initState();
+    _mapControllerHolder = ref.read(gameMapControllerProvider.notifier);
     WidgetsBinding.instance.addObserver(this);
     _autoSaveTimer = Timer.periodic(const Duration(minutes: 15), (_) => _autoSaver.tick());
     _walls.addListener(_onWalls);
@@ -302,8 +306,14 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _autoSaveTimer?.cancel();
-    // Clean up the provider
-    ref.read(gameMapControllerProvider.notifier).state = null;
+    // Clean up: the provider only after this frame (it must not change while the tree is torn down),
+    // and only if no newer game screen has taken it over.
+    final holder = _mapControllerHolder, mine = _gameMapController;
+    Future.microtask(() {
+      if (holder.mounted && identical(holder.state, mine)) holder.state = null;
+    });
+    // This screen's `ref` must not be asked any more.
+    SaveGameService.levelSummary = null;
     _ghost.dispose();
     _walls.dispose();
     super.dispose();

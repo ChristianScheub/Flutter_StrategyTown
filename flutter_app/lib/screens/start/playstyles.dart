@@ -26,7 +26,7 @@ class PlayStyle {
     strategist,
     PlayStyle('rusher', 'Warlord', 'Hits the nearest rival early and hard.', Icons.gavel, (5, 2, 2)),
     PlayStyle('turtle', 'Bastion', 'Towers, walls and pacts. Hard to dislodge.', Icons.fort, (1, 5, 2)),
-    PlayStyle('boomer', 'Pioneer', 'Many cities first, the army comes later.', Icons.home_work_outlined, (1, 3, 5)),
+    PlayStyle('boomer', 'Pioneer', 'Many cities first, the army later. Weak against early attacks.', Icons.home_work_outlined, (1, 3, 5)),
     PlayStyle('skyAndSea', 'Admiral', 'Researches ships and aircraft, then uses them.', Icons.anchor, (2, 3, 3)),
     PlayStyle('raider', 'Raider', 'Raids the weakest rival, however far away.', Icons.bolt, (5, 1, 2)),
   ];
