@@ -462,27 +462,7 @@ class AiView {
 
   /// Cells of a third of the sight: most cells near an enemy lie wholly
   /// within or wholly beyond sight, so few eyes are looked at one by one.
-  _NearGrid get _eyeGrid => _eyeGridMade ??= _NearGrid(_eyes, _fineCell);
-  _NearGrid? _eyeGridMade;
-
-  /// [visible] for one of a few tiles: without the grid of the eyes (made
-  /// for many questions), whether one of my buildings or units stands within
-  /// sight of [p], the same as asking the grid of their tiles.
-  bool _seesFew(Position p) {
-    if (_eyeGridMade != null) return visible(p);
-    final sight = _sight;
-    if (sight >= 0) {
-      final bs = myBuildings;
-      for (var i = 0; i < bs.length; i++) {
-        if (bs[i].position.manhattanDistance(p) <= sight) return true;
-      }
-      final us = myUnits;
-      for (var i = 0; i < us.length; i++) {
-        if (us[i].position.manhattanDistance(p) <= sight) return true;
-      }
-    }
-    return _farEyes.any((e) => e.$1.manhattanDistance(p) <= _sight + e.$2);
-  }
+  late final _NearGrid _eyeGrid = _NearGrid(_eyes, _fineCell);
 
   /// A third of the sight (at least 2 tiles).
   int get _fineCell => _sight ~/ 3 < 2 ? 2 : _sight ~/ 3;
@@ -1189,7 +1169,7 @@ class AiView {
           break;
         }
       }
-      if (near || _seesFew(t.position)) out.add(t);
+      if (near || visible(t.position)) out.add(t);
     }
     return out;
   }
