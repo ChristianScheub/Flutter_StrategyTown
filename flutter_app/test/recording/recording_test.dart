@@ -1,0 +1,252 @@
+import 'dart:convert';
+import 'dart:math';
+
+import 'package:flutter_city_frontend/services/recording/auto_saver.dart';
+import 'package:flutter_city_frontend/services/recording/recording_codec.dart';
+import 'package:flutter_city_frontend/services/recording/recording_save.dart';
+import 'package:flutter_city_frontend/services/recording/recording_session.dart';
+import 'package:flutter_city_frontend/services/save_game_service.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:game_core/game_core.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../auto_harvest/test_world.dart';
+
+void main() {
+  late GameState game;
+
+  setUp(() {
+    SharedPreferences.setMockInitialValues({});
+    SaveGameService.exploredToSave = null;
+    SaveGameService.pendingExplored = null;
+    RecordingSave.textToSave = () => RecordingSession.text;
+    RecordingSave.pending = null;
+    RecordingSession.closed = [];
+    RecordingSession.current?.stop();
+    RecordingSession.current = null;
+    game = world(testMap(tiles: [forest(5, 5, 100)]), [unitAt(UnitType.lumberjack, 5, 5, id: 'lj')]);
+  });
+
+  tearDown(() => RecordingSession.current?.stop());
+
+  Future<List<Map<String, dynamic>>> saves() => SaveGameService.getSaveList();
+  Future<void> pause() => Future<void>.delayed(const Duration(milliseconds: 3));
+
+  group('codec', () {
+    test('the text comes back exactly, also with other characters', () {
+      const text = '{"e":"start","note":"Straße – 城市 ✓"}\n{"e":"cmd","t":1}\n';
+      expect(RecordingCodec.decode(RecordingCodec.encode(text)), text);
+    });
+
+    test('a long repetitive recording packs to a small fraction', () {
+      final text = List.generate(60000, (i) => '{"e":"cmd","t":${i ~/ 100},"c":{"type":"moveUnit","unitId":"u${i % 50}"}}').join('\n');
+      final packed = RecordingCodec.encode(text);
+      expect(text.length, greaterThan(3 * 1024 * 1024));
+      expect(packed.length, lessThan(text.length ~/ 8));
+      expect(RecordingCodec.decode(packed), text);
+    });
+
+    test('something that is not a packed recording is refused', () {
+      expect(() => RecordingCodec.decode('not packed at all'), throwsA(anything));
+    });
+  });
+
+  group('parts of a recording', () {
+    test('a text is split at every start line', () {
+      const a = '{"e":"start","n":1}\n{"e":"cmd","t":1}\n';
+      const b = '{"e":"start","n":2}\n{"e":"round","t":2}\n';
+      expect(RecordingSave.splitParts(a + b), [a, b]);
+      expect(RecordingSave.splitParts(a), [a]);
+      expect(RecordingSave.splitParts(''), isEmpty);
+    });
+
+    test('a loaded game goes on in a new part after the earlier ones', () {
+      RecordingSession.start(game);
+      final first = RecordingSession.text;
+      expect(RecordingSession.parts, 1);
+      RecordingSession.start(game, previous: RecordingSave.splitParts(first));
+      expect(RecordingSession.parts, 2);
+      expect(RecordingSession.text.startsWith(first), isTrue);
+      expect(RecordingSave.splitParts(RecordingSession.text).length, 2);
+      RecordingSession.start(game); // a new game starts a new recording
+      expect(RecordingSession.parts, 1);
+    });
+  });
+
+  group('saving with the game', () {
+    test('the recording is saved with the game and comes back when it is loaded', () async {
+      RecordingSession.start(game);
+      final text = RecordingSession.text;
+      expect(await SaveGameService.saveGame(game, name: 'one'), isTrue);
+      final key = (await saves()).single['key'] as String;
+      expect((await SharedPreferences.getInstance()).containsKey(RecordingSave.keyFor(key)), isTrue);
+
+      RecordingSave.pending = null;
+      expect(await SaveGameService.loadGame(key), isNotNull);
+      expect(RecordingSave.pending, RecordingSave.splitParts(text));
+    });
+
+    test('the part from before a load is saved again with the next save', () async {
+      RecordingSession.start(game);
+      await SaveGameService.saveGame(game, name: 'one');
+      final key = (await saves()).single['key'] as String;
+      await SaveGameService.loadGame(key);
+      RecordingSession.start(game, previous: RecordingSave.pending);
+      RecordingSave.pending = null;
+      await pause();
+      await SaveGameService.saveGame(game, name: 'two');
+      final second = (await saves()).firstWhere((s) => s['name'] == 'two')['key'] as String;
+      await SaveGameService.loadGame(second);
+      expect(RecordingSave.pending!.length, 2, reason: 'both parts of the game are kept');
+    });
+
+    test('a save without a recording loads as before (an empty recording)', () async {
+      await SaveGameService.saveGame(game, name: 'plain'); // nothing recording yet
+      final key = (await saves()).single['key'] as String;
+      expect((await SharedPreferences.getInstance()).containsKey(RecordingSave.keyFor(key)), isFalse);
+      expect(await SaveGameService.loadGame(key), isNotNull);
+      expect(RecordingSave.pending, isEmpty);
+    });
+
+    test('an unreadable recording never stops the game from loading', () async {
+      await SaveGameService.saveGame(game, name: 'one');
+      final key = (await saves()).single['key'] as String;
+      (await SharedPreferences.getInstance()).setString(RecordingSave.keyFor(key), 'garbage');
+      expect(await SaveGameService.loadGame(key), isNotNull);
+      expect(RecordingSave.pending, isEmpty);
+    });
+
+    test('a recording that is too large is left out and the game is saved all the same', () async {
+      final random = Random(7); // random text does not pack: a recording that stays large
+      final big = String.fromCharCodes(List.generate(2600000, (_) => random.nextInt(256)));
+      RecordingSave.textToSave = () => big;
+      expect(await SaveGameService.saveGame(game, name: 'big'), isTrue);
+      final key = (await saves()).single['key'] as String;
+      expect((await SharedPreferences.getInstance()).containsKey(RecordingSave.keyFor(key)), isFalse);
+    });
+
+    test('deleting a save deletes its recording', () async {
+      RecordingSession.start(game);
+      await SaveGameService.saveGame(game, name: 'one');
+      final key = (await saves()).single['key'] as String;
+      await SaveGameService.deleteSave(key);
+      expect((await SharedPreferences.getInstance()).containsKey(RecordingSave.keyFor(key)), isFalse);
+      expect(await saves(), isEmpty);
+    });
+
+    test('two saves in the same millisecond keep their own keys', () async {
+      await SaveGameService.saveGame(game, name: 'a');
+      await SaveGameService.saveGame(game, name: 'b');
+      final keys = (await saves()).map((s) => s['key']).toSet();
+      expect(keys.length, 2);
+    });
+  });
+
+  group('autosave', () {
+    test('only the latest three autosaves are kept, with their recordings; other saves stay', () async {
+      RecordingSession.start(game);
+      await SaveGameService.saveGame(game, name: 'my save');
+      for (var i = 0; i < 5; i++) {
+        await pause();
+        expect(await SaveGameService.autoSave(game), isTrue);
+      }
+      final all = await saves();
+      expect(all.where((s) => (s['name'] as String).startsWith('Autosave')).length, 3);
+      expect(all.where((s) => s['name'] == 'my save').length, 1);
+      final prefs = await SharedPreferences.getInstance();
+      final recordings = prefs.getKeys().where((k) => k.startsWith(RecordingSave.keyPrefix)).length;
+      expect(recordings, 4, reason: 'three autosaves and the one save, nothing left over');
+    });
+
+    test('the newest autosave or quick save is found for "Load Last Autosave"', () async {
+      await SaveGameService.saveGame(game, name: 'Quick Save');
+      await pause();
+      await SaveGameService.autoSave(game);
+      final latest = await SaveGameService.latestAutoOrQuickSave();
+      expect((latest!['name'] as String).startsWith('Autosave'), isTrue);
+      await pause();
+      await SaveGameService.saveGame(game, name: 'Quick Save');
+      expect((await SaveGameService.latestAutoOrQuickSave())!['name'], 'Quick Save');
+    });
+
+    test('there is none when nothing was saved', () async {
+      expect(await SaveGameService.latestAutoOrQuickSave(), isNull);
+    });
+  });
+
+  group('AutoSaver', () {
+    late GameState state;
+    late DateTime now;
+    late List<int> savedRounds;
+
+    var over = false;
+
+    AutoSaver make({bool works = true}) {
+      state = game;
+      over = false;
+      now = DateTime(2026, 12, 11, 10);
+      savedRounds = [];
+      return AutoSaver(
+        read: () => state,
+        save: (s) async {
+          savedRounds.add(s.turn);
+          return works;
+        },
+        clock: () => now,
+        isOver: (_) => over,
+      );
+    }
+
+    test('saves a running game, and not again while the round is the same', () async {
+      final saver = make();
+      expect(await saver.tick(), isTrue);
+      expect(await saver.tick(), isFalse);
+      expect(savedRounds.length, 1);
+      expect(saver.savedRound, state.turn);
+    });
+
+    test('saves again when the round has moved on and enough time has passed', () async {
+      final saver = make();
+      await saver.tick();
+      state = state.copyWith(turn: state.turn + 3);
+      now = now.add(const Duration(minutes: 1));
+      expect(await saver.tick(), isFalse, reason: 'a trip to the background and back is too soon');
+      now = now.add(const Duration(minutes: 15));
+      expect(await saver.tick(), isTrue);
+      expect(savedRounds.length, 2);
+    });
+
+    test('a game that is over or not started is not saved', () async {
+      final saver = make();
+      over = true;
+      expect(await saver.tick(), isFalse);
+      expect(savedRounds, isEmpty);
+      over = false;
+      state = GameState.empty();
+      expect(await saver.tick(), isFalse, reason: 'no players: the game has not started');
+      expect(savedRounds, isEmpty);
+    });
+
+    test('a failed save is tried again at the next tick', () async {
+      final saver = make(works: false);
+      expect(await saver.tick(), isFalse);
+      expect(await saver.tick(), isFalse);
+      expect(savedRounds.length, 2, reason: 'nothing was saved, so it tries again');
+      expect(saver.savedRound, isNull);
+    });
+
+    test('a new or loaded game starts the count again', () async {
+      final saver = make();
+      await saver.tick();
+      saver.reset();
+      expect(await saver.tick(), isTrue);
+    });
+  });
+
+  test('the recording parts from a save are plain JSON lines', () {
+    RecordingSession.start(game);
+    for (final line in RecordingSession.text.trim().split('\n')) {
+      expect(() => jsonDecode(line), returnsNormally);
+    }
+  });
+}

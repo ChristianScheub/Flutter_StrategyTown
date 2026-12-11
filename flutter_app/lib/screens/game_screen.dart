@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -30,6 +31,9 @@ import '../widgets/save_load_dialog.dart';
 import 'diplomacy_screen.dart';
 import 'research_screen.dart';
 import '../services/save_game_service.dart';
+import '../services/recording/auto_saver.dart';
+import '../services/recording/recording_save.dart';
+import '../services/recording/recording_session.dart';
 import '../services/auto_harvest/auto_harvest_messages.dart';
 import '../services/auto_harvest/auto_harvest_provider.dart';
 import '../services/auto_harvest/auto_harvest_save.dart';
@@ -67,7 +71,7 @@ class GameScreen extends ConsumerStatefulWidget {
   ConsumerState<GameScreen> createState() => _GameScreenState();
 }
 
-class _GameScreenState extends ConsumerState<GameScreen> {
+class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObserver {
   // Create a controller
   final GameMapController _gameMapController = GameMapController();
 
@@ -80,8 +84,20 @@ class _GameScreenState extends ConsumerState<GameScreen> {
   /// 3D: the wall plan being laid out and what the map shows of plans.
   final WallPlanUi _walls = WallPlanUi();
 
-  /// The recording of the game being played (new and loaded games start one).
-  GameRecorder? _recorder;
+  /// The game saves itself every 15 minutes (and when the app goes to the
+  /// background), with its recording.
+  late final AutoSaver _autoSaver = AutoSaver(
+    read: () => ref.read(gameStateProvider),
+    save: (state) async {
+      final ok = await SaveGameService.autoSave(state);
+      if (ok && mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Autosaved'), duration: Duration(seconds: 2)));
+      }
+      return ok;
+    },
+  );
+  Timer? _autoSaveTimer;
 
   /// 3D: the selected troop, as long as its leading unit stays selected.
   _TroopFocus? _troop;
@@ -137,6 +153,7 @@ class _GameScreenState extends ConsumerState<GameScreen> {
   void didChangeDependencies() {
     super.didChangeDependencies();
     SaveGameService.exploredToSave = _explored;
+    RecordingSave.textToSave = () => RecordingSession.text;
     final autoHarvest = ref.read(autoHarvestProvider);
     AutoHarvestSave.ordersToSave = () => autoHarvest.orders;
     autoHarvest.seen = _explored.contains;
@@ -148,6 +165,8 @@ class _GameScreenState extends ConsumerState<GameScreen> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _autoSaveTimer = Timer.periodic(const Duration(minutes: 15), (_) => _autoSaver.tick());
     _walls.addListener(_onWalls);
     ref.read(wallPlanProvider).onNotices = (notices) {
       if (mounted) showWallPlanNotices(_dialogContext, notices);
@@ -176,13 +195,17 @@ class _GameScreenState extends ConsumerState<GameScreen> {
         next.turn < before.turn ||
         next.currentPlayerId != before.currentPlayerId ||
         next.playerManager.playerIds.length != before.playerManager.playerIds.length;
+    // A loaded game brings the recording it was saved with (an empty one for an old save).
+    final loadedRecording = RecordingSave.pending;
+    RecordingSave.pending = null;
     final restart = before == null ||
         next.turn < before.turn ||
         next.playerManager.playerIds.length != before.playerManager.playerIds.length ||
-        SaveGameService.pendingExplored != null;
+        SaveGameService.pendingExplored != null ||
+        loadedRecording != null;
+    if (restart) _autoSaver.reset();
     if (restart && !next.isGameOver) {
-      _recorder?.stop();
-      _recorder = GameRecorder.start(next, notes: {'source': 'app', 'rulesVersion': rulesVersion});
+      RecordingSession.start(next, previous: loadedRecording);
     }
     if (fresh) {
       _explored.clear();
@@ -210,11 +233,21 @@ class _GameScreenState extends ConsumerState<GameScreen> {
   
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _autoSaveTimer?.cancel();
     // Clean up the provider
     ref.read(gameMapControllerProvider.notifier).state = null;
     _ghost.dispose();
     _walls.dispose();
     super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    // The app goes to the background (it may be closed there): save now.
+    if (state == AppLifecycleState.paused || state == AppLifecycleState.hidden) {
+      _autoSaver.tick();
+    }
   }
 
   void _onWalls() {
@@ -273,17 +306,20 @@ class _GameScreenState extends ConsumerState<GameScreen> {
   /// The recording of this game: how much there is, saved in the browser's
   /// storage or copied to the clipboard (to keep as a file).
   void _showRecordingDialog() {
-    final recorder = _recorder;
-    if (recorder == null) return;
-    final text = recorder.toText();
+    if (RecordingSession.parts == 0) return;
+    final text = RecordingSession.text;
     final kb = (text.length / 1024).round();
+    final parts = RecordingSession.parts;
     showDialog(
       context: _dialogContext,
       builder: (dialogContext) => AlertDialog(
         title: const Text('Recording'),
         content: Text(
-          'Every command of this game so far is recorded (${recorder.lines.length - 1} entries, $kb KB, '
-          'rules version $rulesVersion). A recording can be played again exactly and is data for training.',
+          'Every command of this game so far is recorded (${RecordingSession.entries} entries, $kb KB, '
+          '${parts == 1 ? 'one part' : '$parts parts'}, rules version $rulesVersion). '
+          'The recording is saved with every saved game and every autosave (every 15 minutes) and comes back '
+          'when you load it. A recording can be played again exactly and is data for training. '
+          'Copy puts all of it on the clipboard, to keep as a file.',
         ),
         actions: [
           TextButton(
@@ -299,14 +335,15 @@ class _GameScreenState extends ConsumerState<GameScreen> {
           ),
           FilledButton(
             onPressed: () async {
-              final ok = await SaveGameService.saveRecording(text);
+              // Saves the game with its recording (a Quick Save).
+              final ok = await SaveGameService.saveGame(ref.read(gameStateProvider), name: 'Quick Save');
               if (dialogContext.mounted) Navigator.pop(dialogContext);
               if (mounted) {
                 ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-                    content: Text(ok ? 'Recording saved' : 'Too large to save here; use Copy')));
+                    content: Text(ok ? 'Game and recording saved' : 'Could not save the game')));
               }
             },
-            child: const Text('Save'),
+            child: const Text('Save game'),
           ),
           TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Close')),
         ],
@@ -559,31 +596,26 @@ class _GameScreenState extends ConsumerState<GameScreen> {
             }
             break;
           case 'load_autosave':
-            // Find the quick save in save list
-            final saves = await SaveGameService.getSaveList();
-            final quickSave = saves.firstWhere(
-              (save) => save['name'] == 'Quick Save',
-              orElse: () => <String, dynamic>{},
-            );
-
-            if (quickSave.isNotEmpty) {
-              final gameState = await SaveGameService.loadGame(quickSave['key']);
+            // The newest save the game made by itself or the Quick Save.
+            final latest = await SaveGameService.latestAutoOrQuickSave();
+            if (latest != null) {
+              final gameState = await SaveGameService.loadGame(latest['key']);
               if (gameState != null) {
                 // Update the game state - use prefixed provider
                 ref.read(gameStateProvider.notifier).loadGameState(gameState);
                 if (mounted) {
                   ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('Quick save loaded')),
+                    SnackBar(content: Text('Loaded: ${latest['name']}')),
                   );
                 }
               } else if (mounted) {
                 ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Failed to load quick save')),
+                  const SnackBar(content: Text('Failed to load the autosave')),
                 );
               }
             } else if (mounted) {
               ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('No quick save found')),
+                const SnackBar(content: Text('No autosave found')),
               );
             }
             break;
