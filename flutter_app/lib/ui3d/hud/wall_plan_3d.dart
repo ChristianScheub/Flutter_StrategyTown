@@ -33,7 +33,7 @@ class WallPlanSheet extends StatelessWidget with ScrollsItself {
     final affordable = WallPlanner.affordable(state, player);
     final researched = ResearchRules.canBuild(state, player, WallPlanner.wall);
     final hasCity = draft.center != null;
-    final double gap = big ? 8 : 10;
+    final double gap = 8;
     return Container(
       key: const ValueKey('wallPlanSheet'),
       decoration: HudStyle.box(color: HudStyle.panelSolid),

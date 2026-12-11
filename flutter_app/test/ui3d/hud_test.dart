@@ -228,4 +228,15 @@ void main() {
     await tester.tap(find.text('RESULTS'));
     expect(calls, ['results']);
   });
+
+  testWidgets('on a phone the open players list closes when the map is touched', (tester) async {
+    await tester.pumpWidget(hud(Selection.none, size: const Size(390, 844)));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('playersPill')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('playersPill')), findsNothing, reason: 'the list is open');
+    await tester.tapAt(const Offset(120, 500));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('playersPill')), findsOneWidget);
+  });
 }

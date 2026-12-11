@@ -124,6 +124,9 @@ class GameHud3D extends StatefulWidget {
 class _GameHud3DState extends State<GameHud3D> {
   bool _scoresOpen = false;
 
+  /// Narrower than this: the phone layout.
+  static const double _compactWidth = 720;
+
   /// The turn buttons and the bottom panel move between the phone layout
   /// (stacked) and the side-by-side one: these keys carry their state
   /// (the end turn pulse, the panel's details) along.
@@ -165,6 +168,15 @@ class _GameHud3DState extends State<GameHud3D> {
         old.selection.selectedUnitId != _sel.selectedUnitId ||
         old.showCombatOdds != widget.showCombatOdds) {
       _odds = null;
+    }
+    // A new selection opens a panel: on a phone the players list closes for it.
+    if (_scoresOpen &&
+        (old.selection.selectedUnitId != _sel.selectedUnitId ||
+            old.selection.selectedBuildingId != _sel.selectedBuildingId ||
+            old.selection.selectedTilePosition != _sel.selectedTilePosition) &&
+        _hasSelection &&
+        MediaQuery.sizeOf(context).width < _compactWidth) {
+      _scoresOpen = false;
     }
     final clash = Clash.between(before, _state, old.selection.selectedUnitId);
     if (clash != null) {
@@ -234,7 +246,7 @@ class _GameHud3DState extends State<GameHud3D> {
   Widget build(BuildContext context) {
     if (widget.cover != null) WidgetsBinding.instance.addPostFrameCallback((_) => _reportCover());
     final size = MediaQuery.sizeOf(context);
-    final compact = size.width < 720;
+    final compact = size.width < _compactWidth;
     return CallbackShortcuts(
       bindings: {
         const SingleActivator(LogicalKeyboardKey.enter): widget.onEndTurn,
@@ -251,7 +263,15 @@ class _GameHud3DState extends State<GameHud3D> {
         child: Stack(
           fit: StackFit.expand,
           children: [
-            Positioned.fill(child: widget.map),
+            // On a phone the open players list goes back to its small pill
+            // as soon as the map is touched: the map needs the room.
+            Positioned.fill(
+              child: Listener(
+                behavior: HitTestBehavior.translucent,
+                onPointerDown: compact && _scoresOpen ? (_) => setState(() => _scoresOpen = false) : null,
+                child: widget.map,
+              ),
+            ),
             // A soft dark band keeps the resource row readable over bright ground.
             Positioned(
               top: 0,
@@ -462,7 +482,7 @@ class _GameHud3DState extends State<GameHud3D> {
     // so a war is not forgotten once the diplomacy window is closed.
     final enemies = [
       for (final p in _state.playerManager.activePlayers)
-        if (p.id != me && DiplomacyRules.atWar(_state, me, p.id)) p.name,
+        if (p.id != me && !_state.isEliminated(p.id) && DiplomacyRules.atWar(_state, me, p.id)) p.name,
     ];
     final war = enemies.isEmpty ? '' : ' · at war with ${enemies.join(', ')}';
     return _chip(

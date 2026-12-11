@@ -580,8 +580,8 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     final winnerNames = winners.map((id) => state.playerManager.getPlayer(id)?.name ?? id).join(' and ');
     final text = humanWon
         ? (winners.length > 1
-            ? 'Your alliance is the last one standing. You won together in round ${state.turn}.'
-            : 'All opponents are eliminated. You won in round ${state.turn}.')
+            ? 'Your alliance is the last one standing. You won together in round\u00a0${state.turn}.'
+            : 'All opponents are eliminated. You won in round\u00a0${state.turn}.')
         : (winners.isNotEmpty
             ? '$winnerNames ${winners.length > 1 ? 'have' : 'has'} taken over. You have no city and no settler left.'
             : 'No human player is left in the game.');

@@ -58,7 +58,11 @@ class _NewGameDialogState extends State<NewGameDialog> {
     final phone = MediaQuery.sizeOf(context).width < _phoneWidth;
     final target = phone ? const BoxConstraints(minWidth: 44, minHeight: 44) : null;
     final segments = phone
-        ? const ButtonStyle(minimumSize: WidgetStatePropertyAll(Size(0, 44)))
+        ? const ButtonStyle(
+            minimumSize: WidgetStatePropertyAll(Size(0, 44)),
+            visualDensity: VisualDensity.standard,
+            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          )
         : null;
     final running = widget.runningRound;
     return AlertDialog(
