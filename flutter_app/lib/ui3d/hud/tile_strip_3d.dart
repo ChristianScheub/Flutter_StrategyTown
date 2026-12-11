@@ -73,6 +73,38 @@ List<TileStripItem> tileStripItems(
   return items;
 }
 
+/// Over the panel of my first city, while I have no units at all (the
+/// settler became the city): what to do next. Gone with the first unit.
+Widget? firstCityHint(GameState state, ResolvedSelection selection) {
+  final me = state.currentPlayerId;
+  final b = selection.selectedBuilding;
+  if (b == null || b.ownerID != me || b.type != BuildingType.cityCenter || !state.isHumanPlayer(me)) return null;
+  if (state.units.any((u) => u.ownerID == me)) return null;
+  if (state.buildings.where((x) => x.ownerID == me && x.type == BuildingType.cityCenter).length != 1) return null;
+  return Align(
+    alignment: Alignment.centerLeft,
+    child: Container(
+      key: const ValueKey('firstCityHint'),
+      height: 40,
+      padding: const EdgeInsets.symmetric(horizontal: 12),
+      decoration: BoxDecoration(
+        color: HudStyle.panelSolid,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: HudStyle.gold),
+        boxShadow: const [BoxShadow(color: Color(0x66000000), blurRadius: 8, offset: Offset(0, 2))],
+      ),
+      child: const Row(mainAxisSize: MainAxisSize.min, children: [
+        Icon(Icons.lightbulb_outline_rounded, size: 18, color: HudStyle.gold),
+        SizedBox(width: 8),
+        Text.rich(TextSpan(children: [
+          TextSpan(text: 'Train a Farmer', style: TextStyle(fontWeight: FontWeight.w700)),
+          TextSpan(text: ' for food'),
+        ]), style: TextStyle(color: HudStyle.text, fontSize: 14)),
+      ]),
+    ),
+  );
+}
+
 /// One of my things on the selected tile, as a chip over the panel.
 class TileStripItem {
   final Key key;

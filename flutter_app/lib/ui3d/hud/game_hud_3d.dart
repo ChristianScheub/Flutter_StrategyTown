@@ -319,6 +319,7 @@ class _GameHud3DState extends State<GameHud3D> {
     final res = _state.getPlayerResources(me);
     final income = UpkeepRules.foodIncome(_state, me);
     final upkeep = UpkeepRules.upkeepOf(_state, me);
+    final perRound = ResourceChipFormat.perRound(_state, me);
     return Container(
       decoration: const BoxDecoration(
         gradient: LinearGradient(
@@ -343,8 +344,12 @@ class _GameHud3DState extends State<GameHud3D> {
                       compact: compact,
                       type: type,
                       amount: res.getAmount(type),
-                      perRound: type == ResourceType.food ? income - upkeep : null,
-                      detail: type == ResourceType.food ? '+$income income, −$upkeep upkeep per round' : null,
+                      perRound: perRound[type],
+                      detail: type == ResourceType.food
+                          ? '+$income income, −$upkeep upkeep per round'
+                          : (perRound[type] ?? 0) > 0
+                              ? '+${perRound[type]} per round from your buildings'
+                              : null,
                     ),
                 ],
               ),
@@ -385,8 +390,23 @@ class _GameHud3DState extends State<GameHud3D> {
       label = '$name · ${first.turnsLeft}';
       if (active.length > 1) label += ' +${active.length - 1}';
     }
+    if (compact) {
+      // On a phone only the flask: a progress ring while something is
+      // researched, a soft glow while nothing is.
+      double? progress;
+      if (active.isNotEmpty) {
+        final first = active.first;
+        final total = TechTree.standard.byId(first.techId)?.turns ?? 0;
+        progress = total <= 0 ? 0 : (1 - first.turnsLeft / total).clamp(0.0, 1.0);
+      }
+      return _ResearchButton(
+        tooltip: active.isEmpty ? 'Research: nothing is being researched' : 'Research: $label',
+        progress: progress,
+        onTap: widget.onResearch,
+      );
+    }
     return _chip(
-      tooltip: 'Research (R)',
+      tooltip: HudStyle.withKey(context, 'Research', 'R'),
       onTap: widget.onResearch,
       leading: Icons.science,
       highlight: active.isEmpty,
@@ -403,7 +423,9 @@ class _GameHud3DState extends State<GameHud3D> {
     final me = _state.currentPlayerId;
     final offers = _state.diplomacy.proposals.where((p) => p.to == me).length;
     return _chip(
-      tooltip: offers > 0 ? 'Diplomacy (D) · $offers new offers' : 'Diplomacy (D)',
+      tooltip: offers > 0
+          ? '${HudStyle.withKey(context, 'Diplomacy', 'D')} · $offers new offers'
+          : HudStyle.withKey(context, 'Diplomacy', 'D'),
       onTap: widget.onDiplomacy,
       leading: Icons.handshake,
       highlight: offers > 0,
@@ -482,7 +504,7 @@ class _GameHud3DState extends State<GameHud3D> {
     if (compact && !_scoresOpen) {
       // On a phone the list stays a small pill until it is opened: the map
       // needs the room more than the scores.
-      final place = ranking.indexWhere((e) => e.key == me) + 1;
+      final rank = ResourceChipFormat.rank(ranking, me, short: true);
       return Semantics(
         button: true,
         label: 'Players',
@@ -496,7 +518,7 @@ class _GameHud3DState extends State<GameHud3D> {
             child: Row(mainAxisSize: MainAxisSize.min, children: [
               const Icon(Icons.emoji_events, size: 16, color: HudStyle.gold),
               const SizedBox(width: 6),
-              Text(place > 0 ? '#$place of ${ranking.length}' : '${ranking.length}',
+              Text(rank ?? '${ranking.length}',
                   style: const TextStyle(color: HudStyle.text, fontWeight: FontWeight.w700, fontSize: 13)),
               const SizedBox(width: 2),
               const Icon(Icons.expand_more, size: 16, color: HudStyle.muted),
@@ -540,7 +562,7 @@ class _GameHud3DState extends State<GameHud3D> {
                     key: const ValueKey('fullStatistics'),
                     onPressed: widget.onStats,
                     icon: const Icon(Icons.leaderboard_outlined, size: 18, color: HudStyle.gold),
-                    label: const Text('Full statistics (S)'),
+                    label: Text(HudStyle.withKey(context, 'Full statistics', 'S')),
                     style: OutlinedButton.styleFrom(
                       foregroundColor: HudStyle.text,
                       side: const BorderSide(color: HudStyle.rim),
@@ -598,7 +620,7 @@ class _GameHud3DState extends State<GameHud3D> {
           child: Text(
             eliminated
                 ? 'Eliminated'
-                : '$cities ${cities == 1 ? 'city' : 'cities'} · $units ${units == 1 ? 'unit' : 'units'} ($army fighters) · ${buildings.length} buildings'
+                : '$cities ${cities == 1 ? 'city' : 'cities'} · $units ${units == 1 ? 'unit' : 'units'} ($army fighters) · ${buildings.length} ${buildings.length == 1 ? 'building' : 'buildings'}'
                     '${left != null ? '\nNo city, no settler: $left rounds left' : ''}',
             style: TextStyle(color: left != null || eliminated ? HudStyle.bad : HudStyle.muted, fontSize: 11),
           ),
@@ -724,6 +746,63 @@ class _GameHud3DState extends State<GameHud3D> {
 }
 
 /// A resource in the top bar: icon, amount and (for food) the change per round.
+/// The research button on a phone: the flask in a ring. While something is
+/// researched the ring fills with its progress; while nothing is, it glows.
+class _ResearchButton extends StatelessWidget {
+  final String tooltip;
+
+  /// How far the current research is (0..1), null when there is none.
+  final double? progress;
+  final VoidCallback? onTap;
+
+  const _ResearchButton({required this.tooltip, required this.progress, this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final idle = progress == null;
+    return Tooltip(
+      message: tooltip,
+      child: Semantics(
+        button: true,
+        label: tooltip,
+        child: GestureDetector(
+          key: const ValueKey('researchButton'),
+          onTap: onTap,
+          child: SizedBox.square(
+            dimension: HudStyle.touch,
+            child: Stack(alignment: Alignment.center, children: [
+              Container(
+                width: 38,
+                height: 38,
+                decoration: BoxDecoration(
+                  color: HudStyle.panel,
+                  shape: BoxShape.circle,
+                  border: Border.all(color: idle ? HudStyle.gold : HudStyle.rim, width: idle ? 1.5 : 1),
+                  boxShadow: idle
+                      ? const [BoxShadow(color: Color(0x99E3C27E), blurRadius: 10, spreadRadius: 1)]
+                      : null,
+                ),
+              ),
+              if (!idle)
+                SizedBox.square(
+                  dimension: 38,
+                  child: CircularProgressIndicator(
+                    key: const ValueKey('researchProgress'),
+                    value: progress,
+                    strokeWidth: 2.5,
+                    color: HudStyle.gold,
+                    backgroundColor: Colors.transparent,
+                  ),
+                ),
+              Icon(Icons.science, size: 18, color: idle ? HudStyle.gold : HudStyle.text),
+            ]),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _ResourceChip extends StatelessWidget {
   final ResourceType type;
   final int amount;
@@ -761,12 +840,14 @@ class _ResourceChip extends StatelessWidget {
                 fontFeatures: [FontFeature.tabularFigures()],
               ),
             ),
-            if (delta != null && !compact) ...[
+            // What it changes by each round, on every screen (hidden at 0).
+            if (delta != null && delta != 0) ...[
               const SizedBox(width: 3),
               Text(
-                delta >= 0 ? '+$delta' : '$delta',
+                delta > 0 ? '+${ResourceChipFormat.short(delta)}' : '−${ResourceChipFormat.short(-delta)}',
+                key: ValueKey('perRound-${type.name}'),
                 style: TextStyle(
-                    color: delta >= 0 ? HudStyle.good : HudStyle.bad, fontSize: 11, fontWeight: FontWeight.w600),
+                    color: delta > 0 ? HudStyle.good : HudStyle.bad, fontSize: 12, fontWeight: FontWeight.w700),
               ),
             ],
           ],
@@ -1001,6 +1082,32 @@ class _RoundBannerState extends State<_RoundBanner> with SingleTickerProviderSta
 
 /// How the top bar writes amounts.
 abstract final class ResourceChipFormat {
+  /// How much of each resource [playerId] gains (or, food, loses) at the end
+  /// of a round: what the farms, camps and mines bring in, food less what
+  /// the units eat. Types without change are left out.
+  static Map<ResourceType, int> perRound(GameState state, String playerId) {
+    final now = state.getPlayerResources(playerId);
+    final after = state.collectResourcesForPlayer(playerId, now);
+    final out = <ResourceType, int>{};
+    for (final type in ResourceType.values) {
+      var d = after.getAmount(type) - now.getAmount(type);
+      if (type == ResourceType.food) d -= UpkeepRules.upkeepOf(state, playerId);
+      if (d != 0) out[type] = d;
+    }
+    return out;
+  }
+
+  /// The rank chip: "#1 of 3", or "#1 · tied" when others have as many
+  /// points (a tie shares the better place). Null when [me] is not ranked.
+  static String? rank(List<MapEntry<String, int>> ranking, String me, {bool short = false}) {
+    final mine = ranking.where((e) => e.key == me).firstOrNull;
+    if (mine == null) return null;
+    final place = 1 + ranking.where((e) => e.value > mine.value).length;
+    final tied = ranking.any((e) => e.key != me && e.value == mine.value);
+    if (tied) return short ? '#$place · tied' : '#$place of ${ranking.length} · tied';
+    return '#$place of ${ranking.length}';
+  }
+
   /// 950, 1.2k, 12k: short enough for a phone.
   static String short(int v) {
     final a = v.abs();

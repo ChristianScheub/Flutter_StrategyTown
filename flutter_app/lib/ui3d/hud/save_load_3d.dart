@@ -186,7 +186,7 @@ class _SaveLoad3DState extends ConsumerState<SaveLoad3D> {
                                   color: HudStyle.gold, fontSize: 20, fontWeight: FontWeight.w800, letterSpacing: 0.5)),
                         ),
                         IconButton(
-                          tooltip: 'Close (Esc)',
+                          tooltip: HudStyle.withKey(context, 'Close', 'Esc'),
                           icon: const Icon(Icons.close),
                           style: IconButton.styleFrom(minimumSize: const Size(HudStyle.touch, HudStyle.touch)),
                           onPressed: () => Navigator.of(context).pop(),

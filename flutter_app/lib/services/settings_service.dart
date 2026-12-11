@@ -39,10 +39,11 @@ class SettingsService {
 
   static const _map3dKey = 'setting_3d_map';
 
-  /// Whether the map is drawn in 3D (off unless the player switched it on).
+  /// Whether the map is drawn in 3D (on unless the player switched it off:
+  /// the 2D map is the developer view).
   static Future<bool> loadMap3d() async {
     final prefs = await SharedPreferences.getInstance();
-    return prefs.getBool(_map3dKey) ?? false;
+    return prefs.getBool(_map3dKey) ?? true;
   }
 
   static Future<void> saveMap3d(bool on) async {
