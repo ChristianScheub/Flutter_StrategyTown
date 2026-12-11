@@ -7,8 +7,12 @@ import 'package:game_core/game_core.dart';
 import 'test_world.dart';
 
 void main() {
+  test('a turn has room for many more units than before', () {
+    expect(AutoHarvestService.maxUnitsPerTurn, greaterThanOrEqualTo(1000));
+  });
+
   test('more orders than one turn plans for: the next round goes on with the others', () {
-    const n = AutoHarvestService.maxUnitsPerTurn + 10;
+    const cap = 64, n = cap + 10;
     final units = [
       for (var i = 0; i < n; i++) unitAt(UnitType.knight, i % 24, 1 + i ~/ 24, id: 'k${i.toString().padLeft(3, '0')}'),
     ];
@@ -20,7 +24,8 @@ void main() {
           if (r.ok) s = r.state;
           return r;
         },
-        schedule: (f) => f());
+        schedule: (f) => f(),
+        maxUnitsPerTurn: cap);
     runner.restore({for (final u in units) u.id: AutoOrder.travel(Position(x: u.position.x, y: 20))}, s);
     Set<String> moved() => {
           for (final u in units)
@@ -28,7 +33,7 @@ void main() {
         };
 
     runner.runTurn();
-    expect(moved(), hasLength(AutoHarvestService.maxUnitsPerTurn));
+    expect(moved(), hasLength(cap));
 
     // The next turn (actions back): the ten left out come first.
     s = s.copyWith(units: [for (final u in s.units) u.copyWith(actionsLeft: u.maxActions)]);

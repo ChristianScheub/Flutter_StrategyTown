@@ -20,7 +20,12 @@ class AutoHarvestRunner extends ChangeNotifier {
     required this.dispatch,
     this.seen,
     void Function(void Function())? schedule,
+    this.maxUnitsPerTurn = AutoHarvestService.maxUnitsPerTurn,
   }) : _schedule = schedule ?? scheduleMicrotask;
+
+  /// At most this many units that can still act are planned for in one turn
+  /// (see [AutoHarvestService.maxUnitsPerTurn]).
+  final int maxUnitsPerTurn;
 
   /// The current game state.
   final GameState Function() read;
@@ -97,7 +102,7 @@ class AutoHarvestRunner extends ChangeNotifier {
   final TravelRoutes _routes = TravelRoutes();
 
   /// Where the next round of orders starts: after this unit id (null: from
-  /// the first). Set when a round was cut at [AutoHarvestService.maxUnitsPerTurn].
+  /// the first). Set when a round was cut at [maxUnitsPerTurn].
   String? _resumeAfter;
 
   /// Units waiting at their destination for the resources to build: the
@@ -256,7 +261,7 @@ class AutoHarvestRunner extends ChangeNotifier {
         // Only units that can still act cost a search; the others are only
         // checked (arrived, gone).
         if (GameState.unitById(before.units, id)?.canAct ?? false) {
-          if (count >= AutoHarvestService.maxUnitsPerTurn) {
+          if (count >= maxUnitsPerTurn) {
             cut = true;
             break;
           }
