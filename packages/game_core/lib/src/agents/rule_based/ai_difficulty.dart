@@ -28,10 +28,10 @@ enum AiDifficulty {
   /// it was (training and the simulation opponents are built on it).
   mediumEnhanced('Very hard', 'Medium (enhanced): the improved strategy and tactics together with the head start. Medium with better strategy and tactics: it fights only where it is stronger, guards its library, fortifies with its surplus, keeps its peace treaties, strikes back and defends where the main attack comes, takes enemy towers, besieges with towers of its own, guards threatened cities, settles all the land it can and does not give up a war it is winning.', true),
 
-  /// Shown as "Expert". A neural network makes its big decisions (doctrine, target, research,
+  /// Shown as "Adaptive AI". A neural network makes its big decisions (doctrine, target, research,
   /// unit mix, diplomacy); the rule AI carries them out. Offered once a
   /// trained network is built in.
-  hard('Expert', 'A neural network decides the strategy; the rule AI carries it out.', true),
+  hard('Adaptive AI', 'A trained network adapts its playstyle as the game goes, on top of the Hard logic. Plays differently from Hard; no bonus start.', true),
 
   /// The next development version of [mediumEnhanced], compared with it in
   /// tournaments. Not offered to the player.
@@ -42,6 +42,11 @@ enum AiDifficulty {
   final String description;
 
   final bool _available;
+
+  /// Whether a player can fix this level's play style (a doctrine). The levels that
+  /// play doctrines do; Very easy and Easy have none, and the Adaptive AI adapts by itself.
+  bool get allowsPlaystyle =>
+      this == AiDifficulty.medium || this == AiDifficulty.hardRules || this == AiDifficulty.mediumEnhanced;
 
   /// Whether the level can be played yet (Hard needs its trained network).
   bool get available => _available && (this != AiDifficulty.hard || hardIsTrained);

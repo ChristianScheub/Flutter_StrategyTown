@@ -1,0 +1,308 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_city_frontend/screens/start/load_game_screen.dart';
+import 'package:flutter_city_frontend/screens/start/new_game_screen.dart';
+import 'package:flutter_city_frontend/screens/start/start_backdrop.dart';
+import 'package:flutter_city_frontend/screens/start/start_screen.dart';
+import 'package:flutter_city_frontend/services/save_game_service.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:game_core/game_core.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../auto_harvest/test_world.dart';
+
+const wide = Size(1280, 720);
+const phone = Size(390, 844);
+
+void useSize(WidgetTester tester, Size size) {
+  tester.view.physicalSize = size;
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+}
+
+void main() {
+  late GameState game;
+
+  setUp(() {
+    SharedPreferences.setMockInitialValues({});
+    SaveGameService.exploredToSave = null;
+    SaveGameService.levelSummary = () => 'Very hard';
+    game = world(testMap(tiles: [forest(5, 5, 100)]), [unitAt(UnitType.lumberjack, 5, 5, id: 'lj')]);
+  });
+
+  Widget app(Widget home) => ProviderScope(child: MaterialApp(home: home));
+
+  group('start screen', () {
+    for (final size in [wide, phone]) {
+      testWidgets('first launch (${size.width.toInt()} wide): new game is the main button, no continue or load', (tester) async {
+        useSize(tester, size);
+        await tester.pumpWidget(app(const StartScreen()));
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        expect(find.byKey(const ValueKey('new-here')), findsOneWidget);
+        expect(find.byKey(const ValueKey('continue')), findsNothing);
+        expect(find.byKey(const ValueKey('load-game')), findsNothing);
+        expect(find.text('Takes about a minute'), findsOneWidget);
+        expect(find.byKey(const ValueKey('how-to-play')), findsOneWidget);
+        expect(find.byKey(const ValueKey('options')), findsOneWidget);
+        expect(tester.getSize(find.byType(StartBackdrop)), size, reason: 'the scene covers the whole screen');
+      });
+
+      testWidgets('with a save (${size.width.toInt()} wide): continue shows what was saved and load is offered', (tester) async {
+        useSize(tester, size);
+        await tester.runAsync(() => SaveGameService.autoSave(game));
+        await tester.pumpWidget(app(const StartScreen()));
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        expect(find.byKey(const ValueKey('continue')), findsOneWidget);
+        expect(find.textContaining('players'), findsWidgets);
+        expect(find.byKey(const ValueKey('load-game')), findsOneWidget);
+        expect(find.byKey(const ValueKey('new-here')), findsNothing);
+      });
+    }
+
+    testWidgets('how to play and options open', (tester) async {
+      useSize(tester, wide);
+      await tester.pumpWidget(app(const StartScreen()));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('how-to-play')));
+      await tester.pumpAndSettle();
+      expect(find.text('How to play'), findsWidgets);
+      await tester.tap(find.text('Close'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('options')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('option-3d')), findsOneWidget);
+    });
+  });
+
+  group('new game screen', () {
+    Future<GameSetup?> run(WidgetTester tester, GameSetup initial, Future<void> Function() body) async {
+      GameSetup? result;
+      await tester.pumpWidget(app(Builder(
+        builder: (context) => Scaffold(
+          body: TextButton(
+            onPressed: () async => result = await Navigator.of(context).push<GameSetup>(MaterialPageRoute(builder: (_) => NewGameScreen(initial: initial))),
+            child: const Text('open'),
+          ),
+        ),
+      )));
+      await tester.tap(find.text('open'));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      await body();
+      return result;
+    }
+
+    const six = GameSetup(
+      levels: ['hardRules', 'hardRules', 'mediumEnhanced', 'medium', 'easy', 'hard'],
+      styles: [null, 'turtle', 'rusher', 'boomer', null, null],
+    );
+
+    for (final size in [wide, phone]) {
+      testWidgets('six rivals fit without overflow (${size.width.toInt()} wide)', (tester) async {
+        useSize(tester, size);
+        await run(tester, six, () async {
+          expect(find.byKey(const ValueKey('rival-count')), findsOneWidget);
+          expect(tester.widget<Text>(find.byKey(const ValueKey('rival-count'))).data, '6');
+          expect(find.byKey(const ValueKey('rival-0')), findsOneWidget);
+          expect(tester.takeException(), isNull);
+        });
+      });
+    }
+
+    testWidgets('a low wide window scrolls one column instead of squeezing the rival list away', (tester) async {
+      useSize(tester, const Size(933, 598));
+      await run(tester, six, () async {
+        expect(find.byKey(const ValueKey('rival-list')), findsNothing);
+        expect(find.byKey(const ValueKey('rival-5')), findsOneWidget);
+        expect(find.byKey(const ValueKey('start-game')), findsOneWidget);
+      });
+    });
+
+    testWidgets('eight rivals are the most, one the least', (tester) async {
+      useSize(tester, wide);
+      await run(tester, const GameSetup(levels: ['easy']), () async {
+        await tester.tap(find.byKey(const ValueKey('fewer')));
+        await tester.pump();
+        expect(tester.widget<Text>(find.byKey(const ValueKey('rival-count'))).data, '1');
+        for (var i = 0; i < 10; i++) {
+          await tester.tap(find.byKey(const ValueKey('more')));
+          await tester.pump();
+        }
+        expect(tester.widget<Text>(find.byKey(const ValueKey('rival-count'))).data, '8');
+      });
+    });
+
+    testWidgets('the rival sheet fixes a playstyle for Hard, and locks it for Easy and the Adaptive AI', (tester) async {
+      useSize(tester, wide);
+      final result = await run(tester, six, () async {
+        // Rival 1 is Hard: pick Raider.
+        await tester.tap(find.byKey(const ValueKey('rival-0')));
+        await tester.pumpAndSettle();
+        expect(find.byKey(const ValueKey('playstyle-locked')), findsNothing);
+        await tester.tap(find.byKey(const ValueKey('style-raider')));
+        await tester.pump();
+        // Switch the same rival to Easy: the playstyle is locked and cleared.
+        await tester.tap(find.byKey(const ValueKey('level-easy')));
+        await tester.pump();
+        expect(find.byKey(const ValueKey('playstyle-locked')), findsOneWidget);
+        // And back to Very hard with Bastion.
+        await tester.tap(find.byKey(const ValueKey('level-mediumEnhanced')));
+        await tester.pump();
+        await tester.tap(find.byKey(const ValueKey('style-turtle')));
+        await tester.pump();
+        await tester.tap(find.byKey(const ValueKey('rival-done')));
+        await tester.pumpAndSettle();
+        // The Adaptive AI (rival 6) has no playstyle to choose; the list scrolls to it.
+        await tester.drag(find.byKey(const ValueKey('rival-list')), const Offset(0, -400));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const ValueKey('rival-5')));
+        await tester.pumpAndSettle();
+        expect(find.byKey(const ValueKey('playstyle-locked')), findsOneWidget);
+        await tester.tap(find.text('Cancel'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const ValueKey('start-game')));
+        await tester.pumpAndSettle();
+      });
+      expect(result, isNotNull);
+      expect(result!.levels.first, 'mediumEnhanced');
+      expect(result.styleOf(0), 'turtle');
+      expect(result.styleOf(5), isNull);
+      expect(result.opponents, 6);
+    });
+
+    testWidgets('on a phone the sheet has a Difficulty and a Playstyle tab', (tester) async {
+      useSize(tester, phone);
+      await run(tester, six, () async {
+        await tester.tap(find.byKey(const ValueKey('rival-1')));
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        expect(find.byKey(const ValueKey('level-hardRules')), findsOneWidget);
+        await tester.tap(find.byKey(const ValueKey('tab-1')));
+        await tester.pumpAndSettle();
+        expect(find.byKey(const ValueKey('style-rusher')), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      });
+    });
+
+    testWidgets('presets set the rivals, and any edit makes the setup custom', (tester) async {
+      useSize(tester, wide);
+      final result = await run(tester, const GameSetup(levels: ['easy']), () async {
+        await tester.tap(find.byKey(const ValueKey('preset-mixed')));
+        await tester.pump();
+        expect(tester.widget<Text>(find.byKey(const ValueKey('rival-count'))).data, '6');
+        expect(tester.widget<Text>(find.byKey(const ValueKey('counts'))).data, contains('Very hard ×1'));
+        await tester.tap(find.byKey(const ValueKey('more')));
+        await tester.pump();
+        expect(tester.widget<ChoiceChip>(find.byKey(const ValueKey('preset-custom'))).selected, isTrue);
+        await tester.tap(find.byKey(const ValueKey('start-game')));
+        await tester.pumpAndSettle();
+      });
+      expect(result!.opponents, 7);
+    });
+
+    testWidgets('set all to a difficulty keeps playstyles only where they are allowed', (tester) async {
+      useSize(tester, wide);
+      final result = await run(tester, six, () async {
+        await tester.tap(find.byKey(const ValueKey('set-all-level')));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Easy').last);
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const ValueKey('start-game')));
+        await tester.pumpAndSettle();
+      });
+      expect(result!.levels.toSet(), {'easy'});
+      expect(result.styles.every((s) => s == null), isTrue);
+    });
+  });
+
+  group('load game screen', () {
+    Future<String?> open(WidgetTester tester) async {
+      String? key;
+      await tester.pumpWidget(app(Builder(
+        builder: (context) => Scaffold(
+          body: TextButton(
+            onPressed: () async => key = await Navigator.of(context).push<String>(MaterialPageRoute(builder: (_) => const LoadGameScreen())),
+            child: const Text('open'),
+          ),
+        ),
+      )));
+      await tester.tap(find.text('open'));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      return key;
+    }
+
+    testWidgets('with no saves it says so', (tester) async {
+      useSize(tester, wide);
+      await open(tester);
+      expect(find.byKey(const ValueKey('no-saves')), findsOneWidget);
+      expect(find.text('No saved games yet'), findsOneWidget);
+    });
+
+    for (final size in [wide, phone]) {
+      testWidgets('lists the saves with round, players and level, and loads the selected one (${size.width.toInt()} wide)', (tester) async {
+        useSize(tester, size);
+        await tester.runAsync(() async {
+          await SaveGameService.saveGame(game, name: 'Island war');
+          await Future<void>.delayed(const Duration(milliseconds: 3));
+          await SaveGameService.autoSave(game);
+        });
+        String? loaded;
+        await tester.pumpWidget(app(Builder(
+          builder: (context) => Scaffold(
+            body: TextButton(
+              onPressed: () async => loaded = await Navigator.of(context).push<String>(MaterialPageRoute(builder: (_) => const LoadGameScreen())),
+              child: const Text('open'),
+            ),
+          ),
+        )));
+        await tester.tap(find.text('open'));
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        expect(find.textContaining('Very hard'), findsWidgets);
+        expect(find.textContaining('players'), findsWidgets);
+        await tester.tap(find.byKey(const ValueKey('load-this')));
+        await tester.pumpAndSettle();
+        expect(loaded, isNotNull);
+        expect((await SaveGameService.getSaveList()).any((s) => s['key'] == loaded), isTrue);
+      });
+    }
+
+    testWidgets('deleting asks first, Cancel keeps the save, Delete removes it', (tester) async {
+      useSize(tester, wide);
+      await tester.runAsync(() => SaveGameService.saveGame(game, name: 'Island war'));
+      await open(tester);
+      await tester.tap(find.byKey(const ValueKey('delete-this')));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('This cannot be undone'), findsOneWidget);
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+      expect(find.text('Island war', findRichText: true), findsWidgets);
+      await tester.tap(find.byKey(const ValueKey('delete-this')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('confirm-delete')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('no-saves')), findsOneWidget);
+    });
+
+    testWidgets('the tabs separate autosaves from the player\'s own saves', (tester) async {
+      useSize(tester, wide);
+      await tester.runAsync(() async {
+        await SaveGameService.saveGame(game, name: 'Island war');
+        await Future<void>.delayed(const Duration(milliseconds: 3));
+        await SaveGameService.autoSave(game);
+      });
+      await open(tester);
+      await tester.tap(find.byKey(const ValueKey('tab-mine')));
+      await tester.pumpAndSettle();
+      bool isAutosaveRow(Widget w) => w is Text && (w.data ?? '').startsWith('Autosave ');
+      expect(find.byWidgetPredicate(isAutosaveRow), findsNothing);
+      expect(find.textContaining('Island war'), findsWidgets);
+      await tester.tap(find.byKey(const ValueKey('tab-autosaves')));
+      await tester.pumpAndSettle();
+      expect(find.byWidgetPredicate(isAutosaveRow), findsWidgets);
+    });
+  });
+}

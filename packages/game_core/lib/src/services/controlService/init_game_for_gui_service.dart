@@ -57,7 +57,10 @@ class InitGameForGuiService {
         // Each opponent plays on its own level.
         final level = AiDifficulty.byName(setup.levels[i - 1]);
         if (level != null && level.available) {
-          _ref.read(gameStateProvider.notifier).setAiPlayerProfile("ai_player_$i", level.profile);
+          // A fixed play style (a doctrine) only for the levels that play doctrines.
+          final style = level.allowsPlaystyle ? setup.styleOf(i - 1) : null;
+          final profile = style == null ? level.profile : level.profile.copyWith(fixedDoctrine: style);
+          _ref.read(gameStateProvider.notifier).setAiPlayerProfile("ai_player_$i", profile);
         }
       }
       

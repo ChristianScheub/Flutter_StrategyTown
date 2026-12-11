@@ -120,4 +120,51 @@ void main() {
       expect(setup.withOpponents(3).levels, ['easy', 'veryEasy', 'veryEasy']);
     });
   });
+  playstyleTests();
+}
+
+void playstyleTests() {
+  group('playstyles of the opponents', () {
+    test('a setup without styles lets every opponent choose, and old saved setups still load', () {
+      const setup = GameSetup(levels: ['hardRules', 'easy']);
+      expect(setup.styleOf(0), isNull);
+      expect(setup.styleOf(1), isNull);
+      final old = GameSetup.fromJson({'levels': ['medium', 'easy'], 'mapSize': 'small', 'distance': 'near'});
+      expect(old.styles, isEmpty);
+      expect(old.styleOf(0), isNull);
+      expect(old.opponents, 2);
+    });
+
+    test('the styles go through JSON, keep their place and follow the number of opponents', () {
+      final setup = const GameSetup(levels: ['medium', 'hardRules', 'easy']).copyWith(styles: ['rusher', null, 'turtle']);
+      final again = GameSetup.fromJson(setup.toJson());
+      expect(again, setup);
+      expect(again.styleOf(0), 'rusher');
+      expect(again.styleOf(1), isNull);
+      expect(again.styleOf(2), 'turtle');
+      final more = setup.withOpponents(5);
+      expect(more.opponents, 5);
+      expect(more.styleOf(0), 'rusher');
+      expect(more.styleOf(3), isNull, reason: 'new opponents choose themselves');
+      final fewer = setup.withOpponents(2);
+      expect(fewer.styles, ['rusher', null]);
+    });
+
+    test('a fixed style reaches the computer player, but only on levels that play doctrines', () {
+      final c = ProviderContainer();
+      addTearDown(c.dispose);
+      const setup = GameSetup(
+        levels: ['hardRules', 'easy', 'mediumEnhanced', 'hard', 'medium'],
+        styles: ['rusher', 'rusher', 'turtle', 'raider', null],
+      );
+      expect(c.read(initGameForGuiServiceProvider).initSinglePlayerGame(setup: setup), isTrue);
+      final notifier = c.read(gameStateProvider.notifier);
+      String? style(int i) => notifier.aiProfileOf('ai_player_$i').fixedDoctrine;
+      expect(style(1), 'rusher', reason: 'Hard');
+      expect(style(2), isNull, reason: 'Easy has no playstyles');
+      expect(style(3), 'turtle', reason: 'Very hard');
+      expect(style(4), isNull, reason: 'the Adaptive AI adapts by itself');
+      expect(style(5), isNull, reason: 'Medium without a style chooses itself');
+    });
+  });
 }

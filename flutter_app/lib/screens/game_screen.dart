@@ -79,7 +79,11 @@ Widget? unitPanelExtras(Widget? travel, Widget? walls) {
 }
 
 class GameScreen extends ConsumerStatefulWidget {
-  const GameScreen({super.key});
+  /// The setup of a game that was just started from the start screen: the map opens at
+  /// the zoom it asked for, on the player's own units.
+  final GameSetup? startSetup;
+
+  const GameScreen({super.key, this.startSetup});
 
   @override
   ConsumerState<GameScreen> createState() => _GameScreenState();
@@ -112,6 +116,9 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     },
   );
   Timer? _autoSaveTimer;
+
+  /// Kept for [dispose], where `ref` may no longer be used.
+  late final StateController<GameMapController?> _mapControllerHolder;
 
   /// The route of a unit about to be sent ("Send to…" and build), worked
   /// out once per destination.
@@ -202,6 +209,15 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     super.didChangeDependencies();
     SaveGameService.exploredToSave = _explored;
     RecordingSave.textToSave = () => RecordingSession.text;
+    SaveGameService.levelSummary = () {
+      final notifier = ref.read(gameStateProvider.notifier);
+      final state = ref.read(gameStateProvider);
+      final labels = {
+        for (final id in state.playerManager.playerIds)
+          if (!state.isHumanPlayer(id)) AiDifficulty.of(notifier.aiProfileOf(id)).label,
+      };
+      return labels.isEmpty ? '' : (labels.length == 1 ? labels.first : 'Mixed');
+    };
     final autoHarvest = ref.read(autoHarvestProvider);
     AutoHarvestSave.ordersToSave = () => autoHarvest.orders;
     autoHarvest.seen = _explored.contains;
@@ -213,6 +229,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
   @override
   void initState() {
     super.initState();
+    _mapControllerHolder = ref.read(gameMapControllerProvider.notifier);
     WidgetsBinding.instance.addObserver(this);
     _autoSaveTimer = Timer.periodic(const Duration(minutes: 15), (_) => _autoSaver.tick());
     _walls.addListener(_onWalls);
@@ -231,6 +248,12 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
       // Without a running game, ask how the new one should be.
       if (ref.read(gameControllerProvider).getAllPlayerIds().isEmpty) {
         _newGame(cancellable: false);
+      } else if (widget.startSetup != null) {
+        // A game just started from the start screen: open on the player's own units.
+        final state = ref.read(gameStateProvider);
+        final mine = state.units.where((u) => u.ownerID == state.currentPlayerId).firstOrNull;
+        _gameMapController.setZoom?.call(widget.startSetup!.mapSize.initialZoom);
+        if (mine != null) _gameMapController.jumpToPosition?.call(mine.position);
       }
     });
   }
@@ -283,11 +306,36 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _autoSaveTimer?.cancel();
-    // Clean up the provider
-    ref.read(gameMapControllerProvider.notifier).state = null;
+    // Clean up: the provider only after this frame (it must not change while the tree is torn down),
+    // and only if no newer game screen has taken it over.
+    final holder = _mapControllerHolder, mine = _gameMapController;
+    Future.microtask(() {
+      if (holder.mounted && identical(holder.state, mine)) holder.state = null;
+    });
+    // This screen's `ref` must not be asked any more.
+    SaveGameService.levelSummary = null;
     _ghost.dispose();
     _walls.dispose();
     super.dispose();
+  }
+
+  /// Back to the start screen. The game is saved first (an autosave) so nothing is lost, and the
+  /// player is asked before leaving a game that is running.
+  Future<void> _leaveToMenu() async {
+    final leave = await showDialog<bool>(
+      context: _dialogContext,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Back to the main menu?'),
+        content: const Text('Your game is saved first. You can continue it from the main menu.'),
+        actions: [
+          OutlinedButton(autofocus: true, onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Stay')),
+          FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('Main menu')),
+        ],
+      ),
+    );
+    if (leave != true || !mounted) return;
+    await _autoSaver.tick(force: true);
+    if (mounted) Navigator.of(context).popUntil((route) => route.isFirst);
   }
 
   @override
@@ -696,6 +744,9 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
           case 'research':
             _showResearchDialog();
             break;
+          case 'main_menu':
+            _leaveToMenu();
+            break;
           case 'recording':
             _showRecordingDialog();
             break;
@@ -788,6 +839,17 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
               ],
             ),
           ),
+          if (Navigator.of(context).canPop())
+            const PopupMenuItem(
+              value: 'main_menu',
+              child: Row(
+                children: [
+                  Icon(Icons.home_outlined),
+                  SizedBox(width: 8),
+                  Text('Main menu'),
+                ],
+              ),
+            ),
           const PopupMenuItem(
             value: 'recording',
             child: Row(
