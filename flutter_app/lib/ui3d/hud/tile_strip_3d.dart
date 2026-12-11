@@ -1,0 +1,179 @@
+import 'package:flutter/material.dart';
+import 'package:game_core/game_core.dart';
+
+import '../troops/troop.dart' show troopName;
+import 'game_hud_3d.dart' show ScrollsItself;
+import 'hud_style.dart';
+import 'model_icon.dart';
+
+/// The chips for my other things on the tile of the selection: my building
+/// there, each kind of my units there (the selected kind with "1 / 2 ›" to
+/// step to the next one). Empty when the selection is alone on its tile, or
+/// not mine. Units on board a ship are left out.
+List<TileStripItem> tileStripItems(
+  GameState state,
+  ResolvedSelection selection, {
+  required void Function(String unitId) onUnit,
+  required void Function(String buildingId) onBuilding,
+  required void Function(Position at, UnitType type) onKind,
+}) {
+  final me = state.currentPlayerId;
+  final unit = selection.selectedUnit;
+  final building = unit == null ? selection.selectedBuilding : null;
+  final at = unit?.position ?? building?.position;
+  if (at == null || (unit?.ownerID ?? building!.ownerID) != me || !state.isHumanPlayer(me)) return const [];
+  if (unit != null && state.isEmbarked(unit.id)) return const [];
+  final here = state.getBuildingAt(at);
+  final mine = here != null && here.ownerID == me ? here : null;
+  final kinds = <UnitType, List<Unit>>{};
+  for (final u in state.units) {
+    if (u.ownerID == me && u.position == at && !state.isEmbarked(u.id)) (kinds[u.type] ??= []).add(u);
+  }
+  final ownKind = unit == null ? null : kinds[unit.type];
+  final others = kinds.length - (unit == null ? 0 : 1);
+  final alone = (mine == null || building != null) && others == 0 && (ownKind == null || ownKind.length < 2);
+  if (alone || (building != null && kinds.isEmpty)) return const [];
+  final items = <TileStripItem>[];
+  if (mine != null) {
+    items.add(TileStripItem(
+      key: const ValueKey('strip-building'),
+      icon: ModelIcon.building(mine.type, size: 30),
+      label: mine.displayName,
+      selected: building != null,
+      onTap: building != null ? null : () => onBuilding(mine.id),
+    ));
+  }
+  final order = kinds.entries.toList()
+    ..sort((a, b) {
+      if (a.key == unit?.type) return -1;
+      if (b.key == unit?.type) return 1;
+      return b.value.length.compareTo(a.value.length);
+    });
+  for (final MapEntry(key: type, value: list) in order) {
+    if (type == unit?.type) {
+      final ids = [for (final u in list) u.id]..sort();
+      final i = ids.indexOf(unit!.id);
+      items.add(TileStripItem(
+        key: ValueKey('strip-${type.name}'),
+        icon: ModelIcon.unit(type, size: 30),
+        label: unit.spec.name,
+        count: ids.length > 1 ? '${i + 1} / ${ids.length}' : null,
+        selected: true,
+        onTap: ids.length > 1 ? () => onUnit(ids[(i + 1) % ids.length]) : null,
+      ));
+    } else {
+      items.add(TileStripItem(
+        key: ValueKey('strip-${type.name}'),
+        icon: ModelIcon.unit(type, size: 30),
+        label: list.length == 1 ? list.single.spec.name : '${list.length} ${troopName(type, list.length)}',
+        onTap: () => onKind(at, type),
+      ));
+    }
+  }
+  return items;
+}
+
+/// One of my things on the selected tile, as a chip over the panel.
+class TileStripItem {
+  final Key key;
+  final Widget icon;
+  final String label;
+
+  /// "1 / 2" for the selected kind when there are several of it.
+  final String? count;
+  final bool selected;
+
+  /// Selects it (or, for the selected kind, steps to the next one).
+  final VoidCallback? onTap;
+
+  const TileStripItem({
+    required this.key,
+    required this.icon,
+    required this.label,
+    this.count,
+    this.selected = false,
+    this.onTap,
+  });
+}
+
+/// What else of mine stands on the selected tile (the city, the other kinds
+/// of units, the others of the selected kind), in a row over the panel: one
+/// tap selects it, no question first.
+class TileStrip3D extends StatelessWidget {
+  final List<TileStripItem> items;
+
+  const TileStrip3D({super.key, required this.items});
+
+  @override
+  Widget build(BuildContext context) => SingleChildScrollView(
+        key: const ValueKey('tileStrip'),
+        scrollDirection: Axis.horizontal,
+        child: Row(children: [
+          for (var i = 0; i < items.length; i++) ...[
+            if (i > 0) const SizedBox(width: 8),
+            _Chip(item: items[i]),
+          ],
+        ]),
+      );
+}
+
+class _Chip extends StatelessWidget {
+  final TileStripItem item;
+
+  const _Chip({required this.item});
+
+  @override
+  Widget build(BuildContext context) {
+    final sel = item.selected;
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        key: item.key,
+        onTap: item.onTap,
+        borderRadius: BorderRadius.circular(22),
+        child: Ink(
+          height: HudStyle.touch,
+          padding: EdgeInsets.only(left: 6, right: item.count != null ? 4 : 14),
+          decoration: BoxDecoration(
+            color: sel ? const Color(0xFF4A3F26) : HudStyle.panelSolid,
+            borderRadius: BorderRadius.circular(22),
+            border: Border.all(
+                color: sel ? HudStyle.gold : HudStyle.gold.withValues(alpha: 0.45), width: sel ? 2 : 1),
+            boxShadow: const [BoxShadow(color: Color(0x66000000), blurRadius: 8, offset: Offset(0, 2))],
+          ),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            SizedBox.square(dimension: 32, child: item.icon),
+            const SizedBox(width: 4),
+            Text(item.label,
+                style: const TextStyle(color: HudStyle.text, fontSize: 14, fontWeight: FontWeight.w600)),
+            if (item.count != null) ...[
+              const SizedBox(width: 8),
+              Text(item.count!,
+                  style: const TextStyle(color: HudStyle.gold, fontSize: 13, fontWeight: FontWeight.w700)),
+              const Icon(Icons.chevron_right_rounded, color: HudStyle.gold, size: 22),
+            ],
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
+/// The panel with the strip over it; only the panel scrolls.
+class PanelWithStrip extends StatelessWidget with ScrollsItself {
+  final Widget strip;
+  final Widget panel;
+
+  const PanelWithStrip({super.key, required this.strip, required this.panel});
+
+  @override
+  Widget build(BuildContext context) => Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          strip,
+          const SizedBox(height: 8),
+          Flexible(child: SingleChildScrollView(child: panel)),
+        ],
+      );
+}

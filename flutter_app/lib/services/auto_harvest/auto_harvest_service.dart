@@ -24,6 +24,17 @@ enum AutoNoticeKind {
 
   /// A travelling unit reached its destination: the order is done.
   arrived,
+
+  /// A travelling unit built the building of its order on arrival.
+  built,
+
+  /// A travelling unit is at its destination but the player cannot pay for
+  /// the building yet: it waits there.
+  waitingToBuild,
+
+  /// A travelling unit could not build the building of its order on arrival
+  /// (the tile does not allow it any more): the order is done.
+  buildFailed,
 }
 
 class AutoNotice {
@@ -92,8 +103,12 @@ class AutoHarvestService {
   /// At most this many commands more than the unit has action points.
   static const int extraSteps = 8;
 
-  /// At most this many units are planned for in one turn.
-  static const int maxUnitsPerTurn = 64;
+  /// At most this many units (that can still act) are planned for in one
+  /// turn: a brake for huge armies, not a limit one meets in play. A turn
+  /// with 500 orders takes some 50 ms once the long routes are known (about
+  /// a second on the turn they are first worked out). Beyond it the next
+  /// turn goes on with the units left out.
+  static const int maxUnitsPerTurn = 1000;
 
   /// The resources [unit] can harvest by itself on land, asked of the unit's
   /// own harvesting capability (boats and aircraft are not covered).

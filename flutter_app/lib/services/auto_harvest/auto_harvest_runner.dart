@@ -6,6 +6,8 @@ import 'package:game_core/game_core.dart';
 import 'auto_harvest_service.dart';
 import 'auto_order.dart';
 import 'auto_travel_service.dart';
+import 'march_service.dart';
+import '../../utils/unit_names.dart';
 
 /// Keeps the human player's auto-harvest orders and carries them out.
 ///
@@ -20,7 +22,12 @@ class AutoHarvestRunner extends ChangeNotifier {
     required this.dispatch,
     this.seen,
     void Function(void Function())? schedule,
+    this.maxUnitsPerTurn = AutoHarvestService.maxUnitsPerTurn,
   }) : _schedule = schedule ?? scheduleMicrotask;
+
+  /// At most this many units that can still act are planned for in one turn
+  /// (see [AutoHarvestService.maxUnitsPerTurn]).
+  final int maxUnitsPerTurn;
 
   /// The current game state.
   final GameState Function() read;
@@ -65,22 +72,24 @@ class AutoHarvestRunner extends ChangeNotifier {
         !AutoHarvestService.resourcesOf(unit).contains(resource)) {
       return false;
     }
-    _orders[unitId] = AutoOrder(resource);
+    _replace(unitId, AutoOrder(resource));
     notifyListeners();
     _runUnits(state.currentPlayerId, only: unitId);
     return true;
   }
 
   /// Sends [unitId] to [destination]: it walks there by itself over as many
-  /// turns as it takes, starting at once with the actions it still has. Any
-  /// other order of the unit is replaced. Returns why it was refused, or null.
-  TravelRefusal? setTravel(String unitId, Position destination) {
+  /// turns as it takes, starting at once with the actions it still has, and
+  /// builds [build] there on arrival if one is given. Any other order of the
+  /// unit is replaced. Returns why it was refused, or null.
+  TravelRefusal? setTravel(String unitId, Position destination, {BuildingType? build}) {
     final state = read();
     final unit = GameState.unitById(state.units, unitId);
     if (unit == null) return TravelRefusal.notYours;
     final refused = AutoTravelService.check(state, unit, destination);
     if (refused != null) return refused;
-    _orders[unitId] = AutoOrder.travel(destination);
+    _replace(unitId, AutoOrder.travel(destination, build: build));
+    _waiting.remove(unitId);
     _stuck.remove(unitId);
     _routes.forget(unitId);
     notifyListeners();
@@ -88,16 +97,187 @@ class AutoHarvestRunner extends ChangeNotifier {
     return null;
   }
 
-  /// Turns in a row a travelling unit got no closer to its destination.
+  /// Sends [unitIds] together to [destination]: they march there over as
+  /// many turns as it takes at the pace of the slowest, starting at once with
+  /// the actions they still have. A land march onto an enemy building ends on
+  /// the free tile next to it. Units that cannot march (aircraft, units on
+  /// board, units already there) are left out; their other orders are
+  /// replaced. See [MarchStart] for what happened.
+  MarchStart setMarch(List<String> unitIds, Position destination) {
+    final state = read();
+    final units = [
+      for (final id in unitIds)
+        if (GameState.unitById(state.units, id) case final u?) u,
+    ];
+    final lead = MarchService.pacer(units) ?? units.firstOrNull;
+    if (lead == null) return const MarchStart(null, 0, null, TravelRefusal.notYours);
+    final goal = MarchService.destinationFor(state, lead, destination, lead.position);
+    if (goal == null) return const MarchStart(null, 0, null, TravelRefusal.cannotEnter);
+    final members = <String>[];
+    TravelRefusal? refused;
+    for (final u in units) {
+      final why = AutoTravelService.check(state, u, goal);
+      if (why == null) {
+        members.add(u.id);
+      } else {
+        refused ??= why;
+      }
+    }
+    if (members.isEmpty) return MarchStart(null, 0, goal, refused ?? TravelRefusal.notSupported);
+    String group;
+    do {
+      group = 'march-${state.turn}-${_marchCount++}';
+    } while (_orders.values.any((o) => o.group == group) ||
+        _stops.containsKey(group) ||
+        _ignore.containsKey(group) ||
+        _stuck.containsKey(group));
+    for (final id in members) {
+      _replace(id, AutoOrder.travel(goal, group: group));
+      _waiting.remove(id);
+      _stuck.remove(id);
+      _routes.forget(id);
+    }
+    notifyListeners();
+    _runUnits(state.currentPlayerId, onlyGroup: group);
+    return MarchStart(group, members.length, goal, null);
+  }
+
+  /// The marching units, by march.
+  Map<String, List<String>> get marches {
+    final out = <String, List<String>>{};
+    for (final e in _orders.entries) {
+      final g = e.value.group;
+      if (g != null) (out[g] ??= []).add(e.key);
+    }
+    for (final ids in out.values) {
+      ids.sort();
+    }
+    return out;
+  }
+
+  /// The march [unitId] belongs to, if any.
+  String? marchOf(String unitId) => _orders[unitId]?.group;
+
+  /// Why the march [group] waits for the player, if it does.
+  MarchStop? stopOf(String group) => _stops[group];
+
+  /// The marches that wait for the player, by march.
+  Map<String, MarchStop> get stops => Map.unmodifiable(_stops);
+
+  /// Where the march [group] goes (null: no such march).
+  Position? marchGoal(String group) {
+    for (final o in _orders.values) {
+      if (o.group == group) return o.destination;
+    }
+    return null;
+  }
+
+  /// The way the march [group] is expected to take, worked out for the unit
+  /// that sets its pace (null: no march or no route found).
+  TravelRoute? marchRoute(GameState state, String group) {
+    final goal = marchGoal(group);
+    if (goal == null) return null;
+    final members = [
+      for (final id in marches[group] ?? const <String>[])
+        if (GameState.unitById(state.units, id) case final u? when u.position != goal) u,
+    ];
+    final lead = MarchService.pacer(members) ??
+        (members.isEmpty ? null : members.reduce((a, b) => a.maxActions <= b.maxActions ? a : b));
+    if (lead == null) return null;
+    return AutoTravelService.plannedRoute(state, lead, goal, _routes);
+  }
+
+  /// The march [group] walks on past the enemies that stopped it ("Go on"):
+  /// at once with the actions left, and it stops again only for others.
+  void goOn(String group) {
+    final stop = _stops.remove(group);
+    if (stop == null) return;
+    (_ignore[group] ??= {}).addAll(stop.enemyIds);
+    notifyListeners();
+    _runUnits(read().currentPlayerId, onlyGroup: group);
+  }
+
+  /// Ends the march [group]: its units stay where they are.
+  void cancelMarch(String group) {
+    final ids = [
+      for (final e in _orders.entries)
+        if (e.value.group == group) e.key
+    ];
+    for (final id in ids) {
+      _orders.remove(id);
+      _routes.forget(id);
+    }
+    _forgetMarch(group);
+    notifyListeners();
+  }
+
+  /// Ends all marches.
+  void cancelAllMarches() {
+    final groups = {
+      for (final o in _orders.values)
+        if (o.group != null) o.group!
+    };
+    _orders.removeWhere((_, o) => o.isMarch);
+    for (final g in groups) {
+      _forgetMarch(g);
+    }
+    _stops.clear();
+    notifyListeners();
+  }
+
+  /// Ends the auto-harvest orders for [resource] of all units.
+  void clearHarvest(ResourceType resource) {
+    final before = _orders.length;
+    _orders.removeWhere((_, o) => o.resource == resource);
+    if (_orders.length != before) notifyListeners();
+  }
+
+  /// Gives [unitId] the order [order]; a march the unit leaves behind empty
+  /// is forgotten.
+  void _replace(String unitId, AutoOrder order) {
+    final old = _orders[unitId]?.group;
+    _orders[unitId] = order;
+    if (old != null && old != order.group && !_orders.values.any((o) => o.group == old)) _forgetMarch(old);
+  }
+
+  void _forgetMarch(String group) {
+    _stops.remove(group);
+    _ignore.remove(group);
+    _stuck.remove(group);
+  }
+
+  /// Marches named so far (a new march never takes an old one's name).
+  int _marchCount = 0;
+
+  /// Marches that wait for the player, by march.
+  final Map<String, MarchStop> _stops = {};
+
+  /// Enemies a march walks on past ("Go on"), by march.
+  final Map<String, Set<String>> _ignore = {};
+
+  /// Turns in a row a travelling unit (or a march, by its group) got no
+  /// closer to its destination.
   final Map<String, int> _stuck = {};
 
   /// The long routes of travelling units (see [AutoTravelService]).
   final TravelRoutes _routes = TravelRoutes();
 
+  /// Where the next round of orders starts: after this unit id (null: from
+  /// the first). Set when a round was cut at [maxUnitsPerTurn].
+  String? _resumeAfter;
+
+  /// Units waiting at their destination for the resources to build: the
+  /// player is told once, not every turn.
+  final Set<String> _waiting = {};
+
   /// Switches the order of [unitId] off.
   void clearOrder(String unitId) {
     _routes.forget(unitId);
-    if (_orders.remove(unitId) != null) notifyListeners();
+    _waiting.remove(unitId);
+    final order = _orders.remove(unitId);
+    final group = order?.group;
+    if (group != null && !_orders.values.any((o) => o.group == group)) _forgetMarch(group);
+    if (order != null) notifyListeners();
   }
 
   /// Turns until a travelling unit arrives, as the chip, the message and the
@@ -119,7 +299,11 @@ class AutoHarvestRunner extends ChangeNotifier {
     _done.clear();
     _own.clear();
     _stuck.clear();
+    _stops.clear();
+    _ignore.clear();
     _routes.clear();
+    _waiting.clear();
+    _resumeAfter = null;
     if (_orders.isEmpty) return;
     _orders.clear();
     notifyListeners();
@@ -132,7 +316,11 @@ class AutoHarvestRunner extends ChangeNotifier {
     _done.clear();
     _own.clear();
     _stuck.clear();
+    _stops.clear();
+    _ignore.clear();
     _routes.clear();
+    _waiting.clear();
+    _resumeAfter = null;
     final ids = orders.keys.toList()..sort();
     for (final id in ids) {
       final unit = GameState.unitById(state.units, id);
@@ -157,19 +345,29 @@ class AutoHarvestRunner extends ChangeNotifier {
     final own = _running || _own.contains(next);
     if (_orders.isNotEmpty) {
       final notices = <AutoNotice>[];
+      // Units that left a march, told once per march: (lost, captured, by hand).
+      final left = <String, List<int>>{};
       final ids = _orders.keys.toList()..sort();
       for (final id in ids) {
         final was = GameState.unitById(before.units, id);
         final now = GameState.unitById(next.units, id);
         final name = (was ?? now)?.spec.name ?? 'Unit';
+        final group = _orders[id]?.group;
+        void leave(int why) => (left[group!] ??= [0, 0, 0])[why]++;
         if (now == null) {
           _orders.remove(id);
-          if (was != null) {
+          if (group != null) {
+            leave(0);
+          } else if (was != null) {
             notices.add(AutoNotice(id, AutoNoticeKind.removed, '$name lost: auto-harvest removed'));
           }
         } else if (was != null && now.ownerID != was.ownerID) {
           _orders.remove(id);
-          notices.add(AutoNotice(id, AutoNoticeKind.removed, '$name captured: auto-harvest removed'));
+          if (group != null) {
+            leave(1);
+          } else {
+            notices.add(AutoNotice(id, AutoNoticeKind.removed, '$name captured: auto-harvest removed'));
+          }
         } else if (!next.isHumanPlayer(now.ownerID)) {
           _orders.remove(id);
         } else if (!own &&
@@ -177,11 +375,33 @@ class AutoHarvestRunner extends ChangeNotifier {
             next.turn == before.turn &&
             (now.position != was.position || now.actionsLeft < was.actionsLeft)) {
           // Manual control wins.
-          _orders.remove(id);
-          notices.add(AutoNotice(id, AutoNoticeKind.cancelled, '$name: auto-harvest off (commanded by hand)'));
+          final build = _orders.remove(id)?.build;
+          _waiting.remove(id);
+          if (group != null) {
+            leave(2);
+          } else {
+            notices.add(AutoNotice(
+                id,
+                AutoNoticeKind.cancelled,
+                build == null
+                    ? '$name: auto-harvest off (commanded by hand)'
+                    : '$name: build order cancelled (commanded by hand)'));
+          }
         }
       }
-      if (notices.isNotEmpty) {
+      for (final e in left.entries) {
+        final rest = _orders.values.where((o) => o.group == e.key).length;
+        if (rest == 0) _forgetMarch(e.key);
+        final [lost, captured, byHand] = e.value;
+        final parts = [
+          if (lost > 0) '$lost lost',
+          if (captured > 0) '$captured captured',
+          if (byHand > 0) '$byHand commanded by hand',
+        ];
+        final what = rest == 0 ? 'march ended' : '$rest march on';
+        notices.add(AutoNotice('', AutoNoticeKind.cancelled, 'March: ${parts.join(', ')}; $what'));
+      }
+      if (notices.isNotEmpty || left.isNotEmpty) {
         notifyListeners();
         onNotices?.call(notices);
       }
@@ -204,7 +424,7 @@ class AutoHarvestRunner extends ChangeNotifier {
     _runUnits(state.currentPlayerId);
   }
 
-  void _runUnits(String playerId, {String? only}) {
+  void _runUnits(String playerId, {String? only, String? onlyGroup}) {
     if (_running) return;
     final start = read();
     // The player's turn only, and never for an AI player.
@@ -214,27 +434,71 @@ class AutoHarvestRunner extends ChangeNotifier {
     final notices = <AutoNotice>[];
     var changed = false;
     try {
-      final ids = [
+      // In the order of their ids, starting after the unit the last round
+      // stopped at: with more orders than one turn plans for, every unit
+      // gets its turn (not always the same first ones).
+      final all = <String>{
         for (final u in start.units)
-          if (u.ownerID == playerId && _orders.containsKey(u.id) && (only == null || u.id == only)) u.id,
-      ];
-      final unique = <String>{};
+          if (u.ownerID == playerId &&
+              _orders.containsKey(u.id) &&
+              (only == null || u.id == only) &&
+              (onlyGroup == null || _orders[u.id]!.group == onlyGroup))
+            u.id,
+      }.toList()
+        ..sort();
+      final whole = only == null && onlyGroup == null;
+      final after = whole ? _resumeAfter : null;
+      final from = after == null ? 0 : all.indexWhere((id) => id.compareTo(after) > 0);
+      final ids = from <= 0 ? all : [...all.sublist(from), ...all.sublist(0, from)];
+      final marched = <String>{};
       var count = 0;
+      String? last;
+      var cut = false;
       for (final id in ids) {
-        if (!unique.add(id)) continue;
-        if (count++ >= AutoHarvestService.maxUnitsPerTurn) break;
         final order = _orders[id];
         if (order == null) continue;
+        final group = order.group;
         final before = read();
+        if (group != null) {
+          // A march is planned as one: it counts once, if any of it can act.
+          if (!marched.add(group)) continue;
+          final acts = _orders.entries.any((e) =>
+              e.value.group == group && (GameState.unitById(before.units, e.key)?.canAct ?? false));
+          if (acts) {
+            if (count >= maxUnitsPerTurn) {
+              cut = true;
+              break;
+            }
+            count++;
+          }
+          last = id;
+          if (_runMarch(playerId, group, notices, fresh: whole)) changed = true;
+          continue;
+        }
+        // Only units that can still act cost a search; the others are only
+        // checked (arrived, gone).
+        if (GameState.unitById(before.units, id)?.canAct ?? false) {
+          if (count >= maxUnitsPerTurn) {
+            cut = true;
+            break;
+          }
+          count++;
+        }
+        last = id;
         final plan = order.isTravel
             ? AutoTravelService.planUnit(before, playerId, id, order, routes: _routes)
             : AutoHarvestService.planUnit(before, playerId, id, order, seen: seen);
-        notices.addAll(plan.notices);
+        for (final n in plan.notices) {
+          // Waiting for resources is told once.
+          if (n.kind == AutoNoticeKind.waitingToBuild && !_waiting.add(n.unitId)) continue;
+          notices.add(n);
+        }
         if (plan.dropped.isNotEmpty) {
           _orders.removeWhere((k, _) => plan.dropped.contains(k));
           for (final k in plan.dropped) {
             _stuck.remove(k);
             _routes.forget(k);
+            _waiting.remove(k);
           }
           changed = true;
         }
@@ -259,10 +523,89 @@ class AutoHarvestRunner extends ChangeNotifier {
           }
         }
       }
+      if (whole) _resumeAfter = cut ? last : null;
     } finally {
       _running = false;
     }
     if (changed) notifyListeners();
     if (notices.isNotEmpty) onNotices?.call(notices);
   }
+
+  /// Carries out the march [group] for this turn. [fresh]: a new turn (a
+  /// stop of the last turn is looked at again; a march that gets no closer
+  /// for [AutoTravelService.maxStuckTurns] turns is given up). True when
+  /// orders changed.
+  bool _runMarch(String playerId, String group, List<AutoNotice> notices, {required bool fresh}) {
+    if (fresh) _stops.remove(group);
+    if (_stops.containsKey(group)) return false; // waits for the player
+    final ids = [
+      for (final e in _orders.entries)
+        if (e.value.group == group) e.key
+    ]..sort();
+    if (ids.isEmpty) return false;
+    final goal = _orders[ids.first]!.destination!;
+    final plan = MarchService.plan(read(), playerId, ids, goal, ignore: _ignore[group] ?? const {}, routes: _routes);
+    var changed = false;
+    for (final id in plan.gone) {
+      changed |= _orders.remove(id) != null;
+    }
+    final stop = plan.stop;
+    if (stop != null) {
+      _stops[group] = stop;
+      notices.add(AutoNotice(ids.first, AutoNoticeKind.enemyNear, stop.text));
+      changed = true;
+    }
+    for (final step in plan.steps) {
+      final result = dispatch(step.command);
+      // The game said no: the others still go.
+      if (result.ok) _own.add(result.state);
+    }
+    final now = read();
+    for (final id in ids) {
+      if (GameState.unitById(now.units, id)?.position == goal) {
+        _orders.remove(id);
+        _routes.forget(id);
+        changed = true;
+      }
+    }
+    final notice = plan.notice;
+    if (notice != null && (notice.kind != AutoNoticeKind.blocked || fresh)) notices.add(notice);
+    if (stop == null && fresh) {
+      if (plan.blocked) {
+        final turns = (_stuck[group] ?? 0) + 1;
+        _stuck[group] = turns;
+        if (turns >= AutoTravelService.maxStuckTurns) {
+          final name = armyName([
+            for (final id in ids)
+              if (GameState.unitById(now.units, id) case final u?) u,
+          ]);
+          _orders.removeWhere((_, o) => o.group == group);
+          notices.add(AutoNotice(ids.first, AutoNoticeKind.removed, '$name cannot get any closer: march given up'));
+          changed = true;
+        }
+      } else {
+        _stuck.remove(group);
+      }
+    }
+    if (!_orders.values.any((o) => o.group == group)) _forgetMarch(group);
+    return changed;
+  }
+}
+
+/// What [AutoHarvestRunner.setMarch] did.
+class MarchStart {
+  /// The new march (null: none was started).
+  final String? group;
+
+  /// How many units march.
+  final int units;
+
+  /// Where they go: the tile tapped, or the free tile next to an enemy
+  /// building tapped (null: no tile).
+  final Position? destination;
+
+  /// Why no unit (or not every unit) could march, if so.
+  final TravelRefusal? refused;
+
+  const MarchStart(this.group, this.units, this.destination, this.refused);
 }

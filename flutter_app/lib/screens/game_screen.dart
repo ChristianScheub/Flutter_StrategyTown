@@ -37,12 +37,25 @@ import '../services/recording/recording_session.dart';
 import '../services/auto_harvest/auto_harvest_messages.dart';
 import '../services/auto_harvest/auto_harvest_provider.dart';
 import '../services/auto_harvest/auto_harvest_save.dart';
+import '../services/auto_harvest/auto_travel_service.dart';
+import '../services/auto_harvest/send_build.dart';
+import '../ui3d/hud/send_build_sheet.dart';
+import '../ui3d/hud/tile_strip_3d.dart';
 import '../widgets/auto_harvest_toggle.dart';
 import '../widgets/travel_button.dart';
 import '../widgets/demolish_confirm.dart';
 import '../widgets/ai_level_label.dart';
 import '../services/settings_service.dart';
+import '../services/auto_harvest/auto_harvest_runner.dart';
+import '../services/auto_harvest/march_service.dart';
+import '../ui3d/army/army_overview.dart';
+import '../ui3d/army/army_reminders.dart';
+import '../ui3d/army/army_sheet.dart';
+import '../ui3d/army/march_cards.dart';
+import '../utils/unit_names.dart';
 import 'package:game_core/game_core.dart';
+
+part 'game_screen_army.dart';
 
 /// The extras of a selected unit in the 3D panel: "Send to…" and
 /// auto-harvest, and the wall plan of an architect. Both are shown; while no
@@ -99,6 +112,10 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
   );
   Timer? _autoSaveTimer;
 
+  /// The route of a unit about to be sent ("Send to…" and build), worked
+  /// out once per destination.
+  final TravelRoutes _draftRoutes = TravelRoutes();
+
   /// 3D: the selected troop, as long as its leading unit stays selected.
   _TroopFocus? _troop;
 
@@ -110,6 +127,33 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
   /// 3D: a troop move that asks first (not all can get there, or my other
   /// units stand there).
   _PendingMove? _troopMove;
+
+  /// 3D: the march being prepared (who goes where), before it is given.
+  _MarchDraft? _march;
+
+  /// 3D: units waiting for the player to tap where they march ("Send to…"
+  /// of the army overview, "New target" of a march).
+  List<String>? _marchPick;
+
+  /// 3D: the march whose panel is set aside while the player plans an attack.
+  String? _marchAside;
+
+  /// 3D: which of the things that need the player is looked at (-1: none).
+  int _needIndex = -1;
+
+  /// Which need [_needIndex] showed (it stays found when others go away).
+  String? _needKey;
+
+  /// The current player's units when their round began (units not in it are
+  /// new), and that round.
+  Set<String>? _roundStart;
+  (int, String)? _roundKey;
+
+  /// The army overview, worked out once per state, orders and switches.
+  ArmyOverview? _overview;
+  int? _overviewSig;
+
+  void _update(VoidCallback fn) => setState(fn);
 
   /// The map is drawn in 3D (options menu, remembered; off by default).
   bool _map3d = false;
@@ -520,6 +564,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     final enemyCity = gameState.buildings
         .any((b) => b.type == BuildingType.cityCenter && b.ownerID != gameState.currentPlayerId);
     final troop = _activeTroop(gameState, selection);
+    final army = gameState.isCurrentPlayerHuman ? _armyOverview(gameState) : null;
     return Theme(
       data: HudStyle.theme(Theme.of(context)),
       child: Scaffold(
@@ -532,7 +577,16 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
             map: _withMapMode(_gameMap(gameState, selection), gameState, selection),
             menu: _gameMenu(),
             showCombatOdds: troop == null,
-            actions: planSheet ?? _troopPanel(gameState, troop) ?? ActionPanel3D(
+            needs: army?.needs.length ?? 0,
+            onNeeds: _openArmyOverview,
+            onNextNeed: _nextNeed,
+            banner: _armyBanner(gameState),
+            actions: planSheet ??
+                _sendBuildSheet(gameState) ??
+                _marchCard(gameState) ??
+                _troopPanel(gameState, troop) ??
+                _unitMarchPanel(gameState, troop == null ? selection.selectedUnit : null) ??
+                _withTileStrip(gameState, selection, ActionPanel3D(
               gameState: gameState,
               selection: selection,
               details: _actionPanel(gameState, selection),
@@ -550,7 +604,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
               extra: unitPanelExtras(
                   _autoHarvestToggle(gameState, selection.selectedUnit),
                   _walls.cardFor(gameState, selection.selectedUnit, plans)),
-            ),
+            )),
             onEndTurn: () => _endTurn(gameState),
             onJumpToFirstCity: controller.jumpToFirstCity,
             onJumpToEnemyHQ: enemyCity ? controller.jumpToEnemyHeadquarters : null,
@@ -807,10 +861,17 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
         for (final e in ref.read(autoHarvestProvider).orders.entries)
           if (e.value.isTravel && gameState.units.any((u) => u.id == e.key && u.ownerID == gameState.currentPlayerId))
             e.value.destination!,
+        if (_draftRoute(gameState) case final route?) route.goal,
+        if (_marchDraftRoute(gameState) case final route?) route.goal,
       ],
-      // The planned way of the selected unit when it is travelling.
+      // The planned way of the selected unit when it is travelling, or of
+      // the unit about to be sent.
       travelRoutes: [
-        if (selection.selectedUnit case final unit? when unit.ownerID == gameState.currentPlayerId)
+        if (_draftRoute(gameState) case final route?)
+          route
+        else if (_marchDraftRoute(gameState) case final route?)
+          route
+        else if (selection.selectedUnit case final unit? when unit.ownerID == gameState.currentPlayerId)
           if (ref.read(autoHarvestProvider).travelRoute(gameState, unit) case final route?) route,
       ],
       selectedUnitId: selection.selectedUnitId,
@@ -827,6 +888,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
           .map(GameState.mineKeyPosition)
           .toList(),
       onTileTap: (position) {
+        if (_pickMarchTarget(position)) return;
         if (_sendPickedUnitTo(position)) return;
         if (_orderTroop(position)) return;
         if (_keepTroopOnMiss(position)) return;
@@ -834,12 +896,12 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
       },
       onUnitTap: (unitId) {
         final at = GameState.unitById(gameState.units, unitId)?.position;
-        if (at != null && _sendPickedUnitTo(at)) return;
+        if (at != null && (_pickMarchTarget(at) || _sendPickedUnitTo(at))) return;
         ref.read(gameControllerProvider).selectUnit(unitId);
       },
       onBuildingTap: (buildingId) {
         final at = gameState.buildings.where((b) => b.id == buildingId).firstOrNull?.position;
-        if (at != null && _sendPickedUnitTo(at)) return;
+        if (at != null && (_pickMarchTarget(at) || _sendPickedUnitTo(at))) return;
         ref.read(gameControllerProvider).selectBuilding(buildingId);
       },
       // Everything that belongs to another player is drawn as an opponent
@@ -868,6 +930,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
       _troop = null;
       _troopAttack = null;
       _troopMove = null;
+      _marchAside = null;
       return null;
     }
     return troop;
@@ -880,9 +943,18 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     final troop = Troop.of(state, at, type, state.currentPlayerId);
     final controller = ref.read(gameControllerProvider);
     final lead = troop.lead;
-    if (lead == null || troop.size == 1) {
+    if (lead == null || troop.size == 1 || !lead.isCombatUnit) {
       // One unit (or only units on board a ship): select it as before.
+      // Workers are given their orders one by one: the first that can still
+      // act is selected, the strip over the panel steps on to the others.
       final one = lead ?? state.units.where((u) => u.position == at && u.type == type).firstOrNull;
+      if (_troop != null || _march != null || _marchAside != null) {
+        setState(() {
+          _troop = null;
+          _march = null;
+          _marchAside = null;
+        });
+      }
       if (one != null) controller.selectUnit(one.id);
       return;
     }
@@ -892,8 +964,25 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
       _troop = _TroopFocus(at, type, lead.id, keep, state.turn, state.currentPlayerId);
       _troopAttack = null;
       _troopMove = null;
+      _march = null;
+      if (same == null || same.at != at || same.type != type) _marchAside = null;
     });
     controller.selectUnit(lead.id);
+  }
+
+  /// [panel] with the strip of my other things on the selected tile over
+  /// it (the city, the other kinds of units, the next one of the selected
+  /// kind), or [panel] alone when there is nothing else there.
+  Widget _withTileStrip(GameState state, ResolvedSelection selection, Widget panel) {
+    final items = tileStripItems(
+      state,
+      selection,
+      onUnit: (id) => ref.read(gameControllerProvider).selectUnit(id),
+      onBuilding: (id) => ref.read(gameControllerProvider).selectBuilding(id),
+      onKind: _selectTroop,
+    );
+    if (items.isEmpty) return panel;
+    return PanelWithStrip(strip: TileStrip3D(items: items), panel: panel);
   }
 
   /// Keeps the troop on [at] selected after an order (its lead may have
@@ -937,7 +1026,8 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
       return true;
     }
     final movers = TroopMove.movers(state, chosen, position);
-    if (movers.isEmpty) return false;
+    // Beyond this turn's reach: a march there.
+    if (movers.isEmpty) return _offerMarch(state, troop, chosen, position);
     final me = state.currentPlayerId;
     final others = Troop.allAt(state, position, me);
     final building = state.buildings.where((b) => b.position == position && b.ownerID == me).firstOrNull;
@@ -1071,6 +1161,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
         onCancel: () => setState(() => _troopMove = null),
       );
     }
+    if (_marchPanel(state, troop) case final marching?) return marching;
     return TroopPanel3D(
       key: ValueKey('troop-${focus.at}-${focus.type}'),
       troop: troop,
@@ -1105,15 +1196,99 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
   }
 
   /// While "Send to…" waits for a destination: sends the unit to [position]
-  /// and says how long it takes (or why not). False when nothing waits.
+  /// and says how long it takes (or why not). A unit that can build is not
+  /// sent yet: the player first chooses what it builds there. While that is
+  /// chosen, a tap moves the destination. False when nothing waits.
   bool _sendPickedUnitTo(Position position) {
+    final state = ref.read(gameStateProvider);
+    final draftCtl = ref.read(sendBuildDraftProvider.notifier);
+    final draft = draftCtl.state;
+    final pickCtl = ref.read(travelPickProvider.notifier);
+    final picked = pickCtl.state;
+    final unitId = draft?.unitId ?? picked;
+    final unit = unitId == null ? null : GameState.unitById(state.units, unitId);
+    if (unit != null && (draft != null || SendBuild.isBuilder(state, unit))) {
+      final refused = AutoTravelService.check(state, unit, position);
+      if (refused != null) {
+        if (draft != null && position == draft.destination) return true;
+        _say(TravelButton.refusalText(unit.spec.name, refused));
+        // A wrong first tap keeps waiting for the destination.
+        return true;
+      }
+      pickCtl.state = null;
+      final options = SendBuild.options(state, unit, position);
+      // The building chosen before (or of the trip being changed) stays
+      // chosen where it can be built.
+      final before = draft != null ? draft.build : ref.read(autoHarvestProvider).orderOf(unit.id)?.build;
+      final build = draft != null || before != null
+          ? SendBuild.keep(unit, before, options)
+          : SendBuild.preselect(unit, options);
+      draftCtl.state = SendBuildDraft(unit.id, position, build);
+      ScaffoldMessenger.maybeOf(context)?.hideCurrentSnackBar();
+      return true;
+    }
     final text = TravelButton.sendPicked(
         ref.read(autoHarvestProvider), ref.read(travelPickProvider.notifier), ref.read(gameStateProvider), position);
     if (text == null) return false;
-    ScaffoldMessenger.maybeOf(context)
-      ?..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(duration: const Duration(seconds: 3), content: Text(text)));
+    _say(text);
     return true;
+  }
+
+  void _say(String text) => ScaffoldMessenger.maybeOf(context)
+    ?..hideCurrentSnackBar()
+    ..showSnackBar(SnackBar(duration: const Duration(seconds: 3), content: Text(text)));
+
+  /// The unit about to be sent and its draft, while both are valid.
+  (SendBuildDraft, Unit)? _draft(GameState state) {
+    final draft = ref.read(sendBuildDraftProvider);
+    if (draft == null) return null;
+    final unit = GameState.unitById(state.units, draft.unitId);
+    if (unit == null || unit.ownerID != state.currentPlayerId || !state.isHumanPlayer(unit.ownerID)) return null;
+    return (draft, unit);
+  }
+
+  /// The way the unit about to be sent would walk (null: none).
+  TravelRoute? _draftRoute(GameState state) {
+    final d = _draft(state);
+    if (d == null) return null;
+    return AutoTravelService.plannedRoute(state, d.$2, d.$1.destination, _draftRoutes);
+  }
+
+  /// "Send to…" for a builder: what to build at the destination, then send.
+  Widget? _sendBuildSheet(GameState state) {
+    final draft = ref.read(sendBuildDraftProvider);
+    if (draft == null) return null;
+    final d = _draft(state);
+    if (d == null) {
+      // The unit is gone or it is no longer the player's turn.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && ref.read(sendBuildDraftProvider) == draft) {
+          ref.read(sendBuildDraftProvider.notifier).state = null;
+        }
+      });
+      return null;
+    }
+    final ctl = ref.read(sendBuildDraftProvider.notifier);
+    return SendBuildSheet(
+      key: ValueKey('sendBuild-${draft.unitId}'),
+      state: state,
+      draft: draft,
+      turns: _draftRoute(state)?.turns,
+      preview: _ghost,
+      onChoose: (build) => ctl.state = draft.choose(build),
+      onCancel: () {
+        ctl.state = null;
+        _draftRoutes.clear();
+      },
+      onSend: () {
+        ctl.state = null;
+        _draftRoutes.clear();
+        final text = TravelButton.sendTo(ref.read(autoHarvestProvider), ref.read(gameStateProvider), draft.unitId,
+            draft.destination,
+            build: draft.build);
+        if (text != null) _say(text);
+      },
+    );
   }
 
   /// What can be done with the selection (bottom).
@@ -1200,6 +1375,9 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     // The marks of units with an auto-harvest order follow the orders.
     ref.watch(autoHarvestProvider);
     ref.watch(travelPickProvider);
+    ref.watch(sendBuildDraftProvider);
+    ref.watch(armyRemindersProvider);
+    ref.watch(wallPlanProvider);
 
     ref.listen<GameState>(gameStateProvider, (previous, next) {
       if (next.isGameOver && !(previous?.isGameOver ?? false)) {
@@ -1207,6 +1385,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
       }
       if (previous != null) _announceFinishedResearch(previous, next);
       _trackExplored(previous, next);
+      _trackRound(previous, next);
       autoHarvestOnGameChanged(ref.read(autoHarvestProvider), previous, next);
       wallPlansOnGameChanged(ref.read(wallPlanProvider), previous, next);
     });
@@ -1264,8 +1443,17 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
               ),
             ),
             
-            // Bottom action panel
-            _actionPanel(gameState, selection),
+            // Bottom action panel (or what a unit about to be sent builds)
+            if (_sendBuildSheet(gameState) case final sheet?)
+              Theme(
+                data: HudStyle.theme(Theme.of(context)),
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.5),
+                  child: SingleChildScrollView(child: sheet),
+                ),
+              )
+            else
+              _actionPanel(gameState, selection),
           ],
         ),
       ),

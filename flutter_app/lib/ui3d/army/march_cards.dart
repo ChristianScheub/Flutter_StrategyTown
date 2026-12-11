@@ -1,0 +1,321 @@
+// ignore: deprecated_member_use
+import 'package:flutter/material.dart';
+import 'package:game_core/game_core.dart';
+
+import '../../utils/unit_names.dart';
+import '../hud/hud_style.dart';
+import '../hud/model_icon.dart';
+
+/// Before a march is given: where to, how long, and who goes along.
+class MarchCard extends StatelessWidget {
+  /// "33 Knights + 2 Archers".
+  final String name;
+  final UnitType type;
+  final int units;
+
+  /// Where the march ends, and whether that is next to the tile tapped (an
+  /// enemy building there).
+  final Position goal;
+  final bool staging;
+
+  /// Turns until arrival and the round it arrives in (null: no route known).
+  final int? turns;
+  final int? arrives;
+
+  /// The others on the tile that can go along (null: none), whether they do,
+  /// and the switch for it.
+  final String? others;
+  final bool together;
+  final ValueChanged<bool>? onTogether;
+
+  final VoidCallback onMarch;
+  final VoidCallback onCancel;
+
+  const MarchCard({
+    super.key,
+    required this.name,
+    required this.type,
+    required this.units,
+    required this.goal,
+    required this.staging,
+    required this.turns,
+    required this.arrives,
+    required this.onMarch,
+    required this.onCancel,
+    this.others,
+    this.together = false,
+    this.onTogether,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final t = turns;
+    return HudPanel(
+      key: const Key('marchCard'),
+      padding: const EdgeInsets.fromLTRB(12, 10, 10, 10),
+      child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(children: [
+          ModelIcon.unit(type, size: 40),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('March $name',
+                  style: const TextStyle(color: HudStyle.text, fontWeight: FontWeight.w700, fontSize: 16.5)),
+              const SizedBox(height: 2),
+              Text.rich(
+                TextSpan(children: [
+                  TextSpan(text: 'To ${tileText(goal)} · '),
+                  if (t == null)
+                    const TextSpan(text: 'no known route, heading that way')
+                  else ...[
+                    TextSpan(
+                        text: '$t ${t == 1 ? 'turn' : 'turns'}',
+                        style: const TextStyle(color: HudStyle.gold, fontWeight: FontWeight.w600)),
+                    if (arrives != null) TextSpan(text: ' · arrives in round $arrives'),
+                  ],
+                ]),
+                style: const TextStyle(color: HudStyle.muted, fontSize: 12.5),
+              ),
+            ]),
+          ),
+        ]),
+        if (staging)
+          const _Line(Icons.flag_outlined, 'An enemy building stands there: they stop on the free tile next to it.'),
+        if (others != null)
+          Container(
+            margin: const EdgeInsets.only(top: 8),
+            padding: const EdgeInsets.only(left: 10),
+            decoration: BoxDecoration(
+              color: const Color(0x14FFFFFF),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: const Color(0x26FFFFFF)),
+            ),
+            child: Row(children: [
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  const Text('Whole tile marches together',
+                      style: TextStyle(color: HudStyle.text, fontSize: 13.5, fontWeight: FontWeight.w600)),
+                  Text('+ $others · keeps the pace of the slowest',
+                      style: const TextStyle(color: HudStyle.muted, fontSize: 11.5)),
+                ]),
+              ),
+              Switch(key: const Key('marchTogether'), value: together, onChanged: onTogether),
+            ]),
+          ),
+        const _Line(Icons.front_hand_outlined,
+            'On the way they stop and ask you when an enemy comes in reach. They never attack by themselves.'),
+        const SizedBox(height: 10),
+        Row(children: [
+          Expanded(child: OutlinedButton(onPressed: onCancel, child: const Text('Cancel'))),
+          const SizedBox(width: 8),
+          Expanded(
+            child: FilledButton.icon(
+              key: const Key('marchGo'),
+              onPressed: onMarch,
+              icon: const Icon(Icons.east, size: 18),
+              label: Text('March ($units)'),
+            ),
+          ),
+        ]),
+      ]),
+    );
+  }
+}
+
+/// A selected troop that is on a march: where to and how long, or why it
+/// stopped and what to do now.
+class MarchPanel extends StatelessWidget {
+  final String name;
+  final UnitType type;
+  final Position goal;
+  final int? turnsLeft;
+
+  /// The unit kind that sets the pace and its steps a turn (null: one kind).
+  final String? pace;
+
+  /// Why the march waits (null: it walks on).
+  final String? stopped;
+
+  final VoidCallback onStop;
+  final VoidCallback onNewTarget;
+
+  /// While stopped: attack (the troop's normal panel), walk on past these
+  /// enemies, or stay here (ends the march).
+  final VoidCallback onPlanAttack;
+  final VoidCallback onGoOn;
+  final VoidCallback onClose;
+
+  const MarchPanel({
+    super.key,
+    required this.name,
+    required this.type,
+    required this.goal,
+    required this.turnsLeft,
+    required this.stopped,
+    required this.onStop,
+    required this.onNewTarget,
+    required this.onPlanAttack,
+    required this.onGoOn,
+    required this.onClose,
+    this.pace,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final why = stopped;
+    final left = turnsLeft;
+    return HudPanel(
+      key: const Key('marchPanel'),
+      padding: const EdgeInsets.fromLTRB(12, 10, 6, 10),
+      child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(children: [
+          ModelIcon.unit(type, size: 40),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(why == null ? name : 'March stopped · $name',
+                  style: const TextStyle(color: HudStyle.text, fontWeight: FontWeight.w700, fontSize: 16.5)),
+              const SizedBox(height: 2),
+              Text.rich(
+                TextSpan(children: [
+                  if (why != null)
+                    TextSpan(text: why, style: const TextStyle(color: HudStyle.bad))
+                  else ...[
+                    const TextSpan(
+                        text: 'Marching', style: TextStyle(color: HudStyle.gold, fontWeight: FontWeight.w600)),
+                    TextSpan(
+                        text: ' to ${tileText(goal)}'
+                            '${left == null ? '' : ' · $left ${left == 1 ? 'turn' : 'turns'} left'}'),
+                  ],
+                ]),
+                style: const TextStyle(color: HudStyle.muted, fontSize: 12.5),
+              ),
+            ]),
+          ),
+          IconButton(
+            tooltip: 'Close',
+            onPressed: onClose,
+            icon: const Icon(Icons.close, color: HudStyle.muted),
+          ),
+        ]),
+        if (why == null && pace != null) _Line(Icons.speed, pace!),
+        if (why != null)
+          const _Line(Icons.info_outline,
+              'Go on: they march on and ask again only for other enemies. Stay: the march ends here.'),
+        const SizedBox(height: 10),
+        Padding(
+          padding: const EdgeInsets.only(right: 4),
+          child: why == null
+              ? Row(children: [
+                  Expanded(
+                      child: OutlinedButton(
+                          key: const Key('marchStop'), onPressed: onStop, child: const Text('Stop march'))),
+                  const SizedBox(width: 8),
+                  Expanded(
+                      child: OutlinedButton(
+                          key: const Key('marchNewTarget'), onPressed: onNewTarget, child: const Text('New target'))),
+                ])
+              : Row(children: [
+                  Expanded(
+                    flex: 4,
+                    child: FilledButton(
+                      key: const Key('marchPlanAttack'),
+                      style: FilledButton.styleFrom(
+                          backgroundColor: const Color(0xFFB23A46), foregroundColor: Colors.white),
+                      onPressed: onPlanAttack,
+                      child: const Text('Plan attack'),
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  Expanded(
+                      flex: 3,
+                      child:
+                          OutlinedButton(key: const Key('marchGoOn'), onPressed: onGoOn, child: const Text('Go on'))),
+                  const SizedBox(width: 6),
+                  Expanded(
+                      flex: 3,
+                      child: OutlinedButton(key: const Key('marchStay'), onPressed: onStop, child: const Text('Stay'))),
+                ]),
+        ),
+      ]),
+    );
+  }
+}
+
+class _Line extends StatelessWidget {
+  final IconData icon;
+  final String text;
+  const _Line(this.icon, this.text);
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.only(top: 8),
+        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Icon(icon, size: 16, color: HudStyle.muted),
+          const SizedBox(width: 6),
+          Expanded(child: Text(text, style: const TextStyle(color: HudStyle.muted, fontSize: 12))),
+        ]),
+      );
+}
+
+/// The thing that needs the player, shown over the map after "Go to first":
+/// what it is, which of how many, and a button to the next one.
+class NeedStrip extends StatelessWidget {
+  final String title;
+  final String detail;
+  final bool danger;
+  final int index;
+  final int count;
+  final VoidCallback onNext;
+  final VoidCallback onClose;
+
+  const NeedStrip({
+    super.key,
+    required this.title,
+    required this.detail,
+    required this.danger,
+    required this.index,
+    required this.count,
+    required this.onNext,
+    required this.onClose,
+  });
+
+  @override
+  Widget build(BuildContext context) => Container(
+        key: const Key('needStrip'),
+        constraints: const BoxConstraints(maxWidth: 520, minHeight: HudStyle.touch),
+        padding: const EdgeInsets.only(left: 10),
+        decoration: HudStyle.box(color: HudStyle.panelSolid).copyWith(
+          border: Border.all(color: (danger ? HudStyle.bad : HudStyle.gold).withValues(alpha: 0.7)),
+        ),
+        child: Row(children: [
+          Icon(danger ? Icons.sports_martial_arts : Icons.flag_outlined,
+              size: 18, color: danger ? HudStyle.bad : HudStyle.gold),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(color: HudStyle.text, fontSize: 13.5, fontWeight: FontWeight.w600)),
+              Text(detail,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(color: HudStyle.muted, fontSize: 11.5)),
+            ]),
+          ),
+          Text('${index + 1} of $count', style: const TextStyle(color: HudStyle.muted, fontSize: 12)),
+          IconButton(
+            key: const Key('needNext'),
+            tooltip: 'Next (N)',
+            onPressed: count > 1 ? onNext : null,
+            icon: const Icon(Icons.chevron_right),
+          ),
+          IconButton(
+            tooltip: 'Close',
+            onPressed: onClose,
+            icon: const Icon(Icons.close, size: 18, color: HudStyle.muted),
+          ),
+        ]),
+      );
+}

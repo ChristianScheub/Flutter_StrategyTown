@@ -5,6 +5,7 @@ import 'package:game_core/src/agents/rule_based/map_scan.dart';
 
 import 'auto_harvest_service.dart';
 import 'auto_order.dart';
+import 'send_build.dart';
 
 /// Why a destination cannot be given to a unit.
 enum TravelRefusal {
@@ -225,10 +226,7 @@ class AutoTravelService {
     if (unit == null || unit.ownerID != playerId) return UnitPlan(steps, notices, {unitId}, state);
     if (!state.isHumanPlayer(playerId)) return UnitPlan(steps, notices, const {}, state);
     final name = unit.spec.name;
-    if (unit.position == goal) {
-      notices.add(AutoNotice(unitId, AutoNoticeKind.arrived, '$name arrived at (${goal.x}, ${goal.y})'));
-      return UnitPlan(steps, notices, {unitId}, state);
-    }
+    if (unit.position == goal) return _arrive(state, playerId, unit, order, steps, notices);
     if (!canStandOn(state, unit, goal)) {
       notices.add(AutoNotice(unitId, AutoNoticeKind.removed, '$name: (${goal.x}, ${goal.y}) cannot be reached any more'));
       return UnitPlan(steps, notices, {unitId}, state);
@@ -256,7 +254,7 @@ class AutoTravelService {
         : (Position p) => p != goal && AutoHarvestService.inEnemyReach(p, enemies);
     // Far away: head for a waypoint on the long route (the AI's own step
     // logic finds its way there; a far goal is beyond its search).
-    final local = _waypoint(state, unit, goal, routes) ?? goal;
+    final local = waypointFor(state, unit, goal, routes) ?? goal;
     final step = MapScan(state, danger: danger).stepToward(unit, local);
     if ((step == null || step == unit.position) &&
         danger != null &&
@@ -275,10 +273,53 @@ class AutoTravelService {
     }
     steps.add(AutoStep(unitId, MoveUnit(playerId, unitId, step)));
     if (step == goal) {
-      notices.add(AutoNotice(unitId, AutoNoticeKind.arrived, '$name arrived at (${goal.x}, ${goal.y})'));
-      return UnitPlan(steps, notices, {unitId}, r.state);
+      final moved = GameState.unitById(r.state.units, unitId) ?? unit;
+      return _arrive(r.state, playerId, moved, order, steps, notices);
     }
     return UnitPlan(steps, notices, const {}, r.state);
+  }
+
+  /// [unit] stands on the order's destination: the order is done, unless it
+  /// has a building to put up there. That is built at once if it can be; with
+  /// no actions left the unit builds next turn, and without the resources it
+  /// waits there until the player has them. A tile that no longer allows the
+  /// building ends the order.
+  static UnitPlan _arrive(
+      GameState state, String playerId, Unit unit, AutoOrder order, List<AutoStep> steps, List<AutoNotice> notices) {
+    final goal = order.destination!;
+    final type = order.build;
+    final name = unit.spec.name;
+    final at = '(${goal.x}, ${goal.y})';
+    if (type == null) {
+      notices.add(AutoNotice(unit.id, AutoNoticeKind.arrived, '$name arrived at $at'));
+      return UnitPlan(steps, notices, {unit.id}, state);
+    }
+    final what = SendBuild.nameOf(type);
+    if (state.getBuildingAt(goal) != null) {
+      notices.add(AutoNotice(unit.id, AutoNoticeKind.buildFailed, "$name couldn't build $what at $at: the tile is taken"));
+      return UnitPlan(steps, notices, {unit.id}, state);
+    }
+    final r = BuildRules.buildWithUnit(state, playerId, unit.id, type);
+    if (r.ok) {
+      steps.add(AutoStep(unit.id, BuildWithUnit(playerId, unit.id, type)));
+      notices.add(AutoNotice(unit.id, AutoNoticeKind.built, '$name built ${SendBuild.withArticle(what)} at $at'));
+      return UnitPlan(steps, notices, {unit.id}, r.state);
+    }
+    // Too few actions left is told as "cannot build here" by the rule: ask
+    // it again with the unit rested.
+    final rested = BuildRules.buildWithUnit(SendBuild.rested(state, unit), playerId, unit.id, type);
+    if (rested.ok) {
+      // Builds with its next actions.
+      return UnitPlan(steps, notices, const {}, state);
+    }
+    if (rested.error == ActionError.notEnoughResources) {
+      final needs = SendBuild.missingText(state, playerId, type);
+      notices.add(AutoNotice(unit.id, AutoNoticeKind.waitingToBuild, '$name is waiting at $at: needs $needs to build $what'));
+      return UnitPlan(steps, notices, const {}, state);
+    }
+    final why = SendBuild.failureText(state, goal, rested.error);
+    notices.add(AutoNotice(unit.id, AutoNoticeKind.buildFailed, "$name couldn't build $what at $at: $why"));
+    return UnitPlan(steps, notices, {unit.id}, state);
   }
 
   /// The tile to head for this turn when [goal] is far: [waypointAhead] steps
@@ -286,7 +327,7 @@ class AutoTravelService {
   /// once and kept in [routes]; again when the unit is off it (it went round
   /// something), and every [retryTurns] turns while none is found. Null: head
   /// for [goal] itself.
-  static Position? _waypoint(GameState state, Unit unit, Position goal, TravelRoutes? routes) {
+  static Position? waypointFor(GameState state, Unit unit, Position goal, TravelRoutes? routes) {
     if (unit.position.manhattanDistance(goal) <= nearRange) return null;
     final ahead = _ahead(state, unit, goal, routes);
     if (ahead == null || ahead.isEmpty) return null;
