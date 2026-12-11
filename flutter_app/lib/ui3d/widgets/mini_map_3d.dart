@@ -108,11 +108,22 @@ class _MiniMap3DState extends State<MiniMap3D> {
     if (w <= 0 || h <= 0 || w > 4096 || h > 4096) return;
     final recorder = ui.PictureRecorder();
     final canvas = Canvas(recorder);
-    final paints = {for (final t in _colors.entries) t.key: Paint()..color = t.value};
-    final fallback = Paint()..color = const Color(0xFF555555);
+    // One pixel per tile, a square point on its pixel (exactly the pixel a
+    // 1x1 rectangle there fills); the tiles of one colour in one call: a call
+    // per tile cost more than everything else of a new round on large maps.
+    final byColour = <Color, List<double>>{};
     for (final p in e.tiles) {
-      final type = widget.map.getTile(p).type;
-      canvas.drawRect(Rect.fromLTWH((p.x - e.minX).toDouble(), (p.y - e.minY).toDouble(), 1, 1), paints[type] ?? fallback);
+      final colour = _colors[widget.map.getTile(p).type] ?? const Color(0xFF555555);
+      (byColour[colour] ??= [])
+        ..add(p.x - e.minX + 0.5)
+        ..add(p.y - e.minY + 0.5);
+    }
+    final paint = Paint()
+      ..strokeWidth = 1
+      ..strokeCap = StrokeCap.square;
+    for (final entry in byColour.entries) {
+      paint.color = entry.key;
+      canvas.drawRawPoints(ui.PointMode.points, Float32List.fromList(entry.value), paint);
     }
     final pic = recorder.endRecording();
     final img = pic.toImageSync(w, h);

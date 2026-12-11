@@ -82,6 +82,21 @@ void main() {
     expect(calls, ['close']);
   });
 
+  testWidgets('with fog of war a building out of sight shows as last seen, without its health', (tester) async {
+    await phone(tester);
+    final city = Building.create(BuildingType.cityCenter, at, ownerID: 'ai_player');
+    final s = stateWith(buildings: [city]).copyWith(fogOfWar: true, fogMemory: {
+      'player': FogMemory({city.id: RememberedBuilding(city, 1)}),
+    });
+    // Nobody of the player stands near: the city is only remembered.
+    await tester.pumpWidget(panel(Perception.of(s, 'player')));
+    expect(tester.takeException(), isNull);
+    expect(find.byKey(const ValueKey('foreignCard')), findsOneWidget);
+    expect(tester.widget<Text>(find.byKey(const ValueKey('lastSeen'))).data, contains('Last seen in round 1'));
+    expect(find.text('Remembered'), findsOneWidget);
+    expect(find.byKey(const ValueKey('foreignHealth')), findsNothing);
+  });
+
   testWidgets('units of another player show strength and health; a building comes first', (tester) async {
     await phone(tester);
     final soldier = UnitFactory.createUnit(UnitType.soldierTroop, at, ownerID: 'ai_player');

@@ -7,10 +7,23 @@ import 'send_build.dart';
 
 /// The human player's auto-harvest orders and the runner that carries them
 /// out, giving its commands through the game controller like the buttons do.
-final autoHarvestProvider = ChangeNotifierProvider<AutoHarvestRunner>((ref) => AutoHarvestRunner(
-      read: () => ref.read(gameStateProvider),
-      dispatch: (command) => ref.read(gameControllerProvider).dispatch(command),
-    ));
+final autoHarvestProvider = ChangeNotifierProvider<AutoHarvestRunner>((ref) {
+  // The game as the player knows it: with fog of war the orders plan only
+  // with what the player sees (the commands change the game itself). Kept
+  // while the game is unchanged, as the runner reads it once per order.
+  GameState? real, known;
+  return AutoHarvestRunner(
+    read: () {
+      final state = ref.read(gameStateProvider);
+      if (!identical(state, real)) {
+        real = state;
+        known = Perception.of(state, state.currentPlayerId);
+      }
+      return known!;
+    },
+    dispatch: (command) => ref.read(gameControllerProvider).dispatch(command),
+  );
+});
 
 /// The unit the player is choosing a destination for ("Send to…" was
 /// pressed): the next tap on the map is its destination. Null: none.

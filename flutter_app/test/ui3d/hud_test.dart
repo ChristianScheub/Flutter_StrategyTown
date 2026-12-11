@@ -27,13 +27,13 @@ void main() {
 
   final calls = <String>[];
 
-  Widget hud(Selection selection, {Size size = const Size(1280, 800)}) => MediaQuery(
+  Widget hud(Selection selection, {Size size = const Size(1280, 800), GameState? game}) => MediaQuery(
         data: MediaQueryData(size: size),
         child: MaterialApp(
           theme: HudStyle.theme(ThemeData()),
           home: Scaffold(
             body: GameHud3D(
-              gameState: state,
+              gameState: game ?? state,
               selection: ResolvedSelection(selection, state),
               map: const ColoredBox(color: Colors.green, key: ValueKey('map')),
               menu: const Icon(Icons.menu),
@@ -103,6 +103,21 @@ void main() {
     await tester.tap(find.text('Players · score'));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('playersPill')), findsOneWidget);
+  });
+
+  testWidgets('with fog of war the others\' units are counted as far as they are seen', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(hud(Selection.none, size: const Size(390, 844), game: state.copyWith(fogOfWar: true)));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('playersPill')));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    // The computer's unit stands far away: not seen, and it is not counted.
+    expect(find.textContaining('0 units seen'), findsOneWidget);
+    expect(find.textContaining('fighters'), findsOneWidget, reason: 'only my own line counts fighters');
+    expect(find.text('Eliminated'), findsNothing);
   });
 
   testWidgets('on a phone an open panel is full width with end turn above it', (tester) async {

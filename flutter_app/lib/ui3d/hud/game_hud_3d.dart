@@ -134,6 +134,17 @@ class GameHud3D extends StatefulWidget {
 }
 
 class _GameHud3DState extends State<GameHud3D> {
+  /// What the player sees now (with fog of war), once per game state.
+  Vision? _sightOfState;
+  GameState? _sightState;
+  Vision _sight() {
+    if (!identical(_sightState, _state)) {
+      _sightOfState = Vision.of(_state, _state.currentPlayerId);
+      _sightState = _state;
+    }
+    return _sightOfState!;
+  }
+
   bool _scoresOpen = false;
 
   /// Narrower than this: the phone layout.
@@ -772,12 +783,17 @@ class _GameHud3DState extends State<GameHud3D> {
       ),
     );
     if (!_scoresOpen) return row;
-    final units = _state.units.where((u) => u.ownerID == id).length;
+    // With fog of war the others' units are counted as far as they are seen;
+    // their cities and buildings (the economy) stay known.
+    final hidden = _state.fogOfWar && !Vision.sideOf(_state, me).contains(id);
+    final seen = hidden ? _sight().sees : null;
+    final units = _state.units.where((u) => u.ownerID == id && (seen == null || seen(u.position))).length;
     final buildings = _state.buildings.where((b) => b.ownerID == id);
     final cities = buildings.where((b) => b.type == BuildingType.cityCenter).length;
     final army = _state.units.where((u) => u.ownerID == id && u.isCombatUnit).length;
-    final left = _state.roundsToTakeCity(id);
-    final eliminated = cities == 0 && units == 0;
+    // Whether someone else has no settler left is not known in the fog.
+    final left = hidden ? null : _state.roundsToTakeCity(id);
+    final eliminated = cities == 0 && !_state.units.any((u) => u.ownerID == id);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -787,7 +803,9 @@ class _GameHud3DState extends State<GameHud3D> {
           child: Text(
             eliminated
                 ? 'Eliminated'
-                : '$cities ${cities == 1 ? 'city' : 'cities'} · $units ${units == 1 ? 'unit' : 'units'} ($army fighters) · ${buildings.length} ${buildings.length == 1 ? 'building' : 'buildings'}'
+                : hidden
+                    ? '$cities ${cities == 1 ? 'city' : 'cities'} · ${buildings.length} ${buildings.length == 1 ? 'building' : 'buildings'}\n$units ${units == 1 ? 'unit' : 'units'} seen'
+                    : '$cities ${cities == 1 ? 'city' : 'cities'} · $units ${units == 1 ? 'unit' : 'units'} ($army fighters) · ${buildings.length} ${buildings.length == 1 ? 'building' : 'buildings'}'
                     '${left != null ? '\nNo city, no settler: $left rounds left' : ''}',
             style: TextStyle(color: left != null || eliminated ? HudStyle.bad : HudStyle.muted, fontSize: 11),
           ),

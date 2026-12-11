@@ -27,7 +27,8 @@ ActionResult executeCommand(GameState state, GameCommand command) {
   final applied = _apply(state, command);
   if (!applied.ok) return applied;
   // Passengers of a sunk boat are lost.
-  final result = ActionResult.ok(applied.state.cleanedCargo());
+  // With fog of war its player remembers what the actor sees now.
+  final result = ActionResult.ok(FogRules.afterCommand(state, applied.state.cleanedCargo(), command));
   GameEventLog.record(state, result.state, command);
   GameRecorder.active?.command(state, command, idsBefore);
   return result;

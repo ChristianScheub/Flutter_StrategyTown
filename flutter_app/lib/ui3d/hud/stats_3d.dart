@@ -106,6 +106,11 @@ class _Stats3DState extends ConsumerState<Stats3D> {
   Color _color(String id) => _colors.of(id, own: id == _me);
   bool _own(String id) => id == _me;
 
+  /// With fog of war, while the game runs, the others' armies are not known
+  /// (their points and economy are); after the game everything is shown.
+  bool get _armiesHidden => _state.fogOfWar && !_state.isGameOver;
+  bool _armyKnown(String id) => !_armiesHidden || Vision.sideOf(_state, _me).contains(id);
+
   String _level(String id) {
     final level = AiLevelLabel.of(ref, _state, id);
     return level == null ? 'Human player' : '${level.label} AI';
@@ -781,13 +786,23 @@ class _Stats3DState extends ConsumerState<Stats3D> {
 
   List<Widget> _military() {
     if (_ranking.isEmpty) return _empty('Nobody is in the game.');
-    final sorted = [..._ranking]..sort((a, b) => b.armyStrength.compareTo(a.armyStrength));
+    final sorted = [
+      for (final s in _ranking)
+        if (_armyKnown(s.playerId)) s,
+    ]..sort((a, b) => b.armyStrength.compareTo(a.armyStrength));
     final most = sorted.fold(0, (m, s) => s.units > m ? s.units : m);
     final mine = sorted.where((s) => _own(s.playerId)).firstOrNull;
     // Nobody has fought or has fighters yet: say so instead of rows of zeros.
     final noArmy = sorted.every((s) => s.militaryUnits == 0 && s.armyStrength == 0 && s.kills == 0 && s.losses == 0);
     return [
       _heading('Army · by strength', trailing: noArmy ? null : 'kills / losses'),
+      if (_armiesHidden)
+        const Padding(
+          key: ValueKey('armiesHidden'),
+          padding: EdgeInsets.only(bottom: 8),
+          child: Text('Fog of war: the others\' armies show when the game is over.',
+              style: TextStyle(color: HudStyle.muted, fontSize: 13)),
+        ),
       if (noArmy)
         Container(
           key: const ValueKey('noArmy'),
@@ -1019,6 +1034,8 @@ class _Stats3DState extends ConsumerState<Stats3D> {
       };
 
   List<Widget> _timeline() {
+    // With fog of war the others' armies are not known: no army timeline.
+    final shown = _metric == TimelineMetric.army && _armiesHidden ? TimelineMetric.score : _metric;
     // The recorded rounds plus where everyone stands right now, so the chart
     // has a line as soon as one round has been recorded.
     final recorded = _state.history;
@@ -1028,12 +1045,13 @@ class _Stats3DState extends ConsumerState<Stats3D> {
       scrollDirection: Axis.horizontal,
       child: Row(children: [
         for (final m in TimelineMetric.values)
+          if (m != TimelineMetric.army || !_armiesHidden)
           Padding(
             padding: const EdgeInsets.only(right: 6),
             child: _pill(
               key: ValueKey('stats-metric-${m.name}'),
               label: _metricName(m),
-              selected: m == _metric,
+              selected: m == shown,
               onTap: () => setState(() => _metric = m),
             ),
           ),
@@ -1058,9 +1076,9 @@ class _Stats3DState extends ConsumerState<Stats3D> {
     final last = history.last;
     final back = history[(history.length - 1 - 20).clamp(0, history.length - 1)];
     double share(RoundStats r, String id) {
-      final total = r.players.values.fold(0, (a, p) => a + _metricOf(p, _metric));
+      final total = r.players.values.fold(0, (a, p) => a + _metricOf(p, shown));
       final p = r.players[id];
-      return total == 0 || p == null ? 0 : _metricOf(p, _metric) / total;
+      return total == 0 || p == null ? 0 : _metricOf(p, shown) / total;
     }
 
     // The list below reads top to bottom by the share it shows.
@@ -1072,7 +1090,7 @@ class _Stats3DState extends ConsumerState<Stats3D> {
 
     return [
       switcher,
-      _heading('Share of ${_metricName(_metric).toLowerCase()}',
+      _heading('Share of ${_metricName(shown).toLowerCase()}',
           trailing: 'rounds ${history.first.round}–${last.round}'),
       SizedBox(
         height: 220,
@@ -1100,13 +1118,13 @@ class _Stats3DState extends ConsumerState<Stats3D> {
               decoration: BoxDecoration(color: _well, borderRadius: BorderRadius.circular(HudStyle.radius)),
               child: Stack(fit: StackFit.expand, children: [
                 Semantics(
-                  label: 'Share of ${_metricName(_metric).toLowerCase()} per player over the rounds',
+                  label: 'Share of ${_metricName(shown).toLowerCase()} per player over the rounds',
                   child: CustomPaint(
                     painter: _SharePainter(
                       history: history,
                       ids: ids,
                       colors: {for (final id in ids) id: _color(id)},
-                      metric: _metric,
+                      metric: shown,
                       own: _me,
                     ),
                     child: const SizedBox.expand(),

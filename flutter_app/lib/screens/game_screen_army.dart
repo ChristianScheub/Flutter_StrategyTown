@@ -50,14 +50,14 @@ extension _ArmyCommand on _GameScreenState {
         if (u.ownerID == state.currentPlayerId) u.id,
     };
     final overview = ArmyOverview.of(
-      state,
+      _known(state),
       orders: orders,
       builders: plans.keys.toSet(),
       marches: runner.marches,
       stops: stops,
       known: known,
       reminders: reminders,
-      visible: _explored.contains,
+      visible: _inSight(state) ?? _explored.contains,
     );
     _overview = overview;
     _overviewSig = sig;

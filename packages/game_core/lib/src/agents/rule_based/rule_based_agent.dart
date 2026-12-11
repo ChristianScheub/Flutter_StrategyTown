@@ -16,6 +16,7 @@ import 'diplomacy_module.dart';
 import 'doctrine.dart';
 import 'fortify_module.dart';
 import 'economy_module.dart';
+import 'explore_module.dart';
 import 'expansion_module.dart';
 import 'military_module.dart';
 import 'research_module.dart';
@@ -133,6 +134,9 @@ class RuleBasedAgent implements PlayerAgent {
     timed('economy', () => EconomyModule(session, _memory, plan).run());
     final siege = profile.advanced && AiExperiment.on('siegeTower') ? SiegeModule(session, _memory, plan) : null;
     siege?.claim();
+    // With fog of war and no enemy city known: someone goes to look (before
+    // the army, which then leaves the scout alone).
+    timed('explore', () => ExploreModule(session, _memory).run());
     timed('military', () => MilitaryModule(session, _memory, plan).run());
     if (siege != null) timed('siege', siege.run);
     timed('air.fly', air.fly);

@@ -49,11 +49,15 @@ class GameSetup extends Equatable {
   final MapSize mapSize;
   final StartDistance distance;
 
+  /// Fog of war: nobody knows where the others are until they see them.
+  final bool fogOfWar;
+
   const GameSetup({
     this.levels = const ['easy'],
     this.styles = const [],
     this.mapSize = MapSize.medium,
     this.distance = StartDistance.medium,
+    this.fogOfWar = false,
   });
 
   int get opponents => levels.length;
@@ -61,13 +65,15 @@ class GameSetup extends Equatable {
   /// The play style of opponent [i] (0-based), or null for "chooses itself".
   String? styleOf(int i) => i < styles.length ? styles[i] : null;
 
-  GameSetup copyWith({List<String>? levels, List<String?>? styles, MapSize? mapSize, StartDistance? distance}) {
+  GameSetup copyWith(
+      {List<String>? levels, List<String?>? styles, MapSize? mapSize, StartDistance? distance, bool? fogOfWar}) {
     final nextLevels = _fit(levels ?? this.levels);
     return GameSetup(
       levels: nextLevels,
       styles: [for (var i = 0; i < nextLevels.length; i++) (styles ?? this.styles).elementAtOrNull(i)],
       mapSize: mapSize ?? this.mapSize,
       distance: distance ?? this.distance,
+      fogOfWar: fogOfWar ?? this.fogOfWar,
     );
   }
 
@@ -93,6 +99,7 @@ class GameSetup extends Equatable {
         if (styles.any((s) => s != null)) 'styles': styles,
         'mapSize': mapSize.name,
         'distance': distance.name,
+        if (fogOfWar) 'fogOfWar': true,
       };
 
   factory GameSetup.fromJson(Map<String, dynamic> json) => GameSetup(
@@ -100,8 +107,9 @@ class GameSetup extends Equatable {
         styles: [...(json['styles'] as List? ?? const []).map((e) => e?.toString())],
         mapSize: MapSize.values.firstWhere((m) => m.name == json['mapSize'], orElse: () => MapSize.medium),
         distance: StartDistance.values.firstWhere((d) => d.name == json['distance'], orElse: () => StartDistance.medium),
+        fogOfWar: json['fogOfWar'] == true,
       );
 
   @override
-  List<Object?> get props => [levels, styles, mapSize, distance];
+  List<Object?> get props => [levels, styles, mapSize, distance, fogOfWar];
 }

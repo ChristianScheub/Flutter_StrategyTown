@@ -188,6 +188,11 @@ class ForeignCard3D extends StatelessWidget {
   Widget build(BuildContext context) {
     final groups = objectsAt(state, tile);
     final grouped = {for (final e in groups.entries) e.key: _grouped(e.value)};
+    // With fog of war a building out of sight is shown as it was last seen.
+    final sight = state.fogOfWar ? Vision.of(state, state.currentPlayerId) : null;
+    int? lastSeen(Object o) => o is Building && sight != null && !sight.sees(o.position)
+        ? Perception.lastSeen(state, state.currentPlayerId, o.id) ?? state.turn
+        : null;
     final card = Container(
       key: const ValueKey('foreignCard'),
       decoration: HudStyle.box(color: HudStyle.panelSolid),
@@ -200,7 +205,8 @@ class ForeignCard3D extends StatelessWidget {
             if (i > 0) const Divider(height: 16, thickness: 1, color: HudStyle.rim),
             _owner(e.key, close: i == 0),
             const SizedBox(height: 6),
-            for (final o in grouped[e.key]!.take(maxRows)) _row(o.$1, colorOf(state, e.key), group: o.$2),
+            for (final o in grouped[e.key]!.take(maxRows))
+              _row(o.$1, colorOf(state, e.key), group: o.$2, lastSeen: lastSeen(o.$1)),
             if (grouped[e.key]!.length > maxRows)
               Padding(
                 padding: const EdgeInsets.only(left: 4, top: 2),
@@ -300,7 +306,8 @@ class ForeignCard3D extends StatelessWidget {
     return out;
   }
 
-  Widget _row(Object o, Color color, {List<Unit> group = const []}) {
+  /// [lastSeen]: a building out of sight, remembered from that round.
+  Widget _row(Object o, Color color, {List<Unit> group = const [], int? lastSeen}) {
     final b = o is Building ? o : null;
     final u = o is Unit ? o : null;
     final many = group.length > 1;
@@ -338,12 +345,25 @@ class ForeignCard3D extends StatelessWidget {
                     style: TextStyle(color: HudStyle.text, fontWeight: FontWeight.w700, fontSize: big ? 16 : 15)),
               ),
               const SizedBox(width: 6),
-              if (b != null)
-                _Tag('Lv ${b.level}', HudStyle.gold)
-              else
+              if (b != null) ...[
+                _Tag('Lv ${b.level}', HudStyle.gold),
+                if (lastSeen != null) ...[const SizedBox(width: 6), const _Tag('Remembered', soft)],
+              ] else
                 _Tag(unitClass(u!), u.isCombatUnit ? HudStyle.bad : soft),
             ]),
             const SizedBox(height: 4),
+            if (lastSeen != null) ...[
+              Text(
+                  lastSeen == state.turn
+                      ? 'Last seen this round · it may have changed since'
+                      : 'Last seen in round $lastSeen · it may have changed since',
+                  key: const ValueKey('lastSeen'),
+                  maxLines: 2,
+                  style: const TextStyle(color: soft, fontSize: 12.5)),
+              const SizedBox(height: 2),
+              const Text('Troops there: unknown. Send a unit within 12 tiles to look again.',
+                  maxLines: 2, style: TextStyle(color: soft, fontSize: 12.5)),
+            ] else ...[
             Row(children: [
               SizedBox(width: big ? 110 : 96, child: _Bar(hp: hp, max: maxHp)),
               const SizedBox(width: 6),
@@ -386,6 +406,7 @@ class ForeignCard3D extends StatelessWidget {
                   maxLines: b != null && cityRole(state, b) != null ? 3 : 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(color: soft, fontSize: 12.5)),
+            ],
           ]),
         ),
       ]),

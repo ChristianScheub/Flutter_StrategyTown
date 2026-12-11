@@ -34,6 +34,7 @@ export 'units/unit_factory.dart';
 export 'units/unit_abilities.dart';
 
 export 'game/game_state.dart';
+export 'game/fog_memory.dart';
 export 'game/player.dart';
 export 'game/player_manager.dart';
 

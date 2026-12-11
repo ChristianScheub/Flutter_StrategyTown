@@ -22,7 +22,7 @@ import 'package:riverpod/riverpod.dart';
 /// driven by hand or by appending lines to a file that is piped in with
 /// `tail -f`.
 ///
-///   dart run tool/play.dart --seed 3 --levels medium[,easy,...] [--distance near]
+///   dart run tool/play.dart --seed 3 --levels medium[,easy,...] [--distance near] [--fog]
 ///
 /// You are `human_player_1` and move first in every round. Type `help` for the
 /// commands. Only what your units and buildings can see is shown.
@@ -75,6 +75,8 @@ void main(List<String> args) {
       notifier.updateState(AiHandicap.applyAtStart(c.read(gameStateProvider), id, level.profile.handicap));
     }
   }
+  // `--fog`: fog of war (the computer players then know only what they see).
+  if (args.contains('--fog')) notifier.setFogOfWar(true);
   // With --assist the economy plays like Medium, so it gets Medium's head start too.
   if (assist) {
     for (final h in seats) {

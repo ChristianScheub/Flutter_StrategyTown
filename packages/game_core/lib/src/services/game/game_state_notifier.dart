@@ -86,6 +86,12 @@ class GameStateNotifier extends StateNotifier<GameState> {
     GameRecorder.active?.levels(state);
   }
 
+  /// Switches fog of war on or off (when a game is set up; see GameState.fogOfWar).
+  void setFogOfWar(bool on) {
+    if (state.fogOfWar == on) return;
+    state = on ? state.copyWith(fogOfWar: true) : state.copyWith(fogOfWar: false, fogMemory: const {});
+  }
+
   /// Starts a fresh, empty game and forgets AI agent memory.
   void startNewGame() {
     _turnService.reset();

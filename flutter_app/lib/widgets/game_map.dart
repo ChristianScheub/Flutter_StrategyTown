@@ -38,6 +38,10 @@ class GameMap extends StatefulWidget {
   /// What the player has seen so far (for the mini map); none: no mini map.
   final ExploredArea? explored;
 
+  /// With fog of war: whether the player sees a tile now (others' things
+  /// elsewhere are drawn as remembered, faded). Null: no fog of war.
+  final bool Function(Position p)? inSight;
+
   /// Own units with an auto-harvest order (marked on the map).
   final Set<String> autoHarvestUnitIds;
 
@@ -68,6 +72,7 @@ class GameMap extends StatefulWidget {
     this.enemyUnits, // Feindliche Einheiten (optional)
     this.enemyBuildings, // Feindliche Gebäude (optional)
     this.explored,
+    this.inSight,
     this.autoHarvestUnitIds = const {},
     this.travellingUnitIds = const {},
     this.travelDestinations = const [],

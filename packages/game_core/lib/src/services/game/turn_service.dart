@@ -2,6 +2,7 @@ import 'package:game_core/src/agents/agents.dart';
 import 'package:game_core/src/commands/game_event_log.dart';
 import 'package:game_core/src/commands/game_recorder.dart';
 import 'package:game_core/src/rules/research_rules.dart';
+import 'package:game_core/src/rules/fog_of_war.dart';
 import 'package:game_core/src/models/buildings/building.dart';
 import 'package:game_core/src/models/buildings/defensive_tower.dart';
 import 'package:game_core/src/models/buildings/flak_tower.dart';
@@ -51,7 +52,8 @@ class TurnService extends BaseGameService {
     final afterTowers = next;
     next = next.nextTurn().withoutEliminatedAssets();
     GameEventLog.recordChanges(afterTowers, next, 'end of round (eliminated players are removed)');
-    return withRoundStats(next, state.turn);
+    // With fog of war every player remembers what it sees at the round's end.
+    return withRoundStats(FogRules.endOfRound(next, round: state.turn), state.turn);
   }
 
   /// [state] with the statistics of the round [round] that just ended added

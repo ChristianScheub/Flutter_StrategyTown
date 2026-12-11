@@ -178,6 +178,49 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
   /// 3D: which of the things that need the player is looked at (-1: none).
   int _needIndex = -1;
 
+  /// With fog of war: the game as the player whose turn it is knows it, and
+  /// what that player sees now (worked out once per game state).
+  GameState? _knownOf;
+  GameState? _knownState;
+  Vision? _knownVision;
+
+  GameState _known(GameState state) {
+    if (!state.fogOfWar) return state;
+    if (!identical(_knownOf, state)) {
+      _knownState = Perception.of(state, state.currentPlayerId);
+      _knownVision = Vision.of(state, state.currentPlayerId);
+      _knownOf = state;
+    }
+    return _knownState!;
+  }
+
+  /// With fog of war: whether the player sees [p] now (null without fog).
+  bool Function(Position p)? _inSight(GameState state) {
+    if (!state.fogOfWar) return null;
+    _known(state);
+    return _knownVision!.sees;
+  }
+
+  /// An enemy city the player knows of (with fog of war: one it has seen).
+  bool _knowsEnemyCity(GameState state) => _known(state)
+      .buildings
+      .any((b) => b.type == BuildingType.cityCenter && b.ownerID != state.currentPlayerId);
+
+  /// The view goes to the opponents' capital; with fog of war to a city of
+  /// theirs the player has seen (a capital first).
+  void _jumpToEnemyCity(GameState state) {
+    if (!state.fogOfWar) {
+      ref.read(gameControllerProvider).jumpToEnemyHeadquarters();
+      return;
+    }
+    final me = state.currentPlayerId;
+    final cities = [
+      for (final b in _known(state).buildings)
+        if (b.type == BuildingType.cityCenter && b.ownerID != me) b,
+    ]..sort((a, b) => (state.capitals[a.ownerID] == a.id ? 0 : 1).compareTo(state.capitals[b.ownerID] == b.id ? 0 : 1));
+    if (cities.isNotEmpty) _gameMapController.jumpToPosition?.call(cities.first.position);
+  }
+
   /// Which need [_needIndex] showed (it stays found when others go away).
   String? _needKey;
 
@@ -217,7 +260,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
           planInput: _walls.input,
           frame: _walls.frame,
           covered: _mapCover,
-          defense: DefenseView.of(gameState, gameState.currentPlayerId,
+          defense: DefenseView.of(_known(gameState), gameState.currentPlayerId,
               selected: selection.selectedBuilding,
               all: _defenseView,
               unit: selection.selectedUnit,
@@ -652,10 +695,13 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     if (base == null || !next.isCurrentPlayerHuman) return;
     _reportBase = null;
     if (next.currentPlayerId != base.currentPlayerId || next.turn != base.turn + 1) return;
-    final raw = RoundReport.between(base, next, next.currentPlayerId, visible: _explored.contains);
+    // With fog of war: only what the player saw before and sees now.
+    final me = next.currentPlayerId;
+    final seen = Perception.of(next, me);
+    final raw = RoundReport.between(Perception.of(base, me), seen, me, visible: _explored.contains);
     final report = RoundReport(raw.turn, raw.player, [
       // An empty city in reach of an enemy: the first thing to see.
-      for (final n in ArmyOverview.emptyCities(next, visible: _explored.contains))
+      for (final n in ArmyOverview.emptyCities(seen, visible: _explored.contains))
         ReportEntry(ReportSection.needsYou, Icons.location_city, HudStyle.bad, n.title, at: n.focus, needs: true),
       ...raw.entries,
     ]);
@@ -750,8 +796,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     _walls.sync(gameState, selection.selectedUnitId, plans);
     final planSheet = _walls.sheet(plans,
         onMessage: (text) => showWallPlanNotices(_dialogContext, [PlanNotice('', text)]));
-    final enemyCity = gameState.buildings
-        .any((b) => b.type == BuildingType.cityCenter && b.ownerID != gameState.currentPlayerId);
+    final enemyCity = _knowsEnemyCity(gameState);
     final troop = _activeTroop(gameState, selection);
     final army = gameState.isCurrentPlayerHuman ? _armyOverview(gameState) : null;
     return Theme(
@@ -780,8 +825,9 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
                 _unitMarchPanel(gameState, troop == null ? selection.selectedUnit : null) ??
                 _withTileStrip(gameState, selection, ActionPanel3D(
               gameState: gameState,
+              known: _known(gameState),
               selection: selection,
-              details: _actionPanel(gameState, selection, embedded: true),
+              details: _actionPanel(_known(gameState), selection, embedded: true),
               onFoundCity: () => _foundCity(selection.selectedUnit?.position),
               onHarvest: () => controller.harvestResource(),
               onBuild: (type) => controller.buildSelected(type),
@@ -816,7 +862,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
                   : 'Defence view off.');
             },
             defenseView: _defenseView,
-            onJumpToEnemyHQ: enemyCity ? controller.jumpToEnemyHeadquarters : null,
+            onJumpToEnemyHQ: enemyCity ? () => _jumpToEnemyCity(gameState) : null,
             onJumpToSettler: controller.jumpToFirstSettler,
             onResearch: _showResearchDialog,
             onDiplomacy: _showDiplomacy,
@@ -1142,8 +1188,11 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
         ref.read(gameControllerProvider).selectBuilding(buildingId);
       },
       // Everything that belongs to another player is drawn as an opponent
-      enemyUnits: gameState.units.where((u) => u.ownerID != gameState.currentPlayerId).toList(),
-      enemyBuildings: gameState.buildings.where((b) => b.ownerID != gameState.currentPlayerId).toList(),
+      // With fog of war: only what the player sees now, and the buildings it
+      // remembers (faded where it does not see now).
+      enemyUnits: _known(gameState).units.where((u) => u.ownerID != gameState.currentPlayerId).toList(),
+      enemyBuildings: _known(gameState).buildings.where((b) => b.ownerID != gameState.currentPlayerId).toList(),
+      inSight: _inSight(gameState),
     );
   }
 
@@ -1313,7 +1362,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     final others = Troop.allAt(state, position, me);
     final building = state.buildings.where((b) => b.position == position && b.ownerID == me).firstOrNull;
     // A large troop next to the enemy: a slip of the finger would cost much.
-    final exposed = movers.length >= 10 && _nextToEnemy(state, position);
+    final exposed = movers.length >= 10 && _nextToEnemy(_known(state), position);
     if (movers.length < chosen.length || others.isNotEmpty || building != null || exposed) {
       setState(() {
         _troopAttack = null;
@@ -1803,11 +1852,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
                       onJumpToFirstCity: () {
                         ref.read(gameControllerProvider).jumpToFirstCity();
                       },
-                      onJumpToEnemyHQ: gameState.buildings.any((b) => b.type == BuildingType.cityCenter && b.ownerID != gameState.currentPlayerId) 
-                        ? () {
-                          ref.read(gameControllerProvider).jumpToEnemyHeadquarters();
-                        } 
-                        : null,
+                      onJumpToEnemyHQ: _knowsEnemyCity(gameState) ? () => _jumpToEnemyCity(gameState) : null,
                     ),
                   ),
                 ],
@@ -1824,7 +1869,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
                 ),
               )
             else
-              _actionPanel(gameState, selection),
+              _actionPanel(_known(gameState), selection),
           ],
         ),
       ),

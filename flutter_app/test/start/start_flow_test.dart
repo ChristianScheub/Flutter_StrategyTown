@@ -202,6 +202,24 @@ void main() {
       expect(result!.opponents, 7);
     });
 
+    testWidgets('fog of war is off unless switched on; the summary names it', (tester) async {
+      useSize(tester, wide);
+      final result = await run(tester, const GameSetup(levels: ['easy']), () async {
+        String world() => tester.widget<Text>(find.byKey(const ValueKey('world-summary'))).textSpan!.toPlainText();
+        expect(world(), isNot(contains('fog of war')));
+        await tester.ensureVisible(find.byKey(const ValueKey('fog-On')));
+        await tester.tap(find.byKey(const ValueKey('fog-On')));
+        await tester.pump();
+        expect(world(), contains('fog of war'));
+        expect(tester.widget<Text>(find.byKey(const ValueKey('fog-help'))).data, contains('see rivals only where'));
+        await tester.tap(find.byKey(const ValueKey('start-game')));
+        await tester.pumpAndSettle();
+      });
+      expect(result!.fogOfWar, isTrue);
+      expect(GameSetup.fromJson(result.toJson()).fogOfWar, isTrue);
+      expect(const GameSetup().toJson().containsKey('fogOfWar'), isFalse);
+    });
+
     testWidgets('set all to a difficulty keeps playstyles only where they are allowed', (tester) async {
       useSize(tester, wide);
       final result = await run(tester, six, () async {

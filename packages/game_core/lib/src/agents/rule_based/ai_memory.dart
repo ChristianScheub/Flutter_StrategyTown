@@ -59,6 +59,12 @@ class AiMemory {
   /// so it does not ask every round.
   final Map<String, int> proposedAt = {};
 
+  /// With fog of war: the unit sent out to find the others, where it is
+  /// heading, and how many points it has been sent to (see ExploreModule).
+  String? scoutId;
+  Position? scoutTarget;
+  int scoutLeg = 0;
+
   /// Soldiers drafted onto a transport boat this turn; the army leaves them be.
   final Set<String> drafted = {};
 

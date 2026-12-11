@@ -12,7 +12,7 @@ import 'package:riverpod/riverpod.dart';
 ///
 ///   dart run tool/ai_duel.dart --seed 3 --players 3 --distance medium
 ///       --levels mediumNext,medium,medium [--turns 600] [--every 20] [--attacks]
-///       [--save-at 300 --save file.json] [--load file.json]
+///       [--save-at 300 --save file.json] [--load file.json] [--fog]
 ///
 /// `--save-at`/`--save` write the game at that round; `--load` starts from such
 /// a file instead of a new game (the levels are given to its players in order).
@@ -61,7 +61,9 @@ void main(List<String> args) {
       notifier.updateState(AiHandicap.applyAtStart(c.read(gameStateProvider), ids[i], level.profile.handicap));
     }
   }
-  print('seed $seed, $players players, ${distance.name}: '
+  // `--fog`: fog of war, every player knows only what it sees and has seen.
+  if (args.contains('--fog')) notifier.setFogOfWar(true);
+  print('seed $seed, $players players, ${distance.name}${args.contains('--fog') ? ', fog of war' : ''}: '
       '${ids.map((id) => '${short(id)}=${levelOf[id]}').join(' ')}');
 
   final lostToUnits = {for (final id in ids) id: 0};

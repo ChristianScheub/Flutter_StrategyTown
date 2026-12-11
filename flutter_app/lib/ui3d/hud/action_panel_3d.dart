@@ -69,6 +69,10 @@ class PanelAction {
 /// building on water, details) is one tap away under "Details".
 class ActionPanel3D extends StatefulWidget {
   final GameState gameState;
+
+  /// The game as the player knows it (with fog of war: others out of sight
+  /// left out or as last seen); others' things are shown from it.
+  final GameState? known;
   final ResolvedSelection selection;
 
   /// The classic action panel, shown under "Details" and for selections this
@@ -118,6 +122,7 @@ class ActionPanel3D extends StatefulWidget {
   const ActionPanel3D({
     super.key,
     required this.gameState,
+    this.known,
     required this.selection,
     required this.details,
     required this.onFoundCity,
@@ -556,12 +561,13 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
       final me = widget.gameState.currentPlayerId;
       // Someone else's buildings or units (the map shows them everywhere):
       // whose they are and what.
+      final known = widget.known ?? widget.gameState;
       if (p != null &&
           _sel.buildingToBuild == null &&
-          (widget.gameState.buildings.any((b) => b.position == p && b.ownerID != me) ||
-              widget.gameState.units.any((u) => u.position == p && u.ownerID != me))) {
+          (known.buildings.any((b) => b.position == p && b.ownerID != me) ||
+              known.units.any((u) => u.position == p && u.ownerID != me))) {
         return ForeignCard3D(
-          state: widget.gameState,
+          state: known,
           tile: p,
           onClose: widget.onClose,
           aiLevelOf: widget.aiLevelOf,
@@ -592,7 +598,7 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
           ],
           // Standing in reach of an enemy tower: what its shot does tonight.
           if (unit != null && unit.ownerID == widget.gameState.currentPlayerId)
-            if (DefenseView.threatAt(widget.gameState, unit, unit.position) case final hit when hit > 0) ...[
+            if (DefenseView.threatAt(widget.known ?? widget.gameState, unit, unit.position) case final hit when hit > 0) ...[
               const SizedBox(height: 6),
               Row(key: const ValueKey('towerThreat'), children: [
                 const Icon(Icons.castle_rounded, size: 16, color: Ui3dTheme.towerFire),
