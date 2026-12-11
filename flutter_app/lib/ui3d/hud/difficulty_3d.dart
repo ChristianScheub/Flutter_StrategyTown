@@ -77,7 +77,7 @@ class _Difficulty3DState extends State<Difficulty3D> {
                           ]),
                         ),
                         IconButton(
-                          tooltip: 'Close (Esc)',
+                          tooltip: HudStyle.withKey(context, 'Close', 'Esc'),
                           icon: const Icon(Icons.close),
                           style: IconButton.styleFrom(minimumSize: const Size(HudStyle.touch, HudStyle.touch)),
                           onPressed: () => Navigator.of(context).pop(),

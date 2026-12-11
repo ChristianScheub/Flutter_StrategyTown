@@ -78,7 +78,7 @@ void main() {
     expect(find.text('Mill'), findsOneWidget);
     expect(find.text('Lv 2'), findsOneWidget);
     expect(find.text(ForeignCard3D.buildingRole(mill)), findsOneWidget);
-    await tester.tap(find.byTooltip('Close (Esc)'));
+    await tester.tap(find.byTooltip(RegExp(r'^Close')));
     expect(calls, ['close']);
   });
 

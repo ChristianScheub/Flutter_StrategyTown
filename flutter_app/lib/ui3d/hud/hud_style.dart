@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show defaultTargetPlatform, TargetPlatform;
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
@@ -17,6 +18,20 @@ abstract final class HudStyle {
 
   /// The smallest size of anything one taps (touch friendly).
   static const double touch = 44;
+
+  /// Whether the screen is driven by fingers (phones and tablets), where
+  /// everything is made larger and keyboard shortcuts are not shown.
+  static bool isTouch(BuildContext context) {
+    final platform = defaultTargetPlatform;
+    return platform == TargetPlatform.iOS ||
+        platform == TargetPlatform.android ||
+        MediaQuery.sizeOf(context).shortestSide < 600;
+  }
+
+  /// [label] with its keyboard shortcut ("Close (Esc)"), the shortcut left
+  /// out on a touch screen, which has no keyboard.
+  static String withKey(BuildContext context, String label, String key) =>
+      isTouch(context) ? label : '$label ($key)';
 
   static BoxDecoration box({double radius = HudStyle.radius, Color color = panel}) => BoxDecoration(
         color: color,
