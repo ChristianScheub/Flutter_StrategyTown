@@ -87,6 +87,10 @@ class GameHud3D extends StatefulWidget {
   /// Shown under the top bar (e.g. the thing that needs the player).
   final Widget? banner;
 
+  /// The round report (B3): right under the players list on a wide screen,
+  /// under the resource bar on a phone (null: none).
+  final Widget? report;
+
   /// Where the panel at the bottom and the turn buttons cover the map
   /// (global pixels), written after every layout. The map uses it to keep the
   /// tiles one can tap clear of them.
@@ -117,6 +121,7 @@ class GameHud3D extends StatefulWidget {
     this.onNeeds,
     this.onNextNeed,
     this.banner,
+    this.report,
     this.cover,
   });
 
@@ -317,6 +322,16 @@ class _GameHud3DState extends State<GameHud3D> {
                 ),
               ),
             Positioned(top: 64 + MediaQuery.paddingOf(context).top, right: 10, child: _scores(compact)),
+            if (widget.report != null)
+              compact
+                  ? Positioned(top: 146 + MediaQuery.paddingOf(context).top, left: 8, child: widget.report!)
+                  : Positioned(
+                      top: 176 + MediaQuery.paddingOf(context).top,
+                      right: 10,
+                      child: ConstrainedBox(
+                        constraints: BoxConstraints(maxWidth: 420, maxHeight: size.height * 0.55),
+                        child: widget.report!,
+                      )),
             if (widget.banner != null)
               Positioned(
                 top: 124 + MediaQuery.paddingOf(context).top,

@@ -155,6 +155,11 @@ class TroopAttackCard extends StatelessWidget {
   final VoidCallback onConfirm;
   final VoidCallback onCancel;
 
+  /// Other troops that can hit the target this turn ("Also attack with"),
+  /// whether each joins, and the switch for each (C5).
+  final List<(String, bool)> helpers;
+  final ValueChanged<int>? onHelper;
+
   const TroopAttackCard({
     super.key,
     required this.attack,
@@ -163,6 +168,8 @@ class TroopAttackCard extends StatelessWidget {
     required this.defenderColor,
     required this.onConfirm,
     required this.onCancel,
+    this.helpers = const [],
+    this.onHelper,
   });
 
   @override
@@ -191,7 +198,7 @@ class TroopAttackCard extends StatelessWidget {
             const Icon(Icons.gps_fixed, size: 18, color: HudStyle.bad),
             const SizedBox(width: 8),
             Expanded(
-              child: Text('Attack with $used ${troopName(type, used)}',
+              child: Text(helpers.any((h) => h.$2) ? 'Attack with ${a.attackerName}' : 'Attack with $used ${troopName(type, used)}',
                   style: const TextStyle(color: HudStyle.text, fontWeight: FontWeight.w700, fontSize: 16)),
             ),
           ]),
@@ -206,6 +213,22 @@ class TroopAttackCard extends StatelessWidget {
                   style: const TextStyle(color: HudStyle.muted, fontSize: 12.5)),
             ),
           ]),
+          if (helpers.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            const Text('Also attack with', style: TextStyle(color: HudStyle.muted, fontSize: 12)),
+            const SizedBox(height: 4),
+            Wrap(spacing: 6, runSpacing: 6, children: [
+              for (final (i, h) in helpers.indexed)
+                FilterChip(
+                  key: ValueKey('helper-$i'),
+                  label: Text(h.$1, style: const TextStyle(fontSize: 12.5)),
+                  selected: h.$2,
+                  onSelected: onHelper == null ? null : (_) => onHelper!(i),
+                  materialTapTargetSize: MaterialTapTargetSize.padded,
+                  visualDensity: VisualDensity.standard,
+                ),
+            ]),
+          ],
           const SizedBox(height: 8),
           if (a.unitsBefore > 0) ...[
             _row('Destroyed', a.killed == 0 ? 'none' : list(a.losses),
