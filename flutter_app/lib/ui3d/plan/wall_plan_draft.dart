@@ -48,7 +48,6 @@ class WallPlanDraft extends ChangeNotifier {
     final unit = GameState.unitById(state.units, unitId);
     final at = unit?.position ?? const Position(x: 0, y: 0);
     center = nearestCity(state, unit?.ownerID ?? state.currentPlayerId, at);
-    if (center == null) mode = PlanMode.line;
   }
 
   final String unitId;
@@ -57,11 +56,18 @@ class WallPlanDraft extends ChangeNotifier {
   /// Whether this changes a plan that was already running.
   bool changing = false;
 
-  PlanMode mode = PlanMode.ring;
+  /// Tiles tapped one by one at first: the simplest, and it never runs
+  /// through a city by surprise. Afterwards the mode last used (in this
+  /// session).
+  PlanMode mode = lastMode;
+  static PlanMode lastMode = PlanMode.tap;
 
   /// The city the ring goes around.
   Position? center;
-  int radius = 2;
+
+  /// How far outside the city tiles the ring goes (1: right next to them;
+  /// see [WallPlanner.aroundLabels]).
+  int radius = 1;
 
   /// The corners of the drawn line, and the end the finger is on now.
   final List<Position> corners = [];
@@ -74,6 +80,14 @@ class WallPlanDraft extends ChangeNotifier {
   final Set<Position> gates = {};
 
   static const int maxRadius = 4;
+
+  /// The id of the city the ring goes around.
+  String? get cityId {
+    final c = center;
+    if (c == null) return null;
+    final b = _state.getBuildingAt(c);
+    return b is CityCenter ? b.id : null;
+  }
 
   GameState get state => _state;
 
@@ -98,8 +112,8 @@ class WallPlanDraft extends ChangeNotifier {
     final unit = GameState.unitById(_state.units, unitId);
     switch (mode) {
       case PlanMode.ring:
-        final c = center;
-        return c == null ? const [] : WallPlanner.ring(c, radius, startNear: unit?.position);
+        final id = cityId;
+        return id == null ? const [] : WallPlanner.aroundCity(_state, id, radius, startNear: unit?.position);
       case PlanMode.line:
         final points = [...corners, if (_dragEnd != null && (corners.isEmpty || corners.last != _dragEnd)) _dragEnd!];
         final line = WallPlanner.polyline(points);
@@ -143,8 +157,18 @@ class WallPlanDraft extends ChangeNotifier {
   void setMode(PlanMode m) {
     if (m == mode) return;
     mode = m;
+    lastMode = m;
     gates.clear();
     notifyListeners();
+  }
+
+  /// The walls a ring [distance] tiles out would take (still to build).
+  int wallsAt(int distance) {
+    final id = cityId;
+    if (id == null) return 0;
+    return WallPlanner.classify(_state, _player, WallPlanner.aroundCity(_state, id, distance))
+        .where((t) => t.spot == PlanSpot.wall)
+        .length;
   }
 
   void setRadius(int r) {

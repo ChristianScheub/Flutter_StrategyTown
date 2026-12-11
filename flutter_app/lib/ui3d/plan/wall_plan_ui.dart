@@ -58,7 +58,10 @@ class WallPlanUi extends ChangeNotifier {
       final key = (c, d.radius);
       if (key == _framed) return;
       _framed = key;
-      frame.value = TileRect(c.x - d.radius, c.y - d.radius, c.x + d.radius, c.y + d.radius);
+      final t = d.tiles;
+      if (t.isEmpty) return;
+      final xs = t.map((p) => p.x), ys = t.map((p) => p.y);
+      frame.value = TileRect(xs.reduce(math.min), ys.reduce(math.min), xs.reduce(math.max), ys.reduce(math.max));
     } else if (always && d.tiles.isNotEmpty) {
       final xs = d.tiles.map((p) => p.x), ys = d.tiles.map((p) => p.y);
       frame.value = TileRect(xs.reduce(math.min), ys.reduce(math.min), xs.reduce(math.max), ys.reduce(math.max));

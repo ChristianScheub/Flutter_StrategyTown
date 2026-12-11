@@ -76,18 +76,22 @@ class WallPlanSheet extends StatelessWidget with ScrollsItself {
                 children: [
                   Padding(
                     padding: const EdgeInsets.only(right: 6),
-                    child: Text(_hint(big), style: const TextStyle(fontSize: 13, color: HudStyle.muted, height: 1.3)),
+                    child: draft.mode == PlanMode.ring && _ringNote(draft) != null
+                        ? Text('${_ringNote(draft)} Tap a planned wall to leave a gate.',
+                            key: const ValueKey('ringNote'),
+                            style: const TextStyle(fontSize: 13, color: HudStyle.muted, height: 1.3))
+                        : Text(_hint(big), style: const TextStyle(fontSize: 13, color: HudStyle.muted, height: 1.3)),
                   ),
                   SizedBox(height: gap),
                   Padding(
                     padding: const EdgeInsets.only(right: 6),
                     child: Row(children: [
                       for (final (mode, icon, label) in const [
-                        (PlanMode.ring, Icons.crop_square, 'Ring around city'),
-                        (PlanMode.line, Icons.timeline, 'Draw a line'),
                         (PlanMode.tap, Icons.touch_app, 'Tap tiles'),
+                        (PlanMode.ring, Icons.fort, 'Around city'),
+                        (PlanMode.line, Icons.timeline, 'Draw a line'),
                       ]) ...[
-                        if (mode != PlanMode.ring) const SizedBox(width: 8),
+                        if (mode != PlanMode.tap) const SizedBox(width: 8),
                         Expanded(
                             child: _ModeButton(
                           key: ValueKey('mode-${mode.name}'),
@@ -104,19 +108,21 @@ class WallPlanSheet extends StatelessWidget with ScrollsItself {
                   if (draft.mode == PlanMode.ring)
                     Padding(
                       padding: const EdgeInsets.only(right: 6),
-                      child: Row(children: [
-                        const Expanded(
-                            child: Text('Distance from the city',
-                                style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: HudStyle.text))),
-                        for (var r = 1; r <= 3; r++) ...[
-                          const SizedBox(width: 6),
-                          _Pill(
-                            key: ValueKey('radius-$r'),
-                            label: '$r',
-                            selected: draft.radius == r,
-                            onTap: () => draft.setRadius(r),
-                          ),
-                        ],
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                        Row(key: const ValueKey('ringDistance'), children: [
+                          for (var r = 1; r <= WallPlanDraft.maxRadius; r++) ...[
+                            if (r > 1) const SizedBox(width: 6),
+                            Expanded(
+                              child: _Pill(
+                                key: ValueKey('radius-$r'),
+                                label: WallPlanner.aroundLabels[r - 1],
+                                sub: '${draft.wallsAt(r)} walls',
+                                selected: draft.radius == r,
+                                onTap: () => draft.setRadius(r),
+                              ),
+                            ),
+                          ],
+                        ]),
                       ]),
                     )
                   else
@@ -189,7 +195,7 @@ class WallPlanSheet extends StatelessWidget with ScrollsItself {
   String _hint(bool short) => switch (draft.mode) {
         PlanMode.ring when short => 'Tap a planned wall to leave a gate; tap again to close it.',
         PlanMode.ring => 'The architect walks the plan by himself, one wall per round. '
-            'Tap a planned wall to leave it open as a gate (again to close it), or another city to ring that one.',
+            'Tap a planned wall to leave it open as a gate (again to close it), or another city to wall that one.',
         PlanMode.line when short => 'Drag with one finger; drag again for a corner. Two fingers move the map.',
         PlanMode.line => 'Drag along the map with one finger; lift and drag again for a corner. '
             'Two fingers still move the map.',
@@ -248,12 +254,30 @@ class _ModeButton extends StatelessWidget {
   }
 }
 
+/// Where the ring stands, and a warning while the city can still grow
+/// (its city tiles then reach a close ring).
+String? _ringNote(WallPlanDraft draft) {
+  final id = draft.cityId;
+  if (id == null) return null;
+  final city = draft.state.buildings.firstWhere((b) => b.id == id);
+  final n = draft.radius;
+  final where = n == WallPlanDraft.maxRadius
+      ? 'Around the farmland too.'
+      : n == 1
+          ? 'Right outside your city tiles.'
+          : '${n - 1} ${n == 2 ? 'tile' : 'tiles'} of room outside your city tiles.';
+  if (city.level >= 5) return where;
+  final grows = city.level < 3 ? 'level 3 and 5' : 'level 5';
+  return n <= 2 ? '$where The city grows at $grows: its new city tiles reach a close ring.' : where;
+}
+
 class _Pill extends StatelessWidget {
   final String label;
+  final String? sub;
   final bool selected;
   final VoidCallback onTap;
 
-  const _Pill({super.key, required this.label, required this.selected, required this.onTap});
+  const _Pill({super.key, required this.label, this.sub, required this.selected, required this.onTap});
 
   @override
   Widget build(BuildContext context) => Semantics(
@@ -269,14 +293,20 @@ class _Pill extends StatelessWidget {
             borderRadius: BorderRadius.circular(12),
             onTap: onTap,
             child: SizedBox(
-              width: HudStyle.touch,
+              width: sub == null ? HudStyle.touch : null,
               height: HudStyle.touch,
               child: Center(
-                child: Text(label,
-                    style: TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w700,
-                        color: selected ? const Color(0xFFF2D9A6) : HudStyle.text)),
+                child: Column(mainAxisSize: MainAxisSize.min, children: [
+                  Text(label,
+                      maxLines: 1,
+                      style: TextStyle(
+                          height: 1.1,
+                          fontSize: sub == null ? 15 : 13.5,
+                          fontWeight: FontWeight.w700,
+                          color: selected ? const Color(0xFFF2D9A6) : HudStyle.text)),
+                  if (sub != null)
+                    Text(sub!, maxLines: 1, style: const TextStyle(fontSize: 11, height: 1.1, color: HudStyle.muted)),
+                ]),
               ),
             ),
           ),
