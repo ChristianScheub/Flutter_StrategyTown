@@ -1,5 +1,4 @@
-import 'package:shared_preferences/shared_preferences.dart';
-
+import '../storage/save_store.dart';
 import 'recording_codec.dart';
 
 /// Keeps the recording of a saved game next to it: packed, under its own key
@@ -14,9 +13,6 @@ class RecordingSave {
   /// Where the recording of the save [saveKey] is kept.
   static String keyFor(String saveKey) => '$keyPrefix$saveKey';
 
-  /// A packed recording larger than this is not kept (storage is limited).
-  static const int maxPacked = 3 * 1024 * 1024;
-
   /// The whole recording of the game to save with it (set by the game screen).
   static String Function()? textToSave;
 
@@ -25,21 +21,17 @@ class RecordingSave {
   /// has been loaded since.
   static List<String>? pending;
 
-  /// Saves the recording for [saveKey]; false if there was nothing to keep or it
-  /// did not fit.
-  static Future<bool> saveFor(SharedPreferences prefs, String saveKey) async {
+  /// Saves the recording for [saveKey], whole, however long it is. False if there
+  /// was one and it could not be kept.
+  static Future<bool> saveFor(SaveStore store, String saveKey) async {
     try {
       final text = textToSave?.call() ?? '';
       if (text.isEmpty) {
-        await prefs.remove(keyFor(saveKey));
-        return false;
+        await store.remove(keyFor(saveKey));
+        return true;
       }
-      final packed = RecordingCodec.encode(text);
-      if (packed.length > maxPacked) {
-        await prefs.remove(keyFor(saveKey));
-        return false;
-      }
-      return await prefs.setString(keyFor(saveKey), packed);
+      await store.write(keyFor(saveKey), RecordingCodec.encode(text));
+      return true;
     } catch (e) {
       print('Error saving the recording: $e');
       return false;
@@ -47,9 +39,9 @@ class RecordingSave {
   }
 
   /// Reads the recording of [saveKey] into [pending], split into its parts.
-  static void loadFor(SharedPreferences prefs, String saveKey) {
+  static Future<void> loadFor(SaveStore store, String saveKey) async {
     var parts = <String>[];
-    final packed = prefs.getString(keyFor(saveKey));
+    final packed = await store.read(keyFor(saveKey));
     if (packed != null) {
       try {
         parts = splitParts(RecordingCodec.decode(packed));
@@ -60,7 +52,7 @@ class RecordingSave {
     pending = parts;
   }
 
-  static Future<void> deleteFor(SharedPreferences prefs, String saveKey) => prefs.remove(keyFor(saveKey));
+  static Future<void> deleteFor(SaveStore store, String saveKey) => store.remove(keyFor(saveKey));
 
   /// The parts of a recording text: a new part begins at every start line.
   static List<String> splitParts(String text) {

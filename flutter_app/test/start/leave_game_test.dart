@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_city_frontend/screens/game_screen.dart';
 import 'package:flutter_city_frontend/screens/start/start_screen.dart';
+import 'package:flutter_city_frontend/services/recording/recording_save.dart';
+import 'package:flutter_city_frontend/services/recording/recording_session.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -33,6 +35,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('start-game')));
     await settle();
     expect(find.byType(GameScreen), findsOneWidget);
+    expect(RecordingSession.parts, 1, reason: 'a game from the start screen is recorded from the beginning');
 
     for (var round = 0; round < 2; round++) {
       await tester.tap(find.byIcon(Icons.menu));
@@ -43,10 +46,13 @@ void main() {
       await settle();
       expect(find.byType(GameScreen), findsNothing);
       expect(tester.takeException(), isNull);
+      final prefs = await tester.runAsync(SharedPreferences.getInstance);
+      expect(prefs!.getKeys().where((k) => k.startsWith(RecordingSave.keyPrefix)), isNotEmpty, reason: 'the save keeps the recording');
       await tester.tap(find.byKey(const ValueKey('continue')));
       await settle();
       expect(find.byType(GameScreen), findsOneWidget);
       expect(tester.takeException(), isNull);
+      expect(RecordingSession.parts, round + 2, reason: 'the loaded game brings its earlier parts and starts one more');
     }
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 5));

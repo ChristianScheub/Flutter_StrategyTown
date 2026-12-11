@@ -101,7 +101,7 @@ class _SaveLoad3DState extends ConsumerState<SaveLoad3D> {
     if (ok && old != null) await SaveGameService.deleteSave(old.key);
     if (!mounted) return;
     setState(() => _busy = false);
-    _tell(ok ? 'Game saved' : 'Could not save the game');
+    _tell(SaveGameService.saveMessage(ok, 'Game saved'));
     if (ok) Navigator.of(context).pop();
   }
 
