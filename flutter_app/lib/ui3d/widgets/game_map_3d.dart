@@ -30,7 +30,7 @@ import '../plan/wall_plan_draft.dart' show WallPlanView;
 import '../render/terrain_layer_painter.dart';
 import '../render/terrain_renderer.dart';
 import '../render/water_fx.dart';
-import '../hud/troop_panel_3d.dart' show troopName;
+import '../troops/troop.dart' show troopName;
 import 'flat_map_view.dart';
 import 'mini_map_3d.dart';
 
@@ -659,7 +659,9 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
             children: [
               for (final b in buildings)
                 row(context, ModelIcon.building(b.type), b.displayName, 'Building', () => widget.onBuildingTap(b.id)),
-              for (final MapEntry(key: type, value: list) in troops.entries)
+              // The largest troops first.
+              for (final MapEntry(key: type, value: list) in troops.entries.toList()
+                ..sort((a, b) => b.value.length.compareTo(a.value.length)))
                 if (onTroop == null)
                   for (final u in list)
                     row(context, ModelIcon.unit(u.type), u.spec.name, 'Unit', () => widget.onUnitTap(u.id))

@@ -7,13 +7,6 @@ import 'combat_3d.dart' show CombatPreview;
 import 'hud_style.dart';
 import 'model_icon.dart';
 
-/// The name of [type], for [count] of them ("1 Knight", "33 Knights").
-String troopName(UnitType type, int count) {
-  final name = UnitSpecs.of(type).name;
-  if (count == 1) return name;
-  return name.endsWith('s') || name.endsWith('y') ? name : '${name}s';
-}
-
 /// A selected troop (all my units of one kind on one tile): how many there
 /// are and can still act, how many the next order goes to, and what tapping
 /// the map does with them. One tap on a target or a tile gives the order to
@@ -97,7 +90,8 @@ class TroopPanel3D extends StatelessWidget {
                   value: chosen.toDouble(),
                   min: 1,
                   max: ready.toDouble(),
-                  divisions: ready - 1,
+                  // Steps only for a few; many units slide freely.
+                  divisions: ready <= 12 ? ready - 1 : null,
                   label: '$chosen',
                   activeColor: HudStyle.gold,
                   onChanged: (v) => onCount(v.round() >= ready ? null : v.round()),
@@ -118,18 +112,22 @@ class TroopPanel3D extends StatelessWidget {
             const SizedBox(width: 6),
             Expanded(
               child: Text(
-                ready > 0
-                    ? 'Tap a red target to attack, a green tile to move.'
-                    : 'All of them have acted this turn.',
+                ready == 0
+                    ? 'All of them have acted this turn.'
+                    : troop.lead?.isCombatUnit ?? false
+                        ? 'Tap a red target to attack, a green tile to move.'
+                        : 'Tap a green tile to move.',
                 style: const TextStyle(color: HudStyle.muted, fontSize: 12),
               ),
             ),
-            TextButton.icon(
-              onPressed: onSingle,
-              style: TextButton.styleFrom(minimumSize: const Size(0, HudStyle.touch)),
-              icon: const Icon(Icons.person_outline, size: 18),
-              label: const Text('One unit'),
-            ),
+            // What a single unit can do besides (build, harvest, ...).
+            if (ready > 0)
+              TextButton.icon(
+                onPressed: onSingle,
+                style: TextButton.styleFrom(minimumSize: const Size(0, HudStyle.touch)),
+                icon: const Icon(Icons.person_outline, size: 18),
+                label: const Text('Unit actions'),
+              ),
           ]),
         ],
       ),
@@ -165,8 +163,14 @@ class TroopAttackCard extends StatelessWidget {
     final used = a.attackers.length;
     final lost = a.healthBefore - a.healthAfter;
     final percent = a.healthBefore == 0 ? 0 : (lost * 100 / a.healthBefore).round();
+    int strength(int hp) => a.maxHealthBefore == 0 ? 0 : (hp * 100 / a.maxHealthBefore).round();
     final b = a.building;
-    final weak = a.unitsBefore > 0 && a.killed == 0 && percent < 10;
+    final buildingHit = b != null && (a.buildingDestroyed || a.buildingCaptured || a.buildingHealthAfter != b.currentHealth);
+    // Little effect: under a tenth of the defenders or their health.
+    final weak = used > 0 &&
+        (a.unitsBefore > 0
+            ? a.killed * 10 < a.unitsBefore && percent < 10
+            : b != null && !a.buildingDestroyed && !a.buildingCaptured && (b.currentHealth - a.buildingHealthAfter) * 10 < b.maxHealth);
     String list(Map<UnitType, int> m) =>
         m.isEmpty ? 'none' : [for (final e in m.entries) '${e.value} ${troopName(e.key, e.value)}'].join(', ');
     return HudPanel(
@@ -198,10 +202,11 @@ class TroopAttackCard extends StatelessWidget {
           if (a.unitsBefore > 0) ...[
             _row('Destroyed', a.killed == 0 ? 'none' : list(a.losses),
                 color: a.killed > 0 ? HudStyle.good : HudStyle.gold),
-            _row('Their health', '${a.healthBefore} → ${a.healthAfter}  (−$percent %)'),
+            _row('Their strength', '${strength(a.healthBefore)} % → ${strength(a.healthAfter)} %',
+                detail: 'health ${a.healthBefore} → ${a.healthAfter}'),
           ],
           // The building only when it is hit (units on its tile are hit first).
-          if (b != null && (a.buildingDestroyed || a.buildingCaptured || a.buildingHealthAfter != b.currentHealth))
+          if (buildingHit)
             _row(
                 CombatPreview.buildingName(b.type),
                 a.buildingDestroyed
@@ -210,7 +215,10 @@ class TroopAttackCard extends StatelessWidget {
                         ? 'captured'
                         : '${b.currentHealth} → ${a.buildingHealthAfter}',
                 color: a.buildingDestroyed || a.buildingCaptured ? HudStyle.good : null),
-          _row('Your losses', 'none (attacks get no answer)', color: HudStyle.good),
+          if (used == 0)
+            _row('Not possible', 'none of them can reach or hit this', color: HudStyle.bad)
+          else
+            _row('Your losses', 'none (attacks get no answer)', color: HudStyle.good),
           if (used < a.asked)
             _row('Not needed', '${a.asked - used} stay ready${a.unitsAfter == 0 && b == null ? ' (tile cleared)' : ''}'),
           if (weak)
@@ -222,7 +230,7 @@ class TroopAttackCard extends StatelessWidget {
                 borderRadius: BorderRadius.circular(8),
                 border: Border.all(color: HudStyle.rim),
               ),
-              child: const Text('Little effect: the target is much stronger. Bring more troops or pick a weaker target.',
+              child: const Text('Little effect for a whole troop: bring more troops or pick a weaker target.',
                   style: TextStyle(color: HudStyle.gold, fontSize: 12)),
             ),
           const SizedBox(height: 10),
@@ -253,15 +261,105 @@ class TroopAttackCard extends StatelessWidget {
     );
   }
 
-  Widget _row(String label, String value, {Color? color}) => Padding(
+  Widget _row(String label, String value, {Color? color, String? detail}) => Padding(
         padding: const EdgeInsets.symmetric(vertical: 3),
         child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          SizedBox(width: 104, child: Text(label, style: const TextStyle(color: HudStyle.muted, fontSize: 13))),
+          SizedBox(width: 112, child: Text(label, style: const TextStyle(color: HudStyle.muted, fontSize: 13))),
           Expanded(
-            child: Text(value,
-                textAlign: TextAlign.right,
-                style: TextStyle(color: color ?? HudStyle.text, fontWeight: FontWeight.w600, fontSize: 13)),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+              Text(value,
+                  textAlign: TextAlign.right,
+                  style: TextStyle(color: color ?? HudStyle.text, fontWeight: FontWeight.w600, fontSize: 13)),
+              if (detail != null)
+                Text(detail, style: const TextStyle(color: HudStyle.muted, fontSize: 11)),
+            ]),
           ),
         ]),
       );
+}
+
+/// A troop move that asks first: not all chosen units can get there this
+/// turn, or my other units stand there (tapping them may have meant to select
+/// them).
+class TroopMoveCard extends StatelessWidget {
+  final UnitType type;
+  final int movers;
+  final int chosen;
+
+  /// My troops on the destination: kind and number.
+  final List<(UnitType, int)> there;
+  final VoidCallback onMove;
+  final VoidCallback? onSelectThere;
+  final VoidCallback onCancel;
+
+  const TroopMoveCard({
+    super.key,
+    required this.type,
+    required this.movers,
+    required this.chosen,
+    required this.there,
+    required this.onMove,
+    required this.onSelectThere,
+    required this.onCancel,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final names = [for (final (t, n) in there) '$n ${troopName(t, n)}'].join(', ');
+    return HudPanel(
+      padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(children: [
+            const Icon(Icons.flag_outlined, size: 18, color: HudStyle.gold),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text('Move $movers ${troopName(type, movers)} here?',
+                  style: const TextStyle(color: HudStyle.text, fontWeight: FontWeight.w700, fontSize: 16)),
+            ),
+          ]),
+          const SizedBox(height: 6),
+          if (movers < chosen)
+            Text('Only $movers of $chosen can get there this turn; ${chosen - movers} stay.',
+                style: const TextStyle(color: HudStyle.gold, fontSize: 12.5)),
+          if (there.isNotEmpty)
+            Text('Your $names already stand there.', style: const TextStyle(color: HudStyle.muted, fontSize: 12.5)),
+          const SizedBox(height: 10),
+          Row(children: [
+            Expanded(
+              child: OutlinedButton(
+                onPressed: onCancel,
+                style: OutlinedButton.styleFrom(minimumSize: const Size(0, HudStyle.touch)),
+                child: const Text('Cancel'),
+              ),
+            ),
+            if (onSelectThere != null) ...[
+              const SizedBox(width: 8),
+              Expanded(
+                child: OutlinedButton(
+                  onPressed: onSelectThere,
+                  style: OutlinedButton.styleFrom(minimumSize: const Size(0, HudStyle.touch)),
+                  child: const Text('Select them'),
+                ),
+              ),
+            ],
+            const SizedBox(width: 8),
+            Expanded(
+              child: FilledButton(
+                onPressed: onMove,
+                style: FilledButton.styleFrom(
+                  backgroundColor: HudStyle.gold,
+                  foregroundColor: const Color(0xFF1A1408),
+                  minimumSize: const Size(0, HudStyle.touch),
+                ),
+                child: Text('Move ($movers)', style: const TextStyle(fontWeight: FontWeight.w700)),
+              ),
+            ),
+          ]),
+        ],
+      ),
+    );
+  }
 }

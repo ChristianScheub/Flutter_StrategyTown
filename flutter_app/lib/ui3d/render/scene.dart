@@ -112,6 +112,9 @@ class SceneLayout {
   /// Between the troops of one tile, and the most room they take together.
   static const double troopSpacing = 20, troopRow = 44;
 
+  /// The height of the count drawn above a troop, in base pixels at zoom 1.
+  static const double badgeHeight = 15;
+
   /// Everything of the lists that can show for [camera] (all of it if null).
   static List<SceneObject> build({
     required TerrainField field,
@@ -183,18 +186,18 @@ class SceneLayout {
       ));
     }
 
-    // Ground units of one owner and kind on a tile form a troop, drawn as at
+    // The units of one owner and kind on a tile form a troop, drawn as at
     // most [troopFigures] figures in a small formation inside the tile; the
-    // troops of a tile stand side by side. However many units there are, the
-    // tile stays readable and its neighbours stay free. The selected unit is
-    // always one of the figures.
+    // troops of a tile stand side by side (aircraft above them). However
+    // many units there are, the tile stays readable and its neighbours stay
+    // free. The selected unit is always one of the figures.
     final tiles = <Position, List<_Troop>>{};
     for (final (list, own) in [(units, true), (enemyUnits, false)]) {
       for (final u in list) {
-        if (u.isAir || !shows(u.position)) continue;
+        if (!shows(u.position)) continue;
         final troops = tiles[u.position] ??= [];
         var troop = troops.where((t) => t.owner == u.ownerID && t.type == u.type).firstOrNull;
-        if (troop == null) troops.add(troop = _Troop(u.ownerID, u.type, own));
+        if (troop == null) troops.add(troop = _Troop(u.ownerID, u.type, own, air: u.isAir, naval: u.isNaval));
         if (u.id == selectedUnitId) {
           troop.units.insert(0, u);
         } else {
@@ -204,16 +207,20 @@ class SceneLayout {
     }
     final buildingTiles = {for (final b in buildings) b.position, for (final b in enemyBuildings) b.position};
     for (final MapEntry(key: at, value: troops) in tiles.entries) {
-      var g0 = IsoProjection.toBase(at.x + 0.5, at.y + 0.5, h(at));
+      final base = IsoProjection.toBase(at.x + 0.5, at.y + 0.5, h(at));
       // A unit in front of the building on its tile.
-      if (buildingTiles.contains(at)) g0 = g0.translate(0, 9);
-      final n = troops.length;
+      final g0 = buildingTiles.contains(at) ? base.translate(0, 9) : base;
+      final ground = [for (final t in troops) if (!t.air) t];
+      final n = ground.length;
       final spacing = n > 1 ? math.min(troopSpacing, troopRow / (n - 1)) : 0.0;
       final counted = <String>{};
-      for (var gi = 0; gi < n; gi++) {
-        final troop = troops[gi];
-        // Every other troop a little back when three or more share a tile.
-        final centre = g0.translate((gi - (n - 1) / 2) * spacing, n > 2 ? (gi.isOdd ? -3.0 : 3.0) : 0.0);
+      for (final troop in troops) {
+        final gi = troop.air ? 0 : ground.indexOf(troop);
+        // Every other troop a little back when three or more share a tile;
+        // aircraft to the side, above the ground troops.
+        final centre = troop.air
+            ? base.translate(9, 0)
+            : g0.translate((gi - (n - 1) / 2) * spacing, n > 2 ? (gi.isOdd ? -3.0 : 3.0) : 0.0);
         // The count of all the owner's units here, on its first troop.
         var count = 1, ready = 0;
         if (counted.add(troop.owner)) {
@@ -225,12 +232,15 @@ class SceneLayout {
           }
         }
         final shown = math.min(troop.units.length, _formation.length);
+        // Ships are wider: their formation is spread further.
+        final spread = troop.naval ? 2.2 : 1.0;
         for (var k = 0; k < shown; k++) {
           final u = troop.units[k];
-          final g = shown > 1 ? centre + _formation[k] : centre;
-          final naval = u.isNaval;
-          final hw = naval ? shipHalfWidth : unitHalfWidth;
-          final ht = naval ? shipHeight : unitHeight;
+          final g = shown > 1 ? centre + _formation[k] * spread : centre;
+          final hw = troop.naval ? shipHalfWidth : unitHalfWidth;
+          final ht = troop.naval ? shipHeight : unitHeight;
+          final lift = troop.air ? airLift : 0.0;
+          final carries = k == 0 && count > 1;
           out.add(SceneObject(
             kind: SceneKind.unit,
             id: u.id,
@@ -238,30 +248,15 @@ class SceneLayout {
             own: troop.own,
             unit: u,
             ground: g,
-            hitBox: Rect.fromLTRB(g.dx - hw, g.dy - ht, g.dx + hw, g.dy + 6),
-            // The front figure over the two behind it.
-            order: (at.x + at.y) * 10.0 + 5 + (k == 0 ? 0.01 : 0) + gi * 0.001,
+            lift: lift,
+            // The count above the front figure can be tapped too.
+            hitBox: Rect.fromLTRB(g.dx - hw, g.dy - lift - ht - (carries ? badgeHeight + 4 : 0), g.dx + hw, g.dy - lift + 6),
+            // The front figure over the two behind it; aircraft over all.
+            order: (troop.air ? 1e9 : 0) + (at.x + at.y) * 10.0 + 5 + (k == 0 ? 0.01 : 0) + gi * 0.001,
             stackCount: k == 0 ? count : 1,
             stackReady: k == 0 ? ready : 0,
           ));
         }
-      }
-    }
-    for (final (list, own) in [(units, true), (enemyUnits, false)]) {
-      for (final u in list) {
-        if (!u.isAir || !shows(u.position)) continue;
-        final g = IsoProjection.toBase(u.position.x + 0.5, u.position.y + 0.5, h(u.position)).translate(9, 0);
-        out.add(SceneObject(
-          kind: SceneKind.unit,
-          id: u.id,
-          position: u.position,
-          own: own,
-          unit: u,
-          ground: g,
-          lift: airLift,
-          hitBox: Rect.fromLTRB(g.dx - unitHalfWidth, g.dy - airLift - unitHeight, g.dx + unitHalfWidth, g.dy - airLift + 6),
-          order: 1e9 + (u.position.x + u.position.y) * 10.0,
-        ));
       }
     }
     out.sort((a, b) => a.order.compareTo(b.order));
@@ -299,7 +294,9 @@ class _Troop {
   final String owner;
   final UnitType type;
   final bool own;
+  final bool air;
+  final bool naval;
   final List<Unit> units = [];
 
-  _Troop(this.owner, this.type, this.own);
+  _Troop(this.owner, this.type, this.own, {required this.air, required this.naval});
 }

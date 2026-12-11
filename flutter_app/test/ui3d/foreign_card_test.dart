@@ -3,6 +3,7 @@ import 'package:flutter_city_frontend/ui3d/hud/action_panel_3d.dart';
 import 'package:flutter_city_frontend/ui3d/hud/fire_stats.dart';
 import 'package:flutter_city_frontend/ui3d/hud/foreign_card_3d.dart';
 import 'package:flutter_city_frontend/ui3d/hud/hud_style.dart';
+import 'package:flutter_city_frontend/ui3d/troops/troop.dart' show troopName;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_core/game_core.dart';
 
@@ -98,6 +99,19 @@ void main() {
     expect(find.text('Fighter'), findsOneWidget);
     expect(find.text(ForeignCard3D.unitRole(farmer)), findsOneWidget);
     expect(find.text('City Center'), findsOneWidget);
+  });
+
+  testWidgets('a large army of one kind is one row with its number, not a row each', (tester) async {
+    await phone(tester);
+    final knights = [for (var i = 0; i < 40; i++) UnitFactory.createUnit(UnitType.knight, at, ownerID: 'ai_player')];
+    final rams = [for (var i = 0; i < 2; i++) UnitFactory.createUnit(UnitType.ram, at, ownerID: 'ai_player')];
+    final s = stateWith(units: [...knights, ...rams]);
+    await tester.pumpWidget(panel(s));
+    expect(tester.takeException(), isNull);
+    expect(find.text('40 Knights'), findsOneWidget);
+    expect(find.text('2 ${troopName(UnitType.ram, 2)}'), findsOneWidget);
+    expect(find.text('health 100 %'), findsNWidgets(2));
+    expect(find.textContaining('more here'), findsNothing);
   });
 
   test('relations read as the diplomacy says', () {

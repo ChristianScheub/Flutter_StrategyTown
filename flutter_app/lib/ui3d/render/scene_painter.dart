@@ -150,6 +150,7 @@ class ScenePainter extends CustomPainter {
       _route(canvas);
       final m = motion;
       final now = motionTime?.call() ?? 0;
+      final badges = <(SceneObject, bool)>[];
       for (final placed in scene) {
         final o = m == null ? placed : m.place(placed, now, field);
         final grow = m == null || o.kind == SceneKind.mine ? 1.0 : m.grow(o.id, now);
@@ -168,7 +169,10 @@ class ScenePainter extends CustomPainter {
         _object(canvas, o, t);
         if (dim) canvas.restore();
         if (grow < 1) canvas.restore();
+        if (o.kind == SceneKind.unit && o.stackCount > 1 && grow >= 1) badges.add((o, dim));
       }
+      // The counts above everything, so no model covers them.
+      _troopBadges(canvas, badges);
       if (overlay.targets.isNotEmpty) _targetMarkers(canvas, m, now, t);
       m?.paintEffects(canvas, now, field, models, (id, own) => colors.of(id, own: own));
       _ghost(canvas, t);
@@ -351,53 +355,94 @@ class ScenePainter extends CustomPainter {
         if (selected) _ring(canvas, o.ground, u.isNaval ? 15 : 10, t);
         models.unit(canvas, u, o.ground, o.lift, colors.of(u.ownerID, own: o.own), t);
         if (selected) _arrow(canvas, o.anchor.translate(0, -SceneLayout.unitHeight - 6), t);
-        if (o.stackCount > 1) _troopBadge(canvas, o, colors.of(u.ownerID, own: o.own));
     }
   }
 
-  /// The count above the front figure of a tile's troops: a small figure and
-  /// the number on the owner's colour (a building's badge has no figure), and
-  /// for my own troops, in gold, how many of them can still act this turn.
-  void _troopBadge(Canvas canvas, SceneObject o, Color owner) {
-    final c = o.anchor.translate(0, -SceneLayout.unitHeight - 9);
-    // Keeps about its size on the screen when zoomed in.
+  /// The counts of the troops ([SceneObject.stackCount]), drawn after all
+  /// models. They keep one size on the screen at every zoom. Where two would
+  /// overlap, the less important one moves up: the selected troop's count
+  /// stays in place first, then my own, then the others'.
+  void _troopBadges(Canvas canvas, List<(SceneObject, bool)> badges) {
+    if (badges.isEmpty) return;
     final zoom = camera.zoom <= 0 ? 1.0 : camera.zoom;
-    final k = math.min(1.0, 1.25 / zoom);
+    final k = _badgeScreenScale / zoom;
+    final selected = overlay.selectedUnitId;
+    int rank(SceneObject o) => o.unit?.id == selected ? 0 : (o.own ? 1 : 2);
+    final order = [...badges]..sort((a, b) => rank(a.$1).compareTo(rank(b.$1)));
+    final placed = <Rect>[];
+    final at = <SceneObject, Offset>{};
+    for (final (o, _) in order) {
+      final size = _troopBadgeSize(o) * k;
+      var c = o.anchor.translate(0, -SceneLayout.unitHeight - 3 - size.height / 2);
+      for (var tries = 0; tries < 3; tries++) {
+        final r = Rect.fromCenter(center: c, width: size.width, height: size.height);
+        if (!placed.any((p) => p.overlaps(r))) break;
+        c = c.translate(0, -size.height - 2 * k);
+      }
+      placed.add(Rect.fromCenter(center: c, width: size.width, height: size.height));
+      at[o] = c;
+    }
+    // The most important on top.
+    for (final (o, dim) in order.reversed) {
+      _troopBadge(canvas, o, at[o]!, k, colors.of(o.unit!.ownerID, own: o.own), faded: dim);
+    }
+  }
+
+  /// The badge's size on the screen, about 18 logical pixels high.
+  static const double _badgeScreenScale = 1.2;
+  static const double _figure = 6.0, _pad = 4.0, _gap = 2.5;
+
+  Size _troopBadgeSize(SceneObject o) {
+    final count = _troopLabel('${o.stackCount}', const Color(0xFFFFFFFF), 10.5);
+    final ready = _readyLabel(o);
+    final w = _pad + _figure + _gap + count.width + (ready == null ? 0 : _gap + ready.width + 4) + _pad;
+    return Size(w, SceneLayout.badgeHeight);
+  }
+
+  /// For my own troops: how many can still act, when not all of them can.
+  TextPainter? _readyLabel(SceneObject o) => !o.own || o.stackReady >= o.stackCount || o.stackReady == 0
+      ? null
+      : _troopLabel('${o.stackReady}', _readyGold, 10);
+
+  /// One count: a small figure and the number on the owner's colour (a
+  /// building's badge has no figure), and in gold how many of my own can
+  /// still act when not all of them can. When none of mine can act it is
+  /// greyed.
+  void _troopBadge(Canvas canvas, SceneObject o, Offset c, double k, Color owner, {bool faded = false}) {
     canvas.save();
     canvas.translate(c.dx, c.dy);
     canvas.scale(k);
+    final spent = o.own && o.stackReady == 0;
     final count = _troopLabel('${o.stackCount}', const Color(0xFFFFFFFF), 10.5);
-    final ready = o.own
-        ? _troopLabel('${o.stackReady}', o.stackReady == 0 ? const Color(0xFF9AA3B2) : _readyGold, 8.5)
-        : null;
-    const figure = 6.0, pad = 4.0, gap = 2.5;
-    final readyWidth = ready == null ? 0.0 : ready.width + 4;
-    final w = pad + figure + gap + count.width + (ready == null ? 0 : gap + readyWidth) + pad;
-    final r = RRect.fromRectAndRadius(Rect.fromCenter(center: Offset.zero, width: w, height: 15), const Radius.circular(4));
+    final ready = _readyLabel(o);
+    final size = _troopBadgeSize(o);
+    final r = RRect.fromRectAndRadius(
+        Rect.fromCenter(center: Offset.zero, width: size.width, height: size.height), const Radius.circular(4));
+    final fill = spent ? Color.lerp(owner, const Color(0xFF5A6270), 0.65)! : owner;
     canvas.drawRRect(r.shift(const Offset(0, 1.2)), Paint()..color = const Color(0x77000000));
-    canvas.drawRRect(r, Paint()..color = owner);
+    canvas.drawRRect(r, Paint()..color = faded ? fill.withValues(alpha: 0.6) : fill);
     canvas.drawRRect(
         r,
         Paint()
           ..style = PaintingStyle.stroke
           ..strokeWidth = 1.2
-          ..color = const Color(0xE6FFFFFF));
-    var x = r.left + pad;
+          ..color = spent ? const Color(0x99FFFFFF) : const Color(0xE6FFFFFF));
+    var x = r.left + _pad;
     // A little standing figure: head and shoulders.
     final white = Paint()..color = const Color(0xFFFFFFFF);
-    canvas.drawCircle(Offset(x + figure / 2, -2.6), 1.9, white);
+    canvas.drawCircle(Offset(x + _figure / 2, -2.6), 1.9, white);
     canvas.drawPath(
         Path()
           ..moveTo(x, 4.6)
-          ..quadraticBezierTo(x, -0.6, x + figure / 2, -0.6)
-          ..quadraticBezierTo(x + figure, -0.6, x + figure, 4.6)
+          ..quadraticBezierTo(x, -0.6, x + _figure / 2, -0.6)
+          ..quadraticBezierTo(x + _figure, -0.6, x + _figure, 4.6)
           ..close(),
         white);
-    x += figure + gap;
+    x += _figure + _gap;
     count.paint(canvas, Offset(x, -count.height / 2));
-    x += count.width + gap;
+    x += count.width + _gap;
     if (ready != null) {
-      canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(x, -5.5, readyWidth, 11), const Radius.circular(3)),
+      canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(x, -5.5, ready.width + 4, 11), const Radius.circular(3)),
           Paint()..color = const Color(0xB3000000));
       ready.paint(canvas, Offset(x + 2, -ready.height / 2));
     }

@@ -99,6 +99,18 @@ void main() {
       expect(left.fold<int>(0, (sum, u) => sum + u.currentHealth), plan.healthAfter);
     });
 
+    test('a plan worked out again on the same state has the same outcome', () {
+      final state = atWar([
+        for (var i = 0; i < 6; i++) make(UnitType.knight, 5, 5, 'player'),
+        for (var i = 0; i < 8; i++) make(UnitType.musketeer, 6, 5, 'ai_player'),
+      ]);
+      final chosen = Troop.of(state, here, UnitType.knight, 'player').chosen(null);
+      final a = TroopAttack.plan(state, chosen, there), b = TroopAttack.plan(state, chosen, there);
+      expect(a.sameOutcome(b), isTrue);
+      expect(a.sameOutcome(TroopAttack.plan(state, chosen.take(2).toList(), there)), isFalse);
+      expect(a.summary, startsWith('6 attacked: '));
+    });
+
     test('units that are not needed once the tile is empty stay ready', () {
       final knights = [for (var i = 0; i < 10; i++) make(UnitType.knight, 5, 5, 'player')];
       final archer = make(UnitType.archer, 6, 5, 'ai_player');
@@ -169,6 +181,14 @@ void main() {
       final counts = {for (final o in scene.where((o) => o.stackCount > 1)) o.own: o.stackCount};
       expect(counts, {true: 9, false: 7});
       expect(scene.where((o) => o.own), hasLength(6), reason: 'three figures for each kind');
+    });
+
+    test('aircraft of one kind are a troop too, above the ground', () {
+      final planes = [for (var i = 0; i < 9; i++) unit('p$i', 3, 3, type: UnitType.fighter)];
+      final scene = SceneLayout.build(field: field, units: planes, buildings: const []);
+      expect(scene, hasLength(SceneLayout.troopFigures));
+      expect(scene.every((o) => o.lift > 0), isTrue);
+      expect(scene.where((o) => o.stackCount > 1).single.stackCount, 9);
     });
 
     test('a lone unit stands in the middle of its tile', () {

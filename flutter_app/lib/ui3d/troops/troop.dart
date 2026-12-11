@@ -1,5 +1,12 @@
 import 'package:game_core/game_core.dart';
 
+/// The name of [type], for [count] of them ("1 Knight", "33 Knights").
+String troopName(UnitType type, int count) {
+  final name = UnitSpecs.of(type).name;
+  if (count == 1) return name;
+  return name.endsWith('s') || name.endsWith('y') ? name : '${name}s';
+}
+
 /// A troop: the units of one player and one kind standing on one tile.
 ///
 /// Troops exist only in the interface. The game knows single units, and a
@@ -86,9 +93,10 @@ class TroopAttack {
   final Map<UnitType, int> before;
   final Map<UnitType, int> after;
 
-  /// The total health of those units: before and after.
+  /// The total health of those units: before and after, and at most.
   final int healthBefore;
   final int healthAfter;
+  final int maxHealthBefore;
 
   /// The building on the tile (if any) and what becomes of it.
   final Building? building;
@@ -110,6 +118,7 @@ class TroopAttack {
     required this.after,
     required this.healthBefore,
     required this.healthAfter,
+    required this.maxHealthBefore,
     required this.building,
     required this.buildingHealthAfter,
     required this.buildingDestroyed,
@@ -149,6 +158,7 @@ class TroopAttack {
       after: _byType(left),
       healthBefore: hostile.fold(0, (sum, u) => sum + u.currentHealth),
       healthAfter: left.fold(0, (sum, u) => sum + u.currentHealth),
+      maxHealthBefore: hostile.fold(0, (sum, u) => sum + u.maxHealth),
       building: building,
       buildingHealthAfter: afterBuilding?.currentHealth ?? 0,
       buildingDestroyed: building != null && afterBuilding == null,
@@ -177,6 +187,28 @@ class TroopAttack {
       };
 
   bool get possible => attackers.isNotEmpty;
+
+  /// The same attackers with the same outcome as [other].
+  bool sameOutcome(TroopAttack other) =>
+      target == other.target &&
+      attackers.length == other.attackers.length &&
+      attackers.indexed.every((e) => other.attackers[e.$1] == e.$2) &&
+      healthAfter == other.healthAfter &&
+      unitsAfter == other.unitsAfter &&
+      buildingHealthAfter == other.buildingHealthAfter &&
+      buildingDestroyed == other.buildingDestroyed &&
+      buildingCaptured == other.buildingCaptured;
+
+  /// What the attack did, in a few words.
+  String get summary {
+    final parts = <String>[
+      if (killed > 0) 'destroyed ${[for (final e in losses.entries) '${e.value} ${troopName(e.key, e.value)}'].join(', ')}',
+      if (killed == 0 && healthBefore > healthAfter) 'wounded the defenders (−${healthBefore - healthAfter} health)',
+      if (buildingDestroyed) 'destroyed the ${building!.displayName}',
+      if (buildingCaptured) 'captured the ${building!.displayName}',
+    ];
+    return '${attackers.length} attacked: ${parts.isEmpty ? 'no effect' : parts.join('; ')}.';
+  }
 
   /// Gives the orders through [dispatch], one attack per unit, in the planned
   /// order. Stops at the first one the game refuses (then the state is no
