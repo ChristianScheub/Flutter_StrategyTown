@@ -89,6 +89,10 @@ class ActionPanel3D extends StatefulWidget {
   /// More for a selected unit, under the header (the auto-harvest switch).
   final Widget? extra;
 
+  /// A selected worker shares its tile with others of its kind: which one of
+  /// how many it is, and how to go to the next one ("Miner 1 / 2 ›").
+  final ({int index, int count, VoidCallback onNext})? siblings;
+
   const ActionPanel3D({
     super.key,
     required this.gameState,
@@ -106,6 +110,7 @@ class ActionPanel3D extends StatefulWidget {
     this.aiLevelOf,
     this.preview,
     this.extra,
+    this.siblings,
   });
 
   /// Whether the screen is driven by fingers (phones and tablets), where
@@ -588,6 +593,10 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
                   const SizedBox(width: 6),
                   const Text('Enemy', style: TextStyle(color: HudStyle.bad, fontSize: 12)),
                 ],
+                if (unit != null && mine && widget.siblings != null) ...[
+                  const SizedBox(width: 8),
+                  _NextSibling(siblings: widget.siblings!),
+                ],
               ]),
               const SizedBox(height: 4),
               Wrap(crossAxisAlignment: WrapCrossAlignment.center, spacing: 6, runSpacing: 4, children: [
@@ -813,6 +822,40 @@ class _ActionTileState extends State<_ActionTile> {
       ),
     );
   }
+}
+
+/// "1 / 2 ›" next to a worker's name: the next one of its kind on the tile.
+class _NextSibling extends StatelessWidget {
+  final ({int index, int count, VoidCallback onNext}) siblings;
+
+  const _NextSibling({required this.siblings});
+
+  @override
+  Widget build(BuildContext context) => Tooltip(
+        message: 'Next one on this tile',
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            key: const ValueKey('unit-next'),
+            borderRadius: BorderRadius.circular(14),
+            onTap: siblings.onNext,
+            child: Container(
+              height: 30,
+              padding: const EdgeInsets.only(left: 10, right: 4),
+              decoration: BoxDecoration(
+                color: const Color(0xFF263040),
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: HudStyle.gold.withValues(alpha: 0.6)),
+              ),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                Text('${siblings.index + 1} / ${siblings.count}',
+                    style: const TextStyle(color: HudStyle.text, fontSize: 13, fontWeight: FontWeight.w700)),
+                const Icon(Icons.chevron_right_rounded, color: HudStyle.gold, size: 20),
+              ]),
+            ),
+          ),
+        ),
+      );
 }
 
 /// A small "Lv 2" tag next to a building's health.

@@ -520,6 +520,7 @@ class _GameScreenState extends ConsumerState<GameScreen> {
               extra: unitPanelExtras(
                   _autoHarvestToggle(gameState, selection.selectedUnit),
                   _walls.cardFor(gameState, selection.selectedUnit, plans)),
+              siblings: _siblings(gameState, selection.selectedUnit),
             ),
             onEndTurn: () => _endTurn(gameState),
             onJumpToFirstCity: controller.jumpToFirstCity,
@@ -859,9 +860,12 @@ class _GameScreenState extends ConsumerState<GameScreen> {
     final troop = Troop.of(state, at, type, state.currentPlayerId);
     final controller = ref.read(gameControllerProvider);
     final lead = troop.lead;
-    if (lead == null || troop.size == 1) {
+    if (lead == null || troop.size == 1 || !lead.isCombatUnit) {
       // One unit (or only units on board a ship): select it as before.
+      // Workers are given their orders one by one: the first that can still
+      // act is selected, the panel steps on to the others ([_siblings]).
       final one = lead ?? state.units.where((u) => u.position == at && u.type == type).firstOrNull;
+      if (_troop != null) setState(() => _troop = null);
       if (one != null) controller.selectUnit(one.id);
       return;
     }
@@ -873,6 +877,24 @@ class _GameScreenState extends ConsumerState<GameScreen> {
       _troopMove = null;
     });
     controller.selectUnit(lead.id);
+  }
+
+  /// The selected worker's place among the workers of its kind on its tile,
+  /// and the step to the next one; null for a fighter or a worker alone.
+  ({int index, int count, VoidCallback onNext})? _siblings(GameState state, Unit? unit) {
+    if (unit == null || unit.isCombatUnit || unit.ownerID != state.currentPlayerId) return null;
+    final same = [
+      for (final u in state.units)
+        if (u.ownerID == unit.ownerID && u.type == unit.type && u.position == unit.position && !state.isEmbarked(u.id))
+          u.id
+    ]..sort();
+    final index = same.indexOf(unit.id);
+    if (same.length < 2 || index < 0) return null;
+    return (
+      index: index,
+      count: same.length,
+      onNext: () => ref.read(gameControllerProvider).selectUnit(same[(index + 1) % same.length]),
+    );
   }
 
   /// Keeps the troop on [at] selected after an order (its lead may have
