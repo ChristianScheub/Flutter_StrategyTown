@@ -364,9 +364,10 @@ class _Stats3DState extends ConsumerState<Stats3D> {
         ),
       );
 
+  /// The place, or "–" for 0 (nothing to rank: a value of zero).
   Widget _rank(int place) => SizedBox(
         width: 26,
-        child: Text('$place',
+        child: Text(place == 0 ? '–' : '$place',
             softWrap: false,
             overflow: TextOverflow.visible,
             style: TextStyle(
@@ -471,7 +472,10 @@ class _Stats3DState extends ConsumerState<Stats3D> {
   Map<String, int> _placesBefore() {
     final before = _before;
     if (before == null) return const {};
-    final ids = [for (final s in _ranking) if (before.players.containsKey(s.playerId)) s.playerId];
+    final ids = [
+      for (final s in _ranking)
+        if (before.players.containsKey(s.playerId)) s.playerId
+    ];
     final places = placesOf([for (final id in ids) before.players[id]!.score]);
     return {for (var i = 0; i < ids.length; i++) ids[i]: places[i]};
   }
@@ -577,8 +581,8 @@ class _Stats3DState extends ConsumerState<Stats3D> {
                   softWrap: false,
                   overflow: TextOverflow.fade,
                   textAlign: TextAlign.end,
-                  style: const TextStyle(
-                      color: _soft, fontSize: 12, fontWeight: FontWeight.w700, fontFeatures: _tabular)),
+                  style:
+                      const TextStyle(color: _soft, fontSize: 12, fontWeight: FontWeight.w700, fontFeatures: _tabular)),
             ),
           ]),
           const SizedBox(height: 2),
@@ -672,10 +676,10 @@ class _Stats3DState extends ConsumerState<Stats3D> {
       ]),
       const SizedBox(height: 10),
       if (meIndex >= 0)
-        _economyHero(sorted[meIndex], placesOf([for (final s in sorted) s.production[r] ?? 0])[meIndex], sorted.length,
-            all, color),
+        _economyHero(sorted[meIndex], _placesOrNone([for (final s in sorted) s.production[r] ?? 0])[meIndex],
+            sorted.length, all, color),
       _heading('Production per round', trailing: 'stock · net'),
-      for (final (i, place) in placesOf([for (final s in sorted) s.production[r] ?? 0]).indexed)
+      for (final (i, place) in _placesOrNone([for (final s in sorted) s.production[r] ?? 0]).indexed)
         _economyRow(place, sorted[i], best, color),
       Padding(
         padding: const EdgeInsets.fromLTRB(2, 4, 2, 0),
@@ -687,6 +691,13 @@ class _Stats3DState extends ConsumerState<Stats3D> {
         ),
       ),
     ];
+  }
+
+  /// Places of [values] ([placesOf]), 0 where the value is 0: nobody is
+  /// first at producing nothing.
+  static List<int> _placesOrNone(List<int> values) {
+    final places = placesOf(values);
+    return [for (var i = 0; i < values.length; i++) values[i] == 0 ? 0 : places[i]];
   }
 
   Widget _economyHero(PlayerStats s, int place, int of, int all, Color color) {
@@ -711,19 +722,25 @@ class _Stats3DState extends ConsumerState<Stats3D> {
             child: Text('per round', style: TextStyle(color: HudStyle.muted, fontSize: 13)),
           ),
           const Spacer(),
-          Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-            Text('#$place',
-                style: TextStyle(
-                    color: place == 1 ? HudStyle.gold : HudStyle.text,
-                    fontSize: 22,
-                    fontWeight: FontWeight.w800,
-                    fontFeatures: _tabular)),
-            Text('of $of', style: const TextStyle(color: HudStyle.muted, fontSize: 12)),
-          ]),
+          if (place == 0)
+            const Text('–',
+                key: ValueKey('noRank'),
+                style: TextStyle(color: HudStyle.muted, fontSize: 22, fontWeight: FontWeight.w800))
+          else
+            Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+              Text('#$place',
+                  style: TextStyle(
+                      color: place == 1 ? HudStyle.gold : HudStyle.text,
+                      fontSize: 22,
+                      fontWeight: FontWeight.w800,
+                      fontFeatures: _tabular)),
+              Text('of $of', style: const TextStyle(color: HudStyle.muted, fontSize: 12)),
+            ]),
         ]),
         const SizedBox(height: 4),
         Text(
           '$count ${producers.map((b) => BuildingSpecs.of(b).name.toLowerCase()).join('/')}${count == 1 ? '' : 's'}'
+          '${made == 0 ? ' · no production yet' : ''}'
           '${r == ResourceType.food ? ' · upkeep −${_fmt(s.upkeep)} · net ${_signed(s.net(r))}' : ''}',
           style: const TextStyle(color: _soft, fontSize: 12),
         ),
@@ -767,11 +784,32 @@ class _Stats3DState extends ConsumerState<Stats3D> {
     final sorted = [..._ranking]..sort((a, b) => b.armyStrength.compareTo(a.armyStrength));
     final most = sorted.fold(0, (m, s) => s.units > m ? s.units : m);
     final mine = sorted.where((s) => _own(s.playerId)).firstOrNull;
+    // Nobody has fought or has fighters yet: say so instead of rows of zeros.
+    final noArmy = sorted.every((s) => s.militaryUnits == 0 && s.armyStrength == 0 && s.kills == 0 && s.losses == 0);
     return [
-      _heading('Army · by strength', trailing: 'kills / losses'),
-      _legend([('Civilian units', _civilianColor), ('Military units', _militaryColor), ('bar = all units', _well)]),
-      for (final (i, place) in placesOf([for (final s in sorted) s.armyStrength]).indexed)
-        _militaryRow(place, sorted[i], most),
+      _heading('Army · by strength', trailing: noArmy ? null : 'kills / losses'),
+      if (noArmy)
+        Container(
+          key: const ValueKey('noArmy'),
+          padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 12),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: HudStyle.rim),
+          ),
+          child: const Column(children: [
+            Icon(Icons.shield_outlined, color: HudStyle.gold, size: 28),
+            SizedBox(height: 6),
+            Text('No army yet', style: TextStyle(color: HudStyle.text, fontSize: 16, fontWeight: FontWeight.w700)),
+            SizedBox(height: 4),
+            Text('Nobody has fighters yet. Train them in a city or at the barracks.',
+                textAlign: TextAlign.center, style: TextStyle(color: HudStyle.muted, fontSize: 13)),
+          ]),
+        )
+      else ...[
+        _legend([('Civilian units', _civilianColor), ('Military units', _militaryColor), ('bar = all units', _well)]),
+        for (final (i, place) in _placesOrNone([for (final s in sorted) s.armyStrength]).indexed)
+          _militaryRow(place, sorted[i], most),
+      ],
       if (mine != null) ..._ownUnits(mine),
     ];
   }
@@ -1036,26 +1074,62 @@ class _Stats3DState extends ConsumerState<Stats3D> {
       switcher,
       _heading('Share of ${_metricName(_metric).toLowerCase()}',
           trailing: 'rounds ${history.first.round}–${last.round}'),
-      Container(
+      SizedBox(
         height: 220,
-        padding: const EdgeInsets.fromLTRB(8, 8, 8, 4),
-        decoration: BoxDecoration(color: _well, borderRadius: BorderRadius.circular(HudStyle.radius)),
-        child: Semantics(
-          label: 'Share of ${_metricName(_metric).toLowerCase()} per player over the rounds',
-          child: CustomPaint(
-            painter: _SharePainter(
-              history: history,
-              ids: ids,
-              colors: {for (final id in ids) id: _color(id)},
-              metric: _metric,
-              own: _me,
-            ),
-            child: const SizedBox.expand(),
+        child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          // The share at each line, beside the chart (not on its colours).
+          SizedBox(
+            width: 34,
+            child: LayoutBuilder(builder: (context, c) {
+              final h = c.maxHeight - 12;
+              return Stack(children: [
+                for (var q = 1; q < 4; q++)
+                  Positioned(
+                    top: 8 + h * q / 4 - 7,
+                    right: 4,
+                    child: Text('${(4 - q) * 25}%',
+                        key: ValueKey('shareMark-${(4 - q) * 25}'),
+                        style: const TextStyle(color: _soft, fontSize: 11, fontFeatures: _tabular)),
+                  ),
+              ]);
+            }),
           ),
-        ),
+          Expanded(
+            child: Container(
+              padding: const EdgeInsets.fromLTRB(8, 8, 8, 4),
+              decoration: BoxDecoration(color: _well, borderRadius: BorderRadius.circular(HudStyle.radius)),
+              child: Stack(fit: StackFit.expand, children: [
+                Semantics(
+                  label: 'Share of ${_metricName(_metric).toLowerCase()} per player over the rounds',
+                  child: CustomPaint(
+                    painter: _SharePainter(
+                      history: history,
+                      ids: ids,
+                      colors: {for (final id in ids) id: _color(id)},
+                      metric: _metric,
+                      own: _me,
+                    ),
+                    child: const SizedBox.expand(),
+                  ),
+                ),
+                // Two rounds draw one flat block: say that the lines come.
+                if (history.length < 3)
+                  Center(
+                    child: Container(
+                      key: const ValueKey('timelineSoon'),
+                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+                      decoration: BoxDecoration(color: HudStyle.panelSolid, borderRadius: BorderRadius.circular(16)),
+                      child: const Text('More after a few rounds',
+                          style: TextStyle(color: HudStyle.text, fontSize: 13, fontWeight: FontWeight.w600)),
+                    ),
+                  ),
+              ]),
+            ),
+          ),
+        ]),
       ),
       Padding(
-        padding: const EdgeInsets.fromLTRB(4, 4, 4, 6),
+        padding: const EdgeInsets.fromLTRB(38, 4, 4, 6),
         child: Row(children: [
           Expanded(child: Text('Round ${history.first.round}', style: const TextStyle(color: _soft, fontSize: 11))),
           Expanded(
@@ -1070,8 +1144,8 @@ class _Stats3DState extends ConsumerState<Stats3D> {
           own: _own(listed[i]),
           child: Row(children: [
             Expanded(
-                child:
-                    _who(place, listed[i], second: _ranking.any((s) => s.playerId == listed[i]) ? null : 'Out of the game')),
+                child: _who(place, listed[i],
+                    second: _ranking.any((s) => s.playerId == listed[i]) ? null : 'Out of the game')),
             Text('${(share(last, listed[i]) * 100).toStringAsFixed(1)}%',
                 style: const TextStyle(
                     color: HudStyle.text, fontSize: 16, fontWeight: FontWeight.w800, fontFeatures: _tabular)),
@@ -1164,21 +1238,6 @@ class _SharePainter extends CustomPainter {
     for (var q = 1; q < 4; q++) {
       final y = size.height * q / 4;
       canvas.drawLine(Offset(0, y), Offset(size.width, y), grid);
-      // The share at the line, counted from the bottom (75% at the top line,
-      // 25% at the lowest), on a small pill so it reads on any colour.
-      final label = TextPainter(
-        text: TextSpan(
-          text: '${(4 - q) * 25}%',
-          style: const TextStyle(color: Color(0xFFEFE8DA), fontSize: 11, fontWeight: FontWeight.w700),
-        ),
-        textDirection: TextDirection.ltr,
-      )..layout();
-      final pill = RRect.fromRectAndRadius(
-          Rect.fromLTWH(4, y - label.height / 2 - 2, label.width + 12, label.height + 4), const Radius.circular(8));
-      canvas.drawRRect(pill, Paint()..color = HudStyle.panelSolid);
-      label
-        ..paint(canvas, Offset(pill.left + 6, pill.top + 2))
-        ..dispose();
     }
   }
 

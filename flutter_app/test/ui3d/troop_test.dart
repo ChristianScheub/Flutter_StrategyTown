@@ -200,6 +200,14 @@ void main() {
       expect(scene.single.stackCount, 1);
     });
 
+    test('a lone troop on a building stands off to the side, clear of the model', () {
+      final city = Building.create(BuildingType.cityCenter, const Position(x: 3, y: 3), ownerID: 'me');
+      final scene = SceneLayout.build(field: field, units: [unit('u', 3, 3)], buildings: [city]);
+      final u = scene.firstWhere((o) => o.kind == SceneKind.unit);
+      expect(u.ground,
+          IsoProjection.toBase(3.5, 3.5, field.standHeight(3, 3)) + const Offset(SceneLayout.buildingSideX, SceneLayout.buildingSideY));
+    });
+
     test('a lone unit stands in the middle of its tile', () {
       final scene = SceneLayout.build(field: field, units: [unit('u', 3, 3)], buildings: const []);
       expect(scene.single.ground, IsoProjection.toBase(3.5, 3.5, field.standHeight(3, 3)));

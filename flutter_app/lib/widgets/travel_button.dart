@@ -7,6 +7,7 @@ import '../services/auto_harvest/auto_harvest_provider.dart';
 import '../services/auto_harvest/auto_harvest_runner.dart';
 import '../services/auto_harvest/auto_travel_service.dart';
 import '../services/auto_harvest/send_build.dart';
+import '../ui3d/hud/hud_style.dart';
 import '../ui3d/hud/model_icon.dart';
 
 /// "Send to…" for a selected unit of the human player: after a tap on it,
@@ -81,7 +82,7 @@ class TravelButton extends ConsumerWidget {
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(fontSize: 12, color: Theme.of(context).hintColor)),
                   ]),
-            tooltip: tooltip,
+            tooltip: HudStyle.hoverTip(context, tooltip),
             selected: true,
             side: waiting ? const BorderSide(color: amber) : null,
             selectedColor: waiting ? amber.withValues(alpha: 0.18) : null,
@@ -108,9 +109,11 @@ class TravelButton extends ConsumerWidget {
       key: const ValueKey('travel'),
       avatar: Icon(picking ? Icons.touch_app : Icons.flag_outlined, size: 18),
       label: Text(picking ? 'Tap the destination… (cancel)' : 'Send to…'),
-      tooltip: picking
-          ? 'Tap a tile on the map; tap here to cancel'
-          : 'Choose a far tile: the unit walks there by itself, turn by turn',
+      tooltip: HudStyle.hoverTip(
+          context,
+          picking
+              ? 'Tap a tile on the map; tap here to cancel'
+              : 'Choose a far tile: the unit walks there by itself, turn by turn'),
       backgroundColor: picking ? Theme.of(context).colorScheme.primaryContainer : null,
       onPressed: () {
         ref.read(travelPickProvider.notifier).state = picking ? null : unit.id;

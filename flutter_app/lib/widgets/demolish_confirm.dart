@@ -19,6 +19,15 @@ class DemolishConfirm {
 
   /// What goes with the building besides itself, as a warning in the dialog.
   static String? warning(GameState state, Building b) {
+    if (b.type == BuildingType.cityCenter) {
+      final cities = state.buildings.where((x) => x.ownerID == b.ownerID && x.type == BuildingType.cityCenter).length;
+      final settler = state.units.any((u) => u.ownerID == b.ownerID && u.type == UnitType.settler);
+      if (cities == 1 && !settler) {
+        return 'This is your last city and you have no settler: you have ${GameState.homelessLimit} rounds '
+            'to take a city, or you lose.';
+      }
+      return 'The city is gone: it no longer trains units.';
+    }
     if (b.type == BuildingType.library &&
         state.buildings.where((x) => x.ownerID == b.ownerID && x.type == BuildingType.library).length == 1) {
       return 'This is your last library: all research will be forgotten.';

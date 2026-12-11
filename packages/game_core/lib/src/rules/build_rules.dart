@@ -350,9 +350,11 @@ class BuildRules {
   }
 
   /// An architect tears down the own building it stands on. Nothing is paid
-  /// back and the architect's turn is over. A city centre cannot be torn down
-  /// (it is the city). What the building gave goes with it, e.g. research is
-  /// forgotten when the last library is gone.
+  /// back and the architect's turn is over. A city centre can go too (the
+  /// city is gone then; without a city or a settler the player has
+  /// [GameState.homelessLimit] rounds to found a new one). What the building
+  /// gave goes with it, e.g. research is forgotten when the last library is
+  /// gone.
   static ActionResult demolish(GameState state, String playerId, String unitId) {
     final (unit, err) = RuleLookup.ownedUnit(state, playerId, unitId);
     if (unit == null) return ActionResult.fail(state, err!);
@@ -367,9 +369,6 @@ class BuildRules {
     }
     if (building == null) return ActionResult.fail(state, ActionError.buildingNotFound);
     if (building.ownerID != playerId) return ActionResult.fail(state, ActionError.notOwner);
-    if (building.type == BuildingType.cityCenter) {
-      return ActionResult.fail(state, ActionError.cannotDemolish);
-    }
     final gone = state.withoutBuilding(building);
     final units = gone.units.map((u) => u.id == unit.id ? u.copyWith(actionsLeft: 0) : u).toList();
     return ActionResult.ok(gone.copyWith(units: units));

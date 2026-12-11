@@ -28,6 +28,10 @@ abstract final class HudStyle {
         MediaQuery.sizeOf(context).shortestSide < 600;
   }
 
+  /// A hover tooltip's text, or null on a touch screen: there a tap would
+  /// pop it up over the neighbours, and the control already says what it is.
+  static String? hoverTip(BuildContext context, String text) => isTouch(context) ? null : text;
+
   /// [label] with its keyboard shortcut ("Close (Esc)"), the shortcut left
   /// out on a touch screen, which has no keyboard.
   static String withKey(BuildContext context, String label, String key) =>

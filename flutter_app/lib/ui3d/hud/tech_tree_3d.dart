@@ -122,7 +122,14 @@ class _TechTree3DState extends ConsumerState<TechTree3D> {
                       child: Row(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          Expanded(child: _graph(techs, layout, state, me, research, compact)),
+                          Expanded(
+                            // On a phone a tap into the tree closes the details below it.
+                            child: GestureDetector(
+                              behavior: HitTestBehavior.opaque,
+                              onTap: !wide && _selected != null ? () => setState(() => _selected = null) : null,
+                              child: _graph(techs, layout, state, me, research, compact),
+                            ),
+                          ),
                           if (wide && details != null)
                             Container(
                               width: 340,
@@ -167,7 +174,7 @@ class _TechTree3DState extends ConsumerState<TechTree3D> {
     ];
     final Widget status = hasLibrary
         ? Text(
-            'Libraries: ${state.buildings.where((b) => b.ownerID == me && b.type == BuildingType.library).length} of 3 · universities: $unis ($busy researching)',
+            'Libraries ${state.buildings.where((b) => b.ownerID == me && b.type == BuildingType.library).length}/3 · Universities $unis · Researching $busy',
             style: const TextStyle(color: HudStyle.muted, fontSize: 12),
           )
         : Container(
@@ -452,6 +459,84 @@ class _TechTree3DState extends ConsumerState<TechTree3D> {
 
   // Details ------------------------------------------------------------------
 
+  /// On a phone: the technology in a few lines, so most of the tree stays in
+  /// view: name, what it does, cost and time (and what is missing), then the
+  /// button. A tap on the tree closes it.
+  Widget _compactDetails(Technology t, GameState state, String me, PlayerResearch research, Color color, int turns,
+      ResourcesCollection resources, String? blocker, List<Building> idle) {
+    final tree = TechTree.standard;
+    final missing = [for (final r in t.requires) if (!research.completed.contains(r)) tree.byId(r)?.name ?? r];
+    return Padding(
+      key: const ValueKey('techDetailsCompact'),
+      padding: const EdgeInsets.fromLTRB(14, 6, 4, 10),
+      child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          Icon(TechTree3D.iconOf(t.branch), color: color, size: 20),
+          const SizedBox(width: 8),
+          Flexible(
+            child: Text(t.name,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(color: HudStyle.text, fontSize: 16, fontWeight: FontWeight.w700)),
+          ),
+          const SizedBox(width: 8),
+          Text('${TechTree3D.eraNames[t.era]} · ${TechTree3D.branchNames[t.branch]}',
+              style: const TextStyle(color: HudStyle.muted, fontSize: 11.5)),
+          const Spacer(),
+          IconButton(
+            icon: const Icon(Icons.close, size: 18),
+            tooltip: 'Close details',
+            style: IconButton.styleFrom(minimumSize: const Size(HudStyle.touch, HudStyle.touch)),
+            onPressed: () => setState(() => _selected = null),
+          ),
+        ]),
+        Padding(
+          padding: const EdgeInsets.only(right: 10),
+          child: Text(t.description,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(color: HudStyle.text, fontSize: 13.5, height: 1.3)),
+        ),
+        const SizedBox(height: 6),
+        Wrap(spacing: 10, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
+          for (final e in t.cost.entries)
+            Row(mainAxisSize: MainAxisSize.min, children: [
+              ResourceIcon(e.key, size: 15),
+              const SizedBox(width: 3),
+              Text('${e.value}',
+                  style: TextStyle(
+                      color: resources.getAmount(e.key) >= e.value ? HudStyle.text : HudStyle.bad,
+                      fontWeight: FontWeight.w600,
+                      fontSize: 13)),
+            ]),
+          Text('⏳ $turns rounds', style: const TextStyle(color: HudStyle.text, fontWeight: FontWeight.w600, fontSize: 13)),
+          if (missing.isNotEmpty)
+            Text('Needs ${missing.join(', ')}', style: const TextStyle(color: HudStyle.bad, fontSize: 12.5))
+          else if (blocker != null)
+            Text(blocker.replaceAll(RegExp(r'\.$'), ''), style: const TextStyle(color: HudStyle.bad, fontSize: 12.5)),
+        ]),
+        if (blocker == null)
+          for (final u in idle)
+            Padding(
+              padding: const EdgeInsets.only(top: 8, right: 10),
+              child: SizedBox(
+                width: double.infinity,
+                child: FilledButton.icon(
+                  style: FilledButton.styleFrom(
+                    backgroundColor: HudStyle.gold,
+                    foregroundColor: const Color(0xFF241A08),
+                    minimumSize: const Size.fromHeight(HudStyle.touch),
+                  ),
+                  icon: const Icon(Icons.play_arrow),
+                  label: Text(idle.length == 1 ? 'Research' : 'Research at (${u.position.x}, ${u.position.y})'),
+                  onPressed: () => ref.read(gameControllerProvider).startResearchAt(u.id, t.id),
+                ),
+              ),
+            ),
+      ]),
+    );
+  }
+
   Widget _details(Technology t, GameState state, String me, PlayerResearch research, bool wide) {
     final tree = TechTree.standard;
     final status = TechTree3D.statusOf(state, me, t);
@@ -486,6 +571,7 @@ class _TechTree3DState extends ConsumerState<TechTree3D> {
     }
 
     final color = TechTree3D.colorOf(status);
+    if (!wide) return _compactDetails(t, state, me, research, color, turns, resources, blocker, idle);
     return SingleChildScrollView(
       padding: const EdgeInsets.all(16),
       child: Column(

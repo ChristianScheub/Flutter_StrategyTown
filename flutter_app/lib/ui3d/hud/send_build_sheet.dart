@@ -415,7 +415,7 @@ class _ChoiceTile extends StatelessWidget {
     return Semantics(
       selected: selected,
       button: true,
-      child: tooltip == null ? tile : Tooltip(message: tooltip!, child: tile),
+      child: tooltip == null || HudStyle.isTouch(context) ? tile : Tooltip(message: tooltip!, child: tile),
     );
   }
 }

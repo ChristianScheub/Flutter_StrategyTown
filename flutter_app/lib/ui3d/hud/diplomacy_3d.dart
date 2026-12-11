@@ -137,15 +137,19 @@ class Diplomacy3D extends ConsumerWidget {
                           if (others.isEmpty)
                             const Text('Nobody else is left.', style: TextStyle(color: HudStyle.muted)),
                           for (final other in others) _player(context, ref, state, me, other, name, colors),
-                          _heading('Between the others'),
-                          if (pairs.isEmpty)
-                            const Text('All the others are at peace with each other.',
-                                style: TextStyle(color: HudStyle.muted)),
-                          Wrap(spacing: 8, runSpacing: 8, children: [
-                            for (final (a, b) in pairs)
-                              _pair(
-                                  name(a), name(b), d.status(a, b), colors.of(a, own: false), colors.of(b, own: false)),
-                          ]),
+                          // How the others stand with each other: only with two or
+                          // more rivals (with one there is nothing between them).
+                          if (others.length >= 2) ...[
+                            _heading('Between the others'),
+                            if (pairs.isEmpty)
+                              const Text('All the others are at peace with each other.',
+                                  style: TextStyle(color: HudStyle.muted)),
+                            Wrap(key: const ValueKey('betweenOthers'), spacing: 8, runSpacing: 8, children: [
+                              for (final (a, b) in pairs)
+                                _pair(name(a), name(b), d.status(a, b), colors.of(a, own: false),
+                                    colors.of(b, own: false)),
+                            ]),
+                          ],
                           if (d.traitors.isNotEmpty) ...[
                             const SizedBox(height: 12),
                             _banner(Icons.report_outlined, HudStyle.bad,

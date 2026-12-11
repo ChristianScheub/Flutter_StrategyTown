@@ -8,6 +8,7 @@ import '../../widgets/building_level_text.dart';
 
 import '../render/resource_look.dart';
 import '../render/scene_painter.dart' show PlacementGhost;
+import 'building_info.dart';
 import 'edge_fade.dart';
 import 'fire_stats.dart';
 import 'foreign_card_3d.dart';
@@ -440,6 +441,11 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           _header(unit, building, big),
+          // What my building does (and brings each round).
+          if (building != null && building.ownerID == widget.gameState.currentPlayerId) ...[
+            const SizedBox(height: 8),
+            BuildingInfo(state: widget.gameState, building: building),
+          ],
           if (unit != null && widget.extra != null) ...[
             const SizedBox(height: 6),
             widget.extra!,
@@ -808,11 +814,12 @@ class _ActionTileState extends State<_ActionTile> {
     final a = widget.action;
     final big = widget.big;
     final width = big ? 96.0 : 86.0;
+    final tip = HudStyle.hoverTip(context, a.blocked == null ? a.label : '${a.label}: ${a.blocked}');
     return MouseRegion(
       onEnter: (_) => _show(true),
       onExit: (_) => _show(false),
-      child: Tooltip(
-        message: a.blocked == null ? a.label : '${a.label}: ${a.blocked}',
+      child: _MaybeTooltip(
+        message: tip,
         // Gives a little under the finger.
         child: AnimatedScale(
           scale: _down && a.enabled ? 0.95 : 1,
@@ -910,6 +917,17 @@ class _BuildHint extends StatelessWidget {
       ),
     );
   }
+}
+
+/// [child] with a tooltip, or alone when [message] is null (touch screens).
+class _MaybeTooltip extends StatelessWidget {
+  final String? message;
+  final Widget child;
+
+  const _MaybeTooltip({required this.message, required this.child});
+
+  @override
+  Widget build(BuildContext context) => message == null ? child : Tooltip(message: message!, child: child);
 }
 
 /// A small "Lv 2" tag next to a building's health.

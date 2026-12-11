@@ -56,10 +56,13 @@ void main() {
       expect(calls, ['demolish']);
     });
 
-    test('the city centre stays; tired architects wait; nothing to tear down, no button', () {
+    test('a city centre can go too, with a warning; tired architects wait; nothing to tear down, no button', () {
       final a = architect();
-      final city = actions3d(stateWith([a], [building(BuildingType.cityCenter)]), a).singleWhere((x) => x.id == 'demolish');
-      expect(city.blocked, 'The city centre stays');
+      final s = stateWith([a], [building(BuildingType.cityCenter)]);
+      final city = actions3d(s, a).singleWhere((x) => x.id == 'demolish');
+      expect(city.enabled, isTrue);
+      final centre = s.buildings.single;
+      expect(DemolishConfirm.warning(s, centre), contains('last city'));
 
       final tired = a.copyWith(actionsLeft: 0);
       final t = actions3d(stateWith([tired], [building(BuildingType.mill)]), tired).singleWhere((x) => x.id == 'demolish');
