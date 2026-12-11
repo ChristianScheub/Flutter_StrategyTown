@@ -305,7 +305,8 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
   Future<void> _newGame({bool cancellable = true}) async {
     final saved = await SettingsService.loadGameSetup();
     if (!mounted) return;
-    final setup = await NewGameDialog.show(_dialogContext, saved, cancellable: cancellable);
+    final setup = await NewGameDialog.show(_dialogContext, saved,
+        cancellable: cancellable, runningRound: cancellable ? ref.read(gameStateProvider).turn : null);
     if (setup == null || !mounted) return;
     await SettingsService.saveGameSetup(setup);
     ref.read(initGameForGuiServiceProvider).initSinglePlayerGame(setup: setup);
@@ -579,13 +580,14 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     final winnerNames = winners.map((id) => state.playerManager.getPlayer(id)?.name ?? id).join(' and ');
     final text = humanWon
         ? (winners.length > 1
-            ? 'Your alliance is the last one standing. You win together after ${state.turn - 1} turns.'
-            : 'All opponents are eliminated. You win after ${state.turn - 1} turns.')
+            ? 'Your alliance is the last one standing. You won together in round ${state.turn}.'
+            : 'All opponents are eliminated. You won in round ${state.turn}.')
         : (winners.isNotEmpty
             ? '$winnerNames ${winners.length > 1 ? 'have' : 'has'} taken over. You have no city and no settler left.'
             : 'No human player is left in the game.');
     if (_map3d) {
-      GameOver3D.show(_dialogContext, victory: humanWon, title: title, text: text, onNewGame: _newGame);
+      GameOver3D.show(_dialogContext,
+          victory: humanWon, title: title, text: text, onNewGame: _newGame, onStats: Stats3D.show);
       return;
     }
     showDialog(

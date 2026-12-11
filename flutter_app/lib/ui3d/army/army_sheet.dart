@@ -180,6 +180,8 @@ class _ArmyOverviewSheetState extends State<ArmyOverviewSheet> {
                     ? 'No standing orders'
                     : '${o.harvesting} harvesting · ${o.building} building · ${o.marching} marching',
                 count: o.busy,
+                // Marches are listed inside even when no unit counts as busy.
+                inert: o.busy == 0 && widget.marches.isEmpty,
                 open: _open == _Open.busy,
                 onTap: () => _toggle(_Open.busy),
               ),
@@ -412,7 +414,12 @@ class _ArmyOverviewSheetState extends State<ArmyOverviewSheet> {
     bool? open,
     VoidCallback? onTap,
     Widget? action,
+    bool? inert,
   }) {
+    // An empty group has nothing to open or go to: no arrow, no tap, a muted
+    // 0 ([inert] says so where the count alone does not tell).
+    final empty = inert ?? count == 0;
+    if (empty) onTap = null;
     final (fill, rim) = switch (tone) {
       _Tone.bad => (const Color(0x332A0F14), HudStyle.bad.withValues(alpha: 0.6)),
       _Tone.attention => (const Color(0x332A220F), HudStyle.gold.withValues(alpha: 0.6)),
@@ -459,9 +466,14 @@ class _ArmyOverviewSheetState extends State<ArmyOverviewSheet> {
                   Padding(
                     padding: const EdgeInsets.only(left: 8),
                     child: Text('$count',
-                        style: const TextStyle(color: HudStyle.text, fontSize: 15, fontWeight: FontWeight.w700)),
+                        style: TextStyle(
+                            color: empty ? HudStyle.muted : HudStyle.text,
+                            fontSize: 15,
+                            fontWeight: empty ? FontWeight.w400 : FontWeight.w700)),
                   ),
-                if (open != null)
+                if (empty)
+                  const SizedBox(width: 24)
+                else if (open != null)
                   Icon(open ? Icons.expand_less : Icons.expand_more, color: HudStyle.muted)
                 else if (onTap != null && action == null)
                   const Icon(Icons.chevron_right, color: HudStyle.muted),

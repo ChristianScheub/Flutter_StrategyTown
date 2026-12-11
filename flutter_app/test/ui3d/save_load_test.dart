@@ -53,6 +53,23 @@ void main() {
     expect(SaveEntry.ago(DateTime(2026, 1, 2), now), '2.1.2026');
   });
 
+  test('every save shows its round and when, in one format', () {
+    final now = DateTime(2026, 12, 11, 10);
+    expect(SaveEntry('k', 'Save', now.subtract(const Duration(minutes: 7)), 8).details(now), 'Round 8 · 7 min ago');
+    expect(SaveEntry('k', 'Save', DateTime(2026, 12, 9, 9, 5), 2).details(now), 'Round 2 · 9 Dec, 09:05');
+    expect(SaveEntry('k', 'Save', DateTime(2025, 3, 1, 18, 30), 2).details(now), 'Round 2 · 1 Mar 2025, 18:30');
+    // Saves from before the round was kept show only when.
+    expect(SaveEntry('k', 'Old', now.subtract(const Duration(hours: 2))).details(now), '2 h ago');
+  });
+
+  test('a save keeps the round it was made in', () async {
+    SharedPreferences.setMockInitialValues({});
+    await SaveGameService.saveGame(game(3));
+    final entry = SaveEntry.of((await SaveGameService.getSaveList()).single);
+    expect(entry.name, 'Save');
+    expect(entry.turn, game(3).turn);
+  });
+
   testWidgets('one tap on a save loads it', (tester) async {
     SharedPreferences.setMockInitialValues({});
     await tester.runAsync(() => SaveGameService.saveGame(game(3), name: 'Before the war'));

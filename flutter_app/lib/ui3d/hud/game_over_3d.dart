@@ -22,8 +22,8 @@ class GameOverText {
     final title = humanWon ? 'Victory!' : (winners.isEmpty ? 'Game over' : 'Defeat');
     final text = humanWon
         ? (winners.length > 1
-            ? 'Your alliance is the last one standing. You win together after ${state.turn - 1} turns.'
-            : 'All opponents are eliminated. You win after ${state.turn - 1} turns.')
+            ? 'Your alliance is the last one standing. You won together in round ${state.turn}.'
+            : 'All opponents are eliminated. You won in round ${state.turn}.')
         : (winners.isNotEmpty
             ? '$names ${winners.length > 1 ? 'have' : 'has'} taken over. You have no city and no settler left.'
             : 'No human player is left in the game.');
@@ -41,6 +41,9 @@ class GameOver3D extends StatefulWidget {
   final VoidCallback onClose;
   final VoidCallback onNewGame;
 
+  /// Opens the statistics of the game that ended; null: no such button.
+  final VoidCallback? onStats;
+
   const GameOver3D({
     super.key,
     required this.victory,
@@ -48,6 +51,7 @@ class GameOver3D extends StatefulWidget {
     required this.text,
     required this.onClose,
     required this.onNewGame,
+    this.onStats,
   });
 
   /// Whether the screen is up (the end can be reported twice: by the turn
@@ -61,6 +65,7 @@ class GameOver3D extends StatefulWidget {
     required String title,
     required String text,
     required VoidCallback onNewGame,
+    void Function(BuildContext context)? onStats,
   }) async {
     if (_showing) return;
     _showing = true;
@@ -81,6 +86,7 @@ class GameOver3D extends StatefulWidget {
               Navigator.of(routeContext).pop();
               onNewGame();
             },
+            onStats: onStats == null ? null : () => onStats(routeContext),
           ),
         ),
         transitionsBuilder: (_, animation, __, child) => FadeTransition(opacity: animation, child: child),
@@ -210,6 +216,14 @@ class _GameOver3DState extends State<GameOver3D> with SingleTickerProviderStateM
                     TextButton.styleFrom(foregroundColor: HudStyle.muted, minimumSize: const Size(96, HudStyle.touch)),
                 child: const Text('Close'),
               ),
+              if (widget.onStats != null)
+                OutlinedButton.icon(
+                  key: const ValueKey('gameOverStats'),
+                  onPressed: widget.onStats,
+                  style: OutlinedButton.styleFrom(minimumSize: const Size(120, HudStyle.touch)),
+                  icon: const Icon(Icons.bar_chart),
+                  label: const Text('Statistics'),
+                ),
               FilledButton.icon(
                 onPressed: widget.onNewGame,
                 style: FilledButton.styleFrom(minimumSize: const Size(140, HudStyle.touch)),
