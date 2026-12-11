@@ -52,7 +52,11 @@ class SceneObject {
   final int stackCount;
   final int stackReady;
 
-  const SceneObject({
+  /// The model last played for it, kept by [ModelPainter] (not part of what
+  /// the object is).
+  Object? drawn;
+
+  SceneObject({
     required this.kind,
     required this.id,
     required this.position,

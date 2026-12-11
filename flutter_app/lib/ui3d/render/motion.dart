@@ -218,6 +218,8 @@ class SceneMotion {
 
   /// [o] where it is drawn at [now]: on its way, lunging or shaking.
   SceneObject place(SceneObject o, double now, TerrainField field) {
+    // Nothing moving at all (most frames): no look-ups per object.
+    if (_moves.isEmpty && _lunges.isEmpty && _hit.isEmpty && _work.isEmpty) return o;
     var by = Offset.zero;
     var lift = 0.0;
     final m = _moves[o.id];
@@ -258,6 +260,7 @@ class SceneMotion {
 
   /// How far [id] has grown out of the ground at [now] (1: fully there).
   double grow(String id, double now) {
+    if (_born.isEmpty) return 1;
     final born = _born[id];
     if (born == null) return 1;
     final t = ((now - born) / appearTime).clamp(0.0, 1.0);

@@ -6,7 +6,7 @@ import 'package:game_core/game_core.dart';
 import '../camera/iso_camera.dart';
 import '../theme/ui3d_theme.dart';
 import 'model_cache.dart';
-import 'scene.dart' show WallLink;
+import 'scene.dart' show SceneKind, SceneObject, WallLink;
 
 /// Points around one spot of the map: x and y in tiles (x down-right,
 /// y down-left), z in base pixels upwards. Models are written in these units.
@@ -1103,7 +1103,10 @@ class ModelPainter {
     });
   }
 
-  void _play(Canvas canvas, Object key, double t, void Function(Canvas canvas) draw) {
+  void _play(Canvas canvas, Object key, double t, void Function(Canvas canvas) draw) =>
+      _model(key, t, draw).play(canvas, t);
+
+  CachedModel _model(Object key, double t, void Function(Canvas canvas) draw) {
     var model = _cache[key];
     if (model == null) {
       final recorder = ModelRecorder();
@@ -1111,30 +1114,60 @@ class ModelPainter {
       model = _cache[key] = CachedModel(recorder.finish(), _frame);
     }
     model.used = _frame;
-    model.play(canvas, t);
+    return model;
   }
+
+  static Object _buildingKey(Building b, Offset ground, Color owner, List<WallLink> links) => (
+        b.type,
+        b.level,
+        b.currentHealth,
+        b.maxHealth,
+        owner.toARGB32(),
+        ground.dx,
+        ground.dy,
+        links.isEmpty ? '' : links.map((l) => '${l.dx},${l.dy},${l.reach},${l.rise}').join(';'),
+      );
+
+  static Object _unitKey(Unit u, Offset ground, double lift, Color owner) =>
+      (u.type, u.currentHealth, u.maxHealth, u.actionsLeft, u.maxActions, owner.toARGB32(), ground.dx, ground.dy, lift);
 
   /// [building], drawn from pictures of it made before where it looks and
   /// stands the same (the same picture as drawing it anew).
   void cachedBuilding(Canvas canvas, Building b, Offset ground, Color owner, double t,
       {List<WallLink> links = const []}) {
-    final key = (
-      b.type,
-      b.level,
-      b.currentHealth,
-      b.maxHealth,
-      owner.toARGB32(),
-      ground.dx,
-      ground.dy,
-      links.isEmpty ? '' : links.map((l) => '${l.dx},${l.dy},${l.reach},${l.rise}').join(';'),
-    );
-    _play(canvas, key, t, (c) => building(c, b, ground, owner, t, links: links));
+    _play(canvas, _buildingKey(b, ground, owner, links), t, (c) => building(c, b, ground, owner, t, links: links));
   }
 
   /// What [draw] draws (nothing that moves), played back from a picture of
   /// it made before under the same [key].
   void cachedStill(Canvas canvas, Object key, void Function(Canvas canvas) draw) =>
       _play(canvas, key, 0, draw);
+
+  /// The model of [o] (a building or unit standing still) in [owner]'s
+  /// colour, from pictures made before: what [cachedBuilding] and
+  /// [cachedUnit] draw, remembered on the object for the next frames.
+  void cachedObject(Canvas canvas, SceneObject o, Color owner, double t) {
+    final slot = o.drawn;
+    final colour = owner.toARGB32();
+    if (slot is _Drawn && slot.colour == colour && !slot.model.disposed) {
+      slot.model.used = _frame;
+      slot.model.play(canvas, t);
+      return;
+    }
+    CachedModel? model;
+    if (o.kind == SceneKind.building) {
+      model = _model(_buildingKey(o.building!, o.ground, owner, o.links), t,
+          (c) => building(c, o.building!, o.ground, owner, t, links: o.links));
+    } else if (o.unit case final u? when !u.isAir && !u.isNaval) {
+      model = _model(_unitKey(u, o.ground, o.lift, owner), t, (c) => unit(c, u, o.ground, o.lift, owner, t));
+    }
+    if (model == null) {
+      unit(canvas, o.unit!, o.ground, o.lift, owner, t);
+      return;
+    }
+    o.drawn = _Drawn(colour, model);
+    model.play(canvas, t);
+  }
 
   /// [unit] the same way; aircraft and ships, which move all the time, are
   /// drawn anew.
@@ -1143,8 +1176,7 @@ class ModelPainter {
       unit(canvas, u, ground, lift, owner, t);
       return;
     }
-    final key = (u.type, u.currentHealth, u.maxHealth, u.actionsLeft, u.maxActions, owner.toARGB32(), ground.dx, ground.dy, lift);
-    _play(canvas, key, t, (c) => unit(c, u, ground, lift, owner, t));
+    _play(canvas, _unitKey(u, ground, lift, owner), t, (c) => unit(c, u, ground, lift, owner, t));
   }
 
   void dispose() {
@@ -1162,3 +1194,11 @@ class ModelPainter {
 enum _Weapon { none, spear, pitchfork, axe, pick, banner, bow, sword, musket, plan }
 
 enum _Hat { none, straw, helmet, plume, tricorn }
+
+/// What [ModelPainter.cachedObject] remembers on a scene object.
+class _Drawn {
+  final int colour;
+  final CachedModel model;
+
+  _Drawn(this.colour, this.model);
+}

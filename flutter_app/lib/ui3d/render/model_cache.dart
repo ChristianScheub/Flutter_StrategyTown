@@ -14,6 +14,7 @@ typedef ModelPart = void Function(Canvas canvas, double t);
 class CachedModel {
   final List<Object> parts;
   int used;
+  bool disposed = false;
 
   CachedModel(this.parts, this.used);
 
@@ -28,6 +29,7 @@ class CachedModel {
   }
 
   void dispose() {
+    disposed = true;
     for (final p in parts) {
       if (p is ui.Picture) p.dispose();
     }

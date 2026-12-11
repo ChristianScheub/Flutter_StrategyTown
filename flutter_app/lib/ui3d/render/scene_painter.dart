@@ -357,7 +357,7 @@ class ScenePainter extends CustomPainter {
         final selected = o.own && b.id == overlay.selectedBuildingId;
         if (selected) _ring(canvas, o.ground, SceneLayout.buildingHalfWidth * 0.95, t);
         if (still) {
-          models.cachedBuilding(canvas, b, o.ground, colors.of(b.ownerID, own: o.own), t, links: o.links);
+          models.cachedObject(canvas, o, colors.of(b.ownerID, own: o.own), t);
         } else {
           models.building(canvas, b, o.ground, colors.of(b.ownerID, own: o.own), t, links: o.links);
         }
@@ -366,7 +366,7 @@ class ScenePainter extends CustomPainter {
         final selected = o.own && u.id == overlay.selectedUnitId;
         if (selected) _ring(canvas, o.ground, u.isNaval ? 15 : 10, t);
         if (still) {
-          models.cachedUnit(canvas, u, o.ground, o.lift, colors.of(u.ownerID, own: o.own), t);
+          models.cachedObject(canvas, o, colors.of(u.ownerID, own: o.own), t);
         } else {
           models.unit(canvas, u, o.ground, o.lift, colors.of(u.ownerID, own: o.own), t);
         }

@@ -2,7 +2,8 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/painting.dart';
 import 'package:flutter_city_frontend/ui3d/render/models.dart';
-import 'package:flutter_city_frontend/ui3d/render/scene.dart' show WallLink;
+import 'package:flutter_city_frontend/ui3d/render/scene.dart';
+import 'package:flutter_city_frontend/ui3d/render/terrain_field.dart';
 import 'package:flutter_city_frontend/ui3d/theme/ui3d_theme.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_core/game_core.dart';
@@ -86,5 +87,46 @@ void main() {
     }
     expect(diff, greaterThan(0));
     models.dispose();
+  });
+
+  test('objects of a scene keep their recorded model and look the same over frames', () async {
+    final field = TerrainField(FakeMap().tileAt);
+    final units = [
+      for (var i = 0; i < 6; i++)
+        TestUnit(id: 'u$i', position: Position(x: i % 3, y: i ~/ 3), ownerID: i.isEven ? 'me' : 'them',
+            type: UnitType.values[(i * 3) % 10]),
+    ];
+    final buildings = [Building.create(BuildingType.barracks, const Position(x: 2, y: 2), ownerID: 'me')];
+    final scene = SceneLayout.build(field: field, units: units, buildings: buildings);
+    Future<List<int>> frame(ModelPainter models, double t, {required bool cached}) async {
+      final recorder = ui.PictureRecorder();
+      final canvas = Canvas(recorder);
+      canvas.translate(300, 100);
+      models.beginFrame();
+      for (final o in scene) {
+        final owner = o.own ? Ui3dTheme.ownColor : Ui3dTheme.enemyColors.first;
+        if (cached) {
+          models.cachedObject(canvas, o, owner, t);
+        } else if (o.building case final b?) {
+          models.building(canvas, b, o.ground, owner, t, links: o.links);
+        } else {
+          models.unit(canvas, o.unit!, o.ground, o.lift, owner, t);
+        }
+      }
+      final picture = recorder.endRecording();
+      final image = await picture.toImage(600, 300);
+      final bytes = await image.toByteData(format: ui.ImageByteFormat.rawRgba);
+      picture.dispose();
+      image.dispose();
+      return bytes!.buffer.asUint8List();
+    }
+
+    final fresh = ModelPainter(), cached = ModelPainter();
+    for (final t in [0.2, 0.9, 2.4]) {
+      expect(await frame(cached, t, cached: true), await frame(fresh, t, cached: false), reason: 'at t=$t');
+    }
+    expect(scene.where((o) => o.drawn != null), isNotEmpty);
+    fresh.dispose();
+    cached.dispose();
   });
 }
