@@ -325,13 +325,22 @@ class ForeignCard3D extends StatelessWidget {
             Row(children: [
               SizedBox(width: big ? 110 : 96, child: _Bar(hp: hp, max: maxHp)),
               const SizedBox(width: 6),
-              Text(many ? 'health ${maxHp == 0 ? 0 : (hp * 100 / maxHp).round()} %' : '$hp/$maxHp',
-                  style: const TextStyle(color: soft, fontSize: 12.5)),
+              // A troop: the health of all of it, and how full that is.
+              Flexible(
+                child: Text(
+                    many
+                        ? '${FireStats.short(hp)}/${FireStats.short(maxHp)} · ${maxHp == 0 ? 0 : (hp * 100 / maxHp).round()} %'
+                        : '$hp/$maxHp',
+                    key: const ValueKey('foreignHealth'),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(color: soft, fontSize: 12.5)),
+              ),
             ]),
             const SizedBox(height: 3),
             // Fighters and shooting buildings: attack, defence, range, shots.
             if (combat != null)
-              FireStats.unit(u!, color: soft)
+              many ? FireStats.troop(group, color: soft) : FireStats.unit(u!, color: soft)
             else if (fire != null) ...[
               FireStats.tower(fire, color: soft),
               const SizedBox(height: 2),

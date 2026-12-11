@@ -46,6 +46,44 @@ void main() {
       expect(GameRecorder.checksum(r.state), GameRecorder.checksum(finalState));
     }, timeout: const Timeout(Duration(minutes: 3)));
 
+    test('a game that is not seeded, as in the app, replays exactly, also with levels changed in between', () {
+      TurnOrchestrator.verbose = false;
+      GameRng.unseed();
+      final c = ProviderContainer();
+      addTearDown(c.dispose);
+      c.read(initGameForGuiServiceProvider).initAITestGame(aiPlayerCount: 3);
+      final notifier = c.read(gameStateProvider.notifier);
+      final ids = c.read(gameStateProvider).playerManager.playerIds.toList();
+      for (final id in ids) {
+        notifier.setAiPlayerProfile(id, AiDifficulty.easy.profile);
+      }
+      final ctl = c.read(gameControllerProvider);
+      for (var i = 0; i < 10; i++) {
+        ctl.endTurn();
+      }
+      final recorder = GameRecorder.start(c.read(gameStateProvider));
+      for (var i = 0; i < 50 && !c.read(gameStateProvider).isGameOver; i++) {
+        if (i == 15) ctl.setAiDifficultyFor(ids.first, AiDifficulty.hardRules.name);
+        if (i == 30) ctl.setAiDifficulty(AiDifficulty.medium.name);
+        ctl.endTurn();
+      }
+      recorder.stop();
+      final live = c.read(gameStateProvider);
+      expect(GameRng.worldSeed, isNull, reason: 'later games stay random');
+      final text = recorder.toText();
+      expect(GameRecorder.canReplayExactly(text), isTrue);
+      final r = GameRecorder.replay(text);
+      expect(r.rejected, 0);
+      expect(r.mismatches, 0);
+      expect(GameRecorder.checksum(r.state), GameRecorder.checksum(live));
+      GameRng.unseed();
+    }, timeout: const Timeout(Duration(minutes: 3)));
+
+    test('an old recording without any seed is recognised', () {
+      expect(GameRecorder.canReplayExactly('{"e":"start","seed":null}\n'), isFalse);
+      expect(GameRecorder.canReplayExactly('{"e":"start","seed":4}\n'), isTrue);
+    });
+
     test('the checksum is the hash of the state as JSON text', () {
       int byText(GameState state) {
         final json = state.toJson()
