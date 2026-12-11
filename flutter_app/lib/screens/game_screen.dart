@@ -20,7 +20,9 @@ import '../ui3d/hud/save_load_3d.dart';
 import '../ui3d/hud/stats_3d.dart';
 import '../ui3d/hud/tech_tree_3d.dart';
 import '../ui3d/hud/troop_panel_3d.dart';
+import '../ui3d/hud/round_report.dart';
 import '../ui3d/render/city_zones.dart';
+import '../ui3d/render/defense_view.dart';
 import '../ui3d/render/scene_painter.dart' show OwnerColors;
 import '../ui3d/troops/troop.dart';
 import '../ui3d/render/scene_painter.dart' show PlacementGhost;
@@ -140,6 +142,9 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
   /// 3D: the troop attack being looked at before it is given, and the state
   /// it was worked out on.
   TroopAttack? _troopAttack;
+
+  /// C5: other troops that join the attack being looked at (by tile and kind).
+  final Set<(Position, UnitType)> _joined = {};
   GameState? _troopAttackOn;
 
   /// 3D: a troop move that asks first (not all can get there, or my other
@@ -158,6 +163,17 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
 
   /// The single unit selected when its march was set aside (null: a troop).
   String? _marchAsideFor;
+
+  /// 3D: the round report (B3): the game at the end of the player's turn
+  /// (compared with the start of the next one), the latest report, earlier
+  /// ones (newest first, at most 3) and whether it is open.
+  GameState? _reportBase;
+  RoundReport? _report;
+  final List<RoundReport> _earlierReports = [];
+  bool _reportOpen = false;
+
+  /// 3D: the reach of all own towers is shown (the shield button).
+  bool _defenseView = false;
 
   /// 3D: which of the things that need the player is looked at (-1: none).
   int _needIndex = -1;
@@ -201,6 +217,11 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
           planInput: _walls.input,
           frame: _walls.frame,
           covered: _mapCover,
+          defense: DefenseView.of(gameState, gameState.currentPlayerId,
+              selected: selection.selectedBuilding,
+              all: _defenseView,
+              unit: selection.selectedUnit,
+              moves: map.validMovePositions),
           cityZones: CityZoneView.of(gameState, gameState.currentPlayerId,
               unit: selection.selectedUnit, building: selection.selectedBuilding, pickFor: _sitePick(gameState)),
           attackTargets: selection.selectedUnit == null
@@ -235,7 +256,9 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     AutoHarvestSave.ordersToSave = () => autoHarvest.orders;
     autoHarvest.seen = _explored.contains;
     autoHarvest.onNotices = (notices) {
-      if (mounted) showAutoHarvestNotices(context, notices);
+      if (!mounted) return;
+      if (_intoReport(RoundReport.fromNotices(ref.read(gameStateProvider), notices))) return;
+      showAutoHarvestNotices(context, notices);
     };
   }
   
@@ -247,7 +270,11 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     _autoSaveTimer = Timer.periodic(const Duration(minutes: 15), (_) => _autoSaver.tick());
     _walls.addListener(_onWalls);
     ref.read(wallPlanProvider).onNotices = (notices) {
-      if (mounted) showWallPlanNotices(_dialogContext, notices);
+      if (!mounted) return;
+      final entries = RoundReport.fromPlanNotices(ref.read(gameStateProvider),
+          [for (final n in notices) (unitId: n.unitId, text: n.text, warning: n.warning)]);
+      if (_intoReport(entries)) return;
+      showWallPlanNotices(_dialogContext, notices);
     };
     SettingsService.loadMap3d().then((on) {
       if (on && mounted) setState(() => _map3d = true);
@@ -382,6 +409,8 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     // Research finishes when a round ends. Loading or starting a game also
     // changes the research, but that is not news.
     if (after.turn != before.turn + 1) return;
+    // The 3D game tells it in the round report.
+    if (_map3d && _report?.turn == after.turn) return;
     final me = after.currentPlayerId;
     final done = after
         .researchOf(me)
@@ -610,7 +639,106 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
       _showGameOver(gameState);
       return;
     }
+    if (gameState.isCurrentPlayerHuman) _reportBase = gameState;
+    _reportOpen = false;
     ref.read(gameControllerProvider).endTurn();
+  }
+
+  /// A round of the player begins after their turn ended: the report of what
+  /// happened meanwhile. Loading a game or a jump of more than a round gives
+  /// none (there is nothing to compare with).
+  void _trackReport(GameState? previous, GameState next) {
+    final base = _reportBase;
+    if (base == null || !next.isCurrentPlayerHuman) return;
+    _reportBase = null;
+    if (next.currentPlayerId != base.currentPlayerId || next.turn != base.turn + 1) return;
+    final raw = RoundReport.between(base, next, next.currentPlayerId, visible: _explored.contains);
+    final report = RoundReport(raw.turn, raw.player, [
+      // An empty city in reach of an enemy: the first thing to see.
+      for (final n in ArmyOverview.emptyCities(next, visible: _explored.contains))
+        ReportEntry(ReportSection.needsYou, Icons.location_city, HudStyle.bad, n.title, at: n.focus, needs: true),
+      ...raw.entries,
+    ]);
+    if (_report case final old?) {
+      _earlierReports.insert(0, old);
+      if (_earlierReports.length > 3) _earlierReports.removeLast();
+    }
+    _report = report;
+    _reportOpen = report.urgent;
+  }
+
+  /// The round report on the HUD: open as a panel (wide screen), else the
+  /// count chips; on a phone a tap opens it as a half sheet. Null when there
+  /// is none for this round.
+  Widget? _reportWidget(GameState state) {
+    final report = _report;
+    if (report == null || report.turn != state.turn || !state.isCurrentPlayerHuman || state.isGameOver) return null;
+    final phone = MediaQuery.sizeOf(context).width < 720;
+    void lookAt(Position p) => _gameMapController.jumpToPosition?.call(p);
+    if (_reportOpen) {
+      // Opaque, under the top bar; on a phone it ends well above End turn.
+      return HudPanel(
+        key: ValueKey(phone ? 'roundReportSheet' : 'roundReport'),
+        padding: EdgeInsets.fromLTRB(phone ? 14 : 12, 6, 6, 6),
+        color: const Color(0xFA131A24),
+        child: SizedBox(
+          width: phone ? MediaQuery.sizeOf(context).width - 16 : 420,
+          child: RoundReportView(
+            report: report,
+            earlier: _earlierReports,
+            big: phone,
+            onLookAt: (p) {
+              // Folds to its chips, so the place is not under the panel.
+              setState(() => _reportOpen = false);
+              lookAt(p);
+            },
+            onClose: () => setState(() => _reportOpen = false),
+          ),
+        ),
+      );
+    }
+    void open() => setState(() => _reportOpen = true);
+
+    return Material(
+      key: const ValueKey('roundReportChip'),
+      color: const Color(0xF2131A24),
+      shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(22), side: const BorderSide(color: Color(0x73E3C27E))),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(22),
+        onTap: open,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: HudStyle.touch),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 10),
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              const Icon(Icons.history, size: 18, color: HudStyle.gold),
+              const SizedBox(width: 6),
+              ReportChips(report: report),
+              const SizedBox(width: 2),
+              const Icon(Icons.expand_more, size: 20, color: HudStyle.muted),
+            ]),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// News of standing orders: into the report of this round while it is
+  /// shown (3D), else as a snack bar. Returns true when it went into the report.
+  bool _intoReport(List<ReportEntry> entries) {
+    final state = ref.read(gameStateProvider);
+    final report = _report;
+    if (!_map3d || report == null || report.turn != state.turn || !state.isCurrentPlayerHuman) return false;
+    if (entries.isEmpty) return true;
+    final next = report.plus(entries);
+    if (mounted) {
+      setState(() {
+        _report = next;
+        if (entries.any((e) => e.needs && e.color == HudStyle.bad)) _reportOpen = true;
+      });
+    }
+    return true;
   }
 
   /// The game as it looks with the 3D map: the map fills the screen and the
@@ -644,6 +772,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
             onNextNeed: _nextNeed,
             // Not while a wall plan is laid out: it would cover the plan's numbers.
             banner: planSheet == null ? _armyBanner(gameState) : null,
+            report: _reportWidget(gameState),
             actions: planSheet ??
                 _sendBuildSheet(gameState) ??
                 _marchCard(gameState) ??
@@ -666,6 +795,10 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
               onClose: controller.clearSelection,
               onPickSpot: (type) => _pickSpot(selection.selectedUnit, type),
               onMoveCapital: () => _moveCapital(gameState, selection.selectedBuilding),
+              onAutoRepair: (on) {
+                final b = selection.selectedBuilding;
+                if (b != null) controller.dispatch(SetAutoRepair(gameState.currentPlayerId, b.id, on));
+              },
               preview: _ghost,
               extra: unitPanelExtras(
                   _autoHarvestToggle(gameState, selection.selectedUnit),
@@ -673,6 +806,16 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
             )),
             onEndTurn: () => _endTurn(gameState),
             onJumpToFirstCity: controller.jumpToFirstCity,
+            onDefenseView: () {
+              setState(() => _defenseView = !_defenseView);
+              final n = gameState.buildings
+                  .where((b) => b.ownerID == gameState.currentPlayerId && DefenseView.reachOf(gameState, b) != null)
+                  .length;
+              _say(_defenseView
+                  ? (n == 0 ? 'Defence view: you have no towers yet.' : 'Defence view: reach of your $n ${n == 1 ? 'tower' : 'towers'}.')
+                  : 'Defence view off.');
+            },
+            defenseView: _defenseView,
             onJumpToEnemyHQ: enemyCity ? controller.jumpToEnemyHeadquarters : null,
             onJumpToSettler: controller.jumpToFirstSettler,
             onResearch: _showResearchDialog,
@@ -1155,6 +1298,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     if (chosen.any((u) => CombatRules.canAttack(state, u, position))) {
       setState(() {
         _troopMove = null;
+        _joined.clear();
         _troopAttack = TroopAttack.plan(state, chosen, position);
         _troopAttackOn = state;
       });
@@ -1231,14 +1375,27 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
   /// Gives the attack that is shown. If the game changed since it was worked
   /// out, it is worked out again: given at once when the outcome is the
   /// same, shown again when not.
+  /// The attack of the selected troop on [target] with the troops that join
+  /// it (C5): the troop's units first, then each joining troop's units that
+  /// reach the target, one after the other.
+  TroopAttack _jointPlan(GameState state, _TroopFocus focus, Position target) {
+    final troop = Troop.of(state, focus.at, focus.type, state.currentPlayerId);
+    final units = [...troop.chosen(focus.count)];
+    final ids = {for (final u in units) u.id};
+    for (final t in TroopAttack.helpers(state, target, ids)) {
+      if (!_joined.contains((t.at, t.type))) continue;
+      units.addAll(TroopAttack.reaching(state, t, target, ids));
+    }
+    return TroopAttack.plan(state, units, target);
+  }
+
   void _confirmTroopAttack() {
     var plan = _troopAttack;
     final focus = _troop;
     if (plan == null || focus == null) return;
     final state = ref.read(gameStateProvider);
     if (!identical(state, _troopAttackOn)) {
-      final troop = Troop.of(state, focus.at, focus.type, state.currentPlayerId);
-      final again = TroopAttack.plan(state, troop.chosen(focus.count), plan.target);
+      final again = _jointPlan(state, focus, plan.target);
       if (!again.sameOutcome(plan)) {
         setState(() {
           _troopAttack = again;
@@ -1282,6 +1439,24 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     return true;
   }
 
+  /// "2 Archers from (−4, 19)" for each troop that could join, and whether it does.
+  /// How far a helper stands from the attacking troop, in words.
+  static String _away(Position a, Position b) => switch ((a.x - b.x).abs() + (a.y - b.y).abs()) {
+        0 => 'same tile',
+        1 => 'next tile',
+        final d => '$d tiles away',
+      };
+
+  List<(String, bool)> _helperRows(GameState state, _TroopFocus focus, Position target) {
+    final troop = Troop.of(state, focus.at, focus.type, state.currentPlayerId);
+    final ids = {for (final u in troop.chosen(focus.count)) u.id};
+    return [
+      for (final t in TroopAttack.helpers(state, target, ids))
+        if (TroopAttack.reaching(state, t, target, ids).length case final n)
+          ('$n ${troopName(t.type, n)} · ${_away(t.at, focus.at)}', _joined.contains((t.at, t.type))),
+    ];
+  }
+
   /// The troop's panel, or what its attack or move would do while one is
   /// looked at.
   Widget? _troopPanel(GameState state, Troop? troop) {
@@ -1298,6 +1473,17 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
         defenderColor: defender == null ? HudStyle.bad : _ownerColors(state).of(defender, own: false),
         onConfirm: _confirmTroopAttack,
         onCancel: () => setState(() => _troopAttack = null),
+        helpers: _helperRows(state, focus, plan.target),
+        onHelper: (i) {
+          final list = TroopAttack.helpers(state, plan.target, {for (final u in troop.chosen(focus.count)) u.id});
+          if (i >= list.length) return;
+          final key = (list[i].at, list[i].type);
+          setState(() {
+            _joined.contains(key) ? _joined.remove(key) : _joined.add(key);
+            _troopAttack = _jointPlan(state, focus, plan.target);
+            _troopAttackOn = state;
+          });
+        },
       );
     }
     final move = _troopMove;
@@ -1567,9 +1753,10 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
       if (next.isGameOver && !(previous?.isGameOver ?? false)) {
         _showGameOver(next);
       }
-      if (previous != null) _announceFinishedResearch(previous, next);
       _trackExplored(previous, next);
       _trackRound(previous, next);
+      _trackReport(previous, next);
+      if (previous != null) _announceFinishedResearch(previous, next);
       autoHarvestOnGameChanged(ref.read(autoHarvestProvider), previous, next);
       wallPlansOnGameChanged(ref.read(wallPlanProvider), previous, next);
     });

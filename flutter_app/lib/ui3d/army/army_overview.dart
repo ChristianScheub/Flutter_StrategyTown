@@ -1,6 +1,9 @@
 import 'dart:convert';
 
 import 'package:game_core/game_core.dart';
+import 'package:game_core/src/agents/rule_based/ai_view.dart' show AiView;
+import '../hud/round_report.dart' show nearestCityName;
+import '../render/defense_view.dart';
 
 import '../../services/auto_harvest/auto_harvest_service.dart';
 import '../../services/auto_harvest/auto_order.dart';
@@ -58,6 +61,10 @@ class ArmyReminders {
 }
 
 enum ArmyNeedKind {
+  /// An own city with nobody on it that an enemy can reach next turn: the
+  /// first enemy melee unit that enters takes it.
+  cityEmpty,
+
   /// Units an enemy can hit next turn (one entry per front).
   front,
 
@@ -94,7 +101,17 @@ class ArmyNeed {
   /// The stopped march (for [ArmyNeedKind.march]).
   final String? group;
 
-  const ArmyNeed(this.kind, this.title, this.detail, this.focus, this.focusType, this.unitIds, {this.group});
+  /// For a front: the strength of my units there, of the enemies that can
+  /// hit them, and how many enemy towers reach them (facts, no advice).
+  final (int, int, int)? strength;
+
+  /// For an empty city: the nearest free fighter to send, and the rounds it
+  /// takes (0: it arrives this round).
+  final String? guardId;
+  final int? guardRounds;
+
+  const ArmyNeed(this.kind, this.title, this.detail, this.focus, this.focusType, this.unitIds,
+      {this.group, this.strength, this.guardId, this.guardRounds});
 }
 
 /// Units without a task near each other.
@@ -252,7 +269,8 @@ class ArmyOverview {
     }
 
     final needs = <ArmyNeed>[
-      ..._fronts(danger, enemies),
+      ..._emptyCities(state, own, enemies),
+      ..._fronts(state, danger, enemies),
       for (final e in stops.entries)
         if (_march(state, e.key, marches[e.key] ?? const [], e.value) case final need?) need,
       if (idle.isNotEmpty) _group(ArmyNeedKind.idleWorkers, idle, _idleTitle(idle), '${armyName(idle)} · no order'),
@@ -282,8 +300,72 @@ class ArmyOverview {
 
   static bool _near(Position a, Position b, int range) => (a.x - b.x).abs() <= range && (a.y - b.y).abs() <= range;
 
-  /// Units in danger, one entry per front (largest first).
-  static List<ArmyNeed> _fronts(List<Unit> danger, List<Unit> enemies) {
+  /// Own cities nobody stands on that an enemy who takes cities can reach
+  /// next turn, with the nearest free fighter to send there.
+  /// The player's empty cities a visible enemy melee unit can reach next
+  /// turn (the round report lists them too).
+  static List<ArmyNeed> emptyCities(GameState state, {bool Function(Position)? visible}) {
+    final me = state.currentPlayerId;
+    return _emptyCities(state, [
+      for (final u in state.units)
+        if (u.ownerID == me && !state.isEmbarked(u.id)) u,
+    ], [
+      for (final e in AutoHarvestService.enemiesOf(state, me))
+        if (visible == null || visible(e.position)) e,
+    ]);
+  }
+
+  static List<ArmyNeed> _emptyCities(GameState state, List<Unit> own, List<Unit> enemies) {
+    if (enemies.isEmpty) return const [];
+    final me = state.currentPlayerId;
+    final area = CityArea.of(state);
+    final cityTiles = {
+      for (final b in state.buildings)
+        if (b.type == BuildingType.cityCenter) b.position,
+    };
+    final out = <ArmyNeed>[];
+    for (final c in state.buildings) {
+      if (c.ownerID != me || c.type != BuildingType.cityCenter) continue;
+      if (own.any((u) => u.position == c.position && u.isCombatUnit)) continue;
+      Unit? threat;
+      for (final e in enemies) {
+        if (!e.canCapture || !MarchService.canHit(e, c.position)) continue;
+        if (threat == null || e.position.manhattanDistance(c.position) < threat.position.manhattanDistance(c.position)) {
+          threat = e;
+        }
+      }
+      if (threat == null) continue;
+      // The nearest fighter not holding a city itself.
+      Unit? guard;
+      for (final u in own) {
+        if (!u.isCombatUnit || u.isAir || u.isNaval || u.type == UnitType.commander) continue;
+        if (cityTiles.contains(u.position)) continue;
+        if (guard == null || u.position.manhattanDistance(c.position) < guard.position.manhattanDistance(c.position)) {
+          guard = u;
+        }
+      }
+      final d = threat.position.manhattanDistance(c.position);
+      final route = guard == null ? null : PathFinder.path(state, guard, c.position, maxNodes: 3000);
+      final rounds = guard == null || route == null
+          ? null
+          : (route.length <= guard.actionsLeft ? 0 : ((route.length - guard.actionsLeft) / guard.maxActions).ceil());
+      out.add(ArmyNeed(
+        ArmyNeedKind.cityEmpty,
+        '${area.nameOf(c.id)} has no defenders · ${threat.spec.name} $d ${d == 1 ? 'tile' : 'tiles'} away',
+        'The first enemy melee unit that enters takes the city.',
+        c.position,
+        UnitType.soldierTroop,
+        const [],
+        guardId: route == null ? null : guard?.id,
+        guardRounds: rounds,
+      ));
+    }
+    return out;
+  }
+
+  /// Units in danger, one entry per front (largest first), with the
+  /// strength on both sides.
+  static List<ArmyNeed> _fronts(GameState state, List<Unit> danger, List<Unit> enemies) {
     if (danger.isEmpty) return const [];
     final clusters = _cluster(danger, frontRange);
     final out = <ArmyNeed>[];
@@ -294,10 +376,25 @@ class ArmyOverview {
           if (tiles.any((p) => MarchService.canHit(e, p))) e.position,
       };
       final (focus, type) = _focus(c);
+      var mine = 0.0, theirs = 0.0;
+      for (final u in c) {
+        mine += AiView.strengthOf(u);
+      }
+      for (final e in enemies) {
+        if (stacks.contains(e.position)) theirs += AiView.strengthOf(e);
+      }
+      final towers = DefenseView.enemyTowers(state, state.currentPlayerId)
+          .where((t) => tiles.any((p) => t.$1.position.manhattanDistance(p) <= t.$2.range && !t.$2.airOnly))
+          .length;
       out.add(ArmyNeed(
+        strength: (mine.round(), theirs.round(), towers),
         ArmyNeedKind.front,
-        'Front near ${tileText(focus)}: ${c.length} ${c.length == 1 ? 'unit' : 'units'} in danger',
-        '${armyName(c)} · ${stacks.length} enemy ${stacks.length == 1 ? 'stack can' : 'stacks can'} hit them next turn',
+        'Front near ${nearestCityName(state, state.currentPlayerId, focus)}: ${c.length} ${c.length == 1 ? 'unit' : 'units'} in danger',
+        [
+          armyName(c),
+          if (stacks.isNotEmpty) '${stacks.length} enemy ${stacks.length == 1 ? 'stack can' : 'stacks can'} hit them next turn',
+          if (towers > 0) '$towers enemy ${towers == 1 ? 'tower reaches' : 'towers reach'} them',
+        ].join(' · '),
         focus,
         type,
         [for (final u in c) u.id],
@@ -396,3 +493,4 @@ class ArmyOverview {
     return out;
   }
 }
+

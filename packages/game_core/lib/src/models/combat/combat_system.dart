@@ -3,6 +3,7 @@ import '../units/civilian/unit_base_classes.dart';
 import '../units/unit.dart';
 import '../game/game_state.dart';
 import '../../rules/diplomacy_rules.dart';
+import '../../rules/garrison_rules.dart';
 import '../../rules/research_rules.dart';
 import '../../services/score_service.dart';
 
@@ -17,7 +18,7 @@ class CombatSystem {
     if (!_canAttack(state, attacker, defender)) return state;
 
     final isTower = attacker.type == UnitType.virtualTower;
-    final raw = attacker.combatCapability!.calculateDamage(defender);
+    final raw = rawDamage(state, attacker, defender);
     // Research: attackers hit harder, defenders take less. The table says
     // which kinds of target a unit is especially good (or bad) against.
     final attack = 1 + ResearchRules.attackBonus(state, attacker.ownerID, attacker.type);
@@ -25,6 +26,18 @@ class CombatSystem {
     final kind = attacker.spec.strongAgainst[defender.spec.domain] ?? 1.0;
     final damage = (raw * attack * kind / defence).round().clamp(1, 999);
     return damageUnit(state, defender, damage, attacker.ownerID, isTower: isTower, spentId: spentId);
+  }
+
+  /// [attacker]'s damage on [defender] before research and the kind table:
+  /// its attack less 5 % per point of the defender's defence, garrison
+  /// included ([GarrisonRules.bonus]), never below a fifth (and at least 1).
+  static int rawDamage(GameState state, Unit attacker, Unit defender) {
+    final bonus = GarrisonRules.bonus(state, defender);
+    if (bonus == 0) return attacker.combatCapability!.calculateDamage(defender);
+    final attack = attacker.combatCapability!.attackValue;
+    final reduction = ((defender.defenseValue + bonus) * 0.05).clamp(0.0, GarrisonRules.maxReduction);
+    final d = (attack * (1 - reduction)).round();
+    return d < 1 ? 1 : d;
   }
 
   /// [defender] takes [damage]; it is removed (and [killedBy] scores) at 0.

@@ -24,6 +24,9 @@ class CombatOdds {
   /// The building would change hands.
   final bool captured;
 
+  /// The defence the target has from a tower, barracks or wall it stands in.
+  final int garrison;
+
   const CombatOdds({
     required this.at,
     required this.name,
@@ -35,6 +38,7 @@ class CombatOdds {
     required this.maxHealth,
     this.destroyed = false,
     this.captured = false,
+    this.garrison = 0,
   });
 
   int get damage => healthBefore - healthAfter;
@@ -89,6 +93,7 @@ abstract final class CombatPreview {
         healthAfter: left?.currentHealth ?? 0,
         maxHealth: unit.maxHealth,
         destroyed: left == null,
+        garrison: GarrisonRules.bonus(state, unit),
       );
     }
     final building = CombatRules.hostileBuildingAt(state, attacker.ownerID, at);
@@ -175,7 +180,7 @@ class CombatPreviewCard extends StatelessWidget {
           SizedBox(width: 26, child: _icon(o.unitType, o.buildingType, o.emoji, HudStyle.bad, 24)),
           SizedBox(
             width: 92,
-            child: Text(o.name,
+            child: Text(o.garrison > 0 ? '${o.name} 🛡+${o.garrison}' : o.name,
                 overflow: TextOverflow.ellipsis, style: const TextStyle(color: HudStyle.text, fontSize: 12)),
           ),
           Expanded(child: HealthForecast(odds: o)),

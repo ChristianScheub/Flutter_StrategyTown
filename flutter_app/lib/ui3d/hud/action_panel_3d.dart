@@ -7,6 +7,7 @@ import 'package:game_core/game_core.dart';
 import '../../widgets/building_level_text.dart';
 
 import '../render/resource_look.dart';
+import '../render/defense_view.dart';
 import '../render/scene_painter.dart' show PlacementGhost;
 import '../../services/wall_chain.dart';
 import 'building_info.dart';
@@ -14,6 +15,7 @@ import 'edge_fade.dart';
 import 'fire_stats.dart';
 import 'foreign_card_3d.dart';
 import 'hud_style.dart';
+import '../theme/ui3d_theme.dart';
 import 'model_icon.dart';
 
 /// One thing the selection can do, worked out by asking the game's own rule
@@ -86,6 +88,10 @@ class ActionPanel3D extends StatefulWidget {
   final VoidCallback onLayMine;
   final VoidCallback onClose;
 
+  /// Switches the self-repair of the selected building (a tenth of its
+  /// health each round while the stores allow); null: not offered.
+  final void Function(bool on)? onAutoRepair;
+
   /// Makes the selected city the capital (the screen asks first); null: no
   /// such button.
   final VoidCallback? onMoveCapital;
@@ -125,6 +131,7 @@ class ActionPanel3D extends StatefulWidget {
     required this.onClose,
     this.onPickSpot,
     this.onMoveCapital,
+    this.onAutoRepair,
     this.onDemolish,
     this.aiLevelOf,
     this.preview,
@@ -260,6 +267,7 @@ class ActionPanel3D extends StatefulWidget {
         ActionError.notResearched => 'Research needed',
         ActionError.noSpawnTile => 'No free tile',
         ActionError.nothingToRepair => 'Undamaged',
+        ActionError.repairedThisRound => 'Repaired this round',
         ActionError.nothingToHarvest => 'Nothing here',
         ActionError.cannotHarvest => 'Cannot harvest this',
         ActionError.occupied => 'Tile is taken',
@@ -487,15 +495,33 @@ class ActionPanel3D extends StatefulWidget {
         ));
       }
     }
-    if (b is Wall) {
-      final r = BuildRules.repairWall(state, me, b.id);
-      out.add(PanelAction(
-          id: 'repair',
-          emoji: '🔧',
-          art: const Icon(Icons.construction_rounded, color: HudStyle.gold, size: 28),
-          label: 'Repair',
-          blocked: _why(r.error),
-          onPressed: cb.onRepairWall));
+    // Repair (a tenth of the health a round) and self-repair, for every
+    // building but a city centre.
+    if (BuildRules.repairable(b)) {
+      final e = BuildRules.repairError(state, me, b.id);
+      final (amount, cost) = BuildRules.repairStep(b);
+      if (b.currentHealth < b.maxHealth || b is Wall) {
+        out.add(PanelAction(
+            id: 'repair',
+            emoji: '🔧',
+            art: const Icon(Icons.construction_rounded, color: HudStyle.gold, size: 28),
+            label: amount > 0 ? 'Repair +$amount hp' : 'Repair',
+            cost: cost,
+            paid: amount > 0,
+            blocked: _why(e),
+            onPressed: cb.onRepairWall));
+      }
+      final auto = cb.onAutoRepair;
+      if (auto != null) {
+        final on = state.autoRepair.contains(b.id);
+        out.add(PanelAction(
+            id: 'autoRepair',
+            emoji: '♻️',
+            // Drawn as a switch: the tile shows the state, a tap flips it.
+            art: _MiniSwitch(on: on),
+            label: 'Self-repair',
+            onPressed: () => auto(!on)));
+      }
     }
     return out;
   }
@@ -564,6 +590,19 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
             const SizedBox(height: 8),
             BuildingInfo(state: widget.gameState, building: building),
           ],
+          // Standing in reach of an enemy tower: what its shot does tonight.
+          if (unit != null && unit.ownerID == widget.gameState.currentPlayerId)
+            if (DefenseView.threatAt(widget.gameState, unit, unit.position) case final hit when hit > 0) ...[
+              const SizedBox(height: 6),
+              Row(key: const ValueKey('towerThreat'), children: [
+                const Icon(Icons.castle_rounded, size: 16, color: Ui3dTheme.towerFire),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text('In reach of an enemy tower: up to −$hit hp at the end of the round (striped tiles)',
+                      style: const TextStyle(color: Ui3dTheme.towerFire, fontSize: 12.5)),
+                ),
+              ]),
+            ],
           if (unit != null && widget.extra != null) ...[
             const SizedBox(height: 6),
             widget.extra!,
@@ -1160,6 +1199,40 @@ class _DemolishArt extends StatelessWidget {
               child: const Icon(Icons.hardware_rounded, size: 11, color: HudStyle.bad),
             ),
           ),
+        ]),
+      );
+}
+
+/// A small on/off switch as the picture of a toggle tile.
+class _MiniSwitch extends StatelessWidget {
+  final bool on;
+
+  const _MiniSwitch({required this.on});
+
+  @override
+  Widget build(BuildContext context) => Container(
+        key: ValueKey(on ? 'switchOn' : 'switchOff'),
+        width: 46,
+        height: 24,
+        padding: const EdgeInsets.all(3),
+        decoration: BoxDecoration(
+          color: on ? HudStyle.good.withValues(alpha: 0.9) : const Color(0x33FFFFFF),
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: on ? HudStyle.good : HudStyle.muted),
+        ),
+        child: Row(mainAxisAlignment: on ? MainAxisAlignment.end : MainAxisAlignment.start, children: [
+          if (on)
+            const Padding(
+                padding: EdgeInsets.only(right: 4),
+                child: Text('ON', style: TextStyle(color: Color(0xFF0E1A10), fontSize: 9, fontWeight: FontWeight.w800))),
+          Container(
+              width: 16,
+              height: 16,
+              decoration: BoxDecoration(color: on ? Colors.white : HudStyle.muted, shape: BoxShape.circle)),
+          if (!on)
+            const Padding(
+                padding: EdgeInsets.only(left: 4),
+                child: Text('OFF', style: TextStyle(color: HudStyle.muted, fontSize: 9, fontWeight: FontWeight.w800))),
         ]),
       );
 }

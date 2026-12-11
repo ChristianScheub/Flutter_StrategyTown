@@ -113,6 +113,9 @@ enum ActionError {
 
   /// The capital moved a short while ago.
   capitalPause,
+
+  /// The building was repaired this round already (a tenth a round).
+  repairedThisRound,
 }
 
 /// Outcome of applying a rule to a [GameState].

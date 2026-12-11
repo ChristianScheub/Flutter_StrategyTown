@@ -1,0 +1,404 @@
+// ignore: deprecated_member_use
+import 'package:flutter/material.dart';
+import 'package:game_core/game_core.dart';
+
+import '../../services/auto_harvest/auto_harvest_service.dart';
+import '../../utils/unit_names.dart';
+import '../render/defense_view.dart';
+import 'hud_style.dart';
+
+/// The sections of the round report, in the order shown.
+enum ReportSection { underAttack, needsYou, done }
+
+/// One line of the round report.
+class ReportEntry {
+  final ReportSection section;
+  final IconData icon;
+
+  /// red: a loss; gold: needs the player; green: good news.
+  final Color color;
+  final String text;
+
+  /// Where it happened (null: nowhere in particular).
+  final Position? at;
+
+  /// The place it is grouped under in "Under attack" ("Near Riverford").
+  final String? place;
+
+  /// Counted as a hit taken, a loss, or something that needs the player.
+  final bool hit, lost, needs;
+
+  const ReportEntry(this.section, this.icon, this.color, this.text,
+      {this.at, this.place, this.hit = false, this.lost = false, this.needs = false});
+}
+
+/// What happened while the player waited (the other players' turns and the
+/// round's end), worked out by comparing the game at the end of the player's
+/// turn with the game at the start of the next one, plus the news of the
+/// standing orders at the start of the round.
+///
+/// The comparison knows what changed, not who did it: a line says what is
+/// certain (health lost on balance, a loss, a change of owner) and only the
+/// situation next to it ("enemy Knight next to them", "in reach of an enemy
+/// tower"), never a guessed attacker.
+class RoundReport {
+  final int turn;
+  final String player;
+  final List<ReportEntry> entries;
+
+  const RoundReport(this.turn, this.player, this.entries);
+
+  int get hits => entries.where((e) => e.hit).length;
+  int get losses => entries.where((e) => e.lost).length;
+  int get needs => entries.where((e) => e.needs).length;
+  int get done => entries.where((e) => e.section == ReportSection.done).length;
+
+  /// Whether it opens by itself: something was lost or an order failed.
+  bool get urgent => losses > 0 || entries.any((e) => e.needs && e.color == HudStyle.bad);
+
+  bool get isEmpty => entries.isEmpty;
+
+  List<ReportEntry> of(ReportSection s) => [for (final e in entries) if (e.section == s) e];
+
+  /// The report with [more] entries (news that came in after it was made).
+  RoundReport plus(List<ReportEntry> more) => RoundReport(turn, player, [...entries, ...more]);
+
+  /// The report of [me] for the round [after] begins, compared with
+  /// [before] (the game at the end of [me]'s last turn). [visible] says which
+  /// tiles [me] sees (enemy losses are told only there).
+  static RoundReport between(GameState before, GameState after, String me, {bool Function(Position)? visible}) {
+    final out = <ReportEntry>[];
+    final area = CityArea.of(after);
+    String placeOf(Position p) {
+      final city = area.countrysideCityOf(me, p) ?? area.cityAt(p);
+      return 'Near ${city == null ? nearestCityName(after, me, p) : area.nameOf(city.id)}';
+    }
+
+    final enemiesAfter = [
+      for (final u in after.units)
+        if (u.ownerID != me && DiplomacyRules.atWar(after, me, u.ownerID)) u,
+    ];
+    final towers = DefenseView.enemyTowers(after, me);
+    String why(Position p, {bool past = false}) {
+      Unit? near;
+      for (final e in enemiesAfter) {
+        if (!e.isCombatUnit || e.position.manhattanDistance(p) > 1) continue;
+        near ??= e;
+      }
+      if (near != null) return past ? 'enemy ${near.spec.name} near its place' : 'enemy ${near.spec.name} next to them';
+      if (towers.any((t) => !t.$2.airOnly && t.$1.position.manhattanDistance(p) <= t.$2.range)) {
+        return 'in reach of an enemy tower';
+      }
+      if (after.getPlayerResources(me).getAmount(ResourceType.food) == 0) return 'no food';
+      return 'cause unknown';
+    }
+
+    // My units: lost, or hurt on balance (grouped by tile and kind).
+    final nowById = {for (final u in after.units) u.id: u};
+    final hurt = <(Position, UnitType), (int, int)>{};
+    final gone = <(Position, UnitType), int>{};
+    for (final u in before.units) {
+      if (u.ownerID != me) continue;
+      final now = nowById[u.id];
+      if (now == null || now.ownerID != me) {
+        gone[(u.position, u.type)] = (gone[(u.position, u.type)] ?? 0) + 1;
+      } else if (now.currentHealth < u.currentHealth) {
+        final k = (now.position, now.type);
+        final (n, d) = hurt[k] ?? (0, 0);
+        hurt[k] = (n + 1, d + u.currentHealth - now.currentHealth);
+      }
+    }
+    for (final e in gone.entries) {
+      final (p, type) = e.key;
+      out.add(ReportEntry(ReportSection.underAttack, Icons.close, HudStyle.bad,
+          'Lost: ${e.value} ${troopName(type, e.value)} · ${why(p, past: true)}',
+          at: p, place: placeOf(p), lost: true));
+    }
+    for (final e in hurt.entries) {
+      final (p, type) = e.key;
+      final (n, d) = e.value;
+      out.add(ReportEntry(ReportSection.underAttack, Icons.sports_martial_arts, HudStyle.bad,
+          '$n ${troopName(type, n)} −$d hp · ${why(p)}',
+          at: p, place: placeOf(p), hit: true));
+    }
+
+    // My buildings: taken, destroyed or damaged on balance.
+    final bNow = {for (final b in after.buildings) b.id: b};
+    for (final b in before.buildings) {
+      if (b.ownerID != me) continue;
+      final now = bNow[b.id];
+      final name = BuildingSpecs.of(b.type).name;
+      if (now == null) {
+        out.add(ReportEntry(ReportSection.underAttack, Icons.close, HudStyle.bad, 'Lost: $name destroyed',
+            at: b.position, place: placeOf(b.position), lost: true));
+      } else if (now.ownerID != me) {
+        final who = after.playerManager.getPlayer(now.ownerID)?.name ?? now.ownerID;
+        out.add(ReportEntry(ReportSection.underAttack, Icons.flag, HudStyle.bad, '$who took your $name',
+            at: b.position, place: placeOf(b.position), lost: true));
+      } else if (now.currentHealth < b.currentHealth) {
+        final repaired = after.autoRepair.contains(b.id) ? ' (net, after self-repair)' : '';
+        out.add(ReportEntry(ReportSection.underAttack, Icons.shield_outlined, const Color(0xFFE8A54B),
+            '$name −${b.currentHealth - now.currentHealth} hp$repaired',
+            at: b.position, place: placeOf(b.position), hit: true));
+      }
+    }
+
+    // Enemies my towers hurt, where I see them.
+    final myTowers = [
+      for (final b in after.buildings)
+        if (b.ownerID == me)
+          if (DefenseView.reachOf(after, b) case final r? when !r.airOnly) r,
+    ];
+    if (myTowers.isNotEmpty) {
+      final was = {for (final u in before.units) u.id: u};
+      for (final e in enemiesAfter) {
+        final old = was[e.id];
+        if (old == null || e.currentHealth >= old.currentHealth) continue;
+        if (visible != null && !visible(e.position)) continue;
+        if (!myTowers.any((t) => t.at.manhattanDistance(e.position) <= t.range)) continue;
+        out.add(ReportEntry(ReportSection.underAttack, Icons.castle_rounded, HudStyle.good,
+            'Enemy ${e.spec.name} −${old.currentHealth - e.currentHealth} hp · in reach of your tower',
+            at: e.position, place: placeOf(e.position)));
+      }
+    }
+
+    // Research done.
+    for (final id in after.researchOf(me).completed.difference(before.researchOf(me).completed)) {
+      final tech = TechTree.standard.byId(id);
+      if (tech != null) out.add(ReportEntry(ReportSection.done, Icons.science, HudStyle.good, 'Research done: ${tech.name}'));
+    }
+    return RoundReport(after.turn, me, out);
+  }
+
+  /// Wall plan news: a plan that stopped needs the player, the rest is done.
+  static List<ReportEntry> fromPlanNotices(GameState state, List<({String unitId, String text, bool warning})> notices) => [
+        for (final n in notices)
+          ReportEntry(
+            n.warning ? ReportSection.needsYou : ReportSection.done,
+            n.warning ? Icons.warning_amber_rounded : Icons.fort,
+            n.warning ? HudStyle.bad : HudStyle.good,
+            n.text,
+            at: GameState.unitById(state.units, n.unitId)?.position,
+            needs: n.warning,
+          ),
+      ];
+
+  /// The news of the standing orders at the start of the round as entries:
+  /// what waits or failed needs the player, what arrived or was built is done;
+  /// progress (walking on) is left out.
+  static List<ReportEntry> fromNotices(GameState state, List<AutoNotice> notices) {
+    final out = <ReportEntry>[];
+    for (final n in notices) {
+      final at = GameState.unitById(state.units, n.unitId)?.position;
+      switch (n.kind) {
+        case AutoNoticeKind.arrived:
+        case AutoNoticeKind.built:
+          out.add(ReportEntry(ReportSection.done, Icons.check_circle_outline, HudStyle.good, n.text, at: at));
+        case AutoNoticeKind.walking:
+          break;
+        case AutoNoticeKind.buildFailed:
+        case AutoNoticeKind.removed:
+        case AutoNoticeKind.cancelled:
+          out.add(ReportEntry(ReportSection.needsYou, Icons.warning_amber_rounded, HudStyle.bad, n.text, at: at, needs: true));
+        case AutoNoticeKind.enemyNear:
+        case AutoNoticeKind.blocked:
+        case AutoNoticeKind.waiting:
+        case AutoNoticeKind.waitingToBuild:
+          out.add(ReportEntry(ReportSection.needsYou, Icons.pause_circle_outline, HudStyle.gold, n.text, at: at, needs: true));
+      }
+    }
+    return out;
+  }
+}
+
+/// The count chips of a report ("3 hits · 2 lost · 1 needs you"), or
+/// "Quiet round".
+class ReportChips extends StatelessWidget {
+  final RoundReport report;
+  final double size;
+
+  const ReportChips({super.key, required this.report, this.size = 12});
+
+  @override
+  Widget build(BuildContext context) {
+    Widget chip(IconData icon, String text, Color color) => Container(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+          decoration: BoxDecoration(borderRadius: BorderRadius.circular(10), border: Border.all(color: color)),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            Icon(icon, size: size + 2, color: color),
+            const SizedBox(width: 4),
+            Text(text, style: TextStyle(color: color, fontSize: size, fontWeight: FontWeight.w600)),
+          ]),
+        );
+    final r = report;
+    if (r.hits + r.losses + r.needs == 0) {
+      return chip(Icons.history, r.done == 0 ? 'Quiet round' : 'Quiet round · ${r.done} done', HudStyle.muted);
+    }
+    return Wrap(spacing: 6, runSpacing: 4, children: [
+      if (r.hits > 0) chip(Icons.sports_martial_arts, '${r.hits} ${r.hits == 1 ? 'hit' : 'hits'}', HudStyle.bad),
+      if (r.losses > 0) chip(Icons.close, '${r.losses} lost', HudStyle.bad),
+      if (r.needs > 0) chip(Icons.pause_circle_outline, '${r.needs} need you', HudStyle.gold),
+    ]);
+  }
+}
+
+/// The report itself: "While you waited", then Under attack (by place),
+/// Needs you and Done (folded). A tap on a line with a place shows it.
+class RoundReportView extends StatefulWidget {
+  final RoundReport report;
+  final ValueChanged<Position> onLookAt;
+  final VoidCallback onClose;
+
+  /// Earlier reports (newest first) to page back through.
+  final List<RoundReport> earlier;
+  final bool big;
+
+  const RoundReportView({
+    super.key,
+    required this.report,
+    required this.onLookAt,
+    required this.onClose,
+    this.earlier = const [],
+    this.big = false,
+  });
+
+  @override
+  State<RoundReportView> createState() => _RoundReportViewState();
+}
+
+class _RoundReportViewState extends State<RoundReportView> {
+  bool _doneOpen = false;
+  int _back = 0;
+
+  RoundReport get _shown => _back == 0 ? widget.report : widget.earlier[_back - 1];
+
+  @override
+  Widget build(BuildContext context) {
+    final r = _shown;
+    final row = widget.big ? 44.0 : 30.0;
+    final font = widget.big ? 13.5 : 12.5;
+    final attack = r.of(ReportSection.underAttack);
+    final places = <String, List<ReportEntry>>{};
+    for (final e in attack) {
+      (places[e.place ?? 'Elsewhere'] ??= []).add(e);
+    }
+    final needs = r.of(ReportSection.needsYou);
+    final done = r.of(ReportSection.done);
+    Widget section(IconData icon, String title, Color color, {VoidCallback? onTap, bool? open}) => InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.only(top: 8, bottom: 3),
+            child: Row(children: [
+              Icon(icon, size: font + 1, color: color),
+              const SizedBox(width: 6),
+              Text(title,
+                  style: TextStyle(color: color, fontSize: font - 2, letterSpacing: 1.1, fontWeight: FontWeight.w700)),
+              if (open != null) Icon(open ? Icons.expand_less : Icons.expand_more, size: font + 4, color: color),
+            ]),
+          ),
+        );
+    Widget line(ReportEntry e) => InkWell(
+          key: ValueKey('report-${e.text}'),
+          onTap: e.at == null ? null : () => widget.onLookAt(e.at!),
+          child: Container(
+            constraints: BoxConstraints(minHeight: row),
+            decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: Color(0xFF222C3A)))),
+            padding: const EdgeInsets.only(left: 4),
+            child: Row(children: [
+              Icon(e.icon, size: font + 3, color: e.color),
+              const SizedBox(width: 8),
+              Expanded(child: Text(e.text, style: TextStyle(color: HudStyle.text, fontSize: font))),
+              if (e.at != null) Icon(Icons.my_location, size: font + 3, color: HudStyle.gold),
+            ]),
+          ),
+        );
+    final first = [...attack, ...needs].where((e) => e.at != null).firstOrNull;
+    return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Row(children: [
+        const Icon(Icons.history, color: HudStyle.gold, size: 20),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Text.rich(TextSpan(children: [
+            TextSpan(
+                text: _back == 0 ? 'While you waited' : 'Earlier round',
+                style: TextStyle(color: HudStyle.text, fontWeight: FontWeight.w700, fontSize: font + 1.5)),
+            TextSpan(
+                text: '  round ${r.turn - 1} → ${r.turn}', style: TextStyle(color: HudStyle.muted, fontSize: font - 1.5)),
+          ])),
+        ),
+        IconButton(
+          key: const ValueKey('reportClose'),
+          tooltip: 'Close',
+          onPressed: widget.onClose,
+          icon: const Icon(Icons.close, color: HudStyle.muted),
+          style: IconButton.styleFrom(minimumSize: const Size(HudStyle.touch, HudStyle.touch)),
+        ),
+      ]),
+      ReportChips(report: r, size: font - 1),
+      Flexible(
+        child: SingleChildScrollView(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            if (attack.isNotEmpty) ...[
+              section(Icons.sports_martial_arts, '${r.hits + r.losses > 0 ? 'UNDER ATTACK' : 'FIGHTING'} · ${places.length} ${places.length == 1 ? 'place' : 'places'}',
+                  HudStyle.bad),
+              for (final p in places.entries) ...[
+                Padding(
+                  padding: const EdgeInsets.only(top: 4, bottom: 1),
+                  child: Text(p.key, style: TextStyle(color: HudStyle.text, fontWeight: FontWeight.w700, fontSize: font)),
+                ),
+                for (final e in p.value) line(e),
+              ],
+            ],
+            if (needs.isNotEmpty) ...[
+              section(Icons.pause_circle_outline, 'NEEDS YOU · ${needs.length}', HudStyle.gold),
+              for (final e in needs) line(e),
+            ],
+            if (done.isNotEmpty) ...[
+              section(Icons.check_circle_outline, 'DONE · ${done.length}', HudStyle.good,
+                  open: _doneOpen, onTap: () => setState(() => _doneOpen = !_doneOpen)),
+              if (_doneOpen) for (final e in done) line(e),
+            ],
+            if (r.isEmpty)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 10),
+                child: Text('Nothing happened to you.', style: TextStyle(color: HudStyle.muted, fontSize: font)),
+              ),
+          ]),
+        ),
+      ),
+      const SizedBox(height: 4),
+      Row(children: [
+        if (first != null)
+          TextButton.icon(
+            key: const ValueKey('reportShowFirst'),
+            onPressed: () => widget.onLookAt(first.at!),
+            icon: const Icon(Icons.my_location, size: 16),
+            label: const Text('Show first'),
+            style: TextButton.styleFrom(minimumSize: const Size(0, HudStyle.touch)),
+          ),
+        const Spacer(),
+        if (widget.earlier.isNotEmpty)
+          TextButton.icon(
+            key: const ValueKey('reportEarlier'),
+            onPressed: () => setState(() => _back = (_back + 1) % (widget.earlier.length + 1)),
+            icon: const Icon(Icons.history, size: 16),
+            label: Text(_back < widget.earlier.length ? 'Earlier round' : 'Latest'),
+            style: TextButton.styleFrom(minimumSize: const Size(0, HudStyle.touch), foregroundColor: HudStyle.muted),
+          ),
+      ]),
+    ]);
+  }
+}
+
+/// The nearest city of [me] within 10 tiles of [p] by name, else the tile
+/// ("(12, -4)"): places read as places, not as coordinates.
+String nearestCityName(GameState state, String me, Position p) {
+  Building? best;
+  var dist = 11;
+  for (final b in state.buildings) {
+    if (b.type != BuildingType.cityCenter || b.ownerID != me) continue;
+    final d = b.position.manhattanDistance(p);
+    if (d < dist) (best, dist) = (b, d);
+  }
+  return best == null ? tileText(p) : CityArea.of(state).nameOf(best.id);
+}

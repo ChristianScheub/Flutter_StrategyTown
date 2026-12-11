@@ -140,13 +140,20 @@ class HudPanel extends StatelessWidget {
   final EdgeInsetsGeometry padding;
   final double radius;
 
+  /// The fill (null: the usual panel colour).
+  final Color? color;
+
   const HudPanel(
-      {super.key, required this.child, this.padding = const EdgeInsets.all(10), this.radius = HudStyle.radius});
+      {super.key,
+      required this.child,
+      this.padding = const EdgeInsets.all(10),
+      this.radius = HudStyle.radius,
+      this.color});
 
   @override
   Widget build(BuildContext context) => Container(
         padding: padding,
-        decoration: HudStyle.box(radius: radius),
+        decoration: HudStyle.box(radius: radius, color: color ?? HudStyle.panel),
         child: child,
       );
 }
