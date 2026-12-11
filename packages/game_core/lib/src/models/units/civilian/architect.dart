@@ -60,6 +60,11 @@ class Architect extends CivilianUnit implements BuilderUnit {
           BuildingType.harbour,
           BuildingType.airfield,
           BuildingType.flakTower,
+          BuildingType.housing,
+          BuildingType.greatLibrary,
+          BuildingType.arena,
+          BuildingType.granary,
+          BuildingType.lighthouse,
         ],
         actionCosts: {
           BuildingType.defensiveTower: 2,
@@ -74,6 +79,11 @@ class Architect extends CivilianUnit implements BuilderUnit {
           BuildingType.harbour: 2,
           BuildingType.airfield: 2,
           BuildingType.flakTower: 2,
+          BuildingType.housing: 1,
+          BuildingType.greatLibrary: 2,
+          BuildingType.arena: 2,
+          BuildingType.granary: 2,
+          BuildingType.lighthouse: 2,
         },
       ),
     );

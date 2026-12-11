@@ -4,6 +4,7 @@ import '../../models/map/position.dart';
 import '../../models/map/tile.dart';
 import '../../models/resource/resource.dart';
 import '../../models/units/unit.dart';
+import '../../rules/build_rules.dart';
 import '../agent_session.dart';
 import 'ai_memory.dart';
 import 'ai_plan.dart';
@@ -82,7 +83,7 @@ class EconomyModule {
   bool _buildTurn(Unit unit, BuildingType type, AiView v) {
     var site = mem.buildSites[unit.id];
     final scan = MapScan(s.state);
-    if (site == null || !_siteStillValid(scan.tile(site), type)) {
+    if (site == null || !_siteStillValid(scan.tile(site), type) || BuildRules.zoneError(s.state, s.playerId, type, site) != null) {
       site = _findSite(unit, type, v, scan);
       if (site == null) {
         mem.builders.remove(unit.id);
@@ -104,7 +105,10 @@ class EconomyModule {
   Position? _findSite(Unit unit, BuildingType type, AiView v, MapScan scan) {
     if (v.myCities.isEmpty) return null;
     final taken = mem.buildSites.values.toSet();
-    bool free(Tile t) => !taken.contains(t.position) && !scan.hostileUnitAt(t.position, s.playerId);
+    bool free(Tile t) =>
+        !taken.contains(t.position) &&
+        !scan.hostileUnitAt(t.position, s.playerId) &&
+        BuildRules.zoneError(s.state, s.playerId, type, t.position) == null;
 
     // Try the city that has the least of this building first, then the others,
     // so every city grows instead of only the capital.

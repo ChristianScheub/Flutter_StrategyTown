@@ -4,6 +4,7 @@ import 'package:equatable/equatable.dart';
 import '../map/position.dart';
 import '../resource/resource.dart';
 import 'barracks.dart';
+import 'city_building.dart';
 import 'city_center.dart';
 import 'defensive_tower.dart';
 import 'farm.dart';
@@ -44,6 +45,14 @@ enum BuildingType {
   wall,
   airfield,
   flakTower,
+
+  /// City life (phase 3): housing gives people; the landmarks are each built
+  /// once per player on a city tile of a big city.
+  housing,
+  greatLibrary,
+  arena,
+  granary,
+  lighthouse,
 }
 
 /// Basis Baukosten für alle Gebäude
@@ -133,6 +142,29 @@ const Map<BuildingType, Map<ResourceType, int>> baseBuildingCosts = {
     ResourceType.wood: 40,
     ResourceType.iron: 60,
   },
+  BuildingType.housing: {
+    ResourceType.wood: 60,
+    ResourceType.stone: 40,
+  },
+  BuildingType.greatLibrary: _landmarkCost,
+  BuildingType.arena: _landmarkCost,
+  BuildingType.granary: _landmarkCost,
+  BuildingType.lighthouse: _landmarkCost,
+};
+
+/// What every landmark costs.
+const Map<ResourceType, int> _landmarkCost = {
+  ResourceType.wood: 300,
+  ResourceType.stone: 300,
+  ResourceType.iron: 100,
+};
+
+/// The landmarks: each player may have one of each kind.
+const Set<BuildingType> landmarkTypes = {
+  BuildingType.greatLibrary,
+  BuildingType.arena,
+  BuildingType.granary,
+  BuildingType.lighthouse,
 };
 
 /// Buildings that can only be built once the technology is researched.
@@ -165,6 +197,12 @@ const Map<BuildingType, int> maxBuildingLevels = {
   BuildingType.market: 1,
   BuildingType.dam: 1,
   BuildingType.warehouse: 1,
+  // Housing gives 3 people per level.
+  BuildingType.housing: 3,
+  BuildingType.greatLibrary: 1,
+  BuildingType.arena: 1,
+  BuildingType.granary: 1,
+  BuildingType.lighthouse: 1,
 };
 
 /// Basis-Upgrade-Faktoren für alle Gebäude
@@ -188,6 +226,7 @@ const Map<BuildingType, double> baseUpgradeFactors = {
   BuildingType.dam: 1.3,
   BuildingType.airfield: 1.4,
   BuildingType.flakTower: 1.4,
+  BuildingType.housing: 1.4,
 };
 
 /// Zentrale Produktionswerte für Gebäude
@@ -433,6 +472,12 @@ abstract class Building extends Equatable {
         return Airfield.create(position, ownerID: ownerID);
       case BuildingType.flakTower:
         return FlakTower.create(position, ownerID: ownerID);
+      case BuildingType.housing:
+      case BuildingType.greatLibrary:
+      case BuildingType.arena:
+      case BuildingType.granary:
+      case BuildingType.lighthouse:
+        return CityBuilding.create(type, position, ownerID: ownerID);
     }
   }
 

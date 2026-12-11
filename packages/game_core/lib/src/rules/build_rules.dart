@@ -1,6 +1,8 @@
 import '../models/list_changes.dart';
 import '../models/buildings/barracks.dart';
 import '../models/buildings/building.dart';
+import '../models/buildings/city_building.dart';
+import '../models/buildings/city_center.dart';
 import '../models/buildings/defensive_tower.dart';
 import '../models/buildings/farm.dart';
 import '../models/buildings/fortress.dart';
@@ -29,6 +31,7 @@ import '../models/units/unit.dart';
 import '../models/units/unit_abilities.dart';
 import '../services/score_service.dart';
 import 'action_result.dart';
+import 'city_area.dart';
 import 'research_rules.dart';
 import 'rule_helpers.dart';
 
@@ -134,6 +137,12 @@ final Map<BuildingType, _BuildSpec> _buildSpecs = {
     actionCost: (u) => (u as Architect).getBuildActionCost(BuildingType.fortress),
     create: (p, o, _) => Fortress.create(p, ownerID: o),
   ),
+  for (final t in CityBuilding.cityLifeTypes)
+    t: _BuildSpec(
+      unitMatches: (u) => u is Architect,
+      actionCost: (u) => (u as Architect).getBuildActionCost(t),
+      create: (p, o, _) => CityBuilding.create(t, p, ownerID: o),
+    ),
 };
 
 class BuildRules {
@@ -164,6 +173,63 @@ class BuildRules {
     return false;
   }
 
+  /// Why [playerId] may not put [type] at [position] because of the city
+  /// tiles, or null when the place is right:
+  /// * nobody builds on another player's city ([ActionError.foreignCityArea]);
+  /// * city buildings stand on an own city tile, a harbour also right next to
+  ///   one ([ActionError.notInCityArea]);
+  /// * farms, fortresses and airfields do not stand on a city tile
+  ///   ([ActionError.reservedForCity]);
+  /// * a city holds one university (two from a town), and a landmark needs a
+  ///   city of level 5 with a free landmark place ([ActionError.cityLimit],
+  ///   [ActionError.cityTooSmall]); each landmark once per player
+  ///   ([ActionError.alreadyBuilt]), the lighthouse at the coast.
+  static ActionError? zoneError(GameState state, String playerId, BuildingType type, Position position) {
+    final area = CityArea.of(state);
+    final city = area.cityAt(position);
+    if (city != null && city.ownerID != playerId) return ActionError.foreignCityArea;
+    if (type == BuildingType.harbour) {
+      if (city != null) return null;
+      for (final d in const [(1, 0), (-1, 0), (0, 1), (0, -1)]) {
+        if (area.ownerAt(Position(x: position.x + d.$1, y: position.y + d.$2)) == playerId) return null;
+      }
+      return ActionError.notInCityArea;
+    }
+    if (CityArea.outsideOnly.contains(type)) {
+      return city == null ? null : ActionError.reservedForCity;
+    }
+    if (!CityArea.cityOnly.contains(type)) return null;
+    if (city == null) return ActionError.notInCityArea;
+    if (type == BuildingType.university) {
+      final have = area.buildingsIn(state, city.id).where((b) => b.type == BuildingType.university && b.ownerID == playerId).length;
+      if (have >= CityArea.universitiesFor(city.level)) return ActionError.cityLimit;
+    }
+    if (landmarkTypes.contains(type)) {
+      if (state.buildings.any((b) => b.type == type && b.ownerID == playerId)) return ActionError.alreadyBuilt;
+      final slots = CityArea.landmarkSlotsFor(city.level);
+      if (slots == 0) return ActionError.cityTooSmall;
+      final have = area.buildingsIn(state, city.id).where((b) => landmarkTypes.contains(b.type)).length;
+      if (have >= slots) return ActionError.cityLimit;
+      if (type == BuildingType.lighthouse && !touchesWater(state, position)) return ActionError.needsCoast;
+    }
+    return null;
+  }
+
+  /// Why the city [city] of [playerId] may not grow to its next level, or
+  /// null: it needs the people for it ([CityArea.peopleNeededFor]), and only
+  /// one city of a player is the capital.
+  static ActionError? cityUpgradeError(GameState state, String playerId, CityCenter city) {
+    final next = city.level + 1;
+    final need = CityArea.peopleNeededFor(next);
+    if (need > 0 && CityArea.of(state).peopleOf(state, city.id) < need) return ActionError.needsPeople;
+    if (next >= CityArea.capitalLevel &&
+        state.buildings.any((b) =>
+            b is CityCenter && b.id != city.id && b.ownerID == playerId && b.level >= CityArea.capitalLevel)) {
+      return ActionError.capitalTaken;
+    }
+    return null;
+  }
+
   /// Building types that a specialised unit can build on its own tile.
   static Iterable<BuildingType> get unitBuildableTypes => _buildSpecs.keys;
 
@@ -177,6 +243,10 @@ class BuildRules {
     }
     final tile = state.map.getTile(unit.position);
     if (!tile.canBuildOn) return ActionResult.fail(state, ActionError.cannotBuildHere);
+    final owner = CityArea.of(state).ownerAt(unit.position);
+    if (owner != null) {
+      return ActionResult.fail(state, owner == playerId ? ActionError.tooCloseToCity : ActionError.foreignCityArea);
+    }
 
     final city = state.createBuilding(BuildingType.cityCenter, unit.position,
         ownerID: unit.ownerID);
@@ -207,6 +277,8 @@ class BuildRules {
     if (type == BuildingType.harbour && !touchesWater(state, unit.position)) {
       return ActionResult.fail(state, ActionError.needsCoast);
     }
+    final zone = zoneError(state, playerId, type, unit.position);
+    if (zone != null) return ActionResult.fail(state, zone);
     final tile = state.map.getTile(unit.position);
     if (!(unit as BuilderUnit).canBuild(type, tile)) {
       return ActionResult.fail(state, ActionError.cannotBuildHere);
@@ -269,11 +341,8 @@ class BuildRules {
     final tile = state.map.getTile(position);
     if (!tile.canBuildOn) return ActionResult.fail(state, ActionError.cannotBuildHere);
 
-    final enemyBuildings = state.buildings.where((b) => b.ownerID != playerId).toList();
-    final probe = Building.create(type, position, ownerID: playerId);
-    if (!probe.isWithinSafeDistance(position, enemyBuildings)) {
-      return ActionResult.fail(state, ActionError.cannotBuildHere);
-    }
+    final zone = zoneError(state, playerId, type, position);
+    if (zone != null) return ActionResult.fail(state, zone);
     final cost = ResearchRules.buildCost(state, playerId, type);
     final resources = state.getPlayerResources(playerId);
     if (!resources.hasEnoughMultiple(cost)) {
@@ -294,6 +363,10 @@ class BuildRules {
     final (building, err) = RuleLookup.ownedBuilding(state, playerId, buildingId);
     if (building == null) return ActionResult.fail(state, err!);
     if (building.atMaxLevel) return ActionResult.fail(state, ActionError.maxLevel);
+    if (building is CityCenter) {
+      final why = cityUpgradeError(state, playerId, building);
+      if (why != null) return ActionResult.fail(state, why);
+    }
     final cost = ResearchRules.upgradeCost(state, playerId, building);
     final resources = state.getPlayerResources(playerId);
     if (!resources.hasEnoughMultiple(cost)) {

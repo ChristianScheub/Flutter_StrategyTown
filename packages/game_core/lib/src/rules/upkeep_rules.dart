@@ -5,6 +5,7 @@ import '../models/research/technology.dart';
 import '../models/units/unit.dart';
 import '../models/units/unit_spec.dart';
 import '../models/units/civilian/unit_base_classes.dart';
+import 'city_area.dart';
 import 'research_rules.dart';
 
 /// Food upkeep: every unit eats each round (see [UnitSpec.upkeep]), reduced by
@@ -36,9 +37,10 @@ class UpkeepRules {
     final kept = _incomes[state.buildings] ??= _Incomes();
     if (kept.multiplier[playerId] == food) return kept.total[playerId]!;
     var total = 0;
+    final area = CityArea.of(state);
     for (final building in state.buildings) {
       if (building.ownerID == playerId && building is Farm) {
-        total += (building.foodPerTurn * food).round();
+        total += (building.foodPerTurn * (food + area.countrysideBonus(playerId, building.position))).round();
       }
     }
     kept.multiplier[playerId] = food;

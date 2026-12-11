@@ -2,6 +2,7 @@ import '../models/buildings/building.dart';
 import '../models/game/game_state.dart';
 import '../models/resource/resource.dart';
 import 'action_result.dart';
+import 'city_area.dart';
 import 'rule_helpers.dart';
 
 /// Trading at a market: every two units given buy one unit of another resource.
@@ -9,6 +10,16 @@ class TradeRules {
   TradeRules._();
 
   static const int rate = 2;
+
+  /// A market next to housing or a harbour gives one more for every ten
+  /// bought, for each such neighbour (two at most).
+  static int neighbourBonus(GameState state, String playerId, Building market, int gained) =>
+      (gained ~/ 10) * neighboursOf(state, playerId, market);
+
+  /// How many of housing and harbour stand right next to [market] (0 to 2).
+  static int neighboursOf(GameState state, String playerId, Building market) =>
+      (CityArea.hasNeighbour(state, playerId, market.position, BuildingType.housing) ? 1 : 0) +
+      (CityArea.hasNeighbour(state, playerId, market.position, BuildingType.harbour) ? 1 : 0);
 
   static ActionResult exchange(GameState state, String playerId, String marketId,
       ResourceType from, ResourceType to, int amount) {
@@ -23,7 +34,7 @@ class TradeRules {
       return ActionResult.fail(state, ActionError.notEnoughResources);
     }
     final gained = amount ~/ rate;
-    final next = resources.subtract(from, gained * rate).add(to, gained);
+    final next = resources.subtract(from, gained * rate).add(to, gained + neighbourBonus(state, playerId, building, gained));
     return ActionResult.ok(state.updatePlayerResources(playerId, next));
   }
 }

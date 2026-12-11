@@ -93,7 +93,7 @@ class DefenceModule {
     final tiles = <Position>[];
     for (var d = 2; d <= 3; d++) {
       for (final p in scan.ring(city.position, d)) {
-        if (scan.tile(p).canBuildOn && !v.underTowerFire(p)) tiles.add(p);
+        if (scan.canPlace(s.playerId, BuildingType.wall, p, spareCityRoom: true) && !v.underTowerFire(p)) tiles.add(p);
       }
     }
     if (tiles.isEmpty) return;
@@ -124,7 +124,7 @@ class DefenceModule {
     final sites = [
       for (var d = AiExperiment.on('libraryWalls') ? 2 : 1; d <= 2; d++)
         for (final p in scan.ring(library.position, d))
-          if (scan.tile(p).canBuildOn) p,
+          if (scan.canPlace(s.playerId, BuildingType.wall, p, spareCityRoom: true)) p,
     ]..sort((a, b) => a.manhattanDistance(architect.position).compareTo(b.manhattanDistance(architect.position)));
     if (sites.isEmpty) return false;
     mem.homeBusy.add(architect.id);
@@ -145,7 +145,7 @@ class DefenceModule {
     final scan = MapScan(s.state);
     final free = [
       for (final p in scan.ring(library.position, 1))
-        if (scan.tile(p).canBuildOn && !s.state.units.any((u) => u.position == p && u.id != architect.id)) p,
+        if (scan.canPlace(s.playerId, BuildingType.wall, p, spareCityRoom: true) && !s.state.units.any((u) => u.position == p && u.id != architect.id)) p,
     ];
     if (free.isEmpty) return false;
     free.sort((a, b) => a.manhattanDistance(architect.position).compareTo(b.manhattanDistance(architect.position)));
@@ -179,7 +179,7 @@ class DefenceModule {
     final sites = [
       for (var d = 1; d <= 2; d++)
         for (final p in scan.ring(work.position, d))
-          if (scan.tile(p).canBuildOn) p,
+          if (scan.canPlace(s.playerId, BuildingType.wall, p, spareCityRoom: true)) p,
     ]..sort((a, b) => a.manhattanDistance(architect.position).compareTo(b.manhattanDistance(architect.position)));
     if (sites.isEmpty) return false;
     mem.homeBusy.add(architect.id);

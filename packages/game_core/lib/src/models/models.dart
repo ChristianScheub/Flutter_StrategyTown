@@ -3,6 +3,7 @@ export 'buildings/building.dart';
 export 'game/round_stats.dart';
 export 'buildings/building_abilities.dart';
 export 'buildings/barracks.dart';
+export 'buildings/city_building.dart';
 export 'buildings/city_center.dart';
 export 'buildings/defensive_tower.dart';
 export 'buildings/farm.dart';

@@ -38,5 +38,10 @@ class BuildingSpecs {
     BuildingType.dam: BuildingSpec('Dam', '🌉', 0xFF6D4C41),
     BuildingType.airfield: BuildingSpec('Airfield', '🛩️', 0xFF546E7A),
     BuildingType.flakTower: BuildingSpec('Flak Tower', '🎯', 0xFF6A1B9A),
+    BuildingType.housing: BuildingSpec('Housing', '🏘️', 0xFFC0A080),
+    BuildingType.greatLibrary: BuildingSpec('Great Library', '📜', 0xFF5E35B1),
+    BuildingType.arena: BuildingSpec('Arena', '🏟️', 0xFFB71C1C),
+    BuildingType.granary: BuildingSpec('Granary', '🌽', 0xFFF9A825),
+    BuildingType.lighthouse: BuildingSpec('Lighthouse', '🗼', 0xFF0288D1),
   };
 }

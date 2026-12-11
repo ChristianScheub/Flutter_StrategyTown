@@ -2,6 +2,8 @@ import '../list_changes.dart';
 import 'package:equatable/equatable.dart';
 import '../buildings/building.dart';
 import '../buildings/barracks.dart';
+import '../buildings/city_building.dart';
+import '../../rules/city_area.dart';
 import '../buildings/city_center.dart';
 import '../buildings/defensive_tower.dart';
 import '../buildings/farm.dart';
@@ -26,7 +28,6 @@ import '../buildings/warehouse.dart';
 import '../map/position.dart';
 import '../resource/resource.dart';
 import '../resource/resources_collection.dart';
-import '../map/tile.dart';
 import '../map/tile_map.dart';
 import '../units/unit.dart';
 import '../units/unit_factory.dart';
@@ -892,15 +893,21 @@ class GameState extends Equatable {
       totals[type] = Resource.saturatingAdd(totals[type] ?? have[type]?.amount ?? 0, amount);
     }
 
+    // Farms, camps and mines in the countryside of a city yield more (see
+    // CityArea.countrysideBonus).
+    final area = CityArea.of(this);
     for (final building in buildings) {
       if (building.ownerID == playerID) {
         if (building is Farm) {
-          add(ResourceType.food, (building.foodPerTurn * food).round());
+          final c = area.countrysideBonus(playerID, building.position);
+          add(ResourceType.food, (building.foodPerTurn * (food + c)).round());
         } else if (building is Mine) {
-          add(ResourceType.stone, (building.stonePerTurn * minerals).round());
-          add(ResourceType.iron, (building.ironPerTurn * minerals).round());
+          final c = area.countrysideBonus(playerID, building.position);
+          add(ResourceType.stone, (building.stonePerTurn * (minerals + c)).round());
+          add(ResourceType.iron, (building.ironPerTurn * (minerals + c)).round());
         } else if (building is LumberCamp) {
-          add(ResourceType.wood, (building.woodPerTurn * wood).round());
+          final c = area.countrysideBonus(playerID, building.position);
+          add(ResourceType.wood, (building.woodPerTurn * (wood + c)).round());
         }
       }
     }
@@ -956,6 +963,12 @@ class GameState extends Equatable {
         return Airfield.create(position, ownerID: ownerID);
       case BuildingType.flakTower:
         return FlakTower.create(position, ownerID: ownerID);
+      case BuildingType.housing:
+      case BuildingType.greatLibrary:
+      case BuildingType.arena:
+      case BuildingType.granary:
+      case BuildingType.lighthouse:
+        return CityBuilding.create(type, position, ownerID: ownerID);
     }
   }
 
@@ -1248,6 +1261,13 @@ class GameState extends Equatable {
             .copyWith(id: id, level: level);
       case BuildingType.flakTower:
         return FlakTower.create(position, ownerID: ownerID)
+            .copyWith(id: id, level: level);
+      case BuildingType.housing:
+      case BuildingType.greatLibrary:
+      case BuildingType.arena:
+      case BuildingType.granary:
+      case BuildingType.lighthouse:
+        return CityBuilding.create(buildingType, position, ownerID: ownerID)
             .copyWith(id: id, level: level);
     }
   }
