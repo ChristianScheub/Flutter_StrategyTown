@@ -24,6 +24,17 @@ enum AutoNoticeKind {
 
   /// A travelling unit reached its destination: the order is done.
   arrived,
+
+  /// A travelling unit built the building of its order on arrival.
+  built,
+
+  /// A travelling unit is at its destination but the player cannot pay for
+  /// the building yet: it waits there.
+  waitingToBuild,
+
+  /// A travelling unit could not build the building of its order on arrival
+  /// (the tile does not allow it any more): the order is done.
+  buildFailed,
 }
 
 class AutoNotice {
