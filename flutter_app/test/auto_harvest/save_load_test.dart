@@ -5,6 +5,7 @@ import 'package:flutter_city_frontend/services/auto_harvest/auto_harvest_runner.
 import 'package:flutter_city_frontend/services/auto_harvest/auto_harvest_save.dart';
 import 'package:flutter_city_frontend/services/auto_harvest/auto_order.dart';
 import 'package:flutter_city_frontend/services/save_game_service.dart';
+import 'package:flutter_city_frontend/services/storage/save_codec.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_core/game_core.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -67,7 +68,7 @@ void main() {
     expect(await SaveGameService.saveGame(game, name: 'plain'), isTrue);
     final key = await onlySaveKey();
     final prefs = await SharedPreferences.getInstance();
-    expect(prefs.getString(key), jsonEncode(game.toJson()));
+    expect(SaveCodec.unpack(prefs.getString(key)!), jsonEncode(game.toJson()));
     expect(prefs.getKeys().where((k) => k.startsWith(AutoHarvestSave.keyPrefix)), isEmpty);
   });
 

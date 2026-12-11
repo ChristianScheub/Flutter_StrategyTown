@@ -1,16 +1,41 @@
 import 'dart:convert';
-import 'package:shared_preferences/shared_preferences.dart';
 import 'package:game_core/game_core.dart';
 
 import '../widgets/mini_map.dart';
 import 'auto_harvest/auto_harvest_save.dart';
 import 'recording/recording_codec.dart';
 import 'recording/recording_save.dart';
+import 'storage/move_saves.dart' show saveListKey;
+import 'storage/save_codec.dart';
+import 'storage/save_store.dart';
 
-/// Handles saving and loading game states using SharedPreferences
+/// What went wrong with the last save, if anything did.
+enum SaveProblem {
+  /// Nothing was saved: the storage is full.
+  full,
+
+  /// Nothing was saved, for another reason.
+  failed,
+
+  /// The game was saved, but its recording could not be kept.
+  noRecording,
+}
+
+/// Handles saving and loading game states (see [SaveStore] for where they are kept).
 class SaveGameService {
   static const String _saveKeyPrefix = 'game_save_';
-  static const String _saveListKey = 'game_save_list';
+  static const String _saveListKey = saveListKey;
+
+  /// What went wrong with the last [saveGame]; null if all of it was saved.
+  static SaveProblem? lastProblem;
+
+  /// What to tell the player after a save: [done] if all went well.
+  static String saveMessage(bool saved, String done) => switch (lastProblem) {
+        _ when saved && lastProblem == null => done,
+        SaveProblem.noRecording => '$done, but there was no room for its recording',
+        SaveProblem.full => 'Storage is full: delete an old save and try again',
+        _ => saved ? done : 'Could not save the game',
+      };
 
   /// What the player has seen (for the mini map): saved with the game, and
   /// handed back by [loadGame] in [pendingExplored].
@@ -23,8 +48,7 @@ class SaveGameService {
   
   /// Returns a list of all saved games with their metadata
   static Future<List<Map<String, dynamic>>> getSaveList() async {
-    final prefs = await SharedPreferences.getInstance();
-    final List<String> saveListJson = prefs.getStringList(_saveListKey) ?? [];
+    final saveListJson = await (await SaveStore.instance()).readList(_saveListKey);
     
     return saveListJson
         .map((json) => jsonDecode(json) as Map<String, dynamic>)
@@ -32,31 +56,34 @@ class SaveGameService {
   }
   
   /// Saves the current game state
-  /// Returns true if successful, false otherwise
+  /// Returns true if successful, false otherwise ([lastProblem] says why)
   static Future<bool> saveGame(GameState gameState, {String? name}) async {
+    lastProblem = null;
+    SaveStore? store;
+    String? saveKey;
     try {
-      final prefs = await SharedPreferences.getInstance();
-      
+      store = await SaveStore.instance();
+
       // Generate unique key and default name if none provided
       final timestamp = DateTime.now();
       var stamp = timestamp.millisecondsSinceEpoch;
-      while (prefs.containsKey('$_saveKeyPrefix$stamp')) {
+      final taken = (await store.keys()).toSet();
+      while (taken.contains('$_saveKeyPrefix$stamp')) {
         stamp++; // two saves in the same millisecond keep their own keys
       }
-      final saveKey = '$_saveKeyPrefix$stamp';
+      saveKey = '$_saveKeyPrefix$stamp';
       final saveName = name ?? 'Save ${timestamp.day}/${timestamp.month} ${timestamp.hour}:${timestamp.minute}';
-      
+
       // Convert gameState to JSON string
       final gameStateJson = gameState.toJson();
       if (exploredToSave != null) gameStateJson['explored'] = exploredToSave!.toJson();
-      final gameStateString = jsonEncode(gameStateJson);
-      
-      // Save the game state
-      await prefs.setString(saveKey, gameStateString);
-      await AutoHarvestSave.saveFor(prefs, saveKey);
+
+      // Save the game state, packed
+      await store.write(saveKey, SaveCodec.pack(jsonEncode(gameStateJson)));
+      await AutoHarvestSave.saveFor(store, saveKey);
       // The recording goes with it; if it does not fit, the game is saved all the same.
-      await RecordingSave.saveFor(prefs, saveKey);
-      
+      if (!await RecordingSave.saveFor(store, saveKey)) lastProblem = SaveProblem.noRecording;
+
       // Create metadata for the save list
       final saveMetadata = {
         'key': saveKey,
@@ -67,33 +94,41 @@ class SaveGameService {
         'players': gameState.playerManager.playerIds.length,
         if ((levelSummary?.call() ?? '').isNotEmpty) 'level': levelSummary!.call(),
       };
-      
+
       // Update save list
-      List<String> saveList = prefs.getStringList(_saveListKey) ?? [];
-      saveList.add(jsonEncode(saveMetadata));
-      await prefs.setStringList(_saveListKey, saveList);
-      
+      final saveList = await store.readList(_saveListKey);
+      await store.writeList(_saveListKey, [...saveList, jsonEncode(saveMetadata)]);
+
       return true;
     } catch (e) {
       print('Error saving game: $e');
+      lastProblem = e is SaveStoreFull ? SaveProblem.full : SaveProblem.failed;
+      // A half-written save must not take up room.
+      if (store != null && saveKey != null) await _removeData(store, saveKey);
       return false;
     }
   }
-  
+
+  static Future<void> _removeData(SaveStore store, String saveKey) async {
+    await store.remove(saveKey);
+    await AutoHarvestSave.deleteFor(store, saveKey);
+    await RecordingSave.deleteFor(store, saveKey);
+  }
+
   /// Loads a game state by its key
   /// Returns the loaded GameState if successful, null otherwise
   static Future<GameState?> loadGame(String saveKey) async {
     try {
-      final prefs = await SharedPreferences.getInstance();
-      final gameStateString = prefs.getString(saveKey);
-      
-      if (gameStateString == null) return null;
-      
-      final Map<String, dynamic> gameStateJson = jsonDecode(gameStateString);
+      final store = await SaveStore.instance();
+      final stored = await store.read(saveKey);
+
+      if (stored == null) return null;
+
+      final Map<String, dynamic> gameStateJson = jsonDecode(SaveCodec.unpack(stored));
       pendingExplored = (gameStateJson['explored'] as List?)?.cast<int>();
       final loaded = GameState.fromJson(gameStateJson);
-      AutoHarvestSave.loadFor(prefs, saveKey);
-      RecordingSave.loadFor(prefs, saveKey);
+      await AutoHarvestSave.loadFor(store, saveKey);
+      await RecordingSave.loadFor(store, saveKey);
       return loaded;
     } catch (e) {
       print('Error loading game: $e');
@@ -105,21 +140,18 @@ class SaveGameService {
   /// Returns true if successful, false otherwise
   static Future<bool> deleteSave(String saveKey) async {
     try {
-      final prefs = await SharedPreferences.getInstance();
-      
+      final store = await SaveStore.instance();
+
       // Remove the game state
-      await prefs.remove(saveKey);
-      await AutoHarvestSave.deleteFor(prefs, saveKey);
-      await RecordingSave.deleteFor(prefs, saveKey);
-      
+      await _removeData(store, saveKey);
+
       // Remove from save list
-      List<String> saveList = prefs.getStringList(_saveListKey) ?? [];
-      saveList = saveList.where((item) {
+      final saveList = (await store.readList(_saveListKey)).where((item) {
         final data = jsonDecode(item) as Map<String, dynamic>;
         return data['key'] != saveKey;
       }).toList();
-      
-      await prefs.setStringList(_saveListKey, saveList);
+
+      await store.writeList(_saveListKey, saveList);
       return true;
     } catch (e) {
       print('Error deleting save: $e');
@@ -171,19 +203,17 @@ class SaveGameService {
 
   static const String _recordingPrefix = 'game_recording_';
 
-  /// Keeps a recording (see GameRecorder) in the browser's storage. False if it
-  /// is too large for it.
+  /// Keeps a recording (see GameRecorder) in the storage. False if there is no room for it.
   static Future<bool> saveRecording(String text) async {
     try {
-      final packed = RecordingCodec.encode(text);
-      if (packed.length > RecordingSave.maxPacked) return false;
-      final prefs = await SharedPreferences.getInstance();
+      final store = await SaveStore.instance();
       // Only the latest three are kept.
-      final keys = prefs.getKeys().where((k) => k.startsWith(_recordingPrefix)).toList()..sort();
+      final keys = (await store.keys()).where((k) => k.startsWith(_recordingPrefix)).toList()..sort();
       for (final old in keys.length >= 3 ? keys.take(keys.length - 2) : const <String>[]) {
-        await prefs.remove(old);
+        await store.remove(old);
       }
-      return await prefs.setString('$_recordingPrefix${DateTime.now().millisecondsSinceEpoch}', packed);
+      await store.write('$_recordingPrefix${DateTime.now().millisecondsSinceEpoch}', RecordingCodec.encode(text));
+      return true;
     } catch (e) {
       print('Error saving recording: $e');
       return false;

@@ -248,12 +248,18 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
       // Without a running game, ask how the new one should be.
       if (ref.read(gameControllerProvider).getAllPlayerIds().isEmpty) {
         _newGame(cancellable: false);
-      } else if (widget.startSetup != null) {
-        // A game just started from the start screen: open on the player's own units.
+      } else {
+        // The game was started or loaded before this screen was opened, so no change of it was
+        // heard here: start its recording (and take over what a loaded game brought) now.
         final state = ref.read(gameStateProvider);
-        final mine = state.units.where((u) => u.ownerID == state.currentPlayerId).firstOrNull;
-        _gameMapController.setZoom?.call(widget.startSetup!.mapSize.initialZoom);
-        if (mine != null) _gameMapController.jumpToPosition?.call(mine.position);
+        _trackExplored(null, state);
+        final setup = widget.startSetup;
+        if (setup != null) {
+          // A game just started from the start screen: open on the player's own units.
+          final mine = state.units.where((u) => u.ownerID == state.currentPlayerId).firstOrNull;
+          _gameMapController.setZoom?.call(setup.mapSize.initialZoom);
+          if (mine != null) _gameMapController.jumpToPosition?.call(mine.position);
+        }
       }
     });
   }
@@ -436,7 +442,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
               if (dialogContext.mounted) Navigator.pop(dialogContext);
               if (mounted) {
                 ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-                    content: Text(ok ? 'Game and recording saved' : 'Could not save the game')));
+                    content: Text(SaveGameService.saveMessage(ok, 'Game and recording saved'))));
               }
             },
             child: const Text('Save game'),
@@ -698,7 +704,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
             );
             if (mounted) {
               ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(content: Text(success ? 'Game quick-saved' : 'Failed to quick-save game')),
+                SnackBar(content: Text(SaveGameService.saveMessage(success, 'Game quick-saved'))),
               );
             }
             break;

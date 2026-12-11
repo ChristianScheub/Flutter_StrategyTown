@@ -1,7 +1,6 @@
 import 'dart:convert';
 
-import 'package:shared_preferences/shared_preferences.dart';
-
+import '../storage/save_store.dart';
 import 'auto_order.dart';
 
 /// Keeps the auto-harvest orders of a saved game next to it: under their own
@@ -23,18 +22,18 @@ class AutoHarvestSave {
   static Map<String, AutoOrder>? pendingOrders;
 
   /// Saves the current orders for [saveKey]; none: nothing is stored.
-  static Future<void> saveFor(SharedPreferences prefs, String saveKey) async {
+  static Future<void> saveFor(SaveStore store, String saveKey) async {
     final orders = ordersToSave?.call() ?? const <String, AutoOrder>{};
     if (orders.isEmpty) {
-      await prefs.remove(keyFor(saveKey));
+      await store.remove(keyFor(saveKey));
       return;
     }
-    await prefs.setString(keyFor(saveKey), jsonEncode(AutoOrder.encodeAll(orders)));
+    await store.write(keyFor(saveKey), jsonEncode(AutoOrder.encodeAll(orders)));
   }
 
   /// Reads the orders saved for [saveKey] into [pendingOrders].
-  static void loadFor(SharedPreferences prefs, String saveKey) {
-    final text = prefs.getString(keyFor(saveKey));
+  static Future<void> loadFor(SaveStore store, String saveKey) async {
+    final text = await store.read(keyFor(saveKey));
     Map<String, AutoOrder> orders = {};
     if (text != null) {
       try {
@@ -46,5 +45,5 @@ class AutoHarvestSave {
     pendingOrders = orders;
   }
 
-  static Future<void> deleteFor(SharedPreferences prefs, String saveKey) => prefs.remove(keyFor(saveKey));
+  static Future<void> deleteFor(SaveStore store, String saveKey) => store.remove(keyFor(saveKey));
 }
