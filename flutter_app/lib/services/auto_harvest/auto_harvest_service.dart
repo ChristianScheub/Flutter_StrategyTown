@@ -191,7 +191,7 @@ class AutoHarvestService {
     final name = start.spec.name;
     if (!start.canAct || state.isEmbarked(unitId)) return UnitPlan(steps, notices, const {}, state);
     if (_enemyWithin(state, playerId, start.position, dangerRadius)) {
-      notices.add(AutoNotice(unitId, AutoNoticeKind.enemyNear, '$name stopped: enemy near'));
+      notices.add(AutoNotice(unitId, AutoNoticeKind.enemyNear, '$name waits this round: enemy near. Auto-harvest stays on.'));
       return UnitPlan(steps, notices, const {}, state);
     }
 
@@ -213,7 +213,7 @@ class AutoHarvestService {
       if (target.position == null) {
         if (steps.isEmpty || steps.last.command is! MoveUnit) {
           notices.add(target.threatened
-              ? AutoNotice(unitId, AutoNoticeKind.enemyNear, '$name stopped: enemy near')
+              ? AutoNotice(unitId, AutoNoticeKind.enemyNear, '$name waits this round: enemy near. Auto-harvest stays on.')
               : AutoNotice(unitId, AutoNoticeKind.waiting, '$name: no ${resource.name} in reach, waiting'));
         }
         break;
@@ -224,7 +224,7 @@ class AutoHarvestService {
         break;
       }
       if (_enemyWithin(s, playerId, dest, dangerRadius)) {
-        notices.add(AutoNotice(unitId, AutoNoticeKind.enemyNear, '$name stopped: enemy near'));
+        notices.add(AutoNotice(unitId, AutoNoticeKind.enemyNear, '$name waits this round: enemy near. Auto-harvest stays on.'));
         break;
       }
       final r = MovementRules.moveUnit(s, playerId, unitId, dest);

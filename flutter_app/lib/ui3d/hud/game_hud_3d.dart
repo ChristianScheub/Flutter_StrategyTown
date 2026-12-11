@@ -1,7 +1,9 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/services.dart';
 import 'package:game_core/game_core.dart';
 
@@ -80,6 +82,11 @@ class GameHud3D extends StatefulWidget {
   /// Shown under the top bar (e.g. the thing that needs the player).
   final Widget? banner;
 
+  /// Where the panel at the bottom and the turn buttons cover the map
+  /// (global pixels), written after every layout. The map uses it to keep the
+  /// tiles one can tap clear of them.
+  final ValueNotifier<List<Rect>>? cover;
+
   const GameHud3D({
     super.key,
     required this.gameState,
@@ -103,6 +110,7 @@ class GameHud3D extends StatefulWidget {
     this.onNeeds,
     this.onNextNeed,
     this.banner,
+    this.cover,
   });
 
   /// How far the map keeps its own controls (mini map, zoom) away from the
@@ -116,6 +124,9 @@ class GameHud3D extends StatefulWidget {
 class _GameHud3DState extends State<GameHud3D> {
   bool _scoresOpen = false;
 
+  /// Narrower than this: the phone layout.
+  static const double _compactWidth = 720;
+
   /// The turn buttons and the bottom panel move between the phone layout
   /// (stacked) and the side-by-side one: these keys carry their state
   /// (the end turn pulse, the panel's details) along.
@@ -128,9 +139,18 @@ class _GameHud3DState extends State<GameHud3D> {
   /// What the round banner shows; a new key restarts it.
   String? _bannerKey;
 
-  /// The last attack, shown as a short combat scene.
+  /// The last attack, shown as a short combat scene, and the timer that takes
+  /// it away again. It must not stay: the layer above the map is rebuilt
+  /// when a banner comes or goes, and a scene left behind would start over.
   Clash? _clash;
   int _clashCount = 0;
+  Timer? _clashTimer;
+
+  @override
+  void dispose() {
+    _clashTimer?.cancel();
+    super.dispose();
+  }
 
   @override
   void didUpdateWidget(GameHud3D old) {
@@ -149,10 +169,23 @@ class _GameHud3DState extends State<GameHud3D> {
         old.showCombatOdds != widget.showCombatOdds) {
       _odds = null;
     }
+    // A new selection opens a panel: on a phone the players list closes for it.
+    if (_scoresOpen &&
+        (old.selection.selectedUnitId != _sel.selectedUnitId ||
+            old.selection.selectedBuildingId != _sel.selectedBuildingId ||
+            old.selection.selectedTilePosition != _sel.selectedTilePosition) &&
+        _hasSelection &&
+        MediaQuery.sizeOf(context).width < _compactWidth) {
+      _scoresOpen = false;
+    }
     final clash = Clash.between(before, _state, old.selection.selectedUnitId);
     if (clash != null) {
       _clash = clash;
       _clashCount++;
+      _clashTimer?.cancel();
+      _clashTimer = Timer(ClashBanner.duration, () {
+        if (mounted) setState(() => _clash = null);
+      });
     }
   }
 
@@ -196,10 +229,24 @@ class _GameHud3DState extends State<GameHud3D> {
       _sel.selectedTilePosition != null ||
       _sel.buildingToBuild != null;
 
+  /// Tells [GameHud3D.cover] where the bottom panel and the turn buttons are.
+  void _reportCover() {
+    final cover = widget.cover;
+    if (cover == null || !mounted) return;
+    final rects = <Rect>[
+      for (final key in [_bottomKey, _turnKey])
+        if (key.currentContext?.findRenderObject() case final RenderBox box
+            when box.attached && box.hasSize && !box.size.isEmpty)
+          box.localToGlobal(Offset.zero) & box.size,
+    ];
+    if (!listEquals(rects, cover.value)) cover.value = rects;
+  }
+
   @override
   Widget build(BuildContext context) {
+    if (widget.cover != null) WidgetsBinding.instance.addPostFrameCallback((_) => _reportCover());
     final size = MediaQuery.sizeOf(context);
-    final compact = size.width < 720;
+    final compact = size.width < _compactWidth;
     return CallbackShortcuts(
       bindings: {
         const SingleActivator(LogicalKeyboardKey.enter): widget.onEndTurn,
@@ -216,7 +263,15 @@ class _GameHud3DState extends State<GameHud3D> {
         child: Stack(
           fit: StackFit.expand,
           children: [
-            Positioned.fill(child: widget.map),
+            // On a phone the open players list goes back to its small pill
+            // as soon as the map is touched: the map needs the room.
+            Positioned.fill(
+              child: Listener(
+                behavior: HitTestBehavior.translucent,
+                onPointerDown: compact && _scoresOpen ? (_) => setState(() => _scoresOpen = false) : null,
+                child: widget.map,
+              ),
+            ),
             // A soft dark band keeps the resource row readable over bright ground.
             Positioned(
               top: 0,
@@ -263,6 +318,7 @@ class _GameHud3DState extends State<GameHud3D> {
               ),
             if (_clash != null)
               Positioned(
+                key: ValueKey('clash$_clashCount'),
                 top: size.height * 0.26,
                 left: 0,
                 right: 0,
@@ -422,13 +478,21 @@ class _GameHud3DState extends State<GameHud3D> {
   Widget _diplomacyChip() {
     final me = _state.currentPlayerId;
     final offers = _state.diplomacy.proposals.where((p) => p.to == me).length;
+    // Whom I am at war with: shown on the button itself (red rim and dot),
+    // so a war is not forgotten once the diplomacy window is closed.
+    final enemies = [
+      for (final p in _state.playerManager.activePlayers)
+        if (p.id != me && !_state.isEliminated(p.id) && DiplomacyRules.atWar(_state, me, p.id)) p.name,
+    ];
+    final war = enemies.isEmpty ? '' : ' · at war with ${enemies.join(', ')}';
     return _chip(
       tooltip: offers > 0
-          ? '${HudStyle.withKey(context, 'Diplomacy', 'D')} · $offers new offers'
-          : HudStyle.withKey(context, 'Diplomacy', 'D'),
+          ? '${HudStyle.withKey(context, 'Diplomacy', 'D')} · $offers new offers$war'
+          : '${HudStyle.withKey(context, 'Diplomacy', 'D')}$war',
       onTap: widget.onDiplomacy,
       leading: Icons.handshake,
       highlight: offers > 0,
+      alarm: enemies.isNotEmpty,
       child: offers > 0
           ? Text('$offers', style: const TextStyle(color: HudStyle.gold, fontWeight: FontWeight.w800))
           : const SizedBox.shrink(),
@@ -459,8 +523,9 @@ class _GameHud3DState extends State<GameHud3D> {
     IconData? leading,
     VoidCallback? onTap,
     bool highlight = false,
+    bool alarm = false,
   }) {
-    return Tooltip(
+    final chip = Tooltip(
       message: tooltip,
       child: Material(
         color: Colors.transparent,
@@ -473,7 +538,9 @@ class _GameHud3DState extends State<GameHud3D> {
             decoration: BoxDecoration(
               color: HudStyle.panel,
               borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: highlight ? HudStyle.gold : HudStyle.rim, width: highlight ? 1.5 : 1),
+              border: Border.all(
+                  color: alarm ? HudStyle.bad : (highlight ? HudStyle.gold : HudStyle.rim),
+                  width: alarm ? 2 : (highlight ? 1.5 : 1)),
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
@@ -487,6 +554,28 @@ class _GameHud3DState extends State<GameHud3D> {
         ),
       ),
     );
+    if (!alarm) return chip;
+    // A small red dot at the top right, rimmed in the panel colour so it
+    // stands out on the gold of the bar.
+    return Stack(clipBehavior: Clip.none, children: [
+      chip,
+      Positioned(
+        top: -2,
+        right: -2,
+        child: IgnorePointer(
+          child: Container(
+            key: const ValueKey('warDot'),
+            width: 11,
+            height: 11,
+            decoration: BoxDecoration(
+              color: HudStyle.bad,
+              shape: BoxShape.circle,
+              border: Border.all(color: HudStyle.panelSolid, width: 1.5),
+            ),
+          ),
+        ),
+      ),
+    ]);
   }
 
   // Players ------------------------------------------------------------------
@@ -656,16 +745,18 @@ class _GameHud3DState extends State<GameHud3D> {
           _EndTurnButton(
             turn: _state.turn,
             onPressed: widget.onEndTurn,
-            idle: _state.isCurrentPlayerHuman ? needs : 0,
+            idle: _state.isCurrentPlayerHuman && !_state.isGameOver ? needs : 0,
             onIdle: widget.onNeeds,
             needs: true,
+            over: _state.isGameOver,
           )
         else
           _EndTurnButton(
             turn: _state.turn,
             onPressed: widget.onEndTurn,
-            idle: idle.length,
+            idle: _state.isGameOver ? 0 : idle.length,
             onIdle: widget.onFocusUnit == null ? null : _focusNextUnit,
+            over: _state.isGameOver,
           ),
       ],
     );
@@ -870,8 +961,17 @@ class _EndTurnButton extends StatefulWidget {
   /// [idle] counts what needs the player (the army overview), not units.
   final bool needs;
 
+  /// The game has ended: the button no longer ends a round but shows the
+  /// results again (gold, trophy, "RESULTS"; no badge).
+  final bool over;
+
   const _EndTurnButton(
-      {required this.turn, required this.onPressed, required this.idle, this.onIdle, this.needs = false});
+      {required this.turn,
+      required this.onPressed,
+      required this.idle,
+      this.onIdle,
+      this.needs = false,
+      this.over = false});
 
   @override
   State<_EndTurnButton> createState() => _EndTurnButtonState();
@@ -908,8 +1008,9 @@ class _EndTurnButtonState extends State<_EndTurnButton> with SingleTickerProvide
   Widget build(BuildContext context) {
     // The shadow and glow sit outside the Material: drawn as ink inside it
     // they were cut off at its square bounds.
+    final over = widget.over;
     final button = Tooltip(
-      message: 'End round ${widget.turn} (Enter)',
+      message: over ? 'Results of the game' : 'End round ${widget.turn} (Enter)',
       child: AnimatedBuilder(
         animation: _pulse,
         builder: (context, child) {
@@ -947,26 +1048,41 @@ class _EndTurnButtonState extends State<_EndTurnButton> with SingleTickerProvide
                   height: 82,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    gradient: const RadialGradient(
-                      colors: [Color(0xFF3A4A62), Color(0xFF1A2230)],
-                      center: Alignment(-0.3, -0.4),
-                    ),
-                    border: Border.all(color: HudStyle.gold, width: 2.5),
+                    gradient: over
+                        ? null
+                        : const RadialGradient(
+                            colors: [Color(0xFF3A4A62), Color(0xFF1A2230)],
+                            center: Alignment(-0.3, -0.4),
+                          ),
+                    color: over ? HudStyle.gold : null,
+                    border: Border.all(color: over ? const Color(0xFFF3DDA8) : HudStyle.gold, width: 2.5),
                   ),
                   child: child,
                 );
               },
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  const Icon(Icons.skip_next_rounded, color: HudStyle.gold, size: 28),
-                  const Text('END TURN',
-                      style: TextStyle(
-                          color: HudStyle.text, fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 0.6)),
-                  Text('Round ${widget.turn}',
-                      style: const TextStyle(color: Color(0xFFB8C0CC), fontSize: 10.5, fontWeight: FontWeight.w600)),
-                ],
-              ),
+              child: over
+                  ? const Column(
+                      key: ValueKey('resultsButton'),
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(Icons.emoji_events, color: Color(0xFF241A08), size: 28),
+                        Text('RESULTS',
+                            style: TextStyle(
+                                color: Color(0xFF241A08), fontSize: 12, fontWeight: FontWeight.w800, letterSpacing: 0.6)),
+                      ],
+                    )
+                  : Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        const Icon(Icons.skip_next_rounded, color: HudStyle.gold, size: 28),
+                        const Text('END TURN',
+                            style: TextStyle(
+                                color: HudStyle.text, fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 0.6)),
+                        Text('Round ${widget.turn}',
+                            style: const TextStyle(
+                                color: Color(0xFFB8C0CC), fontSize: 10.5, fontWeight: FontWeight.w600)),
+                      ],
+                    ),
             ),
           ),
         ),

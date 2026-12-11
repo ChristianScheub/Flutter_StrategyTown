@@ -135,7 +135,7 @@ void main() {
     g.runner.setOrder('lj', ResourceType.wood);
     g.endTurn();
     expect(g.given, isEmpty);
-    expect(g.told.last.text, 'Lumberjack stopped: enemy near');
+    expect(g.told.last.text, 'Lumberjack waits this round: enemy near. Auto-harvest stays on.');
     expect(g.runner.hasOrder('lj'), isTrue);
     g.set(g.state.copyWith(units: g.state.units.where((u) => u.id != 'e').toList()));
     g.endTurn();

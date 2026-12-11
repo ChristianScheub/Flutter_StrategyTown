@@ -43,10 +43,10 @@ void main() {
     // The tap on the map (what the game screen does with it).
     final text = TravelButton.sendPicked(c.read(autoHarvestProvider), c.read(travelPickProvider.notifier),
         c.read(gameStateProvider), const Position(x: 20, y: 18));
-    expect(text, startsWith('Soldier Troop: on the way to (20, 18), about'));
+    expect(text, startsWith('Soldier Troop is on the way, about'));
     expect(c.read(travelPickProvider), isNull);
     await tester.pump();
-    expect(find.textContaining('To (20, 18)'), findsOneWidget);
+    expect(find.textContaining('On the way'), findsOneWidget);
     final moved = GameState.unitById(c.read(gameStateProvider).units, 'sol')!;
     expect(moved.position, isNot(const Position(x: 2, y: 2)), reason: 'it starts at once');
 
@@ -91,7 +91,7 @@ void main() {
     final s = c.read(gameStateProvider);
     final unit = GameState.unitById(s.units, 's')!;
     final turns = c.read(autoHarvestProvider).travelRoute(s, unit)!.turns;
-    expect(text, endsWith('about $turns turns'));
+    expect(text, endsWith('about $turns turns.'));
     expect(find.textContaining('~$turns turns'), findsOneWidget);
     final stop = tester.getSize(find.byKey(const ValueKey('travel-stop')));
     expect(stop.width, greaterThanOrEqualTo(44));

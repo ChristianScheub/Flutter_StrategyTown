@@ -7,6 +7,7 @@ import '../plan/wall_plan_draft.dart';
 import 'action_panel_3d.dart';
 import 'game_hud_3d.dart' show ScrollsItself;
 import 'hud_style.dart';
+import 'model_icon.dart' show ResourceIcon;
 
 /// Laying out a wall plan for an architect: a ring around a city, a line
 /// drawn on the map, or tiles tapped one by one. Shown in place of the
@@ -32,7 +33,7 @@ class WallPlanSheet extends StatelessWidget with ScrollsItself {
     final affordable = WallPlanner.affordable(state, player);
     final researched = ResearchRules.canBuild(state, player, WallPlanner.wall);
     final hasCity = draft.center != null;
-    final double gap = big ? 8 : 10;
+    final double gap = 8;
     return Container(
       key: const ValueKey('wallPlanSheet'),
       decoration: HudStyle.box(color: HudStyle.panelSolid),
@@ -140,15 +141,16 @@ class WallPlanSheet extends StatelessWidget with ScrollsItself {
                         ),
                       ]),
                     ),
-                  // On a phone the marks are explained behind the help button.
-                  if (!big) ...[
-                    SizedBox(height: gap),
-                    const _Legend(),
-                  ],
                 ],
               ),
             ),
           ),
+          // On a phone the marks are explained behind the help button. Outside
+          // the scrolling part, so the summary below never covers the legend.
+          if (!big) ...[
+            SizedBox(height: gap),
+            const Padding(padding: EdgeInsets.only(right: 6), child: _Legend()),
+          ],
           SizedBox(height: gap),
           Padding(
             padding: const EdgeInsets.only(right: 6),
@@ -383,11 +385,22 @@ class _Summary extends StatelessWidget {
                 style: const TextStyle(fontSize: 13, color: HudStyle.muted)),
           if (walls > 0)
             Expanded(
-              child: Text('Stone $stone · Wood $wood',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  textAlign: TextAlign.end,
-                  style: const TextStyle(fontSize: 13, color: HudStyle.muted)),
+              // The same drawn icons as the resources in the top bar; on a
+              // narrow screen the costs shrink rather than run out.
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerRight,
+                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                  for (final (type, amount) in [(ResourceType.stone, stone), (ResourceType.wood, wood)]) ...[
+                    const SizedBox(width: 10),
+                    ResourceIcon(type, size: 16),
+                    const SizedBox(width: 4),
+                    Text('$amount',
+                        key: ValueKey('wallCost-${type.name}'),
+                        style: const TextStyle(fontSize: 13, color: HudStyle.text)),
+                  ],
+                ]),
+              ),
             ),
         ]),
         if (closure != null) line(closure.$3, closure.$2, closure.$1),

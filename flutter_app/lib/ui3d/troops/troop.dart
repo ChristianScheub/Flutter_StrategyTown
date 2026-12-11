@@ -196,15 +196,38 @@ class TroopAttack {
       buildingDestroyed == other.buildingDestroyed &&
       buildingCaptured == other.buildingCaptured;
 
-  /// What the attack did, in a few words.
+  /// What the attack did, in a few words: who attacked whom and what came of
+  /// it, e.g. "2 Soldier Troops attacked the Commander: −16 health (34/50
+  /// left)."
   String get summary {
+    final who = _attackerName;
+    final whom = _targetName;
     final parts = <String>[
       if (killed > 0) 'destroyed ${[for (final e in losses.entries) '${e.value} ${troopName(e.key, e.value)}'].join(', ')}',
-      if (killed == 0 && healthBefore > healthAfter) 'wounded the defenders (−${healthBefore - healthAfter} health)',
+      if (killed == 0 && healthBefore > healthAfter)
+        '−${healthBefore - healthAfter} health ($healthAfter/$maxHealthBefore left)',
       if (buildingDestroyed) 'destroyed the ${building!.displayName}',
       if (buildingCaptured) 'captured the ${building!.displayName}',
     ];
-    return '${attackers.length} attacked: ${parts.isEmpty ? 'no effect' : parts.join('; ')}.';
+    return '$who attacked $whom: ${parts.isEmpty ? 'no effect' : parts.join('; ')}.';
+  }
+
+  /// "2 Soldier Troops", or "2 units" when they are of different kinds.
+  String get _attackerName {
+    final types = {
+      for (final id in attackers) GameState.unitById(result.units, id)?.type,
+    };
+    final n = attackers.length;
+    final type = types.length == 1 ? types.single : null;
+    return type == null ? '$n ${n == 1 ? 'unit' : 'units'}' : '$n ${troopName(type, n)}';
+  }
+
+  /// "the Commander", "3 Archers", "2 units" or "the City Center".
+  String get _targetName {
+    if (unitsBefore == 0) return building == null ? 'the tile' : 'the ${building!.displayName}';
+    if (unitsBefore == 1) return 'the ${troopName(before.keys.single, 1)}';
+    if (before.length == 1) return '$unitsBefore ${troopName(before.keys.single, unitsBefore)}';
+    return '$unitsBefore units';
   }
 
   /// Gives the orders through [dispatch], one attack per unit, in the planned
