@@ -483,62 +483,29 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     );
   }
 
-  // Pick how strong the AI opponents play
+  // Pick how strong the AI opponents play: all of them, or each on its own
   void _showDifficultyDialog() {
     final controller = ref.read(gameControllerProvider);
-    final current = controller.aiDifficulty;
-    if (_map3d) {
-      Difficulty3D.show(context, current: current, onPick: (level) {
+    final state = ref.read(gameStateProvider);
+    final opponents = <DifficultyOpponent>[
+      for (final p in state.playerManager.allPlayers)
+        if (p.isAI && !state.isEliminated(p.id)) (id: p.id, name: p.name, level: controller.aiDifficultyOf(p.id)),
+    ];
+    void tell(String text) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
+    Difficulty3D.show(
+      context,
+      current: controller.aiDifficulty,
+      opponents: opponents,
+      onPick: (level) {
         controller.setAiDifficulty(level.name);
         SettingsService.saveAiDifficulty(level.name);
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('AI difficulty: ${level.label}')),
-        );
-      });
-      return;
-    }
-    showDialog(
-      context: _dialogContext,
-      builder: (dialogContext) => SimpleDialog(
-        title: const Text('AI Difficulty (all opponents)'),
-        children: [
-          for (final level in AiDifficulty.values)
-            SimpleDialogOption(
-              onPressed: level.available
-                  ? () {
-                      controller.setAiDifficulty(level.name);
-                      SettingsService.saveAiDifficulty(level.name);
-                      Navigator.pop(dialogContext);
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(content: Text('AI difficulty: ${level.label}')),
-                      );
-                    }
-                  : null,
-              child: Opacity(
-                opacity: level.available ? 1 : 0.45,
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Icon(level.name == current
-                        ? Icons.radio_button_checked
-                        : Icons.radio_button_off),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(level.label),
-                          Text(level.description,
-                              style: const TextStyle(fontSize: 12, color: Colors.grey)),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-        ],
-      ),
+        tell('AI difficulty: ${level.label}');
+      },
+      onPickOne: (playerId, level) {
+        if (controller.setAiDifficultyFor(playerId, level.name)) {
+          tell('${state.playerManager.getPlayer(playerId)?.name}: ${level.label}');
+        }
+      },
     );
   }
 

@@ -11,12 +11,14 @@ class GameRng {
 
   static int? _worldSeed;
   static int _idCalls = 0;
+  static int? _idSeed;
   static Random _idRandom = Random();
   static Random _miscRandom = Random();
 
   /// Makes the game reproducible from now on.
   static void seed(int seed) {
     _worldSeed = seed;
+    _idSeed = null;
     _idCalls = 0;
     _idRandom = Random(seed ^ 0x1D5);
     _miscRandom = Random(seed ^ 0x5EED);
@@ -25,8 +27,27 @@ class GameRng {
   /// Back to true randomness.
   static void unseed() {
     _worldSeed = null;
+    _idSeed = null;
     _idRandom = Random();
     _miscRandom = Random();
+  }
+
+  /// Makes only the ids reproducible from here on and counts them anew: what a
+  /// recording of an unseeded game needs. Maps and starts of later games stay
+  /// random.
+  static void seedIds(int seed) {
+    _idSeed = seed;
+    _idCalls = 0;
+    _idRandom = Random(seed ^ 0x1D5);
+  }
+
+  /// The seed set with [seedIds] (null: none).
+  static int? get idSeed => _idSeed;
+
+  /// [seedIds] and then skips the first [calls] ids (for a replay).
+  static void restoreIdStream(int seed, int calls) {
+    seedIds(seed);
+    advanceIdsTo(calls);
   }
 
   /// Seed for a new map (fixed once [seed] has been set).
