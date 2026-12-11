@@ -120,6 +120,23 @@ void main() {
     expect(g.runner.marches[group], ['r1', 'r2']);
   });
 
+  test('marching the same units again forgets the old march and its stop', () {
+    final units = squad(UnitType.rider, 4, 5, 5, 'r');
+    final enemy = unitAt(UnitType.musketeer, 8, 5, owner: 'ai_player', id: 'e');
+    final g = Game(world(testMap(), [...units, enemy], war: true));
+    final ids = [for (final u in units) u.id];
+    final seen = <String>{};
+    for (var i = 0; i < 5; i++) {
+      final group = g.runner.setMarch(ids, const Position(x: 5, y: 20)).group!;
+      expect(seen.add(group), isTrue, reason: 'a new march gets a new name');
+      expect(g.runner.stops.keys, [group], reason: 'only the live march waits');
+      expect(g.runner.marches.keys, [group]);
+    }
+    g.runner.cancelAllMarches();
+    expect(g.runner.stops, isEmpty);
+    expect(g.runner.marches, isEmpty);
+  });
+
   test('a march order is saved and read back with its march', () {
     const order = AutoOrder.travel(Position(x: 4, y: 9), group: 'march-3-0');
     final json = AutoOrder.encodeAll({'u1': order});

@@ -124,6 +124,9 @@ class _GameScreenState extends ConsumerState<GameScreen> {
   /// 3D: which of the things that need the player is looked at (-1: none).
   int _needIndex = -1;
 
+  /// Which need [_needIndex] showed (it stays found when others go away).
+  String? _needKey;
+
   /// The current player's units when their round began (units not in it are
   /// new), and that round.
   Set<String>? _roundStart;

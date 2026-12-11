@@ -29,6 +29,7 @@ extension _ArmyCommand on _GameScreenState {
   /// What the player's units do and what needs the player, worked out once
   /// per game state, orders and switches.
   ArmyOverview _armyOverview(GameState state) {
+    if (_roundKey == null) _trackRound(null, state);
     final runner = ref.read(autoHarvestProvider);
     final plans = ref.read(wallPlanProvider).plans;
     final reminders = ref.read(armyRemindersProvider);
@@ -75,6 +76,7 @@ extension _ArmyCommand on _GameScreenState {
           }
         : null;
     _needIndex = -1;
+    _needKey = null;
     _marchPick = null;
     _march = null;
     _marchAside = null;
@@ -191,20 +193,46 @@ extension _ArmyCommand on _GameScreenState {
   /// Shows the [i]th thing that needs the player: the view goes there and
   /// its troop is selected; the strip over the map steps on to the next.
   void _focusNeed(int i) {
-    final needs = _armyOverview(ref.read(gameStateProvider)).needs;
+    final state = ref.read(gameStateProvider);
+    if (!state.isCurrentPlayerHuman) return;
+    final needs = _armyOverview(state).needs;
     if (needs.isEmpty) {
-      _update(() => _needIndex = -1);
+      _update(() {
+        _needIndex = -1;
+        _needKey = null;
+      });
       return;
     }
     final index = i % needs.length;
     final need = needs[index];
-    _update(() => _needIndex = index);
+    _update(() {
+      _needIndex = index;
+      _needKey = _keyOf(need);
+    });
     _gameMapController.jumpToPosition?.call(need.focus);
     _selectTroop(need.focus, need.focusType);
   }
 
+  static String _keyOf(ArmyNeed need) => '${need.kind.name}:${need.group ?? need.focus}';
+
+  /// Where the need looked at last is now; when it is solved, the one that
+  /// took its place.
+  int _needAt(List<ArmyNeed> needs) {
+    final at = needs.indexWhere((n) => _keyOf(n) == _needKey);
+    return at >= 0 ? at : _needIndex.clamp(0, needs.length - 1);
+  }
+
   /// N or the strip's arrow: the next thing that needs the player.
-  void _nextNeed() => _focusNeed(_needIndex + 1);
+  void _nextNeed() {
+    final state = ref.read(gameStateProvider);
+    if (!state.isCurrentPlayerHuman) return;
+    if (_needIndex < 0) return _focusNeed(0);
+    final needs = _armyOverview(state).needs;
+    if (needs.isEmpty) return _focusNeed(0);
+    final at = needs.indexWhere((n) => _keyOf(n) == _needKey);
+    // Solved: the next one has moved up into its place.
+    _focusNeed(at >= 0 ? at + 1 : _needIndex);
+  }
 
   /// Over the map: where the player chooses a march target, or the thing
   /// that needs the player being looked at.
@@ -225,10 +253,10 @@ extension _ArmyCommand on _GameScreenState {
         ]),
       );
     }
-    if (_needIndex < 0) return null;
+    if (_needIndex < 0 || !state.isCurrentPlayerHuman) return null;
     final needs = _armyOverview(state).needs;
     if (needs.isEmpty) return null;
-    final index = _needIndex.clamp(0, needs.length - 1);
+    final index = _needAt(needs);
     final need = needs[index];
     return NeedStrip(
       title: need.title,
@@ -237,7 +265,10 @@ extension _ArmyCommand on _GameScreenState {
       index: index,
       count: needs.length,
       onNext: _nextNeed,
-      onClose: () => _update(() => _needIndex = -1),
+      onClose: () => _update(() {
+        _needIndex = -1;
+        _needKey = null;
+      }),
     );
   }
 
@@ -251,11 +282,20 @@ extension _ArmyCommand on _GameScreenState {
     if (lead == null || !state.map.isValidPosition(target)) return false;
     final goal = MarchService.destinationFor(state, lead, target, lead.position);
     if (goal == null || goal == lead.position) return false;
+    if (AutoTravelService.check(state, lead, goal) != null) return false;
+    // Only idle fighters go along: workers and units with an order stay.
+    final runner = ref.read(autoHarvestProvider);
+    final plans = ref.read(wallPlanProvider).plans;
     final others = [
       for (final t in Troop.allAt(state, troop.at, state.currentPlayerId))
         if (t.type != troop.type)
           for (final u in t.units)
-            if (MarchService.supports(state, u) && AutoTravelService.canStandOn(state, u, goal)) u.id,
+            if (u.isCombatUnit &&
+                !runner.hasOrder(u.id) &&
+                !plans.containsKey(u.id) &&
+                MarchService.supports(state, u) &&
+                AutoTravelService.canStandOn(state, u, goal))
+              u.id,
     ];
     _draftRoutes.clear();
     _update(() {

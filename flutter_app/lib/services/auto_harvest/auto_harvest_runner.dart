@@ -67,7 +67,7 @@ class AutoHarvestRunner extends ChangeNotifier {
         !AutoHarvestService.resourcesOf(unit).contains(resource)) {
       return false;
     }
-    _orders[unitId] = AutoOrder(resource);
+    _replace(unitId, AutoOrder(resource));
     notifyListeners();
     _runUnits(state.currentPlayerId, only: unitId);
     return true;
@@ -83,7 +83,7 @@ class AutoHarvestRunner extends ChangeNotifier {
     if (unit == null) return TravelRefusal.notYours;
     final refused = AutoTravelService.check(state, unit, destination);
     if (refused != null) return refused;
-    _orders[unitId] = AutoOrder.travel(destination, build: build);
+    _replace(unitId, AutoOrder.travel(destination, build: build));
     _waiting.remove(unitId);
     _stuck.remove(unitId);
     _routes.forget(unitId);
@@ -119,13 +119,15 @@ class AutoHarvestRunner extends ChangeNotifier {
       }
     }
     if (members.isEmpty) return MarchStart(null, 0, goal, refused ?? TravelRefusal.notSupported);
-    var n = _orders.length;
     String group;
     do {
-      group = 'march-${state.turn}-${n++}';
-    } while (_orders.values.any((o) => o.group == group));
+      group = 'march-${state.turn}-${_marchCount++}';
+    } while (_orders.values.any((o) => o.group == group) ||
+        _stops.containsKey(group) ||
+        _ignore.containsKey(group) ||
+        _stuck.containsKey(group));
     for (final id in members) {
-      _orders[id] = AutoOrder.travel(goal, group: group);
+      _replace(id, AutoOrder.travel(goal, group: group));
       _waiting.remove(id);
       _stuck.remove(id);
       _routes.forget(id);
@@ -225,11 +227,22 @@ class AutoHarvestRunner extends ChangeNotifier {
     if (_orders.length != before) notifyListeners();
   }
 
+  /// Gives [unitId] the order [order]; a march the unit leaves behind empty
+  /// is forgotten.
+  void _replace(String unitId, AutoOrder order) {
+    final old = _orders[unitId]?.group;
+    _orders[unitId] = order;
+    if (old != null && old != order.group && !_orders.values.any((o) => o.group == old)) _forgetMarch(old);
+  }
+
   void _forgetMarch(String group) {
     _stops.remove(group);
     _ignore.remove(group);
     _stuck.remove(group);
   }
+
+  /// Marches named so far (a new march never takes an old one's name).
+  int _marchCount = 0;
 
   /// Marches that wait for the player, by march.
   final Map<String, MarchStop> _stops = {};
