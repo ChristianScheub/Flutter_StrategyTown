@@ -66,7 +66,7 @@ void main() {
         final s = world(testMap(tiles: [k.tile(5, 5, 1000)]), [u, e], war: true);
         final plan = AutoHarvestService.planTurn(s, 'player', {'u': order});
         expect(plan.commands, isEmpty);
-        expect(plan.notices.single.text, '${k.name} stopped: enemy near');
+        expect(plan.notices.single.text, '${k.name} waits this round: enemy near. Auto-harvest stays on.');
       });
 
       test('deterministic: the same commands twice', () {

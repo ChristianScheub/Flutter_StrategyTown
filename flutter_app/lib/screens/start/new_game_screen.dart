@@ -14,7 +14,11 @@ import 'start_backdrop.dart';
 /// with the chosen [GameSetup] when the player presses Start.
 class NewGameScreen extends StatefulWidget {
   final GameSetup initial;
-  const NewGameScreen({super.key, required this.initial});
+
+  /// The round of the game that is running (opened from the game's menu):
+  /// the screen says it ends. Null from the start screen.
+  final int? runningRound;
+  const NewGameScreen({super.key, required this.initial, this.runningRound});
 
   @override
   State<NewGameScreen> createState() => _NewGameScreenState();
@@ -245,14 +249,33 @@ class _NewGameScreenState extends State<NewGameScreen> {
     return PlayStyle.of(_setup.styleOf(i)).label;
   }
 
-  Widget _startButton() => SizedBox(
-        height: 56,
-        child: FilledButton(
-          key: const ValueKey('start-game'),
-          onPressed: () => Navigator.pop(context, _setup),
-          child: const Text('Start game', style: TextStyle(fontSize: 18)),
-        ),
-      );
+  Widget _startButton() {
+    final running = widget.runningRound;
+    final button = SizedBox(
+      height: 56,
+      child: FilledButton(
+        key: const ValueKey('start-game'),
+        onPressed: () => Navigator.pop(context, _setup),
+        child: Text(running != null ? 'Start new game' : 'Start game', style: const TextStyle(fontSize: 18)),
+      ),
+    );
+    if (running == null) return button;
+    return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Padding(
+        key: const ValueKey('new-game-warning'),
+        padding: const EdgeInsets.only(bottom: 8),
+        child: Row(children: [
+          const Icon(Icons.warning_amber_rounded, size: 16, color: HudStyle.bad),
+          const SizedBox(width: 6),
+          Expanded(
+            child: Text('Your current game (round $running) will end.',
+                style: const TextStyle(fontSize: 13, color: HudStyle.bad)),
+          ),
+        ]),
+      ),
+      button,
+    ]);
+  }
 
   @override
   Widget build(BuildContext context) {

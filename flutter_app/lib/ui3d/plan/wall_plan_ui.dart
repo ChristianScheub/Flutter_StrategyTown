@@ -184,12 +184,8 @@ void showWallPlanNotices(BuildContext context, List<PlanNotice> notices) {
   final messenger = ScaffoldMessenger.maybeOf(context);
   if (messenger == null || notices.isEmpty) return;
   final warn = notices.any((n) => n.warning);
-  // Over the map, not over the panel at the bottom and its buttons.
-  final size = MediaQuery.sizeOf(context);
-  final side = math.max(12.0, (size.width - 460) / 2);
+  // Placed like every notice of the 3D map (under the top bar).
   messenger.showSnackBar(SnackBar(
-    behavior: SnackBarBehavior.floating,
-    margin: EdgeInsets.fromLTRB(side, 0, side, size.height * 0.5),
     backgroundColor: warn ? const Color(0xF22A1512) : HudStyle.panelSolid,
     content: Text(notices.map((n) => n.text).join('\n'),
         style: TextStyle(color: warn ? HudStyle.bad : HudStyle.text, fontWeight: FontWeight.w600)),

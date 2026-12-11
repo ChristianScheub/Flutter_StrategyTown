@@ -108,7 +108,7 @@ void main() {
     expect(plan.commands, isEmpty);
     expect(plan.dropped, isEmpty);
     expect(plan.notices.single.kind, AutoNoticeKind.enemyNear);
-    expect(plan.notices.single.text, 'Lumberjack stopped: enemy near');
+    expect(plan.notices.single.text, 'Lumberjack waits this round: enemy near. Auto-harvest stays on.');
   });
 
   test('at peace a foreign fighter close by does not stop the work', () {

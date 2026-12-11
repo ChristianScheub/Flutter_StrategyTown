@@ -1,5 +1,6 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'package:flutter_city_frontend/screens/start/new_game_screen.dart';
 import 'package:flutter_city_frontend/screens/start/start_screen.dart';
 import 'package:flutter_city_frontend/services/save_game_service.dart';
 import 'package:flutter_city_frontend/ui3d/hud/action_panel_3d.dart';
@@ -46,9 +47,8 @@ void main() {
   });
 
   group('saves', () {
-    test('the default name says the round and the time; the kind of each save', () {
-      final s = world(testMap(), const []);
-      expect(SaveGameService.defaultName(s, DateTime(2026, 1, 2, 9, 5)), 'Round 3 · 9:05');
+    test('the default name is the one the save gets; the kind of each save', () {
+      expect(SaveGameService.defaultName, 'Save');
       expect(SaveGameService.kindOf('Quick Save'), 'Quick save');
       expect(SaveGameService.kindOf('${SaveGameService.autoSaveName} 3'), 'Autosave');
       expect(SaveGameService.kindOf('My base'), 'Saved');
@@ -77,5 +77,19 @@ void main() {
     await tester.pump();
     expect(find.byType(EdgeFadeRow), findsOneWidget);
     expect(find.byKey(const ValueKey('edgeFadeMore')), findsOneWidget);
+  });
+
+  testWidgets('from a running game the setup screen says that game ends', (tester) async {
+    tester.view.physicalSize = const Size(1280, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(const MaterialApp(home: NewGameScreen(initial: GameSetup(levels: ['easy']), runningRound: 7)));
+    await tester.pumpAndSettle();
+    expect(find.text('Your current game (round 7) will end.'), findsOneWidget);
+    expect(find.text('Start new game'), findsOneWidget);
+    await tester.pumpWidget(const MaterialApp(home: NewGameScreen(initial: GameSetup(levels: ['easy']))));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('new-game-warning')), findsNothing);
+    expect(find.text('Start game'), findsOneWidget);
   });
 }

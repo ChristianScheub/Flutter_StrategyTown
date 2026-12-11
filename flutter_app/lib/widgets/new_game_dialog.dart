@@ -8,15 +8,19 @@ class NewGameDialog extends StatefulWidget {
   final GameSetup initial;
   final bool cancellable;
 
-  const NewGameDialog({super.key, required this.initial, this.cancellable = true});
+  /// The round of the game being played, which a new game ends; null when
+  /// no game runs yet (the first start).
+  final int? runningRound;
+
+  const NewGameDialog({super.key, required this.initial, this.cancellable = true, this.runningRound});
 
   /// Shows the dialog and returns the chosen setup (null if it was cancelled).
   static Future<GameSetup?> show(BuildContext context, GameSetup initial,
-      {bool cancellable = true}) {
+      {bool cancellable = true, int? runningRound}) {
     return showDialog<GameSetup>(
       context: context,
       barrierDismissible: cancellable,
-      builder: (_) => NewGameDialog(initial: initial, cancellable: cancellable),
+      builder: (_) => NewGameDialog(initial: initial, cancellable: cancellable, runningRound: runningRound),
     );
   }
 
@@ -46,8 +50,21 @@ class _NewGameDialogState extends State<NewGameDialog> {
     setState(() => _setup = _setup.copyWith(levels: next));
   }
 
+  /// Below this width (a phone) every control is a finger high.
+  static const double _phoneWidth = 600;
+
   @override
   Widget build(BuildContext context) {
+    final phone = MediaQuery.sizeOf(context).width < _phoneWidth;
+    final target = phone ? const BoxConstraints(minWidth: 44, minHeight: 44) : null;
+    final segments = phone
+        ? const ButtonStyle(
+            minimumSize: WidgetStatePropertyAll(Size(0, 44)),
+            visualDensity: VisualDensity.standard,
+            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          )
+        : null;
+    final running = widget.runningRound;
     return AlertDialog(
       title: const Text('New game'),
       content: SizedBox(
@@ -62,14 +79,21 @@ class _NewGameDialogState extends State<NewGameDialog> {
                   Text('Opponents', style: Theme.of(context).textTheme.titleSmall),
                   const Spacer(),
                   IconButton(
+                    key: const ValueKey('fewer-opponents'),
+                    constraints: target,
                     tooltip: 'Fewer opponents',
                     icon: const Icon(Icons.remove_circle_outline),
                     onPressed: _setup.opponents > GameSetup.minOpponents
                         ? () => setState(() => _setup = _setup.withOpponents(_setup.opponents - 1))
                         : null,
                   ),
-                  Text('${_setup.opponents}', style: const TextStyle(fontSize: 18)),
+                  SizedBox(
+                    width: 24,
+                    child: Text('${_setup.opponents}', textAlign: TextAlign.center, style: const TextStyle(fontSize: 18)),
+                  ),
                   IconButton(
+                    key: const ValueKey('more-opponents'),
+                    constraints: target,
                     tooltip: 'More opponents',
                     icon: const Icon(Icons.add_circle_outline),
                     onPressed: _setup.opponents < GameSetup.maxOpponents
@@ -98,6 +122,8 @@ class _NewGameDialogState extends State<NewGameDialog> {
               _section(
                 'Map shown at the start',
                 SegmentedButton<MapSize>(
+                  key: const ValueKey('map-size'),
+                  style: segments,
                   showSelectedIcon: false,
                   segments: [
                     for (final m in MapSize.values) ButtonSegment(value: m, label: Text(m.label)),
@@ -114,6 +140,7 @@ class _NewGameDialogState extends State<NewGameDialog> {
               _section(
                 'Distance between the start positions',
                 SegmentedButton<StartDistance>(
+                  style: segments,
                   showSelectedIcon: false,
                   segments: [
                     for (final d in StartDistance.values) ButtonSegment(value: d, label: Text(d.label)),
@@ -122,6 +149,19 @@ class _NewGameDialogState extends State<NewGameDialog> {
                   onSelectionChanged: (v) => setState(() => _setup = _setup.copyWith(distance: v.first)),
                 ),
               ),
+              if (running != null)
+                Padding(
+                  key: const ValueKey('new-game-warning'),
+                  padding: const EdgeInsets.only(top: 16),
+                  child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    const Icon(Icons.warning_amber_rounded, size: 16, color: Color(0xFFFF8A7A)),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text('Your current game (round $running) will end.',
+                          style: const TextStyle(fontSize: 13, color: Color(0xFFFF8A7A))),
+                    ),
+                  ]),
+                ),
             ],
           ),
         ),
@@ -129,7 +169,9 @@ class _NewGameDialogState extends State<NewGameDialog> {
       actions: [
         if (widget.cancellable)
           TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
-        FilledButton(onPressed: () => Navigator.pop(context, _setup), child: const Text('Start')),
+        FilledButton(
+            onPressed: () => Navigator.pop(context, _setup),
+            child: Text(running != null ? 'Start new game' : 'Start')),
       ],
     );
   }

@@ -58,9 +58,21 @@ void main() {
     expect(find.text('Offer pact'), findsOneWidget);
   });
 
+  testWidgets('declaring war asks first; cancel keeps the peace', (tester) async {
+    final container = await open(tester, start());
+    await tester.tap(find.text('Declare war'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('war-dialog')), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('war-cancel')));
+    await tester.pumpAndSettle();
+    expect(container.read(gameStateProvider).diplomacy.status('player', 'ai_player'), DiplomaticStatus.peace);
+  });
+
   testWidgets('declaring war changes the state through the controller', (tester) async {
     final container = await open(tester, start());
     await tester.tap(find.text('Declare war'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('war-confirm')));
     await tester.pumpAndSettle();
     final state = container.read(gameStateProvider);
     expect(state.diplomacy.status('player', 'ai_player'), DiplomaticStatus.war);

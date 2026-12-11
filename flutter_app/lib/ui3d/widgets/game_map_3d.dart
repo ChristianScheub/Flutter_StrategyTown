@@ -108,6 +108,11 @@ class GameMap3D extends StatefulWidget {
   /// out): each new value moves the map there, and zooms out if it is wider.
   final ValueListenable<TileRect?>? frame;
 
+  /// Where panels over the map cover it (global pixels). When a unit is
+  /// selected and some of the tiles it can go to or attack lie under them,
+  /// the map moves just far enough to show them.
+  final ValueListenable<List<Rect>>? covered;
+
   const GameMap3D({
     super.key,
     this.controller,
@@ -140,6 +145,7 @@ class GameMap3D extends StatefulWidget {
     this.wallPlan,
     this.planInput,
     this.frame,
+    this.covered,
   });
 
   /// The 3D map with everything [map] was given; [map] itself is the
@@ -155,6 +161,7 @@ class GameMap3D extends StatefulWidget {
           ValueListenable<WallPlanView?>? wallPlan,
           MapTileInput? planInput,
           ValueListenable<TileRect?>? frame,
+          ValueListenable<List<Rect>>? covered,
           void Function(Position at, UnitType type)? onTroopTap,
           Set<String> passengers = const {}}) =>
       GameMap3D(
@@ -189,6 +196,7 @@ class GameMap3D extends StatefulWidget {
         wallPlan: wallPlan,
         planInput: planInput,
         frame: frame,
+        covered: covered,
       );
 
   @override
@@ -257,6 +265,7 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
     });
     _attach(widget.controller);
     widget.frame?.addListener(_onFrame);
+    widget.covered?.addListener(_keepTargetsClear);
     if (_stats) SchedulerBinding.instance.addTimingsCallback(_onTimings);
   }
 
@@ -295,6 +304,73 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
       widget.frame?.addListener(_onFrame);
     }
     if (old.map.seed != widget.map.seed) _terrain.clear();
+    if (old.covered != widget.covered) {
+      old.covered?.removeListener(_keepTargetsClear);
+      widget.covered?.addListener(_keepTargetsClear);
+    }
+    if (widget.selectedUnitId != null && widget.selectedUnitId != old.selectedUnitId) {
+      // The panel of the new selection is laid out in this frame; look after it.
+      _clearFor = widget.selectedUnitId;
+      SchedulerBinding.instance.addPostFrameCallback((_) => _keepTargetsClear());
+    } else if (widget.selectedUnitId == null) {
+      _clearFor = null;
+    }
+  }
+
+  /// The unit whose tiles are still to be kept clear of the panels: only
+  /// once, right after it was selected, so the map does not move while one
+  /// plays on.
+  String? _clearFor;
+
+  /// How far (screen pixels) the tiles one can tap keep away from a panel.
+  static const double _clearance = 24;
+
+  /// Moves the map, if needed, so that the tiles the selected unit can go to
+  /// or attack are not under a panel: up for a panel at the bottom, to the
+  /// left for the turn buttons at the side. Never so far that the unit itself
+  /// leaves the view.
+  void _keepTargetsClear() {
+    final id = _clearFor;
+    final covered = widget.covered?.value ?? const <Rect>[];
+    if (!mounted || id == null || id != widget.selectedUnitId || covered.isEmpty) return;
+    final box = context.findRenderObject();
+    if (box is! RenderBox || !box.hasSize) return;
+    _clearFor = null;
+    final unit = widget.units.where((u) => u.id == id).firstOrNull;
+    if (unit == null) return;
+    Offset screenOf(Position p) => _camera.baseToScreen(IsoProjection.toBase(p.x + 0.5, p.y + 0.5));
+    final tiles = {...widget.validMovePositions, ..._targets()};
+    final shift = keepClearShift([for (final p in tiles) screenOf(p)],
+        [for (final r in covered) Rect.fromPoints(box.globalToLocal(r.topLeft), box.globalToLocal(r.bottomRight))],
+        screenOf(unit.position), box.size);
+    if (shift == Offset.zero) return;
+    final cam = _camera.copy()..panBy(-shift);
+    _flyToWorld(cam.centerX, cam.centerY);
+  }
+
+  /// How far the view must move (screen pixels; positive = the tiles move
+  /// up or left) so that no point of [tiles] lies under or within [_clearance]
+  /// of a rectangle of [covered]. A wide rectangle (a panel at the bottom)
+  /// pushes the tiles up, a tall one (buttons at the side) to the left. The
+  /// [unit] stays at least 120 px from the top and 40 px from the left of
+  /// [view].
+  @visibleForTesting
+  static Offset keepClearShift(List<Offset> tiles, List<Rect> covered, Offset unit, Size view) {
+    var dx = 0.0, dy = 0.0;
+    for (final r in covered) {
+      final zone = Rect.fromLTRB(r.left - _clearance, r.top - _clearance, r.right + _clearance, r.bottom);
+      for (final t in tiles) {
+        if (!zone.contains(t)) continue;
+        if (r.width >= r.height) {
+          dy = math.max(dy, t.dy - zone.top);
+        } else {
+          dx = math.max(dx, t.dx - zone.left);
+        }
+      }
+    }
+    dy = math.min(dy, math.max(0.0, unit.dy - 120));
+    dx = math.min(dx, math.max(0.0, unit.dx - 40));
+    return Offset(dx, dy);
   }
 
   void _attach(GameMapController? c) {
@@ -309,6 +385,7 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
     if (_stats) SchedulerBinding.instance.removeTimingsCallback(_onTimings);
     _handOver();
     widget.frame?.removeListener(_onFrame);
+    widget.covered?.removeListener(_keepTargetsClear);
     _flight.dispose();
     _motionTicker.dispose();
     _glide.dispose();
@@ -572,6 +649,10 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
   /// What a tap at [screen] (local pixels) asks for.
   MapTap tapAt(Offset screen) {
     final base = _camera.screenToBase(screen);
+    // A tap on a target marker attacks that target, even where the marker
+    // floats over a tile the unit could walk to.
+    final marked = ScenePainter.targetMarkerAt(_scene, _targets(), base, _camera.zoom);
+    if (marked != null) return TapTile(marked);
     final object = SceneLayout.hit(_scene, base);
     final tile = TilePicker.pick(base, TerrainField(_tileAt));
     return _resolver.resolve(object: object, tile: tile);
@@ -647,7 +728,10 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
       onTroop(position, kinds.first.key);
       return;
     }
-    Widget row(BuildContext context, Widget icon, String title, String kind, VoidCallback pick) => InkWell(
+    // Right: always what it is (building, unit, troop, on board); a troop's
+    // readiness is a second line under its name.
+    Widget row(BuildContext context, Widget icon, String title, String kind, VoidCallback pick, {String? note}) =>
+        InkWell(
           borderRadius: BorderRadius.circular(10),
           onTap: () {
             Navigator.of(context).pop();
@@ -666,8 +750,10 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
               SizedBox.square(dimension: 40, child: icon),
               const SizedBox(width: 12),
               Expanded(
-                child: Text(title,
-                    style: const TextStyle(color: HudStyle.text, fontWeight: FontWeight.w600, fontSize: 15)),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                  Text(title, style: const TextStyle(color: HudStyle.text, fontWeight: FontWeight.w600, fontSize: 15)),
+                  if (note != null) Text(note, style: const TextStyle(color: HudStyle.gold, fontSize: 12)),
+                ]),
               ),
               Text(kind, style: const TextStyle(color: HudStyle.muted, fontSize: 12)),
             ]),
@@ -693,13 +779,15 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
                 else if (list.length == 1)
                   row(context, ModelIcon.unit(type), list.single.spec.name, 'Unit', () => widget.onUnitTap(list.single.id))
                 else
-                  row(context, ModelIcon.unit(type), '${list.length} ${troopName(type, list.length)}',
-                      '${list.where((u) => u.canAct).length} ready', () => onTroop(position, type)),
+                  row(context, ModelIcon.unit(type), '${list.length} ${troopName(type, list.length)}', 'Troop',
+                      () => onTroop(position, type),
+                      note: '${list.where((u) => u.canAct).length} of ${list.length} ready'),
               for (final u in aboard)
                 row(context, ModelIcon.unit(u.type), u.spec.name, 'On board', () => widget.onUnitTap(u.id)),
             ],
           ),
         ),
+        actionsAlignment: MainAxisAlignment.spaceBetween,
         actions: [
           TextButton(
             style: TextButton.styleFrom(minimumSize: const Size(0, HudStyle.touch)),
@@ -707,7 +795,12 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
               Navigator.of(context).pop();
               widget.onTileTap(position);
             },
-            child: const Text('Select the tile'),
+            child: const Text('Just the tile'),
+          ),
+          OutlinedButton(
+            style: OutlinedButton.styleFrom(minimumSize: const Size(96, HudStyle.touch)),
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('Cancel'),
           ),
         ],
       ),
@@ -900,7 +993,9 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
                     ),
                   ),
                 ),
-              if (explored != null) _miniMap(explored),
+              // Nothing known yet (before the first game starts): no mini map,
+              // else only its view frame would stand there, like a broken sign.
+              if (explored != null && explored.count > 0) _miniMap(explored),
             ],
           ),
         ),

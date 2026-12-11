@@ -55,11 +55,9 @@ class SaveGameService {
         .toList();
   }
   
-  /// Saves the current game state
-  /// Returns true if successful, false otherwise ([lastProblem] says why)
-  /// The name a save gets when none is typed: "Round 6 · 10:31".
-  static String defaultName(GameState state, DateTime time) =>
-      'Round ${state.turn} · ${time.hour}:${time.minute.toString().padLeft(2, '0')}';
+  /// The name a save gets when none is typed (the list shows its round and
+  /// when it was made).
+  static const String defaultName = 'Save';
 
   /// What kind of save [name] is, for the save list.
   static String kindOf(String name) => name == 'Quick Save'
@@ -68,6 +66,8 @@ class SaveGameService {
           ? 'Autosave'
           : 'Saved';
 
+  /// Saves the current game state
+  /// Returns true if successful, false otherwise ([lastProblem] says why)
   static Future<bool> saveGame(GameState gameState, {String? name}) async {
     lastProblem = null;
     SaveStore? store;
@@ -83,7 +83,8 @@ class SaveGameService {
         stamp++; // two saves in the same millisecond keep their own keys
       }
       saveKey = '$_saveKeyPrefix$stamp';
-      final saveName = name ?? defaultName(gameState, timestamp);
+      // The list shows the round and when, so the name needs no date.
+      final saveName = name ?? defaultName;
 
       // Convert gameState to JSON string
       final gameStateJson = gameState.toJson();
@@ -181,9 +182,7 @@ class SaveGameService {
   /// [autoSavesKept]. If the storage is full, the oldest ones go first and it is
   /// tried once more. True if the game was saved.
   static Future<bool> autoSave(GameState gameState) async {
-    final now = DateTime.now();
-    String two(int v) => v.toString().padLeft(2, '0');
-    final name = '$autoSaveName ${two(now.day)}/${two(now.month)} ${two(now.hour)}:${two(now.minute)}';
+    const name = autoSaveName;
     var ok = await saveGame(gameState, name: name);
     if (!ok) {
       await _pruneAutoSaves(keep: 1);
