@@ -36,6 +36,7 @@ class CommandCodec {
           RepairWall() => {'buildingId': c.buildingId},
           Attack() => {'unitId': c.unitId, 'x': c.target.x, 'y': c.target.y},
           LayMine() => {'unitId': c.unitId},
+          Demolish() => {'unitId': c.unitId},
           BuildOnWater() => {
               'unitId': c.unitId,
               'buildingType': c.buildingType.name,
@@ -75,6 +76,7 @@ class CommandCodec {
       'repairWall' => RepairWall(player, _string(json, 'buildingId')),
       'attack' => Attack(player, _string(json, 'unitId'), _position(json)),
       'layMine' => LayMine(player, _string(json, 'unitId')),
+      'demolish' => Demolish(player, _string(json, 'unitId')),
       'buildOnWater' => BuildOnWater(player, _string(json, 'unitId'),
           _enum(BuildingType.values, json, 'buildingType'), _position(json)),
       'embark' => Embark(player, _string(json, 'unitId'), _string(json, 'boatId')),

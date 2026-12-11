@@ -78,6 +78,9 @@ enum ActionError {
 
   /// The building is at the highest level its type has.
   maxLevel,
+
+  /// A city centre cannot be torn down.
+  cannotDemolish,
 }
 
 /// Outcome of applying a rule to a [GameState].

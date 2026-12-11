@@ -126,6 +126,14 @@ class Disembark extends GameCommand {
 }
 
 /// A minelayer lays a mine on the water tile it is on.
+/// An architect tears down the own building it stands on.
+class Demolish extends GameCommand {
+  final String unitId;
+  const Demolish(super.playerId, this.unitId);
+  @override
+  String get type => 'demolish';
+}
+
 class LayMine extends GameCommand {
   final String unitId;
   const LayMine(super.playerId, this.unitId);

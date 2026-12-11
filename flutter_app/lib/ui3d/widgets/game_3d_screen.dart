@@ -20,6 +20,8 @@ import '../render/scene_painter.dart' show PlacementGhost;
 import '../plan/wall_plan_runner.dart';
 import '../plan/wall_plan_ui.dart';
 import 'game_map_3d.dart';
+import '../../widgets/demolish_confirm.dart';
+import '../../widgets/ai_level_label.dart';
 
 /// A lean game screen around the 3D map, started by `main_3d.dart` to try
 /// the map without touching the real game screen. It reads the game through
@@ -119,6 +121,8 @@ class _Game3DScreenState extends ConsumerState<Game3DScreen> {
     }
     final me = gameState.currentPlayerId;
     final controller = ref.read(gameControllerProvider);
+    // The selected architect tears down its building once it is confirmed.
+    void demolish() => DemolishConfirm.run(context, gameState, selection.selectedUnit?.id, controller.demolish);
     final plans = ref.watch(wallPlanProvider);
     _walls.sync(gameState, selection.selectedUnitId, plans);
     final planSheet = _walls.sheet(plans, onMessage: (text) => _message(text));
@@ -196,6 +200,7 @@ class _Game3DScreenState extends ConsumerState<Game3DScreen> {
                     onUpgradeBuilding: controller.upgradeBuilding,
                     onBuildSpecial: controller.buildSelected,
                     onLayMine: controller.layMine,
+                    onDemolish: demolish,
                     onBuildOnWater: controller.buildOnWater,
                     onExchange: controller.exchange,
                     onStartResearch: controller.startResearch,
@@ -209,6 +214,8 @@ class _Game3DScreenState extends ConsumerState<Game3DScreen> {
                   onUpgrade: () => controller.upgradeBuilding(),
                   onRepairWall: () => controller.repairWall(),
                   onLayMine: () => controller.layMine(),
+                  onDemolish: demolish,
+                  aiLevelOf: (id) => AiLevelLabel.of(ref, gameState, id),
                   onClose: controller.clearSelection,
                   preview: _ghost,
                   extra: _walls.cardFor(gameState, selection.selectedUnit, plans),

@@ -6,9 +6,12 @@ import 'package:flutter/services.dart' show HapticFeedback;
 import 'package:game_core/game_core.dart';
 
 import '../../widgets/building_level_text.dart';
+import '../../widgets/demolish_confirm.dart';
 
 import '../render/resource_look.dart';
 import '../render/scene_painter.dart' show PlacementGhost;
+import 'fire_stats.dart';
+import 'foreign_card_3d.dart';
 import 'hud_style.dart';
 import 'model_icon.dart';
 
@@ -72,6 +75,14 @@ class ActionPanel3D extends StatefulWidget {
   final VoidCallback onLayMine;
   final VoidCallback onClose;
 
+  /// An architect tears down the own building it stands on (the screen asks
+  /// first); null: no such button.
+  final VoidCallback? onDemolish;
+
+  /// The level a computer player plays on, for the card of a tile with
+  /// someone else's buildings or units (null: not shown).
+  final AiDifficulty? Function(String playerId)? aiLevelOf;
+
   /// Set while a build button is pressed or hovered: the building, see-
   /// through on the map where it would stand.
   final ValueNotifier<PlacementGhost?>? preview;
@@ -92,6 +103,8 @@ class ActionPanel3D extends StatefulWidget {
     required this.onRepairWall,
     required this.onLayMine,
     required this.onClose,
+    this.onDemolish,
+    this.aiLevelOf,
     this.preview,
     this.extra,
   });
@@ -159,6 +172,7 @@ class ActionPanel3D extends StatefulWidget {
         ActionError.occupied => 'Tile is taken',
         ActionError.embarked => 'On board',
         ActionError.maxLevel => 'Highest level',
+        ActionError.cannotDemolish => 'The city centre stays',
         _ => 'Not possible',
       };
 
@@ -220,6 +234,18 @@ class ActionPanel3D extends StatefulWidget {
         paid: true,
         blocked: why(r.error),
         onPressed: () => cb.onBuild(type),
+      ));
+    }
+    final demolish = cb.onDemolish;
+    final target = demolish == null ? null : BuildRules.buildingToDemolish(state, me, unit.id);
+    if (demolish != null && target != null) {
+      out.add(PanelAction(
+        id: 'demolish',
+        emoji: '🧨',
+        art: const Icon(Icons.delete_forever, color: HudStyle.bad, size: 30),
+        label: DemolishConfirm.label(target),
+        blocked: why(BuildRules.demolish(state, me, unit.id).error),
+        onPressed: demolish,
       ));
     }
     final mine = EngineeringRules.layMine(state, me, unit.id);
@@ -315,10 +341,25 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
     if (unit == null && building == null) {
       final tile = _sel.selectedTile;
       final p = _sel.selectedTilePosition;
-      final enemy = p != null && widget.gameState.units.any((u) => u.position == p);
-      // A plain tile gets its own card; placing a building and units on
+      final me = widget.gameState.currentPlayerId;
+      // Someone else's buildings or units (the map shows them everywhere):
+      // whose they are and what.
+      if (p != null &&
+          _sel.buildingToBuild == null &&
+          (widget.gameState.buildings.any((b) => b.position == p && b.ownerID != me) ||
+              widget.gameState.units.any((u) => u.position == p && u.ownerID != me))) {
+        return ForeignCard3D(
+          state: widget.gameState,
+          tile: p,
+          onClose: widget.onClose,
+          aiLevelOf: widget.aiLevelOf,
+          big: ActionPanel3D.touch(context),
+        );
+      }
+      final mineHere = p != null && widget.gameState.units.any((u) => u.position == p && u.ownerID == me);
+      // A plain tile gets its own card; placing a building and my units on
       // the tile keep the classic panel, which says those best.
-      if (tile != null && _sel.buildingToBuild == null && !enemy) return _tileCard(tile, ActionPanel3D.touch(context));
+      if (tile != null && _sel.buildingToBuild == null && !mineHere) return _tileCard(tile, ActionPanel3D.touch(context));
       return _classic();
     }
     final big = ActionPanel3D.touch(context);
@@ -507,6 +548,7 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
     final hp = unit?.currentHealth ?? building!.currentHealth;
     final maxHp = unit?.maxHealth ?? building!.maxHealth;
     final ring = mine ? HudStyle.own : HudStyle.bad;
+    final fire = building == null ? null : TowerFire.of(widget.gameState, building);
     final portrait = big ? 52.0 : 46.0;
     return Row(
       crossAxisAlignment: CrossAxisAlignment.center,
@@ -557,13 +599,11 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
               ]),
               if (unit != null && unit.isCombatUnit) ...[
                 const SizedBox(height: 3),
-                Row(mainAxisSize: MainAxisSize.min, children: [
-                  const Icon(Icons.flash_on_rounded, size: 14, color: HudStyle.muted),
-                  Text(' ${unit.attackValue}', style: const TextStyle(color: HudStyle.muted, fontSize: 12)),
-                  const SizedBox(width: 12),
-                  const Icon(Icons.shield_outlined, size: 14, color: HudStyle.muted),
-                  Text(' ${unit.defenseValue}', style: const TextStyle(color: HudStyle.muted, fontSize: 12)),
-                ]),
+                FireStats.unit(unit, color: HudStyle.muted, size: 12, moves: false),
+              ],
+              if (building != null && fire != null) ...[
+                const SizedBox(height: 3),
+                FireStats.tower(fire, color: HudStyle.muted, size: 12),
               ],
             ],
           ),
