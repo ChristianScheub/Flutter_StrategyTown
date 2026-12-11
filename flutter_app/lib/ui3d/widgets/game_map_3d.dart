@@ -614,7 +614,8 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
   }
 
   /// Several of my things on one tile. Units of one kind are one troop: a
-  /// tile with only one troop selects it at once; otherwise the player
+  /// tile with only one troop, or with only workers, selects it at once;
+  /// otherwise the player
   /// chooses, from large rows that are easy to hit with a finger, one row per
   /// building and per troop (not per unit).
   void _choose(Position position) {
@@ -632,6 +633,18 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
     final onTroop = widget.onTroopTap;
     if (onTroop != null && buildings.isEmpty && aboard.isEmpty && troops.length == 1) {
       onTroop(position, troops.keys.single);
+      return;
+    }
+    // Only workers (with a building or not): no question. The kind with one
+    // that can still act is chosen, the most of them first; the panel then
+    // offers the building and the other kinds on the tile.
+    if (onTroop != null && aboard.isEmpty && troops.isNotEmpty && units.every((u) => !u.isCombatUnit)) {
+      final kinds = troops.entries.toList()
+        ..sort((a, b) {
+          final ready = (b.value.any((u) => u.canAct) ? 1 : 0).compareTo(a.value.any((u) => u.canAct) ? 1 : 0);
+          return ready != 0 ? ready : b.value.length.compareTo(a.value.length);
+        });
+      onTroop(position, kinds.first.key);
       return;
     }
     Widget row(BuildContext context, Widget icon, String title, String kind, VoidCallback pick) => InkWell(
