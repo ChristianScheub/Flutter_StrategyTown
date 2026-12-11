@@ -650,7 +650,8 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
             onNeeds: _openArmyOverview,
             cover: _mapCover,
             onNextNeed: _nextNeed,
-            banner: _armyBanner(gameState),
+            // Not while a wall plan is laid out: it would cover the plan's numbers.
+            banner: planSheet == null ? _armyBanner(gameState) : null,
             actions: planSheet ??
                 _sendBuildSheet(gameState) ??
                 _marchCard(gameState) ??
