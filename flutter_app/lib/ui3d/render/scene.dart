@@ -125,6 +125,7 @@ class SceneLayout {
     List<Position> mines = const [],
     IsoCamera? camera,
     String? selectedUnitId,
+    Set<String> passengers = const {},
   }) {
     bool shows(Position p) => camera == null || camera.tileMayShow(p.x, p.y, maxZ: TerrainField.maxHeight, above: 80);
     final out = <SceneObject>[];
@@ -194,7 +195,8 @@ class SceneLayout {
     final tiles = <Position, List<_Troop>>{};
     for (final (list, own) in [(units, true), (enemyUnits, false)]) {
       for (final u in list) {
-        if (!shows(u.position)) continue;
+        // Units on board are carried by their ship: not drawn, not counted.
+        if (!shows(u.position) || passengers.contains(u.id)) continue;
         final troops = tiles[u.position] ??= [];
         var troop = troops.where((t) => t.owner == u.ownerID && t.type == u.type).firstOrNull;
         if (troop == null) troops.add(troop = _Troop(u.ownerID, u.type, own, air: u.isAir, naval: u.isNaval));
@@ -211,15 +213,16 @@ class SceneLayout {
       // A unit in front of the building on its tile.
       final g0 = buildingTiles.contains(at) ? base.translate(0, 9) : base;
       final ground = [for (final t in troops) if (!t.air) t];
+      final air = [for (final t in troops) if (t.air) t];
       final n = ground.length;
       final spacing = n > 1 ? math.min(troopSpacing, troopRow / (n - 1)) : 0.0;
       final counted = <String>{};
       for (final troop in troops) {
-        final gi = troop.air ? 0 : ground.indexOf(troop);
+        final gi = troop.air ? air.indexOf(troop) : ground.indexOf(troop);
         // Every other troop a little back when three or more share a tile;
-        // aircraft to the side, above the ground troops.
+        // aircraft to the side, above the ground troops, side by side too.
         final centre = troop.air
-            ? base.translate(9, 0)
+            ? base.translate(9 + gi * 16.0, -gi * 4.0)
             : g0.translate((gi - (n - 1) / 2) * spacing, n > 2 ? (gi.isOdd ? -3.0 : 3.0) : 0.0);
         // The count of all the owner's units here, on its first troop.
         var count = 1, ready = 0;

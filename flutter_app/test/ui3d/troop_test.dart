@@ -191,6 +191,15 @@ void main() {
       expect(scene.where((o) => o.stackCount > 1).single.stackCount, 9);
     });
 
+    test('units on board a ship are carried by it: not drawn, not counted', () {
+      final ship = unit('ship', 3, 3, type: UnitType.galleon);
+      final aboard = [for (var i = 0; i < 6; i++) unit('k$i', 3, 3, type: UnitType.knight)];
+      final scene = SceneLayout.build(
+          field: field, units: [ship, ...aboard], buildings: const [], passengers: {for (final u in aboard) u.id});
+      expect(scene.map((o) => o.id), ['ship']);
+      expect(scene.single.stackCount, 1);
+    });
+
     test('a lone unit stands in the middle of its tile', () {
       final scene = SceneLayout.build(field: field, units: [unit('u', 3, 3)], buildings: const []);
       expect(scene.single.ground, IsoProjection.toBase(3.5, 3.5, field.standHeight(3, 3)));

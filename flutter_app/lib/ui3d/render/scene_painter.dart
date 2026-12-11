@@ -151,6 +151,7 @@ class ScenePainter extends CustomPainter {
       final m = motion;
       final now = motionTime?.call() ?? 0;
       final badges = <(SceneObject, bool)>[];
+      final buildingBadges = <Rect>[];
       for (final placed in scene) {
         final o = m == null ? placed : m.place(placed, now, field);
         final grow = m == null || o.kind == SceneKind.mine ? 1.0 : m.grow(o.id, now);
@@ -170,9 +171,13 @@ class ScenePainter extends CustomPainter {
         if (dim) canvas.restore();
         if (grow < 1) canvas.restore();
         if (o.kind == SceneKind.unit && o.stackCount > 1 && grow >= 1) badges.add((o, dim));
+        if (o.building case final b? when b.level > 1 || b.currentHealth < b.maxHealth) {
+          // About where its level and health are drawn, for the counts to keep clear of.
+          buildingBadges.add(Rect.fromCenter(center: Offset(o.ground.dx, o.hitBox.top + 2), width: 20, height: 11));
+        }
       }
       // The counts above everything, so no model covers them.
-      _troopBadges(canvas, badges);
+      _troopBadges(canvas, badges, buildingBadges);
       if (overlay.targets.isNotEmpty) _targetMarkers(canvas, m, now, t);
       m?.paintEffects(canvas, now, field, models, (id, own) => colors.of(id, own: own));
       _ghost(canvas, t);
@@ -362,34 +367,44 @@ class ScenePainter extends CustomPainter {
   /// models. They keep one size on the screen at every zoom. Where two would
   /// overlap, the less important one moves up: the selected troop's count
   /// stays in place first, then my own, then the others'.
-  void _troopBadges(Canvas canvas, List<(SceneObject, bool)> badges) {
+  void _troopBadges(Canvas canvas, List<(SceneObject, bool)> badges, List<Rect> keepClear) {
     if (badges.isEmpty) return;
     final zoom = camera.zoom <= 0 ? 1.0 : camera.zoom;
-    final k = _badgeScreenScale / zoom;
+    // About 16 px high on the screen: a little smaller zoomed out, a little
+    // larger zoomed in, never too small to read.
+    final screen = (16 * math.pow(zoom, 0.35)).clamp(13.0, 20.0);
+    final k = screen / (SceneLayout.badgeHeight * zoom);
     final selected = overlay.selectedUnitId;
     int rank(SceneObject o) => o.unit?.id == selected ? 0 : (o.own ? 1 : 2);
     final order = [...badges]..sort((a, b) => rank(a.$1).compareTo(rank(b.$1)));
-    final placed = <Rect>[];
+    final placed = [...keepClear];
     final at = <SceneObject, Offset>{};
+    final home = <SceneObject, Offset>{};
     for (final (o, _) in order) {
       final size = _troopBadgeSize(o) * k;
-      var c = o.anchor.translate(0, -SceneLayout.unitHeight - 3 - size.height / 2);
-      for (var tries = 0; tries < 3; tries++) {
-        final r = Rect.fromCenter(center: c, width: size.width, height: size.height);
+      var c = home[o] = o.anchor.translate(0, -SceneLayout.unitHeight - 3 - size.height / 2);
+      // Up by at most two steps: further away it would no longer read as
+      // this troop's count (then it overlaps, the more important on top).
+      for (var tries = 0; tries < 2; tries++) {
+        final r = Rect.fromCenter(center: c, width: size.width, height: size.height).deflate(1.5 * k);
         if (!placed.any((p) => p.overlaps(r))) break;
-        c = c.translate(0, -size.height - 2 * k);
+        c = c.translate(0, -size.height * 0.85);
       }
       placed.add(Rect.fromCenter(center: c, width: size.width, height: size.height));
       at[o] = c;
     }
-    // The most important on top.
+    // The most important on top; a count moved up keeps a thin line down to
+    // its troop.
+    final stem = Paint()
+      ..color = const Color(0xCCFFFFFF)
+      ..strokeWidth = 1.2 * k;
     for (final (o, dim) in order.reversed) {
-      _troopBadge(canvas, o, at[o]!, k, colors.of(o.unit!.ownerID, own: o.own), faded: dim);
+      final c = at[o]!, h = home[o]!;
+      if (c != h) canvas.drawLine(c, h.translate(0, SceneLayout.badgeHeight * k / 2), stem);
+      _troopBadge(canvas, o, c, k, colors.of(o.unit!.ownerID, own: o.own), faded: dim);
     }
   }
 
-  /// The badge's size on the screen, about 18 logical pixels high.
-  static const double _badgeScreenScale = 1.2;
   static const double _figure = 6.0, _pad = 4.0, _gap = 2.5;
 
   Size _troopBadgeSize(SceneObject o) {

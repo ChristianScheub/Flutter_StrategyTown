@@ -160,6 +160,7 @@ class ForeignCard3D extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final groups = objectsAt(state, tile);
+    final grouped = {for (final e in groups.entries) e.key: _grouped(e.value)};
     final card = Container(
       key: const ValueKey('foreignCard'),
       decoration: HudStyle.box(color: HudStyle.panelSolid),
@@ -172,12 +173,12 @@ class ForeignCard3D extends StatelessWidget {
             if (i > 0) const Divider(height: 16, thickness: 1, color: HudStyle.rim),
             _owner(e.key, close: i == 0),
             const SizedBox(height: 6),
-            for (final o in _grouped(e.value).take(maxRows)) _row(o.$1, colorOf(state, e.key), group: o.$2),
-            if (_grouped(e.value).length > maxRows)
+            for (final o in grouped[e.key]!.take(maxRows)) _row(o.$1, colorOf(state, e.key), group: o.$2),
+            if (grouped[e.key]!.length > maxRows)
               Padding(
                 padding: const EdgeInsets.only(left: 4, top: 2),
                 child: Text(
-                    '+ ${_grouped(e.value).skip(maxRows).fold<int>(0, (n, o) => n + o.$2.length)} more here',
+                    '+ ${grouped[e.key]!.skip(maxRows).fold<int>(0, (n, o) => n + o.$2.length)} more here',
                     style: const TextStyle(color: HudStyle.text, fontSize: 13)),
               ),
           ],

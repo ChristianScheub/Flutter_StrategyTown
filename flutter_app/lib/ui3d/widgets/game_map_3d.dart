@@ -57,6 +57,10 @@ class GameMap3D extends StatefulWidget {
   /// Selects all my units of one kind on a tile as a troop. Without it a
   /// tile with several of my units asks for one of them.
   final void Function(Position at, UnitType type)? onTroopTap;
+
+  /// My and others' units on board a ship: the ship stands for them on the
+  /// map, and they are no troop (each is chosen on its own to go ashore).
+  final Set<String> passengers;
   final GameMapController? controller;
   final List<Unit>? enemyUnits;
   final List<Building>? enemyBuildings;
@@ -120,6 +124,7 @@ class GameMap3D extends StatefulWidget {
     required this.onUnitTap,
     required this.onBuildingTap,
     this.onTroopTap,
+    this.passengers = const {},
     this.enemyUnits,
     this.enemyBuildings,
     this.explored,
@@ -150,7 +155,8 @@ class GameMap3D extends StatefulWidget {
           ValueListenable<WallPlanView?>? wallPlan,
           MapTileInput? planInput,
           ValueListenable<TileRect?>? frame,
-          void Function(Position at, UnitType type)? onTroopTap}) =>
+          void Function(Position at, UnitType type)? onTroopTap,
+          Set<String> passengers = const {}}) =>
       GameMap3D(
         key: key,
         controller: map.controller,
@@ -167,6 +173,7 @@ class GameMap3D extends StatefulWidget {
         onUnitTap: map.onUnitTap,
         onBuildingTap: map.onBuildingTap,
         onTroopTap: onTroopTap,
+        passengers: passengers,
         enemyUnits: map.enemyUnits,
         enemyBuildings: map.enemyBuildings,
         explored: map.explored,
@@ -614,11 +621,16 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
     final buildings = widget.buildings.where((b) => b.position == position).toList();
     final units = widget.units.where((u) => u.position == position).toList();
     final troops = <UnitType, List<Unit>>{};
+    final aboard = <Unit>[];
     for (final u in units) {
-      (troops[u.type] ??= []).add(u);
+      if (widget.passengers.contains(u.id)) {
+        aboard.add(u);
+      } else {
+        (troops[u.type] ??= []).add(u);
+      }
     }
     final onTroop = widget.onTroopTap;
-    if (onTroop != null && buildings.isEmpty && troops.length == 1) {
+    if (onTroop != null && buildings.isEmpty && aboard.isEmpty && troops.length == 1) {
       onTroop(position, troops.keys.single);
       return;
     }
@@ -670,6 +682,8 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
                 else
                   row(context, ModelIcon.unit(type), '${list.length} ${troopName(type, list.length)}',
                       '${list.where((u) => u.canAct).length} ready', () => onTroop(position, type)),
+              for (final u in aboard)
+                row(context, ModelIcon.unit(u.type), u.spec.name, 'On board', () => widget.onUnitTap(u.id)),
             ],
           ),
         ),
@@ -754,6 +768,7 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
         mines: widget.mines,
         camera: _camera,
         selectedUnitId: widget.selectedUnitId,
+        passengers: widget.passengers,
       );
       final targets = _targets();
       final SeenLookup? seen = explored == null ? null : (x, y) => explored.contains(Position(x: x, y: y));

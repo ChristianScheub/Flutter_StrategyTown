@@ -288,6 +288,12 @@ class TroopMoveCard extends StatelessWidget {
 
   /// My troops on the destination: kind and number.
   final List<(UnitType, int)> there;
+
+  /// My building on the destination (its name), if any.
+  final String? building;
+
+  /// The troop would stand next to the enemy.
+  final bool exposed;
   final VoidCallback onMove;
   final VoidCallback? onSelectThere;
   final VoidCallback onCancel;
@@ -298,6 +304,8 @@ class TroopMoveCard extends StatelessWidget {
     required this.movers,
     required this.chosen,
     required this.there,
+    this.building,
+    this.exposed = false,
     required this.onMove,
     required this.onSelectThere,
     required this.onCancel,
@@ -326,6 +334,11 @@ class TroopMoveCard extends StatelessWidget {
                 style: const TextStyle(color: HudStyle.gold, fontSize: 12.5)),
           if (there.isNotEmpty)
             Text('Your $names already stand there.', style: const TextStyle(color: HudStyle.muted, fontSize: 12.5)),
+          if (building != null)
+            Text('Your $building is there.', style: const TextStyle(color: HudStyle.muted, fontSize: 12.5)),
+          if (exposed)
+            const Text('Next to the enemy: they can be attacked there in their turn.',
+                style: TextStyle(color: HudStyle.bad, fontSize: 12.5)),
           const SizedBox(height: 10),
           Row(children: [
             Expanded(

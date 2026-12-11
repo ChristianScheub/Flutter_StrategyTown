@@ -102,6 +102,7 @@ class _GameScreenState extends ConsumerState<GameScreen> {
               ? const {}
               : CombatPreview.targets(gameState, selection.selectedUnit!),
           onTroopTap: _selectTroop,
+          passengers: {for (final list in gameState.cargo.values) ...list},
           start: _map3dStart,
           controlsInsets: GameHud3D.mapInsets,
           showPosition: false,
@@ -809,6 +810,7 @@ class _GameScreenState extends ConsumerState<GameScreen> {
         troop.units.any((u) => u.id == focus.leadId);
     if (!valid) {
       // Forgotten for good: selecting the same unit later is not the troop.
+      // (Read first in build, so the fields can be cleared here directly.)
       _troop = null;
       _troopAttack = null;
       _troopMove = null;
@@ -876,20 +878,35 @@ class _GameScreenState extends ConsumerState<GameScreen> {
         _troopAttack = TroopAttack.plan(state, chosen, position);
         _troopAttackOn = state;
       });
+      // The target in the middle of the view, above the card.
+      _gameMapController.jumpToPosition?.call(position);
       return true;
     }
     final movers = TroopMove.movers(state, chosen, position);
     if (movers.isEmpty) return false;
-    final others = Troop.allAt(state, position, state.currentPlayerId);
-    if (movers.length < chosen.length || others.isNotEmpty) {
+    final me = state.currentPlayerId;
+    final others = Troop.allAt(state, position, me);
+    final building = state.buildings.where((b) => b.position == position && b.ownerID == me).firstOrNull;
+    // A large troop next to the enemy: a slip of the finger would cost much.
+    final exposed = movers.length >= 10 && _nextToEnemy(state, position);
+    if (movers.length < chosen.length || others.isNotEmpty || building != null || exposed) {
       setState(() {
         _troopAttack = null;
-        _troopMove = _PendingMove(position, movers.length, chosen.length, others);
+        _troopMove = _PendingMove(position, movers.length, chosen.length, others,
+            building: building?.displayName, exposed: exposed);
       });
       return true;
     }
     _moveTroop(position);
     return true;
+  }
+
+  /// Whether an opponent at war with me stands on a tile next to [p].
+  static bool _nextToEnemy(GameState state, Position p) {
+    final me = state.currentPlayerId;
+    bool near(Position q) => (q.x - p.x).abs() <= 1 && (q.y - p.y).abs() <= 1;
+    return state.units.any((u) => u.ownerID != me && near(u.position) && DiplomacyRules.atWar(state, me, u.ownerID)) ||
+        state.buildings.any((b) => b.ownerID != me && near(b.position) && DiplomacyRules.atWar(state, me, b.ownerID));
   }
 
   /// Moves the chosen units of the troop to [to]. A part sent away leaves
@@ -942,9 +959,15 @@ class _GameScreenState extends ConsumerState<GameScreen> {
     }
   }
 
+  /// A short note that floats above the troop's panel, not over its buttons.
   void _troopNotice(String text) => ScaffoldMessenger.maybeOf(context)
     ?..hideCurrentSnackBar()
-    ..showSnackBar(SnackBar(duration: const Duration(seconds: 3), content: Text(text)));
+    ..showSnackBar(SnackBar(
+      duration: const Duration(seconds: 3),
+      behavior: SnackBarBehavior.floating,
+      margin: EdgeInsets.fromLTRB(16, 0, 16, MediaQuery.sizeOf(context).height * 0.36),
+      content: Text(text),
+    ));
 
   /// A tap that is no order while a troop is selected: on an empty tile the
   /// troop stays selected and the player hears why nothing happened (a near
@@ -952,7 +975,8 @@ class _GameScreenState extends ConsumerState<GameScreen> {
   bool _keepTroopOnMiss(Position position) {
     final state = ref.read(gameStateProvider);
     final troop = _activeTroop(state, ref.read(resolvedSelectionProvider));
-    if (troop == null || position == troop.at) return false;
+    // A troop that has acted is let go by a tap anywhere.
+    if (troop == null || position == troop.at || troop.ready.isEmpty) return false;
     final occupied = state.units.any((u) => u.position == position) ||
         state.buildings.any((b) => b.position == position);
     if (occupied) return false;
@@ -986,6 +1010,8 @@ class _GameScreenState extends ConsumerState<GameScreen> {
         movers: move.movers,
         chosen: move.chosen,
         there: [for (final t in move.there) (t.type, t.size)],
+        building: move.building,
+        exposed: move.exposed,
         onMove: () => _moveTroop(move.to),
         onSelectThere: move.there.isEmpty ? null : () => _selectTroop(move.to, move.there.first.type),
         onCancel: () => setState(() => _troopMove = null),
@@ -1516,5 +1542,11 @@ class _PendingMove {
   /// My other troops on the destination.
   final List<Troop> there;
 
-  const _PendingMove(this.to, this.movers, this.chosen, this.there);
+  /// My building on the destination (its name), if any.
+  final String? building;
+
+  /// A large troop would stand next to the enemy.
+  final bool exposed;
+
+  const _PendingMove(this.to, this.movers, this.chosen, this.there, {this.building, this.exposed = false});
 }
