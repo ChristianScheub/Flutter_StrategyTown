@@ -4,6 +4,7 @@ import 'package:game_core/game_core.dart';
 
 import '../troops/troop.dart';
 import 'combat_3d.dart' show CombatPreview;
+import 'fire_stats.dart';
 import 'hud_style.dart';
 import 'model_icon.dart';
 
@@ -55,10 +56,17 @@ class TroopPanel3D extends StatelessWidget {
                     TextSpan(
                         text: '$ready of ${troop.size} ready',
                         style: TextStyle(color: ready > 0 ? HudStyle.gold : HudStyle.muted, fontWeight: FontWeight.w600)),
-                    TextSpan(text: '  ·  health ${(health * 100).round()} %'),
+                    TextSpan(
+                        text:
+                            '  ·  health ${FireStats.short(troop.health)}/${FireStats.short(troop.maxHealth)} (${(health * 100).round()} %)'),
                   ]),
                   style: const TextStyle(color: HudStyle.muted, fontSize: 12.5),
                 ),
+                // What the whole troop strikes and holds with.
+                if (troop.lead?.isCombatUnit ?? false) ...[
+                  const SizedBox(height: 3),
+                  FireStats.troop(troop.units, color: HudStyle.muted),
+                ],
               ]),
             ),
             IconButton(

@@ -57,6 +57,9 @@ class FireStats extends StatelessWidget {
   /// Tooltip on the shots ("2 shots from level 8").
   final String? shotsTip;
   final String? trailing;
+
+  /// How many units [attack] and [defence] add up (a troop); 1: one unit.
+  final int of;
   final Color color;
   final double size;
 
@@ -68,6 +71,7 @@ class FireStats extends StatelessWidget {
     this.shots,
     this.shotsTip,
     this.trailing,
+    this.of = 1,
     required this.color,
     this.size = 12.5,
   });
@@ -81,6 +85,29 @@ class FireStats extends StatelessWidget {
         color: color,
         size: size,
       );
+
+  /// For a troop: the attack and defence of all its units added up (what
+  /// it strikes and holds with together), the range and moves of its kind.
+  factory FireStats.troop(List<Unit> units, {required Color color, double size = 12.5, bool moves = true}) {
+    final u = units.first;
+    return FireStats(
+      attack: units.fold<int>(0, (n, x) => n + x.attackValue),
+      defence: units.fold<int>(0, (n, x) => n + x.defenseValue),
+      range: u.combatCapability?.attackRange,
+      trailing: moves ? '${u.maxActions} ${u.maxActions == 1 ? 'move' : 'moves'}' : null,
+      of: units.length,
+      color: color,
+      size: size,
+    );
+  }
+
+  /// 950, 1.2k, 12k: short enough for a line of stats.
+  static String short(int v) {
+    final a = v.abs();
+    if (a < 10000) return '$v';
+    if (a < 100000) return '${(v / 1000).toStringAsFixed(1)}k';
+    return '${(v / 1000).round()}k';
+  }
 
   /// For a shooting building.
   factory FireStats.tower(TowerFire f, {required Color color, double size = 12.5}) => FireStats(
@@ -104,8 +131,11 @@ class FireStats extends StatelessWidget {
           ]),
         );
     return Wrap(spacing: 10, runSpacing: 2, crossAxisAlignment: WrapCrossAlignment.center, children: [
-      if (attack != null) item(Icons.flash_on_rounded, '$attack', 'Attack (damage per shot)', 'attack'),
-      if (defence != null) item(Icons.shield_outlined, '$defence', 'Defence', 'defence'),
+      if (attack != null)
+        item(Icons.flash_on_rounded, short(attack!),
+            of > 1 ? 'Attack of all $of together' : 'Attack (damage per shot)', 'attack'),
+      if (defence != null)
+        item(Icons.shield_outlined, short(defence!), of > 1 ? 'Defence of all $of together' : 'Defence', 'defence'),
       if (range != null) item(Icons.gps_fixed_rounded, '$range', 'Range: tiles it can hit', 'range'),
       if (shots != null) item(Icons.repeat_rounded, '$shots/round', shotsTip ?? 'Shots per round', 'shots'),
       if (trailing != null) Text(trailing!, style: style),

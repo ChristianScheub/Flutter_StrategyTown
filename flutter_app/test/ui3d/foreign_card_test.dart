@@ -110,8 +110,22 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(find.text('40 Knights'), findsOneWidget);
     expect(find.text('2 ${troopName(UnitType.ram, 2)}'), findsOneWidget);
-    expect(find.text('health 100 %'), findsNWidgets(2));
+    expect(find.textContaining('· 100 %'), findsNWidgets(2));
     expect(find.textContaining('more here'), findsNothing);
+    // The army's figures are all 40 knights together, not one knight's.
+    final k = knights.first;
+    String text(Finder f) => (tester.widget<Text>(find.descendant(of: f, matching: find.byType(Text)).last)).data!.trim();
+    final attack = find.byKey(const ValueKey('stat-attack')).first;
+    final defence = find.byKey(const ValueKey('stat-defence')).first;
+    expect(text(attack), FireStats.short(40 * k.attackValue));
+    expect(text(defence), FireStats.short(40 * k.defenseValue));
+    expect(find.textContaining('${40 * k.maxHealth}/${40 * k.maxHealth}'), findsOneWidget);
+  });
+
+  test('big totals stay short', () {
+    expect(FireStats.short(2496), '2496');
+    expect(FireStats.short(24960), '25.0k');
+    expect(FireStats.short(249600), '250k');
   });
 
   test('relations read as the diplomacy says', () {
