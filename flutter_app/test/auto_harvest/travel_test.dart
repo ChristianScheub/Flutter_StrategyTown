@@ -107,7 +107,7 @@ void main() {
     final s = world(testMap(), [lj, e], war: true);
     final p = AutoTravelService.planUnit(s, 'player', 'lj', const AutoOrder.travel(Position(x: 20, y: 5)));
     expect(p.commands, isEmpty);
-    expect(p.notices.single.text, 'Lumberjack stopped: enemy near');
+    expect(p.notices.single.text, 'Lumberjack waits this round: enemy near');
     expect(p.dropped, isEmpty);
 
     final knight = unitAt(UnitType.knight, 5, 5, id: 'k');
@@ -128,7 +128,7 @@ void main() {
     expect(AutoHarvestService.inEnemyReach(at, [e]), isFalse);
     expect(at.x, greaterThan(0), reason: 'it went as far as was safe');
     expect(g.runner.hasOrder('s'), isTrue, reason: 'waiting for an enemy is not giving up');
-    expect(g.told.last.text, 'Settler stopped: enemy on the way');
+    expect(g.told.last.text, 'Settler waits this round: enemy on the way');
   });
 
   test('a civilian passes an enemy whose reach is off its route, never ending a turn in it', () {

@@ -108,7 +108,7 @@ void main() {
       final a = TroopAttack.plan(state, chosen, there), b = TroopAttack.plan(state, chosen, there);
       expect(a.sameOutcome(b), isTrue);
       expect(a.sameOutcome(TroopAttack.plan(state, chosen.take(2).toList(), there)), isFalse);
-      expect(a.summary, startsWith('6 attacked: '));
+      expect(a.summary, startsWith('6 Knights attacked 8 Musketeers: '));
     });
 
     test('units that are not needed once the tile is empty stay ready', () {

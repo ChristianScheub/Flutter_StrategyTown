@@ -25,9 +25,31 @@ abstract final class HudStyle {
         boxShadow: const [BoxShadow(color: Color(0x66000000), blurRadius: 12, offset: Offset(0, 3))],
       );
 
+  /// Where every short notice (snack bar) of the 3D map appears: centred under
+  /// the top bar, at most [noticeWidth] wide, its lower edge at [noticeBottom].
+  /// So it never covers the END TURN button, the panel at the bottom or the
+  /// tile one is about to tap. A longer notice grows upwards.
+  static const double noticeWidth = 480;
+  static const double noticeBottom = 120;
+
+  static SnackBarThemeData notices(Size screen) {
+    final bottom = (screen.height - noticeBottom).clamp(0.0, double.infinity);
+    final wide = screen.width >= noticeWidth + 24;
+    return SnackBarThemeData(
+      backgroundColor: panelSolid,
+      contentTextStyle: const TextStyle(color: text, fontSize: 14),
+      actionTextColor: gold,
+      behavior: SnackBarBehavior.floating,
+      width: wide ? noticeWidth : null,
+      insetPadding: EdgeInsets.fromLTRB(12, 0, 12, bottom),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(radius), side: const BorderSide(color: rim)),
+    );
+  }
+
   /// The theme for everything shown on top of the 3D map (panels, menus,
-  /// dialogs opened from there).
-  static ThemeData theme(ThemeData base) {
+  /// dialogs opened from there). With [screen] the notices appear at the top
+  /// (see [notices]).
+  static ThemeData theme(ThemeData base, {Size? screen}) {
     final scheme = ColorScheme.fromSeed(
       seedColor: gold,
       brightness: Brightness.dark,
@@ -80,12 +102,15 @@ abstract final class HudStyle {
       filledButtonTheme: FilledButtonThemeData(style: FilledButton.styleFrom(minimumSize: const Size(64, touch))),
       outlinedButtonTheme: OutlinedButtonThemeData(style: OutlinedButton.styleFrom(minimumSize: const Size(64, touch))),
       iconButtonTheme: IconButtonThemeData(style: IconButton.styleFrom(minimumSize: const Size(touch, touch))),
-      snackBarTheme: SnackBarThemeData(
-        backgroundColor: panelSolid,
-        contentTextStyle: const TextStyle(color: text),
-        behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(radius), side: const BorderSide(color: rim)),
-      ),
+      snackBarTheme: screen != null
+          ? notices(screen)
+          : SnackBarThemeData(
+              backgroundColor: panelSolid,
+              contentTextStyle: const TextStyle(color: text),
+              behavior: SnackBarBehavior.floating,
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(radius), side: const BorderSide(color: rim)),
+            ),
     );
   }
 }

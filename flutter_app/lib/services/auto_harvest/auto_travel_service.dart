@@ -238,11 +238,11 @@ class AutoTravelService {
       // A fighter is not walked into a fight: with an enemy in reach the
       // player decides.
       if (enemies.any((e) => e.position.manhattanDistance(unit.position) <= _reachOf(unit))) {
-        notices.add(AutoNotice(unitId, AutoNoticeKind.enemyNear, '$name stopped: enemy in reach'));
+        notices.add(AutoNotice(unitId, AutoNoticeKind.enemyNear, '$name waits this round: enemy in reach'));
         return UnitPlan(steps, notices, const {}, state);
       }
     } else if (enemies.any((e) => e.position.manhattanDistance(unit.position) <= AutoHarvestService.dangerRadius)) {
-      notices.add(AutoNotice(unitId, AutoNoticeKind.enemyNear, '$name stopped: enemy near'));
+      notices.add(AutoNotice(unitId, AutoNoticeKind.enemyNear, '$name waits this round: enemy near'));
       return UnitPlan(steps, notices, const {}, state);
     }
 
@@ -259,7 +259,7 @@ class AutoTravelService {
     if ((step == null || step == unit.position) &&
         danger != null &&
         MapScan(state).stepToward(unit, local) != null) {
-      notices.add(AutoNotice(unitId, AutoNoticeKind.enemyNear, '$name stopped: enemy on the way'));
+      notices.add(AutoNotice(unitId, AutoNoticeKind.enemyNear, '$name waits this round: enemy on the way'));
       return UnitPlan(steps, notices, const {}, state);
     }
     if (step == null || step == unit.position) {

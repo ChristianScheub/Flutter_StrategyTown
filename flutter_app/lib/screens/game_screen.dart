@@ -570,7 +570,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     final troop = _activeTroop(gameState, selection);
     final army = gameState.isCurrentPlayerHuman ? _armyOverview(gameState) : null;
     return Theme(
-      data: HudStyle.theme(Theme.of(context)),
+      data: HudStyle.theme(Theme.of(context), screen: MediaQuery.sizeOf(context)),
       child: Scaffold(
         backgroundColor: const Color(0xFF0B1016),
         body: Builder(builder: (hudContext) {
@@ -1093,7 +1093,25 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     } else {
       _refocusTroop(to, focus.type, null);
     }
-    _troopNotice('$moved ${troopName(focus.type, moved)} moved.');
+    final taken = _capturedAt(state, ref.read(gameStateProvider), to);
+    if (taken != null) {
+      _troopNotice('$moved ${troopName(focus.type, moved)} captured $taken.', good: true);
+    } else {
+      _troopNotice('$moved ${troopName(focus.type, moved)} moved.');
+    }
+  }
+
+  /// "Computer's city" when walking onto [at] took an enemy city, else null.
+  static String? _capturedAt(GameState before, GameState after, Position at) {
+    final me = before.currentPlayerId;
+    final was = before.buildings
+        .where((b) => b.position == at && b.type == BuildingType.cityCenter && b.ownerID != me)
+        .firstOrNull;
+    if (was == null) return null;
+    final now = after.buildings.where((b) => b.id == was.id).firstOrNull;
+    if (now == null || now.ownerID != me) return null;
+    final owner = before.playerManager.getPlayer(was.ownerID)?.name ?? 'the enemy';
+    return "$owner's city";
   }
 
   /// Gives the attack that is shown. If the game changed since it was worked
@@ -1126,15 +1144,14 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     }
   }
 
-  /// A short note that floats above the troop's panel, not over its buttons.
-  void _troopNotice(String text) => ScaffoldMessenger.maybeOf(context)
+  /// A short note about a troop. It appears where every notice of the 3D map
+  /// does (under the top bar, see [HudStyle.notices]), so it never covers the
+  /// panel, the END TURN button or the next tile to tap.
+  void _troopNotice(String text, {bool good = false}) => ScaffoldMessenger.maybeOf(context)
     ?..hideCurrentSnackBar()
     ..showSnackBar(SnackBar(
-      duration: const Duration(seconds: 3),
-      behavior: SnackBarBehavior.floating,
-      margin: EdgeInsets.fromLTRB(16, 0, 16, MediaQuery.sizeOf(context).height * 0.36),
-      content: Text(text),
-    ));
+        duration: const Duration(seconds: 3),
+        content: Text(text, style: good ? const TextStyle(color: HudStyle.good, fontWeight: FontWeight.w600) : null)));
 
   /// A tap that is no order while a troop is selected: on an empty tile the
   /// troop stays selected and the player hears why nothing happened (a near
