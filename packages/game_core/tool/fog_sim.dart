@@ -74,9 +74,10 @@ void main(List<String> args) {
 }
 
 class _Slot {
-  int? seenUnit, seenCity, war, attack, capture;
+  int? seenUnit, seenCity, war, attack, capture, out;
   int attacks = 0, captures = 0, lost = 0, blindWar = 0, peakCities = 0;
   Map<String, Object?> toJson(GameState end, String id) => {
+        'out': out,
         'seenUnit': seenUnit,
         'seenCity': seenCity,
         'war': war,
@@ -167,7 +168,10 @@ Map<String, Object?> _play({
       final slot = slots[id]!;
       final cities = _cities(s, id);
       if (cities > slot.peakCities) slot.peakCities = cities;
-      if (s.isEliminated(id)) continue;
+      if (s.isEliminated(id)) {
+        slot.out ??= round;
+        continue;
+      }
       final side = Vision.sideOf(s, id);
       final known = Perception.of(s, id);
       final enemies = {

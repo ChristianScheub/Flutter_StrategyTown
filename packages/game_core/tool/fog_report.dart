@@ -21,6 +21,10 @@ void main(List<String> args) {
       groups.putIfAbsent(key, () => []).add(g);
     }
   }
+  // Over all groups: per kind of player its wins, its share of the cities
+  // at the end and of the decided games.
+  final total = <String, (int players, int wins, int cities, int out)>{};
+  var allCities = 0;
   for (final e in (groups.entries.toList()..sort((a, b) => a.key.compareTo(b.key)))) {
     final games = e.value;
     final decided = games.where((g) => (g['winners'] as List).isNotEmpty).toList();
@@ -40,6 +44,10 @@ void main(List<String> args) {
       final list = k.value;
       final wins = list.where((x) => (x.$1['winners'] as List).contains(x.$3)).length;
       final citiesAll = list.fold<int>(0, (a, x) => a + (x.$2['cities'] as int));
+      final out = list.where((x) => x.$2['out'] != null).length;
+      final t = total[k.key] ?? (0, 0, 0, 0);
+      total[k.key] = (t.$1 + list.length, t.$2 + wins, t.$3 + citiesAll, t.$4 + out);
+      allCities += citiesAll;
       final citiesGames = games.fold<int>(
           0, (a, g) => a + (g['slots'] as List).fold<int>(0, (b, s) => b + ((s as Map)['cities'] as int)));
       String med(String field) {
@@ -49,6 +57,7 @@ void main(List<String> args) {
 
       double avg(String field) => list.fold<int>(0, (a, x) => a + (x.$2[field] as int)) / list.length;
       print('  ${k.key.padRight(8)} ${list.length} players: wins ${(100 * wins / list.length).toStringAsFixed(0)} %, '
+          'out ${(100 * out / list.length).toStringAsFixed(0)} % (median round ${med('out')}), '
           'cities held at the end ${(100 * citiesAll / (citiesGames == 0 ? 1 : citiesGames)).toStringAsFixed(0)} % '
           '(fair ${(100 * list.length / games.fold<int>(0, (a, g) => a + (g['slots'] as List).length)).toStringAsFixed(0)} %), '
           'cities ${avg('cities').toStringAsFixed(1)}, took ${avg('captures').toStringAsFixed(1)}, lost ${avg('lost').toStringAsFixed(1)}, '
@@ -56,6 +65,16 @@ void main(List<String> args) {
       print('           median round: sees an enemy ${med('seenUnit')}, an enemy city ${med('seenCity')}, '
           'war ${med('war')}, attacks ${med('attack')}, takes a city ${med('capture')}');
     }
+  }
+  if (groups.length > 1) {
+    final players = total.values.fold<int>(0, (a, t) => a + t.$1);
+    print('all groups: ${[
+      for (final e in total.entries)
+        '${e.key}: ${e.value.$1} players, wins ${e.value.$2} (${(100 * e.value.$2 / e.value.$1).toStringAsFixed(1)} %), '
+            'out ${e.value.$4} (${(100 * e.value.$4 / e.value.$1).toStringAsFixed(1)} %), '
+            'cities ${(100 * e.value.$3 / (allCities == 0 ? 1 : allCities)).toStringAsFixed(1)} % '
+            '(fair ${(100 * e.value.$1 / players).toStringAsFixed(0)} %)',
+    ].join('; ')}');
   }
 }
 

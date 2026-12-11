@@ -65,6 +65,12 @@ class AiMemory {
   Position? scoutTarget;
   int scoutLeg = 0;
 
+  /// The improved search: per direction along the circle of the starts
+  /// (+1 and -1) the unit that goes there, and how many points along it
+  /// have been looked at.
+  final Map<int, String> scouts = {};
+  final Map<int, int> scoutSteps = {};
+
   /// Soldiers drafted onto a transport boat this turn; the army leaves them be.
   final Set<String> drafted = {};
 
