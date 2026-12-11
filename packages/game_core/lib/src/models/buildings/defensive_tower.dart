@@ -95,6 +95,14 @@ class DefensiveTower extends Building implements DefensiveStructure {
   int get attackValue => (baseAttackValue * (1 + (level - 1) * 0.3)).round(); // +30% pro Level
 
   /// Creates a virtual unit for tower attacks
+  /// What one shot of this tower would do to [target] now (0: it cannot
+  /// hit it), the same attack the tower makes at the end of the round.
+  int damageTo(GameState state, Unit target, {int rangeBonus = 0}) {
+    final after = CombatSystem.performAttack(state, _createVirtualAttackUnit(rangeBonus: rangeBonus), target);
+    final left = GameState.unitById(after.units, target.id);
+    return target.currentHealth - (left?.currentHealth ?? 0);
+  }
+
   VirtualUnit _createVirtualAttackUnit({int rangeBonus = 0}) {
     return VirtualUnit(
       id: '${id}_virtual',

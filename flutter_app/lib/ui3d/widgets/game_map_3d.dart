@@ -25,6 +25,7 @@ import '../render/profile.dart';
 import '../render/models.dart';
 import '../render/scene.dart';
 import '../render/city_zones.dart';
+import '../render/defense_view.dart';
 import '../render/scene_painter.dart';
 import '../render/terrain_chunk.dart' show SeenLookup;
 import '../render/terrain_field.dart';
@@ -117,6 +118,9 @@ class GameMap3D extends StatefulWidget {
   /// The city tiles to show (null: none).
   final CityZoneView? cityZones;
 
+  /// Tower reach and enemy fire on the move tiles (null: none).
+  final DefenseView? defense;
+
   /// Where panels over the map cover it (global pixels). When a unit is
   /// selected and some of the tiles it can go to or attack lie under them,
   /// the map moves just far enough to show them.
@@ -157,6 +161,7 @@ class GameMap3D extends StatefulWidget {
     this.frame,
     this.covered,
     this.cityZones,
+    this.defense,
   });
 
   /// The 3D map with everything [map] was given; [map] itself is the
@@ -174,6 +179,7 @@ class GameMap3D extends StatefulWidget {
           ValueListenable<TileRect?>? frame,
           ValueListenable<List<Rect>>? covered,
           CityZoneView? cityZones,
+          DefenseView? defense,
           void Function(Position at, UnitType type)? onTroopTap,
           Set<String> passengers = const {}}) =>
       GameMap3D(
@@ -211,6 +217,7 @@ class GameMap3D extends StatefulWidget {
         frame: frame,
         covered: covered,
         cityZones: cityZones,
+        defense: defense,
       );
 
   @override
@@ -1008,6 +1015,7 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
                         ],
                         goals: widget.travelDestinations,
                         zones: widget.cityZones,
+                        defense: widget.defense,
                       ),
                       colors: OwnerColors.of(enemies),
                       models: _models,

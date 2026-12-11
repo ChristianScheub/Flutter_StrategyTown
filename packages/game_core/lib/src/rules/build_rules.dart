@@ -450,23 +450,85 @@ class BuildRules {
     return out;
   }
 
-  static ActionResult repairWall(
-      GameState state, String playerId, String buildingId) {
+  /// The share of its health a building gets back per repair, and the most
+  /// a building is repaired in one round.
+  static const double repairShare = 0.10;
+
+  /// Whether [b] can be repaired at all: every building but a city centre
+  /// (a city's health does not decide its capture).
+  static bool repairable(Building b) => b.type != BuildingType.cityCenter;
+
+  /// What one repair of [b] gives back (a tenth of its health, at most what
+  /// is missing) and costs: half the building's cost for the share repaired.
+  static (int, Map<ResourceType, int>) repairStep(Building b) {
+    final missing = b.maxHealth - b.currentHealth;
+    if (missing <= 0) return (0, const {});
+    final step = (b.maxHealth * repairShare).ceil();
+    final amount = missing < step ? missing : step;
+    final share = amount / b.maxHealth;
+    final base = baseBuildingCosts[b.type] ?? const <ResourceType, int>{};
+    return (amount, {
+      for (final e in base.entries)
+        if (e.value > 0) e.key: (e.value * share * 0.5).ceil(),
+    });
+  }
+
+  /// Why [buildingId] of [playerId] cannot be repaired now, or null.
+  static ActionError? repairError(GameState state, String playerId, String buildingId) {
+    final (building, err) = RuleLookup.ownedBuilding(state, playerId, buildingId);
+    if (building == null) return err;
+    if (!repairable(building)) return ActionError.wrongUnitType;
+    if (building.currentHealth >= building.maxHealth) return ActionError.nothingToRepair;
+    if (state.repaired[buildingId] == state.turn) return ActionError.repairedThisRound;
+    if (!state.getPlayerResources(playerId).hasEnoughMultiple(repairStep(building).$2)) {
+      return ActionError.notEnoughResources;
+    }
+    return null;
+  }
+
+  /// Repairs [buildingId] by a tenth of its health (once a round).
+  static ActionResult repair(GameState state, String playerId, String buildingId) {
+    final why = repairError(state, playerId, buildingId);
+    if (why != null) return ActionResult.fail(state, why);
+    final building = state.buildings.firstWhere((b) => b.id == buildingId);
+    final (amount, cost) = repairStep(building);
+    final buildings = _replaced(state.buildings, building.id,
+        (b) => b.copyWith(currentHealth: (b.currentHealth + amount).clamp(0, b.maxHealth)));
+    final paid = state.updatePlayerResources(playerId, state.getPlayerResources(playerId).subtractMultiple(cost));
+    return ActionResult.ok(paid.copyWith(
+      buildings: buildings,
+      repaired: {...state.repaired, buildingId: state.turn},
+    ));
+  }
+
+  /// The older name of [repair] (walls were the first to be repaired).
+  static ActionResult repairWall(GameState state, String playerId, String buildingId) =>
+      repair(state, playerId, buildingId);
+
+  /// Switches the self-repair of [buildingId] on or off.
+  static ActionResult setAutoRepair(GameState state, String playerId, String buildingId, bool on) {
     final (building, err) = RuleLookup.ownedBuilding(state, playerId, buildingId);
     if (building == null) return ActionResult.fail(state, err!);
-    if (building is! Wall) return ActionResult.fail(state, ActionError.wrongUnitType);
-    final wall = building;
-    if (wall.currentHealth >= wall.maxHealth) {
-      return ActionResult.fail(state, ActionError.nothingToRepair);
+    if (!repairable(building)) return ActionResult.fail(state, ActionError.wrongUnitType);
+    final next = {...state.autoRepair};
+    on ? next.add(buildingId) : next.remove(buildingId);
+    return ActionResult.ok(state.copyWith(autoRepair: next));
+  }
+
+  /// End of a round: every building set to repair itself takes its repair
+  /// when damaged, not repaired this round and its owner can pay (in the
+  /// order of the building list). Gone or captured buildings are dropped.
+  static GameState autoRepairAll(GameState state) {
+    if (state.autoRepair.isEmpty) return state;
+    var s = state;
+    final keep = <String>{};
+    for (final b in state.buildings) {
+      if (!state.autoRepair.contains(b.id)) continue;
+      keep.add(b.id);
+      if (repairError(s, b.ownerID, b.id) == null) s = repair(s, b.ownerID, b.id).state;
     }
-    final cost = wall.getRepairCost();
-    final resources = state.getPlayerResources(playerId);
-    if (!resources.hasEnoughMultiple(cost)) {
-      return ActionResult.fail(state, ActionError.notEnoughResources);
-    }
-    final buildings = _replaced(state.buildings, wall.id, (_) => wall.repair());
-    final paid = state.updatePlayerResources(playerId, resources.subtractMultiple(cost));
-    return ActionResult.ok(paid.copyWith(buildings: buildings));
+    // A captured building is no longer set by its old owner.
+    return keep.length == state.autoRepair.length ? s : s.copyWith(autoRepair: keep);
   }
 
   /// The own building the architect [unitId] stands on, if any.

@@ -1,7 +1,7 @@
 import '../../commands/game_command.dart';
 import '../../models/buildings/building.dart';
-import '../../models/buildings/wall.dart';
 import '../../models/resource/resource.dart';
+import '../../rules/build_rules.dart';
 import '../../rules/research_rules.dart';
 import '../agent_session.dart';
 import 'ai_plan.dart';
@@ -199,15 +199,28 @@ class UpgradeModule {
   static const double richShare = 0.01;
   static const int _richPerTurn = 8;
 
+  /// Repairs damaged walls, towers, barracks and fortresses (a tenth of their
+  /// health a round each), the most damaged first, while the stores allow.
   void _repairWalls() {
     var repaired = 0;
-    for (final b in AiView(s.state, s.playerId).myBuildings) {
-      if (repaired >= 3) break;
-      if (b is! Wall || b.currentHealth >= b.maxHealth * 0.7) continue;
-      final cost = b.getRepairCost();
+    final damaged = [
+      for (final b in AiView(s.state, s.playerId).myBuildings)
+        if (_repaired.contains(b.type) && b.currentHealth < b.maxHealth * 0.9) b,
+    ]..sort((a, b) => (a.currentHealth / a.maxHealth).compareTo(b.currentHealth / b.maxHealth));
+    for (final b in damaged) {
+      if (repaired >= 6) break;
+      final cost = BuildRules.repairStep(b).$2;
       final v = AiView(s.state, s.playerId);
       if (!cost.entries.every((e) => v.amount(e.key) - e.value >= (_keep[e.key] ?? 0))) continue;
       if (s.issue(RepairWall(s.playerId, b.id)).ok) repaired++;
     }
   }
+
+  static const _repaired = {
+    BuildingType.wall,
+    BuildingType.defensiveTower,
+    BuildingType.barracks,
+    BuildingType.fortress,
+    BuildingType.flakTower,
+  };
 }

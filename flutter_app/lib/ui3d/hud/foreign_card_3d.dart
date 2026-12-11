@@ -130,6 +130,28 @@ class ForeignCard3D extends StatelessWidget {
     return what == null ? moves : '$what · $moves';
   }
 
+  /// How [b], another player's city, is taken, by the real rules: units on
+  /// its tile defend it; an empty city goes to the first melee unit that
+  /// enters; rams and cannons bring it down to 1 health but never destroy it
+  /// (null: not a city).
+  static String? cityRole(GameState state, Building b) {
+    if (b.type != BuildingType.cityCenter) return null;
+    final defenders = [
+      for (final u in state.units)
+        if (u.position == b.position && u.ownerID == b.ownerID && u.isCombatUnit) u
+    ];
+    final name = CityArea.of(state).nameOf(b.id);
+    if (defenders.isEmpty) {
+      return '$name has no defenders: any melee unit that enters takes it. Rams bring it down to 1 hp but cannot destroy it.';
+    }
+    final kinds = <UnitType, int>{};
+    for (final u in defenders) {
+      kinds[u.type] = (kinds[u.type] ?? 0) + 1;
+    }
+    final list = [for (final e in kinds.entries) '${e.value} ${troopName(e.key, e.value)}'].join(', ');
+    return '$name is defended by $list: defeat them first, then a melee unit takes it.';
+  }
+
   /// One line on what a building does.
   static String buildingRole(Building b) {
     final level = BuildingLevelText.now(b);
@@ -359,15 +381,31 @@ class ForeignCard3D extends StatelessWidget {
             ]),
             const SizedBox(height: 3),
             // Fighters and shooting buildings: attack, defence, range, shots.
-            if (combat != null)
-              many ? FireStats.troop(group, color: soft) : FireStats.unit(u!, color: soft)
-            else if (fire != null) ...[
+            if (combat != null) ...[
+              many ? FireStats.troop(group, color: soft) : FireStats.unit(u!, color: soft),
+              // Sheltered by its tower, barracks or wall: harder to hit.
+              if (u != null)
+                if (GarrisonRules.buildingOf(state, u) case final shelter?)
+                Padding(
+                  padding: const EdgeInsets.only(top: 2),
+                  child: Text(
+                      'Sheltered in ${shelter.displayName}: +${GarrisonRules.bonus(state, u)} defence',
+                      key: const ValueKey('foreignGarrison'),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(color: HudStyle.gold, fontSize: 12.5)),
+                ),
+            ] else if (fire != null) ...[
               FireStats.tower(fire, color: soft),
               const SizedBox(height: 2),
               Text(fire.targets, style: const TextStyle(color: soft, fontSize: 12.5)),
             ] else
-              Text(b != null ? buildingRole(b) : unitRole(u!),
-                  maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: soft, fontSize: 12.5)),
+              // How a city is taken reads in full (up to three lines).
+              Text(b != null ? (cityRole(state, b) ?? buildingRole(b)) : unitRole(u!),
+                  key: const ValueKey('foreignRole'),
+                  maxLines: b != null && cityRole(state, b) != null ? 3 : 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(color: soft, fontSize: 12.5)),
             ],
           ]),
         ),

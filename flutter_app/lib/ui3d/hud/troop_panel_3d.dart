@@ -155,6 +155,11 @@ class TroopAttackCard extends StatelessWidget {
   final VoidCallback onConfirm;
   final VoidCallback onCancel;
 
+  /// Other troops that can hit the target this turn ("Also attack with"),
+  /// whether each joins, and the switch for each (C5).
+  final List<(String, bool)> helpers;
+  final ValueChanged<int>? onHelper;
+
   const TroopAttackCard({
     super.key,
     required this.attack,
@@ -163,6 +168,8 @@ class TroopAttackCard extends StatelessWidget {
     required this.defenderColor,
     required this.onConfirm,
     required this.onCancel,
+    this.helpers = const [],
+    this.onHelper,
   });
 
   @override
@@ -191,7 +198,7 @@ class TroopAttackCard extends StatelessWidget {
             const Icon(Icons.gps_fixed, size: 18, color: HudStyle.bad),
             const SizedBox(width: 8),
             Expanded(
-              child: Text('Attack with $used ${troopName(type, used)}',
+              child: Text(helpers.any((h) => h.$2) ? 'Attack with ${a.attackerName}' : 'Attack with $used ${troopName(type, used)}',
                   style: const TextStyle(color: HudStyle.text, fontWeight: FontWeight.w700, fontSize: 16)),
             ),
           ]),
@@ -206,12 +213,47 @@ class TroopAttackCard extends StatelessWidget {
                   style: const TextStyle(color: HudStyle.muted, fontSize: 12.5)),
             ),
           ]),
+          if (helpers.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            const Text('Also attack with', style: TextStyle(color: HudStyle.muted, fontSize: 12)),
+            const SizedBox(height: 4),
+            Wrap(spacing: 6, runSpacing: 6, children: [
+              for (final (i, h) in helpers.indexed)
+                // A switch per troop: + to add it, a tick once it joins.
+                FilterChip(
+                  key: ValueKey('helper-$i'),
+                  avatar: Icon(h.$2 ? Icons.check_circle : Icons.add_circle_outline,
+                      size: 18, color: h.$2 ? const Color(0xFF1B1408) : HudStyle.gold),
+                  showCheckmark: false,
+                  label: Text(h.$1,
+                      style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: h.$2 ? FontWeight.w700 : FontWeight.w500,
+                          color: h.$2 ? const Color(0xFF1B1408) : HudStyle.text)),
+                  selected: h.$2,
+                  selectedColor: HudStyle.gold,
+                  backgroundColor: const Color(0x14FFFFFF),
+                  side: BorderSide(color: h.$2 ? HudStyle.gold : HudStyle.muted.withValues(alpha: 0.6)),
+                  shape: const StadiumBorder(),
+                  onSelected: onHelper == null ? null : (_) => onHelper!(i),
+                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
+                  materialTapTargetSize: MaterialTapTargetSize.padded,
+                  visualDensity: VisualDensity.standard,
+                ),
+            ]),
+          ],
           const SizedBox(height: 8),
           if (a.unitsBefore > 0) ...[
             _row('Destroyed', a.killed == 0 ? 'none' : list(a.losses),
-                color: a.killed > 0 ? HudStyle.good : HudStyle.gold),
+                color: a.killed > 0 ? HudStyle.good : HudStyle.text),
             _row('Their strength', '${strength(a.healthBefore)} % → ${strength(a.healthAfter)} %',
                 detail: 'health ${a.healthBefore} → ${a.healthAfter}'),
+            // Defenders in a tower, barracks or on a wall defend better.
+            if (b != null && GarrisonRules.of(b).$1 > 0)
+              _row('Garrison', '+${GarrisonRules.of(b).$1} defence',
+                  detail: 'for ${GarrisonRules.of(b).$2 < a.unitsBefore ? GarrisonRules.of(b).$2 : a.unitsBefore} '
+                      'in the ${CombatPreview.buildingName(b.type)} Lv ${b.level}',
+                  color: HudStyle.gold),
           ],
           // The building only when it is hit (units on its tile are hit first).
           if (buildingHit)
@@ -226,7 +268,7 @@ class TroopAttackCard extends StatelessWidget {
           if (used == 0)
             _row('Not possible', 'none of them can reach or hit this', color: HudStyle.bad)
           else
-            _row('Your losses', 'none (attacks get no answer)', color: HudStyle.good),
+            _row('Your losses', 'none (no counter-attack)', color: HudStyle.text),
           if (used < a.asked)
             _row('Not needed', '${a.asked - used} stay ready${a.unitsAfter == 0 && b == null ? ' (tile cleared)' : ''}'),
           if (weak)
@@ -260,7 +302,7 @@ class TroopAttackCard extends StatelessWidget {
                   minimumSize: const Size(0, HudStyle.touch),
                 ),
                 icon: const Icon(Icons.gps_fixed, size: 18),
-                label: Text('Attack ($used)', style: const TextStyle(fontWeight: FontWeight.w700)),
+                label: Text('Attack · $used ${used == 1 ? 'unit' : 'units'}', style: const TextStyle(fontWeight: FontWeight.w700)),
               ),
             ),
           ]),

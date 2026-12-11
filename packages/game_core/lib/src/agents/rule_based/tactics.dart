@@ -4,6 +4,7 @@ import '../../models/map/position.dart';
 import '../../models/units/unit.dart';
 import '../../rules/diplomacy_rules.dart';
 import '../../rules/path_finder.dart';
+import '../../rules/garrison_rules.dart';
 import '../../rules/research_rules.dart';
 import 'ai_profile.dart';
 import 'ai_view.dart';
@@ -107,13 +108,16 @@ class Tactics {
     const n = 128;
     final key = ((_ownerIndex(attacker.ownerID) * n + attacker.type.index) * 64 + _ownerIndex(defender.ownerID)) * n +
         defender.type.index;
-    final cached = _damage[key];
+    // A garrisoned defender depends on its tile: worked out on its own.
+    final garrisoned = GarrisonRules.bonus(state, defender) > 0;
+    final cached = garrisoned ? null : _damage[key];
     if (cached != null) return cached;
-    final raw = cap.calculateDamage(defender);
+    final raw = garrisoned ? CombatSystem.rawDamage(state, attacker, defender) : cap.calculateDamage(defender);
     final a = 1 + ResearchRules.attackBonus(state, attacker.ownerID, attacker.type);
     final d = 1 + ResearchRules.defenceBonus(state, defender.ownerID, defender.type);
     final kind = attacker.spec.strongAgainst[defender.spec.domain] ?? 1.0;
-    return _damage[key] = (raw * a * kind / d).roundToDouble().clamp(1, 999);
+    final value = (raw * a * kind / d).roundToDouble().clamp(1, 999).toDouble();
+    return garrisoned ? value : _damage[key] = value;
   }
 
   /// Whether [attacker] kills [defender] with one attack.

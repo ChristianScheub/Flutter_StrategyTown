@@ -165,6 +165,29 @@ class TroopAttack {
     );
   }
 
+  /// Other troops of the player that can hit [target] from where they stand
+  /// this turn (C5: a joint attack), apart from the units in [except]: their
+  /// ready units that reach it, largest troop first.
+  static List<Troop> helpers(GameState state, Position target, Set<String> except) {
+    final me = state.currentPlayerId;
+    final kinds = <(Position, UnitType)>{};
+    for (final u in state.units) {
+      if (u.ownerID != me || except.contains(u.id) || !u.canAct || state.isEmbarked(u.id)) continue;
+      if (CombatRules.canAttack(state, u, target)) kinds.add((u.position, u.type));
+    }
+    final out = [
+      for (final (at, type) in kinds)
+        if (Troop.of(state, at, type, me) case final t when t.ready.any((u) => !except.contains(u.id))) t,
+    ]..sort((a, b) => b.ready.length.compareTo(a.ready.length));
+    return out;
+  }
+
+  /// The ready units of [troop] (not in [except]) that can hit [target] now.
+  static List<Unit> reaching(GameState state, Troop troop, Position target, Set<String> except) => [
+        for (final u in troop.ready)
+          if (!except.contains(u.id) && CombatRules.canAttack(state, u, target)) u,
+      ];
+
   static Map<UnitType, int> _byType(List<Unit> units) {
     final out = <UnitType, int>{};
     for (final u in units) {
@@ -213,6 +236,8 @@ class TroopAttack {
   }
 
   /// "2 Soldier Troops", or "2 units" when they are of different kinds.
+  String get attackerName => _attackerName;
+
   String get _attackerName {
     final types = {
       for (final id in attackers) GameState.unitById(result.units, id)?.type,
