@@ -10,6 +10,12 @@ import 'package:game_core/src/rules/upkeep_rules.dart';
 /// The five parts of the score, in the order the game shows them.
 enum ScoreCategory { economy, military, cities, buildings, research }
 
+/// The place of each value in [values] (best = highest first): players
+/// with the same value share a place (1, 2, 2, 4).
+List<int> placesOf(List<int> values) => [
+      for (final v in values) 1 + values.where((o) => o > v).length,
+    ];
+
 /// What a building is for, as the statistics group them.
 enum BuildingGroup { production, military, civic }
 
@@ -198,7 +204,7 @@ abstract final class StatsService {
         upkeep;
     final score = {
       ScoreCategory.economy: income > 0 ? income ~/ 5 : 0,
-      ScoreCategory.military: strength ~/ 10 + (player?.points ?? 0),
+      ScoreCategory.military: strength ~/ 10 + (player?.glory ?? 0),
       ScoreCategory.cities: cities * pointsPerCity + cityLevels * pointsPerCityLevel,
       ScoreCategory.buildings: buildingPoints,
       ScoreCategory.research: technologies * pointsPerTechnology + (era - 1) * pointsPerEra,

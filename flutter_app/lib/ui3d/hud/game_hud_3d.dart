@@ -577,7 +577,7 @@ class _GameHud3DState extends State<GameHud3D> {
           child: Text(
             eliminated
                 ? 'Eliminated'
-                : '$cities cities · $units units ($army fighters) · ${buildings.length} buildings'
+                : '$cities ${cities == 1 ? 'city' : 'cities'} · $units ${units == 1 ? 'unit' : 'units'} ($army fighters) · ${buildings.length} buildings'
                     '${left != null ? '\nNo city, no settler: $left rounds left' : ''}',
             style: TextStyle(color: left != null || eliminated ? HudStyle.bad : HudStyle.muted, fontSize: 11),
           ),

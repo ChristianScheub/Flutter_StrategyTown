@@ -35,7 +35,8 @@ void main() {
     ]);
   }
 
-  Future<void> open(WidgetTester tester, GameState state, {Size size = const Size(390, 844)}) async {
+  Future<void> open(WidgetTester tester, GameState state,
+      {Size size = const Size(390, 844), double textScale = 1}) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -45,6 +46,10 @@ void main() {
     await tester.pumpWidget(UncontrolledProviderScope(
       container: container,
       child: MaterialApp(
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(textScale)),
+          child: child!,
+        ),
         home: Scaffold(
           body: Builder(
             builder: (context) => Center(
@@ -95,6 +100,14 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('stats-metric-army')));
     await tester.pumpAndSettle();
     expect(find.text('SHARE OF ARMY'), findsOneWidget);
+  });
+
+  testWidgets('a small phone with large text still fits every tab', (tester) async {
+    await open(tester, start(), size: const Size(360, 740), textScale: 2);
+    for (final t in StatsTab.values) {
+      await tab(tester, t);
+      expect(tester.takeException(), isNull, reason: t.name);
+    }
   });
 
   testWidgets('the timeline waits for rounds to pass', (tester) async {

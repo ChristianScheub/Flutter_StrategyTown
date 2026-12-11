@@ -5,7 +5,7 @@ import 'package:game_core/src/services/stats_service.dart';
 
 /// The score. What a player has now is counted by [StatsService] (economy,
 /// military, cities, buildings, research); this service keeps the part a
-/// snapshot cannot see, the glory of a player (in [Player.points]), and its
+/// snapshot cannot see, the glory of a player ([Player.glory]), and its
 /// kills and losses:
 ///  * a kill: +[UNIT_KILL_POINTS] glory, a kill for the killer and a loss for
 ///    the owner of the unit
@@ -30,7 +30,7 @@ class ScoreService {
     final killer = players.getPlayer(killerPlayerID);
     if (killer != null && killerPlayerID != killedUnit.ownerID) {
       players = players.updatePlayer(
-          killer.copyWith(points: killer.points + UNIT_KILL_POINTS, kills: killer.kills + 1));
+          killer.copyWith(glory: killer.glory + UNIT_KILL_POINTS, kills: killer.kills + 1));
     }
     final victim = players.getPlayer(killedUnit.ownerID);
     if (victim != null) {
@@ -46,7 +46,8 @@ class ScoreService {
     if (newOwner == null) return state;
     final base = capturedBuilding.type == BuildingType.cityCenter ? CITY_CAPTURE_POINTS : BUILDING_CAPTURE_POINTS;
     return state.copyWith(
-        playerManager: state.playerManager.addPlayerPoints(newOwnerID, base + capturedBuilding.level));
+        playerManager:
+            state.playerManager.updatePlayer(newOwner.copyWith(glory: newOwner.glory + base + capturedBuilding.level)));
   }
 
   /// A building was upgraded: counted by the snapshot, no glory.
@@ -62,7 +63,8 @@ class ScoreService {
   static Map<String, int> getAllPlayerPoints(GameState state) {
     final points = <String, int>{};
     for (final player in state.playerManager.allPlayers) {
-      points[player.id] = StatsService.of(state, player.id).total;
+      // Eliminated players stay listed (the HUD marks them), but with no score.
+      points[player.id] = state.isEliminated(player.id) ? 0 : StatsService.of(state, player.id).total;
     }
     return points;
   }

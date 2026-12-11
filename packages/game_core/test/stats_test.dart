@@ -55,11 +55,22 @@ void main() {
       final dead = unit(UnitType.soldierTroop, pos(1, 0), 'p2');
       final s = ScoreService.handleUnitKill(world(units: [dead]), dead, 'p1');
       expect(s.playerManager.getPlayer('p1')!.kills, 1);
-      expect(s.playerManager.getPlayer('p1')!.points, ScoreService.UNIT_KILL_POINTS);
+      expect(s.playerManager.getPlayer('p1')!.glory, ScoreService.UNIT_KILL_POINTS);
       expect(s.playerManager.getPlayer('p2')!.losses, 1);
-      expect(s.playerManager.getPlayer('p2')!.points, 0, reason: 'a loss costs points through the snapshot only');
+      expect(s.playerManager.getPlayer('p2')!.glory, 0, reason: 'a loss costs points through the snapshot only');
       final back = Player.fromJson(jsonDecode(jsonEncode(s.playerManager.getPlayer('p1')!.toJson())));
       expect(back.kills, 1);
+      expect(back.glory, ScoreService.UNIT_KILL_POINTS);
+    });
+
+    test('points of the old event score in a save do not count', () {
+      final old = Player.fromJson({'id': 'p1', 'name': 'One', 'type': 'ai', 'points': 1500});
+      final state = world().copyWith(playerManager: world().playerManager.updatePlayer(old));
+      expect(StatsService.of(state, 'p1').score[ScoreCategory.military], 0);
+    });
+
+    test('players with the same value share a place', () {
+      expect(placesOf([30, 10, 30, 0]), [1, 3, 1, 4]);
     });
 
     test('the ranking and the points shown come from the snapshot', () {

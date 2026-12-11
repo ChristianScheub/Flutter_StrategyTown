@@ -115,7 +115,10 @@ class _Stats3DState extends ConsumerState<Stats3D> {
     _state = ref.watch(gameStateProvider);
     _me = _state.currentPlayerId;
     _ranking = StatsService.ranking(_state);
-    _colors = OwnerColors.of({for (final s in _ranking) if (s.playerId != _me) s.playerId});
+    _colors = OwnerColors.of({
+      for (final s in _ranking)
+        if (s.playerId != _me) s.playerId
+    });
     final h = _state.history;
     _before = h.length >= 2 ? h[h.length - 2] : null;
   }
@@ -129,25 +132,30 @@ class _Stats3DState extends ConsumerState<Stats3D> {
         autofocus: true,
         child: Scaffold(
           backgroundColor: Colors.transparent,
-          body: SafeArea(
-            child: LayoutBuilder(builder: (context, box) {
-              final wide = box.maxWidth >= 900;
-              return Center(
-                child: ConstrainedBox(
-                  constraints: BoxConstraints(maxWidth: wide ? 1100 : 720),
-                  child: Container(
-                    margin: const EdgeInsets.all(12),
-                    decoration: HudStyle.box(color: HudStyle.panelSolid, radius: 16),
-                    clipBehavior: Clip.antiAlias,
-                    child: Column(children: [
-                      _title(context),
-                      const Divider(height: 1, color: HudStyle.rim),
-                      Expanded(child: wide ? _wideBody() : _narrowBody()),
-                    ]),
+          // The rows are dense tables of numbers: large text is honoured up to
+          // 1.3x so the columns still line up on a phone.
+          body: MediaQuery.withClampedTextScaling(
+            maxScaleFactor: 1.3,
+            child: SafeArea(
+              child: LayoutBuilder(builder: (context, box) {
+                final wide = box.maxWidth >= 900;
+                return Center(
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(maxWidth: wide ? 1100 : 720),
+                    child: Container(
+                      margin: const EdgeInsets.all(12),
+                      decoration: HudStyle.box(color: HudStyle.panelSolid, radius: 16),
+                      clipBehavior: Clip.antiAlias,
+                      child: Column(children: [
+                        _title(context),
+                        const Divider(height: 1, color: HudStyle.rim),
+                        Expanded(child: wide ? _wideBody() : _narrowBody()),
+                      ]),
+                    ),
                   ),
-                ),
-              );
-            }),
+                );
+              }),
+            ),
           ),
         ),
       ),
@@ -163,8 +171,7 @@ class _Stats3DState extends ConsumerState<Stats3D> {
         const SizedBox(width: 10),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Text('Statistics',
-                style: TextStyle(color: HudStyle.text, fontSize: 20, fontWeight: FontWeight.w700)),
+            const Text('Statistics', style: TextStyle(color: HudStyle.text, fontSize: 20, fontWeight: FontWeight.w700)),
             Text('Round ${_state.turn} · $players ${players == 1 ? 'player' : 'players'}',
                 style: const TextStyle(color: HudStyle.muted, fontSize: 12)),
           ]),
@@ -182,7 +189,23 @@ class _Stats3DState extends ConsumerState<Stats3D> {
 
   Widget _narrowBody() {
     return Column(children: [
-      _tabs(StatsTab.values),
+      Stack(children: [
+        _tabs(StatsTab.values),
+        // A soft edge says the tabs go on to the right.
+        Positioned(
+          right: 0,
+          top: 0,
+          bottom: 0,
+          width: 28,
+          child: IgnorePointer(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(colors: [HudStyle.panelSolid.withValues(alpha: 0), HudStyle.panelSolid]),
+              ),
+            ),
+          ),
+        ),
+      ]),
       Expanded(
         child: ListView(
           key: PageStorageKey('stats-${_tab.name}'),
@@ -303,10 +326,15 @@ class _Stats3DState extends ConsumerState<Stats3D> {
       child: Row(children: [
         Expanded(
           child: Text(text.toUpperCase(),
-              style: const TextStyle(
-                  color: HudStyle.gold, fontSize: 12, fontWeight: FontWeight.w700, letterSpacing: 0.8)),
+              style:
+                  const TextStyle(color: HudStyle.gold, fontSize: 12, fontWeight: FontWeight.w700, letterSpacing: 0.8)),
         ),
-        if (trailing != null) Text(trailing, style: const TextStyle(color: HudStyle.muted, fontSize: 12)),
+        if (trailing != null) ...[
+          const SizedBox(width: 8),
+          Flexible(
+            child: Text(trailing, textAlign: TextAlign.end, style: const TextStyle(color: _soft, fontSize: 12)),
+          ),
+        ],
       ]),
     );
   }
@@ -359,7 +387,7 @@ class _Stats3DState extends ConsumerState<Stats3D> {
               style: TextStyle(
                   color: HudStyle.text, fontSize: 15, fontWeight: _own(id) ? FontWeight.w800 : FontWeight.w600)),
           Text(second ?? _level(id),
-              maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: HudStyle.muted, fontSize: 12)),
+              maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: _soft, fontSize: 12)),
         ]),
       ),
     ]);
@@ -413,9 +441,7 @@ class _Stats3DState extends ConsumerState<Stats3D> {
         Text(big,
             style: const TextStyle(
                 color: HudStyle.text, fontSize: 18, fontWeight: FontWeight.w800, fontFeatures: _tabular)),
-        Text(small,
-            maxLines: 1,
-            style: const TextStyle(color: HudStyle.muted, fontSize: 12, fontFeatures: _tabular)),
+        Text(small, maxLines: 1, style: const TextStyle(color: HudStyle.muted, fontSize: 12, fontFeatures: _tabular)),
       ]),
     );
   }
@@ -433,26 +459,24 @@ class _Stats3DState extends ConsumerState<Stats3D> {
   Map<String, int> _placesBefore() {
     final before = _before;
     if (before == null) return const {};
-    final ids = before.players.keys.toList()
-      ..sort((a, b) {
-        final d = before.players[b]!.score.compareTo(before.players[a]!.score);
-        return d != 0 ? d : a.compareTo(b);
-      });
-    return {for (var i = 0; i < ids.length; i++) ids[i]: i + 1};
+    final ids = before.players.keys.toList();
+    final places = placesOf([for (final id in ids) before.players[id]!.score]);
+    return {for (var i = 0; i < ids.length; i++) ids[i]: places[i]};
   }
 
   List<Widget> _overview() {
     if (_ranking.isEmpty) return _empty('Nobody is in the game.');
     final top = _ranking.first.total;
     final placesBefore = _placesBefore();
+    final places = placesOf([for (final s in _ranking) s.total]);
     final mine = _ranking.indexWhere((s) => _own(s.playerId));
     return [
       _heading('Ranking · total score', trailing: _before == null ? null : 'since round ${_before!.round}'),
       _legend([
         for (final c in ScoreCategory.values) (Stats3D.categoryName(c), Stats3D.categoryColors[c]!),
       ]),
-      for (var i = 0; i < _ranking.length; i++) _leaderCard(i + 1, _ranking[i], top, placesBefore),
-      if (mine >= 0) _gaps(mine),
+      for (var i = 0; i < _ranking.length; i++) _leaderCard(places[i], _ranking[i], top, placesBefore),
+      if (mine >= 0) _gaps(mine, places),
       Padding(
         padding: const EdgeInsets.fromLTRB(2, 8, 2, 0),
         child: Text(
@@ -498,10 +522,7 @@ class _Stats3DState extends ConsumerState<Stats3D> {
   /// Places won (up) or lost (down) since the round before.
   Widget _change(int? up) {
     if (up == null || up == 0) {
-      return const Tooltip(
-        message: 'Same place',
-        child: SizedBox(width: 34, child: Text('–', textAlign: TextAlign.center, style: TextStyle(color: HudStyle.muted))),
-      );
+      return const SizedBox(width: 34);
     }
     final good = up > 0;
     return Tooltip(
@@ -509,7 +530,8 @@ class _Stats3DState extends ConsumerState<Stats3D> {
       child: SizedBox(
         width: 34,
         child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-          Icon(good ? Icons.arrow_drop_up : Icons.arrow_drop_down, size: 18, color: good ? HudStyle.good : HudStyle.bad),
+          Icon(good ? Icons.arrow_drop_up : Icons.arrow_drop_down,
+              size: 18, color: good ? HudStyle.good : HudStyle.bad),
           Text('${up.abs()}',
               style: TextStyle(color: good ? HudStyle.good : HudStyle.bad, fontSize: 12, fontWeight: FontWeight.w700)),
         ]),
@@ -520,10 +542,9 @@ class _Stats3DState extends ConsumerState<Stats3D> {
   /// The place of [id] in [c] (players with the same points share a place),
   /// or null while it has no points there.
   int? _placeIn(ScoreCategory c, String id) {
-    final sorted = [..._ranking]..sort((a, b) => b.score[c]!.compareTo(a.score[c]!));
     final mine = _ranking.firstWhere((s) => s.playerId == id).score[c]!;
     if (mine == 0) return null;
-    return sorted.indexWhere((s) => s.score[c]! == mine) + 1;
+    return 1 + _ranking.where((s) => s.score[c]! > mine).length;
   }
 
   Widget _categoryTile(ScoreCategory c, PlayerStats s) {
@@ -537,9 +558,16 @@ class _Stats3DState extends ConsumerState<Stats3D> {
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
             Icon(Stats3D.categoryIcons[c], size: 14, color: color),
-            const Spacer(),
-            Text(place == null ? '–' : '#$place',
-                style: const TextStyle(color: _soft, fontSize: 11, fontWeight: FontWeight.w700, fontFeatures: _tabular)),
+            const SizedBox(width: 4),
+            Expanded(
+              child: Text(place == null ? '' : '#$place',
+                  maxLines: 1,
+                  softWrap: false,
+                  overflow: TextOverflow.fade,
+                  textAlign: TextAlign.end,
+                  style: const TextStyle(
+                      color: _soft, fontSize: 12, fontWeight: FontWeight.w700, fontFeatures: _tabular)),
+            ),
           ]),
           const SizedBox(height: 2),
           FittedBox(
@@ -553,17 +581,19 @@ class _Stats3DState extends ConsumerState<Stats3D> {
               maxLines: 1,
               overflow: TextOverflow.fade,
               softWrap: false,
-              style: const TextStyle(color: HudStyle.muted, fontSize: 10.5)),
+              style: const TextStyle(color: _soft, fontSize: 11)),
         ]),
       ),
     );
   }
 
-  Widget _gaps(int mine) {
+  Widget _gaps(int mine, List<int> places) {
     final me = _ranking[mine];
+    final above = _ranking.take(mine).where((s) => s.total > me.total).lastOrNull;
+    final below = _ranking.skip(mine + 1).where((s) => s.total < me.total).firstOrNull;
     final parts = <String>[
-      if (mine > 0) '${_fmt(_ranking[mine - 1].total - me.total)} points to #$mine ${_name(_ranking[mine - 1].playerId)}',
-      if (mine < _ranking.length - 1) '${_fmt(me.total - _ranking[mine + 1].total)} ahead of #${mine + 2}',
+      if (above != null) '${_fmt(above.total - me.total)} points behind ${_name(above.playerId)}',
+      if (below != null) '${_fmt(me.total - below.total)} ahead of ${_name(below.playerId)}',
     ];
     if (parts.isEmpty) return const SizedBox.shrink();
     return Padding(
@@ -624,9 +654,12 @@ class _Stats3DState extends ConsumerState<Stats3D> {
         ],
       ]),
       const SizedBox(height: 10),
-      if (meIndex >= 0) _economyHero(sorted[meIndex], meIndex + 1, sorted.length, all, color),
+      if (meIndex >= 0)
+        _economyHero(sorted[meIndex], placesOf([for (final s in sorted) s.production[r] ?? 0])[meIndex], sorted.length,
+            all, color),
       _heading('Production per round', trailing: 'stock · net'),
-      for (var i = 0; i < sorted.length; i++) _economyRow(i + 1, sorted[i], best, color),
+      for (final (i, place) in placesOf([for (final s in sorted) s.production[r] ?? 0]).indexed)
+        _economyRow(place, sorted[i], best, color),
       Padding(
         padding: const EdgeInsets.fromLTRB(2, 4, 2, 0),
         child: Text(
@@ -697,7 +730,8 @@ class _Stats3DState extends ConsumerState<Stats3D> {
       own: _own(s.playerId),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [
-          Expanded(child: _who(place, s.playerId, second: 'Stock ${_short(s.stock[r] ?? 0)}  ·  net ${_signed(s.net(r))}')),
+          Expanded(
+              child: _who(place, s.playerId, second: 'Stock ${_short(s.stock[r] ?? 0)}  ·  net ${_signed(s.net(r))}')),
           _value(_fmt(made), '/round', width: 70),
         ]),
         const SizedBox(height: 8),
@@ -718,8 +752,9 @@ class _Stats3DState extends ConsumerState<Stats3D> {
     final mine = sorted.where((s) => _own(s.playerId)).firstOrNull;
     return [
       _heading('Army · by strength', trailing: 'kills / losses'),
-      _legend([('Civilian units', _civilianColor), ('Military units', _militaryColor)]),
-      for (var i = 0; i < sorted.length; i++) _militaryRow(i + 1, sorted[i], most),
+      _legend([('Civilian units', _civilianColor), ('Military units', _militaryColor), ('bar = all units', _well)]),
+      for (final (i, place) in placesOf([for (final s in sorted) s.armyStrength]).indexed)
+        _militaryRow(place, sorted[i], most),
       if (mine != null) ..._ownUnits(mine),
     ];
   }
@@ -736,8 +771,9 @@ class _Stats3DState extends ConsumerState<Stats3D> {
         const SizedBox(height: 8),
         Row(children: [
           Expanded(
-            child: _bar(most == 0 ? 0 : s.units / most,
-                [(s.civilians, _civilianColor), (s.militaryUnits, _militaryColor)], height: 8),
+            child: _bar(
+                most == 0 ? 0 : s.units / most, [(s.civilians, _civilianColor), (s.militaryUnits, _militaryColor)],
+                height: 8),
           ),
           const SizedBox(width: 10),
           Tooltip(
@@ -790,8 +826,7 @@ class _Stats3DState extends ConsumerState<Stats3D> {
 
   List<Widget> _buildings() {
     if (_ranking.isEmpty) return _empty('Nobody is in the game.');
-    final sorted = [..._ranking]
-      ..sort((a, b) {
+    final sorted = [..._ranking]..sort((a, b) {
         final d = b.cities.compareTo(a.cities);
         return d != 0 ? d : b.buildings.compareTo(a.buildings);
       });
@@ -800,7 +835,8 @@ class _Stats3DState extends ConsumerState<Stats3D> {
     return [
       _heading('Cities and buildings', trailing: 'cities'),
       _legend([for (final g in BuildingGroup.values) (_groupName(g), _groupColors[g]!)]),
-      for (var i = 0; i < sorted.length; i++) _buildingRow(i + 1, sorted[i], most),
+      for (final (i, place) in placesOf([for (final s in sorted) s.cities * 1000 + s.buildings]).indexed)
+        _buildingRow(place, sorted[i], most),
       if (mine != null) ..._ownBuildings(mine),
     ];
   }
@@ -829,9 +865,12 @@ class _Stats3DState extends ConsumerState<Stats3D> {
           ]),
         ]),
         const SizedBox(height: 8),
-        _bar(most == 0 ? 0 : s.buildings / most, [
-          for (final g in BuildingGroup.values) (s.buildingsIn(g), _groupColors[g]!),
-        ], height: 8),
+        _bar(
+            most == 0 ? 0 : s.buildings / most,
+            [
+              for (final g in BuildingGroup.values) (s.buildingsIn(g), _groupColors[g]!),
+            ],
+            height: 8),
       ]),
     );
   }
@@ -850,8 +889,9 @@ class _Stats3DState extends ConsumerState<Stats3D> {
           Padding(
             padding: const EdgeInsets.only(bottom: 8),
             child: Wrap(spacing: 6, runSpacing: 6, children: [
-              for (final e in (s.buildingsByType.entries.where((e) => buildingGroupOf(e.key) == g).toList()
-                ..sort((a, b) => b.value.compareTo(a.value))))
+              for (final e
+                  in (s.buildingsByType.entries.where((e) => buildingGroupOf(e.key) == g).toList()
+                    ..sort((a, b) => b.value.compareTo(a.value))))
                 _countChip(BuildingSpecs.of(e.key).name, e.value),
             ]),
           ),
@@ -865,22 +905,20 @@ class _Stats3DState extends ConsumerState<Stats3D> {
 
   List<Widget> _research() {
     if (_ranking.isEmpty) return _empty('Nobody is in the game.');
-    final sorted = [..._ranking]
-      ..sort((a, b) {
+    final sorted = [..._ranking]..sort((a, b) {
         final d = b.era.compareTo(a.era);
         return d != 0 ? d : b.technologies.compareTo(a.technologies);
       });
     final all = TechTree.standard.technologies.length;
     return [
       _heading('Research', trailing: 'era · technologies'),
-      for (var i = 0; i < sorted.length; i++)
+      for (final (i, place) in placesOf([for (final s in sorted) s.era * 1000 + s.technologies]).indexed)
         _card(
           own: _own(sorted[i].playerId),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Row(children: [
               Expanded(
-                child: _who(i + 1, sorted[i].playerId,
-                    second: '${sorted[i].technologies} of $all technologies'),
+                child: _who(place, sorted[i].playerId, second: '${sorted[i].technologies} of $all technologies'),
               ),
               Tooltip(
                 message: 'Era ${sorted[i].era}',
@@ -972,7 +1010,7 @@ class _Stats3DState extends ConsumerState<Stats3D> {
               history: history,
               ids: ids,
               colors: {for (final id in ids) id: _color(id)},
-              value: (p) => _metricOf(p, _metric),
+              metric: _metric,
               own: _me,
             ),
             child: const SizedBox.expand(),
@@ -982,17 +1020,21 @@ class _Stats3DState extends ConsumerState<Stats3D> {
       Padding(
         padding: const EdgeInsets.fromLTRB(4, 4, 4, 6),
         child: Row(children: [
-          Text('Round ${history.first.round}', style: const TextStyle(color: HudStyle.muted, fontSize: 11)),
-          const Spacer(),
-          Text('Round ${last.round}', style: const TextStyle(color: HudStyle.muted, fontSize: 11)),
+          Expanded(child: Text('Round ${history.first.round}', style: const TextStyle(color: _soft, fontSize: 11))),
+          Expanded(
+            child: Text('End of round ${last.round}',
+                textAlign: TextAlign.end, style: const TextStyle(color: _soft, fontSize: 11)),
+          ),
         ]),
       ),
-      _heading('Share at round ${last.round}', trailing: 'change since round ${back.round}'),
-      for (var i = 0; i < ids.length; i++)
+      _heading('Share at the end of round ${last.round}', trailing: 'change since round ${back.round}'),
+      for (final (i, place) in placesOf([for (final id in ids) (share(last, id) * 10000).round()]).indexed)
         _card(
           own: _own(ids[i]),
           child: Row(children: [
-            Expanded(child: _who(i + 1, ids[i], second: _ranking.any((s) => s.playerId == ids[i]) ? null : 'Out of the game')),
+            Expanded(
+                child:
+                    _who(place, ids[i], second: _ranking.any((s) => s.playerId == ids[i]) ? null : 'Out of the game')),
             Text('${(share(last, ids[i]) * 100).toStringAsFixed(1)}%',
                 style: const TextStyle(
                     color: HudStyle.text, fontSize: 16, fontWeight: FontWeight.w800, fontFeatures: _tabular)),
@@ -1006,14 +1048,19 @@ class _Stats3DState extends ConsumerState<Stats3D> {
   Widget _shareChange(double points) {
     final rounded = (points * 10).round() / 10;
     if (rounded == 0) {
-      return const Text('±0.0', textAlign: TextAlign.right, style: TextStyle(color: HudStyle.muted, fontFeatures: _tabular));
+      return const Text('±0.0',
+          textAlign: TextAlign.right, style: TextStyle(color: HudStyle.muted, fontFeatures: _tabular));
     }
     final good = rounded > 0;
-    return Row(mainAxisAlignment: MainAxisAlignment.end, children: [
-      Icon(good ? Icons.arrow_drop_up : Icons.arrow_drop_down, size: 18, color: good ? HudStyle.good : HudStyle.bad),
-      Text(rounded.abs().toStringAsFixed(1),
-          style: TextStyle(color: good ? HudStyle.good : HudStyle.bad, fontSize: 13, fontFeatures: _tabular)),
-    ]);
+    return FittedBox(
+      fit: BoxFit.scaleDown,
+      alignment: Alignment.centerRight,
+      child: Row(mainAxisSize: MainAxisSize.min, children: [
+        Icon(good ? Icons.arrow_drop_up : Icons.arrow_drop_down, size: 18, color: good ? HudStyle.good : HudStyle.bad),
+        Text(rounded.abs().toStringAsFixed(1),
+            style: TextStyle(color: good ? HudStyle.good : HudStyle.bad, fontSize: 13, fontFeatures: _tabular)),
+      ]),
+    );
   }
 }
 
@@ -1024,15 +1071,17 @@ class _SharePainter extends CustomPainter {
     required this.history,
     required this.ids,
     required this.colors,
-    required this.value,
+    required this.metric,
     required this.own,
   });
 
   final List<RoundStats> history;
   final List<String> ids;
   final Map<String, Color> colors;
-  final int Function(PlayerRoundStats) value;
+  final TimelineMetric metric;
   final String own;
+
+  int value(PlayerRoundStats p) => _Stats3DState._metricOf(p, metric);
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -1076,11 +1125,23 @@ class _SharePainter extends CustomPainter {
       ..color = const Color(0x33EFE8DA)
       ..strokeWidth = 1;
     for (var q = 1; q < 4; q++) {
-      canvas.drawLine(Offset(0, size.height * q / 4), Offset(size.width, size.height * q / 4), grid);
+      final y = size.height * q / 4;
+      canvas.drawLine(Offset(0, y), Offset(size.width, y), grid);
+      // The share above the line, from the top: 25, 50, 75 %.
+      final label = TextPainter(
+        text: TextSpan(
+          text: '${q * 25}%',
+          style: const TextStyle(color: Color(0xFFEFE8DA), fontSize: 10, fontWeight: FontWeight.w700, shadows: [
+            Shadow(color: Color(0xCC000000), blurRadius: 3),
+          ]),
+        ),
+        textDirection: TextDirection.ltr,
+      )..layout();
+      label.paint(canvas, Offset(4, y - label.height - 1));
     }
   }
 
   @override
   bool shouldRepaint(_SharePainter old) =>
-      !identical(old.history, history) || old.value != value || old.own != own || old.ids.length != ids.length;
+      !identical(old.history, history) || old.metric != metric || old.own != own || old.ids.length != ids.length;
 }
