@@ -34,31 +34,7 @@ class ExploreModule {
   void run() {
     final state = s.state;
     if (!state.fogOfWar) return;
-    if (AiExperiment.fogNew(s.playerId)) {
-      _search(state);
-      return;
-    }
-    final v = AiView(state, s.playerId);
-    if (v.enemyCities.isNotEmpty || v.myCities.isEmpty) {
-      mem.scoutId = null;
-      mem.scoutTarget = null;
-      return;
-    }
-    final scout = _scout(state, v);
-    if (scout == null) return;
-    final home = v.myCities.first.position;
-    var target = mem.scoutTarget;
-    if (target == null || scout.position.manhattanDistance(target) <= 2) {
-      final leg = mem.scoutLeg++;
-      final (dx, dy) = _directions[leg % _directions.length];
-      final reach = firstReach + reachStep * (leg ~/ _directions.length);
-      target = mem.scoutTarget = Position(x: home.x + dx * reach, y: home.y + dy * reach);
-    }
-    final step = MapScan(state).stepToward(scout, target);
-    if (step == null || step == scout.position || !s.move(scout.id, step)) {
-      // No way there: the next direction from the next round on.
-      mem.scoutTarget = null;
-    }
+    _search(state);
   }
 
   /// The scout of the last rounds while it lives, else the fastest land
