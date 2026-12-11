@@ -3,6 +3,7 @@ import '../models/buildings/city_center.dart';
 import '../models/game/game_state.dart';
 import '../models/map/position.dart';
 import '../models/map/tile.dart';
+import '../models/resource/resource.dart';
 
 /// The land of the cities: every city owns the tiles of its core (its
 /// "city tiles"), and around the core lies its countryside.
@@ -89,8 +90,38 @@ class CityArea {
   /// (5) 18, the capital (8) 26.
   static int peopleNeededFor(int level) => level >= 8 ? 26 : (level >= 5 ? 18 : (level >= 3 ? 10 : 0));
 
-  /// The level from which a city is the capital: a player has one at most.
+  /// The level only the capital reaches.
   static const int capitalLevel = 8;
+
+  /// What making another city the capital costs, and how many rounds must
+  /// pass before the capital can move again.
+  static const Map<ResourceType, int> moveCapitalCost = {
+    ResourceType.wood: 200,
+    ResourceType.stone: 200,
+    ResourceType.food: 100,
+  };
+  static const int moveCapitalPause = 10;
+
+  /// What [city] is called by its rank: Village, Town, City, or Capital
+  /// for the player's capital ("City · Capital" while it is not yet level 8).
+  static String rankIn(GameState state, CityCenter city) {
+    final capital = capitalOf(state, city.ownerID)?.id == city.id;
+    if (!capital) return rankOf(city.level >= capitalLevel ? capitalLevel - 1 : city.level);
+    return city.level >= capitalLevel ? 'Capital' : '${rankOf(city.level)} · Capital';
+  }
+
+  /// The capital of [playerId]: the city it named (while it still holds
+  /// it), else its city of level 8 or more (older saves), else none.
+  static CityCenter? capitalOf(GameState state, String playerId) {
+    final named = state.capitals[playerId];
+    CityCenter? high;
+    for (final b in state.buildings) {
+      if (b is! CityCenter || b.ownerID != playerId) continue;
+      if (b.id == named) return b;
+      if (b.level >= capitalLevel && (high == null || b.level > high.level)) high = b;
+    }
+    return high;
+  }
 
   /// What a city of [level] is called.
   static String rankOf(int level) =>

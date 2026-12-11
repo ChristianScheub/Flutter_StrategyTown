@@ -86,6 +86,10 @@ class ActionPanel3D extends StatefulWidget {
   final VoidCallback onLayMine;
   final VoidCallback onClose;
 
+  /// Makes the selected city the capital (the screen asks first); null: no
+  /// such button.
+  final VoidCallback? onMoveCapital;
+
   /// A city building cannot stand where the selected unit is: the player
   /// picks one of the free city tiles for it (null: not offered).
   final void Function(BuildingType type)? onPickSpot;
@@ -120,6 +124,7 @@ class ActionPanel3D extends StatefulWidget {
     required this.onLayMine,
     required this.onClose,
     this.onPickSpot,
+    this.onMoveCapital,
     this.onDemolish,
     this.aiLevelOf,
     this.preview,
@@ -251,7 +256,7 @@ class ActionPanel3D extends StatefulWidget {
         ActionError.cannotAct => 'No actions left',
         ActionError.cannotBuildHere => 'Not on this tile',
         ActionError.needsCoast => 'Needs the coast',
-        ActionError.alreadyBuilt => 'Limit reached (max ${BuildRules.maxPerPlayer[BuildingType.library]} libraries)',
+        ActionError.alreadyBuilt => 'Limit reached',
         ActionError.notResearched => 'Research needed',
         ActionError.noSpawnTile => 'No free tile',
         ActionError.nothingToRepair => 'Undamaged',
@@ -268,7 +273,8 @@ class ActionPanel3D extends StatefulWidget {
         ActionError.cityLimit => 'City is full: upgrade it',
         ActionError.needsPeople => 'Needs more people',
         ActionError.cityTooSmall => 'Needs a City (level 5)',
-        ActionError.capitalTaken => 'You have a capital',
+        ActionError.capitalTaken => 'Only the capital',
+        ActionError.isCapital => 'Your capital',
         _ => 'Not possible',
       };
 
@@ -329,7 +335,12 @@ class ActionPanel3D extends StatefulWidget {
     final pick = cb.onPickSpot;
     for (final type in BuildRules.unitBuildableTypes) {
       final r = BuildRules.buildWithUnit(state, me, unit.id, type);
-      if (r.error == ActionError.wrongUnitType || r.error == ActionError.alreadyBuilt) continue;
+      if (r.error == ActionError.wrongUnitType) continue;
+      // At the limit of its kind (libraries, the workshops): shown with the
+      // limit, so the player knows why there is no fourth; a landmark that
+      // stands already is gone from the list.
+      final limit = BuildRules.maxPerPlayer[type];
+      if (r.error == ActionError.alreadyBuilt && limit == null) continue;
       if (r.error == ActionError.notResearched) continue;
       if (landmarkTypes.contains(type) && !bigCity) continue;
       final spec = BuildingSpecs.of(type);
@@ -351,7 +362,11 @@ class ActionPanel3D extends StatefulWidget {
         label: spec.name,
         cost: ResearchRules.buildCost(state, me, type),
         paid: true,
-        blocked: away ? 'Only in a city · pick a spot' : blocked,
+        blocked: away
+            ? 'Only in a city · pick a spot'
+            : r.error == ActionError.alreadyBuilt
+                ? (ResearchRules.servedBy(type) != null ? 'Max $limit: only $limit count' : 'Max $limit')
+                : blocked,
         fix: away ? () => pick(type) : null,
         onPressed: () => cb.onBuild(type),
       ));
@@ -433,6 +448,24 @@ class ActionPanel3D extends StatefulWidget {
             ? _why(up.error)
             : cityUpgradeText(state, b, up.error!),
         onPressed: cb.onUpgrade,
+      ));
+    }
+    // A city: make it the capital (only the capital reaches level 8).
+    final moveCapital = cb.onMoveCapital;
+    if (b is CityCenter && moveCapital != null) {
+      final e = BuildRules.moveCapitalError(state, me, b.id);
+      final since = state.capitalMoved[me];
+      out.add(PanelAction(
+        id: 'capital',
+        emoji: '👑',
+        art: const Icon(Icons.workspace_premium_rounded, color: HudStyle.gold, size: 28),
+        label: e == ActionError.isCapital ? 'Capital' : 'Make capital',
+        cost: e == ActionError.isCapital ? const {} : CityArea.moveCapitalCost,
+        paid: e != ActionError.isCapital,
+        blocked: e == ActionError.capitalPause && since != null
+            ? 'Again in ${CityArea.moveCapitalPause - (state.turn - since)} rounds'
+            : _why(e),
+        onPressed: moveCapital,
       ));
     }
     // A wall in a row: all of them up one level at once, each costing what

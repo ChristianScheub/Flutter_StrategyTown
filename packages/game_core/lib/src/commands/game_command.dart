@@ -134,6 +134,14 @@ class Demolish extends GameCommand {
   String get type => 'demolish';
 }
 
+/// [playerId] makes its city [cityId] the capital.
+class MoveCapital extends GameCommand {
+  final String cityId;
+  const MoveCapital(super.playerId, this.cityId);
+  @override
+  String get type => 'moveCapital';
+}
+
 class LayMine extends GameCommand {
   final String unitId;
   const LayMine(super.playerId, this.unitId);

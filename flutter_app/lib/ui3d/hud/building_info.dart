@@ -169,16 +169,18 @@ class CityFacts extends StatelessWidget {
     final sites = area.sitesOf(city.id);
     final people = area.peopleOf(state, city.id);
     final out = <String>[
-      '${CityArea.rankOf(city.level)} · Lv ${city.level}',
+      '${CityArea.rankIn(state, city)} · Lv ${city.level}',
       'City tiles: $free free of $sites',
     ];
-    // The next rank that needs people.
+    // The next rank that needs people (the top rank only for the capital).
     var next = city.level + 1;
     while (CityArea.peopleNeededFor(next) == CityArea.peopleNeededFor(city.level) && next < CityArea.capitalLevel) {
       next++;
     }
+    final capital = CityArea.capitalOf(state, city.ownerID);
+    final barred = next >= CityArea.capitalLevel && capital != null && capital.id != city.id;
     final need = CityArea.peopleNeededFor(next);
-    out.add(need > people
+    out.add(need > people && !barred
         ? 'People $people · ${CityArea.rankOf(next)} needs $need'
         : 'People $people');
     final bonus = (CityArea.countrysideBonusFor(city.level) * 100).round();

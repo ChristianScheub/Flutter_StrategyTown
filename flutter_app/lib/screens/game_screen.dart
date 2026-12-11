@@ -47,6 +47,7 @@ import '../ui3d/hud/send_build_sheet.dart';
 import '../ui3d/hud/tile_strip_3d.dart';
 import '../widgets/auto_harvest_toggle.dart';
 import '../widgets/travel_button.dart';
+import '../widgets/capital_confirm.dart';
 import '../widgets/demolish_confirm.dart';
 import '../widgets/ai_level_label.dart';
 import '../services/settings_service.dart';
@@ -697,6 +698,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
               aiLevelOf: (id) => AiLevelLabel.of(ref, gameState, id),
               onClose: controller.clearSelection,
               onPickSpot: (type) => _pickSpot(selection.selectedUnit, type),
+              onMoveCapital: () => _moveCapital(gameState, selection.selectedBuilding),
               preview: _ghost,
               extra: unitPanelExtras(
                   _autoHarvestToggle(gameState, selection.selectedUnit),
@@ -1386,6 +1388,14 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     final pick = ref.read(buildSitePickProvider);
     if (pick == null || ref.read(travelPickProvider) != pick.$1) return null;
     return pick.$2;
+  }
+
+  /// "Make capital" for [city], once the player has confirmed it.
+  Future<void> _moveCapital(GameState state, Building? city) async {
+    if (city is! CityCenter) return;
+    if (!await CapitalConfirm.ask(_dialogContext, state, city)) return;
+    final r = ref.read(gameControllerProvider).dispatch(MoveCapital(state.currentPlayerId, city.id));
+    if (r.ok) _say('${CityArea.of(r.state).nameOf(city.id)} is your capital now.');
   }
 
   /// "Only in a city · pick a spot": "Send to…" for the selected unit, with

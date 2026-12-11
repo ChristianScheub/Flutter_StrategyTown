@@ -105,8 +105,14 @@ enum ActionError {
   /// Landmarks need a city of level 5 or more.
   cityTooSmall,
 
-  /// A player has one capital (city level 8) at most.
+  /// Only the capital reaches city level 8 (move the capital first).
   capitalTaken,
+
+  /// The city is the capital already.
+  isCapital,
+
+  /// The capital moved a short while ago.
+  capitalPause,
 }
 
 /// Outcome of applying a rule to a [GameState].

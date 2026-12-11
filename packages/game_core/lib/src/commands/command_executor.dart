@@ -51,6 +51,7 @@ ActionResult _apply(GameState state, GameCommand command) {
     Attack c => CombatRules.attack(state, c.playerId, c.unitId, c.target),
     LayMine c => EngineeringRules.layMine(state, c.playerId, c.unitId),
     Demolish c => BuildRules.demolish(state, c.playerId, c.unitId),
+    MoveCapital c => BuildRules.moveCapital(state, c.playerId, c.cityId),
     BuildOnWater c => EngineeringRules.buildOnWater(
         state, c.playerId, c.unitId, c.buildingType, c.target),
     Embark c => NavalRules.embark(state, c.playerId, c.unitId, c.boatId),

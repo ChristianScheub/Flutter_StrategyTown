@@ -279,6 +279,55 @@ void main() {
     });
   });
 
+  group('the capital', () {
+    test('only the capital reaches level 8; the first city there becomes it', () {
+      final houses = [for (var i = 1; i <= 4; i++) bld(BuildingType.housing, i, 0, level: 3)];
+      final a = city(0, 0, level: 7);
+      final s = land(buildings: [a, ...houses]);
+      final r = BuildRules.upgradeBuilding(s, 'player', a.id);
+      expect(r.ok, isTrue);
+      expect(CityArea.capitalOf(r.state, 'player')!.id, a.id);
+      final b = city(12, 0, level: 7);
+      final houses2 = [for (var i = 13; i <= 16; i++) bld(BuildingType.housing, i, 0, level: 3)];
+      final two = r.state.copyWith(buildings: [...r.state.buildings, b, ...houses2]);
+      expect(BuildRules.upgradeBuilding(two, 'player', b.id).error, ActionError.capitalTaken);
+    });
+
+    test('moving the capital costs, drops the old one to level 7 and waits 10 rounds', () {
+      final old = city(0, 0, level: 8), next = city(12, 0, level: 5);
+      // A rival somewhere, so the game is not over.
+      final s = land(buildings: [old, next, city(-15, -15, owner: 'ai_player')]).copyWith(turn: 20, capitals: {'player': old.id});
+      expect(BuildRules.moveCapitalError(s, 'player', old.id), ActionError.isCapital);
+      final r = BuildRules.moveCapital(s, 'player', next.id);
+      expect(r.ok, isTrue);
+      expect(CityArea.capitalOf(r.state, 'player')!.id, next.id);
+      final dropped = r.state.buildings.firstWhere((b) => b.id == old.id);
+      expect(dropped.level, 7);
+      expect(dropped.maxHealth, greaterThan(200), reason: 'the health of level 7');
+      expect(r.state.getPlayerResources('player').getAmount(ResourceType.wood),
+          s.getPlayerResources('player').getAmount(ResourceType.wood) - CityArea.moveCapitalCost[ResourceType.wood]!);
+      expect(BuildRules.moveCapital(r.state, 'player', old.id).error, ActionError.capitalPause);
+      expect(BuildRules.moveCapital(r.state.copyWith(turn: 30), 'player', old.id).ok, isTrue);
+      final again = GameState.fromJson(r.state.toJson());
+      expect(CityArea.capitalOf(again, 'player')!.id, next.id);
+      expect(executeCommand(s, MoveCapital('player', next.id)).ok, isTrue);
+    });
+
+    test('a captured capital: another city may become the capital', () {
+      final old = city(0, 0, level: 8, owner: 'ai_player'), mine = city(12, 0, level: 7);
+      final s = land(buildings: [old, mine]).copyWith(capitals: {'player': old.id});
+      expect(CityArea.capitalOf(s, 'player'), isNull);
+    });
+  });
+
+  test('only three of each workshop', () {
+    final a = architect(1, 0);
+    final mills = [for (var i = 0; i < 3; i++) bld(BuildingType.mill, 10 + i, 0)];
+    final s = land(buildings: [city(0, 0), ...mills], units: [a], done: {'milling', 'sawmilling'});
+    expect(BuildRules.buildWithUnit(s, 'player', a.id, BuildingType.mill).error, ActionError.alreadyBuilt);
+    expect(BuildRules.buildWithUnit(s, 'player', a.id, BuildingType.sawmill).ok, isTrue);
+  });
+
   test('old saves load: a game with buildings anywhere keeps all of them', () {
     final s = land(buildings: [city(0, 0), bld(BuildingType.library, 9, 0), bld(BuildingType.farm, 1, 0)]);
     final again = GameState.fromJson(s.toJson());

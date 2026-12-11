@@ -160,7 +160,14 @@ class BuildRules {
   /// How many of a building type a player may have at most (the others have
   /// no limit). The libraries hold all knowledge: it is lost only when the
   /// last one is gone.
-  static const Map<BuildingType, int> maxPerPlayer = {BuildingType.library: 3};
+  static const Map<BuildingType, int> maxPerPlayer = {
+    BuildingType.library: 3,
+    // Only the best three of each kind raise the yield: a fourth would
+    // be wasted.
+    BuildingType.mill: 3,
+    BuildingType.sawmill: 3,
+    BuildingType.masonsLodge: 3,
+  };
 
   /// Whether [playerId] already has as many of [type] as allowed.
   static bool _onlyOnce(GameState state, String playerId, BuildingType type) {
@@ -222,12 +229,56 @@ class BuildRules {
     final next = city.level + 1;
     final need = CityArea.peopleNeededFor(next);
     if (need > 0 && CityArea.of(state).peopleOf(state, city.id) < need) return ActionError.needsPeople;
-    if (next >= CityArea.capitalLevel &&
-        state.buildings.any((b) =>
-            b is CityCenter && b.id != city.id && b.ownerID == playerId && b.level >= CityArea.capitalLevel)) {
-      return ActionError.capitalTaken;
+    if (next >= CityArea.capitalLevel) {
+      final capital = CityArea.capitalOf(state, playerId);
+      if (capital != null && capital.id != city.id) return ActionError.capitalTaken;
     }
     return null;
+  }
+
+  /// Why [playerId] cannot make [cityId] its capital now, or null.
+  static ActionError? moveCapitalError(GameState state, String playerId, String cityId) {
+    final (building, err) = RuleLookup.ownedBuilding(state, playerId, cityId);
+    if (building == null) return err;
+    if (building is! CityCenter) return ActionError.wrongUnitType;
+    if (CityArea.capitalOf(state, playerId)?.id == cityId) return ActionError.isCapital;
+    final moved = state.capitalMoved[playerId];
+    if (moved != null && state.turn - moved < CityArea.moveCapitalPause) return ActionError.capitalPause;
+    if (!state.getPlayerResources(playerId).hasEnoughMultiple(CityArea.moveCapitalCost)) {
+      return ActionError.notEnoughResources;
+    }
+    return null;
+  }
+
+  /// [playerId] makes its city [cityId] the capital: only it can grow to
+  /// level 8 then. The old capital, if above level 7, falls back to level 7
+  /// (its second landmark stays and keeps working).
+  static ActionResult moveCapital(GameState state, String playerId, String cityId) {
+    final why = moveCapitalError(state, playerId, cityId);
+    if (why != null) return ActionResult.fail(state, why);
+    final old = CityArea.capitalOf(state, playerId);
+    var buildings = state.buildings;
+    if (old != null && old.level >= CityArea.capitalLevel) {
+      buildings = _replaced(buildings, old.id, (b) => _atLevel(b, CityArea.capitalLevel - 1));
+    }
+    final paid = state.updatePlayerResources(
+        playerId, state.getPlayerResources(playerId).subtractMultiple(CityArea.moveCapitalCost));
+    return ActionResult.ok(paid.copyWith(
+      buildings: buildings,
+      capitals: {...state.capitals, playerId: cityId},
+      capitalMoved: {...state.capitalMoved, playerId: state.turn},
+    ));
+  }
+
+  /// [b] at [level], with the health of that level (as a building upgraded
+  /// from level 1), keeping its share of health.
+  static Building _atLevel(Building b, int level) {
+    var built = Building.create(b.type, b.position, ownerID: b.ownerID).copyWith(id: b.id);
+    for (var l = 1; l < level; l++) {
+      built = built.upgrade();
+    }
+    final share = b.maxHealth <= 0 ? 1.0 : b.currentHealth / b.maxHealth;
+    return built.copyWith(currentHealth: (built.maxHealth * share).round().clamp(1, built.maxHealth));
   }
 
   /// Building types that a specialised unit can build on its own tile.
@@ -373,7 +424,13 @@ class BuildRules {
       return ActionResult.fail(state, ActionError.notEnoughResources);
     }
     final buildings = _replaced(state.buildings, building.id, (b) => b.upgrade());
-    final paid = state.updatePlayerResources(playerId, resources.subtractMultiple(cost));
+    var paid = state.updatePlayerResources(playerId, resources.subtractMultiple(cost));
+    // The first city to reach level 8 becomes the capital.
+    if (building is CityCenter &&
+        building.level + 1 >= CityArea.capitalLevel &&
+        CityArea.capitalOf(state, playerId) == null) {
+      paid = paid.copyWith(capitals: {...paid.capitals, playerId: building.id});
+    }
     return ActionResult.ok(ScoreService.addBuildingUpgradePoints(
         paid.copyWith(buildings: buildings), building, playerId));
   }
