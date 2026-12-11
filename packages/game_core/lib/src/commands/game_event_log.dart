@@ -23,6 +23,8 @@ class GameEventLog {
   /// Whether the printed lines are gathered and printed together once the
   /// work at hand is done (the same lines, in one print): printing every line
   /// on its own took as long as the computer players' moves in the browser.
+  /// The lines then come after other prints of the same work, as one entry
+  /// of the console; [entries] is the same either way.
   static bool printTogether = false;
   static final List<String> _toPrint = [];
 
@@ -153,7 +155,8 @@ class GameEventLog {
 
 /// A list that keeps only its latest [capacity] entries: adding to a full
 /// list drops the oldest one. Unlike removing the first entry of a plain
-/// list, that costs nothing however long the list is.
+/// list, that costs nothing however long the list is. It grows by [add] only
+/// (and shrinks by [clear], [removeAt] and the like).
 class _Latest extends ListBase<String> {
   final int capacity;
   final List<String?> _ring;

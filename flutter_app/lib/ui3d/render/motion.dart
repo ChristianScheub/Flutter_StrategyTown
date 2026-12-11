@@ -205,6 +205,16 @@ class SceneMotion {
   }
 
   /// Something is still animating at [now].
+  /// Forgets what has finished by [now] (every reader checks the time as
+  /// well: this only keeps the look-ups short).
+  void prune(double now) {
+    if (_moves.isNotEmpty) _moves.removeWhere((id, m) => now >= m.end);
+    if (_born.isNotEmpty) _born.removeWhere((id, t) => now >= t + appearTime);
+    if (_hit.isNotEmpty) _hit.removeWhere((id, t) => now >= t + hitTime);
+    if (_lunges.isNotEmpty) _lunges.removeWhere((id, l) => now >= l.start + lungeTime);
+    if (_work.isNotEmpty) _work.removeWhere((id, t) => now >= t + workTime);
+  }
+
   bool busy(double now) =>
       _moves.values.any((m) => now < m.end) ||
       _born.values.any((t) => now < t + appearTime) ||

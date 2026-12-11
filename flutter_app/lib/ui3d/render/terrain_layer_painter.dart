@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
@@ -67,7 +66,7 @@ class TerrainLayerPainter extends CustomPainter {
       if (renderer.hasPending) {
         tick.requestFrame();
       } else {
-        still.makeLater(key, size, devicePixelRatio, _draw, tick);
+        still.makeLater(key, size, devicePixelRatio, _draw, tick, pending: () => renderer.hasPending, onError: onError);
       }
     } catch (e, s) {
       onError(e, s);
@@ -75,26 +74,24 @@ class TerrainLayerPainter extends CustomPainter {
   }
 
   void _draw(Canvas canvas, Size size) {
-    {
-      canvas.drawRect(Offset.zero & size, Paint()..color = Ui3dTheme.background);
-      canvas.save();
-      canvas.clipRect(Offset.zero & size);
-      final cam = camera.copy()..viewport = size;
-      canvas.translate(size.width / 2, size.height / 2);
-      canvas.scale(cam.zoom);
-      final c = cam.centerBase;
-      canvas.translate(-c.dx, -c.dy);
-      renderer.paint(
-        canvas,
-        cam,
-        devicePixelRatio: devicePixelRatio,
-        tileAt: tileAt,
-        seen: seen,
-        mapVersion: mapVersion,
-        seenVersion: seenVersion,
-      );
-      canvas.restore();
-    }
+    canvas.drawRect(Offset.zero & size, Paint()..color = Ui3dTheme.background);
+    canvas.save();
+    canvas.clipRect(Offset.zero & size);
+    final cam = camera.copy()..viewport = size;
+    canvas.translate(size.width / 2, size.height / 2);
+    canvas.scale(cam.zoom);
+    final c = cam.centerBase;
+    canvas.translate(-c.dx, -c.dy);
+    renderer.paint(
+      canvas,
+      cam,
+      devicePixelRatio: devicePixelRatio,
+      tileAt: tileAt,
+      seen: seen,
+      mapVersion: mapVersion,
+      seenVersion: seenVersion,
+    );
+    canvas.restore();
   }
 
   @override
@@ -130,26 +127,45 @@ class TerrainStill {
     return null;
   }
 
+  /// Set when making an image failed: the terrain is then always drawn.
+  bool _off = false;
+
   /// Makes the image of [draw] for [key] once the camera stayed there for
-  /// [settle], and repaints then.
+  /// [settle], and repaints then. Every paint of another camera comes here
+  /// again and starts the wait anew, so the image shows what the last paint
+  /// showed. Not made while chunks are [pending] (it would keep their
+  /// placeholders). The map fills the screen from its corner, so the image's
+  /// pixels fall on the screen's pixels.
   void makeLater(List<Object?> key, Size size, double pixelRatio,
-      void Function(Canvas canvas, Size size) draw, RepaintTick tick) {
+      void Function(Canvas canvas, Size size) draw, RepaintTick tick,
+      {required bool Function() pending, void Function(Object error, StackTrace stack)? onError}) {
     final w = size.width * pixelRatio, h = size.height * pixelRatio;
-    if (w <= 0 || h <= 0 || w != w.roundToDouble() || h != h.roundToDouble()) return;
+    if (_off || w <= 0 || h <= 0 || w != w.roundToDouble() || h != h.roundToDouble()) return;
     _timer?.cancel();
     _timer = Timer(settle, () {
       _timer = null;
-      final recorder = ui.PictureRecorder();
-      final canvas = Canvas(recorder);
-      canvas.transform(Float64List.fromList(
-          [pixelRatio, 0, 0, 0, 0, pixelRatio, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]));
-      draw(canvas, size);
-      final picture = recorder.endRecording();
-      drop();
-      _image = picture.toImageSync(w.round(), h.round());
-      picture.dispose();
-      _key = key;
-      tick.requestFrame();
+      try {
+        final recorder = ui.PictureRecorder();
+        final canvas = Canvas(recorder);
+        canvas.transform(Float64List.fromList(
+            [pixelRatio, 0, 0, 0, 0, pixelRatio, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]));
+        draw(canvas, size);
+        final picture = recorder.endRecording();
+        if (pending()) {
+          picture.dispose();
+          tick.requestFrame();
+          return;
+        }
+        drop();
+        _image = picture.toImageSync(w.round(), h.round());
+        picture.dispose();
+        _key = key;
+        tick.requestFrame();
+      } catch (e, s) {
+        _off = true;
+        drop();
+        onError?.call(e, s);
+      }
     });
   }
 
@@ -161,15 +177,14 @@ class TerrainStill {
     return true;
   }
 
+  /// Forgets the image (and an image about to be made).
   void drop() {
+    _timer?.cancel();
+    _timer = null;
     _image?.dispose();
     _image = null;
     _key = null;
   }
 
-  void dispose() {
-    _timer?.cancel();
-    _timer = null;
-    drop();
-  }
+  void dispose() => drop();
 }

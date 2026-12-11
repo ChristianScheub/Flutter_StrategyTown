@@ -252,7 +252,10 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
     _flight = AnimationController(vsync: this, duration: const Duration(milliseconds: 450))..addListener(_onFlight);
     _glide = createTicker(_onGlide);
     _motionTicker = createTicker((_) {
-      if (!_motion.busy(_now)) _motionTicker.stop();
+      if (!_motion.busy(_now)) {
+        _motion.prune(_now);
+        _motionTicker.stop();
+      }
       _motionFrame.value++;
     });
     _attach(widget.controller);
@@ -807,6 +810,7 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
         );
         _layoutInputs = inputs;
       }
+      _motion.prune(_now);
       if (_motion.busy(_now) && !_motionTicker.isActive && TickerMode.valuesOf(context).enabled) {
         _motionTicker.start();
       }
