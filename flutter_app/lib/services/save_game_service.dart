@@ -16,6 +16,10 @@ class SaveGameService {
   /// handed back by [loadGame] in [pendingExplored].
   static ExploredArea? exploredToSave;
   static List<int>? pendingExplored;
+
+  /// The difficulty of the computer players to note in the save list (set by the game
+  /// screen: one level, or "Mixed"); empty: not noted.
+  static String Function()? levelSummary;
   
   /// Returns a list of all saved games with their metadata
   static Future<List<Map<String, dynamic>>> getSaveList() async {
@@ -58,6 +62,10 @@ class SaveGameService {
         'key': saveKey,
         'name': saveName,
         'timestamp': timestamp.toIso8601String(),
+        // For the load list: what the game looked like when it was saved.
+        'round': gameState.turn,
+        'players': gameState.playerManager.playerIds.length,
+        if ((levelSummary?.call() ?? '').isNotEmpty) 'level': levelSummary!.call(),
       };
       
       // Update save list

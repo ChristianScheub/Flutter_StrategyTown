@@ -8,7 +8,7 @@ import 'package:test/test.dart';
 
 void main() {
   group('difficulty ladder', () {
-    test('the offered levels run from Very easy to Expert in this order', () {
+    test('the offered levels run from Very easy to the Adaptive AI in this order', () {
       final offered = AiDifficulty.values.where((l) => l.available).toList();
       expect(offered, [
         AiDifficulty.veryEasy,
@@ -18,7 +18,7 @@ void main() {
         AiDifficulty.mediumEnhanced,
         AiDifficulty.hard,
       ]);
-      expect(offered.map((l) => l.label), ['Very easy', 'Easy', 'Medium', 'Hard', 'Very hard', 'Expert']);
+      expect(offered.map((l) => l.label), ['Very easy', 'Easy', 'Medium', 'Hard', 'Very hard', 'Adaptive AI']);
     });
 
     test('no level is lost and the saved names still work', () {
@@ -58,13 +58,18 @@ void main() {
       expect(veryHard.handicap, AiDifficulty.mediumHandicap);
     });
 
-    test('Expert is the same improved logic with the network on top', () {
+    test('the Adaptive AI is the same improved logic with the network on top', () {
       final expert = AiDifficulty.hard.profile, hard = AiDifficulty.hardRules.profile;
       expect(expert.neural, isTrue);
       expect(expert.advanced, hard.advanced);
       expect(expert.doctrines, hard.doctrines);
       expect(expert.diplomacy, hard.diplomacy);
       expect(expert.handicap.isNone, isTrue);
+    });
+
+    test('only Medium, Hard and Very hard can have a fixed playstyle', () {
+      final allowed = [for (final l in AiDifficulty.values) if (l.allowsPlaystyle) l];
+      expect(allowed, [AiDifficulty.medium, AiDifficulty.hardRules, AiDifficulty.mediumEnhanced]);
     });
 
     test('every level is found again from its profile', () {
@@ -74,7 +79,7 @@ void main() {
       }
     });
 
-    test('the built-in network fits the Expert level', () {
+    test('the built-in network fits the Adaptive AI level', () {
       expect(hardIsTrained, isTrue);
       expect(hardWeights.length, Mlp.paramCount(hardLayers));
       expect(AiDifficulty.hard.available, isTrue);

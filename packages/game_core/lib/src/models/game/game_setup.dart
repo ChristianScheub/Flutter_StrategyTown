@@ -39,31 +39,48 @@ class GameSetup extends Equatable {
 
   /// The difficulty of each opponent, by name (`AiDifficulty.name`).
   final List<String> levels;
+
+  /// The play style of each opponent, by doctrine name (`Doctrine.name`: rusher,
+  /// turtle, boomer, skyAndSea, raider, balanced), or null to let the opponent
+  /// choose its style by itself as the game goes. Only levels that play doctrines
+  /// (see `AiDifficulty.allowsPlaystyle`) use it. Kept as long as [levels]: a
+  /// shorter list counts as null for the rest.
+  final List<String?> styles;
   final MapSize mapSize;
   final StartDistance distance;
 
   const GameSetup({
     this.levels = const ['easy'],
+    this.styles = const [],
     this.mapSize = MapSize.medium,
     this.distance = StartDistance.medium,
   });
 
   int get opponents => levels.length;
 
-  GameSetup copyWith({List<String>? levels, MapSize? mapSize, StartDistance? distance}) => GameSetup(
-        levels: _fit(levels ?? this.levels),
-        mapSize: mapSize ?? this.mapSize,
-        distance: distance ?? this.distance,
-      );
+  /// The play style of opponent [i] (0-based), or null for "chooses itself".
+  String? styleOf(int i) => i < styles.length ? styles[i] : null;
+
+  GameSetup copyWith({List<String>? levels, List<String?>? styles, MapSize? mapSize, StartDistance? distance}) {
+    final nextLevels = _fit(levels ?? this.levels);
+    return GameSetup(
+      levels: nextLevels,
+      styles: [for (var i = 0; i < nextLevels.length; i++) (styles ?? this.styles).elementAtOrNull(i)],
+      mapSize: mapSize ?? this.mapSize,
+      distance: distance ?? this.distance,
+    );
+  }
 
   /// The same setup with [count] opponents; new ones play on the level of the last.
   GameSetup withOpponents(int count) {
     final n = count.clamp(minOpponents, maxOpponents);
     final next = [...levels];
+    final nextStyles = [for (var i = 0; i < levels.length; i++) styleOf(i)];
     while (next.length < n) {
       next.add(next.isEmpty ? 'easy' : next.last);
+      nextStyles.add(null);
     }
-    return copyWith(levels: next.take(n).toList());
+    return copyWith(levels: next.take(n).toList(), styles: nextStyles.take(n).toList());
   }
 
   static List<String> _fit(List<String> levels) {
@@ -73,16 +90,18 @@ class GameSetup extends Equatable {
 
   Map<String, dynamic> toJson() => {
         'levels': levels,
+        if (styles.any((s) => s != null)) 'styles': styles,
         'mapSize': mapSize.name,
         'distance': distance.name,
       };
 
   factory GameSetup.fromJson(Map<String, dynamic> json) => GameSetup(
         levels: _fit([...(json['levels'] as List? ?? const ['easy']).map((e) => e.toString())]),
+        styles: [...(json['styles'] as List? ?? const []).map((e) => e?.toString())],
         mapSize: MapSize.values.firstWhere((m) => m.name == json['mapSize'], orElse: () => MapSize.medium),
         distance: StartDistance.values.firstWhere((d) => d.name == json['distance'], orElse: () => StartDistance.medium),
       );
 
   @override
-  List<Object?> get props => [levels, mapSize, distance];
+  List<Object?> get props => [levels, styles, mapSize, distance];
 }
