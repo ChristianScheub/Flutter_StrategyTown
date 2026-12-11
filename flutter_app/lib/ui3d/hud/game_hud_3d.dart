@@ -63,6 +63,9 @@ class GameHud3D extends StatefulWidget {
   /// Opens diplomacy. Without it the top bar shows no diplomacy button.
   final VoidCallback? onDiplomacy;
 
+  /// Opens the statistics. Without it the players panel has no button for it.
+  final VoidCallback? onStats;
+
   /// Shows what the selected unit could attack, above the actions (off while
   /// a troop is selected: its panel says what the whole troop would do).
   final bool showCombatOdds;
@@ -84,6 +87,7 @@ class GameHud3D extends StatefulWidget {
     this.onFocusUnit,
     this.onLookAt,
     this.onDiplomacy,
+    this.onStats,
     this.showCombatOdds = true,
   });
 
@@ -191,6 +195,7 @@ class _GameHud3DState extends State<GameHud3D> {
         const SingleActivator(LogicalKeyboardKey.keyC): widget.onJumpToFirstCity,
         const SingleActivator(LogicalKeyboardKey.keyN): _focusNextUnit,
         if (widget.onDiplomacy != null) const SingleActivator(LogicalKeyboardKey.keyD): widget.onDiplomacy!,
+        if (widget.onStats != null) const SingleActivator(LogicalKeyboardKey.keyS): widget.onStats!,
       },
       child: Focus(
         autofocus: true,
@@ -506,6 +511,24 @@ class _GameHud3DState extends State<GameHud3D> {
               const SizedBox(height: 4),
               for (final entry in ranking)
                 _playerRow(entry.key, entry.value, colors.of(entry.key, own: entry.key == me)),
+              if (_scoresOpen && widget.onStats != null) ...[
+                const SizedBox(height: 6),
+                SizedBox(
+                  width: double.infinity,
+                  child: OutlinedButton.icon(
+                    key: const ValueKey('fullStatistics'),
+                    onPressed: widget.onStats,
+                    icon: const Icon(Icons.leaderboard_outlined, size: 18, color: HudStyle.gold),
+                    label: const Text('Full statistics (S)'),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: HudStyle.text,
+                      side: const BorderSide(color: HudStyle.rim),
+                      minimumSize: const Size(0, HudStyle.touch),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                    ),
+                  ),
+                ),
+              ],
             ],
           ),
         ),

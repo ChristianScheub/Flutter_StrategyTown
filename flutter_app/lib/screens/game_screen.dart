@@ -17,6 +17,7 @@ import '../ui3d/hud/game_hud_3d.dart';
 import '../ui3d/hud/game_over_3d.dart';
 import '../ui3d/hud/hud_style.dart';
 import '../ui3d/hud/save_load_3d.dart';
+import '../ui3d/hud/stats_3d.dart';
 import '../ui3d/hud/tech_tree_3d.dart';
 import '../ui3d/hud/troop_panel_3d.dart';
 import '../ui3d/render/scene_painter.dart' show OwnerColors;
@@ -527,6 +528,7 @@ class _GameScreenState extends ConsumerState<GameScreen> {
             onJumpToSettler: controller.jumpToFirstSettler,
             onResearch: _showResearchDialog,
             onDiplomacy: _showDiplomacy,
+            onStats: () => Stats3D.show(context),
             onSwitchPlayer: _switchToNextPlayer,
             onClearSelection: controller.clearSelection,
             onFocusUnit: (unit) {
@@ -620,6 +622,9 @@ class _GameScreenState extends ConsumerState<GameScreen> {
             setState(() => _map3d = !_map3d);
             SettingsService.saveMap3d(_map3d);
             break;
+          case 'statistics':
+            Stats3D.show(context);
+            break;
           case 'diplomacy':
             _showDiplomacy();
             break;
@@ -708,6 +713,16 @@ class _GameScreenState extends ConsumerState<GameScreen> {
                 Icon(Icons.fiber_manual_record),
                 SizedBox(width: 8),
                 Text('Recording'),
+              ],
+            ),
+          ),
+          const PopupMenuItem(
+            value: 'statistics',
+            child: Row(
+              children: [
+                Icon(Icons.leaderboard_outlined),
+                SizedBox(width: 8),
+                Text('Statistics'),
               ],
             ),
           ),
@@ -1599,7 +1614,7 @@ class _PlayerManagementDialog extends ConsumerWidget {
                         ),
                       ),
                       subtitle: Text(
-                        '${isHuman ? 'Human' : 'AI'} • Points: ${player?.points ?? 0}',
+                        '${isHuman ? 'Human' : 'AI'} • Points: ${ScoreService.getPlayerPoints(gameState, playerId)}',
                       ),
                       trailing: isCurrent 
                           ? const Icon(Icons.star, color: Colors.amber)

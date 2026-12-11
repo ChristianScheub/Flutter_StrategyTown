@@ -6,6 +6,8 @@ import 'package:game_core/src/models/buildings/building.dart';
 import 'package:game_core/src/models/buildings/defensive_tower.dart';
 import 'package:game_core/src/models/buildings/flak_tower.dart';
 import 'package:game_core/src/models/game/game_state.dart';
+import 'package:game_core/src/models/game/round_stats.dart';
+import 'package:game_core/src/services/stats_service.dart';
 import 'package:game_core/src/services/game/base_game_service.dart';
 import 'package:game_core/src/services/game/game_state_notifier.dart';
 import 'package:game_core/src/services/game/selection.dart';
@@ -49,7 +51,20 @@ class TurnService extends BaseGameService {
     final afterTowers = next;
     next = next.nextTurn().withoutEliminatedAssets();
     GameEventLog.recordChanges(afterTowers, next, 'end of round (eliminated players are removed)');
-    return next;
+    return withRoundStats(next, state.turn);
+  }
+
+  /// [state] with the statistics of the round [round] that just ended added
+  /// to its history (players who are out are left out).
+  static GameState withRoundStats(GameState state, int round) {
+    final players = <String, PlayerRoundStats>{};
+    for (final id in state.playerManager.playerIds) {
+      if (state.isEliminated(id)) continue;
+      final s = StatsService.of(state, id);
+      players[id] = PlayerRoundStats(
+          score: s.total, production: s.totalProduction, army: s.armyStrength, cities: s.cities);
+    }
+    return state.copyWith(history: [...state.history, RoundStats(round: round, players: players)]);
   }
 
   static GameState _processTowerAttacks(GameState current) {

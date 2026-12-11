@@ -13,7 +13,14 @@ class Player extends Equatable {
   final String name;
   final PlayerType type;
   final ResourcesCollection resources;
+  /// Glory: points from events a snapshot cannot see (kills, captures). The
+  /// score shown in the game is [ScoreService.totalOf], which adds this to
+  /// what the player has now.
   final int points;
+
+  /// Enemy units this player destroyed, and own units it lost.
+  final int kills;
+  final int losses;
   final bool isActive;
   final String? faction; // Kann später für verschiedene Fraktionen verwendet werden
   final Map<String, dynamic> metadata; // Für zusätzliche spielerspezifische Daten
@@ -24,6 +31,8 @@ class Player extends Equatable {
     required this.type,
     required this.resources,
     this.points = 0,
+    this.kills = 0,
+    this.losses = 0,
     this.isActive = true,
     this.faction,
     required this.metadata,
@@ -87,6 +96,8 @@ class Player extends Equatable {
     PlayerType? type,
     ResourcesCollection? resources,
     int? points,
+    int? kills,
+    int? losses,
     bool? isActive,
     String? faction,
     Map<String, dynamic>? metadata,
@@ -97,6 +108,8 @@ class Player extends Equatable {
       type: type ?? this.type,
       resources: resources ?? this.resources,
       points: points ?? this.points,
+      kills: kills ?? this.kills,
+      losses: losses ?? this.losses,
       isActive: isActive ?? this.isActive,
       faction: faction ?? this.faction,
       metadata: metadata ?? this.metadata,
@@ -138,6 +151,8 @@ class Player extends Equatable {
       'type': type.name,
       'resources': resources.toJson(),
       'points': points,
+      if (kills != 0) 'kills': kills,
+      if (losses != 0) 'losses': losses,
       'isActive': isActive,
       'faction': faction,
       'metadata': metadata,
@@ -166,6 +181,8 @@ class Player extends Equatable {
           ? ResourcesCollection.fromJson(json['resources'])
           : ResourcesCollection.initial(),
       points: json['points'] ?? 0,
+      kills: json['kills'] ?? 0,
+      losses: json['losses'] ?? 0,
       isActive: json['isActive'] ?? true,
       faction: json['faction'],
       metadata: Map<String, dynamic>.from(json['metadata'] ?? {}),
@@ -179,6 +196,8 @@ class Player extends Equatable {
     type,
     resources,
     points,
+    kills,
+    losses,
     isActive,
     faction,
     metadata,

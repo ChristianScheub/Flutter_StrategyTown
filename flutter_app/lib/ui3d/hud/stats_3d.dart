@@ -1,0 +1,1086 @@
+// ignore: deprecated_member_use
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:game_core/game_core.dart';
+
+import '../render/scene_painter.dart' show OwnerColors;
+import '../../widgets/ai_level_label.dart';
+import 'hud_style.dart';
+
+/// The statistics over the 3D map: the ranking with the score split into its
+/// parts first, then a tab each for the economy, the military, the buildings,
+/// research and the timeline (share of every player over the rounds). On a
+/// wide screen the ranking stays on the left and the tabs sit beside it.
+class Stats3D extends ConsumerStatefulWidget {
+  const Stats3D({super.key, this.initialTab = StatsTab.overview});
+
+  final StatsTab initialTab;
+
+  static Future<void> show(BuildContext context, {StatsTab tab = StatsTab.overview}) {
+    final theme = HudStyle.theme(Theme.of(context));
+    return Navigator.of(context).push(PageRouteBuilder<void>(
+      opaque: false,
+      barrierColor: const Color(0x99000000),
+      transitionDuration: const Duration(milliseconds: 200),
+      reverseTransitionDuration: const Duration(milliseconds: 150),
+      pageBuilder: (_, __, ___) => Theme(data: theme, child: Stats3D(initialTab: tab)),
+      transitionsBuilder: (_, a, __, child) => FadeTransition(
+        opacity: a,
+        child: ScaleTransition(scale: Tween(begin: 0.97, end: 1.0).animate(a), child: child),
+      ),
+    ));
+  }
+
+  /// Colours of the parts of the score (apart from the player colours).
+  static const Map<ScoreCategory, Color> categoryColors = {
+    ScoreCategory.economy: Color(0xFFE3C27E),
+    ScoreCategory.military: Color(0xFFFF8A7A),
+    ScoreCategory.cities: Color(0xFF6FD0D8),
+    ScoreCategory.buildings: Color(0xFFB99CF0),
+    ScoreCategory.research: Color(0xFF8FD48A),
+  };
+
+  static const Map<ScoreCategory, IconData> categoryIcons = {
+    ScoreCategory.economy: Icons.paid_outlined,
+    ScoreCategory.military: Icons.gpp_good_outlined,
+    ScoreCategory.cities: Icons.fort_outlined,
+    ScoreCategory.buildings: Icons.home_work_outlined,
+    ScoreCategory.research: Icons.science_outlined,
+  };
+
+  static String categoryName(ScoreCategory c) => switch (c) {
+        ScoreCategory.economy => 'Economy',
+        ScoreCategory.military => 'Military',
+        ScoreCategory.cities => 'Cities',
+        ScoreCategory.buildings => 'Buildings',
+        ScoreCategory.research => 'Research',
+      };
+
+  @override
+  ConsumerState<Stats3D> createState() => _Stats3DState();
+}
+
+enum StatsTab { overview, economy, military, buildings, research, timeline }
+
+enum TimelineMetric { score, production, army, cities }
+
+const _soft = Color(0xFFC9CFD6);
+const _well = Color(0x47000000);
+
+String _fmt(int v) {
+  final neg = v < 0;
+  final s = v.abs().toString();
+  final b = StringBuffer();
+  for (var i = 0; i < s.length; i++) {
+    if (i > 0 && (s.length - i) % 3 == 0) b.write(',');
+    b.write(s[i]);
+  }
+  return '${neg ? '−' : ''}$b';
+}
+
+String _short(int v) {
+  if (v.abs() >= 10000) return '${(v / 1000).round()}k';
+  if (v.abs() >= 1000) return '${(v / 1000).toStringAsFixed(1)}k';
+  return '$v';
+}
+
+String _signed(int v) => v > 0 ? '+${_fmt(v)}' : (v < 0 ? _fmt(v) : '±0');
+
+const _tabular = [FontFeature.tabularFigures()];
+
+class _Stats3DState extends ConsumerState<Stats3D> {
+  late StatsTab _tab = widget.initialTab;
+  ResourceType _resource = ResourceType.wood;
+  TimelineMetric _metric = TimelineMetric.score;
+
+  late GameState _state;
+  late String _me;
+  late List<PlayerStats> _ranking;
+  late OwnerColors _colors;
+
+  /// The history entry one round back (what "since round" compares with).
+  RoundStats? _before;
+
+  String _name(String id) => _state.playerManager.getPlayer(id)?.name ?? id;
+  Color _color(String id) => _colors.of(id, own: id == _me);
+  bool _own(String id) => id == _me;
+
+  String _level(String id) {
+    final level = AiLevelLabel.of(ref, _state, id);
+    return level == null ? 'Human player' : '${level.label} AI';
+  }
+
+  void _prepare() {
+    _state = ref.watch(gameStateProvider);
+    _me = _state.currentPlayerId;
+    _ranking = StatsService.ranking(_state);
+    _colors = OwnerColors.of({for (final s in _ranking) if (s.playerId != _me) s.playerId});
+    final h = _state.history;
+    _before = h.length >= 2 ? h[h.length - 2] : null;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    _prepare();
+    return CallbackShortcuts(
+      bindings: {const SingleActivator(LogicalKeyboardKey.escape): () => Navigator.of(context).pop()},
+      child: Focus(
+        autofocus: true,
+        child: Scaffold(
+          backgroundColor: Colors.transparent,
+          body: SafeArea(
+            child: LayoutBuilder(builder: (context, box) {
+              final wide = box.maxWidth >= 900;
+              return Center(
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(maxWidth: wide ? 1100 : 720),
+                  child: Container(
+                    margin: const EdgeInsets.all(12),
+                    decoration: HudStyle.box(color: HudStyle.panelSolid, radius: 16),
+                    clipBehavior: Clip.antiAlias,
+                    child: Column(children: [
+                      _title(context),
+                      const Divider(height: 1, color: HudStyle.rim),
+                      Expanded(child: wide ? _wideBody() : _narrowBody()),
+                    ]),
+                  ),
+                ),
+              );
+            }),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _title(BuildContext context) {
+    final players = _ranking.length;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 10, 6, 10),
+      child: Row(children: [
+        const Icon(Icons.emoji_events_outlined, color: HudStyle.gold, size: 26),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            const Text('Statistics',
+                style: TextStyle(color: HudStyle.text, fontSize: 20, fontWeight: FontWeight.w700)),
+            Text('Round ${_state.turn} · $players ${players == 1 ? 'player' : 'players'}',
+                style: const TextStyle(color: HudStyle.muted, fontSize: 12)),
+          ]),
+        ),
+        IconButton(
+          tooltip: 'Close',
+          icon: const Icon(Icons.close, color: HudStyle.text),
+          onPressed: () => Navigator.of(context).pop(),
+        ),
+      ]),
+    );
+  }
+
+  // Layouts ------------------------------------------------------------------
+
+  Widget _narrowBody() {
+    return Column(children: [
+      _tabs(StatsTab.values),
+      Expanded(
+        child: ListView(
+          key: PageStorageKey('stats-${_tab.name}'),
+          padding: const EdgeInsets.fromLTRB(12, 10, 12, 18),
+          children: _content(_tab),
+        ),
+      ),
+    ]);
+  }
+
+  Widget _wideBody() {
+    final tab = _tab == StatsTab.overview ? StatsTab.economy : _tab;
+    return Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      SizedBox(
+        width: 400,
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(14, 12, 12, 18),
+          children: _overview(),
+        ),
+      ),
+      const VerticalDivider(width: 1, color: HudStyle.rim),
+      Expanded(
+        child: Column(children: [
+          _tabs(StatsTab.values.where((t) => t != StatsTab.overview).toList(), selected: tab),
+          Expanded(
+            child: ListView(
+              key: PageStorageKey('stats-wide-${tab.name}'),
+              padding: const EdgeInsets.fromLTRB(14, 10, 14, 18),
+              children: _content(tab),
+            ),
+          ),
+        ]),
+      ),
+    ]);
+  }
+
+  List<Widget> _content(StatsTab tab) => switch (tab) {
+        StatsTab.overview => _overview(),
+        StatsTab.economy => _economy(),
+        StatsTab.military => _military(),
+        StatsTab.buildings => _buildings(),
+        StatsTab.research => _research(),
+        StatsTab.timeline => _timeline(),
+      };
+
+  Widget _tabs(List<StatsTab> tabs, {StatsTab? selected}) {
+    final current = selected ?? _tab;
+    String label(StatsTab t) => '${t.name[0].toUpperCase()}${t.name.substring(1)}';
+    return SizedBox(
+      height: 56,
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.fromLTRB(10, 8, 10, 4),
+        child: Row(children: [
+          for (final t in tabs)
+            Padding(
+              padding: const EdgeInsets.only(right: 6),
+              child: _pill(
+                key: ValueKey('stats-tab-${t.name}'),
+                label: label(t),
+                selected: t == current,
+                onTap: () => setState(() => _tab = t),
+              ),
+            ),
+        ]),
+      ),
+    );
+  }
+
+  Widget _pill(
+      {Key? key,
+      required String label,
+      required bool selected,
+      required VoidCallback onTap,
+      Widget? leading,
+      bool compact = false}) {
+    return Semantics(
+      key: key,
+      button: true,
+      selected: selected,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(22),
+          onTap: onTap,
+          child: Container(
+            constraints: const BoxConstraints(minHeight: HudStyle.touch),
+            padding: EdgeInsets.symmetric(horizontal: compact ? 6 : 16),
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: selected ? HudStyle.gold : const Color(0xFF2A3546),
+              borderRadius: BorderRadius.circular(22),
+              border: Border.all(color: selected ? HudStyle.gold : HudStyle.rim),
+            ),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                if (leading != null) ...[leading, SizedBox(width: compact ? 4 : 6)],
+                Text(label,
+                    style: TextStyle(
+                      color: selected ? const Color(0xFF241A08) : HudStyle.text,
+                      fontWeight: FontWeight.w700,
+                      fontSize: compact ? 13 : 14,
+                    )),
+              ]),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  // Shared pieces ------------------------------------------------------------
+
+  Widget _heading(String text, {String? trailing}) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(2, 8, 2, 8),
+      child: Row(children: [
+        Expanded(
+          child: Text(text.toUpperCase(),
+              style: const TextStyle(
+                  color: HudStyle.gold, fontSize: 12, fontWeight: FontWeight.w700, letterSpacing: 0.8)),
+        ),
+        if (trailing != null) Text(trailing, style: const TextStyle(color: HudStyle.muted, fontSize: 12)),
+      ]),
+    );
+  }
+
+  Widget _card({required Widget child, bool own = false}) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+      decoration: BoxDecoration(
+        color: own ? const Color(0x2E5B9BE6) : const Color(0x14FFFFFF),
+        borderRadius: BorderRadius.circular(HudStyle.radius),
+        border: Border.all(color: own ? const Color(0xB35B9BE6) : const Color(0x1FFFFFFF), width: own ? 1.5 : 1),
+      ),
+      child: child,
+    );
+  }
+
+  Widget _dot(String id, {double size = 14}) => Container(
+        width: size,
+        height: size,
+        decoration: BoxDecoration(
+          color: _color(id),
+          shape: BoxShape.circle,
+          border: Border.all(color: const Color(0x73EFE8DA), width: 1.5),
+        ),
+      );
+
+  Widget _rank(int place) => SizedBox(
+        width: 22,
+        child: Text('$place',
+            style: TextStyle(
+              color: place == 1 ? HudStyle.gold : HudStyle.text,
+              fontWeight: FontWeight.w800,
+              fontSize: 16,
+              fontFeatures: _tabular,
+            )),
+      );
+
+  /// Rank, colour, name and a second line (the AI level by default).
+  Widget _who(int place, String id, {String? second}) {
+    return Row(children: [
+      _rank(place),
+      _dot(id),
+      const SizedBox(width: 10),
+      Expanded(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(_own(id) ? '${_name(id)} (you)' : _name(id),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                  color: HudStyle.text, fontSize: 15, fontWeight: _own(id) ? FontWeight.w800 : FontWeight.w600)),
+          Text(second ?? _level(id),
+              maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: HudStyle.muted, fontSize: 12)),
+        ]),
+      ),
+    ]);
+  }
+
+  /// A bar of [fraction] of the width, made of [parts] (value, colour).
+  Widget _bar(double fraction, List<(int, Color)> parts, {double height = 10}) {
+    final total = parts.fold(0, (a, p) => a + p.$1);
+    return Container(
+      height: height,
+      decoration: BoxDecoration(color: _well, borderRadius: BorderRadius.circular(height / 2)),
+      child: FractionallySizedBox(
+        alignment: Alignment.centerLeft,
+        widthFactor: fraction.clamp(0.0, 1.0),
+        child: total == 0
+            ? const SizedBox.shrink()
+            : Row(children: [
+                for (final (v, c) in parts)
+                  if (v > 0)
+                    Expanded(
+                      flex: v,
+                      child: Container(
+                        margin: const EdgeInsets.only(right: 1),
+                        decoration: BoxDecoration(color: c, borderRadius: BorderRadius.circular(2)),
+                      ),
+                    ),
+              ]),
+      ),
+    );
+  }
+
+  Widget _legend(List<(String, Color)> items) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(2, 0, 2, 10),
+      child: Wrap(spacing: 12, runSpacing: 4, children: [
+        for (final (label, color) in items)
+          Row(mainAxisSize: MainAxisSize.min, children: [
+            Container(
+                width: 10, height: 10, decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(2))),
+            const SizedBox(width: 5),
+            Text(label, style: const TextStyle(color: HudStyle.muted, fontSize: 12)),
+          ]),
+      ]),
+    );
+  }
+
+  Widget _value(String big, String small, {double width = 88}) {
+    return SizedBox(
+      width: width,
+      child: Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+        Text(big,
+            style: const TextStyle(
+                color: HudStyle.text, fontSize: 18, fontWeight: FontWeight.w800, fontFeatures: _tabular)),
+        Text(small,
+            maxLines: 1,
+            style: const TextStyle(color: HudStyle.muted, fontSize: 12, fontFeatures: _tabular)),
+      ]),
+    );
+  }
+
+  List<Widget> _empty(String text) => [
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 8),
+          child: Text(text, textAlign: TextAlign.center, style: const TextStyle(color: HudStyle.muted)),
+        ),
+      ];
+
+  // Overview -----------------------------------------------------------------
+
+  /// Place of every player at the start of the comparison, by its score then.
+  Map<String, int> _placesBefore() {
+    final before = _before;
+    if (before == null) return const {};
+    final ids = before.players.keys.toList()
+      ..sort((a, b) {
+        final d = before.players[b]!.score.compareTo(before.players[a]!.score);
+        return d != 0 ? d : a.compareTo(b);
+      });
+    return {for (var i = 0; i < ids.length; i++) ids[i]: i + 1};
+  }
+
+  List<Widget> _overview() {
+    if (_ranking.isEmpty) return _empty('Nobody is in the game.');
+    final top = _ranking.first.total;
+    final placesBefore = _placesBefore();
+    final mine = _ranking.indexWhere((s) => _own(s.playerId));
+    return [
+      _heading('Ranking · total score', trailing: _before == null ? null : 'since round ${_before!.round}'),
+      _legend([
+        for (final c in ScoreCategory.values) (Stats3D.categoryName(c), Stats3D.categoryColors[c]!),
+      ]),
+      for (var i = 0; i < _ranking.length; i++) _leaderCard(i + 1, _ranking[i], top, placesBefore),
+      if (mine >= 0) _gaps(mine),
+      Padding(
+        padding: const EdgeInsets.fromLTRB(2, 8, 2, 0),
+        child: Text(
+          'The score is what a player has now: economy (income per round), military (army and '
+          'glory from kills and captures), cities, buildings (their levels) and research.',
+          style: const TextStyle(color: HudStyle.muted, fontSize: 12, height: 1.35),
+        ),
+      ),
+    ];
+  }
+
+  Widget _leaderCard(int place, PlayerStats s, int top, Map<String, int> placesBefore) {
+    final id = s.playerId;
+    final own = _own(id);
+    final was = placesBefore[id];
+    final before = _before?.players[id]?.score;
+    return _card(
+      own: own,
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(children: [
+          Expanded(child: _who(place, id)),
+          _change(was == null ? null : was - place),
+          const SizedBox(width: 8),
+          _value(_fmt(s.total), before == null ? 'points' : '${_signed(s.total - before)} since'),
+        ]),
+        const SizedBox(height: 8),
+        _bar(top == 0 ? 0 : s.total / top, [
+          for (final c in ScoreCategory.values) (s.score[c]!, Stats3D.categoryColors[c]!),
+        ]),
+        if (own) ...[
+          const SizedBox(height: 10),
+          Row(children: [
+            for (final c in ScoreCategory.values) ...[
+              Expanded(child: _categoryTile(c, s)),
+              if (c != ScoreCategory.values.last) const SizedBox(width: 4),
+            ],
+          ]),
+        ],
+      ]),
+    );
+  }
+
+  /// Places won (up) or lost (down) since the round before.
+  Widget _change(int? up) {
+    if (up == null || up == 0) {
+      return const Tooltip(
+        message: 'Same place',
+        child: SizedBox(width: 34, child: Text('–', textAlign: TextAlign.center, style: TextStyle(color: HudStyle.muted))),
+      );
+    }
+    final good = up > 0;
+    return Tooltip(
+      message: good ? 'Up $up' : 'Down ${-up}',
+      child: SizedBox(
+        width: 34,
+        child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+          Icon(good ? Icons.arrow_drop_up : Icons.arrow_drop_down, size: 18, color: good ? HudStyle.good : HudStyle.bad),
+          Text('${up.abs()}',
+              style: TextStyle(color: good ? HudStyle.good : HudStyle.bad, fontSize: 12, fontWeight: FontWeight.w700)),
+        ]),
+      ),
+    );
+  }
+
+  /// The place of [id] in [c] (players with the same points share a place),
+  /// or null while it has no points there.
+  int? _placeIn(ScoreCategory c, String id) {
+    final sorted = [..._ranking]..sort((a, b) => b.score[c]!.compareTo(a.score[c]!));
+    final mine = _ranking.firstWhere((s) => s.playerId == id).score[c]!;
+    if (mine == 0) return null;
+    return sorted.indexWhere((s) => s.score[c]! == mine) + 1;
+  }
+
+  Widget _categoryTile(ScoreCategory c, PlayerStats s) {
+    final color = Stats3D.categoryColors[c]!;
+    final place = _placeIn(c, s.playerId);
+    return Tooltip(
+      message: '${Stats3D.categoryName(c)}: ${_fmt(s.score[c]!)} points${place == null ? '' : ', place $place'}',
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(6, 6, 6, 5),
+        decoration: BoxDecoration(color: _well, borderRadius: BorderRadius.circular(8)),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
+            Icon(Stats3D.categoryIcons[c], size: 14, color: color),
+            const Spacer(),
+            Text(place == null ? '–' : '#$place',
+                style: const TextStyle(color: _soft, fontSize: 11, fontWeight: FontWeight.w700, fontFeatures: _tabular)),
+          ]),
+          const SizedBox(height: 2),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(_fmt(s.score[c]!),
+                style: const TextStyle(
+                    color: HudStyle.text, fontSize: 15, fontWeight: FontWeight.w700, fontFeatures: _tabular)),
+          ),
+          Text(Stats3D.categoryName(c),
+              maxLines: 1,
+              overflow: TextOverflow.fade,
+              softWrap: false,
+              style: const TextStyle(color: HudStyle.muted, fontSize: 10.5)),
+        ]),
+      ),
+    );
+  }
+
+  Widget _gaps(int mine) {
+    final me = _ranking[mine];
+    final parts = <String>[
+      if (mine > 0) '${_fmt(_ranking[mine - 1].total - me.total)} points to #$mine ${_name(_ranking[mine - 1].playerId)}',
+      if (mine < _ranking.length - 1) '${_fmt(me.total - _ranking[mine + 1].total)} ahead of #${mine + 2}',
+    ];
+    if (parts.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(4, 2, 4, 0),
+      child: Wrap(alignment: WrapAlignment.spaceBetween, spacing: 12, runSpacing: 2, children: [
+        for (final p in parts) Text(p, style: const TextStyle(color: HudStyle.muted, fontSize: 12)),
+      ]),
+    );
+  }
+
+  // Economy ------------------------------------------------------------------
+
+  static const Map<ResourceType, Color> _resourceColors = {
+    ResourceType.wood: Color(0xFFC08A55),
+    ResourceType.stone: Color(0xFFB9B3AA),
+    ResourceType.iron: Color(0xFF8FA6BF),
+    ResourceType.food: Color(0xFFE3C21C),
+  };
+
+  static const Map<ResourceType, IconData> _resourceIcons = {
+    ResourceType.wood: Icons.forest_outlined,
+    ResourceType.stone: Icons.landscape_outlined,
+    ResourceType.iron: Icons.hardware_outlined,
+    ResourceType.food: Icons.grass,
+  };
+
+  static String _resourceName(ResourceType r) => '${r.name[0].toUpperCase()}${r.name.substring(1)}';
+
+  /// The buildings that bring in [r].
+  static List<BuildingType> _producers(ResourceType r) => switch (r) {
+        ResourceType.wood => [BuildingType.lumberCamp],
+        ResourceType.stone || ResourceType.iron => [BuildingType.mine],
+        ResourceType.food => [BuildingType.farm],
+      };
+
+  List<Widget> _economy() {
+    if (_ranking.isEmpty) return _empty('Nobody is in the game.');
+    final r = _resource;
+    final sorted = [..._ranking]..sort((a, b) => (b.production[r] ?? 0).compareTo(a.production[r] ?? 0));
+    final best = sorted.first.production[r] ?? 0;
+    final all = sorted.fold(0, (a, s) => a + (s.production[r] ?? 0));
+    final color = _resourceColors[r]!;
+    final meIndex = sorted.indexWhere((s) => _own(s.playerId));
+    return [
+      Row(children: [
+        for (final t in ResourceType.values) ...[
+          Expanded(
+            child: _pill(
+              key: ValueKey('stats-resource-${t.name}'),
+              label: _resourceName(t),
+              selected: t == r,
+              compact: true,
+              leading: Icon(_resourceIcons[t], size: 16, color: t == r ? const Color(0xFF241A08) : _resourceColors[t]),
+              onTap: () => setState(() => _resource = t),
+            ),
+          ),
+          if (t != ResourceType.values.last) const SizedBox(width: 4),
+        ],
+      ]),
+      const SizedBox(height: 10),
+      if (meIndex >= 0) _economyHero(sorted[meIndex], meIndex + 1, sorted.length, all, color),
+      _heading('Production per round', trailing: 'stock · net'),
+      for (var i = 0; i < sorted.length; i++) _economyRow(i + 1, sorted[i], best, color),
+      Padding(
+        padding: const EdgeInsets.fromLTRB(2, 4, 2, 0),
+        child: Text(
+          r == ResourceType.food
+              ? 'Food: farms bring it in, every unit eats some each round (upkeep). Net is what the stock changes by.'
+              : 'What the ${_producers(r).map((b) => BuildingSpecs.of(b).name.toLowerCase()).join(' and ')}s bring in each round, research included.',
+          style: const TextStyle(color: HudStyle.muted, fontSize: 12, height: 1.35),
+        ),
+      ),
+    ];
+  }
+
+  Widget _economyHero(PlayerStats s, int place, int of, int all, Color color) {
+    final r = _resource;
+    final made = s.production[r] ?? 0;
+    final producers = _producers(r);
+    final count = producers.fold(0, (a, b) => a + (s.buildingsByType[b] ?? 0));
+    final share = all == 0 ? 0.0 : made / all;
+    return _card(
+      own: true,
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Text('Your ${_resourceName(r).toLowerCase()} production',
+            style: const TextStyle(color: HudStyle.muted, fontSize: 12)),
+        const SizedBox(height: 2),
+        Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+          Text(_fmt(made),
+              style: const TextStyle(
+                  color: HudStyle.text, fontSize: 30, fontWeight: FontWeight.w800, fontFeatures: _tabular)),
+          const SizedBox(width: 6),
+          const Padding(
+            padding: EdgeInsets.only(bottom: 5),
+            child: Text('per round', style: TextStyle(color: HudStyle.muted, fontSize: 13)),
+          ),
+          const Spacer(),
+          Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+            Text('#$place',
+                style: TextStyle(
+                    color: place == 1 ? HudStyle.gold : HudStyle.text,
+                    fontSize: 22,
+                    fontWeight: FontWeight.w800,
+                    fontFeatures: _tabular)),
+            Text('of $of', style: const TextStyle(color: HudStyle.muted, fontSize: 12)),
+          ]),
+        ]),
+        const SizedBox(height: 4),
+        Text(
+          '$count ${producers.map((b) => BuildingSpecs.of(b).name.toLowerCase()).join('/')}${count == 1 ? '' : 's'}'
+          '${r == ResourceType.food ? ' · upkeep −${_fmt(s.upkeep)} · net ${_signed(s.net(r))}' : ''}',
+          style: const TextStyle(color: _soft, fontSize: 12),
+        ),
+        const SizedBox(height: 10),
+        Row(children: [
+          const Text('Share of all', style: TextStyle(color: HudStyle.muted, fontSize: 12)),
+          const SizedBox(width: 8),
+          Expanded(child: _bar(share, [(1, color)], height: 8)),
+          const SizedBox(width: 8),
+          Text('${(share * 100).round()}%',
+              style: const TextStyle(color: HudStyle.text, fontWeight: FontWeight.w700, fontFeatures: _tabular)),
+        ]),
+      ]),
+    );
+  }
+
+  Widget _economyRow(int place, PlayerStats s, int best, Color color) {
+    final r = _resource;
+    final made = s.production[r] ?? 0;
+    return _card(
+      own: _own(s.playerId),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(children: [
+          Expanded(child: _who(place, s.playerId, second: 'Stock ${_short(s.stock[r] ?? 0)}  ·  net ${_signed(s.net(r))}')),
+          _value(_fmt(made), '/round', width: 70),
+        ]),
+        const SizedBox(height: 8),
+        _bar(best == 0 ? 0 : made / best, [(1, _own(s.playerId) ? HudStyle.own : color)], height: 8),
+      ]),
+    );
+  }
+
+  // Military -----------------------------------------------------------------
+
+  static const _civilianColor = Color(0xFF8FA6BF);
+  static const _militaryColor = Color(0xFFFF8A7A);
+
+  List<Widget> _military() {
+    if (_ranking.isEmpty) return _empty('Nobody is in the game.');
+    final sorted = [..._ranking]..sort((a, b) => b.armyStrength.compareTo(a.armyStrength));
+    final most = sorted.fold(0, (m, s) => s.units > m ? s.units : m);
+    final mine = sorted.where((s) => _own(s.playerId)).firstOrNull;
+    return [
+      _heading('Army · by strength', trailing: 'kills / losses'),
+      _legend([('Civilian units', _civilianColor), ('Military units', _militaryColor)]),
+      for (var i = 0; i < sorted.length; i++) _militaryRow(i + 1, sorted[i], most),
+      if (mine != null) ..._ownUnits(mine),
+    ];
+  }
+
+  Widget _militaryRow(int place, PlayerStats s, int most) {
+    final kd = s.losses == 0 ? (s.kills == 0 ? '–' : '∞') : (s.kills / s.losses).toStringAsFixed(1);
+    return _card(
+      own: _own(s.playerId),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(children: [
+          Expanded(child: _who(place, s.playerId, second: '${s.civilians} civilian · ${s.militaryUnits} military')),
+          _value(_fmt(s.armyStrength), 'strength', width: 76),
+        ]),
+        const SizedBox(height: 8),
+        Row(children: [
+          Expanded(
+            child: _bar(most == 0 ? 0 : s.units / most,
+                [(s.civilians, _civilianColor), (s.militaryUnits, _militaryColor)], height: 8),
+          ),
+          const SizedBox(width: 10),
+          Tooltip(
+            message: '${s.kills} enemy units destroyed, ${s.losses} own units lost',
+            child: Text('K/D $kd  (${s.kills}/${s.losses})',
+                style: const TextStyle(color: _soft, fontSize: 12, fontFeatures: _tabular)),
+          ),
+        ]),
+      ]),
+    );
+  }
+
+  List<Widget> _ownUnits(PlayerStats s) {
+    final types = s.unitsByType.entries.toList()..sort((a, b) => b.value.compareTo(a.value));
+    if (types.isEmpty) return const [];
+    return [
+      _heading('Your units by type'),
+      Wrap(spacing: 6, runSpacing: 6, children: [
+        for (final e in types) _countChip(UnitSpecs.of(e.key).name, e.value),
+      ]),
+    ];
+  }
+
+  Widget _countChip(String label, int count) => Container(
+        constraints: const BoxConstraints(minHeight: 32),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        decoration: BoxDecoration(
+          color: const Color(0x14FFFFFF),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: const Color(0x1FFFFFFF)),
+        ),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          Text(label, style: const TextStyle(color: HudStyle.text, fontSize: 13)),
+          const SizedBox(width: 6),
+          Text('$count',
+              style: const TextStyle(
+                  color: HudStyle.gold, fontSize: 13, fontWeight: FontWeight.w800, fontFeatures: _tabular)),
+        ]),
+      );
+
+  // Buildings ----------------------------------------------------------------
+
+  static const Map<BuildingGroup, Color> _groupColors = {
+    BuildingGroup.production: Color(0xFFE3C27E),
+    BuildingGroup.military: Color(0xFFFF8A7A),
+    BuildingGroup.civic: Color(0xFFB99CF0),
+  };
+
+  static String _groupName(BuildingGroup g) => '${g.name[0].toUpperCase()}${g.name.substring(1)}';
+
+  List<Widget> _buildings() {
+    if (_ranking.isEmpty) return _empty('Nobody is in the game.');
+    final sorted = [..._ranking]
+      ..sort((a, b) {
+        final d = b.cities.compareTo(a.cities);
+        return d != 0 ? d : b.buildings.compareTo(a.buildings);
+      });
+    final most = sorted.fold(0, (m, s) => s.buildings > m ? s.buildings : m);
+    final mine = sorted.where((s) => _own(s.playerId)).firstOrNull;
+    return [
+      _heading('Cities and buildings', trailing: 'cities'),
+      _legend([for (final g in BuildingGroup.values) (_groupName(g), _groupColors[g]!)]),
+      for (var i = 0; i < sorted.length; i++) _buildingRow(i + 1, sorted[i], most),
+      if (mine != null) ..._ownBuildings(mine),
+    ];
+  }
+
+  Widget _buildingRow(int place, PlayerStats s, int most) {
+    return _card(
+      own: _own(s.playerId),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(children: [
+          Expanded(
+            child: _who(place, s.playerId,
+                second: s.buildings == 0
+                    ? 'No buildings yet'
+                    : '${s.buildings} buildings · avg level ${s.averageLevel.toStringAsFixed(1)}'),
+          ),
+          Row(mainAxisSize: MainAxisSize.min, children: [
+            for (var i = 0; i < s.cities.clamp(0, 4); i++)
+              Padding(
+                padding: const EdgeInsets.only(left: 2),
+                child: Icon(Icons.fort, size: 16, color: _own(s.playerId) ? HudStyle.own : const Color(0xFF6FD0D8)),
+              ),
+            const SizedBox(width: 4),
+            Text('${s.cities}',
+                style: const TextStyle(
+                    color: HudStyle.text, fontSize: 18, fontWeight: FontWeight.w800, fontFeatures: _tabular)),
+          ]),
+        ]),
+        const SizedBox(height: 8),
+        _bar(most == 0 ? 0 : s.buildings / most, [
+          for (final g in BuildingGroup.values) (s.buildingsIn(g), _groupColors[g]!),
+        ], height: 8),
+      ]),
+    );
+  }
+
+  List<Widget> _ownBuildings(PlayerStats s) {
+    if (s.buildingsByType.isEmpty) return const [];
+    return [
+      _heading('Your ${s.buildings} buildings by type'),
+      for (final g in BuildingGroup.values)
+        if (s.buildingsIn(g) > 0) ...[
+          Padding(
+            padding: const EdgeInsets.fromLTRB(2, 2, 2, 6),
+            child: Text(_groupName(g),
+                style: TextStyle(color: _groupColors[g], fontSize: 12, fontWeight: FontWeight.w700)),
+          ),
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Wrap(spacing: 6, runSpacing: 6, children: [
+              for (final e in (s.buildingsByType.entries.where((e) => buildingGroupOf(e.key) == g).toList()
+                ..sort((a, b) => b.value.compareTo(a.value))))
+                _countChip(BuildingSpecs.of(e.key).name, e.value),
+            ]),
+          ),
+        ],
+    ];
+  }
+
+  // Research -----------------------------------------------------------------
+
+  static const _eraNames = ['I', 'II', 'III', 'IV', 'V', 'VI'];
+
+  List<Widget> _research() {
+    if (_ranking.isEmpty) return _empty('Nobody is in the game.');
+    final sorted = [..._ranking]
+      ..sort((a, b) {
+        final d = b.era.compareTo(a.era);
+        return d != 0 ? d : b.technologies.compareTo(a.technologies);
+      });
+    final all = TechTree.standard.technologies.length;
+    return [
+      _heading('Research', trailing: 'era · technologies'),
+      for (var i = 0; i < sorted.length; i++)
+        _card(
+          own: _own(sorted[i].playerId),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Row(children: [
+              Expanded(
+                child: _who(i + 1, sorted[i].playerId,
+                    second: '${sorted[i].technologies} of $all technologies'),
+              ),
+              Tooltip(
+                message: 'Era ${sorted[i].era}',
+                child: Container(
+                  constraints: const BoxConstraints(minWidth: 44),
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(color: HudStyle.rim),
+                  ),
+                  child: Text(_eraNames[(sorted[i].era - 1).clamp(0, _eraNames.length - 1)],
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(color: HudStyle.gold, fontSize: 16, fontWeight: FontWeight.w800)),
+                ),
+              ),
+            ]),
+            const SizedBox(height: 8),
+            _bar(all == 0 ? 0 : sorted[i].technologies / all,
+                [(1, _own(sorted[i].playerId) ? HudStyle.own : Stats3D.categoryColors[ScoreCategory.research]!)],
+                height: 8),
+          ]),
+        ),
+    ];
+  }
+
+  // Timeline -----------------------------------------------------------------
+
+  static String _metricName(TimelineMetric m) => switch (m) {
+        TimelineMetric.score => 'Score',
+        TimelineMetric.production => 'Production',
+        TimelineMetric.army => 'Army',
+        TimelineMetric.cities => 'Cities',
+      };
+
+  static int _metricOf(PlayerRoundStats p, TimelineMetric m) => switch (m) {
+        TimelineMetric.score => p.score,
+        TimelineMetric.production => p.production,
+        TimelineMetric.army => p.army,
+        TimelineMetric.cities => p.cities,
+      };
+
+  List<Widget> _timeline() {
+    final history = _state.history;
+    final switcher = SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: Row(children: [
+        for (final m in TimelineMetric.values)
+          Padding(
+            padding: const EdgeInsets.only(right: 6),
+            child: _pill(
+              key: ValueKey('stats-metric-${m.name}'),
+              label: _metricName(m),
+              selected: m == _metric,
+              onTap: () => setState(() => _metric = m),
+            ),
+          ),
+      ]),
+    );
+    if (history.length < 2) {
+      return [switcher, ..._empty('The timeline fills in as rounds go by: come back after a few rounds.')];
+    }
+    // Everyone who played, best now first (players who are out at the end).
+    final ids = [
+      for (final s in _ranking) s.playerId,
+      for (final r in history)
+        for (final id in r.players.keys)
+          if (!_ranking.any((s) => s.playerId == id)) id,
+    ].toSet().toList();
+    final last = history.last;
+    final back = history[(history.length - 1 - 20).clamp(0, history.length - 1)];
+    double share(RoundStats r, String id) {
+      final total = r.players.values.fold(0, (a, p) => a + _metricOf(p, _metric));
+      final p = r.players[id];
+      return total == 0 || p == null ? 0 : _metricOf(p, _metric) / total;
+    }
+
+    return [
+      switcher,
+      _heading('Share of ${_metricName(_metric).toLowerCase()}',
+          trailing: 'rounds ${history.first.round}–${last.round}'),
+      Container(
+        height: 220,
+        padding: const EdgeInsets.fromLTRB(8, 8, 8, 4),
+        decoration: BoxDecoration(color: _well, borderRadius: BorderRadius.circular(HudStyle.radius)),
+        child: Semantics(
+          label: 'Share of ${_metricName(_metric).toLowerCase()} per player over the rounds',
+          child: CustomPaint(
+            painter: _SharePainter(
+              history: history,
+              ids: ids,
+              colors: {for (final id in ids) id: _color(id)},
+              value: (p) => _metricOf(p, _metric),
+              own: _me,
+            ),
+            child: const SizedBox.expand(),
+          ),
+        ),
+      ),
+      Padding(
+        padding: const EdgeInsets.fromLTRB(4, 4, 4, 6),
+        child: Row(children: [
+          Text('Round ${history.first.round}', style: const TextStyle(color: HudStyle.muted, fontSize: 11)),
+          const Spacer(),
+          Text('Round ${last.round}', style: const TextStyle(color: HudStyle.muted, fontSize: 11)),
+        ]),
+      ),
+      _heading('Share at round ${last.round}', trailing: 'change since round ${back.round}'),
+      for (var i = 0; i < ids.length; i++)
+        _card(
+          own: _own(ids[i]),
+          child: Row(children: [
+            Expanded(child: _who(i + 1, ids[i], second: _ranking.any((s) => s.playerId == ids[i]) ? null : 'Out of the game')),
+            Text('${(share(last, ids[i]) * 100).toStringAsFixed(1)}%',
+                style: const TextStyle(
+                    color: HudStyle.text, fontSize: 16, fontWeight: FontWeight.w800, fontFeatures: _tabular)),
+            const SizedBox(width: 10),
+            SizedBox(width: 64, child: _shareChange((share(last, ids[i]) - share(back, ids[i])) * 100)),
+          ]),
+        ),
+    ];
+  }
+
+  Widget _shareChange(double points) {
+    final rounded = (points * 10).round() / 10;
+    if (rounded == 0) {
+      return const Text('±0.0', textAlign: TextAlign.right, style: TextStyle(color: HudStyle.muted, fontFeatures: _tabular));
+    }
+    final good = rounded > 0;
+    return Row(mainAxisAlignment: MainAxisAlignment.end, children: [
+      Icon(good ? Icons.arrow_drop_up : Icons.arrow_drop_down, size: 18, color: good ? HudStyle.good : HudStyle.bad),
+      Text(rounded.abs().toStringAsFixed(1),
+          style: TextStyle(color: good ? HudStyle.good : HudStyle.bad, fontSize: 13, fontFeatures: _tabular)),
+    ]);
+  }
+}
+
+/// Stacked shares of every player over the rounds (each round adds up to
+/// the full height); the own player is outlined.
+class _SharePainter extends CustomPainter {
+  _SharePainter({
+    required this.history,
+    required this.ids,
+    required this.colors,
+    required this.value,
+    required this.own,
+  });
+
+  final List<RoundStats> history;
+  final List<String> ids;
+  final Map<String, Color> colors;
+  final int Function(PlayerRoundStats) value;
+  final String own;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final n = history.length;
+    if (n < 2 || size.width <= 0) return;
+    // Bottom edge of each player's band per round, from the top player down.
+    final tops = List.generate(ids.length + 1, (_) => List<double>.filled(n, 0));
+    for (var r = 0; r < n; r++) {
+      final players = history[r].players;
+      final total = players.values.fold(0, (a, p) => a + value(p));
+      var acc = 0.0;
+      for (var i = 0; i < ids.length; i++) {
+        tops[i][r] = acc;
+        final p = players[ids[i]];
+        if (total > 0 && p != null) acc += value(p) / total;
+      }
+      tops[ids.length][r] = total > 0 ? acc : 1;
+    }
+    double x(int r) => size.width * r / (n - 1);
+    for (var i = 0; i < ids.length; i++) {
+      final path = Path()..moveTo(x(0), tops[i][0] * size.height);
+      for (var r = 1; r < n; r++) {
+        path.lineTo(x(r), tops[i][r] * size.height);
+      }
+      for (var r = n - 1; r >= 0; r--) {
+        path.lineTo(x(r), tops[i + 1][r] * size.height);
+      }
+      path.close();
+      canvas.drawPath(path, Paint()..color = colors[ids[i]]!.withValues(alpha: ids[i] == own ? 0.95 : 0.78));
+      if (ids[i] == own) {
+        canvas.drawPath(
+            path,
+            Paint()
+              ..style = PaintingStyle.stroke
+              ..strokeWidth = 1.5
+              ..color = const Color(0xFFEFE8DA));
+      }
+    }
+    // Faint lines every quarter.
+    final grid = Paint()
+      ..color = const Color(0x33EFE8DA)
+      ..strokeWidth = 1;
+    for (var q = 1; q < 4; q++) {
+      canvas.drawLine(Offset(0, size.height * q / 4), Offset(size.width, size.height * q / 4), grid);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_SharePainter old) =>
+      !identical(old.history, history) || old.value != value || old.own != own || old.ids.length != ids.length;
+}

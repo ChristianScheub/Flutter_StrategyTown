@@ -1,139 +1,84 @@
 import 'package:game_core/src/models/game/game_state.dart';
 import 'package:game_core/src/models/units/unit.dart';
 import 'package:game_core/src/models/buildings/building.dart';
+import 'package:game_core/src/services/stats_service.dart';
 
-/// Service für die Verwaltung des Punktestands
+/// The score. What a player has now is counted by [StatsService] (economy,
+/// military, cities, buildings, research); this service keeps the part a
+/// snapshot cannot see, the glory of a player (in [Player.points]), and its
+/// kills and losses:
+///  * a kill: +[UNIT_KILL_POINTS] glory, a kill for the killer and a loss for
+///    the owner of the unit
+///  * a captured building: +[BUILDING_CAPTURE_POINTS] + its level, a city
+///    +[CITY_CAPTURE_POINTS] + its level (what the city itself was worth moves
+///    over with it in the snapshot)
+/// Founding cities, training units and upgrades count through the snapshot.
 class ScoreService {
-  /// Punkte für verschiedene Aktionen
-  static const int CITY_FOUNDATION_POINTS = 500;
-  static const int UNIT_TRAINING_POINTS = 3;
   static const int UNIT_KILL_POINTS = 5;
-  static const int BUILDING_CAPTURE_POINTS = 10;
-  static const int BUILDING_UPGRADE_POINTS = 1;
+  static const int BUILDING_CAPTURE_POINTS = 5;
+  static const int CITY_CAPTURE_POINTS = 25;
 
-  /// Aktualisiert den Punktestand für das Gründen einer Stadt
-  static GameState addCityFoundationPoints(GameState state, String playerID) {
-    final player = state.playerManager.getPlayer(playerID);
-    if (player == null) return state;
-    
-    // Gründung einer Stadt gibt Punkte, aber kostet auch einen Siedler
-    final newPoints = player.points + CITY_FOUNDATION_POINTS - UNIT_TRAINING_POINTS;
-    final updatedPlayerManager = state.playerManager.updatePlayer(
-      player.copyWith(points: newPoints)
-    );
-    
-    return state.copyWith(playerManager: updatedPlayerManager);
-  }
+  /// A city was founded: counted by the snapshot, no glory.
+  static GameState addCityFoundationPoints(GameState state, String playerID) => state;
 
-  /// Aktualisiert den Punktestand für das Ausbilden einer Einheit
-  static GameState addUnitTrainingPoints(GameState state, String playerID) {
-    final player = state.playerManager.getPlayer(playerID);
-    if (player == null) return state;
-    
-    final updatedPlayerManager = state.playerManager.addPlayerPoints(playerID, UNIT_TRAINING_POINTS);
-    return state.copyWith(playerManager: updatedPlayerManager);
-  }
+  /// A unit was trained: counted by the snapshot, no glory.
+  static GameState addUnitTrainingPoints(GameState state, String playerID) => state;
 
-  /// Aktualisiert den Punktestand für das Töten einer Einheit
+  /// A unit was destroyed: glory and a kill for the killer, a loss for its owner.
   static GameState handleUnitKill(GameState state, Unit killedUnit, String killerPlayerID, {bool isTowerKill = false}) {
-    final killer = state.playerManager.getPlayer(killerPlayerID);
-    final victim = state.playerManager.getPlayer(killedUnit.ownerID);
-    
-    if (killer == null || victim == null) return state;
-    
-    var updatedPlayerManager = state.playerManager;
-    
-    // Killer erhält Punkte
-    updatedPlayerManager = updatedPlayerManager.addPlayerPoints(killerPlayerID, UNIT_KILL_POINTS);
-    
-    // Opfer verliert Punkte (außer bei Turmangriffen)
-    if (!isTowerKill) {
-      final newVictimPoints = (victim.points - UNIT_TRAINING_POINTS).clamp(0, double.infinity).toInt();
-      updatedPlayerManager = updatedPlayerManager.updatePlayer(
-        victim.copyWith(points: newVictimPoints)
-      );
+    var players = state.playerManager;
+    final killer = players.getPlayer(killerPlayerID);
+    if (killer != null && killerPlayerID != killedUnit.ownerID) {
+      players = players.updatePlayer(
+          killer.copyWith(points: killer.points + UNIT_KILL_POINTS, kills: killer.kills + 1));
     }
-    
-    return state.copyWith(playerManager: updatedPlayerManager);
+    final victim = players.getPlayer(killedUnit.ownerID);
+    if (victim != null) {
+      players = players.updatePlayer(victim.copyWith(losses: victim.losses + 1));
+    }
+    if (identical(players, state.playerManager)) return state;
+    return state.copyWith(playerManager: players);
   }
 
-  /// Aktualisiert den Punktestand für das Erobern eines Gebäudes
+  /// A building was captured: glory for its new owner.
   static GameState handleBuildingCapture(GameState state, Building capturedBuilding, String newOwnerID) {
     final newOwner = state.playerManager.getPlayer(newOwnerID);
-    final oldOwner = state.playerManager.getPlayer(capturedBuilding.ownerID);
-    
     if (newOwner == null) return state;
-    
-    // Berechne die Punkte basierend auf dem Gebäudetyp und Level
-    final buildingPoints = BUILDING_CAPTURE_POINTS + capturedBuilding.level;
-    
-    var updatedPlayerManager = state.playerManager;
-    
-    // Neuer Besitzer erhält Punkte
-    updatedPlayerManager = updatedPlayerManager.addPlayerPoints(newOwnerID, buildingPoints);
-    
-    // Alter Besitzer verliert Punkte (falls er existiert)
-    if (oldOwner != null) {
-      final newOldOwnerPoints = (oldOwner.points - buildingPoints).clamp(0, double.infinity).toInt();
-      updatedPlayerManager = updatedPlayerManager.updatePlayer(
-        oldOwner.copyWith(points: newOldOwnerPoints)
-      );
-    }
-    
-    return state.copyWith(playerManager: updatedPlayerManager);
+    final base = capturedBuilding.type == BuildingType.cityCenter ? CITY_CAPTURE_POINTS : BUILDING_CAPTURE_POINTS;
+    return state.copyWith(
+        playerManager: state.playerManager.addPlayerPoints(newOwnerID, base + capturedBuilding.level));
   }
 
-  /// Aktualisiert den Punktestand für das Upgraden eines Gebäudes
-  static GameState addBuildingUpgradePoints(GameState state, Building building, String playerID) {
-    // Defensive Strukturen geben keine Upgrade-Punkte
-    if (building.type == BuildingType.defensiveTower || building.type == BuildingType.wall) {
-      return state;
-    }
-
-    final player = state.playerManager.getPlayer(playerID);
-    if (player == null) return state;
-    
-    final updatedPlayerManager = state.playerManager.addPlayerPoints(playerID, BUILDING_UPGRADE_POINTS);
-    return state.copyWith(playerManager: updatedPlayerManager);
-  }
+  /// A building was upgraded: counted by the snapshot, no glory.
+  static GameState addBuildingUpgradePoints(GameState state, Building building, String playerID) => state;
 
   /// Holt die Punkte eines bestimmten Spielers
   static int getPlayerPoints(GameState state, String playerID) {
-    final player = state.playerManager.getPlayer(playerID);
-    return player?.points ?? 0;
+    if (!state.playerManager.hasPlayer(playerID)) return 0;
+    return StatsService.of(state, playerID).total;
   }
 
   /// Holt die Punktestände aller Spieler
   static Map<String, int> getAllPlayerPoints(GameState state) {
     final points = <String, int>{};
     for (final player in state.playerManager.allPlayers) {
-      points[player.id] = player.points;
+      points[player.id] = StatsService.of(state, player.id).total;
     }
     return points;
   }
 
   /// Ermittelt den Spieler mit den meisten Punkten
   static String? getLeadingPlayer(GameState state) {
-    if (state.playerManager.playerCount == 0) return null;
-    
-    String? leadingPlayer;
-    int maxPoints = -1;
-    
-    for (final player in state.playerManager.allPlayers) {
-      if (player.points > maxPoints) {
-        maxPoints = player.points;
-        leadingPlayer = player.id;
-      }
-    }
-    
-    return leadingPlayer;
+    final ranking = getPlayerRanking(state);
+    return ranking.isEmpty ? null : ranking.first.key;
   }
 
   /// Ermittelt das Ranking aller Spieler nach Punkten
   static List<MapEntry<String, int>> getPlayerRanking(GameState state) {
     final points = getAllPlayerPoints(state);
     final ranking = points.entries.toList();
-    ranking.sort((a, b) => b.value.compareTo(a.value)); // Absteigend sortieren
+    // best first; ties by id so the order stays the same
+    ranking.sort((a, b) => b.value != a.value ? b.value.compareTo(a.value) : a.key.compareTo(b.key));
     return ranking;
   }
 
@@ -144,6 +89,6 @@ class ScoreService {
 
   /// Überprüft, ob irgendein Spieler eine bestimmte Punktzahl erreicht hat
   static bool hasAnyPlayerReachedScore(GameState state, int targetScore) {
-    return state.playerManager.allPlayers.any((player) => player.points >= targetScore);
+    return state.playerManager.allPlayers.any((player) => getPlayerPoints(state, player.id) >= targetScore);
   }
 }
