@@ -934,6 +934,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
       _troopAttack = null;
       _troopMove = null;
       _marchAside = null;
+      _marchAsideFor = null;
       return null;
     }
     return troop;
@@ -956,6 +957,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
           _troop = null;
           _march = null;
           _marchAside = null;
+          _marchAsideFor = null;
         });
       }
       if (one != null) controller.selectUnit(one.id);
@@ -968,7 +970,10 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
       _troopAttack = null;
       _troopMove = null;
       _march = null;
-      if (same == null || same.at != at || same.type != type) _marchAside = null;
+      if (same == null || same.at != at || same.type != type) {
+        _marchAside = null;
+        _marchAsideFor = null;
+      }
     });
     controller.selectUnit(lead.id);
   }

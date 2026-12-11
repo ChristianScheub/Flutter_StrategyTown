@@ -80,6 +80,7 @@ extension _ArmyCommand on _GameScreenState {
     _marchPick = null;
     _march = null;
     _marchAside = null;
+    _marchAsideFor = null;
   }
 
   /// The overview as a sheet over the map; it follows the game while open.
