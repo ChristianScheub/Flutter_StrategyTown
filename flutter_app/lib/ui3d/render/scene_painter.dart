@@ -180,7 +180,7 @@ class ScenePainter extends CustomPainter {
       // The counts above everything, so no model covers them.
       _troopBadges(canvas, badges, buildingBadges);
       if (overlay.targets.isNotEmpty) _targetMarkers(canvas, m, now, t);
-      m?.paintEffects(canvas, now, field, models, (id, own) => colors.of(id, own: own));
+      m?.paintEffects(canvas, now, field, models, (id, own) => colors.of(id, own: own), view: cam.visibleBase);
       _ghost(canvas, t);
       _wallPlan(canvas, t);
     } catch (e, s) {
