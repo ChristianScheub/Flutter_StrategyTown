@@ -1,5 +1,6 @@
 // Models Export File
 export 'buildings/building.dart';
+export 'game/round_stats.dart';
 export 'buildings/building_abilities.dart';
 export 'buildings/barracks.dart';
 export 'buildings/city_center.dart';

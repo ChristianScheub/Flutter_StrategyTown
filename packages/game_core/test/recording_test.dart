@@ -51,7 +51,8 @@ void main() {
         final json = state.toJson()
           ..remove('map')
           ..remove('cameraPosition')
-          ..remove('currentPlayerId');
+          ..remove('currentPlayerId')
+          ..remove('history');
         var h = 0x811c9dc5;
         for (final unit in jsonEncode(json).codeUnits) {
           h = ((h ^ unit) * 0x01000193) & 0xffffffff;

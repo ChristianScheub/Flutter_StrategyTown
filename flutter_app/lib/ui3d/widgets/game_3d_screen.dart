@@ -15,6 +15,7 @@ import '../hud/diplomacy_3d.dart';
 import '../hud/game_hud_3d.dart';
 import '../hud/game_over_3d.dart';
 import '../hud/hud_style.dart';
+import '../hud/stats_3d.dart';
 import '../hud/tech_tree_3d.dart';
 import '../render/scene_painter.dart' show PlacementGhost;
 import '../plan/wall_plan_runner.dart';
@@ -232,6 +233,7 @@ class _Game3DScreenState extends ConsumerState<Game3DScreen> {
             onJumpToSettler: controller.jumpToFirstSettler,
             onResearch: () => TechTree3D.show(hudContext),
             onDiplomacy: () => Diplomacy3D.show(hudContext),
+            onStats: () => Stats3D.show(hudContext),
             onSwitchPlayer: controller.switchToNextPlayer,
             onClearSelection: controller.clearSelection,
             onFocusUnit: (unit) {

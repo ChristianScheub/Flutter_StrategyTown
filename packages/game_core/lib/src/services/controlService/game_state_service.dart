@@ -6,6 +6,7 @@ import 'package:game_core/src/models/units/unit.dart';
 import 'package:game_core/src/models/resource/resource.dart';
 import 'package:game_core/src/models/game/player.dart';
 import 'package:game_core/src/services/game/game_state_notifier.dart';
+import 'package:game_core/src/services/score_service.dart';
 
 /// Service für den Zugriff auf den Spielzustand
 /// Stellt eine vereinfachte API für das Lesen von Spielinformationen zur Verfügung
@@ -161,7 +162,7 @@ class GameStateService {
   Map<String, int> getAllPlayerScores() {
     final scores = <String, int>{};
     for (final player in currentState.playerManager.allPlayers) {
-      scores[player.id] = player.points;
+      scores[player.id] = ScoreService.getPlayerPoints(currentState, player.id);
     }
     return scores;
   }

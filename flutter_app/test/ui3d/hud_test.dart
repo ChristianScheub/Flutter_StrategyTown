@@ -39,6 +39,7 @@ void main() {
               onResearch: () => calls.add('research'),
               onSwitchPlayer: () => calls.add('switch'),
               onClearSelection: () => calls.add('clear'),
+              onStats: () => calls.add('stats'),
             ),
           ),
         ),
@@ -90,6 +91,9 @@ void main() {
     expect(find.text('Player'), findsOneWidget);
     expect(find.text('AI Opponent'), findsOneWidget);
     expect(find.textContaining('0 cities'), findsWidgets);
+    // The open list leads on to the full statistics.
+    await tester.tap(find.byKey(const ValueKey('fullStatistics')));
+    expect(calls, ['stats']);
     // And closes again.
     await tester.tap(find.text('Players'));
     await tester.pumpAndSettle();

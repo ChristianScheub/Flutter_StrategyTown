@@ -38,6 +38,7 @@ import '../../rules/research_rules.dart';
 import '../../rules/upkeep_rules.dart';
 import 'player_manager.dart';
 import 'player.dart';
+import 'round_stats.dart';
 
 /// Main state class for the game, following equatable pattern
 class GameState extends Equatable {
@@ -69,6 +70,10 @@ class GameState extends Equatable {
   /// Who is at war, at peace, in a pact or an alliance with whom.
   final Diplomacy diplomacy;
 
+  /// A few numbers of every player at the end of each round (the statistics'
+  /// timeline). Not part of [GameRecorder.checksum].
+  final List<RoundStats> history;
+
   /// Rounds a player without a city and without a settler has to take a city.
   static const int homelessLimit = 10;
 
@@ -87,6 +92,7 @@ class GameState extends Equatable {
     this.aiLevels = const {},
     this.homeless = const {},
     this.diplomacy = const Diplomacy(),
+    this.history = const [],
   });
 
   factory GameState.initial() {
@@ -142,6 +148,7 @@ class GameState extends Equatable {
     Map<String, String>? aiLevels,
     Map<String, int>? homeless,
     Diplomacy? diplomacy,
+    List<RoundStats>? history,
   }) {
     return GameState(
       map: map ?? this.map,
@@ -158,6 +165,7 @@ class GameState extends Equatable {
       aiLevels: aiLevels ?? this.aiLevels,
       homeless: homeless ?? this.homeless,
       diplomacy: diplomacy ?? this.diplomacy,
+      history: history ?? this.history,
     );
   }
 
@@ -1077,8 +1085,9 @@ class GameState extends Equatable {
   }
 
   // Serialization methods
-  /// [withMap] false leaves out the map, [withView] false the camera and who
-  /// is selected (a checksum of the game needs neither).
+  /// [withMap] false leaves out the map, [withView] false the camera, who
+  /// is selected and the statistics' [history] (a checksum of the game needs
+  /// none of them).
   Map<String, dynamic> toJson(
       {bool withMap = true, bool withView = true, bool withUnits = true, bool withBuildings = true}) {
     return {
@@ -1096,6 +1105,7 @@ class GameState extends Equatable {
       'aiLevels': aiLevels,
       'homeless': homeless,
       'diplomacy': diplomacy.toJson(),
+      if (withView && history.isNotEmpty) 'history': [for (final r in history) r.toJson()],
     };
   }
   
@@ -1137,6 +1147,10 @@ class GameState extends Equatable {
         for (final e in (json['homeless'] as Map<String, dynamic>? ?? const {}).entries)
           e.key: e.value as int,
       },
+      history: [
+        for (final r in (json['history'] as List<dynamic>? ?? const []))
+          RoundStats.fromJson(r as Map<String, dynamic>),
+      ],
     );
   }
 
@@ -1254,6 +1268,7 @@ class GameState extends Equatable {
     aiLevels,
     homeless,
     diplomacy,
+    history,
   ];
 }
 
