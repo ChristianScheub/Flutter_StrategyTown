@@ -213,7 +213,9 @@ extension _ArmyCommand on _GameScreenState {
     _selectTroop(need.focus, need.focusType);
   }
 
-  static String _keyOf(ArmyNeed need) => '${need.kind.name}:${need.group ?? need.focus}';
+  /// Which need this is, also after some of its units moved.
+  static String _keyOf(ArmyNeed need) =>
+      '${need.kind.name}:${need.group ?? (need.unitIds.isEmpty ? need.focus : need.unitIds.reduce((a, b) => a.compareTo(b) <= 0 ? a : b))}';
 
   /// Where the need looked at last is now; when it is solved, the one that
   /// took its place.
