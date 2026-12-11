@@ -159,6 +159,10 @@ class PerceptionTracker {
   /// Tests: every answer is compared with [Perception.of].
   static bool check = false;
 
+  /// Simulations: computer players that see the whole game even with fog of
+  /// war (a strong opponent to measure the others against). Empty in play.
+  static final Set<String> seesAll = {};
+
   GameState? _real;
   GameState? _known;
   Vision? _vision;
@@ -175,7 +179,7 @@ class PerceptionTracker {
   List<int> _buildingPlace = const [];
 
   GameState of(GameState real) {
-    if (!real.fogOfWar) return real;
+    if (!real.fogOfWar || seesAll.contains(player)) return real;
     if (identical(real, _real)) return _known!;
     final known = _follow(real) ?? _anew(real);
     if (check) _check(real, known);
