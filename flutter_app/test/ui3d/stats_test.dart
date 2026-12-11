@@ -75,7 +75,7 @@ void main() {
     await open(tester, state);
     expect(find.text('Statistics'), findsOneWidget);
     expect(find.text('RANKING · TOTAL SCORE'), findsOneWidget);
-    expect(find.text('since round 4'), findsOneWidget);
+    expect(find.text('change since round 4'), findsOneWidget);
     final me = StatsService.of(state, 'player');
     expect(find.textContaining('(you)'), findsOneWidget);
     for (final c in ScoreCategory.values) {

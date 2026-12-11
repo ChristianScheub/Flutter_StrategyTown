@@ -93,14 +93,14 @@ class _SaveLoadDialogState extends ConsumerState<SaveLoadDialog> {
     if (success) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Game saved successfully')),
+          SnackBar(content: Text(SaveGameService.saveMessage(true, 'Game saved successfully'))),
         );
         Navigator.of(context).pop();
       }
     } else {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Failed to save game')),
+          SnackBar(content: Text(SaveGameService.saveMessage(false, 'Game saved successfully'))),
         );
       }
     }

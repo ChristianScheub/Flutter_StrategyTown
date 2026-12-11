@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:game_core/game_core.dart';
 
 import 'hud_style.dart';
+import 'model_icon.dart' show ResourceIcon;
 
 /// Where a technology stands for the current player.
 enum TechStatus { researched, researching, available, locked, soon }
@@ -309,7 +310,8 @@ class _TechTree3DState extends ConsumerState<TechTree3D> {
                 child: compact
                     ? Tooltip(
                         message: TechTree3D.branchNames[row.branch]!,
-                        child: Icon(TechTree3D.iconOf(row.branch), size: 20, color: HudStyle.muted),
+                        child: _BranchLabel(
+                            name: TechTree3D.branchNames[row.branch]!, icon: TechTree3D.iconOf(row.branch)),
                       )
                     : Row(
                         children: [
@@ -336,6 +338,16 @@ class _TechTree3DState extends ConsumerState<TechTree3D> {
     );
   }
 
+  /// What a locked tech still waits for: "Needs Tools", "Needs Tools +1".
+  static String _needs(Technology t, PlayerResearch research) {
+    final missing = [
+      for (final r in t.requires)
+        if (!research.completed.contains(r)) TechTree.standard.byId(r)?.name ?? r,
+    ];
+    if (missing.isEmpty) return 'Locked';
+    return 'Needs ${missing.first}${missing.length > 1 ? ' +${missing.length - 1}' : ''}';
+  }
+
   Widget _node(Technology t, TechStatus status, PlayerResearch research, {bool noLibrary = false}) {
     // Without a library nothing can be started: what would be open is
     // shown like the locked ones, with the reason.
@@ -348,7 +360,7 @@ class _TechTree3DState extends ConsumerState<TechTree3D> {
       TechStatus.researched => 'Researched',
       TechStatus.researching => '${active?.turnsLeft} rounds left',
       TechStatus.available => '${t.turns} rounds',
-      TechStatus.locked => waits ? 'Needs a library' : 'Locked',
+      TechStatus.locked => waits ? 'Needs a library' : _needs(t, research),
       TechStatus.soon => 'Not built yet',
     };
     final progress = active == null || t.turns <= 0 ? null : (1 - active.turnsLeft / t.turns).clamp(0.0, 1.0);
@@ -409,7 +421,7 @@ class _TechTree3DState extends ConsumerState<TechTree3D> {
                             ),
                           ),
                           const SizedBox(height: 2),
-                          Text(sub, style: TextStyle(color: color, fontSize: 11)),
+                          Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: color, fontSize: 11)),
                         ],
                       ),
                     ),
@@ -505,19 +517,27 @@ class _TechTree3DState extends ConsumerState<TechTree3D> {
             spacing: 12,
             runSpacing: 6,
             children: [
+              // The same drawn icons as the resources in the top bar.
               for (final e in t.cost.entries)
-                Text(
-                  '${Resource.resourceIcons[e.key] ?? ''} ${e.value}',
-                  style: TextStyle(
-                    color: resources.getAmount(e.key) >= e.value ? HudStyle.text : HudStyle.bad,
-                    fontWeight: FontWeight.w600,
+                Row(mainAxisSize: MainAxisSize.min, children: [
+                  ResourceIcon(e.key, size: 16),
+                  const SizedBox(width: 4),
+                  Text(
+                    '${e.value}',
+                    style: TextStyle(
+                      color: resources.getAmount(e.key) >= e.value ? HudStyle.text : HudStyle.bad,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
-                ),
+                ]),
               Text('⏳ $turns rounds', style: const TextStyle(color: HudStyle.text, fontWeight: FontWeight.w600)),
             ],
           ),
           if (t.requires.isNotEmpty) ...[
             const SizedBox(height: 10),
+            const Text('REQUIRES',
+                style: TextStyle(color: HudStyle.gold, fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 1)),
+            const SizedBox(height: 4),
             for (final r in t.requires)
               Padding(
                 padding: const EdgeInsets.only(bottom: 2),
@@ -678,4 +698,41 @@ class _Lines extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _Lines old) => old.completed != completed || old.techs != techs;
+}
+
+/// A branch's name on a phone: the icon with the name written upwards below
+/// it, in the narrow column at the left (it costs no room). Where the band is
+/// too short for the whole name, only the icon shows; the name is never cut.
+class _BranchLabel extends StatelessWidget {
+  final String name;
+  final IconData icon;
+
+  const _BranchLabel({required this.name, required this.icon});
+
+  static const _style = TextStyle(
+      color: Color(0xCCE3C27E), fontSize: 12, fontWeight: FontWeight.w700, letterSpacing: 1);
+
+  @override
+  Widget build(BuildContext context) {
+    final iconOnly = Icon(icon, size: 20, color: HudStyle.muted);
+    return LayoutBuilder(builder: (context, box) {
+      final text = TextPainter(
+        text: TextSpan(text: name.toUpperCase(), style: _style),
+        textDirection: TextDirection.ltr,
+        textScaler: MediaQuery.textScalerOf(context),
+        maxLines: 1,
+      )..layout();
+      final fits = text.width + 20 + 6 <= box.maxHeight && text.height <= box.maxWidth;
+      text.dispose();
+      if (!fits) return Center(child: iconOnly);
+      return Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+        Icon(icon, size: 16, color: HudStyle.muted),
+        const SizedBox(height: 6),
+        RotatedBox(
+          quarterTurns: 3,
+          child: Text(name.toUpperCase(), key: ValueKey('branch-$name'), maxLines: 1, softWrap: false, style: _style),
+        ),
+      ]);
+    });
+  }
 }

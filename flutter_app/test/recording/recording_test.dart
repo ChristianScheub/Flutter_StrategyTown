@@ -116,13 +116,15 @@ void main() {
       expect(RecordingSave.pending, isEmpty);
     });
 
-    test('a recording that is too large is left out and the game is saved all the same', () async {
+    test('a long recording is kept whole, however large', () async {
       final random = Random(7); // random text does not pack: a recording that stays large
-      final big = String.fromCharCodes(List.generate(2600000, (_) => random.nextInt(256)));
+      final big = '{"e":"start"}\n${String.fromCharCodes(List.generate(3500000, (_) => 33 + random.nextInt(90)))}\n';
       RecordingSave.textToSave = () => big;
       expect(await SaveGameService.saveGame(game, name: 'big'), isTrue);
+      expect(SaveGameService.lastProblem, isNull);
       final key = (await saves()).single['key'] as String;
-      expect((await SharedPreferences.getInstance()).containsKey(RecordingSave.keyFor(key)), isFalse);
+      await SaveGameService.loadGame(key);
+      expect(RecordingSave.pending!.join(), big);
     });
 
     test('deleting a save deletes its recording', () async {

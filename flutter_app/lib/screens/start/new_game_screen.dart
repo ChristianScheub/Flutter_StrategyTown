@@ -14,7 +14,11 @@ import 'start_backdrop.dart';
 /// with the chosen [GameSetup] when the player presses Start.
 class NewGameScreen extends StatefulWidget {
   final GameSetup initial;
-  const NewGameScreen({super.key, required this.initial});
+
+  /// The round of the game that is running (opened from the game's menu):
+  /// the screen says it ends. Null from the start screen.
+  final int? runningRound;
+  const NewGameScreen({super.key, required this.initial, this.runningRound});
 
   @override
   State<NewGameScreen> createState() => _NewGameScreenState();
@@ -184,6 +188,8 @@ class _NewGameScreenState extends State<NewGameScreen> {
     }
     final order = [for (final i in LevelInfo.ladder.reversed) i.level.label];
     final keys = counts.keys.toList()..sort((a, b) => order.indexOf(a).compareTo(order.indexOf(b)));
+    // One rival: just its level ("Easy"); several: how many of each.
+    if (_setup.opponents == 1) return keys.single;
     return keys.map((k) => '$k ×${counts[k]}').join(' · ');
   }
 
@@ -193,8 +199,19 @@ class _NewGameScreenState extends State<NewGameScreen> {
     final content = Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       _title('Your game'),
       const SizedBox(height: 8),
-      Text('You against ${_setup.opponents} ${_setup.opponents == 1 ? 'rival' : 'rivals'}', style: const TextStyle(fontSize: 14, color: HudStyle.muted)),
+      // Who you play against in one line; the rivals one by one only when
+      // there are several (one rival would just repeat the line).
+      Text.rich(
+        TextSpan(children: [
+          TextSpan(text: 'You vs ${_setup.opponents} ${_setup.opponents == 1 ? 'rival' : 'rivals'} · '),
+          TextSpan(text: _counts(), style: const TextStyle(color: HudStyle.gold, fontWeight: FontWeight.w700)),
+          if (_setup.opponents == 1 && _styleText(0).isNotEmpty) TextSpan(text: ' · ${_styleText(0)}'),
+        ]),
+        key: const ValueKey('counts'),
+        style: const TextStyle(fontSize: 14, color: HudStyle.muted),
+      ),
       const SizedBox(height: 10),
+      if (_setup.opponents > 1)
       for (var i = 0; i < _setup.opponents; i++)
         Padding(
           padding: const EdgeInsets.only(bottom: 6),
@@ -205,9 +222,7 @@ class _NewGameScreenState extends State<NewGameScreen> {
             Text(_styleText(i), style: const TextStyle(fontSize: 14, color: HudStyle.muted)),
           ]),
         ),
-      const SizedBox(height: 8),
-      Text(_counts(), key: const ValueKey('counts'), style: const TextStyle(fontSize: 14)),
-      const SizedBox(height: 4),
+      if (_setup.opponents > 1) const SizedBox(height: 4),
       Text('${_setup.distance.label} distance · ${const {MapSize.small: 'Close', MapSize.medium: 'Medium', MapSize.large: 'Wide'}[_setup.mapSize]} zoom · random world',
           style: const TextStyle(fontSize: 14, color: HudStyle.muted)),
       if (_tough)
@@ -234,14 +249,33 @@ class _NewGameScreenState extends State<NewGameScreen> {
     return PlayStyle.of(_setup.styleOf(i)).label;
   }
 
-  Widget _startButton() => SizedBox(
-        height: 56,
-        child: FilledButton(
-          key: const ValueKey('start-game'),
-          onPressed: () => Navigator.pop(context, _setup),
-          child: const Text('Start game', style: TextStyle(fontSize: 18)),
-        ),
-      );
+  Widget _startButton() {
+    final running = widget.runningRound;
+    final button = SizedBox(
+      height: 56,
+      child: FilledButton(
+        key: const ValueKey('start-game'),
+        onPressed: () => Navigator.pop(context, _setup),
+        child: Text(running != null ? 'Start new game' : 'Start game', style: const TextStyle(fontSize: 18)),
+      ),
+    );
+    if (running == null) return button;
+    return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Padding(
+        key: const ValueKey('new-game-warning'),
+        padding: const EdgeInsets.only(bottom: 8),
+        child: Row(children: [
+          const Icon(Icons.warning_amber_rounded, size: 16, color: HudStyle.bad),
+          const SizedBox(width: 6),
+          Expanded(
+            child: Text('Your current game (round $running) will end.',
+                style: const TextStyle(fontSize: 13, color: HudStyle.bad)),
+          ),
+        ]),
+      ),
+      button,
+    ]);
+  }
 
   @override
   Widget build(BuildContext context) {

@@ -4,7 +4,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../services/game/game_state_notifier.dart' show gameMapControllerProvider;
 import '../widgets/mini_map.dart';
-import '../widgets/new_game_dialog.dart';
 import '../widgets/unified_action_panel.dart';
 import '../widgets/game_map.dart';
 import '../ui3d/hud/action_panel_3d.dart';
@@ -40,6 +39,8 @@ import '../services/auto_harvest/auto_harvest_provider.dart';
 import '../services/auto_harvest/auto_harvest_save.dart';
 import '../services/auto_harvest/auto_travel_service.dart';
 import '../services/auto_harvest/send_build.dart';
+import 'start/new_game_screen.dart';
+import '../widgets/new_game_dialog.dart';
 import '../ui3d/hud/send_build_sheet.dart';
 import '../ui3d/hud/tile_strip_3d.dart';
 import '../widgets/auto_harvest_toggle.dart';
@@ -104,6 +105,9 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
 
   /// 3D: the wall plan being laid out and what the map shows of plans.
   final WallPlanUi _walls = WallPlanUi();
+
+  /// Where the 3D HUD's panels cover the map (the map keeps targets clear).
+  final ValueNotifier<List<Rect>> _mapCover = ValueNotifier(const []);
 
   /// The game saves itself every 15 minutes (and when the app goes to the
   /// background), with its recording.
@@ -193,6 +197,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
           wallPlan: _walls.view,
           planInput: _walls.input,
           frame: _walls.frame,
+          covered: _mapCover,
           attackTargets: selection.selectedUnit == null
               ? const {}
               : CombatPreview.targets(gameState, selection.selectedUnit!),
@@ -251,12 +256,18 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
       // Without a running game, ask how the new one should be.
       if (ref.read(gameControllerProvider).getAllPlayerIds().isEmpty) {
         _newGame(cancellable: false);
-      } else if (widget.startSetup != null) {
-        // A game just started from the start screen: open on the player's own units.
+      } else {
+        // The game was started or loaded before this screen was opened, so no change of it was
+        // heard here: start its recording (and take over what a loaded game brought) now.
         final state = ref.read(gameStateProvider);
-        final mine = state.units.where((u) => u.ownerID == state.currentPlayerId).firstOrNull;
-        _gameMapController.setZoom?.call(widget.startSetup!.mapSize.initialZoom);
-        if (mine != null) _gameMapController.jumpToPosition?.call(mine.position);
+        _trackExplored(null, state);
+        final setup = widget.startSetup;
+        if (setup != null) {
+          // A game just started from the start screen: open on the player's own units.
+          final mine = state.units.where((u) => u.ownerID == state.currentPlayerId).firstOrNull;
+          _gameMapController.setZoom?.call(setup.mapSize.initialZoom);
+          if (mine != null) _gameMapController.jumpToPosition?.call(mine.position);
+        }
       }
     });
   }
@@ -291,11 +302,18 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     _explored.see(next, next.currentPlayerId);
   }
 
-  /// Asks for opponents, map size and start distance, then starts the game.
+  /// Asks for the rivals, the start distance and the zoom, then starts the game.
   Future<void> _newGame({bool cancellable = true}) async {
     final saved = await SettingsService.loadGameSetup();
     if (!mounted) return;
-    final setup = await NewGameDialog.show(_dialogContext, saved, cancellable: cancellable);
+    // From the menu (a game is running): the same setup screen as on the
+    // start screen, saying that the running game ends ("Back" returns to it).
+    // Without a game nothing can be gone back to: the dialog that must be
+    // answered.
+    final setup = cancellable
+        ? await Navigator.of(context).push<GameSetup>(MaterialPageRoute(
+            builder: (_) => NewGameScreen(initial: saved, runningRound: ref.read(gameStateProvider).turn)))
+        : await NewGameDialog.show(_dialogContext, saved, cancellable: false);
     if (setup == null || !mounted) return;
     await SettingsService.saveGameSetup(setup);
     ref.read(initGameForGuiServiceProvider).initSinglePlayerGame(setup: setup);
@@ -319,6 +337,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     SaveGameService.levelSummary = null;
     _ghost.dispose();
     _walls.dispose();
+    _mapCover.dispose();
     super.dispose();
   }
 
@@ -405,7 +424,20 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
   /// The recording of this game: how much there is, saved in the browser's
   /// storage or copied to the clipboard (to keep as a file).
   void _showRecordingDialog() {
-    if (RecordingSession.parts == 0) return;
+    if (RecordingSession.parts == 0) {
+      // Nothing yet: say so instead of doing nothing.
+      showDialog(
+        context: _dialogContext,
+        builder: (dialogContext) => AlertDialog(
+          key: const ValueKey('recordingEmpty'),
+          title: const Text('Recording'),
+          content: const Text(
+              'Nothing recorded yet. Recording starts with your first command and is saved with every game.'),
+          actions: [TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Close'))],
+        ),
+      );
+      return;
+    }
     final text = RecordingSession.text;
     final kb = (text.length / 1024).round();
     final parts = RecordingSession.parts;
@@ -439,7 +471,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
               if (dialogContext.mounted) Navigator.pop(dialogContext);
               if (mounted) {
                 ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-                    content: Text(ok ? 'Game and recording saved' : 'Could not save the game')));
+                    content: Text(SaveGameService.saveMessage(ok, 'Game and recording saved'))));
               }
             },
             child: const Text('Save game'),
@@ -568,13 +600,14 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     final winnerNames = winners.map((id) => state.playerManager.getPlayer(id)?.name ?? id).join(' and ');
     final text = humanWon
         ? (winners.length > 1
-            ? 'Your alliance is the last one standing. You win together after ${state.turn - 1} turns.'
-            : 'All opponents are eliminated. You win after ${state.turn - 1} turns.')
+            ? 'Your alliance is the last one standing. You won together in round\u00a0${state.turn}.'
+            : 'All opponents are eliminated. You won in round\u00a0${state.turn}.')
         : (winners.isNotEmpty
             ? '$winnerNames ${winners.length > 1 ? 'have' : 'has'} taken over. You have no city and no settler left.'
             : 'No human player is left in the game.');
     if (_map3d) {
-      GameOver3D.show(_dialogContext, victory: humanWon, title: title, text: text, onNewGame: _newGame);
+      GameOver3D.show(_dialogContext,
+          victory: humanWon, title: title, text: text, onNewGame: _newGame, onStats: Stats3D.show);
       return;
     }
     showDialog(
@@ -622,7 +655,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     final troop = _activeTroop(gameState, selection);
     final army = gameState.isCurrentPlayerHuman ? _armyOverview(gameState) : null;
     return Theme(
-      data: HudStyle.theme(Theme.of(context)),
+      data: HudStyle.theme(Theme.of(context), screen: MediaQuery.sizeOf(context)),
       child: Scaffold(
         backgroundColor: const Color(0xFF0B1016),
         body: Builder(builder: (hudContext) {
@@ -635,8 +668,10 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
             showCombatOdds: troop == null,
             needs: army?.needs.length ?? 0,
             onNeeds: _openArmyOverview,
+            cover: _mapCover,
             onNextNeed: _nextNeed,
-            banner: _armyBanner(gameState),
+            // Not while a wall plan is laid out: it would cover the plan's numbers.
+            banner: planSheet == null ? _armyBanner(gameState) : null,
             actions: planSheet ??
                 _sendBuildSheet(gameState) ??
                 _marchCard(gameState) ??
@@ -645,7 +680,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
                 _withTileStrip(gameState, selection, ActionPanel3D(
               gameState: gameState,
               selection: selection,
-              details: _actionPanel(gameState, selection),
+              details: _actionPanel(gameState, selection, embedded: true),
               onFoundCity: () => _foundCity(selection.selectedUnit?.position),
               onHarvest: () => controller.harvestResource(),
               onBuild: (type) => controller.buildSelected(type),
@@ -702,7 +737,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
             );
             if (mounted) {
               ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(content: Text(success ? 'Game quick-saved' : 'Failed to quick-save game')),
+                SnackBar(content: Text(SaveGameService.saveMessage(success, 'Game quick-saved'))),
               );
             }
             break;
@@ -1187,7 +1222,25 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     } else {
       _refocusTroop(to, focus.type, null);
     }
-    _troopNotice('$moved ${troopName(focus.type, moved)} moved.');
+    final taken = _capturedAt(state, ref.read(gameStateProvider), to);
+    if (taken != null) {
+      _troopNotice('$moved ${troopName(focus.type, moved)} captured $taken.', good: true);
+    } else {
+      _troopNotice('$moved ${troopName(focus.type, moved)} moved.');
+    }
+  }
+
+  /// "Computer's city" when walking onto [at] took an enemy city, else null.
+  static String? _capturedAt(GameState before, GameState after, Position at) {
+    final me = before.currentPlayerId;
+    final was = before.buildings
+        .where((b) => b.position == at && b.type == BuildingType.cityCenter && b.ownerID != me)
+        .firstOrNull;
+    if (was == null) return null;
+    final now = after.buildings.where((b) => b.id == was.id).firstOrNull;
+    if (now == null || now.ownerID != me) return null;
+    final owner = before.playerManager.getPlayer(was.ownerID)?.name ?? 'the enemy';
+    return "$owner's city";
   }
 
   /// Gives the attack that is shown. If the game changed since it was worked
@@ -1220,15 +1273,14 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     }
   }
 
-  /// A short note that floats above the troop's panel, not over its buttons.
-  void _troopNotice(String text) => ScaffoldMessenger.maybeOf(context)
+  /// A short note about a troop. It appears where every notice of the 3D map
+  /// does (under the top bar, see [HudStyle.notices]), so it never covers the
+  /// panel, the END TURN button or the next tile to tap.
+  void _troopNotice(String text, {bool good = false}) => ScaffoldMessenger.maybeOf(context)
     ?..hideCurrentSnackBar()
     ..showSnackBar(SnackBar(
-      duration: const Duration(seconds: 3),
-      behavior: SnackBarBehavior.floating,
-      margin: EdgeInsets.fromLTRB(16, 0, 16, MediaQuery.sizeOf(context).height * 0.36),
-      content: Text(text),
-    ));
+        duration: const Duration(seconds: 3),
+        content: Text(text, style: good ? const TextStyle(color: HudStyle.good, fontWeight: FontWeight.w600) : null)));
 
   /// A tap that is no order while a troop is selected: on an empty tile the
   /// troop stays selected and the player hears why nothing happened (a near
@@ -1414,10 +1466,11 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
   void _demolish(GameState gameState, ResolvedSelection selection) => DemolishConfirm.run(
       _dialogContext, gameState, selection.selectedUnit?.id, () => ref.read(gameControllerProvider).demolish());
 
-  Widget _actionPanel(GameState gameState, ResolvedSelection selection) {
+  Widget _actionPanel(GameState gameState, ResolvedSelection selection, {bool embedded = false}) {
     return ActionPanel(
       gameState: gameState,
       selection: selection,
+      embedded: embedded,
       unitExtra: (unit) => _autoHarvestToggle(gameState, unit),
       onFoundCity: () {
         ref.read(gameControllerProvider).foundCity();

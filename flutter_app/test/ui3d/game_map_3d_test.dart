@@ -153,7 +153,7 @@ void main() {
     await tester.tapAt(origin + farmPoint);
     await settle(tester);
     expect(find.text('What do you want to select?'), findsOneWidget);
-    await tester.tap(find.text('Select the tile'));
+    await tester.tap(find.text('Just the tile'));
     await settle(tester);
     expect(tiles, [const Position(x: 5, y: 2)]);
     expect(buildings, isEmpty);
@@ -322,5 +322,35 @@ void main() {
     final cut = state.debugLookAt(wood.x, wood.y);
     expect((cut.resourceType, cut.resourceAmount), (ResourceType.wood, 0), reason: 'a cut forest: wood with none left');
     expect(state.debugLookAt(wild.x, wild.y).resourceType, isNull);
+  });
+
+  group('keeping targets clear of panels', () {
+    const view = Size(1280, 800);
+    final panel = const Rect.fromLTWH(260, 610, 760, 180); // wide: at the bottom
+    final turn = const Rect.fromLTWH(1180, 580, 90, 210); // tall: at the side
+
+    test('tiles under the bottom panel move up just far enough', () {
+      final shift = GameMap3DState.keepClearShift(
+          [const Offset(600, 650), const Offset(640, 500)], [panel], const Offset(640, 560), view);
+      expect(shift, const Offset(0, 650 - (610 - 24)));
+    });
+
+    test('tiles clear of every panel do not move the map', () {
+      expect(GameMap3DState.keepClearShift([const Offset(600, 400)], [panel, turn], const Offset(600, 380), view),
+          Offset.zero);
+    });
+
+    test('tiles under the turn buttons move to the left', () {
+      final shift = GameMap3DState.keepClearShift([const Offset(1200, 400)], [turn], const Offset(1100, 400), view);
+      expect(shift, const Offset(0, 0));
+      final low = GameMap3DState.keepClearShift([const Offset(1200, 700)], [turn], const Offset(1100, 650), view);
+      expect(low, const Offset(1200 - (1180 - 24), 0));
+    });
+
+    test('the selected unit never leaves the view at the top', () {
+      final shift =
+          GameMap3DState.keepClearShift([const Offset(600, 780)], [panel], const Offset(600, 200), view);
+      expect(shift.dy, 200 - 120);
+    });
   });
 }

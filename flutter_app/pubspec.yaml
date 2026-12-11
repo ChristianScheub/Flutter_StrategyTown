@@ -23,6 +23,8 @@ dependencies:
   # Shared preferences for storing game settings
   shared_preferences: ^2.2.0
   archive: ^4.7.1
+  # IndexedDB for saved games in the browser
+  web: ^1.1.0
 
 dev_dependencies:
   flutter_test:
