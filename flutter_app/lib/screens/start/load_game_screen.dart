@@ -62,6 +62,7 @@ class _LoadGameScreenState extends State<LoadGameScreen> {
       if (s['round'] != null) 'Round ${s['round']}',
       if (s['players'] != null) '${s['players']} players',
       if ((s['level'] as String?)?.isNotEmpty ?? false) s['level'] as String,
+      if (s['fog'] == true) 'Fog of war',
     ];
     return parts.isEmpty ? 'Saved game' : parts.join(' · ');
   }

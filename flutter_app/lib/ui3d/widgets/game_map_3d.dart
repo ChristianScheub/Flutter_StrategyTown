@@ -68,6 +68,10 @@ class GameMap3D extends StatefulWidget {
   final List<Building>? enemyBuildings;
   final ExploredArea? explored;
 
+  /// With fog of war: whether the player sees a tile now; others' things
+  /// elsewhere are remembered and drawn faded. Null: what is not explored fades.
+  final bool Function(Position p)? inSight;
+
   /// Destinations of own travelling units (a flag on each).
   final List<Position> travelDestinations;
 
@@ -138,6 +142,7 @@ class GameMap3D extends StatefulWidget {
     this.enemyUnits,
     this.enemyBuildings,
     this.explored,
+    this.inSight,
     this.travelDestinations = const [],
     this.travelRoutes = const [],
     this.fallback,
@@ -191,6 +196,7 @@ class GameMap3D extends StatefulWidget {
         enemyUnits: map.enemyUnits,
         enemyBuildings: map.enemyBuildings,
         explored: map.explored,
+        inSight: map.inSight,
         travelDestinations: map.travelDestinations,
         travelRoutes: map.travelRoutes,
         fallback: map,
@@ -1007,7 +1013,11 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
                       models: _models,
                       clock: _clock,
                       water: water,
-                      unseen: explored == null ? null : (p) => !explored.contains(p),
+                      unseen: widget.inSight != null
+                          ? (p) => !widget.inSight!(p)
+                          : explored == null
+                              ? null
+                              : (p) => !explored.contains(p),
                       onError: _fail,
                       motion: AmbientClock.frozen ? null : _motion,
                       motionTime: () => _now,

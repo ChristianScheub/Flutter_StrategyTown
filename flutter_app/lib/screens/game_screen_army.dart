@@ -57,7 +57,7 @@ extension _ArmyCommand on _GameScreenState {
       stops: stops,
       known: known,
       reminders: reminders,
-      visible: _explored.contains,
+      visible: _inSight(state) ?? _explored.contains,
     );
     _overview = overview;
     _overviewSig = sig;

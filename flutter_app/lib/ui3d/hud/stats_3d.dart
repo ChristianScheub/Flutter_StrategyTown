@@ -106,6 +106,11 @@ class _Stats3DState extends ConsumerState<Stats3D> {
   Color _color(String id) => _colors.of(id, own: id == _me);
   bool _own(String id) => id == _me;
 
+  /// With fog of war, while the game runs, the others' armies are not known
+  /// (their points and economy are); after the game everything is shown.
+  bool get _armiesHidden => _state.fogOfWar && !_state.isGameOver;
+  bool _armyKnown(String id) => !_armiesHidden || Vision.sideOf(_state, _me).contains(id);
+
   String _level(String id) {
     final level = AiLevelLabel.of(ref, _state, id);
     return level == null ? 'Human player' : '${level.label} AI';
@@ -781,13 +786,23 @@ class _Stats3DState extends ConsumerState<Stats3D> {
 
   List<Widget> _military() {
     if (_ranking.isEmpty) return _empty('Nobody is in the game.');
-    final sorted = [..._ranking]..sort((a, b) => b.armyStrength.compareTo(a.armyStrength));
+    final sorted = [
+      for (final s in _ranking)
+        if (_armyKnown(s.playerId)) s,
+    ]..sort((a, b) => b.armyStrength.compareTo(a.armyStrength));
     final most = sorted.fold(0, (m, s) => s.units > m ? s.units : m);
     final mine = sorted.where((s) => _own(s.playerId)).firstOrNull;
     // Nobody has fought or has fighters yet: say so instead of rows of zeros.
     final noArmy = sorted.every((s) => s.militaryUnits == 0 && s.armyStrength == 0 && s.kills == 0 && s.losses == 0);
     return [
       _heading('Army · by strength', trailing: noArmy ? null : 'kills / losses'),
+      if (_armiesHidden)
+        const Padding(
+          key: ValueKey('armiesHidden'),
+          padding: EdgeInsets.only(bottom: 8),
+          child: Text('Fog of war: the others\' armies show when the game is over.',
+              style: TextStyle(color: HudStyle.muted, fontSize: 13)),
+        ),
       if (noArmy)
         Container(
           key: const ValueKey('noArmy'),
@@ -1019,6 +1034,8 @@ class _Stats3DState extends ConsumerState<Stats3D> {
       };
 
   List<Widget> _timeline() {
+    // With fog of war the others' armies are not known: no army timeline.
+    if (_metric == TimelineMetric.army && _armiesHidden) _metric = TimelineMetric.score;
     // The recorded rounds plus where everyone stands right now, so the chart
     // has a line as soon as one round has been recorded.
     final recorded = _state.history;
@@ -1028,6 +1045,7 @@ class _Stats3DState extends ConsumerState<Stats3D> {
       scrollDirection: Axis.horizontal,
       child: Row(children: [
         for (final m in TimelineMetric.values)
+          if (m != TimelineMetric.army || !_armiesHidden)
           Padding(
             padding: const EdgeInsets.only(right: 6),
             child: _pill(

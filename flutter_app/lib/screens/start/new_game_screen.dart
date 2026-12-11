@@ -119,6 +119,23 @@ class _NewGameScreenState extends State<NewGameScreen> {
         child: Text('You see a ${const {MapSize.small: 'small', MapSize.medium: 'medium', MapSize.large: 'large'}[_setup.mapSize]} area at first.',
             style: const TextStyle(fontSize: 14, color: HudStyle.muted)),
       ),
+      _label('Fog of war'),
+      _Seg<bool>(
+        keyPrefix: 'fog',
+        values: const [false, true],
+        label: (on) => on ? 'On' : 'Off',
+        value: _setup.fogOfWar,
+        onChanged: (on) => setState(() => _setup = _setup.copyWith(fogOfWar: on)),
+      ),
+      Padding(
+        padding: const EdgeInsets.only(top: 6),
+        child: Text(
+            _setup.fogOfWar
+                ? 'You see rivals only where your units and buildings see. The computer players see you the same way.'
+                : 'Off: you see every rival, and the computer players know where your cities are.',
+            key: const ValueKey('fog-help'),
+            style: const TextStyle(fontSize: 14, color: HudStyle.muted)),
+      ),
       const SizedBox(height: 14),
       Center(child: _Ring(rivals: n)),
     ]));
@@ -223,7 +240,14 @@ class _NewGameScreenState extends State<NewGameScreen> {
           ]),
         ),
       if (_setup.opponents > 1) const SizedBox(height: 4),
-      Text('${_setup.distance.label} distance · ${const {MapSize.small: 'Close', MapSize.medium: 'Medium', MapSize.large: 'Wide'}[_setup.mapSize]} zoom · random world',
+      Text.rich(
+          TextSpan(children: [
+            TextSpan(
+                text:
+                    '${_setup.distance.label} distance · ${const {MapSize.small: 'Close', MapSize.medium: 'Medium', MapSize.large: 'Wide'}[_setup.mapSize]} zoom · random world'),
+            if (_setup.fogOfWar) const TextSpan(text: ' · fog of war', style: TextStyle(color: HudStyle.gold)),
+          ]),
+          key: const ValueKey('world-summary'),
           style: const TextStyle(fontSize: 14, color: HudStyle.muted)),
       if (_tough)
         Container(
