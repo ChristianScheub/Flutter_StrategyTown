@@ -351,7 +351,71 @@ class ScenePainter extends CustomPainter {
         if (selected) _ring(canvas, o.ground, u.isNaval ? 15 : 10, t);
         models.unit(canvas, u, o.ground, o.lift, colors.of(u.ownerID, own: o.own), t);
         if (selected) _arrow(canvas, o.anchor.translate(0, -SceneLayout.unitHeight - 6), t);
+        if (o.stackCount > 1) _troopBadge(canvas, o, colors.of(u.ownerID, own: o.own));
     }
+  }
+
+  /// The count above the front figure of a tile's troops: a small figure and
+  /// the number on the owner's colour (a building's badge has no figure), and
+  /// for my own troops, in gold, how many of them can still act this turn.
+  void _troopBadge(Canvas canvas, SceneObject o, Color owner) {
+    final c = o.anchor.translate(0, -SceneLayout.unitHeight - 9);
+    // Keeps about its size on the screen when zoomed in.
+    final zoom = camera.zoom <= 0 ? 1.0 : camera.zoom;
+    final k = math.min(1.0, 1.25 / zoom);
+    canvas.save();
+    canvas.translate(c.dx, c.dy);
+    canvas.scale(k);
+    final count = _troopLabel('${o.stackCount}', const Color(0xFFFFFFFF), 10.5);
+    final ready = o.own
+        ? _troopLabel('${o.stackReady}', o.stackReady == 0 ? const Color(0xFF9AA3B2) : _readyGold, 8.5)
+        : null;
+    const figure = 6.0, pad = 4.0, gap = 2.5;
+    final readyWidth = ready == null ? 0.0 : ready.width + 4;
+    final w = pad + figure + gap + count.width + (ready == null ? 0 : gap + readyWidth) + pad;
+    final r = RRect.fromRectAndRadius(Rect.fromCenter(center: Offset.zero, width: w, height: 15), const Radius.circular(4));
+    canvas.drawRRect(r.shift(const Offset(0, 1.2)), Paint()..color = const Color(0x77000000));
+    canvas.drawRRect(r, Paint()..color = owner);
+    canvas.drawRRect(
+        r,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.2
+          ..color = const Color(0xE6FFFFFF));
+    var x = r.left + pad;
+    // A little standing figure: head and shoulders.
+    final white = Paint()..color = const Color(0xFFFFFFFF);
+    canvas.drawCircle(Offset(x + figure / 2, -2.6), 1.9, white);
+    canvas.drawPath(
+        Path()
+          ..moveTo(x, 4.6)
+          ..quadraticBezierTo(x, -0.6, x + figure / 2, -0.6)
+          ..quadraticBezierTo(x + figure, -0.6, x + figure, 4.6)
+          ..close(),
+        white);
+    x += figure + gap;
+    count.paint(canvas, Offset(x, -count.height / 2));
+    x += count.width + gap;
+    if (ready != null) {
+      canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(x, -5.5, readyWidth, 11), const Radius.circular(3)),
+          Paint()..color = const Color(0xB3000000));
+      ready.paint(canvas, Offset(x + 2, -ready.height / 2));
+    }
+    canvas.restore();
+  }
+
+  static const Color _readyGold = Color(0xFFFFD54F);
+  static final Map<String, TextPainter> _troopText = {};
+
+  TextPainter _troopLabel(String text, Color color, double size) {
+    if (_troopText.length > 300) _troopText.clear();
+    return _troopText.putIfAbsent(
+        '$text|${color.toARGB32()}|$size',
+        () => TextPainter(
+              text: TextSpan(
+                  text: text, style: TextStyle(color: color, fontSize: size, fontWeight: FontWeight.w800, height: 1)),
+              textDirection: TextDirection.ltr,
+            )..layout());
   }
 
   void _ghost(Canvas canvas, double t) {

@@ -63,6 +63,10 @@ class GameHud3D extends StatefulWidget {
   /// Opens diplomacy. Without it the top bar shows no diplomacy button.
   final VoidCallback? onDiplomacy;
 
+  /// Shows what the selected unit could attack, above the actions (off while
+  /// a troop is selected: its panel says what the whole troop would do).
+  final bool showCombatOdds;
+
   const GameHud3D({
     super.key,
     required this.gameState,
@@ -80,6 +84,7 @@ class GameHud3D extends StatefulWidget {
     this.onFocusUnit,
     this.onLookAt,
     this.onDiplomacy,
+    this.showCombatOdds = true,
   });
 
   /// How far the map keeps its own controls (mini map, zoom) away from the
@@ -121,7 +126,11 @@ class _GameHud3DState extends State<GameHud3D> {
         _bannerKey = '${_state.turn}/${_state.currentPlayerId}';
       }
     }
-    if (!identical(before, _state) || old.selection.selectedUnitId != _sel.selectedUnitId) _odds = null;
+    if (!identical(before, _state) ||
+        old.selection.selectedUnitId != _sel.selectedUnitId ||
+        old.showCombatOdds != widget.showCombatOdds) {
+      _odds = null;
+    }
     final clash = Clash.between(before, _state, old.selection.selectedUnitId);
     if (clash != null) {
       _clash = clash;
@@ -135,7 +144,7 @@ class _GameHud3DState extends State<GameHud3D> {
 
   List<CombatOdds> get _combatOdds {
     final unit = _sel.selectedUnit;
-    return _odds ??= unit == null ? const [] : CombatPreview.of(_state, unit);
+    return _odds ??= unit == null || !widget.showCombatOdds ? const [] : CombatPreview.of(_state, unit);
   }
 
   /// Own units that have not done anything yet this round, in a stable

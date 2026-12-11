@@ -17,6 +17,9 @@ import '../ui3d/hud/game_over_3d.dart';
 import '../ui3d/hud/hud_style.dart';
 import '../ui3d/hud/save_load_3d.dart';
 import '../ui3d/hud/tech_tree_3d.dart';
+import '../ui3d/hud/troop_panel_3d.dart';
+import '../ui3d/render/scene_painter.dart' show OwnerColors;
+import '../ui3d/troops/troop.dart';
 import '../ui3d/render/scene_painter.dart' show PlacementGhost;
 import '../ui3d/widgets/flat_map_view.dart';
 import '../ui3d/widgets/game_map_3d.dart';
@@ -59,6 +62,14 @@ class _GameScreenState extends ConsumerState<GameScreen> {
   /// The recording of the game being played (new and loaded games start one).
   GameRecorder? _recorder;
 
+  /// 3D: the selected troop, as long as its leading unit stays selected.
+  _TroopFocus? _troop;
+
+  /// 3D: the troop attack being looked at before it is given, and the state
+  /// it was worked out on.
+  TroopAttack? _troopAttack;
+  GameState? _troopAttackOn;
+
   /// The map is drawn in 3D (options menu, remembered; off by default).
   bool _map3d = false;
 
@@ -86,6 +97,7 @@ class _GameScreenState extends ConsumerState<GameScreen> {
           attackTargets: selection.selectedUnit == null
               ? const {}
               : CombatPreview.targets(gameState, selection.selectedUnit!),
+          onTroopTap: _selectTroop,
           start: _map3dStart,
           controlsInsets: GameHud3D.mapInsets,
           showPosition: false,
@@ -444,6 +456,7 @@ class _GameScreenState extends ConsumerState<GameScreen> {
         onMessage: (text) => showWallPlanNotices(_dialogContext, [PlanNotice('', text)]));
     final enemyCity = gameState.buildings
         .any((b) => b.type == BuildingType.cityCenter && b.ownerID != gameState.currentPlayerId);
+    final troop = _activeTroop(gameState, selection);
     return Theme(
       data: HudStyle.theme(Theme.of(context)),
       child: Scaffold(
@@ -455,7 +468,8 @@ class _GameScreenState extends ConsumerState<GameScreen> {
             selection: selection,
             map: _withMapMode(_gameMap(gameState, selection), gameState, selection),
             menu: _gameMenu(),
-            actions: planSheet ?? ActionPanel3D(
+            showCombatOdds: troop == null,
+            actions: planSheet ?? _troopPanel(gameState, troop) ?? ActionPanel3D(
               gameState: gameState,
               selection: selection,
               details: _actionPanel(gameState, selection),
@@ -754,6 +768,7 @@ class _GameScreenState extends ConsumerState<GameScreen> {
           .toList(),
       onTileTap: (position) {
         if (_sendPickedUnitTo(position)) return;
+        if (_orderTroop(position)) return;
         ref.read(gameControllerProvider).selectTile(position);
       },
       onUnitTap: (unitId) {
@@ -769,6 +784,139 @@ class _GameScreenState extends ConsumerState<GameScreen> {
       // Everything that belongs to another player is drawn as an opponent
       enemyUnits: gameState.units.where((u) => u.ownerID != gameState.currentPlayerId).toList(),
       enemyBuildings: gameState.buildings.where((b) => b.ownerID != gameState.currentPlayerId).toList(),
+    );
+  }
+
+  // Troops (3D) ---------------------------------------------------------------
+
+  /// The selected troop, if its leading unit is still the selected one (any
+  /// other selection ends the troop).
+  Troop? _activeTroop(GameState state, ResolvedSelection selection) {
+    final focus = _troop;
+    if (focus == null || !_map3d || selection.selectedUnitId != focus.leadId) return null;
+    final troop = Troop.of(state, focus.at, focus.type, state.currentPlayerId);
+    return troop.size > 1 && troop.units.any((u) => u.id == focus.leadId) ? troop : null;
+  }
+
+  /// Selects all my units of [type] on [at] (the map asks for it).
+  void _selectTroop(Position at, UnitType type) {
+    final state = ref.read(gameStateProvider);
+    final troop = Troop.of(state, at, type, state.currentPlayerId);
+    final lead = troop.lead;
+    if (lead == null) return;
+    setState(() {
+      _troop = _TroopFocus(at, type, lead.id, null);
+      _troopAttack = null;
+    });
+    ref.read(gameControllerProvider).selectUnit(lead.id);
+  }
+
+  /// Keeps the troop on [at] selected after an order (its lead may have
+  /// changed), or ends it when nothing of it is left there.
+  void _refocusTroop(Position at, UnitType type, int? count) {
+    final state = ref.read(gameStateProvider);
+    final troop = Troop.of(state, at, type, state.currentPlayerId);
+    final lead = troop.lead;
+    final controller = ref.read(gameControllerProvider);
+    setState(() {
+      _troopAttack = null;
+      _troop = lead == null ? null : _TroopFocus(at, type, lead.id, count);
+    });
+    if (lead == null) {
+      controller.clearSelection();
+    } else {
+      controller.selectUnit(lead.id);
+    }
+  }
+
+  /// A tap on the map while a troop is selected: a target the troop can
+  /// attack shows what the attack would do; a tile it can go to moves it
+  /// there. False when the tap is not an order for the troop.
+  bool _orderTroop(Position position) {
+    final state = ref.read(gameStateProvider);
+    final troop = _activeTroop(state, ref.read(resolvedSelectionProvider));
+    final focus = _troop;
+    if (troop == null || focus == null) return false;
+    final chosen = troop.chosen(focus.count);
+    if (chosen.isEmpty) return false;
+    if (chosen.any((u) => CombatRules.canAttack(state, u, position))) {
+      setState(() {
+        _troopAttack = TroopAttack.plan(state, chosen, position);
+        _troopAttackOn = state;
+      });
+      return true;
+    }
+    final movers = TroopMove.movers(state, chosen, position);
+    if (movers.isEmpty) return false;
+    final controller = ref.read(gameControllerProvider);
+    final moved = TroopMove.execute(state, movers, position, controller.dispatch);
+    _refocusTroop(position, focus.type, null);
+    final behind = chosen.length - moved;
+    if (behind > 0) {
+      _troopNotice('$moved moved, $behind could not get that far this turn.');
+    }
+    return true;
+  }
+
+  /// Gives the attack that is shown, if the game is still where it was when
+  /// it was worked out (else works it out again and shows that).
+  void _confirmTroopAttack() {
+    final plan = _troopAttack;
+    final focus = _troop;
+    if (plan == null || focus == null) return;
+    final state = ref.read(gameStateProvider);
+    if (!identical(state, _troopAttackOn)) {
+      final troop = Troop.of(state, focus.at, focus.type, state.currentPlayerId);
+      setState(() {
+        _troopAttack = TroopAttack.plan(state, troop.chosen(focus.count), plan.target);
+        _troopAttackOn = state;
+      });
+      return;
+    }
+    final done = plan.execute(ref.read(gameControllerProvider).dispatch);
+    _refocusTroop(focus.at, focus.type, focus.count);
+    if (done < plan.attackers.length) {
+      _troopNotice('The attack stopped after $done of ${plan.attackers.length}: the game refused the next one.');
+    }
+  }
+
+  void _troopNotice(String text) => ScaffoldMessenger.maybeOf(context)
+    ?..hideCurrentSnackBar()
+    ..showSnackBar(SnackBar(duration: const Duration(seconds: 3), content: Text(text)));
+
+  /// The troop's panel, or what its attack would do while one is looked at.
+  Widget? _troopPanel(GameState state, Troop? troop) {
+    final focus = _troop;
+    if (troop == null || focus == null) return null;
+    final plan = _troopAttack;
+    if (plan != null) {
+      final defender = plan.defender;
+      final colors = OwnerColors.of({
+        for (final u in state.units)
+          if (u.ownerID != state.currentPlayerId) u.ownerID,
+        for (final b in state.buildings)
+          if (b.ownerID != state.currentPlayerId) b.ownerID,
+      });
+      return TroopAttackCard(
+        key: ValueKey('troop-attack-${plan.target}'),
+        attack: plan,
+        type: troop.type,
+        defenderName: defender == null ? 'Target' : state.playerManager.getPlayer(defender)?.name ?? defender,
+        defenderColor: defender == null ? HudStyle.bad : colors.of(defender, own: false),
+        onConfirm: _confirmTroopAttack,
+        onCancel: () => setState(() => _troopAttack = null),
+      );
+    }
+    return TroopPanel3D(
+      key: ValueKey('troop-${focus.at}-${focus.type}'),
+      troop: troop,
+      count: focus.count,
+      onCount: (count) => setState(() => _troop = _TroopFocus(focus.at, focus.type, focus.leadId, count)),
+      onSingle: () => setState(() => _troop = null),
+      onClose: () {
+        setState(() => _troop = null);
+        ref.read(gameControllerProvider).clearSelection();
+      },
     );
   }
 
@@ -1249,4 +1397,16 @@ class _PlayerManagementDialog extends ConsumerWidget {
       ],
     );
   }
+}
+
+/// The troop selected on the 3D map: where it stands, its kind, the unit
+/// selected for it (the selection the rest of the screen sees) and how many
+/// units the next order goes to (null: all that are ready).
+class _TroopFocus {
+  final Position at;
+  final UnitType type;
+  final String leadId;
+  final int? count;
+
+  const _TroopFocus(this.at, this.type, this.leadId, this.count);
 }

@@ -159,6 +159,45 @@ void main() {
     expect(buildings, isEmpty);
   });
 
+  testWidgets('a tap on a troop selects all of it; a mixed tile lists troops, not units', (tester) async {
+    final troops = <(Position, UnitType)>[];
+    final units = <String>[];
+    const here = Position(x: 2, y: 2), mixed = Position(x: 5, y: 2);
+    await tester.pumpWidget(host(GameMap3D(
+      map: map,
+      units: [
+        for (var i = 0; i < 20; i++) TestUnit(id: 'k$i', position: here, ownerID: 'me', type: UnitType.knight),
+        for (var i = 0; i < 12; i++) TestUnit(id: 'a$i', position: mixed, ownerID: 'me', type: UnitType.archer),
+        const TestUnit(id: 'scout', position: mixed, ownerID: 'me'),
+      ],
+      buildings: const [],
+      cameraPosition: const Position(x: 3, y: 2),
+      onTileTap: (_) {},
+      onUnitTap: units.add,
+      onBuildingTap: (_) {},
+      onTroopTap: (at, type) => troops.add((at, type)),
+    )));
+    await tester.pump();
+    final state = tester.state<GameMap3DState>(find.byType(GameMap3D));
+    final origin = tester.getTopLeft(find.byType(GameMap3D));
+    Offset ground(Position p) =>
+        origin + state.camera.worldToScreen(p.x + 0.5, p.y + 0.5, TerrainField(map.getTileAt).standHeight(p.x, p.y));
+    await tester.tapAt(ground(here) + const Offset(0, -10));
+    await settle(tester);
+    expect(find.text('What do you want to select?'), findsNothing);
+    expect(troops, [(here, UnitType.knight)]);
+
+    await tester.tapAt(ground(mixed) + const Offset(0, -10));
+    await settle(tester);
+    expect(find.text('What do you want to select?'), findsOneWidget);
+    expect(find.text('12 Archers'), findsOneWidget);
+    expect(find.text('Archer'), findsNothing, reason: 'no row for each archer');
+    await tester.tap(find.text('12 Archers'));
+    await settle(tester);
+    expect(troops.last, (mixed, UnitType.archer));
+    expect(units, isEmpty);
+  });
+
   testWidgets('if the 3D map fails it shows the 2D map it was made from', (tester) async {
     final errors = <Object>[];
     final flat = GameMap(

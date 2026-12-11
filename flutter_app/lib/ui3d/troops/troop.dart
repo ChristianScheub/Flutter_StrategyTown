@@ -1,0 +1,216 @@
+import 'package:game_core/game_core.dart';
+
+/// A troop: the units of one player and one kind standing on one tile.
+///
+/// Troops exist only in the interface. The game knows single units, and a
+/// troop's orders are given as the game's own single-unit commands, one per
+/// unit, in a fixed order. So the rules, the recorded game and the computer
+/// players are the same as before.
+class Troop {
+  final Position at;
+  final UnitType type;
+  final String owner;
+
+  /// The units, the one that leads first: those that can still act, those
+  /// with the most actions left and the most health before the others.
+  final List<Unit> units;
+
+  const Troop._(this.at, this.type, this.owner, this.units);
+
+  /// The troop of [owner]'s [type] units on [at] (empty when there are none).
+  factory Troop.of(GameState state, Position at, UnitType type, String owner) {
+    final units = [
+      for (final i in CombatRules.unitPlacesAt(state.units, at.x, at.y) ?? const <int>[])
+        if (state.units[i] case final u when u.ownerID == owner && u.type == type && !state.isEmbarked(u.id)) u,
+    ];
+    units.sort(_leadFirst);
+    return Troop._(at, type, owner, List.unmodifiable(units));
+  }
+
+  /// The troops of [owner] on [at]: one for each kind of unit, the largest
+  /// first.
+  static List<Troop> allAt(GameState state, Position at, String owner) {
+    final types = <UnitType>{
+      for (final i in CombatRules.unitPlacesAt(state.units, at.x, at.y) ?? const <int>[])
+        if (state.units[i] case final u when u.ownerID == owner && !state.isEmbarked(u.id)) u.type,
+    };
+    final troops = [for (final t in types) Troop.of(state, at, t, owner)];
+    troops.sort((a, b) => b.size.compareTo(a.size));
+    return troops;
+  }
+
+  static int _leadFirst(Unit a, Unit b) {
+    final act = (b.canAct ? 1 : 0).compareTo(a.canAct ? 1 : 0);
+    if (act != 0) return act;
+    final actions = b.actionsLeft.compareTo(a.actionsLeft);
+    if (actions != 0) return actions;
+    final health = b.currentHealth.compareTo(a.currentHealth);
+    if (health != 0) return health;
+    return a.id.compareTo(b.id);
+  }
+
+  int get size => units.length;
+  bool get isEmpty => units.isEmpty;
+  Unit? get lead => units.firstOrNull;
+
+  /// The units that can still do something this turn.
+  List<Unit> get ready => [for (final u in units) if (u.canAct) u];
+
+  int get health => units.fold(0, (sum, u) => sum + u.currentHealth);
+  int get maxHealth => units.fold(0, (sum, u) => sum + u.maxHealth);
+
+  /// The first [count] ready units (all of them when [count] is null): the
+  /// ones an order is given to.
+  List<Unit> chosen(int? count) {
+    final r = ready;
+    return count == null || count >= r.length ? r : r.sublist(0, count.clamp(0, r.length));
+  }
+}
+
+/// What a troop's attack on one tile does, worked out by running the game's
+/// own attack rule unit after unit on a copy of the state (the rules return
+/// a new state and change nothing). Combat has no luck in it, so [execute]
+/// does exactly this.
+class TroopAttack {
+  final Position target;
+  final String player;
+
+  /// The units that attack, in the order they attack. Units left over once
+  /// nothing is left to hit, or that cannot reach, are not in it.
+  final List<String> attackers;
+
+  /// How many units of the troop were asked to attack.
+  final int asked;
+
+  /// The opponent's units on the tile, by kind: before and after.
+  final Map<UnitType, int> before;
+  final Map<UnitType, int> after;
+
+  /// The total health of those units: before and after.
+  final int healthBefore;
+  final int healthAfter;
+
+  /// The building on the tile (if any) and what becomes of it.
+  final Building? building;
+  final int buildingHealthAfter;
+  final bool buildingDestroyed;
+  final bool buildingCaptured;
+
+  /// The owner of what stands on the tile.
+  final String? defender;
+
+  final GameState result;
+
+  const TroopAttack._({
+    required this.target,
+    required this.player,
+    required this.attackers,
+    required this.asked,
+    required this.before,
+    required this.after,
+    required this.healthBefore,
+    required this.healthAfter,
+    required this.building,
+    required this.buildingHealthAfter,
+    required this.buildingDestroyed,
+    required this.buildingCaptured,
+    required this.defender,
+    required this.result,
+  });
+
+  /// [units] attack [target] one after the other, as far as the rule lets
+  /// them.
+  static TroopAttack plan(GameState state, List<Unit> units, Position target) {
+    final player = state.currentPlayerId;
+    final building = CombatRules.hostileBuildingAt(state, player, target);
+    final hostile = [
+      for (final u in state.units)
+        if (u.position == target && DiplomacyRules.atWar(state, player, u.ownerID) && !state.isEmbarked(u.id)) u,
+    ];
+    var s = state;
+    final used = <String>[];
+    for (final unit in units) {
+      final now = GameState.unitById(s.units, unit.id);
+      if (now == null || !CombatRules.canAttack(s, now, target)) continue;
+      final r = CombatRules.attack(s, player, now.id, target);
+      if (!r.ok) continue;
+      s = r.state;
+      used.add(now.id);
+    }
+    final ids = {for (final u in hostile) u.id};
+    final left = [for (final u in s.units) if (ids.contains(u.id)) u];
+    final afterBuilding = building == null ? null : s.buildings.where((b) => b.id == building.id).firstOrNull;
+    return TroopAttack._(
+      target: target,
+      player: player,
+      attackers: used,
+      asked: units.length,
+      before: _byType(hostile),
+      after: _byType(left),
+      healthBefore: hostile.fold(0, (sum, u) => sum + u.currentHealth),
+      healthAfter: left.fold(0, (sum, u) => sum + u.currentHealth),
+      building: building,
+      buildingHealthAfter: afterBuilding?.currentHealth ?? 0,
+      buildingDestroyed: building != null && afterBuilding == null,
+      buildingCaptured: building != null && afterBuilding != null && afterBuilding.ownerID == player,
+      defender: hostile.firstOrNull?.ownerID ?? building?.ownerID,
+      result: s,
+    );
+  }
+
+  static Map<UnitType, int> _byType(List<Unit> units) {
+    final out = <UnitType, int>{};
+    for (final u in units) {
+      out[u.type] = (out[u.type] ?? 0) + 1;
+    }
+    return out;
+  }
+
+  int get unitsBefore => before.values.fold(0, (a, b) => a + b);
+  int get unitsAfter => after.values.fold(0, (a, b) => a + b);
+  int get killed => unitsBefore - unitsAfter;
+
+  /// Units lost, by kind.
+  Map<UnitType, int> get losses => {
+        for (final e in before.entries)
+          if (e.value - (after[e.key] ?? 0) > 0) e.key: e.value - (after[e.key] ?? 0),
+      };
+
+  bool get possible => attackers.isNotEmpty;
+
+  /// Gives the orders through [dispatch], one attack per unit, in the planned
+  /// order. Stops at the first one the game refuses (then the state is no
+  /// longer the one planned for). Returns how many were carried out.
+  int execute(ActionResult Function(GameCommand command) dispatch) {
+    var done = 0;
+    for (final id in attackers) {
+      if (!dispatch(Attack(player, id, target)).ok) break;
+      done++;
+    }
+    return done;
+  }
+}
+
+/// A troop's move: every chosen unit that can reach [to] goes there, through
+/// the game's own move command, one after the other.
+abstract final class TroopMove {
+  /// Which of [units] can go to [to] now.
+  static List<Unit> movers(GameState state, List<Unit> units, Position to) =>
+      [for (final u in units) if (u.position != to && MovementRules.isValidMove(state, u, to)) u];
+
+  /// Moves [units] to [to]; returns how many arrived.
+  static int execute(GameState state, List<Unit> units, Position to,
+      ActionResult Function(GameCommand command) dispatch) {
+    var s = state;
+    var moved = 0;
+    for (final unit in units) {
+      final now = GameState.unitById(s.units, unit.id);
+      if (now == null || now.position == to || !MovementRules.isValidMove(s, now, to)) continue;
+      final r = dispatch(MoveUnit(s.currentPlayerId, now.id, to));
+      if (!r.ok) continue;
+      s = r.state;
+      moved++;
+    }
+    return moved;
+  }
+}
