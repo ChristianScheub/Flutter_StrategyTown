@@ -39,8 +39,14 @@ class PanelAction {
   /// The building it puts on the unit's tile (shown on the map before).
   final BuildingType? builds;
 
+  /// What a tap does while it is [blocked] for a reason the player can solve
+  /// at once (a city building away from a city: pick a city tile for it);
+  /// null: a blocked action cannot be tapped.
+  final VoidCallback? fix;
+
   const PanelAction({
     this.builds,
+    this.fix,
     required this.id,
     required this.emoji,
     required this.label,
@@ -80,6 +86,10 @@ class ActionPanel3D extends StatefulWidget {
   final VoidCallback onLayMine;
   final VoidCallback onClose;
 
+  /// A city building cannot stand where the selected unit is: the player
+  /// picks one of the free city tiles for it (null: not offered).
+  final void Function(BuildingType type)? onPickSpot;
+
   /// An architect tears down the own building it stands on (the screen asks
   /// first); null: no such button.
   final VoidCallback? onDemolish;
@@ -109,6 +119,7 @@ class ActionPanel3D extends StatefulWidget {
     required this.onRepairWall,
     required this.onLayMine,
     required this.onClose,
+    this.onPickSpot,
     this.onDemolish,
     this.aiLevelOf,
     this.preview,
@@ -199,6 +210,25 @@ class ActionPanel3D extends StatefulWidget {
     return after == null ? 1 : unit.maxActions - after.actionsLeft;
   }
 
+  /// To which city tile [p] belongs, or whose countryside it is (null:
+  /// free land).
+  static String? zoneLine(GameState state, Position p) {
+    final me = state.currentPlayerId;
+    final area = CityArea.of(state);
+    final city = area.cityAt(p);
+    if (city != null) {
+      return city.ownerID == me
+          ? 'City tile of ${area.nameOf(city.id)}: for city buildings'
+          : "City tile of ${area.nameOf(city.id)}, another player's city: nobody else builds here";
+    }
+    final home = area.countrysideCityOf(me, p);
+    if (home == null) return null;
+    final bonus = (CityArea.countrysideBonusFor(home.level) * 100).round();
+    return bonus > 0
+        ? 'Countryside of ${area.nameOf(home.id)}: farms, camps and mines +$bonus %'
+        : 'Countryside of ${area.nameOf(home.id)}: farms, camps and mines get a bonus as it grows';
+  }
+
   /// "Barracks need", "Defensive Towers need": the building in the plural.
   static String _theyNeed(BuildingType type) {
     final name = BuildingSpecs.of(type).name;
@@ -231,8 +261,25 @@ class ActionPanel3D extends StatefulWidget {
         ActionError.embarked => 'On board',
         ActionError.maxLevel => 'Highest level',
         ActionError.cannotDemolish => 'The city centre stays',
+        ActionError.notInCityArea => 'Only in a city',
+        ActionError.reservedForCity => 'Not on city tiles',
+        ActionError.foreignCityArea => "Another player's city",
+        ActionError.tooCloseToCity => "On a city's tiles",
+        ActionError.cityLimit => 'City is full: upgrade it',
+        ActionError.needsPeople => 'Needs more people',
+        ActionError.cityTooSmall => 'Needs a City (level 5)',
+        ActionError.capitalTaken => 'You have a capital',
         _ => 'Not possible',
       };
+
+  /// Why [city] cannot grow, in words with the numbers ("Needs 10 people
+  /// (4): build housing").
+  static String cityUpgradeText(GameState state, Building city, ActionError error) {
+    if (error != ActionError.needsPeople) return _why(error)!;
+    final need = CityArea.peopleNeededFor(city.level + 1);
+    final have = CityArea.of(state).peopleOf(state, city.id);
+    return 'Needs $need people ($have)';
+  }
 
   static List<PanelAction> _unitActions(GameState real, Unit unit, ActionPanel3D cb) {
     final me = real.currentPlayerId;
@@ -277,11 +324,18 @@ class ActionPanel3D extends StatefulWidget {
         ));
       }
     }
+    // Landmarks only once a city is big enough for one.
+    final bigCity = real.buildings.any((b) => b is CityCenter && b.ownerID == me && CityArea.landmarkSlotsFor(b.level) > 0);
+    final pick = cb.onPickSpot;
     for (final type in BuildRules.unitBuildableTypes) {
       final r = BuildRules.buildWithUnit(state, me, unit.id, type);
       if (r.error == ActionError.wrongUnitType || r.error == ActionError.alreadyBuilt) continue;
       if (r.error == ActionError.notResearched) continue;
+      if (landmarkTypes.contains(type) && !bigCity) continue;
       final spec = BuildingSpecs.of(type);
+      // A city building away from the city tiles: a tap picks a city tile
+      // for it (Send to… there and build).
+      final away = r.error == ActionError.notInCityArea && pick != null;
       // The rule tells too few actions as "cannot build here": asked again
       // with the unit rested, the real reason is the actions it lacks.
       var blocked = why(r.error);
@@ -297,7 +351,8 @@ class ActionPanel3D extends StatefulWidget {
         label: spec.name,
         cost: ResearchRules.buildCost(state, me, type),
         paid: true,
-        blocked: blocked,
+        blocked: away ? 'Only in a city · pick a spot' : blocked,
+        fix: away ? () => pick(type) : null,
         onPressed: () => cb.onBuild(type),
       ));
     }
@@ -361,7 +416,10 @@ class ActionPanel3D extends StatefulWidget {
         onPressed: cb.onUpgrade,
       ));
     }
-    if (up.ok || up.error == ActionError.notEnoughResources) {
+    if (up.ok ||
+        up.error == ActionError.notEnoughResources ||
+        up.error == ActionError.needsPeople ||
+        up.error == ActionError.capitalTaken) {
       final effect = BuildingLevelText.next(b);
       out.add(PanelAction(
         id: 'upgrade',
@@ -371,7 +429,9 @@ class ActionPanel3D extends StatefulWidget {
         label: effect == null ? 'Upgrade · Lv ${b.level + 1}' : 'Lv ${b.level + 1}: $effect',
         cost: ResearchRules.upgradeCost(state, me, b),
         paid: true,
-        blocked: _why(up.error),
+        blocked: up.error == null || up.error == ActionError.notEnoughResources
+            ? _why(up.error)
+            : cityUpgradeText(state, b, up.error!),
         onPressed: cb.onUpgrade,
       ));
     }
@@ -619,6 +679,10 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
             ],
             const SizedBox(height: 4),
             Text(hint, style: const TextStyle(color: HudStyle.muted, fontSize: 12.5)),
+            if (ActionPanel3D.zoneLine(widget.gameState, tile.position) case final zone?) ...[
+              const SizedBox(height: 2),
+              Text(zone, key: const ValueKey('zoneLine'), style: const TextStyle(color: HudStyle.gold, fontSize: 12.5)),
+            ],
           ]),
         ),
         IconButton(
@@ -642,7 +706,9 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
   Widget _header(Unit? unit, Building? building, bool big) {
     final mine = (unit?.ownerID ?? building!.ownerID) == widget.gameState.currentPlayerId;
     final emoji = unit?.emoji ?? building!.emoji;
-    final name = unit?.spec.name ?? building!.displayName;
+    // A city goes by its name.
+    final name = unit?.spec.name ??
+        (building is CityCenter ? CityArea.of(widget.gameState).nameOf(building.id) : building!.displayName);
     final hp = unit?.currentHealth ?? building!.currentHealth;
     final maxHp = unit?.maxHealth ?? building!.maxHealth;
     final ring = mine ? HudStyle.own : HudStyle.bad;
@@ -847,10 +913,10 @@ class _ActionTileState extends State<_ActionTile> {
         message: tip,
         // Gives a little under the finger.
         child: AnimatedScale(
-          scale: _down && a.enabled ? 0.95 : 1,
+          scale: _down && (a.enabled || a.fix != null) ? 0.95 : 1,
           duration: const Duration(milliseconds: 90),
           child: Opacity(
-            opacity: a.enabled ? 1 : 0.5,
+            opacity: a.enabled ? 1 : (a.fix != null ? 0.85 : 0.5),
             child: Material(
               color: Colors.transparent,
               child: InkWell(
@@ -863,7 +929,7 @@ class _ActionTileState extends State<_ActionTile> {
                         if (big) HapticFeedback.lightImpact();
                         a.onPressed();
                       }
-                    : null,
+                    : a.fix,
                 borderRadius: BorderRadius.circular(12),
                 child: Ink(
                   width: width,
@@ -897,7 +963,9 @@ class _ActionTileState extends State<_ActionTile> {
                         FittedBox(
                           fit: BoxFit.scaleDown,
                           child: Text(a.blocked!,
-                              maxLines: 1, softWrap: false, style: const TextStyle(color: HudStyle.bad, fontSize: 10)),
+                              maxLines: 1,
+                              softWrap: false,
+                              style: TextStyle(color: a.fix != null ? HudStyle.gold : HudStyle.bad, fontSize: 10)),
                         )
                       else if (a.paid)
                         _Cost(cost: a.cost, short: a.blocked != null)

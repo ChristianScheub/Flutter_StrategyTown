@@ -16,6 +16,12 @@ final autoHarvestProvider = ChangeNotifierProvider<AutoHarvestRunner>((ref) => A
 /// pressed): the next tap on the map is its destination. Null: none.
 final travelPickProvider = StateProvider<String?>((ref) => null);
 
+/// While "Send to…" waits for the destination of a builder: the city
+/// building it is to put up there (the unit's id and the building), so the
+/// map shows the free city tiles for it and the sheet has it chosen. Null:
+/// none.
+final buildSitePickProvider = StateProvider<(String, BuildingType)?>((ref) => null);
+
 /// A builder unit's destination was tapped: the player chooses what it
 /// builds there before it is sent. Null: none.
 final sendBuildDraftProvider = StateProvider<SendBuildDraft?>((ref) => null);

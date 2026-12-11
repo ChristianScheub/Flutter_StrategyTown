@@ -33,12 +33,60 @@ class BuildingInfo extends StatelessWidget {
         BuildingType.sawmill => 'Raises the wood your lumber camps bring',
         BuildingType.mill => 'Raises the food your farms bring',
         BuildingType.masonsLodge => 'Raises the stone and iron your mines bring',
+        BuildingType.housing => 'Homes: 3 people per level, 1 more next to other housing',
+        BuildingType.greatLibrary => 'Landmark: every research takes a round less',
+        BuildingType.arena => 'Landmark: units trained in this city get 10 % more health',
+        BuildingType.granary => 'Landmark: your units eat 10 % less',
+        BuildingType.lighthouse => 'Landmark: boats cost 20 % less',
       };
+
+  /// What makes [b] better or different where it stands: its neighbours,
+  /// and whether it is a legacy building (null: nothing to say).
+  static String? placeNote(GameState state, Building b) {
+    final me = b.ownerID;
+    final area = CityArea.of(state);
+    if (area.isLegacy(b)) {
+      return CityArea.cityOnly.contains(b.type)
+          ? 'Legacy: off the city tiles. It keeps working, but is not built like this again.'
+          : 'Legacy: on city tiles. It keeps working, but is not built like this again.';
+    }
+    switch (b.type) {
+      case BuildingType.university:
+        return ResearchRules.universityNeighbourhood(state, me, b)
+            ? 'Library and housing next to it: research a round faster'
+            : 'Next to a library and housing it researches a round faster';
+      case BuildingType.market:
+        final n = TradeRules.neighboursOf(state, me, b);
+        return n > 0
+            ? '+$n for every 10 bought (housing or harbour next to it)'
+            : 'Housing or a harbour next to it: +1 for every 10 bought each';
+      case BuildingType.mill:
+      case BuildingType.sawmill:
+      case BuildingType.masonsLodge:
+        return ResearchRules.workshopAtEdge(state, b)
+            ? 'At the edge of the city, near its source: +5 %'
+            : 'At the city edge with its source 2 tiles away: +5 %';
+      case BuildingType.barracks:
+        return CityArea.hasNeighbour(state, me, b.position, BuildingType.housing)
+            ? 'Housing next to it: training 10 % cheaper'
+            : null;
+      case BuildingType.farm:
+      case BuildingType.lumberCamp:
+      case BuildingType.mine:
+        final c = area.countrysideCityOf(me, b.position);
+        if (c == null) return 'Outpost: no city near, no bonus';
+        final bonus = (CityArea.countrysideBonusFor(c.level) * 100).round();
+        return bonus > 0 ? 'Countryside of ${area.nameOf(c.id)}: +$bonus %' : 'Countryside of ${area.nameOf(c.id)}';
+      default:
+        return null;
+    }
+  }
 
   /// What [b] brings its owner each round, research and bonus buildings
   /// included (empty for buildings that bring nothing).
   static Map<ResourceType, int> yieldOf(GameState state, Building b) {
-    int times(int v, YieldKind k) => (v * ResearchRules.yieldMultiplier(state, b.ownerID, k)).round();
+    final c = CityArea.of(state).countrysideBonus(b.ownerID, b.position);
+    int times(int v, YieldKind k) => (v * (ResearchRules.yieldMultiplier(state, b.ownerID, k) + c)).round();
     return switch (b) {
       Farm f => {ResourceType.food: times(f.foodPerTurn, YieldKind.food)},
       LumberCamp c => {ResourceType.wood: times(c.woodPerTurn, YieldKind.wood)},
@@ -65,8 +113,22 @@ class BuildingInfo extends StatelessWidget {
         const Icon(Icons.info_outline_rounded, size: 16, color: HudStyle.gold),
         const SizedBox(width: 8),
         Expanded(
-          child: Text(role(building.type),
-              style: const TextStyle(color: HudStyle.muted, fontSize: 12.5, height: 1.3)),
+          child: building is CityCenter
+              ? CityFacts(state: state, city: building as CityCenter)
+              : Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                  Text(role(building.type),
+                      style: const TextStyle(color: HudStyle.muted, fontSize: 12.5, height: 1.3)),
+                  if (placeNote(state, building) case final note?)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 2),
+                      child: Text(note,
+                          key: const ValueKey('placeNote'),
+                          style: TextStyle(
+                              color: CityArea.of(state).isLegacy(building) ? const Color(0xFFE8A54B) : HudStyle.text,
+                              fontSize: 12,
+                              height: 1.3)),
+                    ),
+                ]),
         ),
         for (final e in yields.entries) ...[
           const SizedBox(width: 10),
@@ -88,5 +150,59 @@ class BuildingInfo extends StatelessWidget {
         ],
       ]),
     );
+  }
+}
+
+/// The numbers of a city: its rank and level, its free city tiles, its
+/// people and what the next rank needs, the bonus of its countryside and its
+/// landmark places.
+class CityFacts extends StatelessWidget {
+  final GameState state;
+  final CityCenter city;
+
+  const CityFacts({super.key, required this.state, required this.city});
+
+  /// The facts as short lines (also for tests).
+  static List<String> lines(GameState state, CityCenter city) {
+    final area = CityArea.of(state);
+    final free = area.freeSitesOf(state, city.id).length;
+    final sites = area.sitesOf(city.id);
+    final people = area.peopleOf(state, city.id);
+    final out = <String>[
+      '${CityArea.rankOf(city.level)} · Lv ${city.level}',
+      'City tiles: $free free of $sites',
+    ];
+    // The next rank that needs people.
+    var next = city.level + 1;
+    while (CityArea.peopleNeededFor(next) == CityArea.peopleNeededFor(city.level) && next < CityArea.capitalLevel) {
+      next++;
+    }
+    final need = CityArea.peopleNeededFor(next);
+    out.add(need > people
+        ? 'People $people · ${CityArea.rankOf(next)} needs $need'
+        : 'People $people');
+    final bonus = (CityArea.countrysideBonusFor(city.level) * 100).round();
+    out.add('Countryside +$bonus % (max ${(CityArea.countrysideBonusCap * 100).round()} %)');
+    final slots = CityArea.landmarkSlotsFor(city.level);
+    if (slots > 0) {
+      final have = area.buildingsIn(state, city.id).where((b) => landmarkTypes.contains(b.type)).length;
+      out.add('Landmarks $have of $slots');
+    }
+    return out;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = lines(state, city);
+    return Wrap(spacing: 10, runSpacing: 2, children: [
+      for (var i = 0; i < l.length; i++)
+        Text(l[i],
+            key: ValueKey('cityFact-$i'),
+            style: TextStyle(
+                color: i == 0 ? HudStyle.gold : HudStyle.text,
+                fontSize: 12.5,
+                fontWeight: i == 0 ? FontWeight.w700 : FontWeight.w500,
+                height: 1.35)),
+    ]);
   }
 }

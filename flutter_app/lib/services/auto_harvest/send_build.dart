@@ -137,6 +137,11 @@ class SendBuild {
       ActionError.alreadyBuilt => 'the limit is reached',
       ActionError.notResearched => 'research is needed',
       ActionError.cannotBuildHere => 'not on this kind of tile',
+      ActionError.notInCityArea => 'it only stands on your city tiles',
+      ActionError.reservedForCity => 'city tiles are for city buildings',
+      ActionError.foreignCityArea => "it is another player's city",
+      ActionError.cityLimit => 'the city is full (upgrade it)',
+      ActionError.cityTooSmall => 'it needs a city of level 5',
       _ => 'not possible',
     };
   }
@@ -147,6 +152,11 @@ class SendBuild {
         ActionError.needsCoast => 'Needs the coast',
         ActionError.occupied => 'Tile is taken',
         ActionError.cannotBuildHere => 'Not on this tile',
+        ActionError.notInCityArea => 'Only in a city',
+        ActionError.reservedForCity => 'Not on city tiles',
+        ActionError.foreignCityArea => "Another player's city",
+        ActionError.cityLimit => 'City is full',
+        ActionError.cityTooSmall => 'Needs a City (level 5)',
         _ => 'Not possible',
       };
 

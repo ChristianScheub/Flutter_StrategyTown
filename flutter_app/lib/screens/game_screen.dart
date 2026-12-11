@@ -20,6 +20,7 @@ import '../ui3d/hud/save_load_3d.dart';
 import '../ui3d/hud/stats_3d.dart';
 import '../ui3d/hud/tech_tree_3d.dart';
 import '../ui3d/hud/troop_panel_3d.dart';
+import '../ui3d/render/city_zones.dart';
 import '../ui3d/render/scene_painter.dart' show OwnerColors;
 import '../ui3d/troops/troop.dart';
 import '../ui3d/render/scene_painter.dart' show PlacementGhost;
@@ -199,6 +200,8 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
           planInput: _walls.input,
           frame: _walls.frame,
           covered: _mapCover,
+          cityZones: CityZoneView.of(gameState, gameState.currentPlayerId,
+              unit: selection.selectedUnit, building: selection.selectedBuilding, pickFor: _sitePick(gameState)),
           attackTargets: selection.selectedUnit == null
               ? const {}
               : CombatPreview.targets(gameState, selection.selectedUnit!),
@@ -693,6 +696,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
               onDemolish: () => _demolish(gameState, selection),
               aiLevelOf: (id) => AiLevelLabel.of(ref, gameState, id),
               onClose: controller.clearSelection,
+              onPickSpot: (type) => _pickSpot(selection.selectedUnit, type),
               preview: _ghost,
               extra: unitPanelExtras(
                   _autoHarvestToggle(gameState, selection.selectedUnit),
@@ -1376,6 +1380,24 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     ]);
   }
 
+  /// The city building whose city tile is picked now ("Only in a city ·
+  /// pick a spot"), while "Send to…" waits for that unit's destination.
+  BuildingType? _sitePick(GameState state) {
+    final pick = ref.read(buildSitePickProvider);
+    if (pick == null || ref.read(travelPickProvider) != pick.$1) return null;
+    return pick.$2;
+  }
+
+  /// "Only in a city · pick a spot": "Send to…" for the selected unit, with
+  /// [type] to be built where the player taps (the free city tiles for it
+  /// show on the map).
+  void _pickSpot(Unit? unit, BuildingType type) {
+    if (unit == null) return;
+    ref.read(buildSitePickProvider.notifier).state = (unit.id, type);
+    ref.read(travelPickProvider.notifier).state = unit.id;
+    _say('Tap a city tile with a hammer: the ${SendBuild.nameOf(type)} is built there.');
+  }
+
   /// While "Send to…" waits for a destination: sends the unit to [position]
   /// and says how long it takes (or why not). A unit that can build is not
   /// sent yet: the player first chooses what it builds there. While that is
@@ -1396,11 +1418,13 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
         // A wrong first tap keeps waiting for the destination.
         return true;
       }
+      final siteFor = _sitePick(state);
+      ref.read(buildSitePickProvider.notifier).state = null;
       pickCtl.state = null;
       final options = SendBuild.options(state, unit, position);
-      // The building chosen before (or of the trip being changed) stays
-      // chosen where it can be built.
-      final before = draft != null ? draft.build : ref.read(autoHarvestProvider).orderOf(unit.id)?.build;
+      // The building chosen before (or of the trip being changed, or the one
+      // a city tile was picked for) stays chosen where it can be built.
+      final before = draft != null ? draft.build : siteFor ?? ref.read(autoHarvestProvider).orderOf(unit.id)?.build;
       final build = draft != null || before != null
           ? SendBuild.keep(unit, before, options)
           : SendBuild.preselect(unit, options);
@@ -1557,6 +1581,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     // The marks of units with an auto-harvest order follow the orders.
     ref.watch(autoHarvestProvider);
     ref.watch(travelPickProvider);
+    ref.watch(buildSitePickProvider);
     ref.watch(sendBuildDraftProvider);
     ref.watch(armyRemindersProvider);
     ref.watch(wallPlanProvider);
