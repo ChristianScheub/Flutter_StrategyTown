@@ -993,7 +993,9 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
                     ),
                   ),
                 ),
-              if (explored != null) _miniMap(explored),
+              // Nothing known yet (before the first game starts): no mini map,
+              // else only its view frame would stand there, like a broken sign.
+              if (explored != null && explored.count > 0) _miniMap(explored),
             ],
           ),
         ),

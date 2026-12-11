@@ -289,7 +289,8 @@ class _TechTree3DState extends ConsumerState<TechTree3D> {
                 child: compact
                     ? Tooltip(
                         message: TechTree3D.branchNames[row.branch]!,
-                        child: Icon(TechTree3D.iconOf(row.branch), size: 20, color: HudStyle.muted),
+                        child: _BranchLabel(
+                            name: TechTree3D.branchNames[row.branch]!, icon: TechTree3D.iconOf(row.branch)),
                       )
                     : Row(
                         children: [
@@ -390,7 +391,7 @@ class _TechTree3DState extends ConsumerState<TechTree3D> {
                             ),
                           ),
                           const SizedBox(height: 2),
-                          Text(sub, style: TextStyle(color: color, fontSize: 11)),
+                          Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: color, fontSize: 11)),
                         ],
                       ),
                     ),
@@ -667,4 +668,41 @@ class _Lines extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _Lines old) => old.completed != completed || old.techs != techs;
+}
+
+/// A branch's name on a phone: the icon with the name written upwards below
+/// it, in the narrow column at the left (it costs no room). Where the band is
+/// too short for the whole name, only the icon shows; the name is never cut.
+class _BranchLabel extends StatelessWidget {
+  final String name;
+  final IconData icon;
+
+  const _BranchLabel({required this.name, required this.icon});
+
+  static const _style = TextStyle(
+      color: Color(0xCCE3C27E), fontSize: 12, fontWeight: FontWeight.w700, letterSpacing: 1);
+
+  @override
+  Widget build(BuildContext context) {
+    final iconOnly = Icon(icon, size: 20, color: HudStyle.muted);
+    return LayoutBuilder(builder: (context, box) {
+      final text = TextPainter(
+        text: TextSpan(text: name.toUpperCase(), style: _style),
+        textDirection: TextDirection.ltr,
+        textScaler: MediaQuery.textScalerOf(context),
+        maxLines: 1,
+      )..layout();
+      final fits = text.width + 20 + 6 <= box.maxHeight && text.height <= box.maxWidth;
+      text.dispose();
+      if (!fits) return Center(child: iconOnly);
+      return Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+        Icon(icon, size: 16, color: HudStyle.muted),
+        const SizedBox(height: 6),
+        RotatedBox(
+          quarterTurns: 3,
+          child: Text(name.toUpperCase(), key: ValueKey('branch-$name'), maxLines: 1, softWrap: false, style: _style),
+        ),
+      ]);
+    });
+  }
 }
