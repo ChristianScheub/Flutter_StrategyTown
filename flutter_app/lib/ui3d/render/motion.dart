@@ -287,12 +287,22 @@ class SceneMotion {
     double now,
     TerrainField field,
     ModelPainter models,
-    Color Function(String ownerId, bool own) colorOf,
-  ) {
+    Color Function(String ownerId, bool own) colorOf, {
+    Rect? view,
+  }) {
     for (final e in _effects) {
       final t = (now - e.start) / e.duration;
       if (t < 0 || t >= 1) continue;
       final g = _ground(e.at, field);
+      // Off the screen ([view], in base pixels) nothing of it would show: the
+      // largest effects stay well within this box around their spot.
+      if (view != null &&
+          (g.dx + _reachSide < view.left ||
+              g.dx - _reachSide > view.right ||
+              g.dy + _reachDown < view.top ||
+              g.dy - _reachUp > view.bottom)) {
+        continue;
+      }
       switch (e.kind) {
         case _Kind.ring:
           _ring(canvas, g, t, e.big);
@@ -318,6 +328,11 @@ class SceneMotion {
       }
     }
   }
+
+  /// How far an effect can reach from its spot, in base pixels: a city's
+  /// ring and thrown chips to the side, falling chips below, a dying unit
+  /// and a floating number above (generously).
+  static const double _reachSide = 100, _reachDown = 150, _reachUp = 130;
 
   void _tapFlash(Canvas canvas, Offset g, double t) {
     final k = 0.82 + 0.22 * _Ease.easeOut(t);
