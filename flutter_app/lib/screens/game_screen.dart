@@ -21,6 +21,7 @@ import '../ui3d/hud/stats_3d.dart';
 import '../ui3d/hud/tech_tree_3d.dart';
 import '../ui3d/hud/troop_panel_3d.dart';
 import '../ui3d/render/city_zones.dart';
+import '../ui3d/render/defense_view.dart';
 import '../ui3d/render/scene_painter.dart' show OwnerColors;
 import '../ui3d/troops/troop.dart';
 import '../ui3d/render/scene_painter.dart' show PlacementGhost;
@@ -159,6 +160,9 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
   /// The single unit selected when its march was set aside (null: a troop).
   String? _marchAsideFor;
 
+  /// 3D: the reach of all own towers is shown (the shield button).
+  bool _defenseView = false;
+
   /// 3D: which of the things that need the player is looked at (-1: none).
   int _needIndex = -1;
 
@@ -201,6 +205,11 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
           planInput: _walls.input,
           frame: _walls.frame,
           covered: _mapCover,
+          defense: DefenseView.of(gameState, gameState.currentPlayerId,
+              selected: selection.selectedBuilding,
+              all: _defenseView,
+              unit: selection.selectedUnit,
+              moves: map.validMovePositions),
           cityZones: CityZoneView.of(gameState, gameState.currentPlayerId,
               unit: selection.selectedUnit, building: selection.selectedBuilding, pickFor: _sitePick(gameState)),
           attackTargets: selection.selectedUnit == null
@@ -666,6 +675,10 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
               onClose: controller.clearSelection,
               onPickSpot: (type) => _pickSpot(selection.selectedUnit, type),
               onMoveCapital: () => _moveCapital(gameState, selection.selectedBuilding),
+              onAutoRepair: (on) {
+                final b = selection.selectedBuilding;
+                if (b != null) controller.dispatch(SetAutoRepair(gameState.currentPlayerId, b.id, on));
+              },
               preview: _ghost,
               extra: unitPanelExtras(
                   _autoHarvestToggle(gameState, selection.selectedUnit),
@@ -673,6 +686,8 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
             )),
             onEndTurn: () => _endTurn(gameState),
             onJumpToFirstCity: controller.jumpToFirstCity,
+            onDefenseView: () => setState(() => _defenseView = !_defenseView),
+            defenseView: _defenseView,
             onJumpToEnemyHQ: enemyCity ? controller.jumpToEnemyHeadquarters : null,
             onJumpToSettler: controller.jumpToFirstSettler,
             onResearch: _showResearchDialog,

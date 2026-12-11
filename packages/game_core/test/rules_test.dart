@@ -55,7 +55,7 @@ void main() {
     GameState withPlayer(List<Building> buildings) => world(buildings: buildings).copyWith(
         playerManager: PlayerManager.withDefaultPlayersAndAI(), currentPlayerId: 'player');
 
-    test('repairing restores health and costs resources', () {
+    test('repairing gives back a tenth of the health a round and costs its share', () {
       final wall = Wall.create(pos(0, 0), ownerID: 'player').copyWith(currentHealth: 50);
       var state = withPlayer([wall]);
       var rich = state.getPlayerResources('player');
@@ -64,17 +64,21 @@ void main() {
       }
       state = state.updatePlayerResources('player', rich);
       final before = state.getPlayerResources('player');
-      final cost = wall.getRepairCost();
+      final (amount, cost) = BuildRules.repairStep(wall);
+      expect(amount, (wall.maxHealth * 0.1).ceil());
       expect(cost.values.any((v) => v > 0), isTrue);
 
       final result = BuildRules.repairWall(state, 'player', wall.id);
       expect(result.ok, isTrue);
       final fixed = result.state.buildings.whereType<Wall>().single;
-      expect(fixed.currentHealth, fixed.maxHealth);
+      expect(fixed.currentHealth, 50 + amount);
       final after = result.state.getPlayerResources('player');
       for (final e in cost.entries.where((e) => e.value > 0)) {
         expect(after.getAmount(e.key), before.getAmount(e.key) - e.value);
       }
+      // Once a round.
+      expect(BuildRules.repair(result.state, 'player', wall.id).error, ActionError.repairedThisRound);
+      expect(BuildRules.repair(result.state.copyWith(turn: result.state.turn + 1), 'player', wall.id).ok, isTrue);
     });
 
     test('an undamaged wall needs no repair', () {

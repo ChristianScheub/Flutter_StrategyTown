@@ -71,11 +71,22 @@ class UpgradeBuilding extends GameCommand {
   String get type => 'upgradeBuilding';
 }
 
+/// Repairs a building by a tenth of its health (once a round). Named after
+/// the walls, the first buildings that could be repaired (old recordings).
 class RepairWall extends GameCommand {
   final String buildingId;
   const RepairWall(super.playerId, this.buildingId);
   @override
   String get type => 'repairWall';
+}
+
+/// Switches the self-repair of [buildingId] on or off.
+class SetAutoRepair extends GameCommand {
+  final String buildingId;
+  final bool on;
+  const SetAutoRepair(super.playerId, this.buildingId, this.on);
+  @override
+  String get type => 'setAutoRepair';
 }
 
 /// [unitId] attacks the hostile unit or building at [target].

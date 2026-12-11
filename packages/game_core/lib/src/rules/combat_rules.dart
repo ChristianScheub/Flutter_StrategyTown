@@ -186,6 +186,13 @@ class CombatRules {
     return null;
   }
 
+  /// The first building on [pos] (looked up in the index by tile).
+  static Building? buildingAt(GameState state, Position pos) {
+    final buildings = state.buildings;
+    final at = _buildingsAt(buildings)[(pos.x + 1048576) * 4194304 + (pos.y + 1048576)];
+    return at == null || at.isEmpty ? null : buildings[at.first];
+  }
+
   static Building? hostileBuildingAt(GameState state, String playerId, Position pos) {
     final buildings = state.buildings;
     final at = _buildingsAt(buildings)[(pos.x + 1048576) * 4194304 + (pos.y + 1048576)];
@@ -356,6 +363,10 @@ class CombatRules {
       buildings: scored.buildings
           .map((b) => b.id == building.id ? b.copyWith(ownerID: newOwner) : b)
           .toList(),
+      // The old owner's self-repair setting does not go with it.
+      autoRepair: scored.autoRepair.contains(building.id)
+          ? ({...scored.autoRepair}..remove(building.id))
+          : null,
     );
   }
 }

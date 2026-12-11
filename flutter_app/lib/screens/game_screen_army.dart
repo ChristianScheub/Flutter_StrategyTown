@@ -152,6 +152,40 @@ extension _ArmyCommand on _GameScreenState {
                         close();
                         ref.read(gameControllerProvider).jumpToFirstCity();
                       },
+                onGuard: (need) async {
+                  final id = need.guardId;
+                  final unit = id == null ? null : GameState.unitById(state.units, id);
+                  if (unit == null) return;
+                  final city = CityArea.of(state).cityAt(need.focus);
+                  final cityName = city == null ? tileText(need.focus) : CityArea.of(state).nameOf(city.id);
+                  final when = need.guardRounds == 0
+                      ? 'It arrives this round.'
+                      : 'It arrives in about ${need.guardRounds} ${need.guardRounds == 1 ? 'round' : 'rounds'}.';
+                  final yes = await showDialog<bool>(
+                    context: _dialogContext,
+                    builder: (c) => AlertDialog(
+                      key: const ValueKey('guard-dialog'),
+                      title: Text('Send ${unit.spec.name} to $cityName?'),
+                      content: Text('From ${tileText(unit.position)}. $when'),
+                      actions: [
+                        TextButton(onPressed: () => Navigator.of(c).pop(false), child: const Text('Cancel')),
+                        FilledButton(
+                            key: const ValueKey('guard-confirm'),
+                            onPressed: () => Navigator.of(c).pop(true),
+                            child: const Text('Send')),
+                      ],
+                    ),
+                  );
+                  if (yes != true || !mounted) return;
+                  close();
+                  final now = ref.read(gameStateProvider);
+                  if (need.guardRounds == 0) {
+                    ref.read(gameControllerProvider).dispatch(MoveUnit(now.currentPlayerId, unit.id, need.focus));
+                  } else {
+                    final text = TravelButton.sendTo(ref.read(autoHarvestProvider), now, unit.id, need.focus);
+                    if (text != null) _say(text);
+                  }
+                },
                 onClose: close,
               );
             }),

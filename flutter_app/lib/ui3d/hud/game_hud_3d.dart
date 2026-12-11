@@ -49,6 +49,11 @@ class GameHud3D extends StatefulWidget {
 
   final VoidCallback onEndTurn;
   final VoidCallback onJumpToFirstCity;
+
+  /// Shows or hides the reach of all own towers (null: no button), and
+  /// whether it is shown.
+  final VoidCallback? onDefenseView;
+  final bool defenseView;
   final VoidCallback? onJumpToEnemyHQ;
   final VoidCallback onJumpToSettler;
   final VoidCallback onResearch;
@@ -96,6 +101,8 @@ class GameHud3D extends StatefulWidget {
     required this.actions,
     required this.onEndTurn,
     required this.onJumpToFirstCity,
+    this.onDefenseView,
+    this.defenseView = false,
     required this.onJumpToSettler,
     required this.onResearch,
     required this.onSwitchPlayer,
@@ -254,6 +261,7 @@ class _GameHud3DState extends State<GameHud3D> {
         const SingleActivator(LogicalKeyboardKey.escape): widget.onClearSelection,
         const SingleActivator(LogicalKeyboardKey.keyR): widget.onResearch,
         const SingleActivator(LogicalKeyboardKey.keyC): widget.onJumpToFirstCity,
+        if (widget.onDefenseView != null) const SingleActivator(LogicalKeyboardKey.keyT): widget.onDefenseView!,
         const SingleActivator(LogicalKeyboardKey.keyN): widget.onNextNeed ?? _focusNextUnit,
         if (widget.onDiplomacy != null) const SingleActivator(LogicalKeyboardKey.keyD): widget.onDiplomacy!,
         if (widget.onStats != null) const SingleActivator(LogicalKeyboardKey.keyS): widget.onStats!,
@@ -783,6 +791,15 @@ class _GameHud3DState extends State<GameHud3D> {
               tooltip: 'Opponent capital',
               onPressed: widget.onJumpToEnemyHQ,
               color: HudStyle.bad),
+          const SizedBox(height: 8),
+        ],
+        if (widget.onDefenseView != null) ...[
+          HudButton(
+              key: const ValueKey('defenseView'),
+              icon: widget.defenseView ? Icons.shield : Icons.shield_outlined,
+              tooltip: widget.defenseView ? 'Hide tower reach (T)' : 'Show the reach of your towers (T)',
+              color: widget.defenseView ? HudStyle.gold : null,
+              onPressed: widget.onDefenseView),
           const SizedBox(height: 8),
         ],
         HudButton(

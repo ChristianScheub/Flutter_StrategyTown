@@ -35,6 +35,37 @@ class WallRow {
 /// The army overview: what needs the player and what is fine, with the
 /// standing orders and the reminder switches. Nothing in it asks to confirm
 /// single units.
+/// The strength on both sides of a front: the same measure as the military
+/// statistics, for the units there and the enemies that can hit them. Facts,
+/// no advice.
+class StrengthBar extends StatelessWidget {
+  final (int, int, int) strength;
+
+  const StrengthBar({super.key, required this.strength});
+
+  @override
+  Widget build(BuildContext context) {
+    final (mine, theirs, towers) = strength;
+    final total = mine + theirs;
+    final share = total == 0 ? 0.5 : mine / total;
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, key: const ValueKey('strengthBar'), children: [
+      ClipRRect(
+        borderRadius: BorderRadius.circular(3),
+        child: SizedBox(
+          height: 6,
+          child: Row(children: [
+            Expanded(flex: (share * 1000).round().clamp(1, 999), child: const ColoredBox(color: HudStyle.own)),
+            Expanded(flex: ((1 - share) * 1000).round().clamp(1, 999), child: const ColoredBox(color: HudStyle.bad)),
+          ]),
+        ),
+      ),
+      const SizedBox(height: 2),
+      Text('Yours $mine · theirs nearby $theirs${towers > 0 ? ' + $towers ${towers == 1 ? 'tower' : 'towers'}' : ''}',
+          style: const TextStyle(color: HudStyle.text, fontSize: 11.5)),
+    ]);
+  }
+}
+
 class ArmyOverviewSheet extends StatefulWidget {
   final ArmyOverview overview;
   final int round;
@@ -66,6 +97,9 @@ class ArmyOverviewSheet extends StatefulWidget {
   final ValueChanged<ResourceType> onStopHarvest;
   final ValueChanged<String> onStopWall;
 
+  /// Send the nearest free fighter to an empty city (null: not offered).
+  final ValueChanged<ArmyNeed>? onGuard;
+
   /// Look at the garrison (the first city).
   final VoidCallback? onGarrison;
   final VoidCallback onClose;
@@ -90,6 +124,7 @@ class ArmyOverviewSheet extends StatefulWidget {
     required this.onStopWall,
     required this.onClose,
     this.onGarrison,
+    this.onGuard,
   });
 
   @override
@@ -154,9 +189,19 @@ class _ArmyOverviewSheetState extends State<ArmyOverviewSheet> {
                   _row(
                     key: ValueKey('need-$i'),
                     icon: _needIcon(n.kind),
-                    tone: n.kind == ArmyNeedKind.front || n.kind == ArmyNeedKind.march ? _Tone.bad : _Tone.attention,
+                    tone: n.kind == ArmyNeedKind.front || n.kind == ArmyNeedKind.march || n.kind == ArmyNeedKind.cityEmpty
+                        ? _Tone.bad
+                        : _Tone.attention,
                     title: n.title,
                     detail: n.detail,
+                    below: n.strength == null ? null : StrengthBar(strength: n.strength!),
+                    action: n.kind == ArmyNeedKind.cityEmpty && n.guardId != null && widget.onGuard != null
+                        ? TextButton(
+                            key: ValueKey('guard-$i'),
+                            onPressed: () => widget.onGuard!(n),
+                            style: TextButton.styleFrom(minimumSize: const Size(0, HudStyle.touch)),
+                            child: const Text('Send guard'))
+                        : null,
                     onTap: () => widget.onNeed(i),
                   ),
               _section('All fine · $fine', trailing: 'no action needed'),
@@ -354,6 +399,7 @@ class _ArmyOverviewSheetState extends State<ArmyOverviewSheet> {
   static String _turns(int n) => '$n ${n == 1 ? 'turn' : 'turns'}';
 
   static IconData _needIcon(ArmyNeedKind kind) => switch (kind) {
+        ArmyNeedKind.cityEmpty => Icons.location_city,
         ArmyNeedKind.front => Icons.sports_martial_arts,
         ArmyNeedKind.march => Icons.front_hand_outlined,
         ArmyNeedKind.idleWorkers => Icons.handyman_outlined,
@@ -414,6 +460,7 @@ class _ArmyOverviewSheetState extends State<ArmyOverviewSheet> {
     bool? open,
     VoidCallback? onTap,
     Widget? action,
+    Widget? below,
     bool? inert,
   }) {
     // An empty group has nothing to open or go to: no arrow, no tap, a muted
@@ -460,6 +507,7 @@ class _ArmyOverviewSheetState extends State<ArmyOverviewSheet> {
                         style: const TextStyle(color: HudStyle.text, fontSize: 14, fontWeight: FontWeight.w600)),
                     const SizedBox(height: 1),
                     Text(detail, style: const TextStyle(color: HudStyle.muted, fontSize: 11.5)),
+                    if (below != null) ...[const SizedBox(height: 4), below],
                   ]),
                 ),
                 if (count != null)

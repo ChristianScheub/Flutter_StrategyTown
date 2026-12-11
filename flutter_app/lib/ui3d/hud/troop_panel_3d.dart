@@ -212,6 +212,12 @@ class TroopAttackCard extends StatelessWidget {
                 color: a.killed > 0 ? HudStyle.good : HudStyle.gold),
             _row('Their strength', '${strength(a.healthBefore)} % → ${strength(a.healthAfter)} %',
                 detail: 'health ${a.healthBefore} → ${a.healthAfter}'),
+            // Defenders in a tower, barracks or on a wall defend better.
+            if (b != null && GarrisonRules.of(b).$1 > 0)
+              _row('Garrison', '+${GarrisonRules.of(b).$1} defence',
+                  detail: 'for ${GarrisonRules.of(b).$2 < a.unitsBefore ? GarrisonRules.of(b).$2 : a.unitsBefore} '
+                      'in the ${CombatPreview.buildingName(b.type)} Lv ${b.level}',
+                  color: HudStyle.gold),
           ],
           // The building only when it is hit (units on its tile are hit first).
           if (buildingHit)

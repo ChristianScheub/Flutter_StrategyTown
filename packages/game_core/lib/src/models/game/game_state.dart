@@ -4,6 +4,7 @@ import '../buildings/building.dart';
 import '../buildings/barracks.dart';
 import '../buildings/city_building.dart';
 import '../../rules/city_area.dart';
+import '../../rules/build_rules.dart';
 import '../buildings/city_center.dart';
 import '../buildings/defensive_tower.dart';
 import '../buildings/farm.dart';
@@ -73,6 +74,14 @@ class GameState extends Equatable {
   final Map<String, String> capitals;
   final Map<String, int> capitalMoved;
 
+  /// The round each building was last repaired in (building id -> round):
+  /// a building takes one repair of a tenth of its health per round.
+  final Map<String, int> repaired;
+
+  /// Buildings their owner has repair themselves every round (as far as the
+  /// stores allow).
+  final Set<String> autoRepair;
+
   /// Who is at war, at peace, in a pact or an alliance with whom.
   final Diplomacy diplomacy;
 
@@ -99,6 +108,8 @@ class GameState extends Equatable {
     this.homeless = const {},
     this.capitals = const {},
     this.capitalMoved = const {},
+    this.repaired = const {},
+    this.autoRepair = const {},
     this.diplomacy = const Diplomacy(),
     this.history = const [],
   });
@@ -157,6 +168,8 @@ class GameState extends Equatable {
     Map<String, int>? homeless,
     Map<String, String>? capitals,
     Map<String, int>? capitalMoved,
+    Map<String, int>? repaired,
+    Set<String>? autoRepair,
     Diplomacy? diplomacy,
     List<RoundStats>? history,
   }) {
@@ -176,6 +189,8 @@ class GameState extends Equatable {
       homeless: homeless ?? this.homeless,
       capitals: capitals ?? this.capitals,
       capitalMoved: capitalMoved ?? this.capitalMoved,
+      repaired: repaired ?? this.repaired,
+      autoRepair: autoRepair ?? this.autoRepair,
       diplomacy: diplomacy ?? this.diplomacy,
       history: history ?? this.history,
     );
@@ -867,6 +882,9 @@ class GameState extends Equatable {
     // The units eat; without food they starve.
     s = UpkeepRules.apply(s);
 
+    // Buildings set to repair themselves take their tenth of health.
+    s = BuildRules.autoRepairAll(s);
+
     // Research moves on a round; without a library knowledge is lost.
     s = ResearchRules.advance(s);
 
@@ -1130,6 +1148,8 @@ class GameState extends Equatable {
       'homeless': homeless,
       if (capitals.isNotEmpty) 'capitals': capitals,
       if (capitalMoved.isNotEmpty) 'capitalMoved': capitalMoved,
+      if (repaired.isNotEmpty) 'repaired': repaired,
+      if (autoRepair.isNotEmpty) 'autoRepair': autoRepair.toList()..sort(),
       'diplomacy': diplomacy.toJson(),
       if (withView && history.isNotEmpty) 'history': [for (final r in history) r.toJson()],
     };
@@ -1181,6 +1201,11 @@ class GameState extends Equatable {
         for (final e in (json['capitalMoved'] as Map<String, dynamic>? ?? const {}).entries)
           e.key: e.value as int,
       },
+      repaired: {
+        for (final e in (json['repaired'] as Map<String, dynamic>? ?? const {}).entries)
+          e.key: e.value as int,
+      },
+      autoRepair: {for (final id in (json['autoRepair'] as List<dynamic>? ?? const [])) id as String},
       history: [
         for (final r in (json['history'] as List<dynamic>? ?? const []))
           RoundStats.fromJson(r as Map<String, dynamic>),
@@ -1310,6 +1335,8 @@ class GameState extends Equatable {
     homeless,
     capitals,
     capitalMoved,
+    repaired,
+    autoRepair,
     diplomacy,
     history,
   ];

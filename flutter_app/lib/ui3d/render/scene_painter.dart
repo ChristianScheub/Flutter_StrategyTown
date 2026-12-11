@@ -12,6 +12,7 @@ import '../plan/wall_plan_draft.dart';
 import '../theme/ui3d_theme.dart';
 import 'ambient_clock.dart';
 import 'city_zones.dart';
+import 'defense_view.dart';
 import 'motion.dart';
 import 'profile.dart';
 import 'models.dart';
@@ -76,6 +77,9 @@ class SceneOverlay {
   /// The city tiles, while they matter (null: not shown).
   final CityZoneView? zones;
 
+  /// Tower reach and enemy fire on the move tiles (null: none).
+  final DefenseView? defense;
+
   const SceneOverlay({
     this.selectedTile,
     this.moves = const [],
@@ -86,6 +90,7 @@ class SceneOverlay {
     this.routeStops = const [],
     this.goals = const [],
     this.zones,
+    this.defense,
   });
 }
 
@@ -351,6 +356,47 @@ class ScenePainter extends CustomPainter {
     }
   }
 
+  /// The reach of towers: a light fill and a solid edge in the owner's
+  /// colour around all the tiles they reach.
+  void _towerRings(Canvas canvas, DefenseView d) {
+    final byOwner = <String, Set<Position>>{};
+    for (final r in d.rings) {
+      (byOwner[r.owner] ??= {}).addAll(r.tiles);
+    }
+    final fill = Paint()..style = PaintingStyle.fill;
+    final line = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round;
+    for (final e in byOwner.entries) {
+      final c = colors.of(e.key, own: true);
+      fill.color = c.withValues(alpha: 0.13);
+      for (final p in e.value) {
+        if (camera.tileMayShow(p.x, p.y)) canvas.drawPath(_outline(p, inset: 0), fill);
+      }
+      final rim = _rim(e.value);
+      line
+        ..color = const Color(0x80000000)
+        ..strokeWidth = 4;
+      canvas.drawPath(rim, line);
+      line
+        ..color = c
+        ..strokeWidth = 2.2;
+      canvas.drawPath(rim, line);
+    }
+  }
+
+  static final Map<(int, int, int), TextPainter> _glyphs = {};
+
+  /// An icon of the Material font as a painter (kept per code, size and colour).
+  static TextPainter _glyph(int code, String? family, double size, Color color) =>
+      _glyphs[(code, size.round(), color.toARGB32())] ??= TextPainter(
+        textDirection: TextDirection.ltr,
+        text: TextSpan(
+          text: String.fromCharCode(code),
+          style: TextStyle(fontFamily: family, package: Icons.castle_rounded.fontPackage, fontSize: size.roundToDouble(), color: color),
+        ),
+      )..layout();
+
   static final Map<int, TextPainter> _hammers = {};
 
   /// The hammer of a build site, [size] pixels high.
@@ -375,6 +421,8 @@ class ScenePainter extends CustomPainter {
     final pulse = 0.5 + 0.5 * math.sin(t * math.pi * 2 / 1.6);
     final zones = overlay.zones;
     if (zones != null) _cityZones(canvas, zones, pulse);
+    final defense = overlay.defense;
+    if (defense != null && defense.rings.isNotEmpty) _towerRings(canvas, defense);
     for (final p in overlay.moves) {
       if (!camera.tileMayShow(p.x, p.y)) continue;
       final path = _outline(p, inset: 0.1);
@@ -384,6 +432,35 @@ class ScenePainter extends CustomPainter {
         ..color = Ui3dTheme.moveTarget.withValues(alpha: 0.85)
         ..strokeWidth = 1.8;
       canvas.drawPath(path, line);
+    }
+    // Move tiles in reach of an enemy tower: hatched red with a tower mark
+    // (not colour alone).
+    if (defense != null) {
+      for (final e in defense.danger.entries) {
+        final p = e.key;
+        if (!camera.tileMayShow(p.x, p.y)) continue;
+        final path = _outline(p, inset: 0.1);
+        final b = path.getBounds();
+        canvas.save();
+        canvas.clipPath(path);
+        line
+          ..color = Ui3dTheme.attack.withValues(alpha: 0.7)
+          ..strokeWidth = 1.6;
+        for (var x = b.left - b.height; x < b.right; x += 5) {
+          canvas.drawLine(Offset(x, b.bottom), Offset(x + b.height, b.top), line);
+        }
+        canvas.restore();
+        line
+          ..color = Ui3dTheme.attack
+          ..strokeWidth = 2;
+        canvas.drawPath(path, line);
+        final mark = _glyph(Icons.castle_rounded.codePoint, Icons.castle_rounded.fontFamily, b.height * 0.5,
+            const Color(0xFFFFFFFF));
+        final c = b.center.translate(b.width * 0.18, -b.height * 0.05);
+        fill.color = Ui3dTheme.attack;
+        canvas.drawCircle(c, b.height * 0.3, fill);
+        mark.paint(canvas, c - Offset(mark.width / 2, mark.height / 2));
+      }
     }
     // Tiles the selected unit can attack: a red outline on the ground, so
     // the target reads even under a crowd of units in the opponent's red.
