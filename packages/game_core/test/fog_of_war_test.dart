@@ -3,12 +3,21 @@ import 'dart:convert';
 import 'package:game_core/game_core.dart';
 import 'package:game_core/src/agents/rule_based/ai_memory.dart';
 import 'package:game_core/src/agents/rule_based/explore_module.dart';
+import 'package:game_core/src/models/game/player.dart';
+import 'package:game_core/src/models/game/player_manager.dart';
 import 'package:riverpod/riverpod.dart';
 import 'package:test/test.dart';
 
 Position pos(int x, int y) => Position(x: x, y: y);
 
 Unit unit(UnitType t, Position p, String owner) => UnitFactory.createUnit(t, p, ownerID: owner);
+
+/// [state] with the players 'me' and 'ai' in the game.
+GameState withPlayers(GameState state) => state.copyWith(
+      playerManager: PlayerManager(players: {
+        for (final id in ['me', 'ai']) id: Player.ai(id: id, name: id, resources: ResourcesCollection.initial()),
+      }),
+    );
 
 GameState world({List<Unit> units = const [], List<Building> buildings = const [], bool fog = true}) =>
     GameState.empty().copyWith(units: units, buildings: buildings, fogOfWar: fog).withEveryoneAtWar();
@@ -146,7 +155,7 @@ void main() {
       final city = Building.create(BuildingType.cityCenter, pos(0, 0), ownerID: 'me');
       final rider = unit(UnitType.rider, pos(1, 0), 'me');
       final theirs = Building.create(BuildingType.cityCenter, pos(60, 0), ownerID: 'ai');
-      final session = AgentSession(world(units: [rider], buildings: [city, theirs]), 'me');
+      final session = AgentSession(withPlayers(world(units: [rider], buildings: [city, theirs])), 'me');
       final mem = AiMemory();
       ExploreModule(session, mem).run();
       final moved = GameState.unitById(session.real.units, rider.id)!;
