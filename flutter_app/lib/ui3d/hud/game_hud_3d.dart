@@ -67,6 +67,16 @@ class GameHud3D extends StatefulWidget {
   /// a troop is selected: its panel says what the whole troop would do).
   final bool showCombatOdds;
 
+  /// How many things need the player (the army overview). When given, the
+  /// badge on the end turn button shows this instead of the units that have
+  /// not moved, and a tap on it calls [onNeeds]; N calls [onNextNeed].
+  final int? needs;
+  final VoidCallback? onNeeds;
+  final VoidCallback? onNextNeed;
+
+  /// Shown under the top bar (e.g. the thing that needs the player).
+  final Widget? banner;
+
   const GameHud3D({
     super.key,
     required this.gameState,
@@ -85,6 +95,10 @@ class GameHud3D extends StatefulWidget {
     this.onLookAt,
     this.onDiplomacy,
     this.showCombatOdds = true,
+    this.needs,
+    this.onNeeds,
+    this.onNextNeed,
+    this.banner,
   });
 
   /// How far the map keeps its own controls (mini map, zoom) away from the
@@ -189,7 +203,7 @@ class _GameHud3DState extends State<GameHud3D> {
         const SingleActivator(LogicalKeyboardKey.escape): widget.onClearSelection,
         const SingleActivator(LogicalKeyboardKey.keyR): widget.onResearch,
         const SingleActivator(LogicalKeyboardKey.keyC): widget.onJumpToFirstCity,
-        const SingleActivator(LogicalKeyboardKey.keyN): _focusNextUnit,
+        const SingleActivator(LogicalKeyboardKey.keyN): widget.onNextNeed ?? _focusNextUnit,
         if (widget.onDiplomacy != null) const SingleActivator(LogicalKeyboardKey.keyD): widget.onDiplomacy!,
       },
       child: Focus(
@@ -235,6 +249,13 @@ class _GameHud3DState extends State<GameHud3D> {
                 ),
               ),
             Positioned(top: 64 + MediaQuery.paddingOf(context).top, right: 10, child: _scores(compact)),
+            if (widget.banner != null)
+              Positioned(
+                top: 124 + MediaQuery.paddingOf(context).top,
+                left: 8,
+                right: 8,
+                child: Center(child: widget.banner!),
+              ),
             if (_clash != null)
               Positioned(
                 top: size.height * 0.26,
@@ -586,12 +607,21 @@ class _GameHud3DState extends State<GameHud3D> {
             tooltip: 'My first city (C)',
             onPressed: hasCity ? widget.onJumpToFirstCity : null),
         const SizedBox(height: 12),
-        _EndTurnButton(
-          turn: _state.turn,
-          onPressed: widget.onEndTurn,
-          idle: idle.length,
-          onIdle: widget.onFocusUnit == null ? null : _focusNextUnit,
-        ),
+        if (widget.needs case final needs?)
+          _EndTurnButton(
+            turn: _state.turn,
+            onPressed: widget.onEndTurn,
+            idle: _state.isCurrentPlayerHuman ? needs : 0,
+            onIdle: widget.onNeeds,
+            needs: true,
+          )
+        else
+          _EndTurnButton(
+            turn: _state.turn,
+            onPressed: widget.onEndTurn,
+            idle: idle.length,
+            onIdle: widget.onFocusUnit == null ? null : _focusNextUnit,
+          ),
       ],
     );
   }
@@ -733,7 +763,11 @@ class _EndTurnButton extends StatefulWidget {
   final int idle;
   final VoidCallback? onIdle;
 
-  const _EndTurnButton({required this.turn, required this.onPressed, required this.idle, this.onIdle});
+  /// [idle] counts what needs the player (the army overview), not units.
+  final bool needs;
+
+  const _EndTurnButton(
+      {required this.turn, required this.onPressed, required this.idle, this.onIdle, this.needs = false});
 
   @override
   State<_EndTurnButton> createState() => _EndTurnButtonState();
@@ -842,27 +876,33 @@ class _EndTurnButtonState extends State<_EndTurnButton> with SingleTickerProvide
         left: 0,
         top: 0,
         child: Tooltip(
-          message: '${widget.idle} ${widget.idle == 1 ? 'unit has' : 'units have'} not moved yet'
-              '${widget.onIdle != null ? ' (tap or N: next)' : ''}',
+          message: widget.needs
+              ? '${widget.idle} ${widget.idle == 1 ? 'thing needs' : 'things need'} you (tap: army overview, N: next)'
+              : '${widget.idle} ${widget.idle == 1 ? 'unit has' : 'units have'} not moved yet'
+                  '${widget.onIdle != null ? ' (tap or N: next)' : ''}',
           child: GestureDetector(
-            key: const Key('idleUnits'),
+            key: Key(widget.needs ? 'needsYou' : 'idleUnits'),
             onTap: widget.onIdle,
             behavior: HitTestBehavior.opaque,
-            child: Container(
-              constraints: const BoxConstraints(minWidth: 30, minHeight: 30),
-              padding: const EdgeInsets.symmetric(horizontal: 6),
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: const Color(0xFF2A3546),
-                borderRadius: BorderRadius.circular(15),
-                border: Border.all(color: HudStyle.gold, width: 1.5),
-                boxShadow: const [BoxShadow(color: Color(0x88000000), blurRadius: 6)],
+            // A finger-sized area: the small badge and a margin toward the button.
+            child: Padding(
+              padding: const EdgeInsets.only(right: 10, bottom: 10),
+              child: Container(
+                constraints: const BoxConstraints(minWidth: 30, minHeight: 30),
+                padding: const EdgeInsets.symmetric(horizontal: 6),
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: const Color(0xFF2A3546),
+                  borderRadius: BorderRadius.circular(15),
+                  border: Border.all(color: HudStyle.gold, width: 1.5),
+                  boxShadow: const [BoxShadow(color: Color(0x88000000), blurRadius: 6)],
+                ),
+                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                  Icon(widget.needs ? Icons.priority_high : Icons.directions_walk, size: 13, color: HudStyle.gold),
+                  Text('${widget.idle}',
+                      style: const TextStyle(color: HudStyle.text, fontSize: 12, fontWeight: FontWeight.w700)),
+                ]),
               ),
-              child: Row(mainAxisSize: MainAxisSize.min, children: [
-                const Icon(Icons.directions_walk, size: 13, color: HudStyle.gold),
-                Text('${widget.idle}',
-                    style: const TextStyle(color: HudStyle.text, fontSize: 12, fontWeight: FontWeight.w700)),
-              ]),
             ),
           ),
         ),

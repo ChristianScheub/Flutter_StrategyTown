@@ -42,7 +42,16 @@ import '../widgets/travel_button.dart';
 import '../widgets/demolish_confirm.dart';
 import '../widgets/ai_level_label.dart';
 import '../services/settings_service.dart';
+import '../services/auto_harvest/auto_harvest_runner.dart';
+import '../services/auto_harvest/march_service.dart';
+import '../ui3d/army/army_overview.dart';
+import '../ui3d/army/army_reminders.dart';
+import '../ui3d/army/army_sheet.dart';
+import '../ui3d/army/march_cards.dart';
+import '../utils/unit_names.dart';
 import 'package:game_core/game_core.dart';
+
+part 'game_screen_army.dart';
 
 /// The extras of a selected unit in the 3D panel: "Send to…" and
 /// auto-harvest, and the wall plan of an architect. Both are shown; while no
@@ -102,6 +111,33 @@ class _GameScreenState extends ConsumerState<GameScreen> {
   /// 3D: a troop move that asks first (not all can get there, or my other
   /// units stand there).
   _PendingMove? _troopMove;
+
+  /// 3D: the march being prepared (who goes where), before it is given.
+  _MarchDraft? _march;
+
+  /// 3D: units waiting for the player to tap where they march ("Send to…"
+  /// of the army overview, "New target" of a march).
+  List<String>? _marchPick;
+
+  /// 3D: the march whose panel is set aside while the player plans an attack.
+  String? _marchAside;
+
+  /// 3D: which of the things that need the player is looked at (-1: none).
+  int _needIndex = -1;
+
+  /// Which need [_needIndex] showed (it stays found when others go away).
+  String? _needKey;
+
+  /// The current player's units when their round began (units not in it are
+  /// new), and that round.
+  Set<String>? _roundStart;
+  (int, String)? _roundKey;
+
+  /// The army overview, worked out once per state, orders and switches.
+  ArmyOverview? _overview;
+  int? _overviewSig;
+
+  void _update(VoidCallback fn) => setState(fn);
 
   /// The map is drawn in 3D (options menu, remembered; off by default).
   bool _map3d = false;
@@ -491,6 +527,7 @@ class _GameScreenState extends ConsumerState<GameScreen> {
     final enemyCity = gameState.buildings
         .any((b) => b.type == BuildingType.cityCenter && b.ownerID != gameState.currentPlayerId);
     final troop = _activeTroop(gameState, selection);
+    final army = gameState.isCurrentPlayerHuman ? _armyOverview(gameState) : null;
     return Theme(
       data: HudStyle.theme(Theme.of(context)),
       child: Scaffold(
@@ -503,7 +540,16 @@ class _GameScreenState extends ConsumerState<GameScreen> {
             map: _withMapMode(_gameMap(gameState, selection), gameState, selection),
             menu: _gameMenu(),
             showCombatOdds: troop == null,
-            actions: planSheet ?? _sendBuildSheet(gameState) ?? _troopPanel(gameState, troop) ?? _withTileStrip(gameState, selection, ActionPanel3D(
+            needs: army?.needs.length ?? 0,
+            onNeeds: _openArmyOverview,
+            onNextNeed: _nextNeed,
+            banner: _armyBanner(gameState),
+            actions: planSheet ??
+                _sendBuildSheet(gameState) ??
+                _marchCard(gameState) ??
+                _troopPanel(gameState, troop) ??
+                _unitMarchPanel(gameState, troop == null ? selection.selectedUnit : null) ??
+                _withTileStrip(gameState, selection, ActionPanel3D(
               gameState: gameState,
               selection: selection,
               details: _actionPanel(gameState, selection),
@@ -784,11 +830,14 @@ class _GameScreenState extends ConsumerState<GameScreen> {
           if (e.value.isTravel && gameState.units.any((u) => u.id == e.key && u.ownerID == gameState.currentPlayerId))
             e.value.destination!,
         if (_draftRoute(gameState) case final route?) route.goal,
+        if (_marchDraftRoute(gameState) case final route?) route.goal,
       ],
       // The planned way of the selected unit when it is travelling, or of
       // the unit about to be sent.
       travelRoutes: [
         if (_draftRoute(gameState) case final route?)
+          route
+        else if (_marchDraftRoute(gameState) case final route?)
           route
         else if (selection.selectedUnit case final unit? when unit.ownerID == gameState.currentPlayerId)
           if (ref.read(autoHarvestProvider).travelRoute(gameState, unit) case final route?) route,
@@ -807,6 +856,7 @@ class _GameScreenState extends ConsumerState<GameScreen> {
           .map(GameState.mineKeyPosition)
           .toList(),
       onTileTap: (position) {
+        if (_pickMarchTarget(position)) return;
         if (_sendPickedUnitTo(position)) return;
         if (_orderTroop(position)) return;
         if (_keepTroopOnMiss(position)) return;
@@ -814,12 +864,12 @@ class _GameScreenState extends ConsumerState<GameScreen> {
       },
       onUnitTap: (unitId) {
         final at = GameState.unitById(gameState.units, unitId)?.position;
-        if (at != null && _sendPickedUnitTo(at)) return;
+        if (at != null && (_pickMarchTarget(at) || _sendPickedUnitTo(at))) return;
         ref.read(gameControllerProvider).selectUnit(unitId);
       },
       onBuildingTap: (buildingId) {
         final at = gameState.buildings.where((b) => b.id == buildingId).firstOrNull?.position;
-        if (at != null && _sendPickedUnitTo(at)) return;
+        if (at != null && (_pickMarchTarget(at) || _sendPickedUnitTo(at))) return;
         ref.read(gameControllerProvider).selectBuilding(buildingId);
       },
       // Everything that belongs to another player is drawn as an opponent
@@ -848,6 +898,7 @@ class _GameScreenState extends ConsumerState<GameScreen> {
       _troop = null;
       _troopAttack = null;
       _troopMove = null;
+      _marchAside = null;
       return null;
     }
     return troop;
@@ -865,7 +916,13 @@ class _GameScreenState extends ConsumerState<GameScreen> {
       // Workers are given their orders one by one: the first that can still
       // act is selected, the strip over the panel steps on to the others.
       final one = lead ?? state.units.where((u) => u.position == at && u.type == type).firstOrNull;
-      if (_troop != null) setState(() => _troop = null);
+      if (_troop != null || _march != null || _marchAside != null) {
+        setState(() {
+          _troop = null;
+          _march = null;
+          _marchAside = null;
+        });
+      }
       if (one != null) controller.selectUnit(one.id);
       return;
     }
@@ -875,6 +932,8 @@ class _GameScreenState extends ConsumerState<GameScreen> {
       _troop = _TroopFocus(at, type, lead.id, keep, state.turn, state.currentPlayerId);
       _troopAttack = null;
       _troopMove = null;
+      _march = null;
+      if (same == null || same.at != at || same.type != type) _marchAside = null;
     });
     controller.selectUnit(lead.id);
   }
@@ -935,7 +994,8 @@ class _GameScreenState extends ConsumerState<GameScreen> {
       return true;
     }
     final movers = TroopMove.movers(state, chosen, position);
-    if (movers.isEmpty) return false;
+    // Beyond this turn's reach: a march there.
+    if (movers.isEmpty) return _offerMarch(state, troop, chosen, position);
     final me = state.currentPlayerId;
     final others = Troop.allAt(state, position, me);
     final building = state.buildings.where((b) => b.position == position && b.ownerID == me).firstOrNull;
@@ -1069,6 +1129,7 @@ class _GameScreenState extends ConsumerState<GameScreen> {
         onCancel: () => setState(() => _troopMove = null),
       );
     }
+    if (_marchPanel(state, troop) case final marching?) return marching;
     return TroopPanel3D(
       key: ValueKey('troop-${focus.at}-${focus.type}'),
       troop: troop,
@@ -1283,6 +1344,8 @@ class _GameScreenState extends ConsumerState<GameScreen> {
     ref.watch(autoHarvestProvider);
     ref.watch(travelPickProvider);
     ref.watch(sendBuildDraftProvider);
+    ref.watch(armyRemindersProvider);
+    ref.watch(wallPlanProvider);
 
     ref.listen<GameState>(gameStateProvider, (previous, next) {
       if (next.isGameOver && !(previous?.isGameOver ?? false)) {
@@ -1290,6 +1353,7 @@ class _GameScreenState extends ConsumerState<GameScreen> {
       }
       if (previous != null) _announceFinishedResearch(previous, next);
       _trackExplored(previous, next);
+      _trackRound(previous, next);
       autoHarvestOnGameChanged(ref.read(autoHarvestProvider), previous, next);
       wallPlansOnGameChanged(ref.read(wallPlanProvider), previous, next);
     });

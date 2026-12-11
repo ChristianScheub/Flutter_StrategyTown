@@ -1,0 +1,242 @@
+import 'package:game_core/game_core.dart';
+// The AI's own map helper: how its units walk to a far goal turn by turn.
+// ignore: implementation_imports
+import 'package:game_core/src/agents/rule_based/map_scan.dart';
+
+import '../../utils/unit_names.dart';
+import 'auto_harvest_service.dart';
+import 'auto_travel_service.dart';
+
+/// Why a march waits for the player: enemies came in reach on the way.
+class MarchStop {
+  /// The enemy units that stopped it ("Go on" walks on past these).
+  final Set<String> enemyIds;
+
+  /// The largest enemy stack among them, for the message.
+  final Position at;
+
+  /// "March stopped: 33 Knights + 2 Archers · 12 Musketeers came in reach at (4, −15)".
+  final String text;
+
+  /// "12 Musketeers came in reach at (4, −15)".
+  final String reason;
+
+  const MarchStop(this.enemyIds, this.at, this.text, this.reason);
+}
+
+/// What a marching group does in one turn.
+class MarchTurn {
+  /// The moves, in the order they are to be given.
+  final List<AutoStep> steps;
+
+  /// One message for the whole group at most.
+  final AutoNotice? notice;
+
+  /// Members that stand on the destination: their part of the march is done.
+  final Set<String> arrived;
+
+  /// Members that are gone or no longer the player's.
+  final Set<String> gone;
+
+  /// Set when the march waits for the player.
+  final MarchStop? stop;
+
+  /// The way on is blocked (the group got no closer).
+  final bool blocked;
+
+  /// The state the moves lead to.
+  final GameState state;
+
+  const MarchTurn(this.steps, this.state,
+      {this.notice, this.arrived = const {}, this.gone = const {}, this.stop, this.blocked = false});
+}
+
+/// Plans marches: several units of the human player walk to one destination
+/// together, over as many turns as it takes, at the pace of the slowest of
+/// them. Each turn the slowest unit takes its step (chosen the way the
+/// rule-based AI walks its units, [MapScan.stepToward]) and the others go to
+/// the tile it reached, so the group arrives together instead of strung out.
+///
+/// A march never walks into enemy reach and never attacks: when an enemy at
+/// war comes in reach, the whole group stops and waits for the player.
+///
+/// Pure: reads the game state and returns ordinary [MoveUnit] commands,
+/// checked with the movement rule itself.
+abstract final class MarchService {
+  /// How far [u] can strike in its next turn: walk, then attack (as the AI
+  /// reckons it).
+  static int reachOf(Unit u) => u.maxActions - 1 + (u.combatCapability?.attackRange ?? 1);
+
+  /// Whether [enemy] could attack [p] in its next turn.
+  static bool canHit(Unit enemy, Position p) => enemy.position.manhattanDistance(p) <= reachOf(enemy);
+
+  /// Whether [unit] can join a march (aircraft and units on board cannot).
+  static bool supports(GameState state, Unit unit) => AutoTravelService.supports(state, unit);
+
+  /// The member that sets the pace: the one with the fewest steps this turn
+  /// (then the fewest per turn, then by id, so it stays the same).
+  static Unit? pacer(Iterable<Unit> members) {
+    Unit? best;
+    for (final u in members) {
+      if (!u.canAct) continue;
+      if (best == null ||
+          u.actionsLeft < best.actionsLeft ||
+          u.actionsLeft == best.actionsLeft &&
+              (u.maxActions < best.maxActions || u.maxActions == best.maxActions && u.id.compareTo(best.id) < 0)) {
+        best = u;
+      }
+    }
+    return best;
+  }
+
+  /// Where a march to [goal] really ends: [goal] itself, or, when a land
+  /// unit cannot stand there (an enemy city), the free tile next to it
+  /// closest to [from]. Null when there is no such tile.
+  static Position? destinationFor(GameState state, Unit unit, Position goal, Position from) {
+    if (AutoTravelService.canStandOn(state, unit, goal)) return goal;
+    final building = state.getBuildingAt(goal);
+    if (building == null || building.ownerID == unit.ownerID) return null;
+    Position? best;
+    for (var dx = -1; dx <= 1; dx++) {
+      for (var dy = -1; dy <= 1; dy++) {
+        if (dx == 0 && dy == 0) continue;
+        final p = Position(x: goal.x + dx, y: goal.y + dy);
+        if (!state.map.isValidPosition(p) || !AutoTravelService.canStandOn(state, unit, p)) continue;
+        if (best == null || p.manhattanDistance(from) < best.manhattanDistance(from)) best = p;
+      }
+    }
+    return best;
+  }
+
+  /// What the group [memberIds] of [playerId] does this turn on its march to
+  /// [goal]. Enemies in [ignore] were seen by the player already ("Go on")
+  /// and stop the march no more. [routes] keeps the long route of the pacer
+  /// between turns.
+  static MarchTurn plan(GameState state, String playerId, List<String> memberIds, Position goal,
+      {Set<String> ignore = const {}, TravelRoutes? routes}) {
+    final members = <Unit>[];
+    final gone = <String>{};
+    for (final id in memberIds) {
+      final u = GameState.unitById(state.units, id);
+      if (u == null || u.ownerID != playerId) {
+        gone.add(id);
+      } else {
+        members.add(u);
+      }
+    }
+    final name = armyName(members);
+    final at = tileText(goal);
+    if (!state.isHumanPlayer(playerId)) return MarchTurn(const [], state, gone: gone);
+    final arrived = {
+      for (final u in members)
+        if (u.position == goal) u.id
+    };
+    final moving = [
+      for (final u in members)
+        if (u.position != goal && supports(state, u)) u
+    ];
+    if (members.isEmpty) return MarchTurn(const [], state, gone: gone);
+    if (moving.isEmpty) {
+      return MarchTurn(const [], state,
+          gone: gone,
+          arrived: {for (final u in members) u.id},
+          notice: AutoNotice(members.first.id, AutoNoticeKind.arrived, '$name arrived at $at'));
+    }
+
+    final enemies = [
+      for (final e in AutoHarvestService.enemiesOf(state, playerId))
+        if (!ignore.contains(e.id)) e,
+    ];
+    // Enemies in reach: the group stops and the player decides.
+    final near = <Unit>{};
+    for (final u in moving) {
+      if (!u.canAct) continue;
+      final mine = u.isCombatUnit ? reachOf(u) : AutoHarvestService.dangerRadius;
+      for (final e in enemies) {
+        final d = e.position.manhattanDistance(u.position);
+        if (d <= mine || canHit(e, u.position)) near.add(e);
+      }
+    }
+    if (near.isNotEmpty) {
+      return MarchTurn(const [], state, gone: gone, arrived: arrived, stop: _stop(state, name, near, moving));
+    }
+
+    final lead = pacer(moving);
+    if (lead == null) return MarchTurn(const [], state, gone: gone, arrived: arrived);
+    // Never end a step where an enemy could strike next turn (the
+    // destination excepted: the player chose it).
+    final danger = enemies.isEmpty ? null : (Position p) => p != goal && enemies.any((e) => canHit(e, p));
+    final local = AutoTravelService.waypointFor(state, lead, goal, routes) ?? goal;
+    final step = MapScan(state, danger: danger).stepToward(lead, local);
+    if (step == null || step == lead.position) {
+      if (danger != null) {
+        final route = PathFinder.path(state, lead, local);
+        if (route != null && route.isNotEmpty) {
+          final blocking = {
+            for (final e in enemies)
+              if (canHit(e, route.first)) e,
+          };
+          if (blocking.isNotEmpty) {
+            return MarchTurn(const [], state, gone: gone, arrived: arrived, stop: _stop(state, name, blocking, moving));
+          }
+        }
+      }
+      return MarchTurn(const [], state,
+          gone: gone,
+          arrived: arrived,
+          blocked: true,
+          notice: AutoNotice(lead.id, AutoNoticeKind.blocked, '$name: the way to $at is blocked, waiting'));
+    }
+
+    // The pacer first, then the others to the tile it reached.
+    final steps = <AutoStep>[];
+    var s = state;
+    final order = [lead, ...moving.where((u) => u.id != lead.id)];
+    for (final m in order) {
+      final u = GameState.unitById(s.units, m.id);
+      if (u == null || !u.canAct || u.position == step) continue;
+      final target = u.id == lead.id
+          ? step
+          : MapScan(s, danger: danger == null ? null : (p) => p != step && danger(p)).stepToward(u, step);
+      if (target == null || target == u.position) continue;
+      final r = MovementRules.moveUnit(s, playerId, u.id, target);
+      if (!r.ok) continue;
+      steps.add(AutoStep(u.id, MoveUnit(playerId, u.id, target)));
+      s = r.state;
+    }
+    final done = {
+      for (final u in members)
+        if (GameState.unitById(s.units, u.id)?.position == goal) u.id,
+    };
+    final all = done.length == members.length;
+    return MarchTurn(steps, s,
+        gone: gone,
+        arrived: done,
+        blocked: steps.isEmpty,
+        notice: all ? AutoNotice(members.first.id, AutoNoticeKind.arrived, '$name arrived at $at') : null);
+  }
+
+  static MarchStop _stop(GameState state, String name, Set<Unit> near, List<Unit> moving) {
+    // The enemy stack closest to the group, counted by kind.
+    Unit? closest;
+    var best = 1 << 30;
+    for (final e in near) {
+      for (final u in moving) {
+        final d = e.position.manhattanDistance(u.position);
+        if (d < best || d == best && closest != null && e.id.compareTo(closest.id) < 0) {
+          best = d;
+          closest = e;
+        }
+      }
+    }
+    final at = closest!.position;
+    final there = [
+      for (final e in state.units)
+        if (e.position == at && e.ownerID == closest.ownerID) e,
+    ];
+    final others = near.where((e) => e.position != at).length;
+    final reason = '${armyName(there)} came in reach at ${tileText(at)}'
+        '${others > 0 ? ' (and $others more nearby)' : ''}';
+    return MarchStop({for (final e in near) e.id}, at, 'March stopped: $name · $reason', reason);
+  }
+}
