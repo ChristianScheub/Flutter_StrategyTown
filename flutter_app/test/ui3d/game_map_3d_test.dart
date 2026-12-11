@@ -159,6 +159,34 @@ void main() {
     expect(buildings, isEmpty);
   });
 
+  testWidgets('workers with a building: no question, the kind with one ready is chosen', (tester) async {
+    final troops = <(Position, UnitType)>[];
+    const here = Position(x: 5, y: 2);
+    final farm = Farm(id: 'f1', position: here, foodPerTurn: 1, ownerID: 'me');
+    await tester.pumpWidget(host(GameMap3D(
+      map: map,
+      units: const [
+        TestUnit(id: 's1', position: here, ownerID: 'me'),
+        TestUnit(id: 's2', position: here, ownerID: 'me'),
+      ],
+      buildings: [farm],
+      cameraPosition: const Position(x: 3, y: 2),
+      onTileTap: (_) {},
+      onUnitTap: (_) {},
+      onBuildingTap: (_) {},
+      onTroopTap: (at, type) => troops.add((at, type)),
+    )));
+    await tester.pump();
+    final state = tester.state<GameMap3DState>(find.byType(GameMap3D));
+    final origin = tester.getTopLeft(find.byType(GameMap3D));
+    final farmPoint =
+        state.camera.worldToScreen(5.5, 2.5, TerrainField(map.getTileAt).standHeight(5, 2)) + const Offset(-14, -30);
+    await tester.tapAt(origin + farmPoint);
+    await settle(tester);
+    expect(find.text('What do you want to select?'), findsNothing);
+    expect(troops, [(here, UnitType.settler)]);
+  });
+
   testWidgets('a tap on a troop selects all of it; a mixed tile lists troops, not units', (tester) async {
     final troops = <(Position, UnitType)>[];
     final units = <String>[];
@@ -167,7 +195,8 @@ void main() {
       map: map,
       units: [
         for (var i = 0; i < 20; i++) TestUnit(id: 'k$i', position: here, ownerID: 'me', type: UnitType.knight),
-        for (var i = 0; i < 12; i++) TestUnit(id: 'a$i', position: mixed, ownerID: 'me', type: UnitType.archer),
+        // Real archers: fighters, so a mixed tile asks.
+        for (var i = 0; i < 12; i++) UnitFactory.createUnit(UnitType.archer, mixed, ownerID: 'me').copyWith(id: 'a$i'),
         const TestUnit(id: 'scout', position: mixed, ownerID: 'me'),
       ],
       buildings: const [],
