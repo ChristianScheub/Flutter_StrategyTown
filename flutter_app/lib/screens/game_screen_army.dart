@@ -1,0 +1,453 @@
+part of 'game_screen.dart';
+
+/// A march being prepared on the 3D map: who goes where, before the player
+/// says yes.
+class _MarchDraft {
+  /// The units chosen (of the selected troop, or of a place).
+  final List<String> units;
+
+  /// My other units on the troop's tile that can go along (none: no switch).
+  final List<String> others;
+
+  /// The tile tapped.
+  final Position target;
+
+  /// Whether [others] go along.
+  final bool together;
+
+  const _MarchDraft(this.units, this.others, this.target, {this.together = true});
+
+  _MarchDraft withTogether(bool on) => _MarchDraft(units, others, target, together: on);
+
+  List<String> get marching => together ? [...units, ...others] : units;
+}
+
+/// The army overview and marches of the 3D game screen.
+extension _ArmyCommand on _GameScreenState {
+  // Overview -------------------------------------------------------------------
+
+  /// What the player's units do and what needs the player, worked out once
+  /// per game state, orders and switches.
+  ArmyOverview _armyOverview(GameState state) {
+    final runner = ref.read(autoHarvestProvider);
+    final plans = ref.read(wallPlanProvider).plans;
+    final reminders = ref.read(armyRemindersProvider);
+    final orders = runner.orders;
+    final stops = runner.stops;
+    final sig = Object.hash(
+      identityHashCode(state),
+      Object.hashAll([for (final e in orders.entries) Object.hash(e.key, e.value)]),
+      Object.hashAll(plans.keys),
+      Object.hashAll(stops.keys),
+      reminders,
+      identityHashCode(_roundStart),
+    );
+    final cached = _overview;
+    if (cached != null && sig == _overviewSig) return cached;
+    final known = _roundStart ??= {
+      for (final u in state.units)
+        if (u.ownerID == state.currentPlayerId) u.id,
+    };
+    final overview = ArmyOverview.of(
+      state,
+      orders: orders,
+      builders: plans.keys.toSet(),
+      marches: runner.marches,
+      stops: stops,
+      known: known,
+      reminders: reminders,
+      visible: _explored.contains,
+    );
+    _overview = overview;
+    _overviewSig = sig;
+    return overview;
+  }
+
+  /// A new round of a person begins: the units they have now are not new.
+  void _trackRound(GameState? before, GameState next) {
+    final key = (next.turn, next.currentPlayerId);
+    if (key == _roundKey) return;
+    _roundKey = key;
+    _roundStart = next.isCurrentPlayerHuman
+        ? {
+            for (final u in next.units)
+              if (u.ownerID == next.currentPlayerId) u.id,
+          }
+        : null;
+    _needIndex = -1;
+    _marchPick = null;
+    _march = null;
+    _marchAside = null;
+  }
+
+  /// The overview as a sheet over the map; it follows the game while open.
+  void _openArmyOverview() {
+    showModalBottomSheet<void>(
+      context: _dialogContext,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      barrierColor: const Color(0x55000000),
+      builder: (sheetContext) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
+          child: Align(
+            alignment: Alignment.bottomCenter,
+            child: Consumer(builder: (context, ref, _) {
+              final state = ref.watch(gameStateProvider);
+              final runner = ref.watch(autoHarvestProvider);
+              final plans = ref.watch(wallPlanProvider);
+              final reminders = ref.watch(armyRemindersProvider);
+              final overview = _armyOverview(state);
+              void close() => Navigator.of(sheetContext).pop();
+              return ArmyOverviewSheet(
+                overview: overview,
+                round: state.turn,
+                marches: _marchRows(state, runner),
+                harvest: {
+                  for (final type in ResourceType.values)
+                    type: runner.orders.values.where((o) => o.resource == type).length,
+                },
+                walls: [
+                  for (final p in plans.plans.values)
+                    if (GameState.unitById(state.units, p.unitId) case final u?)
+                      WallRow(p.unitId, p.built, p.total, p.tiles.isEmpty ? u.position : p.tiles.first),
+                ],
+                sentToBuild: runner.orders.values.where((o) => o.isTravel && o.build != null).length,
+                reminders: reminders,
+                onReminders: (r) => ref.read(armyRemindersProvider.notifier).set(r),
+                onNeed: (i) {
+                  close();
+                  _focusNeed(i);
+                },
+                onPlace: (p) {
+                  close();
+                  _lookAtUnits(p.center, p.units);
+                },
+                onSendPlace: (p) {
+                  close();
+                  _startMarchPick([
+                    for (final u in p.units)
+                      if (MarchService.supports(state, u)) u.id,
+                  ]);
+                },
+                onMarch: (m) {
+                  close();
+                  final members = runner.marches[m.group] ?? const <String>[];
+                  final units = [
+                    for (final id in members)
+                      if (GameState.unitById(state.units, id) case final u?) u,
+                  ];
+                  if (units.isNotEmpty) _lookAtUnits(units.first.position, units);
+                },
+                onCancelMarch: runner.cancelMarch,
+                onCancelAllMarches: runner.cancelAllMarches,
+                onStopHarvest: runner.clearHarvest,
+                onStopWall: (id) => plans.stop(id),
+                onGarrison: overview.garrison.isEmpty
+                    ? null
+                    : () {
+                        close();
+                        ref.read(gameControllerProvider).jumpToFirstCity();
+                      },
+                onClose: close,
+              );
+            }),
+          ),
+        ),
+      ),
+    );
+  }
+
+  List<MarchRow> _marchRows(GameState state, AutoHarvestRunner runner) {
+    final rows = <MarchRow>[];
+    for (final e in runner.marches.entries) {
+      final units = [
+        for (final id in e.value)
+          if (GameState.unitById(state.units, id) case final u?) u,
+      ];
+      final goal = runner.marchGoal(e.key);
+      if (units.isEmpty || goal == null) continue;
+      rows.add(MarchRow(e.key, armyName(units), goal,
+          turnsLeft: runner.marchRoute(state, e.key)?.turns, stopped: runner.stopOf(e.key)?.reason));
+    }
+    // Stopped first: they wait for the player.
+    rows.sort((a, b) => (a.stopped == null ? 1 : 0) - (b.stopped == null ? 1 : 0));
+    return rows;
+  }
+
+  /// Moves the view to [at] and selects the largest troop of [units] there.
+  void _lookAtUnits(Position at, List<Unit> units) {
+    _gameMapController.jumpToPosition?.call(at);
+    final here = [for (final u in units) if (u.position == at) u];
+    final kinds = <UnitType, int>{};
+    for (final u in here.isEmpty ? units : here) {
+      kinds[u.type] = (kinds[u.type] ?? 0) + 1;
+    }
+    if (kinds.isEmpty) return;
+    final type = kinds.entries.reduce((a, b) => b.value > a.value ? b : a).key;
+    _selectTroop(here.isEmpty ? units.first.position : at, type);
+  }
+
+  /// Shows the [i]th thing that needs the player: the view goes there and
+  /// its troop is selected; the strip over the map steps on to the next.
+  void _focusNeed(int i) {
+    final needs = _armyOverview(ref.read(gameStateProvider)).needs;
+    if (needs.isEmpty) {
+      _update(() => _needIndex = -1);
+      return;
+    }
+    final index = i % needs.length;
+    final need = needs[index];
+    _update(() => _needIndex = index);
+    _gameMapController.jumpToPosition?.call(need.focus);
+    _selectTroop(need.focus, need.focusType);
+  }
+
+  /// N or the strip's arrow: the next thing that needs the player.
+  void _nextNeed() => _focusNeed(_needIndex + 1);
+
+  /// Over the map: where the player chooses a march target, or the thing
+  /// that needs the player being looked at.
+  Widget? _armyBanner(GameState state) {
+    final pick = _marchPick;
+    if (pick != null) {
+      return HudPanel(
+        key: const Key('marchPick'),
+        padding: const EdgeInsets.fromLTRB(12, 2, 2, 2),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          const Icon(Icons.east, size: 18, color: HudStyle.gold),
+          const SizedBox(width: 8),
+          Flexible(
+            child: Text('Tap where ${pick.length} ${pick.length == 1 ? 'unit marches' : 'units march'}',
+                style: const TextStyle(color: HudStyle.text, fontSize: 13.5)),
+          ),
+          TextButton(onPressed: () => _update(() => _marchPick = null), child: const Text('Cancel')),
+        ]),
+      );
+    }
+    if (_needIndex < 0) return null;
+    final needs = _armyOverview(state).needs;
+    if (needs.isEmpty) return null;
+    final index = _needIndex.clamp(0, needs.length - 1);
+    final need = needs[index];
+    return NeedStrip(
+      title: need.title,
+      detail: need.detail,
+      danger: need.kind == ArmyNeedKind.front || need.kind == ArmyNeedKind.march,
+      index: index,
+      count: needs.length,
+      onNext: _nextNeed,
+      onClose: () => _update(() => _needIndex = -1),
+    );
+  }
+
+  // Marches ---------------------------------------------------------------------
+
+  /// A tap beyond what the selected troop reaches this turn: offers a march
+  /// there. False when the troop cannot march there.
+  bool _offerMarch(GameState state, Troop troop, List<Unit> chosen, Position target) {
+    final marching = [for (final u in chosen) if (MarchService.supports(state, u)) u];
+    final lead = MarchService.pacer(marching) ?? marching.firstOrNull;
+    if (lead == null || !state.map.isValidPosition(target)) return false;
+    final goal = MarchService.destinationFor(state, lead, target, lead.position);
+    if (goal == null || goal == lead.position) return false;
+    final others = [
+      for (final t in Troop.allAt(state, troop.at, state.currentPlayerId))
+        if (t.type != troop.type)
+          for (final u in t.units)
+            if (MarchService.supports(state, u) && AutoTravelService.canStandOn(state, u, goal)) u.id,
+    ];
+    _draftRoutes.clear();
+    _update(() {
+      _troopAttack = null;
+      _troopMove = null;
+      _march = _MarchDraft([for (final u in marching) u.id], others, target);
+    });
+    return true;
+  }
+
+  /// Waits for the player to tap where [unitIds] march.
+  void _startMarchPick(List<String> unitIds) {
+    if (unitIds.isEmpty) return;
+    _update(() {
+      _marchPick = unitIds;
+      _march = null;
+      _needIndex = -1;
+    });
+  }
+
+  /// While a march target is chosen: prepares the march to [position]. False
+  /// when nothing waits.
+  bool _pickMarchTarget(Position position) {
+    final pick = _marchPick;
+    if (pick == null) return false;
+    final state = ref.read(gameStateProvider);
+    final units = [
+      for (final id in pick)
+        if (GameState.unitById(state.units, id) case final u? when u.ownerID == state.currentPlayerId) u,
+    ];
+    final lead = MarchService.pacer(units) ?? units.firstOrNull;
+    final goal = lead == null ? null : MarchService.destinationFor(state, lead, position, lead.position);
+    if (goal == null) {
+      _say(lead == null ? 'These units are gone.' : 'They cannot march onto that tile.');
+      if (lead == null) _update(() => _marchPick = null);
+      return true;
+    }
+    _draftRoutes.clear();
+    _update(() {
+      _marchPick = null;
+      _march = _MarchDraft([for (final u in units) u.id], const [], position);
+    });
+    return true;
+  }
+
+  /// The units of the draft that still exist and are mine, the pace setter
+  /// first, and where they would go.
+  (List<Unit>, Unit, Position)? _marchPlan(GameState state, _MarchDraft draft) {
+    final units = [
+      for (final id in draft.marching)
+        if (GameState.unitById(state.units, id) case final u?
+            when u.ownerID == state.currentPlayerId && MarchService.supports(state, u))
+          u,
+    ];
+    final lead = MarchService.pacer(units) ?? units.firstOrNull;
+    if (lead == null || !state.isCurrentPlayerHuman) return null;
+    final goal = MarchService.destinationFor(state, lead, draft.target, lead.position);
+    if (goal == null) return null;
+    return (units, lead, goal);
+  }
+
+  /// The way the march being prepared would take (for the map).
+  TravelRoute? _marchDraftRoute(GameState state) {
+    final draft = _march;
+    if (draft == null) return null;
+    final plan = _marchPlan(state, draft);
+    if (plan == null) return null;
+    final (_, lead, goal) = plan;
+    return AutoTravelService.plannedRoute(state, lead, goal, _draftRoutes);
+  }
+
+  /// The card of the march being prepared.
+  Widget? _marchCard(GameState state) {
+    final draft = _march;
+    if (draft == null) return null;
+    final plan = _marchPlan(state, draft);
+    if (plan == null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && identical(_march, draft)) _update(() => _march = null);
+      });
+      return null;
+    }
+    final (units, lead, goal) = plan;
+    final route = _marchDraftRoute(state);
+    final turns = route?.turns;
+    final others = [
+      for (final id in draft.others)
+        if (GameState.unitById(state.units, id) case final u?) u,
+    ];
+    final kinds = <UnitType, int>{};
+    for (final u in units) {
+      kinds[u.type] = (kinds[u.type] ?? 0) + 1;
+    }
+    final type = kinds.entries.reduce((a, b) => b.value > a.value ? b : a).key;
+    return MarchCard(
+      key: ValueKey('march-${draft.target}'),
+      name: armyName(units),
+      type: type,
+      units: units.length,
+      goal: goal,
+      staging: goal != draft.target,
+      turns: turns,
+      arrives: turns == null ? null : state.turn + turns - (lead.actionsLeft > 0 ? 1 : 0),
+      others: others.isEmpty ? null : armyName(others),
+      together: draft.together,
+      onTogether: (on) => _update(() {
+        _march = draft.withTogether(on);
+        _draftRoutes.clear();
+      }),
+      onCancel: () => _update(() {
+        _march = null;
+        _draftRoutes.clear();
+      }),
+      onMarch: () => _giveMarch(draft),
+    );
+  }
+
+  /// Gives the march: the units start at once with the actions they have.
+  void _giveMarch(_MarchDraft draft) {
+    final state = ref.read(gameStateProvider);
+    final plan = _marchPlan(state, draft);
+    _update(() => _march = null);
+    _draftRoutes.clear();
+    if (plan == null) return;
+    final (units, _, _) = plan;
+    final runner = ref.read(autoHarvestProvider);
+    final result = runner.setMarch([for (final u in units) u.id], draft.target);
+    final group = result.group;
+    final name = armyName(units);
+    if (group == null) {
+      _troopNotice(result.refused == null
+          ? 'They cannot march there.'
+          : TravelButton.refusalText(name, result.refused!));
+      return;
+    }
+    final now = ref.read(gameStateProvider);
+    final members = runner.marches[group] ?? const <String>[];
+    final goal = result.destination!;
+    final left = result.units < units.length ? ' (${units.length - result.units} cannot go)' : '';
+    if (members.isEmpty) {
+      _troopNotice('$name arrived at ${tileText(goal)}$left.');
+    } else if (runner.stopOf(group) case final stop?) {
+      _troopNotice('${stop.text}$left');
+    } else {
+      final turns = runner.marchRoute(now, group)?.turns;
+      _troopNotice('$name march to ${tileText(goal)}'
+          '${turns == null ? '' : ', about $turns ${turns == 1 ? 'turn' : 'turns'}'}$left.');
+    }
+    // The troop stays selected where it went.
+    final first = GameState.unitById(now.units, members.firstOrNull ?? units.first.id);
+    if (first != null) _refocusTroop(first.position, first.type, null);
+  }
+
+  /// The panel of a selected troop that marches (null: it does not, or the
+  /// player set it aside to plan an attack).
+  Widget? _marchPanel(GameState state, Troop troop) {
+    final runner = ref.read(autoHarvestProvider);
+    final group = troop.units.map((u) => runner.marchOf(u.id)).whereType<String>().firstOrNull;
+    if (group == null || group == _marchAside) return null;
+    final goal = runner.marchGoal(group);
+    if (goal == null) return null;
+    final members = [
+      for (final id in runner.marches[group] ?? const <String>[])
+        if (GameState.unitById(state.units, id) case final u?) u,
+    ];
+    final kinds = {for (final u in members) u.type};
+    final pacer = MarchService.pacer(members);
+    return MarchPanel(
+      key: ValueKey('marching-$group'),
+      name: armyName(members),
+      type: troop.type,
+      goal: goal,
+      turnsLeft: runner.marchRoute(state, group)?.turns,
+      pace: kinds.length > 1 && pacer != null
+          ? 'Pace of the ${troopName(pacer.type, 2)}: ${pacer.maxActions} ${pacer.maxActions == 1 ? 'tile' : 'tiles'} a turn'
+          : null,
+      stopped: runner.stopOf(group)?.reason,
+      onStop: () {
+        runner.cancelMarch(group);
+        _troopNotice('March ended: they stay here.');
+      },
+      onNewTarget: () => _startMarchPick([for (final u in members) u.id]),
+      onPlanAttack: () => _update(() => _marchAside = group),
+      onGoOn: () {
+        runner.goOn(group);
+        final stop = runner.stopOf(group);
+        _troopNotice(stop != null ? stop.text : 'They march on.');
+      },
+      onClose: () {
+        _update(() => _troop = null);
+        ref.read(gameControllerProvider).clearSelection();
+      },
+    );
+  }
+}

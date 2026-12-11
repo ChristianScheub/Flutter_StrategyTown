@@ -1,11 +1,8 @@
 import 'package:game_core/game_core.dart';
 
-/// The name of [type], for [count] of them ("1 Knight", "33 Knights").
-String troopName(UnitType type, int count) {
-  final name = UnitSpecs.of(type).name;
-  if (count == 1) return name;
-  return name.endsWith('s') || name.endsWith('y') ? name : '${name}s';
-}
+import '../../utils/unit_names.dart';
+
+export '../../utils/unit_names.dart' show troopName;
 
 /// A troop: the units of one player and one kind standing on one tile.
 ///

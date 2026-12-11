@@ -19,19 +19,28 @@ class AutoOrder {
   /// What to build on arrival (travel), null: just go there.
   final BuildingType? build;
 
+  /// The march this travel order belongs to: all units with the same group
+  /// walk together, at the pace of the slowest (null: the unit goes alone).
+  final String? group;
+
   const AutoOrder(ResourceType this.resource)
       : destination = null,
-        build = null;
+        build = null,
+        group = null;
 
-  const AutoOrder.travel(Position this.destination, {this.build}) : resource = null;
+  const AutoOrder.travel(Position this.destination, {this.build, this.group}) : resource = null;
 
   bool get isHarvest => resource != null;
   bool get isTravel => destination != null;
+
+  /// Part of a march (several units walking together).
+  bool get isMarch => group != null;
 
   Map<String, dynamic> toJson() => isTravel
       ? {
           'travel': {'x': destination!.x, 'y': destination!.y},
           if (build != null) 'build': build!.name,
+          if (group != null) 'group': group,
         }
       : {'resource': resource!.name};
 
@@ -48,7 +57,8 @@ class AutoOrder {
       for (final type in BuildingType.values) {
         if (type.name == name) build = type;
       }
-      return AutoOrder.travel(Position(x: x, y: y), build: build);
+      final group = json['group'];
+      return AutoOrder.travel(Position(x: x, y: y), build: build, group: group is String ? group : null);
     }
     final name = json['resource'];
     for (final type in ResourceType.values) {
@@ -76,15 +86,18 @@ class AutoOrder {
 
   @override
   bool operator ==(Object other) =>
-      other is AutoOrder && other.resource == resource &&
+      other is AutoOrder &&
+      other.resource == resource &&
       other.destination == destination &&
-      other.build == build;
+      other.build == build &&
+      other.group == group;
 
   @override
-  int get hashCode => Object.hash(resource, destination, build);
+  int get hashCode => Object.hash(resource, destination, build, group);
 
   @override
   String toString() => isTravel
-      ? 'AutoOrder.travel(${destination!.x},${destination!.y}${build == null ? '' : ', build: ${build!.name}'})'
+      ? 'AutoOrder.travel(${destination!.x},${destination!.y}${build == null ? '' : ', build: ${build!.name}'}'
+          '${group == null ? '' : ', group: $group'})'
       : 'AutoOrder(${resource!.name})';
 }

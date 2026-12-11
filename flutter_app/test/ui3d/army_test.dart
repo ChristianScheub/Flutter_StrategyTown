@@ -1,0 +1,248 @@
+// ignore: deprecated_member_use
+import 'package:flutter/material.dart';
+import 'package:flutter_city_frontend/services/auto_harvest/auto_order.dart';
+import 'package:flutter_city_frontend/services/auto_harvest/march_service.dart';
+import 'package:flutter_city_frontend/ui3d/army/army_overview.dart';
+import 'package:flutter_city_frontend/ui3d/army/army_sheet.dart';
+import 'package:flutter_city_frontend/ui3d/army/march_cards.dart';
+import 'package:flutter_city_frontend/ui3d/hud/hud_style.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:game_core/game_core.dart';
+
+import '../auto_harvest/test_world.dart';
+
+void main() {
+  List<Unit> squad(UnitType type, int n, int x, int y, String prefix, {String owner = 'player'}) =>
+      [for (var i = 0; i < n; i++) unitAt(type, x, y, owner: owner, id: '$prefix$i')];
+
+  final city = Building.create(BuildingType.cityCenter, const Position(x: 4, y: 4), ownerID: 'player');
+
+  group('the army overview', () {
+    test('in peace, soldiers without a task need nobody: they are garrison or ready', () {
+      final s = world(testMap(), [
+        ...squad(UnitType.rider, 5, 5, 5, 'g'), // next to the city
+        ...squad(UnitType.musketeer, 7, 15, 15, 'f'), // in the field
+      ], buildings: [city]);
+      final o = ArmyOverview.of(s,
+          known: {for (final u in s.units) u.id}, reminders: const ArmyReminders(idleWorkers: false));
+      expect(o.atWar, isFalse);
+      expect(o.needs, isEmpty);
+      expect(o.garrison, hasLength(5));
+      expect(o.readyCount, 7 + 1, reason: 'the musketeers and the far settler');
+      expect(o.ready.first.label, 'Near (15, 15)');
+    });
+
+    test('idle workers are told only while that reminder is on', () {
+      final s = world(testMap(), [...squad(UnitType.farmer, 2, 5, 5, 'w')], buildings: [city]);
+      final on = ArmyOverview.of(s);
+      expect(on.needs.map((n) => n.title), ['3 workers idle'], reason: 'two farmers and the settler');
+      final off = ArmyOverview.of(s, reminders: const ArmyReminders(idleWorkers: false));
+      expect(off.needs, isEmpty);
+    });
+
+    test('units an enemy can hit next turn are one front; those in a city are safe', () {
+      final s = world(testMap(), [
+        ...squad(UnitType.rider, 3, 10, 10, 'a'),
+        ...squad(UnitType.archer, 2, 11, 10, 'b'),
+        ...squad(UnitType.rider, 4, 4, 4, 'c'), // in the city
+        unitAt(UnitType.musketeer, 12, 11, owner: 'ai_player', id: 'e1'),
+        unitAt(UnitType.musketeer, 6, 4, owner: 'ai_player', id: 'e2'),
+      ], buildings: [city], war: true);
+      final o = ArmyOverview.of(s, reminders: const ArmyReminders(idleWorkers: false));
+      expect(o.atWar, isTrue);
+      final fronts = o.needs.where((n) => n.kind == ArmyNeedKind.front).toList();
+      expect(fronts, hasLength(1));
+      expect(fronts.single.title, 'Front near (10, 10): 5 units in danger');
+      expect(fronts.single.detail, '3 Riders + 2 Archers · 1 enemy stack can hit them next turn');
+      expect(fronts.single.focusType, UnitType.rider);
+    });
+
+    test('enemies the player cannot see put nobody in danger', () {
+      final s = world(testMap(), [
+        ...squad(UnitType.rider, 3, 10, 10, 'a'),
+        unitAt(UnitType.musketeer, 12, 11, owner: 'ai_player', id: 'e1'),
+      ], war: true);
+      final o = ArmyOverview.of(s, reminders: const ArmyReminders(idleWorkers: false), visible: (p) => p.x < 12);
+      expect(o.needs, isEmpty);
+    });
+
+    test('units with orders are busy, by kind of order', () {
+      final s = world(testMap(), [
+        ...squad(UnitType.farmer, 2, 5, 5, 'h'),
+        ...squad(UnitType.rider, 3, 9, 9, 'm'),
+        unitAt(UnitType.architect, 6, 6, id: 'w'),
+      ], buildings: [city]);
+      final o = ArmyOverview.of(s, orders: {
+        'h0': const AutoOrder(ResourceType.food),
+        'h1': const AutoOrder(ResourceType.food),
+        for (var i = 0; i < 3; i++) 'm$i': const AutoOrder.travel(Position(x: 20, y: 20), group: 'march-1-0'),
+      }, builders: {
+        'w'
+      });
+      expect((o.harvesting, o.marching, o.building), (2, 3, 1));
+      expect(o.needs.map((n) => n.kind), [ArmyNeedKind.idleWorkers], reason: 'only the settler');
+    });
+
+    test('a stopped march needs the player; new troops only when asked for', () {
+      final s = world(testMap(), [...squad(UnitType.rider, 3, 9, 9, 'm'), ...squad(UnitType.archer, 2, 5, 5, 'n')],
+          buildings: [city]);
+      final orders = {for (var i = 0; i < 3; i++) 'm$i': const AutoOrder.travel(Position(x: 20, y: 20), group: 'g')};
+      const stop = MarchStop({'e'}, Position(x: 12, y: 9), 'March stopped: …', '2 Musketeers came in reach at (12, 9)');
+      final known = {'m0', 'm1', 'm2', 'player-settler'};
+      final quiet = ArmyOverview.of(s,
+          orders: orders,
+          marches: {
+            'g': ['m0', 'm1', 'm2']
+          },
+          stops: {'g': stop},
+          known: known);
+      expect(quiet.needs.map((n) => n.title), ['March stopped: 3 Riders', '1 Settler idle']);
+      expect(quiet.needs.first.group, 'g');
+      expect(quiet.garrisonNew, 2);
+      final told = ArmyOverview.of(s, known: known, reminders: const ArmyReminders(idleWorkers: false, newTroops: true));
+      expect(told.needs.map((n) => n.title), ['2 new this round']);
+    });
+
+    test('the reminders are kept as text and read back', () {
+      const r = ArmyReminders(idleWorkers: false, newTroops: true, readyField: true);
+      expect(ArmyReminders.decode(r.encode()), r);
+      expect(ArmyReminders.decode('nonsense'), const ArmyReminders());
+      expect(ArmyReminders.decode(null), const ArmyReminders());
+    });
+  });
+
+  group('panels', () {
+    Widget host(Widget child) => MaterialApp(
+          theme: HudStyle.theme(ThemeData.dark()),
+          home: Scaffold(body: Align(alignment: Alignment.bottomCenter, child: SingleChildScrollView(child: child))),
+        );
+
+    ArmyOverviewSheet sheet(ArmyOverview o,
+            {List<MarchRow> marches = const [],
+            void Function(int)? onNeed,
+            void Function(String)? onCancel,
+            VoidCallback? onAll}) =>
+        ArmyOverviewSheet(
+          overview: o,
+          round: 12,
+          marches: marches,
+          harvest: const {ResourceType.food: 4},
+          walls: const [],
+          sentToBuild: 0,
+          reminders: const ArmyReminders(),
+          onReminders: (_) {},
+          onNeed: onNeed ?? (_) {},
+          onPlace: (_) {},
+          onSendPlace: (_) {},
+          onMarch: (_) {},
+          onCancelMarch: onCancel ?? (_) {},
+          onCancelAllMarches: onAll ?? () {},
+          onStopHarvest: (_) {},
+          onStopWall: (_) {},
+          onClose: () {},
+        );
+
+    testWidgets('in peace the overview says nothing needs the player', (tester) async {
+      tester.view.physicalSize = const Size(900, 1800);
+      addTearDown(tester.view.reset);
+      final s = world(testMap(), squad(UnitType.rider, 4, 15, 15, 'f'), buildings: [city]);
+      await tester.pumpWidget(host(sheet(ArmyOverview.of(s, reminders: const ArmyReminders(idleWorkers: false)))));
+      expect(find.byKey(const Key('nothingNeedsYou')), findsOneWidget);
+      expect(find.text('Round 12 · 5 units · peace'), findsOneWidget);
+      expect(find.byKey(const Key('goToFirstNeed')), findsNothing);
+      // The ready units by place, each with "Send to…".
+      await tester.ensureVisible(find.byKey(const ValueKey('ready')));
+      await tester.tap(find.byKey(const ValueKey('ready')));
+      await tester.pumpAndSettle();
+      expect(find.text('Near (15, 15)'), findsOneWidget);
+      expect(find.text('Send to…'), findsWidgets);
+    });
+
+    testWidgets('a need is one tap away; marches can be stopped one by one or all after a question',
+        (tester) async {
+      tester.view.physicalSize = const Size(900, 1800);
+      addTearDown(tester.view.reset);
+      final s = world(testMap(), squad(UnitType.farmer, 2, 5, 5, 'w'), buildings: [city]);
+      int? looked;
+      String? cancelled;
+      var all = false;
+      await tester.pumpWidget(host(sheet(
+        ArmyOverview.of(s),
+        marches: const [
+          MarchRow('g1', '33 Knights', Position(x: 3, y: 9), turnsLeft: 2),
+          MarchRow('g2', '44 Archers', Position(x: 1, y: 1), stopped: 'enemy in reach'),
+        ],
+        onNeed: (i) => looked = i,
+        onCancel: (g) => cancelled = g,
+        onAll: () => all = true,
+      )));
+      await tester.tap(find.byKey(const Key('goToFirstNeed')));
+      expect(looked, 0);
+      await tester.ensureVisible(find.byKey(const ValueKey('busy')));
+      await tester.tap(find.byKey(const ValueKey('busy')));
+      await tester.pumpAndSettle();
+      expect(find.text('To (3, 9) · 2 turns left'), findsOneWidget);
+      expect(find.text('Stopped: enemy in reach · waits for you'), findsOneWidget);
+      await tester.ensureVisible(find.byKey(const ValueKey('cancel-g1')));
+      await tester.tap(find.byKey(const ValueKey('cancel-g1')));
+      expect(cancelled, 'g1');
+      await tester.ensureVisible(find.byKey(const Key('stopAllMarches')));
+      await tester.tap(find.byKey(const Key('stopAllMarches')));
+      await tester.pumpAndSettle();
+      expect(all, isFalse, reason: 'asks first');
+      await tester.tap(find.byKey(const Key('confirmStopAll')));
+      await tester.pumpAndSettle();
+      expect(all, isTrue);
+    });
+
+    testWidgets('the march card says where, how long and who goes along', (tester) async {
+      var together = true;
+      var marched = false;
+      await tester.pumpWidget(host(StatefulBuilder(
+        builder: (context, setState) => MarchCard(
+          name: '33 Knights + 2 Archers',
+          type: UnitType.rider,
+          units: 35,
+          goal: const Position(x: -3, y: -19),
+          staging: false,
+          turns: 3,
+          arrives: 134,
+          others: '2 Archers',
+          together: together,
+          onTogether: (v) => setState(() => together = v),
+          onMarch: () => marched = true,
+          onCancel: () {},
+        ),
+      )));
+      expect(find.text('March 33 Knights + 2 Archers'), findsOneWidget);
+      expect(find.textContaining('arrives in round 134'), findsOneWidget);
+      expect(find.text('March (35)'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('marchTogether')));
+      await tester.pump();
+      expect(together, isFalse);
+      await tester.tap(find.byKey(const Key('marchGo')));
+      expect(marched, isTrue);
+    });
+
+    testWidgets('a stopped march offers attack, go on and stay', (tester) async {
+      var goOn = false, stay = false, attack = false;
+      await tester.pumpWidget(host(MarchPanel(
+        name: '33 Knights',
+        type: UnitType.rider,
+        goal: const Position(x: 1, y: 1),
+        turnsLeft: 2,
+        stopped: '12 Musketeers came in reach at (4, −15)',
+        onStop: () => stay = true,
+        onNewTarget: () {},
+        onPlanAttack: () => attack = true,
+        onGoOn: () => goOn = true,
+        onClose: () {},
+      )));
+      expect(find.text('March stopped · 33 Knights'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('marchPlanAttack')));
+      await tester.tap(find.byKey(const Key('marchGoOn')));
+      await tester.tap(find.byKey(const Key('marchStay')));
+      expect((attack, goOn, stay), (true, true, true));
+    });
+  });
+}

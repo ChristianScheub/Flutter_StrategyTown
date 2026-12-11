@@ -254,7 +254,7 @@ class AutoTravelService {
         : (Position p) => p != goal && AutoHarvestService.inEnemyReach(p, enemies);
     // Far away: head for a waypoint on the long route (the AI's own step
     // logic finds its way there; a far goal is beyond its search).
-    final local = _waypoint(state, unit, goal, routes) ?? goal;
+    final local = waypointFor(state, unit, goal, routes) ?? goal;
     final step = MapScan(state, danger: danger).stepToward(unit, local);
     if ((step == null || step == unit.position) &&
         danger != null &&
@@ -327,7 +327,7 @@ class AutoTravelService {
   /// once and kept in [routes]; again when the unit is off it (it went round
   /// something), and every [retryTurns] turns while none is found. Null: head
   /// for [goal] itself.
-  static Position? _waypoint(GameState state, Unit unit, Position goal, TravelRoutes? routes) {
+  static Position? waypointFor(GameState state, Unit unit, Position goal, TravelRoutes? routes) {
     if (unit.position.manhattanDistance(goal) <= nearRange) return null;
     final ahead = _ahead(state, unit, goal, routes);
     if (ahead == null || ahead.isEmpty) return null;
