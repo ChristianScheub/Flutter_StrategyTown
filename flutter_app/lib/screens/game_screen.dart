@@ -138,6 +138,9 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
   /// 3D: the march whose panel is set aside while the player plans an attack.
   String? _marchAside;
 
+  /// The single unit selected when its march was set aside (null: a troop).
+  String? _marchAsideFor;
+
   /// 3D: which of the things that need the player is looked at (-1: none).
   int _needIndex = -1;
 
