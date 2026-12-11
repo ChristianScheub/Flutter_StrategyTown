@@ -118,7 +118,7 @@ class RoundReport {
       final (p, type) = e.key;
       final (n, d) = e.value;
       out.add(ReportEntry(ReportSection.underAttack, Icons.sports_martial_arts, HudStyle.bad,
-          '$n ${troopName(type, n)} −$d · ${why(p)}',
+          '$n ${troopName(type, n)} −$d hp · ${why(p)}',
           at: p, place: placeOf(p), hit: true));
     }
 
@@ -138,7 +138,7 @@ class RoundReport {
       } else if (now.currentHealth < b.currentHealth) {
         final repaired = after.autoRepair.contains(b.id) ? ' (net, after self-repair)' : '';
         out.add(ReportEntry(ReportSection.underAttack, Icons.shield_outlined, const Color(0xFFE8A54B),
-            '$name −${b.currentHealth - now.currentHealth}$repaired',
+            '$name −${b.currentHealth - now.currentHealth} hp$repaired',
             at: b.position, place: placeOf(b.position), hit: true));
       }
     }
@@ -157,7 +157,7 @@ class RoundReport {
         if (visible != null && !visible(e.position)) continue;
         if (!myTowers.any((t) => t.at.manhattanDistance(e.position) <= t.range)) continue;
         out.add(ReportEntry(ReportSection.underAttack, Icons.castle_rounded, HudStyle.good,
-            'Enemy ${e.spec.name} −${old.currentHealth - e.currentHealth} · in reach of your tower',
+            'Enemy ${e.spec.name} −${old.currentHealth - e.currentHealth} hp · in reach of your tower',
             at: e.position, place: placeOf(e.position)));
       }
     }

@@ -324,7 +324,13 @@ class _GameHud3DState extends State<GameHud3D> {
             Positioned(top: 64 + MediaQuery.paddingOf(context).top, right: 10, child: _scores(compact)),
             if (widget.report != null)
               compact
-                  ? Positioned(top: 146 + MediaQuery.paddingOf(context).top, left: 8, child: widget.report!)
+                  ? Positioned(
+                      top: 146 + MediaQuery.paddingOf(context).top,
+                      left: 8,
+                      child: ConstrainedBox(
+                        constraints: BoxConstraints(maxWidth: size.width - 16, maxHeight: size.height * 0.5),
+                        child: widget.report!,
+                      ))
                   : Positioned(
                       top: 176 + MediaQuery.paddingOf(context).top,
                       right: 10,

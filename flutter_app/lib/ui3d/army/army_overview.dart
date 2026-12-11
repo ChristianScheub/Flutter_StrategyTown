@@ -351,7 +351,7 @@ class ArmyOverview {
           : (route.length <= guard.actionsLeft ? 0 : ((route.length - guard.actionsLeft) / guard.maxActions).ceil());
       out.add(ArmyNeed(
         ArmyNeedKind.cityEmpty,
-        '${area.nameOf(c.id)} is empty · ${threat.spec.name} $d ${d == 1 ? 'tile' : 'tiles'} away',
+        '${area.nameOf(c.id)} has no defenders · ${threat.spec.name} $d ${d == 1 ? 'tile' : 'tiles'} away',
         'The first enemy melee unit that enters takes the city.',
         c.position,
         UnitType.soldierTroop,
@@ -390,7 +390,11 @@ class ArmyOverview {
         strength: (mine.round(), theirs.round(), towers),
         ArmyNeedKind.front,
         'Front near ${nearestCityName(state, state.currentPlayerId, focus)}: ${c.length} ${c.length == 1 ? 'unit' : 'units'} in danger',
-        '${armyName(c)} · ${stacks.length} enemy ${stacks.length == 1 ? 'stack can' : 'stacks can'} hit them next turn',
+        [
+          armyName(c),
+          if (stacks.isNotEmpty) '${stacks.length} enemy ${stacks.length == 1 ? 'stack can' : 'stacks can'} hit them next turn',
+          if (towers > 0) '$towers enemy ${towers == 1 ? 'tower reaches' : 'towers reach'} them',
+        ].join(' · '),
         focus,
         type,
         [for (final u in c) u.id],

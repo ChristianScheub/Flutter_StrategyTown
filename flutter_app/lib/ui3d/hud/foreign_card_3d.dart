@@ -142,7 +142,7 @@ class ForeignCard3D extends StatelessWidget {
     ];
     final name = CityArea.of(state).nameOf(b.id);
     if (defenders.isEmpty) {
-      return '$name is empty: any melee unit that enters takes it. Rams bring it down to 1 hp but cannot destroy it.';
+      return '$name has no defenders: any melee unit that enters takes it. Rams bring it down to 1 hp but cannot destroy it.';
     }
     final kinds = <UnitType, int>{};
     for (final u in defenders) {

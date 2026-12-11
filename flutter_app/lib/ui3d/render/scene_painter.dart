@@ -369,7 +369,7 @@ class ScenePainter extends CustomPainter {
       ..strokeCap = StrokeCap.round;
     for (final e in byOwner.entries) {
       final c = colors.of(e.key, own: true);
-      fill.color = c.withValues(alpha: 0.13);
+      fill.color = c.withValues(alpha: 0.2);
       for (final p in e.value) {
         if (camera.tileMayShow(p.x, p.y)) canvas.drawPath(_outline(p, inset: 0), fill);
       }
@@ -385,18 +385,6 @@ class ScenePainter extends CustomPainter {
     }
   }
 
-  static final Map<(int, int, int), TextPainter> _glyphs = {};
-
-  /// An icon of the Material font as a painter (kept per code, size and colour).
-  static TextPainter _glyph(int code, String? family, double size, Color color) =>
-      _glyphs[(code, size.round(), color.toARGB32())] ??= TextPainter(
-        textDirection: TextDirection.ltr,
-        text: TextSpan(
-          text: String.fromCharCode(code),
-          style: TextStyle(fontFamily: family, package: Icons.castle_rounded.fontPackage, fontSize: size.roundToDouble(), color: color),
-        ),
-      )..layout();
-
   static final Map<String, TextPainter> _dangerText = {};
 
   /// The expected tower damage on a danger tile, e.g. "−14".
@@ -404,7 +392,7 @@ class ScenePainter extends CustomPainter {
         textDirection: TextDirection.ltr,
         text: TextSpan(
             text: text,
-            style: const TextStyle(color: Color(0xFFFFFFFF), fontSize: 9.5, fontWeight: FontWeight.w800, height: 1)),
+            style: const TextStyle(color: Color(0xFF1B1408), fontSize: 9.5, fontWeight: FontWeight.w800, height: 1)),
       )..layout();
 
   static final Map<int, TextPainter> _hammers = {};
@@ -443,44 +431,33 @@ class ScenePainter extends CustomPainter {
         ..strokeWidth = 1.8;
       canvas.drawPath(path, line);
     }
-    // Move tiles in reach of an enemy tower: hatched red with a tower mark
-    // (not colour alone).
+    // Move tiles in reach of an enemy tower: amber stripes inside the green
+    // outline (still a tile to move to); the tower damage as a number only
+    // where it differs between tiles (else the unit panel names it).
     if (defense != null) {
       final sameDamage = defense.danger.values.toSet().length <= 1;
       for (final e in defense.danger.entries) {
         final p = e.key;
         if (!camera.tileMayShow(p.x, p.y)) continue;
-        final path = _outline(p, inset: 0.1);
+        final path = _outline(p, inset: 0.16);
         final b = path.getBounds();
         canvas.save();
         canvas.clipPath(path);
         line
-          ..color = Ui3dTheme.attack.withValues(alpha: 0.7)
+          ..color = Ui3dTheme.towerFire.withValues(alpha: 0.75)
           ..strokeWidth = 1.6;
-        for (var x = b.left - b.height; x < b.right; x += 5) {
+        for (var x = b.left - b.height; x < b.right; x += 6) {
           canvas.drawLine(Offset(x, b.bottom), Offset(x + b.height, b.top), line);
         }
         canvas.restore();
-        line
-          ..color = Ui3dTheme.attack
-          ..strokeWidth = 2;
-        canvas.drawPath(path, line);
-        final c = b.center.translate(0, -b.height * 0.05);
-        fill.color = Ui3dTheme.attack;
         if (!sameDamage) {
-          // Towers hit differently here: the number tells the tiles apart.
-          final mark = _glyph(Icons.castle_rounded.codePoint, Icons.castle_rounded.fontFamily, 10, const Color(0xFFFFFFFF));
+          final c = b.center.translate(0, -b.height * 0.05);
           final dmg = _dangerLabel('\u2212${e.value}');
-          final w = mark.width + dmg.width + 10;
-          final r = RRect.fromRectAndRadius(Rect.fromCenter(center: c, width: w, height: 15), const Radius.circular(7.5));
+          final r = RRect.fromRectAndRadius(
+              Rect.fromCenter(center: c, width: dmg.width + 10, height: 15), const Radius.circular(7.5));
+          fill.color = Ui3dTheme.towerFire;
           canvas.drawRRect(r, fill);
-          mark.paint(canvas, Offset(r.left + 3, c.dy - mark.height / 2));
-          dmg.paint(canvas, Offset(r.left + 5 + mark.width, c.dy - dmg.height / 2));
-        } else {
-          // One value everywhere: the unit panel names it, the tiles carry a mark.
-          final mark = _glyph(Icons.castle_rounded.codePoint, Icons.castle_rounded.fontFamily, 11, const Color(0xFFFFFFFF));
-          canvas.drawCircle(c, 9, fill);
-          mark.paint(canvas, c - Offset(mark.width / 2, mark.height / 2));
+          dmg.paint(canvas, c - Offset(dmg.width / 2, dmg.height / 2));
         }
       }
     }

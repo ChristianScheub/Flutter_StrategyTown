@@ -60,7 +60,7 @@ class StrengthBar extends StatelessWidget {
         ),
       ),
       const SizedBox(height: 2),
-      Text('Yours $mine · theirs nearby $theirs${towers > 0 ? ' + $towers ${towers == 1 ? 'tower' : 'towers'}' : ''}',
+      Text('Strength: yours $mine · theirs nearby $theirs${towers > 0 ? ' + $towers ${towers == 1 ? 'tower' : 'towers'}' : ''}',
           style: const TextStyle(color: HudStyle.text, fontSize: 11.5)),
     ]);
   }
@@ -196,15 +196,24 @@ class _ArmyOverviewSheetState extends State<ArmyOverviewSheet> {
                     detail: n.detail,
                     below: n.strength == null ? null : StrengthBar(strength: n.strength!),
                     action: n.kind == ArmyNeedKind.cityEmpty && n.guardId != null && widget.onGuard != null
-                        ? TextButton(
+                        ? FilledButton.icon(
                             key: ValueKey('guard-$i'),
                             onPressed: () => widget.onGuard!(n),
-                            style: TextButton.styleFrom(minimumSize: const Size(0, HudStyle.touch)),
-                            child: const Text('Send guard'))
+                            style: FilledButton.styleFrom(
+                              minimumSize: const Size(0, HudStyle.touch),
+                              backgroundColor: HudStyle.gold,
+                              foregroundColor: const Color(0xFF1B1408),
+                              shape: const StadiumBorder(),
+                              padding: const EdgeInsets.symmetric(horizontal: 14),
+                            ),
+                            icon: const Icon(Icons.shield, size: 18),
+                            label: const Text('Send guard', style: TextStyle(fontWeight: FontWeight.w700)))
                         : null,
                     onTap: () => widget.onNeed(i),
                   ),
               _section('All fine · $fine', trailing: 'no action needed'),
+              // No "Garrison 0" under All fine: an empty city is a need above.
+              if (o.garrison.isNotEmpty)
               _row(
                 key: const ValueKey('garrison'),
                 icon: Icons.shield_outlined,

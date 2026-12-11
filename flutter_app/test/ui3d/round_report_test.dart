@@ -33,7 +33,7 @@ void main() {
       );
       final r = RoundReport.between(before, after, 'player');
       final texts = r.entries.map((e) => e.text).toList();
-      expect(texts, contains('1 Soldier Troop −14 · enemy Knight next to them'));
+      expect(texts, contains('1 Soldier Troop −14 hp · enemy Knight next to them'));
       expect(texts.any((t) => t.startsWith('Lost: 1 Farmer · enemy Knight near its place')), isTrue);
       expect(texts.any((t) => t.endsWith('took your Farm')), isTrue);
       expect(r.hits, 1);
@@ -97,7 +97,7 @@ void main() {
       ], buildings: [city], war: true);
       final o = ArmyOverview.of(s);
       expect(o.needs.first.kind, ArmyNeedKind.cityEmpty);
-      expect(o.needs.first.title, contains('is empty · Knight 2 tiles away'));
+      expect(o.needs.first.title, contains('has no defenders · Knight 2 tiles away'));
       expect(o.needs.first.guardId, 'a');
     });
 

@@ -15,6 +15,7 @@ import 'edge_fade.dart';
 import 'fire_stats.dart';
 import 'foreign_card_3d.dart';
 import 'hud_style.dart';
+import '../theme/ui3d_theme.dart';
 import 'model_icon.dart';
 
 /// One thing the selection can do, worked out by asking the game's own rule
@@ -516,9 +517,9 @@ class ActionPanel3D extends StatefulWidget {
         out.add(PanelAction(
             id: 'autoRepair',
             emoji: '♻️',
-            art: Icon(on ? Icons.autorenew_rounded : Icons.sync_disabled_rounded,
-                color: on ? HudStyle.good : HudStyle.muted, size: 28),
-            label: on ? 'Self-repair on' : 'Self-repair off',
+            // Drawn as a switch: the tile shows the state, a tap flips it.
+            art: _MiniSwitch(on: on),
+            label: 'Self-repair',
             onPressed: () => auto(!on)));
       }
     }
@@ -594,11 +595,11 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
             if (DefenseView.threatAt(widget.gameState, unit, unit.position) case final hit when hit > 0) ...[
               const SizedBox(height: 6),
               Row(key: const ValueKey('towerThreat'), children: [
-                const Icon(Icons.castle_rounded, size: 16, color: HudStyle.bad),
+                const Icon(Icons.castle_rounded, size: 16, color: Ui3dTheme.towerFire),
                 const SizedBox(width: 6),
                 Expanded(
-                  child: Text('In reach of an enemy tower: up to −$hit at the end of the round',
-                      style: const TextStyle(color: HudStyle.bad, fontSize: 12.5)),
+                  child: Text('In reach of an enemy tower: up to −$hit hp at the end of the round (striped tiles)',
+                      style: const TextStyle(color: Ui3dTheme.towerFire, fontSize: 12.5)),
                 ),
               ]),
             ],
@@ -1198,6 +1199,40 @@ class _DemolishArt extends StatelessWidget {
               child: const Icon(Icons.hardware_rounded, size: 11, color: HudStyle.bad),
             ),
           ),
+        ]),
+      );
+}
+
+/// A small on/off switch as the picture of a toggle tile.
+class _MiniSwitch extends StatelessWidget {
+  final bool on;
+
+  const _MiniSwitch({required this.on});
+
+  @override
+  Widget build(BuildContext context) => Container(
+        key: ValueKey(on ? 'switchOn' : 'switchOff'),
+        width: 46,
+        height: 24,
+        padding: const EdgeInsets.all(3),
+        decoration: BoxDecoration(
+          color: on ? HudStyle.good.withValues(alpha: 0.9) : const Color(0x33FFFFFF),
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: on ? HudStyle.good : HudStyle.muted),
+        ),
+        child: Row(mainAxisAlignment: on ? MainAxisAlignment.end : MainAxisAlignment.start, children: [
+          if (on)
+            const Padding(
+                padding: EdgeInsets.only(right: 4),
+                child: Text('ON', style: TextStyle(color: Color(0xFF0E1A10), fontSize: 9, fontWeight: FontWeight.w800))),
+          Container(
+              width: 16,
+              height: 16,
+              decoration: BoxDecoration(color: on ? Colors.white : HudStyle.muted, shape: BoxShape.circle)),
+          if (!on)
+            const Padding(
+                padding: EdgeInsets.only(left: 4),
+                child: Text('OFF', style: TextStyle(color: HudStyle.muted, fontSize: 9, fontWeight: FontWeight.w800))),
         ]),
       );
 }

@@ -41,6 +41,10 @@ class Ui3dTheme {
   static const Color selection = Color(0xFFFFE14D);
   static const Color moveTarget = Color(0xFF6CFF8E);
   static const Color attack = Color(0xFFFF3B30);
+
+  /// Move tiles an enemy tower can shoot at: amber stripes (red stays the
+  /// colour of what one can attack).
+  static const Color towerFire = Color(0xFFFFB020);
   static const Color foam = Color(0xFFF4FBFF);
 
   /// How bright unexplored land still is (0 black, 1 unchanged).

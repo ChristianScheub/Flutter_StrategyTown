@@ -219,11 +219,24 @@ class TroopAttackCard extends StatelessWidget {
             const SizedBox(height: 4),
             Wrap(spacing: 6, runSpacing: 6, children: [
               for (final (i, h) in helpers.indexed)
+                // A switch per troop: + to add it, a tick once it joins.
                 FilterChip(
                   key: ValueKey('helper-$i'),
-                  label: Text(h.$1, style: const TextStyle(fontSize: 12.5)),
+                  avatar: Icon(h.$2 ? Icons.check_circle : Icons.add_circle_outline,
+                      size: 18, color: h.$2 ? const Color(0xFF1B1408) : HudStyle.gold),
+                  showCheckmark: false,
+                  label: Text(h.$1,
+                      style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: h.$2 ? FontWeight.w700 : FontWeight.w500,
+                          color: h.$2 ? const Color(0xFF1B1408) : HudStyle.text)),
                   selected: h.$2,
+                  selectedColor: HudStyle.gold,
+                  backgroundColor: const Color(0x14FFFFFF),
+                  side: BorderSide(color: h.$2 ? HudStyle.gold : HudStyle.muted.withValues(alpha: 0.6)),
+                  shape: const StadiumBorder(),
                   onSelected: onHelper == null ? null : (_) => onHelper!(i),
+                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
                   materialTapTargetSize: MaterialTapTargetSize.padded,
                   visualDensity: VisualDensity.standard,
                 ),
@@ -232,7 +245,7 @@ class TroopAttackCard extends StatelessWidget {
           const SizedBox(height: 8),
           if (a.unitsBefore > 0) ...[
             _row('Destroyed', a.killed == 0 ? 'none' : list(a.losses),
-                color: a.killed > 0 ? HudStyle.good : HudStyle.gold),
+                color: a.killed > 0 ? HudStyle.good : HudStyle.text),
             _row('Their strength', '${strength(a.healthBefore)} % → ${strength(a.healthAfter)} %',
                 detail: 'health ${a.healthBefore} → ${a.healthAfter}'),
             // Defenders in a tower, barracks or on a wall defend better.
@@ -255,7 +268,7 @@ class TroopAttackCard extends StatelessWidget {
           if (used == 0)
             _row('Not possible', 'none of them can reach or hit this', color: HudStyle.bad)
           else
-            _row('Your losses', 'none (attacks get no answer)', color: HudStyle.good),
+            _row('Your losses', 'none (no counter-attack)', color: HudStyle.text),
           if (used < a.asked)
             _row('Not needed', '${a.asked - used} stay ready${a.unitsAfter == 0 && b == null ? ' (tile cleared)' : ''}'),
           if (weak)
@@ -289,7 +302,7 @@ class TroopAttackCard extends StatelessWidget {
                   minimumSize: const Size(0, HudStyle.touch),
                 ),
                 icon: const Icon(Icons.gps_fixed, size: 18),
-                label: Text('Attack ($used)', style: const TextStyle(fontWeight: FontWeight.w700)),
+                label: Text('Attack · $used ${used == 1 ? 'unit' : 'units'}', style: const TextStyle(fontWeight: FontWeight.w700)),
               ),
             ),
           ]),

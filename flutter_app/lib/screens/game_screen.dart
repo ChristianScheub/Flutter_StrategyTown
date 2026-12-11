@@ -675,60 +675,30 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     if (report == null || report.turn != state.turn || !state.isCurrentPlayerHuman || state.isGameOver) return null;
     final phone = MediaQuery.sizeOf(context).width < 720;
     void lookAt(Position p) => _gameMapController.jumpToPosition?.call(p);
-    if (_reportOpen && !phone) {
+    if (_reportOpen) {
+      // Opaque, under the top bar; on a phone it ends well above End turn.
       return HudPanel(
-        key: const ValueKey('roundReport'),
-        padding: const EdgeInsets.fromLTRB(12, 6, 6, 6),
+        key: ValueKey(phone ? 'roundReportSheet' : 'roundReport'),
+        padding: EdgeInsets.fromLTRB(phone ? 14 : 12, 6, 6, 6),
+        color: const Color(0xFA131A24),
         child: SizedBox(
-          width: 420,
+          width: phone ? MediaQuery.sizeOf(context).width - 16 : 420,
           child: RoundReportView(
             report: report,
             earlier: _earlierReports,
-            onLookAt: lookAt,
+            big: phone,
+            onLookAt: (p) {
+              // Folds to its chips, so the place is not under the panel.
+              setState(() => _reportOpen = false);
+              lookAt(p);
+            },
             onClose: () => setState(() => _reportOpen = false),
           ),
         ),
       );
     }
-    void open() {
-      if (!phone) {
-        setState(() => _reportOpen = true);
-        return;
-      }
-      showModalBottomSheet<void>(
-        context: _dialogContext,
-        isScrollControlled: true,
-        backgroundColor: Colors.transparent,
-        barrierColor: const Color(0x33000000),
-        builder: (c) => SafeArea(
-          child: ConstrainedBox(
-            constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(c).height * 0.55),
-            child: HudPanel(
-              key: const ValueKey('roundReportSheet'),
-              padding: const EdgeInsets.fromLTRB(14, 4, 6, 6),
-              child: RoundReportView(
-                report: report,
-                earlier: _earlierReports,
-                big: true,
-                onLookAt: (p) {
-                  Navigator.of(c).pop();
-                  lookAt(p);
-                },
-                onClose: () => Navigator.of(c).pop(),
-              ),
-            ),
-          ),
-        ),
-      );
-    }
+    void open() => setState(() => _reportOpen = true);
 
-    // On a phone an urgent report opens once by itself.
-    if (phone && _reportOpen) {
-      _reportOpen = false;
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) open();
-      });
-    }
     return Material(
       key: const ValueKey('roundReportChip'),
       color: const Color(0xF2131A24),
@@ -836,7 +806,15 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
             )),
             onEndTurn: () => _endTurn(gameState),
             onJumpToFirstCity: controller.jumpToFirstCity,
-            onDefenseView: () => setState(() => _defenseView = !_defenseView),
+            onDefenseView: () {
+              setState(() => _defenseView = !_defenseView);
+              final n = gameState.buildings
+                  .where((b) => b.ownerID == gameState.currentPlayerId && DefenseView.reachOf(gameState, b) != null)
+                  .length;
+              _say(_defenseView
+                  ? (n == 0 ? 'Defence view: you have no towers yet.' : 'Defence view: reach of your $n ${n == 1 ? 'tower' : 'towers'}.')
+                  : 'Defence view off.');
+            },
             defenseView: _defenseView,
             onJumpToEnemyHQ: enemyCity ? controller.jumpToEnemyHeadquarters : null,
             onJumpToSettler: controller.jumpToFirstSettler,

@@ -258,7 +258,7 @@ void main() {
       )));
       expect(find.text('Attack with 6 Knights'), findsOneWidget);
       expect(find.textContaining('${plan.healthBefore} → ${plan.healthAfter}'), findsOneWidget);
-      await tester.tap(find.text('Attack (6)'));
+      await tester.tap(find.text('Attack · 6 units'));
       expect(confirmed, isTrue);
     });
   });
