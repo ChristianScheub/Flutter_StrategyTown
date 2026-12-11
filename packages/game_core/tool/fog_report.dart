@@ -35,11 +35,15 @@ void main(List<String> args) {
       final all = (g['seesAll'] as List? ?? const []).cast<int>();
       final old = (g['old'] as List? ?? const []).cast<int>();
       final slots = (g['slots'] as List).cast<Map<String, dynamic>>();
+      final levels = (g['levels'] as List).cast<String>();
+      final mixed = levels.toSet().length > 1;
       for (var i = 0; i < slots.length; i++) {
-        final kind = all.contains(i) ? 'sees all' : old.contains(i) ? 'old' : (g['fog'] == true ? 'fog' : 'all');
+        final kind = (all.contains(i) ? 'sees all' : old.contains(i) ? 'old' : (g['fog'] == true ? 'fog' : 'all')) +
+            (mixed ? ' ${levels[i]}' : '');
         kinds.putIfAbsent(kind, () => []).add((g, slots[i], i));
       }
     }
+    final mixedWidth = kinds.keys.fold<int>(8, (a, k) => k.length > a ? k.length : a);
     for (final k in kinds.entries) {
       final list = k.value;
       final wins = list.where((x) => (x.$1['winners'] as List).contains(x.$3)).length;
@@ -56,7 +60,7 @@ void main(List<String> args) {
       }
 
       double avg(String field) => list.fold<int>(0, (a, x) => a + (x.$2[field] as int)) / list.length;
-      print('  ${k.key.padRight(8)} ${list.length} players: wins ${(100 * wins / list.length).toStringAsFixed(0)} %, '
+      print('  ${k.key.padRight(mixedWidth)} ${list.length} players: wins ${(100 * wins / list.length).toStringAsFixed(0)} %, '
           'out ${(100 * out / list.length).toStringAsFixed(0)} % (median round ${med('out')}), '
           'cities held at the end ${(100 * citiesAll / (citiesGames == 0 ? 1 : citiesGames)).toStringAsFixed(0)} % '
           '(fair ${(100 * list.length / games.fold<int>(0, (a, g) => a + (g['slots'] as List).length)).toStringAsFixed(0)} %), '

@@ -14,7 +14,12 @@ import 'package:riverpod/riverpod.dart';
 ///
 ///   dart run tool/fog_sim.dart [--games 4] [--seed 1] [--players 4] [--turns 200]
 ///       [--distance near|medium|far] [--levels mediumEnhanced,...] [--modes off,on]
-///       [--shard 0/1] [--out file.jsonl] [--seesall 2,4] [--old 1,3]
+///       [--shard 0/1] [--out file.jsonl] [--seesall 2,4] [--old 1,3] [--radius 70]
+///
+/// `--radius` puts the starts on a circle of that radius instead of the one
+/// of `--distance` (for maps larger than the game offers yet). A level may
+/// name a play style after a colon: `mediumEnhanced:rusher`; `hard` is the
+/// network.
 ///
 /// `--old` names slots that play with fog of war as before the improvements
 /// under test (see AiExperiment.fogOld).
@@ -35,6 +40,7 @@ void main(List<String> args) {
   final players = int.parse(opt('players', '4'));
   final turns = int.parse(opt('turns', '200'));
   final distance = StartDistance.values.firstWhere((d) => d.name == opt('distance', 'medium'));
+  final radius = int.tryParse(opt('radius', ''));
   final levels = opt('levels', 'mediumEnhanced').split(',');
   final modes = opt('modes', 'off,on').split(',');
   final shard = opt('shard', '0/1').split('/').map(int.parse).toList();
@@ -58,6 +64,7 @@ void main(List<String> args) {
         players: players,
         turns: turns,
         distance: distance,
+        radius: radius,
         levels: levels,
         seesAll: seesAll,
         old: old,
@@ -106,6 +113,7 @@ Map<String, Object?> _play({
   required int players,
   required int turns,
   required StartDistance distance,
+  required int? radius,
   required List<String> levels,
   required List<int> seesAll,
   required List<int> old,
@@ -113,7 +121,7 @@ Map<String, Object?> _play({
   GameRng.seed(seed);
   GameEventLog.entries.clear();
   final c = ProviderContainer();
-  c.read(initGameForGuiServiceProvider).initAITestGame(aiPlayerCount: players, distance: distance);
+  c.read(initGameForGuiServiceProvider).initAITestGame(aiPlayerCount: players, distance: distance, radius: radius);
   final notifier = c.read(gameStateProvider.notifier);
   final ctl = c.read(gameControllerProvider);
   final ids = c.read(gameStateProvider).playerManager.playerIds.toList();
@@ -121,7 +129,9 @@ Map<String, Object?> _play({
   for (var i = 0; i < ids.length; i++) {
     final name = levels[i < levels.length ? i : levels.length - 1];
     names.add(name);
-    final profile = AiDifficulty.byName(name)?.profile ?? Opponent.byName(name)?.profile ?? AiDifficulty.easy.profile;
+    final [level, ...style] = name.split(':');
+    final base = AiDifficulty.byName(level)?.profile ?? Opponent.byName(level)?.profile ?? AiDifficulty.easy.profile;
+    final profile = style.isEmpty ? base : base.copyWith(fixedDoctrine: style.first);
     notifier.setAiPlayerProfile(ids[i], profile);
     if (!profile.handicap.isNone) {
       notifier.updateState(AiHandicap.applyAtStart(c.read(gameStateProvider), ids[i], profile.handicap));
@@ -196,7 +206,7 @@ Map<String, Object?> _play({
     'seed': seed,
     'fog': fog,
     'players': players,
-    'distance': distance.name,
+    'distance': radius == null ? distance.name : 'radius $radius',
     'levels': names,
     'seesAll': seesAll,
     'old': old,
