@@ -1,3 +1,7 @@
+import 'dart:async';
+import 'dart:typed_data';
+import 'dart:ui' as ui;
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
@@ -50,6 +54,28 @@ class TerrainLayerPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     try {
+      final still = renderer.still;
+      final key = [camera.centerX, camera.centerY, camera.zoom, size.width, size.height, devicePixelRatio, mapVersion, seenVersion];
+      final image = still.imageFor(key);
+      if (image != null) {
+        // The same pixels as drawing the terrain anew (see [TerrainStill]).
+        canvas.drawImageRect(image, Offset.zero & Size(image.width.toDouble(), image.height.toDouble()),
+            Offset.zero & size, Paint()..filterQuality = FilterQuality.none);
+        return;
+      }
+      _draw(canvas, size);
+      if (renderer.hasPending) {
+        tick.requestFrame();
+      } else {
+        still.makeLater(key, size, devicePixelRatio, _draw, tick);
+      }
+    } catch (e, s) {
+      onError(e, s);
+    }
+  }
+
+  void _draw(Canvas canvas, Size size) {
+    {
       canvas.drawRect(Offset.zero & size, Paint()..color = Ui3dTheme.background);
       canvas.save();
       canvas.clipRect(Offset.zero & size);
@@ -68,9 +94,6 @@ class TerrainLayerPainter extends CustomPainter {
         seenVersion: seenVersion,
       );
       canvas.restore();
-      if (renderer.hasPending) tick.requestFrame();
-    } catch (e, s) {
-      onError(e, s);
     }
   }
 
@@ -83,4 +106,70 @@ class TerrainLayerPainter extends CustomPainter {
       old.seenVersion != seenVersion ||
       old.devicePixelRatio != devicePixelRatio ||
       old.renderer != renderer;
+}
+
+/// The terrain of a camera that stands still, as one image of the screen's
+/// pixels. Drawn at the same pixels it was made for, it gives exactly the
+/// picture the terrain chunks would draw, for one image instead of all their
+/// shapes in every frame (the map repaints for its small movements). Only
+/// made where the screen's size in pixels is whole.
+class TerrainStill {
+  /// How long the camera stays before the image is made.
+  static const Duration settle = Duration(milliseconds: 800);
+
+  List<Object?>? _key;
+  ui.Image? _image;
+  Timer? _timer;
+
+  /// The image for [key], if it is made.
+  ui.Image? imageFor(List<Object?> key) {
+    final image = _image;
+    if (image == null) return null;
+    if (_same(_key!, key)) return image;
+    drop();
+    return null;
+  }
+
+  /// Makes the image of [draw] for [key] once the camera stayed there for
+  /// [settle], and repaints then.
+  void makeLater(List<Object?> key, Size size, double pixelRatio,
+      void Function(Canvas canvas, Size size) draw, RepaintTick tick) {
+    final w = size.width * pixelRatio, h = size.height * pixelRatio;
+    if (w <= 0 || h <= 0 || w != w.roundToDouble() || h != h.roundToDouble()) return;
+    _timer?.cancel();
+    _timer = Timer(settle, () {
+      _timer = null;
+      final recorder = ui.PictureRecorder();
+      final canvas = Canvas(recorder);
+      canvas.transform(Float64List.fromList(
+          [pixelRatio, 0, 0, 0, 0, pixelRatio, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]));
+      draw(canvas, size);
+      final picture = recorder.endRecording();
+      drop();
+      _image = picture.toImageSync(w.round(), h.round());
+      picture.dispose();
+      _key = key;
+      tick.requestFrame();
+    });
+  }
+
+  static bool _same(List<Object?> a, List<Object?> b) {
+    for (var i = 0; i < a.length; i++) {
+      final x = a[i], y = b[i];
+      if (x is num ? x != y : !identical(x, y)) return false;
+    }
+    return true;
+  }
+
+  void drop() {
+    _image?.dispose();
+    _image = null;
+    _key = null;
+  }
+
+  void dispose() {
+    _timer?.cancel();
+    _timer = null;
+    drop();
+  }
 }

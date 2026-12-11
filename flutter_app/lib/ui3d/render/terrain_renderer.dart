@@ -7,6 +7,7 @@ import '../theme/ui3d_theme.dart';
 import 'profile.dart';
 import 'terrain_chunk.dart';
 import 'terrain_field.dart';
+import 'terrain_layer_painter.dart' show TerrainStill;
 
 /// Numbers of the last terrain frame (for the debug overlay and tests).
 class TerrainStats {
@@ -266,13 +267,20 @@ class TerrainRenderer {
       ..cachedChunks = _chunks.length;
   }
 
+  /// The terrain of a camera that stands still, as one image.
+  final TerrainStill still = TerrainStill();
+
   /// Drops every cached chunk (for example when another game starts).
   void clear() {
+    still.drop();
     for (final e in _chunks.values) {
       e.dispose();
     }
     _chunks.clear();
   }
 
-  void dispose() => clear();
+  void dispose() {
+    clear();
+    still.dispose();
+  }
 }
