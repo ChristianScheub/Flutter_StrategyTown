@@ -173,9 +173,14 @@ class ModelPainter {
 
   /// A pole with the owner's pennant.
   void _flag(Canvas canvas, Offset foot, Color owner, double t, {double height = 14}) {
-    if (_recording(canvas, t, (c, t) => _flag(c, foot, owner, t, height: height))) return;
     final top = foot.translate(0, -height);
     _stroke(canvas, foot, top, const Color(0xFF3B3330), 1);
+    _pennant(canvas, foot, top, owner, t);
+  }
+
+  /// The waving cloth of [_flag] (the pole stands still).
+  void _pennant(Canvas canvas, Offset foot, Offset top, Color owner, double t) {
+    if (_recording(canvas, t, (c, t) => _pennant(c, foot, top, owner, t))) return;
     final wave = math.sin(t * 4 + foot.dx * 0.1) * 1.2;
     _fill(
         canvas,
