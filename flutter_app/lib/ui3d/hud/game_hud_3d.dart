@@ -643,6 +643,15 @@ class _GameHud3DState extends State<GameHud3D> {
               const SizedBox(height: 4),
               for (final entry in ranking)
                 _playerRow(entry.key, entry.value, colors.of(entry.key, own: entry.key == me)),
+              if (_scoresOpen)
+                for (final line in _othersRelations())
+                  Padding(
+                    padding: const EdgeInsets.only(top: 2),
+                    child: Text(line,
+                        key: ValueKey('others-$line'),
+                        style: const TextStyle(color: HudStyle.muted, fontSize: 11),
+                        overflow: TextOverflow.ellipsis),
+                  ),
               if (_scoresOpen && widget.onStats != null) ...[
                 const SizedBox(height: 6),
                 SizedBox(
@@ -668,6 +677,45 @@ class _GameHud3DState extends State<GameHud3D> {
     );
   }
 
+  /// How [id] stands to me, as a small symbol before the score: crossed
+  /// swords for war, a handshake for a pact, a shield for an alliance;
+  /// nothing for plain peace. Shown in the players list, which is always on
+  /// screen, so a war or a pact is never only in the diplomacy window.
+  Widget? _relationIcon(String id) {
+    final status = _state.diplomacy.status(_state.currentPlayerId, id);
+    final (IconData icon, Color color, String label) = switch (status) {
+      DiplomaticStatus.war => (Icons.sports_kabaddi, HudStyle.bad, 'At war'),
+      DiplomaticStatus.pact => (Icons.handshake_outlined, const Color(0xFF3FA7A0), 'Pact'),
+      DiplomaticStatus.alliance => (Icons.shield, HudStyle.good, 'Alliance'),
+      DiplomaticStatus.peace => (Icons.circle, Colors.transparent, 'Peace'),
+    };
+    if (status == DiplomaticStatus.peace) return null;
+    return Padding(
+      padding: const EdgeInsets.only(right: 6),
+      child: Semantics(
+        label: label,
+        child: Tooltip(
+          message: label,
+          child: Icon(icon, key: ValueKey('relation-$id-${status.name}'), size: 13, color: color),
+        ),
+      ),
+    );
+  }
+
+  /// The relations among the others that are not plain peace, for the open
+  /// players list: "Computer – Computer 2: pact".
+  List<String> _othersRelations() {
+    final me = _state.currentPlayerId;
+    final others = [for (final id in _state.activePlayerIds) if (id != me) id];
+    String name(String id) => _state.playerManager.getPlayer(id)?.name ?? id;
+    return [
+      for (var i = 0; i < others.length; i++)
+        for (var j = i + 1; j < others.length; j++)
+          if (_state.diplomacy.status(others[i], others[j]) case final st when st != DiplomaticStatus.peace)
+            '${name(others[i])} – ${name(others[j])}: ${st.label.toLowerCase()}',
+    ];
+  }
+
   Widget _playerRow(String id, int points, Color color) {
     final me = _state.currentPlayerId;
     final name = '${_state.playerManager.getPlayer(id)?.name ?? id}${id == me ? ' (you)' : ''}';
@@ -688,6 +736,7 @@ class _GameHud3DState extends State<GameHud3D> {
               ),
             ),
           ),
+          if (id != me && _relationIcon(id) != null) _relationIcon(id)!,
           Text('$points',
               style: const TextStyle(color: HudStyle.text, fontSize: 12, fontFeatures: [FontFeature.tabularFigures()])),
         ],

@@ -122,4 +122,38 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(find.text('War'), findsWidgets);
   });
+
+  testWidgets('an offer says what it means, when it expires and who makes it', (tester) async {
+    await open(tester, start(offers: const [Proposal('ai_player', 'player', ProposalKind.pact, 3)]));
+    expect(find.textContaining('No attacks for 10 rounds, then peace. Expires at the end of this round.'), findsOneWidget);
+    expect(find.textContaining('at war with nobody'), findsOneWidget);
+  });
+
+  testWidgets('a war shows since when, and the AI\'s answer to peace is forecast', (tester) async {
+    final s = start();
+    final atWar = s.copyWith(
+        turn: 20,
+        diplomacy: s.diplomacy.withRelation('player', 'ai_player', const Relation(DiplomaticStatus.war, since: 15)));
+    await open(tester, atWar);
+    expect(find.text('War since round 15.'), findsOneWidget);
+    // The war is 5 rounds old: the AI never makes peace that early.
+    expect(find.text('Peace: likely no · the war is only 5 rounds old'), findsOneWidget);
+  });
+
+  testWidgets('a pact shows until when', (tester) async {
+    final s = start();
+    final pact = s.copyWith(
+        turn: 8, diplomacy: s.diplomacy.withRelation('player', 'ai_player', const Relation(DiplomaticStatus.pact, since: 5)));
+    await open(tester, pact);
+    expect(find.text('Pact until round 15 (7 rounds left), then peace.'), findsOneWidget);
+  });
+
+  testWidgets('declaring war lists what follows from it', (tester) async {
+    await open(tester, start());
+    await tester.tap(find.text('Declare war'));
+    await tester.pumpAndSettle();
+    expect(find.text('Their allies'), findsOneWidget);
+    expect(find.text('none'), findsOneWidget);
+    expect(find.text('theirs 1 · yours 1'), findsOneWidget);
+  });
 }
