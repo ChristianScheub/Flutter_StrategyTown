@@ -47,8 +47,9 @@ class TravelButton extends ConsumerWidget {
       // would cut a single line short).
       String? second;
       if (build == null) {
-        label = 'To $where$when';
-        tooltip = 'Walking there by itself, turn by turn';
+        // The goal is shown on the map (flag and path); a coordinate says little.
+        label = 'On the way$when';
+        tooltip = 'Walking to $where by itself, turn by turn';
       } else if (short == null) {
         label = SendBuild.nameOf(build);
         second = '$where$when';
@@ -89,11 +90,16 @@ class TravelButton extends ConsumerWidget {
         ),
         // Its own button, big enough to hit and unlike the panel's close
         // cross: it ends a trip of many turns.
-        IconButton(
+        const SizedBox(width: 6),
+        OutlinedButton.icon(
           key: const ValueKey('travel-stop'),
-          tooltip: 'Stop the trip',
-          constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
-          icon: const Icon(Icons.stop_circle_outlined),
+          style: OutlinedButton.styleFrom(
+            minimumSize: const Size(0, 44),
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+          ),
+          icon: const Icon(Icons.stop_rounded, size: 18),
+          label: const Text('Stop'),
           onPressed: () => ref.read(autoHarvestProvider).clearOrder(unit.id),
         ),
       ]);
@@ -180,7 +186,7 @@ class TravelButton extends ConsumerWidget {
     final purpose = what == null ? '' : ' to build $what';
     if (turns == null) return '$name: no known route to $at, heading that way$purpose';
     return what == null
-        ? '$name: on the way to $at, about $turns ${turns == 1 ? 'turn' : 'turns'}'
+        ? '$name is on the way, about $turns ${turns == 1 ? 'turn' : 'turns'}.'
         : '$name: heading to $at$purpose, about $turns ${turns == 1 ? 'turn' : 'turns'}';
   }
 }

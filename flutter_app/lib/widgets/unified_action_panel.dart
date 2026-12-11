@@ -36,6 +36,11 @@ class ActionPanel extends StatelessWidget {
   final Widget? Function(Unit unit)? unitExtra;
   final VoidCallback onJumpToFirstSettler;   // New callback for settler navigation
 
+  /// Shown inside the 3D map's panel (its "Details"): that panel has its own
+  /// close button, "Found city", "Send to…" and auto-harvest, so they are not
+  /// repeated here.
+  final bool embedded;
+
   const ActionPanel({
     super.key,
     required this.gameState,
@@ -63,6 +68,7 @@ class ActionPanel extends StatelessWidget {
     required this.onJumpToFirstSettler,   // New callback for settler navigation
     this.unitExtra,
     this.onDemolish,
+    this.embedded = false,
   });
 
   @override
@@ -90,9 +96,10 @@ class ActionPanel extends StatelessWidget {
                   style: Theme.of(context).textTheme.titleMedium,
                 ),
               ),
-              if (selection.selectedUnitId != null ||
-                  selection.selectedBuildingId != null ||
-                  selection.selectedTilePosition != null)
+              if (!embedded &&
+                  (selection.selectedUnitId != null ||
+                      selection.selectedBuildingId != null ||
+                      selection.selectedTilePosition != null))
                 IconButton(
                   icon: const Icon(Icons.close),
                   onPressed: onClearSelection,
@@ -291,14 +298,14 @@ class ActionPanel extends StatelessWidget {
     }
 
     // Settler action - found city
-    if (unit is SettlerCapable) {
+    if (unit is SettlerCapable && !embedded) {
       final settlerUnit = unit as SettlerCapable;
       if (settlerUnit.canFoundCity()) {
         actions.add(
           ElevatedButton.icon(
             onPressed: onFoundCity,
             icon: const Text('🏛️'),
-            label: const Text('Found City (kostenlos)'),
+            label: const Text('Found city'),
           ),
         );
       }
@@ -496,7 +503,7 @@ class ActionPanel extends StatelessWidget {
       }
     }
 
-    final extra = unitExtra?.call(unit);
+    final extra = embedded ? null : unitExtra?.call(unit);
     if (extra != null) actions.add(extra);
 
     if (actions.isEmpty) {
