@@ -136,7 +136,7 @@ class RuleBasedAgent implements PlayerAgent {
     siege?.claim();
     // With fog of war and no enemy city known: someone goes to look (before
     // the army, which then leaves the scout alone).
-    timed('explore', () => ExploreModule(session, _memory, plan).run());
+    timed('explore', () => ExploreModule(session, _memory).run());
     timed('military', () => MilitaryModule(session, _memory, plan).run());
     if (siege != null) timed('siege', siege.run);
     timed('air.fly', air.fly);

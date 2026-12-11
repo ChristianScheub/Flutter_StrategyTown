@@ -7,8 +7,6 @@ import '../../models/units/unit.dart';
 import '../agent_session.dart';
 import '../../rules/fog_of_war.dart';
 import 'ai_memory.dart';
-import 'ai_plan.dart';
-import 'ai_profile.dart';
 import 'ai_view.dart';
 import 'map_scan.dart';
 
@@ -20,10 +18,7 @@ class ExploreModule {
   final AgentSession s;
   final AiMemory mem;
 
-  /// This round's plan (whom the army goes for), if known.
-  final AiPlan? plan;
-
-  ExploreModule(this.s, this.mem, [this.plan]);
+  ExploreModule(this.s, this.mem);
 
   /// The eight directions the scout tries in turn.
   static const _directions = [(1, 0), (1, 1), (0, 1), (-1, 1), (-1, 0), (-1, -1), (0, -1), (1, -1)];
@@ -80,16 +75,9 @@ class ExploreModule {
     }
     final v = AiView(state, me);
     if (rivals.isEmpty || v.myCities.isEmpty) {
-      mem.scouts.remove(1);
-      mem.scouts.remove(-1);
-      if (AiExperiment.fogNew(me) && v.myCities.isNotEmpty) {
-        _watch(state, v, side);
-      } else {
-        mem.scouts.clear();
-      }
+      mem.scouts.clear();
       return;
     }
-    mem.scouts.remove(0);
     final home = v.myCities.first.position;
     final radius = sqrt(home.x * home.x + home.y * home.y);
     if (radius < searchStep) {
@@ -166,46 +154,5 @@ class ExploreModule {
     }
     final step = MapScan(state).stepToward(scout, target);
     if (step == null || step == scout.position || !s.move(scout.id, step)) mem.scoutTarget = null;
-  }
-
-  // Watching -------------------------------------------------------------------
-
-  /// How far from the watched city the sentry stands (out of reach of its
-  /// towers, close enough to see an army gather there).
-  static const int watchDistance = 16;
-
-  /// Once every rival has been found, one unit stands watch before the
-  /// nearest city of the rival the army goes for (or of the nearest rival):
-  /// what it sees there is known in time, an army gathering, new towers. A
-  /// rival whose city is near home needs no sentry: home sees it.
-  void _watch(GameState state, AiView v, Set<String> side) {
-    final home = v.myCities.first.position;
-    final aim = plan?.targetOwner;
-    Building? city;
-    var best = 1 << 30;
-    for (final b in state.buildings) {
-      if (b.type != BuildingType.cityCenter || side.contains(b.ownerID)) continue;
-      if (aim != null && b.ownerID != aim) continue;
-      final d = b.position.manhattanDistance(home);
-      if (d < best) {
-        best = d;
-        city = b;
-      }
-    }
-    if (city == null || best < watchDistance + 12) {
-      mem.scouts.remove(0);
-      return;
-    }
-    final c = city.position;
-    final dx = (home.x - c.x).toDouble(), dy = (home.y - c.y).toDouble();
-    final length = sqrt(dx * dx + dy * dy);
-    final post = Position(x: (c.x + dx * watchDistance / length).round(), y: (c.y + dy * watchDistance / length).round());
-    final sentry = _scoutFor(state, v, 0);
-    if (sentry == null) return;
-    // The army leaves the sentry be.
-    mem.drafted.add(sentry.id);
-    if (sentry.position.manhattanDistance(post) <= 2) return;
-    final next = MapScan(state).stepToward(sentry, post);
-    if (next != null && next != sentry.position) s.move(sentry.id, next);
   }
 }
