@@ -205,6 +205,16 @@ class SceneMotion {
   }
 
   /// Something is still animating at [now].
+  /// Forgets what has finished by [now] (every reader checks the time as
+  /// well: this only keeps the look-ups short).
+  void prune(double now) {
+    if (_moves.isNotEmpty) _moves.removeWhere((id, m) => now >= m.end);
+    if (_born.isNotEmpty) _born.removeWhere((id, t) => now >= t + appearTime);
+    if (_hit.isNotEmpty) _hit.removeWhere((id, t) => now >= t + hitTime);
+    if (_lunges.isNotEmpty) _lunges.removeWhere((id, l) => now >= l.start + lungeTime);
+    if (_work.isNotEmpty) _work.removeWhere((id, t) => now >= t + workTime);
+  }
+
   bool busy(double now) =>
       _moves.values.any((m) => now < m.end) ||
       _born.values.any((t) => now < t + appearTime) ||
@@ -218,6 +228,8 @@ class SceneMotion {
 
   /// [o] where it is drawn at [now]: on its way, lunging or shaking.
   SceneObject place(SceneObject o, double now, TerrainField field) {
+    // Nothing moving at all (most frames): no look-ups per object.
+    if (_moves.isEmpty && _lunges.isEmpty && _hit.isEmpty && _work.isEmpty) return o;
     var by = Offset.zero;
     var lift = 0.0;
     final m = _moves[o.id];
@@ -258,6 +270,7 @@ class SceneMotion {
 
   /// How far [id] has grown out of the ground at [now] (1: fully there).
   double grow(String id, double now) {
+    if (_born.isEmpty) return 1;
     final born = _born[id];
     if (born == null) return 1;
     final t = ((now - born) / appearTime).clamp(0.0, 1.0);

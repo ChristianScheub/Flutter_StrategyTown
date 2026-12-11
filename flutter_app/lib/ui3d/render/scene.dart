@@ -52,7 +52,11 @@ class SceneObject {
   final int stackCount;
   final int stackReady;
 
-  const SceneObject({
+  /// The model last played for it, kept by [ModelPainter] (not part of what
+  /// the object is).
+  Object? drawn;
+
+  SceneObject({
     required this.kind,
     required this.id,
     required this.position,
@@ -130,8 +134,45 @@ class SceneLayout {
     IsoCamera? camera,
     String? selectedUnitId,
     Set<String> passengers = const {},
+  }) =>
+      visible(
+          layout(
+            field: field,
+            units: units,
+            buildings: buildings,
+            enemyUnits: enemyUnits,
+            enemyBuildings: enemyBuildings,
+            mines: mines,
+            selectedUnitId: selectedUnitId,
+            passengers: passengers,
+          ),
+          camera);
+
+  /// What of [layout] can show for [camera] (all of it if null), in drawing
+  /// order. The same as laying out only what shows: an object's place does
+  /// not depend on the tiles off the screen.
+  static List<SceneObject> visible(List<SceneObject> all, IsoCamera? camera) {
+    final out = camera == null
+        ? [...all]
+        : [
+            for (final o in all)
+              if (camera.tileMayShow(o.position.x, o.position.y, maxZ: TerrainField.maxHeight, above: 80)) o,
+          ];
+    out.sort((a, b) => a.order.compareTo(b.order));
+    return out;
+  }
+
+  /// Everything of the lists, not yet in drawing order (see [visible]).
+  static List<SceneObject> layout({
+    required TerrainField field,
+    required List<Unit> units,
+    required List<Building> buildings,
+    List<Unit> enemyUnits = const [],
+    List<Building> enemyBuildings = const [],
+    List<Position> mines = const [],
+    String? selectedUnitId,
+    Set<String> passengers = const {},
   }) {
-    bool shows(Position p) => camera == null || camera.tileMayShow(p.x, p.y, maxZ: TerrainField.maxHeight, above: 80);
     final out = <SceneObject>[];
     final heights = <Position, double>{};
     double h(Position p) => heights[p] ??= field.standHeight(p.x, p.y);
@@ -162,7 +203,6 @@ class SceneLayout {
 
     for (final (list, own) in [(buildings, true), (enemyBuildings, false)]) {
       for (final b in list) {
-        if (!shows(b.position)) continue;
         final g = IsoProjection.toBase(b.position.x + 0.5, b.position.y + 0.5, h(b.position));
         out.add(SceneObject(
           kind: SceneKind.building,
@@ -178,7 +218,6 @@ class SceneLayout {
       }
     }
     for (final p in mines) {
-      if (!shows(p)) continue;
       final g = IsoProjection.toBase(p.x + 0.5, p.y + 0.5, 0);
       out.add(SceneObject(
         kind: SceneKind.mine,
@@ -200,7 +239,7 @@ class SceneLayout {
     for (final (list, own) in [(units, true), (enemyUnits, false)]) {
       for (final u in list) {
         // Units on board are carried by their ship: not drawn, not counted.
-        if (!shows(u.position) || passengers.contains(u.id)) continue;
+        if (passengers.contains(u.id)) continue;
         final troops = tiles[u.position] ??= [];
         var troop = troops.where((t) => t.owner == u.ownerID && t.type == u.type).firstOrNull;
         if (troop == null) troops.add(troop = _Troop(u.ownerID, u.type, own, air: u.isAir, naval: u.isNaval));
@@ -272,7 +311,6 @@ class SceneLayout {
         }
       }
     }
-    out.sort((a, b) => a.order.compareTo(b.order));
     return out;
   }
 

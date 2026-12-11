@@ -42,3 +42,25 @@ The machine is shared and its timings vary by up to 20 %, so every number is fro
 ## Next
 Visible enemies carried along per command instead of asked anew; unit list copies per move
 (only with another layout of the units in the state).
+
+## Web, 3D map (branch claude/hopeful-darwin-dp9don, against main 49deeab0)
+Measured in the web build (release, CanvasKit, headless Chrome) on a round-131 save with
+293 own units, three players. CPU = main-thread time without idle and without the
+software GPU's readback (createImageBitmap, which a real GPU does not pay).
+
+| | main | branch |
+|---|---|---|
+| map standing (ambient animation), CPU per frame | 19.9 ms | 9.1 ms (-54 %) |
+| moving the map, CPU per frame | 25.6 ms | 13.8 ms (-46 %) |
+| frames after an end of turn, CPU per frame | 24.9 ms | 11.7 ms (-53 %) |
+| end of turn (click handler, AI included), 6 turns | ~990 ms | ~460 ms (-54 %) |
+
+Checks: 8 screenshots with the clock frozen (UI3D_FREEZE=true) pixel-identical to main at
+pixel ratio 1; at pixel ratio 2, 3 single edge pixels of unit models differ in 2 of 8 (the
+GPU backend batches differently once the terrain is one image). The [EVENT] lines of several
+computer turns are byte-identical to main. `flutter test`, `dart test` (game_core) pass.
+
+What it is: models drawn from recorded pictures (moving parts live in the same order),
+the layout kept while only the camera moves, troop counts and mini map dots as pictures,
+the terrain as one image while the camera stands still, the event log printed in one go
+and kept in a ring.

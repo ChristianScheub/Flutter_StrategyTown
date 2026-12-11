@@ -261,7 +261,10 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
     _flight = AnimationController(vsync: this, duration: const Duration(milliseconds: 450))..addListener(_onFlight);
     _glide = createTicker(_onGlide);
     _motionTicker = createTicker((_) {
-      if (!_motion.busy(_now)) _motionTicker.stop();
+      if (!_motion.busy(_now)) {
+        _motion.prune(_now);
+        _motionTicker.stop();
+      }
       _motionFrame.value++;
     });
     _attach(widget.controller);
@@ -622,6 +625,18 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
 
   List<SceneObject> _scene = const [];
 
+  /// Every object of the game, laid out ([SceneLayout.layout]), and what it
+  /// was laid out from.
+  List<SceneObject> _layout = const [];
+  List<Object?>? _layoutInputs;
+
+  static bool _sameAll(List<Object?> a, List<Object?> b) {
+    for (var i = 0; i < a.length; i++) {
+      if (!identical(a[i], b[i])) return false;
+    }
+    return true;
+  }
+
   // Visible water, kept while the view stays on the same tiles.
   (TileRect, Object, int)? _waterKey;
   List<WaterTile> _water = const [];
@@ -875,28 +890,45 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
       final dpr = MediaQuery.maybeDevicePixelRatioOf(context) ?? 1.0;
       final explored = widget.explored;
       final field = TerrainField(_tileAt);
-      final mine = {for (final u in widget.units) u.ownerID, for (final b in widget.buildings) b.ownerID};
-      _motion.update(
-        units: [...widget.units, ...?widget.enemyUnits],
-        buildings: [...widget.buildings, ...?widget.enemyBuildings],
-        now: _now,
-        own: mine.contains,
-        tileAt: _tileAt,
-      );
+      // The objects change only with the game; a frame that only moves the
+      // camera (most of them) takes them as they were.
+      final inputs = [
+        widget.units,
+        widget.buildings,
+        widget.enemyUnits,
+        widget.enemyBuildings,
+        widget.mines,
+        widget.map,
+        widget.selectedUnitId,
+        widget.passengers,
+      ];
+      final changed = _layoutInputs == null || !_sameAll(inputs, _layoutInputs!);
+      if (changed) {
+        final mine = {for (final u in widget.units) u.ownerID, for (final b in widget.buildings) b.ownerID};
+        _motion.update(
+          units: [...widget.units, ...?widget.enemyUnits],
+          buildings: [...widget.buildings, ...?widget.enemyBuildings],
+          now: _now,
+          own: mine.contains,
+          tileAt: _tileAt,
+        );
+        _layout = SceneLayout.layout(
+          field: field,
+          units: widget.units,
+          buildings: widget.buildings,
+          enemyUnits: widget.enemyUnits ?? const [],
+          enemyBuildings: widget.enemyBuildings ?? const [],
+          mines: widget.mines,
+          selectedUnitId: widget.selectedUnitId,
+          passengers: widget.passengers,
+        );
+        _layoutInputs = inputs;
+      }
+      _motion.prune(_now);
       if (_motion.busy(_now) && !_motionTicker.isActive && TickerMode.valuesOf(context).enabled) {
         _motionTicker.start();
       }
-      _scene = SceneLayout.build(
-        field: field,
-        units: widget.units,
-        buildings: widget.buildings,
-        enemyUnits: widget.enemyUnits ?? const [],
-        enemyBuildings: widget.enemyBuildings ?? const [],
-        mines: widget.mines,
-        camera: _camera,
-        selectedUnitId: widget.selectedUnitId,
-        passengers: widget.passengers,
-      );
+      _scene = SceneLayout.visible(_layout, _camera);
       final targets = _targets();
       final SeenLookup? seen = explored == null ? null : (x, y) => explored.contains(Position(x: x, y: y));
       final water = _visibleWater(seen);
@@ -969,7 +1001,7 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
                       water: water,
                       unseen: explored == null ? null : (p) => !explored.contains(p),
                       onError: _fail,
-                      motion: _motion,
+                      motion: AmbientClock.frozen ? null : _motion,
                       motionTime: () => _now,
                       repaint: _motionFrame,
                       ghost: widget.ghost,

@@ -88,16 +88,21 @@ class _MiniMap3DState extends State<MiniMap3D> {
     TileType.mountain: Color(0xFF8C877F),
   };
 
+  final _MiniMapDots _dots = _MiniMapDots();
+
   @override
   void dispose() {
     _image?.dispose();
+    _dots.dispose();
     super.dispose();
   }
 
   void _ensureImage() {
     final e = widget.explored;
     if (e.count == 0) return;
-    final key = Object.hash(e.count, e.minX, e.maxX, e.minY, e.maxY, widget.map);
+    // The map by identity: hashing its tiles for every frame cost more than
+    // drawing the image anew when a map with the same tiles comes along.
+    final key = Object.hash(e.count, e.minX, e.maxX, e.minY, e.maxY, identityHashCode(widget.map));
     if (key == _imageKey && _image != null) return;
     final w = e.maxX - e.minX + 1, h = e.maxY - e.minY + 1;
     if (w <= 0 || h <= 0 || w > 4096 || h > 4096) return;
@@ -172,6 +177,7 @@ class _MiniMap3DState extends State<MiniMap3D> {
               myUnits: widget.myUnits,
               enemyBuildings: widget.enemyBuildings,
               explored: widget.explored,
+              dots: _dots,
             ),
           ),
         ),
@@ -189,6 +195,7 @@ class _MiniMap3DPainter extends CustomPainter {
   final List<Unit> myUnits;
   final List<Building> enemyBuildings;
   final ExploredArea explored;
+  final _MiniMapDots dots;
 
   _MiniMap3DPainter({
     required this.image,
@@ -200,6 +207,7 @@ class _MiniMap3DPainter extends CustomPainter {
     required this.myUnits,
     required this.enemyBuildings,
     required this.explored,
+    required this.dots,
   });
 
   @override
@@ -212,22 +220,9 @@ class _MiniMap3DPainter extends CustomPainter {
       canvas.drawImage(img, Offset(ix0.toDouble(), iy0.toDouble()), Paint()..filterQuality = FilterQuality.none);
       canvas.restore();
     }
-    void dot(Position p, double r, Color c) {
-      final o = fit.toBox(p.x + 0.5, p.y + 0.5);
-      canvas.drawCircle(o, r + 1, Paint()..color = const Color(0xAA000000));
-      canvas.drawCircle(o, r, Paint()..color = c);
-    }
-
-    for (final b in enemyBuildings) {
-      if (!explored.contains(b.position)) continue;
-      dot(b.position, b.type == BuildingType.cityCenter ? 3.2 : 1.6, const Color(0xFFE5574B));
-    }
-    for (final b in myBuildings) {
-      dot(b.position, b.type == BuildingType.cityCenter ? 3.2 : 1.6, const Color(0xFF5B9BE6));
-    }
-    for (final u in myUnits) {
-      dot(u.position, 1.5, const Color(0xFFF4F1E8));
-    }
+    // The dots change with the game only, not with the camera: drawn once.
+    canvas.drawPicture(dots.of(
+        [enemyBuildings, myBuildings, myUnits, explored, explored.count, fit.scale, fit.tx, fit.ty], _dots));
     // What the main view shows.
     final v = camera.viewport;
     if (v.width > 0) {
@@ -249,6 +244,25 @@ class _MiniMap3DPainter extends CustomPainter {
     Ui3dProfile.miniMapUs += watch.elapsedMicroseconds;
   }
 
+  void _dots(Canvas canvas) {
+    void dot(Position p, double r, Color c) {
+      final o = fit.toBox(p.x + 0.5, p.y + 0.5);
+      canvas.drawCircle(o, r + 1, Paint()..color = const Color(0xAA000000));
+      canvas.drawCircle(o, r, Paint()..color = c);
+    }
+
+    for (final b in enemyBuildings) {
+      if (!explored.contains(b.position)) continue;
+      dot(b.position, b.type == BuildingType.cityCenter ? 3.2 : 1.6, const Color(0xFFE5574B));
+    }
+    for (final b in myBuildings) {
+      dot(b.position, b.type == BuildingType.cityCenter ? 3.2 : 1.6, const Color(0xFF5B9BE6));
+    }
+    for (final u in myUnits) {
+      dot(u.position, 1.5, const Color(0xFFF4F1E8));
+    }
+  }
+
   @override
   bool shouldRepaint(covariant _MiniMap3DPainter old) =>
       old.image != image ||
@@ -260,4 +274,35 @@ class _MiniMap3DPainter extends CustomPainter {
       old.myBuildings != myBuildings ||
       old.enemyBuildings != enemyBuildings ||
       old.fit.scale != fit.scale;
+}
+
+/// The dots of the mini map as a picture, made again only when what it
+/// shows changed (the lists, what is explored, the fit).
+class _MiniMapDots {
+  List<Object?>? _key;
+  ui.Picture? _picture;
+
+  ui.Picture of(List<Object?> key, void Function(Canvas canvas) draw) {
+    final old = _key;
+    final picture = _picture;
+    if (picture != null && old != null && _same(old, key)) return picture;
+    picture?.dispose();
+    final recorder = ui.PictureRecorder();
+    draw(Canvas(recorder));
+    _key = key;
+    return _picture = recorder.endRecording();
+  }
+
+  static bool _same(List<Object?> a, List<Object?> b) {
+    for (var i = 0; i < a.length; i++) {
+      final x = a[i], y = b[i];
+      if (x is num ? x != y : !identical(x, y)) return false;
+    }
+    return true;
+  }
+
+  void dispose() {
+    _picture?.dispose();
+    _picture = null;
+  }
 }

@@ -1,7 +1,11 @@
+import 'dart:async';
+import 'dart:collection';
+
 import '../models/buildings/building.dart';
 import '../models/game/game_state.dart';
 import '../models/units/unit.dart';
 import '../models/map/position.dart';
+import '../models/list_changes.dart';
 import 'game_command.dart';
 
 /// A readable trace of what happens in a game: every accepted command of
@@ -16,11 +20,21 @@ class GameEventLog {
   /// Whether every entry is also printed (tools turn this off and read [entries]).
   static bool echo = true;
 
+  /// Whether the printed lines are gathered and printed together once the
+  /// work at hand is done (the same lines, in one print): printing every line
+  /// on its own took as long as the computer players' moves in the browser.
+  /// The lines then come after other prints of the same work, as one entry
+  /// of the console; [entries] is the same either way.
+  static bool printTogether = false;
+  static final List<String> _toPrint = [];
+
   /// Moves are the bulk of the lines; turn this off to keep only the rest.
   static bool includeMoves = true;
 
   static const int _maxEntries = 20000;
-  static final List<String> entries = [];
+
+  /// The latest entries, at most [_maxEntries], oldest first.
+  static final List<String> entries = _Latest(_maxEntries);
 
   static String _p(Position p) => '(${p.x},${p.y})';
 
@@ -56,13 +70,17 @@ class GameEventLog {
   /// Buildings that changed owner or disappeared, and units that died.
   static List<String> describeChanges(GameState before, GameState after, {required String actor}) {
     final out = <String>[];
+    // The same list (most commands leave the buildings or the units alone)
+    // has nothing to tell.
+    final buildingsChanged = !identical(before.buildings, after.buildings);
+    final unitsChanged = !identical(before.units, after.units);
     // Most commands change one or two entries: where both lists hold the same
     // ids in the same order, each entry is compared with its counterpart
     // only (same lines as the look-up by id, without building maps).
-    final sameBuildings = _sameIds(before.buildings, after.buildings, (b) => b.id);
+    final sameBuildings = !buildingsChanged || _sameIds(before.buildings, after.buildings, (b) => b.id);
     final afterBuildings =
         sameBuildings ? const <String, Building>{} : {for (final b in after.buildings) b.id: b};
-    for (var i = 0; i < before.buildings.length; i++) {
+    for (var i = 0; buildingsChanged && i < before.buildings.length; i++) {
       final b = before.buildings[i];
       if (sameBuildings && identical(b, after.buildings[i])) continue;
       final now = sameBuildings ? after.buildings[i] : afterBuildings[b.id];
@@ -74,9 +92,22 @@ class GameEventLog {
         out.add('  DAMAGED ${b.type.name} ${_p(b.position)} of ${b.ownerID}: ${b.currentHealth} -> ${now.currentHealth}');
       }
     }
-    final sameUnits = _sameIds(before.units, after.units, (u) => u.id);
+    // Where the units were copied with a few entries replaced, only those
+    // can tell anything (the others are the same objects).
+    final known = unitsChanged ? ListChanges.between(before.units, after.units) : null;
+    if (known != null && known.every((i) => before.units[i].id == after.units[i].id)) {
+      for (final i in known) {
+        final u = before.units[i], now = after.units[i];
+        if (identical(u, now)) continue;
+        if (now.currentHealth < u.currentHealth) {
+          out.add('  HIT ${u.type.name} ${_p(u.position)} of ${u.ownerID}: ${u.currentHealth} -> ${now.currentHealth}');
+        }
+      }
+      return out;
+    }
+    final sameUnits = !unitsChanged || _sameIds(before.units, after.units, (u) => u.id);
     final afterUnits = sameUnits ? const <String, Unit>{} : {for (final u in after.units) u.id: u};
-    for (var i = 0; i < before.units.length; i++) {
+    for (var i = 0; unitsChanged && i < before.units.length; i++) {
       final u = before.units[i];
       if (sameUnits && identical(u, after.units[i])) continue;
       final now = sameUnits ? after.units[i] : afterUnits[u.id];
@@ -99,13 +130,79 @@ class GameEventLog {
     return true;
   }
 
+  static void _printGathered() {
+    if (_toPrint.isEmpty) return;
+    // ignore: avoid_print
+    print(_toPrint.join('\n'));
+    _toPrint.clear();
+  }
+
   static void _add(int turn, List<String> lines) {
     for (final line in lines) {
       final text = '[EVENT] t$turn $line';
-      entries.add(text);
-      if (entries.length > _maxEntries) entries.removeAt(0);
-      // ignore: avoid_print
-      if (echo) print(text);
+      entries.add(text); // a full list forgets its oldest entry
+      if (!echo) continue;
+      if (printTogether) {
+        if (_toPrint.isEmpty) scheduleMicrotask(_printGathered);
+        _toPrint.add(text);
+      } else {
+        // ignore: avoid_print
+        print(text);
+      }
     }
   }
+}
+
+/// A list that keeps only its latest [capacity] entries: adding to a full
+/// list drops the oldest one. Unlike removing the first entry of a plain
+/// list, that costs nothing however long the list is. It grows by [add] only
+/// (and shrinks by [clear], [removeAt] and the like).
+class _Latest extends ListBase<String> {
+  final int capacity;
+  final List<String?> _ring;
+  int _first = 0;
+  int _length = 0;
+
+  _Latest(this.capacity) : _ring = List<String?>.filled(capacity, null);
+
+  int _at(int index) => (_first + index) % capacity;
+
+  @override
+  int get length => _length;
+
+  @override
+  set length(int value) {
+    if (value < 0 || value > _length) throw UnsupportedError('A list of the latest entries only shrinks');
+    for (var i = value; i < _length; i++) {
+      _ring[_at(i)] = null;
+    }
+    _length = value;
+    if (_length == 0) _first = 0;
+  }
+
+  @override
+  String operator [](int index) {
+    RangeError.checkValidIndex(index, this, 'index', _length);
+    return _ring[_at(index)]!;
+  }
+
+  @override
+  void operator []=(int index, String value) {
+    RangeError.checkValidIndex(index, this, 'index', _length);
+    _ring[_at(index)] = value;
+  }
+
+  @override
+  void add(String element) {
+    if (_length < capacity) {
+      _ring[_at(_length)] = element;
+      _length++;
+    } else {
+      _ring[_first] = element;
+      _first = (_first + 1) % capacity;
+    }
+  }
+
+  @override
+  void clear() => length = 0;
 }
