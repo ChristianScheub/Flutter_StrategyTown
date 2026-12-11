@@ -96,6 +96,10 @@ class AutoHarvestRunner extends ChangeNotifier {
   /// The long routes of travelling units (see [AutoTravelService]).
   final TravelRoutes _routes = TravelRoutes();
 
+  /// Where the next round of orders starts: after this unit id (null: from
+  /// the first). Set when a round was cut at [AutoHarvestService.maxUnitsPerTurn].
+  String? _resumeAfter;
+
   /// Units waiting at their destination for the resources to build: the
   /// player is told once, not every turn.
   final Set<String> _waiting = {};
@@ -128,6 +132,7 @@ class AutoHarvestRunner extends ChangeNotifier {
     _stuck.clear();
     _routes.clear();
     _waiting.clear();
+    _resumeAfter = null;
     if (_orders.isEmpty) return;
     _orders.clear();
     notifyListeners();
@@ -142,6 +147,7 @@ class AutoHarvestRunner extends ChangeNotifier {
     _stuck.clear();
     _routes.clear();
     _waiting.clear();
+    _resumeAfter = null;
     final ids = orders.keys.toList()..sort();
     for (final id in ids) {
       final unit = GameState.unitById(state.units, id);
@@ -229,18 +235,34 @@ class AutoHarvestRunner extends ChangeNotifier {
     final notices = <AutoNotice>[];
     var changed = false;
     try {
-      final ids = [
+      // In the order of their ids, starting after the unit the last round
+      // stopped at: with more orders than one turn plans for, every unit
+      // gets its turn (not always the same first ones).
+      final all = <String>{
         for (final u in start.units)
           if (u.ownerID == playerId && _orders.containsKey(u.id) && (only == null || u.id == only)) u.id,
-      ];
-      final unique = <String>{};
+      }.toList()
+        ..sort();
+      final after = only == null ? _resumeAfter : null;
+      final from = after == null ? 0 : all.indexWhere((id) => id.compareTo(after) > 0);
+      final ids = from <= 0 ? all : [...all.sublist(from), ...all.sublist(0, from)];
       var count = 0;
+      String? last;
+      var cut = false;
       for (final id in ids) {
-        if (!unique.add(id)) continue;
-        if (count++ >= AutoHarvestService.maxUnitsPerTurn) break;
         final order = _orders[id];
         if (order == null) continue;
         final before = read();
+        // Only units that can still act cost a search; the others are only
+        // checked (arrived, gone).
+        if (GameState.unitById(before.units, id)?.canAct ?? false) {
+          if (count >= AutoHarvestService.maxUnitsPerTurn) {
+            cut = true;
+            break;
+          }
+          count++;
+        }
+        last = id;
         final plan = order.isTravel
             ? AutoTravelService.planUnit(before, playerId, id, order, routes: _routes)
             : AutoHarvestService.planUnit(before, playerId, id, order, seen: seen);
@@ -279,6 +301,7 @@ class AutoHarvestRunner extends ChangeNotifier {
           }
         }
       }
+      if (only == null) _resumeAfter = cut ? last : null;
     } finally {
       _running = false;
     }
