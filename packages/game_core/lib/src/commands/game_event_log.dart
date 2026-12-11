@@ -1,3 +1,6 @@
+import 'dart:async';
+import 'dart:collection';
+
 import '../models/buildings/building.dart';
 import '../models/game/game_state.dart';
 import '../models/units/unit.dart';
@@ -16,11 +19,19 @@ class GameEventLog {
   /// Whether every entry is also printed (tools turn this off and read [entries]).
   static bool echo = true;
 
+  /// Whether the printed lines are gathered and printed together once the
+  /// work at hand is done (the same lines, in one print): printing every line
+  /// on its own took as long as the computer players' moves in the browser.
+  static bool printTogether = false;
+  static final List<String> _toPrint = [];
+
   /// Moves are the bulk of the lines; turn this off to keep only the rest.
   static bool includeMoves = true;
 
   static const int _maxEntries = 20000;
-  static final List<String> entries = [];
+
+  /// The latest entries, at most [_maxEntries], oldest first.
+  static final List<String> entries = _Latest(_maxEntries);
 
   static String _p(Position p) => '(${p.x},${p.y})';
 
@@ -99,13 +110,78 @@ class GameEventLog {
     return true;
   }
 
+  static void _printGathered() {
+    if (_toPrint.isEmpty) return;
+    // ignore: avoid_print
+    print(_toPrint.join('\n'));
+    _toPrint.clear();
+  }
+
   static void _add(int turn, List<String> lines) {
     for (final line in lines) {
       final text = '[EVENT] t$turn $line';
-      entries.add(text);
-      if (entries.length > _maxEntries) entries.removeAt(0);
-      // ignore: avoid_print
-      if (echo) print(text);
+      entries.add(text); // a full list forgets its oldest entry
+      if (!echo) continue;
+      if (printTogether) {
+        if (_toPrint.isEmpty) scheduleMicrotask(_printGathered);
+        _toPrint.add(text);
+      } else {
+        // ignore: avoid_print
+        print(text);
+      }
     }
   }
+}
+
+/// A list that keeps only its latest [capacity] entries: adding to a full
+/// list drops the oldest one. Unlike removing the first entry of a plain
+/// list, that costs nothing however long the list is.
+class _Latest extends ListBase<String> {
+  final int capacity;
+  final List<String?> _ring;
+  int _first = 0;
+  int _length = 0;
+
+  _Latest(this.capacity) : _ring = List<String?>.filled(capacity, null);
+
+  int _at(int index) => (_first + index) % capacity;
+
+  @override
+  int get length => _length;
+
+  @override
+  set length(int value) {
+    if (value < 0 || value > _length) throw UnsupportedError('A list of the latest entries only shrinks');
+    for (var i = value; i < _length; i++) {
+      _ring[_at(i)] = null;
+    }
+    _length = value;
+    if (_length == 0) _first = 0;
+  }
+
+  @override
+  String operator [](int index) {
+    RangeError.checkValidIndex(index, this, 'index', _length);
+    return _ring[_at(index)]!;
+  }
+
+  @override
+  void operator []=(int index, String value) {
+    RangeError.checkValidIndex(index, this, 'index', _length);
+    _ring[_at(index)] = value;
+  }
+
+  @override
+  void add(String element) {
+    if (_length < capacity) {
+      _ring[_at(_length)] = element;
+      _length++;
+    } else {
+      _ring[_first] = element;
+      _first = (_first + 1) % capacity;
+    }
+  }
+
+  @override
+  void clear() => length = 0;
 }

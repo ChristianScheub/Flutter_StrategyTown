@@ -7,6 +7,7 @@ import 'theme/app_theme.dart';
 void main() {
   // Trace every command and its consequences to the console ([EVENT] lines).
   GameEventLog.enabled = true;
+  GameEventLog.printTogether = true;
   runApp(
     const ProviderScope(
       child: MyApp(),
