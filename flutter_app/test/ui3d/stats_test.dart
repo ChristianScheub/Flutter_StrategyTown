@@ -110,10 +110,16 @@ void main() {
     }
   });
 
-  testWidgets('the timeline waits for rounds to pass', (tester) async {
-    await open(tester, start(withHistory: false));
+  testWidgets('an old save without a history says why and starts after one round', (tester) async {
+    final old = start(withHistory: false);
+    await open(tester, old);
     await tab(tester, StatsTab.timeline);
-    expect(find.textContaining('fills in as rounds go by'), findsOneWidget);
+    expect(find.textContaining('older than the statistics'), findsOneWidget);
+    // One recorded round plus "now" is already a line.
+    await open(tester, TurnService.withRoundStats(old, old.turn).copyWith(turn: old.turn + 1));
+    await tab(tester, StatsTab.timeline);
+    expect(find.text('SHARE OF SCORE'), findsOneWidget);
+    expect(find.text('Now · round ${old.turn + 1}'), findsOneWidget);
   });
 
   testWidgets('on a wide screen the ranking stays beside the tabs', (tester) async {

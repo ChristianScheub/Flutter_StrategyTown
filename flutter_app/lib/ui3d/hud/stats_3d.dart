@@ -963,7 +963,11 @@ class _Stats3DState extends ConsumerState<Stats3D> {
       };
 
   List<Widget> _timeline() {
-    final history = _state.history;
+    // The recorded rounds plus where everyone stands right now, so the chart
+    // has a line as soon as one round has been recorded.
+    final recorded = _state.history;
+    final now = TurnService.withRoundStats(_state.copyWith(history: const []), _state.turn).history.single;
+    final history = [...recorded, now];
     final switcher = SingleChildScrollView(
       scrollDirection: Axis.horizontal,
       child: Row(children: [
@@ -979,8 +983,14 @@ class _Stats3DState extends ConsumerState<Stats3D> {
           ),
       ]),
     );
-    if (history.length < 2) {
-      return [switcher, ..._empty('The timeline fills in as rounds go by: come back after a few rounds.')];
+    if (recorded.isEmpty) {
+      return [
+        switcher,
+        ..._empty(_state.turn > 2
+            ? 'This save is older than the statistics, so its earlier rounds were not recorded. '
+                'From now on every round is kept: end this round and the timeline starts.'
+            : 'The timeline fills in as rounds go by: end a round and it starts.'),
+      ];
     }
     // Everyone who played, best now first (players who are out at the end).
     final ids = [
@@ -1031,12 +1041,12 @@ class _Stats3DState extends ConsumerState<Stats3D> {
         child: Row(children: [
           Expanded(child: Text('Round ${history.first.round}', style: const TextStyle(color: _soft, fontSize: 11))),
           Expanded(
-            child: Text('End of round ${last.round}',
+            child: Text('Now · round ${last.round}',
                 textAlign: TextAlign.end, style: const TextStyle(color: _soft, fontSize: 11)),
           ),
         ]),
       ),
-      _heading('Share at the end of round ${last.round}', trailing: 'change since round ${back.round}'),
+      _heading('Share now', trailing: 'change since round ${back.round}'),
       for (final (i, place) in placesOf([for (final id in listed) permille(id)]).indexed)
         _card(
           own: _own(listed[i]),
