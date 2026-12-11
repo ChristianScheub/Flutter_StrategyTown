@@ -243,7 +243,8 @@ class _SaveLoad3DState extends ConsumerState<SaveLoad3D> {
               onSubmitted: (_) => _save(),
               style: const TextStyle(color: HudStyle.text, fontSize: 16),
               decoration: InputDecoration(
-                hintText: 'Name (optional)',
+                // The name the save gets when none is typed.
+                hintText: SaveGameService.defaultName(ref.read(gameStateProvider), DateTime.now()),
                 hintStyle: const TextStyle(color: HudStyle.muted),
                 filled: true,
                 fillColor: const Color(0x14FFFFFF),
@@ -297,7 +298,8 @@ class _SaveLoad3DState extends ConsumerState<SaveLoad3D> {
                       style: const TextStyle(color: HudStyle.text, fontWeight: FontWeight.w700, fontSize: 15.5)),
                   const SizedBox(height: 2),
                   Text(
-                      '${SaveEntry.ago(s.time, now)} · ${s.time.day}.${s.time.month}. '
+                      key: ValueKey('saveKind:${s.key}'),
+                      '${SaveGameService.kindOf(s.name)} · ${SaveEntry.ago(s.time, now)} · ${s.time.day}.${s.time.month}. '
                       '${s.time.hour}:${s.time.minute.toString().padLeft(2, '0')}',
                       style: const TextStyle(color: HudStyle.muted, fontSize: 12.5)),
                 ]),

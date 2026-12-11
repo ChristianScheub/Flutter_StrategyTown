@@ -4,7 +4,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../services/game/game_state_notifier.dart' show gameMapControllerProvider;
 import '../widgets/mini_map.dart';
-import '../widgets/new_game_dialog.dart';
 import '../widgets/unified_action_panel.dart';
 import '../widgets/game_map.dart';
 import '../ui3d/hud/action_panel_3d.dart';
@@ -40,6 +39,7 @@ import '../services/auto_harvest/auto_harvest_provider.dart';
 import '../services/auto_harvest/auto_harvest_save.dart';
 import '../services/auto_harvest/auto_travel_service.dart';
 import '../services/auto_harvest/send_build.dart';
+import 'start/new_game_screen.dart';
 import '../ui3d/hud/send_build_sheet.dart';
 import '../ui3d/hud/tile_strip_3d.dart';
 import '../widgets/auto_harvest_toggle.dart';
@@ -297,11 +297,14 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     _explored.see(next, next.currentPlayerId);
   }
 
-  /// Asks for opponents, map size and start distance, then starts the game.
+  /// Asks for the rivals, the start distance and the zoom, then starts the game.
   Future<void> _newGame({bool cancellable = true}) async {
     final saved = await SettingsService.loadGameSetup();
     if (!mounted) return;
-    final setup = await NewGameDialog.show(_dialogContext, saved, cancellable: cancellable);
+    // The same setup screen as on the start screen ("Back" returns to the
+    // game that is running).
+    final setup = await Navigator.of(context)
+        .push<GameSetup>(MaterialPageRoute(builder: (_) => NewGameScreen(initial: saved)));
     if (setup == null || !mounted) return;
     await SettingsService.saveGameSetup(setup);
     ref.read(initGameForGuiServiceProvider).initSinglePlayerGame(setup: setup);
@@ -411,7 +414,20 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
   /// The recording of this game: how much there is, saved in the browser's
   /// storage or copied to the clipboard (to keep as a file).
   void _showRecordingDialog() {
-    if (RecordingSession.parts == 0) return;
+    if (RecordingSession.parts == 0) {
+      // Nothing yet: say so instead of doing nothing.
+      showDialog(
+        context: _dialogContext,
+        builder: (dialogContext) => AlertDialog(
+          key: const ValueKey('recordingEmpty'),
+          title: const Text('Recording'),
+          content: const Text(
+              'Nothing recorded yet. Recording starts with your first command and is saved with every game.'),
+          actions: [TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Close'))],
+        ),
+      );
+      return;
+    }
     final text = RecordingSession.text;
     final kb = (text.length / 1024).round();
     final parts = RecordingSession.parts;

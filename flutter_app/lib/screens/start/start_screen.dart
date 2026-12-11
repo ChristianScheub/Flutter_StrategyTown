@@ -64,21 +64,8 @@ class _StartScreenState extends ConsumerState<StartScreen> {
 
   void _howToPlay() => showDialog<void>(
         context: context,
-        builder: (_) => Theme(
-          data: HudStyle.theme(Theme.of(context)),
-          child: AlertDialog(
-            title: const Text('How to play'),
-            content: const SingleChildScrollView(
-              child: Text(
-                'Found a city with your settler, then grow: gather wood, stone, iron and food, build, research, '
-                'train an army and deal with your rivals by war, pacts or alliances. The last player or alliance standing wins.\n\n'
-                'Tap a unit or a building to see what it can do. Workers can be set to harvest by themselves, and units can be sent to a far tile. '
-                'The game saves itself every 15 minutes.',
-              ),
-            ),
-            actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('Close'))],
-          ),
-        ),
+        barrierColor: const Color(0xB3000000),
+        builder: (_) => Theme(data: HudStyle.theme(Theme.of(context)), child: const HowToPlayDialog()),
       );
 
   Future<void> _options() async {
@@ -273,4 +260,76 @@ class _CrestPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant CustomPainter old) => false;
+}
+
+/// How to play: four short steps with the game's own pictures, under the
+/// gold header of the game's dialogs.
+class HowToPlayDialog extends StatelessWidget {
+  const HowToPlayDialog({super.key});
+
+  static const steps = [
+    (Icons.account_balance_rounded, 'Found a city', 'Tap your settler, then "Found city".'),
+    (Icons.agriculture_rounded, 'Gather & build',
+        'Workers harvest wood, stone, iron and food and put up farms, camps and mines. They can harvest by themselves.'),
+    (Icons.shield_rounded, 'Grow & win',
+        'Research, train an army, make pacts or war. The last player or alliance standing wins.'),
+    (Icons.touch_app_rounded, 'Tap to see more',
+        'Tap any unit, building or tile to see what it can do. Units can be sent to a far tile.'),
+  ];
+
+  @override
+  Widget build(BuildContext context) => Dialog(
+        key: const ValueKey('howToPlay'),
+        backgroundColor: HudStyle.panelSolid,
+        shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16), side: const BorderSide(color: HudStyle.rim)),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 440),
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(18, 6, 6, 6),
+              child: Row(children: [
+                const Icon(Icons.menu_book_rounded, color: HudStyle.gold),
+                const SizedBox(width: 10),
+                const Expanded(
+                  child: Text('How to play',
+                      style: TextStyle(color: HudStyle.gold, fontSize: 20, fontWeight: FontWeight.w700)),
+                ),
+                IconButton(
+                  tooltip: 'Close',
+                  onPressed: () => Navigator.pop(context),
+                  icon: const Icon(Icons.close),
+                  style: IconButton.styleFrom(minimumSize: const Size(HudStyle.touch, HudStyle.touch)),
+                ),
+              ]),
+            ),
+            const Divider(height: 1, color: HudStyle.rim),
+            Flexible(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(18, 16, 18, 14),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  for (final (icon, title, text) in steps)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 14),
+                      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Icon(icon, color: HudStyle.gold, size: 24),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                            Text(title,
+                                style: const TextStyle(color: HudStyle.gold, fontWeight: FontWeight.w700, fontSize: 15)),
+                            const SizedBox(height: 2),
+                            Text(text, style: const TextStyle(color: HudStyle.text, fontSize: 14, height: 1.35)),
+                          ]),
+                        ),
+                      ]),
+                    ),
+                  const Text('The game saves itself every 15 minutes.',
+                      style: TextStyle(color: HudStyle.muted, fontSize: 12.5)),
+                ]),
+              ),
+            ),
+          ]),
+        ),
+      );
 }

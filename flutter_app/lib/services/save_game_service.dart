@@ -57,6 +57,17 @@ class SaveGameService {
   
   /// Saves the current game state
   /// Returns true if successful, false otherwise ([lastProblem] says why)
+  /// The name a save gets when none is typed: "Round 6 · 10:31".
+  static String defaultName(GameState state, DateTime time) =>
+      'Round ${state.turn} · ${time.hour}:${time.minute.toString().padLeft(2, '0')}';
+
+  /// What kind of save [name] is, for the save list.
+  static String kindOf(String name) => name == 'Quick Save'
+      ? 'Quick save'
+      : name.startsWith(autoSaveName)
+          ? 'Autosave'
+          : 'Saved';
+
   static Future<bool> saveGame(GameState gameState, {String? name}) async {
     lastProblem = null;
     SaveStore? store;
@@ -72,7 +83,7 @@ class SaveGameService {
         stamp++; // two saves in the same millisecond keep their own keys
       }
       saveKey = '$_saveKeyPrefix$stamp';
-      final saveName = name ?? 'Save ${timestamp.day}/${timestamp.month} ${timestamp.hour}:${timestamp.minute}';
+      final saveName = name ?? defaultName(gameState, timestamp);
 
       // Convert gameState to JSON string
       final gameStateJson = gameState.toJson();

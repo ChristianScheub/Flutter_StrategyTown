@@ -545,7 +545,7 @@ class _GameHud3DState extends State<GameHud3D> {
                   const Icon(Icons.emoji_events, size: 14, color: HudStyle.gold),
                   const SizedBox(width: 6),
                   const Expanded(
-                    child: Text('Players',
+                    child: Text('Players · score',
                         style: TextStyle(color: HudStyle.gold, fontWeight: FontWeight.w700, fontSize: 12)),
                   ),
                   Icon(_scoresOpen ? Icons.expand_less : Icons.expand_more, size: 16, color: HudStyle.muted),
@@ -581,7 +581,7 @@ class _GameHud3DState extends State<GameHud3D> {
 
   Widget _playerRow(String id, int points, Color color) {
     final me = _state.currentPlayerId;
-    final name = _state.playerManager.getPlayer(id)?.name ?? id;
+    final name = '${_state.playerManager.getPlayer(id)?.name ?? id}${id == me ? ' (you)' : ''}';
     final row = Padding(
       padding: const EdgeInsets.symmetric(vertical: 2),
       child: Row(

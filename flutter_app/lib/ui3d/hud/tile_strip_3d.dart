@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:game_core/game_core.dart';
 
 import '../troops/troop.dart' show troopName;
+import 'edge_fade.dart';
 import 'game_hud_3d.dart' show ScrollsItself;
 import 'hud_style.dart';
 import 'model_icon.dart';
@@ -137,15 +138,23 @@ class TileStrip3D extends StatelessWidget {
   const TileStrip3D({super.key, required this.items});
 
   @override
-  Widget build(BuildContext context) => SingleChildScrollView(
-        key: const ValueKey('tileStrip'),
-        scrollDirection: Axis.horizontal,
-        child: Row(children: [
-          for (var i = 0; i < items.length; i++) ...[
-            if (i > 0) const SizedBox(width: 8),
-            _Chip(item: items[i]),
-          ],
-        ]),
+  Widget build(BuildContext context) => SizedBox(
+        height: HudStyle.touch,
+        // More chips than fit: the edge fades out with a chevron.
+        child: EdgeFadeRow(
+          builder: (controller) => SingleChildScrollView(
+            key: const ValueKey('tileStrip'),
+            controller: controller,
+            scrollDirection: Axis.horizontal,
+            child: Row(children: [
+              for (var i = 0; i < items.length; i++) ...[
+                if (i > 0) const SizedBox(width: 8),
+                _Chip(item: items[i]),
+              ],
+              const SizedBox(width: 24),
+            ]),
+          ),
+        ),
       );
 }
 

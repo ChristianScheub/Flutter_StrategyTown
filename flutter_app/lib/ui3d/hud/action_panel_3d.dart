@@ -147,7 +147,14 @@ class ActionPanel3D extends StatefulWidget {
   /// otherwise (something can be built, or nothing is built at all).
   static String? buildHint(List<PanelAction> actions) {
     final builds = [for (final a in actions) if (a.builds != null) a];
-    if (builds.isEmpty || builds.any((a) => a.blocked != _why(ActionError.cannotBuildHere))) return null;
+    if (builds.isEmpty) return null;
+    // Too few actions left: it can build next round.
+    bool short(PanelAction a) => a.blocked != null && a.blocked!.startsWith('Needs ') && a.blocked!.endsWith(' actions');
+    if (builds.every((a) => short(a) || a.blocked == _why(ActionError.cannotBuildHere)) && builds.any(short)) {
+      final a = builds.firstWhere(short);
+      return '${_theyNeed(a.builds!)} ${a.blocked!.substring('Needs '.length)}. It can build next round.';
+    }
+    if (builds.any((a) => a.blocked != _why(ActionError.cannotBuildHere))) return null;
     final types = {for (final a in builds) a.builds!};
     final need = types.length == 1
         ? switch (types.single) {
@@ -156,10 +163,39 @@ class ActionPanel3D extends StatefulWidget {
             BuildingType.mine => 'Mines need stone or iron.',
             BuildingType.harbour => 'Harbours need free land by the water.',
             BuildingType.cityCenter => 'Cities need free grassland without resources.',
-            _ => 'It needs free grassland.',
+            BuildingType.barracks => 'Barracks need free land (no water, no mountain).',
+            final t => '${_theyNeed(t)} free grassland.',
           }
         : 'Buildings need free grassland.';
     return '$need Use Send to… to walk there and build.';
+  }
+
+  /// How many actions [unit] needs to build [type] where it stands, when
+  /// that is all it lacks (it has some left, but too few); null otherwise.
+  static int? _actionsNeeded(GameState real, String me, Unit unit, BuildingType type) {
+    if (unit.actionsLeft >= unit.maxActions) return null;
+    // Rested and with plenty of everything: only the tile and the actions
+    // decide, and what the building takes off the unit is its action cost.
+    final rested = real
+        .copyWith(units: [
+          for (final u in real.units)
+            if (u.id == unit.id) u.copyWith(actionsLeft: u.maxActions) else u
+        ])
+        .updatePlayerResources(
+            me,
+            ResourcesCollection(resources: {
+              for (final t in ResourceType.values) t: Resource(type: t, amount: 1 << 30),
+            }));
+    final r = BuildRules.buildWithUnit(rested, me, unit.id, type);
+    if (!r.ok) return null;
+    final after = GameState.unitById(r.state.units, unit.id);
+    return after == null ? 1 : unit.maxActions - after.actionsLeft;
+  }
+
+  /// "Barracks need", "Defensive Towers need": the building in the plural.
+  static String _theyNeed(BuildingType type) {
+    final name = BuildingSpecs.of(type).name;
+    return name.endsWith('s') ? '$name need' : '${name}s need';
   }
 
   /// The actions for [selection], in the order they are shown.
@@ -239,6 +275,13 @@ class ActionPanel3D extends StatefulWidget {
       if (r.error == ActionError.wrongUnitType || r.error == ActionError.alreadyBuilt) continue;
       if (r.error == ActionError.notResearched) continue;
       final spec = BuildingSpecs.of(type);
+      // The rule tells too few actions as "cannot build here": asked again
+      // with the unit rested, the real reason is the actions it lacks.
+      var blocked = why(r.error);
+      if (r.error == ActionError.cannotBuildHere && !tired) {
+        final need = _actionsNeeded(real, me, unit, type);
+        if (need != null) blocked = 'Needs $need actions';
+      }
       out.add(PanelAction(
         id: 'build:${type.name}',
         emoji: spec.emoji,
@@ -247,7 +290,7 @@ class ActionPanel3D extends StatefulWidget {
         label: spec.name,
         cost: ResearchRules.buildCost(state, me, type),
         paid: true,
-        blocked: why(r.error),
+        blocked: blocked,
         onPressed: () => cb.onBuild(type),
       ));
     }
@@ -273,6 +316,12 @@ class ActionPanel3D extends StatefulWidget {
     return out;
   }
 
+  /// "Needs Mercenaries": the technology that unlocks [type].
+  static String _needsTechFor(UnitType type) {
+    final tech = TechTree.standard.technologies.where((t) => t.unlocksUnits.contains(type)).firstOrNull;
+    return tech == null ? _why(ActionError.notResearched)! : 'Needs ${tech.name}';
+  }
+
   static List<PanelAction> _buildingActions(GameState state, Building b, ActionPanel3D cb) {
     final me = state.currentPlayerId;
     final out = <PanelAction>[];
@@ -289,7 +338,7 @@ class ActionPanel3D extends StatefulWidget {
           label: spec.name,
           cost: ResearchRules.trainingCost(state, me, trainer, type),
           paid: true,
-          blocked: _why(r.error),
+          blocked: r.error == ActionError.notResearched ? _needsTechFor(type) : _why(r.error),
           onPressed: () => cb.onTrain(type),
         ));
       }
@@ -311,7 +360,8 @@ class ActionPanel3D extends StatefulWidget {
         id: 'upgrade',
         emoji: '⬆️',
         art: const Icon(Icons.keyboard_double_arrow_up_rounded, color: HudStyle.gold, size: 30),
-        label: effect == null ? 'Upgrade to ${b.level + 1}' : 'Upgrade to ${b.level + 1}: $effect',
+        // Short enough for the tile: the arrows already say "upgrade".
+        label: effect == null ? 'Upgrade · Lv ${b.level + 1}' : 'Lv ${b.level + 1}: $effect',
         cost: ResearchRules.upgradeCost(state, me, b),
         paid: true,
         blocked: _why(up.error),
@@ -811,10 +861,12 @@ class _ActionTileState extends State<_ActionTile> {
                             color: HudStyle.text, fontSize: big ? 12 : 11.5, fontWeight: FontWeight.w600, height: 1.1),
                       ),
                       if (a.blocked != null && a.blocked != 'Not enough resources')
-                        Text(a.blocked!,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(color: HudStyle.bad, fontSize: 10))
+                        // The whole reason, smaller if need be (not cut off).
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(a.blocked!,
+                              maxLines: 1, softWrap: false, style: const TextStyle(color: HudStyle.bad, fontSize: 10)),
+                        )
                       else if (a.paid)
                         _Cost(cost: a.cost, short: a.blocked != null)
                       else

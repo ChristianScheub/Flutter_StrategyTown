@@ -68,7 +68,7 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('how-to-play')));
       await tester.pumpAndSettle();
       expect(find.text('How to play'), findsWidgets);
-      await tester.tap(find.text('Close'));
+      await tester.tap(find.byTooltip('Close'));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('options')));
       await tester.pumpAndSettle();
@@ -192,7 +192,7 @@ void main() {
         await tester.tap(find.byKey(const ValueKey('preset-mixed')));
         await tester.pump();
         expect(tester.widget<Text>(find.byKey(const ValueKey('rival-count'))).data, '6');
-        expect(tester.widget<Text>(find.byKey(const ValueKey('counts'))).data, contains('Very hard ×1'));
+        expect(tester.widget<Text>(find.byKey(const ValueKey('counts'))).textSpan!.toPlainText(), contains('Very hard ×1'));
         await tester.tap(find.byKey(const ValueKey('more')));
         await tester.pump();
         expect(tester.widget<ChoiceChip>(find.byKey(const ValueKey('preset-custom'))).selected, isTrue);

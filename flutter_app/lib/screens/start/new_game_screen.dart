@@ -184,6 +184,8 @@ class _NewGameScreenState extends State<NewGameScreen> {
     }
     final order = [for (final i in LevelInfo.ladder.reversed) i.level.label];
     final keys = counts.keys.toList()..sort((a, b) => order.indexOf(a).compareTo(order.indexOf(b)));
+    // One rival: just its level ("Easy"); several: how many of each.
+    if (_setup.opponents == 1) return keys.single;
     return keys.map((k) => '$k ×${counts[k]}').join(' · ');
   }
 
@@ -193,8 +195,19 @@ class _NewGameScreenState extends State<NewGameScreen> {
     final content = Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       _title('Your game'),
       const SizedBox(height: 8),
-      Text('You against ${_setup.opponents} ${_setup.opponents == 1 ? 'rival' : 'rivals'}', style: const TextStyle(fontSize: 14, color: HudStyle.muted)),
+      // Who you play against in one line; the rivals one by one only when
+      // there are several (one rival would just repeat the line).
+      Text.rich(
+        TextSpan(children: [
+          TextSpan(text: 'You vs ${_setup.opponents} ${_setup.opponents == 1 ? 'rival' : 'rivals'} · '),
+          TextSpan(text: _counts(), style: const TextStyle(color: HudStyle.gold, fontWeight: FontWeight.w700)),
+          if (_setup.opponents == 1 && _styleText(0).isNotEmpty) TextSpan(text: ' · ${_styleText(0)}'),
+        ]),
+        key: const ValueKey('counts'),
+        style: const TextStyle(fontSize: 14, color: HudStyle.muted),
+      ),
       const SizedBox(height: 10),
+      if (_setup.opponents > 1)
       for (var i = 0; i < _setup.opponents; i++)
         Padding(
           padding: const EdgeInsets.only(bottom: 6),
@@ -205,9 +218,7 @@ class _NewGameScreenState extends State<NewGameScreen> {
             Text(_styleText(i), style: const TextStyle(fontSize: 14, color: HudStyle.muted)),
           ]),
         ),
-      const SizedBox(height: 8),
-      Text(_counts(), key: const ValueKey('counts'), style: const TextStyle(fontSize: 14)),
-      const SizedBox(height: 4),
+      if (_setup.opponents > 1) const SizedBox(height: 4),
       Text('${_setup.distance.label} distance · ${const {MapSize.small: 'Close', MapSize.medium: 'Medium', MapSize.large: 'Wide'}[_setup.mapSize]} zoom · random world',
           style: const TextStyle(fontSize: 14, color: HudStyle.muted)),
       if (_tough)

@@ -88,14 +88,14 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('playersPill')));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
-    expect(find.text('Player'), findsOneWidget);
+    expect(find.text('Player (you)'), findsOneWidget);
     expect(find.text('AI Opponent'), findsOneWidget);
     expect(find.textContaining('0 cities'), findsWidgets);
     // The open list leads on to the full statistics.
     await tester.tap(find.byKey(const ValueKey('fullStatistics')));
     expect(calls, ['stats']);
     // And closes again.
-    await tester.tap(find.text('Players'));
+    await tester.tap(find.text('Players · score'));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('playersPill')), findsOneWidget);
   });

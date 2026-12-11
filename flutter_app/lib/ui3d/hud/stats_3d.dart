@@ -473,7 +473,7 @@ class _Stats3DState extends ConsumerState<Stats3D> {
     final places = placesOf([for (final s in _ranking) s.total]);
     final mine = _ranking.indexWhere((s) => _own(s.playerId));
     return [
-      _heading('Ranking · total score', trailing: _before == null ? null : 'since round ${_before!.round}'),
+      _heading('Ranking · total score', trailing: _before == null ? null : 'change since round ${_before!.round}'),
       _legend([
         for (final c in ScoreCategory.values) (Stats3D.categoryName(c), Stats3D.categoryColors[c]!),
       ]),
@@ -579,11 +579,16 @@ class _Stats3DState extends ConsumerState<Stats3D> {
                 style: const TextStyle(
                     color: HudStyle.text, fontSize: 15, fontWeight: FontWeight.w700, fontFeatures: _tabular)),
           ),
-          Text(Stats3D.categoryName(c),
-              maxLines: 1,
-              overflow: TextOverflow.fade,
-              softWrap: false,
-              style: const TextStyle(color: _soft, fontSize: 11)),
+          // The whole word, smaller where the tile is narrow (not cut off).
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(Stats3D.categoryName(c),
+                key: ValueKey('categoryLabel-${c.name}'),
+                maxLines: 1,
+                softWrap: false,
+                style: const TextStyle(color: _soft, fontSize: 11)),
+          ),
         ]),
       ),
     );
