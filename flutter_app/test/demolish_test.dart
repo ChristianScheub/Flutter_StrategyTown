@@ -50,7 +50,7 @@ void main() {
       final a = architect();
       final s = stateWith([a], [building(BuildingType.mill)]);
       final d = actions3d(s, a).singleWhere((x) => x.id == 'demolish');
-      expect(d.label, 'Tear down Mill');
+      expect(d.label, 'Tear down');
       expect(d.enabled, isTrue);
       d.onPressed();
       expect(calls, ['demolish']);
