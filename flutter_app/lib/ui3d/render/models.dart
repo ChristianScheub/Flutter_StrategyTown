@@ -1131,6 +1131,11 @@ class ModelPainter {
     _play(canvas, key, t, (c) => building(c, b, ground, owner, t, links: links));
   }
 
+  /// What [draw] draws (nothing that moves), played back from a picture of
+  /// it made before under the same [key].
+  void cachedStill(Canvas canvas, Object key, void Function(Canvas canvas) draw) =>
+      _play(canvas, key, 0, draw);
+
   /// [unit] the same way; aircraft and ships, which move all the time, are
   /// drawn anew.
   void cachedUnit(Canvas canvas, Unit u, Offset ground, double lift, Color owner, double t) {

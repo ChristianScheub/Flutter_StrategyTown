@@ -438,6 +438,13 @@ class ScenePainter extends CustomPainter {
     canvas.save();
     canvas.translate(c.dx, c.dy);
     canvas.scale(k);
+    // The same count looks the same everywhere: drawn once, then played back.
+    models.cachedStill(canvas, ('troop badge', o.stackCount, o.stackReady, o.own, owner.toARGB32(), faded),
+        (canvas) => _troopBadgeBody(canvas, o, owner, faded: faded));
+    canvas.restore();
+  }
+
+  void _troopBadgeBody(Canvas canvas, SceneObject o, Color owner, {required bool faded}) {
     final spent = o.own && o.stackReady == 0;
     final count = _troopLabel('${o.stackCount}', const Color(0xFFFFFFFF), 10.5);
     final ready = _readyLabel(o);
@@ -472,7 +479,6 @@ class ScenePainter extends CustomPainter {
           Paint()..color = const Color(0xB3000000));
       ready.paint(canvas, Offset(x + 2, -ready.height / 2));
     }
-    canvas.restore();
   }
 
   static const Color _readyGold = Color(0xFFFFD54F);
