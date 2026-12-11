@@ -164,13 +164,25 @@ extension _ArmyCommand on _GameScreenState {
                           ? 'It walks part of the way now and gets there next turn.'
                           : 'It walks part of the way now and gets there in about ${need.guardRounds} turns.';
                   // The enemy moves before the guard's next turn.
-                  final late = need.guardRounds != 0 ? '\n\nThe enemy may get there first.' : '';
+                  final late = need.guardRounds != 0;
                   final yes = await showDialog<bool>(
                     context: _dialogContext,
                     builder: (c) => AlertDialog(
                       key: const ValueKey('guard-dialog'),
                       title: Text('Send ${unit.spec.name} to $cityName?'),
-                      content: Text('The nearest ${unit.spec.name} is ${unit.position.manhattanDistance(need.focus)} tiles away. $when$late'),
+                      content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Text('The nearest ${unit.spec.name} is ${unit.position.manhattanDistance(need.focus)} tiles away. $when'),
+                        if (late) ...[
+                          const SizedBox(height: 12),
+                          const Row(children: [
+                            Icon(Icons.warning_amber_rounded, size: 18, color: Color(0xFFFFB020)),
+                            SizedBox(width: 6),
+                            Expanded(
+                                child: Text('The enemy may get there first.',
+                                    style: TextStyle(color: Color(0xFFFFB020), fontWeight: FontWeight.w700))),
+                          ]),
+                        ],
+                      ]),
                       actions: [
                         TextButton(onPressed: () => Navigator.of(c).pop(false), child: const Text('Cancel')),
                         FilledButton(

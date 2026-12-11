@@ -196,7 +196,9 @@ class _ArmyOverviewSheetState extends State<ArmyOverviewSheet> {
                     detail: n.detail,
                     below: n.strength == null ? null : StrengthBar(strength: n.strength!),
                     action: n.kind == ArmyNeedKind.cityEmpty && n.guardId != null && widget.onGuard != null
-                        ? FilledButton.icon(
+                        ? Padding(
+                          padding: const EdgeInsets.only(right: 8),
+                          child: FilledButton.icon(
                             key: ValueKey('guard-$i'),
                             onPressed: () => widget.onGuard!(n),
                             style: FilledButton.styleFrom(
@@ -207,7 +209,7 @@ class _ArmyOverviewSheetState extends State<ArmyOverviewSheet> {
                               padding: const EdgeInsets.symmetric(horizontal: 14),
                             ),
                             icon: const Icon(Icons.shield, size: 18),
-                            label: const Text('Send guard', style: TextStyle(fontWeight: FontWeight.w700)))
+                            label: const Text('Send guard', style: TextStyle(fontWeight: FontWeight.w700))))
                         : null,
                     onTap: () => widget.onNeed(i),
                   ),
