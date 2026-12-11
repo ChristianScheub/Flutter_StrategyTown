@@ -6,23 +6,27 @@ import 'package:game_core/src/agents/neural/episode.dart';
 import 'package:game_core/src/agents/rule_based/ai_view.dart';
 import 'package:riverpod/riverpod.dart';
 
-/// Plays computer games with and without fog of war and writes one JSON line
-/// per game: who won and when, and for every slot when it first saw an enemy
-/// unit and an enemy city, when it first went to war and attacked, how many
-/// attacks it made, the cities it took and lost, and the rounds it was at war
-/// without knowing a city of the enemy. `tool/fog_report.py` sums the lines up.
+/// The acceptance test of computer players: plays whole games between the
+/// levels, play styles and the network, with and without fog of war, and
+/// writes one JSON line per game: who won and when, who was out and when,
+/// and for every slot the cities it held at the end, the cities it took and
+/// lost, its army and research, when it first saw an enemy unit and city,
+/// went to war and attacked, and the rounds it was at war without knowing a
+/// city of the enemy. `tool/acceptance_report.dart` sums the lines up and
+/// `tool/acceptance.sh` runs the usual set in parallel; judge a player by
+/// the hard facts at the end (wins, out, cities), played to round 1000.
 ///
-///   dart run tool/fog_sim.dart [--games 4] [--seed 1] [--players 4] [--turns 200]
+///   dart run tool/acceptance_sim.dart [--games 4] [--seed 1] [--players 4] [--turns 200]
 ///       [--distance near|medium|far] [--levels mediumEnhanced,...] [--modes off,on]
-///       [--shard 0/1] [--out file.jsonl] [--seesall 2,4] [--old 1,3] [--radius 70]
+///       [--shard 0/1] [--out file.jsonl] [--seesall 2,4] [--trial 1,3] [--radius 70]
 ///
 /// `--radius` puts the starts on a circle of that radius instead of the one
 /// of `--distance` (for maps larger than the game offers yet). A level may
 /// name a play style after a colon: `mediumEnhanced:rusher`; `hard` is the
 /// network.
 ///
-/// `--old` names slots that play with fog of war as before the improvements
-/// under test (see AiExperiment.fogOld).
+/// `--trial` names slots (1-based) that play with the improvement on trial
+/// under fog of war (see AiExperiment.fogTrial); the others play without it.
 /// `--seesall` names slots (1-based) whose computer players see the whole
 /// game even with fog of war: a strong opponent for the others.
 /// `--modes` plays every seed once per mode (off: no fog of war, on: fog of
@@ -45,7 +49,7 @@ void main(List<String> args) {
   final modes = opt('modes', 'off,on').split(',');
   final shard = opt('shard', '0/1').split('/').map(int.parse).toList();
   final outPath = opt('out', '');
-  final old = [for (final s in opt('old', '').split(',')) if (s.isNotEmpty) int.parse(s) - 1];
+  final trial = [for (final s in opt('trial', '').split(',')) if (s.isNotEmpty) int.parse(s) - 1];
   final seesAll = [for (final s in opt('seesall', '').split(',')) if (s.isNotEmpty) int.parse(s) - 1];
   final out = outPath.isEmpty ? null : File(outPath).openWrite(mode: FileMode.append);
 
@@ -67,7 +71,7 @@ void main(List<String> args) {
         radius: radius,
         levels: levels,
         seesAll: seesAll,
-        old: old,
+        trial: trial,
       ));
       if (out != null) {
         out.writeln(line);
@@ -116,7 +120,7 @@ Map<String, Object?> _play({
   required int? radius,
   required List<String> levels,
   required List<int> seesAll,
-  required List<int> old,
+  required List<int> trial,
 }) {
   GameRng.seed(seed);
   GameEventLog.entries.clear();
@@ -141,9 +145,9 @@ Map<String, Object?> _play({
   PerceptionTracker.seesAll
     ..clear()
     ..addAll([for (final i in seesAll) ids[i]]);
-  AiExperiment.fogOld
+  AiExperiment.fogTrial
     ..clear()
-    ..addAll([for (final i in old) ids[i]]);
+    ..addAll([for (final i in trial) ids[i]]);
 
   final slots = {for (final id in ids) id: _Slot()};
   final watch = Stopwatch()..start();
@@ -209,7 +213,7 @@ Map<String, Object?> _play({
     'distance': radius == null ? distance.name : 'radius $radius',
     'levels': names,
     'seesAll': seesAll,
-    'old': old,
+    'trial': trial,
     'end': end.turn,
     'winners': [for (final w in winners) ids.indexOf(w)],
     'seconds': (watch.elapsedMilliseconds / 1000).round(),

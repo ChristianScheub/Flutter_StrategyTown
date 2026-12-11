@@ -1,14 +1,14 @@
 import 'dart:convert';
 import 'dart:io';
 
-/// Sums up the lines of `tool/fog_sim.dart`: per group of games (fog of war
+/// Sums up the lines of `tool/acceptance_sim.dart`: per group of games (fog of war
 /// or not, start distance, the slots that see everything) and per kind of
 /// player in it (one that sees what fog of war lets it, or one that sees
 /// everything) how often it won, how many cities it ended with, and the
 /// median rounds until it first saw an enemy, saw an enemy city, went to war,
 /// attacked and took a city.
 ///
-///   dart run tool/fog_report.dart games.jsonl [more.jsonl ...]
+///   dart run tool/acceptance_report.dart games.jsonl [more.jsonl ...]
 void main(List<String> args) {
   final groups = <String, List<Map<String, dynamic>>>{};
   for (final path in args) {
@@ -17,7 +17,8 @@ void main(List<String> args) {
       final g = jsonDecode(line) as Map<String, dynamic>;
       final key = '${g['fog'] == true ? 'fog' : 'no fog'} ${g['distance']} ${g['players']}p ${(g['levels'] as List).toSet().join('/')}'
           '${(g['seesAll'] as List? ?? const []).isEmpty ? '' : ' sees all: ${(g['seesAll'] as List).map((i) => '#${i + 1}').join(',')}'}'
-          '${(g['old'] as List? ?? const []).isEmpty ? '' : ' old: ${(g['old'] as List).map((i) => '#${i + 1}').join(',')}'}';
+          '${(g['old'] as List? ?? const []).isEmpty ? '' : ' old: ${(g['old'] as List).map((i) => '#${i + 1}').join(',')}'}'
+          '${(g['trial'] as List? ?? const []).isEmpty ? '' : ' trial: ${(g['trial'] as List).map((i) => '#${i + 1}').join(',')}'}';
       groups.putIfAbsent(key, () => []).add(g);
     }
   }
@@ -34,11 +35,12 @@ void main(List<String> args) {
     for (final g in games) {
       final all = (g['seesAll'] as List? ?? const []).cast<int>();
       final old = (g['old'] as List? ?? const []).cast<int>();
+      final trial = (g['trial'] as List? ?? const []).cast<int>();
       final slots = (g['slots'] as List).cast<Map<String, dynamic>>();
       final levels = (g['levels'] as List).cast<String>();
       final mixed = levels.toSet().length > 1;
       for (var i = 0; i < slots.length; i++) {
-        final kind = (all.contains(i) ? 'sees all' : old.contains(i) ? 'old' : (g['fog'] == true ? 'fog' : 'all')) +
+        final kind = (all.contains(i) ? 'sees all' : old.contains(i) ? 'old' : trial.contains(i) ? 'trial' : (g['fog'] == true ? 'fog' : 'all')) +
             (mixed ? ' ${levels[i]}' : '');
         kinds.putIfAbsent(kind, () => []).add((g, slots[i], i));
       }

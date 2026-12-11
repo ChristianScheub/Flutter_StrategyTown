@@ -200,11 +200,11 @@ class AiExperiment {
 
   static bool on(String part) => !off.contains(part);
 
-  /// Simulations: computer players that play with fog of war as before the
-  /// improvements under test (to compare the new play with the old in the
-  /// same games). Empty in play.
-  static final Set<String> fogOld = {};
+  /// Simulations: computer players that play with an improvement under fog
+  /// of war still on trial (to compare it with the play without it in the
+  /// same games). Empty in play: there nobody plays what is still on trial.
+  static final Set<String> fogTrial = {};
 
-  /// Whether [player] plays with the improved play under fog of war.
-  static bool fogNew(String player) => !fogOld.contains(player);
+  /// Whether [player] plays with the improvement on trial under fog of war.
+  static bool fogNew(String player) => fogTrial.contains(player);
 }

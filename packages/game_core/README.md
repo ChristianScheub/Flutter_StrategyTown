@@ -188,3 +188,32 @@ dependencies:
 ## Development
 - Update or add new models/services in the appropriate subfolders.
 - Run tests as needed (add test instructions if available).
+
+## Acceptance test of computer players
+
+Every new version of a computer player (a level, a play style, the network)
+is accepted with the same simulator, so results stay comparable:
+
+```bash
+tool/acceptance.sh hard
+```
+
+The player under test plays slots 1 and 3 against each opponent in slots 2
+and 4, up to round 1000, with and without fog of war, on each map size
+(radius 22 and 40 as in the game, 70 larger). The same arguments always play
+the same games. The report (also in `acceptance_<level>/report.txt`) judges
+by the hard facts at the end: wins, players out and cities held, per kind of
+player. Opponents, map sizes, fog, rounds and parallel games are set through
+the environment, see the head of `tool/acceptance.sh`.
+
+The parts can also be run by hand:
+
+- `tool/acceptance_sim.dart` plays games and writes one JSON line per game
+  (`--levels`, `--radius`, `--modes off,on`, `--shard i/n` and more, see its
+  head). A level can name a play style after a colon (`mediumEnhanced:rusher`);
+  `hard` is the network.
+- `tool/acceptance_report.dart` sums up any number of those files.
+- `--trial 1,3` lets those slots play an improvement under fog of war that is
+  still on trial (`AiExperiment.fogTrial`) against the play without it in the
+  same games; `--seesall 2,4` lets those slots see everything despite fog of
+  war, as a strong opponent.
