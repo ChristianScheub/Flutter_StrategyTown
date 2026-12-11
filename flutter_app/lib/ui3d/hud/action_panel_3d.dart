@@ -8,6 +8,8 @@ import '../../widgets/building_level_text.dart';
 
 import '../render/resource_look.dart';
 import '../render/scene_painter.dart' show PlacementGhost;
+import '../../services/wall_chain.dart';
+import 'building_info.dart';
 import 'edge_fade.dart';
 import 'fire_stats.dart';
 import 'foreign_card_3d.dart';
@@ -70,6 +72,10 @@ class ActionPanel3D extends StatefulWidget {
   final void Function(BuildingType type) onBuild;
   final void Function(UnitType type) onTrain;
   final VoidCallback onUpgrade;
+
+  /// Upgrades every wall of the row the selected wall belongs to (null: not
+  /// offered).
+  final VoidCallback? onUpgradeAll;
   final VoidCallback onRepairWall;
   final VoidCallback onLayMine;
   final VoidCallback onClose;
@@ -99,6 +105,7 @@ class ActionPanel3D extends StatefulWidget {
     required this.onBuild,
     required this.onTrain,
     required this.onUpgrade,
+    this.onUpgradeAll,
     required this.onRepairWall,
     required this.onLayMine,
     required this.onClose,
@@ -184,7 +191,7 @@ class ActionPanel3D extends StatefulWidget {
         .updatePlayerResources(
             me,
             ResourcesCollection(resources: {
-              for (final t in ResourceType.values) t: Resource(type: t, amount: 1 << 30),
+              for (final t in ResourceType.values) t: Resource(type: t, amount: 1000000000),
             }));
     final r = BuildRules.buildWithUnit(rested, me, unit.id, type);
     if (!r.ok) return null;
@@ -368,6 +375,25 @@ class ActionPanel3D extends StatefulWidget {
         onPressed: cb.onUpgrade,
       ));
     }
+    // A wall in a row: all of them up one level at once, each costing what
+    // its own level costs.
+    final upgradeAll = cb.onUpgradeAll;
+    if (b is Wall && upgradeAll != null) {
+      final chain = WallChain.of(state, me, b);
+      if (chain.walls.length > 1 && chain.upgradable.isNotEmpty) {
+        final n = chain.upgradable.length;
+        out.add(PanelAction(
+          id: 'upgradeAll',
+          emoji: '⏫',
+          art: const _UpgradeAllArt(),
+          label: 'Upgrade all · $n ${n == 1 ? 'wall' : 'walls'}',
+          cost: chain.cost,
+          paid: true,
+          blocked: _why(chain.error),
+          onPressed: upgradeAll,
+        ));
+      }
+    }
     if (b is Wall) {
       final r = BuildRules.repairWall(state, me, b.id);
       out.add(PanelAction(
@@ -440,6 +466,11 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           _header(unit, building, big),
+          // What my building does (and brings each round).
+          if (building != null && building.ownerID == widget.gameState.currentPlayerId) ...[
+            const SizedBox(height: 8),
+            BuildingInfo(state: widget.gameState, building: building),
+          ],
           if (unit != null && widget.extra != null) ...[
             const SizedBox(height: 6),
             widget.extra!,
@@ -808,11 +839,12 @@ class _ActionTileState extends State<_ActionTile> {
     final a = widget.action;
     final big = widget.big;
     final width = big ? 96.0 : 86.0;
+    final tip = HudStyle.hoverTip(context, a.blocked == null ? a.label : '${a.label}: ${a.blocked}');
     return MouseRegion(
       onEnter: (_) => _show(true),
       onExit: (_) => _show(false),
-      child: Tooltip(
-        message: a.blocked == null ? a.label : '${a.label}: ${a.blocked}',
+      child: _MaybeTooltip(
+        message: tip,
         // Gives a little under the finger.
         child: AnimatedScale(
           scale: _down && a.enabled ? 0.95 : 1,
@@ -910,6 +942,35 @@ class _BuildHint extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Several walls going up: the upgrade arrows over a small row of walls.
+class _UpgradeAllArt extends StatelessWidget {
+  const _UpgradeAllArt();
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+        width: 44,
+        height: 34,
+        child: Stack(alignment: Alignment.center, clipBehavior: Clip.none, children: [
+          const Positioned(left: 0, bottom: 0, child: ModelIcon.building(BuildingType.wall, size: 22)),
+          const Positioned(right: 0, bottom: 0, child: ModelIcon.building(BuildingType.wall, size: 22)),
+          const Positioned(bottom: 2, child: ModelIcon.building(BuildingType.wall, size: 22)),
+          const Positioned(
+              top: -4, child: Icon(Icons.keyboard_double_arrow_up_rounded, color: HudStyle.gold, size: 22)),
+        ]),
+      );
+}
+
+/// [child] with a tooltip, or alone when [message] is null (touch screens).
+class _MaybeTooltip extends StatelessWidget {
+  final String? message;
+  final Widget child;
+
+  const _MaybeTooltip({required this.message, required this.child});
+
+  @override
+  Widget build(BuildContext context) => message == null ? child : Tooltip(message: message!, child: child);
 }
 
 /// A small "Lv 2" tag next to a building's health.

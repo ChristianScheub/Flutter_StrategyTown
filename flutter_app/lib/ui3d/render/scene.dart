@@ -106,6 +106,10 @@ class SceneLayout {
   /// then two behind it. More units are shown by the count, not by figures.
   static const List<Offset> _formation = [Offset(0, 4), Offset(-6.5, -2), Offset(6.5, -2)];
 
+  /// Where a lone troop stands on a building's tile, from the tile's centre
+  /// in base pixels: about a third of a tile towards the front right corner.
+  static const double buildingSideX = 14, buildingSideY = 8;
+
   /// The most figures a troop is drawn with.
   static int get troopFigures => _formation.length;
 
@@ -210,11 +214,17 @@ class SceneLayout {
     final buildingTiles = {for (final b in buildings) b.position, for (final b in enemyBuildings) b.position};
     for (final MapEntry(key: at, value: troops) in tiles.entries) {
       final base = IsoProjection.toBase(at.x + 0.5, at.y + 0.5, h(at));
-      // A unit in front of the building on its tile.
-      final g0 = buildingTiles.contains(at) ? base.translate(0, 9) : base;
       final ground = [for (final t in troops) if (!t.air) t];
       final air = [for (final t in troops) if (t.air) t];
       final n = ground.length;
+      // Units on a building's tile stand in front of it: one troop off to
+      // the front right corner, clear of the model (several side by side in
+      // front), so they are easy to see and to tap.
+      final g0 = !buildingTiles.contains(at)
+          ? base
+          : n == 1
+              ? base.translate(buildingSideX, buildingSideY)
+              : base.translate(0, 9);
       final spacing = n > 1 ? math.min(troopSpacing, troopRow / (n - 1)) : 0.0;
       final counted = <String>{};
       for (final troop in troops) {

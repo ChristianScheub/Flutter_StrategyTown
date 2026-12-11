@@ -35,14 +35,17 @@ void main() {
     expect(r.state.getPlayerResources('player'), s.getPlayerResources('player'));
   });
 
-  test('refused: no building, a city centre, someone else\'s building, another unit, no actions left', () {
+  test('refused: no building, someone else\'s building, another unit, no actions left', () {
     final architect = u(UnitType.architect, 3);
     expect(BuildRules.demolish(world(units: [architect]), 'player', architect.id).error,
         ActionError.buildingNotFound);
 
     final city = world(buildings: [b(BuildingType.cityCenter, 3)], units: [architect]);
-    expect(BuildRules.demolish(city, 'player', architect.id).error, ActionError.cannotDemolish);
     expect(BuildRules.buildingToDemolish(city, 'player', architect.id)?.type, BuildingType.cityCenter);
+    // A city centre can be torn down too: the city is gone.
+    final torn = BuildRules.demolish(city, 'player', architect.id);
+    expect(torn.ok, isTrue);
+    expect(torn.state.buildings.where((x) => x.type == BuildingType.cityCenter), isEmpty);
 
     final foreign = world(buildings: [b(BuildingType.mill, 3, owner: 'ai_player')], units: [architect]);
     expect(BuildRules.demolish(foreign, 'player', architect.id).error, ActionError.notOwner);

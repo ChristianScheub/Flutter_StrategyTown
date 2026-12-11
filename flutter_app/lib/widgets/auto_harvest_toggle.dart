@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:game_core/game_core.dart';
 
+import '../ui3d/hud/hud_style.dart';
+
 import '../services/auto_harvest/auto_harvest_provider.dart';
 import '../services/auto_harvest/auto_harvest_service.dart';
 
@@ -55,9 +57,11 @@ class _AutoHarvestToggleState extends ConsumerState<AutoHarvestToggle> {
           key: const ValueKey('auto-harvest'),
           avatar: Icon(Icons.autorenew, size: 18, color: on ? Colors.green.shade700 : null),
           label: Text(on ? 'Auto-harvest on' : 'Auto-harvest'),
-          tooltip: on
-              ? 'Harvests ${_names[chosen]!.toLowerCase()} by itself every turn. Tap to stop.'
-              : 'Harvest ${_names[chosen]!.toLowerCase()} by itself every turn, walking on when a tile is empty',
+          tooltip: HudStyle.hoverTip(
+              context,
+              on
+                  ? 'Harvests ${_names[chosen]!.toLowerCase()} by itself every turn. Tap to stop.'
+                  : 'Harvest ${_names[chosen]!.toLowerCase()} by itself every turn, walking on when a tile is empty'),
           selected: on,
           onSelected: (value) {
             if (value) {

@@ -39,6 +39,7 @@ import '../services/auto_harvest/auto_harvest_provider.dart';
 import '../services/auto_harvest/auto_harvest_save.dart';
 import '../services/auto_harvest/auto_travel_service.dart';
 import '../services/auto_harvest/send_build.dart';
+import '../services/wall_chain.dart';
 import 'start/new_game_screen.dart';
 import '../widgets/new_game_dialog.dart';
 import '../ui3d/hud/send_build_sheet.dart';
@@ -686,6 +687,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
               onBuild: (type) => controller.buildSelected(type),
               onTrain: (type) => controller.trainUnitGeneric(type),
               onUpgrade: () => controller.upgradeBuilding(),
+              onUpgradeAll: () => _upgradeWallRow(gameState, selection),
               onRepairWall: () => controller.repairWall(),
               onLayMine: () => controller.layMine(),
               onDemolish: () => _demolish(gameState, selection),
@@ -1109,6 +1111,16 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     final hint = firstCityHint(state, selection);
     if (hint != null) return PanelWithStrip(strip: hint, panel: panel);
     return panel;
+  }
+
+  /// Every wall of the row the selected wall belongs to goes up one level.
+  void _upgradeWallRow(GameState state, ResolvedSelection selection) {
+    final wall = selection.selectedBuilding;
+    if (wall == null) return;
+    final controller = ref.read(gameControllerProvider);
+    final chain = WallChain.of(state, state.currentPlayerId, wall);
+    final done = chain.upgradeAll(state.currentPlayerId, controller.dispatch);
+    if (done > 0) _say('$done ${done == 1 ? 'wall' : 'walls'} upgraded');
   }
 
   /// The settler founds a city at [at]; the new city is selected at once, so

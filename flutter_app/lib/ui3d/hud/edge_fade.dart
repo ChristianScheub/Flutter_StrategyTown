@@ -53,36 +53,36 @@ class _EdgeFadeRowState extends State<EdgeFadeRow> {
       },
       child: widget.builder(_controller),
     );
-    if (!_more) return list;
+    // The same tree whether or not there is more: a list moved in or out of
+    // the mask would be built anew and jump back to its start.
+    final more = _more;
     return Stack(children: [
       ShaderMask(
         shaderCallback: (r) => LinearGradient(
-          colors: const [Color(0xFFFFFFFF), Color(0xFFFFFFFF), Color(0x00FFFFFF)],
+          colors: [const Color(0xFFFFFFFF), const Color(0xFFFFFFFF), Color(more ? 0x00FFFFFF : 0xFFFFFFFF)],
           stops: [0, r.width <= 0 ? 0.9 : ((r.width - 32) / r.width).clamp(0.0, 1.0), 1],
         ).createShader(r),
         blendMode: BlendMode.dstIn,
         child: list,
       ),
-      Positioned(
-        right: 0,
-        top: 0,
-        bottom: 0,
-        child: Center(
-          child: Material(
-            color: Colors.transparent,
-            child: InkWell(
+      if (more)
+        Positioned(
+          right: 0,
+          top: 0,
+          bottom: 0,
+          child: Center(
+            child: GestureDetector(
               key: const ValueKey('edgeFadeMore'),
-              customBorder: const CircleBorder(),
+              behavior: HitTestBehavior.opaque,
               onTap: _scrollOn,
               child: const SizedBox(
-                width: 32,
+                width: 36,
                 height: HudStyle.touch,
                 child: Icon(Icons.chevron_right_rounded, color: HudStyle.gold, size: 28),
               ),
             ),
           ),
         ),
-      ),
     ]);
   }
 }

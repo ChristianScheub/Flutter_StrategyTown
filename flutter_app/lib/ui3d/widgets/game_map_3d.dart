@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart' show ValueListenable, defaultTargetPlatform;
@@ -265,6 +266,7 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
     });
     _attach(widget.controller);
     widget.frame?.addListener(_onFrame);
+    _wakeZoom();
     widget.covered?.addListener(_keepTargetsClear);
     if (_stats) SchedulerBinding.instance.addTimingsCallback(_onTimings);
   }
@@ -382,6 +384,7 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
 
   @override
   void dispose() {
+    _zoomTimer?.cancel();
     if (_stats) SchedulerBinding.instance.removeTimingsCallback(_onTimings);
     _handOver();
     widget.frame?.removeListener(_onFrame);
@@ -827,6 +830,24 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
 
   void _zoomBy(double factor) {
     setState(() => _camera.zoomAt(_camera.screenCenter, factor));
+    _wakeZoom();
+  }
+
+  /// How long the zoom buttons stay fully visible on a narrow screen after
+  /// they were last used; then they fade, so they do not sit on the map.
+  static const Duration zoomFadeAfter = Duration(seconds: 3);
+
+  /// The zoom buttons are faded (a narrow screen, unused for a while).
+  bool _zoomFaded = false;
+  Timer? _zoomTimer;
+
+  /// Shows the zoom buttons fully and fades them again after [zoomFadeAfter].
+  void _wakeZoom() {
+    _zoomTimer?.cancel();
+    if (_zoomFaded) setState(() => _zoomFaded = false);
+    _zoomTimer = Timer(zoomFadeAfter, () {
+      if (mounted) setState(() => _zoomFaded = true);
+    });
   }
 
   // Building -----------------------------------------------------------------
@@ -983,13 +1004,20 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
                   top: widget.controlsInsets.top,
                   bottom: widget.controlsInsets.bottom,
                   child: Center(
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        _zoomButton(Icons.add, 'Zoom in', 1.25),
-                        const SizedBox(height: 8),
-                        _zoomButton(Icons.remove, 'Zoom out', 0.8),
-                      ],
+                    // On a narrow screen they fade after a while (they sit
+                    // on the map there); using one brings them back.
+                    child: AnimatedOpacity(
+                      key: const ValueKey('zoomButtons'),
+                      opacity: _zoomFaded && (MediaQuery.maybeSizeOf(context)?.width ?? 1000) < 600 ? 0.4 : 1,
+                      duration: const Duration(milliseconds: 300),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          _zoomButton(Icons.add, 'Zoom in', 1.25),
+                          const SizedBox(height: 8),
+                          _zoomButton(Icons.remove, 'Zoom out', 0.8),
+                        ],
+                      ),
                     ),
                   ),
                 ),

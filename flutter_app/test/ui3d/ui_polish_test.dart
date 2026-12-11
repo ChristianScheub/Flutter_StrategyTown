@@ -158,9 +158,13 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('edgeFadeMore')));
     await tester.pumpAndSettle();
     expect(ctl.offset, greaterThan(0));
-    ctl.jumpTo(ctl.position.maxScrollExtent);
-    await tester.pump();
-    await tester.pump();
-    expect(find.byKey(const ValueKey('edgeFadeMore')), findsNothing);
+    // Tapping on to the end: it stays at the end (it used to jump back to
+    // the start when the chevron went away).
+    for (var i = 0; i < 10 && find.byKey(const ValueKey('edgeFadeMore')).evaluate().isNotEmpty; i++) {
+      await tester.tap(find.byKey(const ValueKey('edgeFadeMore')));
+      await tester.pumpAndSettle();
+    }
+    expect(ctl.offset, ctl.position.maxScrollExtent);
+    expect(ctl.offset, greaterThan(0));
   });
 }
