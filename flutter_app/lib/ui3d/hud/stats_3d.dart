@@ -258,7 +258,7 @@ class _Stats3DState extends ConsumerState<Stats3D> {
       height: 56,
       child: SingleChildScrollView(
         scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.fromLTRB(10, 8, 10, 4),
+        padding: const EdgeInsets.fromLTRB(10, 8, 36, 4),
         child: Row(children: [
           for (final t in tabs)
             Padding(
@@ -363,8 +363,10 @@ class _Stats3DState extends ConsumerState<Stats3D> {
       );
 
   Widget _rank(int place) => SizedBox(
-        width: 22,
+        width: 26,
         child: Text('$place',
+            softWrap: false,
+            overflow: TextOverflow.visible,
             style: TextStyle(
               color: place == 1 ? HudStyle.gold : HudStyle.text,
               fontWeight: FontWeight.w800,
@@ -459,7 +461,7 @@ class _Stats3DState extends ConsumerState<Stats3D> {
   Map<String, int> _placesBefore() {
     final before = _before;
     if (before == null) return const {};
-    final ids = before.players.keys.toList();
+    final ids = [for (final s in _ranking) if (before.players.containsKey(s.playerId)) s.playerId];
     final places = placesOf([for (final id in ids) before.players[id]!.score]);
     return {for (var i = 0; i < ids.length; i++) ids[i]: places[i]};
   }
@@ -995,6 +997,13 @@ class _Stats3DState extends ConsumerState<Stats3D> {
       return total == 0 || p == null ? 0 : _metricOf(p, _metric) / total;
     }
 
+    // The list below reads top to bottom by the share it shows.
+    int permille(String id) => (share(last, id) * 1000).round();
+    final listed = [...ids]..sort((a, b) {
+        final d = permille(b).compareTo(permille(a));
+        return d != 0 ? d : ids.indexOf(a).compareTo(ids.indexOf(b));
+      });
+
     return [
       switcher,
       _heading('Share of ${_metricName(_metric).toLowerCase()}',
@@ -1028,18 +1037,18 @@ class _Stats3DState extends ConsumerState<Stats3D> {
         ]),
       ),
       _heading('Share at the end of round ${last.round}', trailing: 'change since round ${back.round}'),
-      for (final (i, place) in placesOf([for (final id in ids) (share(last, id) * 10000).round()]).indexed)
+      for (final (i, place) in placesOf([for (final id in listed) permille(id)]).indexed)
         _card(
-          own: _own(ids[i]),
+          own: _own(listed[i]),
           child: Row(children: [
             Expanded(
                 child:
-                    _who(place, ids[i], second: _ranking.any((s) => s.playerId == ids[i]) ? null : 'Out of the game')),
-            Text('${(share(last, ids[i]) * 100).toStringAsFixed(1)}%',
+                    _who(place, listed[i], second: _ranking.any((s) => s.playerId == listed[i]) ? null : 'Out of the game')),
+            Text('${(share(last, listed[i]) * 100).toStringAsFixed(1)}%',
                 style: const TextStyle(
                     color: HudStyle.text, fontSize: 16, fontWeight: FontWeight.w800, fontFeatures: _tabular)),
             const SizedBox(width: 10),
-            SizedBox(width: 64, child: _shareChange((share(last, ids[i]) - share(back, ids[i])) * 100)),
+            SizedBox(width: 64, child: _shareChange((share(last, listed[i]) - share(back, listed[i])) * 100)),
           ]),
         ),
     ];
@@ -1131,13 +1140,15 @@ class _SharePainter extends CustomPainter {
       final label = TextPainter(
         text: TextSpan(
           text: '${q * 25}%',
-          style: const TextStyle(color: Color(0xFFEFE8DA), fontSize: 10, fontWeight: FontWeight.w700, shadows: [
+          style: const TextStyle(color: Color(0xFFEFE8DA), fontSize: 11, fontWeight: FontWeight.w700, shadows: [
             Shadow(color: Color(0xCC000000), blurRadius: 3),
           ]),
         ),
         textDirection: TextDirection.ltr,
       )..layout();
-      label.paint(canvas, Offset(4, y - label.height - 1));
+      label
+        ..paint(canvas, Offset(4, y - label.height - 1))
+        ..dispose();
     }
   }
 
