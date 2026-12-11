@@ -451,8 +451,6 @@ extension _ArmyCommand on _GameScreenState {
     if (first != null) _refocusTroop(first.position, first.type, null);
   }
 
-  /// The panel of a selected troop that marches (null: it does not, or the
-  /// player set it aside to plan an attack).
   /// The march panel for a single selected unit (no troop) that marches.
   Widget? _unitMarchPanel(GameState state, Unit? unit) {
     if (unit == null || unit.ownerID != state.currentPlayerId || !state.isCurrentPlayerHuman) return null;
@@ -460,6 +458,8 @@ extension _ArmyCommand on _GameScreenState {
     return _marchPanel(state, Troop.of(state, unit.position, unit.type, state.currentPlayerId));
   }
 
+  /// The panel of a selected troop that marches (null: it does not, or the
+  /// player set it aside to plan an attack).
   Widget? _marchPanel(GameState state, Troop troop) {
     final runner = ref.read(autoHarvestProvider);
     final group = troop.units.map((u) => runner.marchOf(u.id)).whereType<String>().firstOrNull;
