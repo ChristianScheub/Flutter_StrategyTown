@@ -5,25 +5,42 @@ import 'package:game_core/game_core.dart';
 
 import 'hud_style.dart';
 
+/// A computer player whose level can be set on its own.
+typedef DifficultyOpponent = ({String id, String name, String level});
+
 /// Choosing how strong the computer players are, in the style of the 3D
 /// interface: one big row per level with a strength gauge and a one-line
-/// summary that opens to the full description. Tapping a level picks it.
+/// summary that opens to the full description. With several computer players
+/// the level goes to all of them or to one picked at the top: for all, tapping
+/// a level picks it and closes; for one, it stays open for the next.
 class Difficulty3D extends StatefulWidget {
   /// The name of the level in use now.
   final String current;
   final ValueChanged<AiDifficulty> onPick;
 
-  const Difficulty3D({super.key, required this.current, required this.onPick});
+  /// The computer players, each with its level; fewer than two: no choice.
+  final List<DifficultyOpponent> opponents;
+
+  /// A level was picked for one of [opponents].
+  final void Function(String playerId, AiDifficulty level)? onPickOne;
+
+  const Difficulty3D(
+      {super.key, required this.current, required this.onPick, this.opponents = const [], this.onPickOne});
 
   static Future<void> show(BuildContext context,
-      {required String current, required ValueChanged<AiDifficulty> onPick}) {
+      {required String current,
+      required ValueChanged<AiDifficulty> onPick,
+      List<DifficultyOpponent> opponents = const [],
+      void Function(String playerId, AiDifficulty level)? onPickOne}) {
     final theme = HudStyle.theme(Theme.of(context));
     return Navigator.of(context).push(PageRouteBuilder<void>(
       opaque: false,
       barrierColor: const Color(0x99000000),
       transitionDuration: const Duration(milliseconds: 200),
       reverseTransitionDuration: const Duration(milliseconds: 150),
-      pageBuilder: (_, __, ___) => Theme(data: theme, child: Difficulty3D(current: current, onPick: onPick)),
+      pageBuilder: (_, __, ___) => Theme(
+          data: theme,
+          child: Difficulty3D(current: current, onPick: onPick, opponents: opponents, onPickOne: onPickOne)),
       transitionsBuilder: (_, a, __, child) => FadeTransition(
         opacity: a,
         child: ScaleTransition(scale: Tween(begin: 0.97, end: 1.0).animate(a), child: child),
@@ -38,11 +55,61 @@ class Difficulty3D extends StatefulWidget {
 class _Difficulty3DState extends State<Difficulty3D> {
   final _open = <AiDifficulty>{};
 
+  /// The opponent the next level is for; null: all of them.
+  String? _target;
+
+  /// The level of each opponent, kept up to date while the dialog is open.
+  late final Map<String, String> _levels = {for (final o in widget.opponents) o.id: o.level};
+
+  bool get _canPickOne => widget.opponents.length > 1 && widget.onPickOne != null;
+
+  /// The level to mark: of the picked opponent, or the one all share (none if they differ).
+  String get _marked {
+    if (!_canPickOne) return widget.current;
+    final target = _target;
+    if (target != null) return _levels[target] ?? '';
+    final all = _levels.values.toSet();
+    return all.length == 1 ? all.single : '';
+  }
+
   void _pick(AiDifficulty level) {
     HapticFeedback.selectionClick();
-    Navigator.of(context).pop();
-    widget.onPick(level);
+    final target = _target;
+    if (target == null) {
+      Navigator.of(context).pop();
+      widget.onPick(level);
+    } else {
+      widget.onPickOne!(target, level);
+      setState(() => _levels[target] = level.name);
+    }
   }
+
+  Widget _targets() => Padding(
+        padding: const EdgeInsets.fromLTRB(10, 10, 10, 0),
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * 0.24),
+          child: SingleChildScrollView(
+            child: SizedBox(
+              width: double.infinity,
+              child: Wrap(spacing: 6, runSpacing: 6, children: [
+                ChoiceChip(
+                  key: const ValueKey('difficulty-for:all'),
+                  label: const Text('All'),
+                  selected: _target == null,
+                  onSelected: (_) => setState(() => _target = null),
+                ),
+                for (final o in widget.opponents)
+                  ChoiceChip(
+                    key: ValueKey('difficulty-for:${o.id}'),
+                    label: Text('${o.name} · ${AiDifficulty.byName(_levels[o.id]!)?.label ?? _levels[o.id]}'),
+                    selected: _target == o.id,
+                    onSelected: (_) => setState(() => _target = o.id),
+                  ),
+              ]),
+            ),
+          ),
+        ),
+      );
 
   @override
   Widget build(BuildContext context) {
@@ -65,15 +132,19 @@ class _Difficulty3DState extends State<Difficulty3D> {
                       child: Row(children: [
                         const Icon(Icons.smart_toy_outlined, color: HudStyle.gold),
                         const SizedBox(width: 10),
-                        const Expanded(
+                        Expanded(
                           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                            Text('AI difficulty',
+                            const Text('AI difficulty',
                                 style: TextStyle(
                                     color: HudStyle.gold,
                                     fontSize: 20,
                                     fontWeight: FontWeight.w800,
                                     letterSpacing: 0.5)),
-                            Text('For all computer players', style: TextStyle(color: HudStyle.muted, fontSize: 12.5)),
+                            Text(
+                                _target == null
+                                    ? 'For all computer players'
+                                    : 'For ${widget.opponents.firstWhere((o) => o.id == _target).name} only',
+                                style: const TextStyle(color: HudStyle.muted, fontSize: 12.5)),
                           ]),
                         ),
                         IconButton(
@@ -85,6 +156,7 @@ class _Difficulty3DState extends State<Difficulty3D> {
                       ]),
                     ),
                     const Divider(height: 1, color: HudStyle.rim),
+                    if (_canPickOne) _targets(),
                     Flexible(
                       child: ListView(
                         shrinkWrap: true,
@@ -105,7 +177,7 @@ class _Difficulty3DState extends State<Difficulty3D> {
   }
 
   Widget _row(AiDifficulty level, int index) {
-    final chosen = level.name == widget.current;
+    final chosen = level.name == _marked;
     final open = _open.contains(level);
     final ok = level.available;
     return Padding(

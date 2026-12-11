@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:math';
 import 'dart:typed_data';
 
 import '../models/buildings/building.dart';
@@ -39,10 +40,15 @@ class GameRecorder {
   /// [notes] is free text data stored in the first line (levels, setup ...).
   static GameRecorder start(GameState state, {Map<String, dynamic> notes = const {}}) {
     final r = GameRecorder._();
+    // Units and buildings made from here on must get the same ids in a replay.
+    // A game that is not seeded gets a seed for its ids with every recording.
+    final worldSeed = GameRng.worldSeed;
+    if (worldSeed == null) GameRng.seedIds(Random().nextInt(0x7fffffff));
     r.lines.add(jsonEncode({
       'e': 'start',
       'rulesVersion': rulesVersion,
-      'seed': GameRng.worldSeed,
+      'seed': worldSeed,
+      if (worldSeed == null) 'idSeed': GameRng.idSeed,
       'idCalls': GameRng.idCalls,
       'notes': notes,
       'state': state.toJson(),
@@ -58,6 +64,12 @@ class GameRecorder {
   /// [ids] is how many ids had been drawn when the command began.
   void command(GameState before, GameCommand c, int ids) {
     lines.add(jsonEncode({'e': 'cmd', 't': before.turn, 'i': ids, 'c': CommandCodec.toJson(c)}));
+  }
+
+  /// The levels of the computer players were changed: not a command, but part
+  /// of the state a replay checks.
+  void levels(GameState state) {
+    lines.add(jsonEncode({'e': 'levels', 't': state.turn, 'levels': state.aiLevels}));
   }
 
   void endRound(GameState state) {
@@ -93,9 +105,16 @@ class GameRecorder {
 
   static int _hashText(int h, String text) {
     for (var i = 0; i < text.length; i++) {
-      h = ((h ^ text.codeUnitAt(i)) * 0x01000193) & 0xffffffff;
+      h = _fnv(h, text.codeUnitAt(i));
     }
     return h;
+  }
+
+  /// Whether the recording says how its new units got their ids. One made
+  /// without cannot be replayed exactly (apps before this stored no seed).
+  static bool canReplayExactly(String text) {
+    final first = jsonDecode(const LineSplitter().convert(text).first) as Map<String, dynamic>;
+    return first['seed'] != null || first['idSeed'] != null;
   }
 
   /// Plays a recording again from its start: the same commands in the same
@@ -121,7 +140,10 @@ class GameRecorder {
       // id stream is set up after it, not before.
       var state = GameState.fromJson(start['state'] as Map<String, dynamic>);
       final seed = start['seed'] as int?;
-      if (seed != null) GameRng.restoreIds(seed, start['idCalls'] as int? ?? 0);
+      final idSeed = start['idSeed'] as int?;
+      final idCalls = start['idCalls'] as int? ?? 0;
+      if (seed != null) GameRng.restoreIds(seed, idCalls);
+      if (idSeed != null) GameRng.restoreIdStream(idSeed, idCalls);
       var rounds = 0, checked = 0, mismatches = 0, rejected = 0;
       for (final e in entries.skip(1)) {
         switch (e['e']) {
@@ -135,6 +157,8 @@ class GameRecorder {
             } else {
               rejected++;
             }
+          case 'levels':
+            state = state.copyWith(aiLevels: (e['levels'] as Map<String, dynamic>).cast<String, String>());
           case 'round':
             GameRng.advanceIdsTo(e['i'] as int? ?? 0);
             if (e['h'] != null) {
@@ -168,13 +192,21 @@ class ReplayResult {
   bool get exact => mismatches == 0 && rejected == 0;
 }
 
+/// One step of the FNV-1a hash: `((h ^ c) * 0x01000193) mod 2^32`. The plain
+/// product does not fit the numbers of a browser (they are exact up to 2^53),
+/// so it is split: 0x01000193 is 2^24 + 0x193. Web and native agree.
+int _fnv(int h, int c) {
+  final x = (h ^ c) & 0xffffffff;
+  return (x * 0x193 + (x & 0xff) * 0x1000000) & 0xffffffff;
+}
+
 /// The hash of [GameRecorder.checksum] over the text jsonEncode would write
 /// for a value, without writing it: maps, lists, strings, numbers, booleans
 /// and null as jsonEncode writes them.
 class _JsonHash {
   int h = 0x811c9dc5;
 
-  void _unit(int c) => h = ((h ^ c) * 0x01000193) & 0xffffffff;
+  void _unit(int c) => h = _fnv(h, c);
 
   void _text(String t) => h = GameRecorder._hashText(h, t);
 
@@ -226,7 +258,7 @@ class _JsonHash {
   void _raw(Uint8List bytes) {
     var x = h;
     for (var i = 0; i < bytes.length; i++) {
-      x = ((x ^ bytes[i]) * 0x01000193) & 0xffffffff;
+      x = _fnv(x, bytes[i]);
     }
     h = x;
   }
@@ -312,7 +344,7 @@ class _JsonHash {
   /// goes back to where the string began and takes the encoded text instead.
   void _string(String t) {
     final start = h;
-    var x = ((start ^ 0x22) * 0x01000193) & 0xffffffff;
+    var x = _fnv(start, 0x22);
     for (var i = 0; i < t.length; i++) {
       final c = t.codeUnitAt(i);
       if (c < 0x20 || c > 0x7e || c == 0x22 || c == 0x5c) {
@@ -320,9 +352,9 @@ class _JsonHash {
         _text(jsonEncode(t));
         return;
       }
-      x = ((x ^ c) * 0x01000193) & 0xffffffff;
+      x = _fnv(x, c);
     }
-    h = ((x ^ 0x22) * 0x01000193) & 0xffffffff;
+    h = _fnv(x, 0x22);
   }
 
   /// The digits of [v] as [int.toString] writes them, without the text.
@@ -342,7 +374,7 @@ class _JsonHash {
     }
     var x = h;
     while (div > 0) {
-      x = ((x ^ (0x30 + (v ~/ div) % 10)) * 0x01000193) & 0xffffffff;
+      x = _fnv(x, (0x30 + (v ~/ div) % 10));
       div ~/= 10;
     }
     h = x;

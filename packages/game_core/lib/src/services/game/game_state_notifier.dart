@@ -1,3 +1,4 @@
+import '../../commands/game_recorder.dart';
 import 'package:game_core/src/agents/rule_based/ai_difficulty.dart';
 import 'package:game_core/src/agents/rule_based/ai_profile.dart';
 import 'package:game_core/src/agents/rule_based/rule_based_agent.dart';
@@ -74,6 +75,7 @@ class GameStateNotifier extends StateNotifier<GameState> {
       for (final p in state.playerManager.allPlayers)
         if (p.isAI) p.id: name,
     });
+    GameRecorder.active?.levels(state);
   }
 
   AiProfile aiProfileOf(String playerId) => _turnService.aiProfileOf(playerId);
@@ -81,6 +83,7 @@ class GameStateNotifier extends StateNotifier<GameState> {
   void setAiPlayerProfile(String playerId, AiProfile profile) {
     _turnService.setAiPlayerProfile(playerId, profile);
     state = state.copyWith(aiLevels: {...state.aiLevels, playerId: AiDifficulty.of(profile).name});
+    GameRecorder.active?.levels(state);
   }
 
   /// Starts a fresh, empty game and forgets AI agent memory.
