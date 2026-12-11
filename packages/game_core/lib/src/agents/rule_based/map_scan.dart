@@ -5,6 +5,9 @@ import '../../models/list_changes.dart';
 import '../../models/map/position.dart';
 import '../../models/map/tile.dart';
 import '../../models/units/unit.dart';
+import '../../models/buildings/building.dart';
+import '../../rules/build_rules.dart';
+import '../../rules/city_area.dart';
 import '../../rules/diplomacy_rules.dart';
 import '../../rules/path_finder.dart';
 
@@ -33,6 +36,26 @@ class MapScan {
   }
 
   Tile tile(Position p) => state.map.getTile(p);
+
+  /// Whether [player] may put [type] on [p] as far as the tile and the city
+  /// tiles go (see [BuildRules.zoneError]). With [spareCityRoom] an own city
+  /// tile is only taken while its city keeps [cityRoomKept] free sites: walls,
+  /// towers and barracks do not fill the room the city buildings need.
+  bool canPlace(String player, BuildingType type, Position p, {bool spareCityRoom = false}) {
+    if (!tile(p).canBuildOn) return false;
+    if (BuildRules.zoneError(state, player, type, p) != null) return false;
+    if (spareCityRoom) {
+      final area = CityArea.of(state);
+      final city = area.cityAt(p);
+      if (city != null && city.ownerID == player && area.freeSitesOf(state, city.id).length <= cityRoomKept) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  /// Free sites a city keeps for its city buildings (see [canPlace]).
+  static const int cityRoomKept = 4;
 
   /// Positions at exactly Manhattan distance [d] from [c].
   Iterable<Position> ring(Position c, int d) sync* {

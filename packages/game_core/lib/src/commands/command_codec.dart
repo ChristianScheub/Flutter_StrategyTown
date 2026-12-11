@@ -37,6 +37,7 @@ class CommandCodec {
           Attack() => {'unitId': c.unitId, 'x': c.target.x, 'y': c.target.y},
           LayMine() => {'unitId': c.unitId},
           Demolish() => {'unitId': c.unitId},
+          MoveCapital() => {'cityId': c.cityId},
           BuildOnWater() => {
               'unitId': c.unitId,
               'buildingType': c.buildingType.name,
@@ -77,6 +78,7 @@ class CommandCodec {
       'attack' => Attack(player, _string(json, 'unitId'), _position(json)),
       'layMine' => LayMine(player, _string(json, 'unitId')),
       'demolish' => Demolish(player, _string(json, 'unitId')),
+      'moveCapital' => MoveCapital(player, _string(json, 'cityId')),
       'buildOnWater' => BuildOnWater(player, _string(json, 'unitId'),
           _enum(BuildingType.values, json, 'buildingType'), _position(json)),
       'embark' => Embark(player, _string(json, 'unitId'), _string(json, 'boatId')),

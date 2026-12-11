@@ -41,7 +41,9 @@ void main() {
     test('can only be built right next to the water', () {
       final architect = unit(UnitType.architect, 0, 0);
       final inland = unit(UnitType.architect, -3, 0);
-      final s = coast(units: [architect, inland], done: {'shipbuilding'});
+      // A city on the coast: the harbour stands on its tiles.
+      final city = Building.create(BuildingType.cityCenter, pos(-1, 2), ownerID: 'player');
+      final s = coast(units: [architect, inland], buildings: [city], done: {'shipbuilding'});
       expect(BuildRules.buildWithUnit(s, 'player', architect.id, BuildingType.harbour).ok, isTrue);
       expect(BuildRules.buildWithUnit(s, 'player', inland.id, BuildingType.harbour).error, ActionError.needsCoast);
     });

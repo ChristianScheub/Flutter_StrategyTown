@@ -348,6 +348,79 @@ class ModelPainter {
         _gable(canvas, h, 0.16, 0.12, 9, 5, _tint(const Color(0xFF8A9298), owner, 0.35), const Color(0xFF9DA4A8));
         _flag(canvas, o.p(0.35, -0.3), owner, t, height: 12);
         top = 20;
+      case BuildingType.housing:
+        // A few small houses, more with each level, back ones first.
+        final homes = [(-0.2, -0.18), (0.18, -0.16), (-0.02, 0.16), if (level >= 2) (0.26, 0.2), if (level >= 3) (-0.28, 0.22)]
+          ..sort((a, b) => (a.$1 + a.$2).compareTo(b.$1 + b.$2));
+        for (final (x, y) in homes) {
+          final h = _Iso(o.p(x, y), o.s);
+          _groundShadow(canvas, h, 0.1, 0.09, 8);
+          _box(canvas, h, 0.1, 0.09, 8, _plaster);
+          _door(canvas, h, 0.09, -0.025, 0.025, 0, 5);
+          _gable(canvas, h, 0.1, 0.09, 8, 5, roof, _plaster);
+        }
+        top = 18;
+      case BuildingType.greatLibrary:
+        // A temple of learning: steps, columns, a pediment.
+        _groundShadow(canvas, o, 0.36, 0.28, 22);
+        _box(canvas, o, 0.38, 0.3, 3, _stone);
+        _box(canvas, o, 0.32, 0.24, 16, _plaster, z0: 3);
+        for (var i = 0; i < 6; i++) {
+          final x = -0.28 + i * 0.112;
+          _stroke(canvas, o.p(x, 0.25, 3), o.p(x, 0.25, 18), const Color(0xFFF7F0DE), 2.2);
+        }
+        _door(canvas, o, 0.24, -0.05, 0.05, 3, 13);
+        _gable(canvas, o, 0.32, 0.24, 19, 8, _tint(const Color(0xFF5E35B1), owner, 0.2), _plaster);
+        _flag(canvas, o.p(0, 0, 27), owner, t, height: 10);
+        top = 40;
+      case BuildingType.arena:
+        // An oval ring of stone with arches, open in the middle.
+        _groundShadow(canvas, o, 0.42, 0.42, 14);
+        final ring = <Offset>[], inner = <Offset>[], low = <Offset>[];
+        for (var i = 0; i <= 24; i++) {
+          final a = i / 24 * 2 * math.pi;
+          ring.add(o.p(0.42 * math.cos(a), 0.42 * math.sin(a), 14));
+          low.add(o.p(0.42 * math.cos(a), 0.42 * math.sin(a), 0));
+          inner.add(o.p(0.28 * math.cos(a), 0.28 * math.sin(a), 14));
+        }
+        // The front half of the wall (y > 0 faces the viewer).
+        for (var i = 0; i < 24; i++) {
+          _fill(canvas, [low[i], low[i + 1], ring[i + 1], ring[i]], _shade(_stone, 0.75 + 0.25 * math.sin(i / 24 * 2 * math.pi)));
+        }
+        _fill(canvas, ring, _stone);
+        _fill(canvas, inner, const Color(0xFFD9C48F));
+        for (var i = 2; i < 12; i += 2) {
+          final a = i / 24 * 2 * math.pi;
+          _door(canvas, _Iso(o.p(0.42 * math.cos(a), 0.42 * math.sin(a)), o.s), 0, -0.025, 0.025, 2, 8);
+        }
+        _flag(canvas, o.p(0.3, -0.3, 14), owner, t, height: 10);
+        top = 28;
+      case BuildingType.granary:
+        // Two round stores with cone roofs and a shed.
+        _groundShadow(canvas, o, 0.3, 0.24, 20);
+        for (final (x, y) in [(-0.14, -0.1), (0.14, 0.08)]) {
+          final g = _Iso(o.p(x, y), o.s);
+          _box(canvas, g, 0.12, 0.12, 18, _shade(_plaster, 0.92));
+          _cone(canvas, g, 0.15, 18, 9, _roofThatch);
+        }
+        final shed = _Iso(o.p(-0.12, 0.22), o.s);
+        _box(canvas, shed, 0.12, 0.08, 7, _wood);
+        _gable(canvas, shed, 0.12, 0.08, 7, 4, _tint(_roofThatch, owner, 0.3), _wood);
+        top = 34;
+      case BuildingType.lighthouse:
+        // A tall white tower with red bands and a light on top.
+        _groundShadow(canvas, o, 0.14, 0.14, 46);
+        _box(canvas, o, 0.16, 0.16, 6, _stone);
+        _box(canvas, o, 0.11, 0.11, 42, const Color(0xFFF2EEE6), z0: 6);
+        for (final z in [14.0, 28.0]) {
+          _box(canvas, o, 0.115, 0.115, 5, _tint(const Color(0xFFC0392B), owner, 0.2), z0: z);
+        }
+        _box(canvas, o, 0.14, 0.14, 2, _dark, z0: 48);
+        final light = o.p(0, 0, 53);
+        _p.color = const Color(0xE6FFE68C);
+        canvas.drawCircle(light, 5 * o.s, _p);
+        _cone(canvas, o, 0.1, 56, 6, _roofSlate);
+        top = 64;
     }
     _badges(canvas, b, ground.translate(0, -top * s - 6), owner);
   }

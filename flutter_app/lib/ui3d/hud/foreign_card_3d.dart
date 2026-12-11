@@ -154,6 +154,11 @@ class ForeignCard3D extends StatelessWidget {
       BuildingType.sawmill => 'More wood',
       BuildingType.mill => 'More food',
       BuildingType.masonsLodge => 'More stone and iron',
+      BuildingType.housing => 'Homes for the city',
+      BuildingType.greatLibrary => 'Landmark: faster research',
+      BuildingType.arena => 'Landmark: stronger recruits',
+      BuildingType.granary => 'Landmark: units eat less',
+      BuildingType.lighthouse => 'Landmark: cheaper boats',
     };
   }
 

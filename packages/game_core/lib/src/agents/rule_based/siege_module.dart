@@ -5,6 +5,7 @@ import '../../models/game/game_state.dart';
 import '../../models/map/position.dart';
 import '../../models/units/unit.dart';
 import '../../models/units/unit_abilities.dart';
+import '../../rules/build_rules.dart';
 import '../../rules/path_finder.dart';
 import '../../rules/research_rules.dart';
 import '../agent_session.dart';
@@ -183,6 +184,8 @@ class SiegeModule {
     for (final p in reach) {
       final tile = s.state.map.getTile(p);
       if (!tile.canBuildOn || tile.hasBuilding) continue;
+      // Not on the tiles of the city under siege: nobody builds there.
+      if (BuildRules.zoneError(s.state, s.playerId, BuildingType.defensiveTower, p) != null) continue;
       if (s.state.units.any((u) => u.position == p && u.id != unit.id)) continue;
       final covered = towers.where((t) => t.position.manhattanDistance(p) <= range).length;
       if (covered == 0) continue;

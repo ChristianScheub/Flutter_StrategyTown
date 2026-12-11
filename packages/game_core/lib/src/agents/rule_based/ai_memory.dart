@@ -33,6 +33,13 @@ class AiMemory {
   /// Turn from which the AI looks for a coast to build a harbour again.
   int harbourRetryTurn = 0;
 
+  /// The city the AI is growing (it needs room or people for the next
+  /// level: housing first, then the upgrade), or null.
+  String? growCity;
+
+  /// Turn from which the AI tries to grow a city again after it found no way.
+  int growRetryTurn = 0;
+
   /// The number of cities on the map when it last changed, and since when it
   /// has been that: a long stand-off makes the AI bolder (see [impatience]).
   int citySignature = -1;

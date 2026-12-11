@@ -8,6 +8,7 @@ import '../../models/map/tile.dart';
 import '../../models/resource/resource.dart';
 import '../../models/units/unit.dart';
 import '../../models/units/unit_factory.dart';
+import '../../rules/build_rules.dart';
 import '../../rules/path_finder.dart';
 import '../agent_session.dart';
 import 'ai_plan.dart';
@@ -58,7 +59,7 @@ class FrontBuilder {
         continue;
       }
       final city = _barracksCity(v, unit);
-      final site = _site(unit, city, _enemyPoint(v, city), (t) => t.canBuildOn, 2, 5, v);
+      final site = _site(unit, city, _enemyPoint(v, city), (t) => MapScan(s.state).canPlace(s.playerId, BuildingType.barracks, t.position, spareCityRoom: true), 2, 5, v);
       if (site != null) {
         BuildHelper.goAndBuild(s, unit, BuildingType.barracks, site);
       } else {
@@ -96,7 +97,7 @@ class FrontBuilder {
 
       if (v.buildingCount(BuildingType.defensiveTower) < _wantTowers(v) &&
           plan.canSpend(v, towerCost)) {
-        final site = _site(unit, front, _enemyPoint(v, front), (t) => t.canBuildOn, 2, 4, v);
+        final site = _site(unit, front, _enemyPoint(v, front), (t) => MapScan(s.state).canPlace(s.playerId, BuildingType.barracks, t.position, spareCityRoom: true), 2, 4, v);
         if (site != null && !_unsafe(v, site)) {
           BuildHelper.goAndBuild(s, unit, BuildingType.defensiveTower, site);
           continue;
@@ -150,6 +151,7 @@ class FrontBuilder {
     for (final p in band.take(10)) {
       final tile = world.map.getTile(p);
       if (tile.hasBuilding || !tile.isWalkable) continue;
+      if (BuildRules.zoneError(world, s.playerId, BuildingType.wall, p) != null) continue;
       final wall = Wall.create(p, ownerID: s.playerId);
       final length = _detourLength(world, owner, from, front.position, p, s.playerId, () {
         final hypo = world.copyWith(

@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'package:game_core/game_core.dart';
 
 /// What a planned tile is, as the plan shows it.
@@ -104,6 +105,8 @@ abstract final class WallPlanner {
     if (building != null) {
       return building.type == wall && building.ownerID == playerId ? PlanSpot.built : PlanSpot.blocked;
     }
+    // Nobody builds on another player's city tiles: a gap in the plan.
+    if (BuildRules.zoneError(state, playerId, wall, at) == ActionError.foreignCityArea) return PlanSpot.blocked;
     // A mountain with iron can be walked on, but the architect cannot build
     // on mountains: a walker could slip through there.
     if (tile.type == TileType.mountain) return PlanSpot.blocked;
@@ -139,6 +142,50 @@ abstract final class WallPlanner {
     }
     return [...out.sublist(best), ...out.sublist(0, best)];
   }
+
+  /// The labels of the distances of a ring around a city: right outside its
+  /// city tiles, one or two tiles more room, or around its countryside too.
+  static const aroundLabels = ['Tight', '+2', '+3', 'Farmland'];
+
+  /// The tiles [distance] steps outside the city tiles of [cityId] (1: the
+  /// tiles right next to them), clockwise on the screen around the city,
+  /// starting at the one closest to [startNear]. Any way out of the city
+  /// crosses them (each step changes the distance to the city tiles by one
+  /// at most), so walls on all of them close the city; tiles touching at a
+  /// corner shut it as in [ring].
+  static List<Position> aroundCity(GameState state, String cityId, int distance, {Position? startNear}) {
+    final area = CityArea.of(state);
+    final core = area.coreOf(cityId);
+    if (core.isEmpty || distance < 1) return const [];
+    final inCore = {for (final p in core) _k(p)};
+    // Distance to the city tiles, walked out from them.
+    final dist = <int, int>{for (final p in core) _k(p): 0};
+    var front = core;
+    for (var d = 1; d <= distance; d++) {
+      final next = <Position>[];
+      for (final p in front) {
+        for (final (dx, dy) in const [(1, 0), (-1, 0), (0, 1), (0, -1)]) {
+          final q = Position(x: p.x + dx, y: p.y + dy);
+          if (dist.containsKey(_k(q))) continue;
+          dist[_k(q)] = d;
+          next.add(q);
+        }
+      }
+      front = next;
+    }
+    assert(!front.any((p) => inCore.contains(_k(p))));
+    final city = state.buildings.firstWhere((b) => b.id == cityId).position;
+    double angle(Position p) => math.atan2((p.y - city.y).toDouble(), (p.x - city.x).toDouble());
+    final out = [...front]..sort((a, b) => angle(a).compareTo(angle(b)));
+    if (startNear == null || out.isEmpty) return out;
+    var best = 0;
+    for (var i = 1; i < out.length; i++) {
+      if (out[i].manhattanDistance(startNear) < out[best].manhattanDistance(startNear)) best = i;
+    }
+    return [...out.sublist(best), ...out.sublist(0, best)];
+  }
+
+  static int _k(Position p) => (p.x + 1048576) * 4194304 + (p.y + 1048576);
 
   /// The tiles of a line from [a] to [b], diagonal steps included: two walls
   /// touching at a corner already keep walkers out.

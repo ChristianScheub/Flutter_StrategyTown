@@ -46,7 +46,7 @@ class FortifyModule {
     final missing = <Position>[];
     void addRing(Building b, int d) {
       for (final p in scan.ring(b.position, d)) {
-        if (scan.tile(p).canBuildOn && !missing.contains(p)) missing.add(p);
+        if (scan.canPlace(s.playerId, BuildingType.wall, p, spareCityRoom: true) && !missing.contains(p)) missing.add(p);
       }
     }
 
@@ -91,7 +91,7 @@ class FortifyModule {
     if (architect == null) return;
     for (var d = 1; d <= 2; d++) {
       for (final p in scan.ring(library.position, d)) {
-        if (scan.tile(p).canBuildOn) {
+        if (scan.canPlace(s.playerId, BuildingType.wall, p, spareCityRoom: true)) {
           mem.homeBusy.add(architect.id);
           BuildHelper.goAndBuild(s, architect, BuildingType.defensiveTower, p);
           return;

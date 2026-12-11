@@ -81,6 +81,38 @@ enum ActionError {
 
   /// A city centre cannot be torn down.
   cannotDemolish,
+
+  /// City buildings (library, university, market, the workshops, housing,
+  /// landmarks) only stand on a tile of an own city.
+  notInCityArea,
+
+  /// Farms, fortresses and airfields do not stand on city tiles.
+  reservedForCity,
+
+  /// Nobody builds on the tiles of another player's city.
+  foreignCityArea,
+
+  /// A new city cannot be founded on the tiles of a city.
+  tooCloseToCity,
+
+  /// The city has as many of this building as its size allows (universities:
+  /// 1, from a town 2; landmarks: 1 in a city, 2 in the capital).
+  cityLimit,
+
+  /// The city needs more people for its next level (build housing).
+  needsPeople,
+
+  /// Landmarks need a city of level 5 or more.
+  cityTooSmall,
+
+  /// Only the capital reaches city level 8 (move the capital first).
+  capitalTaken,
+
+  /// The city is the capital already.
+  isCapital,
+
+  /// The capital moved a short while ago.
+  capitalPause,
 }
 
 /// Outcome of applying a rule to a [GameState].

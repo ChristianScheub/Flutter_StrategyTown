@@ -1,0 +1,421 @@
+import '../models/buildings/building.dart';
+import '../models/buildings/city_center.dart';
+import '../models/game/game_state.dart';
+import '../models/map/position.dart';
+import '../models/map/tile.dart';
+import '../models/resource/resource.dart';
+
+/// The land of the cities: every city owns the tiles of its core (its
+/// "city tiles"), and around the core lies its countryside.
+///
+/// * The core is every tile within [radiusFor] of the city centre (counted
+///   along the grid), filled up with the nearest grass tiles (within two more
+///   steps) until it has [minSitesFor] building sites: grass without a
+///   resource, built on or not. So the core of a city by the sea or in the
+///   woods is just shaped differently; building never moves it.
+/// * A tile both cores want belongs to the nearer city of the same player (the
+///   older one on a tie). A tile already in the core of another player's
+///   older city stays theirs.
+/// * The countryside of a city reaches [countrysideReach] steps beyond its
+///   base radius.
+///
+/// Worked out from the cities (position, owner, level, age) and the map
+/// alone; nothing is stored in a save. Kept per list of buildings.
+class CityArea {
+  CityArea._(this.cities, this._owner, this._cores, this._sites, this._names);
+
+  /// The cities, oldest first (in the order of the building list).
+  final List<CityCenter> cities;
+
+  /// Tile key -> index in [cities] of the city whose core it is.
+  final Map<int, int> _owner;
+  final List<List<Position>> _cores;
+  final List<int> _sites;
+  final List<String> _names;
+
+  // ---- numbers of the rules ----------------------------------------------------
+
+  /// The radius of the core: 2 for a village (levels 1-2), 3 for a town
+  /// (3-4), 4 from a city (5) on.
+  static int radiusFor(int level) => level >= 5 ? 4 : (level >= 3 ? 3 : 2);
+
+  /// How many building sites a core has at least (filled up with the nearest
+  /// grass tiles when its radius has fewer).
+  static int minSitesFor(int level) => level >= 5 ? 16 : (level >= 3 ? 12 : 8);
+
+  /// How far beyond the core radius the countryside reaches.
+  static const int countrysideReach = 3;
+
+  /// Yield bonus of farms, camps and mines in a city's countryside per city
+  /// level above 1, and its cap.
+  static const double countrysideBonusPerLevel = 0.05;
+  static const double countrysideBonusCap = 0.20;
+
+  /// The yield bonus a city of [level] gives its countryside.
+  static double countrysideBonusFor(int level) {
+    final b = countrysideBonusPerLevel * (level - 1);
+    return b < 0 ? 0 : (b > countrysideBonusCap ? countrysideBonusCap : b);
+  }
+
+  /// The building types that only stand on a tile of an own city.
+  static const Set<BuildingType> cityOnly = {
+    BuildingType.library,
+    BuildingType.university,
+    BuildingType.market,
+    BuildingType.mill,
+    BuildingType.sawmill,
+    BuildingType.masonsLodge,
+    BuildingType.housing,
+    BuildingType.greatLibrary,
+    BuildingType.arena,
+    BuildingType.granary,
+    BuildingType.lighthouse,
+  };
+
+  /// The building types that never stand on a city tile (they belong to the
+  /// land around).
+  static const Set<BuildingType> outsideOnly = {
+    BuildingType.farm,
+    BuildingType.fortress,
+    BuildingType.airfield,
+  };
+
+  /// People a city has from its level (each level 2), before housing.
+  static const int peoplePerCityLevel = 2;
+
+  /// People each level of housing gives.
+  static const int peoplePerHousingLevel = 3;
+
+  /// The people a city needs to reach [level]: a town (3) needs 10, a city
+  /// (5) 18, the capital (8) 26.
+  static int peopleNeededFor(int level) => level >= 8 ? 26 : (level >= 5 ? 18 : (level >= 3 ? 10 : 0));
+
+  /// The level only the capital reaches.
+  static const int capitalLevel = 8;
+
+  /// What making another city the capital costs, and how many rounds must
+  /// pass before the capital can move again.
+  static const Map<ResourceType, int> moveCapitalCost = {
+    ResourceType.wood: 200,
+    ResourceType.stone: 200,
+    ResourceType.food: 100,
+  };
+  static const int moveCapitalPause = 10;
+
+  /// What [city] is called by its rank: Village, Town, City, or Capital
+  /// for the player's capital ("City · Capital" while it is not yet level 8).
+  static String rankIn(GameState state, CityCenter city) {
+    final capital = capitalOf(state, city.ownerID)?.id == city.id;
+    if (!capital) return rankOf(city.level >= capitalLevel ? capitalLevel - 1 : city.level);
+    return city.level >= capitalLevel ? 'Capital' : '${rankOf(city.level)} · Capital';
+  }
+
+  /// The capital of [playerId]: the city it named (while it still holds
+  /// it), else its city of level 8 or more (older saves), else none.
+  static CityCenter? capitalOf(GameState state, String playerId) {
+    final named = state.capitals[playerId];
+    CityCenter? high;
+    for (final b in state.buildings) {
+      if (b is! CityCenter || b.ownerID != playerId) continue;
+      if (b.id == named) return b;
+      if (b.level >= capitalLevel && (high == null || b.level > high.level)) high = b;
+    }
+    return high;
+  }
+
+  /// What a city of [level] is called.
+  static String rankOf(int level) =>
+      level >= capitalLevel ? 'Capital' : (level >= 5 ? 'City' : (level >= 3 ? 'Town' : 'Village'));
+
+  /// How many universities a city of [level] may hold (a second from a town).
+  static int universitiesFor(int level) => level >= 3 ? 2 : 1;
+
+  /// How many landmarks a city of [level] may hold (one from a city, two in
+  /// the capital).
+  static int landmarkSlotsFor(int level) => level >= capitalLevel ? 2 : (level >= 5 ? 1 : 0);
+
+  // ---- the area ----------------------------------------------------------------
+
+  static final Expando<CityArea> _kept = Expando();
+  static final Expando<Object> _keptMap = Expando();
+
+  /// The area of [state] (kept per list of buildings and map).
+  static CityArea of(GameState state) {
+    final kept = _kept[state.buildings];
+    if (kept != null && identical(_keptMap[state.buildings], state.map)) return kept;
+    final made = _make(state);
+    _kept[state.buildings] = made;
+    _keptMap[state.buildings] = state.map;
+    return made;
+  }
+
+  static int _key(int x, int y) => (x + 1048576) * 4194304 + (y + 1048576);
+
+  static bool _site(Tile t) => t.type == TileType.grass && t.resourceType == null;
+
+  static CityArea _make(GameState state) {
+    final cities = <CityCenter>[
+      for (final b in state.buildings)
+        if (b is CityCenter) b,
+    ];
+    final wanted = <List<Position>>[];
+    final sites = <int>[];
+    for (final c in cities) {
+      final r = radiusFor(c.level);
+      final cx = c.position.x, cy = c.position.y;
+      final tiles = <Position>[];
+      var count = 0;
+      for (var dx = -r; dx <= r; dx++) {
+        final left = r - dx.abs();
+        for (var dy = -left; dy <= left; dy++) {
+          final p = Position(x: cx + dx, y: cy + dy);
+          tiles.add(p);
+          if (_site(state.map.getTileAt(p.x, p.y, p))) count++;
+        }
+      }
+      final need = minSitesFor(c.level);
+      if (count < need) {
+        final extra = <Position>[];
+        for (var d = r + 1; d <= r + 2; d++) {
+          for (var dx = -d; dx <= d; dx++) {
+            final dy = d - dx.abs();
+            for (final y in dy == 0 ? [cy] : [cy - dy, cy + dy]) {
+              final p = Position(x: cx + dx, y: y);
+              if (_site(state.map.getTileAt(p.x, p.y, p))) extra.add(p);
+            }
+          }
+        }
+        extra.sort((a, b) {
+          final d = a.manhattanDistance(c.position).compareTo(b.manhattanDistance(c.position));
+          if (d != 0) return d;
+          return a.y != b.y ? a.y.compareTo(b.y) : a.x.compareTo(b.x);
+        });
+        for (final p in extra) {
+          if (count >= need) break;
+          tiles.add(p);
+          count++;
+        }
+      }
+      wanted.add(tiles);
+    }
+
+    // Who gets each tile: the first (oldest) city wanting it, unless a city of
+    // the same player is nearer.
+    final owner = <int, int>{};
+    for (var i = 0; i < cities.length; i++) {
+      final c = cities[i];
+      for (final p in wanted[i]) {
+        final k = _key(p.x, p.y);
+        final j = owner[k];
+        if (j == null) {
+          owner[k] = i;
+        } else if (cities[j].ownerID == c.ownerID &&
+            p.manhattanDistance(c.position) < p.manhattanDistance(cities[j].position)) {
+          owner[k] = i;
+        }
+      }
+    }
+    // A city centre always stands on its own core (old saves may have cities
+    // close together).
+    for (var i = 0; i < cities.length; i++) {
+      owner[_key(cities[i].position.x, cities[i].position.y)] = i;
+    }
+    final cores = [for (var i = 0; i < cities.length; i++) <Position>[]];
+    for (var i = 0; i < cities.length; i++) {
+      for (final p in wanted[i]) {
+        if (owner[_key(p.x, p.y)] == i) cores[i].add(p);
+      }
+    }
+    for (var i = 0; i < cities.length; i++) {
+      var n = 0;
+      for (final p in cores[i]) {
+        if (_site(state.map.getTileAt(p.x, p.y, p))) n++;
+      }
+      sites.add(n);
+    }
+    return CityArea._(List.unmodifiable(cities), owner, cores, sites, _nameAll(cities));
+  }
+
+  // ---- questions -------------------------------------------------------------
+
+  int _indexOf(String cityId) {
+    for (var i = 0; i < cities.length; i++) {
+      if (cities[i].id == cityId) return i;
+    }
+    return -1;
+  }
+
+  /// The city whose core [p] is, or null.
+  CityCenter? cityAt(Position p) {
+    final i = _owner[_key(p.x, p.y)];
+    return i == null ? null : cities[i];
+  }
+
+  /// The player whose city tile [p] is, or null.
+  String? ownerAt(Position p) => cityAt(p)?.ownerID;
+
+  /// The tiles of the core of [cityId] (empty for an unknown id).
+  List<Position> coreOf(String cityId) {
+    final i = _indexOf(cityId);
+    return i < 0 ? const [] : List.unmodifiable(_cores[i]);
+  }
+
+  /// How many building sites (grass without a resource, built on or not) the
+  /// core of [cityId] has.
+  int sitesOf(String cityId) {
+    final i = _indexOf(cityId);
+    return i < 0 ? 0 : _sites[i];
+  }
+
+  /// The free building sites of [cityId] right now (no building on them).
+  List<Position> freeSitesOf(GameState state, String cityId) {
+    final built = _builtOf[state.buildings] ??= {
+      for (final b in state.buildings) _key(b.position.x, b.position.y),
+    };
+    return [
+      for (final p in coreOf(cityId))
+        if (!built.contains(_key(p.x, p.y)) && state.map.getTile(p).canBuildOn) p,
+    ];
+  }
+
+  static final Expando<Set<int>> _builtOf = Expando();
+
+  /// The name of [cityId] (fixed by its position).
+  String nameOf(String cityId) {
+    final i = _indexOf(cityId);
+    return i < 0 ? 'City' : _names[i];
+  }
+
+  /// Whether [p] is a city tile at the edge of its core: a tile next to it
+  /// (up, down, left, right) is not of the same city.
+  bool isEdge(Position p) {
+    final i = _owner[_key(p.x, p.y)];
+    if (i == null) return false;
+    for (final d in const [(1, 0), (-1, 0), (0, 1), (0, -1)]) {
+      if (_owner[_key(p.x + d.$1, p.y + d.$2)] != i) return true;
+    }
+    return false;
+  }
+
+  /// The own city of [playerId] whose countryside (or core) holds [p] with
+  /// the highest level, or null.
+  CityCenter? countrysideCityOf(String playerId, Position p) {
+    CityCenter? best;
+    for (final c in cities) {
+      if (c.ownerID != playerId) continue;
+      if (p.manhattanDistance(c.position) > radiusFor(c.level) + countrysideReach) continue;
+      if (best == null || c.level > best.level) best = c;
+    }
+    return best;
+  }
+
+  /// The yield bonus of a farm, camp or mine of [playerId] at [p].
+  double countrysideBonus(String playerId, Position p) {
+    final c = countrysideCityOf(playerId, p);
+    return c == null ? 0 : countrysideBonusFor(c.level);
+  }
+
+  /// The own city a building of [playerId] at [p] belongs to: the city whose
+  /// core it stands on, else the nearest own city.
+  CityCenter? homeCityOf(String playerId, Position p) {
+    final at = cityAt(p);
+    if (at != null && at.ownerID == playerId) return at;
+    CityCenter? best;
+    for (final c in cities) {
+      if (c.ownerID != playerId) continue;
+      if (best == null || p.manhattanDistance(c.position) < p.manhattanDistance(best.position)) best = c;
+    }
+    return best;
+  }
+
+  /// The buildings standing on the core of [cityId].
+  List<Building> buildingsIn(GameState state, String cityId) {
+    final i = _indexOf(cityId);
+    if (i < 0) return const [];
+    return [
+      for (final b in state.buildings)
+        if (_owner[_key(b.position.x, b.position.y)] == i) b,
+    ];
+  }
+
+  /// The people of [cityId]: two per city level, three per level of each
+  /// housing on its core, and one more for each housing next to another.
+  int peopleOf(GameState state, String cityId) {
+    final i = _indexOf(cityId);
+    if (i < 0) return 0;
+    var people = peoplePerCityLevel * cities[i].level;
+    final houses = <int>{};
+    for (final b in state.buildings) {
+      if (b.type == BuildingType.housing &&
+          b.ownerID == cities[i].ownerID &&
+          _owner[_key(b.position.x, b.position.y)] == i) {
+        people += peoplePerHousingLevel * b.effectiveLevel;
+        houses.add(_key(b.position.x, b.position.y));
+      }
+    }
+    for (final b in state.buildings) {
+      if (!houses.contains(_key(b.position.x, b.position.y)) || b.type != BuildingType.housing) continue;
+      for (final d in const [(1, 0), (-1, 0), (0, 1), (0, -1)]) {
+        if (houses.contains(_key(b.position.x + d.$1, b.position.y + d.$2))) people++;
+      }
+    }
+    return people;
+  }
+
+  /// Whether a building of [type] of [playerId] stands right next to [p] (up,
+  /// down, left, right).
+  static bool hasNeighbour(GameState state, String playerId, Position p, BuildingType type) {
+    for (final b in state.buildings) {
+      if (b.type == type && b.ownerID == playerId && b.position.manhattanDistance(p) == 1) return true;
+    }
+    return false;
+  }
+
+  /// A building that stands where the rules would not put it today: a city
+  /// building off its own city tiles, a farm, fortress or airfield on a city
+  /// tile, or anything in a foreign city. It keeps working and can be
+  /// upgraded, but is not built again like this.
+  bool isLegacy(Building b) {
+    if (b.type == BuildingType.cityCenter) return false;
+    final owner = ownerAt(b.position);
+    if (owner != null && owner != b.ownerID) return true;
+    if (cityOnly.contains(b.type)) {
+      if (owner == b.ownerID) return false;
+      return true;
+    }
+    if (outsideOnly.contains(b.type)) return owner == b.ownerID;
+    return false;
+  }
+
+  // ---- names ---------------------------------------------------------------------
+
+  static const _cityNames = [
+    'Riverford', 'Eastmarsh', 'Northwatch', 'Stonebridge', 'Oakham', 'Ashford', 'Highgate', 'Westmere',
+    'Brightwater', 'Coldharbour', 'Elmstead', 'Fairhaven', 'Greywood', 'Hollowell', 'Ironvale', 'Kingsbury',
+    'Lakeshire', 'Millbrook', 'Newhaven', 'Oldcastle', 'Pinecrest', 'Queensport', 'Redcliff', 'Silverton',
+    'Thornbury', 'Underhill', 'Valemont', 'Whitby', 'Yarrow', 'Amberley', 'Blackmoor', 'Cresthill',
+    'Dunmore', 'Everdale', 'Foxley', 'Glenrock', 'Harrowgate', 'Kestrel', 'Larkspur', 'Moorfield',
+  ];
+
+  /// The names of [cities], oldest first: picked by the position (so a
+  /// replay names them alike), the next free one when taken.
+  static List<String> _nameAll(List<CityCenter> cities) {
+    final used = <int>{};
+    final out = <String>[];
+    for (final c in cities) {
+      // Plain arithmetic: the same on the web as on the device.
+      var i = ((c.position.x * 31 + c.position.y * 17) % _cityNames.length + _cityNames.length) % _cityNames.length;
+      var round = 0;
+      while (used.contains(i + round * _cityNames.length)) {
+        i++;
+        if (i >= _cityNames.length) {
+          i = 0;
+          round++;
+        }
+      }
+      used.add(i + round * _cityNames.length);
+      out.add(round == 0 ? _cityNames[i] : '${_cityNames[i]} ${round + 1}');
+    }
+    return out;
+  }
+}

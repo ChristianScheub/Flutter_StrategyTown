@@ -2,6 +2,8 @@ import '../list_changes.dart';
 import 'package:equatable/equatable.dart';
 import '../buildings/building.dart';
 import '../buildings/barracks.dart';
+import '../buildings/city_building.dart';
+import '../../rules/city_area.dart';
 import '../buildings/city_center.dart';
 import '../buildings/defensive_tower.dart';
 import '../buildings/farm.dart';
@@ -26,7 +28,6 @@ import '../buildings/warehouse.dart';
 import '../map/position.dart';
 import '../resource/resource.dart';
 import '../resource/resources_collection.dart';
-import '../map/tile.dart';
 import '../map/tile_map.dart';
 import '../units/unit.dart';
 import '../units/unit_factory.dart';
@@ -67,6 +68,11 @@ class GameState extends Equatable {
   /// They have [homelessLimit] rounds to take a city, or they have lost.
   final Map<String, int> homeless;
 
+  /// The city each player named as capital (player -> city id), and the
+  /// round it last did so (see CityArea.capitalOf).
+  final Map<String, String> capitals;
+  final Map<String, int> capitalMoved;
+
   /// Who is at war, at peace, in a pact or an alliance with whom.
   final Diplomacy diplomacy;
 
@@ -91,6 +97,8 @@ class GameState extends Equatable {
     this.mines = const {},
     this.aiLevels = const {},
     this.homeless = const {},
+    this.capitals = const {},
+    this.capitalMoved = const {},
     this.diplomacy = const Diplomacy(),
     this.history = const [],
   });
@@ -147,6 +155,8 @@ class GameState extends Equatable {
     Map<String, String>? mines,
     Map<String, String>? aiLevels,
     Map<String, int>? homeless,
+    Map<String, String>? capitals,
+    Map<String, int>? capitalMoved,
     Diplomacy? diplomacy,
     List<RoundStats>? history,
   }) {
@@ -164,6 +174,8 @@ class GameState extends Equatable {
       mines: mines ?? this.mines,
       aiLevels: aiLevels ?? this.aiLevels,
       homeless: homeless ?? this.homeless,
+      capitals: capitals ?? this.capitals,
+      capitalMoved: capitalMoved ?? this.capitalMoved,
       diplomacy: diplomacy ?? this.diplomacy,
       history: history ?? this.history,
     );
@@ -892,15 +904,21 @@ class GameState extends Equatable {
       totals[type] = Resource.saturatingAdd(totals[type] ?? have[type]?.amount ?? 0, amount);
     }
 
+    // Farms, camps and mines in the countryside of a city yield more (see
+    // CityArea.countrysideBonus).
+    final area = CityArea.of(this);
     for (final building in buildings) {
       if (building.ownerID == playerID) {
         if (building is Farm) {
-          add(ResourceType.food, (building.foodPerTurn * food).round());
+          final c = area.countrysideBonus(playerID, building.position);
+          add(ResourceType.food, (building.foodPerTurn * (food + c)).round());
         } else if (building is Mine) {
-          add(ResourceType.stone, (building.stonePerTurn * minerals).round());
-          add(ResourceType.iron, (building.ironPerTurn * minerals).round());
+          final c = area.countrysideBonus(playerID, building.position);
+          add(ResourceType.stone, (building.stonePerTurn * (minerals + c)).round());
+          add(ResourceType.iron, (building.ironPerTurn * (minerals + c)).round());
         } else if (building is LumberCamp) {
-          add(ResourceType.wood, (building.woodPerTurn * wood).round());
+          final c = area.countrysideBonus(playerID, building.position);
+          add(ResourceType.wood, (building.woodPerTurn * (wood + c)).round());
         }
       }
     }
@@ -956,6 +974,12 @@ class GameState extends Equatable {
         return Airfield.create(position, ownerID: ownerID);
       case BuildingType.flakTower:
         return FlakTower.create(position, ownerID: ownerID);
+      case BuildingType.housing:
+      case BuildingType.greatLibrary:
+      case BuildingType.arena:
+      case BuildingType.granary:
+      case BuildingType.lighthouse:
+        return CityBuilding.create(type, position, ownerID: ownerID);
     }
   }
 
@@ -1104,6 +1128,8 @@ class GameState extends Equatable {
       'mines': mines,
       'aiLevels': aiLevels,
       'homeless': homeless,
+      if (capitals.isNotEmpty) 'capitals': capitals,
+      if (capitalMoved.isNotEmpty) 'capitalMoved': capitalMoved,
       'diplomacy': diplomacy.toJson(),
       if (withView && history.isNotEmpty) 'history': [for (final r in history) r.toJson()],
     };
@@ -1145,6 +1171,14 @@ class GameState extends Equatable {
       diplomacy: Diplomacy.fromJson(json['diplomacy'] as Map<String, dynamic>?),
       homeless: {
         for (final e in (json['homeless'] as Map<String, dynamic>? ?? const {}).entries)
+          e.key: e.value as int,
+      },
+      capitals: {
+        for (final e in (json['capitals'] as Map<String, dynamic>? ?? const {}).entries)
+          e.key: e.value as String,
+      },
+      capitalMoved: {
+        for (final e in (json['capitalMoved'] as Map<String, dynamic>? ?? const {}).entries)
           e.key: e.value as int,
       },
       history: [
@@ -1249,6 +1283,13 @@ class GameState extends Equatable {
       case BuildingType.flakTower:
         return FlakTower.create(position, ownerID: ownerID)
             .copyWith(id: id, level: level);
+      case BuildingType.housing:
+      case BuildingType.greatLibrary:
+      case BuildingType.arena:
+      case BuildingType.granary:
+      case BuildingType.lighthouse:
+        return CityBuilding.create(buildingType, position, ownerID: ownerID)
+            .copyWith(id: id, level: level);
     }
   }
 
@@ -1267,6 +1308,8 @@ class GameState extends Equatable {
     mines,
     aiLevels,
     homeless,
+    capitals,
+    capitalMoved,
     diplomacy,
     history,
   ];

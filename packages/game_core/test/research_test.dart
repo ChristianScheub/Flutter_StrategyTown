@@ -75,9 +75,11 @@ void main() {
   });
 
   group('library', () {
+    // The architect stands on a tile of the player's city (city buildings
+    // only stand there); the libraries further off are older buildings.
     GameState withArchitect(List<Building> libraries) {
       final architect = UnitFactory.createUnit(UnitType.architect, pos(1, 0), ownerID: 'player');
-      var s = world(libraries).copyWith(units: [architect]);
+      var s = world([b(BuildingType.cityCenter, 2), ...libraries]).copyWith(units: [architect]);
       var res = s.getPlayerResources('player');
       for (final t in ResourceType.values) {
         res = res.add(t, 1000);
@@ -109,7 +111,9 @@ void main() {
 
     test('an architect can build a university, several of them', () {
       final architect = UnitFactory.createUnit(UnitType.architect, pos(1, 0), ownerID: 'player');
-      var s = world([b(BuildingType.university, 5)]).copyWith(units: [architect]);
+      // A town (level 3) holds two universities.
+      final town = b(BuildingType.cityCenter, 2).copyWith(level: 3);
+      var s = world([town, b(BuildingType.university, 3)]).copyWith(units: [architect]);
       var res = s.getPlayerResources('player');
       for (final t in ResourceType.values) {
         res = res.add(t, 1000);
@@ -239,7 +243,7 @@ void main() {
 
     test('bonus buildings need their technology', () {
       final architect = UnitFactory.createUnit(UnitType.architect, pos(1, 0), ownerID: 'player');
-      var s = world([]).copyWith(units: [architect]);
+      var s = world([b(BuildingType.cityCenter, 2)]).copyWith(units: [architect]);
       var res = s.getPlayerResources('player');
       for (final t in ResourceType.values) {
         res = res.add(t, 1000);

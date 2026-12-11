@@ -214,15 +214,23 @@ void main() {
     test('ring, gates, a drawn line and tapped tiles', () {
       final a = architect(7, 6);
       final s = world([a], buildings: [cityAt(city)]);
+      WallPlanDraft.lastMode = PlanMode.tap;
       final d = WallPlanDraft(unitId: a.id, state: s);
-      expect(d.mode, PlanMode.ring);
+      expect(d.mode, PlanMode.tap, reason: 'tapping tiles comes first');
       expect(d.center, city);
+      d.setMode(PlanMode.ring);
+      // Right outside the 13 city tiles of a village: the tiles 3 steps from
+      // the centre, which close it at their corners.
       expect(d.wallsToBuild, 12);
-      d.tapTile(const Position(x: 5, y: 7));
+      expect(d.tiles.every((p) => p.manhattanDistance(city) == 3), isTrue);
+      d.tapTile(Position(x: city.x, y: city.y + 3));
       expect(d.wallsToBuild, 11, reason: 'a gate');
       expect(d.view.tiles.where((t) => t.spot == PlanSpot.gate), hasLength(1));
       d.setRadius(3);
       expect(d.wallsToBuild, 20);
+      expect(d.wallsAt(4), 24, reason: 'around the farmland');
+      expect(WallPlanDraft(unitId: a.id, state: s).mode, PlanMode.ring, reason: 'the mode last used');
+      WallPlanDraft.lastMode = PlanMode.tap;
 
       d.setMode(PlanMode.line);
       d.dragStart(const Position(x: 0, y: 0));
@@ -245,12 +253,46 @@ void main() {
       expect(d.plan!.total, 1);
     });
 
+    test('a ring around the city tiles closes them, also where the woods shaped them', () {
+      // Woods east of the city: its core reaches out west for building sites.
+      final woods = {for (var x = 6; x < 14; x++) for (var y = -2; y < 14; y++) Position(x: x, y: y)};
+      final s = world([], buildings: [cityAt(city)], map: land(forest: woods));
+      final id = s.buildings.first.id;
+      final core = CityArea.of(s).coreOf(id).toSet();
+      for (var n = 1; n <= 4; n++) {
+        final ring = WallPlanner.aroundCity(s, id, n).toSet();
+        expect(ring.intersection(core), isEmpty);
+        // Walk out from the centre with four-way steps: the ring stops it.
+        final seen = {city};
+        final todo = [city];
+        while (todo.isNotEmpty) {
+          final p = todo.removeLast();
+          for (final (dx, dy) in const [(1, 0), (-1, 0), (0, 1), (0, -1)]) {
+            final q = Position(x: p.x + dx, y: p.y + dy);
+            if (ring.contains(q) || seen.contains(q) || q.manhattanDistance(city) > 20) continue;
+            seen.add(q);
+            todo.add(q);
+          }
+        }
+        expect(seen.every((p) => p.manhattanDistance(city) < 15), isTrue, reason: 'distance $n');
+      }
+    });
+
+    test("another player's city tiles are a gap in the plan", () {
+      final s = world([], buildings: [cityAt(city), Building.create(BuildingType.cityCenter, const Position(x: 5, y: 11), ownerID: 'ai_player')]);
+      expect(WallPlanner.spotOf(s, me, const Position(x: 5, y: 10)), PlanSpot.blocked);
+      expect(WallPlanner.spotOf(s, me, const Position(x: 5, y: 8)), PlanSpot.wall);
+    });
+
     test('without a city the ring cannot be chosen', () {
       final a = architect(7, 6);
       final d = WallPlanDraft(unitId: a.id, state: world([a]));
       expect(d.center, isNull);
-      expect(d.mode, PlanMode.line);
+      expect(d.mode, PlanMode.tap);
+      d.setMode(PlanMode.ring);
+      expect(d.tiles, isEmpty);
       expect(d.plan, isNull);
+      WallPlanDraft.lastMode = PlanMode.tap;
     });
   });
 
@@ -266,17 +308,19 @@ void main() {
       addTearDown(tester.view.reset);
       final a = architect(7, 6);
       final s = world([a], buildings: [cityAt(city)], stone: 100);
-      final d = WallPlanDraft(unitId: a.id, state: s);
+      final d = WallPlanDraft(unitId: a.id, state: s)..setMode(PlanMode.ring);
       WallPlan? started;
       await tester.pumpWidget(host(WallPlanSheet(draft: d, onStart: (p) => started = p, onCancel: () {})));
       expect(tester.takeException(), isNull);
-      expect(find.text('12 walls'), findsOneWidget);
+      // The summary and the "Tight" pill.
+      expect(find.text('12 walls'), findsNWidgets(2));
       expect(find.textContaining('You can pay for 2 now'), findsOneWidget);
-      await tester.tap(find.byKey(const ValueKey('radius-1')));
+      expect(find.byKey(const ValueKey('ringNote')), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('radius-2')));
       await tester.pump();
-      expect(find.text('4 walls'), findsOneWidget);
+      expect(find.text('16 walls'), findsNWidgets(2));
       await tester.tap(find.byKey(const ValueKey('startWallPlan')));
-      expect(started?.total, 4);
+      expect(started?.total, 16);
 
       await tester.tap(find.byKey(const ValueKey('mode-line')));
       await tester.pump();

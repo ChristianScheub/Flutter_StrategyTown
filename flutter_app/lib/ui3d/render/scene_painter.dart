@@ -1,6 +1,8 @@
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart' show Listenable, ValueListenable;
+// ignore: deprecated_member_use
+import 'package:flutter/material.dart' show Icons;
 import 'package:flutter/rendering.dart';
 import 'package:game_core/game_core.dart';
 
@@ -9,6 +11,7 @@ import '../plan/wall_plan.dart';
 import '../plan/wall_plan_draft.dart';
 import '../theme/ui3d_theme.dart';
 import 'ambient_clock.dart';
+import 'city_zones.dart';
 import 'motion.dart';
 import 'profile.dart';
 import 'models.dart';
@@ -70,6 +73,9 @@ class SceneOverlay {
   /// Destinations of own travelling units (a flag on each).
   final List<Position> goals;
 
+  /// The city tiles, while they matter (null: not shown).
+  final CityZoneView? zones;
+
   const SceneOverlay({
     this.selectedTile,
     this.moves = const [],
@@ -79,6 +85,7 @@ class SceneOverlay {
     this.route = const [],
     this.routeStops = const [],
     this.goals = const [],
+    this.zones,
   });
 }
 
@@ -213,12 +220,161 @@ class ScenePainter extends CustomPainter {
     return path..close();
   }
 
+  // City tiles ------------------------------------------------------------------
+
+  static const _zoneGold = Color(0xFFE3C27E);
+
+  /// The edge of tile [p] towards its neighbour in direction ([dx], [dy]),
+  /// along the ground.
+  Path _edge(Position p, int dx, int dy) {
+    final s = field.surface(p.x, p.y);
+    final x = p.x.toDouble(), y = p.y.toDouble();
+    Offset at(double u, double v) => IsoProjection.toBase(x + u, y + v, s.heightAt(x + u, y + v) + 0.02);
+    final (u0, v0, u1, v1) = switch ((dx, dy)) {
+      (0, -1) => (0.0, 0.0, 1.0, 0.0),
+      (1, 0) => (1.0, 0.0, 1.0, 1.0),
+      (0, 1) => (1.0, 1.0, 0.0, 1.0),
+      _ => (0.0, 1.0, 0.0, 0.0),
+    };
+    final a = at(u0, v0);
+    final path = Path()..moveTo(a.dx, a.dy);
+    for (var i = 1; i <= 4; i++) {
+      final f = i / 4;
+      final q = at(u0 + (u1 - u0) * f, v0 + (v1 - v0) * f);
+      path.lineTo(q.dx, q.dy);
+    }
+    return path;
+  }
+
+  /// The outer edges of [tiles] (the edges to a tile not in [tiles]).
+  Path _rim(Set<Position> tiles) {
+    final path = Path();
+    for (final p in tiles) {
+      if (!camera.tileMayShow(p.x, p.y)) continue;
+      for (final (dx, dy) in const [(0, -1), (1, 0), (0, 1), (-1, 0)]) {
+        if (!tiles.contains(Position(x: p.x + dx, y: p.y + dy))) path.addPath(_edge(p, dx, dy), Offset.zero);
+      }
+    }
+    return path;
+  }
+
+  /// [path] in dashes of [on] with gaps of [off].
+  static Path _dashed(Path path, double on, double off) {
+    final out = Path();
+    for (final m in path.computeMetrics()) {
+      var d = 0.0;
+      while (d < m.length) {
+        out.addPath(m.extractPath(d, math.min(d + on, m.length)), Offset.zero);
+        d += on + off;
+      }
+    }
+    return out;
+  }
+
+  void _cityZones(Canvas canvas, CityZoneView z, double pulse) {
+    final fill = Paint()..style = PaintingStyle.fill;
+    final line = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+    // Countryside: a dashed edge around city and countryside.
+    if (z.countryside.isNotEmpty) {
+      final rim = _dashed(_rim({...z.countryside, ...z.own}), 7, 6);
+      line
+        ..color = const Color(0x66000000)
+        ..strokeWidth = 3.6;
+      canvas.drawPath(rim, line);
+      line
+        ..color = _zoneGold.withValues(alpha: 0.85)
+        ..strokeWidth = 1.8;
+      canvas.drawPath(rim, line);
+    }
+    // Own city tiles: a light gold fill and a solid edge.
+    fill.color = _zoneGold.withValues(alpha: 0.16);
+    for (final p in z.own) {
+      if (camera.tileMayShow(p.x, p.y)) canvas.drawPath(_outline(p, inset: 0), fill);
+    }
+    final ownRim = _rim(z.own);
+    line
+      ..color = const Color(0x80000000)
+      ..strokeWidth = 4.6;
+    canvas.drawPath(ownRim, line);
+    line
+      ..color = _zoneGold
+      ..strokeWidth = 2.6;
+    canvas.drawPath(ownRim, line);
+    // Other players' cities: hatched in their colour, a dotted edge.
+    final byOwner = <String, Set<Position>>{};
+    z.foreign.forEach((p, o) => (byOwner[o] ??= {}).add(p));
+    for (final e in byOwner.entries) {
+      final c = colors.of(e.key, own: false);
+      for (final p in e.value) {
+        if (!camera.tileMayShow(p.x, p.y)) continue;
+        final tile = _outline(p, inset: 0);
+        fill.color = c.withValues(alpha: 0.14);
+        canvas.drawPath(tile, fill);
+        final b = tile.getBounds();
+        canvas.save();
+        canvas.clipPath(tile);
+        line
+          ..color = c.withValues(alpha: 0.55)
+          ..strokeWidth = 1.4;
+        for (var x = b.left - b.height; x < b.right; x += 6) {
+          canvas.drawLine(Offset(x, b.bottom), Offset(x + b.height, b.top), line);
+        }
+        canvas.restore();
+      }
+      final rim = _dashed(_rim(e.value), 1.5, 5);
+      line
+        ..color = const Color(0x80000000)
+        ..strokeWidth = 5;
+      canvas.drawPath(rim, line);
+      line
+        ..color = c
+        ..strokeWidth = 3.2;
+      canvas.drawPath(rim, line);
+    }
+    // Free tiles to build on: a hammer in a ring.
+    for (final p in z.spots) {
+      if (!camera.tileMayShow(p.x, p.y)) continue;
+      final b = _outline(p, inset: 0.2).getBounds();
+      final r = b.height * 0.42;
+      final c = b.center;
+      fill.color = const Color(0xEB131A24);
+      canvas.drawCircle(c, r, fill);
+      line
+        ..color = _zoneGold.withValues(alpha: 0.75 + 0.25 * pulse)
+        ..strokeWidth = 1.6;
+      canvas.drawCircle(c, r, line);
+      final icon = _hammer(r * 1.25);
+      icon.paint(canvas, c - Offset(icon.width / 2, icon.height / 2));
+    }
+  }
+
+  static final Map<int, TextPainter> _hammers = {};
+
+  /// The hammer of a build site, [size] pixels high.
+  static TextPainter _hammer(double size) => _hammers[size.round()] ??= TextPainter(
+        textDirection: TextDirection.ltr,
+        text: TextSpan(
+          text: String.fromCharCode(Icons.construction_rounded.codePoint),
+          style: TextStyle(
+            fontFamily: Icons.construction_rounded.fontFamily,
+            package: Icons.construction_rounded.fontPackage,
+            fontSize: size.roundToDouble(),
+            color: _zoneGold,
+          ),
+        ),
+      )..layout();
+
   void _tileMarks(Canvas canvas, double t) {
     final fill = Paint()..style = PaintingStyle.fill;
     final line = Paint()
       ..style = PaintingStyle.stroke
       ..strokeJoin = StrokeJoin.round;
     final pulse = 0.5 + 0.5 * math.sin(t * math.pi * 2 / 1.6);
+    final zones = overlay.zones;
+    if (zones != null) _cityZones(canvas, zones, pulse);
     for (final p in overlay.moves) {
       if (!camera.tileMayShow(p.x, p.y)) continue;
       final path = _outline(p, inset: 0.1);

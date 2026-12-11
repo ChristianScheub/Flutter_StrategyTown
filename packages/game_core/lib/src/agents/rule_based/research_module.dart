@@ -3,7 +3,10 @@ import '../../models/map/position.dart';
 import '../../models/research/technology.dart';
 import '../../models/resource/resource.dart';
 import '../../models/units/unit.dart';
+import '../../models/buildings/city_center.dart';
+import '../../rules/action_result.dart';
 import '../../rules/build_rules.dart';
+import '../../rules/city_area.dart';
 import '../../rules/path_finder.dart';
 import '../../rules/research_rules.dart';
 import '../agent_session.dart';
@@ -64,7 +67,9 @@ class ResearchModule {
     if (!plan.wantsResearch) return;
     final v = AiView(s.state, s.playerId);
     if (v.myCities.isEmpty) return;
-    _buildHome(v);
+    _growWhenRich(v);
+    _grow(v);
+    _buildHome(AiView(s.state, s.playerId));
     _research(AiView(s.state, s.playerId));
   }
 
@@ -72,6 +77,8 @@ class ResearchModule {
 
   /// The next building of the research side, or null when nothing is missing.
   BuildingType? _nextProject(AiView v) {
+    // A city that must grow and lacks the people for it gets housing first.
+    if (_needsHousing(v)) return BuildingType.housing;
     if (v.buildingCount(BuildingType.library) == 0) return BuildingType.library;
     // Two universities first, then what the technologies unlock (harbour,
     // airfield, flak), and only then the rest of the universities.
@@ -80,7 +87,9 @@ class ResearchModule {
         ? (2 + v.myCities.length ~/ 2).clamp(2, 6)
         : (1 + v.myCities.length ~/ 2).clamp(1, 4);
     final earlyUniversities = universities < 2 ? universities : 2;
-    if (v.buildingCount(BuildingType.university) < earlyUniversities) return BuildingType.university;
+    if (v.buildingCount(BuildingType.university) < earlyUniversities && _universityRoom(v, earlyUniversities)) {
+      return BuildingType.university;
+    }
     final done = s.state.researchOf(s.playerId).completed;
     const bonus = [
       (BuildingType.mill, 'milling', BuildingType.farm, 4),
@@ -124,9 +133,186 @@ class ResearchModule {
         v.buildingCount(BuildingType.flakTower) < v.myCities.length.clamp(1, 3)) {
       return BuildingType.flakTower;
     }
-    if (v.buildingCount(BuildingType.university) < universities) return BuildingType.university;
+    // A landmark for every big city with room for one, once the stores allow.
+    final landmark = _nextLandmark(v);
+    if (landmark != null) return landmark;
+    if (v.buildingCount(BuildingType.university) < universities && _universityRoom(v, universities)) {
+      return BuildingType.university;
+    }
     return null;
   }
+
+  // ---- city growth --------------------------------------------------------------
+
+  /// Whether my cities hold [wanted] universities (one each, two from a town);
+  /// if not, the city with the most room is chosen to grow.
+  bool _universityRoom(AiView v, int wanted) {
+    var room = 0;
+    for (final c in v.myCities) {
+      room += CityArea.universitiesFor(c.level);
+    }
+    if (room > v.buildingCount(BuildingType.university)) return true;
+    _wantGrowth(v);
+    return false;
+  }
+
+  /// Picks the city to grow: the biggest one that may grow (needs no second
+  /// capital).
+  void _wantGrowth(AiView v) {
+    if (mem.growCity != null || v.turn < mem.growRetryTurn) return;
+    final cities = [...v.myCities]..sort((a, b) => b.level.compareTo(a.level));
+    for (final c in cities) {
+      if (c is! CityCenter) continue;
+      final why = BuildRules.cityUpgradeError(s.state, s.playerId, c);
+      if (why == ActionError.capitalTaken) continue;
+      mem.growCity = c.id;
+      return;
+    }
+  }
+
+  CityCenter? _growing() {
+    final id = mem.growCity;
+    if (id == null) return null;
+    for (final b in s.state.buildings) {
+      if (b.id == id && b is CityCenter && b.ownerID == s.playerId) return b;
+    }
+    mem.growCity = null; // lost or gone
+    return null;
+  }
+
+  /// Stores this full (each) make the AI grow its oldest city towards a city
+  /// (level 5) for its countryside bonus and a landmark.
+  static const _richStores = {
+    ResourceType.wood: 900,
+    ResourceType.stone: 900,
+    ResourceType.food: 400,
+  };
+
+  void _growWhenRich(AiView v) {
+    if (mem.growCity != null || v.turn < mem.growRetryTurn || v.myCities.isEmpty) return;
+    if (!_richStores.entries.every((e) => v.amount(e.key) >= e.value)) return;
+    final capital = v.myCities.first;
+    if (capital is! CityCenter || capital.level >= 5) return;
+    if (BuildRules.cityUpgradeError(s.state, s.playerId, capital) == ActionError.capitalTaken) return;
+    mem.growCity = capital.id;
+  }
+
+  /// Grows the chosen city: upgrades it when it has the people (and the
+  /// stores allow), else upgrades its housing.
+  void _grow(AiView v) {
+    final city = _growing();
+    if (city == null) return;
+    final why = BuildRules.cityUpgradeError(s.state, s.playerId, city);
+    if (why == null) {
+      final cost = ResearchRules.upgradeCost(s.state, s.playerId, city);
+      if (_affordable(v, cost) && s.upgrade(city.id)) mem.growCity = null;
+      return;
+    }
+    if (why != ActionError.needsPeople) {
+      mem.growCity = null;
+      mem.growRetryTurn = v.turn + 30;
+      return;
+    }
+    // Upgrading housing needs no room.
+    final area = CityArea.of(s.state);
+    for (final b in area.buildingsIn(s.state, city.id)) {
+      if (b.type != BuildingType.housing || b.ownerID != s.playerId || b.atMaxLevel) continue;
+      final cost = ResearchRules.upgradeCost(s.state, s.playerId, b);
+      if (_affordable(v, cost) && s.upgrade(b.id)) return;
+    }
+  }
+
+  /// Whether the growing city lacks people and has no housing left to upgrade
+  /// (so a new one is built).
+  bool _needsHousing(AiView v) {
+    final city = _growing();
+    if (city == null) return false;
+    if (BuildRules.cityUpgradeError(s.state, s.playerId, city) != ActionError.needsPeople) return false;
+    final area = CityArea.of(s.state);
+    final houses = area.buildingsIn(s.state, city.id).where((b) => b.type == BuildingType.housing && b.ownerID == s.playerId);
+    if (houses.any((b) => !b.atMaxLevel)) return false;
+    if (area.freeSitesOf(s.state, city.id).isEmpty) {
+      // No room and nothing to upgrade: this city cannot grow for now.
+      mem.growCity = null;
+      mem.growRetryTurn = v.turn + 30;
+      return false;
+    }
+    return true;
+  }
+
+  /// The order the AI builds landmarks in.
+  static const _landmarks = [
+    BuildingType.granary,
+    BuildingType.greatLibrary,
+    BuildingType.arena,
+    BuildingType.lighthouse,
+  ];
+
+  /// The next landmark to build, when a city of level 5 has a free place for
+  /// it and the stores are rich.
+  BuildingType? _nextLandmark(AiView v) {
+    final area = CityArea.of(s.state);
+    final big = v.myCities.where((c) => CityArea.landmarkSlotsFor(c.level) >
+        area.buildingsIn(s.state, c.id).where((b) => landmarkTypes.contains(b.type)).length);
+    if (big.isEmpty) return null;
+    final cost = baseBuildingCosts[BuildingType.granary]!;
+    // Only out of plenty: twice the price in the stores.
+    if (!cost.entries.every((e) => v.amount(e.key) >= 2 * e.value + (_reserve[e.key] ?? 0))) return null;
+    for (final t in _landmarks) {
+      if (v.buildingCount(t) > 0) continue;
+      for (final c in big) {
+        if (area.freeSitesOf(s.state, c.id).any((p) => BuildRules.zoneError(s.state, s.playerId, t, p) == null)) return t;
+      }
+    }
+    return null;
+  }
+
+  /// A free tile of one of my cities for the city building [type], the
+  /// cities nearest [builder] first; among the tiles of a city those with
+  /// helpful neighbours first. When no city has one, a city is chosen to grow.
+  Position? _citySite(AiView v, Unit builder, BuildingType type, MapScan scan) {
+    final area = CityArea.of(s.state);
+    final growing = type == BuildingType.housing ? mem.growCity : null;
+    final cities = v.economyCities(builder.position);
+    for (final city in cities) {
+      if (growing != null && city.id != growing) continue;
+      final sites = [
+        for (final p in area.freeSitesOf(s.state, city.id))
+          if (BuildRules.zoneError(s.state, s.playerId, type, p) == null && !v.underTowerFire(p)) p,
+      ];
+      if (sites.isEmpty) continue;
+      int score(Position p) {
+        var n = 0;
+        for (final b in s.state.buildings) {
+          if (b.ownerID != s.playerId || b.position.manhattanDistance(p) != 1) continue;
+          if (_likes(type, b.type)) n += 10;
+        }
+        return n - p.manhattanDistance(builder.position);
+      }
+      sites.sort((a, b) => score(b).compareTo(score(a)));
+      for (final p in sites.take(5)) {
+        if (p == builder.position || PathFinder.path(s.state, builder, p, maxNodes: 1500) != null) return p;
+      }
+    }
+    if (type != BuildingType.housing && !landmarkTypes.contains(type)) _wantGrowth(v);
+    return null;
+  }
+
+  /// Whether [type] gains from standing next to [neighbour] (see the
+  /// neighbourhood bonuses of the rules).
+  static bool _likes(BuildingType type, BuildingType neighbour) => switch (type) {
+        BuildingType.university => neighbour == BuildingType.library || neighbour == BuildingType.housing,
+        BuildingType.library => neighbour == BuildingType.university,
+        BuildingType.housing => neighbour == BuildingType.university ||
+            neighbour == BuildingType.housing ||
+            neighbour == BuildingType.market ||
+            neighbour == BuildingType.barracks,
+        BuildingType.market => neighbour == BuildingType.housing || neighbour == BuildingType.harbour,
+        BuildingType.mill => neighbour == BuildingType.farm,
+        BuildingType.sawmill => neighbour == BuildingType.lumberCamp,
+        BuildingType.masonsLodge => neighbour == BuildingType.mine,
+        _ => false,
+      };
 
   /// Where the AI wants to strike: the target of the player it attacks, or the
   /// nearest enemy asset.
@@ -143,14 +329,15 @@ class ResearchModule {
     if (cities.isEmpty) return null;
     if (goal == null) {
       final origin = v.frontCity ?? cities.first;
-      return scan.nearestReachable(builder, origin.position, 8, (t) => t.canBuildOn, minRadius: 2);
+      return scan.nearestReachable(builder, origin.position, 8,
+          (t) => scan.canPlace(s.playerId, BuildingType.airfield, t.position), minRadius: 2);
     }
     cities.sort((a, b) => a.position.manhattanDistance(goal).compareTo(b.position.manhattanDistance(goal)));
     final city = cities.first.position;
     final tiles = <Position>[];
     for (var d = 2; d <= 8; d++) {
       for (final p in scan.ring(city, d)) {
-        if (scan.tile(p).canBuildOn && !v.underTowerFire(p)) tiles.add(p);
+        if (scan.canPlace(s.playerId, BuildingType.airfield, p) && !v.underTowerFire(p)) tiles.add(p);
       }
     }
     tiles.sort((a, b) => a.manhattanDistance(goal).compareTo(b.manhattanDistance(goal)));
@@ -167,19 +354,23 @@ class ResearchModule {
       case BuildingType.harbour:
         final cities = v.economyCities(builder.position);
         if (cities.isEmpty) return null;
-        final site = scan.nearestReachable(
-            builder, cities.first.position, 14, (t) => t.canBuildOn && BuildRules.touchesWater(s.state, t.position));
+        // On a city tile at the coast or right next to one.
+        Position? site;
+        for (final c in cities) {
+          site = scan.nearestReachable(builder, c.position, CityArea.radiusFor(c.level) + 3,
+              (t) => BuildRules.touchesWater(s.state, t.position) && scan.canPlace(s.playerId, type, t.position));
+          if (site != null) break;
+        }
         if (site == null) mem.harbourRetryTurn = v.turn + 20; // no coast near: look again later
         return site;
       case BuildingType.airfield:
         return _airfieldSite(v, builder, scan);
       case BuildingType.flakTower:
         final cities = v.citiesNeedingGrowth(builder.position, type: BuildingType.flakTower);
-        return scan.nearestReachable(builder, cities.first.position, 5, (t) => t.canBuildOn, minRadius: 1);
+        return scan.nearestReachable(builder, cities.first.position, 5,
+            (t) => scan.canPlace(s.playerId, type, t.position, spareCityRoom: true), minRadius: 1);
       default:
-        final cities = v.economyCities(builder.position);
-        if (cities.isEmpty) return null;
-        return scan.nearestReachable(builder, cities.first.position, 8, (t) => t.canBuildOn, minRadius: 2);
+        return _citySite(v, builder, type, scan);
     }
   }
 
@@ -210,7 +401,7 @@ class ResearchModule {
     mem.homeBusy.add(builder.id);
     var site = mem.buildSites[builder.id];
     final scan = MapScan(s.state);
-    if (!underway || site == null || !scan.tile(site).canBuildOn) {
+    if (!underway || site == null || !scan.canPlace(s.playerId, type, site)) {
       site = _findSite(v, builder, type, scan);
       if (site == null) return;
       mem.buildSites[builder.id] = site;

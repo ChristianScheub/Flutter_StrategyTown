@@ -7,7 +7,9 @@ import '../models/resource/resource.dart';
 import '../models/buildings/building_abilities.dart';
 import '../models/buildings/wall.dart';
 import '../models/units/unit.dart';
+import '../models/map/position.dart';
 import 'action_result.dart';
+import 'city_area.dart';
 import 'rule_helpers.dart';
 
 /// Research: a library stores the knowledge, a university does the work (one
@@ -45,11 +47,38 @@ class ResearchRules {
       GameState state, String playerId, UnitTrainer trainer, UnitType unit,
       {TechTree tree = TechTree.standard}) {
     final base = trainer.getTrainingCost(unit);
-    if (trainer is! Building || (trainer as Building).type != BuildingType.barracks) return base;
-    final discount =
-        _done0(state, playerId, tree).fold(0.0, (sum, t) => sum + t.trainDiscount).clamp(0.0, 0.8);
+    if (trainer is! Building) return base;
+    final building = trainer as Building;
+    var discount = 0.0;
+    if (building.type == BuildingType.barracks) {
+      discount += _done0(state, playerId, tree).fold(0.0, (sum, t) => sum + t.trainDiscount);
+      // A barracks next to housing trains cheaper.
+      if (CityArea.hasNeighbour(state, playerId, building.position, BuildingType.housing)) {
+        discount += housingBarracksDiscount;
+      }
+    } else if (building.type == BuildingType.harbour && hasLandmark(state, playerId, BuildingType.lighthouse)) {
+      discount += lighthouseDiscount;
+    }
+    if (discount <= 0) return base;
+    discount = discount.clamp(0.0, 0.8);
     return base.map((k, v) => MapEntry(k, (v * (1 - discount)).round()));
   }
+
+  /// What a barracks next to housing takes off its training costs.
+  static const double housingBarracksDiscount = 0.10;
+
+  /// What the lighthouse takes off the cost of boats.
+  static const double lighthouseDiscount = 0.20;
+
+  /// What the granary takes off the food upkeep.
+  static const double granaryDiscount = 0.10;
+
+  /// What the arena adds to the health of units trained in its city.
+  static const double arenaHealthBonus = 0.10;
+
+  /// Whether [playerId] has a landmark of [type].
+  static bool hasLandmark(GameState state, String playerId, BuildingType type) =>
+      TypeCounts.buildings(state.buildings, playerId, type) > 0;
 
   /// Whether wounded units of [playerId] recover a little everywhere.
   static bool healsAnywhere(GameState state, String playerId,
@@ -59,7 +88,8 @@ class ResearchRules {
   /// What share of the nominal upkeep [playerId] pays (1.0 = all of it).
   static double upkeepFactor(GameState state, String playerId,
       {TechTree tree = TechTree.standard}) {
-    final saved = _done0(state, playerId, tree).fold(0.0, (sum, t) => sum + t.upkeepDiscount);
+    var saved = _done0(state, playerId, tree).fold(0.0, (sum, t) => sum + t.upkeepDiscount);
+    if (hasLandmark(state, playerId, BuildingType.granary)) saved += granaryDiscount;
     return (1 - saved).clamp(0.2, 1.0);
   }
 
@@ -68,11 +98,21 @@ class ResearchRules {
           {TechTree tree = TechTree.standard}) =>
       _done0(state, playerId, tree).fold(0.0, (sum, t) => sum + (t.healthBonus[type] ?? 0));
 
-  /// A newly trained [unit] of [playerId] gets the health bonuses researched so far.
+  /// A newly trained [unit] of [playerId] gets the health bonuses researched
+  /// so far, and the arena's when it is trained at [trainedAt] in a city
+  /// with an arena (on its tiles, or the nearest own city).
   static Unit shapeNewUnit(GameState state, String playerId, Unit unit,
-      {TechTree tree = TechTree.standard}) {
+      {TechTree tree = TechTree.standard, Position? trainedAt}) {
     final cap = unit.combatCapability;
-    final bonus = healthBonus(state, playerId, unit.type, tree: tree);
+    var bonus = healthBonus(state, playerId, unit.type, tree: tree);
+    if (trainedAt != null && cap != null && hasLandmark(state, playerId, BuildingType.arena)) {
+      final area = CityArea.of(state);
+      final home = area.homeCityOf(playerId, trainedAt);
+      if (home != null &&
+          area.buildingsIn(state, home.id).any((b) => b.type == BuildingType.arena && b.ownerID == playerId)) {
+        bonus += arenaHealthBonus;
+      }
+    }
     if (cap == null || bonus <= 0) return unit;
     final max = (cap.maxHealth * (1 + bonus)).round();
     return unit.copyWith(combatCapability: cap.copyWith(maxHealth: max, currentHealth: max));
@@ -235,15 +275,50 @@ class ResearchRules {
   static double bonusBuildingsShare(GameState state, String playerId, BuildingType type, double perBuilding) {
     // Most players have none or one; the count is cached per building list.
     if (TypeCounts.buildings(state.buildings, playerId, type) == 0) return 0;
-    final levels = <int>[
-      for (final b in state.buildings)
-        if (b.ownerID == playerId && b.type == type) b.effectiveLevel,
-    ]..sort((a, b) => b.compareTo(a));
-    var share = 0.0;
-    for (final level in levels.take(bonusBuildingsCounted)) {
-      share += perBuilding + bonusPerLevel * (level - 1);
+    // What each counts beyond [perBuilding] (its level and its place), the
+    // best ones summed; kept per list of buildings and map.
+    final kept = _workshopsOf[state.buildings] ??= {};
+    final key = '$playerId/${type.index}';
+    final (count, extra) = kept[key] ??= _workshopExtras(state, playerId, type);
+    return count * perBuilding + extra;
+  }
+
+  static final Expando<Map<String, (int, double)>> _workshopsOf = Expando();
+
+  /// What a workshop adds when it stands at the edge of its city with a farm,
+  /// camp or mine of its kind within two tiles.
+  static const double workshopEdgeBonus = 0.05;
+
+  /// The farm, camp or mine a workshop (mill, sawmill, mason's lodge) serves.
+  static BuildingType? servedBy(BuildingType workshop) => switch (workshop) {
+        BuildingType.mill => BuildingType.farm,
+        BuildingType.sawmill => BuildingType.lumberCamp,
+        BuildingType.masonsLodge => BuildingType.mine,
+        _ => null,
+      };
+
+  /// Whether the workshop [b] gets [workshopEdgeBonus].
+  static bool workshopAtEdge(GameState state, Building b) {
+    final served = servedBy(b.type);
+    if (served == null || !CityArea.of(state).isEdge(b.position)) return false;
+    for (final o in state.buildings) {
+      if (o.type == served && o.ownerID == b.ownerID && o.position.manhattanDistance(b.position) <= 2) return true;
     }
-    return share;
+    return false;
+  }
+
+  static (int, double) _workshopExtras(GameState state, String playerId, BuildingType type) {
+    final extras = <double>[
+      for (final b in state.buildings)
+        if (b.ownerID == playerId && b.type == type)
+          bonusPerLevel * (b.effectiveLevel - 1) + (workshopAtEdge(state, b) ? workshopEdgeBonus : 0),
+    ]..sort((a, b) => b.compareTo(a));
+    var sum = 0.0;
+    final counted = extras.take(bonusBuildingsCounted).toList();
+    for (final e in counted) {
+      sum += e;
+    }
+    return (counted.length, sum);
   }
 
   /// Share of maximum health that [playerId]'s units recover per round.
@@ -261,15 +336,25 @@ class ResearchRules {
   /// shorten it, but never below 2 rounds, or the technology's own length if
   /// that is shorter).
   static int turnsFor(GameState state, String playerId, Technology tech,
-      {TechTree tree = TechTree.standard}) {
+      {TechTree tree = TechTree.standard, Building? university}) {
     var saved = 0;
     for (final id in state.researchOf(playerId).completed) {
       saved += tree.byId(id)?.researchTurnsSaved ?? 0;
     }
+    // The great library saves a round everywhere; a university with a library
+    // and housing right next to it one more.
+    if (hasLandmark(state, playerId, BuildingType.greatLibrary)) saved += 1;
+    if (university != null && universityNeighbourhood(state, playerId, university)) saved += 1;
     final floor = tech.turns < 2 ? tech.turns : 2;
     final turns = tech.turns - saved;
     return turns < floor ? floor : turns;
   }
+
+  /// Whether [university] has both a library and housing of [playerId] right
+  /// next to it (it researches a round faster).
+  static bool universityNeighbourhood(GameState state, String playerId, Building university) =>
+      CityArea.hasNeighbour(state, playerId, university.position, BuildingType.library) &&
+      CityArea.hasNeighbour(state, playerId, university.position, BuildingType.housing);
 
   /// Technologies [playerId] could start right now (known, not researched, not
   /// running, prerequisites done).
@@ -320,7 +405,7 @@ class ResearchRules {
     }
 
     final paid = state.updatePlayerResources(playerId, resources.subtractMultiple(tech.cost));
-    final next = r.copyWith(active: {...r.active, universityId: ActiveResearch(techId, turnsFor(state, playerId, tech, tree: tree))});
+    final next = r.copyWith(active: {...r.active, universityId: ActiveResearch(techId, turnsFor(state, playerId, tech, tree: tree, university: building))});
     return ActionResult.ok(paid.copyWith(research: {...paid.research, playerId: next}));
   }
 
