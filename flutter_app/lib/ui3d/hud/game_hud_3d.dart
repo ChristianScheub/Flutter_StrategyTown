@@ -762,7 +762,8 @@ class _GameHud3DState extends State<GameHud3D> {
     final buildings = _state.buildings.where((b) => b.ownerID == id);
     final cities = buildings.where((b) => b.type == BuildingType.cityCenter).length;
     final army = _state.units.where((u) => u.ownerID == id && u.isCombatUnit).length;
-    final left = _state.roundsToTakeCity(id);
+    // Whether someone else has no settler left is not known in the fog.
+    final left = hidden ? null : _state.roundsToTakeCity(id);
     final eliminated = cities == 0 && !_state.units.any((u) => u.ownerID == id);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,

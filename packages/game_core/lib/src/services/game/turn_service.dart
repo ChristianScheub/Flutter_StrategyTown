@@ -53,7 +53,7 @@ class TurnService extends BaseGameService {
     next = next.nextTurn().withoutEliminatedAssets();
     GameEventLog.recordChanges(afterTowers, next, 'end of round (eliminated players are removed)');
     // With fog of war every player remembers what it sees at the round's end.
-    return withRoundStats(FogRules.endOfRound(next), state.turn);
+    return withRoundStats(FogRules.endOfRound(next, round: state.turn), state.turn);
   }
 
   /// [state] with the statistics of the round [round] that just ended added

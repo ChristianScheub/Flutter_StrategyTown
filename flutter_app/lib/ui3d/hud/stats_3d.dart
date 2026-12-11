@@ -1035,7 +1035,7 @@ class _Stats3DState extends ConsumerState<Stats3D> {
 
   List<Widget> _timeline() {
     // With fog of war the others' armies are not known: no army timeline.
-    if (_metric == TimelineMetric.army && _armiesHidden) _metric = TimelineMetric.score;
+    final shown = _metric == TimelineMetric.army && _armiesHidden ? TimelineMetric.score : _metric;
     // The recorded rounds plus where everyone stands right now, so the chart
     // has a line as soon as one round has been recorded.
     final recorded = _state.history;
@@ -1051,7 +1051,7 @@ class _Stats3DState extends ConsumerState<Stats3D> {
             child: _pill(
               key: ValueKey('stats-metric-${m.name}'),
               label: _metricName(m),
-              selected: m == _metric,
+              selected: m == shown,
               onTap: () => setState(() => _metric = m),
             ),
           ),
@@ -1076,9 +1076,9 @@ class _Stats3DState extends ConsumerState<Stats3D> {
     final last = history.last;
     final back = history[(history.length - 1 - 20).clamp(0, history.length - 1)];
     double share(RoundStats r, String id) {
-      final total = r.players.values.fold(0, (a, p) => a + _metricOf(p, _metric));
+      final total = r.players.values.fold(0, (a, p) => a + _metricOf(p, shown));
       final p = r.players[id];
-      return total == 0 || p == null ? 0 : _metricOf(p, _metric) / total;
+      return total == 0 || p == null ? 0 : _metricOf(p, shown) / total;
     }
 
     // The list below reads top to bottom by the share it shows.
@@ -1090,7 +1090,7 @@ class _Stats3DState extends ConsumerState<Stats3D> {
 
     return [
       switcher,
-      _heading('Share of ${_metricName(_metric).toLowerCase()}',
+      _heading('Share of ${_metricName(shown).toLowerCase()}',
           trailing: 'rounds ${history.first.round}–${last.round}'),
       SizedBox(
         height: 220,
@@ -1118,13 +1118,13 @@ class _Stats3DState extends ConsumerState<Stats3D> {
               decoration: BoxDecoration(color: _well, borderRadius: BorderRadius.circular(HudStyle.radius)),
               child: Stack(fit: StackFit.expand, children: [
                 Semantics(
-                  label: 'Share of ${_metricName(_metric).toLowerCase()} per player over the rounds',
+                  label: 'Share of ${_metricName(shown).toLowerCase()} per player over the rounds',
                   child: CustomPaint(
                     painter: _SharePainter(
                       history: history,
                       ids: ids,
                       colors: {for (final id in ids) id: _color(id)},
-                      metric: _metric,
+                      metric: shown,
                       own: _me,
                     ),
                     child: const SizedBox.expand(),

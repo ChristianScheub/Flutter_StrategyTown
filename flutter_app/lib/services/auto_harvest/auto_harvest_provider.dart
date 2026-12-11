@@ -8,7 +8,12 @@ import 'send_build.dart';
 /// The human player's auto-harvest orders and the runner that carries them
 /// out, giving its commands through the game controller like the buttons do.
 final autoHarvestProvider = ChangeNotifierProvider<AutoHarvestRunner>((ref) => AutoHarvestRunner(
-      read: () => ref.read(gameStateProvider),
+      // The game as the player knows it: with fog of war the orders plan
+      // only with what the player sees (the commands change the game itself).
+      read: () {
+        final state = ref.read(gameStateProvider);
+        return Perception.of(state, state.currentPlayerId);
+      },
       dispatch: (command) => ref.read(gameControllerProvider).dispatch(command),
     ));
 

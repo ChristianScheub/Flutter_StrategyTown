@@ -100,7 +100,9 @@ class Diplomacy3D extends ConsumerWidget {
 
   /// What declaring war on [other] brings, as rows for the question: who
   /// stands with them, the armies, and my cities their army is near.
-  static List<(String, String, bool)> warFacts(GameState state, String me, String other) {
+  static List<(String, String, bool)> warFacts(GameState game, String me, String other) {
+    // With fog of war only what [me] knows: their fighters in sight.
+    final state = Perception.of(game, me);
     String name(String id) => state.playerManager.getPlayer(id)?.name ?? id;
     final allies = state.diplomacy.alliesOf(other).where((id) => id != other && !state.isEliminated(id)).toList();
     final pacts = [
@@ -123,7 +125,8 @@ class Diplomacy3D extends ConsumerWidget {
       else
         ('Their allies', 'none', false),
       if (pacts.isNotEmpty) ('Their pacts', '${pacts.map(name).join(', ')} – a pact does not join a war', false),
-      ('Fighters', 'theirs $theirs · yours $mineFighters', theirs > mineFighters),
+      ('Fighters', '${state.fogOfWar && !Vision.sideOf(state, me).contains(other) ? 'theirs in sight' : 'theirs'} $theirs · yours $mineFighters',
+          theirs > mineFighters),
       ('Your cities', near == 0 ? 'none within $nearCity tiles of their army' : '$near of ${cities.length} within $nearCity tiles of their army', near > 0),
     ];
   }

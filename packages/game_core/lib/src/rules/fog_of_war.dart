@@ -3,6 +3,7 @@ import '../models/buildings/building.dart';
 import '../models/game/fog_memory.dart';
 import '../models/game/game_state.dart';
 import '../models/map/position.dart';
+import '../models/list_changes.dart';
 import '../models/units/unit.dart';
 
 /// What one player sees now in a game with fog of war: everything within
@@ -12,10 +13,13 @@ class Vision {
   /// How far every unit and building sees (as the computer players always did).
   static const int sight = 12;
 
+  /// The tiles eyes stand on, by cell of [sight] tiles, and how many eyes
+  /// stand on each tile.
   final Map<int, List<Position>> _cells;
+  final Map<int, int> _eyes;
   final List<(Position, int)> _far;
 
-  Vision._(this._cells, this._far);
+  Vision._(this._cells, this._eyes, this._far);
 
   /// The players who share what they see with [player]: itself and its allies.
   static Set<String> sideOf(GameState state, String player) =>
@@ -23,27 +27,44 @@ class Vision {
 
   factory Vision.of(GameState state, String player) {
     final side = sideOf(state, player);
-    final cells = <int, List<Position>>{};
-    final far = <(Position, int)>[];
-    final seen = <int>{};
-    void eye(Position p) {
-      if (!seen.add(_key(p.x, p.y))) return;
-      (cells[_key(_cell(p.x), _cell(p.y))] ??= []).add(p);
-    }
-
+    final vision = Vision._({}, {}, []);
     for (final b in state.buildings) {
-      if (side.contains(b.ownerID)) eye(b.position);
+      if (side.contains(b.ownerID)) vision._add(b.position);
     }
     for (final u in state.units) {
       if (!side.contains(u.ownerID)) continue;
-      eye(u.position);
-      if (u.spec.vision > 0) far.add((u.position, sight + u.spec.vision));
+      vision._add(u.position);
+      if (u.spec.vision > 0) vision._far.add((u.position, sight + u.spec.vision));
     }
-    return Vision._(cells, far);
+    return vision;
   }
 
   static int _cell(int v) => (v / sight).floor();
   static int _key(int x, int y) => (x + 100000) * 200001 + (y + 100000);
+
+  void _add(Position p) {
+    final k = _key(p.x, p.y);
+    final n = _eyes[k] ?? 0;
+    _eyes[k] = n + 1;
+    if (n == 0) (_cells[_key(_cell(p.x), _cell(p.y))] ??= []).add(p);
+  }
+
+  void _remove(Position p) {
+    final k = _key(p.x, p.y);
+    final n = _eyes[k] ?? 0;
+    if (n <= 1) {
+      _eyes.remove(k);
+      _cells[_key(_cell(p.x), _cell(p.y))]?.remove(p);
+    } else {
+      _eyes[k] = n - 1;
+    }
+  }
+
+  /// One eye went from [from] to [to] (a unit of the side moved).
+  void _move(Position from, Position to) {
+    _remove(from);
+    _add(to);
+  }
 
   /// Whether [p] is in sight.
   bool sees(Position p) {
@@ -93,7 +114,13 @@ class Perception {
       buildings.add(b);
       shown.add(b.id);
     }
-    return state.copyWith(units: units, buildings: buildings);
+    // Who is still in is known to all (the players list shows it): a player
+    // out of sight is not taken for eliminated.
+    final playersIn = {
+      for (final id in state.playerManager.playerIds)
+        if (!state.isEliminated(id)) id,
+    };
+    return state.copyWith(units: units, buildings: buildings, playersIn: playersIn);
   }
 
   /// What [player] and its allies remember, each building once (the latest
@@ -119,6 +146,194 @@ class Perception {
   }
 }
 
+/// [Perception.of] for one player through a run of commands (a computer
+/// player's turn). After a command that only changed a few units (a move, a
+/// hit), it changes the same few entries of the known units and notes them
+/// (`ListChanges`), so what is worked out from the lists is carried over;
+/// whenever anything comes into sight or goes out of it, it starts anew.
+class PerceptionTracker {
+  final String player;
+
+  PerceptionTracker(this.player);
+
+  /// Tests: every answer is compared with [Perception.of].
+  static bool check = false;
+
+  GameState? _real;
+  GameState? _known;
+  Vision? _vision;
+
+  /// For each unit of the game itself: its place in the known units (-1: not known).
+  List<int> _place = const [];
+
+  /// The others' buildings in sight at the last look (the rest of the known
+  /// ones are remembered).
+  Set<String> _inSight = const {};
+
+  /// For each building of the game itself: its place in the known buildings
+  /// when it is shown as it is now (-1: not shown, or as remembered).
+  List<int> _buildingPlace = const [];
+
+  GameState of(GameState real) {
+    if (!real.fogOfWar) return real;
+    if (identical(real, _real)) return _known!;
+    final known = _follow(real) ?? _anew(real);
+    if (check) _check(real, known);
+    return known;
+  }
+
+  GameState _anew(GameState real) {
+    final known = Perception.of(real, player);
+    final vision = Vision.of(real, player);
+    final ids = <String, int>{};
+    for (var i = 0; i < known.units.length; i++) {
+      ids[known.units[i].id] = i;
+    }
+    _place = [for (final u in real.units) ids[u.id] ?? -1];
+    final side = Vision.sideOf(real, player);
+    _inSight = {
+      for (final b in known.buildings)
+        if (!side.contains(b.ownerID) && vision.sees(b.position)) b.id,
+    };
+    // The buildings shown as they are now (the side's and those in sight).
+    final shownNow = <String, int>{};
+    for (var i = 0; i < known.buildings.length; i++) {
+      final b = known.buildings[i];
+      if (side.contains(b.ownerID) || _inSight.contains(b.id)) shownNow[b.id] = i;
+    }
+    _buildingPlace = [for (final b in real.buildings) shownNow[b.id] ?? -1];
+    _vision = vision;
+    _real = real;
+    return _known = known;
+  }
+
+  GameState? _follow(GameState real) {
+    final before = _real, known = _known, vision = _vision;
+    if (before == null || known == null || vision == null) return null;
+    // The memories change in a turn only on tiles in sight (which show what
+    // is there now), and resources do not count here: the alliances and the
+    // round must be the same.
+    if (!identical(before.diplomacy, real.diplomacy) || before.turn != real.turn) return null;
+    final side = Vision.sideOf(real, player);
+
+    // Buildings that only changed (a level, health, a unit trained): the
+    // ones shown as they are now change with them; remembered ones stay.
+    var buildings = known.buildings;
+    if (!identical(before.buildings, real.buildings)) {
+      final changed = ListChanges.between(before.buildings, real.buildings);
+      if (changed == null) return null;
+      List<Building>? next;
+      for (final i in changed) {
+        final was = before.buildings[i], now = real.buildings[i];
+        if (was.id != now.id || was.ownerID != now.ownerID || was.position != now.position) return null;
+        final at = _buildingPlace[i];
+        if (at >= 0) (next ??= [...buildings])[at] = now;
+      }
+      if (next != null) buildings = next;
+    }
+
+    // Units that changed, and one new unit of the side at the end (trained).
+    var changed = ListChanges.between(before.units, real.units);
+    Unit? added;
+    if (changed == null) {
+      final n = before.units.length;
+      if (real.units.length != n + 1) return null;
+      for (var i = 0; i < n; i++) {
+        if (!identical(before.units[i], real.units[i])) return null;
+      }
+      added = real.units.last;
+      if (!side.contains(added.ownerID) || added.spec.vision > 0) return null;
+      changed = const [];
+    }
+    final moved = <(Position, Position)>[];
+    for (final i in changed) {
+      final was = before.units[i], now = real.units[i];
+      if (was.id != now.id) return null;
+      if (was.position == now.position) continue;
+      // Only units of the side move in its turn; a scout plane sees farther.
+      if (!side.contains(now.ownerID) || now.spec.vision > 0) return null;
+      moved.add((was.position, now.position));
+    }
+    if (added != null) {
+      vision._add(added.position);
+      moved.add((added.position, added.position));
+    }
+    if (moved.isNotEmpty) {
+      for (final (from, to) in moved) {
+        if (from != to) vision._move(from, to);
+      }
+      // What sight changed near the moves: the others' things there must
+      // stay as known or unknown as they were, or all is looked at anew.
+      bool near(Position p) {
+        for (final (from, to) in moved) {
+          if (p.manhattanDistance(from) <= Vision.sight || p.manhattanDistance(to) <= Vision.sight) return true;
+        }
+        return false;
+      }
+
+      for (var i = 0; i < before.units.length; i++) {
+        final u = real.units[i];
+        if (side.contains(u.ownerID) || !near(u.position)) continue;
+        if (vision.sees(u.position) != (_place[i] >= 0)) return _restart();
+      }
+      final shown = {for (final b in buildings) b.id};
+      for (final b in real.buildings) {
+        if (side.contains(b.ownerID) || !near(b.position)) continue;
+        if (vision.sees(b.position) && !shown.contains(b.id)) return _restart();
+      }
+      // A known building that comes into sight or goes out of it is shown
+      // as it is now or as remembered: all anew.
+      for (final b in buildings) {
+        if (side.contains(b.ownerID) || !near(b.position)) continue;
+        if (vision.sees(b.position) != _inSight.contains(b.id)) return _restart();
+      }
+    }
+    final units = [...known.units];
+    final places = <int>[];
+    for (final i in changed) {
+      final at = _place[i];
+      if (at < 0) continue;
+      units[at] = real.units[i];
+      places.add(at);
+    }
+    if (added != null) {
+      _place = [..._place, units.length];
+      units.add(added);
+    } else {
+      places.sort();
+      ListChanges.replaced(units, known.units, places);
+    }
+    _real = real;
+    return _known = real.copyWith(units: units, buildings: buildings, playersIn: known.playersIn);
+  }
+
+  GameState? _restart() {
+    _real = null;
+    return null;
+  }
+
+  void _check(GameState real, GameState known) {
+    final full = Perception.of(real, player);
+    String ids(List<Object> l) => l.map((o) => o is Unit ? '${o.id}@${o.position}:${o.currentHealth}' : '${(o as Building).id}').join(',');
+    if (ids(full.units) != ids(known.units) || ids(full.buildings) != ids(known.buildings)) {
+      final a = ids(full.units).split(','), b = ids(known.units).split(',');
+      final fa = ids(full.buildings).split(','), fb = ids(known.buildings).split(',');
+      var k = 0;
+      while (k < a.length && k < b.length && a[k] == b[k]) {
+        k++;
+      }
+      var kb = 0;
+      while (kb < fa.length && kb < fb.length && fa[kb] == fb[kb]) {
+        kb++;
+      }
+      throw StateError('PerceptionTracker of $player differs from Perception.of at unit $k of ${a.length}/${b.length}: '
+          '${k < a.length ? a[k] : '-'} vs ${k < b.length ? b[k] : '-'}; building $kb of ${fa.length}/${fb.length}: '
+          'units only full ${a.where((x) => !b.contains(x)).take(3)} only tracked ${b.where((x) => !a.contains(x)).take(3)} '
+          'buildings only full ${fa.where((x) => !fb.contains(x)).take(3)} only tracked ${fb.where((x) => !fa.contains(x)).take(3)}');
+    }
+  }
+}
+
 /// How the memories of a game with fog of war follow the game. They change
 /// only through commands and the end of a round, so a replay of the same
 /// commands remembers the same.
@@ -131,11 +346,13 @@ class FogRules {
     if (!after.fogOfWar) return after;
     final at = _actorPosition(before, after, command);
     if (at == null) return after;
-    return _remember(after, command.playerId, (p) => p.manhattanDistance(at) <= _reachAt(after, command.playerId, at));
+    final reach = _reachAt(after, command.playerId, at);
+    return _remember(after, command.playerId, (p) => p.manhattanDistance(at) <= reach);
   }
 
-  /// At the end of a round: every player remembers everything in its sight.
-  static GameState endOfRound(GameState state) {
+  /// At the end of round [round]: every player remembers everything in its
+  /// sight, as seen in that round.
+  static GameState endOfRound(GameState state, {int? round}) {
     if (!state.fogOfWar) return state;
     var next = state;
     final players = <String>{
@@ -145,7 +362,7 @@ class FogRules {
     };
     for (final id in players) {
       final vision = Vision.of(next, id);
-      next = _remember(next, id, vision.sees);
+      next = _remember(next, id, vision.sees, round: round);
     }
     return next;
   }
@@ -189,7 +406,8 @@ class FogRules {
   /// [player] looks at every tile for which [inSight] holds: the others'
   /// buildings there are remembered as they are now, remembered ones no
   /// longer there (or taken by its side) are forgotten.
-  static GameState _remember(GameState state, String player, bool Function(Position p) inSight) {
+  static GameState _remember(GameState state, String player, bool Function(Position p) inSight, {int? round}) {
+    final seenIn = round ?? state.turn;
     final side = Vision.sideOf(state, player);
     final old = state.fogMemory[player] ?? FogMemory.empty;
     Map<String, RememberedBuilding>? next;
@@ -200,8 +418,8 @@ class FogRules {
       here[b.id] = b;
       if (side.contains(b.ownerID)) continue;
       final had = old.buildings[b.id];
-      if (had == null || had.round != state.turn || !identical(had.building, b)) {
-        edit()[b.id] = RememberedBuilding(b, state.turn);
+      if (had == null || had.round != seenIn || !identical(had.building, b)) {
+        edit()[b.id] = RememberedBuilding(b, seenIn);
       }
     }
     for (final e in old.buildings.entries) {

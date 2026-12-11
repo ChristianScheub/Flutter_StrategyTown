@@ -89,6 +89,11 @@ class GameState extends Equatable {
   /// With [fogOfWar]: what each player remembers of the others' buildings.
   final Map<String, FogMemory> fogMemory;
 
+  /// Only in the game as one player knows it (`Perception`): the players
+  /// still in the game, whose units and buildings may be out of sight, so
+  /// they do not look eliminated. Null in the game itself; never saved.
+  final Set<String>? playersIn;
+
   /// Rounds a player without a city and without a settler has to take a city.
   static const int homelessLimit = 10;
 
@@ -112,6 +117,7 @@ class GameState extends Equatable {
     this.history = const [],
     this.fogOfWar = false,
     this.fogMemory = const {},
+    this.playersIn,
   });
 
   factory GameState.initial() {
@@ -172,6 +178,7 @@ class GameState extends Equatable {
     List<RoundStats>? history,
     bool? fogOfWar,
     Map<String, FogMemory>? fogMemory,
+    Set<String>? playersIn,
   }) {
     return GameState(
       map: map ?? this.map,
@@ -193,6 +200,7 @@ class GameState extends Equatable {
       history: history ?? this.history,
       fogOfWar: fogOfWar ?? this.fogOfWar,
       fogMemory: fogMemory ?? this.fogMemory,
+      playersIn: playersIn ?? this.playersIn,
     );
   }
 
@@ -419,6 +427,9 @@ class GameState extends Equatable {
   /// eliminated then.
   bool isEliminated(String playerId) {
     if (turn < 2 || !playerManager.hasPlayer(playerId)) return false;
+    // As a player knows the game: whoever is in, even out of sight.
+    final known = playersIn;
+    if (known != null) return !known.contains(playerId);
     if (roundsToTakeCity(playerId) == 0) return true;
     // Asked for every player after every command: the owners of a base and of
     // a settler or fighter are collected once per list instead of searching

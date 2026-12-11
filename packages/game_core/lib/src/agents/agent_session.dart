@@ -22,19 +22,10 @@ class AgentSession {
 
   AgentSession(this.real, this.playerId);
 
-  GameState? _seenOf;
-  GameState? _seen;
+  late final PerceptionTracker _known = PerceptionTracker(playerId);
 
   /// The game as [playerId] knows it: without fog of war the game itself.
-  GameState get state {
-    final real = this.real;
-    if (!real.fogOfWar) return real;
-    if (!identical(_seenOf, real)) {
-      _seen = Perception.of(real, playerId);
-      _seenOf = real;
-    }
-    return _seen!;
-  }
+  GameState get state => _known.of(real);
 
   /// Sets the game itself (for tests and tools that place things by hand).
   set state(GameState state) => real = state;

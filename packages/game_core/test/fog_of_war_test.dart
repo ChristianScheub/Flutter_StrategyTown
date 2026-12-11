@@ -117,6 +117,21 @@ void main() {
       expect(back.fogMemory, state.fogMemory);
     });
 
+    test('a player out of sight is still in the game as the others know it', () {
+      TurnOrchestrator.verbose = false;
+      final c = ProviderContainer();
+      addTearDown(c.dispose);
+      c.read(initGameForGuiServiceProvider).initAITestGame(aiPlayerCount: 3, distance: StartDistance.far);
+      final notifier = c.read(gameStateProvider.notifier);
+      notifier.setFogOfWar(true);
+      final state = c.read(gameStateProvider).copyWith(turn: 5);
+      final ids = state.playerManager.playerIds.toList();
+      final known = Perception.of(state, ids.first);
+      expect(known.units.every((u) => u.ownerID == ids.first), isTrue, reason: 'the others start far away');
+      expect(known.activePlayerIds, state.activePlayerIds);
+      expect(known.isEliminated(ids.last), isFalse);
+    });
+
     test('a computer player sees the game as its player knows it; its commands change the game itself', () {
       final mine = unit(UnitType.rider, pos(0, 0), 'me');
       final hidden = unit(UnitType.rider, pos(40, 0), 'ai');
@@ -156,6 +171,9 @@ void main() {
 
   group('games with fog of war', () {
     test('computer players play, explore and replay exactly with fog of war', () {
+      // Every step of the computer players' knowledge is compared with working it out anew.
+      PerceptionTracker.check = true;
+      addTearDown(() => PerceptionTracker.check = false);
       TurnOrchestrator.verbose = false;
       TurnOrchestrator.agentErrors = 0;
       GameRng.seed(5);

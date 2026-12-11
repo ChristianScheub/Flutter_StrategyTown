@@ -695,7 +695,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
               gameState: gameState,
               known: _known(gameState),
               selection: selection,
-              details: _actionPanel(gameState, selection, embedded: true),
+              details: _actionPanel(_known(gameState), selection, embedded: true),
               onFoundCity: () => _foundCity(selection.selectedUnit?.position),
               onHarvest: () => controller.harvestResource(),
               onBuild: (type) => controller.buildSelected(type),
@@ -1215,7 +1215,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     final others = Troop.allAt(state, position, me);
     final building = state.buildings.where((b) => b.position == position && b.ownerID == me).firstOrNull;
     // A large troop next to the enemy: a slip of the finger would cost much.
-    final exposed = movers.length >= 10 && _nextToEnemy(state, position);
+    final exposed = movers.length >= 10 && _nextToEnemy(_known(state), position);
     if (movers.length < chosen.length || others.isNotEmpty || building != null || exposed) {
       setState(() {
         _troopAttack = null;
@@ -1679,7 +1679,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
                 ),
               )
             else
-              _actionPanel(gameState, selection),
+              _actionPanel(_known(gameState), selection),
           ],
         ),
       ),
