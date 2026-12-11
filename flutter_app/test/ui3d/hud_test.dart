@@ -239,4 +239,29 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('playersPill')), findsOneWidget);
   });
+
+  testWidgets('the players list shows a war with a symbol', (tester) async {
+    final war = state.copyWith(
+        diplomacy: state.diplomacy.withRelation('player', 'ai_player', const Relation(DiplomaticStatus.war, since: 5)));
+    await tester.pumpWidget(MaterialApp(
+      theme: HudStyle.theme(ThemeData()),
+      home: Scaffold(
+        body: GameHud3D(
+          gameState: war,
+          selection: ResolvedSelection(Selection.none, war),
+          map: const SizedBox.expand(),
+          menu: const Icon(Icons.menu),
+          actions: const SizedBox.shrink(),
+          onEndTurn: () {},
+          onJumpToFirstCity: () {},
+          onJumpToSettler: () {},
+          onResearch: () {},
+          onSwitchPlayer: () {},
+          onClearSelection: () {},
+        ),
+      ),
+    ));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('relation-ai_player-war')), findsOneWidget);
+  });
 }

@@ -216,4 +216,38 @@ void main() {
       expect(DiplomacyRules.statusOf(play(s, smart), 'a', 'b'), DiplomaticStatus.alliance);
     });
   });
+
+  group('prognosis (what the player sees before offering)', () {
+    // The answer the AI gives at the end of the round to an offer from b.
+    bool answer(GameState s, ProposalKind kind, AiProfile profile) {
+      final after = play(step(s, Propose('b', 'a', kind)), profile);
+      return after.diplomacy.status('a', 'b') != s.diplomacy.status('a', 'b');
+    }
+
+    GameState atWar(GameState s, int since) => s.copyWith(
+        diplomacy: s.diplomacy.withRelation('a', 'b', Relation(DiplomaticStatus.war, since: since)));
+
+    final cases = <String, (GameState, ProposalKind, AiProfile)>{
+      'pact, easy': (world(), ProposalKind.pact, full),
+      'pact, very easy': (world(), ProposalKind.pact, basic),
+      'alliance, equal strength': (world(), ProposalKind.alliance, full),
+      'alliance, b much stronger': (world(soldiers: {'b': 12}), ProposalKind.alliance, full),
+      'peace, young war': (atWar(world(), 25), ProposalKind.peace, full),
+      'peace, old war, a weaker': (atWar(world(soldiers: {'b': 9}), 10), ProposalKind.peace, full),
+      'peace, old war, a stronger': (atWar(world(soldiers: {'a': 9}), 10), ProposalKind.peace, full),
+    };
+    for (final MapEntry(key: name, value: (s, kind, profile)) in cases.entries) {
+      test('$name: the prognosis is the answer', () {
+        final p = DiplomacyModule.prognosis(s, 'a', 'b', kind, profile: profile);
+        expect(p.yes, answer(s, kind, profile), reason: p.why);
+        expect(p.why, isNotEmpty);
+      });
+    }
+
+    test('the reason speaks to the one who asks', () {
+      final young = DiplomacyModule.prognosis(atWar(world(), 25), 'a', 'b', ProposalKind.peace, profile: full);
+      expect(young.why, 'the war is only 5 rounds old');
+      expect(DiplomacyModule.prognosis(world(), 'a', 'b', ProposalKind.pact, profile: basic).why, 'this AI makes no pacts');
+    });
+  });
 }

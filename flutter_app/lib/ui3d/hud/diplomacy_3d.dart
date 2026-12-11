@@ -6,6 +6,7 @@ import 'package:game_core/game_core.dart';
 
 import '../render/scene_painter.dart' show OwnerColors;
 import '../../widgets/ai_level_label.dart';
+import 'diplomacy_forecast.dart';
 import 'hud_style.dart';
 
 /// Diplomacy over the 3D map: offers to you first, then a card for every
@@ -46,13 +47,31 @@ class Diplomacy3D extends ConsumerWidget {
 
   /// Asks before war is declared on [name], like tearing down a building:
   /// it cannot be taken back at once. [withdrawn]: my open offers to them end.
-  static Future<bool> confirmWar(BuildContext context, String name, {bool withdrawn = false}) async {
+  static Future<bool> confirmWar(BuildContext context, String name,
+      {bool withdrawn = false, List<(String, String, bool)> facts = const []}) async {
     final yes = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
         key: const ValueKey('war-dialog'),
         title: Text('Declare war on $name?'),
-        content: Text('Peace ends now.${withdrawn ? ' Your open offers to $name are withdrawn.' : ''}'),
+        content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text('Peace ends now.${withdrawn ? ' Your open offers to $name are withdrawn.' : ''}'),
+          // What follows from it: their allies, the armies, your cities near
+          // theirs. Facts, no advice.
+          for (final (label, value, warn) in facts)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                SizedBox(
+                    width: 120,
+                    child: Text(label, style: const TextStyle(color: HudStyle.muted, fontSize: 13))),
+                Expanded(
+                  child: Text(value,
+                      style: TextStyle(color: warn ? HudStyle.bad : HudStyle.text, fontSize: 13, fontWeight: FontWeight.w600)),
+                ),
+              ]),
+            ),
+        ]),
         actions: [
           TextButton(
             key: const ValueKey('war-cancel'),
@@ -71,6 +90,52 @@ class Diplomacy3D extends ConsumerWidget {
     );
     return yes ?? false;
   }
+
+  /// Fighters that count as an army (commanders build, they do not fight).
+  static int fightersOf(GameState state, String id) =>
+      state.units.where((u) => u.ownerID == id && u.isCombatUnit && u.type != UnitType.commander).length;
+
+  /// How far (tiles) an army counts as near a city in the war question.
+  static const int nearCity = 6;
+
+  /// What declaring war on [other] brings, as rows for the question: who
+  /// stands with them, the armies, and my cities their army is near.
+  static List<(String, String, bool)> warFacts(GameState state, String me, String other) {
+    String name(String id) => state.playerManager.getPlayer(id)?.name ?? id;
+    final allies = state.diplomacy.alliesOf(other).where((id) => id != other && !state.isEliminated(id)).toList();
+    final pacts = [
+      for (final id in state.activePlayerIds)
+        if (id != other && id != me && state.diplomacy.status(other, id) == DiplomaticStatus.pact) id,
+    ];
+    final mineFighters = fightersOf(state, me), theirs = fightersOf(state, other);
+    final army = [
+      for (final u in state.units)
+        if (u.ownerID == other && u.isCombatUnit) u.position,
+    ];
+    final cities = [
+      for (final b in state.buildings)
+        if (b.ownerID == me && b.type == BuildingType.cityCenter) b.position,
+    ];
+    final near = cities.where((c) => army.any((p) => p.manhattanDistance(c) <= nearCity)).length;
+    return [
+      if (allies.isNotEmpty)
+        ('Their allies', '${allies.map(name).join(', ')} – allies may join the war', true)
+      else
+        ('Their allies', 'none', false),
+      if (pacts.isNotEmpty) ('Their pacts', '${pacts.map(name).join(', ')} – a pact does not join a war', false),
+      ('Fighters', 'theirs $theirs · yours $mineFighters', theirs > mineFighters),
+      ('Your cities', near == 0 ? 'none within $nearCity tiles of their army' : '$near of ${cities.length} within $nearCity tiles of their army', near > 0),
+    ];
+  }
+
+  /// What an offer means, with the real numbers of the rules.
+  static String offerMeaning(ProposalKind kind) => switch (kind) {
+        ProposalKind.peace =>
+          'Ends the war now; war can be declared again after ${Diplomacy.peaceLockRounds} rounds.',
+        ProposalKind.pact => 'No attacks for ${Diplomacy.pactRounds} rounds, then peace.',
+        ProposalKind.alliance =>
+          'Up to ${Diplomacy.maxAlliance} players, binding for ${Diplomacy.allianceRounds} rounds; allies win together.',
+      };
 
   void _do(BuildContext context, WidgetRef ref, GameCommand command, [String? done]) {
     final result = ref.read(gameControllerProvider).dispatch(command);
@@ -265,6 +330,17 @@ class Diplomacy3D extends ConsumerWidget {
                 style: const TextStyle(color: HudStyle.text, fontWeight: FontWeight.w700, fontSize: 15)),
           ),
         ]),
+        Padding(
+          key: ValueKey('offer-meaning-${p.from}'),
+          padding: const EdgeInsets.only(top: 8),
+          child: Text('${offerMeaning(p.kind)} Expires at the end of this round.',
+              style: const TextStyle(color: HudStyle.text, fontSize: 13)),
+        ),
+        Padding(
+          padding: const EdgeInsets.only(top: 4),
+          child: Text(_offerContext(ref.read(gameStateProvider), me, p.from, name),
+              style: const TextStyle(color: HudStyle.muted, fontSize: 12.5)),
+        ),
         if (p.kind == ProposalKind.alliance)
           Padding(
             padding: const EdgeInsets.only(top: 6),
@@ -291,6 +367,16 @@ class Diplomacy3D extends ConsumerWidget {
         ]),
       ]),
     );
+  }
+
+  /// Who is offering: "Computer: 127 points (you 378) · at war with nobody".
+  static String _offerContext(GameState state, String me, String from, String Function(String) name) {
+    final wars = [
+      for (final id in state.activePlayerIds)
+        if (id != from && DiplomacyRules.atWar(state, from, id)) id == me ? 'you' : name(id),
+    ];
+    return '${name(from)}: ${ScoreService.getPlayerPoints(state, from)} points '
+        '(you ${ScoreService.getPlayerPoints(state, me)}) · at war with ${wars.isEmpty ? 'nobody' : wars.join(', ')}';
   }
 
   Widget _player(BuildContext context, WidgetRef ref, GameState state, String me, String other,
@@ -343,17 +429,20 @@ class Diplomacy3D extends ConsumerWidget {
             enabled: lock == 0,
             done: 'War declared on ${name(other)}',
             danger: true,
-            confirm: () => confirmWar(context, name(other), withdrawn: sent.isNotEmpty)),
+            confirm: () => confirmWar(context, name(other),
+                withdrawn: sent.isNotEmpty, facts: warFacts(state, me, other))),
     ];
 
+    // Where we stand, with dates: since when, until when.
     final notes = <String>[
+      if (r.status == DiplomaticStatus.war) 'War since round ${r.since}.',
       if (left != null)
         r.status == DiplomaticStatus.pact
-            ? 'Pact ends in $left rounds.'
+            ? 'Pact until round ${r.since + Diplomacy.pactRounds} ($left rounds left), then peace.'
             : left == 0
-                ? 'The alliance can be left.'
-                : 'Alliance binds for $left more rounds.',
-      if (lock > 0) 'War can be declared again in $lock rounds.',
+                ? 'Allied since round ${r.since}; the alliance can be left.'
+                : 'Allied since round ${r.since}; binding for $left more rounds.',
+      if (lock > 0) 'Peace since round ${r.since}; war can be declared again in $lock rounds.',
       if (sent.isNotEmpty)
         'Offered: ${sent.map((k) => k.label).join(', ')}; the answer comes at the end of your round.',
     ];
@@ -409,6 +498,30 @@ class Diplomacy3D extends ConsumerWidget {
             const SizedBox(height: 10),
             Wrap(spacing: 8, runSpacing: 8, children: actions),
           ],
+          // How the AI would answer each offer that can be made now.
+          for (final kind in [
+            if (r.status == DiplomaticStatus.war) ProposalKind.peace,
+            if (r.status == DiplomaticStatus.peace) ProposalKind.pact,
+            if (r.status == DiplomaticStatus.peace || r.status == DiplomaticStatus.pact) ProposalKind.alliance,
+          ])
+            if (!sent.contains(kind))
+              if (OfferForecast.of(ref, state, me, other, kind) case final f?)
+                Padding(
+                  key: ValueKey('forecast-$other-${kind.name}'),
+                  padding: const EdgeInsets.only(top: 6),
+                  child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Icon(
+                      switch (f.yes) { true => Icons.check_circle, false => Icons.cancel, null => Icons.help_outline },
+                      size: 15,
+                      color: switch (f.yes) { true => HudStyle.good, false => HudStyle.bad, null => HudStyle.muted },
+                    ),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text('${kind == ProposalKind.pact ? 'Pact' : kind.label}: ${f.word} · ${f.why}',
+                          style: const TextStyle(color: HudStyle.muted, fontSize: 12.5)),
+                    ),
+                  ]),
+                ),
         ]),
       ),
     );

@@ -1,6 +1,7 @@
 import '../../commands/game_command.dart';
 import '../../models/buildings/building.dart';
 import '../../models/game/diplomacy.dart';
+import '../../models/game/game_state.dart';
 import '../../models/units/unit.dart';
 import '../../rules/diplomacy_rules.dart';
 import '../agent_session.dart';
@@ -97,35 +98,68 @@ class DiplomacyModule {
     }
   }
 
-  bool _accepts(Proposal p) {
-    final other = p.from;
+  bool _accepts(Proposal p) => _decide(p.from, p.kind).yes;
+
+  /// How the AI answers [kind] from [other], and why, in words for [other]
+  /// (the one who asks). The answer is the one [_answer] gives; the reason
+  /// only explains it.
+  ({bool yes, String why}) _decide(String other, ProposalKind kind) {
     final theirs = _strengthOf(other);
     final mine = _mine;
-    switch (p.kind) {
+    switch (kind) {
       case ProposalKind.peace:
         final since = s.state.diplomacy.relation(me, other).since;
-        if (s.state.turn - since < 8) return false; // a war is not over after a few rounds
+        if (s.state.turn - since < 8) {
+          return (yes: false, why: 'the war is only ${s.state.turn - since} rounds old'); // a war is not over after a few rounds
+        }
         // Losing, or fighting on two fronts: peace is welcome. Winning: not yet.
-        if (_warWith(me).length >= 2) return true;
-        if (_aheadInLand(other) && mine >= _landHold * theirs) return false;
-        if (_lastFoe(other)) return mine < lastFoePeaceRatio * theirs;
-        return mine < 1.1 * theirs;
+        if (_warWith(me).length >= 2) return (yes: true, why: 'they fight on two fronts');
+        if (_aheadInLand(other) && mine >= _landHold * theirs) return (yes: false, why: 'they hold more cities');
+        if (_lastFoe(other)) {
+          return mine < lastFoePeaceRatio * theirs
+              ? (yes: true, why: 'they are losing')
+              : (yes: false, why: 'you are their last rival');
+        }
+        return mine < 1.1 * theirs ? (yes: true, why: 'they are not winning') : (yes: false, why: 'they are winning');
       case ProposalKind.pact:
-        if (!_full || _traitor(other) || !mem.knobs.likesPacts) return false;
-        if (_fightsMyAlly(other)) return false;
+        if (!_full) return (yes: false, why: 'this AI makes no pacts');
+        if (_traitor(other)) return (yes: false, why: 'you left an alliance');
+        if (!mem.knobs.likesPacts) return (yes: false, why: 'their plan avoids pacts');
+        if (_fightsMyAlly(other)) return (yes: false, why: 'you fight their ally');
         // A pact would only keep me from winning.
-        if (_wantsWarWith(other)) return false;
+        if (_wantsWarWith(other)) return (yes: false, why: 'they mean to fight you');
         // Not with the one it is about to attack (checked in _declareWar), and
         // not from a much weaker neighbour it could simply take.
-        if (_smart && theirs < 0.5 * mine && profile.aggressiveness > 0.5) return false;
-        return true;
+        if (_smart && theirs < 0.5 * mine && profile.aggressiveness > 0.5) {
+          return (yes: false, why: 'you are much weaker');
+        }
+        return (yes: true, why: 'they want calm borders');
       case ProposalKind.alliance:
-        if (!_full || _traitor(other) || !mem.knobs.likesAlliances) return false;
-        if (_wantsWarWith(other)) return false;
-        if (_sharedEnemy(me, other)) return true;
+        if (!_full) return (yes: false, why: 'this AI makes no alliances');
+        if (_traitor(other)) return (yes: false, why: 'you left an alliance');
+        if (!mem.knobs.likesAlliances) return (yes: false, why: 'their plan avoids alliances');
+        if (_wantsWarWith(other)) return (yes: false, why: 'they mean to fight you');
+        if (_sharedEnemy(me, other)) return (yes: true, why: 'you share an enemy');
         // Without a common enemy: only with someone clearly stronger.
-        return theirs > 1.2 * mine;
+        return theirs > 1.2 * mine
+            ? (yes: true, why: 'you are clearly stronger')
+            : (yes: false, why: 'no shared enemy, and you are not clearly stronger');
     }
+  }
+
+  /// What the AI [ai] would answer if [from] offered [kind] now: the same
+  /// decision it makes at the end of the round (it does not use chance), with
+  /// a reason in words for [from]. [memory] is the AI's own (its doctrine's
+  /// dials); without it the neutral dials are assumed.
+  static ({bool yes, String why}) prognosis(GameState state, String ai, String from, ProposalKind kind,
+      {AiProfile profile = AiProfile.balanced, AiMemory? memory}) {
+    final mem = memory ?? AiMemory();
+    final knobs = mem.knobs;
+    final effective = profile.copyWith(
+      aggressiveness: (profile.aggressiveness + 0.4 * knobs.aggression).clamp(0.05, 1.0),
+      caution: (profile.caution + 0.4 * knobs.caution).clamp(0.05, 1.0),
+    );
+    return DiplomacyModule(AgentSession(state, ai), mem, effective)._decide(from, kind);
   }
 
   // ---- peace --------------------------------------------------------------------------
