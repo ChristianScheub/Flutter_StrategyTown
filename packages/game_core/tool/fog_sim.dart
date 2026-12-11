@@ -164,6 +164,7 @@ Map<String, Object?> _play({
       }
     }
     GameEventLog.entries.clear();
+    if (round % 100 == 0) stderr.writeln('seed $seed fog $fog round $round after ${watch.elapsed.inSeconds} s');
     for (final id in ids) {
       final slot = slots[id]!;
       final cities = _cities(s, id);
