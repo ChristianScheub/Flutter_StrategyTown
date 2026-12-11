@@ -164,15 +164,36 @@ class _TechTree3DState extends ConsumerState<TechTree3D> {
           total: tree.technologies.where((t) => t.era == e).length,
         ),
     ];
-    final status = Text(
-      hasLibrary
-          ? 'Libraries: ${state.buildings.where((b) => b.ownerID == me && b.type == BuildingType.library).length} of 3 · universities: $unis ($busy researching)'
-          : 'No library: build one with an architect to research.',
-      style: TextStyle(color: hasLibrary ? HudStyle.muted : HudStyle.bad, fontSize: 12),
-    );
+    final Widget status = hasLibrary
+        ? Text(
+            'Libraries: ${state.buildings.where((b) => b.ownerID == me && b.type == BuildingType.library).length} of 3 · universities: $unis ($busy researching)',
+            style: const TextStyle(color: HudStyle.muted, fontSize: 12),
+          )
+        : Container(
+            key: const ValueKey('noLibraryBanner'),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+            decoration: BoxDecoration(
+              color: const Color(0x24E3A84E),
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: const Color(0xFFE3A84E)),
+            ),
+            child: const Row(mainAxisSize: MainAxisSize.min, children: [
+              Icon(Icons.lock_outline, size: 18, color: Color(0xFFE3A84E)),
+              SizedBox(width: 8),
+              Flexible(
+                child: Text.rich(
+                  TextSpan(children: [
+                    TextSpan(text: 'Build a Library', style: TextStyle(fontWeight: FontWeight.w700)),
+                    TextSpan(text: ' with an architect to start research'),
+                  ]),
+                  style: TextStyle(color: Color(0xFFF2D9A8), fontSize: 13),
+                ),
+              ),
+            ]),
+          );
     final close = HudButton(
       icon: Icons.close,
-      tooltip: 'Close (Esc)',
+      tooltip: HudStyle.withKey(context, 'Close', 'Esc'),
       size: HudStyle.touch,
       onPressed: () => Navigator.of(context).maybePop(),
     );
@@ -306,7 +327,8 @@ class _TechTree3DState extends ConsumerState<TechTree3D> {
             for (final t in techs)
               Positioned.fromRect(
                 rect: layout.rects[t.id]!,
-                child: _node(t, TechTree3D.statusOf(state, me, t), research),
+                child: _node(t, TechTree3D.statusOf(state, me, t), research,
+                    noLibrary: !ResearchRules.hasLibrary(state, me)),
               ),
           ],
         ),
@@ -314,7 +336,11 @@ class _TechTree3DState extends ConsumerState<TechTree3D> {
     );
   }
 
-  Widget _node(Technology t, TechStatus status, PlayerResearch research) {
+  Widget _node(Technology t, TechStatus status, PlayerResearch research, {bool noLibrary = false}) {
+    // Without a library nothing can be started: what would be open is
+    // shown like the locked ones, with the reason.
+    final waits = noLibrary && status == TechStatus.available;
+    if (waits) status = TechStatus.locked;
     final color = TechTree3D.colorOf(status);
     final active = research.active.values.where((a) => a.techId == t.id).firstOrNull;
     final selected = _selected == t.id;
@@ -322,7 +348,7 @@ class _TechTree3DState extends ConsumerState<TechTree3D> {
       TechStatus.researched => 'Researched',
       TechStatus.researching => '${active?.turnsLeft} rounds left',
       TechStatus.available => '${t.turns} rounds',
-      TechStatus.locked => 'Locked',
+      TechStatus.locked => waits ? 'Needs a library' : 'Locked',
       TechStatus.soon => 'Not built yet',
     };
     final progress = active == null || t.turns <= 0 ? null : (1 - active.turnsLeft / t.turns).clamp(0.0, 1.0);
@@ -357,7 +383,11 @@ class _TechTree3DState extends ConsumerState<TechTree3D> {
                         border: Border.all(color: color.withValues(alpha: 0.7)),
                       ),
                       child: Icon(
-                        status == TechStatus.researched ? Icons.check : TechTree3D.iconOf(t.branch),
+                        status == TechStatus.researched
+                            ? Icons.check
+                            : waits
+                                ? Icons.lock_outline
+                                : TechTree3D.iconOf(t.branch),
                         size: 18,
                         color: dim ? HudStyle.muted : color,
                       ),

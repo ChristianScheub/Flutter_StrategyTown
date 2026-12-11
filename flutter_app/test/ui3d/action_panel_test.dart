@@ -158,7 +158,7 @@ void main() {
     await tester.tap(find.byTooltip('Details'));
     await tester.pump();
     expect(find.text('CLASSIC'), findsOneWidget);
-    await tester.tap(find.byTooltip('Close (Esc)'));
+    await tester.tap(find.byTooltip(RegExp(r'^Close')));
     expect(calls.last, 'close');
   });
 
@@ -191,7 +191,7 @@ void main() {
     expect(find.text('20 left'), findsOneWidget);
     expect(find.textContaining('Lumberjack'), findsOneWidget);
     expect(find.text('CLASSIC'), findsNothing);
-    await tester.tap(find.byTooltip('Close (Esc)'));
+    await tester.tap(find.byTooltip(RegExp(r'^Close')));
     expect(calls.last, 'close');
   });
 

@@ -244,7 +244,7 @@ class ForeignCard3D extends StatelessWidget {
       ),
       if (close)
         IconButton(
-          tooltip: 'Close (Esc)',
+          tooltip: 'Close',
           onPressed: onClose,
           icon: const Icon(Icons.close, color: HudStyle.text),
           style: IconButton.styleFrom(minimumSize: const Size(HudStyle.touch, HudStyle.touch)),

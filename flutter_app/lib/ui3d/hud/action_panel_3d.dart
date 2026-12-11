@@ -1,5 +1,4 @@
 // ignore: deprecated_member_use
-import 'package:flutter/foundation.dart' show defaultTargetPlatform, TargetPlatform;
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show HapticFeedback;
@@ -9,6 +8,7 @@ import '../../widgets/building_level_text.dart';
 
 import '../render/resource_look.dart';
 import '../render/scene_painter.dart' show PlacementGhost;
+import 'edge_fade.dart';
 import 'fire_stats.dart';
 import 'foreign_card_3d.dart';
 import 'hud_style.dart';
@@ -139,11 +139,27 @@ class ActionPanel3D extends StatefulWidget {
   };
   static const tileEmoji = {TileType.grass: '🌿', TileType.water: '🌊', TileType.mountain: '⛰️', TileType.forest: '🌲'};
 
-  static bool touch(BuildContext context) {
-    final platform = defaultTargetPlatform;
-    return platform == TargetPlatform.iOS ||
-        platform == TargetPlatform.android ||
-        MediaQuery.sizeOf(context).shortestSide < 600;
+  static bool touch(BuildContext context) => HudStyle.isTouch(context);
+
+  /// Where the build actions of [actions] could be done, when every one of
+  /// them is grey for the tile the unit stands on ("Not on this tile"): a
+  /// worker then learns which tile it needs and how to get there. Null
+  /// otherwise (something can be built, or nothing is built at all).
+  static String? buildHint(List<PanelAction> actions) {
+    final builds = [for (final a in actions) if (a.builds != null) a];
+    if (builds.isEmpty || builds.any((a) => a.blocked != _why(ActionError.cannotBuildHere))) return null;
+    final types = {for (final a in builds) a.builds!};
+    final need = types.length == 1
+        ? switch (types.single) {
+            BuildingType.farm => 'Farms need free grassland.',
+            BuildingType.lumberCamp => 'Lumber camps need a forest.',
+            BuildingType.mine => 'Mines need stone or iron.',
+            BuildingType.harbour => 'Harbours need free land by the water.',
+            BuildingType.cityCenter => 'Cities need free grassland without resources.',
+            _ => 'It needs free grassland.',
+          }
+        : 'Buildings need free grassland.';
+    return '$need Use Send to… to walk there and build.';
   }
 
   /// The actions for [selection], in the order they are shown.
@@ -365,6 +381,7 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
     }
     final big = ActionPanel3D.touch(context);
     final actions = _actions ??= ActionPanel3D.actionsFor(widget.gameState, _sel, widget);
+    final hint = unit == null ? null : ActionPanel3D.buildHint(actions);
     return Container(
       decoration: HudStyle.box(color: HudStyle.panelSolid),
       padding: EdgeInsets.fromLTRB(12, 10, 6, big ? 12 : 10),
@@ -381,18 +398,17 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
             SizedBox(height: big ? 10 : 8),
             SizedBox(
               height: big ? 100 : 88,
-              // The row fades out at the right edge when there is more to swipe to.
-              child: ShaderMask(
-                shaderCallback: (r) => const LinearGradient(
-                  colors: [Color(0xFFFFFFFF), Color(0xFFFFFFFF), Color(0x00FFFFFF)],
-                  stops: [0, 0.93, 1],
-                ).createShader(r),
-                blendMode: BlendMode.dstIn,
-                child: ListView.separated(
+              // The row fades out at the right edge, with a chevron, when
+              // there is more to swipe to.
+              child: EdgeFadeRow(
+                builder: (controller) => ListView.separated(
+                  controller: controller,
                   scrollDirection: Axis.horizontal,
-                  itemCount: actions.length,
+                  itemCount: actions.length + (hint == null ? 0 : 1),
                   separatorBuilder: (_, __) => const SizedBox(width: 8),
-                  itemBuilder: (context, i) => _ActionTile(
+                  itemBuilder: (context, i) => i == actions.length
+                      ? _BuildHint(hint!)
+                      : _ActionTile(
                       key: ValueKey(actions[i].id),
                       action: actions[i],
                       big: big,
@@ -525,7 +541,7 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
           ]),
         ),
         IconButton(
-          tooltip: 'Close (Esc)',
+          tooltip: HudStyle.withKey(context, 'Close', 'Esc'),
           icon: const Icon(Icons.close, color: HudStyle.text),
           style: IconButton.styleFrom(minimumSize: const Size(HudStyle.touch, HudStyle.touch)),
           onPressed: widget.onClose,
@@ -625,7 +641,7 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
             style: IconButton.styleFrom(minimumSize: const Size(HudStyle.touch, HudStyle.touch)),
           ),
         IconButton(
-          tooltip: 'Close (Esc)',
+          tooltip: HudStyle.withKey(context, 'Close', 'Esc'),
           onPressed: widget.onClose,
           icon: const Icon(Icons.close),
           style: IconButton.styleFrom(minimumSize: const Size(HudStyle.touch, HudStyle.touch)),
@@ -810,6 +826,35 @@ class _ActionTileState extends State<_ActionTile> {
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// Next to grey build buttons: which tile the building needs and that
+/// "Send to…" takes the unit there.
+class _BuildHint extends StatelessWidget {
+  final String text;
+
+  const _BuildHint(this.text);
+
+  @override
+  Widget build(BuildContext context) {
+    final i = text.indexOf('Send to…');
+    return Container(
+      key: const ValueKey('buildHint'),
+      width: 200,
+      alignment: Alignment.centerLeft,
+      padding: const EdgeInsets.only(left: 4, right: 8),
+      child: Text.rich(
+        TextSpan(children: [
+          TextSpan(text: i < 0 ? text : text.substring(0, i)),
+          if (i >= 0) ...[
+            const TextSpan(text: 'Send to…', style: TextStyle(color: HudStyle.gold, fontWeight: FontWeight.w700)),
+            TextSpan(text: text.substring(i + 'Send to…'.length)),
+          ],
+        ]),
+        style: const TextStyle(color: HudStyle.muted, fontSize: 12.5, height: 1.35),
       ),
     );
   }

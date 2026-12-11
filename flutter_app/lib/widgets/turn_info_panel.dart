@@ -199,7 +199,7 @@ class TurnInfoPanel extends StatelessWidget {
                 const SizedBox(width: 4),
                 Expanded(
                   child: Text(
-                    'Current: ${gameState.currentPlayerId}',
+                    'Current: ${gameState.playerManager.getPlayer(gameState.currentPlayerId)?.name ?? gameState.currentPlayerId}',
                     style: Theme.of(context).textTheme.bodySmall!.copyWith(
                       fontWeight: FontWeight.bold,
                       color: gameState.isCurrentPlayerHuman ? Colors.blue.shade700 : Colors.red.shade700,

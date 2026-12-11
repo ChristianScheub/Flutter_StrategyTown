@@ -154,7 +154,7 @@ class Diplomacy3D extends ConsumerWidget {
                 style: TextStyle(color: HudStyle.gold, fontSize: 20, fontWeight: FontWeight.w800, letterSpacing: 0.5)),
           ),
           IconButton(
-            tooltip: 'Close (Esc)',
+            tooltip: HudStyle.withKey(context, 'Close', 'Esc'),
             icon: const Icon(Icons.close),
             style: IconButton.styleFrom(minimumSize: const Size(HudStyle.touch, HudStyle.touch)),
             onPressed: () => Navigator.of(context).pop(),
@@ -184,16 +184,22 @@ class Diplomacy3D extends ConsumerWidget {
         ]),
       );
 
+  /// The relation as a status, not a button: a tinted pill without a
+  /// frame, a dot in front of the word.
   static Widget statusPill(DiplomaticStatus s) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+        key: ValueKey('status-${s.name}'),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
         decoration: BoxDecoration(
-          color: statusColor(s).withValues(alpha: 0.22),
+          color: statusColor(s).withValues(alpha: 0.16),
           borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: statusColor(s)),
         ),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
-          Icon(statusIcon(s), size: 15, color: statusColor(s)),
-          const SizedBox(width: 5),
+          Container(
+            width: 8,
+            height: 8,
+            decoration: BoxDecoration(color: statusColor(s), shape: BoxShape.circle),
+          ),
+          const SizedBox(width: 6),
           Text(s.label, style: TextStyle(color: statusColor(s), fontWeight: FontWeight.w700, fontSize: 12.5)),
         ]),
       );

@@ -78,6 +78,9 @@ Widget? unitPanelExtras(Widget? travel, Widget? walls) {
   );
 }
 
+/// The name [playerId] is shown by (its id only if it has none).
+String playerName(GameState state, String playerId) => state.playerManager.getPlayer(playerId)?.name ?? playerId;
+
 class GameScreen extends ConsumerStatefulWidget {
   /// The setup of a game that was just started from the start screen: the map opens at
   /// the zoom it asked for, on the player's own units.
@@ -551,7 +554,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     ref.read(gameControllerProvider).switchToNextPlayer();
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text('Switched to player: ${ref.read(gameControllerProvider).currentPlayerId}'),
+        content: Text('Now playing: ${playerName(ref.read(gameStateProvider), ref.read(gameStateProvider).currentPlayerId)}'),
         duration: const Duration(seconds: 2),
       ),
     );
@@ -610,6 +613,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
   Widget _build3d(GameState gameState, ResolvedSelection selection) {
     final controller = ref.read(gameControllerProvider);
     final plans = ref.watch(wallPlanProvider);
+    _focusStart(gameState);
     _walls.sync(gameState, selection.selectedUnitId, plans);
     final planSheet = _walls.sheet(plans,
         onMessage: (text) => showWallPlanNotices(_dialogContext, [PlanNotice('', text)]));
@@ -642,7 +646,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
               gameState: gameState,
               selection: selection,
               details: _actionPanel(gameState, selection),
-              onFoundCity: () => controller.foundCity(),
+              onFoundCity: () => _foundCity(selection.selectedUnit?.position),
               onHarvest: () => controller.harvestResource(),
               onBuild: (type) => controller.buildSelected(type),
               onTrain: (type) => controller.trainUnitGeneric(type),
@@ -1066,8 +1070,36 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
       onBuilding: (id) => ref.read(gameControllerProvider).selectBuilding(id),
       onKind: _selectTroop,
     );
-    if (items.isEmpty) return panel;
-    return PanelWithStrip(strip: TileStrip3D(items: items), panel: panel);
+    if (items.isNotEmpty) return PanelWithStrip(strip: TileStrip3D(items: items), panel: panel);
+    final hint = firstCityHint(state, selection);
+    if (hint != null) return PanelWithStrip(strip: hint, panel: panel);
+    return panel;
+  }
+
+  /// The settler founds a city at [at]; the new city is selected at once, so
+  /// what to do next (train units) is right there.
+  void _foundCity(Position? at) {
+    final controller = ref.read(gameControllerProvider);
+    if (!controller.foundCity() || at == null) return;
+    final city = ref.read(gameStateProvider).getBuildingAt(at);
+    if (city != null && city.type == BuildingType.cityCenter) controller.selectBuilding(city.id);
+  }
+
+  /// The game (map and player) whose start the camera was taken to.
+  String? _startFocused;
+
+  /// At the start of a new game the camera goes to the player's settler and
+  /// selects it (instead of an unexplored, dark map), once per game.
+  void _focusStart(GameState s) {
+    final key = '${s.map.seed}/${s.currentPlayerId}';
+    if (_startFocused == key || s.turn != 1 || !s.isCurrentPlayerHuman || s.isGameOver) return;
+    final me = s.currentPlayerId;
+    _startFocused = key;
+    if (s.buildings.any((b) => b.ownerID == me && b.type == BuildingType.cityCenter)) return;
+    if (!s.units.any((u) => u.ownerID == me && u.type == UnitType.settler)) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) ref.read(gameControllerProvider).jumpToFirstSettler();
+    });
   }
 
   /// Keeps the troop on [at] selected after an order (its lead may have
@@ -1555,7 +1587,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
               color: Colors.white,
             ),
             label: Text(
-              'Current: ${gameState.currentPlayerId}',
+              'Current: ${playerName(gameState, gameState.currentPlayerId)}',
               style: const TextStyle(color: Colors.white),
             ),
           );
@@ -1753,7 +1785,7 @@ class _PlayerManagementDialog extends ConsumerWidget {
                       ),
                       const SizedBox(width: 8),
                       Text(
-                        'Current Player: ${gameState.currentPlayerId}',
+                        'Current Player: ${playerName(gameState, gameState.currentPlayerId)}',
                         style: const TextStyle(fontWeight: FontWeight.bold),
                       ),
                     ],
@@ -1809,7 +1841,7 @@ class _PlayerManagementDialog extends ConsumerWidget {
                                 gameController.switchToPlayer(playerId);
                                 Navigator.of(context).pop();
                                 ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(content: Text('Switched to $playerId')),
+                                  SnackBar(content: Text('Now playing: ${playerName(gameState, playerId)}')),
                                 );
                               },
                             ),
@@ -1828,7 +1860,7 @@ class _PlayerManagementDialog extends ConsumerWidget {
               gameController.switchToNextPlayer();
               Navigator.of(context).pop();
               ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(content: Text('Switched to ${gameController.currentPlayerId}')),
+                SnackBar(content: Text('Now playing: ${playerName(ref.read(gameStateProvider), gameController.currentPlayerId)}')),
               );
             },
             icon: const Icon(Icons.skip_next),
