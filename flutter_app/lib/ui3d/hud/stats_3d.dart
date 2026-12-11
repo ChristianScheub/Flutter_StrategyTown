@@ -331,7 +331,9 @@ class _Stats3DState extends ConsumerState<Stats3D> {
         ),
         if (trailing != null) ...[
           const SizedBox(width: 8),
+          // Right-aligned over the values it names.
           Flexible(
+            fit: FlexFit.tight,
             child: Text(trailing, textAlign: TextAlign.end, style: const TextStyle(color: _soft, fontSize: 12)),
           ),
         ],
@@ -427,8 +429,16 @@ class _Stats3DState extends ConsumerState<Stats3D> {
       child: Wrap(spacing: 12, runSpacing: 4, children: [
         for (final (label, color) in items)
           Row(mainAxisSize: MainAxisSize.min, children: [
+            // The empty part of a bar is nearly black: drawn as a light outline
+            // so it is seen on the dark panel.
             Container(
-                width: 10, height: 10, decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(2))),
+                width: 10,
+                height: 10,
+                decoration: BoxDecoration(
+                  color: color == _well ? HudStyle.muted.withValues(alpha: 0.4) : color,
+                  border: color == _well ? Border.all(color: HudStyle.muted) : null,
+                  borderRadius: BorderRadius.circular(2),
+                )),
             const SizedBox(width: 5),
             Text(label, style: const TextStyle(color: HudStyle.muted, fontSize: 12)),
           ]),
@@ -762,7 +772,6 @@ class _Stats3DState extends ConsumerState<Stats3D> {
   }
 
   Widget _militaryRow(int place, PlayerStats s, int most) {
-    final kd = s.losses == 0 ? (s.kills == 0 ? '–' : '∞') : (s.kills / s.losses).toStringAsFixed(1);
     return _card(
       own: _own(s.playerId),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -778,10 +787,14 @@ class _Stats3DState extends ConsumerState<Stats3D> {
                 height: 8),
           ),
           const SizedBox(width: 10),
-          Tooltip(
-            message: '${s.kills} enemy units destroyed, ${s.losses} own units lost',
-            child: Text('K/D $kd  (${s.kills}/${s.losses})',
-                style: const TextStyle(color: _soft, fontSize: 12, fontFeatures: _tabular)),
+          Flexible(
+            child: Tooltip(
+              message: '${s.kills} enemy units destroyed, ${s.losses} own units lost',
+              child: Text('Kills ${s.kills} · Losses ${s.losses}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(color: _soft, fontSize: 12, fontFeatures: _tabular)),
+            ),
           ),
         ]),
       ]),
@@ -1146,18 +1159,20 @@ class _SharePainter extends CustomPainter {
     for (var q = 1; q < 4; q++) {
       final y = size.height * q / 4;
       canvas.drawLine(Offset(0, y), Offset(size.width, y), grid);
-      // The share above the line, from the top: 25, 50, 75 %.
+      // The share at the line, counted from the bottom (75% at the top line,
+      // 25% at the lowest), on a small pill so it reads on any colour.
       final label = TextPainter(
         text: TextSpan(
-          text: '${q * 25}%',
-          style: const TextStyle(color: Color(0xFFEFE8DA), fontSize: 11, fontWeight: FontWeight.w700, shadows: [
-            Shadow(color: Color(0xCC000000), blurRadius: 3),
-          ]),
+          text: '${(4 - q) * 25}%',
+          style: const TextStyle(color: Color(0xFFEFE8DA), fontSize: 11, fontWeight: FontWeight.w700),
         ),
         textDirection: TextDirection.ltr,
       )..layout();
+      final pill = RRect.fromRectAndRadius(
+          Rect.fromLTWH(4, y - label.height / 2 - 2, label.width + 12, label.height + 4), const Radius.circular(8));
+      canvas.drawRRect(pill, Paint()..color = HudStyle.panelSolid);
       label
-        ..paint(canvas, Offset(4, y - label.height - 1))
+        ..paint(canvas, Offset(pill.left + 6, pill.top + 2))
         ..dispose();
     }
   }

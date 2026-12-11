@@ -190,23 +190,40 @@ class _ResourcePainter extends CustomPainter {
               ..strokeWidth = 1
               ..color = const Color(0xFFFFFFFF));
       case ResourceType.food:
-        // A sheaf of wheat.
+        // One ear of wheat on a green stalk with a leaf: slim and upright, so
+        // at 18 px it does not read as the trophy that stands for points.
         line
-          ..strokeWidth = 1.4
-          ..color = const Color(0xFFB8862B);
-        for (final dx in const [-4.0, 0.0, 4.0]) {
-          canvas.drawLine(const Offset(12, 22), Offset(12 + dx, 9), line);
+          ..strokeWidth = 1.8
+          ..color = const Color(0xFF8FD48A);
+        canvas.drawLine(const Offset(12, 23), const Offset(12, 5), line);
+        line.strokeWidth = 1.4;
+        canvas.drawPath(
+            Path()
+              ..moveTo(12, 19)
+              ..quadraticBezierTo(7, 17, 6, 13),
+            line);
+        final grain = Paint()
+          ..isAntiAlias = true
+          ..color = const Color(0xFFD9B45A);
+        final rim = Paint()
+          ..isAntiAlias = true
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 0.6
+          ..color = const Color(0xFF9C7A2E);
+        void kernel(Offset c, double turn) {
+          canvas.save();
+          canvas.translate(c.dx, c.dy);
+          canvas.rotate(turn);
+          final r = Rect.fromCenter(center: Offset.zero, width: 4.2, height: 6.2);
+          canvas.drawOval(r, grain);
+          canvas.drawOval(r, rim);
+          canvas.restore();
         }
-        p.color = const Color(0xFFE8B84A);
-        for (final dx in const [-4.0, 0.0, 4.0]) {
-          for (var k = 0; k < 3; k++) {
-            final c = Offset(12 + dx * (1 - k * 0.08), 9 - k * 2.6);
-            canvas.drawOval(Rect.fromCenter(center: c.translate(-1.1, 0), width: 2.4, height: 3.6), p);
-            canvas.drawOval(Rect.fromCenter(center: c.translate(1.1, 0), width: 2.4, height: 3.6), p);
-          }
+        for (final y in const [6.5, 10.5, 14.5]) {
+          kernel(Offset(9.6, y), -0.49);
+          kernel(Offset(14.4, y), 0.49);
         }
-        p.color = const Color(0xFFC8962E);
-        canvas.drawRect(const Rect.fromLTWH(8.5, 15, 7, 2), p);
+        kernel(const Offset(12, 3.6), 0);
     }
     canvas.restore();
   }
