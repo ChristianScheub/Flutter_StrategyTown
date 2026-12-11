@@ -36,6 +36,7 @@ import '../services/auto_harvest/auto_harvest_save.dart';
 import '../services/auto_harvest/auto_travel_service.dart';
 import '../services/auto_harvest/send_build.dart';
 import '../ui3d/hud/send_build_sheet.dart';
+import '../ui3d/hud/tile_strip_3d.dart';
 import '../widgets/auto_harvest_toggle.dart';
 import '../widgets/travel_button.dart';
 import '../widgets/demolish_confirm.dart';
@@ -547,7 +548,7 @@ class _GameScreenState extends ConsumerState<GameScreen> {
                 _sendBuildSheet(gameState) ??
                 _marchCard(gameState) ??
                 _troopPanel(gameState, troop) ??
-                ActionPanel3D(
+                _withTileStrip(gameState, selection, ActionPanel3D(
               gameState: gameState,
               selection: selection,
               details: _actionPanel(gameState, selection),
@@ -565,7 +566,7 @@ class _GameScreenState extends ConsumerState<GameScreen> {
               extra: unitPanelExtras(
                   _autoHarvestToggle(gameState, selection.selectedUnit),
                   _walls.cardFor(gameState, selection.selectedUnit, plans)),
-            ),
+            )),
             onEndTurn: () => _endTurn(gameState),
             onJumpToFirstCity: controller.jumpToFirstCity,
             onJumpToEnemyHQ: enemyCity ? controller.jumpToEnemyHeadquarters : null,
@@ -909,9 +910,12 @@ class _GameScreenState extends ConsumerState<GameScreen> {
     final troop = Troop.of(state, at, type, state.currentPlayerId);
     final controller = ref.read(gameControllerProvider);
     final lead = troop.lead;
-    if (lead == null || troop.size == 1) {
+    if (lead == null || troop.size == 1 || !lead.isCombatUnit) {
       // One unit (or only units on board a ship): select it as before.
+      // Workers are given their orders one by one: the first that can still
+      // act is selected, the strip over the panel steps on to the others.
       final one = lead ?? state.units.where((u) => u.position == at && u.type == type).firstOrNull;
+      if (_troop != null) setState(() => _troop = null);
       if (one != null) controller.selectUnit(one.id);
       return;
     }
@@ -925,6 +929,21 @@ class _GameScreenState extends ConsumerState<GameScreen> {
       if (same == null || same.at != at || same.type != type) _marchAside = null;
     });
     controller.selectUnit(lead.id);
+  }
+
+  /// [panel] with the strip of my other things on the selected tile over
+  /// it (the city, the other kinds of units, the next one of the selected
+  /// kind), or [panel] alone when there is nothing else there.
+  Widget _withTileStrip(GameState state, ResolvedSelection selection, Widget panel) {
+    final items = tileStripItems(
+      state,
+      selection,
+      onUnit: (id) => ref.read(gameControllerProvider).selectUnit(id),
+      onBuilding: (id) => ref.read(gameControllerProvider).selectBuilding(id),
+      onKind: _selectTroop,
+    );
+    if (items.isEmpty) return panel;
+    return PanelWithStrip(strip: TileStrip3D(items: items), panel: panel);
   }
 
   /// Keeps the troop on [at] selected after an order (its lead may have
