@@ -5,6 +5,7 @@ import '../models/buildings/building.dart';
 import '../models/game/game_state.dart';
 import '../models/units/unit.dart';
 import '../models/map/position.dart';
+import '../models/list_changes.dart';
 import 'game_command.dart';
 
 /// A readable trace of what happens in a game: every accepted command of
@@ -67,13 +68,17 @@ class GameEventLog {
   /// Buildings that changed owner or disappeared, and units that died.
   static List<String> describeChanges(GameState before, GameState after, {required String actor}) {
     final out = <String>[];
+    // The same list (most commands leave the buildings or the units alone)
+    // has nothing to tell.
+    final buildingsChanged = !identical(before.buildings, after.buildings);
+    final unitsChanged = !identical(before.units, after.units);
     // Most commands change one or two entries: where both lists hold the same
     // ids in the same order, each entry is compared with its counterpart
     // only (same lines as the look-up by id, without building maps).
-    final sameBuildings = _sameIds(before.buildings, after.buildings, (b) => b.id);
+    final sameBuildings = !buildingsChanged || _sameIds(before.buildings, after.buildings, (b) => b.id);
     final afterBuildings =
         sameBuildings ? const <String, Building>{} : {for (final b in after.buildings) b.id: b};
-    for (var i = 0; i < before.buildings.length; i++) {
+    for (var i = 0; buildingsChanged && i < before.buildings.length; i++) {
       final b = before.buildings[i];
       if (sameBuildings && identical(b, after.buildings[i])) continue;
       final now = sameBuildings ? after.buildings[i] : afterBuildings[b.id];
@@ -85,9 +90,22 @@ class GameEventLog {
         out.add('  DAMAGED ${b.type.name} ${_p(b.position)} of ${b.ownerID}: ${b.currentHealth} -> ${now.currentHealth}');
       }
     }
-    final sameUnits = _sameIds(before.units, after.units, (u) => u.id);
+    // Where the units were copied with a few entries replaced, only those
+    // can tell anything (the others are the same objects).
+    final known = unitsChanged ? ListChanges.between(before.units, after.units) : null;
+    if (known != null && known.every((i) => before.units[i].id == after.units[i].id)) {
+      for (final i in known) {
+        final u = before.units[i], now = after.units[i];
+        if (identical(u, now)) continue;
+        if (now.currentHealth < u.currentHealth) {
+          out.add('  HIT ${u.type.name} ${_p(u.position)} of ${u.ownerID}: ${u.currentHealth} -> ${now.currentHealth}');
+        }
+      }
+      return out;
+    }
+    final sameUnits = !unitsChanged || _sameIds(before.units, after.units, (u) => u.id);
     final afterUnits = sameUnits ? const <String, Unit>{} : {for (final u in after.units) u.id: u};
-    for (var i = 0; i < before.units.length; i++) {
+    for (var i = 0; unitsChanged && i < before.units.length; i++) {
       final u = before.units[i];
       if (sameUnits && identical(u, after.units[i])) continue;
       final now = sameUnits ? after.units[i] : afterUnits[u.id];
