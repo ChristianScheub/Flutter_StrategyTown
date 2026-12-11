@@ -9,6 +9,7 @@ import '../widgets/game_map.dart';
 import '../ui3d/hud/action_panel_3d.dart';
 import '../ui3d/plan/wall_plan_runner.dart';
 import '../ui3d/plan/wall_plan_ui.dart';
+import '../ui3d/hud/wall_plan_3d.dart';
 import '../ui3d/hud/combat_3d.dart' show CombatPreview;
 import '../ui3d/hud/difficulty_3d.dart';
 import '../ui3d/hud/diplomacy_3d.dart';
@@ -38,6 +39,26 @@ import '../widgets/demolish_confirm.dart';
 import '../widgets/ai_level_label.dart';
 import '../services/settings_service.dart';
 import 'package:game_core/game_core.dart';
+
+/// The extras of a selected unit in the 3D panel: "Send to…" and
+/// auto-harvest, and the wall plan of an architect. Both are shown; while no
+/// plan runs, "Plan walls" is one button on the right of the same row, a
+/// running plan's card goes below. Null when there is neither.
+Widget? unitPanelExtras(Widget? travel, Widget? walls) {
+  if (travel == null || walls == null) return travel ?? walls;
+  if (walls is WallPlanCard && walls.plan == null) {
+    return Row(
+      key: const ValueKey('unitExtrasRow'),
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [Expanded(child: travel), const SizedBox(width: 8), walls],
+    );
+  }
+  return Column(
+    mainAxisSize: MainAxisSize.min,
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [travel, const SizedBox(height: 6), walls],
+  );
+}
 
 class GameScreen extends ConsumerStatefulWidget {
   const GameScreen({super.key});
@@ -489,8 +510,9 @@ class _GameScreenState extends ConsumerState<GameScreen> {
               aiLevelOf: (id) => AiLevelLabel.of(ref, gameState, id),
               onClose: controller.clearSelection,
               preview: _ghost,
-              extra: _autoHarvestToggle(gameState, selection.selectedUnit) ??
-                  _walls.cardFor(gameState, selection.selectedUnit, plans),
+              extra: unitPanelExtras(
+                  _autoHarvestToggle(gameState, selection.selectedUnit),
+                  _walls.cardFor(gameState, selection.selectedUnit, plans)),
             ),
             onEndTurn: () => _endTurn(gameState),
             onJumpToFirstCity: controller.jumpToFirstCity,

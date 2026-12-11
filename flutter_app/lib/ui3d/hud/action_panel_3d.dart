@@ -6,7 +6,6 @@ import 'package:flutter/services.dart' show HapticFeedback;
 import 'package:game_core/game_core.dart';
 
 import '../../widgets/building_level_text.dart';
-import '../../widgets/demolish_confirm.dart';
 
 import '../render/resource_look.dart';
 import '../render/scene_painter.dart' show PlacementGhost;
@@ -242,8 +241,10 @@ class ActionPanel3D extends StatefulWidget {
       out.add(PanelAction(
         id: 'demolish',
         emoji: '🧨',
-        art: const Icon(Icons.delete_forever, color: HudStyle.bad, size: 30),
-        label: DemolishConfirm.label(target),
+        // The building's model, as on the build buttons, with a small
+        // hammer badge: what goes is the picture, the word says what happens.
+        art: _DemolishArt(target.type),
+        label: 'Tear down',
         blocked: why(BuildRules.demolish(state, me, unit.id).error),
         onPressed: demolish,
       ));
@@ -871,4 +872,35 @@ IconData _terrainIcon(TileType type) {
     case TileType.grass:
       return Icons.grass_rounded;
   }
+}
+
+/// The model of the building to tear down with a hammer badge in its corner.
+class _DemolishArt extends StatelessWidget {
+  final BuildingType type;
+
+  const _DemolishArt(this.type);
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+        width: 40,
+        height: 36,
+        child: Stack(clipBehavior: Clip.none, children: [
+          Center(child: ModelIcon.building(type, size: 34)),
+          Positioned(
+            right: -2,
+            bottom: -2,
+            child: Container(
+              key: const ValueKey('demolish-badge'),
+              width: 18,
+              height: 18,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: const Color(0xFF2A1A1A),
+                border: Border.all(color: HudStyle.bad, width: 1.5),
+              ),
+              child: const Icon(Icons.hardware_rounded, size: 11, color: HudStyle.bad),
+            ),
+          ),
+        ]),
+      );
 }
