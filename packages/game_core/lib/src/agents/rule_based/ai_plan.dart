@@ -233,6 +233,12 @@ class AiPlan {
       final floor = (matchShare * _largestRivalArmy(v, mem, turn)).round();
       if (armyTarget < floor) armyTarget = floor.clamp(0, armyCap);
     }
+    // With fog of war most of a rival's army is out of sight, so matching the
+    // armies seen leaves the army too small. An AI that cannot spend its
+    // wealth anyway raises the army as far as its cities allow.
+    if (wantsArmy && v.state.fogOfWar && AiExperiment.fogNew(v.me) && wealth >= richWealth) {
+      armyTarget = armyCap;
+    }
     // Facing towers, the army must grow to siege size before it moves.
     if (wantsArmy && gate && siegeNeed > 0) {
       armyTarget = armyTarget < siegeNeed + 5 ? (siegeNeed + 5).clamp(0, armyCap) : armyTarget;
@@ -392,6 +398,10 @@ class AiPlan {
 
   /// The share of the largest rival army the next logic keeps at least.
   static const double matchShare = 0.8;
+
+  /// Food, wood and stone together above which the army is raised to its cap
+  /// under fog of war.
+  static const int richWealth = 100000;
 
   /// Fighters of the largest army seen of a player that is not my ally;
   /// what went out of sight is remembered and fades like [rememberFade].
