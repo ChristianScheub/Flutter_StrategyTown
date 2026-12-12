@@ -233,17 +233,17 @@ class AiPlan {
       final floor = (matchShare * _largestRivalArmy(v, mem, turn)).round();
       if (armyTarget < floor) armyTarget = floor.clamp(0, armyCap);
     }
-    // With fog of war most of a rival's army is out of sight, so matching the
-    // armies seen leaves the army too small. An AI that cannot spend its
-    // wealth anyway raises the army as far as its cities allow.
-    if (wantsArmy && v.state.fogOfWar && AiExperiment.fogNew(v.me) && wealth >= richWealth) {
-      armyTarget = armyCap;
-    }
     // Facing towers, the army must grow to siege size before it moves.
     if (wantsArmy && gate && siegeNeed > 0) {
       armyTarget = armyTarget < siegeNeed + 5 ? (siegeNeed + 5).clamp(0, armyCap) : armyTarget;
     }
 
+    // With fog of war most of a rival's army is out of sight, so matching the
+    // armies seen leaves the army too small. An AI that cannot spend its
+    // wealth anyway trains as far as its cities allow, while its phase (to
+    // settle, to grow) is still chosen by the usual target.
+    final trainTarget =
+        wantsArmy && v.state.fogOfWar && AiExperiment.fogNew(v.me) && wealth >= richWealth ? armyCap : armyTarget;
     final barracksTarget = !wantsArmy
         ? 0
         : (posture == Posture.calm ? 1 + cities ~/ 3 : 1 + cities ~/ 2) * (profile.doctrines ? 2 : 1);
@@ -358,7 +358,7 @@ class AiPlan {
       lumberTarget: lumberTarget,
       minesTarget: minesTarget,
       citiesTarget: citiesTarget,
-      armyTarget: armyTarget,
+      armyTarget: trainTarget,
       barracksTarget: barracksTarget,
       foodReserve: foodReserve,
       savingForBarracks: savingForBarracks,
