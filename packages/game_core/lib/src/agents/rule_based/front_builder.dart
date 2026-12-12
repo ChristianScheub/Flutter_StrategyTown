@@ -12,6 +12,7 @@ import '../../rules/build_rules.dart';
 import '../../rules/path_finder.dart';
 import '../agent_session.dart';
 import 'ai_plan.dart';
+import 'ai_profile.dart';
 import 'ai_threat.dart';
 import 'ai_view.dart';
 import 'build_helper.dart';
@@ -80,6 +81,7 @@ class FrontBuilder {
   // ---- architects: towers and walls ------------------------------------------
 
   void _architects(AiView v) {
+    var watching = false;
     for (final a in v.unitsOf(UnitType.architect)) {
       final unit = _unit(a.id);
       if (unit == null || !unit.canAct || skip.contains(a.id)) continue;
@@ -93,6 +95,10 @@ class FrontBuilder {
         continue;
       }
       final towerCost = baseBuildingCosts[BuildingType.defensiveTower]!;
+      if (!watching && _watch(v, unit, front, towerCost)) {
+        watching = true;
+        continue;
+      }
       final wallCost = baseBuildingCosts[BuildingType.wall]!;
 
       if (v.buildingCount(BuildingType.defensiveTower) < _wantTowers(v) &&
@@ -117,6 +123,33 @@ class FrontBuilder {
       _idle(unit, v);
     }
   }
+
+  /// With fog of war a city sees [Vision.sight] tiles only: one tower on the
+  /// way to the nearest known enemy, [watchReach] tiles out from the front
+  /// city, sees an army coming long before it is at the gates. Not where the
+  /// enemy is near anyway ([watchFrom]), and not twice.
+  bool _watch(AiView v, Unit unit, Building front, Map<ResourceType, int> cost) {
+    if (!s.state.fogOfWar || !AiExperiment.fogNew(s.playerId)) return false;
+    final enemy = _enemyPoint(v, front);
+    if (enemy == null) return false;
+    final from = front.position;
+    final d = from.manhattanDistance(enemy);
+    if (d < watchFrom) return false;
+    final t = watchReach / d;
+    final spot = Position(
+        x: from.x + ((enemy.x - from.x) * t).round(), y: from.y + ((enemy.y - from.y) * t).round());
+    if (v.myBuildings.any((b) => b.position.manhattanDistance(spot) <= 6)) return false;
+    if (!plan.canSpend(v, cost)) return false;
+    final scan = MapScan(s.state);
+    final site = scan.nearestReachable(unit, spot, 4,
+        (tile) => scan.canPlace(s.playerId, BuildingType.defensiveTower, tile.position));
+    if (site == null || _unsafe(v, site)) return false;
+    BuildHelper.goAndBuild(s, unit, BuildingType.defensiveTower, site);
+    return true;
+  }
+
+  static const int watchReach = 12;
+  static const int watchFrom = 26;
 
   int _wantTowers(AiView v) {
     final cities = v.myCities.length;
