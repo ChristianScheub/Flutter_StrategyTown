@@ -1,4 +1,7 @@
+import 'dart:math';
+
 import '../game_rng.dart';
+import '../resource/resource.dart';
 import '../units/unit.dart';
 import 'building.dart';
 import 'building_abilities.dart';
@@ -67,8 +70,9 @@ class DefensiveTower extends Building implements DefensiveStructure {
   DefensiveTower upgrade() {
     return copyWith(
       level: level + 1,
-      maxHealth: (maxHealth * 1.2).round(),
-      currentHealth: currentHealth + ((maxHealth * 1.2).round() - maxHealth), // keeps damage, adds the gain
+      maxHealth: min((maxHealth * 1.2).round(), Resource.maxAmount),
+      // keeps damage, adds the gain
+      currentHealth: currentHealth + (min((maxHealth * 1.2).round(), Resource.maxAmount) - maxHealth),
       baseAttackValue: (baseAttackValue * 1.3).round(), // 30% mehr Schaden pro Level
     );
   }

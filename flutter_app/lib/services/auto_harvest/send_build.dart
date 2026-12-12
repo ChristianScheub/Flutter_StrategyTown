@@ -1,6 +1,7 @@
 import 'package:game_core/game_core.dart';
 
 import 'auto_travel_service.dart';
+import '../../utils/amounts.dart';
 
 /// "Send to…" for a builder unit, after the destination was tapped: the
 /// player still chooses what the unit builds there (or nothing) before it is
@@ -123,7 +124,7 @@ class SendBuild {
 
   /// [missing] as text, e.g. "20 stone and 5 wood".
   static String missingText(GameState state, String playerId, BuildingType type) {
-    final parts = [for (final e in missing(state, playerId, type).entries) '${e.value} ${e.key.name}'];
+    final parts = [for (final e in missing(state, playerId, type).entries) '${shortCost(e.value)} ${e.key.name}'];
     if (parts.isEmpty) return 'nothing';
     if (parts.length == 1) return parts.first;
     return '${parts.sublist(0, parts.length - 1).join(', ')} and ${parts.last}';

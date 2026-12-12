@@ -17,6 +17,7 @@ import 'foreign_card_3d.dart';
 import 'hud_style.dart';
 import '../theme/ui3d_theme.dart';
 import 'model_icon.dart';
+import '../../utils/amounts.dart';
 
 /// One thing the selection can do, worked out by asking the game's own rule
 /// on the current state (the rules return a new state and change nothing),
@@ -510,7 +511,7 @@ class ActionPanel3D extends StatefulWidget {
             id: 'repair',
             emoji: '🔧',
             art: const Icon(Icons.construction_rounded, color: HudStyle.gold, size: 28),
-            label: amount > 0 ? 'Repair +$amount hp' : 'Repair',
+            label: amount > 0 ? 'Repair +${shortAmount(amount)} hp' : 'Repair',
             cost: cost,
             paid: amount > 0,
             blocked: _why(e),
@@ -1156,7 +1157,7 @@ class _Cost extends StatelessWidget {
       child: Row(mainAxisSize: MainAxisSize.min, children: [
         for (var i = 0; i < parts.length; i++) ...[
           if (i > 0) const SizedBox(width: 4),
-          Text('${parts[i].value}', style: style),
+          Text(shortCost(parts[i].value), style: style),
           const SizedBox(width: 1),
           ResourceIcon(parts[i].key, size: 13),
         ],

@@ -77,7 +77,7 @@ class UpgradeModule {
     final discount = ResearchRules.upgradeDiscount(s.state, s.playerId);
     for (final b in v.myBuildings) {
       final gain = b.yieldGainOfNextUpgrade();
-      if (gain.isEmpty) continue;
+      if (gain.isEmpty || b.atMaxLevel) continue;
       var cost = 0.0;
       for (final e in b.getUpgradeCost().entries) {
         cost = cost + (e.value * (1 - discount)).round() * (_worth[e.key] ?? 1.0);

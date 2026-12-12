@@ -11,6 +11,7 @@ import '../render/scene_painter.dart' show OwnerColors;
 import 'combat_3d.dart';
 import 'hud_style.dart';
 import 'model_icon.dart';
+import '../../utils/amounts.dart';
 
 /// The game interface shown while the map is drawn in 3D: the map fills the
 /// whole screen and everything else floats on top of it in dark, see-through
@@ -442,9 +443,9 @@ class _GameHud3DState extends State<GameHud3D> {
                       amount: res.getAmount(type),
                       perRound: perRound[type],
                       detail: type == ResourceType.food
-                          ? '+$income income, −$upkeep upkeep per round'
+                          ? '+${shortAmount(income)} income, −${shortAmount(upkeep)} upkeep per round'
                           : (perRound[type] ?? 0) > 0
-                              ? '+${perRound[type]} per round from your buildings'
+                              ? '+${shortAmount(perRound[type]!)} per round from your buildings'
                               : null,
                     ),
                 ],
@@ -1028,7 +1029,7 @@ class _ResourceChip extends StatelessWidget {
             ResourceIcon(type, size: 18),
             const SizedBox(width: 4),
             Text(
-              compact ? ResourceChipFormat.short(amount) : '$amount',
+              shortAmount(amount),
               style: const TextStyle(
                 color: HudStyle.text,
                 fontWeight: FontWeight.w600,
@@ -1040,7 +1041,7 @@ class _ResourceChip extends StatelessWidget {
             if (delta != null && delta != 0) ...[
               const SizedBox(width: 3),
               Text(
-                delta > 0 ? '+${ResourceChipFormat.short(delta)}' : '−${ResourceChipFormat.short(-delta)}',
+                delta > 0 ? '+${shortAmount(delta)}' : '−${shortAmount(-delta)}',
                 key: ValueKey('perRound-${type.name}'),
                 style: TextStyle(
                     color: delta > 0 ? HudStyle.good : HudStyle.bad, fontSize: 12, fontWeight: FontWeight.w700),
@@ -1327,13 +1328,5 @@ abstract final class ResourceChipFormat {
     final tied = ranking.any((e) => e.key != me && e.value == mine.value);
     if (tied) return short ? '#$place · tied' : '#$place of ${ranking.length} · tied';
     return '#$place of ${ranking.length}';
-  }
-
-  /// 950, 1.2k, 12k: short enough for a phone.
-  static String short(int v) {
-    final a = v.abs();
-    if (a < 1000) return '$v';
-    if (a < 10000) return '${(v / 1000).toStringAsFixed(1)}k';
-    return '${(v / 1000).round()}k';
   }
 }

@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import '../game_rng.dart';
 import 'building.dart';
 import 'building_abilities.dart';
@@ -61,9 +63,10 @@ class Warehouse extends Building implements ResourceStorage {
   Warehouse upgrade() {
     return copyWith(
       level: level + 1,
-      maxHealth: (maxHealth * 1.2).round(),
-      currentHealth: currentHealth + ((maxHealth * 1.2).round() - maxHealth), // keeps damage, adds the gain
-      baseStorage: (baseStorage * 1.4).round(), // 40% mehr Speicherkapazität pro Level
+      maxHealth: min((maxHealth * 1.2).round(), Resource.maxAmount),
+      // keeps damage, adds the gain
+      currentHealth: currentHealth + (min((maxHealth * 1.2).round(), Resource.maxAmount) - maxHealth),
+      baseStorage: min((baseStorage * 1.4).round(), Resource.maxAmount), // 40% mehr Speicherkapazität pro Level
     );
   }
 
@@ -78,7 +81,7 @@ class Warehouse extends Building implements ResourceStorage {
   // ResourceStorage implementation
   @override
   Map<ResourceType, int> get storageCapacity {
-    final capacity = (baseStorage * (1 + (level - 1) * 0.4)).round(); // +40% pro Level
+    final capacity = min((baseStorage * (1 + (level - 1) * 0.4)).round(), Resource.maxAmount); // +40% pro Level
     return {
       ResourceType.wood: capacity,
       ResourceType.stone: capacity,
