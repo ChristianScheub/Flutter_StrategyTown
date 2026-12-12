@@ -1,0 +1,224 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:game_core/game_core.dart';
+import 'package:game_core/src/agents/neural/episode.dart';
+import 'package:game_core/src/agents/rule_based/ai_view.dart';
+import 'package:riverpod/riverpod.dart';
+
+/// The acceptance test of computer players: plays whole games between the
+/// levels, play styles and the network, with and without fog of war, and
+/// writes one JSON line per game: who won and when, who was out and when,
+/// and for every slot the cities it held at the end, the cities it took and
+/// lost, its army and research, when it first saw an enemy unit and city,
+/// went to war and attacked, and the rounds it was at war without knowing a
+/// city of the enemy. `tool/acceptance_report.dart` sums the lines up and
+/// `tool/acceptance.sh` runs the usual set in parallel; judge a player by
+/// the hard facts at the end (wins, out, cities), played to round 1000.
+///
+///   dart run tool/acceptance_sim.dart [--games 4] [--seed 1] [--players 4] [--turns 200]
+///       [--distance near|medium|far] [--levels mediumEnhanced,...] [--modes off,on]
+///       [--shard 0/1] [--out file.jsonl] [--seesall 2,4] [--trial 1,3] [--radius 70]
+///
+/// `--radius` puts the starts on a circle of that radius instead of the one
+/// of `--distance` (for maps larger than the game offers yet). A level may
+/// name a play style after a colon: `mediumEnhanced:rusher`; `hard` is the
+/// network.
+///
+/// `--trial` names slots (1-based) that play with the improvement on trial
+/// under fog of war (see AiExperiment.fogTrial); the others play without it.
+/// `--seesall` names slots (1-based) whose computer players see the whole
+/// game even with fog of war: a strong opponent for the others.
+/// `--modes` plays every seed once per mode (off: no fog of war, on: fog of
+/// war). `--shard i/n` plays only every n-th game from the i-th on, so
+/// several processes can share the work. `--levels` names the level of each
+/// slot (the last is repeated).
+void main(List<String> args) {
+  String opt(String name, String fallback) {
+    final i = args.indexOf('--$name');
+    return i >= 0 && i + 1 < args.length ? args[i + 1] : fallback;
+  }
+
+  final games = int.parse(opt('games', '4'));
+  final seed0 = int.parse(opt('seed', '1'));
+  final players = int.parse(opt('players', '4'));
+  final turns = int.parse(opt('turns', '200'));
+  final distance = StartDistance.values.firstWhere((d) => d.name == opt('distance', 'medium'));
+  final radius = int.tryParse(opt('radius', ''));
+  final levels = opt('levels', 'mediumEnhanced').split(',');
+  final modes = opt('modes', 'off,on').split(',');
+  final shard = opt('shard', '0/1').split('/').map(int.parse).toList();
+  final outPath = opt('out', '');
+  final trial = [for (final s in opt('trial', '').split(',')) if (s.isNotEmpty) int.parse(s) - 1];
+  final seesAll = [for (final s in opt('seesall', '').split(',')) if (s.isNotEmpty) int.parse(s) - 1];
+  final out = outPath.isEmpty ? null : File(outPath).openWrite(mode: FileMode.append);
+
+  TurnOrchestrator.verbose = false;
+  GameEventLog.enabled = true;
+  GameEventLog.echo = false;
+  GameEventLog.includeMoves = false;
+
+  var index = 0;
+  for (var g = 0; g < games; g++) {
+    for (final mode in modes) {
+      if (index++ % shard[1] != shard[0]) continue;
+      final line = jsonEncode(_play(
+        seed: seed0 + g,
+        fog: mode == 'on',
+        players: players,
+        turns: turns,
+        distance: distance,
+        radius: radius,
+        levels: levels,
+        seesAll: seesAll,
+        trial: trial,
+      ));
+      if (out != null) {
+        out.writeln(line);
+      } else {
+        print(line);
+      }
+    }
+  }
+  out?.close().then((_) => exit(0));
+  if (out == null) exit(0);
+}
+
+class _Slot {
+  int? seenUnit, seenCity, war, attack, capture, out;
+  int attacks = 0, captures = 0, lost = 0, blindWar = 0, peakCities = 0;
+  Map<String, Object?> toJson(GameState end, String id) => {
+        'out': out,
+        'seenUnit': seenUnit,
+        'seenCity': seenCity,
+        'war': war,
+        'attack': attack,
+        'capture': capture,
+        'attacks': attacks,
+        'captures': captures,
+        'lost': lost,
+        'blindWar': blindWar,
+        'peakCities': peakCities,
+        'cities': _cities(end, id),
+        'army': end.units
+            .where((u) => u.ownerID == id && u.isCombatUnit)
+            .fold(0.0, (a, u) => a + AiView.strengthOf(u))
+            .round(),
+        'techs': end.researchOf(id).completed.length,
+      };
+}
+
+int _cities(GameState s, String id) =>
+    s.buildings.where((b) => b.ownerID == id && b.type == BuildingType.cityCenter).length;
+
+Map<String, Object?> _play({
+  required int seed,
+  required bool fog,
+  required int players,
+  required int turns,
+  required StartDistance distance,
+  required int? radius,
+  required List<String> levels,
+  required List<int> seesAll,
+  required List<int> trial,
+}) {
+  GameRng.seed(seed);
+  GameEventLog.entries.clear();
+  final c = ProviderContainer();
+  c.read(initGameForGuiServiceProvider).initAITestGame(aiPlayerCount: players, distance: distance, radius: radius);
+  final notifier = c.read(gameStateProvider.notifier);
+  final ctl = c.read(gameControllerProvider);
+  final ids = c.read(gameStateProvider).playerManager.playerIds.toList();
+  final names = <String>[];
+  for (var i = 0; i < ids.length; i++) {
+    final name = levels[i < levels.length ? i : levels.length - 1];
+    names.add(name);
+    final [level, ...style] = name.split(':');
+    final base = AiDifficulty.byName(level)?.profile ?? Opponent.byName(level)?.profile ?? AiDifficulty.easy.profile;
+    final profile = style.isEmpty ? base : base.copyWith(fixedDoctrine: style.first);
+    notifier.setAiPlayerProfile(ids[i], profile);
+    if (!profile.handicap.isNone) {
+      notifier.updateState(AiHandicap.applyAtStart(c.read(gameStateProvider), ids[i], profile.handicap));
+    }
+  }
+  if (fog) notifier.setFogOfWar(true);
+  PerceptionTracker.seesAll
+    ..clear()
+    ..addAll([for (final i in seesAll) ids[i]]);
+  AiExperiment.fogTrial
+    ..clear()
+    ..addAll([for (final i in trial) ids[i]]);
+
+  final slots = {for (final id in ids) id: _Slot()};
+  final watch = Stopwatch()..start();
+  var turn = 0;
+  for (; turn < turns; turn++) {
+    var s = c.read(gameStateProvider);
+    if (s.isGameOver) break;
+    ctl.endTurn();
+    s = c.read(gameStateProvider);
+    final round = s.turn;
+    for (final e in GameEventLog.entries) {
+      final words = e.split(' ');
+      // '[EVENT] t12 ai_player_1 attack ...' and '[EVENT] t12   CAPTURED cityCenter (x,y) a -> b'
+      final attacker = words.length > 3 && words[3] == 'attack' ? slots[words[2]] : null;
+      if (attacker != null) {
+        attacker.attacks++;
+        attacker.attack ??= round;
+      }
+      final cap = e.indexOf('CAPTURED cityCenter');
+      if (cap >= 0) {
+        final parts = e.substring(cap).split(' ');
+        final from = parts[3], to = parts[5];
+        slots[from]?.lost++;
+        if (slots[to] case final slot?) {
+          slot.captures++;
+          slot.capture ??= round;
+        }
+      }
+    }
+    GameEventLog.entries.clear();
+    if (round % 100 == 0) stderr.writeln('seed $seed fog $fog round $round after ${watch.elapsed.inSeconds} s');
+    for (final id in ids) {
+      final slot = slots[id]!;
+      final cities = _cities(s, id);
+      if (cities > slot.peakCities) slot.peakCities = cities;
+      if (s.isEliminated(id)) {
+        slot.out ??= round;
+        continue;
+      }
+      final side = Vision.sideOf(s, id);
+      final known = Perception.of(s, id);
+      final enemies = {
+        for (final p in ids)
+          if (!side.contains(p) && !s.isEliminated(p)) p,
+      };
+      final atWar = {for (final p in enemies) if (DiplomacyRules.atWar(s, id, p)) p};
+      if (atWar.isNotEmpty) slot.war ??= round;
+      if (slot.seenUnit == null && known.units.any((u) => enemies.contains(u.ownerID))) slot.seenUnit = round;
+      final knownCities = {
+        for (final b in known.buildings)
+          if (b.type == BuildingType.cityCenter && enemies.contains(b.ownerID)) b.ownerID,
+      };
+      if (knownCities.isNotEmpty) slot.seenCity ??= round;
+      if (atWar.isNotEmpty && !atWar.any(knownCities.contains)) slot.blindWar++;
+    }
+  }
+  final end = c.read(gameStateProvider);
+  final winners = end.isGameOver ? end.winnerIds : const <String>[];
+  final result = {
+    'seed': seed,
+    'fog': fog,
+    'players': players,
+    'distance': radius == null ? distance.name : 'radius $radius',
+    'levels': names,
+    'seesAll': seesAll,
+    'trial': trial,
+    'end': end.turn,
+    'winners': [for (final w in winners) ids.indexOf(w)],
+    'seconds': (watch.elapsedMilliseconds / 1000).round(),
+    'slots': [for (final id in ids) slots[id]!.toJson(end, id)],
+  };
+  c.dispose();
+  return result;
+}
