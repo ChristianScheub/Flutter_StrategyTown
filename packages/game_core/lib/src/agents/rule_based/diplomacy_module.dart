@@ -38,7 +38,7 @@ class DiplomacyModule {
 
   double _strengthOf(String id) {
     final seen = (_strengths[s.state.units] ??= _strengthsOf(s.state.units))[id] ?? 0.0;
-    if (id == me || !s.state.fogOfWar || !AiExperiment.fogNew(me)) return seen;
+    if (id == me || !s.state.fogOfWar) return seen;
     return _guessed(id, seen);
   }
 
