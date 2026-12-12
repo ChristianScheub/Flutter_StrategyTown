@@ -106,6 +106,10 @@ class AiMemory {
   /// The largest army (fighters) seen of each other player: (turn, count).
   final Map<String, (int, double)> seenArmies = {};
 
+  /// With fog of war: the greatest strength seen of each other player's army
+  /// at once, (turn, strength), for diplomacy.
+  final Map<String, (int, double)> seenStrength = {};
+
   /// Fighters seen last turn, to notice how many were lost.
   Set<String> knownFighters = {};
 

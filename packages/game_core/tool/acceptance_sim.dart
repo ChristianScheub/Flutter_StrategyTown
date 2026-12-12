@@ -29,6 +29,9 @@ import 'package:riverpod/riverpod.dart';
 /// under fog of war (see AiExperiment.fogTrial); the others play without it.
 /// `--seesall` names slots (1-based) whose computer players see the whole
 /// game even with fog of war: a strong opponent for the others.
+/// `--trace N` writes every N rounds a line per slot to stderr: its cities,
+/// army and how it stands to each other slot (W war, P peace, N pact,
+/// A alliance), to follow how a game went.
 /// `--modes` plays every seed once per mode (off: no fog of war, on: fog of
 /// war). `--shard i/n` plays only every n-th game from the i-th on, so
 /// several processes can share the work. `--levels` names the level of each
@@ -50,6 +53,7 @@ void main(List<String> args) {
   final shard = opt('shard', '0/1').split('/').map(int.parse).toList();
   final outPath = opt('out', '');
   final trial = [for (final s in opt('trial', '').split(',')) if (s.isNotEmpty) int.parse(s) - 1];
+  _trace = int.tryParse(opt('trace', '')) ?? 0;
   final seesAll = [for (final s in opt('seesall', '').split(',')) if (s.isNotEmpty) int.parse(s) - 1];
   final out = outPath.isEmpty ? null : File(outPath).openWrite(mode: FileMode.append);
 
@@ -83,6 +87,9 @@ void main(List<String> args) {
   out?.close().then((_) => exit(0));
   if (out == null) exit(0);
 }
+
+/// Every how many rounds `--trace` writes (0: never).
+var _trace = 0;
 
 class _Slot {
   int? seenUnit, seenCity, war, attack, capture, out;
@@ -179,6 +186,18 @@ Map<String, Object?> _play({
     }
     GameEventLog.entries.clear();
     if (round % 100 == 0) stderr.writeln('seed $seed fog $fog round $round after ${watch.elapsed.inSeconds} s');
+    if (_trace > 0 && round % _trace == 0) {
+      for (var i = 0; i < ids.length; i++) {
+        final id = ids[i];
+        if (s.isEliminated(id)) continue;
+        final army = s.units.where((u) => u.ownerID == id && u.isCombatUnit).fold(0.0, (a, u) => a + AiView.strengthOf(u));
+        final stands = [
+          for (final o in ids)
+            o == id ? '-' : s.isEliminated(o) ? 'x' : s.diplomacy.status(id, o).name[0].toUpperCase().replaceFirst('P', s.diplomacy.status(id, o) == DiplomaticStatus.pact ? 'N' : 'P'),
+        ].join();
+        stderr.writeln('  r$round #${i + 1} ${names[i]}: cities ${_cities(s, id)}, army ${army.round()}, $stands');
+      }
+    }
     for (final id in ids) {
       final slot = slots[id]!;
       final cities = _cities(s, id);

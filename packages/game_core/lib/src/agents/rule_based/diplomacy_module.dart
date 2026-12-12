@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import '../../commands/game_command.dart';
 import '../../models/buildings/building.dart';
 import '../../models/game/diplomacy.dart';
@@ -34,7 +36,27 @@ class DiplomacyModule {
 
   // ---- strengths ------------------------------------------------------------------
 
-  double _strengthOf(String id) => (_strengths[s.state.units] ??= _strengthsOf(s.state.units))[id] ?? 0.0;
+  double _strengthOf(String id) {
+    final seen = (_strengths[s.state.units] ??= _strengthsOf(s.state.units))[id] ?? 0.0;
+    if (id == me || !s.state.fogOfWar || !AiExperiment.fogNew(me)) return seen;
+    return _guessed(id, seen);
+  }
+
+  /// With fog of war only part of an army is ever in sight: a player is taken
+  /// to be at least as strong as I am (everybody started alike), or as strong
+  /// as it was last seen when that was more (fading slowly). Judged by what
+  /// is in sight alone, everybody far away looked defenceless: no pact or
+  /// alliance seemed worth it and no war ever looked lost.
+  double _guessed(String id, double seen) {
+    final turn = s.state.turn;
+    final last = mem.seenStrength[id];
+    final remembered = last == null ? 0.0 : last.$2 * pow(strengthFade, turn - last.$1);
+    if (seen >= remembered) mem.seenStrength[id] = (turn, seen);
+    return max(max(seen, remembered), _mine);
+  }
+
+  /// How fast (per round) a strength seen with fog of war fades from memory.
+  static const double strengthFade = 0.99;
 
   /// The strength of every owner, summed in list order as before; worked out
   /// once per unit list instead of once per question.
