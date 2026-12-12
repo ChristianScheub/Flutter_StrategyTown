@@ -279,6 +279,7 @@ class ActionPanel3D extends StatefulWidget {
         ActionError.occupied => 'Tile is taken',
         ActionError.embarked => 'On board',
         ActionError.maxLevel => 'Highest level',
+        ActionError.storeFull => 'Store is full',
         ActionError.cannotDemolish => 'The city centre stays',
         ActionError.notInCityArea => 'Only in a city',
         ActionError.reservedForCity => 'Not on city tiles',
@@ -834,7 +835,7 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
               const SizedBox(height: 4),
               Wrap(crossAxisAlignment: WrapCrossAlignment.center, spacing: 6, runSpacing: 4, children: [
                 SizedBox(width: big ? 110 : 96, child: _HealthBar(hp: hp, max: maxHp)),
-                Text('$hp/$maxHp', style: const TextStyle(color: HudStyle.muted, fontSize: 11.5)),
+                Text('${shortAmount(hp)}/${shortAmount(maxHp)}', style: const TextStyle(color: HudStyle.muted, fontSize: 11.5)),
                 if (building != null) _LevelBadge(level: building.level),
                 if (unit != null && mine) ...[
                   _ActionPips(left: unit.actionsLeft, max: unit.maxActions),

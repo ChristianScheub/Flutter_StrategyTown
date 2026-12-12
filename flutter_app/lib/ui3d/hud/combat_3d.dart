@@ -4,6 +4,7 @@ import 'package:game_core/game_core.dart';
 
 import 'hud_style.dart';
 import 'model_icon.dart';
+import '../../utils/amounts.dart';
 
 /// What one attack of the selected unit would do to one target.
 class CombatOdds {
@@ -148,7 +149,7 @@ class CombatPreviewCard extends StatelessWidget {
                 ),
               ),
               if (combat != null)
-                Text('⚔ ${combat.attackValue}  🛡 ${combat.defenseValue}',
+                Text('⚔ ${shortAmount(combat.attackValue)}  🛡 ${shortAmount(combat.defenseValue)}',
                     style: const TextStyle(color: HudStyle.muted, fontSize: 11.5)),
             ]),
             const SizedBox(height: 4),

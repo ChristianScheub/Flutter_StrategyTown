@@ -51,6 +51,27 @@ void main() {
     }
     expect(house.maxHealth, top);
     expect(tower.maxHealth, top);
+    expect((tower as DefensiveTower).attackValue, top);
     expect((house as Warehouse).storageCapacity[ResourceType.wood], top);
+  });
+
+  test('the market refuses a trade into a full store instead of taking the price', () {
+    final market = Building.create(BuildingType.market, Position(x: 0, y: 0), ownerID: 'player');
+    var state = GameState.empty()
+        .copyWith(buildings: [market], playerManager: PlayerManager.withDefaultPlayersAndAI(), currentPlayerId: 'player');
+    state = state.updatePlayerResources(
+        'player', ResourcesCollection.empty().add(ResourceType.wood, 1000).add(ResourceType.iron, top - 10));
+    final r = TradeRules.exchange(state, 'player', market.id, ResourceType.wood, ResourceType.iron, 100);
+    expect(r.ok, isFalse);
+    expect(r.error, ActionError.storeFull);
+    expect(r.state.getPlayerResources('player').getAmount(ResourceType.wood), 1000);
+  });
+
+  test('a full store still counts as producing', () {
+    final camp = Building.create(BuildingType.lumberCamp, Position(x: 0, y: 0), ownerID: 'player');
+    var state = GameState.empty()
+        .copyWith(buildings: [camp], playerManager: PlayerManager.withDefaultPlayersAndAI(), currentPlayerId: 'player');
+    state = state.updatePlayerResources('player', state.getPlayerResources('player').add(ResourceType.wood, top));
+    expect(StatsService.of(state, 'player').production[ResourceType.wood], greaterThan(0));
   });
 }

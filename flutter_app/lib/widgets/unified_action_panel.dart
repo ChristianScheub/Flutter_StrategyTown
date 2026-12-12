@@ -864,7 +864,7 @@ class ActionPanel extends StatelessWidget {
                 for (final to in types)
                   if (from != to)
                     ElevatedButton(
-                      onPressed: res.hasEnough(from, give)
+                      onPressed: res.hasEnough(from, give) && TradeRules.hasRoom(gameState, market, to, give)
                           ? () => onExchange(market.id, from, to, give)
                           : null,
                       child: Text('$give ${_getResourceEmoji(from)} → ${give ~/ 2} ${_getResourceEmoji(to)}',
@@ -1054,13 +1054,13 @@ class ActionPanel extends StatelessWidget {
           Row(
             children: [
               Text('${_getResourceEmoji(ResourceType.food)} Food: '),
-              Text('${building.foodPerTurn} / turn', 
+              Text('${shortAmount(building.foodPerTurn)} / turn', 
                 style: const TextStyle(fontWeight: FontWeight.w500)),
             ],
           ),
           const Divider(height: 16),
           Text(
-            'Next upgrade: +40% production (${nextFoodProduction} / turn)',
+            'Next upgrade: +40% production (${shortAmount(nextFoodProduction)} / turn)',
             style: TextStyle(
               fontStyle: FontStyle.italic,
               color: Theme.of(context).colorScheme.primary,
@@ -1078,14 +1078,14 @@ class ActionPanel extends StatelessWidget {
           Row(
             children: [
               Text('${_getResourceEmoji(ResourceType.stone)} Stone: '),
-              Text('${building.stonePerTurn} / turn', 
+              Text('${shortAmount(building.stonePerTurn)} / turn', 
                 style: const TextStyle(fontWeight: FontWeight.w500)),
             ],
           ),
           Row(
             children: [
               Text('${_getResourceEmoji(ResourceType.iron)} Iron: '),
-              Text('${building.ironPerTurn} / turn', 
+              Text('${shortAmount(building.ironPerTurn)} / turn', 
                 style: const TextStyle(fontWeight: FontWeight.w500)),
             ],
           ),
@@ -1098,14 +1098,14 @@ class ActionPanel extends StatelessWidget {
             ),
           ),
           Text(
-            '• Stone: ${nextStoneProduction} / turn',
+            '• Stone: ${shortAmount(nextStoneProduction)} / turn',
             style: TextStyle(
               fontStyle: FontStyle.italic,
               color: Theme.of(context).colorScheme.primary,
             ),
           ),
           Text(
-            '• Iron: ${nextIronProduction} / turn',
+            '• Iron: ${shortAmount(nextIronProduction)} / turn',
             style: TextStyle(
               fontStyle: FontStyle.italic,
               color: Theme.of(context).colorScheme.primary,
@@ -1122,13 +1122,13 @@ class ActionPanel extends StatelessWidget {
           Row(
             children: [
               Text('${_getResourceEmoji(ResourceType.wood)} Wood: '),
-              Text('${building.woodPerTurn} / turn', 
+              Text('${shortAmount(building.woodPerTurn)} / turn', 
                 style: const TextStyle(fontWeight: FontWeight.w500)),
             ],
           ),
           const Divider(height: 16),
           Text(
-            'Next upgrade: +40% production (${nextWoodProduction} / turn)',
+            'Next upgrade: +40% production (${shortAmount(nextWoodProduction)} / turn)',
             style: TextStyle(
               fontStyle: FontStyle.italic,
               color: Theme.of(context).colorScheme.primary,
@@ -1144,11 +1144,11 @@ class ActionPanel extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text('Capacity:', style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold)),
-          Text('+$baseStorage Storage capacity', 
+          Text('+${shortAmount(baseStorage)} Storage capacity', 
             style: const TextStyle(fontWeight: FontWeight.w500)),
           const Divider(height: 16),
           Text(
-            'Next upgrade: +40% capacity (+$nextStorageValue)',
+            'Next upgrade: +40% capacity (+${shortAmount(nextStorageValue)})',
             style: TextStyle(
               fontStyle: FontStyle.italic,
               color: Theme.of(context).colorScheme.primary,
@@ -1167,7 +1167,7 @@ class ActionPanel extends StatelessWidget {
           Row(
             children: [
               const Text('⚔️ Attack: '),
-              Text('${defensiveTower.attackValue}', 
+              Text(shortAmount(defensiveTower.attackValue), 
                 style: const TextStyle(fontWeight: FontWeight.w500)),
             ],
           ),

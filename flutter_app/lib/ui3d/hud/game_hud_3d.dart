@@ -778,7 +778,7 @@ class _GameHud3DState extends State<GameHud3D> {
             ),
           ),
           if (id != me && _relationIcon(id) != null) _relationIcon(id)!,
-          Text('$points',
+          Text(shortAmount(points),
               style: const TextStyle(color: HudStyle.text, fontSize: 12, fontFeatures: [FontFeature.tabularFigures()])),
         ],
       ),
@@ -1308,11 +1308,11 @@ abstract final class ResourceChipFormat {
   /// of a round: what the farms, camps and mines bring in, food less what
   /// the units eat. Types without change are left out.
   static Map<ResourceType, int> perRound(GameState state, String playerId) {
-    final now = state.getPlayerResources(playerId);
-    final after = state.collectResourcesForPlayer(playerId, now);
+    // Counted into an empty store, so a full one still shows what comes in.
+    final made = state.collectResourcesForPlayer(playerId, ResourcesCollection.empty());
     final out = <ResourceType, int>{};
     for (final type in ResourceType.values) {
-      var d = after.getAmount(type) - now.getAmount(type);
+      var d = made.getAmount(type);
       if (type == ResourceType.food) d -= UpkeepRules.upkeepOf(state, playerId);
       if (d != 0) out[type] = d;
     }

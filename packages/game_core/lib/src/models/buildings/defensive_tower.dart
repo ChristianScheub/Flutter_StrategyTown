@@ -73,7 +73,7 @@ class DefensiveTower extends Building implements DefensiveStructure {
       maxHealth: min((maxHealth * 1.2).round(), Resource.maxAmount),
       // keeps damage, adds the gain
       currentHealth: currentHealth + (min((maxHealth * 1.2).round(), Resource.maxAmount) - maxHealth),
-      baseAttackValue: (baseAttackValue * 1.3).round(), // 30% mehr Schaden pro Level
+      baseAttackValue: min((baseAttackValue * 1.3).round(), Resource.maxAmount), // 30% mehr Schaden pro Level
     );
   }
 
@@ -81,7 +81,7 @@ class DefensiveTower extends Building implements DefensiveStructure {
   DefensiveTower applyUpgradeValues() {
     // Beispiel: erhöhe den Angriffswert pro Level
     return copyWith(
-      baseAttackValue: (baseAttackValue * 1.3).round(),
+      baseAttackValue: min((baseAttackValue * 1.3).round(), Resource.maxAmount),
     );
   }
 
@@ -96,7 +96,7 @@ class DefensiveTower extends Building implements DefensiveStructure {
   int get attackRange => 5; // Fixed tower range
 
   @override
-  int get attackValue => (baseAttackValue * (1 + (level - 1) * 0.3)).round(); // +30% pro Level
+  int get attackValue => min((baseAttackValue * (1 + (level - 1) * 0.3)).round(), Resource.maxAmount); // +30% pro Level
 
   /// Creates a virtual unit for tower attacks
   /// What one shot of this tower would do to [target] now (0: it cannot
