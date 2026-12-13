@@ -460,26 +460,8 @@ class MilitaryModule {
   Unit? _unit(String id) => GameState.unitById(s.state.units, id);
 
   void _stayNearCity(Unit unit, AiView v) {
-    var city = v.nearestCity(unit.position);
+    final city = v.nearestCity(unit.position);
     if (city == null) return;
-    // On trial ('reserve'): an idle fighter goes to the front city within 12
-    // tiles that has the fewest own fighters around it, if that city is thin.
-    if (AiExperiment.trial(s.playerId, 'reserve') && v.opponents.isNotEmpty) {
-      Building? thin;
-      var thinest = 6;
-      for (final c in v.myCities) {
-        if (c.position.manhattanDistance(unit.position) > 12 || v.citySafety(c) >= 30) continue;
-        var n = 0;
-        for (final u in s.state.units) {
-          if (u.ownerID == s.playerId && u.isCombatUnit && u.id != unit.id && u.position.manhattanDistance(c.position) <= 6) n++;
-        }
-        if (n < thinest) {
-          thinest = n;
-          thin = c;
-        }
-      }
-      if (thin != null) city = thin;
-    }
     // A city centre garrisons up to 50 units with +2 defence a level: at the
     // front, the idle soldiers stand on its tile (units there are hit first).
     // At war the garrison stands even while the posture is calm (under fog the
