@@ -106,11 +106,12 @@ class RuleBasedAgent implements PlayerAgent {
         // always cautious, a big army from the start and the biggest one from
         // round 100, aggressive once grown, and no war on a thin edge.
         final full = AiExperiment.trial(session.playerId, 'netDials');
-        if (profile.advanced && (full || AiExperiment.trial(session.playerId, 'netArmy'))) {
+        final army = full || AiExperiment.trial(session.playerId, 'netArmy');
+        if (profile.advanced && (army || AiExperiment.trial(session.playerId, 'netCaution'))) {
           final turn = session.state.turn;
           final k = base.toList();
           k[1] = max(k[1], 0.85); // caution
-          k[3] = max(k[3], turn < 100 ? 0.6 : 1.0); // army size
+          if (army) k[3] = max(k[3], turn < 100 ? 0.6 : 1.0); // army size
           if (full) {
             k[0] = max(k[0], turn < 150 ? 0.0 : 0.6); // aggression
             k[13] = min(k[13], -0.2); // eagerness
