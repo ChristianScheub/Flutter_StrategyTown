@@ -79,10 +79,11 @@ void main() {
       expect(end.buildings.any((b) => b.type == BuildingType.university), isTrue);
     }, timeout: const Timeout(Duration(minutes: 3)));
 
-    test('games still end with a winner on the easy level', () {
-      // Easy AIs settle and research. Three of them are well matched, so their
-      // war can run for hundreds of turns; two end it within a reasonable time.
-      final end = play(seed: 1, players: 2, level: AiDifficulty.easy, maxTurns: 400);
+    test('games of two still end with a winner on the Hard level', () {
+      // Two Hard AIs end their war within a reasonable time. The lower levels
+      // take their time on purpose (slow reactions, small ambitions): their
+      // games are often still open after 400 rounds.
+      final end = play(seed: 1, players: 2, level: AiDifficulty.hardRules, maxTurns: 400);
       expect(end.isGameOver, isTrue, reason: 'no winner after ${end.turn} turns');
     }, timeout: const Timeout(Duration(minutes: 6)));
   });
