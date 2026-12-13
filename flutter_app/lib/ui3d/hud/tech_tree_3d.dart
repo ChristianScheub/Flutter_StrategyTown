@@ -911,7 +911,7 @@ class _TechTree3DState extends ConsumerState<TechTree3D> {
     final canPay = resources.hasEnoughMultiple(t.cost);
     final hasLibrary = ResearchRules.hasLibrary(state, me);
     final idle = state.buildings
-        .where((b) => b.ownerID == me && b.type == BuildingType.university && !research.active.containsKey(b.id))
+        .where((b) => b.ownerID == me && b.type == BuildingType.university && !research.busy(b.id))
         .toList();
 
     String? blocker;
