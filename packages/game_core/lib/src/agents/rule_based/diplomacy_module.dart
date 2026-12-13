@@ -365,7 +365,7 @@ class DiplomacyModule {
     if (!_deep || !profile.dealPolicy.offers) return null;
     final stock = _stock();
     final type = DealWeights.richest(stock);
-    final amount = ((stock[type] ?? 0) * DealWeights.tributeShare).floor().clamp(0, DealRules.maxPayment);
+    final amount = ((stock[type] ?? 0) * DealWeights.tributeShare).floor().clamp(0, DealRules.paymentCap(s.state, me, type));
     if (amount < DealWeights.tributeMin) return null;
     return DealTerms(give: {type: amount});
   }
@@ -454,11 +454,13 @@ class DiplomacyModule {
       } else if (!running.any((d) => d.terms.hasTrade) &&
           surplus >= DealWeights.tradeSurplus &&
           short * DealWeights.tradeImbalance < surplus) {
-        final amount = (surplus * DealWeights.tradeShare).round().clamp(DealWeights.tradeAmount, DealRules.maxTradePerRound);
+        // Both sides move the same amount: it must fit the cap of each giver.
+        final top = min(DealRules.tradeCap(state, me, give), DealRules.tradeCap(state, id, need));
+        final amount = (surplus * DealWeights.tradeShare).round().clamp(DealWeights.tradeAmount, max(DealWeights.tradeAmount, top)).toInt();
         terms = DealTerms(rounds: DealWeights.traderRounds).withTrade(give, amount, need, amount);
       } else if (short < DealWeights.buyBelow && surplus >= DealWeights.tradeSurplus) {
         final want = DealWeights.buyAmount;
-        final pay = (want * DealWeights.buyPremium).round().clamp(1, DealRules.maxPayment);
+        final pay = (want * DealWeights.buyPremium).round().clamp(1, DealRules.paymentCap(state, me, give));
         if (pay * 2 <= surplus) terms = DealTerms(give: {give: pay}, get: {need: want});
       }
       if (terms != null && _propose(id, ProposalKind.deal, terms: terms, cooldown: DealWeights.offerEvery)) return;

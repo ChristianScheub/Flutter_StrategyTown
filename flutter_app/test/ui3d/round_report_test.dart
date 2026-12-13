@@ -42,6 +42,32 @@ void main() {
       expect(r.of(ReportSection.underAttack).first.place, startsWith('Near '));
     });
 
+    test('a pact that ran out is told, once; an alliance that can be left now is done news', () {
+      GameState at(DiplomaticStatus status, int since, int turn) => world(testMap(), [unitAt(UnitType.farmer, 3, 3, id: 'f')])
+          .copyWith(turn: turn, diplomacy: Diplomacy().withRelation('player', 'ai_player', Relation(status, since: since)));
+      final before = at(DiplomaticStatus.pact, 10, 19);
+      final after = DiplomacyRules.endOfRound(before.copyWith(turn: 20));
+      expect(after.diplomacy.status('player', 'ai_player'), DiplomaticStatus.peace);
+      final r = RoundReport.between(before, after, 'player');
+      final e = r.entries.singleWhere((x) => x.text.startsWith('The pact with'));
+      expect(e.text, 'The pact with ${after.playerManager.getPlayer('ai_player')!.name} has ended');
+      expect(e.section, ReportSection.needsYou);
+      expect(r.needs, 1);
+      // Nothing changed: no line. War is not "ended" either.
+      expect(RoundReport.between(before, before.copyWith(turn: 20), 'player').entries.where((x) => x.text.contains('pact')), isEmpty);
+      final war = before.copyWith(diplomacy: before.diplomacy.withRelation('player', 'ai_player', const Relation(DiplomaticStatus.war)));
+      expect(RoundReport.between(before, war, 'player').entries.where((x) => x.text.contains('pact')), isEmpty);
+      // The alliance: from the round it can be left.
+      final ally = at(DiplomaticStatus.alliance, 10, 24);
+      final later = ally.copyWith(turn: 25);
+      final a = RoundReport.between(ally, later, 'player');
+      expect(a.entries.map((x) => x.text), [contains('alliance with')]);
+      expect(a.entries.single.section, ReportSection.done);
+      expect(RoundReport.between(later, later.copyWith(turn: 26), 'player').entries, isEmpty);
+      // The report only reads: the states stay as they were.
+      expect(before.diplomacy.status('player', 'ai_player'), DiplomaticStatus.pact);
+    });
+
     test('order news: waiting needs you, arrived is done, walking on is left out', () {
       final s = world(testMap(), [unitAt(UnitType.farmer, 3, 3, id: 'f')]);
       final e = RoundReport.fromNotices(s, const [

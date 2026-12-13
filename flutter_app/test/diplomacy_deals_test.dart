@@ -115,6 +115,37 @@ void main() {
     expect(tester.widget<FilledButton>(find.byKey(const ValueKey('deal-send'))).onPressed, isNull);
   });
 
+  testWidgets('the builder names the current limit: fixed for small stores, a share of a big store', (tester) async {
+    await open(
+      tester,
+      start(),
+      screen: (context) => Center(
+          child: TextButton(
+              onPressed: () => DealBuilder.show(context, me: 'player', other: 'ai_player', otherName: 'Computer'),
+              child: const Text('open'))),
+    );
+    expect(find.text('Up to 300 iron at once'), findsNWidgets(2));
+    await tester.pumpWidget(const SizedBox());
+    // 2 000 000 iron: a tenth of it is the limit; the other side holds 10 only.
+    final rich = start().updatePlayerResources(
+        'player', ResourcesCollection.empty().add(ResourceType.iron, 2000000).add(ResourceType.wood, 50));
+    await open(
+      tester,
+      rich,
+      screen: (context) => Center(
+          child: TextButton(
+              onPressed: () => DealBuilder.show(context, me: 'player', other: 'ai_player', otherName: 'Computer'),
+              child: const Text('open'))),
+    );
+    expect(find.text('Up to 200000 iron at once'), findsOneWidget);
+    expect(find.text('Up to 300 iron at once'), findsOneWidget);
+    await tap(tester, 'deal-chip-trade');
+    expect(find.text('Up to 20 wood a round'), findsOneWidget);
+    // A step takes 1/30 of the limit.
+    await tap(tester, 'give-plus');
+    expect(tester.widget<Text>(find.byKey(const ValueKey('give-value'))).data, '6670');
+  });
+
   testWidgets('"What would help?" offers a payment when they would say no, capped to what you hold', (tester) async {
     await open(tester, start(status: DiplomaticStatus.war));
     expect(find.text('Peace with payment'), findsOneWidget);
