@@ -109,7 +109,7 @@ class WallPlanRunner extends ChangeNotifier {
           _plans.remove(id);
           _holds.remove(id);
           changed = true;
-          if (was != null) notices.add(PlanNotice(id, 'Architect lost: wall plan dropped', warning: true));
+          if (was != null) notices.add(PlanNotice(id, 'Architect lost: building plan dropped', warning: true));
         } else if (!own &&
             was != null &&
             next.turn == before.turn &&
@@ -119,7 +119,7 @@ class WallPlanRunner extends ChangeNotifier {
           _plans[id] = _plans[id]!.copyWith(paused: true);
           _holds.remove(id);
           changed = true;
-          notices.add(PlanNotice(id, 'Wall plan paused: architect commanded by hand'));
+          notices.add(PlanNotice(id, 'Building plan paused: architect commanded by hand'));
         }
       }
       if (changed) notifyListeners();
@@ -171,7 +171,8 @@ class WallPlanRunner extends ChangeNotifier {
           _plans.remove(id);
           _holds.remove(id);
           changed = true;
-          notices.add(PlanNotice(id, 'Wall plan finished: all ${plan.total} walls stand'));
+          notices.add(PlanNotice(id,
+              plan.isDam ? 'Dam finished: all ${plan.total} stretches stand' : 'Wall plan finished: all ${plan.total} walls stand'));
           continue;
         }
         final next = plan.copyWith(built: plan.total - left.length);
@@ -185,10 +186,10 @@ class WallPlanRunner extends ChangeNotifier {
           _holds[id] = (hold, turn.holdAt);
           changed = true;
           // Say it once, when it starts to wait for this reason.
-          if (before != hold) notices.add(PlanNotice(id, _holdText(hold), warning: true));
+          if (before != hold) notices.add(PlanNotice(id, _holdText(hold, plan), warning: true));
         }
         if (turn.builtNow > 0) {
-          notices.add(PlanNotice(id, 'Architect built wall ${next.built} of ${next.total}'));
+          notices.add(PlanNotice(id, 'Architect built ${plan.isDam ? 'dam' : 'wall'} ${next.built} of ${next.total}'));
         }
       }
     } finally {
@@ -198,11 +199,14 @@ class WallPlanRunner extends ChangeNotifier {
     if (notices.isNotEmpty) onNotices?.call(notices);
   }
 
-  static String _holdText(PlanHold hold) => switch (hold) {
-        PlanHold.resources => 'Wall plan waits: not enough stone or wood',
-        PlanHold.noWay => 'Wall plan waits: no way to the next wall',
-        PlanHold.notResearched => 'Wall plan waits: walls are not researched yet',
-      };
+  static String _holdText(PlanHold hold, WallPlan plan) {
+    final name = plan.isDam ? 'Dam plan' : 'Wall plan';
+    return switch (hold) {
+      PlanHold.resources => '$name waits: not enough stone or wood',
+      PlanHold.noWay => '$name waits: no way to the next ${plan.isDam ? 'stretch' : 'wall'}',
+      PlanHold.notResearched => '$name waits: ${plan.isDam ? 'dams' : 'walls'} are not researched yet',
+    };
+  }
 }
 
 /// The human player's wall plans, carried out through the game controller.
