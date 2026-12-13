@@ -172,14 +172,14 @@ class AiPlan {
         .clamp(2, maxCities ? (allCities ? (hugeCities ? expandHugeCities : expandAllCities) : expandMaxCities) : moreCities ? 16 : 10);
 
     // Where the siege would happen, and how big an army it needs.
-    // On trial ('stickyFoe'): the rival under attack stays the target while it
+    // ('stickyFoe') The rival under attack stays the target while it
     // has cities and is not clearly the harder one; a war that switched
     // between two rivals took cities from both and finished neither.
-    final sticky = profile.advanced && AiExperiment.trial(v.me, 'stickyFoe');
+    final sticky = AiExperiment.on('stickyFoe');
     final keep = sticky ? mem.warTarget : null;
-    // On trial ('focus'): the enemy an ally fights too comes first (two armies
+    // ('focus') The enemy an ally fights too comes first (two armies
     // on one rival end it; each on its own rival ends neither).
-    final focus = profile.advanced && AiExperiment.trial(v.me, 'focus');
+    final focus = AiExperiment.on('focus');
     final targetOwnerEarly = v.weakestNeighbour(
         distanceWeight: k.distanceWeight,
         busyDiscount: busy,
@@ -568,11 +568,11 @@ class AiPlan {
     return best;
   }
 
-  /// The score of the rival already under attack counts this much (on trial:
-  /// a lower score is the better target).
+  /// The score of the rival already under attack counts this much (a lower
+  /// score is the better target).
   static const double foeStick = 0.5;
 
-  /// The score of a rival one of my allies is at war with counts this much (on trial).
+  /// The score of a rival one of my allies is at war with counts this much.
   static const double sharedFoe = 0.5;
 
   /// How much cheaper (in tiles) the city the campaign already goes for

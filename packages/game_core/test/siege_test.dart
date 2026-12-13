@@ -4,8 +4,8 @@ import 'package:game_core/src/agents/rule_based/ai_view.dart';
 import 'package:game_core/src/agents/rule_based/military_module.dart';
 import 'package:test/test.dart';
 
-/// Scenarios for the improvements on trial that are to end wars: cities taken
-/// are held, the army goes for several cities at once and stays on one rival.
+/// Scenarios for the logic that is to end wars: the army goes for several
+/// cities at once, joins its ally's war and stays on one rival.
 Position pos(int x, int y) => Position(x: x, y: y);
 const me = 'ai_player';
 const foe = 'player';
@@ -38,49 +38,20 @@ AiPlan planOf(GameState s, AiMemory mem) {
   return AiPlan.decide(AiView(s, me), mem, AiDifficulty.mediumEnhanced.profile);
 }
 
-/// [f] with the improvements on trial [names] played by me (none: without them).
+/// [f] with the parts [names] of the logic on (all of them) or off (none).
 T trying<T>(Set<String> names, T Function() f) {
-  AiExperiment.fogTrial
-    ..clear()
-    ..add(me);
-  AiExperiment.trialOnly
-    ..clear()
-    ..addAll(names.isEmpty ? {'none'} : names);
+  const parts = {'multiFront', 'stickyFoe', 'focus', 'joinAlly'};
+  final off = names.isEmpty ? parts : <String>{};
+  AiExperiment.off.addAll(off);
   try {
     return f();
   } finally {
-    AiExperiment.fogTrial.clear();
-    AiExperiment.trialOnly.clear();
+    AiExperiment.off.removeAll(off);
   }
 }
 
 void main() {
   setUp(() => GameRng.seed(1));
-
-  group('a city taken is held', () {
-    test('a city just taken keeps a fighter on it while an enemy is near', () {
-      // The city at (10, 0) became mine this turn; an enemy knight is 5 tiles
-      // away, my army stands next to the city.
-      final s = world(
-        buildings: [
-          Building.create(BuildingType.cityCenter, pos(10, 0), ownerID: me),
-          Building.create(BuildingType.cityCenter, pos(30, 0), ownerID: foe),
-        ],
-        units: [
-          for (var i = 0; i < 8; i++) unit(UnitType.knight, 9, i - 4),
-          unit(UnitType.knight, 15, 0, owner: foe),
-        ],
-      );
-      final home = s.buildings.firstWhere((b) => b.position == pos(0, 0));
-      for (final on in [false, true]) {
-        final session = AgentSession(s, me);
-        final mem = AiMemory()..cityIds = {home.id};
-        trying(on ? {'holdTaken'} : {}, () => MilitaryModule(session, mem, planOf(s, mem)).run());
-        final held = session.state.units.any((u) => u.ownerID == me && u.position == pos(10, 0));
-        if (on) expect(held, isTrue);
-      }
-    });
-  });
 
   test('a big army goes for several cities of the rival at once', () {
     final s = world(

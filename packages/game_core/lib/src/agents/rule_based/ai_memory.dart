@@ -111,11 +111,7 @@ class AiMemory {
   /// Next logic: rounds in a row an attack under way was not ready any more.
   int attackNotReady = 0;
 
-  /// On trial ('holdTaken'): the ids of my cities last turn, and the turn each
-  /// city that was not mine before became mine (taken or founded).
-  Set<String>? cityIds;
-
-  /// On trial ('stickyFoe'): the rival the war went for last turn.
+  /// The rival the war went for last turn ('stickyFoe').
   String? warTarget;
   final Map<String, int> cityGained = {};
 
