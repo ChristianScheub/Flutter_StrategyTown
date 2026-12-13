@@ -94,13 +94,6 @@ class ResearchModule {
     if (v.buildingCount(BuildingType.university) < earlyUniversities && _universityRoom(v, earlyUniversities)) {
       return BuildingType.university;
     }
-    // On trial: a second library (a third in a large realm) in another city,
-    // so that losing one city does not forget everything researched.
-    if (AiExperiment.trial(s.playerId, 'libraries') &&
-        v.buildingCount(BuildingType.library) < _librariesWanted(v) &&
-        v.myCities.length > v.buildingCount(BuildingType.library)) {
-      return BuildingType.library;
-    }
     final done = s.state.researchOf(s.playerId).completed;
     const bonus = [
       (BuildingType.mill, 'milling', BuildingType.farm, 4),
@@ -151,15 +144,6 @@ class ResearchModule {
       return BuildingType.university;
     }
     return null;
-  }
-
-  /// Libraries kept on trial ('libraries'): one more from three cities on,
-  /// up to the most allowed from eight.
-  static int _librariesWanted(AiView v) {
-    final cities = v.myCities.length;
-    final wanted = cities >= 8 ? 3 : (cities >= 3 ? 2 : 1);
-    final most = BuildRules.maxPerPlayer[BuildingType.library] ?? wanted;
-    return wanted < most ? wanted : most;
   }
 
   // ---- city growth --------------------------------------------------------------
@@ -299,16 +283,8 @@ class ResearchModule {
     final area = CityArea.of(s.state);
     final growing = type == BuildingType.housing ? mem.growCity : null;
     final cities = v.economyCities(builder.position);
-    // A further library goes to a city without one (on trial).
-    final spread = type == BuildingType.library &&
-        AiExperiment.trial(s.playerId, 'libraries') &&
-        v.buildingCount(BuildingType.library) > 0;
     for (final city in cities) {
       if (growing != null && city.id != growing) continue;
-      if (spread &&
-          area.buildingsIn(s.state, city.id).any((b) => b.type == BuildingType.library && b.ownerID == s.playerId)) {
-        continue;
-      }
       final sites = [
         for (final p in area.freeSitesOf(s.state, city.id))
           if (BuildRules.zoneError(s.state, s.playerId, type, p) == null && !v.underTowerFire(p)) p,
@@ -474,19 +450,18 @@ class ResearchModule {
 
   // ---- mastery (the rule of the computer players, docs/military-mastery.md) ------------------
 
-  /// The free level of a new era goes at once to the line with the most units
-  /// (ties: the first line of [MasteryRules.lines]); the gift needs no
+  /// The free level of a new era goes at once to the line worth the most
+  /// (see [_weight]; ties: the first line of [MasteryRules.lines]); the gift needs no
   /// university and no library.
   void _chooseGifts() {
     while (s.state.researchOf(s.playerId).giftsPending > 0) {
       final lines = MasteryRules.giftLines(s.state, s.playerId);
       if (lines.isEmpty) return;
       final v = AiView(s.state, s.playerId);
-      final weighed = AiExperiment.trial(s.playerId, 'mastery');
       var best = lines.first;
       var most = -1.0;
       for (final l in lines) {
-        final n = weighed ? _weight(v, l) : _holdings(v, l).toDouble();
+        final n = _weight(v, l);
         if (n > most) {
           most = n;
           best = l;
@@ -506,7 +481,7 @@ class ResearchModule {
     return v.army.where((u) => types.contains(u.type)).length;
   }
 
-  /// What [line] is worth to me (on trial 'mastery'): the strength of its
+  /// What [line] is worth to me: the strength of its
   /// units in the field; for the fortification line its towers and
   /// fortresses, each counted like [_towerWorth] of strength (twice when I
   /// feel threatened, as the towers then fight).
@@ -527,31 +502,24 @@ class ResearchModule {
   /// strong unit, as its level raises both its damage and its health.
   static const double _towerWorth = 30;
 
-  /// On trial 'mastery': mastery starts from this era (its first levels cost
-  /// little and help every fight from then on).
+  /// Mastery starts from this era: its first levels cost little and help
+  /// every fight from then on.
   static const int _masteryEra = 2;
 
   /// Buys one level of mastery at a free university when all of this holds:
-  /// - the player has researched [MasteryRules.aiMinTechs] technologies or
-  ///   stands in era [MasteryRules.aiMinEra] (whichever comes first);
+  /// - the player stands in era [_masteryEra] or later;
   /// - at most half of the universities work on mastery (the others keep to
   ///   the tree), unless no technology can be started at all (tree finished
   ///   or waiting for an era), then all may;
-  /// - the line is the one with the highest units / (level + 1) (so lines take
-  ///   turns, weighted by the number of their units); fortification takes part
+  /// - the line is the one with the highest [_weight] / (level + 1) (so lines
+  ///   take turns, weighted by the strength of their units); fortification takes part
   ///   from [MasteryRules.aiMinTowers] towers and fortresses on; a line with
   ///   no unit is never bought;
   /// - the player can pay [MasteryRules.aiStockFactor] times the price and
   ///   keeps the usual reserve (training and buildings go on).
   bool _buyMastery(AiView v) {
     final r = s.state.researchOf(s.playerId);
-    final weighed = AiExperiment.trial(s.playerId, 'mastery');
-    if (weighed) {
-      if (EraRules.eraOf(s.state, s.playerId) < _masteryEra) return false;
-    } else if (r.completed.length < MasteryRules.aiMinTechs &&
-        EraRules.eraOf(s.state, s.playerId) < MasteryRules.aiMinEra) {
-      return false;
-    }
+    if (EraRules.eraOf(s.state, s.playerId) < _masteryEra) return false;
     final universities = v.buildingCount(BuildingType.university);
     if (r.masteryActive.length >= universities ~/ 2 && ResearchRules.available(s.state, s.playerId).isNotEmpty) {
       return false;
@@ -564,7 +532,7 @@ class ResearchModule {
       if (held == 0 || (i.line == MasteryLine.fortification && held < MasteryRules.aiMinTowers)) continue;
       final st = MasteryRules.status(s.state, s.playerId, i.line);
       if (st.blocker != null && st.blocker != ActionError.notEnoughResources) continue;
-      final score = (weighed ? _weight(v, i.line) : held) / (st.level + 1);
+      final score = _weight(v, i.line) / (st.level + 1);
       if (score > bestScore) {
         bestScore = score;
         best = i.line;
@@ -577,17 +545,26 @@ class ResearchModule {
     return ok && s.buyMastery(best);
   }
 
-  /// The best technology to start now, or null.
+  /// The best technology to start now, or null: the place in [priority]
+  /// (see [_score]), and a technology that a rival I can see, or an ally,
+  /// knows already comes sooner, as it takes less time (see
+  /// [EraRules.catchUpShare]); what nobody knows waits a little, perhaps
+  /// someone learns it meanwhile.
   Technology? _pick(AiView v) {
+    final state = s.state;
     final me = s.playerId;
-    final eraOrder = AiExperiment.trial(me, 'eraorder');
-    final catchUp = AiExperiment.trial(me, 'catchup');
-    if (eraOrder || catchUp) return _pickByEra(v, eraOrder: eraOrder, catchUp: catchUp);
-    final available = ResearchRules.available(s.state, s.playerId);
+    final available = ResearchRules.available(state, me);
+    if (available.isEmpty) return null;
+    final visible = EraRules.visibleRivals(state, me);
     Technology? best;
     var bestScore = 1 << 30;
     for (final t in available) {
-      final score = _score(t);
+      final score = _score(t) -
+          switch (EraRules.catchUpOf(state, me, t.id, visible: visible)) {
+            CatchUp.ally => _allyBonus,
+            CatchUp.rival => _rivalBonus,
+            CatchUp.none => 0,
+          };
       if (score >= bestScore || !_affordable(v, t.cost)) continue;
       bestScore = score;
       best = t;
@@ -609,82 +586,8 @@ class ResearchModule {
     return score;
   }
 
-  /// How far the way to the key technology of the era comes forward.
-  static const _keyPathBonus = 10;
-
   /// How far a technology comes forward that a rival I can see knows
   /// already (30% less time), and one an ally knows (half the time).
   static const _rivalBonus = 6;
   static const _allyBonus = 10;
-
-  /// The order with the eras in mind (on trial):
-  ///  * [eraOrder]: the technologies on the way to the key technology of my
-  ///    era come first (it opens the next era); while the best one is out of
-  ///    reach, nothing else is started that takes what it lacks (the stores
-  ///    save for it once half of that is there); a technology off the list
-  ///    of a costly era (from the fourth on) only out of plenty.
-  ///  * [catchUp]: what a rival I can see, or an ally, knows already takes
-  ///    less time (see [EraRules.catchUpShare]) and comes first; what nobody
-  ///    knows waits a little, perhaps someone learns it meanwhile.
-  Technology? _pickByEra(AiView v, {required bool eraOrder, required bool catchUp}) {
-    final state = s.state;
-    final me = s.playerId;
-    final available = ResearchRules.available(state, me);
-    if (available.isEmpty) return null;
-    final done = state.researchOf(me).completed;
-    Set<String> keyPath = const {};
-    if (eraOrder) {
-      final key = EraRules.keyTechs[EraRules.eraOf(state, me)];
-      if (key != null && !done.contains(key)) keyPath = _waysTo(key, done);
-    }
-    final visible = catchUp ? EraRules.visibleRivals(state, me) : null;
-    final scored = <(Technology, int)>[];
-    for (final t in available) {
-      var score = _score(t);
-      if (keyPath.contains(t.id)) score -= _keyPathBonus;
-      if (catchUp) {
-        score -= switch (EraRules.catchUpOf(state, me, t.id, visible: visible)) {
-          CatchUp.ally => _allyBonus,
-          CatchUp.rival => _rivalBonus,
-          CatchUp.none => 0,
-        };
-      }
-      scored.add((t, score));
-    }
-    scored.sort((a, b) => a.$2 != b.$2 ? a.$2.compareTo(b.$2) : a.$1.id.compareTo(b.$1.id));
-    // What the best technology still lacks, while it is out of reach.
-    Set<ResourceType>? short;
-    for (final (t, score) in scored) {
-      if (eraOrder && score >= 1000 && t.era >= 4 && !_plenty(v, t.cost)) continue;
-      if (short != null && t.cost.keys.any(short.contains)) continue;
-      if (_affordable(v, t.cost)) return t;
-      if (eraOrder && short == null) {
-        final lacking = {
-          for (final e in t.cost.entries)
-            if (v.amount(e.key) - e.value < (_reserve[e.key] ?? 0)) e.key,
-        };
-        // Saving only pays when half of it is there already.
-        final near = lacking.every((r) => 2 * v.amount(r) >= t.cost[r]! + (_reserve[r] ?? 0));
-        if (near && lacking.isNotEmpty) short = lacking;
-      }
-    }
-    return null;
-  }
-
-  /// [key] and the technologies it needs that are not [done] yet.
-  static Set<String> _waysTo(String key, Set<String> done) {
-    final out = <String>{};
-    final open = [key];
-    while (open.isNotEmpty) {
-      final id = open.removeLast();
-      if (done.contains(id) || !out.add(id)) continue;
-      final t = TechTree.standard.byId(id);
-      if (t != null) open.addAll(t.requires);
-    }
-    return out;
-  }
-
-  /// Twice the price in the stores, on top of the reserve.
-  bool _plenty(AiView v, Map<ResourceType, int> cost) =>
-      cost.entries.every((e) => v.amount(e.key) >= 2 * e.value + (_reserve[e.key] ?? 0));
 }

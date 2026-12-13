@@ -779,7 +779,7 @@ class DiplomacyModule {
     ];
     final lastOne = outsiders.length == 1;
     if (!lastOne && state.turn - mem.lastWarTurn < 30) return null;
-    final target = v.weakestNeighbour(distanceWeight: mem.knobs.distanceWeight, eraGap: AiExperiment.trial(me, 'eragap'));
+    final target = v.weakestNeighbour(distanceWeight: mem.knobs.distanceWeight);
     if (target == null || !outsiders.contains(target)) return null;
     if (state.diplomacy.status(me, target) != DiplomaticStatus.peace) return null;
     return v.armyPower >= 0.7 * v.defenceOf(target) ? target : null;

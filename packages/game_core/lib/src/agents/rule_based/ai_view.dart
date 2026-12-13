@@ -8,7 +8,6 @@ import '../../models/buildings/wall.dart';
 import '../../models/game/diplomacy.dart';
 import '../../rules/combat_rules.dart';
 import '../../rules/diplomacy_rules.dart';
-import '../../rules/era_rules.dart';
 import '../../models/game/game_state.dart';
 import '../../models/game/type_counts.dart';
 import '../../models/game/player_manager.dart';
@@ -1568,16 +1567,9 @@ class AiView {
   ///
   /// With [busyDiscount] below 1, a rival that is at war with somebody else
   /// counts as that much weaker (its army is busy elsewhere).
-  ///
-  /// With [eraGap] (on trial) the defence of an owner that is eras behind me
-  /// counts for more: its cities defend with the era gap bonus against my
-  /// units (see [EraRules.gapDefence]). Only what I may know of its research
-  /// counts (see [EraRules.visibleRivals]).
-  String? weakestNeighbour({double distanceWeight = 0.8, double busyDiscount = 1, bool eraGap = false}) {
+  String? weakestNeighbour({double distanceWeight = 0.8, double busyDiscount = 1}) {
     String? best;
     var bestScore = double.infinity;
-    final myEra = eraGap ? EraRules.eraOf(state, me) : 0;
-    Set<String>? known;
     for (final owner in enemyOwnersWithCities) {
       var nearest = 1 << 30;
       for (final mine in myCities) {
@@ -1591,14 +1583,6 @@ class AiView {
       if (busyDiscount < 1 &&
           state.activePlayerIds.any((o) => o != me && o != owner && DiplomacyRules.atWar(state, owner, o))) {
         defence *= busyDiscount;
-      }
-      if (eraGap) {
-        final gap = myEra - EraRules.eraOf(state, owner);
-        if (gap > 0 && (known ??= EraRules.visibleRivals(state, me)).contains(owner)) {
-          final points = gap * EraRules.gapDefencePerEra;
-          // Every point of defence takes 5% off the damage.
-          defence /= 1 - 0.05 * (points > EraRules.gapDefenceMax ? EraRules.gapDefenceMax : points);
-        }
       }
       final score = defence + distanceWeight * nearest;
       if (score < bestScore) {
