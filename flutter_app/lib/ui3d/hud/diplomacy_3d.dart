@@ -561,7 +561,8 @@ class Diplomacy3D extends ConsumerWidget {
         action('Offer pact', Icons.handshake_outlined, Propose(me, other, ProposalKind.pact),
             enabled: !sent.contains(ProposalKind.pact), done: 'Pact offered'),
       ],
-      if (r.status == DiplomaticStatus.peace || r.status == DiplomaticStatus.pact)
+      if ((r.status == DiplomaticStatus.peace || r.status == DiplomaticStatus.pact) &&
+          !DiplomacyRules.allianceEndsGame(state, me, other))
         action('Offer alliance', Icons.shield_outlined, Propose(me, other, ProposalKind.alliance),
             enabled: !sent.contains(ProposalKind.alliance), done: 'Alliance offered'),
       if (r.status == DiplomaticStatus.alliance)
@@ -703,7 +704,9 @@ class Diplomacy3D extends ConsumerWidget {
           for (final kind in [
             if (r.status == DiplomaticStatus.war) ProposalKind.peace,
             if (r.status == DiplomaticStatus.peace) ProposalKind.pact,
-            if (r.status == DiplomaticStatus.peace || r.status == DiplomaticStatus.pact) ProposalKind.alliance,
+            if ((r.status == DiplomaticStatus.peace || r.status == DiplomaticStatus.pact) &&
+                !DiplomacyRules.allianceEndsGame(state, me, other))
+              ProposalKind.alliance,
           ])
             if (!sent.contains(kind))
               if (OfferForecast.of(ref, state, me, other, kind) case final f?)
