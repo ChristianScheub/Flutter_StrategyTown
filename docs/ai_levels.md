@@ -138,8 +138,8 @@ follows the level of `reactionChance` rounds ago.
 
 Leaving a phase, and everything the units do on their own (hitting an intruder in reach,
 retreating when hurt, holding near the city), is not delayed: a slow commander, never sleeping
-soldiers, so even Very easy is never defenceless. With `style: adaptive` the doctrine check
-(every 10 rounds) also waits `reactionChance` rounds.
+soldiers, so even Very easy is never defenceless. (The doctrine check of an adaptive style
+already runs only every 10 rounds; it gets no extra delay.)
 
 ### 2. `ambition` (double 0..1)
 
@@ -194,15 +194,16 @@ enum StyleMode { neutral, fixed, adaptive }
 ```
 
 * `fixed`: a doctrine at the start (the start rule of `DoctrineChooser`, or the one the player
-  picked) and kept all game.
+  picked). Until round 30 the start rule picks by the surroundings (`RuleBasedAgent.fixedStyleFrom`);
+  from then on the doctrine is kept all game.
 * `adaptive`: re-chosen every 10 rounds from the situation, as Medium does today (with `warFooting`).
 * `neutral`: no doctrine; the dials are set from outside (the network's training environment, tests).
   This is the default of the plain `AiProfile` constructor, so `AiProfile.balanced` and the
   training environment keep their meaning.
 
 `allowsPlaystyle` becomes "every rule level" (Very easy to Very hard); the Adaptive AI still adapts
-by itself. The old `fixedDoctrine == 'turtle'` special case (`FortifyModule`) becomes "the doctrine
-is turtle", whoever plays it.
+by itself. The old `fixedDoctrine == 'turtle'` special case (`FortifyModule`) becomes "a fixed style
+whose doctrine is turtle", whoever plays it (an adapting turtle does not fortify, as before).
 
 ### 6. `handicap` (`AiHandicap`)
 
@@ -244,7 +245,7 @@ parts above instead of `plan.advanced`.
 | `rule_based_agent.dart:97` | `improved: profile.advanced` (warFooting) | always |
 | `rule_based_agent.dart:139` | `advanced` → `TradeModule` | with `researches` (needs the market) |
 | `rule_based_agent.dart:141` | `doctrines` → `DefenceModule` | `ambition ≥ 0.5` |
-| `rule_based_agent.dart:142` | `fixedDoctrine == 'turtle'` → `FortifyModule` | current doctrine is turtle |
+| `rule_based_agent.dart:142` | `fixedDoctrine == 'turtle'` → `FortifyModule` | fixed style and doctrine turtle |
 | `rule_based_agent.dart:148` | `advanced` → `SiegeModule` | `coordination ≥ gathered` |
 | `rule_based_agent.dart:163` | `doctrines` → `UpgradeModule`, else surplus to level 3 | `ambition ≥ 0.5` |
 | `ai_plan.dart:161` | `busyTarget` | always |
