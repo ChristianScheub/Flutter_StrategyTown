@@ -632,12 +632,13 @@ class FogRules {
         edit()[b.id] = RememberedBuilding(b, seenIn);
       }
     }
-    for (final e in old.buildings.entries) {
-      final b = e.value.building;
-      if (!sees(b.position)) continue;
-      final now = here[e.key];
-      if (now == null || now.position != b.position || side.contains(now.ownerID)) edit().remove(e.key);
-    }
+    // (forEach: no entry objects made for every remembered building)
+    old.buildings.forEach((key, r) {
+      final b = r.building;
+      if (!sees(b.position)) return;
+      final now = here[key];
+      if (now == null || now.position != b.position || side.contains(now.ownerID)) edit().remove(key);
+    });
     final changed = next;
     if (changed == null) return state;
     return state.copyWith(fogMemory: {...state.fogMemory, player: FogMemory(changed)});
