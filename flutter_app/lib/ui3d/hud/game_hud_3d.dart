@@ -364,7 +364,8 @@ class _GameHud3DState extends State<GameHud3D> {
             Positioned(top: 0, left: 0, right: 0, child: _topBar(compact)),
             if (widget.coach != null)
               Positioned(
-                top: 62 + MediaQuery.paddingOf(context).top,
+                // Under the banner of the moment, when there is one.
+                top: (widget.eraBanner != null ? 196 : 62) + MediaQuery.paddingOf(context).top,
                 left: 8,
                 right: 8,
                 child: Align(alignment: Alignment.topRight, child: widget.coach!),
