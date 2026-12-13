@@ -149,6 +149,18 @@ class _NewGameDialogState extends State<NewGameDialog> {
                   onSelectionChanged: (v) => setState(() => _setup = _setup.copyWith(distance: v.first)),
                 ),
               ),
+              _section(
+                'Distance between cities',
+                SegmentedButton<CitySpacing>(
+                  style: segments,
+                  showSelectedIcon: false,
+                  segments: [
+                    for (final c in CitySpacing.values) ButtonSegment(value: c, label: Text(c.label)),
+                  ],
+                  selected: {_setup.citySpacing},
+                  onSelectionChanged: (v) => setState(() => _setup = _setup.copyWith(citySpacing: v.first)),
+                ),
+              ),
               if (running != null)
                 Padding(
                   key: const ValueKey('new-game-warning'),

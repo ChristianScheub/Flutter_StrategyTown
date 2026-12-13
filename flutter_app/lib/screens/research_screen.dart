@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:game_core/game_core.dart';
+import '../utils/amounts.dart';
 
 /// The research tree: one tree per era, columns are tiers, rows are branches,
 /// lines connect a technology with what it needs. Tap a technology for its
@@ -321,7 +322,7 @@ class _ResearchScreenState extends ConsumerState<ResearchScreen> {
     final tree = TechTree.standard;
     final turns = ResearchRules.turnsFor(state, me, t);
     final resources = state.getPlayerResources(me);
-    final costText = t.cost.entries.map((e) => '${e.value} ${_emoji(e.key)}').join('  ');
+    final costText = t.cost.entries.map((e) => '${shortCost(e.value)} ${_emoji(e.key)}').join('  ');
     final canPay = resources.hasEnoughMultiple(t.cost);
     final hasLibrary = ResearchRules.hasLibrary(state, me);
     final idle = state.buildings

@@ -3,6 +3,7 @@ import '../../models/map/position.dart';
 import '../../models/map/tile.dart';
 import '../../models/resource/resource.dart';
 import '../../models/units/unit.dart';
+import '../../rules/build_rules.dart';
 import '../../rules/city_area.dart';
 import '../../rules/path_finder.dart';
 import '../agent_session.dart';
@@ -73,8 +74,9 @@ class ExpansionModule {
     if (step != null) s.move(unit.id, step);
   }
 
-  /// Whether [p] is no city's tile (a city is never founded on one).
-  bool _freeLand(Position p) => CityArea.of(s.state).ownerAt(p) == null;
+  /// Whether [p] is no city's tile (a city is never founded on one) and keeps
+  /// the distance the game asks between city centres (none unless chosen).
+  bool _freeLand(Position p) => CityArea.of(s.state).ownerAt(p) == null && BuildRules.cityGapKept(s.state, p);
 
   bool _farFromEnemyCities(Position p, AiView v) =>
       v.enemyCities.every((c) => c.position.manhattanDistance(p) >= minDistToEnemyCity);

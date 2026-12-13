@@ -6,6 +6,7 @@ import 'package:game_core/game_core.dart';
 
 import 'hud_style.dart';
 import 'model_icon.dart' show ResourceIcon;
+import '../../utils/amounts.dart';
 
 /// Where a technology stands for the current player.
 enum TechStatus { researched, researching, available, locked, soon }
@@ -503,7 +504,7 @@ class _TechTree3DState extends ConsumerState<TechTree3D> {
             Row(mainAxisSize: MainAxisSize.min, children: [
               ResourceIcon(e.key, size: 15),
               const SizedBox(width: 3),
-              Text('${e.value}',
+              Text(shortCost(e.value),
                   style: TextStyle(
                       color: resources.getAmount(e.key) >= e.value ? HudStyle.text : HudStyle.bad,
                       fontWeight: FontWeight.w600,
@@ -609,7 +610,7 @@ class _TechTree3DState extends ConsumerState<TechTree3D> {
                   ResourceIcon(e.key, size: 16),
                   const SizedBox(width: 4),
                   Text(
-                    '${e.value}',
+                    shortCost(e.value),
                     style: TextStyle(
                       color: resources.getAmount(e.key) >= e.value ? HudStyle.text : HudStyle.bad,
                       fontWeight: FontWeight.w600,

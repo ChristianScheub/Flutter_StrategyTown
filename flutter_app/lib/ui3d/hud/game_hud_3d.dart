@@ -11,6 +11,7 @@ import '../render/scene_painter.dart' show OwnerColors;
 import 'combat_3d.dart';
 import 'hud_style.dart';
 import 'model_icon.dart';
+import '../../utils/amounts.dart';
 
 /// The game interface shown while the map is drawn in 3D: the map fills the
 /// whole screen and everything else floats on top of it in dark, see-through
@@ -48,6 +49,10 @@ class GameHud3D extends StatefulWidget {
   final Widget actions;
 
   final VoidCallback onEndTurn;
+
+  /// The computer players are playing their round: the end turn button shows
+  /// that and takes no more taps.
+  final bool turnBusy;
   final VoidCallback onJumpToFirstCity;
 
   /// Shows or hides the reach of all own towers (null: no button), and
@@ -104,6 +109,7 @@ class GameHud3D extends StatefulWidget {
     required this.menu,
     required this.actions,
     required this.onEndTurn,
+    this.turnBusy = false,
     required this.onJumpToFirstCity,
     this.onDefenseView,
     this.defenseView = false,
@@ -233,6 +239,10 @@ class _GameHud3DState extends State<GameHud3D> {
     ];
   }
 
+  void _endTurn() {
+    if (!widget.turnBusy) widget.onEndTurn();
+  }
+
   void _focusNextUnit() {
     final focus = widget.onFocusUnit;
     final idle = _idleUnits;
@@ -272,8 +282,8 @@ class _GameHud3DState extends State<GameHud3D> {
     final compact = size.width < _compactWidth;
     return CallbackShortcuts(
       bindings: {
-        const SingleActivator(LogicalKeyboardKey.enter): widget.onEndTurn,
-        const SingleActivator(LogicalKeyboardKey.numpadEnter): widget.onEndTurn,
+        const SingleActivator(LogicalKeyboardKey.enter): _endTurn,
+        const SingleActivator(LogicalKeyboardKey.numpadEnter): _endTurn,
         const SingleActivator(LogicalKeyboardKey.escape): widget.onClearSelection,
         const SingleActivator(LogicalKeyboardKey.keyR): widget.onResearch,
         const SingleActivator(LogicalKeyboardKey.keyC): widget.onJumpToFirstCity,
@@ -442,9 +452,9 @@ class _GameHud3DState extends State<GameHud3D> {
                       amount: res.getAmount(type),
                       perRound: perRound[type],
                       detail: type == ResourceType.food
-                          ? '+$income income, −$upkeep upkeep per round'
+                          ? '+${shortAmount(income)} income, −${shortAmount(upkeep)} upkeep per round'
                           : (perRound[type] ?? 0) > 0
-                              ? '+${perRound[type]} per round from your buildings'
+                              ? '+${shortAmount(perRound[type]!)} per round from your buildings'
                               : null,
                     ),
                 ],
@@ -777,7 +787,7 @@ class _GameHud3DState extends State<GameHud3D> {
             ),
           ),
           if (id != me && _relationIcon(id) != null) _relationIcon(id)!,
-          Text('$points',
+          Text(shortAmount(points),
               style: const TextStyle(color: HudStyle.text, fontSize: 12, fontFeatures: [FontFeature.tabularFigures()])),
         ],
       ),
@@ -849,7 +859,8 @@ class _GameHud3DState extends State<GameHud3D> {
         if (widget.needs case final needs?)
           _EndTurnButton(
             turn: _state.turn,
-            onPressed: widget.onEndTurn,
+            onPressed: _endTurn,
+            busy: widget.turnBusy,
             idle: _state.isCurrentPlayerHuman && !_state.isGameOver ? needs : 0,
             onIdle: widget.onNeeds,
             needs: true,
@@ -858,7 +869,8 @@ class _GameHud3DState extends State<GameHud3D> {
         else
           _EndTurnButton(
             turn: _state.turn,
-            onPressed: widget.onEndTurn,
+            onPressed: _endTurn,
+            busy: widget.turnBusy,
             idle: _state.isGameOver ? 0 : idle.length,
             onIdle: widget.onFocusUnit == null ? null : _focusNextUnit,
             over: _state.isGameOver,
@@ -1028,7 +1040,7 @@ class _ResourceChip extends StatelessWidget {
             ResourceIcon(type, size: 18),
             const SizedBox(width: 4),
             Text(
-              compact ? ResourceChipFormat.short(amount) : '$amount',
+              shortAmount(amount),
               style: const TextStyle(
                 color: HudStyle.text,
                 fontWeight: FontWeight.w600,
@@ -1040,7 +1052,7 @@ class _ResourceChip extends StatelessWidget {
             if (delta != null && delta != 0) ...[
               const SizedBox(width: 3),
               Text(
-                delta > 0 ? '+${ResourceChipFormat.short(delta)}' : '−${ResourceChipFormat.short(-delta)}',
+                delta > 0 ? '+${shortAmount(delta)}' : '−${shortAmount(-delta)}',
                 key: ValueKey('perRound-${type.name}'),
                 style: TextStyle(
                     color: delta > 0 ? HudStyle.good : HudStyle.bad, fontSize: 12, fontWeight: FontWeight.w700),
@@ -1070,8 +1082,12 @@ class _EndTurnButton extends StatefulWidget {
   /// results again (gold, trophy, "RESULTS"; no badge).
   final bool over;
 
+  /// The round is being played: a spinner instead of the label, no taps.
+  final bool busy;
+
   const _EndTurnButton(
       {required this.turn,
+      this.busy = false,
       required this.onPressed,
       required this.idle,
       this.onIdle,
@@ -1141,10 +1157,12 @@ class _EndTurnButtonState extends State<_EndTurnButton> with SingleTickerProvide
           shape: const CircleBorder(),
           child: InkWell(
             customBorder: const CircleBorder(),
-            onTap: () {
-              HapticFeedback.mediumImpact();
-              widget.onPressed();
-            },
+            onTap: widget.busy
+                ? null
+                : () {
+                    HapticFeedback.mediumImpact();
+                    widget.onPressed();
+                  },
             child: AnimatedBuilder(
               animation: _pulse,
               builder: (context, child) {
@@ -1165,7 +1183,22 @@ class _EndTurnButtonState extends State<_EndTurnButton> with SingleTickerProvide
                   child: child,
                 );
               },
-              child: over
+              child: widget.busy
+                  ? const Column(
+                      key: ValueKey('turnBusy'),
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        SizedBox(
+                            width: 24,
+                            height: 24,
+                            child: CircularProgressIndicator(strokeWidth: 3, color: HudStyle.gold)),
+                        SizedBox(height: 4),
+                        Text('PLAYING…',
+                            style: TextStyle(
+                                color: HudStyle.text, fontSize: 10.5, fontWeight: FontWeight.w800, letterSpacing: 0.4)),
+                      ],
+                    )
+                  : over
                   ? const Column(
                       key: ValueKey('resultsButton'),
                       mainAxisAlignment: MainAxisAlignment.center,
@@ -1307,11 +1340,11 @@ abstract final class ResourceChipFormat {
   /// of a round: what the farms, camps and mines bring in, food less what
   /// the units eat. Types without change are left out.
   static Map<ResourceType, int> perRound(GameState state, String playerId) {
-    final now = state.getPlayerResources(playerId);
-    final after = state.collectResourcesForPlayer(playerId, now);
+    // Counted into an empty store, so a full one still shows what comes in.
+    final made = state.collectResourcesForPlayer(playerId, ResourcesCollection.empty());
     final out = <ResourceType, int>{};
     for (final type in ResourceType.values) {
-      var d = after.getAmount(type) - now.getAmount(type);
+      var d = made.getAmount(type);
       if (type == ResourceType.food) d -= UpkeepRules.upkeepOf(state, playerId);
       if (d != 0) out[type] = d;
     }
@@ -1327,13 +1360,5 @@ abstract final class ResourceChipFormat {
     final tied = ranking.any((e) => e.key != me && e.value == mine.value);
     if (tied) return short ? '#$place · tied' : '#$place of ${ranking.length} · tied';
     return '#$place of ${ranking.length}';
-  }
-
-  /// 950, 1.2k, 12k: short enough for a phone.
-  static String short(int v) {
-    final a = v.abs();
-    if (a < 1000) return '$v';
-    if (a < 10000) return '${(v / 1000).toStringAsFixed(1)}k';
-    return '${(v / 1000).round()}k';
   }
 }

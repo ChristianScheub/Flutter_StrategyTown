@@ -529,7 +529,7 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
       _found.clear();
       _foundSeed = widget.map.seed;
     }
-    final key = (x + 0x8000) * 0x10000 + (y + 0x8000);
+    final key = (x + 0x4000) * 0x8000 + (y + 0x4000);
     if (type == null || t.resourceAmount <= 0) {
       // A forest whose wood was seen and is now gone is drawn as cut forest
       // (wood with nothing left); a forest that never had wood stays wild.

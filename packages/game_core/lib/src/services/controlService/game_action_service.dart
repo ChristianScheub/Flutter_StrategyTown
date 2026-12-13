@@ -237,6 +237,9 @@ class GameActionService {
   void endTurn() {
     _gameNotifier.nextTurn();
   }
+
+  /// Like [endTurn], in steps that leave the screen time to draw.
+  Future<void> endTurnAsync() => _gameNotifier.nextTurnAsync();
   
   /// Springt zur ersten Stadt
   void jumpToFirstCity() {

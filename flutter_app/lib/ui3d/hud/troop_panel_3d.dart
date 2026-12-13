@@ -7,6 +7,7 @@ import 'combat_3d.dart' show CombatPreview;
 import 'fire_stats.dart';
 import 'hud_style.dart';
 import 'model_icon.dart';
+import '../../utils/amounts.dart';
 
 /// A selected troop (all my units of one kind on one tile): how many there
 /// are and can still act, how many the next order goes to, and what tapping
@@ -58,7 +59,7 @@ class TroopPanel3D extends StatelessWidget {
                         style: TextStyle(color: ready > 0 ? HudStyle.gold : HudStyle.muted, fontWeight: FontWeight.w600)),
                     TextSpan(
                         text:
-                            '  ·  health ${FireStats.short(troop.health)}/${FireStats.short(troop.maxHealth)} (${(health * 100).round()} %)'),
+                            '  ·  health ${shortAmount(troop.health)}/${shortAmount(troop.maxHealth)} (${(health * 100).round()} %)'),
                   ]),
                   style: const TextStyle(color: HudStyle.muted, fontSize: 12.5),
                 ),
@@ -263,7 +264,7 @@ class TroopAttackCard extends StatelessWidget {
                     ? 'destroyed'
                     : a.buildingCaptured
                         ? 'captured'
-                        : '${b.currentHealth} → ${a.buildingHealthAfter}',
+                        : '${shortAmount(b.currentHealth)} → ${shortAmount(a.buildingHealthAfter!)}',
                 color: a.buildingDestroyed || a.buildingCaptured ? HudStyle.good : null),
           if (used == 0)
             _row('Not possible', 'none of them can reach or hit this', color: HudStyle.bad)

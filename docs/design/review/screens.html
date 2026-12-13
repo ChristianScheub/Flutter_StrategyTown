@@ -1,0 +1,136 @@
+<!DOCTYPE html><html lang="de"><head><meta charset="utf-8"><title>Strategy Town: Entwürfe aus dem Spieler-Review</title><link rel="stylesheet" href="style.css"></head><body>
+
+<!-- 01 HUD -->
+<div class="frame" id="s01"><div class="map"></div>
+<div class="city" style="left:300px;top:300px"></div><div class="city" style="left:520px;top:430px"></div><div class="city" style="left:760px;top:250px"></div><div class="city e" style="left:1010px;top:440px"></div>
+<div class="top">
+ <div class="res"><b>321.881</b><span class="good">Nahrung +2.140/R</span></div>
+ <div class="res"><b>262.634</b><span class="good">Holz +1.020/R</span></div>
+ <div class="res"><b>152.272</b><span class="good">Stein +640/R</span></div>
+ <div class="res"><b>74.593</b><span class="warn">Eisen +90/R</span></div>
+ <div class="res new" style="min-width:120px"><b>Zufriedenheit</b><span class="good">82 % · stabil</span></div>
+ <div class="res new" style="min-width:130px"><b>Unterhalt</b><span class="warn">−1.480/R</span></div>
+ <div style="flex:1"></div><div class="chip">Runde 101</div><div class="chip">Forschung: Schießpulver 3R</div>
+</div>
+<div class="panel abs new" style="left:16px;top:70px;width:300px"><h3>Berater · was braucht dich?</h3>
+ <div class="col sm">
+ <div class="row"><span class="pill" style="background:var(--bad)"></span>Stadt Nordhafen: 3 Feinde am Tor</div>
+ <div class="row"><span class="pill" style="background:var(--gold)"></span>2 Siedler untätig</div>
+ <div class="row"><span class="pill" style="background:var(--gold)"></span>Bibliothek ohne Forschung</div>
+ <div class="row"><span class="pill" style="background:var(--good)"></span>Mine Stufe 8 fertig</div>
+ </div><div class="xs muted" style="margin-top:8px">Tippen springt hin. „Auto“ erledigt Routine für dich.</div></div>
+<div class="panel abs" style="left:16px;bottom:16px;width:330px"><h3>Stadt Nordhafen</h3><div class="sm muted">Bevölkerung 24 · Zufriedenheit 88 %</div><div class="bar g" style="margin:8px 0"><i style="width:88%"></i></div><div class="row"><span class="chip on">Bauen</span><span class="chip">Ausbilden</span><span class="chip">Verwalter: Auto</span></div></div>
+<div class="endturn" style="text-align:center;line-height:1.15"><span>Runde beenden<br><span class="xs" style="font-weight:500">2 Hinweise offen</span></span></div>
+<div class="callout l" style="left:330px;top:84px">Eine Liste statt Suchen: alles, was jetzt Aufmerksamkeit braucht.</div>
+<div class="callout b" style="left:300px;top:64px;display:none"></div>
+<div class="callout t" style="left:520px;top:62px;margin-left:200px">Netto-Einkommen pro Runde sichtbar, auch Unterhalt.</div>
+</div>
+
+<!-- 02 City -->
+<div class="frame" id="s02"><div class="map"></div><div class="dim"></div>
+<div class="panel abs" style="left:60px;top:40px;width:1160px;height:640px;background:var(--solid)">
+<div class="row sp"><div><div style="font:600 24px Georgia,serif;color:var(--gold)">Nordhafen</div><div class="sm muted">Stufe 3 · Bevölkerung 24/30 · Spezialisierung: Handelsstadt</div></div><div class="row"><span class="chip on">Übersicht</span><span class="chip">Gebäude</span><span class="chip">Militär</span><span class="chip">Handel</span></div></div>
+<div class="row" style="align-items:flex-start;margin-top:14px;gap:16px">
+ <div style="width:360px" class="col">
+  <div class="panel new"><h3>Produktions-Warteschlange</h3>
+   <table class="tbl"><tr><td>1. Markt Stufe 2</td><td class="n">2 R</td></tr><tr><td>2. Verteidigungsturm</td><td class="n">1 R</td></tr><tr><td>3. Bogenschützen ×5</td><td class="n">1 R</td></tr></table>
+   <div class="row" style="margin-top:8px"><span class="chip">+ Hinzufügen</span><span class="chip on">Auto-Vorschlag an</span></div></div>
+  <div class="panel new"><h3>Bürger</h3><div class="sm">Zufriedenheit <b class="good">88 %</b></div><div class="bar g" style="margin:6px 0"><i style="width:88%"></i></div>
+   <table class="tbl"><tr><td>+ Markt, Tempel</td><td class="n good">+14</td></tr><tr><td>− Überfüllung</td><td class="n bad">−4</td></tr><tr><td>− Krieg mit Rotland</td><td class="n bad">−6</td></tr></table></div>
+ </div>
+ <div style="flex:1" class="col">
+  <div class="panel"><h3>Erträge pro Runde</h3><table class="tbl"><tr><th>Quelle</th><th class="n">Nahrung</th><th class="n">Holz</th><th class="n">Stein</th><th class="n">Eisen</th></tr>
+  <tr><td>Farmen (6)</td><td class="n good">+640</td><td class="n">–</td><td class="n">–</td><td class="n">–</td></tr><tr><td>Holzlager (3)</td><td class="n">–</td><td class="n good">+310</td><td class="n">–</td><td class="n">–</td></tr><tr><td>Minen (4)</td><td class="n">–</td><td class="n">–</td><td class="n good">+180</td><td class="n good">+60</td></tr><tr><td>Truppenunterhalt</td><td class="n bad">−210</td><td class="n">–</td><td class="n">–</td><td class="n bad">−20</td></tr></table></div>
+  <div class="panel new"><h3>Stadtprojekt (Ressourcen sinnvoll ausgeben)</h3><div class="row"><div class="ic">★</div><div style="flex:1"><div>Großer Hafen</div><div class="xs muted">+30 % Handel, +1 Schiff. 120.000 Holz · 80.000 Stein · 12 Runden</div></div><span class="btn pri">Starten</span></div></div>
+ </div></div></div></div>
+
+<!-- 03 Victory -->
+<div class="frame" id="s03"><div class="map"></div><div class="dim"></div>
+<div class="panel abs" style="left:80px;top:50px;width:1120px;height:620px;background:var(--solid)">
+<div class="row sp"><div style="font:600 24px Georgia,serif;color:var(--gold)">Siegwege</div><div class="chip on">Runde 214 · Epoche II</div></div>
+<div class="sm muted" style="margin:4px 0 14px">Du musst nicht alle auslöschen. Jeder Weg hat ein Ziel, einen Fortschritt und einen Rivalen, der dich überholen kann.</div>
+<div class="row" style="align-items:stretch;gap:14px">
+<div class="panel new" style="flex:1"><h3>Eroberung</h3><div class="sm">Halte 60 % aller Städte</div><div class="bar r" style="margin:10px 0"><i style="width:41%"></i></div><div class="xs muted">Du 41 % · Rotland 33 %</div></div>
+<div class="panel new" style="flex:1"><h3>Wissenschaft</h3><div class="sm">Weltwunder „Observatorium“ bauen</div><div class="bar b" style="margin:10px 0"><i style="width:62%"></i></div><div class="xs muted">Du 62 % · Grünmark 18 %</div></div>
+<div class="panel new" style="flex:1"><h3>Wohlstand</h3><div class="sm">Halte 20 Runden den Spitzenplatz im Handel</div><div class="bar g" style="margin:10px 0"><i style="width:35%"></i></div><div class="xs muted">Du 7/20 · Rotland 0/20</div></div>
+<div class="panel new" style="flex:1"><h3>Bündnis</h3><div class="sm">Allianz mit allen übrigen Spielern</div><div class="bar" style="margin:10px 0"><i style="width:50%"></i></div><div class="xs muted">1 von 2 Allianzen</div></div></div>
+<div class="panel" style="margin-top:14px"><h3>Spiellänge beim Start</h3><div class="row"><span class="chip">Schnell · 150 Runden</span><span class="chip on">Standard · 300</span><span class="chip">Episch · 600</span><span class="chip">Endlos</span></div><div class="xs muted" style="margin-top:8px">Am Rundenlimit gewinnt, wer die meisten Siegpunkte hat. Kein Spiel läuft mehr 1000 Runden ohne Ende.</div></div>
+<div class="panel new" style="margin-top:14px"><h3>Rangliste · Siegpunkte</h3><table class="tbl"><tr><th>Spieler</th><th class="n">Städte</th><th class="n">Wirtschaft</th><th class="n">Wissen</th><th class="n">Militär</th><th class="n">Punkte</th></tr><tr><td><b class="gold">Du</b></td><td class="n">18</td><td class="n">212</td><td class="n">180</td><td class="n">96</td><td class="n"><b>706</b></td></tr><tr><td>Rotland (Strategin)</td><td class="n">15</td><td class="n">190</td><td class="n">120</td><td class="n">130</td><td class="n">655</td></tr><tr><td>Grünmark (Bastion)</td><td class="n">6</td><td class="n">70</td><td class="n">60</td><td class="n">22</td><td class="n">230</td></tr></table></div>
+</div></div>
+
+<!-- 04 Tutorial -->
+<div class="frame" id="s04"><div class="map"></div>
+<div class="city" style="left:600px;top:340px"></div><div class="top"><div class="res"><b>400</b><span>Nahrung</span></div><div class="res"><b>1.000</b><span>Holz</span></div><div class="res"><b>400</b><span>Stein</span></div><div class="res"><b>200</b><span>Eisen</span></div><div style="flex:1"></div><div class="chip">Runde 1</div></div>
+<div class="panel abs new" style="left:16px;top:72px;width:320px"><h3>Erste 10 Minuten · Ziele</h3>
+<div class="col sm"><div class="row"><span class="good">✔</span><s class="muted">Stadt gründen</s></div><div class="row"><span class="gold">●</span><b>Farm bauen</b></div><div class="row"><span class="muted">○</span>Holzlager bauen</div><div class="row"><span class="muted">○</span>Bibliothek errichten</div><div class="row"><span class="muted">○</span>Erste Forschung starten</div><div class="row"><span class="muted">○</span>5 Bogenschützen ausbilden</div></div>
+<div class="bar" style="margin-top:10px"><i style="width:17%"></i></div></div>
+<div class="panel abs new" style="left:430px;top:200px;width:380px;border-color:var(--gold)"><h3>Tipp: Farm</h3><div class="sm">Tippe einen Arbeiter und dann ein freies Gras-Feld neben der Stadt. Eine Farm bringt jede Runde Nahrung für Ausbildung und Unterhalt.</div><div class="row sp" style="margin-top:10px"><span class="xs muted">Mehr Hinweise: Optionen</span><span class="btn pri">Zeig mir</span></div></div>
+<div class="abs" style="left:575px;top:395px;width:70px;height:70px;border-radius:50%;border:3px solid var(--gold);box-shadow:0 0 0 6px rgba(227,194,126,.25)"></div>
+<div class="endturn" style="opacity:.45">Runde beenden</div></div>
+
+<!-- 05 Combat -->
+<div class="frame" id="s05"><div class="map"></div>
+<div class="city" style="left:300px;top:380px"></div><div class="city e" style="left:790px;top:300px"></div>
+<div class="abs" style="left:540px;top:320px;width:34px;height:34px;border-radius:50%;background:var(--own);border:2px solid #cfe3ff"></div><div class="abs" style="left:640px;top:300px;width:34px;height:34px;border-radius:50%;background:#c95a5a;border:2px solid #ffd0d0"></div>
+<div class="panel abs new" style="left:880px;top:70px;width:360px"><h3>Kampfvorschau</h3>
+<div class="row sp"><div><b>Musketiere ×12</b><div class="xs muted">Stufe 3 · Veteran ★★</div></div><div style="text-align:right"><b>Soldaten ×15</b><div class="xs muted">im Turmbereich</div></div></div>
+<table class="tbl" style="margin-top:8px"><tr><td>Erwarteter Schaden</td><td class="n good">480</td><td class="n bad">310</td></tr><tr><td>Erwartete Verluste</td><td class="n good">≈ 8</td><td class="n bad">≈ 5</td></tr><tr><td>Turmschuss (Stufe 12)</td><td class="n" colspan="2" class="bad"><span class="bad">−3 Einheiten</span></td></tr></table>
+<div class="row sp" style="margin-top:10px"><span class="badge warn">Risiko: mittel</span><span class="btn pri">Angreifen</span></div></div>
+<div class="panel abs new" style="left:16px;top:70px;width:320px"><h3>Heer · Auswahl</h3><div class="sm">Musketiere ×12 · Marsch 4 Felder</div><div class="row" style="margin-top:8px"><span class="chip on">Angriff</span><span class="chip">Halten</span><span class="chip">Rückzug</span></div><div class="xs muted" style="margin-top:8px">Formation: Bogen hinten · Veteranen: 3 von 12</div></div>
+<div class="abs" style="left:560px;top:300px;width:90px;height:3px;background:var(--warn);transform:rotate(-12deg);transform-origin:left"></div></div>
+
+<!-- 06 Military research -->
+<div class="frame" id="s06"><div class="map"></div><div class="dim"></div>
+<div class="panel abs" style="left:60px;top:40px;width:1160px;height:640px;background:var(--solid)">
+<div class="row sp"><div style="font:600 24px Georgia,serif;color:var(--gold)">Forschung · Militär</div><div class="row"><span class="chip">Wirtschaft</span><span class="chip on">Militär</span><span class="chip">Verteidigung</span><span class="chip">Wissen</span></div></div>
+<div class="row" style="margin-top:20px;gap:30px;align-items:flex-start">
+<div class="col" style="width:300px"><div class="panel"><h3>Bronzewaffen</h3><div class="xs muted">+15 % Angriff Soldaten</div><div class="bar g" style="margin-top:8px"><i style="width:100%"></i></div></div><div class="panel"><h3>Eisenverarbeitung</h3><div class="xs muted">+15 % Verteidigung</div><div class="bar g" style="margin-top:8px"><i style="width:100%"></i></div></div></div>
+<div class="col" style="width:330px"><div class="panel new" style="border-color:var(--gold)"><h3>Drill I</h3><div class="xs muted">Alle Landeinheiten +25 % Angriff, +20 % Leben</div><div class="row sp" style="margin-top:8px"><span class="xs">Kosten 40.000 Eisen · 6 R</span><span class="badge good">wiederholbar ×5</span></div></div><div class="panel new"><h3>Drill II</h3><div class="xs muted">+25 % / +20 % (Kosten ×1,25)</div><div class="bar" style="margin-top:8px"><i style="width:0"></i></div></div><div class="panel new"><h3>Veteranen-Schule</h3><div class="xs muted">Einheiten steigen mit Kämpfen im Rang auf (★)</div></div></div>
+<div class="col" style="width:330px"><div class="panel"><h3>Belagerungstechnik</h3><div class="xs muted">Rammbock, Belagerungsturm</div></div><div class="panel"><h3>Schießpulver</h3><div class="xs muted">Musketiere</div></div><div class="panel new"><h3>Sanitäter</h3><div class="xs muted">Verwundete heilen +50 % pro Runde</div></div></div></div>
+<div class="callout" style="left:430px;top:545px;max-width:400px;position:absolute">Wiederholbare Forschung: spätes Geld wird zu Stärke, nicht nur zu Türmen und Zahlen am Limit.</div></div></div>
+
+<!-- 07 Diplomacy -->
+<div class="frame" id="s07"><div class="map"></div><div class="dim"></div>
+<div class="panel abs" style="left:100px;top:90px;width:1080px;height:430px;background:var(--solid)">
+<div class="row sp"><div style="font:600 24px Georgia,serif;color:var(--gold)">Diplomatie · Rotland (Strategin)</div><span class="badge bad">Krieg seit Runde 82</span></div>
+<div class="row" style="align-items:flex-start;gap:16px;margin-top:14px">
+<div class="panel new" style="width:380px"><h3>Warum die KI so denkt</h3><div class="sm muted" style="margin-bottom:6px">Haltung: <b class="warn">abwartend</b> (−12)</div>
+<table class="tbl"><tr><td>Du bist stärker (1,4×)</td><td class="n good">+10</td></tr><tr><td>Du hast 2 ihrer Städte erobert</td><td class="n bad">−25</td></tr><tr><td>Gemeinsamer Feind: Grünmark</td><td class="n good">+8</td></tr><tr><td>Früherer Frieden gebrochen</td><td class="n bad">−5</td></tr></table></div>
+<div class="panel new" style="flex:1"><h3>Angebot zusammenstellen</h3><div class="row"><div class="panel" style="flex:1"><div class="xs muted">DU GIBST</div><div>Frieden</div><div>10.000 Eisen</div></div><div class="panel" style="flex:1"><div class="xs muted">DU BEKOMMST</div><div>Grenzöffnung</div><div>—</div></div></div>
+<div class="row sp" style="margin-top:10px"><span class="badge good">Chance: hoch (≈ 80 %)</span><span class="btn pri">Vorschlagen</span></div>
+<div class="xs muted" style="margin-top:10px">Vorhersage statt Rätselraten: Du siehst, was sie ablehnt und warum.</div></div></div>
+<div class="panel" style="margin-top:14px"><h3>Verlauf</h3><div class="sm">R82 Krieg erklärt (Rotland) · R96 Waffenstillstandsangebot abgelehnt · R130 Städte getauscht</div></div></div></div>
+
+<!-- 08 Fog -->
+<div class="frame" id="s08"><div class="map" style="filter:saturate(.5) brightness(.6)"></div>
+<div class="abs" style="left:0;top:0;width:100%;height:100%;background:radial-gradient(circle at 26% 55%,transparent 0 150px,rgba(8,12,19,.93) 330px)"></div>
+<div class="city" style="left:300px;top:420px"></div>
+<div class="abs" style="left:430px;top:330px;width:26px;height:26px;border-radius:50%;background:var(--own);border:2px solid #cfe3ff"></div>
+<div class="abs" style="left:700px;top:240px;color:var(--muted);font-size:32px;letter-spacing:6px">? ? ?</div>
+<div class="top"><div class="res"><b>Runde 31</b><span>Karte erkundet 22 %</span></div><div style="flex:1"></div><div class="chip on">Nebel: Hide &amp; Seek</div></div>
+<div class="panel abs new" style="left:16px;top:70px;width:310px"><h3>Spähtrupp</h3><div class="sm">Reiter ×2 · Reichweite 6 · Sicht 3</div><div class="row" style="margin-top:8px"><span class="chip on">Auto-Erkunden</span><span class="chip">Wegpunkte</span></div><div class="xs muted" style="margin-top:8px">Fund: Ruine bei (−48, −75) · Bonus 300 Holz</div></div>
+<div class="panel abs new" style="right:16px;bottom:16px;width:330px"><h3>Karte · Wissen</h3><table class="tbl"><tr><td>Rotland</td><td class="n warn">1 Stadt gesichtet (R24)</td></tr><tr><td>Grünmark</td><td class="n muted">unbekannt</td></tr></table><div class="xs muted" style="margin-top:6px">Alte Sichtungen bleiben grau als „zuletzt gesehen“.</div></div></div>
+
+<!-- 09 Events -->
+<div class="frame" id="s09"><div class="map"></div><div class="dim"></div>
+<div class="panel abs new" style="left:360px;top:130px;width:560px;border-color:var(--gold);background:var(--solid)"><h3>Ereignis · Dürre in Nordhafen</h3>
+<div class="sm">Seit 3 Runden fällt kein Regen. Ohne Gegenmaßnahme sinkt der Nahrungsertrag der Stadt um 40 % für 6 Runden.</div>
+<div class="col" style="margin-top:12px"><div class="panel row sp"><div><b>Brunnen bauen</b><div class="xs muted">15.000 Stein · hält 20 Runden</div></div><span class="btn pri">Wählen</span></div><div class="panel row sp"><div><b>Nahrung vom Markt kaufen</b><div class="xs muted">Kosten 8.000 Holz</div></div><span class="btn">Wählen</span></div><div class="panel row sp"><div><b>Aussitzen</b><div class="xs muted">Zufriedenheit −8</div></div><span class="btn">Wählen</span></div></div></div>
+<div class="top"><div class="chip">Runde 140</div><div style="flex:1"></div><span class="badge warn">Spielstress: moderat</span></div></div>
+
+<!-- 10 Phone -->
+<div style="display:flex;gap:30px">
+<div class="phone" id="s10a"><div class="map"></div>
+<div class="abs" style="left:0;right:0;top:0;height:50px;background:rgba(12,17,26,.92);display:flex;align-items:center;gap:6px;padding:0 10px"><div class="chip" style="height:30px;font-size:12px">🌾 322k <small class="good">+2k</small></div><div class="chip" style="height:30px;font-size:12px">🪵 263k</div><div class="chip" style="height:30px;font-size:12px">R101</div></div>
+<div class="city" style="left:150px;top:300px"></div>
+<div class="panel abs new" style="left:10px;right:10px;bottom:88px;padding:10px"><div class="xs gold" style="letter-spacing:.08em">3 HINWEISE</div><div class="sm">● Nordhafen: Feinde am Tor</div><div class="sm">● 2 Siedler untätig</div></div>
+<div class="abs" style="left:10px;right:10px;bottom:14px;display:flex;gap:8px"><div class="chip" style="height:54px;flex:1;justify-content:center">☰</div><div class="btn pri" style="flex:3;height:54px">Runde beenden</div></div></div>
+<div class="phone" id="s10b"><div class="map"></div><div class="dim"></div>
+<div class="panel abs" style="left:0;right:0;bottom:0;height:520px;border-radius:24px 24px 0 0;background:var(--solid)"><div style="width:44px;height:5px;border-radius:3px;background:#59627a;margin:0 auto 12px"></div>
+<div class="row sp"><div style="font:600 20px Georgia,serif;color:var(--gold)">Nordhafen</div><span class="chip">Zufr. 88 %</span></div>
+<div class="row" style="margin:10px 0"><span class="chip on">Bauen</span><span class="chip">Heer</span><span class="chip">Handel</span></div>
+<div class="panel new"><h3>Warteschlange</h3><div class="sm">1. Markt II · 2 R<br>2. Turm · 1 R</div></div>
+<div class="row" style="margin-top:10px;gap:8px"><div class="panel" style="flex:1;text-align:center">Farm</div><div class="panel" style="flex:1;text-align:center">Mine</div><div class="panel" style="flex:1;text-align:center">Turm</div></div>
+<div class="xs muted" style="margin-top:10px">Alles in Daumenreichweite. Kein Warten auf Timer, keine Echtgeld-Abkürzungen.</div></div></div>
+</div>
+</body></html>

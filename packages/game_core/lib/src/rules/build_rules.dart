@@ -284,6 +284,16 @@ class BuildRules {
   /// Building types that a specialised unit can build on its own tile.
   static Iterable<BuildingType> get unitBuildableTypes => _buildSpecs.keys;
 
+  /// Whether no city centre (of any player) stands closer to [p] than the
+  /// game's [GameState.cityGap].
+  static bool cityGapKept(GameState state, Position p) {
+    if (state.cityGap <= 0) return true;
+    for (final b in state.buildings) {
+      if (b.type == BuildingType.cityCenter && b.position.manhattanDistance(p) < state.cityGap) return false;
+    }
+    return true;
+  }
+
   /// A settler founds a city on its tile and is used up.
   static ActionResult foundCity(GameState state, String playerId, String unitId) {
     final (unit, err) = RuleLookup.ownedUnit(state, playerId, unitId);
@@ -297,6 +307,9 @@ class BuildRules {
     final owner = CityArea.of(state).ownerAt(unit.position);
     if (owner != null) {
       return ActionResult.fail(state, owner == playerId ? ActionError.tooCloseToCity : ActionError.foreignCityArea);
+    }
+    if (state.cityGap > 0 && !cityGapKept(state, unit.position)) {
+      return ActionResult.fail(state, ActionError.cityGap);
     }
 
     final city = state.createBuilding(BuildingType.cityCenter, unit.position,

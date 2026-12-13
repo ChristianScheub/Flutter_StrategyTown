@@ -43,6 +43,26 @@ class TurnService extends BaseGameService {
     setSelection(Selection.none);
   }
 
+  /// How long the screen gets to draw between two steps of a round.
+  static Duration breath = const Duration(milliseconds: 16);
+
+  /// The same round as [nextTurn], but each computer player moves in a step of
+  /// its own with a pause before it and after it: the screen answers the tap
+  /// at once and keeps drawing, instead of standing still for the whole round.
+  /// The result is the same state as [nextTurn] gives.
+  Future<void> nextTurnAsync() async {
+    final start = state;
+    if (start.isGameOver) return;
+    await Future<void>.delayed(breath);
+    var current = start;
+    for (final step in _orchestrator.runAiPlayersSteps(start)) {
+      current = step;
+      await Future<void>.delayed(breath);
+    }
+    updateState(finishRound(current, recordRound: true));
+    setSelection(Selection.none);
+  }
+
   /// What happens when every player has moved: the towers fire, resources and
   /// research move on, eliminated players are removed. Pure: the same state
   /// always gives the same result, which a replay relies on.

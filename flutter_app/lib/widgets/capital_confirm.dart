@@ -1,6 +1,7 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:game_core/game_core.dart';
+import '../utils/amounts.dart';
 
 /// "Make capital": asks first, as the old capital may lose a level.
 class CapitalConfirm {
@@ -21,7 +22,7 @@ class CapitalConfirm {
 
   /// Asks whether [city] should become the capital; true when confirmed.
   static Future<bool> ask(BuildContext context, GameState state, CityCenter city) async {
-    final cost = CityArea.moveCapitalCost.entries.map((e) => '${e.value} ${e.key.name}').join(', ');
+    final cost = CityArea.moveCapitalCost.entries.map((e) => '${shortCost(e.value)} ${e.key.name}').join(', ');
     final yes = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(

@@ -82,7 +82,7 @@ class MapScan {
   }
 
   bool hostileUnitAt(Position p, String me) =>
-      _hostileTiles(state, me).contains((p.x + 1048576) * 4194304 + (p.y + 1048576));
+      _hostileTiles(state, me).contains((p.x + 16384) * 32768 + (p.y + 16384));
 
   /// The tiles with a unit at war with [me] on them. They depend on the units
   /// and the diplomacy only, so they are kept per player and taken over when a
@@ -118,7 +118,7 @@ class MapScan {
     }
     final tiles = <int>{
       for (final u in units)
-        if (hostile(u)) (u.position.x + 1048576) * 4194304 + (u.position.y + 1048576),
+        if (hostile(u)) (u.position.x + 16384) * 32768 + (u.position.y + 16384),
     };
     _hostile[me] = _Hostile((units, diplomacy, tiles));
     return tiles;

@@ -438,7 +438,7 @@ class AiView {
       final seen = <int>{};
       return [
         for (final p in ps)
-          if (seen.add((p.x + 1048576) * 4194304 + (p.y + 1048576))) p,
+          if (seen.add((p.x + 16384) * 32768 + (p.y + 16384))) p,
       ];
     }
     // The tiles marked in an array over the box around them (the first
@@ -493,7 +493,7 @@ class AiView {
         any = true;
         lastX = p.x;
         lastY = p.y;
-        last = seen[(p.x + 1048576) * 4194304 + (p.y + 1048576)] ??= visible(p);
+        last = seen[(p.x + 16384) * 32768 + (p.y + 16384)] ??= visible(p);
       }
       if (last) out.add(u);
     }
@@ -560,7 +560,7 @@ class AiView {
     };
     final emptied = [
       for (final p in left)
-        if (empty.contains((p.x + 1048576) * 4194304 + (p.y + 1048576))) p,
+        if (empty.contains((p.x + 16384) * 32768 + (p.y + 16384))) p,
     ];
     // Only enemies within sight of a tile a unit came to or left empty can
     // change their answer (commanders are always in sight): one that was not
@@ -682,7 +682,7 @@ class AiView {
   }();
   late final Set<int> _buildingsAt = {for (final b in myBuildings) _key(b.position)};
 
-  static int _key(Position p) => (p.x + 1048576) * 4194304 + (p.y + 1048576);
+  static int _key(Position p) => (p.x + 16384) * 32768 + (p.y + 16384);
 
   /// Enemy buildings the AI knows about: everything within its vision, plus
   /// every city.
@@ -1197,7 +1197,7 @@ class AiView {
     // Tiles are keyed by one integer (hashing positions is the bulk of the
     // work otherwise), and each tile's cost is worked out once; the search,
     // its order and its sums are the same as with positions.
-    int key(int x, int y) => (x + 1048576) * 4194304 + (y + 1048576);
+    int key(int x, int y) => (x + 16384) * 32768 + (y + 16384);
     final walls = <int, Building>{
       for (final b in enemyBuildings)
         if (b is Wall) key(b.position.x, b.position.y): b,
@@ -1322,8 +1322,8 @@ class AiView {
       final at = slot(cx, cy);
       if (at < 0) {
         final prev = farFrom[ck]!;
-        cx = prev ~/ 4194304 - 1048576;
-        cy = prev % 4194304 - 1048576;
+        cx = prev ~/ 32768 - 16384;
+        cy = prev % 32768 - 16384;
       } else {
         final di = _breachFrom[at];
         if (di == 0) {
@@ -1566,7 +1566,7 @@ class AiView {
       _nearestOwnList = buildings;
       _nearestOwnMap = known;
     }
-    return known[(p.x + 1048576) * 4194304 + (p.y + 1048576)] ??= () {
+    return known[(p.x + 16384) * 32768 + (p.y + 16384)] ??= () {
       var best = 1 << 30;
       for (final b in myBuildings) {
         final d = b.position.manhattanDistance(p);
@@ -1704,7 +1704,7 @@ class _NearGrid {
 
   static int _ofSize(int v, int size) => v >= 0 ? v ~/ size : -((-v - 1) ~/ size) - 1;
   int _of(int v) => _ofSize(v, _size);
-  static int _cell(int cx, int cy) => (cx + 1048576) * 4194304 + (cy + 1048576);
+  static int _cell(int cx, int cy) => (cx + 16384) * 32768 + (cy + 16384);
 
   /// The distance from [p] to the nearest position, when it is at most
   /// [radius]; otherwise [radius] + 1.
@@ -1879,7 +1879,7 @@ class _IndexGrid {
   }
 
   int _of(int v) => v >= 0 ? v ~/ _size : -((-v - 1) ~/ _size) - 1;
-  static int _cell(int cx, int cy) => (cx + 1048576) * 4194304 + (cy + 1048576);
+  static int _cell(int cx, int cy) => (cx + 16384) * 32768 + (cy + 16384);
 
   /// Calls [f] with the place of every position within [radius] of [p].
   void within(Position p, int radius, void Function(int) f) {

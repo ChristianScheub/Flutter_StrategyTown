@@ -1,3 +1,4 @@
+import 'package:flutter_city_frontend/utils/amounts.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -203,9 +204,14 @@ void main() {
   });
 
   test('large amounts are shortened on a phone', () {
-    expect(ResourceChipFormat.short(950), '950');
-    expect(ResourceChipFormat.short(1234), '1.2k');
-    expect(ResourceChipFormat.short(12345), '12k');
+    expect(shortAmount(9999), '9999');
+    expect(shortAmount(10999), '10k');
+    expect(shortAmount(900000), '900k');
+    expect(shortAmount(9999999), '9999k');
+    expect(shortAmount(999999999), '999M');
+    expect(shortAmount(-12345), '−12k');
+    expect(shortCost(10001), '11k');
+    expect(shortCost(9999999), '10M');
   });
 
   testWidgets('once the game has ended the round button shows the results', (tester) async {

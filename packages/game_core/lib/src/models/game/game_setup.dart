@@ -20,7 +20,8 @@ enum MapSize {
 enum StartDistance {
   near('Near', 10),
   medium('Medium', 22),
-  far('Far', 40);
+  far('Far', 40),
+  huge('Huge', 70);
 
   final String label;
 
@@ -29,6 +30,26 @@ enum StartDistance {
   final int radius;
 
   const StartDistance(this.label, this.radius);
+}
+
+/// How far apart two cities must stand, whoever founds them. The ordinary
+/// rule only keeps a new city off the land of another (about five to seven
+/// tiles between two city centres); a wider setting keeps whole stretches of
+/// land between the cities, so every city has room of its own.
+enum CitySpacing {
+  /// Only the land of a city is closed to a new city.
+  close('Close', 0),
+  normal('Normal', 9),
+  wide('Wide', 12),
+  vast('Vast', 16);
+
+  final String label;
+
+  /// The least distance between two city centres, counted in tiles the way
+  /// the computer players count (|dx| + |dy|). 0: no rule beyond the land.
+  final int gap;
+
+  const CitySpacing(this.label, this.gap);
 }
 
 /// What the player chooses before a game: the opponents (each with a
@@ -52,12 +73,16 @@ class GameSetup extends Equatable {
   /// Fog of war: nobody knows where the others are until they see them.
   final bool fogOfWar;
 
+  /// How far apart cities must stand (see [CitySpacing]).
+  final CitySpacing citySpacing;
+
   const GameSetup({
     this.levels = const ['easy'],
     this.styles = const [],
     this.mapSize = MapSize.medium,
     this.distance = StartDistance.medium,
     this.fogOfWar = false,
+    this.citySpacing = CitySpacing.close,
   });
 
   int get opponents => levels.length;
@@ -66,7 +91,7 @@ class GameSetup extends Equatable {
   String? styleOf(int i) => i < styles.length ? styles[i] : null;
 
   GameSetup copyWith(
-      {List<String>? levels, List<String?>? styles, MapSize? mapSize, StartDistance? distance, bool? fogOfWar}) {
+      {List<String>? levels, List<String?>? styles, MapSize? mapSize, StartDistance? distance, bool? fogOfWar, CitySpacing? citySpacing}) {
     final nextLevels = _fit(levels ?? this.levels);
     return GameSetup(
       levels: nextLevels,
@@ -74,6 +99,7 @@ class GameSetup extends Equatable {
       mapSize: mapSize ?? this.mapSize,
       distance: distance ?? this.distance,
       fogOfWar: fogOfWar ?? this.fogOfWar,
+      citySpacing: citySpacing ?? this.citySpacing,
     );
   }
 
@@ -100,6 +126,7 @@ class GameSetup extends Equatable {
         'mapSize': mapSize.name,
         'distance': distance.name,
         if (fogOfWar) 'fogOfWar': true,
+        if (citySpacing != CitySpacing.close) 'citySpacing': citySpacing.name,
       };
 
   factory GameSetup.fromJson(Map<String, dynamic> json) => GameSetup(
@@ -108,8 +135,9 @@ class GameSetup extends Equatable {
         mapSize: MapSize.values.firstWhere((m) => m.name == json['mapSize'], orElse: () => MapSize.medium),
         distance: StartDistance.values.firstWhere((d) => d.name == json['distance'], orElse: () => StartDistance.medium),
         fogOfWar: json['fogOfWar'] == true,
+        citySpacing: CitySpacing.values.firstWhere((c) => c.name == json['citySpacing'], orElse: () => CitySpacing.close),
       );
 
   @override
-  List<Object?> get props => [levels, styles, mapSize, distance, fogOfWar];
+  List<Object?> get props => [levels, styles, mapSize, distance, fogOfWar, citySpacing];
 }

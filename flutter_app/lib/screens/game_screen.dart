@@ -47,6 +47,7 @@ import 'start/new_game_screen.dart';
 import '../widgets/new_game_dialog.dart';
 import '../ui3d/hud/send_build_sheet.dart';
 import '../ui3d/hud/tile_strip_3d.dart';
+import '../widgets/auto_explore_button.dart';
 import '../widgets/auto_harvest_toggle.dart';
 import '../widgets/travel_button.dart';
 import '../widgets/capital_confirm.dart';
@@ -61,6 +62,7 @@ import '../ui3d/army/army_sheet.dart';
 import '../ui3d/army/march_cards.dart';
 import '../utils/unit_names.dart';
 import 'package:game_core/game_core.dart';
+import '../utils/amounts.dart';
 
 part 'game_screen_army.dart';
 
@@ -684,7 +686,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     }
     if (gameState.isCurrentPlayerHuman) _reportBase = gameState;
     _reportOpen = false;
-    ref.read(gameControllerProvider).endTurn();
+    ref.read(gameControllerProvider).endTurnAsync();
   }
 
   /// A round of the player begins after their turn ended: the report of what
@@ -851,6 +853,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
                   _walls.cardFor(gameState, selection.selectedUnit, plans)),
             )),
             onEndTurn: () => _endTurn(gameState),
+            turnBusy: ref.watch(turnRunningProvider),
             onJumpToFirstCity: controller.jumpToFirstCity,
             onDefenseView: () {
               setState(() => _defenseView = !_defenseView);
@@ -1572,14 +1575,16 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
       });
 
   /// The standing orders for [unit] ("Send to…" and the auto-harvest
-  /// switch), if any is offered for it.
+  /// switch, auto-explore), if any is offered for it.
   Widget? _autoHarvestToggle(GameState gameState, Unit? unit) {
     if (unit == null) return null;
     final travel = TravelButton.offeredFor(gameState, unit);
     final harvest = AutoHarvestToggle.offeredFor(gameState, unit);
-    if (!travel && !harvest) return null;
+    final explore = AutoExploreButton.offeredFor(gameState, unit);
+    if (!travel && !harvest && !explore) return null;
     return Wrap(spacing: 6, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
       if (travel) TravelButton(key: ValueKey('travel-${unit.id}'), gameState: gameState, unit: unit),
+      if (explore) AutoExploreButton(key: ValueKey('auto-explore-${unit.id}'), gameState: gameState, unit: unit),
       if (harvest) AutoHarvestToggle(key: ValueKey('auto-harvest-${unit.id}'), gameState: gameState, unit: unit),
     ]);
   }
@@ -2130,7 +2135,7 @@ class _PlayerManagementDialog extends ConsumerWidget {
                         ),
                       ),
                       subtitle: Text(
-                        '${isHuman ? 'Human' : 'AI'} • Points: ${ScoreService.getPlayerPoints(gameState, playerId)}',
+                        '${isHuman ? 'Human' : 'AI'} • Points: ${shortAmount(ScoreService.getPlayerPoints(gameState, playerId))}',
                       ),
                       trailing: isCurrent 
                           ? const Icon(Icons.star, color: Colors.amber)

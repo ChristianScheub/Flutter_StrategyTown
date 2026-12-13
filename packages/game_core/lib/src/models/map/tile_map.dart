@@ -50,7 +50,7 @@ class TileMap extends Equatable {
   String _tileKey(Position position) => '${position.x},${position.y}';
 
   // Plain arithmetic (no bit operations) keeps the key exact on the web too.
-  static const _keyLimit = 1048576, _keySpan = 4194304;
+  static const _keyLimit = 16384, _keySpan = 32768;
   static int _intKey(int x, int y) => (x + _keyLimit) * _keySpan + (y + _keyLimit);
 
   static bool _inKeyRange(int x, int y) => x.abs() < _keyLimit && y.abs() < _keyLimit;

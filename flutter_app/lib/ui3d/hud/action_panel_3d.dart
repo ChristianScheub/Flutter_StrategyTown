@@ -17,6 +17,7 @@ import 'foreign_card_3d.dart';
 import 'hud_style.dart';
 import '../theme/ui3d_theme.dart';
 import 'model_icon.dart';
+import '../../utils/amounts.dart';
 
 /// One thing the selection can do, worked out by asking the game's own rule
 /// on the current state (the rules return a new state and change nothing),
@@ -278,11 +279,13 @@ class ActionPanel3D extends StatefulWidget {
         ActionError.occupied => 'Tile is taken',
         ActionError.embarked => 'On board',
         ActionError.maxLevel => 'Highest level',
+        ActionError.storeFull => 'Store is full',
         ActionError.cannotDemolish => 'The city centre stays',
         ActionError.notInCityArea => 'Only in a city',
         ActionError.reservedForCity => 'Not on city tiles',
         ActionError.foreignCityArea => "Another player's city",
         ActionError.tooCloseToCity => "On a city's tiles",
+        ActionError.cityGap => 'Too close to another city',
         ActionError.cityLimit => 'City is full: upgrade it',
         ActionError.needsPeople => 'Needs more people',
         ActionError.cityTooSmall => 'Needs a City (level 5)',
@@ -510,7 +513,7 @@ class ActionPanel3D extends StatefulWidget {
             id: 'repair',
             emoji: '🔧',
             art: const Icon(Icons.construction_rounded, color: HudStyle.gold, size: 28),
-            label: amount > 0 ? 'Repair +$amount hp' : 'Repair',
+            label: amount > 0 ? 'Repair +${shortAmount(amount)} hp' : 'Repair',
             cost: cost,
             paid: amount > 0,
             blocked: _why(e),
@@ -833,7 +836,7 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
               const SizedBox(height: 4),
               Wrap(crossAxisAlignment: WrapCrossAlignment.center, spacing: 6, runSpacing: 4, children: [
                 SizedBox(width: big ? 110 : 96, child: _HealthBar(hp: hp, max: maxHp)),
-                Text('$hp/$maxHp', style: const TextStyle(color: HudStyle.muted, fontSize: 11.5)),
+                Text('${shortAmount(hp)}/${shortAmount(maxHp)}', style: const TextStyle(color: HudStyle.muted, fontSize: 11.5)),
                 if (building != null) _LevelBadge(level: building.level),
                 if (unit != null && mine) ...[
                   _ActionPips(left: unit.actionsLeft, max: unit.maxActions),
@@ -1156,7 +1159,7 @@ class _Cost extends StatelessWidget {
       child: Row(mainAxisSize: MainAxisSize.min, children: [
         for (var i = 0; i < parts.length; i++) ...[
           if (i > 0) const SizedBox(width: 4),
-          Text('${parts[i].value}', style: style),
+          Text(shortCost(parts[i].value), style: style),
           const SizedBox(width: 1),
           ResourceIcon(parts[i].key, size: 13),
         ],

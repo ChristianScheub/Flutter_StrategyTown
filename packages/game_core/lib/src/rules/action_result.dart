@@ -78,6 +78,7 @@ enum ActionError {
 
   /// The building is at the highest level its type has.
   maxLevel,
+  storeFull,
 
   /// A city centre cannot be torn down.
   cannotDemolish,
@@ -94,6 +95,10 @@ enum ActionError {
 
   /// A new city cannot be founded on the tiles of a city.
   tooCloseToCity,
+
+  /// The game keeps a wider distance between city centres (see
+  /// `GameState.cityGap`) and another city stands closer than that.
+  cityGap,
 
   /// The city has as many of this building as its size allows (universities:
   /// 1, from a town 2; landmarks: 1 in a city, 2 in the capital).

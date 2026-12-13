@@ -212,7 +212,7 @@ class AirModule {
     // The answer depends on the target's tile only (enemies stand in stacks).
     final standAt = <int, Position?>{};
     Position? standFor(Position target) {
-      final key = (target.x + 1048576) * 4194304 + (target.y + 1048576);
+      final key = (target.x + 16384) * 32768 + (target.y + 16384);
       if (standAt.containsKey(key)) return standAt[key];
       return standAt[key] = standFor0(target);
     }
