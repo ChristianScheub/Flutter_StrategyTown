@@ -88,9 +88,11 @@ class ResearchModule {
     // Two universities first, then what the technologies unlock (harbour,
     // airfield, flak), and only then the rest of the universities.
     // The improved logic, with the market to pay for them, runs more universities.
-    final universities = AiExperiment.on('universities')
-        ? (2 + v.myCities.length ~/ 2).clamp(2, 6)
-        : (1 + v.myCities.length ~/ 2).clamp(1, 4);
+    final universities = AiExperiment.trial(s.playerId, 'moreuni')
+        ? (3 + v.myCities.length).clamp(3, 9)
+        : AiExperiment.on('universities')
+            ? (2 + v.myCities.length ~/ 2).clamp(2, 6)
+            : (1 + v.myCities.length ~/ 2).clamp(1, 4);
     final earlyUniversities = universities < 2 ? universities : 2;
     if (!skip.contains(BuildingType.university) &&
         v.buildingCount(BuildingType.university) < earlyUniversities &&
