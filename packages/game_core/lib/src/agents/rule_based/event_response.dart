@@ -1,3 +1,4 @@
+import '../../commands/game_command.dart';
 import '../../models/buildings/building.dart';
 import '../../models/game/game_events.dart';
 import '../../models/game/game_state.dart';
@@ -28,6 +29,9 @@ import 'ai_view.dart';
 ///    go on the fertile mud a flood leaves behind.
 ///  * `evCrater`: miners go for the iron of a meteorite's crater.
 ///  * `evWar`: an enemy whose army an event has just hurt is attacked sooner.
+///  * `evDam`: a player a flood threatens researches Hydraulics, and an
+///    architect builds a dam on the river where it keeps most of its
+///    buildings dry (rivers only: a dam on the coast would shut the harbours).
 ///  * `evSword`: the bearer of an enemy's magic sword is the first target.
 ///  * `evFind`: a fighter goes for a ruin of its own once one has been seen
 ///    (not before, and not while a war is on).
@@ -131,6 +135,64 @@ class EventResponse {
 
   static bool mud(GameState state, Tile t) => TerrainEvents.hasMud(state, t.position);
 
+  // ---- dams ------------------------------------------------------------------
+
+  /// A flood is announced, or has struck [player] before.
+  static bool floodThreat(GameState state, String player) {
+    if (coming(state, player, EventKind.flood) != null) return true;
+    for (final e in state.events.log) {
+      if (e.kind == EventKind.flood && e.player == player && e.phase == 'started') return true;
+    }
+    return false;
+  }
+
+  /// Hydraulics is worth more: a flood threatens and a river runs near.
+  static bool wantsHydraulics(GameState state, String player) {
+    if (!on(state, player, 'evDam') || !floodThreat(state, player)) return false;
+    final home = EventRules.homeCity(state, player);
+    return home != null && TerrainEvents.scan(state, home.position).rivers.isNotEmpty;
+  }
+
+  /// The least buildings a dam must keep dry to be worth it.
+  static const int damWorth = 3;
+
+  /// The best place for a dam of [player]: a river tile, still water and free,
+  /// with land beside it, that keeps the most of its buildings out of the
+  /// flood (those not kept dry by a dam yet); null when none keeps [damWorth].
+  static Position? damSite(GameState state, String player) {
+    if (!on(state, player, 'evDam') || !state.researchOf(player).completed.contains('hydraulics')) return null;
+    if (!floodThreat(state, player)) return null;
+    final home = EventRules.homeCity(state, player);
+    if (home == null) return null;
+    final dams = TerrainEvents.damsOf(state);
+    final exposed = <Position>[
+      for (final b in state.buildings)
+        if (b.ownerID == player &&
+            b.type != BuildingType.cityCenter &&
+            b.type != BuildingType.dam &&
+            (state.map.getTile(b.position).type == TileType.grass || state.map.getTile(b.position).type == TileType.forest) &&
+            !TerrainEvents.protectedBy(dams, b.position))
+          b.position,
+    ];
+    if (exposed.length < damWorth) return null;
+    final taken = {for (final b in state.buildings) b.position, for (final u in state.units) u.position};
+    Position? best;
+    var most = damWorth - 1;
+    for (final r in TerrainEvents.scan(state, home.position).rivers) {
+      final t = state.map.getTile(r);
+      if (t.type != TileType.water || t.hasBuilding || taken.contains(r) || TerrainEvents.isFlooded(state, r)) continue;
+      var n = 0;
+      for (final p in exposed) {
+        if (p.manhattanDistance(r) <= TerrainEvents.damReach) n++;
+      }
+      if (n > most) {
+        most = n;
+        best = r;
+      }
+    }
+    return best;
+  }
+
   // ---- crater ----------------------------------------------------------------
 
   /// A crater: a mountain with at least the iron a meteorite leaves.
@@ -208,7 +270,64 @@ class EventResponseModule {
   void run() {
     _plague();
     _find();
+    _dam();
   }
+
+  /// What a dam needs to leave in the store.
+  static const _damKeep = {ResourceType.wood: 150, ResourceType.stone: 100};
+
+  void _dam() {
+    final state = s.state;
+    if (!EventResponse.on(state, me, 'evDam')) return;
+    final site = EventResponse.damSite(state, me);
+    if (site == null) return;
+    final cost = baseBuildingCosts[BuildingType.dam] ?? const {};
+    final res = state.getPlayerResources(me);
+    if (cost.entries.any((e) => res.getAmount(e.key) < e.value + (_damKeep[e.key] ?? 0))) return;
+    // The nearest free architect, to a dry tile beside the site.
+    Unit? builder;
+    var bestD = 1 << 30;
+    for (final u in state.units) {
+      if (u.ownerID != me || u.type != UnitType.architect || !u.canAct || u.actionsLeft <= 0 || mem.homeBusy.contains(u.id)) continue;
+      final d = u.position.manhattanDistance(site);
+      if (d < bestD) {
+        bestD = d;
+        builder = u;
+      }
+    }
+    if (builder == null) return;
+    mem.homeBusy.add(builder.id);
+    if (bestD == 1) {
+      s.issue(BuildOnWater(me, builder.id, BuildingType.dam, site));
+      return;
+    }
+    Position? shore;
+    var shoreD = 1 << 30;
+    for (final (dx, dy) in const [(1, 0), (-1, 0), (0, 1), (0, -1)]) {
+      final p = Position(x: site.x + dx, y: site.y + dy);
+      final t = state.map.getTile(p);
+      if (!t.isWalkable || t.type == TileType.water || state.units.any((o) => o.position == p && o.ownerID != me)) continue;
+      final d = p.manhattanDistance(builder.position);
+      if (d < shoreD) {
+        shoreD = d;
+        shore = p;
+      }
+    }
+    if (shore == null) return;
+    final route = PathFinder.path(state, builder, shore);
+    if (route == null || route.isEmpty) return;
+    final steps = route.length < builder.actionsLeft ? route.length : builder.actionsLeft;
+    s.move(builder.id, route[steps - 1]);
+    final moved = GameState.unitById(s.state.units, builder.id);
+    if (moved != null && moved.position.manhattanDistance(site) == 1 && moved.actionsLeft > 0) {
+      s.issue(BuildOnWater(me, moved.id, BuildingType.dam, site));
+    }
+  }
+
+  /// An architect to build the dam with (the trainer asks).
+  static bool wantsArchitect(GameState state, String player) =>
+      EventResponse.damSite(state, player) != null &&
+      !state.units.any((u) => u.ownerID == player && u.type == UnitType.architect);
 
   /// How far a ruin may be (in tiles) for a fighter to go there.
   static const int findReach = 30;

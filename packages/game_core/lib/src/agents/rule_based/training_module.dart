@@ -113,10 +113,12 @@ class TrainingModule {
         : <UnitType>[];
 
     // An architect builds towers and walls at the front once the AI is wary.
-    final architect = ((plan.posture != Posture.calm || plan.wantsResearch) &&
-            plan.economyGate &&
-            v.amount(ResourceType.stone) >= 100 &&
-            v.unitCount(UnitType.architect) < _architectsWanted(v))
+    final architect = (((plan.posture != Posture.calm || plan.wantsResearch) &&
+                plan.economyGate &&
+                v.amount(ResourceType.stone) >= 100 &&
+                v.unitCount(UnitType.architect) < _architectsWanted(v)) ||
+            // Events: an architect for a dam against the flood.
+            EventResponseModule.wantsArchitect(s.state, s.playerId))
         ? [UnitType.architect]
         : <UnitType>[];
 

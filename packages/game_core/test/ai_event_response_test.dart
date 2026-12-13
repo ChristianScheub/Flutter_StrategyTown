@@ -241,4 +241,50 @@ void main() {
       expect(mem.drafted, contains(fighter.id));
     });
   });
+
+  group('dams', () {
+    test('a flood threat puts Hydraulics first; an architect builds a dam where it keeps most buildings dry', () {
+      // Farms on the land the river floods.
+      final s0 = world();
+      final plan = TerrainEvents.planFor(s0, 'c', s0.turn);
+      final ring1 = [for (final (p, ring) in plan.tiles) if (ring == 1) p];
+      final farms = <Building>[];
+      for (final p in ring1) {
+        if (farms.length >= 4) break;
+        if (farms.any((f) => f.position.manhattanDistance(p) > 4)) continue;
+        farms.add(build(BuildingType.farm, p.x, p.y));
+      }
+      expect(farms.length, greaterThanOrEqualTo(EventResponse.damWorth));
+      final struck = GameEvents.none.copyWith(log: [EventLogEntry(round: 60, kind: EventKind.flood, player: 'c', phase: 'started')]);
+      var s = world(extra: farms).copyWith(events: struck);
+      expect(EventResponse.wantsHydraulics(s, 'c'), isTrue);
+      expect(EventResponse.damSite(s, 'c'), isNull, reason: 'no Hydraulics yet');
+      s = s.copyWith(research: {'c': const PlayerResearch(completed: {'hydraulics'})});
+      final rich = s.getPlayerResources('c').add(ResourceType.wood, 1000).add(ResourceType.stone, 1000);
+      s = s.updatePlayerResources('c', rich);
+      final site = EventResponse.damSite(s, 'c');
+      expect(site, isNotNull);
+      expect(s.map.getTile(site!).type, TileType.water);
+      final kept = farms.where((f) => f.position.manhattanDistance(site) <= TerrainEvents.damReach).length;
+      expect(kept, greaterThanOrEqualTo(EventResponse.damWorth));
+      expect(EventResponseModule.wantsArchitect(s, 'c'), isTrue);
+
+      // An architect on the shore beside it builds the dam.
+      Position? shore;
+      for (final (dx, dy) in const [(1, 0), (-1, 0), (0, 1), (0, -1)]) {
+        final p = pos(site.x + dx, site.y + dy);
+        if (s.map.getTile(p).isWalkable) shore = p;
+      }
+      expect(shore, isNotNull);
+      final architect = unit(UnitType.architect, shore!.x, shore.y);
+      final session = AgentSession(s.copyWith(units: [architect]), 'c');
+      EventResponseModule(session, AiMemory()).run();
+      expect(session.real.buildings.any((b) => b.type == BuildingType.dam && b.position == site), isTrue);
+      // Now they are dry: no second dam for them.
+      expect(EventResponse.damSite(session.real, 'c'), isNot(site));
+      // Without a flood threat no dam.
+      expect(EventResponse.damSite(s.copyWith(events: GameEvents.none, turn: 71), 'c') == null ||
+          EventResponse.coming(s.copyWith(events: GameEvents.none, turn: 71), 'c', EventKind.flood) != null, isTrue);
+    });
+  });
 }
