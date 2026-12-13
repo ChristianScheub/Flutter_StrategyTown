@@ -3,6 +3,7 @@ import '../../models/buildings/building.dart';
 import '../../models/resource/resource.dart';
 import '../../rules/build_rules.dart';
 import '../../rules/research_rules.dart';
+import '../../rules/upgrade_payback.dart';
 import '../agent_session.dart';
 import 'ai_plan.dart';
 import 'ai_profile.dart';
@@ -71,6 +72,7 @@ class UpgradeModule {
 
   void _economy() {
     final v = AiView(s.state, s.playerId);
+    final realPayback = AiExperiment.trial(s.playerId, 'upgrade');
     final candidates = <(double, Building)>[];
     // The value of each upgrade cost is summed as [_value] of
     // [ResearchRules.upgradeCost] does, without building the map.
@@ -82,7 +84,13 @@ class UpgradeModule {
       for (final e in b.getUpgradeCost().entries) {
         cost = cost + (e.value * (1 - discount)).round() * (_worth[e.key] ?? 1.0);
       }
-      final payback = cost / _value(gain).clamp(1, double.infinity);
+      var payback = cost / _value(gain).clamp(1, double.infinity);
+      // On trial: farms, mines and lumber camps by the yield they really add
+      // (the gain above counts the stored yield again and again and
+      // overstates it 2.5 to 9 times), the way the upgrade panel shows it.
+      if (realPayback && UpgradePayback.pays(b)) {
+        payback = UpgradePayback.of(s.state, s.playerId, b)?.rounds ?? double.infinity;
+      }
       if (payback <= _maxPayback) candidates.add((payback, b));
     }
     candidates.sort((a, b) => a.$1.compareTo(b.$1));
