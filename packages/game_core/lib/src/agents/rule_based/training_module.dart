@@ -1,3 +1,4 @@
+import 'dart:math' show max, min;
 import '../../models/map/position.dart';
 import '../../models/buildings/building.dart';
 import '../../models/buildings/building_abilities.dart';
@@ -217,7 +218,20 @@ class TrainingModule {
     final options = _fighters(v, siege: true);
     if (options.isEmpty) return null;
     final have = v.army.where((u) => u.isSiege).length;
-    final wanted = ((v.army.length ~/ 6) * mem.knobs.siegeFactor).round().clamp(2, 12);
+    var wanted = ((v.army.length ~/ 6) * mem.knobs.siegeFactor).round().clamp(2, 12);
+    // Towers fall by damage: enough siege units to bring the toughest tower
+    // that stands at the target into breach within a few rounds, repair
+    // counted (at most 24; more than that is no use against a tower that tall).
+    if (plan.advanced && AiExperiment.on('breachSiege')) {
+      final owner = plan.targetOwner;
+      var need = 0;
+      for (final t in v.knownEnemyTowers) {
+        if (owner != null && t.ownerID != owner) continue;
+        final n = v.siegeUnitsFor(t, options.first);
+        if (n < 30 && n > need) need = n;
+      }
+      wanted = max(wanted, min(need, 24));
+    }
     return have < wanted ? options.first : null;
   }
 

@@ -1,7 +1,5 @@
 import 'package:game_core/game_core.dart';
 import 'package:game_core/src/models/units/capabilities/combat_capability.dart';
-import 'package:game_core/src/models/combat/combat_system.dart';
-import 'package:game_core/src/models/game/player_manager.dart';
 import 'package:game_core/src/rules/tower_balance.dart';
 import 'package:test/test.dart';
 
