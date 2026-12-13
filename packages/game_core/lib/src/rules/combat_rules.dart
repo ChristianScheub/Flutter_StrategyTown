@@ -207,38 +207,59 @@ class CombatRules {
   }
 
   /// The indices of the buildings by tile, in the order of the list, for the
-  /// list asked last. A new list is followed from that one: one whose
-  /// buildings stand where those of the last one stood takes the index over,
-  /// one with a building more at the end (a building put up, a what-if wall)
-  /// or the last one taken away changes the index in place; any other list
-  /// is grouped anew.
+  /// two lists asked last (the game's own and the one a computer player sees
+  /// are mostly asked in turns). A new list is followed from one of them
+  /// (the one asked last first), see [_follow]; any other list is grouped
+  /// anew in the place of the one asked before.
   static Map<int, List<int>> _buildingsAt(List<Building> buildings) {
-    if (identical(buildings, _askedList)) return _askedIndex!;
     final last = _askedList, index = _askedIndex;
+    if (identical(buildings, last)) return index!;
+    final other = _otherList, otherIndex = _otherIndex;
     _askedList = buildings;
-    if (last != null && index != null) {
-      final n = last.length;
-      if (buildings.length == n && _samePlaces(last, buildings)) return index;
-      if (buildings.length == n + 1 && _samePrefix(last, buildings, n)) {
-        final p = buildings[n].position;
-        (index[(p.x + 16384) * 32768 + (p.y + 16384)] ??= []).add(n);
-        return index;
-      }
-      if (buildings.length + 1 == n && _samePrefix(last, buildings, n - 1)) {
-        final p = last[n - 1].position;
-        final k = (p.x + 16384) * 32768 + (p.y + 16384);
-        final at = index[k]!;
-        // The last place is the largest: it stands at the end of its tile's list.
-        at.removeLast();
-        if (at.isEmpty) index.remove(k);
-        return index;
-      }
+    if (identical(buildings, other)) {
+      _otherList = last;
+      _otherIndex = index;
+      return _askedIndex = otherIndex!;
+    }
+    if (last != null && index != null && _follow(last, index, buildings)) return index;
+    if (other != null && otherIndex != null && _follow(other, otherIndex, buildings)) {
+      _otherList = last;
+      _otherIndex = index;
+      return _askedIndex = otherIndex;
+    }
+    if (last != null) {
+      _otherList = last;
+      _otherIndex = index;
     }
     return _askedIndex = _group(buildings);
   }
 
-  static List<Building>? _askedList;
-  static Map<int, List<int>>? _askedIndex;
+  static List<Building>? _askedList, _otherList;
+  static Map<int, List<int>>? _askedIndex, _otherIndex;
+
+  /// Changes [index] (that of [from]) into that of [buildings] if that is
+  /// quick: a list whose buildings stand where those of [from] stood takes
+  /// the index over, one with a building more at the end (a building put up,
+  /// a what-if wall) or the last one taken away changes it in place.
+  static bool _follow(List<Building> from, Map<int, List<int>> index, List<Building> buildings) {
+    final n = from.length;
+    if (buildings.length == n && _samePlaces(from, buildings)) return true;
+    if (buildings.length == n + 1 && _samePrefix(from, buildings, n)) {
+      final p = buildings[n].position;
+      (index[(p.x + 16384) * 32768 + (p.y + 16384)] ??= []).add(n);
+      return true;
+    }
+    if (buildings.length + 1 == n && _samePrefix(from, buildings, n - 1)) {
+      final p = from[n - 1].position;
+      final k = (p.x + 16384) * 32768 + (p.y + 16384);
+      final at = index[k]!;
+      // The last place is the largest: it stands at the end of its tile's list.
+      at.removeLast();
+      if (at.isEmpty) index.remove(k);
+      return true;
+    }
+    return false;
+  }
 
   /// Whether the first [n] buildings of [a] and [b] stand on the same tiles.
   static bool _samePrefix(List<Building> a, List<Building> b, int n) {
