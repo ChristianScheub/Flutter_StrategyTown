@@ -1,4 +1,5 @@
 import '../agents/rule_based/ai_view.dart';
+import '../models/buildings/building.dart';
 import '../models/game/diplomacy.dart';
 import '../models/game/diplomacy_factors.dart';
 import '../models/game/game_state.dart';
@@ -46,6 +47,19 @@ class DiplomacyOpinion {
   static const double commonEnemy = 8;
   static const double stretchedThin = 6;
   static const double weariness = 10;
+
+  /// Land competition (deep diplomacy, in the situation): cities close
+  /// together are a pressure. The nearest pair of cities of the two players
+  /// closer than [landReference] tiles (the usual gap between cities; the
+  /// game has no setting for it yet) costs up to [landCloseMax] points,
+  /// growing as they come nearer; each city of the other within [landRadius]
+  /// tiles of one of mine costs [landCrowdEach], at most [landCrowdMax].
+  /// First values, not measured.
+  static const int landReference = 12;
+  static const double landCloseMax = 10;
+  static const int landRadius = 15;
+  static const double landCrowdEach = 2;
+  static const double landCrowdMax = 6;
 
   /// A war must be this old (rounds) before it tires.
   static const int wearinessFrom = 40;
@@ -117,6 +131,7 @@ class DiplomacyOpinion {
               mine > 0 ? '${(theirs / mine).toStringAsFixed(1)}x their own' : 'they have no army'));
         }
       }
+      factors.addAll(_landFactors(state, a, b));
       final warsA = _wars(state, a);
       final warsB = _wars(state, b);
       if (warsA.intersection(warsB).isNotEmpty) {
@@ -135,6 +150,32 @@ class DiplomacyOpinion {
       }
     }
     return DiplomacyOpinion(a, b, factors);
+  }
+
+  /// The pressure of land competition between [a] and [b] (see [landReference]).
+  static List<DiplomacyFactor> _landFactors(GameState state, String a, String b) {
+    final mine = [for (final c in state.buildings) if (c.ownerID == a && c.type == BuildingType.cityCenter) c.position];
+    final theirs = [for (final c in state.buildings) if (c.ownerID == b && c.type == BuildingType.cityCenter) c.position];
+    if (mine.isEmpty || theirs.isEmpty) return const [];
+    var nearest = 1 << 30;
+    final crowding = <int>{};
+    for (var j = 0; j < theirs.length; j++) {
+      for (final m in mine) {
+        final d = m.manhattanDistance(theirs[j]);
+        if (d < nearest) nearest = d;
+        if (d <= landRadius) crowding.add(j);
+      }
+    }
+    final out = <DiplomacyFactor>[];
+    if (nearest < landReference) {
+      out.add(DiplomacyFactor('Cities close together', -landCloseMax * (1 - nearest / landReference),
+          'the nearest are $nearest tiles apart (usual gap $landReference)'));
+    }
+    if (crowding.isNotEmpty) {
+      final v = (crowding.length * landCrowdEach).clamp(0, landCrowdMax).toDouble();
+      out.add(DiplomacyFactor('Crowded land', -v, '${crowding.length} of their cities within $landRadius tiles'));
+    }
+    return out;
   }
 
   /// How the others think of [player]: the reputation weights of what it did
