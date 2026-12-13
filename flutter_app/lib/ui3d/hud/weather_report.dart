@@ -1,0 +1,531 @@
+// ignore: deprecated_member_use
+import 'package:flutter/material.dart';
+import 'package:game_core/game_core.dart';
+
+import '../../utils/amounts.dart';
+import 'hud_style.dart';
+
+/// Words and looks of the random events (kept in one place for the weather
+/// report, the decision window, the find dialog and the statistics).
+abstract final class EventLook {
+  static IconData icon(EventKind k) => switch (k) {
+        EventKind.drought => Icons.wb_sunny,
+        EventKind.richHarvest => Icons.agriculture,
+        EventKind.plague => Icons.coronavirus,
+        EventKind.find => Icons.search,
+        EventKind.sword => Icons.auto_fix_high,
+      };
+
+  static Color color(EventKind k) => switch (k) {
+        EventKind.drought => const Color(0xFFE8A54B),
+        EventKind.richHarvest => HudStyle.good,
+        EventKind.plague => const Color(0xFFB98BE0),
+        EventKind.find => HudStyle.gold,
+        EventKind.sword => const Color(0xFF7EC8F0),
+      };
+
+  static String title(EventKind k, {bool mild = false}) =>
+      k == EventKind.drought && mild ? 'Mild drought' : k.label;
+
+  /// "Next round", "In 3 rounds".
+  static String when(int rounds) => rounds <= 1 ? 'Next round' : 'In $rounds rounds';
+
+  /// The chance as the report words it: a high chance, not a promise.
+  static String chance(EventForecast f) {
+    if (f.calledOff) return 'All clear: it will not come';
+    if (f.certain) return 'It is coming';
+    if (f.chance >= 0.6) return 'High chance';
+    if (f.chance >= 0.4) return 'Fair chance';
+    return 'Possible';
+  }
+
+  static Color chanceColor(EventForecast f) {
+    if (f.calledOff) return HudStyle.good;
+    if (f.certain) return HudStyle.gold;
+    return HudStyle.muted;
+  }
+
+  /// What the event does, in numbers, for [me].
+  static List<String> numbers(GameState state, String me, EventForecast f) {
+    switch (f.kind) {
+      case EventKind.drought:
+        final cut = 100 - f.value;
+        final out = ['Food −$cut% for ${f.rounds} rounds on the farms near your capital'];
+        if (f.mild) {
+          out.add('Only a mild one: nothing spoils');
+        } else if (ResearchRules.hasLandmark(state, me, BuildingType.granary)) {
+          out.add('Your granary keeps the stock from spoiling');
+        } else {
+          final spoil = EventRules.spoilEstimate(state, me);
+          out.add('${EventRules.spoilPercent}% of the food stock spoils: −${shortAmount(spoil)} food');
+        }
+        return out;
+      case EventKind.richHarvest:
+        return ['Food +${f.value - 100}% for ${f.rounds} rounds on the farms near your capital'];
+      case EventKind.plague:
+        return [
+          'Units round your biggest group lose ${f.value}% of their health once',
+          'No healing away from cities for ${f.rounds} rounds, cities do not grow',
+        ];
+      case EventKind.find:
+        return ['A ruin lies ${EventRules.ruinMin} to ${EventRules.ruinMax} tiles from your capital: whoever steps on it finds a technology'];
+      case EventKind.sword:
+        return ['A ruin hides a magic sword: only a commander can take it. ×2 attack within ${EventRules.swordRadius} tiles for ${EventRules.swordRounds} rounds'];
+    }
+  }
+
+  /// A line of the history for the statistics.
+  static String logText(GameState state, EventLogEntry e) {
+    String tech(String id) => TechTree.standard.byId(id)?.name ?? id;
+    switch (e.kind) {
+      case EventKind.drought:
+        if (e.phase == 'ended') return 'The drought ended';
+        if (e.detail == 'mild') return 'A mild drought began: food −25%';
+        final bits = ['A drought began: food −40%'];
+        if (e.detail == 'granary') bits.add('the granary saved the stock');
+        if (e.amount > 0) bits.add('${shortAmount(e.amount)} food spoiled');
+        if (e.detail.startsWith('bought:')) bits.add('${e.detail.substring(7)} food bought');
+        return bits.join(' · ');
+      case EventKind.richHarvest:
+        return e.phase == 'ended' ? 'The rich harvest ended' : 'A rich harvest began: food +30%';
+      case EventKind.plague:
+        return e.phase == 'ended'
+            ? 'The plague ended'
+            : 'A plague broke out: ${e.amount} ${e.amount == 1 ? 'unit' : 'units'} fell ill';
+      case EventKind.find:
+        if (e.phase == 'started') return 'A ruin appeared on the map';
+        return e.detail == 'resources' ? 'A ruin gave materials' : 'You found: ${tech(e.detail)} (Era ${e.amount})';
+      case EventKind.sword:
+        return switch (e.phase) {
+          'started' => 'A ruin with a magic sword appeared',
+          'taken' => 'A commander took the magic sword',
+          'dropped' => 'The commander fell: the sword lies there, ${e.amount} rounds left',
+          _ => 'The magic sword lost its power',
+        };
+    }
+  }
+}
+
+/// The weather part of the round report: what runs now, and what is coming
+/// (with the chance, the numbers and what can be done about it).
+class WeatherSection extends StatelessWidget {
+  final GameState state;
+  final String me;
+  final double font;
+  final ValueChanged<Position> onLookAt;
+
+  /// Build [type] (in the city at the position): the HUD takes the player there.
+  final void Function(BuildingType type, Position at) onBuild;
+
+  /// Opens the decision window of a coming drought.
+  final VoidCallback? onDecide;
+
+  const WeatherSection({
+    super.key,
+    required this.state,
+    required this.me,
+    required this.onLookAt,
+    required this.onBuild,
+    this.onDecide,
+    this.font = 12.5,
+  });
+
+  /// Whether there is anything to show for [me].
+  static bool hasNews(GameState state, String me) =>
+      state.eventFrequency.isOn &&
+      (EventRules.upcoming(state, me).isNotEmpty ||
+          EventRules.activeFor(state, me).isNotEmpty ||
+          EventRules.swordOf(state, me) != null);
+
+  /// How many cards the section shows.
+  static int count(GameState state, String me) =>
+      !state.eventFrequency.isOn
+          ? 0
+          : EventRules.upcoming(state, me).length +
+              EventRules.activeFor(state, me).length +
+              (EventRules.swordOf(state, me) != null ? 1 : 0);
+
+  @override
+  Widget build(BuildContext context) {
+    final running = EventRules.activeFor(state, me);
+    final coming = EventRules.upcoming(state, me);
+    final sword = EventRules.swordOf(state, me);
+    final total = running.length + coming.length + (sword != null ? 1 : 0);
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Padding(
+        padding: const EdgeInsets.only(top: 8, bottom: 3),
+        child: Row(children: [
+          Icon(Icons.cloud_outlined, size: font + 1, color: HudStyle.gold),
+          const SizedBox(width: 6),
+          Text('WEATHER · $total',
+              style: TextStyle(color: HudStyle.gold, fontSize: font - 2, letterSpacing: 1.1, fontWeight: FontWeight.w700)),
+        ]),
+      ),
+      if (sword != null) _swordCard(sword),
+      for (final e in running) _runningCard(e),
+      for (final f in coming) _card(f),
+      if (total == 0)
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 6),
+          child: Text('Calm weather ahead.', style: TextStyle(color: HudStyle.muted, fontSize: font)),
+        ),
+    ]);
+  }
+
+  Widget _swordCard(FindSite sword) {
+    final left = sword.until - state.turn + 1;
+    final color = EventLook.color(EventKind.sword);
+    final bearer = GameState.unitById(state.units, sword.carrier ?? '');
+    return Container(
+      key: const ValueKey('weather-running-sword'),
+      margin: const EdgeInsets.only(bottom: 6),
+      padding: const EdgeInsets.all(8),
+      decoration: BoxDecoration(
+          color: color.withValues(alpha: 0.10),
+          border: Border.all(color: color.withValues(alpha: 0.55)),
+          borderRadius: BorderRadius.circular(8)),
+      child: Row(children: [
+        Icon(EventLook.icon(EventKind.sword), size: font + 5, color: color),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Text('Magic sword · $left ${left == 1 ? 'round' : 'rounds'} left · ×2 attack within ${EventRules.swordRadius} tiles of the commander',
+              style: TextStyle(color: HudStyle.text, fontSize: font, fontWeight: FontWeight.w600)),
+        ),
+        if (bearer != null)
+          IconButton(
+            tooltip: 'Show me',
+            onPressed: () => onLookAt(bearer.position),
+            icon: Icon(Icons.my_location, size: font + 3, color: HudStyle.gold),
+            style: IconButton.styleFrom(minimumSize: const Size(36, 36)),
+          ),
+      ]),
+    );
+  }
+
+  Widget _runningCard(ActiveEffect e) {
+    final left = e.roundsLeft(state.turn);
+    final detail = switch (e.kind) {
+      EventKind.drought => 'Food −${100 - e.value}%',
+      EventKind.richHarvest => 'Food +${e.value - 100}%',
+      EventKind.plague => 'No healing away from cities',
+      _ => '',
+    };
+    final color = EventLook.color(e.kind);
+    return Container(
+      key: ValueKey('weather-running-${e.kind.name}'),
+      margin: const EdgeInsets.only(bottom: 6),
+      padding: const EdgeInsets.all(8),
+      decoration: BoxDecoration(
+          color: color.withValues(alpha: 0.10),
+          border: Border.all(color: color.withValues(alpha: 0.55)),
+          borderRadius: BorderRadius.circular(8)),
+      child: Row(children: [
+        Icon(EventLook.icon(e.kind), size: font + 5, color: color),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Text('${EventLook.title(e.kind, mild: e.mild)} · now · $left ${left == 1 ? 'round' : 'rounds'} left'
+              '${detail.isEmpty ? '' : ' · $detail'}',
+              style: TextStyle(color: HudStyle.text, fontSize: font, fontWeight: FontWeight.w600)),
+        ),
+        IconButton(
+          tooltip: 'Show me',
+          onPressed: () => onLookAt(Position(x: e.x, y: e.y)),
+          icon: Icon(Icons.my_location, size: font + 3, color: HudStyle.gold),
+          style: IconButton.styleFrom(minimumSize: const Size(36, 36)),
+        ),
+      ]),
+    );
+  }
+
+  Widget _card(EventForecast f) {
+    final color = EventLook.color(f.kind);
+    final advice = f.calledOff || !f.affected ? const <EventAdvice>[] : EventRules.advice(state, me, f);
+    final pending = EventRules.pendingDecision(state, me);
+    final decide = pending != null && pending.start == f.start && pending.kind == f.kind;
+    return Container(
+      key: ValueKey('weather-${f.kind.name}-${f.start}'),
+      margin: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
+      decoration: BoxDecoration(
+          color: color.withValues(alpha: 0.08),
+          border: Border.all(color: color.withValues(alpha: 0.5)),
+          borderRadius: BorderRadius.circular(8)),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(children: [
+          Icon(EventLook.icon(f.kind), size: font + 6, color: color),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(EventLook.title(f.kind, mild: f.mild),
+                style: TextStyle(color: HudStyle.text, fontSize: font + 1.5, fontWeight: FontWeight.w700)),
+          ),
+          Text(EventLook.when(f.start - state.turn), style: TextStyle(color: HudStyle.muted, fontSize: font - 1)),
+        ]),
+        const SizedBox(height: 2),
+        Text(EventLook.chance(f),
+            key: ValueKey('weather-chance-${f.kind.name}'),
+            style: TextStyle(color: EventLook.chanceColor(f), fontSize: font, fontWeight: FontWeight.w700)),
+        if (!f.calledOff && !f.affected)
+          Text('Not affecting you.', style: TextStyle(color: HudStyle.muted, fontSize: font))
+        else if (!f.calledOff) ...[
+          for (final n in EventLook.numbers(state, me, f))
+            Padding(
+              padding: const EdgeInsets.only(top: 3),
+              child: Text(n, style: TextStyle(color: HudStyle.text, fontSize: font)),
+            ),
+        ],
+        if (advice.isNotEmpty) ...[
+          Padding(
+            padding: const EdgeInsets.only(top: 8, bottom: 2),
+            child: Text('WHAT YOU CAN DO',
+                style: TextStyle(color: HudStyle.muted, fontSize: font - 2.5, letterSpacing: 1.0, fontWeight: FontWeight.w700)),
+          ),
+          for (final a in advice) _adviceRow(a),
+        ],
+        if (decide)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              key: const ValueKey('weather-decide'),
+              onPressed: onDecide,
+              icon: const Icon(Icons.how_to_vote, size: 16),
+              label: const Text('Decide'),
+            ),
+          ),
+      ]),
+    );
+  }
+
+  Widget _adviceRow(EventAdvice a) {
+    final ok = a.possible || a.done;
+    final canBuild = ok && !a.done && a.building != null && a.at != null &&
+        (a.kind == AdviceKind.buildGranary || a.kind == AdviceKind.buildHousing);
+    final canShow = ok && a.at != null && !canBuild;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 2),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Icon(a.done ? Icons.check_circle : (ok ? Icons.check : Icons.close),
+              size: font + 3, color: ok ? HudStyle.good : HudStyle.bad),
+          const SizedBox(width: 6),
+          Expanded(
+            child: Text(ok ? a.text : '${a.text} (${a.reason})',
+                style: TextStyle(color: ok ? HudStyle.text : HudStyle.muted, fontSize: font)),
+          ),
+        ]),
+        if (canBuild || canShow)
+          Padding(
+            padding: EdgeInsets.only(left: font + 9, top: 3, bottom: 3),
+            child: OutlinedButton(
+              key: ValueKey(canBuild ? 'advice-build-${a.kind.name}' : 'advice-show-${a.kind.name}'),
+              onPressed: () => canBuild ? onBuild(a.building!, a.at!) : onLookAt(a.at!),
+              style: OutlinedButton.styleFrom(minimumSize: const Size(0, 30), padding: const EdgeInsets.symmetric(horizontal: 12)),
+              child: Text(canBuild ? 'Build' : 'Show me'),
+            ),
+          ),
+      ]),
+    );
+  }
+}
+
+/// The window for a coming drought: buy food at the market, build the
+/// granary, or sit it out. Returns 'buyFood', 'sitOut', 'build' or null
+/// (decided later).
+Future<String?> showDroughtDecision(BuildContext context, GameState state, String me, EventForecast f) {
+  final granary = ResearchRules.hasLandmark(state, me, BuildingType.granary);
+  final market = state.buildings.any((b) => b.ownerID == me && b.type == BuildingType.market);
+  final income = UpkeepRules.foodIncome(state, me);
+  final lost = income * (100 - f.value) ~/ 100;
+  final spoil = EventRules.spoilEstimate(state, me);
+  return showDialog<String>(
+    context: context,
+    builder: (context) {
+      Widget option(Key key, IconData icon, String title, String body, String result, {bool enabled = true, String? why}) => Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: OutlinedButton(
+              key: key,
+              onPressed: enabled ? () => Navigator.pop(context, result) : null,
+              style: OutlinedButton.styleFrom(
+                  alignment: Alignment.centerLeft, padding: const EdgeInsets.all(10), minimumSize: const Size(0, 56)),
+              child: Row(children: [
+                Icon(icon, color: enabled ? HudStyle.gold : HudStyle.muted),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(title, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
+                    Text(enabled ? body : (why ?? body), style: const TextStyle(fontSize: 12.5, color: HudStyle.muted)),
+                  ]),
+                ),
+              ]),
+            ),
+          );
+      return AlertDialog(
+        key: const ValueKey('droughtDecision'),
+        backgroundColor: HudStyle.panelSolid,
+        title: Row(children: [
+          Icon(Icons.wb_sunny, color: EventLook.color(EventKind.drought)),
+          const SizedBox(width: 8),
+          const Expanded(child: Text('A drought is coming')),
+        ]),
+        content: SizedBox(
+          width: 440,
+          child: SingleChildScrollView(
+            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(
+                  'It begins ${f.start - state.turn <= 1 ? 'next round' : 'in ${f.start - state.turn} rounds'} and lasts ${f.rounds} rounds. '
+                  'Your farms near the capital yield 40% less: about −$lost food a round. '
+                  '${granary ? 'Your granary keeps the stock from spoiling.' : '${EventRules.spoilPercent}% of your stock would spoil: −${shortAmount(spoil)} food.'}',
+                  style: const TextStyle(fontSize: 13.5)),
+              const SizedBox(height: 12),
+              option(const ValueKey('decide-buy'), Icons.storefront, 'Buy food at the market',
+                  'As it begins, trade the stock of your biggest resource for food: up to about ${shortAmount(lost * f.rounds)}, as far as the stock goes.', 'buyFood',
+                  enabled: market, why: 'Needs a market (the technology Trade).'),
+              option(const ValueKey('decide-build'), Icons.account_balance, 'Build the granary',
+                  granary ? 'You have it already.' : 'Needs a city of level 5. A granary keeps the whole stock from spoiling.', 'build',
+                  enabled: !granary),
+              option(const ValueKey('decide-sit'), Icons.hourglass_bottom, 'Sit it out',
+                  'Nothing is done. The default if you do not choose.', 'sitOut'),
+            ]),
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Decide later')),
+        ],
+      );
+    },
+  );
+}
+
+/// "You found: <technology> (Era N)" with the part of the tree around it.
+Future<void> showFindDialog(BuildContext context, GameState state, String me, EventLogEntry entry) {
+  final tree = TechTree.standard;
+  final tech = entry.detail == 'resources' ? null : tree.byId(entry.detail);
+  final done = state.researchOf(me).completed;
+  return showDialog<void>(
+    context: context,
+    builder: (context) {
+      Widget chip(String name, Color color, {bool dashed = false, IconData? icon}) => Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+            decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(8),
+                color: color.withValues(alpha: dashed ? 0.04 : 0.16),
+                border: Border.all(color: color, width: dashed ? 1 : 1.4)),
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              if (icon != null) ...[Icon(icon, size: 14, color: color), const SizedBox(width: 4)],
+              Text(name, style: TextStyle(color: color, fontSize: 13, fontWeight: FontWeight.w600)),
+            ]),
+          );
+      Widget column(String title, List<Widget> chips) => Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(title, style: const TextStyle(color: HudStyle.muted, fontSize: 11, letterSpacing: 1.0, fontWeight: FontWeight.w700)),
+              const SizedBox(height: 6),
+              Wrap(spacing: 6, runSpacing: 6, children: chips),
+            ]),
+          );
+      if (tech == null) {
+        return AlertDialog(
+          key: const ValueKey('findDialog'),
+          backgroundColor: HudStyle.panelSolid,
+          title: const Text('You found a ruin'),
+          content: Text(
+              'Nobody here could keep what it taught: a library is needed. You take the materials instead: '
+              '${150 * entry.amount} wood, ${100 * entry.amount} stone, ${50 * entry.amount} iron.'),
+          actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('OK'))],
+        );
+      }
+      final needs = tech.requires;
+      final next = [for (final t in tree.technologies) if (t.requires.contains(tech.id)) t];
+      final missing = needs.where((r) => !done.contains(r)).toList();
+      return AlertDialog(
+        key: const ValueKey('findDialog'),
+        backgroundColor: HudStyle.panelSolid,
+        title: Row(children: [
+          const Icon(Icons.search, color: HudStyle.gold),
+          const SizedBox(width: 8),
+          Expanded(child: Text('You found: ${tech.name} (Era ${tech.era})')),
+        ]),
+        content: SizedBox(
+          width: 460,
+          child: SingleChildScrollView(
+            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(tech.description, style: const TextStyle(fontSize: 13.5)),
+              const SizedBox(height: 12),
+              Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                column('NEEDED BEFORE', [
+                  if (needs.isEmpty) const Text('Nothing', style: TextStyle(color: HudStyle.muted, fontSize: 13)),
+                  for (final r in needs)
+                    done.contains(r)
+                        ? chip(tree.byId(r)?.name ?? r, HudStyle.good, icon: Icons.check)
+                        : chip(tree.byId(r)?.name ?? r, HudStyle.muted, dashed: true),
+                ]),
+                const Padding(padding: EdgeInsets.only(top: 6, left: 6, right: 6), child: Icon(Icons.arrow_forward, color: HudStyle.muted)),
+                Padding(padding: const EdgeInsets.only(top: 14), child: chip(tech.name, HudStyle.gold, icon: Icons.star)),
+                const Padding(padding: EdgeInsets.only(top: 6, left: 6, right: 6), child: Icon(Icons.arrow_forward, color: HudStyle.muted)),
+                column('OPENS UP', [
+                  if (next.isEmpty) const Text('Nothing yet', style: TextStyle(color: HudStyle.muted, fontSize: 13)),
+                  for (final t in next) chip(t.name, HudStyle.muted),
+                ]),
+              ]),
+              if (missing.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(top: 12),
+                  child: Text(
+                      'A gap in your tree: ${missing.map((r) => tree.byId(r)?.name ?? r).join(', ')} '
+                      '${missing.length == 1 ? 'is' : 'are'} still missing, but ${tech.name} works already.',
+                      style: const TextStyle(color: HudStyle.muted, fontSize: 12.5)),
+                ),
+            ]),
+          ),
+        ),
+        actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('OK'))],
+      );
+    },
+  );
+}
+
+/// The history of the events for the statistics: what is coming, what ran,
+/// what it did.
+class EventHistory extends StatelessWidget {
+  final GameState state;
+  final String me;
+  const EventHistory({super.key, required this.state, required this.me});
+
+  @override
+  Widget build(BuildContext context) {
+    if (!state.eventFrequency.isOn && state.events.log.isEmpty) {
+      return const Padding(
+        padding: EdgeInsets.all(12),
+        child: Text('Random events are off in this game.', style: TextStyle(color: HudStyle.muted)),
+      );
+    }
+    final coming = EventRules.upcoming(state, me);
+    final running = EventRules.activeFor(state, me);
+    final past = EventRules.historyOf(state, me);
+    Widget row(IconData icon, Color color, String text, String trailing) => Container(
+          constraints: const BoxConstraints(minHeight: 34),
+          decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: Color(0xFF222C3A)))),
+          child: Row(children: [
+            Icon(icon, size: 17, color: color),
+            const SizedBox(width: 8),
+            Expanded(child: Text(text, style: const TextStyle(color: HudStyle.text, fontSize: 13))),
+            Text(trailing, style: const TextStyle(color: HudStyle.muted, fontSize: 12)),
+          ]),
+        );
+    Widget head(String t) => Padding(
+          padding: const EdgeInsets.only(top: 12, bottom: 4),
+          child: Text(t, style: const TextStyle(color: HudStyle.gold, fontSize: 11, letterSpacing: 1.1, fontWeight: FontWeight.w700)),
+        );
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      head('COMING'),
+      if (coming.isEmpty && running.isEmpty) const Text('Nothing announced.', style: TextStyle(color: HudStyle.muted, fontSize: 13)),
+      for (final e in running)
+        row(EventLook.icon(e.kind), EventLook.color(e.kind), '${EventLook.title(e.kind, mild: e.mild)} · running',
+            '${e.roundsLeft(state.turn)} left'),
+      for (final f in coming)
+        row(EventLook.icon(f.kind), EventLook.color(f.kind), '${EventLook.title(f.kind, mild: f.mild)} · ${EventLook.chance(f)}',
+            'round ${f.start}'),
+      head('SO FAR'),
+      if (past.isEmpty) const Text('Nothing has happened yet.', style: TextStyle(color: HudStyle.muted, fontSize: 13)),
+      for (final e in past) row(EventLook.icon(e.kind), EventLook.color(e.kind), EventLook.logText(state, e), 'round ${e.round}'),
+    ]);
+  }
+}

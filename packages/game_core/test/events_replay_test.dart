@@ -1,0 +1,51 @@
+import 'package:game_core/game_core.dart';
+import 'package:riverpod/riverpod.dart';
+import 'package:test/test.dart';
+
+/// Plays [turns] rounds of an AI-only game with events while recording it.
+(GameRecorder, GameState) record({required int seed, int players = 3, int turns = 90, EventFrequency events = EventFrequency.wild}) {
+  TurnOrchestrator.verbose = false;
+  GameRng.seed(seed);
+  final c = ProviderContainer();
+  addTearDown(c.dispose);
+  c.read(initGameForGuiServiceProvider).initAITestGame(aiPlayerCount: players);
+  final notifier = c.read(gameStateProvider.notifier);
+  notifier.setEventFrequency(events);
+  for (final id in c.read(gameStateProvider).playerManager.playerIds.toList()) {
+    notifier.setAiPlayerProfile(id, AiDifficulty.easy.profile);
+  }
+  final recorder = GameRecorder.start(c.read(gameStateProvider));
+  final ctl = c.read(gameControllerProvider);
+  for (var i = 0; i < turns && !c.read(gameStateProvider).isGameOver; i++) {
+    ctl.endTurn();
+  }
+  recorder.stop();
+  return (recorder, c.read(gameStateProvider));
+}
+
+void main() {
+  test('a game with events replays exactly, round by round', () {
+    final (recorder, live) = record(seed: 5);
+    expect(live.events.log, isNotEmpty, reason: 'events happened');
+    final r = GameRecorder.replay(recorder.toText());
+    expect(r.rejected, 0);
+    expect(r.mismatches, 0);
+    expect(r.checked, r.rounds);
+    expect(GameRecorder.checksum(r.state), GameRecorder.checksum(live));
+    expect(r.state.events, live.events);
+  }, timeout: const Timeout(Duration(minutes: 4)));
+
+  test('the same seed gives the same game twice, with events on', () {
+    final a = record(seed: 8, turns: 70).$2;
+    final b = record(seed: 8, turns: 70).$2;
+    expect(GameRecorder.checksum(a), GameRecorder.checksum(b));
+    expect(a.events, b.events);
+  }, timeout: const Timeout(Duration(minutes: 4)));
+
+  test('with events off the game is the same as one that never knew them', () {
+    final off = record(seed: 8, turns: 70, events: EventFrequency.off).$2;
+    expect(off.events, GameEvents.none);
+    expect(off.toJson().containsKey('events'), isFalse);
+    expect(off.toJson().containsKey('eventFrequency'), isFalse);
+  }, timeout: const Timeout(Duration(minutes: 4)));
+}

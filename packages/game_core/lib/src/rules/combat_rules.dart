@@ -9,6 +9,7 @@ import '../models/units/unit.dart';
 import '../services/score_service.dart';
 import 'action_result.dart';
 import 'diplomacy_rules.dart';
+import 'event_rules.dart';
 import 'research_rules.dart';
 import 'rule_helpers.dart';
 
@@ -332,7 +333,7 @@ class CombatRules {
   static GameState _ramBuilding(GameState state, Unit ram, Building building) {
     final bonus = 1 + ResearchRules.attackBonus(state, ram.ownerID, ram.type);
     final multiplier = ram.spec.buildingDamage;
-    final damage = (ram.combatCapability!.attackValue * multiplier * bonus).round();
+    final damage = (ram.combatCapability!.attackValue * multiplier * bonus * EventRules.attackFactor(state, ram)).round();
     var health = building.currentHealth - damage;
     if (building.type == BuildingType.cityCenter) {
       if (health < 1) health = 1;
@@ -347,7 +348,9 @@ class CombatRules {
   }
 
   static GameState _damageWall(GameState state, Unit attacker, Wall wall) {
-    final health = wall.currentHealth - attacker.combatCapability!.attackValue;
+    final sword = EventRules.attackFactor(state, attacker);
+    final value = attacker.combatCapability!.attackValue;
+    final health = wall.currentHealth - (sword == 1.0 ? value : (value * sword).round());
     if (health <= 0) return state.withoutBuilding(wall);
     return state.copyWith(
       buildings: state.buildings

@@ -409,6 +409,21 @@ class ResearchRules {
     return ActionResult.ok(paid.copyWith(research: {...paid.research, playerId: next}));
   }
 
+  /// [playerId] knows [techId] from now on (a find, as opposed to a research
+  /// that ran its course): the technology is added and, as when a research
+  /// finishes, its health bonuses reach the existing units. A new set is made,
+  /// since what is derived from the completed technologies is kept per set.
+  static GameState grant(GameState state, String playerId, String techId,
+      {TechTree tree = TechTree.standard}) {
+    final r = state.researchOf(playerId);
+    if (r.completed.contains(techId)) return state;
+    var next = state.copyWith(
+        research: {...state.research, playerId: r.copyWith(completed: {...r.completed, techId})});
+    final t = tree.byId(techId);
+    if (t != null && t.healthBonus.isNotEmpty) next = _upgradeUnits(next, playerId, t);
+    return next;
+  }
+
   static GameState _upgradeUnits(GameState state, String playerId, Technology tech) {
     final units = state.units.map((u) {
       final bonus = tech.healthBonus[u.type];

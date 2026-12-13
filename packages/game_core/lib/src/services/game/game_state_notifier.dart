@@ -5,6 +5,7 @@ import 'package:game_core/src/agents/rule_based/rule_based_agent.dart';
 import 'package:riverpod/riverpod.dart';
 import 'package:game_core/src/models/resource/resource.dart';
 import 'package:game_core/src/models/game/game_state.dart';
+import 'package:game_core/src/models/game/game_events.dart';
 import 'package:game_core/src/models/map/position.dart';
 import 'package:game_core/src/models/buildings/building.dart';
 import 'package:game_core/src/models/units/unit.dart';
@@ -108,6 +109,13 @@ class GameStateNotifier extends StateNotifier<GameState> {
   void setDiplomacyDeep(bool on) {
     if (state.diplomacyDeep == on) return;
     state = state.copyWith(diplomacyDeep: on);
+  }
+
+  /// Sets how often random events happen (when a game is set up; see
+  /// GameState.eventFrequency).
+  void setEventFrequency(EventFrequency frequency) {
+    if (state.eventFrequency == frequency) return;
+    state = state.copyWith(eventFrequency: frequency);
   }
 
   /// Starts a fresh, empty game and forgets AI agent memory.

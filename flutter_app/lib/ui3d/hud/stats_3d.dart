@@ -7,6 +7,7 @@ import 'package:game_core/game_core.dart';
 import '../render/scene_painter.dart' show OwnerColors;
 import '../../widgets/ai_level_label.dart';
 import 'hud_style.dart';
+import 'weather_report.dart';
 import '../../utils/amounts.dart';
 
 /// The statistics over the 3D map: the ranking with the score split into its
@@ -62,7 +63,7 @@ class Stats3D extends ConsumerStatefulWidget {
   ConsumerState<Stats3D> createState() => _Stats3DState();
 }
 
-enum StatsTab { overview, economy, military, buildings, research, timeline }
+enum StatsTab { overview, economy, military, buildings, research, timeline, events }
 
 enum TimelineMetric { score, production, army, cities }
 
@@ -192,7 +193,7 @@ class _Stats3DState extends ConsumerState<Stats3D> {
   Widget _narrowBody() {
     return Column(children: [
       Stack(children: [
-        _tabs(StatsTab.values),
+        _tabs(_tabList),
         // A soft edge says the tabs go on to the right.
         Positioned(
           right: 0,
@@ -231,7 +232,7 @@ class _Stats3DState extends ConsumerState<Stats3D> {
       const VerticalDivider(width: 1, color: HudStyle.rim),
       Expanded(
         child: Column(children: [
-          _tabs(StatsTab.values.where((t) => t != StatsTab.overview).toList(), selected: tab),
+          _tabs(_tabList.where((t) => t != StatsTab.overview).toList(), selected: tab),
           Expanded(
             child: ListView(
               key: PageStorageKey('stats-wide-${tab.name}'),
@@ -251,7 +252,14 @@ class _Stats3DState extends ConsumerState<Stats3D> {
         StatsTab.buildings => _buildings(),
         StatsTab.research => _research(),
         StatsTab.timeline => _timeline(),
+        StatsTab.events => [EventHistory(state: _state, me: _me)],
       };
+
+  /// The tabs shown: the events only in a game that has them.
+  List<StatsTab> get _tabList => [
+        for (final t in StatsTab.values)
+          if (t != StatsTab.events || _state.eventFrequency.isOn || _state.events.log.isNotEmpty) t,
+      ];
 
   Widget _tabs(List<StatsTab> tabs, {StatsTab? selected}) {
     final current = selected ?? _tab;

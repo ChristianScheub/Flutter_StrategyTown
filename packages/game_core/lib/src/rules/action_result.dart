@@ -125,6 +125,15 @@ enum ActionError {
 
   /// The building was repaired this round already (a tenth a round).
   repairedThisRound,
+
+  /// The event is not one that can be decided now.
+  noSuchEvent,
+
+  /// The choice needs a market of the player's.
+  noMarket,
+
+  /// A plague runs: the cities do not grow now.
+  plague,
 }
 
 /// Outcome of applying a rule to a [GameState].

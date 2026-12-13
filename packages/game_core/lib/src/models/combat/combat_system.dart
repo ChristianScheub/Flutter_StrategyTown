@@ -3,6 +3,7 @@ import '../units/civilian/unit_base_classes.dart';
 import '../units/unit.dart';
 import '../game/game_state.dart';
 import '../../rules/diplomacy_rules.dart';
+import '../../rules/event_rules.dart';
 import '../../rules/garrison_rules.dart';
 import '../../rules/research_rules.dart';
 import '../../services/score_service.dart';
@@ -24,7 +25,9 @@ class CombatSystem {
     final attack = 1 + ResearchRules.attackBonus(state, attacker.ownerID, attacker.type);
     final defence = 1 + ResearchRules.defenceBonus(state, defender.ownerID, defender.type);
     final kind = attacker.spec.strongAgainst[defender.spec.domain] ?? 1.0;
-    final damage = (raw * attack * kind / defence).round().clamp(1, 999);
+    // The magic sword (events): doubles the attack around its bearer.
+    final sword = EventRules.attackFactor(state, attacker);
+    final damage = (raw * attack * kind / defence * sword).round().clamp(1, 999);
     return damageUnit(state, defender, damage, attacker.ownerID, isTower: isTower, spentId: spentId);
   }
 

@@ -77,3 +77,20 @@ badges and route numbers that the 3D map draws itself) as squares, whatever
 fonts are loaded; those few labels are not readable in the pictures. The
 pictures show the 2D map as the app draws it, including the computer players'
 walls.
+
+## Random events (`events/`)
+
+`flutter_app/test/screenshots/events_screenshots_test.dart` with the states of `events_scenario.dart` (the played game of the other pictures with events switched on and the situation built from it). Make them with
+`flutter test test/screenshots/events_screenshots_test.dart --dart-define=SCREENSHOTS=true --dart-define=SCREENSHOT_DIR=../docs/pr-screenshots/events` (run in `flutter_app`).
+
+| File | Shows |
+| --- | --- |
+| `01-weather-report-desktop.png`, `...-phone.png` | The weather report in the round report: a drought that is coming, with the numbers and "What you can do" (only what is possible), more cards below |
+| `02-drought-decision-window.png` | The decision window: buy food, build the granary, sit it out, with the consequences |
+| `03-event-history-statistics.png` | The "Events" tab of the statistics: coming and so far |
+| `04-new-game-random-events-desktop.png`, `...-phone.png` | New game with "Random events: Normal" |
+| `05-find-site-on-map-2d.png`, `...-3d.png` | A ruin (find) a unit has seen |
+| `06-sword-ruin-on-map-2d.png`, `...-3d.png` | A ruin with the magic sword |
+| `07-find-dialog.png` | "You found: Medicine (Era 1)" with the gap in the tree |
+| `08-sword-commander-aura-2d.png`, `...-3d.png` | A commander with the sword: reach of 3 tiles, the sword's card in the report |
+| `09-plague-region-2d.png`, `...-3d.png` | A plague: its region, the units that fell ill, the card with the rounds left |

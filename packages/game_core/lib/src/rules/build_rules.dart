@@ -19,6 +19,7 @@ import '../models/buildings/mine.dart';
 import '../models/buildings/university.dart';
 import '../models/buildings/wall.dart';
 import '../models/game/game_state.dart';
+import 'event_rules.dart';
 import '../models/map/position.dart';
 import '../models/map/tile.dart';
 import '../models/resource/resource.dart';
@@ -226,6 +227,7 @@ class BuildRules {
   /// null: it needs the people for it ([CityArea.peopleNeededFor]), and only
   /// one city of a player is the capital.
   static ActionError? cityUpgradeError(GameState state, String playerId, CityCenter city) {
+    if (EventRules.plagueActive(state, playerId)) return ActionError.plague;
     final next = city.level + 1;
     final need = CityArea.peopleNeededFor(next);
     if (need > 0 && CityArea.of(state).peopleOf(state, city.id) < need) return ActionError.needsPeople;

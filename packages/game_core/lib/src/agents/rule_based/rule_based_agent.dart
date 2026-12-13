@@ -1,3 +1,5 @@
+import '../../commands/game_command.dart';
+import '../../rules/event_rules.dart';
 import '../../models/buildings/building.dart';
 import '../../models/resource/resource.dart';
 import '../../rules/path_finder.dart';
@@ -106,6 +108,15 @@ class RuleBasedAgent implements PlayerAgent {
       aggressiveness: (profile.aggressiveness + 0.4 * knobs.aggression).clamp(0.05, 1.0),
       caution: (profile.caution + 0.4 * knobs.caution).clamp(0.05, 1.0),
     );
+
+    // A coming drought (events): trade for food if a market stands, else sit it out.
+    if (session.real.eventFrequency.isOn) {
+      final due = EventRules.pendingDecision(session.real, session.playerId);
+      if (due != null) {
+        final market = session.real.buildings.any((b) => b.ownerID == session.playerId && b.type == BuildingType.market);
+        session.issue(ChooseEventOption(session.playerId, due.keyFor(session.playerId), market ? 'buyFood' : 'sitOut'));
+      }
+    }
 
     final view = AiView(session.state, session.playerId);
     _memory.trackFighters(view.army.map((u) => u.id).toSet(), view.turn);
