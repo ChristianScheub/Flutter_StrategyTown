@@ -26,6 +26,7 @@ class TurnService extends BaseGameService {
   Map<String, String> get aiPhases => _orchestrator.phases;
   Map<String, String> get aiDoctrines => _orchestrator.doctrines;
   Map<String, RuleBasedAgent> get ruleAgents => _orchestrator.ruleAgents;
+  Map<String, RuleBasedAgent> get allRuleLogic => _orchestrator.allRuleLogic;
 
   AiProfile get aiProfile => _orchestrator.profile;
 

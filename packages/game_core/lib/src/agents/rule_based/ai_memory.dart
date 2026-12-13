@@ -78,6 +78,9 @@ class AiMemory {
   final Map<int, String> scouts = {};
   final Map<int, int> scoutSteps = {};
 
+  /// The lookout of each frontier city (city id -> unit id).
+  final Map<String, String> pickets = {};
+
   /// Random events: the unit looking for a ruin and how many points of the
   /// ring around the capital it has walked to (see RuinModule).
   String? ruinSeeker;
