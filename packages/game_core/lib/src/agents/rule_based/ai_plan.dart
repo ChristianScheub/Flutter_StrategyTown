@@ -113,7 +113,7 @@ class AiPlan {
   /// the nearest.
   final Position? campaignTarget;
 
-  /// On trial ('reachCampaign'): no city of [targetOwner] can be reached by
+  /// no city of [targetOwner] can be reached by
   /// land (water between, no dam): the army holds instead of walking into the
   /// shore, and the sky or the sea is the way.
   final bool landShut;
@@ -181,17 +181,16 @@ class AiPlan {
     // Where the siege would happen, and how big an army it needs.
     final targetOwnerEarly = v.weakestNeighbour(distanceWeight: k.distanceWeight, busyDiscount: busy);
     final probe = v.army.firstOrNull;
-    // On trial: only cities the army can reach by land are a campaign's goal;
+    // Only cities the army can reach by land are a campaign's goal;
     // a weak city across the water drew the whole army to the shore for good.
     final walker = probe == null ? null : v.army.where((u) => u.type != UnitType.paratrooper).firstOrNull;
-    final reachTrial = profile.advanced && targetOwnerEarly != null && walker != null &&
-        AiExperiment.trial(v.me, 'reachCampaign');
-    final unreachable = reachTrial ? _unreachableCities(v, mem, targetOwnerEarly, walker.position) : const <Position>{};
+    final byLandCheck = targetOwnerEarly != null && walker != null;
+    final unreachable = byLandCheck ? _unreachableCities(v, mem, targetOwnerEarly, walker.position) : const <Position>{};
     // No city of the rival known by land (under fog often only the one seen
     // across the water, or none): the nearest building of it that is, to
     // find more. With none of those either the land is shut.
-    final cityCount = reachTrial ? v.citiesOf(targetOwnerEarly).length : 0;
-    final noCityByLand = reachTrial && unreachable.length == cityCount;
+    final cityCount = byLandCheck ? v.citiesOf(targetOwnerEarly).length : 0;
+    final noCityByLand = byLandCheck && unreachable.length == cityCount;
     final byLand = noCityByLand ? _reachableBuilding(v, mem, targetOwnerEarly, walker.position) : null;
     final landShut = noCityByLand && cityCount > 0 && byLand == null;
     final campaign = byLand ?? (profile.advanced && AiExperiment.on('campaign') && targetOwnerEarly != null
@@ -582,7 +581,7 @@ class AiPlan {
   /// How many tiles farther the army marches for the enemy's library.
   static const double libraryBonus = 25;
 
-  /// On trial ('reachCampaign'): the cities of [owner] the army at [from]
+  /// the cities of [owner] the army at [from]
   /// cannot reach by land. Land is every walkable tile and every dam; the
   /// buildings on it are left out (a wall can be broken, a city taken). Worked
   /// out anew every [landReachEvery] rounds, or when the army moved far.
@@ -607,7 +606,7 @@ class AiPlan {
 
   static const landReachEvery = 10;
 
-  /// On trial ('reachCampaign'): the building of [owner] nearest [from] that
+  /// the building of [owner] nearest [from] that
   /// can be reached by land (of the [landReachOthers] nearest), worked out
   /// as often as the cities.
   static Position? _reachableBuilding(AiView v, AiMemory mem, String owner, Position from) {

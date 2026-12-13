@@ -53,21 +53,21 @@ class AiMemory {
   /// The wall chosen to break through for a target ("x,y"): (turn, building id).
   final Map<String, (int, String?)> breachCache = {};
 
-  /// On trial ('reachCampaign'): the enemy cities (by tile key) the army can
+  /// The enemy cities (by tile key) the army can
   /// reach by land (water only crossed on dams; buildings left out, a wall
   /// can be broken), and the round that was worked out.
   int landReachTurn = -1000;
   Position? landReachFrom;
   final Map<int, bool> landReach = {};
 
-  /// On trial ('reachCampaign'): with no city in reach by land, the nearest
+  /// With no city in reach by land, the nearest
   /// building of the rival that is (or null), the round and the place it was
   /// worked out from.
   Position? landOther;
   int landOtherTurn = -1000;
   Position? landOtherFrom;
 
-  /// On trial ('airborne'): the last drop (round, target city, paratroopers),
+  /// The airlift: the last drop (round, target city, paratroopers),
   /// the round until which a city is left alone after a drop on it failed,
   /// and how many more paratroopers it is given per failed drop (tile key).
   (int, Position, List<String>)? airDrop;

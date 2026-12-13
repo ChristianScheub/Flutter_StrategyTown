@@ -44,12 +44,11 @@ class MilitaryModule {
       ...view.navy,
       if (plan.phase == AiPhase.defend) ...view.unitsOf(UnitType.commander),
     ].map((u) => u.id).where((id) => !mem.drafted.contains(id)).toList();
-    // On trial: paratroopers belong to the airlift (they wait at the airfield
-    // for the plane, and after a drop fight for its target), not to the army.
-    if (AiExperiment.trial(s.playerId, 'airborne')) {
-      final paras = {for (final u in view.unitsOf(UnitType.paratrooper)) u.id};
-      ids.removeWhere(paras.contains);
-    }
+    // Paratroopers belong to the airlift (they wait at the airfield for the
+    // plane, and after a drop fight for its target), not to the army: with it
+    // they walked into the towers of the city the plane could not reach.
+    final paras = {for (final u in view.unitsOf(UnitType.paratrooper)) u.id};
+    ids.removeWhere(paras.contains);
     if (plan.advanced && AiExperiment.on('library')) _guardLibrary(view, ids);
     if (plan.advanced && AiExperiment.on('garrison')) _garrison(view, ids);
     if (plan.advanced && AiExperiment.on('allocate') && (plan.phase == AiPhase.defend || plan.phase == AiPhase.attack)) {
@@ -624,7 +623,7 @@ class MilitaryModule {
         ? v.enemyBuildings
         : [...v.enemyBuildings.where((b) => b is! Wall), breach];
     if (_engage(unit, v.enemyUnits, buildings, scan: scan)) return;
-    // On trial: no city of the rival can be reached by land; walking toward
+    // No city of the rival can be reached by land; walking toward
     // one only leads to the shore, back and forth, for hundreds of rounds.
     if (plan.landShut) {
       _stayNearCity(unit, v);
@@ -661,7 +660,7 @@ class MilitaryModule {
       final step = _guard(
           unit,
           scan.stepToAttack(unit, goal, range,
-              noRoute: AiExperiment.trial(s.playerId, 'reachCampaign') ? () => _landStep(unit, goal) : null),
+              noRoute: () => _landStep(unit, goal)),
           goal);
       if (step != null && _breachFirst && _waitsForSiege(unit) && v.inTowerRange(step) && !v.inTowerRange(unit.position) && _holdForSiege(v, step)) {
         return;
@@ -950,7 +949,7 @@ class MilitaryModule {
     _gridNext = (_gridNext + 1) % 4;
     return grid;
   }
-  /// On trial ('reachCampaign'): when the route search gives up (a long way
+  /// When the route search gives up (a long way
   /// round a river or a lake), the tile within reach this turn that is
   /// nearest [goal] by land. The plain step toward the goal led into the
   /// shore, and the army walked to and fro there for hundreds of rounds.
