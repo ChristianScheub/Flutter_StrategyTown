@@ -103,6 +103,11 @@ extension _ArmyCommand on _GameScreenState {
               final overview = _armyOverview(state);
               void close() => Navigator.of(sheetContext).pop();
               return ArmyOverviewSheet(
+                ranks: state.isCurrentPlayerHuman ? VeteranRules.armyRanks(state, state.currentPlayerId) : null,
+                onMastery: () {
+                  close();
+                  TechTree3D.show(_dialogContext, tab: TechTreeTab.mastery);
+                },
                 overview: overview,
                 round: state.turn,
                 marches: _marchRows(state, runner),

@@ -11,6 +11,7 @@ import 'farm.dart';
 import 'lumber_camp.dart';
 import 'mine.dart';
 import '../../rules/economy_rules.dart';
+import '../../rules/tower_balance.dart';
 import 'building_spec.dart';
 import 'airfield.dart';
 import 'dam.dart';
@@ -348,7 +349,7 @@ abstract class Building extends Equatable {
 
   /// By how much each upgrade of a tower or a wall costs more than the one before.
   static const Map<BuildingType, double> growthPerUpgrade = {
-    BuildingType.defensiveTower: 1.25,
+    BuildingType.defensiveTower: TowerBalance.costGrowth,
     BuildingType.wall: 1.15,
   };
 
@@ -369,12 +370,17 @@ abstract class Building extends Equatable {
     final upgradeFactor = baseUpgradeFactors[type] ?? 1.3;
 
     // Towers and walls: every upgrade costs a fixed share more than the one
-    // before (towers 25 %, walls 15 %), starting from the cost of the first
-    // upgrade, all resources in the same proportion.
+    // before (towers 36 %, see [TowerBalance], walls 15 %), starting from the cost of the first
+    // upgrade (a tower's is [TowerBalance.costShare] of base x upgrade factor), all
+    // resources in the same proportion.
     final growth = growthPerUpgrade[this.type];
     if (growth != null) {
+      final share = this.type == BuildingType.defensiveTower ? TowerBalance.costShare : 1.0;
       final factor = pow(growth, level - 1);
-      return baseCosts.map((r, cost) => MapEntry(r, (cost * upgradeFactor * factor).round()));
+      return baseCosts.map((r, cost) {
+        final v = cost * upgradeFactor * share * factor;
+        return MapEntry(r, v >= Resource.maxAmount * 2 ? Resource.maxAmount * 2 : v.round());
+      });
     }
 
     return baseCosts.map((type, cost) {

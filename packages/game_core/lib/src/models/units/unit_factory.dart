@@ -161,12 +161,25 @@ class UnitFactory {
           isSelected: json['isSelected'],
         );
       default:
-        // For other types, use the base copyWith
+        // For other types, use the base copyWith. A fighter gets its values
+        // (health and experience) back; a save without them (older ones) keeps
+        // what the type starts with.
+        final cap = unit.combatCapability;
         return unit.copyWith(
           id: json['id'],
           position: position,
           actionsLeft: json['actionsLeft'],
           isSelected: json['isSelected'],
+          combatCapability: cap == null || json['maxHealth'] == null
+              ? null
+              : cap.copyWith(
+                  attackValue: json['attackValue'] as int?,
+                  defenseValue: json['defenseValue'] as int?,
+                  maxHealth: json['maxHealth'] as int?,
+                  currentHealth: json['currentHealth'] as int?,
+                  xp: json['xp'] as int? ?? 0,
+                  guardRound: json['guardRound'] as int? ?? 0,
+                ),
         );
     }
   }

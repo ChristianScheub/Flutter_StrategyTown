@@ -13,6 +13,10 @@ import '../ui3d/hud/wall_plan_3d.dart';
 import '../ui3d/hud/combat_3d.dart' show CombatPreview;
 import '../ui3d/hud/difficulty_3d.dart';
 import '../ui3d/hud/diplomacy_3d.dart';
+import '../ui3d/hud/era_gift.dart';
+import '../ui3d/hud/rank_widgets.dart';
+import '../ui3d/hud/era_help.dart';
+import '../ui3d/hud/era_moment.dart';
 import '../ui3d/hud/game_hud_3d.dart';
 import '../ui3d/hud/game_over_3d.dart';
 import '../ui3d/hud/hud_style.dart';
@@ -186,6 +190,23 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
   final List<RoundReport> _earlierReports = [];
   bool _reportOpen = false;
 
+  /// An era reached: the era each player had when last seen (a first sight
+  /// or a loaded game is no news), the banner shown for a new one, and
+  /// whether the full-screen moment was shown before (the first time only).
+  final Map<String, int> _eraKnown = {};
+  EraMoment? _eraMoment;
+
+  /// A short banner for promotions of my units (null: none).
+  String? _promoText;
+
+  /// The hint about ranks (shown with the first promotion, until "Understood").
+  bool _rankTip = false;
+  bool _rankTipSeen = true;
+  bool _eraStampSeen = false;
+
+  /// The first hint of the era chip: shown until "Understood".
+  bool _eraCoachOpen = false;
+
   /// The coming events the player was asked about already (see [_trackEvents]).
   final Set<String> _decisionAsked = {};
 
@@ -346,6 +367,11 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     SettingsService.loadMap3d().then((on) {
       if (on && mounted) setState(() => _map3d = true);
     });
+    SettingsService.loadCoachSeen('rank').then((seen) => _rankTipSeen = seen);
+    SettingsService.loadEraCoachSeen().then((seen) {
+      if (!seen && mounted) setState(() => _eraCoachOpen = true);
+    });
+    SettingsService.loadEraStampSeen().then((seen) => _eraStampSeen = _eraStampSeen || seen);
     
     // Schedule a callback after the first frame to provide the controller to the provider
     // and initialize the game
@@ -737,6 +763,122 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     _reportOpen = report.urgent;
   }
 
+  /// A new era of the player: the first time the whole screen, later a banner
+  /// (with a link to the round report). Shown only; nothing is changed.
+  void _trackEra(GameState? previous, GameState next) {
+    if (!next.isCurrentPlayerHuman) return;
+    final me = next.currentPlayerId;
+    final era = EraRules.eraOf(next, me);
+    final sameGame = previous != null && next.turn >= previous.turn && next.turn <= previous.turn + 1;
+    // What the player stood in when last seen; the state before is the first sight.
+    final known = _eraKnown[me] ?? (sameGame ? EraRules.eraOf(previous, me) : null);
+    _eraKnown[me] = era;
+    if (known == null || !sameGame || era <= known) return;
+    final moment = EraMoment.of(next, me, era);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      if (!_map3d) {
+        ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('Era reached: ${moment.roman} ${moment.name}')));
+        return;
+      }
+      if (!_eraStampSeen) {
+        _eraStampSeen = true;
+        SettingsService.saveEraStampSeen();
+        showGeneralDialog<void>(
+          context: _dialogContext,
+          barrierDismissible: true,
+          barrierLabel: 'Skip',
+          barrierColor: Colors.transparent,
+          transitionDuration: const Duration(milliseconds: 150),
+          pageBuilder: (dialogContext, _, __) =>
+              EraStamp(
+                  moment: moment,
+                  onDone: () {
+                    Navigator.of(dialogContext).maybePop();
+                    // The gift waits behind the stamp: choose now, or later.
+                    if (ref.read(gameStateProvider).researchOf(me).giftsPending > 0) {
+                      WidgetsBinding.instance.addPostFrameCallback((_) {
+                        if (mounted) EraGiftDialog.show(_dialogContext);
+                      });
+                    }
+                  }),
+        );
+      } else {
+        setState(() => _eraMoment = moment);
+      }
+    });
+  }
+
+  /// How many entries the round report of this round has (null: no report).
+  int? _reportCount(GameState state) {
+    final r = _report;
+    if (r == null || r.turn != state.turn || !state.isCurrentPlayerHuman || state.isGameOver) return null;
+    return r.entries.length;
+  }
+
+  /// Units of the player promoted in the round just played: a short banner.
+  void _trackPromotions(GameState? previous, GameState next) {
+    if (previous == null || !next.isCurrentPlayerHuman || next.turn != previous.turn + 1) return;
+    final me = next.currentPlayerId;
+    final fresh = [
+      for (final p in VeteranRules.promotionsOf(next, previous.turn))
+        if (p.owner == me) p,
+    ];
+    if (fresh.isEmpty) return;
+    final vets = fresh.where((p) => p.rank == UnitRank.veteran).length;
+    final elites = fresh.where((p) => p.rank == UnitRank.elite).length;
+    final text = [if (vets > 0) '$vets to Veteran', if (elites > 0) '$elites to Elite'].join(', ');
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        setState(() {
+          _promoText = text;
+          if (!_rankTipSeen) _rankTip = true;
+        });
+      }
+    });
+  }
+
+  /// The banner of a new era under the top bar.
+  Widget? _eraBanner(GameState state) {
+    final moment = _eraMoment;
+    if (moment == null && _promoText != null && state.isCurrentPlayerHuman) {
+      final hasReport = _report != null && _report!.turn == state.turn && !_reportOpen && !_report!.isEmpty;
+      return NoticeBanner(
+        key: ValueKey('promo-${state.turn}'),
+        leading: const RankMark(UnitRank.elite, size: 34),
+        title: 'Promotions',
+        text: _promoText!,
+        onClose: () => setState(() => _promoText = null),
+        onReport: hasReport
+            ? () => setState(() {
+                  _promoText = null;
+                  _reportOpen = true;
+                })
+            : null,
+      );
+    }
+    if (moment == null || !state.isCurrentPlayerHuman) return null;
+    final hasReport = _report != null && _report!.turn == state.turn && !_reportOpen && !_report!.isEmpty;
+    return EraBanner(
+      key: ValueKey('eraBanner-${moment.era}-${moment.round}'),
+      moment: moment,
+      onClose: () => setState(() => _eraMoment = null),
+      onGift: state.researchOf(state.currentPlayerId).giftsPending > 0
+          ? () {
+              setState(() => _eraMoment = null);
+              EraGiftDialog.show(_dialogContext);
+            }
+          : null,
+      onReport: hasReport
+          ? () => setState(() {
+                _eraMoment = null;
+                _reportOpen = true;
+              })
+          : null,
+    );
+  }
+
   /// Events: a find shows its dialog, a coming drought asks for a decision.
   void _trackEvents(GameState? previous, GameState next) {
     if (!next.eventFrequency.isOn || previous == null || !next.isCurrentPlayerHuman) return;
@@ -838,6 +980,9 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
               lookAt(p);
             },
             onClose: () => setState(() => _reportOpen = false),
+            onAct: (e) {
+              if (e.act == 'gift') EraGiftDialog.show(_dialogContext);
+            },
           ),
         ),
       );
@@ -917,6 +1062,31 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
             // Not while a wall plan is laid out: it would cover the plan's numbers.
             banner: planSheet == null ? _armyBanner(gameState) : null,
             report: _reportWidget(gameState),
+            eraBanner: _eraBanner(gameState),
+            onMastery: () => TechTree3D.show(_dialogContext, tab: TechTreeTab.mastery),
+            onGift: () => EraGiftDialog.show(_dialogContext),
+            reportCount: _reportCount(gameState),
+            onReport: _reportCount(gameState) == null ? null : () => setState(() => _reportOpen = !_reportOpen),
+            coach: _rankTip && gameState.isCurrentPlayerHuman
+                ? CoachCard(
+                    title: 'First promotion',
+                    text: 'Units earn XP in fights: Veteran at ${VeteranRules.veteranXp} (+8 % attack), Elite at ${VeteranRules.eliteXp} '
+                        '(+15 % attack, +1 defence). The sign shows on the map, recruits have none.',
+                    onUnderstood: () {
+                      SettingsService.saveCoachSeen('rank');
+                      setState(() {
+                        _rankTip = false;
+                        _rankTipSeen = true;
+                      });
+                    })
+                : _eraCoachOpen && gameState.isCurrentPlayerHuman
+                ? EraCoach(
+                    roman: EraRules.romanOf(EraRules.eraOf(gameState, gameState.currentPlayerId)),
+                    onUnderstood: () {
+                      SettingsService.saveEraCoachSeen(true);
+                      setState(() => _eraCoachOpen = false);
+                    })
+                : null,
             actions: planSheet ??
                 _sendBuildSheet(gameState) ??
                 _marchCard(gameState) ??
@@ -950,6 +1120,10 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
                   _autoHarvestToggle(gameState, selection.selectedUnit),
                   _walls.cardFor(gameState, selection.selectedUnit, plans)),
             )),
+            onAttack: (at) {
+              final id = selection.selectedUnitId;
+              if (id != null) controller.attackTarget(id, at);
+            },
             onEndTurn: () => _endTurn(gameState),
             turnBusy: ref.watch(turnRunningProvider),
             onJumpToFirstCity: controller.jumpToFirstCity,
@@ -1686,7 +1860,16 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
         setState(() => _troop = null);
         ref.read(gameControllerProvider).clearSelection();
       },
+      mastery: _masteryOf(state, troop.type),
+      onMastery: () => TechTree3D.show(_dialogContext, tab: TechTreeTab.mastery),
     );
+  }
+
+  /// The mastery of the line [type] belongs to (null: no line, or not a 3D game).
+  MasteryStatus? _masteryOf(GameState state, UnitType type) {
+    final line = MasteryRules.lineOf(type);
+    if (line == null || !state.isCurrentPlayerHuman) return null;
+    return MasteryRules.status(state, state.currentPlayerId, line);
   }
 
   OwnerColors _ownerColors(GameState state) => OwnerColors.of({
@@ -1970,6 +2153,8 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
       _trackExplored(previous, next);
       _trackRound(previous, next);
       _trackReport(previous, next);
+      _trackEra(previous, next);
+      _trackPromotions(previous, next);
       _trackEvents(previous, next);
       if (previous != null) _announceFinishedResearch(previous, next);
       autoHarvestOnGameChanged(ref.read(autoHarvestProvider), previous, next);

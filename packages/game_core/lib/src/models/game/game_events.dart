@@ -1,5 +1,8 @@
 import 'package:equatable/equatable.dart';
 
+import '../../rules/veteran_rules.dart' show UnitRank, VeteranRules;
+import '../units/unit.dart' show UnitType;
+
 
 /// How often random events (weather, plague, finds) happen, chosen when a
 /// game starts. Off is the classic game: nothing of it happens, and the game
@@ -348,6 +351,62 @@ class EventLogEntry extends Equatable {
   List<Object?> get props => [round, kind, player, phase, detail, amount];
 }
 
+/// A unit that was promoted: what the round report shows. Kept in
+/// [GameEvents.promotions] (a record for the round report, not part of the checksum).
+class Promotion {
+  final int round;
+  final String unitId;
+  final UnitType unitType;
+  final String owner;
+  final UnitRank rank;
+  final int x;
+  final int y;
+
+  const Promotion({
+    required this.round,
+    required this.unitId,
+    required this.unitType,
+    required this.owner,
+    required this.rank,
+    required this.x,
+    required this.y,
+  });
+
+  Map<String, dynamic> toJson() => {
+        'round': round,
+        'unit': unitId,
+        'type': unitType.name,
+        'owner': owner,
+        'rank': rank.name,
+        'x': x,
+        'y': y,
+      };
+
+  factory Promotion.fromJson(Map<String, dynamic> json) => Promotion(
+        round: json['round'] as int,
+        unitId: json['unit'] as String,
+        unitType: UnitType.values.firstWhere((t) => t.name == json['type']),
+        owner: json['owner'] as String,
+        rank: UnitRank.values.firstWhere((r) => r.name == json['rank']),
+        x: json['x'] as int,
+        y: json['y'] as int,
+      );
+
+  @override
+  bool operator ==(Object other) =>
+      other is Promotion &&
+      other.round == round &&
+      other.unitId == unitId &&
+      other.unitType == unitType &&
+      other.owner == owner &&
+      other.rank == rank &&
+      other.x == x &&
+      other.y == y;
+
+  @override
+  int get hashCode => Object.hash(round, unitId, unitType, owner, rank, x, y);
+}
+
 /// What events have put into the game: the effects that are running, the
 /// ruins on the map, the choices the players made. Empty in a game without
 /// events (and then nothing of it is saved).
@@ -365,12 +424,17 @@ class GameEvents extends Equatable {
   /// The newest entries last.
   final List<EventLogEntry> log;
 
+  /// The units promoted lately (a record like [log]: for the round report,
+  /// not part of the checksum, newest last).
+  final List<Promotion> promotions;
+
   const GameEvents({
     this.effects = const [],
     this.sites = const [],
     this.terrain = const [],
     this.choices = const {},
     this.log = const [],
+    this.promotions = const [],
   });
 
   static const GameEvents none = GameEvents();
@@ -390,14 +454,26 @@ class GameEvents extends Equatable {
           List<FindSite>? sites,
           List<TerrainChange>? terrain,
           Map<String, String>? choices,
-          List<EventLogEntry>? log}) =>
+          List<EventLogEntry>? log,
+          List<Promotion>? promotions}) =>
       GameEvents(
         effects: effects ?? this.effects,
         sites: sites ?? this.sites,
         terrain: terrain ?? this.terrain,
         choices: choices ?? this.choices,
         log: log ?? this.log,
+        promotions: promotions ?? this.promotions,
       );
+
+  /// [more] added to the record of promotions (the newest 200 are kept).
+  GameEvents withPromotions(Iterable<Promotion> more) {
+    if (more.isEmpty) return this;
+    final all = [...promotions, ...more];
+    return copyWith(
+        promotions: all.length > VeteranRules.promotionLimit
+            ? all.sublist(all.length - VeteranRules.promotionLimit)
+            : all);
+  }
 
   GameEvents withLog(Iterable<EventLogEntry> more) {
     if (more.isEmpty) return this;
@@ -412,6 +488,7 @@ class GameEvents extends Equatable {
         if (terrain.isNotEmpty) 'terrain': [for (final t in terrain) t.toJson()],
         if (choices.isNotEmpty) 'choices': {for (final k in choices.keys.toList()..sort()) k: choices[k]},
         if (withLog && log.isNotEmpty) 'log': [for (final e in log) e.toJson()],
+        if (withLog && promotions.isNotEmpty) 'promotions': [for (final p in promotions) p.toJson()],
       };
 
   factory GameEvents.fromJson(Map<String, dynamic>? json) {
@@ -422,9 +499,10 @@ class GameEvents extends Equatable {
       terrain: [for (final e in (json['terrain'] as List? ?? const [])) TerrainChange.fromJson(e as Map<String, dynamic>)],
       choices: {for (final e in (json['choices'] as Map<String, dynamic>? ?? const {}).entries) e.key: e.value as String},
       log: [for (final e in (json['log'] as List? ?? const [])) EventLogEntry.fromJson(e as Map<String, dynamic>)],
+      promotions: [for (final e in (json['promotions'] as List? ?? const [])) Promotion.fromJson(e as Map<String, dynamic>)],
     );
   }
 
   @override
-  List<Object?> get props => [effects, sites, terrain, choices, log];
+  List<Object?> get props => [effects, sites, terrain, choices, log, promotions];
 }

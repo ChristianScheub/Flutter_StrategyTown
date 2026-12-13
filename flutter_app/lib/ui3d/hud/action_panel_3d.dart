@@ -17,6 +17,7 @@ import 'edge_fade.dart';
 import 'fire_stats.dart';
 import 'foreign_card_3d.dart';
 import 'hud_style.dart';
+import 'rank_widgets.dart';
 import '../theme/ui3d_theme.dart';
 import 'model_icon.dart';
 import '../../utils/amounts.dart';
@@ -914,6 +915,18 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
               if (unit != null && unit.isCombatUnit) ...[
                 const SizedBox(height: 3),
                 FireStats.unit(unit, color: HudStyle.muted, size: 12, moves: false),
+              ],
+              if (unit != null && VeteranRules.canRank(unit)) ...[
+                const SizedBox(height: 4),
+                if (mine)
+                  ConstrainedBox(constraints: const BoxConstraints(maxWidth: 320), child: XpBar(VeteranRules.xpOf(unit)))
+                else if (VeteranRules.rankOf(unit) != UnitRank.recruit)
+                  Row(mainAxisSize: MainAxisSize.min, children: [
+                    RankMark(VeteranRules.rankOf(unit), size: 20),
+                    const SizedBox(width: 6),
+                    Text(VeteranRules.rankOf(unit).label,
+                        style: TextStyle(color: rankColor(VeteranRules.rankOf(unit)), fontSize: 13, fontWeight: FontWeight.w800)),
+                  ]),
               ],
               if (building != null && fire != null) ...[
                 const SizedBox(height: 3),

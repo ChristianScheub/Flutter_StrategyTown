@@ -6,6 +6,7 @@ import '../../services/auto_harvest/auto_harvest_service.dart';
 import '../../utils/unit_names.dart';
 import '../render/defense_view.dart';
 import 'hud_style.dart';
+import 'rank_widgets.dart' show rankColor;
 
 /// The sections of the round report, in the order shown.
 enum ReportSection { underAttack, needsYou, done }
@@ -28,8 +29,11 @@ class ReportEntry {
   /// Counted as a hit taken, a loss, or something that needs the player.
   final bool hit, lost, needs;
 
+  /// A button at the end of the line: its label and what it opens ("gift").
+  final String? actLabel, act;
+
   const ReportEntry(this.section, this.icon, this.color, this.text,
-      {this.at, this.place, this.hit = false, this.lost = false, this.needs = false});
+      {this.at, this.place, this.hit = false, this.lost = false, this.needs = false, this.actLabel, this.act});
 }
 
 /// What happened while the player waited (the other players' turns and the
@@ -162,13 +166,76 @@ class RoundReport {
       }
     }
 
-    // Research done.
-    for (final id in after.researchOf(me).completed.difference(before.researchOf(me).completed)) {
-      final tech = TechTree.standard.byId(id);
-      if (tech != null) out.add(ReportEntry(ReportSection.done, Icons.science, HudStyle.good, 'Research done: ${tech.name}'));
-    }
+    out.addAll(researchNews(before, after, me));
+    out.addAll(rankNews(before, after, me));
     out.addAll(_diplomacyNews(before, after, me));
     return RoundReport(after.turn, me, out);
+  }
+
+  /// Promotions of my units in the round, and the era gift that waits for a
+  /// choice. Only a display.
+  static List<ReportEntry> rankNews(GameState before, GameState after, String me) {
+    final out = <ReportEntry>[];
+    final fresh = [
+      for (final p in VeteranRules.promotionsOf(after, before.turn))
+        if (p.owner == me) p,
+    ];
+    if (fresh.isNotEmpty) {
+      final vets = fresh.where((p) => p.rank == UnitRank.veteran).length;
+      final elites = fresh.where((p) => p.rank == UnitRank.elite).length;
+      final first = fresh.first;
+      out.add(ReportEntry(
+          ReportSection.done,
+          Icons.military_tech,
+          rankColor(elites > 0 ? UnitRank.elite : UnitRank.veteran),
+          'Promotions: ${[if (vets > 0) '$vets to Veteran', if (elites > 0) '$elites to Elite'].join(', ')}',
+          at: Position(x: first.x, y: first.y)));
+    }
+    final gifts = after.researchOf(me).giftsPending;
+    if (gifts > 0) {
+      out.add(ReportEntry(ReportSection.needsYou, Icons.card_giftcard, HudStyle.gold,
+          'Era gift waiting: $gifts free mastery ${gifts == 1 ? 'level' : 'levels'}',
+          needs: true, actLabel: 'Choose', act: 'gift'));
+    }
+    return out;
+  }
+
+  /// The research news of a round: the era reached, technologies finished
+  /// (with the catch-up that helped) and technologies that changed hands in a
+  /// deal. Only a display: compares the two states.
+  static List<ReportEntry> researchNews(GameState before, GameState after, String me) {
+    final out = <ReportEntry>[];
+    String name(String id) => after.playerManager.getPlayer(id)?.name ?? id;
+    final era = EraRules.eraOf(after, me);
+    if (era > EraRules.eraOf(before, me)) {
+      out.add(ReportEntry(ReportSection.done, Icons.flag, HudStyle.gold,
+          'Era reached: ${EraRules.romanOf(era)} ${EraRules.nameOf(era)}'));
+    }
+    final got = <String>{
+      for (final t in after.diplomacy.techTransfers)
+        if (t.to == me && !before.diplomacy.techTransfers.contains(t)) t.techId,
+    };
+    for (final id in after.researchOf(me).completed.difference(before.researchOf(me).completed)) {
+      final tech = TechTree.standard.byId(id);
+      if (tech == null || got.contains(id)) continue;
+      // The discount a rival or an ally that knew it gave (as it stood when the round began).
+      final help = switch (EraRules.catchUpOf(before, me, id)) {
+        CatchUp.none => '',
+        CatchUp.rival => ' \u00b7 caught up: a rival knew it',
+        CatchUp.ally => ' \u00b7 caught up: an ally knew it',
+      };
+      out.add(ReportEntry(ReportSection.done, Icons.science, HudStyle.good, 'Research done: ${tech.name}$help'));
+    }
+    for (final t in after.diplomacy.techTransfers) {
+      if (before.diplomacy.techTransfers.contains(t)) continue;
+      final tech = TechTree.standard.byId(t.techId)?.name ?? t.techId;
+      if (t.to == me) {
+        out.add(ReportEntry(ReportSection.done, Icons.swap_horiz, HudStyle.good, 'Technology traded: $tech from ${name(t.from)}'));
+      } else if (t.from == me) {
+        out.add(ReportEntry(ReportSection.done, Icons.swap_horiz, HudStyle.good, 'Technology traded: $tech to ${name(t.to)}'));
+      }
+    }
+    return out;
   }
 
   /// Pacts that ran out (pact -> peace) and alliances that can be left now,
@@ -289,6 +356,9 @@ class RoundReportView extends StatefulWidget {
   final List<RoundReport> earlier;
   final bool big;
 
+  /// What an entry's button opens (its `act`).
+  final ValueChanged<ReportEntry>? onAct;
+
   /// The weather section (events), shown first; null without events.
   final Widget? weather;
 
@@ -304,6 +374,7 @@ class RoundReportView extends StatefulWidget {
     this.big = false,
     this.weather,
     this.weatherCount = 0,
+    this.onAct,
   });
 
   @override
@@ -352,6 +423,13 @@ class _RoundReportViewState extends State<RoundReportView> {
               Icon(e.icon, size: font + 3, color: e.color),
               const SizedBox(width: 8),
               Expanded(child: Text(e.text, style: TextStyle(color: HudStyle.text, fontSize: font))),
+              if (e.act != null && widget.onAct != null)
+                TextButton(
+                  key: ValueKey('report-act-${e.act}'),
+                  style: TextButton.styleFrom(minimumSize: const Size(0, HudStyle.touch)),
+                  onPressed: () => widget.onAct!(e),
+                  child: Text(e.actLabel ?? 'Open', style: const TextStyle(color: HudStyle.gold, fontWeight: FontWeight.w700)),
+                ),
               if (e.at != null) Icon(Icons.my_location, size: font + 3, color: HudStyle.gold),
             ]),
           ),

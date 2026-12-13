@@ -119,6 +119,10 @@ class _Slot {
   int wars = 0, quickBreaks = 0, dealsEnded = 0, deals = 0, changes = 0;
   /// Random events: ruins of its own that appeared, and those it took.
   int ruins = 0, ruinsTaken = 0;
+  /// Random events: what they cost (see [EventLogEntry]): droughts and the food
+  /// that spoiled, the droughts it traded for food at the market, plagues and the units they hurt, buildings hurt by floods,
+  /// units and buildings hit by meteorites.
+  int droughts = 0, spoiled = 0, foodBought = 0, plagues = 0, plagueHurt = 0, floodHurt = 0, meteorHurt = 0, meteorBuildings = 0;
   Map<String, Object?> toJson(GameState end, String id) => {
         'out': out,
         'seenUnit': seenUnit,
@@ -143,6 +147,16 @@ class _Slot {
         'changes': changes,
         'ruins': ruins,
         'ruinsTaken': ruinsTaken,
+        'events': {
+          'droughts': droughts,
+          'spoiled': spoiled,
+          'foodBought': foodBought,
+          'plagues': plagues,
+          'plagueHurt': plagueHurt,
+          'floodHurt': floodHurt,
+          'meteorHurt': meteorHurt,
+          'meteorBuildings': meteorBuildings,
+        },
         'cities': _cities(end, id),
         'army': end.units
             .where((u) => u.ownerID == id && u.isCombatUnit)
@@ -392,9 +406,25 @@ Map<String, Object?> _play({
     }
     relations = now;
     for (final e in s.events.log) {
-      if (e.kind != EventKind.find || !eventsSeen.add(e)) continue;
+      if (!eventsSeen.add(e)) continue;
       final slot = slots[e.player];
       if (slot == null) continue;
+      switch ((e.kind, e.phase)) {
+        case (EventKind.drought, 'started'):
+          slot.droughts++;
+          slot.spoiled += e.amount;
+          if (e.detail.startsWith('bought:')) slot.foodBought++;
+        case (EventKind.plague, 'started'):
+          slot.plagues++;
+          slot.plagueHurt += e.amount;
+        case (EventKind.flood, 'hit'):
+          slot.floodHurt += e.amount;
+        case (EventKind.meteor, 'struck'):
+          slot.meteorHurt += e.amount;
+          slot.meteorBuildings += int.tryParse(e.detail.replaceFirst('buildings:', '')) ?? 0;
+        default:
+      }
+      if (e.kind != EventKind.find) continue;
       if (e.phase == 'started') slot.ruins++;
       if (e.phase == 'found') slot.ruinsTaken++;
     }

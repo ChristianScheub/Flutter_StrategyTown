@@ -136,3 +136,41 @@ walls.
 | `02-balanced-mine-lv12-*.png` | Mine of level 12: next stone and iron, "+31 stone, +11 iron per round", "pays back in 18 rounds" |
 | `03-balanced-lumber-camp-lv20-*.png` | Lumber camp of level 20: the slow end of the curve ("pays back in 40 rounds") |
 | `04-auto-upgrade-limit-60-*.png` | The auto-upgrade sheet: the limit now starts at 60 rounds |
+
+## Research eras UI (`era-ui/`)
+
+Made by `flutter_app/test/screenshots/era_ui_screenshots_test.dart` (run it like the others with
+`--dart-define=SCREENSHOTS=true`; the scenario is `era_ui_scenario.dart`: the deep-diplomacy game, round 100, with the
+research of the four seats set by hand: You in era III, Rival 3 (ally) level and ahead, Rival 1 (pact) in era II, Rival 2
+in era I). Phone landscape 844x390, phone portrait 390x844, desktop 1440x900, 3D map. The eras UI lives in the 3D
+interface only; the 2D developer view keeps its own older screens, so there are no 2D variants.
+
+| Files | Show |
+| --- | --- |
+| `01-research-tree-*` | Tree with era tabs (0 and VI locked), gate meter, cards, star, side column (landscape, desktop) or sheet (portrait) with the fixed Research button |
+| `01b`, `01c`, `01d` | Side column folded away; text scale 1.3; era IV with the Military filter |
+| `02-header-era-chip-*` | The one header chip for era and research; portrait with the button column at the right |
+| `03-era-comparison-*` | Comparison of eras from the arrow of the chip |
+| `04-players-list-era-marks-phone-portrait`, `04b-first-hint-phone-landscape` | Era marks in the players list; the first hint |
+| `05a-era-stamp-first-time-*`, `05b-era-banner-later-eras-*` | Era reached: full screen first, banner with Round report later |
+| `06-round-report-era-research-*`, `06b-round-report-technology-traded-*` | Round report entries |
+| `07-rival-card-era-catch-up-*` | Rival card with era comparison and catch-up chips |
+| `08-deal-builder-technology-preselected-*`, `08c` | Deal builder opened by a chip, answer of the computer player; text scale 1.3 |
+| `09-deal-builder-time-window-*` | Blocked by the time window |
+| `10-technology-picker-reasons-phone-landscape` | Picker with reasons (era too high, bought lately) |
+
+## Mastery, era gift, ranks and the fight verdict (`mastery-ui/`)
+
+Made by `flutter_app/test/screenshots/mastery_ui_screenshots_test.dart` (the game of `era_ui_scenario.dart` with mastery
+bought, ranks earned, two universities and stores added). Phone landscape 844x390, portrait 390x844, desktop 1440x900,
+3D map.
+
+| Files | Show |
+| --- | --- |
+| `01-mastery-panel-*` | Mastery tab: five lines, pips up to the max level, cost, duration, why a level cannot be bought, locked rows |
+| `02-buy-dialog-*` | Buy dialog with cost, duration, slot and effect on the army, fixed footer |
+| `03-mastery-slots-busy-*`, `03b`, `03c`, `03d` | Levels running, all slots busy; text scale 1.3 (panel and dialog); first hint for the research slot |
+| `04-era-gift-*`, `04b`, `04c` | Era gift choice; gift waiting (mark on the chip, row in the comparison); the gift after the era stamp |
+| `05-ranks-unit-and-map-*` | Unit with rank and XP bar (marks 8 and 32), rank signs on the map |
+| `06-promotion-banner-and-hint-*` | Promotion banner and the first rank hint |
+| `07-verdict-*`, `07b`, `07c` | Sure win, risky, loss threatens; the calculation behind Why?; text scale 1.3 |

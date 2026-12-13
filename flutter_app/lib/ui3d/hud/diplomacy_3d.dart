@@ -9,6 +9,8 @@ import '../../widgets/ai_level_label.dart';
 import 'deal_builder.dart';
 import 'diplomacy_details.dart';
 import 'diplomacy_forecast.dart';
+import 'rival_era.dart';
+import 'tech_tree_3d.dart';
 import 'hud_style.dart';
 import '../../utils/amounts.dart';
 
@@ -503,7 +505,7 @@ class Diplomacy3D extends ConsumerWidget {
           padding: const EdgeInsets.only(top: 4),
           child: Text(
               'Worth to you: ${signedUnits(once + perRound)} resource units'
-              '${t.sight || t.guarantee ? ' (sight and guarantees are not counted)' : ''}',
+              '${t.hasTech ? ' (the technology, sight and guarantees are not counted)' : t.sight || t.guarantee ? ' (sight and guarantees are not counted)' : ''}',
               key: ValueKey('deal-offer-worth-${p.from}'),
               style: TextStyle(color: once + perRound >= 0 ? HudStyle.good : HudStyle.bad, fontSize: 12.5, fontWeight: FontWeight.w700)),
         ),
@@ -674,6 +676,17 @@ class Diplomacy3D extends ConsumerWidget {
               padding: const EdgeInsets.only(top: 6),
               child: Text(n, style: const TextStyle(color: HudStyle.muted, fontSize: 12)),
             ),
+          // Eras against yours, and what catching up saves (leads into the offer).
+          RivalEraBlock(
+            state: state,
+            me: me,
+            other: other,
+            otherName: name(other),
+            canDeal: state.diplomacyDeep && r.status != DiplomaticStatus.war,
+            onDeal: (id) => DealBuilder.show(context,
+                me: me, other: other, otherName: name(other), initial: DealTerms(techGet: id)),
+            onTree: (id) => TechTree3D.show(context, focus: id),
+          ),
           // Running deals, with their time left, and a way to end them (a small mark against you).
           if (deals.isNotEmpty)
             Padding(
