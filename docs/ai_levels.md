@@ -35,7 +35,7 @@ the level table sets it in step with `coordination` (see below).
 | Level (enum name, unchanged) | Label | reaction defence / chance | ambition | coordination | researches | style | handicap | diplomacy | tactics |
 |---|---|---|---|---|---|---|---|---|---|
 | `veryEasy` | Very easy | 1 / 3 | 0.2 | `loose` | no | fixed | none | basic | basic |
-| `easy` | Easy | 1 / 2 | 0.4 | `waves` | yes | fixed | none | full | basic |
+| `easy` | Easy | 1 / 3 | 0.5 | `waves` | yes | fixed | none | full | basic |
 | `medium` | Medium | 0 / 1 | 0.6 | `gathered` | yes | fixed | head start | smart | standard |
 | `hardRules` | Hard | 0 / 0 | 1.0 | `full` | yes | adaptive | none | smart | full |
 | `mediumEnhanced` | Very hard | 0 / 0 | 1.0 | `full` | yes | adaptive | head start + sight | smart | full |
@@ -64,10 +64,13 @@ The file also holds what the dials switch on: the two ambition packages as reada
 (threshold, name, what comes with it), the wave sizes per `coordination`, the two head starts.
 Tuning the ladder means editing this one file. Who gets which package:
 
-| Package (from ambition) | Very easy 0.2 | Easy 0.4 | Medium 0.6 | Hard / Very hard / Adaptive 1.0 |
+| Package (from ambition) | Very easy 0.2 | Easy 0.5 | Medium 0.6 | Hard / Very hard / Adaptive 1.0 |
 |---|---|---|---|---|
 | strategic army (0.5) | | | yes | yes |
-| plays to win (0.8) | | | | yes |
+| land grab (0.6) | | | yes | yes |
+| tower extras (0.8) | | | | yes |
+| keeping up (0.8) | | | | yes |
+| war aims (0.8) | | | | yes |
 
 ```dart
 /// The computer player levels: every value of every level, in one table.
@@ -84,7 +87,7 @@ class AiLevels {
   //                    reaction    ambition coordination tactics                research style              diplomacy             handicap
   //                    def chance
   static const veryEasy = _row(1, 3, 0.2, Coordination.loose,    TacticsLevel.basic,    false, StyleMode.fixed,    DiplomacyLevel.basic, AiHandicap.none);
-  static const easy     = _row(1, 2, 0.4, Coordination.waves,    TacticsLevel.basic,    true,  StyleMode.fixed,    DiplomacyLevel.full,  AiHandicap.none);
+  static const easy     = _row(1, 3, 0.5, Coordination.waves,    TacticsLevel.basic,    true,  StyleMode.fixed,    DiplomacyLevel.full,  AiHandicap.none);
   static const medium   = _row(0, 1, 0.6, Coordination.gathered, TacticsLevel.standard, true,  StyleMode.fixed,    DiplomacyLevel.smart, headStart);
   static const hard     = _row(0, 0, 1.0, Coordination.full,     TacticsLevel.full,     true,  StyleMode.adaptive, DiplomacyLevel.smart, AiHandicap.none);
   static const veryHard = _row(0, 0, 1.0, Coordination.full,     TacticsLevel.full,     true,  StyleMode.adaptive, DiplomacyLevel.smart, headStartWithSight);
@@ -100,11 +103,15 @@ class AiLevels {
   /// city (DefenceModule), upgrades by payback (UpgradeModule; below it: surplus up to level 3).
   static const strategicArmy = AmbitionPackage(0.5, 'strategic army');
 
-  /// Plays to win, from 0.8 (Hard and up): settles past ten cities (two settlers when rich),
-  /// more towers (at the library, at rich works, when rich, catch-up at threatened cities),
-  /// keeps up with the largest rival army, war aims (no peace while winning or with the last
-  /// rival, keeps a truce to build up).
-  static const playsToWin = AmbitionPackage(0.8, 'plays to win');
+  /// Four parts, each with its own threshold:
+  /// land grab (0.6, Medium and up): settles past ten cities, two settlers when rich;
+  /// tower extras (0.8): more towers (library, rich works, catch-up at threatened cities);
+  /// keeping up (0.8): keeps up with the largest rival army;
+  /// war aims (0.8): no peace while winning or with the last rival, keeps a truce to build up.
+  static const landGrab = AmbitionPackage(0.6, 'land grab');
+  static const towerExtras = AmbitionPackage(0.8, 'tower extras');
+  static const keepUp = AmbitionPackage(0.8, 'keeping up');
+  static const warAims = AmbitionPackage(0.8, 'war aims');
 
   /// Smallest attack wave per coordination.
   static const waveSize = {Coordination.loose: 3, Coordination.waves: 6, Coordination.gathered: 6, Coordination.full: 6};
@@ -145,13 +152,13 @@ already runs only every 10 rounds; it gets no extra delay.)
 
 One number for how much the AI wants. It sets:
 
-| What | Formula / band | VE 0.2 | E 0.4 | M 0.6 | H 1.0 |
+| What | Formula / band | VE 0.2 | E 0.5 | M 0.6 | H 1.0 |
 |---|---|---|---|---|---|
 | attack eagerness (`aggressiveness` base) | `0.3 + 0.3·A` | 0.36 | 0.42 | 0.48 | 0.60 (as now) |
 | settling tempo (`citiesTarget` factor) | `0.7 + 0.3·A` | 0.76 | 0.82 | 0.88 | 1.0 |
 | strategic army (wealth into soldiers, cap ×2, 10 trained per round, 2 barracks per step, architects for towers) | `A ≥ 0.5` | no | no | yes | yes |
 | towers per city (`DefenceModule`), upgrades by payback (`UpgradeModule`) | `A ≥ 0.5` | no | no | yes | yes |
-| land grab past ten cities (`expandMore`, `expandMax`, `expandAll`, two settlers when rich) | `A ≥ 0.8` | no | no | no | yes |
+| land grab past ten cities (`expandMore`, `expandMax`, `expandAll`, two settlers when rich) | `A ≥ 0.6` | no | no | yes | yes |
 | more tower investment (`libraryTower`, `libraryWalls`, `ecoTowers`, `richTowers`, `holdCities`), extra architects | `A ≥ 0.8` | no | no | no | yes |
 | keeps up with the largest rival army (`matchArmy`) | `A ≥ 0.8` | no | no | no | yes |
 | war aims: no peace while winning or against the last rival, keeps a truce to build up (`pressOn`, `holdLead`, `lastFoe`, `truce`) | `A ≥ 0.8` | no | no | no | yes |
@@ -387,5 +394,34 @@ pair (seeds 1000–1099). A game without a winner counts by `standing()` at the 
 | Very hard vs Hard | 70.5 % ± 4.6 | 44 / 100 | 197 | on target |
 | Adaptive AI vs Hard | 60.5 % ± 4.9 | 26 / 100 | 227 | the network adds a little |
 
-Next: Easy a bit stronger (ambition 0.5 or `reactionChance` 1), measured against Very easy and
-against Medium before it is taken over.
+### Tuning round (fog, 250 rounds, 100 games, upper level's share)
+
+| Variant | Easy vs Very easy | Medium vs Easy | Hard vs Medium |
+|---|---|---|---|
+| main as merged | 60.5 % | 88.5 % | 66.5 % |
+| Easy ambition 0.5 | 85 % | 52 % | – |
+| Easy `reactionChance` 1 | 62 % | 87.5 % | – |
+| Easy (1 / 3, ambition 0.5) | 79 % | 53 % | – |
+| Medium ambition 0.8 | – | 92.5 % | 41.5 % (Medium beats Hard, rejected) |
+| Medium + land grab at 0.6 | – | 84.5 % | 59.0 % |
+| Medium + tower extras at 0.6 | – | 65.0 % | 63.0 % |
+| Medium + war aims at 0.6 | – | 58.0 % | 52.5 % |
+| Medium + keeping up at 0.6 | – | 52.5 % | 66.0 % |
+
+Levers: Hard against a Hard copy with coordination `gathered` wins 52 %, with tactics `standard`
+50.5 % (both noise). Coordination and tactics describe how a level plays; the gaps between the
+levels come from the ambition packages and the head start.
+
+Taken over: Easy (1 / 3, ambition 0.5), land grab from 0.6 (Medium gets it).
+
+### Confirmation (fog, 1000 rounds, 40 games per pair, seats swapped, seeds 2000+)
+
+| Pair | Upper level wins | Decided |
+|---|---|---|
+| Easy vs Very easy | 91.2 % ± 4.5 | 21 / 40 |
+| Medium vs Easy | 97.5 % ± 2.5 | 0 / 40 |
+| Hard vs Medium | 81.2 % ± 6.2 | 22 / 40 |
+| Very hard vs Hard | 62.5 % ± 7.7 | 15 / 40 |
+| Adaptive AI vs Hard | 51.2 % ± 7.9 | 9 / 40 |
+
+Longer games widen every gap except Very hard vs Hard, where the head start fades.

@@ -43,7 +43,7 @@ void main() {
       final ladder = [AiLevels.veryEasy, AiLevels.easy, AiLevels.medium, AiLevels.hard];
       for (var i = 1; i < ladder.length; i++) {
         final lower = ladder[i - 1], upper = ladder[i];
-        expect(upper.reactionChance, lessThan(lower.reactionChance));
+        expect(upper.reactionChance, lessThanOrEqualTo(lower.reactionChance));
         expect(upper.reactionDefence, lessThanOrEqualTo(lower.reactionDefence));
         expect(upper.ambition, greaterThan(lower.ambition));
         expect(upper.coordination.index, greaterThan(lower.coordination.index));

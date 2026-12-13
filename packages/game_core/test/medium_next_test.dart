@@ -72,7 +72,8 @@ void main() {
     final veryHard = AiDifficulty.mediumEnhanced.profile, medium = AiDifficulty.medium.profile;
     expect(veryHard.has(AiLevels.landGrab), isTrue);
     expect(veryHard.coordination, Coordination.full);
-    expect(medium.has(AiLevels.landGrab), isFalse);
+    expect(medium.has(AiLevels.landGrab), isTrue);
+    expect(medium.has(AiLevels.towerExtras), isFalse);
     expect(medium.has(AiLevels.strategicArmy), isTrue);
     expect(AiDifficulty.mediumEnhanced.available, isTrue);
     expect(veryHard.handicap, AiLevels.headStartWithSight);
@@ -968,7 +969,7 @@ void main() {
 
   test('the improved Medium wants more than ten cities in a long game', () {
     final s = world(turn: 300);
-    expect(planOf(s, AiDifficulty.medium).citiesTarget, lessThanOrEqualTo(10));
+    expect(planOf(s, AiDifficulty.easy).citiesTarget, lessThanOrEqualTo(10));
     expect(planOf(s, AiDifficulty.mediumEnhanced).citiesTarget, greaterThan(10));
   });
 
@@ -1120,7 +1121,7 @@ void main() {
   test('the improved Medium wants more than sixteen cities in a long game', () {
     final s = world(turn: 450);
     expect(planOf(s, AiDifficulty.mediumEnhanced).citiesTarget, greaterThan(16));
-    expect(planOf(s, AiDifficulty.medium).citiesTarget, lessThanOrEqualTo(16));
+    expect(planOf(s, AiDifficulty.easy).citiesTarget, lessThanOrEqualTo(16));
     expect(without('expandMax', () => planOf(s, AiDifficulty.mediumEnhanced)).citiesTarget, lessThanOrEqualTo(16));
   });
 

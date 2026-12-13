@@ -65,8 +65,8 @@ void main() {
       final farm = level(BuildingType.farm, 3, 3, 0);
       final s = world(buildings: [farm]);
       final session = AgentSession(s, me);
-      // Easy plays through the agent; one turn of it does not upgrade past 3.
-      RuleBasedAgent(profile: AiDifficulty.easy.profile).playTurn(session);
+      // Very easy plays through the agent; one turn of it does not upgrade past 3.
+      RuleBasedAgent(profile: AiDifficulty.veryEasy.profile).playTurn(session);
       expect(session.state.buildings.firstWhere((b) => b.id == farm.id).level, 3);
     });
 
@@ -127,9 +127,9 @@ void main() {
       expect(session.state.buildings.where((b) => b.type == BuildingType.defensiveTower), isEmpty);
     });
 
-    test('the strategic army (towers per city, upgrades by payback) comes from Medium on', () {
-      expect(AiDifficulty.medium.profile.has(AiLevels.strategicArmy), isTrue);
-      expect(AiDifficulty.easy.profile.has(AiLevels.strategicArmy), isFalse);
+    test('the strategic army (towers per city, upgrades by payback) comes from Easy on', () {
+      expect(AiDifficulty.easy.profile.has(AiLevels.strategicArmy), isTrue);
+      expect(AiDifficulty.veryEasy.profile.has(AiLevels.strategicArmy), isFalse);
     });
   });
 }

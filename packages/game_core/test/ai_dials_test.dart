@@ -62,7 +62,7 @@ void main() {
     test('ambition switches its packages on whole, from their thresholds', () {
       final ladder = {
         AiLevels.veryEasy: (false, false),
-        AiLevels.easy: (false, false),
+        AiLevels.easy: (true, false),
         AiLevels.medium: (true, false),
         AiLevels.hard: (true, true),
       };

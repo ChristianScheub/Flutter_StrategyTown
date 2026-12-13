@@ -25,7 +25,7 @@ class AiLevels {
   //                         reaction    ambition coordination          tactics                research style               diplomacy             head start
   //                         def chance
   static final veryEasy = _row(1, 3, 0.2, Coordination.loose,    TacticsLevel.basic,    false, StyleMode.fixed,    DiplomacyLevel.basic, AiHandicap.none);
-  static final easy     = _row(1, 2, 0.4, Coordination.waves,    TacticsLevel.basic,    true,  StyleMode.fixed,    DiplomacyLevel.full,  AiHandicap.none);
+  static final easy     = _row(1, 3, 0.5, Coordination.waves,    TacticsLevel.basic,    true,  StyleMode.fixed,    DiplomacyLevel.full,  AiHandicap.none);
   static final medium   = _row(0, 1, 0.6, Coordination.gathered, TacticsLevel.standard, true,  StyleMode.fixed,    DiplomacyLevel.smart, headStart);
   static final hard     = _row(0, 0, 1.0, Coordination.full,     TacticsLevel.full,     true,  StyleMode.adaptive, DiplomacyLevel.smart, AiHandicap.none);
   static final veryHard = _row(0, 0, 1.0, Coordination.full,     TacticsLevel.full,     true,  StyleMode.adaptive, DiplomacyLevel.smart, headStartWithSight);
@@ -51,7 +51,7 @@ class AiLevels {
 
   /// Land grab, from 0.8: settles past ten cities while free land is left
   /// (two settlers at once when rich).
-  static const landGrab = AmbitionPackage(0.8, 'land grab');
+  static const landGrab = AmbitionPackage(0.6, 'land grab');
 
   /// Tower extras, from 0.8: towers and walls at the library, towers at rich
   /// works and, when rich, more of them at the front; threatened cities catch

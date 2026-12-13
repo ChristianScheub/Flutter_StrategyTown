@@ -41,7 +41,7 @@ void main() {
 
     test('a turtle walls itself in and builds a tower, a rusher does not', () {
       int count(String json, String type) => RegExp('"type":"$type"').allMatches(json).length;
-      final plain = AiDifficulty.medium.profile.copyWith(handicap: AiHandicap.none);
+      final plain = AiDifficulty.easy.profile.copyWith(handicap: AiHandicap.none);
       final turtle = _play(plain.copyWith(fixedDoctrine: 'turtle'), turns: 120);
       final rusher = _play(plain.copyWith(fixedDoctrine: 'rusher'), turns: 120);
       expect(turtle, isNot(rusher), reason: 'different doctrines must play differently');
