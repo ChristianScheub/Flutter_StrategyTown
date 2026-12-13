@@ -494,7 +494,7 @@ class DiplomacyModule {
       } else if (atWar &&
           !running.any((d) => d.terms.guarantee) &&
           !_wantsWarWith(id) &&
-          _strengthOf(id) >= DealWeights.guaranteeStrength * _mine) {
+          _guaranteeStrength(id) >= DealWeights.guaranteeStrength * _mine) {
         terms = const DealTerms(guarantee: true, rounds: DealWeights.sightRounds);
       } else if (_strengthOf(id) * DealWeights.demandFrom < _mine) {
         // Much stronger: a tribute of what it is short of, the way a strong
@@ -744,6 +744,18 @@ class DiplomacyModule {
     if (!_deep) return false;
     final ended = mem.dealsEndedFor[id];
     return _wantsWarWith(id) || ended != null && s.state.turn - ended < 3 * endFirstRounds;
+  }
+
+  /// The strength a border guarantee is weighed by. On trial ('fogguard'):
+  /// under fog of war only what was seen of the neighbour's army, since the
+  /// guess (at least its own strength) makes every neighbour look strong and
+  /// ties its hands all round.
+  double _guaranteeStrength(String id) {
+    if (!s.state.fogOfWar || !AiExperiment.trial(me, 'fogguard')) return _strengthOf(id);
+    final seen = (_strengths[s.state.units] ??= _strengthsOf(s.state))[id] ?? 0.0;
+    final last = mem.seenStrength[id];
+    final remembered = last == null ? 0.0 : last.$2 * pow(strengthFade, s.state.turn - last.$1);
+    return max(seen, remembered);
   }
 
   /// On trial ('fogsight'): what shared sight is worth more (or less) under
