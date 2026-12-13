@@ -36,6 +36,9 @@ class AutoOrder {
   /// What to build on arrival (travel), null: just go there.
   final BuildingType? build;
 
+  /// Travel on although enemies are in reach (the player said "Go anyway").
+  final bool anyway;
+
   /// The march this travel order belongs to: all units with the same group
   /// walk together, at the pace of the slowest (null: the unit goes alone).
   final String? group;
@@ -49,18 +52,20 @@ class AutoOrder {
 
   const AutoOrder(ResourceType this.resource)
       : destination = null,
+        anyway = false,
         build = null,
         group = null,
         explore = null,
         way = 1;
 
-  const AutoOrder.travel(Position this.destination, {this.build, this.group})
+  const AutoOrder.travel(Position this.destination, {this.build, this.group, this.anyway = false})
       : resource = null,
         explore = null,
         way = 1;
 
   const AutoOrder.explore(ExploreMode this.explore, {this.way = 1})
       : resource = null,
+        anyway = false,
         destination = null,
         build = null,
         group = null;
@@ -79,6 +84,7 @@ class AutoOrder {
           'travel': {'x': destination!.x, 'y': destination!.y},
           if (build != null) 'build': build!.name,
           if (group != null) 'group': group,
+          if (anyway) 'anyway': true,
         }
       : {'resource': resource!.name};
 
@@ -103,7 +109,8 @@ class AutoOrder {
         if (type.name == name) build = type;
       }
       final group = json['group'];
-      return AutoOrder.travel(Position(x: x, y: y), build: build, group: group is String ? group : null);
+      return AutoOrder.travel(Position(x: x, y: y),
+          build: build, group: group is String ? group : null, anyway: json['anyway'] == true);
     }
     final name = json['resource'];
     for (final type in ResourceType.values) {
@@ -136,11 +143,12 @@ class AutoOrder {
       other.destination == destination &&
       other.build == build &&
       other.group == group &&
+      other.anyway == anyway &&
       other.explore == explore &&
       other.way == way;
 
   @override
-  int get hashCode => Object.hash(resource, destination, build, group, explore, way);
+  int get hashCode => Object.hash(resource, destination, build, group, explore, way, anyway);
 
   @override
   String toString() => isExplore
