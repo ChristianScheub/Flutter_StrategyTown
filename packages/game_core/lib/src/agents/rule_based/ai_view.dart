@@ -13,6 +13,7 @@ import '../../models/resource/resource.dart';
 import '../../models/units/unit.dart';
 import '../../rules/path_finder.dart';
 import '../../rules/research_rules.dart';
+import '../../rules/terrain_events.dart';
 import '../../rules/tile_area.dart';
 
 /// A read-only snapshot of the game from one player's point of view.
@@ -1376,6 +1377,12 @@ class AiView {
   /// Whether [p] is within reach of a visible enemy tower.
   bool inTowerRange(Position p) =>
       knownEnemyTowers.any((t) => t.position.manhattanDistance(p) <= _rangeOf(t));
+
+  /// Whether [p] is a place to keep out of: within reach of a visible enemy
+  /// tower, or (random events) in the ring of a meteorite or on land a flood
+  /// stands on or reaches next round.
+  bool inDanger(Position p) =>
+      inTowerRange(p) || (state.eventFrequency.isOn && TerrainEvents.hazardAt(state, p));
 
   /// Whether new units appearing at or next to [p] would be shot at once
   /// (tower reach plus the tiles around a building where units appear).

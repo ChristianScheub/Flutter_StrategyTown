@@ -76,6 +76,7 @@ class InitGameForGuiService {
       _ref.read(gameStateProvider.notifier).setCityGap(setup.citySpacing.gap);
       _ref.read(gameStateProvider.notifier).setDiplomacyDeep(setup.diplomacy == DiplomacyMode.deep);
       _ref.read(gameStateProvider.notifier).setEventFrequency(setup.events);
+      _ref.read(gameStateProvider.notifier).setSkyFrequency(setup.events.isOn ? setup.sky : EventFrequency.off);
       
       print('Spiel erfolgreich initialisiert (Mehrspielermodus mit einem menschlichen Spieler)');
       print('- Menschlicher Spieler: $humanPlayerName');

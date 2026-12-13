@@ -1,4 +1,5 @@
 import 'dart:typed_data';
+import 'terrain_events.dart';
 import '../models/list_changes.dart';
 import '../models/map/tile_map.dart';
 import 'dart:collection';
@@ -46,6 +47,8 @@ class PathFinder {
       _Context.of(state, unit).hostileUnits.contains(_key(target.x, target.y));
 
   static Map<Position, int> reachable(GameState state, Unit unit, int budget) {
+    // A boat on the seabed of a drought goes nowhere.
+    if (unit.isNaval && TerrainEvents.stranded(state, unit)) return <Position, int>{};
     if (memoize) {
       // Exact: the answer only depends on what the context holds (it is
       // carried to a new context only when that holds the same), on the
@@ -185,6 +188,7 @@ class PathFinder {
 
   static List<Position>? path(GameState state, Unit unit, Position target,
       {int maxNodes = 4000}) {
+    if (unit.isNaval && TerrainEvents.stranded(state, unit)) return null;
     if (memoize) {
       final key = _RouteKey(
         (unit.canCapture ? 1 : 0) + (unit.isNaval ? 2 : 0) + (unit.isAir ? 4 : 0),

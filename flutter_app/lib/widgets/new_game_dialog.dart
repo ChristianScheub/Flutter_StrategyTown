@@ -227,6 +227,30 @@ class _NewGameDialogState extends State<NewGameDialog> {
                     key: const ValueKey('events-help'),
                     style: const TextStyle(fontSize: 12, color: Colors.grey)),
               ),
+              if (_setup.events.isOn) ...[
+                _section(
+                  'Sky events',
+                  SegmentedButton<EventFrequency>(
+                    key: const ValueKey('sky-mode'),
+                    style: segments,
+                    showSelectedIcon: false,
+                    segments: [
+                      for (final f in EventFrequency.values) ButtonSegment(value: f, label: Text(f.label)),
+                    ],
+                    selected: {_setup.sky},
+                    onSelectionChanged: (v) => setState(() => _setup = _setup.copyWith(sky: v.first)),
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.only(top: 4),
+                  child: Text(
+                      _setup.sky.isOn
+                          ? 'Meteorites: rings on the map two rounds ahead, then craters with iron.'
+                          : 'Off: nothing falls from the sky.',
+                      key: const ValueKey('sky-help'),
+                      style: const TextStyle(fontSize: 12, color: Colors.grey)),
+                ),
+              ],
               if (running != null)
                 Padding(
                   key: const ValueKey('new-game-warning'),

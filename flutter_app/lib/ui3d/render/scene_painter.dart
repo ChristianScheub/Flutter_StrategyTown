@@ -249,6 +249,55 @@ class ScenePainter extends CustomPainter {
     final line = Paint()
       ..style = PaintingStyle.stroke
       ..strokeJoin = StrokeJoin.round;
+    // Mud, fallen-dry seabed, the land a flood reaches, the flood water.
+    for (final p in e.mud) {
+      if (!camera.tileMayShow(p.x, p.y)) continue;
+      fill.color = const Color(0xFF7A5230).withValues(alpha: 0.42);
+      canvas.drawPath(_outline(p, inset: 0.02), fill);
+    }
+    for (final p in e.seabed) {
+      if (!camera.tileMayShow(p.x, p.y)) continue;
+      fill.color = const Color(0xFFD9C48E).withValues(alpha: 0.5);
+      canvas.drawPath(_outline(p, inset: 0.02), fill);
+    }
+    for (final p in e.zone) {
+      if (!camera.tileMayShow(p.x, p.y)) continue;
+      final path = _outline(p, inset: 0.06);
+      fill.color = const Color(0xFF4FA3E0).withValues(alpha: 0.16 + 0.05 * pulse);
+      canvas.drawPath(path, fill);
+      line
+        ..color = const Color(0xFF8FD0FF).withValues(alpha: 0.75)
+        ..strokeWidth = 1.3;
+      canvas.drawPath(path, line);
+    }
+    for (final p in e.flooded) {
+      if (!camera.tileMayShow(p.x, p.y)) continue;
+      line
+        ..color = const Color(0xFF9AD8FF).withValues(alpha: 0.55)
+        ..strokeWidth = 1.2;
+      canvas.drawPath(_outline(p, inset: 0.04), line);
+    }
+    // The rings of meteorites, with the rounds left in the middle.
+    for (final r in e.rings) {
+      if (!camera.tileMayShow(r.at.x, r.at.y)) continue;
+      final path = _outline(r.at, inset: 0.05);
+      fill.color = const Color(0xFFFF7A59).withValues(alpha: (r.rounds <= 1 ? 0.34 : 0.24) + 0.07 * pulse);
+      canvas.drawPath(path, fill);
+      line
+        ..color = const Color(0xFFFFB199)
+        ..strokeWidth = r.centre ? 2.6 : 1.8;
+      canvas.drawPath(path, line);
+      if (r.centre) {
+        // The rounds left as dots on the middle tile (two rounds, two dots).
+        final c = _groundOf(r.at).translate(0, -4);
+        canvas.drawCircle(c, 10, Paint()..color = const Color(0xE6141A24));
+        canvas.drawCircle(c, 10, line..strokeWidth = 1.6);
+        final dots = Paint()..color = const Color(0xFFFFE3D9);
+        for (var i = 0; i < r.rounds; i++) {
+          canvas.drawCircle(c.translate((i - (r.rounds - 1) / 2) * 7.5, 0), 2.8, dots);
+        }
+      }
+    }
     for (final p in e.plague) {
       if (!camera.tileMayShow(p.x, p.y)) continue;
       fill.color = const Color(0xFFB07CF0).withValues(alpha: 0.26 + 0.06 * pulse);
