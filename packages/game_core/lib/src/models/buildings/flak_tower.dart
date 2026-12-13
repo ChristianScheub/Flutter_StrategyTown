@@ -1,6 +1,7 @@
 import '../combat/combat_system.dart';
 import '../game/game_state.dart';
 import '../../rules/diplomacy_rules.dart';
+import '../../rules/research_rules.dart';
 import '../game_rng.dart';
 import '../map/position.dart';
 import 'building.dart';
@@ -66,6 +67,6 @@ class FlakTower extends Building {
           .manhattanDistance(position)
           .compareTo(b.position.manhattanDistance(position)));
     if (targets.isEmpty) return state;
-    return CombatSystem.damageUnit(state, targets.first, attackValue, ownerID);
+    return CombatSystem.damageUnit(state, targets.first, ResearchRules.towerDamage(state, ownerID, attackValue), ownerID);
   }
 }

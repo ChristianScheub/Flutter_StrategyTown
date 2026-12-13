@@ -2,6 +2,7 @@ import '../commands/commands.dart';
 import '../models/buildings/building.dart';
 import '../models/game/game_state.dart';
 import '../models/map/position.dart';
+import '../models/research/mastery.dart';
 import '../models/units/unit.dart';
 import '../rules/action_result.dart';
 import '../rules/fog_of_war.dart';
@@ -62,5 +63,7 @@ class AgentSession {
       issue(Attack(playerId, unitId, target)).ok;
   bool startResearch(String universityId, String techId) =>
       issue(StartResearch(playerId, universityId, techId)).ok;
+  bool buyMastery(MasteryLine line) => issue(BuyMastery(playerId, line.name)).ok;
+  bool chooseEraGift(MasteryLine line) => issue(ChooseEraGift(playerId, line.name)).ok;
   bool upgrade(String buildingId) => issue(UpgradeBuilding(playerId, buildingId)).ok;
 }
