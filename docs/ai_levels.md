@@ -150,7 +150,7 @@ enum Coordination { loose, waves, gathered, full }
 | splits the army into defenders and attackers (`allocate`) | | | yes | yes |
 | one group per attacking enemy group (`concentrate`) | | | | yes |
 | field war, counter-strike at a hovering army (`fieldWar`, `counter`) | | | | yes |
-| bigger siege crews (`siegeCrew`, `siegeMore`), air power when rich (`airPower`) | | | | yes |
+| bigger siege crews (`siegeCrew`, `siegeMore`), siege army sized to breach every tower (`breachSiege`), air power when rich (`airPower`) | | | | yes |
 | joins its allies' wars, allies first with 3+ players (`allies`, `allyFirst`) | | | | yes |
 | diplomacy set by the level table | basic | full | smart | smart |
 
@@ -225,8 +225,10 @@ Unchanged class. Only used for Medium and Very hard, and for test opponents (`me
 | `military_module.dart:367` | `advanced` → `Tactics` (focus fire, evade, kite, charge, guard, turn order) | always |
 | `military_module.dart:415,633` | `strikeAll` | always |
 | `military_module.dart:435` | `rally` | always |
-| `military_module.dart:595` | `towerCapture` | always |
+| `military_module.dart:750` | `towerCapture` (melee takes a tower in breach) | always |
 | `military_module.dart:596` | `staging` | `coordination ≥ gathered` |
+| `military_module.dart:140` | `towerGarrison` (fighters onto a threatened tower, inside `garrison`) | always |
+| `ai_plan.dart:349`, `training_module.dart:225`, `military_module.dart:693` | `breachSiege` (siege units enough to breach every known tower; no holding back then; melee waits for the breach) | `coordination == full` (the dear part; Medium and below keep the cheap parts, as PR 122 intends) |
 | `defence_module.dart:52` | `holdCities` | `ambition ≥ 0.8` |
 | `defence_module.dart:73-75` | `libraryTower`, `libraryWalls`, `ecoTowers` | `ambition ≥ 0.8` |
 | `upgrade_module.dart:66-67` | `holdCities` catch-up, `richTowers` | `ambition ≥ 0.8` |
