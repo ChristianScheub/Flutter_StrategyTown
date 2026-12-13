@@ -121,3 +121,7 @@ walls.
 ## Polish 1 (`polish/`)
 
 `flutter_app/test/screenshots/polish_screenshots_test.dart` (run it with the same `--dart-define`s as the script, or `tool/pr_screenshots.sh`'s test command with this file): the statistics with the level names, the round report with an ended pact, and the deal builder with the relative cap at a big store.
+
+## Economy 1 (`economy1/`)
+
+`flutter_app/test/screenshots/economy_screenshots_test.dart` (same scenario as above: seed 5, 45 rounds, then a farm of level 6, a mine of level 12 and a lumber camp of level 30 and a store of 3000k of each resource). Run it with `flutter test test/screenshots/economy_screenshots_test.dart --dart-define=SCREENSHOTS=true --dart-define=SCREENSHOT_DIR=docs/pr-screenshots/economy1`.

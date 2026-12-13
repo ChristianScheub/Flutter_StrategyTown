@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import '../storage/save_store.dart';
+import '../auto_upgrade/auto_upgrade_settings.dart';
 import 'auto_order.dart';
 
 /// Keeps the auto-harvest orders of a saved game next to it: under their own
@@ -10,6 +11,20 @@ class AutoHarvestSave {
   AutoHarvestSave._();
 
   static const String keyPrefix = 'auto_harvest_';
+
+  /// The auto-upgrade settings of a save go under their own key.
+  static const String upgradeKeyPrefix = 'auto_upgrade_';
+
+  /// Where the auto-upgrade settings of the save [saveKey] are kept.
+  static String upgradeKeyFor(String saveKey) => '$upgradeKeyPrefix$saveKey';
+
+  /// The auto-upgrade settings to save with the next game saved (set by the
+  /// game screen).
+  static AutoUpgradeSettings Function()? upgradeToSave;
+
+  /// The auto-upgrade settings of the game loaded last (the default, off,
+  /// for a save without any), until the game screen takes them over.
+  static AutoUpgradeSettings? pendingUpgrade;
 
   /// Where the orders of the save [saveKey] are kept.
   static String keyFor(String saveKey) => '$keyPrefix$saveKey';
@@ -23,6 +38,12 @@ class AutoHarvestSave {
 
   /// Saves the current orders for [saveKey]; none: nothing is stored.
   static Future<void> saveFor(SaveStore store, String saveKey) async {
+    final upgrade = upgradeToSave?.call() ?? AutoUpgradeSettings.off;
+    if (upgrade.isOn) {
+      await store.write(upgradeKeyFor(saveKey), jsonEncode(upgrade.toJson()));
+    } else {
+      await store.remove(upgradeKeyFor(saveKey));
+    }
     final orders = ordersToSave?.call() ?? const <String, AutoOrder>{};
     if (orders.isEmpty) {
       await store.remove(keyFor(saveKey));
@@ -43,7 +64,21 @@ class AutoHarvestSave {
       }
     }
     pendingOrders = orders;
+    // Settings of the auto-upgrade: an old save has none (off).
+    final upgradeText = await store.read(upgradeKeyFor(saveKey));
+    var upgrade = AutoUpgradeSettings.off;
+    if (upgradeText != null) {
+      try {
+        upgrade = AutoUpgradeSettings.fromJson(jsonDecode(upgradeText));
+      } catch (_) {
+        upgrade = AutoUpgradeSettings.off;
+      }
+    }
+    pendingUpgrade = upgrade;
   }
 
-  static Future<void> deleteFor(SaveStore store, String saveKey) => store.remove(keyFor(saveKey));
+  static Future<void> deleteFor(SaveStore store, String saveKey) async {
+    await store.remove(keyFor(saveKey));
+    await store.remove(upgradeKeyFor(saveKey));
+  }
 }

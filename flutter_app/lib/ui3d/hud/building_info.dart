@@ -4,6 +4,7 @@ import 'package:game_core/game_core.dart';
 import 'hud_style.dart';
 import 'model_icon.dart';
 import '../../utils/amounts.dart';
+import '../../widgets/upgrade_payback_view.dart';
 
 /// What one of my buildings does, in a line under its name, and for farms,
 /// lumber camps and mines what they bring each round.
@@ -85,23 +86,29 @@ class BuildingInfo extends StatelessWidget {
 
   /// What [b] brings its owner each round, research and bonus buildings
   /// included (empty for buildings that bring nothing).
-  static Map<ResourceType, int> yieldOf(GameState state, Building b) {
-    final c = CityArea.of(state).countrysideBonus(b.ownerID, b.position);
-    int times(int v, YieldKind k) => (v * (ResearchRules.yieldMultiplier(state, b.ownerID, k) + c)).round();
-    return switch (b) {
-      Farm f => {ResourceType.food: times(f.foodPerTurn, YieldKind.food)},
-      LumberCamp c => {ResourceType.wood: times(c.woodPerTurn, YieldKind.wood)},
-      Mine m => {
-          if (m.stonePerTurn > 0) ResourceType.stone: times(m.stonePerTurn, YieldKind.minerals),
-          if (m.ironPerTurn > 0) ResourceType.iron: times(m.ironPerTurn, YieldKind.minerals),
-        },
-      _ => const {},
-    };
-  }
+  static Map<ResourceType, int> yieldOf(GameState state, Building b) => UpgradePayback.yieldPerRound(state, b);
 
   @override
   Widget build(BuildContext context) {
     final yields = yieldOf(state, building);
+    // On a narrow screen a mine's two chips would squeeze the text beside
+    // them into many lines: they go under it instead.
+    final stacked = yields.length > 1 && MediaQuery.sizeOf(context).width < 500;
+    Widget chip(MapEntry<ResourceType, int> e) => Container(
+          key: ValueKey('yield-${e.key.name}'),
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+          decoration: BoxDecoration(
+            color: HudStyle.good.withValues(alpha: 0.14),
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            ResourceIcon(e.key, size: 14),
+            const SizedBox(width: 4),
+            Text('+${shortAmount(e.value)}',
+                style: const TextStyle(color: HudStyle.good, fontSize: 13, fontWeight: FontWeight.w700)),
+            const Text(' /round', style: TextStyle(color: HudStyle.muted, fontSize: 11)),
+          ]),
+        );
     return Container(
       key: const ValueKey('buildingInfo'),
       padding: const EdgeInsets.fromLTRB(10, 7, 10, 7),
@@ -110,7 +117,8 @@ class BuildingInfo extends StatelessWidget {
         borderRadius: BorderRadius.circular(10),
         border: Border.all(color: HudStyle.rim.withValues(alpha: 0.6)),
       ),
-      child: Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
+      child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
         const Icon(Icons.info_outline_rounded, size: 16, color: HudStyle.gold),
         const SizedBox(width: 8),
         Expanded(
@@ -131,24 +139,21 @@ class BuildingInfo extends StatelessWidget {
                     ),
                 ]),
         ),
-        for (final e in yields.entries) ...[
-          const SizedBox(width: 10),
-          Container(
-            key: ValueKey('yield-${e.key.name}'),
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-            decoration: BoxDecoration(
-              color: HudStyle.good.withValues(alpha: 0.14),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Row(mainAxisSize: MainAxisSize.min, children: [
-              ResourceIcon(e.key, size: 14),
-              const SizedBox(width: 4),
-              Text('+${shortAmount(e.value)}',
-                  style: const TextStyle(color: HudStyle.good, fontSize: 13, fontWeight: FontWeight.w700)),
-              const Text(' /round', style: TextStyle(color: HudStyle.muted, fontSize: 11)),
-            ]),
+        if (!stacked)
+          for (final e in yields.entries) ...[const SizedBox(width: 10), chip(e)],
+        ]),
+        if (stacked)
+          Padding(
+            padding: const EdgeInsets.only(top: 5, left: 24),
+            child: Wrap(spacing: 8, runSpacing: 4, children: [for (final e in yields.entries) chip(e)]),
           ),
-        ],
+        // What the next upgrade brings and when it pays back, across the
+        // whole width (the chips of a mine leave little room beside the text).
+        if (UpgradePayback.pays(building))
+          Padding(
+            padding: const EdgeInsets.only(top: 5, left: 24),
+            child: UpgradePaybackLine(state: state, building: building, dark: true),
+          ),
       ]),
     );
   }

@@ -41,6 +41,12 @@ enum AutoNoticeKind {
 
   /// An exploring unit has seen all it can reach: the order is over.
   finished,
+
+  /// The auto-upgrade raised buildings at the start of the round.
+  upgraded,
+
+  /// The auto-upgrade did nothing this round (the text says why).
+  upgradeIdle,
 }
 
 class AutoNotice {
