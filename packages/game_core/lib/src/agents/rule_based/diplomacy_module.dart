@@ -190,7 +190,7 @@ class DiplomacyModule {
       if (terms != null) factors.addAll(DealWeights.factors(terms, scale: _paymentScale));
       // On trial: a demand from a clearly stronger player is weighed against
       // a war with it, as a person would (paying can be cheaper than fighting).
-      if (terms != null && _deep && AiExperiment.fogNew(me) && terms.getTotal > terms.giveTotal &&
+      if (terms != null && _deep && AiExperiment.trial(me, 'deals') && terms.getTotal > terms.giveTotal &&
           theirs > DealWeights.fearFrom * mine) {
         final fear = min(DealWeights.fearMax, (theirs / max(mine, 1.0) - 1) * DealWeights.fearPoints);
         factors.add(DiplomacyFactor('Your army is stronger', fear, 'paying is cheaper than a war with you'));
@@ -373,7 +373,7 @@ class DiplomacyModule {
   /// What payments are worth to this AI (see [DealWeights.paymentScale]): on
   /// trial by its stores, else every unit alike.
   double get _paymentScale {
-    if (!AiExperiment.fogNew(me)) return 1;
+    if (!AiExperiment.trial(me, 'deals')) return 1;
     return DealWeights.paymentScale(_stock().values.fold(0, (a, b) => a + b));
   }
 
@@ -388,7 +388,7 @@ class DiplomacyModule {
   /// high regard. Everything it weighs is in [DealWeights].
   void _offerDeals() {
     if (!_deep || !profile.dealPolicy.offers || s.state.turn < 10) return;
-    if (AiExperiment.fogNew(me)) {
+    if (AiExperiment.trial(me, 'deals')) {
       _offerDealsLikeATrader();
       return;
     }

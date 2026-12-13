@@ -105,7 +105,7 @@ class ExpansionModule {
         : [
             (apart, gap + 10, 2),
             (gap + 11, gap + 24, 2),
-            if (AiExperiment.fogNew(s.playerId)) ...[(gap + 25, gap + 45, 3), (gap + 46, gap + 80, 4)],
+            if (AiExperiment.trial(s.playerId, 'rings')) ...[(gap + 25, gap + 45, 3), (gap + 46, gap + 80, 4)],
           ];
     for (final radius in rings) {
       final scored = <(double, Position)>[];
@@ -150,7 +150,7 @@ class ExpansionModule {
 
   double _score(Position p, Unit unit, AiView v, MapScan scan) {
     var score = 0.0;
-    final coastal = AiExperiment.fogNew(s.playerId);
+    final coastal = AiExperiment.trial(s.playerId, 'coast');
     var harbourSite = false;
     for (var dx = -3; dx <= 3; dx++) {
       for (var dy = -3; dy <= 3; dy++) {

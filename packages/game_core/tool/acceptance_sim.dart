@@ -18,7 +18,7 @@ import 'package:riverpod/riverpod.dart';
 ///
 ///   dart run tool/acceptance_sim.dart [--games 4] [--seed 1] [--players 4] [--turns 200]
 ///       [--distance near|medium|far] [--levels mediumEnhanced,...] [--modes off,on]
-///       [--shard 0/1] [--out file.jsonl] [--seesall 2,4] [--trial 1,3] [--radius 70] [--gap 12] [--deep] [--events normal] [--classic]
+///       [--shard 0/1] [--out file.jsonl] [--seesall 2,4] [--trial 1,3] [--radius 70] [--gap 12] [--deep] [--events normal] [--classic] [--only coast]
 ///
 /// `--radius` puts the starts on a circle of that radius instead of the one
 /// of `--distance` (for maps larger than the game offers yet). A level may
@@ -59,6 +59,8 @@ void main(List<String> args) {
   final shard = opt('shard', '0/1').split('/').map(int.parse).toList();
   final outPath = opt('out', '');
   final trial = [for (final s in opt('trial', '').split(',')) if (s.isNotEmpty) int.parse(s) - 1];
+  // `--only a,b`: of the improvements on trial only these (by name; see AiExperiment.trial).
+  only = {for (final s in opt('only', '').split(',')) if (s.isNotEmpty) s};
   _trace = int.tryParse(opt('trace', '')) ?? 0;
   final seesAll = [for (final s in opt('seesall', '').split(',')) if (s.isNotEmpty) int.parse(s) - 1];
   final out = outPath.isEmpty ? null : File(outPath).openWrite(mode: FileMode.append);
@@ -152,6 +154,9 @@ class _Slot {
 /// A war on a player within this many rounds of a treaty with it is a quick break.
 const _quick = 20;
 
+/// The improvements on trial the trial slots play (`--only`; empty: all).
+var only = <String>{};
+
 int _cities(GameState s, String id) =>
     s.buildings.where((b) => b.ownerID == id && b.type == BuildingType.cityCenter).length;
 
@@ -239,6 +244,9 @@ Map<String, Object?> _play({
   AiExperiment.fogTrial
     ..clear()
     ..addAll([for (final i in trial) ids[i]]);
+  AiExperiment.trialOnly
+    ..clear()
+    ..addAll(only);
 
   final slots = {for (final id in ids) id: _Slot()};
   final settlerBorn = <String, int>{};

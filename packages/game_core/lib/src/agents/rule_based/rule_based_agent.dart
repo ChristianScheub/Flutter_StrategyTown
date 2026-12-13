@@ -150,7 +150,7 @@ class RuleBasedAgent implements PlayerAgent {
     // the army, which then leaves the scout alone).
     timed('explore', () => ExploreModule(session, _memory).run());
     // Random events (on trial): one light fighter goes for the ruin.
-    if (session.real.eventFrequency.isOn && AiExperiment.fogNew(session.playerId)) {
+    if (session.real.eventFrequency.isOn && AiExperiment.trial(session.playerId, 'ruins')) {
       timed('ruin', () => RuinModule(session, _memory).run());
     }
     timed('military', () => MilitaryModule(session, _memory, plan).run());
