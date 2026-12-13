@@ -325,6 +325,17 @@ class DiplomacyModule {
     return cities(me) >= landLeadRatio * cities(other) && cities(me) >= cities(other) + 3;
   }
 
+  /// On trial ('runaway'): [other] holds the most cities of all and clearly
+  /// more than this AI. Friendship does not protect a player who runs away
+  /// with the game, and it gets no deals that help it grow further.
+  bool _runaway(String other) {
+    int cities(String id) =>
+        s.state.buildings.where((b) => b.ownerID == id && b.type == BuildingType.cityCenter).length;
+    final theirs = cities(other), mine = cities(me);
+    if (theirs < landLeadRatio * mine || theirs < mine + 3) return false;
+    return s.state.activePlayerIds.every((id) => id == other || cities(id) <= theirs);
+  }
+
   /// How many more cities (as a ratio) count as a lead in land.
   static const landLeadRatio = 1.3;
 
@@ -403,6 +414,7 @@ class DiplomacyModule {
       if (id == me || state.diplomacy.status(me, id) == DiplomaticStatus.war) continue;
       if (state.diplomacy.proposals.any((p) => p.from == me && p.to == id)) continue;
       if (_preparingWar(id)) continue;
+      if (AiExperiment.trial(me, 'runaway') && _runaway(id)) continue;
       final running = state.diplomacy.deals.where((d) => d.involves(me) && d.involves(id));
       if (state.diplomacy.alliesOf(me).contains(id) && !running.any((d) => d.terms.sight)) {
         if (_propose(id, ProposalKind.deal,
@@ -456,6 +468,7 @@ class DiplomacyModule {
     for (final id in others) {
       if (state.diplomacy.proposals.any((p) => p.from == me && p.to == id)) continue;
       if (_preparingWar(id)) continue;
+      if (AiExperiment.trial(me, 'runaway') && _runaway(id)) continue;
       final opinion = _opinion(id).value;
       if (opinion < DealWeights.dislike) continue;
       final running = state.diplomacy.deals.where((d) => d.involves(me) && d.involves(id)).toList();
@@ -627,7 +640,12 @@ class DiplomacyModule {
     final target = _allyWarTarget() ?? _planTarget() ?? _targetFromBoredom() ?? _revengeTarget();
     if (target == null || atWar.contains(target)) return;
     // Deep diplomacy: no war on a friend, unless it is the last one left.
-    if (_deep && _opinion(target).value >= DiplomacyOpinion.friendly && _outsiders().length > 1) return;
+    if (_deep &&
+        _opinion(target).value >= DiplomacyOpinion.friendly &&
+        _outsiders().length > 1 &&
+        !(AiExperiment.trial(me, 'runaway') && _runaway(target))) {
+      return;
+    }
     if (_smart && s.state.diplomacy.alliesOf(me).contains(target)) return;
     if (_inTruce(target)) return;
     if (_deep && AiExperiment.trial(me, 'treaty') && _breaksFreshTreaty(target)) return;
