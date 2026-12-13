@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_city_frontend/ui3d/hud/hud_style.dart';
 import 'package:flutter_city_frontend/ui3d/hud/round_report.dart';
 import 'package:flutter_city_frontend/ui3d/hud/weather_report.dart';
+import 'package:flutter_city_frontend/ui3d/render/event_marks.dart';
 import 'package:flutter_city_frontend/widgets/new_game_dialog.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_core/game_core.dart';
@@ -172,6 +173,152 @@ void main() {
       await tester.pumpWidget(host(EventHistory(state: s, me: 'player')));
       expect(find.textContaining('A rich harvest began'), findsOneWidget);
       expect(find.textContaining('A mild drought began').evaluate().length + find.textContaining('A drought began').evaluate().length, 1);
+    });
+  });
+
+
+  group('flood, meteorites and fog', () {
+    /// Seed 5, a river a few tiles from the city at (-12, 9).
+    GameState river({int turn = 70, bool fog = false, List<Building> extra = const [], List<Unit> units = const []}) =>
+        GameState.empty().copyWith(
+          map: TileMap(seed: 5),
+          playerManager: PlayerManager.withDefaultPlayersAndAI(),
+          currentPlayerId: 'player',
+          turn: turn,
+          eventFrequency: EventFrequency.wild,
+          skyFrequency: EventFrequency.wild,
+          fogOfWar: fog,
+          buildings: [Building.create(BuildingType.cityCenter, pos(-12, 9), ownerID: 'player'), ...extra],
+          units: units,
+        );
+
+    /// The first round from [from] whose forecast has [kind] (as [certain] says).
+    GameState roundWith(GameState s, EventKind kind, {required bool certain, int from = 62}) {
+      for (var t = from; t < 500; t++) {
+        final f = EventRules.upcoming(s.copyWith(turn: t), 'player');
+        if (f.any((x) => x.kind == kind && x.certain == certain && x.happens && x.affected)) return s.copyWith(turn: t);
+      }
+      throw StateError('no $kind');
+    }
+
+    testWidgets('a coming flood: the numbers, what is in the way, and the dam that needs Hydraulics', (tester) async {
+      final s = roundWith(river(), EventKind.flood, certain: false);
+      await tester.pumpWidget(host(WeatherSection(state: s, me: 'player', onLookAt: (_) {}, onBuild: (_, __) {})));
+      expect(find.text('Flood'), findsOneWidget);
+      expect(find.textContaining('The rivers near your capital rise'), findsOneWidget);
+      expect(find.textContaining('tiles of land go under water'), findsOneWidget);
+      expect(find.textContaining('Yours in the way'), findsOneWidget);
+      expect(find.textContaining('Afterwards fertile mud'), findsOneWidget);
+      // Nothing helps yet: the missing technology is named.
+      expect(find.textContaining('Needs the technology Hydraulics'), findsOneWidget);
+      // With the technology and a unit in the way, both are offered, with "Show me".
+      final f = EventRules.upcoming(s, 'player').firstWhere((x) => x.kind == EventKind.flood);
+      final plan = TerrainEvents.planFor(s, 'player', f.start);
+      final inWay = plan.tiles.first.$1;
+      final tech = Set<String>.from(s.researchOf('player').completed)..add('hydraulics');
+      final ready = s.copyWith(
+          units: [UnitFactory.createUnit(UnitType.soldierTroop, inWay, ownerID: 'player')],
+          research: {'player': PlayerResearch(completed: tech)});
+      final looked = <Position>[];
+      await tester.pumpWidget(host(WeatherSection(state: ready, me: 'player', onLookAt: looked.add, onBuild: (_, __) {})));
+      expect(find.textContaining('Build a dam on the water'), findsOneWidget);
+      expect(find.textContaining('Move your 1 unit off the land that will flood'), findsOneWidget);
+      expect(find.textContaining('Needs the technology Hydraulics'), findsNothing);
+      await tester.ensureVisible(find.byKey(const ValueKey('advice-show-moveUnits')));
+      await tester.tap(find.byKey(const ValueKey('advice-show-moveUnits')));
+      expect(looked, [inWay]);
+    });
+
+    testWidgets('meteorites: rings, two rounds ahead, sure; what stands in them', (tester) async {
+      var s = river();
+      final probe = EventRules.forceStart(s, EventKind.meteor).events.effects.first;
+      final soldier = UnitFactory.createUnit(UnitType.soldierTroop, pos(probe.x, probe.y), ownerID: 'player');
+      s = EventRules.forceStart(s.copyWith(units: [soldier]), EventKind.meteor);
+      await tester.pumpWidget(host(WeatherSection(state: s, me: 'player', onLookAt: (_) {}, onBuild: (_, __) {})));
+      expect(find.text('Meteorites'), findsOneWidget);
+      expect(find.text('It is coming'), findsOneWidget);
+      expect(find.textContaining('4 rings are marked on the map'), findsOneWidget);
+      expect(find.textContaining('In the rings: 1 of your unit'), findsOneWidget);
+      expect(find.textContaining('Move your 1 unit out of the rings'), findsOneWidget);
+      expect(find.textContaining('500 iron'), findsOneWidget);
+      // The map shows the rings, with the rounds left on the middle tile of each.
+      final marks = EventMarks.of(s, 'player')!;
+      expect(marks.rings.length, 4 * 5);
+      expect(marks.rings.where((r) => r.centre).length, 4);
+      expect(marks.rings.every((r) => r.rounds == 2), isTrue);
+      expect(EventMarks.of(s.nextTurn(), 'player')!.rings.every((r) => r.rounds == 1), isTrue);
+      expect(EventMarks.of(s.nextTurn().nextTurn(), 'player')?.rings ?? const [], isEmpty);
+    });
+
+    testWidgets('fog: sight halved, and a running fog shows as a card', (tester) async {
+      final s = roundWith(river(fog: true), EventKind.fog, certain: false);
+      await tester.pumpWidget(host(WeatherSection(state: s, me: 'player', onLookAt: (_) {}, onBuild: (_, __) {})));
+      expect(find.text('Fog'), findsOneWidget);
+      expect(find.textContaining('sees only 6 tiles instead of 12 for 3 rounds'), findsOneWidget);
+      expect(find.textContaining('Keep your army close'), findsOneWidget);
+      final running = EventRules.forceStart(river(fog: true), EventKind.fog);
+      await tester.pumpWidget(host(WeatherSection(state: running, me: 'player', onLookAt: (_) {}, onBuild: (_, __) {})));
+      expect(find.byKey(const ValueKey('weather-running-fog')), findsOneWidget);
+      expect(find.textContaining('Sight 6 tiles for everybody'), findsOneWidget);
+    });
+
+    testWidgets('a running flood: the card, the marks of the water and the mud, and the history', (tester) async {
+      var s = EventRules.forceStart(river(), EventKind.flood);
+      await tester.pumpWidget(host(WeatherSection(state: s, me: 'player', onLookAt: (_) {}, onBuild: (_, __) {})));
+      expect(find.byKey(const ValueKey('weather-running-flood')), findsOneWidget);
+      expect(find.textContaining('Water at ring 1 of'), findsOneWidget);
+      final marks = EventMarks.of(s, 'player')!;
+      expect(marks.flooded, isNotEmpty);
+      expect(marks.zone, isNotEmpty, reason: 'the next ring');
+      final e = s.events.effects.firstWhere((x) => x.kind == EventKind.flood);
+      for (var i = 0; i < e.value + 1; i++) {
+        s = s.nextTurn();
+      }
+      final later = EventMarks.of(s, 'player')!;
+      expect(later.mud, isNotEmpty);
+      await tester.pumpWidget(host(EventHistory(state: s, me: 'player')));
+      expect(find.textContaining('A flood began'), findsOneWidget);
+    });
+
+    testWidgets('a drought that pulls the water back shows the seabed on the map', (tester) async {
+      final s = EventRules.forceStart(river(), EventKind.drought);
+      final marks = EventMarks.of(s, 'player')!;
+      expect(marks.seabed, isNotEmpty);
+      await tester.pumpWidget(host(WeatherSection(state: s, me: 'player', onLookAt: (_) {}, onBuild: (_, __) {})));
+      expect(find.byKey(const ValueKey('weather-running-drought')), findsOneWidget);
+    });
+
+    testWidgets('the sky switch is in the new game dialog once events are on', (tester) async {
+      tester.view.physicalSize = const Size(1280, 900);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      GameSetup? result;
+      await tester.pumpWidget(MaterialApp(
+        home: Builder(
+          builder: (context) => TextButton(
+            onPressed: () async => result = await NewGameDialog.show(context, const GameSetup(levels: ['easy'])),
+            child: const Text('open'),
+          ),
+        ),
+      ));
+      await tester.tap(find.text('open'));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('sky-mode')), findsNothing);
+      final normal = find.descendant(of: find.byKey(const ValueKey('events-mode')), matching: find.text('Normal'));
+      await tester.ensureVisible(normal);
+      await tester.tap(normal);
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('sky-mode')), findsOneWidget);
+      expect(tester.widget<Text>(find.byKey(const ValueKey('sky-help'))).data, startsWith('Off'));
+      final rare = find.descendant(of: find.byKey(const ValueKey('sky-mode')), matching: find.text('Rare'));
+      await tester.ensureVisible(rare);
+      await tester.tap(rare);
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Start'));
+      await tester.tap(find.text('Start'));
+      await tester.pumpAndSettle();
+      expect(result!.events, EventFrequency.normal);
+      expect(result!.sky, EventFrequency.rare);
     });
   });
 

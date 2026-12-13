@@ -8,7 +8,7 @@ import 'package:riverpod/riverpod.dart';
 ///
 ///   dart run tool/determinism_check.dart [--seeds 7,11,52] [--players 2,3,4]
 ///       [--turns 150] [--distance near] [--levels medium,easy,veryEasy] [--classic]
-///       [--events off|rare|normal|wild]
+///       [--events off|rare|normal|wild] [--sky off|rare|normal|wild] [--fog]
 ///
 /// The world is the realistic one unless `--classic` is given (the first
 /// generator: the lines of before the realistic world was made are
@@ -26,6 +26,9 @@ void main(List<String> args) {
   final levels = opt('levels', 'medium,easy,veryEasy').split(',');
   // Random events (off by default: the checksums are then the game's as ever).
   final events = EventFrequency.values.firstWhere((e) => e.name == opt('events', 'off'));
+  // Meteorites (only with events on) and fog of war (so that the fog event can come).
+  final sky = EventFrequency.values.firstWhere((e) => e.name == opt('sky', 'off'));
+  final fog = args.contains('--fog');
 
   TurnOrchestrator.verbose = false;
   final total = Stopwatch()..start();
@@ -37,6 +40,8 @@ void main(List<String> args) {
       c.read(initGameForGuiServiceProvider).initAITestGame(aiPlayerCount: players, distance: distance, worldStyle: args.contains('--classic') ? WorldStyle.classic : WorldStyle.realistic);
       final notifier = c.read(gameStateProvider.notifier);
       notifier.setEventFrequency(events);
+      notifier.setSkyFrequency(sky);
+      if (fog) notifier.setFogOfWar(true);
       final ctl = c.read(gameControllerProvider);
       final ids = c.read(gameStateProvider).playerManager.playerIds.toList();
       for (var i = 0; i < ids.length; i++) {
