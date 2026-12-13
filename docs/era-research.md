@@ -15,8 +15,8 @@ screens follow later. Old saves are not migrated (see "Saves").
 | --- | --- | --- | --- | --- | --- |
 | I | Antiquity | 12 | `bronze_weapons` | 1 | 3 - 6 |
 | II | Middle Ages | 14 | `ironworking` | 3 | 6 - 9 |
-| III | Gunpowder Age | 11 | `engineering` | 10 | 8 - 12 |
-| IV | Industrialisation | 11 | `electricity` | 120 | 10 - 14 |
+| III | Gunpowder Age | 11 | `engineering` | 20 | 8 - 12 |
+| IV | Industrialisation | 11 | `electricity` | 200 | 10 - 14 |
 | V | Modern | 11 | `radar` | 150 | 12 - 16 |
 
 (A sixth era, Digitalisation, has only a planned cost factor,
@@ -53,8 +53,8 @@ and its technologies.)
 | --- | --- | --- | --- | --- |
 | I | 120 | 120 | 4.8 | 58 |
 | II | 302 | 906 | 7.6 | 107 |
-| III | 329 | 3,291 | 10.1 | 111 |
-| IV | 574 | 68,836 | 12.7 | 140 |
+| III | 329 | 6,580 | 10.1 | 111 |
+| IV | 574 | 114,727 | 12.7 | 140 |
 | V | 723 | 108,409 | 14.3 | 157 |
 
 ### The dam in era II
@@ -71,6 +71,39 @@ technologies keep their cost and time (only `fortification` is one round
 shorter, as the longest of the band is now `hydraulics`). Computer players
 have no dam logic and no priority for hydraulics: they research it as one of
 the technologies without a priority, so they get it earlier as a side effect.
+
+### Calibration of the cost factors
+
+The factors 1 / 3 / 20 / 200 / 150 follow a measurement of when the eras open
+(single-player economy tool, 4 seeds, and 2-player computer games, 700 rounds;
+median round in which the era opens, before = factors 1 / 3 / 10 / 120 / 150,
+measured with the dam in era II). The aim: later eras last longer, the gates
+near the model of a "gemaechlich" human (II 42, III 79, IV 165, V 274;
+computer players earlier).
+
+| Source | II | III | IV | V | tree done | length of IV | length of V |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| single `f2` | 58 -> 58 | 97 -> 97 | 147 -> 152 | 270 -> 314 | 412 -> 467 | 122 -> 162 | 138 -> 154 |
+| single medium | 36 -> 36 | 71 -> 71 | 125 -> 125 | 168 -> 181 | 235 -> 252 | 45 -> 57 | 67 -> 74 |
+| single mediumEnhanced | 35 -> 35 | 68 -> 68 | 109 -> 109 | 142 -> 159 | 200 -> 214 | 34 -> 50 | 55 -> 52 |
+| single hardRules | 47 -> 47 | 72 -> 72 | 126 -> 130 | 172 -> 195 | 226 -> 252 | 47 -> 69 | 54 -> 53 |
+| 2 players medium | 56 -> 56 | 95 -> 95 | 167 -> 167 | 219 -> 230 | 295 -> 311 | 49 -> 60 | 82 -> 83 |
+| 2 players mediumEnhanced | 51 -> 51 | 87 -> 87 | 159 -> 167 | 194 -> 221 | 253 -> 271 | 40 -> 58 | 57 -> 66 |
+| 2 players hardRules | 51 -> 51 | 87 -> 87 | 154 -> 163 | 192 -> 202 | 254 -> 259 | 40 -> 60 | 69 -> 62 |
+
+How often the order of the lengths still breaks (players, before -> after):
+
+| Source | IV shorter than III | V shorter than IV |
+| --- | --- | --- |
+| single f2 | 0/4 -> 0/4 | 1/4 -> 3/4 |
+| single medium | 3/4 -> 1/4 | 0/4 -> 0/4 |
+| single mediumEnhanced | 4/4 -> 1/4 | 0/4 -> 2/4 |
+| single hardRules | 3/4 -> 0/4 | 0/4 -> 3/4 |
+| 2 players medium | 7/8 -> 5/8 | 0/8 -> 1/8 |
+| 2 players mediumEnhanced | 7/8 -> 4/8 | 1/8 -> 3/8 |
+| 2 players hardRules | 6/8 -> 4/8 | 0/8 -> 2/8 |
+
+Era II and III open in the same rounds before and after (the factors 1 and 3 do not matter to the computer players, who are limited by research time and universities). With the dam in era II (14 technologies there, 11 in III) era III is long (50 to 80 rounds), so era IV is still shorter than III in many 2-player games; the new factors lower the number (before -> after in the second table) but do not remove it, and era V is now sometimes shorter than IV (factor V stayed 150, it mostly moves the end of the tree). A strictly rising order needs a larger factor for IV and later gates (the measurement report names about 350). More detail: `STATUS.md`, "Research eras".
 
 ### What the eras do to the existing rules
 
