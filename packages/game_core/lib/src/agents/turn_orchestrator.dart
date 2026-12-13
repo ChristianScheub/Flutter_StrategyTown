@@ -75,6 +75,14 @@ class TurnOrchestrator {
           if (e.value is RuleBasedAgent) e.key: e.value as RuleBasedAgent,
       };
 
+  /// The rule logic of every computer player, that of the network players
+  /// included (for the simulation tools).
+  Map<String, RuleBasedAgent> get allRuleLogic => {
+        ...ruleAgents,
+        for (final e in _agents.entries)
+          if (e.value is NeuralAgent) e.key: (e.value as NeuralAgent).inner,
+      };
+
   /// The phase each rule-based agent chose in its latest turn (for debugging).
   Map<String, String> get phases => {
         for (final e in _agents.entries)
