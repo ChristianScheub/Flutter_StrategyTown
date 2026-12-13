@@ -251,6 +251,7 @@ class _JsonHash {
       '{"id":', ',"type":', ',"position":{"x":', ',"y":', '},"maxActions":', //
       ',"actionsLeft":', ',"isSelected":', ',"attackValue":', ',"defenseValue":',
       ',"maxHealth":', ',"currentHealth":', ',"isCombatUnit":', ',"ownerID":',
+      ',"xp":', ',"guardRound":',
     ])
       Uint8List.fromList(k.codeUnits),
   ];
@@ -293,6 +294,16 @@ class _JsonHash {
     _raw(u.isCombatUnit ? _true : _false);
     _raw(keys[12]);
     _string(u.ownerID);
+    final xp = u.xp;
+    if (xp > 0) {
+      _raw(keys[13]);
+      _int(xp);
+    }
+    final guard = u.combatCapability?.guardRound ?? 0;
+    if (guard > 0) {
+      _raw(keys[14]);
+      _int(guard);
+    }
     _unit(0x7d);
     return true;
   }

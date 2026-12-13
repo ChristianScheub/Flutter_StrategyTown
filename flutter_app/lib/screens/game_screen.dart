@@ -13,6 +13,8 @@ import '../ui3d/hud/wall_plan_3d.dart';
 import '../ui3d/hud/combat_3d.dart' show CombatPreview;
 import '../ui3d/hud/difficulty_3d.dart';
 import '../ui3d/hud/diplomacy_3d.dart';
+import '../ui3d/hud/era_help.dart';
+import '../ui3d/hud/era_moment.dart';
 import '../ui3d/hud/game_hud_3d.dart';
 import '../ui3d/hud/game_over_3d.dart';
 import '../ui3d/hud/hud_style.dart';
@@ -186,6 +188,16 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
   final List<RoundReport> _earlierReports = [];
   bool _reportOpen = false;
 
+  /// An era reached: the era each player had when last seen (a first sight
+  /// or a loaded game is no news), the banner shown for a new one, and
+  /// whether the full-screen moment was shown before (the first time only).
+  final Map<String, int> _eraKnown = {};
+  EraMoment? _eraMoment;
+  bool _eraStampSeen = false;
+
+  /// The first hint of the era chip: shown until "Understood".
+  bool _eraCoachOpen = false;
+
   /// The coming events the player was asked about already (see [_trackEvents]).
   final Set<String> _decisionAsked = {};
 
@@ -346,6 +358,10 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     SettingsService.loadMap3d().then((on) {
       if (on && mounted) setState(() => _map3d = true);
     });
+    SettingsService.loadEraCoachSeen().then((seen) {
+      if (!seen && mounted) setState(() => _eraCoachOpen = true);
+    });
+    SettingsService.loadEraStampSeen().then((seen) => _eraStampSeen = _eraStampSeen || seen);
     
     // Schedule a callback after the first frame to provide the controller to the provider
     // and initialize the game
@@ -737,6 +753,68 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     _reportOpen = report.urgent;
   }
 
+  /// A new era of the player: the first time the whole screen, later a banner
+  /// (with a link to the round report). Shown only; nothing is changed.
+  void _trackEra(GameState? previous, GameState next) {
+    if (!next.isCurrentPlayerHuman) return;
+    final me = next.currentPlayerId;
+    final era = EraRules.eraOf(next, me);
+    final sameGame = previous != null && next.turn >= previous.turn && next.turn <= previous.turn + 1;
+    // What the player stood in when last seen; the state before is the first sight.
+    final known = _eraKnown[me] ?? (sameGame ? EraRules.eraOf(previous, me) : null);
+    _eraKnown[me] = era;
+    if (known == null || !sameGame || era <= known) return;
+    final moment = EraMoment.of(next, me, era);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      if (!_map3d) {
+        ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('Era reached: ${moment.roman} ${moment.name}')));
+        return;
+      }
+      if (!_eraStampSeen) {
+        _eraStampSeen = true;
+        SettingsService.saveEraStampSeen();
+        showGeneralDialog<void>(
+          context: _dialogContext,
+          barrierDismissible: true,
+          barrierLabel: 'Skip',
+          barrierColor: Colors.transparent,
+          transitionDuration: const Duration(milliseconds: 150),
+          pageBuilder: (dialogContext, _, __) =>
+              EraStamp(moment: moment, onDone: () => Navigator.of(dialogContext).maybePop()),
+        );
+      } else {
+        setState(() => _eraMoment = moment);
+      }
+    });
+  }
+
+  /// How many entries the round report of this round has (null: no report).
+  int? _reportCount(GameState state) {
+    final r = _report;
+    if (r == null || r.turn != state.turn || !state.isCurrentPlayerHuman || state.isGameOver) return null;
+    return r.entries.length;
+  }
+
+  /// The banner of a new era under the top bar.
+  Widget? _eraBanner(GameState state) {
+    final moment = _eraMoment;
+    if (moment == null || !state.isCurrentPlayerHuman) return null;
+    final hasReport = _report != null && _report!.turn == state.turn && !_reportOpen && !_report!.isEmpty;
+    return EraBanner(
+      key: ValueKey('eraBanner-${moment.era}-${moment.round}'),
+      moment: moment,
+      onClose: () => setState(() => _eraMoment = null),
+      onReport: hasReport
+          ? () => setState(() {
+                _eraMoment = null;
+                _reportOpen = true;
+              })
+          : null,
+    );
+  }
+
   /// Events: a find shows its dialog, a coming drought asks for a decision.
   void _trackEvents(GameState? previous, GameState next) {
     if (!next.eventFrequency.isOn || previous == null || !next.isCurrentPlayerHuman) return;
@@ -917,6 +995,17 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
             // Not while a wall plan is laid out: it would cover the plan's numbers.
             banner: planSheet == null ? _armyBanner(gameState) : null,
             report: _reportWidget(gameState),
+            eraBanner: _eraBanner(gameState),
+            reportCount: _reportCount(gameState),
+            onReport: _reportCount(gameState) == null ? null : () => setState(() => _reportOpen = !_reportOpen),
+            coach: _eraCoachOpen && gameState.isCurrentPlayerHuman
+                ? EraCoach(
+                    roman: EraRules.romanOf(EraRules.eraOf(gameState, gameState.currentPlayerId)),
+                    onUnderstood: () {
+                      SettingsService.saveEraCoachSeen(true);
+                      setState(() => _eraCoachOpen = false);
+                    })
+                : null,
             actions: planSheet ??
                 _sendBuildSheet(gameState) ??
                 _marchCard(gameState) ??
@@ -1970,6 +2059,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
       _trackExplored(previous, next);
       _trackRound(previous, next);
       _trackReport(previous, next);
+      _trackEra(previous, next);
       _trackEvents(previous, next);
       if (previous != null) _announceFinishedResearch(previous, next);
       autoHarvestOnGameChanged(ref.read(autoHarvestProvider), previous, next);

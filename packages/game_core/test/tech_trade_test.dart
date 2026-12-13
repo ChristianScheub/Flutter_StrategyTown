@@ -95,7 +95,7 @@ void main() {
       final tree = TechTree.standard;
       final tools = tree.byId('tools')!, gun = tree.byId(gunpowder)!, radar = tree.byId('radar')!;
       expect(EraRules.valueOf(tools), tools.turns * 1 * EraRules.valuePerRoundAndFactor);
-      expect(EraRules.valueOf(gun), gun.turns * 10 * EraRules.valuePerRoundAndFactor);
+      expect(EraRules.valueOf(gun), gun.turns * 20 * EraRules.valuePerRoundAndFactor);
       expect(EraRules.valueOf(radar), radar.turns * 150 * EraRules.valuePerRoundAndFactor);
       expect(EraRules.valueOf(tools), lessThan(EraRules.valueOf(gun)));
       expect(EraRules.valueOf(gun), lessThan(EraRules.valueOf(radar)));
