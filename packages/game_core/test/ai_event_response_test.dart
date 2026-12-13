@@ -1,9 +1,5 @@
 import 'package:game_core/game_core.dart';
-import 'package:game_core/src/agents/rule_based/ai_memory.dart';
-import 'package:game_core/src/agents/rule_based/ai_profile.dart';
 import 'package:game_core/src/agents/rule_based/event_response.dart';
-import 'package:game_core/src/models/game/player.dart';
-import 'package:game_core/src/models/game/player_manager.dart';
 import 'package:test/test.dart';
 
 Position pos(int x, int y) => Position(x: x, y: y);
@@ -117,8 +113,17 @@ void main() {
       expect(at(fit), fit.position);
       expect(at(fighting), fighting.position);
 
-      // Without the plague nobody moves.
-      final calm = AgentSession(world(units: [weak]), 'c');
+      // Announced: they go already. Without a plague nobody moves.
+      final warned = world(units: [weak]);
+      final early = AgentSession(warned.copyWith(turn: roundBefore(warned, EventKind.plague)), 'c');
+      EventResponseModule(early, AiMemory()).run();
+      expect(GameState.unitById(early.real.units, weak.id)!.position, isNot(weak.position));
+      final quiet = world(units: [weak]);
+      var calmTurn = 71;
+      while (EventResponse.coming(quiet.copyWith(turn: calmTurn), 'c', EventKind.plague) != null) {
+        calmTurn++;
+      }
+      final calm = AgentSession(quiet.copyWith(turn: calmTurn), 'c');
       EventResponseModule(calm, AiMemory()).run();
       expect(GameState.unitById(calm.real.units, weak.id)!.position, weak.position);
     });

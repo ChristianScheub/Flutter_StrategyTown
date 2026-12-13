@@ -20,8 +20,8 @@ import 'ai_view.dart';
 ///
 /// Each answer has a name of its own, so it can be tried on its own
 /// ([AiExperiment.trial]):
-///  * `evPlague`: Medicine first when a plague is announced; while it runs the
-///    wounded go into a city (one with housing first) to heal there.
+///  * `evPlague`: Medicine first when a plague is announced; from the warning
+///    on the wounded go into a city (one with housing first) to heal there.
 ///  * `evFood`: food that a drought would spoil, or a rich harvest brings in,
 ///    is turned into soldiers.
 ///  * `evFlood`: nothing is built on land an announced flood will cover; farms
@@ -257,7 +257,11 @@ class EventResponseModule {
 
   void _plague() {
     final state = s.state;
-    if (!EventResponse.on(state, me, 'evPlague') || !EventResponse.running(state, me, EventKind.plague)) return;
+    // From the warning on (three rounds ahead), so they heal before it breaks out.
+    if (!EventResponse.on(state, me, 'evPlague') ||
+        !(EventResponse.running(state, me, EventKind.plague) || EventResponse.coming(state, me, EventKind.plague) != null)) {
+      return;
+    }
     final cities = [for (final b in state.buildings) if (b.ownerID == me && b.type == BuildingType.cityCenter) b];
     if (cities.isEmpty) return;
     final area = CityArea.of(state);
