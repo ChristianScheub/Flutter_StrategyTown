@@ -46,17 +46,12 @@ class FleetModule {
   void _train(AiView v) {
     final harbours = v.myBuildings.where((b) => b.type == BuildingType.harbour).toList();
     final fishers = v.unitCount(UnitType.fishingBoat);
-    // On trial ('harbours'): two boats for every harbour, up to eight.
-    final fishWanted = (harbours.length * 2).clamp(0, AiExperiment.trial(s.playerId, 'harbours') ? 8 : 4);
+    final fishWanted = (harbours.length * 2).clamp(0, 4);
     if (fishers < fishWanted && _hasFishNear(v, harbours)) {
       _trainOne(v, harbours, UnitType.fishingBoat);
     }
     // A small fleet once the army is real: ships can wreck buildings on the coast.
-    // On trial: no warships ('navyOff'), or more of them ('navyMore').
-    final more = AiExperiment.trial(s.playerId, 'navyMore');
-    final shipsWanted = AiExperiment.trial(s.playerId, 'navyOff')
-        ? 0
-        : ((v.army.length ~/ (more ? 5 : 8)) * mem.knobs.seaFactor).round().clamp(0, more ? 8 : 5);
+    final shipsWanted = ((v.army.length ~/ 8) * mem.knobs.seaFactor).round().clamp(0, 5);
     if (v.navy.length < shipsWanted && plan.phase != AiPhase.found) {
       for (final t in const [UnitType.galleon, UnitType.warship]) {
         if (ResearchRules.canTrain(s.state, s.playerId, t) && _trainOne(v, harbours, t)) break;
