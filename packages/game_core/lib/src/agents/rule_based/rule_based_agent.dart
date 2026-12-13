@@ -1,5 +1,9 @@
+import 'dart:math';
+
 import '../../commands/game_command.dart';
+import '../../models/game/game_state.dart';
 import '../../rules/event_rules.dart';
+import '../../rules/upkeep_rules.dart';
 import '../../models/buildings/building.dart';
 import '../../models/resource/resource.dart';
 import '../../rules/path_finder.dart';
@@ -116,7 +120,11 @@ class RuleBasedAgent implements PlayerAgent {
       final due = EventRules.pendingDecision(session.real, session.playerId);
       if (due != null) {
         final market = session.real.buildings.any((b) => b.ownerID == session.playerId && b.type == BuildingType.market);
-        session.issue(ChooseEventOption(session.playerId, due.keyFor(session.playerId), market ? 'buyFood' : 'sitOut'));
+        // On trial: the market trade costs up to half the largest store of
+        // wood, stone or iron; it is only worth it when the food would run out.
+        final buy = market &&
+            (!AiExperiment.trial(session.playerId, 'drought') || _droughtStarves(session.real, session.playerId));
+        session.issue(ChooseEventOption(session.playerId, due.keyFor(session.playerId), buy ? 'buyFood' : 'sitOut'));
       }
     }
 
@@ -161,6 +169,15 @@ class RuleBasedAgent implements PlayerAgent {
     timed('air.fly', air.fly);
     // Medium upgrades by payback, far beyond level 3; the others stay at level 3.
     timed('upgrade', () => profile.doctrines ? UpgradeModule(session, plan).run() : _upgradeWithSurplus(session, plan));
+  }
+
+  /// Whether the food left after a full drought spoiled its share would not
+  /// carry the upkeep through the drought (with the yield cut and a margin).
+  static bool _droughtStarves(GameState state, String player) {
+    final stock = state.getPlayerResources(player).getAmount(ResourceType.food) - EventRules.spoilEstimate(state, player);
+    final income = UpkeepRules.foodIncome(state, player) * EventRules.droughtValue ~/ 100;
+    final deficit = UpkeepRules.upkeepOf(state, player) - income;
+    return stock < 2 * EventRules.droughtRounds * max(deficit, 0) + 200;
   }
 
   /// What an upgrade must leave behind, so upgrading never starves other plans.

@@ -119,9 +119,9 @@ class _Slot {
   /// Random events: ruins of its own that appeared, and those it took.
   int ruins = 0, ruinsTaken = 0;
   /// Random events: what they cost (see [EventLogEntry]): droughts and the food
-  /// that spoiled, plagues and the units they hurt, units hurt by floods,
+  /// that spoiled, the droughts it traded for food at the market, plagues and the units they hurt, units hurt by floods,
   /// units and buildings hit by meteorites.
-  int droughts = 0, spoiled = 0, plagues = 0, plagueHurt = 0, floodHurt = 0, meteorHurt = 0, meteorBuildings = 0;
+  int droughts = 0, spoiled = 0, foodBought = 0, plagues = 0, plagueHurt = 0, floodHurt = 0, meteorHurt = 0, meteorBuildings = 0;
   Map<String, Object?> toJson(GameState end, String id) => {
         'out': out,
         'seenUnit': seenUnit,
@@ -149,6 +149,7 @@ class _Slot {
         'events': {
           'droughts': droughts,
           'spoiled': spoiled,
+          'foodBought': foodBought,
           'plagues': plagues,
           'plagueHurt': plagueHurt,
           'floodHurt': floodHurt,
@@ -333,6 +334,7 @@ Map<String, Object?> _play({
         case (EventKind.drought, 'started'):
           slot.droughts++;
           slot.spoiled += e.amount;
+          if (e.detail.startsWith('bought:')) slot.foodBought++;
         case (EventKind.plague, 'started'):
           slot.plagues++;
           slot.plagueHurt += e.amount;

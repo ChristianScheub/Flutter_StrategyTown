@@ -80,7 +80,7 @@ void main(List<String> args) {
       if (list.any((x) => x.$2['events'] != null)) {
         double ev(String f) =>
             list.fold<int>(0, (a, x) => a + ((x.$2['events'] as Map?)?[f] as int? ?? 0)) / list.length;
-        print('           events per player: droughts ${ev('droughts').toStringAsFixed(1)} (food spoiled ${ev('spoiled').toStringAsFixed(0)}), '
+        print('           events per player: droughts ${ev('droughts').toStringAsFixed(1)} (food spoiled ${ev('spoiled').toStringAsFixed(0)}, bought ${ev('foodBought').toStringAsFixed(1)} times), '
             'plagues ${ev('plagues').toStringAsFixed(1)} (units hurt ${ev('plagueHurt').toStringAsFixed(1)}), '
             'units hurt by floods ${ev('floodHurt').toStringAsFixed(1)}, by meteorites ${ev('meteorHurt').toStringAsFixed(1)} '
             '(buildings ${ev('meteorBuildings').toStringAsFixed(1)})');
