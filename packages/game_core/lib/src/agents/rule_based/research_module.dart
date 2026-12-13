@@ -8,8 +8,8 @@ import '../../models/buildings/city_center.dart';
 import '../../rules/action_result.dart';
 import '../../rules/build_rules.dart';
 import '../../rules/city_area.dart';
-import '../../rules/era_rules.dart';
 import '../../rules/path_finder.dart';
+import '../../rules/era_rules.dart';
 import '../../rules/mastery_rules.dart';
 import '../../rules/research_rules.dart';
 import '../agent_session.dart';
@@ -545,49 +545,25 @@ class ResearchModule {
     return ok && s.buyMastery(best);
   }
 
-  /// The best technology to start now, or null: the place in [priority]
-  /// (see [_score]), and a technology that a rival I can see, or an ally,
-  /// knows already comes sooner, as it takes less time (see
-  /// [EraRules.catchUpShare]); what nobody knows waits a little, perhaps
-  /// someone learns it meanwhile.
+  /// The best technology to start now, or null.
   Technology? _pick(AiView v) {
-    final state = s.state;
-    final me = s.playerId;
-    final available = ResearchRules.available(state, me);
-    if (available.isEmpty) return null;
-    final visible = EraRules.visibleRivals(state, me);
+    final available = ResearchRules.available(s.state, s.playerId);
     Technology? best;
     var bestScore = 1 << 30;
     for (final t in available) {
-      final score = _score(t) -
-          switch (EraRules.catchUpOf(state, me, t.id, visible: visible)) {
-            CatchUp.ally => _allyBonus,
-            CatchUp.rival => _rivalBonus,
-            CatchUp.none => 0,
-          };
+      var score = priority.indexOf(t.id);
+      // What is not on the list comes last, the cheapest first: the universities
+      // never sit idle once the wanted technologies are learned.
+      if (score < 0) score = 1000 + t.cost.values.fold(0, (a, b) => a + b);
+      if (plan.posture != Posture.calm && _martial.contains(t.id)) score -= 12;
+      // The dials move whole branches up or down the order.
+      final k = mem.knobs;
+      if (t.branch == TechBranch.land || t.branch == TechBranch.defence) score -= (12 * k.martialResearch).round();
+      if (t.branch == TechBranch.naval || t.branch == TechBranch.air) score -= (25 * k.navalAirResearch).round();
       if (score >= bestScore || !_affordable(v, t.cost)) continue;
       bestScore = score;
       best = t;
     }
     return best;
   }
-
-  /// The place of [t] in the order of research (lower is sooner).
-  int _score(Technology t) {
-    var score = priority.indexOf(t.id);
-    // What is not on the list comes last, the cheapest first: the universities
-    // never sit idle once the wanted technologies are learned.
-    if (score < 0) score = 1000 + t.cost.values.fold(0, (a, b) => a + b);
-    if (plan.posture != Posture.calm && _martial.contains(t.id)) score -= 12;
-    // The dials move whole branches up or down the order.
-    final k = mem.knobs;
-    if (t.branch == TechBranch.land || t.branch == TechBranch.defence) score -= (12 * k.martialResearch).round();
-    if (t.branch == TechBranch.naval || t.branch == TechBranch.air) score -= (25 * k.navalAirResearch).round();
-    return score;
-  }
-
-  /// How far a technology comes forward that a rival I can see knows
-  /// already (30% less time), and one an ally knows (half the time).
-  static const _rivalBonus = 6;
-  static const _allyBonus = 10;
 }
