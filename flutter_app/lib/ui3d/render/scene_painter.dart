@@ -10,6 +10,7 @@ import '../camera/iso_camera.dart';
 import '../plan/wall_plan.dart';
 import '../plan/wall_plan_draft.dart';
 import '../theme/ui3d_theme.dart';
+import '../hud/rank_widgets.dart' show RankPainter;
 import 'ambient_clock.dart';
 import '../../widgets/founding_view.dart';
 import 'city_zones.dart';
@@ -880,6 +881,18 @@ class ScenePainter extends CustomPainter {
     // The same count looks the same everywhere: drawn once, then played back.
     models.cachedStill(canvas, ('troop badge', o.stackCount, o.stackReady, o.own, owner.toARGB32(), faded),
         (canvas) => _troopBadgeBody(canvas, o, owner, faded: faded));
+    // The rank of the front unit, for veterans and elites only (recruits have no sign).
+    final unit = o.unit;
+    final rank = unit == null || !VeteranRules.canRank(unit) ? UnitRank.recruit : VeteranRules.rankOf(unit);
+    if (rank != UnitRank.recruit) {
+      final size = _troopBadgeSize(o);
+      final sign = Rect.fromCenter(center: Offset(size.width / 2 + 1, -size.height / 2 - 3), width: 15, height: 15);
+      canvas.drawCircle(sign.center, 8.5, Paint()..color = const Color(0xE6101620));
+      canvas.save();
+      canvas.translate(sign.left, sign.top);
+      RankPainter.paintSign(canvas, sign.size, rank);
+      canvas.restore();
+    }
     canvas.restore();
   }
 

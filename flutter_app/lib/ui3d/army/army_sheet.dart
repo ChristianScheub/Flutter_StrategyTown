@@ -4,6 +4,7 @@ import 'package:game_core/game_core.dart';
 
 import '../../utils/unit_names.dart';
 import '../hud/hud_style.dart';
+import '../hud/rank_widgets.dart';
 import 'army_overview.dart';
 
 /// A march as the overview lists it.
@@ -105,6 +106,10 @@ class ArmyOverviewSheet extends StatefulWidget {
   final VoidCallback? onGarrison;
   final VoidCallback onClose;
 
+  /// The army by rank (null: not shown) and the way to the mastery panel.
+  final ArmyRanks? ranks;
+  final VoidCallback? onMastery;
+
   const ArmyOverviewSheet({
     super.key,
     required this.overview,
@@ -126,6 +131,8 @@ class ArmyOverviewSheet extends StatefulWidget {
     required this.onClose,
     this.onGarrison,
     this.onGuard,
+    this.ranks,
+    this.onMastery,
   });
 
   @override
@@ -244,6 +251,33 @@ class _ArmyOverviewSheetState extends State<ArmyOverviewSheet> {
               ),
               if (_open == _Open.busy) _busyDetail(),
               if (!o.readyIsNeed) ready,
+              if (widget.ranks case final ranks? when ranks.total.total > 0) ...[
+                _section('Ranks'),
+                RankSummary(title: 'Your army', counts: ranks.total),
+                for (final g in ArmyGroup.values)
+                  if ((ranks.byGroup[g]?.total ?? 0) > 0)
+                    Padding(
+                      key: ValueKey('rank-group-${g.name}'),
+                      padding: const EdgeInsets.only(top: 6),
+                      child: Row(children: [
+                        SizedBox(width: 92, child: Text(g.label, style: const TextStyle(color: HudStyle.text, fontSize: 13.5))),
+                        Expanded(child: _RankBar(ranks.byGroup[g]!)),
+                        const SizedBox(width: 8),
+                        Text('${ranks.byGroup[g]!.total}', style: const TextStyle(color: HudStyle.muted, fontSize: 13)),
+                      ]),
+                    ),
+                if (widget.onMastery != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 8),
+                    child: OutlinedButton.icon(
+                      key: const ValueKey('armyMastery'),
+                      onPressed: widget.onMastery,
+                      icon: const Icon(Icons.shield, size: 18, color: HudStyle.gold),
+                      label: const Text('Military mastery'),
+                      style: OutlinedButton.styleFrom(minimumSize: const Size(0, HudStyle.touch)),
+                    ),
+                  ),
+              ],
               _section('Remind me about'),
               _reminders(),
             ]),
@@ -548,3 +582,21 @@ class _ArmyOverviewSheetState extends State<ArmyOverviewSheet> {
 }
 
 enum _Tone { plain, attention, bad }
+
+/// A thin bar of one group's ranks.
+class _RankBar extends StatelessWidget {
+  final RankCounts counts;
+  const _RankBar(this.counts);
+
+  @override
+  Widget build(BuildContext context) => ClipRRect(
+        borderRadius: BorderRadius.circular(4),
+        child: SizedBox(
+          height: 8,
+          child: Row(children: [
+            for (final r in UnitRank.values)
+              if (counts.of(r) > 0) Expanded(flex: counts.of(r), child: ColoredBox(color: rankColor(r))),
+          ]),
+        ),
+      );
+}
