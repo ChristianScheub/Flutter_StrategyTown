@@ -9,6 +9,8 @@ import '../map/position.dart';
 import '../game/game_state.dart';
 import '../../rules/combat_rules.dart';
 import '../../rules/diplomacy_rules.dart';
+import '../../rules/research_rules.dart';
+import '../../rules/tower_balance.dart';
 import '../combat/combat_system.dart';
 import '../units/military/virtual_tower.dart';
 import '../units/capabilities/combat_capability.dart';
@@ -39,7 +41,7 @@ class DefensiveTower extends Building implements DefensiveStructure {
     return DefensiveTower(
       id: GameRng.nextId(),
       position: position,
-      baseAttackValue: baseAttackValue ?? 10,
+      baseAttackValue: baseAttackValue ?? TowerBalance.baseAttack,
       ownerID: ownerID,
     );
   }
@@ -68,35 +70,39 @@ class DefensiveTower extends Building implements DefensiveStructure {
 
   @override
   DefensiveTower upgrade() {
+    final newMax = min((maxHealth * TowerBalance.healthGrowth).round(), Resource.maxAmount);
     return copyWith(
       level: level + 1,
-      maxHealth: min((maxHealth * 1.2).round(), Resource.maxAmount),
+      maxHealth: newMax,
       // keeps damage, adds the gain
-      currentHealth: currentHealth + (min((maxHealth * 1.2).round(), Resource.maxAmount) - maxHealth),
-      baseAttackValue: min((baseAttackValue * 1.3).round(), Resource.maxAmount), // 30% mehr Schaden pro Level
+      currentHealth: currentHealth + (newMax - maxHealth),
     );
   }
 
+  /// The attack grows with the level in [attackValue] alone (one factor), so
+  /// nothing is added to [baseAttackValue] here.
   @override
-  DefensiveTower applyUpgradeValues() {
-    // Beispiel: erhöhe den Angriffswert pro Level
-    return copyWith(
-      baseAttackValue: min((baseAttackValue * 1.3).round(), Resource.maxAmount),
-    );
-  }
+  DefensiveTower applyUpgradeValues() => this;
 
   // DefensiveStructure implementation
   @override
-  int get defenseBonus => 3 * level; // +3 Verteidigung pro Level
+  int get defenseBonus => TowerBalance.garrisonDefencePerLevel * level; // +3 defence per level
 
   @override
-  int get garrisonCapacity => 2; // Fester Wert für Türme
+  int get garrisonCapacity => TowerBalance.garrisonRoom;
 
   @override
   int get attackRange => 5; // Fixed tower range
 
   @override
-  int get attackValue => min((baseAttackValue * (1 + (level - 1) * 0.3)).round(), Resource.maxAmount); // +30% pro Level
+  int get attackValue => attackAt(baseAttackValue, level);
+
+  /// The attack of a tower of [level] with the level-1 attack [base]:
+  /// base x 1.3^(level - 1), at most [Resource.maxAmount].
+  static int attackAt(int base, int level) {
+    final v = base * pow(TowerBalance.attackGrowth, level - 1);
+    return v >= Resource.maxAmount ? Resource.maxAmount : v.round();
+  }
 
   /// Creates a virtual unit for tower attacks
   /// What one shot of this tower would do to [target] now (0: it cannot
@@ -117,7 +123,7 @@ class DefensiveTower extends Building implements DefensiveStructure {
       combatCapability: CombatCapability(
         attackValue: attackValue,
         defenseValue: 0,
-        maxHealth: 999,
+        maxHealth: Resource.maxAmount,
         attackRange: attackRange + rangeBonus,
       ),
       creationTurn: 0,
@@ -126,14 +132,18 @@ class DefensiveTower extends Building implements DefensiveStructure {
     );
   }
 
-  /// Fires once per round. Enemy units come first (fighters before workers,
-  /// the nearest first); with no unit in range it shoots the nearest enemy
+  /// Fires [shots] shots per round. Enemy units come first (fighters before
+  /// workers, the nearest first); each shot hits another tile than the shots
+  /// before it, and its damage goes through all the units of that tile (the
+  /// lowest health first), a unit that falls passing the rest on to the next
+  /// ([CombatSystem.stackHits]). With no unit in range it shoots the nearest enemy
   /// building instead (barracks first, then towers, other buildings, walls).
   /// City centers are only ever captured, never shot down.
   GameState performAutoAttack(GameState state, {int rangeBonus = 0}) {
     var s = state;
+    final used = <int>{};
     for (var shot = 0; shot < shots; shot++) {
-      s = _fire(s, rangeBonus: rangeBonus);
+      s = _fire(s, used, rangeBonus: rangeBonus);
     }
     return s;
   }
@@ -142,105 +152,91 @@ class DefensiveTower extends Building implements DefensiveStructure {
   /// 3 from level 15, and so on.
   int get shots => 1 + (level - 1) ~/ 7;
 
-  /// Kept for [_fire]: the units it may hit, filled anew on every call.
-  static final List<Unit> _hits = [];
+  static int _tileKey(int x, int y) => (x + 16384) * 32768 + (y + 16384);
 
-  GameState _fire(GameState state, {int rangeBonus = 0}) {
-    final range = attackRange + rangeBonus;
-    int dist(Position p) => p.manhattanDistance(position);
-
-    // The target is the first unit after a sort by kind and distance; up to
-    // 32 candidates that sort keeps the list order of equal ones, so the
-    // first best one in the list is the target. More take the sort below.
-    final all = state.units;
-    // The units on the tiles within range, by place (the places of a tile
-    // are in no order: of equal candidates the one with the smaller place,
-    // the first in the list, wins). More than 32 candidates go through the
-    // pass over the list below and its sort.
-    {
-      Unit? best;
-      var bestFights = false;
-      var bestDist = 0, bestAt = -1, count = 0;
-      String? lastOwner;
-      var lastWar = false;
-      final px = position.x, py = position.y;
-      for (var dx = -range; dx <= range && count <= 32; dx++) {
-        final rest = range - dx.abs();
-        for (var dy = -rest; dy <= rest; dy++) {
-          final places = CombatRules.unitPlacesAt(all, px + dx, py + dy);
-          if (places == null) continue;
-          final d = dx.abs() + dy.abs();
-          for (var j = 0; j < places.length; j++) {
-            final i = places[j];
-            final u = all[i];
-            if (u.isAir) continue;
-            final owner = u.ownerID;
-            if (!identical(owner, lastOwner)) {
-              lastOwner = owner;
-              lastWar = DiplomacyRules.atWar(state, ownerID, owner);
-            }
-            if (!lastWar || state.isEmbarked(u.id)) continue;
-            count++;
-            final fights = u.isCombatUnit;
-            if (best == null ||
-                (fights && !bestFights) ||
-                (fights == bestFights && (d < bestDist || d == bestDist && i < bestAt))) {
-              best = u;
-              bestFights = fights;
-              bestDist = d;
-              bestAt = i;
-            }
-          }
-        }
-      }
-      if (best != null && count <= 32) {
-        return CombatSystem.performAttack(
-            state, _createVirtualAttackUnit(rangeBonus: rangeBonus), best);
-      }
-      if (count == 0) return _fireAtBuilding(state, range, rangeBonus);
+  /// The units a shot at the tile ([x], [y]) hits: the ground units of
+  /// players this tower's owner is at war with (not embarked), by list order.
+  List<Unit> stackAt(GameState state, int x, int y) {
+    final places = CombatRules.unitPlacesAt(state.units, x, y);
+    if (places == null) return const [];
+    final sorted = places.length > 1 ? (List<int>.of(places)..sort()) : places;
+    final out = <Unit>[];
+    for (final i in sorted) {
+      final u = state.units[i];
+      if (u.isAir || state.isEmbarked(u.id)) continue;
+      if (!DiplomacyRules.atWar(state, ownerID, u.ownerID)) continue;
+      out.add(u);
     }
-    Unit? best;
+    return out;
+  }
+
+  /// The tile the next shot aims at: the tiles in range with an enemy on
+  /// them, a tile with a fighter before one with workers only, the nearest
+  /// first, then the one whose first unit is first in the list. Tiles in
+  /// [used] (hit by earlier shots of this round) are left out. Null if none.
+  Position? targetTile(GameState state, {int rangeBonus = 0, Set<int> used = const {}}) {
+    final range = attackRange + rangeBonus;
+    final all = state.units;
+    final px = position.x, py = position.y;
+    Position? best;
     var bestFights = false;
-    var bestDist = 0;
-    var count = 0;
+    var bestDist = 0, bestAt = -1;
     String? lastOwner;
     var lastWar = false;
-    // Every unit that may be hit, in list order (for the sort below).
-    final hits = _hits..clear();
-    for (var i = 0; i < all.length; i++) {
-      final u = all[i];
-      final d = dist(u.position);
-      if (d > range || u.isAir) continue;
-      final owner = u.ownerID;
-      if (!identical(owner, lastOwner)) {
-        lastOwner = owner;
-        lastWar = DiplomacyRules.atWar(state, ownerID, owner);
+    for (var dx = -range; dx <= range; dx++) {
+      final rest = range - dx.abs();
+      for (var dy = -rest; dy <= rest; dy++) {
+        final places = CombatRules.unitPlacesAt(all, px + dx, py + dy);
+        if (places == null || used.contains(_tileKey(px + dx, py + dy))) continue;
+        var fights = false;
+        var first = -1; // first unit of the kind that decides the tile
+        for (var j = 0; j < places.length; j++) {
+          final i = places[j];
+          final u = all[i];
+          if (u.isAir) continue;
+          final owner = u.ownerID;
+          if (!identical(owner, lastOwner)) {
+            lastOwner = owner;
+            lastWar = DiplomacyRules.atWar(state, ownerID, owner);
+          }
+          if (!lastWar || state.isEmbarked(u.id)) continue;
+          final f = u.isCombatUnit;
+          if (first < 0 || (f && !fights) || (f == fights && i < first)) {
+            first = i;
+            fights = f;
+          }
+        }
+        if (first < 0) continue;
+        final d = dx.abs() + dy.abs();
+        if (best == null ||
+            (fights && !bestFights) ||
+            (fights == bestFights && (d < bestDist || d == bestDist && first < bestAt))) {
+          best = Position(x: px + dx, y: py + dy);
+          bestFights = fights;
+          bestDist = d;
+          bestAt = first;
+        }
       }
-      if (!lastWar || state.isEmbarked(u.id)) continue;
-      count++;
-      hits.add(u);
-      final fights = u.isCombatUnit;
-      if (best == null || (fights && !bestFights) || (fights == bestFights && d < bestDist)) {
-        best = u;
-        bestFights = fights;
-        bestDist = d;
-      }
     }
-    if (best != null && count <= 32) {
-      return CombatSystem.performAttack(
-          state, _createVirtualAttackUnit(rangeBonus: rangeBonus), best);
-    }
-    if (count > 32) {
-      final units = hits.sublist(0)
-        ..sort((a, b) {
-          final byKind = (b.isCombatUnit ? 1 : 0).compareTo(a.isCombatUnit ? 1 : 0);
-          return byKind != 0 ? byKind : dist(a.position).compareTo(dist(b.position));
-        });
-      return CombatSystem.performAttack(
-          state, _createVirtualAttackUnit(rangeBonus: rangeBonus), units.first);
-    }
+    return best;
+  }
 
-    return _fireAtBuilding(state, range, rangeBonus);
+  /// What one shot at the tile [at] would do now, unit by unit (see
+  /// [CombatSystem.stackHits]): the same hits the shot makes.
+  List<StackHit> previewShot(GameState state, Position at, {int rangeBonus = 0}) =>
+      CombatSystem.stackHits(state, _createVirtualAttackUnit(rangeBonus: rangeBonus), stackAt(state, at.x, at.y));
+
+  /// One shot: at the best tile not hit by an earlier shot of this round
+  /// ([used], which gets the tile); when every tile with enemies on it was
+  /// hit already, at the best one again; with no unit in range, at a building.
+  GameState _fire(GameState state, Set<int> used, {int rangeBonus = 0}) {
+    final range = attackRange + rangeBonus;
+    final at = targetTile(state, rangeBonus: rangeBonus, used: used) ??
+        (used.isEmpty ? null : targetTile(state, rangeBonus: rangeBonus));
+    if (at == null) return _fireAtBuilding(state, range, rangeBonus);
+    used.add(_tileKey(at.x, at.y));
+    return CombatSystem.performStackAttack(
+        state, _createVirtualAttackUnit(rangeBonus: rangeBonus), stackAt(state, at.x, at.y));
   }
 
   /// With no unit to hit: the nearest enemy building in range by kind.
@@ -269,7 +265,9 @@ class DefensiveTower extends Building implements DefensiveStructure {
     if (targets.isEmpty) return state;
 
     final target = targets.first;
-    final health = target.currentHealth - attackValue;
+    // The fortification mastery makes the tower hit buildings harder too (the
+    // same factor as against units).
+    final health = target.currentHealth - ResearchRules.towerDamage(state, ownerID, attackValue);
     if (health <= 0) return state.withoutBuilding(target);
     return state.copyWith(
       buildings: state.buildings

@@ -49,8 +49,8 @@ class EraRules {
   static const List<EraInfo> eras = [
     EraInfo(1, 'I', 'Antiquity', costFactor: 1, minTurns: 3, maxTurns: 6),
     EraInfo(2, 'II', 'Middle Ages', costFactor: 3, minTurns: 6, maxTurns: 9),
-    EraInfo(3, 'III', 'Gunpowder Age', costFactor: 10, minTurns: 8, maxTurns: 12),
-    EraInfo(4, 'IV', 'Industrialisation', costFactor: 120, minTurns: 10, maxTurns: 14),
+    EraInfo(3, 'III', 'Gunpowder Age', costFactor: 20, minTurns: 8, maxTurns: 12),
+    EraInfo(4, 'IV', 'Industrialisation', costFactor: 200, minTurns: 10, maxTurns: 14),
     EraInfo(5, 'V', 'Modern', costFactor: 150, minTurns: 12, maxTurns: 16),
   ];
 

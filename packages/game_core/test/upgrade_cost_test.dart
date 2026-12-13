@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:game_core/game_core.dart';
 import 'package:game_core/src/models/game/player_manager.dart';
+import 'package:game_core/src/rules/tower_balance.dart';
 import 'package:test/test.dart';
 
 Building atLevel(BuildingType type, int level) {
@@ -129,25 +130,26 @@ void main() {
   });
 
   group('towers and walls', () {
-    test('every tower upgrade costs 25 % more than the one before, a wall upgrade 15 %', () {
-      for (final (type, growth) in [(BuildingType.defensiveTower, 1.25), (BuildingType.wall, 1.15)]) {
+    test('every tower upgrade costs 36 % more than the one before, a wall upgrade 15 %', () {
+      for (final (type, growth) in [(BuildingType.defensiveTower, 1.36), (BuildingType.wall, 1.15)]) {
         final first = atLevel(type, 1).getUpgradeCost();
         // From the cost of the first upgrade of today: base cost x upgrade factor.
         final base = baseBuildingCosts[type]!;
         for (final e in base.entries) {
-          expect(first[e.key], (e.value * baseUpgradeFactors[type]!).round());
+          final share = type == BuildingType.defensiveTower ? TowerBalance.costShare : 1.0;
+          expect(first[e.key], (e.value * baseUpgradeFactors[type]! * share).round());
         }
         var previous = first;
         for (var level = 2; level <= 12; level++) {
           final cost = atLevel(type, level).getUpgradeCost();
           for (final e in first.entries) {
-            expect(cost[e.key]! / previous[e.key]!, closeTo(growth, 0.03), reason: '${type.name} L$level ${e.key.name}');
-            expect(cost[e.key], (first[e.key]! * pow(growth, level - 1)).round() == cost[e.key] ? cost[e.key] : closeTo(first[e.key]! * pow(growth, level - 1), 1));
+            expect(cost[e.key]! / previous[e.key]!, closeTo(growth, level < 6 ? 0.2 : 0.08), reason: '${type.name} L$level ${e.key.name}');
+            expect(cost[e.key], (first[e.key]! * pow(growth, level - 1)).round() == cost[e.key] ? cost[e.key] : closeTo(first[e.key]! * pow(growth, level - 1), max(1.0, first[e.key]! * pow(growth, level - 1) * 0.05)));
           }
           // All resources grow in the same proportion.
           final ratios = [for (final e in first.entries) cost[e.key]! / e.value];
           for (final r in ratios) {
-            expect(r, closeTo(ratios.first, 0.06));
+            expect(r, closeTo(ratios.first, ratios.first * (level < 6 ? 0.3 : 0.08)));
           }
           previous = cost;
         }

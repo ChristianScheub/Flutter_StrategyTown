@@ -11,6 +11,7 @@ import '../agent_session.dart';
 import 'ai_memory.dart';
 import 'ai_plan.dart';
 import 'ai_profile.dart';
+import 'ai_threat.dart' show Posture;
 import 'ai_view.dart';
 import 'front_builder.dart';
 import 'map_scan.dart';
@@ -25,7 +26,16 @@ class MilitaryModule {
 
   MilitaryModule(this.s, this.mem, this.plan);
 
+  /// Whether the army is worth sending against a tower, worked out once per
+  /// tower and turn (the army moves and strikes while it is asked).
+  final Map<String, bool> _breakable = {};
+
+
+  bool _canBreak(Building tower) => _breakable[tower.id] ??= _view().canBreak(tower);
+
   void run() {
+    _breakable.clear();
+    _gathered.clear();
     FrontBuilder(s, plan, skip: mem.homeBusy).run();
     final view = _view();
     // Commanders defend too when the city is under threat.
@@ -136,6 +146,7 @@ class MilitaryModule {
     if (raiders.isEmpty) return;
     final byId = {for (final u in view.myUnits) u.id: u};
     final standing = {for (final u in s.state.units) u.position: u};
+    if (AiExperiment.on('towerGarrison')) _garrisonTowers(view, ids, raiders, byId);
     for (final city in view.myCities) {
       final home = city.position;
       if (!raiders.any((e) => e.position.manhattanDistance(home) <= garrisonRadius)) continue;
@@ -252,8 +263,52 @@ class MilitaryModule {
   /// held (on trial).
   static const holdRadius = 8;
 
-  /// Units that walked into a building they took this turn: they stay on it.
-  final Set<String> _walkedIn = {};
+  /// Towers fall by damage and are taken over from a breach by a melee unit,
+  /// but never while one of my units stands on the tile: they are hit first.
+  /// A tower (or fortress) of mine that an enemy fighter that can capture
+  /// stands close to gets up to [towerGarrison] land fighters on its tile
+  /// (the tower's defence bonus counts for up to fifty of them), the nearest
+  /// that get there this turn; they strike from there. Taken out of [ids].
+  void _garrisonTowers(AiView view, List<String> ids, List<Unit> raiders, Map<String, Unit> byId) {
+    for (final tower in view.myBuildings) {
+      if (tower.type != BuildingType.defensiveTower && tower.type != BuildingType.fortress) continue;
+      final home = tower.position;
+      if (!raiders.any((e) => e.position.manhattanDistance(home) <= towerGarrisonRadius)) continue;
+      final onTile = s.state.units.where((u) => u.position == home && u.ownerID == s.playerId).length;
+      final stay = [
+        for (final u in s.state.units)
+          if (u.position == home && u.ownerID == s.playerId && ids.contains(u.id)) u.id,
+      ];
+      for (final id in stay) {
+        ids.remove(id);
+        _strikeFromPlace(id);
+      }
+      var have = onTile;
+      if (have >= towerGarrison) continue;
+      final candidates = [
+        for (final id in ids)
+          if (byId[id] case final u?
+              when u.isCombatUnit && u.canAct && !u.isNaval && !u.isAir && !u.isSiege &&
+                  u.type != UnitType.commander && u.position.manhattanDistance(home) <= u.actionsLeft)
+            u,
+      ]..sort((a, b) => a.position.manhattanDistance(home).compareTo(b.position.manhattanDistance(home)));
+      for (final u in candidates) {
+        if (have >= towerGarrison) break;
+        final path = PathFinder.path(s.state, u, home);
+        if (path == null || path.isEmpty || path.length > u.actionsLeft) continue;
+        if (s.move(u.id, home)) {
+          have++;
+          ids.remove(u.id);
+          _strikeFromPlace(u.id);
+        }
+      }
+    }
+  }
+
+  /// How many fighters a threatened tower is garrisoned with, and how close
+  /// (tiles) an enemy that can capture must be.
+  static const towerGarrison = 4;
+  static const towerGarrisonRadius = 6;
 
   /// [id] hits the most valuable enemy in reach without moving.
   void _strikeFromPlace(String id) {
@@ -309,7 +364,7 @@ class MilitaryModule {
       for (final t in left) {
         var power = 0.0;
         for (final e in left) {
-          if (e.position.manhattanDistance(t.position) <= clusterRadius) power += AiView.strengthOf(e);
+          if (e.position.manhattanDistance(t.position) <= clusterRadius) power += AiView.powerOf(view.state, e);
         }
         if (power > best) {
           best = power;
@@ -327,7 +382,7 @@ class MilitaryModule {
       while (free.isNotEmpty && have < need) {
         final u = free.removeAt(0);
         goals[u.id] = centre;
-        have += AiView.strengthOf(u);
+        have += AiView.powerOf(view.state, u);
       }
     }
     final campaign = plan.phase == AiPhase.attack || plan.attackReady;
@@ -373,7 +428,7 @@ class MilitaryModule {
     final units = [for (final id in ids) if (byId[id] != null) byId[id]!];
     final defenders = <String>{};
     if (threats.isNotEmpty) {
-      final need = 1.6 * threats.fold(0.0, (a, u) => a + AiView.strengthOf(u));
+      final need = 1.6 * threats.fold(0.0, (a, u) => a + AiView.powerOf(view.state, u));
       int distToThreat(Unit u) =>
           threats.fold(1 << 30, (best, t) => t.position.manhattanDistance(u.position) < best ? t.position.manhattanDistance(u.position) : best);
       final sorted = [...units]..sort((a, b) => distToThreat(a).compareTo(distToThreat(b)));
@@ -381,7 +436,7 @@ class MilitaryModule {
       for (final u in sorted) {
         if (have >= need && u.type != UnitType.commander) continue;
         defenders.add(u.id);
-        have += AiView.strengthOf(u);
+        have += AiView.powerOf(view.state, u);
       }
     }
     final campaign = plan.phase == AiPhase.attack || plan.attackReady;
@@ -425,7 +480,7 @@ class MilitaryModule {
     final view = AiView(s.state, s.playerId);
     for (final id in ids) {
       final unit = _unit(id);
-      if (unit == null || !unit.canAct || unit.isNaval || _walkedIn.contains(id)) continue;
+      if (unit == null || !unit.canAct || unit.isNaval) continue;
       final t = _tac;
       if (t == null) return;
       final step = t.evade(unit, view.nearestCity(unit.position)?.position);
@@ -470,6 +525,20 @@ class MilitaryModule {
   void _stayNearCity(Unit unit, AiView v) {
     final city = v.nearestCity(unit.position);
     if (city == null) return;
+    // A city centre garrisons up to 50 units with +2 defence a level: at the
+    // front, the idle soldiers stand on its tile (units there are hit first).
+    if (plan.posture != Posture.calm && v.citySafety(city) < 20 && CombatRules.isMeleeCapturer(unit) && !unit.isSiege) {
+      if (unit.position == city.position) return;
+      var there = 0;
+      for (final u in s.state.units) {
+        if (u.ownerID == s.playerId && u.isCombatUnit && u.position == city.position) there++;
+      }
+      if (there < 40 && unit.position.manhattanDistance(city.position) <= 6) {
+        final step = MapScan(s.state).stepToward(unit, city.position);
+        if (step != null) s.move(unit.id, step);
+        return;
+      }
+    }
     if (unit.position.manhattanDistance(city.position) > 3) {
       final step = MapScan(s.state).stepToward(unit, city.position);
       if (step != null) s.move(unit.id, step);
@@ -495,7 +564,7 @@ class MilitaryModule {
     // Standing opposite a weaker army: shoot at whatever is in reach.
     final (others, othersStrength) = _fightersInSight(v);
     if (others.isNotEmpty &&
-        v.armyStrength > 1.3 * othersStrength &&
+        v.armyPower > 1.3 * othersStrength &&
         _engage(unit, others, const [])) {
       return;
     }
@@ -558,7 +627,7 @@ class MilitaryModule {
       final u = seen[i];
       if (!u.isCombatUnit) continue;
       others.add(u);
-      strength = strength + AiView.strengthOf(u);
+      strength = strength + AiView.powerOf(v.state, u);
     }
     _fighters = (seen, others, strength);
     return (others, strength);
@@ -595,12 +664,14 @@ class MilitaryModule {
     final unit = _unit(id);
     if (unit == null || !unit.canAct) return;
     final v = _view();
-    if (_retreatIfWeak(unit, v)) return;
+    // A siege unit within reach of a tower its army can break fires on, hurt or
+    // not: its attack does not shrink with its health.
+    if (!(_breachFirst && _firesOnTower(unit, v)) && _retreatIfWeak(unit, v)) return;
     final scan = _advanceScan(v);
-    // Next logic: a tower within reach is taken at once (it fires for me
-    // then) rather than fled from.
-    // (Standing in its reach is no reason to hold back here: it is taken now.)
-    if (_towerCapture && !unit.isSiege && _engage(unit, const [], _towersInReach(unit, v))) return;
+    // Next logic: a tower in breach (below a quarter of its health) within
+    // reach is taken at once by a melee unit (it fires for me then) rather
+    // than fled from; towers do not fall by touch any more.
+    if (_towerCapture && CombatRules.isMeleeCapturer(unit) && _engage(unit, const [], _towersInBreach(unit, v))) return;
     // Already inside tower reach with too small an army: pull back first.
     if (plan.avoidTowers && _leaveTowerRange(unit, v)) return;
     final owner = plan.targetOwner;
@@ -620,6 +691,26 @@ class MilitaryModule {
         ? v.enemyBuildings
         : [...v.enemyBuildings.where((b) => b is! Wall), breach];
     if (_engage(unit, v.enemyUnits, buildings, scan: scan)) return;
+    // Towers fall by damage: siege and ranged units work on the towers they
+    // can break, melee units take the ones in breach and otherwise wait
+    // outside the reach of the towers the siege is opening.
+    // City centres fall by damage as well (nobody walks in): the same goal
+    // logic for them whatever the level.
+    if (_breachFirst || v.enemyCities.isNotEmpty) {
+      final tower = _towerGoal(unit, v);
+      if (tower != null) {
+        final breached = CombatRules.inBreach(tower);
+        final range = CombatRules.isMeleeCapturer(unit) ? 1 : (unit.combatCapability?.attackRange ?? 1);
+        final step = _guard(unit, scan.stepToAttack(unit, tower.position, range), tower.position);
+        if (step != null) {
+          if (!breached && v.inTowerRange(step) && !v.inTowerRange(unit.position) && !_siegeGathered(v, tower)) {
+            return;
+          }
+          if (step != unit.position) s.move(unit.id, step);
+          return;
+        }
+      }
+    }
     final goal = breach?.position ?? target;
     if (goal != null) {
       // A building is taken by walking in (or by melee), so head for the
@@ -629,6 +720,9 @@ class MilitaryModule {
           ? 0
           : (unit.combatCapability?.attackRange ?? 1);
       final step = _guard(unit, scan.stepToAttack(unit, goal, range), goal);
+      if (step != null && _breachFirst && _waitsForSiege(unit) && v.inTowerRange(step) && !v.inTowerRange(unit.position) && _holdForSiege(v, step)) {
+        return;
+      }
       // Next logic: the army gathers at the edge of the towers' reach and goes
       // in together; one by one, each tower shot a unit before any reached it.
       if (step != null && _staging && v.inTowerRange(step) && !v.inTowerRange(unit.position) && !_assaultReady(v, goal)) {
@@ -722,23 +816,91 @@ class MilitaryModule {
 
   static final Expando<Set<int>> _tilesOf = Expando();
 
-  List<Building> _towersInReach(Unit unit, AiView v) {
+  /// Whether one of my melee units that can take [tower] over is within a
+  /// few moves of it.
+  bool _meleeNear(Building tower) {
+    for (final u in s.state.units) {
+      if (u.ownerID == s.playerId && CombatRules.isMeleeCapturer(u) && u.position.manhattanDistance(tower.position) <= 3 * u.maxActions) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /// Whether [unit], a siege or ranged unit, can hit a tower of the enemy
+  /// this turn that the army is out to break.
+  bool _firesOnTower(Unit unit, AiView v) {
+    if (CombatRules.isMeleeCapturer(unit)) return false;
+    final reach = unit.actionsLeft - 1 + (unit.combatCapability?.attackRange ?? 1);
+    for (final t in v.knownEnemyTowers) {
+      if (t.position.manhattanDistance(unit.position) <= reach && !CombatRules.inBreach(t) && _canBreak(t)) return true;
+    }
+    return false;
+  }
+
+  final Map<String, bool> _gathered = {};
+
+  bool _siegeGathered(AiView v, Building tower) => _gathered[tower.id] ??= v.siegeGathered(tower);
+
+  bool get _breachFirst => plan.advanced && AiExperiment.on('breachSiege');
+
+  /// Melee units that wait for the siege to open a tower (siege, ranged units,
+  /// ships and aircraft work on it).
+  bool _waitsForSiege(Unit unit) => CombatRules.isMeleeCapturer(unit) && !unit.isSiege;
+
+  /// Whether [step] lies in the reach of a tower that my siege units are
+  /// about to open (the tower can be broken, and by the siege units alone):
+  /// a melee unit does not walk in before it is in breach.
+  bool _holdForSiege(AiView v, Position step) {
+    for (final t in v.knownEnemyTowers) {
+      if (t.position.manhattanDistance(step) > v.towerRangeOf(t)) continue;
+      if (CombatRules.inBreach(t)) continue;
+      if (_canBreak(t) && v.siegeOpens(t)) return true;
+    }
+    return false;
+  }
+
+  /// The tower [unit] works on this turn, or null: a siege or ranged unit
+  /// goes for the nearest tower its army can break (not one in breach when
+  /// melee units are near to take it), a melee unit for the nearest one in
+  /// breach.
+  Building? _towerGoal(Unit unit, AiView v) {
+    final melee = CombatRules.isMeleeCapturer(unit);
+    Building? best;
+    var bestD = 1 << 30;
+    for (final t in [if (_breachFirst) ...v.knownEnemyTowers, ...v.enemyCities]) {
+      final d = t.position.manhattanDistance(unit.position);
+      if (d > towerGoalRadius || d >= bestD) continue;
+      if (CombatRules.inBreach(t)) {
+        if (!melee) continue;
+      } else if (melee || !_canBreak(t)) {
+        continue;
+      }
+      best = t;
+      bestD = d;
+    }
+    return best;
+  }
+
+  /// How far (tiles) a unit looks for a tower to work on.
+  static const towerGoalRadius = 18;
+
+  /// The enemy towers and fortresses within [unit]'s reach that are in
+  /// breach: the ones a melee unit can take over now.
+  List<Building> _towersInBreach(Unit unit, AiView v) {
     final reach = unit.actionsLeft - 1 + (unit.combatCapability?.attackRange ?? 1);
     return [
-      for (final b in v.knownEnemyTowers)
-        if (_shoots(b) && b.position.manhattanDistance(unit.position) <= reach) b,
+      for (final b in v.enemyBuildings)
+        if (b.type != BuildingType.flakTower &&
+            CombatRules.fallsByDamage(b) &&
+            CombatRules.inBreach(b) &&
+            b.position.manhattanDistance(unit.position) <= reach)
+          b,
     ];
   }
 
   bool get _towerCapture => plan.advanced && AiExperiment.on('towerCapture');
   bool get _staging => plan.advanced && AiExperiment.on('staging');
-
-  static bool _shoots(Building b) =>
-      b.type == BuildingType.defensiveTower || b.type == BuildingType.flakTower || b.type == BuildingType.fortress;
-
-  /// From this level on a siege unit leaves a tower alone: its hits hardly
-  /// count against the tower's health (next logic).
-  static const siegeUselessLevel = 15;
 
   /// The assault on [goal] goes in once this many fighters per shot of the
   /// towers covering it stand at the edge (next logic).
@@ -793,7 +955,6 @@ class MilitaryModule {
 
     Position? bestTarget;
     var bestScore = -1e9;
-    var onBuilding = false;
     final tac = _tac;
     final hitsAir = unit.spec.hitsAir;
     final ux = unit.position.x, uy = unit.position.y;
@@ -814,7 +975,6 @@ class MilitaryModule {
         bestScore = score;
         bestAt = i;
         bestTarget = e.position;
-        onBuilding = false;
       }
     }
 
@@ -842,39 +1002,41 @@ class MilitaryModule {
     final ranged = cap.attackRange > 1;
     for (var j = 0; j < enemyBuildings.length; j++) {
       final b = enemyBuildings[j];
-      if (ranged && !unit.isSiege && b is! Wall) continue; // archers cannot capture
+      if (ranged && !unit.isSiege && b is! Wall && !CombatRules.fallsByDamage(b)) continue; // archers cannot capture
       final d = unit.position.manhattanDistance(b.position);
       if (d > reach) continue;
       var score = b.type == BuildingType.cityCenter ? 8.0 : (b is Wall ? 1.0 : 4.0);
-      // Next logic: a tower is taken by any fighter that reaches it, however
-      // high its level, and then fires for me; a ram only scratches a high one.
-      if (_towerCapture && _shoots(b)) {
-        if (unit.isSiege) {
-          if (b.level >= siegeUselessLevel) continue;
+      // Towers fall by damage. A tower in breach is taken by a
+      // melee unit that reaches it (it fires for me then); one that is not
+      // is only worth hitting when the army can bring it down within a few
+      // rounds, else the units would only be shot at (docs/tower-breach.md).
+      if (CombatRules.fallsByDamage(b)) {
+        if (CombatRules.inBreach(b)) {
+          if (CombatRules.isMeleeCapturer(unit)) {
+            score = 9.0;
+          } else if (!unit.isSiege && !unit.isAir) {
+            continue;
+          } else if (_breachFirst && _meleeNear(b)) {
+            continue; // a melee unit takes it over (levels halved) rather than losing it
+          } else {
+            score = 8.0;
+          }
+        } else if (b.type == BuildingType.flakTower) {
+          score = 2.0;
+        } else if (!_canBreak(b)) {
+          continue;
         } else {
-          score = 9.0;
+          score = unit.isSiege || ranged ? 9.0 : 5.0;
         }
       }
       score -= d * 0.1;
       if (score > bestScore) {
         bestScore = score;
         bestTarget = b.position;
-        onBuilding = b is! Wall;
       }
     }
     final target = bestTarget;
     if (target == null) return false;
-    // On trial: a building is taken by walking in where the way is free, so
-    // the fighter stands on it afterwards (a blow from next to it takes it
-    // too, but leaves it empty for the next enemy that walks in).
-    if (onBuilding && !unit.isSiege && cap.attackRange <= 1 && unit.canCapture &&
-        AiExperiment.trial(s.playerId, 'walkIn') &&
-        PathFinder.reachable(s.state, unit, unit.actionsLeft).containsKey(target) &&
-        s.move(unit.id, target)) {
-      _walkedIn.add(unit.id);
-      return true;
-    }
-
     final stand = tac != null && cap.attackRange > 1 && AiExperiment.on('kite')
         ? tac.standFor(unit, target, cap.attackRange, danger: scan.danger)
         : scan.tileToAttackFrom(unit, target, cap.attackRange);

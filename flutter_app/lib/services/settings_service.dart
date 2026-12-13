@@ -50,4 +50,42 @@ class SettingsService {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool(_map3dKey, on);
   }
+
+  static const _eraStampKey = 'setting_era_stamp_seen';
+
+  /// Whether the full-screen moment of a new era was shown before (the first
+  /// time it is a whole screen, later a short banner).
+  static Future<bool> loadEraStampSeen() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getBool(_eraStampKey) ?? false;
+  }
+
+  static Future<void> saveEraStampSeen() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_eraStampKey, true);
+  }
+
+  static const _eraCoachKey = 'setting_era_coach_seen';
+
+  /// Whether the player tapped "Understood" on the first hint of the era chip.
+  static Future<bool> loadEraCoachSeen() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getBool(_eraCoachKey) ?? false;
+  }
+
+  static Future<void> saveEraCoachSeen(bool seen) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_eraCoachKey, seen);
+  }
+
+  /// Whether a first hint was understood: 'slot' (research slot) or 'rank'.
+  static Future<bool> loadCoachSeen(String which) async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getBool('setting_coach_$which') ?? false;
+  }
+
+  static Future<void> saveCoachSeen(String which) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('setting_coach_$which', true);
+  }
 }

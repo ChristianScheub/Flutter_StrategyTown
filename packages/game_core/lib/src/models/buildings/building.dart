@@ -11,11 +11,13 @@ import 'farm.dart';
 import 'lumber_camp.dart';
 import 'mine.dart';
 import '../../rules/economy_rules.dart';
+import '../../rules/tower_balance.dart';
 import 'building_spec.dart';
 import 'airfield.dart';
 import 'dam.dart';
 import 'flak_tower.dart';
 import 'fortress.dart';
+import '../../rules/city_growth.dart';
 import 'harbour.dart';
 import 'library.dart';
 import 'market.dart';
@@ -185,6 +187,8 @@ const Map<BuildingType, String> buildingRequiresTech = {
 /// others have none). A building of an older save above its cap keeps its
 /// level, but its level bonus counts only up to the cap.
 const Map<BuildingType, int> maxBuildingLevels = {
+  // The radius of a city has reached its limit by then (see [CityGrowth]).
+  BuildingType.cityCenter: CityGrowth.maxLevel,
   // Each adds 15% to farms, camps or mines, levels 2 and 3 another 5% each.
   BuildingType.mill: 3,
   BuildingType.sawmill: 3,
@@ -313,7 +317,8 @@ abstract class Building extends Equatable {
   Building upgrade() {
     // More maximum health; the gained points are added to the current health
     // too, so an undamaged building stays undamaged.
-    final newMax = min((maxHealth * 1.2).round(), Resource.maxAmount);
+    final growth = type == BuildingType.fortress || type == BuildingType.flakTower ? TowerBalance.healthGrowth : 1.2;
+    final newMax = min((maxHealth * growth).round(), Resource.maxAmount);
     final upgraded = copyWith(
       level: level + 1,
       maxHealth: newMax,
@@ -348,7 +353,7 @@ abstract class Building extends Equatable {
 
   /// By how much each upgrade of a tower or a wall costs more than the one before.
   static const Map<BuildingType, double> growthPerUpgrade = {
-    BuildingType.defensiveTower: 1.25,
+    BuildingType.defensiveTower: TowerBalance.costGrowth,
     BuildingType.wall: 1.15,
   };
 
@@ -367,14 +372,23 @@ abstract class Building extends Equatable {
     if (paid != null) return paid;
     final baseCosts = baseBuildingCosts[type] ?? {};
     final upgradeFactor = baseUpgradeFactors[type] ?? 1.3;
+    if (type == BuildingType.cityCenter) {
+      final grown = CityGrowth.upgradeCost(level, baseCosts);
+      if (grown != null) return grown;
+    }
 
     // Towers and walls: every upgrade costs a fixed share more than the one
-    // before (towers 25 %, walls 15 %), starting from the cost of the first
-    // upgrade, all resources in the same proportion.
+    // before (towers 36 %, see [TowerBalance], walls 15 %), starting from the cost of the first
+    // upgrade (a tower's is [TowerBalance.costShare] of base x upgrade factor), all
+    // resources in the same proportion.
     final growth = growthPerUpgrade[this.type];
     if (growth != null) {
+      final share = this.type == BuildingType.defensiveTower ? TowerBalance.costShare : 1.0;
       final factor = pow(growth, level - 1);
-      return baseCosts.map((r, cost) => MapEntry(r, (cost * upgradeFactor * factor).round()));
+      return baseCosts.map((r, cost) {
+        final v = cost * upgradeFactor * share * factor;
+        return MapEntry(r, v >= Resource.maxAmount * 2 ? Resource.maxAmount * 2 : v.round());
+      });
     }
 
     return baseCosts.map((type, cost) {

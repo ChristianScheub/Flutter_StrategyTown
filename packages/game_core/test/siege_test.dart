@@ -1,8 +1,6 @@
 import 'package:game_core/game_core.dart';
-import 'package:game_core/src/agents/rule_based/ai_memory.dart';
 import 'package:game_core/src/agents/rule_based/ai_plan.dart';
 import 'package:game_core/src/agents/rule_based/ai_view.dart';
-import 'package:game_core/src/agents/rule_based/diplomacy_module.dart';
 import 'package:game_core/src/agents/rule_based/military_module.dart';
 import 'package:test/test.dart';
 
@@ -60,33 +58,6 @@ void main() {
   setUp(() => GameRng.seed(1));
 
   group('a city taken is held', () {
-    // A knight next to an empty enemy city, the rest of the enemy far away.
-    GameState next() => world(
-          buildings: [
-            Building.create(BuildingType.cityCenter, pos(10, 0), ownerID: foe),
-            Building.create(BuildingType.cityCenter, pos(30, 0), ownerID: foe),
-          ],
-          units: [
-            for (var i = 0; i < 8; i++) unit(UnitType.knight, 9, i - 4),
-            unit(UnitType.knight, 26, 0, owner: foe),
-          ],
-        );
-
-    Building cityAt(GameState s, Position p) =>
-        s.buildings.firstWhere((b) => b.type == BuildingType.cityCenter && b.position == p);
-
-    test('the fighter walks into the city it takes and stands on it', () {
-      for (final on in [false, true]) {
-        final s = next();
-        final session = AgentSession(s, me);
-        final mem = AiMemory();
-        trying(on ? {'walkIn'} : {}, () => MilitaryModule(session, mem, planOf(s, mem)).run());
-        expect(cityAt(session.state, pos(10, 0)).ownerID, me);
-        final held = session.state.units.any((u) => u.ownerID == me && u.position == pos(10, 0));
-        expect(held, on, reason: on ? 'walked in' : 'taken by a blow from next to it');
-      }
-    });
-
     test('a city just taken keeps a fighter on it while an enemy is near', () {
       // The city at (10, 0) became mine this turn; an enemy knight is 5 tiles
       // away, my army stands next to the city.

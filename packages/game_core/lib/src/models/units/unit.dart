@@ -83,6 +83,9 @@ abstract class Unit extends Equatable {
   int get maxHealth => combatCapability?.maxHealth ?? 50;
   int get currentHealth => combatCapability?.currentHealth ?? maxHealth;
 
+  /// Experience earned in fights (0 for a unit that cannot fight).
+  int get xp => combatCapability?.xp ?? 0;
+
   const Unit({
     required this.id,
     required this.type,
@@ -185,6 +188,8 @@ abstract class Unit extends Equatable {
         defenseValue,
         maxHealth,
         currentHealth,
+        xp,
+        combatCapability?.guardRound ?? 0,
         isCombatUnit,
         ownerID,
         creationTurn,
@@ -210,6 +215,9 @@ abstract class Unit extends Equatable {
       'currentHealth': currentHealth,
       'isCombatUnit': isCombatUnit,
       'ownerID': ownerID,
+      // Only written for a unit that has fought (older saves have neither).
+      if (xp > 0) 'xp': xp,
+      if ((combatCapability?.guardRound ?? 0) > 0) 'guardRound': combatCapability!.guardRound,
     };
   }
   

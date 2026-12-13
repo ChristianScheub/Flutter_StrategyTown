@@ -106,6 +106,13 @@ void main(List<String> args) {
         return a;
       });
   String p(Position x) => '${x.x},${x.y}';
+
+  /// ' Veteran xp 9 (15 to Elite)' for a fighter with a rank or experience.
+  String rankText(Unit u) {
+    if (!VeteranRules.canRank(u) || VeteranRules.xpOf(u) == 0) return '';
+    final left = VeteranRules.xpToNext(u);
+    return ' ${VeteranRules.rankOf(u).label} xp ${VeteranRules.xpOf(u)}${left == null ? '' : ' ($left to ${VeteranRules.rankOf(u).next!.label})'}';
+  }
   String who(String id) => id == me
       ? 'you'
       : id.startsWith('human_player_')
@@ -143,13 +150,17 @@ void main(List<String> args) {
     }
     print('your units:');
     for (final u in v.myUnits) {
-      print('  ${nameOf(u.id, unit: true)} ${u.type.name} @${p(u.position)} hp ${u.currentHealth}/${u.maxHealth} act ${u.actionsLeft}/${u.maxActions}');
+      print('  ${nameOf(u.id, unit: true)} ${u.type.name} @${p(u.position)} hp ${u.currentHealth}/${u.maxHealth} act ${u.actionsLeft}/${u.maxActions}${rankText(u)}');
+    }
+    final ranks = VeteranRules.armyRanks(s, me);
+    if (ranks.total.total > 0) {
+      print('army ranks: ${ranks.total.recruits} Recruit, ${ranks.total.veterans} Veteran, ${ranks.total.elites} Elite');
     }
     final others = s.units.where((u) => u.ownerID != me && v.visible(u.position)).toList();
     final otherB = s.buildings.where((b) => b.ownerID != me && v.visible(b.position)).toList();
     print('seen: ${others.length} foreign units, ${otherB.length} foreign buildings');
     for (final u in others) {
-      print('  ${who(u.ownerID)} ${u.type.name} @${p(u.position)} hp ${u.currentHealth}/${u.maxHealth}');
+      print('  ${who(u.ownerID)} ${u.type.name} @${p(u.position)} hp ${u.currentHealth}/${u.maxHealth}${VeteranRules.canRank(u) && VeteranRules.xpOf(u) >= VeteranRules.veteranXp ? ' ${VeteranRules.rankOf(u).label}' : ''}');
     }
     for (final b in otherB) {
       print('  ${who(b.ownerID)} ${b.type.name} L${b.level} @${p(b.position)} hp ${b.currentHealth}/${b.maxHealth}');
@@ -355,6 +366,7 @@ void main(List<String> args) {
         'walls': own.where((b) => b.type == BuildingType.wall).length,
         'library': own.where((b) => b.type == BuildingType.library).map((b) => '${b.position.x},${b.position.y}').firstOrNull,
         'techs': s.researchOf(id).completed.length,
+        if (s.researchOf(id).mastery.isNotEmpty) 'mastery': {for (final e in s.researchOf(id).mastery.entries) e.key.name: e.value},
         'res': {for (final t in ResourceType.values) t.name: r?.getAmount(t) ?? 0},
         if (plan != null) ...{
           'phase': plan.phase.name,
@@ -466,6 +478,9 @@ commands (units/buildings by the short names from "show"):
   upgrade B                upgrade building
   research B TECH          university B starts TECH
   techs                    list technologies you can research
+  mastery                  the lines of military mastery: level, cap, next cost, duration, why not
+  buy LINE                 buy the next level of a line (infantry, ranged, cavalry, siege, fortification)
+  gift LINE                use a free level of a new era on a line
   war P | propose P KIND | respond P yes/no   diplomacy (P = ai1, ai2 ..., p1, p2 ...; KIND peace/pact/alliance)
   propose P KIND {JSON}    with --deep: terms besides (or, with KIND deal, instead of) a treaty, e.g.
                            {"give":{"wood":100},"get":{"stone":50}} pays once (up to 300 a resource);
@@ -516,6 +531,14 @@ commands (units/buildings by the short names from "show"):
           print('to ${p(to)}: ${result(notifier.dispatch(MoveUnit(me, u.id, to)))}');
         case 'attack':
           final u = unitOf(w[1]);
+          if (u != null) {
+            // The fight preview: every contribution as a line.
+            final target = CombatRules.targetAt(st(), u, Position(x: n(2), y: n(3)));
+            if (target != null && u.isCombatUnit) {
+              final b = CombatSystem.breakdown(st(), u, target);
+              print('  preview: ${b.lines.map((l) => l.toString()).join(', ')} => ${b.damage} damage (hp ${target.currentHealth})');
+            }
+          }
           print(u == null ? 'no such unit' : result(notifier.dispatch(Attack(me, u.id, Position(x: n(2), y: n(3))))));
           events();
         case 'found':
@@ -555,6 +578,22 @@ commands (units/buildings by the short names from "show"):
             return '${t.id}[${EraRules.romanOf(t.era)}](${turns}r${turns == t.turns ? '' : ' of ${t.turns}'} ${t.cost.entries.map((e) => '${e.value} ${e.key.name}').join(' ')}$help)';
           });
           print('era ${EraRules.romanOf(era)} ${EraRules.nameOf(era)}; available: ${open.join(', ')}');
+        case 'mastery':
+          final s = st();
+          final r = s.researchOf(me);
+          print('era ${EraRules.romanOf(EraRules.eraOf(s, me))}; free levels to choose: ${r.giftsPending}'
+              '${r.giftsPending > 0 ? ' (gift LINE; open: ${MasteryRules.giftLines(s, me).map((l) => l.name).join(', ')})' : ''}');
+          for (final m in MasteryRules.overview(s, me)) {
+            final next = m.nextLevel == null
+                ? ''
+                : ' next L${m.nextLevel}: ${m.nextCost.entries.map((e) => '${e.value} ${e.key.name}').join(' ')}, ${m.nextTurns ?? MasteryRules.baseTurnsOf(m.nextLevel!)} rounds (${m.effectText})';
+            final running = m.running == null ? '' : ' [researching L${m.running!.level}, ${m.running!.turnsLeft} rounds left]';
+            print('  ${m.line.name.padRight(14)} L${m.level} (era cap ${m.eraCap}, last 30)$next$running${m.reason == null ? '' : ' -- ${m.reason}'}');
+          }
+        case 'buy':
+          print(result(notifier.dispatch(BuyMastery(me, w[1]))));
+        case 'gift':
+          print(result(notifier.dispatch(ChooseEraGift(me, w[1]))));
         case 'war':
           print(result(notifier.dispatch(DeclareWar(me, idOf(w[1])))));
         case 'propose':
