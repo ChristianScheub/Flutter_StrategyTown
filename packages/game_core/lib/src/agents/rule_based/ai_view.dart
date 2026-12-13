@@ -16,6 +16,7 @@ import '../../models/resource/resource.dart';
 import '../../models/units/unit.dart';
 import '../../models/units/unit_spec.dart';
 import '../../rules/path_finder.dart';
+import 'ai_profile.dart';
 import '../../rules/mastery_rules.dart';
 import '../../rules/research_rules.dart';
 import '../../rules/terrain_events.dart';
@@ -1519,14 +1520,25 @@ class AiView {
   /// dash to the target. 0 when no tower is known.
   int siegeNeed(Position near) {
     if (knownEnemyTowers.isEmpty) return 0;
+    // On trial ('nearTowers'): only the towers near the target count. Every
+    // known tower on the map added a quarter of its weight, and late in a game
+    // (dozens of towers that fell many units each) the siege of a bare village
+    // asked for thousands of fighters: the army never went.
+    final nearOnly = AiExperiment.trial(me, 'nearTowers');
     var need = 20.0;
     for (final t in knownEnemyTowers) {
+      final d = t.position.manhattanDistance(near);
+      if (nearOnly && d > towerRange + 3 + siegeBand) continue;
       final weight = _siegeWeight(t);
-      final covers = t.position.manhattanDistance(near) <= towerRange + 3;
+      final covers = d <= towerRange + 3;
       need += covers ? weight : weight * 0.25;
     }
     return need.round();
   }
+
+  /// Towers this much beyond the firing positions of a siege still count a
+  /// little for it (the last dash to the target passes them; on trial).
+  static const siegeBand = 8;
 
   /// How far [tower] shoots (its owner's research included).
   int towerRangeOf(Building tower) => _rangeOf(tower);
