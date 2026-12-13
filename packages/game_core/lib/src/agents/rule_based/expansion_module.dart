@@ -100,8 +100,14 @@ class ExpansionModule {
     // With a gap the rings start at it; on trial the search goes on outwards,
     // thinner the farther it goes: the map grows without end, so there is
     // always land further out.
+    // On trial ('farSettle'): without a gap too, the search goes on outwards
+    // when the land near home is taken, instead of the settler waiting.
     final rings = gap <= 0
-        ? const [(6, 14, 2), (15, 24, 2)]
+        ? [
+            (6, 14, 2),
+            (15, 24, 2),
+            if (AiExperiment.trial(s.playerId, 'farSettle')) ...[(25, 45, 3), (46, 80, 4)],
+          ]
         : [
             (apart, gap + 10, 2),
             (gap + 11, gap + 24, 2),
