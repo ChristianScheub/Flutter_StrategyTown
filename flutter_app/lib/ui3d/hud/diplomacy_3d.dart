@@ -6,6 +6,7 @@ import 'package:game_core/game_core.dart';
 
 import '../render/scene_painter.dart' show OwnerColors;
 import '../../widgets/ai_level_label.dart';
+import 'diplomacy_details.dart';
 import 'diplomacy_forecast.dart';
 import 'hud_style.dart';
 import '../../utils/amounts.dart';
@@ -530,6 +531,7 @@ class Diplomacy3D extends ConsumerWidget {
                     ),
                   ]),
                 ),
+          if (!human) _DetailsToggle(me: me, other: other, name: name),
         ]),
       ),
     );
@@ -562,4 +564,34 @@ class Diplomacy3D extends ConsumerWidget {
           statusPill(s),
         ]),
       );
+}
+
+/// "Details" under a player: opens the tabs with the numbers behind the answers.
+class _DetailsToggle extends StatefulWidget {
+  final String me;
+  final String other;
+  final String Function(String) name;
+
+  const _DetailsToggle({required this.me, required this.other, required this.name});
+
+  @override
+  State<_DetailsToggle> createState() => _DetailsToggleState();
+}
+
+class _DetailsToggleState extends State<_DetailsToggle> {
+  bool _open = false;
+
+  @override
+  Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Align(
+          alignment: Alignment.centerLeft,
+          child: TextButton.icon(
+            key: ValueKey('details-${widget.other}'),
+            onPressed: () => setState(() => _open = !_open),
+            icon: Icon(_open ? Icons.expand_less : Icons.expand_more, size: 18),
+            label: Text(_open ? 'Hide details' : 'Details'),
+          ),
+        ),
+        if (_open) PlayerDetails(me: widget.me, other: widget.other, name: widget.name),
+      ]);
 }
