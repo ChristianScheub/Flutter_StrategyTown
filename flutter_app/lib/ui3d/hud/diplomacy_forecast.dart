@@ -16,7 +16,8 @@ class OfferForecast {
 
   /// The forecast for [me] offering [kind] to [other], or null when [other]
   /// is a person (people answer for themselves).
-  static OfferForecast? of(WidgetRef ref, GameState state, String me, String other, ProposalKind kind) {
+  static OfferForecast? of(WidgetRef ref, GameState state, String me, String other, ProposalKind kind,
+      {DealTerms? terms}) {
     if (state.playerManager.isHumanPlayer(other)) return null;
     final notifier = ref.read(gameStateProvider.notifier);
     final profile = notifier.aiProfileOf(other);
@@ -26,7 +27,7 @@ class OfferForecast {
     if (profile.neural || (profile.doctrines && memory == null)) {
       return const OfferForecast(null, 'their plan is not known');
     }
-    final p = DiplomacyModule.prognosis(state, other, me, kind, profile: profile, memory: memory);
+    final p = DiplomacyModule.prognosis(state, other, me, kind, profile: profile, memory: memory, terms: terms);
     return OfferForecast(p.yes, p.why, p);
   }
 
@@ -34,24 +35,47 @@ class OfferForecast {
   /// waiting. The same calculation as the answer, tried again a few rounds on.
   /// Empty when the answer is a yes already, or waiting does not help (a
   /// veto that does not pass with time).
-  static List<ForecastHelp> help(WidgetRef ref, GameState state, String me, String other, ProposalKind kind) {
-    final now = of(ref, state, me, other, kind);
+  static List<ForecastHelp> help(WidgetRef ref, GameState state, String me, String other, ProposalKind kind,
+      {DealTerms? terms}) {
+    final now = of(ref, state, me, other, kind, terms: terms);
     final answer = now?.answer;
     if (answer == null || answer.yes) return const [];
     final notifier = ref.read(gameStateProvider.notifier);
     final profile = notifier.aiProfileOf(other);
     final memory = notifier.ruleAgents[other]?.memory;
+    final out = <ForecastHelp>[];
     for (final wait in const [1, 2, 3, 4, 6, 8, 12, 16, 24, 32]) {
       final later = DiplomacyModule.prognosis(state.copyWith(turn: state.turn + wait), other, me, kind,
-          profile: profile, memory: memory);
+          profile: profile, memory: memory, terms: terms);
       if (later.yes) {
-        return [
-          ForecastHelp('Wait $wait ${wait == 1 ? 'round' : 'rounds'}', later.sum - answer.sum, true,
-              'the same calculation, $wait ${wait == 1 ? 'round' : 'rounds'} on'),
-        ];
+        out.add(ForecastHelp('Wait $wait ${wait == 1 ? 'round' : 'rounds'}', later.sum - answer.sum, true,
+            'the same calculation, $wait ${wait == 1 ? 'round' : 'rounds'} on'));
+        break;
       }
     }
-    return const [];
+    // A payment: the calculation says how much tips it, capped to what you hold.
+    final units = answer.paymentUnits;
+    if (units != null) {
+      final stock = state.getPlayerResources(me);
+      var type = ResourceType.values.first;
+      for (final t in ResourceType.values) {
+        if (stock.getAmount(t) > stock.getAmount(type)) type = t;
+      }
+      final affordable = units <= DealRules.maxPayment && stock.getAmount(type) >= units;
+      out.add(ForecastHelp(
+          'Add a payment of $units ${type.name}',
+          affordable ? units * DealWeights.unitPoints : 0,
+          affordable,
+          affordable ? 'worth ${DealWeights.unitPoints} points a unit to them' : 'more than you can give'));
+    }
+    return out;
+  }
+
+  /// What a computer player says in answer, in its own voice (display only).
+  static String? voice(WidgetRef ref, GameState state, String ai, SayOccasion occasion) {
+    if (state.playerManager.isHumanPlayer(ai)) return null;
+    final doctrine = ref.read(gameStateProvider.notifier).ruleAgents[ai]?.memory.doctrine;
+    return DiplomacyTexts.say(doctrine, occasion, state.turn, ai);
   }
 
   /// "likely yes", "likely no" or "unsure": the answer comes at the end of the

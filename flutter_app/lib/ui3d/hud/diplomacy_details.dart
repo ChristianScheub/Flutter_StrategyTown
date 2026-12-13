@@ -145,6 +145,24 @@ class OpinionBar extends StatelessWidget {
   }
 }
 
+/// Words for what [t] carries, from the side of the one who proposes it:
+/// [giver] gives, [taker] gets.
+List<String> termsLines(DealTerms t, {String giver = 'You', String taker = 'they'}) {
+  String bundle(Map<ResourceType, int> m) =>
+      [for (final e in m.entries) if (e.value > 0) '${e.value} ${e.key.name}'].join(', ');
+  return [
+    if (t.give.values.any((v) => v > 0)) '$giver pay${giver == 'You' ? '' : 's'} ${bundle(t.give)} once',
+    if (t.get.values.any((v) => v > 0)) '${_cap(taker)} pay${taker == 'they' ? '' : 's'} ${bundle(t.get)} once',
+    if (t.hasTrade)
+      'Every round for ${t.rounds} rounds: $giver give${giver == 'You' ? '' : 's'} ${t.tradeGiveAmount} ${t.tradeGive!.name}, '
+          '$taker give${taker == 'they' ? '' : 's'} ${t.tradeGetAmount} ${t.tradeGet!.name}',
+    if (t.sight) 'Both see what the other sees, for ${t.rounds} rounds',
+    if (t.guarantee) 'Both keep their troops off the other\'s land, for ${t.rounds} rounds',
+  ];
+}
+
+String _cap(String s) => s.isEmpty ? s : s[0].toUpperCase() + s.substring(1);
+
 /// A sentence for an incident, from the point of view of [me].
 String incidentText(Incident i, String me, String Function(String) name) {
   String who(String id) => id == me ? 'You' : name(id);
@@ -159,6 +177,7 @@ String incidentText(Incident i, String me, String Function(String) name) {
     IncidentKind.borderViolation => '$a had troops on the land of $v',
     IncidentKind.sharedWar => '$a and $v fought a common enemy',
     IncidentKind.peaceKept => '$a and $v kept the peace',
+    IncidentKind.dealEnded => '$a ended a deal with $v early',
   };
 }
 
@@ -292,9 +311,9 @@ class _PlayerDetailsState extends ConsumerState<PlayerDetails> {
     final lines = [
       for (final p in d.proposals)
         if (p.from == me && p.to == other)
-          'You offered ${p.kind.label.toLowerCase()} in round ${p.turn}; the answer comes at the end of the round.'
+          'You offered ${p.kind.label.toLowerCase()} in round ${p.turn}${p.terms == null ? '' : ' (${termsLines(p.terms!, taker: widget.name(other)).join('; ')})'}; the answer comes at the end of the round.'
         else if (p.from == other && p.to == me)
-          '${widget.name(other)} offered ${p.kind.label.toLowerCase()} in round ${p.turn}.',
+          '${widget.name(other)} offered ${p.kind.label.toLowerCase()} in round ${p.turn}${p.terms == null ? '' : ' (${termsLines(p.terms!, giver: widget.name(other), taker: 'you').join('; ')})'}.',
     ];
     return _lines(lines, 'No open offers between you.');
   }
@@ -304,6 +323,11 @@ class _PlayerDetailsState extends ConsumerState<PlayerDetails> {
     final d = state.diplomacy;
     final lines = <String>[];
     final r = d.relation(me, other);
+    for (final deal in d.deals) {
+      if (deal.involves(me) && deal.involves(other)) {
+        lines.add('Deal since round ${deal.since}: ${termsLines(deal.terms, giver: deal.a == me ? 'You' : widget.name(deal.a), taker: deal.b == me ? 'you' : widget.name(deal.b)).join('; ')}.');
+      }
+    }
     lines.add(switch (r.status) {
       DiplomaticStatus.war => 'War since round ${r.since}.',
       DiplomaticStatus.pact => 'Pact since round ${r.since}.',
