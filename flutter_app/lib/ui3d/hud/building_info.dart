@@ -4,6 +4,7 @@ import 'package:game_core/game_core.dart';
 import 'hud_style.dart';
 import 'model_icon.dart';
 import '../../utils/amounts.dart';
+import '../../widgets/upgrade_payback_view.dart';
 
 /// What one of my buildings does, in a line under its name, and for farms,
 /// lumber camps and mines what they bring each round.
@@ -85,19 +86,7 @@ class BuildingInfo extends StatelessWidget {
 
   /// What [b] brings its owner each round, research and bonus buildings
   /// included (empty for buildings that bring nothing).
-  static Map<ResourceType, int> yieldOf(GameState state, Building b) {
-    final c = CityArea.of(state).countrysideBonus(b.ownerID, b.position);
-    int times(int v, YieldKind k) => (v * (ResearchRules.yieldMultiplier(state, b.ownerID, k) + c)).round();
-    return switch (b) {
-      Farm f => {ResourceType.food: times(f.foodPerTurn, YieldKind.food)},
-      LumberCamp c => {ResourceType.wood: times(c.woodPerTurn, YieldKind.wood)},
-      Mine m => {
-          if (m.stonePerTurn > 0) ResourceType.stone: times(m.stonePerTurn, YieldKind.minerals),
-          if (m.ironPerTurn > 0) ResourceType.iron: times(m.ironPerTurn, YieldKind.minerals),
-        },
-      _ => const {},
-    };
-  }
+  static Map<ResourceType, int> yieldOf(GameState state, Building b) => UpgradePayback.yieldPerRound(state, b);
 
   @override
   Widget build(BuildContext context) {
@@ -128,6 +117,12 @@ class BuildingInfo extends StatelessWidget {
                               color: CityArea.of(state).isLegacy(building) ? const Color(0xFFE8A54B) : HudStyle.text,
                               fontSize: 12,
                               height: 1.3)),
+                    ),
+                  // What the next upgrade brings and when it pays back.
+                  if (UpgradePayback.pays(building))
+                    Padding(
+                      padding: const EdgeInsets.only(top: 3),
+                      child: UpgradePaybackLine(state: state, building: building, dark: true),
                     ),
                 ]),
         ),

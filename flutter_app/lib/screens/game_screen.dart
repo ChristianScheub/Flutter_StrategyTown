@@ -41,6 +41,8 @@ import '../services/recording/recording_save.dart';
 import '../services/recording/recording_session.dart';
 import '../services/auto_harvest/auto_harvest_messages.dart';
 import '../services/auto_harvest/auto_harvest_provider.dart';
+import '../services/auto_upgrade/auto_upgrade_provider.dart';
+import '../widgets/auto_upgrade_sheet.dart';
 import '../services/auto_harvest/auto_harvest_save.dart';
 import '../services/auto_harvest/auto_travel_service.dart';
 import '../services/auto_harvest/send_build.dart';
@@ -310,6 +312,13 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     AutoHarvestSave.ordersToSave = () => autoHarvest.orders;
     autoHarvest.seen = _explored.contains;
     autoHarvest.onNotices = (notices) {
+      if (!mounted) return;
+      if (_intoReport(RoundReport.fromNotices(ref.read(gameStateProvider), notices))) return;
+      showAutoHarvestNotices(context, notices);
+    };
+    final autoUpgrade = ref.read(autoUpgradeProvider);
+    AutoHarvestSave.upgradeToSave = () => autoUpgrade.settings;
+    autoUpgrade.onNotices = (notices) {
       if (!mounted) return;
       if (_intoReport(RoundReport.fromNotices(ref.read(gameStateProvider), notices))) return;
       showAutoHarvestNotices(context, notices);
@@ -1051,6 +1060,9 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
           case 'diplomacy':
             _showDiplomacy();
             break;
+          case 'auto_upgrade':
+            AutoUpgradeSheet.show(context);
+            break;
         }
       },
       itemBuilder: (context) {
@@ -1177,6 +1189,17 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
                 Icon(Icons.school),
                 SizedBox(width: 8),
                 Text('Research'),
+              ],
+            ),
+          ),
+          PopupMenuItem(
+            value: 'auto_upgrade',
+            key: const ValueKey('menu-auto-upgrade'),
+            child: Row(
+              children: [
+                const Icon(Icons.keyboard_double_arrow_up_rounded),
+                const SizedBox(width: 8),
+                Text(ref.read(autoUpgradeProvider).settings.isOn ? 'Auto-upgrade (on)' : 'Auto-upgrade'),
               ],
             ),
           ),
@@ -1907,6 +1930,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
       _trackEvents(previous, next);
       if (previous != null) _announceFinishedResearch(previous, next);
       autoHarvestOnGameChanged(ref.read(autoHarvestProvider), previous, next);
+      autoUpgradeOnGameChanged(ref.read(autoUpgradeProvider), previous, next);
       wallPlansOnGameChanged(ref.read(wallPlanProvider), previous, next);
     });
     if (_map3d) return _build3d(gameState, selection);

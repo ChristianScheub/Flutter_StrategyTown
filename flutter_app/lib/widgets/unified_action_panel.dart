@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:game_core/game_core.dart';
 import 'building_level_text.dart';
+import 'upgrade_payback_view.dart';
 import 'demolish_confirm.dart';
 import 'market_panel.dart';
 import '../utils/amounts.dart';
@@ -1013,7 +1014,7 @@ class ActionPanel extends StatelessWidget {
         ],
       );
     } else if (building is Farm) {
-      final nextFoodProduction = (building.foodPerTurn * 1.4).round();
+      final nextFoodProduction = (building.upgrade() as Farm).foodPerTurn;
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -1033,11 +1034,13 @@ class ActionPanel extends StatelessWidget {
               color: Theme.of(context).colorScheme.primary,
             ),
           ),
+          UpgradePaybackLine(state: gameState, building: building),
         ],
       );
     } else if (building is Mine) {
-      final nextStoneProduction = (building.stonePerTurn * 1.4).round();
-      final nextIronProduction = (building.ironPerTurn * 1.4).round();
+      final next = building.upgrade();
+      final nextStoneProduction = next.stonePerTurn;
+      final nextIronProduction = next.ironPerTurn;
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -1078,10 +1081,11 @@ class ActionPanel extends StatelessWidget {
               color: Theme.of(context).colorScheme.primary,
             ),
           ),
+          UpgradePaybackLine(state: gameState, building: building),
         ],
       );
     } else if (building is LumberCamp) {
-      final nextWoodProduction = (building.woodPerTurn * 1.4).round();
+      final nextWoodProduction = (building.upgrade() as LumberCamp).woodPerTurn;
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -1101,6 +1105,7 @@ class ActionPanel extends StatelessWidget {
               color: Theme.of(context).colorScheme.primary,
             ),
           ),
+          UpgradePaybackLine(state: gameState, building: building),
         ],
       );
     } else if (building is Warehouse) {
