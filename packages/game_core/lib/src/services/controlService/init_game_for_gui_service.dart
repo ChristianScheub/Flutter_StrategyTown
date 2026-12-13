@@ -71,6 +71,7 @@ class InitGameForGuiService {
       _spawnRadius = setup.distance.radius;
       _giveStartingUnitsToAllPlayers();
       _ref.read(gameStateProvider.notifier).setFogOfWar(setup.fogOfWar);
+      _ref.read(gameStateProvider.notifier).setCityGap(setup.citySpacing.gap);
       
       print('Spiel erfolgreich initialisiert (Mehrspielermodus mit einem menschlichen Spieler)');
       print('- Menschlicher Spieler: $humanPlayerName');
@@ -145,6 +146,7 @@ class InitGameForGuiService {
     String aiNamePrefix = "AI Player",
     StartDistance distance = StartDistance.near,
     int? radius,
+    int cityGap = 0,
   }) {
     try {
       // Neues Spiel starten
@@ -170,6 +172,7 @@ class InitGameForGuiService {
       // ADDED: Alle Spieler bekommen einen Startsiedler
       _spawnRadius = radius ?? distance.radius;
       _giveStartingUnitsToAllPlayers();
+      _ref.read(gameStateProvider.notifier).setCityGap(cityGap);
       
       print('KI-Testspiel erfolgreich initialisiert');
       print('- Anzahl KI-Spieler: $aiPlayerCount');

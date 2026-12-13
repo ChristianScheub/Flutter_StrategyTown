@@ -220,6 +220,26 @@ void main() {
       expect(const GameSetup().toJson().containsKey('fogOfWar'), isFalse);
     });
 
+    testWidgets('the world can be huge and its cities far apart; the summary names the spacing', (tester) async {
+      useSize(tester, wide);
+      final result = await run(tester, const GameSetup(levels: ['easy']), () async {
+        String world() => tester.widget<Text>(find.byKey(const ValueKey('world-summary'))).textSpan!.toPlainText();
+        expect(world(), isNot(contains('city spacing')));
+        await tester.ensureVisible(find.byKey(const ValueKey('distance-Huge')));
+        await tester.tap(find.byKey(const ValueKey('distance-Huge')));
+        await tester.pump();
+        await tester.ensureVisible(find.byKey(const ValueKey('spacing-Wide')));
+        await tester.tap(find.byKey(const ValueKey('spacing-Wide')));
+        await tester.pump();
+        expect(world(), contains('wide city spacing'));
+        expect(tester.widget<Text>(find.byKey(const ValueKey('spacing-help'))).data, contains('at least 12 tiles'));
+        await tester.tap(find.byKey(const ValueKey('start-game')));
+        await tester.pumpAndSettle();
+      });
+      expect(result!.distance, StartDistance.huge);
+      expect(result.citySpacing, CitySpacing.wide);
+    });
+
     testWidgets('set all to a difficulty keeps playstyles only where they are allowed', (tester) async {
       useSize(tester, wide);
       final result = await run(tester, six, () async {

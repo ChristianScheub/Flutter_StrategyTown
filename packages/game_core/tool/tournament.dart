@@ -70,6 +70,8 @@ void main(List<String> args) {
   final players = int.parse(opt('players', '3'));
   final turns = int.parse(opt('turns', '250'));
   final distance = StartDistance.values.firstWhere((d) => d.name == opt('distance', 'medium'));
+  // `--gap N`: the least distance between two city centres (0: only the land rule).
+  final cityGap = int.parse(opt('gap', '0'));
   final levels = opt('levels', 'easy').split(',');
   final allTech = args.contains('--alltech');
   final quiet = args.contains('--quiet');
@@ -120,7 +122,7 @@ void main(List<String> args) {
     GameRng.seed(seed);
     GameEventLog.entries.clear();
     final c = ProviderContainer();
-    c.read(initGameForGuiServiceProvider).initAITestGame(aiPlayerCount: players, distance: distance);
+    c.read(initGameForGuiServiceProvider).initAITestGame(aiPlayerCount: players, distance: distance, cityGap: cityGap);
     final notifier = c.read(gameStateProvider.notifier);
     final ctl = c.read(gameControllerProvider);
     final ids = c.read(gameStateProvider).playerManager.playerIds.toList();

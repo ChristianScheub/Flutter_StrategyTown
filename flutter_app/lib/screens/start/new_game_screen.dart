@@ -103,7 +103,25 @@ class _NewGameScreenState extends State<NewGameScreen> {
       ),
       Padding(
         padding: const EdgeInsets.only(top: 6),
-        child: Text('Rivals start about ${_setup.distance.radius} tiles away. Far means a longer, calmer start.',
+        child: Text('Rivals start about ${_setup.distance.radius} tiles from the middle. Far and Huge mean a longer, calmer start: it takes many rounds to reach a rival.',
+            style: const TextStyle(fontSize: 14, color: HudStyle.muted)),
+      ),
+      _label('City spacing'),
+      _Seg<CitySpacing>(
+        keyPrefix: 'spacing',
+        values: CitySpacing.values,
+        label: (c) => c.label,
+        value: _setup.citySpacing,
+        onChanged: (c) => setState(() => _setup = _setup.copyWith(citySpacing: c)),
+      ),
+      Padding(
+        padding: const EdgeInsets.only(top: 6),
+        child: Text(
+            _setup.citySpacing == CitySpacing.close
+                ? 'Cities may stand close together, as long as they do not share land.'
+                : 'Two cities need at least ${_setup.citySpacing.gap} tiles between them, for you and for every rival. '
+                    'Each city gets more land of its own, and you will settle fewer.',
+            key: const ValueKey('spacing-help'),
             style: const TextStyle(fontSize: 14, color: HudStyle.muted)),
       ),
       _label('Starting zoom'),
@@ -245,6 +263,8 @@ class _NewGameScreenState extends State<NewGameScreen> {
             TextSpan(
                 text:
                     '${_setup.distance.label} distance · ${const {MapSize.small: 'Close', MapSize.medium: 'Medium', MapSize.large: 'Wide'}[_setup.mapSize]} zoom · random world'),
+            if (_setup.citySpacing != CitySpacing.close)
+              TextSpan(text: ' · ${_setup.citySpacing.label.toLowerCase()} city spacing', style: const TextStyle(color: HudStyle.gold)),
             if (_setup.fogOfWar) const TextSpan(text: ' · fog of war', style: TextStyle(color: HudStyle.gold)),
           ]),
           key: const ValueKey('world-summary'),

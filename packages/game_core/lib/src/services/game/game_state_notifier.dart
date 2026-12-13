@@ -92,6 +92,13 @@ class GameStateNotifier extends StateNotifier<GameState> {
     state = on ? state.copyWith(fogOfWar: true) : state.copyWith(fogOfWar: false, fogMemory: const {});
   }
 
+  /// Sets the least distance between two city centres (when a game is set up;
+  /// see GameState.cityGap).
+  void setCityGap(int gap) {
+    if (state.cityGap == gap) return;
+    state = state.copyWith(cityGap: gap);
+  }
+
   /// Starts a fresh, empty game and forgets AI agent memory.
   void startNewGame() {
     _turnService.reset();

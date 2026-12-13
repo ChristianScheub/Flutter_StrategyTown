@@ -66,6 +66,7 @@ void main(List<String> args) {
     for (var i = 0; i < levels.length; i++) PlayerConfig.ai('AI ${i + 1}', playerId: 'ai_player_${i + 1}'),
   ]);
   final notifier = c.read(gameStateProvider.notifier);
+  notifier.setCityGap(int.parse(opt('gap', '0'))); // `--gap N`: least distance between two city centres
   var me = 'human_player_1';
   for (var i = 0; i < levels.length; i++) {
     final level = AiDifficulty.byName(levels[i]) ?? AiDifficulty.medium;
