@@ -1,4 +1,5 @@
 import '../../models/map/position.dart';
+import '../../models/resource/resource.dart';
 import '../../models/units/unit.dart';
 import '../../rules/path_finder.dart';
 import '../agent_session.dart';
@@ -16,6 +17,11 @@ import 'expansion_module.dart';
 ///
 /// This class chooses the goal and the passengers; the way over the water
 /// is the hunt's.
+///
+/// The same goes when the land my cities stand on is poor in resources (a
+/// small island): the settlers do not found a second city there but go over
+/// the water to richer land. (The first settler has to found its city where
+/// it stands: a harbour and a boat need one.)
 class SettleWater {
   final AgentSession s;
   final AiMemory mem;
@@ -43,22 +49,56 @@ class SettleWater {
   /// Soldiers that go with the settlers, and settlers shipped at once.
   static const int escorts = 2, maxSettlers = 2;
 
-  /// Settlers of mine on my land that have no site and no way to go.
-  List<Unit> idle(AiView v, Set<int> land) => [
-        for (final u in v.unitsOf(UnitType.settler))
-          if (u.canAct &&
-              !s.state.isEmbarked(u.id) &&
-              !mem.settleTargets.containsKey(u.id) &&
-              land.contains(key(u.position.x, u.position.y)))
-            u,
-      ];
+  /// Land of at most this many tiles can be poor; it is when it holds fewer
+  /// than [minResources] resource tiles, or no wood or no stone and iron.
+  static const int smallLand = 600, minResources = 8;
+
+  /// Whether the land my cities stand on is a small one without resources
+  /// to live from (worked out again with the land).
+  bool poor(Set<int> land) {
+    if (mem.homePoorTurn == mem.huntLandTurn) return mem.homePoor;
+    mem.homePoorTurn = mem.huntLandTurn;
+    if (land.length > smallLand) return mem.homePoor = false;
+    var wood = 0, ore = 0, all = 0;
+    for (final k in land) {
+      final t = s.state.map.getTileAt(k ~/ 32768 - 16384, k % 32768 - 16384);
+      switch (t.resourceType) {
+        case ResourceType.wood:
+          wood++;
+        case ResourceType.stone || ResourceType.iron:
+          ore++;
+        case ResourceType.food:
+          break;
+        default:
+          continue;
+      }
+      all++;
+    }
+    return mem.homePoor = all < minResources || wood == 0 || ore == 0;
+  }
+
+  /// Settlers of mine on my land that have no site and no way to go (on
+  /// poor land: every settler that has not left yet).
+  List<Unit> idle(AiView v, Set<int> land) {
+    final any = poor(land);
+    return [
+      for (final u in v.unitsOf(UnitType.settler))
+        if (u.canAct &&
+            !s.state.isEmbarked(u.id) &&
+            (any || !mem.settleTargets.containsKey(u.id)) &&
+            land.contains(key(u.position.x, u.position.y)))
+          u,
+    ];
+  }
 
   bool _aboard(AiView v) => v.unitsOf(UnitType.settler).any((u) => s.state.isEmbarked(u.id));
 
   /// Whether a settler is waiting for a way over the water or is on its way.
   bool _active(AiView v, Set<int> land) =>
       AiExperiment.on(name) &&
-      ((mem.noSiteRounds(s.state.turn) >= waitRounds && idle(v, land).isNotEmpty) || _aboard(v));
+      ((_waiting(land) && idle(v, land).isNotEmpty) || _aboard(v));
+
+  bool _waiting(Set<int> land) => poor(land) || mem.noSiteRounds(s.state.turn) >= waitRounds;
 
   /// The free land over the water the settlers go to, or null when none
   /// waits or none is known. A site on land that can be walked to (a bridge
@@ -81,7 +121,11 @@ class SettleWater {
       mem.settleSite = site;
     }
     if (site == null) return null;
-    if (!land.contains(key(site.x, site.y))) return site;
+    if (!land.contains(key(site.x, site.y))) {
+      // Poor land: the settlers wait for the way over (and found no city on it).
+      if (poor(land)) mem.settleHeld.addAll(idle(v, land).map((u) => u.id));
+      return site;
+    }
     // Land that can be walked to: the settlers walk there.
     for (final u in idle(v, land)) {
       if (PathFinder.path(s.state, u, site, maxNodes: 40000) == null) {
@@ -112,9 +156,21 @@ class SettleWater {
     }
     final sorted = found.values.toList()..sort((a, b) => a.$1.compareTo(b.$1));
     for (final (_, p) in sorted.take(_measured)) {
-      if (land.contains(key(p.x, p.y)) || room(p, land) >= minRoom) return p;
+      if (land.contains(key(p.x, p.y)) || (room(p, land) >= minRoom && (!poor(land) || _resourcesNear(p) >= 3))) return p;
     }
     return null;
+  }
+
+  /// Resource tiles within four tiles of [p].
+  int _resourcesNear(Position p) {
+    var n = 0;
+    for (var dx = -4; dx <= 4; dx++) {
+      for (var dy = -4 + dx.abs(); dy <= 4 - dx.abs(); dy++) {
+        final r = s.state.map.getTileAt(p.x + dx, p.y + dy).resourceType;
+        if (r == ResourceType.wood || r == ResourceType.stone || r == ResourceType.iron || r == ResourceType.food) n++;
+      }
+    }
+    return n;
   }
 
   /// The settlers that go in the boat from [port] and the soldiers that go

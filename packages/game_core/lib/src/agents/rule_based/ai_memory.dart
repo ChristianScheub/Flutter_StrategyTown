@@ -167,6 +167,13 @@ class AiMemory {
   int settleSiteTurn = -1000;
   final List<Position> settleBad = [];
 
+  /// Whether the land my first city stands on is poor in resources (worked
+  /// out for the land of round [homePoorTurn]), and the settlers held back
+  /// from founding a city on it this round (they are shipped).
+  bool homePoor = false;
+  int homePoorTurn = -1;
+  final Set<String> settleHeld = {};
+
   /// A settler found no site on my land in round [turn].
   void settlerFoundNoSite(int turn) {
     if (turn - noSiteLast > 1) noSiteSince = turn;

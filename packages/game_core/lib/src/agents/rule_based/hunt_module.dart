@@ -93,6 +93,7 @@ class HuntModule {
   void run() {
     if (!AiExperiment.on(name)) return;
     mem.urgentTechs.clear();
+    mem.settleHeld.clear();
     final state = s.state;
     final v = AiView(state, me);
     if (v.myCities.isEmpty) return;

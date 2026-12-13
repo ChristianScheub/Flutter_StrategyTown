@@ -17,20 +17,26 @@ const rival = 'player';
 /// An island of mine (x -14..-10, y -2..2: too small for a second city of
 /// mine) in the water, and free land beyond it from x [shore] on, [shore] +
 /// 1 - (-9) tiles of water away: three tiles wide at -6, wide at 6.
-GameState world({required int shore, int west = -14, List<Unit> units = const []}) {
+GameState world({required int shore, int west = -14, bool city = true, bool resources = false, bool poor = false, List<Unit> units = const []}) {
   final tiles = <Tile>[];
   for (var x = -60; x <= 40; x++) {
     for (var y = -50; y <= 50; y++) {
       final island = x >= west && x <= -10 && y >= -2 && y <= 2;
       final main = x >= shore;
-      tiles.add(Tile(position: pos(x, y), type: island || main ? TileType.grass : TileType.water));
+      // Wood, stone and food on the mainland near the shore.
+      final res = island && !poor && (x + y) % 3 == 0
+          ? [ResourceType.wood, ResourceType.stone, ResourceType.iron, ResourceType.food][(x - y + 8) % 4]
+          : resources && main && x < shore + 8 && y.abs() < 6 && (x + y) % 3 == 0
+          ? [ResourceType.wood, ResourceType.stone, ResourceType.food][(x - shore) % 3]
+          : null;
+      tiles.add(Tile(position: pos(x, y), type: island || main ? TileType.grass : TileType.water, resourceType: res));
     }
   }
   var s = GameState.empty().withEveryoneAtWar().copyWith(
         map: TileMap(seed: 1).withTiles(tiles),
         units: units,
         buildings: [
-          Building.create(BuildingType.cityCenter, pos(-12, 0), ownerID: me),
+          if (city) Building.create(BuildingType.cityCenter, pos(-12, 0), ownerID: me),
           // The rival's city, far in the free land.
           Building.create(BuildingType.cityCenter, pos(40, 30), ownerID: rival),
         ],
@@ -132,4 +138,34 @@ void main() {
     expect(myCities(s).last.position.x, lessThan(-10));
     expect(s.buildings.where((b) => b.type == BuildingType.dam || b.type == BuildingType.harbour), isEmpty);
   });
+
+  for (final shore in [-6, 6]) {
+    test('one settler on a poor island founds its city there, the next goes over the water (${shore < 0 ? 'bridge' : 'boat'})', () {
+      var s = world(shore: shore, city: false, resources: true, poor: true, units: [
+        UnitFactory.createUnit(UnitType.settler, pos(-12, 0), ownerID: me),
+      ]);
+      final mem = AiMemory();
+      s = round(s, mem);
+      expect(myCities(s).length, 1);
+      expect(myCities(s).single.position.x, lessThan(-9));
+      // The city trains the next settler and an architect; soldiers guard it.
+      s = s.copyWith(units: [
+        ...s.units,
+        UnitFactory.createUnit(UnitType.settler, pos(-11, 1), ownerID: me),
+        UnitFactory.createUnit(UnitType.architect, pos(-11, 0), ownerID: me),
+        UnitFactory.createUnit(UnitType.soldierTroop, pos(-12, 1), ownerID: me),
+      ]);
+      for (var i = 0; i < 80 && myCities(s).length < 2; i++) {
+        s = round(s, mem);
+        if (Platform.environment.containsKey('TRACE')) {
+          print('${s.turn} ${[for (final u in s.units) if (u.ownerID == me) '${u.type.name}@${u.position.x},${u.position.y}'].join(' ')} site=${mem.settleSite} held=${mem.settleHeld} poor=${mem.homePoor} land=${mem.huntLand.length} lt=${mem.huntLandTurn} dams=${s.buildings.where((b) => b.type == BuildingType.dam).length}');
+        }
+        if (s.buildings.any((b) => b.type == BuildingType.harbour)) {
+          s = s.copyWith(units: [for (final u in s.units) if (u.type != UnitType.architect) u]);
+        }
+      }
+      expect(myCities(s).length, 2);
+      expect(myCities(s).last.position.x, greaterThanOrEqualTo(shore));
+    });
+  }
 }

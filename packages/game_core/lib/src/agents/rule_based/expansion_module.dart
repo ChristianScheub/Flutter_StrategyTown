@@ -31,7 +31,7 @@ class ExpansionModule {
         .toList();
     for (final id in ids) {
       final unit = GameState.unitById(s.state.units, id);
-      if (unit == null || !unit.canAct || s.state.isEmbarked(unit.id)) continue;
+      if (unit == null || !unit.canAct || s.state.isEmbarked(unit.id) || mem.settleHeld.contains(id)) continue;
       final v = AiView(s.state, s.playerId);
       if (v.myCities.isEmpty) {
         _foundFirstCity(unit);
