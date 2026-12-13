@@ -670,7 +670,10 @@ New for players:
 
 AI: the rule-based expansion module only checks `BuildRules.cityGapKept` when choosing a founding site, so settlers do not aim at impossible spots when a gap is set. With cityGap 0 nothing changes: determinism_check (seed 52, 2/3/4 players) gives the same hashes as main. Tools: `--gap` in tool/tournament.dart and tool/play.dart.
 
+Done (app only, no rule or AI change):
+- Founding preview ring (image b3): with a settler selected and `cityGap` above 0, the 2D and the 3D map tint the zone round every known city (red, dashed) and mark the free tiles the settler can found on (green); fog of war shows only known cities. A tap in the zone, and the "Found city" button, say "Too close to <city>: distance N, needed M". A "Go to nearest site" chip sends the settler there (`AutoOrder.travel`). Nothing changes at gap 0.
+- World overview (image b2): a button under the mini map (2D and 3D) opens a full-screen, read-only overview (`ui3d/hud/world_overview.dart`): explored land, own cities with their areas, known rival cities (with fog only seen ones, with the round last seen), lines from the nearest own city with distance and march rounds for soldiers and riders (from `UnitSpecs`), and the gap line. Esc or the button closes it.
+- Map markers for the goals of exploring units: a dashed line from the unit and a flag at the goal, on both maps.
+
 Still missing:
-- World overview and the founding preview ring (images b2 and b3 in docs/design/review/DEEP_DIVE.md).
-- Map markers for the goals of exploring units (`runner.exploreTargets` is there, nothing draws it yet).
 - A tournament with cityGap above 0, and the AI's handling of very large maps (separate line of work).

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_city_frontend/widgets/explore_marks.dart';
+import 'package:flutter_city_frontend/ui3d/hud/world_overview.dart' show WorldOverviewButton;
 import 'package:flutter_city_frontend/widgets/founding_view.dart';
 import 'package:flutter_city_frontend/widgets/building_widget.dart';
 import 'package:flutter_city_frontend/widgets/mini_map.dart';
@@ -65,6 +66,9 @@ class GameMap extends StatefulWidget {
   /// the cities and the free sites (null: none).
   final FoundingView? founding;
 
+  /// Opens the world overview (a button under the mini map; null: none).
+  final VoidCallback? onOverview;
+
   const GameMap({
     super.key,
     this.controller,
@@ -90,6 +94,7 @@ class GameMap extends StatefulWidget {
     this.travelRoutes = const [],
     this.exploreMarks = const [],
     this.founding,
+    this.onOverview,
   });
 
   @override
@@ -251,6 +256,7 @@ class _GameMapState extends State<GameMap> {
           ),
 
           if (widget.explored != null) _renderMiniMap(screenSize),
+          if (widget.explored != null && widget.onOverview != null) _renderOverviewButton(),
           if (_foundingNote != null) FoundingNote(_foundingNote!),
 
           // Grid overlay for debugging
@@ -307,6 +313,13 @@ class _GameMapState extends State<GameMap> {
       ),
     );
   }
+
+  /// The button that opens the world overview, under the mini map.
+  Widget _renderOverviewButton() => Positioned(
+        left: 8,
+        top: 8 + MiniMap.size + 6,
+        child: WorldOverviewButton(onPressed: widget.onOverview!),
+      );
 
   List<Widget> _renderMines() {
     final size = tileSize * _scale;

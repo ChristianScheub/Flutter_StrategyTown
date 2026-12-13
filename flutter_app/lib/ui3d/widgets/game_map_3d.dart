@@ -18,6 +18,7 @@ import '../../widgets/mini_map.dart';
 import '../camera/iso_camera.dart';
 import '../hud/hud_style.dart';
 import '../hud/model_icon.dart';
+import '../hud/world_overview.dart' show WorldOverviewButton;
 import '../input/picking.dart';
 import '../input/tap_resolver.dart';
 import '../render/ambient_clock.dart';
@@ -87,6 +88,9 @@ class GameMap3D extends StatefulWidget {
   /// While a settler is selected in a game with a city gap: the zones round
   /// the cities and the free sites (null: none).
   final FoundingView? founding;
+
+  /// Opens the world overview (a button under the mini map; null: none).
+  final VoidCallback? onOverview;
 
   /// Shown instead of the 3D map if it fails.
   final Widget? fallback;
@@ -160,6 +164,7 @@ class GameMap3D extends StatefulWidget {
     this.travelRoutes = const [],
     this.exploreMarks = const [],
     this.founding,
+    this.onOverview,
     this.fallback,
     this.onFallback,
     this.start,
@@ -218,6 +223,7 @@ class GameMap3D extends StatefulWidget {
         travelRoutes: map.travelRoutes,
         exploreMarks: map.exploreMarks,
         founding: map.founding,
+        onOverview: map.onOverview,
         fallback: map,
         onFallback: onFallback,
         start: start,
@@ -1126,19 +1132,26 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
 
   Widget _miniMap(ExploredArea explored) {
     final phone = (MediaQuery.maybeSizeOf(context)?.width ?? 1000) < 600;
+    final size = phone ? const Size(118, 72) : const Size(184, 112);
     return Positioned(
       left: 8 + widget.controlsInsets.left,
       top: 8 + widget.controlsInsets.top,
-      child: MiniMap3D(
-        map: widget.map,
-        explored: explored,
-        myBuildings: widget.buildings,
-        myUnits: widget.units,
-        enemyBuildings: widget.enemyBuildings ?? const [],
-        camera: _camera,
-        size: phone ? const Size(118, 72) : const Size(184, 112),
-        onJump: flyTo,
-      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+        MiniMap3D(
+          map: widget.map,
+          explored: explored,
+          myBuildings: widget.buildings,
+          myUnits: widget.units,
+          enemyBuildings: widget.enemyBuildings ?? const [],
+          camera: _camera,
+          size: size,
+          onJump: flyTo,
+        ),
+        if (widget.onOverview != null) ...[
+          const SizedBox(height: 6),
+          WorldOverviewButton(onPressed: widget.onOverview!),
+        ],
+      ]),
     );
   }
 
