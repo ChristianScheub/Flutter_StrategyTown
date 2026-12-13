@@ -665,19 +665,128 @@ void main() {
     expect(next, greaterThanOrEqualTo(120));
   });
 
-  test('the improved Medium takes a tower before the city, and leaves a high one to the soldiers', () {
-    final tower = Building.create(BuildingType.defensiveTower, pos(28, 1), ownerID: foe).copyWith(level: 20);
+  test('the improved Medium takes a tower in breach before the city, and leaves a high one it cannot break alone', () {
+    Building tower(int health) {
+      final t = Building.create(BuildingType.defensiveTower, pos(28, 1), ownerID: foe).copyWith(level: 20);
+      return t.copyWith(maxHealth: 5000, currentHealth: health);
+    }
+
     final soldier = unit(UnitType.soldierTroop, 29, 1);
-    final s = world(buildings: [tower], units: [soldier]);
-    String? towerOwner(AiDifficulty level) {
+    Building after(Building t, AiDifficulty level) {
+      final s = world(buildings: [t], units: [soldier]);
       final session = AgentSession(s, me);
       final plan = planOf(s, level);
       MilitaryModule(session, AiMemory(), plan).run();
-      return session.state.buildings.firstWhere((b) => b.id == tower.id).ownerID;
+      return session.state.buildings.firstWhere((b) => b.id == t.id);
     }
 
-    expect(without('towerCapture', () => towerOwner(AiDifficulty.mediumEnhanced)), foe);
-    expect(towerOwner(AiDifficulty.mediumEnhanced), me);
+    // In breach (health below a quarter): the soldier takes it over, at half the levels.
+    final breached = tower(900);
+    final taken = after(breached, AiDifficulty.mediumEnhanced);
+    expect(taken.ownerID, me);
+    expect(taken.level, 10);
+    // Not in breach, and a lone soldier cannot break it: it is left alone (health untouched).
+    final whole = tower(4000);
+    final left = after(whole, AiDifficulty.mediumEnhanced);
+    expect(left.ownerID, foe);
+    expect(left.currentHealth, 4000);
+  });
+
+  Building raised(int level, Position at, String owner) {
+    var b = Building.create(BuildingType.defensiveTower, at, ownerID: owner);
+    while (b.level < level) {
+      b = b.upgrade();
+    }
+    return b;
+  }
+
+  test('the improved Medium breaks a tower with cannons and takes it with a soldier', () {
+    final tower = raised(10, pos(28, 1), foe);
+    final units = [
+      for (var i = 0; i < 14; i++) unit(UnitType.cannon, 26 + i % 2, -1 + i ~/ 2),
+      unit(UnitType.soldierTroop, 27, 1),
+    ];
+    final s = world(buildings: [tower], units: units);
+    final session = AgentSession(s, me);
+    final plan = planOf(s, AiDifficulty.mediumEnhanced);
+    MilitaryModule(session, AiMemory(), plan).run();
+    final after = session.state.buildings.where((b) => b.id == tower.id).firstOrNull;
+    // The cannons wore it down (gone, or the soldier took it, or at least hurt it).
+    expect(after == null || after.ownerID == me || after.currentHealth < tower.currentHealth, isTrue);
+    expect(session.state.units.where((u) => u.type == UnitType.cannon && u.position.manhattanDistance(tower.position) <= 4), isNotEmpty);
+    final view = AiView(s, me);
+    expect(view.canBreak(tower), isTrue);
+    expect(view.roundsToBreach(tower), lessThanOrEqualTo(2));
+  });
+
+  test('the estimate of a siege: rounds to breach from the army damage against the repair of a tenth a round', () {
+    final t = raised(25, pos(28, 1), foe);
+    final few = world(buildings: [t], units: [for (var i = 0; i < 20; i++) unit(UnitType.cannon, 26, i - 10)]);
+    final many = world(buildings: [t], units: [for (var i = 0; i < 80; i++) unit(UnitType.cannon, 26 + i % 3, i ~/ 3 - 10)]);
+    // 20 cannons: 1400 a round against a repair of 1192 and 8900 to go: too slow.
+    expect(AiView(few, me).canBreak(t), isFalse);
+    // 80 cannons: 5600 a round, a few rounds (the tower fells units meanwhile, but not a third of them).
+    expect(AiView(many, me).roundsToBreach(t), lessThanOrEqualTo(3));
+    expect(AiView(many, me).siegeUnitsFor(t, UnitType.cannon), inInclusiveRange(30, 30), reason: 'beyond what the training asks for');
+    final small = raised(8, pos(28, 1), foe);
+    expect(AiView(world(buildings: [small]), me).siegeUnitsFor(small, UnitType.cannon), inInclusiveRange(2, 6));
+  });
+
+  test('computer players do not stall in front of towers: an army with cannons breaks a tower and takes it from the breach', () {
+    // A city of the foe with two towers (level 8) next to it, repaired a tenth a round and firing every round.
+    final towers = [raised(8, pos(28, 1), foe), raised(8, pos(28, -2), foe)];
+    final units = [
+      for (var i = 0; i < 30; i++) unit(UnitType.soldierTroop, 16 + i % 6, -3 + i ~/ 6),
+      for (var i = 0; i < 24; i++) unit(UnitType.cannon, 14 + i % 6, -4 + i ~/ 6),
+    ];
+    var s = world(buildings: towers, units: units);
+    // A field to march over (the empty world has no land to walk on).
+    var map = s.map;
+    for (var x = -2; x <= 40; x++) {
+      for (var y = -12; y <= 12; y++) {
+        map = map.withTile(Tile(position: pos(x, y), type: TileType.grass, hasBuilding: s.buildings.any((b) => b.position == pos(x, y))));
+      }
+    }
+    s = s.copyWith(map: map);
+    var firstGone = -1;
+    for (var round = 1; round <= 25; round++) {
+      final session = AgentSession(s, me);
+      final plan = planOf(s, AiDifficulty.mediumEnhanced);
+      MilitaryModule(session, AiMemory(), plan).run();
+      s = session.state;
+      // The foe's turn: its towers fire, it repairs a tenth, my units get their actions back.
+      for (final t in s.buildings.where((b) => b.ownerID == foe && b.type == BuildingType.defensiveTower).toList()) {
+        s = (s.buildings.firstWhere((b) => b.id == t.id) as DefensiveTower).performAutoAttack(s);
+      }
+      s = s.copyWith(buildings: [
+        for (final b in s.buildings)
+          b.ownerID == foe && b.type == BuildingType.defensiveTower
+              ? b.copyWith(currentHealth: (b.currentHealth + (b.maxHealth * 0.1).ceil()).clamp(0, b.maxHealth))
+              : b
+      ], units: [for (final u in s.units) u.copyWith(actionsLeft: u.maxActions)]);
+      final left = s.buildings.where((b) => b.ownerID == foe && b.type == BuildingType.defensiveTower).length;
+      if (left < 2 && firstGone < 0) firstGone = round;
+    }
+    expect(firstGone, inInclusiveRange(1, 15), reason: 'a tower fell (gone, or taken from a breach) within 15 rounds');
+    expect(s.buildings.where((b) => b.type == BuildingType.defensiveTower && b.ownerID == me || b.type == BuildingType.cityCenter && b.ownerID == me && b.position == pos(30, 0)), isNotEmpty);
+    expect(s.units.where((u) => u.ownerID == me && u.isCombatUnit).length, greaterThan(10));
+  });
+
+  test('the improved Medium garrisons a threatened tower of its own', () {
+    final mine = Building.create(BuildingType.defensiveTower, pos(4, 4), ownerID: me).copyWith(level: 6);
+    final guards = [for (var i = 0; i < 6; i++) unit(UnitType.soldierTroop, 4 + i % 2, 6 + i ~/ 2)];
+    final raider = unit(UnitType.soldierTroop, 8, 4, owner: foe);
+    final s = world(buildings: [mine], units: [...guards, raider]);
+    int onTower(bool on) {
+      final session = AgentSession(s, me);
+      final plan = planOf(s, AiDifficulty.mediumEnhanced);
+      void run() => MilitaryModule(session, AiMemory(), plan).run();
+      on ? run() : without('towerGarrison', run);
+      return session.state.units.where((u) => u.ownerID == me && u.position == mine.position).length;
+    }
+
+    expect(onTower(true), greaterThan(0));
+    expect(onTower(false), 0);
   });
 
   test('the improved Medium gathers at the edge of the towers before it goes in', () {
@@ -950,7 +1059,7 @@ void main() {
   test('a bomber of the improved Medium hits an enemy unit instead of a tower it cannot hurt', () {
     final field = Building.create(BuildingType.airfield, pos(5, 0), ownerID: me);
     final bomber = unit(UnitType.bomber, 5, 0);
-    final tower = Building.create(BuildingType.defensiveTower, pos(9, 0), ownerID: foe).copyWith(level: 30);
+    final tower = raised(30, pos(9, 0), foe);
     final soldier = unit(UnitType.soldierTroop, 8, 2, owner: foe);
     final s = world(buildings: [field, tower], units: [bomber, soldier]);
     (int, int) hit(AiDifficulty d) {
@@ -964,6 +1073,7 @@ void main() {
     final old = without('airPower', () => hit(AiDifficulty.mediumEnhanced));
     // The old logic spends the attack on the tower (a scratch at most).
     expect(old.$2, 0);
+    expect(old.$1, greaterThan(0));
     final next = hit(AiDifficulty.mediumEnhanced);
     expect(next.$2, greaterThan(0));
   });

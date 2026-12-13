@@ -341,7 +341,13 @@ class AiPlan {
 
     // A small army must not walk into tower fire: each tower in sight takes
     // units every round (AiView.towerKills).
-    final avoidTowers = siegeNeed > 0 && v.army.length < siegeNeed;
+    // Towers fall by damage: an army with the siege units (and hitters) to
+    // bring every known tower into breach within a few rounds does not hold back.
+    final avoidTowers = siegeNeed > 0 &&
+        v.army.length < siegeNeed &&
+        !(profile.advanced &&
+            AiExperiment.on('breachSiege') &&
+            v.knownEnemyTowers.every((t) => v.canBreak(t, radius: 20)));
 
     return AiPlan(
       phase: phase,

@@ -14,12 +14,15 @@ class EraGiftDialog extends ConsumerStatefulWidget {
 
   static Future<void> show(BuildContext context) => showDialog<void>(
         context: context,
-        builder: (_) => Dialog(
-          backgroundColor: HudStyle.panelSolid,
-          insetPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 640, maxHeight: 560),
-            child: const EraGiftDialog(),
+        builder: (c) => HudStyle.themed(
+          c,
+          Dialog(
+            backgroundColor: HudStyle.panelSolid,
+            insetPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 640, maxHeight: 560),
+              child: const EraGiftDialog(),
+            ),
           ),
         ),
       );
@@ -120,9 +123,10 @@ class _EraGiftDialogState extends ConsumerState<EraGiftDialog> {
         ]),
       ),
       Flexible(
-        child: ListView(
+        child: Stack(children: [
+        ListView(
           shrinkWrap: true,
-          padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 14),
           children: [
             Padding(
               padding: const EdgeInsets.only(top: 8),
@@ -138,12 +142,38 @@ class _EraGiftDialogState extends ConsumerState<EraGiftDialog> {
             for (final l in lines) row(l),
           ],
         ),
+        // A fade at the foot: more lines below.
+        const Positioned(
+          left: 0,
+          right: 0,
+          bottom: 0,
+          height: 18,
+          child: IgnorePointer(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                    begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0x00131A24), Color(0xE6131A24)]),
+              ),
+            ),
+          ),
+        ),
+        ]),
       ),
       const Divider(height: 1, color: HudStyle.rim),
       Padding(
         padding: const EdgeInsets.fromLTRB(16, 6, 16, 12),
         child: Row(mainAxisAlignment: MainAxisAlignment.end, children: [
-          TextButton(key: const ValueKey('giftLater'), onPressed: () => Navigator.of(context).pop(), child: const Text('Later')),
+          OutlinedButton(
+            key: const ValueKey('giftLater'),
+            style: OutlinedButton.styleFrom(
+                foregroundColor: HudStyle.text,
+                side: const BorderSide(color: HudStyle.rim),
+                minimumSize: const Size(88, HudStyle.touch),
+                visualDensity: VisualDensity.standard,
+                shape: const StadiumBorder()),
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('Later', style: TextStyle(fontWeight: FontWeight.w700)),
+          ),
           const SizedBox(width: 8),
           Flexible(
             child: FilledButton(

@@ -11,6 +11,7 @@ import '../models/game/game_state.dart';
 import '../models/map/position.dart';
 import '../models/map/tile.dart';
 import '../models/units/unit.dart';
+import 'combat_rules.dart';
 import 'diplomacy_rules.dart';
 import 'tile_area.dart';
 
@@ -20,7 +21,8 @@ import 'tile_area.dart';
 /// A tile can be entered if it is walkable terrain and holds no hostile unit
 /// and no hostile wall. A hostile non-wall building can only be entered as the
 /// last step by a fighter (that takes the building over), so it is never
-/// walked through. Own units and buildings do not block. Because walls and
+/// walked through; hostile towers, fortresses and flak towers block like
+/// walls (they are attacked, never entered). Own units and buildings do not block. Because walls and
 /// water block, a closed wall line really keeps enemy walkers out.
 class PathFinder {
   PathFinder._();
@@ -550,7 +552,7 @@ class _Context {
         // own
       } else if (atWar(b.ownerID)) {
         // The last hostile building on a tile is the one asked about.
-        tiles.mark(k, x, y, _BuildingTiles.hostile | (b is Wall ? _BuildingTiles.wall : 0),
+        tiles.mark(k, x, y, _BuildingTiles.hostile | (b is Wall || CombatRules.fallsByDamage(b) ? _BuildingTiles.wall : 0),
             _BuildingTiles.hostile | _BuildingTiles.wall);
       } else {
         // At peace, in a pact or allied: its walls and buildings still keep me out.
