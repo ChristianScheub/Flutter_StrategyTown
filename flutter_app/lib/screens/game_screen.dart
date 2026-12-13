@@ -685,7 +685,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     }
     if (gameState.isCurrentPlayerHuman) _reportBase = gameState;
     _reportOpen = false;
-    ref.read(gameControllerProvider).endTurn();
+    ref.read(gameControllerProvider).endTurnAsync();
   }
 
   /// A round of the player begins after their turn ended: the report of what
@@ -852,6 +852,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
                   _walls.cardFor(gameState, selection.selectedUnit, plans)),
             )),
             onEndTurn: () => _endTurn(gameState),
+            turnBusy: ref.watch(turnRunningProvider),
             onJumpToFirstCity: controller.jumpToFirstCity,
             onDefenseView: () {
               setState(() => _defenseView = !_defenseView);

@@ -221,11 +221,12 @@ class _Game3DScreenState extends ConsumerState<Game3DScreen> {
                   preview: _ghost,
                   extra: _walls.cardFor(gameState, selection.selectedUnit, plans),
                 ),
+            turnBusy: ref.watch(turnRunningProvider),
             onEndTurn: () {
               if (gameState.isGameOver) {
                 _showGameOver(gameState);
               } else {
-                controller.endTurn();
+                controller.endTurnAsync();
               }
             },
             onJumpToFirstCity: controller.jumpToFirstCity,

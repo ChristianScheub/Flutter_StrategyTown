@@ -203,6 +203,10 @@ class GameController {
   void endTurn() {
     _gameActionService.endTurn();
   }
+
+  /// Like [endTurn], but the round is played in steps with the screen drawing
+  /// between them ([turnRunningProvider] tells while it goes on).
+  Future<void> endTurnAsync() => _gameActionService.endTurnAsync();
   
   /// Springt zur ersten Stadt
   void jumpToFirstCity() {

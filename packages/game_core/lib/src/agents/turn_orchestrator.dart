@@ -96,6 +96,17 @@ class TurnOrchestrator {
   final Map<String, String> _appliedLevels = {};
 
   GameState runAiPlayers(GameState state) {
+    var last = state;
+    for (final step in runAiPlayersSteps(state)) {
+      last = step;
+    }
+    return last;
+  }
+
+  /// The same round as [runAiPlayers], one state after each computer player
+  /// has moved (the state given when there is none), so that a caller can
+  /// leave the screen time to draw between two of them.
+  Iterable<GameState> runAiPlayersSteps(GameState state) sync* {
     state.aiLevels.forEach((id, name) {
       if (_appliedLevels[id] == name) return;
       final level = AiDifficulty.byName(name);
@@ -107,7 +118,10 @@ class TurnOrchestrator {
         .where((p) => p.isAI && !state.isEliminated(p.id))
         .map((p) => p.id)
         .toList();
-    if (ids.isEmpty) return state;
+    if (ids.isEmpty) {
+      yield state;
+      return;
+    }
     final start = state.turn % ids.length;
     var current = state;
     for (var i = 0; i < ids.length; i++) {
@@ -122,8 +136,8 @@ class TurnOrchestrator {
       }
       if (verbose) _log(session, _agents[id]);
       current = session.real;
+      yield current;
     }
-    return current;
   }
 
   void _log(AgentSession s, PlayerAgent? agent) {
