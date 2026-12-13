@@ -66,6 +66,10 @@ class AiMemory {
   final Map<String, (int, DiplomaticStatus)> offersOpen = {};
   final Map<String, (int, DiplomaticStatus)> refused = {};
 
+  /// Deep diplomacy (on trial 'endfirst'): the round it ended its deals with a
+  /// player it means to attack, by player.
+  final Map<String, int> dealsEndedFor = {};
+
   /// With fog of war: the unit sent out to find the others, where it is
   /// heading, and how many points it has been sent to (see ExploreModule).
   String? scoutId;

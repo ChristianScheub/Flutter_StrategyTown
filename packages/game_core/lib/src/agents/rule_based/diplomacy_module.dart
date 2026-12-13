@@ -402,6 +402,7 @@ class DiplomacyModule {
     for (final id in state.activePlayerIds) {
       if (id == me || state.diplomacy.status(me, id) == DiplomaticStatus.war) continue;
       if (state.diplomacy.proposals.any((p) => p.from == me && p.to == id)) continue;
+      if (_preparingWar(id)) continue;
       final running = state.diplomacy.deals.where((d) => d.involves(me) && d.involves(id));
       if (state.diplomacy.alliesOf(me).contains(id) && !running.any((d) => d.terms.sight)) {
         if (_propose(id, ProposalKind.deal,
@@ -454,6 +455,7 @@ class DiplomacyModule {
       });
     for (final id in others) {
       if (state.diplomacy.proposals.any((p) => p.from == me && p.to == id)) continue;
+      if (_preparingWar(id)) continue;
       final opinion = _opinion(id).value;
       if (opinion < DealWeights.dislike) continue;
       final running = state.diplomacy.deals.where((d) => d.involves(me) && d.involves(id)).toList();
@@ -628,7 +630,43 @@ class DiplomacyModule {
     if (_deep && _opinion(target).value >= DiplomacyOpinion.friendly && _outsiders().length > 1) return;
     if (_smart && s.state.diplomacy.alliesOf(me).contains(target)) return;
     if (_inTruce(target)) return;
+    if (_deep && AiExperiment.trial(me, 'treaty') && _breaksFreshTreaty(target)) return;
+    if (_deep && AiExperiment.trial(me, 'endfirst') && !_dealsEnded(target)) return;
     s.issue(DeclareWar(me, target));
+  }
+
+  /// On trial ('treaty'): a war inside a fresh peace treaty is a broken
+  /// treaty in everybody's eyes; without a reason (they took a city or stood
+  /// on its land) it waits until the treaty has run out, unless it is the
+  /// last rival left.
+  bool _breaksFreshTreaty(String target) =>
+      DiplomacyRules.breaksTreaty(s.state, me, target) &&
+      !DiplomacyRules.hasCause(s.state, me, target) &&
+      !_lastFoe(target);
+
+  /// On trial ('endfirst'): no new deals with whom it means to attack, nor
+  /// soon after it ended the deals with them.
+  bool _preparingWar(String id) {
+    if (!AiExperiment.trial(me, 'endfirst')) return false;
+    final ended = mem.dealsEndedFor[id];
+    return _wantsWarWith(id) || ended != null && s.state.turn - ended < 3 * endFirstRounds;
+  }
+
+  /// Rounds between ending the deals with a player and the war on it.
+  static const int endFirstRounds = 4;
+
+  /// On trial ('endfirst'): a war ends every deal with the target, and a deal
+  /// broken by a war is a broken treaty. A player who means to attack ends
+  /// its deals first (a small slight, no betrayal) and declares war a few
+  /// rounds later. True when no deal with [target] is left and the wait is over.
+  bool _dealsEnded(String target) {
+    final running = s.state.diplomacy.deals.any((d) => d.involves(me) && d.involves(target));
+    if (running) {
+      if (s.issue(EndDeal(me, target)).ok) mem.dealsEndedFor[target] = s.state.turn;
+      return false;
+    }
+    final ended = mem.dealsEndedFor[target];
+    return ended == null || s.state.turn - ended >= endFirstRounds;
   }
 
   /// Deep diplomacy: the player it thinks worst of (at or below
