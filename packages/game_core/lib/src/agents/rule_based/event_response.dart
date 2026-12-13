@@ -38,9 +38,14 @@ import 'ai_view.dart';
 class EventResponse {
   EventResponse._();
 
+  /// The answers every computer player plays (each can be switched off for a
+  /// comparison with [AiExperiment.off]); the others only on trial.
+  static const Set<String> adopted = {};
+
   /// Whether [player] plays the answer [name] (events must be on).
   static bool on(GameState state, String player, String name) =>
-      state.eventFrequency.isOn && AiExperiment.trial(player, name);
+      state.eventFrequency.isOn &&
+      (adopted.contains(name) ? AiExperiment.on(name) : AiExperiment.trial(player, name));
 
   static final Map<String, (int, List<EventForecast>)> _reports = {};
 
