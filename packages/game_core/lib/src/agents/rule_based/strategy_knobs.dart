@@ -101,6 +101,15 @@ class StrategyKnobs {
   double get airFactor => 1 + 0.8 * air;
   double get seaFactor => 1 + 0.8 * sea;
 
+  /// Ships and aircraft kept at least, whatever the army (0 for neutral dials).
+  int get seaBase => (2 * sea).floor().clamp(0, 2);
+  int get airBase => (2 * air).floor().clamp(0, 2);
+
+  /// How soon the water is crossed: the army needed, the rounds waited and
+  /// the rounds before looking over the water are multiplied by this
+  /// (below 1 with a love for the sea).
+  double get seaPace => 1 - 0.4 * sea;
+
   /// Added to the penalty of an attack (negative: attacks with a smaller edge).
   double get attackBoldness => -0.3 * eagerness;
 
@@ -120,6 +129,6 @@ class StrategyKnobs {
   static const rusher = StrategyKnobs(aggression: 0.7, eagerness: 0.6, armySize: 0.5, expansion: -0.3, ranged: -0.3, martialResearch: 0.6, pacts: -0.6, targetWeak: 0.4);
   static const turtle = StrategyKnobs(aggression: -0.4, caution: 0.7, armySize: 0.2, siege: 0.4, martialResearch: 0.5, pacts: 0.6, alliances: 0.5, eagerness: -0.4);
   static const boomer = StrategyKnobs(expansion: 0.8, armySize: -0.3, caution: 0.3, aggression: -0.2, pacts: 0.7, alliances: 0.3, eagerness: -0.3);
-  static const skyAndSea = StrategyKnobs(navalAirResearch: 0.9, air: 0.8, sea: 0.6, martialResearch: -0.2, siege: -0.2);
+  static const skyAndSea = StrategyKnobs(navalAirResearch: 0.9, air: 1.0, sea: 0.9, martialResearch: -0.2, siege: -0.2);
   static const raider = StrategyKnobs(aggression: 0.5, ranged: -0.7, armySize: 0.2, targetWeak: 0.8, eagerness: 0.4, air: 0.3);
 }
