@@ -160,12 +160,12 @@ void main() {
     expect(g3.told.single.text, 'Auto-upgrade: 1 lumber camp to level 2');
   });
 
-  test('no upgrade for an AI player, nor when it is not the human turn', () {
+  test('no upgrade for a computer player, nor when it is not the human turn', () {
     final ai = FakeGame(rich([producer(BuildingType.mine, 6, 'm6')], current: 'ai_player'));
     ai.runner.update(all());
     expect(ai.given, isEmpty);
     expect(ai.told, isEmpty);
-    // The AI player's own mines are never touched on the human turn either.
+    // The computer player's own mines are never touched on the human turn either.
     final g = FakeGame(rich([
       producer(BuildingType.mine, 6, 'mine-ai', owner: 'ai_player', slot: 0),
       producer(BuildingType.mine, 6, 'mine-me', slot: 1),

@@ -91,6 +91,24 @@ class BuildingInfo extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final yields = yieldOf(state, building);
+    // On a narrow screen a mine's two chips would squeeze the text beside
+    // them into many lines: they go under it instead.
+    final stacked = yields.length > 1 && MediaQuery.sizeOf(context).width < 500;
+    Widget chip(MapEntry<ResourceType, int> e) => Container(
+          key: ValueKey('yield-${e.key.name}'),
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+          decoration: BoxDecoration(
+            color: HudStyle.good.withValues(alpha: 0.14),
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            ResourceIcon(e.key, size: 14),
+            const SizedBox(width: 4),
+            Text('+${shortAmount(e.value)}',
+                style: const TextStyle(color: HudStyle.good, fontSize: 13, fontWeight: FontWeight.w700)),
+            const Text(' /round', style: TextStyle(color: HudStyle.muted, fontSize: 11)),
+          ]),
+        );
     return Container(
       key: const ValueKey('buildingInfo'),
       padding: const EdgeInsets.fromLTRB(10, 7, 10, 7),
@@ -121,25 +139,14 @@ class BuildingInfo extends StatelessWidget {
                     ),
                 ]),
         ),
-        for (final e in yields.entries) ...[
-          const SizedBox(width: 10),
-          Container(
-            key: ValueKey('yield-${e.key.name}'),
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-            decoration: BoxDecoration(
-              color: HudStyle.good.withValues(alpha: 0.14),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Row(mainAxisSize: MainAxisSize.min, children: [
-              ResourceIcon(e.key, size: 14),
-              const SizedBox(width: 4),
-              Text('+${shortAmount(e.value)}',
-                  style: const TextStyle(color: HudStyle.good, fontSize: 13, fontWeight: FontWeight.w700)),
-              const Text(' /round', style: TextStyle(color: HudStyle.muted, fontSize: 11)),
-            ]),
-          ),
-        ],
+        if (!stacked)
+          for (final e in yields.entries) ...[const SizedBox(width: 10), chip(e)],
         ]),
+        if (stacked)
+          Padding(
+            padding: const EdgeInsets.only(top: 5, left: 24),
+            child: Wrap(spacing: 8, runSpacing: 4, children: [for (final e in yields.entries) chip(e)]),
+          ),
         // What the next upgrade brings and when it pays back, across the
         // whole width (the chips of a mine leave little room beside the text).
         if (UpgradePayback.pays(building))

@@ -4,7 +4,6 @@ import 'package:flutter_city_frontend/ui3d/hud/action_panel_3d.dart';
 import 'package:flutter_city_frontend/ui3d/hud/building_info.dart';
 import 'package:flutter_city_frontend/widgets/auto_upgrade_sheet.dart';
 import 'package:flutter_city_frontend/widgets/unified_action_panel.dart';
-import 'package:flutter_city_frontend/widgets/upgrade_payback_view.dart';
 import 'package:flutter_city_frontend/services/auto_upgrade/auto_upgrade_provider.dart';
 import 'package:flutter_city_frontend/services/auto_upgrade/auto_upgrade_runner.dart';
 import 'package:flutter_city_frontend/services/auto_upgrade/auto_upgrade_settings.dart';
@@ -56,6 +55,18 @@ void main() {
       final f = producer(BuildingType.farm, 30);
       await pumpInfo(tester, stateWith(f), f);
       expect(find.textContaining('· slow'), findsOneWidget);
+    });
+
+    testWidgets('a narrow screen: the two chips of a mine go under the text', (tester) async {
+      tester.view.physicalSize = const Size(390, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final m = producer(BuildingType.mine, 12);
+      await pumpInfo(tester, stateWith(m), m);
+      final role = tester.getRect(find.text('Brings stone and iron every round'));
+      expect(tester.getRect(find.byKey(const ValueKey('yield-stone'))).top, greaterThan(role.bottom - 1));
+      expect(find.byKey(const ValueKey('yield-iron')), findsOneWidget);
+      expect(find.textContaining('pays back in 20 rounds'), findsOneWidget);
     });
 
     testWidgets('lumber camp level 1', (tester) async {
