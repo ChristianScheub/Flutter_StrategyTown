@@ -20,7 +20,7 @@ The levels differ only by seven dials a person can feel at the table:
 | 3 | `coordination` | `Coordination` enum | whether it attacks in loose groups, small waves, gathered waves, or on all fronts at once |
 | 4 | `researches` | bool | library, universities, technologies (as today) |
 | 5 | `style` | `StyleMode` enum | a fixed play style, or one that adapts to the game |
-| 6 | `handicap` | `AiHandicap` | a head start: extra settler and start resources |
+| 6 | `handicap` | `AiHandicap` | a head start: extra settler and start resources (Very hard also one tile more sight) |
 | 7 | `tactics` | `TacticsLevel` enum | how finely its units fight: plain, focused fire, or the full battlefield arithmetic |
 
 No dial gives the AI knowledge of the map or income it would not have, and no dial makes it do
@@ -37,16 +37,16 @@ the level table sets it in step with `coordination` (see below).
 | `easy` | Easy | 2 | 0.4 | `waves` | yes | fixed | none | full | basic |
 | `medium` | Medium | 1 | 0.6 | `gathered` | yes | fixed | head start | smart | standard |
 | `hardRules` | Hard | 0 | 1.0 | `full` | yes | adaptive | none | smart | full |
-| `mediumEnhanced` | Very hard | 0 | 1.0 | `full` | yes | adaptive | head start | smart | full |
+| `mediumEnhanced` | Very hard | 0 | 1.0 | `full` | yes | adaptive | head start + sight | smart | full |
 | `hard` | Adaptive AI | 0 | 1.0 | `full` | yes | adaptive + network | none | smart | full |
 | `mediumNext` | (not offered) | as Hard, plus the parts on trial (`next`) | | | | | | | |
 
 The enum names stay as they are: saves and settings store them (`GameState.aiLevels`,
 `GameSetup.levels`). Only `profile`, `description` and `allowsPlaystyle` change.
 
-Head start = `AiHandicap(resourceFactor: 2, extraSettlers: 1)`. **Open decision:** the current
-`mediumHandicap` also has `visionBonus: 1`. One tile more sight is knowledge of the map, which the
-brief excludes, so the proposal drops it. (Keeping it is a one-line change.)
+Head start (Medium) = `AiHandicap(resourceFactor: 2, extraSettlers: 1)`, without extra sight.
+Head start + sight (Very hard) = the same and `visionBonus: 1`, as the current `mediumHandicap`
+(decided: Very hard keeps the full head start, Medium gets it without the sight).
 
 Hard = the old `hardRules` brain unchanged (all improvements on, no delay, adaptive doctrines).
 This is on purpose: the built-in network was trained on top of it, and it is the anchor of the
@@ -69,15 +69,18 @@ comment, so tuning the ladder means editing this one file.
 class AiLevels {
   AiLevels._();
 
-  /// Head start of Medium and Very hard: a second settler, twice the start resources.
+  /// Head start of Medium: a second settler, twice the start resources.
   static const headStart = AiHandicap(resourceFactor: 2, extraSettlers: 1);
+
+  /// Head start of Very hard: as [headStart], and one tile more sight.
+  static const headStartWithSight = AiHandicap(resourceFactor: 2, extraSettlers: 1, visionBonus: 1);
 
   //                    reaction ambition coordination      tactics                  research style               diplomacy             handicap
   static const veryEasy = _row(4, 0.2, Coordination.loose,    TacticsLevel.basic,    false, StyleMode.fixed,    DiplomacyLevel.basic, AiHandicap.none);
   static const easy     = _row(2, 0.4, Coordination.waves,    TacticsLevel.basic,    true,  StyleMode.fixed,    DiplomacyLevel.full,  AiHandicap.none);
   static const medium   = _row(1, 0.6, Coordination.gathered, TacticsLevel.standard, true,  StyleMode.fixed,    DiplomacyLevel.smart, headStart);
   static const hard     = _row(0, 1.0, Coordination.full,     TacticsLevel.full,     true,  StyleMode.adaptive, DiplomacyLevel.smart, AiHandicap.none);
-  static const veryHard = _row(0, 1.0, Coordination.full,     TacticsLevel.full,     true,  StyleMode.adaptive, DiplomacyLevel.smart, headStart);
+  static const veryHard = _row(0, 1.0, Coordination.full,     TacticsLevel.full,     true,  StyleMode.adaptive, DiplomacyLevel.smart, headStartWithSight);
   /// The Adaptive AI: Hard, and a network sets the dials of ambition and style on top.
   static final adaptive = hard.copyWith(neural: true);
 
