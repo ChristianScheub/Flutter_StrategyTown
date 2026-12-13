@@ -1,4 +1,9 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:flutter_city_frontend/widgets/explore_marks.dart';
+import 'package:flutter_city_frontend/ui3d/hud/world_overview.dart' show WorldOverviewButton;
+import 'package:flutter_city_frontend/widgets/founding_view.dart';
 import 'package:flutter_city_frontend/widgets/building_widget.dart';
 import 'package:flutter_city_frontend/widgets/mini_map.dart';
 import 'package:flutter_city_frontend/widgets/tile_widget.dart';
@@ -54,6 +59,16 @@ class GameMap extends StatefulWidget {
   /// Planned ways of own travelling units (a line with the turn stops).
   final List<TravelRoute> travelRoutes;
 
+  /// Where own exploring units are heading (a flag and a dashed line each).
+  final List<ExploreMark> exploreMarks;
+
+  /// While a settler is selected in a game with a city gap: the zones round
+  /// the cities and the free sites (null: none).
+  final FoundingView? founding;
+
+  /// Opens the world overview (a button under the mini map; null: none).
+  final VoidCallback? onOverview;
+
   const GameMap({
     super.key,
     this.controller,
@@ -77,6 +92,9 @@ class GameMap extends StatefulWidget {
     this.travellingUnitIds = const {},
     this.travelDestinations = const [],
     this.travelRoutes = const [],
+    this.exploreMarks = const [],
+    this.founding,
+    this.onOverview,
   });
 
   @override
@@ -101,6 +119,30 @@ class _GameMapState extends State<GameMap> {
   /// per tile (thousands of tiles are on screen).
   static const double simpleTerrainBelow = 0.3;
   
+  /// Why the last tapped tile is no place for a city (shown for a moment).
+  String? _foundingNote;
+  Timer? _noteTimer;
+
+  /// A tap on a tile: says what is wrong when a settler is selected and the
+  /// tile is too close to a city, then passes the tap on.
+  void _tileTap(Position p) {
+    final text = widget.founding?.messageAt(p);
+    _noteTimer?.cancel();
+    if (text != null || _foundingNote != null) setState(() => _foundingNote = text);
+    if (text != null) {
+      _noteTimer = Timer(const Duration(seconds: 3), () {
+        if (mounted) setState(() => _foundingNote = null);
+      });
+    }
+    widget.onTileTap(p);
+  }
+
+  @override
+  void dispose() {
+    _noteTimer?.cancel();
+    super.dispose();
+  }
+
   @override
   void initState() {
     super.initState();
@@ -168,7 +210,9 @@ class _GameMapState extends State<GameMap> {
           
           // Sea mines lie on the water below everything else
           ..._renderMines(),
+          ..._renderFounding(),
           ..._renderTravelRoutes(),
+          ..._renderExploreMarks(),
           ..._renderTravelDestinations(),
 
           // Render buildings first (will appear below units)
@@ -212,6 +256,8 @@ class _GameMapState extends State<GameMap> {
           ),
 
           if (widget.explored != null) _renderMiniMap(screenSize),
+          if (widget.explored != null && widget.onOverview != null) _renderOverviewButton(),
+          if (_foundingNote != null) FoundingNote(_foundingNote!),
 
           // Grid overlay for debugging
           // _buildGridOverlay(screenSize),
@@ -233,7 +279,7 @@ class _GameMapState extends State<GameMap> {
         onTapUp: (d) {
           final x = _mapPosition.x + ((d.localPosition.dx - screenSize.width / 2) / size).round();
           final y = _mapPosition.y + ((d.localPosition.dy - screenSize.height / 2) / size).round();
-          widget.onTileTap(Position(x: x, y: y));
+          _tileTap(Position(x: x, y: y));
         },
         child: CustomPaint(
           painter: _TerrainPainter(
@@ -268,6 +314,13 @@ class _GameMapState extends State<GameMap> {
     );
   }
 
+  /// The button that opens the world overview, under the mini map.
+  Widget _renderOverviewButton() => Positioned(
+        left: 8,
+        top: 8 + MiniMap.size + 6,
+        child: WorldOverviewButton(onPressed: widget.onOverview!),
+      );
+
   List<Widget> _renderMines() {
     final size = tileSize * _scale;
     final screen = MediaQuery.of(context).size;
@@ -285,6 +338,22 @@ class _GameMapState extends State<GameMap> {
           ),
         ),
     ];
+  }
+
+  /// The zones round the cities and the free sites of a selected settler.
+  List<Widget> _renderFounding() {
+    final v = widget.founding;
+    if (v == null) return const [];
+    final screen = MediaQuery.of(context).size;
+    return [FoundingLayer.build(v, _mapPosition, Offset(screen.width / 2, screen.height / 2), tileSize * _scale, screen)];
+  }
+
+  /// The goals of the exploring units in [GameMap.exploreMarks].
+  List<Widget> _renderExploreMarks() {
+    if (widget.exploreMarks.isEmpty) return const [];
+    final screen = MediaQuery.of(context).size;
+    return ExploreMarkLayer.build(widget.exploreMarks, _mapPosition,
+        Offset(screen.width / 2, screen.height / 2), tileSize * _scale, screen);
   }
 
   /// The planned way of each travelling unit in [GameMap.travelRoutes].
@@ -370,7 +439,7 @@ class _GameMapState extends State<GameMap> {
     
     if (objects.isEmpty) {
       // If no objects, just select the tile
-      widget.onTileTap(position);
+      _tileTap(position);
       return;
     }
     
@@ -422,7 +491,7 @@ class _GameMapState extends State<GameMap> {
             onPressed: () {
               Navigator.of(context).pop();
               // Just select the tile instead
-              widget.onTileTap(position);
+              _tileTap(position);
             }, 
             child: const Text('Kachel auswählen'),
           ),
@@ -476,7 +545,7 @@ class _GameMapState extends State<GameMap> {
                 if (objectsAtPosition.length > 1) {
                   _showSelectionDialog(context, position);
                 } else {
-                  widget.onTileTap(position);
+                  _tileTap(position);
                 }
               },
               child: TileWidget(
@@ -525,7 +594,7 @@ class _GameMapState extends State<GameMap> {
               if (widget.selectedUnitId != null &&
                   widget.selectedUnitId != unit.id &&
                   widget.validMovePositions.contains(unit.position)) {
-                widget.onTileTap(unit.position);
+                _tileTap(unit.position);
                 return;
               }
               // Always check for multiple objects at this position first
@@ -566,7 +635,7 @@ class _GameMapState extends State<GameMap> {
             child: GestureDetector(
               onTap: () {
                 // Klick auf eine feindliche Einheit wählt die Kachel aus
-                widget.onTileTap(enemyUnit.position);
+                _tileTap(enemyUnit.position);
               },
               child: Stack(
                 children: [
@@ -636,7 +705,7 @@ class _GameMapState extends State<GameMap> {
               // (own walls and buildings are passable) instead of selecting it.
               if (widget.selectedUnitId != null &&
                   widget.validMovePositions.contains(building.position)) {
-                widget.onTileTap(building.position);
+                _tileTap(building.position);
                 return;
               }
               print('Building tapped: ${building.id} at position (${building.position.x}, ${building.position.y})');
@@ -682,7 +751,7 @@ class _GameMapState extends State<GameMap> {
             child: GestureDetector(
               onTap: () {
                 // Klick auf ein feindliches Gebäude wählt die Kachel aus
-                widget.onTileTap(enemyBuilding.position);
+                _tileTap(enemyBuilding.position);
               },
               child: Stack(
                 children: [

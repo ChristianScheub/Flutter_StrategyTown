@@ -63,6 +63,10 @@ import '../ui3d/army/march_cards.dart';
 import '../utils/unit_names.dart';
 import 'package:game_core/game_core.dart';
 import '../utils/amounts.dart';
+import '../ui3d/hud/world_overview.dart';
+import '../widgets/explore_marks.dart';
+import '../widgets/founding_go_button.dart';
+import '../widgets/founding_view.dart';
 
 part 'game_screen_army.dart';
 
@@ -1128,6 +1132,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
 
   /// The map as the 2D map draws it.
   GameMap _gameMap(GameState gameState, ResolvedSelection selection) {
+    final moves = selection.selectedUnit != null ? MovementRules.validMoves(gameState, selection.selectedUnit!) : <Position>[];
     return GameMap(
       controller: _gameMapController, // Pass the controller to access GameMap methods
       map: gameState.map,
@@ -1165,9 +1170,13 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
       // A selected troop's tile is outlined: the whole troop, not one figure.
       selectedTilePosition: _troop?.at ?? selection.selectedTilePosition,
       // Wenn eine Einheit ausgewählt ist, übergebe die gültigen Bewegungspositionen
-      validMovePositions: selection.selectedUnit != null
-          ? MovementRules.validMoves(gameState, selection.selectedUnit!)
-          : [],
+      validMovePositions: moves,
+      founding: FoundingView.of(gameState, _known(gameState), selection.selectedUnit, reach: moves),
+      exploreMarks: ExploreMark.of(gameState, ref.read(autoHarvestProvider)),
+      onOverview: () {
+        final now = ref.read(gameStateProvider);
+        WorldOverview.show(_dialogContext, now, _known(now), _explored);
+      },
       mines: gameState
           .visibleMines(gameState.currentPlayerId)
           .keys
@@ -1581,8 +1590,12 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     final travel = TravelButton.offeredFor(gameState, unit);
     final harvest = AutoHarvestToggle.offeredFor(gameState, unit);
     final explore = AutoExploreButton.offeredFor(gameState, unit);
-    if (!travel && !harvest && !explore) return null;
+    final site = FoundingGoButton.offeredFor(gameState, _known(gameState), unit);
+    if (!travel && !harvest && !explore && !site) return null;
     return Wrap(spacing: 6, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
+      if (site)
+        FoundingGoButton(
+            key: ValueKey('founding-go-${unit.id}'), gameState: gameState, known: _known(gameState), unit: unit),
       if (travel) TravelButton(key: ValueKey('travel-${unit.id}'), gameState: gameState, unit: unit),
       if (explore) AutoExploreButton(key: ValueKey('auto-explore-${unit.id}'), gameState: gameState, unit: unit),
       if (harvest) AutoHarvestToggle(key: ValueKey('auto-harvest-${unit.id}'), gameState: gameState, unit: unit),

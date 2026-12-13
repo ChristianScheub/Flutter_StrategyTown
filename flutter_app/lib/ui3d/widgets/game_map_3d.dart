@@ -12,10 +12,13 @@ import 'package:game_core/game_core.dart';
 
 import '../../widgets/game_map.dart' show GameMap, GameMapController;
 import '../../services/auto_harvest/auto_travel_service.dart' show TravelRoute;
+import '../../widgets/explore_marks.dart';
+import '../../widgets/founding_view.dart';
 import '../../widgets/mini_map.dart';
 import '../camera/iso_camera.dart';
 import '../hud/hud_style.dart';
 import '../hud/model_icon.dart';
+import '../hud/world_overview.dart' show WorldOverviewButton;
 import '../input/picking.dart';
 import '../input/tap_resolver.dart';
 import '../render/ambient_clock.dart';
@@ -78,6 +81,16 @@ class GameMap3D extends StatefulWidget {
 
   /// Planned ways of own travelling units (a line with the turn stops).
   final List<TravelRoute> travelRoutes;
+
+  /// Where own exploring units are heading (a flag and a dashed line each).
+  final List<ExploreMark> exploreMarks;
+
+  /// While a settler is selected in a game with a city gap: the zones round
+  /// the cities and the free sites (null: none).
+  final FoundingView? founding;
+
+  /// Opens the world overview (a button under the mini map; null: none).
+  final VoidCallback? onOverview;
 
   /// Shown instead of the 3D map if it fails.
   final Widget? fallback;
@@ -149,6 +162,9 @@ class GameMap3D extends StatefulWidget {
     this.inSight,
     this.travelDestinations = const [],
     this.travelRoutes = const [],
+    this.exploreMarks = const [],
+    this.founding,
+    this.onOverview,
     this.fallback,
     this.onFallback,
     this.start,
@@ -205,6 +221,9 @@ class GameMap3D extends StatefulWidget {
         inSight: map.inSight,
         travelDestinations: map.travelDestinations,
         travelRoutes: map.travelRoutes,
+        exploreMarks: map.exploreMarks,
+        founding: map.founding,
+        onOverview: map.onOverview,
         fallback: map,
         onFallback: onFallback,
         start: start,
@@ -407,6 +426,7 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
 
   @override
   void dispose() {
+    _noteTimer?.cancel();
     _zoomTimer?.cancel();
     if (_stats) SchedulerBinding.instance.removeTimingsCallback(_onTimings);
     _handOver();
@@ -722,6 +742,7 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
     }
     switch (tap) {
       case TapTile(:final position):
+        _foundingNoteFor(position);
         widget.onTileTap(position);
       case TapUnit(:final id):
         widget.onUnitTap(id);
@@ -861,6 +882,23 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
       for (final b in widget.enemyBuildings ?? const <Building>[])
         if (reach.canAttackAt(unit.position, b.position)) b.position,
     };
+  }
+
+  /// Why the last tapped tile is no place for a city (shown for a moment).
+  String? _foundingNote;
+  Timer? _noteTimer;
+
+  /// A tap on a tile while a settler is selected: says what is wrong when
+  /// the tile is too close to a city.
+  void _foundingNoteFor(Position p) {
+    final text = widget.founding?.messageAt(p);
+    _noteTimer?.cancel();
+    if (text != null || _foundingNote != null) setState(() => _foundingNote = text);
+    if (text != null) {
+      _noteTimer = Timer(const Duration(seconds: 3), () {
+        if (mounted) setState(() => _foundingNote = null);
+      });
+    }
   }
 
   void _zoomBy(double factor) {
@@ -1014,6 +1052,8 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
                             for (final i in r.turnEnds) r.tiles[i],
                         ],
                         goals: widget.travelDestinations,
+                        exploring: [for (final m in widget.exploreMarks) (m.from, m.target)],
+                        founding: widget.founding,
                         zones: widget.cityZones,
                         defense: widget.defense,
                       ),
@@ -1082,6 +1122,7 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
               // Nothing known yet (before the first game starts): no mini map,
               // else only its view frame would stand there, like a broken sign.
               if (explored != null && explored.count > 0) _miniMap(explored),
+              if (_foundingNote != null) FoundingNote(_foundingNote!),
             ],
           ),
         ),
@@ -1091,19 +1132,26 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
 
   Widget _miniMap(ExploredArea explored) {
     final phone = (MediaQuery.maybeSizeOf(context)?.width ?? 1000) < 600;
+    final size = phone ? const Size(118, 72) : const Size(184, 112);
     return Positioned(
       left: 8 + widget.controlsInsets.left,
       top: 8 + widget.controlsInsets.top,
-      child: MiniMap3D(
-        map: widget.map,
-        explored: explored,
-        myBuildings: widget.buildings,
-        myUnits: widget.units,
-        enemyBuildings: widget.enemyBuildings ?? const [],
-        camera: _camera,
-        size: phone ? const Size(118, 72) : const Size(184, 112),
-        onJump: flyTo,
-      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+        MiniMap3D(
+          map: widget.map,
+          explored: explored,
+          myBuildings: widget.buildings,
+          myUnits: widget.units,
+          enemyBuildings: widget.enemyBuildings ?? const [],
+          camera: _camera,
+          size: size,
+          onJump: flyTo,
+        ),
+        if (widget.onOverview != null) ...[
+          const SizedBox(height: 6),
+          WorldOverviewButton(onPressed: widget.onOverview!),
+        ],
+      ]),
     );
   }
 

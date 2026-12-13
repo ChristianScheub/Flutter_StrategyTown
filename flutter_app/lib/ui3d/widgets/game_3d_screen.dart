@@ -16,6 +16,7 @@ import '../hud/game_hud_3d.dart';
 import '../hud/game_over_3d.dart';
 import '../hud/hud_style.dart';
 import '../hud/stats_3d.dart';
+import '../hud/world_overview.dart';
 import '../hud/tech_tree_3d.dart';
 import '../render/scene_painter.dart' show PlacementGhost;
 import '../plan/wall_plan_runner.dart';
@@ -145,6 +146,7 @@ class _Game3DScreenState extends ConsumerState<Game3DScreen> {
               buildings: gameState.buildings.where((b) => b.ownerID == me).toList(),
               cameraPosition: gameState.cameraPosition,
               explored: _explored,
+              onOverview: () => WorldOverview.show(_hudContext ?? context, gameState, gameState, _explored),
               selectedUnitId: selection.selectedUnitId,
               selectedBuildingId: selection.selectedBuildingId,
               selectedTilePosition: selection.selectedTilePosition,
