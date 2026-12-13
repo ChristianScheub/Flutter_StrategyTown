@@ -125,7 +125,7 @@ Map<String, Object?> _play({
   GameRng.seed(seed);
   GameEventLog.entries.clear();
   final c = ProviderContainer();
-  c.read(initGameForGuiServiceProvider).initAITestGame(aiPlayerCount: players, distance: distance, radius: radius);
+  c.read(initGameForGuiServiceProvider).initAITestGame(aiPlayerCount: players, distance: distance, radius: radius, worldStyle: args.contains('--classic') ? WorldStyle.classic : WorldStyle.realistic);
   final notifier = c.read(gameStateProvider.notifier);
   final ctl = c.read(gameControllerProvider);
   final ids = c.read(gameStateProvider).playerManager.playerIds.toList();

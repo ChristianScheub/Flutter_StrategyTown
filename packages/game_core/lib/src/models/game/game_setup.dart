@@ -1,4 +1,5 @@
 import 'package:equatable/equatable.dart';
+import '../map/world_style.dart';
 
 /// How much of the map is shown when a game starts (the player can zoom
 /// further in or out at any time). The map itself is generated as you go.
@@ -94,6 +95,9 @@ class GameSetup extends Equatable {
   /// How deep the diplomacy goes (see [DiplomacyMode]).
   final DiplomacyMode diplomacy;
 
+  /// How the world is generated (see [WorldStyle]).
+  final WorldStyle worldStyle;
+
   const GameSetup({
     this.levels = const ['easy'],
     this.styles = const [],
@@ -102,6 +106,7 @@ class GameSetup extends Equatable {
     this.fogOfWar = false,
     this.citySpacing = CitySpacing.close,
     this.diplomacy = DiplomacyMode.classic,
+    this.worldStyle = WorldStyle.realistic,
   });
 
   int get opponents => levels.length;
@@ -110,7 +115,7 @@ class GameSetup extends Equatable {
   String? styleOf(int i) => i < styles.length ? styles[i] : null;
 
   GameSetup copyWith(
-      {List<String>? levels, List<String?>? styles, MapSize? mapSize, StartDistance? distance, bool? fogOfWar, CitySpacing? citySpacing, DiplomacyMode? diplomacy}) {
+      {List<String>? levels, List<String?>? styles, MapSize? mapSize, StartDistance? distance, bool? fogOfWar, CitySpacing? citySpacing, DiplomacyMode? diplomacy, WorldStyle? worldStyle}) {
     final nextLevels = _fit(levels ?? this.levels);
     return GameSetup(
       levels: nextLevels,
@@ -120,6 +125,7 @@ class GameSetup extends Equatable {
       fogOfWar: fogOfWar ?? this.fogOfWar,
       citySpacing: citySpacing ?? this.citySpacing,
       diplomacy: diplomacy ?? this.diplomacy,
+      worldStyle: worldStyle ?? this.worldStyle,
     );
   }
 
@@ -148,6 +154,7 @@ class GameSetup extends Equatable {
         if (fogOfWar) 'fogOfWar': true,
         if (citySpacing != CitySpacing.close) 'citySpacing': citySpacing.name,
         if (diplomacy != DiplomacyMode.classic) 'diplomacy': diplomacy.name,
+        if (worldStyle != WorldStyle.realistic) 'worldStyle': worldStyle.name,
       };
 
   factory GameSetup.fromJson(Map<String, dynamic> json) => GameSetup(
@@ -158,8 +165,9 @@ class GameSetup extends Equatable {
         fogOfWar: json['fogOfWar'] == true,
         citySpacing: CitySpacing.values.firstWhere((c) => c.name == json['citySpacing'], orElse: () => CitySpacing.close),
         diplomacy: DiplomacyMode.values.firstWhere((m) => m.name == json['diplomacy'], orElse: () => DiplomacyMode.classic),
+        worldStyle: WorldStyle.values.firstWhere((w) => w.name == json['worldStyle'], orElse: () => WorldStyle.realistic),
       );
 
   @override
-  List<Object?> get props => [levels, styles, mapSize, distance, fogOfWar, citySpacing, diplomacy];
+  List<Object?> get props => [levels, styles, mapSize, distance, fogOfWar, citySpacing, diplomacy, worldStyle];
 }

@@ -148,11 +148,12 @@ final Map<BuildingType, _BuildSpec> _buildSpecs = {
 class BuildRules {
   BuildRules._();
 
-  /// Whether [position] has a water tile right next to it (up, down, left, right).
+  /// Whether [position] has open water right next to it (up, down, left,
+  /// right): in the realistic world a sea or a lake, not a river of one or two
+  /// tiles (see `TileMap.isOpenWater`); in the classic world any water.
   static bool touchesWater(GameState state, Position position) {
     for (final d in const [(1, 0), (-1, 0), (0, 1), (0, -1)]) {
-      final t = state.map.getTile(Position(x: position.x + d.$1, y: position.y + d.$2));
-      if (t.type == TileType.water) return true;
+      if (state.map.isOpenWater(position.x + d.$1, position.y + d.$2)) return true;
     }
     return false;
   }

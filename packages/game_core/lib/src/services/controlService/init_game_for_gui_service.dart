@@ -32,6 +32,8 @@ class InitGameForGuiService {
     try {
       // Neues Spiel starten (im Mehrspieler-Modus)
       _gameController.startNewGame();
+      // The world is generated in its style before anybody is placed on it.
+      _ref.read(gameStateProvider.notifier).setWorldStyle(setup.worldStyle);
       
       // Menschlichen Spieler hinzufügen
       final humanAdded = _gameController.addHumanPlayer(
@@ -148,10 +150,12 @@ class InitGameForGuiService {
     StartDistance distance = StartDistance.near,
     int? radius,
     int cityGap = 0,
+    WorldStyle worldStyle = WorldStyle.realistic,
   }) {
     try {
       // Neues Spiel starten
       _gameController.startNewGame();
+      _ref.read(gameStateProvider.notifier).setWorldStyle(worldStyle);
       
       // KI-Spieler hinzufügen
       for (int i = 0; i < aiPlayerCount; i++) {
@@ -315,6 +319,13 @@ class InitGameForGuiService {
       Position(x: 1, y: 1),   // unten rechts
     ];
     
+    // All players must start on one connected stretch of walkable land, and
+    // the first one on a large stretch (not a pocket cut off by water, a river
+    // or mountains): see [_regionOk].
+    final map = gameState.map;
+    final smallRegion = <int>{};
+    Set<int>? mainRegion;
+
     // Startwinkel für den ersten Spieler - zufällig, um Variation zu haben
     final random = GameRng.misc;
     final startAngle = random.nextDouble() * 2 * pi;
@@ -368,7 +379,7 @@ class InitGameForGuiService {
             if (neighborTile.isWalkable) walkableNeighbors++;
           }
           
-          if (walkableNeighbors >= minWalkableTiles) {
+          if (walkableNeighbors >= minWalkableTiles && _regionOk(map, testPosition, mainRegion, smallRegion)) {
             validPosition = testPosition;
             foundValid = true;
             print('Gültige Startposition für Spieler $i gefunden: ($testX, $testY) mit $walkableNeighbors begehbaren Nachbarfeldern');
@@ -400,7 +411,7 @@ class InitGameForGuiService {
                 if (neighborTile.isWalkable) walkableNeighbors++;
               }
               
-              if (walkableNeighbors >= minWalkableTiles) {
+              if (walkableNeighbors >= minWalkableTiles && _regionOk(map, testPosition, mainRegion, smallRegion)) {
                 validPosition = testPosition;
                 foundValid = true;
                 print('Notlösung für Spieler $i gefunden: (${testPosition.x}, ${testPosition.y})');
@@ -417,9 +428,48 @@ class InitGameForGuiService {
       }
       
       positions.add(validPosition);
+      // The land of the first player is the land of all.
+      if (i == 0) mainRegion = _walkableRegion(map, validPosition, _mainRegionCap);
     }
     
     return positions;
+  }
+
+  /// A stretch of walkable land at least this large is a region a player may
+  /// start on (a pocket of a few hundred tiles behind a river, a lake and
+  /// mountains is not).
+  static const int _largeRegion = 3000;
+  static const int _mainRegionCap = 120000;
+
+  /// The walkable tiles (on foot, four directions) reachable from [from], at
+  /// most [cap] of them, as keys.
+  static Set<int> _walkableRegion(TileMap map, Position from, int cap) {
+    int key(int x, int y) => (x + 100000) * 200001 + (y + 100000);
+    final seen = <int>{key(from.x, from.y)};
+    final queue = <int>[from.x, from.y];
+    for (var head = 0; head < queue.length && seen.length < cap; head += 2) {
+      final x = queue[head], y = queue[head + 1];
+      for (final d in const [(1, 0), (-1, 0), (0, 1), (0, -1)]) {
+        final nx = x + d.$1, ny = y + d.$2;
+        if (seen.contains(key(nx, ny)) || !map.getTileAt(nx, ny).isWalkable) continue;
+        seen.add(key(nx, ny));
+        queue..add(nx)..add(ny);
+      }
+    }
+    return seen;
+  }
+
+  /// Whether [p] may be a start: the first start must lie on a large region,
+  /// every later one on the region of the first ([mainRegion]). Regions found
+  /// to be small are remembered in [smallRegion].
+  static bool _regionOk(TileMap map, Position p, Set<int>? mainRegion, Set<int> smallRegion) {
+    int key(int x, int y) => (x + 100000) * 200001 + (y + 100000);
+    if (mainRegion != null) return mainRegion.contains(key(p.x, p.y));
+    if (smallRegion.contains(key(p.x, p.y))) return false;
+    final region = _walkableRegion(map, p, _largeRegion);
+    if (region.length >= _largeRegion) return true;
+    smallRegion.addAll(region);
+    return false;
   }
 }
 

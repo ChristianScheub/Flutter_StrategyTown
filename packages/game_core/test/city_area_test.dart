@@ -149,7 +149,8 @@ void main() {
     });
 
     test('a harbour on a city tile at the coast or right next to the city tiles', () {
-      final water = {for (var y = -20; y <= 20; y++) pos(4, y)};
+      // Two tiles wide: a harbour needs open water, not a one tile creek.
+      final water = {for (var y = -20; y <= 20; y++) ...[pos(4, y), pos(5, y)]};
       final c = city(0, 0);
       final edge = architect(3, 0); // distance 3: next to the core, at the water
       final far = architect(3, 6);
