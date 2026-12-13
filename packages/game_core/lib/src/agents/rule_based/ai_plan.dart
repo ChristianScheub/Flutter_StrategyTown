@@ -2,6 +2,7 @@ import 'dart:math';
 
 import '../../models/buildings/building.dart';
 import '../../models/game/diplomacy.dart';
+import '../../models/game/game_state.dart';
 import '../../models/map/position.dart';
 import '../../models/resource/resource.dart';
 import '../../models/units/unit.dart';
@@ -133,6 +134,11 @@ class AiPlan {
   /// the nearest.
   final Position? campaignTarget;
 
+  /// No city of [targetOwner] can be reached by
+  /// land (water between, no dam): the army holds instead of walking into the
+  /// shore, and the sky or the sea is the way.
+  final bool landShut;
+
   const AiPlan({
     required this.phase,
     required this.posture,
@@ -155,6 +161,7 @@ class AiPlan {
     this.doorstep = true,
     this.attackReady = false,
     this.campaignTarget,
+    this.landShut = false,
   });
 
   static AiPlan decide(AiView v, AiMemory mem, AiProfile profile) {
@@ -194,10 +201,23 @@ class AiPlan {
     // Where the siege would happen, and how big an army it needs.
     final targetOwnerEarly = v.weakestNeighbour(distanceWeight: k.distanceWeight, busyDiscount: busy);
     final probe = v.army.firstOrNull;
-    final campaign = profile.coordination.atLeast(Coordination.gathered) && AiExperiment.on('campaign') && targetOwnerEarly != null
-        ? campaignTargetOf(v, targetOwnerEarly,
-            keep: AiExperiment.on('stickyCampaign') ? mem.lastCampaign : null)
-        : null;
+    // Only cities the army can reach by land are a campaign's goal;
+    // a weak city across the water drew the whole army to the shore for good.
+    final walker = probe == null ? null : v.army.where((u) => u.type != UnitType.paratrooper).firstOrNull;
+    final byLandCheck = targetOwnerEarly != null && walker != null;
+    final unreachable = byLandCheck ? _unreachableCities(v, mem, targetOwnerEarly, walker.position) : const <Position>{};
+    // No city of the rival known by land (under fog often only the one seen
+    // across the water, or none): the nearest building of it that is, to
+    // find more. With none of those either the land is shut.
+    final cityCount = byLandCheck ? v.citiesOf(targetOwnerEarly).length : 0;
+    final noCityByLand = byLandCheck && unreachable.length == cityCount;
+    final byLand = noCityByLand ? _reachableBuilding(v, mem, targetOwnerEarly, walker.position) : null;
+    final landShut = noCityByLand && cityCount > 0 && byLand == null;
+    final campaign = byLand ??
+        (profile.coordination.atLeast(Coordination.gathered) && AiExperiment.on('campaign') && targetOwnerEarly != null
+            ? campaignTargetOf(v, targetOwnerEarly,
+                keep: AiExperiment.on('stickyCampaign') ? mem.lastCampaign : null, skip: unreachable)
+            : null);
     // Next logic: the city chosen stays the goal while it is still the rival's
     // and no other one is clearly better. The cost of each city is measured
     // from where the army stands, which moves as it marches: two cities of
@@ -404,6 +424,7 @@ class AiPlan {
       doorstep: !AiExperiment.on('settleInWar') || atDoorstep,
       attackReady: attackReady,
       campaignTarget: campaign,
+      landShut: landShut,
     );
   }
 
@@ -529,7 +550,7 @@ class AiPlan {
   /// The city of [owner] the campaign should go for: the one where the way
   /// is short and the defence thin. Each fighter nearby counts like a few
   /// tiles more of way, a tower like many (it fells units every round).
-  static Position? campaignTargetOf(AiView v, String owner, {Position? keep}) {
+  static Position? campaignTargetOf(AiView v, String owner, {Position? keep, Set<Position> skip = const {}}) {
     final cities = v.citiesOf(owner);
     if (cities.isEmpty) return null;
     final army = v.army;
@@ -549,6 +570,7 @@ class AiPlan {
     Position? best;
     var bestCost = double.infinity;
     for (final c in cities) {
+      if (skip.contains(c.position)) continue;
       final towers = v.knownEnemyTowers
           .where((t) => t.ownerID == owner && t.position.manhattanDistance(c.position) <= 6)
           .fold(0.0, (sum, t) => sum + 1 + v.towerKills(t));
@@ -589,4 +611,148 @@ class AiPlan {
 
   /// How many tiles farther the army marches for the enemy's library.
   static const double libraryBonus = 25;
+
+  /// the cities of [owner] the army at [from]
+  /// cannot reach by land. Land is every walkable tile and every dam; the
+  /// buildings on it are left out (a wall can be broken, a city taken). Worked
+  /// out anew every [landReachEvery] rounds, or when the army moved far.
+  static Set<Position> _unreachableCities(AiView v, AiMemory mem, String owner, Position from) {
+    final cities = v.citiesOf(owner);
+    final stale = v.turn - mem.landReachTurn >= landReachEvery ||
+        mem.landReachFrom == null ||
+        mem.landReachFrom!.manhattanDistance(from) > 12 ||
+        cities.any((c) => !mem.landReach.containsKey(_tileKey(c.position)));
+    if (stale) {
+      mem.landReachTurn = v.turn;
+      mem.landReachFrom = from;
+      mem.landReach
+        ..clear()
+        ..addAll(landReachable(v, from, [for (final c in cities) c.position]));
+    }
+    return {
+      for (final c in cities)
+        if (mem.landReach[_tileKey(c.position)] == false) c.position,
+    };
+  }
+
+  static const landReachEvery = 10;
+
+  /// the building of [owner] nearest [from] that
+  /// can be reached by land (of the [landReachOthers] nearest), worked out
+  /// as often as the cities.
+  static Position? _reachableBuilding(AiView v, AiMemory mem, String owner, Position from) {
+    if (v.turn - mem.landOtherTurn < landReachEvery && mem.landOtherFrom != null &&
+        mem.landOtherFrom!.manhattanDistance(from) <= 12 &&
+        (mem.landOther == null || v.enemyBuildings.any((b) => b.position == mem.landOther && b.ownerID == owner))) {
+      return mem.landOther;
+    }
+    final others = [
+      for (final b in v.enemyBuildings)
+        if (b.ownerID == owner && b.type != BuildingType.cityCenter) b.position,
+    ]..sort((a, b) => a.manhattanDistance(from).compareTo(b.manhattanDistance(from)));
+    final near = others.take(landReachOthers).toList();
+    final reach = landReachable(v, from, near);
+    mem.landOtherTurn = v.turn;
+    mem.landOtherFrom = from;
+    mem.landOther = near.where((p) => reach[tileKey(p)] == true).firstOrNull;
+    return mem.landOther;
+  }
+
+  static const landReachOthers = 30;
+
+  /// The most tiles one search for [landReachable] looks at.
+  static const landReachTiles = 60000;
+
+  static int _tileKey(Position p) => tileKey(p);
+
+  /// One integer per tile (for sets and maps of tiles).
+  static int tileKey(Position p) => (p.x + 16384) * 32768 + (p.y + 16384);
+
+  /// Per goal (by tile key): whether it can be reached by land from [from]
+  /// (walkable tiles and dams, buildings left out), within a box around the
+  /// start and the goals. A goal the search did not settle (too many tiles)
+  /// counts as reachable.
+  static Map<int, bool> landReachable(AiView v, Position from, List<Position> goals) {
+    final out = <int, bool>{};
+    if (goals.isEmpty) return out;
+    final map = v.state.map;
+    final dams = <int>{
+      for (final b in v.state.buildings)
+        if (b.type == BuildingType.dam) _tileKey(b.position),
+    };
+    var minX = from.x, maxX = from.x, minY = from.y, maxY = from.y;
+    for (final g in goals) {
+      minX = min(minX, g.x);
+      maxX = max(maxX, g.x);
+      minY = min(minY, g.y);
+      maxY = max(maxY, g.y);
+    }
+    // Room for a way round: as far again as the farthest goal.
+    var pad = 30;
+    for (final g in goals) {
+      pad = max(pad, g.manhattanDistance(from));
+    }
+    minX -= pad;
+    maxX += pad;
+    minY -= pad;
+    maxY += pad;
+    final wanted = {for (final g in goals) _tileKey(g)};
+    final seen = <int>{_tileKey(from)};
+    final queue = <Position>[from];
+    var found = 0, head = 0;
+    var complete = true;
+    while (head < queue.length) {
+      if (seen.length > landReachTiles) {
+        complete = false;
+        break;
+      }
+      final p = queue[head++];
+      if (wanted.contains(_tileKey(p))) found++;
+      if (found == wanted.length) break;
+      for (final d in const [(1, 0), (-1, 0), (0, 1), (0, -1)]) {
+        final x = p.x + d.$1, y = p.y + d.$2;
+        if (x < minX || x > maxX || y < minY || y > maxY) continue;
+        final k = (x + 16384) * 32768 + (y + 16384);
+        if (seen.contains(k)) continue;
+        final q = Position(x: x, y: y);
+        if (!map.getTile(q).isWalkable && !dams.contains(k)) continue;
+        seen.add(k);
+        queue.add(q);
+      }
+    }
+    final exhausted = head >= queue.length;
+    for (final g in goals) {
+      final k = _tileKey(g);
+      out[k] = seen.contains(k) || !(complete && exhausted) || found == wanted.length;
+    }
+    return out;
+  }
+
+  /// Steps by land (walkable tiles and dams, buildings left out) from every
+  /// tile within [radius] of [goal] to it, by tile key; at most
+  /// [landReachTiles] tiles.
+  static Map<int, int> landDistances(GameState state, Position goal, int radius) {
+    final map = state.map;
+    final dams = <int>{
+      for (final b in state.buildings)
+        if (b.type == BuildingType.dam) tileKey(b.position),
+    };
+    final dist = <int, int>{tileKey(goal): 0};
+    final queue = <Position>[goal];
+    var head = 0;
+    while (head < queue.length && dist.length < landReachTiles) {
+      final p = queue[head++];
+      final d = dist[tileKey(p)]! + 1;
+      for (final o in const [(1, 0), (-1, 0), (0, 1), (0, -1)]) {
+        final q = Position(x: p.x + o.$1, y: p.y + o.$2);
+        if (q.manhattanDistance(goal) > radius) continue;
+        final k = tileKey(q);
+        if (dist.containsKey(k)) continue;
+        if (!map.getTile(q).isWalkable && !dams.contains(k)) continue;
+        dist[k] = d;
+        queue.add(q);
+      }
+    }
+    return dist;
+  }
 }
