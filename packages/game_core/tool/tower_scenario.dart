@@ -174,7 +174,7 @@ void breachTables() {
   print('in reach and are shot once before they strike. A melee unit takes the tower over once it is in breach,');
   print('so the tanks are not counted further than that.');
   print('');
-  print('| unit | placed | repair | level | health | hit/round | breach after | lost | gone after | lost |');
+  print('| unit | placed | repair | level | health | hit in round 1 | breach after | lost | gone after | lost |');
   print('|---|---|---|---:|---:|---:|---:|---:|---:|---:|');
   for (final type in [UnitType.tank, UnitType.cannon]) {
     for (final mode in ['stack', 'scatter']) {
