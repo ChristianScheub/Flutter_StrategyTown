@@ -2,26 +2,81 @@ import '../models/game/deal.dart';
 import '../models/game/diplomacy.dart';
 import '../models/game/game_state.dart';
 import '../models/resource/resource.dart';
+import '../models/resource/resources_collection.dart';
+import 'upkeep_rules.dart';
 import 'action_result.dart';
 
 /// Deals between players (deep diplomacy only): payments once, trade every
 /// round, shared sight and a border guarantee for some rounds. Pure and
 /// deterministic: the rounds settle them in `DiplomacyRules.endOfRound`.
 ///
-/// Numbers of the rules (absolute caps, so that nobody ruins an economy with
-/// one offer): [maxPayment] of one resource at once, [maxTradePerRound] of one
-/// resource per round, [minRounds] to [maxRounds] for what lasts. A trade is a
+/// Numbers of the rules (caps, so that nobody ruins an economy with one
+/// offer): a payment of one resource at once may be up to [paymentCap] (the
+/// larger of [maxPayment] and [paymentShare] of the giver's store of it), a
+/// trade moves up to [tradeCap] of one resource per round (the larger of
+/// [maxTradePerRound] and [tradeIncomeFactor] times the giver's yield of it per
+/// round), and what lasts runs [minRounds] to [maxRounds] rounds. A trade is a
 /// swap between two players (what one gives the other gets), so no resource
 /// appears from nowhere; the price of the swap is for the two to agree on.
 /// The market's flat rate ([unitValue]) only measures what a swap is worth.
 class DealRules {
   DealRules._();
 
-  /// The most of one resource a payment may carry.
+  /// The most of one resource a payment may carry at least (the fixed floor
+  /// of the cap, see [paymentCap]).
   static const int maxPayment = 300;
 
-  /// The most of one resource a trade may move in a round.
+  /// The most of one resource a trade may move in a round at least (the fixed
+  /// floor of the cap, see [tradeCap]).
   static const int maxTradePerRound = 20;
+
+  /// A payment may be up to this share of the giver's store of the resource.
+  static const double paymentShare = 0.10;
+
+  /// A trade may move up to this many times the giver's round yield of the resource.
+  static const int tradeIncomeFactor = 2;
+
+  /// The most of [type] that [giver] may pay at once: [maxPayment], or
+  /// [paymentShare] of the store if that is more (so that a deal still means
+  /// something once the stores are in the millions).
+  static int paymentCap(GameState state, String giver, ResourceType type) {
+    final store = state.getPlayerResources(giver).getAmount(type);
+    final relative = (store * paymentShare).floor();
+    return relative > maxPayment ? relative : maxPayment;
+  }
+
+  /// What [player] gets of [type] each round from its buildings (before upkeep).
+  static int roundYield(GameState state, String player, ResourceType type) => type == ResourceType.food
+      ? UpkeepRules.foodIncome(state, player)
+      : state.collectResourcesForPlayer(player, ResourcesCollection.empty()).getAmount(type);
+
+  /// The most of [type] that [giver] may move per round in a trade:
+  /// [maxTradePerRound], or [tradeIncomeFactor] times its yield of [type] per
+  /// round if that is more.
+  static int tradeCap(GameState state, String giver, ResourceType type) {
+    final relative = roundYield(state, giver, type) * tradeIncomeFactor;
+    return relative > maxTradePerRound ? relative : maxTradePerRound;
+  }
+
+  /// Why the amounts of [terms] go over the caps, or null: [from] gives [give]
+  /// and [tradeGive], [to] gives [get] and [tradeGet].
+  static ActionError? _checkCaps(GameState state, String from, String to, DealTerms terms) {
+    for (final e in terms.give.entries) {
+      if (e.value < 0 || e.value > paymentCap(state, from, e.key)) return ActionError.diplomacyInvalid;
+    }
+    for (final e in terms.get.entries) {
+      if (e.value < 0 || e.value > paymentCap(state, to, e.key)) return ActionError.diplomacyInvalid;
+    }
+    if (terms.hasTrade) {
+      if (terms.tradeGiveAmount < 1 || terms.tradeGiveAmount > tradeCap(state, from, terms.tradeGive!)) {
+        return ActionError.diplomacyInvalid;
+      }
+      if (terms.tradeGetAmount < 1 || terms.tradeGetAmount > tradeCap(state, to, terms.tradeGet!)) {
+        return ActionError.diplomacyInvalid;
+      }
+    }
+    return null;
+  }
 
   /// How long what lasts may last, in rounds.
   static const int minRounds = 3;
@@ -46,14 +101,10 @@ class DealRules {
     if (kind == ProposalKind.deal && state.diplomacy.status(from, to) == DiplomaticStatus.war) {
       return ActionError.diplomacyInvalid;
     }
-    for (final v in [...terms.give.values, ...terms.get.values]) {
-      if (v < 0 || v > maxPayment) return ActionError.diplomacyInvalid;
-    }
+    final over = _checkCaps(state, from, to, terms);
+    if (over != null) return over;
     if (terms.hasTrade) {
       if (terms.tradeGive == terms.tradeGet) return ActionError.diplomacyInvalid;
-      for (final v in [terms.tradeGiveAmount, terms.tradeGetAmount]) {
-        if (v < 1 || v > maxTradePerRound) return ActionError.diplomacyInvalid;
-      }
     } else if (terms.tradeGive != null ||
         terms.tradeGet != null ||
         terms.tradeGiveAmount != 0 ||
@@ -88,6 +139,10 @@ class DealRules {
     final terms = proposal.terms;
     if (terms == null) return ActionResult.ok(state);
     final give = _positive(terms.give), get = _positive(terms.get);
+    // The caps hold at the moment of the answer too (the stores may have moved).
+    if (_checkCaps(state, proposal.from, proposal.to, terms) != null) {
+      return ActionResult.fail(state, ActionError.diplomacyInvalid);
+    }
     if (!state.getPlayerResources(proposal.from).hasEnoughMultiple(give) ||
         !state.getPlayerResources(proposal.to).hasEnoughMultiple(get)) {
       return ActionResult.fail(state, ActionError.notEnoughResources);

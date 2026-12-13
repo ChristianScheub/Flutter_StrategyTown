@@ -110,6 +110,81 @@ void main() {
       expect(s.diplomacy.deals, isEmpty); // a payment is no running deal
     });
 
+    group('the caps follow the stores', () {
+      GameState rich(GameState s, String id, int amountEach) => s.updatePlayerResources(
+          id, ResourcesCollection.empty().add(ResourceType.iron, amountEach).add(ResourceType.food, amountEach));
+
+      test('small stores: the fixed caps hold', () {
+        final s = world();
+        expect(DealRules.paymentCap(s, 'b', ResourceType.iron), 300);
+        expect(DealRules.tradeCap(s, 'b', ResourceType.iron), 20);
+        // 10 % of 2900 is still below 300.
+        expect(DealRules.paymentCap(rich(s, 'b', 2900), 'b', ResourceType.iron), 300);
+      });
+
+      test('big stores: a payment may be a tenth of the giver\'s store', () {
+        var s = rich(world(), 'b', 100000);
+        s = rich(s, 'a', 50000);
+        expect(DealRules.paymentCap(s, 'b', ResourceType.iron), 10000);
+        Propose give(int n) => Propose('b', 'a', ProposalKind.deal, DealTerms(give: {ResourceType.iron: n}));
+        Propose ask(int n) => Propose('b', 'a', ProposalKind.deal, DealTerms(get: {ResourceType.iron: n}));
+        ok(s, give(10000));
+        expect(fails(s, give(10001)), ActionError.diplomacyInvalid);
+        // What is asked is capped by the other side's store.
+        ok(s, ask(5000));
+        expect(fails(s, ask(5001)), ActionError.diplomacyInvalid);
+        // Accepting moves exactly the amounts and creates nothing.
+        final done = agreed(s, const DealTerms(give: {ResourceType.iron: 10000}));
+        expect(amount(done, 'b', ResourceType.iron), 90000);
+        expect(amount(done, 'a', ResourceType.iron), 60000);
+      });
+
+      test('the caps are checked again on acceptance and the stores on settling', () {
+        var s = rich(world(), 'b', 100000);
+        s = ok(s, const Propose('b', 'a', ProposalKind.deal, DealTerms(give: {ResourceType.iron: 10000})));
+        // Meanwhile b spent most of it: the offer is beyond the cap now.
+        final spent = rich(s, 'b', 20000);
+        expect(fails(spent, const Respond('a', 'b', true)), ActionError.diplomacyInvalid);
+        // And with less than the offer, there is not enough.
+        final broke = rich(s, 'b', 5);
+        expect(fails(broke, const Respond('a', 'b', true)), isNotNull);
+        // A running trade cannot move what a side has not got.
+        final run = agreed(world(), tradeIronForFood);
+        final drained = run.updatePlayerResources('b', ResourcesCollection.empty());
+        final after = DealRules.settle(drained, (_) => true);
+        expect(after.diplomacy.deals, isEmpty);
+        expect(amount(after, 'a', ResourceType.iron), amount(drained, 'a', ResourceType.iron));
+      });
+
+      test('a trade may move twice the giver\'s yield of the resource; it stays a swap', () {
+        var s = world();
+        s = s.copyWith(buildings: [
+          ...s.buildings,
+          for (var i = 0; i < 12; i++) Building.create(BuildingType.farm, pos(i, 105), ownerID: 'a'),
+        ]);
+        final income = UpkeepRules.foodIncome(s, 'a');
+        expect(income, greaterThan(20));
+        expect(DealRules.tradeCap(s, 'a', ResourceType.food), income * 2);
+        // a gives food (the tradeGet side of b's offer), b gives iron.
+        DealTerms food(int n) => trade.withTrade(ResourceType.iron, 20, ResourceType.food, n);
+        Propose p(int n) => Propose('b', 'a', ProposalKind.deal, food(n));
+        ok(s, p(income * 2));
+        expect(fails(s, p(income * 2 + 1)), ActionError.diplomacyInvalid);
+        // b has no yield: its side stays at 20.
+        expect(
+            fails(s, Propose('b', 'a', ProposalKind.deal, trade.withTrade(ResourceType.iron, 21, ResourceType.food, 5))),
+            ActionError.diplomacyInvalid);
+        final run = agreed(s, food(income * 2));
+        int total(GameState g, ResourceType t) => amount(g, 'a', t) + amount(g, 'b', t);
+        final settled = DealRules.settle(run, (_) => true);
+        for (final t in ResourceType.values) {
+          expect(total(settled, t), total(run, t), reason: '${t.name} neither appears nor vanishes');
+        }
+        expect(amount(settled, 'a', ResourceType.food), amount(run, 'a', ResourceType.food) - income * 2);
+        expect(amount(settled, 'a', ResourceType.iron), amount(run, 'a', ResourceType.iron) + 20);
+      });
+    });
+
     test('the caps and the stores are checked when the offer is sent', () {
       final s = world();
       Propose deal(DealTerms t) => Propose('b', 'a', ProposalKind.deal, t);
@@ -376,6 +451,14 @@ void main() {
       expect(play(s, easy).diplomacy.proposals.singleWhere((p) => p.kind == ProposalKind.peace).terms, isNull);
       // Not deep: no terms.
       expect(play(s.copyWith(diplomacyDeep: false), medium).diplomacy.proposals.singleWhere((p) => p.kind == ProposalKind.peace).terms, isNull);
+    });
+
+    test('the tribute is a tenth of the largest store, past the old fixed cap too', () {
+      var s = atWar(world(soldiers: {'a': 2, 'b': 12}), 'a', 'b', since: 5);
+      s = s.updatePlayerResources('a', ResourcesCollection.empty().add(ResourceType.iron, 40000));
+      final offer = play(s, medium).diplomacy.proposals.singleWhere((p) => p.kind == ProposalKind.peace);
+      expect(offer.terms!.give, {ResourceType.iron: 4000});
+      expect(DealRules.check(s, 'a', 'b', ProposalKind.peace, offer.terms!), isNull);
     });
 
     test('it offers shared sight to an ally and a trade to a friend, not twice', () {

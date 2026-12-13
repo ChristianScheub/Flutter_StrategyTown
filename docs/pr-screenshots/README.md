@@ -118,3 +118,6 @@ walls.
 | `11-weather-fog-desktop.png`, `...-phone.png` | The weather card "Fog" with the one hint |
 | `12-new-game-sky-events-desktop.png`, `...-phone.png` | New game with events Normal and "Sky events: Rare" |
 
+## Polish 1 (`polish/`)
+
+`flutter_app/test/screenshots/polish_screenshots_test.dart` (run it with the same `--dart-define`s as the script, or `tool/pr_screenshots.sh`'s test command with this file): the statistics with the level names, the round report with an ended pact, and the deal builder with the relative cap at a big store.

@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_city_frontend/screens/diplomacy_screen.dart';
 import 'package:flutter_city_frontend/ui3d/hud/diplomacy_3d.dart';
+import 'package:flutter_city_frontend/widgets/ai_level_label.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_core/game_core.dart';
@@ -57,5 +58,21 @@ void main() {
     await open(tester, start(const {}), (_) => const DiplomacyScreen());
     expect(find.byKey(const ValueKey('ai-level-ai_player')), findsOneWidget);
     expect(find.textContaining('AI: '), findsOneWidget);
+  });
+
+  test('every level reads as a kind of player without a doubled word', () {
+    expect(AiLevelLabel.kind(AiDifficulty.hard), 'Adaptive AI');
+    expect(AiLevelLabel.kind(AiDifficulty.veryEasy), 'Very easy AI');
+    expect(AiLevelLabel.kind(AiDifficulty.hardRules), 'Hard AI');
+    for (final level in AiDifficulty.values) {
+      expect(AiLevelLabel.kind(level), isNot(contains('AI AI')), reason: level.name);
+      expect(AiLevelLabel.kind(level), endsWith('AI'), reason: level.name);
+    }
+  });
+
+  testWidgets('the chip of the Adaptive AI does not say "AI: Adaptive AI"', (tester) async {
+    await open(tester, start({'ai_player': AiDifficulty.hard.name}), (_) => const DiplomacyScreen());
+    expect(find.text('Adaptive AI'), findsOneWidget);
+    expect(find.textContaining('AI: '), findsNothing);
   });
 }

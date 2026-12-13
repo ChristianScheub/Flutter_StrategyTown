@@ -80,6 +80,10 @@ class UpkeepRules {
     return s.cleanedCargo();
   }
 
+  /// Where set, the ids of the units that desert in [_starve] are added to it.
+  /// Only for the event log (a readable trace): it never changes a state.
+  static Set<String>? deserterLog;
+
   static GameState _starve(GameState state, String playerId) {
     final units = <Unit>[];
     for (final u in state.units) {
@@ -89,7 +93,10 @@ class UpkeepRules {
       }
       final loss = (u.maxHealth * starvationShare).round().clamp(starvationMinimum, u.maxHealth);
       final left = u.currentHealth - loss;
-      if (left <= 0) continue; // deserts
+      if (left <= 0) {
+        deserterLog?.add(u.id);
+        continue; // deserts
+      }
       final cap = u.combatCapability;
       units.add(cap != null
           ? u.copyWith(combatCapability: cap.copyWith(currentHealth: left))
