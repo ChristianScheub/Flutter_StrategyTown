@@ -174,3 +174,22 @@ bought, ranks earned, two universities and stores added). Phone landscape 844x39
 | `05-ranks-unit-and-map-*` | Unit with rank and XP bar (marks 8 and 32), rank signs on the map |
 | `06-promotion-banner-and-hint-*` | Promotion banner and the first rank hint |
 | `07-verdict-*`, `07b`, `07c` | Sure win, risky, loss threatens; the calculation behind Why?; text scale 1.3 |
+
+## Fixes after the UX reviews (`ui-review-fixes/`)
+
+Made by `flutter_app/test/screenshots/ui_review_fixes_screenshots_test.dart` (same game as the mastery pictures, the
+computer players at Medium level). Phone landscape 844x390, portrait 390x844, desktop 1440x900, 3D map.
+
+| Files | Show |
+| --- | --- |
+| `01-verdict-1-sure-win`, `2-probable-win`, `3-risky`, `4-loss-threatens` | All four verdicts, each by the real game rule (the target of the pair gets 1, 1/1.1 of the damage, 80 health; the attacker 1 health); gold ring on the target; the map stays visible |
+| `01b`, `01c` | Two targets (menu), the calculation in its own dialog |
+| `02-verdict-*` | Calculation held upright and on the desktop, at text scale 1.0 and 1.3; held upright End turn and the button column step aside |
+| `03-comparison-military-mastery-*` | The comparison with the Military mastery row (and "1 free") and the era gift row |
+| `04-first-hint-over-the-list-*` | First hint above the players list, Understood fully visible |
+| `05-*-text-1.3-*` | Text scale 1.3 held upright and on the desktop: header, tree, mastery, buy dialog, era gift, offer |
+| `06-*` | Research buttons named by university; the offer with a Medium computer player |
+| `07-round-report-needs-you-era-gift-*` | "Needs you" with the waiting era gift and a Choose button |
+| `08-army-overview-ranks-*` | Army overview with the rank summary and the bars |
+| `09-*` | Promotion banner (pop, Show button), research complete banner |
+| `10-mastery-level-bought-glow-*` | The card glows and the new pip pops after a purchase |

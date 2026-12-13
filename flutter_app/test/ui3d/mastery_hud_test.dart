@@ -121,6 +121,10 @@ void main() {
     await tester.pumpWidget(MaterialApp(theme: HudStyle.theme(ThemeData()), home: const Scaffold(body: RankSummary(counts: RankCounts(5, 0, 0)))));
     expect(find.text('5 Recruits'), findsOneWidget);
     expect(find.text('0 Veterans'), findsOneWidget);
+    // The bar of the ranks has a height (a bar of no height shows nothing).
+    final bar = find.descendant(of: find.byKey(const ValueKey('rankSummary')), matching: find.byType(ColoredBox));
+    expect(bar, findsWidgets);
+    expect(tester.getSize(bar.first).height, greaterThan(4));
   });
 
   test('the rank signs paint (a recruit nothing on the map)', () {

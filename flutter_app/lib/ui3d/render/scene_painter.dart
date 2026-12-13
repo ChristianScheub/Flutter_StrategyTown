@@ -67,6 +67,9 @@ class SceneOverlay {
   /// Opponent tiles the selected unit can attack.
   final Set<Position> targets;
 
+  /// The target of the fight verdict: a gold ring round its tile.
+  final Position? focusTarget;
+
   /// The planned way of a travelling unit: its own tile first, the
   /// destination last (empty: none).
   final List<Position> route;
@@ -99,6 +102,7 @@ class SceneOverlay {
     this.selectedUnitId,
     this.selectedBuildingId,
     this.targets = const {},
+    this.focusTarget,
     this.route = const [],
     this.routeStops = const [],
     this.goals = const [],
@@ -614,6 +618,19 @@ class ScenePainter extends CustomPainter {
         ..color = Ui3dTheme.attack.withValues(alpha: 0.8 + 0.2 * pulse)
         ..strokeWidth = 2.4;
       canvas.drawPath(path, line);
+    }
+    final focus = overlay.focusTarget;
+    if (focus != null && camera.tileMayShow(focus.x, focus.y)) {
+      // A thick gold ring (with a dark edge) round the one the verdict is about.
+      final ring = _outline(focus, inset: -0.04);
+      line
+        ..color = const Color(0xB3000000)
+        ..strokeWidth = 7.5;
+      canvas.drawPath(ring, line);
+      line
+        ..color = Ui3dTheme.selection
+        ..strokeWidth = 4.2;
+      canvas.drawPath(ring, line);
     }
     final sel = overlay.selectedTile;
     if (sel != null) {

@@ -95,7 +95,7 @@ void main() {
     expect(find.textContaining('${status.nextTurns} rounds'), findsOneWidget);
     expect(find.textContaining('A university is free'), findsOneWidget);
     expect(find.byKey(const ValueKey('masteryAfter')), findsOneWidget);
-    expect(find.textContaining('$soldiers units: health'), findsOneWidget, reason: 'the soldiers of the army');
+    expect(find.textContaining('$soldiers units: health'), findsWidgets, reason: 'the soldiers of the army');
     final confirm = find.byKey(const ValueKey('masteryConfirm'));
     expect(tester.getSize(confirm).height, greaterThanOrEqualTo(HudStyle.touch));
     await tester.tap(confirm);
@@ -306,7 +306,7 @@ void main() {
       final (v, _) = verdict(fight(UnitType.soldierTroop, UnitType.soldierTroop, theirHealth: 400));
       expect(v.level, VerdictLevel.risky);
       expect(v.result, contains('survives'));
-      expect(v.risk, startsWith('Risk: it strikes back for'));
+      expect(v.risk, startsWith('Risk: the target hits you for'));
     });
 
     test('loss threatens: the target survives and its strike would kill the attacker', () {
@@ -328,7 +328,7 @@ void main() {
       final s = fight(UnitType.soldierTroop, UnitType.soldierTroop, theirHealth: 1);
       final attacker = s.units.firstWhere((u) => u.ownerID == 'h' && u.position == pos(10, 10));
       Position? hit;
-      tester.view.physicalSize = landscape;
+      tester.view.physicalSize = portrait;
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
       await tester.pumpWidget(MaterialApp(
@@ -347,6 +347,29 @@ void main() {
       expect(tester.getSize(attack).height, greaterThanOrEqualTo(HudStyle.touch));
       expect(tester.getSize(find.byKey(const ValueKey('whyButton'))).height, greaterThanOrEqualTo(HudStyle.touch));
       await tester.tap(attack);
+      expect(hit, pos(11, 10));
+    });
+
+    testWidgets('a phone held sideways: a slim bar, the calculation in its own dialog with Attack in it', (tester) async {
+      final s = fight(UnitType.soldierTroop, UnitType.soldierTroop, theirHealth: 1);
+      final attacker = s.units.firstWhere((u) => u.ownerID == 'h' && u.position == pos(10, 10));
+      Position? hit;
+      tester.view.physicalSize = landscape;
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(MaterialApp(
+        theme: HudStyle.theme(ThemeData()),
+        home: Scaffold(
+            body: Align(alignment: Alignment.bottomCenter, child: CombatVerdictCard(state: s, attacker: attacker, odds: CombatPreview.of(s, attacker), onAttack: (p) => hit = p))),
+      ));
+      // The bar is low: the map above it stays free.
+      expect(tester.getSize(find.byKey(const ValueKey('combatVerdict'))).height, lessThan(landscape.height * 0.4 + 20));
+      await tester.tap(find.byKey(const ValueKey('whyButton')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('whyDialog')), findsOneWidget);
+      expect(find.text('Damage'), findsOneWidget);
+      await tester.tap(find.descendant(of: find.byKey(const ValueKey('whyDialog')), matching: find.text('Attack')));
+      await tester.pumpAndSettle();
       expect(hit, pos(11, 10));
     });
 

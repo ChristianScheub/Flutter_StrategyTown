@@ -43,12 +43,15 @@ class DealBuilder extends ConsumerStatefulWidget {
         final size = MediaQuery.sizeOf(dialogContext);
         // A phone held sideways gets (nearly) the whole window: the terms
         // stand on the left, the answer on the right.
-        return Dialog(
-          backgroundColor: HudStyle.panelSolid,
-          insetPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-          child: ConstrainedBox(
-            constraints: BoxConstraints(maxWidth: size.width >= 700 ? 860 : 560, maxHeight: 760),
-            child: DealBuilder(me: me, other: other, otherName: otherName, initial: initial, kind: kind),
+        return HudStyle.themed(
+          dialogContext,
+          Dialog(
+            backgroundColor: HudStyle.panelSolid,
+            insetPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            child: ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: size.width >= 700 ? 860 : 560, maxHeight: 760),
+              child: DealBuilder(me: me, other: other, otherName: otherName, initial: initial, kind: kind),
+            ),
           ),
         );
       },
