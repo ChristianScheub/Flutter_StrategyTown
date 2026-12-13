@@ -660,3 +660,17 @@ k41 (expandAll + lastFoe against enhanced, balanced seats, 528 games): h2h 332:1
 Confirmation k41b (fresh seeds: far 13-24, 2p 25-48, 3p 13-24, 4p 25-48, balanced seats, 528 games): h2h 333:195 = 63 %. k41 + k41b: 665:391 = 63 % over 1056 games. Wins k41b next 210, enhanced 209; not won 107 against 108. Regression (seeds 1-8, near/medium/far, both seats): easy 48/48 wins, veryEasy 48/48, original medium 46 wins + 2 ahead.
 expandAll (city cap 50) and lastFoe (no peace with the last rival unless clearly losing) now run under `advanced`. Control games: the new mediumEnhanced plays seed 3 (2p near against medium), seed 5 (3p against medium and turtle) and seed 1 (2p far, 1000 rounds, both seats the same level) exactly like the measured mediumNext. determinism_check unchanged. Note for the training seat: Medium (enhanced) now settles up to 50 cities and keeps a war with the last rival going, which shifts that baseline.
 33. expandHuge (next): city target cap 80 instead of 50 (far games reached 54 cities with land still free). Test included. Quick check (2p near/medium/far, seeds 1-12, 1000 rounds) against the new enhanced is running. Next-only, does not touch Medium (enhanced) in PR 57.
+
+## World size, city spacing and auto-explore
+
+New for players:
+- Start distance "Huge" (radius 70) next to Near, Medium and Far.
+- City spacing in the new-game screen and dialog: Close (0, the default and the old behaviour), Normal (9), Wide (12), Vast (16). A city cannot be founded closer than the gap to another city; the action panel says so. The gap lives in the game state (`GameState.cityGap`), written to JSON only when above 0, so old saves load unchanged.
+- Auto-explore for scouts (rider, scout boat, scout plane); dragoons, tanks, warships and cruisers ask first. Modes: fan out, find rivals (the circle the players start on), follow the coast (boats). App only (`AutoOrder.explore`), it gives ordinary move commands and only walks to tiles the player has already seen. The unit tells when it sees a rival city and when nothing is left to explore.
+
+AI: the rule-based expansion module only checks `BuildRules.cityGapKept` when choosing a founding site, so settlers do not aim at impossible spots when a gap is set. With cityGap 0 nothing changes: determinism_check (seed 52, 2/3/4 players) gives the same hashes as main. Tools: `--gap` in tool/tournament.dart and tool/play.dart.
+
+Still missing:
+- World overview and the founding preview ring (images b2 and b3 in docs/design/review/DEEP_DIVE.md).
+- Map markers for the goals of exploring units (`runner.exploreTargets` is there, nothing draws it yet).
+- A tournament with cityGap above 0, and the AI's handling of very large maps (separate line of work).

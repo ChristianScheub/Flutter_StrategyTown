@@ -35,6 +35,12 @@ enum AutoNoticeKind {
   /// A travelling unit could not build the building of its order on arrival
   /// (the tile does not allow it any more): the order is done.
   buildFailed,
+
+  /// An exploring unit came upon a city of another player.
+  found,
+
+  /// An exploring unit has seen all it can reach: the order is over.
+  finished,
 }
 
 class AutoNotice {

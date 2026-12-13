@@ -1,8 +1,25 @@
 import 'package:game_core/game_core.dart';
 
+/// How a unit explores on its own (see `AutoExploreService`).
+enum ExploreMode {
+  /// Always to the nearest edge of the known world, fanning out from home.
+  outward('Fan out', 'Always to the nearest unknown land, away from home.'),
+
+  /// Round the circle the players start on, looking for rivals.
+  rivals('Find rivals', 'Walks the circle the players start on, as the computer players do.'),
+
+  /// Along the shore: boats keep to the coast and its islands.
+  coast('Follow the coast', 'Keeps to the shore and its islands. For boats.');
+
+  final String label;
+  final String help;
+  const ExploreMode(this.label, this.help);
+}
+
 /// A standing order for one unit of the human player. Either
 /// - harvest [resource] every turn, walking on to the next tile with it when
 ///   one is empty (auto-harvest), or
+/// - explore the unknown on its own, as [explore] says (auto-explore), or
 /// - walk to [destination] over as many turns as it takes (travel), and on
 ///   arrival build [build] there if one is given (waiting there until the
 ///   player can pay for it).
@@ -23,20 +40,41 @@ class AutoOrder {
   /// walk together, at the pace of the slowest (null: the unit goes alone).
   final String? group;
 
+  /// How to explore (auto-explore), null for the other orders.
+  final ExploreMode? explore;
+
+  /// Which way round the circle of the starts the unit searches (1 or -1),
+  /// only for [ExploreMode.rivals].
+  final int way;
+
   const AutoOrder(ResourceType this.resource)
       : destination = null,
         build = null,
-        group = null;
+        group = null,
+        explore = null,
+        way = 1;
 
-  const AutoOrder.travel(Position this.destination, {this.build, this.group}) : resource = null;
+  const AutoOrder.travel(Position this.destination, {this.build, this.group})
+      : resource = null,
+        explore = null,
+        way = 1;
+
+  const AutoOrder.explore(ExploreMode this.explore, {this.way = 1})
+      : resource = null,
+        destination = null,
+        build = null,
+        group = null;
 
   bool get isHarvest => resource != null;
   bool get isTravel => destination != null;
+  bool get isExplore => explore != null;
 
   /// Part of a march (several units walking together).
   bool get isMarch => group != null;
 
-  Map<String, dynamic> toJson() => isTravel
+  Map<String, dynamic> toJson() => isExplore
+      ? {'explore': explore!.name, if (way != 1) 'way': way}
+      : isTravel
       ? {
           'travel': {'x': destination!.x, 'y': destination!.y},
           if (build != null) 'build': build!.name,
@@ -47,6 +85,13 @@ class AutoOrder {
   /// The order in [json], or null when it cannot be read.
   static AutoOrder? fromJson(Object? json) {
     if (json is! Map) return null;
+    final explore = json['explore'];
+    if (explore is String) {
+      for (final mode in ExploreMode.values) {
+        if (mode.name == explore) return AutoOrder.explore(mode, way: json['way'] == -1 ? -1 : 1);
+      }
+      return null;
+    }
     final travel = json['travel'];
     if (travel is Map) {
       final x = travel['x'], y = travel['y'];
@@ -90,13 +135,17 @@ class AutoOrder {
       other.resource == resource &&
       other.destination == destination &&
       other.build == build &&
-      other.group == group;
+      other.group == group &&
+      other.explore == explore &&
+      other.way == way;
 
   @override
-  int get hashCode => Object.hash(resource, destination, build, group);
+  int get hashCode => Object.hash(resource, destination, build, group, explore, way);
 
   @override
-  String toString() => isTravel
+  String toString() => isExplore
+      ? 'AutoOrder.explore(${explore!.name}${way == 1 ? '' : ', way: $way'})'
+      : isTravel
       ? 'AutoOrder.travel(${destination!.x},${destination!.y}${build == null ? '' : ', build: ${build!.name}'}'
           '${group == null ? '' : ', group: $group'})'
       : 'AutoOrder(${resource!.name})';

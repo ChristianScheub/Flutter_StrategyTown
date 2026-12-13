@@ -47,6 +47,7 @@ import 'start/new_game_screen.dart';
 import '../widgets/new_game_dialog.dart';
 import '../ui3d/hud/send_build_sheet.dart';
 import '../ui3d/hud/tile_strip_3d.dart';
+import '../widgets/auto_explore_button.dart';
 import '../widgets/auto_harvest_toggle.dart';
 import '../widgets/travel_button.dart';
 import '../widgets/capital_confirm.dart';
@@ -1574,14 +1575,16 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
       });
 
   /// The standing orders for [unit] ("Send to…" and the auto-harvest
-  /// switch), if any is offered for it.
+  /// switch, auto-explore), if any is offered for it.
   Widget? _autoHarvestToggle(GameState gameState, Unit? unit) {
     if (unit == null) return null;
     final travel = TravelButton.offeredFor(gameState, unit);
     final harvest = AutoHarvestToggle.offeredFor(gameState, unit);
-    if (!travel && !harvest) return null;
+    final explore = AutoExploreButton.offeredFor(gameState, unit);
+    if (!travel && !harvest && !explore) return null;
     return Wrap(spacing: 6, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
       if (travel) TravelButton(key: ValueKey('travel-${unit.id}'), gameState: gameState, unit: unit),
+      if (explore) AutoExploreButton(key: ValueKey('auto-explore-${unit.id}'), gameState: gameState, unit: unit),
       if (harvest) AutoHarvestToggle(key: ValueKey('auto-harvest-${unit.id}'), gameState: gameState, unit: unit),
     ]);
   }

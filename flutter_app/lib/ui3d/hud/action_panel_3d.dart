@@ -285,6 +285,7 @@ class ActionPanel3D extends StatefulWidget {
         ActionError.reservedForCity => 'Not on city tiles',
         ActionError.foreignCityArea => "Another player's city",
         ActionError.tooCloseToCity => "On a city's tiles",
+        ActionError.cityGap => 'Too close to another city',
         ActionError.cityLimit => 'City is full: upgrade it',
         ActionError.needsPeople => 'Needs more people',
         ActionError.cityTooSmall => 'Needs a City (level 5)',
