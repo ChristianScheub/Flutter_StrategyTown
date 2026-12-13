@@ -23,7 +23,7 @@ Alle Bilder sind **Entwürfe** mit Beispielzahlen aus einem gedachten Spiel (Spi
 | `sc17.png` | Spieloption „Ereignisse“ im Neuen Spiel |
 | `sc18.png` | Statistik, Reiter „Ereignisse“: vergangen und kommend, Wirkung in Zahlen |
 
-Hinweise zu den Bildern: Die Flüsse in `sc07` bis `sc09` sind idealisiert. Der Kartengenerator erzeugt heute keine durchgehenden Flüsse (siehe 4.2 und Frage 1). `sc01` zeigt alle Arten zugleich; im Spiel liegen meist null bis zwei Vorhersagen vor.
+Hinweise zu den Bildern: Die Flüsse in `sc07` bis `sc09` sind idealisiert (Entwurf). Echte Bilder aus der App für die Pakete 3 und 4 liegen in `docs/pr-screenshots/events2/`; seit dem neuen Kartengenerator gibt es durchgehende Flüsse (siehe den Abschnitt zu den Paketen 3 und 4; die Aussagen zu 4.2 und Frage 1 unten gelten für den alten Generator). `sc01` zeigt alle Arten zugleich; im Spiel liegen meist null bis zwei Vorhersagen vor.
 
 ## Stand der Umsetzung (Pakete 1 und 2)
 
@@ -43,7 +43,41 @@ Abweichungen und Auslegungen gegenüber dem Entwurf:
 - **Seuche:** Mitte ist die größte Gruppe eigener Landeinheiten (Stadt oder Heer) im Moment des Beginns; Radius 4. Die Heilsperre gilt für alle Einheiten des Spielers außerhalb von Stadtzentren (auch Kasernen heilen dann nicht).
 - **Fund und Schwert für die KI:** Funde entstehen auch für die KI (zufälliges Betreten möglich), das Schwert nur für Menschen. Die KI-Schätzung in `tactics.dart` kennt das Schwert nicht. Fundorte sind für den Spieler sichtbar, sobald eine eigene Einheit oder ein Gebäude höchstens 12 Felder entfernt war.
 - **Aufzeichnung:** `rulesVersion` bleibt 3, denn ältere Aufzeichnungen enthalten keine Ereignisse und bleiben gültig; Aufzeichnungen mit Ereignissen enthalten Option und Zustand im Startbild.
-- **Fehlt (Pakete 3 und 4):** Flut, Wasserrückgang der Dürre, Damm-Schutz, Schlamm, Karten-Änderungen (`TileMap.withTiles`), Meteoriten, Nebel; Spiel-KI-Regeln für Ausweichen; „Bauen“ im Bericht öffnet das Bau-Menü nicht selbst. Die Zahlen sind erste Werte.
+- **Pakete 3 und 4:** siehe den nächsten Abschnitt (gebaut). „Bauen“ im Bericht öffnet das Bau-Menü nicht selbst. Die Zahlen sind erste Werte.
+
+## Stand der Umsetzung (Pakete 3 und 4)
+
+Gebaut im Zweig `scenarios-impl-2`: **Flut, Wasserrückgang der Dürre, Meteoriten, Nebel**. Dieselbe Option wie zuvor (`GameSetup.events`, Standard **Aus**, mit Aus byte-identisch zu `origin/main`); neu ein eigener Schalter **Himmelsereignisse** (`GameSetup.sky`, Standard **Aus**, wirkt nur bei eingeschalteten Ereignissen). Keine neuen Einheiten und Gebäude: der **Damm** bekommt einen zweiten Effekt. Die Frage 1 (Flüsse) ist seit dem neuen Kartengenerator (PR 97) beantwortet: die Flut folgt den **echten Flüssen** der Karte. Bilder: `docs/pr-screenshots/events2/` (Dateinamen und Zweck dort in der README).
+
+**Flut**
+- Quellen sind Flussfelder (`WorldKind.river` einer nur aus dem Seed gebauten Karte, also unabhängig vom Spielverlauf) in 40 Feldern um die Hauptstadt, die an Land grenzen. Bis zu **3 Flussabschnitte** (je 9 Felder nach beiden Seiten, mindestens 14 Felder auseinander) steigen **zugleich**. Das Wasser steigt **einen Ring je Runde** (Vierer-Nachbarschaft über Gras und Wald) auf **2 oder 3 Ringe** (Würfel aus Seed, Runde, Spieler), höchstens **400 Felder** je Spieler, und fällt dann einen Ring je Runde (4 bis 6 Runden). Berge und Stadtzentren bleiben trocken.
+- Einheiten auf überflutetem Feld kommen aufs **nächste trockene Feld** (zuerst ein leeres, sonst nur mit Freunden) und verlieren **50 % der maximalen HP, mindestens 1 HP bleibt**. Gebäude im Wasser verlieren 50 % der maximalen HP (mindestens 1), nichts wird zerstört. **Farmen im Wasser liefern nichts**, solange ihr Feld überflutet ist. Boote fahren in die Flut. Auf Flutwasser kann kein Damm gebaut werden.
+- **Damm**: Land bis **3 Felder** (|dx| + |dy| ≤ 3) um einen Damm wird nicht überflutet, **gleich wem er gehört**; die Flut läuft nicht hindurch; ein Damm, der während der Flut fertig wird, hält die noch nicht überfluteten Ringe zurück.
+- **Schlamm**: nach dem Rückgang **+20 % Nahrung der Farm für 10 Runden**, nur auf Feldern, die Gras ohne Ressource waren, außerhalb jeder Stadtfläche lagen und kein Gebäude oder eine Farm trugen (also wo eine Farm stand oder stehen könnte).
+- Freischaltung je Spieler: Runde 60 **oder** Epoche 2 (wie die volle Dürre). Gewicht 2, Chance 45 %, ab Runde 20 im Plan; ein schweres Ereignis (nie zusammen mit Dürre oder Seuche, 10 Runden Abstand).
+- **Fair**: wer in 40 Feldern um seine Hauptstadt **keinen Fluss und keine Küste** hat, bekommt keine Flut (der Bericht sagt es: „No river or coast within 40 tiles of your capital“). Hat er nur eine Küste (offenes Meer oder See), gibt es eine **Sturmflut** mit höchstens 2 Ringen. Von 40 Seeds (Fenster 40 um den Ursprung) haben 30 einen Fluss in Reichweite, bei den anderen entscheidet die Küste.
+- Das Original jedes Feldes steht in `GameEvents.terrain` (Typ, Ressource); zurückgesetzt wird per neuem Tile auf dem **aktuellen** Feld (`Tile.copyWith` kann `resourceType` nicht auf null setzen: das Wasserfeld wird ganz neu gebaut, die Ressource kommt aus dem gemerkten Original zurück).
+- Die Stadtfläche (`CityArea`) rechnet während der Flut mit den **Original-Feldern**, so wandert das Land einer Stadt nicht.
+
+**Dürre, zurückweichendes Wasser**
+- Nur die **volle** Dürre (Runde 60 oder Epoche 2): die Wasserfelder an Küsten und Flüssen mit Landnachbar (ein Ring) in 14 Feldern um die Hauptstadt fallen **5 Runden** trocken (höchstens 400 Felder): Landbrücken, Furten. Der Meeresgrund ist ein Grasfeld mit gesetztem `hasBuilding` (so kann nichts darauf gebaut werden) ohne Ressource.
+- **Boote darauf sind gestrandet** (`ActionError.stranded`, kein Weg, die KI findet nichts). Kehrt das Wasser zurück, kommen Landeinheiten darauf aufs nächste Land (−50 %, 1 HP bleibt), Boote schwimmen wieder.
+- Dürre und Flut schließen sich in einer Region aus (die Flut startet nicht, solange für den Spieler eine Dürre läuft; das Wasser weicht nicht, solange eine Flut läuft).
+
+**Meteoriten (Himmelsereignisse)**
+- Eigenes Raster: alle 20 / 10 / 4 Runden eine Gelegenheit (Selten / Normal / Wild), jede mit 50 %: etwa alle 40 / 20 / 8 Runden, ab Runde 20.
+- **4 Einschläge**, Radius 1, **2 Runden vorher** als Ringe auf beiden Karten (3D: Punkte für die Restrunden in der Mitte, 2D: Zahl) und im Wetterbericht (sicher, mit dem, was von dir in den Ringen liegt). Jeder Einschlag gehört einem Spieler (reihum ab einem Hash, nur Spieler mit Runde 60 oder Epoche 2; ist dessen Umgebung nur Meer, nimmt der nächste ihn) und fällt 5 bis 18 Felder von dessen Hauptstadt: nie ins Wasser, nie auf ein Gebäude, **nie näher als 3 Felder an einer Hauptstadt**, mindestens 6 Felder von einem anderen Einschlag, **höchstens ein Stadtzentrum** in allen Ringen zusammen.
+- Einheiten im Ring (keine Flugzeuge, keine Einheiten im Boot) verlieren **60 % der maximalen HP (1 HP bleibt)**, Gebäude 50 % (1 HP bleibt). Das Stadtzentrum ist nicht reparierbar und seine HP entscheiden nicht über die Eroberung: der Schaden dort hat kaum Folgen. Das Mittelfeld wird ein **Berg mit 500 Eisen** (begehbar, Bergarbeiter können dort eine Mine bauen).
+- Gegenmittel: nur ausweichen (der Bericht sagt „Move your units out of the rings“); kein Gebäude hilft.
+
+**Nebel**
+- Nur in einem Spiel **mit Fog of war** (ohne ihn wird die Art nicht gewürfelt, die Sicht spielt dort keine Rolle). Gewicht 2, Chance 60 %, ab Runde 10, 3 Runden, **alle Spieler**: Sicht 12 → 6. `Vision.sightOf(state)` ist jetzt eine Funktion des Zustands (leerer Ereigniszustand: Frühausstieg, 12 wie zuvor); die Sicht, in der eine Ruine gesehen wird, folgt ihr.
+
+**KI**: wie die Menschen betroffen. Neu `HazardModule` (Einheiten aus Meteoriten-Ringen und von Land, das die Flut hat oder in der nächsten Runde erreicht, aufs nächste sichere Feld) und `AiView.inDanger` für `MapScan(danger:)`. Keine KI-Abstimmung. Das neuronale Netz bleibt unverändert und spielt nur mit der Option Aus.
+
+**Pfad und Zwischenspeicher**: die Karte ändert sich mit `TileMap.withTiles` (eine neue Karte statt vieler `withTile`; `madeFrom` bleibt `null`, damit die Ein-Feld-Abkürzung des Wegfinders nie greift). Die Kontexte des Wegfinders (`identical(map)`), `CityArea` und der Gelände-Renderer verwerfen bei einer neuen Karte, was sie wissen; die gemerkten Wege eines KI-Zuges werden beim Wechsel des Wassers verworfen (`PathFinder.clearMemo`). Getestet: Weg vor und nach Flut, Furt, Rückgang, Boot, gemerkte Wege.
+
+**Grenzen und offen**: die Flut sieht nur die Flussabschnitte um die Hauptstadt; überlappende Fluten zweier Spieler geben ein Feld dem ersten; ein Boot im Wasser bleibt beim Rückzug liegen (gestrandet); die Zahlen (Chancen, Gewichte, 40 / 14 / 3 Felder, 5 und 10 Runden, 4 Einschläge) sind erste Werte und nicht abgestimmt; die Wiederholungs-Version bleibt 3 (ältere Aufzeichnungen mit Ereignissen sind danach nur Daten); die Karten-Marken (Zähler der Ringe) sind im Test als Punkte gezeichnet, weil der Test Text ohne Schriftart als Quadrate malt.
 
 ---
 

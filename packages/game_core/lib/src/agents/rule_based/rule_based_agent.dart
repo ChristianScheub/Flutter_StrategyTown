@@ -22,6 +22,7 @@ import 'explore_module.dart';
 import 'expansion_module.dart';
 import 'military_module.dart';
 import 'research_module.dart';
+import 'hazard_module.dart';
 import 'ruin_module.dart';
 import 'siege_module.dart';
 import 'trade_module.dart';
@@ -149,6 +150,8 @@ class RuleBasedAgent implements PlayerAgent {
     // With fog of war and no enemy city known: someone goes to look (before
     // the army, which then leaves the scout alone).
     timed('explore', () => ExploreModule(session, _memory).run());
+    // Random events: units out of the rings of meteorites and the reach of a flood.
+    if (session.real.eventFrequency.isOn) timed('hazard', () => HazardModule(session).run());
     // Random events (on trial): one light fighter goes for the ruin.
     if (session.real.eventFrequency.isOn && AiExperiment.trial(session.playerId, 'ruins')) {
       timed('ruin', () => RuinModule(session, _memory).run());

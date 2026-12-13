@@ -3,7 +3,8 @@ import 'package:riverpod/riverpod.dart';
 import 'package:test/test.dart';
 
 /// Plays [turns] rounds of an AI-only game with events while recording it.
-(GameRecorder, GameState) record({required int seed, int players = 3, int turns = 90, EventFrequency events = EventFrequency.wild}) {
+(GameRecorder, GameState) record(
+    {required int seed, int players = 3, int turns = 90, EventFrequency events = EventFrequency.wild, EventFrequency sky = EventFrequency.off, bool fog = false}) {
   TurnOrchestrator.verbose = false;
   GameRng.seed(seed);
   final c = ProviderContainer();
@@ -11,6 +12,8 @@ import 'package:test/test.dart';
   c.read(initGameForGuiServiceProvider).initAITestGame(aiPlayerCount: players);
   final notifier = c.read(gameStateProvider.notifier);
   notifier.setEventFrequency(events);
+  notifier.setSkyFrequency(sky);
+  if (fog) notifier.setFogOfWar(true);
   for (final id in c.read(gameStateProvider).playerManager.playerIds.toList()) {
     notifier.setAiPlayerProfile(id, AiDifficulty.easy.profile);
   }
@@ -34,6 +37,23 @@ void main() {
     expect(GameRecorder.checksum(r.state), GameRecorder.checksum(live));
     expect(r.state.events, live.events);
   }, timeout: const Timeout(Duration(minutes: 4)));
+
+  test('a game with floods, meteorites and fog replays exactly, and its map follows', () {
+    final (recorder, live) = record(seed: 11, turns: 130, sky: EventFrequency.wild, fog: true);
+    final kinds = {for (final e in live.events.log) e.kind};
+    expect(kinds.intersection({EventKind.flood, EventKind.meteor, EventKind.fog}), isNotEmpty, reason: 'events of the new kinds happened: $kinds');
+    final r = GameRecorder.replay(recorder.toText());
+    expect(r.rejected, 0);
+    expect(r.mismatches, 0);
+    expect(r.checked, r.rounds);
+    expect(GameRecorder.checksum(r.state), GameRecorder.checksum(live));
+    expect(r.state.events, live.events);
+    // The tiles the water changed are the same in the replay.
+    for (final c in live.events.terrain) {
+      final p = Position(x: c.x, y: c.y);
+      expect(r.state.map.getTile(p), live.map.getTile(p));
+    }
+  }, timeout: const Timeout(Duration(minutes: 6)));
 
   test('the same seed gives the same game twice, with events on', () {
     final a = record(seed: 8, turns: 70).$2;

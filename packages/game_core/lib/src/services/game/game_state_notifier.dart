@@ -128,6 +128,12 @@ class GameStateNotifier extends StateNotifier<GameState> {
     state = state.copyWith(eventFrequency: frequency);
   }
 
+  /// Sets how often the sky strikes (see GameState.skyFrequency).
+  void setSkyFrequency(EventFrequency frequency) {
+    if (state.skyFrequency == frequency) return;
+    state = state.copyWith(skyFrequency: frequency);
+  }
+
   /// Starts a fresh, empty game and forgets AI agent memory.
   void startNewGame() {
     _turnService.reset();

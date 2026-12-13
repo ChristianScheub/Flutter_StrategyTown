@@ -1,5 +1,6 @@
 import 'package:equatable/equatable.dart';
 
+
 /// How often random events (weather, plague, finds) happen, chosen when a
 /// game starts. Off is the classic game: nothing of it happens, and the game
 /// is exactly what it was before events existed.
@@ -33,14 +34,24 @@ enum EventKind {
 
   /// A ruin on the map: a commander who takes the sword doubles the attack of
   /// everybody around him.
-  sword('Magic sword');
+  sword('Magic sword'),
+
+  /// The rivers near a player's capital rise ring by ring and fall back.
+  flood('Flood'),
+
+  /// A strike from the sky: a ring on the map two rounds ahead, then a crater
+  /// with iron ("Sky events" is a switch of its own).
+  meteor('Meteorites'),
+
+  /// Everybody sees only half as far (needs fog of war).
+  fog('Fog');
 
   final String label;
   const EventKind(this.label);
 
   /// Kinds that last a few rounds and wear on the economy or the army (at
   /// most one of them at a time, with a pause between two).
-  bool get isHeavy => this == drought || this == plague;
+  bool get isHeavy => this == drought || this == plague || this == flood;
 }
 
 /// An effect that is running for one player until its last round.
@@ -111,6 +122,109 @@ class ActiveEffect extends Equatable {
 
   @override
   List<Object?> get props => [id, kind, player, start, end, x, y, radius, value, mild];
+}
+
+/// What a changed tile of the map was before, and why it changed.
+enum TerrainKind {
+  /// Land under the water of a flood (until the flood has fallen back).
+  flood,
+
+  /// Water that fell dry in a drought (until the water comes back).
+  dry,
+
+  /// Fertile mud on a field that was flooded (a farm there yields more).
+  mud,
+}
+
+/// One tile that an event changed for a while: the flood and the drought put
+/// the tile of the map under a new type and remember here what it was, and the
+/// mud only marks a tile. The tile of the map is only ever put back by
+/// changing the type of the tile that lies there then, never by writing the
+/// old tile back (a building may have fallen, a resource may be gone).
+class TerrainChange extends Equatable {
+  final int x;
+  final int y;
+  final TerrainKind kind;
+
+  /// The effect it belongs to (a flood or a drought).
+  final String effect;
+
+  /// Flood: the ring the tile belongs to (1 is the one at the water).
+  final int ring;
+
+  /// What the tile was: its type (a [TileType] index), and the resource on it
+  /// (a [ResourceType] index, -1: none) with its amount.
+  final int type;
+  final int resource;
+  final int amount;
+
+  /// Whether the tile is changed now (flood: its ring is under water).
+  final bool on;
+
+  /// A flooded field a farm stands on or could stand on: it turns to mud.
+  final bool farmland;
+
+  /// Dry: the round the water comes back. Mud: the last round of the mud.
+  final int until;
+
+  const TerrainChange({
+    required this.x,
+    required this.y,
+    required this.kind,
+    required this.effect,
+    this.ring = 0,
+    this.type = 0,
+    this.resource = -1,
+    this.amount = 0,
+    this.on = false,
+    this.farmland = false,
+    this.until = 0,
+  });
+
+  TerrainChange copyWith({TerrainKind? kind, bool? on, int? until}) => TerrainChange(
+        x: x,
+        y: y,
+        kind: kind ?? this.kind,
+        effect: effect,
+        ring: ring,
+        type: type,
+        resource: resource,
+        amount: amount,
+        on: on ?? this.on,
+        farmland: farmland,
+        until: until ?? this.until,
+      );
+
+  Map<String, dynamic> toJson() => {
+        'x': x,
+        'y': y,
+        'kind': kind.name,
+        'effect': effect,
+        if (ring != 0) 'ring': ring,
+        'type': type,
+        if (resource >= 0) 'resource': resource,
+        if (amount != 0) 'amount': amount,
+        if (on) 'on': true,
+        if (farmland) 'farmland': true,
+        if (until != 0) 'until': until,
+      };
+
+  factory TerrainChange.fromJson(Map<String, dynamic> json) => TerrainChange(
+        x: json['x'] as int,
+        y: json['y'] as int,
+        kind: TerrainKind.values.firstWhere((k) => k.name == json['kind']),
+        effect: json['effect'] as String,
+        ring: json['ring'] as int? ?? 0,
+        type: json['type'] as int? ?? 0,
+        resource: json['resource'] as int? ?? -1,
+        amount: json['amount'] as int? ?? 0,
+        on: json['on'] == true,
+        farmland: json['farmland'] == true,
+        until: json['until'] as int? ?? 0,
+      );
+
+  @override
+  List<Object?> get props => [x, y, kind, effect, ring, type, resource, amount, on, farmland, until];
 }
 
 /// A ruin on the map ([EventKind.find] or [EventKind.sword]), made for one
@@ -241,6 +355,10 @@ class GameEvents extends Equatable {
   final List<ActiveEffect> effects;
   final List<FindSite> sites;
 
+  /// The tiles of the map that floods and droughts have changed for a while
+  /// (and the mud that follows a flood).
+  final List<TerrainChange> terrain;
+
   /// What a player chose for a coming event: "drought@99|player" -> option.
   final Map<String, String> choices;
 
@@ -250,6 +368,7 @@ class GameEvents extends Equatable {
   const GameEvents({
     this.effects = const [],
     this.sites = const [],
+    this.terrain = const [],
     this.choices = const {},
     this.log = const [],
   });
@@ -260,13 +379,22 @@ class GameEvents extends Equatable {
   static const int logLimit = 60;
 
   /// Nothing that changes the game (the log is only a record).
-  bool get isEmpty => effects.isEmpty && sites.isEmpty && choices.isEmpty;
+  bool get isEmpty => effects.isEmpty && sites.isEmpty && choices.isEmpty && terrain.isEmpty;
+
+  /// Whether anything can change what a farm yields (the weather, a flood,
+  /// the mud after it).
+  bool get touchesFood => effects.isNotEmpty || terrain.isNotEmpty;
 
   GameEvents copyWith(
-          {List<ActiveEffect>? effects, List<FindSite>? sites, Map<String, String>? choices, List<EventLogEntry>? log}) =>
+          {List<ActiveEffect>? effects,
+          List<FindSite>? sites,
+          List<TerrainChange>? terrain,
+          Map<String, String>? choices,
+          List<EventLogEntry>? log}) =>
       GameEvents(
         effects: effects ?? this.effects,
         sites: sites ?? this.sites,
+        terrain: terrain ?? this.terrain,
         choices: choices ?? this.choices,
         log: log ?? this.log,
       );
@@ -281,6 +409,7 @@ class GameEvents extends Equatable {
   Map<String, dynamic> toJson({bool withLog = true}) => {
         if (effects.isNotEmpty) 'effects': [for (final e in effects) e.toJson()],
         if (sites.isNotEmpty) 'sites': [for (final s in sites) s.toJson()],
+        if (terrain.isNotEmpty) 'terrain': [for (final t in terrain) t.toJson()],
         if (choices.isNotEmpty) 'choices': {for (final k in choices.keys.toList()..sort()) k: choices[k]},
         if (withLog && log.isNotEmpty) 'log': [for (final e in log) e.toJson()],
       };
@@ -290,11 +419,12 @@ class GameEvents extends Equatable {
     return GameEvents(
       effects: [for (final e in (json['effects'] as List? ?? const [])) ActiveEffect.fromJson(e as Map<String, dynamic>)],
       sites: [for (final e in (json['sites'] as List? ?? const [])) FindSite.fromJson(e as Map<String, dynamic>)],
+      terrain: [for (final e in (json['terrain'] as List? ?? const [])) TerrainChange.fromJson(e as Map<String, dynamic>)],
       choices: {for (final e in (json['choices'] as Map<String, dynamic>? ?? const {}).entries) e.key: e.value as String},
       log: [for (final e in (json['log'] as List? ?? const [])) EventLogEntry.fromJson(e as Map<String, dynamic>)],
     );
   }
 
   @override
-  List<Object?> get props => [effects, sites, choices, log];
+  List<Object?> get props => [effects, sites, terrain, choices, log];
 }

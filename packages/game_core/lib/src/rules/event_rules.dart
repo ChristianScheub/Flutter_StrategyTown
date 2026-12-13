@@ -10,8 +10,10 @@ import '../models/resource/resource.dart';
 import '../models/units/civilian/unit_base_classes.dart';
 import '../models/units/unit.dart';
 import 'action_result.dart';
+import 'fog_of_war.dart';
 import 'city_area.dart';
 import 'research_rules.dart';
+import 'terrain_events.dart';
 import 'trade_rules.dart';
 import 'upkeep_rules.dart';
 
@@ -46,6 +48,9 @@ class EventForecast {
   /// Whether it touches the player at all (it needs a city or units).
   final bool affected;
 
+  /// Why it does not touch the player (empty when it does).
+  final String why;
+
   /// The player's cities in the region.
   final List<String> cityIds;
 
@@ -60,6 +65,7 @@ class EventForecast {
     required this.value,
     required this.affected,
     required this.cityIds,
+    this.why = '',
   });
 
   /// The key a choice for this event is saved under.
@@ -79,6 +85,9 @@ enum AdviceKind {
   researchMedicine,
   explore,
   sendCommander,
+  buildDam,
+  moveUnits,
+  keepWatch,
 }
 
 class EventAdvice {
@@ -188,6 +197,9 @@ class EventRules {
         EventKind.plague => 0.35,
         EventKind.find => 0.40,
         EventKind.sword => 0.30,
+        EventKind.flood => 0.45,
+        EventKind.meteor => 1.0,
+        EventKind.fog => 0.60,
       };
 
   static int _weightOf(EventKind k) => switch (k) {
@@ -196,6 +208,9 @@ class EventRules {
         EventKind.plague => 2,
         EventKind.find => 2,
         EventKind.sword => 1,
+        EventKind.flood => 2,
+        EventKind.meteor => 0,
+        EventKind.fog => 2,
       };
 
   /// The first round a kind may happen in.
@@ -205,6 +220,9 @@ class EventRules {
         EventKind.plague => 30,
         EventKind.find => 10,
         EventKind.sword => 25,
+        EventKind.flood => 20,
+        EventKind.meteor => TerrainEvents.skyFirstRound,
+        EventKind.fog => 10,
       };
 
   // ---- the schedule ----------------------------------------------------------
@@ -263,7 +281,12 @@ class EventRules {
 
   static PlannedEvent? _raw(GameState state, int k, int round) {
     if (round < 2) return null;
-    final kinds = [for (final kind in EventKind.values) if (firstRoundOf(kind) <= round) kind];
+    // Meteorites have a raster of their own (see TerrainEvents.strikeAt); fog
+    // only means something in a game with fog of war.
+    final kinds = [
+      for (final kind in EventKind.values)
+        if (firstRoundOf(kind) <= round && kind != EventKind.meteor && (kind != EventKind.fog || state.fogOfWar)) kind,
+    ];
     if (kinds.isEmpty) return null;
     var total = 0;
     for (final kind in kinds) {
@@ -328,7 +351,7 @@ class EventRules {
   /// What is left of a farm's yield at [p] for [player], as a factor (1.0:
   /// nothing changes). Cheap when nothing runs.
   static double foodFactor(GameState state, String player, Position p) {
-    if (state.events.effects.isEmpty) return 1.0;
+    if (!state.events.touchesFood) return 1.0;
     var f = 1.0;
     for (final e in state.events.effects) {
       if (e.player != player || !e.runsIn(state.turn)) continue;
@@ -336,19 +359,26 @@ class EventRules {
       if (p.manhattanDistance(Position(x: e.x, y: e.y)) > e.radius) continue;
       f *= e.value / 100;
     }
+    if (state.events.terrain.isNotEmpty) {
+      // A farm under water yields nothing; one on the mud of a flood yields more.
+      if (TerrainEvents.isFlooded(state, p)) return 0.0;
+      if (TerrainEvents.hasMud(state, p)) f *= TerrainEvents.mudFactor;
+    }
     return f;
   }
 
   /// A token for what [foodFactor] of [player] depends on (it changes when
   /// the weather does, without any building changing).
   static String foodKey(GameState state, String player) {
-    if (state.events.effects.isEmpty) return '';
+    if (!state.events.touchesFood) return '';
     final b = StringBuffer();
     for (final e in state.events.effects) {
       if (e.player == player && e.runsIn(state.turn) && (e.kind == EventKind.drought || e.kind == EventKind.richHarvest)) {
         b.write('${e.id};');
       }
     }
+    // The water and the mud change from round to round.
+    if (state.events.terrain.isNotEmpty) b.write('t${state.turn};');
     return b.toString();
   }
 
@@ -364,7 +394,7 @@ class EventRules {
   /// The effects of [player] that run now.
   static List<ActiveEffect> activeFor(GameState state, String player) => [
         for (final e in state.events.effects)
-          if (e.player == player && e.runsIn(state.turn)) e,
+          if ((e.player == player || e.player == '*') && e.kind != EventKind.meteor && e.runsIn(state.turn)) e,
       ];
 
   static bool _atOwnCentre(GameState state, Unit u) {
@@ -432,6 +462,8 @@ class EventRules {
 
   static bool _seenNow(GameState state, FindSite s) {
     final p = Position(x: s.x, y: s.y);
+    // In a fog (an event) everything sees half as far, a ruin too.
+    final sight = state.events.effects.isEmpty ? EventRules.sight : min(EventRules.sight, Vision.sightOf(state));
     for (final u in state.units) {
       if (u.ownerID == s.player && u.position.manhattanDistance(p) <= sight) return true;
     }
@@ -453,7 +485,61 @@ class EventRules {
       if (p == null) continue;
       out.add(_forecast(state, player, p));
     }
+    // Meteorites: the rings are on the map two rounds ahead, and it is sure.
+    final byRound = <int, List<ActiveEffect>>{};
+    for (final e in TerrainEvents.coming(state)) {
+      (byRound[e.start] ??= []).add(e);
+    }
+    for (final start in byRound.keys.toList()..sort()) {
+      out.add(_meteorForecast(state, player, start, byRound[start]!));
+    }
     return out;
+  }
+
+  static EventForecast _meteorForecast(GameState state, String player, int start, List<ActiveEffect> strikes) {
+    final impact = meteorImpact(state, player, strikes);
+    final mine = strikes.any((e) => e.player == player);
+    final affected = mine || impact.units > 0 || impact.buildings > 0;
+    return EventForecast(
+      kind: EventKind.meteor,
+      start: start,
+      rounds: 0,
+      chance: 1.0,
+      certain: true,
+      happens: true,
+      mild: false,
+      value: strikes.length,
+      affected: affected,
+      cityIds: const [],
+      why: affected ? '' : 'None of the rings is near anything of yours',
+    );
+  }
+
+  /// What the strikes of [strikes] would hit that is [player]'s.
+  static MeteorImpact meteorImpact(GameState state, String player, List<ActiveEffect> strikes) {
+    var units = 0, buildings = 0, cities = 0;
+    Position? firstUnit, firstBuilding;
+    bool inRing(Position p) {
+      for (final e in strikes) {
+        if (p.manhattanDistance(Position(x: e.x, y: e.y)) <= e.radius) return true;
+      }
+      return false;
+    }
+
+    for (final u in state.units) {
+      if (u.ownerID != player || u.isAir || state.isEmbarked(u.id)) continue;
+      if (inRing(u.position)) {
+        units++;
+        firstUnit ??= u.position;
+      }
+    }
+    for (final b in state.buildings) {
+      if (b.ownerID != player || !inRing(b.position)) continue;
+      buildings++;
+      if (b.type == BuildingType.cityCenter) cities++;
+      firstBuilding ??= b.position;
+    }
+    return MeteorImpact(units, buildings, cities, firstUnit, firstBuilding);
   }
 
   static EventForecast _forecast(GameState state, String player, PlannedEvent p) {
@@ -473,9 +559,26 @@ class EventRules {
       case EventKind.plague:
         rounds = plagueRounds;
         value = _plagueLoss(state, player);
+      case EventKind.flood:
+        final plan = TerrainEvents.planFor(state, player, p.round);
+        rounds = plan.isEmpty ? 0 : 2 * plan.peak;
+        value = plan.peak;
+        mild = plan.surge;
+      case EventKind.fog:
+        rounds = TerrainEvents.fogRounds;
+        value = TerrainEvents.fogSight;
       case EventKind.find:
       case EventKind.sword:
+      case EventKind.meteor:
         break;
+    }
+    var why = '';
+    if (p.kind == EventKind.flood) {
+      if (!remediesOpenAt(state, player, p.round)) {
+        why = 'It cannot reach you before round $fullFromRound or era 2';
+      } else if (TerrainEvents.planFor(state, player, p.round).isEmpty) {
+        why = 'No river or coast within ${TerrainEvents.scanRadius} tiles of your capital';
+      }
     }
     final inRegion = <String>[];
     if (home != null && (p.kind == EventKind.drought || p.kind == EventKind.richHarvest)) {
@@ -488,6 +591,9 @@ class EventRules {
       EventKind.plague => home != null || state.units.any((u) => u.ownerID == player),
       EventKind.find => home != null,
       EventKind.sword => home != null && (state.playerManager.getPlayer(player)?.isHuman ?? false),
+      EventKind.flood => home != null && why.isEmpty,
+      EventKind.fog => true,
+      EventKind.meteor => true,
     };
     return EventForecast(
       kind: p.kind,
@@ -500,6 +606,7 @@ class EventRules {
       value: value,
       affected: affected,
       cityIds: inRegion,
+      why: why,
     );
   }
 
@@ -601,6 +708,39 @@ class EventRules {
           all.add(const EventAdvice(AdviceKind.researchMedicine, 'Research Medicine: the plague hurts less',
               possible: true));
         }
+      case EventKind.flood:
+        final plan = TerrainEvents.planFor(state, player, f.start);
+        final impact = TerrainEvents.impactOf(state, player, plan);
+        final dam = own(BuildingType.dam);
+        final at = impact.firstBuilding ?? impact.firstUnit ?? (plan.sources.isEmpty ? null : plan.sources.first);
+        if (dam != null) {
+          all.add(EventAdvice(AdviceKind.buildDam, 'Your dam holds the water back within ${TerrainEvents.damReach} tiles',
+              done: true, at: dam.position));
+        } else {
+          all.add(EventAdvice(AdviceKind.buildDam,
+              'Build a dam on the water beside the land you want to keep dry: it holds the flood back within ${TerrainEvents.damReach} tiles',
+              possible: research.contains('hydraulics'),
+              reason: 'Needs the technology Hydraulics',
+              at: at));
+        }
+        if (impact.units > 0) {
+          all.add(EventAdvice(AdviceKind.moveUnits,
+              'Move your ${impact.units} ${impact.units == 1 ? 'unit' : 'units'} off the land that will flood: they would lose half their health',
+              at: impact.firstUnit));
+        }
+      case EventKind.meteor:
+        final strikes = [for (final e in TerrainEvents.coming(state)) if (e.start == f.start) e];
+        final impact = meteorImpact(state, player, strikes);
+        if (impact.units > 0) {
+          all.add(EventAdvice(AdviceKind.moveUnits,
+              'Move your ${impact.units} ${impact.units == 1 ? 'unit' : 'units'} out of the rings: they would lose most of their health',
+              at: impact.firstUnit));
+        } else {
+          all.add(EventAdvice(AdviceKind.moveUnits, 'None of your units stands in a ring', done: true, at: impact.firstBuilding));
+        }
+      case EventKind.fog:
+        all.add(const EventAdvice(AdviceKind.keepWatch,
+            'Keep your army close to home and your scouts safe: you see only half as far'));
       case EventKind.find:
         all.add(const EventAdvice(AdviceKind.explore, 'Send units exploring: a ruin will lie 14 to 24 tiles out'));
       case EventKind.sword:
@@ -654,7 +794,9 @@ class EventRules {
         keep.add(e);
       } else {
         ended = true;
-        log.add(EventLogEntry(round: turn, kind: e.kind, player: e.player, phase: 'ended'));
+        if (e.kind != EventKind.meteor && e.player != '*') {
+          log.add(EventLogEntry(round: turn, kind: e.kind, player: e.player, phase: 'ended'));
+        }
       }
     }
     // Choices for events that started.
@@ -670,6 +812,12 @@ class EventRules {
     if (s.eventFrequency.isOn) {
       final p = plan(s, turn);
       if (p != null && p.happens) s = _start(s, p, log);
+    }
+    // The water rises, falls and comes back; meteorites land and are announced.
+    s = TerrainEvents.advance(s, log);
+    if (s.eventFrequency.isOn) {
+      s = TerrainEvents.strike(s, log);
+      s = TerrainEvents.announceStrikes(s);
     }
     s = _syncSites(s, log, atRoundEnd: true);
     if (log.isNotEmpty) s = s.copyWith(events: s.events.withLog(log));
@@ -687,13 +835,21 @@ class EventRules {
   /// says (tools and tests).
   static GameState forceStart(GameState state, EventKind kind) {
     final log = <EventLogEntry>[];
-    final s = _start(state, PlannedEvent(kind, state.turn, 1, true), log);
+    var s = state;
+    if (kind == EventKind.meteor) {
+      final found = TerrainEvents.strikesFor(s, s.turn + TerrainEvents.strikeWarning);
+      s = s.copyWith(events: s.events.copyWith(effects: [...s.events.effects, ...found]));
+    } else {
+      s = _start(s, PlannedEvent(kind, state.turn, 1, true), log);
+      s = TerrainEvents.advance(s, log);
+    }
     return s.copyWith(events: s.events.withLog(log));
   }
 
   static GameState _start(GameState state, PlannedEvent p, List<EventLogEntry> log) {
     var s = state;
     final turn = s.turn;
+    if (p.kind == EventKind.fog) return TerrainEvents.startFog(s, log);
     for (final player in _players(s)) {
       switch (p.kind) {
         case EventKind.drought:
@@ -714,9 +870,14 @@ class EventRules {
           log.add(EventLogEntry(round: turn, kind: p.kind, player: player, phase: 'started'));
         case EventKind.plague:
           s = _startPlague(s, player, log);
+        case EventKind.flood:
+          s = TerrainEvents.startFlood(s, player, log);
         case EventKind.find:
         case EventKind.sword:
           s = _placeSite(s, player, p.kind, log);
+        case EventKind.fog:
+        case EventKind.meteor:
+          break;
       }
     }
     return s;
@@ -731,7 +892,7 @@ class EventRules {
     var s = state;
     final turn = s.turn;
     final full = remediesOpen(s, player);
-    s = _addEffect(s, ActiveEffect(
+    final droughtEffect = ActiveEffect(
         id: choiceKey(EventKind.drought, turn, player),
         kind: EventKind.drought,
         player: player,
@@ -741,7 +902,12 @@ class EventRules {
         y: home.position.y,
         radius: regionRadius,
         value: full ? droughtValue : mildDroughtValue,
-        mild: !full));
+        mild: !full);
+    s = _addEffect(s, droughtEffect);
+    // The water along the shores falls back for a few rounds (not in a flood).
+    if (full && !s.events.effects.any((e) => e.kind == EventKind.flood && e.player == player && e.runsIn(turn))) {
+      s = TerrainEvents.startDry(s, player, droughtEffect, log);
+    }
     var spoiled = 0;
     var bought = 0;
     if (full) {
@@ -853,7 +1019,7 @@ class EventRules {
       if (u.ownerID == player && _canFall(s, u) && u.position.manhattanDistance(at) <= plagueRadius) {
         final health = max(1, u.currentHealth - (u.maxHealth * loss / 100).round());
         if (health < u.currentHealth) {
-          units.add(_withHealth(u, health));
+          units.add(withHealth(u, health));
           hurt++;
           continue;
         }
@@ -865,7 +1031,7 @@ class EventRules {
     return s;
   }
 
-  static Unit _withHealth(Unit u, int health) => u.combatCapability != null
+  static Unit withHealth(Unit u, int health) => u.combatCapability != null
       ? u.copyWith(combatCapability: u.combatCapability!.copyWith(currentHealth: health))
       : (u as CivilianUnit).copyWithBase(currentHealth: health);
 
@@ -1028,4 +1194,14 @@ class EventRules {
   /// The log entries of [player], newest first.
   static List<EventLogEntry> historyOf(GameState state, String player) =>
       [for (final e in state.events.log.reversed) if (e.player == player) e];
+}
+
+/// What the strikes of a shower would hit that belongs to one player.
+class MeteorImpact {
+  final int units;
+  final int buildings;
+  final int cities;
+  final Position? firstUnit;
+  final Position? firstBuilding;
+  const MeteorImpact(this.units, this.buildings, this.cities, this.firstUnit, this.firstBuilding);
 }

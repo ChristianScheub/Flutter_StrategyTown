@@ -339,7 +339,7 @@ class MilitaryModule {
     }
     if (nearest == null) return false;
     final range = unit.combatCapability?.attackRange ?? 1;
-    final step = MapScan(s.state, danger: v.inTowerRange).stepToAttack(unit, nearest.position, range);
+    final step = MapScan(s.state, danger: v.inDanger).stepToAttack(unit, nearest.position, range);
     return step != null && step != unit.position && s.move(unit.id, step);
   }
 
@@ -494,7 +494,7 @@ class MilitaryModule {
   /// Map queries for an advance: with a small army the tiles within reach of
   /// enemy towers are off limits.
   MapScan _advanceScan(AiView v) => plan.avoidTowers
-      ? MapScan(s.state, danger: v.inTowerRange)
+      ? MapScan(s.state, danger: v.inDanger)
       : MapScan(s.state);
 
   /// Moves [unit] to the nearest tile outside the reach of enemy towers if it

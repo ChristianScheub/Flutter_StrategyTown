@@ -201,12 +201,33 @@ class _NewGameScreenState extends State<NewGameScreen> {
         padding: const EdgeInsets.only(top: 6),
         child: Text(
             _setup.events.isOn
-                ? '${_setup.events.description} Drought, rich harvest, plague, ruins with a find and a magic sword. '
-                    'Every player gets the same lot, and a weather report warns you three rounds ahead.'
+                ? '${_setup.events.description} Drought, rich harvest, plague, flood, fog, ruins with a find and a magic sword. '
+                    'Every player gets the same lot, and a weather report warns you three rounds ahead. '
+                    'Floods and the receding water of a drought begin at round 60 or in era 2.'
                 : 'Off: no random events. The game plays as it always did.',
             key: const ValueKey('events-help'),
             style: const TextStyle(fontSize: 14, color: HudStyle.muted)),
       ),
+      if (_setup.events.isOn) ...[
+        _label('Sky events'),
+        _Seg<EventFrequency>(
+          keyPrefix: 'sky',
+          values: EventFrequency.values,
+          label: (f) => f.label,
+          value: _setup.sky,
+          onChanged: (f) => setState(() => _setup = _setup.copyWith(sky: f)),
+        ),
+        Padding(
+          padding: const EdgeInsets.only(top: 6),
+          child: Text(
+              _setup.sky.isOn
+                  ? 'Meteorites: four rings are marked on the map two rounds ahead; units in a ring lose most of their health, '
+                      'buildings half, and each crater holds iron. Never the capital. From round 60 or era 2.'
+                  : 'Off: nothing falls from the sky (the default).',
+              key: const ValueKey('sky-help'),
+              style: const TextStyle(fontSize: 14, color: HudStyle.muted)),
+        ),
+      ],
       const SizedBox(height: 14),
       Center(child: _Ring(rivals: n)),
     ]));
@@ -325,6 +346,8 @@ class _NewGameScreenState extends State<NewGameScreen> {
               const TextSpan(text: ' · classic world', style: TextStyle(color: HudStyle.gold)),
             if (_setup.events.isOn)
               TextSpan(text: ' · ${_setup.events.label.toLowerCase()} events', style: const TextStyle(color: HudStyle.gold)),
+            if (_setup.events.isOn && _setup.sky.isOn)
+              TextSpan(text: ' · ${_setup.sky.label.toLowerCase()} sky events', style: const TextStyle(color: HudStyle.gold)),
           ]),
           key: const ValueKey('world-summary'),
           style: const TextStyle(fontSize: 14, color: HudStyle.muted)),

@@ -14,6 +14,9 @@ abstract final class EventLook {
         EventKind.plague => Icons.coronavirus,
         EventKind.find => Icons.search,
         EventKind.sword => Icons.auto_fix_high,
+        EventKind.flood => Icons.waves,
+        EventKind.meteor => Icons.flare,
+        EventKind.fog => Icons.foggy,
       };
 
   static Color color(EventKind k) => switch (k) {
@@ -22,10 +25,17 @@ abstract final class EventLook {
         EventKind.plague => const Color(0xFFB98BE0),
         EventKind.find => HudStyle.gold,
         EventKind.sword => const Color(0xFF7EC8F0),
+        EventKind.flood => const Color(0xFF4FA3E0),
+        EventKind.meteor => const Color(0xFFFF7A59),
+        EventKind.fog => const Color(0xFFB0BEC5),
       };
 
-  static String title(EventKind k, {bool mild = false}) =>
-      k == EventKind.drought && mild ? 'Mild drought' : k.label;
+  static String title(EventKind k, {bool mild = false}) => switch (k) {
+        EventKind.drought when mild => 'Mild drought',
+        EventKind.flood when mild => 'Storm surge',
+        EventKind.fog => 'Fog',
+        _ => k.label,
+      };
 
   /// "Next round", "In 3 rounds".
   static String when(int rounds) => rounds <= 1 ? 'Next round' : 'In $rounds rounds';
@@ -59,6 +69,10 @@ abstract final class EventLook {
           final spoil = EventRules.spoilEstimate(state, me);
           out.add('${EventRules.spoilPercent}% of the food stock spoils: −${shortAmount(spoil)} food');
         }
+        if (!f.mild) {
+          out.add('The water along coasts and rivers falls back ${TerrainEvents.dryRounds} rounds: land bridges and fords appear, '
+              'boats on the seabed cannot sail until the water is back');
+        }
         return out;
       case EventKind.richHarvest:
         return ['Food +${f.value - 100}% for ${f.rounds} rounds on the farms near your capital'];
@@ -67,6 +81,28 @@ abstract final class EventLook {
           'Units round your biggest group lose ${f.value}% of their health once',
           'No healing away from cities for ${f.rounds} rounds, cities do not grow',
         ];
+      case EventKind.flood:
+        final plan = TerrainEvents.planFor(state, me, f.start);
+        final impact = TerrainEvents.impactOf(state, me, plan);
+        return [
+          '${f.mild ? 'The sea' : 'The rivers'} near your capital rise ${f.value} rings, one ring a round, then fall back: ${f.rounds} rounds in all',
+          '${plan.tiles.length} tiles of land go under water: boats may sail there, farms there yield nothing',
+          'Buildings in the water lose half their health, units caught are moved to dry land and lose half their health',
+          'Yours in the way: ${impact.farms} ${impact.farms == 1 ? 'farm' : 'farms'}, ${impact.buildings} '
+              '${impact.buildings == 1 ? 'building' : 'buildings'}, ${impact.units} ${impact.units == 1 ? 'unit' : 'units'}',
+          'Afterwards fertile mud: +${((TerrainEvents.mudFactor - 1) * 100).round()}% food on drowned farmland for ${TerrainEvents.mudRounds} rounds',
+        ];
+      case EventKind.meteor:
+        final strikes = [for (final e in TerrainEvents.coming(state)) if (e.start == f.start) e];
+        final impact = EventRules.meteorImpact(state, me, strikes);
+        return [
+          '${f.value} rings are marked on the map: the strike comes in ${f.start - state.turn} ${f.start - state.turn == 1 ? 'round' : 'rounds'}',
+          'Units in a ring lose ${TerrainEvents.strikeUnitLoss}% of their health (one stays), buildings ${TerrainEvents.strikeBuildingLoss}%',
+          'In the rings: ${impact.units} of your ${impact.units == 1 ? 'unit' : 'units'}, ${impact.buildings} of your ${impact.buildings == 1 ? 'building' : 'buildings'}',
+          'Each crater holds ${TerrainEvents.craterIron} iron that a miner can dig out',
+        ];
+      case EventKind.fog:
+        return ['Everybody, you and your rivals, sees only ${f.value} tiles instead of ${Vision.sight} for ${f.rounds} rounds'];
       case EventKind.find:
         return ['A ruin lies ${EventRules.ruinMin} to ${EventRules.ruinMax} tiles from your capital: whoever steps on it finds a technology'];
       case EventKind.sword:
@@ -80,6 +116,10 @@ abstract final class EventLook {
     switch (e.kind) {
       case EventKind.drought:
         if (e.phase == 'ended') return 'The drought ended';
+        if (e.phase == 'receded') {
+          return 'The water fell back: ${e.amount} tiles dry'
+              '${e.detail.startsWith('stranded:') && e.detail != 'stranded:0' ? ', ${e.detail.substring(9)} boats stranded' : ''}';
+        }
         if (e.detail == 'mild') return 'A mild drought began: food −25%';
         final bits = ['A drought began: food −40%'];
         if (e.detail == 'granary') bits.add('the granary saved the stock');
@@ -95,6 +135,18 @@ abstract final class EventLook {
       case EventKind.find:
         if (e.phase == 'started') return 'A ruin appeared on the map';
         return e.detail == 'resources' ? 'A ruin gave materials' : 'You found: ${tech(e.detail)} (Era ${e.amount})';
+      case EventKind.flood:
+        return switch (e.phase) {
+          'ended' => 'The flood has fallen back',
+          'hit' => 'The water moved ${e.detail.replaceFirst('moved:', '')} ${e.detail == 'moved:1' ? 'unit' : 'units'}'
+              '${e.amount > 0 ? ' and damaged ${e.amount} ${e.amount == 1 ? 'building' : 'buildings'}' : ''}',
+          _ => '${e.detail == 'surge' ? 'A storm surge' : 'A flood'} began: ${e.amount} tiles of land go under water',
+        };
+      case EventKind.meteor:
+        return 'Meteorites struck: ${e.amount} ${e.amount == 1 ? 'unit' : 'units'} hurt'
+            '${e.detail.startsWith('buildings:') && e.detail != 'buildings:0' ? ', ${e.detail.substring(10)} buildings hit' : ''}';
+      case EventKind.fog:
+        return e.phase == 'ended' ? 'The fog lifted' : 'Fog: sight halved for ${TerrainEvents.fogRounds} rounds';
       case EventKind.sword:
         return switch (e.phase) {
           'started' => 'A ruin with a magic sword appeared',
@@ -208,6 +260,8 @@ class WeatherSection extends StatelessWidget {
       EventKind.drought => 'Food −${100 - e.value}%',
       EventKind.richHarvest => 'Food +${e.value - 100}%',
       EventKind.plague => 'No healing away from cities',
+      EventKind.flood => 'Water at ring ${TerrainEvents.floodLevel(e, state.turn)} of ${e.value}',
+      EventKind.fog => 'Sight ${e.value} tiles for everybody',
       _ => '',
     };
     final color = EventLook.color(e.kind);
@@ -265,7 +319,8 @@ class WeatherSection extends StatelessWidget {
             key: ValueKey('weather-chance-${f.kind.name}'),
             style: TextStyle(color: EventLook.chanceColor(f), fontSize: font, fontWeight: FontWeight.w700)),
         if (!f.calledOff && !f.affected)
-          Text('Not affecting you.', style: TextStyle(color: HudStyle.muted, fontSize: font))
+          Text(f.why.isEmpty ? 'Not affecting you.' : 'Not affecting you: ${f.why}.',
+              style: TextStyle(color: HudStyle.muted, fontSize: font))
         else if (!f.calledOff) ...[
           for (final n in EventLook.numbers(state, me, f))
             Padding(
