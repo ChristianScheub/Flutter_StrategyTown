@@ -184,11 +184,9 @@ class _Game3DScreenState extends ConsumerState<Game3DScreen> {
                 ActionPanel3D(
                   gameState: gameState,
                   selection: selection,
-                  onBuildOnWater: controller.buildOnWater,
                   details: ActionPanel(
                     gameState: gameState,
                     selection: selection,
-                    embedded: true,
                     onFoundCity: controller.foundCity,
                     onBuildingSelect: controller.selectBuildingToBuild,
                     onUnitSelect: controller.selectUnitToTrain,
