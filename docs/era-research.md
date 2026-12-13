@@ -14,8 +14,8 @@ screens follow later. Old saves are not migrated (see "Saves").
 | Era | Name | Technologies | Key technology | Cost factor | Time band (rounds) |
 | --- | --- | --- | --- | --- | --- |
 | I | Antiquity | 12 | `bronze_weapons` | 1 | 3 - 6 |
-| II | Middle Ages | 13 | `ironworking` | 3 | 6 - 9 |
-| III | Gunpowder Age | 12 | `engineering` | 10 | 8 - 12 |
+| II | Middle Ages | 14 | `ironworking` | 3 | 6 - 9 |
+| III | Gunpowder Age | 11 | `engineering` | 10 | 8 - 12 |
 | IV | Industrialisation | 11 | `electricity` | 120 | 10 - 14 |
 | V | Modern | 11 | `radar` | 150 | 12 - 16 |
 
@@ -26,11 +26,12 @@ depends on it is read from the table `EraRules.eras`, so an era is one more row
 and its technologies.)
 
 - **Assignment.** Every technology keeps its effect and its prerequisites; only
-  `era` changed (12 / 13 / 12 / 11 / 11). No technology needs one of a later era
+  `era` changed (12 / 14 / 11 / 11 / 11). No technology needs one of a later era
   (test). The era keys moved: `TechTree.eraKeys` is `EraRules.keyTechs`.
 - **Opening.** As before: the next era opens at 60% of the technologies of the
   current one plus its key technology (`TechTree.eraProgress`,
-  `ResearchRules.eraUnlocked`), now four times instead of twice.
+  `ResearchRules.eraUnlocked`), now four times instead of twice. With 14 technologies in era II the
+  gate to era III is 9 of them (ceil of 60%) plus `ironworking`.
 - **The era of a player** is the highest era that is open to it:
   `EraRules.eraOf(state, playerId)` (cached per set of researched technologies).
   The score, the era gap in defence, trade, the events and the computer players
@@ -51,10 +52,25 @@ and its technologies.)
 | Era | mean base cost per technology (all resources) | mean cost now | mean time (rounds) | sum of all times |
 | --- | --- | --- | --- | --- |
 | I | 120 | 120 | 4.8 | 58 |
-| II | 293 | 879 | 7.6 | 99 |
-| III | 337 | 3,367 | 10.3 | 123 |
+| II | 302 | 906 | 7.6 | 107 |
+| III | 329 | 3,291 | 10.1 | 111 |
 | IV | 574 | 68,836 | 12.7 | 140 |
 | V | 723 | 108,409 | 14.3 | 157 |
+
+### The dam in era II
+
+`hydraulics` (architects build dams on shore water tiles: land units cross,
+boats do not; the dam is also a bridge) is an era II technology, so it is
+available around rounds 60-80 instead of 90-110. As `shipbuilding` (its old
+prerequisite) is era III, its prerequisites are now `masonry` and
+`mathematics` (both era I; a dam needs no ships) and it moved from the naval to
+the defence branch (naval 10 -> 9, defence 5 -> 6 technologies; the tech tree
+screens only read the table). Cost and time follow the era: 480 / 600 / 180
+instead of 1,600 / 2,000 / 600 and 9 rounds instead of 12; the other era II
+technologies keep their cost and time (only `fortification` is one round
+shorter, as the longest of the band is now `hydraulics`). Computer players
+have no dam logic and no priority for hydraulics: they research it as one of
+the technologies without a priority, so they get it earlier as a side effect.
 
 ### What the eras do to the existing rules
 
@@ -63,7 +79,7 @@ and its technologies.)
 | `ResearchModule` (computer players) | none needed: the priority list works with the new eras (era locks do the ordering), `_affordable` waits for the money, and the number of universities is unchanged. Measured with the single-player economy tool (below): the key technologies come at about the same rounds as in the estimate. |
 | `Doctrine` | "Sky and sea" at 40 technologies instead of 30 (`EraRules.skyAndSeaTechs`): the air opens with the last era now, about ten technologies later than with three eras. |
 | Score (`StatsService`) | 15 points per technology and 50 per era as before, so a player can now earn up to 200 era points instead of 100. `StatsService.maxEra` is 5. |
-| Events | "Drought" and "flood" are full from round 60 or once the player has the means: that was "era 2" of three, where trade (market) and hydraulics (dam) were researched. They are in era III now, so `EraRules.remediesEra = 3` (`EventRules.remediesOpen`, the forecast text). "Find" (a technology of the best era researched, gaps allowed) works on the five eras; the materials of a find are still 150 / 100 / 50 times the era. |
+| Events | "Drought" and "flood" are full from round 60 or once the player has the means: that was "era 2" of three, where trade (market) and hydraulics (dam) were researched. Trade is in era III, so `EraRules.remediesEra = 3` stays (`EventRules.remediesOpen`, the forecast text); hydraulics (the dam) was moved to era II (see "The dam in era II"), so the flood remedy can be researched before the events turn full, and the drought remedy (the market) arrives with the events. "Find" (a technology of the best era researched, gaps allowed) works on the five eras; the materials of a find are still 150 / 100 / 50 times the era. |
 | Neural network | untouched. It still sees `completed.length / 59` (there are still 59 technologies) and the same observation; it was not retrained. |
 | App | only the minimum: the two tech tree screens read the era names and the number of era tabs from `EraRules.eras` (no new screens or widgets). |
 

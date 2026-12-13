@@ -171,7 +171,21 @@ class _Slot {
         'techs': end.researchOf(id).completed.length,
         'harbours': end.buildings.where((b) => b.ownerID == id && b.type == BuildingType.harbour).length,
         'ships': end.units.where((u) => u.ownerID == id && u.isNaval).length,
+        'fishers': end.units.where((u) => u.ownerID == id && u.type == UnitType.fishingBoat).length,
+        'coastCities': end.buildings.whereType<CityCenter>().where((c) => c.ownerID == id && _byOpenWater(end, c)).length,
       };
+}
+
+/// Whether a harbour could stand on the land of [c]: open water beside a tile
+/// within its core.
+bool _byOpenWater(GameState s, CityCenter c) {
+  final r = CityArea.radiusFor(c.level) + 1;
+  for (var dx = -r; dx <= r; dx++) {
+    for (var dy = -r; dy <= r; dy++) {
+      if (dx.abs() + dy.abs() <= r && s.map.isOpenWater(c.position.x + dx, c.position.y + dy)) return true;
+    }
+  }
+  return false;
 }
 
 /// A war on a player within this many rounds of a treaty with it is a quick break.
