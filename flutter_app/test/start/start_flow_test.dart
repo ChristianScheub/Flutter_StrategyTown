@@ -134,7 +134,7 @@ void main() {
       });
     });
 
-    testWidgets('the rival sheet fixes a playstyle for Hard, and locks it for Easy and the Adaptive AI', (tester) async {
+    testWidgets('the rival sheet fixes a playstyle for every rule level, and locks it for the Adaptive AI', (tester) async {
       useSize(tester, wide);
       final result = await run(tester, six, () async {
         // Rival 1 is Hard: pick Raider.
@@ -143,10 +143,10 @@ void main() {
         expect(find.byKey(const ValueKey('playstyle-locked')), findsNothing);
         await tester.tap(find.byKey(const ValueKey('style-raider')));
         await tester.pump();
-        // Switch the same rival to Easy: the playstyle is locked and cleared.
+        // Switch the same rival to Easy: it plays one style all game, so the playstyle stays open.
         await tester.tap(find.byKey(const ValueKey('level-easy')));
         await tester.pump();
-        expect(find.byKey(const ValueKey('playstyle-locked')), findsOneWidget);
+        expect(find.byKey(const ValueKey('playstyle-locked')), findsNothing);
         // And back to Very hard with Bastion.
         await tester.tap(find.byKey(const ValueKey('level-mediumEnhanced')));
         await tester.pump();

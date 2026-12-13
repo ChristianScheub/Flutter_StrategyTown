@@ -6,6 +6,7 @@ import '../../models/map/position.dart';
 import '../../models/resource/resource.dart';
 import '../../models/units/unit.dart';
 import '../../rules/upkeep_rules.dart';
+import 'ai_levels.dart';
 import 'ai_memory.dart';
 import 'ai_profile.dart';
 import 'ai_threat.dart';
@@ -83,8 +84,9 @@ class AiPlan {
   /// The AI researches (its level allows it and its economy runs).
   final bool wantsResearch;
 
-  /// The player plays strategically (Medium): doctrines, upgrades by payback, defence.
-  final bool doctrines;
+  /// The dials of the player's level (see `AiLevels`); the modules read them
+  /// through the getters below, never a level.
+  final AiProfile profile;
 
   /// The economy can carry another city and there are fewer than wanted:
   /// settlers are trained in any phase but defence.
@@ -98,11 +100,30 @@ class AiPlan {
   /// defence phase of the next logic.
   final bool doorstep;
 
-  /// The player plays with the improved logic (see [AiProfile.advanced]).
-  final bool advanced;
-
   /// The player also plays the parts in development (see [AiProfile.next]).
-  final bool next;
+  bool get next => profile.next;
+
+  /// Ambition's first package: wealth into soldiers, towers per city,
+  /// upgrades by payback (see `AiLevels.strategicArmy`).
+  bool get strategicArmy => profile.has(AiLevels.strategicArmy);
+
+  /// Ambition's second package: land past ten cities, more towers, keeping up
+  /// with the largest army, war aims (see `AiLevels.playsToWin`).
+  bool get playsToWin => profile.has(AiLevels.playsToWin);
+
+  /// The army gathers before it storms: a campaign city, staging at the edge
+  /// of tower reach, siege towers, defenders and attackers apart.
+  bool get gathers => profile.coordination.atLeast(Coordination.gathered);
+
+  /// The army acts on every front at once: a group per enemy group, field
+  /// war, counter-strikes, siege crews, air power.
+  bool get allFronts => profile.coordination == Coordination.full;
+
+  /// Focused fire, free hits on anything in reach, closing in to strike first.
+  bool get focusedFire => profile.tactics.atLeast(TacticsLevel.standard);
+
+  /// Evading a stronger group, kiting, reckoning the order of turns.
+  bool get fullTactics => profile.tactics == TacticsLevel.full;
 
   /// The army is strong enough to attack [targetOwner] (whatever the phase).
   final bool attackReady;
@@ -128,12 +149,10 @@ class AiPlan {
     required this.targetOwner,
     required this.avoidTowers,
     required this.wantsResearch,
-    required this.doctrines,
+    this.profile = AiProfile.balanced,
     required this.wantsExpansion,
     required this.breachId,
     this.doorstep = true,
-    this.advanced = false,
-    this.next = false,
     this.attackReady = false,
     this.campaignTarget,
   });
@@ -158,16 +177,17 @@ class AiPlan {
     final minesTarget = (1 + cities + turn ~/ 25).clamp(1, 2 * cities + 1);
     final k = mem.knobs;
     // The improved logic prefers a rival whose army is busy with somebody else.
-    final busy = profile.advanced && AiExperiment.on('busyTarget') ? 0.7 : 1.0;
+    final busy = AiExperiment.on('busyTarget') ? 0.7 : 1.0;
     // Improved logic: free land is worth settling past ten cities (each one
     // raises the army the AI keeps and what it produces).
-    final moreCities = profile.advanced && AiExperiment.on('expandMore');
+    final landGrab = profile.has(AiLevels.playsToWin);
+    final moreCities = landGrab && AiExperiment.on('expandMore');
     // Improved logic ('expandMax'): while free land is left, a long game is decided
     // by land; the cap of sixteen cities left it to the rival.
-    final maxCities = profile.advanced && AiExperiment.on('expandMax');
-    final allCities = profile.advanced && AiExperiment.on('expandAll');
+    final maxCities = landGrab && AiExperiment.on('expandMax');
+    final allCities = landGrab && AiExperiment.on('expandAll');
     final hugeCities = profile.next && AiExperiment.on('expandHuge');
-    final citiesTarget = ((2 + turn ~/ (moreCities ? 16 : 20)) * k.citiesFactor)
+    final citiesTarget = ((2 + turn ~/ (moreCities ? 16 : 20)) * k.citiesFactor * profile.settlingFactor)
         .round()
         .clamp(2, maxCities ? (allCities ? (hugeCities ? expandHugeCities : expandAllCities) : expandMaxCities) : moreCities ? 16 : 10);
 
@@ -188,9 +208,9 @@ class AiPlan {
         sharedFactor: focus ? sharedFoe : 1);
     if (sticky) mem.warTarget = targetOwnerEarly;
     final probe = v.army.firstOrNull;
-    final campaign = profile.advanced && AiExperiment.on('campaign') && targetOwnerEarly != null
+    final campaign = profile.coordination.atLeast(Coordination.gathered) && AiExperiment.on('campaign') && targetOwnerEarly != null
         ? campaignTargetOf(v, targetOwnerEarly,
-            keep: profile.advanced && AiExperiment.on('stickyCampaign') ? mem.lastCampaign : null)
+            keep: AiExperiment.on('stickyCampaign') ? mem.lastCampaign : null)
         : null;
     // Next logic: the city chosen stays the goal while it is still the rival's
     // and no other one is clearly better. The cost of each city is measured
@@ -234,16 +254,17 @@ class AiPlan {
         v.amount(ResourceType.stone);
     // A player that plays strategically (Medium) turns its richer economy into
     // soldiers faster: wealth counts for more and the army may grow larger.
-    final wealthBonus = profile.doctrines ? (wealth ~/ 600).clamp(0, 120) : (wealth ~/ 1500).clamp(0, 60);
+    final strategic = profile.has(AiLevels.strategicArmy);
+    final wealthBonus = strategic ? (wealth ~/ 600).clamp(0, 120) : (wealth ~/ 1500).clamp(0, 60);
     final armyBase = 2 + turn ~/ 8 + 2 * cities + foodSurplus + wealthBonus;
-    final armyCap = (60 + 15 * cities) * (profile.doctrines ? 2 : 1);
+    final armyCap = (60 + 15 * cities) * (strategic ? 2 : 1);
     var armyTarget = (armyBase * profile.armyFactor * postureFactor * k.armyFactor)
         .round()
         .clamp(wantsArmy ? 2 : 0, armyCap);
     // Next logic: at peace the army stays small, and a neighbour that armed
     // meanwhile broke the pact and walked over it. The army does not fall far
     // behind the largest one seen of a player that is not an ally.
-    if (wantsArmy && profile.advanced && AiExperiment.on('matchArmy')) {
+    if (wantsArmy && profile.has(AiLevels.playsToWin) && AiExperiment.on('matchArmy')) {
       final floor = (matchShare * _largestRivalArmy(v, mem, turn)).round();
       if (armyTarget < floor) armyTarget = floor.clamp(0, armyCap);
     }
@@ -254,7 +275,7 @@ class AiPlan {
 
     final barracksTarget = !wantsArmy
         ? 0
-        : (posture == Posture.calm ? 1 + cities ~/ 3 : 1 + cities ~/ 2) * (profile.doctrines ? 2 : 1);
+        : (posture == Posture.calm ? 1 + cities ~/ 3 : 1 + cities ~/ 2) * (strategic ? 2 : 1);
     final savingForBarracks =
         cities > 0 && wantsArmy && v.buildingCount(BuildingType.barracks) == 0;
 
@@ -283,7 +304,7 @@ class AiPlan {
     // army that left the view made an attack look safe, the next sight of it
     // called the attack off, and a far campaign turned back again and again.
     double? knownDefence;
-    if (profile.advanced && AiExperiment.on('remember') && targetOwner != null) {
+    if (AiExperiment.on('remember') && targetOwner != null) {
       final seen = v.defenceOf(targetOwner, towers: false);
       final last = mem.seenDefence[targetOwner];
       final remembered = last == null ? 0.0 : last.$2 * pow(rememberFade, turn - last.$1);
@@ -308,7 +329,7 @@ class AiPlan {
     // hold the threat with the usual margin and still match what defends the
     // campaign city, it goes on the attack: the force allocation keeps the
     // defenders at the threat and sends the rest on the campaign.
-    final fieldWar = profile.advanced &&
+    final fieldWar = profile.coordination == Coordination.full &&
         AiExperiment.on('fieldWar') &&
         cities > 0 &&
         threats.isNotEmpty &&
@@ -317,17 +338,29 @@ class AiPlan {
         targetOwner != null &&
         v.armyPower >= fieldWarHold * threatStrength + localDefence(v, campaign);
 
+    // The level's reaction time: a chance is seized, and a threat to the cities
+    // answered, only once it has lasted that many rounds (each signal is
+    // asked every turn, so a break starts its count again).
+    final counter = _counterStrike(v, profile, targetOwner, threatStrength);
+    final fieldWarNow = mem.held('fieldWar', fieldWar, turn, profile.reactionChance);
+    final defendNow = mem.held(
+        'defend',
+        (threats.isNotEmpty || posture == Posture.defensive && threat.fightersClose) &&
+            !(attackReady && v.armyPower > 2.0 * threatStrength) &&
+            !counter,
+        turn,
+        profile.reactionDefence);
+    final attackNow = mem.held('attack', attackReady || counter, turn, profile.reactionChance);
+
     AiPhase phase;
     if (cities == 0) {
       phase = AiPhase.found;
-    } else if (fieldWar) {
+    } else if (fieldWarNow) {
       phase = AiPhase.attack;
-    } else if ((threats.isNotEmpty || posture == Posture.defensive && threat.fightersClose) &&
-        !(attackReady && v.armyPower > 2.0 * threatStrength) &&
-        !_counterStrike(v, profile, targetOwner, threatStrength)) {
+    } else if (defendNow) {
       // A threat only pins the AI down if its army cannot simply crush it.
       phase = AiPhase.defend;
-    } else if (attackReady || _counterStrike(v, profile, targetOwner, threatStrength) || _keepAttacking(mem, profile, attackReady)) {
+    } else if (attackNow || _keepAttacking(mem, profile, attackReady)) {
       phase = AiPhase.attack;
     } else if (wantsArmy && posture != Posture.calm && v.army.length < armyTarget) {
       phase = AiPhase.armUp;
@@ -361,7 +394,7 @@ class AiPlan {
     // bring every known tower into breach within a few rounds does not hold back.
     final avoidTowers = siegeNeed > 0 &&
         v.army.length < siegeNeed &&
-        !(profile.advanced &&
+        !(profile.coordination == Coordination.full &&
             AiExperiment.on('breachSiege') &&
             v.knownEnemyTowers.every((t) => v.canBreak(t, radius: 20)));
 
@@ -381,12 +414,10 @@ class AiPlan {
       targetOwner: targetOwner,
       avoidTowers: avoidTowers,
       wantsResearch: profile.researches && gate && turn >= 10,
-      doctrines: profile.doctrines,
+      profile: profile,
       wantsExpansion: wantsExpansion,
       breachId: breach?.id,
-      doorstep: !(profile.advanced && AiExperiment.on('settleInWar')) || atDoorstep,
-      advanced: profile.advanced,
-      next: profile.next,
+      doorstep: !AiExperiment.on('settleInWar') || atDoorstep,
       attackReady: attackReady,
       campaignTarget: campaign,
     );
@@ -401,7 +432,7 @@ class AiPlan {
   /// enemy's army near the target used to turn a far campaign back for the
   /// minimum length of a phase, again and again, so it never arrived.
   static bool _keepAttacking(AiMemory mem, AiProfile profile, bool attackReady) {
-    if (!profile.advanced || !AiExperiment.on('stickyAttack')) return false;
+    if (!AiExperiment.on('stickyAttack')) return false;
     if (attackReady || mem.lastPhase != AiPhase.attack.name) {
       mem.attackNotReady = 0;
       return false;
@@ -439,7 +470,7 @@ class AiPlan {
   static const doorstepRadius = 6;
 
   static bool _counterStrike(AiView v, AiProfile profile, String? owner, double threatStrength) {
-    if (!profile.advanced || !AiExperiment.on('counter') || owner == null) return false;
+    if (profile.coordination != Coordination.full || !AiExperiment.on('counter') || owner == null) return false;
     if (!v.opponents.contains(owner)) return false; // only an enemy I am at war with
     return v.armyPower >= counterRatio * v.defenceOf(owner) && v.armyPower >= 2 * threatStrength;
   }
@@ -490,7 +521,7 @@ class AiPlan {
     final strongEnough =
         v.armyPower > profile.attackRatio * (1 + penalty) * defence;
     final bigEnough = v.army.length >= siegeNeed * (1 + 0.25 * penalty);
-    return mine.length >= 6 && strongEnough && bigEnough;
+    return mine.length >= AiLevels.waveSize(profile.coordination) && strongEnough && bigEnough;
   }
 
   /// The share of the rival's whole known defence a campaign reckons with at
