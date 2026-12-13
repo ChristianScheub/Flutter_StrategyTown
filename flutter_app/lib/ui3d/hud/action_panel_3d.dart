@@ -5,6 +5,7 @@ import 'package:flutter/services.dart' show HapticFeedback;
 import 'package:game_core/game_core.dart';
 
 import '../../widgets/building_level_text.dart';
+import '../../widgets/upgrade_payback_view.dart';
 import '../../widgets/founding_view.dart';
 
 import '../render/resource_look.dart';
@@ -456,12 +457,19 @@ class ActionPanel3D extends StatefulWidget {
         up.error == ActionError.needsPeople ||
         up.error == ActionError.capitalTaken) {
       final effect = BuildingLevelText.next(b);
+      // A farm, lumber camp or mine: when the upgrade pays itself back.
+      final payback = UpgradePayback.of(state, me, b);
+      final back = payback != null && payback.paysBack ? UpgradePaybackText.tile(payback) : null;
       out.add(PanelAction(
         id: 'upgrade',
         emoji: '⬆️',
         art: const Icon(Icons.keyboard_double_arrow_up_rounded, color: HudStyle.gold, size: 30),
         // Short enough for the tile: the arrows already say "upgrade".
-        label: effect == null ? 'Upgrade · Lv ${b.level + 1}' : 'Lv ${b.level + 1}: $effect',
+        label: effect != null
+            ? 'Lv ${b.level + 1}: $effect'
+            : back != null
+                ? 'Lv ${b.level + 1} · $back'
+                : 'Upgrade · Lv ${b.level + 1}',
         cost: ResearchRules.upgradeCost(state, me, b),
         paid: true,
         blocked: up.error == null || up.error == ActionError.notEnoughResources
