@@ -9,6 +9,8 @@ import 'package:game_core/game_core.dart';
 
 import '../render/scene_painter.dart' show OwnerColors;
 import 'combat_3d.dart';
+import 'era_chip.dart';
+import 'era_view.dart';
 import 'hud_style.dart';
 import 'model_icon.dart';
 import '../../utils/amounts.dart';
@@ -92,6 +94,9 @@ class GameHud3D extends StatefulWidget {
   /// Shown under the top bar (e.g. the thing that needs the player).
   final Widget? banner;
 
+  /// The short banner of a new era, under the top bar (null: none).
+  final Widget? eraBanner;
+
   /// The round report (B3): right under the players list on a wide screen,
   /// under the resource bar on a phone (null: none).
   final Widget? report;
@@ -128,6 +133,7 @@ class GameHud3D extends StatefulWidget {
     this.onNextNeed,
     this.banner,
     this.report,
+    this.eraBanner,
     this.cover,
   });
 
@@ -152,6 +158,9 @@ class _GameHud3DState extends State<GameHud3D> {
   }
 
   bool _scoresOpen = false;
+
+  /// The comparison of eras under the era chip is open.
+  bool _compareOpen = false;
 
   /// Narrower than this: the phone layout.
   static const double _compactWidth = 720;
@@ -326,21 +335,13 @@ class _GameHud3DState extends State<GameHud3D> {
               ),
             ),
             Positioned(top: 0, left: 0, right: 0, child: _topBar(compact)),
-            if (_bannerKey != null)
+            if (widget.eraBanner != null)
+              // Under the round banner (and the army banner, if there is one).
               Positioned(
-                top: 70 + MediaQuery.paddingOf(context).top,
-                left: 0,
-                right: 0,
-                child: IgnorePointer(
-                  child: Center(
-                    child: _RoundBanner(
-                      key: ValueKey(_bannerKey),
-                      round: _state.turn,
-                      player: _state.playerManager.getPlayer(_state.currentPlayerId)?.name ?? _state.currentPlayerId,
-                      human: _state.isCurrentPlayerHuman,
-                    ),
-                  ),
-                ),
+                top: (widget.banner != null ? 186 : 124) + MediaQuery.paddingOf(context).top,
+                left: 8,
+                right: 8,
+                child: Center(child: widget.eraBanner!),
               ),
             Positioned(top: 64 + MediaQuery.paddingOf(context).top, right: 10, child: _scores(compact)),
             if (widget.report != null)
@@ -365,6 +366,41 @@ class _GameHud3DState extends State<GameHud3D> {
                 left: 8,
                 right: 8,
                 child: Center(child: widget.banner!),
+              ),
+            if (_compareOpen) ...[
+              // A tap beside the popover closes it.
+              Positioned.fill(
+                child: GestureDetector(
+                  key: const ValueKey('eraCompareBarrier'),
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => setState(() => _compareOpen = false),
+                ),
+              ),
+              Positioned(
+                top: 58 + MediaQuery.paddingOf(context).top,
+                right: 8,
+                left: compact ? 8 : null,
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(maxWidth: 440, maxHeight: size.height - 70 - MediaQuery.paddingOf(context).top),
+                  child: EraComparison(state: _state, onClose: () => setState(() => _compareOpen = false)),
+                ),
+              ),
+            ],
+            if (_bannerKey != null)
+              Positioned(
+                top: 70 + MediaQuery.paddingOf(context).top,
+                left: 0,
+                right: 0,
+                child: IgnorePointer(
+                  child: Center(
+                    child: _RoundBanner(
+                      key: ValueKey(_bannerKey),
+                      round: _state.turn,
+                      player: _state.playerManager.getPlayer(_state.currentPlayerId)?.name ?? _state.currentPlayerId,
+                      human: _state.isCurrentPlayerHuman,
+                    ),
+                  ),
+                ),
               ),
             if (_clash != null)
               Positioned(
@@ -441,8 +477,10 @@ class _GameHud3DState extends State<GameHud3D> {
           SizedBox(width: HudStyle.touch, height: HudStyle.touch, child: widget.menu),
           const SizedBox(width: 4),
           Expanded(
-            child: SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
+            // Held upright the four resources always stay in view: the row
+            // shrinks a little before it would scroll.
+            child: _fitRow(
+              compact: compact,
               child: Row(
                 children: [
                   for (final type in ResourceType.values)
@@ -461,19 +499,17 @@ class _GameHud3DState extends State<GameHud3D> {
               ),
             ),
           ),
-          _researchChip(compact),
+          EraChip(
+            state: _state,
+            compact: compact,
+            onResearch: widget.onResearch,
+            onCompare: () => setState(() => _compareOpen = !_compareOpen),
+          ),
           const SizedBox(width: 6),
-          if (widget.onDiplomacy != null) ...[
+          // On a phone the diplomacy button stands in the column of buttons
+          // at the right (the top bar needs the room for the resources).
+          if (widget.onDiplomacy != null && !compact) ...[
             _diplomacyChip(),
-            const SizedBox(width: 6),
-          ],
-          if (!compact) ...[
-            _chip(
-              tooltip: 'Round ${_state.turn}',
-              child: Text('Round ${_state.turn}',
-                  style: const TextStyle(color: HudStyle.gold, fontWeight: FontWeight.w700)),
-              leading: Icons.hourglass_bottom,
-            ),
             const SizedBox(width: 6),
           ],
           // On a phone the resources need the room; with one human player
@@ -484,46 +520,9 @@ class _GameHud3DState extends State<GameHud3D> {
     );
   }
 
-  Widget _researchChip(bool compact) {
-    final research = _state.researchOf(_state.currentPlayerId);
-    final active = research.active.values.toList();
-    String label;
-    if (active.isEmpty) {
-      label = 'Choose research';
-    } else {
-      final first = active.first;
-      final name = TechTree.standard.byId(first.techId)?.name ?? first.techId;
-      label = '$name · ${first.turnsLeft}';
-      if (active.length > 1) label += ' +${active.length - 1}';
-    }
-    if (compact) {
-      // On a phone only the flask: a progress ring while something is
-      // researched, a soft glow while nothing is.
-      double? progress;
-      if (active.isNotEmpty) {
-        final first = active.first;
-        final total = TechTree.standard.byId(first.techId)?.turns ?? 0;
-        progress = total <= 0 ? 0 : (1 - first.turnsLeft / total).clamp(0.0, 1.0);
-      }
-      return _ResearchButton(
-        tooltip: active.isEmpty ? 'Research: nothing is being researched' : 'Research: $label',
-        progress: progress,
-        onTap: widget.onResearch,
-      );
-    }
-    return _chip(
-      tooltip: HudStyle.withKey(context, 'Research', 'R'),
-      onTap: widget.onResearch,
-      leading: Icons.science,
-      highlight: active.isEmpty,
-      child: compact
-          ? const SizedBox.shrink()
-          : ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 180),
-              child: Text(label, overflow: TextOverflow.ellipsis, style: const TextStyle(color: HudStyle.text)),
-            ),
-    );
-  }
+  Widget _fitRow({required bool compact, required Widget child}) => compact
+      ? FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: child)
+      : SingleChildScrollView(scrollDirection: Axis.horizontal, child: child);
 
   Widget _diplomacyChip() {
     final me = _state.currentPlayerId;
@@ -547,6 +546,50 @@ class _GameHud3DState extends State<GameHud3D> {
           ? Text('$offers', style: const TextStyle(color: HudStyle.gold, fontWeight: FontWeight.w800))
           : const SizedBox.shrink(),
     );
+  }
+
+  /// Diplomacy as a round button in the column at the right (phone held upright),
+  /// with the number of offers waiting and a red dot while at war.
+  Widget _diplomacyButton() {
+    final me = _state.currentPlayerId;
+    final offers = _state.diplomacy.proposals.where((p) => p.to == me).length;
+    final enemies = [
+      for (final p in _state.playerManager.activePlayers)
+        if (p.id != me && !_state.isEliminated(p.id) && DiplomacyRules.atWar(_state, me, p.id)) p.name,
+    ];
+    final war = enemies.isEmpty ? '' : ' · at war with ${enemies.join(', ')}';
+    final tip = offers > 0 ? 'Diplomacy · $offers new offers$war' : 'Diplomacy$war';
+    return Stack(clipBehavior: Clip.none, children: [
+      HudButton(
+        key: const ValueKey('diplomacyButton'),
+        icon: Icons.handshake,
+        tooltip: tip,
+        color: offers > 0 ? HudStyle.gold : null,
+        onPressed: widget.onDiplomacy,
+      ),
+      if (offers > 0 || enemies.isNotEmpty)
+        Positioned(
+          top: -3,
+          right: -3,
+          child: IgnorePointer(
+            child: Container(
+              key: const ValueKey('diplomacyBadge'),
+              constraints: const BoxConstraints(minWidth: 18, minHeight: 18),
+              padding: const EdgeInsets.symmetric(horizontal: 4),
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: offers > 0 ? HudStyle.gold : HudStyle.bad,
+                shape: offers > 0 ? BoxShape.rectangle : BoxShape.circle,
+                borderRadius: offers > 0 ? BorderRadius.circular(9) : null,
+                border: Border.all(color: HudStyle.panelSolid, width: 1.5),
+              ),
+              child: offers > 0
+                  ? Text('$offers', style: const TextStyle(color: Color(0xFF241A08), fontSize: 11, fontWeight: FontWeight.w800))
+                  : const SizedBox(width: 6, height: 6),
+            ),
+          ),
+        ),
+    ]);
   }
 
   Widget _playerChip(bool compact) {
@@ -672,7 +715,7 @@ class _GameHud3DState extends State<GameHud3D> {
         duration: const Duration(milliseconds: 180),
         alignment: Alignment.topRight,
         child: Container(
-          width: _scoresOpen ? 250 : (compact ? 132 : 170),
+          width: _scoresOpen ? 270 : (compact ? 150 : 190),
           padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
           decoration: HudStyle.box(),
           child: Column(
@@ -684,7 +727,7 @@ class _GameHud3DState extends State<GameHud3D> {
                   const Icon(Icons.emoji_events, size: 14, color: HudStyle.gold),
                   const SizedBox(width: 6),
                   const Expanded(
-                    child: Text('Players · score',
+                    child: Text('Players · score · era',
                         style: TextStyle(color: HudStyle.gold, fontWeight: FontWeight.w700, fontSize: 12)),
                   ),
                   Icon(_scoresOpen ? Icons.expand_less : Icons.expand_more, size: 16, color: HudStyle.muted),
@@ -702,6 +745,27 @@ class _GameHud3DState extends State<GameHud3D> {
                         style: const TextStyle(color: HudStyle.muted, fontSize: 11),
                         overflow: TextOverflow.ellipsis),
                   ),
+              if (_scoresOpen) ...[
+                const SizedBox(height: 6),
+                SizedBox(
+                  width: double.infinity,
+                  child: OutlinedButton.icon(
+                    key: const ValueKey('compareEras'),
+                    onPressed: () => setState(() {
+                      _compareOpen = true;
+                      _scoresOpen = false;
+                    }),
+                    icon: const Icon(Icons.account_balance, size: 18, color: HudStyle.gold),
+                    label: const Text('Compare eras'),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: HudStyle.text,
+                      side: const BorderSide(color: HudStyle.rim),
+                      minimumSize: const Size(0, HudStyle.touch),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                    ),
+                  ),
+                ),
+              ],
               if (_scoresOpen && widget.onStats != null) ...[
                 const SizedBox(height: 6),
                 SizedBox(
@@ -787,6 +851,14 @@ class _GameHud3DState extends State<GameHud3D> {
             ),
           ),
           if (id != me && _relationIcon(id) != null) _relationIcon(id)!,
+          // The era of the player and of the rivals one may see.
+          if (EraView.markOf(_state, me, id) case final mark?)
+            Padding(
+              padding: const EdgeInsets.only(right: 6),
+              child: Semantics(
+                  label: 'Era $mark',
+                  child: EraBadge(mark, key: ValueKey('eraMark-$id'), size: 20, filled: id == me)),
+            ),
           Text(shortAmount(points),
               style: const TextStyle(color: HudStyle.text, fontSize: 12, fontFeatures: [FontFeature.tabularFigures()])),
         ],
@@ -834,6 +906,10 @@ class _GameHud3DState extends State<GameHud3D> {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.end,
       children: [
+        if (widget.onDiplomacy != null && MediaQuery.sizeOf(context).width < _compactWidth) ...[
+          _diplomacyButton(),
+          const SizedBox(height: 8),
+        ],
         if (widget.onJumpToEnemyHQ != null) ...[
           HudButton(
               icon: Icons.my_location,
@@ -954,63 +1030,6 @@ class _GameHud3DState extends State<GameHud3D> {
 }
 
 /// A resource in the top bar: icon, amount and (for food) the change per round.
-/// The research button on a phone: the flask in a ring. While something is
-/// researched the ring fills with its progress; while nothing is, it glows.
-class _ResearchButton extends StatelessWidget {
-  final String tooltip;
-
-  /// How far the current research is (0..1), null when there is none.
-  final double? progress;
-  final VoidCallback? onTap;
-
-  const _ResearchButton({required this.tooltip, required this.progress, this.onTap});
-
-  @override
-  Widget build(BuildContext context) {
-    final idle = progress == null;
-    return Tooltip(
-      message: tooltip,
-      child: Semantics(
-        button: true,
-        label: tooltip,
-        child: GestureDetector(
-          key: const ValueKey('researchButton'),
-          onTap: onTap,
-          child: SizedBox.square(
-            dimension: HudStyle.touch,
-            child: Stack(alignment: Alignment.center, children: [
-              Container(
-                width: 38,
-                height: 38,
-                decoration: BoxDecoration(
-                  color: HudStyle.panel,
-                  shape: BoxShape.circle,
-                  border: Border.all(color: idle ? HudStyle.gold : HudStyle.rim, width: idle ? 1.5 : 1),
-                  boxShadow: idle
-                      ? const [BoxShadow(color: Color(0x99E3C27E), blurRadius: 10, spreadRadius: 1)]
-                      : null,
-                ),
-              ),
-              if (!idle)
-                SizedBox.square(
-                  dimension: 38,
-                  child: CircularProgressIndicator(
-                    key: const ValueKey('researchProgress'),
-                    value: progress,
-                    strokeWidth: 2.5,
-                    color: HudStyle.gold,
-                    backgroundColor: Colors.transparent,
-                  ),
-                ),
-              Icon(Icons.science, size: 18, color: idle ? HudStyle.gold : HudStyle.text),
-            ]),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 class _ResourceChip extends StatelessWidget {
   final ResourceType type;
   final int amount;
@@ -1030,37 +1049,48 @@ class _ResourceChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final name = type.name[0].toUpperCase() + type.name.substring(1);
     final delta = perRound;
+    final deltaText = delta != null && delta != 0 ? (delta > 0 ? '+${shortAmount(delta)}' : '\u2212${shortAmount(-delta)}') : null;
+    final deltaColor = (delta ?? 0) > 0 ? HudStyle.good : HudStyle.bad;
+    final value = Text(
+      shortAmount(amount),
+      style: const TextStyle(
+        color: HudStyle.text,
+        fontWeight: FontWeight.w600,
+        fontSize: 14,
+        fontFeatures: [FontFeature.tabularFigures()],
+      ),
+    );
+    final Widget body = compact
+        // On a phone held upright the four resources keep their room by
+        // standing in two lines: amount, and below it the change per round.
+        ? Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(mainAxisSize: MainAxisSize.min, children: [ResourceIcon(type, size: 16), const SizedBox(width: 3), value]),
+              Text(deltaText ?? ' ',
+                  key: deltaText == null ? null : ValueKey('perRound-${type.name}'),
+                  style: TextStyle(color: deltaColor, fontSize: 12, fontWeight: FontWeight.w700, height: 1.1)),
+            ],
+          )
+        : Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ResourceIcon(type, size: 18),
+              const SizedBox(width: 4),
+              value,
+              // What it changes by each round, on every screen (hidden at 0).
+              if (deltaText != null) ...[
+                const SizedBox(width: 3),
+                Text(deltaText,
+                    key: ValueKey('perRound-${type.name}'),
+                    style: TextStyle(color: deltaColor, fontSize: 12, fontWeight: FontWeight.w700)),
+              ],
+            ],
+          );
     return Tooltip(
       message: '$name: $amount${detail == null ? '' : ' ($detail)'}',
-      child: Padding(
-        padding: EdgeInsets.symmetric(horizontal: compact ? 3 : 6),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ResourceIcon(type, size: 18),
-            const SizedBox(width: 4),
-            Text(
-              shortAmount(amount),
-              style: const TextStyle(
-                color: HudStyle.text,
-                fontWeight: FontWeight.w600,
-                fontSize: 14,
-                fontFeatures: [FontFeature.tabularFigures()],
-              ),
-            ),
-            // What it changes by each round, on every screen (hidden at 0).
-            if (delta != null && delta != 0) ...[
-              const SizedBox(width: 3),
-              Text(
-                delta > 0 ? '+${shortAmount(delta)}' : '−${shortAmount(-delta)}',
-                key: ValueKey('perRound-${type.name}'),
-                style: TextStyle(
-                    color: delta > 0 ? HudStyle.good : HudStyle.bad, fontSize: 12, fontWeight: FontWeight.w700),
-              ),
-            ],
-          ],
-        ),
-      ),
+      child: Padding(padding: EdgeInsets.symmetric(horizontal: compact ? 4 : 6), child: body),
     );
   }
 }
