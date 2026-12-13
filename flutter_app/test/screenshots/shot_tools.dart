@@ -13,6 +13,9 @@ const outDir = String.fromEnvironment('SCREENSHOT_DIR', defaultValue: '../docs/p
 const desktop = Size(1280, 720);
 const phone = Size(390, 800);
 
+/// A tall desktop window for the diplomacy lists (several players one below the other).
+const tall = Size(1280, 1000);
+
 const _fontDir = '/opt/fl/flutter/bin/cache/artifacts/material_fonts';
 
 /// The test engine draws every text with the Ahem font (squares). Load the
@@ -38,6 +41,11 @@ Future<void> loadFonts() async {
   final emoji = File('/usr/share/fonts/truetype/noto/NotoColorEmoji.ttf');
   if (emoji.existsSync()) {
     await family('NotoColorEmoji', [emoji.path]);
+  }
+  // Arrows and a few symbols that Roboto does not have (the system font on a device).
+  final symbols = File('/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf');
+  if (symbols.existsSync()) {
+    await family('DejaVuSans', [symbols.path]);
   }
   // The title of the start screen asks for a serif face.
   final serif = File('/usr/share/fonts/truetype/dejavu/DejaVuSerif-Bold.ttf');

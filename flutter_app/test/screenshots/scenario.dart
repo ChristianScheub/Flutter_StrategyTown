@@ -48,3 +48,31 @@ GameState withHuman(GameState s, String id) {
   );
   return s.copyWith(playerManager: PlayerManager(players: players));
 }
+
+/// A game with deep diplomacy: the player's seat ("You", played by the
+/// computer for [rounds] rounds like the others, then taken over) and three
+/// Medium computer players, on a Near map with a city spacing of 8.
+GameState diplomacyGame({int seed = 1, int rounds = 100, int opponents = 3}) {
+  GameRng.seed(seed);
+  TurnOrchestrator.verbose = false;
+  final c = ProviderContainer();
+  final init = c.read(initGameForGuiServiceProvider);
+  init.initAITestGame(aiPlayerCount: 0, distance: StartDistance.near);
+  init.initCustomGame(playerConfigs: [
+    PlayerConfig.ai('You', playerId: 'ai_player_1'),
+    for (var i = 2; i <= opponents + 1; i++) PlayerConfig.ai('Rival ${i - 1}', playerId: 'ai_player_$i'),
+  ]);
+  final notifier = c.read(gameStateProvider.notifier);
+  notifier.setCityGap(CitySpacing.normal.gap);
+  notifier.setDiplomacyDeep(true);
+  for (var i = 1; i <= opponents + 1; i++) {
+    notifier.setAiPlayerProfile('ai_player_$i', AiDifficulty.medium.profile);
+  }
+  for (var i = 0; i < rounds && !c.read(gameStateProvider).isGameOver; i++) {
+    c.read(gameControllerProvider).endTurn();
+  }
+  c.read(gameControllerProvider).switchToPlayer('ai_player_1');
+  final s = c.read(gameStateProvider);
+  c.dispose();
+  return s;
+}

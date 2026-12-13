@@ -12,6 +12,7 @@ import 'package:flutter_city_frontend/services/auto_harvest/auto_harvest_provide
 import 'package:flutter_city_frontend/services/auto_harvest/auto_order.dart';
 import 'package:flutter_city_frontend/services/game/game_state_notifier.dart' show gameMapControllerProvider;
 import 'package:flutter_city_frontend/theme/app_theme.dart';
+import 'package:flutter_city_frontend/ui3d/hud/diplomacy_3d.dart';
 import 'package:flutter_city_frontend/ui3d/hud/world_overview.dart' show WorldOverviewButton;
 import 'package:flutter_city_frontend/ui3d/widgets/game_map_3d.dart';
 import 'package:flutter_city_frontend/widgets/auto_explore_button.dart';
@@ -64,7 +65,7 @@ void main() {
   ThemeData theme() {
     final t = AppTheme.lightTheme;
     // The emoji of the 2D screen come from the system on a device.
-    const emoji = ['NotoColorEmoji'];
+    const emoji = ['NotoColorEmoji', 'DejaVuSans'];
     return t.copyWith(
       textTheme: t.textTheme.apply(fontFamilyFallback: emoji),
       primaryTextTheme: t.primaryTextTheme.apply(fontFamilyFallback: emoji),
@@ -314,6 +315,212 @@ void main() {
         await settle(tester, frames: 6);
         expect(find.text(AutoExploreButton.askText), findsOneWidget);
         await shoot(tester, '05b-dragoon-explore-anyway-question-$label');
+      });
+    }
+  });
+
+  group('deep diplomacy', () {
+    // Seed 5, three Medium computer players and the player's seat, 100 rounds:
+    // wars, a conquered city, refused peace, alliances and running deals.
+    late GameState dip;
+    const me = 'ai_player_1';
+    const ally = 'ai_player_2'; // allied with the player
+    const ally2 = 'ai_player_3';
+    const foe = 'ai_player_4'; // at war with the player
+
+    setUpAll(() {
+      dip = withHuman(diplomacyGame(seed: 5, rounds: 100), me);
+    });
+
+    /// The diplomacy window above the game screen. [state] is loaded as it is.
+    Future<ProviderContainer> diplomacy(WidgetTester tester, GameState state, {Size size = desktop, Map<String, AiDifficulty> levels = const {}, bool playRound = false}) async {
+      final c = await open(tester, state, map3d: true, size: size, zoom: 0.4);
+      // The computer players of this container know nothing about their plans;
+      // [levels] gives the ones that need their own profile.
+      for (final e in levels.entries) {
+        c.read(gameStateProvider.notifier).setAiPlayerProfile(e.key, e.value.profile);
+      }
+      if (playRound) {
+        // One round, so that the computer players have made their plans (the answers need them).
+        c.read(gameControllerProvider).endTurn();
+        await settle(tester, frames: 6);
+        // The notices of the round (a finished research) are not what the picture is about.
+        ScaffoldMessenger.of(tester.element(find.byType(GameScreen))).clearSnackBars();
+        for (var i = 0; i < 12; i++) {
+          await tester.pump(const Duration(seconds: 1));
+        }
+      }
+      Diplomacy3D.show(tester.element(find.byType(GameScreen)));
+      await settle(tester, frames: 8);
+      expect(find.text('Diplomacy'), findsWidgets);
+      return c;
+    }
+
+    /// Scrolls the window's list until [key] is on the screen (the list builds
+    /// only what is near the screen).
+    Future<void> scrollTo(WidgetTester tester, String key) async {
+      final f = find.byKey(ValueKey(key));
+      await tester.scrollUntilVisible(f, 150,
+          scrollable: find.descendant(of: find.byType(Diplomacy3D), matching: find.byType(Scrollable)).first);
+      await tester.ensureVisible(f);
+      await settle(tester, frames: 3);
+    }
+
+    Future<void> tapKey(WidgetTester tester, String key) async {
+      final f = find.byKey(ValueKey(key));
+      await scrollTo(tester, key);
+      await tester.tap(f);
+      await settle(tester, frames: 6);
+    }
+
+    /// [dip] with a reputation to show: the player once broke a peace treaty.
+    GameState withHistory() {
+      final d = dip.diplomacy;
+      return dip.copyWith(
+          diplomacy: d.copyWith(incidents: [
+        ...d.incidents,
+        Incident(IncidentKind.treatyBroken, me, ally2, dip.turn - 30),
+      ]));
+    }
+
+    /// The war with Rival 3 as it would be if the others had made peace with it
+    /// (it then no longer fights on two fronts, and says no to peace).
+    GameState lonelyFoe(GameState s) {
+      var d = s.diplomacy;
+      for (final o in [ally, ally2]) {
+        d = d.withRelation(foe, o, Relation(DiplomaticStatus.peace, since: s.turn - 5));
+      }
+      // ... and its army is much bigger than the player's (units added to its land).
+      final city = s.buildings.firstWhere((b) => b.type == BuildingType.cityCenter && b.ownerID == foe).position;
+      final army = [
+        for (var i = 0; i < 180; i++)
+          UnitFactory.createUnit(UnitType.knight, Position(x: city.x + 1 + i % 16, y: city.y + 3 + i ~/ 16), ownerID: foe),
+      ];
+      return s.copyWith(diplomacy: d.copyWith(proposals: const []), units: [...s.units, ...army]);
+    }
+
+    for (final (name, size) in [('desktop', const Size(1280, 1150)), ('phone', phone)]) {
+      shotTest('new game with deep diplomacy, wide spacing and huge distance ($name)', (tester) async {
+        SharedPreferences.setMockInitialValues({});
+        useSize(tester, size);
+        await tester.pumpWidget(shootable(MaterialApp(
+          theme: theme(),
+          home: const NewGameScreen(initial: GameSetup(levels: ['medium', 'medium', 'medium'])),
+          debugShowCheckedModeBanner: false,
+        )));
+        await tester.pumpAndSettle();
+        for (final key in ['distance-Huge', 'spacing-Wide', 'diplomacy-Deep']) {
+          await tester.ensureVisible(find.byKey(ValueKey(key)));
+          await tester.tap(find.byKey(ValueKey(key)));
+          await tester.pumpAndSettle();
+        }
+        await tester.ensureVisible(find.byKey(const ValueKey('diplomacy-help')));
+        await tester.pumpAndSettle();
+        if (size.height > 900) {
+          await tester.drag(find.byType(Scrollable).first, const Offset(0, 4000));
+          await tester.pumpAndSettle();
+        }
+        await shoot(tester, '06-new-game-deep-diplomacy-wide-huge-$name');
+      });
+    }
+
+    /// [s] without the open offers (the overview then shows the opinion bars first).
+    GameState noOffers(GameState s) => s.copyWith(diplomacy: s.diplomacy.copyWith(proposals: const []));
+
+    for (final (name, size) in [('desktop', tall), ('phone', phone)]) {
+      shotTest('overview with the opinion bars and the reputation ($name)', (tester) async {
+        await diplomacy(tester, noOffers(withHistory()), size: size);
+        expect(find.byKey(const ValueKey('reputation')), findsOneWidget);
+        if (size == phone) await scrollTo(tester, 'opinion-bar-$ally2');
+        await shoot(tester, '07-diplomacy-overview-$name');
+      });
+    }
+
+    for (final (name, size) in [('desktop', tall), ('phone', phone)]) {
+      shotTest('reasons tab with the factors and "What would help?" ($name)', (tester) async {
+        await diplomacy(tester, lonelyFoe(withHistory()), size: size);
+        await tapKey(tester, 'details-$foe');
+        await tapKey(tester, 'tab-$foe-reasons');
+        await scrollTo(tester, 'factors-$foe-peace');
+        expect(find.byKey(const ValueKey('help-$foe-peace')), findsOneWidget);
+        await scrollTo(tester, 'help-$foe-peace');
+        await shoot(tester, '08-diplomacy-reasons-$name');
+      });
+    }
+
+    shotTest('history tab', (tester) async {
+      await diplomacy(tester, noOffers(withHistory()), size: tall);
+      await tapKey(tester, 'details-$foe');
+      await tapKey(tester, 'tab-$foe-history');
+      await scrollTo(tester, 'details-lines-$foe');
+      await shoot(tester, '09-diplomacy-history-desktop');
+    });
+
+    shotTest('war declaration with the outlook', (tester) async {
+      // A peace treaty with Rival 1 from 8 rounds ago (instead of the alliance): breaking it costs reputation.
+      final s = noOffers(withHistory());
+      final t = s.copyWith(
+          diplomacy: s.diplomacy.withRelation(me, ally, Relation(DiplomaticStatus.peace, since: s.turn - 8, lockUntil: s.turn - 6)));
+      await diplomacy(tester, t);
+      final button = find.widgetWithText(OutlinedButton, 'Declare war');
+      await tester.scrollUntilVisible(button, 150,
+          scrollable: find.descendant(of: find.byType(Diplomacy3D), matching: find.byType(Scrollable)).first);
+      await tester.ensureVisible(button.first);
+      await tester.tap(button.first);
+      await settle(tester, frames: 8);
+      expect(find.byKey(const ValueKey('war-dialog')), findsOneWidget);
+      expect(find.byKey(const ValueKey('war-outlook')), findsOneWidget);
+      await shoot(tester, '10-declare-war-outlook-desktop');
+    });
+
+    shotTest('deal builder: a deal in peace and peace with payment in war', (tester) async {
+      // No deal runs with Rival 1 yet, so that the builder takes a new one.
+      final s = noOffers(withHistory());
+      final fresh = s.copyWith(
+          diplomacy: s.diplomacy.copyWith(deals: [for (final x in s.diplomacy.deals) if (!x.involves(me)) x]));
+      await diplomacy(tester, fresh, size: tall, levels: {ally: AiDifficulty.medium}, playRound: true);
+      await tapKey(tester, 'make-deal-$ally');
+      await tapKey(tester, 'deal-chip-trade');
+      await tapKey(tester, 'tgive-plus');
+      await tapKey(tester, 'deal-chip-sight');
+      await tapKey(tester, 'give-plus');
+      await tester.drag(find.byKey(const ValueKey('deal-builder')), const Offset(0, -400));
+      await settle(tester, frames: 3);
+      await shoot(tester, '11a-deal-builder-trade-and-sight-desktop');
+    });
+
+    shotTest('deal builder: peace with payment in a war that is not won yet', (tester) async {
+      await diplomacy(tester, lonelyFoe(withHistory()), size: tall);
+      await tapKey(tester, 'make-deal-$foe');
+      await tapKey(tester, 'give-plus');
+      expect(find.byKey(const ValueKey('deal-help')), findsOneWidget);
+      await shoot(tester, '11b-deal-builder-peace-with-payment-desktop');
+    });
+
+    for (final (name, size) in [('desktop', tall), ('phone', phone)]) {
+      shotTest('an incoming offer of a computer player ($name)', (tester) async {
+        // Rival 1 offers a trade and sight; the peace offer of Rival 3 is not shown.
+        final s = withHistory();
+        final offer = Proposal(ally, me, ProposalKind.deal, s.turn,
+            const DealTerms(rounds: 12, sight: true).withTrade(ResourceType.wood, 10, ResourceType.food, 6));
+        await diplomacy(tester, s.copyWith(diplomacy: s.diplomacy.copyWith(proposals: [offer])), size: size);
+        expect(find.byKey(const ValueKey('deal-offer-$ally')), findsOneWidget);
+        await shoot(tester, '12-incoming-offer-$name');
+      });
+    }
+
+    for (final (name, size) in [('desktop', tall), ('phone', phone)]) {
+      shotTest('running deals with the time left ($name)', (tester) async {
+        await diplomacy(tester, noOffers(withHistory()), size: size);
+        if (size == phone) {
+          await scrollTo(tester, 'end-deal-$ally');
+        } else {
+          await tester.drag(find.descendant(of: find.byType(Diplomacy3D), matching: find.byType(Scrollable)).first,
+              const Offset(0, -40));
+          await settle(tester, frames: 12);
+        }
+        expect(find.byKey(const ValueKey('running-deals-$ally')), findsOneWidget);
+        await shoot(tester, '13-running-deals-$name');
       });
     }
   });
