@@ -8,6 +8,7 @@ import 'era_view.dart';
 import 'hud_style.dart';
 import 'era_chip.dart' show EraBadge;
 import 'mastery_panel.dart';
+import 'round_report.dart' show nearestCityName;
 import 'model_icon.dart' show ResourceIcon;
 import '../../utils/amounts.dart';
 
@@ -179,7 +180,7 @@ class _TechTree3DState extends ConsumerState<TechTree3D> {
     final era = _era ??= EraRules.eraOf(state, me);
     final techs = tree.technologies.where((t) => t.era == era).toList();
     final compact = size.width < 900;
-    final layout = TechLayout.of(techs, compact: compact);
+    final layout = TechLayout.of(techs, compact: compact, heightScale: MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 1.6));
     final selected = _selected == null ? null : tree.byId(_selected!);
     final visible = EraRules.visibleRivals(state, me);
     final star = EraView.recommended(state, me);
@@ -1153,27 +1154,47 @@ class _TechTree3DState extends ConsumerState<TechTree3D> {
 
     // The button stays in view: the text above scrolls, this does not.
     Widget footer() {
-      Widget start(Building? u) => SizedBox(
-            width: double.infinity,
-            child: FilledButton.icon(
-              key: u == null || idle.length == 1 ? const ValueKey('techStart') : ValueKey('techStart-${u.id}'),
-              style: FilledButton.styleFrom(
-                backgroundColor: HudStyle.gold,
-                foregroundColor: const Color(0xFF241A08),
-                minimumSize: const Size.fromHeight(HudStyle.touch),
-                shape: const StadiumBorder(),
-              ),
-              icon: const Icon(Icons.play_arrow),
-              label: Text(
-                  idle.length > 1 && u != null
-                      ? 'Research at (${u.position.x}, ${u.position.y}) · ${time.now} R'
-                      : 'Research · ${time.now} R',
-                  style: const TextStyle(fontWeight: FontWeight.w700)),
-              onPressed: blocker == null && u != null
-                  ? () => ref.read(gameControllerProvider).startResearchAt(u.id, t.id)
-                  : null,
-            ),
-          );
+      // The first free university with the shortest time is the one the main
+      // button uses; the others are named, not given by coordinates.
+      final unis = [for (final b in state.buildings) if (b.ownerID == me && b.type == BuildingType.university) b];
+      final ranked = [...idle]..sort((a, b) => ResearchRules.turnsFor(state, me, t, university: a)
+          .compareTo(ResearchRules.turnsFor(state, me, t, university: b)));
+      String where(Building u) => 'University ${unis.indexOf(u) + 1} (near ${nearestCityName(state, me, u.position).replaceFirst('Near ', '')})';
+      Widget start(Building? u, {required bool main}) {
+        final rounds = u == null ? time.now : ResearchRules.turnsFor(state, me, t, university: u);
+        final press = blocker == null && u != null ? () => ref.read(gameControllerProvider).startResearchAt(u.id, t.id) : null;
+        final label = main ? 'Research \u00b7 $rounds R' : 'At ${where(u!)} \u00b7 $rounds R';
+        return SizedBox(
+          width: double.infinity,
+          child: main
+              ? FilledButton.icon(
+                  key: const ValueKey('techStart'),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: HudStyle.gold,
+                    foregroundColor: const Color(0xFF241A08),
+                    minimumSize: const Size.fromHeight(HudStyle.touch),
+                    visualDensity: VisualDensity.standard,
+                    shape: const StadiumBorder(),
+                  ),
+                  icon: const Icon(Icons.play_arrow),
+                  label: Text(label, style: const TextStyle(fontWeight: FontWeight.w700)),
+                  onPressed: press,
+                )
+              : OutlinedButton(
+                  key: ValueKey('techStart-${u!.id}'),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: HudStyle.text,
+                    side: const BorderSide(color: HudStyle.rim),
+                    minimumSize: const Size.fromHeight(HudStyle.touch),
+                    visualDensity: VisualDensity.standard,
+                    shape: const StadiumBorder(),
+                  ),
+                  onPressed: press,
+                  child: Text(label, maxLines: 2, textAlign: TextAlign.center, overflow: TextOverflow.ellipsis),
+                ),
+        );
+      }
+
       if (status == TechStatus.researched || status == TechStatus.researching) return const SizedBox.shrink();
       return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         if (blocker != null)
@@ -1184,9 +1205,9 @@ class _TechTree3DState extends ConsumerState<TechTree3D> {
                 style: const TextStyle(color: HudStyle.bad, fontSize: 12.5, fontStyle: FontStyle.italic)),
           ),
         if (blocker == null)
-          for (final u in idle) Padding(padding: const EdgeInsets.only(bottom: 6), child: start(u))
+          for (final (i, u) in ranked.indexed) Padding(padding: const EdgeInsets.only(bottom: 6), child: start(u, main: i == 0))
         else if (status == TechStatus.available)
-          start(null),
+          start(null, main: true),
       ]);
     }
 
@@ -1233,7 +1254,10 @@ class TechLayout {
 
   const TechLayout({required this.rects, required this.rows, required this.size, this.label = labelW});
 
-  factory TechLayout.of(List<Technology> techs, {bool compact = false}) {
+  /// [heightScale] makes the cards taller when the text is larger, so a card
+  /// keeps all its lines.
+  factory TechLayout.of(List<Technology> techs, {bool compact = false, double heightScale = 1}) {
+    final nodeH = TechLayout.nodeH * heightScale;
     final labelW = compact ? compactLabelW : TechLayout.labelW;
     final nodeW = compact ? compactNodeW : TechLayout.nodeW;
     final gapX = compact ? compactGapX : TechLayout.gapX;

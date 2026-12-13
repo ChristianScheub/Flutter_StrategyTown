@@ -65,6 +65,10 @@ abstract final class HudStyle {
     );
   }
 
+  /// [child] in the HUD theme (dialogs opened from anywhere look the same:
+  /// gold primary buttons, 44 px buttons).
+  static Widget themed(BuildContext context, Widget child) => Theme(data: theme(Theme.of(context)), child: child);
+
   /// The theme for everything shown on top of the 3D map (panels, menus,
   /// dialogs opened from there). With [screen] the notices appear at the top
   /// (see [notices]).
@@ -84,7 +88,8 @@ abstract final class HudStyle {
       colorScheme: scheme,
       brightness: Brightness.dark,
       useMaterial3: base.useMaterial3,
-      visualDensity: base.visualDensity,
+      // Standard, never compact: every button keeps its 44 px (a compact density takes pixels off).
+      visualDensity: VisualDensity.standard,
       textTheme: base.textTheme.apply(bodyColor: text, displayColor: text),
       iconTheme: const IconThemeData(color: text),
       cardTheme: const CardThemeData(color: Color(0x33FFFFFF), elevation: 0),
