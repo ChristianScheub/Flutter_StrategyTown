@@ -50,4 +50,18 @@ class SettingsService {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool(_map3dKey, on);
   }
+
+  static const _eraStampKey = 'setting_era_stamp_seen';
+
+  /// Whether the full-screen moment of a new era was shown before (the first
+  /// time it is a whole screen, later a short banner).
+  static Future<bool> loadEraStampSeen() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getBool(_eraStampKey) ?? false;
+  }
+
+  static Future<void> saveEraStampSeen() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_eraStampKey, true);
+  }
 }
