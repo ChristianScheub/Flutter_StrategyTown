@@ -119,7 +119,7 @@ class _Slot {
   /// Random events: ruins of its own that appeared, and those it took.
   int ruins = 0, ruinsTaken = 0;
   /// Random events: what they cost (see [EventLogEntry]): droughts and the food
-  /// that spoiled, the droughts it traded for food at the market, plagues and the units they hurt, units hurt by floods,
+  /// that spoiled, the droughts it traded for food at the market, plagues and the units they hurt, buildings hurt by floods,
   /// units and buildings hit by meteorites.
   int droughts = 0, spoiled = 0, foodBought = 0, plagues = 0, plagueHurt = 0, floodHurt = 0, meteorHurt = 0, meteorBuildings = 0;
   Map<String, Object?> toJson(GameState end, String id) => {
