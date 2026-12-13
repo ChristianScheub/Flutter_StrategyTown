@@ -120,7 +120,7 @@ class Tactics {
     final d = 1 + ResearchRules.defenceBonus(state, defender.ownerID, defender.type);
     final kind = attacker.spec.strongAgainst[defender.spec.domain] ?? 1.0;
     final rank = VeteranRules.attackFactor(attacker);
-    final value = (raw * a * rank * kind / d).roundToDouble().clamp(1, 999).toDouble();
+    final value = VeteranRules.roundWithRank(raw * a * kind / d, raw * a * rank * kind / d).clamp(1, 999).toDouble();
     return garrisoned ? value : _damage[ranked] = value;
   }
 

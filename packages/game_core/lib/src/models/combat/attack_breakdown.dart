@@ -116,7 +116,9 @@ class AttackBreakdown {
     final kind = attacker.spec.strongAgainst[defender.spec.domain] ?? 1.0;
     final techD = ResearchRules.defenceBonus(state, defender.ownerID, defender.type);
     final sword = EventRules.attackFactor(state, attacker);
-    final damage = (raw * (1 + techA) * rankA * kind / (1 + techD) * sword).round().clamp(1, 999);
+    final damage = VeteranRules.roundWithRank(raw * (1 + techA) * kind / (1 + techD) * sword,
+            raw * (1 + techA) * rankA * kind / (1 + techD) * sword)
+        .clamp(1, 999);
     final aRank = VeteranRules.rankOf(attacker), dRank = VeteranRules.rankOf(defender);
     final capped = points * 0.05 > GarrisonRules.maxReduction;
     return AttackBreakdown(

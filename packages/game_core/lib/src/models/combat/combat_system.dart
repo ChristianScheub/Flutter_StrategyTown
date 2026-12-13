@@ -33,7 +33,8 @@ class CombatSystem {
     // Veterans: the attacker's rank is a factor of its own after the
     // technology bonus (VeteranRules); its defence points are in [rawDamage].
     final rank = VeteranRules.attackFactor(attacker);
-    final damage = (raw * attack * rank * kind / defence * sword).round().clamp(1, 999);
+    final damage = VeteranRules.roundWithRank(raw * attack * kind / defence * sword, raw * attack * rank * kind / defence * sword)
+        .clamp(1, 999);
     final after = damageUnit(state, defender, damage, attacker.ownerID, isTower: isTower, spentId: spentId);
     return VeteranRules.afterHit(after, attacker, defender, killed: damage >= defender.currentHealth);
   }

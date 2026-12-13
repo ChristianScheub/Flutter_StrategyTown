@@ -114,7 +114,7 @@ class VeteranRules {
 
   /// XP a unit needs for each rank above Recruit.
   static const int veteranXp = 8;
-  static const int eliteXp = 24;
+  static const int eliteXp = 32;
 
   // ---- experience ------------------------------------------------------------------
 
@@ -139,6 +139,22 @@ class VeteranRules {
   /// Defence points the Elite gets, in the 5 % per point rule (so the 80 %
   /// cap holds).
   static const int eliteDefencePoints = 1;
+
+  // ---- rounding ---------------------------------------------------------------------------
+
+  /// A gain of at least this much (before rounding) is never lost in the
+  /// rounding of a small damage: it counts as one point.
+  static const double minRoundedGain = 0.3;
+
+  /// The damage of a hit as a whole number: [withRank] rounded, but a rank
+  /// bonus that adds at least [minRoundedGain] over [withoutRank] is worth at
+  /// least one point, so +8% is not swallowed when the damage is small.
+  static int roundWithRank(double withoutRank, double withRank) {
+    final plain = withoutRank.round();
+    final ranked = withRank.round();
+    if (ranked <= plain && withRank - withoutRank >= minRoundedGain && withoutRank >= 1) return plain + 1;
+    return ranked;
+  }
 
   // ---- the promotion record -----------------------------------------------------------
 
