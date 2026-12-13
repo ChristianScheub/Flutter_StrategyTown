@@ -60,13 +60,13 @@ class AiMemory {
   /// so it does not ask every round.
   final Map<String, int> proposedAt = {};
 
-  /// Diplomacy (on trial): offers still open ('kind|player' -> round sent and
+  /// Deep diplomacy: offers still open ('kind|player' -> round sent and
   /// how the two stood then), and how often in a row each was turned down
   /// (with how the two stood at the last no).
   final Map<String, (int, DiplomaticStatus)> offersOpen = {};
   final Map<String, (int, DiplomaticStatus)> refused = {};
 
-  /// Deep diplomacy (on trial 'endfirst'): the round it ended its deals with a
+  /// Deep diplomacy: the round it ended its deals with a
   /// player it means to attack, by player.
   final Map<String, int> dealsEndedFor = {};
 
