@@ -315,10 +315,29 @@ class MasteryRules {
   /// exactly 1.0 without mastery. For the strength estimates of the computer
   /// players.
   static double attackFactor(GameState state, String playerId, UnitType type) {
-    if (state.researchOf(playerId).mastery.isEmpty) return 1.0;
+    final r = state.researchOf(playerId);
+    if (r.mastery.isEmpty) return 1.0;
+    // It depends on the player's research only: kept per research object
+    // (a state's research is never changed), the one asked last first.
+    final List<double?> factors;
+    if (identical(r, _factorsOwner)) {
+      factors = _factors;
+    } else {
+      factors = _factorsOf[r] ??= List<double?>.filled(UnitType.values.length, null);
+      _factorsOwner = r;
+      _factors = factors;
+    }
+    return factors[type.index] ??= _attackFactor(state, playerId, type);
+  }
+
+  static double _attackFactor(GameState state, String playerId, UnitType type) {
     final tech = ResearchRules.techAttackBonus(state, playerId, type);
     return (1 + ResearchRules.attackBonus(state, playerId, type)) / (1 + tech);
   }
+
+  static final Expando<List<double?>> _factorsOf = Expando();
+  static Object? _factorsOwner;
+  static List<double?> _factors = const [];
 
   /// Extra maximum health of [type] units from mastery.
   static double healthBonus(PlayerResearch r, UnitType type) {

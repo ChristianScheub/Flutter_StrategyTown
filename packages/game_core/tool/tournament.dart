@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:game_core/game_core.dart';
@@ -16,6 +17,9 @@ import 'package:riverpod/riverpod.dart';
 ///       [--deep]  (deep diplomacy: incidents, opinions and reputation; see GameState.diplomacyDeep)
 ///       [--classic]  (the classic world instead of the realistic one: see WorldStyle)
 ///       [--ranks 100,150,300]  (at these rounds: the share of Veteran and Elite among the units of each slot)
+///       [--swap]  (every second game the levels are given in reverse order, so each level plays both seats)
+///       [--shard i/n]  (plays only the games g with g % n == i: one part of a run spread over several machines)
+///       [--jsonl file]  (appends one line per game: seed, level of each slot, winners, rounds, fog, standing)
 ///
 /// `--levels` names the level of each slot (the last is repeated). `--handicap`
 /// gives slots extra: `res` times the start resources, `vision` more tiles of
@@ -96,7 +100,12 @@ void main(List<String> args) {
   final distance = StartDistance.values.firstWhere((d) => d.name == opt('distance', 'medium'));
   // `--gap N`: the least distance between two city centres (0: only the land rule).
   final cityGap = int.parse(opt('gap', '0'));
-  final levels = opt('levels', 'easy').split(',');
+  final levelsGiven = opt('levels', 'easy').split(',');
+  final swap = args.contains('--swap');
+  final shardSpec = opt('shard', '0/1').split('/');
+  final shard = int.parse(shardSpec.first), shards = int.parse(shardSpec.last);
+  final jsonl = opt('jsonl', '');
+  final fog = args.contains('--fog');
   final allTech = args.contains('--alltech');
   final quiet = args.contains('--quiet');
   final censusEvery = int.parse(opt('census', '0'));
@@ -149,10 +158,12 @@ void main(List<String> args) {
   final startErrors = TurnOrchestrator.agentErrors;
 
   print('Tournament: $games games, $players players, up to $turns turns, distance ${distance.name}, '
-      'levels $levels${handicaps.isEmpty ? '' : ', handicaps $spec'}${allTech ? ', all technologies' : ''}');
+      'levels $levelsGiven${swap ? ' (swapped every second game)' : ''}${shards > 1 ? ', shard $shard/$shards' : ''}${handicaps.isEmpty ? '' : ', handicaps $spec'}${allTech ? ', all technologies' : ''}');
 
   for (var g = 0; g < games; g++) {
+    if (g % shards != shard) continue;
     final seed = seed0 + g;
+    final levels = swap && g.isOdd ? levelsGiven.reversed.toList() : levelsGiven;
     GameRng.seed(seed);
     GameEventLog.entries.clear();
     final c = ProviderContainer();
@@ -173,7 +184,7 @@ void main(List<String> args) {
         notifier.updateState(AiHandicap.applyAtStart(c.read(gameStateProvider), ids[i], profile.handicap));
       }
     }
-    if (args.contains('--fog')) notifier.setFogOfWar(true);
+    if (fog) notifier.setFogOfWar(true);
     if (args.contains('--deep')) notifier.setDiplomacyDeep(true);
 
     var planes = 0, ships = 0, paras = 0;
@@ -298,6 +309,18 @@ void main(List<String> args) {
     final winners = end.isGameOver ? end.winnerIds : <String>[];
     final winner = winners.isEmpty ? null : winners.join('+');
     totals.addAll(changes);
+    if (jsonl.isNotEmpty) {
+      final slotLevels = [for (var i = 0; i < ids.length; i++) levels[i < levels.length ? i : levels.length - 1]];
+      final line = jsonEncode({
+        'seed': seed,
+        'levels': slotLevels,
+        'winners': [for (final w in winners) if (ids.contains(w)) ids.indexOf(w)],
+        'rounds': end.turn,
+        'fog': fog,
+        'standing': [for (final id in ids) double.parse(standing(end, id, ids).toStringAsFixed(3))],
+      });
+      File(jsonl).writeAsStringSync('$line\n', mode: FileMode.append, flush: true);
+    }
     if (winner != null) {
       decisionRounds.add(end.turn);
       for (final w in winners) {

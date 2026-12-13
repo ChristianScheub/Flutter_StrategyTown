@@ -87,7 +87,7 @@ void main(List<String> args) {
   // With --assist the economy plays like Medium, so it gets Medium's head start too.
   if (assist) {
     for (final h in seats) {
-      notifier.updateState(AiHandicap.applyAtStart(c.read(gameStateProvider), h, AiDifficulty.mediumHandicap));
+      notifier.updateState(AiHandicap.applyAtStart(c.read(gameStateProvider), h, AiLevels.headStartWithSight));
     }
   }
   if (c.read(gameStateProvider).currentPlayerId != me) {

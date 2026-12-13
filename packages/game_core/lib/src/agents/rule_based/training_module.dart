@@ -28,8 +28,8 @@ class TrainingModule {
 
   static const _maxPerTurn = 4;
 
-  /// A player that plays strategically (Medium) can train more per round.
-  int get _perTurn => plan.doctrines ? 10 : _maxPerTurn;
+  /// A player with a strategic army can train more per round.
+  int get _perTurn => plan.strategicArmy ? 10 : _maxPerTurn;
 
   /// Food that stays in the store when soldiers are trained.
   static const _foodFloor = 120;
@@ -101,7 +101,7 @@ class TrainingModule {
     // (_need keeps a round's wishes small; a strategic player may wish for more.)
     // Events: food a drought would spoil, or a rich harvest brings, becomes soldiers.
     final extra = EventResponse.extraSoldiers(s.state, s.playerId);
-    final shortfall = (plan.doctrines
+    final shortfall = (plan.strategicArmy
             ? (plan.armyTarget - v.army.length).clamp(0, 99)
             : _need(plan.armyTarget - v.army.length)) +
         extra;
@@ -109,7 +109,7 @@ class TrainingModule {
     final military = hasBarracks && wantsArmy
         ? [
             if (siegeType != null) siegeType,
-            ...List.generate(shortfall.clamp(0, (plan.doctrines ? 8 : 3) + extra), (_) => _militaryType(v)),
+            ...List.generate(shortfall.clamp(0, (plan.strategicArmy ? 8 : 3) + extra), (_) => _militaryType(v)),
           ]
         : <UnitType>[];
 
@@ -133,7 +133,7 @@ class TrainingModule {
   }
 
   /// Improved logic: a war needs more architects for the siege towers.
-  bool get _siegeCrew => plan.advanced && AiExperiment.on('siegeCrew') && plan.targetOwner != null;
+  bool get _siegeCrew => plan.allFronts && AiExperiment.on('siegeCrew') && plan.targetOwner != null;
 
   int _architectsWanted(AiView v) =>
       (_siegeCrew ? _crewExtra : 0) + _architectsBase(v);
@@ -141,7 +141,7 @@ class TrainingModule {
   /// Settlers on the way at once: one, and with the improved logic ('expandMax')
   /// two once the stores are full (the land goes to whoever gets there first).
   int _settlersAtOnce(AiView v) =>
-      plan.advanced && AiExperiment.on('expandMax') && v.amount(ResourceType.food) >= 1000000 ? 2 : 1;
+      plan.playsToWin && AiExperiment.on('expandMax') && v.amount(ResourceType.food) >= 1000000 ? 2 : 1;
 
   /// Two more for a siege crew, three for the bigger one.
   int get _crewExtra => AiExperiment.on('siegeMore') ? 3 : 2;
@@ -150,9 +150,9 @@ class TrainingModule {
   /// for every three cities (at most three), to build towers beside the research.
   /// The improved logic has more to build (towers and walls by the library,
   /// more universities): two more, at most five.
-  int _architectsBase(AiView v) => !plan.doctrines
+  int _architectsBase(AiView v) => !plan.strategicArmy
       ? 1
-      : plan.advanced && AiExperiment.on('architects')
+      : plan.playsToWin && AiExperiment.on('architects')
           ? (2 + v.myCities.length ~/ 3).clamp(2, 5)
           : (1 + v.myCities.length ~/ 3).clamp(1, 3);
 
@@ -229,7 +229,7 @@ class TrainingModule {
     // Towers fall by damage: enough siege units to bring the toughest tower
     // that stands at the target into breach within a few rounds, repair
     // counted (at most 24; more than that is no use against a tower that tall).
-    if (plan.advanced && AiExperiment.on('breachSiege')) {
+    if (plan.allFronts && AiExperiment.on('breachSiege')) {
       final owner = plan.targetOwner;
       var need = 0;
       for (final t in [...v.knownEnemyTowers, ...v.enemyCities]) {

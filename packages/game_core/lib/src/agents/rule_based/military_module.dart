@@ -45,9 +45,9 @@ class MilitaryModule {
       ...view.navy,
       if (plan.phase == AiPhase.defend) ...view.unitsOf(UnitType.commander),
     ].map((u) => u.id).where((id) => !mem.drafted.contains(id)).toList();
-    if (plan.advanced && AiExperiment.on('library')) _guardLibrary(view, ids);
-    if (plan.advanced && AiExperiment.on('garrison')) _garrison(view, ids);
-    if (plan.advanced && AiExperiment.on('allocate') && (plan.phase == AiPhase.defend || plan.phase == AiPhase.attack)) {
+    if (plan.wantsResearch && AiExperiment.on('library')) _guardLibrary(view, ids);
+    if (AiExperiment.on('garrison')) _garrison(view, ids);
+    if (plan.gathers && AiExperiment.on('allocate') && (plan.phase == AiPhase.defend || plan.phase == AiPhase.attack)) {
       _allocate(view, ids);
       return;
     }
@@ -110,7 +110,7 @@ class MilitaryModule {
         if (unit == null || !unit.canAct) continue;
       }
       // Strike from where it stands.
-      final t = _tac;
+      final t = _focus;
       Unit? best;
       var bestValue = 0.0;
       for (final e in AiView(s.state, s.playerId).enemyUnits) {
@@ -243,7 +243,7 @@ class MilitaryModule {
   void _strikeFromPlace(String id) {
     final unit = _unit(id);
     if (unit == null || !unit.canAct) return;
-    final t = _tac;
+    final t = _focus;
     Unit? best;
     var bestValue = 0.0;
     for (final e in AiView(s.state, s.playerId).enemyUnits) {
@@ -348,7 +348,7 @@ class MilitaryModule {
   }
 
   void _allocate(AiView view, List<String> ids) {
-    if (plan.advanced && AiExperiment.on('concentrate')) {
+    if (plan.allFronts && AiExperiment.on('concentrate')) {
       _allocateGroups(view, ids);
       return;
     }
@@ -384,7 +384,7 @@ class MilitaryModule {
   /// could not strike closes in on the nearest enemy fighter (out of tower
   /// reach), so that it strikes first next turn. True if it moved.
   bool _charge(Unit unit, AiView v) {
-    final t = _tac;
+    final t = _focus;
     if (t == null || !AiExperiment.on('charge') || !t.enemiesWait) return false;
     Unit? nearest;
     var best = 11;
@@ -410,9 +410,8 @@ class MilitaryModule {
     for (final id in ids) {
       final unit = _unit(id);
       if (unit == null || !unit.canAct || unit.isNaval) continue;
-      final t = _tac;
-      if (t == null) return;
-      final step = t.evade(unit, view.nearestCity(unit.position)?.position);
+      if (!plan.fullTactics) return;
+      final step = _tac.evade(unit, view.nearestCity(unit.position)?.position);
       if (step != null) s.move(unit.id, step);
     }
   }
@@ -420,23 +419,27 @@ class MilitaryModule {
   Tactics? _tactics;
   int _tacticsUnits = -1;
 
-  /// The battlefield arithmetic of the improved logic, rebuilt when units
-  /// died or appeared since it was made (null for the other levels).
-  Tactics? get _tac {
-    if (!plan.advanced) return null;
-    if (_tactics == null || _tacticsUnits != s.state.units.length) {
-      _tactics = Tactics(s.state, s.playerId);
+  /// The battlefield arithmetic, rebuilt when units died or appeared since it
+  /// was made. Every level uses it to keep single units out of a stronger
+  /// group's reach; how much more depends on its tactics (see [_focus]).
+  Tactics get _tac {
+    var t = _tactics;
+    if (t == null || _tacticsUnits != s.state.units.length) {
+      t = _tactics = Tactics(s.state, s.playerId, turnOrder: plan.fullTactics);
       _tacticsUnits = s.state.units.length;
     }
-    return _tactics;
+    return t;
   }
+
+  /// The arithmetic for focused fire and closing in (standard tactics and up);
+  /// null when the units simply hit the nearest enemy.
+  Tactics? get _focus => plan.focusedFire ? _tac : null;
 
   /// The improved logic does not walk single units into the reach of a
   /// stronger enemy group (see [Tactics.safeAdvance]).
   Position? _guard(Unit unit, Position? step, Position goal) {
-    final t = _tac;
-    if (t == null || step == null || !AiExperiment.on('guard')) return step;
-    return t.safeAdvance(unit, step, goal);
+    if (step == null || !AiExperiment.on('guard')) return step;
+    return _tac.safeAdvance(unit, step, goal);
   }
 
   /// A view is worked out from the state alone, so the last one is used
@@ -456,7 +459,14 @@ class MilitaryModule {
     if (city == null) return;
     // A city centre garrisons up to 50 units with +2 defence a level: at the
     // front, the idle soldiers stand on its tile (units there are hit first).
-    if (plan.posture != Posture.calm && v.citySafety(city) < 20 && CombatRules.isMeleeCapturer(unit) && !unit.isSiege) {
+    // At war the garrison stands even while the posture is calm (under fog the
+    // enemy is seen only when it is at the gates) and a little further from
+    // the enemy. Measured against the network under fog (500 rounds, 16
+    // games): cities held 47.6 % against 41.1 %, players out 5 against 8.
+    final front = v.opponents.isNotEmpty
+        ? v.citySafety(city) < 30
+        : plan.posture != Posture.calm && v.citySafety(city) < 20;
+    if (front && CombatRules.isMeleeCapturer(unit) && !unit.isSiege) {
       if (unit.position == city.position) return;
       var there = 0;
       for (final u in s.state.units) {
@@ -485,7 +495,7 @@ class MilitaryModule {
     if (_engage(unit, threats, const [])) return;
     // Improved logic: a strike costs nothing in return, so whoever is in
     // reach is hit, near my cities or not (and an enemy building taken).
-    if (plan.advanced &&
+    if (plan.focusedFire &&
         AiExperiment.on('strikeAll') &&
         _engage(unit, v.enemyUnits, [for (final b in v.enemyBuildings) if (b is! Wall) b])) {
       return;
@@ -505,7 +515,7 @@ class MilitaryModule {
       // Next logic: no way leads onto the enemy's own tile, and the fallback
       // (any nearer tile) gets stuck behind a mountain range; then the unit
       // heads for a free tile next to it instead of staying where it is.
-      if (raw == null && goalAt != null && plan.advanced && AiExperiment.on('rally')) {
+      if (raw == null && goalAt != null && AiExperiment.on('rally')) {
         final rally = _rallyBy(goal);
         if (rally != goal) raw = MapScan(s.state).stepToward(unit, rally, reserve: 0);
       }
@@ -708,7 +718,7 @@ class MilitaryModule {
 
   bool _siegeGathered(AiView v, Building tower) => _gathered[tower.id] ??= v.siegeGathered(tower);
 
-  bool get _breachFirst => plan.advanced && AiExperiment.on('breachSiege');
+  bool get _breachFirst => plan.allFronts && AiExperiment.on('breachSiege');
 
   /// Melee units that wait for the siege to open a tower (siege, ranged units,
   /// ships and aircraft work on it).
@@ -765,8 +775,8 @@ class MilitaryModule {
     ];
   }
 
-  bool get _towerCapture => plan.advanced && AiExperiment.on('towerCapture');
-  bool get _staging => plan.advanced && AiExperiment.on('staging');
+  bool get _towerCapture => AiExperiment.on('towerCapture');
+  bool get _staging => plan.gathers && AiExperiment.on('staging');
 
   /// The assault on [goal] goes in once this many fighters per shot of the
   /// towers covering it stand at the edge (next logic).
@@ -796,7 +806,7 @@ class MilitaryModule {
     if (plan.avoidTowers && _leaveTowerRange(unit, v)) return;
     final intruders = v.threatsNear(radius: 6);
     if (_engage(unit, intruders, const [])) return;
-    if (plan.advanced && AiExperiment.on('strikeAll') && _engage(unit, v.enemyUnits, const [])) return;
+    if (plan.focusedFire && AiExperiment.on('strikeAll') && _engage(unit, v.enemyUnits, const [])) return;
     _stayNearCity(unit, v);
   }
 
@@ -821,7 +831,7 @@ class MilitaryModule {
 
     Position? bestTarget;
     var bestScore = -1e9;
-    final tac = _tac;
+    final tac = _focus;
     final hitsAir = unit.spec.hitsAir;
     final ux = unit.position.x, uy = unit.position.y;
     // The best score wins; of equal ones the first in the list (the place is
@@ -905,7 +915,7 @@ class MilitaryModule {
     final target = bestTarget;
     if (target == null) return false;
 
-    final stand = tac != null && cap.attackRange > 1 && AiExperiment.on('kite')
+    final stand = tac != null && plan.fullTactics && cap.attackRange > 1 && AiExperiment.on('kite')
         ? tac.standFor(unit, target, cap.attackRange, danger: scan.danger)
         : scan.tileToAttackFrom(unit, target, cap.attackRange);
     if (stand == null) return false;

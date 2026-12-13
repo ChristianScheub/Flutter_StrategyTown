@@ -1,0 +1,86 @@
+import 'ai_profile.dart';
+
+/// The computer player levels: every value of every level, in one place.
+///
+/// Every level plays the same rules with the same modules. They differ only
+/// by the dials of [AiProfile] (see the documentation of each field there):
+///
+/// * reaction: rounds before it defends its cities / seizes a chance,
+/// * ambition: how much it wants (army, settling, towers, war aims),
+/// * coordination: loose groups, waves, gathered waves, or all fronts at once,
+/// * tactics: how finely its units fight,
+/// * research, style (fixed or adapting doctrine), diplomacy, head start.
+///
+/// Tuning the ladder means editing this file; the modules read the dials,
+/// never a level.
+class AiLevels {
+  AiLevels._();
+
+  /// Head start of Medium: a second settler and twice the start resources.
+  static const headStart = AiHandicap(resourceFactor: 2, extraSettlers: 1);
+
+  /// Head start of Very hard: as [headStart], and one tile more sight.
+  static const headStartWithSight = AiHandicap(resourceFactor: 2, extraSettlers: 1, visionBonus: 1);
+
+  //                         reaction    ambition coordination          tactics                research style               diplomacy             head start
+  //                         def chance
+  static final veryEasy = _row(1, 3, 0.2, Coordination.loose,    TacticsLevel.basic,    false, StyleMode.fixed,    DiplomacyLevel.basic, AiHandicap.none);
+  static final easy     = _row(1, 2, 0.4, Coordination.waves,    TacticsLevel.basic,    true,  StyleMode.fixed,    DiplomacyLevel.full,  AiHandicap.none);
+  static final medium   = _row(0, 1, 0.6, Coordination.gathered, TacticsLevel.standard, true,  StyleMode.fixed,    DiplomacyLevel.smart, headStart);
+  static final hard     = _row(0, 0, 1.0, Coordination.full,     TacticsLevel.full,     true,  StyleMode.adaptive, DiplomacyLevel.smart, AiHandicap.none);
+  static final veryHard = _row(0, 0, 1.0, Coordination.full,     TacticsLevel.full,     true,  StyleMode.adaptive, DiplomacyLevel.smart, headStartWithSight);
+
+  /// The Adaptive AI: Hard, and a trained network sets the strategy dials
+  /// (ambition and style among them) on top of the doctrine.
+  static final adaptive = hard.copyWith(neural: true);
+
+  /// Not offered: Hard with the parts still on trial (`next`).
+  static final hardNext = hard.copyWith(next: true);
+
+  // ---- what ambition switches on, and from which value ----------------------------
+  // The continuous part: attack eagerness 0.3 + 0.3 x ambition (0.6 at 1),
+  // settling tempo 0.7 + 0.3 x ambition. The packages come on whole.
+
+  /// Strategic army, from 0.5 (Medium and up): wealth turned into soldiers
+  /// (army cap x2), up to 10 recruits a round, two barracks per step,
+  /// architects for towers, towers at every city (DefenceModule), upgrades by
+  /// payback (UpgradeModule; below it: surplus up to level 3).
+  static const strategicArmy = AmbitionPackage(0.5, 'strategic army');
+
+  /// Plays to win, from 0.8 (Hard and up): settles past ten cities (two
+  /// settlers when rich), more towers (at the library, at rich works, when
+  /// rich, catching up at threatened cities), keeps up with the largest rival
+  /// army, and war aims: no peace while winning or with the last rival, a
+  /// truce kept to build up.
+  static const playsToWin = AmbitionPackage(0.8, 'plays to win');
+
+  // ---- what coordination sets --------------------------------------------------------
+
+  /// Fighters an attack needs at least, by coordination.
+  static int waveSize(Coordination c) => c == Coordination.loose ? 3 : 6;
+
+  // ---- the continuous part of ambition ----------------------------------------------
+
+  /// The attack eagerness ([AiProfile.aggressiveness]) of an ambition.
+  static double aggressivenessFor(double ambition) => (0.3 + 0.3 * ambition).clamp(0.05, 1.0);
+
+  /// Caution is the same on every level.
+  static const double caution = 0.6;
+
+  /// One row of the table: the dials of a level as a profile.
+  static AiProfile _row(int reactionDefence, int reactionChance, double ambition, Coordination coordination,
+          TacticsLevel tactics, bool researches, StyleMode style, DiplomacyLevel diplomacy, AiHandicap handicap) =>
+      AiProfile(
+        aggressiveness: aggressivenessFor(ambition),
+        caution: caution,
+        reactionDefence: reactionDefence,
+        reactionChance: reactionChance,
+        ambition: ambition,
+        coordination: coordination,
+        tactics: tactics,
+        style: style,
+        researches: researches,
+        diplomacy: diplomacy,
+        handicap: handicap,
+      );
+}
