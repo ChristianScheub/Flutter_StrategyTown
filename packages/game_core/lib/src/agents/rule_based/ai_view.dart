@@ -1,7 +1,9 @@
+import 'dart:math' show max, min;
 import '../../models/list_changes.dart';
 import 'dart:typed_data';
 
 import '../../models/buildings/building.dart';
+import '../../models/buildings/defensive_tower.dart';
 import '../../models/buildings/wall.dart';
 import '../../models/game/diplomacy.dart';
 import '../../rules/diplomacy_rules.dart';
@@ -1211,12 +1213,44 @@ class AiView {
   /// Tower reach (a tower shoots this far, once per round).
   static const int towerRange = 5;
 
-  /// How many fighters a siege of the visible towers needs: every tower kills
-  /// about one unit per round, so the army must be big enough to break through
-  /// before it runs out. 0 when no tower is in sight.
+  /// The mean health of my fighters (what a tower's shot has to get through
+  /// per unit), 100 with none.
+  late final double _armyHealth = () {
+    final a = army;
+    if (a.isEmpty) return 100.0;
+    return a.fold(0.0, (s, u) => s + u.currentHealth) / a.length;
+  }();
+
+  /// How many fighters of mine stand on one tile, on average (at least 1): a
+  /// shot's overflow can fell this many at most.
+  late final double _armyStack = () {
+    final a = army;
+    if (a.isEmpty) return 1.0;
+    final tiles = <int>{for (final u in a) (u.position.x + 16384) * 32768 + (u.position.y + 16384)};
+    return max(1.0, a.length / tiles.length);
+  }();
+
+  /// How many of my units [tower] fells in a round, in expectation: every
+  /// shot goes at another tile and its damage runs through that stack, so it
+  /// fells damage / health units, at most a stack of them. Deterministic.
+  double towerKills(Building tower) {
+    final t = tower is DefensiveTower
+        ? tower
+        : DefensiveTower(
+            id: '', position: tower.position, level: tower.level, baseAttackValue: 10, ownerID: tower.ownerID);
+    final damage = t.attackValue * (1 + ResearchRules.attackBonus(state, tower.ownerID, UnitType.virtualTower));
+    return t.shots * min(damage / _armyHealth, _armyStack);
+  }
+
+  /// How many fighters a siege of the visible towers needs: the towers fell
+  /// units each round ([towerKills]), so the army must be big enough to break
+  /// through before it runs out. 0 when no tower is in sight.
   int get siegeSize => knownEnemyTowers.isEmpty
       ? 0
-      : 20 + knownEnemyTowers.fold(0, (sum, t) => sum + 3 + t.level ~/ 3);
+      : 20 + knownEnemyTowers.fold(0, (sum, t) => sum + _siegeWeight(t));
+
+  /// The fighters one tower adds to a siege: 3, and 2.5 for each unit it fells per round.
+  int _siegeWeight(Building t) => 3 + (2.5 * towerKills(t)).round();
 
   /// The wall the army should break open first on its way to [target], or null
   /// if the way is open. Plans the cheapest route in which walls can be broken
@@ -1247,7 +1281,7 @@ class AiView {
       var c = 1.0;
       for (final t in towers) {
         if ((t.position.x - x).abs() + (t.position.y - y).abs() <= towerRange) {
-          c += 0.5 + t.level / 20;
+          c += 0.5 + towerKills(t) / 4;
         }
       }
       final w = walls[k];
@@ -1389,7 +1423,7 @@ class AiView {
     if (knownEnemyTowers.isEmpty) return 0;
     var need = 20.0;
     for (final t in knownEnemyTowers) {
-      final weight = 3 + t.level ~/ 3;
+      final weight = _siegeWeight(t);
       final covers = t.position.manhattanDistance(near) <= towerRange + 3;
       need += covers ? weight : weight * 0.25;
     }
@@ -1420,12 +1454,16 @@ class AiView {
   bool underTowerFire(Position p) =>
       knownEnemyTowers.any((t) => t.position.manhattanDistance(p) <= _rangeOf(t) + 2);
 
+  /// The mean strength of one of my fighters (a tower's kills are worth this much each).
+  late final double _armyUnitPower =
+      army.isEmpty ? 25.0 : army.fold(0.0, (s, u) => s + powerOf(state, u)) / army.length;
+
   /// Rough defensive value of an enemy's army plus its towers.
   double defenceOf(String owner, {bool towers = true}) =>
       armyStrengthOf(owner) +
       (!towers ? const <Building>[] : knownEnemyTowers)
           .where((b) => b.ownerID == owner)
-          .fold(0.0, (sum, t) => sum + (12.0 + 6.0 * t.level) * (1 + ResearchRules.attackBonus(state, owner, UnitType.virtualTower))); // a tower kills a unit every round
+          .fold(0.0, (sum, t) => sum + (1 + 2 * towerKills(t)) * _armyUnitPower); // what it fells in a round
 
   /// The enemy that is easiest and closest to attack, or null.
   ///
