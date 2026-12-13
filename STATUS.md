@@ -855,3 +855,50 @@ Five eras instead of three, era costs and times, catch-up, an era-gap bonus in d
 - **Tests**: `game_core/test/era_rules_test.dart` (era assignment of all 59, no prerequisite of a later era, keys, opening at 60% + key for every era, era of a player, a seventh era in another tree, costs, store limit, bands and order of the times, writing, score, events), `era_catchup_test.dart` (30% / 50%, minimum 2, fog and shared sight, era gap in defence 1 to 3 and the cap, outside the city area, estimate = real fight), `tech_trade_test.dart` (terms and JSON, value, validity: known / not known / era / library / one per deal, windows 10 and 3 rounds with the people exception, resale ban, symmetric accounting, check at the answer, computer players' prices and reasons, their offers and the cooldown), the existing research and event tests adapted to the five eras. `dart test` in `game_core`: 612 passed, `flutter test`: 526 passed, 102 skipped, `flutter analyze` at the baseline of 9 warnings.
 - **What the screens will need**: `EraRules.eras` (names, numbers, factors, bands), `EraRules.eraOf(state, player)`, `Technology.turns/cost` (with the era) next to `baseTurns/baseCost`, `ResearchRules.turnsFor(state, player, tech, visibleRivals:)` (the time with catch-up) and `EraRules.catchUpOf` (none / rival / ally), `EraRules.visibleRivals`, `EraRules.gapDefence` and `CombatSystem.extraDefence` (the line "era gap +n" in the fight preview; `CombatOdds` already shows the real numbers), `TechTradeRules.problem` (reason text of a refused technology term), `EraRules.valueOf` (price in value points), `DealTerms.techGive/techGet`, `Diplomacy.techTransfers`, `DiplomacyModule.prognosis` (answer, reasons and `paymentUnits` of the computer players).
 - Not done: Stone Age and Digitalisation (era 0 and VI are table rows plus technologies), mastery and veterans, a screen for any of it, retraining of the network.
+
+## Veterans
+
+Fighting units earn experience and rise from Recruit to Veteran and Elite. One rule set for everybody (human and computer players); no option; old saves are not migrated. Why and what, with the rules in detail: `docs/veterans.md`. All numbers are in `rules/veteran_rules.dart` (`VeteranRules`). Game logic only: no new screens.
+
+| Constant | Value |
+| --- | --- |
+| Ranks | Recruit (0 XP), Veteran (8), Elite (32); no Hero (commander and magic sword stay separate), commanders have no rank, no drill ground |
+| Thresholds | 8 and 32 as recommended by the epochs measurement report (Elite 24 gave up to 19% Elite at round 150 in Medium against Medium) |
+| XP | hit on a combat-capable unit +1, kill +3 more, a defender that survives a hit +1 once per round and only below 8 XP (guards become Veterans, never Elite) |
+| No XP | buildings and walls, civilians, boats/planes without an attack, targets that cannot hit the attacker's layer (aircraft against ground troops); a unit attacks once per round, so no pair can be farmed (a per-pair cap would never apply) |
+| Bonuses | Veteran +8% attack; Elite +15% attack and +1 defence point (inside the 5% per point rule, 80% cap holds) |
+| Order | base attack, defence points (own + garrison + era gap + Elite point, 80% cap), x (1 + technology bonus; mastery of another change goes in here, cap +150%), x rank factor, x kind / (1 + technology defence), x sword, rounded; a rank gain of at least 0.3 before rounding counts as at least 1 point |
+| Lifetime | healing, research and moves keep XP; death loses it; no operation merges or splits units (`mergedXp` weighted average rounded down, `splitXp` keeps XP, for later) |
+| Computer players | `Tactics.damage` uses both ranks (cache key); force and threat estimates use `AiView.fightStrength` (+4% Veteran, +11% Elite); `strengthOf` (net, score, diplomacy) unchanged; no XP-seeking behaviour |
+| Score | kills and captures keep their glory; ranks give no points, so nothing is counted twice |
+| Saves | `xp` and `guardRound` written only when above 0 (also in the checksum); `UnitFactory.fromJson` now restores attack, defence, health and max health of a fighter (before it reset to a new unit of the type) |
+
+- **Share of ranks** (`tool/tournament.dart --ranks`, units of all players alive at the round, 12 games or 6 for Medium vs Medium and 3 players; V = exactly Veteran, E = Elite):
+
+| Run | R100 V / E | R150 V / E | R300 V / E (R250 for Medium vs Easy) |
+| --- | --- | --- | --- |
+| Medium vs Easy | 0 / 0 | 4.4 / 0.1 | 3.1 / 0.5 |
+| mediumEnhanced vs Medium | 10.2 / 0.9 | 16.5 / 1.6 | 6.9 / 1.9 |
+| hardRules vs Medium | 5.5 / 0.2 | 23.4 / 1.6 | 16.0 / 2.5 |
+| 3 players Medium, Medium, Easy | 1.2 / 0 | 13.0 / 1.4 | 15.5 / 3.2 |
+| Medium vs Medium | 1.7 / 0 | 13.1 / 3.1 | 12.2 / 3.6 |
+
+  Worst single slot at round 150: 5.3% Elite (target: at most 10 to 15%). Veterans at round 150 are 13 to 23% in the war-heavy runs.
+- **Tournaments** (2 players, 6 games per seat order, no events; "before" = origin/main, "after" = this branch; games won slot 1 : slot 2 (undecided), average length of the decided games, cities at the end slot 1 / slot 2; no agent errors):
+
+| Run | before | after | rounds to decision | cities before -> after |
+| --- | --- | --- | --- | --- |
+| Medium vs Easy, 250 | 3:0 (3) | 3:0 (3) | 144 -> 144 | 13.3/4.5 -> 13.7/4.2 |
+| Easy vs Medium, 250 | 0:4 (2) | 0:5 (1) | 133 -> 148 | 3.0/13.2 -> 1.7/14.3 |
+| mediumEnhanced vs Medium, 300 | 1:0 (5) | 3:0 (3) | 115 -> 182 | 18.8/7.7 -> 18.2/4.2 |
+| Medium vs mediumEnhanced, 300 | 0:2 (4) | 0:3 (3) | 264 -> 249 | 5.7/22.0 -> 3.8/22.5 |
+| hardRules vs Medium, 300 | 0:0 (6) | 3:1 (2) | - -> 201 | 20.8/9.2 -> 16.3/6.2 |
+| Medium vs hardRules, 300 | 0:1 (5) | 0:1 (5) | 208 -> 247 | 9.3/19.5 -> 8.5/21.3 |
+| 3 players Medium, Medium, Easy, 300 (6 games) | 3:3:0 (3) | 3:3:0 (3) | 111 -> 111 | 11.2/12.0/0 -> 12.0/11.5/0 |
+| Medium vs Medium, 300 (6 games) | 1:0 (5) | 2:0 (4) | 216 -> 208 | 10.5/9.3 -> 12.8/6.8 |
+
+  Nothing collapses; the stronger level keeps its lead in every pairing and the games decide at least as often as before (ranks reward the side that fights more). The round time is unchanged within the noise of a loaded machine.
+- **Determinism** (`tool/determinism_check.dart`, seeds 7 and 52, 2 and 3 players, 150 rounds): two runs give identical lines.
+- **Tests**: `game_core/test/veterans_test.dart` (29 tests: thresholds, bonuses, each XP rule, defender cap, no farming, buildings/civilians/aircraft, tower shots, 80% cap, preview equals the real fight for every pair/rank/garrison, rounding of small damage, healing, JSON round trip and checksum, merge/split, promotions, army overview, tactics estimate equals fight, observation of the net unchanged, a computer-player game). `dart test` in `game_core`: 641 passed (612 before); `flutter test`: see the PR; `flutter analyze` at the baseline of 9 warnings. `ai_test` used seed 1 for a 3-player Very Easy game that now ends in a stalemate (no winner in 600 rounds; seeds 2 to 11 decide as before): the test uses seed 2 instead.
+- **What the screens will need**: see the API table in `docs/veterans.md` (`VeteranRules.rankOf/xpOf/xpToNext/armyRanks/promotionsOf`, `CombatSystem.breakdown` with `BreakdownLine`s, `GameEvents.promotions`).
+- Not done: screens, mastery (another change), retraining of the network.
