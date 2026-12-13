@@ -19,6 +19,7 @@ import '../agent_session.dart';
 import 'deal_policy.dart';
 import 'ai_memory.dart';
 import 'ai_plan.dart';
+import 'ai_levels.dart';
 import 'ai_profile.dart';
 import 'ai_view.dart';
 
@@ -330,7 +331,7 @@ class DiplomacyModule {
   /// gives the rival time to rebuild and take the cities back; it ends the
   /// war only if I am losing it ([landHoldRatio]).
   bool _aheadInLand(String other) {
-    if (!profile.advanced || !AiExperiment.on('holdLead')) return false;
+    if (!profile.has(AiLevels.playsToWin) || !AiExperiment.on('holdLead')) return false;
     int cities(String id) =>
         s.state.buildings.where((b) => b.ownerID == id && b.type == BuildingType.cityCenter).length;
     return cities(me) >= landLeadRatio * cities(other) && cities(me) >= cities(other) + 3;
@@ -351,7 +352,7 @@ class DiplomacyModule {
   /// last rival a peace is offered only when losing, and accepted only when
   /// clearly weaker ([lastFoePeaceRatio]).
   bool _lastFoe(String other) {
-    if (!profile.advanced || !AiExperiment.on('lastFoe')) return false;
+    if (!profile.has(AiLevels.playsToWin) || !AiExperiment.on('lastFoe')) return false;
     final outsiders = _outsiders();
     return outsiders.length == 1 && outsiders.first == other;
   }
@@ -366,7 +367,7 @@ class DiplomacyModule {
       final losing = _strengthOf(enemy) > 1.3 * _mine;
       // Improved logic: a long war is no reason for peace while clearly stronger;
       // the war goes on until it is won.
-      final stronger = profile.advanced && AiExperiment.on('pressOn') && _mine > pressOnRatio * _strengthOf(enemy);
+      final stronger = profile.has(AiLevels.playsToWin) && AiExperiment.on('pressOn') && _mine > pressOnRatio * _strengthOf(enemy);
       final stalemate = duration > 80 && !stronger && !_aheadInLand(enemy) && !_lastFoe(enemy);
       if (!(losing && duration >= 8) && !stalemate) continue;
       _propose(enemy, ProposalKind.peace, terms: _tribute());
@@ -602,7 +603,7 @@ class DiplomacyModule {
     // Improved logic: with three or more players, without an ally of my own, I
     // offer an alliance to the nearest neighbour I do not mean to attack,
     // before the others ally against me.
-    if (profile.advanced && AiExperiment.on('allyFirst') && _smart && _allyFirst(others)) return;
+    if (profile.coordination == Coordination.full && AiExperiment.on('allyFirst') && _smart && _allyFirst(others)) return;
     // A pact with the nearest neighbour who is a danger (strong), when it has
     // no pact yet and I am busy at war elsewhere or wary.
     if (hasPact || openOffers >= 2) return;
@@ -723,7 +724,7 @@ class DiplomacyModule {
   /// of declaring war again two rounds later. Broken early only when I am
   /// clearly the stronger.
   bool _inTruce(String target) {
-    if (!profile.advanced || !AiExperiment.on('truce')) return false;
+    if (!profile.has(AiLevels.playsToWin) || !AiExperiment.on('truce')) return false;
     final relation = s.state.diplomacy.relation(me, target);
     if (relation.status != DiplomaticStatus.peace) return false;
     if (mem.lastWarTurn == 0) return false; // never at war: no truce to keep
@@ -736,7 +737,7 @@ class DiplomacyModule {
   /// Improved logic: whether [id] is at war with one of my allies (then a
   /// pact with it would tie my hands against my ally's enemy).
   bool _fightsMyAlly(String id) {
-    if (!profile.advanced || !AiExperiment.on('allies')) return false;
+    if (profile.coordination != Coordination.full || !AiExperiment.on('allies')) return false;
     final allies = s.state.diplomacy.alliesOf(me);
     return allies.isNotEmpty && _warWith(id).any(allies.contains);
   }
@@ -745,7 +746,7 @@ class DiplomacyModule {
   /// enemy (the strongest one they fight) when together we are clearly the
   /// stronger: a common enemy is beaten faster than one by one.
   String? _allyWarTarget() {
-    if (!profile.advanced || !AiExperiment.on('allies')) return null;
+    if (profile.coordination != Coordination.full || !AiExperiment.on('allies')) return null;
     final allies = s.state.diplomacy.alliesOf(me);
     if (allies.isEmpty) return null;
     String? best;

@@ -127,9 +127,9 @@ void main() {
       expect(session.state.buildings.where((b) => b.type == BuildingType.defensiveTower), isEmpty);
     });
 
-    test('only Medium plays these modules', () {
-      expect(AiDifficulty.medium.profile.doctrines, isTrue);
-      expect(AiDifficulty.easy.profile.doctrines, isFalse);
+    test('the strategic army (towers per city, upgrades by payback) comes from Medium on', () {
+      expect(AiDifficulty.medium.profile.has(AiLevels.strategicArmy), isTrue);
+      expect(AiDifficulty.easy.profile.has(AiLevels.strategicArmy), isFalse);
     });
   });
 }

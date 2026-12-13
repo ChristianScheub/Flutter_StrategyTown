@@ -107,18 +107,26 @@ class ThreatModel {
     final level = max(instant, mem.threatLevel * 0.85).clamp(0.0, 1.0).toDouble();
     mem.threatLevel = level;
 
+    // The level's reaction time: fighters at the door are noticed after
+    // [AiProfile.reactionDefence] rounds, a growing danger after
+    // [AiProfile.reactionChance]. The level itself stays the true one.
+    final turn = v.turn;
+    final close = mem.held('fightersClose', fightersClose, turn, profile.reactionDefence);
+    final high = mem.held('threatHigh', level >= 0.55, turn, profile.reactionChance);
+    final watched = mem.held('threatWary', level >= 0.25 || commanderAlert, turn, profile.reactionChance);
+
     final Posture posture;
     if (!economyGate) {
       // Only a real emergency may pull the AI away from building its economy.
-      posture = fightersClose ? Posture.defensive : Posture.calm;
-    } else if (level >= 0.55 || fightersClose) {
+      posture = close ? Posture.defensive : Posture.calm;
+    } else if (high || close) {
       posture = Posture.defensive;
-    } else if (level >= 0.25 || commanderAlert) {
+    } else if (watched) {
       posture = Posture.wary;
     } else {
       posture = Posture.calm;
     }
-    return ThreatAssessment(level, posture, fightersClose, why);
+    return ThreatAssessment(level, posture, close, why);
   }
 
   /// Whether [owner] can walk to my cities at all (checked every few turns).
