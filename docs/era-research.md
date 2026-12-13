@@ -76,25 +76,34 @@ the technologies without a priority, so they get it earlier as a side effect.
 
 The factors 1 / 3 / 20 / 200 / 150 follow a measurement of when the eras open
 (single-player economy tool, 4 seeds, and 2-player computer games, 700 rounds;
-median round in which the era opens, before = factors 1 / 3 / 10 / 120 / 150).
-The aim: later eras last longer, the gates near the model of a "gemaechlich"
-human (II 42, III 79, IV 165, V 274; computer players earlier).
+median round in which the era opens, before = factors 1 / 3 / 10 / 120 / 150,
+measured with the dam in era II). The aim: later eras last longer, the gates
+near the model of a "gemaechlich" human (II 42, III 79, IV 165, V 274;
+computer players earlier).
 
-| Source | IV opens | V opens | tree done | length of IV (before -> after) |
-| --- | --- | --- | --- | --- |
-| single `f2` | 131 -> 149 | 245 -> 286 | 388 -> 439 | 115 -> 136 |
-| single medium | 106 -> 106 | 147 -> 167 | 227 -> 244 | 39 -> 59 |
-| single mediumEnhanced | 99 -> 99 | 130 -> 147 | 190 -> 207 | 31 -> 48 |
-| single hardRules | 110 -> 113 | 158 -> 177 | 224 -> 233 | 48 -> 65 |
-| 2 players medium | 146 -> 146 | 188 -> 206 | 285 -> 300 | 42 -> 65 |
-| 2 players mediumEnhanced | 128 -> 130 | 169 -> 186 | 228 -> 267 | 41 -> 51 |
-| 2 players hardRules | 127 -> 129 | 173 -> 184 | 258 -> 254 | 48 -> 51 |
+| Source | II | III | IV | V | tree done | length of IV | length of V |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| single `f2` | 58 -> 58 | 97 -> 97 | 147 -> 152 | 270 -> 314 | 412 -> 467 | 122 -> 162 | 138 -> 154 |
+| single medium | 36 -> 36 | 71 -> 71 | 125 -> 125 | 168 -> 181 | 235 -> 252 | 45 -> 57 | 67 -> 74 |
+| single mediumEnhanced | 35 -> 35 | 68 -> 68 | 109 -> 109 | 142 -> 159 | 200 -> 214 | 34 -> 50 | 55 -> 52 |
+| single hardRules | 47 -> 47 | 72 -> 72 | 126 -> 130 | 172 -> 195 | 226 -> 252 | 47 -> 69 | 54 -> 53 |
+| 2 players medium | 56 -> 56 | 95 -> 95 | 167 -> 167 | 219 -> 230 | 295 -> 311 | 49 -> 60 | 82 -> 83 |
+| 2 players mediumEnhanced | 51 -> 51 | 87 -> 87 | 159 -> 167 | 194 -> 221 | 253 -> 271 | 40 -> 58 | 57 -> 66 |
+| 2 players hardRules | 51 -> 51 | 87 -> 87 | 154 -> 163 | 192 -> 202 | 254 -> 259 | 40 -> 60 | 69 -> 62 |
 
-Eras II and III open in the same rounds as before. Era IV is still shorter than
-era III for some computer players in 2-player games (3 of 8 players per level,
-because era III lasts 46 to 51 rounds there; this comes from the war plan and
-the order of research, not from the cost) and era V is shorter than IV for some
-`hardRules` and mediumEnhanced runs. More detail: `STATUS.md`, "Research eras".
+How often the order of the lengths still breaks (players, before -> after):
+
+| Source | IV shorter than III | V shorter than IV |
+| --- | --- | --- |
+| single f2 | 0/4 -> 0/4 | 1/4 -> 3/4 |
+| single medium | 3/4 -> 1/4 | 0/4 -> 0/4 |
+| single mediumEnhanced | 4/4 -> 1/4 | 0/4 -> 2/4 |
+| single hardRules | 3/4 -> 0/4 | 0/4 -> 3/4 |
+| 2 players medium | 7/8 -> 5/8 | 0/8 -> 1/8 |
+| 2 players mediumEnhanced | 7/8 -> 4/8 | 1/8 -> 3/8 |
+| 2 players hardRules | 6/8 -> 4/8 | 0/8 -> 2/8 |
+
+Era II and III open in the same rounds before and after (the factors 1 and 3 do not matter to the computer players, who are limited by research time and universities). With the dam in era II (14 technologies there, 11 in III) era III is long (50 to 80 rounds), so era IV is still shorter than III in many 2-player games; the new factors lower the number (before -> after in the second table) but do not remove it, and era V is now sometimes shorter than IV (factor V stayed 150, it mostly moves the end of the tree). A strictly rising order needs a larger factor for IV and later gates (the measurement report names about 350). More detail: `STATUS.md`, "Research eras".
 
 ### What the eras do to the existing rules
 
