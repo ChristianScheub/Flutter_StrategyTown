@@ -233,7 +233,8 @@ class AutoTravelService {
     }
     if (!unit.canAct || state.isEmbarked(unitId) || unit.isAir) return UnitPlan(steps, notices, const {}, state);
 
-    final enemies = AutoHarvestService.enemiesOf(state, playerId);
+    // "Go anyway": the player takes the risk.
+    final enemies = order.anyway ? const <Unit>[] : AutoHarvestService.enemiesOf(state, playerId);
     if (unit.isCombatUnit) {
       // A fighter is not walked into a fight: with an enemy in reach the
       // player decides.
@@ -277,6 +278,18 @@ class AutoTravelService {
       return _arrive(r.state, playerId, moved, order, steps, notices);
     }
     return UnitPlan(steps, notices, const {}, r.state);
+  }
+
+  /// The enemy [unit] waits for instead of walking on by [order]: the one
+  /// closest to it. Null when it walks (or has nothing to wait for).
+  static Unit? waitsFor(GameState state, Unit unit, AutoOrder order, {TravelRoutes? routes}) {
+    if (order.anyway || order.isMarch || !order.isTravel || unit.position == order.destination) return null;
+    final plan = planUnit(SendBuild.rested(state, unit), unit.ownerID, unit.id, order, routes: routes);
+    if (plan.steps.isNotEmpty || !plan.notices.any((n) => n.kind == AutoNoticeKind.enemyNear)) return null;
+    final enemies = AutoHarvestService.enemiesOf(state, unit.ownerID);
+    enemies.sort((a, b) =>
+        a.position.manhattanDistance(unit.position).compareTo(b.position.manhattanDistance(unit.position)));
+    return enemies.firstOrNull;
   }
 
   /// [unit] stands on the order's destination: the order is done, unless it

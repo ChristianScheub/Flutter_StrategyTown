@@ -146,7 +146,7 @@ class WallPlanUi extends ChangeNotifier {
             : d.isDam
                 ? (d.changing
                     ? 'Dam plan changed: ${plan.total} stretches'
-                    : 'Dam plan started: the architect builds it by himself, a stretch every other round')
+                    : 'Dam plan started: the architect builds it by himself, a stretch each round')
                 : (d.changing
                     ? 'Wall plan changed: ${plan.total} walls'
                     : 'Wall plan started: the architect builds a wall each round by himself'));

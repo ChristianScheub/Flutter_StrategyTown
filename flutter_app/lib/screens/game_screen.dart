@@ -1742,7 +1742,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     final pick = _waterPick;
     if (pick == null) return null;
     final unit = selection.selectedUnit;
-    final targets = unit == null || unit.id != pick.$1 || unit.actionsLeft < 2
+    final targets = unit == null || unit.id != pick.$1 || unit.actionsLeft < EngineeringRules.waterActionCost(pick.$2)
         ? const <Position>[]
         : ActionPanel3D.waterTargets(state, unit);
     if (targets.isEmpty) {

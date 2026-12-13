@@ -5,7 +5,7 @@ import 'package:game_core/src/models/game/game_state.dart';
 import 'package:game_core/src/models/research/technology.dart';
 import 'package:game_core/src/models/resource/resource.dart';
 import 'package:game_core/src/models/units/unit.dart';
-import 'package:game_core/src/rules/research_rules.dart';
+import 'package:game_core/src/rules/era_rules.dart';
 import 'package:game_core/src/rules/upkeep_rules.dart';
 
 /// The five parts of the score, in the order the game shows them.
@@ -192,10 +192,7 @@ abstract final class StatsService {
     final upkeep = UpkeepRules.upkeepOf(state, id);
 
     final technologies = state.researchOf(id).completed.length;
-    var era = 1;
-    while (era < maxEra && ResearchRules.eraUnlocked(state, id, era + 1)) {
-      era++;
-    }
+    final era = EraRules.eraOf(state, id);
     final player = state.playerManager.getPlayer(id);
 
     final income = (production[ResourceType.wood] ?? 0) +
@@ -230,7 +227,7 @@ abstract final class StatsService {
     );
   }
 
-  /// The highest era of the technology tree.
+  /// The highest era of the technology tree (five eras, see EraRules).
   static final int maxEra =
       TechTree.standard.technologies.fold(1, (m, t) => t.era > m ? t.era : m);
 }

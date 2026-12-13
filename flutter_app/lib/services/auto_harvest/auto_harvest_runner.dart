@@ -130,6 +130,24 @@ class AutoHarvestRunner extends ChangeNotifier {
     return null;
   }
 
+  /// The enemy a sent unit waits for (null: it walks on).
+  Unit? travelWaitsFor(GameState state, Unit unit) {
+    final order = orderOf(unit.id);
+    return order == null ? null : AutoTravelService.waitsFor(state, unit, order, routes: _routes);
+  }
+
+  /// "Go anyway": the sent unit walks on although enemies are in reach, at
+  /// once with the actions it has.
+  void goAnyway(String unitId) {
+    final order = orderOf(unitId);
+    final goal = order?.destination;
+    if (order == null || goal == null) return;
+    _replace(unitId, AutoOrder.travel(goal, build: order.build, group: order.group, anyway: true));
+    _stuck.remove(unitId);
+    notifyListeners();
+    _runUnits(read().currentPlayerId, only: unitId);
+  }
+
   /// Sends [unitIds] together to [destination]: they march there over as
   /// many turns as it takes at the pace of the slowest, starting at once with
   /// the actions they still have. A land march onto an enemy building ends on
