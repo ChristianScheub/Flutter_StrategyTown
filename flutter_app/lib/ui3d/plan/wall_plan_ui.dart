@@ -35,9 +35,9 @@ class WallPlanUi extends ChangeNotifier {
 
   /// Starts laying out a plan for [unitId]; [tiles] start it with those
   /// tiles (changing a running plan).
-  void open(String unitId, GameState state, {List<Position>? tiles}) {
+  void open(String unitId, GameState state, {List<Position>? tiles, BuildingType type = BuildingType.wall}) {
     _draft?.removeListener(_onDraft);
-    final d = WallPlanDraft(unitId: unitId, state: state);
+    final d = WallPlanDraft(unitId: unitId, state: state, type: type);
     if (tiles != null && tiles.isNotEmpty) {
       d.mode = PlanMode.tap;
       d.picked.addAll(tiles);
@@ -109,8 +109,8 @@ class WallPlanUi extends ChangeNotifier {
     final unit = GameState.unitById(state.units, plan.unitId);
     final player = unit?.ownerID ?? state.currentPlayerId;
     final left = WallPlanner.remaining(state, player, plan);
-    view.value =
-        WallPlanView.of(WallPlanner.classify(state, player, plan.tiles), next: left.isEmpty ? null : left.first);
+    view.value = WallPlanView.of(WallPlanner.classify(state, player, plan.tiles, type: plan.type),
+        next: left.isEmpty ? null : left.first);
   }
 
   /// Map taps and drags while a plan is laid out (null otherwise).
@@ -141,11 +141,15 @@ class WallPlanUi extends ChangeNotifier {
       onStart: (plan) {
         final ok = runner.start(plan);
         close();
-        onMessage(ok
-            ? (d.changing
-                ? 'Wall plan changed: ${plan.total} walls'
-                : 'Wall plan started: the architect builds a wall each round by himself')
-            : 'The wall plan could not start');
+        onMessage(!ok
+            ? 'The plan could not start'
+            : d.isDam
+                ? (d.changing
+                    ? 'Dam plan changed: ${plan.total} stretches'
+                    : 'Dam plan started: the architect builds it by himself, a stretch every other round')
+                : (d.changing
+                    ? 'Wall plan changed: ${plan.total} walls'
+                    : 'Wall plan started: the architect builds a wall each round by himself'));
       },
     );
   }
@@ -160,12 +164,15 @@ class WallPlanUi extends ChangeNotifier {
       plan: runner.planOf(unit.id),
       hold: runner.holdOf(unit.id),
       onPlan: () => open(unit.id, state),
+      onPlanDam: state.researchOf(unit.ownerID).completed.contains('hydraulics')
+          ? () => open(unit.id, state, type: BuildingType.dam)
+          : null,
       onEdit: () {
         final plan = runner.planOf(unit.id);
         if (plan == null) return;
         _wasPaused = plan.paused;
         runner.setPaused(unit.id, true);
-        open(unit.id, state, tiles: WallPlanner.remaining(state, unit.ownerID, plan));
+        open(unit.id, state, tiles: WallPlanner.remaining(state, unit.ownerID, plan), type: plan.type);
       },
       onPause: (paused) => runner.setPaused(unit.id, paused),
       onStop: () => runner.stop(unit.id),

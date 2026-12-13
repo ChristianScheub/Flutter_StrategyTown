@@ -29,7 +29,8 @@ class WallRow {
   final int built;
   final int total;
   final Position at;
-  const WallRow(this.unitId, this.built, this.total, this.at);
+  final bool dam;
+  const WallRow(this.unitId, this.built, this.total, this.at, {this.dam = false});
 }
 
 /// The army overview: what needs the player and what is fine, with the
@@ -340,9 +341,9 @@ class _ArmyOverviewSheetState extends State<ArmyOverviewSheet> {
         _row(
           key: ValueKey('wall-${w.unitId}'),
           icon: Icons.fort_outlined,
-          title: 'Wall plan near ${tileText(w.at)}',
-          detail: '${w.built} of ${w.total} walls built',
-          action: _cancel('Stop this wall plan', () => widget.onStopWall(w.unitId), ValueKey('stopWall-${w.unitId}')),
+          title: '${w.dam ? 'Dam' : 'Wall'} plan near ${tileText(w.at)}',
+          detail: '${w.built} of ${w.total} ${w.dam ? 'stretches' : 'walls'} built',
+          action: _cancel('Stop this ${w.dam ? 'dam' : 'wall'} plan', () => widget.onStopWall(w.unitId), ValueKey('stopWall-${w.unitId}')),
         ),
       if (widget.sentToBuild > 0)
         _row(

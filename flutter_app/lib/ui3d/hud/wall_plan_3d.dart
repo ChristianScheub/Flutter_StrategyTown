@@ -30,9 +30,10 @@ class WallPlanSheet extends StatelessWidget with ScrollsItself {
     final player = unit?.ownerID ?? state.currentPlayerId;
     final plan = draft.plan;
     final walls = draft.wallsToBuild;
-    final cost = WallPlanner.costOf(state, player);
-    final affordable = WallPlanner.affordable(state, player);
-    final researched = ResearchRules.canBuild(state, player, WallPlanner.wall);
+    final dam = draft.isDam;
+    final cost = WallPlanner.costOf(state, player, type: draft.type);
+    final affordable = WallPlanner.affordable(state, player, type: draft.type);
+    final researched = ResearchRules.canBuild(state, player, draft.type);
     final hasCity = draft.center != null;
     final double gap = 8;
     return Container(
@@ -44,13 +45,14 @@ class WallPlanSheet extends StatelessWidget with ScrollsItself {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(children: [
-            const Icon(Icons.fort, color: HudStyle.gold, size: 22),
+            Icon(dam ? Icons.water_rounded : Icons.fort, color: HudStyle.gold, size: 22),
             const SizedBox(width: 8),
             Expanded(
-              child: Text(draft.changing ? 'Change wall plan' : 'Plan walls',
+              child: Text(
+                  dam ? (draft.changing ? 'Change dam plan' : 'Plan a dam') : (draft.changing ? 'Change wall plan' : 'Plan walls'),
                   style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: HudStyle.text)),
             ),
-            if (big)
+            if (big && !dam)
               Tooltip(
                 key: const ValueKey('planLegend'),
                 triggerMode: TooltipTriggerMode.tap,
@@ -87,9 +89,9 @@ class WallPlanSheet extends StatelessWidget with ScrollsItself {
                   Padding(
                     padding: const EdgeInsets.only(right: 6),
                     child: Row(children: [
-                      for (final (mode, icon, label) in const [
+                      for (final (mode, icon, label) in [
                         (PlanMode.tap, Icons.touch_app, 'Tap tiles'),
-                        (PlanMode.ring, Icons.fort, 'Around city'),
+                        if (!dam) (PlanMode.ring, Icons.fort, 'Around city'),
                         (PlanMode.line, Icons.timeline, 'Draw a line'),
                       ]) ...[
                         if (mode != PlanMode.tap) const SizedBox(width: 8),
@@ -154,7 +156,7 @@ class WallPlanSheet extends StatelessWidget with ScrollsItself {
           ),
           // On a phone the marks are explained behind the help button. Outside
           // the scrolling part, so the summary below never covers the legend.
-          if (!big) ...[
+          if (!big && !dam) ...[
             SizedBox(height: gap),
             const Padding(padding: EdgeInsets.only(right: 6), child: _Legend()),
           ],
@@ -168,6 +170,7 @@ class WallPlanSheet extends StatelessWidget with ScrollsItself {
               cost: cost,
               affordable: affordable,
               researched: researched,
+              dam: dam,
             ),
           ),
           SizedBox(height: gap),
@@ -181,7 +184,7 @@ class WallPlanSheet extends StatelessWidget with ScrollsItself {
                   key: const ValueKey('startWallPlan'),
                   onPressed: plan == null || !researched ? null : () => onStart(plan),
                   style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(48)),
-                  child: Text(draft.changing ? 'Go on with this plan' : 'Start wall plan',
+                  child: Text(draft.changing ? 'Go on with this plan' : (dam ? 'Start dam plan' : 'Start wall plan'),
                       style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
                 ),
               ),
@@ -194,6 +197,10 @@ class WallPlanSheet extends StatelessWidget with ScrollsItself {
 
   /// What to do on the map; shorter on a phone, where the map is small.
   String _hint(bool short) => switch (draft.mode) {
+        PlanMode.line when draft.isDam =>
+          'Drag across the water from the bank; lift and drag again for a corner. The architect builds it stretch by stretch.',
+        PlanMode.tap when draft.isDam =>
+          'Tap the water tiles of the dam, starting at the bank. Tap again to take one out.',
         PlanMode.ring when short => 'Tap a planned wall to leave a gate; tap again to close it.',
         PlanMode.ring => 'The architect walks the plan by himself, one wall per round. '
             'Tap a planned wall to leave it open as a gate (again to close it), or another city to wall that one.',
@@ -363,6 +370,7 @@ class _Summary extends StatelessWidget {
   final (int, int)? openings;
   final int affordable;
   final bool researched;
+  final bool dam;
 
   const _Summary(
       {required this.walls,
@@ -370,18 +378,19 @@ class _Summary extends StatelessWidget {
       required this.openings,
       required this.cost,
       required this.affordable,
-      required this.researched});
+      required this.researched,
+      this.dam = false});
 
   @override
   Widget build(BuildContext context) {
     final stone = (cost[ResourceType.stone] ?? 0) * walls;
     final wood = (cost[ResourceType.wood] ?? 0) * walls;
     // A missing research stops the plan; short stone only slows it down.
-    final String? warning = researched ? null : 'Walls are not researched yet.';
+    final String? warning = researched ? null : '${dam ? 'Dams' : 'Walls'} are not researched yet.';
     final String? note = !researched || walls == 0 || affordable >= walls
         ? null
         : affordable == 0
-            ? 'No stone for a wall yet. The architect starts once you have it.'
+            ? 'Not enough for a ${dam ? 'dam' : 'wall'} yet. The architect starts once you have it.'
             : 'You can pay for $affordable now. The architect builds the rest when you have more.';
     final o = openings;
     final (String, Color, IconData)? closure = o == null || walls == 0
@@ -409,7 +418,10 @@ class _Summary extends StatelessWidget {
       decoration: BoxDecoration(color: const Color(0xFF1A2433), borderRadius: BorderRadius.circular(12)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [
-          Text(walls == 0 ? 'No walls yet' : '$walls ${walls == 1 ? 'wall' : 'walls'}',
+          Text(
+              dam
+                  ? (walls == 0 ? 'No water tiles yet' : '$walls ${walls == 1 ? 'stretch' : 'stretches'}')
+                  : (walls == 0 ? 'No walls yet' : '$walls ${walls == 1 ? 'wall' : 'walls'}'),
               style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: HudStyle.text)),
           if (walls > 0)
             Text('  ·  ~$rounds ${rounds == 1 ? 'round' : 'rounds'}',
@@ -450,6 +462,9 @@ class WallPlanCard extends StatelessWidget {
   final WallPlan? plan;
   final (PlanHold, Position?)? hold;
   final VoidCallback onPlan;
+
+  /// Plans a dam (null: not researched).
+  final VoidCallback? onPlanDam;
   final VoidCallback onEdit;
   final void Function(bool paused) onPause;
   final VoidCallback onStop;
@@ -461,6 +476,7 @@ class WallPlanCard extends StatelessWidget {
     required this.plan,
     required this.hold,
     required this.onPlan,
+    this.onPlanDam,
     required this.onEdit,
     required this.onPause,
     required this.onStop,
@@ -476,12 +492,21 @@ class WallPlanCard extends StatelessWidget {
     if (p == null) {
       return Align(
         alignment: Alignment.centerLeft,
-        child: OutlinedButton.icon(
-          key: const ValueKey('planWalls'),
-          onPressed: onPlan,
-          icon: const Icon(Icons.fort, size: 18),
-          label: const Text('Plan walls'),
-        ),
+        child: Wrap(spacing: 8, runSpacing: 6, children: [
+          OutlinedButton.icon(
+            key: const ValueKey('planWalls'),
+            onPressed: onPlan,
+            icon: const Icon(Icons.fort, size: 18),
+            label: const Text('Plan walls'),
+          ),
+          if (onPlanDam != null)
+            OutlinedButton.icon(
+              key: const ValueKey('planDam'),
+              onPressed: onPlanDam,
+              icon: const Icon(Icons.water_rounded, size: 18),
+              label: const Text('Plan dam'),
+            ),
+        ]),
       );
     }
     final remaining = WallPlanner.remaining(gameState, unit.ownerID, p).length;
@@ -489,10 +514,12 @@ class WallPlanCard extends StatelessWidget {
     final status = p.paused
         ? 'Paused. The architect does not work on the plan.'
         : switch (hold?.$1) {
-            PlanHold.resources => 'Waits for more stone and wood (${_costText()} a wall), then goes on.',
-            PlanHold.noWay => 'Waits: no way to the next wall right now.',
-            PlanHold.notResearched => 'Waits: walls are not researched yet.',
-            null => 'Builds by himself each round: next is wall ${built + 1} of ${p.total}.',
+            PlanHold.resources => 'Waits for more stone and wood (${_costText()} a ${p.isDam ? 'dam' : 'wall'}), then goes on.',
+            PlanHold.noWay => 'Waits: no way to the next ${p.isDam ? 'stretch' : 'wall'} right now.',
+            PlanHold.notResearched => 'Waits: ${p.isDam ? 'dams' : 'walls'} are not researched yet.',
+            null => p.isDam
+                ? 'Builds by himself: next is stretch ${built + 1} of ${p.total}.'
+                : 'Builds by himself each round: next is wall ${built + 1} of ${p.total}.',
           };
     return Container(
       key: const ValueKey('wallPlanCard'),
@@ -501,10 +528,10 @@ class WallPlanCard extends StatelessWidget {
       decoration: BoxDecoration(color: const Color(0xFF1A2433), borderRadius: BorderRadius.circular(12)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [
-          const Icon(Icons.fort, size: 18, color: HudStyle.gold),
+          Icon(p.isDam ? Icons.water_rounded : Icons.fort, size: 18, color: HudStyle.gold),
           const SizedBox(width: 6),
           Expanded(
-            child: Text('Wall plan $built/${p.total}',
+            child: Text('${p.isDam ? 'Dam' : 'Wall'} plan $built/${p.total}',
                 style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: HudStyle.text)),
           ),
         ]),
@@ -551,7 +578,7 @@ class WallPlanCard extends StatelessWidget {
   }
 
   String _costText() {
-    final cost = WallPlanner.costOf(gameState, unit.ownerID);
+    final cost = WallPlanner.costOf(gameState, unit.ownerID, type: plan?.type ?? BuildingType.wall);
     return [
       for (final e in cost.entries)
         if (e.value > 0) '${shortCost(e.value)} ${e.key.name}'
