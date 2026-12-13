@@ -8,6 +8,7 @@ import 'package:riverpod/riverpod.dart';
 ///
 ///   dart run tool/determinism_check.dart [--seeds 7,11,52] [--players 2,3,4]
 ///       [--turns 150] [--distance near] [--levels medium,easy,veryEasy] [--classic]
+///       [--events off|rare|normal|wild]
 ///
 /// The world is the realistic one unless `--classic` is given (the first
 /// generator: the lines of before the realistic world was made are
@@ -23,6 +24,8 @@ void main(List<String> args) {
   final turns = int.parse(opt('turns', '150'));
   final distance = StartDistance.values.firstWhere((d) => d.name == opt('distance', 'near'));
   final levels = opt('levels', 'medium,easy,veryEasy').split(',');
+  // Random events (off by default: the checksums are then the game's as ever).
+  final events = EventFrequency.values.firstWhere((e) => e.name == opt('events', 'off'));
 
   TurnOrchestrator.verbose = false;
   final total = Stopwatch()..start();
@@ -33,6 +36,7 @@ void main(List<String> args) {
       final c = ProviderContainer();
       c.read(initGameForGuiServiceProvider).initAITestGame(aiPlayerCount: players, distance: distance, worldStyle: args.contains('--classic') ? WorldStyle.classic : WorldStyle.realistic);
       final notifier = c.read(gameStateProvider.notifier);
+      notifier.setEventFrequency(events);
       final ctl = c.read(gameControllerProvider);
       final ids = c.read(gameStateProvider).playerManager.playerIds.toList();
       for (var i = 0; i < ids.length; i++) {

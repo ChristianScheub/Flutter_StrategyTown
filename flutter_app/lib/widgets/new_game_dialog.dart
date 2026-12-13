@@ -205,6 +205,28 @@ class _NewGameDialogState extends State<NewGameDialog> {
                     key: const ValueKey('world-help'),
                     style: const TextStyle(fontSize: 12, color: Colors.grey)),
               ),
+              _section(
+                'Random events',
+                SegmentedButton<EventFrequency>(
+                  key: const ValueKey('events-mode'),
+                  style: segments,
+                  showSelectedIcon: false,
+                  segments: [
+                    for (final f in EventFrequency.values) ButtonSegment(value: f, label: Text(f.label)),
+                  ],
+                  selected: {_setup.events},
+                  onSelectionChanged: (v) => setState(() => _setup = _setup.copyWith(events: v.first)),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: Text(
+                    _setup.events.isOn
+                        ? '${_setup.events.description} Same lot for all, warned three rounds ahead.'
+                        : 'Off: no random events.',
+                    key: const ValueKey('events-help'),
+                    style: const TextStyle(fontSize: 12, color: Colors.grey)),
+              ),
               if (running != null)
                 Padding(
                   key: const ValueKey('new-game-warning'),

@@ -14,6 +14,7 @@ import 'ambient_clock.dart';
 import '../../widgets/founding_view.dart';
 import 'city_zones.dart';
 import 'defense_view.dart';
+import 'event_marks.dart';
 import 'motion.dart';
 import 'profile.dart';
 import 'models.dart';
@@ -88,6 +89,9 @@ class SceneOverlay {
   /// Tower reach and enemy fire on the move tiles (null: none).
   final DefenseView? defense;
 
+  /// Ruins, the sword's reach and a plague (random events; null: none).
+  final EventMarks? events;
+
   const SceneOverlay({
     this.selectedTile,
     this.moves = const [],
@@ -101,6 +105,7 @@ class SceneOverlay {
     this.founding,
     this.zones,
     this.defense,
+    this.events,
   });
 }
 
@@ -234,6 +239,74 @@ class ScenePainter extends CustomPainter {
       }
     }
     return path..close();
+  }
+
+  // Random events ----------------------------------------------------------------
+
+  /// A plague's region (purple), the sword's reach (blue) and the ruins.
+  void _eventMarks(Canvas canvas, EventMarks e, double t, double pulse) {
+    final fill = Paint()..style = PaintingStyle.fill;
+    final line = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeJoin = StrokeJoin.round;
+    for (final p in e.plague) {
+      if (!camera.tileMayShow(p.x, p.y)) continue;
+      fill.color = const Color(0xFFB07CF0).withValues(alpha: 0.26 + 0.06 * pulse);
+      canvas.drawPath(_outline(p, inset: 0.05), fill);
+    }
+    for (final p in e.sick) {
+      if (!camera.tileMayShow(p.x, p.y)) continue;
+      line
+        ..color = const Color(0xFFD9B3F5)
+        ..strokeWidth = 2.2;
+      canvas.drawPath(_outline(p, inset: 0.14), line);
+    }
+    for (final p in e.aura) {
+      if (!camera.tileMayShow(p.x, p.y)) continue;
+      final path = _outline(p, inset: 0.08);
+      fill.color = const Color(0xFF7EC8F0).withValues(alpha: 0.13 + 0.06 * pulse);
+      canvas.drawPath(path, fill);
+      line
+        ..color = const Color(0xFF7EC8F0).withValues(alpha: 0.55)
+        ..strokeWidth = 1.2;
+      canvas.drawPath(path, line);
+    }
+    final bearer = e.bearer;
+    if (bearer != null && camera.tileMayShow(bearer.x, bearer.y)) {
+      line
+        ..color = const Color(0xFFBFE8FF)
+        ..strokeWidth = 2.4;
+      canvas.drawPath(_outline(bearer, inset: 0.02), line);
+    }
+    for (final r in e.ruins) {
+      if (!camera.tileMayShow(r.at.x, r.at.y)) continue;
+      final color = r.sword ? const Color(0xFF7EC8F0) : const Color(0xFFE3C27E);
+      line
+        ..color = color.withValues(alpha: 0.6 + 0.3 * pulse)
+        ..strokeWidth = 2.0;
+      canvas.drawPath(_outline(r.at, inset: 0.1), line);
+      final base = _groundOf(r.at);
+      final c = base.translate(0, -17 - 2 * pulse);
+      final diamond = Path()
+        ..moveTo(c.dx, c.dy - 16)
+        ..lineTo(c.dx + 12, c.dy)
+        ..lineTo(c.dx, c.dy + 16)
+        ..lineTo(c.dx - 12, c.dy)
+        ..close();
+      fill.color = const Color(0xE6141A24);
+      canvas.drawPath(diamond, fill);
+      line
+        ..color = color
+        ..strokeWidth = 1.8;
+      canvas.drawPath(diamond, line);
+      if (r.sword) {
+        canvas.drawLine(c.translate(0, -9), c.translate(0, 8), line);
+        canvas.drawLine(c.translate(-5, -2), c.translate(5, -2), line);
+      } else {
+        fill.color = color;
+        canvas.drawCircle(c, 4.6, fill);
+      }
+    }
   }
 
   // City tiles ------------------------------------------------------------------
@@ -434,6 +507,8 @@ class ScenePainter extends CustomPainter {
     if (founding != null) _founding(canvas, founding);
     final defense = overlay.defense;
     if (defense != null && defense.rings.isNotEmpty) _towerRings(canvas, defense);
+    final events = overlay.events;
+    if (events != null) _eventMarks(canvas, events, t, pulse);
     for (final p in overlay.moves) {
       if (!camera.tileMayShow(p.x, p.y)) continue;
       final path = _outline(p, inset: 0.1);
