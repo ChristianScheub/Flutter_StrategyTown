@@ -65,6 +65,18 @@ class DiplomacyModule {
     return max(max(seen, remembered), _mine);
   }
 
+  /// On trial ('peaceFog'): the strength of [id] as seen or remembered,
+  /// without the guess that it is at least mine.
+  double _seenStrength(String id) {
+    final seen = (_strengths[s.state.units] ??= _strengthsOf(s.state.units))[id] ?? 0.0;
+    final last = mem.seenStrength[id];
+    final remembered = last == null ? 0.0 : last.$2 * pow(strengthFade, s.state.turn - last.$1);
+    return max(seen, remembered);
+  }
+
+  /// On trial ('peaceFog'): rounds between two offers of a stalemate peace.
+  static const int stalemateCooldown = 40;
+
   /// How fast (per round) a strength seen with fog of war fades from memory.
   static const double strengthFade = 0.99;
 
@@ -366,10 +378,17 @@ class DiplomacyModule {
       final losing = _strengthOf(enemy) > 1.3 * _mine;
       // Improved logic: a long war is no reason for peace while clearly stronger;
       // the war goes on until it is won.
-      final stronger = profile.advanced && AiExperiment.on('pressOn') && _mine > pressOnRatio * _strengthOf(enemy);
+      // On trial ('peaceFog'): with fog of war the rival is guessed at least
+      // as strong as I am, so "clearly stronger" never held and every war
+      // looked like a stalemate after 80 rounds; what was seen of it counts
+      // instead, and a stalemate peace is offered seldom, not every few rounds.
+      final peaceFog = AiExperiment.trial(me, 'peaceFog');
+      final theirs = peaceFog && s.state.fogOfWar ? _seenStrength(enemy) : _strengthOf(enemy);
+      final stronger = profile.advanced && AiExperiment.on('pressOn') && _mine > pressOnRatio * theirs;
       final stalemate = duration > 80 && !stronger && !_aheadInLand(enemy) && !_lastFoe(enemy);
       if (!(losing && duration >= 8) && !stalemate) continue;
-      _propose(enemy, ProposalKind.peace, terms: _tribute());
+      _propose(enemy, ProposalKind.peace,
+          terms: _tribute(), cooldown: peaceFog && !(losing && duration >= 8) ? stalemateCooldown : _cooldown);
     }
   }
 
