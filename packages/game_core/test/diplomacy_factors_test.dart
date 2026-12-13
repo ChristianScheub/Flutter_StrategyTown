@@ -127,6 +127,8 @@ class LegacyDecision {
         return theirs > 1.2 * mine
             ? (yes: true, why: 'you are clearly stronger')
             : (yes: false, why: 'no shared enemy, and you are not clearly stronger');
+      case ProposalKind.deal:
+        throw StateError('a deal has no classic answer');
     }
   }
 }
@@ -206,7 +208,7 @@ void main() {
                     ..lastWarTurn = (n * 7) % 60;
                   final profile = AiDifficulty.byName(levelNames[(seed + ids.indexOf(me) * 2) % 6])!.profile;
                   for (final other in ids.where((o) => o != me)) {
-                    for (final kind in ProposalKind.values) {
+                    for (final kind in const [ProposalKind.peace, ProposalKind.pact, ProposalKind.alliance]) {
                       final old = LegacyDecision(s, me, mem, profile).decide(other, kind);
                       final now = DiplomacyModule.prognosis(s, me, other, kind, profile: profile, memory: mem);
                       // prognosis dials the profile by the knobs: compare with the same dials.

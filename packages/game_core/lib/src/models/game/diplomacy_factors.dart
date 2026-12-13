@@ -43,11 +43,17 @@ class DiplomacyAnswer extends Equatable {
   final List<DiplomacyFactor> factors;
   final List<DiplomacyVeto> vetoes;
 
+  /// With a no that a payment could turn into a yes (deep diplomacy): how many
+  /// units of payment make the sum come out above the threshold. Null when no
+  /// payment helps (a veto, a yes already, or an AI that takes none).
+  final int? paymentUnits;
+
   const DiplomacyAnswer({
     required this.yes,
     required this.why,
     this.factors = const [],
     this.vetoes = const [],
+    this.paymentUnits,
   });
 
   double get sum => factors.fold(0.0, (a, f) => a + f.value);
@@ -62,5 +68,5 @@ class DiplomacyAnswer extends Equatable {
   }
 
   @override
-  List<Object?> get props => [yes, why, factors, vetoes];
+  List<Object?> get props => [yes, why, factors, vetoes, paymentUnits];
 }

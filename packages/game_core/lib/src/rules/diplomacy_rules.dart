@@ -1,8 +1,10 @@
 import '../models/buildings/building.dart';
+import '../models/game/deal.dart';
 import '../models/game/diplomacy.dart';
 import '../models/units/unit.dart';
 import '../models/game/game_state.dart';
 import 'action_result.dart';
+import 'diplomacy_deals.dart';
 
 /// War, peace, pacts and alliances. Everybody starts at peace; fighting needs
 /// a declaration of war; peace, a pact and an alliance need both sides to say yes.
@@ -49,9 +51,10 @@ class DiplomacyRules {
         diplomacy: state.diplomacy.withRelation(
             player, other, Relation(DiplomaticStatus.war, since: state.turn)));
     // Deep diplomacy: the declaration is remembered (what it breaks, and whether it had a reason).
-    final recorded = state.diplomacyDeep
+    var recorded = state.diplomacyDeep
         ? _record(war, warIncidents(state, player, other, justified: hasCause(state, player, other)))
         : war;
+    if (state.diplomacyDeep) recorded = _breakDeals(state, recorded, player, other);
     return ActionResult.ok(_withoutProposals(recorded, player, other));
   }
 
@@ -117,6 +120,19 @@ class DiplomacyRules {
     return state.copyWith(diplomacy: state.diplomacy.copyWith(incidents: list));
   }
 
+  /// A war ends every running deal between the two. For the one who declared
+  /// it, that breaks a treaty (one incident, with the same weight and reputation
+  /// as any broken treaty), unless the war broke a peace treaty already.
+  static GameState _breakDeals(GameState before, GameState war, String declarer, String target) {
+    final d = war.diplomacy;
+    final ending = d.deals.where((x) => x.involves(declarer) && x.involves(target)).toList();
+    if (ending.isEmpty) return war;
+    final next = war.copyWith(diplomacy: d.copyWith(deals: [for (final x in d.deals) if (!ending.contains(x)) x]));
+    if (breaksTreaty(before, declarer, target)) return next;
+    return _record(next,
+        [Incident(IncidentKind.treatyBroken, declarer, target, before.turn, justified: hasCause(before, declarer, target))]);
+  }
+
   /// [taker] took the city [victim] had (called where a building changes owner).
   static GameState recordCityTaken(GameState state, String taker, String victim) {
     if (!state.diplomacyDeep || taker == victim) return state;
@@ -130,7 +146,7 @@ class DiplomacyRules {
   static Set<String> approvers(GameState state, String from, String to) =>
       {...state.diplomacy.groupOf(from), ...state.diplomacy.groupOf(to)}..remove(from);
 
-  static ActionResult propose(GameState state, String from, String to, ProposalKind kind) {
+  static ActionResult propose(GameState state, String from, String to, ProposalKind kind, {DealTerms? terms}) {
     if (from == to || !_known(state, from) || !_known(state, to)) {
       return ActionResult.fail(state, ActionError.diplomacyInvalid);
     }
@@ -141,8 +157,15 @@ class DiplomacyRules {
       ProposalKind.pact => status == DiplomaticStatus.peace,
       ProposalKind.alliance =>
         status == DiplomaticStatus.peace || status == DiplomaticStatus.pact,
+      ProposalKind.deal => status != DiplomaticStatus.war,
     };
     if (!valid) return ActionResult.fail(state, ActionError.diplomacyInvalid);
+    // Terms (and the deal kind) are for deep games only, and must be sound.
+    if (terms != null || kind == ProposalKind.deal) {
+      if (terms == null) return ActionResult.fail(state, ActionError.diplomacyInvalid);
+      final err = DealRules.check(state, from, to, kind, terms);
+      if (err != null) return ActionResult.fail(state, err);
+    }
 
     final asked = kind == ProposalKind.alliance ? approvers(state, from, to) : {to};
     if (kind == ProposalKind.alliance) {
@@ -164,7 +187,7 @@ class DiplomacyRules {
     return ActionResult.ok(state.copyWith(
       diplomacy: d.copyWith(proposals: [
         ...d.proposals,
-        for (final to in asked) Proposal(from, to, kind, state.turn),
+        for (final to in asked) Proposal(from, to, kind, state.turn, terms),
       ]),
     ));
   }
@@ -199,9 +222,12 @@ class DiplomacyRules {
         if (d.status(from, player) != DiplomaticStatus.war) {
           return ActionResult.fail(state, ActionError.diplomacyInvalid);
         }
+        // Peace for a payment (tribute): paid now.
+        final paid = DealRules.accept(state, proposal);
+        if (!paid.ok) return paid;
         return ActionResult.ok(_withoutProposals(
-            state.copyWith(
-                diplomacy: d.withRelation(
+            paid.state.copyWith(
+                diplomacy: paid.state.diplomacy.withRelation(
                     from,
                     player,
                     Relation(DiplomaticStatus.peace,
@@ -220,6 +246,15 @@ class DiplomacyRules {
             player));
       case ProposalKind.alliance:
         return _acceptAlliance(state, player, from);
+      case ProposalKind.deal:
+        if (d.status(from, player) == DiplomaticStatus.war) {
+          return ActionResult.fail(state, ActionError.diplomacyInvalid);
+        }
+        final done = DealRules.accept(state, proposal);
+        if (!done.ok) return done;
+        final left = done.state.diplomacy;
+        return ActionResult.ok(done.state.copyWith(
+            diplomacy: left.copyWith(proposals: [for (final p in left.proposals) if (p != proposal) p])));
     }
   }
 
@@ -306,9 +341,12 @@ class DiplomacyRules {
 
   /// The incidents of the round's end (deep diplomacy): troops on foreign
   /// land, a common war, a long peace; and the faded ones go.
-  static GameState _deepRound(GameState state) {
+  static GameState _deepRound(GameState settled) {
+    // Deals first: trade moves, what ran out goes.
+    final state = DealRules.settle(settled, (id) => _known(settled, id));
     final turn = state.turn;
     final d = state.diplomacy;
+    final broken = <Deal>{};
     final add = <Incident>[];
 
     bool recent(IncidentKind kind, String a, String b, int rounds) => d.incidents.any((i) =>
@@ -334,6 +372,19 @@ class DiplomacyRules {
         if (e.value < borderTroops) continue;
         final ids = e.key.split('|');
         if (state.isEliminated(ids[0]) || state.isEliminated(ids[1])) continue;
+        // A border guarantee: the violation counts twice and ends the deal as a broken treaty.
+        final guard = d.deals
+            .where((x) => x.terms.guarantee && x.involves(ids[0]) && x.involves(ids[1]) && turn < x.until)
+            .toList();
+        if (guard.isNotEmpty) {
+          broken.addAll(guard);
+          add.addAll([
+            Incident(IncidentKind.borderViolation, ids[0], ids[1], turn),
+            Incident(IncidentKind.borderViolation, ids[0], ids[1], turn),
+            Incident(IncidentKind.treatyBroken, ids[0], ids[1], turn),
+          ]);
+          continue;
+        }
         if (recent(IncidentKind.borderViolation, ids[0], ids[1], borderCooldown)) continue;
         add.add(Incident(IncidentKind.borderViolation, ids[0], ids[1], turn));
       }
@@ -367,8 +418,11 @@ class DiplomacyRules {
     }
 
     final kept = [for (final i in d.incidents) if (!i.fadedAt(turn)) i];
-    if (add.isEmpty && kept.length == d.incidents.length) return state;
-    return _record(state.copyWith(diplomacy: d.copyWith(incidents: kept)), add);
+    if (add.isEmpty && kept.length == d.incidents.length && broken.isEmpty && identical(state, settled)) return state;
+    return _record(
+        state.copyWith(
+            diplomacy: d.copyWith(incidents: kept, deals: [for (final x in d.deals) if (!broken.contains(x)) x])),
+        add);
   }
 
   static GameState _withoutProposals(GameState state, String a, String b) {

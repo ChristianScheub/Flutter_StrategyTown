@@ -21,9 +21,14 @@ class Vision {
 
   Vision._(this._cells, this._eyes, this._far);
 
-  /// The players who share what they see with [player]: itself and its allies.
-  static Set<String> sideOf(GameState state, String player) =>
-      {player, ...state.diplomacy.alliesOf(player)};
+  /// The players who share what they see with [player]: itself and its
+  /// allies, and (deep diplomacy) those it has a deal to share sight with.
+  static Set<String> sideOf(GameState state, String player) => {
+        player,
+        ...state.diplomacy.alliesOf(player),
+        if (state.diplomacyDeep && state.diplomacy.deals.isNotEmpty)
+          ...state.diplomacy.sightPartnersOf(player, state.turn),
+      };
 
   factory Vision.of(GameState state, String player) {
     final side = sideOf(state, player);
