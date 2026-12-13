@@ -225,7 +225,7 @@ class DiplomacyModule {
       if (!profile.dealPolicy.acceptsPayments) return veto('this AI makes no deals');
       if (terms.lasts && !profile.dealPolicy.acceptsLasting) return veto('this AI only takes simple payments');
       if (terms.hasTech) {
-        if (!profile.dealPolicy.acceptsLasting) return veto('this AI does not trade technologies');
+        if (!profile.dealPolicy.acceptsLasting) return veto('this computer player does not trade technologies');
         // The rules for a technology (read from the side of the one who asks).
         final problem = TechTradeRules.problem(s.state, other, me, terms);
         if (problem != null) return veto(problem.reason);

@@ -137,7 +137,7 @@ Valid (`TechTradeRules.problem`, `DealRules.check`, again at the answer;
 
 ### Computer players (`deal_policy.dart`, `diplomacy_module.dart`)
 
-- Easy and below do not trade technologies ("this AI does not trade technologies").
+- Easy and below do not trade technologies ("this computer player does not trade technologies").
   Medium and above weigh the term in the points of the deep-diplomacy answer:
   a technology they get counts its value points x 0.1 like a payment of that
   size (`Technology to them`), one they give counts `techSellFactor` = 1.5

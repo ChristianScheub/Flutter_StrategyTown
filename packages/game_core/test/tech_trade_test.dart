@@ -291,7 +291,7 @@ void main() {
     test('easy computer players do not trade technologies at all', () {
       final a = ask(base, const DealTerms(techGet: gunpowder, give: {ResourceType.wood: 100000}), profile: easy);
       expect(a.yes, isFalse);
-      expect(a.why, 'this AI does not trade technologies');
+      expect(a.why, 'this computer player does not trade technologies');
     });
 
     /// With pacts in place, so that no pact offer takes the turn of a deal offer.
