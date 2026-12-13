@@ -367,13 +367,16 @@ class ResearchRules {
   /// that is shorter).
   ///
   /// Asking for many technologies, hand over [visibleRivals] (see
-  /// [EraRules.visibleRivals]) so that sight is worked out once.
+  /// [EraRules.visibleRivals]) so that sight is worked out once. With
+  /// [catchUp] false the time before catching up is returned (the screens
+  /// show "9 -> 5 rounds").
   static int turnsFor(GameState state, String playerId, Technology tech,
-      {TechTree tree = TechTree.standard, Building? university, Set<String>? visibleRivals}) {
+      {TechTree tree = TechTree.standard, Building? university, Set<String>? visibleRivals, bool catchUp = true}) {
     final saved = turnsSaved(state, playerId, university: university, tree: tree);
     final floor = tech.turns < 2 ? tech.turns : 2;
     var turns = tech.turns - saved;
     if (turns < floor) turns = floor;
+    if (!catchUp) return turns;
     // Catching up: what an ally knows takes half the time, what a rival you
     // can see knows 30% less (never below 2 rounds; the cost stays).
     final share = EraRules.catchUpShare(state, playerId, tech, visible: visibleRivals);
