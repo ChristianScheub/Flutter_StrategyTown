@@ -3,6 +3,7 @@ import '../../models/game/game_state.dart';
 import '../../models/map/position.dart';
 import '../../models/units/unit.dart';
 import '../../rules/diplomacy_rules.dart';
+import '../../models/resource/resource.dart';
 import '../../rules/path_finder.dart';
 import '../../rules/research_rules.dart';
 import 'ai_profile.dart';
@@ -116,7 +117,7 @@ class Tactics {
     final a = 1 + ResearchRules.attackBonus(state, attacker.ownerID, attacker.type);
     final d = 1 + ResearchRules.defenceBonus(state, defender.ownerID, defender.type);
     final kind = attacker.spec.strongAgainst[defender.spec.domain] ?? 1.0;
-    final value = (raw * a * kind / d).roundToDouble().clamp(1, 999).toDouble();
+    final value = (raw * a * kind / d).roundToDouble().clamp(1, Resource.maxAmount).toDouble();
     return garrisoned ? value : _damage[key] = value;
   }
 
