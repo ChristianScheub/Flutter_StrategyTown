@@ -74,6 +74,9 @@ class HuntModule {
   /// then; three times as long, whatever is aboard).
   static const int maxWait = 8;
 
+  /// The army a player has before it goes over the water.
+  static const int minArmy = 20;
+
   /// The largest invasion force, and the most boats the hunt trains.
   static const int maxForce = 40, maxBoats = 8;
 
@@ -114,11 +117,18 @@ class HuntModule {
       _stop();
       return;
     }
+    // Only an army that holds home goes over the water (sent early, or while
+    // home is threatened, it was missed there: a player lost its realm).
+    final ready = plan.phase != AiPhase.defend && v.army.length >= minArmy;
     // The rival's dams on my shore: walk them, taking one after the other.
-    _takeDams(v, rivals);
+    if (ready) _takeDams(v, rivals);
     Position? goal;
     var attack = false;
     if (cities.isNotEmpty) {
+      if (!ready) {
+        _stop();
+        return;
+      }
       final home = v.myCities.first.position;
       cities.sort((a, b) => a.position.manhattanDistance(home).compareTo(b.position.manhattanDistance(home)));
       goal = cities.first.position;

@@ -22,9 +22,14 @@ GameState world({List<Unit> units = const [], bool island = true}) {
     }
   }
   map = map.withTiles(tiles);
+  // An army that holds home (the hunt waits for one).
+  final army = [
+    for (var i = 0; i < HuntModule.minArmy; i++)
+      UnitFactory.createUnit(UnitType.soldierTroop, pos(-15 + i % 5, -8 + i ~/ 5), ownerID: me),
+  ];
   var s = GameState.empty().withEveryoneAtWar().copyWith(
         map: map,
-        units: units,
+        units: [...units, ...army],
         buildings: [
           Building.create(BuildingType.cityCenter, pos(-5, 0), ownerID: me),
           Building.create(BuildingType.cityCenter, pos(6, 0), ownerID: rival),
