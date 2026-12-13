@@ -372,3 +372,20 @@ then two settlers instead of one.
 Tuning order when a step is off: first `ambition` of the lower level (continuous), then
 `reactionChance`, then the head start (`reactionDefence` stays at most 1); `coordination` steps are coarse and only moved if the others do
 not reach.
+
+## First screening (phase 3, 13 Dec 2026)
+
+Two players, fog of war, seats swapped every game, `medium` distance, 250 rounds, 100 games per
+pair (seeds 1000–1099). A game without a winner counts by `standing()` at the end (≥ 0.2 a win,
+≤ −0.2 a loss, else half). The share is the upper level's, ± one standard error.
+
+| Pair (upper vs lower) | upper wins | decided games | mean rounds | target 70–80 % |
+|---|---|---|---|---|
+| Easy vs Very easy | 60.0 % ± 4.9 | 2 / 100 | 250 | too close |
+| Medium vs Easy | 87.0 % ± 3.4 | 15 / 100 | 244 | too far apart |
+| Hard vs Medium | 66.5 % ± 4.7 | 16 / 100 | 242 | slightly close; Medium does not beat Hard |
+| Very hard vs Hard | 70.5 % ± 4.6 | 44 / 100 | 197 | on target |
+| Adaptive AI vs Hard | 60.5 % ± 4.9 | 26 / 100 | 227 | the network adds a little |
+
+Next: Easy a bit stronger (ambition 0.5 or `reactionChance` 1), measured against Very easy and
+against Medium before it is taken over.
