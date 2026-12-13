@@ -64,7 +64,7 @@ class AirModule {
 
   /// How many aircraft the AI wants: a few per four soldiers, at least two.
   int _wantedCount(AiView v) =>
-      ((v.army.length ~/ 4 + 1) * mem.knobs.airFactor).round().clamp(1, _rich(v) ? richAirCap : 12);
+      ((v.army.length ~/ 4 + 1 + mem.knobs.airBase) * mem.knobs.airFactor).round().clamp(1, _rich(v) ? richAirCap : 12);
 
   /// Improved logic ('airPower'): towers do not shoot at aircraft, so once the
   /// stores are full more of them fly, fighters first (they hit harder and

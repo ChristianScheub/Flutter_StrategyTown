@@ -122,7 +122,7 @@ class HuntModule {
     }
     // Only an army that holds home goes over the water (sent early, or while
     // home is threatened, it was missed there: a player lost its realm).
-    final ready = plan.phase != AiPhase.defend && v.army.length >= minArmy;
+    final ready = plan.phase != AiPhase.defend && v.army.length >= (minArmy * mem.knobs.seaPace).round();
     // The rival's dams on my shore: walk them, taking one after the other.
     if (ready) _takeDams(v, rivals);
     Position? goal;
@@ -140,7 +140,7 @@ class HuntModule {
     } else if (cities.isEmpty &&
         state.fogOfWar &&
         _unfound(state, others) &&
-        ((mem.huntQuiet > 0 && state.turn - mem.huntQuiet >= searchAfter) || state.turn >= searchFrom)) {
+        ((mem.huntQuiet > 0 && state.turn - mem.huntQuiet >= searchAfter * mem.knobs.seaPace) || state.turn >= searchFrom * mem.knobs.seaPace)) {
       // Somebody (at war or not) of whom no city is known: look for them,
       // a game is only won with everybody found.
       goal = _searchGoal(v);
@@ -852,12 +852,12 @@ class HuntModule {
     final defenders = v.enemyUnits.where((u) => u.isCombatUnit && u.position.manhattanDistance(goal) <= 6).length;
     // Against a real army a handful landing at a time only feeds it: a third
     // of the army (up to [maxForce]) goes over at once.
-    final force = attack ? max((6 + 2 * defenders).clamp(6, 16), min(v.army.length ~/ 3, maxForce)) : 0;
+    final force = attack ? max((6 + 2 * defenders).clamp(6, 16), min((v.army.length * mem.knobs.seaFactor / 3).floor(), (maxForce * mem.knobs.seaFactor).round())) : 0;
     var room = boats.fold(0, (a, b) => a + NavalRules.capacity(b.type));
     final loaded = boats.fold(0, (a, b) => a + NavalRules.cargoOf(s.state, b.id).length);
     final party = settle ? _settlers.party(v, mem.huntLand, harbour.position) : const <Unit>[];
     final wanted = attack ? force : settle ? loaded + party.length : 1;
-    if ((attack ? room < force && boats.length < maxBoats : boats.isEmpty) && harbour.ownerID == me) {
+    if ((attack ? room < force && boats.length < (maxBoats * mem.knobs.seaFactor).round() : boats.isEmpty) && harbour.ownerID == me) {
       final type =
           attack && ResearchRules.canTrain(state, me, UnitType.cruiser) ? UnitType.cruiser : UnitType.scoutBoat;
       if (_train(v, harbour.id, type)) room += NavalRules.capacity(type);
