@@ -19,8 +19,8 @@ import 'ai_view.dart';
 /// same weather report a human reads ([EventRules.upcoming]) and what is
 /// running now ([EventRules.activeFor]).
 ///
-/// Each answer has a name of its own, so it can be tried on its own
-/// ([AiExperiment.trial]):
+/// Each answer has a name of its own, so it can be switched off on its own
+/// ([AiExperiment.off]):
 ///  * `evPlague`: Medicine first when a plague is announced; from the warning
 ///    on the wounded go into a city (one with housing first) to heal there.
 ///  * `evFood`: food that a drought would spoil, or a rich harvest brings in,
@@ -38,9 +38,12 @@ import 'ai_view.dart';
 class EventResponse {
   EventResponse._();
 
-  /// The answers every computer player plays (each can be switched off for a
-  /// comparison with [AiExperiment.off]); the others only on trial.
-  static const Set<String> adopted = {};
+  /// The answers every computer player plays, on every level (each can be
+  /// switched off for a comparison with [AiExperiment.off]); others would
+  /// only be played on trial.
+  static const Set<String> adopted = {
+    'evPlague', 'evFood', 'evFlood', 'evCrater', 'evDam', 'evFind', 'evWar', 'evSword',
+  };
 
   /// Whether [player] plays the answer [name] (events must be on).
   static bool on(GameState state, String player, String name) =>

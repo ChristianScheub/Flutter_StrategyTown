@@ -51,26 +51,16 @@ GameState withFood(GameState s, String p, int food) {
 Unit hurt(Unit u, int health) => u.copyWith(combatCapability: u.combatCapability!.copyWith(currentHealth: health));
 
 void main() {
-  setUp(() {
-    GameRng.seed(1);
-    AiExperiment.fogTrial
-      ..clear()
-      ..add('c');
-    AiExperiment.trialOnly.clear();
-  });
-  tearDown(() {
-    AiExperiment.fogTrial.clear();
-    AiExperiment.trialOnly.clear();
-  });
+  setUp(() => GameRng.seed(1));
+  tearDown(AiExperiment.off.clear);
 
-  test('nothing of it is played without the trial, nor with events off', () {
+  test('every answer is played by default; each can be switched off, and none with events off', () {
     var s = world(units: [unit(UnitType.soldierTroop, -12, 10)]);
     s = s.copyWith(turn: roundBefore(s, EventKind.plague));
     expect(EventResponse.wantsMedicine(s, 'c'), isTrue);
-    AiExperiment.fogTrial.clear();
+    AiExperiment.off.add('evPlague');
     expect(EventResponse.wantsMedicine(s, 'c'), isFalse);
-    expect(EventResponse.extraSoldiers(s, 'c'), 0);
-    AiExperiment.fogTrial.add('c');
+    AiExperiment.off.clear();
     expect(EventResponse.wantsMedicine(s.copyWith(eventFrequency: EventFrequency.off), 'c'), isFalse);
   });
 
@@ -158,7 +148,7 @@ void main() {
       final wet = plan.tiles.first.$1;
       expect(EventResponse.floodSite(s, 'c', wet), isTrue);
       expect(EventResponse.floodSite(s, 'c', pos(-12, 9)), isFalse);
-      AiExperiment.fogTrial.clear();
+      AiExperiment.off.add('evFlood');
       expect(EventResponse.floodSite(s, 'c', wet), isFalse);
     });
 
@@ -204,7 +194,7 @@ void main() {
     expect(EventResponse.targetBonus(s, 'c', soldier), 0);
     // Its time is over: no sword any more.
     expect(EventResponse.targetBonus(s.copyWith(turn: 91), 'c', bearer), 0);
-    AiExperiment.fogTrial.clear();
+    AiExperiment.off.add('evSword');
     expect(EventResponse.targetBonus(s, 'c', bearer), 0);
   });
 

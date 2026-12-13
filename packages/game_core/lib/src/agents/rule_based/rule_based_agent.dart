@@ -174,7 +174,7 @@ class RuleBasedAgent implements PlayerAgent {
     timed('explore', () => ExploreModule(session, _memory).run());
     // Random events: units out of the rings of meteorites and the reach of a flood.
     if (session.real.eventFrequency.isOn) timed('hazard', () => HazardModule(session).run());
-    // Random events (on trial): in a plague the wounded go home to heal.
+    // Random events: the wounded go home in a plague, a fighter to a ruin seen, dams.
     if (session.real.eventFrequency.isOn) timed('events', () => EventResponseModule(session, _memory).run());
     // Random events (on trial): one light fighter goes for the ruin.
     if (session.real.eventFrequency.isOn && AiExperiment.trial(session.playerId, 'ruins')) {
