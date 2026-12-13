@@ -12,6 +12,7 @@ import 'ai_memory.dart';
 import 'ai_plan.dart';
 import 'ai_profile.dart';
 import 'ai_view.dart';
+import 'event_response.dart';
 import 'front_builder.dart';
 import 'map_scan.dart';
 import 'tactics.dart';
@@ -671,6 +672,7 @@ class MilitaryModule {
           : 10.0 - (e.combatCapability?.currentHealth ?? 0) / 10;
       if (tac == null && e.combatCapability == null) score += 5;
       score -= d * 0.1;
+      score += EventResponse.targetBonus(s.state, s.playerId, e);
       if (score > bestScore || (score == bestScore && i < bestAt)) {
         bestScore = score;
         bestAt = i;

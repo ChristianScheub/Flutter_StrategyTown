@@ -187,4 +187,53 @@ void main() {
     final old = EventLogEntry(round: 50, kind: EventKind.flood, player: 'h', phase: 'hit', amount: 6);
     expect(EventResponse.aggression(logged([old]), 'c', ['h']), 0);
   });
+
+  test('the bearer of an enemy sword is the first target', () {
+    final bearer = unit(UnitType.commander, 5, 5, owner: 'h');
+    final other = unit(UnitType.commander, 6, 5, owner: 'h');
+    final soldier = unit(UnitType.soldierTroop, 7, 5, owner: 'h');
+    final sword = FindSite(id: 'sw', kind: EventKind.sword, player: 'h', x: 5, y: 5, carrier: bearer.id, until: 90);
+    final s = world(units: [bearer, other, soldier]).copyWith(events: GameEvents.none.copyWith(sites: [sword]));
+    expect(EventResponse.targetBonus(s, 'c', bearer), greaterThan(0));
+    expect(EventResponse.targetBonus(s, 'c', other), 0);
+    expect(EventResponse.targetBonus(s, 'c', soldier), 0);
+    // Its time is over: no sword any more.
+    expect(EventResponse.targetBonus(s.copyWith(turn: 91), 'c', bearer), 0);
+    AiExperiment.fogTrial.clear();
+    expect(EventResponse.targetBonus(s, 'c', bearer), 0);
+  });
+
+  group('ruins', () {
+    // A walkable tile a few tiles from the city, and a ruin farther on.
+    Position walkable(GameState s, int dx) {
+      for (var dy = 0; dy < 10; dy++) {
+        final p = pos(-12 + dx, 9 + dy);
+        if (s.map.getTile(p).isWalkable) return p;
+      }
+      throw StateError('no land');
+    }
+
+    test('a fighter goes for a ruin once it has been seen, not before', () {
+      final s0 = world();
+      final at = walkable(s0, 2);
+      final ruinAt = walkable(s0, 9);
+      final fighter = unit(UnitType.soldierTroop, at.x, at.y);
+      FindSite ruin(bool seen) => FindSite(id: 'r', kind: EventKind.find, player: 'c', x: ruinAt.x, y: ruinAt.y, seen: seen);
+      final unseen = world(units: [fighter]).copyWith(events: GameEvents.none.copyWith(sites: [ruin(false)]));
+      // In sight of the fighter it counts as seen as well: put it out of sight for this one.
+      if (EventRules.visibleSites(unseen, 'c').isEmpty) {
+        final session = AgentSession(unseen, 'c');
+        EventResponseModule(session, AiMemory()).run();
+        expect(GameState.unitById(session.real.units, fighter.id)!.position, fighter.position);
+      }
+      final seen = world(units: [fighter]).copyWith(events: GameEvents.none.copyWith(sites: [ruin(true)]));
+      final session = AgentSession(seen, 'c');
+      final mem = AiMemory();
+      EventResponseModule(session, mem).run();
+      final now = GameState.unitById(session.real.units, fighter.id)?.position;
+      // It went (or took the ruin on the way, which ends the site).
+      expect(now == null || now.manhattanDistance(ruinAt) < fighter.position.manhattanDistance(ruinAt), isTrue);
+      expect(mem.drafted, contains(fighter.id));
+    });
+  });
 }

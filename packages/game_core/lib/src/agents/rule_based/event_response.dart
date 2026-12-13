@@ -12,6 +12,7 @@ import '../../rules/terrain_events.dart';
 import '../agent_session.dart';
 import 'ai_memory.dart';
 import 'ai_profile.dart';
+import 'ai_view.dart';
 
 /// Random events, answered the way a careful player answers them: from the
 /// same weather report a human reads ([EventRules.upcoming]) and what is
@@ -27,6 +28,9 @@ import 'ai_profile.dart';
 ///    go on the fertile mud a flood leaves behind.
 ///  * `evCrater`: miners go for the iron of a meteorite's crater.
 ///  * `evWar`: an enemy whose army an event has just hurt is attacked sooner.
+///  * `evSword`: the bearer of an enemy's magic sword is the first target.
+///  * `evFind`: a fighter goes for a ruin of its own once one has been seen
+///    (not before, and not while a war is on).
 class EventResponse {
   EventResponse._();
 
@@ -136,6 +140,19 @@ class EventResponse {
   static bool craterFirst(GameState state, String player) =>
       on(state, player, 'evCrater') && state.events.log.any((e) => e.kind == EventKind.meteor);
 
+  // ---- the sword -------------------------------------------------------------
+
+  /// What is added to the value of attacking [e]: much when it carries an
+  /// enemy's magic sword (its fall leaves the sword lying, and the attack of
+  /// everything round it is doubled while it lives).
+  static double targetBonus(GameState state, String player, Unit e) {
+    if (state.events.sites.isEmpty || e.type != UnitType.commander || !on(state, player, 'evSword')) return 0;
+    for (final site in state.events.sites) {
+      if (site.kind == EventKind.sword && site.carrier == e.id && site.player != player && state.turn <= site.until) return 8;
+    }
+    return 0;
+  }
+
   // ---- war -------------------------------------------------------------------
 
   /// How many rounds after an event an enemy counts as weakened.
@@ -172,7 +189,8 @@ class EventResponse {
 }
 
 /// The moves of [EventResponse] that need units: in a plague the wounded go
-/// home to heal. Runs before the army, which then leaves them alone.
+/// home to heal, and a fighter walks to a ruin that has been seen. Runs
+/// before the army, which then leaves them alone.
 class EventResponseModule {
   final AgentSession s;
   final AiMemory mem;
@@ -188,6 +206,56 @@ class EventResponseModule {
   static const int reach = 2;
 
   void run() {
+    _plague();
+    _find();
+  }
+
+  /// How far a ruin may be (in tiles) for a fighter to go there.
+  static const int findReach = 30;
+
+  void _find() {
+    final real = s.real;
+    if (!EventResponse.on(real, me, 'evFind')) return;
+    if (real.events.sites.isEmpty) {
+      mem.ruinSeeker = null;
+      return;
+    }
+    Position? ruin;
+    for (final site in EventRules.visibleSites(real, me)) {
+      if (site.kind == EventKind.find && site.player == me) ruin = Position(x: site.x, y: site.y);
+    }
+    if (ruin == null || AiView(s.state, me).opponents.isNotEmpty) {
+      mem.ruinSeeker = null;
+      return;
+    }
+    final target = ruin;
+    var seeker = mem.ruinSeeker == null ? null : GameState.unitById(s.state.units, mem.ruinSeeker!);
+    if (seeker == null) {
+      var best = findReach + 1;
+      for (final u in s.state.units) {
+        if (u.ownerID != me || !u.isCombatUnit || u.isNaval || u.isAir || u.type == UnitType.commander) continue;
+        if (s.state.isEmbarked(u.id) || !u.canAct || u.actionsLeft <= 0) continue;
+        final d = u.position.manhattanDistance(target);
+        if (d < best) {
+          best = d;
+          seeker = u;
+        }
+      }
+    }
+    if (seeker == null) return;
+    mem.ruinSeeker = seeker.id;
+    if (!seeker.canAct || seeker.actionsLeft <= 0) return;
+    mem.drafted.add(seeker.id);
+    final route = PathFinder.path(s.state, seeker, target);
+    if (route == null || route.isEmpty) {
+      mem.ruinSeeker = null;
+      return;
+    }
+    final steps = route.length < seeker.actionsLeft ? route.length : seeker.actionsLeft;
+    s.move(seeker.id, route[steps - 1]);
+  }
+
+  void _plague() {
     final state = s.state;
     if (!EventResponse.on(state, me, 'evPlague') || !EventResponse.running(state, me, EventKind.plague)) return;
     final cities = [for (final b in state.buildings) if (b.ownerID == me && b.type == BuildingType.cityCenter) b];
