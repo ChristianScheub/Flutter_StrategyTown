@@ -58,18 +58,23 @@ class WorldGen {
   static const double _seaLevel = -0.18;
   static const double _fineAmp = 0.12, _fineScale = 0.07;
   static const double _coreRadius = 40, _coreFade = 80, _coreBoost = 0.8;
-  static const int _bays = 4;
-  static const double _bayDist = 78, _bayRad = 52, _bayAmp = 1.2;
+  static const int _bays = 5;
+  static const double _bayDist = 80, _bayRad = 48, _bayAmp = 1.2;
+
+  // Lakes of their own (not at a river's end): one of 60 x 60 tiles in seven
+  // of ten cells, 7 to 15 tiles wide, never at the start.
+  static const int _lakeCell = 60;
+  static const double _lakeChance = 0.7, _lakeMin = 7, _lakeMax = 15, _lakeFreeRadius = 30;
 
   // Rivers.
   static const int _cell = 14;
   static const double _heightOctave2 = 0.3, _heightOctave3 = 0.1;
-  static const double _springShare = 0.06;
+  static const double _springShare = 0.08;
   static const double _springMinHeight = 0.1;
   static const int _springSearchCap = 300;
   static const int _wideUpstream = 40, _hugeUpstream = 130;
   static const double _meander = 0.28, _meanderWave = 16;
-  static const double _fordChance = 0.4, _fordLength = 2;
+  static const double _fordChance = 0.3, _fordLength = 2;
 
   static const _dirs = [(1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (-1, 1), (1, -1), (-1, -1)];
   static final List<double> _gx = List.generate(16, (i) => cos(i * pi / 8));
@@ -282,9 +287,31 @@ class WorldGen {
         _drawRiver(out, ox, oy, c, d, catchment >= _hugeUpstream ? 3 : (catchment >= _wideUpstream ? 2 : 1));
       }
     }
+    _drawLakes(out, ox, oy);
     for (var y = 0; y < _block; y++) {
       for (var x = 0; x < _block; x++) {
         if (_continent((ox + x).toDouble(), (oy + y).toDouble()) < _seaLevel) out[y * _block + x] = WorldKind.sea;
+      }
+    }
+  }
+
+  void _drawLakes(Uint8List out, int ox, int oy) {
+    for (var j = (oy / _lakeCell).floor() - 1; j <= ((oy + _block) / _lakeCell).floor() + 1; j++) {
+      for (var i = (ox / _lakeCell).floor() - 1; i <= ((ox + _block) / _lakeCell).floor() + 1; i++) {
+        if ((_hash(i, j, 101) % 1000) / 1000 >= _lakeChance) continue;
+        final lx = (i + 0.2 + 0.6 * (_hash(i, j, 102) % 1000) / 1000) * _lakeCell;
+        final ly = (j + 0.2 + 0.6 * (_hash(i, j, 103) % 1000) / 1000) * _lakeCell;
+        if (lx * lx + ly * ly < _lakeFreeRadius * _lakeFreeRadius) continue;
+        final radius = _lakeMin + (_lakeMax - _lakeMin) * (_hash(i, j, 104) % 1000) / 1000;
+        final x0 = (lx - radius * 1.4).floor(), x1 = (lx + radius * 1.4).ceil();
+        final y0 = (ly - radius * 1.4).floor(), y1 = (ly + radius * 1.4).ceil();
+        for (var y = y0; y <= y1; y++) {
+          for (var x = x0; x <= x1; x++) {
+            final dx = x - lx, dy = y - ly;
+            final r = radius * (1 + 0.35 * _noise(x / 7.0, y / 7.0, 105));
+            if (dx * dx * 0.8 + dy * dy * 1.25 <= r * r) _plot(out, ox, oy, x, y, WorldKind.lake);
+          }
+        }
       }
     }
   }
