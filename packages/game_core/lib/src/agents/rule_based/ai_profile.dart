@@ -1,4 +1,5 @@
 import '../../models/game/game_state.dart';
+import '../../rules/diplomacy_opinion.dart';
 import '../../models/resource/resource.dart';
 import '../../models/units/unit.dart';
 import '../../models/units/unit_factory.dart';
@@ -94,6 +95,18 @@ class AiProfile {
 
   /// How much diplomacy it uses.
   final DiplomacyLevel diplomacy;
+
+  /// What it remembers of the others' deeds in a game with deep diplomacy, by
+  /// level (one table, here): Very easy nothing (its diplomacy is war and
+  /// peace only); Easy conquests and betrayal; every other level (Medium,
+  /// Very hard, Hard, the Hard rules and the next version) everything, with
+  /// the situation and the others' reputation. The Adaptive AI's network sees
+  /// none of it: it plays the Hard rules on top of its own decisions.
+  DiplomacyMemory get diplomacyMemory => switch (diplomacy) {
+        DiplomacyLevel.basic => DiplomacyMemory.none,
+        DiplomacyLevel.full => DiplomacyMemory.conquestAndBetrayal,
+        DiplomacyLevel.smart => DiplomacyMemory.all,
+      };
 
   /// Whether a neural network makes its big decisions.
   final bool neural;

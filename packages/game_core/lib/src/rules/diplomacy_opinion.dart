@@ -1,0 +1,257 @@
+import '../agents/rule_based/ai_view.dart';
+import '../models/game/diplomacy.dart';
+import '../models/game/diplomacy_factors.dart';
+import '../models/game/game_state.dart';
+import '../models/units/unit.dart';
+import 'diplomacy_rules.dart';
+
+/// What a player takes into account when it forms an opinion: which kinds of
+/// incident it remembers, whether it weighs the situation (strength, a common
+/// enemy, a war on two fronts, a long war) and whether it counts the others'
+/// reputation. The computer levels differ in this (see `AiProfile.diplomacyMemory`).
+class DiplomacyMemory {
+  final Set<IncidentKind> kinds;
+  final bool situation;
+  final bool reputation;
+
+  const DiplomacyMemory(this.kinds, {this.situation = false, this.reputation = false});
+
+  /// Remembers nothing: no opinion at all.
+  static const none = DiplomacyMemory({});
+
+  /// Only conquests and betrayal.
+  static const conquestAndBetrayal =
+      DiplomacyMemory({IncidentKind.cityTaken, IncidentKind.allianceLeft}, reputation: true);
+
+  /// Everything.
+  static final all = DiplomacyMemory({...IncidentKind.values}, situation: true, reputation: true);
+
+  bool get isNone => kinds.isEmpty && !situation && !reputation;
+}
+
+/// What one player thinks of another: a list of factors (the incidents that
+/// still count, the situation, the other's reputation) and their sum from -100
+/// to +100. A pure function of the game state, used by the computer players to
+/// answer and to choose targets and by the windows to show why.
+class DiplomacyOpinion {
+  /// The value is kept between these.
+  static const double limit = 100;
+
+  /// What an opinion at or below this means (the AI may take revenge) and at or above (a friend).
+  static const double hostile = -40;
+  static const double friendly = 40;
+
+  /// Situation numbers (opinion points).
+  static const double respectMax = 10;
+  static const double commonEnemy = 8;
+  static const double stretchedThin = 6;
+  static const double weariness = 10;
+
+  /// A war must be this old (rounds) before it tires.
+  static const int wearinessFrom = 40;
+
+  final String holder;
+  final String about;
+  final List<DiplomacyFactor> factors;
+
+  const DiplomacyOpinion(this.holder, this.about, this.factors);
+
+  /// The sum of the factors, from -100 to +100.
+  double get value => raw.clamp(-limit, limit).toDouble();
+
+  double get raw => factors.fold(0.0, (a, f) => a + f.value);
+
+  /// "hostile", "unfriendly", "neutral", "friendly" ...
+  String get word => value <= -60
+      ? 'hostile'
+      : value <= -20
+          ? 'unfriendly'
+          : value < 20
+              ? 'neutral'
+              : value < 60
+                  ? 'friendly'
+                  : 'devoted';
+
+  /// What [a] thinks of [b] in [state].
+  static DiplomacyOpinion of(GameState state, String a, String b, {DiplomacyMemory? memory}) {
+    final m = memory ?? DiplomacyMemory.all;
+    final factors = <DiplomacyFactor>[];
+    if (a == b || m.isNone) return DiplomacyOpinion(a, b, factors);
+    final turn = state.turn;
+    final incidents = state.diplomacy.incidents;
+
+    // What the incidents between them still weigh, one line per kind.
+    for (final kind in IncidentKind.values) {
+      if (!m.kinds.contains(kind)) continue;
+      var sum = 0.0, count = 0, last = -1;
+      for (final i in incidents) {
+        if (i.kind != kind) continue;
+        final between = kind.symmetric
+            ? (i.actor == a && i.victim == b) || (i.actor == b && i.victim == a)
+            : i.actor == b && i.victim == a;
+        if (!between) continue;
+        final v = i.influence(turn);
+        if (v == 0) continue;
+        sum += v;
+        count++;
+        if (i.turn > last) last = i.turn;
+      }
+      if (count == 0) continue;
+      final left = kind.rounds - (turn - last);
+      factors.add(DiplomacyFactor(count > 1 ? '${kind.label} (x$count)' : kind.label, sum,
+          'round $last, fades in $left ${left == 1 ? 'round' : 'rounds'}'));
+    }
+
+    // What they did to others.
+    if (m.reputation) {
+      final rep = reputationOf(state, b, memory: m, except: a);
+      if (rep != 0) factors.add(DiplomacyFactor('Reputation', rep, 'treaties broken and alliances left, with others'));
+    }
+
+    if (m.situation) {
+      final mine = strengthOf(state, a), theirs = strengthOf(state, b);
+      if (mine > 0 || theirs > 0) {
+        final respect = mine > 0 ? ((theirs / mine - 1) * 20).clamp(-respectMax, respectMax).toDouble() : respectMax;
+        if (respect.abs() >= 0.5) {
+          factors.add(DiplomacyFactor(respect > 0 ? 'Respect for their army' : 'Weak army', respect,
+              mine > 0 ? '${(theirs / mine).toStringAsFixed(1)}x their own' : 'they have no army'));
+        }
+      }
+      final warsA = _wars(state, a);
+      final warsB = _wars(state, b);
+      if (warsA.intersection(warsB).isNotEmpty) {
+        factors.add(const DiplomacyFactor('Common enemy', commonEnemy, 'they fight the same player'));
+      }
+      final war = state.diplomacy.relation(a, b);
+      if (war.status == DiplomaticStatus.war) {
+        if (warsA.length >= 2) {
+          factors.add(DiplomacyFactor('Stretched thin', stretchedThin, 'at war with ${warsA.length} players'));
+        }
+        final age = turn - war.since;
+        if (age > wearinessFrom) {
+          factors.add(DiplomacyFactor('War weariness',
+              ((age - wearinessFrom) / 8).clamp(0, weariness).toDouble(), 'the war is $age rounds old'));
+        }
+      }
+    }
+    return DiplomacyOpinion(a, b, factors);
+  }
+
+  /// How the others think of [player]: the reputation weights of what it did
+  /// (treaties broken, alliances left) that have not faded, summed (zero or
+  /// negative). What it did to [except] is left out (that is in the opinion
+  /// of [except] already).
+  static double reputationOf(GameState state, String player,
+      {DiplomacyMemory? memory, String? except}) {
+    final m = memory ?? DiplomacyMemory.all;
+    var sum = 0.0;
+    for (final i in state.diplomacy.incidents) {
+      if (i.actor != player || i.victim == except || !m.kinds.contains(i.kind)) continue;
+      sum += i.reputation(state.turn);
+    }
+    return sum;
+  }
+
+  static Set<String> _wars(GameState state, String id) => {
+        for (final other in state.playerManager.playerIds)
+          if (other != id && !state.isEliminated(other) && DiplomacyRules.atWar(state, id, other)) other,
+      };
+
+  /// The strength of [id]'s army (the same measure the AI uses), worked out
+  /// once per list of units.
+  static double strengthOf(GameState state, String id) =>
+      (_strengths[state.units] ??= _strengthsOf(state.units))[id] ?? 0.0;
+
+  static Map<String, double> _strengthsOf(List<Unit> units) {
+    final sums = <String, double>{};
+    for (final u in units) {
+      if (u.isCombatUnit && u.type != UnitType.commander) {
+        sums[u.ownerID] = (sums[u.ownerID] ?? 0.0) + AiView.strengthOf(u);
+      }
+    }
+    return sums;
+  }
+
+  static final Expando<Map<String, double>> _strengths = Expando();
+}
+
+/// What declaring war on a player would bring, for the window that asks
+/// before a person declares it: the reputation, what a reason would change,
+/// and what the others would think of the one who declares afterwards. The
+/// numbers are those the computer players use.
+class WarOutlook {
+  /// False in a classic game: nothing of this is recorded there.
+  final bool deep;
+
+  /// Whether the war breaks a recent peace treaty.
+  final bool breaksTreaty;
+
+  /// Whether the target did harm first (a border violation or a conquest
+  /// against the declarer, recently): a reason for war.
+  final bool hasCause;
+
+  /// What the war does to the declarer's reputation (zero or negative), with
+  /// the reason there is (or not).
+  final double reputationChange;
+
+  /// What it would be without a reason, and so what a missing reason costs.
+  final double reputationWithoutCause;
+
+  /// What each other player thinks of the declarer: before and after.
+  final List<OutlookOpinion> opinions;
+
+  const WarOutlook({
+    required this.deep,
+    required this.breaksTreaty,
+    required this.hasCause,
+    required this.reputationChange,
+    required this.reputationWithoutCause,
+    required this.opinions,
+  });
+
+  /// What a missing reason costs in reputation (zero or more).
+  double get missingReasonCost => reputationChange - reputationWithoutCause;
+
+  static WarOutlook of(GameState state, String declarer, String target,
+      {DiplomacyMemory Function(String player)? memoryOf}) {
+    if (!state.diplomacyDeep) {
+      return const WarOutlook(
+          deep: false, breaksTreaty: false, hasCause: false, reputationChange: 0, reputationWithoutCause: 0, opinions: []);
+    }
+    final cause = DiplomacyRules.hasCause(state, declarer, target);
+    final breaks = DiplomacyRules.breaksTreaty(state, declarer, target);
+    double rep(bool justified) =>
+        DiplomacyRules.warIncidents(state, declarer, target, justified: justified)
+            .fold(0.0, (a, i) => a + i.reputation(state.turn));
+    final result = DiplomacyRules.declareWar(state, declarer, target);
+    final after = result.ok ? result.state : state;
+    final opinions = [
+      for (final id in state.activePlayerIds)
+        if (id != declarer)
+          OutlookOpinion(
+            id,
+            DiplomacyOpinion.of(state, id, declarer, memory: memoryOf?.call(id) ?? DiplomacyMemory.all).value,
+            DiplomacyOpinion.of(after, id, declarer, memory: memoryOf?.call(id) ?? DiplomacyMemory.all).value,
+          ),
+    ];
+    return WarOutlook(
+      deep: true,
+      breaksTreaty: breaks,
+      hasCause: cause,
+      reputationChange: rep(cause),
+      reputationWithoutCause: rep(false),
+      opinions: opinions,
+    );
+  }
+}
+
+/// What [player] thinks of the declarer before and after a war.
+class OutlookOpinion {
+  final String player;
+  final double before;
+  final double after;
+
+  const OutlookOpinion(this.player, this.before, this.after);
+
+  double get change => after - before;
+}
