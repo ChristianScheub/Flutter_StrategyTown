@@ -97,11 +97,16 @@ class ExpansionModule {
     if (home == null) return null;
     final gap = _gapAware ? s.state.cityGap : 0;
     final apart = gap > minDistToOwnCity ? gap : minDistToOwnCity;
-    // With a gap (on trial) the search goes on outwards, thinner the farther
-    // it goes: the map grows without end, so there is always land further out.
-    final rings = gap > 0
-        ? [(apart, gap + 10, 2), (gap + 11, gap + 24, 2), (gap + 25, gap + 45, 3), (gap + 46, gap + 80, 4)]
-        : const [(6, 14, 2), (15, 24, 2)];
+    // With a gap the rings start at it; on trial the search goes on outwards,
+    // thinner the farther it goes: the map grows without end, so there is
+    // always land further out.
+    final rings = gap <= 0
+        ? const [(6, 14, 2), (15, 24, 2)]
+        : [
+            (apart, gap + 10, 2),
+            (gap + 11, gap + 24, 2),
+            if (AiExperiment.fogNew(s.playerId)) ...[(gap + 25, gap + 45, 3), (gap + 46, gap + 80, 4)],
+          ];
     for (final radius in rings) {
       final scored = <(double, Position)>[];
       for (var d = radius.$1; d <= radius.$2; d += 1) {
@@ -130,14 +135,18 @@ class ExpansionModule {
         !mem.settleTargets.entries.any((e) => e.key != unit.id && e.value.manhattanDistance(t.position) < apart));
   }
 
-  /// With a city gap the game asks for (on trial): the search for land keeps
-  /// to it. Without one, nothing changes.
   /// On trial: what a water tile near a city site costs, and what open water
   /// within reach (a harbour) is worth.
   static const double coastWater = 0.1;
   static const double coastBonus = 4.0;
 
-  bool get _gapAware => s.state.cityGap > 0 && AiExperiment.fogNew(s.playerId);
+  /// With a city gap the game asks for, the search for land keeps to it (in
+  /// rings that start at the gap, settlers on the way kept that far apart, and
+  /// the nearest free land the settler can reach when the rings hold none).
+  /// Measured against the search that ignored the gap (64 players, gap 12 and
+  /// 16, 1000 rounds): wins 25 % against 20 %, out 8 % against 13 %, cities
+  /// held 57 % against 43 %. Without a gap, nothing changes.
+  bool get _gapAware => s.state.cityGap > 0;
 
   double _score(Position p, Unit unit, AiView v, MapScan scan) {
     var score = 0.0;
