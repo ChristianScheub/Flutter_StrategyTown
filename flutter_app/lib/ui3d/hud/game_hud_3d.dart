@@ -9,6 +9,7 @@ import 'package:game_core/game_core.dart';
 
 import '../render/scene_painter.dart' show OwnerColors;
 import 'combat_3d.dart';
+import 'combat_verdict.dart';
 import 'era_chip.dart';
 import 'era_view.dart';
 import 'hud_style.dart';
@@ -74,6 +75,9 @@ class GameHud3D extends StatefulWidget {
   /// Moves the view to a tile (for the targets of the combat preview).
   final ValueChanged<Position>? onLookAt;
 
+  /// Attacks the target at a place with the selected unit (the Attack button of the verdict).
+  final ValueChanged<Position>? onAttack;
+
   /// Opens diplomacy. Without it the top bar shows no diplomacy button.
   final VoidCallback? onDiplomacy;
 
@@ -102,6 +106,10 @@ class GameHud3D extends StatefulWidget {
 
   /// Brings the first hint back (the "?" of the comparison).
   final VoidCallback? onEraHelp;
+
+  /// Opens the mastery tab / the choice of the era gift from the comparison.
+  final VoidCallback? onMastery;
+  final VoidCallback? onGift;
 
   /// The first-time hint under the era chip (null: none).
   final Widget? coach;
@@ -137,6 +145,7 @@ class GameHud3D extends StatefulWidget {
     this.onJumpToEnemyHQ,
     this.onFocusUnit,
     this.onLookAt,
+    this.onAttack,
     this.onDiplomacy,
     this.onStats,
     this.showCombatOdds = true,
@@ -149,6 +158,8 @@ class GameHud3D extends StatefulWidget {
     this.reportCount,
     this.onReport,
     this.coach,
+    this.onMastery,
+    this.onGift,
     this.onEraHelp,
     this.cover,
   });
@@ -353,10 +364,11 @@ class _GameHud3DState extends State<GameHud3D> {
             Positioned(top: 0, left: 0, right: 0, child: _topBar(compact)),
             if (widget.coach != null)
               Positioned(
-                top: 62 + MediaQuery.paddingOf(context).top,
+                // Under the banner of the moment, when there is one.
+                top: (widget.eraBanner != null ? 196 : 62) + MediaQuery.paddingOf(context).top,
                 left: 8,
                 right: 8,
-                child: Align(alignment: Alignment.topRight, child: widget.coach!),
+                child: Align(alignment: Alignment.topCenter, child: widget.coach!),
               ),
             if (widget.eraBanner != null)
               // Under the round banner (and the army banner, if there is one).
@@ -405,7 +417,19 @@ class _GameHud3DState extends State<GameHud3D> {
                 left: compact ? 8 : null,
                 child: ConstrainedBox(
                   constraints: BoxConstraints(maxWidth: 440, maxHeight: size.height - 70 - MediaQuery.paddingOf(context).top),
-                  child: EraComparison(state: _state, onClose: () => setState(() => _compareOpen = false), onHelp: widget.onEraHelp),
+                  child: EraComparison(state: _state, onClose: () => setState(() => _compareOpen = false), onHelp: widget.onEraHelp,
+                    onMastery: widget.onMastery == null
+                        ? null
+                        : () {
+                            setState(() => _compareOpen = false);
+                            widget.onMastery!();
+                          },
+                    onGift: widget.onGift == null
+                        ? null
+                        : () {
+                            setState(() => _compareOpen = false);
+                            widget.onGift!();
+                          }),
                 ),
               ),
             ],
@@ -1061,7 +1085,7 @@ class _GameHud3DState extends State<GameHud3D> {
               key: const ValueKey('combat'),
               mainAxisSize: MainAxisSize.min,
               children: [
-                CombatPreviewCard(attacker: unit!, odds: odds, onLookAt: widget.onLookAt),
+                CombatVerdictCard(state: _state, attacker: unit!, odds: odds, onLookAt: widget.onLookAt, onAttack: widget.onAttack),
                 const SizedBox(height: 8),
                 actions,
               ],

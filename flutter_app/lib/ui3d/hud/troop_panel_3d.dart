@@ -7,6 +7,7 @@ import 'combat_3d.dart' show CombatPreview;
 import 'fire_stats.dart';
 import 'hud_style.dart';
 import 'model_icon.dart';
+import 'rank_widgets.dart';
 import '../../utils/amounts.dart';
 
 /// A selected troop (all my units of one kind on one tile): how many there
@@ -24,6 +25,11 @@ class TroopPanel3D extends StatelessWidget {
   final VoidCallback onSingle;
   final VoidCallback onClose;
 
+  /// The mastery of the troop's line (null: it has none) and how to open the
+  /// purchase of its next level.
+  final MasteryStatus? mastery;
+  final VoidCallback? onMastery;
+
   const TroopPanel3D({
     super.key,
     required this.troop,
@@ -31,6 +37,8 @@ class TroopPanel3D extends StatelessWidget {
     required this.onCount,
     required this.onSingle,
     required this.onClose,
+    this.mastery,
+    this.onMastery,
   });
 
   @override
@@ -78,6 +86,19 @@ class TroopPanel3D extends StatelessWidget {
             ),
           ]),
           const SizedBox(height: 8),
+          if (troop.lead != null && VeteranRules.canRank(troop.lead!)) ...[
+            Padding(
+              padding: const EdgeInsets.only(right: 6, bottom: 8),
+              child: RankSummary(
+                  title: 'Ranks of the troop',
+                  counts: troop.units.fold(const RankCounts(), (c, u) => c.plus(VeteranRules.rankOf(u)))),
+            ),
+          ],
+          if (mastery != null && onMastery != null)
+            Padding(
+              padding: const EdgeInsets.only(right: 6, bottom: 8),
+              child: _MasteryLink(status: mastery!, onTap: onMastery!),
+            ),
           Padding(
             padding: const EdgeInsets.only(right: 6),
             child: ClipRRect(
@@ -423,6 +444,41 @@ class TroopMoveCard extends StatelessWidget {
             ),
           ]),
         ],
+      ),
+    );
+  }
+}
+
+/// "Infantry 4 -> level 5 buy": a way into the mastery panel from the troop.
+class _MasteryLink extends StatelessWidget {
+  final MasteryStatus status;
+  final VoidCallback onTap;
+  const _MasteryLink({required this.status, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final next = status.nextLevel;
+    final text = next == null || !status.canBuy
+        ? '${status.name} mastery ${status.level}${status.reason == null ? '' : ' \u00b7 ${status.reason}'}'
+        : '${status.name} ${status.level} \u2192 level $next: buy';
+    return InkWell(
+      key: const ValueKey('troopMasteryLink'),
+      borderRadius: BorderRadius.circular(10),
+      onTap: onTap,
+      child: Container(
+        constraints: const BoxConstraints(minHeight: HudStyle.touch),
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        decoration: BoxDecoration(
+          color: const Color(0x1A5B9BE6),
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(color: HudStyle.own.withValues(alpha: 0.8)),
+        ),
+        child: Row(children: [
+          const Icon(Icons.shield, size: 20, color: HudStyle.gold),
+          const SizedBox(width: 10),
+          Expanded(child: Text(text, style: const TextStyle(color: HudStyle.text, fontSize: 14, fontWeight: FontWeight.w700))),
+          const Icon(Icons.chevron_right, color: HudStyle.own),
+        ]),
       ),
     );
   }

@@ -77,4 +77,15 @@ class SettingsService {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool(_eraCoachKey, seen);
   }
+
+  /// Whether a first hint was understood: 'slot' (research slot) or 'rank'.
+  static Future<bool> loadCoachSeen(String which) async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getBool('setting_coach_$which') ?? false;
+  }
+
+  static Future<void> saveCoachSeen(String which) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('setting_coach_$which', true);
+  }
 }
