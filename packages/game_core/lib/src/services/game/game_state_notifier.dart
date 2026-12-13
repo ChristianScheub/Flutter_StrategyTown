@@ -104,6 +104,12 @@ class GameStateNotifier extends StateNotifier<GameState> {
     state = state.copyWith(cityGap: gap);
   }
 
+  /// Switches deep diplomacy on or off (when a game is set up; see GameState.diplomacyDeep).
+  void setDiplomacyDeep(bool on) {
+    if (state.diplomacyDeep == on) return;
+    state = state.copyWith(diplomacyDeep: on);
+  }
+
   /// Starts a fresh, empty game and forgets AI agent memory.
   void startNewGame() {
     _turnService.reset();

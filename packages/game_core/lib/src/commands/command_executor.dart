@@ -63,7 +63,8 @@ ActionResult _apply(GameState state, GameCommand command) {
     StartResearch c =>
       ResearchRules.startResearch(state, c.playerId, c.universityId, c.techId),
     DeclareWar c => DiplomacyRules.declareWar(state, c.playerId, c.other),
-    Propose c => DiplomacyRules.propose(state, c.playerId, c.other, c.kind),
+    Propose c => DiplomacyRules.propose(state, c.playerId, c.other, c.kind, terms: c.terms),
+    EndDeal c => DealRules.end(state, c.playerId, c.other),
     Respond c => DiplomacyRules.respond(state, c.playerId, c.from, c.accept),
     LeaveAlliance c => DiplomacyRules.leaveAlliance(state, c.playerId),
   };

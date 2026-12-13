@@ -119,7 +119,7 @@ class ErraticAgent implements PlayerAgent {
       // Diplomacy on a whim.
       if (chance(0.03)) s.issue(DeclareWar(me, other));
       if (chance(0.04)) {
-        s.issue(Propose(me, other, ProposalKind.values[rng.nextInt(ProposalKind.values.length)]));
+        s.issue(Propose(me, other, const [ProposalKind.peace, ProposalKind.pact, ProposalKind.alliance][rng.nextInt(3)]));
       }
       // Answers a proposal at random instead of thinking about it.
       for (final p in s.state.diplomacy.proposals.where((p) => p.to == me).toList()) {

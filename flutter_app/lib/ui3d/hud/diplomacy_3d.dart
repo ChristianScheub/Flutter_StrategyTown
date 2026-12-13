@@ -6,6 +6,8 @@ import 'package:game_core/game_core.dart';
 
 import '../render/scene_painter.dart' show OwnerColors;
 import '../../widgets/ai_level_label.dart';
+import 'deal_builder.dart';
+import 'diplomacy_details.dart';
 import 'diplomacy_forecast.dart';
 import 'hud_style.dart';
 import '../../utils/amounts.dart';
@@ -49,7 +51,10 @@ class Diplomacy3D extends ConsumerWidget {
   /// Asks before war is declared on [name], like tearing down a building:
   /// it cannot be taken back at once. [withdrawn]: my open offers to them end.
   static Future<bool> confirmWar(BuildContext context, String name,
-      {bool withdrawn = false, List<(String, String, bool)> facts = const []}) async {
+      {bool withdrawn = false,
+      List<(String, String, bool)> facts = const [],
+      WarOutlook? outlook,
+      String Function(String)? nameOf}) async {
     final yes = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
@@ -72,6 +77,7 @@ class Diplomacy3D extends ConsumerWidget {
                 ),
               ]),
             ),
+          if (outlook != null && outlook.deep) _outlook(outlook, name, nameOf ?? (id) => id),
         ]),
         actions: [
           TextButton(
@@ -90,6 +96,64 @@ class Diplomacy3D extends ConsumerWidget {
       ),
     );
     return yes ?? false;
+  }
+
+  /// The consequences of a war in a deep game (a4): reputation, what a missing
+  /// reason costs, and what the others will think. Numbers from [WarOutlook],
+  /// the same the computer players use.
+  static Widget _outlook(WarOutlook o, String target, String Function(String) name) {
+    Widget row(String label, String hint, String value, Color color, {Key? key}) => Padding(
+          key: key,
+          padding: const EdgeInsets.only(top: 8),
+          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(label, style: const TextStyle(color: HudStyle.text, fontSize: 13)),
+                Text(hint, style: const TextStyle(color: HudStyle.muted, fontSize: 11.5)),
+              ]),
+            ),
+            Text(value, style: TextStyle(color: color, fontSize: 13, fontWeight: FontWeight.w700)),
+          ]),
+        );
+    final rep = o.reputationChange;
+    return Column(key: const ValueKey('war-outlook'), crossAxisAlignment: CrossAxisAlignment.start, children: [
+      const Divider(color: HudStyle.rim, height: 20),
+      row(
+        o.breaksTreaty ? 'Reputation: treaty broken' : 'Reputation',
+        o.breaksTreaty
+            ? 'with all computer players, for ${IncidentKind.treatyBroken.repRounds} rounds'
+            : 'no treaty is broken: no change',
+        rep == 0 ? '+0' : signed(rep),
+        rep < 0 ? HudStyle.bad : HudStyle.muted,
+        key: const ValueKey('war-outlook-reputation'),
+      ),
+      if (o.breaksTreaty)
+        row(
+          o.hasCause ? 'With a reason' : 'No reason',
+          o.hasCause
+            ? 'their border violation or conquest eases the cost'
+            : 'a border violation or conquest by them in the last ${DiplomacyRules.causeRounds} rounds would ease it',
+          o.hasCause ? signed(o.reputationChange - o.reputationWithoutCause) : signed(o.missingReasonCost),
+          o.hasCause ? HudStyle.good : HudStyle.bad,
+          key: const ValueKey('war-outlook-cause'),
+        ),
+      if (o.opinions.isNotEmpty) ...[
+        const Padding(
+          padding: EdgeInsets.only(top: 12),
+          child: Text('EXPECTED REACTIONS',
+              style: TextStyle(color: HudStyle.gold, fontSize: 11.5, fontWeight: FontWeight.w800, letterSpacing: 1.1)),
+        ),
+        for (final r in o.opinions)
+          Padding(
+            key: ValueKey('war-outlook-${r.player}'),
+            padding: const EdgeInsets.only(top: 4),
+            child: Text(
+                '${name(r.player)}: opinion of you ${signed(r.before)} \u2192 ${signed(r.after)}'
+                '${r.player == target ? ' (the one you attack)' : ''}',
+                style: const TextStyle(color: HudStyle.text, fontSize: 12.5)),
+          ),
+      ],
+    ]);
   }
 
   /// Fighters that count as an army (commanders build, they do not fight).
@@ -139,6 +203,7 @@ class Diplomacy3D extends ConsumerWidget {
         ProposalKind.pact => 'No attacks for ${Diplomacy.pactRounds} rounds, then peace.',
         ProposalKind.alliance =>
           'Up to ${Diplomacy.maxAlliance} players, binding for ${Diplomacy.allianceRounds} rounds; allies win together.',
+        ProposalKind.deal => 'Payments are made when you accept; trade, shared sight and guarantees run for their time.',
       };
 
   void _do(BuildContext context, WidgetRef ref, GameCommand command, [String? done]) {
@@ -198,6 +263,7 @@ class Diplomacy3D extends ConsumerWidget {
                               HudStyle.bad,
                               'No city and no settler: ${state.roundsToTakeCity(me)} rounds left to take a city.',
                             ),
+                          if (state.diplomacyDeep) _reputation(state, me),
                           if (offers.isNotEmpty) ...[
                             _heading('Offers to you'),
                             for (final p in offers) _offer(context, ref, me, p, name, colors),
@@ -242,6 +308,18 @@ class Diplomacy3D extends ConsumerWidget {
           ),
         ),
       ),
+    );
+  }
+
+  /// "Your reputation: trustworthy / -23" (deep diplomacy).
+  Widget _reputation(GameState state, String me) {
+    final rep = DiplomacyOpinion.reputationOf(state, me);
+    final word = rep <= -30 ? 'distrusted' : (rep < 0 ? 'doubtful' : 'trustworthy');
+    return Padding(
+      key: const ValueKey('reputation'),
+      padding: const EdgeInsets.only(bottom: 4),
+      child: Text('Your reputation: $word (${signed(rep)}) \u00b7 broken treaties and left alliances count with everybody',
+          style: TextStyle(color: rep < 0 ? HudStyle.bad : HudStyle.good, fontSize: 12.5)),
     );
   }
 
@@ -338,6 +416,8 @@ class Diplomacy3D extends ConsumerWidget {
                 style: const TextStyle(color: HudStyle.text, fontWeight: FontWeight.w700, fontSize: 15)),
           ),
         ]),
+        if (state0(ref).diplomacyDeep && (p.terms != null || p.kind == ProposalKind.deal))
+          _dealOffer(ref, me, p, name),
         Padding(
           key: ValueKey('offer-meaning-${p.from}'),
           padding: const EdgeInsets.only(top: 8),
@@ -363,7 +443,25 @@ class Diplomacy3D extends ConsumerWidget {
             icon: const Icon(Icons.check),
             label: const Text('Accept'),
           ),
+          if (state0(ref).diplomacyDeep && !state0(ref).playerManager.isHumanPlayer(p.from))
+            OutlinedButton.icon(
+              key: ValueKey('offer-counter-${p.from}'),
+              style: OutlinedButton.styleFrom(
+                  minimumSize: const Size(120, HudStyle.touch),
+                  foregroundColor: HudStyle.text,
+                  side: const BorderSide(color: HudStyle.rim)),
+              onPressed: () {
+                // Counter: the offer is declined and the builder opens with its terms turned around.
+                final terms = p.terms?.mirrored ?? const DealTerms();
+                final kind = p.kind == ProposalKind.peace ? ProposalKind.peace : ProposalKind.deal;
+                ref.read(gameControllerProvider).dispatch(Respond(me, p.from, false));
+                DealBuilder.show(context, me: me, other: p.from, otherName: name(p.from), initial: terms, kind: kind);
+              },
+              icon: const Icon(Icons.swap_horiz),
+              label: const Text('Counter'),
+            ),
           OutlinedButton.icon(
+            key: ValueKey('offer-decline-${p.from}'),
             style: OutlinedButton.styleFrom(
                 minimumSize: const Size(120, HudStyle.touch),
                 foregroundColor: HudStyle.text,
@@ -373,6 +471,42 @@ class Diplomacy3D extends ConsumerWidget {
             label: const Text('Decline'),
           ),
         ]),
+      ]),
+    );
+  }
+
+  static GameState state0(WidgetRef ref) => ref.read(gameStateProvider);
+
+  /// An incoming offer with terms (deep diplomacy): what the player says, what it carries and what it is worth to you.
+  Widget _dealOffer(WidgetRef ref, String me, Proposal p, String Function(String) name) {
+    final state = ref.read(gameStateProvider);
+    final t = p.terms ?? const DealTerms();
+    final occasion = p.kind == ProposalKind.peace
+        ? (t.hasPayment ? SayOccasion.tribute : SayOccasion.offerPeace)
+        : SayOccasion.offerTrade;
+    final voice = OfferForecast.voice(ref, state, p.from, occasion);
+    // Worth to you in units: what they give minus what you give (payments once, trade over its whole time).
+    final once = t.giveTotal - t.getTotal;
+    final perRound = t.hasTrade ? (t.tradeGiveAmount - t.tradeGetAmount) * t.rounds : 0;
+    String signedUnits(int v) => v > 0 ? '+$v' : (v < 0 ? '\u2212${-v}' : '0');
+    return Padding(
+      key: ValueKey('deal-offer-${p.from}'),
+      padding: const EdgeInsets.only(top: 8),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        if (voice != null)
+          Text('\u201c$voice\u201d',
+              key: ValueKey('deal-offer-voice-${p.from}'),
+              style: const TextStyle(color: HudStyle.text, fontSize: 14, fontStyle: FontStyle.italic)),
+        for (final line in termsLines(t, giver: name(p.from), taker: 'you'))
+          Padding(padding: const EdgeInsets.only(top: 3), child: Text(line, style: const TextStyle(color: HudStyle.text, fontSize: 13))),
+        Padding(
+          padding: const EdgeInsets.only(top: 4),
+          child: Text(
+              'Worth to you: ${signedUnits(once + perRound)} resource units'
+              '${t.sight || t.guarantee ? ' (sight and guarantees are not counted)' : ''}',
+              key: ValueKey('deal-offer-worth-${p.from}'),
+              style: TextStyle(color: once + perRound >= 0 ? HudStyle.good : HudStyle.bad, fontSize: 12.5, fontWeight: FontWeight.w700)),
+        ),
       ]),
     );
   }
@@ -438,8 +572,36 @@ class Diplomacy3D extends ConsumerWidget {
             done: 'War declared on ${name(other)}',
             danger: true,
             confirm: () => confirmWar(context, name(other),
-                withdrawn: sent.isNotEmpty, facts: warFacts(state, me, other))),
+                withdrawn: sent.isNotEmpty,
+                facts: warFacts(state, me, other),
+                nameOf: name,
+                outlook: state.diplomacyDeep
+                    ? WarOutlook.of(state, me, other,
+                        memoryOf: (id) => state.playerManager.isHumanPlayer(id)
+                            ? DiplomacyMemory.all
+                            : ref.read(gameStateProvider.notifier).aiProfileOf(id).diplomacyMemory)
+                    : null)),
     ];
+
+    final deals = state.diplomacy.deals.where((x) => x.involves(me) && x.involves(other)).toList();
+    if (state.diplomacyDeep) {
+      actions.add(OutlinedButton.icon(
+        key: ValueKey('make-deal-$other'),
+        style: OutlinedButton.styleFrom(
+          minimumSize: const Size(0, HudStyle.touch),
+          foregroundColor: HudStyle.text,
+          side: const BorderSide(color: HudStyle.rim),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+        ),
+        onPressed: () => DealBuilder.show(context,
+            me: me,
+            other: other,
+            otherName: name(other),
+            kind: r.status == DiplomaticStatus.war ? ProposalKind.peace : ProposalKind.deal),
+        icon: const Icon(Icons.swap_horiz, size: 18),
+        label: Text(r.status == DiplomaticStatus.war ? 'Peace with payment' : 'Make a deal'),
+      ));
+    }
 
     // Where we stand, with dates: since when, until when.
     final notes = <String>[
@@ -490,6 +652,15 @@ class Diplomacy3D extends ConsumerWidget {
                         background: HudStyle.muted.withValues(alpha: 0.25), foreground: HudStyle.text)
                     case final level?)
                   Padding(padding: const EdgeInsets.only(top: 3), child: level),
+                if (state.diplomacyDeep && !human)
+                  Padding(
+                    key: ValueKey('opinion-bar-$other'),
+                    padding: const EdgeInsets.only(top: 4, bottom: 4),
+                    child: ref.read(gameStateProvider.notifier).aiProfileOf(other).diplomacyMemory.isNone
+                        ? const Text('Keeps no opinions', style: TextStyle(color: HudStyle.muted, fontSize: 12.5))
+                        : OpinionBar(DiplomacyOpinion.of(state, other, me,
+                            memory: ref.read(gameStateProvider.notifier).aiProfileOf(other).diplomacyMemory)),
+                  ),
                 const SizedBox(height: 2),
                 Text('${shortAmount(points)} points · $cities ${cities == 1 ? 'city' : 'cities'} · $army fighters',
                     style: const TextStyle(color: HudStyle.muted, fontSize: 12)),
@@ -501,6 +672,28 @@ class Diplomacy3D extends ConsumerWidget {
             Padding(
               padding: const EdgeInsets.only(top: 6),
               child: Text(n, style: const TextStyle(color: HudStyle.muted, fontSize: 12)),
+            ),
+          // Running deals, with their time left, and a way to end them (a small mark against you).
+          if (deals.isNotEmpty)
+            Padding(
+              key: ValueKey('running-deals-$other'),
+              padding: const EdgeInsets.only(top: 8),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                for (final d in deals)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 3),
+                    child: Text(
+                        '${termsLines(d.terms, giver: d.a == me ? 'You' : name(d.a), taker: d.b == me ? 'you' : name(d.b)).join('; ')} '
+                        '\u00b7 ${d.roundsLeft(state.turn)} rounds left',
+                        style: const TextStyle(color: HudStyle.text, fontSize: 12.5)),
+                  ),
+                TextButton.icon(
+                  key: ValueKey('end-deal-$other'),
+                  onPressed: () => _do(context, ref, EndDeal(me, other), 'Deals ended'),
+                  icon: const Icon(Icons.cancel_outlined, size: 18),
+                  label: const Text('End deals (a small mark against you)'),
+                ),
+              ]),
             ),
           if (actions.isNotEmpty) ...[
             const SizedBox(height: 10),
@@ -530,6 +723,7 @@ class Diplomacy3D extends ConsumerWidget {
                     ),
                   ]),
                 ),
+          if (!human) _DetailsToggle(me: me, other: other, name: name),
         ]),
       ),
     );
@@ -562,4 +756,34 @@ class Diplomacy3D extends ConsumerWidget {
           statusPill(s),
         ]),
       );
+}
+
+/// "Details" under a player: opens the tabs with the numbers behind the answers.
+class _DetailsToggle extends StatefulWidget {
+  final String me;
+  final String other;
+  final String Function(String) name;
+
+  const _DetailsToggle({required this.me, required this.other, required this.name});
+
+  @override
+  State<_DetailsToggle> createState() => _DetailsToggleState();
+}
+
+class _DetailsToggleState extends State<_DetailsToggle> {
+  bool _open = false;
+
+  @override
+  Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Align(
+          alignment: Alignment.centerLeft,
+          child: TextButton.icon(
+            key: ValueKey('details-${widget.other}'),
+            onPressed: () => setState(() => _open = !_open),
+            icon: Icon(_open ? Icons.expand_less : Icons.expand_more, size: 18),
+            label: Text(_open ? 'Hide details' : 'Details'),
+          ),
+        ),
+        if (_open) PlayerDetails(me: widget.me, other: widget.other, name: widget.name),
+      ]);
 }

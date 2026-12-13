@@ -98,6 +98,10 @@ class GameState extends Equatable {
   /// The least distance between two city centres (|dx| + |dy|), chosen when
   /// the game starts. 0: only the land of a city is closed to a new city.
   final int cityGap;
+  /// Deep diplomacy (chosen when the game starts): incidents are recorded,
+  /// the computer players hold opinions and a reputation, and answer by them
+  /// (see `DiplomacyOpinion`). Off (classic): nothing of it happens.
+  final bool diplomacyDeep;
 
   /// With [fogOfWar]: what each player remembers of the others' buildings.
   final Map<String, FogMemory> fogMemory;
@@ -132,6 +136,7 @@ class GameState extends Equatable {
     this.history = const [],
     this.fogOfWar = false,
     this.cityGap = 0,
+    this.diplomacyDeep = false,
     this.fogMemory = const {},
     this.playersIn,
   });
@@ -196,6 +201,7 @@ class GameState extends Equatable {
     List<RoundStats>? history,
     bool? fogOfWar,
     int? cityGap,
+    bool? diplomacyDeep,
     Map<String, FogMemory>? fogMemory,
     Set<String>? playersIn,
   }) {
@@ -221,6 +227,7 @@ class GameState extends Equatable {
       history: history ?? this.history,
       fogOfWar: fogOfWar ?? this.fogOfWar,
       cityGap: cityGap ?? this.cityGap,
+      diplomacyDeep: diplomacyDeep ?? this.diplomacyDeep,
       fogMemory: fogMemory ?? this.fogMemory,
       playersIn: playersIn ?? this.playersIn,
     );
@@ -1190,6 +1197,7 @@ class GameState extends Equatable {
       // Only in games with fog of war, so other games stay as they were.
       if (fogOfWar) 'fogOfWar': true,
       if (cityGap > 0) 'cityGap': cityGap,
+      if (diplomacyDeep) 'diplomacyDeep': true,
       if (fogOfWar && fogMemory.values.any((m) => !m.isEmpty))
         'fogMemory': {
           for (final e in fogMemory.entries)
@@ -1255,6 +1263,7 @@ class GameState extends Equatable {
       ],
       fogOfWar: json['fogOfWar'] == true,
       cityGap: json['cityGap'] as int? ?? 0,
+      diplomacyDeep: json['diplomacyDeep'] == true,
       fogMemory: {
         for (final e in (json['fogMemory'] as Map<String, dynamic>? ?? const {}).entries)
           e.key: FogMemory.fromJson(e.value as Map<String, dynamic>?, _deserializeBuilding),
@@ -1393,6 +1402,7 @@ class GameState extends Equatable {
     history,
     fogOfWar,
     cityGap,
+    diplomacyDeep,
     fogMemory,
   ];
 }

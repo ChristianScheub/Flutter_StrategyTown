@@ -1,5 +1,7 @@
 import 'package:equatable/equatable.dart';
 
+import 'deal.dart';
+
 /// How two players stand to each other. Everybody starts at peace.
 enum DiplomaticStatus {
   /// Nobody attacks; the default.
@@ -23,7 +25,11 @@ enum DiplomaticStatus {
 enum ProposalKind {
   peace('Peace'),
   pact('Non-aggression pact'),
-  alliance('Alliance');
+  alliance('Alliance'),
+
+  /// Deep diplomacy: an agreement of its own (payments, trade, shared sight,
+  /// a border guarantee), see [DealTerms]. Peace may carry a payment too.
+  deal('Deal');
 
   final String label;
   const ProposalKind(this.label);
@@ -63,19 +69,140 @@ class Proposal extends Equatable {
   /// The round it was made.
   final int turn;
 
-  const Proposal(this.from, this.to, this.kind, this.turn);
+  /// What it offers besides (deep diplomacy only), or null.
+  final DealTerms? terms;
 
-  Map<String, dynamic> toJson() => {'from': from, 'to': to, 'kind': kind.name, 'turn': turn};
+  const Proposal(this.from, this.to, this.kind, this.turn, [this.terms]);
+
+  Map<String, dynamic> toJson() => {
+        'from': from,
+        'to': to,
+        'kind': kind.name,
+        'turn': turn,
+        if (terms != null) 'terms': terms!.toJson(),
+      };
 
   factory Proposal.fromJson(Map<String, dynamic> json) => Proposal(
         json['from'] as String,
         json['to'] as String,
         ProposalKind.values.firstWhere((k) => k.name == json['kind']),
         json['turn'] as int? ?? 0,
+        json['terms'] is Map<String, dynamic> ? DealTerms.fromJson(json['terms'] as Map<String, dynamic>) : null,
       );
 
   @override
-  List<Object?> get props => [from, to, kind, turn];
+  List<Object?> get props => [from, to, kind, turn, terms];
+}
+
+/// What happened between two players that others remember (only in games
+/// with deep diplomacy, see `GameState.diplomacyDeep`).
+///
+/// Each kind has a weight and a time over which it fades out linearly: an
+/// incident counts its full [weight] in the round it happens and nothing from
+/// [rounds] rounds on. A kind that also shapes the actor's reputation among
+/// everybody else has a [repWeight] and [repRounds] of its own (slower).
+enum IncidentKind {
+  /// [actor] took a city of [victim].
+  cityTaken('City conquered', -25, 60),
+
+  /// [actor] declared war on [victim].
+  warDeclared('War declared', -12, 40),
+
+  /// [actor] declared war on [victim] soon after a peace treaty with them.
+  treatyBroken('Treaty broken', -20, 60, repWeight: -10, repRounds: 120),
+
+  /// [actor] left an alliance with [victim] (a betrayal).
+  allianceLeft('Alliance left', -30, 100, repWeight: -20, repRounds: 160),
+
+  /// [actor] turned down an offer of peace from [victim].
+  peaceRefused('Peace refused', -4, 12),
+
+  /// [actor] had troops in the land of a city of [victim] while at peace.
+  borderViolation('Troops on their land', -8, 20),
+
+  /// [actor] and [victim] fought the same enemy (counts both ways).
+  sharedWar('Common war', 10, 40, symmetric: true),
+
+  /// [actor] and [victim] kept peace for a long time (counts both ways).
+  peaceKept('Peace kept', 6, 30, symmetric: true),
+
+  /// [actor] ended a running deal with [victim] before its time.
+  dealEnded('Deal ended early', -3, 20);
+
+  final String label;
+
+  /// Opinion of the victim towards the actor at the moment it happens
+  /// (negative: dislike).
+  final double weight;
+
+  /// Rounds until it has faded out of the opinion.
+  final int rounds;
+
+  /// Reputation of the actor among all others at the moment it happens.
+  final double repWeight;
+
+  /// Rounds until it has faded out of the reputation.
+  final int repRounds;
+
+  /// Whether it counts the same for both players of the pair.
+  final bool symmetric;
+
+  const IncidentKind(this.label, this.weight, this.rounds,
+      {this.repWeight = 0, this.repRounds = 0, this.symmetric = false});
+
+  /// A war with a reason (the other side did harm first) counts for half.
+  static const double justifiedFactor = 0.5;
+}
+
+/// One thing that happened: [kind], who did it, to whom, in which round.
+class Incident extends Equatable {
+  final IncidentKind kind;
+  final String actor;
+  final String victim;
+  final int turn;
+
+  /// A war declared for a reason (see `DiplomacyRules.hasCause`): its weight is halved.
+  final bool justified;
+
+  const Incident(this.kind, this.actor, this.victim, this.turn, {this.justified = false});
+
+  double get _scale => justified ? IncidentKind.justifiedFactor : 1.0;
+
+  /// How much of the opinion weight is left in round [now] (0 once faded).
+  double influence(int now) {
+    final age = now - turn;
+    if (age < 0 || age >= kind.rounds) return 0;
+    return kind.weight * _scale * (1 - age / kind.rounds);
+  }
+
+  /// How much of the reputation weight is left in round [now] (0 once faded).
+  double reputation(int now) {
+    final age = now - turn;
+    if (kind.repRounds == 0 || age < 0 || age >= kind.repRounds) return 0;
+    return kind.repWeight * _scale * (1 - age / kind.repRounds);
+  }
+
+  /// Whether nothing of it is left in round [now].
+  bool fadedAt(int now) => now - turn >= (kind.rounds > kind.repRounds ? kind.rounds : kind.repRounds);
+
+  Map<String, dynamic> toJson() => {
+        'kind': kind.name,
+        'actor': actor,
+        'victim': victim,
+        'turn': turn,
+        if (justified) 'justified': true,
+      };
+
+  /// Null for a kind this version does not know (a save of a later version).
+  static Incident? fromJson(Map<String, dynamic> json) {
+    final kind = IncidentKind.values.where((k) => k.name == json['kind']).firstOrNull;
+    if (kind == null) return null;
+    return Incident(kind, json['actor'] as String, json['victim'] as String, json['turn'] as int? ?? 0,
+        justified: json['justified'] == true);
+  }
+
+  @override
+  List<Object?> get props => [kind, actor, victim, turn, justified];
 }
 
 /// Who stands how to whom, the open proposals, and who broke an alliance.
@@ -109,12 +236,21 @@ class Diplomacy extends Equatable {
   /// Players who left an alliance: everybody remembers.
   final Set<String> traitors;
 
+  /// What happened between players, oldest first (deep diplomacy only; empty
+  /// in a classic game).
+  final List<Incident> incidents;
+
+  /// Running deals (trade, shared sight, border guarantee; deep diplomacy only).
+  final List<Deal> deals;
+
   const Diplomacy({
     this.defaultStatus = DiplomaticStatus.peace,
     this.relations = const {},
     this.proposals = const [],
     this.consent = const {},
     this.traitors = const {},
+    this.incidents = const [],
+    this.deals = const [],
   });
 
   static String key(String a, String b) =>
@@ -136,6 +272,12 @@ class Diplomacy extends Equatable {
             e.key.split('|').firstWhere((p) => p != id),
       };
 
+  /// The players [id] shares its sight with through a running deal in round [turn].
+  Set<String> sightPartnersOf(String id, int turn) => {
+        for (final d in deals)
+          if (d.terms.sight && d.involves(id) && turn < d.until) d.otherOf(id),
+      };
+
   /// [id] and its allies.
   Set<String> groupOf(String id) => {id, ...alliesOf(id)};
 
@@ -145,6 +287,8 @@ class Diplomacy extends Equatable {
     List<Proposal>? proposals,
     Set<String>? consent,
     Set<String>? traitors,
+    List<Incident>? incidents,
+    List<Deal>? deals,
   }) =>
       Diplomacy(
         defaultStatus: defaultStatus ?? this.defaultStatus,
@@ -152,6 +296,8 @@ class Diplomacy extends Equatable {
         proposals: proposals ?? this.proposals,
         consent: consent ?? this.consent,
         traitors: traitors ?? this.traitors,
+        incidents: incidents ?? this.incidents,
+        deals: deals ?? this.deals,
       );
 
   Diplomacy withRelation(String a, String b, Relation r) =>
@@ -163,6 +309,8 @@ class Diplomacy extends Equatable {
         'proposals': [for (final p in proposals) p.toJson()],
         'consent': consent.toList(),
         'traitors': traitors.toList(),
+        if (incidents.isNotEmpty) 'incidents': [for (final i in incidents) i.toJson()],
+        if (deals.isNotEmpty) 'deals': [for (final d in deals) d.toJson()],
       };
 
   factory Diplomacy.fromJson(Map<String, dynamic>? json) {
@@ -178,9 +326,16 @@ class Diplomacy extends Equatable {
       ],
       consent: {...(json['consent'] as List? ?? const []).cast<String>()},
       traitors: {...(json['traitors'] as List? ?? const []).cast<String>()},
+      incidents: [
+        for (final i in (json['incidents'] as List? ?? const []))
+          if (Incident.fromJson(i as Map<String, dynamic>) case final incident?) incident,
+      ],
+      deals: [
+        for (final d in (json['deals'] as List? ?? const [])) Deal.fromJson(d as Map<String, dynamic>),
+      ],
     );
   }
 
   @override
-  List<Object?> get props => [defaultStatus, relations, proposals, consent, traitors];
+  List<Object?> get props => [defaultStatus, relations, proposals, consent, traitors, incidents, deals];
 }

@@ -1,0 +1,3 @@
+tags:
+  screenshots:
+    # Pictures for the pull request: run with tool/pr_screenshots.sh (they are skipped without --dart-define=SCREENSHOTS=true).
