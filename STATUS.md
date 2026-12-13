@@ -783,3 +783,27 @@ Display and an app function only: no rule, no formula and no number of the game 
 - **Auto-upgrade** (app only, human player only; `services/auto_upgrade/`, menu entry "Auto-upgrade" in the game menu, the sheet `widgets/auto_upgrade_sheet.dart` with a short explanation). A standing order like the auto-harvest orders: at the start of each turn of the human player (and at once when switched on, once a round) it gives ordinary `UpgradeBuilding` commands. Per type switchable (farms, mines, lumber camps). Choice: quickest real payback first (ties by building id, so it is deterministic), only within the limit, only what can be paid, each building once a round, at most the cap per round. Reserve: a quarter of each resource the player holds at the start of the round stays in the store (for building and training). Defaults: off, limit 30 rounds (choices 10, 20, 30, 45, 60), cap 3 a round (choices 1, 3, 5, 8). Saved with the game under its own key (`auto_upgrade_<save key>`, in `AutoHarvestSave`); a save without it loads with it off; a new game starts off. The round report gets one line in "done": "Auto-upgrade: 3 mines to level 12, 2 lumber camps to level 9", or why nothing happened (every upgrade over the limit / nothing affordable yet / the rest would use up the reserve).
 - Tests: `game_core/test/upgrade_payback_test.dart`, `flutter_app/test/auto_upgrade/auto_upgrade_test.dart` (choice, limit, cap, reserve, human only, once a round, hand upgrade, determinism, saving, report line), `flutter_app/test/widgets/upgrade_payback_view_test.dart` (panels, sheet). Pictures: `docs/pr-screenshots/economy1/` (`flutter_app/test/screenshots/economy_screenshots_test.dart`).
 - Not done: the tame formulas themselves; an upgrade rule for other buildings (towers, barracks); the computer players still choose by the overstated gain.
+
+## Economy 2: the "Balanced" upgrade curve
+
+One formula for everybody (human and computer players), no option and no classic mode; old saves are not migrated (a building keeps its stored yield and goes on with the new factors). Why and what: `docs/economy-balanced.md`. All numbers are in `rules/economy_rules.dart` (`EconomyRules`).
+
+- **Formula** (farm, lumber camp, mine; threshold 8, yield growth 1.2, cost growth 1.32). Up to level 7 as ever: each upgrade multiplies the stored yield by 1.4; the upgrade costs base cost x factor x (1 + 0.2 x (L - 1)) up to level 6 and twice the old gain at level 7 (farm 180 food). From level 8: yield(L) = yield(7) x 1.2^(L-7), cost(L) = cost(7) x 1.32^(L-7). The "5x gain from level 10" rule is gone; the curve is continuous at the joint.
+- **`getProduction()`** of farm, camp and mine returns the stored yield (what is paid out). The old extra +20 % per level never reached the income; it only inflated costs and the payback the computer players saw.
+- **Single source**: `Farm`/`LumberCamp`/`Mine.applyUpgradeValues` (`EconomyRules.nextStoredYield`), `Building.getUpgradeCost` (`EconomyRules.paidUpgradeCost`), `UpgradePayback`, `UpgradeModule` (payback limit 30 -> 60 rounds, 8 upgrades a round unchanged), the auto-upgrade (default limit 30 -> 60 rounds), the 2D panel ("Next upgrade: +20 % production", the percentage and the value come from the rule/`upgrade()`).
+- **Measured** (single player, 1000 rounds, no opponent, seeds 1-8, median; total yield per round of the four resources, level `hardRules`; same game on the same code with only the formula changed):
+
+| Round | before (origin/main) | after |
+| --- | --- | --- |
+| 25 | 248 | 248 |
+| 50 | 1.8k | 1.7k |
+| 100 | 183k | 16.1k |
+| 150 | 7.7M | 42k |
+| 226 | 428M | 73k |
+| 500 | 5.9G | 161k |
+| 1000 | 17.5G | 356k |
+
+  The highest resource store after 1000 rounds is 999,999,999 (the limit) before and 79M after; the highest building level 47 / 46 / 48 (farm / camp / mine) before and 17 / 17 / 18 after. A farmer who never upgrades makes 4.7k at round 226 (computer player / never upgrades: about 15 instead of about 100,000).
+- **Computer players**: Medium, mediumEnhanced and hardRules still play on level. 2 players near, seat swapped, 250/300 rounds, games won before -> after: Medium vs Easy 12/12 -> 12/12; mediumEnhanced vs Medium 12/12 -> 11/12 (one undecided); hardRules vs Medium 1/12 -> 6/12; 3 players (Medium, Medium, Easy; 4 games) 2 decided before, 4 after, Easy none. No agent errors. Nothing was changed on the computer players except the payback limit 60. `determinism_check` (seeds 7 and 52, 2 and 3 players): two runs give identical lines; the checksums differ from origin/main because the economy differs. The neural network (`agents/neural`, `tool/saves`, `tool/train_es.dart`) is untouched; it was not retrained, its baselines are those of the old curve.
+- **Tests**: `game_core/test/economy_rules_test.dart` (yield and cost at levels 1, 7, 8, 9, 20, 40, continuity at the joint, monotonic, preview = real upgrade, payback = building numbers, last level), `upgrade_cost_test.dart` and `upgrade_payback_test.dart` (new numbers), `erratic_test.dart` (the turtle's wall count at round 120: 6 instead of 8, a little less income), app tests for the panels and the auto-upgrade. Pictures: `docs/pr-screenshots/economy2/` (`flutter_app/test/screenshots/economy2_screenshots_test.dart`).
+- Not done: other buildings (towers, barracks) keep their curves; the network of the level Hard was not retrained.

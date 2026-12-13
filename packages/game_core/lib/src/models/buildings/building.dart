@@ -10,6 +10,7 @@ import 'defensive_tower.dart';
 import 'farm.dart';
 import 'lumber_camp.dart';
 import 'mine.dart';
+import '../../rules/economy_rules.dart';
 import 'building_spec.dart';
 import 'airfield.dart';
 import 'dam.dart';
@@ -351,17 +352,10 @@ abstract class Building extends Equatable {
     BuildingType.wall: 1.15,
   };
 
-  /// First level at which a producing building is paid for out of what it
-  /// produces (levels 1 to 6 cost what they always did).
-  static const int paidInYieldFromLevel = 7;
-
-  /// From this level the upgrade costs five times the gain instead of twice.
-  static const int dearUpgradeFromLevel = 10;
-
   /// Calculate upgrade costs based on base costs and level. Farms, lumber
   /// camps and mines pay for the upgrades from level 7 on in what they
-  /// produce: twice the gain per round (it pays back in 2 rounds) up to level
-  /// 9, five times from level 10 (5 rounds).
+  /// produce, by the curve of [EconomyRules] (level 7: twice the yield it
+  /// adds, above that 1.32 times the cost of the level before).
   Map<ResourceType, int> getUpgradeCost() => _upgradeCosts;
 
   /// The upgrade cost, worked out once (read-only): it depends on the
@@ -369,13 +363,8 @@ abstract class Building extends Equatable {
   late final Map<ResourceType, int> _upgradeCosts = Map.unmodifiable(_upgradeCost());
 
   Map<ResourceType, int> _upgradeCost() {
-    if (level >= paidInYieldFromLevel) {
-      final gain = yieldGainOfNextUpgrade();
-      if (gain.isNotEmpty) {
-        final times = level >= dearUpgradeFromLevel ? 5 : 2;
-        return {for (final e in gain.entries) e.key: times * e.value};
-      }
-    }
+    final paid = EconomyRules.paidUpgradeCost(type, level);
+    if (paid != null) return paid;
     final baseCosts = baseBuildingCosts[type] ?? {};
     final upgradeFactor = baseUpgradeFactors[type] ?? 1.3;
 

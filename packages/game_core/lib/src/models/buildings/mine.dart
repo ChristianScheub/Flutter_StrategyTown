@@ -2,6 +2,7 @@ import '../game_rng.dart';
 import 'building.dart';
 import '../map/position.dart';
 import '../resource/resource.dart';
+import '../../rules/economy_rules.dart';
 
 class Mine extends Building {
   final int stonePerTurn;
@@ -72,25 +73,26 @@ class Mine extends Building {
   Mine upgrade() {
     return copyWith(
       level: level + 1,
-      stonePerTurn: (stonePerTurn * 1.4).round(),
-      ironPerTurn: (ironPerTurn * 1.4).round(),
+      stonePerTurn: EconomyRules.nextStoredYield(stonePerTurn, level + 1),
+      ironPerTurn: EconomyRules.nextStoredYield(ironPerTurn, level + 1),
     );
   }
 
   @override
   Mine applyUpgradeValues() {
+    // Called on the building that already has the new level.
     return copyWith(
-      stonePerTurn: (stonePerTurn * 1.4).round(),
-      ironPerTurn: (ironPerTurn * 1.4).round(),
+      stonePerTurn: EconomyRules.nextStoredYield(stonePerTurn, level),
+      ironPerTurn: EconomyRules.nextStoredYield(ironPerTurn, level),
     );
   }
 
   @override
   Map<ResourceType, int> getProduction() {
-    final bonus = 1.0 + (level - 1) * 0.2;
+    // What the mine pays out (before research and bonus buildings).
     return {
-      ResourceType.stone: (stonePerTurn * bonus).round(),
-      ResourceType.iron: (ironPerTurn * bonus).round(),
+      ResourceType.stone: stonePerTurn,
+      ResourceType.iron: ironPerTurn,
     };
   }
 
