@@ -214,7 +214,8 @@ class TrainingModule {
   /// A siege unit when the enemy sits behind towers or walls and the army
   /// has too few of them.
   UnitType? _siegeType(AiView v) {
-    if (v.knownEnemyTowers.isEmpty && plan.breachId == null) return null;
+    // City centres fall by damage too: with enemy cities to take, siege units are wanted.
+    if (v.knownEnemyTowers.isEmpty && plan.breachId == null && v.enemyCities.isEmpty) return null;
     final options = _fighters(v, siege: true);
     if (options.isEmpty) return null;
     final have = v.army.where((u) => u.isSiege).length;
@@ -225,7 +226,7 @@ class TrainingModule {
     if (plan.advanced && AiExperiment.on('breachSiege')) {
       final owner = plan.targetOwner;
       var need = 0;
-      for (final t in v.knownEnemyTowers) {
+      for (final t in [...v.knownEnemyTowers, ...v.enemyCities]) {
         if (owner != null && t.ownerID != owner) continue;
         final n = v.siegeUnitsFor(t, options.first);
         if (n < 30 && n > need) need = n;

@@ -65,13 +65,13 @@ void main() {
   });
 
   group('repair', () {
-    test('towers and barracks can be repaired, a city centre not', () {
+    test('towers, barracks and city centres can be repaired', () {
       final tower = Building.create(BuildingType.defensiveTower, pos(0, 0), ownerID: 'player');
       final hurt = tower.copyWith(currentHealth: tower.maxHealth ~/ 2);
       final city = Building.create(BuildingType.cityCenter, pos(2, 2), ownerID: 'player');
       final s = world(buildings: [hurt, city.copyWith(currentHealth: 10)]);
       expect(BuildRules.repair(s, 'player', hurt.id).ok, isTrue);
-      expect(BuildRules.repair(s, 'player', city.id).error, ActionError.wrongUnitType);
+      expect(BuildRules.repair(s, 'player', city.id).ok, isTrue);
     });
 
     test('self-repair: a tenth each round while the stores allow, and off when the building is taken', () {

@@ -245,7 +245,19 @@ class PathFinder {
       GameState state, Unit unit, Position target, int maxNodes, _KeyHeap open) {
     if (unit.position == target) return const [];
     final ctx = _Context.of(state, unit);
-    if (ctx.enterAt(target.x, target.y) == _Enter.no) return null;
+    if (ctx.enterAt(target.x, target.y) == _Enter.no) {
+      // A hostile city centre is attacked, never entered: the way to it
+      // (as the computer players ask for it) ends next to it.
+      final b = unit.isAir ? null : CombatRules.hostileBuildingAt(state, unit.ownerID, target);
+      if (b == null || b.type != BuildingType.cityCenter) return null;
+      List<Position>? best;
+      for (final d in const [(1, 0), (-1, 0), (0, 1), (0, -1)]) {
+        final n = Position(x: target.x + d.$1, y: target.y + d.$2);
+        final r = _path(state, unit, n, maxNodes);
+        if (r != null && (best == null || r.length < best.length)) best = r;
+      }
+      return best == null ? null : [...best, target];
+    }
 
     final tx = target.x, ty = target.y;
     final targetKey = _key(tx, ty);

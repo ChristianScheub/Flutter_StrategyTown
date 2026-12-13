@@ -11,6 +11,7 @@ import '../models/map/position.dart';
 import '../models/units/unit.dart';
 import '../services/score_service.dart';
 import 'action_result.dart';
+import 'city_fall.dart';
 import 'diplomacy_rules.dart';
 import 'event_rules.dart';
 import 'mastery_rules.dart';
@@ -296,7 +297,10 @@ class CombatRules {
   static bool fallsByDamage(Building b) => fallsByDamageType(b.type);
 
   static bool fallsByDamageType(BuildingType t) =>
-      t == BuildingType.defensiveTower || t == BuildingType.fortress || t == BuildingType.flakTower;
+      t == BuildingType.defensiveTower ||
+      t == BuildingType.fortress ||
+      t == BuildingType.flakTower ||
+      t == BuildingType.cityCenter;
 
   /// Whether [b] is in breach: its health is below a quarter of its maximum
   /// ([TowerBalance.breachShare]). At exactly a quarter it is not.
@@ -357,8 +361,7 @@ class CombatRules {
     return ActionResult.ok(next.copyWith(units: spent));
   }
 
-  /// A battering ram wrecks buildings. A city centre is damaged but never
-  /// destroyed (it must be captured), everything else is destroyed at 0 health.
+  /// A battering ram wrecks buildings (city centres fall by damage and never get here).
   static GameState _ramBuilding(GameState state, Unit ram, Building building) {
     final damage = damageToBuilding(state, ram);
     var health = building.currentHealth - damage;
@@ -414,8 +417,9 @@ class CombatRules {
     var after = before - damage;
     var kind = BuildingAttackKind.damage;
     if (after <= 0) {
-      if (isMeleeCapturer(unit)) {
-        // Nobody demolishes with melee: the building holds on by a thread.
+      if (isMeleeCapturer(unit) || building.type == BuildingType.cityCenter) {
+        // Nobody demolishes with melee, and a city centre is never demolished:
+        // the building holds on by a thread.
         after = 1;
       } else {
         after = 0;
@@ -476,6 +480,10 @@ class CombatRules {
   /// building of its own that was raised to that level), half of it as
   /// health, no garrison (the units on the tile stay theirs).
   static Building takenOver(GameState state, Building building, String newOwner) {
+    // A city centre: see [CityFall] (half the level, half the new maximum health).
+    if (building.type == BuildingType.cityCenter) {
+      return CityFall.preview(state, building.id, newOwner)?.fallen ?? building;
+    }
     final level = _levelAfterCapture(building);
     Building fresh = switch (building) {
       DefensiveTower() => DefensiveTower(
@@ -510,6 +518,8 @@ class CombatRules {
 
   /// Hands [building] over to [newOwner] (with the score for the capture).
   static GameState captureBuilding(GameState state, Building building, String newOwner) {
+    // A city falls with its loot and its losses (see [CityFall]).
+    if (building.type == BuildingType.cityCenter) return CityFall.take(state, building.id, newOwner);
     // The glory counts the level the building had (ScoreService); a tower,
     // fortress or flak tower comes over with half the levels.
     final scored = ScoreService.handleBuildingCapture(state, building, newOwner);

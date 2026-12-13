@@ -13,6 +13,7 @@ import 'tower_balance.dart';
 /// | tower | +3 | 50 |
 /// | fortress | +3 | 50 |
 /// | flak tower | +3 | 50 |
+/// | city centre | +2 | 50 |
 /// | barracks | +2 | 3 + level |
 /// | wall | +1 | 2 |
 class GarrisonRules {
@@ -27,6 +28,7 @@ class GarrisonRules {
         BuildingType.fortress ||
         BuildingType.flakTower =>
           (TowerBalance.garrisonDefencePerLevel * b.effectiveLevel, TowerBalance.garrisonRoom),
+        BuildingType.cityCenter => (2 * b.effectiveLevel, TowerBalance.garrisonRoom),
         BuildingType.barracks => (2 * b.effectiveLevel, 3 + b.effectiveLevel),
         BuildingType.wall => (1 * b.effectiveLevel, 2),
         _ => (0, 0),
