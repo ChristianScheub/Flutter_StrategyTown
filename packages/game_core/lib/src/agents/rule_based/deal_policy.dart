@@ -97,17 +97,13 @@ class DealWeights {
   static const double tributeShare = 0.1;
   static const int tributeMin = 20;
 
-  /// An offered trade: this much per round, for this many rounds.
+  /// An offered trade moves at least this much per round.
   static const int tradeAmount = 5;
-  static const int tradeRounds = 10;
-
-  /// It offers a trade to players it thinks this well of (opinion points).
-  static const double tradeFriendOpinion = 20;
 
   /// Shared sight offered to an ally, in rounds.
   static const int sightRounds = 20;
 
-  /// Offers on trial (a trader): no offers to players it thinks this badly of.
+  /// Offers of a trader (improved logic): no offers to players it thinks this badly of.
   static const double dislike = -15;
 
   /// A border guarantee goes to neighbours at least this strong (share of its own army).
@@ -150,7 +146,7 @@ class DealWeights {
   /// [scale] divides what payments and trade amounts are worth (see
   /// [paymentScale]): 1 counts every unit alike.
   ///
-  /// [stock] (on trial) is the AI's own store: then each resource is worth
+  /// [stock] (improved logic) is the AI's own store: then each resource is worth
   /// what the AI needs it (see [needScale]), not only how much it is.
   static List<DiplomacyFactor> factors(DealTerms terms, {double scale = 1, Map<ResourceType, int>? stock}) {
     if (stock != null) return _byNeed(terms, stock);
@@ -172,7 +168,7 @@ class DealWeights {
     return out;
   }
 
-  /// On trial: a unit of a resource is worth this many times less, the more
+  /// A unit of a resource is worth this many times less, the more
   /// of it the AI has: up to [wealthUnit] in store every unit counts fully,
   /// with ten times that a tenth. 999,999 food more is nice to have, no reason
   /// to give anything for it.
@@ -214,7 +210,7 @@ class DealWeights {
   /// are [shortfall] short (at least 1).
   static int paymentFor(double shortfall, {double scale = 1}) => (shortfall * scale / unitPoints).floor() + 1;
 
-  /// On trial: a payment is worth what it is to the one who gets or gives
+  /// A payment is worth what it is to the one who gets or gives
   /// it. Up to [wealthUnit] in store every unit counts alike; a player with
   /// more counts each unit that many times less (a few hundred are a lot to a
   /// poor player and nothing to one with a million).
