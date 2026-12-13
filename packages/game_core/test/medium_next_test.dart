@@ -15,7 +15,7 @@ import 'package:game_core/src/agents/rule_based/training_module.dart';
 import 'package:game_core/src/agents/rule_based/upgrade_module.dart';
 import 'package:test/test.dart';
 
-/// Scenarios for the improved Medium (the `advanced` logic of mediumEnhanced).
+/// Scenarios for the parts the dials switch on (Very hard has them all, Medium only some).
 Position pos(int x, int y) => Position(x: x, y: y);
 const me = 'ai_player';
 const foe = 'player';
@@ -68,16 +68,18 @@ T without<T>(String part, T Function() f) {
 void main() {
   setUp(() => GameRng.seed(1));
 
-  test('Medium (enhanced) is Medium with the improved logic; Medium itself is unchanged', () {
-    expect(AiDifficulty.mediumEnhanced.profile.advanced, isTrue);
+  test('Very hard plays every package of the dials; Medium only the cheaper ones', () {
+    final veryHard = AiDifficulty.mediumEnhanced.profile, medium = AiDifficulty.medium.profile;
+    expect(veryHard.has(AiLevels.playsToWin), isTrue);
+    expect(veryHard.coordination, Coordination.full);
+    expect(medium.has(AiLevels.playsToWin), isFalse);
+    expect(medium.has(AiLevels.strategicArmy), isTrue);
     expect(AiDifficulty.mediumEnhanced.available, isTrue);
-    expect(AiDifficulty.mediumEnhanced.profile.handicap, AiDifficulty.mediumHandicap);
-    expect(AiDifficulty.medium.profile.advanced, isFalse);
-    expect(AiDifficulty.of(AiDifficulty.mediumEnhanced.profile), AiDifficulty.mediumEnhanced);
-    expect(AiDifficulty.of(AiDifficulty.medium.profile), AiDifficulty.medium);
+    expect(veryHard.handicap, AiLevels.headStartWithSight);
+    expect(AiDifficulty.of(veryHard), AiDifficulty.mediumEnhanced);
+    expect(AiDifficulty.of(medium), AiDifficulty.medium);
     expect(AiDifficulty.byName('mediumEnhanced'), AiDifficulty.mediumEnhanced);
     expect(AiDifficulty.byName('mediumNext'), AiDifficulty.mediumNext);
-    expect(AiDifficulty.mediumNext.profile.advanced, isTrue);
     expect(AiDifficulty.mediumNext.profile.next, isTrue);
     expect(AiDifficulty.of(AiDifficulty.mediumNext.profile), AiDifficulty.mediumNext);
     expect(AiDifficulty.mediumNext.available, isFalse);
@@ -198,9 +200,9 @@ void main() {
             u.position.manhattanDistance(pos(3, 3)) <
             army.firstWhere((a) => a.id == u.id).position.manhattanDistance(pos(3, 3)) - 1)
         .length;
-    // Old Medium marches on and leaves the raiders be; the improved one sends a few home.
+    // Without the split the army marches on and leaves the raiders be; with it a few go home.
     final old = AgentSession(s, me);
-    MilitaryModule(old, AiMemory(), planOf(s, AiDifficulty.medium)).run();
+    without('allocate', () => MilitaryModule(old, AiMemory(), plan).run());
     expect(homeward(session.state), greaterThan(homeward(old.state)));
     expect(homeward(session.state), greaterThan(0));
     expect(homeward(session.state), lessThan(army.length ~/ 2));
@@ -227,7 +229,7 @@ void main() {
           .length;
       expect(nearLibrary(session.state), MilitaryModule.libraryGuards);
       final old = AgentSession(s, me);
-      MilitaryModule(old, AiMemory(), planOf(s, AiDifficulty.medium)).run();
+      without('library', () => MilitaryModule(old, AiMemory(), planOf(s, AiDifficulty.mediumEnhanced)).run());
       expect(nearLibrary(old.state), lessThan(MilitaryModule.libraryGuards));
     });
 
@@ -1027,7 +1029,7 @@ void main() {
       }
     });
 
-    test('the improved Medium builds a market once trade is known, old Medium does not', () {
+    test('every level that researches builds a market once trade is known', () {
       bool builds(AiDifficulty level) {
         final architect = unit(UnitType.architect, 1, -1);
         final s = rich(food: 50000, iron: 500, units: [architect]);
@@ -1042,7 +1044,8 @@ void main() {
       }
 
       expect(builds(AiDifficulty.mediumEnhanced), isTrue);
-      expect(builds(AiDifficulty.medium), isFalse);
+      expect(builds(AiDifficulty.easy), isTrue);
+      expect(without('trade', () => builds(AiDifficulty.easy)), isFalse);
     });
   });
 
