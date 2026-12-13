@@ -84,9 +84,23 @@ void main() {
     expect(find.text('${me.score[ScoreCategory.cities]}'), findsOneWidget);
   });
 
+  testWidgets('the Events tab is there only in a game with events', (tester) async {
+    await open(tester, start());
+    expect(find.byKey(const ValueKey('stats-tab-events')), findsNothing);
+  });
+
+  testWidgets('with events on the Events tab shows what is coming and what happened', (tester) async {
+    final s = EventRules.forceStart(start().copyWith(eventFrequency: EventFrequency.normal, turn: 70), EventKind.richHarvest);
+    await open(tester, s);
+    await tab(tester, StatsTab.events);
+    expect(tester.takeException(), isNull);
+    expect(find.text('SO FAR'), findsOneWidget);
+    expect(find.textContaining('A rich harvest began'), findsOneWidget);
+  });
+
   testWidgets('every tab shows on a phone without overflowing', (tester) async {
     await open(tester, start());
-    for (final t in StatsTab.values) {
+    for (final t in StatsTab.values.where((t) => t != StatsTab.events)) {
       await tab(tester, t);
       expect(tester.takeException(), isNull, reason: t.name);
     }
@@ -104,7 +118,7 @@ void main() {
 
   testWidgets('a small phone with large text still fits every tab', (tester) async {
     await open(tester, start(), size: const Size(360, 740), textScale: 2);
-    for (final t in StatsTab.values) {
+    for (final t in StatsTab.values.where((t) => t != StatsTab.events)) {
       await tab(tester, t);
       expect(tester.takeException(), isNull, reason: t.name);
     }

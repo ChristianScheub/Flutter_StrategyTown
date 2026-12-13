@@ -25,6 +25,28 @@ Alle Bilder sind **Entwürfe** mit Beispielzahlen aus einem gedachten Spiel (Spi
 
 Hinweise zu den Bildern: Die Flüsse in `sc07` bis `sc09` sind idealisiert. Der Kartengenerator erzeugt heute keine durchgehenden Flüsse (siehe 4.2 und Frage 1). `sc01` zeigt alle Arten zugleich; im Spiel liegen meist null bis zwei Vorhersagen vor.
 
+## Stand der Umsetzung (Pakete 1 und 2)
+
+Gebaut im Zweig `scenarios-impl` (Standard **Aus**, mit Aus byte-identisch zum Stand davor). Entscheidungen des Nutzers, die vor diesem Dokument gelten:
+
+- Keine neuen Einheiten und Gebäude; das Lager kommt nicht vor. Der **Speicher** bekommt den zusätzlichen Effekt, dass der Nahrungsvorrat in der Dürre nicht verdirbt.
+- **Dürre:** −40 % auf den Endertrag, 30 % des Vorrats verderben (mindestens 5 Runden Unterhalt bleiben), früh nur mild (−25 %, kein Verderben, 4 Runden). Voll ab Runde 60 oder Epoche 2 des Spielers. Das Zurückweichen des Wassers ist Paket 3.
+- **Reiche Ernte** +30 % für 5 Runden. **Seuche:** −20 / −15 / −10 % (Medizin, Modern Medicine), mindestens 1 HP, drei Runden keine Heilung außerhalb von Städten, Wohnhaus +10 Prozentpunkte, kein Städtewachstum.
+- **Fund:** zufällige Technologie der eigenen Epoche, Lücke im Baum erlaubt, ohne Bibliothek Rohstoffe. **Schwert:** nur Kommandeur, nur menschliche Spieler, Radius 3, ×2 Angriff, 15 Runden, bleibt bei Tod liegen.
+- Wetterbericht 3 Runden vorher, Chance als hohe Wahrscheinlichkeit; „Was du tun kannst“ nur mit dem Möglichen (Fehlendes nur, wenn nichts anderes hilft); Häufigkeit Aus / Selten / Normal / Wild (Abstände 14 / 7 / 2 Runden zwischen zwei Gelegenheiten, gemessen etwa alle 28 / 16 / 6 Runden ein Ereignis).
+
+Abweichungen und Auslegungen gegenüber dem Entwurf:
+
+- **Nur „Gleiches Los für alle“** (je Spieler eine Region um die Hauptstadt); der Modus „eine Region für die Welt“ ist nicht gebaut. Die Dürre ist je Spieler mild oder voll, je nach Stand (Runde 60 / Epoche 2).
+- **Entscheidungsfenster:** `ChooseEventOption` kennt „Nahrung kaufen“ (am Markt, beim Beginn, aus dem größten Vorrat an Holz, Stein oder Eisen, höchstens bis zum erwarteten Ausfall) und „Aussitzen“. „Speicher bauen“ ist eine Schaltfläche, die zur Stadt führt (kein Befehl). Das Fenster öffnet sich, wenn feststeht, dass die Dürre kommt (eine Runde vorher).
+- **Gewissheit:** eine Runde vor dem Beginn steht fest, ob das Ereignis kommt („Es kommt“ oder „Entwarnung“); davor zeigt der Bericht „hohe Chance“, „gute Chance“ oder „möglich“ statt einer Prozentzahl.
+- **Seuche:** Mitte ist die größte Gruppe eigener Landeinheiten (Stadt oder Heer) im Moment des Beginns; Radius 4. Die Heilsperre gilt für alle Einheiten des Spielers außerhalb von Stadtzentren (auch Kasernen heilen dann nicht).
+- **Fund und Schwert für die KI:** Funde entstehen auch für die KI (zufälliges Betreten möglich), das Schwert nur für Menschen. Die KI-Schätzung in `tactics.dart` kennt das Schwert nicht. Fundorte sind für den Spieler sichtbar, sobald eine eigene Einheit oder ein Gebäude höchstens 12 Felder entfernt war.
+- **Aufzeichnung:** `rulesVersion` bleibt 3, denn ältere Aufzeichnungen enthalten keine Ereignisse und bleiben gültig; Aufzeichnungen mit Ereignissen enthalten Option und Zustand im Startbild.
+- **Fehlt (Pakete 3 und 4):** Flut, Wasserrückgang der Dürre, Damm-Schutz, Schlamm, Karten-Änderungen (`TileMap.withTiles`), Meteoriten, Nebel; Spiel-KI-Regeln für Ausweichen; „Bauen“ im Bericht öffnet das Bau-Menü nicht selbst. Die Zahlen sind erste Werte.
+
+---
+
 ## Wie ich gelesen und was ich angenommen habe
 
 Ich habe den Code unter `packages/game_core/lib/src` und `flutter_app/lib` gelesen, aber **nichts ausgeführt außer** einer kleinen Messung der Kartenerzeugung (4.2). Flutter läuft hier nicht, die Entwürfe sind nicht in der App geprüft. Im Text steht **[gelesen]** mit Datei und Funktion, wenn ich es im Code gesehen habe, und **[Annahme]**, wenn es ein Vorschlag oder eine Vermutung ist. Zahlen sind immer Vorschläge.
