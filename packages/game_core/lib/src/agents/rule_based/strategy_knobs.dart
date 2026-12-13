@@ -105,6 +105,10 @@ class StrategyKnobs {
   int get seaBase => (2 * sea).floor().clamp(0, 2);
   int get airBase => (2 * air).floor().clamp(0, 2);
 
+  /// Bombers kept per fighter (1 for neutral dials): bombers break the towers
+  /// that have no flak, so a love for aircraft means more of them.
+  double get bomberShare => 1 + (air > 0 ? air : 0);
+
   /// How soon the water is crossed: the army needed, the rounds waited and
   /// the rounds before looking over the water are multiplied by this
   /// (below 1 with a love for the sea).

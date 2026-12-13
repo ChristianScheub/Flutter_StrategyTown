@@ -70,6 +70,8 @@ void main() {
     expect(n.seaPace, 1);
     expect(k.seaBase, greaterThan(0));
     expect(k.airBase, greaterThan(n.airBase));
+    expect(n.bomberShare, 1);
+    expect(k.bomberShare, greaterThan(1.5));
     expect(k.seaPace, lessThan(0.8));
     // A smaller army goes over the water, with more soldiers each time.
     expect((HuntModule.minArmy * k.seaPace).round(), lessThan(HuntModule.minArmy));
