@@ -34,6 +34,12 @@ class MilitaryModule {
       ...view.navy,
       if (plan.phase == AiPhase.defend) ...view.unitsOf(UnitType.commander),
     ].map((u) => u.id).where((id) => !mem.drafted.contains(id)).toList();
+    // On trial: paratroopers belong to the airlift (they wait at the airfield
+    // for the plane, and after a drop fight for its target), not to the army.
+    if (AiExperiment.trial(s.playerId, 'airborne')) {
+      final paras = {for (final u in view.unitsOf(UnitType.paratrooper)) u.id};
+      ids.removeWhere(paras.contains);
+    }
     if (plan.advanced && AiExperiment.on('library')) _guardLibrary(view, ids);
     if (plan.advanced && AiExperiment.on('garrison')) _garrison(view, ids);
     if (plan.advanced && AiExperiment.on('allocate') && (plan.phase == AiPhase.defend || plan.phase == AiPhase.attack)) {
@@ -544,6 +550,12 @@ class MilitaryModule {
         ? v.enemyBuildings
         : [...v.enemyBuildings.where((b) => b is! Wall), breach];
     if (_engage(unit, v.enemyUnits, buildings, scan: scan)) return;
+    // On trial: no city of the rival can be reached by land; walking toward
+    // one only leads to the shore, back and forth, for hundreds of rounds.
+    if (plan.landShut) {
+      _stayNearCity(unit, v);
+      return;
+    }
     final goal = breach?.position ?? target;
     if (goal != null) {
       // A building is taken by walking in (or by melee), so head for the

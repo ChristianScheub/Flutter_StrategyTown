@@ -8,6 +8,7 @@ import '../../commands/game_command.dart';
 import '../../models/map/tile.dart';
 import '../../models/units/unit.dart';
 import '../../models/units/unit_factory.dart';
+import '../../models/units/unit_spec.dart';
 import '../../rules/naval_rules.dart';
 import '../../rules/path_finder.dart';
 import '../../rules/research_rules.dart';
@@ -55,6 +56,10 @@ class AirModule {
       }
     });
     RuleBasedAgent.timed('air.fly.scout', scout);
+    if (_airborne) {
+      _paratroopers();
+      load();
+    }
     RuleBasedAgent.timed('air.fly.lift', airlift);
   }
 
@@ -338,15 +343,21 @@ class AirModule {
   /// A transport plane and a few paratroopers when the land is closed.
   void _trainAirlift(AiView v) {
     final fields = v.myBuildings.where((b) => b.type == BuildingType.airfield).toList();
-    if (fields.isEmpty || plan.targetOwner == null || !_blocked(v)) return;
+    if (fields.isEmpty || plan.targetOwner == null) return;
+    // On trial: only for a city a drop can take (in reach of the plane, a
+    // landing place out of tower fire, few defenders), and only as many
+    // paratroopers as that drop needs.
+    final aim = _airborne ? _airTarget(v) : null;
+    if (_airborne ? (aim == null || !(plan.landShut || _blocked(v))) : !_blocked(v)) return;
     final wantsPlane = v.unitCount(UnitType.transportPlane) == 0;
     // A scout plane first: it shows what stands at the target.
     _trainScout(v, fields);
     final paras = v.unitCount(UnitType.paratrooper);
+    final most = aim?.$2 ?? 6;
     final wants = [
       if (wantsPlane) UnitType.transportPlane,
-      if (paras < 6) UnitType.paratrooper,
-      if (paras < 6) UnitType.paratrooper,
+      if (paras < most) UnitType.paratrooper,
+      if (paras + 1 < most || (aim == null && paras < most)) UnitType.paratrooper,
     ];
     for (final type in wants) {
       if (!ResearchRules.canTrain(s.state, s.playerId, type)) continue;
@@ -393,6 +404,8 @@ class AirModule {
   /// Loaded transport planes drop their paratroopers once the land way is shut.
   void airlift() {
     final v = AiView(s.state, s.playerId);
+    if (_airborne) _judgeDrop(v);
+    final aim = _airborne ? _airTarget(v) : null;
     for (final plane in v.unitsOf(UnitType.transportPlane)) {
       var p = _unit(plane.id);
       if (p == null || !p.canAct) continue;
@@ -405,28 +418,40 @@ class AirModule {
       final blocked = owner != null && _blocked(v);
       // Wait at the airfield for company, and while the land is open.
       final atHome = _homeDistance(p.position) == 0;
-      if (!blocked || (atHome && cargo.length < 2 && v.unitCount(UnitType.paratrooper) > cargo.length)) continue;
-      final target = v.attackTargetOf(owner, p.position);
+      if (_airborne) {
+        // On trial: off only with a city to take and the whole force aboard;
+        // without one the plane waits at home.
+        if (aim == null || !(plan.landShut || blocked)) {
+          if (!atHome) _goHome(p);
+          continue;
+        }
+        if (atHome && cargo.length < aim.$2) continue;
+      } else if (!blocked || (atHome && cargo.length < 2 && v.unitCount(UnitType.paratrooper) > cargo.length)) {
+        continue;
+      }
+      final target = aim?.$1 ?? v.attackTargetOf(owner!, p.position);
       if (target == null) continue;
       final jump = cargo.map((u) => u.spec.dropRange).reduce((a, b) => a < b ? a : b);
-      final drop = _bestDrop(v, p, target, jump);
+      final drop = _bestDrop(v, p, target, jump, safe: _airborne);
       if (drop == null) {
         _stage(p, v); // fly on toward the target, always within fuel range
         continue;
       }
       if (drop.$1 != p.position && !s.move(p.id, drop.$1)) continue;
+      final jumped = <String>[];
       for (final passenger in cargo) {
-        final spot = _landingSpots(drop.$1, passenger.spec.dropRange, target).firstOrNull;
+        final spot = _landingSpots(drop.$1, passenger.spec.dropRange, target, safe: _airborne).firstOrNull;
         if (spot == null) break;
-        s.issue(Disembark(s.playerId, passenger.id, spot));
+        if (s.issue(Disembark(s.playerId, passenger.id, spot)).ok) jumped.add(passenger.id);
       }
+      if (_airborne && jumped.isNotEmpty) mem.airDrop = (v.turn, target, jumped);
       final after = _unit(plane.id);
       if (after != null && after.canAct) _goHome(after);
     }
   }
 
   /// Free land tiles a passenger can jump to from [from], nearest to [target] first.
-  List<Position> _landingSpots(Position from, int range, Position target) {
+  List<Position> _landingSpots(Position from, int range, Position target, {bool safe = false}) {
     final spots = <Position>[];
     for (var dx = -range; dx <= range; dx++) {
       for (var dy = -range; dy <= range; dy++) {
@@ -439,6 +464,7 @@ class AirModule {
     }
     // Near the target, but out of tower reach where that is possible.
     final v = AiView(s.state, s.playerId);
+    if (safe) spots.removeWhere(v.inTowerRange);
     double score(Position p) => p.manhattanDistance(target) + (v.inTowerRange(p) ? 1.5 : 0);
     spots.sort((a, b) => score(a).compareTo(score(b)));
     return spots;
@@ -448,9 +474,9 @@ class AirModule {
   /// the target is possible this turn from within fuel range; else null.
   /// Looks at the few free tiles near the target first and then for a tile to
   /// fly to, instead of trying every tile in reach for every landing place.
-  (Position, Position)? _bestDrop(AiView v, Unit plane, Position target, int jump) {
-    final spots = <Position>[];
-    for (var d = 0; d <= 3; d++) {
+  (Position, Position)? _bestDrop(AiView v, Unit plane, Position target, int jump, {bool safe = false}) {
+    final spots = safe ? _safeSpots(v, target) : <Position>[];
+    for (var d = 0; d <= 3 && !safe; d++) {
       for (final l in MapScan(s.state).ring(target, d)) {
         if (s.state.map.getTile(l).type == TileType.water && !s.state.hasDamAt(l)) continue;
         if (NavalRules.canLandOn(s.state, s.playerId, l)) spots.add(l);
@@ -471,5 +497,146 @@ class AirModule {
       return (from.first, l);
     }
     return null;
+  }
+
+  // ---- airlift on trial ('airborne') -----------------------------------------------
+
+  /// On trial: a drop masses its paratroopers, goes for the city it can take,
+  /// lands out of tower fire, and after a failed drop leaves that city alone.
+  bool get _airborne => AiExperiment.trial(s.playerId, 'airborne');
+
+  /// One plane's load: the most paratroopers a drop sends.
+  static int get airliftLoad => UnitSpecs.of(UnitType.transportPlane).capacity;
+
+  /// Rounds a city is left alone after a drop on it failed.
+  static const airPauseRounds = 40;
+
+  /// Paratroopers a drop sends at least, and per defender seen at the city.
+  static const airBase = 2, airPerDefender = 2;
+
+  static int _tileKey(Position p) => (p.x + 16384) * 32768 + (p.y + 16384);
+
+  /// Free land tiles within 3 of [target] out of tower reach, nearest first.
+  List<Position> _safeSpots(AiView v, Position target) {
+    final spots = <Position>[];
+    final scan = MapScan(s.state);
+    for (var d = 0; d <= 3; d++) {
+      for (final l in scan.ring(target, d)) {
+        if (s.state.map.getTile(l).type == TileType.water && !s.state.hasDamAt(l)) continue;
+        if (v.inTowerRange(l)) continue;
+        if (NavalRules.canLandOn(s.state, s.playerId, l)) spots.add(l);
+      }
+    }
+    return spots;
+  }
+
+  /// The city of the rival a drop can take, and how many paratroopers it
+  /// needs: within reach of the plane from an airfield, with a landing place
+  /// out of tower fire, not left alone after a failed drop, and with few
+  /// enough defenders for one plane's load. The fewest defenders first, then
+  /// the nearest to an airfield. Null if there is none.
+  (Position, int)? _airTarget(AiView v) {
+    final owner = plan.targetOwner;
+    if (owner == null || _airfields(s.state.buildings, s.playerId).isEmpty) return null;
+    final reach = UnitSpecs.of(UnitType.transportPlane).fuel + UnitSpecs.of(UnitType.paratrooper).dropRange + 3;
+    (Position, int)? best;
+    var bestScore = 1 << 30;
+    for (final c in v.citiesOf(owner)) {
+      final key = _tileKey(c.position);
+      if ((mem.airPause[key] ?? -1) > v.turn) continue;
+      final home = _homeDistance(c.position);
+      if (home > reach) continue;
+      var defenders = 0;
+      for (final e in v.visibleEnemyUnits) {
+        if (e.ownerID == owner && e.isCombatUnit && !e.isAir && e.position.manhattanDistance(c.position) <= 3) {
+          defenders++;
+        }
+      }
+      final need = airBase + airPerDefender * defenders + (mem.airExtra[key] ?? 0);
+      if (need > airliftLoad) continue;
+      if (_safeSpots(v, c.position).isEmpty) continue;
+      final score = need * 100 + home;
+      if (score < bestScore) {
+        bestScore = score;
+        best = (c.position, need);
+      }
+    }
+    return best;
+  }
+
+  /// How the last drop went: its city taken (done), or every paratrooper of
+  /// it dead with the city still standing (that city is left alone for a
+  /// while, and the next drop on it needs one more).
+  void _judgeDrop(AiView v) {
+    final drop = mem.airDrop;
+    if (drop == null) return;
+    final key = _tileKey(drop.$2);
+    final standing = v.enemyCities.any((c) => c.position == drop.$2);
+    if (!standing) {
+      mem.airDrop = null;
+      mem.airExtra.remove(key);
+      return;
+    }
+    if (drop.$3.any((id) => _unit(id) != null)) return;
+    mem.airDrop = null;
+    mem.airPause[key] = v.turn + airPauseRounds;
+    mem.airExtra[key] = (mem.airExtra[key] ?? 0) + 1;
+  }
+
+  /// Paratroopers on the ground: those of the last drop fight for its city;
+  /// the others walk to a transport plane at an airfield and wait there.
+  void _paratroopers() {
+    final drop = mem.airDrop;
+    for (final para in AiView(s.state, s.playerId).unitsOf(UnitType.paratrooper)) {
+      if (s.state.isEmbarked(para.id) || !para.canAct) continue;
+      if (drop != null && drop.$3.contains(para.id)) {
+        _paraFight(para.id, drop.$2);
+      } else {
+        _paraWait(para.id);
+      }
+    }
+  }
+
+  void _paraWait(String id) {
+    final para = _unit(id);
+    if (para == null) return;
+    Position? plane;
+    for (final p in AiView(s.state, s.playerId).unitsOf(UnitType.transportPlane)) {
+      if (_homeDistance(p.position) != 0) continue;
+      if (plane == null || p.position.manhattanDistance(para.position) < plane.manhattanDistance(para.position)) {
+        plane = p.position;
+      }
+    }
+    if (plane == null || plane.manhattanDistance(para.position) <= 1) return;
+    final step = MapScan(s.state).stepToAttack(para, plane, 1);
+    if (step != null && step != para.position) s.move(para.id, step);
+  }
+
+  /// Strikes an enemy in reach, else walks on toward [target] (out of tower
+  /// fire where it can) and strikes what is in reach then.
+  void _paraFight(String id, Position target) {
+    bool strike() {
+      final u = _unit(id);
+      if (u == null || !u.canAct) return true;
+      final range = u.combatCapability?.attackRange ?? 1;
+      final v = AiView(s.state, s.playerId);
+      Unit? foe;
+      for (final e in v.visibleEnemyUnits) {
+        if (s.state.isEmbarked(e.id) || !CombatSystem.canHit(u, e)) continue;
+        if (e.position.manhattanDistance(u.position) > range) continue;
+        if (foe == null || (e.currentHealth < foe.currentHealth)) foe = e;
+      }
+      if (foe != null) return s.attack(id, foe.position);
+      return false;
+    }
+
+    if (strike()) return;
+    final u = _unit(id);
+    if (u == null || !u.canAct) return;
+    final v = AiView(s.state, s.playerId);
+    final step = MapScan(s.state, danger: v.inTowerRange).stepToAttack(u, target, 0) ??
+        MapScan(s.state).stepToAttack(u, target, 0);
+    if (step != null && step != u.position) s.move(id, step);
+    strike();
   }
 }

@@ -112,6 +112,11 @@ class AiPlan {
   /// the nearest.
   final Position? campaignTarget;
 
+  /// On trial ('reachCampaign'): no city of [targetOwner] can be reached by
+  /// land (water between, no dam): the army holds instead of walking into the
+  /// shore, and the sky or the sea is the way.
+  final bool landShut;
+
   const AiPlan({
     required this.phase,
     required this.posture,
@@ -136,6 +141,7 @@ class AiPlan {
     this.next = false,
     this.attackReady = false,
     this.campaignTarget,
+    this.landShut = false,
   });
 
   static AiPlan decide(AiView v, AiMemory mem, AiProfile profile) {
@@ -174,9 +180,17 @@ class AiPlan {
     // Where the siege would happen, and how big an army it needs.
     final targetOwnerEarly = v.weakestNeighbour(distanceWeight: k.distanceWeight, busyDiscount: busy);
     final probe = v.army.firstOrNull;
+    // On trial: only cities the army can reach by land are a campaign's goal;
+    // a weak city across the water drew the whole army to the shore for good.
+    final walker = probe == null ? null : v.army.where((u) => u.type != UnitType.paratrooper).firstOrNull;
+    final reachTrial = profile.advanced && targetOwnerEarly != null && walker != null &&
+        AiExperiment.trial(v.me, 'reachCampaign');
+    final unreachable = reachTrial ? _unreachableCities(v, mem, targetOwnerEarly, walker.position) : const <Position>{};
+    final landShut = reachTrial && unreachable.isNotEmpty && unreachable.length == v.citiesOf(targetOwnerEarly).length;
     final campaign = profile.advanced && AiExperiment.on('campaign') && targetOwnerEarly != null
         ? campaignTargetOf(v, targetOwnerEarly,
-            keep: profile.advanced && AiExperiment.on('stickyCampaign') ? mem.lastCampaign : null)
+            keep: profile.advanced && AiExperiment.on('stickyCampaign') ? mem.lastCampaign : null,
+            skip: unreachable)
         : null;
     // Next logic: the city chosen stays the goal while it is still the rival's
     // and no other one is clearly better. The cost of each city is measured
@@ -367,6 +381,7 @@ class AiPlan {
       next: profile.next,
       attackReady: attackReady,
       campaignTarget: campaign,
+      landShut: landShut,
     );
   }
 
@@ -492,7 +507,7 @@ class AiPlan {
   /// The city of [owner] the campaign should go for: the one where the way
   /// is short and the defence thin. Each fighter nearby counts like a few
   /// tiles more of way, a tower like many (it kills a unit every round).
-  static Position? campaignTargetOf(AiView v, String owner, {Position? keep}) {
+  static Position? campaignTargetOf(AiView v, String owner, {Position? keep, Set<Position> skip = const {}}) {
     final cities = v.citiesOf(owner);
     if (cities.isEmpty) return null;
     final army = v.army;
@@ -512,6 +527,7 @@ class AiPlan {
     Position? best;
     var bestCost = double.infinity;
     for (final c in cities) {
+      if (skip.contains(c.position)) continue;
       final towers = v.knownEnemyTowers
           .where((t) => t.ownerID == owner && t.position.manhattanDistance(c.position) <= 6)
           .fold(0.0, (sum, t) => sum + 1 + t.level / 5);
@@ -552,4 +568,90 @@ class AiPlan {
 
   /// How many tiles farther the army marches for the enemy's library.
   static const double libraryBonus = 25;
+
+  /// On trial ('reachCampaign'): the cities of [owner] the army at [from]
+  /// cannot reach by land. Land is every walkable tile and every dam; the
+  /// buildings on it are left out (a wall can be broken, a city taken). Worked
+  /// out anew every [landReachEvery] rounds, or when the army moved far.
+  static Set<Position> _unreachableCities(AiView v, AiMemory mem, String owner, Position from) {
+    final cities = v.citiesOf(owner);
+    final stale = v.turn - mem.landReachTurn >= landReachEvery ||
+        mem.landReachFrom == null ||
+        mem.landReachFrom!.manhattanDistance(from) > 12 ||
+        cities.any((c) => !mem.landReach.containsKey(_tileKey(c.position)));
+    if (stale) {
+      mem.landReachTurn = v.turn;
+      mem.landReachFrom = from;
+      mem.landReach
+        ..clear()
+        ..addAll(landReachable(v, from, [for (final c in cities) c.position]));
+    }
+    return {
+      for (final c in cities)
+        if (mem.landReach[_tileKey(c.position)] == false) c.position,
+    };
+  }
+
+  static const landReachEvery = 10;
+
+  /// The most tiles one search for [landReachable] looks at.
+  static const landReachTiles = 60000;
+
+  static int _tileKey(Position p) => (p.x + 16384) * 32768 + (p.y + 16384);
+
+  /// Per goal (by tile key): whether it can be reached by land from [from]
+  /// (walkable tiles and dams, buildings left out), within a box around the
+  /// start and the goals. A goal the search did not settle (too many tiles)
+  /// counts as reachable.
+  static Map<int, bool> landReachable(AiView v, Position from, List<Position> goals) {
+    final out = <int, bool>{};
+    if (goals.isEmpty) return out;
+    final map = v.state.map;
+    final dams = <int>{
+      for (final b in v.state.buildings)
+        if (b.type == BuildingType.dam) _tileKey(b.position),
+    };
+    var minX = from.x, maxX = from.x, minY = from.y, maxY = from.y;
+    for (final g in goals) {
+      minX = min(minX, g.x);
+      maxX = max(maxX, g.x);
+      minY = min(minY, g.y);
+      maxY = max(maxY, g.y);
+    }
+    const pad = 25;
+    minX -= pad;
+    maxX += pad;
+    minY -= pad;
+    maxY += pad;
+    final wanted = {for (final g in goals) _tileKey(g)};
+    final seen = <int>{_tileKey(from)};
+    final queue = <Position>[from];
+    var found = 0, head = 0;
+    var complete = true;
+    while (head < queue.length) {
+      if (seen.length > landReachTiles) {
+        complete = false;
+        break;
+      }
+      final p = queue[head++];
+      if (wanted.contains(_tileKey(p))) found++;
+      if (found == wanted.length) break;
+      for (final d in const [(1, 0), (-1, 0), (0, 1), (0, -1)]) {
+        final x = p.x + d.$1, y = p.y + d.$2;
+        if (x < minX || x > maxX || y < minY || y > maxY) continue;
+        final k = (x + 16384) * 32768 + (y + 16384);
+        if (seen.contains(k)) continue;
+        final q = Position(x: x, y: y);
+        if (!map.getTile(q).isWalkable && !dams.contains(k)) continue;
+        seen.add(k);
+        queue.add(q);
+      }
+    }
+    final exhausted = head >= queue.length;
+    for (final g in goals) {
+      final k = _tileKey(g);
+      out[k] = seen.contains(k) || !(complete && exhausted) || found == wanted.length;
+    }
+    return out;
+  }
 }
