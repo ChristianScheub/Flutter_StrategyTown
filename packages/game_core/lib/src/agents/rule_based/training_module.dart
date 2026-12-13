@@ -27,7 +27,7 @@ class TrainingModule {
   static const _maxPerTurn = 4;
 
   /// A player that plays strategically (Medium) can train more per round.
-  int get _perTurn => plan.doctrines ? 10 : _maxPerTurn;
+  int get _perTurn => plan.doctrines ? (AiExperiment.trial(s.playerId, 'richArmy') ? 16 : 10) : _maxPerTurn;
 
   /// Food that stays in the store when soldiers are trained.
   static const _foodFloor = 120;
@@ -133,8 +133,14 @@ class TrainingModule {
 
   /// Settlers on the way at once: one, and with the improved logic ('expandMax')
   /// two once the stores are full (the land goes to whoever gets there first).
-  int _settlersAtOnce(AiView v) =>
-      plan.advanced && AiExperiment.on('expandMax') && v.amount(ResourceType.food) >= 1000000 ? 2 : 1;
+  int _settlersAtOnce(AiView v) {
+    // On trial: settlers cost next to nothing for a rich player; more set out at once.
+    if (plan.advanced && AiExperiment.trial(s.playerId, 'richSettlers')) {
+      final food = v.amount(ResourceType.food);
+      return 1 + (food >= 5000 ? 1 : 0) + (food >= 1000000 ? 1 : 0) + (food >= 100000000 ? 1 : 0);
+    }
+    return plan.advanced && AiExperiment.on('expandMax') && v.amount(ResourceType.food) >= 1000000 ? 2 : 1;
+  }
 
   /// Two more for a siege crew, three for the bigger one.
   int get _crewExtra => AiExperiment.on('siegeMore') ? 3 : 2;

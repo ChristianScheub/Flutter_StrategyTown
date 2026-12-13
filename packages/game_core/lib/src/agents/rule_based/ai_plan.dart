@@ -220,9 +220,14 @@ class AiPlan {
         v.amount(ResourceType.stone);
     // A player that plays strategically (Medium) turns its richer economy into
     // soldiers faster: wealth counts for more and the army may grow larger.
-    final wealthBonus = profile.doctrines ? (wealth ~/ 600).clamp(0, 120) : (wealth ~/ 1500).clamp(0, 60);
+    // On trial: the stores fill up to the brim from round 200 or so, so a rich
+    // player may keep raising its army much further.
+    final richArmy = profile.doctrines && AiExperiment.trial(v.me, 'richArmy');
+    final wealthBonus = profile.doctrines
+        ? (wealth ~/ 600).clamp(0, richArmy ? 300 : 120)
+        : (wealth ~/ 1500).clamp(0, 60);
     final armyBase = 2 + turn ~/ 8 + 2 * cities + foodSurplus + wealthBonus;
-    final armyCap = (60 + 15 * cities) * (profile.doctrines ? 2 : 1);
+    final armyCap = (60 + 15 * cities) * (profile.doctrines ? (richArmy ? 3 : 2) : 1);
     var armyTarget = (armyBase * profile.armyFactor * postureFactor * k.armyFactor)
         .round()
         .clamp(wantsArmy ? 2 : 0, armyCap);

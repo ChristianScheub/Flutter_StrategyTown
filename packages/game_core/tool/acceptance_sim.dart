@@ -162,6 +162,31 @@ var sky = EventFrequency.off;
 /// The improvements on trial the trial slots play (`--only`; empty: all).
 var only = <String>{};
 
+/// Stores, yield per round of farms, lumber camps and mines (research and
+/// countryside included) and their middle level, for `--trace`:
+/// 'store f/w/s/i, yield f/w/s/i, level L'.
+String _economy(GameState s, String id) {
+  final res = s.getPlayerResources(id);
+  const kinds = [ResourceType.food, ResourceType.wood, ResourceType.stone, ResourceType.iron];
+  final yields = {for (final k in kinds) k: 0};
+  var levels = 0, count = 0, top = 0;
+  for (final b in s.buildings) {
+    if (b.ownerID != id || !UpgradePayback.pays(b)) continue;
+    count++;
+    levels += b.level;
+    if (b.level > top) top = b.level;
+    for (final e in UpgradePayback.yieldPerRound(s, b).entries) {
+      yields[e.key] = yields[e.key]! + e.value;
+    }
+  }
+  final store = kinds.map(res.getAmount).join('/');
+  final level = count == 0 ? '0' : '${(levels / count).toStringAsFixed(1)} (top $top, $count buildings)';
+  final towers = [for (final b in s.buildings) if (b.ownerID == id && b.type == BuildingType.defensiveTower) b.level]..sort();
+  final tower = towers.isEmpty ? '-' : '${towers.length}x${towers[towers.length ~/ 2]}..${towers.last}';
+  final units = s.units.where((u) => u.ownerID == id && u.isCombatUnit).length;
+  return 'store $store, yield ${kinds.map((k) => yields[k]).join('/')}, level $level, towers $tower, units $units';
+}
+
 int _cities(GameState s, String id) =>
     s.buildings.where((b) => b.ownerID == id && b.type == BuildingType.cityCenter).length;
 
@@ -301,7 +326,7 @@ Map<String, Object?> _play({
           for (final o in ids)
             o == id ? '-' : s.isEliminated(o) ? 'x' : s.diplomacy.status(id, o).name[0].toUpperCase().replaceFirst('P', s.diplomacy.status(id, o) == DiplomaticStatus.pact ? 'N' : 'P'),
         ].join();
-        stderr.writeln('  r$round #${i + 1} ${names[i]}: cities ${_cities(s, id)}, army ${army.round()}, $stands');
+        stderr.writeln('  r$round #${i + 1} ${names[i]}: cities ${_cities(s, id)}, army ${army.round()}, $stands, ${_economy(s, id)}');
       }
     }
     final now = {for (final e in s.diplomacy.relations.entries) e.key: e.value.status};
