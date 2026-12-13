@@ -164,7 +164,7 @@ void main() {
       expect(mem.scoutTarget, isNotNull);
     });
 
-    test('without fog of war, or with an enemy city known, nobody is sent', () {
+    test('without fog of war, or with an enemy city known, no scout is sent', () {
       final city = Building.create(BuildingType.cityCenter, pos(0, 0), ownerID: 'me');
       final rider = unit(UnitType.rider, pos(1, 0), 'me');
       for (final (fog, enemyAt) in [(false, 60), (true, 10)]) {
@@ -173,7 +173,12 @@ void main() {
         final mem = AiMemory();
         ExploreModule(session, mem).run();
         expect(mem.scoutId, isNull);
-        expect(GameState.unitById(session.real.units, rider.id)!.position, rider.position);
+        if (fog) {
+          // At war with an enemy city known, the rider is the city's lookout instead.
+          expect(mem.pickets[city.id], rider.id);
+        } else {
+          expect(GameState.unitById(session.real.units, rider.id)!.position, rider.position);
+        }
       }
     });
   });
