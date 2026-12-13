@@ -64,4 +64,17 @@ class SettingsService {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool(_eraStampKey, true);
   }
+
+  static const _eraCoachKey = 'setting_era_coach_seen';
+
+  /// Whether the player tapped "Understood" on the first hint of the era chip.
+  static Future<bool> loadEraCoachSeen() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getBool(_eraCoachKey) ?? false;
+  }
+
+  static Future<void> saveEraCoachSeen(bool seen) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_eraCoachKey, seen);
+  }
 }

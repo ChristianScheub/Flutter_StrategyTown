@@ -94,6 +94,18 @@ class GameHud3D extends StatefulWidget {
   /// Shown under the top bar (e.g. the thing that needs the player).
   final Widget? banner;
 
+  /// The round report: how many entries it has this round and how to open it
+  /// (null: there is none). Shown as a chip in the top bar and, held upright,
+  /// as a button in the column at the right.
+  final int? reportCount;
+  final VoidCallback? onReport;
+
+  /// Brings the first hint back (the "?" of the comparison).
+  final VoidCallback? onEraHelp;
+
+  /// The first-time hint under the era chip (null: none).
+  final Widget? coach;
+
   /// The short banner of a new era, under the top bar (null: none).
   final Widget? eraBanner;
 
@@ -134,6 +146,10 @@ class GameHud3D extends StatefulWidget {
     this.banner,
     this.report,
     this.eraBanner,
+    this.reportCount,
+    this.onReport,
+    this.coach,
+    this.onEraHelp,
     this.cover,
   });
 
@@ -335,6 +351,13 @@ class _GameHud3DState extends State<GameHud3D> {
               ),
             ),
             Positioned(top: 0, left: 0, right: 0, child: _topBar(compact)),
+            if (widget.coach != null)
+              Positioned(
+                top: 62 + MediaQuery.paddingOf(context).top,
+                left: 8,
+                right: 8,
+                child: Align(alignment: Alignment.topRight, child: widget.coach!),
+              ),
             if (widget.eraBanner != null)
               // Under the round banner (and the army banner, if there is one).
               Positioned(
@@ -382,7 +405,7 @@ class _GameHud3DState extends State<GameHud3D> {
                 left: compact ? 8 : null,
                 child: ConstrainedBox(
                   constraints: BoxConstraints(maxWidth: 440, maxHeight: size.height - 70 - MediaQuery.paddingOf(context).top),
-                  child: EraComparison(state: _state, onClose: () => setState(() => _compareOpen = false)),
+                  child: EraComparison(state: _state, onClose: () => setState(() => _compareOpen = false), onHelp: widget.onEraHelp),
                 ),
               ),
             ],
@@ -512,6 +535,16 @@ class _GameHud3DState extends State<GameHud3D> {
             _diplomacyChip(),
             const SizedBox(width: 6),
           ],
+          if (widget.onReport != null && !compact) ...[
+            _chip(
+              tooltip: 'Round report',
+              onTap: widget.onReport,
+              leading: Icons.history,
+              child: Text('Report${widget.reportCount == null ? '' : ' ${widget.reportCount}'}',
+                  key: const ValueKey('reportChip'), style: const TextStyle(color: HudStyle.text, fontWeight: FontWeight.w700)),
+            ),
+            const SizedBox(width: 6),
+          ],
           // On a phone the resources need the room; with one human player
           // the players panel already shows who plays.
           if (!compact || _state.playerManager.humanPlayerCount > 1) _playerChip(compact),
@@ -589,6 +622,33 @@ class _GameHud3DState extends State<GameHud3D> {
             ),
           ),
         ),
+    ]);
+  }
+
+  /// [button] with a small count (or a dot) on its rim.
+  Widget _badged(Widget button, int? count, {bool dot = false}) {
+    if ((count == null || count == 0) && !dot) return button;
+    return Stack(clipBehavior: Clip.none, children: [
+      button,
+      Positioned(
+        top: -3,
+        right: -3,
+        child: IgnorePointer(
+          child: Container(
+            constraints: BoxConstraints(minWidth: dot ? 12 : 18, minHeight: dot ? 12 : 18),
+            padding: EdgeInsets.symmetric(horizontal: dot ? 0 : 4),
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: HudStyle.gold,
+              borderRadius: BorderRadius.circular(9),
+              border: Border.all(color: HudStyle.panelSolid, width: 1.5),
+            ),
+            child: dot
+                ? null
+                : Text('$count', style: const TextStyle(color: Color(0xFF241A08), fontSize: 11, fontWeight: FontWeight.w800)),
+          ),
+        ),
+      ),
     ]);
   }
 
@@ -906,8 +966,32 @@ class _GameHud3DState extends State<GameHud3D> {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.end,
       children: [
-        if (widget.onDiplomacy != null && MediaQuery.sizeOf(context).width < _compactWidth) ...[
-          _diplomacyButton(),
+        if (MediaQuery.sizeOf(context).width < _compactWidth) ...[
+          if (widget.onReport != null) ...[
+            _badged(
+              HudButton(
+                  key: const ValueKey('reportButton'),
+                  icon: Icons.history,
+                  tooltip: 'Round report',
+                  onPressed: widget.onReport),
+              widget.reportCount,
+            ),
+            const SizedBox(height: 8),
+          ],
+          if (widget.onDiplomacy != null) ...[
+            _diplomacyButton(),
+            const SizedBox(height: 8),
+          ],
+          _badged(
+            HudButton(
+                key: const ValueKey('researchColumnButton'),
+                icon: Icons.science,
+                tooltip: 'Research',
+                color: _state.researchOf(_state.currentPlayerId).active.isEmpty ? HudStyle.gold : null,
+                onPressed: widget.onResearch),
+            null,
+            dot: _state.researchOf(_state.currentPlayerId).active.isEmpty,
+          ),
           const SizedBox(height: 8),
         ],
         if (widget.onJumpToEnemyHQ != null) ...[

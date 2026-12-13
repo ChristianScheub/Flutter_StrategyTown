@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:game_core/game_core.dart';
 
 import '../render/scene_painter.dart' show OwnerColors;
+import 'era_help.dart';
 import 'era_view.dart';
 import 'hud_style.dart';
 
@@ -46,8 +47,7 @@ class EraBadge extends StatelessWidget {
 /// ONE chip in the header for era and research (the round is on the end turn
 /// button): the era of the player, what is being researched and how long it
 /// takes. A tap opens the research tree, the arrow beside it the comparison
-/// with the rivals (on a phone held upright there is no room for the arrow:
-/// a long press opens it).
+/// with the rivals .
 class EraChip extends StatelessWidget {
   final GameState state;
   final bool compact;
@@ -94,13 +94,13 @@ class EraChip extends StatelessWidget {
           onTap: onResearch,
           onLongPress: onCompare,
           child: Padding(
-            padding: EdgeInsets.fromLTRB(compact ? 6 : 7, 0, compact ? 8 : 6, 0),
+            padding: EdgeInsets.fromLTRB(compact ? 6 : 7, 0, 6, 0),
             child: Stack(alignment: Alignment.bottomCenter, children: [
               Row(mainAxisSize: MainAxisSize.min, children: [
                 EraBadge(roman, size: compact ? 28 : 30, key: ValueKey('eraBadge-$roman')),
                 SizedBox(width: compact ? 6 : 8),
                 ConstrainedBox(
-                  constraints: BoxConstraints(maxWidth: compact ? 66 : 150),
+                  constraints: BoxConstraints(maxWidth: compact ? 58 : 150),
                   child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text(line1,
                         key: const ValueKey('eraChipTitle'),
@@ -151,7 +151,7 @@ class EraChip extends StatelessWidget {
         ),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
           main,
-          if (!compact) ...[
+          ...[
             Container(width: 1, height: 26, color: HudStyle.rim),
             Tooltip(
               message: 'Compare eras with the rivals',
@@ -177,7 +177,10 @@ class EraComparison extends StatelessWidget {
   final GameState state;
   final VoidCallback onClose;
 
-  const EraComparison({super.key, required this.state, required this.onClose});
+  /// Brings the first hint back (null: only the word list opens).
+  final VoidCallback? onHelp;
+
+  const EraComparison({super.key, required this.state, required this.onClose, this.onHelp});
 
   @override
   Widget build(BuildContext context) {
@@ -203,6 +206,12 @@ class EraComparison extends StatelessWidget {
           const Expanded(
               child: Text('Eras compared',
                   style: TextStyle(color: HudStyle.text, fontSize: 18, fontWeight: FontWeight.w700))),
+          IconButton(
+            key: const ValueKey('eraHelpButton'),
+            tooltip: 'What the words mean',
+            icon: const Icon(Icons.help_outline),
+            onPressed: onHelp ?? () => EraHelp.show(context),
+          ),
           IconButton(
             key: const ValueKey('eraCompareClose'),
             tooltip: 'Close',

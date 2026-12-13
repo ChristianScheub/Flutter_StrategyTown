@@ -1,5 +1,6 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'package:flutter_city_frontend/ui3d/hud/era_help.dart';
 import 'package:flutter_city_frontend/ui3d/hud/era_moment.dart';
 import 'package:flutter_city_frontend/ui3d/hud/hud_style.dart';
 import 'package:flutter_city_frontend/ui3d/hud/round_report.dart';
@@ -123,5 +124,19 @@ void main() {
       final text = RoundReport.researchNews(before, after, 'h').map((e) => e.text).single;
       expect(text, 'Research done: ${TechTree.standard.byId(id)!.name}');
     });
+  });
+
+  testWidgets('the first hint stays until Understood', (tester) async {
+    var done = 0;
+    await tester.pumpWidget(MaterialApp(
+      theme: HudStyle.theme(ThemeData()),
+      home: Scaffold(body: EraCoach(roman: 'III', onUnderstood: () => done++)),
+    ));
+    await tester.pump(const Duration(seconds: 60));
+    expect(find.byKey(const ValueKey('eraCoach')), findsOneWidget);
+    expect(find.textContaining('III is your era'), findsOneWidget);
+    expect(tester.getSize(find.byKey(const ValueKey('eraCoachDone'))).height, greaterThanOrEqualTo(HudStyle.touch));
+    await tester.tap(find.byKey(const ValueKey('eraCoachDone')));
+    expect(done, 1);
   });
 }

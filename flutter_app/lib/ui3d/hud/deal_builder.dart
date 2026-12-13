@@ -5,6 +5,7 @@ import 'package:game_core/game_core.dart';
 import 'deal_tech.dart';
 import 'diplomacy_details.dart';
 import 'diplomacy_forecast.dart';
+import 'era_view.dart';
 import 'hud_style.dart';
 
 /// "Make a deal" (deep diplomacy): what you give and what you get, for how
@@ -65,6 +66,10 @@ class _DealBuilderState extends ConsumerState<DealBuilder> {
 
   /// The technology I give or take (one per deal at most).
   String? _techGive, _techGet;
+
+  /// A payment is suggested once when the builder opens with a technology to
+  /// take and nothing else (the catch-up chip): what tips their answer to yes.
+  bool _suggested = false;
 
   @override
   void initState() {
@@ -245,6 +250,34 @@ class _DealBuilderState extends ConsumerState<DealBuilder> {
         ? null
         : OfferForecast.voice(ref, state, widget.other, answer.yes ? SayOccasion.thanks : SayOccasion.refuse);
     final windowLeft = _atWar ? 0 : TechTradeRules.windowLeft(state, widget.me, widget.other);
+    if (!_suggested) {
+      _suggested = true;
+      final t = widget.initial;
+      if (t.techGet != null && !t.hasPayment && !t.lasts && t.techGive == null && err == null && answer != null && !answer.yes) {
+        final units = answer.paymentUnits;
+        final stock = state.getPlayerResources(widget.me);
+        var type = ResourceType.values.first;
+        for (final r in ResourceType.values) {
+          if (stock.getAmount(r) > stock.getAmount(type)) type = r;
+        }
+        if (units != null && units <= DealRules.paymentCap(state, widget.me, type) && stock.getAmount(type) >= units) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted) {
+              setState(() {
+                _giveType = type;
+                _give = units;
+              });
+            }
+          });
+        }
+      }
+    }
+    // What the technology saves: the research time with and without it known.
+    String? gain;
+    if (terms.techGet != null && TechTree.standard.byId(terms.techGet!) != null && techReason == null) {
+      final tech = TechTree.standard.byId(terms.techGet!)!;
+      gain = 'Your gain: ${tech.name} at once instead of ${EraView.timeOf(state, widget.me, tech).now} R of research';
+    }
 
     final terms1 = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       _heading('You give'),
@@ -259,7 +292,7 @@ class _DealBuilderState extends ConsumerState<DealBuilder> {
           setState(() => _give = giveCap < held ? giveCap : held);
         }),
         if (!_atWar)
-          _quick('deal-quick-sight', 'Sight ${_sight ? _rounds : 10} R', () => setState(() {
+          _quick('deal-quick-sight', 'Map sight ${_sight ? _rounds : 10} R', () => setState(() {
                 _sight = !_sight;
                 if (_sight && _rounds < DealRules.minRounds) _rounds = 10;
               }), on: _sight),
@@ -371,6 +404,11 @@ class _DealBuilderState extends ConsumerState<DealBuilder> {
         VerdictBar(answer: answer, name: widget.otherName),
         const SizedBox(height: 10),
         FactorTable.answer('${widget.otherName} on this deal (threshold: +0)', answer),
+        if (gain != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Text(gain, key: const ValueKey('deal-gain'), style: const TextStyle(color: HudStyle.good, fontSize: 13, fontWeight: FontWeight.w600)),
+          ),
         if (voice != null)
           Padding(
             padding: const EdgeInsets.only(top: 6),
@@ -416,8 +454,10 @@ class _DealBuilderState extends ConsumerState<DealBuilder> {
       child: LayoutBuilder(builder: (context, box) {
         final twoColumns = box.maxWidth >= 680;
         final title = Padding(
-          padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          padding: const EdgeInsets.fromLTRB(16, 8, 8, 0),
+          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(_atWar ? 'Peace with ${widget.otherName}' : 'Deal with ${widget.otherName}',
                 style: const TextStyle(color: HudStyle.gold, fontSize: 20, fontWeight: FontWeight.w800)),
             // A phone held sideways has no room for the explanation.
@@ -429,6 +469,14 @@ class _DealBuilderState extends ConsumerState<DealBuilder> {
                       : 'Choose what each side gives. The answer is worked out the way the computer player works it out.',
                   style: const TextStyle(color: HudStyle.muted, fontSize: 12.5)),
             ],
+          ])),
+            if (!_atWar)
+              IconButton(
+                key: const ValueKey('deal-info'),
+                tooltip: 'The rules of technology deals',
+                icon: const Icon(Icons.info_outline),
+                onPressed: () => _rules(context, state),
+              ),
           ]),
         );
         return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -447,6 +495,25 @@ class _DealBuilderState extends ConsumerState<DealBuilder> {
           footer,
         ]);
       }),
+    );
+  }
+
+  void _rules(BuildContext context, GameState state) {
+    showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        key: const ValueKey('deal-rules'),
+        title: const Text('Technology deals'),
+        content: SingleChildScrollView(
+          child: Text(
+              'One technology per deal, only technologies (no mastery levels).\n'
+              'Of the receiver\'s era or an earlier one; the receiver needs a library.\n'
+              '${TechTradeText.windowRule(state, widget.me, widget.other)}\n'
+              'A technology that was bought cannot be sold on for ${EraRules.resaleBan} rounds.\n'
+              'The price is for the two of you to agree on with payments.'),
+        ),
+        actions: [TextButton(onPressed: () => Navigator.of(dialogContext).pop(), child: const Text('Close'))],
+      ),
     );
   }
 

@@ -168,7 +168,7 @@ void main() {
     expect(reasons[bought], startsWith('Bought lately: not for sale for 15 more rounds'));
     expect(reasons[eraIds(1).first], isNull, reason: 'Rival 1 knows all of era I already: it is not listed');
     // The tradable ones come first, the blocked ones with a lock and the reason after them.
-    final order = [for (final (t, why) in list) why == null];
+    final order = [for (final (_, why) in list) why == null];
     expect(order, [...order.where((x) => x), ...order.where((x) => !x)]);
     await tester.drag(find.descendant(of: find.byKey(const ValueKey('tech-picker')), matching: find.byType(ListView)), const Offset(0, -3000));
     await tester.pumpAndSettle();
@@ -201,6 +201,17 @@ void main() {
     expect(send.height, greaterThanOrEqualTo(HudStyle.touch));
   });
 
+  testWidgets('the info button explains the rules of technology deals and is a finger big', (tester) async {
+    await open(tester, world());
+    final info = find.byKey(const ValueKey('deal-info'));
+    expect(tester.getSize(info).shortestSide, greaterThanOrEqualTo(HudStyle.touch));
+    await tester.tap(info);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('deal-rules')), findsOneWidget);
+    expect(find.textContaining('One technology per deal'), findsWidgets);
+    expect(find.textContaining('cannot be sold on for ${EraRules.resaleBan} rounds'), findsOneWidget);
+  });
+
   testWidgets('quick picks: +100 and Max fill the payment, Sight 10 R shares sight for ten rounds', (tester) async {
     await open(tester, world());
     await tap(tester, 'deal-quick-100');
@@ -210,7 +221,7 @@ void main() {
     expect(tester.widget<Text>(find.byKey(const ValueKey('give-value'))).data, '$cap');
     await tap(tester, 'deal-quick-sight');
     expect(tester.widget<FilterChip>(find.byKey(const ValueKey('deal-chip-sight'))).selected, isTrue);
-    expect(find.text('Sight 10 R'), findsOneWidget);
+    expect(find.text('Map sight 10 R'), findsOneWidget);
   });
 
   testWidgets('the rival card has the era comparison and catch-up chips that open the offer with the technology', (tester) async {

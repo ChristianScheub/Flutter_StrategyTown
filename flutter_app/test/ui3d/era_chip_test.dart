@@ -12,7 +12,7 @@ void main() {
   final calls = <String>[];
   setUp(calls.clear);
 
-  Future<void> open(WidgetTester tester, GameState state, Size size, {bool diplomacy = true}) async {
+  Future<void> open(WidgetTester tester, GameState state, Size size, {bool diplomacy = true, int? reports}) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -34,6 +34,8 @@ void main() {
             onSwitchPlayer: () {},
             onClearSelection: () {},
             onDiplomacy: diplomacy ? () => calls.add('diplomacy') : null,
+            reportCount: reports,
+            onReport: reports == null ? null : () => calls.add('report'),
           ),
         ),
       ),
@@ -134,7 +136,7 @@ void main() {
     final chip = tester.getRect(find.byKey(const ValueKey('eraChip')));
     expect(tester.getRect(icons.at(3)).right, lessThan(chip.left));
     expect(chip.height, greaterThanOrEqualTo(HudStyle.touch));
-    expect(find.byKey(const ValueKey('eraCompare')), findsNothing);
+    expect(tester.getSize(find.byKey(const ValueKey('eraCompare'))).shortestSide, greaterThanOrEqualTo(HudStyle.touch));
     // The long press on the chip and the list's button reach the comparison.
     await tester.longPress(find.byKey(const ValueKey('researchButton')));
     await tester.pumpAndSettle();
@@ -161,5 +163,39 @@ void main() {
     await open(tester, eraWorld(), const Size(844, 390));
     expect(find.byKey(const ValueKey('diplomacyButton')), findsNothing);
     expect(find.byIcon(Icons.handshake), findsOneWidget);
+  });
+
+  testWidgets('wide: a Report chip in the top bar opens the round report', (tester) async {
+    await open(tester, eraWorld(), const Size(844, 390), reports: 3);
+    expect(find.text('Report 3'), findsOneWidget);
+    await tester.tap(find.text('Report 3'));
+    expect(calls, ['report']);
+  });
+
+  testWidgets('upright: three round buttons at the right (report, diplomacy, research), 44 high, with counts', (tester) async {
+    await open(tester, eraWorld(), const Size(390, 844), reports: 3);
+    final keys = ['reportButton', 'diplomacyButton', 'researchColumnButton'];
+    final tops = <double>[];
+    for (final k in keys) {
+      final f = find.byKey(ValueKey(k));
+      expect(f, findsOneWidget, reason: k);
+      expect(tester.getSize(f).shortestSide, greaterThanOrEqualTo(HudStyle.touch), reason: k);
+      tops.add(tester.getRect(f).top);
+    }
+    expect(tops, [...tops]..sort(), reason: 'one below the other');
+    expect(find.text('3'), findsWidgets);
+    await tester.tap(find.byKey(const ValueKey('researchColumnButton')));
+    await tester.tap(find.byKey(const ValueKey('reportButton')));
+    expect(calls, ['research', 'report']);
+  });
+
+  testWidgets('the comparison has a ? for the words', (tester) async {
+    await open(tester, eraWorld(), const Size(844, 390));
+    await tester.tap(find.byKey(const ValueKey('eraCompare')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('eraHelpButton')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('eraHelp')), findsOneWidget);
+    expect(find.textContaining('Five eras'), findsOneWidget);
   });
 }
