@@ -40,9 +40,9 @@ class DefenceModule {
   /// three and the rest one; otherwise one, two when a rival is near and the
   /// AI feels watched, three when it is under threat.
   int _wanted(AiView v, Building city) {
-    final front = _front;
-    if (front != null) return front.contains(city.id) ? frontTowers : 1;
-    var n = 1;
+    final atWar = _front;
+    if (atWar != null && !atWar.contains(city.id)) return 1;
+    var n = atWar != null ? frontTowers : 1;
     if (plan.posture != Posture.calm && v.citySafety(city) < 24) n = 2;
     if (plan.posture == Posture.defensive && v.citySafety(city) < 14) n = 3;
     // A turtle (cautious dials) wants one more.
