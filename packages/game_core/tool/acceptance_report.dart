@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math';
 
 /// Sums up the lines of `tool/acceptance_sim.dart`: per group of games (fog of war
 /// or not, start distance, the slots that see everything) and per kind of
@@ -16,6 +17,8 @@ void main(List<String> args) {
       if (!line.startsWith('{')) continue;
       final g = jsonDecode(line) as Map<String, dynamic>;
       final key = '${g['fog'] == true ? 'fog' : 'no fog'} ${g['distance']} ${g['players']}p ${(g['levels'] as List).toSet().join('/')}'
+          '${(g['gap'] as int? ?? 0) > 0 ? ' gap ${g['gap']}' : ''}${g['deep'] == true ? ' deep' : ''}'
+          '${(g['events'] ?? 'off') != 'off' ? ' events ${g['events']}' : ''}'
           '${(g['seesAll'] as List? ?? const []).isEmpty ? '' : ' sees all: ${(g['seesAll'] as List).map((i) => '#${i + 1}').join(',')}'}'
           '${(g['old'] as List? ?? const []).isEmpty ? '' : ' old: ${(g['old'] as List).map((i) => '#${i + 1}').join(',')}'}'
           '${(g['trial'] as List? ?? const []).isEmpty ? '' : ' trial: ${(g['trial'] as List).map((i) => '#${i + 1}').join(',')}'}';
@@ -62,12 +65,28 @@ void main(List<String> args) {
       }
 
       double avg(String field) => list.fold<int>(0, (a, x) => a + (x.$2[field] as int)) / list.length;
+      double avg2(String field) => list.fold<int>(0, (a, x) => a + (x.$2[field] as int? ?? 0)) / list.length;
       print('  ${k.key.padRight(mixedWidth)} ${list.length} players: wins ${(100 * wins / list.length).toStringAsFixed(0)} %, '
           'out ${(100 * out / list.length).toStringAsFixed(0)} % (median round ${med('out')}), '
           'cities held at the end ${(100 * citiesAll / (citiesGames == 0 ? 1 : citiesGames)).toStringAsFixed(0)} % '
           '(fair ${(100 * list.length / games.fold<int>(0, (a, g) => a + (g['slots'] as List).length)).toStringAsFixed(0)} %), '
           'cities ${avg('cities').toStringAsFixed(1)}, took ${avg('captures').toStringAsFixed(1)}, lost ${avg('lost').toStringAsFixed(1)}, '
-          'attacks ${avg('attacks').toStringAsFixed(0)}, at war blind ${avg('blindWar').toStringAsFixed(1)} rounds');
+          'attacks ${avg('attacks').toStringAsFixed(0)}, at war blind ${avg('blindWar').toStringAsFixed(1)} rounds'
+          '${list.any((x) => x.$2['settlerAge'] != null) ? ', settlers: oldest ${list.fold<int>(0, (a, x) => max(a, x.$2['settlerAge'] as int? ?? 0))}, '
+              'rounds ${avg2('settlerRounds').toStringAsFixed(0)}' : ''}');
+      if (list.any((x) => (x.$2['ruins'] as int? ?? 0) > 0)) {
+        print('           ruins: appeared ${avg2('ruins').toStringAsFixed(1)}, taken ${avg2('ruinsTaken').toStringAsFixed(1)} per player');
+      }
+      if (list.any((x) => x.$2['changes'] != null)) {
+        int sumMap(String field) => list.fold<int>(
+            0, (a, x) => a + ((x.$2[field] as Map?)?.values.fold<int>(0, (b, v) => b + (v as int)) ?? 0));
+        final asked = sumMap('yes') + sumMap('no');
+        print('           diplomacy per player: offers ${(sumMap('offers') / list.length).toStringAsFixed(1)}, '
+            'answered yes ${asked == 0 ? '-' : '${(100 * sumMap('yes') / asked).toStringAsFixed(0)} %'}, '
+            'deals ${avg2('deals').toStringAsFixed(1)}, ended early ${avg2('dealsEnded').toStringAsFixed(1)}, '
+            'wars ${avg2('wars').toStringAsFixed(1)}, of those after a treaty ${avg2('quickBreaks').toStringAsFixed(1)}, '
+            'relation changes ${avg2('changes').toStringAsFixed(1)}');
+      }
       print('           median round: sees an enemy ${med('seenUnit')}, an enemy city ${med('seenCity')}, '
           'war ${med('war')}, attacks ${med('attack')}, takes a city ${med('capture')}');
     }

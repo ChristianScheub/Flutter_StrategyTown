@@ -67,6 +67,40 @@ class DealWeights {
   /// Shared sight offered to an ally, in rounds.
   static const int sightRounds = 20;
 
+  /// Offers on trial (a trader): no offers to players it thinks this badly of.
+  static const double dislike = -15;
+
+  /// A border guarantee goes to neighbours at least this strong (share of its own army).
+  static const double guaranteeStrength = 0.8;
+
+  /// A trade needs this much of the surplus resource, and the resource it is
+  /// short of below a [tradeImbalance]-th of it.
+  static const int tradeSurplus = 200;
+  static const int tradeImbalance = 3;
+
+  /// Per round it trades this share of its surplus (between [tradeAmount] and
+  /// the rules' cap), for this many rounds.
+  static const double tradeShare = 0.02;
+  static const int traderRounds = 15;
+
+  /// Below this much of a resource it buys [buyAmount] of it once, paying
+  /// [buyPremium] times as much of its surplus.
+  static const int buyBelow = 40;
+  static const int buyAmount = 100;
+  static const double buyPremium = 1.3;
+
+  /// A demand from a player whose army is more than [fearFrom] times its own
+  /// counts [fearPoints] for each time more (at most [fearMax]): twice the army
+  /// gets a tribute of about 300, a little more gets nothing.
+  static const double fearFrom = 1.3;
+  static const double fearPoints = 35;
+  static const double fearMax = 60;
+
+  /// It asks a tribute of [demandAmount] from players whose army is less than
+  /// a [demandFrom]-th of its own.
+  static const double demandFrom = 2;
+  static const int demandAmount = 150;
+
   /// The factors for [terms] as the one who is asked sees them. [terms] are
   /// read from the proposer's side: what the proposer gives, the AI gets.
   static List<DiplomacyFactor> factors(DealTerms terms) {

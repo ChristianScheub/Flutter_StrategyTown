@@ -138,7 +138,8 @@ class DiplomacyScreen extends ConsumerWidget {
         button('Offer pact', Propose(me, other, ProposalKind.pact),
             enabled: !sent.contains(ProposalKind.pact), done: 'Pact offered'),
       ],
-      if (r.status == DiplomaticStatus.peace || r.status == DiplomaticStatus.pact)
+      if ((r.status == DiplomaticStatus.peace || r.status == DiplomaticStatus.pact) &&
+          !DiplomacyRules.allianceEndsGame(state, me, other))
         button('Offer alliance', Propose(me, other, ProposalKind.alliance),
             enabled: !sent.contains(ProposalKind.alliance), done: 'Alliance offered'),
       if (r.status == DiplomaticStatus.alliance)

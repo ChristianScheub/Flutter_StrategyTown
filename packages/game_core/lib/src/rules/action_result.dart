@@ -70,6 +70,10 @@ enum ActionError {
   /// An alliance would have more than three members.
   groupTooBig,
 
+  /// The alliance would unite everybody still in the game (which would end
+  /// it at once): with two players left there is no alliance at all.
+  allianceEndsGame,
+
   /// There is no such open proposal.
   noProposal,
 

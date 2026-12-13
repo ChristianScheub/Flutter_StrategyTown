@@ -146,6 +146,15 @@ class DiplomacyRules {
   static Set<String> approvers(GameState state, String from, String to) =>
       {...state.diplomacy.groupOf(from), ...state.diplomacy.groupOf(to)}..remove(from);
 
+  /// Whether an alliance of [a] and [b] would unite everybody still in the
+  /// game: the game would end at once in a win for all, so it may not be
+  /// made (with two players left, no alliance can).
+  static bool allianceEndsGame(GameState state, String a, String b, [Iterable<String> more = const []]) {
+    final d = state.diplomacy;
+    final members = {...d.groupOf(a), ...d.groupOf(b), for (final m in more) ...d.groupOf(m)};
+    return members.containsAll(state.activePlayerIds);
+  }
+
   static ActionResult propose(GameState state, String from, String to, ProposalKind kind, {DealTerms? terms}) {
     if (from == to || !_known(state, from) || !_known(state, to)) {
       return ActionResult.fail(state, ActionError.diplomacyInvalid);
@@ -172,6 +181,7 @@ class DiplomacyRules {
       if ({...d.groupOf(from), ...d.groupOf(to)}.length > Diplomacy.maxAlliance) {
         return ActionResult.fail(state, ActionError.groupTooBig);
       }
+      if (allianceEndsGame(state, from, to)) return ActionResult.fail(state, ActionError.allianceEndsGame);
       // Nobody of the other group may be at war with the one who joins.
       for (final a in d.groupOf(from)) {
         for (final b in d.groupOf(to)) {
@@ -277,6 +287,7 @@ class DiplomacyRules {
     if (members.length > Diplomacy.maxAlliance) {
       return ActionResult.fail(state, ActionError.groupTooBig);
     }
+    if (members.containsAll(state.activePlayerIds)) return ActionResult.fail(state, ActionError.allianceEndsGame);
     final list = members.toList();
     for (var i = 0; i < list.length; i++) {
       for (var j = i + 1; j < list.length; j++) {

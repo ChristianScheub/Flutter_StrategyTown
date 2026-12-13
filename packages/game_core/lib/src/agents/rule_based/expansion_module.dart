@@ -8,6 +8,7 @@ import '../../rules/city_area.dart';
 import '../../rules/path_finder.dart';
 import '../agent_session.dart';
 import 'ai_memory.dart';
+import 'ai_profile.dart';
 import 'ai_view.dart';
 import 'map_scan.dart';
 
@@ -94,7 +95,9 @@ class ExpansionModule {
   Position? _bestSite(Unit unit, AiView v, MapScan scan) {
     final home = v.nearestCity(unit.position);
     if (home == null) return null;
-    for (final radius in const [(6, 14), (15, 24)]) {
+    final gap = _gapAware ? s.state.cityGap : 0;
+    final apart = gap > minDistToOwnCity ? gap : minDistToOwnCity;
+    for (final radius in gap > 0 ? [(apart, gap + 10), (gap + 11, gap + 24)] : const [(6, 14), (15, 24)]) {
       final scored = <(double, Position)>[];
       for (var d = radius.$1; d <= radius.$2; d += 1) {
         for (final p in scan.ring(home.position, d)) {
@@ -102,7 +105,7 @@ class ExpansionModule {
           if (!_siteOk(scan.tile(p), v)) continue;
           // Two settlers on the way (next logic) do not go for the same land.
           if (mem.settleTargets.entries.any((e) =>
-              e.key != unit.id && e.value.manhattanDistance(p) < minDistToOwnCity)) {
+              e.key != unit.id && e.value.manhattanDistance(p) < apart)) {
             continue;
           }
           scored.add((_score(p, unit, v, scan), p));
@@ -114,8 +117,17 @@ class ExpansionModule {
         if (PathFinder.path(s.state, unit, c.$2, maxNodes: 3000) != null) return c.$2;
       }
     }
-    return null;
+    if (gap <= 0) return null;
+    // With a wide gap the rings around the home city may hold no free land
+    // the settler can reach: the nearest one it can walk to, then.
+    return scan.nearestReachable(unit, unit.position, gap + 24, (t) =>
+        _siteOk(t, v) &&
+        !mem.settleTargets.entries.any((e) => e.key != unit.id && e.value.manhattanDistance(t.position) < apart));
   }
+
+  /// With a city gap the game asks for (on trial): the search for land keeps
+  /// to it. Without one, nothing changes.
+  bool get _gapAware => s.state.cityGap > 0 && AiExperiment.fogNew(s.playerId);
 
   double _score(Position p, Unit unit, AiView v, MapScan scan) {
     var score = 0.0;
