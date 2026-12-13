@@ -65,9 +65,6 @@ class AiMemory {
   /// without a city changing hands (a war that goes nowhere is not won by waiting).
   double impatience(int turn) => ((turn - citiesChangedTurn - 40) / 300).clamp(0.0, 0.5);
 
-  /// The round each of my cities was first seen as mine (new or captured).
-  final Map<String, int> cityTaken = {};
-
   /// The wall chosen to break through for a target ("x,y"): (turn, building id).
   final Map<String, (int, String?)> breachCache = {};
 

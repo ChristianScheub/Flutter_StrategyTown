@@ -459,35 +459,9 @@ class MilitaryModule {
 
   Unit? _unit(String id) => GameState.unitById(s.state.units, id);
 
-  /// The own tower within 4 tiles of [city] with the highest level, if any.
-  Building? _garrisonTower(Building city) {
-    Building? best;
-    for (final b in s.state.buildings) {
-      if (b.ownerID != s.playerId || b.type != BuildingType.defensiveTower) continue;
-      if (b.position.manhattanDistance(city.position) > 4) continue;
-      if (best == null || b.effectiveLevel > best.effectiveLevel) best = b;
-    }
-    return best;
-  }
-
   void _stayNearCity(Unit unit, AiView v) {
-    var city = v.nearestCity(unit.position);
+    final city = v.nearestCity(unit.position);
     if (city == null) return;
-    // On trial ('secure'): a city taken in the last 15 rounds that is at the
-    // front draws the idle soldiers within 12 tiles before it falls back.
-    if (AiExperiment.trial(s.playerId, 'secure') && v.opponents.isNotEmpty) {
-      final turn = s.state.turn;
-      for (final c in v.myCities) {
-        mem.cityTaken.putIfAbsent(c.id, () => turn);
-      }
-      Building? fresh;
-      for (final c in v.myCities) {
-        if (turn - (mem.cityTaken[c.id] ?? turn) > 15 || turn < 20) continue;
-        if (c.position.manhattanDistance(unit.position) > 12 || v.citySafety(c) >= 30) continue;
-        if (fresh == null || c.position.manhattanDistance(unit.position) < fresh.position.manhattanDistance(unit.position)) fresh = c;
-      }
-      if (fresh != null) city = fresh;
-    }
     // A city centre garrisons up to 50 units with +2 defence a level: at the
     // front, the idle soldiers stand on its tile (units there are hit first).
     // At war the garrison stands even while the posture is calm (under fog the
@@ -498,19 +472,6 @@ class MilitaryModule {
         ? v.citySafety(city) < 30
         : plan.posture != Posture.calm && v.citySafety(city) < 20;
     if (front && CombatRules.isMeleeCapturer(unit) && !unit.isSiege) {
-      // On trial ('towerGarrison'): half of the garrison stands in the best
-      // tower next to the city (+3 defence a level against +2 for the city).
-      if (AiExperiment.trial(s.playerId, 'towerGarrison') && unit.id.hashCode.isEven) {
-        final tower = _garrisonTower(city);
-        if (tower != null) {
-          if (unit.position == tower.position) return;
-          if (unit.position.manhattanDistance(tower.position) <= 8) {
-            final step = MapScan(s.state).stepToward(unit, tower.position);
-            if (step != null) s.move(unit.id, step);
-            return;
-          }
-        }
-      }
       if (unit.position == city.position) return;
       var there = 0;
       for (final u in s.state.units) {
