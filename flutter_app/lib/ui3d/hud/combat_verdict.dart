@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import 'package:game_core/game_core.dart';
 
+import '../../utils/amounts.dart';
 import 'combat_3d.dart';
 import 'hud_style.dart';
 import 'rank_widgets.dart';
@@ -27,7 +28,14 @@ class CombatVerdict {
   final List<VerdictInfluence> influences;
   final AttackBreakdown? breakdown;
 
-  const CombatVerdict(this.level, this.headline, this.result, this.risk, this.influences, this.breakdown);
+  /// More lines on a building target: the breach, what a capture changes.
+  final List<String> notes;
+
+  /// The attack takes the building over (the button says Capture).
+  final bool captures;
+
+  const CombatVerdict(this.level, this.headline, this.result, this.risk, this.influences, this.breakdown,
+      {this.notes = const [], this.captures = false});
 
   /// The verdict of [attacker] against the target of [odds] in [state].
   static CombatVerdict of(GameState state, Unit attacker, CombatOdds odds) {
@@ -50,12 +58,15 @@ class CombatVerdict {
     }
     final damage = b?.damage ?? odds.damage;
     final result = falls
-        ? (odds.captured ? 'Target is captured' : 'Target falls ($damage damage against ${odds.healthBefore} health)')
+        ? (odds.captured ? '${odds.name} is taken over' : 'Target falls ($damage damage against ${odds.healthBefore} health)')
         : 'Target survives with ${odds.healthAfter} of ${odds.maxHealth} health';
+    final shoots = odds.buildingType == BuildingType.defensiveTower ||
+        odds.buildingType == BuildingType.fortress ||
+        odds.buildingType == BuildingType.flakTower;
     final risk = falls
         ? 'Risk: none'
         : strike == null
-            ? 'Risk: the target cannot hit your unit'
+            ? (shoots ? 'Risk: it can shoot at your unit in its turn' : 'Risk: the target cannot hit your unit')
             : lethal
                 ? 'Risk: your ${attacker.spec.name} could fall: the target hits it for $strike in its turn (${attacker.currentHealth} health)'
                 : 'Risk: the target hits you for $strike in its turn (you have ${attacker.currentHealth} health)';
@@ -81,7 +92,20 @@ class CombatVerdict {
         }
       }
     }
-    return CombatVerdict(level, head, result, risk, inf, b);
+    // A tower, fortress or city: where the breach is and what a capture changes.
+    final notes = <String>[
+      ...odds.facts,
+      if (odds.breachBelow != null && !odds.captured && !odds.destroyed)
+        if (odds.breachBefore && !odds.canTake)
+          'Already in breach: only a melee unit can take it'
+        else if (odds.breachBefore)
+          'In breach: a melee unit takes it with the next attack'
+        else if (odds.breachAfter)
+          'This opens the breach: a melee unit can take it next'
+        else
+          'Breach below ${shortAmount(odds.breachBelow!)} health: then a melee unit can take it',
+    ];
+    return CombatVerdict(level, head, result, risk, inf, b, notes: notes, captures: odds.captured);
   }
 
   Color get color => switch (level) {
@@ -168,10 +192,10 @@ class _CombatVerdictCardState extends State<CombatVerdictCard> {
         shape: const StadiumBorder(),
       ),
       onPressed: widget.onAttack == null ? null : () => widget.onAttack!(o.at),
-      icon: const Icon(Icons.gps_fixed, size: 20),
+      icon: Icon(v.captures ? Icons.flag_rounded : Icons.gps_fixed, size: 20),
       label: FittedBox(
           fit: BoxFit.scaleDown,
-          child: Text(v.level == VerdictLevel.loss ? 'Attack anyway' : 'Attack', maxLines: 1, style: const TextStyle(fontWeight: FontWeight.w800))),
+          child: Text(v.captures ? 'Capture' : (v.level == VerdictLevel.loss ? 'Attack anyway' : 'Attack'), maxLines: 1, style: const TextStyle(fontWeight: FontWeight.w800))),
     );
     final whyButton = OutlinedButton(
       key: const ValueKey('whyButton'),
@@ -240,6 +264,15 @@ class _CombatVerdictCardState extends State<CombatVerdictCard> {
             color: v.level == VerdictLevel.sure || v.level == VerdictLevel.probable ? HudStyle.muted : v.color,
             fontSize: 13.5,
             fontWeight: FontWeight.w600));
+    Widget notes() => v.notes.isEmpty
+        ? const SizedBox.shrink()
+        : Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: Column(key: const ValueKey('verdictNotes'), crossAxisAlignment: CrossAxisAlignment.start, children: [
+              for (final n in v.notes)
+                Text(n, style: TextStyle(color: v.captures ? HudStyle.gold : HudStyle.muted, fontSize: 13, height: 1.3)),
+            ]),
+          );
     Widget influences() => v.influences.isEmpty
         ? const SizedBox.shrink()
         : Padding(
@@ -267,6 +300,7 @@ class _CombatVerdictCardState extends State<CombatVerdictCard> {
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
                   headline(),
                   result(),
+                  notes(),
                   risk(),
                 ]),
               ),
@@ -292,7 +326,7 @@ class _CombatVerdictCardState extends State<CombatVerdictCard> {
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   badge,
-                  Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [headline(), result(), risk(), influences()])),
+                  Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [headline(), result(), notes(), risk(), influences()])),
                 ]),
                 if (_why && v.breakdown != null) _calculation(v.breakdown!),
               ]),
@@ -334,6 +368,8 @@ class _CombatVerdictCardState extends State<CombatVerdictCard> {
                 padding: const EdgeInsets.fromLTRB(16, 6, 16, 8),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                   Text(v.result, style: const TextStyle(color: HudStyle.text, fontSize: 14)),
+                  for (final n in v.notes)
+                    Text(n, style: TextStyle(color: v.captures ? HudStyle.gold : HudStyle.muted, fontSize: 13.5, height: 1.3)),
                   Text(v.risk, style: TextStyle(color: v.color, fontSize: 14, fontWeight: FontWeight.w600)),
                   influences(v),
                   if (v.breakdown != null) _calculation(v.breakdown!),
@@ -359,8 +395,8 @@ class _CombatVerdictCardState extends State<CombatVerdictCard> {
                           Navigator.of(dialogContext).pop();
                           widget.onAttack!(o.at);
                         },
-                  icon: const Icon(Icons.gps_fixed, size: 20),
-                  label: Text(v.level == VerdictLevel.loss ? 'Attack anyway' : 'Attack', style: const TextStyle(fontWeight: FontWeight.w800)),
+                  icon: Icon(v.captures ? Icons.flag_rounded : Icons.gps_fixed, size: 20),
+                  label: Text(v.captures ? 'Capture' : (v.level == VerdictLevel.loss ? 'Attack anyway' : 'Attack'), style: const TextStyle(fontWeight: FontWeight.w800)),
                 ),
               ]),
             ),

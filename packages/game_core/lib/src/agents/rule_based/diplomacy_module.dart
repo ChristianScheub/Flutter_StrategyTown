@@ -66,6 +66,18 @@ class DiplomacyModule {
     return max(max(seen, remembered), _mine);
   }
 
+  /// The strength of [id] as seen or remembered,
+  /// without the guess that it is at least mine.
+  double _seenStrength(String id) {
+    final seen = (_strengths[s.state.units] ??= _strengthsOf(s.state))[id] ?? 0.0;
+    final last = mem.seenStrength[id];
+    final remembered = last == null ? 0.0 : last.$2 * pow(strengthFade, s.state.turn - last.$1);
+    return max(seen, remembered);
+  }
+
+  /// Rounds between two offers of a stalemate peace.
+  static const int stalemateCooldown = 40;
+
   /// How fast (per round) a strength seen with fog of war fades from memory.
   static const double strengthFade = 0.99;
 
@@ -143,7 +155,7 @@ class DiplomacyModule {
   // ---- the turn ---------------------------------------------------------------------
 
   void run() {
-    if (AiExperiment.trial(me, 'offers')) _learnFromAnswers();
+    if (_deep) _learnFromAnswers();
     _answer();
     _makePeace();
     if (_smart) _betrayIfWinning();
@@ -194,14 +206,12 @@ class DiplomacyModule {
     DiplomacyAnswer conclude(String yesWhy, String noWhy) {
       // Deep diplomacy: what the offer carries (payment, trade, sight, guarantee) in points.
       if (terms != null) {
-        factors.addAll(AiExperiment.trial(me, 'deals')
-            ? DealWeights.factors(terms, stock: _stock())
-            : DealWeights.factors(terms, scale: _paymentScale));
+        factors.addAll(
+            _deep ? DealWeights.factors(terms, stock: _stock()) : DealWeights.factors(terms, scale: _paymentScale));
       }
-      // On trial: a demand from a clearly stronger player is weighed against
+      // Improved logic: a demand from a clearly stronger player is weighed against
       // a war with it, as a person would (paying can be cheaper than fighting).
-      if (terms != null && _deep && AiExperiment.trial(me, 'deals') && terms.getTotal > terms.giveTotal &&
-          theirs > DealWeights.fearFrom * mine) {
+      if (terms != null && _deep && terms.getTotal > terms.giveTotal && theirs > DealWeights.fearFrom * mine) {
         final fear = min(DealWeights.fearMax, (theirs / max(mine, 1.0) - 1) * DealWeights.fearPoints);
         factors.add(DiplomacyFactor('Your army is stronger', fear, 'paying is cheaper than a war with you'));
       }
@@ -217,7 +227,9 @@ class DiplomacyModule {
       final why = yes == base ? (yes ? yesWhy : noWhy) : (yes ? 'they think well of you' : 'they think badly of you');
       // A no that a payment would turn into a yes says how much (deep, and only for AIs that take payments).
       final shortfall = -factors.fold(0.0, (a, f) => a + f.value);
-      final units = !yes && _deep && profile.dealPolicy.acceptsPayments ? DealWeights.paymentFor(shortfall, scale: _paymentScale) : null;
+      final units = !yes && _deep && profile.dealPolicy.acceptsPayments
+          ? DealWeights.paymentFor(shortfall, scale: _paymentScale)
+          : null;
       return DiplomacyAnswer(yes: yes, why: why, factors: factors, paymentUnits: units);
     }
 
@@ -232,7 +244,10 @@ class DiplomacyModule {
         if (problem != null) return veto(problem.reason);
       }
       final stock = s.state.getPlayerResources(me);
-      if (!stock.hasEnoughMultiple({for (final e in terms.get.entries) if (e.value > 0) e.key: e.value})) {
+      if (!stock.hasEnoughMultiple({
+        for (final e in terms.get.entries)
+          if (e.value > 0) e.key: e.value
+      })) {
         return veto('they cannot pay that');
       }
     }
@@ -298,8 +313,16 @@ class DiplomacyModule {
         // traitor or somebody they mean to fight gets none.
         if (_traitor(other)) return veto('you left an alliance');
         if (_wantsWarWith(other)) return veto('they mean to fight you');
-        return conclude('the deal is worth it to them',
-            terms != null && terms.hasTech ? 'price too low: the technology is worth more to them' : 'the deal is not worth it to them');
+        // Improved logic: no technology for a rival that is stronger already or
+        // runs away with the game; an edge is not for sale to them.
+        if (terms != null && terms.techGet != null && _deep && (theirs > techGuardRatio * mine || _runaway(other))) {
+          return veto('they will not arm a stronger rival');
+        }
+        return conclude(
+            'the deal is worth it to them',
+            terms != null && terms.hasTech
+                ? 'price too low: the technology is worth more to them'
+                : 'the deal is not worth it to them');
     }
   }
 
@@ -337,6 +360,20 @@ class DiplomacyModule {
     return cities(me) >= landLeadRatio * cities(other) && cities(me) >= cities(other) + 3;
   }
 
+  /// [other] holds the most cities of all and clearly more than this AI:
+  /// it runs away with the game.
+  bool _runaway(String other) {
+    int cities(String id) =>
+        s.state.buildings.where((b) => b.ownerID == id && b.type == BuildingType.cityCenter).length;
+    final theirs = cities(other), mine = cities(me);
+    if (theirs < landLeadRatio * mine || theirs < mine + 3) return false;
+    return s.state.activePlayerIds.every((id) => id == other || cities(id) <= theirs);
+  }
+
+  /// No technology is sold to a player whose army is
+  /// more than this times its own.
+  static const double techGuardRatio = 1.2;
+
   /// How many more cities (as a ratio) count as a lead in land.
   static const landLeadRatio = 1.3;
 
@@ -367,10 +404,16 @@ class DiplomacyModule {
       final losing = _strengthOf(enemy) > 1.3 * _mine;
       // Improved logic: a long war is no reason for peace while clearly stronger;
       // the war goes on until it is won.
-      final stronger = profile.has(AiLevels.warAims) && AiExperiment.on('pressOn') && _mine > pressOnRatio * _strengthOf(enemy);
+      // With fog of war the rival is guessed at least
+      // as strong as I am, so "clearly stronger" never held and every war
+      // looked like a stalemate after 80 rounds; what was seen of it counts
+      // instead, and a stalemate peace is offered seldom, not every few rounds.
+      final theirs = s.state.fogOfWar ? _seenStrength(enemy) : _strengthOf(enemy);
+      final stronger = profile.has(AiLevels.warAims) && AiExperiment.on('pressOn') && _mine > pressOnRatio * theirs;
       final stalemate = duration > 80 && !stronger && !_aheadInLand(enemy) && !_lastFoe(enemy);
       if (!(losing && duration >= 8) && !stalemate) continue;
-      _propose(enemy, ProposalKind.peace, terms: _tribute());
+      _propose(enemy, ProposalKind.peace,
+          terms: _tribute(), cooldown: !(losing && duration >= 8) ? stalemateCooldown : _cooldown);
     }
   }
 
@@ -382,15 +425,16 @@ class DiplomacyModule {
     if (!_deep || !profile.dealPolicy.offers) return null;
     final stock = _stock();
     final type = DealWeights.richest(stock);
-    final amount = ((stock[type] ?? 0) * DealWeights.tributeShare).floor().clamp(0, DealRules.paymentCap(s.state, me, type));
+    final amount =
+        ((stock[type] ?? 0) * DealWeights.tributeShare).floor().clamp(0, DealRules.paymentCap(s.state, me, type));
     if (amount < DealWeights.tributeMin) return null;
     return DealTerms(give: {type: amount});
   }
 
-  /// What payments are worth to this AI (see [DealWeights.paymentScale]): on
-  /// trial by its stores, else every unit alike.
+  /// What payments are worth to this AI (see [DealWeights.paymentScale]): by
+  /// its stores in deep diplomacy, else every unit alike.
   double get _paymentScale {
-    if (!AiExperiment.trial(me, 'deals')) return 1;
+    if (!_deep) return 1;
     return DealWeights.paymentScale(_stock().values.fold(0, (a, b) => a + b));
   }
 
@@ -399,40 +443,16 @@ class DiplomacyModule {
     return {for (final t in ResourceType.values) t: r.getAmount(t)};
   }
 
-  /// Deep diplomacy: simple offers of its own, at most one a round and one
-  /// to each player every [DealWeights.offerEvery] rounds: shared sight with an
-  /// ally, and an even trade (a surplus for a need) with a player it holds in
-  /// high regard. Everything it weighs is in [DealWeights].
+  /// Deep diplomacy: offers of its own (levels that offer deals): a
+  /// technology it lacks first, else what a trader would offer
+  /// ([_offerDealsLikeATrader]). Everything it weighs is in [DealWeights].
   void _offerDeals() {
     if (!_deep || !profile.dealPolicy.offers || s.state.turn < 10) return;
     if (_offerTechnology()) return;
-    if (AiExperiment.trial(me, 'deals')) {
-      _offerDealsLikeATrader();
-      return;
-    }
-    final state = s.state;
-    final stock = _stock();
-    for (final id in state.activePlayerIds) {
-      if (id == me || state.diplomacy.status(me, id) == DiplomaticStatus.war) continue;
-      if (state.diplomacy.proposals.any((p) => p.from == me && p.to == id)) continue;
-      final running = state.diplomacy.deals.where((d) => d.involves(me) && d.involves(id));
-      if (state.diplomacy.alliesOf(me).contains(id) && !running.any((d) => d.terms.sight)) {
-        if (_propose(id, ProposalKind.deal,
-            terms: const DealTerms(sight: true, rounds: DealWeights.sightRounds), cooldown: DealWeights.offerEvery)) {
-          return;
-        }
-      } else if (_opinion(id).value >= DealWeights.tradeFriendOpinion && !running.any((d) => d.terms.hasTrade)) {
-        final give = DealWeights.richest(stock);
-        final need = ResourceType.values.where((t) => t != give).reduce((a, b) => (stock[a] ?? 0) <= (stock[b] ?? 0) ? a : b);
-        if ((stock[give] ?? 0) < 100 || (stock[need] ?? 0) * 2 > (stock[give] ?? 0)) continue;
-        final terms = const DealTerms(rounds: DealWeights.tradeRounds)
-            .withTrade(give, DealWeights.tradeAmount, need, DealWeights.tradeAmount);
-        if (_propose(id, ProposalKind.deal, terms: terms, cooldown: DealWeights.offerEvery)) return;
-      }
-    }
+    _offerDealsLikeATrader();
   }
 
-  /// Deep diplomacy (on trial): offers that a player who looks after its own
+  /// Deep diplomacy, improved logic: offers that a player who looks after its own
   /// interests would make, at most one a round and one to each player every
   /// [DealWeights.offerEvery] rounds, the most useful first:
   /// - shared sight with whoever fights the same enemy (or is an ally): both
@@ -444,11 +464,13 @@ class DiplomacyModule {
   /// - from a much weaker player, a tribute of what it is short of;
   /// - when it is very short of something, buying it once for a surplus, at
   ///   a premium.
+
   void _offerDealsLikeATrader() {
     final state = s.state;
     final stock = _stock();
     final give = DealWeights.richest(stock);
-    final need = ResourceType.values.where((t) => t != give).reduce((a, b) => (stock[a] ?? 0) <= (stock[b] ?? 0) ? a : b);
+    final need =
+        ResourceType.values.where((t) => t != give).reduce((a, b) => (stock[a] ?? 0) <= (stock[b] ?? 0) ? a : b);
     final surplus = stock[give] ?? 0, short = stock[need] ?? 0;
     final atWar = _warWith(me).isNotEmpty;
     final others = [
@@ -460,12 +482,13 @@ class DiplomacyModule {
       });
     for (final id in others) {
       if (state.diplomacy.proposals.any((p) => p.from == me && p.to == id)) continue;
+      if (_preparingWar(id)) continue;
       final opinion = _opinion(id).value;
       if (opinion < DealWeights.dislike) continue;
       final running = state.diplomacy.deals.where((d) => d.involves(me) && d.involves(id)).toList();
       DealTerms? terms;
-      if (!running.any((d) => d.terms.sight) &&
-          (state.diplomacy.alliesOf(me).contains(id) || _sharedEnemy(me, id))) {
+      final ally = state.diplomacy.alliesOf(me).contains(id);
+      if (!running.any((d) => d.terms.sight) && (ally || _sharedEnemy(me, id))) {
         terms = const DealTerms(sight: true, rounds: DealWeights.sightRounds);
       } else if (atWar &&
           !running.any((d) => d.terms.guarantee) &&
@@ -481,9 +504,13 @@ class DiplomacyModule {
           short * DealWeights.tradeImbalance < surplus) {
         // Both sides move the same amount: it must fit the cap of each giver.
         final top = min(DealRules.tradeCap(state, me, give), DealRules.tradeCap(state, id, need));
-        final amount = (surplus * DealWeights.tradeShare).round().clamp(DealWeights.tradeAmount, max(DealWeights.tradeAmount, top)).toInt();
+        final amount = (surplus * DealWeights.tradeShare)
+            .round()
+            .clamp(DealWeights.tradeAmount, max(DealWeights.tradeAmount, top))
+            .toInt();
         terms = DealTerms(rounds: DealWeights.traderRounds).withTrade(give, amount, need, amount);
-      } else if (short < DealWeights.buyBelow && surplus >= DealWeights.tradeSurplus) {
+      }
+      if (terms == null && short < DealWeights.buyBelow && surplus >= DealWeights.tradeSurplus) {
         final want = max(DealWeights.buyAmount, (surplus * DealWeights.sizeShare).round());
         final pay = (want * DealWeights.buyPremium).round().clamp(1, DealRules.paymentCap(state, me, give));
         if (pay * 2 <= surplus) terms = DealTerms(give: {give: pay}, get: {need: want});
@@ -569,8 +596,8 @@ class DiplomacyModule {
     final state = s.state;
     // Not in the first rounds, and one pact at a time: no spam of offers.
     if (state.turn < 10) return;
-    final hasPact = state.playerManager.playerIds.any((id) =>
-        id != me && state.diplomacy.status(me, id) == DiplomaticStatus.pact);
+    final hasPact =
+        state.playerManager.playerIds.any((id) => id != me && state.diplomacy.status(me, id) == DiplomaticStatus.pact);
     final openOffers = state.diplomacy.proposals.where((p) => p.from == me).length;
     final others = [
       for (final id in state.playerManager.playerIds)
@@ -691,10 +718,48 @@ class DiplomacyModule {
     final target = _allyWarTarget() ?? _planTarget() ?? _targetFromBoredom() ?? _revengeTarget();
     if (target == null || atWar.contains(target)) return;
     // Deep diplomacy: no war on a friend, unless it is the last one left.
-    if (_deep && _opinion(target).value >= DiplomacyOpinion.friendly && _outsiders().length > 1) return;
+    if (_deep && _opinion(target).value >= DiplomacyOpinion.friendly && _outsiders().length > 1) {
+      return;
+    }
     if (_smart && s.state.diplomacy.alliesOf(me).contains(target)) return;
     if (_inTruce(target)) return;
+    if (_deep && _breaksFreshTreaty(target)) return;
+    if (_deep && !_dealsEnded(target)) return;
     s.issue(DeclareWar(me, target));
+  }
+
+  /// Improved logic: a war inside a fresh peace treaty is a broken
+  /// treaty in everybody's eyes; without a reason (they took a city or stood
+  /// on its land) it waits until the treaty has run out, unless it is the
+  /// last rival left.
+  bool _breaksFreshTreaty(String target) =>
+      DiplomacyRules.breaksTreaty(s.state, me, target) &&
+      !DiplomacyRules.hasCause(s.state, me, target) &&
+      !_lastFoe(target);
+
+  /// Improved logic: no new deals with whom it means to attack, nor
+  /// soon after it ended the deals with them.
+  bool _preparingWar(String id) {
+    if (!_deep) return false;
+    final ended = mem.dealsEndedFor[id];
+    return _wantsWarWith(id) || ended != null && s.state.turn - ended < 3 * endFirstRounds;
+  }
+
+  /// Rounds between ending the deals with a player and the war on it.
+  static const int endFirstRounds = 4;
+
+  /// Improved logic: a war ends every deal with the target, and a deal
+  /// broken by a war is a broken treaty. A player who means to attack ends
+  /// its deals first (a small slight, no betrayal) and declares war a few
+  /// rounds later. True when no deal with [target] is left and the wait is over.
+  bool _dealsEnded(String target) {
+    final running = s.state.diplomacy.deals.any((d) => d.involves(me) && d.involves(target));
+    if (running) {
+      if (s.issue(EndDeal(me, target)).ok) mem.dealsEndedFor[target] = s.state.turn;
+      return false;
+    }
+    final ended = mem.dealsEndedFor[target];
+    return ended == null || s.state.turn - ended >= endFirstRounds;
   }
 
   /// Deep diplomacy: the player it thinks worst of (at or below
@@ -709,7 +774,8 @@ class DiplomacyModule {
       if (s.state.diplomacy.status(me, id) != DiplomaticStatus.peace) continue;
       final opinion = _opinion(id).value;
       if (opinion > bestValue) continue;
-      final edge = ((-opinion + DiplomacyOpinion.hostile) / (100 + DiplomacyOpinion.hostile)).clamp(0.0, 1.0) * revengeEdge;
+      final edge =
+          ((-opinion + DiplomacyOpinion.hostile) / (100 + DiplomacyOpinion.hostile)).clamp(0.0, 1.0) * revengeEdge;
       if (_mine <= 0 || _mine < (1.2 - edge) * _strengthOf(id)) continue;
       if (best == null || opinion < bestValue) {
         best = id;
@@ -786,15 +852,13 @@ class DiplomacyModule {
     return v.armyPower >= 0.7 * v.defenceOf(target) ? target : null;
   }
 
-  double _otherMax() => s.state.playerManager.playerIds
-      .where((id) => id != me)
-      .map(_strengthOf)
-      .fold(1.0, (a, b) => a > b ? a : b);
+  double _otherMax() =>
+      s.state.playerManager.playerIds.where((id) => id != me).map(_strengthOf).fold(1.0, (a, b) => a > b ? a : b);
 
   // ---- helpers ---------------------------------------------------------------------------------
 
   /// Proposes [kind] to [id] unless it did so a moment ago. True if sent.
-  /// On trial ('offers'): after each no to the same offer it waits twice as
+  /// Improved logic: after each no to the same offer it waits twice as
   /// long (up to [refusedMax] times), until the other says yes or the two
   /// stand differently with each other: asking again and again for what was
   /// just turned down is no way to deal with anybody.
@@ -802,7 +866,9 @@ class DiplomacyModule {
     final key = '${kind.name}|$id';
     final last = mem.proposedAt[key];
     final status = s.state.diplomacy.status(me, id);
-    if (AiExperiment.trial(me, 'offers')) {
+    // A losing side keeps offering peace as the war goes on: that is no
+    // pestering, and a war it cannot win is the last thing to give up on.
+    if (_deep && kind != ProposalKind.peace) {
       final refused = mem.refused[key];
       if (refused != null && refused.$2 != status) mem.refused.remove(key);
       final streak = mem.refused[key]?.$1 ?? 0;
@@ -811,14 +877,14 @@ class DiplomacyModule {
     if (last != null && s.state.turn - last < cooldown) return false;
     final r = s.issue(Propose(me, id, kind, terms));
     if (r.ok || r.error != null) mem.proposedAt[key] = s.state.turn;
-    if (r.ok && AiExperiment.trial(me, 'offers')) mem.offersOpen[key] = (s.state.turn, status);
+    if (r.ok && _deep) mem.offersOpen[key] = (s.state.turn, status);
     return r.ok;
   }
 
   /// At most 2^this times the usual wait after offers turned down.
   static const int refusedMax = 4;
 
-  /// On trial ('offers'): its offers that are no longer open were answered;
+  /// Improved logic: its offers that are no longer open were answered;
   /// a yes clears the count of refusals, a no adds one.
   void _learnFromAnswers() {
     final state = s.state;

@@ -68,6 +68,27 @@ class AiMemory {
   /// The wall chosen to break through for a target ("x,y"): (turn, building id).
   final Map<String, (int, String?)> breachCache = {};
 
+  /// The enemy cities (by tile key) the army can
+  /// reach by land (water only crossed on dams; buildings left out, a wall
+  /// can be broken), and the round that was worked out.
+  int landReachTurn = -1000;
+  Position? landReachFrom;
+  final Map<int, bool> landReach = {};
+
+  /// With no city in reach by land, the nearest
+  /// building of the rival that is (or null), the round and the place it was
+  /// worked out from.
+  Position? landOther;
+  int landOtherTurn = -1000;
+  Position? landOtherFrom;
+
+  /// The airlift: the last drop (round, target city, paratroopers),
+  /// the round until which a city is left alone after a drop on it failed,
+  /// and how many more paratroopers it is given per failed drop (tile key).
+  (int, Position, List<String>)? airDrop;
+  final Map<int, int> airPause = {};
+  final Map<int, int> airExtra = {};
+
   /// The last round this AI was at war with anybody (for deciding when peace has lasted too long).
   int lastWarTurn = 0;
 
@@ -75,11 +96,15 @@ class AiMemory {
   /// so it does not ask every round.
   final Map<String, int> proposedAt = {};
 
-  /// Diplomacy (on trial): offers still open ('kind|player' -> round sent and
+  /// Deep diplomacy: offers still open ('kind|player' -> round sent and
   /// how the two stood then), and how often in a row each was turned down
   /// (with how the two stood at the last no).
   final Map<String, (int, DiplomaticStatus)> offersOpen = {};
   final Map<String, (int, DiplomaticStatus)> refused = {};
+
+  /// Deep diplomacy: the round it ended its deals with a
+  /// player it means to attack, by player.
+  final Map<String, int> dealsEndedFor = {};
 
   /// With fog of war: the unit sent out to find the others, where it is
   /// heading, and how many points it has been sent to (see ExploreModule).
@@ -103,6 +128,65 @@ class AiMemory {
 
   /// Soldiers drafted onto a transport boat this turn; the army leaves them be.
   final Set<String> drafted = {};
+
+  /// The hunt over the water (on trial, see HuntModule): what it goes for
+  /// (a rival's city, or land to look at) and the water by it; the land my
+  /// cities stand on, with when and for which cities it was worked out; the
+  /// port city's site, whether one was looked for and the sites no settler
+  /// could reach; the landing; the boats, the soldiers chosen to board them,
+  /// the architect, the settler and the walker of the hunt; the bridge of
+  /// dams being built (for which goal, since when); whether the boats are
+  /// under way and since when they load; the round a rival city was last
+  /// known; the land to look at next, when it was last looked for, the cells
+  /// of the map my units stood in, and the land looked at.
+  Position? huntGoal;
+  Set<int>? huntWater;
+  Set<int> huntLand = const {};
+  int huntLandTurn = -1000, huntLandStamp = -1;
+  Position? huntPortSite;
+  bool huntPortTried = false;
+  final Set<Position> huntPortBad = {};
+  (Position, Position, Position)? huntLanding;
+  final Set<String> huntBoats = {};
+  final Set<String> huntCrew = {};
+  String? huntBuilder, huntSettler, huntWalker;
+  List<(Position, Position)>? huntBridge;
+  Position? huntBridgeGoal;
+  int huntBridgeTurn = -1000;
+  bool huntSailing = false;
+  int huntLoadStart = 0, huntQuiet = 0;
+  Position? huntSearch;
+  int huntSearchTurn = -1000;
+  final Set<int> huntSeen = {};
+
+  /// Settling over water (see SettleWater): the rounds a settler in a row
+  /// found no site on my land (since, last), the site over the water chosen
+  /// for it, when sites were last looked for, and the sites no way led to.
+  int noSiteSince = -1, noSiteLast = -1;
+  Position? settleSite;
+  int settleSiteTurn = -1000;
+  final List<Position> settleBad = [];
+
+  /// Whether the land my first city stands on is poor in resources (worked
+  /// out for the land of round [homePoorTurn]), and the settlers held back
+  /// from founding a city on it this round (they are shipped).
+  bool homePoor = false;
+  int homePoorTurn = -1;
+  final Set<String> settleHeld = {};
+
+  /// A settler found no site on my land in round [turn].
+  void settlerFoundNoSite(int turn) {
+    if (turn - noSiteLast > 1) noSiteSince = turn;
+    noSiteLast = turn;
+  }
+
+  /// For how many rounds in a row (up to [turn]) a settler found no site.
+  int noSiteRounds(int turn) => noSiteLast >= 0 && turn - noSiteLast <= 1 ? turn - noSiteSince : 0;
+
+  /// Technologies another module needs now (the hunt: dams, the harbour);
+  /// the research side learns them before its usual order.
+  final Set<String> urgentTechs = {};
+  final List<Position> huntLooked = [];
 
   /// The architects that follow the army to build siege towers.
   final List<String> siegeArchitects = [];

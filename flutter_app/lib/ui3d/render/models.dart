@@ -721,7 +721,7 @@ class ModelPainter {
   void _badges(Canvas canvas, Building b, Offset at, Color owner) {
     var y = at.dy;
     if (b.currentHealth < b.maxHealth && b.maxHealth > 0) {
-      _bar(canvas, Offset(at.dx, y), 26, b.currentHealth / b.maxHealth);
+      _bar(canvas, Offset(at.dx, y), 26, b.currentHealth / b.maxHealth, breachLine: CombatRules.fallsByDamage(b));
       y -= 5;
     }
     if (b.level > 1) {
@@ -737,12 +737,20 @@ class ModelPainter {
     }
   }
 
-  void _bar(Canvas canvas, Offset center, double w, double f) {
+  /// [breachLine]: a building that falls by damage: a gold line at a quarter
+  /// (the breach) and the bar red inside it.
+  void _bar(Canvas canvas, Offset center, double w, double f, {bool breachLine = false}) {
     final r = Rect.fromCenter(center: center, width: w, height: 3);
     _p.color = const Color(0xCC000000);
     canvas.drawRect(r.inflate(0.6), _p);
-    _p.color = Color.lerp(const Color(0xFFE53935), const Color(0xFF43A047), f.clamp(0.0, 1.0))!;
+    final inBreach = breachLine && f < TowerBalance.breachShare;
+    _p.color = inBreach ? const Color(0xFFE53935) : Color.lerp(const Color(0xFFE53935), const Color(0xFF43A047), f.clamp(0.0, 1.0))!;
     canvas.drawRect(Rect.fromLTWH(r.left, r.top, r.width * f.clamp(0.0, 1.0), r.height), _p);
+    if (breachLine) {
+      _p.color = const Color(0xFFE3C27E);
+      final x = r.left + r.width * TowerBalance.breachShare;
+      canvas.drawRect(Rect.fromLTWH(x - 0.5, r.top - 1.2, 1.1, r.height + 2.4), _p);
+    }
   }
 
   // Units ------------------------------------------------------------------

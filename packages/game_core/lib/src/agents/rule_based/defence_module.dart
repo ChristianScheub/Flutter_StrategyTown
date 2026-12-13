@@ -30,10 +30,19 @@ class DefenceModule {
     ResourceType.food: 100,
   };
 
-  /// Towers a city should have within 4 tiles: one, two when a rival is near
-  /// and the AI feels watched, three when it is under threat.
+  /// At war: the ids of the cities at the front, or null.
+  Set<String>? _front;
+
+  /// Cities that count as the front, and the towers each of them wants.
+  static const int frontCities = 3, frontTowers = 3;
+
+  /// Towers a city should have within 4 tiles: at war the front cities want
+  /// three and the rest one; otherwise one, two when a rival is near and the
+  /// AI feels watched, three when it is under threat.
   int _wanted(AiView v, Building city) {
-    var n = 1;
+    final atWar = _front;
+    if (atWar != null && !atWar.contains(city.id)) return 1;
+    var n = atWar != null ? frontTowers : 1;
     if (plan.posture != Posture.calm && v.citySafety(city) < 24) n = 2;
     if (plan.posture == Posture.defensive && v.citySafety(city) < 14) n = 3;
     // A turtle (cautious dials) wants one more.
@@ -73,6 +82,14 @@ class DefenceModule {
     if (plan.towerExtras && AiExperiment.on('libraryTower') && _towerAtLibrary(v)) return;
     if (plan.towerExtras && AiExperiment.on('libraryWalls') && _wallsAtLibrary(v)) return;
     if (plan.towerExtras && AiExperiment.on('ecoTowers') && _towerAtRichWork(v)) return;
+    // The towers go to the front. The [frontCities] most exposed
+    // cities want [frontTowers] towers; the others keep one.
+    if (v.opponents.isNotEmpty) {
+      final bySafety = [...v.myCities]..sort((a, b) => v.citySafety(a).compareTo(v.citySafety(b)));
+      _front = {for (final c in bySafety.take(frontCities)) c.id};
+    } else {
+      _front = null;
+    }
     // The city that lacks a tower most, the most exposed first.
     final lacking = [
       for (final c in v.myCities)

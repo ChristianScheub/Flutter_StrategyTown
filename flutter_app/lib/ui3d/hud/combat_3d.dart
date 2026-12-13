@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import 'package:game_core/game_core.dart';
 
+import 'building_fall.dart';
 import 'hud_style.dart';
 import 'model_icon.dart';
 import '../../utils/amounts.dart';
@@ -28,6 +29,18 @@ class CombatOdds {
   /// The defence the target has from a tower, barracks or wall it stands in.
   final int garrison;
 
+  /// A building that falls by damage (tower, fortress, flak tower, city): what
+  /// the attack does to it, the health below which it is in breach (a melee
+  /// unit can take it), whether it is in breach before and after, and what a
+  /// capture changes (level, loot, ...).
+  final BuildingAttackKind? kind;
+  final int? breachBelow;
+  final bool breachBefore, breachAfter;
+  final List<String> facts;
+
+  /// The attacker can take buildings over (a melee unit).
+  final bool canTake;
+
   const CombatOdds({
     required this.at,
     required this.name,
@@ -40,6 +53,12 @@ class CombatOdds {
     this.destroyed = false,
     this.captured = false,
     this.garrison = 0,
+    this.kind,
+    this.breachBelow,
+    this.breachBefore = false,
+    this.breachAfter = false,
+    this.facts = const [],
+    this.canTake = false,
   });
 
   int get damage => healthBefore - healthAfter;
@@ -100,6 +119,8 @@ abstract final class CombatPreview {
     final building = CombatRules.hostileBuildingAt(state, attacker.ownerID, at);
     if (building == null) return null;
     final left = after.buildings.where((b) => b.id == building.id).firstOrNull;
+    final plan = CombatRules.buildingAttackPreview(state, attacker, at);
+    final captured = left != null && left.ownerID == attacker.ownerID;
     return CombatOdds(
       at: at,
       name: buildingName(building.type),
@@ -109,7 +130,13 @@ abstract final class CombatPreview {
       healthAfter: left?.currentHealth ?? 0,
       maxHealth: building.maxHealth,
       destroyed: left == null,
-      captured: left != null && left.ownerID == attacker.ownerID,
+      captured: captured,
+      kind: plan?.kind,
+      breachBelow: BuildingFall.applies(building) ? BuildingFall.breachBelow(building) : null,
+      breachBefore: plan?.breachBefore ?? false,
+      breachAfter: plan?.breachAfter ?? false,
+      facts: captured ? BuildingFall.captureFacts(state, building, attacker.ownerID) : const [],
+      canTake: CombatRules.isMeleeCapturer(attacker),
     );
   }
 

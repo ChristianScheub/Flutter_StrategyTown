@@ -4,6 +4,7 @@ import 'package:game_core/game_core.dart';
 import '../../widgets/building_level_text.dart';
 import '../render/scene_painter.dart' show OwnerColors;
 import 'fire_stats.dart';
+import 'building_fall.dart';
 import 'hud_style.dart';
 import '../troops/troop.dart' show troopName;
 import 'model_icon.dart';
@@ -143,14 +144,14 @@ class ForeignCard3D extends StatelessWidget {
     ];
     final name = CityArea.of(state).nameOf(b.id);
     if (defenders.isEmpty) {
-      return '$name has no defenders: any melee unit that enters takes it. Rams bring it down to 1 hp but cannot destroy it.';
+      return '$name has no defenders. Hurt it until it is in breach, then a melee unit next to it takes it. It is never destroyed.';
     }
     final kinds = <UnitType, int>{};
     for (final u in defenders) {
       kinds[u.type] = (kinds[u.type] ?? 0) + 1;
     }
     final list = [for (final e in kinds.entries) '${e.value} ${troopName(e.key, e.value)}'].join(', ');
-    return '$name is defended by $list: defeat them first, then a melee unit takes it.';
+    return '$name is defended by $list: they are hit first. Then hurt the city until it is in breach and take it with a melee unit.';
   }
 
   /// One line on what a building does.
@@ -158,7 +159,7 @@ class ForeignCard3D extends StatelessWidget {
     final level = BuildingLevelText.now(b);
     if (level != null) return level;
     return switch (b.type) {
-      BuildingType.cityCenter => 'Capture it to take the city',
+      BuildingType.cityCenter => 'Bring it into breach, then take it with a melee unit',
       BuildingType.farm => 'Produces food',
       BuildingType.lumberCamp => 'Produces wood',
       BuildingType.mine => 'Produces stone and iron',
@@ -366,7 +367,7 @@ class ForeignCard3D extends StatelessWidget {
                   maxLines: 2, style: TextStyle(color: soft, fontSize: 12.5)),
             ] else ...[
             Row(children: [
-              SizedBox(width: big ? 110 : 96, child: _Bar(hp: hp, max: maxHp)),
+              SizedBox(width: big ? 110 : 96, child: BreachBar(hp: hp, max: maxHp, falls: b != null && BuildingFall.applies(b))),
               const SizedBox(width: 6),
               // A troop: the health of all of it, and how full that is.
               Flexible(
@@ -398,6 +399,15 @@ class ForeignCard3D extends StatelessWidget {
                 ),
             ] else if (fire != null) ...[
               FireStats.tower(fire, color: soft),
+              if (BuildingFall.note(b) case final note?)
+                Padding(
+                  padding: const EdgeInsets.only(top: 2),
+                  child: Text(note,
+                      key: const ValueKey('breachNote'),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(color: CombatRules.inBreach(b!) ? HudStyle.bad : soft, fontSize: 12.5)),
+                ),
               const SizedBox(height: 2),
               Text(fire.targets, style: const TextStyle(color: soft, fontSize: 12.5)),
             ] else
@@ -407,6 +417,16 @@ class ForeignCard3D extends StatelessWidget {
                   maxLines: b != null && cityRole(state, b) != null ? 3 : 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(color: soft, fontSize: 12.5)),
+            if (b?.type == BuildingType.cityCenter)
+              if (BuildingFall.note(b) case final note?)
+                Padding(
+                  padding: const EdgeInsets.only(top: 2),
+                  child: Text(note,
+                      key: const ValueKey('breachNote'),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(color: CombatRules.inBreach(b!) ? HudStyle.bad : soft, fontSize: 12.5)),
+                ),
             ],
           ]),
         ),
@@ -432,24 +452,3 @@ class _Tag extends StatelessWidget {
       );
 }
 
-class _Bar extends StatelessWidget {
-  final int hp, max;
-
-  const _Bar({required this.hp, required this.max});
-
-  @override
-  Widget build(BuildContext context) {
-    final f = max <= 0 ? 0.0 : (hp / max).clamp(0.0, 1.0);
-    final color = f > 0.5 ? HudStyle.good : (f > 0.25 ? const Color(0xFFE8C25A) : HudStyle.bad);
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(4),
-      child: SizedBox(
-        height: 8,
-        child: Stack(fit: StackFit.expand, children: [
-          const ColoredBox(color: Color(0x33FFFFFF)),
-          FractionallySizedBox(alignment: Alignment.centerLeft, widthFactor: f, child: ColoredBox(color: color)),
-        ]),
-      ),
-    );
-  }
-}

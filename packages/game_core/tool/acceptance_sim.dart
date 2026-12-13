@@ -6,6 +6,8 @@ import 'package:game_core/src/agents/neural/episode.dart';
 import 'package:game_core/src/agents/rule_based/ai_view.dart';
 import 'package:riverpod/riverpod.dart';
 
+import 'overseas_layout.dart';
+
 /// The acceptance test of computer players: plays whole games between the
 /// levels, play styles and the network, with and without fog of war, and
 /// writes one JSON line per game: who won and when, who was out and when,
@@ -37,6 +39,13 @@ import 'package:riverpod/riverpod.dart';
 /// army, how it stands to each other slot (W war, P peace, N pact,
 /// A alliance) and its economy (stores, yield, building levels, towers), to
 /// follow how a game went.
+/// `--off a,b` switches parts of the AI off (AiExperiment.off).
+/// `--layout ring|damring` parts the players by water (see overseasLayout):
+/// slot `--island K` (1-based, the last by default) gets an island of
+/// `--inner R` tiles (28) in a ring of water `--water W` tiles wide (20);
+/// use a large `--radius`. `--boost 1,..` gives slots a head start (three
+/// times the start resources, four more settlers, every resource at least
+/// 4000); `--rich 2,..` start with every resource at least 2000.
 /// `--modes` plays every seed once per mode (off: no fog of war, on: fog of
 /// war). `--shard i/n` plays only every n-th game from the i-th on, so
 /// several processes can share the work. `--levels` names the level of each
@@ -67,6 +76,15 @@ void main(List<String> args) {
   _trace = int.tryParse(opt('trace', '')) ?? 0;
   final seesAll = [for (final s in opt('seesall', '').split(',')) if (s.isNotEmpty) int.parse(s) - 1];
   final out = outPath.isEmpty ? null : File(outPath).openWrite(mode: FileMode.append);
+  // `--off a,b`: parts of the AI switched off (see AiExperiment.off), e.g.
+  // the null run of an improvement that is on by default.
+  AiExperiment.off.addAll([for (final s in opt('off', '').split(',')) if (s.isNotEmpty) s]);
+  _layout = opt('layout', '');
+  _island = int.tryParse(opt('island', '')) ?? 0;
+  _inner = int.parse(opt('inner', '28'));
+  _water = int.parse(opt('water', '20'));
+  _boost = [for (final s in opt('boost', '').split(',')) if (s.isNotEmpty) int.parse(s) - 1];
+  _rich = [for (final s in opt('rich', '').split(',')) if (s.isNotEmpty) int.parse(s) - 1];
 
   TurnOrchestrator.verbose = false;
   GameEventLog.enabled = true;
@@ -102,6 +120,12 @@ void main(List<String> args) {
   out?.close().then((_) => exit(0));
   if (out == null) exit(0);
 }
+
+/// `--layout`, `--island` (1-based, 0: the last slot), `--inner`, `--water`,
+/// `--boost` and `--rich` (0-based slots).
+var _layout = '';
+var _island = 0, _inner = 28, _water = 20;
+var _boost = <int>[], _rich = <int>[];
 
 /// Every how many rounds `--trace` writes (0: never).
 var _trace = 0;
@@ -332,6 +356,18 @@ Map<String, Object?> _play({
       notifier.updateState(AiHandicap.applyAtStart(c.read(gameStateProvider), ids[i], profile.handicap));
     }
   }
+  for (var i = 0; i < ids.length; i++) {
+    final boost = _boost.contains(i), rich = _rich.contains(i);
+    if (!boost && !rich) continue;
+    final handicap = boost
+        ? const AiHandicap(resourceFactor: 3, extraSettlers: 4, resourceFloor: 4000)
+        : const AiHandicap(resourceFloor: 2000);
+    notifier.updateState(AiHandicap.applyAtStart(c.read(gameStateProvider), ids[i], handicap));
+  }
+  if (_layout.isNotEmpty) {
+    final islander = ids[_island > 0 ? _island - 1 : ids.length - 1];
+    notifier.updateState(overseasLayout(c.read(gameStateProvider), _layout, islander, inner: _inner, water: _water));
+  }
   if (fog) notifier.setFogOfWar(true);
   if (deep) notifier.setDiplomacyDeep(true);
   if (events != EventFrequency.off) notifier.setEventFrequency(events);
@@ -475,6 +511,9 @@ Map<String, Object?> _play({
     'sky': sky.name,
     'levels': names,
     'seesAll': seesAll,
+    if (_layout.isNotEmpty) 'layout': '$_layout island ${_island > 0 ? _island : ids.length} inner $_inner water $_water',
+    if (_boost.isNotEmpty) 'boost': _boost,
+    if (_rich.isNotEmpty) 'rich': _rich,
     'trial': trial,
     'end': end.turn,
     'winners': [for (final w in winners) ids.indexOf(w)],
