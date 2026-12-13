@@ -457,6 +457,48 @@ void main() {
       expect(strong, greaterThan(plain));
     });
 
+    test('small levels are not lost in the rounding for strong attackers, and a level never lowers the damage', () {
+      // The fight formula rounds the damage to whole numbers (unchanged): for a
+      // weak hit +8% and +16% can land on the same number, so what counts is that
+      // the damage never falls with the level and that ten levels are clearly more.
+      final tank = mk(UnitType.tank, 0, 0, 'player');
+      final d = mk(UnitType.soldierTroop, 0, 1, 'ai_player');
+      var last = 0;
+      final seen = <int>{};
+      for (var l = 0; l <= 10; l++) {
+        final s = world(mastery: {if (l > 0) MasteryLine.armour: l}, units: [tank, d]);
+        // Armour is locked, so a level cannot be bought: but stored levels count (a saved game).
+        final dmg = dealt(s, tank, d);
+        expect(dmg, greaterThanOrEqualTo(last), reason: 'level $l');
+        last = dmg;
+        seen.add(dmg);
+      }
+      expect(seen.length, greaterThan(4));
+      final soldier = mk(UnitType.soldierTroop, 0, 0, 'player');
+      final k = mk(UnitType.knight, 0, 1, 'ai_player');
+      var prev = 0;
+      for (var l = 0; l <= 10; l++) {
+        final dmg = dealt(world(mastery: {if (l > 0) MasteryLine.infantry: l}, units: [soldier, k]), soldier, k);
+        expect(dmg, greaterThanOrEqualTo(prev), reason: 'infantry $l');
+        prev = dmg;
+      }
+      expect(prev, greaterThan(dealt(world(units: [soldier, k]), soldier, k)));
+    });
+
+    test('siege damage against buildings: walls and buildings, towers too (the tower shoots the ram first)', () {
+      final ram = mk(UnitType.ram, 0, 0, 'player');
+      int lost(Building target, Map<MasteryLine, int> m) {
+        final r = CombatRules.attack(world(mastery: m, units: [ram], extra: [target]), 'player', ram.id, target.position);
+        expect(r.ok, isTrue);
+        return target.currentHealth - (r.state.buildings.where((b) => b.id == target.id).firstOrNull?.currentHealth ?? 0);
+      }
+
+      for (final type in [BuildingType.barracks, BuildingType.defensiveTower]) {
+        final b = Building.create(type, pos(0, 1), ownerID: 'ai_player');
+        expect(lost(b, {MasteryLine.siege: 5}), greaterThan(lost(b, {})), reason: type.name);
+      }
+    });
+
     test('the attack bonus cap holds in a fight too', () {
       final a = mk(UnitType.soldierTroop, 0, 0, 'player');
       final d = mk(UnitType.knight, 0, 1, 'ai_player');
