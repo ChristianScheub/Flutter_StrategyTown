@@ -142,7 +142,7 @@ class DiplomacyModule {
   // ---- the turn ---------------------------------------------------------------------
 
   void run() {
-    if (_trader) _learnFromAnswers();
+    if (_deep) _learnFromAnswers();
     _answer();
     _makePeace();
     if (_smart) _betrayIfWinning();
@@ -194,7 +194,7 @@ class DiplomacyModule {
       // Deep diplomacy: what the offer carries (payment, trade, sight, guarantee) in points.
       if (terms != null) {
         factors.addAll(
-            _trader ? DealWeights.factors(terms, stock: _stock()) : DealWeights.factors(terms, scale: _paymentScale));
+            _deep ? DealWeights.factors(terms, stock: _stock()) : DealWeights.factors(terms, scale: _paymentScale));
       }
       // Improved logic: a demand from a clearly stronger player is weighed against
       // a war with it, as a person would (paying can be cheaper than fighting).
@@ -413,9 +413,9 @@ class DiplomacyModule {
   }
 
   /// What payments are worth to this AI (see [DealWeights.paymentScale]): by
-  /// its stores for a trader, else every unit alike.
+  /// its stores in deep diplomacy, else every unit alike.
   double get _paymentScale {
-    if (!_trader) return 1;
+    if (!_deep) return 1;
     return DealWeights.paymentScale(_stock().values.fold(0, (a, b) => a + b));
   }
 
@@ -472,8 +472,10 @@ class DiplomacyModule {
   /// - when it is very short of something, buying it once for a surplus, at
   ///   a premium.
   /// Deep diplomacy, improved logic: it deals like a trader (see
-  /// [_offerDealsLikeATrader]), weighs a deal by what it needs, keeps its
-  /// treaties and does not repeat an offer that was just turned down.
+  /// [_offerDealsLikeATrader]), gives in to a much stronger player's demand
+  /// when a war would cost more, sells no technology to a stronger rival and
+  /// keeps its treaties. (Every level with deep diplomacy weighs a deal by
+  /// what it needs and does not repeat an offer that was just turned down.)
   bool get _trader => _deep && profile.advanced;
 
   void _offerDealsLikeATrader() {
@@ -879,7 +881,7 @@ class DiplomacyModule {
     final status = s.state.diplomacy.status(me, id);
     // A losing side keeps offering peace as the war goes on: that is no
     // pestering, and a war it cannot win is the last thing to give up on.
-    if (_trader && kind != ProposalKind.peace) {
+    if (_deep && kind != ProposalKind.peace) {
       final refused = mem.refused[key];
       if (refused != null && refused.$2 != status) mem.refused.remove(key);
       final streak = mem.refused[key]?.$1 ?? 0;
@@ -888,7 +890,7 @@ class DiplomacyModule {
     if (last != null && s.state.turn - last < cooldown) return false;
     final r = s.issue(Propose(me, id, kind, terms));
     if (r.ok || r.error != null) mem.proposedAt[key] = s.state.turn;
-    if (r.ok && _trader) mem.offersOpen[key] = (s.state.turn, status);
+    if (r.ok && _deep) mem.offersOpen[key] = (s.state.turn, status);
     return r.ok;
   }
 
