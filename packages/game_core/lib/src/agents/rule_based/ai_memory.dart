@@ -104,6 +104,41 @@ class AiMemory {
   /// Soldiers drafted onto a transport boat this turn; the army leaves them be.
   final Set<String> drafted = {};
 
+  /// The hunt over the water (on trial, see HuntModule): what it goes for
+  /// (a rival's city, or land to look at) and the water by it; the land my
+  /// cities stand on, with when and for which cities it was worked out; the
+  /// port city's site, whether one was looked for and the sites no settler
+  /// could reach; the landing; the boats, the soldiers chosen to board them,
+  /// the architect, the settler and the walker of the hunt; the bridge of
+  /// dams being built (for which goal, since when); whether the boats are
+  /// under way and since when they load; the round a rival city was last
+  /// known; the land to look at next, when it was last looked for, the cells
+  /// of the map my units stood in, and the land looked at.
+  Position? huntGoal;
+  Set<int>? huntWater;
+  Set<int> huntLand = const {};
+  int huntLandTurn = -1000, huntLandStamp = -1;
+  Position? huntPortSite;
+  bool huntPortTried = false;
+  final Set<Position> huntPortBad = {};
+  (Position, Position, Position)? huntLanding;
+  final Set<String> huntBoats = {};
+  final Set<String> huntCrew = {};
+  String? huntBuilder, huntSettler, huntWalker;
+  List<(Position, Position)>? huntBridge;
+  Position? huntBridgeGoal;
+  int huntBridgeTurn = -1000;
+  bool huntSailing = false;
+  int huntLoadStart = 0, huntQuiet = 0;
+  Position? huntSearch;
+  int huntSearchTurn = -1000;
+  final Set<int> huntSeen = {};
+
+  /// Technologies another module needs now (the hunt: dams, the harbour);
+  /// the research side learns them before its usual order.
+  final Set<String> urgentTechs = {};
+  final List<Position> huntLooked = [];
+
   /// The architects that follow the army to build siege towers.
   final List<String> siegeArchitects = [];
 
