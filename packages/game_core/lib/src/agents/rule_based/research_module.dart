@@ -1,6 +1,7 @@
 import '../../models/buildings/building.dart';
 import '../../models/map/position.dart';
 import '../../models/research/technology.dart';
+import '../../models/research/mastery.dart';
 import '../../models/resource/resource.dart';
 import '../../models/units/unit.dart';
 import '../../models/buildings/city_center.dart';
@@ -9,6 +10,8 @@ import '../../rules/build_rules.dart';
 import '../../rules/city_area.dart';
 import '../../rules/era_rules.dart';
 import '../../rules/path_finder.dart';
+import '../../rules/era_rules.dart';
+import '../../rules/mastery_rules.dart';
 import '../../rules/research_rules.dart';
 import '../agent_session.dart';
 import 'ai_memory.dart';
@@ -71,6 +74,7 @@ class ResearchModule {
     _growWhenRich(v);
     _grow(v);
     _buildHome(AiView(s.state, s.playerId));
+    _chooseGifts();
     _research(AiView(s.state, s.playerId));
   }
 
@@ -452,14 +456,91 @@ class ResearchModule {
   void _research(AiView v) {
     final research = s.state.researchOf(s.playerId);
     final idle = v.myBuildings
-        .where((b) => b.type == BuildingType.university && !research.active.containsKey(b.id))
+        .where((b) => b.type == BuildingType.university && !research.busy(b.id))
         .toList();
     if (idle.isEmpty || v.buildingCount(BuildingType.library) == 0) return;
     for (final university in idle) {
+      // A level of mastery first when the rule below allows one, else a technology.
+      if (_buyMastery(AiView(s.state, s.playerId))) continue;
       final tech = _pick(AiView(s.state, s.playerId));
       if (tech == null) return;
       s.startResearch(university.id, tech.id);
     }
+  }
+
+  // ---- mastery (the rule of the computer players, docs/military-mastery.md) ------------------
+
+  /// The free level of a new era goes at once to the line with the most units
+  /// (ties: the first line of [MasteryRules.lines]); the gift needs no
+  /// university and no library.
+  void _chooseGifts() {
+    while (s.state.researchOf(s.playerId).giftsPending > 0) {
+      final lines = MasteryRules.giftLines(s.state, s.playerId);
+      if (lines.isEmpty) return;
+      final v = AiView(s.state, s.playerId);
+      var best = lines.first;
+      var most = -1;
+      for (final l in lines) {
+        final n = _holdings(v, l);
+        if (n > most) {
+          most = n;
+          best = l;
+        }
+      }
+      if (!s.chooseEraGift(best)) return;
+    }
+  }
+
+  /// How much of [line] the player holds: its units, or for the fortification
+  /// line its towers and fortresses.
+  int _holdings(AiView v, MasteryLine line) {
+    if (line == MasteryLine.fortification) {
+      return v.buildingCount(BuildingType.defensiveTower) + v.buildingCount(BuildingType.fortress);
+    }
+    final types = MasteryRules.unitsOf(line);
+    return v.army.where((u) => types.contains(u.type)).length;
+  }
+
+  /// Buys one level of mastery at a free university when all of this holds:
+  /// - the player has researched [MasteryRules.aiMinTechs] technologies or
+  ///   stands in era [MasteryRules.aiMinEra] (whichever comes first);
+  /// - at most half of the universities work on mastery (the others keep to
+  ///   the tree), unless no technology can be started at all (tree finished
+  ///   or waiting for an era), then all may;
+  /// - the line is the one with the highest units / (level + 1) (so lines take
+  ///   turns, weighted by the number of their units); fortification takes part
+  ///   from [MasteryRules.aiMinTowers] towers and fortresses on; a line with
+  ///   no unit is never bought;
+  /// - the player can pay [MasteryRules.aiStockFactor] times the price and
+  ///   keeps the usual reserve (training and buildings go on).
+  bool _buyMastery(AiView v) {
+    final r = s.state.researchOf(s.playerId);
+    if (r.completed.length < MasteryRules.aiMinTechs && EraRules.eraOf(s.state, s.playerId) < MasteryRules.aiMinEra) {
+      return false;
+    }
+    final universities = v.buildingCount(BuildingType.university);
+    if (r.masteryActive.length >= universities ~/ 2 && ResearchRules.available(s.state, s.playerId).isNotEmpty) {
+      return false;
+    }
+    MasteryLine? best;
+    var bestScore = 0.0;
+    for (final i in MasteryRules.lines) {
+      if (!i.available) continue;
+      final held = _holdings(v, i.line);
+      if (held == 0 || (i.line == MasteryLine.fortification && held < MasteryRules.aiMinTowers)) continue;
+      final st = MasteryRules.status(s.state, s.playerId, i.line);
+      if (st.blocker != null && st.blocker != ActionError.notEnoughResources) continue;
+      final score = held / (st.level + 1);
+      if (score > bestScore) {
+        bestScore = score;
+        best = i.line;
+      }
+    }
+    if (best == null) return false;
+    final cost = MasteryRules.costOf(best, r.levelOf(best) + 1);
+    final ok = cost.entries.every((e) => v.amount(e.key) >= MasteryRules.aiStockFactor * e.value + (_reserve[e.key] ?? 0)) &&
+        plan.canSpend(v, cost);
+    return ok && s.buyMastery(best);
   }
 
   /// The best technology to start now, or null.

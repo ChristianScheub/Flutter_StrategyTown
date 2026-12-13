@@ -47,7 +47,7 @@ class DiplomacyModule {
   // ---- strengths ------------------------------------------------------------------
 
   double _strengthOf(String id) {
-    final seen = (_strengths[s.state.units] ??= _strengthsOf(s.state.units))[id] ?? 0.0;
+    final seen = (_strengths[s.state.units] ??= _strengthsOf(s.state))[id] ?? 0.0;
     if (id == me || !s.state.fogOfWar) return seen;
     return _guessed(id, seen);
   }
@@ -70,11 +70,11 @@ class DiplomacyModule {
 
   /// The strength of every owner, summed in list order as before; worked out
   /// once per unit list instead of once per question.
-  static Map<String, double> _strengthsOf(List<Unit> units) {
+  static Map<String, double> _strengthsOf(GameState state) {
     final sums = <String, double>{};
-    for (final u in units) {
+    for (final u in state.units) {
       if (u.isCombatUnit && u.type != UnitType.commander) {
-        sums[u.ownerID] = (sums[u.ownerID] ?? 0.0) + AiView.strengthOf(u);
+        sums[u.ownerID] = (sums[u.ownerID] ?? 0.0) + AiView.powerOf(state, u);
       }
     }
     return sums;
@@ -782,7 +782,7 @@ class DiplomacyModule {
     final target = v.weakestNeighbour(distanceWeight: mem.knobs.distanceWeight, eraGap: AiExperiment.trial(me, 'eragap'));
     if (target == null || !outsiders.contains(target)) return null;
     if (state.diplomacy.status(me, target) != DiplomaticStatus.peace) return null;
-    return v.armyStrength >= 0.7 * v.defenceOf(target) ? target : null;
+    return v.armyPower >= 0.7 * v.defenceOf(target) ? target : null;
   }
 
   double _otherMax() => s.state.playerManager.playerIds

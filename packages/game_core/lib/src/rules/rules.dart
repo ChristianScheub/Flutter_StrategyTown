@@ -20,6 +20,7 @@ export 'engineering_rules.dart';
 export 'upkeep_rules.dart';
 export 'economy_rules.dart';
 export 'era_rules.dart';
+export 'mastery_rules.dart';
 export 'upgrade_payback.dart';
 export 'fog_of_war.dart';
 export 'event_rules.dart';
