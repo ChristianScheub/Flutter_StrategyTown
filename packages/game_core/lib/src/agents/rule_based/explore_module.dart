@@ -7,7 +7,6 @@ import '../../models/units/unit.dart';
 import '../agent_session.dart';
 import '../../rules/fog_of_war.dart';
 import 'ai_memory.dart';
-import 'ai_profile.dart';
 import 'ai_view.dart';
 import 'map_scan.dart';
 
@@ -31,17 +30,19 @@ class ExploreModule {
     final state = s.state;
     if (!state.fogOfWar) return;
     _search(state);
-    if (AiExperiment.trial(s.playerId, 'pickets')) _pickets(state);
+    _pickets(state);
   }
 
   /// How far out a lookout stands from its city, toward the enemy.
   static const int picketReach = 6;
 
-  /// On trial: under fog an attack is seen only a round before it reaches a
+  /// Under fog an attack is seen only a round before it reaches a
   /// city, and most cities were lost with no fighter of ours near. So at war
   /// each city near a known enemy city keeps one fighter as a lookout a few
   /// tiles out on the side of that enemy: what it sees, the whole army knows
   /// (posture, garrisons, defence) in time. The army leaves the lookouts be.
+  /// Measured against the network under fog (500 rounds, 16 games): cities
+  /// held 48.3 % against 41.1 %, players out 6 against 8.
   void _pickets(GameState state) {
     final v = AiView(state, s.playerId);
     final enemies = v.enemyCities;
