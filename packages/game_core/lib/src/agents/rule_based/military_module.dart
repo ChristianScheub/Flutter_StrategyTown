@@ -234,7 +234,7 @@ class MilitaryModule {
       for (final t in left) {
         var power = 0.0;
         for (final e in left) {
-          if (e.position.manhattanDistance(t.position) <= clusterRadius) power += AiView.strengthOf(e);
+          if (e.position.manhattanDistance(t.position) <= clusterRadius) power += AiView.powerOf(view.state, e);
         }
         if (power > best) {
           best = power;
@@ -252,7 +252,7 @@ class MilitaryModule {
       while (free.isNotEmpty && have < need) {
         final u = free.removeAt(0);
         goals[u.id] = centre;
-        have += AiView.strengthOf(u);
+        have += AiView.powerOf(view.state, u);
       }
     }
     final campaign = plan.phase == AiPhase.attack || plan.attackReady;
@@ -298,7 +298,7 @@ class MilitaryModule {
     final units = [for (final id in ids) if (byId[id] != null) byId[id]!];
     final defenders = <String>{};
     if (threats.isNotEmpty) {
-      final need = 1.6 * threats.fold(0.0, (a, u) => a + AiView.strengthOf(u));
+      final need = 1.6 * threats.fold(0.0, (a, u) => a + AiView.powerOf(view.state, u));
       int distToThreat(Unit u) =>
           threats.fold(1 << 30, (best, t) => t.position.manhattanDistance(u.position) < best ? t.position.manhattanDistance(u.position) : best);
       final sorted = [...units]..sort((a, b) => distToThreat(a).compareTo(distToThreat(b)));
@@ -306,7 +306,7 @@ class MilitaryModule {
       for (final u in sorted) {
         if (have >= need && u.type != UnitType.commander) continue;
         defenders.add(u.id);
-        have += AiView.strengthOf(u);
+        have += AiView.powerOf(view.state, u);
       }
     }
     final campaign = plan.phase == AiPhase.attack || plan.attackReady;
@@ -420,7 +420,7 @@ class MilitaryModule {
     // Standing opposite a weaker army: shoot at whatever is in reach.
     final (others, othersStrength) = _fightersInSight(v);
     if (others.isNotEmpty &&
-        v.armyStrength > 1.3 * othersStrength &&
+        v.armyPower > 1.3 * othersStrength &&
         _engage(unit, others, const [])) {
       return;
     }
@@ -483,7 +483,7 @@ class MilitaryModule {
       final u = seen[i];
       if (!u.isCombatUnit) continue;
       others.add(u);
-      strength = strength + AiView.strengthOf(u);
+      strength = strength + AiView.powerOf(v.state, u);
     }
     _fighters = (seen, others, strength);
     return (others, strength);

@@ -132,7 +132,7 @@ class _ResearchScreenState extends ConsumerState<ResearchScreen> {
     final unis = state.buildings
         .where((b) => b.ownerID == me && b.type == BuildingType.university)
         .length;
-    final busy = state.researchOf(me).active.length;
+    final busy = state.researchOf(me).busyCount;
     final libs = state.buildings
         .where((b) => b.ownerID == me && b.type == BuildingType.library)
         .length;
@@ -329,7 +329,7 @@ class _ResearchScreenState extends ConsumerState<ResearchScreen> {
         .where((b) =>
             b.ownerID == me &&
             b.type == BuildingType.university &&
-            !research.active.containsKey(b.id))
+            !research.busy(b.id))
         .toList();
 
     String? blocker;
