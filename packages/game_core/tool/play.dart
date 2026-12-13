@@ -78,6 +78,8 @@ void main(List<String> args) {
   }
   // `--fog`: fog of war (the computer players then know only what they see).
   if (args.contains('--fog')) notifier.setFogOfWar(true);
+  // `--deep`: deep diplomacy (opinions, reputation, deals; see `opinion` and `propose`).
+  if (args.contains('--deep')) notifier.setDiplomacyDeep(true);
   // With --assist the economy plays like Medium, so it gets Medium's head start too.
   if (assist) {
     for (final h in seats) {
@@ -128,7 +130,7 @@ void main(List<String> args) {
         .join(' ');
     print('diplomacy: ${rel.isEmpty ? 'peace with all' : rel}');
     for (final pr in s.diplomacy.proposals.where((x) => x.to == me)) {
-      print('  proposal from ${who(pr.from)}: ${pr.kind.name}');
+      print('  proposal from ${who(pr.from)}: ${pr.kind.name}${pr.terms == null || pr.terms!.isEmpty ? '' : ' ${jsonEncode(pr.terms!.toJson())}'}');
     }
     print('your buildings:');
     for (final b in v.myBuildings) {
@@ -418,7 +420,7 @@ void main(List<String> args) {
     print('round ${s.turn} food ${a(ResourceType.food)} wood ${a(ResourceType.wood)} stone ${a(ResourceType.stone)} iron ${a(ResourceType.iron)} techs ${s.researchOf(me).completed.length}');
     print('diplomacy: $rel');
     for (final pr in s.diplomacy.proposals.where((x) => x.to == me)) {
-      print('  proposal from ${who(pr.from)}: ${pr.kind.name}');
+      print('  proposal from ${who(pr.from)}: ${pr.kind.name}${pr.terms == null || pr.terms!.isEmpty ? '' : ' ${jsonEncode(pr.terms!.toJson())}'}');
     }
     print('your cities: $cities');
     print('your units: ${counts.entries.map((e) => '${e.key} ${e.value}').join(', ')}');
@@ -461,6 +463,12 @@ commands (units/buildings by the short names from "show"):
   research B TECH          university B starts TECH
   techs                    list technologies you can research
   war P | propose P KIND | respond P yes/no   diplomacy (P = ai1, ai2 ..., p1, p2 ...; KIND peace/pact/alliance)
+  propose P KIND {JSON}    with --deep: terms besides (or, with KIND deal, instead of) a treaty, e.g.
+                           {"give":{"wood":100},"get":{"stone":50}} pays once (up to 300 a resource);
+                           {"trade":{"give":"wood","giveAmount":20,"get":"food","getAmount":20},"rounds":20},
+                           {"sight":true,"rounds":20} or {"guarantee":true,"rounds":20} run for some rounds
+  opinion                  with --deep: what each player thinks of you and why, and your running deals
+  enddeal P                end your running deals with P early
   brief                    short summary
   order attack X Y | order defend | order hold   standing order for the army (with --assist)
   end [N]                  end the round (N rounds with no orders)
@@ -535,7 +543,24 @@ commands (units/buildings by the short names from "show"):
           print(result(notifier.dispatch(DeclareWar(me, idOf(w[1])))));
         case 'propose':
           final kind = ProposalKind.values.firstWhere((k) => k.name == w[2]);
-          print(result(notifier.dispatch(Propose(me, idOf(w[1]), kind))));
+          // Deep diplomacy: the terms follow as JSON (see `help`).
+          final at = line.indexOf('{');
+          final terms = at < 0 ? null : DealTerms.fromJson(jsonDecode(line.substring(at)) as Map<String, dynamic>);
+          print(result(notifier.dispatch(Propose(me, idOf(w[1]), kind, terms))));
+        case 'opinion':
+          final s = st();
+          for (final other in s.playerManager.playerIds) {
+            if (other == me || s.isEliminated(other)) continue;
+            final o = DiplomacyOpinion.of(s, other, me);
+            print('${who(other)} thinks of you: ${o.value.round()} (${o.word})'
+                '${o.factors.isEmpty ? '' : ': ${o.factors.map((f) => '${f.label} ${f.value.round()}').join(', ')}'}');
+          }
+          for (final d in s.diplomacy.deals.where((d) => d.involves(me))) {
+            final mine = d.a == me ? d.terms : d.terms.mirrored;
+            print('deal with ${who(d.otherOf(me))}, ${d.roundsLeft(s.turn)} rounds left: ${jsonEncode(mine.toJson())}');
+          }
+        case 'enddeal':
+          print(result(notifier.dispatch(EndDeal(me, idOf(w[1])))));
         case 'respond':
           print(result(notifier.dispatch(Respond(me, idOf(w[1]), w[2] == 'yes'))));
         case 'end':
