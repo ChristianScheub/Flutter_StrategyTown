@@ -97,11 +97,16 @@ class ExpansionModule {
     if (home == null) return null;
     final gap = _gapAware ? s.state.cityGap : 0;
     final apart = gap > minDistToOwnCity ? gap : minDistToOwnCity;
-    for (final radius in gap > 0 ? [(apart, gap + 10), (gap + 11, gap + 24)] : const [(6, 14), (15, 24)]) {
+    // With a gap (on trial) the search goes on outwards, thinner the farther
+    // it goes: the map grows without end, so there is always land further out.
+    final rings = gap > 0
+        ? [(apart, gap + 10, 2), (gap + 11, gap + 24, 2), (gap + 25, gap + 45, 3), (gap + 46, gap + 80, 4)]
+        : const [(6, 14, 2), (15, 24, 2)];
+    for (final radius in rings) {
       final scored = <(double, Position)>[];
       for (var d = radius.$1; d <= radius.$2; d += 1) {
         for (final p in scan.ring(home.position, d)) {
-          if ((p.x + p.y) % 2 != 0) continue; // sample every other tile
+          if ((p.x + p.y) % radius.$3 != 0) continue; // sample every other (or third, fourth) tile
           if (!_siteOk(scan.tile(p), v)) continue;
           // Two settlers on the way (next logic) do not go for the same land.
           if (mem.settleTargets.entries.any((e) =>
@@ -114,7 +119,7 @@ class ExpansionModule {
       scored.sort((a, b) => b.$1.compareTo(a.$1));
       // Only settle where the settler can actually walk: check the best few.
       for (final c in scored.take(6)) {
-        if (PathFinder.path(s.state, unit, c.$2, maxNodes: 3000) != null) return c.$2;
+        if (PathFinder.path(s.state, unit, c.$2, maxNodes: radius.$2 > 24 + gap ? 12000 : 3000) != null) return c.$2;
       }
     }
     if (gap <= 0) return null;
