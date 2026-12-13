@@ -61,7 +61,7 @@ class TechTree3D extends ConsumerStatefulWidget {
         TechBranch.air => Icons.flight,
       };
 
-  static const eraNames = {1: 'Antiquity', 2: 'Exploration', 3: 'Modern'};
+  static final eraNames = {for (final e in EraRules.eras) e.number: e.name};
   static const branchNames = {
     TechBranch.economy: 'Economy',
     TechBranch.science: 'Science',
@@ -95,7 +95,7 @@ class _TechTree3DState extends ConsumerState<TechTree3D> {
     final tree = TechTree.standard;
     final research = state.researchOf(me);
     // Open the newest era that is unlocked.
-    final era = _era ??= [3, 2, 1].firstWhere((e) => ResearchRules.eraUnlocked(state, me, e), orElse: () => 1);
+    final era = _era ??= EraRules.eraOf(state, me);
     final techs = tree.technologies.where((t) => t.era == era).toList();
     final compact = MediaQuery.sizeOf(context).width < 600;
     final layout = TechLayout.of(techs, compact: compact);
@@ -164,7 +164,7 @@ class _TechTree3DState extends ConsumerState<TechTree3D> {
     final unis = state.buildings.where((b) => b.ownerID == me && b.type == BuildingType.university).length;
     final busy = research.active.length;
     final tabs = [
-      for (final e in const [1, 2, 3])
+      for (final e in [for (final i in EraRules.eras) i.number])
         _eraTab(
           e,
           selected: e == era,

@@ -1,0 +1,287 @@
+import '../models/game/deal.dart';
+import '../models/game/game_state.dart';
+import '../models/research/technology.dart';
+import '../models/resource/resource.dart';
+import '../models/map/position.dart';
+import 'city_area.dart';
+import 'fog_of_war.dart';
+import 'research_rules.dart';
+
+/// One era of the research tree. The era of a technology is only a field
+/// ([Technology.era]); everything that depends on the era is in the table
+/// [EraRules.eras], so an era can be added (a Stone Age before the first, a
+/// Digitalisation after the last) by one more row and its technologies.
+class EraInfo {
+  /// The number stored in [Technology.era] (1 is the first era).
+  final int number;
+  final String roman;
+  final String name;
+
+  /// The base cost of every technology of the era is multiplied by this.
+  final int costFactor;
+
+  /// The research time of the technologies of the era lies in this band (in
+  /// rounds, both ends included).
+  final int minTurns;
+  final int maxTurns;
+
+  const EraInfo(this.number, this.roman, this.name,
+      {required this.costFactor, required this.minTurns, required this.maxTurns});
+}
+
+/// What a player may know of another one's research and how it helps (catch
+/// up): see [EraRules.catchUpShare].
+enum CatchUp { none, rival, ally }
+
+/// Research eras: the one place where the numbers of the five eras are
+/// defined (cost factors, research time bands, key technologies, catch-up,
+/// the defence of the one who is behind, technology trade). Research rules,
+/// combat, deals, events, the score and the computer players all go through
+/// these numbers (docs/era-research.md).
+class EraRules {
+  EraRules._();
+
+  // ---- the eras ------------------------------------------------------------------
+
+  /// The five eras, first to last. The technologies of an era are those of
+  /// [Technology.era]; the next era opens at [TechTree.eraProgress] of the
+  /// technologies of the current one plus its key technology.
+  static const List<EraInfo> eras = [
+    EraInfo(1, 'I', 'Antiquity', costFactor: 1, minTurns: 3, maxTurns: 6),
+    EraInfo(2, 'II', 'Middle Ages', costFactor: 3, minTurns: 6, maxTurns: 9),
+    EraInfo(3, 'III', 'Gunpowder Age', costFactor: 10, minTurns: 8, maxTurns: 12),
+    EraInfo(4, 'IV', 'Industrialisation', costFactor: 120, minTurns: 10, maxTurns: 14),
+    EraInfo(5, 'V', 'Modern', costFactor: 150, minTurns: 12, maxTurns: 16),
+  ];
+
+  /// The cost factor planned for a sixth era (Digitalisation): only kept
+  /// here for later, no technology belongs to it yet.
+  static const int plannedCostFactorVI = 1500;
+
+  /// The technology that must be researched to leave each era.
+  static const Map<int, String> keyTechs = {
+    1: 'bronze_weapons',
+    2: 'ironworking',
+    3: 'engineering',
+    4: 'electricity',
+    5: 'radar',
+  };
+
+  /// The era [number]: the nearest listed one if it is outside the table.
+  static EraInfo info(int number) {
+    if (number <= eras.first.number) return eras.first;
+    if (number >= eras.last.number) return eras.last;
+    return eras[number - eras.first.number];
+  }
+
+  static String nameOf(int era) => info(era).name;
+  static String romanOf(int era) => info(era).roman;
+
+  // ---- costs and durations ----------------------------------------------------------
+
+  /// What [tech] costs: its base cost times the cost factor of its era.
+  /// Only technologies of [TechTree.standard] are scaled; the ones of other
+  /// trees (scenarios, tests) cost what they say.
+  static Map<ResourceType, int> costOf(Technology tech) => _scaled(tech)?.cost ?? tech.baseCost;
+
+  /// The rounds a university needs for [tech] before any saving: the base
+  /// time of the technology placed in the time band of its era (the shortest
+  /// of the era stays the shortest, the longest the longest).
+  static int turnsOf(Technology tech) => _scaled(tech)?.turns ?? tech.baseTurns;
+
+  /// The price of [base] in the era [era], never above the store limit.
+  static int scaledAmount(int base, int era) {
+    final v = base * info(era).costFactor;
+    return v > Resource.maxAmount ? Resource.maxAmount : v;
+  }
+
+  static Map<Technology, _Scaled>? _table;
+
+  static _Scaled? _scaled(Technology tech) {
+    var table = _table;
+    if (table == null) {
+      table = Map.identity();
+      final byEra = <int, List<Technology>>{};
+      for (final t in TechTree.standard.technologies) {
+        (byEra[t.era] ??= []).add(t);
+      }
+      for (final e in byEra.entries) {
+        final era = info(e.key);
+        var lo = e.value.first.baseTurns, hi = lo;
+        for (final t in e.value) {
+          if (t.baseTurns < lo) lo = t.baseTurns;
+          if (t.baseTurns > hi) hi = t.baseTurns;
+        }
+        for (final t in e.value) {
+          final span = era.maxTurns - era.minTurns;
+          // Rounded to the nearest round (halves up): the order of the times is kept.
+          final turns = hi == lo
+              ? era.minTurns
+              : era.minTurns + ((t.baseTurns - lo) * span * 2 + (hi - lo)) ~/ (2 * (hi - lo));
+          table[t] = _Scaled(turns, {for (final c in t.baseCost.entries) c.key: scaledAmount(c.value, e.key)});
+        }
+      }
+      _table = table;
+    }
+    return table[tech];
+  }
+
+  // ---- the era of a player ------------------------------------------------------------
+
+  /// The era [playerId] stands in: the highest era that is open to it (see
+  /// [ResearchRules.eraUnlocked]). Era 1 at the start.
+  static int eraOf(GameState state, String playerId, {TechTree tree = TechTree.standard}) {
+    // Worked out once per set of completed technologies (a state's sets are
+    // never changed), as the unlocking itself is.
+    final done = state.researchOf(playerId).completed;
+    if (!identical(tree, TechTree.standard)) return _eraOf(state, playerId, tree);
+    return _eraKept[done] ??= _eraOf(state, playerId, tree);
+  }
+
+  static final Expando<int> _eraKept = Expando();
+
+  static int _eraOf(GameState state, String playerId, TechTree tree) {
+    final top = tree.maxEra;
+    var era = 1;
+    while (era < top && ResearchRules.eraUnlocked(state, playerId, era + 1, tree: tree)) {
+      era++;
+    }
+    return era;
+  }
+
+  // ---- events: what "era 2" means ----------------------------------------------------
+
+  /// The era in which the remedies against the full events exist: trade (the
+  /// market) and hydraulics (the dam). The events of the rules asked for
+  /// "era 2" of three, where these two were researched; with five eras
+  /// they are in the third one (Gunpowder Age), so that is the era now.
+  static const int remediesEra = 3;
+
+  // ---- score and doctrines -----------------------------------------------------------
+
+  /// A computer player turns to sea and air after this many technologies.
+  /// It was 30 with three eras; the air opens with the last era now, about
+  /// ten technologies later than before.
+  static const int skyAndSeaTechs = 40;
+
+  // ---- catch up ------------------------------------------------------------------------
+
+  /// A technology that a rival you can see already knows takes this much
+  /// less time (a share of the rounds), and one an ally knows this much less.
+  /// The cost stays as it is.
+  static const double rivalShare = 0.30;
+  static const double allyShare = 0.50;
+
+  /// The research time never falls below this many rounds by catching up (a
+  /// technology that is shorter than this keeps its own time).
+  static const int minTurns = 2;
+
+  /// Rounds of a research that takes [turns] after [share] of them are saved.
+  static int shortened(int turns, double share) {
+    if (share <= 0 || turns <= minTurns) return turns;
+    final t = (turns * (1 - share)).round();
+    return t < minTurns ? minTurns : (t > turns ? turns : t);
+  }
+
+  /// The rivals [viewer] can see, for the catch-up and the comparison of
+  /// eras: without fog of war every other player still in the game. With
+  /// fog of war only those whose research is shared with [viewer] (allies,
+  /// partners of a deal to share sight) and those one of whose units or
+  /// buildings stands in [viewer]'s sight now.
+  static Set<String> visibleRivals(GameState state, String viewer) {
+    final others = [
+      for (final id in state.playerManager.playerIds)
+        if (id != viewer && !state.isEliminated(id)) id,
+    ];
+    if (!state.fogOfWar) return others.toSet();
+    final side = Vision.sideOf(state, viewer);
+    final seen = <String>{for (final id in others) if (side.contains(id)) id};
+    final rest = others.where((id) => !seen.contains(id)).toSet();
+    if (rest.isEmpty) return seen;
+    final vision = Vision.of(state, viewer);
+    for (final u in state.units) {
+      if (rest.contains(u.ownerID) && !seen.contains(u.ownerID) && vision.sees(u.position)) seen.add(u.ownerID);
+    }
+    for (final b in state.buildings) {
+      if (rest.contains(b.ownerID) && !seen.contains(b.ownerID) && vision.sees(b.position)) seen.add(b.ownerID);
+    }
+    return seen;
+  }
+
+  /// Which catch-up helps [playerId] with [techId]: an ally knows it, a
+  /// visible rival knows it, or nobody who counts.
+  /// [visible] may be given to ask for many technologies (see [visibleRivals]).
+  static CatchUp catchUpOf(GameState state, String playerId, String techId, {Set<String>? visible}) {
+    if (state.playerManager.playerIds.length < 2) return CatchUp.none;
+    for (final ally in state.diplomacy.alliesOf(playerId)) {
+      if (!state.isEliminated(ally) && state.researchOf(ally).completed.contains(techId)) return CatchUp.ally;
+    }
+    final rivals = visible ?? visibleRivals(state, playerId);
+    for (final id in rivals) {
+      if (state.researchOf(id).completed.contains(techId)) return CatchUp.rival;
+    }
+    return CatchUp.none;
+  }
+
+  /// The share of the research time [playerId] saves on [tech] by catching up.
+  static double catchUpShare(GameState state, String playerId, Technology tech, {Set<String>? visible}) {
+    return switch (catchUpOf(state, playerId, tech.id, visible: visible)) {
+      CatchUp.ally => allyShare,
+      CatchUp.rival => rivalShare,
+      CatchUp.none => 0.0,
+    };
+  }
+
+  // ---- the era gap in defence ------------------------------------------------------------
+
+  /// A defender in its own city area gets this many defence points for each
+  /// era its attacker is ahead of it, up to [gapDefenceMax] points (each
+  /// point cuts the damage by 5%, as every point of defence does).
+  static const int gapDefencePerEra = 1;
+  static const int gapDefenceMax = 3;
+
+  /// Defence points the defender of [defenderOwner] has at [at] against a
+  /// unit of [attackerOwner] for the eras it lacks: only on the core of one
+  /// of its own cities, 0 anywhere else or when it is not behind.
+  static int gapDefence(GameState state, String attackerOwner, String defenderOwner, Position at) {
+    if (attackerOwner == defenderOwner) return 0;
+    final gap = eraOf(state, attackerOwner) - eraOf(state, defenderOwner);
+    if (gap <= 0) return 0;
+    if (CityArea.of(state).ownerAt(at) != defenderOwner) return 0;
+    final points = gap * gapDefencePerEra;
+    return points > gapDefenceMax ? gapDefenceMax : points;
+  }
+
+  // ---- technology trade ---------------------------------------------------------------------
+
+  /// A technology is worth this many value points for each round of its
+  /// research time and each point of the cost factor of its era (the points
+  /// are units of resources, like the payments of a deal).
+  static const int valuePerRoundAndFactor = 20;
+
+  /// Rounds before a computer player may take or give a technology again to
+  /// or from another computer player (one per computer player in this time).
+  static const int aiWindow = 10;
+
+  /// Rounds between two technologies of a pair of which one is a person.
+  static const int humanWindow = 3;
+
+  /// Rounds in which a technology that was bought cannot be sold on.
+  static const int resaleBan = 20;
+
+  /// The longest time a record of a transfer is kept (the longest window).
+  static const int recordRounds = 20;
+
+  /// What [tech] is worth in value points: its research time times the cost
+  /// factor of its era times [valuePerRoundAndFactor].
+  static int valueOf(Technology tech) => tech.turns * info(tech.era).costFactor * valuePerRoundAndFactor;
+
+  /// Whether [t] happened in the last [window] rounds before round [now].
+  static bool recent(TechTransfer t, int now, int window) => now - t.round < window;
+}
+
+class _Scaled {
+  final int turns;
+  final Map<ResourceType, int> cost;
+  const _Scaled(this.turns, this.cost);
+}

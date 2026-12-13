@@ -4,7 +4,6 @@ import '../../models/map/position.dart';
 import '../../models/units/unit.dart';
 import '../../rules/diplomacy_rules.dart';
 import '../../rules/path_finder.dart';
-import '../../rules/garrison_rules.dart';
 import '../../rules/research_rules.dart';
 import 'ai_profile.dart';
 import 'ai_view.dart';
@@ -108,8 +107,9 @@ class Tactics {
     const n = 128;
     final key = ((_ownerIndex(attacker.ownerID) * n + attacker.type.index) * 64 + _ownerIndex(defender.ownerID)) * n +
         defender.type.index;
-    // A garrisoned defender depends on its tile: worked out on its own.
-    final garrisoned = GarrisonRules.bonus(state, defender) > 0;
+    // A garrisoned defender (or one on its own land behind in eras) depends
+    // on its tile: worked out on its own.
+    final garrisoned = CombatSystem.extraDefence(state, attacker, defender) > 0;
     final cached = garrisoned ? null : _damage[key];
     if (cached != null) return cached;
     final raw = garrisoned ? CombatSystem.rawDamage(state, attacker, defender) : cap.calculateDamage(defender);

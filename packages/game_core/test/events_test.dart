@@ -181,14 +181,14 @@ void main() {
       expect(e.end - e.start + 1, EventRules.mildDroughtRounds);
     });
 
-    test('the full drought lasts six rounds, and from era 2 it is full early too', () {
+    test('the full drought lasts six rounds, and from era III it is full early too', () {
       final s = world(turn: 70);
       final e = drought(s).events.effects.firstWhere((x) => x.player == 'h');
       expect(e.mild, isFalse);
       expect(e.end - e.start + 1, EventRules.droughtRounds);
-      // Round 20, but era 2 reached: full.
+      // Round 20, but era III reached: full.
       final tech = TechTree.standard;
-      final eraOne = tech.technologies.where((t) => t.era == 1).map((t) => t.id).toSet();
+      final eraOne = tech.technologies.where((t) => t.era <= 2).map((t) => t.id).toSet();
       final advanced = world(turn: 20).copyWith(research: {'h': PlayerResearch(completed: eraOne)});
       expect(EventRules.remediesOpen(advanced, 'h'), isTrue);
       expect(drought(advanced).events.effects.firstWhere((x) => x.player == 'h').mild, isFalse);

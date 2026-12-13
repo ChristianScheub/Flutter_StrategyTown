@@ -470,7 +470,9 @@ commands (units/buildings by the short names from "show"):
   propose P KIND {JSON}    with --deep: terms besides (or, with KIND deal, instead of) a treaty, e.g.
                            {"give":{"wood":100},"get":{"stone":50}} pays once (up to 300 a resource);
                            {"trade":{"give":"wood","giveAmount":20,"get":"food","getAmount":20},"rounds":20},
-                           {"sight":true,"rounds":20} or {"guarantee":true,"rounds":20} run for some rounds
+                           {"sight":true,"rounds":20} or {"guarantee":true,"rounds":20} run for some rounds;
+                           {"tech":{"get":"gunpowder"},"give":{"wood":3000}} buys a technology (or "give": you sell
+                           one), at once; only one the other has and you lack, of your era or an earlier one
   opinion                  with --deep: what each player thinks of you and why, and your running deals
   enddeal P                end your running deals with P early
   brief                    short summary
@@ -541,8 +543,18 @@ commands (units/buildings by the short names from "show"):
           print(b == null ? 'no such building' : result(notifier.dispatch(StartResearch(me, b.id, w[2]))));
         case 'techs':
           final s = st();
-          final open = ResearchRules.available(s, me).map((t) => '${t.id}(${t.turns}r ${t.cost.entries.map((e) => '${e.value} ${e.key.name}').join(' ')})');
-          print('available: ${open.join(', ')}');
+          final era = EraRules.eraOf(s, me);
+          final visible = EraRules.visibleRivals(s, me);
+          final open = ResearchRules.available(s, me).map((t) {
+            final turns = ResearchRules.turnsFor(s, me, t, visibleRivals: visible);
+            final help = switch (EraRules.catchUpOf(s, me, t.id, visible: visible)) {
+              CatchUp.ally => ' ally knows it',
+              CatchUp.rival => ' a rival knows it',
+              CatchUp.none => '',
+            };
+            return '${t.id}[${EraRules.romanOf(t.era)}](${turns}r${turns == t.turns ? '' : ' of ${t.turns}'} ${t.cost.entries.map((e) => '${e.value} ${e.key.name}').join(' ')}$help)';
+          });
+          print('era ${EraRules.romanOf(era)} ${EraRules.nameOf(era)}; available: ${open.join(', ')}');
         case 'war':
           print(result(notifier.dispatch(DeclareWar(me, idOf(w[1])))));
         case 'propose':
