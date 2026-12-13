@@ -3,6 +3,7 @@ import 'package:game_core/src/commands/game_event_log.dart';
 import 'package:game_core/src/commands/game_recorder.dart';
 import 'package:game_core/src/rules/research_rules.dart';
 import 'package:game_core/src/rules/fog_of_war.dart';
+import 'package:game_core/src/rules/upkeep_rules.dart';
 import 'package:game_core/src/models/buildings/building.dart';
 import 'package:game_core/src/models/buildings/defensive_tower.dart';
 import 'package:game_core/src/models/buildings/flak_tower.dart';
@@ -70,8 +71,16 @@ class TurnService extends BaseGameService {
     if (recordRound) GameRecorder.active?.endRound(state);
     var next = _processTowerAttacks(state).cleanedCargo();
     final afterTowers = next;
-    next = next.nextTurn().withoutEliminatedAssets();
-    GameEventLog.recordChanges(afterTowers, next, 'end of round (eliminated players are removed)');
+    // For the event log only: the units that desert for want of food are told
+    // as such, not as kills (the state is the same with or without the log).
+    final deserters = GameEventLog.enabled ? <String>{} : null;
+    UpkeepRules.deserterLog = deserters;
+    try {
+      next = next.nextTurn().withoutEliminatedAssets();
+    } finally {
+      UpkeepRules.deserterLog = null;
+    }
+    GameEventLog.recordChanges(afterTowers, next, 'end of round (eliminated players are removed)', starved: deserters);
     // With fog of war every player remembers what it sees at the round's end.
     return withRoundStats(FogRules.endOfRound(next, round: state.turn), state.turn);
   }

@@ -167,7 +167,30 @@ class RoundReport {
       final tech = TechTree.standard.byId(id);
       if (tech != null) out.add(ReportEntry(ReportSection.done, Icons.science, HudStyle.good, 'Research done: ${tech.name}'));
     }
+    out.addAll(_diplomacyNews(before, after, me));
     return RoundReport(after.turn, me, out);
+  }
+
+  /// Pacts that ran out (pact -> peace) and alliances that can be left now,
+  /// seen by comparing the two states: only a display, nothing is changed.
+  static List<ReportEntry> _diplomacyNews(GameState before, GameState after, String me) {
+    final out = <ReportEntry>[];
+    for (final other in after.playerManager.playerIds) {
+      if (other == me) continue;
+      final was = before.diplomacy.status(me, other), now = after.diplomacy.status(me, other);
+      final name = after.playerManager.getPlayer(other)?.name ?? other;
+      if (was == DiplomaticStatus.pact && now == DiplomaticStatus.peace) {
+        out.add(ReportEntry(ReportSection.needsYou, Icons.handshake_outlined, HudStyle.gold,
+            'The pact with $name has ended', needs: true));
+      } else if (was == DiplomaticStatus.alliance && now == DiplomaticStatus.alliance) {
+        final wasLeft = DiplomacyRules.roundsLeft(before, me, other), nowLeft = DiplomacyRules.roundsLeft(after, me, other);
+        if (wasLeft != null && wasLeft > 0 && nowLeft == 0) {
+          out.add(ReportEntry(ReportSection.done, Icons.handshake_outlined, HudStyle.good,
+              'The alliance with $name can be left now'));
+        }
+      }
+    }
+    return out;
   }
 
   /// Wall plan news: a plan that stopped needs the player, the rest is done.

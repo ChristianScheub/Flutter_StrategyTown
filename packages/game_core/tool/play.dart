@@ -211,7 +211,7 @@ void main(List<String> args) {
   void events({bool fresh = true}) {
     if (fresh) {
       lastEvents = GameEventLog.entries.skip(logSeen).where((e) =>
-          e.contains('KILLED') || e.contains('CAPTURED') || e.contains('DESTROYED') ||
+          e.contains('KILLED') || e.contains('STARVED') || e.contains('CAPTURED') || e.contains('DESTROYED') ||
           e.contains('declare') || e.contains('war') || e.contains('HIT')).toList();
     }
     final lines = lastEvents;

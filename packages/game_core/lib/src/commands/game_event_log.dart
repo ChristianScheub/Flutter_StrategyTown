@@ -72,13 +72,17 @@ class GameEventLog {
   }
 
   /// Consequences only (used for tower fire at the end of a round).
-  static void recordChanges(GameState before, GameState after, String source) {
+  ///
+  /// [starved] holds the ids of units that deserted for want of food: they are
+  /// told as STARVED, not as killed by [source].
+  static void recordChanges(GameState before, GameState after, String source, {Set<String>? starved}) {
     if (!enabled) return;
-    _add(before.turn, describeChanges(before, after, actor: source));
+    _add(before.turn, describeChanges(before, after, actor: source, starved: starved));
   }
 
   /// Buildings that changed owner or disappeared, and units that died.
-  static List<String> describeChanges(GameState before, GameState after, {required String actor}) {
+  static List<String> describeChanges(GameState before, GameState after,
+      {required String actor, Set<String>? starved}) {
     final out = <String>[];
     // The same list (most commands leave the buildings or the units alone)
     // has nothing to tell.
@@ -121,7 +125,9 @@ class GameEventLog {
       final u = before.units[i];
       if (sameUnits && identical(u, after.units[i])) continue;
       final now = sameUnits ? after.units[i] : afterUnits[u.id];
-      if (now == null) {
+      if (now == null && starved != null && starved.contains(u.id)) {
+        out.add('  STARVED ${u.type.name} ${_p(u.position)} of ${u.ownerID} (deserted, no food)');
+      } else if (now == null) {
         out.add('  KILLED ${u.type.name} ${_p(u.position)} of ${u.ownerID} (by $actor)');
       } else if (now.currentHealth < u.currentHealth) {
         out.add('  HIT ${u.type.name} ${_p(u.position)} of ${u.ownerID}: ${u.currentHealth} -> ${now.currentHealth}');

@@ -98,3 +98,7 @@ walls.
 ## The realistic world (`map/`)
 
 `tool/map_screenshots.sh` runs `flutter_app/test/screenshots/map_screenshots_test.dart` (the same tools as above: real screens, real fonts, a seeded game) and writes `docs/pr-screenshots/map/`. See `map/README.md` for the pictures. The pictures above this section were taken before the realistic world existed: they show the classic world (a new `tool/pr_screenshots.sh` run draws the realistic one, with other maps at the same seeds).
+
+## Polish 1 (`polish/`)
+
+`flutter_app/test/screenshots/polish_screenshots_test.dart` (run it with the same `--dart-define`s as the script, or `tool/pr_screenshots.sh`'s test command with this file): the statistics with the level names, the round report with an ended pact, and the deal builder with the relative cap at a big store.
