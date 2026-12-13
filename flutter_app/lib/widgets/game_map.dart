@@ -367,9 +367,9 @@ class _GameMapState extends State<GameMap> {
           ),
         );
     return [
-      for (final p in e.plague) tile(p, const Color(0xFFB98BE0).withValues(alpha: 0.2)),
+      for (final p in e.plague) tile(p, const Color(0xFFB07CF0).withValues(alpha: 0.38)),
       for (final p in e.sick) tile(p, Colors.transparent, border: const Color(0xFFD9B3F5)),
-      for (final p in e.aura) tile(p, const Color(0xFF7EC8F0).withValues(alpha: 0.2)),
+      for (final p in e.aura) tile(p, const Color(0xFF7EC8F0).withValues(alpha: 0.34)),
       if (e.bearer != null) tile(e.bearer!, Colors.transparent, border: const Color(0xFFBFE8FF)),
       for (final r in e.ruins)
         tile(r.at, const Color(0x66141A24),

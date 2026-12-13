@@ -283,7 +283,7 @@ class WeatherSection extends StatelessWidget {
         ],
         if (decide)
           Align(
-            alignment: Alignment.centerRight,
+            alignment: Alignment.centerLeft,
             child: TextButton.icon(
               key: const ValueKey('weather-decide'),
               onPressed: onDecide,
@@ -302,27 +302,25 @@ class WeatherSection extends StatelessWidget {
     final canShow = ok && a.at != null && !canBuild;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 2),
-      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Icon(a.done ? Icons.check_circle : (ok ? Icons.check : Icons.close),
-            size: font + 3, color: ok ? HudStyle.good : HudStyle.bad),
-        const SizedBox(width: 6),
-        Expanded(
-          child: Text(ok ? a.text : '${a.text} (${a.reason})',
-              style: TextStyle(color: ok ? HudStyle.text : HudStyle.muted, fontSize: font)),
-        ),
-        if (canBuild)
-          OutlinedButton(
-            key: ValueKey('advice-build-${a.kind.name}'),
-            onPressed: () => onBuild(a.building!, a.at!),
-            style: OutlinedButton.styleFrom(minimumSize: const Size(0, 30), padding: const EdgeInsets.symmetric(horizontal: 10)),
-            child: const Text('Build'),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Icon(a.done ? Icons.check_circle : (ok ? Icons.check : Icons.close),
+              size: font + 3, color: ok ? HudStyle.good : HudStyle.bad),
+          const SizedBox(width: 6),
+          Expanded(
+            child: Text(ok ? a.text : '${a.text} (${a.reason})',
+                style: TextStyle(color: ok ? HudStyle.text : HudStyle.muted, fontSize: font)),
           ),
-        if (canShow)
-          OutlinedButton(
-            key: ValueKey('advice-show-${a.kind.name}'),
-            onPressed: () => onLookAt(a.at!),
-            style: OutlinedButton.styleFrom(minimumSize: const Size(0, 30), padding: const EdgeInsets.symmetric(horizontal: 10)),
-            child: const Text('Show me'),
+        ]),
+        if (canBuild || canShow)
+          Padding(
+            padding: EdgeInsets.only(left: font + 9, top: 3, bottom: 3),
+            child: OutlinedButton(
+              key: ValueKey(canBuild ? 'advice-build-${a.kind.name}' : 'advice-show-${a.kind.name}'),
+              onPressed: () => canBuild ? onBuild(a.building!, a.at!) : onLookAt(a.at!),
+              style: OutlinedButton.styleFrom(minimumSize: const Size(0, 30), padding: const EdgeInsets.symmetric(horizontal: 12)),
+              child: Text(canBuild ? 'Build' : 'Show me'),
+            ),
           ),
       ]),
     );
@@ -379,7 +377,7 @@ Future<String?> showDroughtDecision(BuildContext context, GameState state, Strin
                   style: const TextStyle(fontSize: 13.5)),
               const SizedBox(height: 12),
               option(const ValueKey('decide-buy'), Icons.storefront, 'Buy food at the market',
-                  'As it begins, trade the stock of your biggest resource for about ${shortAmount(lost * f.rounds)} food.', 'buyFood',
+                  'As it begins, trade the stock of your biggest resource for food: up to about ${shortAmount(lost * f.rounds)}, as far as the stock goes.', 'buyFood',
                   enabled: market, why: 'Needs a market (the technology Trade).'),
               option(const ValueKey('decide-build'), Icons.account_balance, 'Build the granary',
                   granary ? 'You have it already.' : 'Needs a city of level 5. A granary keeps the whole stock from spoiling.', 'build',
@@ -459,9 +457,9 @@ Future<void> showFindDialog(BuildContext context, GameState state, String me, Ev
                         ? chip(tree.byId(r)?.name ?? r, HudStyle.good, icon: Icons.check)
                         : chip(tree.byId(r)?.name ?? r, HudStyle.muted, dashed: true),
                 ]),
-                const Icon(Icons.arrow_forward, color: HudStyle.muted),
-                Padding(padding: const EdgeInsets.symmetric(horizontal: 8), child: chip(tech.name, HudStyle.gold, icon: Icons.star)),
-                const Icon(Icons.arrow_forward, color: HudStyle.muted),
+                const Padding(padding: EdgeInsets.only(top: 6, left: 6, right: 6), child: Icon(Icons.arrow_forward, color: HudStyle.muted)),
+                Padding(padding: const EdgeInsets.only(top: 14), child: chip(tech.name, HudStyle.gold, icon: Icons.star)),
+                const Padding(padding: EdgeInsets.only(top: 6, left: 6, right: 6), child: Icon(Icons.arrow_forward, color: HudStyle.muted)),
                 column('OPENS UP', [
                   if (next.isEmpty) const Text('Nothing yet', style: TextStyle(color: HudStyle.muted, fontSize: 13)),
                   for (final t in next) chip(t.name, HudStyle.muted),

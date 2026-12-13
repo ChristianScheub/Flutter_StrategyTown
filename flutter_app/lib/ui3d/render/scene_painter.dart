@@ -251,7 +251,7 @@ class ScenePainter extends CustomPainter {
       ..strokeJoin = StrokeJoin.round;
     for (final p in e.plague) {
       if (!camera.tileMayShow(p.x, p.y)) continue;
-      fill.color = const Color(0xFFB98BE0).withValues(alpha: 0.14 + 0.05 * pulse);
+      fill.color = const Color(0xFFB07CF0).withValues(alpha: 0.26 + 0.06 * pulse);
       canvas.drawPath(_outline(p, inset: 0.05), fill);
     }
     for (final p in e.sick) {
@@ -286,12 +286,12 @@ class ScenePainter extends CustomPainter {
         ..strokeWidth = 2.0;
       canvas.drawPath(_outline(r.at, inset: 0.1), line);
       final base = _groundOf(r.at);
-      final c = base.translate(0, -11 - 2 * pulse);
+      final c = base.translate(0, -17 - 2 * pulse);
       final diamond = Path()
-        ..moveTo(c.dx, c.dy - 11)
-        ..lineTo(c.dx + 8, c.dy)
-        ..lineTo(c.dx, c.dy + 11)
-        ..lineTo(c.dx - 8, c.dy)
+        ..moveTo(c.dx, c.dy - 16)
+        ..lineTo(c.dx + 12, c.dy)
+        ..lineTo(c.dx, c.dy + 16)
+        ..lineTo(c.dx - 12, c.dy)
         ..close();
       fill.color = const Color(0xE6141A24);
       canvas.drawPath(diamond, fill);
@@ -300,11 +300,11 @@ class ScenePainter extends CustomPainter {
         ..strokeWidth = 1.8;
       canvas.drawPath(diamond, line);
       if (r.sword) {
-        canvas.drawLine(c.translate(0, -6), c.translate(0, 5), line);
-        canvas.drawLine(c.translate(-3.5, -1), c.translate(3.5, -1), line);
+        canvas.drawLine(c.translate(0, -9), c.translate(0, 8), line);
+        canvas.drawLine(c.translate(-5, -2), c.translate(5, -2), line);
       } else {
         fill.color = color;
-        canvas.drawCircle(c, 3.2, fill);
+        canvas.drawCircle(c, 4.6, fill);
       }
     }
   }
