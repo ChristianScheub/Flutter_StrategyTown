@@ -604,30 +604,14 @@ class DiplomacyModule {
     if (atWar.isNotEmpty) mem.lastWarTurn = s.state.turn;
     if (atWar.isNotEmpty && !(_smart && atWar.length < 2 && _mine > 3 * _otherMax())) return;
     // Improved logic: an ally's war comes before opening a new front.
-    final allyWar = _allyWarTarget();
-    final target = allyWar ?? _planTarget() ?? _targetFromBoredom() ?? _revengeTarget();
+    final target = _allyWarTarget() ?? _planTarget() ?? _targetFromBoredom() ?? _revengeTarget();
     if (target == null || atWar.contains(target)) return;
-    // On trial: a war on one of an alliance is a war on all of it (the allies
-    // join their ally's war). Not while that group outweighs my side.
-    if (allyWar == null && AiExperiment.trial(me, 'groupWar') && _groupOutweighs(target)) return;
     // Deep diplomacy: no war on a friend, unless it is the last one left.
     if (_deep && _opinion(target).value >= DiplomacyOpinion.friendly && _outsiders().length > 1) return;
     if (_smart && s.state.diplomacy.alliesOf(me).contains(target)) return;
     if (_inTruce(target)) return;
     s.issue(DeclareWar(me, target));
   }
-
-  /// Whether [target] with its allies is stronger than [groupEdge] times
-  /// less than my side (me and my allies): attacking one of them would bring
-  /// all of them in.
-  bool _groupOutweighs(String target) {
-    final d = s.state.diplomacy;
-    final theirs = d.groupOf(target).fold(0.0, (a, id) => a + _strengthOf(id));
-    final mine = d.groupOf(me).fold(0.0, (a, id) => a + _strengthOf(id));
-    return groupEdge * theirs > mine;
-  }
-
-  static const double groupEdge = 1.0;
 
   /// Deep diplomacy: the player it thinks worst of (at or below
   /// [DiplomacyOpinion.hostile]) whom it can take on at a smaller edge than
