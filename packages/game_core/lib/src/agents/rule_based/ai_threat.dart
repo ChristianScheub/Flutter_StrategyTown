@@ -58,7 +58,7 @@ class ThreatModel {
       final fighters = v.visibleEnemyUnits
           .where((u) => u.ownerID == o && u.isCombatUnit && u.type != UnitType.commander)
           .toList();
-      final strength = fighters.fold(0.0, (sum, u) => sum + AiView.strengthOf(u));
+      final strength = fighters.fold(0.0, (sum, u) => sum + AiView.fightStrength(u));
 
       var prox = 0.0;
       if (fighters.isNotEmpty) {

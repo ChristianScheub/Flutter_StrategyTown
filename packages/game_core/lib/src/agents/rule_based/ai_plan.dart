@@ -252,7 +252,7 @@ class AiPlan {
 
     final targetOwner = v.weakestNeighbour(distanceWeight: k.distanceWeight, busyDiscount: busy);
     final threats = v.threatsNear(radius: 7);
-    final threatStrength = threats.fold(0.0, (sum, u) => sum + AiView.strengthOf(u));
+    final threatStrength = threats.fold(0.0, (sum, u) => sum + AiView.fightStrength(u));
     // Starting an attack needs the full siege army (more after heavy losses).
     // Once under way it goes on while 60% of it is left: stopping halfway
     // wastes everything already spent on the breach.
@@ -487,7 +487,7 @@ class AiPlan {
   /// within a few rounds (improved logic).
   static double localDefence(AiView v, Position p, {int radius = 14}) => v.visibleEnemyUnits
       .where((u) => u.isCombatUnit && !u.isAir && u.position.manhattanDistance(p) <= radius)
-      .fold(0.0, (sum, u) => sum + AiView.strengthOf(u));
+      .fold(0.0, (sum, u) => sum + AiView.fightStrength(u));
 
   /// The city of [owner] the campaign should go for: the one where the way
   /// is short and the defence thin. Each fighter nearby counts like a few

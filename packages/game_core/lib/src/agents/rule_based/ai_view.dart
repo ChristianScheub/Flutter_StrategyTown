@@ -15,6 +15,7 @@ import '../../rules/path_finder.dart';
 import '../../rules/research_rules.dart';
 import '../../rules/terrain_events.dart';
 import '../../rules/tile_area.dart';
+import '../../rules/veteran_rules.dart';
 
 /// A read-only snapshot of the game from one player's point of view.
 ///
@@ -1022,7 +1023,7 @@ class AiView {
   /// The army strength of [owner] (everything it has, seen or not).
   double strengthOfPlayer(String owner) => state.units
       .where((u) => u.ownerID == owner && u.isCombatUnit && u.type != UnitType.commander)
-      .fold(0.0, (s, u) => s + strengthOf(u));
+      .fold(0.0, (s, u) => s + fightStrength(u));
 
   /// Enemy flak towers (aircraft stay out of their reach).
   late final List<Building> knownEnemyFlak =
@@ -1032,6 +1033,20 @@ class AiView {
     final cap = u.combatCapability;
     if (cap == null) return 0;
     return cap.attackValue * 1.5 + cap.defenseValue + cap.currentHealth / 10;
+  }
+
+  /// [strengthOf] with the rank of the unit (veterans): the attack part
+  /// times the rank's attack factor, plus its defence point. The estimates of
+  /// the computer players use this; the net's inputs and the score keep
+  /// [strengthOf] (they do not see ranks).
+  static double fightStrength(Unit u) {
+    final cap = u.combatCapability;
+    if (cap == null) return 0;
+    if (cap.xp < VeteranRules.veteranXp) return cap.attackValue * 1.5 + cap.defenseValue + cap.currentHealth / 10;
+    return cap.attackValue * 1.5 * VeteranRules.attackFactor(u) +
+        cap.defenseValue +
+        VeteranRules.defencePoints(u) +
+        cap.currentHealth / 10;
   }
 
   double get armyStrength => _armyStrength;
@@ -1132,7 +1147,7 @@ class AiView {
     var s = 0.0;
     for (var i = 0; i < units.length; i++) {
       final u = units[i];
-      if (u.ownerID == owner && u.isCombatUnit) s = s + strengthOf(u);
+      if (u.ownerID == owner && u.isCombatUnit) s = s + fightStrength(u);
     }
     return s;
   }
@@ -1438,7 +1453,7 @@ class AiView {
     return out;
   }
 
-  double get enemyArmyStrength => enemyArmy.fold(0.0, (s, u) => s + strengthOf(u));
+  double get enemyArmyStrength => enemyArmy.fold(0.0, (s, u) => s + fightStrength(u));
 
   /// Enemy fighting units close to anything of mine, nearest first.
   List<Unit> threatsNear({int radius = 9}) => _threats[radius] ??= _sharedThreats(radius);
