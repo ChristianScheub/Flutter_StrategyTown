@@ -82,7 +82,9 @@ void main() {
     for (var x = 3; x <= 7; x++) {
       expect(s.hasDamAt(Position(x: x, y: 1)), isTrue, reason: 'dam at $x');
     }
-    expect(rounds, lessThanOrEqualTo(WallPlanner.roundsFor(a.position, plan.tiles, type: BuildingType.dam) + 1));
+    // Two actions to the bank, then a dam and a step each round.
+    expect(rounds, 6);
+    expect(WallPlanner.roundsFor(a.position, plan.tiles, type: BuildingType.dam), rounds);
     // And the other bank can be walked to.
     expect(PathFinder.path(s, GameState.unitById(s.units, a.id)!, const Position(x: 9, y: 1)), isNotEmpty);
   });

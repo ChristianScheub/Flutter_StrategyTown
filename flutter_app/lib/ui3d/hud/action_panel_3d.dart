@@ -455,7 +455,8 @@ class ActionPanel3D extends StatefulWidget {
     // Grey only when none of the tiles takes it (a flood closes single ones).
     for (final target in waterTargets(state, unit)) {
       final error = EngineeringRules.buildOnWater(state, me, unit.id, type, target).error;
-      blocked = error == ActionError.cannotAct ? 'Needs 2 actions' : _why(error);
+      final actions = EngineeringRules.waterActionCost(type);
+      blocked = error == ActionError.cannotAct && actions > 1 ? 'Needs $actions actions' : _why(error);
       if (blocked == null) break;
     }
     return PanelAction(
