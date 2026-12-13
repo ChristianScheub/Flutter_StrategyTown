@@ -970,3 +970,28 @@ Details, tables and measurements: `docs/tower-fire.md`.
 * Computer players: `AiView.towerKills` (expected units felled per round) replaces "a tower kills a unit every round" in siege size, breach cost, campaign target and defence value.
 * Tools: `tool/tower_scenario.dart` (cost table, 100 tanks against towers), `tool/tournament.dart` prints a `towers:` line per game.
 * Not measured yet: permanent war and stalemate, tower level distribution and tower resources over 1,000 rounds.
+
+## Cities fall by damage
+
+Design and numbers: `docs/city-fall.md`. What is in this change:
+
+- City radius grows with the level (2 / 3, then +1 every 2 levels up to level
+  10, +1 every 4 above, at most 20 at level 63) with the table 1..70 in the
+  doc; minimum sites 4 per radius step; the nearest city owns a contested
+  tile whoever owns it; the highest city level is 63 (`CityGrowth`).
+- City upgrades from level 5: `1500 x 1.8^(L-5)`, x1.5 where the radius grows,
+  saturating at the store limit (table in the doc).
+- A captured city: half the level (rounded down, at least 1), half the new
+  maximum health, buildings outside the new core demolished, the rest to the
+  new owner, loot 1/N of every store (N: cities before), a `CityCapture`
+  record in `GameEvents.captures`, and `CityFall.preview` for the UI.
+- Computer players: city growth is only chosen when the stores are in reach
+  of the price.
+
+Not done in this change (waits for the tower rule, which the city rule reuses):
+the breach rule for city centres (full-attack damage by all combat units,
+breach below 25 %, melee takes the city by attacking it, no capture by
+touching or entering, garrison of up to 50 units with +2 defence per level,
+health never below 1), and the computer players' siege planning for cities.
+Until then a city is still taken by an attack or by entering its tile, now
+with the new consequences above.
