@@ -7,6 +7,7 @@ import '../../models/buildings/city_center.dart';
 import '../../rules/action_result.dart';
 import '../../rules/build_rules.dart';
 import '../../rules/city_area.dart';
+import '../../rules/era_rules.dart';
 import '../../rules/path_finder.dart';
 import '../../rules/research_rules.dart';
 import '../agent_session.dart';
@@ -90,6 +91,13 @@ class ResearchModule {
     if (v.buildingCount(BuildingType.university) < earlyUniversities && _universityRoom(v, earlyUniversities)) {
       return BuildingType.university;
     }
+    // On trial: a second library (a third in a large realm) in another city,
+    // so that losing one city does not forget everything researched.
+    if (AiExperiment.trial(s.playerId, 'libraries') &&
+        v.buildingCount(BuildingType.library) < _librariesWanted(v) &&
+        v.myCities.length > v.buildingCount(BuildingType.library)) {
+      return BuildingType.library;
+    }
     final done = s.state.researchOf(s.playerId).completed;
     const bonus = [
       (BuildingType.mill, 'milling', BuildingType.farm, 4),
@@ -140,6 +148,15 @@ class ResearchModule {
       return BuildingType.university;
     }
     return null;
+  }
+
+  /// Libraries kept on trial ('libraries'): one more from three cities on,
+  /// up to the most allowed from eight.
+  static int _librariesWanted(AiView v) {
+    final cities = v.myCities.length;
+    final wanted = cities >= 8 ? 3 : (cities >= 3 ? 2 : 1);
+    final most = BuildRules.maxPerPlayer[BuildingType.library] ?? wanted;
+    return wanted < most ? wanted : most;
   }
 
   // ---- city growth --------------------------------------------------------------
@@ -274,8 +291,16 @@ class ResearchModule {
     final area = CityArea.of(s.state);
     final growing = type == BuildingType.housing ? mem.growCity : null;
     final cities = v.economyCities(builder.position);
+    // A further library goes to a city without one (on trial).
+    final spread = type == BuildingType.library &&
+        AiExperiment.trial(s.playerId, 'libraries') &&
+        v.buildingCount(BuildingType.library) > 0;
     for (final city in cities) {
       if (growing != null && city.id != growing) continue;
+      if (spread &&
+          area.buildingsIn(s.state, city.id).any((b) => b.type == BuildingType.library && b.ownerID == s.playerId)) {
+        continue;
+      }
       final sites = [
         for (final p in area.freeSitesOf(s.state, city.id))
           if (BuildRules.zoneError(s.state, s.playerId, type, p) == null && !v.underTowerFire(p)) p,
@@ -439,23 +464,112 @@ class ResearchModule {
 
   /// The best technology to start now, or null.
   Technology? _pick(AiView v) {
+    final me = s.playerId;
+    final eraOrder = AiExperiment.trial(me, 'eraorder');
+    final catchUp = AiExperiment.trial(me, 'catchup');
+    if (eraOrder || catchUp) return _pickByEra(v, eraOrder: eraOrder, catchUp: catchUp);
     final available = ResearchRules.available(s.state, s.playerId);
     Technology? best;
     var bestScore = 1 << 30;
     for (final t in available) {
-      var score = priority.indexOf(t.id);
-      // What is not on the list comes last, the cheapest first: the universities
-      // never sit idle once the wanted technologies are learned.
-      if (score < 0) score = 1000 + t.cost.values.fold(0, (a, b) => a + b);
-      if (plan.posture != Posture.calm && _martial.contains(t.id)) score -= 12;
-      // The dials move whole branches up or down the order.
-      final k = mem.knobs;
-      if (t.branch == TechBranch.land || t.branch == TechBranch.defence) score -= (12 * k.martialResearch).round();
-      if (t.branch == TechBranch.naval || t.branch == TechBranch.air) score -= (25 * k.navalAirResearch).round();
+      final score = _score(t);
       if (score >= bestScore || !_affordable(v, t.cost)) continue;
       bestScore = score;
       best = t;
     }
     return best;
   }
+
+  /// The place of [t] in the order of research (lower is sooner).
+  int _score(Technology t) {
+    var score = priority.indexOf(t.id);
+    // What is not on the list comes last, the cheapest first: the universities
+    // never sit idle once the wanted technologies are learned.
+    if (score < 0) score = 1000 + t.cost.values.fold(0, (a, b) => a + b);
+    if (plan.posture != Posture.calm && _martial.contains(t.id)) score -= 12;
+    // The dials move whole branches up or down the order.
+    final k = mem.knobs;
+    if (t.branch == TechBranch.land || t.branch == TechBranch.defence) score -= (12 * k.martialResearch).round();
+    if (t.branch == TechBranch.naval || t.branch == TechBranch.air) score -= (25 * k.navalAirResearch).round();
+    return score;
+  }
+
+  /// How far the way to the key technology of the era comes forward.
+  static const _keyPathBonus = 10;
+
+  /// How far a technology comes forward that a rival I can see knows
+  /// already (30% less time), and one an ally knows (half the time).
+  static const _rivalBonus = 6;
+  static const _allyBonus = 10;
+
+  /// The order with the eras in mind (on trial):
+  ///  * [eraOrder]: the technologies on the way to the key technology of my
+  ///    era come first (it opens the next era); while the best one is out of
+  ///    reach, nothing else is started that takes what it lacks (the stores
+  ///    save for it once half of that is there); a technology off the list
+  ///    of a costly era (from the fourth on) only out of plenty.
+  ///  * [catchUp]: what a rival I can see, or an ally, knows already takes
+  ///    less time (see [EraRules.catchUpShare]) and comes first; what nobody
+  ///    knows waits a little, perhaps someone learns it meanwhile.
+  Technology? _pickByEra(AiView v, {required bool eraOrder, required bool catchUp}) {
+    final state = s.state;
+    final me = s.playerId;
+    final available = ResearchRules.available(state, me);
+    if (available.isEmpty) return null;
+    final done = state.researchOf(me).completed;
+    Set<String> keyPath = const {};
+    if (eraOrder) {
+      final key = EraRules.keyTechs[EraRules.eraOf(state, me)];
+      if (key != null && !done.contains(key)) keyPath = _waysTo(key, done);
+    }
+    final visible = catchUp ? EraRules.visibleRivals(state, me) : null;
+    final scored = <(Technology, int)>[];
+    for (final t in available) {
+      var score = _score(t);
+      if (keyPath.contains(t.id)) score -= _keyPathBonus;
+      if (catchUp) {
+        score -= switch (EraRules.catchUpOf(state, me, t.id, visible: visible)) {
+          CatchUp.ally => _allyBonus,
+          CatchUp.rival => _rivalBonus,
+          CatchUp.none => 0,
+        };
+      }
+      scored.add((t, score));
+    }
+    scored.sort((a, b) => a.$2 != b.$2 ? a.$2.compareTo(b.$2) : a.$1.id.compareTo(b.$1.id));
+    // What the best technology still lacks, while it is out of reach.
+    Set<ResourceType>? short;
+    for (final (t, score) in scored) {
+      if (eraOrder && score >= 1000 && t.era >= 4 && !_plenty(v, t.cost)) continue;
+      if (short != null && t.cost.keys.any(short.contains)) continue;
+      if (_affordable(v, t.cost)) return t;
+      if (eraOrder && short == null) {
+        final lacking = {
+          for (final e in t.cost.entries)
+            if (v.amount(e.key) - e.value < (_reserve[e.key] ?? 0)) e.key,
+        };
+        // Saving only pays when half of it is there already.
+        final near = lacking.every((r) => 2 * v.amount(r) >= t.cost[r]! + (_reserve[r] ?? 0));
+        if (near && lacking.isNotEmpty) short = lacking;
+      }
+    }
+    return null;
+  }
+
+  /// [key] and the technologies it needs that are not [done] yet.
+  static Set<String> _waysTo(String key, Set<String> done) {
+    final out = <String>{};
+    final open = [key];
+    while (open.isNotEmpty) {
+      final id = open.removeLast();
+      if (done.contains(id) || !out.add(id)) continue;
+      final t = TechTree.standard.byId(id);
+      if (t != null) open.addAll(t.requires);
+    }
+    return out;
+  }
+
+  /// Twice the price in the stores, on top of the reserve.
+  bool _plenty(AiView v, Map<ResourceType, int> cost) =>
+      cost.entries.every((e) => v.amount(e.key) >= 2 * e.value + (_reserve[e.key] ?? 0));
 }
