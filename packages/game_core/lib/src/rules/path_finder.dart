@@ -460,19 +460,49 @@ class _Context {
   // diplomacy and the map (the same objects as long as nothing changed), and on
   // who asks and on which layer (air or not). Soldiers of one player ask again
   // and again between two commands, so the sets are kept while those match.
+  // Two per player and layer: the game itself and the game as the player
+  // sees it (fog of war) are asked in turns, and each new state is followed
+  // from the one it was made from.
   static final Map<String, List<_Context?>> _cache = {};
 
+  static bool _sameWorld(GameState a, GameState b) =>
+      identical(a.units, b.units) &&
+      identical(a.buildings, b.buildings) &&
+      identical(a.diplomacy, b.diplomacy) &&
+      identical(a.map, b.map);
+
+  /// How close [was] is to [now] as the state it was made from.
+  static int _kinship(GameState was, GameState now) =>
+      (ListChanges.between(was.units, now.units) != null ? 4 : 0) +
+      (identical(was.buildings, now.buildings) ? 2 : 0) +
+      (was.units.length == now.units.length ? 1 : 0);
+
   static _Context of(GameState state, Unit unit) {
-    final slots = _cache[unit.ownerID] ??= List.filled(2, null);
-    final layer = unit.isAir ? 1 : 0;
-    final hit = slots[layer];
-    if (hit != null &&
-        identical(hit.state.units, state.units) &&
-        identical(hit.state.buildings, state.buildings) &&
-        identical(hit.state.diplomacy, state.diplomacy) &&
-        identical(hit.state.map, state.map)) {
-      hit.unit = unit;
-      return hit;
+    final slots = _cache[unit.ownerID] ??= List.filled(4, null);
+    final layer = unit.isAir ? 2 : 0;
+    final last = slots[layer], other = slots[layer + 1];
+    if (last != null && _sameWorld(last.state, state)) {
+      last.unit = unit;
+      return last;
+    }
+    if (other != null && _sameWorld(other.state, state)) {
+      slots[layer] = other;
+      slots[layer + 1] = last;
+      other.unit = unit;
+      return other;
+    }
+    // The context followed: the one asked last, or the other one when that
+    // is closer to this state (then the one asked last is kept instead). The
+    // one asked last is kept as well when this state was not made from it.
+    var hit = last;
+    if (last != null) {
+      final kin = _kinship(last.state, state);
+      if (other != null && _kinship(other.state, state) > kin) {
+        hit = other;
+        slots[layer + 1] = last;
+      } else if (kin < 4) {
+        slots[layer + 1] = last;
+      }
     }
     final ctx = _Context(state, unit, hit);
     final base = ctx._base = _Context._baseFor(state, hit) ?? _Context._baseFor(state, hit?._base);

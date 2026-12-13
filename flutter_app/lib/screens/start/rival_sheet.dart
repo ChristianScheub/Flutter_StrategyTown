@@ -88,7 +88,7 @@ class _RivalSheetState extends State<RivalSheet> {
         Container(
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(color: const Color(0x14FFFFFF), borderRadius: BorderRadius.circular(10), border: Border.all(color: HudStyle.rim)),
-          child: Text('$why Playstyles are for Medium, Hard and Very hard. Pick one of those to choose a playstyle.',
+          child: Text('$why Playstyles are for every level but the Adaptive AI. Pick another level to choose a playstyle.',
               key: const ValueKey('playstyle-locked'), style: const TextStyle(fontSize: 14)),
         ),
         const SizedBox(height: 12),

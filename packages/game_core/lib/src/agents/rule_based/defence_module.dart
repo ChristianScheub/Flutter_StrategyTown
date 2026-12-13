@@ -57,7 +57,7 @@ class DefenceModule {
     return n;
   }
 
-  bool get _holdCities => plan.advanced && AiExperiment.on('holdCities');
+  bool get _holdCities => plan.playsToWin && AiExperiment.on('holdCities');
 
   /// Food in store from which a frontier city gets more towers.
   static const int richFood = 1000000;
@@ -78,9 +78,9 @@ class DefenceModule {
     if (!ResearchRules.canBuild(s.state, s.playerId, BuildingType.defensiveTower)) return;
     final cost = ResearchRules.buildCost(s.state, s.playerId, BuildingType.defensiveTower);
     if (!cost.entries.every((e) => v.amount(e.key) - e.value >= (_keep[e.key] ?? 0))) return;
-    if (plan.advanced && AiExperiment.on('libraryTower') && _towerAtLibrary(v)) return;
-    if (plan.advanced && AiExperiment.on('libraryWalls') && _wallsAtLibrary(v)) return;
-    if (plan.advanced && AiExperiment.on('ecoTowers') && _towerAtRichWork(v)) return;
+    if (plan.playsToWin && AiExperiment.on('libraryTower') && _towerAtLibrary(v)) return;
+    if (plan.playsToWin && AiExperiment.on('libraryWalls') && _wallsAtLibrary(v)) return;
+    if (plan.playsToWin && AiExperiment.on('ecoTowers') && _towerAtRichWork(v)) return;
     // On trial: the towers go to the front. The [frontCities] most exposed
     // cities want [frontTowers] towers; the others keep one.
     if (AiExperiment.trial(s.playerId, 'frontTowers') && v.opponents.isNotEmpty) {
