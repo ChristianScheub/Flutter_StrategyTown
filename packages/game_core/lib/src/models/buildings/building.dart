@@ -17,6 +17,7 @@ import 'airfield.dart';
 import 'dam.dart';
 import 'flak_tower.dart';
 import 'fortress.dart';
+import '../../rules/city_growth.dart';
 import 'harbour.dart';
 import 'library.dart';
 import 'market.dart';
@@ -186,6 +187,8 @@ const Map<BuildingType, String> buildingRequiresTech = {
 /// others have none). A building of an older save above its cap keeps its
 /// level, but its level bonus counts only up to the cap.
 const Map<BuildingType, int> maxBuildingLevels = {
+  // The radius of a city has reached its limit by then (see [CityGrowth]).
+  BuildingType.cityCenter: CityGrowth.maxLevel,
   // Each adds 15% to farms, camps or mines, levels 2 and 3 another 5% each.
   BuildingType.mill: 3,
   BuildingType.sawmill: 3,
@@ -369,6 +372,10 @@ abstract class Building extends Equatable {
     if (paid != null) return paid;
     final baseCosts = baseBuildingCosts[type] ?? {};
     final upgradeFactor = baseUpgradeFactors[type] ?? 1.3;
+    if (type == BuildingType.cityCenter) {
+      final grown = CityGrowth.upgradeCost(level, baseCosts);
+      if (grown != null) return grown;
+    }
 
     // Towers and walls: every upgrade costs a fixed share more than the one
     // before (towers 36 %, see [TowerBalance], walls 15 %), starting from the cost of the first

@@ -109,9 +109,10 @@ void main() {
     /// A city of 'ai_player' at (0,0) with a defender on it (or [at]) and an attacker of 'player' next to it.
     ({GameState state, Unit attacker, Unit defender}) fight({int mineEra = 1, int theirEra = 1, Position? at}) {
       final city = Building.create(BuildingType.cityCenter, pos(0, 0), ownerID: 'ai_player');
-      final defender = soldier(at?.x ?? 0, at?.y ?? 0, 'ai_player');
+      // Next to the city centre: on its tile the city's garrison would add its own defence.
+      final defender = soldier(at?.x ?? 1, at?.y ?? 0, 'ai_player');
       // A strong attacker, so that single defence points show in the rounding.
-      final attacker = UnitFactory.createUnit(UnitType.tank, pos(at?.x ?? 0, (at?.y ?? 0) + 1), ownerID: 'player');
+      final attacker = UnitFactory.createUnit(UnitType.tank, pos(at?.x ?? 1, (at?.y ?? 0) + 1), ownerID: 'player');
       final s = world(
         mine: upToEra(mineEra - 1),
         theirs: upToEra(theirEra - 1),
