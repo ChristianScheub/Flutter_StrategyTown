@@ -8,7 +8,6 @@ import '../../rules/city_area.dart';
 import '../../rules/path_finder.dart';
 import '../agent_session.dart';
 import 'ai_memory.dart';
-import 'ai_profile.dart';
 import 'ai_view.dart';
 import 'map_scan.dart';
 
@@ -97,21 +96,14 @@ class ExpansionModule {
     if (home == null) return null;
     final gap = _gapAware ? s.state.cityGap : 0;
     final apart = gap > minDistToOwnCity ? gap : minDistToOwnCity;
-    // With a gap the rings start at it; on trial the search goes on outwards,
-    // thinner the farther it goes: the map grows without end, so there is
-    // always land further out.
-    final rings = gap <= 0
-        ? const [(6, 14, 2), (15, 24, 2)]
-        : [
-            (apart, gap + 10, 2),
-            (gap + 11, gap + 24, 2),
-            if (AiExperiment.trial(s.playerId, 'rings')) ...[(gap + 25, gap + 45, 3), (gap + 46, gap + 80, 4)],
-          ];
-    for (final radius in rings) {
+    // With a gap the rings start at it. (A search going on outwards, up to
+    // the gap plus 80, was measured on the new maps against this one: no clear
+    // win, gap 12 and 16, radius 22 and 40, 1000 rounds.)
+    for (final radius in gap > 0 ? [(apart, gap + 10), (gap + 11, gap + 24)] : const [(6, 14), (15, 24)]) {
       final scored = <(double, Position)>[];
       for (var d = radius.$1; d <= radius.$2; d += 1) {
         for (final p in scan.ring(home.position, d)) {
-          if ((p.x + p.y) % radius.$3 != 0) continue; // sample every other (or third, fourth) tile
+          if ((p.x + p.y) % 2 != 0) continue; // sample every other tile
           if (!_siteOk(scan.tile(p), v)) continue;
           // Two settlers on the way (next logic) do not go for the same land.
           if (mem.settleTargets.entries.any((e) =>
@@ -124,7 +116,7 @@ class ExpansionModule {
       scored.sort((a, b) => b.$1.compareTo(a.$1));
       // Only settle where the settler can actually walk: check the best few.
       for (final c in scored.take(6)) {
-        if (PathFinder.path(s.state, unit, c.$2, maxNodes: radius.$2 > 24 + gap ? 12000 : 3000) != null) return c.$2;
+        if (PathFinder.path(s.state, unit, c.$2, maxNodes: 3000) != null) return c.$2;
       }
     }
     if (gap <= 0) return null;
@@ -134,11 +126,6 @@ class ExpansionModule {
         _siteOk(t, v) &&
         !mem.settleTargets.entries.any((e) => e.key != unit.id && e.value.manhattanDistance(t.position) < apart));
   }
-
-  /// On trial: what a water tile near a city site costs, and what open water
-  /// within reach (a harbour) is worth.
-  static const double coastWater = 0.1;
-  static const double coastBonus = 4.0;
 
   /// With a city gap the game asks for, the search for land keeps to it (in
   /// rings that start at the gap, settlers on the way kept that far apart, and
@@ -150,20 +137,13 @@ class ExpansionModule {
 
   double _score(Position p, Unit unit, AiView v, MapScan scan) {
     var score = 0.0;
-    final coastal = AiExperiment.trial(s.playerId, 'coast');
-    var harbourSite = false;
     for (var dx = -3; dx <= 3; dx++) {
       for (var dy = -3; dy <= 3; dy++) {
         if (dx.abs() + dy.abs() > 3) continue;
         final t = scan.tile(Position(x: p.x + dx, y: p.y + dy));
         if (t.type == TileType.water) {
-          // On trial: open water near the city is a harbour, fish and boats,
-          // not land lost; only a little less to harvest.
-          if (coastal) {
-            score -= coastWater;
-            if (!harbourSite && s.state.map.isOpenWater(p.x + dx, p.y + dy)) harbourSite = true;
-            continue;
-          }
+          // Water costs land to harvest. (Open water valued as a harbour site
+          // instead was measured on the new maps: no clear win.)
           score -= 0.3;
         } else if (t.resourceType == ResourceType.stone || t.resourceType == ResourceType.iron) {
           score += 1.5;
@@ -174,7 +154,6 @@ class ExpansionModule {
         }
       }
     }
-    if (harbourSite) score += coastBonus;
     score -= 0.35 * unit.position.manhattanDistance(p);
     for (final e in v.enemyBuildings) {
       final d = e.position.manhattanDistance(p);
