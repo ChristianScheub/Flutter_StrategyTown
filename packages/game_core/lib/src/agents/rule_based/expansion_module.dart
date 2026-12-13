@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import '../../models/game/game_state.dart';
 import '../../models/map/position.dart';
 import '../../models/map/tile.dart';
@@ -8,6 +10,7 @@ import '../../rules/city_area.dart';
 import '../../rules/path_finder.dart';
 import '../agent_session.dart';
 import 'ai_memory.dart';
+import 'ai_profile.dart';
 import 'ai_view.dart';
 import 'map_scan.dart';
 
@@ -155,6 +158,21 @@ class ExpansionModule {
       }
     }
     score -= 0.35 * unit.position.manhattanDistance(p);
+    // On trial: a compact realm with a short front. Sites close to an own city
+    // count more, sites nearer the enemy than that city less.
+    if (AiExperiment.trial(s.playerId, 'compact')) {
+      final own = v.nearestCity(p);
+      if (own != null) {
+        final d = own.position.manhattanDistance(p);
+        score -= 0.25 * (d - minDistToOwnCity);
+        var toEnemy = 1 << 30, homeToEnemy = 1 << 30;
+        for (final e in v.enemyCities) {
+          toEnemy = min(toEnemy, e.position.manhattanDistance(p));
+          homeToEnemy = min(homeToEnemy, e.position.manhattanDistance(own.position));
+        }
+        if (toEnemy < homeToEnemy) score -= 0.4 * (homeToEnemy - toEnemy);
+      }
+    }
     for (final e in v.enemyBuildings) {
       final d = e.position.manhattanDistance(p);
       if (d < 14) score -= (14 - d) * 0.5;

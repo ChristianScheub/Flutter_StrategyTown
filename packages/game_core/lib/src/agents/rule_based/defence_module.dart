@@ -32,7 +32,15 @@ class DefenceModule {
 
   /// Towers a city should have within 4 tiles: one, two when a rival is near
   /// and the AI feels watched, three when it is under threat.
+  /// On trial ('frontTowers'): the ids of the cities at the front, or null.
+  Set<String>? _front;
+
+  /// Cities that count as the front, and the towers each of them wants.
+  static const int frontCities = 3, frontTowers = 3;
+
   int _wanted(AiView v, Building city) {
+    final front = _front;
+    if (front != null) return front.contains(city.id) ? frontTowers : 1;
     var n = 1;
     if (plan.posture != Posture.calm && v.citySafety(city) < 24) n = 2;
     if (plan.posture == Posture.defensive && v.citySafety(city) < 14) n = 3;
@@ -73,6 +81,12 @@ class DefenceModule {
     if (plan.advanced && AiExperiment.on('libraryTower') && _towerAtLibrary(v)) return;
     if (plan.advanced && AiExperiment.on('libraryWalls') && _wallsAtLibrary(v)) return;
     if (plan.advanced && AiExperiment.on('ecoTowers') && _towerAtRichWork(v)) return;
+    // On trial: the towers go to the front. The [frontCities] most exposed
+    // cities want [frontTowers] towers; the others keep one.
+    if (AiExperiment.trial(s.playerId, 'frontTowers') && v.opponents.isNotEmpty) {
+      final bySafety = [...v.myCities]..sort((a, b) => v.citySafety(a).compareTo(v.citySafety(b)));
+      _front = {for (final c in bySafety.take(frontCities)) c.id};
+    }
     // The city that lacks a tower most, the most exposed first.
     final lacking = [
       for (final c in v.myCities)
