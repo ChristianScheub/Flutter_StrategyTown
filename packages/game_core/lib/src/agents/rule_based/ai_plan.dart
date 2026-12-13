@@ -256,10 +256,7 @@ class AiPlan {
     // Starting an attack needs the full siege army (more after heavy losses).
     // Once under way it goes on while 60% of it is left: stopping halfway
     // wastes everything already spent on the breach.
-    // With fog of war an enemy city coming into sight is no city changing
-    // hands: only this AI's own cities count there.
-    final fog = v.state.fogOfWar && AiExperiment.fogNew(v.me);
-    final signature = v.myCities.length * 1000 + (fog ? 0 : v.enemyCities.length);
+    final signature = v.myCities.length * 1000 + v.enemyCities.length;
     if (signature != mem.citySignature) {
       mem.citySignature = signature;
       mem.citiesChangedTurn = turn;

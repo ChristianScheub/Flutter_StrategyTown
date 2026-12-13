@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import '../../commands/game_command.dart';
 import '../../models/buildings/building.dart';
 import '../../models/game/deal.dart';
@@ -40,7 +42,27 @@ class DiplomacyModule {
 
   // ---- strengths ------------------------------------------------------------------
 
-  double _strengthOf(String id) => (_strengths[s.state.units] ??= _strengthsOf(s.state.units))[id] ?? 0.0;
+  double _strengthOf(String id) {
+    final seen = (_strengths[s.state.units] ??= _strengthsOf(s.state.units))[id] ?? 0.0;
+    if (id == me || !s.state.fogOfWar) return seen;
+    return _guessed(id, seen);
+  }
+
+  /// With fog of war only part of an army is ever in sight: a player is taken
+  /// to be at least as strong as I am (everybody started alike), or as strong
+  /// as it was last seen when that was more (fading slowly). Judged by what
+  /// is in sight alone, everybody far away looked defenceless: no pact or
+  /// alliance seemed worth it and no war ever looked lost.
+  double _guessed(String id, double seen) {
+    final turn = s.state.turn;
+    final last = mem.seenStrength[id];
+    final remembered = last == null ? 0.0 : last.$2 * pow(strengthFade, turn - last.$1);
+    if (seen >= remembered) mem.seenStrength[id] = (turn, seen);
+    return max(max(seen, remembered), _mine);
+  }
+
+  /// How fast (per round) a strength seen with fog of war fades from memory.
+  static const double strengthFade = 0.99;
 
   /// The strength of every owner, summed in list order as before; worked out
   /// once per unit list instead of once per question.
@@ -166,6 +188,13 @@ class DiplomacyModule {
     DiplomacyAnswer conclude(String yesWhy, String noWhy) {
       // Deep diplomacy: what the offer carries (payment, trade, sight, guarantee) in points.
       if (terms != null) factors.addAll(DealWeights.factors(terms));
+      // On trial: a demand from a clearly stronger player is weighed against
+      // a war with it, as a person would (paying can be cheaper than fighting).
+      if (terms != null && _deep && AiExperiment.fogNew(me) && terms.getTotal > terms.giveTotal &&
+          theirs > DealWeights.fearFrom * mine) {
+        final fear = min(DealWeights.fearMax, (theirs / max(mine, 1.0) - 1) * DealWeights.fearPoints);
+        factors.add(DiplomacyFactor('Your army is stronger', fear, 'paying is cheaper than a war with you'));
+      }
       final base = factors.fold(0.0, (a, f) => a + f.value) > DiplomacyAnswer.threshold;
       if (_deep) {
         // Deep diplomacy: what the AI thinks of the one who asks is one more
@@ -352,6 +381,10 @@ class DiplomacyModule {
   /// high regard. Everything it weighs is in [DealWeights].
   void _offerDeals() {
     if (!_deep || !profile.dealPolicy.offers || s.state.turn < 10) return;
+    if (AiExperiment.fogNew(me)) {
+      _offerDealsLikeATrader();
+      return;
+    }
     final state = s.state;
     final stock = _stock();
     for (final id in state.activePlayerIds) {
@@ -371,6 +404,64 @@ class DiplomacyModule {
             .withTrade(give, DealWeights.tradeAmount, need, DealWeights.tradeAmount);
         if (_propose(id, ProposalKind.deal, terms: terms, cooldown: DealWeights.offerEvery)) return;
       }
+    }
+  }
+
+  /// Deep diplomacy (on trial): offers that a player who looks after its own
+  /// interests would make, at most one a round and one to each player every
+  /// [DealWeights.offerEvery] rounds, the most useful first:
+  /// - shared sight with whoever fights the same enemy (or is an ally): both
+  ///   see the enemy's army coming;
+  /// - a border guarantee to a strong neighbour it does not mean to fight
+  ///   while it is at war elsewhere: one front less to watch;
+  /// - a trade of a surplus for what it is short of, sized to its stores,
+  ///   with anybody it does not dislike;
+  /// - from a much weaker player, a tribute of what it is short of;
+  /// - when it is very short of something, buying it once for a surplus, at
+  ///   a premium.
+  void _offerDealsLikeATrader() {
+    final state = s.state;
+    final stock = _stock();
+    final give = DealWeights.richest(stock);
+    final need = ResourceType.values.where((t) => t != give).reduce((a, b) => (stock[a] ?? 0) <= (stock[b] ?? 0) ? a : b);
+    final surplus = stock[give] ?? 0, short = stock[need] ?? 0;
+    final atWar = _warWith(me).isNotEmpty;
+    final others = [
+      for (final id in state.activePlayerIds)
+        if (id != me && state.diplomacy.status(me, id) != DiplomaticStatus.war && !_traitor(id)) id,
+    ]..sort((a, b) {
+        final byOpinion = _opinion(b).value.round().compareTo(_opinion(a).value.round());
+        return byOpinion != 0 ? byOpinion : a.compareTo(b);
+      });
+    for (final id in others) {
+      if (state.diplomacy.proposals.any((p) => p.from == me && p.to == id)) continue;
+      final opinion = _opinion(id).value;
+      if (opinion < DealWeights.dislike) continue;
+      final running = state.diplomacy.deals.where((d) => d.involves(me) && d.involves(id)).toList();
+      DealTerms? terms;
+      if (!running.any((d) => d.terms.sight) &&
+          (state.diplomacy.alliesOf(me).contains(id) || _sharedEnemy(me, id))) {
+        terms = const DealTerms(sight: true, rounds: DealWeights.sightRounds);
+      } else if (atWar &&
+          !running.any((d) => d.terms.guarantee) &&
+          !_wantsWarWith(id) &&
+          _strengthOf(id) >= DealWeights.guaranteeStrength * _mine) {
+        terms = const DealTerms(guarantee: true, rounds: DealWeights.sightRounds);
+      } else if (_strengthOf(id) * DealWeights.demandFrom < _mine) {
+        // Much stronger: a tribute of what it is short of, the way a strong
+        // neighbour asks (the other weighs it against a war).
+        terms = DealTerms(get: {need: DealWeights.demandAmount});
+      } else if (!running.any((d) => d.terms.hasTrade) &&
+          surplus >= DealWeights.tradeSurplus &&
+          short * DealWeights.tradeImbalance < surplus) {
+        final amount = (surplus * DealWeights.tradeShare).round().clamp(DealWeights.tradeAmount, DealRules.maxTradePerRound);
+        terms = DealTerms(rounds: DealWeights.traderRounds).withTrade(give, amount, need, amount);
+      } else if (short < DealWeights.buyBelow && surplus >= DealWeights.tradeSurplus) {
+        final want = DealWeights.buyAmount;
+        final pay = (want * DealWeights.buyPremium).round().clamp(1, DealRules.maxPayment);
+        if (pay * 2 <= surplus) terms = DealTerms(give: {give: pay}, get: {need: want});
+      }
+      if (terms != null && _propose(id, ProposalKind.deal, terms: terms, cooldown: DealWeights.offerEvery)) return;
     }
   }
 

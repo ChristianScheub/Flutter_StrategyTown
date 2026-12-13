@@ -18,17 +18,23 @@ import 'package:riverpod/riverpod.dart';
 ///
 ///   dart run tool/acceptance_sim.dart [--games 4] [--seed 1] [--players 4] [--turns 200]
 ///       [--distance near|medium|far] [--levels mediumEnhanced,...] [--modes off,on]
-///       [--shard 0/1] [--out file.jsonl] [--seesall 2,4] [--trial 1,3] [--radius 70]
+///       [--shard 0/1] [--out file.jsonl] [--seesall 2,4] [--trial 1,3] [--radius 70] [--gap 12] [--deep] [--events normal] [--classic]
 ///
 /// `--radius` puts the starts on a circle of that radius instead of the one
 /// of `--distance` (for maps larger than the game offers yet). A level may
 /// name a play style after a colon: `mediumEnhanced:rusher`; `hard` is the
-/// network.
+/// network. `--gap` is the least distance between two city centres (the
+/// city spacing of the game; 0, the default, keeps only the land rule).
+/// `--deep` plays the deep diplomacy (incidents, opinions, reputation, deals);
+/// `--events off|rare|normal|wild` the random events (off by default).
 ///
 /// `--trial` names slots (1-based) that play with the improvement on trial
 /// under fog of war (see AiExperiment.fogTrial); the others play without it.
 /// `--seesall` names slots (1-based) whose computer players see the whole
 /// game even with fog of war: a strong opponent for the others.
+/// `--trace N` writes every N rounds a line per slot to stderr: its cities,
+/// army and how it stands to each other slot (W war, P peace, N pact,
+/// A alliance), to follow how a game went.
 /// `--modes` plays every seed once per mode (off: no fog of war, on: fog of
 /// war). `--shard i/n` plays only every n-th game from the i-th on, so
 /// several processes can share the work. `--levels` names the level of each
@@ -45,11 +51,15 @@ void main(List<String> args) {
   final turns = int.parse(opt('turns', '200'));
   final distance = StartDistance.values.firstWhere((d) => d.name == opt('distance', 'medium'));
   final radius = int.tryParse(opt('radius', ''));
+  final gap = int.parse(opt('gap', '0'));
+  final deep = args.contains('--deep');
+  final events = EventFrequency.values.firstWhere((e) => e.name == opt('events', 'off'));
   final levels = opt('levels', 'mediumEnhanced').split(',');
   final modes = opt('modes', 'off,on').split(',');
   final shard = opt('shard', '0/1').split('/').map(int.parse).toList();
   final outPath = opt('out', '');
   final trial = [for (final s in opt('trial', '').split(',')) if (s.isNotEmpty) int.parse(s) - 1];
+  _trace = int.tryParse(opt('trace', '')) ?? 0;
   final seesAll = [for (final s in opt('seesall', '').split(',')) if (s.isNotEmpty) int.parse(s) - 1];
   final out = outPath.isEmpty ? null : File(outPath).openWrite(mode: FileMode.append);
 
@@ -69,6 +79,9 @@ void main(List<String> args) {
         turns: turns,
         distance: distance,
         radius: radius,
+        gap: gap,
+        deep: deep,
+        events: events,
         levels: levels,
         seesAll: seesAll,
         trial: trial,
@@ -84,9 +97,22 @@ void main(List<String> args) {
   if (out == null) exit(0);
 }
 
+/// Every how many rounds `--trace` writes (0: never).
+var _trace = 0;
+
 class _Slot {
   int? seenUnit, seenCity, war, attack, capture, out;
   int attacks = 0, captures = 0, lost = 0, blindWar = 0, peakCities = 0;
+  /// Rounds its settlers were on the map in all, and the longest any lived.
+  int settlerRounds = 0, settlerAge = 0;
+  /// Diplomacy: offers made and answers given (by kind), wars declared, of
+  /// those wars the ones on a player it had made peace, a pact or an alliance
+  /// with less than [_quick] rounds before, deals ended early, deals agreed
+  /// (either side), and how often its relation to anybody changed.
+  final offers = <String, int>{}, yes = <String, int>{}, no = <String, int>{};
+  int wars = 0, quickBreaks = 0, dealsEnded = 0, deals = 0, changes = 0;
+  /// Random events: ruins of its own that appeared, and those it took.
+  int ruins = 0, ruinsTaken = 0;
   Map<String, Object?> toJson(GameState end, String id) => {
         'out': out,
         'seenUnit': seenUnit,
@@ -99,6 +125,18 @@ class _Slot {
         'lost': lost,
         'blindWar': blindWar,
         'peakCities': peakCities,
+        'settlerRounds': settlerRounds,
+        'settlerAge': settlerAge,
+        'offers': offers,
+        'yes': yes,
+        'no': no,
+        'wars': wars,
+        'quickBreaks': quickBreaks,
+        'dealsEnded': dealsEnded,
+        'deals': deals,
+        'changes': changes,
+        'ruins': ruins,
+        'ruinsTaken': ruinsTaken,
         'cities': _cities(end, id),
         'army': end.units
             .where((u) => u.ownerID == id && u.isCombatUnit)
@@ -108,8 +146,47 @@ class _Slot {
       };
 }
 
+/// A war on a player within this many rounds of a treaty with it is a quick break.
+const _quick = 20;
+
 int _cities(GameState s, String id) =>
     s.buildings.where((b) => b.ownerID == id && b.type == BuildingType.cityCenter).length;
+
+/// Reads one diplomacy line of the event log ('[EVENT] t12 who propose pact -> other {...}').
+void _diplomacy(List<String> words, Map<String, _Slot> slots, Map<(String, String), (String, bool)> pending,
+    Map<(String, String), int> agreed, int round) {
+  final who = words[2], slot = slots[who];
+  if (slot == null) return;
+  switch (words[3]) {
+    case 'propose':
+      final kind = words[4], other = words[6], deal = words.length > 7;
+      final key = deal ? '$kind+deal' : kind;
+      slot.offers[key] = (slot.offers[key] ?? 0) + 1;
+      pending[(who, other)] = (kind, deal);
+    case 'respond':
+      final from = words[6];
+      final (kind, deal) = pending.remove((from, who)) ?? ('?', false);
+      final key = deal ? '$kind+deal' : kind;
+      final answers = words[4] == 'yes' ? slot.yes : slot.no;
+      answers[key] = (answers[key] ?? 0) + 1;
+      if (words[4] != 'yes') return;
+      if (deal || kind == 'deal') {
+        slot.deals++;
+        slots[from]?.deals++;
+      }
+      if (kind == 'peace' || kind == 'pact' || kind == 'alliance') {
+        agreed[(who, from)] = round;
+        agreed[(from, who)] = round;
+      }
+    case 'declareWar':
+      final other = words[5];
+      slot.wars++;
+      final last = agreed[(who, other)];
+      if (last != null && round - last < _quick) slot.quickBreaks++;
+    case 'endDeal':
+      slot.dealsEnded++;
+  }
+}
 
 Map<String, Object?> _play({
   required int seed,
@@ -118,6 +195,9 @@ Map<String, Object?> _play({
   required int turns,
   required StartDistance distance,
   required int? radius,
+  required int gap,
+  required bool deep,
+  required EventFrequency events,
   required List<String> levels,
   required List<int> seesAll,
   required List<int> trial,
@@ -125,7 +205,12 @@ Map<String, Object?> _play({
   GameRng.seed(seed);
   GameEventLog.entries.clear();
   final c = ProviderContainer();
-  c.read(initGameForGuiServiceProvider).initAITestGame(aiPlayerCount: players, distance: distance, radius: radius, worldStyle: args.contains('--classic') ? WorldStyle.classic : WorldStyle.realistic);
+  c.read(initGameForGuiServiceProvider).initAITestGame(
+      aiPlayerCount: players,
+      distance: distance,
+      radius: radius,
+      cityGap: gap,
+      worldStyle: args.contains('--classic') ? WorldStyle.classic : WorldStyle.realistic);
   final notifier = c.read(gameStateProvider.notifier);
   final ctl = c.read(gameControllerProvider);
   final ids = c.read(gameStateProvider).playerManager.playerIds.toList();
@@ -142,6 +227,8 @@ Map<String, Object?> _play({
     }
   }
   if (fog) notifier.setFogOfWar(true);
+  if (deep) notifier.setDiplomacyDeep(true);
+  if (events != EventFrequency.off) notifier.setEventFrequency(events);
   PerceptionTracker.seesAll
     ..clear()
     ..addAll([for (final i in seesAll) ids[i]]);
@@ -150,6 +237,13 @@ Map<String, Object?> _play({
     ..addAll([for (final i in trial) ids[i]]);
 
   final slots = {for (final id in ids) id: _Slot()};
+  final settlerBorn = <String, int>{};
+  // Offers waiting for an answer ((from, to) -> kind, with terms or not) and
+  // the round each pair last agreed to peace, a pact or an alliance.
+  final pending = <(String, String), (String, bool)>{};
+  final agreed = <(String, String), int>{};
+  var relations = <String, DiplomaticStatus>{};
+  final eventsSeen = <EventLogEntry>{};
   final watch = Stopwatch()..start();
   var turn = 0;
   for (; turn < turns; turn++) {
@@ -161,6 +255,7 @@ Map<String, Object?> _play({
     for (final e in GameEventLog.entries) {
       final words = e.split(' ');
       // '[EVENT] t12 ai_player_1 attack ...' and '[EVENT] t12   CAPTURED cityCenter (x,y) a -> b'
+      if (words.length > 5) _diplomacy(words, slots, pending, agreed, round);
       final attacker = words.length > 3 && words[3] == 'attack' ? slots[words[2]] : null;
       if (attacker != null) {
         attacker.attacks++;
@@ -179,6 +274,42 @@ Map<String, Object?> _play({
     }
     GameEventLog.entries.clear();
     if (round % 100 == 0) stderr.writeln('seed $seed fog $fog round $round after ${watch.elapsed.inSeconds} s');
+    if (_trace > 0 && round % _trace == 0) {
+      for (var i = 0; i < ids.length; i++) {
+        final id = ids[i];
+        if (s.isEliminated(id)) continue;
+        final army = s.units.where((u) => u.ownerID == id && u.isCombatUnit).fold(0.0, (a, u) => a + AiView.strengthOf(u));
+        final stands = [
+          for (final o in ids)
+            o == id ? '-' : s.isEliminated(o) ? 'x' : s.diplomacy.status(id, o).name[0].toUpperCase().replaceFirst('P', s.diplomacy.status(id, o) == DiplomaticStatus.pact ? 'N' : 'P'),
+        ].join();
+        stderr.writeln('  r$round #${i + 1} ${names[i]}: cities ${_cities(s, id)}, army ${army.round()}, $stands');
+      }
+    }
+    final now = {for (final e in s.diplomacy.relations.entries) e.key: e.value.status};
+    for (final e in now.entries) {
+      if ((relations[e.key] ?? s.diplomacy.defaultStatus) == e.value) continue;
+      for (final id in ids) {
+        if (e.key.contains(id)) slots[id]!.changes++;
+      }
+    }
+    relations = now;
+    for (final e in s.events.log) {
+      if (e.kind != EventKind.find || !eventsSeen.add(e)) continue;
+      final slot = slots[e.player];
+      if (slot == null) continue;
+      if (e.phase == 'started') slot.ruins++;
+      if (e.phase == 'found') slot.ruinsTaken++;
+    }
+    final settlers = {for (final u in s.units) if (u.type == UnitType.settler) u.id: u.ownerID};
+    settlerBorn.removeWhere((id, _) => !settlers.containsKey(id));
+    for (final MapEntry(key: unit, value: owner) in settlers.entries) {
+      final born = settlerBorn[unit] ??= round;
+      final slot = slots[owner];
+      if (slot == null) continue;
+      slot.settlerRounds++;
+      if (round - born > slot.settlerAge) slot.settlerAge = round - born;
+    }
     for (final id in ids) {
       final slot = slots[id]!;
       final cities = _cities(s, id);
@@ -211,6 +342,9 @@ Map<String, Object?> _play({
     'fog': fog,
     'players': players,
     'distance': radius == null ? distance.name : 'radius $radius',
+    'gap': gap,
+    'deep': deep,
+    'events': events.name,
     'levels': names,
     'seesAll': seesAll,
     'trial': trial,

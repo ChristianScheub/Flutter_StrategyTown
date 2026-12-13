@@ -163,6 +163,27 @@ void main() {
       expect(fail(s, const Propose('d', 'a', ProposalKind.alliance)), ActionError.groupTooBig);
     });
 
+    test('no alliance that unites everybody still in the game', () {
+      GameState only(GameState s, Set<String> left) => s.copyWith(
+            buildings: [for (final b in s.buildings) if (left.contains(b.ownerID)) b],
+            units: [for (final u in s.units) if (left.contains(u.ownerID)) u],
+          );
+      // Two players left: no alliance at all.
+      final two = only(world(), {'a', 'b'});
+      expect(fail(two, const Propose('a', 'b', ProposalKind.alliance)), ActionError.allianceEndsGame);
+      // Three left: a pair may ally, but not the third with them.
+      var three = allied(only(world(), {'a', 'b', 'c'}), 'a', 'b');
+      expect(three.diplomacy.groupOf('a'), {'a', 'b'});
+      expect(fail(three, const Propose('c', 'a', ProposalKind.alliance)), ActionError.allianceEndsGame);
+      // Two offers to the same player at once: the second one cannot be taken.
+      three = only(world(), {'a', 'b', 'c'});
+      three = run(three, const Propose('a', 'c', ProposalKind.alliance));
+      three = run(three, const Propose('b', 'c', ProposalKind.alliance));
+      three = run(three, const Respond('c', 'a', true));
+      expect(executeCommand(three, const Respond('c', 'b', true)).error, ActionError.allianceEndsGame);
+      expect(three.isGameOver, isFalse);
+    });
+
     test('one no ends an alliance proposal for everybody', () {
       var s = allied(world(), 'a', 'b');
       s = run(s, const Propose('c', 'a', ProposalKind.alliance));

@@ -170,9 +170,8 @@ void main() {
       var s = step(equal(), const Propose('b', 'a', ProposalKind.pact));
       s = play(s, full);
       expect(DiplomacyRules.statusOf(s, 'a', 'b'), isNot(DiplomaticStatus.pact));
-      var t = step(equal(), const Propose('b', 'a', ProposalKind.alliance));
-      t = play(t, full);
-      expect(DiplomacyRules.statusOf(t, 'a', 'b'), isNot(DiplomaticStatus.alliance));
+      // An alliance of the last two is not even possible (it would end the game).
+      expect(executeCommand(equal(), const Propose('b', 'a', ProposalKind.alliance)).error, ActionError.allianceEndsGame);
       final fresh = play(equal(), full);
       expect(fresh.diplomacy.proposals.where((p) => p.from == 'a' && p.kind != ProposalKind.peace), isEmpty);
     });
