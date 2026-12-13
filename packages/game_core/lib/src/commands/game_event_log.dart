@@ -54,6 +54,16 @@ class GameEventLog {
       case Attack c:
         final u = GameState.unitById(before.units, c.unitId);
         lines.add('$who attack ${u?.type.name} ${u == null ? '?' : _p(u.position)} -> ${_p(c.target)}');
+      // Diplomacy with its content, so a game's diplomacy can be read back.
+      case Propose c:
+        final terms = c.terms;
+        lines.add('$who propose ${c.kind.name} -> ${c.other}${terms == null || terms.isEmpty ? '' : ' ${terms.toJson()}'}');
+      case Respond c:
+        lines.add('$who respond ${c.accept ? 'yes' : 'no'} <- ${c.from}');
+      case DeclareWar c:
+        lines.add('$who declareWar -> ${c.other}');
+      case EndDeal c:
+        lines.add('$who endDeal -> ${c.other}');
       default:
         lines.add('$who ${command.type}');
     }

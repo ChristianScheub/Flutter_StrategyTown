@@ -73,6 +73,16 @@ void main(List<String> args) {
           'attacks ${avg('attacks').toStringAsFixed(0)}, at war blind ${avg('blindWar').toStringAsFixed(1)} rounds'
           '${list.any((x) => x.$2['settlerAge'] != null) ? ', settlers: oldest ${list.fold<int>(0, (a, x) => max(a, x.$2['settlerAge'] as int? ?? 0))}, '
               'rounds ${avg2('settlerRounds').toStringAsFixed(0)}' : ''}');
+      if (list.any((x) => x.$2['changes'] != null)) {
+        int sumMap(String field) => list.fold<int>(
+            0, (a, x) => a + ((x.$2[field] as Map?)?.values.fold<int>(0, (b, v) => b + (v as int)) ?? 0));
+        final asked = sumMap('yes') + sumMap('no');
+        print('           diplomacy per player: offers ${(sumMap('offers') / list.length).toStringAsFixed(1)}, '
+            'answered yes ${asked == 0 ? '-' : '${(100 * sumMap('yes') / asked).toStringAsFixed(0)} %'}, '
+            'deals ${avg2('deals').toStringAsFixed(1)}, ended early ${avg2('dealsEnded').toStringAsFixed(1)}, '
+            'wars ${avg2('wars').toStringAsFixed(1)}, of those after a treaty ${avg2('quickBreaks').toStringAsFixed(1)}, '
+            'relation changes ${avg2('changes').toStringAsFixed(1)}');
+      }
       print('           median round: sees an enemy ${med('seenUnit')}, an enemy city ${med('seenCity')}, '
           'war ${med('war')}, attacks ${med('attack')}, takes a city ${med('capture')}');
     }

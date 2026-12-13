@@ -102,6 +102,12 @@ class _Slot {
   int attacks = 0, captures = 0, lost = 0, blindWar = 0, peakCities = 0;
   /// Rounds its settlers were on the map in all, and the longest any lived.
   int settlerRounds = 0, settlerAge = 0;
+  /// Diplomacy: offers made and answers given (by kind), wars declared, of
+  /// those wars the ones on a player it had made peace, a pact or an alliance
+  /// with less than [_quick] rounds before, deals ended early, deals agreed
+  /// (either side), and how often its relation to anybody changed.
+  final offers = <String, int>{}, yes = <String, int>{}, no = <String, int>{};
+  int wars = 0, quickBreaks = 0, dealsEnded = 0, deals = 0, changes = 0;
   Map<String, Object?> toJson(GameState end, String id) => {
         'out': out,
         'seenUnit': seenUnit,
@@ -116,6 +122,14 @@ class _Slot {
         'peakCities': peakCities,
         'settlerRounds': settlerRounds,
         'settlerAge': settlerAge,
+        'offers': offers,
+        'yes': yes,
+        'no': no,
+        'wars': wars,
+        'quickBreaks': quickBreaks,
+        'dealsEnded': dealsEnded,
+        'deals': deals,
+        'changes': changes,
         'cities': _cities(end, id),
         'army': end.units
             .where((u) => u.ownerID == id && u.isCombatUnit)
@@ -125,8 +139,47 @@ class _Slot {
       };
 }
 
+/// A war on a player within this many rounds of a treaty with it is a quick break.
+const _quick = 20;
+
 int _cities(GameState s, String id) =>
     s.buildings.where((b) => b.ownerID == id && b.type == BuildingType.cityCenter).length;
+
+/// Reads one diplomacy line of the event log ('[EVENT] t12 who propose pact -> other {...}').
+void _diplomacy(List<String> words, Map<String, _Slot> slots, Map<(String, String), (String, bool)> pending,
+    Map<(String, String), int> agreed, int round) {
+  final who = words[2], slot = slots[who];
+  if (slot == null) return;
+  switch (words[3]) {
+    case 'propose':
+      final kind = words[4], other = words[6], deal = words.length > 7;
+      final key = deal ? '$kind+deal' : kind;
+      slot.offers[key] = (slot.offers[key] ?? 0) + 1;
+      pending[(who, other)] = (kind, deal);
+    case 'respond':
+      final from = words[6];
+      final (kind, deal) = pending.remove((from, who)) ?? ('?', false);
+      final key = deal ? '$kind+deal' : kind;
+      final answers = words[4] == 'yes' ? slot.yes : slot.no;
+      answers[key] = (answers[key] ?? 0) + 1;
+      if (words[4] != 'yes') return;
+      if (deal || kind == 'deal') {
+        slot.deals++;
+        slots[from]?.deals++;
+      }
+      if (kind == 'peace' || kind == 'pact' || kind == 'alliance') {
+        agreed[(who, from)] = round;
+        agreed[(from, who)] = round;
+      }
+    case 'declareWar':
+      final other = words[5];
+      slot.wars++;
+      final last = agreed[(who, other)];
+      if (last != null && round - last < _quick) slot.quickBreaks++;
+    case 'endDeal':
+      slot.dealsEnded++;
+  }
+}
 
 Map<String, Object?> _play({
   required int seed,
@@ -171,6 +224,11 @@ Map<String, Object?> _play({
 
   final slots = {for (final id in ids) id: _Slot()};
   final settlerBorn = <String, int>{};
+  // Offers waiting for an answer ((from, to) -> kind, with terms or not) and
+  // the round each pair last agreed to peace, a pact or an alliance.
+  final pending = <(String, String), (String, bool)>{};
+  final agreed = <(String, String), int>{};
+  var relations = <String, DiplomaticStatus>{};
   final watch = Stopwatch()..start();
   var turn = 0;
   for (; turn < turns; turn++) {
@@ -182,6 +240,7 @@ Map<String, Object?> _play({
     for (final e in GameEventLog.entries) {
       final words = e.split(' ');
       // '[EVENT] t12 ai_player_1 attack ...' and '[EVENT] t12   CAPTURED cityCenter (x,y) a -> b'
+      if (words.length > 5) _diplomacy(words, slots, pending, agreed, round);
       final attacker = words.length > 3 && words[3] == 'attack' ? slots[words[2]] : null;
       if (attacker != null) {
         attacker.attacks++;
@@ -212,6 +271,14 @@ Map<String, Object?> _play({
         stderr.writeln('  r$round #${i + 1} ${names[i]}: cities ${_cities(s, id)}, army ${army.round()}, $stands');
       }
     }
+    final now = {for (final e in s.diplomacy.relations.entries) e.key: e.value.status};
+    for (final e in now.entries) {
+      if ((relations[e.key] ?? s.diplomacy.defaultStatus) == e.value) continue;
+      for (final id in ids) {
+        if (e.key.contains(id)) slots[id]!.changes++;
+      }
+    }
+    relations = now;
     final settlers = {for (final u in s.units) if (u.type == UnitType.settler) u.id: u.ownerID};
     settlerBorn.removeWhere((id, _) => !settlers.containsKey(id));
     for (final MapEntry(key: unit, value: owner) in settlers.entries) {
