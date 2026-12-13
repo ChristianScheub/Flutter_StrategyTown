@@ -72,8 +72,7 @@ and garrison):
 2. Less 5% per defence point of the defender (its own, plus garrison, era gap,
    and +1 of an Elite), never more than 80% less (`GarrisonRules.maxReduction`).
    The Elite point is one of the points, so the cap holds.
-3. Times 1 + the technology bonus of the attacker (research, and the military
-   mastery of another change; together at most +150%).
+3. Times 1 + the technology bonus of the attacker (research and military mastery together, `ResearchRules.attackBonus`, at most +150%).
 4. Times the rank factor of the attacker (1.08 / 1.15): a separate factor after
    step 3, so rank and technology multiply and the cap of step 3 stays.
 5. Times the kind factor, divided by 1 + the technology defence of the defender.
@@ -106,12 +105,12 @@ foreign veterans, the army ranks, and a preview line before an attack.
 
 - The damage estimate of the tactics (`Tactics.damage`) uses both ranks (they are
   part of its cache key), so it equals the real fight.
-- Force and threat estimates use `AiView.fightStrength`: `strengthOf` with the
-  attack part times the rank factor plus the Elite's defence point. An Elite
+- Force and threat estimates use `AiView.powerOf` (mastery factor, now also the
+  rank factor on the attack part, plus the Elite's defence point). An Elite
   counts about 11% more than a Recruit, a Veteran about 4% more. There is no
   XP-seeking behaviour.
 - `AiView.strengthOf` is unchanged and still used by the neural network's
-  inputs, by the score and by diplomacy, so the network sees nothing new
+  inputs and by the score, so the network sees nothing new
   (a test holds the observation vector equal with and without ranks). The
   network files and `tool/train_es.dart` are untouched.
 

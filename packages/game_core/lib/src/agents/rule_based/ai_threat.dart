@@ -48,7 +48,7 @@ class ThreatModel {
       {required bool economyGate}) {
     final owners = v.enemyOwners;
     final myStrength =
-        v.armyStrength + 12.0 * v.buildingCount(BuildingType.defensiveTower) + 10;
+        v.armyPower + 12.0 * v.buildingCount(BuildingType.defensiveTower) + 10;
 
     var instant = 0.0;
     var fightersClose = false;
@@ -58,7 +58,7 @@ class ThreatModel {
       final fighters = v.visibleEnemyUnits
           .where((u) => u.ownerID == o && u.isCombatUnit && u.type != UnitType.commander)
           .toList();
-      final strength = fighters.fold(0.0, (sum, u) => sum + AiView.fightStrength(u));
+      final strength = fighters.fold(0.0, (sum, u) => sum + AiView.powerOf(v.state, u));
 
       var prox = 0.0;
       if (fighters.isNotEmpty) {

@@ -12,6 +12,7 @@ import '../../models/map/position.dart';
 import '../../models/resource/resource.dart';
 import '../../models/units/unit.dart';
 import '../../rules/path_finder.dart';
+import '../../rules/mastery_rules.dart';
 import '../../rules/research_rules.dart';
 import '../../rules/terrain_events.dart';
 import '../../rules/tile_area.dart';
@@ -1023,7 +1024,7 @@ class AiView {
   /// The army strength of [owner] (everything it has, seen or not).
   double strengthOfPlayer(String owner) => state.units
       .where((u) => u.ownerID == owner && u.isCombatUnit && u.type != UnitType.commander)
-      .fold(0.0, (s, u) => s + fightStrength(u));
+      .fold(0.0, (s, u) => s + powerOf(state, u));
 
   /// Enemy flak towers (aircraft stay out of their reach).
   late final List<Building> knownEnemyFlak =
@@ -1035,21 +1036,36 @@ class AiView {
     return cap.attackValue * 1.5 + cap.defenseValue + cap.currentHealth / 10;
   }
 
-  /// [strengthOf] with the rank of the unit (veterans): the attack part
-  /// times the rank's attack factor, plus its defence point. The estimates of
-  /// the computer players use this; the net's inputs and the score keep
-  /// [strengthOf] (they do not see ranks).
-  static double fightStrength(Unit u) {
+  /// [strengthOf] with the attack bonus its owner's mastery gives the unit's
+  /// line in [state] and the rank of the unit (the health that mastery adds is
+  /// in the unit's current health already). Equal to [strengthOf] for an owner without mastery.
+  /// Technology bonuses are not in it, as before.
+  static double powerOf(GameState state, Unit u) {
     final cap = u.combatCapability;
     if (cap == null) return 0;
-    if (cap.xp < VeteranRules.veteranXp) return cap.attackValue * 1.5 + cap.defenseValue + cap.currentHealth / 10;
-    return cap.attackValue * 1.5 * VeteranRules.attackFactor(u) +
-        cap.defenseValue +
-        VeteranRules.defencePoints(u) +
-        cap.currentHealth / 10;
+    final f = MasteryRules.attackFactor(state, u.ownerID, u.type);
+    // Veterans: the rank is a factor of its own next to the mastery (as in a
+    // fight), and an Elite's defence point counts.
+    if (cap.xp >= VeteranRules.veteranXp) {
+      return cap.attackValue * f * VeteranRules.attackFactor(u) * 1.5 +
+          cap.defenseValue +
+          VeteranRules.defencePoints(u) +
+          cap.currentHealth / 10;
+    }
+    if (f == 1.0) return cap.attackValue * 1.5 + cap.defenseValue + cap.currentHealth / 10;
+    return cap.attackValue * f * 1.5 + cap.defenseValue + cap.currentHealth / 10;
   }
 
+  /// The raw army strength (attack, defence and health as they stand, no
+  /// bonus of mastery): what the neural net is shown, unchanged.
   double get armyStrength => _armyStrength;
+
+  /// The strength of my army as the rules judge it: [armyStrength] with the
+  /// attack bonus of the mastery of each unit's line (see [powerOf]). The same
+  /// as [armyStrength] while no mastery has been bought.
+  double get armyPower => state.researchOf(me).mastery.isEmpty ? _armyStrength : _armyPower;
+
+  late final double _armyPower = army.fold(0.0, (s, u) => s + powerOf(state, u));
 
   late final double _armyStrength = _strengthAfter() ?? _strengthOfArmy();
 
@@ -1147,7 +1163,7 @@ class AiView {
     var s = 0.0;
     for (var i = 0; i < units.length; i++) {
       final u = units[i];
-      if (u.ownerID == owner && u.isCombatUnit) s = s + fightStrength(u);
+      if (u.ownerID == owner && u.isCombatUnit) s = s + powerOf(state, u);
     }
     return s;
   }
@@ -1409,7 +1425,7 @@ class AiView {
       armyStrengthOf(owner) +
       (!towers ? const <Building>[] : knownEnemyTowers)
           .where((b) => b.ownerID == owner)
-          .fold(0.0, (sum, t) => sum + 12.0 + 6.0 * t.level); // a tower kills a unit every round
+          .fold(0.0, (sum, t) => sum + (12.0 + 6.0 * t.level) * (1 + ResearchRules.attackBonus(state, owner, UnitType.virtualTower))); // a tower kills a unit every round
 
   /// The enemy that is easiest and closest to attack, or null.
   ///
@@ -1453,7 +1469,7 @@ class AiView {
     return out;
   }
 
-  double get enemyArmyStrength => enemyArmy.fold(0.0, (s, u) => s + fightStrength(u));
+  double get enemyArmyStrength => enemyArmy.fold(0.0, (s, u) => s + powerOf(state, u));
 
   /// Enemy fighting units close to anything of mine, nearest first.
   List<Unit> threatsNear({int radius = 9}) => _threats[radius] ??= _sharedThreats(radius);

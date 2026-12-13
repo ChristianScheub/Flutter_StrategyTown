@@ -142,7 +142,7 @@ class Tactics {
   double enemyPowerAt(Position p, {List<Unit>? among}) {
     var sum = 0.0;
     for (final e in among ?? enemies) {
-      if (_strikesOn(e, p) > 0) sum += AiView.fightStrength(e);
+      if (_strikesOn(e, p) > 0) sum += AiView.powerOf(state, e);
     }
     return sum;
   }
@@ -156,7 +156,7 @@ class Tactics {
     var sum = 0.0;
     for (final u in state.units) {
       if (u.ownerID != me || !u.isCombatUnit || u.isAir || u.type == UnitType.commander) continue;
-      if (u.position.manhattanDistance(p) <= radius) sum += AiView.fightStrength(u);
+      if (u.position.manhattanDistance(p) <= radius) sum += AiView.powerOf(state, u);
     }
     return sum;
   }

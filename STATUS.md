@@ -867,9 +867,9 @@ Fighting units earn experience and rise from Recruit to Veteran and Elite. One r
 | XP | hit on a combat-capable unit +1, kill +3 more, a defender that survives a hit +1 once per round and only below 8 XP (guards become Veterans, never Elite) |
 | No XP | buildings and walls, civilians, boats/planes without an attack, targets that cannot hit the attacker's layer (aircraft against ground troops); a unit attacks once per round, so no pair can be farmed (a per-pair cap would never apply) |
 | Bonuses | Veteran +8% attack; Elite +15% attack and +1 defence point (inside the 5% per point rule, 80% cap holds) |
-| Order | base attack, defence points (own + garrison + era gap + Elite point, 80% cap), x (1 + technology bonus; mastery of another change goes in here, cap +150%), x rank factor, x kind / (1 + technology defence), x sword, rounded; a rank gain of at least 0.3 before rounding counts as at least 1 point |
+| Order | base attack, defence points (own + garrison + era gap + Elite point, 80% cap), x (1 + technology bonus; mastery is inside `ResearchRules.attackBonus`, cap +150%), x rank factor, x kind / (1 + technology defence), x sword, rounded; a rank gain of at least 0.3 before rounding counts as at least 1 point |
 | Lifetime | healing, research and moves keep XP; death loses it; no operation merges or splits units (`mergedXp` weighted average rounded down, `splitXp` keeps XP, for later) |
-| Computer players | `Tactics.damage` uses both ranks (cache key); force and threat estimates use `AiView.fightStrength` (+4% Veteran, +11% Elite); `strengthOf` (net, score, diplomacy) unchanged; no XP-seeking behaviour |
+| Computer players | `Tactics.damage` uses both ranks (cache key); force and threat estimates use `AiView.powerOf` (mastery and rank, +4% Veteran, +11% Elite); `strengthOf` (net, score) unchanged; no XP-seeking behaviour |
 | Score | kills and captures keep their glory; ranks give no points, so nothing is counted twice |
 | Saves | `xp` and `guardRound` written only when above 0 (also in the checksum); `UnitFactory.fromJson` now restores attack, defence, health and max health of a fighter (before it reset to a new unit of the type) |
 
@@ -902,3 +902,36 @@ Fighting units earn experience and rise from Recruit to Veteran and Elite. One r
 - **Tests**: `game_core/test/veterans_test.dart` (29 tests: thresholds, bonuses, each XP rule, defender cap, no farming, buildings/civilians/aircraft, tower shots, 80% cap, preview equals the real fight for every pair/rank/garrison, rounding of small damage, healing, JSON round trip and checksum, merge/split, promotions, army overview, tactics estimate equals fight, observation of the net unchanged, a computer-player game). `dart test` in `game_core`: 641 passed (612 before); `flutter test`: see the PR; `flutter analyze` at the baseline of 9 warnings. `ai_test` used seed 1 for a 3-player Very Easy game that now ends in a stalemate (no winner in 600 rounds; seeds 2 to 11 decide as before): the test uses seed 2 instead.
 - **What the screens will need**: see the API table in `docs/veterans.md` (`VeteranRules.rankOf/xpOf/xpToNext/armyRanks/promotionsOf`, `CombatSystem.breakdown` with `BreakdownLine`s, `GameEvents.promotions`).
 - Not done: screens, mastery (another change), retraining of the network.
+
+## Military mastery
+
+Repeatable military research per line of units (infantry, ranged, cavalry, siege, fortification; armour, navy and air are locked placeholder rows), +8% attack and health per level (levels 11 to 30: +2%), a free level for every new era, a tail that turns late resources into strength. One rule set for everybody (human and computer players); no option; old saves are not migrated. Rules, formulas and the API for the screens: `docs/military-mastery.md`. All numbers are in `rules/mastery_rules.dart` (`MasteryRules`). Game logic only: no new screens (the tech tree screens only use `PlayerResearch.busy` / `busyCount`).
+
+| Constant | Value |
+| --- | --- |
+| Effect | +8% attack and health per level 1-10 (+2% for 11-30), in the same sum as the technologies; technology + mastery attack capped at +150%. Fortification: +8% tower damage, tower health, wall health (existing and new). Siege: also +8% damage against buildings |
+| Cap | level 10 main range, highest level = 2 x era (2/4/6/8/10); tail 11-30 only from level 10, no era cap; levels never decay |
+| Cost | base of the line (Drill 140/100/110, Composite bows 140/100/90, Lances 150/100/110, Siege crews 150/110/100, Fortification 150/200/60) x 3 per era (tier = ceil(level/2)) x 1.25 per level; tail x **1.08** per level (the planned 1.35 gave 85 million for level 30) |
+| Duration | 5, 6, 7, 8, 8, 10, 10, 12, 12, 14 rounds; tail 12-14; one university like a technology (shared), savings as for technologies |
+| Era gift | one free level (line of choice) when era II, III, IV, V is entered the first time; pending until chosen, instant, no university |
+| Computer players | gift at once (most units); levels after 30 technologies or era III, at most half of the universities (all when no technology can start), line by units/(level+1), fortification from 4 towers, pays 1.5 x price; strength estimates include mastery; neural net inputs unchanged |
+
+- **Level 10 of infantry** costs 211,225 (2.9 rounds of a computer player's income of 73k at round 226, 1.3 at round 500, 10 rounds of a human-like 20k at round 275), levels 1-10 together 483,000; **level 30** costs 984,513 (6.2 rounds of 160k at round 500, 14 of a human-like 70k at round 800); tail 11-30 together 10.4 million per line.
+- **Tournaments** (2 players near, 12 games per pairing with seats swapped, no events, classic diplomacy), "before" = origin/main at the start, "after" = this branch. Games won by slot (undecided), average decided game length in rounds, cities / army at the end per slot (mean of 6 games), agent errors 0 in every run:
+
+| Run | before | after | cities / army before -> after |
+| --- | --- | --- | --- |
+| Medium vs Easy, 250 r | 3/0 (3), 144 | 3/0 (3), 139 | 13.3, 4.5 / 314, 66 -> 14.0, 3.8 / 326, 58 |
+| Easy vs Medium | 0/4 (2), 133 | 0/5 (1), 155 | 3.0, 13.2 / 49, 325 -> 1.7, 15.0 / 23, 323 |
+| mediumEnhanced vs Medium, 300 r | 1/0 (5), 115 | 4/0 (2), 180 | 18.8, 7.7 / 281, 212 -> 18.5, 3.3 / 331, 83 |
+| Medium vs mediumEnhanced | 0/2 (4), 264 | 0/2 (4), 283 | 5.7, 22.0 / 141, 346 -> 7.2, 21.0 / 201, 334 |
+| hardRules vs Medium, 300 r | 0/0 (6), - | 3/0 (3), 218 | 20.8, 9.2 / 308, 271 -> 19.3, 5.2 / 330, 149 |
+| Medium vs hardRules | 0/1 (5), 208 | 0/2 (4), 288 | 9.3, 19.5 / 170, 342 -> 5.7, 22.2 / 186, 346 |
+
+  The 3-player run (6 games): wins by slot 2/3/2 (2 undecided), 197 rounds before; 1/3/2 (2 undecided), 204 after (an alliance can win together); cities 7.2 / 13.7 / 13.2 -> 5.5 / 17.5 / 10.3. Nothing collapses: the stronger level keeps its lead everywhere, Medium still beats Easy; more games are decided (mediumEnhanced vs Medium 1 -> 4, hardRules vs Medium 0 -> 3 of 6) because the army grows with the era and the research. Computer players end a 250-300 round game with about 3-9 levels per line (Easy 2-4).
+- **Long games** (mediumEnhanced vs Medium, 1000 rounds, seeds 1-3): before: 3 of 3 decided, after 588 rounds on average, highest tower level 31-33, biggest store 39M-78M; after: 3 of 3 decided after 203 rounds on average, highest tower 13-18, biggest store 0.8M-5.4M (the limit 999,999,999 is far away; before it was 78M). Mastery of the winner at the end: for example ranged 15, cavalry 13, fortification 11, siege 10, infantry 4. Median round time 42 ms before, 33 ms after. No stalemate in these seeds; the tail was not bought in these short games (it is reached late); a stalemate pairing was not looked for.
+- **Determinism** (`tool/determinism_check.dart`, seeds 7 and 52, 2 and 3 players): two runs of this branch give identical lines, with `--turns 250` (default levels) and with `--turns 300 --levels mediumEnhanced,medium,easy`.
+- **Limits found by the measurement of PR 0** (see `docs/military-mastery.md`): tower shots are at the damage cap from tower level 8 to 10, so army mastery does nothing against towers there and tower damage of the fortification line works below that only; the use of the fortification line is tower and wall health. The fight rounds the damage to whole numbers (unchanged): +8% and +16% can give the same damage for a weak hit, the damage never falls with the level (test).
+- **Tests**: `game_core/test/mastery_test.dart` (unit table, locked lines, bonus sum and cap +150%, costs and durations at levels 1, 2, 3, 10, 11, 30, caps by era, tail rules, shared universities, library loss, era gift flow and jumps, health of existing units, towers and walls, fights, preview = real damage, siege and fortification damage, JSON round trip, commands, query), `mastery_ai_test.dart` (strength estimates, a game of two computer players: gifts, slots, store limit). `dart test` in `game_core`: 649 passed (612 before), `flutter test`: 529 passed, 102 skipped, `flutter analyze` at the baseline of 9 warnings.
+- **What the screens will need**: see "API for the screens" in `docs/military-mastery.md` (`MasteryRules.overview/status`, `BuyMastery`, `ChooseEraGift`, `PlayerResearch.giftsPending`, `ActionError` reasons).
+- Not done: armour, navy, air, screens, retraining of the network, mastery in the score.

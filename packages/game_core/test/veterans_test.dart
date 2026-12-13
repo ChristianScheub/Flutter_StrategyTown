@@ -424,12 +424,13 @@ void main() {
       final r = make(UnitType.knight, 0, 0);
       final v = make(UnitType.knight, 0, 0, xp: 8);
       final e = make(UnitType.knight, 0, 0, xp: 32);
-      expect(AiView.fightStrength(r), AiView.strengthOf(r));
-      expect(AiView.fightStrength(v), greaterThan(AiView.fightStrength(r)));
-      expect(AiView.fightStrength(e), greaterThan(AiView.fightStrength(v)));
+      final s0 = world();
+      expect(AiView.powerOf(s0, r), AiView.strengthOf(r));
+      expect(AiView.powerOf(s0, v), greaterThan(AiView.powerOf(s0, r)));
+      expect(AiView.powerOf(s0, e), greaterThan(AiView.powerOf(s0, v)));
       expect(AiView.strengthOf(e), AiView.strengthOf(r), reason: 'the base strength ignores ranks');
       // Modest: an Elite is worth well under +20 %.
-      expect(AiView.fightStrength(e) / AiView.fightStrength(r), lessThan(1.2));
+      expect(AiView.powerOf(s0, e) / AiView.powerOf(s0, r), lessThan(1.2));
     });
 
     test('the neural observation does not change with ranks', () {

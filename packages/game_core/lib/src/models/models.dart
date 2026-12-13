@@ -28,6 +28,7 @@ export 'buildings/mill.dart';
 export 'buildings/sawmill.dart';
 export 'buildings/university.dart';
 export 'buildings/wall.dart';
+export 'research/mastery.dart';
 export 'research/player_research.dart';
 export 'research/technology.dart';
 export 'buildings/warehouse.dart';

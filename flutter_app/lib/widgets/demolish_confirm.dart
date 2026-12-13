@@ -32,7 +32,7 @@ class DemolishConfirm {
         state.buildings.where((x) => x.ownerID == b.ownerID && x.type == BuildingType.library).length == 1) {
       return 'This is your last library: all research will be forgotten.';
     }
-    if (b.type == BuildingType.university && state.researchOf(b.ownerID).active.containsKey(b.id)) {
+    if (b.type == BuildingType.university && state.researchOf(b.ownerID).busy(b.id)) {
       return 'The research running here is lost.';
     }
     return null;

@@ -290,6 +290,16 @@ void main(List<String> args) {
         '#${i + 1}=${end.buildings.where((b) => b.ownerID == ids[i] && b.type == BuildingType.cityCenter).length}c/'
             '${end.units.where((u) => u.ownerID == ids[i] && u.isCombatUnit && !u.isAir).length}a'
     ].join(' ')}');
+    // Mastery levels, the highest tower and the biggest store at the end of each seat.
+    print('mastery: ${[
+      for (var i = 0; i < ids.length; i++)
+        '#${i + 1}=${[
+          for (final e in end.researchOf(ids[i]).mastery.entries) '${e.key.name.substring(0, 3)}${e.value}'
+        ].join('/')}${end.researchOf(ids[i]).giftsPending > 0 ? '+${end.researchOf(ids[i]).giftsPending}gift' : ''}'
+    ].join(' ')} | towers max L${end.buildings.where((b) => b.type == BuildingType.defensiveTower).fold(0, (m, b) => b.level > m ? b.level : m)} '
+        '| biggest store ${[
+      for (final id in ids) for (final t in ResourceType.values) end.getPlayerResources(id).getAmount(t)
+    ].reduce((a, b) => a > b ? a : b)}');
     int count(String word) => GameEventLog.entries.where((e) => e.toLowerCase().contains(word)).length;
     final dis = count('disembark');
     final emb = count('embark') - dis;
