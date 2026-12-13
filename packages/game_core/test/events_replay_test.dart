@@ -64,8 +64,11 @@ void main() {
 
   test('with events off the game is the same as one that never knew them', () {
     final off = record(seed: 8, turns: 70, events: EventFrequency.off).$2;
-    expect(off.events, GameEvents.none);
-    expect(off.toJson().containsKey('events'), isFalse);
+    // The record of fallen cities is not an event of the game.
+    expect(off.events.copyWith(captures: const []), GameEvents.none);
+    expect(off.events.isEmpty, isTrue);
+    final saved = off.toJson()['events'] as Map<String, dynamic>?;
+    expect(saved == null || saved.keys.every((k) => k == 'captures'), isTrue);
     expect(off.toJson().containsKey('eventFrequency'), isFalse);
   }, timeout: const Timeout(Duration(minutes: 4)));
 }
