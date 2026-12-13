@@ -86,6 +86,32 @@ class Vision {
     _add(to);
   }
 
+  /// A far eye of reach [reach] went from [from] to [to] (a scout plane of
+  /// the side moved); false when there is no such eye.
+  bool _moveFar(Position from, Position to, int reach) {
+    for (var i = 0; i < _far.length; i++) {
+      final (e, r) = _far[i];
+      if (r == reach && e == from) {
+        _far[i] = (to, reach);
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /// A far eye of reach [reach] on [at] closed (a scout plane of the side is
+  /// gone); false when there is no such eye.
+  bool _removeFar(Position at, int reach) {
+    for (var i = 0; i < _far.length; i++) {
+      final (e, r) = _far[i];
+      if (r == reach && e == at) {
+        _far.removeAt(i);
+        return true;
+      }
+    }
+    return false;
+  }
+
   /// Whether [p] is in sight.
   bool sees(Position p) {
     final cx = _cell(p.x), cy = _cell(p.y);
@@ -113,8 +139,11 @@ class Perception {
 
   static GameState of(GameState state, String player) {
     if (!state.fogOfWar) return state;
-    final vision = Vision.of(state, player);
-    final side = Vision.sideOf(state, player);
+    return _of(state, player, Vision.of(state, player), Vision.sideOf(state, player));
+  }
+
+  /// [of] with [vision] and [side] as [Vision.of] and [Vision.sideOf] give them.
+  static GameState _of(GameState state, String player, Vision vision, Set<String> side) {
     final units = <Unit>[
       for (final u in state.units)
         if (side.contains(u.ownerID) || vision.sees(u.position)) u,
@@ -136,12 +165,13 @@ class Perception {
     }
     // Who is still in is known to all (the players list shows it): a player
     // out of sight is not taken for eliminated.
-    final playersIn = {
-      for (final id in state.playerManager.playerIds)
-        if (!state.isEliminated(id)) id,
-    };
-    return state.copyWith(units: units, buildings: buildings, playersIn: playersIn);
+    return state.copyWith(units: units, buildings: buildings, playersIn: _playersIn(state));
   }
+
+  static Set<String> _playersIn(GameState state) => {
+        for (final id in state.playerManager.playerIds)
+          if (!state.isEliminated(id)) id,
+      };
 
   /// What [player] and its allies remember, each building once (the latest
   /// sighting), in the order of the building ids.
@@ -198,6 +228,10 @@ class PerceptionTracker {
   /// when it is shown as it is now (-1: not shown, or as remembered).
   List<int> _buildingPlace = const [];
 
+  /// The ids of the known buildings (made when first asked; a follow only
+  /// replaces buildings by ones of the same id).
+  Set<String>? _knownIds;
+
   GameState of(GameState real) {
     if (!real.fogOfWar || seesAll.contains(player)) return real;
     if (identical(real, _real)) return _known!;
@@ -207,14 +241,15 @@ class PerceptionTracker {
   }
 
   GameState _anew(GameState real) {
-    final known = Perception.of(real, player);
+    // Only asked with fog of war (see [of]); the view's vision is the one kept.
     final vision = Vision.of(real, player);
+    final side = Vision.sideOf(real, player);
+    final known = Perception._of(real, player, vision, side);
     final ids = <String, int>{};
     for (var i = 0; i < known.units.length; i++) {
       ids[known.units[i].id] = i;
     }
     _place = [for (final u in real.units) ids[u.id] ?? -1];
-    final side = Vision.sideOf(real, player);
     _inSight = {
       for (final b in known.buildings)
         if (!side.contains(b.ownerID) && vision.sees(b.position)) b.id,
@@ -226,6 +261,7 @@ class PerceptionTracker {
       if (side.contains(b.ownerID) || _inSight.contains(b.id)) shownNow[b.id] = i;
     }
     _buildingPlace = [for (final b in real.buildings) shownNow[b.id] ?? -1];
+    _knownIds = null;
     _vision = vision;
     _real = real;
     return _known = known;
@@ -257,85 +293,213 @@ class PerceptionTracker {
       if (next != null) buildings = next;
     }
 
-    // Units that changed, and one new unit of the side at the end (trained).
-    var changed = ListChanges.between(before.units, real.units);
+    // Units that changed, and one new unit of the side at the end (trained)
+    // or one unit gone (fallen, with the units that changed in that command).
+    final beforeUnits = before.units, realUnits = real.units;
+    var changed = ListChanges.between(beforeUnits, realUnits);
     Unit? added;
+    // The place of the unit gone in the units before (-1: none gone).
+    var gone = -1;
     if (changed == null) {
-      final n = before.units.length;
-      if (real.units.length != n + 1) return null;
-      for (var i = 0; i < n; i++) {
-        if (!identical(before.units[i], real.units[i])) return null;
+      final n = beforeUnits.length;
+      if (realUnits.length == n + 1) {
+        for (var i = 0; i < n; i++) {
+          if (!identical(beforeUnits[i], realUnits[i])) return null;
+        }
+        added = realUnits.last;
+        if (!side.contains(added.ownerID) || added.spec.vision > 0) return null;
+        changed = const [];
+      } else if (realUnits.length + 1 == n) {
+        gone = _goneAt(beforeUnits, realUnits);
+        if (gone < 0) return null;
+        changed = [
+          for (var i = 0; i < n - 1; i++)
+            if (!identical(beforeUnits[i < gone ? i : i + 1], realUnits[i])) i,
+        ];
+      } else {
+        return null;
       }
-      added = real.units.last;
-      if (!side.contains(added.ownerID) || added.spec.vision > 0) return null;
-      changed = const [];
     }
+    // The place in the units before of the unit at [i] now.
+    int wasAt(int i) => gone < 0 || i < gone ? i : i + 1;
+    // The side's own players: few, looked through instead of hashed.
+    final sideIds = side.toList(growable: false);
+    bool onSide(String owner) {
+      for (var k = 0; k < sideIds.length; k++) {
+        final id = sideIds[k];
+        if (identical(id, owner) || id == owner) return true;
+      }
+      return false;
+    }
+
+    // The moves (from, to) and how far around them sight may have changed:
+    // [Vision.sight], farther for a scout plane.
     final moved = <(Position, Position)>[];
+    final radii = <int>[];
     for (final i in changed) {
-      final was = before.units[i], now = real.units[i];
+      final was = beforeUnits[wasAt(i)], now = realUnits[i];
       if (was.id != now.id || was.ownerID != now.ownerID || was.type != now.type) return null;
       if (was.position == now.position) continue;
-      // Only units of the side move in its turn; a scout plane sees farther.
-      if (!side.contains(now.ownerID) || now.spec.vision > 0) return null;
+      // Only units of the side move in its turn.
+      if (!side.contains(now.ownerID)) return null;
+      final far = now.spec.vision;
+      if (far > 0) {
+        // A scout plane sees farther: its far eye moves with it.
+        if (was.spec.vision != far || !vision._moveFar(was.position, now.position, vision._range + far)) return null;
+        radii.add(_reachOf(vision, far));
+      } else {
+        radii.add(Vision.sight);
+      }
       moved.add((was.position, now.position));
     }
     if (added != null) {
       vision._add(added.position);
+      radii.add(Vision.sight);
       moved.add((added.position, added.position));
     }
+    if (gone >= 0) {
+      final u = beforeUnits[gone];
+      if (side.contains(u.ownerID)) {
+        // One of the side's eyes closed.
+        final far = u.spec.vision;
+        if (far > 0) {
+          if (!vision._removeFar(u.position, vision._range + far)) return null;
+          radii.add(_reachOf(vision, far));
+        } else {
+          radii.add(Vision.sight);
+        }
+        vision._remove(u.position);
+        moved.add((u.position, u.position));
+      }
+    }
     if (moved.isNotEmpty) {
-      for (final (from, to) in moved) {
+      // The places sight may have changed around, as numbers.
+      final xs = <int>[], ys = <int>[], rs = <int>[];
+      for (var k = 0; k < moved.length; k++) {
+        final (from, to) = moved[k];
         if (from != to) vision._move(from, to);
+        xs.add(from.x);
+        ys.add(from.y);
+        rs.add(radii[k]);
+        if (from != to) {
+          xs.add(to.x);
+          ys.add(to.y);
+          rs.add(radii[k]);
+        }
+      }
+      final count = xs.length;
+      // The box around all of them: most things lie outside it.
+      var minX = xs[0] - rs[0], maxX = xs[0] + rs[0], minY = ys[0] - rs[0], maxY = ys[0] + rs[0];
+      for (var k = 1; k < count; k++) {
+        if (xs[k] - rs[k] < minX) minX = xs[k] - rs[k];
+        if (xs[k] + rs[k] > maxX) maxX = xs[k] + rs[k];
+        if (ys[k] - rs[k] < minY) minY = ys[k] - rs[k];
+        if (ys[k] + rs[k] > maxY) maxY = ys[k] + rs[k];
       }
       // What sight changed near the moves: the others' things there must
       // stay as known or unknown as they were, or all is looked at anew.
       bool near(Position p) {
-        for (final (from, to) in moved) {
-          if (p.manhattanDistance(from) <= Vision.sight || p.manhattanDistance(to) <= Vision.sight) return true;
+        final x = p.x, y = p.y;
+        if (x < minX || x > maxX || y < minY || y > maxY) return false;
+        for (var k = 0; k < count; k++) {
+          if ((x - xs[k]).abs() + (y - ys[k]).abs() <= rs[k]) return true;
         }
         return false;
       }
 
-      for (var i = 0; i < before.units.length; i++) {
-        final u = real.units[i];
-        if (side.contains(u.ownerID) || !near(u.position)) continue;
-        if (vision.sees(u.position) != (_place[i] >= 0)) return _restart();
+      for (var i = 0, n = added != null ? beforeUnits.length : realUnits.length; i < n; i++) {
+        final u = realUnits[i];
+        final p = u.position;
+        if (p.x < minX || p.x > maxX || p.y < minY || p.y > maxY) continue;
+        if (!near(p) || onSide(u.ownerID)) continue;
+        if (vision.sees(p) != (_place[wasAt(i)] >= 0)) return _restart();
       }
-      final shown = {for (final b in buildings) b.id};
       for (final b in real.buildings) {
-        if (side.contains(b.ownerID) || !near(b.position)) continue;
-        if (vision.sees(b.position) && !shown.contains(b.id)) return _restart();
+        final p = b.position;
+        if (p.x < minX || p.x > maxX || p.y < minY || p.y > maxY) continue;
+        if (!near(p) || onSide(b.ownerID)) continue;
+        if (vision.sees(p) && !(_knownIds ??= {for (final b in buildings) b.id}).contains(b.id)) {
+          return _restart();
+        }
       }
       // A known building that comes into sight or goes out of it is shown
       // as it is now or as remembered: all anew.
       for (final b in buildings) {
-        if (side.contains(b.ownerID) || !near(b.position)) continue;
-        if (vision.sees(b.position) != _inSight.contains(b.id)) return _restart();
+        final p = b.position;
+        if (p.x < minX || p.x > maxX || p.y < minY || p.y > maxY) continue;
+        if (!near(p) || onSide(b.ownerID)) continue;
+        if (vision.sees(p) != _inSight.contains(b.id)) return _restart();
       }
     }
     final units = [...known.units];
     final places = <int>[];
     for (final i in changed) {
-      final at = _place[i];
+      final at = _place[wasAt(i)];
       if (at < 0) continue;
-      units[at] = real.units[i];
+      units[at] = realUnits[i];
       places.add(at);
     }
+    final goneAt = gone >= 0 ? _place[gone] : -1;
     if (added != null) {
       _place = [..._place, units.length];
       units.add(added);
+    } else if (gone >= 0) {
+      // The places after the unit gone move up by one, as do the known ones
+      // after it when it was known.
+      final place = List<int>.filled(realUnits.length, -1);
+      for (var i = 0; i < place.length; i++) {
+        final at = _place[wasAt(i)];
+        place[i] = goneAt >= 0 && at > goneAt ? at - 1 : at;
+      }
+      _place = place;
+      if (goneAt >= 0) {
+        units.removeAt(goneAt);
+      } else {
+        places.sort();
+        ListChanges.replaced(units, known.units, places);
+      }
     } else {
       places.sort();
       ListChanges.replaced(units, known.units, places);
     }
+    var playersIn = known.playersIn;
+    if (gone >= 0) {
+      // As a fresh start gives it: who is in may have changed (the last unit
+      // of a player fell), and the buildings come as a list of their own
+      // (answers are kept per list of buildings).
+      final now = Perception._playersIn(real);
+      if (playersIn == null || now.length != playersIn.length || !playersIn.containsAll(now)) return null;
+      if (identical(buildings, known.buildings)) buildings = [...buildings];
+      playersIn = now;
+    }
     _real = real;
-    return _known = real.copyWith(units: units, buildings: buildings, playersIn: known.playersIn);
+    return _known = real.copyWith(units: units, buildings: buildings, playersIn: playersIn);
   }
+
+  /// The place in [before] of the one unit that is not in [now] (by id; every
+  /// other unit in the same order), -1 when [now] differs otherwise.
+  static int _goneAt(List<Unit> before, List<Unit> now) {
+    var gone = 0;
+    final n = now.length;
+    while (gone < n && _sameId(before[gone], now[gone])) {
+      gone++;
+    }
+    for (var i = gone; i < n; i++) {
+      if (!_sameId(before[i + 1], now[i])) return -1;
+    }
+    return gone;
+  }
+
+  static bool _sameId(Unit a, Unit b) => identical(a, b) || identical(a.id, b.id) || a.id == b.id;
 
   GameState? _restart() {
     _real = null;
     return null;
   }
+
+  /// How far around a scout plane (sight [far] beyond the range) sight may change.
+  static int _reachOf(Vision vision, int far) =>
+      (vision._range > Vision.sight ? vision._range : Vision.sight) + far;
 
   void _check(GameState real, GameState known) {
     final full = Perception.of(real, player);
@@ -372,7 +536,7 @@ class FogRules {
     final at = _actorPosition(before, after, command);
     if (at == null) return after;
     final reach = _reachAt(after, command.playerId, at);
-    return _remember(after, command.playerId, (p) => p.manhattanDistance(at) <= reach);
+    return _remember(after, command.playerId, null, at: at, reach: reach);
   }
 
   /// At the end of round [round]: every player remembers everything in its
@@ -396,8 +560,10 @@ class FogRules {
   static int _reachAt(GameState state, String player, Position at) {
     final sight = Vision.sightOf(state);
     var reach = sight;
+    final x = at.x, y = at.y;
     for (final u in state.units) {
-      if (u.ownerID == player && u.position == at && u.spec.vision > 0) {
+      final p = u.position;
+      if (p.x == x && p.y == y && u.ownerID == player && u.spec.vision > 0) {
         final r = sight + u.spec.vision;
         if (r > reach) reach = r;
       }
@@ -429,10 +595,14 @@ class FogRules {
     };
   }
 
-  /// [player] looks at every tile for which [inSight] holds: the others'
-  /// buildings there are remembered as they are now, remembered ones no
-  /// longer there (or taken by its side) are forgotten.
-  static GameState _remember(GameState state, String player, bool Function(Position p) inSight, {int? round}) {
+  /// [player] looks at every tile for which [inSight] holds (or, without it,
+  /// every tile within [reach] of [at]): the others' buildings there are
+  /// remembered as they are now, remembered ones no longer there (or taken by
+  /// its side) are forgotten.
+  static GameState _remember(GameState state, String player, bool Function(Position p)? inSight,
+      {int? round, Position? at, int reach = 0}) {
+    final ax = at?.x ?? 0, ay = at?.y ?? 0;
+    bool sees(Position p) => inSight == null ? (p.x - ax).abs() + (p.y - ay).abs() <= reach : inSight(p);
     final seenIn = round ?? state.turn;
     final side = Vision.sideOf(state, player);
     final old = state.fogMemory[player] ?? FogMemory.empty;
@@ -440,7 +610,7 @@ class FogRules {
     Map<String, RememberedBuilding> edit() => next ??= Map.of(old.buildings);
     final here = <String, Building>{};
     for (final b in state.buildings) {
-      if (!inSight(b.position)) continue;
+      if (!sees(b.position)) continue;
       here[b.id] = b;
       if (side.contains(b.ownerID)) continue;
       final had = old.buildings[b.id];
@@ -450,7 +620,7 @@ class FogRules {
     }
     for (final e in old.buildings.entries) {
       final b = e.value.building;
-      if (!inSight(b.position)) continue;
+      if (!sees(b.position)) continue;
       final now = here[e.key];
       if (now == null || now.position != b.position || side.contains(now.ownerID)) edit().remove(e.key);
     }
