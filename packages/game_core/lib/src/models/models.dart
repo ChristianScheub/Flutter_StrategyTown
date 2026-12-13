@@ -14,6 +14,7 @@ export 'buildings/dam.dart';
 export 'units/unit_spec.dart';
 export 'buildings/fortress.dart';
 export 'game/diplomacy.dart';
+export 'game/diplomacy_factors.dart';
 export 'game/game_setup.dart';
 export 'buildings/airfield.dart';
 export 'buildings/flak_tower.dart';

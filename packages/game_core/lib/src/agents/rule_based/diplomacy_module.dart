@@ -1,6 +1,7 @@
 import '../../commands/game_command.dart';
 import '../../models/buildings/building.dart';
 import '../../models/game/diplomacy.dart';
+import '../../models/game/diplomacy_factors.dart';
 import '../../models/game/game_state.dart';
 import '../../models/units/unit.dart';
 import '../../rules/diplomacy_rules.dart';
@@ -100,58 +101,106 @@ class DiplomacyModule {
 
   bool _accepts(Proposal p) => _decide(p.from, p.kind).yes;
 
+  /// Weights of the decisive factors (in "points"; see [DiplomacyAnswer]).
+  /// A rule that decides by itself counts this much for its side; a
+  /// comparison of strengths counts its margin as a percentage of the larger
+  /// army, so a close call is a small number.
+  static const double twoFrontsWeight = 40;
+  static const double sharedEnemyWeight = 40;
+  static const double calmBordersWeight = 30;
+
+  /// The margin of [lead] over [other] strengths as points: positive when
+  /// [lead] is above zero. The sign is exactly the sign of [lead].
+  static double _margin(double lead, double a, double b) {
+    final scale = a > b ? a : b;
+    return scale > 0 ? lead / scale * 100 : 0.0;
+  }
+
   /// How the AI answers [kind] from [other], and why, in words for [other]
-  /// (the one who asks). The answer is the one [_answer] gives; the reason
-  /// only explains it.
-  ({bool yes, String why}) _decide(String other, ProposalKind kind) {
+  /// (the one who asks), with the factors and vetoes behind it. The answer is
+  /// the one [_answer] gives; the rules are those of the AI as ever, only
+  /// written as numbers: the first veto or deciding rule that applies ends the
+  /// check, and the sum of the factors above zero is a yes.
+  DiplomacyAnswer _decide(String other, ProposalKind kind) {
     final theirs = _strengthOf(other);
     final mine = _mine;
+    final factors = <DiplomacyFactor>[];
+
+    DiplomacyAnswer veto(String why, [String? hint]) =>
+        DiplomacyAnswer(yes: false, why: why, factors: factors, vetoes: [DiplomacyVeto(why, hint)]);
+
+    DiplomacyAnswer conclude(String yesWhy, String noWhy) {
+      final yes = factors.fold(0.0, (a, f) => a + f.value) > DiplomacyAnswer.threshold;
+      return DiplomacyAnswer(yes: yes, why: yes ? yesWhy : noWhy, factors: factors);
+    }
+
     switch (kind) {
       case ProposalKind.peace:
         final since = s.state.diplomacy.relation(me, other).since;
-        if (s.state.turn - since < 8) {
-          return (yes: false, why: 'the war is only ${s.state.turn - since} rounds old'); // a war is not over after a few rounds
+        final age = s.state.turn - since;
+        if (age < 8) {
+          // a war is not over after a few rounds
+          return veto('the war is only $age rounds old', 'peace is possible from round ${since + 8}');
         }
+        factors.add(DiplomacyFactor('War age', 0, '$age rounds, old enough'));
         // Losing, or fighting on two fronts: peace is welcome. Winning: not yet.
-        if (_warWith(me).length >= 2) return (yes: true, why: 'they fight on two fronts');
-        if (_aheadInLand(other) && mine >= _landHold * theirs) return (yes: false, why: 'they hold more cities');
-        if (_lastFoe(other)) {
-          return mine < lastFoePeaceRatio * theirs
-              ? (yes: true, why: 'they are losing')
-              : (yes: false, why: 'you are their last rival');
+        final fronts = _warWith(me).length;
+        if (fronts >= 2) {
+          factors.add(DiplomacyFactor('Two-front war', twoFrontsWeight, 'they fight $fronts wars at once'));
+          return conclude('they fight on two fronts', '');
         }
-        return mine < 1.1 * theirs ? (yes: true, why: 'they are not winning') : (yes: false, why: 'they are winning');
+        factors.add(const DiplomacyFactor('Two-front war', 0, 'one war only'));
+        if (_aheadInLand(other) && mine >= _landHold * theirs) return veto('they hold more cities');
+        if (_lastFoe(other)) {
+          // Against the last rival a peace is only for the clearly weaker.
+          if (mine >= lastFoePeaceRatio * theirs) return veto('you are their last rival');
+          factors.add(DiplomacyFactor(
+              'Last rival', _margin(lastFoePeaceRatio * theirs - mine, mine, theirs), 'they are losing'));
+          return conclude('they are losing', '');
+        }
+        factors.add(const DiplomacyFactor('Last rival', 0, 'not the last one'));
+        final lead = 1.1 * theirs - mine;
+        factors.add(DiplomacyFactor('Strength: you ${_ratio(theirs, mine)}', _margin(lead, mine, theirs),
+            lead > 0 ? 'they are not winning' : 'they are winning'));
+        return conclude('they are not winning', 'they are winning');
       case ProposalKind.pact:
-        if (!_full) return (yes: false, why: 'this AI makes no pacts');
-        if (_traitor(other)) return (yes: false, why: 'you left an alliance');
-        if (!mem.knobs.likesPacts) return (yes: false, why: 'their plan avoids pacts');
-        if (_fightsMyAlly(other)) return (yes: false, why: 'you fight their ally');
+        if (!_full) return veto('this AI makes no pacts');
+        if (_traitor(other)) return veto('you left an alliance');
+        if (!mem.knobs.likesPacts) return veto('their plan avoids pacts');
+        if (_fightsMyAlly(other)) return veto('you fight their ally');
         // A pact would only keep me from winning.
-        if (_wantsWarWith(other)) return (yes: false, why: 'they mean to fight you');
+        if (_wantsWarWith(other)) return veto('they mean to fight you');
         // Not with the one it is about to attack (checked in _declareWar), and
         // not from a much weaker neighbour it could simply take.
-        if (_smart && theirs < 0.5 * mine && profile.aggressiveness > 0.5) {
-          return (yes: false, why: 'you are much weaker');
-        }
-        return (yes: true, why: 'they want calm borders');
+        if (_smart && theirs < 0.5 * mine && profile.aggressiveness > 0.5) return veto('you are much weaker');
+        factors.add(const DiplomacyFactor('Calm borders', calmBordersWeight, 'no hard reason against'));
+        return conclude('they want calm borders', '');
       case ProposalKind.alliance:
-        if (!_full) return (yes: false, why: 'this AI makes no alliances');
-        if (_traitor(other)) return (yes: false, why: 'you left an alliance');
-        if (!mem.knobs.likesAlliances) return (yes: false, why: 'their plan avoids alliances');
-        if (_wantsWarWith(other)) return (yes: false, why: 'they mean to fight you');
-        if (_sharedEnemy(me, other)) return (yes: true, why: 'you share an enemy');
+        if (!_full) return veto('this AI makes no alliances');
+        if (_traitor(other)) return veto('you left an alliance');
+        if (!mem.knobs.likesAlliances) return veto('their plan avoids alliances');
+        if (_wantsWarWith(other)) return veto('they mean to fight you');
+        if (_sharedEnemy(me, other)) {
+          factors.add(const DiplomacyFactor('Shared enemy', sharedEnemyWeight, 'you fight the same player'));
+          return conclude('you share an enemy', '');
+        }
+        factors.add(const DiplomacyFactor('Shared enemy', 0, 'none'));
         // Without a common enemy: only with someone clearly stronger.
-        return theirs > 1.2 * mine
-            ? (yes: true, why: 'you are clearly stronger')
-            : (yes: false, why: 'no shared enemy, and you are not clearly stronger');
+        final lead = theirs - 1.2 * mine;
+        factors.add(DiplomacyFactor('Strength: you ${_ratio(theirs, mine)}', _margin(lead, mine, theirs),
+            lead > 0 ? 'you are clearly stronger' : 'not clearly stronger'));
+        return conclude('you are clearly stronger', 'no shared enemy, and you are not clearly stronger');
     }
   }
+
+  /// "1.4x" of the asker's strength [theirs] to the AI's [mine], for a label.
+  static String _ratio(double asker, double ai) => ai > 0 ? '${(asker / ai).toStringAsFixed(1)}x' : 'unarmed';
 
   /// What the AI [ai] would answer if [from] offered [kind] now: the same
   /// decision it makes at the end of the round (it does not use chance), with
   /// a reason in words for [from]. [memory] is the AI's own (its doctrine's
   /// dials); without it the neutral dials are assumed.
-  static ({bool yes, String why}) prognosis(GameState state, String ai, String from, ProposalKind kind,
+  static DiplomacyAnswer prognosis(GameState state, String ai, String from, ProposalKind kind,
       {AiProfile profile = AiProfile.balanced, AiMemory? memory}) {
     final mem = memory ?? AiMemory();
     final knobs = mem.knobs;
