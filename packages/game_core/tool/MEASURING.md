@@ -27,7 +27,7 @@ opponents, so the difference is what the network adds.
 
 Fog of war and deep diplomacy are on, random events off, maps of the current
 generator (`WorldStyle.realistic`), start distance near, medium and far in turn,
-at most 500 rounds; an open game counts by the standing at the end.
+at most 1000 rounds (many games run long); an open game counts by the standing at the end.
 
 ```
 dart compile exe tool/tournament.dart -o /tmp/tournament
