@@ -80,10 +80,11 @@ class ResearchModule {
   // ---- buildings --------------------------------------------------------------
 
   /// The next building of the research side, or null when nothing is missing.
-  BuildingType? _nextProject(AiView v) {
+  /// Kinds in [skip] are passed over (they are under way already).
+  BuildingType? _nextProject(AiView v, {Set<BuildingType> skip = const {}}) {
     // A city that must grow and lacks the people for it gets housing first.
-    if (_needsHousing(v)) return BuildingType.housing;
-    if (v.buildingCount(BuildingType.library) == 0) return BuildingType.library;
+    if (_needsHousing(v) && !skip.contains(BuildingType.housing)) return BuildingType.housing;
+    if (v.buildingCount(BuildingType.library) == 0 && !skip.contains(BuildingType.library)) return BuildingType.library;
     // Two universities first, then what the technologies unlock (harbour,
     // airfield, flak), and only then the rest of the universities.
     // The improved logic, with the market to pay for them, runs more universities.
@@ -91,7 +92,9 @@ class ResearchModule {
         ? (2 + v.myCities.length ~/ 2).clamp(2, 6)
         : (1 + v.myCities.length ~/ 2).clamp(1, 4);
     final earlyUniversities = universities < 2 ? universities : 2;
-    if (v.buildingCount(BuildingType.university) < earlyUniversities && _universityRoom(v, earlyUniversities)) {
+    if (!skip.contains(BuildingType.university) &&
+        v.buildingCount(BuildingType.university) < earlyUniversities &&
+        _universityRoom(v, earlyUniversities)) {
       return BuildingType.university;
     }
     final done = s.state.researchOf(s.playerId).completed;
@@ -101,16 +104,20 @@ class ResearchModule {
       (BuildingType.masonsLodge, 'quarrying', BuildingType.mine, 2),
     ];
     for (final (building, tech, source, needs) in bonus) {
-      if (done.contains(tech) && v.buildingCount(building) < 2 && v.buildingCount(source) >= needs) {
+      if (!skip.contains(building) && done.contains(tech) && v.buildingCount(building) < 2 && v.buildingCount(source) >= needs) {
         return building;
       }
     }
     // The market turns idle food into iron, stone and wood.
-    if (AiExperiment.on('trade') && done.contains('trade') && v.buildingCount(BuildingType.market) == 0) {
+    if (!skip.contains(BuildingType.market) &&
+        AiExperiment.on('trade') &&
+        done.contains('trade') &&
+        v.buildingCount(BuildingType.market) == 0) {
       return BuildingType.market;
     }
     // Sea and sky, once the technologies are there.
-    if (done.contains('fishing') &&
+    if (!skip.contains(BuildingType.harbour) &&
+        done.contains('fishing') &&
         v.buildingCount(BuildingType.harbour) < (v.myCities.length >= 5 ? 2 : 1) &&
         v.turn >= mem.harbourRetryTurn) {
       return BuildingType.harbour;
@@ -124,20 +131,24 @@ class ResearchModule {
         v.myBuildings
             .where((b) => b.type == BuildingType.airfield)
             .every((b) => b.position.manhattanDistance(goal) > 14);
-    if (done.contains('flight') &&
+    if (!skip.contains(BuildingType.airfield) &&
+        done.contains('flight') &&
         airfields < (tooFar ? 3 : (1 + v.myCities.length ~/ 4).clamp(1, 3)) &&
         v.army.length >= 4) {
       return BuildingType.airfield;
     }
-    if (done.contains('anti_air') &&
+    if (!skip.contains(BuildingType.flakTower) &&
+        done.contains('anti_air') &&
         v.enemyAirSeen &&
         v.buildingCount(BuildingType.flakTower) < v.myCities.length.clamp(1, 3)) {
       return BuildingType.flakTower;
     }
     // A landmark for every big city with room for one, once the stores allow.
     final landmark = _nextLandmark(v);
-    if (landmark != null) return landmark;
-    if (v.buildingCount(BuildingType.university) < universities && _universityRoom(v, universities)) {
+    if (landmark != null && !skip.contains(landmark)) return landmark;
+    if (!skip.contains(BuildingType.university) &&
+        v.buildingCount(BuildingType.university) < universities &&
+        _universityRoom(v, universities)) {
       return BuildingType.university;
     }
     return null;
@@ -384,24 +395,51 @@ class ResearchModule {
       cost.entries.every((e) => v.amount(e.key) - e.value >= (_reserve[e.key] ?? 0)) &&
       plan.canSpend(v, cost);
 
+  /// On trial ('parallel') several architects build at once, each a
+  /// different kind of building: one walks far to its site, and the others
+  /// do not wait for it. Up to [_parallelMost] projects, and at most half of
+  /// the architects (the others keep to towers, walls and sieges).
+  static const _parallelMost = 3;
+
   void _buildHome(AiView v) {
-    final type = _nextProject(v);
-    if (type == null) return;
+    if (!AiExperiment.trial(s.playerId, 'parallel')) {
+      _buildOne(v, _nextProject(v), const {});
+      return;
+    }
+    final all = v.unitsOf(UnitType.architect).length;
+    final most = (all ~/ 2).clamp(1, _parallelMost);
+    final skip = <BuildingType>{};
+    final used = <String>{};
+    for (var i = 0; i < most; i++) {
+      final now = AiView(s.state, s.playerId);
+      final type = _nextProject(now, skip: skip);
+      if (type == null) return;
+      skip.add(type);
+      final id = _buildOne(now, type, used);
+      if (id != null) used.add(id);
+    }
+  }
+
+  /// Works on [type] with an architect that is not in [used]: the one that
+  /// already has it as its project, else the first free one. Returns the
+  /// architect that took it (null: none could).
+  String? _buildOne(AiView v, BuildingType? type, Set<String> used) {
+    if (type == null) return null;
     final cost = ResearchRules.buildCost(s.state, s.playerId, type);
     // A project already under way (the architect is walking to its site).
-    final architects = v.unitsOf(UnitType.architect).where((a) => a.canAct).toList();
-    if (architects.isEmpty) return;
+    final architects = v.unitsOf(UnitType.architect).where((a) => a.canAct && !used.contains(a.id)).toList();
+    if (architects.isEmpty) return null;
     final Unit builder = architects.firstWhere(
         (a) => mem.homeProject[a.id] == type, orElse: () => architects.first);
     final underway = mem.homeProject[builder.id] == type && mem.buildSites.containsKey(builder.id);
     // Improved logic: while it saves up, the architect already walks to the
     // site instead of being sent back and forth by the other modules.
     final walkAhead = AiExperiment.on('architects') && !underway && !_affordable(v, cost);
-    if (!underway && !walkAhead && !_affordable(v, cost)) return;
-    if (!ResearchRules.canBuild(s.state, s.playerId, type)) return;
+    if (!underway && !walkAhead && !_affordable(v, cost)) return null;
+    if (!ResearchRules.canBuild(s.state, s.playerId, type)) return null;
     if (v.visibleEnemyUnits.any((u) =>
         u.isCombatUnit && u.position.manhattanDistance(builder.position) <= 6)) {
-      return; // not now
+      return null; // not now
     }
 
     mem.homeBusy.add(builder.id);
@@ -409,7 +447,7 @@ class ResearchModule {
     final scan = MapScan(s.state);
     if (!underway || site == null || !scan.canPlace(s.playerId, type, site)) {
       site = _findSite(v, builder, type, scan);
-      if (site == null) return;
+      if (site == null) return null;
       mem.buildSites[builder.id] = site;
       mem.homeProject[builder.id] = type;
     }
@@ -420,12 +458,13 @@ class ResearchModule {
         final steps = route.length - 1 < builder.actionsLeft ? route.length - 1 : builder.actionsLeft;
         if (steps > 0) s.move(builder.id, route[steps - 1]);
       }
-      return;
+      return builder.id;
     }
     if (BuildHelper.goAndBuild(s, builder, type, site)) {
       mem.buildSites.remove(builder.id);
       mem.homeProject.remove(builder.id);
     }
+    return builder.id;
   }
 
   // ---- research ---------------------------------------------------------------
