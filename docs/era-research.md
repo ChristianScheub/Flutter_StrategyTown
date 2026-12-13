@@ -15,8 +15,8 @@ screens follow later. Old saves are not migrated (see "Saves").
 | --- | --- | --- | --- | --- | --- |
 | I | Antiquity | 12 | `bronze_weapons` | 1 | 3 - 6 |
 | II | Middle Ages | 13 | `ironworking` | 3 | 6 - 9 |
-| III | Gunpowder Age | 12 | `engineering` | 10 | 8 - 12 |
-| IV | Industrialisation | 11 | `electricity` | 120 | 10 - 14 |
+| III | Gunpowder Age | 12 | `engineering` | 20 | 8 - 12 |
+| IV | Industrialisation | 11 | `electricity` | 200 | 10 - 14 |
 | V | Modern | 11 | `radar` | 150 | 12 - 16 |
 
 (A sixth era, Digitalisation, has only a planned cost factor,
@@ -52,9 +52,33 @@ and its technologies.)
 | --- | --- | --- | --- | --- |
 | I | 120 | 120 | 4.8 | 58 |
 | II | 293 | 879 | 7.6 | 99 |
-| III | 337 | 3,367 | 10.3 | 123 |
-| IV | 574 | 68,836 | 12.7 | 140 |
+| III | 337 | 6,734 | 10.3 | 123 |
+| IV | 574 | 114,727 | 12.7 | 140 |
 | V | 723 | 108,409 | 14.3 | 157 |
+
+### Calibration of the cost factors
+
+The factors 1 / 3 / 20 / 200 / 150 follow a measurement of when the eras open
+(single-player economy tool, 4 seeds, and 2-player computer games, 700 rounds;
+median round in which the era opens, before = factors 1 / 3 / 10 / 120 / 150).
+The aim: later eras last longer, the gates near the model of a "gemaechlich"
+human (II 42, III 79, IV 165, V 274; computer players earlier).
+
+| Source | IV opens | V opens | tree done | length of IV (before -> after) |
+| --- | --- | --- | --- | --- |
+| single `f2` | 131 -> 149 | 245 -> 286 | 388 -> 439 | 115 -> 136 |
+| single medium | 106 -> 106 | 147 -> 167 | 227 -> 244 | 39 -> 59 |
+| single mediumEnhanced | 99 -> 99 | 130 -> 147 | 190 -> 207 | 31 -> 48 |
+| single hardRules | 110 -> 113 | 158 -> 177 | 224 -> 233 | 48 -> 65 |
+| 2 players medium | 146 -> 146 | 188 -> 206 | 285 -> 300 | 42 -> 65 |
+| 2 players mediumEnhanced | 128 -> 130 | 169 -> 186 | 228 -> 267 | 41 -> 51 |
+| 2 players hardRules | 127 -> 129 | 173 -> 184 | 258 -> 254 | 48 -> 51 |
+
+Eras II and III open in the same rounds as before. Era IV is still shorter than
+era III for some computer players in 2-player games (3 of 8 players per level,
+because era III lasts 46 to 51 rounds there; this comes from the war plan and
+the order of research, not from the cost) and era V is shorter than IV for some
+`hardRules` and mediumEnhanced runs. More detail: `STATUS.md`, "Research eras".
 
 ### What the eras do to the existing rules
 

@@ -815,7 +815,7 @@ Five eras instead of three, era costs and times, catch-up, an era-gap bonus in d
 | Constant | Value |
 | --- | --- |
 | Eras | I Antiquity (12 technologies), II Middle Ages (13), III Gunpowder Age (12), IV Industrialisation (11), V Modern (11); keys `bronze_weapons`, `ironworking`, `engineering`, `electricity`, `radar`; next era at 60% + key (as before) |
-| Cost factor of the era | 1 / 3 / 10 / 120 / 150 (VI, planned: 1500, no technologies) |
+| Cost factor of the era | 1 / 3 / 20 / 200 / 150 (VI, planned: 1500, no technologies); calibrated with measurements, see below |
 | Research time bands (rounds) | 3-6 / 6-9 / 8-12 / 10-14 / 12-16; the old time of a technology placed linearly in the band of its era (order kept); writing still saves a round, never below 2 |
 | Catch-up | a technology a rival you can see has: 30% less time; an ally has it: 50% less; minimum 2 rounds; cost unchanged. With fog: allies, shared sight and rivals with a unit or building in sight |
 | Era gap in defence | own city area: +1 defence point per era the attacker is ahead, at most +3 (5% each, cap 80% stays); also in the fight preview and the computer players' estimate |
@@ -836,7 +836,20 @@ Five eras instead of three, era costs and times, catch-up, an era-gap bonus in d
 | mediumEnhanced | 34 (4) | 66 (4) | 99 (4) | 129 (4) | 189 (4) | 36 | 59 |
 | hardRules | 47 (4) | 71 (4) | 110 (4) | 157 (4) | 223 (4) | 30 | 53 |
 
-  The estimate for a "gemaechlich" human path was II ~42, III ~79, IV ~165, V ~274 (computer players 30 / 60 / 99 / 160). The measured human-like paths lie around it (`f2` 57 / 92 / 131 / 245, `g10_1` 92 / 123 / 158 / 384); the computer players (`medium`) are at 36 / 68 / 106 / 146. Every later era lasts longer than the one before for all policies except `mediumEnhanced` (32, 33, 30 rounds for II to V: era V comes a little faster than IV). Deviations: era II opens 15 to 50 rounds later than estimated for the human paths, and the weak economies (`bauer`, `easy`) do not finish the tree within 1000 rounds (era V at about 440), which is what the catch-up rules are for. Same factors and bands as the measurement of the factor study; no adjusted factors were available when this was made (no report yet), so none were used. The factors are one table in `EraRules.eras` to change.
+  The estimate for a "gemaechlich" human path was II ~42, III ~79, IV ~165, V ~274 (computer players 30 / 60 / 99 / 160). The measured human-like paths lie around it (`f2` 57 / 92 / 131 / 245, `g10_1` 92 / 123 / 158 / 384); the computer players (`medium`) are at 36 / 68 / 106 / 146. Every later era lasts longer than the one before for all policies except `mediumEnhanced` (32, 33, 30 rounds for II to V: era V comes a little faster than IV). Deviations: era II opens 15 to 50 rounds later than estimated for the human paths, and the weak economies (`bauer`, `easy`) do not finish the tree within 1000 rounds (era V at about 440), which is what the catch-up rules are for. This table is for the first factors 1 / 3 / 10 / 120 / 150; they were calibrated afterwards (next paragraph). The factors are one table in `EraRules.eras` to change.
+- **Calibration of the factors to 1 / 3 / 20 / 200 / 150** (a measurement report on the eras: with 1 / 3 / 10 / 120 / 150 era IV lasted only 28 to 39 rounds in 2-player games, shorter than era III with 50 to 60). Round in which the era opens (median; 4 seeds in the single-player economy tool, 1000 rounds; 8 players of 4 seeds in 2-player games of equal computer players, far apart, 700 rounds), before -> after; the model for a "gemaechlich" human is II 42, III 79, IV 165, V 274:
+
+| Source | II | III | IV | V | tree done | length of IV | length of V |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| single `f2` | 58 -> 58 | 93 -> 93 | 131 -> 149 | 245 -> 286 | 388 -> 439 | 115 -> 136 | 139 -> 156 |
+| single medium | 36 -> 36 | 68 -> 68 | 106 -> 106 | 147 -> 167 | 227 -> 244 | 39 -> 59 | 83 -> 78 |
+| single mediumEnhanced | 35 -> 35 | 67 -> 67 | 99 -> 99 | 130 -> 147 | 190 -> 207 | 31 -> 48 | 61 -> 61 |
+| single hardRules | 47 -> 47 | 72 -> 72 | 110 -> 113 | 158 -> 177 | 224 -> 233 | 48 -> 65 | 66 -> 56 |
+| 2 players medium | 56 -> 56 | 90 -> 90 | 146 -> 146 | 188 -> 206 | 285 -> 300 | 42 -> 65 | 102 -> 96 |
+| 2 players mediumEnhanced | 51 -> 51 | 82 -> 82 | 128 -> 130 | 169 -> 186 | 228 -> 267 | 41 -> 51 | 64 -> 74 |
+| 2 players hardRules | 51 -> 51 | 82 -> 82 | 127 -> 129 | 173 -> 184 | 258 -> 254 | 48 -> 51 | 79 -> 73 |
+
+  Era IV now lasts longer than before everywhere, but the order of the lengths is still not strict for every single game: era IV is shorter than era III in 3 of 8 players (2-player medium, mediumEnhanced, hardRules; before 5, 5 and 3 of 8; the length of III there is 46 to 51 rounds (median 45.5 to 51), a matter of the war plan and the order of research, not of cost) and era V is shorter than IV for 3 of 4 `hardRules` single-player runs (after; before none) and 2 of 8 players of mediumEnhanced and hardRules in 2-player games (before 0 and 2). In the single-player runs of `f2` and Medium the order holds in every seed. Era II and III open in the same rounds as before (the factors 1 and 3 and the cost of III do not matter to the computer players, who are limited by research time and universities); the longer cost of III only lengthens era III for `f2` (39 -> 53 rounds).
 - **Tournaments** (`tool/tournament.dart`, 2 players near, 6 games per seat order = 12 games, seats swapped, no events, classic diplomacy), games won by slot, "before" = origin/main at the start of the work, "after" = this branch; no agent errors in any run:
 
 | Run | before: slot 1 / slot 2 (undecided) | after: slot 1 / slot 2 (undecided) | cities at the end, slot 1 / slot 2 (a, b order) before -> after |

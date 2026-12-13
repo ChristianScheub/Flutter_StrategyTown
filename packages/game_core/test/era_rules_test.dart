@@ -113,7 +113,7 @@ void main() {
 
   group('costs and durations', () {
     test('a technology costs its base cost times the factor of its era', () {
-      const factor = {1: 1, 2: 3, 3: 10, 4: 120, 5: 150};
+      const factor = {1: 1, 2: 3, 3: 20, 4: 200, 5: 150};
       for (final t in tree.technologies) {
         for (final c in t.baseCost.entries) {
           expect(t.cost[c.key], c.value * factor[t.era]!, reason: '${t.id} ${c.key}');
@@ -130,7 +130,8 @@ void main() {
         }
       }
       expect(EraRules.scaledAmount(Resource.maxAmount, 5), Resource.maxAmount);
-      expect(EraRules.scaledAmount(7000000, 4), 840000000);
+      expect(EraRules.scaledAmount(4000000, 4), 800000000);
+      expect(EraRules.scaledAmount(7000000, 4), Resource.maxAmount);
     });
 
     test('the research time lies in the band of the era, and keeps its order', () {
