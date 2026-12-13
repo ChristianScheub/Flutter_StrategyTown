@@ -55,6 +55,18 @@ void main() {
         else
           u,
     ]);
+    // Two universities and a library, so that a level can be researched.
+    final city = s.buildings.firstWhere((b) => b.ownerID == me && b.type == BuildingType.cityCenter).position;
+    final extra = [
+      if (!s.buildings.any((b) => b.ownerID == me && b.type == BuildingType.library))
+        Building.create(BuildingType.library, Position(x: city.x + 2, y: city.y + 2), ownerID: me),
+      for (var i = s.buildings.where((b) => b.ownerID == me && b.type == BuildingType.university).length; i < 2; i++)
+        Building.create(BuildingType.university, Position(x: city.x + 3 + i, y: city.y + 2), ownerID: me),
+    ];
+    s = s.copyWith(buildings: [...s.buildings, ...extra]);
+    // Stores for a few levels.
+    s = s.updatePlayerResources(
+        me, ResourcesCollection(resources: {for (final t in ResourceType.values) t: Resource(type: t, amount: 12000)}));
     game = s;
   });
 
@@ -126,6 +138,14 @@ void main() {
   GameState withGift(GameState s, int n) =>
       s.copyWith(research: {...s.research, me: s.researchOf(me).copyWith(giftsPending: n, giftEra: 3)});
 
+  /// The key of a buy button that can be pressed (which lines the stock pays for depends on the game).
+  String buyable() {
+    for (final s in MasteryRules.overview(game, me)) {
+      if (s.canBuy) return 'buy-${s.line.name}';
+    }
+    return 'buy-infantry';
+  }
+
   // 01 The mastery panel ---------------------------------------------------------------------------------
   for (final (label, size) in sizes) {
     shotTest('mastery panel $label', (tester) async {
@@ -142,7 +162,12 @@ void main() {
       await open(tester, game, size: size);
       TechTree3D.show(screen(tester), tab: TechTreeTab.mastery);
       await settle(tester, frames: 8);
-      await tapKey(tester, 'buy-ranged', frames: 8);
+      await tapKey(tester, buyable(), frames: 8);
+      if (find.byKey(const ValueKey('masteryBuy')).evaluate().isEmpty) {
+        await shoot(tester, 'mastery-ui/debug-$label');
+        print('BLOCKERS ${[for (final x in MasteryRules.overview(game, me)) '${x.line.name}:${x.blocker}']}');
+        print('NO DIALOG for ${buyable()} ${tester.widget<FilledButton>(find.byKey(ValueKey(buyable()))).onPressed}');
+      }
       expect(find.byKey(const ValueKey('masteryBuy')), findsOneWidget);
       await shoot(tester, 'mastery-ui/02-buy-dialog-$label');
     });
@@ -167,7 +192,7 @@ void main() {
     TechTree3D.show(screen(tester), tab: TechTreeTab.mastery);
     await settle(tester, frames: 8);
     await shoot(tester, 'mastery-ui/03b-mastery-panel-text-1.3-phone-landscape');
-    await tapKey(tester, 'buy-ranged', frames: 8);
+    await tapKey(tester, buyable(), frames: 8);
     await shoot(tester, 'mastery-ui/03c-buy-dialog-text-1.3-phone-landscape');
   });
 

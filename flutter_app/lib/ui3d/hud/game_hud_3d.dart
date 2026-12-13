@@ -368,7 +368,7 @@ class _GameHud3DState extends State<GameHud3D> {
                 top: (widget.eraBanner != null ? 196 : 62) + MediaQuery.paddingOf(context).top,
                 left: 8,
                 right: 8,
-                child: Align(alignment: Alignment.topRight, child: widget.coach!),
+                child: Align(alignment: Alignment.topCenter, child: widget.coach!),
               ),
             if (widget.eraBanner != null)
               // Under the round banner (and the army banner, if there is one).
