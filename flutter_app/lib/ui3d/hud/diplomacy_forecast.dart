@@ -14,6 +14,23 @@ class OfferForecast {
   /// The forecast for [me] offering [kind] to [other], or null when [other]
   /// is a person (people answer for themselves).
   static OfferForecast? of(WidgetRef ref, GameState state, String me, String other, ProposalKind kind) {
+    // The window is rebuilt many times for one game state (hover, scroll,
+    // animation) and a forecast plays the AI's reasoning: it is worked out
+    // once per state. What an AI remembers changes only when a round is
+    // played, which gives a new state.
+    if (!identical(state, _cachedFor)) {
+      _cachedFor = state;
+      _cache.clear();
+    }
+    final key = '$me|$other|${kind.name}';
+    if (_cache.containsKey(key)) return _cache[key];
+    return _cache[key] = _compute(ref, state, me, other, kind);
+  }
+
+  static GameState? _cachedFor;
+  static final Map<String, OfferForecast?> _cache = {};
+
+  static OfferForecast? _compute(WidgetRef ref, GameState state, String me, String other, ProposalKind kind) {
     if (state.playerManager.isHumanPlayer(other)) return null;
     final notifier = ref.read(gameStateProvider.notifier);
     final profile = notifier.aiProfileOf(other);
