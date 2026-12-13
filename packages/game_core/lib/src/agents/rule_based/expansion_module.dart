@@ -31,7 +31,7 @@ class ExpansionModule {
         .toList();
     for (final id in ids) {
       final unit = GameState.unitById(s.state.units, id);
-      if (unit == null || !unit.canAct) continue;
+      if (unit == null || !unit.canAct || s.state.isEmbarked(unit.id)) continue;
       final v = AiView(s.state, s.playerId);
       if (v.myCities.isEmpty) {
         _foundFirstCity(unit);
@@ -58,9 +58,10 @@ class ExpansionModule {
   void _settle(Unit unit, AiView v) {
     final scan = MapScan(s.state);
     var target = mem.settleTargets[unit.id];
-    if (target == null || !_siteOk(scan.tile(target), v)) {
+    if (target == null || !siteOk(scan.tile(target), v)) {
       target = _bestSite(unit, v, scan);
       if (target == null) {
+        mem.settlerFoundNoSite(s.state.turn);
         mem.settleTargets.remove(unit.id);
         return;
       }
@@ -81,7 +82,8 @@ class ExpansionModule {
   bool _farFromEnemyCities(Position p, AiView v) =>
       v.enemyCities.every((c) => c.position.manhattanDistance(p) >= minDistToEnemyCity);
 
-  bool _siteOk(Tile t, AiView v) {
+  /// Whether a city may be founded on [t] (also asked by the settling over water).
+  bool siteOk(Tile t, AiView v) {
     if (!t.canBuildOn || !_freeLand(t.position)) return false;
     for (final c in v.myCities) {
       if (c.position.manhattanDistance(t.position) < minDistToOwnCity) return false;
@@ -104,7 +106,7 @@ class ExpansionModule {
       for (var d = radius.$1; d <= radius.$2; d += 1) {
         for (final p in scan.ring(home.position, d)) {
           if ((p.x + p.y) % 2 != 0) continue; // sample every other tile
-          if (!_siteOk(scan.tile(p), v)) continue;
+          if (!siteOk(scan.tile(p), v)) continue;
           // Two settlers on the way (next logic) do not go for the same land.
           if (mem.settleTargets.entries.any((e) =>
               e.key != unit.id && e.value.manhattanDistance(p) < apart)) {
@@ -123,7 +125,7 @@ class ExpansionModule {
     // With a wide gap the rings around the home city may hold no free land
     // the settler can reach: the nearest one it can walk to, then.
     return scan.nearestReachable(unit, unit.position, gap + 24, (t) =>
-        _siteOk(t, v) &&
+        siteOk(t, v) &&
         !mem.settleTargets.entries.any((e) => e.key != unit.id && e.value.manhattanDistance(t.position) < apart));
   }
 

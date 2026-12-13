@@ -26,6 +26,7 @@ import 'ai_view.dart';
 import 'build_helper.dart';
 import 'map_scan.dart';
 import 'military_module.dart';
+import 'settle_water.dart';
 
 /// The hunt for a rival that can only be reached over water ('overseas';
 /// every level plays it, see RuleBasedAgent). A game ends only when the last rival is beaten, and a rival
@@ -42,7 +43,10 @@ import 'military_module.dart';
 ///  * builds a bridge of dams where the water between is narrow (a river);
 ///  * with fog of war and no rival city known for a while, looks at the land
 ///    that cannot be walked to, nearest first: from my shore when it lies
-///    within sight of it, else over a bridge or from a boat.
+///    within sight of it, else over a bridge or from a boat;
+///  * when my own land is full and settlers wait, takes them (with a small
+///    escort) to free land behind water the same way: over a bridge of dams,
+///    or in a boat from a harbour (see SettleWater).
 class HuntModule {
   final AgentSession s;
   final AiPlan plan;
@@ -84,6 +88,8 @@ class HuntModule {
 
   String get me => s.playerId;
 
+  late final SettleWater _settlers = SettleWater(s, mem, key: _key, room: _room);
+
   void run() {
     if (!AiExperiment.on(name)) return;
     mem.urgentTechs.clear();
@@ -96,10 +102,6 @@ class HuntModule {
       for (final p in state.activePlayerIds)
         if (!side.contains(p)) p,
     };
-    if (others.isEmpty) {
-      _stop();
-      return;
-    }
     final rivals = {
       for (final p in others)
         if (DiplomacyRules.atWar(state, me, p)) p,
@@ -123,18 +125,19 @@ class HuntModule {
     // The rival's dams on my shore: walk them, taking one after the other.
     if (ready) _takeDams(v, rivals);
     Position? goal;
-    var attack = false;
-    if (cities.isNotEmpty) {
-      if (!ready) {
-        _stop();
-        return;
-      }
+    var attack = false, settle = false;
+    if (cities.isNotEmpty && ready) {
       final home = v.myCities.first.position;
       cities.sort((a, b) => a.position.manhattanDistance(home).compareTo(b.position.manhattanDistance(home)));
       goal = cities.first.position;
       attack = true;
       mem.huntQuiet = state.turn;
-    } else if (state.fogOfWar &&
+    } else if (_settlers.goal(v, land) case final site?) {
+      // My land is full: settlers go over the water (before the search).
+      goal = site;
+      settle = true;
+    } else if (cities.isEmpty &&
+        state.fogOfWar &&
         _unfound(state, others) &&
         ((mem.huntQuiet > 0 && state.turn - mem.huntQuiet >= searchAfter) || state.turn >= searchFrom)) {
       // Somebody (at war or not) of whom no city is known: look for them,
@@ -156,18 +159,18 @@ class HuntModule {
       mem.huntPortTried = false;
     }
     // Narrow water (a river) is crossed on a bridge of dams.
-    if (attack && _bridge(v, goal)) return;
+    if ((attack || settle) && _bridge(v, goal)) return;
     final water = _waterOf(goal);
     if (water.isEmpty) {
-      _giveUp(goal, attack);
+      _giveUp(goal, attack, settle);
       return;
     }
     final harbour = _port(v, water, goal);
     if (harbour == null) {
-      if (mem.huntPortSite == null && mem.huntPortTried) _giveUp(goal, attack);
+      if (mem.huntPortSite == null && mem.huntPortTried) _giveUp(goal, attack, settle);
       return;
     }
-    _fleet(v, harbour, goal, water, attack);
+    _fleet(v, harbour, goal, water, attack, settle);
   }
 
   /// Whether of one of [others] no city is known.
@@ -179,9 +182,15 @@ class HuntModule {
     return others.any((o) => !known.contains(o));
   }
 
-  /// Land to look at that no boat can reach from my land: the next one.
-  void _giveUp(Position goal, bool attack) {
+  /// Land that no boat can reach from my land: the next one (for settlers
+  /// as well as for the search; an attack goes on).
+  void _giveUp(Position goal, bool attack, bool settle) {
     if (attack) return;
+    if (settle) {
+      mem.settleBad.add(goal);
+      mem.settleSite = null;
+      return;
+    }
     mem.huntLooked.add(goal);
     mem.huntSearch = null;
   }
@@ -820,8 +829,9 @@ class HuntModule {
 
   // ---- the fleet ------------------------------------------------------------------
 
-  /// The boats of the hunt: a scout boat looks, transports carry the army.
-  void _fleet(AiView v, Building harbour, Position goal, Set<int> water, bool attack) {
+  /// The boats of the hunt: a scout boat looks, transports carry the army
+  /// ([attack]) or the settlers ([settle]) and put them ashore at [goal].
+  void _fleet(AiView v, Building harbour, Position goal, Set<int> water, bool attack, bool settle) {
     final state = s.state;
     final boats = [
       for (final u in v.myUnits)
@@ -843,7 +853,9 @@ class HuntModule {
     // of the army (up to [maxForce]) goes over at once.
     final force = attack ? max((6 + 2 * defenders).clamp(6, 16), min(v.army.length ~/ 3, maxForce)) : 0;
     var room = boats.fold(0, (a, b) => a + NavalRules.capacity(b.type));
-    final wanted = attack ? force : 1;
+    final loaded = boats.fold(0, (a, b) => a + NavalRules.cargoOf(s.state, b.id).length);
+    final party = settle ? _settlers.party(v, mem.huntLand, harbour.position) : const <Unit>[];
+    final wanted = attack ? force : settle ? loaded + party.length : 1;
     if ((attack ? room < force && boats.length < maxBoats : boats.isEmpty) && harbour.ownerID == me) {
       final type =
           attack && ResearchRules.canTrain(state, me, UnitType.cruiser) ? UnitType.cruiser : UnitType.scoutBoat;
@@ -852,7 +864,7 @@ class HuntModule {
     final landing = _landing(goal, water);
     if (landing == null) return;
     final scan = MapScan(s.state);
-    if (!attack) {
+    if (!attack && !settle) {
       // Searching: one boat sails to the land to look at it.
       final boat = boats.firstOrNull;
       if (boat == null || !boat.canAct) return;
@@ -860,9 +872,8 @@ class HuntModule {
       return;
     }
     // The soldiers ashore go for the city first (and make room on the shore).
-    _strike(v, goal);
+    if (attack) _strike(v, goal);
     if (boats.isEmpty) return;
-    final loaded = boats.fold(0, (a, b) => a + NavalRules.cargoOf(s.state, b.id).length);
     final atPort = boats.where((b) => b.position.manhattanDistance(harbour.position) <= 3).toList();
     final sailing = mem.huntSailing && loaded > 0;
     if (!sailing) {
@@ -879,7 +890,7 @@ class HuntModule {
           if (atPort.contains(b) || !b.canAct) continue;
           _sail(b, harbour.position, scan);
         }
-        _board(v, atPort, min(wanted, room) - loaded, harbour.position);
+        _board(v, atPort, min(wanted, room) - loaded, harbour.position, settle ? party : null);
         return;
       }
     }
@@ -908,7 +919,7 @@ class HuntModule {
       for (final passenger in cargo) {
         final spots = _shore(b.position, goal);
         if (spots.isEmpty) break;
-        s.issue(Disembark(me, passenger.id, spots.first));
+        if (s.issue(Disembark(me, passenger.id, spots.first)).ok && settle) _settlers.landed(passenger, goal);
       }
     }
     if (boats.every((b) => NavalRules.cargoOf(s.state, b.id).isEmpty)) mem.huntSailing = false;
@@ -985,12 +996,13 @@ class HuntModule {
     return spots;
   }
 
-  /// The soldiers nearest the port walk to the boats there and climb aboard.
-  void _board(AiView v, List<Unit> boats, int wanted, Position port) {
+  /// The soldiers nearest the port (or the [party] given) walk to the boats
+  /// there and climb aboard.
+  void _board(AiView v, List<Unit> boats, int wanted, Position port, [List<Unit>? party]) {
     if (wanted <= 0 || boats.isEmpty) return;
     final land = mem.huntLand;
     final soldiers = [
-      for (final u in v.army)
+      for (final u in party ?? v.army)
         if (!u.isNaval &&
             !u.isAir &&
             !u.isSiege &&

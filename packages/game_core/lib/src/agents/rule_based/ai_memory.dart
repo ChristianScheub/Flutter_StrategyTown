@@ -159,6 +159,23 @@ class AiMemory {
   int huntSearchTurn = -1000;
   final Set<int> huntSeen = {};
 
+  /// Settling over water (see SettleWater): the rounds a settler in a row
+  /// found no site on my land (since, last), the site over the water chosen
+  /// for it, when sites were last looked for, and the sites no way led to.
+  int noSiteSince = -1, noSiteLast = -1;
+  Position? settleSite;
+  int settleSiteTurn = -1000;
+  final List<Position> settleBad = [];
+
+  /// A settler found no site on my land in round [turn].
+  void settlerFoundNoSite(int turn) {
+    if (turn - noSiteLast > 1) noSiteSince = turn;
+    noSiteLast = turn;
+  }
+
+  /// For how many rounds in a row (up to [turn]) a settler found no site.
+  int noSiteRounds(int turn) => noSiteLast >= 0 && turn - noSiteLast <= 1 ? turn - noSiteSince : 0;
+
   /// Technologies another module needs now (the hunt: dams, the harbour);
   /// the research side learns them before its usual order.
   final Set<String> urgentTechs = {};
