@@ -166,7 +166,14 @@ class UpgradeModule {
       final current = _buildingById(t.id);
       if (current == null) continue;
       final cost = ResearchRules.upgradeCost(s.state, s.playerId, current);
-      if (!cost.entries.every((e) => e.value <= richShare * v.amount(e.key))) continue;
+      // On trial ('frontUpgrade'): a tower in a city under threat may take a
+      // bigger bite of the stores.
+      var share = richShare;
+      if (AiExperiment.trial(s.playerId, 'frontUpgrade')) {
+        final city = v.nearestCity(t.position);
+        if (city != null && v.citySafety(city) < 30) share = 0.05;
+      }
+      if (!cost.entries.every((e) => e.value <= share * v.amount(e.key))) continue;
       if (s.upgrade(current.id)) {
         done++;
         v = AiView(s.state, s.playerId);
