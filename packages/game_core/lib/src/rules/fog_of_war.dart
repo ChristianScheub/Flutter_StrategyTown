@@ -126,8 +126,11 @@ class Perception {
 
   static GameState of(GameState state, String player) {
     if (!state.fogOfWar) return state;
-    final vision = Vision.of(state, player);
-    final side = Vision.sideOf(state, player);
+    return _of(state, player, Vision.of(state, player), Vision.sideOf(state, player));
+  }
+
+  /// [of] with [vision] and [side] as [Vision.of] and [Vision.sideOf] give them.
+  static GameState _of(GameState state, String player, Vision vision, Set<String> side) {
     final units = <Unit>[
       for (final u in state.units)
         if (side.contains(u.ownerID) || vision.sees(u.position)) u,
@@ -224,14 +227,15 @@ class PerceptionTracker {
   }
 
   GameState _anew(GameState real) {
-    final known = Perception.of(real, player);
+    // Only asked with fog of war (see [of]); the view's vision is the one kept.
     final vision = Vision.of(real, player);
+    final side = Vision.sideOf(real, player);
+    final known = Perception._of(real, player, vision, side);
     final ids = <String, int>{};
     for (var i = 0; i < known.units.length; i++) {
       ids[known.units[i].id] = i;
     }
     _place = [for (final u in real.units) ids[u.id] ?? -1];
-    final side = Vision.sideOf(real, player);
     _inSight = {
       for (final b in known.buildings)
         if (!side.contains(b.ownerID) && vision.sees(b.position)) b.id,
@@ -367,16 +371,20 @@ class PerceptionTracker {
         if (vision.sees(p) != (_place[i] >= 0)) return _restart();
       }
       for (final b in real.buildings) {
-        if (!near(b.position) || onSide(b.ownerID)) continue;
-        if (vision.sees(b.position) && !(_knownIds ??= {for (final b in buildings) b.id}).contains(b.id)) {
+        final p = b.position;
+        if (p.x < minX || p.x > maxX || p.y < minY || p.y > maxY) continue;
+        if (!near(p) || onSide(b.ownerID)) continue;
+        if (vision.sees(p) && !(_knownIds ??= {for (final b in buildings) b.id}).contains(b.id)) {
           return _restart();
         }
       }
       // A known building that comes into sight or goes out of it is shown
       // as it is now or as remembered: all anew.
       for (final b in buildings) {
-        if (!near(b.position) || onSide(b.ownerID)) continue;
-        if (vision.sees(b.position) != _inSight.contains(b.id)) return _restart();
+        final p = b.position;
+        if (p.x < minX || p.x > maxX || p.y < minY || p.y > maxY) continue;
+        if (!near(p) || onSide(b.ownerID)) continue;
+        if (vision.sees(p) != _inSight.contains(b.id)) return _restart();
       }
     }
     final units = [...known.units];
@@ -442,7 +450,7 @@ class FogRules {
     final at = _actorPosition(before, after, command);
     if (at == null) return after;
     final reach = _reachAt(after, command.playerId, at);
-    return _remember(after, command.playerId, (p) => p.manhattanDistance(at) <= reach);
+    return _remember(after, command.playerId, null, at: at, reach: reach);
   }
 
   /// At the end of round [round]: every player remembers everything in its
@@ -466,8 +474,10 @@ class FogRules {
   static int _reachAt(GameState state, String player, Position at) {
     final sight = Vision.sightOf(state);
     var reach = sight;
+    final x = at.x, y = at.y;
     for (final u in state.units) {
-      if (u.ownerID == player && u.position == at && u.spec.vision > 0) {
+      final p = u.position;
+      if (p.x == x && p.y == y && u.ownerID == player && u.spec.vision > 0) {
         final r = sight + u.spec.vision;
         if (r > reach) reach = r;
       }
@@ -499,10 +509,14 @@ class FogRules {
     };
   }
 
-  /// [player] looks at every tile for which [inSight] holds: the others'
-  /// buildings there are remembered as they are now, remembered ones no
-  /// longer there (or taken by its side) are forgotten.
-  static GameState _remember(GameState state, String player, bool Function(Position p) inSight, {int? round}) {
+  /// [player] looks at every tile for which [inSight] holds (or, without it,
+  /// every tile within [reach] of [at]): the others' buildings there are
+  /// remembered as they are now, remembered ones no longer there (or taken by
+  /// its side) are forgotten.
+  static GameState _remember(GameState state, String player, bool Function(Position p)? inSight,
+      {int? round, Position? at, int reach = 0}) {
+    final ax = at?.x ?? 0, ay = at?.y ?? 0;
+    bool sees(Position p) => inSight == null ? (p.x - ax).abs() + (p.y - ay).abs() <= reach : inSight(p);
     final seenIn = round ?? state.turn;
     final side = Vision.sideOf(state, player);
     final old = state.fogMemory[player] ?? FogMemory.empty;
@@ -510,7 +524,7 @@ class FogRules {
     Map<String, RememberedBuilding> edit() => next ??= Map.of(old.buildings);
     final here = <String, Building>{};
     for (final b in state.buildings) {
-      if (!inSight(b.position)) continue;
+      if (!sees(b.position)) continue;
       here[b.id] = b;
       if (side.contains(b.ownerID)) continue;
       final had = old.buildings[b.id];
@@ -520,7 +534,7 @@ class FogRules {
     }
     for (final e in old.buildings.entries) {
       final b = e.value.building;
-      if (!inSight(b.position)) continue;
+      if (!sees(b.position)) continue;
       final now = here[e.key];
       if (now == null || now.position != b.position || side.contains(now.ownerID)) edit().remove(e.key);
     }
