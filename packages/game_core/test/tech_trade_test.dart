@@ -329,7 +329,10 @@ void main() {
       final refused = ok(after, const Respond('b', 'a', false));
       final later = play(refused.copyWith(turn: refused.turn + 5), mem: mem);
       expect(later.diplomacy.proposals.where((p) => p.from == 'a' && p.terms?.hasTech == true), isEmpty);
-      final muchLater = play(refused.copyWith(turn: refused.turn + DealWeights.techOfferEvery), mem: mem);
+      // After a no the wait is twice as long.
+      final soon = play(refused.copyWith(turn: refused.turn + DealWeights.techOfferEvery), mem: mem);
+      expect(soon.diplomacy.proposals.where((p) => p.from == 'a' && p.terms?.hasTech == true), isEmpty);
+      final muchLater = play(refused.copyWith(turn: refused.turn + 2 * DealWeights.techOfferEvery), mem: mem);
       expect(muchLater.diplomacy.proposals.where((p) => p.from == 'a' && p.terms?.hasTech == true), hasLength(1));
     });
 
