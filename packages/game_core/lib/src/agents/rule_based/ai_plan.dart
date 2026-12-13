@@ -273,7 +273,7 @@ class AiPlan {
 
     final targetOwner = v.weakestNeighbour(distanceWeight: k.distanceWeight, busyDiscount: busy);
     final threats = v.threatsNear(radius: 7);
-    final threatStrength = threats.fold(0.0, (sum, u) => sum + AiView.strengthOf(u));
+    final threatStrength = threats.fold(0.0, (sum, u) => sum + AiView.powerOf(v.state, u));
     // Starting an attack needs the full siege army (more after heavy losses).
     // Once under way it goes on while 60% of it is left: stopping halfway
     // wastes everything already spent on the breach.
@@ -320,7 +320,7 @@ class AiPlan {
         !atDoorstep &&
         campaign != null &&
         targetOwner != null &&
-        v.armyStrength >= fieldWarHold * threatStrength + localDefence(v, campaign);
+        v.armyPower >= fieldWarHold * threatStrength + localDefence(v, campaign);
 
     AiPhase phase;
     if (cities == 0) {
@@ -328,7 +328,7 @@ class AiPlan {
     } else if (fieldWar) {
       phase = AiPhase.attack;
     } else if ((threats.isNotEmpty || posture == Posture.defensive && threat.fightersClose) &&
-        !(attackReady && v.armyStrength > 2.0 * threatStrength) &&
+        !(attackReady && v.armyPower > 2.0 * threatStrength) &&
         !_counterStrike(v, profile, targetOwner, threatStrength)) {
       // A threat only pins the AI down if its army cannot simply crush it.
       phase = AiPhase.defend;
@@ -441,7 +441,7 @@ class AiPlan {
   static bool _counterStrike(AiView v, AiProfile profile, String? owner, double threatStrength) {
     if (!profile.advanced || !AiExperiment.on('counter') || owner == null) return false;
     if (!v.opponents.contains(owner)) return false; // only an enemy I am at war with
-    return v.armyStrength >= counterRatio * v.defenceOf(owner) && v.armyStrength >= 2 * threatStrength;
+    return v.armyPower >= counterRatio * v.defenceOf(owner) && v.armyPower >= 2 * threatStrength;
   }
 
   static const counterRatio = 1.3;
@@ -488,7 +488,7 @@ class AiPlan {
     }
     defence *= 1 + 0.3 * profile.caution;
     final strongEnough =
-        v.armyStrength > profile.attackRatio * (1 + penalty) * defence;
+        v.armyPower > profile.attackRatio * (1 + penalty) * defence;
     final bigEnough = v.army.length >= siegeNeed * (1 + 0.25 * penalty);
     return mine.length >= 6 && strongEnough && bigEnough;
   }
@@ -509,7 +509,7 @@ class AiPlan {
   /// within a few rounds (improved logic).
   static double localDefence(AiView v, Position p, {int radius = 14}) => v.visibleEnemyUnits
       .where((u) => u.isCombatUnit && !u.isAir && u.position.manhattanDistance(p) <= radius)
-      .fold(0.0, (sum, u) => sum + AiView.strengthOf(u));
+      .fold(0.0, (sum, u) => sum + AiView.powerOf(v.state, u));
 
   /// The city of [owner] the campaign should go for: the one where the way
   /// is short and the defence thin. Each fighter nearby counts like a few
