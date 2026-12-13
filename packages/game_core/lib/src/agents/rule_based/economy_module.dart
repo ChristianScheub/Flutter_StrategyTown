@@ -10,6 +10,7 @@ import 'ai_memory.dart';
 import 'ai_plan.dart';
 import 'ai_view.dart';
 import 'build_helper.dart';
+import 'event_response.dart';
 import 'map_scan.dart';
 
 /// Farmers, lumberjacks and miners: build the economy's buildings (which
@@ -108,11 +109,22 @@ class EconomyModule {
     bool free(Tile t) =>
         !taken.contains(t.position) &&
         !scan.hostileUnitAt(t.position, s.playerId) &&
-        BuildRules.zoneError(s.state, s.playerId, type, t.position) == null;
+        BuildRules.zoneError(s.state, s.playerId, type, t.position) == null &&
+        !EventResponse.floodSite(s.state, s.playerId, t.position);
+    final mud = type == BuildingType.farm && EventResponse.mudFirst(s.state, s.playerId);
+    final crater = type == BuildingType.mine && EventResponse.craterFirst(s.state, s.playerId);
 
     // Try the city that has the least of this building first, then the others,
     // so every city grows instead of only the capital.
     for (final city in v.economyCities(unit.position, type: type)) {
+      // Events: the mud of a flood, the iron of a crater.
+      final special = mud
+          ? scan.nearestReachable(unit, city.position, 9,
+              (t) => t.canBuildFarm() && t.resourceType == null && EventResponse.mud(s.state, t) && free(t))
+          : crater
+              ? scan.nearestReachable(unit, city.position, 14, (t) => t.canBuildMine() && EventResponse.crater(t) && free(t))
+              : null;
+      if (special != null) return special;
       final Position? site;
       switch (type) {
         case BuildingType.farm:

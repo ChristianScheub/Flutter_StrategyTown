@@ -14,6 +14,7 @@ import 'ai_plan.dart';
 import 'ai_profile.dart';
 import 'ai_threat.dart';
 import 'ai_view.dart';
+import 'event_response.dart';
 
 /// Decides what to train this turn and where. Workers and settlers come from
 /// the safest, least built-up city; soldiers from a barracks.
@@ -97,14 +98,17 @@ class TrainingModule {
         : <UnitType>[];
 
     // (_need keeps a round's wishes small; a strategic player may wish for more.)
-    final shortfall = plan.doctrines
-        ? (plan.armyTarget - v.army.length).clamp(0, 99)
-        : _need(plan.armyTarget - v.army.length);
+    // Events: food a drought would spoil, or a rich harvest brings, becomes soldiers.
+    final extra = EventResponse.extraSoldiers(s.state, s.playerId);
+    final shortfall = (plan.doctrines
+            ? (plan.armyTarget - v.army.length).clamp(0, 99)
+            : _need(plan.armyTarget - v.army.length)) +
+        extra;
     final siegeType = hasBarracks && wantsArmy ? _siegeType(v) : null;
     final military = hasBarracks && wantsArmy
         ? [
             if (siegeType != null) siegeType,
-            ...List.generate(shortfall.clamp(0, plan.doctrines ? 8 : 3), (_) => _militaryType(v)),
+            ...List.generate(shortfall.clamp(0, (plan.doctrines ? 8 : 3) + extra), (_) => _militaryType(v)),
           ]
         : <UnitType>[];
 
@@ -257,6 +261,8 @@ class TrainingModule {
           ? [front, ...v.economyCities(anchor)]
           : v.economyCities(anchor);
     }
+    // Events: food that a drought would spoil anyway may go below the floor.
+    final floor = choices != null && EventResponse.spendFood(s.state, s.playerId) ? 0 : _foodFloor;
     for (final candidate in choices ?? [type]) {
       // The air force is saving iron for an aircraft.
       if (choices != null &&
@@ -276,7 +282,7 @@ class TrainingModule {
       // civilians and the next round need some.
       if (choices != null &&
           plan.phase != AiPhase.defend &&
-          v.amount(ResourceType.food) - UnitFactory.getUnitFoodCost(candidate) < _foodFloor) {
+          v.amount(ResourceType.food) - UnitFactory.getUnitFoodCost(candidate) < floor) {
         continue;
       }
       for (final b in buildings) {

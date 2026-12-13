@@ -1,0 +1,262 @@
+import '../../models/buildings/building.dart';
+import '../../models/game/game_events.dart';
+import '../../models/game/game_state.dart';
+import '../../models/map/position.dart';
+import '../../models/map/tile.dart';
+import '../../models/resource/resource.dart';
+import '../../models/units/unit.dart';
+import '../../rules/city_area.dart';
+import '../../rules/event_rules.dart';
+import '../../rules/path_finder.dart';
+import '../../rules/terrain_events.dart';
+import '../agent_session.dart';
+import 'ai_memory.dart';
+import 'ai_profile.dart';
+
+/// Random events, answered the way a careful player answers them: from the
+/// same weather report a human reads ([EventRules.upcoming]) and what is
+/// running now ([EventRules.activeFor]).
+///
+/// Each answer has a name of its own, so it can be tried on its own
+/// ([AiExperiment.trial]):
+///  * `evPlague`: Medicine first when a plague is announced; while it runs the
+///    wounded go into a city (one with housing first) to heal there.
+///  * `evFood`: food that a drought would spoil, or a rich harvest brings in,
+///    is turned into soldiers.
+///  * `evFlood`: nothing is built on land an announced flood will cover; farms
+///    go on the fertile mud a flood leaves behind.
+///  * `evCrater`: miners go for the iron of a meteorite's crater.
+///  * `evWar`: an enemy whose army an event has just hurt is attacked sooner.
+class EventResponse {
+  EventResponse._();
+
+  /// Whether [player] plays the answer [name] (events must be on).
+  static bool on(GameState state, String player, String name) =>
+      state.eventFrequency.isOn && AiExperiment.trial(player, name);
+
+  static final Map<String, (int, List<EventForecast>)> _reports = {};
+
+  /// The weather report of [player] this round (worked out once a round).
+  static List<EventForecast> report(GameState state, String player) {
+    final kept = _reports[player];
+    final key = state.turn ^ (state.map.seed << 12);
+    if (kept != null && kept.$1 == key) return kept.$2;
+    final r = EventRules.upcoming(state, player);
+    _reports[player] = (key, r);
+    return r;
+  }
+
+  /// An event of [kind] that may still come (announced, not called off).
+  static EventForecast? coming(GameState state, String player, EventKind kind) {
+    for (final f in report(state, player)) {
+      if (f.kind == kind && f.affected && (!f.certain || f.happens)) return f;
+    }
+    return null;
+  }
+
+  static bool running(GameState state, String player, EventKind kind) {
+    for (final e in state.events.effects) {
+      if (e.kind == kind && e.player == player && e.runsIn(state.turn)) return true;
+    }
+    return false;
+  }
+
+  // ---- plague ----------------------------------------------------------------
+
+  /// A plague is announced or runs: Medicine is worth more now.
+  static bool wantsMedicine(GameState state, String player) =>
+      on(state, player, 'evPlague') &&
+      (running(state, player, EventKind.plague) || coming(state, player, EventKind.plague) != null);
+
+  // ---- food ------------------------------------------------------------------
+
+  /// Extra soldiers to train this round: food that a full drought starting
+  /// next round would spoil (no granary), or the surplus of a rich harvest.
+  static int extraSoldiers(GameState state, String player) {
+    if (!on(state, player, 'evFood')) return 0;
+    for (final f in report(state, player)) {
+      if (f.kind != EventKind.drought || !f.certain || !f.happens || f.mild || !f.affected) continue;
+      final spoil = EventRules.spoilEstimate(state, player);
+      if (spoil >= 60) return (spoil ~/ 60).clamp(1, 4);
+    }
+    if (running(state, player, EventKind.richHarvest)) return 1;
+    return 0;
+  }
+
+  /// The food the trainer keeps back may be spent when it would spoil anyway.
+  static bool spendFood(GameState state, String player) {
+    if (!on(state, player, 'evFood')) return false;
+    for (final f in report(state, player)) {
+      if (f.kind == EventKind.drought && f.certain && f.happens && !f.mild && f.affected) {
+        return EventRules.spoilEstimate(state, player) > 0;
+      }
+    }
+    return false;
+  }
+
+  // ---- flood -----------------------------------------------------------------
+
+  static final Map<String, (int, Set<int>)> _flood = {};
+
+  /// Tiles an announced flood of [player] will cover (or covers now).
+  static Set<int> floodLand(GameState state, String player) {
+    final kept = _flood[player];
+    final key = state.turn ^ (state.map.seed << 12) ^ (state.buildings.length << 40);
+    if (kept != null && kept.$1 == key) return kept.$2;
+    final out = <int>{};
+    for (final f in report(state, player)) {
+      if (f.kind != EventKind.flood || !f.affected || (f.certain && !f.happens)) continue;
+      for (final (p, _) in TerrainEvents.planFor(state, player, f.start).tiles) {
+        out.add(TerrainEvents.key(p.x, p.y));
+      }
+    }
+    for (final c in state.events.terrain) {
+      if (c.kind == TerrainKind.flood) out.add(TerrainEvents.key(c.x, c.y));
+    }
+    _flood[player] = (key, out);
+    return out;
+  }
+
+  /// Whether a building of [player] at [p] would stand in the water soon.
+  static bool floodSite(GameState state, String player, Position p) =>
+      on(state, player, 'evFlood') && floodLand(state, player).contains(TerrainEvents.key(p.x, p.y));
+
+  /// Farms: the fertile mud of a flood first.
+  static bool mudFirst(GameState state, String player) =>
+      on(state, player, 'evFlood') && state.events.terrain.isNotEmpty;
+
+  static bool mud(GameState state, Tile t) => TerrainEvents.hasMud(state, t.position);
+
+  // ---- crater ----------------------------------------------------------------
+
+  /// A crater: a mountain with at least the iron a meteorite leaves.
+  static bool crater(Tile t) =>
+      t.type == TileType.mountain && t.resourceType == ResourceType.iron && t.resourceAmount >= TerrainEvents.craterIron;
+
+  static bool craterFirst(GameState state, String player) =>
+      on(state, player, 'evCrater') && state.events.log.any((e) => e.kind == EventKind.meteor);
+
+  // ---- war -------------------------------------------------------------------
+
+  /// How many rounds after an event an enemy counts as weakened.
+  static const int window = 4;
+
+  /// Units of [player] events have hurt in the last [window] rounds.
+  static int hurtRecently(GameState state, String player) {
+    var n = 0;
+    final log = state.events.log;
+    for (var i = log.length - 1; i >= 0; i--) {
+      final e = log[i];
+      if (e.round < state.turn - window) break;
+      if (e.player != player) continue;
+      if ((e.kind == EventKind.plague && e.phase == 'started') ||
+          (e.kind == EventKind.flood && e.phase == 'hit') ||
+          (e.kind == EventKind.meteor && e.phase == 'struck')) {
+        n += e.amount;
+      }
+    }
+    return n;
+  }
+
+  /// What is added to the aggressiveness: an enemy (at war) that events have
+  /// hurt clearly more than [player].
+  static double aggression(GameState state, String player, Iterable<String> enemies) {
+    if (!on(state, player, 'evWar') || state.events.log.isEmpty) return 0;
+    final mine = hurtRecently(state, player);
+    for (final o in enemies) {
+      final theirs = hurtRecently(state, o);
+      if (theirs >= 3 && theirs >= 2 * mine + 2) return 0.2;
+    }
+    return 0;
+  }
+}
+
+/// The moves of [EventResponse] that need units: in a plague the wounded go
+/// home to heal. Runs before the army, which then leaves them alone.
+class EventResponseModule {
+  final AgentSession s;
+  final AiMemory mem;
+
+  EventResponseModule(this.s, this.mem);
+
+  String get me => s.playerId;
+
+  /// Below this share of their health units go to heal in a plague.
+  static const double wounded = 0.6;
+
+  /// How far (in moves of this round) a city may be to go there.
+  static const int reach = 2;
+
+  void run() {
+    final state = s.state;
+    if (!EventResponse.on(state, me, 'evPlague') || !EventResponse.running(state, me, EventKind.plague)) return;
+    final cities = [for (final b in state.buildings) if (b.ownerID == me && b.type == BuildingType.cityCenter) b];
+    if (cities.isEmpty) return;
+    final area = CityArea.of(state);
+    final housed = <String>{};
+    for (final b in state.buildings) {
+      if (b.ownerID != me || b.type != BuildingType.housing) continue;
+      final city = area.homeCityOf(me, b.position);
+      if (city != null) housed.add(city.id);
+    }
+    final ids = [
+      for (final u in state.units)
+        if (u.ownerID == me && u.isCombatUnit && !u.isNaval && !u.isAir && u.canAct && u.actionsLeft > 0 &&
+            !state.isEmbarked(u.id) && u.currentHealth < wounded * u.maxHealth &&
+            !cities.any((c) => c.position.manhattanDistance(u.position) <= 1) &&
+            !_enemyNear(state, u.position))
+          u.id,
+    ];
+    for (final id in ids) {
+      final u = GameState.unitById(s.state.units, id);
+      if (u == null) continue;
+      final to = _home(u, cities, housed);
+      if (to == null) continue;
+      mem.drafted.add(u.id);
+      final route = PathFinder.path(s.state, u, to);
+      if (route == null || route.isEmpty) continue;
+      final steps = route.length < u.actionsLeft ? route.length : u.actionsLeft;
+      s.move(u.id, route[steps - 1]);
+    }
+  }
+
+  bool _enemyNear(GameState state, Position p) {
+    for (final o in state.units) {
+      if (o.ownerID != me && o.isCombatUnit && o.position.manhattanDistance(p) <= 2 && state.playerManager.getPlayer(o.ownerID) != null) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /// A free tile next to a city of [u]'s within [reach] rounds: housing first, then the nearest.
+  Position? _home(Unit u, List<Building> cities, Set<String> housed) {
+    final moves = u.maxActions;
+    Building? best;
+    var bestScore = 1 << 30;
+    for (final c in cities) {
+      final d = c.position.manhattanDistance(u.position);
+      if (d > reach * moves + 1) continue;
+      final score = d - (housed.contains(c.id) ? moves : 0);
+      if (score < bestScore) {
+        bestScore = score;
+        best = c;
+      }
+    }
+    if (best == null) return null;
+    Position? spot;
+    var spotD = 1 << 30;
+    for (final (dx, dy) in const [(0, 0), (1, 0), (-1, 0), (0, 1), (0, -1)]) {
+      final p = Position(x: best.position.x + dx, y: best.position.y + dy);
+      final tile = s.state.map.getTile(p);
+      if (!tile.isWalkable && !(dx == 0 && dy == 0)) continue;
+      if (s.state.units.any((o) => o.position == p && o.ownerID != me)) continue;
+      final d = p.manhattanDistance(u.position);
+      if (d < spotD) {
+        spotD = d;
+        spot = p;
+      }
+    }
+    return spot;
+  }
+}
