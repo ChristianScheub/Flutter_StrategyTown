@@ -30,7 +30,11 @@ class Tactics {
   /// again; enemies with two can walk up and strike twice.
   final Map<String, int> turnsBefore;
 
-  Tactics(this.state, this.me)
+  /// Whether it reckons who moves before its next turn (full tactics); without,
+  /// every enemy is taken to move once.
+  final bool turnOrder;
+
+  Tactics(this.state, this.me, {this.turnOrder = true})
       : turnsBefore = turnsBeforeMyNext(state, me),
         enemies = [
           for (final u in state.units)
@@ -84,10 +88,10 @@ class Tactics {
 
   /// Whether no enemy moves before my next turn (I move twice in a row).
   bool get enemiesWait =>
-      AiExperiment.on('turnOrder') && enemies.every((e) => turnsOf(e.ownerID) == 0);
+      turnOrder && AiExperiment.on('turnOrder') && enemies.every((e) => turnsOf(e.ownerID) == 0);
 
   /// Turns [owner] gets before mine (1 for owners that are not players).
-  int turnsOf(String owner) => AiExperiment.on('turnOrder') ? turnsBefore[owner] ?? 1 : 1;
+  int turnsOf(String owner) => turnOrder && AiExperiment.on('turnOrder') ? turnsBefore[owner] ?? 1 : 1;
 
   /// How much of [e]'s damage reaches a unit on [p] before my next turn: one
   /// strike if it can walk there and strike, two if it moves twice and is in

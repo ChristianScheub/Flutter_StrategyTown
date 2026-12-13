@@ -91,7 +91,7 @@ class SiegeModule {
   }
 
   /// Improved logic ('siegeCrew'): two architects and more towers per siege.
-  bool get _crew => plan.advanced && AiExperiment.on('siegeCrew');
+  bool get _crew => plan.allFronts && AiExperiment.on('siegeCrew');
 
   int get _maxTowers => _crew ? (_more ? maxTowersMore : maxTowersCrew) : maxTowers;
 
