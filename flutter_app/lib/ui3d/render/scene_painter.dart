@@ -11,6 +11,7 @@ import '../plan/wall_plan.dart';
 import '../plan/wall_plan_draft.dart';
 import '../theme/ui3d_theme.dart';
 import 'ambient_clock.dart';
+import '../../widgets/founding_view.dart';
 import 'city_zones.dart';
 import 'defense_view.dart';
 import 'motion.dart';
@@ -74,6 +75,10 @@ class SceneOverlay {
   /// Destinations of own travelling units (a flag on each).
   final List<Position> goals;
 
+  /// The zones round the cities and the free sites for a selected settler
+  /// (null: none).
+  final FoundingView? founding;
+
   /// The city tiles, while they matter (null: not shown).
   final CityZoneView? zones;
 
@@ -89,6 +94,7 @@ class SceneOverlay {
     this.route = const [],
     this.routeStops = const [],
     this.goals = const [],
+    this.founding,
     this.zones,
     this.defense,
   });
@@ -419,6 +425,8 @@ class ScenePainter extends CustomPainter {
     final pulse = 0.5 + 0.5 * math.sin(t * math.pi * 2 / 1.6);
     final zones = overlay.zones;
     if (zones != null) _cityZones(canvas, zones, pulse);
+    final founding = overlay.founding;
+    if (founding != null) _founding(canvas, founding);
     final defense = overlay.defense;
     if (defense != null && defense.rings.isNotEmpty) _towerRings(canvas, defense);
     for (final p in overlay.moves) {
@@ -494,6 +502,38 @@ class ScenePainter extends CustomPainter {
   }
 
   static const Color _routeColor = Color(0xFFFFD54F);
+
+  /// A settler is selected: the zone round each known city where no city
+  /// may be founded (red, dashed), and the free tiles it could found on now.
+  void _founding(Canvas canvas, FoundingView v) {
+    final fill = Paint()..style = PaintingStyle.fill;
+    final line = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+    for (final p in v.sites) {
+      if (!camera.tileMayShow(p.x, p.y)) continue;
+      fill.color = FoundingLayer.freeColor.withValues(alpha: 0.24);
+      canvas.drawPath(_outline(p, inset: 0.14), fill);
+    }
+    for (final city in v.cities) {
+      final h = field.standHeight(city.position.x, city.position.y);
+      final corners = [for (final o in FoundingView.diamond(city.position, v.gap)) IsoProjection.toBase(o.dx + 0.5, o.dy + 0.5, h)];
+      final path = Path()..addPolygon(corners, true);
+      if (!path.getBounds().overlaps(camera.visibleBase)) continue;
+      fill.color = FoundingLayer.blockColor.withValues(alpha: 0.16);
+      canvas.drawPath(path, fill);
+      final dashes = _dashed(path, 9, 6);
+      line
+        ..color = const Color(0x66000000)
+        ..strokeWidth = 4;
+      canvas.drawPath(dashes, line);
+      line
+        ..color = FoundingLayer.blockColor
+        ..strokeWidth = 2.2;
+      canvas.drawPath(dashes, line);
+    }
+  }
 
   Offset _groundOf(Position p) => IsoProjection.toBase(p.x + 0.5, p.y + 0.5, field.standHeight(p.x, p.y));
 

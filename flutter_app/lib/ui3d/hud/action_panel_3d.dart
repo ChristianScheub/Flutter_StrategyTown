@@ -5,6 +5,7 @@ import 'package:flutter/services.dart' show HapticFeedback;
 import 'package:game_core/game_core.dart';
 
 import '../../widgets/building_level_text.dart';
+import '../../widgets/founding_view.dart';
 
 import '../render/resource_look.dart';
 import '../render/defense_view.dart';
@@ -317,6 +318,8 @@ class ActionPanel3D extends StatefulWidget {
           ])
         : real;
     String? why(ActionError? e) => e == null && tired ? _why(ActionError.cannotAct) : _why(e);
+    String? foundWhy(ActionError? e) =>
+        (e == ActionError.cityGap ? FoundingView.blockedText(real, cb.known ?? real, unit.position) : null) ?? why(e);
     if (unit is SettlerCapable) {
       final r = BuildRules.foundCity(state, me, unit.id);
       out.add(PanelAction(
@@ -325,7 +328,7 @@ class ActionPanel3D extends StatefulWidget {
           art: const ModelIcon.building(BuildingType.cityCenter, size: 34),
           builds: BuildingType.cityCenter,
           label: 'Found city',
-          blocked: why(r.error),
+          blocked: foundWhy(r.error),
           onPressed: cb.onFoundCity));
     }
     final tile = state.map.getTile(unit.position);
