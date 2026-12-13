@@ -99,6 +99,19 @@ class Vision {
     return false;
   }
 
+  /// A far eye of reach [reach] on [at] closed (a scout plane of the side is
+  /// gone); false when there is no such eye.
+  bool _removeFar(Position at, int reach) {
+    for (var i = 0; i < _far.length; i++) {
+      final (e, r) = _far[i];
+      if (r == reach && e == at) {
+        _far.removeAt(i);
+        return true;
+      }
+    }
+    return false;
+  }
+
   /// Whether [p] is in sight.
   bool sees(Position p) {
     final cx = _cell(p.x), cy = _cell(p.y);
@@ -152,12 +165,13 @@ class Perception {
     }
     // Who is still in is known to all (the players list shows it): a player
     // out of sight is not taken for eliminated.
-    final playersIn = {
-      for (final id in state.playerManager.playerIds)
-        if (!state.isEliminated(id)) id,
-    };
-    return state.copyWith(units: units, buildings: buildings, playersIn: playersIn);
+    return state.copyWith(units: units, buildings: buildings, playersIn: _playersIn(state));
   }
+
+  static Set<String> _playersIn(GameState state) => {
+        for (final id in state.playerManager.playerIds)
+          if (!state.isEliminated(id)) id,
+      };
 
   /// What [player] and its allies remember, each building once (the latest
   /// sighting), in the order of the building ids.
@@ -279,19 +293,35 @@ class PerceptionTracker {
       if (next != null) buildings = next;
     }
 
-    // Units that changed, and one new unit of the side at the end (trained).
-    var changed = ListChanges.between(before.units, real.units);
+    // Units that changed, and one new unit of the side at the end (trained)
+    // or one unit gone (fallen, with the units that changed in that command).
+    final beforeUnits = before.units, realUnits = real.units;
+    var changed = ListChanges.between(beforeUnits, realUnits);
     Unit? added;
+    // The place of the unit gone in the units before (-1: none gone).
+    var gone = -1;
     if (changed == null) {
-      final n = before.units.length;
-      if (real.units.length != n + 1) return null;
-      for (var i = 0; i < n; i++) {
-        if (!identical(before.units[i], real.units[i])) return null;
+      final n = beforeUnits.length;
+      if (realUnits.length == n + 1) {
+        for (var i = 0; i < n; i++) {
+          if (!identical(beforeUnits[i], realUnits[i])) return null;
+        }
+        added = realUnits.last;
+        if (!side.contains(added.ownerID) || added.spec.vision > 0) return null;
+        changed = const [];
+      } else if (realUnits.length + 1 == n) {
+        gone = _goneAt(beforeUnits, realUnits);
+        if (gone < 0) return null;
+        changed = [
+          for (var i = 0; i < n - 1; i++)
+            if (!identical(beforeUnits[i < gone ? i : i + 1], realUnits[i])) i,
+        ];
+      } else {
+        return null;
       }
-      added = real.units.last;
-      if (!side.contains(added.ownerID) || added.spec.vision > 0) return null;
-      changed = const [];
     }
+    // The place in the units before of the unit at [i] now.
+    int wasAt(int i) => gone < 0 || i < gone ? i : i + 1;
     // The side's own players: few, looked through instead of hashed.
     final sideIds = side.toList(growable: false);
     bool onSide(String owner) {
@@ -307,7 +337,7 @@ class PerceptionTracker {
     final moved = <(Position, Position)>[];
     final radii = <int>[];
     for (final i in changed) {
-      final was = before.units[i], now = real.units[i];
+      final was = beforeUnits[wasAt(i)], now = realUnits[i];
       if (was.id != now.id || was.ownerID != now.ownerID || was.type != now.type) return null;
       if (was.position == now.position) continue;
       // Only units of the side move in its turn.
@@ -326,6 +356,21 @@ class PerceptionTracker {
       vision._add(added.position);
       radii.add(Vision.sight);
       moved.add((added.position, added.position));
+    }
+    if (gone >= 0) {
+      final u = beforeUnits[gone];
+      if (side.contains(u.ownerID)) {
+        // One of the side's eyes closed.
+        final far = u.spec.vision;
+        if (far > 0) {
+          if (!vision._removeFar(u.position, vision._range + far)) return null;
+          radii.add(_reachOf(vision, far));
+        } else {
+          radii.add(Vision.sight);
+        }
+        vision._remove(u.position);
+        moved.add((u.position, u.position));
+      }
     }
     if (moved.isNotEmpty) {
       // The places sight may have changed around, as numbers.
@@ -362,13 +407,12 @@ class PerceptionTracker {
         return false;
       }
 
-      final realUnits = real.units;
-      for (var i = 0; i < before.units.length; i++) {
+      for (var i = 0, n = added != null ? beforeUnits.length : realUnits.length; i < n; i++) {
         final u = realUnits[i];
         final p = u.position;
         if (p.x < minX || p.x > maxX || p.y < minY || p.y > maxY) continue;
         if (!near(p) || onSide(u.ownerID)) continue;
-        if (vision.sees(p) != (_place[i] >= 0)) return _restart();
+        if (vision.sees(p) != (_place[wasAt(i)] >= 0)) return _restart();
       }
       for (final b in real.buildings) {
         final p = b.position;
@@ -390,21 +434,63 @@ class PerceptionTracker {
     final units = [...known.units];
     final places = <int>[];
     for (final i in changed) {
-      final at = _place[i];
+      final at = _place[wasAt(i)];
       if (at < 0) continue;
-      units[at] = real.units[i];
+      units[at] = realUnits[i];
       places.add(at);
     }
+    final goneAt = gone >= 0 ? _place[gone] : -1;
     if (added != null) {
       _place = [..._place, units.length];
       units.add(added);
+    } else if (gone >= 0) {
+      // The places after the unit gone move up by one, as do the known ones
+      // after it when it was known.
+      final place = List<int>.filled(realUnits.length, -1);
+      for (var i = 0; i < place.length; i++) {
+        final at = _place[wasAt(i)];
+        place[i] = goneAt >= 0 && at > goneAt ? at - 1 : at;
+      }
+      _place = place;
+      if (goneAt >= 0) {
+        units.removeAt(goneAt);
+      } else {
+        places.sort();
+        ListChanges.replaced(units, known.units, places);
+      }
     } else {
       places.sort();
       ListChanges.replaced(units, known.units, places);
     }
+    var playersIn = known.playersIn;
+    if (gone >= 0) {
+      // As a fresh start gives it: who is in may have changed (the last unit
+      // of a player fell), and the buildings come as a list of their own
+      // (answers are kept per list of buildings).
+      final now = Perception._playersIn(real);
+      if (playersIn == null || now.length != playersIn.length || !playersIn.containsAll(now)) return null;
+      if (identical(buildings, known.buildings)) buildings = [...buildings];
+      playersIn = now;
+    }
     _real = real;
-    return _known = real.copyWith(units: units, buildings: buildings, playersIn: known.playersIn);
+    return _known = real.copyWith(units: units, buildings: buildings, playersIn: playersIn);
   }
+
+  /// The place in [before] of the one unit that is not in [now] (by id; every
+  /// other unit in the same order), -1 when [now] differs otherwise.
+  static int _goneAt(List<Unit> before, List<Unit> now) {
+    var gone = 0;
+    final n = now.length;
+    while (gone < n && _sameId(before[gone], now[gone])) {
+      gone++;
+    }
+    for (var i = gone; i < n; i++) {
+      if (!_sameId(before[i + 1], now[i])) return -1;
+    }
+    return gone;
+  }
+
+  static bool _sameId(Unit a, Unit b) => identical(a, b) || identical(a.id, b.id) || a.id == b.id;
 
   GameState? _restart() {
     _real = null;
