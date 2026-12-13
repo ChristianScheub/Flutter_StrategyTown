@@ -5,6 +5,7 @@ import 'package:game_core/game_core.dart';
 import '../../services/auto_harvest/auto_harvest_service.dart';
 import '../../utils/unit_names.dart';
 import '../render/defense_view.dart';
+import 'building_fall.dart';
 import 'hud_style.dart';
 import 'rank_widgets.dart' show rankColor;
 
@@ -126,10 +127,25 @@ class RoundReport {
           at: p, place: placeOf(p), hit: true));
     }
 
+    // Cities that fell in the round: one line each says what it cost (the
+    // buildings it took with it are not told again below).
+    final fallen = [
+      for (final c in after.events.captures)
+        if (c.victim == me && !before.events.captures.contains(c)) c,
+    ];
+    final fallenIds = {for (final c in fallen) c.cityId};
+    final demolished = {
+      for (final c in fallen) for (final l in c.lost) '${l.type}@${l.x},${l.y}',
+    };
+    for (final c in fallen) {
+      out.add(cityFallEntry(after, c));
+    }
+
     // My buildings: taken, destroyed or damaged on balance.
     final bNow = {for (final b in after.buildings) b.id: b};
     for (final b in before.buildings) {
       if (b.ownerID != me) continue;
+      if (fallenIds.contains(b.id) || demolished.contains('${b.type.name}@${b.position.x},${b.position.y}')) continue;
       final now = bNow[b.id];
       final name = BuildingSpecs.of(b.type).name;
       if (now == null) {
@@ -170,6 +186,21 @@ class RoundReport {
     out.addAll(rankNews(before, after, me));
     out.addAll(_diplomacyNews(before, after, me));
     return RoundReport(after.turn, me, out);
+  }
+
+  /// The line for a city of mine that was taken: who took it, what it is now,
+  /// what was demolished and what was looted.
+  static ReportEntry cityFallEntry(GameState state, CityCapture c) {
+    final who = state.playerManager.getPlayer(c.taker)?.name ?? c.taker;
+    final loot = BuildingFall.lootText(c.loot);
+    final parts = [
+      'now level ${c.newLevel}',
+      if (c.lost.isNotEmpty) '${c.lost.length} ${c.lost.length == 1 ? 'building' : 'buildings'} demolished',
+      if (loot != null) 'looted: $loot',
+    ];
+    return ReportEntry(ReportSection.underAttack, Icons.flag, HudStyle.bad,
+        '$who took ${c.cityName} (level ${c.oldLevel}) · ${parts.join(' · ')}',
+        at: Position(x: c.x, y: c.y), place: 'Near ${c.cityName}', lost: true);
   }
 
   /// Promotions of my units in the round, and the era gift that waits for a

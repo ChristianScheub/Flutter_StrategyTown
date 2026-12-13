@@ -5,6 +5,7 @@ import 'package:game_core/game_core.dart';
 import '../troops/troop.dart';
 import 'combat_3d.dart' show CombatPreview;
 import 'fire_stats.dart';
+import 'building_fall.dart';
 import 'hud_style.dart';
 import 'model_icon.dart';
 import 'rank_widgets.dart';
@@ -285,8 +286,18 @@ class TroopAttackCard extends StatelessWidget {
                     ? 'destroyed'
                     : a.buildingCaptured
                         ? 'captured'
-                        : '${shortAmount(b.currentHealth)} → ${shortAmount(a.buildingHealthAfter!)}',
+                        : '${shortAmount(b.currentHealth)} → ${shortAmount(a.buildingHealthAfter)}',
                 color: a.buildingDestroyed || a.buildingCaptured ? HudStyle.good : null),
+          // What a capture changes: level, radius, buildings, loot.
+          for (final f in a.captureFacts) _row('', f, color: HudStyle.gold),
+          // A tower, fortress or city: where its breach is.
+          if (b != null && BuildingFall.applies(b) && !a.buildingCaptured && !a.buildingDestroyed)
+            _row(
+                'Breach',
+                a.breachAfter
+                    ? (a.breachBefore ? 'open: a melee unit can take it' : 'opens: a melee unit can take it next')
+                    : 'below ${shortAmount(BuildingFall.breachBelow(b))} health',
+                color: a.breachAfter ? HudStyle.gold : null),
           if (used == 0)
             _row('Not possible', 'none of them can reach or hit this', color: HudStyle.bad)
           else
@@ -323,8 +334,8 @@ class TroopAttackCard extends StatelessWidget {
                   foregroundColor: Colors.white,
                   minimumSize: const Size(0, HudStyle.touch),
                 ),
-                icon: const Icon(Icons.gps_fixed, size: 18),
-                label: Text('Attack · $used ${used == 1 ? 'unit' : 'units'}', style: const TextStyle(fontWeight: FontWeight.w700)),
+                icon: Icon(a.buildingCaptured ? Icons.flag_rounded : Icons.gps_fixed, size: 18),
+                label: Text('${a.buildingCaptured ? 'Capture' : 'Attack'} · $used ${used == 1 ? 'unit' : 'units'}', style: const TextStyle(fontWeight: FontWeight.w700)),
               ),
             ),
           ]),
