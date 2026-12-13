@@ -109,7 +109,11 @@ class DealWeights {
   ///
   /// [scale] divides what payments and trade amounts are worth (see
   /// [paymentScale]): 1 counts every unit alike.
-  static List<DiplomacyFactor> factors(DealTerms terms, {double scale = 1}) {
+  ///
+  /// [stock] (on trial) is the AI's own store: then each resource is worth
+  /// what the AI needs it (see [needScale]), not only how much it is.
+  static List<DiplomacyFactor> factors(DealTerms terms, {double scale = 1, Map<ResourceType, int>? stock}) {
+    if (stock != null) return _byNeed(terms, stock);
     final out = <DiplomacyFactor>[];
     if (terms.hasPayment) {
       final net = terms.giveTotal - terms.getTotal;
@@ -120,6 +124,40 @@ class DealWeights {
       final net = (terms.tradeGiveAmount - terms.tradeGetAmount) * terms.rounds;
       out.add(DiplomacyFactor('Trade for ${terms.rounds} rounds', tradeWelcome + net * tradeUnitPoints / scale,
           '${terms.tradeGiveAmount} ${terms.tradeGive!.name} for ${terms.tradeGetAmount} ${terms.tradeGet!.name} a round'));
+    }
+    if (terms.sight) out.add(const DiplomacyFactor('Shared sight', sightPoints, 'both see what the other sees'));
+    if (terms.guarantee) out.add(const DiplomacyFactor('Border guarantee', guaranteePoints, 'troops stay off each other\'s land'));
+    return out;
+  }
+
+  /// On trial: a unit of a resource is worth this many times less, the more
+  /// of it the AI has: up to [wealthUnit] in store every unit counts fully,
+  /// with ten times that a tenth. 999,999 food more is nice to have, no reason
+  /// to give anything for it.
+  static double needScale(int store) => store <= wealthUnit ? 1 : store / wealthUnit;
+
+  static double _worth(Map<ResourceType, int> bundle, Map<ResourceType, int> stock) =>
+      bundle.entries.fold(0.0, (a, e) => a + e.value / needScale(stock[e.key] ?? 0));
+
+  /// [factors] judged by need: what the AI gets counts by how short of it it
+  /// is, what it gives by how much it has. A trade is welcome only for
+  /// something it has less of than what it gives.
+  static List<DiplomacyFactor> _byNeed(DealTerms terms, Map<ResourceType, int> stock) {
+    final out = <DiplomacyFactor>[];
+    if (terms.hasPayment) {
+      final net = _worth(terms.give, stock) - _worth(terms.get, stock);
+      out.add(DiplomacyFactor(net >= 0 ? 'Payment to them' : 'Payment from them', net * unitPoints,
+          '${terms.giveTotal} given, ${terms.getTotal} asked, by what they need'));
+    }
+    if (terms.hasTrade) {
+      final gets = terms.tradeGive!, gives = terms.tradeGet!;
+      final net = (terms.tradeGiveAmount / needScale(stock[gets] ?? 0) -
+              terms.tradeGetAmount / needScale(stock[gives] ?? 0)) *
+          terms.rounds;
+      final wanted = (stock[gets] ?? 0) < (stock[gives] ?? 0);
+      out.add(DiplomacyFactor('Trade for ${terms.rounds} rounds', (wanted ? tradeWelcome : 0) + net * tradeUnitPoints,
+          '${terms.tradeGiveAmount} ${gets.name} for ${terms.tradeGetAmount} ${gives.name} a round'
+          '${wanted ? '' : ', they have enough ${gets.name}'}'));
     }
     if (terms.sight) out.add(const DiplomacyFactor('Shared sight', sightPoints, 'both see what the other sees'));
     if (terms.guarantee) out.add(const DiplomacyFactor('Border guarantee', guaranteePoints, 'troops stay off each other\'s land'));

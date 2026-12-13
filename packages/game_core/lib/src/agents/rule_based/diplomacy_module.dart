@@ -187,7 +187,11 @@ class DiplomacyModule {
 
     DiplomacyAnswer conclude(String yesWhy, String noWhy) {
       // Deep diplomacy: what the offer carries (payment, trade, sight, guarantee) in points.
-      if (terms != null) factors.addAll(DealWeights.factors(terms, scale: _paymentScale));
+      if (terms != null) {
+        factors.addAll(AiExperiment.trial(me, 'deals')
+            ? DealWeights.factors(terms, stock: _stock())
+            : DealWeights.factors(terms, scale: _paymentScale));
+      }
       // On trial: a demand from a clearly stronger player is weighed against
       // a war with it, as a person would (paying can be cheaper than fighting).
       if (terms != null && _deep && AiExperiment.trial(me, 'deals') && terms.getTotal > terms.giveTotal &&
