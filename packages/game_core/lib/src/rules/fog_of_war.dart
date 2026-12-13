@@ -595,6 +595,47 @@ class FogRules {
     };
   }
 
+  /// The places in [buildings] of those within [reach] of (x, y), ascending
+  /// (see [_cellsOf]).
+  static List<int> _placesNear(List<Building> buildings, int x, int y, int reach) {
+    final cells = _cellsOf(buildings);
+    final out = <int>[];
+    final x0 = (x - reach) >> _cellShift, x1 = (x + reach) >> _cellShift;
+    final y0 = (y - reach) >> _cellShift, y1 = (y + reach) >> _cellShift;
+    for (var cx = x0; cx <= x1; cx++) {
+      for (var cy = y0; cy <= y1; cy++) {
+        final at = cells[_cellKey(cx, cy)];
+        if (at == null) continue;
+        for (final i in at) {
+          final p = buildings[i].position;
+          if ((p.x - x).abs() + (p.y - y).abs() <= reach) out.add(i);
+        }
+      }
+    }
+    if (x0 != x1 || y0 != y1) out.sort(_ascending);
+    return out;
+  }
+
+  /// The places of the buildings by cell of 16 by 16 tiles (each ascending),
+  /// for the list asked last: the game's list changes seldom within a turn.
+  static Map<int, List<int>> _cellsOf(List<Building> buildings) {
+    if (identical(buildings, _cellsList)) return _cells;
+    final cells = <int, List<int>>{};
+    for (var i = 0; i < buildings.length; i++) {
+      final p = buildings[i].position;
+      (cells[_cellKey(p.x >> _cellShift, p.y >> _cellShift)] ??= []).add(i);
+    }
+    _cellsList = buildings;
+    return _cells = cells;
+  }
+
+  static int _ascending(int a, int b) => a - b;
+
+  static const _cellShift = 4;
+  static int _cellKey(int cx, int cy) => (cx + 1048576) * 2097152 + (cy + 1048576);
+  static List<Building>? _cellsList;
+  static Map<int, List<int>> _cells = const {};
+
   /// [player] looks at every tile for which [inSight] holds (or, without it,
   /// every tile within [reach] of [at]): the others' buildings there are
   /// remembered as they are now, remembered ones no longer there (or taken by
@@ -609,7 +650,12 @@ class FogRules {
     Map<String, RememberedBuilding>? next;
     Map<String, RememberedBuilding> edit() => next ??= Map.of(old.buildings);
     final here = <String, Building>{};
-    for (final b in state.buildings) {
+    final all = state.buildings;
+    // Within reach of [at]: only the buildings of the cells around it, in
+    // list order.
+    final near = inSight == null ? _placesNear(all, ax, ay, reach) : null;
+    for (var k = 0, n = near?.length ?? all.length; k < n; k++) {
+      final b = all[near == null ? k : near[k]];
       if (!sees(b.position)) continue;
       here[b.id] = b;
       if (side.contains(b.ownerID)) continue;
