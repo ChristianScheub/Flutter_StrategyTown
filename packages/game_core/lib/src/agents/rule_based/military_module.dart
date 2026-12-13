@@ -125,12 +125,18 @@ class MilitaryModule {
       for (final e in view.visibleEnemyUnits)
         if (e.canCapture && !e.isAir && !e.isNaval) e,
     ];
-    if (raiders.isEmpty) return;
+    // On trial: at war every city keeps a fighter on its tile, raider in sight
+    // or not. Under fog the raider is seen a round before it takes the city,
+    // and most cities were lost with no fighter of ours anywhere near; the
+    // fighters walk there from further away too.
+    final always = AiExperiment.trial(s.playerId, 'cityGuard') && view.opponents.isNotEmpty;
+    final reach = always ? 6 : 2;
+    if (raiders.isEmpty && !always) return;
     final byId = {for (final u in view.myUnits) u.id: u};
     final standing = {for (final u in s.state.units) u.position: u};
     for (final city in view.myCities) {
       final home = city.position;
-      if (!raiders.any((e) => e.position.manhattanDistance(home) <= garrisonRadius)) continue;
+      if (!always && !raiders.any((e) => e.position.manhattanDistance(home) <= garrisonRadius)) continue;
       final on = standing[home];
       String? guard;
       if (on != null) {
@@ -142,7 +148,7 @@ class MilitaryModule {
           for (final id in ids)
             if (byId[id] case final u?
                 when u.isCombatUnit && u.canAct && !u.isNaval && !u.isAir && !u.isSiege &&
-                    u.type != UnitType.commander && u.position.manhattanDistance(home) <= 2 * u.actionsLeft)
+                    u.type != UnitType.commander && u.position.manhattanDistance(home) <= reach * u.actionsLeft)
               u,
         ]..sort((a, b) => a.position.manhattanDistance(home).compareTo(b.position.manhattanDistance(home)));
         Unit? onWay;
@@ -151,7 +157,7 @@ class MilitaryModule {
           final path = PathFinder.path(s.state, u, home);
           if (path == null || path.isEmpty) continue;
           if (path.length > u.actionsLeft) {
-            if (onWay == null && path.length <= 2 * u.actionsLeft) {
+            if (onWay == null && path.length <= reach * u.actionsLeft) {
               onWay = u;
               onWayPath = path;
             }
