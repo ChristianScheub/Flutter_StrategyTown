@@ -34,8 +34,9 @@ import 'package:riverpod/riverpod.dart';
 /// `--seesall` names slots (1-based) whose computer players see the whole
 /// game even with fog of war: a strong opponent for the others.
 /// `--trace N` writes every N rounds a line per slot to stderr: its cities,
-/// army and how it stands to each other slot (W war, P peace, N pact,
-/// A alliance), to follow how a game went.
+/// army, how it stands to each other slot (W war, P peace, N pact,
+/// A alliance) and its economy (stores, yield, building levels, towers), to
+/// follow how a game went.
 /// `--modes` plays every seed once per mode (off: no fog of war, on: fog of
 /// war). `--shard i/n` plays only every n-th game from the i-th on, so
 /// several processes can share the work. `--levels` names the level of each
@@ -162,9 +163,11 @@ var sky = EventFrequency.off;
 /// The improvements on trial the trial slots play (`--only`; empty: all).
 var only = <String>{};
 
-/// Stores, yield per round of farms, lumber camps and mines (research and
-/// countryside included) and their middle level, for `--trace`:
-/// 'store f/w/s/i, yield f/w/s/i, level L'.
+/// The economy of [id] for `--trace`: its stores, the yield per round of its
+/// farms, lumber camps and mines (research and countryside included), their
+/// average and highest level, its towers (count, middle and highest level)
+/// and its fighting units:
+/// 'store f/w/s/i, yield f/w/s/i, level L (top T, N buildings), towers NxM..T, units U'.
 String _economy(GameState s, String id) {
   final res = s.getPlayerResources(id);
   const kinds = [ResourceType.food, ResourceType.wood, ResourceType.stone, ResourceType.iron];
