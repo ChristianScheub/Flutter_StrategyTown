@@ -74,11 +74,6 @@ class UpgradeModule {
   void _economy() {
     final v = AiView(s.state, s.playerId);
     final realPayback = AiExperiment.trial(s.playerId, 'upgrade');
-    // On trial: more upgrades per round and slower ones too.
-    final boost = AiExperiment.trial(s.playerId, 'upgradeBoost');
-    final maxPayback = boost ? 2 * _maxPayback : _maxPayback;
-    final perTurn = boost ? 2 * _perTurn : _perTurn;
-    final order = AiExperiment.trial(s.playerId, 'upgradeOrder');
     final candidates = <(double, Building)>[];
     // The value of each upgrade cost is summed as [_value] of
     // [ResearchRules.upgradeCost] does, without building the map.
@@ -97,17 +92,12 @@ class UpgradeModule {
       if (realPayback && UpgradePayback.pays(b)) {
         payback = UpgradePayback.of(s.state, s.playerId, b)?.rounds ?? double.infinity;
       }
-      if (payback > maxPayback) continue;
-      // On trial: the same upgrades, the one that really pays back fastest first.
-      if (order && UpgradePayback.pays(b)) {
-        payback = UpgradePayback.of(s.state, s.playerId, b)?.rounds ?? payback;
-      }
-      candidates.add((payback, b));
+      if (payback <= _maxPayback) candidates.add((payback, b));
     }
     candidates.sort((a, b) => a.$1.compareTo(b.$1));
     var done = 0;
     for (final (payback, b) in candidates) {
-      if (done >= perTurn) break;
+      if (done >= _perTurn) break;
       final fresh = AiView(s.state, s.playerId);
       final current = _buildingById(b.id);
       if (current == null) continue;
@@ -170,16 +160,13 @@ class UpgradeModule {
     }
 
     towers.sort((a, b) => rank(a).compareTo(rank(b)));
-    // On trial: a larger share of the stores goes into the towers, and more of them a round.
-    final bold = AiExperiment.trial(s.playerId, 'towerShare');
-    final share = bold ? 5 * richShare : richShare;
     var done = 0;
     for (final t in towers) {
-      if (done >= (bold ? 2 * _richPerTurn : _richPerTurn)) break;
+      if (done >= _richPerTurn) break;
       final current = _buildingById(t.id);
       if (current == null) continue;
       final cost = ResearchRules.upgradeCost(s.state, s.playerId, current);
-      if (!cost.entries.every((e) => e.value <= share * v.amount(e.key))) continue;
+      if (!cost.entries.every((e) => e.value <= richShare * v.amount(e.key))) continue;
       if (s.upgrade(current.id)) {
         done++;
         v = AiView(s.state, s.playerId);
