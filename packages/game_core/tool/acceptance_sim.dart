@@ -218,6 +218,42 @@ String _economy(GameState s, String id) {
   return 'store $store, yield ${kinds.map((k) => yields[k]).join('/')}, level $level, towers $tower, units $units';
 }
 
+/// What the computer player [a] thinks for `--trace`: doctrine, phase,
+/// posture, army target and the main dials (aggression, caution, army size,
+/// eagerness, expansion).
+String _mind(RuleBasedAgent? a) {
+  final plan = a?.lastPlan;
+  if (a == null || plan == null) return '';
+  final k = a.memory.knobs;
+  String f(double x) => x.toStringAsFixed(1);
+  return ', ${a.memory.doctrine?.name ?? '-'}/${plan.phase.name}/${plan.posture.name} target ${plan.armyTarget}'
+      ' dials agg ${f(k.aggression)} cau ${f(k.caution)} army ${f(k.armySize)} eag ${f(k.eagerness)} exp ${f(k.expansion)}';
+}
+
+/// `--trace`: a line for a city taken, with what stood near it and what the
+/// loser had in mind: 'r123 LOST (x,y) #1 -> #2: phase/posture, army near
+/// mine/theirs (radius 6), towers near (levels), loser's army in all'.
+void _lostCity(GameState s, GameStateNotifier notifier, List<String> ids, List<String> names, String at, String from,
+    String to) {
+  final m = RegExp(r'\((-?\d+),(-?\d+)\)').firstMatch(at);
+  if (m == null) return;
+  final x = int.parse(m[1]!), y = int.parse(m[2]!);
+  bool near(Position p, int r) => (p.x - x).abs() + (p.y - y).abs() <= r;
+  final mine = s.units.where((u) => u.ownerID == from && u.isCombatUnit && near(u.position, 6)).length;
+  final theirs = s.units.where((u) => u.ownerID == to && u.isCombatUnit && near(u.position, 6)).length;
+  final towers = [
+    for (final b in s.buildings)
+      if (b.ownerID == from && b.type == BuildingType.defensiveTower && near(b.position, 4)) b.level
+  ];
+  final walls = s.buildings.where((b) => b.ownerID == from && b.type == BuildingType.wall && near(b.position, 3)).length;
+  final army = s.units.where((u) => u.ownerID == from && u.isCombatUnit).length;
+  final plan = notifier.allRuleLogic[from]?.lastPlan;
+  final i = ids.indexOf(from), j = ids.indexOf(to);
+  stderr.writeln('  r${s.turn} LOST ($x,$y) #${i + 1} ${i >= 0 ? names[i] : from} -> #${j + 1}: '
+      '${plan?.phase.name}/${plan?.posture.name} target ${plan?.armyTarget}, near mine $mine theirs $theirs, '
+      'towers $towers walls $walls, army $army');
+}
+
 int _cities(GameState s, String id) =>
     s.buildings.where((b) => b.ownerID == id && b.type == BuildingType.cityCenter).length;
 
@@ -340,6 +376,7 @@ Map<String, Object?> _play({
         final parts = e.substring(cap).split(' ');
         final from = parts[3], to = parts[5];
         slots[from]?.lost++;
+        if (_trace > 0) _lostCity(c.read(gameStateProvider), notifier, ids, names, parts[2], from, to);
         if (slots[to] case final slot?) {
           slot.captures++;
           slot.capture ??= round;
@@ -357,7 +394,7 @@ Map<String, Object?> _play({
           for (final o in ids)
             o == id ? '-' : s.isEliminated(o) ? 'x' : s.diplomacy.status(id, o).name[0].toUpperCase().replaceFirst('P', s.diplomacy.status(id, o) == DiplomaticStatus.pact ? 'N' : 'P'),
         ].join();
-        stderr.writeln('  r$round #${i + 1} ${names[i]}: cities ${_cities(s, id)}, army ${army.round()}, $stands, ${_economy(s, id)}');
+        stderr.writeln('  r$round #${i + 1} ${names[i]}: cities ${_cities(s, id)}, army ${army.round()}, $stands, ${_economy(s, id)}${_mind(notifier.allRuleLogic[id])}');
       }
     }
     final now = {for (final e in s.diplomacy.relations.entries) e.key: e.value.status};
