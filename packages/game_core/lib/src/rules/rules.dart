@@ -1,4 +1,6 @@
 export 'air_rules.dart';
+export 'diplomacy_deals.dart';
+export 'diplomacy_opinion.dart';
 export 'diplomacy_rules.dart';
 export 'action_result.dart';
 export 'build_rules.dart';

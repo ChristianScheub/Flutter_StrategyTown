@@ -1,4 +1,5 @@
 import '../models/buildings/building.dart';
+import '../models/game/deal.dart';
 import '../models/game/diplomacy.dart';
 import '../models/map/position.dart';
 import '../models/resource/resource.dart';
@@ -182,7 +183,10 @@ class DeclareWar extends GameCommand {
 class Propose extends GameCommand {
   final String other;
   final ProposalKind kind;
-  const Propose(super.playerId, this.other, this.kind);
+
+  /// Deep diplomacy: payments, trade, shared sight, a border guarantee.
+  final DealTerms? terms;
+  const Propose(super.playerId, this.other, this.kind, [this.terms]);
   @override
   String get type => 'propose';
 }
@@ -201,4 +205,12 @@ class LeaveAlliance extends GameCommand {
   const LeaveAlliance(super.playerId);
   @override
   String get type => 'leaveAlliance';
+}
+
+/// [playerId] ends every running deal with [other] early (deep diplomacy).
+class EndDeal extends GameCommand {
+  final String other;
+  const EndDeal(super.playerId, this.other);
+  @override
+  String get type => 'endDeal';
 }

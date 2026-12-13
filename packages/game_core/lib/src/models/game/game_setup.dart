@@ -52,6 +52,21 @@ enum CitySpacing {
   const CitySpacing(this.label, this.gap);
 }
 
+/// How deep the diplomacy goes.
+enum DiplomacyMode {
+  /// War, peace, pacts and alliances as ever: the computer players answer by
+  /// the strength of the armies, and only a left alliance is remembered.
+  classic('Classic'),
+
+  /// Incidents (conquests, declarations of war, broken treaties, troops on
+  /// foreign land) are remembered, fade over time and shape the opinion every
+  /// player has of every other, and each player's reputation.
+  deep('Deep');
+
+  final String label;
+  const DiplomacyMode(this.label);
+}
+
 /// What the player chooses before a game: the opponents (each with a
 /// difficulty), how much is shown, and how far away they start.
 class GameSetup extends Equatable {
@@ -76,6 +91,9 @@ class GameSetup extends Equatable {
   /// How far apart cities must stand (see [CitySpacing]).
   final CitySpacing citySpacing;
 
+  /// How deep the diplomacy goes (see [DiplomacyMode]).
+  final DiplomacyMode diplomacy;
+
   const GameSetup({
     this.levels = const ['easy'],
     this.styles = const [],
@@ -83,6 +101,7 @@ class GameSetup extends Equatable {
     this.distance = StartDistance.medium,
     this.fogOfWar = false,
     this.citySpacing = CitySpacing.close,
+    this.diplomacy = DiplomacyMode.classic,
   });
 
   int get opponents => levels.length;
@@ -91,7 +110,7 @@ class GameSetup extends Equatable {
   String? styleOf(int i) => i < styles.length ? styles[i] : null;
 
   GameSetup copyWith(
-      {List<String>? levels, List<String?>? styles, MapSize? mapSize, StartDistance? distance, bool? fogOfWar, CitySpacing? citySpacing}) {
+      {List<String>? levels, List<String?>? styles, MapSize? mapSize, StartDistance? distance, bool? fogOfWar, CitySpacing? citySpacing, DiplomacyMode? diplomacy}) {
     final nextLevels = _fit(levels ?? this.levels);
     return GameSetup(
       levels: nextLevels,
@@ -100,6 +119,7 @@ class GameSetup extends Equatable {
       distance: distance ?? this.distance,
       fogOfWar: fogOfWar ?? this.fogOfWar,
       citySpacing: citySpacing ?? this.citySpacing,
+      diplomacy: diplomacy ?? this.diplomacy,
     );
   }
 
@@ -127,6 +147,7 @@ class GameSetup extends Equatable {
         'distance': distance.name,
         if (fogOfWar) 'fogOfWar': true,
         if (citySpacing != CitySpacing.close) 'citySpacing': citySpacing.name,
+        if (diplomacy != DiplomacyMode.classic) 'diplomacy': diplomacy.name,
       };
 
   factory GameSetup.fromJson(Map<String, dynamic> json) => GameSetup(
@@ -136,8 +157,9 @@ class GameSetup extends Equatable {
         distance: StartDistance.values.firstWhere((d) => d.name == json['distance'], orElse: () => StartDistance.medium),
         fogOfWar: json['fogOfWar'] == true,
         citySpacing: CitySpacing.values.firstWhere((c) => c.name == json['citySpacing'], orElse: () => CitySpacing.close),
+        diplomacy: DiplomacyMode.values.firstWhere((m) => m.name == json['diplomacy'], orElse: () => DiplomacyMode.classic),
       );
 
   @override
-  List<Object?> get props => [levels, styles, mapSize, distance, fogOfWar, citySpacing];
+  List<Object?> get props => [levels, styles, mapSize, distance, fogOfWar, citySpacing, diplomacy];
 }

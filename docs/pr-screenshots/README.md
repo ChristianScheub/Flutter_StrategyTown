@@ -1,0 +1,79 @@
+# Screenshots of the new interface
+
+Real pictures of the app's own widgets (no mockups): the screens are drawn by
+a widget test with the game's real code, real fonts (Roboto, the Material icon
+font, Noto Color Emoji for the 2D screen) and a real, seeded game state.
+
+## Make them again
+
+```
+tool/pr_screenshots.sh            # writes docs/pr-screenshots/*.png (about one minute)
+tool/pr_screenshots.sh /some/dir  # or somewhere else
+```
+
+The test is `flutter_app/test/screenshots/pr_screenshots_test.dart`. A plain
+`flutter test` skips it (it only runs with `--dart-define=SCREENSHOTS=true`,
+which the script sets). It needs Flutter on the `PATH` and the font files named
+in `flutter_app/test/screenshots/shot_tools.dart`. PNGs above 400 KB are
+reduced to 256 colours (pngquant, or Pillow if that is missing).
+
+## The game behind the pictures
+
+`flutter_app/test/screenshots/scenario.dart`: seed 5, three seats (the player
+and two rivals), start distance Near, city spacing Wide (12), Medium computer
+players for 45 rounds on every seat; then the first seat becomes the human
+player "You" (4 cities; for the world overview scouts see the rivals nearest cities). The scenes add one unit
+(a settler, a rider or a dragoon) and put the camera where the new feature is.
+
+The diplomacy pictures (06 to 13) use a second game, `diplomacyGame` in the
+same file: seed 5, the player's seat plus three Medium computer players, city
+spacing Normal (9), deep diplomacy, 100 rounds with the computer on every seat;
+then the first seat becomes the human player "You". By round 100 there are
+wars, a conquered city, refused peace, alliances and running deals. Where a
+picture needs a state that this game does not have by itself, the test builds
+it from the real game state (the same way the diplomacy widget tests do):
+
+- 07 to 13: one broken peace treaty of the player is added to the incidents, so
+  that there is a reputation to show (-8, "doubtful").
+- 08 and 11b: Rival 3 gets a large army (and the two other rivals make peace
+  with it), so that it does not want peace and "What would help?" offers a payment.
+- 10: the alliance with Rival 1 is turned into a peace of 8 rounds, so that
+  declaring war breaks a treaty.
+- 11a: the player's deals with Rival 1 are removed (a deal like a running one is
+  not allowed), one round is played for the computer players' plans, and the
+  notice of that round is cleared.
+- 12: the open offers are replaced by one trade-and-sight offer of Rival 1.
+
+Desktop is 1280x720 (the diplomacy window needs height: 1280x1000;
+the new-game picture 06 is 1280x1150), phone 390x800 (logical pixels, 3D map unless it says 2d).
+
+## Pictures
+
+| File | Shows |
+| --- | --- |
+| `01-new-game-huge-wide-desktop.png`, `01-new-game-huge-wide-phone.png` | New game screen with start distance Huge and city spacing Wide chosen, with the line "Two cities need at least 12 tiles between them ..." |
+| `02a-founding-rings-and-sites-*.png` (3d-desktop, 2d-desktop, 3d-phone) | A settler is selected with a city gap of 12: dashed no-found zones round every city, green tiles where it can found a city, the disabled "Found city" button with its reason |
+| `02b-founding-too-close-note-*.png` | Tap on a closed tile: "Too close to Greywood: distance 6, needed 12" |
+| `03-world-overview-desktop.png`, `03-world-overview-phone.png` | World overview: own cities (green), known rival cities (red), their zones, lines with distance and march rounds, the "Cities need at least 12 tiles between them" note |
+| `04a-auto-explore-modes-menu-*.png` | A rider's "Auto-explore" menu with the modes "Fan out" and "Find rivals" |
+| `04b-auto-explore-flag-and-line-*.png` | The rider exploring ("Exploring: Fan out", Stop): flag at its goal and a dashed line to it |
+| `05a-rider-action-bar-auto-explore-*.png` | The rider's action bar with the "Auto-explore" button |
+| `05b-dragoon-explore-anyway-question-*.png` | The question "This unit is worth more with the army. Explore anyway?" for a dragoon |
+
+| `06-new-game-deep-diplomacy-wide-huge-desktop.png`, `...-phone.png` | New game screen with "Diplomacy: Deep", "City spacing: Wide" and start distance "Huge" chosen together (the "Your game" box lists all three) |
+| `07-diplomacy-overview-desktop.png`, `...-phone.png` | Diplomacy window: your reputation on top, one card per computer player with the opinion bar, status, running deals, "Make a deal" |
+| `08-diplomacy-reasons-desktop.png`, `...-phone.png` | "Reasons" tab: why the player thinks what it thinks, the table of factors for an offer of peace with sum, result and chance, and "What would help?" with a payment |
+| `09-diplomacy-history-desktop.png` | "History" tab: war since round, who is at war with whom, the refused peace offers, the conquered city, the declaration of war, each with the rounds until it fades |
+| `10-declare-war-outlook-desktop.png` | The question before a declaration of war with the consequences: allies, armies, reputation (treaty broken), missing reason, the expected opinion of every other player |
+| `11a-deal-builder-trade-and-sight-desktop.png` | "Make a deal": payment, trade every round, shared sight, runs for 10 rounds, with the factors of their answer and their words |
+| `11b-deal-builder-peace-with-payment-desktop.png` | "Peace with payment" in a war: only a payment can go with the offer; their answer is no, "What would help?" says which payment turns it into a yes |
+| `12-incoming-offer-desktop.png`, `...-phone.png` | An offer of a computer player: its words, the terms, what it is worth to you, and the buttons Accept, Counter, Decline |
+| `13-running-deals-desktop.png`, `...-phone.png` | Running deals per player with the rounds left, and "End deals" |
+
+## Limits
+
+The test engine paints text without a font family (the small troop count
+badges and route numbers that the 3D map draws itself) as squares, whatever
+fonts are loaded; those few labels are not readable in the pictures. The
+pictures show the 2D map as the app draws it, including the computer players'
+walls.

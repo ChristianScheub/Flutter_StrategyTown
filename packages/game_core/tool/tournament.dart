@@ -13,6 +13,7 @@ import 'package:riverpod/riverpod.dart';
 ///       [--distance near|medium|far] [--levels easy,veryEasy,erratic,turtle,rusher,mediumRich,...] [--handicap "1:res=2,vision=6,settlers=1;2:..."]
 ///       [--alltech] [--quiet] [--census 50]   (every N rounds a list of what each player has)
 ///       [--fog]   (fog of war: every player knows only what it sees and has seen)
+///       [--deep]  (deep diplomacy: incidents, opinions and reputation; see GameState.diplomacyDeep)
 ///
 /// `--levels` names the level of each slot (the last is repeated). `--handicap`
 /// gives slots extra: `res` times the start resources, `vision` more tiles of
@@ -140,6 +141,7 @@ void main(List<String> args) {
       }
     }
     if (args.contains('--fog')) notifier.setFogOfWar(true);
+    if (args.contains('--deep')) notifier.setDiplomacyDeep(true);
 
     var planes = 0, ships = 0, paras = 0;
     final watch = Stopwatch();

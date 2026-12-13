@@ -154,6 +154,24 @@ class _NewGameScreenState extends State<NewGameScreen> {
             key: const ValueKey('fog-help'),
             style: const TextStyle(fontSize: 14, color: HudStyle.muted)),
       ),
+      _label('Diplomacy'),
+      _Seg<DiplomacyMode>(
+        keyPrefix: 'diplomacy',
+        values: DiplomacyMode.values,
+        label: (m) => m.label,
+        value: _setup.diplomacy,
+        onChanged: (m) => setState(() => _setup = _setup.copyWith(diplomacy: m)),
+      ),
+      Padding(
+        padding: const EdgeInsets.only(top: 6),
+        child: Text(
+            _setup.diplomacy == DiplomacyMode.deep
+                ? 'Conquests, declared wars, broken treaties and troops on foreign land are remembered and fade over time. '
+                    'Every computer player holds an opinion of every other player, and a reputation follows those who break their word.'
+                : 'Classic: the computer players answer by the strength of the armies; only a left alliance is remembered.',
+            key: const ValueKey('diplomacy-help'),
+            style: const TextStyle(fontSize: 14, color: HudStyle.muted)),
+      ),
       const SizedBox(height: 14),
       Center(child: _Ring(rivals: n)),
     ]));
@@ -266,6 +284,8 @@ class _NewGameScreenState extends State<NewGameScreen> {
             if (_setup.citySpacing != CitySpacing.close)
               TextSpan(text: ' · ${_setup.citySpacing.label.toLowerCase()} city spacing', style: const TextStyle(color: HudStyle.gold)),
             if (_setup.fogOfWar) const TextSpan(text: ' · fog of war', style: TextStyle(color: HudStyle.gold)),
+            if (_setup.diplomacy == DiplomacyMode.deep)
+              const TextSpan(text: ' · deep diplomacy', style: TextStyle(color: HudStyle.gold)),
           ]),
           key: const ValueKey('world-summary'),
           style: const TextStyle(fontSize: 14, color: HudStyle.muted)),

@@ -1,0 +1,101 @@
+import '../../models/game/deal.dart';
+import '../../models/game/diplomacy_factors.dart';
+import '../../models/resource/resource.dart';
+
+/// What a computer player does with deals (deep diplomacy). One table by
+/// level (`AiProfile.dealPolicy`) and one block of numbers ([DealWeights]):
+/// everything the AI weighs about a deal is here and nowhere else, so it can
+/// be tuned or swapped in one place.
+class DealPolicy {
+  /// Whether it takes any payment (a tribute for peace, a gift, a fee).
+  final bool acceptsPayments;
+
+  /// Whether it also takes trade, shared sight and border guarantees.
+  final bool acceptsLasting;
+
+  /// Whether it offers deals of its own now and then ([DealWeights.offerEvery]).
+  final bool offers;
+
+  const DealPolicy({this.acceptsPayments = false, this.acceptsLasting = false, this.offers = false});
+
+  /// Very easy: no deals at all.
+  static const none = DealPolicy();
+
+  /// Easy: takes simple payments and tribute, nothing else.
+  static const simplePayments = DealPolicy(acceptsPayments: true);
+
+  /// Medium and above: everything.
+  static const all = DealPolicy(acceptsPayments: true, acceptsLasting: true, offers: true);
+}
+
+/// The numbers a computer player weighs a deal by ("points", the same scale as
+/// the opinion factors: the answer is a yes when the points are above zero).
+/// First values, not tuned.
+class DealWeights {
+  DealWeights._();
+
+  /// Points for each unit of a payment the AI receives (minus for each it pays).
+  /// Units are worth the same for every resource (`DealRules.unitValue`).
+  static const double unitPoints = 0.1;
+
+  /// Points for each unit more the AI gets than it gives over a whole trade.
+  static const double tradeUnitPoints = 0.05;
+
+  /// What any trade is worth to the AI by itself (both sides profit from
+  /// swapping a surplus for a need); an even trade with someone it dislikes
+  /// then still fails on the opinion.
+  static const double tradeWelcome = 10;
+
+  /// Fixed worth of shared sight and of a border guarantee.
+  static const double sightPoints = 6;
+  static const double guaranteePoints = 8;
+
+  /// Rounds between two offers of its own to one player.
+  static const int offerEvery = 12;
+
+  /// A tribute for peace: this share of its largest store, at least [tributeMin].
+  static const double tributeShare = 0.1;
+  static const int tributeMin = 20;
+
+  /// An offered trade: this much per round, for this many rounds.
+  static const int tradeAmount = 5;
+  static const int tradeRounds = 10;
+
+  /// It offers a trade to players it thinks this well of (opinion points).
+  static const double tradeFriendOpinion = 20;
+
+  /// Shared sight offered to an ally, in rounds.
+  static const int sightRounds = 20;
+
+  /// The factors for [terms] as the one who is asked sees them. [terms] are
+  /// read from the proposer's side: what the proposer gives, the AI gets.
+  static List<DiplomacyFactor> factors(DealTerms terms) {
+    final out = <DiplomacyFactor>[];
+    if (terms.hasPayment) {
+      final net = terms.giveTotal - terms.getTotal;
+      out.add(DiplomacyFactor(net >= 0 ? 'Payment to them' : 'Payment from them', net * unitPoints,
+          '${terms.giveTotal} given, ${terms.getTotal} asked'));
+    }
+    if (terms.hasTrade) {
+      final net = (terms.tradeGiveAmount - terms.tradeGetAmount) * terms.rounds;
+      out.add(DiplomacyFactor('Trade for ${terms.rounds} rounds', tradeWelcome + net * tradeUnitPoints,
+          '${terms.tradeGiveAmount} ${terms.tradeGive!.name} for ${terms.tradeGetAmount} ${terms.tradeGet!.name} a round'));
+    }
+    if (terms.sight) out.add(const DiplomacyFactor('Shared sight', sightPoints, 'both see what the other sees'));
+    if (terms.guarantee) out.add(const DiplomacyFactor('Border guarantee', guaranteePoints, 'troops stay off each other\'s land'));
+    return out;
+  }
+
+  /// How many units of payment make the points come out above zero when they
+  /// are [shortfall] short (at least 1).
+  static int paymentFor(double shortfall) => (shortfall / unitPoints).floor() + 1;
+
+  /// The resource of [stock] there is most of (ties: the first in the enum).
+  static ResourceType richest(Map<ResourceType, int> stock) {
+    var best = ResourceType.values.first;
+    for (final t in ResourceType.values) {
+      if ((stock[t] ?? 0) > (stock[best] ?? 0)) best = t;
+    }
+    return best;
+  }
+}

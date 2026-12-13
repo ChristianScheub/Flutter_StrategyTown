@@ -1,0 +1,170 @@
+import '../models/game/deal.dart';
+import '../models/game/diplomacy.dart';
+import '../models/game/game_state.dart';
+import '../models/resource/resource.dart';
+import 'action_result.dart';
+
+/// Deals between players (deep diplomacy only): payments once, trade every
+/// round, shared sight and a border guarantee for some rounds. Pure and
+/// deterministic: the rounds settle them in `DiplomacyRules.endOfRound`.
+///
+/// Numbers of the rules (absolute caps, so that nobody ruins an economy with
+/// one offer): [maxPayment] of one resource at once, [maxTradePerRound] of one
+/// resource per round, [minRounds] to [maxRounds] for what lasts. A trade is a
+/// swap between two players (what one gives the other gets), so no resource
+/// appears from nowhere; the price of the swap is for the two to agree on.
+/// The market's flat rate ([unitValue]) only measures what a swap is worth.
+class DealRules {
+  DealRules._();
+
+  /// The most of one resource a payment may carry.
+  static const int maxPayment = 300;
+
+  /// The most of one resource a trade may move in a round.
+  static const int maxTradePerRound = 20;
+
+  /// How long what lasts may last, in rounds.
+  static const int minRounds = 3;
+  static const int maxRounds = 30;
+
+  /// What one unit of any resource is worth in "units": the market trades
+  /// every resource for every other at the same rate (`TradeRules.rate`), so
+  /// none is dearer than the other.
+  static const double unitValue = 1.0;
+
+  /// The worth of a bundle in units.
+  static double worth(Map<ResourceType, int> bundle) =>
+      bundle.values.fold(0, (a, b) => a + b) * unitValue;
+
+  /// Why [terms] may not be offered by [from] to [to] as [kind], or null if
+  /// they may. Checks the numbers, the stores of both sides and the deals
+  /// that run already.
+  static ActionError? check(GameState state, String from, String to, ProposalKind kind, DealTerms terms) {
+    if (!state.diplomacyDeep || terms.isEmpty) return ActionError.diplomacyInvalid;
+    if (kind == ProposalKind.pact || kind == ProposalKind.alliance) return ActionError.diplomacyInvalid;
+    if (kind == ProposalKind.peace && terms.lasts) return ActionError.diplomacyInvalid;
+    if (kind == ProposalKind.deal && state.diplomacy.status(from, to) == DiplomaticStatus.war) {
+      return ActionError.diplomacyInvalid;
+    }
+    for (final v in [...terms.give.values, ...terms.get.values]) {
+      if (v < 0 || v > maxPayment) return ActionError.diplomacyInvalid;
+    }
+    if (terms.hasTrade) {
+      if (terms.tradeGive == terms.tradeGet) return ActionError.diplomacyInvalid;
+      for (final v in [terms.tradeGiveAmount, terms.tradeGetAmount]) {
+        if (v < 1 || v > maxTradePerRound) return ActionError.diplomacyInvalid;
+      }
+    } else if (terms.tradeGive != null ||
+        terms.tradeGet != null ||
+        terms.tradeGiveAmount != 0 ||
+        terms.tradeGetAmount != 0) {
+      return ActionError.diplomacyInvalid; // half a trade
+    }
+    if (terms.lasts && (terms.rounds < minRounds || terms.rounds > maxRounds)) return ActionError.diplomacyInvalid;
+    if (!terms.lasts && terms.rounds != 0) return ActionError.diplomacyInvalid;
+    if (!state.getPlayerResources(from).hasEnoughMultiple(_positive(terms.give)) ||
+        !state.getPlayerResources(to).hasEnoughMultiple(_positive(terms.get))) {
+      return ActionError.notEnoughResources;
+    }
+    for (final d in state.diplomacy.deals) {
+      if (!(d.involves(from) && d.involves(to))) continue;
+      if ((terms.hasTrade && d.terms.hasTrade) ||
+          (terms.sight && d.terms.sight) ||
+          (terms.guarantee && d.terms.guarantee)) {
+        return ActionError.alreadyProposed;
+      }
+    }
+    return null;
+  }
+
+  static Map<ResourceType, int> _positive(Map<ResourceType, int> m) => {
+        for (final e in m.entries)
+          if (e.value > 0) e.key: e.value,
+      };
+
+  /// [proposal] was accepted: the payments are made now and what lasts
+  /// becomes a [Deal]. Fails when either side cannot pay any more.
+  static ActionResult accept(GameState state, Proposal proposal) {
+    final terms = proposal.terms;
+    if (terms == null) return ActionResult.ok(state);
+    final give = _positive(terms.give), get = _positive(terms.get);
+    if (!state.getPlayerResources(proposal.from).hasEnoughMultiple(give) ||
+        !state.getPlayerResources(proposal.to).hasEnoughMultiple(get)) {
+      return ActionResult.fail(state, ActionError.notEnoughResources);
+    }
+    // Something of the same kind may have started since the offer was made.
+    for (final d in state.diplomacy.deals) {
+      if (d.involves(proposal.from) &&
+          d.involves(proposal.to) &&
+          ((terms.hasTrade && d.terms.hasTrade) ||
+              (terms.sight && d.terms.sight) ||
+              (terms.guarantee && d.terms.guarantee))) {
+        return ActionResult.fail(state, ActionError.alreadyProposed);
+      }
+    }
+    var next = state;
+    final a = proposal.from, b = proposal.to;
+    var ra = next.getPlayerResources(a), rb = next.getPlayerResources(b);
+    ra = ra.subtractMultiple(give).addMultiple(get);
+    rb = rb.subtractMultiple(get).addMultiple(give);
+    next = next.updatePlayerResources(a, ra).updatePlayerResources(b, rb);
+    if (terms.lasts) {
+      final d = next.diplomacy;
+      next = next.copyWith(
+          diplomacy: d.copyWith(deals: [...d.deals, Deal(a, b, terms.lastingPart, state.turn, state.turn + terms.rounds)]));
+    }
+    return ActionResult.ok(next);
+  }
+
+  /// [player] ends every running deal with [other] early. It is allowed, and
+  /// costs a small incident ([IncidentKind.dealEnded]) in the eyes of the other.
+  static ActionResult end(GameState state, String player, String other) {
+    if (!state.diplomacyDeep) return ActionResult.fail(state, ActionError.diplomacyInvalid);
+    final d = state.diplomacy;
+    final ending = d.deals.where((x) => x.involves(player) && x.involves(other)).toList();
+    if (player == other || ending.isEmpty) return ActionResult.fail(state, ActionError.diplomacyInvalid);
+    return ActionResult.ok(state.copyWith(
+        diplomacy: d.copyWith(
+            deals: [for (final x in d.deals) if (!ending.contains(x)) x],
+            incidents: [...d.incidents, Incident(IncidentKind.dealEnded, player, other, state.turn)])));
+  }
+
+  /// Whether [a] and [b] have a running deal with a border guarantee.
+  static bool guarded(GameState state, String a, String b) => state.diplomacy.deals.any(
+      (d) => d.terms.guarantee && d.involves(a) && d.involves(b) && state.turn < d.until);
+
+  /// The round's end: deals that ran out go, trade moves its goods; a trade
+  /// one side cannot pay ends with a broken treaty against that side.
+  /// Returns the new state.
+  static GameState settle(GameState state, bool Function(String) known) {
+    final d = state.diplomacy;
+    if (d.deals.isEmpty) return state;
+    var next = state;
+    final kept = <Deal>[];
+    final incidents = <Incident>[];
+    for (final deal in d.deals) {
+      if (!known(deal.a) || !known(deal.b)) continue;
+      if (state.turn > deal.until) continue;
+      if (d.status(deal.a, deal.b) == DiplomaticStatus.war) continue;
+      final t = deal.terms;
+      if (t.hasTrade) {
+        var ra = next.getPlayerResources(deal.a), rb = next.getPlayerResources(deal.b);
+        final aCan = ra.hasEnough(t.tradeGive!, t.tradeGiveAmount);
+        final bCan = rb.hasEnough(t.tradeGet!, t.tradeGetAmount);
+        if (!aCan || !bCan) {
+          if (!aCan) incidents.add(Incident(IncidentKind.treatyBroken, deal.a, deal.b, state.turn));
+          if (!bCan) incidents.add(Incident(IncidentKind.treatyBroken, deal.b, deal.a, state.turn));
+          continue;
+        }
+        ra = ra.subtract(t.tradeGive!, t.tradeGiveAmount).add(t.tradeGet!, t.tradeGetAmount);
+        rb = rb.subtract(t.tradeGet!, t.tradeGetAmount).add(t.tradeGive!, t.tradeGiveAmount);
+        next = next.updatePlayerResources(deal.a, ra).updatePlayerResources(deal.b, rb);
+      }
+      // The round of its last day moves the last goods and ends it.
+      if (state.turn >= deal.until) continue;
+      kept.add(deal);
+    }
+    final nd = next.diplomacy;
+    return next.copyWith(diplomacy: nd.copyWith(deals: kept, incidents: [...nd.incidents, ...incidents]));
+  }
+}
