@@ -4,7 +4,7 @@ import 'package:game_core/src/agents/rule_based/ai_view.dart';
 import 'package:game_core/src/agents/rule_based/military_module.dart';
 import 'package:test/test.dart';
 
-/// Scenarios for the logic that is to end wars: the army goes for several
+/// Scenarios for the improvements on trial that are to end wars: the army goes for several
 /// cities at once, joins its ally's war and stays on one rival.
 Position pos(int x, int y) => Position(x: x, y: y);
 const me = 'ai_player';
@@ -38,15 +38,19 @@ AiPlan planOf(GameState s, AiMemory mem) {
   return AiPlan.decide(AiView(s, me), mem, AiDifficulty.mediumEnhanced.profile);
 }
 
-/// [f] with the parts [names] of the logic on (all of them) or off (none).
+/// [f] with the improvements on trial [names] played by me (none: without them).
 T trying<T>(Set<String> names, T Function() f) {
-  const parts = {'multiFront', 'stickyFoe', 'focus', 'joinAlly'};
-  final off = names.isEmpty ? parts : <String>{};
-  AiExperiment.off.addAll(off);
+  AiExperiment.fogTrial
+    ..clear()
+    ..add(me);
+  AiExperiment.trialOnly
+    ..clear()
+    ..addAll(names.isEmpty ? {'none'} : names);
   try {
     return f();
   } finally {
-    AiExperiment.off.removeAll(off);
+    AiExperiment.fogTrial.clear();
+    AiExperiment.trialOnly.clear();
   }
 }
 

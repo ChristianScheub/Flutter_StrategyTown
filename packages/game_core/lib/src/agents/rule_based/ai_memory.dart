@@ -129,7 +129,7 @@ class AiMemory {
   /// Next logic: rounds in a row an attack under way was not ready any more.
   int attackNotReady = 0;
 
-  /// The rival the war went for last turn ('stickyFoe').
+  /// On trial ('stickyFoe'): the rival the war went for last turn.
   String? warTarget;
   final Map<String, int> cityGained = {};
 

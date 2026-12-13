@@ -670,7 +670,7 @@ class MilitaryModule {
     }
   }
 
-  /// The whole army used to march on one city at a time,
+  /// On trial ('multiFront'): the whole army marched on one city at a time,
   /// and a rival with dozens of cities founded new ones faster than it lost
   /// them. The fighters nearest to the campaign city go there until they
   /// are [frontMargin] times what can defend it (and at least half the
@@ -682,7 +682,7 @@ class MilitaryModule {
     if (done != null) return done;
     final out = _frontMap = <String, Position>{};
     final owner = plan.targetOwner, campaign = plan.campaignTarget;
-    if (owner == null || campaign == null || !AiExperiment.on('multiFront')) return out;
+    if (owner == null || campaign == null || !AiExperiment.trial(s.playerId, 'multiFront')) return out;
     final cities = [for (final c in v.citiesOf(owner)) if (c.position != campaign) c.position];
     if (cities.isEmpty) return out;
     final land = [

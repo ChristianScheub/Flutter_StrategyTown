@@ -192,14 +192,14 @@ class AiPlan {
         .clamp(2, maxCities ? (allCities ? (hugeCities ? expandHugeCities : expandAllCities) : expandMaxCities) : moreCities ? 16 : 10);
 
     // Where the siege would happen, and how big an army it needs.
-    // ('stickyFoe') The rival under attack stays the target while it
+    // On trial ('stickyFoe'): the rival under attack stays the target while it
     // has cities and is not clearly the harder one; a war that switched
     // between two rivals took cities from both and finished neither.
-    final sticky = AiExperiment.on('stickyFoe');
+    final sticky = AiExperiment.trial(v.me, 'stickyFoe');
     final keep = sticky ? mem.warTarget : null;
-    // ('focus') The enemy an ally fights too comes first (two armies
+    // On trial ('focus'): the enemy an ally fights too comes first (two armies
     // on one rival end it; each on its own rival ends neither).
-    final focus = AiExperiment.on('focus');
+    final focus = AiExperiment.trial(v.me, 'focus');
     final targetOwnerEarly = v.weakestNeighbour(
         distanceWeight: k.distanceWeight,
         busyDiscount: busy,
