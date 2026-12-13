@@ -52,7 +52,11 @@ class FleetModule {
       _trainOne(v, harbours, UnitType.fishingBoat);
     }
     // A small fleet once the army is real: ships can wreck buildings on the coast.
-    final shipsWanted = ((v.army.length ~/ 8) * mem.knobs.seaFactor).round().clamp(0, 5);
+    // On trial: no warships ('navyOff'), or more of them ('navyMore').
+    final more = AiExperiment.trial(s.playerId, 'navyMore');
+    final shipsWanted = AiExperiment.trial(s.playerId, 'navyOff')
+        ? 0
+        : ((v.army.length ~/ (more ? 5 : 8)) * mem.knobs.seaFactor).round().clamp(0, more ? 8 : 5);
     if (v.navy.length < shipsWanted && plan.phase != AiPhase.found) {
       for (final t in const [UnitType.galleon, UnitType.warship]) {
         if (ResearchRules.canTrain(s.state, s.playerId, t) && _trainOne(v, harbours, t)) break;
