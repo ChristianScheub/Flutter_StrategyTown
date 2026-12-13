@@ -18,6 +18,7 @@ void main(List<String> args) {
       final g = jsonDecode(line) as Map<String, dynamic>;
       final key = '${g['fog'] == true ? 'fog' : 'no fog'} ${g['distance']} ${g['players']}p ${(g['levels'] as List).toSet().join('/')}'
           '${(g['gap'] as int? ?? 0) > 0 ? ' gap ${g['gap']}' : ''}${g['deep'] == true ? ' deep' : ''}'
+          '${(g['events'] ?? 'off') != 'off' ? ' events ${g['events']}' : ''}'
           '${(g['seesAll'] as List? ?? const []).isEmpty ? '' : ' sees all: ${(g['seesAll'] as List).map((i) => '#${i + 1}').join(',')}'}'
           '${(g['old'] as List? ?? const []).isEmpty ? '' : ' old: ${(g['old'] as List).map((i) => '#${i + 1}').join(',')}'}'
           '${(g['trial'] as List? ?? const []).isEmpty ? '' : ' trial: ${(g['trial'] as List).map((i) => '#${i + 1}').join(',')}'}';
@@ -73,6 +74,9 @@ void main(List<String> args) {
           'attacks ${avg('attacks').toStringAsFixed(0)}, at war blind ${avg('blindWar').toStringAsFixed(1)} rounds'
           '${list.any((x) => x.$2['settlerAge'] != null) ? ', settlers: oldest ${list.fold<int>(0, (a, x) => max(a, x.$2['settlerAge'] as int? ?? 0))}, '
               'rounds ${avg2('settlerRounds').toStringAsFixed(0)}' : ''}');
+      if (list.any((x) => (x.$2['ruins'] as int? ?? 0) > 0)) {
+        print('           ruins: appeared ${avg2('ruins').toStringAsFixed(1)}, taken ${avg2('ruinsTaken').toStringAsFixed(1)} per player');
+      }
       if (list.any((x) => x.$2['changes'] != null)) {
         int sumMap(String field) => list.fold<int>(
             0, (a, x) => a + ((x.$2[field] as Map?)?.values.fold<int>(0, (b, v) => b + (v as int)) ?? 0));

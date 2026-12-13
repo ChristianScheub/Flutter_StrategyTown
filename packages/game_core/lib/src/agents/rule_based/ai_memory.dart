@@ -71,6 +71,11 @@ class AiMemory {
   final Map<int, String> scouts = {};
   final Map<int, int> scoutSteps = {};
 
+  /// Random events: the unit looking for a ruin and how many points of the
+  /// ring around the capital it has walked to (see RuinModule).
+  String? ruinSeeker;
+  int ruinLeg = 0;
+
   /// Soldiers drafted onto a transport boat this turn; the army leaves them be.
   final Set<String> drafted = {};
 

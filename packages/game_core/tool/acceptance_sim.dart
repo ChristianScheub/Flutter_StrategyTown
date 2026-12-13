@@ -18,14 +18,15 @@ import 'package:riverpod/riverpod.dart';
 ///
 ///   dart run tool/acceptance_sim.dart [--games 4] [--seed 1] [--players 4] [--turns 200]
 ///       [--distance near|medium|far] [--levels mediumEnhanced,...] [--modes off,on]
-///       [--shard 0/1] [--out file.jsonl] [--seesall 2,4] [--trial 1,3] [--radius 70] [--gap 12] [--deep]
+///       [--shard 0/1] [--out file.jsonl] [--seesall 2,4] [--trial 1,3] [--radius 70] [--gap 12] [--deep] [--events normal]
 ///
 /// `--radius` puts the starts on a circle of that radius instead of the one
 /// of `--distance` (for maps larger than the game offers yet). A level may
 /// name a play style after a colon: `mediumEnhanced:rusher`; `hard` is the
 /// network. `--gap` is the least distance between two city centres (the
 /// city spacing of the game; 0, the default, keeps only the land rule).
-/// `--deep` plays the deep diplomacy (incidents, opinions, reputation, deals).
+/// `--deep` plays the deep diplomacy (incidents, opinions, reputation, deals);
+/// `--events off|rare|normal|wild` the random events (off by default).
 ///
 /// `--trial` names slots (1-based) that play with the improvement on trial
 /// under fog of war (see AiExperiment.fogTrial); the others play without it.
@@ -52,6 +53,7 @@ void main(List<String> args) {
   final radius = int.tryParse(opt('radius', ''));
   final gap = int.parse(opt('gap', '0'));
   final deep = args.contains('--deep');
+  final events = EventFrequency.values.firstWhere((e) => e.name == opt('events', 'off'));
   final levels = opt('levels', 'mediumEnhanced').split(',');
   final modes = opt('modes', 'off,on').split(',');
   final shard = opt('shard', '0/1').split('/').map(int.parse).toList();
@@ -79,6 +81,7 @@ void main(List<String> args) {
         radius: radius,
         gap: gap,
         deep: deep,
+        events: events,
         levels: levels,
         seesAll: seesAll,
         trial: trial,
@@ -108,6 +111,8 @@ class _Slot {
   /// (either side), and how often its relation to anybody changed.
   final offers = <String, int>{}, yes = <String, int>{}, no = <String, int>{};
   int wars = 0, quickBreaks = 0, dealsEnded = 0, deals = 0, changes = 0;
+  /// Random events: ruins of its own that appeared, and those it took.
+  int ruins = 0, ruinsTaken = 0;
   Map<String, Object?> toJson(GameState end, String id) => {
         'out': out,
         'seenUnit': seenUnit,
@@ -130,6 +135,8 @@ class _Slot {
         'dealsEnded': dealsEnded,
         'deals': deals,
         'changes': changes,
+        'ruins': ruins,
+        'ruinsTaken': ruinsTaken,
         'cities': _cities(end, id),
         'army': end.units
             .where((u) => u.ownerID == id && u.isCombatUnit)
@@ -190,6 +197,7 @@ Map<String, Object?> _play({
   required int? radius,
   required int gap,
   required bool deep,
+  required EventFrequency events,
   required List<String> levels,
   required List<int> seesAll,
   required List<int> trial,
@@ -215,6 +223,7 @@ Map<String, Object?> _play({
   }
   if (fog) notifier.setFogOfWar(true);
   if (deep) notifier.setDiplomacyDeep(true);
+  if (events != EventFrequency.off) notifier.setEventFrequency(events);
   PerceptionTracker.seesAll
     ..clear()
     ..addAll([for (final i in seesAll) ids[i]]);
@@ -229,6 +238,7 @@ Map<String, Object?> _play({
   final pending = <(String, String), (String, bool)>{};
   final agreed = <(String, String), int>{};
   var relations = <String, DiplomaticStatus>{};
+  final eventsSeen = <EventLogEntry>{};
   final watch = Stopwatch()..start();
   var turn = 0;
   for (; turn < turns; turn++) {
@@ -279,6 +289,13 @@ Map<String, Object?> _play({
       }
     }
     relations = now;
+    for (final e in s.events.log) {
+      if (e.kind != EventKind.find || !eventsSeen.add(e)) continue;
+      final slot = slots[e.player];
+      if (slot == null) continue;
+      if (e.phase == 'started') slot.ruins++;
+      if (e.phase == 'found') slot.ruinsTaken++;
+    }
     final settlers = {for (final u in s.units) if (u.type == UnitType.settler) u.id: u.ownerID};
     settlerBorn.removeWhere((id, _) => !settlers.containsKey(id));
     for (final MapEntry(key: unit, value: owner) in settlers.entries) {
@@ -322,6 +339,7 @@ Map<String, Object?> _play({
     'distance': radius == null ? distance.name : 'radius $radius',
     'gap': gap,
     'deep': deep,
+    'events': events.name,
     'levels': names,
     'seesAll': seesAll,
     'trial': trial,
