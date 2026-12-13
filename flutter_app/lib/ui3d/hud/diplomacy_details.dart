@@ -101,6 +101,67 @@ class FactorTable extends StatelessWidget {
       );
 }
 
+/// "-46" with its word and a bar from -100 to +100 (a1): how an AI stands to
+/// you. [value] null: it keeps no opinions.
+class OpinionBar extends StatelessWidget {
+  final DiplomacyOpinion? opinion;
+
+  const OpinionBar(this.opinion, {super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final o = opinion;
+    if (o == null) return const SizedBox.shrink();
+    final v = o.value;
+    final color = v <= -20 ? HudStyle.bad : (v >= 20 ? HudStyle.good : HudStyle.muted);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(children: [
+          Text('Opinion of you: ${o.word} ${signed(v)}',
+              style: TextStyle(color: color, fontSize: 12.5, fontWeight: FontWeight.w700)),
+        ]),
+        const SizedBox(height: 4),
+        LayoutBuilder(
+          builder: (context, c) => SizedBox(
+            height: 10,
+            child: Stack(clipBehavior: Clip.none, children: [
+              Container(
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(5),
+                  gradient: const LinearGradient(colors: [Color(0xFFD9534F), Color(0xFFE0B04F), Color(0xFF5DB65D)]),
+                ),
+              ),
+              Positioned(
+                left: (v + 100) / 200 * (c.maxWidth - 4),
+                top: -2,
+                child: Container(width: 4, height: 14, decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(2))),
+              ),
+            ]),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// A sentence for an incident, from the point of view of [me].
+String incidentText(Incident i, String me, String Function(String) name) {
+  String who(String id) => id == me ? 'You' : name(id);
+  String whom(String id) => id == me ? 'you' : name(id);
+  final a = who(i.actor), v = whom(i.victim);
+  return switch (i.kind) {
+    IncidentKind.cityTaken => '$a took a city of $v',
+    IncidentKind.warDeclared => '$a declared war on $v',
+    IncidentKind.treatyBroken => '$a broke a peace treaty with $v',
+    IncidentKind.allianceLeft => '$a left the alliance with $v',
+    IncidentKind.peaceRefused => '$a refused peace from $v',
+    IncidentKind.borderViolation => '$a had troops on the land of $v',
+    IncidentKind.sharedWar => '$a and $v fought a common enemy',
+    IncidentKind.peaceKept => '$a and $v kept the peace',
+  };
+}
+
 /// The three tabs under a player in the diplomacy window: why an AI answers
 /// as it does ("Reasons"), the offers between you ("Offers") and what has
 /// happened between you ("History").
@@ -155,6 +216,23 @@ class _PlayerDetailsState extends ConsumerState<PlayerDetails> {
       return const Text('People answer for themselves.', style: TextStyle(color: HudStyle.muted, fontSize: 12.5));
     }
     final children = <Widget>[];
+    if (state.diplomacyDeep) {
+      final memory = ref.read(gameStateProvider.notifier).aiProfileOf(other).diplomacyMemory;
+      final o = DiplomacyOpinion.of(state, other, me, memory: memory);
+      children.add(Padding(
+        key: ValueKey('opinion-$other'),
+        padding: const EdgeInsets.only(bottom: 10),
+        child: memory.isNone
+            ? const Text('This computer player keeps no grudges and no favours.',
+                style: TextStyle(color: HudStyle.muted, fontSize: 12.5))
+            : FactorTable(
+                title: 'Why ${widget.name(other)} thinks so',
+                factors: o.factors,
+                result: '${signed(o.value)} \u2192 ${o.word}',
+                resultColor: o.value <= -20 ? HudStyle.bad : (o.value >= 20 ? HudStyle.good : HudStyle.text),
+              ),
+      ));
+    }
     for (final kind in kinds) {
       final f = OfferForecast.of(ref, state, me, other, kind);
       if (f == null) continue;
@@ -238,6 +316,23 @@ class _PlayerDetailsState extends ConsumerState<PlayerDetails> {
       final t = d.relation(other, third);
       if (t.status == DiplomaticStatus.peace) continue;
       lines.add('${widget.name(other)} and ${widget.name(third)}: ${t.status.label.toLowerCase()} since round ${t.since}.');
+    }
+    if (state.diplomacyDeep) {
+      // Newest first: what happened between the two of you and what the other did to the rest.
+      final mine = [
+        for (final i in d.incidents)
+          if ((i.actor == me && i.victim == other) || (i.actor == other && i.victim == me)) i,
+      ].reversed;
+      for (final i in mine) {
+        final left = i.kind.rounds - (state.turn - i.turn);
+        lines.add('Round ${i.turn}: ${incidentText(i, me, widget.name)}'
+            '${left > 0 ? ' (fades in $left ${left == 1 ? 'round' : 'rounds'})' : ''}.');
+      }
+      for (final i in d.incidents.reversed) {
+        if (i.actor == other && i.victim != me && i.kind.repRounds > 0) {
+          lines.add('Round ${i.turn}: ${incidentText(i, me, widget.name)} (others remember).');
+        }
+      }
     }
     if (d.traitors.contains(other)) lines.add('${widget.name(other)} left an alliance and is remembered for it.');
     if (d.traitors.contains(me)) lines.add('You left an alliance and are remembered for it.');

@@ -50,7 +50,10 @@ class Diplomacy3D extends ConsumerWidget {
   /// Asks before war is declared on [name], like tearing down a building:
   /// it cannot be taken back at once. [withdrawn]: my open offers to them end.
   static Future<bool> confirmWar(BuildContext context, String name,
-      {bool withdrawn = false, List<(String, String, bool)> facts = const []}) async {
+      {bool withdrawn = false,
+      List<(String, String, bool)> facts = const [],
+      WarOutlook? outlook,
+      String Function(String)? nameOf}) async {
     final yes = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
@@ -73,6 +76,7 @@ class Diplomacy3D extends ConsumerWidget {
                 ),
               ]),
             ),
+          if (outlook != null && outlook.deep) _outlook(outlook, name, nameOf ?? (id) => id),
         ]),
         actions: [
           TextButton(
@@ -91,6 +95,64 @@ class Diplomacy3D extends ConsumerWidget {
       ),
     );
     return yes ?? false;
+  }
+
+  /// The consequences of a war in a deep game (a4): reputation, what a missing
+  /// reason costs, and what the others will think. Numbers from [WarOutlook],
+  /// the same the computer players use.
+  static Widget _outlook(WarOutlook o, String target, String Function(String) name) {
+    Widget row(String label, String hint, String value, Color color, {Key? key}) => Padding(
+          key: key,
+          padding: const EdgeInsets.only(top: 8),
+          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(label, style: const TextStyle(color: HudStyle.text, fontSize: 13)),
+                Text(hint, style: const TextStyle(color: HudStyle.muted, fontSize: 11.5)),
+              ]),
+            ),
+            Text(value, style: TextStyle(color: color, fontSize: 13, fontWeight: FontWeight.w700)),
+          ]),
+        );
+    final rep = o.reputationChange;
+    return Column(key: const ValueKey('war-outlook'), crossAxisAlignment: CrossAxisAlignment.start, children: [
+      const Divider(color: HudStyle.rim, height: 20),
+      row(
+        o.breaksTreaty ? 'Reputation: treaty broken' : 'Reputation',
+        o.breaksTreaty
+            ? 'with all computer players, for ${IncidentKind.treatyBroken.repRounds} rounds'
+            : 'no treaty is broken: no change',
+        rep == 0 ? '+0' : signed(rep),
+        rep < 0 ? HudStyle.bad : HudStyle.muted,
+        key: const ValueKey('war-outlook-reputation'),
+      ),
+      if (o.breaksTreaty)
+        row(
+          o.hasCause ? 'With a reason' : 'No reason',
+          o.hasCause
+            ? 'their border violation or conquest eases the cost'
+            : 'a border violation or conquest by them in the last ${DiplomacyRules.causeRounds} rounds would ease it',
+          o.hasCause ? signed(o.reputationChange - o.reputationWithoutCause) : signed(o.missingReasonCost),
+          o.hasCause ? HudStyle.good : HudStyle.bad,
+          key: const ValueKey('war-outlook-cause'),
+        ),
+      if (o.opinions.isNotEmpty) ...[
+        const Padding(
+          padding: EdgeInsets.only(top: 12),
+          child: Text('EXPECTED REACTIONS',
+              style: TextStyle(color: HudStyle.gold, fontSize: 11.5, fontWeight: FontWeight.w800, letterSpacing: 1.1)),
+        ),
+        for (final r in o.opinions)
+          Padding(
+            key: ValueKey('war-outlook-${r.player}'),
+            padding: const EdgeInsets.only(top: 4),
+            child: Text(
+                '${name(r.player)}: opinion of you ${signed(r.before)} \u2192 ${signed(r.after)}'
+                '${r.player == target ? ' (the one you attack)' : ''}',
+                style: const TextStyle(color: HudStyle.text, fontSize: 12.5)),
+          ),
+      ],
+    ]);
   }
 
   /// Fighters that count as an army (commanders build, they do not fight).
@@ -199,6 +261,7 @@ class Diplomacy3D extends ConsumerWidget {
                               HudStyle.bad,
                               'No city and no settler: ${state.roundsToTakeCity(me)} rounds left to take a city.',
                             ),
+                          if (state.diplomacyDeep) _reputation(state, me),
                           if (offers.isNotEmpty) ...[
                             _heading('Offers to you'),
                             for (final p in offers) _offer(context, ref, me, p, name, colors),
@@ -243,6 +306,18 @@ class Diplomacy3D extends ConsumerWidget {
           ),
         ),
       ),
+    );
+  }
+
+  /// "Your reputation: trustworthy / -23" (deep diplomacy).
+  Widget _reputation(GameState state, String me) {
+    final rep = DiplomacyOpinion.reputationOf(state, me);
+    final word = rep <= -30 ? 'distrusted' : (rep < 0 ? 'doubtful' : 'trustworthy');
+    return Padding(
+      key: const ValueKey('reputation'),
+      padding: const EdgeInsets.only(bottom: 4),
+      child: Text('Your reputation: $word (${signed(rep)}) \u00b7 broken treaties and left alliances count with everybody',
+          style: TextStyle(color: rep < 0 ? HudStyle.bad : HudStyle.good, fontSize: 12.5)),
     );
   }
 
@@ -439,7 +514,15 @@ class Diplomacy3D extends ConsumerWidget {
             done: 'War declared on ${name(other)}',
             danger: true,
             confirm: () => confirmWar(context, name(other),
-                withdrawn: sent.isNotEmpty, facts: warFacts(state, me, other))),
+                withdrawn: sent.isNotEmpty,
+                facts: warFacts(state, me, other),
+                nameOf: name,
+                outlook: state.diplomacyDeep
+                    ? WarOutlook.of(state, me, other,
+                        memoryOf: (id) => state.playerManager.isHumanPlayer(id)
+                            ? DiplomacyMemory.all
+                            : ref.read(gameStateProvider.notifier).aiProfileOf(id).diplomacyMemory)
+                    : null)),
     ];
 
     // Where we stand, with dates: since when, until when.
@@ -491,6 +574,15 @@ class Diplomacy3D extends ConsumerWidget {
                         background: HudStyle.muted.withValues(alpha: 0.25), foreground: HudStyle.text)
                     case final level?)
                   Padding(padding: const EdgeInsets.only(top: 3), child: level),
+                if (state.diplomacyDeep && !human)
+                  Padding(
+                    key: ValueKey('opinion-bar-$other'),
+                    padding: const EdgeInsets.only(top: 4, bottom: 4),
+                    child: ref.read(gameStateProvider.notifier).aiProfileOf(other).diplomacyMemory.isNone
+                        ? const Text('Keeps no opinions', style: TextStyle(color: HudStyle.muted, fontSize: 12.5))
+                        : OpinionBar(DiplomacyOpinion.of(state, other, me,
+                            memory: ref.read(gameStateProvider.notifier).aiProfileOf(other).diplomacyMemory)),
+                  ),
                 const SizedBox(height: 2),
                 Text('${shortAmount(points)} points · $cities ${cities == 1 ? 'city' : 'cities'} · $army fighters',
                     style: const TextStyle(color: HudStyle.muted, fontSize: 12)),

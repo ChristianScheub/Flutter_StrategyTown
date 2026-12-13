@@ -87,4 +87,65 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('No open offers between you.'), findsOneWidget);
   });
+
+  group('deep diplomacy', () {
+    GameState deep({bool treaty = false}) {
+      var s = start(turn: 30, warSince: 10).copyWith(diplomacyDeep: true);
+      s = s.copyWith(diplomacy: s.diplomacy.withRelation(
+          'player',
+          'ai_player',
+          treaty
+              ? const Relation(DiplomaticStatus.peace, since: 20, lockUntil: 22)
+              : const Relation(DiplomaticStatus.war, since: 10)));
+      return s.copyWith(diplomacy: s.diplomacy.copyWith(incidents: [
+        const Incident(IncidentKind.cityTaken, 'player', 'ai_player', 28),
+        const Incident(IncidentKind.allianceLeft, 'player', 'ai_player', 25),
+      ]));
+    }
+
+    testWidgets('the card shows the opinion bar, the reputation and the history of incidents', (tester) async {
+      await open(tester, deep(), AiDifficulty.medium);
+      expect(find.byKey(const ValueKey('reputation')), findsOneWidget);
+      expect(find.byKey(const ValueKey('opinion-bar-ai_player')), findsOneWidget);
+      expect(find.textContaining('Opinion of you: '), findsOneWidget);
+      await tester.ensureVisible(find.byKey(const ValueKey('details-ai_player')));
+      await tester.tap(find.byKey(const ValueKey('details-ai_player')));
+      await tester.pumpAndSettle();
+      // Reasons: the opinion table with the incidents that still count.
+      expect(find.byKey(const ValueKey('opinion-ai_player')), findsOneWidget);
+      expect(find.textContaining('City conquered'), findsOneWidget);
+      expect(find.textContaining('Alliance left'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('tab-ai_player-history')));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('You took a city of'), findsOneWidget);
+      expect(find.textContaining('You left the alliance with'), findsOneWidget);
+    });
+
+    testWidgets('a classic game shows none of it', (tester) async {
+      await open(tester, start(), AiDifficulty.medium);
+      expect(find.byKey(const ValueKey('reputation')), findsNothing);
+      expect(find.byKey(const ValueKey('opinion-bar-ai_player')), findsNothing);
+    });
+
+    testWidgets('Very easy keeps no opinions', (tester) async {
+      await open(tester, deep(), AiDifficulty.veryEasy);
+      expect(find.text('Keeps no opinions'), findsOneWidget);
+    });
+
+    testWidgets('the war question names the reputation, the missing reason and the reactions', (tester) async {
+      await open(tester, deep(treaty: true), AiDifficulty.medium);
+      final button = find.widgetWithText(OutlinedButton, 'Declare war');
+      await tester.ensureVisible(button);
+      await tester.tap(button);
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('war-dialog')), findsOneWidget);
+      expect(find.byKey(const ValueKey('war-outlook')), findsOneWidget);
+      final outlook = WarOutlook.of(deep(treaty: true), 'player', 'ai_player');
+      expect(outlook.breaksTreaty, isTrue);
+      expect(outlook.reputationChange, -10);
+      expect(find.text('\u221210'), findsWidgets);
+      expect(find.byKey(const ValueKey('war-outlook-cause')), findsOneWidget);
+      expect(find.byKey(const ValueKey('war-outlook-ai_player')), findsOneWidget);
+    });
+  });
 }

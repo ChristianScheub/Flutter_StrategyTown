@@ -46,4 +46,29 @@ void main() {
     // The segments themselves are that high, not only the area that takes taps.
     expect(tester.getSize(find.byKey(const ValueKey('map-size'))).height, greaterThanOrEqualTo(44));
   });
+
+  testWidgets('diplomacy is classic until Deep is picked', (tester) async {
+    tester.view.physicalSize = const Size(1280, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    GameSetup? result;
+    await tester.pumpWidget(MaterialApp(
+      home: Builder(
+        builder: (context) => TextButton(
+          onPressed: () async => result = await NewGameDialog.show(context, setup),
+          child: const Text('open'),
+        ),
+      ),
+    ));
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+    expect(tester.widget<Text>(find.byKey(const ValueKey('diplomacy-help'))).data, startsWith('Classic'));
+    await tester.ensureVisible(find.text('Deep'));
+    await tester.tap(find.text('Deep'));
+    await tester.pumpAndSettle();
+    expect(tester.widget<Text>(find.byKey(const ValueKey('diplomacy-help'))).data, contains('remembered'));
+    await tester.tap(find.text('Start'));
+    await tester.pumpAndSettle();
+    expect(result!.diplomacy, DiplomacyMode.deep);
+  });
 }

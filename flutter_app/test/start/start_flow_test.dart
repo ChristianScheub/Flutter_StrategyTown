@@ -220,6 +220,25 @@ void main() {
       expect(const GameSetup().toJson().containsKey('fogOfWar'), isFalse);
     });
 
+    testWidgets('diplomacy is classic unless set to deep; the help and the summary say so', (tester) async {
+      useSize(tester, wide);
+      final result = await run(tester, const GameSetup(levels: ['easy']), () async {
+        String world() => tester.widget<Text>(find.byKey(const ValueKey('world-summary'))).textSpan!.toPlainText();
+        expect(world(), isNot(contains('deep diplomacy')));
+        expect(tester.widget<Text>(find.byKey(const ValueKey('diplomacy-help'))).data, startsWith('Classic'));
+        await tester.ensureVisible(find.byKey(const ValueKey('diplomacy-Deep')));
+        await tester.tap(find.byKey(const ValueKey('diplomacy-Deep')));
+        await tester.pump();
+        expect(world(), contains('deep diplomacy'));
+        expect(tester.widget<Text>(find.byKey(const ValueKey('diplomacy-help'))).data, contains('remembered'));
+        await tester.tap(find.byKey(const ValueKey('start-game')));
+        await tester.pumpAndSettle();
+      });
+      expect(result!.diplomacy, DiplomacyMode.deep);
+      expect(GameSetup.fromJson(result.toJson()).diplomacy, DiplomacyMode.deep);
+      expect(const GameSetup().toJson().containsKey('diplomacy'), isFalse);
+    });
+
     testWidgets('set all to a difficulty keeps playstyles only where they are allowed', (tester) async {
       useSize(tester, wide);
       final result = await run(tester, six, () async {
