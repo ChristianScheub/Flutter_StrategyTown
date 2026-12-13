@@ -44,13 +44,20 @@ class WallPlanView {
 /// drawn with the finger, or tiles tapped one by one. Gates are walls of the
 /// ring or line the player left open.
 class WallPlanDraft extends ChangeNotifier {
-  WallPlanDraft({required this.unitId, required GameState state}) : _state = state {
+  WallPlanDraft({required this.unitId, required GameState state, this.type = BuildingType.wall}) : _state = state {
+    // A dam has no ring around a city.
+    if (isDam && mode == PlanMode.ring) mode = PlanMode.tap;
     final unit = GameState.unitById(state.units, unitId);
     final at = unit?.position ?? const Position(x: 0, y: 0);
     center = nearestCity(state, unit?.ownerID ?? state.currentPlayerId, at);
   }
 
   final String unitId;
+
+  /// What the plan builds: walls or dams.
+  final BuildingType type;
+  bool get isDam => type == BuildingType.dam;
+
   GameState _state;
 
   /// Whether this changes a plan that was already running.
@@ -107,8 +114,11 @@ class WallPlanDraft extends ChangeNotifier {
     return best;
   }
 
-  /// The tiles of the plan, in the order they are walked.
-  List<Position> get tiles {
+  /// The tiles of the plan, in the order they are walked; a dam's in the
+  /// order they can be built.
+  List<Position> get tiles => isDam ? WallPlanner.damOrder(_state, _player, _drawn) : _drawn;
+
+  List<Position> get _drawn {
     final unit = GameState.unitById(_state.units, unitId);
     switch (mode) {
       case PlanMode.ring:
@@ -116,7 +126,11 @@ class WallPlanDraft extends ChangeNotifier {
         return id == null ? const [] : WallPlanner.aroundCity(_state, id, radius, startNear: unit?.position);
       case PlanMode.line:
         final points = [...corners, if (_dragEnd != null && (corners.isEmpty || corners.last != _dragEnd)) _dragEnd!];
-        final line = WallPlanner.polyline(points);
+        final drawn = WallPlanner.polyline(points);
+        // A dam is walked on: no diagonal steps.
+        final line = isDam
+            ? WallPlanner.walkable(drawn, prefer: (p) => _state.map.getTile(p).type == TileType.water)
+            : drawn;
         // Start at the end the architect is closer to.
         if (unit != null &&
             line.length > 1 &&
@@ -129,22 +143,25 @@ class WallPlanDraft extends ChangeNotifier {
     }
   }
 
-  List<PlanTile> get classified => WallPlanner.classify(_state, _player, tiles, gates: gates);
+  List<PlanTile> get classified => WallPlanner.classify(_state, _player, tiles, gates: gates, type: type);
 
   WallPlanView get view => WallPlanView.of(classified, draft: true);
 
   /// The plan to start (null while it has no wall to build).
   WallPlan? get plan {
-    final p = WallPlanner.planOf(unitId, classified);
+    final p = WallPlanner.planOf(unitId, classified, type: type);
     return WallPlanner.remaining(_state, _player, p).isEmpty ? null : p;
   }
 
   /// Walls still to build in this plan.
   /// About how many rounds the architect needs for the walls still to build.
-  int get rounds => WallPlanner.roundsFor(GameState.unitById(_state.units, unitId)?.position, [
+  int get rounds => WallPlanner.roundsFor(
+      GameState.unitById(_state.units, unitId)?.position,
+      [
         for (final t in classified)
           if (t.spot == PlanSpot.wall) t.at
-      ]);
+      ],
+      type: type);
 
   /// The gates and the tiles with a building in the way.
   (int, int) get openings {
@@ -157,7 +174,8 @@ class WallPlanDraft extends ChangeNotifier {
   void setMode(PlanMode m) {
     if (m == mode) return;
     mode = m;
-    lastMode = m;
+    // A dam's way of drawing is not carried over to the next wall plan.
+    if (!isDam) lastMode = m;
     gates.clear();
     notifyListeners();
   }
@@ -193,7 +211,7 @@ class WallPlanDraft extends ChangeNotifier {
           return;
         }
       case PlanMode.line:
-        if (tiles.contains(p) && corners.length > 1) {
+        if (!isDam && tiles.contains(p) && corners.length > 1) {
           _toggleGate(p);
         } else if (corners.isEmpty || corners.last != p) {
           corners.add(p);

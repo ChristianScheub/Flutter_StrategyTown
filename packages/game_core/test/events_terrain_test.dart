@@ -403,12 +403,12 @@ void main() {
       expect(from, isNotNull);
     });
 
-    test('is not there before round 60 or era 2, and from either', () {
+    test('is not there before round 60 or era III, and from either', () {
       final early = world(turn: 30);
       expect(EventRules.remediesOpen(early, 'h'), isFalse);
       expect(EventRules.forceStart(early, EventKind.flood).events.effects.where((e) => e.kind == EventKind.flood), isEmpty);
       expect(EventRules.forceStart(early, EventKind.flood).map, same(early.map));
-      final eraOne = TechTree.standard.technologies.where((t) => t.era == 1).map((t) => t.id).toSet();
+      final eraOne = TechTree.standard.technologies.where((t) => t.era <= 2).map((t) => t.id).toSet();
       final advanced = early.copyWith(research: {'h': PlayerResearch(completed: eraOne)});
       expect(EventRules.remediesOpen(advanced, 'h'), isTrue);
       expect(EventRules.forceStart(advanced, EventKind.flood).events.effects.where((e) => e.kind == EventKind.flood), isNotEmpty);

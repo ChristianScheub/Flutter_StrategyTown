@@ -168,6 +168,10 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
   /// of the army overview, "New target" of a march).
   List<String>? _marchPick;
 
+  /// While "Dam" (or "Sea barrier") waits for its water tile: the unit and
+  /// what it builds.
+  (String, BuildingType)? _waterPick;
+
   /// 3D: the march whose panel is set aside while the player plans an attack.
   String? _marchAside;
 
@@ -931,6 +935,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
               onUpgradeAll: () => _upgradeWallRow(gameState, selection),
               onRepairWall: () => controller.repairWall(),
               onLayMine: () => controller.layMine(),
+              onPickWater: (type) => _startWaterPick(selection.selectedUnit, type),
               onDemolish: () => _demolish(gameState, selection),
               aiLevelOf: (id) => AiLevelLabel.of(ref, gameState, id),
               onClose: controller.clearSelection,
@@ -1235,7 +1240,10 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
 
   /// The map as the 2D map draws it.
   GameMap _gameMap(GameState gameState, ResolvedSelection selection) {
-    final moves = selection.selectedUnit != null ? MovementRules.validMoves(gameState, selection.selectedUnit!) : <Position>[];
+    // While a water tile is picked, those tiles are lit instead of the moves.
+    final water = _waterPickTargets(gameState, selection);
+    final moves = water ??
+        (selection.selectedUnit != null ? MovementRules.validMoves(gameState, selection.selectedUnit!) : <Position>[]);
     return GameMap(
       controller: _gameMapController, // Pass the controller to access GameMap methods
       map: gameState.map,
@@ -1287,6 +1295,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
           .map(GameState.mineKeyPosition)
           .toList(),
       onTileTap: (position) {
+        if (_buildOnPickedWater(position)) return;
         if (_pickMarchTarget(position)) return;
         if (_sendPickedUnitTo(position)) return;
         if (_orderTroop(position)) return;
@@ -1295,12 +1304,12 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
       },
       onUnitTap: (unitId) {
         final at = GameState.unitById(gameState.units, unitId)?.position;
-        if (at != null && (_pickMarchTarget(at) || _sendPickedUnitTo(at))) return;
+        if (at != null && (_buildOnPickedWater(at) || _pickMarchTarget(at) || _sendPickedUnitTo(at))) return;
         ref.read(gameControllerProvider).selectUnit(unitId);
       },
       onBuildingTap: (buildingId) {
         final at = gameState.buildings.where((b) => b.id == buildingId).firstOrNull?.position;
-        if (at != null && (_pickMarchTarget(at) || _sendPickedUnitTo(at))) return;
+        if (at != null && (_buildOnPickedWater(at) || _pickMarchTarget(at) || _sendPickedUnitTo(at))) return;
         ref.read(gameControllerProvider).selectBuilding(buildingId);
       },
       // Everything that belongs to another player is drawn as an opponent
@@ -1720,6 +1729,40 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     if (!await CapitalConfirm.ask(_dialogContext, state, city)) return;
     final r = ref.read(gameControllerProvider).dispatch(MoveCapital(state.currentPlayerId, city.id));
     if (r.ok) _say('${CityArea.of(r.state).nameOf(city.id)} is your capital now.');
+  }
+
+  void _startWaterPick(Unit? unit, BuildingType type) {
+    if (unit == null) return;
+    setState(() => _waterPick = (unit.id, type));
+  }
+
+  /// The tiles to choose from while a water tile is picked; null otherwise.
+  /// Another selection, or nothing left to choose, ends the picking.
+  List<Position>? _waterPickTargets(GameState state, ResolvedSelection selection) {
+    final pick = _waterPick;
+    if (pick == null) return null;
+    final unit = selection.selectedUnit;
+    final targets = unit == null || unit.id != pick.$1 || unit.actionsLeft < EngineeringRules.waterActionCost(pick.$2)
+        ? const <Position>[]
+        : ActionPanel3D.waterTargets(state, unit);
+    if (targets.isEmpty) {
+      _waterPick = null;
+      return null;
+    }
+    return targets;
+  }
+
+  /// While a water tile is picked: builds there. A tap anywhere else ends
+  /// the picking and counts as usual (false).
+  bool _buildOnPickedWater(Position position) {
+    final pick = _waterPick;
+    if (pick == null) return false;
+    final state = ref.read(gameStateProvider);
+    final unit = GameState.unitById(state.units, pick.$1);
+    final hit = unit != null && ActionPanel3D.waterTargets(state, unit).contains(position);
+    setState(() => _waterPick = null);
+    if (hit) ref.read(gameControllerProvider).buildOnWater(pick.$2, position);
+    return hit;
   }
 
   /// "Only in a city · pick a spot": "Send to…" for the selected unit, with

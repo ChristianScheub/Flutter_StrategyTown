@@ -3,6 +3,7 @@ import '../models/game/diplomacy.dart';
 import '../models/game/game_state.dart';
 import '../models/resource/resource.dart';
 import '../models/resource/resources_collection.dart';
+import 'tech_trade_rules.dart';
 import 'upkeep_rules.dart';
 import 'action_result.dart';
 
@@ -98,6 +99,7 @@ class DealRules {
     if (!state.diplomacyDeep || terms.isEmpty) return ActionError.diplomacyInvalid;
     if (kind == ProposalKind.pact || kind == ProposalKind.alliance) return ActionError.diplomacyInvalid;
     if (kind == ProposalKind.peace && terms.lasts) return ActionError.diplomacyInvalid;
+    if (kind != ProposalKind.deal && terms.hasTech) return ActionError.diplomacyInvalid;
     if (kind == ProposalKind.deal && state.diplomacy.status(from, to) == DiplomaticStatus.war) {
       return ActionError.diplomacyInvalid;
     }
@@ -110,6 +112,10 @@ class DealRules {
         terms.tradeGiveAmount != 0 ||
         terms.tradeGetAmount != 0) {
       return ActionError.diplomacyInvalid; // half a trade
+    }
+    if (terms.hasTech) {
+      final tech = TechTradeRules.check(state, from, to, terms);
+      if (tech != null) return tech;
     }
     if (terms.lasts && (terms.rounds < minRounds || terms.rounds > maxRounds)) return ActionError.diplomacyInvalid;
     if (!terms.lasts && terms.rounds != 0) return ActionError.diplomacyInvalid;
@@ -157,12 +163,18 @@ class DealRules {
         return ActionResult.fail(state, ActionError.alreadyProposed);
       }
     }
+    // A technology must still be tradable at the moment of the answer.
+    if (terms.hasTech) {
+      final tech = TechTradeRules.check(state, proposal.from, proposal.to, terms);
+      if (tech != null) return ActionResult.fail(state, tech);
+    }
     var next = state;
     final a = proposal.from, b = proposal.to;
     var ra = next.getPlayerResources(a), rb = next.getPlayerResources(b);
     ra = ra.subtractMultiple(give).addMultiple(get);
     rb = rb.subtractMultiple(get).addMultiple(give);
     next = next.updatePlayerResources(a, ra).updatePlayerResources(b, rb);
+    if (terms.hasTech) next = TechTradeRules.apply(next, a, b, terms);
     if (terms.lasts) {
       final d = next.diplomacy;
       next = next.copyWith(

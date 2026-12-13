@@ -131,6 +131,22 @@ void main() {
     expect(g.told.last.text, 'Settler waits this round: enemy on the way');
   });
 
+  test('"Go anyway" walks on past the enemy, and the choice is saved with the order', () {
+    const goal = Position(x: 14, y: 10);
+    final enemy = unitAt(UnitType.knight, 3, 10, owner: 'ai_player', id: 'e');
+    final g = Game(world(testMap(), [unitAt(UnitType.settler, 0, 10, id: 's'), enemy], war: true));
+    expect(g.runner.setTravel('s', goal), isNull);
+    final before = g.unit('s').position;
+    expect(g.runner.travelWaitsFor(g.state, g.unit('s'))?.id, 'e');
+
+    g.runner.goAnyway('s');
+    expect(g.unit('s').position, isNot(before), reason: 'it walks at once');
+    expect(g.runner.travelWaitsFor(g.state, g.unit('s')), isNull);
+    final order = g.runner.orderOf('s')!;
+    expect(order.anyway, isTrue);
+    expect(AutoOrder.fromJson(order.toJson()), order);
+  });
+
   test('a civilian passes an enemy whose reach is off its route, never ending a turn in it', () {
     final settler = unitAt(UnitType.settler, 2, 10, id: 's');
     final e = unitAt(UnitType.archer, 10, 1, owner: 'ai_player', id: 'e');

@@ -1,6 +1,9 @@
 import 'dart:math' as math;
 import 'package:game_core/game_core.dart';
 
+/// A plan is for walls or for a dam: a row of dams across water that land
+/// units walk over ([WallPlan.type]).
+
 /// What a planned tile is, as the plan shows it.
 enum PlanSpot {
   /// A wall still to build.
@@ -42,18 +45,25 @@ class WallPlan {
   final String unitId;
   final List<Position> tiles;
 
+  /// What is built on the tiles: walls or dams.
+  final BuildingType type;
+
   /// Walls of the plan that stand (built by the plan or found standing).
   final int built;
 
   /// Set by the player: the architect does nothing for the plan meanwhile.
   final bool paused;
 
-  const WallPlan({required this.unitId, required this.tiles, this.built = 0, this.paused = false});
+  const WallPlan(
+      {required this.unitId, required this.tiles, this.type = BuildingType.wall, this.built = 0, this.paused = false});
+
+  bool get isDam => type == BuildingType.dam;
 
   int get total => tiles.length;
 
   WallPlan copyWith({List<Position>? tiles, int? built, bool? paused}) =>
-      WallPlan(unitId: unitId, tiles: tiles ?? this.tiles, built: built ?? this.built, paused: paused ?? this.paused);
+      WallPlan(
+          unitId: unitId, tiles: tiles ?? this.tiles, type: type, built: built ?? this.built, paused: paused ?? this.paused);
 }
 
 /// Why a plan made no (more) progress in a turn.
@@ -96,8 +106,9 @@ class PlanTurn {
 abstract final class WallPlanner {
   static const BuildingType wall = BuildingType.wall;
 
-  /// What [at] is for a wall of [playerId].
-  static PlanSpot spotOf(GameState state, String playerId, Position at) {
+  /// What [at] is for a wall (or a dam, [type]) of [playerId].
+  static PlanSpot spotOf(GameState state, String playerId, Position at, {BuildingType type = wall}) {
+    if (type == BuildingType.dam) return _damSpot(state, playerId, at);
     final tile = state.map.getTile(at);
     if (tile.type == TileType.water && !state.hasDamAt(at)) return PlanSpot.barrier;
     if (tile.type == TileType.mountain && !tile.isWalkable) return PlanSpot.barrier;
@@ -111,6 +122,17 @@ abstract final class WallPlanner {
     // on mountains: a walker could slip through there.
     if (tile.type == TileType.mountain) return PlanSpot.blocked;
     return PlanSpot.wall;
+  }
+
+  /// A dam goes on water; land is walked over as it is ([PlanSpot.barrier]).
+  static PlanSpot _damSpot(GameState state, String playerId, Position at) {
+    final building = state.getBuildingAt(at);
+    if (building != null) {
+      return building.type == BuildingType.dam && building.ownerID == playerId ? PlanSpot.built : PlanSpot.blocked;
+    }
+    final tile = state.map.getTile(at);
+    if (tile.type != TileType.water) return tile.isWalkable ? PlanSpot.barrier : PlanSpot.blocked;
+    return TerrainEvents.isFlooded(state, at) ? PlanSpot.blocked : PlanSpot.wall;
   }
 
   /// The tiles of a ring [radius] tiles around [center], clockwise on the
@@ -211,6 +233,51 @@ abstract final class WallPlanner {
     return out;
   }
 
+  /// [line] without diagonal steps, so it can be walked: where it would cross
+  /// a corner, one of the two tiles beside it joins the line (on water first,
+  /// for a dam).
+  static List<Position> walkable(List<Position> line, {bool Function(Position)? prefer}) {
+    if (line.length < 2) return line;
+    final out = <Position>[line.first];
+    for (final p in line.skip(1)) {
+      final last = out.last;
+      if (last.x != p.x && last.y != p.y) {
+        final a = Position(x: p.x, y: last.y), b = Position(x: last.x, y: p.y);
+        out.add(prefer != null && !prefer(a) && prefer(b) ? b : a);
+      }
+      out.add(p);
+    }
+    return out;
+  }
+
+  /// [tiles] of a dam in the order they can be built: each one beside land,
+  /// a dam of [playerId] or a tile before it. It goes on from the last one
+  /// while it can; tiles that reach none of these stay at the end.
+  static List<Position> damOrder(GameState state, String playerId, List<Position> tiles) {
+    const sides = [(0, -1), (0, 1), (-1, 0), (1, 0)];
+    bool bank(Position p) => sides.any((d) {
+          final q = Position(x: p.x + d.$1, y: p.y + d.$2);
+          final tile = state.map.getTile(q);
+          if (tile.type != TileType.water) return tile.isWalkable;
+          final b = state.getBuildingAt(q);
+          return b != null && b.type == BuildingType.dam && b.ownerID == playerId;
+        });
+    final rest = List.of(tiles);
+    final out = <Position>[];
+    final placed = <Position>{};
+    bool joins(Position p) =>
+        bank(p) || sides.any((d) => placed.contains(Position(x: p.x + d.$1, y: p.y + d.$2)));
+    while (rest.isNotEmpty) {
+      var i = out.isEmpty ? -1 : rest.indexWhere((p) => p.manhattanDistance(out.last) == 1);
+      if (i < 0) i = rest.indexWhere(joins);
+      if (i < 0) break;
+      final next = rest.removeAt(i);
+      out.add(next);
+      placed.add(next);
+    }
+    return [...out, ...rest];
+  }
+
   /// Joins [points] (the corners of a drawn line) into one list of tiles,
   /// each tile once.
   static List<Position> polyline(List<Position> points) {
@@ -225,32 +292,40 @@ abstract final class WallPlanner {
     return out;
   }
 
-  /// Each of [tiles] with what it is; [gates] are left open.
+  /// Each of [tiles] with what it is; [gates] are left open. A dam plan
+  /// leaves the land out: there is nothing to build on it.
   static List<PlanTile> classify(GameState state, String playerId, List<Position> tiles,
-          {Set<Position> gates = const {}}) =>
+          {Set<Position> gates = const {}, BuildingType type = wall}) =>
       [
         for (final t in tiles)
+          if (type != BuildingType.dam || spotOf(state, playerId, t, type: type) != PlanSpot.barrier)
           PlanTile(t, () {
-            final spot = spotOf(state, playerId, t);
+            final spot = spotOf(state, playerId, t, type: type);
             return spot == PlanSpot.wall && gates.contains(t) ? PlanSpot.gate : spot;
           }())
       ];
 
   /// The plan for [unitId] from classified tiles: the walls still to build,
   /// in order, and the ones already standing counted as built.
-  static WallPlan planOf(String unitId, List<PlanTile> tiles) {
+  static WallPlan planOf(String unitId, List<PlanTile> tiles, {BuildingType type = wall}) {
     final walls = [
       for (final t in tiles)
         if (t.spot == PlanSpot.wall || t.spot == PlanSpot.built) t.at
     ];
     final built = tiles.where((t) => t.spot == PlanSpot.built).length;
-    return WallPlan(unitId: unitId, tiles: walls, built: built);
+    return WallPlan(unitId: unitId, tiles: walls, type: type, built: built);
   }
 
   /// About how many rounds an architect at [from] needs for [walls] (in
   /// order): a step and a wall both take one of his two actions.
-  static int roundsFor(Position? from, List<Position> walls) {
+  static int roundsFor(Position? from, List<Position> walls, {BuildingType type = wall}) {
     if (walls.isEmpty) return 0;
+    // A dam is built from beside it: an action to build each, one to step
+    // onto it for the next, after the walk to the first.
+    if (type == BuildingType.dam) {
+      final way = from == null ? 0 : from.manhattanDistance(walls.first) - 1;
+      return (math.max(way, 0) + 2 * walls.length) ~/ 2;
+    }
     var actions = walls.length;
     var at = from ?? walls.first;
     for (final p in walls) {
@@ -261,12 +336,12 @@ abstract final class WallPlanner {
   }
 
   /// What one wall costs [playerId].
-  static Map<ResourceType, int> costOf(GameState state, String playerId) =>
-      ResearchRules.buildCost(state, playerId, wall);
+  static Map<ResourceType, int> costOf(GameState state, String playerId, {BuildingType type = wall}) =>
+      ResearchRules.buildCost(state, playerId, type);
 
   /// How many more walls [playerId] can pay for now.
-  static int affordable(GameState state, String playerId) {
-    final cost = costOf(state, playerId);
+  static int affordable(GameState state, String playerId, {BuildingType type = wall}) {
+    final cost = costOf(state, playerId, type: type);
     final have = state.getPlayerResources(playerId);
     var n = 1 << 30;
     cost.forEach((type, amount) {
@@ -278,7 +353,7 @@ abstract final class WallPlanner {
   /// The walls of [plan] that are still to build in [state], in order.
   static List<Position> remaining(GameState state, String playerId, WallPlan plan) => [
         for (final t in plan.tiles)
-          if (spotOf(state, playerId, t) == PlanSpot.wall) t
+          if (spotOf(state, playerId, t, type: plan.type) == PlanSpot.wall) t
       ];
 
   /// What the architect of [plan] does this turn: walk to the next wall of the
@@ -291,9 +366,10 @@ abstract final class WallPlanner {
     var builtNow = 0;
     PlanHold? hold;
     Position? holdAt;
-    if (!ResearchRules.canBuild(state, playerId, wall)) {
+    if (!ResearchRules.canBuild(state, playerId, plan.type)) {
       return PlanTurn(commands: const [], plan: plan, hold: PlanHold.notResearched);
     }
+    if (plan.isDam) return _damTurn(state, playerId, plan);
     // Enough for a whole round of the plan; every pass either builds, walks
     // or stops.
     for (var guard = 0; guard < 16; guard++) {
@@ -353,6 +429,73 @@ abstract final class WallPlanner {
     if (left.isEmpty) return PlanTurn(commands: commands, plan: null, builtNow: builtNow);
     // Short of stone and not standing on a wall yet: say so too.
     if (hold == null && affordable(state, playerId) == 0) {
+      hold = PlanHold.resources;
+      holdAt = left.first;
+    }
+    final next = plan.copyWith(built: plan.total - left.length);
+    return PlanTurn(commands: commands, plan: next, builtNow: builtNow, hold: hold, holdAt: holdAt);
+  }
+
+  /// A dam plan's turn: the architect builds the next dam from the bank or
+  /// from the dam before, else walks to where he can; one of each a round.
+  static PlanTurn _damTurn(GameState start, String playerId, WallPlan plan) {
+    var state = start;
+    final commands = <GameCommand>[];
+    var builtNow = 0;
+    PlanHold? hold;
+    Position? holdAt;
+    for (var guard = 0; guard < 8; guard++) {
+      final unit = GameState.unitById(state.units, plan.unitId);
+      if (unit == null || unit.ownerID != playerId) return PlanTurn(commands: commands, plan: null, builtNow: builtNow);
+      final todo = remaining(state, playerId, plan);
+      if (todo.isEmpty || unit.actionsLeft <= 0) break;
+      final beside = todo.where((t) => t.manhattanDistance(unit.position) == 1).firstOrNull;
+      if (beside != null) {
+        final r = EngineeringRules.buildOnWater(state, playerId, unit.id, BuildingType.dam, beside);
+        if (r.ok) {
+          state = r.state;
+          commands.add(BuildOnWater(playerId, unit.id, BuildingType.dam, beside));
+          builtNow++;
+          continue;
+        }
+        // No action left: he builds next round. Anything else holds him.
+        if (r.error == ActionError.notEnoughResources) {
+          hold = PlanHold.resources;
+          holdAt = beside;
+        } else if (r.error != ActionError.cannotAct) {
+          hold = PlanHold.noWay;
+          holdAt = beside;
+        }
+        break;
+      }
+      // To the closest tile he can build one of them from.
+      List<Position>? route;
+      for (final t in todo) {
+        for (final (dx, dy) in const [(0, -1), (0, 1), (-1, 0), (1, 0)]) {
+          final stand = Position(x: t.x + dx, y: t.y + dy);
+          final r = PathFinder.path(state, unit, stand);
+          if (r != null && r.isNotEmpty && (route == null || r.length < route.length)) route = r;
+        }
+        if (route != null) break;
+      }
+      if (route == null) {
+        hold = PlanHold.noWay;
+        holdAt = todo.first;
+        break;
+      }
+      final to = route[(route.length <= unit.actionsLeft ? route.length : unit.actionsLeft) - 1];
+      final r = MovementRules.moveUnit(state, playerId, unit.id, to);
+      if (!r.ok) {
+        hold = PlanHold.noWay;
+        holdAt = todo.first;
+        break;
+      }
+      state = r.state;
+      commands.add(MoveUnit(playerId, unit.id, to));
+    }
+    final left = remaining(state, playerId, plan);
+    if (left.isEmpty) return PlanTurn(commands: commands, plan: null, builtNow: builtNow);
+    if (hold == null && affordable(state, playerId, type: plan.type) == 0) {
       hold = PlanHold.resources;
       holdAt = left.first;
     }

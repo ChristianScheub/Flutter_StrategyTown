@@ -108,6 +108,8 @@ void main(List<String> args) {
 
   final wins = List.filled(players, 0);
   final techSum = List.filled(players, 0);
+  final eraSum = List.filled(players, 0);
+  var techDeals = 0;
   final techAt = <int, List<int>>{}; // turn -> techs of slot 1 over the games
   var endTurns = 0, finished = 0, draws = 0;
   var maxPlanes = 0, maxShips = 0, maxParas = 0, landings = 0, boardings = 0;
@@ -148,6 +150,7 @@ void main(List<String> args) {
     final watch = Stopwatch();
     var turn = 0;
     var lastRelations = <String, String>{};
+    final seenTransfers = <TechTransfer>{};
     for (; turn < turns; turn++) {
       var s = c.read(gameStateProvider);
       if (s.isGameOver) break;
@@ -167,6 +170,15 @@ void main(List<String> args) {
       watch.stop();
       roundMs.add(watch.elapsedMicroseconds / 1000);
       s = c.read(gameStateProvider);
+      // Technologies that changed hands in deals (deep diplomacy).
+      for (final t in s.diplomacy.techTransfers) {
+        if (seenTransfers.add(t)) {
+          techDeals++;
+          if (censusEvery > 0) {
+            print('    r${t.round} technology ${t.techId}: ${t.from.replaceFirst('ai_player_', '#')} -> ${t.to.replaceFirst('ai_player_', '#')}');
+          }
+        }
+      }
       // With a census: every change of war and peace, and the offers of peace.
       if (censusEvery > 0) {
         String cities(String id) =>
@@ -256,6 +268,7 @@ void main(List<String> args) {
     }
     for (var i = 0; i < ids.length; i++) {
       techSum[i] += end.researchOf(ids[i]).completed.length;
+      eraSum[i] += EraRules.eraOf(end, ids[i]);
     }
     // Who stands better at the end (to tell undecided games apart): cities
     // and land/sea army per slot.
@@ -294,6 +307,8 @@ void main(List<String> args) {
   print('wins by slot: ${[for (var i = 0; i < players; i++) '#${i + 1}=${wins[i]}'].join(' ')}  (no winner in $draws)');
   if (finished > 0) print('average game length (finished games): ${(endTurns / finished).round()} turns');
   print('average techs at the end per slot: ${[for (var i = 0; i < players; i++) (techSum[i] / games).toStringAsFixed(1)].join(' ')}');
+  print('average era at the end per slot: ${[for (var i = 0; i < players; i++) (eraSum[i] / games).toStringAsFixed(1)].join(' ')}'
+      '${techDeals > 0 ? ', technologies traded in deals: $techDeals' : ''}');
   if (techAt.isNotEmpty) {
     print('techs of slot 1 at: ${techAt.entries.map((e) => 'turn ${e.key}: ${(e.value.reduce((a, b) => a + b) / e.value.length).toStringAsFixed(1)} (${e.value.length} games)').join(', ')}');
   }
