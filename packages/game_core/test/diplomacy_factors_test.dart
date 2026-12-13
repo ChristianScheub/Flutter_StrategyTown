@@ -27,7 +27,7 @@ class LegacyDecision {
     var any = false;
     for (final u in state.units) {
       if (u.ownerID == id && u.isCombatUnit && u.type != UnitType.commander) {
-        sum += AiView.strengthOf(u);
+        sum += AiView.powerOf(state, u); // as the module counts (ranks included)
         any = true;
       }
     }

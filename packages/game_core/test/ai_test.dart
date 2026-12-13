@@ -26,10 +26,12 @@ GameState play({
 void main() {
   group('rule-based AI', () {
     for (final seed in [2, 3, 4]) {
-      test('a 3-player game with seed $seed ends with a winner', () {
-        final end = play(seed: seed, players: 3);
+      // Hard: the slow lower levels may well leave a game open after 250 rounds.
+      test('a 3-player game of Hard with seed $seed ends with a winner', () {
+        final end = play(seed: seed, players: 3, level: AiDifficulty.hardRules);
         expect(end.isGameOver, isTrue, reason: 'no winner after ${end.turn} turns');
-        expect(end.winnerId, isNotNull);
+        // An alliance can win together.
+        expect(end.winnerIds, isNotEmpty);
       }, timeout: const Timeout(Duration(minutes: 3)));
     }
 
@@ -45,8 +47,8 @@ void main() {
     test('very easy does not research, easy and medium do, the placeholder level is not playable yet', () {
       expect(AiDifficulty.veryEasy.profile.researches, isFalse);
       expect(AiDifficulty.easy.profile.researches, isTrue);
-      expect(AiDifficulty.easy.profile.aggressiveness, AiDifficulty.veryEasy.profile.aggressiveness,
-          reason: 'same logic, same settings');
+      expect(AiDifficulty.easy.profile.aggressiveness, greaterThan(AiDifficulty.veryEasy.profile.aggressiveness),
+          reason: 'same logic, more ambition');
       expect(AiDifficulty.medium.profile.researches, isTrue);
       expect([for (final l in AiDifficulty.values) if (l.available) l],
           [
