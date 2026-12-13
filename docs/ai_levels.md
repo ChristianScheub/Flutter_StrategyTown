@@ -15,8 +15,9 @@ The levels differ only by seven dials a person can feel at the table:
 
 | # | Dial (`AiProfile` field) | Type | What a player notices |
 |---|---|---|---|
-| 1 | `reaction` | rounds, 0..4 | how long it takes to answer a threat or seize a chance |
-| 2 | `ambition` | 0..1 | how big the army, how early the attack, how fast it settles, how much it puts into towers |
+| 1a | `reactionDefence` | rounds, 0..1 | how long it takes to defend its own cities when they are attacked |
+| 1b | `reactionChance` | rounds, 0..3 | how long it takes to seize a chance: attack, counter-strike, field war, a rising threat |
+| 2 | `ambition` | 0..1 (Very hard may test above 1) | how big the army, how early the attack, how fast it settles, how much it puts into towers |
 | 3 | `coordination` | `Coordination` enum | whether it attacks in loose groups, small waves, gathered waves, or on all fronts at once |
 | 4 | `researches` | bool | library, universities, technologies (as today) |
 | 5 | `style` | `StyleMode` enum | a fixed play style, or one that adapts to the game |
@@ -31,14 +32,14 @@ the level table sets it in step with `coordination` (see below).
 
 ## The ladder
 
-| Level (enum name, unchanged) | Label | reaction | ambition | coordination | researches | style | handicap | diplomacy | tactics |
+| Level (enum name, unchanged) | Label | reaction defence / chance | ambition | coordination | researches | style | handicap | diplomacy | tactics |
 |---|---|---|---|---|---|---|---|---|---|
-| `veryEasy` | Very easy | 4 | 0.2 | `loose` | no | fixed | none | basic | basic |
-| `easy` | Easy | 2 | 0.4 | `waves` | yes | fixed | none | full | basic |
-| `medium` | Medium | 1 | 0.6 | `gathered` | yes | fixed | head start | smart | standard |
-| `hardRules` | Hard | 0 | 1.0 | `full` | yes | adaptive | none | smart | full |
-| `mediumEnhanced` | Very hard | 0 | 1.0 | `full` | yes | adaptive | head start + sight | smart | full |
-| `hard` | Adaptive AI | 0 | 1.0 | `full` | yes | adaptive + network | none | smart | full |
+| `veryEasy` | Very easy | 1 / 3 | 0.2 | `loose` | no | fixed | none | basic | basic |
+| `easy` | Easy | 1 / 2 | 0.4 | `waves` | yes | fixed | none | full | basic |
+| `medium` | Medium | 0 / 1 | 0.6 | `gathered` | yes | fixed | head start | smart | standard |
+| `hardRules` | Hard | 0 / 0 | 1.0 | `full` | yes | adaptive | none | smart | full |
+| `mediumEnhanced` | Very hard | 0 / 0 | 1.0 | `full` | yes | adaptive | head start + sight | smart | full |
+| `hard` | Adaptive AI | 0 / 0 | 1.0 | `full` | yes | adaptive + network | none | smart | full |
 | `mediumNext` | (not offered) | as Hard, plus the parts on trial (`next`) | | | | | | | |
 
 The enum names stay as they are: saves and settings store them (`GameState.aiLevels`,
@@ -59,9 +60,14 @@ readable table (level → all dials). Nothing else holds a level value: `AiDiffi
 its row from there, `AiProfile` only defines the dials (fields, documentation, defaults), and the
 modules read the dials (through named getters on `AiPlan`), never a level.
 
-The file also holds the bands of the dials (`ambition ≥ 0.5` "strategic army", `≥ 0.8` "plays to
-win", the wave sizes per `coordination`, the head start), each as a named constant with a short
-comment, so tuning the ladder means editing this one file.
+The file also holds what the dials switch on: the two ambition packages as readable entries
+(threshold, name, what comes with it), the wave sizes per `coordination`, the two head starts.
+Tuning the ladder means editing this one file. Who gets which package:
+
+| Package (from ambition) | Very easy 0.2 | Easy 0.4 | Medium 0.6 | Hard / Very hard / Adaptive 1.0 |
+|---|---|---|---|---|
+| strategic army (0.5) | | | yes | yes |
+| plays to win (0.8) | | | | yes |
 
 ```dart
 /// The computer player levels: every value of every level, in one table.
@@ -75,20 +81,31 @@ class AiLevels {
   /// Head start of Very hard: as [headStart], and one tile more sight.
   static const headStartWithSight = AiHandicap(resourceFactor: 2, extraSettlers: 1, visionBonus: 1);
 
-  //                    reaction ambition coordination      tactics                  research style               diplomacy             handicap
-  static const veryEasy = _row(4, 0.2, Coordination.loose,    TacticsLevel.basic,    false, StyleMode.fixed,    DiplomacyLevel.basic, AiHandicap.none);
-  static const easy     = _row(2, 0.4, Coordination.waves,    TacticsLevel.basic,    true,  StyleMode.fixed,    DiplomacyLevel.full,  AiHandicap.none);
-  static const medium   = _row(1, 0.6, Coordination.gathered, TacticsLevel.standard, true,  StyleMode.fixed,    DiplomacyLevel.smart, headStart);
-  static const hard     = _row(0, 1.0, Coordination.full,     TacticsLevel.full,     true,  StyleMode.adaptive, DiplomacyLevel.smart, AiHandicap.none);
-  static const veryHard = _row(0, 1.0, Coordination.full,     TacticsLevel.full,     true,  StyleMode.adaptive, DiplomacyLevel.smart, headStartWithSight);
+  //                    reaction    ambition coordination tactics                research style              diplomacy             handicap
+  //                    def chance
+  static const veryEasy = _row(1, 3, 0.2, Coordination.loose,    TacticsLevel.basic,    false, StyleMode.fixed,    DiplomacyLevel.basic, AiHandicap.none);
+  static const easy     = _row(1, 2, 0.4, Coordination.waves,    TacticsLevel.basic,    true,  StyleMode.fixed,    DiplomacyLevel.full,  AiHandicap.none);
+  static const medium   = _row(0, 1, 0.6, Coordination.gathered, TacticsLevel.standard, true,  StyleMode.fixed,    DiplomacyLevel.smart, headStart);
+  static const hard     = _row(0, 0, 1.0, Coordination.full,     TacticsLevel.full,     true,  StyleMode.adaptive, DiplomacyLevel.smart, AiHandicap.none);
+  static const veryHard = _row(0, 0, 1.0, Coordination.full,     TacticsLevel.full,     true,  StyleMode.adaptive, DiplomacyLevel.smart, headStartWithSight);
   /// The Adaptive AI: Hard, and a network sets the dials of ambition and style on top.
   static final adaptive = hard.copyWith(neural: true);
 
-  // ---- bands of the dials ----
-  /// From this ambition on: strategic army, towers per city, upgrades by payback.
-  static const strategicAmbition = 0.5;
-  /// From this ambition on: land grab past ten cities, tower extras, war aims, keeping up with the largest army.
-  static const winAmbition = 0.8;
+  // ---- what ambition switches on, and from which value ----
+  // The continuous part: attack eagerness 0.3 + 0.3·ambition, settling tempo 0.7 + 0.3·ambition.
+  // The packages below come on whole; a module asks `plan.has(AiLevels.strategicArmy)`.
+
+  /// Strategic army, from 0.5 (Medium and up): wealth turned into soldiers (army cap ×2),
+  /// up to 10 recruits a round, two barracks per step, architects for towers, towers at every
+  /// city (DefenceModule), upgrades by payback (UpgradeModule; below it: surplus up to level 3).
+  static const strategicArmy = AmbitionPackage(0.5, 'strategic army');
+
+  /// Plays to win, from 0.8 (Hard and up): settles past ten cities (two settlers when rich),
+  /// more towers (at the library, at rich works, when rich, catch-up at threatened cities),
+  /// keeps up with the largest rival army, war aims (no peace while winning or with the last
+  /// rival, keeps a truce to build up).
+  static const playsToWin = AmbitionPackage(0.8, 'plays to win');
+
   /// Smallest attack wave per coordination.
   static const waveSize = {Coordination.loose: 3, Coordination.waves: 6, Coordination.gathered: 6, Coordination.full: 6};
 }
@@ -98,26 +115,31 @@ class AiLevels {
 
 ## The dials in detail
 
-### 1. `reaction` (int, rounds)
+### 1. `reactionDefence` and `reactionChance` (int, rounds)
 
-The plan answers a change only after it has lasted `reaction` rounds. A small helper in `AiMemory`:
+Two delays, because a computer player that does not defend its own city looks broken, while one
+that is slow to seize a chance only looks careful:
+
+* `reactionDefence` (0..1): entering `defend` when enemies stand near one of its cities. At most
+  one round: it notices next round. Very easy and Easy 1, Medium and up 0.
+* `reactionChance` (0..3): entering `attack` (`attackReady`, `_counterStrike`, `fieldWar`) and the
+  posture rising (`ThreatModel`: arming because a neighbour grows dangerous). Very easy 3, Easy 2,
+  Medium 1, Hard and up 0.
+
+The plan answers a change only after it has lasted that many rounds. A small helper in `AiMemory`:
 
 ```dart
 /// Whether [cond] has held for at least [rounds] rounds in a row (true at once for 0).
 bool held(String signal, bool cond, int turn, int rounds)
 ```
 
-It gates, in `AiPlan.decide`:
-
-* entering `defend` (threats near a city / fighters close),
-* entering `attack` (`attackReady`, `_counterStrike`, `fieldWar`),
-* the posture going up (`ThreatModel`): the posture follows the threat level of `reaction` rounds ago.
-  `mem.threatLevel` itself stays the true level: the network's observation reads it.
+`mem.threatLevel` itself stays the true level (the network's observation reads it); the posture
+follows the level of `reactionChance` rounds ago.
 
 Leaving a phase, and everything the units do on their own (hitting an intruder in reach,
-retreating when hurt, evading a stronger group), is not delayed: a slow commander, not
-sleeping soldiers. With `style: adaptive` the doctrine check (every 10 rounds) also waits for the
-reason to hold `reaction` rounds.
+retreating when hurt, holding near the city), is not delayed: a slow commander, never sleeping
+soldiers, so even Very easy is never defenceless. With `style: adaptive` the doctrine check
+(every 10 rounds) also waits `reactionChance` rounds.
 
 ### 2. `ambition` (double 0..1)
 
@@ -231,14 +253,14 @@ parts above instead of `plan.advanced`.
 | `ai_plan.dart:223,225,243` | `doctrines` → wealth bonus, army cap, barracks ×2 | `ambition ≥ 0.5` |
 | `ai_plan.dart:232` | `matchArmy` | `ambition ≥ 0.8` |
 | `ai_plan.dart:270` | `remember` (army out of sight is not gone) | always |
-| `ai_plan.dart:295` | `fieldWar` | `coordination == full`, through `reaction` |
+| `ai_plan.dart:295` | `fieldWar` | `coordination == full`, through `reactionChance` |
 | `ai_plan.dart:361` | `researches` → `wantsResearch` | stays |
 | `ai_plan.dart:362,366,367` | `plan.doctrines`, `plan.advanced`, `plan.next` | replaced by the dials on `AiPlan` (`plan.ambition`, `plan.coordination`, `plan.next`) |
 | `ai_plan.dart:365` | `settleInWar` | always |
 | `ai_plan.dart:382` | `stickyAttack` | always |
-| `ai_plan.dart:420` | `counter` | `coordination == full`, through `reaction` |
+| `ai_plan.dart:420` | `counter` | `coordination == full`, through `reactionChance` |
 | `ai_plan.dart:449-470` | `aggressiveness`, `caution`, `mine.length >= 6` | aggressiveness from `ambition`; wave size from `coordination` |
-| `ai_threat.dart` | (none) | posture follows the level of `reaction` rounds ago |
+| `ai_threat.dart` | (none) | posture follows the level of `reactionChance` rounds ago |
 | `doctrine.dart:49` | `improved` → `warFooting` | always |
 | `training_module.dart:30,100,107` | `doctrines` → 10 per round, shortfall up to 8 | `ambition ≥ 0.5` |
 | `training_module.dart:129` | `siegeCrew` | `coordination == full` |
@@ -288,7 +310,7 @@ through named getters on `AiPlan` (for example `plan.strategicArmy`, `plan.landG
   `doctrines` on / off).
 * `StrategyKnobs`: 14 dials, their order (`fromList`, `toList`, `count`) and what each derives.
 * `Observation.encode(state, me, AiMemory, AiPhase?)`: reads `mem.threatLevel` and the order of
-  `AiPhase`. `threatLevel` stays the true level (the delay of `reaction` is kept separately).
+  `AiPhase`. `threatLevel` stays the true level (the delays is kept separately).
 * `episode.dart`: `AiDifficulty.veryEasy/easy/medium/hard.profile`, `AiProfile.copyWith(handicap:,
   noise:, fixedDoctrine:)`, `AiHandicap(resourceFactor:, visionBonus:, extraSettlers:, resourceFloor:)`,
   `AiHandicap.none`, `isNone`, `applyAtStart`.
@@ -310,8 +332,8 @@ and the Adaptive AI is measured again in the ladder.
   `allowsPlaystyle`, Hard = old `hardRules` dials, Very hard = Hard + head start, the Adaptive AI = Hard + network).
 * `medium_next_test`: the comparisons "Very hard does X, Medium does not" become "with dial value
   ≥ band it does X, below it does not", and the "always" parts are checked for Easy too.
-* New `ai_dials_test`: `held()` (reaction 0 answers at once, 2 answers in the third round, a broken
-  signal starts again); the threat level stays true while the posture lags; each `ambition` band and
+* New `ai_dials_test`: `held()` (delay 0 answers at once, 2 answers in the third round, a broken
+  signal starts again); a city under attack is defended after at most one round on every level; the threat level stays true while the posture lags; each `ambition` band and
   each `coordination` step switches exactly its parts; each `tactics` step switches exactly its parts (basic: nearest target, no evade; standard: focused fire; full: evade and turn order); `style: fixed` keeps its doctrine past round
   10, `adaptive` changes it; `neutral` leaves `knobs` as set from outside.
 * `ai_test`, `game_setup_test`, `doctrine_test`, `neural_test`, `diplomacy_*` and the app's level
@@ -328,6 +350,7 @@ deep diplomacy off, 250 rounds, a game without a winner scored by `standing()` a
 way counts as a win, else a draw at ½):
 
 1. Very easy – Easy, Easy – Medium, Medium – Hard, Hard – Very hard, Hard – Adaptive AI
+   (Hard – Very hard is measured on its own: Very hard must be clearly better, same 70–80 % target)
 2. Medium – Hard is also checked: Medium (with its head start) must not beat Hard.
 3. Control: a smaller run without fog (≈ 20 % of the games) to see the ladder holds there too.
 
@@ -339,6 +362,12 @@ p and its standard error SE = √(p(1−p)/n) are computed against the 75 % mark
 70–80 % with |p − 0.75| < 2.5·SE at 1000 games. Up to 4 helper sessions run the shards (pure
 computing, results pushed as `.jsonl` to their own branches), then are archived.
 
+If Very hard is not clearly ahead of Hard, candidates for Very hard are tried, each measured
+against Hard and taken over only when the measurement shows it is better (a bigger army alone was
+not better on the current rules in earlier measurements, so nothing is assumed):
+ambition above 1 (1.2: attack eagerness 0.66, settling 1.06), a larger head start (resources ×3),
+then two settlers instead of one.
+
 Tuning order when a step is off: first `ambition` of the lower level (continuous), then
-`reaction`, then the head start; `coordination` steps are coarse and only moved if the others do
+`reactionChance`, then the head start (`reactionDefence` stays at most 1); `coordination` steps are coarse and only moved if the others do
 not reach.
