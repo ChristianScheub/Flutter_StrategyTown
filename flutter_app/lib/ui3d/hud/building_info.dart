@@ -99,7 +99,8 @@ class BuildingInfo extends StatelessWidget {
         borderRadius: BorderRadius.circular(10),
         border: Border.all(color: HudStyle.rim.withValues(alpha: 0.6)),
       ),
-      child: Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
+      child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
         const Icon(Icons.info_outline_rounded, size: 16, color: HudStyle.gold),
         const SizedBox(width: 8),
         Expanded(
@@ -117,12 +118,6 @@ class BuildingInfo extends StatelessWidget {
                               color: CityArea.of(state).isLegacy(building) ? const Color(0xFFE8A54B) : HudStyle.text,
                               fontSize: 12,
                               height: 1.3)),
-                    ),
-                  // What the next upgrade brings and when it pays back.
-                  if (UpgradePayback.pays(building))
-                    Padding(
-                      padding: const EdgeInsets.only(top: 3),
-                      child: UpgradePaybackLine(state: state, building: building, dark: true),
                     ),
                 ]),
         ),
@@ -144,6 +139,14 @@ class BuildingInfo extends StatelessWidget {
             ]),
           ),
         ],
+        ]),
+        // What the next upgrade brings and when it pays back, across the
+        // whole width (the chips of a mine leave little room beside the text).
+        if (UpgradePayback.pays(building))
+          Padding(
+            padding: const EdgeInsets.only(top: 5, left: 24),
+            child: UpgradePaybackLine(state: state, building: building, dark: true),
+          ),
       ]),
     );
   }
