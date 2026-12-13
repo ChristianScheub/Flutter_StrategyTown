@@ -1,5 +1,6 @@
 
 import 'package:game_core/src/models/map/position.dart';
+import 'package:game_core/src/models/resource/resource.dart';
 import 'package:game_core/src/models/units/capabilities/unit_capability.dart';
 import 'package:game_core/src/models/units/unit.dart';
 
@@ -47,7 +48,7 @@ class CombatCapability extends UnitCapability {
     }
     
     // Ensure minimum damage of 1
-    return baseDamage.clamp(1, 999);
+    return baseDamage.clamp(1, Resource.maxAmount);
   }
 
   @override

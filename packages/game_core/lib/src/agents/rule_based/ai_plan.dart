@@ -77,7 +77,7 @@ class AiPlan {
   final String? targetOwner;
 
   /// Keep the army out of reach of visible enemy towers (set while it is too
-  /// small to survive a siege: every tower kills about one unit per round).
+  /// small to survive a siege: every tower fells units each round, AiView.towerKills).
   final bool avoidTowers;
 
   /// The AI researches (its level allows it and its economy runs).
@@ -340,7 +340,7 @@ class AiPlan {
     }
 
     // A small army must not walk into tower fire: each tower in sight takes
-    // about one unit per round.
+    // units every round (AiView.towerKills).
     final avoidTowers = siegeNeed > 0 && v.army.length < siegeNeed;
 
     return AiPlan(
@@ -491,7 +491,7 @@ class AiPlan {
 
   /// The city of [owner] the campaign should go for: the one where the way
   /// is short and the defence thin. Each fighter nearby counts like a few
-  /// tiles more of way, a tower like many (it kills a unit every round).
+  /// tiles more of way, a tower like many (it fells units every round).
   static Position? campaignTargetOf(AiView v, String owner, {Position? keep}) {
     final cities = v.citiesOf(owner);
     if (cities.isEmpty) return null;
@@ -514,7 +514,7 @@ class AiPlan {
     for (final c in cities) {
       final towers = v.knownEnemyTowers
           .where((t) => t.ownerID == owner && t.position.manhattanDistance(c.position) <= 6)
-          .fold(0.0, (sum, t) => sum + 1 + t.level / 5);
+          .fold(0.0, (sum, t) => sum + 1 + v.towerKills(t));
       final cost = c.position.manhattanDistance(origin) +
           localDefence(v, c.position, radius: 10) / 15 +
           12 * towers -
@@ -531,7 +531,7 @@ class AiPlan {
         if (b.ownerID != owner || b.type != BuildingType.library) continue;
         final towers = v.knownEnemyTowers
             .where((t) => t.ownerID == owner && t.position.manhattanDistance(b.position) <= 6)
-            .fold(0.0, (sum, t) => sum + 1 + t.level / 5);
+            .fold(0.0, (sum, t) => sum + 1 + v.towerKills(t));
         final cost = b.position.manhattanDistance(origin) +
             localDefence(v, b.position, radius: 10) / 15 +
             12 * towers -

@@ -62,6 +62,27 @@ String _levels(List<Building> buildings) {
       .join(', ');
 }
 
+/// What it took to raise a tower to [level] (build and upgrade costs, no discount), by level.
+final Map<int, int> _towerCostByLevel = {};
+int _towerCost(int level) => _towerCostByLevel.putIfAbsent(level, () {
+      var b = Building.create(BuildingType.defensiveTower, Position(x: 0, y: 0), ownerID: 'x');
+      var sum = baseBuildingCosts[BuildingType.defensiveTower]!.values.fold(0, (a, c) => a + c);
+      while (b.level < level) {
+        sum += b.getUpgradeCost().values.fold(0, (a, c) => a + c);
+        b = b.upgrade();
+      }
+      return sum;
+    });
+
+/// Towers of one seat at the end: count, mean and highest level, and what they cost in all.
+String towerLine(GameState s, String id) {
+  final levels = [for (final b in s.buildings) if (b.ownerID == id && b.type == BuildingType.defensiveTower) b.level];
+  if (levels.isEmpty) return 'none';
+  final spent = levels.fold(0, (a, l) => a + _towerCost(l));
+  return '${levels.length} towers, mean L${(levels.reduce((a, b) => a + b) / levels.length).toStringAsFixed(1)} '
+      'max L${levels.reduce((a, b) => a > b ? a : b)}, spent $spent';
+}
+
 void main(List<String> args) {
   String opt(String name, String fallback) {
     final i = args.indexOf('--$name');
@@ -300,6 +321,7 @@ void main(List<String> args) {
         '| biggest store ${[
       for (final id in ids) for (final t in ResourceType.values) end.getPlayerResources(id).getAmount(t)
     ].reduce((a, b) => a > b ? a : b)}');
+    print('towers: ${[for (var i = 0; i < ids.length; i++) '#${i + 1}=${towerLine(end, ids[i])}'].join(' | ')}');
     int count(String word) => GameEventLog.entries.where((e) => e.toLowerCase().contains(word)).length;
     final dis = count('disembark');
     final emb = count('embark') - dis;
