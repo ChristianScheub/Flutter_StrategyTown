@@ -18,7 +18,7 @@ void main(List<String> args) {
       final g = jsonDecode(line) as Map<String, dynamic>;
       final key = '${g['fog'] == true ? 'fog' : 'no fog'} ${g['distance']} ${g['players']}p ${(g['levels'] as List).toSet().join('/')}'
           '${(g['gap'] as int? ?? 0) > 0 ? ' gap ${g['gap']}' : ''}${g['deep'] == true ? ' deep' : ''}'
-          '${(g['events'] ?? 'off') != 'off' ? ' events ${g['events']}' : ''}'
+          '${(g['events'] ?? 'off') != 'off' ? ' events ${g['events']}' : ''}${(g['sky'] ?? 'off') != 'off' ? ' sky ${g['sky']}' : ''}'
           '${(g['seesAll'] as List? ?? const []).isEmpty ? '' : ' sees all: ${(g['seesAll'] as List).map((i) => '#${i + 1}').join(',')}'}'
           '${(g['old'] as List? ?? const []).isEmpty ? '' : ' old: ${(g['old'] as List).map((i) => '#${i + 1}').join(',')}'}'
           '${(g['trial'] as List? ?? const []).isEmpty ? '' : ' trial: ${(g['trial'] as List).map((i) => '#${i + 1}').join(',')}'}';
