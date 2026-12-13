@@ -187,7 +187,7 @@ class DiplomacyModule {
 
     DiplomacyAnswer conclude(String yesWhy, String noWhy) {
       // Deep diplomacy: what the offer carries (payment, trade, sight, guarantee) in points.
-      if (terms != null) factors.addAll(DealWeights.factors(terms));
+      if (terms != null) factors.addAll(DealWeights.factors(terms, scale: _paymentScale));
       // On trial: a demand from a clearly stronger player is weighed against
       // a war with it, as a person would (paying can be cheaper than fighting).
       if (terms != null && _deep && AiExperiment.fogNew(me) && terms.getTotal > terms.giveTotal &&
@@ -207,7 +207,7 @@ class DiplomacyModule {
       final why = yes == base ? (yes ? yesWhy : noWhy) : (yes ? 'they think well of you' : 'they think badly of you');
       // A no that a payment would turn into a yes says how much (deep, and only for AIs that take payments).
       final shortfall = -factors.fold(0.0, (a, f) => a + f.value);
-      final units = !yes && _deep && profile.dealPolicy.acceptsPayments ? DealWeights.paymentFor(shortfall) : null;
+      final units = !yes && _deep && profile.dealPolicy.acceptsPayments ? DealWeights.paymentFor(shortfall, scale: _paymentScale) : null;
       return DiplomacyAnswer(yes: yes, why: why, factors: factors, paymentUnits: units);
     }
 
@@ -370,6 +370,13 @@ class DiplomacyModule {
     return DealTerms(give: {type: amount});
   }
 
+  /// What payments are worth to this AI (see [DealWeights.paymentScale]): on
+  /// trial by its stores, else every unit alike.
+  double get _paymentScale {
+    if (!AiExperiment.fogNew(me)) return 1;
+    return DealWeights.paymentScale(_stock().values.fold(0, (a, b) => a + b));
+  }
+
   Map<ResourceType, int> _stock() {
     final r = s.state.getPlayerResources(me);
     return {for (final t in ResourceType.values) t: r.getAmount(t)};
@@ -450,7 +457,7 @@ class DiplomacyModule {
       } else if (_strengthOf(id) * DealWeights.demandFrom < _mine) {
         // Much stronger: a tribute of what it is short of, the way a strong
         // neighbour asks (the other weighs it against a war).
-        terms = DealTerms(get: {need: DealWeights.demandAmount});
+        terms = DealTerms(get: {need: max(DealWeights.demandAmount, (surplus * DealWeights.sizeShare).round())});
       } else if (!running.any((d) => d.terms.hasTrade) &&
           surplus >= DealWeights.tradeSurplus &&
           short * DealWeights.tradeImbalance < surplus) {
@@ -459,7 +466,7 @@ class DiplomacyModule {
         final amount = (surplus * DealWeights.tradeShare).round().clamp(DealWeights.tradeAmount, max(DealWeights.tradeAmount, top)).toInt();
         terms = DealTerms(rounds: DealWeights.traderRounds).withTrade(give, amount, need, amount);
       } else if (short < DealWeights.buyBelow && surplus >= DealWeights.tradeSurplus) {
-        final want = DealWeights.buyAmount;
+        final want = max(DealWeights.buyAmount, (surplus * DealWeights.sizeShare).round());
         final pay = (want * DealWeights.buyPremium).round().clamp(1, DealRules.paymentCap(state, me, give));
         if (pay * 2 <= surplus) terms = DealTerms(give: {give: pay}, get: {need: want});
       }

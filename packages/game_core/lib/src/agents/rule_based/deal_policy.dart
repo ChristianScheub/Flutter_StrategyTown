@@ -101,18 +101,24 @@ class DealWeights {
   static const double demandFrom = 2;
   static const int demandAmount = 150;
 
+  /// A tribute asked and a purchase are at least this share of its surplus.
+  static const double sizeShare = 0.01;
+
   /// The factors for [terms] as the one who is asked sees them. [terms] are
   /// read from the proposer's side: what the proposer gives, the AI gets.
-  static List<DiplomacyFactor> factors(DealTerms terms) {
+  ///
+  /// [scale] divides what payments and trade amounts are worth (see
+  /// [paymentScale]): 1 counts every unit alike.
+  static List<DiplomacyFactor> factors(DealTerms terms, {double scale = 1}) {
     final out = <DiplomacyFactor>[];
     if (terms.hasPayment) {
       final net = terms.giveTotal - terms.getTotal;
-      out.add(DiplomacyFactor(net >= 0 ? 'Payment to them' : 'Payment from them', net * unitPoints,
+      out.add(DiplomacyFactor(net >= 0 ? 'Payment to them' : 'Payment from them', net * unitPoints / scale,
           '${terms.giveTotal} given, ${terms.getTotal} asked'));
     }
     if (terms.hasTrade) {
       final net = (terms.tradeGiveAmount - terms.tradeGetAmount) * terms.rounds;
-      out.add(DiplomacyFactor('Trade for ${terms.rounds} rounds', tradeWelcome + net * tradeUnitPoints,
+      out.add(DiplomacyFactor('Trade for ${terms.rounds} rounds', tradeWelcome + net * tradeUnitPoints / scale,
           '${terms.tradeGiveAmount} ${terms.tradeGive!.name} for ${terms.tradeGetAmount} ${terms.tradeGet!.name} a round'));
     }
     if (terms.sight) out.add(const DiplomacyFactor('Shared sight', sightPoints, 'both see what the other sees'));
@@ -122,7 +128,15 @@ class DealWeights {
 
   /// How many units of payment make the points come out above zero when they
   /// are [shortfall] short (at least 1).
-  static int paymentFor(double shortfall) => (shortfall / unitPoints).floor() + 1;
+  static int paymentFor(double shortfall, {double scale = 1}) => (shortfall * scale / unitPoints).floor() + 1;
+
+  /// On trial: a payment is worth what it is to the one who gets or gives
+  /// it. Up to [wealthUnit] in store every unit counts alike; a player with
+  /// more counts each unit that many times less (a few hundred are a lot to a
+  /// poor player and nothing to one with a million).
+  static double paymentScale(int store) => store <= wealthUnit ? 1 : store / wealthUnit;
+
+  static const int wealthUnit = 3000;
 
   /// The resource of [stock] there is most of (ties: the first in the enum).
   static ResourceType richest(Map<ResourceType, int> stock) {
