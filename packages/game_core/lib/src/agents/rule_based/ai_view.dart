@@ -1236,14 +1236,19 @@ class AiView {
   /// How many of my units [tower] fells in a round, in expectation: every
   /// shot goes at another tile and its damage runs through that stack, so it
   /// fells damage / health units, at most a stack of them. Deterministic.
-  double towerKills(Building tower) {
+  double towerKills(Building tower) => _towerKillsAt(tower, _armyStack);
+
+  /// Units to a tile an army on the march is reckoned with (on trial).
+  static const double marchStack = 3;
+
+  double _towerKillsAt(Building tower, double stack) {
     if (tower.type == BuildingType.cityCenter) return 0; // a city centre does not shoot
     final t = tower is DefensiveTower
         ? tower
         : DefensiveTower(
             id: '', position: tower.position, level: tower.level, baseAttackValue: 10, ownerID: tower.ownerID);
     final damage = t.attackValue * (1 + ResearchRules.attackBonus(state, tower.ownerID, UnitType.virtualTower));
-    return t.shots * min(damage / _armyHealth, _armyStack);
+    return t.shots * min(damage / _armyHealth, stack);
   }
 
   // ---- towers fall by damage (docs/tower-breach.md) ----------------------------
@@ -1525,11 +1530,16 @@ class AiView {
     // (dozens of towers that fell many units each) the siege of a bare village
     // asked for thousands of fighters: the army never went.
     final nearOnly = AiExperiment.trial(me, 'nearTowers');
+    // On trial ('spreadSiege'): the fells of a tower reckoned for an army that
+    // marches spread out (at most [marchStack] to a tile). An army parked in
+    // big stacks at home reckoned every tower to fell a whole stack a shot,
+    // asked for thousands of fighters and so stayed parked.
+    final spread = AiExperiment.trial(me, 'spreadSiege');
     var need = 20.0;
     for (final t in knownEnemyTowers) {
       final d = t.position.manhattanDistance(near);
       if (nearOnly && d > towerRange + 3 + siegeBand) continue;
-      final weight = _siegeWeight(t);
+      final weight = spread ? 3 + (2.5 * _towerKillsAt(t, marchStack)).round() : _siegeWeight(t);
       final covers = d <= towerRange + 3;
       need += covers ? weight : weight * 0.25;
     }
