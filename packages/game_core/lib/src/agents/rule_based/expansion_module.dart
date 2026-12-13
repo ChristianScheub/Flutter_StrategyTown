@@ -127,15 +127,29 @@ class ExpansionModule {
 
   /// With a city gap the game asks for (on trial): the search for land keeps
   /// to it. Without one, nothing changes.
+  /// On trial: what a water tile near a city site costs, and what open water
+  /// within reach (a harbour) is worth.
+  static const double coastWater = 0.1;
+  static const double coastBonus = 4.0;
+
   bool get _gapAware => s.state.cityGap > 0 && AiExperiment.fogNew(s.playerId);
 
   double _score(Position p, Unit unit, AiView v, MapScan scan) {
     var score = 0.0;
+    final coastal = AiExperiment.fogNew(s.playerId);
+    var harbourSite = false;
     for (var dx = -3; dx <= 3; dx++) {
       for (var dy = -3; dy <= 3; dy++) {
         if (dx.abs() + dy.abs() > 3) continue;
         final t = scan.tile(Position(x: p.x + dx, y: p.y + dy));
         if (t.type == TileType.water) {
+          // On trial: open water near the city is a harbour, fish and boats,
+          // not land lost; only a little less to harvest.
+          if (coastal) {
+            score -= coastWater;
+            if (!harbourSite && s.state.map.isOpenWater(p.x + dx, p.y + dy)) harbourSite = true;
+            continue;
+          }
           score -= 0.3;
         } else if (t.resourceType == ResourceType.stone || t.resourceType == ResourceType.iron) {
           score += 1.5;
@@ -146,6 +160,7 @@ class ExpansionModule {
         }
       }
     }
+    if (harbourSite) score += coastBonus;
     score -= 0.35 * unit.position.manhattanDistance(p);
     for (final e in v.enemyBuildings) {
       final d = e.position.manhattanDistance(p);
