@@ -780,8 +780,11 @@ class MilitaryModule {
   Position? _landStep(Unit unit, Position goal) {
     final field = _landField(goal, unit.position);
     final here = field[AiPlan.tileKey(unit.position)];
+    // Only a long way round by land (water in between); walls and units in
+    // the way are the plain step's business (it walks up to them and fights).
+    if (here == null || here <= unit.position.manhattanDistance(goal) * 1.4 + 6) return null;
     Position? best;
-    var bestD = here ?? (1 << 30);
+    var bestD = here;
     PathFinder.reachable(s.state, unit, unit.actionsLeft).forEach((p, cost) {
       if (cost == 0) return;
       final d = field[AiPlan.tileKey(p)];
