@@ -562,6 +562,19 @@ class MilitaryModule {
     }
   }
 
+  /// The hunt over the water (on trial, see HuntModule): [id], put ashore by
+  /// the rival's city, fights what is in reach or makes for [goal].
+  void strike(String id, Position goal) {
+    final unit = _unit(id);
+    if (unit == null || !unit.canAct) return;
+    final v = _view();
+    final scan = MapScan(s.state);
+    if (_engage(unit, v.enemyUnits, v.enemyBuildings, scan: scan)) return;
+    final range = _anyUnitAt(v.enemyUnits, goal) ? (unit.combatCapability?.attackRange ?? 1) : 0;
+    final step = scan.stepToAttack(unit, goal, range);
+    if (step != null && step != unit.position) s.move(unit.id, step);
+  }
+
   /// Whether a building of [owner] stands on [p] (a plain loop over the
   /// coordinates: comparing positions as values cost more than the loop).
   static bool _anyAt(List<Building> buildings, Position p, String owner) {

@@ -23,6 +23,7 @@ import 'expansion_module.dart';
 import 'military_module.dart';
 import 'research_module.dart';
 import 'hazard_module.dart';
+import 'hunt_module.dart';
 import 'ruin_module.dart';
 import 'siege_module.dart';
 import 'trade_module.dart';
@@ -137,6 +138,9 @@ class RuleBasedAgent implements PlayerAgent {
     final fleet = FleetModule(session, plan, _memory);
     // The improved logic first turns idle stock into what is short.
     if (profile.advanced && AiExperiment.on('trade')) timed('trade', () => TradeModule(session).run());
+    // On trial: the hunt for a rival that only the water leads to (before the
+    // research side, which would take its architect).
+    if (AiExperiment.trial(session.playerId, HuntModule.name)) timed('hunt', () => HuntModule(session, plan, _memory).run());
     timed('research', () => ResearchModule(session, _memory, plan).run());
     if (profile.doctrines) timed('defence', () => DefenceModule(session, _memory, plan).run());
     if (profile.fixedDoctrine == 'turtle') timed('fortify', () => FortifyModule(session, _memory, plan).run());
