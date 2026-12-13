@@ -292,6 +292,7 @@ class ActionPanel3D extends StatefulWidget {
         ActionError.cityTooSmall => 'Needs a City (level 5)',
         ActionError.capitalTaken => 'Only the capital',
         ActionError.isCapital => 'Your capital',
+        ActionError.plague => 'Cities do not grow during a plague',
         _ => 'Not possible',
       };
 

@@ -220,7 +220,10 @@ class ReportChips extends StatelessWidget {
   final RoundReport report;
   final double size;
 
-  const ReportChips({super.key, required this.report, this.size = 12});
+  /// Weather cards (events): coming or running; 0 without events.
+  final int weather;
+
+  const ReportChips({super.key, required this.report, this.size = 12, this.weather = 0});
 
   @override
   Widget build(BuildContext context) {
@@ -235,9 +238,12 @@ class ReportChips extends StatelessWidget {
         );
     final r = report;
     if (r.hits + r.losses + r.needs == 0) {
-      return chip(Icons.history, r.done == 0 ? 'Quiet round' : 'Quiet round · ${r.done} done', HudStyle.muted);
+      final quiet = chip(Icons.history, r.done == 0 ? 'Quiet round' : 'Quiet round · ${r.done} done', HudStyle.muted);
+      if (weather == 0) return quiet;
+      return Wrap(spacing: 6, runSpacing: 4, children: [quiet, chip(Icons.cloud_outlined, '$weather weather', HudStyle.gold)]);
     }
     return Wrap(spacing: 6, runSpacing: 4, children: [
+      if (weather > 0) chip(Icons.cloud_outlined, '$weather weather', HudStyle.gold),
       if (r.hits > 0) chip(Icons.sports_martial_arts, '${r.hits} ${r.hits == 1 ? 'hit' : 'hits'}', HudStyle.bad),
       if (r.losses > 0) chip(Icons.close, '${r.losses} lost', HudStyle.bad),
       if (r.needs > 0) chip(Icons.pause_circle_outline, '${r.needs} need you', HudStyle.gold),
@@ -256,6 +262,12 @@ class RoundReportView extends StatefulWidget {
   final List<RoundReport> earlier;
   final bool big;
 
+  /// The weather section (events), shown first; null without events.
+  final Widget? weather;
+
+  /// How many weather cards it holds (for the chips).
+  final int weatherCount;
+
   const RoundReportView({
     super.key,
     required this.report,
@@ -263,6 +275,8 @@ class RoundReportView extends StatefulWidget {
     required this.onClose,
     this.earlier = const [],
     this.big = false,
+    this.weather,
+    this.weatherCount = 0,
   });
 
   @override
@@ -337,10 +351,11 @@ class _RoundReportViewState extends State<RoundReportView> {
           style: IconButton.styleFrom(minimumSize: const Size(HudStyle.touch, HudStyle.touch)),
         ),
       ]),
-      ReportChips(report: r, size: font - 1),
+      ReportChips(report: r, size: font - 1, weather: _back == 0 ? widget.weatherCount : 0),
       Flexible(
         child: SingleChildScrollView(
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            if (_back == 0 && widget.weather != null) widget.weather!,
             if (attack.isNotEmpty) ...[
               section(Icons.sports_martial_arts, '${r.hits + r.losses > 0 ? 'UNDER ATTACK' : 'FIGHTING'} · ${places.length} ${places.length == 1 ? 'place' : 'places'}',
                   HudStyle.bad),
@@ -361,7 +376,7 @@ class _RoundReportViewState extends State<RoundReportView> {
                   open: _doneOpen, onTap: () => setState(() => _doneOpen = !_doneOpen)),
               if (_doneOpen) for (final e in done) line(e),
             ],
-            if (r.isEmpty)
+            if (r.isEmpty && (_back != 0 || widget.weather == null))
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 10),
                 child: Text('Nothing happened to you.', style: TextStyle(color: HudStyle.muted, fontSize: font)),

@@ -15,6 +15,7 @@ import '../buildings/library.dart';
 import '../buildings/dam.dart';
 import '../buildings/fortress.dart';
 import 'diplomacy.dart';
+import 'game_events.dart';
 import '../buildings/airfield.dart';
 import '../buildings/flak_tower.dart';
 import '../buildings/harbour.dart';
@@ -36,6 +37,7 @@ import '../units/unit_factory.dart';
 import '../units/civilian/settler.dart';
 import '../../rules/air_rules.dart';
 import '../../rules/diplomacy_rules.dart';
+import '../../rules/event_rules.dart';
 import '../../rules/healing_rules.dart';
 import '../../rules/research_rules.dart';
 import '../../rules/upkeep_rules.dart';
@@ -103,6 +105,13 @@ class GameState extends Equatable {
   /// (see `DiplomacyOpinion`). Off (classic): nothing of it happens.
   final bool diplomacyDeep;
 
+  /// How often random events happen (chosen when the game starts; see
+  /// `EventRules`). Off: nothing of it happens.
+  final EventFrequency eventFrequency;
+
+  /// What events have put into the game: running effects, ruins, choices.
+  final GameEvents events;
+
   /// With [fogOfWar]: what each player remembers of the others' buildings.
   final Map<String, FogMemory> fogMemory;
 
@@ -137,6 +146,8 @@ class GameState extends Equatable {
     this.fogOfWar = false,
     this.cityGap = 0,
     this.diplomacyDeep = false,
+    this.eventFrequency = EventFrequency.off,
+    this.events = GameEvents.none,
     this.fogMemory = const {},
     this.playersIn,
   });
@@ -202,6 +213,8 @@ class GameState extends Equatable {
     bool? fogOfWar,
     int? cityGap,
     bool? diplomacyDeep,
+    EventFrequency? eventFrequency,
+    GameEvents? events,
     Map<String, FogMemory>? fogMemory,
     Set<String>? playersIn,
   }) {
@@ -228,6 +241,8 @@ class GameState extends Equatable {
       fogOfWar: fogOfWar ?? this.fogOfWar,
       cityGap: cityGap ?? this.cityGap,
       diplomacyDeep: diplomacyDeep ?? this.diplomacyDeep,
+      eventFrequency: eventFrequency ?? this.eventFrequency,
+      events: events ?? this.events,
       fogMemory: fogMemory ?? this.fogMemory,
       playersIn: playersIn ?? this.playersIn,
     );
@@ -432,6 +447,9 @@ class GameState extends Equatable {
 
   /// Pacts run out and old proposals lapse.
   GameState withDiplomacyAged() => DiplomacyRules.endOfRound(this);
+
+  /// Events: effects that ran out end, the event of the new round starts.
+  GameState withEventsAdvanced() => EventRules.endOfRound(this);
 
   /// The players without a city and a settler start (or stop) their count.
   GameState withHomelessTracked() {
@@ -927,16 +945,21 @@ class GameState extends Equatable {
 
     // Wounded units recover next to their cities, then everyone gets the
     // action points back.
+    final raining = s.events.effects.any((e) => e.kind == EventKind.plague);
     final newUnits = HealingRules.heal(s._resetUnitActions(), s.buildings,
         fractionFor: (owner) => ResearchRules.healFraction(s, owner),
-        healsAnywhere: (owner) => ResearchRules.healsAnywhere(s, owner));
+        healsAnywhere: (owner) => ResearchRules.healsAnywhere(s, owner),
+        // A plague (events): no recovery away from cities, more in a city with housing.
+        blocked: raining ? (u) => EventRules.healBlocked(s, u) : null,
+        bonusFor: raining ? (u) => EventRules.healBonus(s, u) : null);
 
     // Buildings set to repair themselves take their tenth of health as the
     // new round begins: that is the round's repair (no second one by hand).
     return BuildRules.autoRepairAll(AirRules.endOfRound(s.copyWith(units: newUnits, turn: turn + 1)))
         .cleanedCargo()
         .withHomelessTracked()
-        .withDiplomacyAged();
+        .withDiplomacyAged()
+        .withEventsAdvanced();
   }
 
   /// Removes a destroyed building and frees its tile.
@@ -971,7 +994,10 @@ class GameState extends Equatable {
       if (building.ownerID == playerID) {
         if (building is Farm) {
           final c = area.countrysideBonus(playerID, building.position);
-          add(ResourceType.food, (building.foodPerTurn * (food + c)).round());
+          final yielded = (building.foodPerTurn * (food + c)).round();
+          // Weather (events) is a factor on the finished yield, not on the multiplier.
+          add(ResourceType.food,
+              events.effects.isEmpty ? yielded : (yielded * EventRules.foodFactor(this, playerID, building.position)).round());
         } else if (building is Mine) {
           final c = area.countrysideBonus(playerID, building.position);
           add(ResourceType.stone, (building.stonePerTurn * (minerals + c)).round());
@@ -1198,6 +1224,8 @@ class GameState extends Equatable {
       if (fogOfWar) 'fogOfWar': true,
       if (cityGap > 0) 'cityGap': cityGap,
       if (diplomacyDeep) 'diplomacyDeep': true,
+      if (eventFrequency.isOn) 'eventFrequency': eventFrequency.name,
+      if (!events.isEmpty || (withView && events.log.isNotEmpty)) 'events': events.toJson(withLog: withView),
       if (fogOfWar && fogMemory.values.any((m) => !m.isEmpty))
         'fogMemory': {
           for (final e in fogMemory.entries)
@@ -1264,6 +1292,8 @@ class GameState extends Equatable {
       fogOfWar: json['fogOfWar'] == true,
       cityGap: json['cityGap'] as int? ?? 0,
       diplomacyDeep: json['diplomacyDeep'] == true,
+      eventFrequency: EventFrequency.values.firstWhere((e) => e.name == json['eventFrequency'], orElse: () => EventFrequency.off),
+      events: GameEvents.fromJson(json['events'] as Map<String, dynamic>?),
       fogMemory: {
         for (final e in (json['fogMemory'] as Map<String, dynamic>? ?? const {}).entries)
           e.key: FogMemory.fromJson(e.value as Map<String, dynamic>?, _deserializeBuilding),
@@ -1403,6 +1433,8 @@ class GameState extends Equatable {
     fogOfWar,
     cityGap,
     diplomacyDeep,
+    eventFrequency,
+    events,
     fogMemory,
   ];
 }

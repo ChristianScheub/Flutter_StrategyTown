@@ -11,8 +11,13 @@ class HealingRules {
   static const double healFraction = 0.2;
   static const int minHeal = 5;
 
+  /// [blocked] (events: a plague) says a unit does not recover at all, and
+  /// [bonusFor] adds to the share it recovers in a city.
   static List<Unit> heal(List<Unit> units, List<Building> buildings,
-      {double Function(String owner)? fractionFor, bool Function(String owner)? healsAnywhere}) {
+      {double Function(String owner)? fractionFor,
+      bool Function(String owner)? healsAnywhere,
+      bool Function(Unit unit)? blocked,
+      double Function(Unit unit)? bonusFor}) {
     final homes = buildings
         .where((b) => b.type == BuildingType.cityCenter || b.type == BuildingType.barracks)
         .toList();
@@ -22,12 +27,13 @@ class HealingRules {
     final anywhere = <String, bool>{};
     return [
       for (final u in units)
-        u.currentHealth >= u.maxHealth
+        u.currentHealth >= u.maxHealth || (blocked != null && blocked(u))
             ? u
             : _healed(
                 u,
                 homes,
-                fractions.putIfAbsent(u.ownerID, () => fractionFor?.call(u.ownerID) ?? healFraction),
+                (fractions.putIfAbsent(u.ownerID, () => fractionFor?.call(u.ownerID) ?? healFraction)) +
+                    (bonusFor == null ? 0.0 : bonusFor(u)),
                 anywhere.putIfAbsent(u.ownerID, () => healsAnywhere?.call(u.ownerID) ?? false)),
     ];
   }

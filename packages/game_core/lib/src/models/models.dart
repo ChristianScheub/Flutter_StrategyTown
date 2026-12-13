@@ -16,6 +16,7 @@ export 'buildings/fortress.dart';
 export 'game/deal.dart';
 export 'game/diplomacy.dart';
 export 'game/diplomacy_factors.dart';
+export 'game/game_events.dart';
 export 'game/game_setup.dart';
 export 'buildings/airfield.dart';
 export 'buildings/flak_tower.dart';
