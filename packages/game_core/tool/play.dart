@@ -80,6 +80,10 @@ void main(List<String> args) {
   if (args.contains('--fog')) notifier.setFogOfWar(true);
   // `--deep`: deep diplomacy (opinions, reputation, deals; see `opinion` and `propose`).
   if (args.contains('--deep')) notifier.setDiplomacyDeep(true);
+  // `--trial`: the computer players play the improvements still on trial (AiExperiment.fogTrial).
+  AiExperiment.fogTrial
+    ..clear()
+    ..addAll([if (args.contains('--trial')) for (var i = 0; i < levels.length; i++) 'ai_player_${i + 1}']);
   // With --assist the economy plays like Medium, so it gets Medium's head start too.
   if (assist) {
     for (final h in seats) {
