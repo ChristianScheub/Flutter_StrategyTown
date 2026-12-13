@@ -70,7 +70,7 @@ class DefensiveTower extends Building implements DefensiveStructure {
 
   @override
   DefensiveTower upgrade() {
-    final newMax = min((maxHealth * 1.2).round(), Resource.maxAmount);
+    final newMax = min((maxHealth * TowerBalance.healthGrowth).round(), Resource.maxAmount);
     return copyWith(
       level: level + 1,
       maxHealth: newMax,
@@ -86,10 +86,10 @@ class DefensiveTower extends Building implements DefensiveStructure {
 
   // DefensiveStructure implementation
   @override
-  int get defenseBonus => 3 * level; // +3 Verteidigung pro Level
+  int get defenseBonus => TowerBalance.garrisonDefencePerLevel * level; // +3 defence per level
 
   @override
-  int get garrisonCapacity => 2; // Fester Wert für Türme
+  int get garrisonCapacity => TowerBalance.garrisonRoom;
 
   @override
   int get attackRange => 5; // Fixed tower range
