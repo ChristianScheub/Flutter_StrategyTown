@@ -39,6 +39,7 @@ import 'overseas_layout.dart';
 /// army, how it stands to each other slot (W war, P peace, N pact,
 /// A alliance) and its economy (stores, yield, building levels, towers), to
 /// follow how a game went.
+/// `--off a,b` switches parts of the AI off (AiExperiment.off).
 /// `--layout ring|damring` parts the players by water (see overseasLayout):
 /// slot `--island K` (1-based, the last by default) gets an island of
 /// `--inner R` tiles (28) in a ring of water `--water W` tiles wide (20);
@@ -75,6 +76,9 @@ void main(List<String> args) {
   _trace = int.tryParse(opt('trace', '')) ?? 0;
   final seesAll = [for (final s in opt('seesall', '').split(',')) if (s.isNotEmpty) int.parse(s) - 1];
   final out = outPath.isEmpty ? null : File(outPath).openWrite(mode: FileMode.append);
+  // `--off a,b`: parts of the AI switched off (see AiExperiment.off), e.g.
+  // the null run of an improvement that is on by default.
+  AiExperiment.off.addAll([for (final s in opt('off', '').split(',')) if (s.isNotEmpty) s]);
   _layout = opt('layout', '');
   _island = int.tryParse(opt('island', '')) ?? 0;
   _inner = int.parse(opt('inner', '28'));

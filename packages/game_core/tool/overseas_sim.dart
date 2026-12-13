@@ -26,8 +26,9 @@ import 'package:riverpod/riverpod.dart';
 ///
 ///   dart run tool/overseas_sim.dart [--games 4] [--seed 1] [--turns 400]
 ///       [--scenario sea|dam|river] [--dist 45] [--level mediumEnhanced] [--modes off,on]
-///       [--defenders 2] [--trial] [--only NAME] [--shard 0/1] [--out f.jsonl] [--trace N] [--probe]
+///       [--defenders 2] [--off overseas] [--trial] [--only NAME] [--shard 0/1] [--out f.jsonl] [--trace N] [--probe]
 ///
+/// `--off overseas` switches the hunt over the water off (the null run).
 /// `--trial` lets the computer player play the improvements on trial (see
 /// AiExperiment.trial; `--only` names which). `--probe` only sets the games
 /// up and prints where the island is. `--trace N` writes every N rounds what
@@ -53,6 +54,8 @@ void main(List<String> args) {
       if (s.isNotEmpty) s
   };
   final trace = int.tryParse(opt('trace', '')) ?? 0;
+  // `--off overseas`: the null run (the hunt is on by default from Medium on).
+  AiExperiment.off.addAll([for (final s in opt('off', '').split(',')) if (s.isNotEmpty) s]);
   final out = outPath.isEmpty ? null : File(outPath).openWrite(mode: FileMode.append);
 
   TurnOrchestrator.verbose = false;

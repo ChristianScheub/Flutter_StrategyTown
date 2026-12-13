@@ -200,8 +200,8 @@ class FleetModule {
   /// Soldiers board a boat at the harbour, sail to a coast by the target and
   /// step ashore there.
   void seaLift() {
-    // On trial: the hunt over the water has the boats while it runs.
-    if (mem.huntGoal != null && AiExperiment.trial(s.playerId, 'overseas')) return;
+    // The hunt over the water (HuntModule) has the boats while it runs.
+    if (mem.huntGoal != null) return;
     final v = AiView(s.state, s.playerId);
     final boats = v.myUnits
         .where((u) => u.isNaval && NavalRules.capacity(u.type) > 0)

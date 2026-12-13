@@ -56,19 +56,8 @@ GameState hunt(GameState s, AiMemory mem) {
 }
 
 void main() {
-  setUp(() {
-    GameRng.seed(1);
-    AiExperiment.fogTrial
-      ..clear()
-      ..add(me);
-    AiExperiment.trialOnly
-      ..clear()
-      ..add(HuntModule.name);
-  });
-  tearDown(() {
-    AiExperiment.fogTrial.clear();
-    AiExperiment.trialOnly.clear();
-  });
+  setUp(() => GameRng.seed(1));
+  tearDown(AiExperiment.off.clear);
 
   test('a rival behind narrow water: an architect builds a bridge of dams to it', () {
     final architect = UnitFactory.createUnit(UnitType.architect, pos(1, 0), ownerID: me);
@@ -86,10 +75,8 @@ void main() {
     );
   });
 
-  test('without the improvement on trial the hunt does nothing', () {
-    AiExperiment.trialOnly
-      ..clear()
-      ..add('none');
+  test('switched off, the hunt does nothing', () {
+    AiExperiment.off.add(HuntModule.name);
     final architect = UnitFactory.createUnit(UnitType.architect, pos(1, 0), ownerID: me);
     final s = world(units: [architect]);
     expect(identical(hunt(s, AiMemory()), s), isTrue);
