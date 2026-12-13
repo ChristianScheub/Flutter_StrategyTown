@@ -144,6 +144,8 @@ class _Slot {
             .fold(0.0, (a, u) => a + AiView.strengthOf(u))
             .round(),
         'techs': end.researchOf(id).completed.length,
+        'harbours': end.buildings.where((b) => b.ownerID == id && b.type == BuildingType.harbour).length,
+        'ships': end.units.where((u) => u.ownerID == id && u.isNaval).length,
       };
 }
 
