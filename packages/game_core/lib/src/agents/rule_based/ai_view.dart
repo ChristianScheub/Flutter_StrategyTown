@@ -1069,7 +1069,37 @@ class AiView {
   /// as [armyStrength] while no mastery has been bought.
   double get armyPower => state.researchOf(me).mastery.isEmpty ? _armyStrength : _armyPower;
 
-  late final double _armyPower = army.fold(0.0, (s, u) => s + powerOf(state, u));
+  late final double _armyPower = _powerAfter() ?? _powerOfArmy();
+
+  double _powerOfArmy() {
+    final power = army.fold(0.0, (s, u) => s + powerOf(state, u));
+    _lastPower[me] = _LastPower((myUnits, state.cargo, state.researchOf(me), power));
+    return power;
+  }
+
+  /// The list of my units, the cargo, my research and the army power of the last view.
+  static final Map<String, _LastPower> _lastPower = {};
+
+  /// As [_strengthAfter], for [_armyPower] (which depends on my research as well).
+  double? _powerAfter() {
+    final last = _lastPower[me]?.r;
+    if (last == null || !identical(last.$2, state.cargo) || !identical(last.$3, state.researchOf(me))) return null;
+    final before = last.$1, now = myUnits;
+    if (identical(before, now)) return last.$4;
+    if (before.length != now.length) return null;
+    var changed = 0;
+    final hint = ListChanges.between(before, now);
+    for (var k = 0, count = hint?.length ?? now.length; k < count; k++) {
+      final i = hint == null ? k : hint[k];
+      final a = before[i], b = now[i];
+      if (identical(a, b)) continue;
+      if (++changed > 4) return null;
+      final inA = _inArmy(a), inB = _inArmy(b);
+      if (inA != inB || (inA && powerOf(state, a) != powerOf(state, b))) return null;
+    }
+    _lastPower[me] = _LastPower((now, state.cargo, last.$3, last.$4));
+    return last.$4;
+  }
 
   late final double _armyStrength = _strengthAfter() ?? _strengthOfArmy();
 
@@ -2002,6 +2032,11 @@ final class _LastArmy {
 final class _SafetyRef {
   final (List<Building>, List<Unit>, List<Building>, Map<int, double>) r;
   _SafetyRef(this.r);
+}
+
+final class _LastPower {
+  final (List<Unit>, Map<String, List<String>>, Object, double) r;
+  _LastPower(this.r);
 }
 
 final class _LastStrength {
