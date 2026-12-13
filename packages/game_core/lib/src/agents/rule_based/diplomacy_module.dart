@@ -887,7 +887,9 @@ class DiplomacyModule {
     final key = '${kind.name}|$id';
     final last = mem.proposedAt[key];
     final status = s.state.diplomacy.status(me, id);
-    if (AiExperiment.trial(me, 'offers')) {
+    // A losing side keeps offering peace as the war goes on: that is no
+    // pestering, and a war it cannot win is the last thing to give up on.
+    if (AiExperiment.trial(me, 'offers') && kind != ProposalKind.peace) {
       final refused = mem.refused[key];
       if (refused != null && refused.$2 != status) mem.refused.remove(key);
       final streak = mem.refused[key]?.$1 ?? 0;
