@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:game_core/game_core.dart';
 
+import 'deal_tech.dart';
 import 'diplomacy_details.dart';
 import 'diplomacy_forecast.dart';
+import 'era_view.dart';
 import 'hud_style.dart';
 
 /// "Make a deal" (deep diplomacy): what you give and what you get, for how
@@ -37,13 +39,19 @@ class DealBuilder extends ConsumerStatefulWidget {
       ProposalKind kind = ProposalKind.deal}) {
     return showDialog<void>(
       context: context,
-      builder: (_) => Dialog(
-        backgroundColor: HudStyle.panelSolid,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 560, maxHeight: 760),
-          child: DealBuilder(me: me, other: other, otherName: otherName, initial: initial, kind: kind),
-        ),
-      ),
+      builder: (dialogContext) {
+        final size = MediaQuery.sizeOf(dialogContext);
+        // A phone held sideways gets (nearly) the whole window: the terms
+        // stand on the left, the answer on the right.
+        return Dialog(
+          backgroundColor: HudStyle.panelSolid,
+          insetPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(maxWidth: size.width >= 700 ? 860 : 560, maxHeight: 760),
+            child: DealBuilder(me: me, other: other, otherName: otherName, initial: initial, kind: kind),
+          ),
+        );
+      },
     );
   }
 
@@ -55,6 +63,13 @@ class _DealBuilderState extends ConsumerState<DealBuilder> {
   late ResourceType _giveType, _getType, _tradeGive, _tradeGet;
   late int _give, _get, _tradeGiveAmount, _tradeGetAmount, _rounds;
   late bool _trade, _sight, _guarantee;
+
+  /// The technology I give or take (one per deal at most).
+  String? _techGive, _techGet;
+
+  /// A payment is suggested once when the builder opens with a technology to
+  /// take and nothing else (the catch-up chip): what tips their answer to yes.
+  bool _suggested = false;
 
   @override
   void initState() {
@@ -72,6 +87,8 @@ class _DealBuilderState extends ConsumerState<DealBuilder> {
     _sight = t.sight;
     _guarantee = t.guarantee;
     _rounds = t.rounds >= DealRules.minRounds ? t.rounds : 10;
+    _techGive = t.techGive;
+    _techGet = t.techGet;
   }
 
   bool get _atWar => widget.kind == ProposalKind.peace;
@@ -80,7 +97,7 @@ class _DealBuilderState extends ConsumerState<DealBuilder> {
   static int _step(int cap) => cap <= 600 ? 10 : ((cap / 30) / 10).round() * 10;
 
   Widget _limit(String key, String text) =>
-      Text(text, key: ValueKey(key), style: const TextStyle(color: HudStyle.muted, fontSize: 11.5));
+      Text(text, key: ValueKey(key), style: const TextStyle(color: HudStyle.muted, fontSize: 12));
 
   DealTerms get _terms {
     final lasts = !_atWar && (_trade || _sight || _guarantee);
@@ -90,27 +107,38 @@ class _DealBuilderState extends ConsumerState<DealBuilder> {
       sight: !_atWar && _sight,
       guarantee: !_atWar && _guarantee,
       rounds: lasts ? _rounds : 0,
+      techGive: _atWar ? null : _techGive,
+      techGet: _atWar ? null : _techGet,
     );
     if (!_atWar && _trade) t = t.withTrade(_tradeGive, _tradeGiveAmount, _tradeGet, _tradeGetAmount);
     return t;
   }
 
+  /// A round button of 44 x 44 (the circle is smaller, the area is not).
+  Widget _stepButton(String key, IconData icon, VoidCallback? onPressed, String tip) => IconButton(
+        key: ValueKey(key),
+        tooltip: tip,
+        onPressed: onPressed,
+        icon: Icon(icon, size: 28),
+        style: IconButton.styleFrom(
+          minimumSize: const Size.square(HudStyle.touch),
+          fixedSize: const Size.square(HudStyle.touch),
+          tapTargetSize: MaterialTapTargetSize.padded,
+          padding: EdgeInsets.zero,
+        ),
+      );
+
   Widget _stepper(String key, int value, int step, int max, ValueChanged<int> onChanged, {int min = 0}) => Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          IconButton(
-            key: ValueKey('$key-minus'),
-            onPressed: value > min ? () => setState(() => onChanged((value - step).clamp(min, max))) : null,
-            icon: const Icon(Icons.remove_circle_outline),
-          ),
+          _stepButton('$key-minus', Icons.remove_circle_outline, value > min ? () => setState(() => onChanged((value - step).clamp(min, max))) : null, 'Less'),
           SizedBox(
-              width: 44,
-              child: Text('$value', key: ValueKey('$key-value'), textAlign: TextAlign.center, style: const TextStyle(color: HudStyle.text))),
-          IconButton(
-            key: ValueKey('$key-plus'),
-            onPressed: value < max ? () => setState(() => onChanged((value + step).clamp(min, max))) : null,
-            icon: const Icon(Icons.add_circle_outline),
-          ),
+              width: 52,
+              child: Text('$value',
+                  key: ValueKey('$key-value'),
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(color: HudStyle.text, fontSize: 16, fontWeight: FontWeight.w700))),
+          _stepButton('$key-plus', Icons.add_circle_outline, value < max ? () => setState(() => onChanged((value + step).clamp(min, max))) : null, 'More'),
         ],
       );
 
@@ -118,6 +146,7 @@ class _DealBuilderState extends ConsumerState<DealBuilder> {
         key: ValueKey(key),
         value: value,
         dropdownColor: HudStyle.panelSolid,
+        itemHeight: 48,
         items: [for (final t in ResourceType.values) DropdownMenuItem(value: t, child: Text(t.name))],
         onChanged: (t) => setState(() => onChanged(t ?? value)),
       );
@@ -125,16 +154,79 @@ class _DealBuilderState extends ConsumerState<DealBuilder> {
   Widget _row(String label, List<Widget> children) => Padding(
         padding: const EdgeInsets.only(top: 6),
         child: Wrap(crossAxisAlignment: WrapCrossAlignment.center, spacing: 8, children: [
-          SizedBox(width: 120, child: Text(label, style: const TextStyle(color: HudStyle.muted, fontSize: 13))),
+          SizedBox(width: 76, child: Text(label, style: const TextStyle(color: HudStyle.muted, fontSize: 13))),
           ...children,
         ]),
       );
 
   Widget _heading(String t) => Padding(
-        padding: const EdgeInsets.only(top: 14),
+        padding: const EdgeInsets.only(top: 14, bottom: 2),
         child: Text(t.toUpperCase(),
             style: const TextStyle(color: HudStyle.gold, fontSize: 12, fontWeight: FontWeight.w800, letterSpacing: 1.2)),
       );
+
+  /// A quick pick: a chip at least 44 high.
+  Widget _quick(String key, String label, VoidCallback? onTap, {bool on = false}) => ActionChip(
+        key: ValueKey(key),
+        label: Text(label, style: TextStyle(color: on ? HudStyle.gold : HudStyle.text, fontWeight: FontWeight.w700, fontSize: 14)),
+        onPressed: onTap,
+        side: BorderSide(color: on ? HudStyle.gold : HudStyle.rim),
+        backgroundColor: Colors.transparent,
+        materialTapTargetSize: MaterialTapTargetSize.padded,
+        labelPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+      );
+
+  String _nameOf(String id) => id == widget.me ? 'You' : widget.otherName;
+
+  Future<void> _pickTech(GameState state, {required bool give}) async {
+    final pick = await TechPicker.show(context,
+        state: state,
+        me: widget.me,
+        other: widget.other,
+        otherName: widget.otherName,
+        give: give,
+        initial: give ? _techGive : _techGet);
+    if (pick == null || !mounted) return;
+    setState(() {
+      // One technology per deal: choosing one side empties the other.
+      if (give) {
+        _techGive = pick.id;
+        if (pick.id != null) _techGet = null;
+      } else {
+        _techGet = pick.id;
+        if (pick.id != null) _techGive = null;
+      }
+    });
+  }
+
+  Widget _techBlock(GameState state, {required bool give}) {
+    final id = give ? _techGive : _techGet;
+    final other = give ? _techGet : _techGive;
+    return Padding(
+      padding: const EdgeInsets.only(top: 6),
+      child: DealTechRow(
+        key: ValueKey(give ? 'deal-tech-give' : 'deal-tech-take'),
+        label: give ? 'You give: technology' : 'You take: technology',
+        techId: id,
+        hint: other != null ? 'One technology per deal' : (give ? 'Tap to give one' : 'Tap to take one'),
+        onTap: () => _pickTech(state, give: give),
+      ),
+    );
+  }
+
+  /// The payment rows, shared by "You give" and "You get".
+  Widget _payment(bool give, int cap, GameState state) {
+    final type = give ? _giveType : _getType;
+    final amount = give ? _give : _get;
+    final k = give ? 'give' : 'get';
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      _row('Payment', [
+        _type('$k-type', type, (t) => give ? _giveType = t : _getType = t),
+        _stepper(k, amount, _step(cap), cap, (v) => give ? _give = v : _get = v),
+      ]),
+      _limit('$k-limit', 'Up to $cap ${type.name} at once'),
+    ]);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -147,6 +239,8 @@ class _DealBuilderState extends ConsumerState<DealBuilder> {
     final tradeGetCap = DealRules.tradeCap(state, widget.other, _tradeGet);
     final terms = _terms;
     final err = terms.isEmpty ? ActionError.diplomacyInvalid : DealRules.check(state, widget.me, widget.other, widget.kind, terms);
+    final techReason = terms.hasTech ? TechTradeText.reason(state, widget.me, widget.other, terms, _nameOf) : null;
+    final wait = terms.hasTech ? TechTradeText.waitRounds(state, widget.me, widget.other, terms) : null;
     final forecast = err == null ? OfferForecast.of(ref, state, widget.me, widget.other, widget.kind, terms: terms) : null;
     final answer = forecast?.answer;
     final help = err == null && answer != null && !answer.yes
@@ -155,132 +249,270 @@ class _DealBuilderState extends ConsumerState<DealBuilder> {
     final voice = answer == null
         ? null
         : OfferForecast.voice(ref, state, widget.other, answer.yes ? SayOccasion.thanks : SayOccasion.refuse);
+    final windowLeft = _atWar ? 0 : TechTradeRules.windowLeft(state, widget.me, widget.other);
+    if (!_suggested) {
+      _suggested = true;
+      final t = widget.initial;
+      if (t.techGet != null && !t.hasPayment && !t.lasts && t.techGive == null && err == null && answer != null && !answer.yes) {
+        final units = answer.paymentUnits;
+        final stock = state.getPlayerResources(widget.me);
+        var type = ResourceType.values.first;
+        for (final r in ResourceType.values) {
+          if (stock.getAmount(r) > stock.getAmount(type)) type = r;
+        }
+        if (units != null && units <= DealRules.paymentCap(state, widget.me, type) && stock.getAmount(type) >= units) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted) {
+              setState(() {
+                _giveType = type;
+                _give = units;
+              });
+            }
+          });
+        }
+      }
+    }
+    // What the technology saves: the research time with and without it known.
+    String? gain;
+    if (terms.techGet != null && TechTree.standard.byId(terms.techGet!) != null && techReason == null) {
+      final tech = TechTree.standard.byId(terms.techGet!)!;
+      gain = 'Your gain: ${tech.name} at once instead of ${EraView.timeOf(state, widget.me, tech).now} R of research';
+    }
+
+    final terms1 = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      _heading('You give'),
+      if (!_atWar) _techBlock(state, give: true),
+      _payment(true, giveCap, state),
+      const SizedBox(height: 6),
+      Wrap(spacing: 8, runSpacing: 4, children: [
+        _quick('deal-quick-100', '+100', _give + 100 <= giveCap ? () => setState(() => _give = (_give + 100).clamp(0, giveCap)) : null),
+        _quick('deal-quick-500', '+500', _give + 500 <= giveCap ? () => setState(() => _give = (_give + 500).clamp(0, giveCap)) : null),
+        _quick('deal-quick-max', 'Max', () {
+          final held = state.getPlayerResources(widget.me).getAmount(_giveType);
+          setState(() => _give = giveCap < held ? giveCap : held);
+        }),
+        if (!_atWar)
+          _quick('deal-quick-sight', 'Map sight ${_sight ? _rounds : 10} R', () => setState(() {
+                _sight = !_sight;
+                if (_sight && _rounds < DealRules.minRounds) _rounds = 10;
+              }), on: _sight),
+      ]),
+      _heading('You take'),
+      if (!_atWar) _techBlock(state, give: false),
+      _payment(false, getCap, state),
+      if (!_atWar && windowLeft > 0 && !terms.hasTech)
+        Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child: Text('Technologies: next trade with ${widget.otherName} in $windowLeft ${windowLeft == 1 ? 'round' : 'rounds'}.',
+              key: const ValueKey('deal-window-note'), style: const TextStyle(color: HudStyle.muted, fontSize: 12.5)),
+        ),
+      if (!_atWar) ...[
+        _heading('Lasting terms'),
+        Wrap(spacing: 8, runSpacing: 4, children: [
+          FilterChip(
+              key: const ValueKey('deal-chip-trade'),
+              label: const Text('Trade every round'),
+              materialTapTargetSize: MaterialTapTargetSize.padded,
+              selected: _trade,
+              onSelected: (v) => setState(() => _trade = v)),
+          FilterChip(
+              key: const ValueKey('deal-chip-sight'),
+              label: const Text('Share sight'),
+              materialTapTargetSize: MaterialTapTargetSize.padded,
+              selected: _sight,
+              onSelected: (v) => setState(() => _sight = v)),
+          FilterChip(
+              key: const ValueKey('deal-chip-guarantee'),
+              label: const Text('Border guarantee'),
+              materialTapTargetSize: MaterialTapTargetSize.padded,
+              selected: _guarantee,
+              onSelected: (v) => setState(() => _guarantee = v)),
+        ]),
+        if (_trade) ...[
+          _row('You give each round', [
+            _type('tgive-type', _tradeGive, (t) => _tradeGive = t),
+            _stepper('tgive', _tradeGiveAmount, _step(tradeGiveCap) ~/ 10, tradeGiveCap, (v) => _tradeGiveAmount = v, min: 1),
+          ]),
+          _limit('tgive-limit', 'Up to $tradeGiveCap ${_tradeGive.name} a round'),
+          _row('You get each round', [
+            _type('tget-type', _tradeGet, (t) => _tradeGet = t),
+            _stepper('tget', _tradeGetAmount, _step(tradeGetCap) ~/ 10, tradeGetCap, (v) => _tradeGetAmount = v, min: 1),
+          ]),
+          _limit('tget-limit', 'Up to $tradeGetCap ${_tradeGet.name} a round'),
+        ],
+        if (_trade || _sight || _guarantee) ...[
+          _row('Runs for', [
+            _stepper('rounds', _rounds, 1, DealRules.maxRounds, (v) => _rounds = v, min: DealRules.minRounds),
+            const Text('rounds', style: TextStyle(color: HudStyle.muted)),
+          ]),
+          const Padding(
+            padding: EdgeInsets.only(top: 4),
+            child: Text(
+                'Runs only in peace. A declaration of war breaks it and counts as a broken treaty; ending it yourself '
+                'costs a small mark against you.',
+                style: TextStyle(color: HudStyle.muted, fontSize: 12)),
+          ),
+        ],
+        if (terms.hasTech)
+          const Padding(
+            padding: EdgeInsets.only(top: 8),
+            child: Text('Only technologies, no mastery levels. The same or a lower era. A bought technology cannot be sold on for 20 rounds.',
+                key: ValueKey('deal-tech-note'), style: TextStyle(color: HudStyle.muted, fontSize: 12)),
+          ),
+      ],
+    ]);
+
+    final answerPart = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      _heading('Their answer'),
+      const SizedBox(height: 6),
+      if (techReason != null)
+        Container(
+          key: const ValueKey('deal-block-reason'),
+          padding: const EdgeInsets.all(10),
+          decoration: BoxDecoration(
+            color: const Color(0x22FF8A7A),
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(color: HudStyle.bad.withValues(alpha: 0.8)),
+          ),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(techReason, style: const TextStyle(color: HudStyle.bad, fontSize: 15, fontWeight: FontWeight.w800)),
+            if (wait != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: Text(TechTradeText.windowRule(state, widget.me, widget.other),
+                    style: const TextStyle(color: HudStyle.bad, fontSize: 12.5)),
+              ),
+          ]),
+        )
+      else if (err != null)
+        Text(
+            terms.isEmpty
+                ? 'Choose something to offer.'
+                : err == ActionError.notEnoughResources
+                    ? 'One side does not have that much.'
+                    : err == ActionError.alreadyProposed
+                        ? 'A deal like this is running already.'
+                        : 'The rules do not allow these terms (limits now: up to $giveCap ${_giveType.name} you give and '
+                            '$getCap ${_getType.name} you get at once, $tradeGiveCap ${_tradeGive.name} and '
+                            '$tradeGetCap ${_tradeGet.name} a round, ${DealRules.minRounds}-${DealRules.maxRounds} rounds).',
+            key: const ValueKey('deal-problem'),
+            style: const TextStyle(color: HudStyle.bad, fontSize: 13))
+      else if (answer == null)
+        Text(forecast?.why ?? 'They answer for themselves.',
+            key: const ValueKey('deal-unknown'), style: const TextStyle(color: HudStyle.muted, fontSize: 13))
+      else ...[
+        VerdictBar(answer: answer, name: widget.otherName),
+        const SizedBox(height: 10),
+        FactorTable.answer('${widget.otherName} on this deal (threshold: +0)', answer),
+        if (gain != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Text(gain, key: const ValueKey('deal-gain'), style: const TextStyle(color: HudStyle.good, fontSize: 13, fontWeight: FontWeight.w600)),
+          ),
+        if (voice != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: Text('\u201c$voice\u201d',
+                key: const ValueKey('deal-voice'),
+                style: const TextStyle(color: HudStyle.text, fontSize: 13, fontStyle: FontStyle.italic)),
+          ),
+        if (help.isNotEmpty)
+          Padding(
+            key: const ValueKey('deal-help'),
+            padding: const EdgeInsets.only(top: 8),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const Text('WHAT WOULD HELP?',
+                  style: TextStyle(color: HudStyle.gold, fontSize: 11.5, fontWeight: FontWeight.w800, letterSpacing: 1.1)),
+              for (final h in help)
+                Padding(
+                  padding: const EdgeInsets.only(top: 3),
+                  child: Text('${h.label} \u00b7 ${h.hint}${h.makesYes ? ' \u2192 yes' : ''}',
+                      style: TextStyle(color: h.makesYes ? HudStyle.good : HudStyle.muted, fontSize: 12.5)),
+                ),
+            ]),
+          ),
+      ],
+    ]);
+
+    final blocked = wait != null;
+    final footer = Padding(
+      padding: const EdgeInsets.fromLTRB(16, 6, 16, 12),
+      child: Row(mainAxisAlignment: MainAxisAlignment.end, children: [
+        TextButton(
+            key: const ValueKey('deal-cancel'), onPressed: () => Navigator.of(context).pop(), child: const Text('Cancel')),
+        const SizedBox(width: 8),
+        FilledButton(
+          key: const ValueKey('deal-send'),
+          onPressed: err == null ? () => _send(context, terms) : null,
+          child: Text(blocked ? 'Blocked \u00b7 $wait R' : 'Send'),
+        ),
+      ]),
+    );
 
     return Container(
       key: const ValueKey('deal-builder'),
-      padding: const EdgeInsets.all(16),
-      child: SingleChildScrollView(
-        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Text(_atWar ? 'Peace with ${widget.otherName}' : 'Deal with ${widget.otherName}',
-              style: const TextStyle(color: HudStyle.gold, fontSize: 20, fontWeight: FontWeight.w800)),
-          const SizedBox(height: 2),
-          Text(
-              _atWar
-                  ? 'You are at war: only a payment can go with your offer of peace.'
-                  : 'Choose what each side gives. The answer is worked out the way the computer player works it out.',
-              style: const TextStyle(color: HudStyle.muted, fontSize: 12.5)),
-          _heading('You give'),
-          _row('Payment', [
-            _type('give-type', _giveType, (t) => _giveType = t),
-            _stepper('give', _give, _step(giveCap), giveCap, (v) => _give = v),
-          ]),
-          _limit('give-limit', 'Up to $giveCap ${_giveType.name} at once'),
-          _heading('You get'),
-          _row('Payment', [
-            _type('get-type', _getType, (t) => _getType = t),
-            _stepper('get', _get, _step(getCap), getCap, (v) => _get = v),
-          ]),
-          _limit('get-limit', 'Up to $getCap ${_getType.name} at once'),
-          if (!_atWar) ...[
-            _heading('Lasting terms'),
-            Wrap(spacing: 8, children: [
-              FilterChip(
-                  key: const ValueKey('deal-chip-trade'),
-                  label: const Text('Trade every round'),
-                  selected: _trade,
-                  onSelected: (v) => setState(() => _trade = v)),
-              FilterChip(
-                  key: const ValueKey('deal-chip-sight'),
-                  label: const Text('Share sight'),
-                  selected: _sight,
-                  onSelected: (v) => setState(() => _sight = v)),
-              FilterChip(
-                  key: const ValueKey('deal-chip-guarantee'),
-                  label: const Text('Border guarantee'),
-                  selected: _guarantee,
-                  onSelected: (v) => setState(() => _guarantee = v)),
-            ]),
-            if (_trade) ...[
-              _row('You give each round', [
-                _type('tgive-type', _tradeGive, (t) => _tradeGive = t),
-                _stepper('tgive', _tradeGiveAmount, _step(tradeGiveCap) ~/ 10, tradeGiveCap, (v) => _tradeGiveAmount = v, min: 1),
-              ]),
-              _limit('tgive-limit', 'Up to $tradeGiveCap ${_tradeGive.name} a round'),
-              _row('You get each round', [
-                _type('tget-type', _tradeGet, (t) => _tradeGet = t),
-                _stepper('tget', _tradeGetAmount, _step(tradeGetCap) ~/ 10, tradeGetCap, (v) => _tradeGetAmount = v, min: 1),
-              ]),
-              _limit('tget-limit', 'Up to $tradeGetCap ${_tradeGet.name} a round'),
-            ],
-            if (_trade || _sight || _guarantee) ...[
-              _row('Runs for', [
-                _stepper('rounds', _rounds, 1, DealRules.maxRounds, (v) => _rounds = v, min: DealRules.minRounds),
-                const Text('rounds', style: TextStyle(color: HudStyle.muted)),
-              ]),
-              const Padding(
-                padding: EdgeInsets.only(top: 4),
-                child: Text(
-                    'Runs only in peace. A declaration of war breaks it and counts as a broken treaty; ending it yourself '
-                    'costs a small mark against you.',
-                    style: TextStyle(color: HudStyle.muted, fontSize: 11.5)),
-              ),
-            ],
-          ],
-          _heading('Their answer'),
-          const SizedBox(height: 6),
-          if (err != null)
-            Text(
-                terms.isEmpty
-                    ? 'Choose something to offer.'
-                    : err == ActionError.notEnoughResources
-                        ? 'One side does not have that much.'
-                        : err == ActionError.alreadyProposed
-                            ? 'A deal like this is running already.'
-                            : 'The rules do not allow these terms (limits now: up to $giveCap ${_giveType.name} you give and '
-                                '$getCap ${_getType.name} you get at once, $tradeGiveCap ${_tradeGive.name} and '
-                                '$tradeGetCap ${_tradeGet.name} a round, ${DealRules.minRounds}-${DealRules.maxRounds} rounds).',
-                key: const ValueKey('deal-problem'),
-                style: const TextStyle(color: HudStyle.bad, fontSize: 13))
-          else if (answer == null)
-            Text(forecast?.why ?? 'They answer for themselves.',
-                key: const ValueKey('deal-unknown'), style: const TextStyle(color: HudStyle.muted, fontSize: 13))
-          else ...[
-            FactorTable.answer('${widget.otherName} on this deal (threshold: +0)', answer),
-            if (voice != null)
-              Padding(
-                padding: const EdgeInsets.only(top: 6),
-                child: Text('“$voice”',
-                    key: const ValueKey('deal-voice'),
-                    style: const TextStyle(color: HudStyle.text, fontSize: 13, fontStyle: FontStyle.italic)),
-              ),
-            if (help.isNotEmpty)
-              Padding(
-                key: const ValueKey('deal-help'),
-                padding: const EdgeInsets.only(top: 8),
+      child: LayoutBuilder(builder: (context, box) {
+        final twoColumns = box.maxWidth >= 680;
+        final title = Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 8, 0),
+          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  const Text('WHAT WOULD HELP?',
-                      style: TextStyle(color: HudStyle.gold, fontSize: 11.5, fontWeight: FontWeight.w800, letterSpacing: 1.1)),
-                  for (final h in help)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 3),
-                      child: Text('${h.label} · ${h.hint}${h.makesYes ? ' → yes' : ''}',
-                          style: TextStyle(color: h.makesYes ? HudStyle.good : HudStyle.muted, fontSize: 12.5)),
-                    ),
-                ]),
+            Text(_atWar ? 'Peace with ${widget.otherName}' : 'Deal with ${widget.otherName}',
+                style: const TextStyle(color: HudStyle.gold, fontSize: 20, fontWeight: FontWeight.w800)),
+            // A phone held sideways has no room for the explanation.
+            if (MediaQuery.sizeOf(context).height >= 480) ...[
+              const SizedBox(height: 2),
+              Text(
+                  _atWar
+                      ? 'You are at war: only a payment can go with your offer of peace.'
+                      : 'Choose what each side gives. The answer is worked out the way the computer player works it out.',
+                  style: const TextStyle(color: HudStyle.muted, fontSize: 12.5)),
+            ],
+          ])),
+            if (!_atWar)
+              IconButton(
+                key: const ValueKey('deal-info'),
+                tooltip: 'The rules of technology deals',
+                icon: const Icon(Icons.info_outline),
+                onPressed: () => _rules(context, state),
               ),
-          ],
-          const SizedBox(height: 14),
-          Row(mainAxisAlignment: MainAxisAlignment.end, children: [
-            TextButton(
-                key: const ValueKey('deal-cancel'), onPressed: () => Navigator.of(context).pop(), child: const Text('Cancel')),
-            const SizedBox(width: 8),
-            FilledButton(
-              key: const ValueKey('deal-send'),
-              onPressed: err == null ? () => _send(context, terms) : null,
-              child: const Text('Send'),
-            ),
           ]),
-        ]),
+        );
+        return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          title,
+          Flexible(
+            child: twoColumns
+                ? Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Expanded(child: SingleChildScrollView(padding: const EdgeInsets.fromLTRB(16, 0, 10, 8), child: terms1)),
+                    Expanded(child: SingleChildScrollView(padding: const EdgeInsets.fromLTRB(10, 0, 16, 8), child: answerPart)),
+                  ])
+                : SingleChildScrollView(
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [terms1, answerPart])),
+          ),
+          const Divider(height: 1, color: HudStyle.rim),
+          footer,
+        ]);
+      }),
+    );
+  }
+
+  void _rules(BuildContext context, GameState state) {
+    showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        key: const ValueKey('deal-rules'),
+        title: const Text('Technology deals'),
+        content: SingleChildScrollView(
+          child: Text(
+              'One technology per deal, only technologies (no mastery levels).\n'
+              'Of the receiver\'s era or an earlier one; the receiver needs a library.\n'
+              '${TechTradeText.windowRule(state, widget.me, widget.other)}\n'
+              'A technology that was bought cannot be sold on for ${EraRules.resaleBan} rounds.\n'
+              'The price is for the two of you to agree on with payments.'),
+        ),
+        actions: [TextButton(onPressed: () => Navigator.of(dialogContext).pop(), child: const Text('Close'))],
       ),
     );
   }
