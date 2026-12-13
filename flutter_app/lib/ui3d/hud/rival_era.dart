@@ -123,16 +123,20 @@ class RivalEraBlock extends StatelessWidget {
             const SizedBox(height: 4),
             line(
                 'Era',
-                Row(mainAxisSize: MainAxisSize.min, children: [
+                Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
                   EraBadge(EraRules.romanOf(mine.era!), size: 26),
-                  const SizedBox(width: 6),
-                  Flexible(child: Text(EraRules.nameOf(mine.era!), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: HudStyle.text, fontSize: 14, fontWeight: FontWeight.w600))),
+                  Text(EraRules.nameOf(mine.era!), style: const TextStyle(color: HudStyle.text, fontSize: 12.5, fontWeight: FontWeight.w600)),
                 ]),
-                Row(mainAxisSize: MainAxisSize.min, children: [
-                  EraBadge(EraRules.romanOf(theirs.era!), size: 26, filled: false),
-                  const SizedBox(width: 6),
-                  Flexible(child: Text(EraRules.nameOf(theirs.era!), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: HudStyle.text, fontSize: 14, fontWeight: FontWeight.w600))),
-                  if (cmp != null && cmp != 0) Icon(cmp > 0 ? Icons.arrow_upward : Icons.arrow_downward, size: 16, color: cmp > 0 ? HudStyle.bad : HudStyle.good),
+                Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                  Row(mainAxisSize: MainAxisSize.min, children: [
+                    EraBadge(EraRules.romanOf(theirs.era!), size: 26, filled: false),
+                    if (cmp != null && cmp != 0) ...[
+                      const SizedBox(width: 4),
+                      Icon(cmp > 0 ? Icons.arrow_upward : Icons.arrow_downward, size: 16, color: cmp > 0 ? HudStyle.bad : HudStyle.good),
+                      Text(cmp > 0 ? 'ahead' : 'behind', style: TextStyle(color: cmp > 0 ? HudStyle.bad : HudStyle.good, fontSize: 12)),
+                    ],
+                  ]),
+                  Text(EraRules.nameOf(theirs.era!), style: const TextStyle(color: HudStyle.text, fontSize: 12.5, fontWeight: FontWeight.w600)),
                 ])),
             const SizedBox(height: 4),
             line('Technologies', t('${mine.techs}'), up('${theirs.techs}')),

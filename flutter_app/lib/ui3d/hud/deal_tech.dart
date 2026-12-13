@@ -155,12 +155,15 @@ class TechPicker extends StatefulWidget {
       String? initial}) {
     return showDialog<TechPick>(
       context: context,
-      builder: (_) => Dialog(
-        backgroundColor: HudStyle.panelSolid,
-        insetPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 560, maxHeight: 620),
-          child: TechPicker(state: state, me: me, other: other, otherName: otherName, give: give, initial: initial),
+      builder: (c) => HudStyle.themed(
+        c,
+        Dialog(
+          backgroundColor: HudStyle.panelSolid,
+          insetPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 560, maxHeight: 620),
+            child: TechPicker(state: state, me: me, other: other, otherName: otherName, give: give, initial: initial),
+          ),
         ),
       ),
     );
@@ -235,7 +238,15 @@ class _TechPickerState extends State<TechPicker> {
           padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
           children: [
             _row(null, null),
-            for (final (t, why) in list) _row(t, why),
+            for (final (t, why) in list.where((e) => e.$2 == null)) _row(t, why),
+            if (list.any((e) => e.$2 != null))
+              Padding(
+                padding: const EdgeInsets.only(top: 12, left: 4),
+                child: Text('NOT POSSIBLE NOW (${list.where((e) => e.$2 != null).length})',
+                    key: const ValueKey('picker-blocked-heading'),
+                    style: const TextStyle(color: HudStyle.muted, fontSize: 12, fontWeight: FontWeight.w800, letterSpacing: 1)),
+              ),
+            for (final (t, why) in list.where((e) => e.$2 != null)) _row(t, why),
             if (list.isEmpty)
               Padding(
                 padding: const EdgeInsets.all(12),

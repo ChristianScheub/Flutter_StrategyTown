@@ -158,3 +158,38 @@ interface only; the 2D developer view keeps its own older screens, so there are 
 | `08-deal-builder-technology-preselected-*`, `08c` | Deal builder opened by a chip, answer of the computer player; text scale 1.3 |
 | `09-deal-builder-time-window-*` | Blocked by the time window |
 | `10-technology-picker-reasons-phone-landscape` | Picker with reasons (era too high, bought lately) |
+
+## Mastery, era gift, ranks and the fight verdict (`mastery-ui/`)
+
+Made by `flutter_app/test/screenshots/mastery_ui_screenshots_test.dart` (the game of `era_ui_scenario.dart` with mastery
+bought, ranks earned, two universities and stores added). Phone landscape 844x390, portrait 390x844, desktop 1440x900,
+3D map.
+
+| Files | Show |
+| --- | --- |
+| `01-mastery-panel-*` | Mastery tab: five lines, pips up to the max level, cost, duration, why a level cannot be bought, locked rows |
+| `02-buy-dialog-*` | Buy dialog with cost, duration, slot and effect on the army, fixed footer |
+| `03-mastery-slots-busy-*`, `03b`, `03c`, `03d` | Levels running, all slots busy; text scale 1.3 (panel and dialog); first hint for the research slot |
+| `04-era-gift-*`, `04b`, `04c` | Era gift choice; gift waiting (mark on the chip, row in the comparison); the gift after the era stamp |
+| `05-ranks-unit-and-map-*` | Unit with rank and XP bar (marks 8 and 32), rank signs on the map |
+| `06-promotion-banner-and-hint-*` | Promotion banner and the first rank hint |
+| `07-verdict-*`, `07b`, `07c` | Sure win, risky, loss threatens; the calculation behind Why?; text scale 1.3 |
+
+## Fixes after the UX reviews (`ui-review-fixes/`)
+
+Made by `flutter_app/test/screenshots/ui_review_fixes_screenshots_test.dart` (same game as the mastery pictures, the
+computer players at Medium level). Phone landscape 844x390, portrait 390x844, desktop 1440x900, 3D map.
+
+| Files | Show |
+| --- | --- |
+| `01-verdict-1-sure-win`, `2-probable-win`, `3-risky`, `4-loss-threatens` | All four verdicts, each by the real game rule (the target of the pair gets 1, 1/1.1 of the damage, 80 health; the attacker 1 health); gold ring on the target; the map stays visible |
+| `01b`, `01c` | Two targets (menu), the calculation in its own dialog |
+| `02-verdict-*` | Calculation held upright and on the desktop, at text scale 1.0 and 1.3; held upright End turn and the button column step aside |
+| `03-comparison-military-mastery-*` | The comparison with the Military mastery row (and "1 free") and the era gift row |
+| `04-first-hint-over-the-list-*` | First hint above the players list, Understood fully visible |
+| `05-*-text-1.3-*` | Text scale 1.3 held upright and on the desktop: header, tree, mastery, buy dialog, era gift, offer |
+| `06-*` | Research buttons named by university; the offer with a Medium computer player |
+| `07-round-report-needs-you-era-gift-*` | "Needs you" with the waiting era gift and a Choose button |
+| `08-army-overview-ranks-*` | Army overview with the rank summary and the bars |
+| `09-*` | Promotion banner (pop, Show button), research complete banner |
+| `10-mastery-level-bought-glow-*` | The card glows and the new pip pops after a purchase |

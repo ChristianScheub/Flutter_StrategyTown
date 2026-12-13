@@ -470,9 +470,9 @@ class BuildRules {
   /// a building is repaired in one round.
   static const double repairShare = 0.10;
 
-  /// Whether [b] can be repaired at all: every building but a city centre
-  /// (a city's health does not decide its capture).
-  static bool repairable(Building b) => b.type != BuildingType.cityCenter;
+  /// Whether [b] can be repaired at all: every building (a city centre falls
+  /// by damage now, so it is repaired like a tower).
+  static bool repairable(Building b) => true;
 
   /// What one repair of [b] gives back (a tenth of its health, at most what
   /// is missing) and costs: half the building's cost for the share repaired.

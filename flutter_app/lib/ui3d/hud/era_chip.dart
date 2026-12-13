@@ -93,7 +93,10 @@ class EraChip extends StatelessWidget {
           borderRadius: BorderRadius.circular(24),
           onTap: onResearch,
           onLongPress: onCompare,
-          child: Padding(
+          child: ConstrainedBox(
+            // The whole chip is the button, not only its text.
+            constraints: const BoxConstraints(minHeight: 45),
+            child: Padding(
             padding: EdgeInsets.fromLTRB(compact ? 6 : 7, 0, 6, 0),
             child: Stack(alignment: Alignment.bottomCenter, children: [
               Row(mainAxisSize: MainAxisSize.min, children: [
@@ -134,12 +137,13 @@ class EraChip extends StatelessWidget {
                   ),
                 ),
             ]),
-          ),
+          )),
         ),
       ),
     );
 
-    return Material(
+    final gifts = state.researchOf(me).giftsPending;
+    final chip = Material(
       color: Colors.transparent,
       child: Container(
         key: const ValueKey('eraChip'),
@@ -166,8 +170,29 @@ class EraChip extends StatelessWidget {
         ]),
       ),
     );
+    if (gifts == 0) return chip;
+    // The gift waits: a gold "!" on the rim, until it is chosen.
+    return Stack(clipBehavior: Clip.none, children: [
+      chip,
+      Positioned(
+        top: -4,
+        left: 24,
+        child: IgnorePointer(
+          child: Container(
+            key: const ValueKey('giftBadge'),
+            width: 20,
+            height: 20,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+                color: HudStyle.gold, shape: BoxShape.circle, border: Border.all(color: HudStyle.panelSolid, width: 1.5)),
+            child: const Text('!', style: TextStyle(color: Color(0xFF241A08), fontSize: 13, fontWeight: FontWeight.w900)),
+          ),
+        ),
+      ),
+    ]);
   }
 }
+
 
 /// The comparison of eras (popover under the chip): the player and every
 /// rival the player may see, with era, technologies and the way to the next
@@ -180,7 +205,12 @@ class EraComparison extends StatelessWidget {
   /// Brings the first hint back (null: only the word list opens).
   final VoidCallback? onHelp;
 
-  const EraComparison({super.key, required this.state, required this.onClose, this.onHelp});
+  /// Opens the mastery tab and the choice of the era gift (null: not offered).
+  final VoidCallback? onMastery;
+  final VoidCallback? onGift;
+
+  const EraComparison(
+      {super.key, required this.state, required this.onClose, this.onHelp, this.onMastery, this.onGift});
 
   @override
   Widget build(BuildContext context) {
@@ -222,6 +252,8 @@ class EraComparison extends StatelessWidget {
         Flexible(
           child: SingleChildScrollView(
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              if (state.researchOf(me).giftsPending > 0 && onGift != null) _giftRow(state.researchOf(me).giftsPending),
+              if (onMastery != null) _masteryRow(state.researchOf(me)),
               for (final r in rows)
                 _row(r, mine, colors.of(r.id, own: r.id == me), isMe: r.id == me),
               if (hidden)
@@ -236,6 +268,63 @@ class EraComparison extends StatelessWidget {
       ]),
     );
   }
+
+  /// Military mastery: a row of its own at the top, with how many levels can be had free.
+  Widget _masteryRow(PlayerResearch r) => Padding(
+        padding: const EdgeInsets.only(top: 6, right: 6),
+        child: OutlinedButton(
+          key: const ValueKey('eraOpenMastery'),
+          onPressed: onMastery,
+          style: OutlinedButton.styleFrom(
+            foregroundColor: HudStyle.text,
+            side: const BorderSide(color: HudStyle.rim),
+            minimumSize: const Size(0, 52),
+            visualDensity: VisualDensity.standard,
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          ),
+          child: Row(children: [
+            const Icon(Icons.shield, size: 22, color: HudStyle.gold),
+            const SizedBox(width: 10),
+            const Expanded(child: Text('Military mastery', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700))),
+            if (r.giftsPending > 0)
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                decoration: BoxDecoration(color: HudStyle.gold, borderRadius: BorderRadius.circular(12)),
+                child: Text('${r.giftsPending} free', style: const TextStyle(color: Color(0xFF241A08), fontSize: 13, fontWeight: FontWeight.w800)),
+              ),
+            const Icon(Icons.chevron_right),
+          ]),
+        ),
+      );
+
+  Widget _giftRow(int n) => Container(
+        key: const ValueKey('eraGiftRow'),
+        margin: const EdgeInsets.only(top: 6, right: 6),
+        padding: const EdgeInsets.fromLTRB(12, 6, 8, 6),
+        decoration: BoxDecoration(
+          color: const Color(0x1AE3C27E),
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: HudStyle.gold.withValues(alpha: 0.8)),
+        ),
+        child: Row(children: [
+          const Icon(Icons.card_giftcard, color: HudStyle.gold, size: 22),
+          const SizedBox(width: 10),
+          Expanded(
+              child: Text('Era gift open: $n\nOne mastery level free',
+                  style: const TextStyle(color: HudStyle.gold, fontSize: 14, fontWeight: FontWeight.w800))),
+          FilledButton(
+            key: const ValueKey('eraGiftChoose'),
+            style: FilledButton.styleFrom(
+                backgroundColor: HudStyle.gold,
+                foregroundColor: const Color(0xFF241A08),
+                minimumSize: const Size(0, HudStyle.touch),
+                shape: const StadiumBorder()),
+            onPressed: onGift,
+            child: const Text('Choose', style: TextStyle(fontWeight: FontWeight.w700)),
+          ),
+        ]),
+      );
 
   Widget _row(EraStanding r, EraStanding mine, Color dot, {required bool isMe}) {
     final cmp = EraView.against(mine, r);

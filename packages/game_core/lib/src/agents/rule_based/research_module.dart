@@ -185,6 +185,11 @@ class ResearchModule {
       if (c is! CityCenter) continue;
       final why = BuildRules.cityUpgradeError(s.state, s.playerId, c);
       if (why == ActionError.capitalTaken) continue;
+      // The upgrades of the big cities cost a fortune (see CityGrowth): a city
+      // is only picked when the stores are in reach of the price, else the
+      // others (and the land around them) come first.
+      final cost = ResearchRules.upgradeCost(s.state, s.playerId, c);
+      if (cost.entries.any((e) => e.value > 3 * v.amount(e.key) + 200)) continue;
       mem.growCity = c.id;
       return;
     }
