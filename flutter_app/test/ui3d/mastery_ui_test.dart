@@ -306,7 +306,7 @@ void main() {
       final (v, _) = verdict(fight(UnitType.soldierTroop, UnitType.soldierTroop, theirHealth: 400));
       expect(v.level, VerdictLevel.risky);
       expect(v.result, contains('survives'));
-      expect(v.risk, startsWith('Risk: the target hits your unit in its turn for'));
+      expect(v.risk, startsWith('Risk: the target hits you for'));
     });
 
     test('loss threatens: the target survives and its strike would kill the attacker', () {
@@ -363,7 +363,7 @@ void main() {
             body: Align(alignment: Alignment.bottomCenter, child: CombatVerdictCard(state: s, attacker: attacker, odds: CombatPreview.of(s, attacker), onAttack: (p) => hit = p))),
       ));
       // The bar is low: the map above it stays free.
-      expect(tester.getSize(find.byKey(const ValueKey('combatVerdict'))).height, lessThan(landscape.height * 0.34 + 20));
+      expect(tester.getSize(find.byKey(const ValueKey('combatVerdict'))).height, lessThan(landscape.height * 0.4 + 20));
       await tester.tap(find.byKey(const ValueKey('whyButton')));
       await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('whyDialog')), findsOneWidget);

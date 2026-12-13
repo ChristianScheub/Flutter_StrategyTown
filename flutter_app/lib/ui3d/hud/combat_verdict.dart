@@ -57,8 +57,8 @@ class CombatVerdict {
         : strike == null
             ? 'Risk: the target cannot hit your unit'
             : lethal
-                ? 'Risk: your ${attacker.spec.name} could fall: the target hits it in its turn for $strike (it has ${attacker.currentHealth} health)'
-                : 'Risk: the target hits your unit in its turn for $strike (it has ${attacker.currentHealth} health)';
+                ? 'Risk: your ${attacker.spec.name} could fall: the target hits it for $strike in its turn (${attacker.currentHealth} health)'
+                : 'Risk: the target hits you for $strike in its turn (you have ${attacker.currentHealth} health)';
     final head = switch (level) {
       VerdictLevel.sure => 'Sure win',
       VerdictLevel.probable => 'Probable win',
@@ -234,7 +234,7 @@ class _CombatVerdictCardState extends State<CombatVerdictCard> {
     Widget result() => Text(v.result, key: const ValueKey('verdictResult'), style: const TextStyle(color: HudStyle.text, fontSize: 13.5));
     Widget risk() => Text(v.risk,
         key: const ValueKey('verdictRisk'),
-        maxLines: slim ? 2 : 3,
+        maxLines: 3,
         overflow: TextOverflow.ellipsis,
         style: TextStyle(
             color: v.level == VerdictLevel.sure || v.level == VerdictLevel.probable ? HudStyle.muted : v.color,
@@ -259,7 +259,7 @@ class _CombatVerdictCardState extends State<CombatVerdictCard> {
         key: const ValueKey('combatVerdict'),
         padding: const EdgeInsets.fromLTRB(10, 6, 10, 6),
         child: ConstrainedBox(
-          constraints: BoxConstraints(maxWidth: 760, maxHeight: size.height * 0.34),
+          constraints: BoxConstraints(maxWidth: 760, maxHeight: size.height * 0.4),
           child: Row(children: [
             badge,
             Expanded(
@@ -275,7 +275,7 @@ class _CombatVerdictCardState extends State<CombatVerdictCard> {
             const SizedBox(width: 6),
             whyButton,
             const SizedBox(width: 6),
-            Flexible(flex: 2, child: attack),
+            Flexible(child: attack),
           ]),
         ),
       );

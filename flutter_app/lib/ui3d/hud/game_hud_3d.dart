@@ -1085,7 +1085,13 @@ class _GameHud3DState extends State<GameHud3D> {
         // map shows what it lays out above it.
         constraints: BoxConstraints(
             maxWidth: 760,
-            maxHeight: widget.actions is ScrollsItself ? MediaQuery.sizeOf(context).height * 0.46 : size.height * 0.5),
+            // While a verdict is shown on a phone held sideways the unit's panel is short
+            // (it scrolls) so that the map stays in view above both.
+            maxHeight: odds.isNotEmpty && MediaQuery.sizeOf(context).height < 560
+                ? MediaQuery.sizeOf(context).height * 0.27
+                : widget.actions is ScrollsItself
+                    ? MediaQuery.sizeOf(context).height * 0.46
+                    : size.height * 0.5),
         child: widget.actions is ScrollsItself ? widget.actions : SingleChildScrollView(child: widget.actions),
       );
       child = odds.isEmpty
