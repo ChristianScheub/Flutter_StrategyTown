@@ -125,3 +125,14 @@ walls.
 ## Economy 1 (`economy1/`)
 
 `flutter_app/test/screenshots/economy_screenshots_test.dart` (same scenario as above: seed 5, 45 rounds, then a farm of level 6, a mine of level 12 and a lumber camp of level 30 and a store of 3000k of each resource). Run it with `flutter test test/screenshots/economy_screenshots_test.dart --dart-define=SCREENSHOTS=true --dart-define=SCREENSHOT_DIR=docs/pr-screenshots/economy1`.
+
+## Economy 2 (`economy2/`)
+
+`flutter_app/test/screenshots/economy2_screenshots_test.dart` (same scenario as Economy 1: seed 5, 45 rounds, then a farm of level 7, a mine of level 12 and a lumber camp of level 20 and a store of 3000k of each resource). Run it with `flutter test test/screenshots/economy2_screenshots_test.dart --dart-define=SCREENSHOTS=true --dart-define=SCREENSHOT_DIR=docs/pr-screenshots/economy2` (in `flutter_app`; use an absolute path for the directory).
+
+| File | Shows |
+| --- | --- |
+| `01-balanced-farm-lv7-*.png` | Farm of level 7: "+20% production", the next value and "pays back in 12 rounds" (3D and 2D, desktop and phone) |
+| `02-balanced-mine-lv12-*.png` | Mine of level 12: next stone and iron, "+31 stone, +11 iron per round", "pays back in 18 rounds" |
+| `03-balanced-lumber-camp-lv20-*.png` | Lumber camp of level 20: the slow end of the curve ("pays back in 40 rounds") |
+| `04-auto-upgrade-limit-60-*.png` | The auto-upgrade sheet: the limit now starts at 60 rounds |
