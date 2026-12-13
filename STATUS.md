@@ -888,3 +888,15 @@ Repeatable military research per line of units (infantry, ranged, cavalry, siege
 - **Tests**: `game_core/test/mastery_test.dart` (unit table, locked lines, bonus sum and cap +150%, costs and durations at levels 1, 2, 3, 10, 11, 30, caps by era, tail rules, shared universities, library loss, era gift flow and jumps, health of existing units, towers and walls, fights, preview = real damage, siege and fortification damage, JSON round trip, commands, query), `mastery_ai_test.dart` (strength estimates, a game of two computer players: gifts, slots, store limit). `dart test` in `game_core`: 649 passed (612 before), `flutter test`: 529 passed, 102 skipped, `flutter analyze` at the baseline of 9 warnings.
 - **What the screens will need**: see "API for the screens" in `docs/military-mastery.md` (`MasteryRules.overview/status`, `BuyMastery`, `ChooseEraGift`, `PlayerResearch.giftsPending`, `ActionError` reasons).
 - Not done: armour, navy, air, screens, retraining of the network, mastery in the score.
+
+## Tower fire
+
+Details, tables and measurements: `docs/tower-fire.md`.
+
+* A tower shot hits a tile: its damage runs through all enemy units on it (fighters first, lowest health first); a unit that falls passes the rest on. Each shot of a round picks another tile; with fewer tiles than shots the rest hit the best tile again.
+* No damage cap (999 removed from `CombatSystem`, `CombatCapability.calculateDamage`, `Tactics.damage`); only `Resource.maxAmount` bounds it.
+* One growth of the attack: `10 x 1.3^(level - 1)` (level 25: 5,428, was 45,264). Shots `1 + (level - 1) ~/ 7` and health x1.2 per level unchanged.
+* Upgrade cost L to L+1: `0.147 x 154 x 1.36^(L-1)` (build cost unchanged), about 60 % of a tank's price per point of damage per round (5.0 against 8.33). All constants in `TowerBalance` (`costShare` is the one to turn).
+* Computer players: `AiView.towerKills` (expected units felled per round) replaces "a tower kills a unit every round" in siege size, breach cost, campaign target and defence value.
+* Tools: `tool/tower_scenario.dart` (cost table, 100 tanks against towers), `tool/tournament.dart` prints a `towers:` line per game.
+* Not measured yet: permanent war and stalemate, tower level distribution and tower resources over 1,000 rounds.
