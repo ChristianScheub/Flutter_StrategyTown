@@ -245,7 +245,7 @@ class ActionPanel extends StatelessWidget {
     final target = demolish == null
         ? null
         : BuildRules.buildingToDemolish(gameState, gameState.currentPlayerId, unit.id);
-    if (demolish != null && target != null) {
+    if (!embedded && demolish != null && target != null) {
       final why = DemolishConfirm.blocked(BuildRules.demolish(gameState, gameState.currentPlayerId, unit.id).error);
       actions.add(Tooltip(
         message: why ?? 'Removes the building, nothing is paid back',
@@ -260,7 +260,7 @@ class ActionPanel extends StatelessWidget {
       ));
     }
     // Minelayer: mines and sea barriers. Architect: dams.
-    if (unit.type == UnitType.minelayer) {
+    if (!embedded && unit.type == UnitType.minelayer) {
       actions.add(ElevatedButton.icon(
         onPressed: unit.canAct ? onLayMine : null,
         icon: const Text('💥'),
@@ -274,7 +274,9 @@ class ActionPanel extends StatelessWidget {
       UnitType.architect => BuildingType.dam,
       _ => null,
     };
-    if (waterBuild != null &&
+    // Under the 3D cards ([embedded]) buildings are built from the cards only.
+    if (!embedded &&
+        waterBuild != null &&
         gameState.researchOf(unit.ownerID).completed.contains(
             waterBuild == BuildingType.wall ? 'harbour_defences' : 'hydraulics')) {
       const dirs = {'⬆': (0, -1), '⬇': (0, 1), '⬅': (-1, 0), '➡': (1, 0)};
@@ -315,7 +317,7 @@ class ActionPanel extends StatelessWidget {
     }
     
     // Farmer action - build farm on grass
-    if (unit is BuilderUnit && unit.type == UnitType.farmer) {
+    if (!embedded && unit is BuilderUnit && unit.type == UnitType.farmer) {
       final builderUnit = unit as BuilderUnit;
       // Check if the tile under the unit is suitable for a farm
       final farmTile = gameState.map.getTile(unit.position);
@@ -339,7 +341,7 @@ class ActionPanel extends StatelessWidget {
     }
     
     // Lumberjack action - build lumber camp in forests
-    if (unit is BuilderUnit && unit.type == UnitType.lumberjack) {
+    if (!embedded && unit is BuilderUnit && unit.type == UnitType.lumberjack) {
       final builderUnit = unit as BuilderUnit;
       // Check if the tile under the unit is suitable for a lumber camp
       final lumberTile = gameState.map.getTile(unit.position);
@@ -363,7 +365,7 @@ class ActionPanel extends StatelessWidget {
     }
     
     // Miner action - build mine on stone/iron resources
-    if (unit is BuilderUnit && unit.type == UnitType.miner) {
+    if (!embedded && unit is BuilderUnit && unit.type == UnitType.miner) {
       final builderUnit = unit as BuilderUnit;
       // Check if the tile under the unit is suitable for a mine
       final mineTile = gameState.map.getTile(unit.position);
@@ -387,7 +389,7 @@ class ActionPanel extends StatelessWidget {
     }
     
     // Commander action - build barracks
-    if (unit is BuilderUnit && unit.type == UnitType.commander) {
+    if (!embedded && unit is BuilderUnit && unit.type == UnitType.commander) {
       final builderUnit = unit as BuilderUnit;
       // Check if the tile under the unit is suitable for barracks
       final tile = gameState.map.getTile(unit.position);
@@ -411,7 +413,7 @@ class ActionPanel extends StatelessWidget {
     }
 
     // Architect action - build defensive structures
-    if (unit is BuilderUnit && unit.type == UnitType.architect) {
+    if (!embedded && unit is BuilderUnit && unit.type == UnitType.architect) {
       final builderUnit = unit as BuilderUnit;
       final tile = gameState.map.getTile(unit.position);
 
@@ -484,7 +486,8 @@ class ActionPanel extends StatelessWidget {
 
     // Resource harvesting (only available for HarvesterUnit)
     final tile = gameState.map.getTile(unit.position);
-    if (tile.resourceType != null && 
+    if (!embedded &&
+        tile.resourceType != null &&
         tile.resourceAmount > 0 && 
         unit.canAct &&
         unit is HarvesterUnit) {
@@ -557,44 +560,46 @@ class ActionPanel extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           _buildBuildingProductionInfo(context, building),
-          const SizedBox(height: 12),
-          Text(
-            'Train Civilian Units:',
-            style: Theme.of(context).textTheme.titleSmall,
-          ),
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              UnitType.settler,
-              UnitType.farmer,
-              UnitType.lumberjack,
-              UnitType.miner,
-              UnitType.commander,
-              UnitType.architect,
-              if (ResearchRules.canTrain(gameState, cityCenter.ownerID, UnitType.mercenary))
-                UnitType.mercenary,
-            ].map((unitType) {
-              // Get the cost for this unit type
-              final costs = cityCenter.getTrainingCost(unitType);
-              final unitCost = costs[ResourceType.food] ?? cityCenter.getUnitCost(unitType);
-              final costLabel = costs.entries
-                  .map((e) => '${shortCost(e.value)} ${_getResourceEmoji(e.key)}')
-                  .join(' ');
-              final hasEnoughFood =
-                  gameState.getPlayerResources(gameState.currentPlayerId).hasEnoughMultiple(costs.isEmpty ? {ResourceType.food: unitCost} : costs);
+          if (!embedded) ...[
+            const SizedBox(height: 12),
+            Text(
+              'Train Civilian Units:',
+              style: Theme.of(context).textTheme.titleSmall,
+            ),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                UnitType.settler,
+                UnitType.farmer,
+                UnitType.lumberjack,
+                UnitType.miner,
+                UnitType.commander,
+                UnitType.architect,
+                if (ResearchRules.canTrain(gameState, cityCenter.ownerID, UnitType.mercenary))
+                  UnitType.mercenary,
+              ].map((unitType) {
+                // Get the cost for this unit type
+                final costs = cityCenter.getTrainingCost(unitType);
+                final unitCost = costs[ResourceType.food] ?? cityCenter.getUnitCost(unitType);
+                final costLabel = costs.entries
+                    .map((e) => '${shortCost(e.value)} ${_getResourceEmoji(e.key)}')
+                    .join(' ');
+                final hasEnoughFood =
+                    gameState.getPlayerResources(gameState.currentPlayerId).hasEnoughMultiple(costs.isEmpty ? {ResourceType.food: unitCost} : costs);
               
-              return ElevatedButton.icon(
-                onPressed: hasEnoughFood ? () => onTrain(unitType) : null,
-                icon: Text(_getUnitEmoji(unitType)),
-                label: Text(
-                  '${_getUnitName(unitType)}\n(${costLabel.isEmpty ? '$unitCost 🌾' : costLabel})',
-                  textAlign: TextAlign.center,
-                ),
-              );
-            }).toList(),
-          ),
+                return ElevatedButton.icon(
+                  onPressed: hasEnoughFood ? () => onTrain(unitType) : null,
+                  icon: Text(_getUnitEmoji(unitType)),
+                  label: Text(
+                    '${_getUnitName(unitType)}\n(${costLabel.isEmpty ? '$unitCost 🌾' : costLabel})',
+                    textAlign: TextAlign.center,
+                  ),
+                );
+              }).toList(),
+            ),
+          ],
         ],
       );
     } else if (building.type == BuildingType.barracks ||
@@ -616,41 +621,43 @@ class ActionPanel extends StatelessWidget {
               _buildUpgradeButton(context, building),
             ],
           ),
-          const SizedBox(height: 12),
-          Text(
-            'Train Military Units:',
-            style: Theme.of(context).textTheme.titleSmall,
-          ),
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: barracks.trainableUnits
-                .where((t) => ResearchRules.canTrain(gameState, building.ownerID, t))
-                .map((unitType) {
-              // Get costs
-              final costs = ResearchRules.trainingCost(
-                  gameState, building.ownerID, barracks, unitType);
-              final costLabel = costs.entries
-                  .where((e) => e.value > 0)
-                  .map((e) => '${shortCost(e.value)} ${_getResourceEmoji(e.key)}')
-                  .join(', ');
+          if (!embedded) ...[
+            const SizedBox(height: 12),
+            Text(
+              'Train Military Units:',
+              style: Theme.of(context).textTheme.titleSmall,
+            ),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: barracks.trainableUnits
+                  .where((t) => ResearchRules.canTrain(gameState, building.ownerID, t))
+                  .map((unitType) {
+                // Get costs
+                final costs = ResearchRules.trainingCost(
+                    gameState, building.ownerID, barracks, unitType);
+                final costLabel = costs.entries
+                    .where((e) => e.value > 0)
+                    .map((e) => '${shortCost(e.value)} ${_getResourceEmoji(e.key)}')
+                    .join(', ');
 
-              // Check if player has enough resources
-              final playerResources = gameState.getPlayerResources(gameState.currentPlayerId);
-              final hasResources = playerResources.hasEnoughMultiple(costs);
+                // Check if player has enough resources
+                final playerResources = gameState.getPlayerResources(gameState.currentPlayerId);
+                final hasResources = playerResources.hasEnoughMultiple(costs);
               
-              return ElevatedButton.icon(
-                onPressed: hasResources ? () => onTrain(unitType) : null,
-                icon: Text(_getUnitEmoji(unitType)),
-                label: Text(
-                  '${_getUnitName(unitType)}\n($costLabel)',
-                  style: const TextStyle(fontSize: 12),
-                  textAlign: TextAlign.center,
-                ),
-              );
-            }).toList(),
-          ),
+                return ElevatedButton.icon(
+                  onPressed: hasResources ? () => onTrain(unitType) : null,
+                  icon: Text(_getUnitEmoji(unitType)),
+                  label: Text(
+                    '${_getUnitName(unitType)}\n($costLabel)',
+                    style: const TextStyle(fontSize: 12),
+                    textAlign: TextAlign.center,
+                  ),
+                );
+              }).toList(),
+            ),
+          ],
         ],
       );
     } else {
@@ -931,7 +938,7 @@ class ActionPanel extends StatelessWidget {
               style: Theme.of(context).textTheme.titleSmall,
             ),
             _buildUpgradeButton(context, wall),
-            if (wall.needsRepair)
+            if (!embedded && wall.needsRepair)
               ElevatedButton.icon(
                 onPressed: hasEnough ? onRepairWall : null,
                 icon: const Text('🔧'),
@@ -946,6 +953,8 @@ class ActionPanel extends StatelessWidget {
 
   // Erstellt einen Upgrade-Button mit den notwendigen Kosteninformationen
   Widget _buildUpgradeButton(BuildContext context, Building building) {
+    // Under the 3D cards the upgrade (or "Max level") is one of the cards.
+    if (embedded) return const SizedBox.shrink();
     // At its highest level: no button, what it gives instead.
     final max = BuildingLevelText.maxLevel(building);
     if (max != null) {
