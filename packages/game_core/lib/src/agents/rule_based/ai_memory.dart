@@ -1,4 +1,5 @@
 import '../../models/buildings/building.dart';
+import '../../models/game/diplomacy.dart';
 import '../../models/map/position.dart';
 import 'doctrine.dart';
 import 'strategy_knobs.dart';
@@ -58,6 +59,12 @@ class AiMemory {
   /// When this AI last proposed something to somebody ("kind|player" -> turn),
   /// so it does not ask every round.
   final Map<String, int> proposedAt = {};
+
+  /// Diplomacy (on trial): offers still open ('kind|player' -> round sent and
+  /// how the two stood then), and how often in a row each was turned down
+  /// (with how the two stood at the last no).
+  final Map<String, (int, DiplomaticStatus)> offersOpen = {};
+  final Map<String, (int, DiplomaticStatus)> refused = {};
 
   /// With fog of war: the unit sent out to find the others, where it is
   /// heading, and how many points it has been sent to (see ExploreModule).
