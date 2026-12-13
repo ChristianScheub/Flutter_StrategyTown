@@ -292,11 +292,11 @@ abstract final class WallPlanner {
   /// order): a step and a wall both take one of his two actions.
   static int roundsFor(Position? from, List<Position> walls, {BuildingType type = wall}) {
     if (walls.isEmpty) return 0;
-    // A dam takes both actions, and the step onto it the next round's first:
-    // one every other round after the walk there.
+    // A dam is built from beside it: an action to build each, one to step
+    // onto it for the next, after the walk to the first.
     if (type == BuildingType.dam) {
       final way = from == null ? 0 : from.manhattanDistance(walls.first) - 1;
-      return 2 * walls.length - 1 + (way > 0 ? (way + 1) ~/ 2 : 0);
+      return (math.max(way, 0) + 2 * walls.length) ~/ 2;
     }
     var actions = walls.length;
     var at = from ?? walls.first;
@@ -409,7 +409,7 @@ abstract final class WallPlanner {
   }
 
   /// A dam plan's turn: the architect builds the next dam from the bank or
-  /// from the dam before (both his actions), else walks to where he can.
+  /// from the dam before, else walks to where he can; one of each a round.
   static PlanTurn _damTurn(GameState start, String playerId, WallPlan plan) {
     var state = start;
     final commands = <GameCommand>[];
@@ -430,7 +430,7 @@ abstract final class WallPlanner {
           builtNow++;
           continue;
         }
-        // One action left: he builds next round. Anything else holds him.
+        // No action left: he builds next round. Anything else holds him.
         if (r.error == ActionError.notEnoughResources) {
           hold = PlanHold.resources;
           holdAt = beside;
