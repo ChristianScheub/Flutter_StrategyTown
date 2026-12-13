@@ -107,9 +107,11 @@ class AiPlan {
   /// upgrades by payback (see `AiLevels.strategicArmy`).
   bool get strategicArmy => profile.has(AiLevels.strategicArmy);
 
-  /// Ambition's second package: land past ten cities, more towers, keeping up
-  /// with the largest army, war aims (see `AiLevels.playsToWin`).
-  bool get playsToWin => profile.has(AiLevels.playsToWin);
+  /// Settles past ten cities while free land is left (see `AiLevels.landGrab`).
+  bool get landGrab => profile.has(AiLevels.landGrab);
+
+  /// More towers and walls, and the architects for them (see `AiLevels.towerExtras`).
+  bool get towerExtras => profile.has(AiLevels.towerExtras);
 
   /// The army gathers before it storms: a campaign city, staging at the edge
   /// of tower reach, siege towers, defenders and attackers apart.
@@ -180,7 +182,7 @@ class AiPlan {
     final busy = AiExperiment.on('busyTarget') ? 0.7 : 1.0;
     // Improved logic: free land is worth settling past ten cities (each one
     // raises the army the AI keeps and what it produces).
-    final landGrab = profile.has(AiLevels.playsToWin);
+    final landGrab = profile.has(AiLevels.landGrab);
     final moreCities = landGrab && AiExperiment.on('expandMore');
     // Improved logic ('expandMax'): while free land is left, a long game is decided
     // by land; the cap of sixteen cities left it to the rival.
@@ -250,7 +252,7 @@ class AiPlan {
     // Next logic: at peace the army stays small, and a neighbour that armed
     // meanwhile broke the pact and walked over it. The army does not fall far
     // behind the largest one seen of a player that is not an ally.
-    if (wantsArmy && profile.has(AiLevels.playsToWin) && AiExperiment.on('matchArmy')) {
+    if (wantsArmy && profile.has(AiLevels.keepUp) && AiExperiment.on('matchArmy')) {
       final floor = (matchShare * _largestRivalArmy(v, mem, turn)).round();
       if (armyTarget < floor) armyTarget = floor.clamp(0, armyCap);
     }

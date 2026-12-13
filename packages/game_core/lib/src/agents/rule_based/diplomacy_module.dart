@@ -331,7 +331,7 @@ class DiplomacyModule {
   /// gives the rival time to rebuild and take the cities back; it ends the
   /// war only if I am losing it ([landHoldRatio]).
   bool _aheadInLand(String other) {
-    if (!profile.has(AiLevels.playsToWin) || !AiExperiment.on('holdLead')) return false;
+    if (!profile.has(AiLevels.warAims) || !AiExperiment.on('holdLead')) return false;
     int cities(String id) =>
         s.state.buildings.where((b) => b.ownerID == id && b.type == BuildingType.cityCenter).length;
     return cities(me) >= landLeadRatio * cities(other) && cities(me) >= cities(other) + 3;
@@ -352,7 +352,7 @@ class DiplomacyModule {
   /// last rival a peace is offered only when losing, and accepted only when
   /// clearly weaker ([lastFoePeaceRatio]).
   bool _lastFoe(String other) {
-    if (!profile.has(AiLevels.playsToWin) || !AiExperiment.on('lastFoe')) return false;
+    if (!profile.has(AiLevels.warAims) || !AiExperiment.on('lastFoe')) return false;
     final outsiders = _outsiders();
     return outsiders.length == 1 && outsiders.first == other;
   }
@@ -367,7 +367,7 @@ class DiplomacyModule {
       final losing = _strengthOf(enemy) > 1.3 * _mine;
       // Improved logic: a long war is no reason for peace while clearly stronger;
       // the war goes on until it is won.
-      final stronger = profile.has(AiLevels.playsToWin) && AiExperiment.on('pressOn') && _mine > pressOnRatio * _strengthOf(enemy);
+      final stronger = profile.has(AiLevels.warAims) && AiExperiment.on('pressOn') && _mine > pressOnRatio * _strengthOf(enemy);
       final stalemate = duration > 80 && !stronger && !_aheadInLand(enemy) && !_lastFoe(enemy);
       if (!(losing && duration >= 8) && !stalemate) continue;
       _propose(enemy, ProposalKind.peace, terms: _tribute());
@@ -724,7 +724,7 @@ class DiplomacyModule {
   /// of declaring war again two rounds later. Broken early only when I am
   /// clearly the stronger.
   bool _inTruce(String target) {
-    if (!profile.has(AiLevels.playsToWin) || !AiExperiment.on('truce')) return false;
+    if (!profile.has(AiLevels.warAims) || !AiExperiment.on('truce')) return false;
     final relation = s.state.diplomacy.relation(me, target);
     if (relation.status != DiplomaticStatus.peace) return false;
     if (mem.lastWarTurn == 0) return false; // never at war: no truce to keep

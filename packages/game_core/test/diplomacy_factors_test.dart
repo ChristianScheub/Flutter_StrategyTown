@@ -75,14 +75,14 @@ class LegacyDecision {
   bool _sharedEnemy(String a, String b) => _warWith(a).intersection(_warWith(b)).isNotEmpty;
 
   bool _aheadInLand(String other) {
-    if (!profile.has(AiLevels.playsToWin) || !AiExperiment.on('holdLead')) return false;
+    if (!profile.has(AiLevels.warAims) || !AiExperiment.on('holdLead')) return false;
     int cities(String id) =>
         state.buildings.where((b) => b.ownerID == id && b.type == BuildingType.cityCenter).length;
     return cities(me) >= 1.3 * cities(other) && cities(me) >= cities(other) + 3;
   }
 
   bool _lastFoe(String other) {
-    if (!profile.has(AiLevels.playsToWin) || !AiExperiment.on('lastFoe')) return false;
+    if (!profile.has(AiLevels.warAims) || !AiExperiment.on('lastFoe')) return false;
     final outsiders = _outsiders();
     return outsiders.length == 1 && outsiders.first == other;
   }

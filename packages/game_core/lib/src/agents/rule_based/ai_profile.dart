@@ -125,7 +125,7 @@ enum StyleMode {
 }
 
 /// A set of behaviours that [AiProfile.ambition] switches on whole from
-/// [threshold] on (see `AiLevels.strategicArmy`, `AiLevels.playsToWin`).
+/// [threshold] on (see `AiLevels.strategicArmy`, `AiLevels.landGrab` and the others).
 class AmbitionPackage {
   final double threshold;
   final String name;

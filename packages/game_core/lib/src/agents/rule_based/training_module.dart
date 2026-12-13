@@ -135,7 +135,7 @@ class TrainingModule {
   /// Settlers on the way at once: one, and with the improved logic ('expandMax')
   /// two once the stores are full (the land goes to whoever gets there first).
   int _settlersAtOnce(AiView v) =>
-      plan.playsToWin && AiExperiment.on('expandMax') && v.amount(ResourceType.food) >= 1000000 ? 2 : 1;
+      plan.landGrab && AiExperiment.on('expandMax') && v.amount(ResourceType.food) >= 1000000 ? 2 : 1;
 
   /// Two more for a siege crew, three for the bigger one.
   int get _crewExtra => AiExperiment.on('siegeMore') ? 3 : 2;
@@ -146,7 +146,7 @@ class TrainingModule {
   /// more universities): two more, at most five.
   int _architectsBase(AiView v) => !plan.strategicArmy
       ? 1
-      : plan.playsToWin && AiExperiment.on('architects')
+      : plan.towerExtras && AiExperiment.on('architects')
           ? (2 + v.myCities.length ~/ 3).clamp(2, 5)
           : (1 + v.myCities.length ~/ 3).clamp(1, 3);
 

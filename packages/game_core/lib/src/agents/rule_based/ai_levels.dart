@@ -47,12 +47,24 @@ class AiLevels {
   /// payback (UpgradeModule; below it: surplus up to level 3).
   static const strategicArmy = AmbitionPackage(0.5, 'strategic army');
 
-  /// Plays to win, from 0.8 (Hard and up): settles past ten cities (two
-  /// settlers when rich), more towers (at the library, at rich works, when
-  /// rich, catching up at threatened cities), keeps up with the largest rival
-  /// army, and war aims: no peace while winning or with the last rival, a
-  /// truce kept to build up.
-  static const playsToWin = AmbitionPackage(0.8, 'plays to win');
+  // Playing to win, in four parts (Hard and up have them all):
+
+  /// Land grab, from 0.8: settles past ten cities while free land is left
+  /// (two settlers at once when rich).
+  static const landGrab = AmbitionPackage(0.8, 'land grab');
+
+  /// Tower extras, from 0.8: towers and walls at the library, towers at rich
+  /// works and, when rich, more of them at the front; threatened cities catch
+  /// up; more architects to build them.
+  static const towerExtras = AmbitionPackage(0.8, 'tower extras');
+
+  /// Keeping up, from 0.8: the army never falls far behind the largest rival
+  /// army seen.
+  static const keepUp = AmbitionPackage(0.8, 'keeping up');
+
+  /// War aims, from 0.8: no peace while winning or with the last rival, a
+  /// truce kept to build up for one decisive campaign.
+  static const warAims = AmbitionPackage(0.8, 'war aims');
 
   // ---- what coordination sets --------------------------------------------------------
 

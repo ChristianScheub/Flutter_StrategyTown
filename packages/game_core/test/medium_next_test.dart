@@ -70,9 +70,9 @@ void main() {
 
   test('Very hard plays every package of the dials; Medium only the cheaper ones', () {
     final veryHard = AiDifficulty.mediumEnhanced.profile, medium = AiDifficulty.medium.profile;
-    expect(veryHard.has(AiLevels.playsToWin), isTrue);
+    expect(veryHard.has(AiLevels.landGrab), isTrue);
     expect(veryHard.coordination, Coordination.full);
-    expect(medium.has(AiLevels.playsToWin), isFalse);
+    expect(medium.has(AiLevels.landGrab), isFalse);
     expect(medium.has(AiLevels.strategicArmy), isTrue);
     expect(AiDifficulty.mediumEnhanced.available, isTrue);
     expect(veryHard.handicap, AiLevels.headStartWithSight);

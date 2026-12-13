@@ -68,7 +68,7 @@ void main() {
       };
       ladder.forEach((profile, want) {
         final plan = planWith(profile);
-        expect((plan.strategicArmy, plan.playsToWin), want, reason: '${profile.ambition}');
+        expect((plan.strategicArmy, plan.landGrab && plan.towerExtras), want, reason: '${profile.ambition}');
       });
     });
 
