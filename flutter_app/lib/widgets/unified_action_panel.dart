@@ -1028,7 +1028,7 @@ class ActionPanel extends StatelessWidget {
           ),
           const Divider(height: 16),
           Text(
-            'Next upgrade: +40% production (${shortAmount(nextFoodProduction)} / turn)',
+            'Next upgrade: +${EconomyRules.yieldPercentOfUpgrade(building.level)}% production (${shortAmount(nextFoodProduction)} / turn)',
             style: TextStyle(
               fontStyle: FontStyle.italic,
               color: Theme.of(context).colorScheme.primary,
@@ -1061,7 +1061,7 @@ class ActionPanel extends StatelessWidget {
           ),
           const Divider(height: 16),
           Text(
-            'Next upgrade: +40% production',
+            'Next upgrade: +${EconomyRules.yieldPercentOfUpgrade(building.level)}% production',
             style: TextStyle(
               fontStyle: FontStyle.italic,
               color: Theme.of(context).colorScheme.primary,
@@ -1099,7 +1099,7 @@ class ActionPanel extends StatelessWidget {
           ),
           const Divider(height: 16),
           Text(
-            'Next upgrade: +40% production (${shortAmount(nextWoodProduction)} / turn)',
+            'Next upgrade: +${EconomyRules.yieldPercentOfUpgrade(building.level)}% production (${shortAmount(nextWoodProduction)} / turn)',
             style: TextStyle(
               fontStyle: FontStyle.italic,
               color: Theme.of(context).colorScheme.primary,

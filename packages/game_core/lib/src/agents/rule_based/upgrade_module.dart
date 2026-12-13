@@ -2,6 +2,7 @@ import '../../commands/game_command.dart';
 import '../../models/buildings/building.dart';
 import '../../models/resource/resource.dart';
 import '../../rules/build_rules.dart';
+import '../../rules/economy_rules.dart';
 import '../../rules/research_rules.dart';
 import '../../rules/upgrade_payback.dart';
 import '../agent_session.dart';
@@ -41,7 +42,7 @@ class UpgradeModule {
   static const _perTurn = 8;
 
   /// An upgrade must pay back within this many rounds (early levels are dearer).
-  static const _maxPayback = 30.0;
+  static final _maxPayback = EconomyRules.defaultMaxPayback.toDouble();
 
   static double _value(Map<ResourceType, int> m) {
     var sum = 0.0;

@@ -39,54 +39,57 @@ void main() {
       }
     });
 
-    test('levels 7 to 9 cost twice the gain, in what the building produces', () {
+    test('level 7 costs twice the gain it always had, in what the building produces', () {
       for (final type in producers) {
-        for (var level = 7; level <= 9; level++) {
-          final b = atLevel(type, level);
-          final gain = b.yieldGainOfNextUpgrade();
-          final cost = b.getUpgradeCost();
-          expect(gain, isNotEmpty);
-          expect(cost.keys.toSet(), gain.keys.toSet(), reason: 'paid in the yield only, no wood for a farm');
-          for (final e in gain.entries) {
-            expect(cost[e.key], 2 * e.value, reason: '${type.name} L$level ${e.key.name}');
+        final b = atLevel(type, 7);
+        final cost = b.getUpgradeCost();
+        final bases = baseProductionValues[type]!;
+        expect(cost.keys.toSet(), bases.keys.toSet(), reason: 'paid in the yield only, no wood for a farm');
+        for (final e in bases.entries) {
+          int shown(int level) {
+            var v = e.value;
+            for (var l = 2; l <= level; l++) {
+              v = (v * 1.4).round();
+            }
+            return (v * (1 + (level - 1) * 0.2)).round();
+          }
+
+          expect(cost[e.key], 2 * (shown(8) - shown(7)), reason: '${type.name} ${e.key.name}');
+        }
+      }
+      // The numbers a player has always seen at level 7.
+      expect(atLevel(BuildingType.farm, 7).getUpgradeCost(), {ResourceType.food: 180});
+      expect(atLevel(BuildingType.mine, 7).getUpgradeCost(), {ResourceType.stone: 134, ResourceType.iron: 48});
+    });
+
+    test('from level 8 every upgrade costs 1.32 times the one before (no 2x / 5x rule any more)', () {
+      for (final type in producers) {
+        final at7 = atLevel(type, 7).getUpgradeCost();
+        for (final level in [8, 9, 10, 11, 15, 25]) {
+          final cost = atLevel(type, level).getUpgradeCost();
+          expect(cost.keys.toSet(), at7.keys.toSet());
+          for (final e in at7.entries) {
+            expect(cost[e.key], (e.value * pow(1.32, level - 7)).round(), reason: '${type.name} L$level ${e.key.name}');
           }
         }
       }
     });
 
-    test('from level 10 it costs five times the gain', () {
-      for (final type in producers) {
-        for (final level in [10, 11, 15]) {
-          final b = atLevel(type, level);
-          final gain = b.yieldGainOfNextUpgrade();
-          final cost = b.getUpgradeCost();
-          for (final e in gain.entries) {
-            expect(cost[e.key], 5 * e.value, reason: '${type.name} L$level');
-          }
-        }
-      }
-    });
-
-    test('a mine pays stone and iron separately, each for its own gain', () {
-      final mine = atLevel(BuildingType.mine, 8);
-      final before = mine.getProduction();
-      final after = mine.upgrade().getProduction();
-      final cost = mine.getUpgradeCost();
-      expect(cost[ResourceType.stone], 2 * (after[ResourceType.stone]! - before[ResourceType.stone]!));
-      expect(cost[ResourceType.iron], 2 * (after[ResourceType.iron]! - before[ResourceType.iron]!));
+    test('a mine pays stone and iron separately, in the proportion of its yield', () {
+      final cost = atLevel(BuildingType.mine, 8).getUpgradeCost();
       expect(cost.containsKey(ResourceType.wood), isFalse);
+      expect(cost[ResourceType.stone]! / cost[ResourceType.iron]!, closeTo(134 / 48, 0.2));
     });
 
-    test('the gain really comes back: in 2 rounds up to level 9 and in 5 from level 10', () {
+    test('the payback of an upgrade rises with the level and stays below 60 rounds up to level 20', () {
       for (final type in producers) {
-        for (final level in [7, 9, 10, 14]) {
+        var last = 0.0;
+        for (final level in [7, 8, 10, 15, 20]) {
           final b = atLevel(type, level);
-          final gain = b.yieldGainOfNextUpgrade();
-          final cost = b.getUpgradeCost();
-          final rounds = level >= 10 ? 5 : 2;
-          for (final e in gain.entries) {
-            expect(cost[e.key]! / e.value, rounds);
-          }
+          final p = UpgradePayback.forStored(b)!;
+          expect(p.rounds, lessThan(60), reason: '${type.name} L$level');
+          if (level >= 8) expect(p.rounds, greaterThan(last - 1), reason: '${type.name} L$level');
+          last = p.rounds;
         }
       }
     });
