@@ -6,12 +6,14 @@ import 'package:game_core/src/agents/neural/episode.dart';
 import 'package:game_core/src/agents/rule_based/ai_view.dart';
 import 'package:riverpod/riverpod.dart';
 
+import 'player_spec.dart';
+
 /// Lets AI players play many games against each other and prints what came out:
 /// who won and when, how far the research got, what aircraft, ships and landings
 /// were used, how long a round takes, and whether an agent ever failed.
 ///
 ///   dart run tool/tournament.dart [--games 6] [--seed 1] [--players 3] [--turns 250]
-///       [--distance near|medium|far] [--levels easy,veryEasy,erratic,turtle,rusher,mediumRich,...] [--handicap "1:res=2,vision=6,settlers=1;2:..."]
+///       [--distance near|medium|far] [--levels hard,hardRules@turtle,hardRules~1.0+head,...] [--handicap "1:res=2,vision=6,settlers=1;2:..."]
 ///       [--alltech] [--quiet] [--census 50]   (every N rounds a list of what each player has)
 ///       [--fog]   (fog of war: every player knows only what it sees and has seen)
 ///       [--deep]  (deep diplomacy: incidents, opinions and reputation; see GameState.diplomacyDeep)
@@ -19,9 +21,13 @@ import 'package:riverpod/riverpod.dart';
 ///       [--ranks 100,150,300]  (at these rounds: the share of Veteran and Elite among the units of each slot)
 ///       [--swap]  (every second game the levels are given in reverse order, so each level plays both seats)
 ///       [--shard i/n]  (plays only the games g with g % n == i: one part of a run spread over several machines)
-///       [--jsonl file]  (appends one line per game: seed, level of each slot, winners, rounds, fog, standing)
+///       [--jsonl file]  (appends one line per game: seed, level of each slot, winners, rounds, fog, standing,
+///                        share of water around the starts, play styles at the end, agent errors, seconds)
+///       [--events off|rare|normal|frequent]  (random events; off by default)
+///       [--tag text]  (copied into the line of --jsonl, to tell the games of a measurement apart)
 ///
-/// `--levels` names the level of each slot (the last is repeated). `--handicap`
+/// `--levels` names the player of each slot (the last is repeated; see
+/// [parsePlayerSpec]). `--handicap`
 /// gives slots extra: `res` times the start resources, `vision` more tiles of
 /// sight, `settlers` extra start settlers. `--alltech` hands every AI that has a
 /// library the whole tree (to look at air, sea and landings early).
@@ -107,6 +113,10 @@ void main(List<String> args) {
   final jsonl = opt('jsonl', '');
   final fog = args.contains('--fog');
   final allTech = args.contains('--alltech');
+  final tag = opt('tag', '');
+  final events = EventFrequency.values.firstWhere((e) => e.name == opt('events', 'off'));
+  // Fail before the first game, not in the middle of a long run.
+  levelsGiven.forEach(parsePlayerSpec);
   final quiet = args.contains('--quiet');
   final censusEvery = int.parse(opt('census', '0'));
   // Parts of the improved logic to switch off (see AiExperiment).
@@ -173,9 +183,7 @@ void main(List<String> args) {
     final ids = c.read(gameStateProvider).playerManager.playerIds.toList();
     for (var i = 0; i < ids.length; i++) {
       final name = levels[i < levels.length ? i : levels.length - 1];
-      // A level, or one of the simulation opponents (mediumRich, erratic, erraticRich,
-      // turtle, rusher; see lib/src/agents/neural/episode.dart).
-      final base = AiDifficulty.byName(name)?.profile ?? Opponent.byName(name)?.profile ?? AiDifficulty.easy.profile;
+      final base = parsePlayerSpec(name);
       final h = handicaps[i] ?? AiHandicap.none;
       // A handicap on the command line replaces the one of the level.
       final profile = h.isNone ? base : base.copyWith(handicap: h);
@@ -186,6 +194,10 @@ void main(List<String> args) {
     }
     if (fog) notifier.setFogOfWar(true);
     if (args.contains('--deep')) notifier.setDiplomacyDeep(true);
+    notifier.setEventFrequency(events);
+    final water = waterShare(c.read(gameStateProvider));
+    final errorsBefore = TurnOrchestrator.agentErrors;
+    final gameClock = Stopwatch()..start();
 
     var planes = 0, ships = 0, paras = 0;
     final watch = Stopwatch();
@@ -317,6 +329,14 @@ void main(List<String> args) {
         'winners': [for (final w in winners) if (ids.contains(w)) ids.indexOf(w)],
         'rounds': end.turn,
         'fog': fog,
+        'deep': args.contains('--deep'),
+        'events': events.name,
+        'distance': distance.name,
+        if (tag.isNotEmpty) 'tag': tag,
+        'water': double.parse(water.toStringAsFixed(3)),
+        'styles': [for (final id in ids) notifier.aiDoctrines[id]],
+        'errors': TurnOrchestrator.agentErrors - errorsBefore,
+        'seconds': gameClock.elapsed.inSeconds,
         'standing': [for (final id in ids) double.parse(standing(end, id, ids).toStringAsFixed(3))],
       });
       File(jsonl).writeAsStringSync('$line\n', mode: FileMode.append, flush: true);
