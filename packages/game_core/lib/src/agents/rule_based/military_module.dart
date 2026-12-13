@@ -11,6 +11,7 @@ import '../agent_session.dart';
 import 'ai_memory.dart';
 import 'ai_plan.dart';
 import 'ai_profile.dart';
+import 'ai_threat.dart' show Posture;
 import 'ai_view.dart';
 import 'front_builder.dart';
 import 'map_scan.dart';
@@ -452,6 +453,20 @@ class MilitaryModule {
   void _stayNearCity(Unit unit, AiView v) {
     final city = v.nearestCity(unit.position);
     if (city == null) return;
+    // A city centre garrisons up to 50 units with +2 defence a level: at the
+    // front, the idle soldiers stand on its tile (units there are hit first).
+    if (plan.posture != Posture.calm && v.citySafety(city) < 20 && CombatRules.isMeleeCapturer(unit) && !unit.isSiege) {
+      if (unit.position == city.position) return;
+      var there = 0;
+      for (final u in s.state.units) {
+        if (u.ownerID == s.playerId && u.isCombatUnit && u.position == city.position) there++;
+      }
+      if (there < 40 && unit.position.manhattanDistance(city.position) <= 6) {
+        final step = MapScan(s.state).stepToward(unit, city.position);
+        if (step != null) s.move(unit.id, step);
+        return;
+      }
+    }
     if (unit.position.manhattanDistance(city.position) > 3) {
       final step = MapScan(s.state).stepToward(unit, city.position);
       if (step != null) s.move(unit.id, step);
@@ -606,7 +621,9 @@ class MilitaryModule {
     // Towers fall by damage: siege and ranged units work on the towers they
     // can break, melee units take the ones in breach and otherwise wait
     // outside the reach of the towers the siege is opening.
-    if (_breachFirst) {
+    // City centres fall by damage as well (nobody walks in): the same goal
+    // logic for them whatever the level.
+    if (_breachFirst || v.enemyCities.isNotEmpty) {
       final tower = _towerGoal(unit, v);
       if (tower != null) {
         final breached = CombatRules.inBreach(tower);
@@ -716,7 +733,7 @@ class MilitaryModule {
     final melee = CombatRules.isMeleeCapturer(unit);
     Building? best;
     var bestD = 1 << 30;
-    for (final t in v.knownEnemyTowers) {
+    for (final t in [if (_breachFirst) ...v.knownEnemyTowers, ...v.enemyCities]) {
       final d = t.position.manhattanDistance(unit.position);
       if (d > towerGoalRadius || d >= bestD) continue;
       if (CombatRules.inBreach(t)) {

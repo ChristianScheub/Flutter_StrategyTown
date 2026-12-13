@@ -1,3 +1,4 @@
+import 'city_growth.dart';
 import 'terrain_events.dart';
 import '../models/buildings/building.dart';
 import '../models/buildings/city_center.dart';
@@ -14,9 +15,9 @@ import '../models/resource/resource.dart';
 ///   steps) until it has [minSitesFor] building sites: grass without a
 ///   resource, built on or not. So the core of a city by the sea or in the
 ///   woods is just shaped differently; building never moves it.
-/// * A tile both cores want belongs to the nearer city of the same player (the
-///   older one on a tie). A tile already in the core of another player's
-///   older city stays theirs.
+/// * A tile both cores want belongs to the nearer city, whoever owns it (the
+///   older one on a tie): a big city does not swallow the land around the
+///   centre of a neighbour.
 /// * The countryside of a city reaches [countrysideReach] steps beyond its
 ///   base radius.
 ///
@@ -36,13 +37,11 @@ class CityArea {
 
   // ---- numbers of the rules ----------------------------------------------------
 
-  /// The radius of the core: 2 for a village (levels 1-2), 3 for a town
-  /// (3-4), 4 from a city (5) on.
-  static int radiusFor(int level) => level >= 5 ? 4 : (level >= 3 ? 3 : 2);
+  /// The radius of the core (see [CityGrowth.radiusFor]).
+  static int radiusFor(int level) => CityGrowth.radiusFor(level);
 
-  /// How many building sites a core has at least (filled up with the nearest
-  /// grass tiles when its radius has fewer).
-  static int minSitesFor(int level) => level >= 5 ? 16 : (level >= 3 ? 12 : 8);
+  /// How many building sites a core has at least (see [CityGrowth.minSitesFor]).
+  static int minSitesFor(int level) => CityGrowth.minSitesFor(level);
 
   /// How far beyond the core radius the countryside reaches.
   static const int countrysideReach = 3;
@@ -243,8 +242,7 @@ class CityArea {
       wanted.add(tiles);
     }
 
-    // Who gets each tile: the first (oldest) city wanting it, unless a city of
-    // the same player is nearer.
+    // Who gets each tile: the nearest city wanting it (the oldest on a tie).
     final owner = <int, int>{};
     for (var i = 0; i < cities.length; i++) {
       final c = cities[i];
@@ -253,8 +251,7 @@ class CityArea {
         final j = owner[k];
         if (j == null) {
           owner[k] = i;
-        } else if (cities[j].ownerID == c.ownerID &&
-            p.manhattanDistance(c.position) < p.manhattanDistance(cities[j].position)) {
+        } else if (p.manhattanDistance(c.position) < p.manhattanDistance(cities[j].position)) {
           owner[k] = i;
         }
       }

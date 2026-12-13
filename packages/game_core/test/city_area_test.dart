@@ -52,8 +52,8 @@ void main() {
   setUp(() => GameRng.seed(1));
 
   group('the core of a city', () {
-    test('grows with the city level: radius 2, 3 and 4', () {
-      for (final (level, tiles) in [(1, 13), (2, 13), (3, 25), (4, 25), (5, 41), (9, 41)]) {
+    test('grows with the city level: radius 2, 3, 4, 5, 6 ...', () {
+      for (final (level, tiles) in [(1, 13), (2, 13), (3, 25), (4, 25), (5, 41), (6, 41), (7, 61), (9, 85), (11, 113)]) {
         final c = city(0, 0, level: level);
         final area = CityArea.of(land(buildings: [c]));
         expect(area.coreOf(c.id).length, tiles, reason: 'level $level');
@@ -89,10 +89,11 @@ void main() {
       expect(area.cityAt(pos(2, 0))!.id, a.id, reason: 'tie: the older one');
     });
 
-    test("a tile of another player's older city stays theirs", () {
+    test("a tile between cities of two players belongs to the nearer one, whoever is older", () {
       final theirs = city(0, 0, owner: 'ai_player'), mine = city(3, 0);
       final area = CityArea.of(land(buildings: [theirs, mine]));
-      expect(area.ownerAt(pos(2, 0)), 'ai_player', reason: 'nearer to mine, but theirs first');
+      expect(area.ownerAt(pos(2, 0)), 'player', reason: 'nearer to mine');
+      expect(area.ownerAt(pos(1, 0)), 'ai_player');
       expect(area.ownerAt(pos(3, 0)), 'player', reason: 'a city centre is always its own');
     });
 

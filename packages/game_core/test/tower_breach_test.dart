@@ -366,7 +366,7 @@ void main() {
     });
 
     test('an enemy barracks or farm is still taken by walking onto it', () {
-      for (final type in [BuildingType.barracks, BuildingType.farm, BuildingType.cityCenter]) {
+      for (final type in [BuildingType.barracks, BuildingType.farm]) {
         final b = Building.create(type, pos(0, 0), ownerID: 'p2');
         final soldier = unit(UnitType.soldierTroop, pos(1, 0));
         final r = MovementRules.moveUnit(world(buildings: [b], units: [soldier]), 'p1', soldier.id, pos(0, 0));

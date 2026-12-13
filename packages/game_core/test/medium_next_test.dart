@@ -772,6 +772,42 @@ void main() {
     expect(s.units.where((u) => u.ownerID == me && u.isCombatUnit).length, greaterThan(10));
   });
 
+  test('computer players do not stall in front of cities: cannons break the city and a soldier takes it from the breach', () {
+    final city = Building.create(BuildingType.cityCenter, pos(28, 1), ownerID: foe).copyWith(level: 6);
+    final units = [
+      for (var i = 0; i < 16; i++) unit(UnitType.soldierTroop, 16 + i % 6, -3 + i ~/ 6),
+      for (var i = 0; i < 12; i++) unit(UnitType.cannon, 14 + i % 6, -4 + i ~/ 6),
+    ];
+    var s = world(buildings: [city], units: units);
+    var map = s.map;
+    for (var x = -2; x <= 40; x++) {
+      for (var y = -12; y <= 12; y++) {
+        map = map.withTile(Tile(position: pos(x, y), type: TileType.grass, hasBuilding: s.buildings.any((b) => b.position == pos(x, y))));
+      }
+    }
+    s = s.copyWith(map: map);
+    var taken = -1;
+    for (var round = 1; round <= 25 && taken < 0; round++) {
+      final session = AgentSession(s, me);
+      final plan = planOf(s, AiDifficulty.mediumEnhanced);
+      MilitaryModule(session, AiMemory(), plan).run();
+      s = session.state;
+      // The foe repairs a tenth a round; my units get their actions back.
+      s = s.copyWith(buildings: [
+        for (final b in s.buildings)
+          b.ownerID == foe && b.type == BuildingType.cityCenter
+              ? b.copyWith(currentHealth: (b.currentHealth + (b.maxHealth * 0.1).ceil()).clamp(0, b.maxHealth))
+              : b
+      ], units: [for (final u in s.units) u.copyWith(actionsLeft: u.maxActions)]);
+      if (s.buildings.any((b) => b.id == city.id && b.ownerID == me)) taken = round;
+    }
+    expect(taken, inInclusiveRange(1, 25), reason: 'the city was taken within 25 rounds');
+    final held = s.buildings.firstWhere((b) => b.id == city.id);
+    expect(held.level, 3);
+    final record = s.events.captures.where((c) => c.cityId == city.id).single;
+    expect((record.taker, record.oldLevel, record.newLevel), (me, 6, 3));
+  });
+
   test('the improved Medium garrisons a threatened tower of its own', () {
     final mine = Building.create(BuildingType.defensiveTower, pos(4, 4), ownerID: me).copyWith(level: 6);
     final guards = [for (var i = 0; i < 6; i++) unit(UnitType.soldierTroop, 4 + i % 2, 6 + i ~/ 2)];

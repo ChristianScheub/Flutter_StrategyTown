@@ -1236,6 +1236,7 @@ class AiView {
   /// shot goes at another tile and its damage runs through that stack, so it
   /// fells damage / health units, at most a stack of them. Deterministic.
   double towerKills(Building tower) {
+    if (tower.type == BuildingType.cityCenter) return 0; // a city centre does not shoot
     final t = tower is DefensiveTower
         ? tower
         : DefensiveTower(

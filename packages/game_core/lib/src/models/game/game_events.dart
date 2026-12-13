@@ -1,6 +1,7 @@
 import 'package:equatable/equatable.dart';
 
 import '../../rules/veteran_rules.dart' show UnitRank, VeteranRules;
+import '../resource/resource.dart' show ResourceType;
 import '../units/unit.dart' show UnitType;
 
 
@@ -407,6 +408,107 @@ class Promotion {
   int get hashCode => Object.hash(round, unitId, unitType, owner, rank, x, y);
 }
 
+/// A building of the former owner that a captured city cost him: it was
+/// demolished because it lay outside the smaller radius of the city.
+class LostBuilding extends Equatable {
+  final String type;
+  final int level;
+  final int x;
+  final int y;
+
+  const LostBuilding({required this.type, required this.level, required this.x, required this.y});
+
+  Map<String, dynamic> toJson() => {'type': type, 'level': level, 'x': x, 'y': y};
+
+  factory LostBuilding.fromJson(Map<String, dynamic> json) =>
+      LostBuilding(type: json['type'] as String, level: json['level'] as int, x: json['x'] as int, y: json['y'] as int);
+
+  @override
+  List<Object?> get props => [type, level, x, y];
+}
+
+/// A city that fell: what the round report shows. Kept in
+/// [GameEvents.captures] (a record like [GameEvents.promotions], not part of
+/// the checksum).
+class CityCapture extends Equatable {
+  final int round;
+  final String cityId;
+  final String cityName;
+  final int x;
+  final int y;
+  final String taker;
+  final String victim;
+  final int oldLevel;
+  final int newLevel;
+
+  /// The radius of the city after the capture.
+  final int newRadius;
+
+  /// What the taker got from the stores of the victim (and the victim lost).
+  final Map<ResourceType, int> loot;
+
+  /// The buildings of the victim that were demolished (outside the new radius).
+  final List<LostBuilding> lost;
+
+  /// How many buildings went over to the taker.
+  final int gained;
+
+  const CityCapture({
+    required this.round,
+    required this.cityId,
+    required this.cityName,
+    required this.x,
+    required this.y,
+    required this.taker,
+    required this.victim,
+    required this.oldLevel,
+    required this.newLevel,
+    required this.newRadius,
+    required this.loot,
+    required this.lost,
+    required this.gained,
+  });
+
+  Map<String, dynamic> toJson() => {
+        'round': round,
+        'city': cityId,
+        'name': cityName,
+        'x': x,
+        'y': y,
+        'taker': taker,
+        'victim': victim,
+        'oldLevel': oldLevel,
+        'newLevel': newLevel,
+        'radius': newRadius,
+        'loot': {for (final e in loot.entries) e.key.name: e.value},
+        'lost': [for (final l in lost) l.toJson()],
+        'gained': gained,
+      };
+
+  factory CityCapture.fromJson(Map<String, dynamic> json) => CityCapture(
+        round: json['round'] as int,
+        cityId: json['city'] as String,
+        cityName: json['name'] as String,
+        x: json['x'] as int,
+        y: json['y'] as int,
+        taker: json['taker'] as String,
+        victim: json['victim'] as String,
+        oldLevel: json['oldLevel'] as int,
+        newLevel: json['newLevel'] as int,
+        newRadius: json['radius'] as int,
+        loot: {
+          for (final e in (json['loot'] as Map<String, dynamic>).entries)
+            ResourceType.values.firstWhere((t) => t.name == e.key): e.value as int,
+        },
+        lost: [for (final l in json['lost'] as List) LostBuilding.fromJson(l as Map<String, dynamic>)],
+        gained: json['gained'] as int,
+      );
+
+  @override
+  List<Object?> get props =>
+      [round, cityId, cityName, x, y, taker, victim, oldLevel, newLevel, newRadius, ...loot.entries.map((e) => '${e.key.name}=${e.value}'), lost, gained];
+}
+
 /// What events have put into the game: the effects that are running, the
 /// ruins on the map, the choices the players made. Empty in a game without
 /// events (and then nothing of it is saved).
@@ -428,6 +530,9 @@ class GameEvents extends Equatable {
   /// not part of the checksum, newest last).
   final List<Promotion> promotions;
 
+  /// The cities that fell lately (a record like [promotions], newest last).
+  final List<CityCapture> captures;
+
   const GameEvents({
     this.effects = const [],
     this.sites = const [],
@@ -435,6 +540,7 @@ class GameEvents extends Equatable {
     this.choices = const {},
     this.log = const [],
     this.promotions = const [],
+    this.captures = const [],
   });
 
   static const GameEvents none = GameEvents();
@@ -455,7 +561,8 @@ class GameEvents extends Equatable {
           List<TerrainChange>? terrain,
           Map<String, String>? choices,
           List<EventLogEntry>? log,
-          List<Promotion>? promotions}) =>
+          List<Promotion>? promotions,
+          List<CityCapture>? captures}) =>
       GameEvents(
         effects: effects ?? this.effects,
         sites: sites ?? this.sites,
@@ -463,7 +570,17 @@ class GameEvents extends Equatable {
         choices: choices ?? this.choices,
         log: log ?? this.log,
         promotions: promotions ?? this.promotions,
+        captures: captures ?? this.captures,
       );
+
+  /// How many fallen cities are kept.
+  static const int captureLimit = 50;
+
+  /// [capture] added to the record of fallen cities.
+  GameEvents withCapture(CityCapture capture) {
+    final all = [...captures, capture];
+    return copyWith(captures: all.length > captureLimit ? all.sublist(all.length - captureLimit) : all);
+  }
 
   /// [more] added to the record of promotions (the newest 200 are kept).
   GameEvents withPromotions(Iterable<Promotion> more) {
@@ -489,6 +606,7 @@ class GameEvents extends Equatable {
         if (choices.isNotEmpty) 'choices': {for (final k in choices.keys.toList()..sort()) k: choices[k]},
         if (withLog && log.isNotEmpty) 'log': [for (final e in log) e.toJson()],
         if (withLog && promotions.isNotEmpty) 'promotions': [for (final p in promotions) p.toJson()],
+        if (withLog && captures.isNotEmpty) 'captures': [for (final c in captures) c.toJson()],
       };
 
   factory GameEvents.fromJson(Map<String, dynamic>? json) {
@@ -500,9 +618,10 @@ class GameEvents extends Equatable {
       choices: {for (final e in (json['choices'] as Map<String, dynamic>? ?? const {}).entries) e.key: e.value as String},
       log: [for (final e in (json['log'] as List? ?? const [])) EventLogEntry.fromJson(e as Map<String, dynamic>)],
       promotions: [for (final e in (json['promotions'] as List? ?? const [])) Promotion.fromJson(e as Map<String, dynamic>)],
+      captures: [for (final e in (json['captures'] as List? ?? const [])) CityCapture.fromJson(e as Map<String, dynamic>)],
     );
   }
 
   @override
-  List<Object?> get props => [effects, sites, terrain, choices, log, promotions];
+  List<Object?> get props => [effects, sites, terrain, choices, log, promotions, captures];
 }
