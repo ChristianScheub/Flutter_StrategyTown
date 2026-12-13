@@ -38,7 +38,8 @@ void main() {
     notifier.loadGameState(state);
     // Easy computer players do not trade technologies (a hard no that can still be sent).
     for (final id in ['a', 'b', 'c']) {
-      notifier.setAiPlayerProfile(id, AiDifficulty.easy.profile);
+      // (No doctrine: no AI has played a round here, so none has a plan to forecast from.)
+      notifier.setAiPlayerProfile(id, AiDifficulty.easy.profile.copyWith(style: StyleMode.neutral));
     }
     await tester.pumpWidget(UncontrolledProviderScope(
       container: c,

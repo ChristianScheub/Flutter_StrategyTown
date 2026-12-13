@@ -49,7 +49,8 @@ void main() {
     addTearDown(container.dispose);
     final notifier = container.read(gameStateProvider.notifier);
     notifier.loadGameState(state);
-    notifier.setAiPlayerProfile('ai_player', level.profile);
+    // The forecast needs the plan of an AI that plays a doctrine, and none has played a round here: take the level without one.
+    notifier.setAiPlayerProfile('ai_player', level.profile.copyWith(style: StyleMode.neutral));
     await tester.pumpWidget(UncontrolledProviderScope(
       container: container,
       child: MaterialApp(
