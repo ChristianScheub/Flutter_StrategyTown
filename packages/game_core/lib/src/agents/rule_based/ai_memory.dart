@@ -94,8 +94,8 @@ class AiMemory {
   /// the architect, the settler and the walker of the hunt; the bridge of
   /// dams being built (for which goal, since when); whether the boats are
   /// under way and since when they load; the round a rival city was last
-  /// known; the land to look at next, when it was last looked for, and the
-  /// land looked at.
+  /// known; the land to look at next, when it was last looked for, the cells
+  /// of the map my units stood in, and the land looked at.
   Position? huntGoal;
   Set<int>? huntWater;
   Set<int> huntLand = const {};
@@ -114,6 +114,7 @@ class AiMemory {
   int huntLoadStart = 0, huntQuiet = 0;
   Position? huntSearch;
   int huntSearchTurn = -1000;
+  final Set<int> huntSeen = {};
   final List<Position> huntLooked = [];
 
   /// The architects that follow the army to build siege towers.

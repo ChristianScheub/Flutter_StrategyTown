@@ -53,11 +53,11 @@ class HuntModule {
   static const name = 'overseas';
 
   /// The land and water searches stop after this many tiles.
-  static const int _landLimit = 90000, _waterLimit = 60000;
+  static const int _landLimit = 150000, _waterLimit = 60000;
 
   /// The land search goes this far from the first city (the search for land
   /// to look at stays well inside it).
-  static const int _landReach = 150;
+  static const int _landReach = 180;
 
   /// How often the cached land and water are worked out again.
   static const int _refresh = 25;
@@ -86,14 +86,21 @@ class HuntModule {
     final state = s.state;
     final v = AiView(state, me);
     if (v.myCities.isEmpty) return;
-    final rivals = {
+    // Everybody not on my side; of those the rivals at war.
+    final side = Vision.sideOf(state, me);
+    final others = {
       for (final p in state.activePlayerIds)
-        if (p != me && DiplomacyRules.atWar(state, me, p)) p,
+        if (!side.contains(p)) p,
     };
-    if (rivals.isEmpty) {
+    if (others.isEmpty) {
       _stop();
       return;
     }
+    final rivals = {
+      for (final p in others)
+        if (DiplomacyRules.atWar(state, me, p)) p,
+    };
+    if (state.fogOfWar) _markSeen(v);
     _refreshLand(v);
     final land = mem.huntLand;
     final cities = [
@@ -117,7 +124,10 @@ class HuntModule {
       attack = true;
       mem.huntQuiet = state.turn;
     } else if (state.fogOfWar &&
+        _unfound(state, others) &&
         ((mem.huntQuiet > 0 && state.turn - mem.huntQuiet >= searchAfter) || state.turn >= searchFrom)) {
+      // Somebody (at war or not) of whom no city is known: look for them,
+      // a game is only won with everybody found.
       goal = _searchGoal(v);
       // Land within sight from my shore is looked at by a walker.
       if (goal != null && _peek(v, goal)) return;
@@ -147,6 +157,15 @@ class HuntModule {
       return;
     }
     _fleet(v, harbour, goal, water, attack);
+  }
+
+  /// Whether of one of [others] no city is known.
+  static bool _unfound(GameState state, Set<String> others) {
+    final known = {
+      for (final b in state.buildings)
+        if (b.type == BuildingType.cityCenter) b.ownerID,
+    };
+    return others.any((o) => !known.contains(o));
   }
 
   /// Land to look at that no boat can reach from my land: the next one.
@@ -268,17 +287,20 @@ class HuntModule {
     mem.huntSearchTurn = state.turn;
     final land = mem.huntLand;
     final map = state.map;
-    Position? best;
-    var bestD = 1 << 30;
+    // The players start on a circle round the middle of the map (as every
+    // player knows): land by that circle comes first, then the nearest.
+    final circle = sqrt(home.x * home.x + home.y * home.y);
+    final candidates = <(double, Position)>[];
     // Samples two tiles apart: a city is never more than two from one, so a
     // sample looked at from [_lookReach] puts the city in sight too.
-    const step = 2, reach = 110;
+    const step = 2, reach = 140;
     for (var dx = -reach; dx <= reach; dx += step) {
       for (var dy = -reach; dy <= reach; dy += step) {
         final d = dx.abs() + dy.abs();
-        if (d > reach || d >= bestD) continue;
+        if (d > reach) continue;
         final x = home.x + dx, y = home.y + dy;
         if (!map.getTileAt(x, y).isWalkable || land.contains(_key(x, y))) continue;
+        if (mem.huntSeen.contains(_cellOf(x, y))) continue;
         final p = Position(x: x, y: y);
         if (!_byOpenWater(map, x, y)) continue;
         if (mem.huntLooked.any((q) => q.manhattanDistance(p) <= step)) continue;
@@ -286,12 +308,61 @@ class HuntModule {
           mem.huntLooked.add(p);
           continue;
         }
-        best = p;
-        bestD = d;
+        final off = (sqrt(x * x + y * y) - circle).abs();
+        candidates.add((d + circleWeight * off, p));
       }
     }
+    candidates.sort((a, b) => a.$1.compareTo(b.$1));
+    // Land with room for a realm before small pockets (a few are measured).
+    Position? best;
+    for (final (_, p) in candidates.take(_sized)) {
+      if (_room(p, land) >= roomy) {
+        best = p;
+        break;
+      }
+    }
+    best ??= candidates.firstOrNull?.$2;
     mem.huntSearch = best;
     return best;
+  }
+
+  /// How much a tile off the circle of the starts counts against a sample,
+  /// per tile, beside its distance from home.
+  static const double circleWeight = 2;
+
+  /// Land of at least this many tiles has room for a realm; of the best
+  /// samples this many are measured.
+  static const int roomy = 80, _sized = 24;
+
+  /// The land round [p] that is not mine, counted up to [roomy] tiles.
+  int _room(Position p, Set<int> land) {
+    final map = s.state.map;
+    final seen = <int>{_key(p.x, p.y)};
+    final queue = [p];
+    for (var i = 0; i < queue.length && seen.length < roomy; i++) {
+      final q = queue[i];
+      for (final d in const [(1, 0), (-1, 0), (0, 1), (0, -1)]) {
+        final x = q.x + d.$1, y = q.y + d.$2;
+        final k = _key(x, y);
+        if (seen.contains(k) || land.contains(k) || !map.getTileAt(x, y).isWalkable) continue;
+        seen.add(k);
+        queue.add(Position(x: x, y: y));
+      }
+    }
+    return seen.length;
+  }
+
+  /// The side of a cell of [_markSeen]: from anywhere in it the whole cell is in sight.
+  static const int _cell = 6;
+
+  static int _cellOf(int x, int y) => _key((x / _cell).floor(), (y / _cell).floor());
+
+  /// Remembers the cells my units stand in: everything in them was in sight
+  /// (a rival city there would be known), so the search leaves them out.
+  void _markSeen(AiView v) {
+    for (final u in v.myUnits) {
+      mem.huntSeen.add(_cellOf(u.position.x, u.position.y));
+    }
   }
 
   /// Sends the fastest free land fighter to the tile of my land nearest
@@ -683,7 +754,12 @@ class HuntModule {
     if (settler == null || settler.ownerID != me) {
       final settlers = v.unitsOf(UnitType.settler).toList()
         ..sort((a, b) => a.position.manhattanDistance(site!).compareTo(b.position.manhattanDistance(site)));
+      final cities = v.myCities.toList()
+        ..sort((a, b) => a.position.manhattanDistance(site!).compareTo(b.position.manhattanDistance(site)));
       settler = settlers.firstOrNull;
+      // One far away walks for ages: a city nearer the site trains a new one.
+      final nearest = cities.firstOrNull?.position.manhattanDistance(site) ?? 0;
+      if (settler != null && settler.position.manhattanDistance(site) > nearest + _builderReach) settler = null;
       mem.huntSettler = settler?.id;
     }
     if (settler == null) {
