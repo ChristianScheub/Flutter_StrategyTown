@@ -115,6 +115,10 @@ class AiMemory {
   Position? huntSearch;
   int huntSearchTurn = -1000;
   final Set<int> huntSeen = {};
+
+  /// Technologies another module needs now (the hunt: dams, the harbour);
+  /// the research side learns them before its usual order.
+  final Set<String> urgentTechs = {};
   final List<Position> huntLooked = [];
 
   /// The architects that follow the army to build siege towers.

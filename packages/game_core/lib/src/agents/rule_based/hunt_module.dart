@@ -83,6 +83,7 @@ class HuntModule {
 
   void run() {
     if (!AiExperiment.trial(me, name)) return;
+    mem.urgentTechs.clear();
     final state = s.state;
     final v = AiView(state, me);
     if (v.myCities.isEmpty) return;
@@ -440,7 +441,6 @@ class HuntModule {
   /// (then no port is needed).
   bool _bridge(AiView v, Position goal) {
     final state = s.state;
-    if (!state.researchOf(me).completed.contains('hydraulics')) return false;
     var crossing = mem.huntBridge;
     if (crossing == null || mem.huntBridgeGoal != goal || state.turn - mem.huntBridgeTurn >= _refresh) {
       crossing = _crossing(goal);
@@ -449,6 +449,11 @@ class HuntModule {
       mem.huntBridgeTurn = state.turn;
     }
     if (crossing == null || crossing.isEmpty) return false;
+    if (!state.researchOf(me).completed.contains('hydraulics')) {
+      // The dams first: the research side learns them next.
+      mem.urgentTechs.addAll(const ['hydraulics', 'masonry', 'mathematics']);
+      return false;
+    }
     Building? at(Position p) => state.buildings.where((b) => b.position == p).firstOrNull;
     // The next tile without a dam of mine; one with another building blocks the way.
     var stand = crossing.first.$2;
@@ -616,7 +621,11 @@ class HuntModule {
     final far = harbours.firstOrNull;
     final farD = far == null ? 1 << 30 : far.position.manhattanDistance(goal);
     if (farD <= portReach) return far;
-    if (!ResearchRules.canBuild(s.state, me, BuildingType.harbour)) return far;
+    if (!ResearchRules.canBuild(s.state, me, BuildingType.harbour)) {
+      // The harbour first: the research side learns it next.
+      mem.urgentTechs.add('fishing');
+      return far;
+    }
     final better = farD - portGain;
     final scan = MapScan(s.state);
     final area = CityArea.of(s.state);
