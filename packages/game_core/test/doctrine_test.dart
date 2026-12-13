@@ -57,10 +57,11 @@ void main() {
   });
 
   group('a Medium player plays its doctrine', () {
-    test('only Medium uses doctrines, and the dials reach the memory', () {
+    test('every rule level plays a doctrine, and the dials reach the memory', () {
       expect(AiDifficulty.medium.profile.doctrines, isTrue);
-      expect(AiDifficulty.easy.profile.doctrines, isFalse);
-      expect(AiDifficulty.veryEasy.profile.doctrines, isFalse);
+      expect(AiDifficulty.easy.profile.doctrines, isTrue);
+      expect(AiDifficulty.veryEasy.profile.doctrines, isTrue);
+      expect(AiProfile.balanced.doctrines, isFalse, reason: 'the plain profile takes its dials from outside');
       var s = world(gap: 20, turn: 12);
       final session = AgentSession(s, 'a');
       final agent = RuleBasedAgent(profile: AiDifficulty.medium.profile);
