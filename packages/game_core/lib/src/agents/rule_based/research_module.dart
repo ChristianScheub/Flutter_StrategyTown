@@ -87,7 +87,7 @@ class ResearchModule {
     // Two universities first, then what the technologies unlock (harbour,
     // airfield, flak), and only then the rest of the universities.
     // The improved logic, with the market to pay for them, runs more universities.
-    final universities = plan.advanced && AiExperiment.on('universities')
+    final universities = AiExperiment.on('universities')
         ? (2 + v.myCities.length ~/ 2).clamp(2, 6)
         : (1 + v.myCities.length ~/ 2).clamp(1, 4);
     final earlyUniversities = universities < 2 ? universities : 2;
@@ -105,11 +105,8 @@ class ResearchModule {
         return building;
       }
     }
-    // The market turns idle food into iron, stone and wood (improved logic).
-    if (plan.advanced &&
-        AiExperiment.on('trade') &&
-        done.contains('trade') &&
-        v.buildingCount(BuildingType.market) == 0) {
+    // The market turns idle food into iron, stone and wood.
+    if (AiExperiment.on('trade') && done.contains('trade') && v.buildingCount(BuildingType.market) == 0) {
       return BuildingType.market;
     }
     // Sea and sky, once the technologies are there.
@@ -399,7 +396,7 @@ class ResearchModule {
     final underway = mem.homeProject[builder.id] == type && mem.buildSites.containsKey(builder.id);
     // Improved logic: while it saves up, the architect already walks to the
     // site instead of being sent back and forth by the other modules.
-    final walkAhead = plan.advanced && AiExperiment.on('architects') && !underway && !_affordable(v, cost);
+    final walkAhead = AiExperiment.on('architects') && !underway && !_affordable(v, cost);
     if (!underway && !walkAhead && !_affordable(v, cost)) return;
     if (!ResearchRules.canBuild(s.state, s.playerId, type)) return;
     if (v.visibleEnemyUnits.any((u) =>
@@ -450,8 +447,8 @@ class ResearchModule {
 
   // ---- mastery (the rule of the computer players, docs/military-mastery.md) ------------------
 
-  /// The free level of a new era goes at once to the line with the most units
-  /// (ties: the first line of [MasteryRules.lines]); the gift needs no
+  /// The free level of a new era goes at once to the line worth the most
+  /// (see [_weight]; ties: the first line of [MasteryRules.lines]); the gift needs no
   /// university and no library.
   void _chooseGifts() {
     while (s.state.researchOf(s.playerId).giftsPending > 0) {
@@ -459,9 +456,9 @@ class ResearchModule {
       if (lines.isEmpty) return;
       final v = AiView(s.state, s.playerId);
       var best = lines.first;
-      var most = -1;
+      var most = -1.0;
       for (final l in lines) {
-        final n = _holdings(v, l);
+        final n = _weight(v, l);
         if (n > most) {
           most = n;
           best = l;
@@ -481,23 +478,45 @@ class ResearchModule {
     return v.army.where((u) => types.contains(u.type)).length;
   }
 
+  /// What [line] is worth to me: the strength of its
+  /// units in the field; for the fortification line its towers and
+  /// fortresses, each counted like [_towerWorth] of strength (twice when I
+  /// feel threatened, as the towers then fight).
+  double _weight(AiView v, MasteryLine line) {
+    if (line == MasteryLine.fortification) {
+      final towers = _holdings(v, line);
+      return towers * _towerWorth * (plan.posture == Posture.calm ? 1 : 2);
+    }
+    final types = MasteryRules.unitsOf(line);
+    var sum = 0.0;
+    for (final u in v.army) {
+      if (types.contains(u.type)) sum += AiView.strengthOf(u);
+    }
+    return sum;
+  }
+
+  /// The strength a tower is counted as for the fortification line: about a
+  /// strong unit, as its level raises both its damage and its health.
+  static const double _towerWorth = 30;
+
+  /// Mastery starts from this era: its first levels cost little and help
+  /// every fight from then on.
+  static const int _masteryEra = 2;
+
   /// Buys one level of mastery at a free university when all of this holds:
-  /// - the player has researched [MasteryRules.aiMinTechs] technologies or
-  ///   stands in era [MasteryRules.aiMinEra] (whichever comes first);
+  /// - the player stands in era [_masteryEra] or later;
   /// - at most half of the universities work on mastery (the others keep to
   ///   the tree), unless no technology can be started at all (tree finished
   ///   or waiting for an era), then all may;
-  /// - the line is the one with the highest units / (level + 1) (so lines take
-  ///   turns, weighted by the number of their units); fortification takes part
+  /// - the line is the one with the highest [_weight] / (level + 1) (so lines
+  ///   take turns, weighted by the strength of their units); fortification takes part
   ///   from [MasteryRules.aiMinTowers] towers and fortresses on; a line with
   ///   no unit is never bought;
   /// - the player can pay [MasteryRules.aiStockFactor] times the price and
   ///   keeps the usual reserve (training and buildings go on).
   bool _buyMastery(AiView v) {
     final r = s.state.researchOf(s.playerId);
-    if (r.completed.length < MasteryRules.aiMinTechs && EraRules.eraOf(s.state, s.playerId) < MasteryRules.aiMinEra) {
-      return false;
-    }
+    if (EraRules.eraOf(s.state, s.playerId) < _masteryEra) return false;
     final universities = v.buildingCount(BuildingType.university);
     if (r.masteryActive.length >= universities ~/ 2 && ResearchRules.available(s.state, s.playerId).isNotEmpty) {
       return false;
@@ -510,7 +529,7 @@ class ResearchModule {
       if (held == 0 || (i.line == MasteryLine.fortification && held < MasteryRules.aiMinTowers)) continue;
       final st = MasteryRules.status(s.state, s.playerId, i.line);
       if (st.blocker != null && st.blocker != ActionError.notEnoughResources) continue;
-      final score = held / (st.level + 1);
+      final score = _weight(v, i.line) / (st.level + 1);
       if (score > bestScore) {
         bestScore = score;
         best = i.line;

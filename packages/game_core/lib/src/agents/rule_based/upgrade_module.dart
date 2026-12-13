@@ -63,8 +63,8 @@ class UpgradeModule {
 
   void run() {
     _economy();
-    if (plan.advanced && AiExperiment.on('holdCities')) _catchUp();
-    if (plan.advanced && AiExperiment.on('richTowers')) _richTowers();
+    if (plan.playsToWin && AiExperiment.on('holdCities')) _catchUp();
+    if (plan.playsToWin && AiExperiment.on('richTowers')) _richTowers();
     _defence();
     _repairWalls();
   }

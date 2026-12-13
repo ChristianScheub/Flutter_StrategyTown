@@ -74,6 +74,9 @@ class GameStateNotifier extends StateNotifier<GameState> {
   /// The rule-based agents with their latest plan (for analysing games).
   Map<String, RuleBasedAgent> get ruleAgents => _turnService.ruleAgents;
 
+  /// The rule logic of every computer player, network players included (for the simulation tools).
+  Map<String, RuleBasedAgent> get allRuleLogic => _turnService.allRuleLogic;
+
   /// Difficulty of the rule-based AI players.
   AiProfile get aiProfile => _turnService.aiProfile;
   void setAiProfile(AiProfile profile) {

@@ -72,26 +72,110 @@ class AiHandicap {
   }
 }
 
-/// The two knobs that shape how an AI player behaves, plus presets.
+/// How well a computer player's army acts together (one of the level dials,
+/// see `AiLevels`). Every step avoids mistakes; a higher one adds parts.
+enum Coordination {
+  /// Attacks as soon as a small group (see `AiLevels.waveSize`) is ready.
+  loose,
+
+  /// Attacks in waves of the usual size.
+  waves,
+
+  /// Gathers before it storms: one city as the goal of the whole army
+  /// (campaign), waits at the edge of tower reach (staging), siege towers,
+  /// splits the army into defenders and attackers.
+  gathered,
+
+  /// All of it, on every front at once: one group per enemy group, field war,
+  /// counter-strikes, siege crews and a siege army sized to breach every
+  /// tower, air power, and joining its allies' wars.
+  full;
+
+  bool atLeast(Coordination other) => index >= other.index;
+}
+
+/// How finely the units of a computer player fight (one of the level dials).
+/// None of the steps walks into a mistake: every one keeps single units out of
+/// the reach of a stronger group and pulls back badly hurt ones.
+enum TacticsLevel {
+  /// Hits the nearest enemy in reach.
+  basic,
+
+  /// Focused fire (kills first, then the most dangerous), free hits on any
+  /// enemy in reach, and closing in to strike first.
+  standard,
+
+  /// Also evades a stronger group before it strikes, hits and steps back
+  /// (kiting), and reckons who moves before its next turn.
+  full;
+
+  bool atLeast(TacticsLevel other) => index >= other.index;
+}
+
+/// Where the strategy dials (`StrategyKnobs`) of a computer player come from.
+enum StyleMode {
+  /// No doctrine: the dials are set from outside (a network's training, tests).
+  neutral,
+
+  /// One doctrine, chosen at the start (or by the player), kept all game.
+  fixed,
+
+  /// A doctrine chosen from the situation and changed when the game turns.
+  adaptive,
+}
+
+/// A set of behaviours that [AiProfile.ambition] switches on whole from
+/// [threshold] on (see `AiLevels.strategicArmy`, `AiLevels.playsToWin`).
+class AmbitionPackage {
+  final double threshold;
+  final String name;
+  const AmbitionPackage(this.threshold, this.name);
+}
+
+/// The settings of one computer player: the dials of its level (see
+/// `AiLevels`, where every level's values are) plus test-only extras.
 ///
-/// Both run from 0 to 1. They only scale thresholds in the plan (when to
-/// attack, how big the army and the reserves are); the behaviour itself is the
-/// same for every setting.
+/// Every level plays the same rules and modules; the dials only say how
+/// quickly, how ambitiously and how finely it plays.
 class AiProfile {
-  /// How early and how readily the AI attacks. Higher attacks with a smaller
-  /// advantage and earlier.
+  /// How early and how readily the AI attacks (0..1). Higher attacks with a
+  /// smaller advantage and earlier. The levels derive it from [ambition].
   final double aggressiveness;
 
   /// How much the AI holds back for safety: bigger reserves and army relative
   /// to the perceived threat.
   final double caution;
 
+  /// Rounds before the AI defends its own cities against enemies at their
+  /// door (0: at once). At most 1: a player must never look defenceless.
+  final int reactionDefence;
+
+  /// Rounds before the AI seizes a chance: an attack, a counter-strike, a
+  /// field war, or arming because a neighbour grows dangerous (0: at once).
+  final int reactionChance;
+
+  /// How much the AI wants (0..1; above 1 only on trial): the size of its
+  /// army, how fast it settles, how much it puts into towers and how firmly it
+  /// holds its war aims. Parts come on whole at the thresholds of the
+  /// [AmbitionPackage]s.
+  final double ambition;
+
+  /// How well the army acts together.
+  final Coordination coordination;
+
+  /// How finely the units fight.
+  final TacticsLevel tactics;
+
+  /// Where the strategy dials come from: a fixed or an adapting doctrine, or
+  /// from outside.
+  final StyleMode style;
+
   /// Whether the AI researches: it builds a library and universities,
   /// researches technologies and trains the units they unlock. Without it the
   /// AI plays with what everyone starts with.
   final bool researches;
 
-  /// Extras on top of the rules (none for the normal levels).
+  /// A head start (none for most levels).
   final AiHandicap handicap;
 
   /// How much diplomacy it uses.
@@ -107,11 +191,9 @@ class AiProfile {
       };
 
   /// What it remembers of the others' deeds in a game with deep diplomacy, by
-  /// level (one table, here): Very easy nothing (its diplomacy is war and
-  /// peace only); Easy conquests and betrayal; every other level (Medium,
-  /// Very hard, Hard, the Hard rules and the next version) everything, with
-  /// the situation and the others' reputation. The Adaptive AI's network sees
-  /// none of it: it plays the Hard rules on top of its own decisions.
+  /// level: Very easy nothing (its diplomacy is war and peace only); Easy
+  /// conquests and betrayal; every other level everything, with the situation
+  /// and the others' reputation.
   DiplomacyMemory get diplomacyMemory => switch (diplomacy) {
         DiplomacyLevel.basic => DiplomacyMemory.none,
         DiplomacyLevel.full => DiplomacyMemory.conquestAndBetrayal,
@@ -121,38 +203,44 @@ class AiProfile {
   /// Whether a neural network makes its big decisions.
   final bool neural;
 
-  /// Whether it picks a doctrine (a setting of the strategy dials) from what
-  /// it sees and changes it when the game turns.
-  final bool doctrines;
+  /// Whether it plays a doctrine (fixed or adapting) rather than dials set
+  /// from outside.
+  bool get doctrines => style != StyleMode.neutral;
 
-  /// Whether it plays with the improved strategic and tactical logic
-  /// (threat-aware targets, better attack timing, focused fire and so on).
-  final bool advanced;
+  /// Whether ambition reaches [package].
+  bool has(AmbitionPackage package) => ambition >= package.threshold;
 
-  /// Whether it also plays the parts still in development on top of
-  /// [advanced] (the level mediumNext), compared in tournaments with
-  /// mediumEnhanced before they are taken over.
+  /// Whether it also plays the parts still in development (the level
+  /// mediumNext), compared in tournaments before they are taken over.
   final bool next;
+
   /// How erratic it plays (0 = not at all): now and then it declares war out of
   /// the blue, answers offers at random, sends its army on a sudden raid or moves
   /// a unit for no reason, as a person or a language model might. 1 is the usual
   /// strength of it. Used for test opponents (see `ErraticAgent`).
   final double noise;
 
-  /// The name of a doctrine this player keeps all game (a test opponent that
-  /// always digs in or always rushes), or null to let it choose by the situation.
-  /// Only used with [doctrines].
+  /// The name of a doctrine this player keeps all game (a player's pick, or a
+  /// test opponent that always digs in or always rushes), or null to let it
+  /// choose. Only used when it plays doctrines.
   final String? fixedDoctrine;
 
+  /// The plain constructor is the full brain (no delays, full ambition,
+  /// coordination and tactics) with dials from outside; the levels are in
+  /// `AiLevels`.
   const AiProfile({
     required this.aggressiveness,
     required this.caution,
+    this.reactionDefence = 0,
+    this.reactionChance = 0,
+    this.ambition = 1.0,
+    this.coordination = Coordination.full,
+    this.tactics = TacticsLevel.full,
+    this.style = StyleMode.neutral,
     this.researches = false,
     this.handicap = AiHandicap.none,
     this.diplomacy = DiplomacyLevel.basic,
     this.neural = false,
-    this.doctrines = false,
-    this.advanced = false,
     this.next = false,
     this.noise = 0,
     this.fixedDoctrine,
@@ -161,28 +249,56 @@ class AiProfile {
   AiProfile copyWith(
           {double? aggressiveness,
           double? caution,
+          int? reactionDefence,
+          int? reactionChance,
+          double? ambition,
+          Coordination? coordination,
+          TacticsLevel? tactics,
+          StyleMode? style,
           bool? researches,
           AiHandicap? handicap,
           DiplomacyLevel? diplomacy,
           bool? neural,
-          bool? doctrines,
-          bool? advanced,
           bool? next,
           double? noise,
           String? fixedDoctrine}) =>
       AiProfile(
         aggressiveness: aggressiveness ?? this.aggressiveness,
         caution: caution ?? this.caution,
+        reactionDefence: reactionDefence ?? this.reactionDefence,
+        reactionChance: reactionChance ?? this.reactionChance,
+        ambition: ambition ?? this.ambition,
+        coordination: coordination ?? this.coordination,
+        tactics: tactics ?? this.tactics,
+        style: style ?? this.style,
         researches: researches ?? this.researches,
         handicap: handicap ?? this.handicap,
         diplomacy: diplomacy ?? this.diplomacy,
         neural: neural ?? this.neural,
-        doctrines: doctrines ?? this.doctrines,
-        advanced: advanced ?? this.advanced,
         next: next ?? this.next,
         noise: noise ?? this.noise,
         fixedDoctrine: fixedDoctrine ?? this.fixedDoctrine,
       );
+
+  /// Whether [other] has the same dials (what makes a level; test extras
+  /// such as [noise] and [fixedDoctrine] aside).
+  bool sameDials(AiProfile other) =>
+      aggressiveness == other.aggressiveness &&
+      caution == other.caution &&
+      reactionDefence == other.reactionDefence &&
+      reactionChance == other.reactionChance &&
+      ambition == other.ambition &&
+      coordination == other.coordination &&
+      tactics == other.tactics &&
+      style == other.style &&
+      researches == other.researches &&
+      diplomacy == other.diplomacy &&
+      neural == other.neural &&
+      next == other.next &&
+      handicap.resourceFactor == other.handicap.resourceFactor &&
+      handicap.visionBonus == other.handicap.visionBonus &&
+      handicap.extraSettlers == other.handicap.extraSettlers &&
+      handicap.resourceFloor == other.handicap.resourceFloor;
 
   /// Knob settings (how early and how hard it attacks, how careful it is).
   static const passive = AiProfile(aggressiveness: 0.3, caution: 0.4);
@@ -211,9 +327,12 @@ class AiProfile {
 
   /// Scales the wanted army size.
   double get armyFactor => 0.7 + 0.6 * caution;
+
+  /// Scales the pace of founding cities (1 at full ambition).
+  double get settlingFactor => 0.7 + 0.3 * ambition;
 }
 
-/// Parts of the improved logic ([AiProfile.advanced]) that a tournament can
+/// Parts of the logic that a tournament can
 /// switch off one by one, to measure what each is worth. All are on in play.
 class AiExperiment {
   AiExperiment._();
