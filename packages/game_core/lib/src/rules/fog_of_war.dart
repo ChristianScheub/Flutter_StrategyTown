@@ -228,6 +228,9 @@ class PerceptionTracker {
   /// when it is shown as it is now (-1: not shown, or as remembered).
   List<int> _buildingPlace = const [];
 
+  /// The game's and the known buildings by cell.
+  final _BuildingCells _realCells = _BuildingCells(), _knownCells = _BuildingCells();
+
   /// The ids of the known buildings (made when first asked; a follow only
   /// replaces buildings by ones of the same id).
   Set<String>? _knownIds;
@@ -414,21 +417,24 @@ class PerceptionTracker {
         if (!near(p) || onSide(u.ownerID)) continue;
         if (vision.sees(p) != (_place[wasAt(i)] >= 0)) return _restart();
       }
-      for (final b in real.buildings) {
+      // The buildings by cell around the moves (whether any is found does
+      // not depend on the order they are looked at in).
+      if (_realCells.anyIn(real.buildings, minX, maxX, minY, maxY, (b) {
         final p = b.position;
-        if (p.x < minX || p.x > maxX || p.y < minY || p.y > maxY) continue;
-        if (!near(p) || onSide(b.ownerID)) continue;
-        if (vision.sees(p) && !(_knownIds ??= {for (final b in buildings) b.id}).contains(b.id)) {
-          return _restart();
-        }
+        return near(p) &&
+            !onSide(b.ownerID) &&
+            vision.sees(p) &&
+            !(_knownIds ??= {for (final b in buildings) b.id}).contains(b.id);
+      })) {
+        return _restart();
       }
       // A known building that comes into sight or goes out of it is shown
       // as it is now or as remembered: all anew.
-      for (final b in buildings) {
+      if (_knownCells.anyIn(buildings, minX, maxX, minY, maxY, (b) {
         final p = b.position;
-        if (p.x < minX || p.x > maxX || p.y < minY || p.y > maxY) continue;
-        if (!near(p) || onSide(b.ownerID)) continue;
-        if (vision.sees(p) != _inSight.contains(b.id)) return _restart();
+        return near(p) && !onSide(b.ownerID) && vision.sees(p) != _inSight.contains(b.id);
+      })) {
+        return _restart();
       }
     }
     final units = [...known.units];
@@ -595,46 +601,8 @@ class FogRules {
     };
   }
 
-  /// The places in [buildings] of those within [reach] of (x, y), ascending
-  /// (see [_cellsOf]).
-  static List<int> _placesNear(List<Building> buildings, int x, int y, int reach) {
-    final cells = _cellsOf(buildings);
-    final out = <int>[];
-    final x0 = (x - reach) >> _cellShift, x1 = (x + reach) >> _cellShift;
-    final y0 = (y - reach) >> _cellShift, y1 = (y + reach) >> _cellShift;
-    for (var cx = x0; cx <= x1; cx++) {
-      for (var cy = y0; cy <= y1; cy++) {
-        final at = cells[_cellKey(cx, cy)];
-        if (at == null) continue;
-        for (final i in at) {
-          final p = buildings[i].position;
-          if ((p.x - x).abs() + (p.y - y).abs() <= reach) out.add(i);
-        }
-      }
-    }
-    if (x0 != x1 || y0 != y1) out.sort(_ascending);
-    return out;
-  }
-
-  /// The places of the buildings by cell of 16 by 16 tiles (each ascending),
-  /// for the list asked last: the game's list changes seldom within a turn.
-  static Map<int, List<int>> _cellsOf(List<Building> buildings) {
-    if (identical(buildings, _cellsList)) return _cells;
-    final cells = <int, List<int>>{};
-    for (var i = 0; i < buildings.length; i++) {
-      final p = buildings[i].position;
-      (cells[_cellKey(p.x >> _cellShift, p.y >> _cellShift)] ??= []).add(i);
-    }
-    _cellsList = buildings;
-    return _cells = cells;
-  }
-
-  static int _ascending(int a, int b) => a - b;
-
-  static const _cellShift = 4;
-  static int _cellKey(int cx, int cy) => (cx + 1048576) * 2097152 + (cy + 1048576);
-  static List<Building>? _cellsList;
-  static Map<int, List<int>> _cells = const {};
+  /// The cells of the game's buildings (see [afterCommand]).
+  static final _BuildingCells _gameCells = _BuildingCells();
 
   /// [player] looks at every tile for which [inSight] holds (or, without it,
   /// every tile within [reach] of [at]): the others' buildings there are
@@ -653,7 +621,7 @@ class FogRules {
     final all = state.buildings;
     // Within reach of [at]: only the buildings of the cells around it, in
     // list order.
-    final near = inSight == null ? _placesNear(all, ax, ay, reach) : null;
+    final near = inSight == null ? _gameCells.placesNear(all, ax, ay, reach) : null;
     for (var k = 0, n = near?.length ?? all.length; k < n; k++) {
       final b = all[near == null ? k : near[k]];
       if (!sees(b.position)) continue;
@@ -673,5 +641,65 @@ class FogRules {
     final changed = next;
     if (changed == null) return state;
     return state.copyWith(fogMemory: {...state.fogMemory, player: FogMemory(changed)});
+  }
+}
+
+/// The places of a list of buildings by cell of 16 by 16 tiles (each
+/// ascending), for the list asked last: a game's building list changes
+/// seldom within a turn.
+class _BuildingCells {
+  List<Building>? _list;
+  Map<int, List<int>> _cells = const {};
+
+  static const _shift = 4;
+  static int _key(int cx, int cy) => (cx + 1048576) * 2097152 + (cy + 1048576);
+
+  Map<int, List<int>> _of(List<Building> buildings) {
+    if (identical(buildings, _list)) return _cells;
+    final cells = <int, List<int>>{};
+    for (var i = 0; i < buildings.length; i++) {
+      final p = buildings[i].position;
+      (cells[_key(p.x >> _shift, p.y >> _shift)] ??= []).add(i);
+    }
+    _list = buildings;
+    return _cells = cells;
+  }
+
+  /// The places in [buildings] of those within [reach] of (x, y), ascending.
+  List<int> placesNear(List<Building> buildings, int x, int y, int reach) {
+    final cells = _of(buildings);
+    final out = <int>[];
+    final x0 = (x - reach) >> _shift, x1 = (x + reach) >> _shift;
+    final y0 = (y - reach) >> _shift, y1 = (y + reach) >> _shift;
+    for (var cx = x0; cx <= x1; cx++) {
+      for (var cy = y0; cy <= y1; cy++) {
+        final at = cells[_key(cx, cy)];
+        if (at == null) continue;
+        for (final i in at) {
+          final p = buildings[i].position;
+          if ((p.x - x).abs() + (p.y - y).abs() <= reach) out.add(i);
+        }
+      }
+    }
+    if (x0 != x1 || y0 != y1) out.sort(_ascending);
+    return out;
+  }
+
+  static int _ascending(int a, int b) => a - b;
+
+  /// Whether [test] holds for a building of [buildings] in the box from
+  /// (x0, y0) to (x1, y1) (and maybe a few more near it), in no order.
+  bool anyIn(List<Building> buildings, int x0, int x1, int y0, int y1, bool Function(Building b) test) {
+    final cells = _of(buildings);
+    for (var cx = x0 >> _shift, cx1 = x1 >> _shift; cx <= cx1; cx++) {
+      for (var cy = y0 >> _shift, cy1 = y1 >> _shift; cy <= cy1; cy++) {
+        final at = cells[_key(cx, cy)];
+        if (at == null) continue;
+        for (final i in at) {
+          if (test(buildings[i])) return true;
+        }
+      }
+    }
+    return false;
   }
 }
