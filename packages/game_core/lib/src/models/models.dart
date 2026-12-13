@@ -44,6 +44,8 @@ export 'game/player_manager.dart';
 export 'map/position.dart';
 export 'map/tile.dart';
 export 'map/tile_map.dart';
+export 'map/world_gen.dart';
+export 'map/world_style.dart';
 
 export 'resource/resource.dart';
 export 'resource/resources_collection.dart';

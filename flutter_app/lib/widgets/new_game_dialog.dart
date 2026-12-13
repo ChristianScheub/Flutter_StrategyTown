@@ -184,6 +184,28 @@ class _NewGameDialogState extends State<NewGameDialog> {
                     style: const TextStyle(fontSize: 12, color: Colors.grey)),
               ),
               _section(
+                'World',
+                SegmentedButton<WorldStyle>(
+                  key: const ValueKey('world-style'),
+                  style: segments,
+                  showSelectedIcon: false,
+                  segments: [
+                    for (final m in WorldStyle.values) ButtonSegment(value: m, label: Text(m.label)),
+                  ],
+                  selected: {_setup.worldStyle},
+                  onSelectionChanged: (v) => setState(() => _setup = _setup.copyWith(worldStyle: v.first)),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: Text(
+                    _setup.worldStyle == WorldStyle.realistic
+                        ? 'Seas with coasts, bays and islands, and long rivers with fords.'
+                        : 'Classic: many small lakes, no seas, no rivers.',
+                    key: const ValueKey('world-help'),
+                    style: const TextStyle(fontSize: 12, color: Colors.grey)),
+              ),
+              _section(
                 'Random events',
                 SegmentedButton<EventFrequency>(
                   key: const ValueKey('events-mode'),

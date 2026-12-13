@@ -210,7 +210,8 @@ void main() {
 
   test('trips of about 400 tiles on generated maps arrive, in about the estimated turns', () {
     for (final seed in [1, 2, 3]) {
-      final map = TileMap(seed: seed);
+      // The classic world: in the realistic one a sea can lie between start and goal (no route on foot).
+      final map = TileMap(seed: seed, style: WorldStyle.classic);
       Position walkableNear(Position p) {
         for (var r = 0; r < 40; r++) {
           for (var dx = -r; dx <= r; dx++) {

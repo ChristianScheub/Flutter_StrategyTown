@@ -76,3 +76,16 @@ GameState diplomacyGame({int seed = 1, int rounds = 100, int opponents = 3}) {
   c.dispose();
   return s;
 }
+
+/// A game nobody has played yet, in the world [style] (the map and the start
+/// are what the screenshots of the world styles compare).
+GameState freshGame({int seed = 5, WorldStyle style = WorldStyle.realistic}) {
+  GameRng.seed(seed);
+  TurnOrchestrator.verbose = false;
+  final c = ProviderContainer();
+  c.read(initGameForGuiServiceProvider).initSinglePlayerGame(
+      setup: GameSetup(levels: const ['easy', 'easy'], distance: StartDistance.near, worldStyle: style));
+  final s = c.read(gameStateProvider);
+  c.dispose();
+  return s;
+}

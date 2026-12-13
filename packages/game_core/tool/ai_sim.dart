@@ -13,7 +13,7 @@ void main(List<String> args) {
   final players = args.length > 3 ? int.parse(args[3]) : 3;
 
   final c = ProviderContainer();
-  c.read(initGameForGuiServiceProvider).initAITestGame(aiPlayerCount: players);
+  c.read(initGameForGuiServiceProvider).initAITestGame(aiPlayerCount: players, worldStyle: args.contains('--classic') ? WorldStyle.classic : WorldStyle.realistic);
   final ctl = c.read(gameControllerProvider);
   final notifier = c.read(gameStateProvider.notifier);
   final level = AiDifficulty.byName(args.length > 4 ? args[4] : 'veryEasy') ?? AiDifficulty.veryEasy;

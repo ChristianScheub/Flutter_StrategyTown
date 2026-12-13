@@ -18,7 +18,7 @@ import 'package:riverpod/riverpod.dart';
 ///
 ///   dart run tool/acceptance_sim.dart [--games 4] [--seed 1] [--players 4] [--turns 200]
 ///       [--distance near|medium|far] [--levels mediumEnhanced,...] [--modes off,on]
-///       [--shard 0/1] [--out file.jsonl] [--seesall 2,4] [--trial 1,3] [--radius 70] [--gap 12] [--deep] [--events normal]
+///       [--shard 0/1] [--out file.jsonl] [--seesall 2,4] [--trial 1,3] [--radius 70] [--gap 12] [--deep] [--events normal] [--classic]
 ///
 /// `--radius` puts the starts on a circle of that radius instead of the one
 /// of `--distance` (for maps larger than the game offers yet). A level may
@@ -81,6 +81,7 @@ void main(List<String> args) {
         radius: radius,
         gap: gap,
         deep: deep,
+        classic: args.contains('--classic'),
         events: events,
         levels: levels,
         seesAll: seesAll,
@@ -197,6 +198,7 @@ Map<String, Object?> _play({
   required int? radius,
   required int gap,
   required bool deep,
+  required bool classic,
   required EventFrequency events,
   required List<String> levels,
   required List<int> seesAll,
@@ -205,7 +207,12 @@ Map<String, Object?> _play({
   GameRng.seed(seed);
   GameEventLog.entries.clear();
   final c = ProviderContainer();
-  c.read(initGameForGuiServiceProvider).initAITestGame(aiPlayerCount: players, distance: distance, radius: radius, cityGap: gap);
+  c.read(initGameForGuiServiceProvider).initAITestGame(
+      aiPlayerCount: players,
+      distance: distance,
+      radius: radius,
+      cityGap: gap,
+      worldStyle: classic ? WorldStyle.classic : WorldStyle.realistic);
   final notifier = c.read(gameStateProvider.notifier);
   final ctl = c.read(gameControllerProvider);
   final ids = c.read(gameStateProvider).playerManager.playerIds.toList();

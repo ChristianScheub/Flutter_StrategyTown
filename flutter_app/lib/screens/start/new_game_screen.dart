@@ -154,6 +154,23 @@ class _NewGameScreenState extends State<NewGameScreen> {
             key: const ValueKey('fog-help'),
             style: const TextStyle(fontSize: 14, color: HudStyle.muted)),
       ),
+      _label('World'),
+      _Seg<WorldStyle>(
+        keyPrefix: 'world',
+        values: WorldStyle.values,
+        label: (m) => m.label,
+        value: _setup.worldStyle,
+        onChanged: (m) => setState(() => _setup = _setup.copyWith(worldStyle: m)),
+      ),
+      Padding(
+        padding: const EdgeInsets.only(top: 6),
+        child: Text(
+            _setup.worldStyle == WorldStyle.realistic
+                ? 'Seas with coasts, bays and islands, and long rivers with fords. Mountains and forests lie in clusters.'
+                : 'Classic: many small lakes and ponds, no seas and no rivers. Mountains and forests lie in clusters.',
+            key: const ValueKey('world-help'),
+            style: const TextStyle(fontSize: 14, color: HudStyle.muted)),
+      ),
       _label('Diplomacy'),
       _Seg<DiplomacyMode>(
         keyPrefix: 'diplomacy',
@@ -304,6 +321,8 @@ class _NewGameScreenState extends State<NewGameScreen> {
             if (_setup.fogOfWar) const TextSpan(text: ' · fog of war', style: TextStyle(color: HudStyle.gold)),
             if (_setup.diplomacy == DiplomacyMode.deep)
               const TextSpan(text: ' · deep diplomacy', style: TextStyle(color: HudStyle.gold)),
+            if (_setup.worldStyle == WorldStyle.classic)
+              const TextSpan(text: ' · classic world', style: TextStyle(color: HudStyle.gold)),
             if (_setup.events.isOn)
               TextSpan(text: ' · ${_setup.events.label.toLowerCase()} events', style: const TextStyle(color: HudStyle.gold)),
           ]),

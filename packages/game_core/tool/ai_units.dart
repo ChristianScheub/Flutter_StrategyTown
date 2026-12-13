@@ -9,7 +9,7 @@ void main(List<String> args) {
   final players = args.length > 2 ? int.parse(args[2]) : 2;
   final level = AiDifficulty.byName(args.length > 3 ? args[3] : 'easy') ?? AiDifficulty.easy;
   final c = ProviderContainer();
-  c.read(initGameForGuiServiceProvider).initAITestGame(aiPlayerCount: players);
+  c.read(initGameForGuiServiceProvider).initAITestGame(aiPlayerCount: players, worldStyle: args.contains('--classic') ? WorldStyle.classic : WorldStyle.realistic);
   c.read(gameStateProvider.notifier).setAiProfile(level.profile);
   final ctl = c.read(gameControllerProvider);
   for (var i = 0; i < turns && !c.read(gameStateProvider).isGameOver; i++) {

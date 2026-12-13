@@ -179,8 +179,9 @@ void main() {
       final a = TileMap(seed: 7);
       final b = TileMap(seed: 7);
       var fish = 0, water = 0;
-      for (var x = -40; x < 40; x++) {
-        for (var y = -40; y < 40; y++) {
+      // Far enough from the start for there to be a sea in the realistic world.
+      for (var x = -150; x < 150; x++) {
+        for (var y = -150; y < 150; y++) {
           final t = a.getTile(pos(x, y));
           expect(t.resourceType, b.getTile(pos(x, y)).resourceType);
           if (t.type == TileType.water) {

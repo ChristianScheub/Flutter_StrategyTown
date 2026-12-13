@@ -5,6 +5,8 @@ import '../game_rng.dart';
 import 'position.dart';
 import '../resource/resource.dart';
 import 'tile.dart';
+import 'world_gen.dart';
+import 'world_style.dart';
 
 /// Immutable world map.
 ///
@@ -28,8 +30,16 @@ class TileMap extends Equatable {
   /// sharing it between copies with the same seed is safe.
   final Map<String, Tile> _generated;
 
-  TileMap({int? seed})
-      : this._(seed ?? GameRng.nextWorldSeed(), _Overrides(const {}), <String, Tile>{});
+  TileMap({int? seed, WorldStyle style = WorldStyle.realistic})
+      : this._(seed ?? GameRng.nextWorldSeed(), _Overrides(const {}), <String, Tile>{}, null, null, null, null, style);
+
+  /// How the terrain is generated (see [WorldStyle]); part of what makes the
+  /// map, like the [seed].
+  final WorldStyle style;
+
+  /// The water of a [WorldStyle.realistic] map (null for the classic one),
+  /// shared by the copies of the map like the generated tiles.
+  final WorldGen? _world;
 
   /// The same tiles as [_generated] and [_overrides], keyed by one integer:
   /// building a string key for every look-up was the main cost of path
@@ -37,9 +47,11 @@ class TileMap extends Equatable {
   final Map<int, Tile> _generatedByKey;
 
   TileMap._(this.seed, this._changes, this._generated,
-      [Map<int, Tile>? generatedByKey, this._overridesGiven, _TileGrid? grid, this._madeFrom])
+      [Map<int, Tile>? generatedByKey, this._overridesGiven, _TileGrid? grid, this._madeFrom,
+      this.style = WorldStyle.realistic, WorldGen? world])
       : _generatedByKey = generatedByKey ?? <int, Tile>{},
-        _grid = grid ?? _TileGrid();
+        _grid = grid ?? _TileGrid(),
+        _world = world ?? (style == WorldStyle.realistic ? WorldGen(seed) : null);
 
   /// The tiles near the centre in arrays, shared together with [_generated].
   final _TileGrid _grid;
@@ -127,6 +139,8 @@ class TileMap extends Equatable {
           : _overridesInt,
       _grid,
       (this, tile.position.x, tile.position.y),
+      style,
+      _world,
     );
     _grid.markOverridden(tile.position.x, tile.position.y);
     return next;
@@ -158,13 +172,61 @@ class TileMap extends Equatable {
     if (tile.type != TileType.water || tile.resourceType != null) return tile;
     final r = Random(_cellSeed(tile.position.x, tile.position.y) ^ 0x4F15);
     if (r.nextInt(100) >= 8) return tile;
+    // Not in a river or a creek: only where the water is wide (a sea or a lake).
+    if (_world != null && _waterNeighbours(tile.position.x, tile.position.y) < openWaterNeighbours) return tile;
     return tile.copyWith(resourceType: ResourceType.food, resourceAmount: 60 + r.nextInt(60));
+  }
+
+  /// A water tile with at least this many of its 8 neighbours water too is open
+  /// water (sea or lake), as opposed to a river of one or two tiles.
+  static const int openWaterNeighbours = 5;
+
+  /// How many of the 8 tiles around ([x], [y]) are water in the realistic world.
+  int _waterNeighbours(int x, int y) {
+    final world = _world!;
+    var n = 0;
+    for (var dy = -1; dy <= 1; dy++) {
+      for (var dx = -1; dx <= 1; dx++) {
+        if (dx == 0 && dy == 0) continue;
+        final k = world.kindAt(x + dx, y + dy);
+        if (k == WorldKind.sea || k == WorldKind.river || k == WorldKind.lake) n++;
+      }
+    }
+    return n;
+  }
+
+  /// Whether ([x], [y]) is water that boats and harbours treat as open water:
+  /// any water in the classic world; in the realistic world a sea or a lake,
+  /// not a river of one or two tiles (where the water is too narrow to build
+  /// a harbour).
+  bool isOpenWater(int x, int y) {
+    if (getTileAt(x, y).type != TileType.water) return false;
+    if (_world == null) return true;
+    var n = 0;
+    for (var dy = -1; dy <= 1; dy++) {
+      for (var dx = -1; dx <= 1; dx++) {
+        if ((dx != 0 || dy != 0) && getTileAt(x + dx, y + dy).type == TileType.water) n++;
+      }
+    }
+    return n >= openWaterNeighbours;
   }
 
   int _cellSeed(int x, int y) =>
       ((x * 73856093) ^ (y * 19349663) ^ ((seed % 65521) * 83492791)) & 0x7fffffff;
 
   Tile _generateTile(Position position) {
+    // The realistic world: its water first (seas, rivers, lakes, fords); the
+    // rest is the classic terrain without the classic water, so mountains,
+    // forests and resources are the same in both styles.
+    final world = _world;
+    if (world != null) {
+      final kind = world.kindAt(position.x, position.y);
+      if (kind == WorldKind.sea || kind == WorldKind.river || kind == WorldKind.lake) {
+        return Tile(position: position, type: TileType.water);
+      }
+      if (kind == WorldKind.ford) return Tile(position: position, type: TileType.grass);
+    }
+    final classicWater = world == null;
     // Per-tile randomness derived from seed + position, so generation is reproducible.
     final rnd = Random(_cellSeed(position.x, position.y));
     // Enhanced procedural generation
@@ -190,7 +252,7 @@ class TileMap extends Equatable {
       final lakeSize = featureRandom.nextInt(5) + 3;  // 3-7 tiles wide
       
       // Lakes are circular
-      if (_isPartOfFeature(position.x, position.y, lakeX, lakeY, lakeSize)) {
+      if (classicWater && _isPartOfFeature(position.x, position.y, lakeX, lakeY, lakeSize)) {
         return Tile(
           position: position,
           type: TileType.water,
@@ -200,18 +262,20 @@ class TileMap extends Equatable {
     
     // Create rivers (more linear water features)
     final riverSeed = position.x * position.y % 100;
+    // (The random draw below is made in the realistic world too, so the
+    // resources that follow come out as they do in the classic one.)
     if (riverSeed < 3) { // 3% chance for a river
       // Either horizontal or vertical river
       if (position.x % 50 == 0 || position.y % 40 == 0) {
         // Add some meandering by checking nearby positions
         final riverWiggle = rnd.nextInt(3) - 1;
-        if (position.x % 50 == 0 && (position.y + riverWiggle) % 3 == 0) {
+        if (classicWater && position.x % 50 == 0 && (position.y + riverWiggle) % 3 == 0) {
           return Tile(
             position: position,
             type: TileType.water,
           );
         }
-        if (position.y % 40 == 0 && (position.x + riverWiggle) % 3 == 0) {
+        if (classicWater && position.y % 40 == 0 && (position.x + riverWiggle) % 3 == 0) {
           return Tile(
             position: position,
             type: TileType.water,
@@ -263,7 +327,7 @@ class TileMap extends Equatable {
     }
     
     // Base terrain using perlin noise
-    if (perlin < 0.25) {
+    if (perlin < 0.25 && classicWater) {
       type = TileType.water;
     } else if (perlin > 0.85) {
       type = TileType.mountain;
@@ -333,6 +397,8 @@ class TileMap extends Equatable {
 
   Map<String, dynamic> toJson() => {
         'seed': seed,
+        // Only the classic world is named: no entry means the realistic one.
+        if (style != WorldStyle.realistic) 'style': style.name,
         'overrides': {
           for (final e in _overrides.entries) e.key: e.value.toJson(),
         },
@@ -342,17 +408,23 @@ class TileMap extends Equatable {
     final seed = (json['seed'] as int?) ?? 0;
     // Old saves stored every generated tile under 'tiles'; treat them as overrides.
     final raw = (json['overrides'] ?? json['tiles'] ?? const {}) as Map<String, dynamic>;
+    final style = WorldStyle.values.firstWhere((s) => s.name == json['style'], orElse: () => WorldStyle.realistic);
     return TileMap._(
       seed,
       _Overrides(Map.unmodifiable({
         for (final e in raw.entries) e.key: Tile.fromJson(e.value as Map<String, dynamic>),
       })),
       <String, Tile>{},
+      null,
+      null,
+      null,
+      null,
+      style,
     );
   }
 
   @override
-  List<Object?> get props => [seed, _overrides];
+  List<Object?> get props => [seed, style, _overrides];
 }
 
 /// The changed tiles keyed by integer: a map, and the tiles changed since it

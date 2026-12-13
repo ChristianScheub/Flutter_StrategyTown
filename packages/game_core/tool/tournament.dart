@@ -14,6 +14,7 @@ import 'package:riverpod/riverpod.dart';
 ///       [--alltech] [--quiet] [--census 50]   (every N rounds a list of what each player has)
 ///       [--fog]   (fog of war: every player knows only what it sees and has seen)
 ///       [--deep]  (deep diplomacy: incidents, opinions and reputation; see GameState.diplomacyDeep)
+///       [--classic]  (the classic world instead of the realistic one: see WorldStyle)
 ///
 /// `--levels` names the level of each slot (the last is repeated). `--handicap`
 /// gives slots extra: `res` times the start resources, `vision` more tiles of
@@ -123,7 +124,7 @@ void main(List<String> args) {
     GameRng.seed(seed);
     GameEventLog.entries.clear();
     final c = ProviderContainer();
-    c.read(initGameForGuiServiceProvider).initAITestGame(aiPlayerCount: players, distance: distance, cityGap: cityGap);
+    c.read(initGameForGuiServiceProvider).initAITestGame(aiPlayerCount: players, distance: distance, cityGap: cityGap, worldStyle: args.contains('--classic') ? WorldStyle.classic : WorldStyle.realistic);
     final notifier = c.read(gameStateProvider.notifier);
     final ctl = c.read(gameControllerProvider);
     final ids = c.read(gameStateProvider).playerManager.playerIds.toList();

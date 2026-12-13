@@ -94,3 +94,7 @@ walls.
 | `07-find-dialog.png` | "You found: Medicine (Era 1)" with the gap in the tree |
 | `08-sword-commander-aura-2d.png`, `...-3d.png` | A commander with the sword: reach of 3 tiles, the sword's card in the report |
 | `09-plague-region-2d.png`, `...-3d.png` | A plague: its region, the units that fell ill, the card with the rounds left |
+
+## The realistic world (`map/`)
+
+`tool/map_screenshots.sh` runs `flutter_app/test/screenshots/map_screenshots_test.dart` (the same tools as above: real screens, real fonts, a seeded game) and writes `docs/pr-screenshots/map/`. See `map/README.md` for the pictures. The pictures above this section were taken before the realistic world existed: they show the classic world (a new `tool/pr_screenshots.sh` run draws the realistic one, with other maps at the same seeds).
