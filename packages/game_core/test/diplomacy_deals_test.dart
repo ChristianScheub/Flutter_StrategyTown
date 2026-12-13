@@ -430,6 +430,20 @@ void main() {
       // Very easy and Easy do not weigh the situation.
       expect(DiplomacyOpinion.of(close(3), 'a', 'b', memory: easy.diplomacyMemory).factors, isEmpty);
     });
+
+    test('the closeness is measured against the game city gap when it is set', () {
+      GameState at(int d, int cityGap) => world().copyWith(cityGap: cityGap, buildings: [
+            Building.create(BuildingType.cityCenter, pos(0, 100), ownerID: 'a'),
+            Building.create(BuildingType.cityCenter, pos(d, 100), ownerID: 'b'),
+          ]);
+      List<String> labels(GameState s) => DiplomacyOpinion.of(s, 'a', 'b').factors.map((f) => f.label).toList();
+      expect(DiplomacyOpinion.referenceGap(at(10, 0)), 12);
+      expect(DiplomacyOpinion.referenceGap(at(10, 16)), 16);
+      // 14 tiles apart: not close against 12, close against a gap of 16.
+      expect(labels(at(14, 0)), isNot(contains('Cities close together')));
+      final f = DiplomacyOpinion.of(at(14, 16), 'a', 'b').factors.firstWhere((f) => f.label == 'Cities close together');
+      expect(f.value, -DiplomacyOpinion.landCloseMax * (1 - 14 / 16));
+    });
   });
 
   group('what they say', () {

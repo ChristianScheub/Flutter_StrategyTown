@@ -50,12 +50,16 @@ class DiplomacyOpinion {
 
   /// Land competition (deep diplomacy, in the situation): cities close
   /// together are a pressure. The nearest pair of cities of the two players
-  /// closer than [landReference] tiles (the usual gap between cities; the
-  /// game has no setting for it yet) costs up to [landCloseMax] points,
+  /// closer than the reference gap (the game's city gap when one is set,
+  /// else [landReference]; see [referenceGap]) costs up to [landCloseMax] points,
   /// growing as they come nearer; each city of the other within [landRadius]
   /// tiles of one of mine costs [landCrowdEach], at most [landCrowdMax].
   /// First values, not measured.
   static const int landReference = 12;
+
+  /// The gap the closeness of cities is measured against: the game's city gap
+  /// when the game has one, else [landReference].
+  static int referenceGap(GameState state) => state.cityGap > 0 ? state.cityGap : landReference;
   static const double landCloseMax = 10;
   static const int landRadius = 15;
   static const double landCrowdEach = 2;
@@ -152,8 +156,9 @@ class DiplomacyOpinion {
     return DiplomacyOpinion(a, b, factors);
   }
 
-  /// The pressure of land competition between [a] and [b] (see [landReference]).
+  /// The pressure of land competition between [a] and [b] (see [referenceGap]).
   static List<DiplomacyFactor> _landFactors(GameState state, String a, String b) {
+    final reference = referenceGap(state);
     final mine = [for (final c in state.buildings) if (c.ownerID == a && c.type == BuildingType.cityCenter) c.position];
     final theirs = [for (final c in state.buildings) if (c.ownerID == b && c.type == BuildingType.cityCenter) c.position];
     if (mine.isEmpty || theirs.isEmpty) return const [];
@@ -167,9 +172,9 @@ class DiplomacyOpinion {
       }
     }
     final out = <DiplomacyFactor>[];
-    if (nearest < landReference) {
-      out.add(DiplomacyFactor('Cities close together', -landCloseMax * (1 - nearest / landReference),
-          'the nearest are $nearest tiles apart (usual gap $landReference)'));
+    if (nearest < reference) {
+      out.add(DiplomacyFactor('Cities close together', -landCloseMax * (1 - nearest / reference),
+          'the nearest are $nearest tiles apart (usual gap $reference)'));
     }
     if (crowding.isNotEmpty) {
       final v = (crowding.length * landCrowdEach).clamp(0, landCrowdMax).toDouble();
