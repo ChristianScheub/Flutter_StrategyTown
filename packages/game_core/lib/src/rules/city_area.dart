@@ -149,7 +149,7 @@ class CityArea {
     return made;
   }
 
-  static int _key(int x, int y) => (x + 1048576) * 4194304 + (y + 1048576);
+  static int _key(int x, int y) => (x + 16384) * 32768 + (y + 16384);
 
   static bool _site(Tile t) => t.type == TileType.grass && t.resourceType == null;
 

@@ -577,9 +577,9 @@ class MilitaryModule {
   /// once (the views of a turn share their lists of enemies).
   static bool _anyUnitAt(List<Unit> units, Position p) {
     final tiles = _tilesOf[units] ??= {
-      for (final u in units) (u.position.x + 1048576) * 4194304 + (u.position.y + 1048576),
+      for (final u in units) (u.position.x + 16384) * 32768 + (u.position.y + 16384),
     };
-    return tiles.contains((p.x + 1048576) * 4194304 + (p.y + 1048576));
+    return tiles.contains((p.x + 16384) * 32768 + (p.y + 16384));
   }
 
   static final Expando<Set<int>> _tilesOf = Expando();
@@ -789,7 +789,7 @@ class _UnitGrid {
   }
 
   static int _of(int v) => v >= 0 ? v ~/ _size : -((-v - 1) ~/ _size) - 1;
-  static int _cell(int cx, int cy) => (cx + 1048576) * 4194304 + (cy + 1048576);
+  static int _cell(int cx, int cy) => (cx + 16384) * 32768 + (cy + 16384);
 
   /// The cells of the square around ([x], [y]) that holds every tile within
   /// [radius] steps, leaving out those wholly beyond reach: written to the

@@ -217,7 +217,7 @@ class PathFinder {
   // Tiles are keyed by one integer in the searches: hashing a Position (an
   // Equatable) allocates, and a search touches thousands of tiles. Plain
   // arithmetic keeps this exact on the web, where bit operations are 32 bit.
-  static const _span = 4194304, _shift = 1048576;
+  static const _span = 32768, _shift = 16384;
   static int _key(int x, int y) => (x + _shift) * _span + (y + _shift);
 
   static List<Position>? _path(GameState state, Unit unit, Position target, int maxNodes) {

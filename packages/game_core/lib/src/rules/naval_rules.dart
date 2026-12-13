@@ -58,7 +58,7 @@ class NavalRules {
   /// [canLandOn] for many tiles of one state: who stands where (and the
   /// dams) is collected once.
   static bool Function(Position) landing(GameState state, String playerId) {
-    int key(Position p) => (p.x + 1048576) * 4194304 + (p.y + 1048576);
+    int key(Position p) => (p.x + 16384) * 32768 + (p.y + 16384);
     final aboard = {for (final ids in state.cargo.values) ...ids};
     final standing = {
       for (final u in state.units)
