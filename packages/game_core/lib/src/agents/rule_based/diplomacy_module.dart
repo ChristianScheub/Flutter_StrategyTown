@@ -68,7 +68,7 @@ class DiplomacyModule {
   /// On trial ('peaceFog'): the strength of [id] as seen or remembered,
   /// without the guess that it is at least mine.
   double _seenStrength(String id) {
-    final seen = (_strengths[s.state.units] ??= _strengthsOf(s.state.units))[id] ?? 0.0;
+    final seen = (_strengths[s.state.units] ??= _strengthsOf(s.state))[id] ?? 0.0;
     final last = mem.seenStrength[id];
     final remembered = last == null ? 0.0 : last.$2 * pow(strengthFade, s.state.turn - last.$1);
     return max(seen, remembered);
