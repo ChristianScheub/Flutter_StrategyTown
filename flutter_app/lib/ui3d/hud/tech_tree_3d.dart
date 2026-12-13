@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:game_core/game_core.dart';
 
+import 'era_view.dart';
 import 'hud_style.dart';
 import 'model_icon.dart' show ResourceIcon;
 import '../../utils/amounts.dart';
@@ -11,21 +12,38 @@ import '../../utils/amounts.dart';
 /// Where a technology stands for the current player.
 enum TechStatus { researched, researching, available, locked, soon }
 
-/// The research tree in the style of the 3D interface: one tree per era,
-/// columns are tiers, rows are branches, lines lead from what a technology
-/// needs to it. Tap a technology for its details and to start it.
+/// What the filter of the tree leaves lit; the rest is dimmed (the tree keeps
+/// its shape, so nothing jumps).
+enum TechFilter {
+  all('All'),
+  military('Military'),
+  economy('Economy'),
+  available('Available now');
+
+  final String label;
+  const TechFilter(this.label);
+}
+
+/// The research tree in the style of the 3D interface: one band per era
+/// (tabs I to V, with the planned first and last era locked), columns are
+/// tiers, rows are branches, lines show what the selected technology needs
+/// and what it opens. Tap a technology for its details and to start it: in a
+/// side column on a wide screen, in a sheet at the bottom on a narrow one.
 class TechTree3D extends ConsumerStatefulWidget {
-  const TechTree3D({super.key});
+  /// A technology to show selected when the tree opens (null: the recommended one).
+  final String? focus;
+
+  const TechTree3D({super.key, this.focus});
 
   /// Opens the tree over the map.
-  static Future<void> show(BuildContext context) {
+  static Future<void> show(BuildContext context, {String? focus}) {
     final theme = HudStyle.theme(Theme.of(context));
     return Navigator.of(context).push(PageRouteBuilder<void>(
       opaque: false,
       barrierColor: const Color(0x99000000),
       transitionDuration: const Duration(milliseconds: 200),
       reverseTransitionDuration: const Duration(milliseconds: 150),
-      pageBuilder: (_, __, ___) => Theme(data: theme, child: const TechTree3D()),
+      pageBuilder: (_, __, ___) => Theme(data: theme, child: TechTree3D(focus: focus)),
       transitionsBuilder: (_, a, __, child) => FadeTransition(
         opacity: a,
         child: ScaleTransition(scale: Tween(begin: 0.97, end: 1.0).animate(a), child: child),
@@ -71,21 +89,73 @@ class TechTree3D extends ConsumerStatefulWidget {
     TechBranch.air: 'Air',
   };
 
+  /// Whether [t] is lit by [filter].
+  static bool lit(TechFilter filter, GameState state, String me, Technology t) => switch (filter) {
+        TechFilter.all => true,
+        TechFilter.military => EraView.isMilitary(t),
+        TechFilter.economy => !EraView.isMilitary(t),
+        TechFilter.available => statusOf(state, me, t) == TechStatus.available,
+      };
+
   @override
   ConsumerState<TechTree3D> createState() => _TechTree3DState();
+}
+
+/// How the tree is laid out for a window.
+enum _Mode {
+  /// Narrow or portrait: the details are a sheet at the bottom.
+  sheet,
+
+  /// Phone held sideways: a narrow side column that can be folded away.
+  side,
+
+  /// Desktop and tablet: a wide side column.
+  wide,
 }
 
 class _TechTree3DState extends ConsumerState<TechTree3D> {
   int? _era;
   String? _selected;
+  TechFilter _filter = TechFilter.all;
 
-  /// On a phone the tree opens a little zoomed out.
-  final _phoneView = TransformationController(Matrix4.diagonal3Values(0.85, 0.85, 1));
+  /// The side column is folded away (phone held sideways).
+  bool _folded = false;
+
+  /// Where the tree is panned to, and whether it still has to bring the
+  /// selected technology into view (on opening and when the era changes).
+  final _view = TransformationController();
+  bool _focusPending = true;
+  final _tabKey = GlobalKey();
 
   @override
   void dispose() {
-    _phoneView.dispose();
+    _view.dispose();
     super.dispose();
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    // The star is preselected: open the tree, press Research.
+    final state = ref.read(gameStateProvider);
+    final me = state.currentPlayerId;
+    final star = widget.focus ?? EraView.recommended(state, me);
+    if (star != null && TechTree.standard.byId(star) != null) {
+      _selected = star;
+      _era = TechTree.standard.byId(star)?.era;
+    }
+    WidgetsBinding.instance.addPostFrameCallback((_) => _showTab());
+  }
+
+  /// Scrolls the strip of eras to the open one.
+  void _showTab() {
+    final tab = _tabKey.currentContext;
+    if (tab != null && mounted) Scrollable.ensureVisible(tab, duration: Duration.zero, alignment: 0.5);
+  }
+
+  static _Mode _modeOf(Size size) {
+    if (size.width < 600 || size.height > size.width) return _Mode.sheet;
+    return size.width < 900 ? _Mode.side : _Mode.wide;
   }
 
   @override
@@ -94,15 +164,46 @@ class _TechTree3DState extends ConsumerState<TechTree3D> {
     final me = state.currentPlayerId;
     final tree = TechTree.standard;
     final research = state.researchOf(me);
+    final size = MediaQuery.sizeOf(context);
+    final mode = _modeOf(size);
     // Open the newest era that is unlocked.
     final era = _era ??= EraRules.eraOf(state, me);
     final techs = tree.technologies.where((t) => t.era == era).toList();
-    final compact = MediaQuery.sizeOf(context).width < 600;
+    final compact = size.width < 900;
     final layout = TechLayout.of(techs, compact: compact);
     final selected = _selected == null ? null : tree.byId(_selected!);
-    final wide = MediaQuery.sizeOf(context).width >= 900;
-    final details = selected == null ? null : _details(selected, state, me, research, wide);
+    final visible = EraRules.visibleRivals(state, me);
+    final star = EraView.recommended(state, me);
+    final graph = _graph(techs, layout, state, me, research, compact, star, visible);
 
+    Widget? sideColumn() {
+      if (mode == _Mode.sheet) return null;
+      final width = mode == _Mode.wide ? 340.0 : 250.0;
+      if (_folded) {
+        return Container(
+          width: 48,
+          decoration: const BoxDecoration(border: Border(left: BorderSide(color: HudStyle.rim))),
+          alignment: Alignment.topCenter,
+          padding: const EdgeInsets.only(top: 4),
+          child: IconButton(
+            key: const ValueKey('techUnfold'),
+            tooltip: 'Show the details',
+            icon: const Icon(Icons.chevron_left),
+            onPressed: () => setState(() => _folded = false),
+          ),
+        );
+      }
+      return Container(
+        key: const ValueKey('techSide'),
+        width: width,
+        decoration: const BoxDecoration(border: Border(left: BorderSide(color: HudStyle.rim))),
+        child: selected == null
+            ? _emptyDetails(state, me, research, star)
+            : _details(selected, state, me, research, visible, star, side: true),
+      );
+    }
+
+    final side = sideColumn();
     return CallbackShortcuts(
       bindings: {const SingleActivator(LogicalKeyboardKey.escape): () => Navigator.of(context).maybePop()},
       child: Focus(
@@ -111,40 +212,39 @@ class _TechTree3DState extends ConsumerState<TechTree3D> {
           type: MaterialType.transparency,
           child: SafeArea(
             child: Padding(
-              padding: EdgeInsets.all(wide ? 24 : 8),
+              padding: EdgeInsets.all(mode == _Mode.wide ? 24 : 8),
               child: Container(
                 clipBehavior: Clip.antiAlias,
                 decoration: HudStyle.box(color: const Color(0xF20D131B), radius: 16),
                 child: Column(
                   children: [
-                    _header(state, me, research, era, compact),
+                    _header(state, me, research, era, mode, star),
+                    const Divider(height: 1, color: HudStyle.rim),
+                    _gate(state, me, era, mode),
+                    if (!ResearchRules.hasLibrary(state, me)) _noLibrary(),
                     const Divider(height: 1, color: HudStyle.rim),
                     Expanded(
                       child: Row(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
                           Expanded(
-                            // On a phone a tap into the tree closes the details below it.
+                            // On a phone a tap into the tree closes the sheet below it.
                             child: GestureDetector(
                               behavior: HitTestBehavior.opaque,
-                              onTap: !wide && _selected != null ? () => setState(() => _selected = null) : null,
-                              child: _graph(techs, layout, state, me, research, compact),
+                              onTap: mode == _Mode.sheet && _selected != null ? () => setState(() => _selected = null) : null,
+                              child: graph,
                             ),
                           ),
-                          if (wide && details != null)
-                            Container(
-                              width: 340,
-                              decoration: const BoxDecoration(border: Border(left: BorderSide(color: HudStyle.rim))),
-                              child: details,
-                            ),
+                          if (side != null) side,
                         ],
                       ),
                     ),
-                    if (!wide && details != null)
+                    if (mode == _Mode.sheet && selected != null)
                       Container(
-                        constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.45),
+                        key: const ValueKey('techSheet'),
+                        constraints: BoxConstraints(maxHeight: size.height * 0.46),
                         decoration: const BoxDecoration(border: Border(top: BorderSide(color: HudStyle.rim))),
-                        child: details,
+                        child: _details(selected, state, me, research, visible, star, side: false),
                       ),
                   ],
                 ),
@@ -158,140 +258,388 @@ class _TechTree3DState extends ConsumerState<TechTree3D> {
 
   // Header -------------------------------------------------------------------
 
-  Widget _header(GameState state, String me, PlayerResearch research, int era, bool compact) {
+  Widget _noLibrary() => Container(
+        key: const ValueKey('noLibraryBanner'),
+        width: double.infinity,
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+        color: const Color(0x24E3A84E),
+        child: const Row(children: [
+          Icon(Icons.lock_outline, size: 16, color: Color(0xFFE3A84E)),
+          SizedBox(width: 8),
+          Flexible(
+            child: Text.rich(
+              TextSpan(children: [
+                TextSpan(text: 'Build a Library', style: TextStyle(fontWeight: FontWeight.w700)),
+                TextSpan(text: ' with an architect to start research'),
+              ]),
+              style: TextStyle(color: Color(0xFFF2D9A8), fontSize: 12.5),
+            ),
+          ),
+        ]),
+      );
+
+  Widget _header(GameState state, String me, PlayerResearch research, int era, _Mode mode, String? star) {
     final tree = TechTree.standard;
-    final hasLibrary = ResearchRules.hasLibrary(state, me);
-    final unis = state.buildings.where((b) => b.ownerID == me && b.type == BuildingType.university).length;
-    final busy = research.active.length;
-    final tabs = [
-      for (final e in [for (final i in EraRules.eras) i.number])
-        _eraTab(
+    final sheet = mode == _Mode.sheet;
+    // Era 0 (Stone Age) and VI (Digitalisation) are only planned: locked.
+    Widget tab(int e) => _eraTab(
           e,
           selected: e == era,
           open: ResearchRules.eraUnlocked(state, me, e),
           done: tree.technologies.where((t) => t.era == e && research.completed.contains(t.id)).length,
           total: tree.technologies.where((t) => t.era == e).length,
-        ),
+          named: sheet || mode == _Mode.wide,
+        );
+    final tabs = <Widget>[
+      _plannedTab('0', 'Stone Age'),
+      for (final i in EraRules.eras) tab(i.number),
+      _plannedTab('VI', 'Digitalisation'),
     ];
-    final Widget status = hasLibrary
-        ? Text(
-            'Libraries ${state.buildings.where((b) => b.ownerID == me && b.type == BuildingType.library).length}/3 · Universities $unis · Researching $busy',
-            style: const TextStyle(color: HudStyle.muted, fontSize: 12),
-          )
-        : Container(
-            key: const ValueKey('noLibraryBanner'),
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
-            decoration: BoxDecoration(
-              color: const Color(0x24E3A84E),
-              borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: const Color(0xFFE3A84E)),
-            ),
-            child: const Row(mainAxisSize: MainAxisSize.min, children: [
-              Icon(Icons.lock_outline, size: 18, color: Color(0xFFE3A84E)),
-              SizedBox(width: 8),
-              Flexible(
-                child: Text.rich(
-                  TextSpan(children: [
-                    TextSpan(text: 'Build a Library', style: TextStyle(fontWeight: FontWeight.w700)),
-                    TextSpan(text: ' with an architect to start research'),
-                  ]),
-                  style: TextStyle(color: Color(0xFFF2D9A8), fontSize: 13),
-                ),
-              ),
-            ]),
-          );
     final close = HudButton(
       icon: Icons.close,
       tooltip: HudStyle.withKey(context, 'Close', 'Esc'),
       size: HudStyle.touch,
       onPressed: () => Navigator.of(context).maybePop(),
     );
-    const title = Row(mainAxisSize: MainAxisSize.min, children: [
-      Icon(Icons.science, color: HudStyle.gold),
-      SizedBox(width: 8),
-      Text('Research', style: TextStyle(color: HudStyle.gold, fontSize: 20, fontWeight: FontWeight.w700)),
-    ]);
-    if (compact) {
-      // Title and close on one line, the eras as a strip to swipe.
+    final title = Container(
+      height: HudStyle.touch,
+      padding: const EdgeInsets.symmetric(horizontal: 14),
+      decoration: BoxDecoration(
+        color: const Color(0x1AE3C27E),
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: HudStyle.gold.withValues(alpha: 0.7)),
+      ),
+      child: const Row(mainAxisSize: MainAxisSize.min, children: [
+        Icon(Icons.science, color: HudStyle.gold, size: 20),
+        SizedBox(width: 8),
+        Text('Research', style: TextStyle(color: HudStyle.gold, fontSize: 16, fontWeight: FontWeight.w700)),
+      ]),
+    );
+    final running = research.active.values.firstOrNull;
+    final filter = _filterButton(sheet, state, me);
+    final strip = SingleChildScrollView(
+      key: const ValueKey('eraTabs'),
+      scrollDirection: Axis.horizontal,
+      child: Row(children: [for (final t in tabs) Padding(padding: const EdgeInsets.only(right: 6), child: t)]),
+    );
+    if (sheet) {
       return Padding(
-        padding: const EdgeInsets.fromLTRB(16, 8, 8, 10),
+        padding: const EdgeInsets.fromLTRB(10, 8, 8, 6),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [title, const Spacer(), close]),
           const SizedBox(height: 6),
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Row(children: [
-              for (final t in tabs) Padding(padding: const EdgeInsets.only(right: 6), child: t),
-            ]),
-          ),
-          const SizedBox(height: 8),
-          status,
+          strip,
+          const SizedBox(height: 6),
+          Row(children: [
+            filter,
+            const SizedBox(width: 8),
+            if (running != null)
+              Expanded(child: _runningChip(running))
+            else if (star != null)
+              Expanded(child: _starChip(star)),
+          ]),
         ]),
       );
     }
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 10, 8, 10),
+      padding: const EdgeInsets.fromLTRB(8, 6, 6, 6),
       child: Row(children: [
         title,
-        const SizedBox(width: 16),
-        Expanded(
-          child: Wrap(
-            spacing: 10,
-            runSpacing: 8,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              Wrap(spacing: 6, runSpacing: 6, children: tabs),
-              status,
-            ],
-          ),
-        ),
+        const SizedBox(width: 10),
+        Expanded(child: strip),
+        const SizedBox(width: 6),
+        filter,
+        const SizedBox(width: 6),
         close,
       ]),
     );
   }
 
-  Widget _eraTab(int era, {required bool selected, required bool open, required int done, required int total}) {
-    return InkWell(
-      borderRadius: BorderRadius.circular(20),
-      onTap: () => setState(() {
-        _era = era;
-        _selected = null;
-      }),
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 150),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
-        decoration: BoxDecoration(
-          color: selected ? const Color(0x33E3C27E) : Colors.transparent,
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: selected ? HudStyle.gold : HudStyle.rim),
+  Widget _runningChip(ActiveResearch a) {
+    final t = TechTree.standard.byId(a.techId);
+    return Container(
+      height: HudStyle.touch,
+      padding: const EdgeInsets.symmetric(horizontal: 12),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: const Color(0xFF64B5F6)),
+      ),
+      child: Row(children: [
+        const Icon(Icons.hourglass_bottom, size: 18, color: Color(0xFF64B5F6)),
+        const SizedBox(width: 8),
+        Flexible(
+          child: Text('${t?.name ?? a.techId} · ${a.turnsLeft} R',
+              maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: HudStyle.text, fontSize: 14)),
         ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (!open)
-              const Padding(
-                  padding: EdgeInsets.only(right: 4), child: Icon(Icons.lock, size: 14, color: HudStyle.muted)),
-            Text(
-              '${TechTree3D.eraNames[era]}  $done/$total',
-              style: TextStyle(color: selected ? HudStyle.gold : HudStyle.text, fontSize: 13),
+      ]),
+    );
+  }
+
+  Widget _starChip(String id) {
+    final t = TechTree.standard.byId(id);
+    return InkWell(
+      key: const ValueKey('starChip'),
+      borderRadius: BorderRadius.circular(22),
+      onTap: () => setState(() {
+        _selected = id;
+        _era = t?.era ?? _era;
+      }),
+      child: Container(
+        height: HudStyle.touch,
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(22),
+          border: Border.all(color: HudStyle.gold.withValues(alpha: 0.7)),
+        ),
+        child: Row(children: [
+          const Icon(Icons.star, size: 18, color: HudStyle.gold),
+          const SizedBox(width: 8),
+          Flexible(
+            child: Text('Recommended: ${t?.name ?? id}',
+                maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: HudStyle.text, fontSize: 14)),
+          ),
+        ]),
+      ),
+    );
+  }
+
+  Widget _filterButton(bool sheet, GameState state, String me) {
+    final active = _filter != TechFilter.all;
+    return PopupMenuButton<TechFilter>(
+      key: const ValueKey('techFilter'),
+      tooltip: 'Filter: ${_filter.label}',
+      initialValue: _filter,
+      onSelected: (f) => setState(() => _filter = f),
+      itemBuilder: (_) => [
+        for (final f in TechFilter.values)
+          PopupMenuItem(value: f, key: ValueKey('filter-${f.name}'), child: Text(f.label)),
+      ],
+      child: sheet
+          ? Container(
+              height: HudStyle.touch,
+              padding: const EdgeInsets.symmetric(horizontal: 14),
+              decoration: BoxDecoration(
+                color: HudStyle.panel,
+                borderRadius: BorderRadius.circular(22),
+                border: Border.all(color: active ? HudStyle.gold : HudStyle.rim),
+              ),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                const Icon(Icons.filter_list, size: 20),
+                const SizedBox(width: 8),
+                Text(_filter.label, style: const TextStyle(fontSize: 14)),
+                const Icon(Icons.arrow_drop_down, size: 20),
+              ]),
+            )
+          : Container(
+              width: HudStyle.touch,
+              height: HudStyle.touch,
+              decoration: BoxDecoration(
+                color: HudStyle.panel,
+                shape: BoxShape.circle,
+                border: Border.all(color: active ? HudStyle.gold : HudStyle.rim),
+              ),
+              child: Icon(Icons.filter_list, size: 22, color: active ? HudStyle.gold : HudStyle.text),
             ),
-          ],
+    );
+  }
+
+  /// A planned era (before the first, after the last): locked, no tree yet.
+  Widget _plannedTab(String roman, String name) => Tooltip(
+        message: '$name: planned, not part of the game yet',
+        child: Semantics(
+          label: '$name, planned',
+          child: Container(
+            key: ValueKey('plannedEra-$roman'),
+            constraints: const BoxConstraints(minWidth: 56, minHeight: HudStyle.touch),
+            padding: const EdgeInsets.symmetric(horizontal: 10),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(22),
+              border: Border.all(color: const Color(0x33A7AFB9)),
+            ),
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              Text(roman, style: const TextStyle(color: Color(0x88A7AFB9), fontSize: 15, fontWeight: FontWeight.w700)),
+              const SizedBox(width: 4),
+              const Icon(Icons.lock, size: 14, color: Color(0x88A7AFB9)),
+            ]),
+          ),
+        ),
+      );
+
+  Widget _eraTab(int era,
+      {required bool selected, required bool open, required int done, required int total, required bool named}) {
+    final roman = EraRules.romanOf(era);
+    return Semantics(
+      key: selected ? _tabKey : null,
+      button: true,
+      selected: selected,
+      label: '${TechTree3D.eraNames[era]}, $done of $total researched${open ? '' : ', locked'}',
+      child: InkWell(
+        key: ValueKey('eraTab-$roman'),
+        borderRadius: BorderRadius.circular(22),
+        onTap: () => setState(() {
+          _era = era;
+          _selected = null;
+          _focusPending = false;
+          _view.value = Matrix4.identity();
+        }),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 150),
+          constraints: const BoxConstraints(minWidth: 56, minHeight: HudStyle.touch),
+          padding: const EdgeInsets.fromLTRB(10, 4, 10, 4),
+          decoration: BoxDecoration(
+            color: selected ? const Color(0x33E3C27E) : Colors.transparent,
+            borderRadius: BorderRadius.circular(22),
+            border: Border.all(color: selected ? HudStyle.gold : HudStyle.rim, width: selected ? 1.5 : 1),
+          ),
+          child: Column(mainAxisSize: MainAxisSize.min, mainAxisAlignment: MainAxisAlignment.center, children: [
+            Row(mainAxisSize: MainAxisSize.min, children: [
+              if (!open) const Padding(padding: EdgeInsets.only(right: 4), child: Icon(Icons.lock, size: 13, color: HudStyle.muted)),
+              Text(roman,
+                  style: TextStyle(
+                      color: selected ? HudStyle.gold : HudStyle.text, fontSize: 15, fontWeight: FontWeight.w800)),
+              if (selected && named) ...[
+                const SizedBox(width: 6),
+                Text(TechTree3D.eraNames[era]!, style: const TextStyle(color: HudStyle.gold, fontSize: 13, fontWeight: FontWeight.w700)),
+              ],
+            ]),
+            const SizedBox(height: 3),
+            // How much of the era is researched.
+            ClipRRect(
+              borderRadius: BorderRadius.circular(2),
+              child: SizedBox(
+                width: 36,
+                height: 3,
+                child: LinearProgressIndicator(
+                  value: total == 0 ? 0 : done / total,
+                  backgroundColor: const Color(0x33FFFFFF),
+                  color: selected ? HudStyle.gold : HudStyle.muted,
+                ),
+              ),
+            ),
+          ]),
         ),
       ),
     );
   }
 
+  /// The gate to the next era: how much of this one is researched against
+  /// the 60% that open it, and the key technology.
+  Widget _gate(GameState state, String me, int era, _Mode mode) {
+    final gate = EraView.gateOf(state, me, era);
+    final roman = EraRules.romanOf(era);
+    final name = TechTree3D.eraNames[era];
+    final head = Text('$roman $name',
+        maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: HudStyle.gold, fontSize: 13, fontWeight: FontWeight.w700));
+    if (gate == null) {
+      return Padding(
+        key: const ValueKey('eraGate'),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+        child: Row(children: [
+          Flexible(child: head),
+          const Flexible(
+              flex: 2,
+              child: Text('  ·  Gate to VI Digitalisation: planned',
+                  maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: HudStyle.muted, fontSize: 13))),
+        ]),
+      );
+    }
+    final meter = SizedBox(
+      key: const ValueKey('eraGateMeter'),
+      height: 14,
+      child: LayoutBuilder(builder: (context, box) {
+        final goal = gate.goalPercent / 100;
+        return Stack(alignment: Alignment.centerLeft, children: [
+          ClipRRect(
+            borderRadius: BorderRadius.circular(3),
+            child: SizedBox(
+              height: 6,
+              width: double.infinity,
+              child: LinearProgressIndicator(
+                value: gate.percent / 100,
+                backgroundColor: const Color(0x33FFFFFF),
+                color: gate.percent >= gate.goalPercent ? HudStyle.good : HudStyle.gold,
+              ),
+            ),
+          ),
+          // The 60% mark.
+          Positioned(left: box.maxWidth * goal - 1, top: 0, bottom: 0, child: Container(width: 2, color: HudStyle.text)),
+        ]);
+      }),
+    );
+    final keyName = gate.key?.name ?? '-';
+    final (keyText, keyColor) = switch (gate.keyStatus) {
+      TechStatus.researched => ('$keyName: done', HudStyle.good),
+      TechStatus.researching => ('$keyName: researching', const Color(0xFF64B5F6)),
+      TechStatus.available => ('$keyName: open', HudStyle.gold),
+      _ => ('$keyName: locked', HudStyle.muted),
+    };
+    final counts = Text(
+      gate.open
+          ? 'Open'
+          : '${gate.percent} % of ${gate.goalPercent} %',
+      style: TextStyle(color: gate.open ? HudStyle.good : HudStyle.text, fontSize: 13, fontWeight: FontWeight.w600),
+    );
+    final gateText = Text('Gate to ${EraRules.romanOf(gate.next)}',
+        maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: HudStyle.muted, fontSize: 13));
+    final key = Text(keyText, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: keyColor, fontSize: 13, fontWeight: FontWeight.w600));
+    return Padding(
+      key: const ValueKey('eraGate'),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      child: mode == _Mode.sheet
+          ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Row(children: [Flexible(child: head), const SizedBox(width: 10), Flexible(child: gateText), const SizedBox(width: 8), counts]),
+              const SizedBox(height: 4),
+              meter,
+              const SizedBox(height: 2),
+              key,
+            ])
+          : Row(children: [
+              Flexible(child: head),
+              const SizedBox(width: 10),
+              Flexible(child: gateText),
+              const SizedBox(width: 8),
+              counts,
+              const SizedBox(width: 12),
+              Expanded(child: meter),
+              const SizedBox(width: 12),
+              Flexible(child: key),
+            ]),
+    );
+  }
+
   // Graph --------------------------------------------------------------------
 
-  Widget _graph(
-      List<Technology> techs, TechLayout layout, GameState state, String me, PlayerResearch research, bool compact) {
+  Widget _graph(List<Technology> techs, TechLayout layout, GameState state, String me, PlayerResearch research,
+      bool compact, String? star, Set<String> visible) {
+    final noLibrary = !ResearchRules.hasLibrary(state, me);
+    return LayoutBuilder(builder: (context, box) {
+      final focus = _selected == null ? null : layout.rects[_selected!];
+      if (_focusPending) {
+        _focusPending = false;
+        if (focus != null) {
+          // Bring the selected card into view (the tree can be taller than the window).
+          final dx = focus.right + 12 > box.maxWidth ? -(focus.right + 12 - box.maxWidth) : 0.0;
+          final dy = focus.bottom + 12 > box.maxHeight ? -(focus.bottom + 12 - box.maxHeight) : 0.0;
+          if (dx != 0 || dy != 0) {
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (mounted) _view.value = Matrix4.translationValues(dx, dy, 0);
+            });
+          }
+        }
+      }
+      return _graphView(techs, layout, state, me, research, compact, star, visible, noLibrary);
+    });
+  }
+
+  Widget _graphView(List<Technology> techs, TechLayout layout, GameState state, String me, PlayerResearch research,
+      bool compact, String? star, Set<String> visible, bool noLibrary) {
     return InteractiveViewer(
       key: ValueKey('graph$compact'),
-      transformationController: compact ? _phoneView : null,
+      transformationController: _view,
       constrained: false,
-      minScale: 0.4,
+      minScale: 0.6,
       maxScale: 2.0,
-      boundaryMargin: const EdgeInsets.all(160),
+      boundaryMargin: const EdgeInsets.all(120),
       child: SizedBox(
         width: layout.size.width,
         height: layout.size.height,
@@ -305,9 +653,11 @@ class _TechTree3DState extends ConsumerState<TechTree3D> {
                 height: row.height + TechLayout.branchGap,
                 child: ColoredBox(color: row.index.isEven ? const Color(0x08FFFFFF) : Colors.transparent),
               ),
+            // The lines belong to the selected technology only: what it
+            // needs and what it opens.
             CustomPaint(
               size: layout.size,
-              painter: _Lines(techs: techs, rects: layout.rects, completed: research.completed),
+              painter: _Lines(techs: techs, rects: layout.rects, completed: research.completed, focus: _selected),
             ),
             for (final row in layout.rows)
               Positioned(
@@ -337,8 +687,7 @@ class _TechTree3DState extends ConsumerState<TechTree3D> {
             for (final t in techs)
               Positioned.fromRect(
                 rect: layout.rects[t.id]!,
-                child: _node(t, TechTree3D.statusOf(state, me, t), research,
-                    noLibrary: !ResearchRules.hasLibrary(state, me)),
+                child: _node(t, state, me, research, star == t.id, visible, noLibrary: noLibrary),
               ),
           ],
         ),
@@ -346,17 +695,19 @@ class _TechTree3DState extends ConsumerState<TechTree3D> {
     );
   }
 
-  /// What a locked tech still waits for: "Needs Tools", "Needs Tools +1".
-  static String _needs(Technology t, PlayerResearch research) {
+  /// What a locked tech still waits for: "Tools", "Tools +1" (shown after a lock).
+  static String _needs(Technology t, PlayerResearch research, {required bool eraClosed}) {
     final missing = [
       for (final r in t.requires)
         if (!research.completed.contains(r)) TechTree.standard.byId(r)?.name ?? r,
     ];
-    if (missing.isEmpty) return 'Locked';
-    return 'Needs ${missing.first}${missing.length > 1 ? ' +${missing.length - 1}' : ''}';
+    if (missing.isEmpty) return eraClosed ? 'Era ${EraRules.romanOf(t.era)} gate' : 'Locked';
+    return '${missing.first}${missing.length > 1 ? ' +${missing.length - 1}' : ''}';
   }
 
-  Widget _node(Technology t, TechStatus status, PlayerResearch research, {bool noLibrary = false}) {
+  Widget _node(Technology t, GameState state, String me, PlayerResearch research, bool star, Set<String> visible,
+      {bool noLibrary = false}) {
+    var status = TechTree3D.statusOf(state, me, t);
     // Without a library nothing can be started: what would be open is
     // shown like the locked ones, with the reason.
     final waits = noLibrary && status == TechStatus.available;
@@ -364,94 +715,124 @@ class _TechTree3DState extends ConsumerState<TechTree3D> {
     final color = TechTree3D.colorOf(status);
     final active = research.active.values.where((a) => a.techId == t.id).firstOrNull;
     final selected = _selected == t.id;
-    final sub = switch (status) {
+    final time = EraView.timeOf(state, me, t, visible: visible);
+    final eraClosed = !ResearchRules.eraUnlocked(state, me, t.era);
+    final lit = TechTree3D.lit(_filter, state, me, t);
+    final locked = status == TechStatus.locked;
+    final String sub = switch (status) {
       TechStatus.researched => 'Researched',
-      TechStatus.researching => '${active?.turnsLeft} rounds left',
-      TechStatus.available => '${t.turns} rounds',
-      TechStatus.locked => waits ? 'Needs a library' : _needs(t, research),
+      TechStatus.researching => 'left ${active?.turnsLeft} of ${time.base} R',
+      TechStatus.available => time.shortened ? '${time.base} → ${time.now} R' : '${time.now} R',
+      TechStatus.locked => waits ? 'Needs a library' : _needs(t, research, eraClosed: eraClosed),
       TechStatus.soon => 'Not built yet',
     };
-    final progress = active == null || t.turns <= 0 ? null : (1 - active.turnsLeft / t.turns).clamp(0.0, 1.0);
-    final dim = status == TechStatus.locked || status == TechStatus.soon;
-    return GestureDetector(
-      onTap: () => setState(() => _selected = selected ? null : t.id),
-      child: MouseRegion(
-        cursor: SystemMouseCursors.click,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 150),
-          decoration: BoxDecoration(
-            color: status == TechStatus.researched ? const Color(0xFF2A2618) : const Color(0xFF18212D),
-            borderRadius: BorderRadius.circular(10),
-            border: Border.all(color: selected ? Colors.white : color, width: selected ? 2.5 : 1.5),
-            boxShadow: [
-              if (status == TechStatus.available || status == TechStatus.researching || selected)
-                BoxShadow(color: color.withValues(alpha: 0.35), blurRadius: 12),
-            ],
-          ),
-          child: Stack(
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
-                child: Row(
-                  children: [
-                    Container(
-                      width: 34,
-                      height: 34,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: color.withValues(alpha: dim ? 0.12 : 0.22),
-                        border: Border.all(color: color.withValues(alpha: 0.7)),
-                      ),
-                      child: Icon(
-                        status == TechStatus.researched
-                            ? Icons.check
-                            : waits
-                                ? Icons.lock_outline
-                                : TechTree3D.iconOf(t.branch),
-                        size: 18,
-                        color: dim ? HudStyle.muted : color,
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Text(
-                            t.name,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              color: dim ? HudStyle.muted : HudStyle.text,
-                              fontWeight: FontWeight.w700,
-                              fontSize: 13,
-                            ),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: color, fontSize: 11)),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
+    final progress = active == null || time.base <= 0 ? null : (1 - active.turnsLeft / time.base).clamp(0.0, 1.0);
+    final dim = locked || status == TechStatus.soon;
+    final shortened = time.shortened && (status == TechStatus.available || (locked && !waits));
+    final subColor = shortened && status == TechStatus.available ? HudStyle.good : color;
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: '${t.name}, ${sub.replaceAll('→', 'to')}${star ? ', recommended' : ''}',
+      child: GestureDetector(
+        key: ValueKey('tech-${t.id}'),
+        onTap: () => setState(() {
+          _selected = selected ? null : t.id;
+          if (_selected != null) _folded = false;
+        }),
+        child: MouseRegion(
+          cursor: SystemMouseCursors.click,
+          child: Opacity(
+            opacity: lit ? 1 : 0.28,
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 150),
+              decoration: BoxDecoration(
+                color: status == TechStatus.researched ? const Color(0xFF2A2618) : const Color(0xFF18212D),
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: selected ? Colors.white : color, width: selected ? 2.5 : 1.5),
+                boxShadow: [
+                  if (status == TechStatus.available || status == TechStatus.researching || selected)
+                    BoxShadow(color: color.withValues(alpha: 0.30), blurRadius: 10),
+                ],
               ),
-              if (progress != null)
-                Positioned(
-                  left: 10,
-                  right: 10,
-                  bottom: 5,
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(2),
-                    child: LinearProgressIndicator(
-                      value: progress,
-                      minHeight: 3,
-                      backgroundColor: const Color(0x22FFFFFF),
-                      color: color,
+              child: Stack(
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(8, 3, 8, 3),
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 30,
+                          height: 30,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: color.withValues(alpha: dim ? 0.12 : 0.22),
+                            border: Border.all(color: color.withValues(alpha: 0.7)),
+                          ),
+                          child: Icon(
+                            status == TechStatus.researched ? Icons.check : TechTree3D.iconOf(t.branch),
+                            size: 16,
+                            color: dim ? HudStyle.muted : color,
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Text(
+                                t.name,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  color: dim ? HudStyle.muted : HudStyle.text,
+                                  fontWeight: FontWeight.w700,
+                                  fontSize: 13,
+                                ),
+                              ),
+                              Row(children: [
+                                if (locked && !waits)
+                                  const Padding(
+                                      padding: EdgeInsets.only(right: 3),
+                                      child: Icon(Icons.lock_outline, size: 12, color: HudStyle.muted)),
+                                if (shortened && status == TechStatus.available)
+                                  const Padding(
+                                      padding: EdgeInsets.only(right: 2),
+                                      child: Icon(Icons.south_east, size: 12, color: HudStyle.good)),
+                                Flexible(
+                                  child: Text(sub,
+                                      maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: subColor, fontSize: 11)),
+                                ),
+                              ]),
+                            ],
+                          ),
+                        ),
+                        if (star)
+                          const Padding(
+                              padding: EdgeInsets.only(left: 2),
+                              child: Icon(Icons.star, key: ValueKey('recommendedStar'), size: 20, color: HudStyle.gold)),
+                      ],
                     ),
                   ),
-                ),
-            ],
+                  if (progress != null)
+                    Positioned(
+                      left: 8,
+                      right: 8,
+                      bottom: 3,
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(2),
+                        child: LinearProgressIndicator(
+                          value: progress,
+                          minHeight: 3,
+                          backgroundColor: const Color(0x22FFFFFF),
+                          color: color,
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
           ),
         ),
       ),
@@ -460,88 +841,72 @@ class _TechTree3DState extends ConsumerState<TechTree3D> {
 
   // Details ------------------------------------------------------------------
 
-  /// On a phone: the technology in a few lines, so most of the tree stays in
-  /// view: name, what it does, cost and time (and what is missing), then the
-  /// button. A tap on the tree closes it.
-  Widget _compactDetails(Technology t, GameState state, String me, PlayerResearch research, Color color, int turns,
-      ResourcesCollection resources, String? blocker, List<Building> idle) {
-    final tree = TechTree.standard;
-    final missing = [for (final r in t.requires) if (!research.completed.contains(r)) tree.byId(r)?.name ?? r];
+  /// Shown in the side column while nothing is selected.
+  Widget _emptyDetails(GameState state, String me, PlayerResearch research, String? star) {
+    final hasLibrary = ResearchRules.hasLibrary(state, me);
+    final unis = state.buildings.where((b) => b.ownerID == me && b.type == BuildingType.university).length;
+    final libraries = state.buildings.where((b) => b.ownerID == me && b.type == BuildingType.library).length;
     return Padding(
-      key: const ValueKey('techDetailsCompact'),
-      padding: const EdgeInsets.fromLTRB(14, 6, 4, 10),
-      child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+      key: const ValueKey('techEmpty'),
+      padding: const EdgeInsets.all(14),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
-          Icon(TechTree3D.iconOf(t.branch), color: color, size: 20),
-          const SizedBox(width: 8),
-          Flexible(
-            child: Text(t.name,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(color: HudStyle.text, fontSize: 16, fontWeight: FontWeight.w700)),
-          ),
-          const SizedBox(width: 8),
-          Text('${TechTree3D.eraNames[t.era]} · ${TechTree3D.branchNames[t.branch]}',
-              style: const TextStyle(color: HudStyle.muted, fontSize: 11.5)),
-          const Spacer(),
+          const Expanded(
+              child: Text('Details', style: TextStyle(color: HudStyle.gold, fontSize: 16, fontWeight: FontWeight.w700))),
           IconButton(
-            icon: const Icon(Icons.close, size: 18),
-            tooltip: 'Close details',
-            style: IconButton.styleFrom(minimumSize: const Size(HudStyle.touch, HudStyle.touch)),
-            onPressed: () => setState(() => _selected = null),
+            key: const ValueKey('techFold'),
+            tooltip: 'Fold the details away',
+            icon: const Icon(Icons.chevron_right),
+            onPressed: () => setState(() => _folded = true),
           ),
         ]),
-        Padding(
-          padding: const EdgeInsets.only(right: 10),
-          child: Text(t.description,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(color: HudStyle.text, fontSize: 13.5, height: 1.3)),
-        ),
-        const SizedBox(height: 6),
-        Wrap(spacing: 10, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
-          for (final e in t.cost.entries)
-            Row(mainAxisSize: MainAxisSize.min, children: [
-              ResourceIcon(e.key, size: 15),
-              const SizedBox(width: 3),
-              Text(shortCost(e.value),
-                  style: TextStyle(
-                      color: resources.getAmount(e.key) >= e.value ? HudStyle.text : HudStyle.bad,
-                      fontWeight: FontWeight.w600,
-                      fontSize: 13)),
-            ]),
-          Text('⏳ $turns rounds', style: const TextStyle(color: HudStyle.text, fontWeight: FontWeight.w600, fontSize: 13)),
-          if (missing.isNotEmpty)
-            Text('Needs ${missing.join(', ')}', style: const TextStyle(color: HudStyle.bad, fontSize: 12.5))
-          else if (blocker != null)
-            Text(blocker.replaceAll(RegExp(r'\.$'), ''), style: const TextStyle(color: HudStyle.bad, fontSize: 12.5)),
-        ]),
-        if (blocker == null)
-          for (final u in idle)
-            Padding(
-              padding: const EdgeInsets.only(top: 8, right: 10),
-              child: SizedBox(
-                width: double.infinity,
-                child: FilledButton.icon(
-                  style: FilledButton.styleFrom(
-                    backgroundColor: HudStyle.gold,
-                    foregroundColor: const Color(0xFF241A08),
-                    minimumSize: const Size.fromHeight(HudStyle.touch),
-                  ),
-                  icon: const Icon(Icons.play_arrow),
-                  label: Text(idle.length == 1 ? 'Research' : 'Research at (${u.position.x}, ${u.position.y})'),
-                  onPressed: () => ref.read(gameControllerProvider).startResearchAt(u.id, t.id),
-                ),
-              ),
-            ),
+        const Text('Tap a technology to see what it does and to start it.',
+            style: TextStyle(color: HudStyle.text, fontSize: 13.5, height: 1.3)),
+        const SizedBox(height: 10),
+        if (hasLibrary)
+          Text('Libraries $libraries/3 · Universities $unis · Researching ${research.active.length}',
+              style: const TextStyle(color: HudStyle.muted, fontSize: 12)),
+        if (star != null) ...[
+          const SizedBox(height: 10),
+          Row(children: [
+            const Icon(Icons.star, size: 16, color: HudStyle.gold),
+            const SizedBox(width: 6),
+            Expanded(
+                child: Text('Recommended: ${TechTree.standard.byId(star)?.name}',
+                    style: const TextStyle(color: HudStyle.text, fontSize: 13))),
+          ]),
+        ],
       ]),
     );
   }
 
-  Widget _details(Technology t, GameState state, String me, PlayerResearch research, bool wide) {
+  Widget _cost(Technology t, ResourcesCollection resources) => Wrap(
+        spacing: 12,
+        runSpacing: 6,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          // The same drawn icons as the resources in the top bar.
+          for (final e in t.cost.entries)
+            Row(mainAxisSize: MainAxisSize.min, children: [
+              ResourceIcon(e.key, size: 16),
+              const SizedBox(width: 4),
+              Text(
+                shortCost(e.value),
+                style: TextStyle(
+                  color: resources.getAmount(e.key) >= e.value ? HudStyle.text : HudStyle.bad,
+                  fontWeight: FontWeight.w600,
+                  fontSize: 14,
+                ),
+              ),
+            ]),
+        ],
+      );
+
+  Widget _details(Technology t, GameState state, String me, PlayerResearch research, Set<String> visible, String? star,
+      {required bool side}) {
     final tree = TechTree.standard;
     final status = TechTree3D.statusOf(state, me, t);
-    final turns = ResearchRules.turnsFor(state, me, t);
+    final time = EraView.timeOf(state, me, t, visible: visible);
     final resources = state.getPlayerResources(me);
     final canPay = resources.hasEnoughMultiple(t.cost);
     final hasLibrary = ResearchRules.hasLibrary(state, me);
@@ -559,7 +924,7 @@ class _TechTree3DState extends ConsumerState<TechTree3D> {
     } else if (status == TechStatus.locked) {
       blocker = ResearchRules.eraUnlocked(state, me, t.era)
           ? 'Research the requirements first.'
-          : 'This era opens when 60% of the previous era is researched, including its key '
+          : 'Era ${EraRules.romanOf(t.era)} opens when 60% of the previous era is researched, including its key '
               'technology (${tree.byId(TechTree.eraKeys[t.era - 1] ?? '')?.name ?? '-'}).';
     } else if (!hasLibrary) {
       blocker = 'Build a library first.';
@@ -572,101 +937,146 @@ class _TechTree3DState extends ConsumerState<TechTree3D> {
     }
 
     final color = TechTree3D.colorOf(status);
-    if (!wide) return _compactDetails(t, state, me, research, color, turns, resources, blocker, idle);
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Icon(TechTree3D.iconOf(t.branch), color: color),
+    final label = EraView.catchUpLabel(time.catchUp);
+    final knownBy = time.catchUp == CatchUp.none ? const <String>[] : EraView.knownBy(state, me, t.id, visible: visible);
+    final missing = [for (final r in t.requires) tree.byId(r)].whereType<Technology>().toList();
+
+    final body = Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Row(children: [
+        Icon(TechTree3D.iconOf(t.branch), color: color),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Text(t.name,
+              key: const ValueKey('techName'),
+              style: const TextStyle(color: HudStyle.text, fontSize: 18, fontWeight: FontWeight.w700)),
+        ),
+        if (star == t.id) const Icon(Icons.star, size: 20, color: HudStyle.gold),
+        IconButton(
+          key: const ValueKey('techClose'),
+          icon: Icon(side ? Icons.chevron_right : Icons.close, size: 22),
+          tooltip: side ? 'Fold the details away' : 'Close details',
+          onPressed: () => setState(() {
+            if (side) {
+              _folded = true;
+            } else {
+              _selected = null;
+            }
+          }),
+        ),
+      ]),
+      Text('${EraRules.romanOf(t.era)} · ${TechTree3D.branchNames[t.branch]}',
+          style: const TextStyle(color: HudStyle.muted, fontSize: 12.5)),
+      const SizedBox(height: 8),
+      Text(t.description, style: const TextStyle(color: HudStyle.text, fontSize: 13.5, height: 1.3)),
+      const SizedBox(height: 10),
+      _cost(t, resources),
+      const SizedBox(height: 8),
+      Row(children: [
+        const Icon(Icons.hourglass_bottom, size: 18, color: HudStyle.text),
+        const SizedBox(width: 6),
+        Text('${time.now} ${time.now == 1 ? 'round' : 'rounds'}',
+            key: const ValueKey('techRounds'),
+            style: const TextStyle(color: HudStyle.text, fontWeight: FontWeight.w600, fontSize: 15)),
+      ]),
+      if (label != null && status != TechStatus.researched) ...[
+        const SizedBox(height: 8),
+        Container(
+          key: const ValueKey('catchUpChip'),
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+          decoration: BoxDecoration(
+            color: const Color(0x1A8FD48A),
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(color: HudStyle.good.withValues(alpha: 0.7)),
+          ),
+          child: Row(children: [
+            const Icon(Icons.south_east, size: 16, color: HudStyle.good),
+            const SizedBox(width: 6),
+            Expanded(
+              child: Text(
+                  '$label · ${time.base} → ${time.now} R'
+                  '${knownBy.isEmpty ? '' : ' · ${knownBy.join(', ')} knows it'}',
+                  style: const TextStyle(color: HudStyle.good, fontSize: 13, fontWeight: FontWeight.w600)),
+            ),
+          ]),
+        ),
+      ],
+      if (missing.isNotEmpty) ...[
+        const SizedBox(height: 12),
+        const Text('NEEDS',
+            style: TextStyle(color: HudStyle.gold, fontSize: 12, fontWeight: FontWeight.w700, letterSpacing: 1)),
+        const SizedBox(height: 4),
+        for (final r in missing)
+          Container(
+            key: ValueKey('need-${r.id}'),
+            constraints: const BoxConstraints(minHeight: 36),
+            margin: const EdgeInsets.only(bottom: 4),
+            padding: const EdgeInsets.symmetric(horizontal: 10),
+            decoration: BoxDecoration(
+              color: const Color(0x0DFFFFFF),
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: HudStyle.rim),
+            ),
+            child: Row(children: [
+              Icon(research.completed.contains(r.id) ? Icons.check_circle : Icons.radio_button_unchecked,
+                  size: 18, color: research.completed.contains(r.id) ? HudStyle.gold : HudStyle.muted),
               const SizedBox(width: 8),
-              Expanded(
-                child: Text(t.name,
-                    style: const TextStyle(color: HudStyle.text, fontSize: 18, fontWeight: FontWeight.w700)),
+              Expanded(child: Text(r.name, style: const TextStyle(color: HudStyle.text, fontSize: 14, fontWeight: FontWeight.w600))),
+              const SizedBox(width: 6),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+                decoration: BoxDecoration(border: Border.all(color: HudStyle.muted), borderRadius: BorderRadius.circular(6)),
+                child: Text(EraRules.romanOf(r.era), style: const TextStyle(color: HudStyle.muted, fontSize: 12, fontWeight: FontWeight.w700)),
               ),
-              if (!wide)
-                IconButton(
-                  icon: const Icon(Icons.close, size: 18),
-                  tooltip: 'Close details',
-                  onPressed: () => setState(() => _selected = null),
-                ),
-            ],
+            ]),
           ),
-          const SizedBox(height: 2),
-          Text('${TechTree3D.eraNames[t.era]} · ${TechTree3D.branchNames[t.branch]}',
-              style: const TextStyle(color: HudStyle.muted, fontSize: 12)),
-          const SizedBox(height: 10),
-          Text(t.description, style: const TextStyle(color: HudStyle.text, height: 1.35)),
-          const SizedBox(height: 12),
-          Wrap(
-            spacing: 12,
-            runSpacing: 6,
-            children: [
-              // The same drawn icons as the resources in the top bar.
-              for (final e in t.cost.entries)
-                Row(mainAxisSize: MainAxisSize.min, children: [
-                  ResourceIcon(e.key, size: 16),
-                  const SizedBox(width: 4),
-                  Text(
-                    shortCost(e.value),
-                    style: TextStyle(
-                      color: resources.getAmount(e.key) >= e.value ? HudStyle.text : HudStyle.bad,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ]),
-              Text('⏳ $turns rounds', style: const TextStyle(color: HudStyle.text, fontWeight: FontWeight.w600)),
-            ],
+      ],
+    ]);
+
+    // The button stays in view: the text above scrolls, this does not.
+    Widget footer() {
+      Widget start(Building? u) => SizedBox(
+            width: double.infinity,
+            child: FilledButton.icon(
+              key: u == null || idle.length == 1 ? const ValueKey('techStart') : ValueKey('techStart-${u.id}'),
+              style: FilledButton.styleFrom(
+                backgroundColor: HudStyle.gold,
+                foregroundColor: const Color(0xFF241A08),
+                minimumSize: const Size.fromHeight(HudStyle.touch),
+                shape: const StadiumBorder(),
+              ),
+              icon: const Icon(Icons.play_arrow),
+              label: Text(
+                  idle.length > 1 && u != null
+                      ? 'Research at (${u.position.x}, ${u.position.y}) · ${time.now} R'
+                      : 'Research · ${time.now} R',
+                  style: const TextStyle(fontWeight: FontWeight.w700)),
+              onPressed: blocker == null && u != null
+                  ? () => ref.read(gameControllerProvider).startResearchAt(u.id, t.id)
+                  : null,
+            ),
+          );
+      if (status == TechStatus.researched || status == TechStatus.researching) return const SizedBox.shrink();
+      return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        if (blocker != null)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 6),
+            child: Text(blocker,
+                key: const ValueKey('techBlocker'),
+                style: const TextStyle(color: HudStyle.bad, fontSize: 12.5, fontStyle: FontStyle.italic)),
           ),
-          if (t.requires.isNotEmpty) ...[
-            const SizedBox(height: 10),
-            const Text('REQUIRES',
-                style: TextStyle(color: HudStyle.gold, fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 1)),
-            const SizedBox(height: 4),
-            for (final r in t.requires)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 2),
-                child: Row(
-                  children: [
-                    Icon(
-                      research.completed.contains(r) ? Icons.check_circle : Icons.radio_button_unchecked,
-                      size: 14,
-                      color: research.completed.contains(r) ? HudStyle.gold : HudStyle.muted,
-                    ),
-                    const SizedBox(width: 6),
-                    Flexible(
-                      child: Text(tree.byId(r)?.name ?? r, style: const TextStyle(color: HudStyle.text, fontSize: 13)),
-                    ),
-                  ],
-                ),
-              ),
-          ],
-          const SizedBox(height: 14),
-          if (blocker != null)
-            Text(blocker, style: const TextStyle(color: HudStyle.muted, fontStyle: FontStyle.italic))
-          else
-            for (final u in idle)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 6),
-                child: SizedBox(
-                  width: double.infinity,
-                  child: FilledButton.icon(
-                    style: FilledButton.styleFrom(
-                      backgroundColor: HudStyle.gold,
-                      foregroundColor: const Color(0xFF241A08),
-                      minimumSize: const Size.fromHeight(HudStyle.touch),
-                    ),
-                    icon: const Icon(Icons.play_arrow),
-                    label: Text(idle.length == 1 ? 'Research' : 'Research at (${u.position.x}, ${u.position.y})'),
-                    onPressed: () => ref.read(gameControllerProvider).startResearchAt(u.id, t.id),
-                  ),
-                ),
-              ),
-        ],
-      ),
-    );
+        if (blocker == null)
+          for (final u in idle) Padding(padding: const EdgeInsets.only(bottom: 6), child: start(u))
+        else if (status == TechStatus.available)
+          start(null),
+      ]);
+    }
+
+    final pinned = footer();
+    return Column(key: ValueKey(side ? 'techDetailsSide' : 'techDetailsSheet'), mainAxisSize: MainAxisSize.min, children: [
+      Flexible(child: SingleChildScrollView(padding: const EdgeInsets.fromLTRB(14, 8, 8, 8), child: body)),
+      if (pinned is! SizedBox)
+        Padding(padding: const EdgeInsets.fromLTRB(14, 4, 14, 10), child: pinned),
+    ]);
   }
 }
 
@@ -683,11 +1093,11 @@ class TechRow {
 /// requirements within the era) gives the column, the branch the row.
 class TechLayout {
   static const double nodeW = 200;
-  static const double nodeH = 60;
+  static const double nodeH = 56;
   static const double gapX = 56;
-  static const double gapY = 12;
+  static const double gapY = 10;
   static const double labelW = 130;
-  static const double branchGap = 28;
+  static const double branchGap = 24;
 
   /// On a phone the branch column shows only its icon and the nodes are a
   /// little narrower, so more of the tree fits the screen.
@@ -753,7 +1163,11 @@ class _Lines extends CustomPainter {
   final Map<String, Rect> rects;
   final Set<String> completed;
 
-  _Lines({required this.techs, required this.rects, required this.completed});
+  /// The selected technology: only the lines to what it needs and what it
+  /// opens are drawn (null: none).
+  final String? focus;
+
+  _Lines({required this.techs, required this.rects, required this.completed, this.focus});
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -768,6 +1182,7 @@ class _Lines extends CustomPainter {
     for (final t in techs) {
       final to = rects[t.id]!;
       for (final r in t.requires) {
+        if (focus == null || (t.id != focus && r != focus)) continue;
         final from = rects[r];
         if (from == null) continue; // in another era
         final a = Offset(from.right, from.center.dy);
@@ -784,7 +1199,7 @@ class _Lines extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant _Lines old) => old.completed != completed || old.techs != techs;
+  bool shouldRepaint(covariant _Lines old) => old.completed != completed || old.techs != techs || old.focus != focus;
 }
 
 /// A branch's name on a phone: the icon with the name written upwards below
