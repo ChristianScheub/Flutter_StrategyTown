@@ -106,6 +106,13 @@ void main(List<String> args) {
         return a;
       });
   String p(Position x) => '${x.x},${x.y}';
+
+  /// ' Veteran xp 9 (15 to Elite)' for a fighter with a rank or experience.
+  String rankText(Unit u) {
+    if (!VeteranRules.canRank(u) || VeteranRules.xpOf(u) == 0) return '';
+    final left = VeteranRules.xpToNext(u);
+    return ' ${VeteranRules.rankOf(u).label} xp ${VeteranRules.xpOf(u)}${left == null ? '' : ' ($left to ${VeteranRules.rankOf(u).next!.label})'}';
+  }
   String who(String id) => id == me
       ? 'you'
       : id.startsWith('human_player_')
@@ -143,13 +150,17 @@ void main(List<String> args) {
     }
     print('your units:');
     for (final u in v.myUnits) {
-      print('  ${nameOf(u.id, unit: true)} ${u.type.name} @${p(u.position)} hp ${u.currentHealth}/${u.maxHealth} act ${u.actionsLeft}/${u.maxActions}');
+      print('  ${nameOf(u.id, unit: true)} ${u.type.name} @${p(u.position)} hp ${u.currentHealth}/${u.maxHealth} act ${u.actionsLeft}/${u.maxActions}${rankText(u)}');
+    }
+    final ranks = VeteranRules.armyRanks(s, me);
+    if (ranks.total.total > 0) {
+      print('army ranks: ${ranks.total.recruits} Recruit, ${ranks.total.veterans} Veteran, ${ranks.total.elites} Elite');
     }
     final others = s.units.where((u) => u.ownerID != me && v.visible(u.position)).toList();
     final otherB = s.buildings.where((b) => b.ownerID != me && v.visible(b.position)).toList();
     print('seen: ${others.length} foreign units, ${otherB.length} foreign buildings');
     for (final u in others) {
-      print('  ${who(u.ownerID)} ${u.type.name} @${p(u.position)} hp ${u.currentHealth}/${u.maxHealth}');
+      print('  ${who(u.ownerID)} ${u.type.name} @${p(u.position)} hp ${u.currentHealth}/${u.maxHealth}${VeteranRules.canRank(u) && VeteranRules.xpOf(u) >= VeteranRules.veteranXp ? ' ${VeteranRules.rankOf(u).label}' : ''}');
     }
     for (final b in otherB) {
       print('  ${who(b.ownerID)} ${b.type.name} L${b.level} @${p(b.position)} hp ${b.currentHealth}/${b.maxHealth}');
@@ -516,6 +527,14 @@ commands (units/buildings by the short names from "show"):
           print('to ${p(to)}: ${result(notifier.dispatch(MoveUnit(me, u.id, to)))}');
         case 'attack':
           final u = unitOf(w[1]);
+          if (u != null) {
+            // The fight preview: every contribution as a line.
+            final target = CombatRules.targetAt(st(), u, Position(x: n(2), y: n(3)));
+            if (target != null && u.isCombatUnit) {
+              final b = CombatSystem.breakdown(st(), u, target);
+              print('  preview: ${b.lines.map((l) => l.toString()).join(', ')} => ${b.damage} damage (hp ${target.currentHealth})');
+            }
+          }
           print(u == null ? 'no such unit' : result(notifier.dispatch(Attack(me, u.id, Position(x: n(2), y: n(3))))));
           events();
         case 'found':
