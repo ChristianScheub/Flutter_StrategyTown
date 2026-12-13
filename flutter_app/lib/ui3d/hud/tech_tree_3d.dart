@@ -6,8 +6,13 @@ import 'package:game_core/game_core.dart';
 
 import 'era_view.dart';
 import 'hud_style.dart';
+import 'era_chip.dart' show EraBadge;
+import 'mastery_panel.dart';
 import 'model_icon.dart' show ResourceIcon;
 import '../../utils/amounts.dart';
+
+/// The two tabs of the research screen.
+enum TechTreeTab { research, mastery }
 
 /// Where a technology stands for the current player.
 enum TechStatus { researched, researching, available, locked, soon }
@@ -33,17 +38,20 @@ class TechTree3D extends ConsumerStatefulWidget {
   /// A technology to show selected when the tree opens (null: the recommended one).
   final String? focus;
 
-  const TechTree3D({super.key, this.focus});
+  /// The tab it opens on.
+  final TechTreeTab tab;
+
+  const TechTree3D({super.key, this.focus, this.tab = TechTreeTab.research});
 
   /// Opens the tree over the map.
-  static Future<void> show(BuildContext context, {String? focus}) {
+  static Future<void> show(BuildContext context, {String? focus, TechTreeTab tab = TechTreeTab.research}) {
     final theme = HudStyle.theme(Theme.of(context));
     return Navigator.of(context).push(PageRouteBuilder<void>(
       opaque: false,
       barrierColor: const Color(0x99000000),
       transitionDuration: const Duration(milliseconds: 200),
       reverseTransitionDuration: const Duration(milliseconds: 150),
-      pageBuilder: (_, __, ___) => Theme(data: theme, child: TechTree3D(focus: focus)),
+      pageBuilder: (_, __, ___) => Theme(data: theme, child: TechTree3D(focus: focus, tab: tab)),
       transitionsBuilder: (_, a, __, child) => FadeTransition(
         opacity: a,
         child: ScaleTransition(scale: Tween(begin: 0.97, end: 1.0).animate(a), child: child),
@@ -117,6 +125,7 @@ class _TechTree3DState extends ConsumerState<TechTree3D> {
   int? _era;
   String? _selected;
   TechFilter _filter = TechFilter.all;
+  late TechTreeTab _tab = widget.tab;
 
   /// The side column is folded away (phone held sideways).
   bool _folded = false;
@@ -204,6 +213,7 @@ class _TechTree3DState extends ConsumerState<TechTree3D> {
     }
 
     final side = sideColumn();
+    final mastery = _tab == TechTreeTab.mastery;
     return CallbackShortcuts(
       bindings: {const SingleActivator(LogicalKeyboardKey.escape): () => Navigator.of(context).maybePop()},
       child: Focus(
@@ -218,6 +228,12 @@ class _TechTree3DState extends ConsumerState<TechTree3D> {
                 decoration: HudStyle.box(color: const Color(0xF20D131B), radius: 16),
                 child: Column(
                   children: [
+                    if (mastery) ...[
+                      _masteryHeader(state, me, mode),
+                      const Divider(height: 1, color: HudStyle.rim),
+                      if (!ResearchRules.hasLibrary(state, me)) _noLibrary(),
+                      const Expanded(child: MasteryPanel()),
+                    ] else ...[
                     _header(state, me, research, era, mode, star),
                     const Divider(height: 1, color: HudStyle.rim),
                     _gate(state, me, era, mode),
@@ -246,6 +262,7 @@ class _TechTree3DState extends ConsumerState<TechTree3D> {
                         decoration: const BoxDecoration(border: Border(top: BorderSide(color: HudStyle.rim))),
                         child: _details(selected, state, me, research, visible, star, side: false),
                       ),
+                    ],
                   ],
                 ),
               ),
@@ -301,20 +318,7 @@ class _TechTree3DState extends ConsumerState<TechTree3D> {
       size: HudStyle.touch,
       onPressed: () => Navigator.of(context).maybePop(),
     );
-    final title = Container(
-      height: HudStyle.touch,
-      padding: const EdgeInsets.symmetric(horizontal: 14),
-      decoration: BoxDecoration(
-        color: const Color(0x1AE3C27E),
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: HudStyle.gold.withValues(alpha: 0.7)),
-      ),
-      child: const Row(mainAxisSize: MainAxisSize.min, children: [
-        Icon(Icons.science, color: HudStyle.gold, size: 20),
-        SizedBox(width: 8),
-        Text('Research', style: TextStyle(color: HudStyle.gold, fontSize: 16, fontWeight: FontWeight.w700)),
-      ]),
-    );
+    final title = _tabSwitch();
     final running = research.active.values.firstOrNull;
     final filter = _filterButton(sheet, state, me);
     final strip = SingleChildScrollView(
@@ -326,7 +330,7 @@ class _TechTree3DState extends ConsumerState<TechTree3D> {
       return Padding(
         padding: const EdgeInsets.fromLTRB(10, 8, 8, 6),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Row(children: [title, const Spacer(), close]),
+          Row(children: [Flexible(child: title), const SizedBox(width: 8), close]),
           const SizedBox(height: 6),
           strip,
           const SizedBox(height: 6),
@@ -349,6 +353,121 @@ class _TechTree3DState extends ConsumerState<TechTree3D> {
         Expanded(child: strip),
         const SizedBox(width: 6),
         filter,
+        const SizedBox(width: 6),
+        close,
+      ]),
+    );
+  }
+
+  /// Research | Mastery: two buttons in one pill.
+  Widget _tabSwitch() {
+    Widget tab(TechTreeTab t, IconData icon, String label) {
+      final on = _tab == t;
+      return InkWell(
+        key: ValueKey('tab-${t.name}'),
+        borderRadius: BorderRadius.circular(22),
+        onTap: () => setState(() => _tab = t),
+        child: Container(
+          height: HudStyle.touch,
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          decoration: BoxDecoration(
+            color: on ? const Color(0x33E3C27E) : Colors.transparent,
+            borderRadius: BorderRadius.circular(22),
+            border: Border.all(color: on ? HudStyle.gold : Colors.transparent, width: 1.5),
+          ),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            Icon(icon, color: on ? HudStyle.gold : HudStyle.muted, size: 20),
+            const SizedBox(width: 6),
+            Flexible(
+                child: Text(label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(color: on ? HudStyle.gold : HudStyle.text, fontSize: 15, fontWeight: FontWeight.w700))),
+          ]),
+        ),
+      );
+    }
+
+    return Container(
+      decoration: BoxDecoration(borderRadius: BorderRadius.circular(24), border: Border.all(color: HudStyle.rim)),
+      child: Row(mainAxisSize: MainAxisSize.min, children: [
+        Flexible(child: tab(TechTreeTab.research, Icons.science, 'Research')),
+        Flexible(child: tab(TechTreeTab.mastery, Icons.shield, 'Mastery')),
+      ]),
+    );
+  }
+
+  /// The header of the mastery tab: the tabs, the highest level the era allows,
+  /// the state of the research slots, "?" and close.
+  Widget _masteryHeader(GameState state, String me, _Mode mode) {
+    final era = EraRules.eraOf(state, me);
+    final cap = MasteryRules.eraCap(era);
+    final (free, all) = MasteryView.slots(state, me);
+    final slotText = all == 0
+        ? 'Research slot: no university'
+        : free > 0
+            ? 'Research slot: $free free'
+            : 'Research slot: busy';
+    final chip = Container(
+      key: const ValueKey('masteryMaxLevel'),
+      height: HudStyle.touch,
+      padding: const EdgeInsets.symmetric(horizontal: 12),
+      decoration: BoxDecoration(borderRadius: BorderRadius.circular(22), border: Border.all(color: HudStyle.rim)),
+      child: Row(mainAxisSize: MainAxisSize.min, children: [
+        EraBadge(EraRules.romanOf(era), size: 26),
+        const SizedBox(width: 8),
+        Flexible(
+            child: Text('Max level $cap',
+                maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: HudStyle.text, fontSize: 14, fontWeight: FontWeight.w600))),
+      ]),
+    );
+    final slotLabel = Text(slotText,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: TextStyle(color: free > 0 ? HudStyle.good : HudStyle.text, fontSize: 14, fontWeight: FontWeight.w600));
+    final slot = Container(
+      key: const ValueKey('masterySlots'),
+      height: HudStyle.touch,
+      padding: const EdgeInsets.symmetric(horizontal: 12),
+      decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(22), border: Border.all(color: free > 0 ? HudStyle.good : HudStyle.rim)),
+      child: Row(mainAxisSize: MainAxisSize.min, children: [
+        Icon(free > 0 ? Icons.radio_button_unchecked : Icons.circle, size: 16, color: free > 0 ? HudStyle.good : const Color(0xFF64B5F6)),
+        const SizedBox(width: 8),
+        mode == _Mode.sheet
+            ? Flexible(child: slotLabel)
+            : slotLabel,
+      ]),
+    );
+    final help = HudButton(
+      icon: Icons.help_outline,
+      tooltip: 'What the words mean',
+      onPressed: () => MasteryHelp.show(context),
+    );
+    final close = HudButton(
+      icon: Icons.close,
+      tooltip: HudStyle.withKey(context, 'Close', 'Esc'),
+      onPressed: () => Navigator.of(context).maybePop(),
+    );
+    final sheet = mode == _Mode.sheet;
+    if (sheet) {
+      return Padding(
+        padding: const EdgeInsets.fromLTRB(10, 8, 8, 6),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [Flexible(child: _tabSwitch()), const SizedBox(width: 8), help, const SizedBox(width: 6), close]),
+          const SizedBox(height: 6),
+          Wrap(spacing: 8, runSpacing: 6, children: [chip, slot]),
+        ]),
+      );
+    }
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(8, 6, 6, 6),
+      child: Row(children: [
+        _tabSwitch(),
+        const SizedBox(width: 10),
+        // At a large text size the chips scroll instead of squeezing.
+        Expanded(child: SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [chip, const SizedBox(width: 8), slot]))),
+        help,
         const SizedBox(width: 6),
         close,
       ]),

@@ -4,13 +4,13 @@ import 'package:game_core/game_core.dart';
 
 import 'hud_style.dart';
 
-/// The first hint of the era chip. It stays until the player taps "Understood"
-/// and can be called up again through the "?" of the comparison of eras.
-class EraCoach extends StatelessWidget {
-  final String roman;
+/// A first-time hint: "Tip", a title, a text, and "Understood". It stays until
+/// the player taps (the words can be looked up under "?").
+class CoachCard extends StatelessWidget {
+  final String title, text;
   final VoidCallback onUnderstood;
 
-  const EraCoach({super.key, required this.roman, required this.onUnderstood});
+  const CoachCard({super.key, required this.title, required this.text, required this.onUnderstood});
 
   @override
   Widget build(BuildContext context) => Material(
@@ -28,17 +28,14 @@ class EraCoach extends StatelessWidget {
                 child: const Text('Tip', style: TextStyle(color: Color(0xFF241A08), fontSize: 13, fontWeight: FontWeight.w800)),
               ),
               const SizedBox(width: 10),
-              const Text('Your era', style: TextStyle(color: HudStyle.text, fontSize: 17, fontWeight: FontWeight.w800)),
+              Flexible(child: Text(title, style: const TextStyle(color: HudStyle.text, fontSize: 17, fontWeight: FontWeight.w800))),
             ]),
             const SizedBox(height: 8),
-            Text(
-                '$roman is your era, and next to it your research runs. A tap opens the research tree, '
-                'the arrow ▾ compares eras with the rivals.',
-                style: const TextStyle(color: HudStyle.text, fontSize: 14, height: 1.3)),
+            Text(text, style: const TextStyle(color: HudStyle.text, fontSize: 14, height: 1.3)),
             const SizedBox(height: 8),
             Row(children: [
               const Expanded(
-                  child: Text('Stays until you tap. The words are explained under ? in the comparison.',
+                  child: Text('Stays until you tap. The words are explained under ?.',
                       style: TextStyle(color: HudStyle.muted, fontSize: 12))),
               const SizedBox(width: 8),
               FilledButton(
@@ -54,6 +51,22 @@ class EraCoach extends StatelessWidget {
             ]),
           ]),
         ),
+      );
+}
+
+/// The first hint of the era chip.
+class EraCoach extends StatelessWidget {
+  final String roman;
+  final VoidCallback onUnderstood;
+
+  const EraCoach({super.key, required this.roman, required this.onUnderstood});
+
+  @override
+  Widget build(BuildContext context) => CoachCard(
+        title: 'Your era',
+        text: '$roman is your era, and next to it your research runs. A tap opens the research tree, '
+            'the arrow \u25be compares eras with the rivals and opens military mastery.',
+        onUnderstood: onUnderstood,
       );
 }
 

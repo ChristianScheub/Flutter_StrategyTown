@@ -158,3 +158,19 @@ interface only; the 2D developer view keeps its own older screens, so there are 
 | `08-deal-builder-technology-preselected-*`, `08c` | Deal builder opened by a chip, answer of the computer player; text scale 1.3 |
 | `09-deal-builder-time-window-*` | Blocked by the time window |
 | `10-technology-picker-reasons-phone-landscape` | Picker with reasons (era too high, bought lately) |
+
+## Mastery, era gift, ranks and the fight verdict (`mastery-ui/`)
+
+Made by `flutter_app/test/screenshots/mastery_ui_screenshots_test.dart` (the game of `era_ui_scenario.dart` with mastery
+bought, ranks earned, two universities and stores added). Phone landscape 844x390, portrait 390x844, desktop 1440x900,
+3D map.
+
+| Files | Show |
+| --- | --- |
+| `01-mastery-panel-*` | Mastery tab: five lines, pips up to the max level, cost, duration, why a level cannot be bought, locked rows |
+| `02-buy-dialog-*` | Buy dialog with cost, duration, slot and effect on the army, fixed footer |
+| `03-mastery-slots-busy-*`, `03b`, `03c`, `03d` | Levels running, all slots busy; text scale 1.3 (panel and dialog); first hint for the research slot |
+| `04-era-gift-*`, `04b`, `04c` | Era gift choice; gift waiting (mark on the chip, row in the comparison); the gift after the era stamp |
+| `05-ranks-unit-and-map-*` | Unit with rank and XP bar (marks 8 and 32), rank signs on the map |
+| `06-promotion-banner-and-hint-*` | Promotion banner and the first rank hint |
+| `07-verdict-*`, `07b`, `07c` | Sure win, risky, loss threatens; the calculation behind Why?; text scale 1.3 |
