@@ -8,6 +8,7 @@ import '../models/map/position.dart';
 import '../models/units/unit.dart';
 import '../services/score_service.dart';
 import 'action_result.dart';
+import 'city_fall.dart';
 import 'diplomacy_rules.dart';
 import 'event_rules.dart';
 import 'mastery_rules.dart';
@@ -364,6 +365,8 @@ class CombatRules {
 
   /// Hands [building] over to [newOwner] (with the score for the capture).
   static GameState captureBuilding(GameState state, Building building, String newOwner) {
+    // A city falls with its loot and its losses (see [CityFall]).
+    if (building.type == BuildingType.cityCenter) return CityFall.take(state, building.id, newOwner);
     final scored = ScoreService.handleBuildingCapture(state, building, newOwner);
     final handed = scored.copyWith(
       buildings: scored.buildings
