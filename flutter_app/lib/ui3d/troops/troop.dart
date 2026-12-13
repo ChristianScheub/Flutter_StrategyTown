@@ -1,6 +1,7 @@
 import 'package:game_core/game_core.dart';
 
 import '../../utils/unit_names.dart';
+import '../hud/building_fall.dart';
 
 export '../../utils/unit_names.dart' show troopName;
 
@@ -101,6 +102,11 @@ class TroopAttack {
   final bool buildingDestroyed;
   final bool buildingCaptured;
 
+  /// A tower, fortress or city on the tile: whether it is in breach before and
+  /// after the attack, and what a capture would change (level, loot, ...).
+  final bool breachBefore, breachAfter;
+  final List<String> captureFacts;
+
   /// The owner of what stands on the tile.
   final String? defender;
 
@@ -120,6 +126,9 @@ class TroopAttack {
     required this.buildingHealthAfter,
     required this.buildingDestroyed,
     required this.buildingCaptured,
+    required this.breachBefore,
+    required this.breachAfter,
+    required this.captureFacts,
     required this.defender,
     required this.result,
   });
@@ -160,6 +169,17 @@ class TroopAttack {
       buildingHealthAfter: afterBuilding?.currentHealth ?? 0,
       buildingDestroyed: building != null && afterBuilding == null,
       buildingCaptured: building != null && afterBuilding != null && afterBuilding.ownerID == player,
+      breachBefore: building != null && CombatRules.fallsByDamage(building) && CombatRules.inBreach(building),
+      breachAfter: afterBuilding != null &&
+          afterBuilding.ownerID != player &&
+          CombatRules.fallsByDamage(afterBuilding) &&
+          CombatRules.inBreach(afterBuilding),
+      captureFacts: building != null &&
+              afterBuilding != null &&
+              afterBuilding.ownerID == player &&
+              CombatRules.fallsByDamage(building)
+          ? BuildingFall.captureFacts(state, building, player)
+          : const [],
       defender: hostile.firstOrNull?.ownerID ?? building?.ownerID,
       result: s,
     );
@@ -217,7 +237,8 @@ class TroopAttack {
       unitsAfter == other.unitsAfter &&
       buildingHealthAfter == other.buildingHealthAfter &&
       buildingDestroyed == other.buildingDestroyed &&
-      buildingCaptured == other.buildingCaptured;
+      buildingCaptured == other.buildingCaptured &&
+      breachAfter == other.breachAfter;
 
   /// What the attack did, in a few words: who attacked whom and what came of
   /// it, e.g. "2 Soldier Troops attacked the Commander: −16 health (34/50

@@ -18,6 +18,7 @@ import 'ai_plan.dart';
 import 'ai_profile.dart';
 import 'ai_threat.dart';
 import 'ai_view.dart';
+import 'event_response.dart';
 import 'build_helper.dart';
 import 'map_scan.dart';
 
@@ -547,12 +548,20 @@ class ResearchModule {
     final available = ResearchRules.available(s.state, s.playerId);
     Technology? best;
     var bestScore = 1 << 30;
+    // Events: a plague is announced or runs; Medicine makes it hurt less.
+    final medicine = EventResponse.wantsMedicine(s.state, s.playerId);
+    // Events: a flood threatens and a river runs near: dams.
+    final hydraulics = EventResponse.wantsHydraulics(s.state, s.playerId);
     for (final t in available) {
       var score = priority.indexOf(t.id);
+      if (medicine && (t.id == 'medicine' || t.id == 'modern_medicine')) score -= 60;
+      if (hydraulics && t.id == 'hydraulics') score -= 60;
       // What is not on the list comes last, the cheapest first: the universities
       // never sit idle once the wanted technologies are learned.
       if (score < 0) score = 1000 + t.cost.values.fold(0, (a, b) => a + b);
       if (plan.posture != Posture.calm && _martial.contains(t.id)) score -= 12;
+      // What another module needs now comes first (the hunt over the water).
+      if (mem.urgentTechs.contains(t.id)) score -= 10000;
       // The dials move whole branches up or down the order.
       final k = mem.knobs;
       if (t.branch == TechBranch.land || t.branch == TechBranch.defence) score -= (12 * k.martialResearch).round();

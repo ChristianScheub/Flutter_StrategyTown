@@ -283,7 +283,7 @@ class _NewGameScreenState extends State<NewGameScreen> {
         Column(children: rows),
       const SizedBox(height: 6),
       const Text(
-        'Tap a rival to change both. Playstyles are for Medium, Hard and Very hard; easier levels and the Adaptive AI choose for themselves.',
+        'Tap a rival to change both. Playstyles are for every level but the Adaptive AI, which chooses for itself.',
         style: TextStyle(fontSize: 13, color: HudStyle.muted),
       ),
     ]));

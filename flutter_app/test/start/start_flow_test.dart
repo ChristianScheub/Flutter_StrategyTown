@@ -259,7 +259,7 @@ void main() {
       expect(const GameSetup().toJson().containsKey('diplomacy'), isFalse);
     });
 
-    testWidgets('set all to a difficulty keeps playstyles only where they are allowed', (tester) async {
+    testWidgets('set all to a difficulty keeps the playstyles where they are allowed', (tester) async {
       useSize(tester, wide);
       final result = await run(tester, six, () async {
         await tester.tap(find.byKey(const ValueKey('set-all-level')));
@@ -270,6 +270,21 @@ void main() {
         await tester.pumpAndSettle();
       });
       expect(result!.levels.toSet(), {'easy'});
+      // Easy plays a playstyle too: the ones picked stay.
+      expect(result.styles, [null, 'turtle', 'rusher', 'boomer', null, null]);
+    });
+
+    testWidgets('set all to the Adaptive AI clears the playstyles (it chooses for itself)', (tester) async {
+      useSize(tester, wide);
+      final result = await run(tester, six, () async {
+        await tester.tap(find.byKey(const ValueKey('set-all-level')));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Adaptive AI').last);
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const ValueKey('start-game')));
+        await tester.pumpAndSettle();
+      });
+      expect(result!.levels.toSet(), {'hard'});
       expect(result.styles.every((s) => s == null), isTrue);
     });
   });

@@ -16,6 +16,7 @@ import 'fleet_module.dart';
 import 'defence_module.dart';
 import 'diplomacy_module.dart';
 import 'doctrine.dart';
+import 'event_response.dart';
 import 'fortify_module.dart';
 import 'economy_module.dart';
 import 'explore_module.dart';
@@ -23,6 +24,7 @@ import 'expansion_module.dart';
 import 'military_module.dart';
 import 'research_module.dart';
 import 'hazard_module.dart';
+import 'hunt_module.dart';
 import 'ruin_module.dart';
 import 'siege_module.dart';
 import 'trade_module.dart';
@@ -113,8 +115,12 @@ class RuleBasedAgent implements PlayerAgent {
       }
     }
     _memory.knobs = knobs;
+    // Events: an enemy whose army an event has just hurt is attacked sooner.
+    final eventBoost = EventResponse.on(session.state, session.playerId, 'evWar')
+        ? EventResponse.aggression(session.state, session.playerId, AiView(session.state, session.playerId).opponents)
+        : 0.0;
     final effective = profile.copyWith(
-      aggressiveness: (profile.aggressiveness + 0.4 * knobs.aggression).clamp(0.05, 1.0),
+      aggressiveness: (profile.aggressiveness + 0.4 * knobs.aggression + eventBoost).clamp(0.05, 1.0),
       caution: (profile.caution + 0.4 * knobs.caution).clamp(0.05, 1.0),
     );
 
@@ -144,6 +150,12 @@ class RuleBasedAgent implements PlayerAgent {
     final fleet = FleetModule(session, plan, _memory);
     // Idle stock is turned into what is short (at the market research brings).
     if (profile.researches && AiExperiment.on('trade')) timed('trade', () => TradeModule(session).run());
+    // Every level: the hunt for a rival that only the water leads to (before
+    // the research side, which would take its architect). What needs research
+    // (harbours, dams) only a level that researches gets.
+    if (AiExperiment.on(HuntModule.name)) {
+      timed('hunt', () => HuntModule(session, plan, _memory).run());
+    }
     timed('research', () => ResearchModule(session, _memory, plan).run());
     if (plan.strategicArmy) timed('defence', () => DefenceModule(session, _memory, plan).run());
     // A player that digs in for good (a fixed turtle) also fortifies.
@@ -162,6 +174,8 @@ class RuleBasedAgent implements PlayerAgent {
     timed('explore', () => ExploreModule(session, _memory).run());
     // Random events: units out of the rings of meteorites and the reach of a flood.
     if (session.real.eventFrequency.isOn) timed('hazard', () => HazardModule(session).run());
+    // Random events: the wounded go home in a plague, a fighter to a ruin seen, dams.
+    if (session.real.eventFrequency.isOn) timed('events', () => EventResponseModule(session, _memory).run());
     // Random events (on trial): one light fighter goes for the ruin.
     if (session.real.eventFrequency.isOn && AiExperiment.trial(session.playerId, 'ruins')) {
       timed('ruin', () => RuinModule(session, _memory).run());

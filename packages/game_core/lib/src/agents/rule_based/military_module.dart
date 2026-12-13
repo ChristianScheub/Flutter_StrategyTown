@@ -13,6 +13,7 @@ import 'ai_plan.dart';
 import 'ai_profile.dart';
 import 'ai_threat.dart' show Posture;
 import 'ai_view.dart';
+import 'event_response.dart';
 import 'front_builder.dart';
 import 'map_scan.dart';
 import 'tactics.dart';
@@ -44,6 +45,11 @@ class MilitaryModule {
       ...view.navy,
       if (plan.phase == AiPhase.defend) ...view.unitsOf(UnitType.commander),
     ].map((u) => u.id).where((id) => !mem.drafted.contains(id)).toList();
+    // Paratroopers belong to the airlift (they wait at the airfield for the
+    // plane, and after a drop fight for its target), not to the army: with it
+    // they walked into the towers of the city the plane could not reach.
+    final paras = {for (final u in view.unitsOf(UnitType.paratrooper)) u.id};
+    ids.removeWhere(paras.contains);
     if (plan.wantsResearch && AiExperiment.on('library')) _guardLibrary(view, ids);
     if (AiExperiment.on('garrison')) _garrison(view, ids);
     if (plan.gathers && AiExperiment.on('allocate') && (plan.phase == AiPhase.defend || plan.phase == AiPhase.attack)) {
@@ -628,6 +634,12 @@ class MilitaryModule {
         ? v.enemyBuildings
         : [...v.enemyBuildings.where((b) => b is! Wall), breach];
     if (_engage(unit, v.enemyUnits, buildings, scan: scan)) return;
+    // No city of the rival can be reached by land; walking toward
+    // one only leads to the shore, back and forth, for hundreds of rounds.
+    if (plan.landShut) {
+      _stayNearCity(unit, v);
+      return;
+    }
     // Towers fall by damage: siege and ranged units work on the towers they
     // can break, melee units take the ones in breach and otherwise wait
     // outside the reach of the towers the siege is opening.
@@ -656,7 +668,11 @@ class MilitaryModule {
       final range = (onlyBuilding && breach == null)
           ? 0
           : (unit.combatCapability?.attackRange ?? 1);
-      final step = _guard(unit, scan.stepToAttack(unit, goal, range), goal);
+      final step = _guard(
+          unit,
+          scan.stepToAttack(unit, goal, range,
+              noRoute: () => _landStep(unit, goal)),
+          goal);
       if (step != null && _breachFirst && _waitsForSiege(unit) && v.inTowerRange(step) && !v.inTowerRange(unit.position) && _holdForSiege(v, step)) {
         return;
       }
@@ -667,6 +683,19 @@ class MilitaryModule {
       }
       if (step != null && step != unit.position) s.move(unit.id, step);
     }
+  }
+
+  /// The hunt over the water (on trial, see HuntModule): [id], put ashore by
+  /// the rival's city, fights what is in reach or makes for [goal].
+  void strike(String id, Position goal) {
+    final unit = _unit(id);
+    if (unit == null || !unit.canAct) return;
+    final v = _view();
+    final scan = MapScan(s.state);
+    if (_engage(unit, v.enemyUnits, v.enemyBuildings, scan: scan)) return;
+    final range = _anyUnitAt(v.enemyUnits, goal) ? (unit.combatCapability?.attackRange ?? 1) : 0;
+    final step = scan.stepToAttack(unit, goal, range);
+    if (step != null && step != unit.position) s.move(unit.id, step);
   }
 
   /// Whether a building of [owner] stands on [p] (a plain loop over the
@@ -846,6 +875,7 @@ class MilitaryModule {
           : 10.0 - (e.combatCapability?.currentHealth ?? 0) / 10;
       if (tac == null && e.combatCapability == null) score += 5;
       score -= d * 0.1;
+      score += EventResponse.targetBonus(s.state, s.playerId, e);
       if (score > bestScore || (score == bestScore && i < bestAt)) {
         bestScore = score;
         bestAt = i;
@@ -943,6 +973,46 @@ class MilitaryModule {
     slot.grid = grid;
     _gridNext = (_gridNext + 1) % 4;
     return grid;
+  }
+  /// When the route search gives up (a long way
+  /// round a river or a lake), the tile within reach this turn that is
+  /// nearest [goal] by land. The plain step toward the goal led into the
+  /// shore, and the army walked to and fro there for hundreds of rounds.
+  Position? _landStep(Unit unit, Position goal) {
+    final field = _landField(goal, unit.position);
+    final here = field[AiPlan.tileKey(unit.position)];
+    // Only a long way round by land (water in between); walls and units in
+    // the way are the plain step's business (it walks up to them and fights).
+    if (here == null || here <= unit.position.manhattanDistance(goal) * 1.4 + 6) return null;
+    Position? best;
+    var bestD = here;
+    PathFinder.reachable(s.state, unit, unit.actionsLeft).forEach((p, cost) {
+      if (cost == 0) return;
+      final d = field[AiPlan.tileKey(p)];
+      if (d != null && d < bestD) {
+        bestD = d;
+        best = p;
+      }
+    });
+    return best;
+  }
+
+  /// Land distances to a goal, per round (the map and the goal the same).
+  static final Map<int, Map<int, int>> _fields = {};
+  static int _fieldsTurn = -1;
+  static Object? _fieldsMap;
+
+  Map<int, int> _landField(Position goal, Position from) {
+    if (_fieldsTurn != s.state.turn || !identical(_fieldsMap, s.state.map)) {
+      _fields.clear();
+      _fieldsTurn = s.state.turn;
+      _fieldsMap = s.state.map;
+    }
+    final key = AiPlan.tileKey(goal);
+    final known = _fields[key];
+    if (known != null && known.containsKey(AiPlan.tileKey(from))) return known;
+    final reach = goal.manhattanDistance(from) + 40;
+    return _fields[key] = AiPlan.landDistances(s.state, goal, reach < 60 ? 60 : reach);
   }
 }
 
