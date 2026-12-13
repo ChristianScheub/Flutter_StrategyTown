@@ -143,6 +143,9 @@ void main(List<String> args) {
   var gamesWithAir = 0, gamesWithSea = 0;
   final roundMs = <double>[];
   final doctrineUse = <String, int>{};
+  // What changed hands or fell, summed over the games (see [_BuildingChanges]).
+  final totals = _BuildingChanges();
+  final decisionRounds = <int>[];
   final startErrors = TurnOrchestrator.agentErrors;
 
   print('Tournament: $games games, $players players, up to $turns turns, distance ${distance.name}, '
@@ -178,9 +181,11 @@ void main(List<String> args) {
     var turn = 0;
     var lastRelations = <String, String>{};
     final seenTransfers = <TechTransfer>{};
+    final changes = _BuildingChanges();
     for (; turn < turns; turn++) {
       var s = c.read(gameStateProvider);
       if (s.isGameOver) break;
+      final before = s;
       if (allTech) {
         final all = TechTree.standard.technologies.map((t) => t.id).toSet();
         notifier.updateState(s.copyWith(research: {
@@ -197,6 +202,7 @@ void main(List<String> args) {
       watch.stop();
       roundMs.add(watch.elapsedMicroseconds / 1000);
       s = c.read(gameStateProvider);
+      changes.add(before, s);
       // Technologies that changed hands in deals (deep diplomacy).
       for (final t in s.diplomacy.techTransfers) {
         if (seenTransfers.add(t)) {
@@ -291,7 +297,9 @@ void main(List<String> args) {
     // An alliance can win together: every member counts as a winner.
     final winners = end.isGameOver ? end.winnerIds : <String>[];
     final winner = winners.isEmpty ? null : winners.join('+');
+    totals.addAll(changes);
     if (winner != null) {
+      decisionRounds.add(end.turn);
       for (final w in winners) {
         if (ids.contains(w)) wins[ids.indexOf(w)]++;
       }
@@ -322,6 +330,7 @@ void main(List<String> args) {
       for (final id in ids) for (final t in ResourceType.values) end.getPlayerResources(id).getAmount(t)
     ].reduce((a, b) => a > b ? a : b)}');
     print('towers: ${[for (var i = 0; i < ids.length; i++) '#${i + 1}=${towerLine(end, ids[i])}'].join(' | ')}');
+    print('changes: ${changes.summary}');
     int count(String word) => GameEventLog.entries.where((e) => e.toLowerCase().contains(word)).length;
     final dis = count('disembark');
     final emb = count('embark') - dis;
@@ -351,6 +360,11 @@ void main(List<String> args) {
   print('--- result');
   print('wins by slot: ${[for (var i = 0; i < players; i++) '#${i + 1}=${wins[i]}'].join(' ')}  (no winner in $draws)');
   if (finished > 0) print('average game length (finished games): ${(endTurns / finished).round()} turns');
+  if (decisionRounds.isNotEmpty) {
+    decisionRounds.sort();
+    print('rounds to the decision: median ${decisionRounds[decisionRounds.length ~/ 2]}, ${decisionRounds.join(',')}');
+  }
+  print('captures and demolitions in all games: ${totals.summary}');
   print('average techs at the end per slot: ${[for (var i = 0; i < players; i++) (techSum[i] / games).toStringAsFixed(1)].join(' ')}');
   print('average era at the end per slot: ${[for (var i = 0; i < players; i++) (eraSum[i] / games).toStringAsFixed(1)].join(' ')}'
       '${techDeals > 0 ? ', technologies traded in deals: $techDeals' : ''}');
@@ -376,4 +390,44 @@ void main(List<String> args) {
   }
   print('agent errors: ${TurnOrchestrator.agentErrors - startErrors}');
   exit(0);
+}
+
+
+/// What changed hands or fell between two states, counted over a game: cities,
+/// towers (tower, fortress, flak tower) taken by a player, towers gone (demolished
+/// by units or shot down by towers), and other buildings taken.
+class _BuildingChanges {
+  var cityCaptures = 0, towerCaptures = 0, towersGone = 0, otherCaptures = 0, towerBreaches = 0;
+
+  void add(GameState before, GameState after) {
+    final now = {for (final b in after.buildings) b.id: b};
+    for (final b in before.buildings) {
+      final a = now[b.id];
+      final tower = CombatRules.fallsByDamageType(b.type);
+      if (a == null) {
+        if (tower) towersGone++;
+      } else if (a.ownerID != b.ownerID) {
+        if (b.type == BuildingType.cityCenter) {
+          cityCaptures++;
+        } else if (tower) {
+          towerCaptures++;
+        } else {
+          otherCaptures++;
+        }
+      } else if (tower && !CombatRules.inBreach(b) && CombatRules.inBreach(a)) {
+        towerBreaches++;
+      }
+    }
+  }
+
+  void addAll(_BuildingChanges o) {
+    cityCaptures += o.cityCaptures;
+    towerCaptures += o.towerCaptures;
+    towersGone += o.towersGone;
+    otherCaptures += o.otherCaptures;
+    towerBreaches += o.towerBreaches;
+  }
+
+  String get summary => 'cities taken $cityCaptures, towers taken $towerCaptures, towers gone $towersGone, '
+      'towers breached $towerBreaches, other buildings taken $otherCaptures';
 }

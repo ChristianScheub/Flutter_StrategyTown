@@ -18,7 +18,6 @@ import 'rule_based_agent.dart';
 import 'ai_plan.dart';
 import 'ai_view.dart';
 import 'map_scan.dart';
-import 'military_module.dart';
 import 'ai_profile.dart';
 
 /// The AI's air force: trains fighters and bombers at its airfields and flies
@@ -235,8 +234,11 @@ class AirModule {
     if (unit.isSiege) {
       for (final b in v.enemyBuildings) {
         if (b.position.manhattanDistance(unit.position) > reach + 1) continue;
-        if (_airPower && b.level >= MilitaryModule.siegeUselessLevel &&
-            (b.type == BuildingType.defensiveTower || b.type == BuildingType.fortress)) {
+        // Towers do not shoot at aircraft, but a tower the air group cannot
+        // wear down against its repair (a tenth a round) is left alone.
+        if (_airPower &&
+            (b.type == BuildingType.defensiveTower || b.type == BuildingType.fortress) &&
+            (v.roundsToDemolish(b, radius: 30) ?? 99) > AiView.maxBreakRounds + 3) {
           continue;
         }
         final stand = standFor(b.position);
