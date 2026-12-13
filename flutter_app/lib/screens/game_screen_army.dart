@@ -298,6 +298,22 @@ extension _ArmyCommand on _GameScreenState {
   /// Over the map: where the player chooses a march target, or the thing
   /// that needs the player being looked at.
   Widget? _armyBanner(GameState state) {
+    final water = _waterPick;
+    if (water != null) {
+      return HudPanel(
+        key: const Key('waterPick'),
+        padding: const EdgeInsets.fromLTRB(12, 2, 2, 2),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          const Icon(Icons.water_rounded, size: 18, color: HudStyle.gold),
+          const SizedBox(width: 8),
+          Flexible(
+            child: Text('Tap a lit water tile for the ${water.$2 == BuildingType.dam ? 'dam' : 'sea barrier'}',
+                style: const TextStyle(color: HudStyle.text, fontSize: 13.5)),
+          ),
+          TextButton(onPressed: () => _update(() => _waterPick = null), child: const Text('Cancel')),
+        ]),
+      );
+    }
     final pick = _marchPick;
     if (pick != null) {
       return HudPanel(

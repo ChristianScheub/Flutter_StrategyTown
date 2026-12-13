@@ -49,13 +49,8 @@ class PanelAction {
   /// null: a blocked action cannot be tapped.
   final VoidCallback? fix;
 
-  /// What is shown see-through on the map for a building put somewhere else
-  /// than the unit's tile (a dam on the water beside it).
-  final PlacementGhost? ghost;
-
   const PanelAction({
     this.builds,
-    this.ghost,
     this.fix,
     required this.id,
     required this.emoji,
@@ -99,9 +94,9 @@ class ActionPanel3D extends StatefulWidget {
   final VoidCallback onRepairWall;
   final VoidCallback onLayMine;
 
-  /// A dam (architect) or a sea barrier (minelayer) on the water tile
-  /// [target] beside the unit; null: not offered.
-  final void Function(BuildingType type, Position target)? onBuildOnWater;
+  /// A dam (architect) or a sea barrier (minelayer): the player then taps
+  /// one of the [waterTargets] on the map; null: not offered.
+  final void Function(BuildingType type)? onPickWater;
   final VoidCallback onClose;
 
   /// Switches the self-repair of the selected building (a tenth of its
@@ -145,7 +140,7 @@ class ActionPanel3D extends StatefulWidget {
     this.onUpgradeAll,
     required this.onRepairWall,
     required this.onLayMine,
-    this.onBuildOnWater,
+    this.onPickWater,
     required this.onClose,
     this.onPickSpot,
     this.onMoveCapital,
@@ -363,8 +358,8 @@ class ActionPanel3D extends StatefulWidget {
     }
     // Dams and sea barriers go on the water beside the unit: first in the row
     // when they can be built, else at its end with the reason.
-    final water = _waterBuilds(real, unit, cb);
-    out.addAll(water.where((a) => a.ghost != null));
+    final water = _waterBuild(real, unit, cb);
+    if (water != null && water.enabled) out.add(water);
     // Landmarks only once a city is big enough for one.
     final bigCity = real.buildings.any((b) => b is CityCenter && b.ownerID == me && CityArea.landmarkSlotsFor(b.level) > 0);
     final pick = cb.onPickSpot;
@@ -406,7 +401,7 @@ class ActionPanel3D extends StatefulWidget {
         onPressed: () => cb.onBuild(type),
       ));
     }
-    out.addAll(water.where((a) => a.ghost == null));
+    if (water != null && !water.enabled) out.add(water);
     final demolish = cb.onDemolish;
     final target = demolish == null ? null : BuildRules.buildingToDemolish(state, me, unit.id);
     if (demolish != null && target != null) {
@@ -429,50 +424,50 @@ class ActionPanel3D extends StatefulWidget {
     return out;
   }
 
-  /// What [unit] can build on the water: one button for each water tile
-  /// right beside it, or a single grey one saying that there is none.
-  static List<PanelAction> _waterBuilds(GameState state, Unit unit, ActionPanel3D cb) {
-    final build = cb.onBuildOnWater;
+  /// What [unit] builds on the water, if anything: an architect dams, a
+  /// minelayer sea barriers, once researched.
+  static BuildingType? waterBuildOf(GameState state, Unit unit) {
     final (type, tech) = switch (unit.type) {
       UnitType.architect => (BuildingType.dam, 'hydraulics'),
       UnitType.minelayer => (BuildingType.wall, 'harbour_defences'),
       _ => (null, ''),
     };
-    if (build == null || type == null || !state.researchOf(unit.ownerID).completed.contains(tech)) {
-      return const [];
-    }
-    final me = state.currentPlayerId;
-    final name = type == BuildingType.dam ? 'Dam' : 'Sea barrier';
-    final cost = ResearchRules.buildCost(state, me, type);
-    PanelAction button(String id, String label, String? blocked, VoidCallback onPressed, PlacementGhost? ghost) =>
-        PanelAction(
-          id: id,
-          emoji: BuildingSpecs.of(type).emoji,
-          art: ModelIcon.building(type, size: 34),
-          label: label,
-          cost: cost,
-          paid: true,
-          blocked: blocked,
-          ghost: ghost,
-          onPressed: onPressed,
-        );
+    return type != null && state.researchOf(unit.ownerID).completed.contains(tech) ? type : null;
+  }
 
-    const sides = [('up', '⬆', 0, -1), ('down', '⬇', 0, 1), ('left', '⬅', -1, 0), ('right', '➡', 1, 0)];
-    final out = <PanelAction>[];
-    for (final (side, arrow, dx, dy) in sides) {
-      final target = Position(x: unit.position.x + dx, y: unit.position.y + dy);
-      if (state.map.getTile(target).type != TileType.water ||
-          state.buildings.any((b) => b.position == target) ||
-          state.units.any((u) => u.position == target)) {
-        continue;
-      }
+  /// The free water tiles right beside [unit] (up, down, left, right).
+  static List<Position> waterTargets(GameState state, Unit unit) => [
+        for (final (dx, dy) in const [(0, -1), (0, 1), (-1, 0), (1, 0)])
+          if (Position(x: unit.position.x + dx, y: unit.position.y + dy) case final target
+              when state.map.getTile(target).type == TileType.water &&
+                  !state.buildings.any((b) => b.position == target) &&
+                  !state.units.any((u) => u.position == target))
+            target,
+      ];
+
+  /// The "Dam" or "Sea barrier" button: it asks for a tile on the map.
+  static PanelAction? _waterBuild(GameState state, Unit unit, ActionPanel3D cb) {
+    final pick = cb.onPickWater;
+    final type = waterBuildOf(state, unit);
+    if (pick == null || type == null) return null;
+    final me = state.currentPlayerId;
+    String? blocked = 'No free water beside you';
+    // Grey only when none of the tiles takes it (a flood closes single ones).
+    for (final target in waterTargets(state, unit)) {
       final error = EngineeringRules.buildOnWater(state, me, unit.id, type, target).error;
-      final blocked = error == ActionError.cannotAct ? 'Needs 2 actions' : _why(error);
-      out.add(button('water:${type.name}:$side', '$name $arrow', blocked, () => build(type, target),
-          PlacementGhost(type, target, ok: blocked == null)));
+      blocked = error == ActionError.cannotAct ? 'Needs 2 actions' : _why(error);
+      if (blocked == null) break;
     }
-    if (out.isNotEmpty) return out;
-    return [button('water:${type.name}', name, 'No free water beside you', () {}, null)];
+    return PanelAction(
+      id: 'water:${type.name}',
+      emoji: BuildingSpecs.of(type).emoji,
+      art: ModelIcon.building(type, size: 34),
+      label: type == BuildingType.dam ? 'Dam' : 'Sea barrier',
+      cost: ResearchRules.buildCost(state, me, type),
+      paid: true,
+      blocked: blocked,
+      onPressed: () => pick(type),
+    );
   }
 
   /// "Needs Mercenaries": the technology that unlocks [type].
@@ -851,7 +846,6 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
 
   /// [a]'s building on the selected unit's tile, or null.
   PlacementGhost? _ghostFor(PanelAction a) {
-    if (widget.preview != null && a.ghost != null) return a.ghost;
     final type = a.builds;
     final at = _sel.selectedUnit?.position;
     if (widget.preview == null || type == null || at == null) return null;

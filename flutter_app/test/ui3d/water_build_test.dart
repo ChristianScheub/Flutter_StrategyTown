@@ -28,7 +28,7 @@ void main() {
     ).copyWith(research: {'player': PlayerResearch(completed: research)});
   }
 
-  final built = <(BuildingType, Position)>[];
+  final picked = <BuildingType>[];
   List<PanelAction> waterCards(GameState s, Unit unit) => ActionPanel3D.actionsFor(
         s,
         ResolvedSelection(Selection(unitId: unit.id), s),
@@ -44,19 +44,50 @@ void main() {
           onRepairWall: () {},
           onLayMine: () {},
           onClose: () {},
-          onBuildOnWater: (type, target) => built.add((type, target)),
+          onPickWater: picked.add,
         ),
       ).where((a) => a.id.startsWith('water:')).toList();
 
-  setUp(built.clear);
+  ActionPanel classic(GameState s, ResolvedSelection selection, {required bool embedded}) => ActionPanel(
+        gameState: s,
+        selection: selection,
+        embedded: embedded,
+        onFoundCity: () {},
+        onBuildingSelect: (_) {},
+        onUnitSelect: (_) {},
+        onBuild: (_) {},
+        onTrain: (_) {},
+        onHarvest: () {},
+        onClearSelection: () {},
+        onBuildFarm: () {},
+        onBuildLumberCamp: () {},
+        onBuildMine: () {},
+        onBuildBarracks: () {},
+        onBuildDefensiveTower: () {},
+        onBuildWall: () {},
+        onUpgradeBuilding: () {},
+        onBuildSpecial: (_) {},
+        onLayMine: () {},
+        onDemolish: () {},
+        onBuildOnWater: (_, __) {},
+        onExchange: (_, __, ___, ____) {},
+        onStartResearch: (_) {},
+        onRepairWall: () {},
+        onJumpToFirstSettler: () {},
+      );
 
-  test('an architect beside water has a Dam button for that side', () {
+  setUp(picked.clear);
+
+  test('an architect beside water has one Dam button that asks for the tile', () {
     final architect = UnitFactory.createUnit(UnitType.architect, at, ownerID: 'player');
-    final cards = waterCards(stateWith(architect, water: const [Position(x: 2, y: 1)]), architect);
-    expect(cards.map((c) => c.label), ['Dam ➡']);
+    const water = [Position(x: 2, y: 1), Position(x: 1, y: 0)];
+    final s = stateWith(architect, water: water);
+    final cards = waterCards(s, architect);
+    expect(cards.map((c) => c.label), ['Dam']);
     expect(cards.single.enabled, isTrue);
+    expect(ActionPanel3D.waterTargets(s, architect).toSet(), water.toSet());
     cards.single.onPressed();
-    expect(built, [(BuildingType.dam, const Position(x: 2, y: 1))]);
+    expect(picked, [BuildingType.dam]);
   });
 
   test('away from water the Dam button says why it is grey', () {
@@ -77,33 +108,7 @@ void main() {
     Future<void> show({required bool embedded}) => tester.pumpWidget(MaterialApp(
             home: Scaffold(
                 body: SingleChildScrollView(
-          child: ActionPanel(
-            gameState: s,
-            selection: ResolvedSelection(Selection(unitId: architect.id), s),
-            embedded: embedded,
-            onFoundCity: () {},
-            onBuildingSelect: (_) {},
-            onUnitSelect: (_) {},
-            onBuild: (_) {},
-            onTrain: (_) {},
-            onHarvest: () {},
-            onClearSelection: () {},
-            onBuildFarm: () {},
-            onBuildLumberCamp: () {},
-            onBuildMine: () {},
-            onBuildBarracks: () {},
-            onBuildDefensiveTower: () {},
-            onBuildWall: () {},
-            onUpgradeBuilding: () {},
-            onBuildSpecial: (_) {},
-            onLayMine: () {},
-            onDemolish: () {},
-            onBuildOnWater: (_, __) {},
-            onExchange: (_, __, ___, ____) {},
-            onStartResearch: (_) {},
-            onRepairWall: () {},
-            onJumpToFirstSettler: () {},
-          ),
+          child: classic(s, ResolvedSelection(Selection(unitId: architect.id), s), embedded: embedded),
         ))));
 
     await show(embedded: true);
@@ -114,4 +119,26 @@ void main() {
     expect(find.textContaining('Build '), findsWidgets);
     expect(find.textContaining('Dam'), findsOneWidget);
   });
+
+  testWidgets('under the cards the classic panel has no action button that a card has', (tester) async {
+    final architect = UnitFactory.createUnit(UnitType.architect, at, ownerID: 'player');
+    final minelayer = UnitFactory.createUnit(UnitType.minelayer, at, ownerID: 'player');
+    Building own(BuildingType t) => Building.create(t, at, ownerID: 'player');
+    final wall = own(BuildingType.wall);
+    final selections = <(Unit, List<Building>, Selection)>[
+      (architect, [own(BuildingType.market)], Selection(unitId: architect.id)),
+      (minelayer, const [], Selection(unitId: minelayer.id)),
+      for (final b in [own(BuildingType.cityCenter), own(BuildingType.barracks), own(BuildingType.farm)])
+        (architect, [b], Selection(buildingId: b.id)),
+      (architect, [wall.copyWith(currentHealth: 1)], Selection(buildingId: wall.id)),
+    ];
+    for (final (unit, buildings, selection) in selections) {
+      final s = stateWith(unit).copyWith(buildings: buildings);
+      await tester.pumpWidget(MaterialApp(
+          home: Scaffold(
+              body: SingleChildScrollView(child: classic(s, ResolvedSelection(selection, s), embedded: true)))));
+      expect(find.byWidgetPredicate((w) => w is ButtonStyleButton), findsNothing, reason: '$selection $buildings');
+    }
+  });
 }
+
