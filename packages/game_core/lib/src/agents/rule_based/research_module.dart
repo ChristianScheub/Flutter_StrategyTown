@@ -10,7 +10,6 @@ import '../../rules/build_rules.dart';
 import '../../rules/city_area.dart';
 import '../../rules/era_rules.dart';
 import '../../rules/path_finder.dart';
-import '../../rules/era_rules.dart';
 import '../../rules/mastery_rules.dart';
 import '../../rules/research_rules.dart';
 import '../agent_session.dart';
@@ -478,10 +477,11 @@ class ResearchModule {
       final lines = MasteryRules.giftLines(s.state, s.playerId);
       if (lines.isEmpty) return;
       final v = AiView(s.state, s.playerId);
+      final weighed = AiExperiment.trial(s.playerId, 'mastery');
       var best = lines.first;
-      var most = -1;
+      var most = -1.0;
       for (final l in lines) {
-        final n = _holdings(v, l);
+        final n = weighed ? _weight(v, l) : _holdings(v, l).toDouble();
         if (n > most) {
           most = n;
           best = l;
@@ -501,6 +501,30 @@ class ResearchModule {
     return v.army.where((u) => types.contains(u.type)).length;
   }
 
+  /// What [line] is worth to me (on trial 'mastery'): the strength of its
+  /// units in the field; for the fortification line its towers and
+  /// fortresses, each counted like [_towerWorth] of strength (twice when I
+  /// feel threatened, as the towers then fight).
+  double _weight(AiView v, MasteryLine line) {
+    if (line == MasteryLine.fortification) {
+      final towers = _holdings(v, line);
+      return towers * _towerWorth * (plan.posture == Posture.calm ? 1 : 2);
+    }
+    final types = MasteryRules.unitsOf(line);
+    var sum = 0.0;
+    for (final u in v.army) {
+      if (types.contains(u.type)) sum += AiView.strengthOf(u);
+    }
+    return sum;
+  }
+
+  /// The strength a tower is counted as for the fortification line.
+  static const double _towerWorth = 20;
+
+  /// On trial 'mastery': mastery starts from this era (its first levels cost
+  /// little and help every fight from then on).
+  static const int _masteryEra = 2;
+
   /// Buys one level of mastery at a free university when all of this holds:
   /// - the player has researched [MasteryRules.aiMinTechs] technologies or
   ///   stands in era [MasteryRules.aiMinEra] (whichever comes first);
@@ -515,7 +539,11 @@ class ResearchModule {
   ///   keeps the usual reserve (training and buildings go on).
   bool _buyMastery(AiView v) {
     final r = s.state.researchOf(s.playerId);
-    if (r.completed.length < MasteryRules.aiMinTechs && EraRules.eraOf(s.state, s.playerId) < MasteryRules.aiMinEra) {
+    final weighed = AiExperiment.trial(s.playerId, 'mastery');
+    if (weighed) {
+      if (EraRules.eraOf(s.state, s.playerId) < _masteryEra) return false;
+    } else if (r.completed.length < MasteryRules.aiMinTechs &&
+        EraRules.eraOf(s.state, s.playerId) < MasteryRules.aiMinEra) {
       return false;
     }
     final universities = v.buildingCount(BuildingType.university);
@@ -530,7 +558,7 @@ class ResearchModule {
       if (held == 0 || (i.line == MasteryLine.fortification && held < MasteryRules.aiMinTowers)) continue;
       final st = MasteryRules.status(s.state, s.playerId, i.line);
       if (st.blocker != null && st.blocker != ActionError.notEnoughResources) continue;
-      final score = held / (st.level + 1);
+      final score = (weighed ? _weight(v, i.line) : held) / (st.level + 1);
       if (score > bestScore) {
         bestScore = score;
         best = i.line;
