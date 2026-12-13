@@ -193,3 +193,19 @@ computer players at Medium level). Phone landscape 844x390, portrait 390x844, de
 | `08-army-overview-ranks-*` | Army overview with the rank summary and the bars |
 | `09-*` | Promotion banner (pop, Show button), research complete banner |
 | `10-mastery-level-bought-glow-*` | The card glows and the new pip pops after a purchase |
+
+## Towers and cities fall by damage (`buildings-fall-ui/`)
+
+Made by `flutter_app/test/screenshots/buildings_fall_screenshots_test.dart` (the real cards on a seeded scenario; phone
+390 wide, one at text scale 1.3 and one sideways).
+
+| Files | Show |
+| --- | --- |
+| `01-verdict-capture-city-*`, `02` (text 1.3), `03` (landscape) | A city in breach: Sure win, what the capture changes, the Capture button |
+| `04-verdict-healthy-city-phone` | Healthy city: where the breach begins, Attack |
+| `05-verdict-opens-breach-phone` | This attack opens the breach |
+| `06-verdict-ranged-in-breach-phone` | A ranged unit: only a melee unit can take it |
+| `07-verdict-capture-tower-phone` | A tower is taken over (level halves) |
+| `08-troop-capture-city-phone`, `09-troop-hurt-city-phone` | Troop card: capture and damage with the breach row |
+| `10-foreign-card-*` | Card of a foreign city (in breach, healthy) and tower with the breach line on the bar |
+| `11-round-report-city-taken-phone` | Round report: my city was taken |

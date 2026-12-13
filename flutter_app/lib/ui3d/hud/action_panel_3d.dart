@@ -16,6 +16,7 @@ import 'building_info.dart';
 import 'edge_fade.dart';
 import 'fire_stats.dart';
 import 'foreign_card_3d.dart';
+import 'building_fall.dart';
 import 'hud_style.dart';
 import 'rank_widgets.dart';
 import '../theme/ui3d_theme.dart';
@@ -905,7 +906,7 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
               ]),
               const SizedBox(height: 4),
               Wrap(crossAxisAlignment: WrapCrossAlignment.center, spacing: 6, runSpacing: 4, children: [
-                SizedBox(width: big ? 110 : 96, child: _HealthBar(hp: hp, max: maxHp)),
+                SizedBox(width: big ? 110 : 96, child: BreachBar(hp: hp, max: maxHp, height: 7, falls: building != null && BuildingFall.applies(building))),
                 Text('${shortAmount(hp)}/${shortAmount(maxHp)}', style: const TextStyle(color: HudStyle.muted, fontSize: 11.5)),
                 if (building != null) _LevelBadge(level: building.level),
                 if (unit != null && mine) ...[
@@ -932,6 +933,12 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
                 const SizedBox(height: 3),
                 FireStats.tower(fire, color: HudStyle.muted, size: 12),
               ],
+              if (BuildingFall.note(building, mine: mine) case final note?) ...[
+                const SizedBox(height: 3),
+                Text(note,
+                    key: const ValueKey('breachNote'),
+                    style: TextStyle(color: CombatRules.inBreach(building!) ? HudStyle.bad : HudStyle.muted, fontSize: 12, height: 1.3)),
+              ],
             ],
           ),
         ),
@@ -957,28 +964,6 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
           style: IconButton.styleFrom(minimumSize: const Size(HudStyle.touch, HudStyle.touch)),
         ),
       ],
-    );
-  }
-}
-
-class _HealthBar extends StatelessWidget {
-  final int hp, max;
-
-  const _HealthBar({required this.hp, required this.max});
-
-  @override
-  Widget build(BuildContext context) {
-    final f = max <= 0 ? 0.0 : (hp / max).clamp(0.0, 1.0);
-    final color = f > 0.5 ? HudStyle.good : (f > 0.25 ? const Color(0xFFE8C25A) : HudStyle.bad);
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(4),
-      child: SizedBox(
-        height: 7,
-        child: Stack(fit: StackFit.expand, children: [
-          const ColoredBox(color: Color(0x33FFFFFF)),
-          FractionallySizedBox(alignment: Alignment.centerLeft, widthFactor: f, child: ColoredBox(color: color)),
-        ]),
-      ),
     );
   }
 }
