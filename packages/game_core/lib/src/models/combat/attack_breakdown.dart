@@ -6,6 +6,7 @@ import '../../rules/event_rules.dart';
 import '../../rules/garrison_rules.dart';
 import '../../rules/research_rules.dart';
 import '../../rules/veteran_rules.dart';
+import '../resource/resource.dart';
 import 'combat_system.dart';
 
 /// One line of the fight preview.
@@ -118,7 +119,7 @@ class AttackBreakdown {
     final sword = EventRules.attackFactor(state, attacker);
     final damage = VeteranRules.roundWithRank(raw * (1 + techA) * kind / (1 + techD) * sword,
             raw * (1 + techA) * rankA * kind / (1 + techD) * sword)
-        .clamp(1, 999);
+        .clamp(1, Resource.maxAmount);
     final aRank = VeteranRules.rankOf(attacker), dRank = VeteranRules.rankOf(defender);
     final capped = points * 0.05 > GarrisonRules.maxReduction;
     return AttackBreakdown(

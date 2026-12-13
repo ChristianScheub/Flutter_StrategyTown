@@ -148,9 +148,13 @@ class EraBanner extends StatefulWidget {
 
   /// Opens the round report (null: there is none for this round).
   final VoidCallback? onReport;
+
+  /// Opens the choice of the era gift (null: none waits).
+  final VoidCallback? onGift;
   final Duration stay;
 
-  const EraBanner({super.key, required this.moment, required this.onClose, this.onReport, this.stay = const Duration(seconds: 7)});
+  const EraBanner(
+      {super.key, required this.moment, required this.onClose, this.onReport, this.onGift, this.stay = const Duration(seconds: 7)});
 
   @override
   State<EraBanner> createState() => _EraBannerState();
@@ -194,7 +198,18 @@ class _EraBannerState extends State<EraBanner> {
                   maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: HudStyle.muted, fontSize: 12.5)),
             ]),
           ),
-          if (widget.onReport != null)
+          if (widget.onGift != null)
+            FilledButton(
+              key: const ValueKey('eraBannerGift'),
+              style: FilledButton.styleFrom(
+                  backgroundColor: HudStyle.gold,
+                  foregroundColor: const Color(0xFF241A08),
+                  minimumSize: const Size(0, HudStyle.touch),
+                  shape: const StadiumBorder()),
+              onPressed: widget.onGift,
+              child: const Text('Choose', style: TextStyle(fontWeight: FontWeight.w700)),
+            )
+          else if (widget.onReport != null)
             TextButton(
               key: const ValueKey('eraBannerReport'),
               onPressed: widget.onReport,
@@ -210,4 +225,75 @@ class _EraBannerState extends State<EraBanner> {
       ),
     );
   }
+}
+
+/// A short banner with a mark and two lines ("Promotions", "2 to Veteran"),
+/// a link to the round report when there is one, and a close button. Leaves
+/// by itself.
+class NoticeBanner extends StatefulWidget {
+  final Widget leading;
+  final String title, text;
+  final VoidCallback onClose;
+  final VoidCallback? onReport;
+  final Duration stay;
+
+  const NoticeBanner(
+      {super.key,
+      required this.leading,
+      required this.title,
+      required this.text,
+      required this.onClose,
+      this.onReport,
+      this.stay = const Duration(seconds: 6)});
+
+  @override
+  State<NoticeBanner> createState() => _NoticeBannerState();
+}
+
+class _NoticeBannerState extends State<NoticeBanner> {
+  Timer? _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    _timer = Timer(widget.stay, () {
+      if (mounted) widget.onClose();
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Material(
+        color: Colors.transparent,
+        child: Container(
+          key: const ValueKey('noticeBanner'),
+          constraints: const BoxConstraints(maxWidth: 520, minHeight: 56),
+          padding: const EdgeInsets.fromLTRB(10, 6, 4, 6),
+          decoration: HudStyle.box(color: const Color(0xF2131A24), radius: 16),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            widget.leading,
+            const SizedBox(width: 10),
+            Flexible(
+              child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(widget.title,
+                    maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: HudStyle.text, fontSize: 16, fontWeight: FontWeight.w800)),
+                Text(widget.text,
+                    maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: HudStyle.muted, fontSize: 12.5)),
+              ]),
+            ),
+            if (widget.onReport != null)
+              TextButton(
+                key: const ValueKey('noticeBannerReport'),
+                onPressed: widget.onReport,
+                child: const Text('Round report', style: TextStyle(color: HudStyle.gold, fontWeight: FontWeight.w700)),
+              ),
+            IconButton(tooltip: 'Close', icon: const Icon(Icons.close, size: 20), onPressed: widget.onClose),
+          ]),
+        ),
+      );
 }
