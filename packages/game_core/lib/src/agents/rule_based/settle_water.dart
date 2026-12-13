@@ -98,7 +98,7 @@ class SettleWater {
       AiExperiment.on(name) &&
       ((_waiting(land) && idle(v, land).isNotEmpty) || _aboard(v));
 
-  bool _waiting(Set<int> land) => poor(land) || mem.noSiteRounds(s.state.turn) >= waitRounds;
+  bool _waiting(Set<int> land) => poor(land) || mem.noSiteRounds(s.state.turn) >= waitRounds * mem.knobs.seaPace;
 
   /// The free land over the water the settlers go to, or null when none
   /// waits or none is known. A site on land that can be walked to (a bridge
@@ -191,7 +191,7 @@ class SettleWater {
             land.contains(key(u.position.x, u.position.y)))
           u,
     ]..sort(byPort);
-    return [...settlers.take(maxSettlers), ...guards.take(escorts)];
+    return [...settlers.take(maxSettlers + mem.knobs.seaBase), ...guards.take(escorts + mem.knobs.seaBase)];
   }
 
   /// A settler that has landed goes for [site].
