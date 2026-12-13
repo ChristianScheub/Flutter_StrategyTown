@@ -7,6 +7,7 @@ import 'package:game_core/game_core.dart';
 
 import 'era_chip.dart';
 import 'era_view.dart';
+import 'feel.dart';
 import 'hud_style.dart';
 
 /// What the moment of a new era says (the first time full screen, later a
@@ -64,6 +65,7 @@ class _EraStampState extends State<EraStamp> with SingleTickerProviderStateMixin
   void initState() {
     super.initState();
     _c.forward();
+    Feel.heavy();
     _timer = Timer(widget.stay, () {
       if (mounted) widget.onDone();
     });
@@ -103,7 +105,7 @@ class _EraStampState extends State<EraStamp> with SingleTickerProviderStateMixin
                   const Text('NEW ERA REACHED',
                       style: TextStyle(color: HudStyle.muted, fontSize: 14, fontWeight: FontWeight.w700, letterSpacing: 2)),
                   const SizedBox(height: 14),
-                  EraBadge(m.roman, size: 96, key: const ValueKey('eraStampNumeral')),
+                  SizedBox(width: 130, height: 110, child: PopIn(duration: const Duration(milliseconds: 900), child: EraBadge(m.roman, size: 96, key: const ValueKey('eraStampNumeral')))),
                   const SizedBox(height: 16),
                   Text(m.name,
                       textAlign: TextAlign.center,
@@ -166,6 +168,7 @@ class _EraBannerState extends State<EraBanner> {
   @override
   void initState() {
     super.initState();
+    Feel.medium();
     _timer = Timer(widget.stay, () {
       if (mounted) widget.onClose();
     });
@@ -188,7 +191,7 @@ class _EraBannerState extends State<EraBanner> {
         padding: const EdgeInsets.fromLTRB(10, 6, 4, 6),
         decoration: HudStyle.box(color: const Color(0xF2131A24), radius: 16),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
-          EraBadge(m.roman, size: 36),
+          PopIn(child: EraBadge(m.roman, size: 36)),
           const SizedBox(width: 10),
           Flexible(
             child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -235,6 +238,9 @@ class NoticeBanner extends StatefulWidget {
   final String title, text;
   final VoidCallback onClose;
   final VoidCallback? onReport;
+
+  /// Shows the place the notice is about ("Show": the view jumps there).
+  final VoidCallback? onShow;
   final Duration stay;
 
   const NoticeBanner(
@@ -244,6 +250,7 @@ class NoticeBanner extends StatefulWidget {
       required this.text,
       required this.onClose,
       this.onReport,
+      this.onShow,
       this.stay = const Duration(seconds: 6)});
 
   @override
@@ -256,6 +263,7 @@ class _NoticeBannerState extends State<NoticeBanner> {
   @override
   void initState() {
     super.initState();
+    Feel.light();
     _timer = Timer(widget.stay, () {
       if (mounted) widget.onClose();
     });
@@ -276,7 +284,7 @@ class _NoticeBannerState extends State<NoticeBanner> {
           padding: const EdgeInsets.fromLTRB(10, 6, 4, 6),
           decoration: HudStyle.box(color: const Color(0xF2131A24), radius: 16),
           child: Row(mainAxisSize: MainAxisSize.min, children: [
-            widget.leading,
+            PopIn(child: widget.leading),
             const SizedBox(width: 10),
             Flexible(
               child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -286,6 +294,13 @@ class _NoticeBannerState extends State<NoticeBanner> {
                     maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: HudStyle.muted, fontSize: 12.5)),
               ]),
             ),
+            if (widget.onShow != null)
+              TextButton(
+                key: const ValueKey('noticeBannerShow'),
+                style: TextButton.styleFrom(minimumSize: const Size(64, HudStyle.touch)),
+                onPressed: widget.onShow,
+                child: const Text('Show', style: TextStyle(color: HudStyle.gold, fontWeight: FontWeight.w700)),
+              ),
             if (widget.onReport != null)
               TextButton(
                 key: const ValueKey('noticeBannerReport'),

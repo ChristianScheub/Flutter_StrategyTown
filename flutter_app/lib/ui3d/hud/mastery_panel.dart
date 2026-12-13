@@ -6,6 +6,7 @@ import 'package:game_core/game_core.dart';
 import '../../utils/amounts.dart';
 import '../../services/settings_service.dart';
 import 'era_help.dart';
+import 'feel.dart';
 import 'hud_style.dart';
 import 'model_icon.dart' show ResourceIcon;
 
@@ -151,18 +152,35 @@ class _MasteryPanelState extends ConsumerState<MasteryPanel> {
             ),
           ]),
         const SizedBox(height: 10),
+        // What the next levels do for the army (units of the line, health before and after).
+        Container(
+          key: const ValueKey('masteryArmy'),
+          padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+          decoration: BoxDecoration(color: const Color(0x0DFFFFFF), borderRadius: BorderRadius.circular(10), border: Border.all(color: HudStyle.rim)),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            const Text('YOUR ARMY', style: TextStyle(color: HudStyle.gold, fontSize: 12, fontWeight: FontWeight.w800, letterSpacing: 1.1)),
+            for (final s in lines)
+              if (s.nextLevel != null && MasteryView.unitsInLine(state, me, s.line) > 0)
+                Padding(
+                  padding: const EdgeInsets.only(top: 4),
+                  child: Text('${s.name}: ${MasteryBuyDialog.armyEffect(state, me, s)}',
+                      style: const TextStyle(color: HudStyle.text, fontSize: 13)),
+                ),
+          ]),
+        ),
+        const SizedBox(height: 10),
         Wrap(spacing: 14, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
           const Text('Stock', style: TextStyle(color: HudStyle.muted, fontSize: 14)),
           for (final t in [ResourceType.wood, ResourceType.stone, ResourceType.iron])
             Row(mainAxisSize: MainAxisSize.min, children: [
               ResourceIcon(t, size: 16),
               const SizedBox(width: 4),
-              Text(shortAmount(stock.getAmount(t)), style: const TextStyle(color: HudStyle.text, fontSize: 14, fontWeight: FontWeight.w600)),
+              Text('${stock.getAmount(t)}', style: const TextStyle(color: HudStyle.text, fontSize: 14, fontWeight: FontWeight.w600)),
             ]),
         ]),
       ]),
     );
-    return SingleChildScrollView(
+    return _FadeEdge(child: SingleChildScrollView(
       key: const ValueKey('masteryPanel'),
       padding: const EdgeInsets.fromLTRB(10, 10, 10, 0),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -189,17 +207,66 @@ class _MasteryPanelState extends ConsumerState<MasteryPanel> {
           ])
         else ...[...cards, footer],
       ]),
-    );
+    ));
   }
 }
 
-class _MasteryCard extends ConsumerWidget {
+/// A soft fade at the bottom edge of a scrolling panel: there is more below.
+class _FadeEdge extends StatelessWidget {
+  final Widget child;
+  const _FadeEdge({required this.child});
+
+  @override
+  Widget build(BuildContext context) => Stack(children: [
+        Positioned.fill(child: child),
+        const Positioned(
+          left: 0,
+          right: 0,
+          bottom: 0,
+          height: 22,
+          child: IgnorePointer(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [Color(0x00131A24), Color(0xE6131A24)],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ]);
+}
+
+class _MasteryCard extends ConsumerStatefulWidget {
   final MasteryStatus status;
   final bool star;
   const _MasteryCard({required this.status, required this.star});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_MasteryCard> createState() => _MasteryCardState();
+}
+
+class _MasteryCardState extends ConsumerState<_MasteryCard> {
+  /// A level was just reached: the new pip fills with a pop and the card glows for a moment.
+  bool _flash = false;
+
+  @override
+  void didUpdateWidget(covariant _MasteryCard old) {
+    super.didUpdateWidget(old);
+    if (widget.status.level > old.status.level) {
+      Feel.medium();
+      _flash = true;
+      Future<void>.delayed(const Duration(milliseconds: 1100), () {
+        if (mounted) setState(() => _flash = false);
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final status = widget.status, star = widget.star;
     final s = status;
     final state = ref.watch(gameStateProvider);
     final me = state.currentPlayerId;
@@ -213,24 +280,31 @@ class _MasteryCard extends ConsumerWidget {
             key: ValueKey('late-${s.line.name}'), style: const TextStyle(color: HudStyle.gold, fontSize: 13, fontWeight: FontWeight.w700))
         : Wrap(spacing: 3, children: [
             for (var i = 1; i <= shown; i++)
-              Container(
-                width: 14,
-                height: 10,
-                decoration: BoxDecoration(
-                  color: i <= s.level ? HudStyle.gold : Colors.transparent,
-                  borderRadius: BorderRadius.circular(3),
-                  border: Border.all(color: i <= s.level ? HudStyle.gold : HudStyle.muted),
+              AnimatedScale(
+                scale: _flash && i == s.level ? 1.5 : 1,
+                duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 350),
+                curve: Curves.easeOutBack,
+                child: AnimatedContainer(
+                  duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 400),
+                  width: 14,
+                  height: 10,
+                  decoration: BoxDecoration(
+                    color: i <= s.level ? HudStyle.gold : Colors.transparent,
+                    borderRadius: BorderRadius.circular(3),
+                    border: Border.all(color: i <= s.level ? HudStyle.gold : HudStyle.muted),
+                  ),
                 ),
               ),
           ]);
-    return Container(
+    return AnimatedContainer(
       key: ValueKey('mastery-${s.line.name}'),
+      duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 400),
       margin: const EdgeInsets.only(bottom: 8),
       padding: const EdgeInsets.fromLTRB(12, 10, 10, 10),
       decoration: BoxDecoration(
-        color: const Color(0x14FFFFFF),
+        color: _flash ? const Color(0x33E3C27E) : const Color(0x14FFFFFF),
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: star && canBuy ? HudStyle.gold.withValues(alpha: 0.8) : HudStyle.rim),
+        border: Border.all(color: _flash || (star && canBuy) ? HudStyle.gold.withValues(alpha: 0.8) : HudStyle.rim, width: _flash ? 2 : 1),
       ),
       child: Row(children: [
         Expanded(
@@ -243,6 +317,9 @@ class _MasteryCard extends ConsumerWidget {
             ]),
             const SizedBox(height: 2),
             Text(MasteryView.effectNow(s), style: const TextStyle(color: HudStyle.good, fontSize: 14, fontWeight: FontWeight.w600)),
+            if (star && canBuy)
+              Text('Recommended: your largest force',
+                  key: ValueKey('recommended-${s.line.name}'), style: const TextStyle(color: HudStyle.gold, fontSize: 12.5)),
             const SizedBox(height: 4),
             if (running != null) ...[
               Text('Level ${running.level} is being researched · ${running.turnsLeft} R left',
@@ -300,12 +377,15 @@ class MasteryBuyDialog extends ConsumerWidget {
 
   static Future<void> show(BuildContext context, MasteryLine line) => showDialog<void>(
         context: context,
-        builder: (_) => Dialog(
-          backgroundColor: HudStyle.panelSolid,
-          insetPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 640, maxHeight: 520),
-            child: MasteryBuyDialog(line: line),
+        builder: (c) => HudStyle.themed(
+          c,
+          Dialog(
+            backgroundColor: HudStyle.panelSolid,
+            insetPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 640, maxHeight: 520),
+              child: MasteryBuyDialog(line: line),
+            ),
           ),
         ),
       );

@@ -156,7 +156,7 @@ void main() {
     expect(tester.getSize(find.byKey(const ValueKey('techSide'))).width, 250);
     final star = EraView.recommended(s, 'h')!;
     expect(tester.widget<Text>(find.byKey(const ValueKey('techName'))).data, TechTree.standard.byId(star)!.name);
-    final start = find.byKey(ValueKey('techStart-${s.buildings.where((b) => b.type == BuildingType.university).first.id}'));
+    final start = find.byKey(const ValueKey('techStart'));
     expect(start, findsOneWidget);
     expect(tester.getSize(start).height, greaterThanOrEqualTo(HudStyle.touch));
     // The button stays in view even if the text above scrolls.
@@ -213,7 +213,7 @@ void main() {
       await open(tester, s, size: size, scale: 1.3);
       expect(tester.takeException(), isNull);
       // The button is still there and in view.
-      final start = find.byKey(ValueKey('techStart-${s.buildings.where((b) => b.type == BuildingType.university).first.id}'));
+      final start = find.byKey(const ValueKey('techStart'));
       expect(start, findsOneWidget);
       expect(tester.getRect(start).bottom, lessThanOrEqualTo(size.height));
     });
