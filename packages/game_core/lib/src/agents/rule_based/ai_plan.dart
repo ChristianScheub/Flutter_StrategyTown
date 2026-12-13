@@ -113,7 +113,7 @@ class AiPlan {
   /// the nearest.
   final Position? campaignTarget;
 
-  /// no city of [targetOwner] can be reached by
+  /// No city of [targetOwner] can be reached by
   /// land (water between, no dam): the army holds instead of walking into the
   /// shore, and the sky or the sea is the way.
   final bool landShut;
