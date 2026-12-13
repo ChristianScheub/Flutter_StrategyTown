@@ -70,8 +70,12 @@ class HuntModule {
   /// even if no rival city was ever known.
   static const int searchFrom = 120;
 
-  /// Boats wait this long at the port for a full load.
+  /// Boats wait this long at the port for a full load (half a load sails
+  /// then; three times as long, whatever is aboard).
   static const int maxWait = 8;
+
+  /// The largest invasion force, and the most boats the hunt trains.
+  static const int maxForce = 40, maxBoats = 8;
 
   static const int _foodFloor = 120;
 
@@ -173,8 +177,10 @@ class HuntModule {
     return false;
   }
 
-  /// The land my cities stand on (walking, over my own dams), worked out
-  /// again every few rounds and whenever my cities change.
+  /// The land my first city stands on (walking, over my own dams): the home
+  /// of the army. Cities taken overseas are not on it, so the boats keep
+  /// carrying soldiers there. Worked out again every few rounds and whenever
+  /// my cities change.
   void _refreshLand(AiView v) {
     final state = s.state;
     final stamp = v.myCities.length * 100000 + v.buildingCount(BuildingType.dam);
@@ -189,9 +195,8 @@ class HuntModule {
     final home = v.myCities.first.position;
     final seen = <int>{};
     final queue = <Position>[];
-    for (final c in v.myCities) {
-      if (seen.add(_key(c.position.x, c.position.y))) queue.add(c.position);
-    }
+    seen.add(_key(home.x, home.y));
+    queue.add(home);
     for (var i = 0; i < queue.length && seen.length < _landLimit; i++) {
       final p = queue[i];
       for (final d in const [(1, 0), (-1, 0), (0, 1), (0, -1)]) {
@@ -478,8 +483,12 @@ class HuntModule {
 
   // ---- dams ---------------------------------------------------------------------
 
-  /// Soldiers take the rival's dams that touch my land (the next one then
-  /// touches it too, and so on along the line).
+  /// How many soldiers march on the rival's dam line together.
+  static const int damColumn = 8;
+
+  /// Soldiers march on the rival's dams that touch my land, a column of
+  /// [damColumn] on the nearest (each one taken touches my land, and the
+  /// column goes on along the line; a few at a time were picked off).
   void _takeDams(AiView v, Set<String> rivals) {
     final land = mem.huntLand;
     final dams = [
@@ -489,14 +498,16 @@ class HuntModule {
     if (dams.isEmpty) return;
     final scan = MapScan(s.state);
     final used = <String>{};
-    for (final dam in dams.take(2)) {
+    final home = v.myCities.first.position;
+    dams.sort((a, b) => a.position.manhattanDistance(home).compareTo(b.position.manhattanDistance(home)));
+    for (final dam in dams.take(1)) {
       final soldiers = [
         for (final u in v.army)
           if (!u.isNaval && !u.isAir && !u.isSiege && u.canAct && !mem.drafted.contains(u.id) && !used.contains(u.id))
             u,
       ]..sort(
           (a, b) => a.position.manhattanDistance(dam.position).compareTo(b.position.manhattanDistance(dam.position)));
-      for (final u in soldiers.take(2)) {
+      for (final u in soldiers.take(damColumn)) {
         used.add(u.id);
         mem.drafted.add(u.id);
         final step = scan.stepToward(u, dam.position);
@@ -529,8 +540,13 @@ class HuntModule {
       for (final b in v.myBuildings)
         if (b.type == BuildingType.harbour && onWater(b.position) && launches(b.position)) b,
     ]..sort((a, b) => a.position.manhattanDistance(goal).compareTo(b.position.manhattanDistance(goal)));
-    if (harbours.isNotEmpty) return harbours.first;
-    if (!ResearchRules.canBuild(s.state, me, BuildingType.harbour)) return null;
+    // A harbour far from the goal is used while a nearer one comes (the way
+    // over the sea from it may be long, or beyond the search of a boat).
+    final far = harbours.firstOrNull;
+    final farD = far == null ? 1 << 30 : far.position.manhattanDistance(goal);
+    if (farD <= portReach) return far;
+    if (!ResearchRules.canBuild(s.state, me, BuildingType.harbour)) return far;
+    final better = farD - portGain;
     final scan = MapScan(s.state);
     final area = CityArea.of(s.state);
     // A site for a harbour in one of my cities on that water.
@@ -542,7 +558,7 @@ class HuntModule {
         for (var dy = -r; dy <= r; dy++) {
           final p = Position(x: c.position.x + dx, y: c.position.y + dy);
           final d = p.manhattanDistance(goal);
-          if (d >= siteD || !mem.huntLand.contains(_key(p.x, p.y)) || !onWater(p) || !launches(p)) continue;
+          if (d >= siteD || d >= better || !mem.huntLand.contains(_key(p.x, p.y)) || !onWater(p) || !launches(p)) continue;
           if (!scan.canPlace(me, BuildingType.harbour, p)) continue;
           site = p;
           siteD = d;
@@ -551,12 +567,19 @@ class HuntModule {
     }
     if (site != null) {
       _buildHarbour(v, site);
-      return null;
+      return far;
     }
     // No city on that water: a settler founds one, as near the goal as my land allows.
-    _foundPort(v, water, goal, area);
-    return null;
+    _foundPort(v, water, goal, area, better);
+    return far;
   }
+
+  /// A harbour this close to the goal is near enough.
+  static const int portReach = 40;
+
+  /// A new harbour or port city must be this much nearer the goal than the
+  /// harbour there is.
+  static const int portGain = 15;
 
   /// An architect builds the harbour at [site]: one close by, else a new one
   /// from the city nearest the site (one from far away walked for ages).
@@ -608,7 +631,7 @@ class HuntModule {
     return builder;
   }
 
-  void _foundPort(AiView v, Set<int> water, Position goal, CityArea area) {
+  void _foundPort(AiView v, Set<int> water, Position goal, CityArea area, int better) {
     final state = s.state;
     final land = mem.huntLand;
     var site = mem.huntPortSite;
@@ -653,7 +676,7 @@ class HuntModule {
       mem.huntPortSite = site;
       mem.huntPortTried = true;
     }
-    if (site == null) return;
+    if (site == null || site.manhattanDistance(goal) >= better) return;
     // A settler of mine goes there (on the long way the search of the
     // settlers would give up); without one the nearest city trains one.
     var settler = mem.huntSettler == null ? null : GameState.unitById(state.units, mem.huntSettler!);
@@ -707,17 +730,26 @@ class HuntModule {
     final state = s.state;
     final boats = [
       for (final u in v.myUnits)
-        if (u.isNaval && NavalRules.capacity(u.type) > 0 && water.contains(_key(u.position.x, u.position.y))) u,
+        if (u.isNaval &&
+            NavalRules.capacity(u.type) > 0 &&
+            water.contains(_key(u.position.x, u.position.y)) &&
+            // Boats far from this port (at an old one) are left alone.
+            (u.position.manhattanDistance(harbour.position) <= portReach ||
+                u.position.manhattanDistance(goal) <= portReach ||
+                NavalRules.cargoOf(s.state, u.id).isNotEmpty))
+          u,
     ];
     mem.huntBoats
       ..clear()
       ..addAll(boats.map((b) => b.id));
     mem.drafted.addAll(mem.huntBoats);
     final defenders = v.enemyUnits.where((u) => u.isCombatUnit && u.position.manhattanDistance(goal) <= 6).length;
-    final force = attack ? (6 + 2 * defenders).clamp(6, 16) : 0;
+    // Against a real army a handful landing at a time only feeds it: a third
+    // of the army (up to [maxForce]) goes over at once.
+    final force = attack ? max((6 + 2 * defenders).clamp(6, 16), min(v.army.length ~/ 3, maxForce)) : 0;
     var room = boats.fold(0, (a, b) => a + NavalRules.capacity(b.type));
     final wanted = attack ? force : 1;
-    if ((attack ? room < force : boats.isEmpty) && harbour.ownerID == me) {
+    if ((attack ? room < force && boats.length < maxBoats : boats.isEmpty) && harbour.ownerID == me) {
       final type =
           attack && ResearchRules.canTrain(state, me, UnitType.cruiser) ? UnitType.cruiser : UnitType.scoutBoat;
       if (_train(v, harbour.id, type)) room += NavalRules.capacity(type);
@@ -740,7 +772,10 @@ class HuntModule {
     final sailing = mem.huntSailing && loaded > 0;
     if (!sailing) {
       mem.huntSailing = false;
-      if (loaded >= min(wanted, room) || (loaded >= 4 && state.turn - mem.huntLoadStart >= maxWait)) {
+      final waited = state.turn - mem.huntLoadStart;
+      if (loaded >= min(wanted, room) ||
+          (loaded >= 4 && waited >= maxWait && loaded * 2 >= wanted) ||
+          (loaded >= 4 && waited >= 3 * maxWait)) {
         mem.huntSailing = true;
       } else {
         if (loaded == 0) mem.huntLoadStart = state.turn;
@@ -768,7 +803,7 @@ class HuntModule {
       final near = b.position.manhattanDistance(landing.$2) <= 6;
       if (b.canAct && (!near || _shore(b.position, goal).isEmpty)) {
         // Far out: to the landing; near it: to a spot with free shore beside it.
-        final to = near ? (_dropPoint(b, goal, water) ?? landing.$1) : landing.$1;
+        final to = near ? (_dropPoint(v, b, goal, water) ?? landing.$1) : landing.$1;
         _sail(b, to, scan);
         b = GameState.unitById(s.state.units, boat.id);
         if (b == null) continue;
@@ -797,13 +832,15 @@ class HuntModule {
     if (step != null && step != boat.position) s.move(boat.id, step);
   }
 
-  /// The water tile nearest [goal] with free land beside it that [boat] can sail to.
-  Position? _dropPoint(Unit boat, Position goal, Set<int> water) {
+  /// The water tile nearest [goal] with free land beside it that [boat] can
+  /// sail to, out of the reach of the rival's towers if there is such a one.
+  Position? _dropPoint(AiView v, Unit boat, Position goal, Set<int> water) {
     final free = NavalRules.landing(s.state, me);
     final taken = {
       for (final u in s.state.units)
         if (u.id != boat.id) _key(u.position.x, u.position.y)
     };
+    Position? fired;
     for (var r = 1; r <= 10; r++) {
       for (var dx = -r; dx <= r; dx++) {
         for (final dy in {r - dx.abs(), -(r - dx.abs())}) {
@@ -812,12 +849,14 @@ class HuntModule {
           for (final d in const [(1, 0), (-1, 0), (0, 1), (0, -1)]) {
             final w = Position(x: land.x + d.$1, y: land.y + d.$2);
             final k = _key(w.x, w.y);
-            if (water.contains(k) && !taken.contains(k)) return w;
+            if (!water.contains(k) || taken.contains(k)) continue;
+            if (!v.inTowerRange(land) && !v.inTowerRange(w)) return w;
+            fired ??= w;
           }
         }
       }
     }
-    return null;
+    return fired;
   }
 
   /// A water tile [water] next to the land by [goal] (to sail to), and the land tile beside it.
