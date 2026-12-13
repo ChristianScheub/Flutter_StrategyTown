@@ -11,6 +11,7 @@ import '../models/map/position.dart';
 import 'action_result.dart';
 import 'city_area.dart';
 import 'era_rules.dart';
+import 'mastery_rules.dart';
 import 'rule_helpers.dart';
 
 /// Research: a library stores the knowledge, a university does the work (one
@@ -25,6 +26,18 @@ class ResearchRules {
 
   /// Extra attack of [type] units of [playerId] (e.g. 0.15 = +15%).
   static double attackBonus(GameState state, String playerId, UnitType type,
+      {TechTree tree = TechTree.standard}) {
+    final tech = techAttackBonus(state, playerId, type, tree: tree);
+    // Mastery goes into the same sum; both together stop at +150%.
+    final mastery = MasteryRules.attackBonus(state.researchOf(playerId), type);
+    if (mastery == 0) return tech;
+    final total = tech + mastery;
+    if (total <= MasteryRules.attackCap) return total;
+    return tech > MasteryRules.attackCap ? tech : MasteryRules.attackCap;
+  }
+
+  /// What the technologies alone add to the attack of [type] units.
+  static double techAttackBonus(GameState state, String playerId, UnitType type,
       {TechTree tree = TechTree.standard}) {
     final done = ResearchRules._done0(state, playerId, tree);
     final sums = _bonusesOf[done] ??= _Bonuses();
@@ -94,8 +107,14 @@ class ResearchRules {
     return (1 - saved).clamp(0.2, 1.0);
   }
 
-  /// Extra maximum health of [type] units of [playerId].
+  /// Extra maximum health of [type] units of [playerId]: technologies and
+  /// mastery in one sum.
   static double healthBonus(GameState state, String playerId, UnitType type,
+          {TechTree tree = TechTree.standard}) =>
+      techHealthBonus(state, playerId, type, tree: tree) + MasteryRules.healthBonus(state.researchOf(playerId), type);
+
+  /// What the technologies alone add to the maximum health of [type] units.
+  static double techHealthBonus(GameState state, String playerId, UnitType type,
           {TechTree tree = TechTree.standard}) =>
       _done0(state, playerId, tree).fold(0.0, (sum, t) => sum + (t.healthBonus[type] ?? 0));
 
@@ -117,6 +136,14 @@ class ResearchRules {
     if (cap == null || bonus <= 0) return unit;
     final max = (cap.maxHealth * (1 + bonus)).round();
     return unit.copyWith(combatCapability: cap.copyWith(maxHealth: max, currentHealth: max));
+  }
+
+  /// The damage a tower of [playerId] with the value [base] does to a building
+  /// or an aircraft: the fortification mastery raises it (against units it
+  /// goes through [attackBonus] of the tower's virtual unit, the same factor).
+  static int towerDamage(GameState state, String playerId, int base) {
+    final bonus = attackBonus(state, playerId, UnitType.virtualTower);
+    return bonus == 0 ? base : (base * (1 + bonus)).round();
   }
 
   /// Range added to the player's towers.
@@ -184,8 +211,10 @@ class ResearchRules {
   /// A newly built [building] of [playerId]: walls get the masonry health bonus.
   static Building shapeNewBuilding(GameState state, String playerId, Building building,
       {TechTree tree = TechTree.standard}) {
-    if (building is! Wall) return building;
-    final bonus = _done0(state, playerId, tree).fold(0.0, (sum, t) => sum + t.wallHealthBonus);
+    // Walls: the masonry technologies and the fortification mastery; towers:
+    // the mastery only.
+    var bonus = MasteryRules.buildingHealthBonus(state.researchOf(playerId), building.type);
+    if (building is Wall) bonus += _done0(state, playerId, tree).fold(0.0, (sum, t) => sum + t.wallHealthBonus);
     if (bonus <= 0) return building;
     final max = (building.maxHealth * (1 + bonus)).round();
     return building.copyWith(maxHealth: max, currentHealth: max);
@@ -343,14 +372,7 @@ class ResearchRules {
   /// show "9 -> 5 rounds").
   static int turnsFor(GameState state, String playerId, Technology tech,
       {TechTree tree = TechTree.standard, Building? university, Set<String>? visibleRivals, bool catchUp = true}) {
-    var saved = 0;
-    for (final id in state.researchOf(playerId).completed) {
-      saved += tree.byId(id)?.researchTurnsSaved ?? 0;
-    }
-    // The great library saves a round everywhere; a university with a library
-    // and housing right next to it one more.
-    if (hasLandmark(state, playerId, BuildingType.greatLibrary)) saved += 1;
-    if (university != null && universityNeighbourhood(state, playerId, university)) saved += 1;
+    final saved = turnsSaved(state, playerId, university: university, tree: tree);
     final floor = tech.turns < 2 ? tech.turns : 2;
     var turns = tech.turns - saved;
     if (turns < floor) turns = floor;
@@ -359,6 +381,20 @@ class ResearchRules {
     // can see knows 30% less (never below 2 rounds; the cost stays).
     final share = EraRules.catchUpShare(state, playerId, tech, visible: visibleRivals);
     return EraRules.shortened(turns, share);
+  }
+
+  /// Rounds every research of [playerId] saves (technologies, the great
+  /// library, a university with library and housing next to it).
+  static int turnsSaved(GameState state, String playerId, {Building? university, TechTree tree = TechTree.standard}) {
+    var saved = 0;
+    for (final id in state.researchOf(playerId).completed) {
+      saved += tree.byId(id)?.researchTurnsSaved ?? 0;
+    }
+    // The great library saves a round everywhere; a university with a library
+    // and housing right next to it one more.
+    if (hasLandmark(state, playerId, BuildingType.greatLibrary)) saved += 1;
+    if (university != null && universityNeighbourhood(state, playerId, university)) saved += 1;
+    return saved;
   }
 
   /// Whether [university] has both a library and housing of [playerId] right
@@ -401,7 +437,7 @@ class ResearchRules {
     }
 
     final r = state.researchOf(playerId);
-    if (r.active.containsKey(universityId)) {
+    if (r.busy(universityId)) {
       return ActionResult.fail(state, ActionError.universityBusy);
     }
     if (r.completed.contains(techId) || r.active.values.any((a) => a.techId == techId)) {
@@ -453,11 +489,14 @@ class ResearchRules {
   static GameState advance(GameState state, {TechTree tree = TechTree.standard}) {
     if (state.research.isEmpty) return state;
     final out = <String, PlayerResearch>{};
-    for (final e in state.research.entries) {
+    final players = <String>[];
+    for (final e in state.research.entries.toList()) {
       final playerId = e.key;
       var r = e.value;
       if (!hasLibrary(state, playerId)) {
-        r = PlayerResearch.none;
+        // Everything researched is forgotten, and what runs is lost; the
+        // mastery levels and the free levels not yet chosen stay.
+        r = PlayerResearch(mastery: r.mastery, giftEra: r.giftEra, giftsPending: r.giftsPending);
       } else {
         final universities = state.buildings
             .where((b) => b.ownerID == playerId && b.type == BuildingType.university)
@@ -474,17 +513,30 @@ class ResearchRules {
             active[a.key] = ticked;
           }
         }
-        r = PlayerResearch(completed: completed, active: active);
+        r = r.copyWith(completed: completed, active: active);
         // Health bonuses of freshly finished technologies reach existing units.
         for (final id in completed.difference(e.value.completed)) {
           final t = tree.byId(id);
           if (t == null || t.healthBonus.isEmpty) continue;
           state = _upgradeUnits(state, playerId, t);
         }
+        if (r.masteryActive.isNotEmpty) players.add(playerId);
       }
       if (!r.isEmpty) out[playerId] = r;
     }
-    return state.copyWith(research: out);
+    state = state.copyWith(research: out);
+    // Mastery levels that finished, and the free level of every era entered.
+    for (final id in players) {
+      final universities = {
+        for (final b in state.buildings)
+          if (b.ownerID == id && b.type == BuildingType.university) b.id,
+      };
+      state = MasteryRules.advance(state, id, universities);
+    }
+    for (final id in state.research.keys.toList()) {
+      state = MasteryRules.settleGifts(state, id, tree: tree);
+    }
+    return state;
   }
 }
 

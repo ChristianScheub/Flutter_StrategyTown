@@ -864,7 +864,7 @@ class _TechTree3DState extends ConsumerState<TechTree3D> {
             style: TextStyle(color: HudStyle.text, fontSize: 13.5, height: 1.3)),
         const SizedBox(height: 10),
         if (hasLibrary)
-          Text('Libraries $libraries/3 · Universities $unis · Researching ${research.active.length}',
+          Text('Libraries $libraries/3 · Universities $unis · Researching ${research.busyCount}',
               style: const TextStyle(color: HudStyle.muted, fontSize: 12)),
         if (star != null) ...[
           const SizedBox(height: 10),
