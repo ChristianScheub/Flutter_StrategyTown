@@ -814,13 +814,13 @@ Five eras instead of three, era costs and times, catch-up, an era-gap bonus in d
 
 | Constant | Value |
 | --- | --- |
-| Eras | I Antiquity (12 technologies), II Middle Ages (13), III Gunpowder Age (12), IV Industrialisation (11), V Modern (11); keys `bronze_weapons`, `ironworking`, `engineering`, `electricity`, `radar`; next era at 60% + key (as before) |
+| Eras | I Antiquity (12 technologies), II Middle Ages (14), III Gunpowder Age (11), IV Industrialisation (11), V Modern (11); keys `bronze_weapons`, `ironworking`, `engineering`, `electricity`, `radar`; next era at 60% + key (as before) |
 | Cost factor of the era | 1 / 3 / 10 / 120 / 150 (VI, planned: 1500, no technologies) |
 | Research time bands (rounds) | 3-6 / 6-9 / 8-12 / 10-14 / 12-16; the old time of a technology placed linearly in the band of its era (order kept); writing still saves a round, never below 2 |
 | Catch-up | a technology a rival you can see has: 30% less time; an ally has it: 50% less; minimum 2 rounds; cost unchanged. With fog: allies, shared sight and rivals with a unit or building in sight |
 | Era gap in defence | own city area: +1 defence point per era the attacker is ahead, at most +3 (5% each, cap 80% stays); also in the fight preview and the computer players' estimate |
 | Technology trade | one technology per deal, only one the giver has and the receiver lacks, of the receiver's era or earlier, receiver has a library; between two computer players 1 per 10 rounds for each of them, with a person 1 per 3 rounds for the pair; resale ban 20 rounds; value = time x era factor x 20 points; computer players sell at 1.5x, offer to buy at 1.6x, one offer per player per 24 rounds |
-| Elsewhere | sky-and-sea doctrine at 40 technologies (was 30), full events at era III (was "era 2" of three), 50 score points per era (now up to 200), `completed.length / 59` of the network unchanged |
+| Elsewhere | sky-and-sea doctrine at 40 technologies (was 30), full events at era III (was "era 2" of three; the dam, `hydraulics`, is an era II technology: masonry + mathematics, defence branch), 50 score points per era (now up to 200), `completed.length / 59` of the network unchanged |
 
 - **Computer players**: `ResearchModule` needed no change (priority list, affordability and the number of universities cope; see the measurement). The neural network (`agents/neural`, `tool/saves`, `tool/train_es.dart`) is untouched and was not retrained.
 - **Era gates, single-player economy tool** (no opponent, 1000 rounds, seeds 1-4, median round in which the era opened; in brackets how many of the 4 seeds got there). The upgrade policies are those of the economy work: `bauer` never upgrades, `g10_1` one upgrade every 10 rounds ("gemaechlich"), `f2`/`f3` two or three upgrades a round, `easy` the Easy computer player, the rest the computer players:
