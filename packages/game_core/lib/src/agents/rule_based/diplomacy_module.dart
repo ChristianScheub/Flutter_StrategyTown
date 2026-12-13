@@ -199,16 +199,6 @@ class DiplomacyModule {
       }
       // Improved logic: a demand from a clearly stronger player is weighed against
       // a war with it, as a person would (paying can be cheaper than fighting).
-      // On trial ('fogsight'): under fog of war shared sight is worth what it
-      // shows: much against a common enemy, and a stronger player who is no
-      // ally would only watch its army.
-      if (terms != null && terms.sight && s.state.fogOfWar && AiExperiment.trial(me, 'fogsight')) {
-        if (_sharedEnemy(me, other) || s.state.diplomacy.alliesOf(me).contains(other)) {
-          factors.add(const DiplomacyFactor('Sight on the enemy', fogSightPoints, 'both see the common enemy coming'));
-        } else if (theirs > fogSightWary * mine) {
-          factors.add(const DiplomacyFactor('They would watch our army', -fogSightPoints, 'they are stronger'));
-        }
-      }
       if (terms != null && _deep && terms.getTotal > terms.giveTotal && theirs > DealWeights.fearFrom * mine) {
         final fear = min(DealWeights.fearMax, (theirs / max(mine, 1.0) - 1) * DealWeights.fearPoints);
         factors.add(DiplomacyFactor('Your army is stronger', fear, 'paying is cheaper than a war with you'));
@@ -480,16 +470,7 @@ class DiplomacyModule {
       final running = state.diplomacy.deals.where((d) => d.involves(me) && d.involves(id)).toList();
       DealTerms? terms;
       final ally = state.diplomacy.alliesOf(me).contains(id);
-      if (!running.any((d) => d.terms.sight) &&
-          (ally ||
-              _sharedEnemy(me, id) ||
-              // On trial ('fogsight'): under fog of war more eyes are worth
-              // having with anybody it gets on with and need not fear.
-              state.fogOfWar &&
-                  AiExperiment.trial(me, 'fogsight') &&
-                  opinion >= 0 &&
-                  !_wantsWarWith(id) &&
-                  _strengthOf(id) <= fogSightWary * _mine)) {
+      if (!running.any((d) => d.terms.sight) && (ally || _sharedEnemy(me, id))) {
         terms = const DealTerms(sight: true, rounds: DealWeights.sightRounds);
       } else if (atWar &&
           !running.any((d) => d.terms.guarantee) &&
@@ -745,11 +726,6 @@ class DiplomacyModule {
     final ended = mem.dealsEndedFor[id];
     return _wantsWarWith(id) || ended != null && s.state.turn - ended < 3 * endFirstRounds;
   }
-
-  /// On trial ('fogsight'): what shared sight is worth more (or less) under
-  /// fog of war, and from what strength (times its own) a player is feared.
-  static const double fogSightPoints = 12;
-  static const double fogSightWary = 1.3;
 
   /// Rounds between ending the deals with a player and the war on it.
   static const int endFirstRounds = 4;
