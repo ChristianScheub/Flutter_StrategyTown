@@ -10,6 +10,7 @@ import '../camera/iso_camera.dart';
 import '../plan/wall_plan.dart';
 import '../plan/wall_plan_draft.dart';
 import '../theme/ui3d_theme.dart';
+import '../hud/rank_widgets.dart' show RankPainter;
 import 'ambient_clock.dart';
 import '../../widgets/founding_view.dart';
 import 'city_zones.dart';
@@ -66,6 +67,9 @@ class SceneOverlay {
   /// Opponent tiles the selected unit can attack.
   final Set<Position> targets;
 
+  /// The target of the fight verdict: a gold ring round its tile.
+  final Position? focusTarget;
+
   /// The planned way of a travelling unit: its own tile first, the
   /// destination last (empty: none).
   final List<Position> route;
@@ -98,6 +102,7 @@ class SceneOverlay {
     this.selectedUnitId,
     this.selectedBuildingId,
     this.targets = const {},
+    this.focusTarget,
     this.route = const [],
     this.routeStops = const [],
     this.goals = const [],
@@ -614,6 +619,19 @@ class ScenePainter extends CustomPainter {
         ..strokeWidth = 2.4;
       canvas.drawPath(path, line);
     }
+    final focus = overlay.focusTarget;
+    if (focus != null && camera.tileMayShow(focus.x, focus.y)) {
+      // A thick gold ring (with a dark edge) round the one the verdict is about.
+      final ring = _outline(focus, inset: -0.04);
+      line
+        ..color = const Color(0xB3000000)
+        ..strokeWidth = 7.5;
+      canvas.drawPath(ring, line);
+      line
+        ..color = Ui3dTheme.selection
+        ..strokeWidth = 4.2;
+      canvas.drawPath(ring, line);
+    }
     final sel = overlay.selectedTile;
     if (sel != null) {
       final path = _outline(sel, inset: 0.02);
@@ -880,6 +898,18 @@ class ScenePainter extends CustomPainter {
     // The same count looks the same everywhere: drawn once, then played back.
     models.cachedStill(canvas, ('troop badge', o.stackCount, o.stackReady, o.own, owner.toARGB32(), faded),
         (canvas) => _troopBadgeBody(canvas, o, owner, faded: faded));
+    // The rank of the front unit, for veterans and elites only (recruits have no sign).
+    final unit = o.unit;
+    final rank = unit == null || !VeteranRules.canRank(unit) ? UnitRank.recruit : VeteranRules.rankOf(unit);
+    if (rank != UnitRank.recruit) {
+      final size = _troopBadgeSize(o);
+      final sign = Rect.fromCenter(center: Offset(size.width / 2 + 1, -size.height / 2 - 3), width: 15, height: 15);
+      canvas.drawCircle(sign.center, 8.5, Paint()..color = const Color(0xE6101620));
+      canvas.save();
+      canvas.translate(sign.left, sign.top);
+      RankPainter.paintSign(canvas, sign.size, rank);
+      canvas.restore();
+    }
     canvas.restore();
   }
 

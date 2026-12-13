@@ -1,9 +1,12 @@
+import 'dart:math' show max, min;
 import '../../models/list_changes.dart';
 import 'dart:typed_data';
 
 import '../../models/buildings/building.dart';
+import '../../models/buildings/defensive_tower.dart';
 import '../../models/buildings/wall.dart';
 import '../../models/game/diplomacy.dart';
+import '../../rules/combat_rules.dart';
 import '../../rules/diplomacy_rules.dart';
 import '../../models/game/game_state.dart';
 import '../../models/game/type_counts.dart';
@@ -11,11 +14,13 @@ import '../../models/game/player_manager.dart';
 import '../../models/map/position.dart';
 import '../../models/resource/resource.dart';
 import '../../models/units/unit.dart';
+import '../../models/units/unit_spec.dart';
 import '../../rules/path_finder.dart';
 import '../../rules/mastery_rules.dart';
 import '../../rules/research_rules.dart';
 import '../../rules/terrain_events.dart';
 import '../../rules/tile_area.dart';
+import '../../rules/veteran_rules.dart';
 
 /// A read-only snapshot of the game from one player's point of view.
 ///
@@ -1036,13 +1041,21 @@ class AiView {
   }
 
   /// [strengthOf] with the attack bonus its owner's mastery gives the unit's
-  /// line in [state] (the health that mastery adds is in the unit's current
-  /// health already). Equal to [strengthOf] for an owner without mastery.
+  /// line in [state] and the rank of the unit (the health that mastery adds is
+  /// in the unit's current health already). Equal to [strengthOf] for an owner without mastery.
   /// Technology bonuses are not in it, as before.
   static double powerOf(GameState state, Unit u) {
     final cap = u.combatCapability;
     if (cap == null) return 0;
     final f = MasteryRules.attackFactor(state, u.ownerID, u.type);
+    // Veterans: the rank is a factor of its own next to the mastery (as in a
+    // fight), and an Elite's defence point counts.
+    if (cap.xp >= VeteranRules.veteranXp) {
+      return cap.attackValue * f * VeteranRules.attackFactor(u) * 1.5 +
+          cap.defenseValue +
+          VeteranRules.defencePoints(u) +
+          cap.currentHealth / 10;
+    }
     if (f == 1.0) return cap.attackValue * 1.5 + cap.defenseValue + cap.currentHealth / 10;
     return cap.attackValue * f * 1.5 + cap.defenseValue + cap.currentHealth / 10;
   }
@@ -1202,12 +1215,140 @@ class AiView {
   /// Tower reach (a tower shoots this far, once per round).
   static const int towerRange = 5;
 
-  /// How many fighters a siege of the visible towers needs: every tower kills
-  /// about one unit per round, so the army must be big enough to break through
-  /// before it runs out. 0 when no tower is in sight.
+  /// The mean health of my fighters (what a tower's shot has to get through
+  /// per unit), 100 with none.
+  late final double _armyHealth = () {
+    final a = army;
+    if (a.isEmpty) return 100.0;
+    return a.fold(0.0, (s, u) => s + u.currentHealth) / a.length;
+  }();
+
+  /// How many fighters of mine stand on one tile, on average (at least 1): a
+  /// shot's overflow can fell this many at most.
+  late final double _armyStack = () {
+    final a = army;
+    if (a.isEmpty) return 1.0;
+    final tiles = <int>{for (final u in a) (u.position.x + 16384) * 32768 + (u.position.y + 16384)};
+    return max(1.0, a.length / tiles.length);
+  }();
+
+  /// How many of my units [tower] fells in a round, in expectation: every
+  /// shot goes at another tile and its damage runs through that stack, so it
+  /// fells damage / health units, at most a stack of them. Deterministic.
+  double towerKills(Building tower) {
+    if (tower.type == BuildingType.cityCenter) return 0; // a city centre does not shoot
+    final t = tower is DefensiveTower
+        ? tower
+        : DefensiveTower(
+            id: '', position: tower.position, level: tower.level, baseAttackValue: 10, ownerID: tower.ownerID);
+    final damage = t.attackValue * (1 + ResearchRules.attackBonus(state, tower.ownerID, UnitType.virtualTower));
+    return t.shots * min(damage / _armyHealth, _armyStack);
+  }
+
+  // ---- towers fall by damage (docs/tower-breach.md) ----------------------------
+
+  /// A tower is not worth attacking when the army needs more rounds than this
+  /// to break it (it is repaired a tenth of its health every round).
+  static const int maxBreakRounds = 5;
+
+  /// What my units within [radius] of [tower] do to its health in a round
+  /// (melee: the four neighbouring tiles hold one unit each at best, so the
+  /// four hardest hitters; ranged, siege, ships: all of them), and the part
+  /// of it that melee units do. Aircraft count when [air] is set.
+  (int, int) damagePerRound(Building tower, {int radius = 12, bool air = true}) {
+    var ranged = 0;
+    final melee = <int>[];
+    for (final u in myUnits) {
+      if (!u.isCombatUnit || u.type == UnitType.commander) continue;
+      if (u.isAir && !air) continue;
+      if (u.position.manhattanDistance(tower.position) > radius) continue;
+      final d = CombatRules.damageToBuilding(state, u);
+      if (CombatRules.isMeleeCapturer(u)) {
+        melee.add(d);
+      } else {
+        ranged += d;
+      }
+    }
+    melee.sort((a, b) => b.compareTo(a));
+    final top = melee.take(4).fold(0, (a, b) => a + b);
+    return (ranged + top, top);
+  }
+
+  /// Rounds my army near [tower] needs to bring it into breach (below a
+  /// quarter of its health), against its repair of a tenth of the maximum a
+  /// round; null when it never gets there. 0 when it is in breach already.
+  int? roundsToBreach(Building tower, {int radius = 12, bool air = true}) {
+    if (CombatRules.inBreach(tower)) return 0;
+    final need = tower.currentHealth - (tower.maxHealth * 0.25).ceil() + 1;
+    final net = damagePerRound(tower, radius: radius, air: air).$1 - (tower.maxHealth * 0.1).ceil();
+    if (net <= 0) return null;
+    return (need / net).ceil();
+  }
+
+  /// Rounds my army needs to wear [tower] down to 0 (siege, ranged, ships and
+  /// aircraft only: melee leaves it at 1); null when it never does.
+  int? roundsToDemolish(Building tower, {int radius = 12, bool air = true}) {
+    final all = damagePerRound(tower, radius: radius, air: air);
+    final net = all.$1 - all.$2 - (tower.maxHealth * 0.1).ceil();
+    if (net <= 0) return null;
+    return (tower.currentHealth / net).ceil();
+  }
+
+  /// Whether my army is worth sending against [tower]: it brings the tower
+  /// into breach within [maxBreakRounds] rounds, and the fighters it fells
+  /// meanwhile ([towerKills] a round) are no more than a third of the army.
+  /// Aircraft (which the tower cannot shoot) only need the rounds.
+  bool canBreak(Building tower, {int radius = 12}) {
+    final rounds = roundsToBreach(tower, radius: radius);
+    if (rounds == null || rounds > maxBreakRounds) return false;
+    if (rounds == 0) return true;
+    final lost = rounds * towerKills(tower);
+    return lost <= army.length / 3 + 1;
+  }
+
+  /// Whether my siege and ranged units alone (melee units not counted) wear
+  /// [tower] down faster than it is repaired: the army can wait for them to
+  /// open it before the rest goes into its reach.
+  bool siegeOpens(Building tower, {int radius = 20}) {
+    final all = damagePerRound(tower, radius: radius);
+    return all.$1 - all.$2 > 1.2 * (tower.maxHealth * 0.1).ceil();
+  }
+
+  /// Whether enough of my siege and ranged units stand within [radius] of
+  /// [tower] to go in together: they wear it into breach in two rounds, or
+  /// four fifths of all they have stand there already.
+  bool siegeGathered(Building tower, {int radius = 9}) {
+    final near = damagePerRound(tower, radius: radius);
+    final all = damagePerRound(tower, radius: 60);
+    final nearRanged = near.$1 - near.$2, allRanged = all.$1 - all.$2;
+    final need = (tower.currentHealth - (tower.maxHealth * 0.25).ceil()) / 2 + (tower.maxHealth * 0.1).ceil();
+    return nearRanged >= need || nearRanged >= 0.8 * allRanged;
+  }
+
+  /// How many siege units of the cheapest kind [tower] needs to be brought
+  /// into breach in [rounds] rounds (repair counted), at most 30.
+  int siegeUnitsFor(Building tower, UnitType type, {int rounds = 4}) {
+    final spec = UnitSpecs.of(type);
+    final factor = spec.buildingDamage > 0 ? spec.buildingDamage : 1;
+    final per = max(
+        1.0,
+        spec.attack *
+            factor *
+            (1 + ResearchRules.attackBonus(state, me, type) + MasteryRules.buildingDamageBonus(state.researchOf(me))));
+    final need = tower.currentHealth - (tower.maxHealth * 0.25).ceil() + 1;
+    final wanted = (need / rounds + tower.maxHealth * 0.1) / per;
+    return wanted.isFinite ? wanted.ceil().clamp(1, 30) : 30;
+  }
+
+  /// How many fighters a siege of the visible towers needs: the towers fell
+  /// units each round ([towerKills]), so the army must be big enough to break
+  /// through before it runs out. 0 when no tower is in sight.
   int get siegeSize => knownEnemyTowers.isEmpty
       ? 0
-      : 20 + knownEnemyTowers.fold(0, (sum, t) => sum + 3 + t.level ~/ 3);
+      : 20 + knownEnemyTowers.fold(0, (sum, t) => sum + _siegeWeight(t));
+
+  /// The fighters one tower adds to a siege: 3, and 2.5 for each unit it fells per round.
+  int _siegeWeight(Building t) => 3 + (2.5 * towerKills(t)).round();
 
   /// The wall the army should break open first on its way to [target], or null
   /// if the way is open. Plans the cheapest route in which walls can be broken
@@ -1238,7 +1379,7 @@ class AiView {
       var c = 1.0;
       for (final t in towers) {
         if ((t.position.x - x).abs() + (t.position.y - y).abs() <= towerRange) {
-          c += 0.5 + t.level / 20;
+          c += 0.5 + towerKills(t) / 4;
         }
       }
       final w = walls[k];
@@ -1380,7 +1521,7 @@ class AiView {
     if (knownEnemyTowers.isEmpty) return 0;
     var need = 20.0;
     for (final t in knownEnemyTowers) {
-      final weight = 3 + t.level ~/ 3;
+      final weight = _siegeWeight(t);
       final covers = t.position.manhattanDistance(near) <= towerRange + 3;
       need += covers ? weight : weight * 0.25;
     }
@@ -1411,12 +1552,16 @@ class AiView {
   bool underTowerFire(Position p) =>
       knownEnemyTowers.any((t) => t.position.manhattanDistance(p) <= _rangeOf(t) + 2);
 
+  /// The mean strength of one of my fighters (a tower's kills are worth this much each).
+  late final double _armyUnitPower =
+      army.isEmpty ? 25.0 : army.fold(0.0, (s, u) => s + powerOf(state, u)) / army.length;
+
   /// Rough defensive value of an enemy's army plus its towers.
   double defenceOf(String owner, {bool towers = true}) =>
       armyStrengthOf(owner) +
       (!towers ? const <Building>[] : knownEnemyTowers)
           .where((b) => b.ownerID == owner)
-          .fold(0.0, (sum, t) => sum + (12.0 + 6.0 * t.level) * (1 + ResearchRules.attackBonus(state, owner, UnitType.virtualTower))); // a tower kills a unit every round
+          .fold(0.0, (sum, t) => sum + (1 + 2 * towerKills(t)) * _armyUnitPower); // what it fells in a round
 
   /// The enemy that is easiest and closest to attack, or null.
   ///

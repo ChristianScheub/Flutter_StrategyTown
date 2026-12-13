@@ -1,0 +1,436 @@
+// ignore: deprecated_member_use
+import 'package:flutter/material.dart';
+import 'package:game_core/game_core.dart';
+
+import 'combat_3d.dart';
+import 'hud_style.dart';
+import 'rank_widgets.dart';
+
+/// The four verdicts of an attack, from the numbers of the game's own attack
+/// rule: [sure] (the target falls with room to spare), [probable] (it falls
+/// narrowly), [risky] (it survives) and [loss] (it survives and could kill the
+/// attacker in its next round).
+enum VerdictLevel { sure, probable, risky, loss }
+
+class VerdictInfluence {
+  final String label;
+  final bool good;
+  const VerdictInfluence(this.label, this.good);
+}
+
+/// What attacking one target would do, in words, and why. All numbers come
+/// from [CombatPreview] (the attack rule itself) and [CombatSystem.breakdown]
+/// (which equals the real fight).
+class CombatVerdict {
+  final VerdictLevel level;
+  final String headline, result, risk;
+  final List<VerdictInfluence> influences;
+  final AttackBreakdown? breakdown;
+
+  const CombatVerdict(this.level, this.headline, this.result, this.risk, this.influences, this.breakdown);
+
+  /// The verdict of [attacker] against the target of [odds] in [state].
+  static CombatVerdict of(GameState state, Unit attacker, CombatOdds odds) {
+    final target = CombatRules.targetAt(state, attacker, odds.at);
+    final b = target == null ? null : CombatSystem.breakdown(state, attacker, target);
+    final falls = odds.destroyed || odds.captured;
+    // The target hits back in its next round: what it would do to the attacker.
+    int? strike;
+    if (target != null && target.isCombatUnit && !falls) {
+      strike = CombatSystem.breakdown(state, target, attacker).damage;
+    }
+    final lethal = strike != null && strike >= attacker.currentHealth;
+    final VerdictLevel level;
+    if (falls) {
+      level = odds.healthBefore > 0 && odds.damage >= odds.healthBefore * 1.2 || odds.captured || target == null
+          ? VerdictLevel.sure
+          : (b != null && b.damage >= odds.healthBefore * 1.2 ? VerdictLevel.sure : VerdictLevel.probable);
+    } else {
+      level = lethal ? VerdictLevel.loss : VerdictLevel.risky;
+    }
+    final damage = b?.damage ?? odds.damage;
+    final result = falls
+        ? (odds.captured ? 'Target is captured' : 'Target falls ($damage damage against ${odds.healthBefore} health)')
+        : 'Target survives with ${odds.healthAfter} of ${odds.maxHealth} health';
+    final risk = falls
+        ? 'Risk: none'
+        : strike == null
+            ? 'Risk: the target cannot hit your unit'
+            : lethal
+                ? 'Risk: your ${attacker.spec.name} could fall: the target hits it for $strike in its turn (${attacker.currentHealth} health)'
+                : 'Risk: the target hits you for $strike in its turn (you have ${attacker.currentHealth} health)';
+    final head = switch (level) {
+      VerdictLevel.sure => 'Sure win',
+      VerdictLevel.probable => 'Probable win',
+      VerdictLevel.risky => 'Risky',
+      VerdictLevel.loss => 'Loss threatens',
+    };
+    String pc(double f) => '${f >= 1 ? '+' : '−'}${((f - 1).abs() * 100).round()} %';
+    final inf = <VerdictInfluence>[];
+    if (b != null) {
+      for (final l in b.lines) {
+        switch (l.key) {
+          case 'tech':
+            inf.add(VerdictInfluence('Research and mastery ${pc(l.factor)}', true));
+          case 'rank':
+            inf.add(VerdictInfluence('Rank ${pc(l.factor)}', true));
+          case 'garrison':
+          case 'era':
+          case 'defender_rank':
+            inf.add(VerdictInfluence('${l.label} −${l.points * 5} %', false));
+        }
+      }
+    }
+    return CombatVerdict(level, head, result, risk, inf, b);
+  }
+
+  Color get color => switch (level) {
+        VerdictLevel.sure => HudStyle.good,
+        VerdictLevel.probable => const Color(0xFFB7D96A),
+        VerdictLevel.risky => const Color(0xFFE8C25A),
+        VerdictLevel.loss => HudStyle.bad,
+      };
+
+  IconData get icon => switch (level) {
+        VerdictLevel.sure => Icons.check_circle,
+        VerdictLevel.probable => Icons.check_circle_outline,
+        VerdictLevel.risky => Icons.warning_amber_rounded,
+        VerdictLevel.loss => Icons.cancel,
+      };
+}
+
+/// The card over the action panel while a fighting unit is selected: one
+/// verdict for the chosen target (colour, word and sign), the figures behind
+/// it on "Why?", and an Attack button that is always there. With several
+/// targets a row of chips picks the one.
+class CombatVerdictCard extends StatefulWidget {
+  final GameState state;
+  final Unit attacker;
+  final List<CombatOdds> odds;
+  final ValueChanged<Position>? onLookAt;
+
+  /// Attacks the target (the game's own attack command).
+  final ValueChanged<Position>? onAttack;
+
+  /// The target the verdict is about is shown on the map (a ring); the card
+  /// says which one it is.
+  final ValueChanged<Position?>? onTarget;
+
+  const CombatVerdictCard(
+      {super.key, required this.state, required this.attacker, required this.odds, this.onLookAt, this.onAttack, this.onTarget});
+
+  @override
+  State<CombatVerdictCard> createState() => _CombatVerdictCardState();
+}
+
+class _CombatVerdictCardState extends State<CombatVerdictCard> {
+  int _target = 0;
+  bool _why = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) widget.onTarget?.call(widget.odds.first.at);
+    });
+  }
+
+  @override
+  void dispose() {
+    widget.onTarget?.call(null);
+    super.dispose();
+  }
+
+  /// "Knight 118" (and the place when two look the same).
+  String _label(int n) {
+    final o = widget.odds[n];
+    final same = widget.odds.where((x) => x.name == o.name && x.healthBefore == o.healthBefore).length > 1;
+    return '${o.name} ${o.healthBefore}${same ? ' (${o.at.x}, ${o.at.y})' : ''}';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final odds = widget.odds;
+    final i = _target.clamp(0, odds.length - 1);
+    final o = odds[i];
+    final v = CombatVerdict.of(widget.state, widget.attacker, o);
+    final size = MediaQuery.sizeOf(context);
+    // A phone held sideways: a slim bar, the calculation opens apart.
+    final slim = size.height < 560;
+    final narrow = size.width < 600;
+    final attack = FilledButton.icon(
+      key: const ValueKey('attackButton'),
+      style: FilledButton.styleFrom(
+        backgroundColor: v.level == VerdictLevel.loss ? const Color(0xFF8E3A3A) : const Color(0xFFB8454F),
+        foregroundColor: Colors.white,
+        minimumSize: const Size(0, 48),
+        visualDensity: VisualDensity.standard,
+        shape: const StadiumBorder(),
+      ),
+      onPressed: widget.onAttack == null ? null : () => widget.onAttack!(o.at),
+      icon: const Icon(Icons.gps_fixed, size: 20),
+      label: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(v.level == VerdictLevel.loss ? 'Attack anyway' : 'Attack', maxLines: 1, style: const TextStyle(fontWeight: FontWeight.w800))),
+    );
+    final whyButton = OutlinedButton(
+      key: const ValueKey('whyButton'),
+      style: OutlinedButton.styleFrom(
+          foregroundColor: HudStyle.text,
+          side: const BorderSide(color: HudStyle.rim),
+          minimumSize: const Size(64, 48),
+          visualDensity: VisualDensity.standard,
+          padding: const EdgeInsets.symmetric(horizontal: 8),
+          shape: const StadiumBorder()),
+      onPressed: slim ? () => _showWhy(context, v, o, attack: attack) : () => setState(() => _why = !_why),
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          const Text('Why?', style: TextStyle(fontWeight: FontWeight.w700)),
+          Icon(_why && !slim ? Icons.expand_less : Icons.expand_more),
+        ]),
+      ),
+    );
+    final targets = odds.length < 2
+        ? null
+        : PopupMenuButton<int>(
+            key: const ValueKey('targetMenu'),
+            tooltip: 'Choose the target',
+            onSelected: (n) {
+              setState(() => _target = n);
+              widget.onLookAt?.call(odds[n].at);
+              widget.onTarget?.call(odds[n].at);
+            },
+            itemBuilder: (_) => [
+              for (var n = 0; n < odds.length; n++)
+                PopupMenuItem(value: n, key: ValueKey('target-$n'), height: 48, child: Text(_label(n))),
+            ],
+            child: Container(
+              height: 48,
+              constraints: const BoxConstraints(minWidth: 64),
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(24), border: Border.all(color: HudStyle.rim)),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                  const Icon(Icons.gps_fixed, size: 18, color: HudStyle.bad),
+                  const SizedBox(width: 6),
+                  Text(_label(i), maxLines: 1, style: const TextStyle(color: HudStyle.text, fontSize: 14, fontWeight: FontWeight.w600)),
+                  const Icon(Icons.arrow_drop_down),
+                ]),
+              ),
+            ),
+          );
+    final badge = Container(
+      width: 40,
+      height: 40,
+      margin: const EdgeInsets.only(right: 10, top: 2),
+      decoration: BoxDecoration(shape: BoxShape.circle, color: v.color.withValues(alpha: 0.16)),
+      child: Icon(v.icon, color: v.color, size: 26),
+    );
+    Widget headline() => Text(v.headline,
+        key: const ValueKey('verdictHeadline'), style: TextStyle(color: v.color, fontSize: slim ? 17 : 19, fontWeight: FontWeight.w800));
+    Widget result() => Text(v.result, key: const ValueKey('verdictResult'), style: const TextStyle(color: HudStyle.text, fontSize: 13.5));
+    Widget risk() => Text(v.risk,
+        key: const ValueKey('verdictRisk'),
+        maxLines: 3,
+        overflow: TextOverflow.ellipsis,
+        style: TextStyle(
+            color: v.level == VerdictLevel.sure || v.level == VerdictLevel.probable ? HudStyle.muted : v.color,
+            fontSize: 13.5,
+            fontWeight: FontWeight.w600));
+    Widget influences() => v.influences.isEmpty
+        ? const SizedBox.shrink()
+        : Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: Wrap(spacing: 14, runSpacing: 2, children: [
+              for (final f in v.influences)
+                Text.rich(TextSpan(children: [
+                  WidgetSpan(alignment: PlaceholderAlignment.middle, child: Icon(f.good ? Icons.arrow_drop_up : Icons.arrow_drop_down, color: f.good ? HudStyle.good : HudStyle.bad, size: 22)),
+                  TextSpan(text: f.label),
+                ]), style: const TextStyle(color: HudStyle.text, fontSize: 13.5, fontWeight: FontWeight.w600)),
+            ]),
+          );
+
+    if (slim) {
+      // One bar: the verdict in two lines, the target, Why? and Attack.
+      return HudPanel(
+        key: const ValueKey('combatVerdict'),
+        padding: const EdgeInsets.fromLTRB(10, 6, 10, 6),
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxWidth: 760, maxHeight: size.height * 0.4),
+          child: Row(children: [
+            badge,
+            Expanded(
+              child: SingleChildScrollView(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                  headline(),
+                  result(),
+                  risk(),
+                ]),
+              ),
+            ),
+            if (targets != null) ...[const SizedBox(width: 6), Flexible(child: targets)],
+            const SizedBox(width: 6),
+            whyButton,
+            const SizedBox(width: 6),
+            Flexible(child: attack),
+          ]),
+        ),
+      );
+    }
+    return HudPanel(
+      key: const ValueKey('combatVerdict'),
+      padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxWidth: 760, maxHeight: size.height * 0.62),
+        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          // What scrolls: the verdict and, on Why?, the calculation.
+          Flexible(
+            child: SingleChildScrollView(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  badge,
+                  Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [headline(), result(), risk(), influences()])),
+                ]),
+                if (_why && v.breakdown != null) _calculation(v.breakdown!),
+              ]),
+            ),
+          ),
+          const SizedBox(height: 8),
+          // What stays: the target and the buttons.
+          if (targets != null) Padding(padding: const EdgeInsets.only(bottom: 6), child: targets),
+          Row(children: [
+            SizedBox(width: narrow ? 96 : 120, child: whyButton),
+            const SizedBox(width: 8),
+            Expanded(child: attack),
+          ]),
+        ]),
+      ),
+    );
+  }
+
+  /// The calculation apart (slim bar): its own dialog, the buttons below it.
+  void _showWhy(BuildContext context, CombatVerdict v, CombatOdds o, {required Widget attack}) {
+    showDialog<void>(
+      context: context,
+      builder: (dialogContext) => Dialog(
+        backgroundColor: HudStyle.panelSolid,
+        insetPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 560, maxHeight: 520),
+          child: Column(key: const ValueKey('whyDialog'), mainAxisSize: MainAxisSize.min, children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+              child: Row(children: [
+                Icon(v.icon, color: v.color),
+                const SizedBox(width: 8),
+                Expanded(child: Text('${v.headline}: ${o.name}', style: TextStyle(color: v.color, fontSize: 18, fontWeight: FontWeight.w800))),
+              ]),
+            ),
+            Flexible(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(16, 6, 16, 8),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  Text(v.result, style: const TextStyle(color: HudStyle.text, fontSize: 14)),
+                  Text(v.risk, style: TextStyle(color: v.color, fontSize: 14, fontWeight: FontWeight.w600)),
+                  influences(v),
+                  if (v.breakdown != null) _calculation(v.breakdown!),
+                ]),
+              ),
+            ),
+            const Divider(height: 1, color: HudStyle.rim),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 6, 16, 10),
+              child: Row(mainAxisAlignment: MainAxisAlignment.end, children: [
+                TextButton(key: const ValueKey('whyClose'), onPressed: () => Navigator.of(dialogContext).pop(), child: const Text('Close')),
+                const SizedBox(width: 8),
+                FilledButton.icon(
+                  style: FilledButton.styleFrom(
+                      backgroundColor: v.level == VerdictLevel.loss ? const Color(0xFF8E3A3A) : const Color(0xFFB8454F),
+                      foregroundColor: Colors.white,
+                      minimumSize: const Size(0, 48),
+                      visualDensity: VisualDensity.standard,
+                      shape: const StadiumBorder()),
+                  onPressed: widget.onAttack == null
+                      ? null
+                      : () {
+                          Navigator.of(dialogContext).pop();
+                          widget.onAttack!(o.at);
+                        },
+                  icon: const Icon(Icons.gps_fixed, size: 20),
+                  label: Text(v.level == VerdictLevel.loss ? 'Attack anyway' : 'Attack', style: const TextStyle(fontWeight: FontWeight.w800)),
+                ),
+              ]),
+            ),
+          ]),
+        ),
+      ),
+    );
+  }
+
+  Widget influences(CombatVerdict v) => v.influences.isEmpty
+      ? const SizedBox.shrink()
+      : Padding(
+          padding: const EdgeInsets.only(top: 4),
+          child: Wrap(spacing: 14, runSpacing: 2, children: [
+            for (final f in v.influences)
+              Text.rich(TextSpan(children: [
+                  WidgetSpan(alignment: PlaceholderAlignment.middle, child: Icon(f.good ? Icons.arrow_drop_up : Icons.arrow_drop_down, color: f.good ? HudStyle.good : HudStyle.bad, size: 22)),
+                  TextSpan(text: f.label),
+                ]), style: const TextStyle(color: HudStyle.text, fontSize: 13.5, fontWeight: FontWeight.w600)),
+          ]),
+        );
+
+  /// The calculation line by line, as the game does it.
+  Widget _calculation(AttackBreakdown b) {
+    String pc(double f) => '${f >= 1 ? '+' : '−'}${((f - 1).abs() * 100).round()} %';
+    Widget row(String label, String value, {Color? color, bool bold = false}) => Padding(
+          padding: const EdgeInsets.symmetric(vertical: 3),
+          child: Row(children: [
+            Expanded(child: Text(label, style: TextStyle(color: HudStyle.text, fontSize: 13.5, fontWeight: bold ? FontWeight.w800 : FontWeight.w400))),
+            Text(value, style: TextStyle(color: color ?? HudStyle.text, fontSize: 13.5, fontWeight: FontWeight.w700)),
+          ]),
+        );
+    return Container(
+      key: const ValueKey('calculation'),
+      margin: const EdgeInsets.only(top: 8),
+      padding: const EdgeInsets.fromLTRB(12, 6, 12, 6),
+      decoration: BoxDecoration(color: const Color(0x0DFFFFFF), borderRadius: BorderRadius.circular(10), border: Border.all(color: HudStyle.rim)),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        for (final l in b.lines)
+          switch (l.key) {
+            'base' => row('${l.label} (base value)', '${l.value}', bold: true),
+            'defence' => row('${l.label} of the target', '${l.points} points'),
+            'garrison' || 'era' || 'defender_rank' => row(l.label, '+${l.points} defence', color: HudStyle.bad),
+            'cap' => row(l.label, '', color: HudStyle.muted),
+            'tech' => row('Research and mastery', pc(l.factor), color: l.factor >= 1 ? HudStyle.good : HudStyle.bad),
+            'rank' || 'kind' || 'sword' => row(l.label, pc(l.factor), color: l.factor >= 1 ? HudStyle.good : HudStyle.bad),
+            'defender_tech' => row(l.label, pc(l.factor), color: HudStyle.bad),
+            _ => row(l.label, ''),
+          },
+        const Divider(height: 10, color: HudStyle.rim),
+        row('Damage', '${b.damage}', bold: true),
+        const Padding(
+          padding: EdgeInsets.only(top: 2),
+          child: Text('Each point of defence takes 5 % off, at most 80 %. Rank and technology multiply.',
+              style: TextStyle(color: HudStyle.muted, fontSize: 12)),
+        ),
+        if (b.attackerRank != UnitRank.recruit || b.defenderRank != UnitRank.recruit)
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: Row(children: [
+              RankMark(b.attackerRank, size: 18, showRecruit: true),
+              const SizedBox(width: 4),
+              Text('You: ${b.attackerRank.label}', style: const TextStyle(color: HudStyle.muted, fontSize: 12.5)),
+              const SizedBox(width: 14),
+              RankMark(b.defenderRank, size: 18, showRecruit: true),
+              const SizedBox(width: 4),
+              Text('Target: ${b.defenderRank.label}', style: const TextStyle(color: HudStyle.muted, fontSize: 12.5)),
+            ]),
+          ),
+      ]),
+    );
+  }
+}

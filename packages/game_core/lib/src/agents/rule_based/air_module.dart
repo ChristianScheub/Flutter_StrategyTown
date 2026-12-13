@@ -19,7 +19,6 @@ import 'rule_based_agent.dart';
 import 'ai_plan.dart';
 import 'ai_view.dart';
 import 'map_scan.dart';
-import 'military_module.dart';
 import 'ai_profile.dart';
 
 /// The AI's air force: trains fighters and bombers at its airfields and flies
@@ -240,8 +239,11 @@ class AirModule {
     if (unit.isSiege) {
       for (final b in v.enemyBuildings) {
         if (b.position.manhattanDistance(unit.position) > reach + 1) continue;
-        if (_airPower && b.level >= MilitaryModule.siegeUselessLevel &&
-            (b.type == BuildingType.defensiveTower || b.type == BuildingType.fortress)) {
+        // Towers do not shoot at aircraft, but a tower the air group cannot
+        // wear down against its repair (a tenth a round) is left alone.
+        if (_airPower &&
+            (b.type == BuildingType.defensiveTower || b.type == BuildingType.fortress) &&
+            (v.roundsToDemolish(b, radius: 30) ?? 99) > AiView.maxBreakRounds + 3) {
           continue;
         }
         final stand = standFor(b.position);
@@ -627,6 +629,11 @@ class AirModule {
         if (foe == null || (e.currentHealth < foe.currentHealth)) foe = e;
       }
       if (foe != null) return s.attack(id, foe.position);
+      // A city falls by damage: strike it once in reach.
+      if (u.position.manhattanDistance(target) <= range &&
+          v.enemyBuildings.any((b) => b.position == target && b.type == BuildingType.cityCenter)) {
+        return s.attack(id, target);
+      }
       return false;
     }
 
@@ -634,8 +641,9 @@ class AirModule {
     final u = _unit(id);
     if (u == null || !u.canAct) return;
     final v = AiView(s.state, s.playerId);
-    final step = MapScan(s.state, danger: v.inTowerRange).stepToAttack(u, target, 0) ??
-        MapScan(s.state).stepToAttack(u, target, 0);
+    final range = u.combatCapability?.attackRange ?? 1;
+    final step = MapScan(s.state, danger: v.inTowerRange).stepToAttack(u, target, range) ??
+        MapScan(s.state).stepToAttack(u, target, range);
     if (step != null && step != u.position) s.move(id, step);
     strike();
   }

@@ -8,6 +8,7 @@ import '../../models/units/unit.dart';
 import '../../models/buildings/building.dart';
 import '../../rules/build_rules.dart';
 import '../../rules/city_area.dart';
+import '../../rules/combat_rules.dart';
 import '../../rules/diplomacy_rules.dart';
 import '../../rules/path_finder.dart';
 
@@ -132,7 +133,7 @@ class MapScan {
     if (hostileUnitAt(p, unit.ownerID)) return true;
     for (final b in state.buildings) {
       if (b.position != p || !DiplomacyRules.atWar(state, unit.ownerID, b.ownerID)) continue;
-      if (b is Wall || !unit.canCapture) return true;
+      if (b is Wall || CombatRules.fallsByDamage(b) || !unit.canCapture) return true;
     }
     return false;
   }

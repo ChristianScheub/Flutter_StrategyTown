@@ -1,5 +1,4 @@
 import 'package:game_core/game_core.dart';
-import 'package:game_core/src/agents/rule_based/ai_profile.dart';
 import 'package:riverpod/riverpod.dart';
 
 /// A passive rival behind a tower ring, against one Very hard computer player:

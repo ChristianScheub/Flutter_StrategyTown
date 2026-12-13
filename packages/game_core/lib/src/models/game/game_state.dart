@@ -1232,7 +1232,7 @@ class GameState extends Equatable {
       if (diplomacyDeep) 'diplomacyDeep': true,
       if (eventFrequency.isOn) 'eventFrequency': eventFrequency.name,
       if (skyFrequency.isOn) 'skyFrequency': skyFrequency.name,
-      if (!events.isEmpty || (withView && events.log.isNotEmpty)) 'events': events.toJson(withLog: withView),
+      if (!events.isEmpty || (withView && (events.log.isNotEmpty || events.promotions.isNotEmpty || events.captures.isNotEmpty))) 'events': events.toJson(withLog: withView),
       if (fogOfWar && fogMemory.values.any((m) => !m.isEmpty))
         'fogMemory': {
           for (final e in fogMemory.entries)

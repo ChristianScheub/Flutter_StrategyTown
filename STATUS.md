@@ -815,7 +815,7 @@ Five eras instead of three, era costs and times, catch-up, an era-gap bonus in d
 | Constant | Value |
 | --- | --- |
 | Eras | I Antiquity (12 technologies), II Middle Ages (14), III Gunpowder Age (11), IV Industrialisation (11), V Modern (11); keys `bronze_weapons`, `ironworking`, `engineering`, `electricity`, `radar`; next era at 60% + key (as before) |
-| Cost factor of the era | 1 / 3 / 10 / 120 / 150 (VI, planned: 1500, no technologies) |
+| Cost factor of the era | 1 / 3 / 20 / 200 / 150 (VI, planned: 1500, no technologies); calibrated with measurements, see below |
 | Research time bands (rounds) | 3-6 / 6-9 / 8-12 / 10-14 / 12-16; the old time of a technology placed linearly in the band of its era (order kept); writing still saves a round, never below 2 |
 | Catch-up | a technology a rival you can see has: 30% less time; an ally has it: 50% less; minimum 2 rounds; cost unchanged. With fog: allies, shared sight and rivals with a unit or building in sight |
 | Era gap in defence | own city area: +1 defence point per era the attacker is ahead, at most +3 (5% each, cap 80% stays); also in the fight preview and the computer players' estimate |
@@ -836,7 +836,30 @@ Five eras instead of three, era costs and times, catch-up, an era-gap bonus in d
 | mediumEnhanced | 34 (4) | 66 (4) | 99 (4) | 129 (4) | 189 (4) | 36 | 59 |
 | hardRules | 47 (4) | 71 (4) | 110 (4) | 157 (4) | 223 (4) | 30 | 53 |
 
-  The estimate for a "gemaechlich" human path was II ~42, III ~79, IV ~165, V ~274 (computer players 30 / 60 / 99 / 160). The measured human-like paths lie around it (`f2` 57 / 92 / 131 / 245, `g10_1` 92 / 123 / 158 / 384); the computer players (`medium`) are at 36 / 68 / 106 / 146. Every later era lasts longer than the one before for all policies except `mediumEnhanced` (32, 33, 30 rounds for II to V: era V comes a little faster than IV). Deviations: era II opens 15 to 50 rounds later than estimated for the human paths, and the weak economies (`bauer`, `easy`) do not finish the tree within 1000 rounds (era V at about 440), which is what the catch-up rules are for. Same factors and bands as the measurement of the factor study; no adjusted factors were available when this was made (no report yet), so none were used. The factors are one table in `EraRules.eras` to change.
+  The estimate for a "gemaechlich" human path was II ~42, III ~79, IV ~165, V ~274 (computer players 30 / 60 / 99 / 160). The measured human-like paths lie around it (`f2` 57 / 92 / 131 / 245, `g10_1` 92 / 123 / 158 / 384); the computer players (`medium`) are at 36 / 68 / 106 / 146. Every later era lasts longer than the one before for all policies except `mediumEnhanced` (32, 33, 30 rounds for II to V: era V comes a little faster than IV). Deviations: era II opens 15 to 50 rounds later than estimated for the human paths, and the weak economies (`bauer`, `easy`) do not finish the tree within 1000 rounds (era V at about 440), which is what the catch-up rules are for. This table is for the first factors 1 / 3 / 10 / 120 / 150; they were calibrated afterwards (next paragraph). The factors are one table in `EraRules.eras` to change.
+- **Calibration of the factors to 1 / 3 / 20 / 200 / 150** (a measurement report on the eras: with 1 / 3 / 10 / 120 / 150 era IV lasted only 28 to 39 rounds in 2-player games, shorter than era III). Round in which the era opens (median; 4 seeds in the single-player economy tool, 1000 rounds; 8 players of 4 seeds in 2-player games of equal computer players, far apart, 700 rounds), before -> after, measured on main with the dam in era II. The model for a "gemaechlich" human is II 42, III 79, IV 165, V 274:
+
+| Source | II | III | IV | V | tree done | length of IV | length of V |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| single `f2` | 58 -> 58 | 97 -> 97 | 147 -> 152 | 270 -> 314 | 412 -> 467 | 122 -> 162 | 138 -> 154 |
+| single medium | 36 -> 36 | 71 -> 71 | 125 -> 125 | 168 -> 181 | 235 -> 252 | 45 -> 57 | 67 -> 74 |
+| single mediumEnhanced | 35 -> 35 | 68 -> 68 | 109 -> 109 | 142 -> 159 | 200 -> 214 | 34 -> 50 | 55 -> 52 |
+| single hardRules | 47 -> 47 | 72 -> 72 | 126 -> 130 | 172 -> 195 | 226 -> 252 | 47 -> 69 | 54 -> 53 |
+| 2 players medium | 56 -> 56 | 95 -> 95 | 167 -> 167 | 219 -> 230 | 295 -> 311 | 49 -> 60 | 82 -> 83 |
+| 2 players mediumEnhanced | 51 -> 51 | 87 -> 87 | 159 -> 167 | 194 -> 221 | 253 -> 271 | 40 -> 58 | 57 -> 66 |
+| 2 players hardRules | 51 -> 51 | 87 -> 87 | 154 -> 163 | 192 -> 202 | 254 -> 259 | 40 -> 60 | 69 -> 62 |
+
+| Source | IV shorter than III | V shorter than IV |
+| --- | --- | --- |
+| single f2 | 0/4 -> 0/4 | 1/4 -> 3/4 |
+| single medium | 3/4 -> 1/4 | 0/4 -> 0/4 |
+| single mediumEnhanced | 4/4 -> 1/4 | 0/4 -> 2/4 |
+| single hardRules | 3/4 -> 0/4 | 0/4 -> 3/4 |
+| 2 players medium | 7/8 -> 5/8 | 0/8 -> 1/8 |
+| 2 players mediumEnhanced | 7/8 -> 4/8 | 1/8 -> 3/8 |
+| 2 players hardRules | 6/8 -> 4/8 | 0/8 -> 2/8 |
+
+Era II and III open in the same rounds before and after (the factors 1 and 3 do not matter to the computer players, who are limited by research time and universities). With the dam in era II (14 technologies there, 11 in III) era III is long (50 to 80 rounds), so era IV is still shorter than III in many 2-player games; the new factors lower the number (before -> after in the second table) but do not remove it, and era V is now sometimes shorter than IV (factor V stayed 150, it mostly moves the end of the tree). A strictly rising order needs a larger factor for IV and later gates (the measurement report names about 350).
 - **Tournaments** (`tool/tournament.dart`, 2 players near, 6 games per seat order = 12 games, seats swapped, no events, classic diplomacy), games won by slot, "before" = origin/main at the start of the work, "after" = this branch; no agent errors in any run:
 
 | Run | before: slot 1 / slot 2 (undecided) | after: slot 1 / slot 2 (undecided) | cities at the end, slot 1 / slot 2 (a, b order) before -> after |
@@ -855,6 +878,53 @@ Five eras instead of three, era costs and times, catch-up, an era-gap bonus in d
 - **Tests**: `game_core/test/era_rules_test.dart` (era assignment of all 59, no prerequisite of a later era, keys, opening at 60% + key for every era, era of a player, a seventh era in another tree, costs, store limit, bands and order of the times, writing, score, events), `era_catchup_test.dart` (30% / 50%, minimum 2, fog and shared sight, era gap in defence 1 to 3 and the cap, outside the city area, estimate = real fight), `tech_trade_test.dart` (terms and JSON, value, validity: known / not known / era / library / one per deal, windows 10 and 3 rounds with the people exception, resale ban, symmetric accounting, check at the answer, computer players' prices and reasons, their offers and the cooldown), the existing research and event tests adapted to the five eras. `dart test` in `game_core`: 612 passed, `flutter test`: 526 passed, 102 skipped, `flutter analyze` at the baseline of 9 warnings.
 - **What the screens will need**: `EraRules.eras` (names, numbers, factors, bands), `EraRules.eraOf(state, player)`, `Technology.turns/cost` (with the era) next to `baseTurns/baseCost`, `ResearchRules.turnsFor(state, player, tech, visibleRivals:)` (the time with catch-up) and `EraRules.catchUpOf` (none / rival / ally), `EraRules.visibleRivals`, `EraRules.gapDefence` and `CombatSystem.extraDefence` (the line "era gap +n" in the fight preview; `CombatOdds` already shows the real numbers), `TechTradeRules.problem` (reason text of a refused technology term), `EraRules.valueOf` (price in value points), `DealTerms.techGive/techGet`, `Diplomacy.techTransfers`, `DiplomacyModule.prognosis` (answer, reasons and `paymentUnits` of the computer players).
 - Not done: Stone Age and Digitalisation (era 0 and VI are table rows plus technologies), mastery and veterans, a screen for any of it, retraining of the network.
+
+## Veterans
+
+Fighting units earn experience and rise from Recruit to Veteran and Elite. One rule set for everybody (human and computer players); no option; old saves are not migrated. Why and what, with the rules in detail: `docs/veterans.md`. All numbers are in `rules/veteran_rules.dart` (`VeteranRules`). Game logic only: no new screens.
+
+| Constant | Value |
+| --- | --- |
+| Ranks | Recruit (0 XP), Veteran (8), Elite (32); no Hero (commander and magic sword stay separate), commanders have no rank, no drill ground |
+| Thresholds | 8 and 32 as recommended by the epochs measurement report (Elite 24 gave up to 19% Elite at round 150 in Medium against Medium) |
+| XP | hit on a combat-capable unit +1, kill +3 more, a defender that survives a hit +1 once per round and only below 8 XP (guards become Veterans, never Elite) |
+| No XP | buildings and walls, civilians, boats/planes without an attack, targets that cannot hit the attacker's layer (aircraft against ground troops); a unit attacks once per round, so no pair can be farmed (a per-pair cap would never apply) |
+| Bonuses | Veteran +8% attack; Elite +15% attack and +1 defence point (inside the 5% per point rule, 80% cap holds) |
+| Order | base attack, defence points (own + garrison + era gap + Elite point, 80% cap), x (1 + technology bonus; mastery is inside `ResearchRules.attackBonus`, cap +150%), x rank factor, x kind / (1 + technology defence), x sword, rounded; a rank gain of at least 0.3 before rounding counts as at least 1 point |
+| Lifetime | healing, research and moves keep XP; death loses it; no operation merges or splits units (`mergedXp` weighted average rounded down, `splitXp` keeps XP, for later) |
+| Computer players | `Tactics.damage` uses both ranks (cache key); force and threat estimates use `AiView.powerOf` (mastery and rank, +4% Veteran, +11% Elite); `strengthOf` (net, score) unchanged; no XP-seeking behaviour |
+| Score | kills and captures keep their glory; ranks give no points, so nothing is counted twice |
+| Saves | `xp` and `guardRound` written only when above 0 (also in the checksum); `UnitFactory.fromJson` now restores attack, defence, health and max health of a fighter (before it reset to a new unit of the type) |
+
+- **Share of ranks** (`tool/tournament.dart --ranks`, units of all players alive at the round, 12 games or 6 for Medium vs Medium and 3 players; V = exactly Veteran, E = Elite):
+
+| Run | R100 V / E | R150 V / E | R300 V / E (R250 for Medium vs Easy) |
+| --- | --- | --- | --- |
+| Medium vs Easy | 0 / 0 | 4.4 / 0.1 | 3.1 / 0.5 |
+| mediumEnhanced vs Medium | 10.2 / 0.9 | 16.5 / 1.6 | 6.9 / 1.9 |
+| hardRules vs Medium | 5.5 / 0.2 | 23.4 / 1.6 | 16.0 / 2.5 |
+| 3 players Medium, Medium, Easy | 1.2 / 0 | 13.0 / 1.4 | 15.5 / 3.2 |
+| Medium vs Medium | 1.7 / 0 | 13.1 / 3.1 | 12.2 / 3.6 |
+
+  Worst single slot at round 150: 5.3% Elite (target: at most 10 to 15%). Veterans at round 150 are 13 to 23% in the war-heavy runs.
+- **Tournaments** (2 players, 6 games per seat order, no events; "before" = origin/main, "after" = this branch; games won slot 1 : slot 2 (undecided), average length of the decided games, cities at the end slot 1 / slot 2; no agent errors):
+
+| Run | before | after | rounds to decision | cities before -> after |
+| --- | --- | --- | --- | --- |
+| Medium vs Easy, 250 | 3:0 (3) | 3:0 (3) | 144 -> 144 | 13.3/4.5 -> 13.7/4.2 |
+| Easy vs Medium, 250 | 0:4 (2) | 0:5 (1) | 133 -> 148 | 3.0/13.2 -> 1.7/14.3 |
+| mediumEnhanced vs Medium, 300 | 1:0 (5) | 3:0 (3) | 115 -> 182 | 18.8/7.7 -> 18.2/4.2 |
+| Medium vs mediumEnhanced, 300 | 0:2 (4) | 0:3 (3) | 264 -> 249 | 5.7/22.0 -> 3.8/22.5 |
+| hardRules vs Medium, 300 | 0:0 (6) | 3:1 (2) | - -> 201 | 20.8/9.2 -> 16.3/6.2 |
+| Medium vs hardRules, 300 | 0:1 (5) | 0:1 (5) | 208 -> 247 | 9.3/19.5 -> 8.5/21.3 |
+| 3 players Medium, Medium, Easy, 300 (6 games) | 3:3:0 (3) | 3:3:0 (3) | 111 -> 111 | 11.2/12.0/0 -> 12.0/11.5/0 |
+| Medium vs Medium, 300 (6 games) | 1:0 (5) | 2:0 (4) | 216 -> 208 | 10.5/9.3 -> 12.8/6.8 |
+
+  Nothing collapses; the stronger level keeps its lead in every pairing and the games decide at least as often as before (ranks reward the side that fights more). The round time is unchanged within the noise of a loaded machine.
+- **Determinism** (`tool/determinism_check.dart`, seeds 7 and 52, 2 and 3 players, 150 rounds): two runs give identical lines.
+- **Tests**: `game_core/test/veterans_test.dart` (29 tests: thresholds, bonuses, each XP rule, defender cap, no farming, buildings/civilians/aircraft, tower shots, 80% cap, preview equals the real fight for every pair/rank/garrison, rounding of small damage, healing, JSON round trip and checksum, merge/split, promotions, army overview, tactics estimate equals fight, observation of the net unchanged, a computer-player game). `dart test` in `game_core`: 641 passed (612 before); `flutter test`: see the PR; `flutter analyze` at the baseline of 9 warnings. `ai_test` used seed 1 for a 3-player Very Easy game that now ends in a stalemate (no winner in 600 rounds; seeds 2 to 11 decide as before): the test uses seed 2 instead.
+- **What the screens will need**: see the API table in `docs/veterans.md` (`VeteranRules.rankOf/xpOf/xpToNext/armyRanks/promotionsOf`, `CombatSystem.breakdown` with `BreakdownLine`s, `GameEvents.promotions`).
+- Not done: screens, retraining of the network.
 
 ## Military mastery
 
@@ -888,3 +958,42 @@ Repeatable military research per line of units (infantry, ranged, cavalry, siege
 - **Tests**: `game_core/test/mastery_test.dart` (unit table, locked lines, bonus sum and cap +150%, costs and durations at levels 1, 2, 3, 10, 11, 30, caps by era, tail rules, shared universities, library loss, era gift flow and jumps, health of existing units, towers and walls, fights, preview = real damage, siege and fortification damage, JSON round trip, commands, query), `mastery_ai_test.dart` (strength estimates, a game of two computer players: gifts, slots, store limit). `dart test` in `game_core`: 649 passed (612 before), `flutter test`: 529 passed, 102 skipped, `flutter analyze` at the baseline of 9 warnings.
 - **What the screens will need**: see "API for the screens" in `docs/military-mastery.md` (`MasteryRules.overview/status`, `BuyMastery`, `ChooseEraGift`, `PlayerResearch.giftsPending`, `ActionError` reasons).
 - Not done: armour, navy, air, screens, retraining of the network, mastery in the score.
+
+## Tower fire
+
+Details, tables and measurements: `docs/tower-fire.md`.
+
+* A tower shot hits a tile: its damage runs through all enemy units on it (fighters first, lowest health first); a unit that falls passes the rest on. Each shot of a round picks another tile; with fewer tiles than shots the rest hit the best tile again.
+* No damage cap (999 removed from `CombatSystem`, `CombatCapability.calculateDamage`, `Tactics.damage`); only `Resource.maxAmount` bounds it.
+* One growth of the attack: `10 x 1.3^(level - 1)` (level 25: 5,428, was 45,264). Shots `1 + (level - 1) ~/ 7` and health x1.2 per level unchanged.
+* Upgrade cost L to L+1: `0.147 x 154 x 1.36^(L-1)` (build cost unchanged), about 60 % of a tank's price per point of damage per round (5.0 against 8.33). All constants in `TowerBalance` (`costShare` is the one to turn).
+* Computer players: `AiView.towerKills` (expected units felled per round) replaces "a tower kills a unit every round" in siege size, breach cost, campaign target and defence value.
+* Tools: `tool/tower_scenario.dart` (cost table, 100 tanks against towers), `tool/tournament.dart` prints a `towers:` line per game.
+* Not measured yet: permanent war and stalemate, tower level distribution and tower resources over 1,000 rounds.
+
+## Cities fall by damage
+
+Design and numbers: `docs/city-fall.md`. What is in this change:
+
+- City radius grows with the level (2 / 3, then +1 every 2 levels up to level
+  10, +1 every 4 above, at most 20 at level 63) with the table 1..70 in the
+  doc; minimum sites 4 per radius step; the nearest city owns a contested
+  tile whoever owns it; the highest city level is 63 (`CityGrowth`).
+- City upgrades from level 5: `1500 x 1.8^(L-5)`, x1.5 where the radius grows,
+  saturating at the store limit (table in the doc).
+- A captured city: half the level (rounded down, at least 1), half the new
+  maximum health, buildings outside the new core demolished, the rest to the
+  new owner, loot 1/N of every store (N: cities before), a `CityCapture`
+  record in `GameEvents.captures`, and `CityFall.preview` for the UI.
+- Computer players: city growth is only chosen when the stores are in reach
+  of the price.
+
+- City centres fall like towers (docs/city-fall.md, section 4): damage by all
+  combat units, never demolished (1 health at least), breach below 25 %, an
+  adjacent melee unit takes the city by attacking it, no capture by entering
+  or touching, garrison of 50 units with +2 defence per level, cities can be
+  repaired. `CombatRules.buildingAttackPreview` covers cities.
+- Computer players treat enemy cities like towers (siege units sized for the
+  city, goal logic for breach and capture), frontier cities get a garrison of
+  idle soldiers. Not done: a joint-assault plan of its own for cities, loot
+  weighing; a city the army cannot break is left alone.

@@ -118,6 +118,9 @@ class GameMap3D extends StatefulWidget {
   /// game's own rule. Without it the map guesses from the unit's range.
   final Set<Position>? attackTargets;
 
+  /// The target the fight verdict is about: it gets a ring (null: none).
+  final Position? focusTarget;
+
   /// A wall plan to show (being laid out, or the selected architect's).
   final ValueListenable<WallPlanView?>? wallPlan;
 
@@ -176,6 +179,7 @@ class GameMap3D extends StatefulWidget {
     this.showPosition = true,
     this.ghost,
     this.attackTargets,
+    this.focusTarget,
     this.wallPlan,
     this.planInput,
     this.frame,
@@ -195,6 +199,7 @@ class GameMap3D extends StatefulWidget {
           bool showPosition = true,
           ValueListenable<PlacementGhost?>? ghost,
           Set<Position>? attackTargets,
+          Position? focusTarget,
           ValueListenable<WallPlanView?>? wallPlan,
           MapTileInput? planInput,
           ValueListenable<TileRect?>? frame,
@@ -237,6 +242,7 @@ class GameMap3D extends StatefulWidget {
         showPosition: showPosition,
         ghost: ghost,
         attackTargets: attackTargets,
+        focusTarget: focusTarget,
         wallPlan: wallPlan,
         planInput: planInput,
         frame: frame,
@@ -1053,6 +1059,7 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
                         selectedUnitId: widget.selectedUnitId,
                         selectedBuildingId: widget.selectedBuildingId,
                         targets: targets,
+                        focusTarget: widget.focusTarget,
                         route: _routeTiles(),
                         routeStops: [
                           for (final r in widget.travelRoutes)
