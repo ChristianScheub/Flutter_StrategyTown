@@ -89,7 +89,7 @@ class AirModule {
       // Against enemy aircraft the first fighters come first; otherwise bombers
       // (the ones that break towers) keep pace with the fighters that guard them.
       if (v.enemyAirSeen && fighters < 2) UnitType.fighter,
-      if (needsBombers && (_rich(v) ? 2 * bombers < fighters : bombers <= fighters)) UnitType.bomber,
+      if (needsBombers && (_rich(v) ? 2 * bombers < fighters : bombers <= fighters * mem.knobs.bomberShare)) UnitType.bomber,
       if (v.visibleEnemyShips.isNotEmpty && v.unitCount(UnitType.patrolBomber) < 2) UnitType.patrolBomber,
       UnitType.fighter,
       UnitType.bomber,
