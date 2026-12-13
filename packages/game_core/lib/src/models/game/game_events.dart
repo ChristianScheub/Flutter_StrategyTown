@@ -1,0 +1,300 @@
+import 'package:equatable/equatable.dart';
+
+/// How often random events (weather, plague, finds) happen, chosen when a
+/// game starts. Off is the classic game: nothing of it happens, and the game
+/// is exactly what it was before events existed.
+enum EventFrequency {
+  off('Off', 'No random events. The game plays as it always did.'),
+  rare('Rare', 'About one event every 30 rounds.'),
+  normal('Normal', 'About one event every 15 rounds.'),
+  wild('Wild', 'About one event every 6 rounds.');
+
+  final String label;
+  final String description;
+  const EventFrequency(this.label, this.description);
+
+  bool get isOn => this != off;
+}
+
+/// The kinds of events. New kinds are only ever added at the end (the order
+/// is part of how a game's schedule is drawn).
+enum EventKind {
+  /// Less food in a region (and, later in the game, part of the stock spoils).
+  drought('Drought'),
+
+  /// More food in a region.
+  richHarvest('Rich harvest'),
+
+  /// Units near a city or an army lose health, and do not heal away from cities.
+  plague('Plague'),
+
+  /// A ruin on the map: whoever steps on it finds a technology.
+  find('Find'),
+
+  /// A ruin on the map: a commander who takes the sword doubles the attack of
+  /// everybody around him.
+  sword('Magic sword');
+
+  final String label;
+  const EventKind(this.label);
+
+  /// Kinds that last a few rounds and wear on the economy or the army (at
+  /// most one of them at a time, with a pause between two).
+  bool get isHeavy => this == drought || this == plague;
+}
+
+/// An effect that is running for one player until its last round.
+class ActiveEffect extends Equatable {
+  final String id;
+  final EventKind kind;
+  final String player;
+
+  /// First and last round of the effect (both included).
+  final int start;
+  final int end;
+
+  /// The region the effect covers (Manhattan distance from the centre).
+  final int x;
+  final int y;
+  final int radius;
+
+  /// Drought and rich harvest: what share of the yield is left (60: -40%,
+  /// 130: +30%). Plague: the share of the maximum health lost, in percent.
+  final int value;
+
+  /// A drought that is only a mild one (the player has no remedy yet).
+  final bool mild;
+
+  const ActiveEffect({
+    required this.id,
+    required this.kind,
+    required this.player,
+    required this.start,
+    required this.end,
+    required this.x,
+    required this.y,
+    required this.radius,
+    required this.value,
+    this.mild = false,
+  });
+
+  /// Rounds left including [round] (0 when over).
+  int roundsLeft(int round) => end - round + 1 < 0 ? 0 : end - round + 1;
+
+  bool runsIn(int round) => start <= round && round <= end;
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'kind': kind.name,
+        'player': player,
+        'start': start,
+        'end': end,
+        'x': x,
+        'y': y,
+        'radius': radius,
+        'value': value,
+        if (mild) 'mild': true,
+      };
+
+  factory ActiveEffect.fromJson(Map<String, dynamic> json) => ActiveEffect(
+        id: json['id'] as String,
+        kind: EventKind.values.firstWhere((k) => k.name == json['kind']),
+        player: json['player'] as String,
+        start: json['start'] as int,
+        end: json['end'] as int,
+        x: json['x'] as int,
+        y: json['y'] as int,
+        radius: json['radius'] as int,
+        value: json['value'] as int,
+        mild: json['mild'] == true,
+      );
+
+  @override
+  List<Object?> get props => [id, kind, player, start, end, x, y, radius, value, mild];
+}
+
+/// A ruin on the map ([EventKind.find] or [EventKind.sword]), made for one
+/// player. It is the one new thing on the map that events bring.
+class FindSite extends Equatable {
+  final String id;
+  final EventKind kind;
+  final String player;
+  final int x;
+  final int y;
+
+  /// Whether one of the player's units or buildings has been within sight of it.
+  final bool seen;
+
+  /// The sword: the commander who carries it (null: it lies on the ground).
+  final String? carrier;
+
+  /// The sword in hand: the last round it works. On the ground: the rounds
+  /// it still has to give once somebody picks it up.
+  final int until;
+  final int left;
+
+  const FindSite({
+    required this.id,
+    required this.kind,
+    required this.player,
+    required this.x,
+    required this.y,
+    this.seen = false,
+    this.carrier,
+    this.until = 0,
+    this.left = 0,
+  });
+
+  FindSite copyWith({int? x, int? y, bool? seen, String? carrier, bool dropCarrier = false, int? until, int? left}) =>
+      FindSite(
+        id: id,
+        kind: kind,
+        player: player,
+        x: x ?? this.x,
+        y: y ?? this.y,
+        seen: seen ?? this.seen,
+        carrier: dropCarrier ? null : (carrier ?? this.carrier),
+        until: until ?? this.until,
+        left: left ?? this.left,
+      );
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'kind': kind.name,
+        'player': player,
+        'x': x,
+        'y': y,
+        if (seen) 'seen': true,
+        if (carrier != null) 'carrier': carrier,
+        if (until != 0) 'until': until,
+        if (left != 0) 'left': left,
+      };
+
+  factory FindSite.fromJson(Map<String, dynamic> json) => FindSite(
+        id: json['id'] as String,
+        kind: EventKind.values.firstWhere((k) => k.name == json['kind']),
+        player: json['player'] as String,
+        x: json['x'] as int,
+        y: json['y'] as int,
+        seen: json['seen'] == true,
+        carrier: json['carrier'] as String?,
+        until: json['until'] as int? ?? 0,
+        left: json['left'] as int? ?? 0,
+      );
+
+  @override
+  List<Object?> get props => [id, kind, player, x, y, seen, carrier, until, left];
+}
+
+/// What happened (the history the statistics show). Not part of the checksum.
+class EventLogEntry extends Equatable {
+  final int round;
+  final EventKind kind;
+
+  /// The player it concerns.
+  final String player;
+
+  /// 'started', 'ended', 'found', 'taken', 'dropped', 'expired'.
+  final String phase;
+
+  /// A technology id (found), or a short text of what it did.
+  final String detail;
+
+  /// A number that goes with it (food spoiled, units hurt, rounds, era).
+  final int amount;
+
+  const EventLogEntry({
+    required this.round,
+    required this.kind,
+    required this.player,
+    required this.phase,
+    this.detail = '',
+    this.amount = 0,
+  });
+
+  Map<String, dynamic> toJson() => {
+        'round': round,
+        'kind': kind.name,
+        'player': player,
+        'phase': phase,
+        if (detail.isNotEmpty) 'detail': detail,
+        if (amount != 0) 'amount': amount,
+      };
+
+  factory EventLogEntry.fromJson(Map<String, dynamic> json) => EventLogEntry(
+        round: json['round'] as int,
+        kind: EventKind.values.firstWhere((k) => k.name == json['kind']),
+        player: json['player'] as String,
+        phase: json['phase'] as String,
+        detail: json['detail'] as String? ?? '',
+        amount: json['amount'] as int? ?? 0,
+      );
+
+  @override
+  List<Object?> get props => [round, kind, player, phase, detail, amount];
+}
+
+/// What events have put into the game: the effects that are running, the
+/// ruins on the map, the choices the players made. Empty in a game without
+/// events (and then nothing of it is saved).
+class GameEvents extends Equatable {
+  final List<ActiveEffect> effects;
+  final List<FindSite> sites;
+
+  /// What a player chose for a coming event: "drought@99|player" -> option.
+  final Map<String, String> choices;
+
+  /// The newest entries last.
+  final List<EventLogEntry> log;
+
+  const GameEvents({
+    this.effects = const [],
+    this.sites = const [],
+    this.choices = const {},
+    this.log = const [],
+  });
+
+  static const GameEvents none = GameEvents();
+
+  /// How many log entries are kept.
+  static const int logLimit = 60;
+
+  /// Nothing that changes the game (the log is only a record).
+  bool get isEmpty => effects.isEmpty && sites.isEmpty && choices.isEmpty;
+
+  GameEvents copyWith(
+          {List<ActiveEffect>? effects, List<FindSite>? sites, Map<String, String>? choices, List<EventLogEntry>? log}) =>
+      GameEvents(
+        effects: effects ?? this.effects,
+        sites: sites ?? this.sites,
+        choices: choices ?? this.choices,
+        log: log ?? this.log,
+      );
+
+  GameEvents withLog(Iterable<EventLogEntry> more) {
+    if (more.isEmpty) return this;
+    final all = [...log, ...more];
+    return copyWith(log: all.length > logLimit ? all.sublist(all.length - logLimit) : all);
+  }
+
+  /// [withLog] false leaves the record out (what a checksum takes).
+  Map<String, dynamic> toJson({bool withLog = true}) => {
+        if (effects.isNotEmpty) 'effects': [for (final e in effects) e.toJson()],
+        if (sites.isNotEmpty) 'sites': [for (final s in sites) s.toJson()],
+        if (choices.isNotEmpty) 'choices': {for (final k in choices.keys.toList()..sort()) k: choices[k]},
+        if (withLog && log.isNotEmpty) 'log': [for (final e in log) e.toJson()],
+      };
+
+  factory GameEvents.fromJson(Map<String, dynamic>? json) {
+    if (json == null) return none;
+    return GameEvents(
+      effects: [for (final e in (json['effects'] as List? ?? const [])) ActiveEffect.fromJson(e as Map<String, dynamic>)],
+      sites: [for (final e in (json['sites'] as List? ?? const [])) FindSite.fromJson(e as Map<String, dynamic>)],
+      choices: {for (final e in (json['choices'] as Map<String, dynamic>? ?? const {}).entries) e.key: e.value as String},
+      log: [for (final e in (json['log'] as List? ?? const [])) EventLogEntry.fromJson(e as Map<String, dynamic>)],
+    );
+  }
+
+  @override
+  List<Object?> get props => [effects, sites, choices, log];
+}

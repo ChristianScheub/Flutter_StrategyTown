@@ -28,7 +28,9 @@ ActionResult executeCommand(GameState state, GameCommand command) {
   if (!applied.ok) return applied;
   // Passengers of a sunk boat are lost.
   // With fog of war its player remembers what the actor sees now.
-  final result = ActionResult.ok(FogRules.afterCommand(state, applied.state.cleanedCargo(), command));
+  // Ruins: a unit that stepped on one takes it (nothing happens without events).
+  final settled = EventRules.afterCommand(applied.state.cleanedCargo());
+  final result = ActionResult.ok(FogRules.afterCommand(state, settled, command));
   GameEventLog.record(state, result.state, command);
   GameRecorder.active?.command(state, command, idsBefore);
   return result;
@@ -65,6 +67,7 @@ ActionResult _apply(GameState state, GameCommand command) {
     DeclareWar c => DiplomacyRules.declareWar(state, c.playerId, c.other),
     Propose c => DiplomacyRules.propose(state, c.playerId, c.other, c.kind, terms: c.terms),
     EndDeal c => DealRules.end(state, c.playerId, c.other),
+    ChooseEventOption c => EventRules.choose(state, c.playerId, c.eventKey, c.option),
     Respond c => DiplomacyRules.respond(state, c.playerId, c.from, c.accept),
     LeaveAlliance c => DiplomacyRules.leaveAlliance(state, c.playerId),
   };

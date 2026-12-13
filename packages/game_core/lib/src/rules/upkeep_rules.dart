@@ -6,6 +6,7 @@ import '../models/units/unit.dart';
 import '../models/units/unit_spec.dart';
 import '../models/units/civilian/unit_base_classes.dart';
 import 'city_area.dart';
+import 'event_rules.dart';
 import 'research_rules.dart';
 
 /// Food upkeep: every unit eats each round (see [UnitSpec.upkeep]), reduced by
@@ -34,16 +35,21 @@ class UpkeepRules {
     final food = ResearchRules.yieldMultiplier(state, playerId, YieldKind.food);
     // Kept per list of buildings, player and multiplier (asked by every AI
     // plan while the buildings stay the same).
+    // Weather (events) changes the yield without any building changing, so
+    // what it was worked out under is part of the key (empty without events).
+    final weather = EventRules.foodKey(state, playerId);
     final kept = _incomes[state.buildings] ??= _Incomes();
-    if (kept.multiplier[playerId] == food) return kept.total[playerId]!;
+    if (kept.multiplier[playerId] == food && (kept.weather[playerId] ?? '') == weather) return kept.total[playerId]!;
     var total = 0;
     final area = CityArea.of(state);
     for (final building in state.buildings) {
       if (building.ownerID == playerId && building is Farm) {
-        total += (building.foodPerTurn * (food + area.countrysideBonus(playerId, building.position))).round();
+        final base = (building.foodPerTurn * (food + area.countrysideBonus(playerId, building.position))).round();
+        total += weather.isEmpty ? base : (base * EventRules.foodFactor(state, playerId, building.position)).round();
       }
     }
     kept.multiplier[playerId] = food;
+    kept.weather[playerId] = weather;
     kept.total[playerId] = total;
     return total;
   }
@@ -96,5 +102,6 @@ class UpkeepRules {
 /// See [UpkeepRules.foodIncome]: per player the multiplier and the total.
 final class _Incomes {
   final Map<String, double> multiplier = {};
+  final Map<String, String> weather = {};
   final Map<String, int> total = {};
 }

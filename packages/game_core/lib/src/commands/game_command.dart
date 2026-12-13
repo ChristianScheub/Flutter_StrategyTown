@@ -207,6 +207,16 @@ class LeaveAlliance extends GameCommand {
   String get type => 'leaveAlliance';
 }
 
+/// [playerId] settles a coming event ([eventKey] as the weather report names
+/// it, [option] 'buyFood' or 'sitOut'). Without a choice the event is sat out.
+class ChooseEventOption extends GameCommand {
+  final String eventKey;
+  final String option;
+  const ChooseEventOption(super.playerId, this.eventKey, this.option);
+  @override
+  String get type => 'chooseEventOption';
+}
+
 /// [playerId] ends every running deal with [other] early (deep diplomacy).
 class EndDeal extends GameCommand {
   final String other;
