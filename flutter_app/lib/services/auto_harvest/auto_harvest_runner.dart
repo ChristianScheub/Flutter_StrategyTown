@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:game_core/game_core.dart';
 
+import 'auto_explore_service.dart';
 import 'auto_harvest_service.dart';
 import 'auto_order.dart';
 import 'auto_travel_service.dart';
@@ -59,6 +60,38 @@ class AutoHarvestRunner extends ChangeNotifier {
 
   /// The (turn, player) pairs the orders were already carried out for.
   final Set<(int, String)> _done = {};
+
+  /// What exploring units remember between turns.
+  final ExploreMemory _explore = ExploreMemory();
+
+  /// The goals of the exploring units, for the map (read only).
+  Map<String, Position> get exploreTargets => Map.unmodifiable(_explore.targets);
+
+  /// Gives [unitId] the order to explore as [mode] says and lets it start at
+  /// once. Only for a unit of the current, human player that is offered it
+  /// (see [AutoExploreService.offerFor]); [mode] must be one of its
+  /// [AutoExploreService.modesFor]. False if refused.
+  bool setExplore(String unitId, ExploreMode mode) {
+    final state = read();
+    final unit = GameState.unitById(state.units, unitId);
+    if (unit == null ||
+        !AutoExploreService.canExplore(state, unit) ||
+        !AutoExploreService.modesFor(unit).contains(mode)) {
+      return false;
+    }
+    // Two units that search the circle of the starts go opposite ways round.
+    var way = 1;
+    if (mode == ExploreMode.rivals) {
+      final others = _orders.entries.where((e) => e.key != unitId && e.value.explore == ExploreMode.rivals).length;
+      way = others.isEven ? 1 : -1;
+    }
+    _explore.forget(unitId);
+    _routes.forget(unitId);
+    _replace(unitId, AutoOrder.explore(mode, way: way));
+    notifyListeners();
+    _runUnits(state.currentPlayerId, only: unitId);
+    return true;
+  }
 
   /// Switches the order of [unitId] on (harvesting [resource]) and lets the
   /// unit start at once with the actions it still has. Only for a unit of the
@@ -273,6 +306,7 @@ class AutoHarvestRunner extends ChangeNotifier {
   /// Switches the order of [unitId] off.
   void clearOrder(String unitId) {
     _routes.forget(unitId);
+    _explore.forget(unitId);
     _waiting.remove(unitId);
     final order = _orders.remove(unitId);
     final group = order?.group;
@@ -303,6 +337,7 @@ class AutoHarvestRunner extends ChangeNotifier {
     _ignore.clear();
     _routes.clear();
     _waiting.clear();
+    _explore.clear();
     _resumeAfter = null;
     if (_orders.isEmpty) return;
     _orders.clear();
@@ -320,13 +355,16 @@ class AutoHarvestRunner extends ChangeNotifier {
     _ignore.clear();
     _routes.clear();
     _waiting.clear();
+    _explore.clear();
     _resumeAfter = null;
     final ids = orders.keys.toList()..sort();
     for (final id in ids) {
       final unit = GameState.unitById(state.units, id);
       final order = orders[id]!;
       if (unit == null || !state.isHumanPlayer(unit.ownerID)) continue;
-      if (order.isTravel) {
+      if (order.isExplore) {
+        if (!AutoExploreService.modesFor(unit).contains(order.explore) || AutoExploreService.offerFor(unit) == ExploreOffer.no) continue;
+      } else if (order.isTravel) {
         if (unit.isAir || !AutoTravelService.canStandOn(state, unit, order.destination!)) continue;
       } else if (!AutoHarvestService.resourcesOf(unit).contains(order.resource)) {
         continue;
@@ -485,9 +523,18 @@ class AutoHarvestRunner extends ChangeNotifier {
           count++;
         }
         last = id;
-        final plan = order.isTravel
-            ? AutoTravelService.planUnit(before, playerId, id, order, routes: _routes)
-            : AutoHarvestService.planUnit(before, playerId, id, order, seen: seen);
+        final plan = order.isExplore
+            ? AutoExploreService.planUnit(before, playerId, id, order,
+                seen: seen,
+                memory: _explore,
+                routes: _routes,
+                claimed: {
+                  for (final e in _explore.targets.entries)
+                    if (e.key != id) e.value,
+                })
+            : order.isTravel
+                ? AutoTravelService.planUnit(before, playerId, id, order, routes: _routes)
+                : AutoHarvestService.planUnit(before, playerId, id, order, seen: seen);
         for (final n in plan.notices) {
           // Waiting for resources is told once.
           if (n.kind == AutoNoticeKind.waitingToBuild && !_waiting.add(n.unitId)) continue;
