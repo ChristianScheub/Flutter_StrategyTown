@@ -61,6 +61,7 @@ import '../ui3d/army/army_sheet.dart';
 import '../ui3d/army/march_cards.dart';
 import '../utils/unit_names.dart';
 import 'package:game_core/game_core.dart';
+import '../utils/amounts.dart';
 
 part 'game_screen_army.dart';
 
@@ -2130,7 +2131,7 @@ class _PlayerManagementDialog extends ConsumerWidget {
                         ),
                       ),
                       subtitle: Text(
-                        '${isHuman ? 'Human' : 'AI'} • Points: ${ScoreService.getPlayerPoints(gameState, playerId)}',
+                        '${isHuman ? 'Human' : 'AI'} • Points: ${shortAmount(ScoreService.getPlayerPoints(gameState, playerId))}',
                       ),
                       trailing: isCurrent 
                           ? const Icon(Icons.star, color: Colors.amber)

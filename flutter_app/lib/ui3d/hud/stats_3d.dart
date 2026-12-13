@@ -7,6 +7,7 @@ import 'package:game_core/game_core.dart';
 import '../render/scene_painter.dart' show OwnerColors;
 import '../../widgets/ai_level_label.dart';
 import 'hud_style.dart';
+import '../../utils/amounts.dart';
 
 /// The statistics over the 3D map: the ranking with the score split into its
 /// parts first, then a tab each for the economy, the military, the buildings,
@@ -68,7 +69,9 @@ enum TimelineMetric { score, production, army, cities }
 const _soft = Color(0xFFC9CFD6);
 const _well = Color(0x47000000);
 
+/// Scores and amounts: with thousands separators below 10,000, short above.
 String _fmt(int v) {
+  if (v.abs() >= 10000) return shortAmount(v);
   final neg = v < 0;
   final s = v.abs().toString();
   final b = StringBuffer();
@@ -77,12 +80,6 @@ String _fmt(int v) {
     b.write(s[i]);
   }
   return '${neg ? '−' : ''}$b';
-}
-
-String _short(int v) {
-  if (v.abs() >= 10000) return '${(v / 1000).round()}k';
-  if (v.abs() >= 1000) return '${(v / 1000).toStringAsFixed(1)}k';
-  return '$v';
 }
 
 String _signed(int v) => v > 0 ? '+${_fmt(v)}' : (v < 0 ? _fmt(v) : '±0');
@@ -770,7 +767,7 @@ class _Stats3DState extends ConsumerState<Stats3D> {
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [
           Expanded(
-              child: _who(place, s.playerId, second: 'Stock ${_short(s.stock[r] ?? 0)}  ·  net ${_signed(s.net(r))}')),
+              child: _who(place, s.playerId, second: 'Stock ${shortAmount(s.stock[r] ?? 0)}  ·  net ${_signed(s.net(r))}')),
           _value(_fmt(made), '/round', width: 70),
         ]),
         const SizedBox(height: 8),

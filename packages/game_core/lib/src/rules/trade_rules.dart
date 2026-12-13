@@ -21,6 +21,17 @@ class TradeRules {
       (CityArea.hasNeighbour(state, playerId, market.position, BuildingType.housing) ? 1 : 0) +
       (CityArea.hasNeighbour(state, playerId, market.position, BuildingType.harbour) ? 1 : 0);
 
+  /// Whether the store of [to] can take what trading [amount] brings at
+  /// [market] (see [Resource.maxAmount]).
+  static bool hasRoom(GameState state, Building market, ResourceType to, int amount) {
+    final owner = market.ownerID;
+    final gained = amount ~/ rate;
+    return state.getPlayerResources(owner).getAmount(to) +
+            gained +
+            neighbourBonus(state, owner, market, gained) <=
+        Resource.maxAmount;
+  }
+
   static ActionResult exchange(GameState state, String playerId, String marketId,
       ResourceType from, ResourceType to, int amount) {
     final (building, err) = RuleLookup.ownedBuilding(state, playerId, marketId);
@@ -32,6 +43,10 @@ class TradeRules {
     final resources = state.getPlayerResources(playerId);
     if (!resources.hasEnough(from, amount)) {
       return ActionResult.fail(state, ActionError.notEnoughResources);
+    }
+    // A trade into a full store would take the price and give nothing.
+    if (!hasRoom(state, building, to, amount)) {
+      return ActionResult.fail(state, ActionError.storeFull);
     }
     final gained = amount ~/ rate;
     final next = resources.subtract(from, gained * rate).add(to, gained + neighbourBonus(state, playerId, building, gained));

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:game_core/game_core.dart';
+import '../utils/amounts.dart';
 
 class ResourcePanel extends StatelessWidget {
   final ResourcesCollection resources;
@@ -72,7 +73,7 @@ class ResourcePanel extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(top: 4),
       child: Text(
-        '🌾 per round: +$foodIncome income, −$foodUpkeep upkeep = ${net >= 0 ? '+' : ''}$net',
+        '🌾 per round: +${shortAmount(foodIncome!)} income, −${shortAmount(foodUpkeep!)} upkeep = ${net >= 0 ? '+' : ''}${shortAmount(net)}',
         style: TextStyle(
           fontSize: 12,
           color: starving ? Colors.red.shade700 : (net < 0 ? Colors.orange.shade800 : Colors.green.shade800),
@@ -123,7 +124,7 @@ class ResourceDisplay extends StatelessWidget {
                 ),
               ),
               Text(
-                '$amount',
+                shortAmount(amount),
                 style: const TextStyle(
                   fontWeight: FontWeight.w500,
                   fontSize: 16,

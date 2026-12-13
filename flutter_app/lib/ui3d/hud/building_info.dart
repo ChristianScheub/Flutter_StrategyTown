@@ -3,6 +3,7 @@ import 'package:game_core/game_core.dart';
 
 import 'hud_style.dart';
 import 'model_icon.dart';
+import '../../utils/amounts.dart';
 
 /// What one of my buildings does, in a line under its name, and for farms,
 /// lumber camps and mines what they bring each round.
@@ -142,7 +143,7 @@ class BuildingInfo extends StatelessWidget {
             child: Row(mainAxisSize: MainAxisSize.min, children: [
               ResourceIcon(e.key, size: 14),
               const SizedBox(width: 4),
-              Text('+${e.value}',
+              Text('+${shortAmount(e.value)}',
                   style: const TextStyle(color: HudStyle.good, fontSize: 13, fontWeight: FontWeight.w700)),
               const Text(' /round', style: TextStyle(color: HudStyle.muted, fontSize: 11)),
             ]),

@@ -1,3 +1,4 @@
+import '../models/resource/resources_collection.dart';
 import 'package:game_core/src/agents/rule_based/ai_view.dart';
 import 'package:game_core/src/models/buildings/building.dart';
 import 'package:game_core/src/models/game/game_state.dart';
@@ -183,10 +184,10 @@ abstract final class StatsService {
     }
 
     final current = state.getPlayerResources(id);
-    final after = state.collectResourcesForPlayer(id, current);
-    final production = {
-      for (final r in ResourceType.values) r: after.getAmount(r) - current.getAmount(r),
-    };
+    // Counted into an empty store: a full one takes nothing more, yet the
+    // buildings still produce.
+    final made = state.collectResourcesForPlayer(id, ResourcesCollection.empty());
+    final production = {for (final r in ResourceType.values) r: made.getAmount(r)};
     final stock = {for (final r in ResourceType.values) r: current.getAmount(r)};
     final upkeep = UpkeepRules.upkeepOf(state, id);
 

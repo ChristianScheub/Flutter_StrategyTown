@@ -8,6 +8,7 @@ import '../render/scene_painter.dart' show OwnerColors;
 import '../../widgets/ai_level_label.dart';
 import 'diplomacy_forecast.dart';
 import 'hud_style.dart';
+import '../../utils/amounts.dart';
 
 /// Diplomacy over the 3D map: offers to you first, then a card for every
 /// other player (their colour, strength, where you stand, what you can
@@ -382,8 +383,8 @@ class Diplomacy3D extends ConsumerWidget {
       for (final id in state.activePlayerIds)
         if (id != from && DiplomacyRules.atWar(state, from, id)) id == me ? 'you' : name(id),
     ];
-    return '${name(from)}: ${ScoreService.getPlayerPoints(state, from)} points '
-        '(you ${ScoreService.getPlayerPoints(state, me)}) · at war with ${wars.isEmpty ? 'nobody' : wars.join(', ')}';
+    return '${name(from)}: ${shortAmount(ScoreService.getPlayerPoints(state, from))} points '
+        '(you ${shortAmount(ScoreService.getPlayerPoints(state, me))}) · at war with ${wars.isEmpty ? 'nobody' : wars.join(', ')}';
   }
 
   Widget _player(BuildContext context, WidgetRef ref, GameState state, String me, String other,
@@ -490,7 +491,7 @@ class Diplomacy3D extends ConsumerWidget {
                     case final level?)
                   Padding(padding: const EdgeInsets.only(top: 3), child: level),
                 const SizedBox(height: 2),
-                Text('$points points · $cities ${cities == 1 ? 'city' : 'cities'} · $army fighters',
+                Text('${shortAmount(points)} points · $cities ${cities == 1 ? 'city' : 'cities'} · $army fighters',
                     style: const TextStyle(color: HudStyle.muted, fontSize: 12)),
               ]),
             ),

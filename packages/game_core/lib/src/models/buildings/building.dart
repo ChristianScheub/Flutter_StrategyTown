@@ -295,10 +295,12 @@ abstract class Building extends Equatable {
   /// The highest level of this building's type, or null if it has none.
   int? get maxLevel => maxBuildingLevels[type];
 
-  /// Whether this building cannot be upgraded any further.
+  /// Whether this building cannot be upgraded any further: its type's
+  /// highest level, or an upgrade dearer than a store can ever hold.
   bool get atMaxLevel {
     final max = maxLevel;
-    return max != null && level >= max;
+    if (max != null && level >= max) return true;
+    return getUpgradeCost().values.any((c) => c > Resource.maxAmount);
   }
 
   /// [level], but at most [maxLevel]: the level its bonuses count with.
@@ -310,7 +312,7 @@ abstract class Building extends Equatable {
   Building upgrade() {
     // More maximum health; the gained points are added to the current health
     // too, so an undamaged building stays undamaged.
-    final newMax = (maxHealth * 1.2).round();
+    final newMax = min((maxHealth * 1.2).round(), Resource.maxAmount);
     final upgraded = copyWith(
       level: level + 1,
       maxHealth: newMax,

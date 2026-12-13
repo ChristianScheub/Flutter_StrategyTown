@@ -7,6 +7,7 @@ import 'fire_stats.dart';
 import 'hud_style.dart';
 import '../troops/troop.dart' show troopName;
 import 'model_icon.dart';
+import '../../utils/amounts.dart';
 
 /// What stands on a tile that is not mine: whose it is (name, colour as on
 /// the map, war or peace, the computer's level) and, for each building and
@@ -371,7 +372,7 @@ class ForeignCard3D extends StatelessWidget {
               Flexible(
                 child: Text(
                     many
-                        ? '${FireStats.short(hp)}/${FireStats.short(maxHp)} · ${maxHp == 0 ? 0 : (hp * 100 / maxHp).round()} %'
+                        ? '${shortAmount(hp)}/${shortAmount(maxHp)} · ${maxHp == 0 ? 0 : (hp * 100 / maxHp).round()} %'
                         : '$hp/$maxHp',
                     key: const ValueKey('foreignHealth'),
                     maxLines: 1,

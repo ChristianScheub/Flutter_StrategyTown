@@ -46,18 +46,17 @@ class Resource extends Equatable {
     );
   }
 
-  /// The largest amount an int holds on the native platforms.
-  static final int maxAmount = -1 >>> 1;
+  /// The most of a resource a store holds. Games can run for ever, and the
+  /// web build counts exactly only up to 2^53, so amounts, upgrade prices,
+  /// building health and storage all stop here, on every platform.
+  static const int maxAmount = 999999999;
 
-  /// [a] + [b] that stops at the largest (or smallest) int instead of
-  /// wrapping round to the other sign. Stores grow without limit in long
-  /// games; past about 9.2e18 the plain sum turned negative and the army
-  /// starved. (On the web numbers do not wrap, so this never steps in there.)
+  /// [a] + [b]; adding stops at [maxAmount] (what does not fit is lost).
+  /// Taking away is never capped.
   static int saturatingAdd(int a, int b) {
     final sum = a + b;
-    if (a > 0 && b > 0 && sum < 0) return maxAmount;
-    if (a < 0 && b < 0 && sum >= 0) return -maxAmount - 1;
-    return sum;
+    if (b <= 0 || sum <= maxAmount && sum >= a) return sum;
+    return a > maxAmount ? a : maxAmount;
   }
 
   @override

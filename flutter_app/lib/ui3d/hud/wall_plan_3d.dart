@@ -8,6 +8,7 @@ import 'action_panel_3d.dart';
 import 'game_hud_3d.dart' show ScrollsItself;
 import 'hud_style.dart';
 import 'model_icon.dart' show ResourceIcon;
+import '../../utils/amounts.dart';
 
 /// Laying out a wall plan for an architect: a ring around a city, a line
 /// drawn on the map, or tiles tapped one by one. Shown in place of the
@@ -425,7 +426,7 @@ class _Summary extends StatelessWidget {
                     const SizedBox(width: 10),
                     ResourceIcon(type, size: 16),
                     const SizedBox(width: 4),
-                    Text('$amount',
+                    Text(shortCost(amount),
                         key: ValueKey('wallCost-${type.name}'),
                         style: const TextStyle(fontSize: 13, color: HudStyle.text)),
                   ],
@@ -553,7 +554,7 @@ class WallPlanCard extends StatelessWidget {
     final cost = WallPlanner.costOf(gameState, unit.ownerID);
     return [
       for (final e in cost.entries)
-        if (e.value > 0) '${e.value} ${e.key.name}'
+        if (e.value > 0) '${shortCost(e.value)} ${e.key.name}'
     ].join(' + ');
   }
 }

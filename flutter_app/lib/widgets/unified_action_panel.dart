@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:game_core/game_core.dart';
 import 'building_level_text.dart';
 import 'demolish_confirm.dart';
+import 'market_panel.dart';
+import '../utils/amounts.dart';
 
 class ActionPanel extends StatelessWidget {
   final GameState gameState;
@@ -262,7 +264,7 @@ class ActionPanel extends StatelessWidget {
         onPressed: unit.canAct ? onLayMine : null,
         icon: const Text('💥'),
         label: Text(
-            'Lay mine\n(${EngineeringRules.mineCost.entries.map((e) => '${e.value} ${_getResourceEmoji(e.key)}').join(' ')})',
+            'Lay mine\n(${EngineeringRules.mineCost.entries.map((e) => '${shortCost(e.value)} ${_getResourceEmoji(e.key)}').join(' ')})',
             textAlign: TextAlign.center),
       ));
     }
@@ -277,7 +279,7 @@ class ActionPanel extends StatelessWidget {
       const dirs = {'⬆': (0, -1), '⬇': (0, 1), '⬅': (-1, 0), '➡': (1, 0)};
       final cost = ResearchRules.buildCost(gameState, unit.ownerID, waterBuild)
           .entries
-          .map((e) => '${e.value} ${_getResourceEmoji(e.key)}')
+          .map((e) => '${shortCost(e.value)} ${_getResourceEmoji(e.key)}')
           .join(' ');
       for (final d in dirs.entries) {
         final target = Position(x: unit.position.x + d.value.$1, y: unit.position.y + d.value.$2);
@@ -322,7 +324,7 @@ class ActionPanel extends StatelessWidget {
         
         // Build cost display in a consistent format
         final costText = farmCost.entries.map((e) => 
-          '${e.value} ${_getResourceEmoji(e.key)}'
+          '${shortCost(e.value)} ${_getResourceEmoji(e.key)}'
         ).join(' ');
         
         actions.add(
@@ -346,7 +348,7 @@ class ActionPanel extends StatelessWidget {
         
         // Build cost display in a consistent format
         final costText = lumberCampCost.entries.map((e) => 
-          '${e.value} ${_getResourceEmoji(e.key)}'
+          '${shortCost(e.value)} ${_getResourceEmoji(e.key)}'
         ).join(' ');
         
         actions.add(
@@ -370,7 +372,7 @@ class ActionPanel extends StatelessWidget {
         
         // Build cost display in a consistent format
         final costText = mineCost.entries.map((e) => 
-          '${e.value} ${_getResourceEmoji(e.key)}'
+          '${shortCost(e.value)} ${_getResourceEmoji(e.key)}'
         ).join(' ');
         
         actions.add(
@@ -394,7 +396,7 @@ class ActionPanel extends StatelessWidget {
         
         // Build cost display in a consistent format
         final costText = barracksCost.entries.map((e) => 
-          '${e.value} ${_getResourceEmoji(e.key)}'
+          '${shortCost(e.value)} ${_getResourceEmoji(e.key)}'
         ).join(' ');
         
         actions.add(
@@ -418,7 +420,7 @@ class ActionPanel extends StatelessWidget {
         final hasEnoughResources = gameState.getPlayerResources(gameState.currentPlayerId).hasEnoughMultiple(towerCost);
         
         final costText = towerCost.entries.map((e) => 
-          '${e.value} ${_getResourceEmoji(e.key)}'
+          '${shortCost(e.value)} ${_getResourceEmoji(e.key)}'
         ).join(' ');
         
         actions.add(
@@ -436,7 +438,7 @@ class ActionPanel extends StatelessWidget {
         final hasEnoughResources = gameState.getPlayerResources(gameState.currentPlayerId).hasEnoughMultiple(wallCost);
         
         final costText = wallCost.entries.map((e) => 
-          '${e.value} ${_getResourceEmoji(e.key)}'
+          '${shortCost(e.value)} ${_getResourceEmoji(e.key)}'
         ).join(' ');
         
         actions.add(
@@ -468,7 +470,7 @@ class ActionPanel extends StatelessWidget {
         if (!ResearchRules.canBuild(gameState, gameState.currentPlayerId, type)) continue;
         final cost = baseBuildingCosts[type] ?? {};
         final enough = gameState.getPlayerResources(gameState.currentPlayerId).hasEnoughMultiple(cost);
-        final costText = cost.entries.map((e) => '${e.value} ${_getResourceEmoji(e.key)}').join(' ');
+        final costText = cost.entries.map((e) => '${shortCost(e.value)} ${_getResourceEmoji(e.key)}').join(' ');
         actions.add(
           ElevatedButton.icon(
             onPressed: enough ? () => onBuildSpecial(type) : null,
@@ -532,7 +534,8 @@ class ActionPanel extends StatelessWidget {
       return _buildUniversityPanel(context, building);
     }
     if (building.type == BuildingType.market) {
-      return _buildMarketPanel(context, building);
+      return MarketPanel(
+          key: ValueKey(building.id), state: gameState, market: building, onExchange: onExchange);
     }
 
     if (building.type == BuildingType.cityCenter) {
@@ -576,7 +579,7 @@ class ActionPanel extends StatelessWidget {
               final costs = cityCenter.getTrainingCost(unitType);
               final unitCost = costs[ResourceType.food] ?? cityCenter.getUnitCost(unitType);
               final costLabel = costs.entries
-                  .map((e) => '${e.value} ${_getResourceEmoji(e.key)}')
+                  .map((e) => '${shortCost(e.value)} ${_getResourceEmoji(e.key)}')
                   .join(' ');
               final hasEnoughFood =
                   gameState.getPlayerResources(gameState.currentPlayerId).hasEnoughMultiple(costs.isEmpty ? {ResourceType.food: unitCost} : costs);
@@ -629,7 +632,7 @@ class ActionPanel extends StatelessWidget {
                   gameState, building.ownerID, barracks, unitType);
               final costLabel = costs.entries
                   .where((e) => e.value > 0)
-                  .map((e) => '${e.value} ${_getResourceEmoji(e.key)}')
+                  .map((e) => '${shortCost(e.value)} ${_getResourceEmoji(e.key)}')
                   .join(', ');
 
               // Check if player has enough resources
@@ -772,7 +775,7 @@ class ActionPanel extends StatelessWidget {
                 ),
               ),
               child: Text(
-                '${_getResourceEmoji(entry.key)} ${entry.value}',
+                '${_getResourceEmoji(entry.key)} ${shortCost(entry.value)}',
                 style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                   fontWeight: FontWeight.bold,
                 ),
@@ -840,41 +843,6 @@ class ActionPanel extends StatelessWidget {
     );
   }
 
-  /// The market: exchange resources, two given for one received.
-  Widget _buildMarketPanel(BuildContext context, Building market) {
-    final isOwner = market.ownerID == gameState.currentPlayerId;
-    final res = gameState.getPlayerResources(market.ownerID);
-    const types = [ResourceType.wood, ResourceType.stone, ResourceType.iron, ResourceType.food];
-    const give = 100;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text('⚖️ Market: give $give, get ${give ~/ 2}',
-            style: Theme.of(context).textTheme.titleSmall),
-        const SizedBox(height: 6),
-        if (!isOwner)
-          const Text('Not your market.')
-        else
-          Wrap(
-            spacing: 6,
-            runSpacing: 6,
-            children: [
-              for (final from in types)
-                for (final to in types)
-                  if (from != to)
-                    ElevatedButton(
-                      onPressed: res.hasEnough(from, give)
-                          ? () => onExchange(market.id, from, to, give)
-                          : null,
-                      child: Text('$give ${_getResourceEmoji(from)} → ${give ~/ 2} ${_getResourceEmoji(to)}',
-                          style: const TextStyle(fontSize: 12)),
-                    ),
-            ],
-          ),
-      ],
-    );
-  }
-
   /// The library: stores all knowledge. Lose it and the research is gone.
   Widget _buildLibraryInfo(BuildContext context, Building library) {
     final r = gameState.researchOf(library.ownerID);
@@ -936,7 +904,7 @@ class ActionPanel extends StatelessWidget {
 
   /// Health of a wall and, for the owner, a button to repair it.
   Widget _buildWallActions(BuildContext context, Wall wall) {
-    final health = 'Health: ${wall.currentHealth}/${wall.maxHealth}';
+    final health = 'Health: ${shortAmount(wall.currentHealth)}/${shortAmount(wall.maxHealth)}';
     final isOwner = wall.ownerID == gameState.currentPlayerId;
     if (!isOwner) return Text(health, style: Theme.of(context).textTheme.titleSmall);
 
@@ -945,7 +913,7 @@ class ActionPanel extends StatelessWidget {
         gameState.getPlayerResources(gameState.currentPlayerId).hasEnoughMultiple(cost);
     final costText = cost.entries
         .where((e) => e.value > 0)
-        .map((e) => '${e.value} ${_getResourceEmoji(e.key)}')
+        .map((e) => '${shortCost(e.value)} ${_getResourceEmoji(e.key)}')
         .join(' ');
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -997,7 +965,7 @@ class ActionPanel extends StatelessWidget {
     
     // Zeige Upgrade-Kosten als Text
     final costText = upgradeCost.entries.map((e) => 
-      '${e.value} ${_getResourceEmoji(e.key)}'
+      '${shortCost(e.value)} ${_getResourceEmoji(e.key)}'
     ).join(' ');
     
     return Container(
@@ -1053,13 +1021,13 @@ class ActionPanel extends StatelessWidget {
           Row(
             children: [
               Text('${_getResourceEmoji(ResourceType.food)} Food: '),
-              Text('${building.foodPerTurn} / turn', 
+              Text('${shortAmount(building.foodPerTurn)} / turn', 
                 style: const TextStyle(fontWeight: FontWeight.w500)),
             ],
           ),
           const Divider(height: 16),
           Text(
-            'Next upgrade: +40% production (${nextFoodProduction} / turn)',
+            'Next upgrade: +40% production (${shortAmount(nextFoodProduction)} / turn)',
             style: TextStyle(
               fontStyle: FontStyle.italic,
               color: Theme.of(context).colorScheme.primary,
@@ -1077,14 +1045,14 @@ class ActionPanel extends StatelessWidget {
           Row(
             children: [
               Text('${_getResourceEmoji(ResourceType.stone)} Stone: '),
-              Text('${building.stonePerTurn} / turn', 
+              Text('${shortAmount(building.stonePerTurn)} / turn', 
                 style: const TextStyle(fontWeight: FontWeight.w500)),
             ],
           ),
           Row(
             children: [
               Text('${_getResourceEmoji(ResourceType.iron)} Iron: '),
-              Text('${building.ironPerTurn} / turn', 
+              Text('${shortAmount(building.ironPerTurn)} / turn', 
                 style: const TextStyle(fontWeight: FontWeight.w500)),
             ],
           ),
@@ -1097,14 +1065,14 @@ class ActionPanel extends StatelessWidget {
             ),
           ),
           Text(
-            '• Stone: ${nextStoneProduction} / turn',
+            '• Stone: ${shortAmount(nextStoneProduction)} / turn',
             style: TextStyle(
               fontStyle: FontStyle.italic,
               color: Theme.of(context).colorScheme.primary,
             ),
           ),
           Text(
-            '• Iron: ${nextIronProduction} / turn',
+            '• Iron: ${shortAmount(nextIronProduction)} / turn',
             style: TextStyle(
               fontStyle: FontStyle.italic,
               color: Theme.of(context).colorScheme.primary,
@@ -1121,13 +1089,13 @@ class ActionPanel extends StatelessWidget {
           Row(
             children: [
               Text('${_getResourceEmoji(ResourceType.wood)} Wood: '),
-              Text('${building.woodPerTurn} / turn', 
+              Text('${shortAmount(building.woodPerTurn)} / turn', 
                 style: const TextStyle(fontWeight: FontWeight.w500)),
             ],
           ),
           const Divider(height: 16),
           Text(
-            'Next upgrade: +40% production (${nextWoodProduction} / turn)',
+            'Next upgrade: +40% production (${shortAmount(nextWoodProduction)} / turn)',
             style: TextStyle(
               fontStyle: FontStyle.italic,
               color: Theme.of(context).colorScheme.primary,
@@ -1143,11 +1111,11 @@ class ActionPanel extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text('Capacity:', style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold)),
-          Text('+$baseStorage Storage capacity', 
+          Text('+${shortAmount(baseStorage)} Storage capacity', 
             style: const TextStyle(fontWeight: FontWeight.w500)),
           const Divider(height: 16),
           Text(
-            'Next upgrade: +40% capacity (+$nextStorageValue)',
+            'Next upgrade: +40% capacity (+${shortAmount(nextStorageValue)})',
             style: TextStyle(
               fontStyle: FontStyle.italic,
               color: Theme.of(context).colorScheme.primary,
@@ -1166,14 +1134,14 @@ class ActionPanel extends StatelessWidget {
           Row(
             children: [
               const Text('⚔️ Attack: '),
-              Text('${defensiveTower.attackValue}', 
+              Text(shortAmount(defensiveTower.attackValue), 
                 style: const TextStyle(fontWeight: FontWeight.w500)),
             ],
           ),
           Row(
             children: [
               const Text('❤️ Health: '),
-              Text('${building.currentHealth}/${building.maxHealth}', 
+              Text('${shortAmount(building.currentHealth)}/${shortAmount(building.maxHealth)}', 
                 style: const TextStyle(fontWeight: FontWeight.w500)),
             ],
           ),
@@ -1200,7 +1168,7 @@ class ActionPanel extends StatelessWidget {
             ),
           ),
           Text(
-            '• Health: $nextHealth (+30%)',
+            '• Health: ${shortAmount(nextHealth)} (+30%)',
             style: TextStyle(
               fontStyle: FontStyle.italic,
               color: Theme.of(context).colorScheme.primary,
@@ -1217,13 +1185,13 @@ class ActionPanel extends StatelessWidget {
           Row(
             children: [
               const Text('❤️ Health: '),
-              Text('${building.currentHealth}/${building.maxHealth}', 
+              Text('${shortAmount(building.currentHealth)}/${shortAmount(building.maxHealth)}', 
                 style: const TextStyle(fontWeight: FontWeight.w500)),
             ],
           ),
           const Divider(height: 16),
           Text(
-            'Next upgrade: +40% health ($nextHealth)',
+            'Next upgrade: +40% health (${shortAmount(nextHealth)})',
             style: TextStyle(
               fontStyle: FontStyle.italic,
               color: Theme.of(context).colorScheme.primary,

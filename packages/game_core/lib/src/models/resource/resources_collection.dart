@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:equatable/equatable.dart';
 import 'resource.dart';
 
@@ -117,7 +119,8 @@ class ResourcesCollection extends Equatable {
         (type) => type.name == key,
         orElse: () => ResourceType.food, // Default fallback
       );
-      resourcesMap[resourceType] = Resource(type: resourceType, amount: value);
+      resourcesMap[resourceType] = Resource(
+          type: resourceType, amount: min<int>(value, Resource.maxAmount));
     });
     
     return ResourcesCollection(resources: resourcesMap);

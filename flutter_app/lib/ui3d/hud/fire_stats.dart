@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:game_core/game_core.dart';
+import '../../utils/amounts.dart';
 
 /// What a building that shoots by itself at the end of every round does:
 /// towers, fortresses (they fire like a tower of their level) and flak
@@ -101,14 +102,6 @@ class FireStats extends StatelessWidget {
     );
   }
 
-  /// 950, 1.2k, 12k: short enough for a line of stats.
-  static String short(int v) {
-    final a = v.abs();
-    if (a < 10000) return '$v';
-    if (a < 100000) return '${(v / 1000).toStringAsFixed(1)}k';
-    return '${(v / 1000).round()}k';
-  }
-
   /// For a shooting building.
   factory FireStats.tower(TowerFire f, {required Color color, double size = 12.5}) => FireStats(
         attack: f.damage,
@@ -132,10 +125,10 @@ class FireStats extends StatelessWidget {
         );
     return Wrap(spacing: 10, runSpacing: 2, crossAxisAlignment: WrapCrossAlignment.center, children: [
       if (attack != null)
-        item(Icons.flash_on_rounded, short(attack!),
+        item(Icons.flash_on_rounded, shortAmount(attack!),
             of > 1 ? 'Attack of all $of together' : 'Attack (damage per shot)', 'attack'),
       if (defence != null)
-        item(Icons.shield_outlined, short(defence!), of > 1 ? 'Defence of all $of together' : 'Defence', 'defence'),
+        item(Icons.shield_outlined, shortAmount(defence!), of > 1 ? 'Defence of all $of together' : 'Defence', 'defence'),
       if (range != null) item(Icons.gps_fixed_rounded, '$range', 'Range: tiles it can hit', 'range'),
       if (shots != null) item(Icons.repeat_rounded, '$shots/round', shotsTip ?? 'Shots per round', 'shots'),
       if (trailing != null) Text(trailing!, style: style),

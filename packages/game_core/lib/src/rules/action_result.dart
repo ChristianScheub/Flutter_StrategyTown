@@ -78,6 +78,7 @@ enum ActionError {
 
   /// The building is at the highest level its type has.
   maxLevel,
+  storeFull,
 
   /// A city centre cannot be torn down.
   cannotDemolish,

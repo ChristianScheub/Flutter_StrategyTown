@@ -7,6 +7,7 @@ import 'action_panel_3d.dart';
 import 'game_hud_3d.dart' show ScrollsItself;
 import 'hud_style.dart';
 import 'model_icon.dart';
+import '../../utils/amounts.dart';
 
 /// The amber of "waiting for resources".
 const Color _amber = Color(0xFFE3A84E);
@@ -287,7 +288,7 @@ class _SendBuildSheetState extends State<SendBuildSheet> {
         if (parts.isEmpty) const Text('free', style: TextStyle(color: HudStyle.good, fontSize: 12)),
         for (var i = 0; i < parts.length; i++) ...[
           if (i > 0) const SizedBox(width: 4),
-          Text('${parts[i].value}', style: style),
+          Text(shortCost(parts[i].value), style: style),
           const SizedBox(width: 1),
           ResourceIcon(parts[i].key, size: 13),
         ],

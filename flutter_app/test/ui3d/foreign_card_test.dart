@@ -1,3 +1,4 @@
+import 'package:flutter_city_frontend/utils/amounts.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_city_frontend/ui3d/hud/action_panel_3d.dart';
 import 'package:flutter_city_frontend/ui3d/hud/fire_stats.dart';
@@ -132,15 +133,15 @@ void main() {
     String text(Finder f) => (tester.widget<Text>(find.descendant(of: f, matching: find.byType(Text)).last)).data!.trim();
     final attack = find.byKey(const ValueKey('stat-attack')).first;
     final defence = find.byKey(const ValueKey('stat-defence')).first;
-    expect(text(attack), FireStats.short(40 * k.attackValue));
-    expect(text(defence), FireStats.short(40 * k.defenseValue));
+    expect(text(attack), shortAmount(40 * k.attackValue));
+    expect(text(defence), shortAmount(40 * k.defenseValue));
     expect(find.textContaining('${40 * k.maxHealth}/${40 * k.maxHealth}'), findsOneWidget);
   });
 
   test('big totals stay short', () {
-    expect(FireStats.short(2496), '2496');
-    expect(FireStats.short(24960), '25.0k');
-    expect(FireStats.short(249600), '250k');
+    expect(shortAmount(2496), '2496');
+    expect(shortAmount(24960), '24k');
+    expect(shortAmount(249600), '249k');
   });
 
   test('relations read as the diplomacy says', () {
