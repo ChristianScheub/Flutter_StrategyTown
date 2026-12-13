@@ -170,10 +170,10 @@ class TileMap extends Equatable {
   /// seed and the position like everything else on the map.
   Tile _withFish(Tile tile) {
     if (tile.type != TileType.water || tile.resourceType != null) return tile;
-    // Not in a river or a creek: only where the water is wide (a sea or a lake).
-    if (_world != null && _waterNeighbours(tile.position.x, tile.position.y) < openWaterNeighbours) return tile;
     final r = Random(_cellSeed(tile.position.x, tile.position.y) ^ 0x4F15);
     if (r.nextInt(100) >= 8) return tile;
+    // Not in a river or a creek: only where the water is wide (a sea or a lake).
+    if (_world != null && _waterNeighbours(tile.position.x, tile.position.y) < openWaterNeighbours) return tile;
     return tile.copyWith(resourceType: ResourceType.food, resourceAmount: 60 + r.nextInt(60));
   }
 

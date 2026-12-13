@@ -108,15 +108,28 @@ class WorldGen {
     return ab + ((c + (d - c) * u) - ab) * v;
   }
 
+  /// The seas that reach in towards the start area: centre and radius (worked
+  /// out once).
+  late final List<(double, double, double)> _bayList = () {
+    final base = (_hash(0, 0, 91) % 10000) / 10000 * 2 * pi;
+    return [
+      for (var k = 0; k < _bays; k++)
+        (
+          (_bayDist * (0.8 + 0.4 * (_hash(k, 2, 93) % 1000) / 1000)) *
+              cos(base + 2 * pi * k / _bays + ((_hash(k, 1, 92) % 1000) / 1000 - 0.5) * 0.9),
+          (_bayDist * (0.8 + 0.4 * (_hash(k, 2, 93) % 1000) / 1000)) *
+              sin(base + 2 * pi * k / _bays + ((_hash(k, 1, 92) % 1000) / 1000 - 0.5) * 0.9),
+          _bayRad * (0.8 + 0.5 * (_hash(k, 3, 94) % 1000) / 1000),
+        ),
+    ];
+  }();
+
   /// Seas that reach in towards the start area (a negative term).
   double _baysTerm(double x, double y) {
     var v = 0.0;
-    final base = (_hash(0, 0, 91) % 10000) / 10000 * 2 * pi;
-    for (var k = 0; k < _bays; k++) {
-      final a = base + 2 * pi * k / _bays + ((_hash(k, 1, 92) % 1000) / 1000 - 0.5) * 0.9;
-      final d = _bayDist * (0.8 + 0.4 * (_hash(k, 2, 93) % 1000) / 1000);
-      final rr = _bayRad * (0.8 + 0.5 * (_hash(k, 3, 94) % 1000) / 1000);
-      final dx = x - d * cos(a), dy = y - d * sin(a);
+    for (final (cx, cy, rr) in _bayList) {
+      final dx = x - cx, dy = y - cy;
+      if (dx > rr || dx < -rr || dy > rr || dy < -rr) continue;
       final t = 1 - sqrt(dx * dx + dy * dy) / rr;
       if (t > 0) v -= _bayAmp * t * t * (3 - 2 * t);
     }
@@ -288,9 +301,24 @@ class WorldGen {
       }
     }
     _drawLakes(out, ox, oy);
+    // The sea: the continent value on a grid of 4 tiles, between them linear
+    // (the coast has no detail finer than that; the points of the grid are the
+    // same for neighbouring blocks, so the coast is whole across blocks).
+    const step = 4, n = _block ~/ step + 1;
+    final grid = Float64List(n * n);
+    for (var gy = 0; gy < n; gy++) {
+      for (var gx = 0; gx < n; gx++) {
+        grid[gy * n + gx] = _continent((ox + gx * step).toDouble(), (oy + gy * step).toDouble());
+      }
+    }
     for (var y = 0; y < _block; y++) {
+      final gy = y ~/ step, fy = (y % step) / step;
       for (var x = 0; x < _block; x++) {
-        if (_continent((ox + x).toDouble(), (oy + y).toDouble()) < _seaLevel) out[y * _block + x] = WorldKind.sea;
+        final gx = x ~/ step, fx = (x % step) / step;
+        final a = grid[gy * n + gx], b = grid[gy * n + gx + 1];
+        final c = grid[(gy + 1) * n + gx], d = grid[(gy + 1) * n + gx + 1];
+        final top = a + (b - a) * fx, bottom = c + (d - c) * fx;
+        if (top + (bottom - top) * fy < _seaLevel) out[y * _block + x] = WorldKind.sea;
       }
     }
   }

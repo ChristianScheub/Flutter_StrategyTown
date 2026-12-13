@@ -82,7 +82,7 @@ void main() {
 
   group('realistic world: water', () {
     test('seas, rivers and fords exist in sensible amounts', () {
-      var sea = 0, river = 0, ford = 0, total = 0;
+      var sea = 0, river = 0, lake = 0, ford = 0, total = 0;
       for (final seed in [1, 2, 3, 4, 5, 6]) {
         final g = WorldGen(seed);
         for (var y = 1500; y < 1900; y++) {
@@ -91,8 +91,10 @@ void main() {
             switch (g.kindAt(x, y)) {
               case WorldKind.sea:
                 sea++;
-              case WorldKind.river || WorldKind.lake:
+              case WorldKind.river:
                 river++;
+              case WorldKind.lake:
+                lake++;
               case WorldKind.ford:
                 ford++;
             }
@@ -101,6 +103,7 @@ void main() {
       }
       expect(sea / total, inInclusiveRange(0.10, 0.45), reason: 'sea share');
       expect(river / total, inInclusiveRange(0.003, 0.03), reason: 'river share');
+      expect(lake / total, inInclusiveRange(0.01, 0.12), reason: 'lake share');
       expect(ford, greaterThan(0));
       expect(ford, lessThan(river));
     });
@@ -143,7 +146,8 @@ void main() {
             var wet = false;
             for (var dy = -2; dy <= 2; dy++) {
               for (var dx = -2; dx <= 2; dx++) {
-                if (world.kindAt(x + dx, y + dy) == WorldKind.river) wet = true;
+                final k = world.kindAt(x + dx, y + dy);
+                if (k == WorldKind.river || k == WorldKind.lake) wet = true;
               }
             }
             expect(wet, isTrue, reason: 'ford at $x,$y without a river near');
@@ -246,6 +250,33 @@ void main() {
       expect(real.map.style, WorldStyle.realistic);
       expect(classic.map.style, WorldStyle.classic);
       expect(real.map.seed, classic.map.seed);
+    });
+
+    test('ruins of the random events lie on walkable land, never in water or in a river', () {
+      var sites = 0;
+      for (var seed = 1; seed <= 6; seed++) {
+        GameRng.seed(seed);
+        TurnOrchestrator.verbose = false;
+        final c = ProviderContainer();
+        addTearDown(c.dispose);
+        c.read(initGameForGuiServiceProvider).initAITestGame(aiPlayerCount: 2, distance: StartDistance.far);
+        final notifier = c.read(gameStateProvider.notifier);
+        notifier.setEventFrequency(EventFrequency.wild);
+        for (final id in c.read(gameStateProvider).playerManager.playerIds) {
+          notifier.setAiPlayerProfile(id, AiDifficulty.medium.profile);
+        }
+        for (var t = 0; t < 120 && !c.read(gameStateProvider).isGameOver; t++) {
+          c.read(gameControllerProvider).endTurn();
+          final s = c.read(gameStateProvider);
+          for (final site in s.events.sites) {
+            sites++;
+            final tile = s.map.getTileAt(site.x, site.y);
+            expect(tile.type, isNot(TileType.water), reason: 'seed $seed: a ruin in water at ${site.x},${site.y}');
+            expect(tile.isWalkable, isTrue, reason: 'seed $seed: a ruin on ground nobody can enter at ${site.x},${site.y}');
+          }
+        }
+      }
+      expect(sites, greaterThan(0));
     });
 
     test('every player starts on the same connected land, for many seeds and all distances', () {

@@ -23,8 +23,8 @@ const enabled = bool.fromEnvironment('SCREENSHOTS');
 
 /// Places on the map of seed 5 (found with the generator: see docs/pr-screenshots/map/README.md).
 const homeView = Position(x: 0, y: 0);
-const riverView = Position(x: 336, y: -216); // two rivers that join, fords, a mountain, a lake
-const seaView = Position(x: 30, y: -126); // a sea with its coast and two islands
+const riverView = Position(x: 24, y: -117); // rivers that join, fords, mountains, a lake and the sea
+const seaView = Position(x: -96, y: -114); // a sea with its coast, a bay, a lake and an island
 
 void main() {
   late GameState played;
@@ -64,7 +64,7 @@ void main() {
   }
 
   Future<ProviderContainer> open(WidgetTester tester, GameState state,
-      {required bool map3d, Size size = desktop, required double zoom, required Position at}) async {
+      {required bool map3d, Size size = desktop, required double zoom, required Position at, bool reveal = true}) async {
     SharedPreferences.setMockInitialValues({'setting_3d_map': map3d});
     final c = ProviderContainer();
     addTearDown(c.dispose);
@@ -75,6 +75,21 @@ void main() {
       child: shootable(MaterialApp(theme: theme(), home: const GameScreen(), debugShowCheckedModeBanner: false)),
     ));
     await settle(tester, frames: 6);
+    if (reveal) {
+      // Riders stand in a grid over the place and go home again: what they
+      // saw stays known, so the map is lit there.
+      final notifier = c.read(gameStateProvider.notifier);
+      final riders = [
+        for (var i = -3; i <= 3; i++)
+          for (var j = -2; j <= 2; j++)
+            UnitFactory.createUnit(UnitType.rider, Position(x: at.x + i * 12, y: at.y + j * 9), ownerID: state.currentPlayerId)
+                .copyWith(id: 'reveal-$i-$j'),
+      ];
+      notifier.loadGameState(state.copyWith(cameraPosition: at, units: [...state.units, ...riders]));
+      await settle(tester, frames: 3);
+      notifier.loadGameState(state.copyWith(cameraPosition: at));
+      await settle(tester, frames: 3);
+    }
     final controller = c.read(gameMapControllerProvider)!;
     controller.setZoom?.call(zoom);
     controller.jumpToPosition?.call(at);
@@ -87,8 +102,8 @@ void main() {
 
   // Terrain pictures: the same view in 3D and 2D.
   for (final (name, at, zoom3, zoom2) in [
-    ('river', riverView, 0.5, 0.7),
-    ('sea', seaView, 0.35, 0.5),
+    ('river', riverView, 0.5, 0.45),
+    ('sea', seaView, 0.35, 0.35),
   ]) {
     for (final (label, map3d) in [('3d', true), ('2d', false)]) {
       shotTest('$name ($label)', (tester) async {
@@ -109,7 +124,7 @@ void main() {
 
   // Classic and realistic, the same seed, the same place.
   for (final (name, at, zoom3, zoom2) in [
-    ('sea', seaView, 0.35, 0.5),
+    ('sea', seaView, 0.35, 0.35),
     ('home', homeView, 0.3, 0.45),
   ]) {
     for (final (label, map3d) in [('3d', true), ('2d', false)]) {
