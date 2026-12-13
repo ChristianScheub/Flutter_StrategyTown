@@ -10,7 +10,11 @@ import '../../models/units/unit.dart';
 import '../../models/resource/resource.dart';
 import '../../rules/diplomacy_deals.dart';
 import '../../rules/diplomacy_opinion.dart';
+import '../../models/research/technology.dart';
 import '../../rules/diplomacy_rules.dart';
+import '../../rules/era_rules.dart';
+import '../../rules/research_rules.dart';
+import '../../rules/tech_trade_rules.dart';
 import '../agent_session.dart';
 import 'deal_policy.dart';
 import 'ai_memory.dart';
@@ -220,6 +224,12 @@ class DiplomacyModule {
     if (terms != null) {
       if (!profile.dealPolicy.acceptsPayments) return veto('this AI makes no deals');
       if (terms.lasts && !profile.dealPolicy.acceptsLasting) return veto('this AI only takes simple payments');
+      if (terms.hasTech) {
+        if (!profile.dealPolicy.acceptsLasting) return veto('this computer player does not trade technologies');
+        // The rules for a technology (read from the side of the one who asks).
+        final problem = TechTradeRules.problem(s.state, other, me, terms);
+        if (problem != null) return veto(problem.reason);
+      }
       final stock = s.state.getPlayerResources(me);
       if (!stock.hasEnoughMultiple({for (final e in terms.get.entries) if (e.value > 0) e.key: e.value})) {
         return veto('they cannot pay that');
@@ -287,7 +297,8 @@ class DiplomacyModule {
         // traitor or somebody they mean to fight gets none.
         if (_traitor(other)) return veto('you left an alliance');
         if (_wantsWarWith(other)) return veto('they mean to fight you');
-        return conclude('the deal is worth it to them', 'the deal is not worth it to them');
+        return conclude('the deal is worth it to them',
+            terms != null && terms.hasTech ? 'price too low: the technology is worth more to them' : 'the deal is not worth it to them');
     }
   }
 
@@ -393,6 +404,7 @@ class DiplomacyModule {
   /// high regard. Everything it weighs is in [DealWeights].
   void _offerDeals() {
     if (!_deep || !profile.dealPolicy.offers || s.state.turn < 10) return;
+    if (_offerTechnology()) return;
     if (AiExperiment.trial(me, 'deals')) {
       _offerDealsLikeATrader();
       return;
@@ -477,6 +489,77 @@ class DiplomacyModule {
       }
       if (terms != null && _propose(id, ProposalKind.deal, terms: terms, cooldown: DealWeights.offerEvery)) return;
     }
+  }
+
+  // ---- technologies ------------------------------------------------------------------------
+
+  /// Deep diplomacy: it buys a technology it sees a player it thinks well of
+  /// has and it lacks, for resources (see [TechTradeRules] for what may
+  /// change hands, and [DealWeights] for the price). One offer at most, to
+  /// the best liked first; a no is not asked again for [DealWeights.techOfferEvery]
+  /// rounds. True if an offer was sent.
+  bool _offerTechnology() {
+    final state = s.state;
+    if (state.turn < DealWeights.techOfferFrom || !ResearchRules.hasLibrary(state, me)) return false;
+    final mine = state.researchOf(me);
+    final visible = EraRules.visibleRivals(state, me);
+    final others = [
+      for (final id in state.activePlayerIds)
+        if (id != me &&
+            visible.contains(id) &&
+            state.diplomacy.status(me, id) != DiplomaticStatus.war &&
+            !_traitor(id) &&
+            _opinion(id).value >= DealWeights.techFriendOpinion)
+          id,
+    ]..sort((a, b) {
+        final byOpinion = _opinion(b).value.round().compareTo(_opinion(a).value.round());
+        return byOpinion != 0 ? byOpinion : a.compareTo(b);
+      });
+    for (final id in others) {
+      if (state.diplomacy.proposals.any((p) => p.from == me && p.to == id)) continue;
+      // The dearest technology it can pay for (the tree's order breaks ties).
+      Technology? best;
+      Map<ResourceType, int>? bestPay;
+      for (final t in TechTree.standard.technologies) {
+        if (mine.completed.contains(t.id) || !state.researchOf(id).completed.contains(t.id)) continue;
+        if (TechTradeRules.problem(state, me, id, DealTerms(techGet: t.id)) != null) continue;
+        final pay = _techPayment((EraRules.valueOf(t) * DealWeights.techBuyPrice).ceil(), id);
+        if (pay == null) continue;
+        if (best == null || EraRules.valueOf(t) > EraRules.valueOf(best)) {
+          best = t;
+          bestPay = pay;
+        }
+      }
+      if (best == null || bestPay == null) continue;
+      if (_propose(id, ProposalKind.deal,
+          terms: DealTerms(techGet: best.id, give: bestPay), cooldown: DealWeights.techOfferEvery)) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /// [total] units of payment from my stores (the fullest first, never more
+  /// than [DealWeights.techPayShare] of one or what the rules cap), or null
+  /// when they do not cover it.
+  Map<ResourceType, int>? _techPayment(int total, String other) {
+    final stock = _stock();
+    final order = ResourceType.values.toList()
+      ..sort((a, b) {
+        final c = (stock[b] ?? 0).compareTo(stock[a] ?? 0);
+        return c != 0 ? c : a.index.compareTo(b.index);
+      });
+    var left = total;
+    final pay = <ResourceType, int>{};
+    for (final t in order) {
+      if (left <= 0) break;
+      final most = min(DealRules.paymentCap(s.state, me, t), ((stock[t] ?? 0) * DealWeights.techPayShare).floor());
+      if (most <= 0) continue;
+      final part = min(left, most);
+      pay[t] = part;
+      left -= part;
+    }
+    return left > 0 ? null : pay;
   }
 
   // ---- pacts and alliances -------------------------------------------------------------

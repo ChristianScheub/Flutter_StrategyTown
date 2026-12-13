@@ -47,6 +47,7 @@ class TravelButton extends ConsumerWidget {
       // With a building: its name, and where and when below it (a phone
       // would cut a single line short).
       String? second;
+      final enemy = runner.travelWaitsFor(gameState, unit);
       if (build == null) {
         // The goal is shown on the map (flag and path); a coordinate says little.
         label = 'On the way$when';
@@ -63,7 +64,7 @@ class TravelButton extends ConsumerWidget {
         tooltip = 'At the destination: builds it with its next actions';
       }
       const amber = Color(0xFFE3A84E);
-      return Row(mainAxisSize: MainAxisSize.min, children: [
+      final row = Row(mainAxisSize: MainAxisSize.min, children: [
         Flexible(
           child: InputChip(
             key: const ValueKey('travel'),
@@ -103,6 +104,31 @@ class TravelButton extends ConsumerWidget {
           label: const Text('Stop'),
           onPressed: () => ref.read(autoHarvestProvider).clearOrder(unit.id),
         ),
+      ]);
+      if (enemy == null) return row;
+      // It stays put: say why, and let the player send it on regardless.
+      return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+        row,
+        const SizedBox(height: 4),
+        Row(mainAxisSize: MainAxisSize.min, children: [
+          const Icon(Icons.warning_amber_rounded, size: 18, color: amber),
+          const SizedBox(width: 6),
+          Flexible(
+            child: Text('Waits: enemy ${enemy.spec.name} in reach',
+                key: const ValueKey('travel-waits'), style: const TextStyle(fontSize: 13, color: amber)),
+          ),
+          const SizedBox(width: 8),
+          OutlinedButton(
+            key: const ValueKey('travel-anyway'),
+            style: OutlinedButton.styleFrom(
+              minimumSize: const Size(0, 40),
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+            ),
+            onPressed: () => ref.read(autoHarvestProvider).goAnyway(unit.id),
+            child: const Text('Go anyway'),
+          ),
+        ]),
       ]);
     }
     return ActionChip(

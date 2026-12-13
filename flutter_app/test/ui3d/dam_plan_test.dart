@@ -74,6 +74,21 @@ void main() {
     expect(plan.tiles, [for (var x = 3; x <= 7; x++) Position(x: x, y: 1)]);
   });
 
+  test('tiles tapped out of order are numbered as they can be built', () {
+    final draft = WallPlanDraft(unitId: 'u', state: world(architect(2, 1)), type: BuildingType.dam)
+      ..setMode(PlanMode.tap);
+    for (final x in [3, 4, 6, 5, 7]) {
+      draft.tapTile(Position(x: x, y: 1));
+    }
+    expect(draft.tiles, [for (var x = 3; x <= 7; x++) Position(x: x, y: 1)]);
+    // Tapped from the middle of the river first: still from the bank.
+    draft.clear();
+    for (final x in [5, 4, 3]) {
+      draft.tapTile(Position(x: x, y: 1));
+    }
+    expect(draft.tiles, [for (var x = 3; x <= 5; x++) Position(x: x, y: 1)]);
+  });
+
   test('the architect builds the whole dam across the river by himself', () {
     final a = architect(0, 1);
     final plan = WallPlan(

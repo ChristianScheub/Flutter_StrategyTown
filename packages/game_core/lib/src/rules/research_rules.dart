@@ -10,6 +10,7 @@ import '../models/units/unit.dart';
 import '../models/map/position.dart';
 import 'action_result.dart';
 import 'city_area.dart';
+import 'era_rules.dart';
 import 'rule_helpers.dart';
 
 /// Research: a library stores the knowledge, a university does the work (one
@@ -335,8 +336,11 @@ class ResearchRules {
   /// Rounds a research of [tech] takes for [playerId] (research technologies
   /// shorten it, but never below 2 rounds, or the technology's own length if
   /// that is shorter).
+  ///
+  /// Asking for many technologies, hand over [visibleRivals] (see
+  /// [EraRules.visibleRivals]) so that sight is worked out once.
   static int turnsFor(GameState state, String playerId, Technology tech,
-      {TechTree tree = TechTree.standard, Building? university}) {
+      {TechTree tree = TechTree.standard, Building? university, Set<String>? visibleRivals}) {
     var saved = 0;
     for (final id in state.researchOf(playerId).completed) {
       saved += tree.byId(id)?.researchTurnsSaved ?? 0;
@@ -346,8 +350,12 @@ class ResearchRules {
     if (hasLandmark(state, playerId, BuildingType.greatLibrary)) saved += 1;
     if (university != null && universityNeighbourhood(state, playerId, university)) saved += 1;
     final floor = tech.turns < 2 ? tech.turns : 2;
-    final turns = tech.turns - saved;
-    return turns < floor ? floor : turns;
+    var turns = tech.turns - saved;
+    if (turns < floor) turns = floor;
+    // Catching up: what an ally knows takes half the time, what a rival you
+    // can see knows 30% less (never below 2 rounds; the cost stays).
+    final share = EraRules.catchUpShare(state, playerId, tech, visible: visibleRivals);
+    return EraRules.shortened(turns, share);
   }
 
   /// Whether [university] has both a library and housing of [playerId] right

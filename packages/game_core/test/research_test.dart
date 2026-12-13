@@ -377,9 +377,9 @@ void main() {
     test('the next era opens at 60% with the key technology', () {
       final era1 = TechTree.standard.technologies.where((t) => t.era == 1).map((t) => t.id).toList();
       final need = (era1.length * 0.6).ceil();
-      final noKey = era1.where((id) => id != 'ironworking').take(need).toSet();
+      final noKey = era1.where((id) => id != 'bronze_weapons').take(need).toSet();
       expect(ResearchRules.eraUnlocked(withResearch(noKey), 'player', 2), isFalse);
-      expect(ResearchRules.eraUnlocked(withResearch({...noKey, 'ironworking'}), 'player', 2), isTrue);
+      expect(ResearchRules.eraUnlocked(withResearch({...noKey, 'bronze_weapons'}), 'player', 2), isTrue);
       expect(ResearchRules.eraUnlocked(world([]), 'player', 1), isTrue);
     });
 
