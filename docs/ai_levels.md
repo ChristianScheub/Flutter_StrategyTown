@@ -51,6 +51,47 @@ Hard = the old `hardRules` brain unchanged (all improvements on, no delay, adapt
 This is on purpose: the built-in network was trained on top of it, and it is the anchor of the
 ladder. Very easy, Easy and Medium get every fix of Hard and are made weaker only by the dials.
 
+## One place for all level values: `ai_levels.dart`
+
+Every value of every level lives in one file, `lib/src/agents/rule_based/ai_levels.dart`, as a
+readable table (level → all dials). Nothing else holds a level value: `AiDifficulty.profile` reads
+its row from there, `AiProfile` only defines the dials (fields, documentation, defaults), and the
+modules read the dials (through named getters on `AiPlan`), never a level.
+
+The file also holds the bands of the dials (`ambition ≥ 0.5` "strategic army", `≥ 0.8` "plays to
+win", the wave sizes per `coordination`, the head start), each as a named constant with a short
+comment, so tuning the ladder means editing this one file.
+
+```dart
+/// The computer player levels: every value of every level, in one table.
+/// Each column is a dial of [AiProfile]; see its documentation there.
+class AiLevels {
+  AiLevels._();
+
+  /// Head start of Medium and Very hard: a second settler, twice the start resources.
+  static const headStart = AiHandicap(resourceFactor: 2, extraSettlers: 1);
+
+  //                    reaction ambition coordination           research style                diplomacy               handicap
+  static const veryEasy = _row(4, 0.2, Coordination.loose,    false, StyleMode.fixed,    DiplomacyLevel.basic, AiHandicap.none);
+  static const easy     = _row(2, 0.4, Coordination.waves,    true,  StyleMode.fixed,    DiplomacyLevel.full,  AiHandicap.none);
+  static const medium   = _row(1, 0.6, Coordination.gathered, true,  StyleMode.fixed,    DiplomacyLevel.smart, headStart);
+  static const hard     = _row(0, 1.0, Coordination.full,     true,  StyleMode.adaptive, DiplomacyLevel.smart, AiHandicap.none);
+  static const veryHard = _row(0, 1.0, Coordination.full,     true,  StyleMode.adaptive, DiplomacyLevel.smart, headStart);
+  /// The Adaptive AI: Hard, and a network sets the dials of ambition and style on top.
+  static final adaptive = hard.copyWith(neural: true);
+
+  // ---- bands of the dials ----
+  /// From this ambition on: strategic army, towers per city, upgrades by payback.
+  static const strategicAmbition = 0.5;
+  /// From this ambition on: land grab past ten cities, tower extras, war aims, keeping up with the largest army.
+  static const winAmbition = 0.8;
+  /// Smallest attack wave per coordination.
+  static const waveSize = {Coordination.loose: 3, Coordination.waves: 6, Coordination.gathered: 6, Coordination.full: 6};
+}
+```
+
+(`_row` builds an `AiProfile` from the balanced base; the exact form is settled in the code.)
+
 ## The dials in detail
 
 ### 1. `reaction` (int, rounds)
@@ -147,7 +188,7 @@ Unchanged class. Only used for Medium and Very hard, and for test opponents (`me
 
 | Place | Branch today | New |
 |---|---|---|
-| `ai_difficulty.dart` `profile` | level → flag set | level → dial values (table above) |
+| `ai_difficulty.dart` `profile` | level → flag set | level → its row in `ai_levels.dart` |
 | `ai_difficulty.dart` `of()` | decodes the flags | finds the level whose dials match (ignoring `fixedDoctrine`, `noise`) |
 | `ai_difficulty.dart` `allowsPlaystyle` | medium, hardRules, mediumEnhanced | every rule level with `style != neutral`, not the Adaptive AI |
 | `rule_based_agent.dart:87` | `handicap.visionBonus` → `AiView.visionBonus` | stays (0 unless a handicap says so) |
