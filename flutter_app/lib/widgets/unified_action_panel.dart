@@ -291,7 +291,9 @@ class ActionPanel extends StatelessWidget {
             !gameState.units.any((u) => u.position == target);
         if (!free) continue;
         actions.add(ElevatedButton(
-          onPressed: unit.actionsLeft >= 2 ? () => onBuildOnWater(waterBuild, target) : null,
+          onPressed: unit.actionsLeft >= EngineeringRules.waterActionCost(waterBuild)
+              ? () => onBuildOnWater(waterBuild, target)
+              : null,
           child: Text(
               '${waterBuild == BuildingType.dam ? 'Dam' : 'Sea barrier'} ${d.key}\n($cost)',
               textAlign: TextAlign.center),
