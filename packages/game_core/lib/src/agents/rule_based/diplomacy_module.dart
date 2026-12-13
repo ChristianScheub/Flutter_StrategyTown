@@ -1,12 +1,16 @@
 import '../../commands/game_command.dart';
 import '../../models/buildings/building.dart';
+import '../../models/game/deal.dart';
 import '../../models/game/diplomacy.dart';
 import '../../models/game/diplomacy_factors.dart';
 import '../../models/game/game_state.dart';
 import '../../models/units/unit.dart';
+import '../../models/resource/resource.dart';
+import '../../rules/diplomacy_deals.dart';
 import '../../rules/diplomacy_opinion.dart';
 import '../../rules/diplomacy_rules.dart';
 import '../agent_session.dart';
+import 'deal_policy.dart';
 import 'ai_memory.dart';
 import 'ai_plan.dart';
 import 'ai_profile.dart';
@@ -118,6 +122,7 @@ class DiplomacyModule {
     // War before pacts: whoever it wants to fight is not offered a pact.
     _declareWar();
     if (_full) _offerPactsAndAlliances();
+    _offerDeals();
   }
 
   // ---- answering --------------------------------------------------------------------
@@ -128,7 +133,7 @@ class DiplomacyModule {
     }
   }
 
-  bool _accepts(Proposal p) => _decide(p.from, p.kind).yes;
+  bool _accepts(Proposal p) => _decide(p.from, p.kind, p.terms).yes;
 
   /// Weights of the decisive factors (in "points"; see [DiplomacyAnswer]).
   /// A rule that decides by itself counts this much for its side; a
@@ -150,7 +155,7 @@ class DiplomacyModule {
   /// the one [_answer] gives; the rules are those of the AI as ever, only
   /// written as numbers: the first veto or deciding rule that applies ends the
   /// check, and the sum of the factors above zero is a yes.
-  DiplomacyAnswer _decide(String other, ProposalKind kind) {
+  DiplomacyAnswer _decide(String other, ProposalKind kind, [DealTerms? terms]) {
     final theirs = _strengthOf(other);
     final mine = _mine;
     final factors = <DiplomacyFactor>[];
@@ -159,6 +164,8 @@ class DiplomacyModule {
         DiplomacyAnswer(yes: false, why: why, factors: factors, vetoes: [DiplomacyVeto(why, hint)]);
 
     DiplomacyAnswer conclude(String yesWhy, String noWhy) {
+      // Deep diplomacy: what the offer carries (payment, trade, sight, guarantee) in points.
+      if (terms != null) factors.addAll(DealWeights.factors(terms));
       final base = factors.fold(0.0, (a, f) => a + f.value) > DiplomacyAnswer.threshold;
       if (_deep) {
         // Deep diplomacy: what the AI thinks of the one who asks is one more
@@ -169,7 +176,20 @@ class DiplomacyModule {
       }
       final yes = factors.fold(0.0, (a, f) => a + f.value) > DiplomacyAnswer.threshold;
       final why = yes == base ? (yes ? yesWhy : noWhy) : (yes ? 'they think well of you' : 'they think badly of you');
-      return DiplomacyAnswer(yes: yes, why: why, factors: factors);
+      // A no that a payment would turn into a yes says how much (deep, and only for AIs that take payments).
+      final shortfall = -factors.fold(0.0, (a, f) => a + f.value);
+      final units = !yes && _deep && profile.dealPolicy.acceptsPayments ? DealWeights.paymentFor(shortfall) : null;
+      return DiplomacyAnswer(yes: yes, why: why, factors: factors, paymentUnits: units);
+    }
+
+    // Terms: which AIs take them at all, and whether it could pay what is asked.
+    if (terms != null) {
+      if (!profile.dealPolicy.acceptsPayments) return veto('this AI makes no deals');
+      if (terms.lasts && !profile.dealPolicy.acceptsLasting) return veto('this AI only takes simple payments');
+      final stock = s.state.getPlayerResources(me);
+      if (!stock.hasEnoughMultiple({for (final e in terms.get.entries) if (e.value > 0) e.key: e.value})) {
+        return veto('they cannot pay that');
+      }
     }
 
     switch (kind) {
@@ -228,6 +248,12 @@ class DiplomacyModule {
         factors.add(DiplomacyFactor('Strength: you ${_ratio(theirs, mine)}', _margin(lead, mine, theirs),
             lead > 0 ? 'you are clearly stronger' : 'not clearly stronger'));
         return conclude('you are clearly stronger', 'no shared enemy, and you are not clearly stronger');
+      case ProposalKind.deal:
+        // A deal stands on what it carries and on what they think of you; a
+        // traitor or somebody they mean to fight gets none.
+        if (_traitor(other)) return veto('you left an alliance');
+        if (_wantsWarWith(other)) return veto('they mean to fight you');
+        return conclude('the deal is worth it to them', 'the deal is not worth it to them');
     }
   }
 
@@ -239,14 +265,14 @@ class DiplomacyModule {
   /// a reason in words for [from]. [memory] is the AI's own (its doctrine's
   /// dials); without it the neutral dials are assumed.
   static DiplomacyAnswer prognosis(GameState state, String ai, String from, ProposalKind kind,
-      {AiProfile profile = AiProfile.balanced, AiMemory? memory}) {
+      {AiProfile profile = AiProfile.balanced, AiMemory? memory, DealTerms? terms}) {
     final mem = memory ?? AiMemory();
     final knobs = mem.knobs;
     final effective = profile.copyWith(
       aggressiveness: (profile.aggressiveness + 0.4 * knobs.aggression).clamp(0.05, 1.0),
       caution: (profile.caution + 0.4 * knobs.caution).clamp(0.05, 1.0),
     );
-    return DiplomacyModule(AgentSession(state, ai), mem, effective)._decide(from, kind);
+    return DiplomacyModule(AgentSession(state, ai), mem, effective)._decide(from, kind, terms);
   }
 
   // ---- peace --------------------------------------------------------------------------
@@ -298,7 +324,53 @@ class DiplomacyModule {
       final stronger = profile.advanced && AiExperiment.on('pressOn') && _mine > pressOnRatio * _strengthOf(enemy);
       final stalemate = duration > 80 && !stronger && !_aheadInLand(enemy) && !_lastFoe(enemy);
       if (!(losing && duration >= 8) && !stalemate) continue;
-      _propose(enemy, ProposalKind.peace);
+      _propose(enemy, ProposalKind.peace, terms: _tribute());
+    }
+  }
+
+  // ---- deals (deep diplomacy) -------------------------------------------------------
+
+  /// Deep diplomacy: a small payment that goes with an offer of peace from a
+  /// losing AI (a tribute), or null. Only for levels that offer deals.
+  DealTerms? _tribute() {
+    if (!_deep || !profile.dealPolicy.offers) return null;
+    final stock = _stock();
+    final type = DealWeights.richest(stock);
+    final amount = ((stock[type] ?? 0) * DealWeights.tributeShare).floor().clamp(0, DealRules.maxPayment);
+    if (amount < DealWeights.tributeMin) return null;
+    return DealTerms(give: {type: amount});
+  }
+
+  Map<ResourceType, int> _stock() {
+    final r = s.state.getPlayerResources(me);
+    return {for (final t in ResourceType.values) t: r.getAmount(t)};
+  }
+
+  /// Deep diplomacy: simple offers of its own, at most one a round and one
+  /// to each player every [DealWeights.offerEvery] rounds: shared sight with an
+  /// ally, and an even trade (a surplus for a need) with a player it holds in
+  /// high regard. Everything it weighs is in [DealWeights].
+  void _offerDeals() {
+    if (!_deep || !profile.dealPolicy.offers || s.state.turn < 10) return;
+    final state = s.state;
+    final stock = _stock();
+    for (final id in state.activePlayerIds) {
+      if (id == me || state.diplomacy.status(me, id) == DiplomaticStatus.war) continue;
+      if (state.diplomacy.proposals.any((p) => p.from == me && p.to == id)) continue;
+      final running = state.diplomacy.deals.where((d) => d.involves(me) && d.involves(id));
+      if (state.diplomacy.alliesOf(me).contains(id) && !running.any((d) => d.terms.sight)) {
+        if (_propose(id, ProposalKind.deal,
+            terms: const DealTerms(sight: true, rounds: DealWeights.sightRounds), cooldown: DealWeights.offerEvery)) {
+          return;
+        }
+      } else if (_opinion(id).value >= DealWeights.tradeFriendOpinion && !running.any((d) => d.terms.hasTrade)) {
+        final give = DealWeights.richest(stock);
+        final need = ResourceType.values.where((t) => t != give).reduce((a, b) => (stock[a] ?? 0) <= (stock[b] ?? 0) ? a : b);
+        if ((stock[give] ?? 0) < 100 || (stock[need] ?? 0) * 2 > (stock[give] ?? 0)) continue;
+        final terms = const DealTerms(rounds: DealWeights.tradeRounds)
+            .withTrade(give, DealWeights.tradeAmount, need, DealWeights.tradeAmount);
+        if (_propose(id, ProposalKind.deal, terms: terms, cooldown: DealWeights.offerEvery)) return;
+      }
     }
   }
 
@@ -533,11 +605,11 @@ class DiplomacyModule {
   // ---- helpers ---------------------------------------------------------------------------------
 
   /// Proposes [kind] to [id] unless it did so a moment ago. True if sent.
-  bool _propose(String id, ProposalKind kind) {
+  bool _propose(String id, ProposalKind kind, {DealTerms? terms, int cooldown = _cooldown}) {
     final key = '${kind.name}|$id';
     final last = mem.proposedAt[key];
-    if (last != null && s.state.turn - last < _cooldown) return false;
-    final r = s.issue(Propose(me, id, kind));
+    if (last != null && s.state.turn - last < cooldown) return false;
+    final r = s.issue(Propose(me, id, kind, terms));
     if (r.ok || r.error != null) mem.proposedAt[key] = s.state.turn;
     return r.ok;
   }

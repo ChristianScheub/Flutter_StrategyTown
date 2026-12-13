@@ -1,5 +1,6 @@
 import '../../models/game/game_state.dart';
 import '../../rules/diplomacy_opinion.dart';
+import 'deal_policy.dart';
 import '../../models/resource/resource.dart';
 import '../../models/units/unit.dart';
 import '../../models/units/unit_factory.dart';
@@ -95,6 +96,15 @@ class AiProfile {
 
   /// How much diplomacy it uses.
   final DiplomacyLevel diplomacy;
+
+  /// What it does with deals in a game with deep diplomacy, by level (one
+  /// table): Very easy nothing, Easy takes simple payments and tribute, every
+  /// other level takes and offers everything (see [DealPolicy]).
+  DealPolicy get dealPolicy => switch (diplomacy) {
+        DiplomacyLevel.basic => DealPolicy.none,
+        DiplomacyLevel.full => DealPolicy.simplePayments,
+        DiplomacyLevel.smart => DealPolicy.all,
+      };
 
   /// What it remembers of the others' deeds in a game with deep diplomacy, by
   /// level (one table, here): Very easy nothing (its diplomacy is war and
