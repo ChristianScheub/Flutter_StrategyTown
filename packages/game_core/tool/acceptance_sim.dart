@@ -18,12 +18,13 @@ import 'package:riverpod/riverpod.dart';
 ///
 ///   dart run tool/acceptance_sim.dart [--games 4] [--seed 1] [--players 4] [--turns 200]
 ///       [--distance near|medium|far] [--levels mediumEnhanced,...] [--modes off,on]
-///       [--shard 0/1] [--out file.jsonl] [--seesall 2,4] [--trial 1,3] [--radius 70]
+///       [--shard 0/1] [--out file.jsonl] [--seesall 2,4] [--trial 1,3] [--radius 70] [--gap 12]
 ///
 /// `--radius` puts the starts on a circle of that radius instead of the one
 /// of `--distance` (for maps larger than the game offers yet). A level may
 /// name a play style after a colon: `mediumEnhanced:rusher`; `hard` is the
-/// network.
+/// network. `--gap` is the least distance between two city centres (the
+/// city spacing of the game; 0, the default, keeps only the land rule).
 ///
 /// `--trial` names slots (1-based) that play with the improvement on trial
 /// under fog of war (see AiExperiment.fogTrial); the others play without it.
@@ -48,6 +49,7 @@ void main(List<String> args) {
   final turns = int.parse(opt('turns', '200'));
   final distance = StartDistance.values.firstWhere((d) => d.name == opt('distance', 'medium'));
   final radius = int.tryParse(opt('radius', ''));
+  final gap = int.parse(opt('gap', '0'));
   final levels = opt('levels', 'mediumEnhanced').split(',');
   final modes = opt('modes', 'off,on').split(',');
   final shard = opt('shard', '0/1').split('/').map(int.parse).toList();
@@ -73,6 +75,7 @@ void main(List<String> args) {
         turns: turns,
         distance: distance,
         radius: radius,
+        gap: gap,
         levels: levels,
         seesAll: seesAll,
         trial: trial,
@@ -94,6 +97,8 @@ var _trace = 0;
 class _Slot {
   int? seenUnit, seenCity, war, attack, capture, out;
   int attacks = 0, captures = 0, lost = 0, blindWar = 0, peakCities = 0;
+  /// Rounds its settlers were on the map in all, and the longest any lived.
+  int settlerRounds = 0, settlerAge = 0;
   Map<String, Object?> toJson(GameState end, String id) => {
         'out': out,
         'seenUnit': seenUnit,
@@ -106,6 +111,8 @@ class _Slot {
         'lost': lost,
         'blindWar': blindWar,
         'peakCities': peakCities,
+        'settlerRounds': settlerRounds,
+        'settlerAge': settlerAge,
         'cities': _cities(end, id),
         'army': end.units
             .where((u) => u.ownerID == id && u.isCombatUnit)
@@ -125,6 +132,7 @@ Map<String, Object?> _play({
   required int turns,
   required StartDistance distance,
   required int? radius,
+  required int gap,
   required List<String> levels,
   required List<int> seesAll,
   required List<int> trial,
@@ -132,7 +140,7 @@ Map<String, Object?> _play({
   GameRng.seed(seed);
   GameEventLog.entries.clear();
   final c = ProviderContainer();
-  c.read(initGameForGuiServiceProvider).initAITestGame(aiPlayerCount: players, distance: distance, radius: radius);
+  c.read(initGameForGuiServiceProvider).initAITestGame(aiPlayerCount: players, distance: distance, radius: radius, cityGap: gap);
   final notifier = c.read(gameStateProvider.notifier);
   final ctl = c.read(gameControllerProvider);
   final ids = c.read(gameStateProvider).playerManager.playerIds.toList();
@@ -157,6 +165,7 @@ Map<String, Object?> _play({
     ..addAll([for (final i in trial) ids[i]]);
 
   final slots = {for (final id in ids) id: _Slot()};
+  final settlerBorn = <String, int>{};
   final watch = Stopwatch()..start();
   var turn = 0;
   for (; turn < turns; turn++) {
@@ -198,6 +207,15 @@ Map<String, Object?> _play({
         stderr.writeln('  r$round #${i + 1} ${names[i]}: cities ${_cities(s, id)}, army ${army.round()}, $stands');
       }
     }
+    final settlers = {for (final u in s.units) if (u.type == UnitType.settler) u.id: u.ownerID};
+    settlerBorn.removeWhere((id, _) => !settlers.containsKey(id));
+    for (final MapEntry(key: unit, value: owner) in settlers.entries) {
+      final born = settlerBorn[unit] ??= round;
+      final slot = slots[owner];
+      if (slot == null) continue;
+      slot.settlerRounds++;
+      if (round - born > slot.settlerAge) slot.settlerAge = round - born;
+    }
     for (final id in ids) {
       final slot = slots[id]!;
       final cities = _cities(s, id);
@@ -230,6 +248,7 @@ Map<String, Object?> _play({
     'fog': fog,
     'players': players,
     'distance': radius == null ? distance.name : 'radius $radius',
+    'gap': gap,
     'levels': names,
     'seesAll': seesAll,
     'trial': trial,
