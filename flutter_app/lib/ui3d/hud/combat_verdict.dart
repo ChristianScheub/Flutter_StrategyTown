@@ -4,7 +4,6 @@ import 'package:game_core/game_core.dart';
 
 import 'combat_3d.dart';
 import 'hud_style.dart';
-import 'model_icon.dart';
 import 'rank_widgets.dart';
 
 /// The four verdicts of an attack, from the numbers of the game's own attack
@@ -56,10 +55,10 @@ class CombatVerdict {
     final risk = falls
         ? 'Risk: none'
         : strike == null
-            ? 'Risk: it cannot strike back'
+            ? 'Risk: the target cannot hit your unit'
             : lethal
-                ? 'Risk: your ${attacker.spec.name} could fall: it strikes back for $strike (you have ${attacker.currentHealth})'
-                : 'Risk: it strikes back for $strike in its next round';
+                ? 'Risk: your ${attacker.spec.name} could fall: the target hits it in its turn for $strike (it has ${attacker.currentHealth} health)'
+                : 'Risk: the target hits your unit in its turn for $strike (it has ${attacker.currentHealth} health)';
     final head = switch (level) {
       VerdictLevel.sure => 'Sure win',
       VerdictLevel.probable => 'Probable win',
@@ -72,7 +71,7 @@ class CombatVerdict {
       for (final l in b.lines) {
         switch (l.key) {
           case 'tech':
-            inf.add(VerdictInfluence('${l.label} ${pc(l.factor)}', true));
+            inf.add(VerdictInfluence('Research and mastery ${pc(l.factor)}', true));
           case 'rank':
             inf.add(VerdictInfluence('Rank ${pc(l.factor)}', true));
           case 'garrison':
@@ -113,8 +112,12 @@ class CombatVerdictCard extends StatefulWidget {
   /// Attacks the target (the game's own attack command).
   final ValueChanged<Position>? onAttack;
 
+  /// The target the verdict is about is shown on the map (a ring); the card
+  /// says which one it is.
+  final ValueChanged<Position?>? onTarget;
+
   const CombatVerdictCard(
-      {super.key, required this.state, required this.attacker, required this.odds, this.onLookAt, this.onAttack});
+      {super.key, required this.state, required this.attacker, required this.odds, this.onLookAt, this.onAttack, this.onTarget});
 
   @override
   State<CombatVerdictCard> createState() => _CombatVerdictCardState();
@@ -125,127 +128,260 @@ class _CombatVerdictCardState extends State<CombatVerdictCard> {
   bool _why = false;
 
   @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) widget.onTarget?.call(widget.odds.first.at);
+    });
+  }
+
+  @override
+  void dispose() {
+    widget.onTarget?.call(null);
+    super.dispose();
+  }
+
+  /// "Knight 118" (and the place when two look the same).
+  String _label(int n) {
+    final o = widget.odds[n];
+    final same = widget.odds.where((x) => x.name == o.name && x.healthBefore == o.healthBefore).length > 1;
+    return '${o.name} ${o.healthBefore}${same ? ' (${o.at.x}, ${o.at.y})' : ''}';
+  }
+
+  @override
   Widget build(BuildContext context) {
     final odds = widget.odds;
     final i = _target.clamp(0, odds.length - 1);
     final o = odds[i];
     final v = CombatVerdict.of(widget.state, widget.attacker, o);
-    final attacker = widget.attacker;
-    final width = MediaQuery.sizeOf(context).width;
-    final narrow = width < 600;
+    final size = MediaQuery.sizeOf(context);
+    // A phone held sideways: a slim bar, the calculation opens apart.
+    final slim = size.height < 560;
+    final narrow = size.width < 600;
     final attack = FilledButton.icon(
       key: const ValueKey('attackButton'),
       style: FilledButton.styleFrom(
         backgroundColor: v.level == VerdictLevel.loss ? const Color(0xFF8E3A3A) : const Color(0xFFB8454F),
         foregroundColor: Colors.white,
         minimumSize: const Size(0, 48),
+        visualDensity: VisualDensity.standard,
         shape: const StadiumBorder(),
       ),
       onPressed: widget.onAttack == null ? null : () => widget.onAttack!(o.at),
       icon: const Icon(Icons.gps_fixed, size: 20),
-      label: Text(v.level == VerdictLevel.loss ? 'Attack anyway' : 'Attack', style: const TextStyle(fontWeight: FontWeight.w800)),
+      label: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(v.level == VerdictLevel.loss ? 'Attack anyway' : 'Attack', maxLines: 1, style: const TextStyle(fontWeight: FontWeight.w800))),
     );
     final whyButton = OutlinedButton(
       key: const ValueKey('whyButton'),
       style: OutlinedButton.styleFrom(
           foregroundColor: HudStyle.text,
           side: const BorderSide(color: HudStyle.rim),
-          minimumSize: const Size(0, 48),
+          minimumSize: const Size(64, 48),
+          visualDensity: VisualDensity.standard,
           padding: const EdgeInsets.symmetric(horizontal: 8),
           shape: const StadiumBorder()),
-      onPressed: () => setState(() => _why = !_why),
+      onPressed: slim ? () => _showWhy(context, v, o, attack: attack) : () => setState(() => _why = !_why),
       child: FittedBox(
         fit: BoxFit.scaleDown,
         child: Row(mainAxisSize: MainAxisSize.min, children: [
           const Text('Why?', style: TextStyle(fontWeight: FontWeight.w700)),
-          Icon(_why ? Icons.expand_less : Icons.expand_more),
+          Icon(_why && !slim ? Icons.expand_less : Icons.expand_more),
         ]),
       ),
     );
-    final text = Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-      Text(v.headline, key: const ValueKey('verdictHeadline'), style: TextStyle(color: v.color, fontSize: 19, fontWeight: FontWeight.w800)),
-      Text(v.result, key: const ValueKey('verdictResult'), style: const TextStyle(color: HudStyle.text, fontSize: 14)),
-      Text(v.risk,
-          key: const ValueKey('verdictRisk'),
-          style: TextStyle(color: v.level == VerdictLevel.sure || v.level == VerdictLevel.probable ? HudStyle.muted : v.color, fontSize: 14, fontWeight: FontWeight.w600)),
-      if (v.influences.isNotEmpty) ...[
-        const SizedBox(height: 4),
-        Wrap(spacing: 14, runSpacing: 2, children: [
-          for (final f in v.influences)
-            Row(mainAxisSize: MainAxisSize.min, children: [
-              Icon(f.good ? Icons.arrow_drop_up : Icons.arrow_drop_down, color: f.good ? HudStyle.good : HudStyle.bad, size: 22),
-              Text(f.label, style: const TextStyle(color: HudStyle.text, fontSize: 13.5, fontWeight: FontWeight.w600)),
+    final targets = odds.length < 2
+        ? null
+        : PopupMenuButton<int>(
+            key: const ValueKey('targetMenu'),
+            tooltip: 'Choose the target',
+            onSelected: (n) {
+              setState(() => _target = n);
+              widget.onLookAt?.call(odds[n].at);
+              widget.onTarget?.call(odds[n].at);
+            },
+            itemBuilder: (_) => [
+              for (var n = 0; n < odds.length; n++)
+                PopupMenuItem(value: n, key: ValueKey('target-$n'), height: 48, child: Text(_label(n))),
+            ],
+            child: Container(
+              height: 48,
+              constraints: const BoxConstraints(minWidth: 64),
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(24), border: Border.all(color: HudStyle.rim)),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                  const Icon(Icons.gps_fixed, size: 18, color: HudStyle.bad),
+                  const SizedBox(width: 6),
+                  Text(_label(i), maxLines: 1, style: const TextStyle(color: HudStyle.text, fontSize: 14, fontWeight: FontWeight.w600)),
+                  const Icon(Icons.arrow_drop_down),
+                ]),
+              ),
+            ),
+          );
+    final badge = Container(
+      width: 40,
+      height: 40,
+      margin: const EdgeInsets.only(right: 10, top: 2),
+      decoration: BoxDecoration(shape: BoxShape.circle, color: v.color.withValues(alpha: 0.16)),
+      child: Icon(v.icon, color: v.color, size: 26),
+    );
+    Widget headline() => Text(v.headline,
+        key: const ValueKey('verdictHeadline'), style: TextStyle(color: v.color, fontSize: slim ? 17 : 19, fontWeight: FontWeight.w800));
+    Widget result() => Text(v.result, key: const ValueKey('verdictResult'), style: const TextStyle(color: HudStyle.text, fontSize: 13.5));
+    Widget risk() => Text(v.risk,
+        key: const ValueKey('verdictRisk'),
+        maxLines: slim ? 2 : 3,
+        overflow: TextOverflow.ellipsis,
+        style: TextStyle(
+            color: v.level == VerdictLevel.sure || v.level == VerdictLevel.probable ? HudStyle.muted : v.color,
+            fontSize: 13.5,
+            fontWeight: FontWeight.w600));
+    Widget influences() => v.influences.isEmpty
+        ? const SizedBox.shrink()
+        : Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: Wrap(spacing: 14, runSpacing: 2, children: [
+              for (final f in v.influences)
+                Text.rich(TextSpan(children: [
+                  WidgetSpan(alignment: PlaceholderAlignment.middle, child: Icon(f.good ? Icons.arrow_drop_up : Icons.arrow_drop_down, color: f.good ? HudStyle.good : HudStyle.bad, size: 22)),
+                  TextSpan(text: f.label),
+                ]), style: const TextStyle(color: HudStyle.text, fontSize: 13.5, fontWeight: FontWeight.w600)),
             ]),
-        ]),
-      ],
-    ]);
+          );
+
+    if (slim) {
+      // One bar: the verdict in two lines, the target, Why? and Attack.
+      return HudPanel(
+        key: const ValueKey('combatVerdict'),
+        padding: const EdgeInsets.fromLTRB(10, 6, 10, 6),
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxWidth: 760, maxHeight: size.height * 0.34),
+          child: Row(children: [
+            badge,
+            Expanded(
+              child: SingleChildScrollView(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                  headline(),
+                  result(),
+                  risk(),
+                ]),
+              ),
+            ),
+            if (targets != null) ...[const SizedBox(width: 6), Flexible(child: targets)],
+            const SizedBox(width: 6),
+            whyButton,
+            const SizedBox(width: 6),
+            Flexible(flex: 2, child: attack),
+          ]),
+        ),
+      );
+    }
     return HudPanel(
       key: const ValueKey('combatVerdict'),
       padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
       child: ConstrainedBox(
-        constraints: BoxConstraints(maxWidth: 760, maxHeight: MediaQuery.sizeOf(context).height * 0.62),
+        constraints: BoxConstraints(maxWidth: 760, maxHeight: size.height * 0.62),
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          if (odds.length > 1)
-            SizedBox(
-              height: HudStyle.touch,
-              child: ListView(scrollDirection: Axis.horizontal, children: [
-                for (final (n, t) in odds.indexed)
-                  Padding(
-                    padding: const EdgeInsets.only(right: 6),
-                    child: ChoiceChip(
-                      key: ValueKey('target-$n'),
-                      selected: n == i,
-                      label: Text(t.name),
-                      materialTapTargetSize: MaterialTapTargetSize.padded,
-                      onSelected: (_) {
-                        setState(() => _target = n);
-                        widget.onLookAt?.call(t.at);
-                      },
-                    ),
-                  ),
-              ]),
-            ),
+          // What scrolls: the verdict and, on Why?, the calculation.
           Flexible(
             child: SingleChildScrollView(
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Container(
-                    width: 44,
-                    height: 44,
-                    margin: const EdgeInsets.only(right: 10, top: 2),
-                    decoration: BoxDecoration(shape: BoxShape.circle, color: v.color.withValues(alpha: 0.16)),
-                    child: Icon(v.icon, color: v.color, size: 28),
-                  ),
-                  Expanded(child: text),
-                  if (!narrow) ...[
-                    const SizedBox(width: 8),
-                    SizedBox(
-                      width: 200,
-                      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                        Row(children: [
-                          ModelIcon.unit(attacker.type, size: 30),
-                          const Icon(Icons.arrow_forward, size: 16, color: HudStyle.muted),
-                          const SizedBox(width: 4),
-                          Expanded(child: Text('${o.name} ${o.healthBefore} health', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: HudStyle.text, fontSize: 13))),
-                        ]),
-                        const SizedBox(height: 6),
-                        Row(children: [Expanded(child: whyButton), const SizedBox(width: 6), Expanded(flex: 2, child: attack)]),
-                      ]),
-                    ),
-                  ],
+                  badge,
+                  Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [headline(), result(), risk(), influences()])),
                 ]),
-                if (narrow) ...[
-                  const SizedBox(height: 8),
-                  Row(children: [Expanded(child: whyButton), const SizedBox(width: 8), Expanded(flex: 2, child: attack)]),
-                ],
                 if (_why && v.breakdown != null) _calculation(v.breakdown!),
               ]),
             ),
           ),
+          const SizedBox(height: 8),
+          // What stays: the target and the buttons.
+          if (targets != null) Padding(padding: const EdgeInsets.only(bottom: 6), child: targets),
+          Row(children: [
+            SizedBox(width: narrow ? 96 : 120, child: whyButton),
+            const SizedBox(width: 8),
+            Expanded(child: attack),
+          ]),
         ]),
       ),
     );
   }
+
+  /// The calculation apart (slim bar): its own dialog, the buttons below it.
+  void _showWhy(BuildContext context, CombatVerdict v, CombatOdds o, {required Widget attack}) {
+    showDialog<void>(
+      context: context,
+      builder: (dialogContext) => Dialog(
+        backgroundColor: HudStyle.panelSolid,
+        insetPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 560, maxHeight: 520),
+          child: Column(key: const ValueKey('whyDialog'), mainAxisSize: MainAxisSize.min, children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+              child: Row(children: [
+                Icon(v.icon, color: v.color),
+                const SizedBox(width: 8),
+                Expanded(child: Text('${v.headline}: ${o.name}', style: TextStyle(color: v.color, fontSize: 18, fontWeight: FontWeight.w800))),
+              ]),
+            ),
+            Flexible(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(16, 6, 16, 8),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  Text(v.result, style: const TextStyle(color: HudStyle.text, fontSize: 14)),
+                  Text(v.risk, style: TextStyle(color: v.color, fontSize: 14, fontWeight: FontWeight.w600)),
+                  influences(v),
+                  if (v.breakdown != null) _calculation(v.breakdown!),
+                ]),
+              ),
+            ),
+            const Divider(height: 1, color: HudStyle.rim),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 6, 16, 10),
+              child: Row(mainAxisAlignment: MainAxisAlignment.end, children: [
+                TextButton(key: const ValueKey('whyClose'), onPressed: () => Navigator.of(dialogContext).pop(), child: const Text('Close')),
+                const SizedBox(width: 8),
+                FilledButton.icon(
+                  style: FilledButton.styleFrom(
+                      backgroundColor: v.level == VerdictLevel.loss ? const Color(0xFF8E3A3A) : const Color(0xFFB8454F),
+                      foregroundColor: Colors.white,
+                      minimumSize: const Size(0, 48),
+                      visualDensity: VisualDensity.standard,
+                      shape: const StadiumBorder()),
+                  onPressed: widget.onAttack == null
+                      ? null
+                      : () {
+                          Navigator.of(dialogContext).pop();
+                          widget.onAttack!(o.at);
+                        },
+                  icon: const Icon(Icons.gps_fixed, size: 20),
+                  label: Text(v.level == VerdictLevel.loss ? 'Attack anyway' : 'Attack', style: const TextStyle(fontWeight: FontWeight.w800)),
+                ),
+              ]),
+            ),
+          ]),
+        ),
+      ),
+    );
+  }
+
+  Widget influences(CombatVerdict v) => v.influences.isEmpty
+      ? const SizedBox.shrink()
+      : Padding(
+          padding: const EdgeInsets.only(top: 4),
+          child: Wrap(spacing: 14, runSpacing: 2, children: [
+            for (final f in v.influences)
+              Text.rich(TextSpan(children: [
+                  WidgetSpan(alignment: PlaceholderAlignment.middle, child: Icon(f.good ? Icons.arrow_drop_up : Icons.arrow_drop_down, color: f.good ? HudStyle.good : HudStyle.bad, size: 22)),
+                  TextSpan(text: f.label),
+                ]), style: const TextStyle(color: HudStyle.text, fontSize: 13.5, fontWeight: FontWeight.w600)),
+          ]),
+        );
 
   /// The calculation line by line, as the game does it.
   Widget _calculation(AttackBreakdown b) {
@@ -269,7 +405,8 @@ class _CombatVerdictCardState extends State<CombatVerdictCard> {
             'defence' => row('${l.label} of the target', '${l.points} points'),
             'garrison' || 'era' || 'defender_rank' => row(l.label, '+${l.points} defence', color: HudStyle.bad),
             'cap' => row(l.label, '', color: HudStyle.muted),
-            'tech' || 'rank' || 'kind' || 'sword' => row(l.label, pc(l.factor), color: l.factor >= 1 ? HudStyle.good : HudStyle.bad),
+            'tech' => row('Research and mastery', pc(l.factor), color: l.factor >= 1 ? HudStyle.good : HudStyle.bad),
+            'rank' || 'kind' || 'sword' => row(l.label, pc(l.factor), color: l.factor >= 1 ? HudStyle.good : HudStyle.bad),
             'defender_tech' => row(l.label, pc(l.factor), color: HudStyle.bad),
             _ => row(l.label, ''),
           },
