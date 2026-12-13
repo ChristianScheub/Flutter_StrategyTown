@@ -87,7 +87,7 @@ class ResearchModule {
     // Two universities first, then what the technologies unlock (harbour,
     // airfield, flak), and only then the rest of the universities.
     // The improved logic, with the market to pay for them, runs more universities.
-    final universities = plan.advanced && AiExperiment.on('universities')
+    final universities = AiExperiment.on('universities')
         ? (2 + v.myCities.length ~/ 2).clamp(2, 6)
         : (1 + v.myCities.length ~/ 2).clamp(1, 4);
     final earlyUniversities = universities < 2 ? universities : 2;
@@ -105,11 +105,8 @@ class ResearchModule {
         return building;
       }
     }
-    // The market turns idle food into iron, stone and wood (improved logic).
-    if (plan.advanced &&
-        AiExperiment.on('trade') &&
-        done.contains('trade') &&
-        v.buildingCount(BuildingType.market) == 0) {
+    // The market turns idle food into iron, stone and wood.
+    if (AiExperiment.on('trade') && done.contains('trade') && v.buildingCount(BuildingType.market) == 0) {
       return BuildingType.market;
     }
     // Sea and sky, once the technologies are there.
@@ -399,7 +396,7 @@ class ResearchModule {
     final underway = mem.homeProject[builder.id] == type && mem.buildSites.containsKey(builder.id);
     // Improved logic: while it saves up, the architect already walks to the
     // site instead of being sent back and forth by the other modules.
-    final walkAhead = plan.advanced && AiExperiment.on('architects') && !underway && !_affordable(v, cost);
+    final walkAhead = AiExperiment.on('architects') && !underway && !_affordable(v, cost);
     if (!underway && !walkAhead && !_affordable(v, cost)) return;
     if (!ResearchRules.canBuild(s.state, s.playerId, type)) return;
     if (v.visibleEnemyUnits.any((u) =>

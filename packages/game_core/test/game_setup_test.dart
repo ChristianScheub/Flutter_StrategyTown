@@ -77,12 +77,12 @@ void main() {
         expect(medium.getAmount(t), normal.getAmount(t) * 2, reason: t.name);
       }
       expect(AiDifficulty.of(AiDifficulty.medium.profile), AiDifficulty.medium);
-      expect(AiDifficulty.medium.profile.handicap.visionBonus, 1);
+      expect(AiDifficulty.medium.profile.handicap.visionBonus, 0);
       expect(c.read(gameControllerProvider).aiDifficultyOf('ai_player_1'), 'medium');
     });
 
-    test('Medium sees one tile farther than Easy', () {
-      final (c, _) = start(const GameSetup(levels: ['medium', 'easy']));
+    test('Very hard sees one tile farther than Easy', () {
+      final (c, _) = start(const GameSetup(levels: ['mediumEnhanced', 'easy']));
       final s = c.read(gameStateProvider);
       // The agent sets the sight of its player when it plays.
       c.read(gameControllerProvider).endTurn();
@@ -150,7 +150,7 @@ void playstyleTests() {
       expect(fewer.styles, ['rusher', null]);
     });
 
-    test('a fixed style reaches the computer player, but only on levels that play doctrines', () {
+    test('a fixed style reaches every rule level, but not the Adaptive AI', () {
       final c = ProviderContainer();
       addTearDown(c.dispose);
       const setup = GameSetup(
@@ -161,7 +161,7 @@ void playstyleTests() {
       final notifier = c.read(gameStateProvider.notifier);
       String? style(int i) => notifier.aiProfileOf('ai_player_$i').fixedDoctrine;
       expect(style(1), 'rusher', reason: 'Hard');
-      expect(style(2), isNull, reason: 'Easy has no playstyles');
+      expect(style(2), 'rusher', reason: 'Easy plays one style all game');
       expect(style(3), 'turtle', reason: 'Very hard');
       expect(style(4), isNull, reason: 'the Adaptive AI adapts by itself');
       expect(style(5), isNull, reason: 'Medium without a style chooses itself');

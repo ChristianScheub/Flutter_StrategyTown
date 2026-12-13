@@ -14,6 +14,21 @@ class AiMemory {
   /// The dials for this turn (the neutral ones unless a doctrine or a network sets them).
   StrategyKnobs knobs = StrategyKnobs.neutral;
 
+  /// Since when each signal of the plan has held without a break (see [held]).
+  final Map<String, int> _signalSince = {};
+
+  /// Whether [cond] has held for at least [rounds] rounds in a row by [turn]
+  /// (at once for 0): how a level's reaction time delays its answers. Asked
+  /// every turn for each signal, so a break starts the count again.
+  bool held(String signal, bool cond, int turn, int rounds) {
+    if (!cond) {
+      _signalSince.remove(signal);
+      return false;
+    }
+    final since = _signalSince.putIfAbsent(signal, () => turn);
+    return turn - since >= rounds;
+  }
+
   /// Where each settler is heading to found a city.
   final Map<String, Position> settleTargets = {};
 

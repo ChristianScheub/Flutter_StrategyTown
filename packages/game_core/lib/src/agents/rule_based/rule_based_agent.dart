@@ -50,6 +50,10 @@ class RuleBasedAgent implements PlayerAgent {
 
   RuleBasedAgent({this.profile = AiProfile.balanced});
 
+  /// A fixed style keeps the doctrine it chose by this round (the start rule
+  /// of [DoctrineChooser] picks by the surroundings until then).
+  static const fixedStyleFrom = 30;
+
   /// Time spent in each part of the turn, in microseconds, summed over all
   /// agents (a tool switches [measure] on to see where the time goes).
   static bool measure = false;
@@ -87,14 +91,17 @@ class RuleBasedAgent implements PlayerAgent {
     AiView.visionBonus[session.playerId] = profile.handicap.visionBonus;
     // The dials of the moment, and the profile they bend.
     if (profile.doctrines) {
-      // A doctrine for the situation, looked at again every few rounds (or the one
-      // a test opponent keeps all game).
-      final fixed = profile.fixedDoctrine;
-      if (fixed != null) {
-        _memory.doctrine = Doctrine.values.firstWhere((d) => d.name == fixed, orElse: () => Doctrine.balanced);
-      } else if (session.state.turn - _memory.doctrineTurn >= DoctrineChooser.every) {
-        _memory.doctrineTurn = session.state.turn;
-        _memory.doctrine = DoctrineChooser.choose(AiView(session.state, session.playerId), _memory, _memory.doctrine, improved: profile.advanced);
+      // A doctrine: the one picked for this player, or one for the situation,
+      // looked at again every few rounds. A fixed style keeps the one it has
+      // once the start is over; an adaptive one changes it when the game turns.
+      final picked = profile.fixedDoctrine;
+      final turn = session.state.turn;
+      final settled = profile.style == StyleMode.fixed && _memory.doctrine != null && turn >= fixedStyleFrom;
+      if (picked != null) {
+        _memory.doctrine = Doctrine.values.firstWhere((d) => d.name == picked, orElse: () => Doctrine.balanced);
+      } else if (!settled && turn - _memory.doctrineTurn >= DoctrineChooser.every) {
+        _memory.doctrineTurn = turn;
+        _memory.doctrine = DoctrineChooser.choose(AiView(session.state, session.playerId), _memory, _memory.doctrine, improved: true);
       }
       final base = (_memory.doctrine ?? Doctrine.balanced).knobs;
       final offset = dialOffset;
@@ -135,17 +142,20 @@ class RuleBasedAgent implements PlayerAgent {
     // iron the library, universities and airfields need.
     final air = AirModule(session, plan, _memory);
     final fleet = FleetModule(session, plan, _memory);
-    // The improved logic first turns idle stock into what is short.
-    if (profile.advanced && AiExperiment.on('trade')) timed('trade', () => TradeModule(session).run());
+    // Idle stock is turned into what is short (at the market research brings).
+    if (profile.researches && AiExperiment.on('trade')) timed('trade', () => TradeModule(session).run());
     timed('research', () => ResearchModule(session, _memory, plan).run());
-    if (profile.doctrines) timed('defence', () => DefenceModule(session, _memory, plan).run());
-    if (profile.fixedDoctrine == 'turtle') timed('fortify', () => FortifyModule(session, _memory, plan).run());
+    if (plan.strategicArmy) timed('defence', () => DefenceModule(session, _memory, plan).run());
+    // A player that digs in for good (a fixed turtle) also fortifies.
+    if (profile.style == StyleMode.fixed && _memory.doctrine == Doctrine.turtle) {
+      timed('fortify', () => FortifyModule(session, _memory, plan).run());
+    }
     timed('air.train', air.train);
     timed('fleet', fleet.run);
     timed('training', () => TrainingModule(session, plan, _memory).run());
     timed('expansion', () => ExpansionModule(session, _memory).run());
     timed('economy', () => EconomyModule(session, _memory, plan).run());
-    final siege = profile.advanced && AiExperiment.on('siegeTower') ? SiegeModule(session, _memory, plan) : null;
+    final siege = plan.gathers && AiExperiment.on('siegeTower') ? SiegeModule(session, _memory, plan) : null;
     siege?.claim();
     // With fog of war and no enemy city known: someone goes to look (before
     // the army, which then leaves the scout alone).
@@ -159,8 +169,9 @@ class RuleBasedAgent implements PlayerAgent {
     timed('military', () => MilitaryModule(session, _memory, plan).run());
     if (siege != null) timed('siege', siege.run);
     timed('air.fly', air.fly);
-    // Medium upgrades by payback, far beyond level 3; the others stay at level 3.
-    timed('upgrade', () => profile.doctrines ? UpgradeModule(session, plan).run() : _upgradeWithSurplus(session, plan));
+    // A strategic player upgrades by payback, far beyond level 3; the others
+    // upgrade with their surplus up to level 3.
+    timed('upgrade', () => plan.strategicArmy ? UpgradeModule(session, plan).run() : _upgradeWithSurplus(session, plan));
   }
 
   /// What an upgrade must leave behind, so upgrading never starves other plans.
