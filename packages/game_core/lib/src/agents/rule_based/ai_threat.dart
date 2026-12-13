@@ -70,7 +70,7 @@ class ThreatModel {
         final asked = <int>{};
         for (final u in fighters) {
           final p = u.position;
-          if (!asked.add((p.x + 1048576) * 4194304 + (p.y + 1048576))) continue;
+          if (!asked.add((p.x + 16384) * 32768 + (p.y + 16384))) continue;
           final e = v.distToNearestOwnUpTo(p, AiView.visionRadius);
           if (d < 0 || e < d) d = e;
           if (d == 0) break;

@@ -143,13 +143,51 @@ class CityArea {
   static CityArea of(GameState state) {
     final kept = _kept[state.buildings];
     if (kept != null && identical(_keptMap[state.buildings], state.map)) return kept;
-    final made = _make(state);
-    _kept[state.buildings] = made;
+    // Most changes of the building list (a wall hit, a building upgraded or
+    // trained in) leave the cities themselves as they were: then the area of
+    // the list before is the area of this one.
+    final last = _last;
+    final made = last != null && identical(_lastMap, state.map) ? _reuse(last, state.buildings) : null;
+    final area = made ?? _make(state);
+    _last = area;
+    _lastMap = state.map;
+    _kept[state.buildings] = area;
     _keptMap[state.buildings] = state.map;
-    return made;
+    return area;
   }
 
-  static int _key(int x, int y) => (x + 1048576) * 4194304 + (y + 1048576);
+  static CityArea? _last;
+  static Object? _lastMap;
+
+  /// The area of [last] for [buildings] when its cities stand where they
+  /// stood, with the same owner, level and id, in the same order: the land
+  /// depends on nothing else (the cities themselves, with their health and
+  /// so on, are the new ones). Null when anything of that differs.
+  static CityArea? _reuse(CityArea last, List<Building> buildings) {
+    final old = last.cities;
+    final fresh = <CityCenter>[];
+    var i = 0;
+    for (var j = 0; j < buildings.length; j++) {
+      final b = buildings[j];
+      if (b is! CityCenter) continue;
+      if (i >= old.length) return null;
+      final o = old[i];
+      if (!identical(o, b) &&
+          (o.id != b.id ||
+              o.ownerID != b.ownerID ||
+              o.level != b.level ||
+              o.position.x != b.position.x ||
+              o.position.y != b.position.y)) {
+        return null;
+      }
+      fresh.add(b);
+      i++;
+    }
+    if (i != old.length) return null;
+    return CityArea._(List.unmodifiable(fresh), last._owner, last._cores, last._sites, last._names);
+  }
+
+  static int _key(int x, int y) => (x + 16384) * 32768 + (y + 16384);
 
   static bool _site(Tile t) => t.type == TileType.grass && t.resourceType == null;
 

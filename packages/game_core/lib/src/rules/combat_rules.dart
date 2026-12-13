@@ -35,7 +35,7 @@ class CombatRules {
     var count = 0;
     final units = state.units;
     // The units on the tile, in list order.
-    final at = _unitsByTile(units)[(x + 1048576) * 4194304 + (y + 1048576)];
+    final at = _unitsByTile(units)[(x + 16384) * 32768 + (y + 16384)];
     if (at == null || at.isEmpty) return null;
     final n = _ascending(at);
     final here = _order;
@@ -76,7 +76,7 @@ class CombatRules {
   /// The places of the units standing on ([x], [y]) in [units], in no order
   /// (read only), or null when none stands there.
   static List<int>? unitPlacesAt(List<Unit> units, int x, int y) =>
-      _unitsByTile(units)[(x + 1048576) * 4194304 + (y + 1048576)];
+      _unitsByTile(units)[(x + 16384) * 32768 + (y + 16384)];
 
 
   /// The places of the units by tile (in no order), for the list asked last.
@@ -120,7 +120,7 @@ class CombatRules {
   /// Where each place stands in the places of its tile.
   static final List<int> _slotOf = [];
 
-  static int _tileKey(Position p) => (p.x + 1048576) * 4194304 + (p.y + 1048576);
+  static int _tileKey(Position p) => (p.x + 16384) * 32768 + (p.y + 16384);
 
   static void _addAt(Map<int, List<int>> index, int key, int i) {
     final at = index[key] ??= [];
@@ -189,13 +189,13 @@ class CombatRules {
   /// The first building on [pos] (looked up in the index by tile).
   static Building? buildingAt(GameState state, Position pos) {
     final buildings = state.buildings;
-    final at = _buildingsAt(buildings)[(pos.x + 1048576) * 4194304 + (pos.y + 1048576)];
+    final at = _buildingsAt(buildings)[(pos.x + 16384) * 32768 + (pos.y + 16384)];
     return at == null || at.isEmpty ? null : buildings[at.first];
   }
 
   static Building? hostileBuildingAt(GameState state, String playerId, Position pos) {
     final buildings = state.buildings;
-    final at = _buildingsAt(buildings)[(pos.x + 1048576) * 4194304 + (pos.y + 1048576)];
+    final at = _buildingsAt(buildings)[(pos.x + 16384) * 32768 + (pos.y + 16384)];
     if (at == null) return null;
     for (final i in at) {
       final b = buildings[i];
@@ -219,12 +219,12 @@ class CombatRules {
       if (buildings.length == n && _samePlaces(last, buildings)) return index;
       if (buildings.length == n + 1 && _samePrefix(last, buildings, n)) {
         final p = buildings[n].position;
-        (index[(p.x + 1048576) * 4194304 + (p.y + 1048576)] ??= []).add(n);
+        (index[(p.x + 16384) * 32768 + (p.y + 16384)] ??= []).add(n);
         return index;
       }
       if (buildings.length + 1 == n && _samePrefix(last, buildings, n - 1)) {
         final p = last[n - 1].position;
-        final k = (p.x + 1048576) * 4194304 + (p.y + 1048576);
+        final k = (p.x + 16384) * 32768 + (p.y + 16384);
         final at = index[k]!;
         // The last place is the largest: it stands at the end of its tile's list.
         at.removeLast();
@@ -264,7 +264,7 @@ class CombatRules {
     final out = <int, List<int>>{};
     for (var i = 0; i < buildings.length; i++) {
       final p = buildings[i].position;
-      (out[(p.x + 1048576) * 4194304 + (p.y + 1048576)] ??= []).add(i);
+      (out[(p.x + 16384) * 32768 + (p.y + 16384)] ??= []).add(i);
     }
     return out;
   }

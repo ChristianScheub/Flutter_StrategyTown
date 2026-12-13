@@ -185,7 +185,7 @@ abstract final class WallPlanner {
     return [...out.sublist(best), ...out.sublist(0, best)];
   }
 
-  static int _k(Position p) => (p.x + 1048576) * 4194304 + (p.y + 1048576);
+  static int _k(Position p) => (p.x + 16384) * 32768 + (p.y + 16384);
 
   /// The tiles of a line from [a] to [b], diagonal steps included: two walls
   /// touching at a corner already keep walkers out.

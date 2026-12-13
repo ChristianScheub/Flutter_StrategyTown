@@ -26,7 +26,7 @@ class TileArea {
   static bool _busy = false;
 
   // Plain arithmetic (no bit operations) keeps the key exact on the web too.
-  static int _key(int x, int y) => (x + 1048576) * 4194304 + (y + 1048576);
+  static int _key(int x, int y) => (x + 16384) * 32768 + (y + 16384);
 
   /// The tile ([x], [y]) and every tile passing [enterable] that is joined to
   /// it through such tiles; null if there are more than [limit].
