@@ -1,6 +1,7 @@
 import '../commands/game_command.dart';
 import '../models/buildings/building.dart';
 import '../models/game/fog_memory.dart';
+import '../models/game/game_events.dart';
 import '../models/game/game_state.dart';
 import '../models/map/position.dart';
 import '../models/list_changes.dart';
@@ -13,13 +14,26 @@ class Vision {
   /// How far every unit and building sees (as the computer players always did).
   static const int sight = 12;
 
+  /// How far everything sees in [state]: [sight], or half of it in a fog (an
+  /// event). Changes only from one round to the next.
+  static int sightOf(GameState state) {
+    if (state.events.effects.isEmpty) return sight;
+    for (final e in state.events.effects) {
+      if (e.kind == EventKind.fog && e.runsIn(state.turn)) return e.value;
+    }
+    return sight;
+  }
+
+  /// The reach this view was made with (see [sightOf]).
+  final int _range;
+
   /// The tiles eyes stand on, by cell of [sight] tiles, and how many eyes
   /// stand on each tile.
   final Map<int, List<Position>> _cells;
   final Map<int, int> _eyes;
   final List<(Position, int)> _far;
 
-  Vision._(this._cells, this._eyes, this._far);
+  Vision._(this._cells, this._eyes, this._far, this._range);
 
   /// The players who share what they see with [player]: itself and its
   /// allies, and (deep diplomacy) those it has a deal to share sight with.
@@ -32,14 +46,15 @@ class Vision {
 
   factory Vision.of(GameState state, String player) {
     final side = sideOf(state, player);
-    final vision = Vision._({}, {}, []);
+    final range = sightOf(state);
+    final vision = Vision._({}, {}, [], range);
     for (final b in state.buildings) {
       if (side.contains(b.ownerID)) vision._add(b.position);
     }
     for (final u in state.units) {
       if (!side.contains(u.ownerID)) continue;
       vision._add(u.position);
-      if (u.spec.vision > 0) vision._far.add((u.position, sight + u.spec.vision));
+      if (u.spec.vision > 0) vision._far.add((u.position, range + u.spec.vision));
     }
     return vision;
   }
@@ -79,7 +94,7 @@ class Vision {
         final eyes = _cells[_key(cx + dx, cy + dy)];
         if (eyes == null) continue;
         for (final e in eyes) {
-          if ((e.x - p.x).abs() + (e.y - p.y).abs() <= sight) return true;
+          if ((e.x - p.x).abs() + (e.y - p.y).abs() <= _range) return true;
         }
       }
     }
@@ -223,6 +238,7 @@ class PerceptionTracker {
     // is there now), and resources do not count here: the alliances and the
     // round must be the same.
     if (!identical(before.diplomacy, real.diplomacy) || before.turn != real.turn) return null;
+    if (Vision.sightOf(before) != Vision.sightOf(real)) return null;
     final side = Vision.sideOf(real, player);
 
     // Buildings that only changed (a level, health, a unit trained): the
@@ -378,10 +394,11 @@ class FogRules {
 
   /// How far [player] sees from [at] (farther with a scout plane there).
   static int _reachAt(GameState state, String player, Position at) {
-    var reach = Vision.sight;
+    final sight = Vision.sightOf(state);
+    var reach = sight;
     for (final u in state.units) {
       if (u.ownerID == player && u.position == at && u.spec.vision > 0) {
-        final r = Vision.sight + u.spec.vision;
+        final r = sight + u.spec.vision;
         if (r > reach) reach = r;
       }
     }

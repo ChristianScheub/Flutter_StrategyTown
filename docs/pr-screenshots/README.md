@@ -99,6 +99,25 @@ walls.
 
 `tool/map_screenshots.sh` runs `flutter_app/test/screenshots/map_screenshots_test.dart` (the same tools as above: real screens, real fonts, a seeded game) and writes `docs/pr-screenshots/map/`. See `map/README.md` for the pictures. The pictures above this section were taken before the realistic world existed: they show the classic world (a new `tool/pr_screenshots.sh` run draws the realistic one, with other maps at the same seeds).
 
+## Floods, receding water, meteorites and fog (`events2/`)
+
+`flutter_app/test/screenshots/events2_screenshots_test.dart` (the played game of the other pictures, round 70, every event and the sky switch on, the situation built from it; the flood runs round by round with `nextTurn`). Make them with
+`flutter test test/screenshots/events2_screenshots_test.dart --dart-define=SCREENSHOTS=true --dart-define=SCREENSHOT_DIR=../docs/pr-screenshots/events2` (run in `flutter_app`; about one minute). The map is seed 5 with its real river past the player's cities; the player has a dam on the river, a farm and four units on the land that floods. The troop badges of the 3D map are squares in the test engine (known); the rounds left on a meteorite ring are dots for that reason.
+
+| File | Shows |
+| --- | --- |
+| `01-flood-1-warning.png` | The round before: the weather card ("It is coming", rings, tiles, what of yours is in the way, the dam that holds) and the land the flood reaches in blue, with the part round the dam left out |
+| `02-flood-2-water-rises.png`, `02-flood-2-water-rises-2d.png` | Two rings under water: the river has spread over its banks along three stretches, units moved to dry land, the dam's land dry |
+| `03-flood-3-water-falls-mud.png` | The water falls back: the outer ring is land again with fertile mud (brown) |
+| `04-weather-flood-desktop.png`, `04-weather-flood-phone.png` | The report of a coming flood (high chance), with the numbers and "What you can do" |
+| `05-drought-water-falls-back-3d.png`, `...-2d.png` | The water of the river fell back: a land bridge (sand), a boat stranded on the seabed, a rider beside it, the card of the running drought |
+| `06-meteorites-rings-before-3d.png`, `...-2d.png` | Four rings announced two rounds ahead (dots / the number in the middle), units and a farm inside |
+| `07-weather-meteorites-desktop.png`, `...-phone.png` | The weather card "Meteorites": it is coming, what stands in the rings, "Move your units" |
+| `08-meteorites-craters-after-3d.png`, `...-2d.png` | Two rounds later: the craters (mountains with 500 iron, the 2D map shows the number), hurt units |
+| `09-fog-before-sight-12.png`, `10-fog-during-sight-6.png` | The same place, fog of war: the rival's city and army that are in sight before are gone in the fog (sight 6) |
+| `11-weather-fog-desktop.png`, `...-phone.png` | The weather card "Fog" with the one hint |
+| `12-new-game-sky-events-desktop.png`, `...-phone.png` | New game with events Normal and "Sky events: Rare" |
+
 ## Polish 1 (`polish/`)
 
 `flutter_app/test/screenshots/polish_screenshots_test.dart` (run it with the same `--dart-define`s as the script, or `tool/pr_screenshots.sh`'s test command with this file): the statistics with the level names, the round report with an ended pact, and the deal builder with the relative cap at a big store.

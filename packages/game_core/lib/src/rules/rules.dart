@@ -19,3 +19,4 @@ export 'engineering_rules.dart';
 export 'upkeep_rules.dart';
 export 'fog_of_war.dart';
 export 'event_rules.dart';
+export 'terrain_events.dart';

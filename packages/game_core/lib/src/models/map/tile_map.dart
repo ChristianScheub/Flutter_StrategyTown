@@ -146,6 +146,38 @@ class TileMap extends Equatable {
     return next;
   }
 
+  /// Returns a new map with all of [tiles] in place of the tiles at their
+  /// positions, made once instead of one [withTile] after the other (a flood
+  /// changes hundreds of tiles). Like [withTile] it never changes this map.
+  /// The new map does not say where it came from ([madeFrom] is null), so the
+  /// path search, which takes a shortcut for a map that differs from an older
+  /// one by a single tile, never takes it for this one.
+  TileMap withTiles(Iterable<Tile> tiles) {
+    final list = tiles.toList();
+    if (list.isEmpty) return this;
+    final all = Map<String, Tile>.of(_overrides);
+    for (final t in list) {
+      all[_tileKey(t.position)] = t;
+      _grid.markOverridden(t.position.x, t.position.y);
+    }
+    return TileMap._(
+      seed,
+      _Overrides(Map.unmodifiable(all)),
+      _generated,
+      _generatedByKey,
+      null,
+      _grid,
+      null,
+      style,
+      _world,
+    );
+  }
+
+  /// What the water layer of a realistic map says about ([x], [y]): one of the
+  /// [WorldKind]s ([WorldKind.land] on a classic map, which has no layer). It
+  /// is the generated world, whatever has been changed since.
+  int waterKindAt(int x, int y) => _world?.kindAt(x, y) ?? WorldKind.land;
+
   /// The map [map] was made from with [withTile], and the tile it changed
   /// (every other tile is the same), or null.
   static (TileMap, int, int)? madeFrom(TileMap map) => map._madeFrom;
