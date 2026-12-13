@@ -901,7 +901,7 @@ Fighting units earn experience and rise from Recruit to Veteran and Elite. One r
 - **Determinism** (`tool/determinism_check.dart`, seeds 7 and 52, 2 and 3 players, 150 rounds): two runs give identical lines.
 - **Tests**: `game_core/test/veterans_test.dart` (29 tests: thresholds, bonuses, each XP rule, defender cap, no farming, buildings/civilians/aircraft, tower shots, 80% cap, preview equals the real fight for every pair/rank/garrison, rounding of small damage, healing, JSON round trip and checksum, merge/split, promotions, army overview, tactics estimate equals fight, observation of the net unchanged, a computer-player game). `dart test` in `game_core`: 641 passed (612 before); `flutter test`: see the PR; `flutter analyze` at the baseline of 9 warnings. `ai_test` used seed 1 for a 3-player Very Easy game that now ends in a stalemate (no winner in 600 rounds; seeds 2 to 11 decide as before): the test uses seed 2 instead.
 - **What the screens will need**: see the API table in `docs/veterans.md` (`VeteranRules.rankOf/xpOf/xpToNext/armyRanks/promotionsOf`, `CombatSystem.breakdown` with `BreakdownLine`s, `GameEvents.promotions`).
-- Not done: screens, mastery (another change), retraining of the network.
+- Not done: screens, retraining of the network.
 
 ## Military mastery
 
