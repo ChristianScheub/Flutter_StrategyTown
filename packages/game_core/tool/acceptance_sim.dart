@@ -34,8 +34,9 @@ import 'package:riverpod/riverpod.dart';
 /// `--seesall` names slots (1-based) whose computer players see the whole
 /// game even with fog of war: a strong opponent for the others.
 /// `--trace N` writes every N rounds a line per slot to stderr: its cities,
-/// army and how it stands to each other slot (W war, P peace, N pact,
-/// A alliance), to follow how a game went.
+/// army, how it stands to each other slot (W war, P peace, N pact,
+/// A alliance) and its economy (stores, yield, building levels, towers), to
+/// follow how a game went.
 /// `--modes` plays every seed once per mode (off: no fog of war, on: fog of
 /// war). `--shard i/n` plays only every n-th game from the i-th on, so
 /// several processes can share the work. `--levels` names the level of each
@@ -161,6 +162,33 @@ var sky = EventFrequency.off;
 
 /// The improvements on trial the trial slots play (`--only`; empty: all).
 var only = <String>{};
+
+/// The economy of [id] for `--trace`: its stores, the yield per round of its
+/// farms, lumber camps and mines (research and countryside included), their
+/// average and highest level, its towers (count, middle and highest level)
+/// and its fighting units:
+/// 'store f/w/s/i, yield f/w/s/i, level L (top T, N buildings), towers NxM..T, units U'.
+String _economy(GameState s, String id) {
+  final res = s.getPlayerResources(id);
+  const kinds = [ResourceType.food, ResourceType.wood, ResourceType.stone, ResourceType.iron];
+  final yields = {for (final k in kinds) k: 0};
+  var levels = 0, count = 0, top = 0;
+  for (final b in s.buildings) {
+    if (b.ownerID != id || !UpgradePayback.pays(b)) continue;
+    count++;
+    levels += b.level;
+    if (b.level > top) top = b.level;
+    for (final e in UpgradePayback.yieldPerRound(s, b).entries) {
+      yields[e.key] = yields[e.key]! + e.value;
+    }
+  }
+  final store = kinds.map(res.getAmount).join('/');
+  final level = count == 0 ? '0' : '${(levels / count).toStringAsFixed(1)} (top $top, $count buildings)';
+  final towers = [for (final b in s.buildings) if (b.ownerID == id && b.type == BuildingType.defensiveTower) b.level]..sort();
+  final tower = towers.isEmpty ? '-' : '${towers.length}x${towers[towers.length ~/ 2]}..${towers.last}';
+  final units = s.units.where((u) => u.ownerID == id && u.isCombatUnit).length;
+  return 'store $store, yield ${kinds.map((k) => yields[k]).join('/')}, level $level, towers $tower, units $units';
+}
 
 int _cities(GameState s, String id) =>
     s.buildings.where((b) => b.ownerID == id && b.type == BuildingType.cityCenter).length;
@@ -301,7 +329,7 @@ Map<String, Object?> _play({
           for (final o in ids)
             o == id ? '-' : s.isEliminated(o) ? 'x' : s.diplomacy.status(id, o).name[0].toUpperCase().replaceFirst('P', s.diplomacy.status(id, o) == DiplomaticStatus.pact ? 'N' : 'P'),
         ].join();
-        stderr.writeln('  r$round #${i + 1} ${names[i]}: cities ${_cities(s, id)}, army ${army.round()}, $stands');
+        stderr.writeln('  r$round #${i + 1} ${names[i]}: cities ${_cities(s, id)}, army ${army.round()}, $stands, ${_economy(s, id)}');
       }
     }
     final now = {for (final e in s.diplomacy.relations.entries) e.key: e.value.status};
