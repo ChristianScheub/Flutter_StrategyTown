@@ -12,6 +12,7 @@ import '../models/units/unit.dart';
 import 'action_result.dart';
 import 'fog_of_war.dart';
 import 'city_area.dart';
+import 'era_rules.dart';
 import 'research_rules.dart';
 import 'terrain_events.dart';
 import 'trade_rules.dart';
@@ -155,7 +156,7 @@ class EventRules {
   static const int spoilKeepRounds = 5;
 
   /// A drought is a full one from this round, or once the player has reached
-  /// era 2 (the remedies exist by then); before, only a mild one.
+  /// the era of the remedies ([EraRules.remediesEra], era III); before, only a mild one.
   static const int fullFromRound = 60;
 
   /// The plague: reach in tiles, and the share of the health lost.
@@ -330,7 +331,9 @@ class EventRules {
   static bool _canFall(GameState state, Unit u) =>
       !u.isNaval && !u.isAir && !state.isEmbarked(u.id);
 
-  /// The era a player stands in: the highest era of anything it has researched.
+  /// The era of the best technology a player has (a find may leave gaps, so
+  /// this can be lower than the era that is open to it, [EraRules.eraOf]).
+  /// A find ("Fund") gives a technology of this era or an earlier one.
   static int eraOf(GameState state, String player) {
     var era = 1;
     for (final id in state.researchOf(player).completed) {
@@ -340,9 +343,9 @@ class EventRules {
     return era;
   }
 
-  /// Whether the player has the means against the full events (round 60, or era 2).
+  /// Whether the player has the means against the full events (round 60, or era III: [EraRules.remediesEra]).
   static bool remediesOpen(GameState state, String player) =>
-      state.turn >= fullFromRound || ResearchRules.eraUnlocked(state, player, 2);
+      state.turn >= fullFromRound || ResearchRules.eraUnlocked(state, player, EraRules.remediesEra);
 
   static String choiceKey(EventKind kind, int start, String player) => '${kind.name}@$start|$player';
 
@@ -575,7 +578,7 @@ class EventRules {
     var why = '';
     if (p.kind == EventKind.flood) {
       if (!remediesOpenAt(state, player, p.round)) {
-        why = 'It cannot reach you before round $fullFromRound or era 2';
+        why = 'It cannot reach you before round $fullFromRound or era ${EraRules.romanOf(EraRules.remediesEra)}';
       } else if (TerrainEvents.planFor(state, player, p.round).isEmpty) {
         why = 'No river or coast within ${TerrainEvents.scanRadius} tiles of your capital';
       }
@@ -612,7 +615,7 @@ class EventRules {
 
   /// Like [remediesOpen], for the round the event starts in.
   static bool remediesOpenAt(GameState state, String player, int round) =>
-      round >= fullFromRound || ResearchRules.eraUnlocked(state, player, 2);
+      round >= fullFromRound || ResearchRules.eraUnlocked(state, player, EraRules.remediesEra);
 
   /// What a full drought would spoil of [player]'s food stock now.
   static int spoilEstimate(GameState state, String player) {

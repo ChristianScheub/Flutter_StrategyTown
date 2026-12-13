@@ -6,7 +6,8 @@ import '../resource/resource.dart';
 /// alliance. Only in games with deep diplomacy. Read from the side of the one
 /// who proposes: [give] goes from the proposer to the other, [get] the other
 /// way. Payments are made once, when the offer is accepted; trade, shared
-/// sight and the border guarantee run for [rounds] rounds as a [Deal].
+/// sight and the border guarantee run for [rounds] rounds as a [Deal]. A
+/// technology changes hands at once, as a payment does (see `TechTradeRules`).
 class DealTerms extends Equatable {
   /// A payment once, from the proposer to the other player.
   final Map<ResourceType, int> give;
@@ -30,6 +31,12 @@ class DealTerms extends Equatable {
   /// How long trade, sight and guarantee last (0 when there are none).
   final int rounds;
 
+  /// A technology (its id) the proposer gives to the other player, or the
+  /// other gives to the proposer, at once when the offer is accepted. A deal
+  /// carries at most one technology, one way.
+  final String? techGive;
+  final String? techGet;
+
   const DealTerms({
     this.give = const {},
     this.get = const {},
@@ -40,7 +47,12 @@ class DealTerms extends Equatable {
     this.sight = false,
     this.guarantee = false,
     this.rounds = 0,
+    this.techGive,
+    this.techGet,
   });
+
+  /// Whether a technology changes hands.
+  bool get hasTech => techGive != null || techGet != null;
 
   bool get hasTrade => tradeGive != null && tradeGet != null;
 
@@ -49,10 +61,10 @@ class DealTerms extends Equatable {
 
   bool get hasPayment => give.values.any((v) => v > 0) || get.values.any((v) => v > 0);
 
-  bool get isEmpty => !hasPayment && !lasts;
+  bool get isEmpty => !hasPayment && !lasts && !hasTech;
 
   /// Only payments: nothing that runs over time.
-  bool get isSimplePayment => hasPayment && !lasts;
+  bool get isSimplePayment => hasPayment && !lasts && !hasTech;
 
   int get giveTotal => give.values.fold(0, (a, b) => a + b);
   int get getTotal => get.values.fold(0, (a, b) => a + b);
@@ -77,7 +89,9 @@ class DealTerms extends Equatable {
       tradeGetAmount: tradeGiveAmount,
       sight: sight,
       guarantee: guarantee,
-      rounds: rounds);
+      rounds: rounds,
+      techGive: techGet,
+      techGet: techGive);
 
   DealTerms copyWith({
     Map<ResourceType, int>? give,
@@ -85,6 +99,8 @@ class DealTerms extends Equatable {
     bool? sight,
     bool? guarantee,
     int? rounds,
+    String? techGive,
+    String? techGet,
   }) =>
       DealTerms(
         give: give ?? this.give,
@@ -96,6 +112,8 @@ class DealTerms extends Equatable {
         sight: sight ?? this.sight,
         guarantee: guarantee ?? this.guarantee,
         rounds: rounds ?? this.rounds,
+        techGive: techGive ?? this.techGive,
+        techGet: techGet ?? this.techGet,
       );
 
   /// The same terms with a trade of [giveAmount] [giveType] for [getAmount] [getType].
@@ -109,6 +127,8 @@ class DealTerms extends Equatable {
         sight: sight,
         guarantee: guarantee,
         rounds: rounds,
+        techGive: techGive,
+        techGet: techGet,
       );
 
   static Map<String, dynamic> _bundle(Map<ResourceType, int> m) =>
@@ -133,6 +153,7 @@ class DealTerms extends Equatable {
         if (sight) 'sight': true,
         if (guarantee) 'guarantee': true,
         if (rounds > 0) 'rounds': rounds,
+        if (hasTech) 'tech': {if (techGive != null) 'give': techGive, if (techGet != null) 'get': techGet},
       };
 
   factory DealTerms.fromJson(Map<String, dynamic> json) {
@@ -151,6 +172,8 @@ class DealTerms extends Equatable {
       sight: json['sight'] == true,
       guarantee: json['guarantee'] == true,
       rounds: json['rounds'] as int? ?? 0,
+      techGive: (json['tech'] as Map<String, dynamic>?)?['give'] as String?,
+      techGet: (json['tech'] as Map<String, dynamic>?)?['get'] as String?,
     );
   }
 
@@ -165,7 +188,29 @@ class DealTerms extends Equatable {
         sight,
         guarantee,
         rounds,
+        techGive,
+        techGet,
       ];
+}
+
+/// A technology that changed hands in a deal: [from] gave [techId] to [to] in
+/// round [round]. Kept for [EraRules.recordRounds] rounds to keep the limits
+/// of technology trade (a window between trades, no resale).
+class TechTransfer extends Equatable {
+  final int round;
+  final String from;
+  final String to;
+  final String techId;
+
+  const TechTransfer(this.round, this.from, this.to, this.techId);
+
+  Map<String, dynamic> toJson() => {'round': round, 'from': from, 'to': to, 'tech': techId};
+
+  factory TechTransfer.fromJson(Map<String, dynamic> json) => TechTransfer(
+      json['round'] as int? ?? 0, json['from'] as String, json['to'] as String, json['tech'] as String);
+
+  @override
+  List<Object?> get props => [round, from, to, techId];
 }
 
 /// A running agreement between two players: what lasts of accepted

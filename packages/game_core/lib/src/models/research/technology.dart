@@ -1,3 +1,4 @@
+import '../../rules/era_rules.dart';
 import '../resource/resource.dart';
 import '../units/unit.dart';
 
@@ -13,16 +14,23 @@ class Technology {
   final String name;
   final String description;
 
-  /// Rounds a university needs for it.
-  final int turns;
+  /// The research time and the cost as written in the tree. What a research
+  /// takes and costs is [turns] and [cost]: these placed in the time band
+  /// and multiplied by the cost factor of the era (see `EraRules`).
+  final int baseTurns;
+  final Map<ResourceType, int> baseCost;
+
+  /// Rounds a university needs for it (before savings and catching up).
+  int get turns => EraRules.turnsOf(this);
 
   /// Resources paid when the research starts.
-  final Map<ResourceType, int> cost;
+  Map<ResourceType, int> get cost => EraRules.costOf(this);
 
   /// Technologies that must be researched first.
   final List<String> requires;
 
-  /// Era 1 Antiquity, 2 Exploration, 3 Modern.
+  /// The era of the technology, 1 to 5 (see `EraRules.eras`: Antiquity,
+  /// Middle Ages, Gunpowder Age, Industrialisation, Modern).
   final int era;
   final TechBranch branch;
 
@@ -78,8 +86,8 @@ class Technology {
     required this.id,
     required this.name,
     required this.description,
-    required this.turns,
-    this.cost = const {},
+    required int turns,
+    Map<ResourceType, int> cost = const {},
     this.requires = const [],
     this.era = 1,
     this.branch = TechBranch.economy,
@@ -99,7 +107,8 @@ class Technology {
     this.upkeepDiscount = 0,
     this.wallHealthBonus = 0,
     this.wallDiscount = 0,
-  });
+  })  : baseTurns = turns,
+        baseCost = cost;
 }
 
 /// The research tree.
@@ -107,11 +116,17 @@ class TechTree {
   final List<Technology> technologies;
   const TechTree(this.technologies);
 
-  /// The technology that must be researched to leave an era.
-  static const Map<int, String> eraKeys = {1: 'ironworking', 2: 'engineering'};
+  /// The technology that must be researched to leave an era (see
+  /// `EraRules.keyTechs`).
+  static const Map<int, String> eraKeys = EraRules.keyTechs;
 
   /// Share of an era that must be researched before the next one opens.
   static const double eraProgress = 0.6;
+
+  /// The highest era any technology of this tree belongs to.
+  int get maxEra => _maxEras[this] ??= technologies.fold<int>(1, (m, t) => t.era > m ? t.era : m);
+
+  static final Expando<int> _maxEras = Expando();
 
   /// The whole proposed tree (docs/tech-tree-proposal.md). Technologies with
   /// `implemented: false` can be seen but not researched yet.
@@ -236,7 +251,7 @@ class TechTree {
       turns: 5,
       cost: {ResourceType.wood: 80, ResourceType.stone: 40, ResourceType.iron: 60},
       requires: ['bronze_weapons'],
-      era: 1,
+      era: 2,
       branch: TechBranch.land,
       unlocksUnits: [UnitType.mercenary],
     ),
@@ -247,7 +262,7 @@ class TechTree {
       turns: 6,
       cost: {ResourceType.wood: 120, ResourceType.stone: 80, ResourceType.iron: 40},
       requires: ['bronze_weapons', 'mathematics'],
-      era: 1,
+      era: 2,
       branch: TechBranch.land,
       unlocksUnits: [UnitType.ram],
     ),
@@ -270,7 +285,7 @@ class TechTree {
       turns: 5,
       cost: {ResourceType.wood: 60, ResourceType.stone: 80, ResourceType.iron: 20},
       requires: ['masonry'],
-      era: 1,
+      era: 2,
       branch: TechBranch.defence,
       towerRange: 1,
     ),
@@ -281,7 +296,7 @@ class TechTree {
       turns: 6,
       cost: {ResourceType.wood: 80, ResourceType.stone: 80, ResourceType.iron: 60},
       requires: ['bronze_weapons', 'quarrying'],
-      era: 1,
+      era: 2,
       branch: TechBranch.defence,
       defenceBonus: {UnitType.soldierTroop: 0.15, UnitType.mercenary: 0.15, UnitType.knight: 0.15, UnitType.rider: 0.15},
     ),
@@ -314,7 +329,7 @@ class TechTree {
       turns: 7,
       cost: {ResourceType.wood: 150, ResourceType.stone: 100},
       requires: ['sawmilling'],
-      era: 2,
+      era: 3,
       branch: TechBranch.economy,
       bonusBuildingBoost: {YieldKind.wood: 0.10},
     ),
@@ -325,7 +340,7 @@ class TechTree {
       turns: 7,
       cost: {ResourceType.wood: 160, ResourceType.stone: 120, ResourceType.iron: 40},
       requires: ['mathematics'],
-      era: 2,
+      era: 3,
       branch: TechBranch.economy,
     ),
     Technology(
@@ -335,7 +350,7 @@ class TechTree {
       turns: 8,
       cost: {ResourceType.wood: 160, ResourceType.stone: 100, ResourceType.iron: 40},
       requires: ['trade', 'granaries'],
-      era: 2,
+      era: 3,
       branch: TechBranch.economy,
       upkeepDiscount: 0.15,
     ),
@@ -346,7 +361,7 @@ class TechTree {
       turns: 8,
       cost: {ResourceType.wood: 150, ResourceType.stone: 120, ResourceType.iron: 100},
       requires: ['ironworking'],
-      era: 2,
+      era: 3,
       branch: TechBranch.land,
       unlocksUnits: [UnitType.musketeer],
     ),
@@ -357,7 +372,7 @@ class TechTree {
       turns: 8,
       cost: {ResourceType.wood: 160, ResourceType.stone: 100, ResourceType.iron: 100},
       requires: ['horseback_riding', 'gunpowder'],
-      era: 2,
+      era: 3,
       branch: TechBranch.land,
       unlocksUnits: [UnitType.dragoon],
     ),
@@ -368,7 +383,7 @@ class TechTree {
       turns: 9,
       cost: {ResourceType.wood: 180, ResourceType.stone: 140, ResourceType.iron: 120},
       requires: ['gunpowder', 'siege_engineering'],
-      era: 2,
+      era: 3,
       branch: TechBranch.land,
       unlocksUnits: [UnitType.cannon],
     ),
@@ -401,7 +416,7 @@ class TechTree {
       turns: 8,
       cost: {ResourceType.wood: 180, ResourceType.stone: 160, ResourceType.iron: 100},
       requires: ['artillery', 'trade'],
-      era: 2,
+      era: 3,
       branch: TechBranch.defence,
       upgradeDiscount: 0.10,
     ),
@@ -412,7 +427,7 @@ class TechTree {
       turns: 7,
       cost: {ResourceType.wood: 160, ResourceType.stone: 100, ResourceType.iron: 40},
       requires: ['forestry'],
-      era: 2,
+      era: 3,
       branch: TechBranch.naval,
       unlocksUnits: [UnitType.scoutBoat],
     ),
@@ -423,7 +438,7 @@ class TechTree {
       turns: 6,
       cost: {ResourceType.wood: 120, ResourceType.stone: 60},
       requires: ['shipbuilding'],
-      era: 2,
+      era: 3,
       branch: TechBranch.naval,
       unlocksUnits: [UnitType.fishingBoat],
     ),
@@ -434,7 +449,7 @@ class TechTree {
       turns: 8,
       cost: {ResourceType.wood: 160, ResourceType.stone: 100, ResourceType.iron: 60},
       requires: ['shipbuilding'],
-      era: 2,
+      era: 3,
       branch: TechBranch.naval,
       unlocksUnits: [UnitType.warship],
     ),
@@ -445,7 +460,7 @@ class TechTree {
       turns: 8,
       cost: {ResourceType.wood: 140, ResourceType.stone: 100, ResourceType.iron: 100},
       requires: ['navigation'],
-      era: 2,
+      era: 4,
       branch: TechBranch.naval,
       unlocksUnits: [UnitType.minelayer],
     ),
@@ -456,7 +471,7 @@ class TechTree {
       turns: 8,
       cost: {ResourceType.wood: 140, ResourceType.stone: 100, ResourceType.iron: 80},
       requires: ['naval_mines'],
-      era: 2,
+      era: 4,
       branch: TechBranch.naval,
       unlocksUnits: [UnitType.minesweeper],
     ),
@@ -467,7 +482,7 @@ class TechTree {
       turns: 7,
       cost: {ResourceType.wood: 140, ResourceType.stone: 160, ResourceType.iron: 40},
       requires: ['shipbuilding', 'masonry'],
-      era: 2,
+      era: 3,
       branch: TechBranch.naval,
     ),
     Technology(
@@ -476,9 +491,9 @@ class TechTree {
       description: 'Architects can build dams on water tiles next to the shore: land units can cross them, boats cannot.',
       turns: 9,
       cost: {ResourceType.wood: 160, ResourceType.stone: 200, ResourceType.iron: 60},
-      requires: ['shipbuilding', 'masonry'],
+      requires: ['masonry', 'mathematics'],
       era: 2,
-      branch: TechBranch.naval,
+      branch: TechBranch.defence,
     ),
     Technology(
       id: 'naval_supremacy',
@@ -487,7 +502,7 @@ class TechTree {
       turns: 10,
       cost: {ResourceType.wood: 200, ResourceType.stone: 160, ResourceType.iron: 140},
       requires: ['navigation', 'gunpowder'],
-      era: 2,
+      era: 4,
       branch: TechBranch.naval,
       unlocksUnits: [UnitType.galleon],
     ),
@@ -498,7 +513,7 @@ class TechTree {
       turns: 10,
       cost: {ResourceType.wood: 250, ResourceType.stone: 200, ResourceType.iron: 120},
       requires: ['engineering'],
-      era: 3,
+      era: 4,
       branch: TechBranch.economy,
       yieldBonus: {YieldKind.food: 0.20, YieldKind.wood: 0.20, YieldKind.minerals: 0.20},
     ),
@@ -509,7 +524,7 @@ class TechTree {
       turns: 10,
       cost: {ResourceType.wood: 250, ResourceType.stone: 200, ResourceType.iron: 120},
       requires: ['electricity', 'supply_lines'],
-      era: 3,
+      era: 4,
       branch: TechBranch.economy,
       upkeepDiscount: 0.25,
     ),
@@ -520,7 +535,7 @@ class TechTree {
       turns: 10,
       cost: {ResourceType.wood: 250, ResourceType.stone: 200, ResourceType.iron: 150},
       requires: ['electricity'],
-      era: 3,
+      era: 5,
       branch: TechBranch.science,
       healAnywhere: true,
     ),
@@ -531,7 +546,7 @@ class TechTree {
       turns: 11,
       cost: {ResourceType.wood: 260, ResourceType.stone: 220, ResourceType.iron: 160},
       requires: ['electricity'],
-      era: 3,
+      era: 5,
       branch: TechBranch.science,
       towerRange: 1,
     ),
@@ -542,7 +557,7 @@ class TechTree {
       turns: 11,
       cost: {ResourceType.wood: 260, ResourceType.stone: 220, ResourceType.iron: 200},
       requires: ['engineering'],
-      era: 3,
+      era: 4,
       branch: TechBranch.land,
       unlocksUnits: [UnitType.tank],
     ),
@@ -553,7 +568,7 @@ class TechTree {
       turns: 11,
       cost: {ResourceType.wood: 260, ResourceType.stone: 220, ResourceType.iron: 180},
       requires: ['radar', 'naval_supremacy'],
-      era: 3,
+      era: 5,
       branch: TechBranch.naval,
       unlocksUnits: [UnitType.flakCruiser],
     ),
@@ -564,7 +579,7 @@ class TechTree {
       turns: 12,
       cost: {ResourceType.wood: 280, ResourceType.stone: 240, ResourceType.iron: 200},
       requires: ['engineering'],
-      era: 3,
+      era: 5,
       branch: TechBranch.air,
       unlocksUnits: [UnitType.scoutPlane],
     ),
@@ -575,7 +590,7 @@ class TechTree {
       turns: 12,
       cost: {ResourceType.wood: 280, ResourceType.stone: 240, ResourceType.iron: 220},
       requires: ['flight'],
-      era: 3,
+      era: 5,
       branch: TechBranch.air,
       unlocksUnits: [UnitType.fighter],
     ),
@@ -586,7 +601,7 @@ class TechTree {
       turns: 13,
       cost: {ResourceType.wood: 300, ResourceType.stone: 260, ResourceType.iron: 240},
       requires: ['flight', 'artillery'],
-      era: 3,
+      era: 5,
       branch: TechBranch.air,
       unlocksUnits: [UnitType.bomber],
     ),
@@ -597,7 +612,7 @@ class TechTree {
       turns: 11,
       cost: {ResourceType.wood: 260, ResourceType.stone: 240, ResourceType.iron: 200},
       requires: ['radar', 'flight'],
-      era: 3,
+      era: 5,
       branch: TechBranch.air,
       
     ),
@@ -608,7 +623,7 @@ class TechTree {
       turns: 12,
       cost: {ResourceType.wood: 280, ResourceType.stone: 240, ResourceType.iron: 220},
       requires: ['flight', 'shipbuilding'],
-      era: 3,
+      era: 5,
       branch: TechBranch.air,
       unlocksUnits: [UnitType.transportPlane],
     ),
@@ -619,7 +634,7 @@ class TechTree {
       turns: 12,
       cost: {ResourceType.wood: 280, ResourceType.stone: 240, ResourceType.iron: 240},
       requires: ['air_transport', 'gunpowder'],
-      era: 3,
+      era: 5,
       branch: TechBranch.air,
       unlocksUnits: [UnitType.paratrooper],
     ),
@@ -630,7 +645,7 @@ class TechTree {
       turns: 12,
       cost: {ResourceType.wood: 280, ResourceType.stone: 240, ResourceType.iron: 220},
       requires: ['flight', 'navigation'],
-      era: 3,
+      era: 5,
       branch: TechBranch.air,
       unlocksUnits: [UnitType.patrolBomber],
     ),
@@ -699,7 +714,7 @@ class TechTree {
       turns: 10,
       cost: {ResourceType.wood: 250, ResourceType.stone: 200, ResourceType.iron: 200},
       requires: ['gunpowder', 'steel_armour'],
-      era: 3,
+      era: 4,
       branch: TechBranch.land,
       attackBonus: {UnitType.soldierTroop: 0.1, UnitType.musketeer: 0.1, UnitType.mercenary: 0.1, UnitType.knight: 0.1},
       defenceBonus: {UnitType.soldierTroop: 0.1, UnitType.musketeer: 0.1, UnitType.mercenary: 0.1, UnitType.knight: 0.1},
@@ -711,7 +726,7 @@ class TechTree {
       turns: 10,
       cost: {ResourceType.wood: 240, ResourceType.stone: 200, ResourceType.iron: 190},
       requires: ['composite_bows', 'gunpowder'],
-      era: 3,
+      era: 4,
       branch: TechBranch.land,
       attackBonus: {UnitType.archer: 0.1, UnitType.musketeer: 0.1},
       defenceBonus: {UnitType.archer: 0.1, UnitType.musketeer: 0.1},
@@ -723,7 +738,7 @@ class TechTree {
       turns: 10,
       cost: {ResourceType.wood: 250, ResourceType.stone: 200, ResourceType.iron: 200},
       requires: ['cavalry_charge', 'cavalry_tactics'],
-      era: 3,
+      era: 4,
       branch: TechBranch.land,
       attackBonus: {UnitType.rider: 0.1, UnitType.knight: 0.1, UnitType.dragoon: 0.1},
       defenceBonus: {UnitType.rider: 0.1, UnitType.knight: 0.1, UnitType.dragoon: 0.1},
@@ -735,7 +750,7 @@ class TechTree {
       turns: 11,
       cost: {ResourceType.wood: 260, ResourceType.stone: 220, ResourceType.iron: 220},
       requires: ['artillery', 'siege_crews'],
-      era: 3,
+      era: 4,
       branch: TechBranch.land,
       attackBonus: {UnitType.ram: 0.15, UnitType.cannon: 0.15},
       healthBonus: {UnitType.ram: 0.1, UnitType.cannon: 0.1},
@@ -747,7 +762,7 @@ class TechTree {
       turns: 12,
       cost: {ResourceType.wood: 300, ResourceType.stone: 250, ResourceType.iron: 300},
       requires: ['combustion'],
-      era: 3,
+      era: 5,
       branch: TechBranch.land,
       attackBonus: {UnitType.tank: 0.15},
       defenceBonus: {UnitType.tank: 0.15},
@@ -760,7 +775,7 @@ class TechTree {
       turns: 11,
       cost: {ResourceType.wood: 260, ResourceType.stone: 200, ResourceType.iron: 240},
       requires: ['navigation', 'electricity'],
-      era: 3,
+      era: 4,
       branch: TechBranch.naval,
       unlocksUnits: [UnitType.cruiser],
     ),
