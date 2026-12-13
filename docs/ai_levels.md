@@ -1,0 +1,275 @@
+# Computer player levels: one brain, a few dials
+
+Status: design (phase 1). Nothing is built yet; the code changes wait for the two rule changes
+"towers fall by damage" and "cities fall by damage" to be merged.
+
+## Goal
+
+Today the levels are made of switches that turn whole parts of the logic on or off
+(`researches`, `handicap`, `diplomacy`, `doctrines`, `advanced`, `next`, `neural`). The lower levels
+therefore play with an older, weaker brain, and every fix lands behind `plan.advanced` or
+`profile.doctrines` and only reaches the upper levels.
+
+From now on there is **one** rule AI for every level. Everything that avoids a mistake is always on.
+The levels differ only by six dials a person can feel at the table:
+
+| # | Dial (`AiProfile` field) | Type | What a player notices |
+|---|---|---|---|
+| 1 | `reaction` | rounds, 0..4 | how long it takes to answer a threat or seize a chance |
+| 2 | `ambition` | 0..1 | how big the army, how early the attack, how fast it settles, how much it puts into towers |
+| 3 | `coordination` | `Coordination` enum | whether it attacks in loose groups, small waves, gathered waves, or on all fronts at once |
+| 4 | `researches` | bool | library, universities, technologies (as today) |
+| 5 | `style` | `StyleMode` enum | a fixed play style, or one that adapts to the game |
+| 6 | `handicap` | `AiHandicap` | a head start: extra settler and start resources |
+
+No dial gives the AI knowledge of the map or income it would not have, and no dial makes it do
+something stupid on purpose (walk units into tower fire, leave a city empty, waste resources).
+
+`diplomacy` (`DiplomacyLevel`) stays a field, because the network's training environment sets it;
+the level table sets it in step with `coordination` (see below).
+
+## The ladder
+
+| Level (enum name, unchanged) | Label | reaction | ambition | coordination | researches | style | handicap | diplomacy |
+|---|---|---|---|---|---|---|---|---|
+| `veryEasy` | Very easy | 4 | 0.2 | `loose` | no | fixed | none | basic |
+| `easy` | Easy | 2 | 0.4 | `waves` | yes | fixed | none | full |
+| `medium` | Medium | 1 | 0.6 | `gathered` | yes | fixed | head start | smart |
+| `hardRules` | Hard | 0 | 1.0 | `full` | yes | adaptive | none | smart |
+| `mediumEnhanced` | Very hard | 0 | 1.0 | `full` | yes | adaptive | head start | smart |
+| `hard` | Adaptive AI | 0 | 1.0 | `full` | yes | adaptive + network | none | smart |
+| `mediumNext` | (not offered) | as Hard, plus the parts on trial (`next`) | | | | | | |
+
+The enum names stay as they are: saves and settings store them (`GameState.aiLevels`,
+`GameSetup.levels`). Only `profile`, `description` and `allowsPlaystyle` change.
+
+Head start = `AiHandicap(resourceFactor: 2, extraSettlers: 1)`. **Open decision:** the current
+`mediumHandicap` also has `visionBonus: 1`. One tile more sight is knowledge of the map, which the
+brief excludes, so the proposal drops it. (Keeping it is a one-line change.)
+
+Hard = the old `hardRules` brain unchanged (all improvements on, no delay, adaptive doctrines).
+This is on purpose: the built-in network was trained on top of it, and it is the anchor of the
+ladder. Very easy, Easy and Medium get every fix of Hard and are made weaker only by the dials.
+
+## The dials in detail
+
+### 1. `reaction` (int, rounds)
+
+The plan answers a change only after it has lasted `reaction` rounds. A small helper in `AiMemory`:
+
+```dart
+/// Whether [cond] has held for at least [rounds] rounds in a row (true at once for 0).
+bool held(String signal, bool cond, int turn, int rounds)
+```
+
+It gates, in `AiPlan.decide`:
+
+* entering `defend` (threats near a city / fighters close),
+* entering `attack` (`attackReady`, `_counterStrike`, `fieldWar`),
+* the posture going up (`ThreatModel`): the posture follows the threat level of `reaction` rounds ago.
+  `mem.threatLevel` itself stays the true level: the network's observation reads it.
+
+Leaving a phase, and everything the units do on their own (hitting an intruder in reach,
+retreating when hurt, evading a stronger group), is not delayed: a slow commander, not
+sleeping soldiers. With `style: adaptive` the doctrine check (every 10 rounds) also waits for the
+reason to hold `reaction` rounds.
+
+### 2. `ambition` (double 0..1)
+
+One number for how much the AI wants. It sets:
+
+| What | Formula / band | VE 0.2 | E 0.4 | M 0.6 | H 1.0 |
+|---|---|---|---|---|---|
+| attack eagerness (`aggressiveness` base) | `0.3 + 0.3·A` | 0.36 | 0.42 | 0.48 | 0.60 (as now) |
+| settling tempo (`citiesTarget` factor) | `0.7 + 0.3·A` | 0.76 | 0.82 | 0.88 | 1.0 |
+| strategic army (wealth into soldiers, cap ×2, 10 trained per round, 2 barracks per step, architects for towers) | `A ≥ 0.5` | no | no | yes | yes |
+| towers per city (`DefenceModule`), upgrades by payback (`UpgradeModule`) | `A ≥ 0.5` | no | no | yes | yes |
+| land grab past ten cities (`expandMore`, `expandMax`, `expandAll`, two settlers when rich) | `A ≥ 0.8` | no | no | no | yes |
+| more tower investment (`libraryTower`, `libraryWalls`, `ecoTowers`, `richTowers`, `holdCities`), extra architects | `A ≥ 0.8` | no | no | no | yes |
+| keeps up with the largest rival army (`matchArmy`) | `A ≥ 0.8` | no | no | no | yes |
+| war aims: no peace while winning or against the last rival, keeps a truce to build up (`pressOn`, `holdLead`, `lastFoe`, `truce`) | `A ≥ 0.8` | no | no | no | yes |
+
+Below 0.5 the AI upgrades with its surplus up to level 3 (today's Very easy / Easy routine).
+The bands keep Easy and Medium close to what they are today, so the ladder starts from a known point.
+The network still bends `aggression`, `caution`, `armySize`, `expansion` etc. through `StrategyKnobs`
+on top of this (Adaptive AI: "the network sets ambition and style").
+
+### 3. `coordination` (enum)
+
+```dart
+enum Coordination { loose, waves, gathered, full }
+```
+
+| What | loose | waves | gathered | full |
+|---|---|---|---|---|
+| smallest attack wave (fighters) | 3 | 6 | 6 | 6 |
+| gathers at the edge of tower reach before the assault (`staging`) | | | yes | yes |
+| one city of the rival as the goal of the whole army (`campaign`, with `localDefence`, `defenceFloor`, `stickyCampaign`) | | | yes | yes |
+| siege towers to break walls (`SiegeModule`, `siegeTower`) | | | yes | yes |
+| splits the army into defenders and attackers (`allocate`) | | | yes | yes |
+| one group per attacking enemy group (`concentrate`) | | | | yes |
+| field war, counter-strike at a hovering army (`fieldWar`, `counter`) | | | | yes |
+| bigger siege crews (`siegeCrew`, `siegeMore`), air power when rich (`airPower`) | | | | yes |
+| joins its allies' wars, allies first with 3+ players (`allies`, `allyFirst`) | | | | yes |
+| diplomacy set by the level table | basic | full | smart | smart |
+
+### 4. `researches` (bool)
+
+As today (`plan.wantsResearch`). With research on, these always come with it (they are how
+research is done well, not a strength switch): more universities (`universities`), the market and
+trading idle stock (`trade`), the architect walking to the site while saving up (`architects`),
+the guard at the library (`library`, `libraryGuard`, `libraryTarget`).
+
+### 5. `style` (enum)
+
+```dart
+enum StyleMode { neutral, fixed, adaptive }
+```
+
+* `fixed`: a doctrine at the start (the start rule of `DoctrineChooser`, or the one the player
+  picked) and kept all game.
+* `adaptive`: re-chosen every 10 rounds from the situation, as Medium does today (with `warFooting`).
+* `neutral`: no doctrine; the dials are set from outside (the network's training environment, tests).
+  This is the default of the plain `AiProfile` constructor, so `AiProfile.balanced` and the
+  training environment keep their meaning.
+
+`allowsPlaystyle` becomes "every rule level" (Very easy to Very hard); the Adaptive AI still adapts
+by itself. The old `fixedDoctrine == 'turtle'` special case (`FortifyModule`) becomes "the doctrine
+is turtle", whoever plays it.
+
+### 6. `handicap` (`AiHandicap`)
+
+Unchanged class. Only used for Medium and Very hard, and for test opponents (`mediumRich`).
+
+## Every old branch and where it goes
+
+"Always" means: on for every level from now on (a fix, or the absence of a mistake).
+
+| Place | Branch today | New |
+|---|---|---|
+| `ai_difficulty.dart` `profile` | level → flag set | level → dial values (table above) |
+| `ai_difficulty.dart` `of()` | decodes the flags | finds the level whose dials match (ignoring `fixedDoctrine`, `noise`) |
+| `ai_difficulty.dart` `allowsPlaystyle` | medium, hardRules, mediumEnhanced | every rule level with `style != neutral`, not the Adaptive AI |
+| `rule_based_agent.dart:87` | `handicap.visionBonus` → `AiView.visionBonus` | stays (0 unless a handicap says so) |
+| `rule_based_agent.dart:89-105` | `doctrines`: doctrine + network offset | `style != neutral` (fixed: chosen once; adaptive: every 10 rounds) |
+| `rule_based_agent.dart:97` | `improved: profile.advanced` (warFooting) | always |
+| `rule_based_agent.dart:139` | `advanced` → `TradeModule` | with `researches` (needs the market) |
+| `rule_based_agent.dart:141` | `doctrines` → `DefenceModule` | `ambition ≥ 0.5` |
+| `rule_based_agent.dart:142` | `fixedDoctrine == 'turtle'` → `FortifyModule` | current doctrine is turtle |
+| `rule_based_agent.dart:148` | `advanced` → `SiegeModule` | `coordination ≥ gathered` |
+| `rule_based_agent.dart:163` | `doctrines` → `UpgradeModule`, else surplus to level 3 | `ambition ≥ 0.5` |
+| `ai_plan.dart:161` | `busyTarget` | always |
+| `ai_plan.dart:164-170` | `expandMore`/`expandMax`/`expandAll`, `next` → `expandHuge` | `ambition ≥ 0.8`; `expandHuge` stays `next` |
+| `ai_plan.dart:177-179` | `campaign`, `stickyCampaign` | `coordination ≥ gathered`; sticky always with it |
+| `ai_plan.dart:223,225,243` | `doctrines` → wealth bonus, army cap, barracks ×2 | `ambition ≥ 0.5` |
+| `ai_plan.dart:232` | `matchArmy` | `ambition ≥ 0.8` |
+| `ai_plan.dart:270` | `remember` (army out of sight is not gone) | always |
+| `ai_plan.dart:295` | `fieldWar` | `coordination == full`, through `reaction` |
+| `ai_plan.dart:361` | `researches` → `wantsResearch` | stays |
+| `ai_plan.dart:362,366,367` | `plan.doctrines`, `plan.advanced`, `plan.next` | replaced by the dials on `AiPlan` (`plan.ambition`, `plan.coordination`, `plan.next`) |
+| `ai_plan.dart:365` | `settleInWar` | always |
+| `ai_plan.dart:382` | `stickyAttack` | always |
+| `ai_plan.dart:420` | `counter` | `coordination == full`, through `reaction` |
+| `ai_plan.dart:449-470` | `aggressiveness`, `caution`, `mine.length >= 6` | aggressiveness from `ambition`; wave size from `coordination` |
+| `ai_threat.dart` | (none) | posture follows the level of `reaction` rounds ago |
+| `doctrine.dart:49` | `improved` → `warFooting` | always |
+| `training_module.dart:30,100,107` | `doctrines` → 10 per round, shortfall up to 8 | `ambition ≥ 0.5` |
+| `training_module.dart:129` | `siegeCrew` | `coordination == full` |
+| `training_module.dart:137` | `expandMax` → two settlers when rich | `ambition ≥ 0.8` |
+| `training_module.dart:146-150` | `doctrines`/`architects` → architects | `ambition ≥ 0.5` / `ambition ≥ 0.8` |
+| `military_module.dart:37` | `library` guard | always (with research) |
+| `military_module.dart:38` | `garrison` | always |
+| `military_module.dart:39` | `allocate` | `coordination ≥ gathered` |
+| `military_module.dart:292` | `concentrate` | `coordination == full` |
+| `military_module.dart:367` | `advanced` → `Tactics` (focus fire, evade, kite, charge, guard, turn order) | always |
+| `military_module.dart:415,633` | `strikeAll` | always |
+| `military_module.dart:435` | `rally` | always |
+| `military_module.dart:595` | `towerCapture` | always |
+| `military_module.dart:596` | `staging` | `coordination ≥ gathered` |
+| `defence_module.dart:52` | `holdCities` | `ambition ≥ 0.8` |
+| `defence_module.dart:73-75` | `libraryTower`, `libraryWalls`, `ecoTowers` | `ambition ≥ 0.8` |
+| `upgrade_module.dart:66-67` | `holdCities` catch-up, `richTowers` | `ambition ≥ 0.8` |
+| `siege_module.dart:94` | `siegeCrew` | `coordination == full` |
+| `fleet_module.dart:269` | `draftFew` | always |
+| `air_module.dart:70` | `airPower` | `coordination == full` |
+| `research_module.dart:90` | `universities` | always (with research) |
+| `research_module.dart:109` | `trade` → market | always (with research) |
+| `research_module.dart:397` | `architects` walk ahead | always |
+| `diplomacy_module.dart:41-42` | `diplomacy` basic/full/smart | stays (set by the level table) |
+| `diplomacy_module.dart:277` | `smart` and `aggressiveness > 0.5` | stays (aggressiveness now from `ambition`) |
+| `diplomacy_module.dart:333,354,369,726` | `holdLead`, `lastFoe`, `pressOn`, `truce` | `ambition ≥ 0.8` |
+| `diplomacy_module.dart:605,739,748` | `allyFirst`, `allies` | `coordination == full` |
+| `ai_profile.dart` `dealPolicy`, `diplomacyMemory` | by `diplomacy` | stays |
+| `AiExperiment.on(...)` | off-switches for tournaments | stay, so each part can still be measured; the dial decides who has it |
+| `AiExperiment.trial(...)` | parts on trial under fog | untouched (owned by other work) |
+| `flutter_app/.../diplomacy_forecast.dart:47` | `profile.doctrines` | `profile.style != StyleMode.neutral` (or a `doctrines` getter kept on `AiProfile`) |
+
+`AiPlan.advanced` and `AiPlan.doctrines` go; modules read `plan.ambition` and `plan.coordination`
+through named getters on `AiPlan` (for example `plan.strategicArmy`, `plan.landGrab`,
+`plan.gathersWaves`, `plan.allFronts`), so a module reads what it does, not which level it is.
+`AiProfile.advanced` and `AiProfile.doctrines` go; `next` stays for the tournament-only level.
+
+## What the network relies on (must stay unchanged)
+
+`lib/src/agents/neural/` is not touched. It uses:
+
+* `NeuralAgent` builds `RuleBasedAgent(profile: p)` and sets `inner.knobs` and `inner.dialOffset`
+  every turn, reads `inner.memory` and `inner.lastPhase`. With a style other than `neutral` the agent
+  adds `dialOffset` to the doctrine's dials; with `neutral` it plays `knobs` as given (today:
+  `doctrines` on / off).
+* `StrategyKnobs`: 14 dials, their order (`fromList`, `toList`, `count`) and what each derives.
+* `Observation.encode(state, me, AiMemory, AiPhase?)`: reads `mem.threatLevel` and the order of
+  `AiPhase`. `threatLevel` stays the true level (the delay of `reaction` is kept separately).
+* `episode.dart`: `AiDifficulty.veryEasy/easy/medium/hard.profile`, `AiProfile.copyWith(handicap:,
+  noise:, fixedDoctrine:)`, `AiHandicap(resourceFactor:, visionBonus:, extraSettlers:, resourceFloor:)`,
+  `AiHandicap.none`, `isNone`, `applyAtStart`.
+* `game_env.dart`: `AiProfile.balanced.copyWith(researches:, diplomacy: DiplomacyLevel.smart,
+  neural: true)`, `AiDifficulty.easy`, `opponent.profile`, `externalKnobs`.
+* `turn_orchestrator.dart`: `profile.neural` picks the `NeuralAgent`.
+
+So `copyWith` keeps these parameter names, `AiProfile.balanced` keeps `style: neutral`, and
+`AiDifficulty.hard.profile` keeps `neural: true` and no handicap.
+
+Effect on the network (behaviour, not interface): Hard's brain stays the same, so the Adaptive AI
+plays on the same base. The training opponents built from `AiDifficulty.medium` (`Opponent.medium`,
+`mediumRich`, `erratic`, `turtle`, `rusher`) change with the new Medium; the built-in weights are kept
+and the Adaptive AI is measured again in the ladder.
+
+## Tests
+
+* `difficulty_ladder_test`: rewritten around the dial table (order, names, `of()` round trip,
+  `allowsPlaystyle`, Hard = old `hardRules` dials, Very hard = Hard + head start, the Adaptive AI = Hard + network).
+* `medium_next_test`: the comparisons "Very hard does X, Medium does not" become "with dial value
+  ≥ band it does X, below it does not", and the "always" parts are checked for Easy too.
+* New `ai_dials_test`: `held()` (reaction 0 answers at once, 2 answers in the third round, a broken
+  signal starts again); the threat level stays true while the posture lags; each `ambition` band and
+  each `coordination` step switches exactly its parts; `style: fixed` keeps its doctrine past round
+  10, `adaptive` changes it; `neutral` leaves `knobs` as set from outside.
+* `ai_test`, `game_setup_test`, `doctrine_test`, `neural_test`, `diplomacy_*` and the app's level
+  tests stay green (adjusted only where they assert old flag names).
+
+## Measuring (phase 3)
+
+Tool: `tool/tournament.dart` gets `--shard i/n` (plays every n-th game from i) and `--jsonl file`
+(one line per game: seed, levels, slots, winner, rounds, fog), so games can be spread over helpers
+and summed.
+
+Pairs, two players, fog of war on (main weight), slots swapped each game, `medium` distance,
+deep diplomacy off, 250 rounds, a game without a winner scored by `standing()` at the end (≥ 0.2 one
+way counts as a win, else a draw at ½):
+
+1. Very easy – Easy, Easy – Medium, Medium – Hard, Hard – Very hard, Hard – Adaptive AI
+2. Medium – Hard is also checked: Medium (with its head start) must not beat Hard.
+3. Control: a smaller run without fog (≈ 20 % of the games) to see the ladder holds there too.
+
+Target: each level wins 70–80 % against the one below.
+
+Plan: a pyramid. Each pair first 100 games, then 300, then up to 1000. After each stage the win rate
+p and its standard error SE = √(p(1−p)/n) are computed against the 75 % mark; a pair stops early when
+|p − 0.75| > 2.5·SE (clearly outside: tune the dial, then measure again), or when it sits inside
+70–80 % with |p − 0.75| < 2.5·SE at 1000 games. Up to 4 helper sessions run the shards (pure
+computing, results pushed as `.jsonl` to their own branches), then are archived.
+
+Tuning order when a step is off: first `ambition` of the lower level (continuous), then
+`reaction`, then the head start; `coordination` steps are coarse and only moved if the others do
+not reach.
