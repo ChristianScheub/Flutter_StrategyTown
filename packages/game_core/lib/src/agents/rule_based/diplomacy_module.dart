@@ -260,7 +260,6 @@ class DiplomacyModule {
         if (_traitor(other)) return veto('you left an alliance');
         if (!mem.knobs.likesAlliances) return veto('their plan avoids alliances');
         if (_wantsWarWith(other)) return veto('they mean to fight you');
-        if (_endsInSharedWin(other) && _canWinAlone) return veto('they mean to win this game themselves');
         if (_sharedEnemy(me, other)) {
           factors.add(const DiplomacyFactor('Shared enemy', sharedEnemyWeight, 'you fight the same player'));
           return conclude('you share an enemy', '');
@@ -488,7 +487,6 @@ class DiplomacyModule {
       final status = state.diplomacy.status(me, id);
       if (status != DiplomaticStatus.peace && status != DiplomaticStatus.pact) continue;
       if (_sharedEnemy(me, id) && (!_smart || _strengthOf(id) >= 0.6 * _mine)) {
-        if (_endsInSharedWin(id) && _canWinAlone) continue;
         if (_propose(id, ProposalKind.alliance)) return;
       }
     }
@@ -551,41 +549,12 @@ class DiplomacyModule {
       final status = state.diplomacy.status(me, id);
       if (status != DiplomaticStatus.peace && status != DiplomaticStatus.pact) continue;
       if (_strengthOf(id) < 0.6 * _mine) continue;
-      if (_endsInSharedWin(id) && _canWinAlone) continue;
       return _propose(id, ProposalKind.alliance);
     }
     return false;
   }
 
   static const allyFirstFrom = 20;
-
-  /// On trial: whether an alliance with [other] would end the game at once in
-  /// a win shared by all (the game ends when one player is allied with
-  /// everybody still in it). Alliance offers still open count as made: two
-  /// players offering the same player an alliance in one round ended a game
-  /// in its first rounds. Never true off trial.
-  bool _endsInSharedWin(String other) {
-    if (!AiExperiment.fogNew(me)) return false;
-    final d = s.state.diplomacy;
-    final active = s.state.activePlayerIds.toSet();
-    Set<String> after(String p) => {
-          ...d.groupOf(p),
-          if (p == me) other,
-          if (p == other) me,
-          for (final pr in d.proposals)
-            if (pr.kind == ProposalKind.alliance) ...[if (pr.from == p) pr.to, if (pr.to == p) pr.from],
-        };
-    return after(me).containsAll(active) || after(other).containsAll(active);
-  }
-
-  /// Whether it may still win alone: its army is at least [aloneShare] of the
-  /// strongest other player's.
-  bool get _canWinAlone {
-    final strongest = s.state.activePlayerIds.where((id) => id != me).map(_strengthOf).fold(0.0, max);
-    return _mine >= aloneShare * strongest;
-  }
-
-  static const double aloneShare = 0.7;
 
   // ---- war ----------------------------------------------------------------------------------
 
