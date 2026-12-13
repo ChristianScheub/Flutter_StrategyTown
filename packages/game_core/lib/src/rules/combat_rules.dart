@@ -1,6 +1,9 @@
 import 'dart:typed_data';
 import '../models/list_changes.dart';
 import '../models/buildings/building.dart';
+import '../models/buildings/defensive_tower.dart';
+import '../models/buildings/flak_tower.dart';
+import '../models/buildings/fortress.dart';
 import '../models/buildings/wall.dart';
 import '../models/combat/combat_system.dart';
 import '../models/game/game_state.dart';
@@ -8,11 +11,13 @@ import '../models/map/position.dart';
 import '../models/units/unit.dart';
 import '../services/score_service.dart';
 import 'action_result.dart';
+import 'city_fall.dart';
 import 'diplomacy_rules.dart';
 import 'event_rules.dart';
 import 'mastery_rules.dart';
 import 'research_rules.dart';
 import 'rule_helpers.dart';
+import 'tower_balance.dart';
 
 /// Attacks between players. Targets are units and buildings of anyone else.
 class CombatRules {
@@ -300,8 +305,31 @@ class CombatRules {
     if (targetAt(state, attacker, target) != null) return true;
     final building = hostileBuildingAt(state, attacker.ownerID, target);
     return building != null &&
-        (building is Wall || attacker.isSiege || (attacker.canCapture && !_isRanged(attacker)));
+        (building is Wall ||
+            fallsByDamage(building) ||
+            attacker.isSiege ||
+            (attacker.canCapture && !_isRanged(attacker)));
   }
+
+  /// The buildings that fall by damage: every combat unit hurts them, they are
+  /// taken over by a melee unit once in breach and demolished at 0 health by
+  /// everything else, and they cannot be taken by stepping on them
+  /// (docs/tower-breach.md). Walls and all other buildings keep their rules.
+  static bool fallsByDamage(Building b) => fallsByDamageType(b.type);
+
+  static bool fallsByDamageType(BuildingType t) =>
+      t == BuildingType.defensiveTower ||
+      t == BuildingType.fortress ||
+      t == BuildingType.flakTower ||
+      t == BuildingType.cityCenter;
+
+  /// Whether [b] is in breach: its health is below a quarter of its maximum
+  /// ([TowerBalance.breachShare]). At exactly a quarter it is not.
+  static bool inBreach(Building b) => b.currentHealth < b.maxHealth * TowerBalance.breachShare;
+
+  /// Whether [unit] takes buildings over in melee (not a ranged unit, not
+  /// siege, ship or aircraft).
+  static bool isMeleeCapturer(Unit unit) => unit.canCapture && !_isRanged(unit);
 
   /// Units that fight from a distance (archers) cannot capture buildings, so
   /// they cannot take things from behind a wall.
@@ -332,14 +360,18 @@ class CombatRules {
     } else {
       final building = hostileBuildingAt(state, playerId, target);
       if (building == null) return ActionResult.fail(state, ActionError.nothingToAttack);
-      if (building is! Wall && !unit.isSiege && (_isRanged(unit) || !unit.canCapture)) {
-        return ActionResult.fail(state, ActionError.cannotCaptureAtRange);
+      if (fallsByDamage(building)) {
+        next = _attackDefensive(state, unit, building);
+      } else {
+        if (building is! Wall && !unit.isSiege && (_isRanged(unit) || !unit.canCapture)) {
+          return ActionResult.fail(state, ActionError.cannotCaptureAtRange);
+        }
+        next = unit.isSiege
+            ? _ramBuilding(state, unit, building)
+            : building is Wall
+                ? _damageWall(state, unit, building)
+                : captureBuilding(state, building, playerId);
       }
-      next = unit.isSiege
-          ? _ramBuilding(state, unit, building)
-          : building is Wall
-              ? _damageWall(state, unit, building)
-              : captureBuilding(state, building, playerId);
     }
     final spent = next.units.sublist(0); // a copy (sublist copies in one go)
     final replaced = GameState.placesOf(next.units, unit.id);
@@ -350,14 +382,9 @@ class CombatRules {
     return ActionResult.ok(next.copyWith(units: spent));
   }
 
-  /// A battering ram wrecks buildings. A city centre is damaged but never
-  /// destroyed (it must be captured), everything else is destroyed at 0 health.
+  /// A battering ram wrecks buildings (city centres fall by damage and never get here).
   static GameState _ramBuilding(GameState state, Unit ram, Building building) {
-    // Technologies and mastery add to the attack; the siege line adds its extra
-    // against buildings.
-    final bonus = 1 + ResearchRules.attackBonus(state, ram.ownerID, ram.type) + MasteryRules.buildingDamageBonus(state.researchOf(ram.ownerID));
-    final multiplier = ram.spec.buildingDamage;
-    final damage = (ram.combatCapability!.attackValue * multiplier * bonus * EventRules.attackFactor(state, ram)).round();
+    final damage = damageToBuilding(state, ram);
     var health = building.currentHealth - damage;
     if (building.type == BuildingType.cityCenter) {
       if (health < 1) health = 1;
@@ -369,6 +396,133 @@ class CombatRules {
           .map((b) => b.id == building.id ? b.copyWith(currentHealth: health) : b)
           .toList(),
     );
+  }
+
+  /// What one attack of [unit] does to a building's health (no rank, no
+  /// defence of the building): the attack value with the technology and
+  /// mastery bonus and the sword of the events; a unit with a building factor
+  /// (siege, ships, bombers) multiplies it and gets the siege mastery's extra
+  /// against buildings, any other unit hits with its attack as it is.
+  static int damageToBuilding(GameState state, Unit unit) {
+    final siege = unit.isSiege;
+    final bonus = 1 +
+        ResearchRules.attackBonus(state, unit.ownerID, unit.type) +
+        (siege ? MasteryRules.buildingDamageBonus(state.researchOf(unit.ownerID)) : 0);
+    final multiplier = siege ? unit.spec.buildingDamage : 1;
+    return (unit.combatCapability!.attackValue * multiplier * bonus * EventRules.attackFactor(state, unit)).round();
+  }
+
+  /// What [unit]'s attack on the tower, fortress or flak tower [building]
+  /// (nothing standing on its tile) would do: damage, take it over, or
+  /// demolish it. [attack] does exactly this.
+  static BuildingAttackPreview _planDefensive(GameState state, Unit unit, Building building) {
+    final damage = damageToBuilding(state, unit);
+    final max = building.maxHealth, before = building.currentHealth;
+    final breachBefore = inBreach(building);
+    if (breachBefore && isMeleeCapturer(unit)) {
+      final taken = takenOver(state, building, unit.ownerID);
+      return BuildingAttackPreview(
+        building: building,
+        kind: BuildingAttackKind.capture,
+        damage: 0,
+        healthBefore: before,
+        healthAfter: taken.currentHealth,
+        maxHealthBefore: max,
+        maxHealthAfter: taken.maxHealth,
+        levelBefore: building.level,
+        levelAfter: taken.level,
+        breachBefore: true,
+        breachAfter: inBreach(taken),
+      );
+    }
+    var after = before - damage;
+    var kind = BuildingAttackKind.damage;
+    if (after <= 0) {
+      if (isMeleeCapturer(unit) || building.type == BuildingType.cityCenter) {
+        // Nobody demolishes with melee, and a city centre is never demolished:
+        // the building holds on by a thread.
+        after = 1;
+      } else {
+        after = 0;
+        kind = BuildingAttackKind.demolish;
+      }
+    }
+    return BuildingAttackPreview(
+      building: building,
+      kind: kind,
+      damage: before - after,
+      healthBefore: before,
+      healthAfter: after,
+      maxHealthBefore: max,
+      maxHealthAfter: max,
+      levelBefore: building.level,
+      levelAfter: building.level,
+      breachBefore: breachBefore,
+      breachAfter: after * 1.0 < max * TowerBalance.breachShare,
+    );
+  }
+
+  static GameState _attackDefensive(GameState state, Unit unit, Building building) {
+    final plan = _planDefensive(state, unit, building);
+    switch (plan.kind) {
+      case BuildingAttackKind.capture:
+        return captureBuilding(state, building, unit.ownerID);
+      case BuildingAttackKind.demolish:
+        return state.withoutBuilding(building);
+      case BuildingAttackKind.damage:
+        return state.copyWith(
+          buildings: state.buildings
+              .map((b) => b.id == building.id ? b.copyWith(currentHealth: plan.healthAfter) : b)
+              .toList(),
+        );
+    }
+  }
+
+  /// What [attackerId] attacking the tile [target] would do to the tower,
+  /// fortress or flak tower standing there: how much health it takes, whether
+  /// the attack only damages, captures (with the level and health the
+  /// building has afterwards) or demolishes it. Null when the attack hits
+  /// something else: units on the tile are attacked first, the building is
+  /// not a tower, fortress or flak tower, it is not hostile, or the unit
+  /// cannot attack there. For the screens: it is what [attack] does.
+  static BuildingAttackPreview? buildingAttackPreview(GameState state, Unit attacker, Position target) {
+    final cap = attacker.combatCapability;
+    if (cap == null || !attacker.canAct) return null;
+    if (!cap.canAttackAt(attacker.position, target)) return null;
+    if (targetAt(state, attacker, target) != null) return null;
+    final building = hostileBuildingAt(state, attacker.ownerID, target);
+    if (building == null || !fallsByDamage(building)) return null;
+    return _planDefensive(state, attacker, building);
+  }
+
+  /// [building] as its new owner [newOwner] has it after taking it over: the
+  /// level halved (rounded down, at least 1), the maximum health worked out
+  /// again for that level (the mastery of the new owner counts, as for a
+  /// building of its own that was raised to that level), half of it as
+  /// health, no garrison (the units on the tile stay theirs).
+  static Building takenOver(GameState state, Building building, String newOwner) {
+    // A city centre: see [CityFall] (half the level, half the new maximum health).
+    if (building.type == BuildingType.cityCenter) {
+      return CityFall.preview(state, building.id, newOwner)?.fallen ?? building;
+    }
+    final level = _levelAfterCapture(building);
+    Building fresh = switch (building) {
+      DefensiveTower() => DefensiveTower(
+          id: building.id, position: building.position, baseAttackValue: building.baseAttackValue, ownerID: newOwner),
+      FlakTower() => FlakTower(id: building.id, position: building.position, ownerID: newOwner),
+      _ => Fortress(id: building.id, position: building.position, ownerID: newOwner),
+    };
+    fresh = ResearchRules.shapeNewBuilding(state, newOwner, fresh);
+    while (fresh.level < level) {
+      fresh = fresh.upgrade();
+    }
+    final health = (fresh.maxHealth * TowerBalance.captureHealthShare).round();
+    return fresh.copyWith(currentHealth: health < 1 ? 1 : health);
+  }
+
+  static int _levelAfterCapture(Building b) {
+    final l = b.effectiveLevel ~/ TowerBalance.captureLevelDivisor;
+    return l < 1 ? 1 : l;
   }
 
   static GameState _damageWall(GameState state, Unit attacker, Wall wall) {
@@ -385,10 +539,15 @@ class CombatRules {
 
   /// Hands [building] over to [newOwner] (with the score for the capture).
   static GameState captureBuilding(GameState state, Building building, String newOwner) {
+    // A city falls with its loot and its losses (see [CityFall]).
+    if (building.type == BuildingType.cityCenter) return CityFall.take(state, building.id, newOwner);
+    // The glory counts the level the building had (ScoreService); a tower,
+    // fortress or flak tower comes over with half the levels.
     final scored = ScoreService.handleBuildingCapture(state, building, newOwner);
+    final taken = fallsByDamage(building) ? takenOver(state, building, newOwner) : null;
     final handed = scored.copyWith(
       buildings: scored.buildings
-          .map((b) => b.id == building.id ? b.copyWith(ownerID: newOwner) : b)
+          .map((b) => b.id == building.id ? (taken ?? b.copyWith(ownerID: newOwner)) : b)
           .toList(),
       // The old owner's self-repair setting does not go with it.
       autoRepair: scored.autoRepair.contains(building.id)
@@ -400,4 +559,52 @@ class CombatRules {
         ? DiplomacyRules.recordCityTaken(handed, newOwner, building.ownerID)
         : handed;
   }
+}
+
+/// What an attack on a tower, fortress or flak tower does.
+enum BuildingAttackKind {
+  /// Health goes down; the building stays (a melee attack that would bring it
+  /// to 0 leaves it at 1).
+  damage,
+
+  /// A melee unit takes the building over (it was in breach).
+  capture,
+
+  /// The building is gone (health reached 0 by a unit that cannot capture).
+  demolish,
+}
+
+/// The outcome of one attack on a tower, fortress or flak tower, as
+/// [CombatRules.buildingAttackPreview] gives it before the attack and as
+/// [CombatRules.attack] does it.
+class BuildingAttackPreview {
+  final Building building;
+  final BuildingAttackKind kind;
+
+  /// The health the attack takes (0 for a capture).
+  final int damage;
+  final int healthBefore, healthAfter;
+  final int maxHealthBefore, maxHealthAfter;
+  final int levelBefore, levelAfter;
+
+  /// Whether the building is in breach (health below a quarter) before and
+  /// after the attack; after a capture, of the building as its new owner has it.
+  final bool breachBefore, breachAfter;
+
+  const BuildingAttackPreview({
+    required this.building,
+    required this.kind,
+    required this.damage,
+    required this.healthBefore,
+    required this.healthAfter,
+    required this.maxHealthBefore,
+    required this.maxHealthAfter,
+    required this.levelBefore,
+    required this.levelAfter,
+    required this.breachBefore,
+    required this.breachAfter,
+  });
+
+  bool get captures => kind == BuildingAttackKind.capture;
+  bool get demolishes => kind == BuildingAttackKind.demolish;
 }

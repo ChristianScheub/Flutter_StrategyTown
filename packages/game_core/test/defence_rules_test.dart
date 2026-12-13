@@ -53,11 +53,11 @@ void main() {
 
     test('only as many units as the building holds; never more than 80 % less', () {
       final tower = Building.create(BuildingType.defensiveTower, pos(0, 0), ownerID: 'player');
-      final units = [soldier(0, 0), soldier(0, 0), soldier(0, 0)];
+      final units = [for (var i = 0; i < 51; i++) soldier(0, 0)];
       final s = world(buildings: [tower], units: units);
       expect(GarrisonRules.bonus(s, units[0]), 3);
-      expect(GarrisonRules.bonus(s, units[1]), 3);
-      expect(GarrisonRules.bonus(s, units[2]), 0, reason: 'a tower holds two');
+      expect(GarrisonRules.bonus(s, units[49]), 3);
+      expect(GarrisonRules.bonus(s, units[50]), 0, reason: 'a tower holds fifty');
       final big = world(buildings: [tower.copyWith(level: 20)], units: [units[0]]);
       final enemy = soldier(1, 0, owner: 'ai_player');
       expect(CombatSystem.rawDamage(big, enemy, units[0]), greaterThanOrEqualTo((enemy.combatCapability!.attackValue * 0.2).round()));
@@ -65,13 +65,13 @@ void main() {
   });
 
   group('repair', () {
-    test('towers and barracks can be repaired, a city centre not', () {
+    test('towers, barracks and city centres can be repaired', () {
       final tower = Building.create(BuildingType.defensiveTower, pos(0, 0), ownerID: 'player');
       final hurt = tower.copyWith(currentHealth: tower.maxHealth ~/ 2);
       final city = Building.create(BuildingType.cityCenter, pos(2, 2), ownerID: 'player');
       final s = world(buildings: [hurt, city.copyWith(currentHealth: 10)]);
       expect(BuildRules.repair(s, 'player', hurt.id).ok, isTrue);
-      expect(BuildRules.repair(s, 'player', city.id).error, ActionError.wrongUnitType);
+      expect(BuildRules.repair(s, 'player', city.id).ok, isTrue);
     });
 
     test('self-repair: a tenth each round while the stores allow, and off when the building is taken', () {
