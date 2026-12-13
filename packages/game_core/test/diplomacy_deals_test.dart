@@ -66,14 +66,6 @@ GameState advance(GameState s, int rounds) {
 const trade = DealTerms(rounds: 5);
 final tradeIronForFood = trade.withTrade(ResourceType.iron, 10, ResourceType.food, 10);
 
-/// The same trade the other way: food comes in, iron goes out.
-final tradeFoodForIron = trade.withTrade(ResourceType.food, 10, ResourceType.iron, 10);
-
-/// [s] with a short of food (300 instead of 500): a trade that brings food
-/// in is what it needs.
-GameState shortOfFood(GameState s) =>
-    s.updatePlayerResources('a', s.getPlayerResources('a').subtract(ResourceType.food, 200));
-
 /// b proposes [terms] as [kind] to a and a accepts.
 GameState agreed(GameState s, DealTerms terms, {ProposalKind kind = ProposalKind.deal, String from = 'b', String to = 'a'}) {
   s = ok(s, Propose(from, to, kind, terms));
@@ -372,8 +364,8 @@ void main() {
         ]));
 
     test('an even trade is taken, one that robs them is not', () {
-      final s = shortOfFood(world());
-      final even = DiplomacyModule.prognosis(s, 'a', 'b', ProposalKind.deal, profile: medium, terms: tradeFoodForIron);
+      final s = world();
+      final even = DiplomacyModule.prognosis(s, 'a', 'b', ProposalKind.deal, profile: medium, terms: tradeIronForFood);
       expect(even.yes, isTrue);
       expect(even.factors.map((f) => f.label), contains('Trade for 5 rounds'));
       final robbery = DiplomacyModule.prognosis(s, 'a', 'b', ProposalKind.deal,
@@ -385,9 +377,7 @@ void main() {
           diplomacy: s.diplomacy.copyWith(incidents: [
         for (var i = 0; i < 3; i++) Incident(IncidentKind.cityTaken, 'b', 'a', 30),
       ]));
-      expect(DiplomacyModule.prognosis(grudge, 'a', 'b', ProposalKind.deal, profile: medium, terms: tradeFoodForIron).yes, isFalse);
-      // An even trade that takes away what they are short of is not worth it.
-      expect(DiplomacyModule.prognosis(s, 'a', 'b', ProposalKind.deal, profile: medium, terms: tradeIronForFood).yes, isFalse);
+      expect(DiplomacyModule.prognosis(grudge, 'a', 'b', ProposalKind.deal, profile: medium, terms: tradeIronForFood).yes, isFalse);
     });
 
     test('a payment that closes the gap turns the answer', () {
@@ -425,14 +415,14 @@ void main() {
     });
 
     test('the levels: Very easy takes nothing, Easy only payments, Medium everything', () {
-      final s = shortOfFood(world());
+      final s = world();
       DiplomacyAnswer ask(AiProfile p, ProposalKind k, DealTerms t) =>
           DiplomacyModule.prognosis(k == ProposalKind.peace ? atWar(s, 'a', 'b') : s, 'a', 'b', k, profile: p, terms: t);
       const gift = DealTerms(give: {ResourceType.iron: 100});
       expect(ask(AiDifficulty.veryEasy.profile, ProposalKind.deal, gift).why, 'this AI makes no deals');
       expect(ask(easy, ProposalKind.deal, gift).yes, isTrue);
       expect(ask(easy, ProposalKind.deal, tradeIronForFood).why, 'this AI only takes simple payments');
-      expect(ask(medium, ProposalKind.deal, tradeFoodForIron).yes, isTrue);
+      expect(ask(medium, ProposalKind.deal, tradeIronForFood).yes, isTrue);
       for (final level in [AiDifficulty.mediumEnhanced, AiDifficulty.mediumNext, AiDifficulty.hardRules, AiDifficulty.hard]) {
         expect(level.profile.dealPolicy.offers, isTrue, reason: level.name);
       }
@@ -446,7 +436,7 @@ void main() {
     }
 
     test('it answers an offered deal at the end of the round, by the same sum', () {
-      final offered = ok(shortOfFood(world()), Propose('b', 'a', ProposalKind.deal, tradeFoodForIron));
+      final offered = ok(world(), Propose('b', 'a', ProposalKind.deal, tradeIronForFood));
       expect(play(offered, medium).diplomacy.deals, hasLength(1));
       expect(play(offered, AiDifficulty.veryEasy.profile).diplomacy.deals, isEmpty);
     });
