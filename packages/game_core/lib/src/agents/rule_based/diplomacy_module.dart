@@ -4,6 +4,7 @@ import '../../models/game/diplomacy.dart';
 import '../../models/game/diplomacy_factors.dart';
 import '../../models/game/game_state.dart';
 import '../../models/units/unit.dart';
+import '../../rules/diplomacy_opinion.dart';
 import '../../rules/diplomacy_rules.dart';
 import '../agent_session.dart';
 import 'ai_memory.dart';
@@ -58,6 +59,34 @@ class DiplomacyModule {
           if (other != id && !s.state.isEliminated(other) && DiplomacyRules.atWar(s.state, id, other)) other,
       };
 
+  /// Deep diplomacy: whether this AI holds opinions at all (the game has it
+  /// on and the level remembers something).
+  bool get _deep => s.state.diplomacyDeep && !profile.diplomacyMemory.isNone;
+
+  /// What this AI thinks of [id] now. Worked out once per state and player.
+  DiplomacyOpinion _opinion(String id) {
+    if (!identical(_opinionsFor, s.state)) {
+      _opinions.clear();
+      _opinionsFor = s.state;
+    }
+    return _opinions[id] ??= DiplomacyOpinion.of(s.state, me, id, memory: profile.diplomacyMemory);
+  }
+
+  final Map<String, DiplomacyOpinion> _opinions = {};
+  GameState? _opinionsFor;
+
+  /// How much the opinion of the one who asks counts in an answer (opinion points x this).
+  static const double opinionWeight = 0.5;
+
+  /// Deep diplomacy: how much lower than the usual 1.2 its army may stand
+  /// against that of a player it hates completely (opinion -100); less for
+  /// less hate, nothing at [DiplomacyOpinion.hostile] (see [_revengeTarget]).
+  static const double revengeEdge = 0.2;
+
+  /// Deep diplomacy: the AI does not leave an alliance when its reputation
+  /// would fall to this or below by it.
+  static const double betrayalReputationFloor = -25;
+
   bool _traitor(String id) => s.state.diplomacy.traitors.contains(id);
 
   /// The players who are neither me nor allied with me and still in the game.
@@ -107,7 +136,7 @@ class DiplomacyModule {
   /// army, so a close call is a small number.
   static const double twoFrontsWeight = 40;
   static const double sharedEnemyWeight = 40;
-  static const double calmBordersWeight = 30;
+  static const double calmBordersWeight = 20;
 
   /// The margin of [lead] over [other] strengths as points: positive when
   /// [lead] is above zero. The sign is exactly the sign of [lead].
@@ -130,8 +159,17 @@ class DiplomacyModule {
         DiplomacyAnswer(yes: false, why: why, factors: factors, vetoes: [DiplomacyVeto(why, hint)]);
 
     DiplomacyAnswer conclude(String yesWhy, String noWhy) {
+      final base = factors.fold(0.0, (a, f) => a + f.value) > DiplomacyAnswer.threshold;
+      if (_deep) {
+        // Deep diplomacy: what the AI thinks of the one who asks is one more
+        // summand (the hard reasons above stay what they are).
+        final opinion = _opinion(other);
+        factors.add(DiplomacyFactor('Opinion of you', opinion.value * opinionWeight,
+            '${opinion.value.round()} (${opinion.word}) x $opinionWeight'));
+      }
       final yes = factors.fold(0.0, (a, f) => a + f.value) > DiplomacyAnswer.threshold;
-      return DiplomacyAnswer(yes: yes, why: yes ? yesWhy : noWhy, factors: factors);
+      final why = yes == base ? (yes ? yesWhy : noWhy) : (yes ? 'they think well of you' : 'they think badly of you');
+      return DiplomacyAnswer(yes: yes, why: why, factors: factors);
     }
 
     switch (kind) {
@@ -283,6 +321,15 @@ class DiplomacyModule {
     final distances = <String, int>{};
     int distance(String id) => distances[id] ??= v.cityDistanceTo(id) ?? 1000;
     others.sort((a, b) => distance(a).compareTo(distance(b)));
+    // Deep diplomacy: those it thinks best of first, then the nearest.
+    if (_deep) {
+      others.sort((a, b) {
+        final byOpinion = _opinion(b).value.round().compareTo(_opinion(a).value.round());
+        if (byOpinion != 0) return byOpinion;
+        final byDistance = distance(a).compareTo(distance(b));
+        return byDistance != 0 ? byDistance : a.compareTo(b);
+      });
+    }
 
     // Alliance with someone who fights my enemy too.
     for (final id in others.where((id) => mem.knobs.offersAlliances && !_wantsWarWith(id))) {
@@ -328,6 +375,14 @@ class DiplomacyModule {
     final outsideStrength = outsiders.map(_strengthOf).fold(0.0, (a, b) => a > b ? a : b);
     final strongestAlly = allies.map(_strengthOf).fold(0.0, (a, b) => a > b ? a : b);
     if (outsideStrength > 0.4 * _mine || _mine < 1.6 * strongestAlly) return;
+    // Deep diplomacy: a betrayal costs reputation with everybody; with a
+    // reputation that would sink this low the AI keeps its word.
+    if (_deep &&
+        DiplomacyOpinion.reputationOf(state, me, memory: profile.diplomacyMemory) +
+                IncidentKind.allianceLeft.repWeight <=
+            betrayalReputationFloor) {
+      return;
+    }
     s.issue(LeaveAlliance(me)); // fails while the alliance is still binding
   }
 
@@ -372,11 +427,35 @@ class DiplomacyModule {
     if (atWar.isNotEmpty) mem.lastWarTurn = s.state.turn;
     if (atWar.isNotEmpty && !(_smart && atWar.length < 2 && _mine > 3 * _otherMax())) return;
     // Improved logic: an ally's war comes before opening a new front.
-    final target = _allyWarTarget() ?? _planTarget() ?? _targetFromBoredom();
+    final target = _allyWarTarget() ?? _planTarget() ?? _targetFromBoredom() ?? _revengeTarget();
     if (target == null || atWar.contains(target)) return;
+    // Deep diplomacy: no war on a friend, unless it is the last one left.
+    if (_deep && _opinion(target).value >= DiplomacyOpinion.friendly && _outsiders().length > 1) return;
     if (_smart && s.state.diplomacy.alliesOf(me).contains(target)) return;
     if (_inTruce(target)) return;
     s.issue(DeclareWar(me, target));
+  }
+
+  /// Deep diplomacy: the player it thinks worst of (at or below
+  /// [DiplomacyOpinion.hostile]) whom it can take on at a smaller edge than
+  /// the usual 1.2: the more it dislikes them, the smaller, down to an even
+  /// match. Null when nobody is that hated.
+  String? _revengeTarget() {
+    if (!_deep) return null;
+    String? best;
+    var bestValue = DiplomacyOpinion.hostile;
+    for (final id in _outsiders()) {
+      if (s.state.diplomacy.status(me, id) != DiplomaticStatus.peace) continue;
+      final opinion = _opinion(id).value;
+      if (opinion > bestValue) continue;
+      final edge = ((-opinion + DiplomacyOpinion.hostile) / (100 + DiplomacyOpinion.hostile)).clamp(0.0, 1.0) * revengeEdge;
+      if (_mine <= 0 || _mine < (1.2 - edge) * _strengthOf(id)) continue;
+      if (best == null || opinion < bestValue) {
+        best = id;
+        bestValue = opinion;
+      }
+    }
+    return best;
   }
 
   /// Improved logic: a peace that ended a war is kept for [truceRounds] to
