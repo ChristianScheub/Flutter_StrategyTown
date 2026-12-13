@@ -34,17 +34,23 @@ class GarrisonRules {
     if (b == null || b.ownerID != unit.ownerID) return null;
     final (bonus, room) = of(b);
     if (bonus == 0) return null;
-    var place = 0;
-    // The places in list order (the index gives them in no order).
-    final places = [...?CombatRules.unitPlacesAt(state.units, unit.position.x, unit.position.y)]..sort();
+    // The unit's place among the garrison: the land fighters of its owner on
+    // the tile before it in list order (the index gives the places in no
+    // order: the first place that holds the unit, and those before it).
+    final units = state.units;
+    final places = CombatRules.unitPlacesAt(units, unit.position.x, unit.position.y);
+    if (places == null) return null;
+    bool counts(Unit u) => u.ownerID == unit.ownerID && u.combatCapability != null && !u.isAir && !u.isNaval;
+    var at = -1;
     for (final i in places) {
-      final u = state.units[i];
-      if (u.ownerID != unit.ownerID) continue;
-      if (u.combatCapability == null || u.isAir || u.isNaval) continue;
-      if (u.id == unit.id) return place < room ? b : null;
-      place++;
+      if ((at < 0 || i < at) && units[i].id == unit.id && counts(units[i])) at = i;
     }
-    return null;
+    if (at < 0) return null;
+    var place = 0;
+    for (final i in places) {
+      if (i < at && counts(units[i])) place++;
+    }
+    return place < room ? b : null;
   }
 
   /// The extra defence [unit] has from its garrison (0: none).
