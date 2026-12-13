@@ -24,6 +24,7 @@ import 'expansion_module.dart';
 import 'military_module.dart';
 import 'research_module.dart';
 import 'hazard_module.dart';
+import 'hunt_module.dart';
 import 'ruin_module.dart';
 import 'siege_module.dart';
 import 'trade_module.dart';
@@ -149,6 +150,12 @@ class RuleBasedAgent implements PlayerAgent {
     final fleet = FleetModule(session, plan, _memory);
     // Idle stock is turned into what is short (at the market research brings).
     if (profile.researches && AiExperiment.on('trade')) timed('trade', () => TradeModule(session).run());
+    // Every level: the hunt for a rival that only the water leads to (before
+    // the research side, which would take its architect). What needs research
+    // (harbours, dams) only a level that researches gets.
+    if (AiExperiment.on(HuntModule.name)) {
+      timed('hunt', () => HuntModule(session, plan, _memory).run());
+    }
     timed('research', () => ResearchModule(session, _memory, plan).run());
     if (plan.strategicArmy) timed('defence', () => DefenceModule(session, _memory, plan).run());
     // A player that digs in for good (a fixed turtle) also fortifies.
