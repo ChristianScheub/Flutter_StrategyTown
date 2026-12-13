@@ -359,7 +359,7 @@ class CombatRules {
   /// Hands [building] over to [newOwner] (with the score for the capture).
   static GameState captureBuilding(GameState state, Building building, String newOwner) {
     final scored = ScoreService.handleBuildingCapture(state, building, newOwner);
-    return scored.copyWith(
+    final handed = scored.copyWith(
       buildings: scored.buildings
           .map((b) => b.id == building.id ? b.copyWith(ownerID: newOwner) : b)
           .toList(),
@@ -368,5 +368,9 @@ class CombatRules {
           ? ({...scored.autoRepair}..remove(building.id))
           : null,
     );
+    // Deep diplomacy: a conquered city is remembered.
+    return building.type == BuildingType.cityCenter
+        ? DiplomacyRules.recordCityTaken(handed, newOwner, building.ownerID)
+        : handed;
   }
 }

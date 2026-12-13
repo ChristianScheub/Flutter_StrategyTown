@@ -161,6 +161,28 @@ class _NewGameDialogState extends State<NewGameDialog> {
                   onSelectionChanged: (v) => setState(() => _setup = _setup.copyWith(citySpacing: v.first)),
                 ),
               ),
+              _section(
+                'Diplomacy',
+                SegmentedButton<DiplomacyMode>(
+                  key: const ValueKey('diplomacy-mode'),
+                  style: segments,
+                  showSelectedIcon: false,
+                  segments: [
+                    for (final m in DiplomacyMode.values) ButtonSegment(value: m, label: Text(m.label)),
+                  ],
+                  selected: {_setup.diplomacy},
+                  onSelectionChanged: (v) => setState(() => _setup = _setup.copyWith(diplomacy: v.first)),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: Text(
+                    _setup.diplomacy == DiplomacyMode.deep
+                        ? 'Deeds are remembered and fade; computer players hold opinions and a reputation counts.'
+                        : 'Classic: answers by army strength; only a left alliance is remembered.',
+                    key: const ValueKey('diplomacy-help'),
+                    style: const TextStyle(fontSize: 12, color: Colors.grey)),
+              ),
               if (running != null)
                 Padding(
                   key: const ValueKey('new-game-warning'),

@@ -1,4 +1,5 @@
 import '../models/buildings/building.dart';
+import '../models/game/deal.dart';
 import '../models/game/diplomacy.dart';
 import '../models/map/position.dart';
 import '../models/resource/resource.dart';
@@ -55,7 +56,8 @@ class CommandCodec {
             },
           StartResearch() => {'universityId': c.universityId, 'techId': c.techId},
           DeclareWar() => {'other': c.other},
-          Propose() => {'other': c.other, 'kind': c.kind.name},
+          Propose() => {'other': c.other, 'kind': c.kind.name, if (c.terms != null) 'terms': c.terms!.toJson()},
+          EndDeal() => {'other': c.other},
           Respond() => {'from': c.from, 'accept': c.accept},
           LeaveAlliance() => <String, dynamic>{},
         },
@@ -95,7 +97,9 @@ class CommandCodec {
       'startResearch' =>
         StartResearch(player, _string(json, 'universityId'), _string(json, 'techId')),
       'declareWar' => DeclareWar(player, _string(json, 'other')),
-      'propose' => Propose(player, _string(json, 'other'), _enum(ProposalKind.values, json, 'kind')),
+      'propose' => Propose(player, _string(json, 'other'), _enum(ProposalKind.values, json, 'kind'),
+          json['terms'] is Map<String, dynamic> ? DealTerms.fromJson(json['terms'] as Map<String, dynamic>) : null),
+      'endDeal' => EndDeal(player, _string(json, 'other')),
       'respond' => Respond(player, _string(json, 'from'),
           json['accept'] is bool ? json['accept'] as bool : throw const CommandParseException('Missing or invalid "accept"')),
       'leaveAlliance' => LeaveAlliance(player),

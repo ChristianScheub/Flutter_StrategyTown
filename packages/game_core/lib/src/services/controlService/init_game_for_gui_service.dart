@@ -72,6 +72,7 @@ class InitGameForGuiService {
       _giveStartingUnitsToAllPlayers();
       _ref.read(gameStateProvider.notifier).setFogOfWar(setup.fogOfWar);
       _ref.read(gameStateProvider.notifier).setCityGap(setup.citySpacing.gap);
+      _ref.read(gameStateProvider.notifier).setDiplomacyDeep(setup.diplomacy == DiplomacyMode.deep);
       
       print('Spiel erfolgreich initialisiert (Mehrspielermodus mit einem menschlichen Spieler)');
       print('- Menschlicher Spieler: $humanPlayerName');
