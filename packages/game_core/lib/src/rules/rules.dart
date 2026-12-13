@@ -24,3 +24,4 @@ export 'upgrade_payback.dart';
 export 'fog_of_war.dart';
 export 'event_rules.dart';
 export 'terrain_events.dart';
+export 'veteran_rules.dart';
