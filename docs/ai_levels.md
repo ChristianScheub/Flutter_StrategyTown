@@ -11,7 +11,7 @@ therefore play with an older, weaker brain, and every fix lands behind `plan.adv
 `profile.doctrines` and only reaches the upper levels.
 
 From now on there is **one** rule AI for every level. Everything that avoids a mistake is always on.
-The levels differ only by six dials a person can feel at the table:
+The levels differ only by seven dials a person can feel at the table:
 
 | # | Dial (`AiProfile` field) | Type | What a player notices |
 |---|---|---|---|
@@ -21,6 +21,7 @@ The levels differ only by six dials a person can feel at the table:
 | 4 | `researches` | bool | library, universities, technologies (as today) |
 | 5 | `style` | `StyleMode` enum | a fixed play style, or one that adapts to the game |
 | 6 | `handicap` | `AiHandicap` | a head start: extra settler and start resources |
+| 7 | `tactics` | `TacticsLevel` enum | how finely its units fight: plain, focused fire, or the full battlefield arithmetic |
 
 No dial gives the AI knowledge of the map or income it would not have, and no dial makes it do
 something stupid on purpose (walk units into tower fire, leave a city empty, waste resources).
@@ -30,15 +31,15 @@ the level table sets it in step with `coordination` (see below).
 
 ## The ladder
 
-| Level (enum name, unchanged) | Label | reaction | ambition | coordination | researches | style | handicap | diplomacy |
-|---|---|---|---|---|---|---|---|---|
-| `veryEasy` | Very easy | 4 | 0.2 | `loose` | no | fixed | none | basic |
-| `easy` | Easy | 2 | 0.4 | `waves` | yes | fixed | none | full |
-| `medium` | Medium | 1 | 0.6 | `gathered` | yes | fixed | head start | smart |
-| `hardRules` | Hard | 0 | 1.0 | `full` | yes | adaptive | none | smart |
-| `mediumEnhanced` | Very hard | 0 | 1.0 | `full` | yes | adaptive | head start | smart |
-| `hard` | Adaptive AI | 0 | 1.0 | `full` | yes | adaptive + network | none | smart |
-| `mediumNext` | (not offered) | as Hard, plus the parts on trial (`next`) | | | | | | |
+| Level (enum name, unchanged) | Label | reaction | ambition | coordination | researches | style | handicap | diplomacy | tactics |
+|---|---|---|---|---|---|---|---|---|---|
+| `veryEasy` | Very easy | 4 | 0.2 | `loose` | no | fixed | none | basic | basic |
+| `easy` | Easy | 2 | 0.4 | `waves` | yes | fixed | none | full | basic |
+| `medium` | Medium | 1 | 0.6 | `gathered` | yes | fixed | head start | smart | standard |
+| `hardRules` | Hard | 0 | 1.0 | `full` | yes | adaptive | none | smart | full |
+| `mediumEnhanced` | Very hard | 0 | 1.0 | `full` | yes | adaptive | head start | smart | full |
+| `hard` | Adaptive AI | 0 | 1.0 | `full` | yes | adaptive + network | none | smart | full |
+| `mediumNext` | (not offered) | as Hard, plus the parts on trial (`next`) | | | | | | | |
 
 The enum names stay as they are: saves and settings store them (`GameState.aiLevels`,
 `GameSetup.levels`). Only `profile`, `description` and `allowsPlaystyle` change.
@@ -71,12 +72,12 @@ class AiLevels {
   /// Head start of Medium and Very hard: a second settler, twice the start resources.
   static const headStart = AiHandicap(resourceFactor: 2, extraSettlers: 1);
 
-  //                    reaction ambition coordination           research style                diplomacy               handicap
-  static const veryEasy = _row(4, 0.2, Coordination.loose,    false, StyleMode.fixed,    DiplomacyLevel.basic, AiHandicap.none);
-  static const easy     = _row(2, 0.4, Coordination.waves,    true,  StyleMode.fixed,    DiplomacyLevel.full,  AiHandicap.none);
-  static const medium   = _row(1, 0.6, Coordination.gathered, true,  StyleMode.fixed,    DiplomacyLevel.smart, headStart);
-  static const hard     = _row(0, 1.0, Coordination.full,     true,  StyleMode.adaptive, DiplomacyLevel.smart, AiHandicap.none);
-  static const veryHard = _row(0, 1.0, Coordination.full,     true,  StyleMode.adaptive, DiplomacyLevel.smart, headStart);
+  //                    reaction ambition coordination      tactics                  research style               diplomacy             handicap
+  static const veryEasy = _row(4, 0.2, Coordination.loose,    TacticsLevel.basic,    false, StyleMode.fixed,    DiplomacyLevel.basic, AiHandicap.none);
+  static const easy     = _row(2, 0.4, Coordination.waves,    TacticsLevel.basic,    true,  StyleMode.fixed,    DiplomacyLevel.full,  AiHandicap.none);
+  static const medium   = _row(1, 0.6, Coordination.gathered, TacticsLevel.standard, true,  StyleMode.fixed,    DiplomacyLevel.smart, headStart);
+  static const hard     = _row(0, 1.0, Coordination.full,     TacticsLevel.full,     true,  StyleMode.adaptive, DiplomacyLevel.smart, AiHandicap.none);
+  static const veryHard = _row(0, 1.0, Coordination.full,     TacticsLevel.full,     true,  StyleMode.adaptive, DiplomacyLevel.smart, headStart);
   /// The Adaptive AI: Hard, and a network sets the dials of ambition and style on top.
   static final adaptive = hard.copyWith(neural: true);
 
@@ -182,6 +183,28 @@ is turtle", whoever plays it.
 
 Unchanged class. Only used for Medium and Very hard, and for test opponents (`mediumRich`).
 
+### 7. `tactics` (enum)
+
+```dart
+enum TacticsLevel { basic, standard, full }
+```
+
+How finely the units fight. Every step avoids mistakes; the lower ones simply have less polish.
+
+| What | basic | standard | full |
+|---|---|---|---|
+| retreats when badly hurt, hits intruders in reach, takes a tower in breach (`towerCapture`) | yes | yes | yes |
+| does not walk a single unit into the reach of a stronger group (`guard`, `Tactics.safeAdvance`) | yes | yes | yes |
+| focused fire: kills first, then the most dangerous target (`Tactics.attackValue`); otherwise the nearest enemy in reach | | yes | yes |
+| free hits on any enemy in reach, near a city or not (`strikeAll`) | | yes | yes |
+| closes in so it strikes first next round (`charge`) | | yes | yes |
+| evades a stronger group before it strikes (`evade`), hit and step back (`kite`) | | | yes |
+| reckons who moves before its next turn (`turnOrder`) | | | yes |
+
+Very easy and Easy play `basic`, Medium `standard`, Hard and above `full`. In code the `Tactics`
+object is built for every level (`guard` needs it); `MilitaryModule` asks `plan.tactics` for the
+parts above instead of `plan.advanced`.
+
 ## Every old branch and where it goes
 
 "Always" means: on for every level from now on (a fix, or the absence of a mistake).
@@ -222,8 +245,8 @@ Unchanged class. Only used for Medium and Very hard, and for test opponents (`me
 | `military_module.dart:38` | `garrison` | always |
 | `military_module.dart:39` | `allocate` | `coordination ≥ gathered` |
 | `military_module.dart:292` | `concentrate` | `coordination == full` |
-| `military_module.dart:367` | `advanced` → `Tactics` (focus fire, evade, kite, charge, guard, turn order) | always |
-| `military_module.dart:415,633` | `strikeAll` | always |
+| `military_module.dart:367` | `advanced` → `Tactics` (focus fire, evade, kite, charge, guard, turn order) | `tactics` dial (guard always; focus fire, charge `≥ standard`; evade, kite, turn order `full`) |
+| `military_module.dart:415,633` | `strikeAll` | `tactics ≥ standard` |
 | `military_module.dart:435` | `rally` | always |
 | `military_module.dart:750` | `towerCapture` (melee takes a tower in breach) | always |
 | `military_module.dart:596` | `staging` | `coordination ≥ gathered` |
@@ -286,7 +309,7 @@ and the Adaptive AI is measured again in the ladder.
   ≥ band it does X, below it does not", and the "always" parts are checked for Easy too.
 * New `ai_dials_test`: `held()` (reaction 0 answers at once, 2 answers in the third round, a broken
   signal starts again); the threat level stays true while the posture lags; each `ambition` band and
-  each `coordination` step switches exactly its parts; `style: fixed` keeps its doctrine past round
+  each `coordination` step switches exactly its parts; each `tactics` step switches exactly its parts (basic: nearest target, no evade; standard: focused fire; full: evade and turn order); `style: fixed` keeps its doctrine past round
   10, `adaptive` changes it; `neutral` leaves `knobs` as set from outside.
 * `ai_test`, `game_setup_test`, `doctrine_test`, `neural_test`, `diplomacy_*` and the app's level
   tests stay green (adjusted only where they assert old flag names).
