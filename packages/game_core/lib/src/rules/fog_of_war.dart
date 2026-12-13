@@ -86,6 +86,19 @@ class Vision {
     _add(to);
   }
 
+  /// A far eye of reach [reach] went from [from] to [to] (a scout plane of
+  /// the side moved); false when there is no such eye.
+  bool _moveFar(Position from, Position to, int reach) {
+    for (var i = 0; i < _far.length; i++) {
+      final (e, r) = _far[i];
+      if (r == reach && e == from) {
+        _far[i] = (to, reach);
+        return true;
+      }
+    }
+    return false;
+  }
+
   /// Whether [p] is in sight.
   bool sees(Position p) {
     final cx = _cell(p.x), cy = _cell(p.y);
@@ -198,6 +211,10 @@ class PerceptionTracker {
   /// when it is shown as it is now (-1: not shown, or as remembered).
   List<int> _buildingPlace = const [];
 
+  /// The ids of the known buildings (made when first asked; a follow only
+  /// replaces buildings by ones of the same id).
+  Set<String>? _knownIds;
+
   GameState of(GameState real) {
     if (!real.fogOfWar || seesAll.contains(player)) return real;
     if (identical(real, _real)) return _known!;
@@ -226,6 +243,7 @@ class PerceptionTracker {
       if (side.contains(b.ownerID) || _inSight.contains(b.id)) shownNow[b.id] = i;
     }
     _buildingPlace = [for (final b in real.buildings) shownNow[b.id] ?? -1];
+    _knownIds = null;
     _vision = vision;
     _real = real;
     return _known = known;
@@ -270,46 +288,94 @@ class PerceptionTracker {
       if (!side.contains(added.ownerID) || added.spec.vision > 0) return null;
       changed = const [];
     }
+    // The side's own players: few, looked through instead of hashed.
+    final sideIds = side.toList(growable: false);
+    bool onSide(String owner) {
+      for (var k = 0; k < sideIds.length; k++) {
+        final id = sideIds[k];
+        if (identical(id, owner) || id == owner) return true;
+      }
+      return false;
+    }
+
+    // The moves (from, to) and how far around them sight may have changed:
+    // [Vision.sight], farther for a scout plane.
     final moved = <(Position, Position)>[];
+    final radii = <int>[];
     for (final i in changed) {
       final was = before.units[i], now = real.units[i];
       if (was.id != now.id || was.ownerID != now.ownerID || was.type != now.type) return null;
       if (was.position == now.position) continue;
-      // Only units of the side move in its turn; a scout plane sees farther.
-      if (!side.contains(now.ownerID) || now.spec.vision > 0) return null;
+      // Only units of the side move in its turn.
+      if (!side.contains(now.ownerID)) return null;
+      final far = now.spec.vision;
+      if (far > 0) {
+        // A scout plane sees farther: its far eye moves with it.
+        if (was.spec.vision != far || !vision._moveFar(was.position, now.position, vision._range + far)) return null;
+        radii.add(_reachOf(vision, far));
+      } else {
+        radii.add(Vision.sight);
+      }
       moved.add((was.position, now.position));
     }
     if (added != null) {
       vision._add(added.position);
+      radii.add(Vision.sight);
       moved.add((added.position, added.position));
     }
     if (moved.isNotEmpty) {
-      for (final (from, to) in moved) {
+      // The places sight may have changed around, as numbers.
+      final xs = <int>[], ys = <int>[], rs = <int>[];
+      for (var k = 0; k < moved.length; k++) {
+        final (from, to) = moved[k];
         if (from != to) vision._move(from, to);
+        xs.add(from.x);
+        ys.add(from.y);
+        rs.add(radii[k]);
+        if (from != to) {
+          xs.add(to.x);
+          ys.add(to.y);
+          rs.add(radii[k]);
+        }
+      }
+      final count = xs.length;
+      // The box around all of them: most things lie outside it.
+      var minX = xs[0] - rs[0], maxX = xs[0] + rs[0], minY = ys[0] - rs[0], maxY = ys[0] + rs[0];
+      for (var k = 1; k < count; k++) {
+        if (xs[k] - rs[k] < minX) minX = xs[k] - rs[k];
+        if (xs[k] + rs[k] > maxX) maxX = xs[k] + rs[k];
+        if (ys[k] - rs[k] < minY) minY = ys[k] - rs[k];
+        if (ys[k] + rs[k] > maxY) maxY = ys[k] + rs[k];
       }
       // What sight changed near the moves: the others' things there must
       // stay as known or unknown as they were, or all is looked at anew.
       bool near(Position p) {
-        for (final (from, to) in moved) {
-          if (p.manhattanDistance(from) <= Vision.sight || p.manhattanDistance(to) <= Vision.sight) return true;
+        final x = p.x, y = p.y;
+        if (x < minX || x > maxX || y < minY || y > maxY) return false;
+        for (var k = 0; k < count; k++) {
+          if ((x - xs[k]).abs() + (y - ys[k]).abs() <= rs[k]) return true;
         }
         return false;
       }
 
+      final realUnits = real.units;
       for (var i = 0; i < before.units.length; i++) {
-        final u = real.units[i];
-        if (side.contains(u.ownerID) || !near(u.position)) continue;
-        if (vision.sees(u.position) != (_place[i] >= 0)) return _restart();
+        final u = realUnits[i];
+        final p = u.position;
+        if (p.x < minX || p.x > maxX || p.y < minY || p.y > maxY) continue;
+        if (!near(p) || onSide(u.ownerID)) continue;
+        if (vision.sees(p) != (_place[i] >= 0)) return _restart();
       }
-      final shown = {for (final b in buildings) b.id};
       for (final b in real.buildings) {
-        if (side.contains(b.ownerID) || !near(b.position)) continue;
-        if (vision.sees(b.position) && !shown.contains(b.id)) return _restart();
+        if (!near(b.position) || onSide(b.ownerID)) continue;
+        if (vision.sees(b.position) && !(_knownIds ??= {for (final b in buildings) b.id}).contains(b.id)) {
+          return _restart();
+        }
       }
       // A known building that comes into sight or goes out of it is shown
       // as it is now or as remembered: all anew.
       for (final b in buildings) {
-        if (side.contains(b.ownerID) || !near(b.position)) continue;
+        if (!near(b.position) || onSide(b.ownerID)) continue;
         if (vision.sees(b.position) != _inSight.contains(b.id)) return _restart();
       }
     }
@@ -336,6 +402,10 @@ class PerceptionTracker {
     _real = null;
     return null;
   }
+
+  /// How far around a scout plane (sight [far] beyond the range) sight may change.
+  static int _reachOf(Vision vision, int far) =>
+      (vision._range > Vision.sight ? vision._range : Vision.sight) + far;
 
   void _check(GameState real, GameState known) {
     final full = Perception.of(real, player);
