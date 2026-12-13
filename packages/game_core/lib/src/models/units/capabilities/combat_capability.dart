@@ -10,12 +10,23 @@ class CombatCapability extends UnitCapability {
   final int currentHealth;
   final int attackRange;
 
+  /// Experience earned in fights ([VeteranRules] says how and what it gives).
+  /// It stays with the unit: healing and research copies keep it, a unit that
+  /// dies takes it along.
+  final int xp;
+
+  /// The round in which the unit last got experience for being attacked
+  /// (once per round at most, 0: never).
+  final int guardRound;
+
   const CombatCapability({
     required this.attackValue,
     required this.defenseValue,
     required this.maxHealth,
     int? currentHealth,  // made optional
     this.attackRange = 1,
+    this.xp = 0,
+    this.guardRound = 0,
   }) : this.currentHealth = currentHealth ?? maxHealth;  // defaults to maxHealth if not provided
 
   bool canAttackAt(Position unitPosition, Position targetPosition) {
@@ -46,6 +57,8 @@ class CombatCapability extends UnitCapability {
     int? maxHealth,
     int? currentHealth,
     int? attackRange,
+    int? xp,
+    int? guardRound,
   }) {
     return CombatCapability(
       attackValue: attackValue ?? this.attackValue,
@@ -53,6 +66,8 @@ class CombatCapability extends UnitCapability {
       maxHealth: maxHealth ?? this.maxHealth,
       currentHealth: currentHealth ?? this.currentHealth,
       attackRange: attackRange ?? this.attackRange,
+      xp: xp ?? this.xp,
+      guardRound: guardRound ?? this.guardRound,
     );
   }
 
@@ -63,5 +78,7 @@ class CombatCapability extends UnitCapability {
         maxHealth,
         currentHealth,
         attackRange,
+        xp,
+        guardRound,
       ];
 }

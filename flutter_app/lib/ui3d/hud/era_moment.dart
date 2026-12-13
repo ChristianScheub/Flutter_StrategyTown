@@ -1,0 +1,213 @@
+import 'dart:async';
+import 'dart:math' as math;
+
+// ignore: deprecated_member_use
+import 'package:flutter/material.dart';
+import 'package:game_core/game_core.dart';
+
+import 'era_chip.dart';
+import 'era_view.dart';
+import 'hud_style.dart';
+
+/// What the moment of a new era says (the first time full screen, later a
+/// banner): the era and how it stands to the rivals the player may see.
+class EraMoment {
+  final int era;
+  final int round;
+
+  /// "Rival 1 is level", "Rival 2 is ahead of you", "You are the first".
+  final String standing;
+
+  const EraMoment(this.era, this.round, this.standing);
+
+  String get roman => EraRules.romanOf(era);
+  String get name => EraRules.nameOf(era);
+
+  /// The moment of [me] standing in [era] in [state].
+  static EraMoment of(GameState state, String me, int era) {
+    final rows = [for (final r in EraView.standings(state, me)) if (r.id != me && r.seen) r];
+    String names(Iterable<EraStanding> r) => r.map((e) => e.name).join(' and ');
+    final ahead = rows.where((r) => r.era! > era);
+    final level = rows.where((r) => r.era! == era);
+    final text = ahead.isNotEmpty
+        ? '${names(ahead)} ${ahead.length == 1 ? 'is' : 'are'} ahead of you'
+        : level.isNotEmpty
+            ? '${names(level)} ${level.length == 1 ? 'is' : 'are'} level'
+            : rows.isEmpty
+                ? 'Nobody else is in sight'
+                : 'You are the first';
+    return EraMoment(era, state.turn, text);
+  }
+}
+
+/// The first time an era is reached: the whole screen darkens, the numeral
+/// lands, the name and the standing are told. A tap skips it; it leaves by
+/// itself after a few seconds. With reduced motion the numeral just appears.
+class EraStamp extends StatefulWidget {
+  final EraMoment moment;
+  final VoidCallback onDone;
+
+  /// How long it stays before it leaves by itself.
+  final Duration stay;
+
+  const EraStamp({super.key, required this.moment, required this.onDone, this.stay = const Duration(seconds: 5)});
+
+  @override
+  State<EraStamp> createState() => _EraStampState();
+}
+
+class _EraStampState extends State<EraStamp> with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 700));
+  Timer? _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    _c.forward();
+    _timer = Timer(widget.stay, () {
+      if (mounted) widget.onDone();
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final m = widget.moment;
+    final still = MediaQuery.disableAnimationsOf(context);
+    return Material(
+      color: const Color(0xE6070B10),
+      child: InkWell(
+        key: const ValueKey('eraStamp'),
+        onTap: widget.onDone,
+        child: Stack(children: [
+          const Positioned.fill(child: IgnorePointer(child: CustomPaint(painter: _Sparks()))),
+          Center(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(16),
+              child: AnimatedBuilder(
+                animation: _c,
+                builder: (context, child) {
+                  final t = still ? 1.0 : Curves.easeOutBack.transform(_c.value);
+                  return Opacity(
+                    opacity: still ? 1 : _c.value.clamp(0.0, 1.0),
+                    child: Transform.scale(scale: 1.6 - 0.6 * t, child: child),
+                  );
+                },
+                child: Column(mainAxisSize: MainAxisSize.min, children: [
+                  const Text('NEW ERA REACHED',
+                      style: TextStyle(color: HudStyle.muted, fontSize: 14, fontWeight: FontWeight.w700, letterSpacing: 2)),
+                  const SizedBox(height: 14),
+                  EraBadge(m.roman, size: 96, key: const ValueKey('eraStampNumeral')),
+                  const SizedBox(height: 16),
+                  Text(m.name,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(color: HudStyle.text, fontSize: 34, fontWeight: FontWeight.w800)),
+                  const SizedBox(height: 6),
+                  Text('Round ${m.round} · ${m.standing}',
+                      textAlign: TextAlign.center, style: const TextStyle(color: HudStyle.muted, fontSize: 16)),
+                  const SizedBox(height: 28),
+                  const Text('Tap to skip', style: TextStyle(color: HudStyle.muted, fontSize: 14)),
+                ]),
+              ),
+            ),
+          ),
+        ]),
+      ),
+    );
+  }
+}
+
+/// A few golden dots, always at the same places (no random state).
+class _Sparks extends CustomPainter {
+  const _Sparks();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rng = math.Random(3);
+    final paint = Paint()..color = HudStyle.gold.withValues(alpha: 0.75);
+    for (var i = 0; i < 34; i++) {
+      canvas.drawCircle(Offset(rng.nextDouble() * size.width, rng.nextDouble() * size.height), 1.5 + rng.nextDouble() * 2.5, paint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _Sparks old) => false;
+}
+
+/// The short banner of every later era: the numeral, the name, and a link to
+/// the round report (when there is one). Closes by itself.
+class EraBanner extends StatefulWidget {
+  final EraMoment moment;
+  final VoidCallback onClose;
+
+  /// Opens the round report (null: there is none for this round).
+  final VoidCallback? onReport;
+  final Duration stay;
+
+  const EraBanner({super.key, required this.moment, required this.onClose, this.onReport, this.stay = const Duration(seconds: 7)});
+
+  @override
+  State<EraBanner> createState() => _EraBannerState();
+}
+
+class _EraBannerState extends State<EraBanner> {
+  Timer? _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    _timer = Timer(widget.stay, () {
+      if (mounted) widget.onClose();
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final m = widget.moment;
+    return Material(
+      color: Colors.transparent,
+      child: Container(
+        key: const ValueKey('eraBanner'),
+        constraints: const BoxConstraints(maxWidth: 520, minHeight: 56),
+        padding: const EdgeInsets.fromLTRB(10, 6, 4, 6),
+        decoration: HudStyle.box(color: const Color(0xF2131A24), radius: 16),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          EraBadge(m.roman, size: 36),
+          const SizedBox(width: 10),
+          Flexible(
+            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('${m.name} reached',
+                  maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: HudStyle.text, fontSize: 16, fontWeight: FontWeight.w800)),
+              Text('Round ${m.round} · ${m.standing}',
+                  maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: HudStyle.muted, fontSize: 12.5)),
+            ]),
+          ),
+          if (widget.onReport != null)
+            TextButton(
+              key: const ValueKey('eraBannerReport'),
+              onPressed: widget.onReport,
+              child: const Text('Round report', style: TextStyle(color: HudStyle.gold, fontWeight: FontWeight.w700)),
+            ),
+          IconButton(
+            key: const ValueKey('eraBannerClose'),
+            tooltip: 'Close',
+            icon: const Icon(Icons.close, size: 20),
+            onPressed: widget.onClose,
+          ),
+        ]),
+      ),
+    );
+  }
+}
