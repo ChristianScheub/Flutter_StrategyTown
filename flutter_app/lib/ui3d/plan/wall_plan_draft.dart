@@ -114,8 +114,11 @@ class WallPlanDraft extends ChangeNotifier {
     return best;
   }
 
-  /// The tiles of the plan, in the order they are walked.
-  List<Position> get tiles {
+  /// The tiles of the plan, in the order they are walked; a dam's in the
+  /// order they can be built.
+  List<Position> get tiles => isDam ? WallPlanner.damOrder(_state, _player, _drawn) : _drawn;
+
+  List<Position> get _drawn {
     final unit = GameState.unitById(_state.units, unitId);
     switch (mode) {
       case PlanMode.ring:
