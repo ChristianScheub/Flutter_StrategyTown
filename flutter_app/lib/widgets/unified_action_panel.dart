@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:game_core/game_core.dart';
 import 'building_level_text.dart';
 import 'demolish_confirm.dart';
+import 'market_panel.dart';
 import '../utils/amounts.dart';
 
 class ActionPanel extends StatelessWidget {
@@ -533,7 +534,8 @@ class ActionPanel extends StatelessWidget {
       return _buildUniversityPanel(context, building);
     }
     if (building.type == BuildingType.market) {
-      return _buildMarketPanel(context, building);
+      return MarketPanel(
+          key: ValueKey(building.id), state: gameState, market: building, onExchange: onExchange);
     }
 
     if (building.type == BuildingType.cityCenter) {
@@ -838,41 +840,6 @@ class ActionPanel extends StatelessWidget {
   bool _playerHasSettlers(String playerId) {
     return gameState.units.any(
       (unit) => unit.ownerID == playerId && unit is SettlerCapable
-    );
-  }
-
-  /// The market: exchange resources, two given for one received.
-  Widget _buildMarketPanel(BuildContext context, Building market) {
-    final isOwner = market.ownerID == gameState.currentPlayerId;
-    final res = gameState.getPlayerResources(market.ownerID);
-    const types = [ResourceType.wood, ResourceType.stone, ResourceType.iron, ResourceType.food];
-    const give = 100;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text('⚖️ Market: give $give, get ${give ~/ 2}',
-            style: Theme.of(context).textTheme.titleSmall),
-        const SizedBox(height: 6),
-        if (!isOwner)
-          const Text('Not your market.')
-        else
-          Wrap(
-            spacing: 6,
-            runSpacing: 6,
-            children: [
-              for (final from in types)
-                for (final to in types)
-                  if (from != to)
-                    ElevatedButton(
-                      onPressed: res.hasEnough(from, give) && TradeRules.hasRoom(gameState, market, to, give)
-                          ? () => onExchange(market.id, from, to, give)
-                          : null,
-                      child: Text('$give ${_getResourceEmoji(from)} → ${give ~/ 2} ${_getResourceEmoji(to)}',
-                          style: const TextStyle(fontSize: 12)),
-                    ),
-            ],
-          ),
-      ],
     );
   }
 
