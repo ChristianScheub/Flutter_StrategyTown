@@ -49,7 +49,7 @@ class DoctrineChooser {
     if (enemies.isEmpty || v.myCities.isEmpty) return previous ?? Doctrine.balanced;
     // Improved logic: a boomer at war with a stronger army stops booming.
     if (improved && AiExperiment.on('warFooting') && previous == Doctrine.boomer &&
-        v.opponents.any((o) => v.strengthOfPlayer(o) > warFooting * v.armyStrength)) {
+        v.opponents.any((o) => v.strengthOfPlayer(o) > warFooting * v.armyPower)) {
       return Doctrine.balanced;
     }
 
@@ -59,7 +59,7 @@ class DoctrineChooser {
       final d = v.cityDistanceTo(o);
       if (d != null && d < gap) gap = d;
     }
-    final mine = v.armyStrength;
+    final mine = v.armyPower;
     final strongest = enemies.map(v.strengthOfPlayer).fold(0.0, (a, b) => a > b ? a : b);
 
     // Under pressure: dig in.

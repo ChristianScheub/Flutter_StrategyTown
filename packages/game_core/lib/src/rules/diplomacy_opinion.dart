@@ -206,13 +206,13 @@ class DiplomacyOpinion {
   /// The strength of [id]'s army (the same measure the AI uses), worked out
   /// once per list of units.
   static double strengthOf(GameState state, String id) =>
-      (_strengths[state.units] ??= _strengthsOf(state.units))[id] ?? 0.0;
+      (_strengths[state.units] ??= _strengthsOf(state))[id] ?? 0.0;
 
-  static Map<String, double> _strengthsOf(List<Unit> units) {
+  static Map<String, double> _strengthsOf(GameState state) {
     final sums = <String, double>{};
-    for (final u in units) {
+    for (final u in state.units) {
       if (u.isCombatUnit && u.type != UnitType.commander) {
-        sums[u.ownerID] = (sums[u.ownerID] ?? 0.0) + AiView.strengthOf(u);
+        sums[u.ownerID] = (sums[u.ownerID] ?? 0.0) + AiView.powerOf(state, u);
       }
     }
     return sums;
