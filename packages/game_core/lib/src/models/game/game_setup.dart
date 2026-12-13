@@ -102,6 +102,10 @@ class GameSetup extends Equatable {
   /// How often random events happen (see [EventFrequency]); off by default.
   final EventFrequency events;
 
+  /// How often the sky strikes (meteorites); only when [events] is on. Off by
+  /// default (a switch of its own, see [EventFrequency]).
+  final EventFrequency sky;
+
   const GameSetup({
     this.levels = const ['easy'],
     this.styles = const [],
@@ -112,6 +116,7 @@ class GameSetup extends Equatable {
     this.diplomacy = DiplomacyMode.classic,
     this.worldStyle = WorldStyle.realistic,
     this.events = EventFrequency.off,
+    this.sky = EventFrequency.off,
   });
 
   int get opponents => levels.length;
@@ -120,7 +125,7 @@ class GameSetup extends Equatable {
   String? styleOf(int i) => i < styles.length ? styles[i] : null;
 
   GameSetup copyWith(
-      {List<String>? levels, List<String?>? styles, MapSize? mapSize, StartDistance? distance, bool? fogOfWar, CitySpacing? citySpacing, DiplomacyMode? diplomacy, WorldStyle? worldStyle, EventFrequency? events}) {
+      {List<String>? levels, List<String?>? styles, MapSize? mapSize, StartDistance? distance, bool? fogOfWar, CitySpacing? citySpacing, DiplomacyMode? diplomacy, WorldStyle? worldStyle, EventFrequency? events, EventFrequency? sky}) {
     final nextLevels = _fit(levels ?? this.levels);
     return GameSetup(
       levels: nextLevels,
@@ -132,6 +137,7 @@ class GameSetup extends Equatable {
       diplomacy: diplomacy ?? this.diplomacy,
       worldStyle: worldStyle ?? this.worldStyle,
       events: events ?? this.events,
+      sky: sky ?? this.sky,
     );
   }
 
@@ -162,6 +168,7 @@ class GameSetup extends Equatable {
         if (diplomacy != DiplomacyMode.classic) 'diplomacy': diplomacy.name,
         if (worldStyle != WorldStyle.realistic) 'worldStyle': worldStyle.name,
         if (events != EventFrequency.off) 'events': events.name,
+        if (sky != EventFrequency.off) 'sky': sky.name,
       };
 
   factory GameSetup.fromJson(Map<String, dynamic> json) => GameSetup(
@@ -173,9 +180,10 @@ class GameSetup extends Equatable {
         citySpacing: CitySpacing.values.firstWhere((c) => c.name == json['citySpacing'], orElse: () => CitySpacing.close),
         diplomacy: DiplomacyMode.values.firstWhere((m) => m.name == json['diplomacy'], orElse: () => DiplomacyMode.classic),
         events: EventFrequency.values.firstWhere((e) => e.name == json['events'], orElse: () => EventFrequency.off),
+        sky: EventFrequency.values.firstWhere((e) => e.name == json['sky'], orElse: () => EventFrequency.off),
         worldStyle: WorldStyle.values.firstWhere((w) => w.name == json['worldStyle'], orElse: () => WorldStyle.realistic),
       );
 
   @override
-  List<Object?> get props => [levels, styles, mapSize, distance, fogOfWar, citySpacing, diplomacy, events, worldStyle];
+  List<Object?> get props => [levels, styles, mapSize, distance, fogOfWar, citySpacing, diplomacy, events, sky, worldStyle];
 }

@@ -1,3 +1,4 @@
+import 'terrain_events.dart';
 import '../models/buildings/building.dart';
 import '../models/buildings/city_center.dart';
 import '../models/game/game_state.dart';
@@ -189,6 +190,11 @@ class CityArea {
 
   static int _key(int x, int y) => (x + 16384) * 32768 + (y + 16384);
 
+  /// The tile at [p] as the city counts it: a flood or a receding water does not
+  /// move the land a city has.
+  static Tile _tile(GameState state, Position p) =>
+      state.events.terrain.isEmpty ? state.map.getTileAt(p.x, p.y, p) : TerrainEvents.baseTile(state, p.x, p.y);
+
   static bool _site(Tile t) => t.type == TileType.grass && t.resourceType == null;
 
   static CityArea _make(GameState state) {
@@ -208,7 +214,7 @@ class CityArea {
         for (var dy = -left; dy <= left; dy++) {
           final p = Position(x: cx + dx, y: cy + dy);
           tiles.add(p);
-          if (_site(state.map.getTileAt(p.x, p.y, p))) count++;
+          if (_site(_tile(state, p))) count++;
         }
       }
       final need = minSitesFor(c.level);
@@ -219,7 +225,7 @@ class CityArea {
             final dy = d - dx.abs();
             for (final y in dy == 0 ? [cy] : [cy - dy, cy + dy]) {
               final p = Position(x: cx + dx, y: y);
-              if (_site(state.map.getTileAt(p.x, p.y, p))) extra.add(p);
+              if (_site(_tile(state, p))) extra.add(p);
             }
           }
         }
@@ -267,7 +273,7 @@ class CityArea {
     for (var i = 0; i < cities.length; i++) {
       var n = 0;
       for (final p in cores[i]) {
-        if (_site(state.map.getTileAt(p.x, p.y, p))) n++;
+        if (_site(_tile(state, p))) n++;
       }
       sites.add(n);
     }

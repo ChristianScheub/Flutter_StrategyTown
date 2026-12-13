@@ -1,3 +1,4 @@
+import 'terrain_events.dart';
 import '../models/buildings/building.dart';
 import '../models/buildings/wall.dart';
 import '../models/game/game_state.dart';
@@ -65,6 +66,8 @@ class EngineeringRules {
     }
     final tile = state.map.getTile(target);
     if (tile.type != TileType.water) return ActionResult.fail(state, ActionError.notWater);
+    // No dam in the water of a flood (it would be a rescue against the rule).
+    if (TerrainEvents.isFlooded(state, target)) return ActionResult.fail(state, ActionError.cannotBuildHere);
     if (tile.hasBuilding ||
         state.buildings.any((b) => b.position == target) ||
         state.units.any((u) => u.position == target)) {

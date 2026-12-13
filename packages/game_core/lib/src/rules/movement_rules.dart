@@ -11,6 +11,7 @@ import 'engineering_rules.dart';
 import 'naval_rules.dart';
 import 'path_finder.dart';
 import 'rule_helpers.dart';
+import 'terrain_events.dart';
 
 class MovementRules {
   MovementRules._();
@@ -23,6 +24,8 @@ class MovementRules {
     final (unit, err) = RuleLookup.ownedUnit(state, playerId, unitId);
     if (unit == null) return ActionResult.fail(state, err!);
     if (!unit.canAct) return ActionResult.fail(state, ActionError.cannotAct);
+    // A boat on the seabed of a drought cannot sail until the water is back.
+    if (unit.isNaval && TerrainEvents.stranded(state, unit)) return ActionResult.fail(state, ActionError.stranded);
     final targetTile = state.map.getTile(target);
     final landOk = targetTile.isWalkable || state.hasDamAt(target);
     if (unit.isAir) {

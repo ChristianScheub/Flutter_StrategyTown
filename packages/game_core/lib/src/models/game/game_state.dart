@@ -109,6 +109,9 @@ class GameState extends Equatable {
   /// `EventRules`). Off: nothing of it happens.
   final EventFrequency eventFrequency;
 
+  /// How often the sky strikes (meteorites); only with events on.
+  final EventFrequency skyFrequency;
+
   /// What events have put into the game: running effects, ruins, choices.
   final GameEvents events;
 
@@ -147,6 +150,7 @@ class GameState extends Equatable {
     this.cityGap = 0,
     this.diplomacyDeep = false,
     this.eventFrequency = EventFrequency.off,
+    this.skyFrequency = EventFrequency.off,
     this.events = GameEvents.none,
     this.fogMemory = const {},
     this.playersIn,
@@ -214,6 +218,7 @@ class GameState extends Equatable {
     int? cityGap,
     bool? diplomacyDeep,
     EventFrequency? eventFrequency,
+    EventFrequency? skyFrequency,
     GameEvents? events,
     Map<String, FogMemory>? fogMemory,
     Set<String>? playersIn,
@@ -242,6 +247,7 @@ class GameState extends Equatable {
       cityGap: cityGap ?? this.cityGap,
       diplomacyDeep: diplomacyDeep ?? this.diplomacyDeep,
       eventFrequency: eventFrequency ?? this.eventFrequency,
+      skyFrequency: skyFrequency ?? this.skyFrequency,
       events: events ?? this.events,
       fogMemory: fogMemory ?? this.fogMemory,
       playersIn: playersIn ?? this.playersIn,
@@ -997,7 +1003,7 @@ class GameState extends Equatable {
           final yielded = (building.foodPerTurn * (food + c)).round();
           // Weather (events) is a factor on the finished yield, not on the multiplier.
           add(ResourceType.food,
-              events.effects.isEmpty ? yielded : (yielded * EventRules.foodFactor(this, playerID, building.position)).round());
+              !events.touchesFood ? yielded : (yielded * EventRules.foodFactor(this, playerID, building.position)).round());
         } else if (building is Mine) {
           final c = area.countrysideBonus(playerID, building.position);
           add(ResourceType.stone, (building.stonePerTurn * (minerals + c)).round());
@@ -1225,6 +1231,7 @@ class GameState extends Equatable {
       if (cityGap > 0) 'cityGap': cityGap,
       if (diplomacyDeep) 'diplomacyDeep': true,
       if (eventFrequency.isOn) 'eventFrequency': eventFrequency.name,
+      if (skyFrequency.isOn) 'skyFrequency': skyFrequency.name,
       if (!events.isEmpty || (withView && events.log.isNotEmpty)) 'events': events.toJson(withLog: withView),
       if (fogOfWar && fogMemory.values.any((m) => !m.isEmpty))
         'fogMemory': {
@@ -1293,6 +1300,7 @@ class GameState extends Equatable {
       cityGap: json['cityGap'] as int? ?? 0,
       diplomacyDeep: json['diplomacyDeep'] == true,
       eventFrequency: EventFrequency.values.firstWhere((e) => e.name == json['eventFrequency'], orElse: () => EventFrequency.off),
+      skyFrequency: EventFrequency.values.firstWhere((e) => e.name == json['skyFrequency'], orElse: () => EventFrequency.off),
       events: GameEvents.fromJson(json['events'] as Map<String, dynamic>?),
       fogMemory: {
         for (final e in (json['fogMemory'] as Map<String, dynamic>? ?? const {}).entries)
@@ -1434,6 +1442,7 @@ class GameState extends Equatable {
     cityGap,
     diplomacyDeep,
     eventFrequency,
+    skyFrequency,
     events,
     fogMemory,
   ];

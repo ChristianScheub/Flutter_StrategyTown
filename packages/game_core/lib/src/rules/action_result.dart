@@ -134,6 +134,9 @@ enum ActionError {
 
   /// A plague runs: the cities do not grow now.
   plague,
+
+  /// The boat lies on dry land (the water fell away in a drought).
+  stranded,
 }
 
 /// Outcome of applying a rule to a [GameState].
