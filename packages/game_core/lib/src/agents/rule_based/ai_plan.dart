@@ -172,7 +172,21 @@ class AiPlan {
         .clamp(2, maxCities ? (allCities ? (hugeCities ? expandHugeCities : expandAllCities) : expandMaxCities) : moreCities ? 16 : 10);
 
     // Where the siege would happen, and how big an army it needs.
-    final targetOwnerEarly = v.weakestNeighbour(distanceWeight: k.distanceWeight, busyDiscount: busy);
+    // On trial ('stickyFoe'): the rival under attack stays the target while it
+    // has cities and is not clearly the harder one; a war that switched
+    // between two rivals took cities from both and finished neither.
+    final sticky = profile.advanced && AiExperiment.trial(v.me, 'stickyFoe');
+    final keep = sticky ? mem.warTarget : null;
+    // On trial ('focus'): the enemy an ally fights too comes first (two armies
+    // on one rival end it; each on its own rival ends neither).
+    final focus = profile.advanced && AiExperiment.trial(v.me, 'focus');
+    final targetOwnerEarly = v.weakestNeighbour(
+        distanceWeight: k.distanceWeight,
+        busyDiscount: busy,
+        keep: keep,
+        keepFactor: foeStick,
+        sharedFactor: focus ? sharedFoe : 1);
+    if (sticky) mem.warTarget = targetOwnerEarly;
     final probe = v.army.firstOrNull;
     final campaign = profile.advanced && AiExperiment.on('campaign') && targetOwnerEarly != null
         ? campaignTargetOf(v, targetOwnerEarly,
@@ -250,7 +264,9 @@ class AiPlan {
       Posture.defensive => 2 * profile.wariness,
     };
 
-    final targetOwner = v.weakestNeighbour(distanceWeight: k.distanceWeight, busyDiscount: busy);
+    final targetOwner = sticky || focus
+        ? targetOwnerEarly
+        : v.weakestNeighbour(distanceWeight: k.distanceWeight, busyDiscount: busy);
     final threats = v.threatsNear(radius: 7);
     final threatStrength = threats.fold(0.0, (sum, u) => sum + AiView.strengthOf(u));
     // Starting an attack needs the full siege army (more after heavy losses).
@@ -545,6 +561,13 @@ class AiPlan {
     }
     return best;
   }
+
+  /// The score of the rival already under attack counts this much (on trial:
+  /// a lower score is the better target).
+  static const double foeStick = 0.5;
+
+  /// The score of a rival one of my allies is at war with counts this much (on trial).
+  static const double sharedFoe = 0.5;
 
   /// How much cheaper (in tiles) the city the campaign already goes for
   /// counts (next logic), so that the goal does not flip between two cities.

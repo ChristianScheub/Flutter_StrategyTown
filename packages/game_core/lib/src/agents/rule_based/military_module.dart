@@ -36,8 +36,10 @@ class MilitaryModule {
     ].map((u) => u.id).where((id) => !mem.drafted.contains(id)).toList();
     if (plan.advanced && AiExperiment.on('library')) _guardLibrary(view, ids);
     if (plan.advanced && AiExperiment.on('garrison')) _garrison(view, ids);
+    if (plan.advanced && AiExperiment.trial(s.playerId, 'holdTaken')) _holdTaken(view, ids);
     if (plan.advanced && AiExperiment.on('allocate') && (plan.phase == AiPhase.defend || plan.phase == AiPhase.attack)) {
       _allocate(view, ids);
+      _holdAfter(ids);
       return;
     }
     switch (plan.phase) {
@@ -55,6 +57,12 @@ class MilitaryModule {
           _hold(id);
         }
     }
+    _holdAfter(ids);
+  }
+
+  /// On trial: the cities taken this turn get a fighter that can still move.
+  void _holdAfter(List<String> ids) {
+    if (plan.advanced && AiExperiment.trial(s.playerId, 'holdTaken')) _holdTaken(_view(), ids);
   }
 
   /// Improved logic: the library holds every technology (losing it loses all
@@ -179,6 +187,73 @@ class MilitaryModule {
       _strikeFromPlace(guard);
     }
   }
+
+  /// On trial: a city just taken stands empty once the army marches on (and
+  /// most were taken by a blow from the tile next to it, with nobody on it),
+  /// and the first enemy fighter that walks in has it back. For
+  /// [holdRounds] rounds after a city became mine, while an enemy fighter is
+  /// within [holdRadius], one land fighter stands on it: the one already on
+  /// it, else the nearest that gets there this turn. It strikes from there
+  /// but does not leave. The holders are taken out of [ids].
+  void _holdTaken(AiView view, List<String> ids) {
+    final turn = s.state.turn;
+    final now = {for (final c in view.myCities) c.id};
+    final before = mem.cityIds;
+    if (before != null) {
+      for (final id in now) {
+        if (!before.contains(id)) mem.cityGained[id] = turn;
+      }
+    }
+    mem.cityIds = now;
+    mem.cityGained.removeWhere((id, t) => !now.contains(id) || turn - t > holdRounds);
+    if (mem.cityGained.isEmpty) return;
+    final foes = [
+      for (final e in view.visibleEnemyUnits)
+        if (e.isCombatUnit && !e.isAir && !e.isNaval) e.position,
+    ];
+    if (foes.isEmpty) return;
+    final byId = {for (final u in view.myUnits) u.id: u};
+    final standing = {for (final u in s.state.units) u.position: u};
+    for (final city in view.myCities) {
+      if (!mem.cityGained.containsKey(city.id)) continue;
+      final home = city.position;
+      if (!foes.any((p) => p.manhattanDistance(home) <= holdRadius)) continue;
+      final on = standing[home];
+      String? guard;
+      if (on != null) {
+        if (on.ownerID != s.playerId || !ids.contains(on.id) || !on.isCombatUnit || on.isSiege) continue;
+        guard = on.id;
+      } else {
+        final candidates = [
+          for (final id in ids)
+            if (byId[id] case final u?
+                when u.isCombatUnit && u.canAct && !u.isNaval && !u.isAir && !u.isSiege &&
+                    u.type != UnitType.commander && u.position.manhattanDistance(home) <= u.actionsLeft)
+              u,
+        ]..sort((a, b) => a.position.manhattanDistance(home).compareTo(b.position.manhattanDistance(home)));
+        for (final u in candidates) {
+          if (s.move(u.id, home)) {
+            guard = u.id;
+            standing[home] = _unit(u.id)!;
+            break;
+          }
+        }
+      }
+      if (guard == null) continue;
+      ids.remove(guard);
+      _strikeFromPlace(guard);
+    }
+  }
+
+  /// How long (rounds) a city just taken is held by a fighter on it (on trial).
+  static const holdRounds = 30;
+
+  /// How close (tiles) an enemy fighter must be before a city just taken is
+  /// held (on trial).
+  static const holdRadius = 8;
+
+  /// Units that walked into a building they took this turn: they stay on it.
+  final Set<String> _walkedIn = {};
 
   /// [id] hits the most valuable enemy in reach without moving.
   void _strikeFromPlace(String id) {
@@ -350,7 +425,7 @@ class MilitaryModule {
     final view = AiView(s.state, s.playerId);
     for (final id in ids) {
       final unit = _unit(id);
-      if (unit == null || !unit.canAct || unit.isNaval) continue;
+      if (unit == null || !unit.canAct || unit.isNaval || _walkedIn.contains(id)) continue;
       final t = _tac;
       if (t == null) return;
       final step = t.evade(unit, view.nearestCity(unit.position)?.position);
@@ -532,9 +607,10 @@ class MilitaryModule {
     final campaign = plan.campaignTarget;
     final target = owner == null
         ? null
-        : (campaign != null && _anyAt(v.enemyBuildings, campaign, owner))
-            ? campaign
-            : v.attackTargetOf(owner, unit.position);
+        : _fronts(v)[unit.id] ??
+            ((campaign != null && _anyAt(v.enemyBuildings, campaign, owner))
+                ? campaign
+                : v.attackTargetOf(owner, unit.position));
     // With a wall in the way the whole army works on one breach instead of
     // chipping at random walls.
     final breach = plan.breachId == null
@@ -561,6 +637,68 @@ class MilitaryModule {
       if (step != null && step != unit.position) s.move(unit.id, step);
     }
   }
+
+  /// On trial ('multiFront'): the whole army marched on one city at a time,
+  /// and a rival with dozens of cities founded new ones faster than it lost
+  /// them. The fighters nearest to the campaign city go there until they
+  /// are [frontMargin] times what can defend it (and at least half the
+  /// army); each of the others goes for the city of the same rival nearest
+  /// to it, within [frontReach] tiles, while that city's own defenders are
+  /// outnumbered the same way. Unit id -> its city; worked out once a turn.
+  Map<String, Position> _fronts(AiView v) {
+    final done = _frontMap;
+    if (done != null) return done;
+    final out = _frontMap = <String, Position>{};
+    final owner = plan.targetOwner, campaign = plan.campaignTarget;
+    if (owner == null || campaign == null || !AiExperiment.trial(s.playerId, 'multiFront')) return out;
+    final cities = [for (final c in v.citiesOf(owner)) if (c.position != campaign) c.position];
+    if (cities.isEmpty) return out;
+    final land = [
+      for (final u in v.army)
+        if (!u.isAir && !u.isNaval && !mem.drafted.contains(u.id)) u,
+    ]..sort((a, b) => a.position.manhattanDistance(campaign).compareTo(b.position.manhattanDistance(campaign)));
+    if (land.length < frontMinArmy) return out;
+    final need = frontMargin * AiPlan.localDefence(v, campaign);
+    var have = 0.0, i = 0;
+    while (i < land.length && (have < need || i < land.length ~/ 2)) {
+      have += AiView.strengthOf(land[i]);
+      i++;
+    }
+    final defence = <Position, double>{};
+    final sent = <Position, double>{};
+    for (; i < land.length; i++) {
+      final u = land[i];
+      Position? best;
+      var bestD = frontReach + 1;
+      for (final c in cities) {
+        final d = c.manhattanDistance(u.position);
+        if (d >= bestD) continue;
+        final guard = defence[c] ??= AiPlan.localDefence(v, c, radius: 6);
+        if ((sent[c] ?? 0) >= frontMargin * guard + frontExtra) continue;
+        bestD = d;
+        best = c;
+      }
+      if (best == null) continue;
+      out[u.id] = best;
+      sent[best] = (sent[best] ?? 0) + AiView.strengthOf(u);
+    }
+    return out;
+  }
+
+  Map<String, Position>? _frontMap;
+
+  /// A second front only from this many land fighters on (on trial).
+  static const frontMinArmy = 40;
+
+  /// How much more strength than the local defence a front gets (on trial).
+  static const double frontMargin = 2.0;
+
+  /// Strength a front gets beyond [frontMargin] times the defence (a few
+  /// fighters even for a bare city).
+  static const double frontExtra = 400;
+
+  /// How far (tiles) a fighter goes for a city of its own (on trial).
+  static const frontReach = 20;
 
   /// Whether a building of [owner] stands on [p] (a plain loop over the
   /// coordinates: comparing positions as values cost more than the loop).
@@ -655,6 +793,7 @@ class MilitaryModule {
 
     Position? bestTarget;
     var bestScore = -1e9;
+    var onBuilding = false;
     final tac = _tac;
     final hitsAir = unit.spec.hitsAir;
     final ux = unit.position.x, uy = unit.position.y;
@@ -675,6 +814,7 @@ class MilitaryModule {
         bestScore = score;
         bestAt = i;
         bestTarget = e.position;
+        onBuilding = false;
       }
     }
 
@@ -719,10 +859,21 @@ class MilitaryModule {
       if (score > bestScore) {
         bestScore = score;
         bestTarget = b.position;
+        onBuilding = b is! Wall;
       }
     }
     final target = bestTarget;
     if (target == null) return false;
+    // On trial: a building is taken by walking in where the way is free, so
+    // the fighter stands on it afterwards (a blow from next to it takes it
+    // too, but leaves it empty for the next enemy that walks in).
+    if (onBuilding && !unit.isSiege && cap.attackRange <= 1 && unit.canCapture &&
+        AiExperiment.trial(s.playerId, 'walkIn') &&
+        PathFinder.reachable(s.state, unit, unit.actionsLeft).containsKey(target) &&
+        s.move(unit.id, target)) {
+      _walkedIn.add(unit.id);
+      return true;
+    }
 
     final stand = tac != null && cap.attackRange > 1 && AiExperiment.on('kite')
         ? tac.standFor(unit, target, cap.attackRange, danger: scan.danger)

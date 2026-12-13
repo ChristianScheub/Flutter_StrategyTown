@@ -1400,7 +1400,9 @@ class AiView {
   ///
   /// With [busyDiscount] below 1, a rival that is at war with somebody else
   /// counts as that much weaker (its army is busy elsewhere).
-  String? weakestNeighbour({double distanceWeight = 0.8, double busyDiscount = 1}) {
+  String? weakestNeighbour(
+      {double distanceWeight = 0.8, double busyDiscount = 1, String? keep, double keepFactor = 1, double sharedFactor = 1}) {
+    final allies = sharedFactor == 1 ? const <String>{} : state.diplomacy.alliesOf(me);
     String? best;
     var bestScore = double.infinity;
     for (final owner in enemyOwnersWithCities) {
@@ -1417,7 +1419,9 @@ class AiView {
           state.activePlayerIds.any((o) => o != me && o != owner && DiplomacyRules.atWar(state, owner, o))) {
         defence *= busyDiscount;
       }
-      final score = defence + distanceWeight * nearest;
+      var score = defence + distanceWeight * nearest;
+      if (owner == keep) score *= keepFactor;
+      if (allies.isNotEmpty && allies.any((a) => DiplomacyRules.atWar(state, owner, a))) score *= sharedFactor;
       if (score < bestScore) {
         bestScore = score;
         best = owner;

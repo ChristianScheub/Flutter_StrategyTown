@@ -685,6 +685,15 @@ class DiplomacyModule {
     // One war at a time; a smart AI opens a second front only when far ahead.
     final atWar = _warWith(me);
     if (atWar.isNotEmpty) mem.lastWarTurn = s.state.turn;
+    // On trial ('joinAlly'): allies that each fought an enemy of their own
+    // beat neither; at war with one enemy, I also join my ally's war (when
+    // together we are clearly the stronger), so both armies fall on one.
+    final join = atWar.length == 1 && profile.advanced && AiExperiment.trial(me, 'joinAlly') ? _allyWarTarget() : null;
+    if (join != null) {
+      if (_inTruce(join)) return;
+      s.issue(DeclareWar(me, join));
+      return;
+    }
     if (atWar.isNotEmpty && !(_smart && atWar.length < 2 && _mine > 3 * _otherMax())) return;
     // Improved logic: an ally's war comes before opening a new front.
     final target = _allyWarTarget() ?? _planTarget() ?? _targetFromBoredom() ?? _revengeTarget();
