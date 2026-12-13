@@ -110,7 +110,7 @@ class ResearchModule {
     }
     // Sea and sky, once the technologies are there.
     if (done.contains('fishing') &&
-        v.buildingCount(BuildingType.harbour) < (v.myCities.length >= 5 ? 2 : 1) &&
+        v.buildingCount(BuildingType.harbour) < _harboursWanted(v) &&
         v.turn >= mem.harbourRetryTurn) {
       return BuildingType.harbour;
     }
@@ -347,12 +347,44 @@ class ResearchModule {
     return null;
   }
 
+  /// How many harbours the player wants: one, two from five cities. On trial
+  /// ('harbours'): one for every three cities by open water, up to five.
+  int _harboursWanted(AiView v) {
+    final base = v.myCities.length >= 5 ? 2 : 1;
+    if (!AiExperiment.trial(s.playerId, 'harbours')) return base;
+    final coastal = v.myCities.where((c) => _byOpenWater(c)).length;
+    final wanted = (coastal + 2) ~/ 3;
+    return wanted < base ? base : (wanted > 5 ? 5 : wanted);
+  }
+
+  /// Whether a harbour could stand on the land of the city [c]: open water
+  /// beside a tile of its core.
+  bool _byOpenWater(Building c) {
+    final r = CityArea.radiusFor(c is CityCenter ? c.level : 1) + 1;
+    final map = s.state.map;
+    for (var dx = -r; dx <= r; dx++) {
+      for (var dy = -r; dy <= r; dy++) {
+        if (dx.abs() + dy.abs() <= r && map.isOpenWater(c.position.x + dx, c.position.y + dy)) return true;
+      }
+    }
+    return false;
+  }
+
   /// Where [type] should go: harbours on the coast, airfields at the front
   /// city, flak towers in the city with the fewest, the rest near a safe city.
   Position? _findSite(AiView v, Unit builder, BuildingType type, MapScan scan) {
     switch (type) {
       case BuildingType.harbour:
-        final cities = v.economyCities(builder.position);
+        final more = AiExperiment.trial(s.playerId, 'harbours');
+        var cities = v.economyCities(builder.position, type: more ? BuildingType.harbour : null);
+        // On trial: only cities by open water and without a harbour of their own.
+        if (more) {
+          cities = [
+            for (final c in cities)
+              if (_byOpenWater(c) && v.buildingsNear(c.position, radius: 6, type: BuildingType.harbour) == 0) c
+          ];
+          if (cities.isEmpty) mem.harbourRetryTurn = v.turn + 20;
+        }
         if (cities.isEmpty) return null;
         // On a city tile at the coast or right next to one.
         Position? site;

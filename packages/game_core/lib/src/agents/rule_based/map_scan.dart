@@ -10,6 +10,7 @@ import '../../rules/build_rules.dart';
 import '../../rules/city_area.dart';
 import '../../rules/diplomacy_rules.dart';
 import '../../rules/path_finder.dart';
+import 'ai_profile.dart';
 
 /// Map queries for the AI. Movement in this game is a hop: a unit can go to
 /// any walkable tile within its remaining action points (Manhattan distance),
@@ -145,7 +146,7 @@ class MapScan {
   Position? stepToward(Unit unit, Position target, {int reserve = 0}) {
     final budget = unit.actionsLeft - reserve;
     if (budget <= 0) return null;
-    final route = PathFinder.path(state, unit, target);
+    final route = PathFinder.path(state, unit, target) ?? farRoute(unit, target);
     if (route != null) {
       if (route.isEmpty) return null;
       if (danger != null) return _safeStep(route, budget);
@@ -185,6 +186,8 @@ class MapScan {
       final route = PathFinder.path(state, unit, c, maxNodes: 3000);
       if (route != null && (best == null || route.length < best.length)) best = route;
     }
+    // The target may not be entered: the long way leads to the nearest tile in range.
+    if (best == null && candidates.isNotEmpty) best = farRoute(unit, candidates.first);
     if (best == null || best.isEmpty) return direct;
     final budget = unit.actionsLeft;
     if (danger != null) return _safeStep(best, budget);
@@ -209,6 +212,45 @@ class MapScan {
       }
     });
     return best;
+  }
+
+  /// On trial ('fords'): long routes the usual search gives up on (a river
+  /// with its ford far off, a long bay), kept per unit for some rounds, so
+  /// the unit walks round instead of waiting on the bank. Each round only the
+  /// stretch to a point some tiles ahead on the route is searched again.
+  static final Map<String, (Position, int, List<Position>)> _farRoutes = {};
+  static int _farRound = -1;
+
+  /// Rounds a long route (or the finding that there is none) is kept.
+  static const _farKeep = 10;
+
+  /// The way of [unit] to [target] beyond the usual search, or null.
+  List<Position>? farRoute(Unit unit, Position target) {
+    if (!AiExperiment.trial(unit.ownerID, 'fords')) return null;
+    if (unit.position.manhattanDistance(target) < 8) return null;
+    if (state.turn < _farRound) _farRoutes.clear(); // a new game
+    _farRound = state.turn;
+    final known = _farRoutes[unit.id];
+    if (known != null && known.$1.manhattanDistance(target) <= 3 && state.turn - known.$2 <= _farKeep) {
+      final route = known.$3;
+      if (route.isEmpty) return null;
+      // Where the unit is on the route (or close beside it), and the stretch on.
+      var at = -1;
+      for (var i = route.length - 1; i >= 0; i--) {
+        if (route[i].manhattanDistance(unit.position) <= 2) {
+          at = i;
+          break;
+        }
+      }
+      if (at >= 0) {
+        final ahead = at + 12 < route.length ? at + 12 : route.length - 1;
+        final leg = PathFinder.path(state, unit, route[ahead]);
+        if (leg != null && leg.isNotEmpty) return leg;
+      }
+    }
+    final route = PathFinder.path(state, unit, target, maxNodes: 30000);
+    _farRoutes[unit.id] = (target, state.turn, route ?? const []);
+    return route;
   }
 
   /// Like [nearest] around [origin], but only returns tiles that [unit] can

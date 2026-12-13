@@ -46,7 +46,8 @@ class FleetModule {
   void _train(AiView v) {
     final harbours = v.myBuildings.where((b) => b.type == BuildingType.harbour).toList();
     final fishers = v.unitCount(UnitType.fishingBoat);
-    final fishWanted = (harbours.length * 2).clamp(0, 4);
+    // On trial ('harbours'): two boats for every harbour, up to eight.
+    final fishWanted = (harbours.length * 2).clamp(0, AiExperiment.trial(s.playerId, 'harbours') ? 8 : 4);
     if (fishers < fishWanted && _hasFishNear(v, harbours)) {
       _trainOne(v, harbours, UnitType.fishingBoat);
     }
