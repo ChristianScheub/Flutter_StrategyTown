@@ -73,7 +73,7 @@ void main() {
   testWidgets('the gate meter shows the share against 60% and the key technology', (tester) async {
     await open(tester, third());
     expect(find.text('Gate to IV'), findsOneWidget);
-    expect(find.text('33 % of 60 %'), findsOneWidget);
+    expect(find.text('${(4 * 100 / eraIds(3).length).round()} % of 60 %'), findsOneWidget);
     expect(find.text('Engineering: locked'), findsOneWidget);
     expect(find.byKey(const ValueKey('eraGateMeter')), findsOneWidget);
     // The last era has no gate yet.

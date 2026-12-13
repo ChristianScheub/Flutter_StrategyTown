@@ -13,10 +13,11 @@ void main() {
       final three = eraIds(3).where((t) => t != 'engineering').toList();
       final s = eraWorld(research: {'h': {...upToEra(2), ...three.take(4)}});
       final gate = EraView.gateOf(s, 'h', 3)!;
-      expect(gate.total, 12);
+      final total = eraIds(3).length;
+      expect(gate.total, total);
       expect(gate.have, 4);
-      expect(gate.needed, 8);
-      expect(gate.percent, 33);
+      expect(gate.needed, (total * 0.6).ceil());
+      expect(gate.percent, (4 * 100 / total).round());
       expect(gate.goalPercent, 60);
       expect(gate.key!.id, 'engineering');
       expect(gate.open, isFalse);
@@ -26,9 +27,9 @@ void main() {
       final three = eraIds(3).where((t) => t != 'engineering').toList();
       final noKey = eraWorld(research: {'h': {...upToEra(2), ...three.take(9)}});
       expect(EraView.gateOf(noKey, 'h', 3)!.open, isFalse, reason: 'the key technology is missing');
-      final withKey = eraWorld(research: {'h': {...upToEra(2), ...three.take(7), 'engineering'}});
+      final withKey = eraWorld(research: {'h': {...upToEra(2), ...three.take((eraIds(3).length * 0.6).ceil() - 1), 'engineering'}});
       final gate = EraView.gateOf(withKey, 'h', 3)!;
-      expect(gate.have, 8);
+      expect(gate.have, (eraIds(3).length * 0.6).ceil());
       expect(gate.open, isTrue);
       expect(gate.keyDone, isTrue);
       expect(EraRules.eraOf(withKey, 'h'), 4);

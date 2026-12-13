@@ -14,7 +14,7 @@ void main() {
     test('says how the player stands to the rivals it may see', () {
       // 'h' reaches era IV (all of II and 8 of III with the key technology).
       final three = eraIds(3).where((t) => t != 'engineering').toList();
-      final h = {...upToEra(2), ...three.take(7), 'engineering'};
+      final h = {...upToEra(2), ...three.take((eraIds(3).length * 0.6).ceil() - 1), 'engineering'};
       var s = eraWorld(research: {'h': h, 'a': upToEra(3), 'b': upToEra(1), 'c': upToEra(2)});
       expect(EraRules.eraOf(s, 'h'), 4);
       final level = EraMoment.of(s, 'h', 4);
@@ -93,7 +93,7 @@ void main() {
   group('the round report', () {
     test('tells the era reached, research finished with catch-up, and technologies that changed hands', () {
       final three = eraIds(3).where((t) => t != 'engineering').toList();
-      final before = eraWorld(research: {'h': {...upToEra(2), ...three.take(7)}, 'c': upToEra(3)});
+      final before = eraWorld(research: {'h': {...upToEra(2), ...three.take((eraIds(3).length * 0.6).ceil() - 1)}, 'c': upToEra(3)});
       var after = ResearchRules.grant(before.copyWith(turn: before.turn + 1), 'h', 'engineering');
       // The ally 'c' knew engineering: the research was shortened.
       final entries = RoundReport.researchNews(before, after, 'h');
