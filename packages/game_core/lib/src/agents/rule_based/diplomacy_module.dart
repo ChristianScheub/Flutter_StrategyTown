@@ -297,6 +297,14 @@ class DiplomacyModule {
         // traitor or somebody they mean to fight gets none.
         if (_traitor(other)) return veto('you left an alliance');
         if (_wantsWarWith(other)) return veto('they mean to fight you');
+        // On trial: no technology for a rival that is stronger already or
+        // runs away with the game; an edge is not for sale to them.
+        if (terms != null &&
+            terms.techGet != null &&
+            AiExperiment.trial(me, 'techguard') &&
+            (theirs > techGuardRatio * mine || _runaway(other))) {
+          return veto('they will not arm a stronger rival');
+        }
         return conclude('the deal is worth it to them',
             terms != null && terms.hasTech ? 'price too low: the technology is worth more to them' : 'the deal is not worth it to them');
     }
@@ -346,6 +354,10 @@ class DiplomacyModule {
     if (theirs < landLeadRatio * mine || theirs < mine + 3) return false;
     return s.state.activePlayerIds.every((id) => id == other || cities(id) <= theirs);
   }
+
+  /// On trial ('techguard'): no technology is sold to a player whose army is
+  /// more than this times its own.
+  static const double techGuardRatio = 1.2;
 
   /// How many more cities (as a ratio) count as a lead in land.
   static const landLeadRatio = 1.3;
