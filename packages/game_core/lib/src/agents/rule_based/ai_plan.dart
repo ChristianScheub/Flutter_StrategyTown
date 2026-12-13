@@ -171,8 +171,9 @@ class AiPlan {
         .round()
         .clamp(2, maxCities ? (allCities ? (hugeCities ? expandHugeCities : expandAllCities) : expandMaxCities) : moreCities ? 16 : 10);
 
+    final judge = _judgeDefence(v, mem);
     // Where the siege would happen, and how big an army it needs.
-    final targetOwnerEarly = v.weakestNeighbour(distanceWeight: k.distanceWeight, busyDiscount: busy);
+    final targetOwnerEarly = v.weakestNeighbour(distanceWeight: k.distanceWeight, busyDiscount: busy, judge: judge);
     final probe = v.army.firstOrNull;
     final campaign = profile.advanced && AiExperiment.on('campaign') && targetOwnerEarly != null
         ? campaignTargetOf(v, targetOwnerEarly,
@@ -250,7 +251,7 @@ class AiPlan {
       Posture.defensive => 2 * profile.wariness,
     };
 
-    final targetOwner = v.weakestNeighbour(distanceWeight: k.distanceWeight, busyDiscount: busy);
+    final targetOwner = v.weakestNeighbour(distanceWeight: k.distanceWeight, busyDiscount: busy, judge: judge);
     final threats = v.threatsNear(radius: 7);
     final threatStrength = threats.fold(0.0, (sum, u) => sum + AiView.strengthOf(u));
     // Starting an attack needs the full siege army (more after heavy losses).
@@ -482,6 +483,21 @@ class AiPlan {
   /// How fast (per round) the remembered strength of a rival's army fades
   /// while it is out of sight (next logic): about half after 35 rounds.
   static const double rememberFade = 0.98;
+
+  /// With fog of war a rival whose army is out of sight looked the weakest,
+  /// and the AI picked the strongest one for its war again and again. Each
+  /// rival is judged by what defends it in sight, or by what was seen of it
+  /// before when that was more, fading slowly. Null without fog of war.
+  static double Function(String, double)? _judgeDefence(AiView v, AiMemory mem) {
+    if (!v.state.fogOfWar || !AiExperiment.fogNew(v.me)) return null;
+    final turn = v.turn;
+    return (owner, seen) {
+      final last = mem.seenRivalDefence[owner];
+      final remembered = last == null ? 0.0 : last.$2 * pow(rememberFade, turn - last.$1);
+      if (seen >= remembered) mem.seenRivalDefence[owner] = (turn, seen);
+      return max(seen, remembered);
+    };
+  }
 
   /// Strength of the enemy fighters that can come to the defence of [p]
   /// within a few rounds (improved logic).
