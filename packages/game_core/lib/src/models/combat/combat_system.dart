@@ -3,6 +3,7 @@ import '../units/civilian/unit_base_classes.dart';
 import '../units/unit.dart';
 import '../game/game_state.dart';
 import '../../rules/diplomacy_rules.dart';
+import '../../rules/era_rules.dart';
 import '../../rules/event_rules.dart';
 import '../../rules/garrison_rules.dart';
 import '../../rules/research_rules.dart';
@@ -31,11 +32,17 @@ class CombatSystem {
     return damageUnit(state, defender, damage, attacker.ownerID, isTower: isTower, spentId: spentId);
   }
 
+  /// The defence points [defender] has on top of its own against [attacker]:
+  /// its garrison ([GarrisonRules.bonus]) and, on the land of its own cities,
+  /// one for each era the attacker is ahead (at most 3, [EraRules.gapDefence]).
+  static int extraDefence(GameState state, Unit attacker, Unit defender) =>
+      GarrisonRules.bonus(state, defender) + EraRules.gapDefence(state, attacker.ownerID, defender.ownerID, defender.position);
+
   /// [attacker]'s damage on [defender] before research and the kind table:
-  /// its attack less 5 % per point of the defender's defence, garrison
-  /// included ([GarrisonRules.bonus]), never below a fifth (and at least 1).
+  /// its attack less 5 % per point of the defender's defence, garrison and
+  /// era gap included ([extraDefence]), never below a fifth (and at least 1).
   static int rawDamage(GameState state, Unit attacker, Unit defender) {
-    final bonus = GarrisonRules.bonus(state, defender);
+    final bonus = extraDefence(state, attacker, defender);
     if (bonus == 0) return attacker.combatCapability!.calculateDamage(defender);
     final attack = attacker.combatCapability!.attackValue;
     final reduction = ((defender.defenseValue + bonus) * 0.05).clamp(0.0, GarrisonRules.maxReduction);

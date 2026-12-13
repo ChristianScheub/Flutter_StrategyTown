@@ -1,6 +1,9 @@
 import '../models/game/game_state.dart';
+import '../models/map/position.dart';
 import '../models/research/technology.dart';
 import '../models/resource/resource.dart';
+import 'city_area.dart';
+import 'fog_of_war.dart';
 import 'research_rules.dart';
 
 /// One era of the research tree. The era of a technology is only a field
@@ -24,6 +27,10 @@ class EraInfo {
   const EraInfo(this.number, this.roman, this.name,
       {required this.costFactor, required this.minTurns, required this.maxTurns});
 }
+
+/// What a player may know of another one's research and how it helps (catch
+/// up): see [EraRules.catchUpShare].
+enum CatchUp { none, rival, ally }
 
 /// Research eras: the one place where the numbers of the five eras are
 /// defined (cost factors, research time bands, key technologies, catch-up,
@@ -155,6 +162,94 @@ class EraRules {
   /// It was 30 with three eras; the air opens with the last era now, about
   /// ten technologies later than before.
   static const int skyAndSeaTechs = 40;
+
+  // ---- catch up ------------------------------------------------------------------------
+
+  /// A technology that a rival you can see already knows takes this much
+  /// less time (a share of the rounds), and one an ally knows this much less.
+  /// The cost stays as it is.
+  static const double rivalShare = 0.30;
+  static const double allyShare = 0.50;
+
+  /// The research time never falls below this many rounds by catching up (a
+  /// technology that is shorter than this keeps its own time).
+  static const int minTurns = 2;
+
+  /// Rounds of a research that takes [turns] after [share] of them are saved.
+  static int shortened(int turns, double share) {
+    if (share <= 0 || turns <= minTurns) return turns;
+    final t = (turns * (1 - share)).round();
+    return t < minTurns ? minTurns : (t > turns ? turns : t);
+  }
+
+  /// The rivals [viewer] can see, for the catch-up and the comparison of
+  /// eras: without fog of war every other player still in the game. With
+  /// fog of war only those whose research is shared with [viewer] (allies,
+  /// partners of a deal to share sight) and those one of whose units or
+  /// buildings stands in [viewer]'s sight now.
+  static Set<String> visibleRivals(GameState state, String viewer) {
+    final others = [
+      for (final id in state.playerManager.playerIds)
+        if (id != viewer && !state.isEliminated(id)) id,
+    ];
+    if (!state.fogOfWar) return others.toSet();
+    final side = Vision.sideOf(state, viewer);
+    final seen = <String>{for (final id in others) if (side.contains(id)) id};
+    final rest = others.where((id) => !seen.contains(id)).toSet();
+    if (rest.isEmpty) return seen;
+    final vision = Vision.of(state, viewer);
+    for (final u in state.units) {
+      if (rest.contains(u.ownerID) && !seen.contains(u.ownerID) && vision.sees(u.position)) seen.add(u.ownerID);
+    }
+    for (final b in state.buildings) {
+      if (rest.contains(b.ownerID) && !seen.contains(b.ownerID) && vision.sees(b.position)) seen.add(b.ownerID);
+    }
+    return seen;
+  }
+
+  /// Which catch-up helps [playerId] with [techId]: an ally knows it, a
+  /// visible rival knows it, or nobody who counts.
+  /// [visible] may be given to ask for many technologies (see [visibleRivals]).
+  static CatchUp catchUpOf(GameState state, String playerId, String techId, {Set<String>? visible}) {
+    if (state.playerManager.playerIds.length < 2) return CatchUp.none;
+    for (final ally in state.diplomacy.alliesOf(playerId)) {
+      if (!state.isEliminated(ally) && state.researchOf(ally).completed.contains(techId)) return CatchUp.ally;
+    }
+    final rivals = visible ?? visibleRivals(state, playerId);
+    for (final id in rivals) {
+      if (state.researchOf(id).completed.contains(techId)) return CatchUp.rival;
+    }
+    return CatchUp.none;
+  }
+
+  /// The share of the research time [playerId] saves on [tech] by catching up.
+  static double catchUpShare(GameState state, String playerId, Technology tech, {Set<String>? visible}) {
+    return switch (catchUpOf(state, playerId, tech.id, visible: visible)) {
+      CatchUp.ally => allyShare,
+      CatchUp.rival => rivalShare,
+      CatchUp.none => 0.0,
+    };
+  }
+
+  // ---- the era gap in defence ------------------------------------------------------------
+
+  /// A defender in its own city area gets this many defence points for each
+  /// era its attacker is ahead of it, up to [gapDefenceMax] points (each
+  /// point cuts the damage by 5%, as every point of defence does).
+  static const int gapDefencePerEra = 1;
+  static const int gapDefenceMax = 3;
+
+  /// Defence points the defender of [defenderOwner] has at [at] against a
+  /// unit of [attackerOwner] for the eras it lacks: only on the core of one
+  /// of its own cities, 0 anywhere else or when it is not behind.
+  static int gapDefence(GameState state, String attackerOwner, String defenderOwner, Position at) {
+    if (attackerOwner == defenderOwner) return 0;
+    final gap = eraOf(state, attackerOwner) - eraOf(state, defenderOwner);
+    if (gap <= 0) return 0;
+    if (CityArea.of(state).ownerAt(at) != defenderOwner) return 0;
+    final points = gap * gapDefencePerEra;
+    return points > gapDefenceMax ? gapDefenceMax : points;
+  }
 }
 
 class _Scaled {
