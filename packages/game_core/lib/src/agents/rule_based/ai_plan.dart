@@ -238,12 +238,6 @@ class AiPlan {
       armyTarget = armyTarget < siegeNeed + 5 ? (siegeNeed + 5).clamp(0, armyCap) : armyTarget;
     }
 
-    // With fog of war most of a rival's army is out of sight, so matching the
-    // armies seen leaves the army too small. An AI that cannot spend its
-    // wealth anyway trains as far as its cities allow, while its phase (to
-    // settle, to grow) is still chosen by the usual target.
-    final trainTarget =
-        wantsArmy && v.state.fogOfWar && AiExperiment.fogNew(v.me) && wealth >= richWealth ? armyCap : armyTarget;
     final barracksTarget = !wantsArmy
         ? 0
         : (posture == Posture.calm ? 1 + cities ~/ 3 : 1 + cities ~/ 2) * (profile.doctrines ? 2 : 1);
@@ -358,7 +352,7 @@ class AiPlan {
       lumberTarget: lumberTarget,
       minesTarget: minesTarget,
       citiesTarget: citiesTarget,
-      armyTarget: trainTarget,
+      armyTarget: armyTarget,
       barracksTarget: barracksTarget,
       foodReserve: foodReserve,
       savingForBarracks: savingForBarracks,
@@ -398,10 +392,6 @@ class AiPlan {
 
   /// The share of the largest rival army the next logic keeps at least.
   static const double matchShare = 0.8;
-
-  /// Food, wood and stone together above which the army is raised to its cap
-  /// under fog of war.
-  static const int richWealth = 100000;
 
   /// Fighters of the largest army seen of a player that is not my ally;
   /// what went out of sight is remembered and fades like [rememberFade].
