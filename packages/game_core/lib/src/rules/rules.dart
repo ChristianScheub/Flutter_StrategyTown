@@ -13,6 +13,7 @@ export 'training_rules.dart';
 export 'path_finder.dart';
 export 'healing_rules.dart';
 export 'research_rules.dart';
+export 'tech_trade_rules.dart';
 export 'trade_rules.dart';
 export 'naval_rules.dart';
 export 'engineering_rules.dart';

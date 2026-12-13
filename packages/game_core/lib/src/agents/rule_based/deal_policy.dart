@@ -1,6 +1,8 @@
 import '../../models/game/deal.dart';
 import '../../models/game/diplomacy_factors.dart';
+import '../../models/research/technology.dart';
 import '../../models/resource/resource.dart';
+import '../../rules/era_rules.dart';
 
 /// What a computer player does with deals (deep diplomacy). One table by
 /// level (`AiProfile.dealPolicy`) and one block of numbers ([DealWeights]):
@@ -52,6 +54,44 @@ class DealWeights {
 
   /// Rounds between two offers of its own to one player.
   static const int offerEvery = 12;
+
+  // ---- technologies (see TechTradeRules) ----
+
+  /// A technology counts its value points ([EraRules.valueOf]) as units of
+  /// payment, at [unitPoints] each. Given away it counts [techSellFactor]
+  /// times as much (it gives a rival an edge), so the price has to be that
+  /// much higher; got, it counts once.
+  static const double techSellFactor = 1.5;
+
+  /// It offers to buy a technology it sees a player has at this many times
+  /// the value points (a little above what a seller wants), and at most once
+  /// in [techOfferEvery] rounds to one player, from this round on.
+  static const double techBuyPrice = 1.6;
+  static const int techOfferEvery = 24;
+  static const int techOfferFrom = 30;
+
+  /// It offers to buy only from players it thinks this well of (opinion points).
+  static const double techFriendOpinion = 0;
+
+  /// It pays at most this share of a store and keeps its reserve for a
+  /// technology.
+  static const double techPayShare = 0.5;
+
+  /// The points of the technology of [terms] as the one who is asked sees
+  /// it (terms from the proposer's side): [scale] divides the worth of units
+  /// as for payments. Null without a technology.
+  static DiplomacyFactor? techFactor(DealTerms terms, {double scale = 1}) {
+    if (!terms.hasTech) return null;
+    final id = terms.techGive ?? terms.techGet!;
+    final tech = TechTree.standard.byId(id);
+    final value = tech == null ? 0 : EraRules.valueOf(tech);
+    final name = tech?.name ?? id;
+    if (terms.techGive != null) {
+      return DiplomacyFactor('Technology to them', value * unitPoints / scale, '$name, worth $value points');
+    }
+    return DiplomacyFactor(
+        'Technology from them', -value * techSellFactor * unitPoints / scale, '$name, worth $value points, they ask ${techSellFactor}x');
+  }
 
   /// A tribute for peace: this share of its largest store, at least [tributeMin].
   static const double tributeShare = 0.1;
@@ -127,6 +167,8 @@ class DealWeights {
     }
     if (terms.sight) out.add(const DiplomacyFactor('Shared sight', sightPoints, 'both see what the other sees'));
     if (terms.guarantee) out.add(const DiplomacyFactor('Border guarantee', guaranteePoints, 'troops stay off each other\'s land'));
+    final tech = techFactor(terms, scale: scale);
+    if (tech != null) out.add(tech);
     return out;
   }
 
@@ -161,6 +203,10 @@ class DealWeights {
     }
     if (terms.sight) out.add(const DiplomacyFactor('Shared sight', sightPoints, 'both see what the other sees'));
     if (terms.guarantee) out.add(const DiplomacyFactor('Border guarantee', guaranteePoints, 'troops stay off each other\'s land'));
+    // A technology is worth what a unit is worth to a player with this much in store (on average).
+    final mean = stock.values.isEmpty ? 0 : stock.values.fold(0, (a, b) => a + b) ~/ stock.length;
+    final tech = techFactor(terms, scale: needScale(mean));
+    if (tech != null) out.add(tech);
     return out;
   }
 

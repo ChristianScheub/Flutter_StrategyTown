@@ -1,7 +1,8 @@
+import '../models/game/deal.dart';
 import '../models/game/game_state.dart';
-import '../models/map/position.dart';
 import '../models/research/technology.dart';
 import '../models/resource/resource.dart';
+import '../models/map/position.dart';
 import 'city_area.dart';
 import 'fog_of_war.dart';
 import 'research_rules.dart';
@@ -250,6 +251,33 @@ class EraRules {
     final points = gap * gapDefencePerEra;
     return points > gapDefenceMax ? gapDefenceMax : points;
   }
+
+  // ---- technology trade ---------------------------------------------------------------------
+
+  /// A technology is worth this many value points for each round of its
+  /// research time and each point of the cost factor of its era (the points
+  /// are units of resources, like the payments of a deal).
+  static const int valuePerRoundAndFactor = 20;
+
+  /// Rounds before a computer player may take or give a technology again to
+  /// or from another computer player (one per computer player in this time).
+  static const int aiWindow = 10;
+
+  /// Rounds between two technologies of a pair of which one is a person.
+  static const int humanWindow = 3;
+
+  /// Rounds in which a technology that was bought cannot be sold on.
+  static const int resaleBan = 20;
+
+  /// The longest time a record of a transfer is kept (the longest window).
+  static const int recordRounds = 20;
+
+  /// What [tech] is worth in value points: its research time times the cost
+  /// factor of its era times [valuePerRoundAndFactor].
+  static int valueOf(Technology tech) => tech.turns * info(tech.era).costFactor * valuePerRoundAndFactor;
+
+  /// Whether [t] happened in the last [window] rounds before round [now].
+  static bool recent(TechTransfer t, int now, int window) => now - t.round < window;
 }
 
 class _Scaled {

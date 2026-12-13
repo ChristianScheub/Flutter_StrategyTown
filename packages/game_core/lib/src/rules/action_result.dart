@@ -61,6 +61,10 @@ enum ActionError {
   /// A diplomatic step the current relation does not allow.
   diplomacyInvalid,
 
+  /// A technology may not change hands in this deal (`TechTradeRules.problem`
+  /// says why).
+  techTradeInvalid,
+
   /// War cannot be declared yet after a peace treaty.
   peaceLock,
 
