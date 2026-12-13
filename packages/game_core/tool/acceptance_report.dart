@@ -74,6 +74,9 @@ void main(List<String> args) {
           'attacks ${avg('attacks').toStringAsFixed(0)}, at war blind ${avg('blindWar').toStringAsFixed(1)} rounds'
           '${list.any((x) => x.$2['settlerAge'] != null) ? ', settlers: oldest ${list.fold<int>(0, (a, x) => max(a, x.$2['settlerAge'] as int? ?? 0))}, '
               'rounds ${avg2('settlerRounds').toStringAsFixed(0)}' : ''}');
+      if (list.any((x) => x.$2['harbours'] != null)) {
+        print('           at the end per player: harbours ${avg2('harbours').toStringAsFixed(1)}, ships ${avg2('ships').toStringAsFixed(1)}');
+      }
       if (list.any((x) => (x.$2['ruins'] as int? ?? 0) > 0)) {
         print('           ruins: appeared ${avg2('ruins').toStringAsFixed(1)}, taken ${avg2('ruinsTaken').toStringAsFixed(1)} per player');
       }

@@ -138,6 +138,7 @@ class DiplomacyModule {
   // ---- the turn ---------------------------------------------------------------------
 
   void run() {
+    if (AiExperiment.trial(me, 'offers')) _learnFromAnswers();
     _answer();
     _makePeace();
     if (_smart) _betrayIfWinning();
@@ -187,10 +188,14 @@ class DiplomacyModule {
 
     DiplomacyAnswer conclude(String yesWhy, String noWhy) {
       // Deep diplomacy: what the offer carries (payment, trade, sight, guarantee) in points.
-      if (terms != null) factors.addAll(DealWeights.factors(terms));
+      if (terms != null) {
+        factors.addAll(AiExperiment.trial(me, 'deals')
+            ? DealWeights.factors(terms, stock: _stock())
+            : DealWeights.factors(terms, scale: _paymentScale));
+      }
       // On trial: a demand from a clearly stronger player is weighed against
       // a war with it, as a person would (paying can be cheaper than fighting).
-      if (terms != null && _deep && AiExperiment.fogNew(me) && terms.getTotal > terms.giveTotal &&
+      if (terms != null && _deep && AiExperiment.trial(me, 'deals') && terms.getTotal > terms.giveTotal &&
           theirs > DealWeights.fearFrom * mine) {
         final fear = min(DealWeights.fearMax, (theirs / max(mine, 1.0) - 1) * DealWeights.fearPoints);
         factors.add(DiplomacyFactor('Your army is stronger', fear, 'paying is cheaper than a war with you'));
@@ -207,7 +212,7 @@ class DiplomacyModule {
       final why = yes == base ? (yes ? yesWhy : noWhy) : (yes ? 'they think well of you' : 'they think badly of you');
       // A no that a payment would turn into a yes says how much (deep, and only for AIs that take payments).
       final shortfall = -factors.fold(0.0, (a, f) => a + f.value);
-      final units = !yes && _deep && profile.dealPolicy.acceptsPayments ? DealWeights.paymentFor(shortfall) : null;
+      final units = !yes && _deep && profile.dealPolicy.acceptsPayments ? DealWeights.paymentFor(shortfall, scale: _paymentScale) : null;
       return DiplomacyAnswer(yes: yes, why: why, factors: factors, paymentUnits: units);
     }
 
@@ -370,6 +375,13 @@ class DiplomacyModule {
     return DealTerms(give: {type: amount});
   }
 
+  /// What payments are worth to this AI (see [DealWeights.paymentScale]): on
+  /// trial by its stores, else every unit alike.
+  double get _paymentScale {
+    if (!AiExperiment.trial(me, 'deals')) return 1;
+    return DealWeights.paymentScale(_stock().values.fold(0, (a, b) => a + b));
+  }
+
   Map<ResourceType, int> _stock() {
     final r = s.state.getPlayerResources(me);
     return {for (final t in ResourceType.values) t: r.getAmount(t)};
@@ -381,7 +393,7 @@ class DiplomacyModule {
   /// high regard. Everything it weighs is in [DealWeights].
   void _offerDeals() {
     if (!_deep || !profile.dealPolicy.offers || s.state.turn < 10) return;
-    if (AiExperiment.fogNew(me)) {
+    if (AiExperiment.trial(me, 'deals')) {
       _offerDealsLikeATrader();
       return;
     }
@@ -450,7 +462,7 @@ class DiplomacyModule {
       } else if (_strengthOf(id) * DealWeights.demandFrom < _mine) {
         // Much stronger: a tribute of what it is short of, the way a strong
         // neighbour asks (the other weighs it against a war).
-        terms = DealTerms(get: {need: DealWeights.demandAmount});
+        terms = DealTerms(get: {need: max(DealWeights.demandAmount, (surplus * DealWeights.sizeShare).round())});
       } else if (!running.any((d) => d.terms.hasTrade) &&
           surplus >= DealWeights.tradeSurplus &&
           short * DealWeights.tradeImbalance < surplus) {
@@ -459,7 +471,7 @@ class DiplomacyModule {
         final amount = (surplus * DealWeights.tradeShare).round().clamp(DealWeights.tradeAmount, max(DealWeights.tradeAmount, top)).toInt();
         terms = DealTerms(rounds: DealWeights.traderRounds).withTrade(give, amount, need, amount);
       } else if (short < DealWeights.buyBelow && surplus >= DealWeights.tradeSurplus) {
-        final want = DealWeights.buyAmount;
+        final want = max(DealWeights.buyAmount, (surplus * DealWeights.sizeShare).round());
         final pay = (want * DealWeights.buyPremium).round().clamp(1, DealRules.paymentCap(state, me, give));
         if (pay * 2 <= surplus) terms = DealTerms(give: {give: pay}, get: {need: want});
       }
@@ -698,12 +710,53 @@ class DiplomacyModule {
   // ---- helpers ---------------------------------------------------------------------------------
 
   /// Proposes [kind] to [id] unless it did so a moment ago. True if sent.
+  /// On trial ('offers'): after each no to the same offer it waits twice as
+  /// long (up to [refusedMax] times), until the other says yes or the two
+  /// stand differently with each other: asking again and again for what was
+  /// just turned down is no way to deal with anybody.
   bool _propose(String id, ProposalKind kind, {DealTerms? terms, int cooldown = _cooldown}) {
     final key = '${kind.name}|$id';
     final last = mem.proposedAt[key];
+    final status = s.state.diplomacy.status(me, id);
+    if (AiExperiment.trial(me, 'offers')) {
+      final refused = mem.refused[key];
+      if (refused != null && refused.$2 != status) mem.refused.remove(key);
+      final streak = mem.refused[key]?.$1 ?? 0;
+      cooldown *= 1 << min(streak, refusedMax);
+    }
     if (last != null && s.state.turn - last < cooldown) return false;
     final r = s.issue(Propose(me, id, kind, terms));
     if (r.ok || r.error != null) mem.proposedAt[key] = s.state.turn;
+    if (r.ok && AiExperiment.trial(me, 'offers')) mem.offersOpen[key] = (s.state.turn, status);
     return r.ok;
+  }
+
+  /// At most 2^this times the usual wait after offers turned down.
+  static const int refusedMax = 4;
+
+  /// On trial ('offers'): its offers that are no longer open were answered;
+  /// a yes clears the count of refusals, a no adds one.
+  void _learnFromAnswers() {
+    final state = s.state;
+    final d = state.diplomacy;
+    for (final e in mem.offersOpen.entries.toList()) {
+      final [kindName, id] = e.key.split('|');
+      final kind = ProposalKind.values.firstWhere((k) => k.name == kindName);
+      if (d.proposals.any((p) => p.from == me && p.to == id && p.kind == kind)) continue;
+      mem.offersOpen.remove(e.key);
+      final (sent, before) = e.value;
+      final now = d.status(me, id);
+      final yes = switch (kind) {
+        ProposalKind.peace => before == DiplomaticStatus.war && now != DiplomaticStatus.war,
+        ProposalKind.pact => now == DiplomaticStatus.pact,
+        ProposalKind.alliance => now == DiplomaticStatus.alliance,
+        ProposalKind.deal => d.deals.any((x) => x.involves(me) && x.involves(id) && x.since >= sent),
+      };
+      if (yes) {
+        mem.refused.remove(e.key);
+      } else {
+        mem.refused[e.key] = ((mem.refused[e.key]?.$1 ?? 0) + 1, now);
+      }
+    }
   }
 }
