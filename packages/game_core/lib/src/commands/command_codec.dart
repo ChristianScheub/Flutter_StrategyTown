@@ -55,6 +55,8 @@ class CommandCodec {
               'amount': c.amount,
             },
           StartResearch() => {'universityId': c.universityId, 'techId': c.techId},
+          BuyMastery() => {'line': c.line, if (c.level != null) 'level': c.level},
+          ChooseEraGift() => {'line': c.line},
           DeclareWar() => {'other': c.other},
           Propose() => {'other': c.other, 'kind': c.kind.name, if (c.terms != null) 'terms': c.terms!.toJson()},
           EndDeal() => {'other': c.other},
@@ -97,6 +99,9 @@ class CommandCodec {
           json['amount'] is int ? json['amount'] as int : throw const CommandParseException('Missing or invalid "amount"')),
       'startResearch' =>
         StartResearch(player, _string(json, 'universityId'), _string(json, 'techId')),
+      'buyMastery' => BuyMastery(player, _string(json, 'line'),
+          level: json['level'] is int ? json['level'] as int : null),
+      'chooseEraGift' => ChooseEraGift(player, _string(json, 'line')),
       'declareWar' => DeclareWar(player, _string(json, 'other')),
       'propose' => Propose(player, _string(json, 'other'), _enum(ProposalKind.values, json, 'kind'),
           json['terms'] is Map<String, dynamic> ? DealTerms.fromJson(json['terms'] as Map<String, dynamic>) : null),

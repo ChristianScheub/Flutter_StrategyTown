@@ -108,6 +108,24 @@ class StartResearch extends GameCommand {
   String get type => 'startResearch';
 }
 
+/// Buys the next level of the mastery [line] (the name of a `MasteryLine`).
+/// [level], when given, must be that next level. A free university works on it.
+class BuyMastery extends GameCommand {
+  final String line;
+  final int? level;
+  const BuyMastery(super.playerId, this.line, {this.level});
+  @override
+  String get type => 'buyMastery';
+}
+
+/// Uses a free mastery level (the gift of a new era) on [line].
+class ChooseEraGift extends GameCommand {
+  final String line;
+  const ChooseEraGift(super.playerId, this.line);
+  @override
+  String get type => 'chooseEraGift';
+}
+
 /// Exchanges [amount] of [from] for [to] at a market (2:1).
 class Exchange extends GameCommand {
   final String marketId;
