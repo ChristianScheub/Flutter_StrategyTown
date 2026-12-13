@@ -2,7 +2,7 @@ import 'package:game_core/game_core.dart';
 import 'package:test/test.dart';
 
 /// A building of [type] at [level] with the stored yield the game gives it
-/// (each upgrade x1.4, rounded).
+/// (each upgrade x1.4 up to level 7, x1.2 above, rounded).
 Building at(BuildingType type, int level) {
   Building b = switch (type) {
     BuildingType.farm => Farm.create(const Position(x: 1, y: 1), ownerID: 'p'),
@@ -18,9 +18,9 @@ Building at(BuildingType type, int level) {
 void main() {
   // The measured table (formula_base): real payback = cost / real gain, no
   // research, multiplier 1.
-  const farm = {1: 14.3, 6: 5.2, 10: 17.5, 20: 27.5};
-  const mine = {1: 7.8, 6: 2.8, 10: 17.4, 20: 27.5};
-  const lumber = {1: 10.9, 6: 4.0};
+  const farm = {1: 14.3, 6: 5.2, 7: 12.0, 10: 15.9, 20: 40.5, 30: 105.0};
+  const mine = {1: 7.8, 6: 2.8, 7: 12.1, 10: 15.5, 20: 40.5, 30: 104.5};
+  const lumber = {1: 10.9, 6: 4.0, 7: 11.6, 20: 40.2};
 
   group('real payback matches the measurements', () {
     for (final (type, table) in [
@@ -39,8 +39,8 @@ void main() {
 
   test('the gain is the stored yield of the next level minus now', () {
     final p = UpgradePayback.forStored(at(BuildingType.farm, 10))!;
-    expect(p.gain, {ResourceType.food: 84});
-    expect(p.cost, {ResourceType.food: 1470});
+    expect(p.gain, {ResourceType.food: 26});
+    expect(p.cost, {ResourceType.food: 414});
     final m = UpgradePayback.forStored(at(BuildingType.mine, 6))!;
     expect(m.gain[ResourceType.stone], greaterThan(0));
     expect(m.gain[ResourceType.iron], greaterThan(0));
@@ -50,12 +50,12 @@ void main() {
     final plain = UpgradePayback.forStored(at(BuildingType.farm, 10))!;
     final boosted = UpgradePayback.forStored(at(BuildingType.farm, 10), multiplier: 1.8)!;
     expect(boosted.rounds, lessThan(plain.rounds));
-    expect(boosted.gain[ResourceType.food], 151);
+    expect(boosted.gain[ResourceType.food], 46);
   });
 
   test('a discount on the cost shortens the payback', () {
     final b = at(BuildingType.farm, 10);
-    final half = UpgradePayback.forStored(b, cost: {ResourceType.food: 735})!;
+    final half = UpgradePayback.forStored(b, cost: {ResourceType.food: 207})!;
     expect(half.rounds, closeTo(UpgradePayback.forStored(b)!.rounds / 2, 0.01));
   });
 
@@ -69,14 +69,16 @@ void main() {
     PaybackTone toneOf(int level) => UpgradePayback.forStored(at(BuildingType.farm, level))!.tone;
     expect(toneOf(6), PaybackTone.good); // 5.2
     expect(toneOf(1), PaybackTone.ok); // 14.3
-    expect(toneOf(20), PaybackTone.ok); // 27.5
-    expect(toneOf(30), PaybackTone.slow); // 37.5
+    expect(toneOf(10), PaybackTone.ok); // 15.9
+    expect(toneOf(20), PaybackTone.slow); // 40.5
+    expect(toneOf(30), PaybackTone.slow); // 105
   });
 
   test('shown rounds: rounded up, more than 60 is not given', () {
     expect(UpgradePayback.forStored(at(BuildingType.farm, 1))!.shownRounds, 15);
-    expect(UpgradePayback.forStored(at(BuildingType.farm, 40))!.shownRounds, 48);
-    expect(UpgradePayback.forStored(at(BuildingType.farm, 40), cost: {ResourceType.food: 1000000000})!.shownRounds,
+    expect(UpgradePayback.forStored(at(BuildingType.farm, 20))!.shownRounds, 41);
+    expect(UpgradePayback.forStored(at(BuildingType.farm, 30))!.shownRounds, isNull); // 105 rounds
+    expect(UpgradePayback.forStored(at(BuildingType.farm, 20), cost: {ResourceType.food: 1000000000})!.shownRounds,
         isNull);
   });
 

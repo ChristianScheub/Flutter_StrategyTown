@@ -2,6 +2,7 @@ import '../game_rng.dart';
 import 'building.dart';
 import '../map/position.dart';
 import '../resource/resource.dart';
+import '../../rules/economy_rules.dart';
 
 class LumberCamp extends Building {
   final int woodPerTurn;
@@ -60,15 +61,13 @@ class LumberCamp extends Building {
 
   @override
   LumberCamp applyUpgradeValues() {
-    return copyWith(
-      woodPerTurn: (woodPerTurn * 1.4).round(),
-    );
+    return copyWith(woodPerTurn: EconomyRules.nextStoredYield(woodPerTurn, level));
   }
 
   @override
   Map<ResourceType, int> getProduction() {
-    final bonus = 1.0 + (level - 1) * 0.2;
-    return {ResourceType.wood: (woodPerTurn * bonus).round()};
+    // What the camp pays out (before research and bonus buildings).
+    return {ResourceType.wood: woodPerTurn};
   }
 
   @override
