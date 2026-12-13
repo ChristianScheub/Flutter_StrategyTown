@@ -189,13 +189,13 @@ class DiplomacyModule {
     DiplomacyAnswer conclude(String yesWhy, String noWhy) {
       // Deep diplomacy: what the offer carries (payment, trade, sight, guarantee) in points.
       if (terms != null) {
-        factors.addAll(AiExperiment.trial(me, 'deals')
+        factors.addAll(_dealPart('need')
             ? DealWeights.factors(terms, stock: _stock())
             : DealWeights.factors(terms, scale: _paymentScale));
       }
       // On trial: a demand from a clearly stronger player is weighed against
       // a war with it, as a person would (paying can be cheaper than fighting).
-      if (terms != null && _deep && AiExperiment.trial(me, 'deals') && terms.getTotal > terms.giveTotal &&
+      if (terms != null && _deep && _dealPart('fear') && terms.getTotal > terms.giveTotal &&
           theirs > DealWeights.fearFrom * mine) {
         final fear = min(DealWeights.fearMax, (theirs / max(mine, 1.0) - 1) * DealWeights.fearPoints);
         factors.add(DiplomacyFactor('Your army is stronger', fear, 'paying is cheaper than a war with you'));
@@ -378,7 +378,7 @@ class DiplomacyModule {
   /// What payments are worth to this AI (see [DealWeights.paymentScale]): on
   /// trial by its stores, else every unit alike.
   double get _paymentScale {
-    if (!AiExperiment.trial(me, 'deals')) return 1;
+    if (!_dealPart('need')) return 1;
     return DealWeights.paymentScale(_stock().values.fold(0, (a, b) => a + b));
   }
 
@@ -393,7 +393,7 @@ class DiplomacyModule {
   /// high regard. Everything it weighs is in [DealWeights].
   void _offerDeals() {
     if (!_deep || !profile.dealPolicy.offers || s.state.turn < 10) return;
-    if (AiExperiment.trial(me, 'deals')) {
+    if (_offerParts.any(_dealPart)) {
       _offerDealsLikeATrader();
       return;
     }
@@ -431,6 +431,13 @@ class DiplomacyModule {
   /// - from a much weaker player, a tribute of what it is short of;
   /// - when it is very short of something, buying it once for a surplus, at
   ///   a premium.
+  /// The parts of the deals on trial that make offers.
+  static const _offerParts = ['sight', 'guarantee', 'demand', 'trade', 'buy'];
+
+  /// Whether this AI plays the part [part] of the deals on trial: under its
+  /// own name ('deals-sight', ...) or with all of them ('deals').
+  bool _dealPart(String part) => AiExperiment.trial(me, 'deals') || AiExperiment.trial(me, 'deals-$part');
+
   void _offerDealsLikeATrader() {
     final state = s.state;
     final stock = _stock();
@@ -451,18 +458,28 @@ class DiplomacyModule {
       if (opinion < DealWeights.dislike) continue;
       final running = state.diplomacy.deals.where((d) => d.involves(me) && d.involves(id)).toList();
       DealTerms? terms;
-      if (!running.any((d) => d.terms.sight) &&
-          (state.diplomacy.alliesOf(me).contains(id) || _sharedEnemy(me, id))) {
+      final ally = state.diplomacy.alliesOf(me).contains(id);
+      if (!running.any((d) => d.terms.sight) && (ally || _dealPart('sight') && _sharedEnemy(me, id))) {
         terms = const DealTerms(sight: true, rounds: DealWeights.sightRounds);
-      } else if (atWar &&
+      } else if (_dealPart('guarantee') &&
+          atWar &&
           !running.any((d) => d.terms.guarantee) &&
           !_wantsWarWith(id) &&
           _strengthOf(id) >= DealWeights.guaranteeStrength * _mine) {
         terms = const DealTerms(guarantee: true, rounds: DealWeights.sightRounds);
-      } else if (_strengthOf(id) * DealWeights.demandFrom < _mine) {
+      } else if (_dealPart('demand') && _strengthOf(id) * DealWeights.demandFrom < _mine) {
         // Much stronger: a tribute of what it is short of, the way a strong
         // neighbour asks (the other weighs it against a war).
         terms = DealTerms(get: {need: max(DealWeights.demandAmount, (surplus * DealWeights.sizeShare).round())});
+      } else if (!_dealPart('trade')) {
+        // The trade as without the trial: even and small, with a friend.
+        if (opinion >= DealWeights.tradeFriendOpinion &&
+            !running.any((d) => d.terms.hasTrade) &&
+            surplus >= 100 &&
+            short * 2 <= surplus) {
+          terms = const DealTerms(rounds: DealWeights.tradeRounds)
+              .withTrade(give, DealWeights.tradeAmount, need, DealWeights.tradeAmount);
+        }
       } else if (!running.any((d) => d.terms.hasTrade) &&
           surplus >= DealWeights.tradeSurplus &&
           short * DealWeights.tradeImbalance < surplus) {
@@ -470,7 +487,8 @@ class DiplomacyModule {
         final top = min(DealRules.tradeCap(state, me, give), DealRules.tradeCap(state, id, need));
         final amount = (surplus * DealWeights.tradeShare).round().clamp(DealWeights.tradeAmount, max(DealWeights.tradeAmount, top)).toInt();
         terms = DealTerms(rounds: DealWeights.traderRounds).withTrade(give, amount, need, amount);
-      } else if (short < DealWeights.buyBelow && surplus >= DealWeights.tradeSurplus) {
+      }
+      if (terms == null && _dealPart('buy') && short < DealWeights.buyBelow && surplus >= DealWeights.tradeSurplus) {
         final want = max(DealWeights.buyAmount, (surplus * DealWeights.sizeShare).round());
         final pay = (want * DealWeights.buyPremium).round().clamp(1, DealRules.paymentCap(state, me, give));
         if (pay * 2 <= surplus) terms = DealTerms(give: {give: pay}, get: {need: want});
