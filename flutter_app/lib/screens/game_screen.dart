@@ -63,6 +63,7 @@ import '../ui3d/army/march_cards.dart';
 import '../utils/unit_names.dart';
 import 'package:game_core/game_core.dart';
 import '../utils/amounts.dart';
+import '../widgets/explore_marks.dart';
 import '../widgets/founding_go_button.dart';
 import '../widgets/founding_view.dart';
 
@@ -1170,6 +1171,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
       // Wenn eine Einheit ausgewählt ist, übergebe die gültigen Bewegungspositionen
       validMovePositions: moves,
       founding: FoundingView.of(gameState, _known(gameState), selection.selectedUnit, reach: moves),
+      exploreMarks: ExploreMark.of(gameState, ref.read(autoHarvestProvider)),
       mines: gameState
           .visibleMines(gameState.currentPlayerId)
           .keys

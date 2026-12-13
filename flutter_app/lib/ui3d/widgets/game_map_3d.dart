@@ -12,6 +12,7 @@ import 'package:game_core/game_core.dart';
 
 import '../../widgets/game_map.dart' show GameMap, GameMapController;
 import '../../services/auto_harvest/auto_travel_service.dart' show TravelRoute;
+import '../../widgets/explore_marks.dart';
 import '../../widgets/founding_view.dart';
 import '../../widgets/mini_map.dart';
 import '../camera/iso_camera.dart';
@@ -79,6 +80,9 @@ class GameMap3D extends StatefulWidget {
 
   /// Planned ways of own travelling units (a line with the turn stops).
   final List<TravelRoute> travelRoutes;
+
+  /// Where own exploring units are heading (a flag and a dashed line each).
+  final List<ExploreMark> exploreMarks;
 
   /// While a settler is selected in a game with a city gap: the zones round
   /// the cities and the free sites (null: none).
@@ -154,6 +158,7 @@ class GameMap3D extends StatefulWidget {
     this.inSight,
     this.travelDestinations = const [],
     this.travelRoutes = const [],
+    this.exploreMarks = const [],
     this.founding,
     this.fallback,
     this.onFallback,
@@ -211,6 +216,7 @@ class GameMap3D extends StatefulWidget {
         inSight: map.inSight,
         travelDestinations: map.travelDestinations,
         travelRoutes: map.travelRoutes,
+        exploreMarks: map.exploreMarks,
         founding: map.founding,
         fallback: map,
         onFallback: onFallback,
@@ -1040,6 +1046,7 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
                             for (final i in r.turnEnds) r.tiles[i],
                         ],
                         goals: widget.travelDestinations,
+                        exploring: [for (final m in widget.exploreMarks) (m.from, m.target)],
                         founding: widget.founding,
                         zones: widget.cityZones,
                         defense: widget.defense,

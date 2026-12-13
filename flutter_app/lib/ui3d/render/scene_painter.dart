@@ -75,6 +75,9 @@ class SceneOverlay {
   /// Destinations of own travelling units (a flag on each).
   final List<Position> goals;
 
+  /// Own exploring units: where each stands and where it is heading.
+  final List<(Position, Position)> exploring;
+
   /// The zones round the cities and the free sites for a selected settler
   /// (null: none).
   final FoundingView? founding;
@@ -94,6 +97,7 @@ class SceneOverlay {
     this.route = const [],
     this.routeStops = const [],
     this.goals = const [],
+    this.exploring = const [],
     this.founding,
     this.zones,
     this.defense,
@@ -167,6 +171,7 @@ class ScenePainter extends CustomPainter {
       WaterEffects.paint(canvas, water, t);
       _tileMarks(canvas, t);
       _route(canvas);
+      if (overlay.exploring.isNotEmpty) _exploring(canvas);
       final m = motion;
       final now = motionTime?.call() ?? 0;
       final badges = <(SceneObject, bool)>[];
@@ -502,6 +507,7 @@ class ScenePainter extends CustomPainter {
   }
 
   static const Color _routeColor = Color(0xFFFFD54F);
+  static const Color _exploreColor = Color(0xFF4DD0E1);
 
   /// A settler is selected: the zone round each known city where no city
   /// may be founded (red, dashed), and the free tiles it could found on now.
@@ -532,6 +538,43 @@ class ScenePainter extends CustomPainter {
         ..color = FoundingLayer.blockColor
         ..strokeWidth = 2.2;
       canvas.drawPath(dashes, line);
+    }
+  }
+
+  /// The goals of own exploring units: a dashed line from the unit and a
+  /// flag on the goal.
+  void _exploring(Canvas canvas) {
+    final shadow = Paint()
+      ..color = const Color(0x73000000)
+      ..strokeWidth = 4.2
+      ..strokeCap = StrokeCap.round;
+    final line = Paint()
+      ..color = _exploreColor
+      ..strokeWidth = 2.2
+      ..strokeCap = StrokeCap.round;
+    for (final (from, to) in overlay.exploring) {
+      if (!camera.tileMayShow(from.x, from.y) && !camera.tileMayShow(to.x, to.y)) continue;
+      final path = Path()
+        ..moveTo(_groundOf(from).dx, _groundOf(from).dy)
+        ..lineTo(_groundOf(to).dx, _groundOf(to).dy);
+      final dashes = _dashed(path, 8, 6);
+      canvas.drawPath(dashes, shadow..style = PaintingStyle.stroke);
+      canvas.drawPath(dashes, line..style = PaintingStyle.stroke);
+      if (!camera.tileMayShow(to.x, to.y)) continue;
+      final base = _groundOf(to);
+      final top = base.translate(0, -22);
+      canvas.drawLine(
+          base,
+          top,
+          Paint()
+            ..color = const Color(0xFF4E342E)
+            ..strokeWidth = 1.6);
+      final flag = Path()
+        ..moveTo(top.dx, top.dy)
+        ..lineTo(top.dx + 11, top.dy + 4)
+        ..lineTo(top.dx, top.dy + 8)
+        ..close();
+      canvas.drawPath(flag, Paint()..color = _exploreColor);
     }
   }
 

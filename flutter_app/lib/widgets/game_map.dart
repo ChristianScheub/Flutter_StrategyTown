@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_city_frontend/widgets/explore_marks.dart';
 import 'package:flutter_city_frontend/widgets/founding_view.dart';
 import 'package:flutter_city_frontend/widgets/building_widget.dart';
 import 'package:flutter_city_frontend/widgets/mini_map.dart';
@@ -57,6 +58,9 @@ class GameMap extends StatefulWidget {
   /// Planned ways of own travelling units (a line with the turn stops).
   final List<TravelRoute> travelRoutes;
 
+  /// Where own exploring units are heading (a flag and a dashed line each).
+  final List<ExploreMark> exploreMarks;
+
   /// While a settler is selected in a game with a city gap: the zones round
   /// the cities and the free sites (null: none).
   final FoundingView? founding;
@@ -84,6 +88,7 @@ class GameMap extends StatefulWidget {
     this.travellingUnitIds = const {},
     this.travelDestinations = const [],
     this.travelRoutes = const [],
+    this.exploreMarks = const [],
     this.founding,
   });
 
@@ -202,6 +207,7 @@ class _GameMapState extends State<GameMap> {
           ..._renderMines(),
           ..._renderFounding(),
           ..._renderTravelRoutes(),
+          ..._renderExploreMarks(),
           ..._renderTravelDestinations(),
 
           // Render buildings first (will appear below units)
@@ -327,6 +333,14 @@ class _GameMapState extends State<GameMap> {
     if (v == null) return const [];
     final screen = MediaQuery.of(context).size;
     return [FoundingLayer.build(v, _mapPosition, Offset(screen.width / 2, screen.height / 2), tileSize * _scale, screen)];
+  }
+
+  /// The goals of the exploring units in [GameMap.exploreMarks].
+  List<Widget> _renderExploreMarks() {
+    if (widget.exploreMarks.isEmpty) return const [];
+    final screen = MediaQuery.of(context).size;
+    return ExploreMarkLayer.build(widget.exploreMarks, _mapPosition,
+        Offset(screen.width / 2, screen.height / 2), tileSize * _scale, screen);
   }
 
   /// The planned way of each travelling unit in [GameMap.travelRoutes].
