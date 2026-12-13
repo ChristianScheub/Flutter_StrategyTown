@@ -997,3 +997,26 @@ Design and numbers: `docs/city-fall.md`. What is in this change:
   city, goal logic for breach and capture), frontier cities get a garrison of
   idle soldiers. Not done: a joint-assault plan of its own for cities, loot
   weighing; a city the army cannot break is left alone.
+
+## Towers and cities fall by damage: the screens
+
+What the player sees (`flutter_app/lib/ui3d/hud/building_fall.dart` and the cards that use it; every number comes from
+`CombatRules.buildingAttackPreview`, `CombatRules.takenOver` and `CityFall.preview`):
+
+- Health bars of towers, fortresses, flak towers and city centres carry the breach line at a quarter (gold line, red
+  inside the breach), in the selection card, the card of a foreign building and on the map (`BreachBar`, `_bar`).
+- A line under them says where the breach is, or that it is open ("In breach: a melee unit next to it can take it");
+  for an own building "an enemy melee unit ... Repair it".
+- Attack verdict (`CombatVerdictCard`): a building target says the breach ("Breach below 180 health", "This opens the
+  breach", "Already in breach: only a melee unit can take it"); when the attack takes the building over the button says
+  **Capture** and the card lists what it changes (level, radius, buildings demolished or gained, loot, "Their last
+  city: you take all their stores"). A tower, fortress or flak tower that survives says that it can shoot back.
+- Troop attack card (`TroopAttackCard`): a Breach row (opens / open / below N health), the capture facts and a Capture
+  button.
+- Round report: one line when a city of the player fell (who took it, level, buildings demolished, loot); the
+  buildings it took with it are not told again.
+- Texts that said "any melee unit that enters takes it" are replaced (no capture by entering any more).
+- `TowerBalance` is exported from `game_core`.
+
+Pictures: `docs/pr-screenshots/buildings-fall-ui/` (made by `test/screenshots/buildings_fall_screenshots_test.dart`).
+Tests: `test/ui3d/building_fall_ui_test.dart`. Not done: a map marker for "can be taken now" on a breached building.
