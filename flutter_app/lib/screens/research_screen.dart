@@ -23,7 +23,7 @@ class _ResearchScreenState extends ConsumerState<ResearchScreen> {
   static const double _labelW = 96;
   static const double _branchGap = 26;
 
-  static const _eraNames = {1: 'I  Antiquity', 2: 'II  Exploration', 3: 'III  Modern'};
+  static final _eraNames = {for (final e in EraRules.eras) e.number: '${e.roman}  ${e.name}'};
   static const _branchNames = {
     TechBranch.economy: 'Economy',
     TechBranch.science: 'Science',
@@ -155,7 +155,7 @@ class _ResearchScreenState extends ConsumerState<ResearchScreen> {
         spacing: 8,
         crossAxisAlignment: WrapCrossAlignment.center,
         children: [
-          for (final era in const [1, 2, 3])
+          for (final era in [for (final i in EraRules.eras) i.number])
             ChoiceChip(
               avatar: ResearchRules.eraUnlocked(ref.read(gameStateProvider),
                       ref.read(gameStateProvider).currentPlayerId, era)
