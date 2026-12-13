@@ -120,11 +120,19 @@ class GameEventLog {
       return out;
     }
     final sameUnits = !unitsChanged || _sameIds(before.units, after.units, (u) => u.id);
-    final afterUnits = sameUnits ? const <String, Unit>{} : {for (final u in after.units) u.id: u};
+    // One unit gone (fallen) and the others in the same order: each entry is
+    // compared with its counterpart by place as well.
+    final gone = sameUnits || !unitsChanged ? -1 : _goneAt(before.units, after.units);
+    final afterUnits =
+        sameUnits || gone >= 0 ? const <String, Unit>{} : {for (final u in after.units) u.id: u};
     for (var i = 0; unitsChanged && i < before.units.length; i++) {
       final u = before.units[i];
       if (sameUnits && identical(u, after.units[i])) continue;
-      final now = sameUnits ? after.units[i] : afterUnits[u.id];
+      final now = sameUnits
+          ? after.units[i]
+          : gone >= 0
+              ? (i == gone ? null : after.units[i < gone ? i : i - 1])
+              : afterUnits[u.id];
       if (now == null && starved != null && starved.contains(u.id)) {
         out.add('  STARVED ${u.type.name} ${_p(u.position)} of ${u.ownerID} (deserted, no food)');
       } else if (now == null) {
@@ -134,6 +142,22 @@ class GameEventLog {
       }
     }
     return out;
+  }
+
+  /// The place in [before] of the one unit not in [now] when every other
+  /// unit stands in [now] in the same order (by id); -1 otherwise.
+  static int _goneAt(List<Unit> before, List<Unit> now) {
+    final n = now.length;
+    if (before.length != n + 1) return -1;
+    bool same(Unit a, Unit b) => identical(a, b) || a.id == b.id;
+    var gone = 0;
+    while (gone < n && same(before[gone], now[gone])) {
+      gone++;
+    }
+    for (var i = gone; i < n; i++) {
+      if (!same(before[i + 1], now[i])) return -1;
+    }
+    return gone;
   }
 
   /// Whether [a] and [b] hold entries with the same ids in the same order
