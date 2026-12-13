@@ -386,8 +386,10 @@ class EventRules {
     final city = _cityOf(state, u);
     if (city == null) return 0;
     final area = CityArea.of(state);
-    for (final b in area.buildingsIn(state, city.id)) {
-      if (b.type == BuildingType.housing && b.ownerID == u.ownerID) return plagueHousingBonus;
+    for (final b in state.buildings) {
+      if (b.type == BuildingType.housing && b.ownerID == u.ownerID && area.homeCityOf(u.ownerID, b.position)?.id == city.id) {
+        return plagueHousingBonus;
+      }
     }
     return 0;
   }
@@ -679,6 +681,14 @@ class EventRules {
     final bar = key.indexOf('|');
     if (at < 0 || bar < at) return 0;
     return int.tryParse(key.substring(at + 1, bar)) ?? 0;
+  }
+
+  /// Starts an event of [kind] now for every player, whatever the schedule
+  /// says (tools and tests).
+  static GameState forceStart(GameState state, EventKind kind) {
+    final log = <EventLogEntry>[];
+    final s = _start(state, PlannedEvent(kind, state.turn, 1, true), log);
+    return s.copyWith(events: s.events.withLog(log));
   }
 
   static GameState _start(GameState state, PlannedEvent p, List<EventLogEntry> log) {

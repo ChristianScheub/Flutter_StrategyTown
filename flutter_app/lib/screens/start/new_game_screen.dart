@@ -172,6 +172,24 @@ class _NewGameScreenState extends State<NewGameScreen> {
             key: const ValueKey('diplomacy-help'),
             style: const TextStyle(fontSize: 14, color: HudStyle.muted)),
       ),
+      _label('Random events'),
+      _Seg<EventFrequency>(
+        keyPrefix: 'events',
+        values: EventFrequency.values,
+        label: (f) => f.label,
+        value: _setup.events,
+        onChanged: (f) => setState(() => _setup = _setup.copyWith(events: f)),
+      ),
+      Padding(
+        padding: const EdgeInsets.only(top: 6),
+        child: Text(
+            _setup.events.isOn
+                ? '${_setup.events.description} Drought, rich harvest, plague, ruins with a find and a magic sword. '
+                    'Every player gets the same lot, and a weather report warns you three rounds ahead.'
+                : 'Off: no random events. The game plays as it always did.',
+            key: const ValueKey('events-help'),
+            style: const TextStyle(fontSize: 14, color: HudStyle.muted)),
+      ),
       const SizedBox(height: 14),
       Center(child: _Ring(rivals: n)),
     ]));
@@ -286,6 +304,8 @@ class _NewGameScreenState extends State<NewGameScreen> {
             if (_setup.fogOfWar) const TextSpan(text: ' · fog of war', style: TextStyle(color: HudStyle.gold)),
             if (_setup.diplomacy == DiplomacyMode.deep)
               const TextSpan(text: ' · deep diplomacy', style: TextStyle(color: HudStyle.gold)),
+            if (_setup.events.isOn)
+              TextSpan(text: ' · ${_setup.events.label.toLowerCase()} events', style: const TextStyle(color: HudStyle.gold)),
           ]),
           key: const ValueKey('world-summary'),
           style: const TextStyle(fontSize: 14, color: HudStyle.muted)),

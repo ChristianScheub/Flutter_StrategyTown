@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_city_frontend/widgets/explore_marks.dart';
+import 'package:flutter_city_frontend/ui3d/render/event_marks.dart';
 import 'package:flutter_city_frontend/ui3d/hud/world_overview.dart' show WorldOverviewButton;
 import 'package:flutter_city_frontend/widgets/founding_view.dart';
 import 'package:flutter_city_frontend/widgets/building_widget.dart';
@@ -69,6 +70,9 @@ class GameMap extends StatefulWidget {
   /// Opens the world overview (a button under the mini map; null: none).
   final VoidCallback? onOverview;
 
+  /// Ruins, the sword's reach and a plague (random events; null: none).
+  final EventMarks? eventMarks;
+
   const GameMap({
     super.key,
     this.controller,
@@ -95,6 +99,7 @@ class GameMap extends StatefulWidget {
     this.exploreMarks = const [],
     this.founding,
     this.onOverview,
+    this.eventMarks,
   });
 
   @override
@@ -210,6 +215,7 @@ class _GameMapState extends State<GameMap> {
           
           // Sea mines lie on the water below everything else
           ..._renderMines(),
+          ..._renderEventMarks(),
           ..._renderFounding(),
           ..._renderTravelRoutes(),
           ..._renderExploreMarks(),
@@ -337,6 +343,41 @@ class _GameMapState extends State<GameMap> {
             child: Center(child: Text('💥', style: TextStyle(fontSize: size * 0.45))),
           ),
         ),
+    ];
+  }
+
+  /// Random events: a plague's region, the sword's reach and the ruins.
+  List<Widget> _renderEventMarks() {
+    final e = widget.eventMarks;
+    if (e == null) return const [];
+    final size = tileSize * _scale;
+    final screen = MediaQuery.of(context).size;
+    final cx = screen.width / 2, cy = screen.height / 2;
+    Widget tile(Position p, Color fill, {Color? border, Widget? child, String? key}) => Positioned(
+          key: key == null ? null : ValueKey(key),
+          left: cx + (p.x - _mapPosition.x) * size - size / 2,
+          top: cy + (p.y - _mapPosition.y) * size - size / 2,
+          width: size,
+          height: size,
+          child: IgnorePointer(
+            child: Container(
+              decoration: BoxDecoration(color: fill, border: border == null ? null : Border.all(color: border, width: 2)),
+              child: child,
+            ),
+          ),
+        );
+    return [
+      for (final p in e.plague) tile(p, const Color(0xFFB98BE0).withValues(alpha: 0.2)),
+      for (final p in e.sick) tile(p, Colors.transparent, border: const Color(0xFFD9B3F5)),
+      for (final p in e.aura) tile(p, const Color(0xFF7EC8F0).withValues(alpha: 0.2)),
+      if (e.bearer != null) tile(e.bearer!, Colors.transparent, border: const Color(0xFFBFE8FF)),
+      for (final r in e.ruins)
+        tile(r.at, const Color(0x66141A24),
+            border: r.sword ? const Color(0xFF7EC8F0) : const Color(0xFFE3C27E),
+            key: 'ruin-${r.at.x}-${r.at.y}',
+            child: Center(
+                child: Icon(r.sword ? Icons.auto_fix_high : Icons.search,
+                    size: size * 0.55, color: r.sword ? const Color(0xFF7EC8F0) : const Color(0xFFE3C27E)))),
     ];
   }
 

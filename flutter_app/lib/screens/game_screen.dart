@@ -21,8 +21,10 @@ import '../ui3d/hud/stats_3d.dart';
 import '../ui3d/hud/tech_tree_3d.dart';
 import '../ui3d/hud/troop_panel_3d.dart';
 import '../ui3d/hud/round_report.dart';
+import '../ui3d/hud/weather_report.dart';
 import '../ui3d/render/city_zones.dart';
 import '../ui3d/render/defense_view.dart';
+import '../ui3d/render/event_marks.dart';
 import '../ui3d/render/scene_painter.dart' show OwnerColors;
 import '../ui3d/troops/troop.dart';
 import '../ui3d/render/scene_painter.dart' show PlacementGhost;
@@ -177,6 +179,9 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
   RoundReport? _report;
   final List<RoundReport> _earlierReports = [];
   bool _reportOpen = false;
+
+  /// The coming events the player was asked about already (see [_trackEvents]).
+  final Set<String> _decisionAsked = {};
 
   /// 3D: the reach of all own towers is shown (the shield button).
   bool _defenseView = false;
@@ -719,11 +724,69 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     _reportOpen = report.urgent;
   }
 
+  /// Events: a find shows its dialog, a coming drought asks for a decision.
+  void _trackEvents(GameState? previous, GameState next) {
+    if (!next.eventFrequency.isOn || previous == null || !next.isCurrentPlayerHuman) return;
+    final me = next.currentPlayerId;
+    if (next.events.log.length > previous.events.log.length ||
+        (next.events.log.isNotEmpty && next.events.log.last != (previous.events.log.lastOrNull))) {
+      final fresh = previous.events.log.isEmpty
+          ? next.events.log
+          : next.events.log.skipWhile((e) => e != previous.events.log.last).skip(1).toList();
+      for (final e in fresh) {
+        if (e.kind == EventKind.find && e.phase == 'found' && e.player == me) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted) showFindDialog(_dialogContext, ref.read(gameStateProvider), me, e);
+          });
+        }
+      }
+    }
+    final due = EventRules.pendingDecision(next, me);
+    if (due != null && _decisionAsked.add(due.keyFor(me))) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _decide(due);
+      });
+    }
+  }
+
+  /// The decision window of a coming drought.
+  Future<void> _decide(EventForecast f) async {
+    final state = ref.read(gameStateProvider);
+    final me = state.currentPlayerId;
+    final choice = await showDroughtDecision(_dialogContext, state, me, f);
+    if (!mounted || choice == null) return;
+    if (choice == 'build') {
+      final city = state.buildings.where((b) => b.ownerID == me && b.type == BuildingType.cityCenter).fold<Building?>(
+          null, (best, b) => best == null || b.level > best.level ? b : best);
+      if (city != null) _buildHint(BuildingType.granary, city.position);
+      return;
+    }
+    final r = ref.read(gameControllerProvider).dispatch(ChooseEventOption(me, f.keyFor(me), choice));
+    if (!r.ok && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('That choice is not possible now.')));
+    }
+  }
+
+  /// "Build" in the weather report: shows the city and says how.
+  void _buildHint(BuildingType type, Position at) {
+    _gameMapController.jumpToPosition?.call(at);
+    final name = BuildingSpecs.of(type).name;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text('Take an architect into this city and build the $name from its build menu.')));
+  }
+
   /// The round report on the HUD: open as a panel (wide screen), else the
   /// count chips; on a phone a tap opens it as a half sheet. Null when there
   /// is none for this round.
   Widget? _reportWidget(GameState state) {
-    final report = _report;
+    var report = _report;
+    if ((report == null || report.turn != state.turn) &&
+        state.isCurrentPlayerHuman &&
+        !state.isGameOver &&
+        WeatherSection.hasNews(state, state.currentPlayerId)) {
+      // Weather news (events) in a round without a report: an empty one carries it.
+      report = RoundReport(state.turn, state.currentPlayerId, const []);
+    }
     if (report == null || report.turn != state.turn || !state.isCurrentPlayerHuman || state.isGameOver) return null;
     final phone = MediaQuery.sizeOf(context).width < 720;
     void lookAt(Position p) => _gameMapController.jumpToPosition?.call(p);
@@ -739,6 +802,23 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
             report: report,
             earlier: _earlierReports,
             big: phone,
+            weatherCount: WeatherSection.count(state, state.currentPlayerId),
+            weather: WeatherSection.hasNews(state, state.currentPlayerId)
+                ? WeatherSection(
+                    state: state,
+                    me: state.currentPlayerId,
+                    font: phone ? 13.5 : 12.5,
+                    onLookAt: (p) {
+                      setState(() => _reportOpen = false);
+                      lookAt(p);
+                    },
+                    onBuild: _buildHint,
+                    onDecide: () {
+                      final due = EventRules.pendingDecision(state, state.currentPlayerId);
+                      if (due != null) _decide(due);
+                    },
+                  )
+                : null,
             onLookAt: (p) {
               // Folds to its chips, so the place is not under the panel.
               setState(() => _reportOpen = false);
@@ -766,7 +846,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
             child: Row(mainAxisSize: MainAxisSize.min, children: [
               const Icon(Icons.history, size: 18, color: HudStyle.gold),
               const SizedBox(width: 6),
-              ReportChips(report: report),
+              ReportChips(report: report, weather: WeatherSection.count(state, state.currentPlayerId)),
               const SizedBox(width: 2),
               const Icon(Icons.expand_more, size: 20, color: HudStyle.muted),
             ]),
@@ -1173,6 +1253,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
       validMovePositions: moves,
       founding: FoundingView.of(gameState, _known(gameState), selection.selectedUnit, reach: moves),
       exploreMarks: ExploreMark.of(gameState, ref.read(autoHarvestProvider)),
+      eventMarks: EventMarks.of(gameState, gameState.currentPlayerId),
       onOverview: () {
         final now = ref.read(gameStateProvider);
         WorldOverview.show(_dialogContext, now, _known(now), _explored);
@@ -1823,6 +1904,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
       _trackExplored(previous, next);
       _trackRound(previous, next);
       _trackReport(previous, next);
+      _trackEvents(previous, next);
       if (previous != null) _announceFinishedResearch(previous, next);
       autoHarvestOnGameChanged(ref.read(autoHarvestProvider), previous, next);
       wallPlansOnGameChanged(ref.read(wallPlanProvider), previous, next);
