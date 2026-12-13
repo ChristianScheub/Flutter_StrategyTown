@@ -93,7 +93,10 @@ class EraChip extends StatelessWidget {
           borderRadius: BorderRadius.circular(24),
           onTap: onResearch,
           onLongPress: onCompare,
-          child: Padding(
+          child: ConstrainedBox(
+            // The whole chip is the button, not only its text.
+            constraints: const BoxConstraints(minHeight: 45),
+            child: Padding(
             padding: EdgeInsets.fromLTRB(compact ? 6 : 7, 0, 6, 0),
             child: Stack(alignment: Alignment.bottomCenter, children: [
               Row(mainAxisSize: MainAxisSize.min, children: [
@@ -134,7 +137,7 @@ class EraChip extends StatelessWidget {
                   ),
                 ),
             ]),
-          ),
+          )),
         ),
       ),
     );
@@ -250,24 +253,9 @@ class EraComparison extends StatelessWidget {
           child: SingleChildScrollView(
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               if (state.researchOf(me).giftsPending > 0 && onGift != null) _giftRow(state.researchOf(me).giftsPending),
+              if (onMastery != null) _masteryRow(state.researchOf(me)),
               for (final r in rows)
                 _row(r, mine, colors.of(r.id, own: r.id == me), isMe: r.id == me),
-              if (onMastery != null)
-                Padding(
-                  padding: const EdgeInsets.only(top: 8, right: 6),
-                  child: OutlinedButton.icon(
-                    key: const ValueKey('eraOpenMastery'),
-                    onPressed: onMastery,
-                    icon: const Icon(Icons.shield, size: 18, color: HudStyle.gold),
-                    label: const Text('Military mastery'),
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: HudStyle.text,
-                      side: const BorderSide(color: HudStyle.rim),
-                      minimumSize: const Size(0, HudStyle.touch),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                    ),
-                  ),
-                ),
               if (hidden)
                 const Padding(
                   padding: EdgeInsets.only(top: 6, right: 6),
@@ -280,6 +268,35 @@ class EraComparison extends StatelessWidget {
       ]),
     );
   }
+
+  /// Military mastery: a row of its own at the top, with how many levels can be had free.
+  Widget _masteryRow(PlayerResearch r) => Padding(
+        padding: const EdgeInsets.only(top: 6, right: 6),
+        child: OutlinedButton(
+          key: const ValueKey('eraOpenMastery'),
+          onPressed: onMastery,
+          style: OutlinedButton.styleFrom(
+            foregroundColor: HudStyle.text,
+            side: const BorderSide(color: HudStyle.rim),
+            minimumSize: const Size(0, 52),
+            visualDensity: VisualDensity.standard,
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          ),
+          child: Row(children: [
+            const Icon(Icons.shield, size: 22, color: HudStyle.gold),
+            const SizedBox(width: 10),
+            const Expanded(child: Text('Military mastery', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700))),
+            if (r.giftsPending > 0)
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                decoration: BoxDecoration(color: HudStyle.gold, borderRadius: BorderRadius.circular(12)),
+                child: Text('${r.giftsPending} free', style: const TextStyle(color: Color(0xFF241A08), fontSize: 13, fontWeight: FontWeight.w800)),
+              ),
+            const Icon(Icons.chevron_right),
+          ]),
+        ),
+      );
 
   Widget _giftRow(int n) => Container(
         key: const ValueKey('eraGiftRow'),

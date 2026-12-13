@@ -461,6 +461,10 @@ class _RoundReportViewState extends State<RoundReportView> {
         child: SingleChildScrollView(
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             if (_back == 0 && widget.weather != null) widget.weather!,
+            if (needs.isNotEmpty) ...[
+              section(Icons.pause_circle_outline, 'NEEDS YOU · ${needs.length}', HudStyle.gold),
+              for (final e in needs) line(e),
+            ],
             if (attack.isNotEmpty) ...[
               section(Icons.sports_martial_arts, '${r.hits + r.losses > 0 ? 'UNDER ATTACK' : 'FIGHTING'} · ${places.length} ${places.length == 1 ? 'place' : 'places'}',
                   HudStyle.bad),
@@ -471,10 +475,6 @@ class _RoundReportViewState extends State<RoundReportView> {
                 ),
                 for (final e in p.value) line(e),
               ],
-            ],
-            if (needs.isNotEmpty) ...[
-              section(Icons.pause_circle_outline, 'NEEDS YOU · ${needs.length}', HudStyle.gold),
-              for (final e in needs) line(e),
             ],
             if (done.isNotEmpty) ...[
               section(Icons.check_circle_outline, 'DONE · ${done.length}', HudStyle.good,

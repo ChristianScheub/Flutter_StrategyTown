@@ -173,7 +173,7 @@ class RankSummary extends StatelessWidget {
           borderRadius: BorderRadius.circular(4),
           child: SizedBox(
             height: 8,
-            child: Row(children: [
+            child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               for (final r in UnitRank.values)
                 if (counts.of(r) > 0) Expanded(flex: counts.of(r), child: ColoredBox(color: rankColor(r))),
             ]),
