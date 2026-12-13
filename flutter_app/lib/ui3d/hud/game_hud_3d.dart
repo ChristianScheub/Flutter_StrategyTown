@@ -49,6 +49,10 @@ class GameHud3D extends StatefulWidget {
   final Widget actions;
 
   final VoidCallback onEndTurn;
+
+  /// The computer players are playing their round: the end turn button shows
+  /// that and takes no more taps.
+  final bool turnBusy;
   final VoidCallback onJumpToFirstCity;
 
   /// Shows or hides the reach of all own towers (null: no button), and
@@ -105,6 +109,7 @@ class GameHud3D extends StatefulWidget {
     required this.menu,
     required this.actions,
     required this.onEndTurn,
+    this.turnBusy = false,
     required this.onJumpToFirstCity,
     this.onDefenseView,
     this.defenseView = false,
@@ -234,6 +239,10 @@ class _GameHud3DState extends State<GameHud3D> {
     ];
   }
 
+  void _endTurn() {
+    if (!widget.turnBusy) widget.onEndTurn();
+  }
+
   void _focusNextUnit() {
     final focus = widget.onFocusUnit;
     final idle = _idleUnits;
@@ -273,8 +282,8 @@ class _GameHud3DState extends State<GameHud3D> {
     final compact = size.width < _compactWidth;
     return CallbackShortcuts(
       bindings: {
-        const SingleActivator(LogicalKeyboardKey.enter): widget.onEndTurn,
-        const SingleActivator(LogicalKeyboardKey.numpadEnter): widget.onEndTurn,
+        const SingleActivator(LogicalKeyboardKey.enter): _endTurn,
+        const SingleActivator(LogicalKeyboardKey.numpadEnter): _endTurn,
         const SingleActivator(LogicalKeyboardKey.escape): widget.onClearSelection,
         const SingleActivator(LogicalKeyboardKey.keyR): widget.onResearch,
         const SingleActivator(LogicalKeyboardKey.keyC): widget.onJumpToFirstCity,
@@ -850,7 +859,8 @@ class _GameHud3DState extends State<GameHud3D> {
         if (widget.needs case final needs?)
           _EndTurnButton(
             turn: _state.turn,
-            onPressed: widget.onEndTurn,
+            onPressed: _endTurn,
+            busy: widget.turnBusy,
             idle: _state.isCurrentPlayerHuman && !_state.isGameOver ? needs : 0,
             onIdle: widget.onNeeds,
             needs: true,
@@ -859,7 +869,8 @@ class _GameHud3DState extends State<GameHud3D> {
         else
           _EndTurnButton(
             turn: _state.turn,
-            onPressed: widget.onEndTurn,
+            onPressed: _endTurn,
+            busy: widget.turnBusy,
             idle: _state.isGameOver ? 0 : idle.length,
             onIdle: widget.onFocusUnit == null ? null : _focusNextUnit,
             over: _state.isGameOver,
@@ -1071,8 +1082,12 @@ class _EndTurnButton extends StatefulWidget {
   /// results again (gold, trophy, "RESULTS"; no badge).
   final bool over;
 
+  /// The round is being played: a spinner instead of the label, no taps.
+  final bool busy;
+
   const _EndTurnButton(
       {required this.turn,
+      this.busy = false,
       required this.onPressed,
       required this.idle,
       this.onIdle,
@@ -1142,10 +1157,12 @@ class _EndTurnButtonState extends State<_EndTurnButton> with SingleTickerProvide
           shape: const CircleBorder(),
           child: InkWell(
             customBorder: const CircleBorder(),
-            onTap: () {
-              HapticFeedback.mediumImpact();
-              widget.onPressed();
-            },
+            onTap: widget.busy
+                ? null
+                : () {
+                    HapticFeedback.mediumImpact();
+                    widget.onPressed();
+                  },
             child: AnimatedBuilder(
               animation: _pulse,
               builder: (context, child) {
@@ -1166,7 +1183,22 @@ class _EndTurnButtonState extends State<_EndTurnButton> with SingleTickerProvide
                   child: child,
                 );
               },
-              child: over
+              child: widget.busy
+                  ? const Column(
+                      key: ValueKey('turnBusy'),
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        SizedBox(
+                            width: 24,
+                            height: 24,
+                            child: CircularProgressIndicator(strokeWidth: 3, color: HudStyle.gold)),
+                        SizedBox(height: 4),
+                        Text('PLAYING…',
+                            style: TextStyle(
+                                color: HudStyle.text, fontSize: 10.5, fontWeight: FontWeight.w800, letterSpacing: 0.4)),
+                      ],
+                    )
+                  : over
                   ? const Column(
                       key: ValueKey('resultsButton'),
                       mainAxisAlignment: MainAxisAlignment.center,

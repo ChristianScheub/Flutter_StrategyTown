@@ -19,6 +19,9 @@ import 'package:game_core/src/rules/rules.dart';
 import 'package:game_core/src/services/game/selection.dart';
 
 
+/// True while a round is being ended in steps ([GameStateNotifier.nextTurnAsync]).
+final turnRunningProvider = StateProvider<bool>((ref) => false);
+
 final gameStateProvider = StateNotifierProvider<GameStateNotifier, GameState>(
   (ref) => GameStateNotifier(ref),
 );
@@ -52,6 +55,8 @@ class GameStateNotifier extends StateNotifier<GameState> {
 
   /// Applies a command through the single executor and stores the result.
   ActionResult dispatch(GameCommand command) {
+    // While a round is under way (see [nextTurnAsync]) the state is not ours.
+    if (_turnRunning) return ActionResult.fail(state, ActionError.cannotAct);
     final result = executeCommand(state, command);
     if (result.ok) {
       updateState(result.state);
@@ -135,7 +140,27 @@ class GameStateNotifier extends StateNotifier<GameState> {
   ActionResult trainUnitIn(String buildingId, UnitType unitType) =>
       _unitTrainingService.trainUnitIn(buildingId, unitType);
   
-  void nextTurn() => _turnService.nextTurn();
+  void nextTurn() {
+    if (_turnRunning) return;
+    _turnService.nextTurn();
+  }
+
+  bool _turnRunning = false;
+
+  /// Ends the round in steps, giving the screen time to draw between them
+  /// ([turnRunningProvider] is true meanwhile and commands are refused). Gives
+  /// the same game as [nextTurn].
+  Future<void> nextTurnAsync() async {
+    if (_turnRunning || state.isGameOver) return;
+    _turnRunning = true;
+    ref.read(turnRunningProvider.notifier).state = true;
+    try {
+      await _turnService.nextTurnAsync();
+    } finally {
+      _turnRunning = false;
+      ref.read(turnRunningProvider.notifier).state = false;
+    }
+  }
   /// The selected unit attacks whatever hostile unit or building is at [targetPosition].
   ActionResult attackEnemyTarget(Position targetPosition) {
     final unitId = selection.unitId;
