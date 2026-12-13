@@ -156,7 +156,52 @@ The UI helper `CityFall.preview(state, cityId, taker)` returns a
 `CityFallPreview` (new level, radii, new health, `lostBuildings`,
 `keptBuildings`, `loot`, `citiesBefore`); `take` produces exactly that result.
 
-## 4. Breach rule for the city centre
+## 4. The city centre falls like a tower
 
-See the section "Cities fall by damage" in `STATUS.md` for what is in this
-change and what waits for the tower rule.
+The mechanism of docs/tower-breach.md (`CombatRules.fallsByDamage`,
+`inBreach`, `buildingAttackPreview`, `takenOver`) now covers city centres:
+
+* Every combat unit hurts a city with its full attack (`damageToBuilding`:
+  siege, ships and bombers with their building factor, ranks do not count).
+  Units standing on the city tile are attacked first.
+* A city centre is never demolished: every attack, by any unit, leaves it at
+  1 health at least.
+* Below 25 % of its maximum health (`TowerBalance.breachShare`) the city is in
+  breach: an adjacent melee unit that can capture takes it by attacking it
+  (`CityFall.take`: half the level, half of the new maximum health, demolition
+  outside the new radius, loot, record). Ranged, siege, ships and aircraft
+  only damage it.
+* Entering or touching a hostile city tile no longer captures it
+  (`MovementRules.moveUnit` answers `occupied`, the path finder treats it as
+  a wall, `canAttack` allows the attack). `PathFinder.path` to a hostile city
+  ends next to it (for the computer players' route checks); `reachable` never
+  contains it.
+* Garrison: up to 50 units of the owner on the city tile, +2 defence per city
+  level (`GarrisonRules.of`); the 5 % per point rule with its 80 % cap holds.
+* Health: 200 at level 1, x1.2 per level (so a level 21 city has about 7,700),
+  as the towers; the maximum of a captured city is that of its new level.
+* A city is repairable now like any building (a tenth of the maximum a round,
+  `BuildRules.repair`, self-repair): it has to be able to recover from a siege.
+* Preview for the UI: `CombatRules.buildingAttackPreview(state, unit, target)`
+  works for cities (kind damage or capture, health and level before and
+  after, breach before and after), `CityFall.preview` adds what the capture
+  would cost the former owner.
+
+## 5. Computer players
+
+* Siege: `TrainingModule` counts enemy cities of the target like towers
+  (`siegeUnitsFor`, up to 24 siege units, repair counted); `AiView.towerKills`
+  is 0 for a city (it does not shoot), so `canBreak` only asks whether the
+  army brings the city into breach within 5 rounds against its repair.
+* Attack: the goal logic of the towers (`MilitaryModule._towerGoal`) also
+  applies to enemy cities at every level, so siege and ranged units open the
+  city and melee units take it from the breach; nobody walks in to touch it.
+* Garrison: idle melee soldiers of a computer player stand on the tile of a
+  frontier city (no calm posture, safety below 20, up to 40 per city).
+* City growth: a city is only chosen to grow when its upgrade is in reach of
+  the stores.
+
+Not done: no extra planning of a joint assault on a city (it uses the tower
+logic), no use of `CityFall.preview` to weigh the loot against the losses of
+the former owner, and a city that the army cannot break (very high level,
+fast repair) is left alone rather than ground down by melee units alone.

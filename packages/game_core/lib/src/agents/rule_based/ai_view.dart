@@ -6,6 +6,7 @@ import '../../models/buildings/building.dart';
 import '../../models/buildings/defensive_tower.dart';
 import '../../models/buildings/wall.dart';
 import '../../models/game/diplomacy.dart';
+import '../../rules/combat_rules.dart';
 import '../../rules/diplomacy_rules.dart';
 import '../../models/game/game_state.dart';
 import '../../models/game/type_counts.dart';
@@ -13,6 +14,7 @@ import '../../models/game/player_manager.dart';
 import '../../models/map/position.dart';
 import '../../models/resource/resource.dart';
 import '../../models/units/unit.dart';
+import '../../models/units/unit_spec.dart';
 import '../../rules/path_finder.dart';
 import '../../rules/mastery_rules.dart';
 import '../../rules/research_rules.dart';
@@ -1234,12 +1236,108 @@ class AiView {
   /// shot goes at another tile and its damage runs through that stack, so it
   /// fells damage / health units, at most a stack of them. Deterministic.
   double towerKills(Building tower) {
+    if (tower.type == BuildingType.cityCenter) return 0; // a city centre does not shoot
     final t = tower is DefensiveTower
         ? tower
         : DefensiveTower(
             id: '', position: tower.position, level: tower.level, baseAttackValue: 10, ownerID: tower.ownerID);
     final damage = t.attackValue * (1 + ResearchRules.attackBonus(state, tower.ownerID, UnitType.virtualTower));
     return t.shots * min(damage / _armyHealth, _armyStack);
+  }
+
+  // ---- towers fall by damage (docs/tower-breach.md) ----------------------------
+
+  /// A tower is not worth attacking when the army needs more rounds than this
+  /// to break it (it is repaired a tenth of its health every round).
+  static const int maxBreakRounds = 5;
+
+  /// What my units within [radius] of [tower] do to its health in a round
+  /// (melee: the four neighbouring tiles hold one unit each at best, so the
+  /// four hardest hitters; ranged, siege, ships: all of them), and the part
+  /// of it that melee units do. Aircraft count when [air] is set.
+  (int, int) damagePerRound(Building tower, {int radius = 12, bool air = true}) {
+    var ranged = 0;
+    final melee = <int>[];
+    for (final u in myUnits) {
+      if (!u.isCombatUnit || u.type == UnitType.commander) continue;
+      if (u.isAir && !air) continue;
+      if (u.position.manhattanDistance(tower.position) > radius) continue;
+      final d = CombatRules.damageToBuilding(state, u);
+      if (CombatRules.isMeleeCapturer(u)) {
+        melee.add(d);
+      } else {
+        ranged += d;
+      }
+    }
+    melee.sort((a, b) => b.compareTo(a));
+    final top = melee.take(4).fold(0, (a, b) => a + b);
+    return (ranged + top, top);
+  }
+
+  /// Rounds my army near [tower] needs to bring it into breach (below a
+  /// quarter of its health), against its repair of a tenth of the maximum a
+  /// round; null when it never gets there. 0 when it is in breach already.
+  int? roundsToBreach(Building tower, {int radius = 12, bool air = true}) {
+    if (CombatRules.inBreach(tower)) return 0;
+    final need = tower.currentHealth - (tower.maxHealth * 0.25).ceil() + 1;
+    final net = damagePerRound(tower, radius: radius, air: air).$1 - (tower.maxHealth * 0.1).ceil();
+    if (net <= 0) return null;
+    return (need / net).ceil();
+  }
+
+  /// Rounds my army needs to wear [tower] down to 0 (siege, ranged, ships and
+  /// aircraft only: melee leaves it at 1); null when it never does.
+  int? roundsToDemolish(Building tower, {int radius = 12, bool air = true}) {
+    final all = damagePerRound(tower, radius: radius, air: air);
+    final net = all.$1 - all.$2 - (tower.maxHealth * 0.1).ceil();
+    if (net <= 0) return null;
+    return (tower.currentHealth / net).ceil();
+  }
+
+  /// Whether my army is worth sending against [tower]: it brings the tower
+  /// into breach within [maxBreakRounds] rounds, and the fighters it fells
+  /// meanwhile ([towerKills] a round) are no more than a third of the army.
+  /// Aircraft (which the tower cannot shoot) only need the rounds.
+  bool canBreak(Building tower, {int radius = 12}) {
+    final rounds = roundsToBreach(tower, radius: radius);
+    if (rounds == null || rounds > maxBreakRounds) return false;
+    if (rounds == 0) return true;
+    final lost = rounds * towerKills(tower);
+    return lost <= army.length / 3 + 1;
+  }
+
+  /// Whether my siege and ranged units alone (melee units not counted) wear
+  /// [tower] down faster than it is repaired: the army can wait for them to
+  /// open it before the rest goes into its reach.
+  bool siegeOpens(Building tower, {int radius = 20}) {
+    final all = damagePerRound(tower, radius: radius);
+    return all.$1 - all.$2 > 1.2 * (tower.maxHealth * 0.1).ceil();
+  }
+
+  /// Whether enough of my siege and ranged units stand within [radius] of
+  /// [tower] to go in together: they wear it into breach in two rounds, or
+  /// four fifths of all they have stand there already.
+  bool siegeGathered(Building tower, {int radius = 9}) {
+    final near = damagePerRound(tower, radius: radius);
+    final all = damagePerRound(tower, radius: 60);
+    final nearRanged = near.$1 - near.$2, allRanged = all.$1 - all.$2;
+    final need = (tower.currentHealth - (tower.maxHealth * 0.25).ceil()) / 2 + (tower.maxHealth * 0.1).ceil();
+    return nearRanged >= need || nearRanged >= 0.8 * allRanged;
+  }
+
+  /// How many siege units of the cheapest kind [tower] needs to be brought
+  /// into breach in [rounds] rounds (repair counted), at most 30.
+  int siegeUnitsFor(Building tower, UnitType type, {int rounds = 4}) {
+    final spec = UnitSpecs.of(type);
+    final factor = spec.buildingDamage > 0 ? spec.buildingDamage : 1;
+    final per = max(
+        1.0,
+        spec.attack *
+            factor *
+            (1 + ResearchRules.attackBonus(state, me, type) + MasteryRules.buildingDamageBonus(state.researchOf(me))));
+    final need = tower.currentHealth - (tower.maxHealth * 0.25).ceil() + 1;
+    final wanted = (need / rounds + tower.maxHealth * 0.1) / per;
+    return wanted.isFinite ? wanted.ceil().clamp(1, 30) : 30;
   }
 
   /// How many fighters a siege of the visible towers needs: the towers fell

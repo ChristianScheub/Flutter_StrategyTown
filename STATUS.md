@@ -988,10 +988,12 @@ Design and numbers: `docs/city-fall.md`. What is in this change:
 - Computer players: city growth is only chosen when the stores are in reach
   of the price.
 
-Not done in this change (waits for the tower rule, which the city rule reuses):
-the breach rule for city centres (full-attack damage by all combat units,
-breach below 25 %, melee takes the city by attacking it, no capture by
-touching or entering, garrison of up to 50 units with +2 defence per level,
-health never below 1), and the computer players' siege planning for cities.
-Until then a city is still taken by an attack or by entering its tile, now
-with the new consequences above.
+- City centres fall like towers (docs/city-fall.md, section 4): damage by all
+  combat units, never demolished (1 health at least), breach below 25 %, an
+  adjacent melee unit takes the city by attacking it, no capture by entering
+  or touching, garrison of 50 units with +2 defence per level, cities can be
+  repaired. `CombatRules.buildingAttackPreview` covers cities.
+- Computer players treat enemy cities like towers (siege units sized for the
+  city, goal logic for breach and capture), frontier cities get a garrison of
+  idle soldiers. Not done: a joint-assault plan of its own for cities, loot
+  weighing; a city the army cannot break is left alone.

@@ -317,7 +317,8 @@ abstract class Building extends Equatable {
   Building upgrade() {
     // More maximum health; the gained points are added to the current health
     // too, so an undamaged building stays undamaged.
-    final newMax = min((maxHealth * 1.2).round(), Resource.maxAmount);
+    final growth = type == BuildingType.fortress || type == BuildingType.flakTower ? TowerBalance.healthGrowth : 1.2;
+    final newMax = min((maxHealth * growth).round(), Resource.maxAmount);
     final upgraded = copyWith(
       level: level + 1,
       maxHealth: newMax,

@@ -209,7 +209,8 @@ class UpgradeModule {
   static const int _richPerTurn = 8;
 
   /// Repairs damaged walls, towers, barracks and fortresses (a tenth of their
-  /// health a round each), the most damaged first, while the stores allow.
+  /// health a round each, twelve at most), the most damaged first, while the
+  /// stores allow (a tower under siege is repaired a tenth a round).
   void _repairWalls() {
     var repaired = 0;
     final damaged = [
@@ -217,7 +218,7 @@ class UpgradeModule {
         if (_repaired.contains(b.type) && b.currentHealth < b.maxHealth * 0.9) b,
     ]..sort((a, b) => (a.currentHealth / a.maxHealth).compareTo(b.currentHealth / b.maxHealth));
     for (final b in damaged) {
-      if (repaired >= 6) break;
+      if (repaired >= 12) break;
       final cost = BuildRules.repairStep(b).$2;
       final v = AiView(s.state, s.playerId);
       if (!cost.entries.every((e) => v.amount(e.key) - e.value >= (_keep[e.key] ?? 0))) continue;
