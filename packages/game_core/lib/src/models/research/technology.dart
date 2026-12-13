@@ -491,9 +491,9 @@ class TechTree {
       description: 'Architects can build dams on water tiles next to the shore: land units can cross them, boats cannot.',
       turns: 9,
       cost: {ResourceType.wood: 160, ResourceType.stone: 200, ResourceType.iron: 60},
-      requires: ['shipbuilding', 'masonry'],
-      era: 3,
-      branch: TechBranch.naval,
+      requires: ['masonry', 'mathematics'],
+      era: 2,
+      branch: TechBranch.defence,
     ),
     Technology(
       id: 'naval_supremacy',

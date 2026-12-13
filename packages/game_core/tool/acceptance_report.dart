@@ -9,13 +9,21 @@ import 'dart:math';
 /// median rounds until it first saw an enemy, saw an enemy city, went to war,
 /// attacked and took a city.
 ///
+/// Games of the same seed and setup played twice, with the improvement on
+/// trial in other slots (`--trial 2,4` and `--trial 1,3` with the same
+/// `--seed`), are also compared seed by seed (see [_mirrored]): the slots
+/// of one seed are not equally strong, and over a few games that weighs more
+/// than most improvements.
+///
 ///   dart run tool/acceptance_report.dart games.jsonl [more.jsonl ...]
 void main(List<String> args) {
   final groups = <String, List<Map<String, dynamic>>>{};
+  final all = <Map<String, dynamic>>[];
   for (final path in args) {
     for (final line in File(path).readAsLinesSync()) {
       if (!line.startsWith('{')) continue;
       final g = jsonDecode(line) as Map<String, dynamic>;
+      all.add(g);
       final key = '${g['fog'] == true ? 'fog' : 'no fog'} ${g['distance']} ${g['players']}p ${(g['levels'] as List).toSet().join('/')}'
           '${(g['gap'] as int? ?? 0) > 0 ? ' gap ${g['gap']}' : ''}${g['deep'] == true ? ' deep' : ''}'
           '${(g['events'] ?? 'off') != 'off' ? ' events ${g['events']}' : ''}${(g['sky'] ?? 'off') != 'off' ? ' sky ${g['sky']}' : ''}'
@@ -75,7 +83,8 @@ void main(List<String> args) {
           '${list.any((x) => x.$2['settlerAge'] != null) ? ', settlers: oldest ${list.fold<int>(0, (a, x) => max(a, x.$2['settlerAge'] as int? ?? 0))}, '
               'rounds ${avg2('settlerRounds').toStringAsFixed(0)}' : ''}');
       if (list.any((x) => x.$2['harbours'] != null)) {
-        print('           at the end per player: harbours ${avg2('harbours').toStringAsFixed(1)}, ships ${avg2('ships').toStringAsFixed(1)}');
+        print('           at the end per player: harbours ${avg2('harbours').toStringAsFixed(1)}, ships ${avg2('ships').toStringAsFixed(1)}'
+            '${list.any((x) => x.$2['coastCities'] != null) ? ', of them fishing boats ${avg2('fishers').toStringAsFixed(1)}, cities by open water ${avg2('coastCities').toStringAsFixed(1)}' : ''}');
       }
       if (list.any((x) => (x.$2['ruins'] as int? ?? 0) > 0)) {
         print('           ruins: appeared ${avg2('ruins').toStringAsFixed(1)}, taken ${avg2('ruinsTaken').toStringAsFixed(1)} per player');
@@ -112,6 +121,53 @@ void main(List<String> args) {
             '(fair ${(100 * e.value.$1 / players).toStringAsFixed(0)} %)',
     ].join('; ')}');
   }
+  _mirrored(all);
+}
+
+/// The games of one seed and setup played with the trial in other slots:
+/// per seed the trial slots' share of the cities at the end, averaged over its
+/// games, against the share their number of slots would have; the mean of
+/// those differences over the seeds, with its standard error.
+void _mirrored(List<Map<String, dynamic>> games) {
+  final bySeed = <String, List<Map<String, dynamic>>>{};
+  for (final g in games) {
+    final trial = (g['trial'] as List? ?? const []);
+    if (trial.isEmpty) continue;
+    final setup = {...g}..removeWhere((k, _) => !const {'seed', 'fog', 'players', 'distance', 'gap', 'deep', 'events', 'sky', 'levels'}.contains(k));
+    bySeed.putIfAbsent(jsonEncode(setup), () => []).add(g);
+  }
+  final diffs = <double>[];
+  var wins = 0, winsOthers = 0, out = 0, outOthers = 0;
+  for (final list in bySeed.values) {
+    if (list.map((g) => (g['trial'] as List).join(',')).toSet().length < 2) continue;
+    var d = 0.0;
+    for (final g in list) {
+      final trial = (g['trial'] as List).cast<int>();
+      final slots = (g['slots'] as List).cast<Map<String, dynamic>>();
+      final cities = slots.fold<int>(0, (a, s) => a + (s['cities'] as int));
+      final mine = [for (final i in trial) slots[i]['cities'] as int].fold<int>(0, (a, c) => a + c);
+      d += (cities == 0 ? 0 : mine / cities) - trial.length / slots.length;
+      for (var i = 0; i < slots.length; i++) {
+        final won = (g['winners'] as List).contains(i), gone = slots[i]['out'] != null;
+        if (trial.contains(i)) {
+          wins += won ? 1 : 0;
+          out += gone ? 1 : 0;
+        } else {
+          winsOthers += won ? 1 : 0;
+          outOthers += gone ? 1 : 0;
+        }
+      }
+    }
+    diffs.add(d / list.length);
+  }
+  if (diffs.isEmpty) return;
+  final mean = diffs.reduce((a, b) => a + b) / diffs.length;
+  final variance = diffs.length < 2
+      ? 0.0
+      : diffs.fold<double>(0, (a, x) => a + (x - mean) * (x - mean)) / (diffs.length - 1);
+  print('mirrored: ${diffs.length} seeds played with the trial in other slots: trial share of the cities '
+      '${mean >= 0 ? '+' : ''}${(100 * mean).toStringAsFixed(1)} ± ${(100 * sqrt(variance / diffs.length)).toStringAsFixed(1)} points '
+      'against a fair share; wins $wins against $winsOthers, out $out against $outOthers');
 }
 
 int _median(List<int> v) {

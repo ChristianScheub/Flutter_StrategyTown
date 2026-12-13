@@ -10,6 +10,7 @@ import '../services/score_service.dart';
 import 'action_result.dart';
 import 'diplomacy_rules.dart';
 import 'event_rules.dart';
+import 'mastery_rules.dart';
 import 'research_rules.dart';
 import 'rule_helpers.dart';
 
@@ -331,7 +332,9 @@ class CombatRules {
   /// A battering ram wrecks buildings. A city centre is damaged but never
   /// destroyed (it must be captured), everything else is destroyed at 0 health.
   static GameState _ramBuilding(GameState state, Unit ram, Building building) {
-    final bonus = 1 + ResearchRules.attackBonus(state, ram.ownerID, ram.type);
+    // Technologies and mastery add to the attack; the siege line adds its extra
+    // against buildings.
+    final bonus = 1 + ResearchRules.attackBonus(state, ram.ownerID, ram.type) + MasteryRules.buildingDamageBonus(state.researchOf(ram.ownerID));
     final multiplier = ram.spec.buildingDamage;
     final damage = (ram.combatCapability!.attackValue * multiplier * bonus * EventRules.attackFactor(state, ram)).round();
     var health = building.currentHealth - damage;

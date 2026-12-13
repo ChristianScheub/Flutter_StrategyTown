@@ -355,6 +355,7 @@ void main(List<String> args) {
         'walls': own.where((b) => b.type == BuildingType.wall).length,
         'library': own.where((b) => b.type == BuildingType.library).map((b) => '${b.position.x},${b.position.y}').firstOrNull,
         'techs': s.researchOf(id).completed.length,
+        if (s.researchOf(id).mastery.isNotEmpty) 'mastery': {for (final e in s.researchOf(id).mastery.entries) e.key.name: e.value},
         'res': {for (final t in ResourceType.values) t.name: r?.getAmount(t) ?? 0},
         if (plan != null) ...{
           'phase': plan.phase.name,
@@ -466,6 +467,9 @@ commands (units/buildings by the short names from "show"):
   upgrade B                upgrade building
   research B TECH          university B starts TECH
   techs                    list technologies you can research
+  mastery                  the lines of military mastery: level, cap, next cost, duration, why not
+  buy LINE                 buy the next level of a line (infantry, ranged, cavalry, siege, fortification)
+  gift LINE                use a free level of a new era on a line
   war P | propose P KIND | respond P yes/no   diplomacy (P = ai1, ai2 ..., p1, p2 ...; KIND peace/pact/alliance)
   propose P KIND {JSON}    with --deep: terms besides (or, with KIND deal, instead of) a treaty, e.g.
                            {"give":{"wood":100},"get":{"stone":50}} pays once (up to 300 a resource);
@@ -555,6 +559,22 @@ commands (units/buildings by the short names from "show"):
             return '${t.id}[${EraRules.romanOf(t.era)}](${turns}r${turns == t.turns ? '' : ' of ${t.turns}'} ${t.cost.entries.map((e) => '${e.value} ${e.key.name}').join(' ')}$help)';
           });
           print('era ${EraRules.romanOf(era)} ${EraRules.nameOf(era)}; available: ${open.join(', ')}');
+        case 'mastery':
+          final s = st();
+          final r = s.researchOf(me);
+          print('era ${EraRules.romanOf(EraRules.eraOf(s, me))}; free levels to choose: ${r.giftsPending}'
+              '${r.giftsPending > 0 ? ' (gift LINE; open: ${MasteryRules.giftLines(s, me).map((l) => l.name).join(', ')})' : ''}');
+          for (final m in MasteryRules.overview(s, me)) {
+            final next = m.nextLevel == null
+                ? ''
+                : ' next L${m.nextLevel}: ${m.nextCost.entries.map((e) => '${e.value} ${e.key.name}').join(' ')}, ${m.nextTurns ?? MasteryRules.baseTurnsOf(m.nextLevel!)} rounds (${m.effectText})';
+            final running = m.running == null ? '' : ' [researching L${m.running!.level}, ${m.running!.turnsLeft} rounds left]';
+            print('  ${m.line.name.padRight(14)} L${m.level} (era cap ${m.eraCap}, last 30)$next$running${m.reason == null ? '' : ' -- ${m.reason}'}');
+          }
+        case 'buy':
+          print(result(notifier.dispatch(BuyMastery(me, w[1]))));
+        case 'gift':
+          print(result(notifier.dispatch(ChooseEraGift(me, w[1]))));
         case 'war':
           print(result(notifier.dispatch(DeclareWar(me, idOf(w[1])))));
         case 'propose':

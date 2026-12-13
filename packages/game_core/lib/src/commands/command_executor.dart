@@ -64,6 +64,14 @@ ActionResult _apply(GameState state, GameCommand command) {
       TradeRules.exchange(state, c.playerId, c.marketId, c.from, c.to, c.amount),
     StartResearch c =>
       ResearchRules.startResearch(state, c.playerId, c.universityId, c.techId),
+    BuyMastery c => switch (MasteryRules.lineByName(c.line)) {
+        final line? => MasteryRules.buy(state, c.playerId, line, level: c.level),
+        null => ActionResult.fail(state, ActionError.masteryLocked),
+      },
+    ChooseEraGift c => switch (MasteryRules.lineByName(c.line)) {
+        final line? => MasteryRules.chooseGift(state, c.playerId, line),
+        null => ActionResult.fail(state, ActionError.masteryLocked),
+      },
     DeclareWar c => DiplomacyRules.declareWar(state, c.playerId, c.other),
     Propose c => DiplomacyRules.propose(state, c.playerId, c.other, c.kind, terms: c.terms),
     EndDeal c => DealRules.end(state, c.playerId, c.other),
