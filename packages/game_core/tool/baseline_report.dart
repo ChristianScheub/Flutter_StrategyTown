@@ -76,6 +76,27 @@ void main(List<String> args) {
   }
 
   final games = results.values.toList();
+  var checked = 0, right = 0, open = 0, stopped = 0;
+  for (final game in games) {
+    final called = game['called'] as Map<String, dynamic>?;
+    if (called == null) continue;
+    if (called['stopped'] == true) {
+      stopped++;
+    } else {
+      // Played to the end: did the side that was called win?
+      final winners = (game['winners'] as List).cast<int>();
+      final seats = (called['seats'] as List).cast<int>();
+      if (winners.isEmpty) {
+        open++;
+      } else {
+        checked++;
+        if (winners.any(seats.contains)) right++;
+      }
+    }
+  }
+  stdout.writeln('');
+  stdout.writeln('early call: $stopped games ended by it; of the games played on after a call '
+      '$right of $checked decided ones were won by the called side, $open stayed open');
   int total(String key) => games.fold(0, (a, g) => a + (g[key] as num).toInt());
   if (games.isNotEmpty) {
     final decided = games.where((g) => (g['winners'] as List).isNotEmpty).length;

@@ -8,8 +8,8 @@ import 'baseline_plan.dart';
 /// so a stopped run goes on where it was. See MEASURING.md.
 ///
 ///   dart run tool/baseline.dart --binary <tournament executable> --out <dir>
-///       [--workers 6] [--from 0] [--to 100] [--turns 1000] [--limit N]
-///       [--timeout-minutes 90]
+///       [--workers 6] [--from 0] [--to 100] [--turns 2000] [--limit N]
+///       [--timeout-minutes 180]
 Future<void> main(List<String> args) async {
   String opt(String name, String fallback) {
     final i = args.indexOf('--$name');
@@ -23,9 +23,9 @@ Future<void> main(List<String> args) async {
     exit(64);
   }
   final workers = int.parse(opt('workers', '6'));
-  final turns = opt('turns', '1000');
+  final turns = opt('turns', '2000');
   final limit = int.parse(opt('limit', '0'));
-  final timeout = Duration(minutes: int.parse(opt('timeout-minutes', '90')));
+  final timeout = Duration(minutes: int.parse(opt('timeout-minutes', '180')));
   final games = Directory('$out/games')..createSync(recursive: true);
   final logs = Directory('$out/failed')..createSync(recursive: true);
 
@@ -52,6 +52,8 @@ Future<void> main(List<String> args) async {
         '--levels', job.seats.join(','),
         '--fog',
         '--deep',
+        // Every tenth game is played to the end to check the early call.
+        job.index % 10 == 0 ? '--call' : '--call-stop',
         '--quiet',
         '--tag', job.id,
         '--jsonl', partial.path,

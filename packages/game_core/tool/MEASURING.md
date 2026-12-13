@@ -8,6 +8,7 @@ Tools to play many games between computer players and to sum them up.
 | `player_spec.dart` | how a player is written: `name[@style][~noise][+head]` |
 | `baseline_plan.dart` | the games of the baseline measurement of the Adaptive AI, and the scoring |
 | `baseline.dart` | plays that plan, several games at a time, and goes on where it was stopped |
+| `early_call.dart` | when a game counts as decided before the last city falls |
 | `baseline_report.dart` | sums a run up: per opponent, against plain Hard on the same maps, by water |
 
 ## Baseline measurement
@@ -27,7 +28,12 @@ opponents, so the difference is what the network adds.
 
 Fog of war and deep diplomacy are on, random events off, maps of the current
 generator (`WorldStyle.realistic`), start distance near, medium and far in turn,
-at most 1000 rounds (many games run long); an open game counts by the standing at the end.
+at most 2000 rounds (many games run long); an open game counts by the standing at the end.
+
+A game is ended early when a side has held 80 % of the cities and of the army
+strength for 150 rounds, from round 400 on (`early_call.dart`). Every tenth game
+is played to the end instead, and the report says how often the called side
+really won.
 
 ```
 dart compile exe tool/tournament.dart -o /tmp/tournament

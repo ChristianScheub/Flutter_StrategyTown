@@ -6,6 +6,7 @@ import 'package:game_core/src/agents/neural/episode.dart';
 import 'package:game_core/src/agents/rule_based/ai_view.dart';
 import 'package:riverpod/riverpod.dart';
 
+import 'early_call.dart';
 import 'player_spec.dart';
 
 /// Lets AI players play many games against each other and prints what came out:
@@ -25,6 +26,8 @@ import 'player_spec.dart';
 ///                        share of water around the starts, play styles at the end, agent errors, seconds)
 ///       [--events off|rare|normal|frequent]  (random events; off by default)
 ///       [--tag text]  (copied into the line of --jsonl, to tell the games of a measurement apart)
+///       [--call]      (notes when a side is so far ahead that the game is decided, see [EarlyCall])
+///       [--call-stop] (the same, and ends the game there with that side as the winner)
 ///
 /// `--levels` names the player of each slot (the last is repeated; see
 /// [parsePlayerSpec]). `--handicap`
@@ -115,6 +118,8 @@ void main(List<String> args) {
   final allTech = args.contains('--alltech');
   final tag = opt('tag', '');
   final events = EventFrequency.values.firstWhere((e) => e.name == opt('events', 'off'));
+  final callStop = args.contains('--call-stop');
+  final callOn = callStop || args.contains('--call');
   // Fail before the first game, not in the middle of a long run.
   levelsGiven.forEach(parsePlayerSpec);
   final quiet = args.contains('--quiet');
@@ -205,6 +210,9 @@ void main(List<String> args) {
     var lastRelations = <String, String>{};
     final seenTransfers = <TechTransfer>{};
     final changes = _BuildingChanges();
+    final call = EarlyCall();
+    List<int>? called;
+    var calledRound = 0;
     for (; turn < turns; turn++) {
       var s = c.read(gameStateProvider);
       if (s.isGameOver) break;
@@ -226,6 +234,29 @@ void main(List<String> args) {
       roundMs.add(watch.elapsedMicroseconds / 1000);
       s = c.read(gameStateProvider);
       changes.add(before, s);
+      if (callOn && called == null && s.turn % 5 == 0) {
+        called = call.look(
+          s.turn,
+          [for (final id in ids) s.buildings.where((b) => b.ownerID == id && b.type == BuildingType.cityCenter).length],
+          [
+            for (final id in ids)
+              s.units
+                  .where((u) => u.ownerID == id && u.isCombatUnit && u.type != UnitType.commander)
+                  .fold(0.0, (a, u) => a + AiView.strengthOf(u))
+          ],
+          [
+            for (final id in ids)
+              s.isEliminated(id)
+                  ? const <int>[]
+                  : [
+                      ids.indexOf(id),
+                      for (final ally in s.diplomacy.alliesOf(id))
+                        if (ids.contains(ally) && !s.isEliminated(ally)) ids.indexOf(ally),
+                    ]
+          ],
+        );
+        if (called != null) calledRound = s.turn;
+      }
       // Technologies that changed hands in deals (deep diplomacy).
       for (final t in s.diplomacy.techTransfers) {
         if (seenTransfers.add(t)) {
@@ -305,6 +336,7 @@ void main(List<String> args) {
         if (sh > ships) ships = sh;
         if (pa > paras) paras = pa;
       }
+      if (callStop && called != null) break;
       if (rankRounds.contains(s.turn)) {
         final sums = rankSums.putIfAbsent(s.turn, () => List.filled(players, const RankCounts()));
         for (var i = 0; i < ids.length; i++) {
@@ -318,7 +350,11 @@ void main(List<String> args) {
     }
     final end = c.read(gameStateProvider);
     // An alliance can win together: every member counts as a winner.
-    final winners = end.isGameOver ? end.winnerIds : <String>[];
+    final winners = end.isGameOver
+        ? end.winnerIds
+        : callStop && called != null
+            ? [for (final i in called) ids[i]]
+            : <String>[];
     final winner = winners.isEmpty ? null : winners.join('+');
     totals.addAll(changes);
     if (jsonl.isNotEmpty) {
@@ -328,6 +364,7 @@ void main(List<String> args) {
         'levels': slotLevels,
         'winners': [for (final w in winners) if (ids.contains(w)) ids.indexOf(w)],
         'rounds': end.turn,
+        if (called != null) 'called': {'seats': called, 'round': calledRound, 'stopped': callStop && !end.isGameOver},
         'fog': fog,
         'deep': args.contains('--deep'),
         'events': events.name,

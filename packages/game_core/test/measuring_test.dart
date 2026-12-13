@@ -2,6 +2,7 @@ import 'package:game_core/game_core.dart';
 import 'package:test/test.dart';
 
 import '../tool/baseline_plan.dart';
+import '../tool/early_call.dart';
 import '../tool/player_spec.dart';
 
 void main() {
@@ -64,5 +65,32 @@ void main() {
     final open = {'winners': <int>[], 'standing': [0.5, -0.1]};
     expect(score(open, 0), 1);
     expect(score(open, 1), 0.5);
+  });
+
+  group('early call', () {
+    const two = [[0], [1]];
+
+    test('a clear lead that lasts is called, not before', () {
+      final call = EarlyCall(from: 400, hold: 150);
+      for (var t = 0; t < 400; t += 5) {
+        expect(call.look(t, [20, 2], [900, 50], two), isNull, reason: 'round $t');
+      }
+      expect(call.look(400, [20, 2], [900, 50], two), [0]);
+    });
+
+    test('a break in the lead starts the count again', () {
+      final call = EarlyCall(from: 100, hold: 100);
+      call.look(500, [20, 2], [900, 50], two);
+      call.look(550, [20, 8], [900, 500], two);
+      expect(call.look(600, [20, 2], [900, 50], two), isNull);
+      expect(call.look(699, [20, 2], [900, 50], two), isNull);
+      expect(call.look(700, [20, 2], [900, 50], two), [0]);
+    });
+
+    test('cities alone are not enough, and allies count together', () {
+      final call = EarlyCall(from: 0, hold: 0);
+      expect(call.look(10, [20, 2], [100, 900], two), isNull);
+      expect(call.look(20, [10, 10, 2], [500, 500, 40], [[0, 1], [1, 0], [2]]), [0, 1]);
+    });
   });
 }
