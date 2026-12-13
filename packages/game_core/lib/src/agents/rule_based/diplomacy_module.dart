@@ -188,6 +188,13 @@ class DiplomacyModule {
     DiplomacyAnswer conclude(String yesWhy, String noWhy) {
       // Deep diplomacy: what the offer carries (payment, trade, sight, guarantee) in points.
       if (terms != null) factors.addAll(DealWeights.factors(terms));
+      // On trial: a demand from a clearly stronger player is weighed against
+      // a war with it, as a person would (paying can be cheaper than fighting).
+      if (terms != null && _deep && AiExperiment.fogNew(me) && terms.getTotal > terms.giveTotal &&
+          theirs > DealWeights.fearFrom * mine) {
+        final fear = min(DealWeights.fearMax, (theirs / max(mine, 1.0) - 1) * DealWeights.fearPoints);
+        factors.add(DiplomacyFactor('Your army is stronger', fear, 'paying is cheaper than a war with you'));
+      }
       final base = factors.fold(0.0, (a, f) => a + f.value) > DiplomacyAnswer.threshold;
       if (_deep) {
         // Deep diplomacy: what the AI thinks of the one who asks is one more
@@ -409,6 +416,7 @@ class DiplomacyModule {
   ///   while it is at war elsewhere: one front less to watch;
   /// - a trade of a surplus for what it is short of, sized to its stores,
   ///   with anybody it does not dislike;
+  /// - from a much weaker player, a tribute of what it is short of;
   /// - when it is very short of something, buying it once for a surplus, at
   ///   a premium.
   void _offerDealsLikeATrader() {
@@ -439,6 +447,10 @@ class DiplomacyModule {
           !_wantsWarWith(id) &&
           _strengthOf(id) >= DealWeights.guaranteeStrength * _mine) {
         terms = const DealTerms(guarantee: true, rounds: DealWeights.sightRounds);
+      } else if (_strengthOf(id) * DealWeights.demandFrom < _mine) {
+        // Much stronger: a tribute of what it is short of, the way a strong
+        // neighbour asks (the other weighs it against a war).
+        terms = DealTerms(get: {need: DealWeights.demandAmount});
       } else if (!running.any((d) => d.terms.hasTrade) &&
           surplus >= DealWeights.tradeSurplus &&
           short * DealWeights.tradeImbalance < surplus) {

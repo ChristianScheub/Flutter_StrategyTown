@@ -89,6 +89,18 @@ class DealWeights {
   static const int buyAmount = 100;
   static const double buyPremium = 1.3;
 
+  /// A demand from a player whose army is more than [fearFrom] times its own
+  /// counts [fearPoints] for each time more (at most [fearMax]): twice the army
+  /// gets a tribute of about 300, a little more gets nothing.
+  static const double fearFrom = 1.3;
+  static const double fearPoints = 35;
+  static const double fearMax = 60;
+
+  /// It asks a tribute of [demandAmount] from players whose army is less than
+  /// a [demandFrom]-th of its own.
+  static const double demandFrom = 2;
+  static const int demandAmount = 150;
+
   /// The factors for [terms] as the one who is asked sees them. [terms] are
   /// read from the proposer's side: what the proposer gives, the AI gets.
   static List<DiplomacyFactor> factors(DealTerms terms) {
