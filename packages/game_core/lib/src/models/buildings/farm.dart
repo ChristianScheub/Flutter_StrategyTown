@@ -2,6 +2,7 @@ import '../game_rng.dart';
 import 'building.dart';
 import '../map/position.dart';
 import '../resource/resource.dart';
+import '../../rules/economy_rules.dart';
 
 class Farm extends Building {
   final int foodPerTurn;
@@ -60,17 +61,14 @@ class Farm extends Building {
 
   @override
   Farm applyUpgradeValues() {
-    // Upgrade foodPerTurn zentralisiert
-    return copyWith(
-      foodPerTurn: (foodPerTurn * 1.4).round(),
-    );
+    return copyWith(foodPerTurn: EconomyRules.nextStoredYield(foodPerTurn, level));
   }
 
   // ResourceProducer implementation
   @override
   Map<ResourceType, int> getProduction() {
-    final bonus = 1.0 + (level - 1) * 0.2; // +20% pro Level
-    return {ResourceType.food: (foodPerTurn * bonus).round()};
+    // What the farm pays out (before research and bonus buildings).
+    return {ResourceType.food: foodPerTurn};
   }
 
   @override
