@@ -138,6 +138,7 @@ class DiplomacyModule {
   // ---- the turn ---------------------------------------------------------------------
 
   void run() {
+    if (AiExperiment.trial(me, 'offers')) _learnFromAnswers();
     _answer();
     _makePeace();
     if (_smart) _betrayIfWinning();
@@ -709,12 +710,53 @@ class DiplomacyModule {
   // ---- helpers ---------------------------------------------------------------------------------
 
   /// Proposes [kind] to [id] unless it did so a moment ago. True if sent.
+  /// On trial ('offers'): after each no to the same offer it waits twice as
+  /// long (up to [refusedMax] times), until the other says yes or the two
+  /// stand differently with each other: asking again and again for what was
+  /// just turned down is no way to deal with anybody.
   bool _propose(String id, ProposalKind kind, {DealTerms? terms, int cooldown = _cooldown}) {
     final key = '${kind.name}|$id';
     final last = mem.proposedAt[key];
+    final status = s.state.diplomacy.status(me, id);
+    if (AiExperiment.trial(me, 'offers')) {
+      final refused = mem.refused[key];
+      if (refused != null && refused.$2 != status) mem.refused.remove(key);
+      final streak = mem.refused[key]?.$1 ?? 0;
+      cooldown *= 1 << min(streak, refusedMax);
+    }
     if (last != null && s.state.turn - last < cooldown) return false;
     final r = s.issue(Propose(me, id, kind, terms));
     if (r.ok || r.error != null) mem.proposedAt[key] = s.state.turn;
+    if (r.ok && AiExperiment.trial(me, 'offers')) mem.offersOpen[key] = (s.state.turn, status);
     return r.ok;
+  }
+
+  /// At most 2^this times the usual wait after offers turned down.
+  static const int refusedMax = 4;
+
+  /// On trial ('offers'): its offers that are no longer open were answered;
+  /// a yes clears the count of refusals, a no adds one.
+  void _learnFromAnswers() {
+    final state = s.state;
+    final d = state.diplomacy;
+    for (final e in mem.offersOpen.entries.toList()) {
+      final [kindName, id] = e.key.split('|');
+      final kind = ProposalKind.values.firstWhere((k) => k.name == kindName);
+      if (d.proposals.any((p) => p.from == me && p.to == id && p.kind == kind)) continue;
+      mem.offersOpen.remove(e.key);
+      final (sent, before) = e.value;
+      final now = d.status(me, id);
+      final yes = switch (kind) {
+        ProposalKind.peace => before == DiplomaticStatus.war && now != DiplomaticStatus.war,
+        ProposalKind.pact => now == DiplomaticStatus.pact,
+        ProposalKind.alliance => now == DiplomaticStatus.alliance,
+        ProposalKind.deal => d.deals.any((x) => x.involves(me) && x.involves(id) && x.since >= sent),
+      };
+      if (yes) {
+        mem.refused.remove(e.key);
+      } else {
+        mem.refused[e.key] = ((mem.refused[e.key]?.$1 ?? 0) + 1, now);
+      }
+    }
   }
 }
