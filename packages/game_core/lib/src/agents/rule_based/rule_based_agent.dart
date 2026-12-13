@@ -158,8 +158,8 @@ class RuleBasedAgent implements PlayerAgent {
     }
     timed('research', () => ResearchModule(session, _memory, plan).run());
     if (plan.strategicArmy) timed('defence', () => DefenceModule(session, _memory, plan).run());
-    // A player that digs in for good (a fixed turtle) also fortifies.
-    if (profile.style == StyleMode.fixed && _memory.doctrine == Doctrine.turtle) {
+    // A player whose doctrine is turtle (fixed or adaptive) walls itself in.
+    if (profile.doctrines && _memory.doctrine == Doctrine.turtle) {
       timed('fortify', () => FortifyModule(session, _memory, plan).run());
     }
     timed('air.train', air.train);
