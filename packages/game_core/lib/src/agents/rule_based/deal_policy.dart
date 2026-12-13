@@ -97,12 +97,8 @@ class DealWeights {
   static const double tributeShare = 0.1;
   static const int tributeMin = 20;
 
-  /// An offered trade: this much per round, for this many rounds.
+  /// An offered trade moves at least this much per round.
   static const int tradeAmount = 5;
-  static const int tradeRounds = 10;
-
-  /// It offers a trade to players it thinks this well of (opinion points).
-  static const double tradeFriendOpinion = 20;
 
   /// Shared sight offered to an ally, in rounds.
   static const int sightRounds = 20;

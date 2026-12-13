@@ -198,7 +198,7 @@ class DiplomacyModule {
       }
       // Improved logic: a demand from a clearly stronger player is weighed against
       // a war with it, as a person would (paying can be cheaper than fighting).
-      if (terms != null && _trader && terms.getTotal > terms.giveTotal && theirs > DealWeights.fearFrom * mine) {
+      if (terms != null && _deep && terms.getTotal > terms.giveTotal && theirs > DealWeights.fearFrom * mine) {
         final fear = min(DealWeights.fearMax, (theirs / max(mine, 1.0) - 1) * DealWeights.fearPoints);
         factors.add(DiplomacyFactor('Your army is stronger', fear, 'paying is cheaper than a war with you'));
       }
@@ -302,7 +302,7 @@ class DiplomacyModule {
         if (_wantsWarWith(other)) return veto('they mean to fight you');
         // Improved logic: no technology for a rival that is stronger already or
         // runs away with the game; an edge is not for sale to them.
-        if (terms != null && terms.techGet != null && _trader && (theirs > techGuardRatio * mine || _runaway(other))) {
+        if (terms != null && terms.techGet != null && _deep && (theirs > techGuardRatio * mine || _runaway(other))) {
           return veto('they will not arm a stronger rival');
         }
         return conclude(
@@ -424,39 +424,13 @@ class DiplomacyModule {
     return {for (final t in ResourceType.values) t: r.getAmount(t)};
   }
 
-  /// Deep diplomacy: simple offers of its own, at most one a round and one
-  /// to each player every [DealWeights.offerEvery] rounds: shared sight with an
-  /// ally, and an even trade (a surplus for a need) with a player it holds in
-  /// high regard. Everything it weighs is in [DealWeights].
+  /// Deep diplomacy: offers of its own (levels that offer deals): a
+  /// technology it lacks first, else what a trader would offer
+  /// ([_offerDealsLikeATrader]). Everything it weighs is in [DealWeights].
   void _offerDeals() {
     if (!_deep || !profile.dealPolicy.offers || s.state.turn < 10) return;
     if (_offerTechnology()) return;
-    if (_trader) {
-      _offerDealsLikeATrader();
-      return;
-    }
-    final state = s.state;
-    final stock = _stock();
-    for (final id in state.activePlayerIds) {
-      if (id == me || state.diplomacy.status(me, id) == DiplomaticStatus.war) continue;
-      if (state.diplomacy.proposals.any((p) => p.from == me && p.to == id)) continue;
-      if (_preparingWar(id)) continue;
-      final running = state.diplomacy.deals.where((d) => d.involves(me) && d.involves(id));
-      if (state.diplomacy.alliesOf(me).contains(id) && !running.any((d) => d.terms.sight)) {
-        if (_propose(id, ProposalKind.deal,
-            terms: const DealTerms(sight: true, rounds: DealWeights.sightRounds), cooldown: DealWeights.offerEvery)) {
-          return;
-        }
-      } else if (_opinion(id).value >= DealWeights.tradeFriendOpinion && !running.any((d) => d.terms.hasTrade)) {
-        final give = DealWeights.richest(stock);
-        final need =
-            ResourceType.values.where((t) => t != give).reduce((a, b) => (stock[a] ?? 0) <= (stock[b] ?? 0) ? a : b);
-        if ((stock[give] ?? 0) < 100 || (stock[need] ?? 0) * 2 > (stock[give] ?? 0)) continue;
-        final terms = const DealTerms(rounds: DealWeights.tradeRounds)
-            .withTrade(give, DealWeights.tradeAmount, need, DealWeights.tradeAmount);
-        if (_propose(id, ProposalKind.deal, terms: terms, cooldown: DealWeights.offerEvery)) return;
-      }
-    }
+    _offerDealsLikeATrader();
   }
 
   /// Deep diplomacy, improved logic: offers that a player who looks after its own
@@ -471,12 +445,6 @@ class DiplomacyModule {
   /// - from a much weaker player, a tribute of what it is short of;
   /// - when it is very short of something, buying it once for a surplus, at
   ///   a premium.
-  /// Deep diplomacy, improved logic: it deals like a trader (see
-  /// [_offerDealsLikeATrader]), gives in to a much stronger player's demand
-  /// when a war would cost more, sells no technology to a stronger rival and
-  /// keeps its treaties. (Every level with deep diplomacy weighs a deal by
-  /// what it needs and does not repeat an offer that was just turned down.)
-  bool get _trader => _deep && profile.advanced;
 
   void _offerDealsLikeATrader() {
     final state = s.state;
@@ -736,8 +704,8 @@ class DiplomacyModule {
     }
     if (_smart && s.state.diplomacy.alliesOf(me).contains(target)) return;
     if (_inTruce(target)) return;
-    if (_trader && _breaksFreshTreaty(target)) return;
-    if (_trader && !_dealsEnded(target)) return;
+    if (_deep && _breaksFreshTreaty(target)) return;
+    if (_deep && !_dealsEnded(target)) return;
     s.issue(DeclareWar(me, target));
   }
 
@@ -753,7 +721,7 @@ class DiplomacyModule {
   /// Improved logic: no new deals with whom it means to attack, nor
   /// soon after it ended the deals with them.
   bool _preparingWar(String id) {
-    if (!_trader) return false;
+    if (!_deep) return false;
     final ended = mem.dealsEndedFor[id];
     return _wantsWarWith(id) || ended != null && s.state.turn - ended < 3 * endFirstRounds;
   }
