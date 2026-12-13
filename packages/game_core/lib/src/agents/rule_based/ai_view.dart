@@ -1393,11 +1393,7 @@ class AiView {
   ///
   /// With [busyDiscount] below 1, a rival that is at war with somebody else
   /// counts as that much weaker (its army is busy elsewhere).
-  ///
-  /// [judge], if given, turns the defence in sight of a rival into the one
-  /// counted (with fog of war, what was seen before as well).
-  String? weakestNeighbour({double distanceWeight = 0.8, double busyDiscount = 1,
-      double Function(String owner, double seen)? judge}) {
+  String? weakestNeighbour({double distanceWeight = 0.8, double busyDiscount = 1}) {
     String? best;
     var bestScore = double.infinity;
     for (final owner in enemyOwnersWithCities) {
@@ -1409,7 +1405,7 @@ class AiView {
         if (d < nearest) nearest = d;
       }
       if (nearest == 1 << 30) continue;
-      var defence = judge == null ? defenceOf(owner) : judge(owner, defenceOf(owner));
+      var defence = defenceOf(owner);
       if (busyDiscount < 1 &&
           state.activePlayerIds.any((o) => o != me && o != owner && DiplomacyRules.atWar(state, owner, o))) {
         defence *= busyDiscount;

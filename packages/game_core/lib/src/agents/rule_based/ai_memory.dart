@@ -101,10 +101,6 @@ class AiMemory {
   /// with the turn it was seen; it fades while out of sight (see AiPlan).
   final Map<String, (int, double)> seenDefence = {};
 
-  /// The largest defence seen of each rival (with its turn), for choosing
-  /// whom to attack under fog of war.
-  final Map<String, (int, double)> seenRivalDefence = {};
-
   /// Next logic: rounds in a row an attack under way was not ready any more.
   int attackNotReady = 0;
 
