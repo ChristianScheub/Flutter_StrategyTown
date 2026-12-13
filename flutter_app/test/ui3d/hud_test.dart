@@ -58,7 +58,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('map')), findsOneWidget);
     expect(find.text('ACTIONS'), findsNothing);
-    expect(find.text('Round 7'), findsWidgets);
+    // The round is on the end turn button only: no second chip in the top bar.
+    expect(find.text('Round 7'), findsOneWidget);
     // The dark band behind the resource row lets taps through to the map.
     final scrim = find.byKey(const ValueKey('topScrim'));
     expect(scrim, findsOneWidget);
@@ -73,7 +74,7 @@ void main() {
     await tester.pumpWidget(hud(const Selection(unitId: 'u1')));
     await tester.pumpAndSettle();
     await tester.tap(find.text('END TURN'));
-    await tester.tap(find.byIcon(Icons.science));
+    await tester.tap(find.byKey(const ValueKey('researchButton')));
     await tester.sendKeyEvent(LogicalKeyboardKey.enter);
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
     await tester.sendKeyEvent(LogicalKeyboardKey.keyR);
@@ -101,7 +102,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('fullStatistics')));
     expect(calls, ['stats']);
     // And closes again.
-    await tester.tap(find.text('Players · score'));
+    await tester.tap(find.text('Players · score · era'));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('playersPill')), findsOneWidget);
   });

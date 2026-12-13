@@ -15,6 +15,7 @@ import 'package:riverpod/riverpod.dart';
 ///       [--fog]   (fog of war: every player knows only what it sees and has seen)
 ///       [--deep]  (deep diplomacy: incidents, opinions and reputation; see GameState.diplomacyDeep)
 ///       [--classic]  (the classic world instead of the realistic one: see WorldStyle)
+///       [--ranks 100,150,300]  (at these rounds: the share of Veteran and Elite among the units of each slot)
 ///
 /// `--levels` names the level of each slot (the last is repeated). `--handicap`
 /// gives slots extra: `res` times the start resources, `vision` more tiles of
@@ -61,6 +62,27 @@ String _levels(List<Building> buildings) {
       .join(', ');
 }
 
+/// What it took to raise a tower to [level] (build and upgrade costs, no discount), by level.
+final Map<int, int> _towerCostByLevel = {};
+int _towerCost(int level) => _towerCostByLevel.putIfAbsent(level, () {
+      var b = Building.create(BuildingType.defensiveTower, Position(x: 0, y: 0), ownerID: 'x');
+      var sum = baseBuildingCosts[BuildingType.defensiveTower]!.values.fold(0, (a, c) => a + c);
+      while (b.level < level) {
+        sum += b.getUpgradeCost().values.fold(0, (a, c) => a + c);
+        b = b.upgrade();
+      }
+      return sum;
+    });
+
+/// Towers of one seat at the end: count, mean and highest level, and what they cost in all.
+String towerLine(GameState s, String id) {
+  final levels = [for (final b in s.buildings) if (b.ownerID == id && b.type == BuildingType.defensiveTower) b.level];
+  if (levels.isEmpty) return 'none';
+  final spent = levels.fold(0, (a, l) => a + _towerCost(l));
+  return '${levels.length} towers, mean L${(levels.reduce((a, b) => a + b) / levels.length).toStringAsFixed(1)} '
+      'max L${levels.reduce((a, b) => a > b ? a : b)}, spent $spent';
+}
+
 void main(List<String> args) {
   String opt(String name, String fallback) {
     final i = args.indexOf('--$name');
@@ -79,6 +101,11 @@ void main(List<String> args) {
   final quiet = args.contains('--quiet');
   final censusEvery = int.parse(opt('census', '0'));
   // Parts of the improved logic to switch off (see AiExperiment).
+  final rankRounds = {
+    for (final r in opt('ranks', '').split(',')) if (r.isNotEmpty) int.parse(r),
+  };
+  // round -> slot -> the ranks of the army of that slot, summed over the games
+  final rankSums = <int, List<RankCounts>>{};
   final off = opt('off', '');
   if (off.isNotEmpty) AiExperiment.off.addAll(off.split(','));
 
@@ -249,6 +276,13 @@ void main(List<String> args) {
         if (sh > ships) ships = sh;
         if (pa > paras) paras = pa;
       }
+      if (rankRounds.contains(s.turn)) {
+        final sums = rankSums.putIfAbsent(s.turn, () => List.filled(players, const RankCounts()));
+        for (var i = 0; i < ids.length; i++) {
+          final r = VeteranRules.armyRanks(s, ids[i]).total;
+          sums[i] = RankCounts(sums[i].recruits + r.recruits, sums[i].veterans + r.veterans, sums[i].elites + r.elites);
+        }
+      }
       if ([100, 200, 300, 400, 500].contains(s.turn)) {
         techAt.putIfAbsent(s.turn, () => []).add(s.researchOf(ids.first).completed.length);
       }
@@ -287,6 +321,7 @@ void main(List<String> args) {
         '| biggest store ${[
       for (final id in ids) for (final t in ResourceType.values) end.getPlayerResources(id).getAmount(t)
     ].reduce((a, b) => a > b ? a : b)}');
+    print('towers: ${[for (var i = 0; i < ids.length; i++) '#${i + 1}=${towerLine(end, ids[i])}'].join(' | ')}');
     int count(String word) => GameEventLog.entries.where((e) => e.toLowerCase().contains(word)).length;
     final dis = count('disembark');
     final emb = count('embark') - dis;
@@ -331,6 +366,13 @@ void main(List<String> args) {
   if (doctrineUse.isNotEmpty) {
     final list = doctrineUse.entries.toList()..sort((a, b) => a.key.compareTo(b.key));
     print('doctrines used (samples every 10 rounds): ${list.map((e) => '${e.key} ${e.value}').join(', ')}');
+  }
+  for (final r in rankSums.keys.toList()..sort()) {
+    final sums = rankSums[r]!;
+    String pc(double x) => '${(100 * x).toStringAsFixed(1)}%';
+    final all = sums.fold(const RankCounts(), (a, b) => RankCounts(a.recruits + b.recruits, a.veterans + b.veterans, a.elites + b.elites));
+    print('ranks at round $r: units ${all.total}, Veteran ${pc(all.share(UnitRank.veteran))}, Elite ${pc(all.share(UnitRank.elite))}; by slot '
+        '${[for (var i = 0; i < players; i++) '#${i + 1} ${sums[i].total} units V ${pc(sums[i].share(UnitRank.veteran))} E ${pc(sums[i].share(UnitRank.elite))}'].join(' | ')}');
   }
   print('agent errors: ${TurnOrchestrator.agentErrors - startErrors}');
   exit(0);
