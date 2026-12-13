@@ -111,7 +111,7 @@ class _Stats3DState extends ConsumerState<Stats3D> {
 
   String _level(String id) {
     final level = AiLevelLabel.of(ref, _state, id);
-    return level == null ? 'Human player' : '${level.label} AI';
+    return level == null ? 'Human player' : AiLevelLabel.kind(level);
   }
 
   void _prepare() {

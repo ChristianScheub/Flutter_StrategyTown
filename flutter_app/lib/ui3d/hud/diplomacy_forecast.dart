@@ -81,7 +81,7 @@ class OfferForecast {
       for (final t in ResourceType.values) {
         if (stock.getAmount(t) > stock.getAmount(type)) type = t;
       }
-      final affordable = units <= DealRules.maxPayment && stock.getAmount(type) >= units;
+      final affordable = units <= DealRules.paymentCap(state, me, type) && stock.getAmount(type) >= units;
       out.add(ForecastHelp(
           'Add a payment of $units ${type.name}',
           affordable ? units * DealWeights.unitPoints : 0,

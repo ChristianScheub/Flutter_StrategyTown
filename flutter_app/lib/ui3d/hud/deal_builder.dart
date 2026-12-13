@@ -76,6 +76,12 @@ class _DealBuilderState extends ConsumerState<DealBuilder> {
 
   bool get _atWar => widget.kind == ProposalKind.peace;
 
+  /// A step that gets from 0 to [cap] in about thirty taps (at least 10).
+  static int _step(int cap) => cap <= 600 ? 10 : ((cap / 30) / 10).round() * 10;
+
+  Widget _limit(String key, String text) =>
+      Text(text, key: ValueKey(key), style: const TextStyle(color: HudStyle.muted, fontSize: 11.5));
+
   DealTerms get _terms {
     final lasts = !_atWar && (_trade || _sight || _guarantee);
     var t = DealTerms(
@@ -133,6 +139,12 @@ class _DealBuilderState extends ConsumerState<DealBuilder> {
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(gameStateProvider);
+    // The caps follow the stores: the larger of a fixed value and a share of
+    // what the giver holds (payments) or earns each round (trade).
+    final giveCap = DealRules.paymentCap(state, widget.me, _giveType);
+    final getCap = DealRules.paymentCap(state, widget.other, _getType);
+    final tradeGiveCap = DealRules.tradeCap(state, widget.me, _tradeGive);
+    final tradeGetCap = DealRules.tradeCap(state, widget.other, _tradeGet);
     final terms = _terms;
     final err = terms.isEmpty ? ActionError.diplomacyInvalid : DealRules.check(state, widget.me, widget.other, widget.kind, terms);
     final forecast = err == null ? OfferForecast.of(ref, state, widget.me, widget.other, widget.kind, terms: terms) : null;
@@ -160,13 +172,15 @@ class _DealBuilderState extends ConsumerState<DealBuilder> {
           _heading('You give'),
           _row('Payment', [
             _type('give-type', _giveType, (t) => _giveType = t),
-            _stepper('give', _give, 10, DealRules.maxPayment, (v) => _give = v),
+            _stepper('give', _give, _step(giveCap), giveCap, (v) => _give = v),
           ]),
+          _limit('give-limit', 'Up to $giveCap ${_giveType.name} at once'),
           _heading('You get'),
           _row('Payment', [
             _type('get-type', _getType, (t) => _getType = t),
-            _stepper('get', _get, 10, DealRules.maxPayment, (v) => _get = v),
+            _stepper('get', _get, _step(getCap), getCap, (v) => _get = v),
           ]),
+          _limit('get-limit', 'Up to $getCap ${_getType.name} at once'),
           if (!_atWar) ...[
             _heading('Lasting terms'),
             Wrap(spacing: 8, children: [
@@ -189,12 +203,14 @@ class _DealBuilderState extends ConsumerState<DealBuilder> {
             if (_trade) ...[
               _row('You give each round', [
                 _type('tgive-type', _tradeGive, (t) => _tradeGive = t),
-                _stepper('tgive', _tradeGiveAmount, 1, DealRules.maxTradePerRound, (v) => _tradeGiveAmount = v, min: 1),
+                _stepper('tgive', _tradeGiveAmount, _step(tradeGiveCap) ~/ 10, tradeGiveCap, (v) => _tradeGiveAmount = v, min: 1),
               ]),
+              _limit('tgive-limit', 'Up to $tradeGiveCap ${_tradeGive.name} a round'),
               _row('You get each round', [
                 _type('tget-type', _tradeGet, (t) => _tradeGet = t),
-                _stepper('tget', _tradeGetAmount, 1, DealRules.maxTradePerRound, (v) => _tradeGetAmount = v, min: 1),
+                _stepper('tget', _tradeGetAmount, _step(tradeGetCap) ~/ 10, tradeGetCap, (v) => _tradeGetAmount = v, min: 1),
               ]),
+              _limit('tget-limit', 'Up to $tradeGetCap ${_tradeGet.name} a round'),
             ],
             if (_trade || _sight || _guarantee) ...[
               _row('Runs for', [
@@ -220,8 +236,9 @@ class _DealBuilderState extends ConsumerState<DealBuilder> {
                         ? 'One side does not have that much.'
                         : err == ActionError.alreadyProposed
                             ? 'A deal like this is running already.'
-                            : 'The rules do not allow these terms (limits: ${DealRules.maxPayment} at once, '
-                                '${DealRules.maxTradePerRound} a round, ${DealRules.minRounds}-${DealRules.maxRounds} rounds).',
+                            : 'The rules do not allow these terms (limits now: up to $giveCap ${_giveType.name} you give and '
+                                '$getCap ${_getType.name} you get at once, $tradeGiveCap ${_tradeGive.name} and '
+                                '$tradeGetCap ${_tradeGet.name} a round, ${DealRules.minRounds}-${DealRules.maxRounds} rounds).',
                 key: const ValueKey('deal-problem'),
                 style: const TextStyle(color: HudStyle.bad, fontSize: 13))
           else if (answer == null)

@@ -70,6 +70,14 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  testWidgets('a computer player\'s level is named once: "Adaptive AI", "Hard AI", not "Adaptive AI AI"', (tester) async {
+    final state = start().copyWith(aiLevels: {'ai_player': AiDifficulty.hard.name});
+    await open(tester, state);
+    expect(find.text('Adaptive AI'), findsOneWidget);
+    expect(find.textContaining('AI AI'), findsNothing);
+    expect(find.text('Human player'), findsOneWidget);
+  });
+
   testWidgets('the overview ranks everyone and splits your score into its parts', (tester) async {
     final state = start();
     await open(tester, state);
