@@ -1,6 +1,7 @@
 import 'package:game_core/game_core.dart';
 import 'package:game_core/src/agents/rule_based/ai_memory.dart';
 import 'package:game_core/src/agents/rule_based/ai_plan.dart';
+import 'package:game_core/src/agents/rule_based/ai_profile.dart';
 import 'package:game_core/src/agents/rule_based/ai_view.dart';
 import 'package:game_core/src/agents/rule_based/fortify_module.dart';
 import 'package:game_core/src/agents/rule_based/map_scan.dart';
@@ -97,4 +98,20 @@ void main() {
     expect(s.buildings.where((b) => b.type == BuildingType.wall && b.ownerID == me), isNotEmpty);
     expect(MapScan(s).blockedFor(u, pos(3, 0)), isFalse);
   });
+
+  for (final level in [AiDifficulty.mediumEnhanced, AiDifficulty.hard]) {
+    test('${level.name} with a chosen turtle doctrine (adaptive style) walls itself in', () {
+      final profile = level.profile.copyWith(fixedDoctrine: 'turtle');
+      expect(profile.style, StyleMode.adaptive);
+      var s = world();
+      final agent = RuleBasedAgent(profile: profile);
+      for (var i = 0; i < 80; i++) {
+        s = s.copyWith(turn: s.turn + 1, units: [for (final u in s.units) u.copyWith(actionsLeft: u.maxActions)]);
+        final session = AgentSession(s, me);
+        agent.playTurn(session);
+        s = session.state;
+      }
+      expect(mine(s, BuildingType.wall).length, greaterThanOrEqualTo(5));
+    });
+  }
 }
