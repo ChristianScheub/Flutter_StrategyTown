@@ -37,3 +37,16 @@
 .city.e{background:#c95a5a;border-color:#ffd0d0}
 
 .abs.new{position:absolute}
+.gauge{position:relative;height:10px;border-radius:5px;background:linear-gradient(90deg,#c95a5a,#d6a24f 50%,#6dbb6a)}.gauge i{position:absolute;top:-4px;width:4px;height:18px;border-radius:2px;background:#fff;box-shadow:0 0 0 2px #0c1119}
+.mod{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.07);font-size:13.5px}.mod small{color:var(--muted);display:block;font-size:11.5px}
+.tabs{display:flex;gap:6px}.tabs span{padding:6px 12px;border-radius:8px;font-size:13px;border:1px solid var(--rim);background:#1d2736}.tabs .on{border-color:var(--gold);background:rgba(227,194,126,.16)}
+.chipx{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:10px;border:1px solid var(--rim);background:#1d2736;font-size:13.5px}.chipx.on{border-color:var(--gold);background:rgba(227,194,126,.16)}
+.card{padding:12px;border-radius:12px;border:1px solid var(--rim);background:#18212f}.card.on{border-color:var(--gold);background:#222a35}
+.ok{color:var(--good)}.no{color:var(--bad)}.mid{color:var(--warn)}
+.ring{position:absolute;border-radius:50%;border:2px dashed rgba(255,138,122,.8);background:rgba(255,138,122,.12)}
+.ringg{position:absolute;border-radius:50%;border:2px solid rgba(143,212,138,.7);background:rgba(143,212,138,.10)}
+.dot{position:absolute;width:20px;height:20px;border-radius:6px;background:var(--own);border:2px solid #cfe3ff;transform:translate(-50%,-50%)}.dot.e{background:#c95a5a;border-color:#ffd0d0}.dot.g{background:#6dbb6a;border-color:#d8f6d4}
+.unit{position:absolute;width:22px;height:22px;border-radius:50%;background:var(--own);border:2px solid #cfe3ff;transform:translate(-50%,-50%);font-size:12px;display:flex;align-items:center;justify-content:center}
+.route{position:absolute;height:0;border-top:3px dashed var(--gold);transform-origin:0 0}
+.fogbox{position:absolute;inset:0;background:radial-gradient(circle at var(--x,30%) var(--y,60%),transparent 0 var(--r,180px),rgba(8,12,19,.92) calc(var(--r,180px) + 160px))}
+.tag{left:50%!important;transform:translateX(-50%)}
