@@ -6,6 +6,7 @@ import '../models/game/game_state.dart';
 import '../models/research/technology.dart';
 import '../models/resource/resource.dart';
 import 'city_area.dart';
+import 'economy_rules.dart';
 import 'research_rules.dart';
 
 /// How good the payback of an upgrade is: a hint for the display only (it
@@ -22,9 +23,8 @@ enum PaybackTone { good, ok, slow }
 ///   ([ResearchRules.upgradeCost]);
 /// - gain: what the building brings more each round after the upgrade, as
 ///   the game pays it out: the stored yield of the next level minus the
-///   stored yield now, times the multiplier of research, bonus buildings and
-///   countryside. (The figure of [Building.getProduction] is not it: that one
-///   adds another +20 % per level which the income never sees.)
+///   stored yield now (the curve of [EconomyRules]), times the multiplier
+///   of research, bonus buildings and countryside.
 /// - Several resources are summed with the same weights on both sides, as
 ///   the computer players do: food and wood 1, stone 1.4, iron 2.5.
 ///

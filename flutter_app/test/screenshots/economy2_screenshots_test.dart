@@ -1,0 +1,164 @@
+// Pictures for the "Economy 2 (Balanced)" pull request: runs only with
+// --dart-define=SCREENSHOTS=true (see docs/pr-screenshots/README.md).
+@Tags(['screenshots'])
+library;
+
+import 'package:flutter/foundation.dart';
+// ignore: deprecated_member_use
+import 'package:flutter/material.dart';
+import 'package:flutter_city_frontend/screens/game_screen.dart';
+import 'package:flutter_city_frontend/services/auto_upgrade/auto_upgrade_provider.dart';
+import 'package:flutter_city_frontend/services/auto_upgrade/auto_upgrade_settings.dart';
+import 'package:flutter_city_frontend/services/game/game_state_notifier.dart' show gameMapControllerProvider;
+import 'package:flutter_city_frontend/theme/app_theme.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:game_core/game_core.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'scenario.dart';
+import 'shot_tools.dart';
+
+const enabled = bool.fromEnvironment('SCREENSHOTS');
+
+void main() {
+  const me = 'ai_player_1';
+  late GameState base;
+  late Building farm, mine, lumber;
+  late List<Building> mineAll;
+
+  Building raised(Building b, int level) {
+    var x = b;
+    while (x.level < level) {
+      x = x.upgrade();
+    }
+    return x;
+  }
+
+  setUpAll(() async {
+    await loadFonts();
+    GameRng.seed(5);
+    final played = withHuman(playedGame(seed: 5, rounds: 45), me);
+    mineAll = played.buildings.where((b) => b.ownerID == me && b.type == BuildingType.mine).toList();
+    final farms = played.buildings.where((b) => b.ownerID == me && b.type == BuildingType.farm).toList();
+    final camps = played.buildings.where((b) => b.ownerID == me && b.type == BuildingType.lumberCamp).toList();
+    // Buildings of different levels, as a game of a few hundred rounds has
+    // them, and a store that can pay for upgrades.
+    final levels = <String, int>{
+      farms[0].id: 7,
+      mineAll[0].id: 12,
+      camps[0].id: 20,
+      if (farms.length > 1) farms[1].id: 3,
+      if (mineAll.length > 1) mineAll[1].id: 9,
+      if (mineAll.length > 2) mineAll[2].id: 5,
+      if (camps.length > 1) camps[1].id: 8,
+    };
+    var s = played.copyWith(buildings: [
+      for (final b in played.buildings) levels.containsKey(b.id) ? raised(b, levels[b.id]!) : b,
+    ]);
+    s = s.updatePlayerResources(
+        me, ResourcesCollection(resources: {for (final t in ResourceType.values) t: Resource(type: t, amount: 3000000)}));
+    base = s;
+    farm = s.buildings.firstWhere((b) => b.id == farms[0].id);
+    mine = s.buildings.firstWhere((b) => b.id == mineAll[0].id);
+    lumber = s.buildings.firstWhere((b) => b.id == camps[0].id);
+  });
+
+  void shotTest(String name, Future<void> Function(WidgetTester tester) body) {
+    testWidgets(name, (tester) async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.linux;
+      final onError = FlutterError.onError;
+      FlutterError.onError = (details) {
+        if (!details.exceptionAsString().contains('overflowed')) onError?.call(details);
+      };
+      try {
+        await body(tester);
+      } finally {
+        FlutterError.onError = onError;
+        debugDefaultTargetPlatformOverride = null;
+      }
+    }, skip: !enabled);
+  }
+
+  ThemeData theme() {
+    final t = AppTheme.lightTheme;
+    const emoji = ['NotoColorEmoji', 'DejaVuSans'];
+    return t.copyWith(
+      textTheme: t.textTheme.apply(fontFamilyFallback: emoji),
+      primaryTextTheme: t.primaryTextTheme.apply(fontFamilyFallback: emoji),
+    );
+  }
+
+  Future<ProviderContainer> open(WidgetTester tester, GameState state,
+      {required bool map3d, Size size = desktop, Position? at}) async {
+    SharedPreferences.setMockInitialValues({'setting_3d_map': map3d});
+    final c = ProviderContainer();
+    addTearDown(c.dispose);
+    c.read(gameStateProvider.notifier).loadGameState(state.copyWith(cameraPosition: at ?? state.cameraPosition));
+    useSize(tester, size);
+    await tester.pumpWidget(UncontrolledProviderScope(
+      container: c,
+      child: shootable(MaterialApp(theme: theme(), home: const GameScreen(), debugShowCheckedModeBanner: false)),
+    ));
+    await settle(tester, frames: 6);
+    final controller = c.read(gameMapControllerProvider)!;
+    controller.setZoom?.call(map3d ? 0.6 : 0.8);
+    if (at != null) controller.jumpToPosition?.call(at);
+    await settle(tester);
+    addTearDown(() async {
+      await tester.pumpWidget(const SizedBox());
+    });
+    return c;
+  }
+
+  // The panel of a farm, a mine and a lumber camp of different levels: the
+  // real gain and when the upgrade pays back, in 3D and 2D, desktop and phone.
+  for (final (n, name, pick) in [
+    ('01', 'farm-lv7', () => farm),
+    ('02', 'mine-lv12', () => mine),
+    ('03', 'lumber-camp-lv20', () => lumber),
+  ]) {
+    for (final (label, map3d, size) in [
+      ('3d-desktop', true, desktop),
+      ('3d-phone', true, phone),
+      ('2d-desktop', false, desktop),
+      ('2d-phone', false, phone),
+    ]) {
+      shotTest('$name $label', (tester) async {
+        final b = pick();
+        final c = await open(tester, base, map3d: map3d, size: size, at: b.position);
+        c.read(gameControllerProvider).selectBuilding(b.id);
+        await settle(tester, frames: 8);
+        if (map3d) {
+          expect(find.textContaining('pays back in'), findsWidgets);
+        } else {
+          expect(find.textContaining('pays back in'), findsWidgets);
+        }
+        await shoot(tester, '$n-balanced-$name-$label');
+      });
+    }
+  }
+
+  Future<void> openSheet(WidgetTester tester) async {
+    await tester.tap(find.byIcon(Icons.menu).first);
+    await settle(tester, frames: 3);
+    await settle(tester, frames: 3);
+    await tester.tap(find.byKey(const ValueKey('menu-auto-upgrade')));
+    await settle(tester, frames: 6);
+  }
+
+  // The sheet of the auto-upgrade: the limit starts at 60 rounds now.
+  for (final (label, map3d, size) in [
+    ('3d-desktop', true, desktop),
+    ('2d-phone', false, phone),
+  ]) {
+    shotTest('sheet $label', (tester) async {
+      final c = await open(tester, base, map3d: map3d, size: size, at: mine.position);
+      c.read(autoUpgradeProvider).restore(const AutoUpgradeSettings(
+          types: {BuildingType.mine, BuildingType.lumberCamp, BuildingType.farm}));
+      await openSheet(tester);
+      expect(find.byKey(const ValueKey('autoUpgradeSheet')), findsOneWidget);
+      await shoot(tester, '04-auto-upgrade-limit-60-$label');
+    });
+  }
+}

@@ -46,13 +46,13 @@ void main() {
       expect(find.text('pays back in 6 rounds · good'), findsOneWidget);
     });
 
-    testWidgets('a mine says both resources; level 20 is "ok", level 30 "slow"', (tester) async {
-      final m = producer(BuildingType.mine, 20);
+    testWidgets('a mine says both resources; level 10 is "ok", a farm of level 20 "slow"', (tester) async {
+      final m = producer(BuildingType.mine, 10);
       await pumpInfo(tester, stateWith(m), m);
       expect(find.textContaining('stone'), findsWidgets);
       expect(find.textContaining('iron per round'), findsOneWidget);
       expect(find.textContaining('· ok'), findsOneWidget);
-      final f = producer(BuildingType.farm, 30);
+      final f = producer(BuildingType.farm, 20);
       await pumpInfo(tester, stateWith(f), f);
       expect(find.textContaining('· slow'), findsOneWidget);
     });
@@ -148,9 +148,9 @@ void main() {
         ),
       ),
     ));
-    expect(find.textContaining('Next upgrade: +40% production (295 / turn)'), findsOneWidget);
-    expect(find.text('Upgrade: +84 food per round'), findsOneWidget);
-    expect(find.text('pays back in 18 rounds · ok'), findsOneWidget);
+    expect(find.textContaining('Next upgrade: +20% production (158 / turn)'), findsOneWidget);
+    expect(find.text('Upgrade: +26 food per round'), findsOneWidget);
+    expect(find.text('pays back in 16 rounds · ok'), findsOneWidget);
   });
 
   group('the auto-upgrade sheet', () {

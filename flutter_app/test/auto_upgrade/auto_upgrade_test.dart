@@ -76,7 +76,7 @@ AutoUpgradeSettings all({int payback = 30, int perRound = 3}) =>
 void main() {
   test('default is off', () {
     expect(AutoUpgradeSettings.off.isOn, isFalse);
-    expect(AutoUpgradeSettings.off.maxPayback, 30);
+    expect(AutoUpgradeSettings.off.maxPayback, 60);
     expect(AutoUpgradeSettings.off.perRound, 3);
     final g = FakeGame(rich([producer(BuildingType.mine, 1, 'm1')]));
     g.endTurn();
@@ -117,7 +117,7 @@ void main() {
     expect(g.given, isEmpty);
     expect(g.told.single.kind, AutoNoticeKind.upgradeIdle);
     expect(g.told.single.text, 'Auto-upgrade: nothing done, every upgrade pays back in more than 20 rounds');
-    g.runner.update(all(payback: 30));
+    g.runner.update(all(payback: 45)); // the farm of level 20 pays back in 41 rounds
     expect(g.given, isEmpty, reason: 'this round is done');
     g.endTurn();
     expect(g.upgraded, ['f20']);
@@ -296,7 +296,7 @@ void main() {
       expect(AutoUpgradeSettings.fromJson('x'), AutoUpgradeSettings.off);
       final s = AutoUpgradeSettings.fromJson({'types': ['mine', 'castle'], 'maxPayback': -4, 'perRound': 'many'});
       expect(s.types, {BuildingType.mine});
-      expect(s.maxPayback, 30);
+      expect(s.maxPayback, 60);
       expect(s.perRound, 3);
     });
   });
