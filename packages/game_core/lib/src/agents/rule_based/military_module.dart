@@ -564,7 +564,13 @@ class MilitaryModule {
       final range = (onlyBuilding && breach == null)
           ? 0
           : (unit.combatCapability?.attackRange ?? 1);
-      final step = _guard(unit, scan.stepToAttack(unit, goal, range), goal);
+      final step = _guard(
+          unit,
+          scan.stepToAttack(unit, goal, range,
+              noRoute: plan.advanced && AiExperiment.trial(s.playerId, 'reachCampaign')
+                  ? () => _landStep(unit, goal)
+                  : null),
+          goal);
       // Next logic: the army gathers at the edge of the towers' reach and goes
       // in together; one by one, each tower shot a unit before any reached it.
       if (step != null && _staging && v.inTowerRange(step) && !v.inTowerRange(unit.position) && !_assaultReady(v, goal)) {
@@ -766,6 +772,43 @@ class MilitaryModule {
     slot.grid = grid;
     _gridNext = (_gridNext + 1) % 4;
     return grid;
+  }
+  /// On trial ('reachCampaign'): when the route search gives up (a long way
+  /// round a river or a lake), the tile within reach this turn that is
+  /// nearest [goal] by land. The plain step toward the goal led into the
+  /// shore, and the army walked to and fro there for hundreds of rounds.
+  Position? _landStep(Unit unit, Position goal) {
+    final field = _landField(goal, unit.position);
+    final here = field[AiPlan.tileKey(unit.position)];
+    Position? best;
+    var bestD = here ?? (1 << 30);
+    PathFinder.reachable(s.state, unit, unit.actionsLeft).forEach((p, cost) {
+      if (cost == 0) return;
+      final d = field[AiPlan.tileKey(p)];
+      if (d != null && d < bestD) {
+        bestD = d;
+        best = p;
+      }
+    });
+    return best;
+  }
+
+  /// Land distances to a goal, per round (the map and the goal the same).
+  static final Map<int, Map<int, int>> _fields = {};
+  static int _fieldsTurn = -1;
+  static Object? _fieldsMap;
+
+  Map<int, int> _landField(Position goal, Position from) {
+    if (_fieldsTurn != s.state.turn || !identical(_fieldsMap, s.state.map)) {
+      _fields.clear();
+      _fieldsTurn = s.state.turn;
+      _fieldsMap = s.state.map;
+    }
+    final key = AiPlan.tileKey(goal);
+    final known = _fields[key];
+    if (known != null && known.containsKey(AiPlan.tileKey(from))) return known;
+    final reach = goal.manhattanDistance(from) + 40;
+    return _fields[key] = AiPlan.landDistances(s.state, goal, reach < 60 ? 60 : reach);
   }
 }
 

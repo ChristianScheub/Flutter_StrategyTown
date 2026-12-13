@@ -2,6 +2,7 @@ import 'dart:math';
 
 import '../../models/buildings/building.dart';
 import '../../models/game/diplomacy.dart';
+import '../../models/game/game_state.dart';
 import '../../models/map/position.dart';
 import '../../models/resource/resource.dart';
 import '../../models/units/unit.dart';
@@ -186,12 +187,18 @@ class AiPlan {
     final reachTrial = profile.advanced && targetOwnerEarly != null && walker != null &&
         AiExperiment.trial(v.me, 'reachCampaign');
     final unreachable = reachTrial ? _unreachableCities(v, mem, targetOwnerEarly, walker.position) : const <Position>{};
-    final landShut = reachTrial && unreachable.isNotEmpty && unreachable.length == v.citiesOf(targetOwnerEarly).length;
-    final campaign = profile.advanced && AiExperiment.on('campaign') && targetOwnerEarly != null
+    // No city of the rival known by land (under fog often only the one seen
+    // across the water, or none): the nearest building of it that is, to
+    // find more. With none of those either the land is shut.
+    final cityCount = reachTrial ? v.citiesOf(targetOwnerEarly).length : 0;
+    final noCityByLand = reachTrial && unreachable.length == cityCount;
+    final byLand = noCityByLand ? _reachableBuilding(v, mem, targetOwnerEarly, walker.position) : null;
+    final landShut = noCityByLand && cityCount > 0 && byLand == null;
+    final campaign = byLand ?? (profile.advanced && AiExperiment.on('campaign') && targetOwnerEarly != null
         ? campaignTargetOf(v, targetOwnerEarly,
             keep: profile.advanced && AiExperiment.on('stickyCampaign') ? mem.lastCampaign : null,
             skip: unreachable)
-        : null;
+        : null);
     // Next logic: the city chosen stays the goal while it is still the rival's
     // and no other one is clearly better. The cost of each city is measured
     // from where the army stands, which moves as it marches: two cities of
@@ -594,10 +601,36 @@ class AiPlan {
 
   static const landReachEvery = 10;
 
+  /// On trial ('reachCampaign'): the building of [owner] nearest [from] that
+  /// can be reached by land (of the [landReachOthers] nearest), worked out
+  /// as often as the cities.
+  static Position? _reachableBuilding(AiView v, AiMemory mem, String owner, Position from) {
+    if (v.turn - mem.landOtherTurn < landReachEvery && mem.landOtherFrom != null &&
+        mem.landOtherFrom!.manhattanDistance(from) <= 12 &&
+        (mem.landOther == null || v.enemyBuildings.any((b) => b.position == mem.landOther && b.ownerID == owner))) {
+      return mem.landOther;
+    }
+    final others = [
+      for (final b in v.enemyBuildings)
+        if (b.ownerID == owner && b.type != BuildingType.cityCenter) b.position,
+    ]..sort((a, b) => a.manhattanDistance(from).compareTo(b.manhattanDistance(from)));
+    final near = others.take(landReachOthers).toList();
+    final reach = landReachable(v, from, near);
+    mem.landOtherTurn = v.turn;
+    mem.landOtherFrom = from;
+    mem.landOther = near.where((p) => reach[tileKey(p)] == true).firstOrNull;
+    return mem.landOther;
+  }
+
+  static const landReachOthers = 30;
+
   /// The most tiles one search for [landReachable] looks at.
   static const landReachTiles = 60000;
 
-  static int _tileKey(Position p) => (p.x + 16384) * 32768 + (p.y + 16384);
+  static int _tileKey(Position p) => tileKey(p);
+
+  /// One integer per tile (for sets and maps of tiles).
+  static int tileKey(Position p) => (p.x + 16384) * 32768 + (p.y + 16384);
 
   /// Per goal (by tile key): whether it can be reached by land from [from]
   /// (walkable tiles and dams, buildings left out), within a box around the
@@ -618,7 +651,11 @@ class AiPlan {
       minY = min(minY, g.y);
       maxY = max(maxY, g.y);
     }
-    const pad = 25;
+    // Room for a way round: as far again as the farthest goal.
+    var pad = 30;
+    for (final g in goals) {
+      pad = max(pad, g.manhattanDistance(from));
+    }
     minX -= pad;
     maxX += pad;
     minY -= pad;
@@ -653,5 +690,33 @@ class AiPlan {
       out[k] = seen.contains(k) || !(complete && exhausted) || found == wanted.length;
     }
     return out;
+  }
+
+  /// Steps by land (walkable tiles and dams, buildings left out) from every
+  /// tile within [radius] of [goal] to it, by tile key; at most
+  /// [landReachTiles] tiles.
+  static Map<int, int> landDistances(GameState state, Position goal, int radius) {
+    final map = state.map;
+    final dams = <int>{
+      for (final b in state.buildings)
+        if (b.type == BuildingType.dam) tileKey(b.position),
+    };
+    final dist = <int, int>{tileKey(goal): 0};
+    final queue = <Position>[goal];
+    var head = 0;
+    while (head < queue.length && dist.length < landReachTiles) {
+      final p = queue[head++];
+      final d = dist[tileKey(p)]! + 1;
+      for (final o in const [(1, 0), (-1, 0), (0, 1), (0, -1)]) {
+        final q = Position(x: p.x + o.$1, y: p.y + o.$2);
+        if (q.manhattanDistance(goal) > radius) continue;
+        final k = tileKey(q);
+        if (dist.containsKey(k)) continue;
+        if (!map.getTile(q).isWalkable && !dams.contains(k)) continue;
+        dist[k] = d;
+        queue.add(q);
+      }
+    }
+    return dist;
   }
 }

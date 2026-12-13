@@ -14,7 +14,7 @@ import 'package:riverpod/riverpod.dart';
 /// and how often it offers peace.
 ///
 ///   dart run tool/airborne_sim.dart [--seed 85] [--turns 500] [--fog] [--commander]
-///       [--distance far|medium|near] [--moat full|front|none]
+///       [--distance far|medium|near] [--moat full|front|none|river]
 ///       [--trial] [--only name,...] [--quiet] [--island a,b]
 ///
 /// `--trial` lets the AI play the improvements on trial (see AiExperiment.trial).
@@ -101,6 +101,16 @@ void main(List<String> args) {
         tile(a, b, TileType.water);
       } else if (island.$1 == 0 && a.abs() <= 3 && b > 19 + 9 && b < island.$2 - 7) {
         tile(a, b, TileType.water); // the strait the bridge crosses
+      }
+    }
+  }
+  // `--moat river`: a long river in front of the fortress, with one ford far
+  // off to the side (the way round is longer than a route search looks).
+  if (moat == 'river') {
+    for (var b = -90; b <= 90; b++) {
+      if (b >= 80) continue; // the ford
+      for (final a in const [-12, -13]) {
+        if (!tiles.any((t) => t.position == at(a, b))) tile(a, b, TileType.water);
       }
     }
   }

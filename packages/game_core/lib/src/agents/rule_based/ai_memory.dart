@@ -60,6 +60,13 @@ class AiMemory {
   Position? landReachFrom;
   final Map<int, bool> landReach = {};
 
+  /// On trial ('reachCampaign'): with no city in reach by land, the nearest
+  /// building of the rival that is (or null), the round and the place it was
+  /// worked out from.
+  Position? landOther;
+  int landOtherTurn = -1000;
+  Position? landOtherFrom;
+
   /// On trial ('airborne'): the last drop (round, target city, paratroopers),
   /// the round until which a city is left alone after a drop on it failed,
   /// and how many more paratroopers it is given per failed drop (tile key).
