@@ -931,6 +931,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
               onUpgradeAll: () => _upgradeWallRow(gameState, selection),
               onRepairWall: () => controller.repairWall(),
               onLayMine: () => controller.layMine(),
+              onBuildOnWater: (type, target) => controller.buildOnWater(type, target),
               onDemolish: () => _demolish(gameState, selection),
               aiLevelOf: (id) => AiLevelLabel.of(ref, gameState, id),
               onClose: controller.clearSelection,

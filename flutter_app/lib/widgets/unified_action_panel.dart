@@ -274,7 +274,9 @@ class ActionPanel extends StatelessWidget {
       UnitType.architect => BuildingType.dam,
       _ => null,
     };
-    if (waterBuild != null &&
+    // Under the 3D cards ([embedded]) buildings are built from the cards only.
+    if (!embedded &&
+        waterBuild != null &&
         gameState.researchOf(unit.ownerID).completed.contains(
             waterBuild == BuildingType.wall ? 'harbour_defences' : 'hydraulics')) {
       const dirs = {'⬆': (0, -1), '⬇': (0, 1), '⬅': (-1, 0), '➡': (1, 0)};
@@ -315,7 +317,7 @@ class ActionPanel extends StatelessWidget {
     }
     
     // Farmer action - build farm on grass
-    if (unit is BuilderUnit && unit.type == UnitType.farmer) {
+    if (!embedded && unit is BuilderUnit && unit.type == UnitType.farmer) {
       final builderUnit = unit as BuilderUnit;
       // Check if the tile under the unit is suitable for a farm
       final farmTile = gameState.map.getTile(unit.position);
@@ -339,7 +341,7 @@ class ActionPanel extends StatelessWidget {
     }
     
     // Lumberjack action - build lumber camp in forests
-    if (unit is BuilderUnit && unit.type == UnitType.lumberjack) {
+    if (!embedded && unit is BuilderUnit && unit.type == UnitType.lumberjack) {
       final builderUnit = unit as BuilderUnit;
       // Check if the tile under the unit is suitable for a lumber camp
       final lumberTile = gameState.map.getTile(unit.position);
@@ -363,7 +365,7 @@ class ActionPanel extends StatelessWidget {
     }
     
     // Miner action - build mine on stone/iron resources
-    if (unit is BuilderUnit && unit.type == UnitType.miner) {
+    if (!embedded && unit is BuilderUnit && unit.type == UnitType.miner) {
       final builderUnit = unit as BuilderUnit;
       // Check if the tile under the unit is suitable for a mine
       final mineTile = gameState.map.getTile(unit.position);
@@ -387,7 +389,7 @@ class ActionPanel extends StatelessWidget {
     }
     
     // Commander action - build barracks
-    if (unit is BuilderUnit && unit.type == UnitType.commander) {
+    if (!embedded && unit is BuilderUnit && unit.type == UnitType.commander) {
       final builderUnit = unit as BuilderUnit;
       // Check if the tile under the unit is suitable for barracks
       final tile = gameState.map.getTile(unit.position);
@@ -411,7 +413,7 @@ class ActionPanel extends StatelessWidget {
     }
 
     // Architect action - build defensive structures
-    if (unit is BuilderUnit && unit.type == UnitType.architect) {
+    if (!embedded && unit is BuilderUnit && unit.type == UnitType.architect) {
       final builderUnit = unit as BuilderUnit;
       final tile = gameState.map.getTile(unit.position);
 
