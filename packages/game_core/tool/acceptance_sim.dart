@@ -81,6 +81,7 @@ void main(List<String> args) {
         radius: radius,
         gap: gap,
         deep: deep,
+        classic: args.contains('--classic'),
         events: events,
         levels: levels,
         seesAll: seesAll,
@@ -197,6 +198,7 @@ Map<String, Object?> _play({
   required int? radius,
   required int gap,
   required bool deep,
+  required bool classic,
   required EventFrequency events,
   required List<String> levels,
   required List<int> seesAll,
@@ -210,7 +212,7 @@ Map<String, Object?> _play({
       distance: distance,
       radius: radius,
       cityGap: gap,
-      worldStyle: args.contains('--classic') ? WorldStyle.classic : WorldStyle.realistic);
+      worldStyle: classic ? WorldStyle.classic : WorldStyle.realistic);
   final notifier = c.read(gameStateProvider.notifier);
   final ctl = c.read(gameControllerProvider);
   final ids = c.read(gameStateProvider).playerManager.playerIds.toList();
