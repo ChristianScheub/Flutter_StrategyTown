@@ -1,0 +1,182 @@
+# Research eras: five eras, era costs and durations, catch-up, technology trade
+
+The 59 technologies are spread over five eras instead of three. What an era
+costs and how long it takes, what a player who is behind gets (catch-up, a
+bonus in defence) and how technologies change hands in deals is defined in one
+place: `packages/game_core/lib/src/rules/era_rules.dart` (`EraRules`, the
+numbers) and `rules/tech_trade_rules.dart` (`TechTradeRules`, the rules of a
+technology deal). There is no option and no classic mode: everything applies to
+all players and all computer players. This change is game logic only; the
+screens follow later. Old saves are not migrated (see "Saves").
+
+## The five eras
+
+| Era | Name | Technologies | Key technology | Cost factor | Time band (rounds) |
+| --- | --- | --- | --- | --- | --- |
+| I | Antiquity | 12 | `bronze_weapons` | 1 | 3 - 6 |
+| II | Middle Ages | 13 | `ironworking` | 3 | 6 - 9 |
+| III | Gunpowder Age | 12 | `engineering` | 10 | 8 - 12 |
+| IV | Industrialisation | 11 | `electricity` | 120 | 10 - 14 |
+| V | Modern | 11 | `radar` | 150 | 12 - 16 |
+
+(A sixth era, Digitalisation, has only a planned cost factor,
+`EraRules.plannedCostFactorVI = 1500`; a Stone Age before era I is not built
+either. The era of a technology is just its `era` field and everything that
+depends on it is read from the table `EraRules.eras`, so an era is one more row
+and its technologies.)
+
+- **Assignment.** Every technology keeps its effect and its prerequisites; only
+  `era` changed (12 / 13 / 12 / 11 / 11). No technology needs one of a later era
+  (test). The era keys moved: `TechTree.eraKeys` is `EraRules.keyTechs`.
+- **Opening.** As before: the next era opens at 60% of the technologies of the
+  current one plus its key technology (`TechTree.eraProgress`,
+  `ResearchRules.eraUnlocked`), now four times instead of twice.
+- **The era of a player** is the highest era that is open to it:
+  `EraRules.eraOf(state, playerId)` (cached per set of researched technologies).
+  The score, the era gap in defence, trade, the events and the computer players
+  all use this one function.
+- **Cost.** `Technology.cost` = the base cost of the tree times the factor of
+  its era (`EraRules.costOf`; the base values are `baseCost`). Amounts stop at the
+  store limit (999,999,999, `EraRules.scaledAmount`); the biggest cost of the tree
+  is 127,500 for all three resources together (era V).
+- **Duration.** `Technology.turns` = the old time of the technology placed
+  linearly in the time band of its era (the shortest of the era becomes the
+  lower end of the band, the longest the upper one, rounded to a whole round;
+  order kept). Writing's "one round faster for everything, never below 2"
+  (`researchTurnsSaved`) and the great library / neighbourhood savings work as
+  before (`ResearchRules.turnsFor`).
+- Only the technologies of `TechTree.standard` are scaled; a tree of your own
+  (scenarios, tests) keeps the literal values.
+
+| Era | mean base cost per technology (all resources) | mean cost now | mean time (rounds) | sum of all times |
+| --- | --- | --- | --- | --- |
+| I | 120 | 120 | 4.8 | 58 |
+| II | 293 | 879 | 7.6 | 99 |
+| III | 337 | 3,367 | 10.3 | 123 |
+| IV | 574 | 68,836 | 12.7 | 140 |
+| V | 723 | 108,409 | 14.3 | 157 |
+
+### What the eras do to the existing rules
+
+| Where | Change |
+| --- | --- |
+| `ResearchModule` (computer players) | none needed: the priority list works with the new eras (era locks do the ordering), `_affordable` waits for the money, and the number of universities is unchanged. Measured with the single-player economy tool (below): the key technologies come at about the same rounds as in the estimate. |
+| `Doctrine` | "Sky and sea" at 40 technologies instead of 30 (`EraRules.skyAndSeaTechs`): the air opens with the last era now, about ten technologies later than with three eras. |
+| Score (`StatsService`) | 15 points per technology and 50 per era as before, so a player can now earn up to 200 era points instead of 100. `StatsService.maxEra` is 5. |
+| Events | "Drought" and "flood" are full from round 60 or once the player has the means: that was "era 2" of three, where trade (market) and hydraulics (dam) were researched. They are in era III now, so `EraRules.remediesEra = 3` (`EventRules.remediesOpen`, the forecast text). "Find" (a technology of the best era researched, gaps allowed) works on the five eras; the materials of a find are still 150 / 100 / 50 times the era. |
+| Neural network | untouched. It still sees `completed.length / 59` (there are still 59 technologies) and the same observation; it was not retrained. |
+| App | only the minimum: the two tech tree screens read the era names and the number of era tabs from `EraRules.eras` (no new screens or widgets). |
+
+## Catch-up
+
+- A technology that a rival you can **see** already has takes 30% less time (a
+  share of the rounds, rounded, **minimum 2 rounds**; a technology that is
+  shorter than 2 keeps its length). The cost does not change.
+- A technology that an **ally** has takes 50% less (an alliance is the research
+  agreement; no new dialog). The better of the two counts, they do not add up.
+- Applied after the other savings in `ResearchRules.turnsFor`, so the running
+  research is started with the shortened time (`ActiveResearch.turnsLeft`).
+- **Seen** (`EraRules.visibleRivals`): without fog of war every other player
+  who is still in the game. With fog of war only players whose research is
+  shared with you (allies, partners of a running deal to share sight) and
+  players one of whose units or buildings is in your sight right now
+  (`Vision.of`). So the discount cannot give away what is not in sight.
+- `EraRules.catchUpOf(state, player, techId)` says which of `none`, `rival`, `ally`
+  applies, for the screens ("a rival knows it").
+
+### Era gap in defence
+
+A defender on the land of one of its own cities (the core of the city,
+`CityArea.ownerAt`) gets **+1 defence point for each era its attacker is
+ahead**, at most +3. A point is the usual 5% less damage, and the cap of 80%
+holds (`CombatSystem.extraDefence` = garrison + era gap, used by
+`rawDamage`). The fight preview (`CombatPreview` asks the game's own attack)
+and the computer players' damage estimate (`Tactics.damage`) use the same
+function, so the numbers match real fights (tests). Nothing for the one who
+is ahead, nothing outside the own city area.
+
+## Technology trade
+
+A deal (deep diplomacy only; the classic mode has no deals) may carry one
+technology: `DealTerms.techGive` (the proposer gives it) or `techGet` (the
+other gives it). It changes hands at once when the offer is accepted, like a
+payment, and the receiver can use it as if it had been researched (health
+bonuses reach the units, `ResearchRules.grant`). JSON: `"tech": {"give": id}`
+or `{"get": id}`, written only when there is one.
+
+Valid (`TechTradeRules.problem`, `DealRules.check`, again at the answer;
+`ActionError.techTradeInvalid` for the commands):
+
+| Rule | Reason text |
+| --- | --- |
+| one technology per deal | a deal carries one technology only |
+| it exists and can be researched | there is no such technology |
+| the giver has it | the giver does not know X |
+| the receiver lacks it and is not researching it | X is already known |
+| the receiver has a library | no library to keep the technology in |
+| its era is the receiver's era or an earlier one | era too high: X belongs to era IV, the receiver stands in era III |
+| time window | time window not over yet (n more rounds) |
+| resale | X was bought lately and cannot be sold on for n more rounds |
+
+- **Windows** (`EraRules`): between two **computer players** one technology in
+  `aiWindow` = 10 rounds for each of them, given or taken, counted with any
+  other computer player (so computer players cannot trade among themselves all
+  the time and block the human); with a **person** one technology in
+  `humanWindow` = 3 rounds for the pair. Trades with a person do not use up the
+  ten rounds of a computer player.
+- **Resale**: a technology that came by a trade cannot be given on for
+  `resaleBan` = 20 rounds. Mastery levels (not built yet) are not tradable.
+- Records of transfers are kept in `Diplomacy.techTransfers` for 20 rounds
+  (`TechTransfer`; written to the save only when there are any).
+- **Price.** A technology is worth `duration x cost factor of its era x 20`
+  value points (`EraRules.valueOf`; the points are units of resources like the
+  payments of a deal): about 100 for era I, 460 era II, 2,050 era III, 30,500
+  era IV, 42,800 era V on average. The price is for the two to agree on in the
+  other terms (a payment, a trade, shared sight); payments are capped by the
+  rules as ever (10% of a store).
+
+### Computer players (`deal_policy.dart`, `diplomacy_module.dart`)
+
+- Easy and below do not trade technologies ("this computer player does not trade technologies").
+  Medium and above weigh the term in the points of the deep-diplomacy answer:
+  a technology they get counts its value points x 0.1 like a payment of that
+  size (`Technology to them`), one they give counts `techSellFactor` = 1.5
+  times as much (`Technology from them`). With the opinion of the asker and
+  the other terms the sum must be above zero.
+- The reasons of a no (`DiplomacyAnswer.why` / vetoes): the rule texts above,
+  and `price too low: the technology is worth more to them` when the sum is
+  not enough; the answer says how much more payment would turn it into a yes
+  (`paymentUnits`).
+- They offer too: from round 30 on, with a library, to a player it thinks well
+  of (opinion >= 0) and can see, it **buys** the dearest technology it lacks
+  that the other has and may take, at `techBuyPrice` = 1.6 times the value
+  (above what a seller wants), paid from its fullest stores (at most half of a
+  store and the rules' cap). At most one such offer per player in
+  `techOfferEvery` = 24 rounds; a no is not repeated before that (the usual
+  rule that an offer turned down is not made again soon), and between computer
+  players the ten-round window limits it anyway.
+
+## What the screens will need from the logic
+
+See the end of the pull request description; in short: `EraRules.eras`,
+`EraRules.eraOf`, `Technology.baseTurns/baseCost` vs `turns/cost`,
+`ResearchRules.turnsFor(..., visibleRivals:)`, `EraRules.catchUpOf`,
+`EraRules.visibleRivals`, `EraRules.gapDefence` / `CombatSystem.extraDefence`,
+`TechTradeRules.problem` (reason text) and `EraRules.valueOf` (price),
+`DiplomacyModule.prognosis` for the computer players' answers.
+
+## Measurement
+
+Tools: `tool/tournament.dart` (now also prints the average era per slot and
+the technologies traded in deals), the single-player economy tool of the
+economy work with the same human-like upgrade policies (not part of the
+repository), `tool/play.dart` (`techs` lists era, time with catch-up, cost).
+The tables are in `STATUS.md` ("Research eras").
+
+## Saves
+
+New fields are only written when they are not empty (`DealTerms` "tech",
+`Diplomacy` "techTransfers"). The research state is the ids of the finished
+technologies as ever, so an old save loads; but its eras, costs and times are
+those of the new tree, and the running researches keep the rounds they were
+started with. Old saves may be discarded.
