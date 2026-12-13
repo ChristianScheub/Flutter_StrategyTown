@@ -156,10 +156,14 @@ List<String> termsLines(DealTerms t, {String giver = 'You', String taker = 'they
     if (t.hasTrade)
       'Every round for ${t.rounds} rounds: $giver give${giver == 'You' ? '' : 's'} ${t.tradeGiveAmount} ${t.tradeGive!.name}, '
           '$taker give${taker == 'they' ? '' : 's'} ${t.tradeGetAmount} ${t.tradeGet!.name}',
+    if (t.techGive != null) '$giver give${giver == 'You' ? '' : 's'} the technology ${_techName(t.techGive!)}',
+    if (t.techGet != null) '${_cap(taker)} give${taker == 'they' ? '' : 's'} the technology ${_techName(t.techGet!)}',
     if (t.sight) 'Both see what the other sees, for ${t.rounds} rounds',
     if (t.guarantee) 'Both keep their troops off the other\'s land, for ${t.rounds} rounds',
   ];
 }
+
+String _techName(String id) => TechTree.standard.byId(id)?.name ?? id;
 
 String _cap(String s) => s.isEmpty ? s : s[0].toUpperCase() + s.substring(1);
 

@@ -162,13 +162,47 @@ class RoundReport {
       }
     }
 
-    // Research done.
-    for (final id in after.researchOf(me).completed.difference(before.researchOf(me).completed)) {
-      final tech = TechTree.standard.byId(id);
-      if (tech != null) out.add(ReportEntry(ReportSection.done, Icons.science, HudStyle.good, 'Research done: ${tech.name}'));
-    }
+    out.addAll(researchNews(before, after, me));
     out.addAll(_diplomacyNews(before, after, me));
     return RoundReport(after.turn, me, out);
+  }
+
+  /// The research news of a round: the era reached, technologies finished
+  /// (with the catch-up that helped) and technologies that changed hands in a
+  /// deal. Only a display: compares the two states.
+  static List<ReportEntry> researchNews(GameState before, GameState after, String me) {
+    final out = <ReportEntry>[];
+    String name(String id) => after.playerManager.getPlayer(id)?.name ?? id;
+    final era = EraRules.eraOf(after, me);
+    if (era > EraRules.eraOf(before, me)) {
+      out.add(ReportEntry(ReportSection.done, Icons.flag, HudStyle.gold,
+          'Era reached: ${EraRules.romanOf(era)} ${EraRules.nameOf(era)}'));
+    }
+    final got = <String>{
+      for (final t in after.diplomacy.techTransfers)
+        if (t.to == me && !before.diplomacy.techTransfers.contains(t)) t.techId,
+    };
+    for (final id in after.researchOf(me).completed.difference(before.researchOf(me).completed)) {
+      final tech = TechTree.standard.byId(id);
+      if (tech == null || got.contains(id)) continue;
+      // The discount a rival or an ally that knew it gave (as it stood when the round began).
+      final help = switch (EraRules.catchUpOf(before, me, id)) {
+        CatchUp.none => '',
+        CatchUp.rival => ' \u00b7 caught up: a rival knew it',
+        CatchUp.ally => ' \u00b7 caught up: an ally knew it',
+      };
+      out.add(ReportEntry(ReportSection.done, Icons.science, HudStyle.good, 'Research done: ${tech.name}$help'));
+    }
+    for (final t in after.diplomacy.techTransfers) {
+      if (before.diplomacy.techTransfers.contains(t)) continue;
+      final tech = TechTree.standard.byId(t.techId)?.name ?? t.techId;
+      if (t.to == me) {
+        out.add(ReportEntry(ReportSection.done, Icons.swap_horiz, HudStyle.good, 'Technology traded: $tech from ${name(t.from)}'));
+      } else if (t.from == me) {
+        out.add(ReportEntry(ReportSection.done, Icons.swap_horiz, HudStyle.good, 'Technology traded: $tech to ${name(t.to)}'));
+      }
+    }
+    return out;
   }
 
   /// Pacts that ran out (pact -> peace) and alliances that can be left now,

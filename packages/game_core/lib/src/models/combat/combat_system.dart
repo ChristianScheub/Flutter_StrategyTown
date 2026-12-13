@@ -8,6 +8,8 @@ import '../../rules/era_rules.dart';
 import '../../rules/event_rules.dart';
 import '../../rules/garrison_rules.dart';
 import '../../rules/research_rules.dart';
+import '../../rules/veteran_rules.dart';
+import 'attack_breakdown.dart';
 import '../../services/score_service.dart';
 
 /// One unit hit by a shot at a stack: the damage it takes (at most its
@@ -31,7 +33,8 @@ class CombatSystem {
 
     final isTower = attacker.type == UnitType.virtualTower;
     final damage = attackDamage(state, attacker, defender);
-    return damageUnit(state, defender, damage, attacker.ownerID, isTower: isTower, spentId: spentId);
+    final after = damageUnit(state, defender, damage, attacker.ownerID, isTower: isTower, spentId: spentId);
+    return VeteranRules.afterHit(after, attacker, defender, killed: damage >= defender.currentHealth);
   }
 
   /// What one attack of [attacker] does to [defender]: at least 1, with no
@@ -45,7 +48,11 @@ class CombatSystem {
     final kind = attacker.spec.strongAgainst[defender.spec.domain] ?? 1.0;
     // The magic sword (events): doubles the attack around its bearer.
     final sword = EventRules.attackFactor(state, attacker);
-    return (raw * attack * kind / defence * sword).round().clamp(1, Resource.maxAmount);
+    // Veterans: the attacker's rank is a factor of its own after the
+    // technology bonus (VeteranRules); its defence points are in [rawDamage].
+    final rank = VeteranRules.attackFactor(attacker);
+    return VeteranRules.roundWithRank(raw * attack * kind / defence * sword, raw * attack * rank * kind / defence * sword)
+        .clamp(1, Resource.maxAmount);
   }
 
   /// The order a shot works through the units of one tile: fighters before
@@ -92,9 +99,16 @@ class CombatSystem {
     final isTower = attacker.type == UnitType.virtualTower;
     for (final hit in stackHits(state, attacker, stack)) {
       s = damageUnit(s, hit.unit, hit.damage, attacker.ownerID, isTower: isTower);
+      s = VeteranRules.afterHit(s, attacker, hit.unit, killed: hit.killed);
     }
     return s;
   }
+
+  /// Every contribution to one attack of [attacker] on [defender], in the
+  /// order the rules apply them (the fight preview lists them). Its
+  /// [AttackBreakdown.damage] is what [performAttack] does.
+  static AttackBreakdown breakdown(GameState state, Unit attacker, Unit defender) =>
+      AttackBreakdown.of(state, attacker, defender);
 
   /// The defence points [defender] has on top of its own against [attacker]:
   /// its garrison ([GarrisonRules.bonus]) and, on the land of its own cities,
@@ -102,11 +116,16 @@ class CombatSystem {
   static int extraDefence(GameState state, Unit attacker, Unit defender) =>
       GarrisonRules.bonus(state, defender) + EraRules.gapDefence(state, attacker.ownerID, defender.ownerID, defender.position);
 
+  /// [extraDefence] and the defence point of the defender's rank.
+  static int totalExtraDefence(GameState state, Unit attacker, Unit defender) =>
+      extraDefence(state, attacker, defender) + VeteranRules.defencePoints(defender);
+
   /// [attacker]'s damage on [defender] before research and the kind table:
   /// its attack less 5 % per point of the defender's defence, garrison and
-  /// era gap included ([extraDefence]), never below a fifth (and at least 1).
+  /// era gap and rank included ([totalExtraDefence]), never below a fifth (and
+  /// at least 1).
   static int rawDamage(GameState state, Unit attacker, Unit defender) {
-    final bonus = extraDefence(state, attacker, defender);
+    final bonus = totalExtraDefence(state, attacker, defender);
     if (bonus == 0) return attacker.combatCapability!.calculateDamage(defender);
     final attack = attacker.combatCapability!.attackValue;
     final reduction = ((defender.defenseValue + bonus) * 0.05).clamp(0.0, GarrisonRules.maxReduction);
