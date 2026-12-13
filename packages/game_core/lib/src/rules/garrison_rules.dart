@@ -2,6 +2,7 @@ import '../models/buildings/building.dart';
 import '../models/game/game_state.dart';
 import '../models/units/unit.dart';
 import 'combat_rules.dart';
+import 'tower_balance.dart';
 
 /// Units standing in an own tower, barracks or on an own wall defend better:
 /// the first few of the tile (in the order of the unit list) get the
@@ -9,7 +10,9 @@ import 'combat_rules.dart';
 ///
 /// | building | defence per level | units |
 /// |---|---|---|
-/// | tower | +3 | 2 |
+/// | tower | +3 | 50 |
+/// | fortress | +3 | 50 |
+/// | flak tower | +3 | 50 |
 /// | barracks | +2 | 3 + level |
 /// | wall | +1 | 2 |
 class GarrisonRules {
@@ -20,7 +23,10 @@ class GarrisonRules {
 
   /// The defence bonus and the number of units it covers in [b] (0, 0: none).
   static (int, int) of(Building b) => switch (b.type) {
-        BuildingType.defensiveTower => (3 * b.effectiveLevel, 2),
+        BuildingType.defensiveTower ||
+        BuildingType.fortress ||
+        BuildingType.flakTower =>
+          (TowerBalance.garrisonDefencePerLevel * b.effectiveLevel, TowerBalance.garrisonRoom),
         BuildingType.barracks => (2 * b.effectiveLevel, 3 + b.effectiveLevel),
         BuildingType.wall => (1 * b.effectiveLevel, 2),
         _ => (0, 0),
