@@ -43,6 +43,10 @@ class EngineeringRules {
     return ActionResult.ok(paid.copyWith(units: units, mines: {...paid.mines, key: playerId}));
   }
 
+  /// The actions building [type] on water takes: a dam one, like a wall, so
+  /// an architect can walk and build in the same round; a sea barrier two.
+  static int waterActionCost(BuildingType type) => type == BuildingType.dam ? 1 : 2;
+
   /// Builds a sea barrier (a wall on water, by a minelayer) or a dam (by an
   /// architect on the shore) on the water tile [target] right next to the unit.
   static ActionResult buildOnWater(GameState state, String playerId, String unitId,
@@ -73,7 +77,8 @@ class EngineeringRules {
         state.units.any((u) => u.position == target)) {
       return ActionResult.fail(state, ActionError.occupied);
     }
-    if (unit.actionsLeft < 2) return ActionResult.fail(state, ActionError.cannotAct);
+    final actions = waterActionCost(type);
+    if (unit.actionsLeft < actions) return ActionResult.fail(state, ActionError.cannotAct);
     final cost = ResearchRules.buildCost(state, playerId, type);
     final resources = state.getPlayerResources(playerId);
     if (!resources.hasEnoughMultiple(cost)) {
@@ -83,7 +88,7 @@ class EngineeringRules {
         isBarrier ? Wall.create(target, ownerID: playerId) : state.createBuilding(type, target, ownerID: playerId));
     final paid = state.updatePlayerResources(playerId, resources.subtractMultiple(cost));
     final units = paid.units
-        .map((u) => u.id == unit.id ? u.copyWith(actionsLeft: u.actionsLeft - 2) : u)
+        .map((u) => u.id == unit.id ? u.copyWith(actionsLeft: u.actionsLeft - actions) : u)
         .toList();
     return ActionResult.ok(paid.copyWith(
       units: units,

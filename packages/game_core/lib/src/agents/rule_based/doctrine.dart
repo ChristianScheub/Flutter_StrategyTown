@@ -1,5 +1,6 @@
 import 'ai_memory.dart';
 import 'ai_profile.dart';
+import '../../rules/era_rules.dart';
 import 'ai_view.dart';
 import 'strategy_knobs.dart';
 
@@ -71,7 +72,7 @@ class DoctrineChooser {
     }
     // A tech lead with room around: use the sea and the sky.
     final techs = v.state.researchOf(v.me).completed.length;
-    if (techs >= 30 && v.myCities.length >= 5 && previous != Doctrine.rusher) {
+    if (techs >= EraRules.skyAndSeaTechs && v.myCities.length >= 5 && previous != Doctrine.rusher) {
       return Doctrine.skyAndSea;
     }
     // Start: by the surroundings.

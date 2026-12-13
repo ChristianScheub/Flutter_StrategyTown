@@ -243,6 +243,9 @@ class Diplomacy extends Equatable {
   /// Running deals (trade, shared sight, border guarantee; deep diplomacy only).
   final List<Deal> deals;
 
+  /// Technologies that changed hands lately, oldest first (see [TechTransfer]).
+  final List<TechTransfer> techTransfers;
+
   const Diplomacy({
     this.defaultStatus = DiplomaticStatus.peace,
     this.relations = const {},
@@ -251,6 +254,7 @@ class Diplomacy extends Equatable {
     this.traitors = const {},
     this.incidents = const [],
     this.deals = const [],
+    this.techTransfers = const [],
   });
 
   static String key(String a, String b) =>
@@ -289,6 +293,7 @@ class Diplomacy extends Equatable {
     Set<String>? traitors,
     List<Incident>? incidents,
     List<Deal>? deals,
+    List<TechTransfer>? techTransfers,
   }) =>
       Diplomacy(
         defaultStatus: defaultStatus ?? this.defaultStatus,
@@ -298,6 +303,7 @@ class Diplomacy extends Equatable {
         traitors: traitors ?? this.traitors,
         incidents: incidents ?? this.incidents,
         deals: deals ?? this.deals,
+        techTransfers: techTransfers ?? this.techTransfers,
       );
 
   Diplomacy withRelation(String a, String b, Relation r) =>
@@ -311,6 +317,7 @@ class Diplomacy extends Equatable {
         'traitors': traitors.toList(),
         if (incidents.isNotEmpty) 'incidents': [for (final i in incidents) i.toJson()],
         if (deals.isNotEmpty) 'deals': [for (final d in deals) d.toJson()],
+        if (techTransfers.isNotEmpty) 'techTransfers': [for (final t in techTransfers) t.toJson()],
       };
 
   factory Diplomacy.fromJson(Map<String, dynamic>? json) {
@@ -333,9 +340,12 @@ class Diplomacy extends Equatable {
       deals: [
         for (final d in (json['deals'] as List? ?? const [])) Deal.fromJson(d as Map<String, dynamic>),
       ],
+      techTransfers: [
+        for (final t in (json['techTransfers'] as List? ?? const [])) TechTransfer.fromJson(t as Map<String, dynamic>),
+      ],
     );
   }
 
   @override
-  List<Object?> get props => [defaultStatus, relations, proposals, consent, traitors, incidents, deals];
+  List<Object?> get props => [defaultStatus, relations, proposals, consent, traitors, incidents, deals, techTransfers];
 }
