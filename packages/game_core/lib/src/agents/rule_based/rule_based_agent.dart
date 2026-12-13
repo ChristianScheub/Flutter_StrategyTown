@@ -138,9 +138,10 @@ class RuleBasedAgent implements PlayerAgent {
     final fleet = FleetModule(session, plan, _memory);
     // The improved logic first turns idle stock into what is short.
     if (profile.advanced && AiExperiment.on('trade')) timed('trade', () => TradeModule(session).run());
-    // From Medium on: the hunt for a rival that only the water leads to
-    // (before the research side, which would take its architect).
-    if ((profile.doctrines || profile.advanced) && AiExperiment.on(HuntModule.name)) {
+    // Every level: the hunt for a rival that only the water leads to (before
+    // the research side, which would take its architect). What needs research
+    // (harbours, dams) only a level that researches gets.
+    if (AiExperiment.on(HuntModule.name)) {
       timed('hunt', () => HuntModule(session, plan, _memory).run());
     }
     timed('research', () => ResearchModule(session, _memory, plan).run());

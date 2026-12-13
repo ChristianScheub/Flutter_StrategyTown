@@ -28,7 +28,7 @@ import 'map_scan.dart';
 import 'military_module.dart';
 
 /// The hunt for a rival that can only be reached over water ('overseas';
-/// from Medium on, see RuleBasedAgent). A game ends only when the last rival is beaten, and a rival
+/// every level plays it, see RuleBasedAgent). A game ends only when the last rival is beaten, and a rival
 /// that fled to an island, or behind a long river or a line of its own dams,
 /// is out of reach of an army that only walks. While no city of a rival at
 /// war can be reached by land, the AI
