@@ -18,7 +18,8 @@ class MovementRules {
 
   /// Moves a unit to [target] along a walkable route. Every step costs one
   /// action point; terrain, hostile walls and hostile units block the route.
-  /// A fighter that ends on a hostile building takes it over.
+  /// A fighter that ends on a hostile building (not a tower, fortress or
+  /// flak tower, which have to be attacked) takes it over.
   static ActionResult moveUnit(
       GameState state, String playerId, String unitId, Position target) {
     final (unit, err) = RuleLookup.ownedUnit(state, playerId, unitId);
@@ -40,13 +41,18 @@ class MovementRules {
     if (PathFinder.blocked(state, unit, target)) {
       return ActionResult.fail(state, ActionError.occupied);
     }
+    final hostileBuilding =
+        unit.isAir ? null : CombatRules.hostileBuildingAt(state, playerId, target);
+    if (hostileBuilding != null && CombatRules.fallsByDamage(hostileBuilding)) {
+      // Not to be entered: only attacked (breached, then taken or demolished).
+      return ActionResult.fail(state, ActionError.occupied);
+    }
     final steps = PathFinder.reachable(state, unit, unit.actionsLeft)[target];
     if (steps == null) {
       // Close enough but no route: a wall, a hostile building or terrain is in the way.
       return ActionResult.fail(state, ActionError.noPath);
     }
-    final hostileBuilding =
-        unit.isAir ? null : CombatRules.hostileBuildingAt(state, playerId, target);
+
 
     // Sea mines: an enemy mine on the way stops a boat there and hurts it; a
     // minesweeper clears every mine it sails over.

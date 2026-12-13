@@ -196,8 +196,15 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
   final Map<String, int> _eraKnown = {};
   EraMoment? _eraMoment;
 
+  /// The target the fight verdict is about (the map rings it).
+  Position? _focusTarget;
+
   /// A short banner for promotions of my units (null: none).
   String? _promoText;
+  Position? _promoAt;
+
+  /// A short banner for research finished in the round ([_doneText]).
+  String? _doneText;
 
   /// The hint about ranks (shown with the first promotion, until "Understood").
   bool _rankTip = false;
@@ -305,6 +312,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
               moves: map.validMovePositions),
           cityZones: CityZoneView.of(gameState, gameState.currentPlayerId,
               unit: selection.selectedUnit, building: selection.selectedBuilding, pickFor: _sitePick(gameState)),
+          focusTarget: selection.selectedUnit == null ? null : _focusTarget,
           attackTargets: selection.selectedUnit == null
               ? const {}
               : CombatPreview.targets(gameState, selection.selectedUnit!),
@@ -811,10 +819,19 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
   }
 
   /// How many entries the round report of this round has (null: no report).
-  int? _reportCount(GameState state) {
-    final r = _report;
+  int? _reportCount(GameState state) => _withGift(state, _report)?.entries.length;
+
+  /// The report with the era gift that waits for a choice as a line that needs
+  /// the player (the gift can be settled after the report was made).
+  RoundReport? _withGift(GameState state, RoundReport? r) {
     if (r == null || r.turn != state.turn || !state.isCurrentPlayerHuman || state.isGameOver) return null;
-    return r.entries.length;
+    final gifts = state.researchOf(state.currentPlayerId).giftsPending;
+    if (gifts == 0 || r.entries.any((e) => e.act == 'gift')) return r;
+    return r.plus([
+      ReportEntry(ReportSection.needsYou, Icons.card_giftcard, HudStyle.gold,
+          'Era gift waiting: $gifts free mastery ${gifts == 1 ? 'level' : 'levels'}',
+          needs: true, actLabel: 'Choose', act: 'gift'),
+    ]);
   }
 
   /// Units of the player promoted in the round just played: a short banner.
@@ -833,9 +850,24 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
       if (mounted) {
         setState(() {
           _promoText = text;
+          _promoAt = Position(x: fresh.first.x, y: fresh.first.y);
           if (!_rankTipSeen) _rankTip = true;
         });
       }
+    });
+  }
+
+  /// Research finished while the others played: a short banner (an era
+  /// reached has its own moment).
+  void _trackResearchDone(GameState? previous, GameState next) {
+    if (previous == null || !next.isCurrentPlayerHuman || next.turn != previous.turn + 1) return;
+    final me = next.currentPlayerId;
+    if (EraRules.eraOf(next, me) > EraRules.eraOf(previous, me)) return;
+    final done = next.researchOf(me).completed.difference(previous.researchOf(me).completed);
+    final names = [for (final id in done) if (TechTree.standard.byId(id) case final t?) t.name];
+    if (names.isEmpty) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) setState(() => _doneText = names.join(', '));
     });
   }
 
@@ -850,9 +882,31 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
         title: 'Promotions',
         text: _promoText!,
         onClose: () => setState(() => _promoText = null),
+        onShow: _promoAt == null
+            ? null
+            : () {
+                _gameMapController.jumpToPosition?.call(_promoAt!);
+                setState(() => _promoText = null);
+              },
         onReport: hasReport
             ? () => setState(() {
                   _promoText = null;
+                  _reportOpen = true;
+                })
+            : null,
+      );
+    }
+    if (moment == null && _doneText != null && state.isCurrentPlayerHuman) {
+      final hasReport = _report != null && _report!.turn == state.turn && !_reportOpen && !_report!.isEmpty;
+      return NoticeBanner(
+        key: ValueKey('done-${state.turn}'),
+        leading: const Icon(Icons.science, color: HudStyle.gold, size: 32),
+        title: 'Research complete',
+        text: _doneText!,
+        onClose: () => setState(() => _doneText = null),
+        onReport: hasReport
+            ? () => setState(() {
+                  _doneText = null;
                   _reportOpen = true;
                 })
             : null,
@@ -934,7 +988,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
   /// count chips; on a phone a tap opens it as a half sheet. Null when there
   /// is none for this round.
   Widget? _reportWidget(GameState state) {
-    var report = _report;
+    var report = _withGift(state, _report) ?? _report;
     if ((report == null || report.turn != state.turn) &&
         state.isCurrentPlayerHuman &&
         !state.isGameOver &&
@@ -1120,6 +1174,9 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
                   _autoHarvestToggle(gameState, selection.selectedUnit),
                   _walls.cardFor(gameState, selection.selectedUnit, plans)),
             )),
+            onTarget: (p) => WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (mounted && _focusTarget != p) setState(() => _focusTarget = p);
+            }),
             onAttack: (at) {
               final id = selection.selectedUnitId;
               if (id != null) controller.attackTarget(id, at);
@@ -2155,6 +2212,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
       _trackReport(previous, next);
       _trackEra(previous, next);
       _trackPromotions(previous, next);
+      _trackResearchDone(previous, next);
       _trackEvents(previous, next);
       if (previous != null) _announceFinishedResearch(previous, next);
       autoHarvestOnGameChanged(ref.read(autoHarvestProvider), previous, next);

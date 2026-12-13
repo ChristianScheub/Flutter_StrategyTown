@@ -11,6 +11,7 @@ import '../models/game/game_state.dart';
 import '../models/map/position.dart';
 import '../models/map/tile.dart';
 import '../models/units/unit.dart';
+import 'combat_rules.dart';
 import 'diplomacy_rules.dart';
 import 'tile_area.dart';
 
@@ -20,7 +21,8 @@ import 'tile_area.dart';
 /// A tile can be entered if it is walkable terrain and holds no hostile unit
 /// and no hostile wall. A hostile non-wall building can only be entered as the
 /// last step by a fighter (that takes the building over), so it is never
-/// walked through. Own units and buildings do not block. Because walls and
+/// walked through; hostile towers, fortresses and flak towers block like
+/// walls (they are attacked, never entered). Own units and buildings do not block. Because walls and
 /// water block, a closed wall line really keeps enemy walkers out.
 class PathFinder {
   PathFinder._();
@@ -243,7 +245,19 @@ class PathFinder {
       GameState state, Unit unit, Position target, int maxNodes, _KeyHeap open) {
     if (unit.position == target) return const [];
     final ctx = _Context.of(state, unit);
-    if (ctx.enterAt(target.x, target.y) == _Enter.no) return null;
+    if (ctx.enterAt(target.x, target.y) == _Enter.no) {
+      // A hostile city centre is attacked, never entered: the way to it
+      // (as the computer players ask for it) ends next to it.
+      final b = unit.isAir ? null : CombatRules.hostileBuildingAt(state, unit.ownerID, target);
+      if (b == null || b.type != BuildingType.cityCenter) return null;
+      List<Position>? best;
+      for (final d in const [(1, 0), (-1, 0), (0, 1), (0, -1)]) {
+        final n = Position(x: target.x + d.$1, y: target.y + d.$2);
+        final r = _path(state, unit, n, maxNodes);
+        if (r != null && (best == null || r.length < best.length)) best = r;
+      }
+      return best == null ? null : [...best, target];
+    }
 
     final tx = target.x, ty = target.y;
     final targetKey = _key(tx, ty);
@@ -550,7 +564,7 @@ class _Context {
         // own
       } else if (atWar(b.ownerID)) {
         // The last hostile building on a tile is the one asked about.
-        tiles.mark(k, x, y, _BuildingTiles.hostile | (b is Wall ? _BuildingTiles.wall : 0),
+        tiles.mark(k, x, y, _BuildingTiles.hostile | (b is Wall || CombatRules.fallsByDamage(b) ? _BuildingTiles.wall : 0),
             _BuildingTiles.hostile | _BuildingTiles.wall);
       } else {
         // At peace, in a pact or allied: its walls and buildings still keep me out.

@@ -78,6 +78,9 @@ class GameHud3D extends StatefulWidget {
   /// Attacks the target at a place with the selected unit (the Attack button of the verdict).
   final ValueChanged<Position>? onAttack;
 
+  /// The target the verdict is about changed (null: no verdict) so the map can ring it.
+  final ValueChanged<Position?>? onTarget;
+
   /// Opens diplomacy. Without it the top bar shows no diplomacy button.
   final VoidCallback? onDiplomacy;
 
@@ -146,6 +149,7 @@ class GameHud3D extends StatefulWidget {
     this.onFocusUnit,
     this.onLookAt,
     this.onAttack,
+    this.onTarget,
     this.onDiplomacy,
     this.onStats,
     this.showCombatOdds = true,
@@ -362,22 +366,6 @@ class _GameHud3DState extends State<GameHud3D> {
               ),
             ),
             Positioned(top: 0, left: 0, right: 0, child: _topBar(compact)),
-            if (widget.coach != null)
-              Positioned(
-                // Under the banner of the moment, when there is one.
-                top: (widget.eraBanner != null ? 196 : 62) + MediaQuery.paddingOf(context).top,
-                left: 8,
-                right: 8,
-                child: Align(alignment: Alignment.topCenter, child: widget.coach!),
-              ),
-            if (widget.eraBanner != null)
-              // Under the round banner (and the army banner, if there is one).
-              Positioned(
-                top: (widget.banner != null ? 186 : 124) + MediaQuery.paddingOf(context).top,
-                left: 8,
-                right: 8,
-                child: Center(child: widget.eraBanner!),
-              ),
             Positioned(top: 64 + MediaQuery.paddingOf(context).top, right: 10, child: _scores(compact)),
             if (widget.report != null)
               compact
@@ -395,44 +383,13 @@ class _GameHud3DState extends State<GameHud3D> {
                         constraints: BoxConstraints(maxWidth: 420, maxHeight: size.height * 0.55),
                         child: widget.report!,
                       )),
-            if (widget.banner != null)
+            if (widget.banner != null && widget.eraBanner == null)
               Positioned(
                 top: 124 + MediaQuery.paddingOf(context).top,
                 left: 8,
                 right: 8,
                 child: Center(child: widget.banner!),
               ),
-            if (_compareOpen) ...[
-              // A tap beside the popover closes it.
-              Positioned.fill(
-                child: GestureDetector(
-                  key: const ValueKey('eraCompareBarrier'),
-                  behavior: HitTestBehavior.opaque,
-                  onTap: () => setState(() => _compareOpen = false),
-                ),
-              ),
-              Positioned(
-                top: 58 + MediaQuery.paddingOf(context).top,
-                right: 8,
-                left: compact ? 8 : null,
-                child: ConstrainedBox(
-                  constraints: BoxConstraints(maxWidth: 440, maxHeight: size.height - 70 - MediaQuery.paddingOf(context).top),
-                  child: EraComparison(state: _state, onClose: () => setState(() => _compareOpen = false), onHelp: widget.onEraHelp,
-                    onMastery: widget.onMastery == null
-                        ? null
-                        : () {
-                            setState(() => _compareOpen = false);
-                            widget.onMastery!();
-                          },
-                    onGift: widget.onGift == null
-                        ? null
-                        : () {
-                            setState(() => _compareOpen = false);
-                            widget.onGift!();
-                          }),
-                ),
-              ),
-            ],
             if (_bannerKey != null)
               Positioned(
                 top: 70 + MediaQuery.paddingOf(context).top,
@@ -472,10 +429,14 @@ class _GameHud3DState extends State<GameHud3D> {
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
-                    Padding(
-                        padding: const EdgeInsets.only(right: 6),
-                        child: KeyedSubtree(key: _turnKey, child: _turnControls())),
-                    const SizedBox(height: 8),
+                    // While an attack is looked at, the buttons make room: End turn
+                    // and the column must not stand on the card.
+                    if (_combatOdds.isEmpty) ...[
+                      Padding(
+                          padding: const EdgeInsets.only(right: 6),
+                          child: KeyedSubtree(key: _turnKey, child: _turnControls())),
+                      const SizedBox(height: 8),
+                    ],
                     Align(
                         alignment: Alignment.bottomCenter,
                         child: KeyedSubtree(key: _bottomKey, child: _bottom(Size(size.width, size.height * 0.75)))),
@@ -493,6 +454,54 @@ class _GameHud3DState extends State<GameHud3D> {
                 bottom: 10 + MediaQuery.paddingOf(context).bottom,
                 child: Align(
                     alignment: Alignment.bottomCenter, child: KeyedSubtree(key: _bottomKey, child: _bottom(size))),
+              ),
+            ],
+            // Notices and panels stand on top of everything, buttons included.
+            if (widget.eraBanner != null)
+              // Under the round banner (and the army banner, if there is one).
+              Positioned(
+                top: (widget.banner != null ? 186 : 124) + MediaQuery.paddingOf(context).top,
+                left: 8,
+                right: 8,
+                child: Center(child: widget.eraBanner!),
+              ),
+            if (widget.coach != null)
+              Positioned(
+                // Under the banner of the moment, when there is one.
+                top: (widget.eraBanner != null ? 196 : 62) + MediaQuery.paddingOf(context).top,
+                left: 8,
+                right: 8,
+                child: Align(alignment: Alignment.topCenter, child: widget.coach!),
+              ),
+            if (_compareOpen) ...[
+              // A tap beside the popover closes it.
+              Positioned.fill(
+                child: GestureDetector(
+                  key: const ValueKey('eraCompareBarrier'),
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => setState(() => _compareOpen = false),
+                ),
+              ),
+              Positioned(
+                top: 58 + MediaQuery.paddingOf(context).top,
+                right: 8,
+                left: compact ? 8 : null,
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(maxWidth: 440, maxHeight: size.height - 70 - MediaQuery.paddingOf(context).top),
+                  child: EraComparison(state: _state, onClose: () => setState(() => _compareOpen = false), onHelp: widget.onEraHelp,
+                    onMastery: widget.onMastery == null
+                        ? null
+                        : () {
+                            setState(() => _compareOpen = false);
+                            widget.onMastery!();
+                          },
+                    onGift: widget.onGift == null
+                        ? null
+                        : () {
+                            setState(() => _compareOpen = false);
+                            widget.onGift!();
+                          }),
+                ),
               ),
             ],
           ],
@@ -710,7 +719,7 @@ class _GameHud3DState extends State<GameHud3D> {
           borderRadius: BorderRadius.circular(20),
           onTap: onTap,
           child: Container(
-            constraints: const BoxConstraints(minHeight: 36, minWidth: 36),
+            constraints: const BoxConstraints(minHeight: HudStyle.touch, minWidth: HudStyle.touch),
             padding: const EdgeInsets.symmetric(horizontal: 10),
             decoration: BoxDecoration(
               color: HudStyle.panel,
@@ -1076,7 +1085,13 @@ class _GameHud3DState extends State<GameHud3D> {
         // map shows what it lays out above it.
         constraints: BoxConstraints(
             maxWidth: 760,
-            maxHeight: widget.actions is ScrollsItself ? MediaQuery.sizeOf(context).height * 0.46 : size.height * 0.5),
+            // While a verdict is shown on a phone held sideways the unit's panel is short
+            // (it scrolls) so that the map stays in view above both.
+            maxHeight: odds.isNotEmpty && MediaQuery.sizeOf(context).height < 560
+                ? MediaQuery.sizeOf(context).height * 0.27
+                : widget.actions is ScrollsItself
+                    ? MediaQuery.sizeOf(context).height * 0.46
+                    : size.height * 0.5),
         child: widget.actions is ScrollsItself ? widget.actions : SingleChildScrollView(child: widget.actions),
       );
       child = odds.isEmpty
@@ -1085,7 +1100,7 @@ class _GameHud3DState extends State<GameHud3D> {
               key: const ValueKey('combat'),
               mainAxisSize: MainAxisSize.min,
               children: [
-                CombatVerdictCard(state: _state, attacker: unit!, odds: odds, onLookAt: widget.onLookAt, onAttack: widget.onAttack),
+                CombatVerdictCard(state: _state, attacker: unit!, odds: odds, onLookAt: widget.onLookAt, onAttack: widget.onAttack, onTarget: widget.onTarget),
                 const SizedBox(height: 8),
                 actions,
               ],
