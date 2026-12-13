@@ -113,7 +113,7 @@ extension _ArmyCommand on _GameScreenState {
                 walls: [
                   for (final p in plans.plans.values)
                     if (GameState.unitById(state.units, p.unitId) case final u?)
-                      WallRow(p.unitId, p.built, p.total, p.tiles.isEmpty ? u.position : p.tiles.first),
+                      WallRow(p.unitId, p.built, p.total, p.tiles.isEmpty ? u.position : p.tiles.first, dam: p.isDam),
                 ],
                 sentToBuild: runner.orders.values.where((o) => o.isTravel && o.build != null).length,
                 reminders: reminders,
