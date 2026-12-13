@@ -367,6 +367,17 @@ class _GameMapState extends State<GameMap> {
           ),
         );
     return [
+      for (final p in e.mud) tile(p, const Color(0xFF7A5230).withValues(alpha: 0.5)),
+      for (final p in e.seabed) tile(p, const Color(0xFFD9C48E).withValues(alpha: 0.55)),
+      for (final p in e.zone) tile(p, const Color(0xFF4FA3E0).withValues(alpha: 0.24), border: const Color(0xFF8FD0FF)),
+      for (final p in e.flooded) tile(p, Colors.transparent, border: const Color(0x889AD8FF)),
+      for (final r in e.rings)
+        tile(r.at, const Color(0xFFFF7A59).withValues(alpha: r.rounds <= 1 ? 0.5 : 0.36),
+            border: const Color(0xFFFFB199),
+            key: 'ring-${r.at.x}-${r.at.y}',
+            child: r.centre
+                ? Center(child: Text('${r.rounds}', style: TextStyle(color: const Color(0xFFFFE3D9), fontSize: size * 0.5, fontWeight: FontWeight.w900)))
+                : null),
       for (final p in e.plague) tile(p, const Color(0xFFB07CF0).withValues(alpha: 0.38)),
       for (final p in e.sick) tile(p, Colors.transparent, border: const Color(0xFFD9B3F5)),
       for (final p in e.aura) tile(p, const Color(0xFF7EC8F0).withValues(alpha: 0.34)),
