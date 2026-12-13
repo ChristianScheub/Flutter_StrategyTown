@@ -40,6 +40,30 @@ enum ActionError {
   /// The era of this technology is not open yet.
   eraLocked,
 
+  /// The mastery line cannot be bought yet (armour, navy and air are rows of
+  /// the table without effect so far).
+  masteryLocked,
+
+  /// The line stands at the highest level its era allows (2 per era).
+  masteryCapReached,
+
+  /// The line has reached its last level (30).
+  masteryMaxLevel,
+
+  /// A level above 10 can only be bought by a line that stands at level 10.
+  masteryTailNeedsTen,
+
+  /// A level of this line is being researched already, or the level asked
+  /// for is not the next one.
+  masteryRunning,
+  masteryWrongLevel,
+
+  /// There is no university to do the work (build one first).
+  noUniversity,
+
+  /// There is no free era gift to choose.
+  noEraGift,
+
   /// A harbour must stand right next to the water.
   needsCoast,
 

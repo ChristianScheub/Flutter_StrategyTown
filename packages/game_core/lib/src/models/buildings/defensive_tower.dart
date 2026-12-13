@@ -9,6 +9,7 @@ import '../map/position.dart';
 import '../game/game_state.dart';
 import '../../rules/combat_rules.dart';
 import '../../rules/diplomacy_rules.dart';
+import '../../rules/research_rules.dart';
 import '../combat/combat_system.dart';
 import '../units/military/virtual_tower.dart';
 import '../units/capabilities/combat_capability.dart';
@@ -269,7 +270,9 @@ class DefensiveTower extends Building implements DefensiveStructure {
     if (targets.isEmpty) return state;
 
     final target = targets.first;
-    final health = target.currentHealth - attackValue;
+    // The fortification mastery makes the tower hit buildings harder too (the
+    // same factor as against units).
+    final health = target.currentHealth - ResearchRules.towerDamage(state, ownerID, attackValue);
     if (health <= 0) return state.withoutBuilding(target);
     return state.copyWith(
       buildings: state.buildings

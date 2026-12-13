@@ -151,10 +151,11 @@ class EraRules {
 
   // ---- events: what "era 2" means ----------------------------------------------------
 
-  /// The era in which the remedies against the full events exist: trade (the
-  /// market) and hydraulics (the dam). The events of the rules asked for
-  /// "era 2" of three, where these two were researched; with five eras
-  /// they are in the third one (Gunpowder Age), so that is the era now.
+  /// The era in which the full events open (with the round limit): the
+  /// market (trade) is researched in it. The dam (hydraulics) is one era
+  /// earlier, so the flood remedy can be there before the events turn full.
+  /// The events of the rules asked for "era 2" of three; with five eras it
+  /// is the third one (Gunpowder Age).
   static const int remediesEra = 3;
 
   // ---- score and doctrines -----------------------------------------------------------
