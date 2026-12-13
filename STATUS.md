@@ -807,3 +807,51 @@ One formula for everybody (human and computer players), no option and no classic
 - **Computer players**: Medium, mediumEnhanced and hardRules still play on level. 2 players near, seat swapped, 250/300 rounds, games won before -> after: Medium vs Easy 12/12 -> 12/12; mediumEnhanced vs Medium 12/12 -> 11/12 (one undecided); hardRules vs Medium 1/12 -> 6/12; 3 players (Medium, Medium, Easy; 4 games) 2 decided before, 4 after, Easy none. No agent errors. Nothing was changed on the computer players except the payback limit 60. `determinism_check` (seeds 7 and 52, 2 and 3 players): two runs give identical lines; the checksums differ from origin/main because the economy differs. The neural network (`agents/neural`, `tool/saves`, `tool/train_es.dart`) is untouched; it was not retrained, its baselines are those of the old curve.
 - **Tests**: `game_core/test/economy_rules_test.dart` (yield and cost at levels 1, 7, 8, 9, 20, 40, continuity at the joint, monotonic, preview = real upgrade, payback = building numbers, last level), `upgrade_cost_test.dart` and `upgrade_payback_test.dart` (new numbers), `erratic_test.dart` (the turtle's wall count at round 120: 6 instead of 8, a little less income), app tests for the panels and the auto-upgrade. Pictures: `docs/pr-screenshots/economy2/` (`flutter_app/test/screenshots/economy2_screenshots_test.dart`).
 - Not done: other buildings (towers, barracks) keep their curves; the network of the level Hard was not retrained.
+
+## Research eras
+
+Five eras instead of three, era costs and times, catch-up, an era-gap bonus in defence and technology trade in deals. One rule set for everybody (human and computer players); no option and no classic mode; old saves are not migrated. Why and what, with the rules in detail: `docs/era-research.md`. All numbers are in `rules/era_rules.dart` (`EraRules`), the rules of a technology deal in `rules/tech_trade_rules.dart`. Game logic only: no new screens (the two tech tree screens only read the era names and tabs from the table).
+
+| Constant | Value |
+| --- | --- |
+| Eras | I Antiquity (12 technologies), II Middle Ages (13), III Gunpowder Age (12), IV Industrialisation (11), V Modern (11); keys `bronze_weapons`, `ironworking`, `engineering`, `electricity`, `radar`; next era at 60% + key (as before) |
+| Cost factor of the era | 1 / 3 / 10 / 120 / 150 (VI, planned: 1500, no technologies) |
+| Research time bands (rounds) | 3-6 / 6-9 / 8-12 / 10-14 / 12-16; the old time of a technology placed linearly in the band of its era (order kept); writing still saves a round, never below 2 |
+| Catch-up | a technology a rival you can see has: 30% less time; an ally has it: 50% less; minimum 2 rounds; cost unchanged. With fog: allies, shared sight and rivals with a unit or building in sight |
+| Era gap in defence | own city area: +1 defence point per era the attacker is ahead, at most +3 (5% each, cap 80% stays); also in the fight preview and the computer players' estimate |
+| Technology trade | one technology per deal, only one the giver has and the receiver lacks, of the receiver's era or earlier, receiver has a library; between two computer players 1 per 10 rounds for each of them, with a person 1 per 3 rounds for the pair; resale ban 20 rounds; value = time x era factor x 20 points; computer players sell at 1.5x, offer to buy at 1.6x, one offer per player per 24 rounds |
+| Elsewhere | sky-and-sea doctrine at 40 technologies (was 30), full events at era III (was "era 2" of three), 50 score points per era (now up to 200), `completed.length / 59` of the network unchanged |
+
+- **Computer players**: `ResearchModule` needed no change (priority list, affordability and the number of universities cope; see the measurement). The neural network (`agents/neural`, `tool/saves`, `tool/train_es.dart`) is untouched and was not retrained.
+- **Era gates, single-player economy tool** (no opponent, 1000 rounds, seeds 1-4, median round in which the era opened; in brackets how many of the 4 seeds got there). The upgrade policies are those of the economy work: `bauer` never upgrades, `g10_1` one upgrade every 10 rounds ("gemaechlich"), `f2`/`f3` two or three upgrades a round, `easy` the Easy computer player, the rest the computer players:
+
+| Policy | II | III | IV | V | tree done | techs R100 | R200 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| bauer | 111 (3) | 143 (3) | 177 (3) | 438 (3) | - | 1 | 37 |
+| g10_1 | 92 (3) | 123 (3) | 158 (3) | 384 (3) | 842 (3) | 10 | 38 |
+| f2 | 57 (4) | 92 (4) | 131 (4) | 245 (4) | 388 (4) | 21 | 40 |
+| f3 | 57 (4) | 92 (4) | 131 (4) | 183 (4) | 369 (4) | 21 | 45 |
+| easy | 53 (4) | 87 (4) | 162 (4) | 449 (4) | - | 23 | 37 |
+| medium | 36 (4) | 68 (4) | 106 (4) | 146 (4) | 227 (4) | 31 | 53 |
+| mediumEnhanced | 34 (4) | 66 (4) | 99 (4) | 129 (4) | 189 (4) | 36 | 59 |
+| hardRules | 47 (4) | 71 (4) | 110 (4) | 157 (4) | 223 (4) | 30 | 53 |
+
+  The estimate for a "gemaechlich" human path was II ~42, III ~79, IV ~165, V ~274 (computer players 30 / 60 / 99 / 160). The measured human-like paths lie around it (`f2` 57 / 92 / 131 / 245, `g10_1` 92 / 123 / 158 / 384); the computer players (`medium`) are at 36 / 68 / 106 / 146. Every later era lasts longer than the one before for all policies except `mediumEnhanced` (32, 33, 30 rounds for II to V: era V comes a little faster than IV). Deviations: era II opens 15 to 50 rounds later than estimated for the human paths, and the weak economies (`bauer`, `easy`) do not finish the tree within 1000 rounds (era V at about 440), which is what the catch-up rules are for. Same factors and bands as the measurement of the factor study; no adjusted factors were available when this was made (no report yet), so none were used. The factors are one table in `EraRules.eras` to change.
+- **Tournaments** (`tool/tournament.dart`, 2 players near, 6 games per seat order = 12 games, seats swapped, no events, classic diplomacy), games won by slot, "before" = origin/main at the start of the work, "after" = this branch; no agent errors in any run:
+
+| Run | before: slot 1 / slot 2 (undecided) | after: slot 1 / slot 2 (undecided) | cities at the end, slot 1 / slot 2 (a, b order) before -> after |
+| --- | --- | --- | --- |
+| Medium vs Easy, 250 rounds, Medium as slot 1 | 4 / 0 (2) | 3 / 0 (3) | 13.5 / 3.5 -> 13.3 / 4.5 |
+| Easy vs Medium, Medium as slot 2 | 0 / 4 (2) | 0 / 4 (2) | 3.2 / 13.8 -> 3.0 / 13.2 |
+| mediumEnhanced vs Medium, 300 rounds | 1 / 0 (5) | 1 / 0 (5) | 18.5 / 7.5 -> 18.8 / 7.7 |
+| Medium vs mediumEnhanced | 0 / 1 (5) | 0 / 2 (4) | 8.2 / 18.8 -> 5.7 / 22.0 |
+| hardRules vs Medium, 300 rounds | 2 / 1 (3) | 0 / 0 (6) | 17.2 / 9.0 -> 20.8 / 9.2 |
+| Medium vs hardRules | 0 / 3 (3) | 0 / 1 (5) | 4.3 / 20.0 -> 9.3 / 19.5 |
+| 3 players Medium, mediumEnhanced, Easy, 300 rounds | 0 / 2 / 1 (4) | 0 / 2 / 0 (4) | 6.3 / 22.0 / 10.3 -> 8.7 / 21.3 / 3.5 |
+| 3 players Easy, Medium, mediumEnhanced (seed 7) | 0 / 0 / 1 (5) | 0 / 0 / 1 (5) | 3.3 / 7.8 / 23.8 -> 3.7 / 10.0 / 22.3 |
+
+  Nothing collapses: the stronger level keeps its lead in cities and army in every pairing, Medium beats Easy as before, mediumEnhanced Medium. Hard (`hardRules`) against Medium now conquers less in 300 rounds (1 decided game of 12 against 6; its lead in cities is as before or larger, 20.8 against 17.2 cities). Two single switches of the new rules were tried on that pairing: without the era-gap defence 3 games decided, with the old technology costs 3: neither alone explains it (12 games are noisy); both slow a conquest a little. Deep diplomacy 3 players (Medium, mediumEnhanced, Hard, 6 games, 300 rounds): 10 technologies changed hands, 6 with fog of war; no errors; the games decide (7 and 2 of 6).
+- **Determinism** (`tool/determinism_check.dart`, seeds 7 and 52, 2 and 3 players): two runs of this branch give identical lines (checksums differ from origin/main, as the tree differs).
+- **Tests**: `game_core/test/era_rules_test.dart` (era assignment of all 59, no prerequisite of a later era, keys, opening at 60% + key for every era, era of a player, a seventh era in another tree, costs, store limit, bands and order of the times, writing, score, events), `era_catchup_test.dart` (30% / 50%, minimum 2, fog and shared sight, era gap in defence 1 to 3 and the cap, outside the city area, estimate = real fight), `tech_trade_test.dart` (terms and JSON, value, validity: known / not known / era / library / one per deal, windows 10 and 3 rounds with the people exception, resale ban, symmetric accounting, check at the answer, computer players' prices and reasons, their offers and the cooldown), the existing research and event tests adapted to the five eras. `dart test` in `game_core`: 612 passed (568 + 3 at the start of the work, 575 with the failures of the old tree), `flutter test`: 526 passed, 102 skipped, `flutter analyze` at the baseline of 9 warnings.
+- **What the screens will need**: `EraRules.eras` (names, numbers, factors, bands), `EraRules.eraOf(state, player)`, `Technology.turns/cost` (with the era) next to `baseTurns/baseCost`, `ResearchRules.turnsFor(state, player, tech, visibleRivals:)` (the time with catch-up) and `EraRules.catchUpOf` (none / rival / ally), `EraRules.visibleRivals`, `EraRules.gapDefence` and `CombatSystem.extraDefence` (the line "era gap +n" in the fight preview; `CombatOdds` already shows the real numbers), `TechTradeRules.problem` (reason text of a refused technology term), `EraRules.valueOf` (price in value points), `DealTerms.techGive/techGet`, `Diplomacy.techTransfers`, `DiplomacyModule.prognosis` (answer, reasons and `paymentUnits` of the computer players).
+- Not done: Stone Age and Digitalisation (era 0 and VI are table rows plus technologies), mastery and veterans, a screen for any of it, retraining of the network.
