@@ -18,13 +18,14 @@ import 'package:riverpod/riverpod.dart';
 ///
 ///   dart run tool/acceptance_sim.dart [--games 4] [--seed 1] [--players 4] [--turns 200]
 ///       [--distance near|medium|far] [--levels mediumEnhanced,...] [--modes off,on]
-///       [--shard 0/1] [--out file.jsonl] [--seesall 2,4] [--trial 1,3] [--radius 70] [--gap 12]
+///       [--shard 0/1] [--out file.jsonl] [--seesall 2,4] [--trial 1,3] [--radius 70] [--gap 12] [--deep]
 ///
 /// `--radius` puts the starts on a circle of that radius instead of the one
 /// of `--distance` (for maps larger than the game offers yet). A level may
 /// name a play style after a colon: `mediumEnhanced:rusher`; `hard` is the
 /// network. `--gap` is the least distance between two city centres (the
 /// city spacing of the game; 0, the default, keeps only the land rule).
+/// `--deep` plays the deep diplomacy (incidents, opinions, reputation, deals).
 ///
 /// `--trial` names slots (1-based) that play with the improvement on trial
 /// under fog of war (see AiExperiment.fogTrial); the others play without it.
@@ -50,6 +51,7 @@ void main(List<String> args) {
   final distance = StartDistance.values.firstWhere((d) => d.name == opt('distance', 'medium'));
   final radius = int.tryParse(opt('radius', ''));
   final gap = int.parse(opt('gap', '0'));
+  final deep = args.contains('--deep');
   final levels = opt('levels', 'mediumEnhanced').split(',');
   final modes = opt('modes', 'off,on').split(',');
   final shard = opt('shard', '0/1').split('/').map(int.parse).toList();
@@ -76,6 +78,7 @@ void main(List<String> args) {
         distance: distance,
         radius: radius,
         gap: gap,
+        deep: deep,
         levels: levels,
         seesAll: seesAll,
         trial: trial,
@@ -133,6 +136,7 @@ Map<String, Object?> _play({
   required StartDistance distance,
   required int? radius,
   required int gap,
+  required bool deep,
   required List<String> levels,
   required List<int> seesAll,
   required List<int> trial,
@@ -157,6 +161,7 @@ Map<String, Object?> _play({
     }
   }
   if (fog) notifier.setFogOfWar(true);
+  if (deep) notifier.setDiplomacyDeep(true);
   PerceptionTracker.seesAll
     ..clear()
     ..addAll([for (final i in seesAll) ids[i]]);
@@ -249,6 +254,7 @@ Map<String, Object?> _play({
     'players': players,
     'distance': radius == null ? distance.name : 'radius $radius',
     'gap': gap,
+    'deep': deep,
     'levels': names,
     'seesAll': seesAll,
     'trial': trial,
