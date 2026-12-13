@@ -230,4 +230,12 @@ class AiExperiment {
 
   /// Whether [player] plays with the improvement on trial under fog of war.
   static bool fogNew(String player) => fogTrial.contains(player);
+
+  /// The improvements on trial that the players of [fogTrial] play, by name
+  /// (see [trial]); empty: all of them.
+  static final Set<String> trialOnly = {};
+
+  /// Whether [player] plays the improvement [name] that is on trial.
+  static bool trial(String player, String name) =>
+      fogTrial.contains(player) && (trialOnly.isEmpty || trialOnly.contains(name));
 }

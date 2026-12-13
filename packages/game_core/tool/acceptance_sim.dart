@@ -18,7 +18,7 @@ import 'package:riverpod/riverpod.dart';
 ///
 ///   dart run tool/acceptance_sim.dart [--games 4] [--seed 1] [--players 4] [--turns 200]
 ///       [--distance near|medium|far] [--levels mediumEnhanced,...] [--modes off,on]
-///       [--shard 0/1] [--out file.jsonl] [--seesall 2,4] [--trial 1,3] [--radius 70] [--gap 12] [--deep] [--events normal] [--classic]
+///       [--shard 0/1] [--out file.jsonl] [--seesall 2,4] [--trial 1,3] [--radius 70] [--gap 12] [--deep] [--events normal] [--sky normal] [--classic] [--only coast]
 ///
 /// `--radius` puts the starts on a circle of that radius instead of the one
 /// of `--distance` (for maps larger than the game offers yet). A level may
@@ -26,7 +26,8 @@ import 'package:riverpod/riverpod.dart';
 /// network. `--gap` is the least distance between two city centres (the
 /// city spacing of the game; 0, the default, keeps only the land rule).
 /// `--deep` plays the deep diplomacy (incidents, opinions, reputation, deals);
-/// `--events off|rare|normal|wild` the random events (off by default).
+/// `--events off|rare|normal|wild` the random events (off by default), and
+/// `--sky off|rare|normal|wild` the meteors among them.
 ///
 /// `--trial` names slots (1-based) that play with the improvement on trial
 /// under fog of war (see AiExperiment.fogTrial); the others play without it.
@@ -54,11 +55,14 @@ void main(List<String> args) {
   final gap = int.parse(opt('gap', '0'));
   final deep = args.contains('--deep');
   final events = EventFrequency.values.firstWhere((e) => e.name == opt('events', 'off'));
+  sky = EventFrequency.values.firstWhere((e) => e.name == opt('sky', 'off'));
   final levels = opt('levels', 'mediumEnhanced').split(',');
   final modes = opt('modes', 'off,on').split(',');
   final shard = opt('shard', '0/1').split('/').map(int.parse).toList();
   final outPath = opt('out', '');
   final trial = [for (final s in opt('trial', '').split(',')) if (s.isNotEmpty) int.parse(s) - 1];
+  // `--only a,b`: of the improvements on trial only these (by name; see AiExperiment.trial).
+  only = {for (final s in opt('only', '').split(',')) if (s.isNotEmpty) s};
   _trace = int.tryParse(opt('trace', '')) ?? 0;
   final seesAll = [for (final s in opt('seesall', '').split(',')) if (s.isNotEmpty) int.parse(s) - 1];
   final out = outPath.isEmpty ? null : File(outPath).openWrite(mode: FileMode.append);
@@ -114,6 +118,10 @@ class _Slot {
   int wars = 0, quickBreaks = 0, dealsEnded = 0, deals = 0, changes = 0;
   /// Random events: ruins of its own that appeared, and those it took.
   int ruins = 0, ruinsTaken = 0;
+  /// Random events: what they cost (see [EventLogEntry]): droughts and the food
+  /// that spoiled, plagues and the units they hurt, units hurt by floods,
+  /// units and buildings hit by meteorites.
+  int droughts = 0, spoiled = 0, plagues = 0, plagueHurt = 0, floodHurt = 0, meteorHurt = 0, meteorBuildings = 0;
   Map<String, Object?> toJson(GameState end, String id) => {
         'out': out,
         'seenUnit': seenUnit,
@@ -138,17 +146,34 @@ class _Slot {
         'changes': changes,
         'ruins': ruins,
         'ruinsTaken': ruinsTaken,
+        'events': {
+          'droughts': droughts,
+          'spoiled': spoiled,
+          'plagues': plagues,
+          'plagueHurt': plagueHurt,
+          'floodHurt': floodHurt,
+          'meteorHurt': meteorHurt,
+          'meteorBuildings': meteorBuildings,
+        },
         'cities': _cities(end, id),
         'army': end.units
             .where((u) => u.ownerID == id && u.isCombatUnit)
             .fold(0.0, (a, u) => a + AiView.strengthOf(u))
             .round(),
         'techs': end.researchOf(id).completed.length,
+        'harbours': end.buildings.where((b) => b.ownerID == id && b.type == BuildingType.harbour).length,
+        'ships': end.units.where((u) => u.ownerID == id && u.isNaval).length,
       };
 }
 
 /// A war on a player within this many rounds of a treaty with it is a quick break.
 const _quick = 20;
+
+/// How often the sky strikes (`--sky`).
+var sky = EventFrequency.off;
+
+/// The improvements on trial the trial slots play (`--only`; empty: all).
+var only = <String>{};
 
 int _cities(GameState s, String id) =>
     s.buildings.where((b) => b.ownerID == id && b.type == BuildingType.cityCenter).length;
@@ -231,12 +256,16 @@ Map<String, Object?> _play({
   if (fog) notifier.setFogOfWar(true);
   if (deep) notifier.setDiplomacyDeep(true);
   if (events != EventFrequency.off) notifier.setEventFrequency(events);
+  if (sky != EventFrequency.off) notifier.setSkyFrequency(sky);
   PerceptionTracker.seesAll
     ..clear()
     ..addAll([for (final i in seesAll) ids[i]]);
   AiExperiment.fogTrial
     ..clear()
     ..addAll([for (final i in trial) ids[i]]);
+  AiExperiment.trialOnly
+    ..clear()
+    ..addAll(only);
 
   final slots = {for (final id in ids) id: _Slot()};
   final settlerBorn = <String, int>{};
@@ -297,9 +326,24 @@ Map<String, Object?> _play({
     }
     relations = now;
     for (final e in s.events.log) {
-      if (e.kind != EventKind.find || !eventsSeen.add(e)) continue;
+      if (!eventsSeen.add(e)) continue;
       final slot = slots[e.player];
       if (slot == null) continue;
+      switch ((e.kind, e.phase)) {
+        case (EventKind.drought, 'started'):
+          slot.droughts++;
+          slot.spoiled += e.amount;
+        case (EventKind.plague, 'started'):
+          slot.plagues++;
+          slot.plagueHurt += e.amount;
+        case (EventKind.flood, 'hit'):
+          slot.floodHurt += e.amount;
+        case (EventKind.meteor, 'struck'):
+          slot.meteorHurt += e.amount;
+          slot.meteorBuildings += int.tryParse(e.detail.replaceFirst('buildings:', '')) ?? 0;
+        default:
+      }
+      if (e.kind != EventKind.find) continue;
       if (e.phase == 'started') slot.ruins++;
       if (e.phase == 'found') slot.ruinsTaken++;
     }
@@ -347,6 +391,7 @@ Map<String, Object?> _play({
     'gap': gap,
     'deep': deep,
     'events': events.name,
+    'sky': sky.name,
     'levels': names,
     'seesAll': seesAll,
     'trial': trial,

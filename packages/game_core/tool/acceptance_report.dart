@@ -18,7 +18,7 @@ void main(List<String> args) {
       final g = jsonDecode(line) as Map<String, dynamic>;
       final key = '${g['fog'] == true ? 'fog' : 'no fog'} ${g['distance']} ${g['players']}p ${(g['levels'] as List).toSet().join('/')}'
           '${(g['gap'] as int? ?? 0) > 0 ? ' gap ${g['gap']}' : ''}${g['deep'] == true ? ' deep' : ''}'
-          '${(g['events'] ?? 'off') != 'off' ? ' events ${g['events']}' : ''}'
+          '${(g['events'] ?? 'off') != 'off' ? ' events ${g['events']}' : ''}${(g['sky'] ?? 'off') != 'off' ? ' sky ${g['sky']}' : ''}'
           '${(g['seesAll'] as List? ?? const []).isEmpty ? '' : ' sees all: ${(g['seesAll'] as List).map((i) => '#${i + 1}').join(',')}'}'
           '${(g['old'] as List? ?? const []).isEmpty ? '' : ' old: ${(g['old'] as List).map((i) => '#${i + 1}').join(',')}'}'
           '${(g['trial'] as List? ?? const []).isEmpty ? '' : ' trial: ${(g['trial'] as List).map((i) => '#${i + 1}').join(',')}'}';
@@ -76,6 +76,14 @@ void main(List<String> args) {
               'rounds ${avg2('settlerRounds').toStringAsFixed(0)}' : ''}');
       if (list.any((x) => (x.$2['ruins'] as int? ?? 0) > 0)) {
         print('           ruins: appeared ${avg2('ruins').toStringAsFixed(1)}, taken ${avg2('ruinsTaken').toStringAsFixed(1)} per player');
+      }
+      if (list.any((x) => x.$2['events'] != null)) {
+        double ev(String f) =>
+            list.fold<int>(0, (a, x) => a + ((x.$2['events'] as Map?)?[f] as int? ?? 0)) / list.length;
+        print('           events per player: droughts ${ev('droughts').toStringAsFixed(1)} (food spoiled ${ev('spoiled').toStringAsFixed(0)}), '
+            'plagues ${ev('plagues').toStringAsFixed(1)} (units hurt ${ev('plagueHurt').toStringAsFixed(1)}), '
+            'units hurt by floods ${ev('floodHurt').toStringAsFixed(1)}, by meteorites ${ev('meteorHurt').toStringAsFixed(1)} '
+            '(buildings ${ev('meteorBuildings').toStringAsFixed(1)})');
       }
       if (list.any((x) => x.$2['changes'] != null)) {
         int sumMap(String field) => list.fold<int>(
