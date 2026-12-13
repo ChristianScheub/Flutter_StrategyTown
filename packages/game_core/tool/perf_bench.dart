@@ -76,6 +76,11 @@ void main(List<String> args) {
   row('execute UpgradeBuilding', ms(() => executeCommand(s, UpgradeBuilding(me, barracks.id))));
   row('execute BuildWithUnit', ms(() => executeCommand(s, BuildWithUnit(me, worker.id, BuildingType.farm))));
 
+  row('finishRound (no AI)', ms(() => TurnService.finishRound(s), 10));
+  row('  towers+nextTurn only', ms(() => s.nextTurn(), 10));
+  row('  withRoundStats', ms(() => TurnService.withRoundStats(s, s.turn), 10));
+  row('  FogRules.endOfRound', ms(() => FogRules.endOfRound(s, round: s.turn), 10));
+
   // End of round, one at a time, from the same state.
   final w = Stopwatch();
   var total = 0.0;
