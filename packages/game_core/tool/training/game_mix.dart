@@ -68,7 +68,7 @@ class GameMix {
       'bunker': 3,
       'tycoon': 6,
     },
-    this.players = const {2: 25, 3: 40, 4: 18, 5: 6, 6: 4, 7: 4, 8: 3},
+    this.players = const {2: 28, 3: 45, 4: 18, 5: 4, 6: 2, 7: 2, 8: 1},
     this.distances = const {StartDistance.near: 60, StartDistance.medium: 30, StartDistance.far: 10},
     this.fog = 75,
     this.deep = 75,

@@ -27,8 +27,8 @@ void main() {
       expect(g.seats.length, inInclusiveRange(2, 8));
     }
     double share(bool Function(GameSpec) test) => games.where(test).length / games.length;
-    expect(share((g) => g.seats.length == 2), closeTo(0.25, 0.04));
-    expect(share((g) => g.seats.length == 3), closeTo(0.40, 0.04));
+    expect(share((g) => g.seats.length == 2), closeTo(0.28, 0.04));
+    expect(share((g) => g.seats.length == 3), closeTo(0.45, 0.04));
     expect(share((g) => g.distance == StartDistance.near), closeTo(0.60, 0.04));
     expect(share((g) => g.distance == StartDistance.far), closeTo(0.10, 0.03));
     expect(share((g) => g.fog), closeTo(0.75, 0.04));
@@ -157,5 +157,9 @@ void main() {
       Building.create(BuildingType.farm, Position(x: 0, y: 0), ownerID: ids[0]),
     ]);
     expect(pointsStanding(s, ids[0], ids), greaterThan(before), reason: 'points before: $points');
+  });
+
+  test('large games get fewer rounds', () {
+    expect([for (final p in [2, 3, 4, 5, 8]) roundsFor(p, 600)], [600, 600, 400, 200, 200]);
   });
 }

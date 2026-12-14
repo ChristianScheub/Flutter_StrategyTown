@@ -52,6 +52,16 @@ double pointsStanding(GameState s, String me, List<String> everyone) {
 const int stallRounds = 300;
 const int stallFrom = 500;
 
+/// The round limit of a game with [players] players when a two player game
+/// gets [maxRounds]. Time per round grows steeply with the players, and every
+/// game of a generation is played dozens of times: a single game of seven
+/// players over 600 rounds held up a whole generation for hours.
+int roundsFor(int players, int maxRounds) => players <= 3
+    ? maxRounds
+    : players == 4
+        ? maxRounds * 2 ~/ 3
+        : maxRounds ~/ 3;
+
 /// Watches the cities of a game and tells when nothing moves any more.
 class StallWatch {
   final int after, from;
@@ -77,6 +87,7 @@ class StallWatch {
 ///
 /// Uses global settings of the engine: one game at a time per isolate.
 Outcome playGame(GameSpec spec, Mlp network, {int maxRounds = 2000}) {
+  final limit = roundsFor(spec.seats.length, maxRounds);
   TurnOrchestrator.verbose = false;
   GameRng.seed(spec.seed);
   final c = ProviderContainer();
@@ -113,7 +124,7 @@ Outcome playGame(GameSpec spec, Mlp network, {int maxRounds = 2000}) {
     final stall = StallWatch();
     List<int>? called;
     var state = c.read(gameStateProvider);
-    for (var i = 0; i < maxRounds; i++) {
+    for (var i = 0; i < limit; i++) {
       if (state.isGameOver || state.isEliminated(me)) break;
       controller.endTurn();
       state = c.read(gameStateProvider);
@@ -132,7 +143,7 @@ Outcome playGame(GameSpec spec, Mlp network, {int maxRounds = 2000}) {
     } else if (called != null) {
       result = called.contains(spec.learnerSeat) ? 1 : -1;
     }
-    return Outcome.of(result, state.turn, maxRounds, pointsStanding(state, me, ids));
+    return Outcome.of(result, state.turn, limit, pointsStanding(state, me, ids));
   } finally {
     neuralPlayers.clear();
     externalKnobs.clear();
