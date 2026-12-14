@@ -17,10 +17,31 @@ Running log, newest state first. Everything needed to take over is here and in
 
 | Step | State |
 |---|---|
-| Robust training (stall stop, resume inside a generation, crash restart, background run) | built, being tested on `training-robust` |
-| Analysis of endless games | first findings below |
-| Fix of the computer players | not started |
-| Training | not started |
+| Robust training (stall stop, resume, crash restart, background run) | done, PR 150 (branch `training-robust`) |
+| Analysis of endless games | cause found, see "Why armies do not decide" |
+| Fix of the computer players | built on branch `ai-end-the-game`, being measured |
+| Training | not started (only after the fix is merged) |
+
+## Why armies do not decide (tool/stall_probe.dart, round by round)
+
+```bash
+dart compile exe tool/stall_probe.dart -o /tmp/probe
+/tmp/probe --levels hardRules@turtle,hardRules   # --off massArmy,breakPeace for the old play
+```
+
+- At war (`turtle` against Hard): every 200 rounds each side trains about 1,700 soldiers and loses
+  about 1,700, for 2000 rounds. That is the cap of the training module, 8 soldiers a round, with 19
+  to 54 barracks and 350,000,000 food in store. Soldiers cost only food, and the rules allow any
+  number a round.
+- At peace (`balanced` against Hard): no war after about round 650, both armies grow to their
+  target (550 and 650 soldiers) and stay there.
+
+## Fix being tried (only players that play to win: Hard, Very hard, Adaptive)
+
+- `massArmy`: one extra soldier a round for every 10,000 food in store, at most 40.
+- `breakPeace`: after 150 rounds without a war, war on the weakest rival whose army is not more
+  than 1/0.7 of mine, however high its towers.
+- Both can be switched off (`AiExperiment.off`) or per player (`AiExperiment.oldWar`).
 
 ## Findings so far
 

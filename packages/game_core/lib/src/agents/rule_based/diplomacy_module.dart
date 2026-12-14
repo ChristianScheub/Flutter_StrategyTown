@@ -715,7 +715,8 @@ class DiplomacyModule {
     if (atWar.isNotEmpty) mem.lastWarTurn = s.state.turn;
     if (atWar.isNotEmpty && !(_smart && atWar.length < 2 && _mine > 3 * _otherMax())) return;
     // Improved logic: an ally's war comes before opening a new front.
-    final target = _allyWarTarget() ?? _planTarget() ?? _targetFromBoredom() ?? _revengeTarget();
+    final target =
+        _allyWarTarget() ?? _planTarget() ?? _targetFromBoredom() ?? _revengeTarget() ?? _targetAfterLongPeace();
     if (target == null || atWar.contains(target)) return;
     // Deep diplomacy: no war on a friend, unless it is the last one left.
     if (_deep && _opinion(target).value >= DiplomacyOpinion.friendly && _outsiders().length > 1) {
@@ -850,6 +851,31 @@ class DiplomacyModule {
     if (target == null || !outsiders.contains(target)) return null;
     if (state.diplomacy.status(me, target) != DiplomaticStatus.peace) return null;
     return v.armyPower >= 0.7 * v.defenceOf(target) ? target : null;
+  }
+
+  /// Rounds without a war after which a player that plays to win starts one.
+  static const longPeace = 150;
+
+  /// A player that plays to win does not let the game stand still: after a
+  /// long peace it attacks the weakest rival it can, however high the towers
+  /// there. Waiting for a clear edge against them ([_targetFromBoredom]) meant
+  /// waiting for ever, as the towers only grow.
+  String? _targetAfterLongPeace() {
+    if (!profile.has(AiLevels.playsToWin) || !AiExperiment.on('breakPeace') || AiExperiment.oldWar.contains(me)) {
+      return null;
+    }
+    if (s.state.turn - mem.lastWarTurn < longPeace) return null;
+    String? best;
+    var bestStrength = double.infinity;
+    for (final id in _outsiders()) {
+      if (s.state.diplomacy.status(me, id) != DiplomaticStatus.peace) continue;
+      final theirs = s.state.fogOfWar ? _seenStrength(id) : _strengthOf(id);
+      if (theirs < bestStrength) {
+        best = id;
+        bestStrength = theirs;
+      }
+    }
+    return best != null && _mine >= 0.7 * bestStrength ? best : null;
   }
 
   double _otherMax() =>
