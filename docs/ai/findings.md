@@ -1,0 +1,42 @@
+# Findings
+
+Percent values are the share of cities (or of games won) of the player or level under test.
+SE = standard error. All fog, 1000 rounds unless noted.
+
+## Merged (in main)
+
+| Change | Evidence |
+|---|---|
+| Coast tools, event cost tool, airborne fixes (reach campaign), deals with deep diplomacy | airborne PR first hurt against the network (fog 9.9 % vs 53.9 %) until the step was kept on a failed path; fixed |
+| Pickets and garrison at war | +1.7 +/- 2.0 points at 1000 rounds, no degradation |
+| Mastery by line strength | measured with the research work |
+| Speed work | simulation about 55 %, 16 % and 4 % faster; determinism checked |
+| Level ladder (one brain, dials) | see levels-and-styles.md |
+| Hunt overseas (harbour, dam, galleons), default on | all levels |
+| Answers to random events (8 parts: plague, drought, harvest, find, sword, flood, meteor, fog) | mirror -8 points (z -1.1), against hard +14.5 (z +1.4), wild events, 4 seeds |
+| Settle across water (dam for narrow, harbour and boat for wide water) | ring map with water 20: 32 against 21 cities in one seed, 31 against 31 in the other; normal games unchanged |
+| More towers in threatened front cities (3 strongest threatened get 3, others 1) | fog against the network +7.7 +/- 4.0 (screen) and +3.2 +/- 4.4 (new seeds), mirror +0.5 +/- 0.7 |
+| A turtle walls itself in on every level (inner ring, towers, outer ring, limited by reserves) | tests; fixed turtle on any level |
+| Sky and sea uses ships, aircraft, crossings and water settling earlier and stronger, more bombers | tests; neutral dials give the old values |
+
+## Measured and dropped
+
+| Idea | Result |
+|---|---|
+| Focus bundle in combat | -1.1 +/- 1.9, fog -1.4 |
+| "compact" army | clearly worse |
+| net caution, bigger net army | neutral or worse |
+| Research: catch-up, era order, era gap, libraries | no gain |
+| Research: several architects in parallel | wins +0.022 +/- 0.039, out +0.067 +/- 0.121, cities -2.6 +/- 4.2 (45 games) |
+| Reserve at the front (spread units so no front city is thin) | -1.9 +/- 1.3 |
+| Occupied towers as strong points | +0.4 +/- 0.4 |
+| Secure a conquered city at once | -0.5 +/- 0.9 |
+| Upgrade front towers instead of building new ones (up to 5 % of stores) | -1.2 +/- 3.9 |
+| Retreat weak units into the front city | against the network -8.4 +/- 5.0 |
+| Siege size: count only towers near the target, spread the siege | all +0.7 +/- 1.3; fog -0.5 +/- 1.6; against the network -2.7 +/- 2.0; no fog +4.4 +/- 1.3 |
+| Retake a lost city at once | the lost city stays empty and falls again: same cause as "secure at once" |
+| Level lever: coordination full against gathered | 52 % (not measurable) |
+| Level lever: tactics full against standard | 50.5 % (not measurable) |
+| Medium with ambition 0.8 | beats hard (hard 41.5 %); rejected |
+
+Real levers of the levels are the ambition packages and the head start.
