@@ -99,4 +99,36 @@ void main() {
     expect(history.length, 2);
     expect((jsonDecode(history.last) as Map)['validation'], isNotNull);
   });
+
+  test('a game where no city changes for long counts as stuck', () {
+    final watch = StallWatch(after: 100, from: 200);
+    expect(watch.stuck(50, 'a'), isFalse);
+    expect(watch.stuck(199, 'a'), isFalse, reason: 'not before the start round');
+    expect(watch.stuck(200, 'a'), isTrue);
+    expect(watch.stuck(210, 'b'), isFalse, reason: 'a city was taken');
+    expect(watch.stuck(310, 'b'), isTrue);
+  });
+
+  test('a stopped step plays only the missing games, a crash counts as even', () async {
+    final dir = Directory.systemTemp.createTempSync('part_test');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    final file = File('${dir.path}/part.jsonl');
+    final games = const GameMix(players: {2: 100}).games(4, firstSeed: 7);
+    var played = 0;
+    Future<Outcome> fake(GameSpec g, List<int> l, List<double> w, int r) async {
+      played++;
+      if (g.seed == games[3].seed) throw StateError('boom');
+      return const Outcome(1, 10, 1);
+    }
+
+    final first = PartCache(file, 'step', 4)..add(0, const Outcome(-1, 5, -1));
+    expect(first.done.length, 1);
+    file.writeAsStringSync('{"i":1,"res', mode: FileMode.append);
+    const o = TrainOptions(workers: 2);
+    final results = await playAll([List<double>.filled(3, 0)], games, const [1, 1], o,
+        part: PartCache(file, 'step', 4), play: fake);
+    expect(played, 3, reason: 'game 0 was already there, the cut line is played again');
+    expect([for (final r in results) r.result], [-1, 1, 1, 0]);
+    expect(PartCache(file, 'other step', 4).done, isEmpty);
+  });
 }

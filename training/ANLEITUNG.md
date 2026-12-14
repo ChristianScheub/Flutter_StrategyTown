@@ -8,41 +8,45 @@ Du brauchst kein Terminal. Alles geht per Doppelklick im Finder.
 2. Deckel **offen** lassen.
 3. Diesen Ordner `training` im Finder öffnen.
 
-## Die vier Dateien
+## Die fünf Dateien
 
 | Doppelklick auf | Was passiert | Wie lange |
 |---|---|---|
-| `1-training-starten.command` | Das Netz trainiert | läuft, bis du es anhältst |
-| `2-stand-ansehen.command` | Zeigt, wie weit es ist | sofort |
+| `1-training-starten.command` | Das Netz trainiert im Hintergrund | läuft, bis du es anhältst |
+| `2-stand-ansehen.command` | Läuft es? Wie weit ist es? | sofort |
 | `3-netz-pruefen.command` | Testpartien: neues Netz gegen alle Gegner | 1 bis viele Stunden |
 | `4-netz-einbauen.command` | Neues Netz kommt ins Spiel | sofort |
+| `5-training-anhalten.command` | Das Training stoppt | sofort |
 
 Falls macOS beim ersten Mal meckert: Rechtsklick auf die Datei → **Öffnen** → **Öffnen**.
 
 ## Schritt für Schritt
 
 ### 1. Training starten
-Doppelklick auf `1-training-starten.command`. Ein schwarzes Fenster geht auf und zeigt Zeilen wie
-`40 von 285 Partien`. Das ist richtig so. **Fenster offen lassen.**
+Doppelklick auf `1-training-starten.command`. Warte, bis "läuft jetzt im Hintergrund" erscheint.
+**Danach kannst du das Fenster schließen.** Das Training läuft weiter.
 
-- **Anhalten:** Fenster schließen.
-- **Weitermachen:** einfach wieder doppelklicken. Fertige Generationen bleiben erhalten,
-  nur die angefangene geht verloren.
+- **Anhalten:** `5-training-anhalten.command`.
+- **Weitermachen:** `1-training-starten.command`. Schon gespielte Partien bleiben erhalten.
+- **Mac neu gestartet oder Akku leer gewesen:** `1-training-starten.command` noch einmal doppelklicken.
+
+Stürzt das Training ab, startet es sich selbst neu. Solange es läuft, geht der Mac nicht von allein
+in den Ruhezustand.
 
 Ganz am Anfang werden erst die Ausgangswerte gemessen. Danach kommt eine "Generation" nach der anderen.
-Wie lange eine Generation dauert, ist noch nicht gemessen. Rechne mit **mehreren Stunden**.
-Datei 2 zeigt dir die echte Dauer. Bis man Fortschritt sieht, können viele Tage vergehen.
+Eine Generation dauert lange (eher Stunden als Minuten), Datei 2 zeigt dir die echte Dauer.
+Bis man Fortschritt sieht, können viele Tage vergehen.
 
 ### 2. Nachschauen
 Doppelklick auf `2-stand-ansehen.command`, geht auch während das Training läuft.
-Unter "Veränderung" steht:
+Dort steht, ob es läuft und wie viele Partien schon gespielt sind. Unter "Veränderung" steht:
 
 - **unklar** – noch kein Unterschied (am Anfang normal)
 - **besser** – gut
 - **schlechter** – wenn das mehrmals hintereinander steht, Bescheid sagen
 
 ### 3. Richtig prüfen
-**Erst das Training anhalten** (Fenster schließen), dann Doppelklick auf `3-netz-pruefen.command`.
+**Erst das Training anhalten** (Datei 5), dann Doppelklick auf `3-netz-pruefen.command`.
 Wähle 1, 2 oder 3. Am Ende kommt eine Tabelle: für jeden Gegner die Siegquote vom **neuen** und vom
 **alten** Netz, darunter ein **URTEIL**. Das Ergebnis wird auch als Textdatei gespeichert.
 Danach kannst du das Training wieder starten.
