@@ -209,7 +209,8 @@ class ResearchModule {
 
   void _growWhenRich(AiView v) {
     if (mem.growCity != null || v.turn < mem.growRetryTurn || v.myCities.isEmpty) return;
-    if (!_richStores.entries.every((e) => v.amount(e.key) >= e.value)) return;
+    final early = AiExperiment.trial(s.playerId, 'citytime');
+    if (!_richStores.entries.every((e) => v.amount(e.key) >= (early ? (e.value * 2 ~/ 3) : e.value))) return;
     final capital = v.myCities.first;
     if (capital is! CityCenter || capital.level >= 5) return;
     if (BuildRules.cityUpgradeError(s.state, s.playerId, capital) == ActionError.capitalTaken) return;
