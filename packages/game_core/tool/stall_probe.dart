@@ -48,6 +48,10 @@ void main(List<String> args) {
   var captures = 0;
   var cityOwner = <Position, String>{};
   var alive = <String, String>{};
+  // Where each fighter stood last, and how many of the lost stood in the fire
+  // of an enemy tower (range 5, one step of slack for the way in).
+  var positions = <String, Position>{};
+  final underFire = {for (final id in ids) id: 0};
   final clock = Stopwatch()..start();
   var state = c.read(gameStateProvider);
   for (var i = 0; i < rounds && !state.isGameOver; i++) {
@@ -61,8 +65,18 @@ void main(List<String> args) {
       if (!alive.containsKey(e.key)) trained[e.value] = trained[e.value]! + 1;
     }
     for (final e in alive.entries) {
-      if (!now.containsKey(e.key)) lost[e.value] = lost[e.value]! + 1;
+      if (now.containsKey(e.key)) continue;
+      lost[e.value] = lost[e.value]! + 1;
+      final at = positions[e.key]!;
+      if (state.buildings.any((b) =>
+          b.type == BuildingType.defensiveTower && b.ownerID != e.value && b.position.manhattanDistance(at) <= 6)) {
+        underFire[e.value] = underFire[e.value]! + 1;
+      }
     }
+    positions = {
+      for (final u in state.units)
+        if (now.containsKey(u.id)) u.id: u.position
+    };
     alive = now;
     final cities = {
       for (final b in state.buildings)
@@ -72,7 +86,9 @@ void main(List<String> args) {
       if (cityOwner[e.key] != null && cityOwner[e.key] != e.value) captures++;
     }
     cityOwner = cities;
-    if (state.diplomacy.status(ids[0], ids[1]) == DiplomaticStatus.war) warRounds++;
+    if (ids.any((a) => ids.any((b) => a != b && state.diplomacy.status(a, b) == DiplomaticStatus.war))) {
+      warRounds++;
+    }
     if (state.turn % every == 0 || state.isGameOver) {
       stdout.writeln('round ${state.turn}: war ${warRounds} of the last $every, cities taken $captures, '
           '${clock.elapsed.inSeconds}s');
@@ -85,8 +101,13 @@ void main(List<String> args) {
             ' barracks ${state.buildings.where((b) => b.ownerID == id && b.type == BuildingType.barracks).length}'
             ' soldiers ${now.values.where((o) => o == id).length}'
             ' top tower ${state.buildings.where((b) => b.ownerID == id && b.type == BuildingType.defensiveTower).fold(0, (a, b) => b.level > a ? b.level : a)}'
-            ' trained ${trained[id]} lost ${lost[id]} food ${r.getAmount(ResourceType.food)}');
+            ' trained ${trained[id]} lost ${lost[id]} (${underFire[id]} in tower fire) food ${r.getAmount(ResourceType.food)}');
+        underFire[id] = 0;
         final enemyCities = [for (final e in cityOwner.entries) if (e.value != id) e.key];
+        final allies = state.diplomacy.alliesOf(id);
+        if (allies.isNotEmpty) {
+          stdout.writeln('    allied with ${allies.map((o) => levels[ids.indexOf(o)]).join(', ')}');
+        }
         final near = state.units
             .where((u) => u.ownerID == id && u.isCombatUnit && u.type != UnitType.commander)
             .where((u) => enemyCities.any((c) => c.manhattanDistance(u.position) <= 6))

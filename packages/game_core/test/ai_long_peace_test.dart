@@ -1,9 +1,4 @@
 import 'package:game_core/game_core.dart';
-import 'package:game_core/src/agents/agent_session.dart';
-import 'package:game_core/src/agents/rule_based/ai_memory.dart';
-import 'package:game_core/src/agents/rule_based/diplomacy_module.dart';
-import 'package:game_core/src/models/game/player.dart';
-import 'package:game_core/src/models/game/player_manager.dart';
 import 'package:test/test.dart';
 
 /// Whether the long peace alone makes computer player 'a' pick 'b' (the other
