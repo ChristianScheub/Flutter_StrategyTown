@@ -526,7 +526,8 @@ class ResearchModule {
   double _weight(AiView v, MasteryLine line) {
     if (line == MasteryLine.fortification) {
       final towers = _holdings(v, line);
-      return towers * _towerWorth * (plan.posture == Posture.calm ? 1 : 2);
+      final worth = AiExperiment.trial(s.playerId, 'fortmast') ? _towerWorth * 2 : _towerWorth;
+      return towers * worth * (plan.posture == Posture.calm ? 1 : 2);
     }
     final types = MasteryRules.unitsOf(line);
     var sum = 0.0;
