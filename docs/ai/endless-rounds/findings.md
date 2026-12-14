@@ -53,6 +53,19 @@ The 32 games of the earlier measurement that stayed open at 2000 rounds, replaye
 - Games that stay open are wars between two equal economies: cities change hands all the time,
   losses equal recruits, and nobody gets ahead.
 
+## Strength check: a tower limit for computer players alone does not work
+
+New play against old play in the same games (`tool/war_duel.dart`, 30 maps, seats swapped):
+
+| New side plays with | won | lost | open |
+|---|---|---|---|
+| tower limit 12 and `breakPeace` | 6 | 52 | 2 |
+| tower limit 15 and `breakPeace` | 10 | 31 | 19 |
+
+A computer player that stops raising its towers loses to one that goes on. So the limit can only be
+a game rule for everyone (a pull request to decide on, not to merge without the owner), not a change
+of the computer players. `breakPeace` alone ends only 1 of the 32 open games.
+
 ```bash
 cd packages/game_core
 dart compile exe tool/tournament.dart -o /tmp/tour
