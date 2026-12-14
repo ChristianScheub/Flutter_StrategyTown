@@ -16,7 +16,7 @@ import 'game_mix.dart';
 ///   dart run tool/training/train.dart --out <dir> [--generations 40]
 ///       [--pairs 28] [--games 5] [--sigma 0.05] [--lr 0.01] [--decay 0.02]
 ///       [--rounds 800] [--long-every 8] [--long-rounds 2000] [--workers 7]
-///       [--validate-every 5] [--validation-games 200]
+///       [--validate-every 5] [--validation-games 100]
 ///
 /// Starts from the built-in weights; a run in an existing <dir> goes on where
 /// it stopped.
@@ -42,7 +42,7 @@ Future<void> main(List<String> args) async {
     longRounds: int.parse(opt('long-rounds', '2000')),
     workers: int.parse(opt('workers', '${max(1, Platform.numberOfProcessors - 1)}')),
     validateEvery: int.parse(opt('validate-every', '5')),
-    validationGames: int.parse(opt('validation-games', '200')),
+    validationGames: int.parse(opt('validation-games', '100')),
   );
   await train(Directory(out), int.parse(opt('generations', '40')), options, log: stdout.writeln);
   exit(0);
@@ -72,7 +72,7 @@ class TrainOptions {
     this.longRounds = 2000,
     this.workers = 7,
     this.validateEvery = 5,
-    this.validationGames = 200,
+    this.validationGames = 100,
     this.mix = const GameMix(),
   });
 }
@@ -102,7 +102,7 @@ Future<void> train(Directory dir, int generations, TrainOptions o, {void Functio
     generation = json['generation'] as int;
     startValidation = (json['startValidation'] as List?)?.map((e) => (e as num).toDouble()).toList();
     best = (json['best'] as num?)?.toDouble() ?? 0;
-    log?.call('going on at generation $generation');
+    log?.call('Weiter ab Generation $generation.');
   } else {
     start = List<double>.from(hardWeights);
     state = EsState(List<double>.from(hardWeights));
@@ -126,8 +126,8 @@ Future<void> train(Directory dir, int generations, TrainOptions o, {void Functio
 
   final validation = o.mix.games(o.validationGames, firstSeed: validationSeed);
   if (startValidation == null && o.validationGames > 0) {
-    log?.call('measuring the start network on ${validation.length} validation games ...');
-    startValidation = [for (final r in await _playAll([start], validation, layers, o)) r.fitness];
+    log?.call('Zuerst die Ausgangswerte: ${validation.length} Partien mit dem Start-Netz ...');
+    startValidation = [for (final r in await _playAll([start], validation, layers, o, log: log)) r.fitness];
     save();
   }
 
@@ -139,7 +139,9 @@ Future<void> train(Directory dir, int generations, TrainOptions o, {void Functio
     // The unchanged weights play the same games too, as a control.
     final tried = [...candidates(state.theta, dirs, o.sigma), state.theta];
     final long = o.longEvery > 0 && (generation + 1) % o.longEvery == 0;
-    final results = await _playAll(tried, games, layers, o, rounds: long ? o.longRounds : o.rounds);
+    log?.call('Generation ${generation + 1}: ${tried.length * games.length} Partien'
+        '${long ? ' (eine lange, bis Runde ${o.longRounds})' : ''} ...');
+    final results = await _playAll(tried, games, layers, o, rounds: long ? o.longRounds : o.rounds, log: log);
     final fitness = [
       for (var i = 0; i < tried.length; i++)
         results.sublist(i * games.length, (i + 1) * games.length).fold(0.0, (a, r) => a + r.fitness) / games.length
@@ -157,7 +159,8 @@ Future<void> train(Directory dir, int generations, TrainOptions o, {void Functio
       'seconds': clock.elapsed.inSeconds,
     };
     if (o.validationGames > 0 && generation % o.validateEvery == 0) {
-      final now = await _playAll([state.theta], validation, layers, o);
+      log?.call('Kontrollmessung: ${validation.length} Partien ...');
+      final now = await _playAll([state.theta], validation, layers, o, log: log);
       final d = [for (var i = 0; i < now.length; i++) now[i].fitness - startValidation![i]];
       final mean = d.reduce((a, b) => a + b) / d.length;
       final variance = d.fold(0.0, (a, x) => a + (x - mean) * (x - mean)) / max(1, d.length - 1);
@@ -176,7 +179,7 @@ Future<void> train(Directory dir, int generations, TrainOptions o, {void Functio
     }
     history.writeAsStringSync('${jsonEncode(line)}\n', mode: FileMode.append);
     save();
-    log?.call(jsonEncode(line));
+    log?.call('Generation $generation fertig nach ${(clock.elapsed.inSeconds / 60).round()} Minuten. Gespeichert.');
   }
 }
 
@@ -184,13 +187,14 @@ Future<void> train(Directory dir, int generations, TrainOptions o, {void Functio
 /// time, each in an isolate of its own. The results are ordered by weights,
 /// then by game.
 Future<List<Outcome>> _playAll(List<List<double>> weights, List<GameSpec> games, List<int> layers, TrainOptions o,
-    {int? rounds}) async {
+    {int? rounds, void Function(String)? log}) async {
   final results = List<Outcome?>.filled(weights.length * games.length, null);
-  var next = 0;
+  var next = 0, done = 0;
   Future<void> worker() async {
     while (next < results.length) {
       final i = next++;
       results[i] = await _playInIsolate(games[i % games.length], layers, weights[i ~/ games.length], rounds ?? o.rounds);
+      if (++done % 20 == 0) log?.call('  $done von ${results.length} Partien');
     }
   }
 
