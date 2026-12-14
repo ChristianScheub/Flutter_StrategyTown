@@ -1,0 +1,48 @@
+# Why the games do not end, and what was tried
+
+Measured on two-player games (fog, deep diplomacy, realistic maps, limit 2000 rounds) that stayed
+open, replayed round by round with `tool/stall_probe.dart`. The four-player data in this folder
+shows the same picture: large armies, many attacks, few cities taken for good.
+
+## Causes
+
+1. **Recruits are capped by the computer player, not by the rules.** At war each side trained about
+   8 soldiers a round (the cap of `training_module.dart`) and lost as many, with 19 to 54 barracks
+   and hundreds of millions of food in store.
+2. **Towers are raised for ever.** The computer player puts its surplus into towers without a limit
+   (level 39 at round 2000; attack grows by 1.3 per level), and `siege_module.dart` raises its own
+   towers above the enemy towers it faces, so both sides push each other up.
+3. **Peace never ends.** After a peace a new war needs `armyPower >= 0.7 * defenceOf(target)`,
+   which includes the towers; it is never met again.
+
+## Fix being measured (only players that play to win: Hard, Very hard, Adaptive)
+
+| Part (`AiExperiment`) | What |
+|---|---|
+| `massArmy` | one extra soldier a round per 10,000 food in store, at most 40 |
+| `breakPeace` | after 150 rounds without war, attack the weakest rival whose army is at most 1/0.7 of mine |
+| `towerCap` | towers and fortresses are not raised past `AiExperiment.maxTowerLevel` (computer players only, the rules are unchanged) |
+
+## First replays (one game each, not a proof)
+
+| Variant | `turtle` vs Hard | `balanced` vs Hard |
+|---|---|---|
+| before | open at 2000 | open at 2000 |
+| cap 20 | open | won in round 328 |
+| cap 15 | won in round 230 | open |
+| all, cap 20 | still at war at 1200 | won in round 126 |
+
+`massArmy` alone does not end a war: both sides grow alike and the game gets several times slower
+to simulate.
+
+## Larger paired measurement
+
+All games of the earlier measurement that stayed open at 2000 rounds, replayed to 1000 rounds with
+four variants (`tool/stall_rerun.dart`). Results below when done.
+
+```bash
+cd packages/game_core
+dart compile exe tool/tournament.dart -o /tmp/tour
+dart run tool/stall_rerun.dart --games <dir of the measurement's game files> --binary /tmp/tour \
+  --out /tmp/rerun --cap 15 --off massArmy
+```

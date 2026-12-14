@@ -17,9 +17,9 @@ Running log, newest state first. Everything needed to take over is here and in
 
 | Step | State |
 |---|---|
-| Robust training (stall stop, resume, crash restart, background run) | done, PR 150 (branch `training-robust`) |
+| Robust training (stall stop, resume, crash restart, background run) | done, merged (PR 150) |
 | Analysis of endless games | cause found, see "Why armies do not decide" |
-| Fix of the computer players | built on branch `ai-end-the-game`, being measured |
+| Fix of the computer players | built on branch `ai-end-the-game`, being measured; see endless-rounds/findings.md |
 | Training | not started (only after the fix is merged) |
 
 ## Why armies do not decide (tool/stall_probe.dart, round by round)
