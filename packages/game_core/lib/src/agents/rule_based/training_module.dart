@@ -29,21 +29,7 @@ class TrainingModule {
   static const _maxPerTurn = 4;
 
   /// A player with a strategic army can train more per round.
-  int get _perTurn => (plan.strategicArmy ? 10 : _maxPerTurn) + _levyOfTheRich;
-
-  /// Food in store for each soldier a rich player trains on top, and the most
-  /// of them in one round.
-  static const foodPerExtraRecruit = 10000;
-  static const maxExtraRecruits = 40;
-
-  /// A player that plays to win turns hoarded food into soldiers: the rules
-  /// allow any number a round, and with a handful a round a war was lost as
-  /// fast as it was fed, for hundreds of rounds.
-  late final int _levyOfTheRich = () {
-    if (!plan.playsToWin || !AiExperiment.on('massArmy') || AiExperiment.oldWar.contains(s.playerId)) return 0;
-    final food = s.state.getPlayerResources(s.playerId).getAmount(ResourceType.food);
-    return min(food ~/ foodPerExtraRecruit, maxExtraRecruits);
-  }();
+  int get _perTurn => plan.strategicArmy ? 10 : _maxPerTurn;
 
   /// Food that stays in the store when soldiers are trained.
   static const _foodFloor = 120;
@@ -123,8 +109,7 @@ class TrainingModule {
     final military = hasBarracks && wantsArmy
         ? [
             if (siegeType != null) siegeType,
-            ...List.generate(shortfall.clamp(0, (plan.strategicArmy ? 8 : 3) + _levyOfTheRich + extra),
-                (_) => _militaryType(v)),
+            ...List.generate(shortfall.clamp(0, (plan.strategicArmy ? 8 : 3) + extra), (_) => _militaryType(v)),
           ]
         : <UnitType>[];
 

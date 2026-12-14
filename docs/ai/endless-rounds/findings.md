@@ -19,7 +19,6 @@ shows the same picture: large armies, many attacks, few cities taken for good.
 
 | Part (`AiExperiment`) | What |
 |---|---|
-| `massArmy` | one extra soldier a round per 10,000 food in store, at most 40 |
 | `breakPeace` | after 150 rounds without war, attack the weakest rival whose army is at most 1/0.7 of mine |
 | `towerCap` | towers and fortresses are not raised past `AiExperiment.maxTowerLevel` (computer players only, the rules are unchanged) |
 
@@ -37,12 +36,27 @@ to simulate.
 
 ## Larger paired measurement
 
-All games of the earlier measurement that stayed open at 2000 rounds, replayed to 1000 rounds with
-four variants (`tool/stall_rerun.dart`). Results below when done.
+The 32 games of the earlier measurement that stayed open at 2000 rounds, replayed to 1000 rounds
+(`tool/stall_rerun.dart`). Before the fix none of them had a winner.
+
+| Variant (all with `breakPeace`) | Decided by round 1000 | Median round | Seconds a game |
+|---|---|---|---|
+| tower limit 10 | 8 of 32 | 536 | 230 |
+| tower limit 12 | 12 of 32 | 490 | 221 |
+| tower limit 15 | 11 of 32 | 289 | 184 |
+| tower limit 20 | 5 of 32 | 335 | 191 |
+| tower limit 20 and `massArmy` | 9 of 32 | 189 | 363 |
+| tower limit 15 and `massArmy` | 6 of 32 | 183 | 475 |
+
+- `massArmy` was removed: it does not end more games and makes each one far slower.
+- Differences of a few games are noise; limits 12 and 15 are equal within it.
+- Games that stay open are wars between two equal economies: cities change hands all the time,
+  losses equal recruits, and nobody gets ahead.
 
 ```bash
 cd packages/game_core
 dart compile exe tool/tournament.dart -o /tmp/tour
 dart run tool/stall_rerun.dart --games <dir of the measurement's game files> --binary /tmp/tour \
-  --out /tmp/rerun --cap 15 --off massArmy
+  --out /tmp/rerun --cap 15
+dart run tool/war_duel.dart --binary /tmp/tour --out /tmp/duel --cap 15   # new against old play
 ```

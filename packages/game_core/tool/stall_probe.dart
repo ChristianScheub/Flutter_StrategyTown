@@ -3,13 +3,12 @@
 ///
 ///   dart run tool/stall_probe.dart [--levels hardRules@turtle,hardRules]
 ///       [--seed 100001] [--rounds 2000] [--every 200] [--distance medium]
-///       [--off massArmy,breakPeace,towerCap] [--cap 20]
+///       [--off breakPeace,towerCap] [--cap 15]
 library;
 
 import 'dart:io';
 
 import 'package:game_core/game_core.dart';
-import 'package:game_core/src/agents/rule_based/ai_profile.dart';
 import 'package:riverpod/riverpod.dart';
 
 import 'player_spec.dart';
@@ -45,6 +44,9 @@ void main(List<String> args) {
   final controller = c.read(gameControllerProvider);
   final trained = {for (final id in ids) id: 0}, lost = {for (final id in ids) id: 0};
   var warRounds = 0;
+  // Cities that changed hands, and soldiers that stood near an enemy city.
+  var captures = 0;
+  var cityOwner = <Position, String>{};
   var alive = <String, String>{};
   final clock = Stopwatch()..start();
   var state = c.read(gameStateProvider);
@@ -62,9 +64,19 @@ void main(List<String> args) {
       if (!now.containsKey(e.key)) lost[e.value] = lost[e.value]! + 1;
     }
     alive = now;
+    final cities = {
+      for (final b in state.buildings)
+        if (b.type == BuildingType.cityCenter) b.position: b.ownerID
+    };
+    for (final e in cities.entries) {
+      if (cityOwner[e.key] != null && cityOwner[e.key] != e.value) captures++;
+    }
+    cityOwner = cities;
     if (state.diplomacy.status(ids[0], ids[1]) == DiplomaticStatus.war) warRounds++;
     if (state.turn % every == 0 || state.isGameOver) {
-      stdout.writeln('round ${state.turn}: war ${warRounds} of the last $every, ${clock.elapsed.inSeconds}s');
+      stdout.writeln('round ${state.turn}: war ${warRounds} of the last $every, cities taken $captures, '
+          '${clock.elapsed.inSeconds}s');
+      captures = 0;
       for (var p = 0; p < ids.length; p++) {
         final id = ids[p];
         final r = state.getPlayerResources(id);
@@ -74,6 +86,15 @@ void main(List<String> args) {
             ' soldiers ${now.values.where((o) => o == id).length}'
             ' top tower ${state.buildings.where((b) => b.ownerID == id && b.type == BuildingType.defensiveTower).fold(0, (a, b) => b.level > a ? b.level : a)}'
             ' trained ${trained[id]} lost ${lost[id]} food ${r.getAmount(ResourceType.food)}');
+        final enemyCities = [for (final e in cityOwner.entries) if (e.value != id) e.key];
+        final near = state.units
+            .where((u) => u.ownerID == id && u.isCombatUnit && u.type != UnitType.commander)
+            .where((u) => enemyCities.any((c) => c.manhattanDistance(u.position) <= 6))
+            .length;
+        stdout.writeln('    near an enemy city $near, siege '
+            '${state.units.where((u) => u.ownerID == id && u.isCombatUnit && u.isSiege).length}, walls '
+            '${state.buildings.where((b) => b.ownerID == id && b.type == BuildingType.wall).length}, towers '
+            '${state.buildings.where((b) => b.ownerID == id && b.type == BuildingType.defensiveTower).length}');
         trained[id] = 0;
         lost[id] = 0;
       }

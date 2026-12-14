@@ -2,8 +2,8 @@
 /// build of the tournament, and tells how many end now.
 ///
 ///   dart run tool/stall_rerun.dart --games <dir of game files> --binary <tournament>
-///       --out <dir> [--workers 7] [--open-at 2000] [--turns 1000] [--off massArmy,breakPeace]
-///       [--cap 20]
+///       --out <dir> [--workers 7] [--open-at 2000] [--turns 1000] [--off breakPeace,towerCap]
+///       [--cap 15]
 ///
 /// Finished games in --out are kept, so a stopped run goes on.
 library;

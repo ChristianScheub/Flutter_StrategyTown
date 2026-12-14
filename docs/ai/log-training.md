@@ -36,12 +36,10 @@ dart compile exe tool/stall_probe.dart -o /tmp/probe
 - At peace (`balanced` against Hard): no war after about round 650, both armies grow to their
   target (550 and 650 soldiers) and stay there.
 
-## Fix being tried (only players that play to win: Hard, Very hard, Adaptive)
+## Fix (only players that play to win: Hard, Very hard, Adaptive)
 
-- `massArmy`: one extra soldier a round for every 10,000 food in store, at most 40.
-- `breakPeace`: after 150 rounds without a war, war on the weakest rival whose army is not more
-  than 1/0.7 of mine, however high its towers.
-- Both can be switched off (`AiExperiment.off`) or per player (`AiExperiment.oldWar`).
+`breakPeace` and `towerCap`, see [endless-rounds/findings.md](endless-rounds/findings.md). A third
+idea (more recruits when rich) was measured and dropped.
 
 ## Findings so far
 

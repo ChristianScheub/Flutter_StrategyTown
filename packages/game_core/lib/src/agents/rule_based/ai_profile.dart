@@ -342,8 +342,8 @@ class AiExperiment {
 
   static bool on(String part) => !off.contains(part);
 
-  /// Simulations: computer players that play without the parts 'massArmy' and
-  /// 'breakPeace', to compare both ways of playing in one game. Empty in play.
+  /// Simulations: computer players that play without the parts 'breakPeace' and
+  /// 'towerCap', to compare both ways of playing in one game. Empty in play.
   static final Set<String> oldWar = {};
 
   /// The level up to which a computer player raises a tower or fortress on its
