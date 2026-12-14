@@ -1,0 +1,121 @@
+/// Which games the network is trained on: opponents, number of players and
+/// game options, drawn at random. The shares are those of the training plan.
+library;
+
+import 'dart:math';
+
+import 'package:game_core/game_core.dart';
+
+import '../baseline_plan.dart' show styles;
+
+/// The seat of the learning player, written like the other seats.
+const learner = 'hard';
+
+/// An opponent that plays the built-in network (the one in the game).
+const oldNetwork = 'hard';
+
+/// One game: who plays and under which options. Everything a game needs, so
+/// that it can be played in any isolate and comes out the same every time.
+class GameSpec {
+  final int seed;
+
+  /// The players in seat order, see `parsePlayerSpec`.
+  final List<String> seats;
+
+  /// The seat of the learning player (0-based).
+  final int learnerSeat;
+
+  final StartDistance distance;
+  final bool fog;
+  final bool deep;
+  final EventFrequency events;
+
+  const GameSpec({
+    required this.seed,
+    required this.seats,
+    required this.learnerSeat,
+    this.distance = StartDistance.medium,
+    this.fog = true,
+    this.deep = true,
+    this.events = EventFrequency.off,
+  });
+
+  @override
+  String toString() => '${seats.length}p seed $seed seat $learnerSeat ${distance.name}'
+      '${fog ? ' fog' : ''}${deep ? ' deep' : ''}${events == EventFrequency.off ? '' : ' events'} ${seats.join(' ')}';
+}
+
+/// The shares of everything a game is drawn from, in percent.
+class GameMix {
+  final Map<String, int> opponents;
+  final Map<int, int> players;
+  final int fog, deep, events;
+
+  /// How many of the play-style and erratic opponents start with the head
+  /// start of Very hard.
+  final int headStart;
+
+  const GameMix({
+    this.opponents = const {'style': 40, 'erratic': 15, 'veryHard': 15, 'hard': 12, 'oldNetwork': 12, 'medium': 6},
+    this.players = const {2: 35, 3: 25, 4: 20, 5: 6, 6: 5, 7: 5, 8: 4},
+    this.fog = 75,
+    this.deep = 75,
+    this.events = 30,
+    this.headStart = 33,
+  });
+
+  static T _pick<T>(Random r, Map<T, int> shares) {
+    var left = r.nextInt(shares.values.fold(0, (a, b) => a + b));
+    for (final e in shares.entries) {
+      left -= e.value;
+      if (left < 0) return e.key;
+    }
+    return shares.keys.last;
+  }
+
+  /// One opponent, as a seat.
+  String opponent(Random r) {
+    final kind = _pick(r, opponents);
+    final style = styles[r.nextInt(styles.length)];
+    final head = r.nextInt(100) < headStart ? '+head' : '';
+    return switch (kind) {
+      'style' => 'hardRules@$style$head',
+      'erratic' => 'hardRules@$style~${const ['0.5', '1.0', '1.5'][r.nextInt(3)]}$head',
+      'veryHard' => 'mediumEnhanced',
+      'hard' => 'hardRules',
+      'oldNetwork' => oldNetwork,
+      'medium' => 'medium',
+      _ => throw StateError('unknown kind of opponent: $kind'),
+    };
+  }
+
+  /// A random game on the map of [seed].
+  GameSpec sample(Random r, int seed) {
+    final count = _pick(r, players);
+    final seat = r.nextInt(count);
+    final seats = [for (var i = 0; i < count - 1; i++) opponent(r)]..insert(seat, learner);
+    bool chance(int percent) => r.nextInt(100) < percent;
+    return GameSpec(
+      seed: seed,
+      seats: seats,
+      learnerSeat: seat,
+      distance: const [StartDistance.near, StartDistance.medium, StartDistance.far][r.nextInt(3)],
+      fog: chance(fog),
+      deep: chance(deep),
+      events: chance(events) ? EventFrequency.normal : EventFrequency.off,
+    );
+  }
+
+  /// [count] games on the maps from [firstSeed] on.
+  List<GameSpec> games(int count, {required int firstSeed}) {
+    final r = Random(firstSeed);
+    return [for (var i = 0; i < count; i++) sample(r, firstSeed + i)];
+  }
+}
+
+/// Seeds of the validation games. Training never draws from this range.
+const validationSeed = 500000;
+
+/// The first seed of the training games of [generation] (room for 10000 games
+/// each, far from the validation games).
+int trainingSeed(int generation) => 10000000 + generation * 10000;

@@ -16,6 +16,11 @@ final Map<String, StrategyKnobs> externalKnobs = {};
 /// isolate, to try a candidate network).
 Mlp? neuralOverride;
 
+/// The network of a single player, by player id. For simulations in which
+/// several players play different networks at once (a candidate against the
+/// built-in one); empty in the game. Comes before [neuralOverride].
+final Map<String, Mlp> neuralPlayers = {};
+
 /// The saved "Hard" network, or null if none has been trained.
 Mlp? get savedHardNetwork =>
     hardWeights.isEmpty ? null : Mlp(hardLayers, hardWeights);
@@ -40,11 +45,11 @@ class NeuralAgent implements PlayerAgent {
   NeuralAgent({required AiProfile profile, this.network, this.interval = 3})
       : inner = RuleBasedAgent(profile: profile);
 
-  Mlp? get _net => network ?? neuralOverride ?? savedHardNetwork;
+  Mlp? _netFor(String player) => network ?? neuralPlayers[player] ?? neuralOverride ?? savedHardNetwork;
 
   @override
   void playTurn(AgentSession session) {
-    final net = _net;
+    final net = _netFor(session.playerId);
     final state = session.state;
     final external = externalKnobs[session.playerId];
     if (external != null) {
