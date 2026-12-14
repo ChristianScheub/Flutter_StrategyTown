@@ -1,0 +1,47 @@
+# Measuring the computer players
+
+Tools to play many games between computer players and to sum them up.
+
+| File | What it does |
+|---|---|
+| `tournament.dart` | plays games between any players, prints and records (`--jsonl`) what came out |
+| `player_spec.dart` | how a player is written: `name[@style][~noise][+head]` |
+| `baseline_plan.dart` | the games of the baseline measurement of the Adaptive AI, and the scoring |
+| `baseline.dart` | plays that plan, several games at a time, and goes on where it was stopped |
+| `early_call.dart` | when a game counts as decided before the last city falls |
+| `baseline_report.dart` | sums a run up: per opponent, against plain Hard on the same maps, by water |
+
+## Baseline measurement
+
+The Adaptive AI (`hard`) against a set of opponents. Each game is also played by
+`hardRules` (the same brain without the network) on the same map, seat and
+opponents, so the difference is what the network adds.
+
+| Block | Opponents | Games per subject in a round of 100 |
+|---|---|---|
+| A | Hard with a fixed play style, all six styles | 600 |
+| B | erratic Hard with a changing play style and noise 0.5 to 1.5 | 100 |
+| C | Hard (network only: Hard against itself says nothing) | 200 |
+| D | Very hard | 100 |
+| E | Medium | 100 |
+| F | three and four players, opponents with play styles | 200 |
+
+Fog of war and deep diplomacy are on, random events off, maps of the current
+generator (`WorldStyle.realistic`), start distance near, medium and far in turn,
+at most 2000 rounds (many games run long); an open game counts by the standing at the end.
+
+A game is ended early when a side has held 80 % of the cities and of the army
+strength for 150 rounds, from round 400 on (`early_call.dart`). Every tenth game
+is played to the end instead, and the report says how often the called side
+really won.
+
+```
+dart compile exe tool/tournament.dart -o /tmp/tournament
+dart run tool/baseline.dart --binary /tmp/tournament --out <dir> --workers 6
+dart run tool/baseline_report.dart <dir>
+```
+
+More games later: `--from 100 --to 200` (only new games are added).
+
+Build the binary once and keep it for the whole measurement: all games of a
+comparison must play the same code.

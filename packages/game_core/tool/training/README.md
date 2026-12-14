@@ -1,0 +1,45 @@
+# Training the Adaptive AI
+
+```
+dart compile exe tool/training/train.dart -o /tmp/train
+/tmp/train --out <dir> --generations 40 --workers 7
+```
+
+A run in the same `<dir>` goes on where it stopped. It starts from the weights
+built into the game and never changes them; `<dir>` holds `state.json`,
+`best.json` and `history.jsonl`.
+
+## Games
+
+`game_mix.dart` draws them:
+
+| Opponent | Share |
+|---|---|
+| Hard with a fixed play style (six styles) | 40 % |
+| erratic Hard with a random play style | 15 % |
+| Very hard | 15 % |
+| Hard | 12 % |
+| the built-in network | 12 % |
+| Medium | 6 % |
+
+A third of the play-style and erratic opponents get the head start of Very
+hard. 2 to 8 players, fog of war and deep diplomacy in 75 % of the games,
+random events in 30 %, current maps only, at most 800 rounds and every eighth
+generation 2000 (long games cost many times as much); a decided game
+ends early (`../early_call.dart`).
+
+## Evolution strategy
+
+Every generation tries `--pairs` mirrored changes of the weights, all on the
+same `--games` games, ranks them and takes an Adam step; `--decay` pulls the
+weights back towards the start. The unchanged weights play the same games as a
+control. Every `--validate-every` generations the network plays fixed
+validation games that training never uses, compared game by game with the
+start network (`gain`, with its standard error).
+
+## Still to do
+
+The network is the current one (54 inputs, 14 outputs). The extended inputs and
+outputs and the second network per opponent come next.
+
+`../train_es.dart` is the previous trainer (Medium-based opponents, no fog).
