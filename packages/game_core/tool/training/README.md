@@ -9,6 +9,15 @@ A run in the same `<dir>` goes on where it stopped. It starts from the weights
 built into the game and never changes them; `<dir>` holds `state.json`,
 `best.json` and `history.jsonl`.
 
+For the double-click way on a Mac see `training/ANLEITUNG.md` (German).
+
+| File | What it does |
+|---|---|
+| `train.dart` | trains |
+| `status.dart` | shows the progress of a run |
+| `check.dart` | the trained and the built-in network play the same games against every kind of opponent |
+| `install.dart` | writes a trained network into the game |
+
 ## Games
 
 `game_mix.dart` draws them:
@@ -39,7 +48,9 @@ start network (`gain`, with its standard error).
 
 ## Still to do
 
-The network is the current one (54 inputs, 14 outputs). The extended inputs and
-outputs and the second network per opponent come next.
+The network trained is the current one (54 inputs, 14 outputs). The inputs
+(`lib/src/agents/neural/features.dart`) and the shape of the extended network
+with a second net per rival (`extended_model.dart`) exist and are tested; what
+its new outputs do in the game is still to be built, so no player uses it yet.
 
 `../train_es.dart` is the previous trainer (Medium-based opponents, no fog).
