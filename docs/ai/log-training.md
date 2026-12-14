@@ -13,31 +13,23 @@ Running log, newest state first. Everything needed to take over is here and in
    - Very easy, Easy and Medium must not change.
 3. Only after the fix is merged: start the training.
 
-## State
+## State (training started 2026-12-14, evening)
 
-| Step | State |
-|---|---|
-| Robust training (stall stop, resume, crash restart, background run) | done, merged (PR 150) |
-| Analysis of endless games | cause found, see "Why armies do not decide" |
-| Fix of the computer players | done, see endless-rounds/findings.md |
-| Fix merged (PR 151) | done |
-| Base measurement with the new play, then training | started on the owner's Mac, runs on its own |
+Merged: robust training (150), computer players finish wars (151, 153), points as the score of open
+games (154), training mix with three fixed opponents and 600 rounds (155). Not merged: rule variants
+on `experiment-end-rules` (measurements only).
 
-## Running on the owner's Mac
+The training runs on the owner's Mac, detached from any session: folder `StrategyTown-Training`,
+results in `nn-training/`. It runs from `main` as of PR 155.
 
-Started as one detached chain, independent of any session:
-`/Users/christianscheub/ClaudeFolderWorking/nn-messung/messung-dann-training.sh`.
-
-1. Base measurement, 120 games (`tool/baseline.dart --to 5`): results in
-   `nn-messung/baseline-neu/` (`run.log`, at the end `ergebnis.txt`). The full plan (`--to 100`,
-   2,400 games) would take days and was not run.
-2. Then the training (`training/1-training-starten.command` in the folder `StrategyTown-Training`,
-   results in `nn-training/`). Look at it with `2-stand-ansehen.command`, stop it with
-   `5-training-anhalten.command`.
-
-After a restart of the Mac, double click `1-training-starten.command`; finished games are kept.
-The network that is trained has today's inputs and outputs; the larger inputs
-(`lib/src/agents/neural/extended_model.dart`) are not connected yet.
+- First the start values: 100 games, about 25 minutes on the MacBook Air M1 (7 workers).
+- A generation is 285 games, by that rate about an hour (every 8th, with 1000 rounds, longer), so
+  roughly 20 a day. A check on the 100 fixed games follows every 5th.
+- Look: `training/2-stand-ansehen.command`. Stop: `5-training-anhalten.command`. Go on, also after a
+  restart: `1-training-starten.command`. Judge the network: `3-netz-pruefen.command` (stop the
+  training first). Put it into the game: `4-netz-einbauen.command`, then a pull request.
+- The network trained has today's 54 inputs and 14 outputs; the larger inputs
+  (`lib/src/agents/neural/extended_model.dart`) are not connected yet.
 
 ## Why armies do not decide (tool/stall_probe.dart, round by round)
 
