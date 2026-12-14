@@ -15,7 +15,7 @@ import 'game_mix.dart';
 ///
 ///   dart run tool/training/train.dart --out <dir> [--generations 40]
 ///       [--pairs 28] [--games 5] [--sigma 0.05] [--lr 0.01] [--decay 0.02]
-///       [--rounds 400] [--long-every 8] [--long-rounds 800] [--workers 7]
+///       [--rounds 600] [--long-every 8] [--long-rounds 1000] [--workers 7]
 ///       [--validate-every 5] [--validation-games 100]
 ///
 /// Starts from the built-in weights; a run in an existing <dir> goes on where
@@ -37,9 +37,9 @@ Future<void> main(List<String> args) async {
     sigma: double.parse(opt('sigma', '0.05')),
     learningRate: double.parse(opt('lr', '0.01')),
     decay: double.parse(opt('decay', '0.02')),
-    rounds: int.parse(opt('rounds', '400')),
+    rounds: int.parse(opt('rounds', '600')),
     longEvery: int.parse(opt('long-every', '8')),
-    longRounds: int.parse(opt('long-rounds', '800')),
+    longRounds: int.parse(opt('long-rounds', '1000')),
     workers: int.parse(opt('workers', '${max(1, Platform.numberOfProcessors - 1)}')),
     validateEvery: int.parse(opt('validate-every', '5')),
     validationGames: int.parse(opt('validation-games', '100')),
@@ -67,9 +67,9 @@ class TrainOptions {
     this.sigma = 0.05,
     this.learningRate = 0.01,
     this.decay = 0.02,
-    this.rounds = 400,
+    this.rounds = 600,
     this.longEvery = 8,
-    this.longRounds = 800,
+    this.longRounds = 1000,
     this.workers = 7,
     this.validateEvery = 5,
     this.validationGames = 100,

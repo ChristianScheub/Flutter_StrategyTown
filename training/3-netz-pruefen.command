@@ -4,9 +4,9 @@
 source "$(dirname "$0")/_common.sh"
 warn_if_busy
 echo "Wie gründlich?"
-echo "  1 = schnell   (etwa 110 Partien je Netz, grobes Bild)"
-echo "  2 = normal    (etwa 220 Partien je Netz)"
-echo "  3 = gründlich (etwa 550 Partien je Netz, dauert viele Stunden)"
+echo "  1 = schnell   (etwa 140 Partien je Netz, grobes Bild)"
+echo "  2 = normal    (etwa 280 Partien je Netz)"
+echo "  3 = gründlich (etwa 700 Partien je Netz, dauert viele Stunden)"
 read -r "?Zahl eingeben und Enter: " choice
 case "$choice" in
   1) games=10 ;;

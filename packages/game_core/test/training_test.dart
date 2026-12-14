@@ -11,6 +11,7 @@ import 'package:test/test.dart';
 
 import '../tool/player_spec.dart';
 import '../tool/training/environment.dart';
+import '../tool/training/fixed_opponents.dart';
 import '../tool/training/es.dart';
 import '../tool/training/game_mix.dart';
 import '../tool/training/train.dart';
@@ -22,11 +23,14 @@ void main() {
     final games = mix.games(2000, firstSeed: 1);
     for (final g in games) {
       expect(g.seats[g.learnerSeat], learner);
-      g.seats.forEach(parsePlayerSpec);
+      g.seats.where((seat) => !fixedOpponents.containsKey(seat)).forEach(parsePlayerSpec);
       expect(g.seats.length, inInclusiveRange(2, 8));
     }
     double share(bool Function(GameSpec) test) => games.where(test).length / games.length;
-    expect(share((g) => g.seats.length == 2), closeTo(0.35, 0.04));
+    expect(share((g) => g.seats.length == 2), closeTo(0.25, 0.04));
+    expect(share((g) => g.seats.length == 3), closeTo(0.40, 0.04));
+    expect(share((g) => g.distance == StartDistance.near), closeTo(0.60, 0.04));
+    expect(share((g) => g.distance == StartDistance.far), closeTo(0.10, 0.03));
     expect(share((g) => g.fog), closeTo(0.75, 0.04));
     expect(share((g) => g.deep), closeTo(0.75, 0.04));
     expect(share((g) => g.events != EventFrequency.off), closeTo(0.30, 0.04));
@@ -35,8 +39,11 @@ void main() {
         for (var i = 0; i < g.seats.length; i++)
           if (i != g.learnerSeat) g.seats[i]
     ];
-    expect(opponents.where((o) => o == 'mediumEnhanced').length / opponents.length, closeTo(0.15, 0.03));
-    expect(opponents.where((o) => o.contains('~')).length / opponents.length, closeTo(0.15, 0.03));
+    expect(opponents.where((o) => o == 'mediumEnhanced').length / opponents.length, closeTo(0.12, 0.03));
+    for (final name in fixedOpponents.keys) {
+      expect(opponents, contains(name));
+    }
+    expect(opponents.where((o) => o.contains('~')).length / opponents.length, closeTo(0.12, 0.03));
   });
 
   test('the same seed draws the same games, training never the validation maps', () {
