@@ -33,8 +33,8 @@ For the double-click way on a Mac see `training/ANLEITUNG.md` (German).
 
 A third of the play-style and erratic opponents get the head start of Very
 hard. 2 to 8 players, fog of war and deep diplomacy in 75 % of the games,
-random events in 30 %, current maps only, at most 800 rounds and every eighth
-generation 2000 (long games cost many times as much); a decided game
+random events in 30 %, current maps only, at most 400 rounds and every eighth
+generation 800 (long games cost many times as much); a decided game
 ends early (`../early_call.dart`).
 
 ## Evolution strategy
@@ -63,3 +63,7 @@ its new outputs do in the game is still to be built, so no player uses it yet.
 - A crashing game counts as even; with more than a tenth crashing the run stops.
 - `training/1-training-starten.command` runs the trainer in the background (`training/_lauf.sh`),
   which starts it again if it dies.
+
+An open or lost game is scored by the share of the game's points (cities, buildings, economy, army,
+research), see `pointsStanding`. Games run to 400 rounds, every 8th generation to 800: nearly every
+game that gets a winner has one by then.
