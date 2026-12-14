@@ -33,3 +33,22 @@ holds for the whole game; the style mode `adaptive` changes the doctrine with th
 
 Warlord and Raider are alike on purpose (the menu says so). The doctrine sets `StrategyKnobs`
 (`strategy_knobs.dart`); neutral knobs give the plain behaviour.
+
+## The six styles against each other
+
+Six players at once (one per style, all very hard), fog, radius 50, 1000 rounds, 9 games, seats rotated.
+Mean at the end of the game; no game had a winner. Small sample (about 2-5 cities of uncertainty).
+
+| Style | Cities | Army | Out | Ships | Harbours | Cities taken | Cities lost |
+|---|---|---|---|---|---|---|---|
+| turtle | 46.7 | 38985 | 0 % | 8.1 | 1.7 | 29.2 | 22.7 |
+| boomer | 45.7 | 32700 | 11 % | 4.7 | 0.9 | 31.0 | 38.3 |
+| sky and sea | 44.2 | 39281 | 11 % | 6.8 | 1.2 | 12.7 | 11.9 |
+| balanced | 43.7 | 37683 | 0 % | 7.6 | 1.6 | 34.0 | 29.4 |
+| raider | 42.3 | 47714 | 11 % | 6.3 | 1.3 | 18.0 | 14.2 |
+| rusher | 33.9 | 25034 | 22 % | 4.8 | 0.9 | 23.2 | 31.6 |
+
+Reading: the rusher is clearly the weakest (fewest cities, smallest army, out most often). The turtle
+is strong and is never knocked out. Sky and sea does not build the most ships (turtle and balanced
+have more) and takes few cities; check how its water play shows in a real game. The raider has the
+biggest army but takes few cities.
