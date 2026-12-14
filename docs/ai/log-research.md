@@ -7,5 +7,6 @@ Fog on. Kept short; numbers only where a decision rests on them.
 |---|---|---|---|
 | More universities per city (3 + cities, 3 to 9, instead of 2 + cities/2, 2 to 6) | 500 rounds, fog, paired, seeds 1-2, radii 40/70, 28 games | wins +0.000 (0.000), out +0.036 (0.036, z +1.0), cities +2.3 (3.3, z +0.7) | neutral, under 2 SE: no 1000-round run, not merged |
 | Several architects build the research buildings in parallel | 1000 rounds, fog, 45 pairs | wins +0.022 (0.039), out +0.067 (0.121), cities -2.6 (4.2) | neutral, not merged; the 500-round screen (+0.07 / +0.14 / +3.8) did not hold |
+| Fortification mastery counts towers double (trial fortmast) | 500 rounds, fog, paired, seeds 1-2, 28 games | wins 0.000 (0.000), out -0.036 (0.096, z -0.4), cities +6.1 (4.2, z +1.5) | neutral, under 2 SE: no 1000-round run, not merged, trial stays off |
 
-Open: mastery of fortifications, timing of the city upgrade.
+Open: timing of the city upgrade (trial citytime, screening running).
