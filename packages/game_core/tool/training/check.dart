@@ -15,7 +15,7 @@ import 'game_mix.dart';
 /// built into the game plays the very same games. Prints a table in German.
 ///
 ///   dart run tool/training/check.dart --net <dir or weights file>
-///       [--games 20] [--rounds 400] [--workers 7]
+///       [--games 20] [--rounds 600] [--workers 7]
 Future<void> main(List<String> args) async {
   String opt(String name, String fallback) {
     final i = args.indexOf('--$name');
@@ -38,7 +38,7 @@ Future<void> main(List<String> args) async {
   stdout.writeln('Verglichen mit dem Netz, das jetzt im Spiel steckt. Beide spielen dieselben Partien.');
   final table = await check(candidate, List<double>.from(hardWeights),
       games: int.parse(opt('games', '20')),
-      rounds: int.parse(opt('rounds', '400')),
+      rounds: int.parse(opt('rounds', '600')),
       workers: int.parse(opt('workers', '${max(1, Platform.numberOfProcessors - 1)}')),
       progress: (done, all) {
         if (done % 20 == 0 || done == all) stdout.writeln('  $done von $all Partien gespielt ...');
@@ -67,6 +67,9 @@ final Map<String, String> opponents = {
   'Very hard': 'mediumEnhanced',
   'Medium': 'medium',
   'Altes Netz': oldNetwork,
+  'Draufgänger': 'berserker',
+  'Bunker': 'bunker',
+  'Wirtschaftsprotz': 'tycoon',
 };
 
 const _germanStyle = {

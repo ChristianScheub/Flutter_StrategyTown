@@ -49,6 +49,7 @@ class GameSpec {
 class GameMix {
   final Map<String, int> opponents;
   final Map<int, int> players;
+  final Map<StartDistance, int> distances;
   final int fog, deep, events;
 
   /// How many of the play-style and erratic opponents start with the head
@@ -56,12 +57,23 @@ class GameMix {
   final int headStart;
 
   const GameMix({
-    this.opponents = const {'style': 40, 'erratic': 15, 'veryHard': 15, 'hard': 12, 'oldNetwork': 12, 'medium': 6},
-    this.players = const {2: 35, 3: 25, 4: 20, 5: 6, 6: 5, 7: 5, 8: 4},
+    this.opponents = const {
+      'style': 36,
+      'erratic': 12,
+      'veryHard': 12,
+      'hard': 10,
+      'oldNetwork': 10,
+      'medium': 5,
+      'berserker': 6,
+      'bunker': 3,
+      'tycoon': 6,
+    },
+    this.players = const {2: 25, 3: 40, 4: 18, 5: 6, 6: 4, 7: 4, 8: 3},
+    this.distances = const {StartDistance.near: 60, StartDistance.medium: 30, StartDistance.far: 10},
     this.fog = 75,
     this.deep = 75,
     this.events = 30,
-    this.headStart = 33,
+    this.headStart = 50,
   });
 
   static T _pick<T>(Random r, Map<T, int> shares) {
@@ -85,6 +97,7 @@ class GameMix {
       'hard' => 'hardRules',
       'oldNetwork' => oldNetwork,
       'medium' => 'medium',
+      'berserker' || 'bunker' || 'tycoon' => kind,
       _ => throw StateError('unknown kind of opponent: $kind'),
     };
   }
@@ -99,7 +112,7 @@ class GameMix {
       seed: seed,
       seats: seats,
       learnerSeat: seat,
-      distance: const [StartDistance.near, StartDistance.medium, StartDistance.far][r.nextInt(3)],
+      distance: _pick(r, distances),
       fog: chance(fog),
       deep: chance(deep),
       events: chance(events) ? EventFrequency.normal : EventFrequency.off,
