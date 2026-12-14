@@ -20,7 +20,7 @@ shows the same picture: large armies, many attacks, few cities taken for good.
 | Part (`AiExperiment`) | What |
 |---|---|
 | `massArmy` | one extra soldier a round per 10,000 food in store, at most 12 (`maxExtraRecruits`) |
-| `breakPeace` | after 150 rounds without war, attack the weakest rival: a computer player if my army is at least 0.7 of theirs, a human only with a clear edge (1.2) |
+| `breakPeace` | one war rule for every rival, computer or human: after 150 rounds of peace with a clear edge (1.2), less the longer the peace (floor 0.8) and with clearly more cities; at any time after the truce when a city lies open next to my soldiers |
 
 Strength against the old play in the same games (`tool/war_duel.dart`, 30 maps, seats swapped):
 
@@ -97,3 +97,23 @@ dart run tool/stall_rerun.dart --games <dir of the measurement's game files> --b
   --out /tmp/rerun --levy 12
 dart run tool/war_duel.dart --binary /tmp/tour --out /tmp/duel --levy 12   # new against old play
 ```
+
+## Goal: almost every computer game decided by round 1000
+
+The same 46 games for every variant (fog, deep diplomacy), limit 1000, clearly decided games count
+as won. Rule variants were measured on branch `experiment-end-rules` and are **not** in the game.
+
+| Variant | Decided by round 1000 |
+|---|---|
+| war rule above, game rules as they are | 31 of 46 (67 %) |
+| tower limit 20 for everybody | 31 of 46 |
+| tower limit 15 for everybody | 27 of 46 |
+| tower attack grows by 1.2 instead of 1.3 per level | 28 of 46 |
+| victory at 65 % of cities and army for 50 rounds | 32 of 46 |
+| that victory and tower limit 20 | 33 of 46 |
+
+- Differences of a few games are noise. Weaker or capped towers do not help.
+- The games left open are even (standing within about ±0.1 to ±0.3): no dominance rule reaches them.
+- Only a tie break ends those, for example an optional round limit with a victory on points.
+
+The war rule against the play before PR 151: 22 won, 10 lost, 28 open (60 games).
