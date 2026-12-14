@@ -303,7 +303,8 @@ abstract class Building extends Equatable {
   /// Whether this building cannot be upgraded any further: its type's
   /// highest level, or an upgrade dearer than a store can ever hold.
   bool get atMaxLevel {
-    final max = maxLevel;
+    final max = maxLevel ??
+        (type == BuildingType.defensiveTower || type == BuildingType.fortress ? TowerBalance.experimentMaxLevel : null);
     if (max != null && level >= max) return true;
     return getUpgradeCost().values.any((c) => c > Resource.maxAmount);
   }

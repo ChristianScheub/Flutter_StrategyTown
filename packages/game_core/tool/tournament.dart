@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:game_core/game_core.dart';
+import 'package:game_core/src/rules/tower_balance.dart';
 import 'package:game_core/src/agents/neural/episode.dart';
 import 'package:game_core/src/agents/rule_based/ai_view.dart';
 import 'package:riverpod/riverpod.dart';
@@ -132,6 +133,8 @@ void main(List<String> args) {
   final rankSums = <int, List<RankCounts>>{};
   final off = opt('off', '');
   if (off.isNotEmpty) AiExperiment.off.addAll(off.split(','));
+  TowerBalance.attackGrowth = double.parse(opt('tower-growth', '${TowerBalance.attackGrowth}'));
+  TowerBalance.experimentMaxLevel = int.tryParse(opt('tower-max', ''));
   AiExperiment.maxExtraRecruits = int.parse(opt('levy', '${AiExperiment.maxExtraRecruits}'));
 
   // slot (0-based) -> handicap
@@ -213,7 +216,11 @@ void main(List<String> args) {
     var lastRelations = <String, String>{};
     final seenTransfers = <TechTransfer>{};
     final changes = _BuildingChanges();
-    final call = EarlyCall();
+    // Experiment: a victory by clear dominance, as a rule would call it.
+    final call = EarlyCall(
+        share: double.parse(opt('call-share', '0.8')),
+        hold: int.parse(opt('call-hold', '150')),
+        from: int.parse(opt('call-from', '400')));
     List<int>? called;
     var calledRound = 0;
     for (; turn < turns; turn++) {

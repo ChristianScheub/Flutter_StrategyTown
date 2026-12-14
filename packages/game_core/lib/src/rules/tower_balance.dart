@@ -5,7 +5,9 @@ abstract final class TowerBalance {
   static const int baseAttack = 10;
 
   /// By how much the attack grows with each level (one factor, no second one).
-  static const double attackGrowth = 1.3;
+  /// (A variable and the limit below only on the experiment branch.)
+  static double attackGrowth = 1.3;
+  static int? experimentMaxLevel;
 
   /// By how much each upgrade costs more than the one before.
   static const double costGrowth = 1.36;
