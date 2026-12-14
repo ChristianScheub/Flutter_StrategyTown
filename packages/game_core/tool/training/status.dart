@@ -7,12 +7,24 @@ import 'dart:io';
 void main(List<String> args) {
   final dir = args.isEmpty ? '' : args.first;
   final history = File('$dir/history.jsonl');
+  for (final (file, what) in [
+    ('part-start.jsonl', 'Ausgangswerte'),
+    ('part-generation.jsonl', 'angefangene Generation'),
+    ('part-check.jsonl', 'Kontrollmessung'),
+  ]) {
+    final part = File('$dir/$file');
+    if (!part.existsSync()) continue;
+    final lines = part.readAsLinesSync();
+    final total = (jsonDecode(lines.first) as Map<String, dynamic>)['total'];
+    stdout.writeln('Gerade dran: $what, ${lines.length - 1} von $total Partien gespielt.');
+  }
   if (!history.existsSync()) {
     stdout.writeln('Noch keine fertige Generation in "$dir".');
     stdout.writeln('Die erste dauert lange, weil vorher die Ausgangswerte gemessen werden.');
     return;
   }
   final lines = [for (final l in history.readAsLinesSync()) if (l.trim().isNotEmpty) jsonDecode(l) as Map<String, dynamic>];
+  if (lines.isEmpty) return;
   final last = lines.last;
   final seconds = [for (final l in lines) (l['seconds'] as num).toInt()];
   final recent = seconds.length > 5 ? seconds.sublist(seconds.length - 5) : seconds;

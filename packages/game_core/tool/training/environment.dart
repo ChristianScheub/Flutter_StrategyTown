@@ -36,9 +36,33 @@ class Outcome {
       );
 }
 
+/// A game is stuck when no city was founded, taken or razed for this many
+/// rounds, after [stallFrom]; it then counts as open, by the standing.
+const int stallRounds = 300;
+const int stallFrom = 500;
+
+/// Watches the cities of a game and tells when nothing moves any more.
+class StallWatch {
+  final int after, from;
+  String _cities = '';
+  int _since = 0;
+
+  StallWatch({this.after = stallRounds, this.from = stallFrom});
+
+  /// [cities] names every city and its owner; true when the game is stuck.
+  bool stuck(int turn, String cities) {
+    if (cities != _cities) {
+      _cities = cities;
+      _since = turn;
+    }
+    return turn >= from && turn - _since >= after;
+  }
+}
+
 /// Plays [spec] with [network] in the seat of the learner; other seats with a
-/// network play the built-in one. The game ends early when the learner is out
-/// or one side is so far ahead that it is decided (see [EarlyCall]).
+/// network play the built-in one. The game ends early when the learner is out,
+/// one side is so far ahead that it is decided (see [EarlyCall]) or nothing
+/// moves any more (see [StallWatch]).
 ///
 /// Uses global settings of the engine: one game at a time per isolate.
 Outcome playGame(GameSpec spec, Mlp network, {int maxRounds = 2000}) {
@@ -72,6 +96,7 @@ Outcome playGame(GameSpec spec, Mlp network, {int maxRounds = 2000}) {
 
     final controller = c.read(gameControllerProvider);
     final call = EarlyCall();
+    final stall = StallWatch();
     List<int>? called;
     var state = c.read(gameStateProvider);
     for (var i = 0; i < maxRounds; i++) {
@@ -81,6 +106,7 @@ Outcome playGame(GameSpec spec, Mlp network, {int maxRounds = 2000}) {
       if (state.turn % 5 == 0) {
         called = _look(call, state, ids);
         if (called != null) break;
+        if (stall.stuck(state.turn, _cities(state))) break;
       }
     }
 
@@ -98,6 +124,11 @@ Outcome playGame(GameSpec spec, Mlp network, {int maxRounds = 2000}) {
     c.dispose();
   }
 }
+
+String _cities(GameState s) => [
+      for (final b in s.buildings)
+        if (b.type == BuildingType.cityCenter) '${b.position.x},${b.position.y}:${b.ownerID}'
+    ].join(';');
 
 List<int>? _look(EarlyCall call, GameState s, List<String> ids) => call.look(
       s.turn,

@@ -21,6 +21,11 @@ cd "$PACKAGE" || exit 1
 mkdir -p "$RESULTS"
 dart pub get > /dev/null 2>&1
 
+# The background loop of this results folder, if it is running.
+training_runs() {
+  [ -f "$RESULTS/lauf.pid" ] && ps -o command= -p "$(cat "$RESULTS/lauf.pid")" 2>/dev/null | grep -q "_lauf.sh"
+}
+
 warn_if_busy() {
   if pgrep -f "nn-messung/bin|bin/nn-train|bin/nn-check" > /dev/null; then
     echo "ACHTUNG: Es läuft schon ein Training, eine Prüfung oder eine Messung."

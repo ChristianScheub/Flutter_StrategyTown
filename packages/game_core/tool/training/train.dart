@@ -80,6 +80,8 @@ class TrainOptions {
 /// Runs [generations] more generations in [dir]. The directory holds
 /// `state.json` (weights, optimiser, generation), `best.json` (the best weights
 /// on the validation games) and `history.jsonl` (one line per generation).
+/// While a generation is being played, its finished games are kept in
+/// `part-*.jsonl`, so a stopped run goes on with the games still missing.
 Future<void> train(Directory dir, int generations, TrainOptions o, {void Function(String)? log}) async {
   dir.createSync(recursive: true);
   final stateFile = File('${dir.path}/state.json');
@@ -127,8 +129,10 @@ Future<void> train(Directory dir, int generations, TrainOptions o, {void Functio
   final validation = o.mix.games(o.validationGames, firstSeed: validationSeed);
   if (startValidation == null && o.validationGames > 0) {
     log?.call('Zuerst die Ausgangswerte: ${validation.length} Partien mit dem Start-Netz ...');
-    startValidation = [for (final r in await _playAll([start], validation, layers, o, log: log)) r.fitness];
+    final part = PartCache(File('${dir.path}/part-start.jsonl'), 'start ${o.rounds}', validation.length);
+    startValidation = [for (final r in await playAll([start], validation, layers, o, log: log, part: part)) r.fitness];
     save();
+    part.delete();
   }
 
   final end = generation + generations;
@@ -141,7 +145,10 @@ Future<void> train(Directory dir, int generations, TrainOptions o, {void Functio
     final long = o.longEvery > 0 && (generation + 1) % o.longEvery == 0;
     log?.call('Generation ${generation + 1}: ${tried.length * games.length} Partien'
         '${long ? ' (eine lange, bis Runde ${o.longRounds})' : ''} ...');
-    final results = await _playAll(tried, games, layers, o, rounds: long ? o.longRounds : o.rounds, log: log);
+    final rounds = long ? o.longRounds : o.rounds;
+    final part = PartCache(File('${dir.path}/part-generation.jsonl'),
+        '${generation + 1} ${o.pairs} ${o.games} ${o.sigma} $rounds', tried.length * games.length);
+    final results = await playAll(tried, games, layers, o, rounds: rounds, log: log, part: part);
     final fitness = [
       for (var i = 0; i < tried.length; i++)
         results.sublist(i * games.length, (i + 1) * games.length).fold(0.0, (a, r) => a + r.fitness) / games.length
@@ -160,7 +167,9 @@ Future<void> train(Directory dir, int generations, TrainOptions o, {void Functio
     };
     if (o.validationGames > 0 && generation % o.validateEvery == 0) {
       log?.call('Kontrollmessung: ${validation.length} Partien ...');
-      final now = await _playAll([state.theta], validation, layers, o, log: log);
+      final checkPart =
+          PartCache(File('${dir.path}/part-check.jsonl'), '$generation ${o.rounds}', validation.length);
+      final now = await playAll([state.theta], validation, layers, o, log: log, part: checkPart);
       final d = [for (var i = 0; i < now.length; i++) now[i].fitness - startValidation![i]];
       final mean = d.reduce((a, b) => a + b) / d.length;
       final variance = d.fold(0.0, (a, x) => a + (x - mean) * (x - mean)) / max(1, d.length - 1);
@@ -179,21 +188,86 @@ Future<void> train(Directory dir, int generations, TrainOptions o, {void Functio
     }
     history.writeAsStringSync('${jsonEncode(line)}\n', mode: FileMode.append);
     save();
+    part.delete();
+    final checkFile = File('${dir.path}/part-check.jsonl');
+    if (checkFile.existsSync()) checkFile.deleteSync();
     log?.call('Generation $generation fertig nach ${(clock.elapsed.inSeconds / 60).round()} Minuten. Gespeichert.');
+  }
+}
+
+/// The finished games of the step being played, one line each, under a first
+/// line that names the step. A file of another step is thrown away.
+class PartCache {
+  final File file;
+  final String step;
+  final int total;
+  final Map<int, Outcome> done = {};
+
+  PartCache(this.file, this.step, this.total) {
+    if (file.existsSync()) {
+      final lines = file.readAsLinesSync();
+      if (lines.isNotEmpty && _read(lines.first)?['step'] == step && _read(lines.first)?['total'] == total) {
+        for (final line in lines.skip(1)) {
+          // A line cut off by a kill is played again.
+          final j = _read(line);
+          if (j == null) continue;
+          done[j['i'] as int] = Outcome(j['result'] as int, j['rounds'] as int, (j['fitness'] as num).toDouble());
+        }
+      }
+    }
+    file.writeAsStringSync('${jsonEncode({'step': step, 'total': total})}\n'
+        '${done.entries.map((e) => _line(e.key, e.value)).join()}');
+  }
+
+  static Map<String, dynamic>? _read(String line) {
+    try {
+      return jsonDecode(line) as Map<String, dynamic>;
+    } on FormatException {
+      return null;
+    }
+  }
+
+  static String _line(int i, Outcome o) =>
+      '${jsonEncode({'i': i, 'result': o.result, 'rounds': o.rounds, 'fitness': o.fitness})}\n';
+
+  void add(int i, Outcome outcome) {
+    done[i] = outcome;
+    file.writeAsStringSync(_line(i, outcome), mode: FileMode.append, flush: true);
+  }
+
+  void delete() {
+    if (file.existsSync()) file.deleteSync();
   }
 }
 
 /// Plays every game with every set of weights, [TrainOptions.workers] at a
 /// time, each in an isolate of its own. The results are ordered by weights,
-/// then by game.
-Future<List<Outcome>> _playAll(List<List<double>> weights, List<GameSpec> games, List<int> layers, TrainOptions o,
-    {int? rounds, void Function(String)? log}) async {
+/// then by game. A game that crashes counts as open and even; if more than a
+/// tenth of the games crash something is broken and the run stops.
+Future<List<Outcome>> playAll(List<List<double>> weights, List<GameSpec> games, List<int> layers, TrainOptions o,
+    {int? rounds,
+    void Function(String)? log,
+    PartCache? part,
+    Future<Outcome> Function(GameSpec, List<int>, List<double>, int) play = _playInIsolate}) async {
   final results = List<Outcome?>.filled(weights.length * games.length, null);
-  var next = 0, done = 0;
+  part?.done.forEach((i, outcome) => results[i] = outcome);
+  var next = 0, done = results.where((r) => r != null).length, crashed = 0;
+  if (done > 0) log?.call('  $done Partien sind schon gespielt, es geht dort weiter.');
   Future<void> worker() async {
     while (next < results.length) {
       final i = next++;
-      results[i] = await _playInIsolate(games[i % games.length], layers, weights[i ~/ games.length], rounds ?? o.rounds);
+      if (results[i] != null) continue;
+      try {
+        final outcome = await play(games[i % games.length], layers, weights[i ~/ games.length], rounds ?? o.rounds);
+        results[i] = outcome;
+        part?.add(i, outcome);
+      } catch (e) {
+        log?.call('  Fehler in einer Partie (${games[i % games.length]}): $e');
+        results[i] = const Outcome(0, 0, 0);
+        if (++crashed > max(3, results.length ~/ 10)) {
+          throw StateError('too many games crash ($crashed)');
+        }
+      }
       if (++done % 20 == 0) log?.call('  $done von ${results.length} Partien');
     }
   }

@@ -54,3 +54,12 @@ with a second net per rival (`extended_model.dart`) exist and are tested; what
 its new outputs do in the game is still to be built, so no player uses it yet.
 
 `../train_es.dart` is the previous trainer (Medium-based opponents, no fog).
+
+## Robustness
+
+- A stuck game (no city founded, taken or razed for 300 rounds, from round 500 on) ends and counts
+  by the standing (`StallWatch`).
+- Finished games of the current step are kept in `part-*.jsonl`; a stopped run plays only the rest.
+- A crashing game counts as even; with more than a tenth crashing the run stops.
+- `training/1-training-starten.command` runs the trainer in the background (`training/_lauf.sh`),
+  which starts it again if it dies.
