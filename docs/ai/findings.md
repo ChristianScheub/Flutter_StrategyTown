@@ -27,12 +27,13 @@ SE = standard error. All fog, 1000 rounds unless noted.
 | "compact" army | clearly worse |
 | net caution, bigger net army | neutral or worse |
 | Research: catch-up, era order, era gap, libraries | no gain |
+| Research: more universities per city (3 + cities) | wins 0.000, out +0.036 +/- 0.036, cities +2.3 +/- 3.3 (28 games, 500 rounds) |
 | Research: several architects in parallel | wins +0.022 +/- 0.039, out +0.067 +/- 0.121, cities -2.6 +/- 4.2 (45 games) |
 | Reserve at the front (spread units so no front city is thin) | -1.9 +/- 1.3 |
-| Occupied towers as strong points | +0.4 +/- 0.4 |
+| Half of the front garrison in the best tower | +0.4 +/- 0.4 |
 | Secure a conquered city at once | -0.5 +/- 0.9 |
 | Upgrade front towers instead of building new ones (up to 5 % of stores) | -1.2 +/- 3.9 |
-| Retreat weak units into the front city | against the network -8.4 +/- 5.0 |
+| Retreat fighters below 50 % health instead of 35 % | against the network -8.4 +/- 5.0; styles neutral (+2.0 +/- 1.8, +1.7 +/- 2.1) |
 | Siege size: count only towers near the target, spread the siege | all +0.7 +/- 1.3; fog -0.5 +/- 1.6; against the network -2.7 +/- 2.0; no fog +4.4 +/- 1.3 |
 | Retake a lost city at once | the lost city stays empty and falls again: same cause as "secure at once" |
 | Level lever: coordination full against gathered | 52 % (not measurable) |
