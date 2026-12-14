@@ -132,6 +132,7 @@ void main(List<String> args) {
   final rankSums = <int, List<RankCounts>>{};
   final off = opt('off', '');
   if (off.isNotEmpty) AiExperiment.off.addAll(off.split(','));
+  AiExperiment.maxExtraRecruits = int.parse(opt('levy', '${AiExperiment.maxExtraRecruits}'));
 
   // slot (0-based) -> handicap
   final handicaps = <int, AiHandicap>{};
@@ -193,6 +194,8 @@ void main(List<String> args) {
       // A handicap on the command line replaces the one of the level.
       final profile = h.isNone ? base : base.copyWith(handicap: h);
       notifier.setAiPlayerProfile(ids[i], profile);
+      // `--old-war 2`: this seat plays without the parts of AiExperiment.oldWar.
+      if (opt('old-war', '').split(',').contains('${i + 1}')) AiExperiment.oldWar.add(ids[i]);
       if (!profile.handicap.isNone) {
         notifier.updateState(AiHandicap.applyAtStart(c.read(gameStateProvider), ids[i], profile.handicap));
       }

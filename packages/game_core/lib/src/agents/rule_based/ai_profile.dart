@@ -342,6 +342,14 @@ class AiExperiment {
 
   static bool on(String part) => !off.contains(part);
 
+  /// Simulations: computer players that play without the parts 'massArmy' and
+  /// 'breakPeace', to compare both ways of playing in one game. Empty in play.
+  static final Set<String> oldWar = {};
+
+  /// The most soldiers 'massArmy' adds to a round. A variable so that
+  /// simulations can try other numbers.
+  static int maxExtraRecruits = 12;
+
   /// Simulations: computer players that play with an improvement under fog
   /// of war still on trial (to compare it with the play without it in the
   /// same games). Empty in play: there nobody plays what is still on trial.

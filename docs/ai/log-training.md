@@ -17,10 +17,30 @@ Running log, newest state first. Everything needed to take over is here and in
 
 | Step | State |
 |---|---|
-| Robust training (stall stop, resume inside a generation, crash restart, background run) | built, being tested on `training-robust` |
-| Analysis of endless games | first findings below |
-| Fix of the computer players | not started |
-| Training | not started |
+| Robust training (stall stop, resume, crash restart, background run) | done, merged (PR 150) |
+| Analysis of endless games | cause found, see "Why armies do not decide" |
+| Fix of the computer players | done, see endless-rounds/findings.md |
+| Base measurement with the new play, then training | next |
+
+## Why armies do not decide (tool/stall_probe.dart, round by round)
+
+```bash
+dart compile exe tool/stall_probe.dart -o /tmp/probe
+/tmp/probe --levels hardRules@turtle,hardRules   # --off massArmy,breakPeace for the old play
+```
+
+- At war (`turtle` against Hard): every 200 rounds each side trains about 1,700 soldiers and loses
+  about 1,700, for 2000 rounds. That is the cap of the training module, 8 soldiers a round, with 19
+  to 54 barracks and 350,000,000 food in store. Soldiers cost only food, and the rules allow any
+  number a round.
+- At peace (`balanced` against Hard): no war after about round 650, both armies grow to their
+  target (550 and 650 soldiers) and stay there.
+
+## Fix (only players that play to win: Hard, Very hard, Adaptive)
+
+`massArmy` and `breakPeace`, numbers in [endless-rounds/findings.md](endless-rounds/findings.md).
+A tower limit for computer players was measured and dropped (it makes them much weaker); as a rule
+for everyone it would be the owner's decision.
 
 ## Findings so far
 
