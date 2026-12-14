@@ -9,6 +9,7 @@ import 'package:riverpod/riverpod.dart';
 
 import '../early_call.dart';
 import '../player_spec.dart';
+import 'fixed_opponents.dart';
 import 'game_mix.dart';
 
 /// How a training game came out for the learning player.
@@ -85,13 +86,16 @@ Outcome playGame(GameSpec spec, Mlp network, {int maxRounds = 2000}) {
     final me = ids[spec.learnerSeat];
     final notifier = c.read(gameStateProvider.notifier);
     for (var i = 0; i < ids.length; i++) {
-      final profile = parsePlayerSpec(spec.seats[i]);
+      final fixed = fixedOpponents[spec.seats[i]];
+      final profile = parsePlayerSpec(fixed == null ? spec.seats[i] : 'hard');
       notifier.setAiPlayerProfile(ids[i], profile);
       if (!profile.handicap.isNone) {
         notifier.updateState(AiHandicap.applyAtStart(c.read(gameStateProvider), ids[i], profile.handicap));
       }
       // Every network player has its own network: the candidate only for the learner.
-      if (profile.neural) {
+      if (fixed != null) {
+        externalKnobs[ids[i]] = fixed;
+      } else if (profile.neural) {
         final saved = savedHardNetwork;
         if (i == spec.learnerSeat) {
           neuralPlayers[ids[i]] = network;
@@ -131,6 +135,7 @@ Outcome playGame(GameSpec spec, Mlp network, {int maxRounds = 2000}) {
     return Outcome.of(result, state.turn, maxRounds, pointsStanding(state, me, ids));
   } finally {
     neuralPlayers.clear();
+    externalKnobs.clear();
     c.dispose();
   }
 }

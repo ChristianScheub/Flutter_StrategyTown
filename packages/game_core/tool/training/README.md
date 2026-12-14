@@ -24,17 +24,20 @@ For the double-click way on a Mac see `training/ANLEITUNG.md` (German).
 
 | Opponent | Share |
 |---|---|
-| Hard with a fixed play style (six styles) | 40 % |
-| erratic Hard with a random play style | 15 % |
-| Very hard | 15 % |
-| Hard | 12 % |
-| the built-in network | 12 % |
-| Medium | 6 % |
+| Hard with a fixed play style (six styles) | 36 % |
+| erratic Hard with a random play style | 12 % |
+| Very hard | 12 % |
+| Hard | 10 % |
+| the built-in network | 10 % |
+| Medium | 5 % |
+| berserker | 6 % |
+| bunker | 3 % |
+| tycoon | 6 % |
 
-A third of the play-style and erratic opponents get the head start of Very
+Half of the play-style and erratic opponents get the head start of Very
 hard. 2 to 8 players, fog of war and deep diplomacy in 75 % of the games,
-random events in 30 %, current maps only, at most 400 rounds and every eighth
-generation 800 (long games cost many times as much); a decided game
+random events in 30 %, current maps only, at most 600 rounds and every eighth
+generation 1000 (long games cost many times as much); a decided game
 ends early (`../early_call.dart`).
 
 ## Evolution strategy
@@ -65,5 +68,8 @@ its new outputs do in the game is still to be built, so no player uses it yet.
   which starts it again if it dies.
 
 An open or lost game is scored by the share of the game's points (cities, buildings, economy, army,
-research), see `pointsStanding`. Games run to 400 rounds, every 8th generation to 800: nearly every
-game that gets a winner has one by then.
+research), see `pointsStanding`. Games run to 600 rounds, every 8th generation to 1000.
+
+Most games start near (60 %, medium 30 %, far 10 %) and 40 % have three players: games between
+equals that start far apart often never end. Besides the play styles there are three opponents with
+fixed dials, only for training (`fixed_opponents.dart`): berserker, bunker and tycoon.
