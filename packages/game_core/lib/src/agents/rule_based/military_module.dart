@@ -840,10 +840,7 @@ class MilitaryModule {
 
   bool _retreatIfWeak(Unit unit, AiView v) {
     final cap = unit.combatCapability;
-    // On trial ('retreat50'): a fighter below half its health goes back
-    // (the rule is 35 %), so the garrison of the city keeps it alive.
-    final limit = AiExperiment.trial(s.playerId, 'retreat50') ? 0.5 : 0.35;
-    if (cap == null || cap.currentHealth > cap.maxHealth * limit) return false;
+    if (cap == null || cap.currentHealth > cap.maxHealth * 0.35) return false;
     final city = v.nearestCity(unit.position);
     if (city == null) return false;
     final step = MapScan(s.state).stepToward(unit, city.position);
