@@ -271,11 +271,20 @@ void _lostCity(GameState s, GameStateNotifier notifier, List<String> ids, List<S
   ];
   final walls = s.buildings.where((b) => b.ownerID == from && b.type == BuildingType.wall && near(b.position, 3)).length;
   final army = s.units.where((u) => u.ownerID == from && u.isCombatUnit).length;
+  // How far my nearest fighter stood, and how many were within 12 tiles.
+  var nearest = 999;
+  var within12 = 0;
+  for (final u in s.units) {
+    if (u.ownerID != from || !u.isCombatUnit) continue;
+    final d = (u.position.x - x).abs() + (u.position.y - y).abs();
+    if (d < nearest) nearest = d;
+    if (d <= 12) within12++;
+  }
   final plan = notifier.allRuleLogic[from]?.lastPlan;
   final i = ids.indexOf(from), j = ids.indexOf(to);
   stderr.writeln('  r${s.turn} LOST ($x,$y) #${i + 1} ${i >= 0 ? names[i] : from} -> #${j + 1}: '
       '${plan?.phase.name}/${plan?.posture.name} target ${plan?.armyTarget}, near mine $mine theirs $theirs, '
-      'towers $towers walls $walls, army $army');
+      'towers $towers walls $walls, army $army, nearest $nearest within12 $within12');
 }
 
 int _cities(GameState s, String id) =>

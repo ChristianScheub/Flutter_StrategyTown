@@ -477,7 +477,11 @@ class MilitaryModule {
       for (final u in s.state.units) {
         if (u.ownerID == s.playerId && u.isCombatUnit && u.position == city.position) there++;
       }
-      if (there < 40 && unit.position.manhattanDistance(city.position) <= 6) {
+      // On trial ('garrison12'): idle fighters up to 12 tiles away come in
+      // too (at 6 they stayed out, and at a fall 3 times out of 4 the fight
+      // was 6 tiles out and lost 1 to 3).
+      final reach = AiExperiment.trial(s.playerId, 'garrison12') ? 12 : 6;
+      if (there < 40 && unit.position.manhattanDistance(city.position) <= reach) {
         final step = MapScan(s.state).stepToward(unit, city.position);
         if (step != null) s.move(unit.id, step);
         return;
