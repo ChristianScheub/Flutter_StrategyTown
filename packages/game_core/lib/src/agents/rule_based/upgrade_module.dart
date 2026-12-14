@@ -165,7 +165,6 @@ class UpgradeModule {
       if (done >= _richPerTurn) break;
       final current = _buildingById(t.id);
       if (current == null) continue;
-      if (current.type != BuildingType.wall && AiExperiment.towerCapped(s.playerId, current.level)) continue;
       final cost = ResearchRules.upgradeCost(s.state, s.playerId, current);
       if (!cost.entries.every((e) => e.value <= richShare * v.amount(e.key))) continue;
       if (s.upgrade(current.id)) {
@@ -192,7 +191,7 @@ class UpgradeModule {
       raised++;
       for (var guard = 0; guard < 300; guard++) {
         final current = s.state.buildings.where((x) => x.id == t.id).firstOrNull;
-        if (current == null || current.level >= wanted || AiExperiment.towerCapped(s.playerId, current.level)) break;
+        if (current == null || current.level >= wanted) break;
         final cost = ResearchRules.upgradeCost(s.state, s.playerId, current);
         if (!cost.entries.every((e) => e.value <= catchUpShare * v.amount(e.key))) break;
         if (!s.upgrade(current.id)) break;

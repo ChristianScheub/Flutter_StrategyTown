@@ -82,10 +82,14 @@ void main() {
     test('games of two still end with a winner on the Hard level', () {
       // Two Hard AIs end their war within a reasonable time. The lower levels
       // take their time on purpose (slow reactions, small ambitions): their
-      // games are often still open after 400 rounds.
-      final end = play(seed: 1, players: 2, level: AiDifficulty.hardRules, maxTurns: 400);
-      expect(end.isGameOver, isTrue, reason: 'no winner after ${end.turn} turns');
-    }, timeout: const Timeout(Duration(minutes: 6)));
+      // games are often still open after 400 rounds. Two equal AIs can run into
+      // a stalemate on any one map, so most of a few maps have to end.
+      final open = [
+        for (final seed in [1, 2, 3])
+          if (!play(seed: seed, players: 2, level: AiDifficulty.hardRules, maxTurns: 400).isGameOver) seed
+      ];
+      expect(open.length, lessThanOrEqualTo(1), reason: 'no winner on seeds $open');
+    }, timeout: const Timeout(Duration(minutes: 9)));
   });
 
   group('AI memory', () {

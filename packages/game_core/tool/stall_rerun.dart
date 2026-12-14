@@ -2,8 +2,8 @@
 /// build of the tournament, and tells how many end now.
 ///
 ///   dart run tool/stall_rerun.dart --games <dir of game files> --binary <tournament>
-///       --out <dir> [--workers 7] [--open-at 2000] [--turns 1000] [--off breakPeace,towerCap]
-///       [--cap 15]
+///       --out <dir> [--workers 7] [--open-at 2000] [--turns 1000] [--off massArmy,breakPeace]
+///       [--levy 12]
 ///
 /// Finished games in --out are kept, so a stopped run goes on.
 library;
@@ -24,7 +24,7 @@ Future<void> main(List<String> args) async {
     exit(64);
   }
   final openAt = int.parse(opt('open-at', '2000')), turns = int.parse(opt('turns', '1000'));
-  final off = opt('off', ''), cap = opt('cap', '');
+  final off = opt('off', ''), levy = opt('levy', '');
   Map<String, dynamic> read(File f) => jsonDecode(f.readAsStringSync().trim()) as Map<String, dynamic>;
   final open = [
     for (final f in Directory(from).listSync().whereType<File>())
@@ -48,7 +48,7 @@ Future<void> main(List<String> args) async {
         '--events', g['events'] as String, '--call-stop', '--quiet', '--tag', g['tag'] as String,
         '--jsonl', part.path,
         if (off.isNotEmpty) ...['--off', off],
-        if (cap.isNotEmpty) ...['--cap', cap],
+        if (levy.isNotEmpty) ...['--levy', levy],
       ]);
       if (r.exitCode != 0 || !part.existsSync()) {
         stdout.writeln('${g['tag']} failed: ${r.stderr}');

@@ -3,7 +3,7 @@
 ///
 ///   dart run tool/stall_probe.dart [--levels hardRules@turtle,hardRules]
 ///       [--seed 100001] [--rounds 2000] [--every 200] [--distance medium]
-///       [--off breakPeace,towerCap] [--cap 15]
+///       [--off massArmy,breakPeace] [--levy 12]
 library;
 
 import 'dart:io';
@@ -24,7 +24,7 @@ void main(List<String> args) {
   final rounds = int.parse(opt('rounds', '2000'));
   final every = int.parse(opt('every', '200'));
   AiExperiment.off.addAll(opt('off', '').split(',').where((x) => x.isNotEmpty));
-  AiExperiment.maxTowerLevel = int.parse(opt('cap', '${AiExperiment.maxTowerLevel}'));
+  AiExperiment.maxExtraRecruits = int.parse(opt('levy', '${AiExperiment.maxExtraRecruits}'));
   TurnOrchestrator.verbose = false;
   GameRng.seed(seed);
   final c = ProviderContainer();

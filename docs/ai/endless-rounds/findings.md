@@ -15,12 +15,35 @@ shows the same picture: large armies, many attacks, few cities taken for good.
 3. **Peace never ends.** After a peace a new war needs `armyPower >= 0.7 * defenceOf(target)`,
    which includes the towers; it is never met again.
 
-## Fix being measured (only players that play to win: Hard, Very hard, Adaptive)
+## Fix (only players that play to win: Hard, Very hard, Adaptive)
 
 | Part (`AiExperiment`) | What |
 |---|---|
+| `massArmy` | one extra soldier a round per 10,000 food in store, at most 12 (`maxExtraRecruits`) |
 | `breakPeace` | after 150 rounds without war, attack the weakest rival whose army is at most 1/0.7 of mine |
-| `towerCap` | towers and fortresses are not raised past `AiExperiment.maxTowerLevel` (computer players only, the rules are unchanged) |
+
+Strength against the old play in the same games (`tool/war_duel.dart`, 30 maps, seats swapped):
+
+| New side plays with | won | lost | open |
+|---|---|---|---|
+| `breakPeace` only | 13 | 13 | 34 |
+| both, at most 40 extra soldiers | 25 | 8 | 27 |
+| both, at most 12 extra soldiers (chosen) | 23 | 9 | 28 |
+
+Very easy, Easy and Medium are not touched.
+
+Games that end at all, default maps without fog, Hard against Hard, 40 seeds each:
+
+| | ended by round 1000, old play | new play |
+|---|---|---|
+| 2 players | 35 of 40 | 32 of 40 |
+| 3 players | 31 of 40 | 35 of 40 |
+
+The 32 formerly open games with fog: 12 now have a winner by round 1000, median round 280. A late
+round takes about 1.6 times as long to compute as before (more units). Not yet measured on a phone.
+
+**Open:** games between two equal economies still stall. A tower level limit for everyone would help
+(see below), which is a rule change and the owner's decision.
 
 ## First replays (one game each, not a proof)
 
@@ -48,7 +71,8 @@ The 32 games of the earlier measurement that stayed open at 2000 rounds, replaye
 | tower limit 20 and `massArmy` | 9 of 32 | 189 | 363 |
 | tower limit 15 and `massArmy` | 6 of 32 | 183 | 475 |
 
-- `massArmy` was removed: it does not end more games and makes each one far slower.
+- In mirror games `massArmy` does not end more games (both grow alike), but against the old play
+  it is clearly stronger (table above), so it stays, with a small limit that keeps rounds fast.
 - Differences of a few games are noise; limits 12 and 15 are equal within it.
 - Games that stay open are wars between two equal economies: cities change hands all the time,
   losses equal recruits, and nobody gets ahead.
@@ -70,6 +94,6 @@ of the computer players. `breakPeace` alone ends only 1 of the 32 open games.
 cd packages/game_core
 dart compile exe tool/tournament.dart -o /tmp/tour
 dart run tool/stall_rerun.dart --games <dir of the measurement's game files> --binary /tmp/tour \
-  --out /tmp/rerun --cap 15
-dart run tool/war_duel.dart --binary /tmp/tour --out /tmp/duel --cap 15   # new against old play
+  --out /tmp/rerun --levy 12
+dart run tool/war_duel.dart --binary /tmp/tour --out /tmp/duel --levy 12   # new against old play
 ```

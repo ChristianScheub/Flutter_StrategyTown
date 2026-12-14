@@ -224,7 +224,7 @@ class SiegeModule {
       final wanted = faced.map((t) => t.level).reduce(max) + levelMargin;
       for (var guard = 0; guard < 400; guard++) {
         final current = s.state.buildings.where((x) => x.id == b.id).firstOrNull;
-        if (current == null || current.level >= wanted || AiExperiment.towerCapped(s.playerId, current.level)) break;
+        if (current == null || current.level >= wanted) break;
         final cost = ResearchRules.upgradeCost(s.state, s.playerId, current);
         final stores = AiView(s.state, s.playerId);
         if (!cost.entries.every((e) => e.value <= pumpShare * stores.amount(e.key))) break;

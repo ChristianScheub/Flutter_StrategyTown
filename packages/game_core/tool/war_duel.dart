@@ -1,9 +1,9 @@
-/// The computer players with and without 'breakPeace' and 'towerCap' in the
+/// The computer players with and without 'massArmy' and 'breakPeace' in the
 /// same games: two players, each map played twice with the
 /// seats swapped.
 ///
 ///   dart run tool/war_duel.dart --binary <tournament> --out <dir>
-///       [--maps 40] [--level hardRules] [--turns 1000] [--workers 7] [--cap 15] [--off breakPeace]
+///       [--maps 40] [--level hardRules] [--turns 1000] [--workers 7] [--levy 12] [--off breakPeace]
 library;
 
 import 'dart:convert';
@@ -22,7 +22,7 @@ Future<void> main(List<String> args) async {
   }
   final level = opt('level', 'hardRules'), turns = opt('turns', '1000');
   final maps = int.parse(opt('maps', '40'));
-  final off = opt('off', ''), cap = opt('cap', '');
+  final off = opt('off', ''), levy = opt('levy', '');
   Directory(out).createSync(recursive: true);
   final jobs = [
     for (var m = 0; m < maps; m++)
@@ -41,7 +41,7 @@ Future<void> main(List<String> args) async {
         '--distance', const ['near', 'medium', 'far'][m % 3], '--levels', '$level,$level', '--fog', '--deep',
         '--call-stop', '--quiet', '--jsonl', part.path, '--old-war', '$oldSeat',
         if (off.isNotEmpty) ...['--off', off],
-        if (cap.isNotEmpty) ...['--cap', cap],
+        if (levy.isNotEmpty) ...['--levy', levy],
       ]);
       if (r.exitCode != 0 || !part.existsSync()) {
         stdout.writeln('map $m failed: ${r.stderr}');

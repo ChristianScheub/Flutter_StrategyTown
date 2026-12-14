@@ -19,8 +19,8 @@ Running log, newest state first. Everything needed to take over is here and in
 |---|---|
 | Robust training (stall stop, resume, crash restart, background run) | done, merged (PR 150) |
 | Analysis of endless games | cause found, see "Why armies do not decide" |
-| Fix of the computer players | built on branch `ai-end-the-game`, being measured; see endless-rounds/findings.md |
-| Training | not started (only after the fix is merged) |
+| Fix of the computer players | done, see endless-rounds/findings.md |
+| Base measurement with the new play, then training | next |
 
 ## Why armies do not decide (tool/stall_probe.dart, round by round)
 
@@ -38,8 +38,9 @@ dart compile exe tool/stall_probe.dart -o /tmp/probe
 
 ## Fix (only players that play to win: Hard, Very hard, Adaptive)
 
-`breakPeace` and `towerCap`, see [endless-rounds/findings.md](endless-rounds/findings.md). A third
-idea (more recruits when rich) was measured and dropped.
+`massArmy` and `breakPeace`, numbers in [endless-rounds/findings.md](endless-rounds/findings.md).
+A tower limit for computer players was measured and dropped (it makes them much weaker); as a rule
+for everyone it would be the owner's decision.
 
 ## Findings so far
 
