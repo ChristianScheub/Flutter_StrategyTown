@@ -2,7 +2,6 @@
 library;
 
 import 'package:game_core/game_core.dart';
-import 'package:game_core/src/agents/neural/episode.dart' show standing;
 import 'package:game_core/src/agents/neural/mlp.dart';
 import 'package:game_core/src/agents/neural/neural_agent.dart';
 import 'package:game_core/src/agents/rule_based/ai_view.dart';
@@ -34,6 +33,17 @@ class Outcome {
                 ? 1 + 0.2 * (1 - rounds / maxRounds)
                 : -1 + 0.4 * (standing + 1) / 2,
       );
+}
+
+/// How [me] stands by the points of the game (cities, buildings, economy, army,
+/// research): from -1 to +1, 0 for an equal share among the players.
+double pointsStanding(GameState s, String me, List<String> everyone) {
+  final points = ScoreService.getAllPlayerPoints(s);
+  final total = everyone.fold(0, (a, id) => a + (points[id] ?? 0));
+  if (total <= 0) return 0;
+  final fair = 1 / everyone.length;
+  final span = fair > 1 - fair ? fair : 1 - fair;
+  return (((points[me] ?? 0) / total - fair) / span).clamp(-1.0, 1.0);
 }
 
 /// A game is stuck when no city was founded, taken or razed for this many
@@ -118,7 +128,7 @@ Outcome playGame(GameSpec spec, Mlp network, {int maxRounds = 2000}) {
     } else if (called != null) {
       result = called.contains(spec.learnerSeat) ? 1 : -1;
     }
-    return Outcome.of(result, state.turn, maxRounds, standing(state, me, ids));
+    return Outcome.of(result, state.turn, maxRounds, pointsStanding(state, me, ids));
   } finally {
     neuralPlayers.clear();
     c.dispose();

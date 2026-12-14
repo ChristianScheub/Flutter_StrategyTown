@@ -6,6 +6,7 @@ import 'package:game_core/game_core.dart';
 import 'package:game_core/src/agents/neural/hard_weights.dart';
 import 'package:game_core/src/agents/neural/mlp.dart';
 import 'package:game_core/src/agents/neural/neural_agent.dart';
+import 'package:riverpod/riverpod.dart';
 import 'package:test/test.dart';
 
 import '../tool/player_spec.dart';
@@ -130,5 +131,24 @@ void main() {
     expect(played, 3, reason: 'game 0 was already there, the cut line is played again');
     expect([for (final r in results) r.result], [-1, 1, 1, 0]);
     expect(PartCache(file, 'other step', 4).done, isEmpty);
+  });
+
+  test('an open game counts by the share of the points', () {
+    TurnOrchestrator.verbose = false;
+    GameRng.seed(3);
+    final c = ProviderContainer();
+    addTearDown(c.dispose);
+    c.read(initGameForGuiServiceProvider).initAITestGame(aiPlayerCount: 2);
+    var s = c.read(gameStateProvider);
+    final ids = s.playerManager.playerIds.toList();
+    final points = ScoreService.getAllPlayerPoints(s);
+    expect(pointsStanding(s, ids[0], ids), closeTo(-pointsStanding(s, ids[1], ids), 1e-9));
+    // A farm more is worth points, so it shows in the standing.
+    final before = pointsStanding(s, ids[0], ids);
+    s = s.copyWith(buildings: [
+      ...s.buildings,
+      Building.create(BuildingType.farm, Position(x: 0, y: 0), ownerID: ids[0]),
+    ]);
+    expect(pointsStanding(s, ids[0], ids), greaterThan(before), reason: 'points before: $points');
   });
 }
