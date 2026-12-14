@@ -20,7 +20,24 @@ Running log, newest state first. Everything needed to take over is here and in
 | Robust training (stall stop, resume, crash restart, background run) | done, merged (PR 150) |
 | Analysis of endless games | cause found, see "Why armies do not decide" |
 | Fix of the computer players | done, see endless-rounds/findings.md |
-| Base measurement with the new play, then training | next |
+| Fix merged (PR 151) | done |
+| Base measurement with the new play, then training | started on the owner's Mac, runs on its own |
+
+## Running on the owner's Mac
+
+Started as one detached chain, independent of any session:
+`/Users/christianscheub/ClaudeFolderWorking/nn-messung/messung-dann-training.sh`.
+
+1. Base measurement, 120 games (`tool/baseline.dart --to 5`): results in
+   `nn-messung/baseline-neu/` (`run.log`, at the end `ergebnis.txt`). The full plan (`--to 100`,
+   2,400 games) would take days and was not run.
+2. Then the training (`training/1-training-starten.command` in the folder `StrategyTown-Training`,
+   results in `nn-training/`). Look at it with `2-stand-ansehen.command`, stop it with
+   `5-training-anhalten.command`.
+
+After a restart of the Mac, double click `1-training-starten.command`; finished games are kept.
+The network that is trained has today's inputs and outputs; the larger inputs
+(`lib/src/agents/neural/extended_model.dart`) are not connected yet.
 
 ## Why armies do not decide (tool/stall_probe.dart, round by round)
 

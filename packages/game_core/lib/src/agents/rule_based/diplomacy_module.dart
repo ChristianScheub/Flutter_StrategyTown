@@ -716,7 +716,7 @@ class DiplomacyModule {
     if (atWar.isNotEmpty && !(_smart && atWar.length < 2 && _mine > 3 * _otherMax())) return;
     // Improved logic: an ally's war comes before opening a new front.
     final target =
-        _allyWarTarget() ?? _planTarget() ?? _targetFromBoredom() ?? _revengeTarget() ?? _targetAfterLongPeace();
+        _allyWarTarget() ?? _planTarget() ?? _targetFromBoredom() ?? _revengeTarget() ?? targetWhenTheChanceComes();
     if (target == null || atWar.contains(target)) return;
     // Deep diplomacy: no war on a friend, unless it is the last one left.
     if (_deep && _opinion(target).value >= DiplomacyOpinion.friendly && _outsiders().length > 1) {
@@ -853,29 +853,80 @@ class DiplomacyModule {
     return v.armyPower >= 0.7 * v.defenceOf(target) ? target : null;
   }
 
-  /// Rounds without a war after which a player that plays to win starts one.
+  // A player that plays to win starts a war when it sees its chance, whoever
+  // the rival is, computer or human. Waiting for a clear edge against towers
+  // that only grow ([_targetFromBoredom]) meant waiting for ever.
+
+  /// Rounds of peace before the armies alone are reason enough for a war.
   static const longPeace = 150;
 
-  /// A player that plays to win does not let the game stand still: after a
-  /// long peace it attacks the weakest rival it can, however high the towers
-  /// there. Waiting for a clear edge against them ([_targetFromBoredom]) meant
-  /// waiting for ever, as the towers only grow.
-  String? _targetAfterLongPeace() {
+  /// The share of the rival's army mine must reach: the usual clear edge,
+  /// less by [edgePerWait] for every [waitStep] rounds of peace past
+  /// [longPeace], and by [landEdge] for the player with clearly more cities;
+  /// never below [boldest].
+  static const clearEdge = 1.2, edgePerWait = 0.1, landEdge = 0.2, boldest = 0.8;
+  static const waitStep = 100;
+
+  /// A city of the rival lies open: at least [strikeForce] of my soldiers
+  /// within [strikeRange] of it, and three times what they have near it.
+  static const strikeForce = 8, strikeRange = 10, guardRange = 8;
+
+  /// Under fog of war a sighting older than this tells nothing any more.
+  static const sightingLasts = 60;
+
+  String? targetWhenTheChanceComes() {
     if (!profile.has(AiLevels.playsToWin) || !AiExperiment.on('breakPeace') || AiExperiment.oldWar.contains(me)) {
       return null;
     }
-    if (s.state.turn - mem.lastWarTurn < longPeace) return null;
+    final peace = s.state.turn - mem.lastWarTurn;
+    if (peace < truceRounds) return null;
+    final v = AiView(s.state, me, planning: true);
     String? best;
-    var bestStrength = double.infinity;
+    var bestOdds = 0.0;
     for (final id in _outsiders()) {
       if (s.state.diplomacy.status(me, id) != DiplomaticStatus.peace) continue;
-      final theirs = s.state.fogOfWar ? _seenStrength(id) : _strengthOf(id);
-      if (theirs < bestStrength) {
+      final theirs = _armyOf(id);
+      // How far my army is above what I need; 1 and more is a chance.
+      var odds = 0.0;
+      if (peace >= longPeace) {
+        var needed = clearEdge - edgePerWait * ((peace - longPeace) ~/ waitStep);
+        if (_cityCount(me) >= landLeadRatio * _cityCount(id)) needed -= landEdge;
+        odds = theirs <= 0 ? 1 : _mine / (max(needed, boldest) * theirs);
+      }
+      if (odds < 1 && _hasOpenCity(v, id)) odds = 1;
+      if (odds >= 1 && odds > bestOdds) {
         best = id;
-        bestStrength = theirs;
+        bestOdds = odds;
       }
     }
-    return best != null && _mine >= 0.7 * bestStrength ? best : null;
+    return best;
+  }
+
+  /// The army of [id] as far as I know it. Under fog of war an old or missing
+  /// sighting is no news: then it is taken to be as strong as mine.
+  double _armyOf(String id) {
+    final seen = _strengthOf(id);
+    if (!s.state.fogOfWar) return seen;
+    final last = mem.seenStrength[id];
+    if (last == null || s.state.turn - last.$1 > sightingLasts) return max(_mine, _seenStrength(id));
+    return _seenStrength(id);
+  }
+
+  int _cityCount(String id) =>
+      s.state.buildings.where((b) => b.ownerID == id && b.type == BuildingType.cityCenter).length;
+
+  bool _hasOpenCity(AiView v, String id) {
+    if (v.army.length < strikeForce) return false;
+    for (final city in v.enemyCities) {
+      if (city.ownerID != id) continue;
+      final mine = v.army.where((u) => u.position.manhattanDistance(city.position) <= strikeRange).length;
+      if (mine < strikeForce) continue;
+      final guards = v.visibleEnemyUnits
+          .where((u) => u.ownerID == id && u.isCombatUnit && u.position.manhattanDistance(city.position) <= guardRange)
+          .length;
+      if (mine >= 3 * guards) return true;
+    }
+    return false;
   }
 
   double _otherMax() =>
