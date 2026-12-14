@@ -117,3 +117,15 @@ as won. Rule variants were measured on branch `experiment-end-rules` and are **n
 - Only a tie break ends those, for example an optional round limit with a victory on points.
 
 The war rule against the play before PR 151: 22 won, 10 lost, 28 open (60 games).
+
+Second round, same games (branch `experiment-end-rules`, measured with the war rule of PR 153):
+
+| Variant | Decided by round 1000 | without it, same games |
+|---|---|---|
+| losing the capital loses the game (rule) | 31 of 46 | 31 of 46 |
+| an assault waits for 10 fighters per tower shot instead of 3 | 28 of 46 | 31 of 46 |
+| no gathering before an assault (`--off staging`) | 30 of 41 | 29 of 41 |
+
+None of them moves the number. So far nothing but a tie break (for example an optional round limit
+with a victory on points) ends the remaining games.
+
