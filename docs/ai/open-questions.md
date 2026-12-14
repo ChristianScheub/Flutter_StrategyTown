@@ -20,6 +20,7 @@
 ## Ideas not tried
 
 - A fallback with empty memory for the offer forecast.
-- Measure the six styles against each other (cities, army, war start, towers, ships) to see how much
-  they differ in play, not only in the dials.
+- Sky and sea does not yet build more ships than the other styles in the six-style run; look at a real
+  game to see whether its crossings and settling happen. The rusher is the weakest style; decide
+  whether that is wanted.
 - Style menu bars (attack/defence/growth) are hand-set and may not match the new behaviour.
