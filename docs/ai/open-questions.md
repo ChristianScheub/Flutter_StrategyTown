@@ -1,0 +1,25 @@
+# Open questions and known issues
+
+## Known issues
+
+- **Siege size.** `AiView.siegeNeed` counts every known tower on the map as if it felled a parked stack
+  per shot; the need grows to 700-8000 and big armies keep arming instead of attacking. Counting only
+  towers near the target did not help with fog and was slightly worse against the network, probably
+  because it underestimates towers on the way and towers built later. Idea: count towers within fire
+  range of the target and along the approach, with a safety margin and a cap. Needs a real saved game
+  with the stand-still. See `tool/siege_ns/README.md` on the branch `claude/ai-siege`.
+- **Medium against Easy** is 97.5 % at 1000 rounds; the target was 70-80 %.
+- **Very hard against Hard** is only 62.5 % at 1000 rounds (the head start fades). Untested lever:
+  ambition above 1.0 or a lasting advantage.
+- **Early end by alliance.** About a quarter of the fog games end at round 110-250 by a three-player
+  alliance; the late game is not reached there.
+- **Build.** `ipa` (and sometimes `apk`) fail in CI on main; not caused by the AI work.
+- **Network.** The built-in network was trained on old rules and trails hard; it needs retraining.
+- **Offer forecast.** Before the first played round the forecast shows "their plan is not known".
+
+## Ideas not tried
+
+- A fallback with empty memory for the offer forecast.
+- Measure the six styles against each other (cities, army, war start, towers, ships) to see how much
+  they differ in play, not only in the dials.
+- Style menu bars (attack/defence/growth) are hand-set and may not match the new behaviour.
