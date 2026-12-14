@@ -808,7 +808,7 @@ class MilitaryModule {
 
   /// The assault on [goal] goes in once this many fighters per shot of the
   /// towers covering it stand at the edge (next logic).
-  static const assaultPerShot = 3;
+  static int assaultPerShot = 3; // a variable only on the experiment branch
 
   final Map<Position, bool> _ready = {};
 

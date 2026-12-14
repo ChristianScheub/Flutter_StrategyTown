@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:game_core/game_core.dart';
+import 'package:game_core/src/agents/rule_based/military_module.dart';
 import 'package:game_core/src/rules/tower_balance.dart';
 import 'package:game_core/src/agents/neural/episode.dart';
 import 'package:game_core/src/agents/rule_based/ai_view.dart';
@@ -135,6 +136,7 @@ void main(List<String> args) {
   if (off.isNotEmpty) AiExperiment.off.addAll(off.split(','));
   TowerBalance.attackGrowth = double.parse(opt('tower-growth', '${TowerBalance.attackGrowth}'));
   TowerBalance.experimentMaxLevel = int.tryParse(opt('tower-max', ''));
+  MilitaryModule.assaultPerShot = int.parse(opt('per-shot', '${MilitaryModule.assaultPerShot}'));
   AiExperiment.maxExtraRecruits = int.parse(opt('levy', '${AiExperiment.maxExtraRecruits}'));
 
   // slot (0-based) -> handicap
@@ -222,6 +224,8 @@ void main(List<String> args) {
         hold: int.parse(opt('call-hold', '150')),
         from: int.parse(opt('call-from', '400')));
     List<int>? called;
+    final capitals = <int, String?>{};
+    final fallen = <int>{};
     var calledRound = 0;
     for (; turn < turns; turn++) {
       var s = c.read(gameStateProvider);
@@ -244,6 +248,26 @@ void main(List<String> args) {
       roundMs.add(watch.elapsedMicroseconds / 1000);
       s = c.read(gameStateProvider);
       changes.add(before, s);
+      // Experiment `--capital-win`: who loses its capital is out of the race;
+      // the last side with its capital wins.
+      if (args.contains('--capital-win') && called == null) {
+        for (var i = 0; i < ids.length; i++) {
+          final held = capitals[i];
+          if (held != null && s.buildings.any((b) => b.id == held && b.ownerID != ids[i])) fallen.add(i);
+          capitals[i] ??= CityArea.capitalOf(s, ids[i])?.id;
+        }
+        final standingSides = [
+          for (var i = 0; i < ids.length; i++)
+            if (!fallen.contains(i) && !s.isEliminated(ids[i])) i
+        ];
+        if (fallen.isNotEmpty &&
+            standingSides.isNotEmpty &&
+            standingSides.every((i) =>
+                i == standingSides.first || s.diplomacy.alliesOf(ids[standingSides.first]).contains(ids[i]))) {
+          called = standingSides;
+          calledRound = s.turn;
+        }
+      }
       if (callOn && called == null && s.turn % 5 == 0) {
         called = call.look(
           s.turn,
