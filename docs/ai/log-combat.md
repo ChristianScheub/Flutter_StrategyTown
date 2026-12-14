@@ -14,6 +14,8 @@ and seats. SE = standard error. Fog on unless noted. Kept short; numbers only wh
 | Dec 14 | Retreat fighters below 50 % health (was 35 %) | fog vs network 500 r, 16 games | -8.4 ± 5.0 | dropped |
 | Dec 14 | Same retreat, styles | rusher/boomer 16 games: +2.0 ± 1.8; turtle/skyAndSea 32 games: +1.7 ± 2.1 | neutral | no effect on styles, dropped for the network |
 | Dec 14 | No attack without scout sight | not built: only 15 of 67 trace losses came from attacks | - | deferred |
+| Dec 14 | Army reach at city fall | trace, 5 games, 207 city losses | nearest own fighter median 3 tiles, 78 % within 6; within radius 6 median 23 own vs 76 enemy, 77 % outmatched | "army too far away" dropped; losses are outnumbered defences |
+| Dec 14 | Army 7-12 tiles from city (garrison12, reach 6 to 12) | fog vs network 500 r, 16 games | 0.0 ± 0.0, identical in all games (lever has no effect) | dropped |
 
 ## Notes
 
