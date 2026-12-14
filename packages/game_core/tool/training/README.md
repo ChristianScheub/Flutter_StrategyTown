@@ -35,7 +35,8 @@ For the double-click way on a Mac see `training/ANLEITUNG.md` (German).
 | tycoon | 6 % |
 
 Half of the play-style and erratic opponents get the head start of Very
-hard. 2 to 8 players, fog of war and deep diplomacy in 75 % of the games,
+hard. 2 to 8 players (large games are rare; with 4 players a game gets two thirds of the rounds, with
+5 and more a third), fog of war and deep diplomacy in 75 % of the games,
 random events in 30 %, current maps only, at most 600 rounds and every eighth
 generation 1000 (long games cost many times as much); a decided game
 ends early (`../early_call.dart`).
@@ -70,6 +71,6 @@ its new outputs do in the game is still to be built, so no player uses it yet.
 An open or lost game is scored by the share of the game's points (cities, buildings, economy, army,
 research), see `pointsStanding`. Games run to 600 rounds, every 8th generation to 1000.
 
-Most games start near (60 %, medium 30 %, far 10 %) and 40 % have three players: games between
+Most games start near (60 %, medium 30 %, far 10 %) and 45 % have three players: games between
 equals that start far apart often never end. Besides the play styles there are three opponents with
 fixed dials, only for training (`fixed_opponents.dart`): berserker, bunker and tycoon.
