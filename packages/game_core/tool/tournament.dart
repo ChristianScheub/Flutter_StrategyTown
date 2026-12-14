@@ -132,6 +132,7 @@ void main(List<String> args) {
   final rankSums = <int, List<RankCounts>>{};
   final off = opt('off', '');
   if (off.isNotEmpty) AiExperiment.off.addAll(off.split(','));
+  AiExperiment.maxTowerLevel = int.parse(opt('cap', '${AiExperiment.maxTowerLevel}'));
 
   // slot (0-based) -> handicap
   final handicaps = <int, AiHandicap>{};

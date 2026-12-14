@@ -2,7 +2,8 @@
 /// build of the tournament, and tells how many end now.
 ///
 ///   dart run tool/stall_rerun.dart --games <dir of game files> --binary <tournament>
-///       --out <dir> [--workers 7] [--turns 2000] [--off massArmy,breakPeace]
+///       --out <dir> [--workers 7] [--open-at 2000] [--turns 1000] [--off massArmy,breakPeace]
+///       [--cap 20]
 ///
 /// Finished games in --out are kept, so a stopped run goes on.
 library;
@@ -22,13 +23,13 @@ Future<void> main(List<String> args) async {
     stderr.writeln('usage: stall_rerun.dart --games <dir> --binary <tournament> --out <dir>');
     exit(64);
   }
-  final turns = int.parse(opt('turns', '2000'));
-  final off = opt('off', '');
+  final openAt = int.parse(opt('open-at', '2000')), turns = int.parse(opt('turns', '1000'));
+  final off = opt('off', ''), cap = opt('cap', '');
   Map<String, dynamic> read(File f) => jsonDecode(f.readAsStringSync().trim()) as Map<String, dynamic>;
   final open = [
     for (final f in Directory(from).listSync().whereType<File>())
       if (f.path.endsWith('.json')) read(f)
-  ].where((g) => (g['winners'] as List).isEmpty && (g['rounds'] as int) >= turns).toList()
+  ].where((g) => (g['winners'] as List).isEmpty && (g['rounds'] as int) >= openAt).toList()
     ..sort((a, b) => (a['tag'] as String).compareTo(b['tag'] as String));
   Directory(out).createSync(recursive: true);
   stdout.writeln('${open.length} open games');
@@ -47,6 +48,7 @@ Future<void> main(List<String> args) async {
         '--events', g['events'] as String, '--call-stop', '--quiet', '--tag', g['tag'] as String,
         '--jsonl', part.path,
         if (off.isNotEmpty) ...['--off', off],
+        if (cap.isNotEmpty) ...['--cap', cap],
       ]);
       if (r.exitCode != 0 || !part.existsSync()) {
         stdout.writeln('${g['tag']} failed: ${r.stderr}');

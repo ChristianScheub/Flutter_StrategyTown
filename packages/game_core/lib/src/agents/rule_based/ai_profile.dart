@@ -346,6 +346,15 @@ class AiExperiment {
   /// 'breakPeace', to compare both ways of playing in one game. Empty in play.
   static final Set<String> oldWar = {};
 
+  /// The level up to which a computer player raises a tower or fortress on its
+  /// own ('towerCap'). The rules have no limit; without one here both sides of
+  /// a long war raised their towers for ever and no city could be held or
+  /// taken for good. A variable so that simulations can try other levels.
+  static int maxTowerLevel = 20;
+
+  static bool towerCapped(String player, int level) =>
+      on('towerCap') && !oldWar.contains(player) && level >= maxTowerLevel;
+
   /// Simulations: computer players that play with an improvement under fog
   /// of war still on trial (to compare it with the play without it in the
   /// same games). Empty in play: there nobody plays what is still on trial.

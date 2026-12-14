@@ -3,7 +3,7 @@
 ///
 ///   dart run tool/stall_probe.dart [--levels hardRules@turtle,hardRules]
 ///       [--seed 100001] [--rounds 2000] [--every 200] [--distance medium]
-///       [--off massArmy,breakPeace]
+///       [--off massArmy,breakPeace,towerCap] [--cap 20]
 library;
 
 import 'dart:io';
@@ -25,6 +25,7 @@ void main(List<String> args) {
   final rounds = int.parse(opt('rounds', '2000'));
   final every = int.parse(opt('every', '200'));
   AiExperiment.off.addAll(opt('off', '').split(',').where((x) => x.isNotEmpty));
+  AiExperiment.maxTowerLevel = int.parse(opt('cap', '${AiExperiment.maxTowerLevel}'));
   TurnOrchestrator.verbose = false;
   GameRng.seed(seed);
   final c = ProviderContainer();
@@ -71,6 +72,7 @@ void main(List<String> args) {
             ' cities ${state.buildings.where((b) => b.ownerID == id && b.type == BuildingType.cityCenter).length}'
             ' barracks ${state.buildings.where((b) => b.ownerID == id && b.type == BuildingType.barracks).length}'
             ' soldiers ${now.values.where((o) => o == id).length}'
+            ' top tower ${state.buildings.where((b) => b.ownerID == id && b.type == BuildingType.defensiveTower).fold(0, (a, b) => b.level > a ? b.level : a)}'
             ' trained ${trained[id]} lost ${lost[id]} food ${r.getAmount(ResourceType.food)}');
         trained[id] = 0;
         lost[id] = 0;
