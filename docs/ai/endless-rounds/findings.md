@@ -20,7 +20,7 @@ shows the same picture: large armies, many attacks, few cities taken for good.
 | Part (`AiExperiment`) | What |
 |---|---|
 | `massArmy` | one extra soldier a round per 10,000 food in store, at most 12 (`maxExtraRecruits`) |
-| `breakPeace` | after 150 rounds without war, attack the weakest rival whose army is at most 1/0.7 of mine |
+| `breakPeace` | after 150 rounds without war, attack the weakest rival: a computer player if my army is at least 0.7 of theirs, a human only with a clear edge (1.2) |
 
 Strength against the old play in the same games (`tool/war_duel.dart`, 30 maps, seats swapped):
 

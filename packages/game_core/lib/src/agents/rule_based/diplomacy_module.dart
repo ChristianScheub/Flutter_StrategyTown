@@ -716,7 +716,7 @@ class DiplomacyModule {
     if (atWar.isNotEmpty && !(_smart && atWar.length < 2 && _mine > 3 * _otherMax())) return;
     // Improved logic: an ally's war comes before opening a new front.
     final target =
-        _allyWarTarget() ?? _planTarget() ?? _targetFromBoredom() ?? _revengeTarget() ?? _targetAfterLongPeace();
+        _allyWarTarget() ?? _planTarget() ?? _targetFromBoredom() ?? _revengeTarget() ?? targetAfterLongPeace();
     if (target == null || atWar.contains(target)) return;
     // Deep diplomacy: no war on a friend, unless it is the last one left.
     if (_deep && _opinion(target).value >= DiplomacyOpinion.friendly && _outsiders().length > 1) {
@@ -856,11 +856,17 @@ class DiplomacyModule {
   /// Rounds without a war after which a player that plays to win starts one.
   static const longPeace = 150;
 
+  /// The share of the rival's army mine must reach to start that war. A
+  /// computer player is attacked even while a bit stronger (two of them would
+  /// otherwise wait for ever); a human who builds up in peace only when there
+  /// is a real chance, the usual clear edge.
+  static const computerChance = 0.7, humanChance = 1.2;
+
   /// A player that plays to win does not let the game stand still: after a
   /// long peace it attacks the weakest rival it can, however high the towers
   /// there. Waiting for a clear edge against them ([_targetFromBoredom]) meant
   /// waiting for ever, as the towers only grow.
-  String? _targetAfterLongPeace() {
+  String? targetAfterLongPeace() {
     if (!profile.has(AiLevels.playsToWin) || !AiExperiment.on('breakPeace') || AiExperiment.oldWar.contains(me)) {
       return null;
     }
@@ -870,12 +876,16 @@ class DiplomacyModule {
     for (final id in _outsiders()) {
       if (s.state.diplomacy.status(me, id) != DiplomaticStatus.peace) continue;
       final theirs = s.state.fogOfWar ? _seenStrength(id) : _strengthOf(id);
+      final human = !s.state.isAIPlayer(id);
+      // Never having seen a human's army is no chance: it is not knowing.
+      if (human && s.state.fogOfWar && theirs <= 0) continue;
+      if (_mine < (human ? humanChance : computerChance) * theirs) continue;
       if (theirs < bestStrength) {
         best = id;
         bestStrength = theirs;
       }
     }
-    return best != null && _mine >= 0.7 * bestStrength ? best : null;
+    return best;
   }
 
   double _otherMax() =>
