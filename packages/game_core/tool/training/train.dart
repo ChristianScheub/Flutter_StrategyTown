@@ -16,7 +16,7 @@ import 'game_mix.dart';
 ///   dart run tool/training/train.dart --out <dir> [--generations 40]
 ///       [--pairs 28] [--games 5] [--sigma 0.05] [--lr 0.01] [--decay 0.02]
 ///       [--rounds 600] [--long-every 8] [--long-rounds 1000] [--workers 7]
-///       [--validate-every 5] [--validation-games 100]
+///       [--validate-every 5] [--validation-games 100] [--mix full|fixed]
 ///
 /// Starts from the built-in weights; a run in an existing <dir> goes on where
 /// it stopped.
@@ -31,7 +31,14 @@ Future<void> main(List<String> args) async {
     stderr.writeln('usage: train.dart --out <dir> [--generations 40] [--workers 7]');
     exit(64);
   }
+  final mix = opt('mix', 'full');
+  if (!GameMix.named.containsKey(mix)) {
+    stderr.writeln('unknown mix "$mix", there are: ${GameMix.named.keys.join(', ')}');
+    exit(64);
+  }
   final options = TrainOptions(
+    mixName: mix,
+    mix: GameMix.named[mix]!,
     pairs: int.parse(opt('pairs', '28')),
     games: int.parse(opt('games', '5')),
     sigma: double.parse(opt('sigma', '0.05')),
@@ -61,6 +68,9 @@ class TrainOptions {
   final double sigma, learningRate, decay;
   final GameMix mix;
 
+  /// Kept in the state, so a run is never continued on other games.
+  final String mixName;
+
   const TrainOptions({
     this.pairs = 28,
     this.games = 5,
@@ -74,6 +84,7 @@ class TrainOptions {
     this.validateEvery = 5,
     this.validationGames = 100,
     this.mix = const GameMix(),
+    this.mixName = 'full',
   });
 }
 
@@ -96,6 +107,9 @@ Future<void> train(Directory dir, int generations, TrainOptions o, {void Functio
   var best = 0.0;
   if (stateFile.existsSync()) {
     final json = jsonDecode(stateFile.readAsStringSync()) as Map<String, dynamic>;
+    if ((json['mix'] ?? 'full') != o.mixName) {
+      throw StateError('this run was started with --mix ${json['mix'] ?? 'full'}');
+    }
     if (json['rounds'] != o.rounds || json['validationGames'] != o.validationGames) {
       throw StateError('this run was started with --rounds ${json['rounds']} --validation-games '
           '${json['validationGames']}; its validation would not compare otherwise');
@@ -117,6 +131,7 @@ Future<void> train(Directory dir, int generations, TrainOptions o, {void Functio
       ..writeAsStringSync(jsonEncode({
         ...state.toJson(),
         'layers': layers,
+        'mix': o.mixName,
         'generation': generation,
         'rounds': o.rounds,
         'validationGames': o.validationGames,

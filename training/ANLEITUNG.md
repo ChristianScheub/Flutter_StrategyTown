@@ -68,3 +68,9 @@ Trainingsstand.
   Spielregeln**. Die großen neuen Eingaben und die Entscheidungen je Gegner sind noch nicht
   angeschlossen.
 - Während des Trainings ist der Mac langsam. Das ist normal.
+
+## Phase 1: erst ein fester Gegner
+
+Das Training spielt zurzeit nur zu zweit auf kleiner Karte gegen Hard und Very hard (Charakter
+"balanced"), in `nn-training/lauf2`. So sieht man klarer, ob sich etwas verbessert. Der alte Lauf in
+`lauf1` bleibt liegen.
