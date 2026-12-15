@@ -79,7 +79,8 @@ class TrainOptions {
 
 /// Runs [generations] more generations in [dir]. The directory holds
 /// `state.json` (weights, optimiser, generation), `best.json` (the best weights
-/// on the validation games) and `history.jsonl` (one line per generation).
+/// on the validation games), `history.jsonl` (one line per generation) and
+/// `games.jsonl` (one line per training game, with the time it took).
 /// While a generation is being played, its finished games are kept in
 /// `part-*.jsonl`, so a stopped run goes on with the games still missing.
 Future<void> train(Directory dir, int generations, TrainOptions o, {void Function(String)? log}) async {
@@ -186,6 +187,20 @@ Future<void> train(Directory dir, int generations, TrainOptions o, {void Functio
             .writeAsStringSync(jsonEncode({'layers': layers, 'generation': generation, 'gain': mean, 'params': state.theta}));
       }
     }
+    // What every game was and cost, to see where the time goes.
+    File('${dir.path}/games.jsonl').writeAsStringSync([
+      for (var i = 0; i < results.length; i++)
+        '${jsonEncode({
+          'generation': generation,
+          'candidate': i ~/ games.length,
+          'players': games[i % games.length].seats.length,
+          'distance': games[i % games.length].distance.name,
+          'seats': games[i % games.length].seats,
+          'result': results[i].result,
+          'rounds': results[i].rounds,
+          'ms': results[i].millis,
+        })}\n'
+    ].join(), mode: FileMode.append);
     history.writeAsStringSync('${jsonEncode(line)}\n', mode: FileMode.append);
     save();
     part.delete();
@@ -211,7 +226,8 @@ class PartCache {
           // A line cut off by a kill is played again.
           final j = _read(line);
           if (j == null) continue;
-          done[j['i'] as int] = Outcome(j['result'] as int, j['rounds'] as int, (j['fitness'] as num).toDouble());
+          done[j['i'] as int] = Outcome(j['result'] as int, j['rounds'] as int, (j['fitness'] as num).toDouble(),
+              millis: j['ms'] as int? ?? 0);
         }
       }
     }
@@ -228,7 +244,13 @@ class PartCache {
   }
 
   static String _line(int i, Outcome o) =>
-      '${jsonEncode({'i': i, 'result': o.result, 'rounds': o.rounds, 'fitness': o.fitness})}\n';
+      '${jsonEncode({
+        'i': i,
+        'result': o.result,
+        'rounds': o.rounds,
+        'fitness': o.fitness,
+        'ms': o.millis,
+      })}\n';
 
   void add(int i, Outcome outcome) {
     done[i] = outcome;

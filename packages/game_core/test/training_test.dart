@@ -162,4 +162,17 @@ void main() {
   test('large games get fewer rounds', () {
     expect([for (final p in [2, 3, 4, 5, 8]) roundsFor(p, 600)], [600, 600, 400, 200, 200]);
   });
+
+  test('short games are called early in proportion', () {
+    for (final (limit, from, hold, stall, after) in [
+      (1000, 400, 150, 500, 300),
+      (600, 400, 150, 500, 300),
+      (400, 266, 100, 333, 200),
+      (200, 133, 50, 166, 100),
+    ]) {
+      final call = earlyCallFor(limit);
+      final watch = stallWatchFor(limit);
+      expect([call.from, call.hold, watch.from, watch.after], [from, hold, stall, after], reason: '$limit');
+    }
+  });
 }
