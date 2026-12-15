@@ -76,6 +76,18 @@ class GameMix {
     this.headStart = 50,
   });
 
+  /// The first phase: always the same two opponents, two players on the small
+  /// map, so that a change of the network shows clearly and games get decided.
+  static const fixedFrame = GameMix(
+    opponents: {'hardBalanced': 50, 'veryHardBalanced': 50},
+    players: {2: 100},
+    distances: {StartDistance.near: 100},
+    events: 0,
+  );
+
+  /// The mixes the trainer can be started with.
+  static const named = {'full': GameMix(), 'fixed': fixedFrame};
+
   static T _pick<T>(Random r, Map<T, int> shares) {
     var left = r.nextInt(shares.values.fold(0, (a, b) => a + b));
     for (final e in shares.entries) {
@@ -95,6 +107,8 @@ class GameMix {
       'erratic' => 'hardRules@$style~${const ['0.5', '1.0', '1.5'][r.nextInt(3)]}$head',
       'veryHard' => 'mediumEnhanced',
       'hard' => 'hardRules',
+      'hardBalanced' => 'hardRules@balanced',
+      'veryHardBalanced' => 'mediumEnhanced@balanced',
       'oldNetwork' => oldNetwork,
       'medium' => 'medium',
       'berserker' || 'bunker' || 'tycoon' => kind,

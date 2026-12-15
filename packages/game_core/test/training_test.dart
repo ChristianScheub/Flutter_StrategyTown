@@ -175,4 +175,16 @@ void main() {
       expect([call.from, call.hold, watch.from, watch.after], [from, hold, stall, after], reason: '$limit');
     }
   });
+
+  test('the fixed frame plays two opponents, two players, the small map', () {
+    final games = GameMix.fixedFrame.games(400, firstSeed: 1);
+    for (final g in games) {
+      expect(g.seats.length, 2);
+      expect(g.distance, StartDistance.near);
+      expect(g.events, EventFrequency.off);
+      g.seats.forEach(parsePlayerSpec);
+    }
+    final opponents = {for (final g in games) g.seats[1 - g.learnerSeat]};
+    expect(opponents, {'hardRules@balanced', 'mediumEnhanced@balanced'});
+  });
 }

@@ -78,3 +78,9 @@ fixed dials, only for training (`fixed_opponents.dart`): berserker, bunker and t
 The rules that end a game early (a side far ahead, or nothing moving) are made for 600 rounds and
 apply in proportion to games with a shorter limit. `games.jsonl` in the run folder holds every
 training game with its players, result, rounds and computing time.
+
+## Phase 1: a fixed frame
+
+`--mix fixed` (what the double click starts, with `--games 10`, in `lauf2`): only Hard and Very hard
+with the balanced style, two players on the small map, no events. A change of the network shows more
+clearly there than in the mix. Phase 2 goes back to the mix, starting from what was learned.
