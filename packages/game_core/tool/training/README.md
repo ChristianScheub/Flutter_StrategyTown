@@ -74,3 +74,7 @@ research), see `pointsStanding`. Games run to 600 rounds, every 8th generation t
 Most games start near (60 %, medium 30 %, far 10 %) and 45 % have three players: games between
 equals that start far apart often never end. Besides the play styles there are three opponents with
 fixed dials, only for training (`fixed_opponents.dart`): berserker, bunker and tycoon.
+
+The rules that end a game early (a side far ahead, or nothing moving) are made for 600 rounds and
+apply in proportion to games with a shorter limit. `games.jsonl` in the run folder holds every
+training game with its players, result, rounds and computing time.

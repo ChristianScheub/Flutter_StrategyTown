@@ -1,6 +1,8 @@
 /// Plays one training game.
 library;
 
+import 'dart:math';
+
 import 'package:game_core/game_core.dart';
 import 'package:game_core/src/agents/neural/mlp.dart';
 import 'package:game_core/src/agents/neural/neural_agent.dart';
@@ -21,11 +23,14 @@ class Outcome {
   /// From -1 (lost) to +1.2 (won fast): the outcome, and if open how well it stood.
   final double fitness;
 
-  const Outcome(this.result, this.rounds, this.fitness);
+  /// How long the game took to compute.
+  final int millis;
+
+  const Outcome(this.result, this.rounds, this.fitness, {this.millis = 0});
 
   /// The fitness of a game: a fast win counts a little more, a lost game still
   /// tells how close it was, an open one counts by the standing.
-  factory Outcome.of(int result, int rounds, int maxRounds, double standing) => Outcome(
+  factory Outcome.of(int result, int rounds, int maxRounds, double standing, {int millis = 0}) => Outcome(
         result,
         rounds,
         result == 0
@@ -33,6 +38,7 @@ class Outcome {
             : result == 1
                 ? 1 + 0.2 * (1 - rounds / maxRounds)
                 : -1 + 0.4 * (standing + 1) / 2,
+        millis: millis,
       );
 }
 
@@ -62,6 +68,14 @@ int roundsFor(int players, int maxRounds) => players <= 3
         ? maxRounds * 2 ~/ 3
         : maxRounds ~/ 3;
 
+/// The rules that end a game early, for a round limit of [limit]. They are made
+/// for 600 rounds; a shorter game is called in proportion, or they would never
+/// apply to it. A longer one keeps them.
+EarlyCall earlyCallFor(int limit) => EarlyCall(from: min(400, limit * 2 ~/ 3), hold: min(150, limit ~/ 4));
+
+StallWatch stallWatchFor(int limit) =>
+    StallWatch(from: min(stallFrom, limit * 5 ~/ 6), after: min(stallRounds, limit ~/ 2));
+
 /// Watches the cities of a game and tells when nothing moves any more.
 class StallWatch {
   final int after, from;
@@ -87,6 +101,7 @@ class StallWatch {
 ///
 /// Uses global settings of the engine: one game at a time per isolate.
 Outcome playGame(GameSpec spec, Mlp network, {int maxRounds = 2000}) {
+  final clock = Stopwatch()..start();
   final limit = roundsFor(spec.seats.length, maxRounds);
   TurnOrchestrator.verbose = false;
   GameRng.seed(spec.seed);
@@ -120,8 +135,8 @@ Outcome playGame(GameSpec spec, Mlp network, {int maxRounds = 2000}) {
     notifier.setEventFrequency(spec.events);
 
     final controller = c.read(gameControllerProvider);
-    final call = EarlyCall();
-    final stall = StallWatch();
+    final call = earlyCallFor(limit);
+    final stall = stallWatchFor(limit);
     List<int>? called;
     var state = c.read(gameStateProvider);
     for (var i = 0; i < limit; i++) {
@@ -143,7 +158,7 @@ Outcome playGame(GameSpec spec, Mlp network, {int maxRounds = 2000}) {
     } else if (called != null) {
       result = called.contains(spec.learnerSeat) ? 1 : -1;
     }
-    return Outcome.of(result, state.turn, limit, pointsStanding(state, me, ids));
+    return Outcome.of(result, state.turn, limit, pointsStanding(state, me, ids), millis: clock.elapsedMilliseconds);
   } finally {
     neuralPlayers.clear();
     externalKnobs.clear();
