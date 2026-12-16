@@ -47,6 +47,9 @@ void autoHarvestOnGameChanged(AutoHarvestRunner runner, GameState? before, GameS
   if (loaded != null) {
     AutoHarvestSave.pendingOrders = null;
     runner.restore(loaded, next);
+    final workers = AutoHarvestSave.pendingWorkers;
+    AutoHarvestSave.pendingWorkers = null;
+    runner.restoreWorkers(workers);
     return;
   }
   if (before == null ||

@@ -322,6 +322,8 @@ class RoundReport {
           out.add(ReportEntry(ReportSection.done, Icons.keyboard_double_arrow_up_rounded, HudStyle.good, n.text));
         case AutoNoticeKind.upgradeIdle:
           out.add(ReportEntry(ReportSection.done, Icons.keyboard_double_arrow_up_rounded, HudStyle.muted, n.text));
+        case AutoNoticeKind.autopilot:
+          out.add(ReportEntry(ReportSection.done, Icons.engineering_outlined, HudStyle.good, n.text));
         case AutoNoticeKind.walking:
           break;
         case AutoNoticeKind.buildFailed:

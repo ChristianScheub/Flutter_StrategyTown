@@ -8,6 +8,7 @@ import 'auto_harvest_service.dart';
 import 'auto_order.dart';
 import 'auto_travel_service.dart';
 import 'march_service.dart';
+import 'worker_autopilot.dart';
 import '../../utils/unit_names.dart';
 
 /// Keeps the human player's auto-harvest orders and carries them out.
@@ -48,6 +49,74 @@ class AutoHarvestRunner extends ChangeNotifier {
 
   /// The orders, by unit id (read only).
   Map<String, AutoOrder> get orders => Map.unmodifiable(_orders);
+
+  /// What the workers do by themselves when they have no order (off by
+  /// default; it is saved with the game).
+  WorkerAutopilot _autopilot = WorkerAutopilot.off;
+  WorkerAutopilot get autopilot => _autopilot;
+
+  /// Workers the player took over by hand (moved them or switched their order
+  /// off): the autopilot leaves them alone until the player gives them an
+  /// order again.
+  final Set<String> _handsOff = {};
+
+  /// Workers that harvest only until the building they are to build can be
+  /// paid for (the autopilot in the mode "Build").
+  final Set<String> _pilot = {};
+
+  /// The tiles the harvesting units have chosen, so they spread over the
+  /// fields (see [HarvestMemory]).
+  final HarvestMemory _harvest = HarvestMemory();
+
+  /// The fields the harvesting units have chosen, by unit id (read only).
+  Map<String, Position> get harvestTargets => _harvest.targets;
+
+  /// Whether the autopilot left [unitId] alone because the player took it over.
+  bool isHandsOff(String unitId) => _handsOff.contains(unitId);
+
+  /// Sets the autopilot and lets it start at once with the actions the
+  /// workers have.
+  void setAutopilot(WorkerAutopilot autopilot) {
+    if (autopilot == _autopilot) return;
+    _autopilot = autopilot;
+    notifyListeners();
+    final state = read();
+    if (autopilot.isOn && state.isHumanPlayer(state.currentPlayerId) && !state.isGameOver) {
+      _runUnits(state.currentPlayerId);
+    }
+  }
+
+  /// The autopilot's own bookkeeping as JSON (what is saved next to the game):
+  /// the settings and the workers left alone, nothing when it is off.
+  Map<String, dynamic>? workersToJson() {
+    if (!_autopilot.isOn) return null;
+    final ids = {for (final u in read().units) u.id};
+    List<String> keep(Set<String> s) => [
+          for (final id in s.toList()..sort())
+            if (ids.contains(id)) id,
+        ];
+    return {
+      'modes': _autopilot.toJson(),
+      if (_handsOff.isNotEmpty) 'handsOff': keep(_handsOff),
+      if (_pilot.isNotEmpty) 'pilot': keep(_pilot),
+    };
+  }
+
+  /// Takes over what [workersToJson] gave (null or unreadable: off).
+  void restoreWorkers(Object? json) {
+    _handsOff.clear();
+    _pilot.clear();
+    if (json is! Map) {
+      _autopilot = WorkerAutopilot.off;
+    } else {
+      _autopilot = WorkerAutopilot.fromJson(json['modes']);
+      for (final (key, into) in [('handsOff', _handsOff), ('pilot', _pilot)]) {
+        final list = json[key];
+        if (list is List) into.addAll(list.whereType<String>());
+      }
+    }
+    notifyListeners();
+  }
 
   AutoOrder? orderOf(String unitId) => _orders[unitId];
   bool hasOrder(String unitId) => _orders.containsKey(unitId);
@@ -288,6 +357,8 @@ class AutoHarvestRunner extends ChangeNotifier {
   void _replace(String unitId, AutoOrder order) {
     final old = _orders[unitId]?.group;
     _orders[unitId] = order;
+    _handsOff.remove(unitId);
+    _pilot.remove(unitId);
     if (old != null && old != order.group && !_orders.values.any((o) => o.group == old)) _forgetMarch(old);
   }
 
@@ -327,6 +398,8 @@ class AutoHarvestRunner extends ChangeNotifier {
     _explore.forget(unitId);
     _waiting.remove(unitId);
     final order = _orders.remove(unitId);
+    if (order != null) _handsOff.add(unitId);
+    _pilot.remove(unitId);
     final group = order?.group;
     if (group != null && !_orders.values.any((o) => o.group == group)) _forgetMarch(group);
     if (order != null) notifyListeners();
@@ -356,8 +429,13 @@ class AutoHarvestRunner extends ChangeNotifier {
     _routes.clear();
     _waiting.clear();
     _explore.clear();
+    _harvest.clear();
+    _handsOff.clear();
+    _pilot.clear();
     _resumeAfter = null;
-    if (_orders.isEmpty) return;
+    final wasOn = _autopilot.isOn;
+    _autopilot = WorkerAutopilot.off;
+    if (_orders.isEmpty && !wasOn) return;
     _orders.clear();
     notifyListeners();
   }
@@ -374,6 +452,7 @@ class AutoHarvestRunner extends ChangeNotifier {
     _routes.clear();
     _waiting.clear();
     _explore.clear();
+    _harvest.clear();
     _resumeAfter = null;
     final ids = orders.keys.toList()..sort();
     for (final id in ids) {
@@ -432,6 +511,8 @@ class AutoHarvestRunner extends ChangeNotifier {
             (now.position != was.position || now.actionsLeft < was.actionsLeft)) {
           // Manual control wins.
           final build = _orders.remove(id)?.build;
+          _handsOff.add(id);
+          _pilot.remove(id);
           _waiting.remove(id);
           if (group != null) {
             leave(2);
@@ -463,10 +544,24 @@ class AutoHarvestRunner extends ChangeNotifier {
       }
     }
     if (own) return;
+    // Workers trained during the turn start at once.
+    if (_autopilot.isOn &&
+        next.turn == before.turn &&
+        next.currentPlayerId == before.currentPlayerId &&
+        next.isHumanPlayer(next.currentPlayerId) &&
+        !next.isGameOver &&
+        next.units.length > before.units.length) {
+      final known = {for (final u in before.units) u.id};
+      final fresh = {
+        for (final u in next.units)
+          if (u.ownerID == next.currentPlayerId && !known.contains(u.id)) u.id,
+      };
+      if (fresh.isNotEmpty) _schedule(() => _startNew(next.currentPlayerId, fresh));
+    }
     // A new turn of a human player: the units have their actions back.
     final player = next.currentPlayerId;
     final newTurn = next.turn != before.turn || player != before.currentPlayerId;
-    if (newTurn && _orders.isNotEmpty && next.isHumanPlayer(player) && !next.isGameOver) {
+    if (newTurn && (_orders.isNotEmpty || _autopilot.isOn) && next.isHumanPlayer(player) && !next.isGameOver) {
       final key = (next.turn, player);
       if (_done.add(key)) _schedule(() => _runUnits(player));
     }
@@ -490,6 +585,13 @@ class AutoHarvestRunner extends ChangeNotifier {
     final notices = <AutoNotice>[];
     var changed = false;
     try {
+      if (only == null && onlyGroup == null) {
+        _harvest.keepOnly({
+          for (final e in _orders.entries)
+            if (e.value.isHarvest) e.key,
+        });
+        _adopt(start, playerId, notices: notices);
+      }
       // In the order of their ids, starting after the unit the last round
       // stopped at: with more orders than one turn plans for, every unit
       // gets its turn (not always the same first ones).
@@ -552,7 +654,7 @@ class AutoHarvestRunner extends ChangeNotifier {
                 })
             : order.isTravel
                 ? AutoTravelService.planUnit(before, playerId, id, order, routes: _routes)
-                : AutoHarvestService.planUnit(before, playerId, id, order, seen: seen);
+                : AutoHarvestService.planUnit(before, playerId, id, order, seen: seen, memory: _harvest);
         for (final n in plan.notices) {
           // Waiting for resources is told once.
           if (n.kind == AutoNoticeKind.waitingToBuild && !_waiting.add(n.unitId)) continue;
@@ -594,6 +696,121 @@ class AutoHarvestRunner extends ChangeNotifier {
     }
     if (changed) notifyListeners();
     if (notices.isNotEmpty) onNotices?.call(notices);
+  }
+
+
+  /// Workers that came to the player during the turn (trained): they get
+  /// their autopilot order at once and start with the actions they have.
+  void _startNew(String playerId, Set<String> ids) {
+    final state = read();
+    if (_running || state.currentPlayerId != playerId || !state.isHumanPlayer(playerId) || state.isGameOver) return;
+    final notices = <AutoNotice>[];
+    final adopted = _adopt(state, playerId, only: ids, notices: notices);
+    if (adopted.isEmpty) return;
+    notifyListeners();
+    for (final id in adopted) {
+      _runUnits(playerId, only: id);
+    }
+    if (notices.isNotEmpty) onNotices?.call(notices);
+  }
+
+  /// Gives the workers without an order the order their type's autopilot says:
+  /// harvest, or (in the mode "Build") walk to the nearest free site and build
+  /// there. A worker that cannot have a site yet (the building cannot be
+  /// paid for, or no site is in reach) harvests meanwhile and is looked at
+  /// again each turn. Workers the player took over, and workers with an order
+  /// of their own, are left alone. Returns the workers that got an order.
+  List<String> _adopt(GameState state, String playerId, {Set<String>? only, required List<AutoNotice> notices}) {
+    if (!_autopilot.isOn) return const [];
+    final resources = state.getPlayerResources(playerId);
+    // What the sites other workers are on their way to will cost, and where.
+    final claimed = <Position>{};
+    final reserved = <ResourceType, int>{};
+    final costs = <BuildingType, Map<ResourceType, int>>{};
+    Map<ResourceType, int> costOf(BuildingType type) =>
+        costs[type] ??= ResearchRules.buildCost(state, playerId, type);
+    void reserve(BuildingType type) {
+      for (final e in costOf(type).entries) {
+        reserved[e.key] = (reserved[e.key] ?? 0) + e.value;
+      }
+    }
+
+    for (final o in _orders.values) {
+      final type = o.build;
+      if (type != null && o.destination != null) {
+        claimed.add(o.destination!);
+        reserve(type);
+      }
+    }
+    bool affordable(BuildingType type) {
+      final need = {...reserved};
+      for (final e in costOf(type).entries) {
+        need[e.key] = (need[e.key] ?? 0) + e.value;
+      }
+      return resources.hasEnoughMultiple(need);
+    }
+
+    final adopted = <String>[];
+    // Per type: workers sent to build and workers that harvest.
+    final built = <UnitType, int>{}, harvests = <UnitType, int>{};
+    final ids = <String>[
+      for (final u in state.units)
+        if (u.ownerID == playerId && (only == null || only.contains(u.id))) u.id,
+    ]..sort();
+    for (final id in ids) {
+      final unit = GameState.unitById(state.units, id);
+      if (unit == null) continue;
+      final mode = _autopilot.modeOf(unit.type);
+      final resource = WorkerAutopilot.resourceFor(unit.type);
+      if (mode == WorkerMode.off || resource == null) continue;
+      if (_handsOff.contains(id) || state.isEmbarked(id)) continue;
+      final order = _orders[id];
+      final waiting = _pilot.contains(id) && order != null && order.isHarvest;
+      if (order != null && !waiting) continue; // an order of its own
+      if (mode == WorkerMode.build) {
+        final type = WorkerAutopilot.buildingFor(unit.type)!;
+        if (ResearchRules.canBuild(state, playerId, type) && affordable(type)) {
+          final site = AutoWorkerService.site(state, playerId, unit, type, claimed, seen: seen);
+          if (site != null && AutoTravelService.check(state, unit, site) == null) {
+            claimed.add(site);
+            reserve(type);
+            _replace(id, AutoOrder.travel(site, build: type));
+            _routes.forget(id);
+            _harvest.forget(id);
+            adopted.add(id);
+            built[unit.type] = (built[unit.type] ?? 0) + 1;
+            continue;
+          }
+        }
+        if (waiting) continue; // harvests on until a site can be paid
+        _pilot.add(id);
+      } else if (waiting) {
+        continue;
+      }
+      _orders[id] = AutoOrder(resource);
+      adopted.add(id);
+      harvests[unit.type] = (harvests[unit.type] ?? 0) + 1;
+    }
+    if (adopted.isNotEmpty) {
+      String plural(UnitType t) => switch (t) {
+            UnitType.farmer => 'farmers',
+            UnitType.lumberjack => 'lumberjacks',
+            _ => 'miners',
+          };
+      String site(UnitType t) => switch (t) {
+            UnitType.farmer => 'farms',
+            UnitType.lumberjack => 'lumber camps',
+            _ => 'mines',
+          };
+      final parts = [
+        for (final t in WorkerAutopilot.types) ...[
+          if ((built[t] ?? 0) > 0) '${built[t]} ${plural(t)} on their way to build ${site(t)}',
+          if ((harvests[t] ?? 0) > 0) '${harvests[t]} ${plural(t)} harvest',
+        ],
+      ];
+      notices.add(AutoNotice('', AutoNoticeKind.autopilot, 'Autopilot: ${parts.join(', ')}'));
+    }
+    return adopted;
   }
 
   /// Carries out the march [group] for this turn. [fresh]: a new turn (a

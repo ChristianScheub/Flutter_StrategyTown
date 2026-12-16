@@ -47,6 +47,7 @@ import '../services/auto_harvest/auto_harvest_messages.dart';
 import '../services/auto_harvest/auto_harvest_provider.dart';
 import '../services/auto_upgrade/auto_upgrade_provider.dart';
 import '../widgets/auto_upgrade_sheet.dart';
+import '../widgets/worker_autopilot_sheet.dart';
 import '../services/auto_harvest/auto_harvest_save.dart';
 import '../services/auto_harvest/auto_travel_service.dart';
 import '../services/auto_harvest/send_build.dart';
@@ -343,6 +344,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     };
     final autoHarvest = ref.read(autoHarvestProvider);
     AutoHarvestSave.ordersToSave = () => autoHarvest.orders;
+    AutoHarvestSave.workersToSave = autoHarvest.workersToJson;
     autoHarvest.seen = _explored.contains;
     autoHarvest.onNotices = (notices) {
       if (!mounted) return;
@@ -1299,6 +1301,9 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
           case 'auto_upgrade':
             AutoUpgradeSheet.show(context);
             break;
+          case 'worker_autopilot':
+            WorkerAutopilotSheet.show(context);
+            break;
         }
       },
       itemBuilder: (context) {
@@ -1436,6 +1441,17 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
                 const Icon(Icons.keyboard_double_arrow_up_rounded),
                 const SizedBox(width: 8),
                 Text(ref.read(autoUpgradeProvider).settings.isOn ? 'Auto-upgrade (on)' : 'Auto-upgrade'),
+              ],
+            ),
+          ),
+          PopupMenuItem(
+            value: 'worker_autopilot',
+            key: const ValueKey('menu-worker-autopilot'),
+            child: Row(
+              children: [
+                const Icon(Icons.engineering_outlined),
+                const SizedBox(width: 8),
+                Text(ref.read(autoHarvestProvider).autopilot.isOn ? 'Worker autopilot (on)' : 'Worker autopilot'),
               ],
             ),
           ),
