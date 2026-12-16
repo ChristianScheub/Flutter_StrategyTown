@@ -1,0 +1,197 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Management screens</title><link rel="stylesheet" href="style.css"></head><body>
+
+<!-- 00 Where everything lives -->
+<div class="frame" id="m00" style="width:1280px;height:720px">
+<div class="abs" style="left:30px;top:22px;font:600 24px Georgia,serif;color:var(--gold)">Where the automation lives in the app</div>
+<div class="abs muted sm" style="left:30px;top:56px">One new place (Management), and small hooks where you already are. Green = built, gold = next, grey = later.</div>
+
+<div class="node" style="left:40px;top:120px;width:230px"><b>Game menu</b><br><span class="muted xs">today: Auto-upgrade, Worker autopilot</span><br><span class="gold xs">→ one entry: Management</span></div>
+<div class="node" style="left:380px;top:100px;width:300px;border-color:var(--gold)"><b class="gold">Management</b> <span class="lbl next">NEW</span><div class="xs muted" style="margin-top:4px">one sheet, one row per area, each with its own settings</div></div>
+<div class="arr" style="left:272px;top:140px;width:104px"></div>
+
+<div class="node" style="left:760px;top:70px;width:230px"><span class="lbl built">BUILT</span> <b>Workers</b><div class="xs muted">harvest or build, per type</div></div>
+<div class="node" style="left:760px;top:128px;width:230px"><span class="lbl built">BUILT</span> <b>Upgrades</b><div class="xs muted">farms, mines, lumber camps</div></div>
+<div class="node" style="left:760px;top:186px;width:230px;border-color:var(--gold)"><span class="lbl next">NEXT</span> <b>Builders</b><div class="xs muted">architects build by goals</div></div>
+<div class="node" style="left:760px;top:244px;width:230px;border-color:var(--gold)"><span class="lbl next">NEXT</span> <b>Production</b><div class="xs muted">stock targets and queue per city</div></div>
+<div class="node" style="left:1010px;top:70px;width:230px"><span class="lbl later">LATER</span> <b>Research</b><div class="xs muted">a goal, the path is filled in</div></div>
+<div class="node" style="left:1010px;top:128px;width:230px"><span class="lbl later">LATER</span> <b>Market</b><div class="xs muted">sell above, buy below</div></div>
+<div class="node" style="left:1010px;top:186px;width:230px"><span class="lbl later">LATER</span> <b>Army</b><div class="xs muted">groups with standing orders</div></div>
+<div class="node" style="left:1010px;top:244px;width:230px"><span class="lbl later">LATER</span> <b>Diplomacy rules</b><div class="xs muted">answers you set once</div></div>
+<div class="arr" style="left:682px;top:128px;width:76px;transform:rotate(-12deg)"></div>
+<div class="arr" style="left:682px;top:150px;width:76px;transform:rotate(12deg)"></div>
+
+<div class="abs gold" style="left:40px;top:340px;font-size:13px;letter-spacing:.09em;text-transform:uppercase;font-weight:600">Small hooks where you already are</div>
+<div class="node" style="left:40px;top:372px;width:290px"><b>Unit panel</b><br><span class="xs muted">chip "Autopilot: Build a lumber camp", Take over / Give back</span></div>
+<div class="node" style="left:350px;top:372px;width:290px"><b>City panel</b><br><span class="xs muted">tab "Plan": stock targets, queue, repeat</span></div>
+<div class="node" style="left:660px;top:372px;width:290px"><b>Map</b><br><span class="xs muted">fields and sites the workers have chosen</span></div>
+<div class="node" style="left:970px;top:372px;width:270px"><b>Round report</b><br><span class="xs muted">what the autopilot did, what waits</span></div>
+<div class="node" style="left:40px;top:470px;width:290px"><b>End-turn button</b><br><span class="xs muted">badge with what is planned (Advisor rank)</span></div>
+<div class="node" style="left:350px;top:470px;width:290px"><b>New game</b><br><span class="xs muted">one question: how much do you want to do yourself</span></div>
+<div class="node" style="left:660px;top:470px;width:290px"><b>Save file</b><br><span class="xs muted">settings saved next to the game (as the workers' now)</span></div>
+<div class="node" style="left:970px;top:470px;width:270px"><b>Stop all</b><br><span class="xs muted">one button in Management pauses everything</span></div>
+
+<div class="abs muted sm" style="left:40px;top:590px;width:1200px">Rule for every area: nothing runs unless you switched it on; a unit or building you touch by hand is left alone; everything the automation does goes through the same commands a tap gives, and shows up in the round report with its reason.</div>
+</div>
+
+<!-- 01 Management hub -->
+<div class="phone" id="m01"><div class="map"></div><div class="dim"></div>
+<div class="top"><div class="res"><b>12.4k</b><span class="muted">food</span></div><div class="res"><b>8.1k</b><span class="muted">wood</span></div><div class="res"><b>3.0k</b><span class="muted">stone</span></div></div>
+<div class="sheet" style="top:96px">
+<div class="grab"></div>
+<div class="row sp"><h2>Management</h2><span class="chip" style="height:30px">⏸ Stop all</span></div>
+<div class="sm muted" style="margin:4px 0 4px">Hand over what you do not want to do. Strategy stays yours.</div>
+<div class="item"><div class="ic">🌾</div><div class="t"><b>Workers</b> <span class="lbl built">BUILT</span><small>Lumberjacks: build · Farmers: harvest · Miners: off</small></div><div class="sw on"></div></div>
+<div class="item"><div class="ic">⬆</div><div class="t"><b>Upgrades</b> <span class="lbl built">BUILT</span><small>Farms and mines · pays back within 20 rounds</small></div><div class="sw on"></div></div>
+<div class="item" style="background:rgba(227,194,126,.07);margin:0 -8px;padding:10px 8px;border-radius:10px"><div class="ic">🏗</div><div class="t"><b>Builders</b> <span class="lbl next">NEXT</span><small>Architects build by goals: housing, towers, walls</small></div><div class="sw"></div></div>
+<div class="item" style="background:rgba(227,194,126,.07);margin:0 -8px;padding:10px 8px;border-radius:10px"><div class="ic">⚔</div><div class="t"><b>Production</b> <span class="lbl next">NEXT</span><small>Hold 8 spearmen in Nordhafen · 2 plans</small></div><div class="sw"></div></div>
+<div class="item"><div class="ic">🔬</div><div class="t"><b>Research</b> <span class="lbl later">LATER</span><small>Goal: era III</small></div><div class="sw"></div></div>
+<div class="item"><div class="ic">💱</div><div class="t"><b>Market</b> <span class="lbl later">LATER</span><small>Sell above 5,000 · buy below 500</small></div><div class="sw"></div></div>
+<div class="item"><div class="ic">🛡</div><div class="t"><b>Army</b> <span class="lbl later">LATER</span><small>Groups with standing orders</small></div><div class="sw"></div></div>
+<div class="item" style="border:0"><div class="ic">🤝</div><div class="t"><b>Diplomacy rules</b> <span class="lbl later">LATER</span><small>Answers you set once</small></div><div class="sw"></div></div>
+<div class="xs muted" style="margin-top:6px">Replaces the two separate menu entries. Tap a row for its settings.</div>
+</div></div>
+
+<!-- 02 Workers -->
+<div class="phone" id="m02"><div class="map"></div><div class="dim"></div>
+<div class="sheet" style="top:70px">
+<div class="grab"></div>
+<div class="row sp"><h2>Workers</h2><span class="badge good">built · 3 additions</span></div>
+<div class="sm muted" style="margin:4px 0 8px">Workers without an order of their own take their type's autopilot, also the ones you train later.</div>
+
+<div class="card on" style="margin-bottom:8px"><div class="row sp"><b>🪵 Lumberjacks</b><span class="xs muted">14 in total</span></div>
+<div class="seg" style="margin:8px 0"><span>Off</span><span>Harvest</span><span class="on">Build a lumber camp</span></div>
+<div class="xs"><span class="good">● 6</span> on their way to build · <span class="warn">● 3</span> harvest until they can pay · <span class="muted">● 5 camps built today</span></div></div>
+
+<div class="card" style="margin-bottom:8px"><div class="row sp"><b>🌾 Farmers</b><span class="xs muted">20 in total</span></div>
+<div class="seg" style="margin:8px 0"><span>Off</span><span class="on">Harvest</span><span>Build a farm</span></div>
+<div class="xs"><span class="good">● 20</span> harvest · spread over 11 fields</div></div>
+
+<div class="card" style="margin-bottom:8px"><div class="row sp"><b>⛏️ Miners</b><span class="xs muted">4 in total</span></div>
+<div class="seg" style="margin:8px 0"><span class="on">Off</span><span>Harvest stone</span><span>Build a mine</span></div>
+<div class="xs muted">Stone only. Iron stays with you.</div></div>
+
+<div class="panel new" style="padding:10px 12px"><div class="row sp"><div><b>2 workers are yours</b><div class="xs muted">You moved them by hand. The autopilot leaves them alone.</div></div><span class="chip on" style="height:32px">Give back</span></div></div>
+
+<div class="xs muted" style="margin-top:10px">A field takes only as many workers as its stock feeds. Build uses the worker up; there is no limit per city.</div>
+</div>
+</div>
+
+<!-- 03 Builders -->
+<div class="phone" id="m03"><div class="map"></div><div class="dim"></div>
+<div class="sheet" style="top:56px">
+<div class="grab"></div>
+<div class="row sp"><h2>Builders</h2><span class="lbl next">NEXT</span></div>
+<div class="sm muted" style="margin:4px 0 4px">Architects without a task build what your goals ask for. Same rule as the workers: touch one by hand and it is yours.</div>
+<div class="grp">Goals</div>
+<div class="item"><div class="t"><b>Housing</b><small>Build when a city is 90 % full</small></div><div class="sw on"></div></div>
+<div class="item"><div class="t"><b>Towers</b><small>At war: the 3 most exposed cities get 3, the others 1</small></div><div class="seg" style="width:128px"><span>Off</span><span class="on">At war</span></div></div>
+<div class="item"><div class="t"><b>Wall rings</b><small>Inner ring, towers between, outer ring</small></div><div class="sw"></div></div>
+<div class="item"><div class="t"><b>Research buildings</b><small>Library, then universities up to the city's limit</small></div><div class="sw on"></div></div>
+<div class="item"><div class="t"><b>Repair walls</b><small>Uses the existing wall repair</small></div><div class="sw on"></div></div>
+<div class="grp">Money</div>
+<div class="row" style="gap:8px;margin:6px 0"><span class="xs muted" style="width:92px">Keep in store</span><span class="chip">0 %</span><span class="chip">10 %</span><span class="chip on">25 %</span><span class="chip">40 %</span></div>
+<div class="grp">This round</div>
+<div class="card"><div class="sm">3 architects free · <b>planned: 1 tower in Ostfeld, 2 houses in Nordhafen</b></div><div class="xs muted" style="margin-top:4px">Cost 640 wood · 220 stone · 3 rounds</div></div>
+<div class="row" style="margin-top:12px;justify-content:space-between"><span class="chip">Per city…</span><span class="btn pri">Switch on</span></div>
+</div></div>
+
+<!-- 04 Production plan -->
+<div class="phone" id="m04"><div class="map"></div><div class="dim"></div>
+<div class="sheet" style="top:46px">
+<div class="grab"></div>
+<div class="row sp"><div><h2>Nordhafen</h2><div class="xs muted">Level 5 · garrison 6</div></div><div class="tabs"><span>Buildings</span><span class="on">Plan</span><span>Trade</span></div></div>
+<div class="row" style="gap:8px;margin:10px 0 2px"><span class="chip on">Barracks</span><span class="chip">Stable</span><span class="chip">Workshop</span></div>
+
+<div class="grp">Stock targets <span class="muted" style="text-transform:none;letter-spacing:0">— lost ones are replaced</span></div>
+<div class="item"><div class="t"><b>Spearmen</b><small>have 6 · 2 will be trained</small></div><div class="step"><span>−</span><b>8</b><span>+</span></div></div>
+<div class="item"><div class="t"><b>Archers</b><small>have 6 · complete</small></div><div class="step"><span>−</span><b>6</b><span>+</span></div></div>
+
+<div class="grp">Queue</div>
+<div class="item"><div class="t"><b>2 × Catapult</b><small>340 wood · 120 iron · starts when affordable</small></div><span class="chip" style="height:30px">⋮</span></div>
+<div class="item"><div class="t"><b>1 × Settler each round</b><small>until 6 cities · now 4 of 6</small></div><span class="chip" style="height:30px">⋮</span></div>
+<div class="row" style="margin:10px 0 0;gap:8px"><span class="chip">＋ Add</span><span class="chip on">✦ Fill like a computer player</span></div>
+
+<div class="grp">Rules</div>
+<div class="row sp sm" style="padding:6px 0"><span>When</span><div class="seg" style="width:236px"><span>Now</span><span class="on">If affordable</span><span>At war only</span></div></div>
+<div class="row sp sm" style="padding:6px 0"><span>Keep in store</span><span class="chip on" style="height:30px">25 %</span></div>
+
+<div class="card" style="margin-top:10px"><div class="xs muted">Next round</div><div class="sm"><b>+2 Spearmen, +2 Catapult</b> · 560 wood · 120 iron</div></div>
+</div></div>
+
+<!-- 05 Map and unit -->
+<div class="phone" id="m05"><div class="map"></div>
+<div class="top"><div class="res"><b>12.4k</b><span class="muted">food</span></div><div class="res"><b>8.1k</b><span class="muted">wood</span></div><div class="res"><b>3.0k</b><span class="muted">stone</span></div></div>
+<div class="city" style="left:150px;top:250px"></div>
+<!-- fields -->
+<div class="fld f" style="left:96px;top:330px">2</div><div class="fld f" style="left:210px;top:340px">2</div><div class="fld f" style="left:260px;top:290px">1</div><div class="fld f" style="left:70px;top:210px">2</div>
+<div class="lnw" style="left:150px;top:260px;width:100px;transform:rotate(38deg)"></div>
+<div class="lnw" style="left:150px;top:260px;width:84px;transform:rotate(-48deg)"></div>
+<div class="lnw" style="left:150px;top:260px;width:114px;transform:rotate(18deg)"></div>
+<div class="lnw" style="left:150px;top:260px;width:98px;transform:rotate(112deg)"></div>
+<!-- build sites -->
+<div class="site" style="left:300px;top:420px">🪵</div><div class="site" style="left:330px;top:460px">🪵</div><div class="site" style="left:268px;top:470px">🪵</div>
+<div class="ln" style="left:150px;top:262px;width:300px;transform:rotate(58deg)"></div>
+<div class="unit" style="left:210px;top:372px">🪵</div>
+<div class="callout r" style="left:30px;top:120px;width:170px">Fields: workers per field</div>
+<div class="callout b" style="left:206px;top:500px;width:176px">Reserved sites: no two workers on one</div>
+<div class="panel abs" style="left:12px;right:12px;bottom:84px;padding:10px 12px">
+<div class="row sp"><b>Lumberjack</b><span class="badge good">Autopilot</span></div>
+<div class="sm muted" style="margin:4px 0 8px">Build a lumber camp at (14, 12) · 3 tiles away, arrives next round</div>
+<div class="row" style="gap:8px"><span class="chip">Take over</span><span class="chip">Change site</span><span class="chip">Autopilot…</span></div></div>
+<div class="endturn" style="left:16px;right:16px;min-width:0">End turn<span class="badge2" style="right:14px;top:-10px">4 planned</span></div>
+</div>
+
+<!-- 06 Round report -->
+<div class="phone" id="m06"><div class="map"></div><div class="dim"></div>
+<div class="sheet" style="top:70px">
+<div class="grab"></div>
+<div class="row sp"><h2>While you waited</h2><span class="chip" style="height:30px">Round 214</span></div>
+<div class="row" style="gap:8px;margin:8px 0"><span class="chip">⚠ 2 need you</span><span class="chip">✔ 9 done</span></div>
+
+<div class="grp">Needs you</div>
+<div class="item"><span class="bad">⏸</span><div class="t"><b>4 lumberjacks wait</b><small>No free forest in reach. Send them further or stop the autopilot.</small></div><span class="gold sm">Show me</span></div>
+<div class="item"><span class="warn">⏸</span><div class="t"><b>2 farmers wait to build</b><small>Farm needs 80 more wood</small></div><span class="gold sm">Show me</span></div>
+
+<div class="grp">Done</div>
+<div class="item"><span class="good">⚙</span><div class="t"><b>Autopilot</b><small>3 lumberjacks on their way to build lumber camps, 2 farmers harvest</small></div></div>
+<div class="item"><span class="good">⬆</span><div class="t"><b>Upgrades</b><small>3 farms raised, 1 mine · 310 wood</small></div></div>
+<div class="item"><span class="good">⚔</span><div class="t"><b>Production</b><small>Nordhafen: 2 spearmen, 2 catapults trained</small></div><span class="gold sm">Show me</span></div>
+<div class="item"><span class="good">🏗</span><div class="t"><b>Builders</b><small>Ostfeld: tower built · Nordhafen: 2 houses</small></div><span class="gold sm">Show me</span></div>
+<div class="xs muted" style="margin-top:8px">Each line says who did it and why. The same list as today, with four new kinds of line.</div>
+</div></div>
+
+<!-- 07 Planned this round -->
+<div class="phone" id="m07"><div class="map"></div>
+<div class="top"><div class="res"><b>12.4k</b><span class="muted">food</span></div><div class="res"><b>8.1k</b><span class="muted">wood</span></div><div class="res"><b>3.0k</b><span class="muted">stone</span></div></div>
+<div class="dim"></div>
+<div class="sheet" style="top:150px">
+<div class="grab"></div>
+<h2>Planned for this round</h2>
+<div class="sm muted" style="margin:4px 0 4px">Advisor mode: nothing happens until you confirm. Untick what you do not want.</div>
+<div class="grp">Production</div>
+<div class="item"><span class="cb on">✓</span><div class="t"><b>Nordhafen</b><small>2 spearmen, 2 catapults · 560 wood · 120 iron</small></div></div>
+<div class="item"><span class="cb on">✓</span><div class="t"><b>Ostfeld</b><small>1 settler · 120 food · 80 wood</small></div></div>
+<div class="grp">Builders</div>
+<div class="item"><span class="cb on">✓</span><div class="t"><b>Tower in Ostfeld</b><small>front city · 320 wood · 220 stone</small></div></div>
+<div class="item"><span class="cb">&nbsp;</span><div class="t"><b>2 houses in Nordhafen</b><small>city is 93 % full · 160 wood</small></div></div>
+<div class="grp">Upgrades</div>
+<div class="item" style="border:0"><span class="cb on">✓</span><div class="t"><b>3 farms</b><small>pay back in 11 rounds · 310 wood</small></div></div>
+<div class="card" style="margin:8px 0"><div class="row sp sm"><span>Cost</span><b>1,310 wood · 220 stone · 120 iron</b></div><div class="row sp xs muted"><span>Left after (25 % kept)</span><span>6.8k wood · 2.8k stone</span></div></div>
+<div class="row" style="gap:10px"><span class="btn" style="flex:1">Skip all</span><span class="btn pri" style="flex:2">Do it · 4 items</span></div>
+</div>
+</div>
+
+<!-- 08 New game -->
+<div class="phone" id="m08"><div class="map"></div><div class="dim"></div>
+<div class="abs" style="left:0;right:0;top:0;bottom:0;padding:34px 18px;background:rgba(16,24,38,.9)">
+<div class="gold xs" style="letter-spacing:.12em;text-transform:uppercase;font-weight:600">New game · step 4 of 5</div>
+<div style="font:600 24px Georgia,serif;margin:8px 0 4px">How much do you want to do yourself?</div>
+<div class="sm muted" style="margin-bottom:14px">You can change this at any time under Management.</div>
+<div class="card on" style="margin-bottom:10px"><div class="row sp"><b>Everything myself</b><span class="badge gold">default</span></div><div class="xs muted" style="margin-top:4px">All automation off. The game plays as today.</div></div>
+<div class="card" style="margin-bottom:10px"><b>Strategy myself, economy automatic</b><div class="xs muted" style="margin-top:4px">Workers, upgrades and builders on. You decide war, peace, research and the army.</div><div class="xs gold" style="margin-top:6px">Switches on: Workers · Upgrades · Builders</div></div>
+<div class="card" style="margin-bottom:10px"><b>Watch and step in</b><div class="xs muted" style="margin-top:4px">Everything that exists is on. The game stops when something needs you.</div><div class="xs gold" style="margin-top:6px">Switches on: all rows</div></div>
+<div class="xs muted">These are only starting points. Each row in Management can be changed after.</div>
+<div class="row" style="position:absolute;left:18px;right:18px;bottom:26px;gap:10px"><span class="btn" style="flex:1">Back</span><span class="btn pri" style="flex:2">Continue</span></div>
+</div></div>
+
+</body></html>
