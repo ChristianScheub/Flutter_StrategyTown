@@ -1092,3 +1092,9 @@ Branch `autopilot-workers`. App only (`services/auto_harvest`): no rule, no new 
 - The unit/city panel has a fold (chevron) that hides the chips and the action tiles, so the map is free to see.
 - Cost lines in the plan window show a resource the store cannot cover in red. The muted grey of the HUD is lighter (#B8BFC9), the scrim behind HUD windows is lighter (40 %), the area windows are 560 px wide on desktop and the plan window 720 px.
 
+## Repair autopilot
+
+- The hub area **Repairs** (`widgets/repair_autopilot_sheet.dart`, `services/autopilot/repair_*`), off by default, last in the default money order. It sets the game's own **self-repair** (`SetAutoRepair`) for all buildings in the chosen scope (defence: city centres, walls, towers, fortresses; economy: the rest; all) at the start of the turn and for every building that stands later. The game repairs at the end of the round (a tenth of the health for half the cost, if the player can pay), so the autopilot spends nothing itself and keeps no reserve. Switching it off leaves the buildings as they are.
+- Saved under `auto_repair_<slot>`; "Stop all" pauses it; an old save without the area gets it at the end of the money order.
+- Healing in the game rules (for a possible rotation autopilot): wounded units recover 20 % of their maximum health per round in or next to an own city centre (soldiers also at a barracks), more with research; away from home only a quarter of that, and only with the technology "heal anywhere".
+
