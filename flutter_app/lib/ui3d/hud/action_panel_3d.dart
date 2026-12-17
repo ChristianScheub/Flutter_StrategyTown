@@ -109,6 +109,9 @@ class ActionPanel3D extends StatefulWidget {
   /// such button.
   final VoidCallback? onMoveCapital;
 
+  /// Opens the build plan of the selected own city (the architects' queue).
+  final VoidCallback? onPlan;
+
   /// A city building cannot stand where the selected unit is: the player
   /// picks one of the free city tiles for it (null: not offered).
   final void Function(BuildingType type)? onPickSpot;
@@ -146,6 +149,7 @@ class ActionPanel3D extends StatefulWidget {
     required this.onClose,
     this.onPickSpot,
     this.onMoveCapital,
+    this.onPlan,
     this.onAutoRepair,
     this.onDemolish,
     this.aiLevelOf,
@@ -535,6 +539,20 @@ class ActionPanel3D extends StatefulWidget {
             ? _why(up.error)
             : cityUpgradeText(state, b, up.error!),
         onPressed: cb.onUpgrade,
+      ));
+    }
+    // A city: its build plan (the architects' queue and the places chosen).
+    final plan = cb.onPlan;
+    if (b is CityCenter && plan != null) {
+      out.add(PanelAction(
+        id: 'plan',
+        emoji: '🏗️',
+        art: const Icon(Icons.architecture, color: HudStyle.gold, size: 28),
+        label: 'Build plan',
+        cost: const {},
+        paid: false,
+        blocked: null,
+        onPressed: plan,
       ));
     }
     // A city: make it the capital (only the capital reaches level 8).

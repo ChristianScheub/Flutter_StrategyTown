@@ -137,7 +137,8 @@ class HudCard extends StatelessWidget {
         border: Border(left: BorderSide(color: accent, width: 3)),
       ),
       padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
-      child: child,
+      // Ink widgets (switches, list tiles) paint on their own Material, above the card's colour.
+      child: Material(type: MaterialType.transparency, child: child),
     );
   }
 }

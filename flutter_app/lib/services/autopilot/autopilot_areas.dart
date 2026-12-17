@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:game_core/game_core.dart';
 
 import '../auto_harvest/auto_harvest_save.dart';
+import 'architect_provider.dart';
 import 'research_provider.dart';
 import 'research_settings.dart';
 
@@ -12,9 +13,11 @@ import 'research_settings.dart';
 void autopilotAreasOnGameChanged(WidgetRef ref, GameState? before, GameState next) {
   final loaded = AutoHarvestSave.pendingAreas;
   final research = ref.read(researchAutopilotProvider);
+  final architects = ref.read(architectAutopilotProvider);
   if (loaded != null) {
     AutoHarvestSave.pendingAreas = null;
     research.restore(ResearchSettings.fromJson(loaded['research']));
+    architects.restore(loaded['architects']);
     return;
   }
   if (before == null ||
@@ -22,7 +25,9 @@ void autopilotAreasOnGameChanged(WidgetRef ref, GameState? before, GameState nex
       next.map.seed != before.map.seed ||
       next.playerManager.playerIds.length != before.playerManager.playerIds.length) {
     research.clearAll();
+    architects.clearAll();
     return;
   }
   research.observe(before, next);
+  architects.observe(before, next);
 }

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_city_frontend/widgets/explore_marks.dart';
+import 'package:flutter_city_frontend/ui3d/render/scene_painter.dart' show PlacementGhost, plannedGhosts, plannedOpacity;
 import 'package:flutter_city_frontend/ui3d/render/event_marks.dart';
 import 'package:flutter_city_frontend/ui3d/hud/world_overview.dart' show WorldOverviewButton;
 import 'package:flutter_city_frontend/widgets/founding_view.dart';
@@ -219,6 +220,7 @@ class _GameMapState extends State<GameMap> {
           ..._renderFounding(),
           ..._renderTravelRoutes(),
           ..._renderExploreMarks(),
+          _renderPlanned(),
           ..._renderTravelDestinations(),
 
           // Render buildings first (will appear below units)
@@ -399,6 +401,31 @@ class _GameMapState extends State<GameMap> {
     final screen = MediaQuery.of(context).size;
     return [FoundingLayer.build(v, _mapPosition, Offset(screen.width / 2, screen.height / 2), tileSize * _scale, screen)];
   }
+
+  /// The buildings the architects have planned, see-through on their tiles.
+  Widget _renderPlanned() => ValueListenableBuilder<List<PlacementGhost>>(
+        valueListenable: plannedGhosts,
+        builder: (context, ghosts, _) {
+          if (ghosts.isEmpty) return const SizedBox.shrink();
+          final screen = MediaQuery.of(context).size;
+          final size = tileSize * _scale;
+          return Stack(children: [
+            for (final g in ghosts)
+              Positioned(
+                key: ValueKey('planned-${g.at.x}-${g.at.y}'),
+                left: screen.width / 2 + (g.at.x - _mapPosition.x) * size - size / 2,
+                top: screen.height / 2 + (g.at.y - _mapPosition.y) * size - size / 2,
+                child: IgnorePointer(
+                  child: Opacity(
+                    opacity: plannedOpacity,
+                    child: BuildingWidget(
+                        building: Building.create(g.type, g.at, ownerID: ''), isSelected: false, size: size, isEnemy: false),
+                  ),
+                ),
+              ),
+          ]);
+        },
+      );
 
   /// The goals of the exploring units in [GameMap.exploreMarks].
   List<Widget> _renderExploreMarks() {
