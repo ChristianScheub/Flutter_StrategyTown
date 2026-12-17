@@ -55,13 +55,13 @@ class WorkerAutopilotSheet extends ConsumerWidget {
                   for (final mode in WorkerMode.values)
                     HudPill(
                       key: ValueKey('workerMode-${type.name}-${mode.name}'),
-                      label: mode == WorkerMode.build ? 'Build a ${_rows[type]!.$3}' : mode.label,
+                      label: mode.label,
                       selected: pilot.modeOf(type) == mode,
                       onTap: () => runner.setAutopilot(pilot.withMode(type, mode)),
                     ),
                 ]),
                 const SizedBox(height: 6),
-                Text(pilot.modeOf(type).help, style: const TextStyle(color: HudStyle.muted, fontSize: 12.5)),
+                Text(pilot.modeOf(type) == WorkerMode.build ? 'Builds a ${_rows[type]!.$3}: ${pilot.modeOf(type).help}' : pilot.modeOf(type).help, style: const TextStyle(color: HudStyle.muted, fontSize: 12.5)),
                 if (taken(type) > 0) ...[
                   const SizedBox(height: 6),
                   Row(children: [

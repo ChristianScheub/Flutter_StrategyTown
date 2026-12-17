@@ -53,9 +53,9 @@ class _PlanWindowState extends ConsumerState<PlanWindow> {
 
   static String statusText(JobState s) => switch (s) {
         JobState.queued => 'Queued',
-        JobState.noArchitect => 'Waiting for an architect',
+        JobState.noArchitect => 'Needs an architect',
         JobState.onTheWay => 'Architect on the way',
-        JobState.waitingForResources => 'Waiting for resources',
+        JobState.waitingForResources => 'Waiting for money',
         JobState.noSite => 'No place found',
         JobState.blocked => 'Cannot be built there',
       };
@@ -104,15 +104,19 @@ class _PlanWindowState extends ConsumerState<PlanWindow> {
           Row(children: [
             Expanded(
               child: Text(
-                SendBuild.nameOf(job.type) +
-                    (job.site == null ? '' : ' · (${job.site!.x}, ${job.site!.y})${job.chosen ? '' : ' auto'}'),
+                SendBuild.nameOf(job.type),
                 style: const TextStyle(color: HudStyle.text, fontSize: 15, fontWeight: FontWeight.w700),
               ),
             ),
             Text(statusText(s), style: TextStyle(color: statusColor(s), fontSize: 12.5)),
           ]),
           const SizedBox(height: 4),
-          Text(costText(cost) + (job.source == 'player' ? '' : ' · ${job.source}'),
+          Text(
+              [
+                if (job.site != null) '(${job.site!.x}, ${job.site!.y})${job.chosen ? '' : ' auto'}',
+                costText(cost),
+                if (job.source != 'player') job.source,
+              ].join(' · '),
               style: const TextStyle(color: HudStyle.muted, fontSize: 12.5)),
           Row(mainAxisAlignment: MainAxisAlignment.end, children: [
             _iconButton(ValueKey('planUp-${job.id}'), Icons.arrow_upward, 'Earlier',
@@ -158,8 +162,7 @@ class _PlanWindowState extends ConsumerState<PlanWindow> {
           const HudCard(
             accent: HudStyle.gold,
             child: Text(
-              'The training autopilot is off: the lines are kept, but nothing is trained by itself. '
-              'Switch it on under Autopilot → Training.',
+              'Training autopilot is off: nothing is trained until you switch it on (Autopilot → Training).',
               style: TextStyle(color: HudStyle.text, fontSize: 13),
             ),
           ),
@@ -270,8 +273,7 @@ class _PlanWindowState extends ConsumerState<PlanWindow> {
             HudCard(
               accent: HudStyle.gold,
               child: const Text(
-                'The architect autopilot is off: the plan is kept, but nothing is built by itself. '
-                'Switch it on under Autopilot → Architects.',
+                'Architect autopilot is off: nothing is built until you switch it on (Autopilot → Architects).',
                 style: TextStyle(color: HudStyle.text, fontSize: 13),
               ),
             ),

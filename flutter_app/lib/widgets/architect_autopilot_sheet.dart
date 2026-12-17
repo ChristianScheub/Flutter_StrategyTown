@@ -60,7 +60,15 @@ class ArchitectAutopilotSheet extends ConsumerWidget {
                 s.enabled,
                 (v) => set(s.copyWith(enabled: v))),
           ),
-          heading('Money kept in the store'),
+          if (!s.enabled)
+            const Padding(
+              padding: EdgeInsets.only(top: 4),
+              child: Text('Switched off – your settings are kept.', style: TextStyle(color: HudStyle.muted, fontSize: 12.5)),
+            ),
+          Opacity(
+            opacity: s.enabled ? 1 : 0.5,
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          heading('Keep in reserve'),
           Wrap(spacing: 8, runSpacing: 8, children: [
             for (final n in ArchitectSettings.reserveChoices)
               HudPill(
@@ -74,8 +82,10 @@ class ArchitectAutopilotSheet extends ConsumerWidget {
           toggle(const ValueKey('architectDefence'), 'At war: defence first',
               'Towers and walls go first while someone is at war with you.', s.defenceFirst,
               (v) => set(s.copyWith(defenceFirst: v))),
-          toggle(const ValueKey('architectTrain'), 'Train an architect when none is free',
+          toggle(const ValueKey('architectTrain'), 'Train architects when none is free',
               'One new architect for the next job.', s.trainArchitect, (v) => set(s.copyWith(trainArchitect: v))),
+            ]),
+          ),
           heading('Cities'),
           if (cities.isEmpty) const Text('You have no city yet.', style: TextStyle(color: HudStyle.muted)),
           for (final c in cities)
