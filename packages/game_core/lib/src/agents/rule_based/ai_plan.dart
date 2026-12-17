@@ -698,37 +698,72 @@ class AiPlan {
     maxX += pad;
     minY -= pad;
     maxY += pad;
-    final wanted = {for (final g in goals) _tileKey(g)};
-    final seen = <int>{_tileKey(from)};
-    final queue = <Position>[from];
-    var found = 0, head = 0;
+
+    // A breadth-first flood fill from [from] in the order east, west, south,
+    // north, over the box, on arrays that every search reuses (the number of
+    // the search in the upper bits of a tile's cell says whether what it holds
+    // is current; the lower three bits: 1 not walkable, 2 found, 4 a goal).
+    final w = maxX - minX + 1, h = maxY - minY + 1;
+    final size = w * h;
+    if (_reachCell.length < size) {
+      _reachCell = Uint32List(size);
+      _reachRuns = 0;
+    }
+    final cell = _reachCell, queue = _reachQueue;
+    final run = ++_reachRuns;
+    final tag = run << 3;
+    var wanted = 0;
+    for (final g in goals) {
+      final i = (g.y - minY) * w + (g.x - minX);
+      if ((cell[i] >> 3) != run) {
+        cell[i] = tag | 4;
+        wanted++;
+      }
+    }
+    final start = (from.y - minY) * w + (from.x - minX);
+    cell[start] = tag | ((cell[start] >> 3) == run ? cell[start] & 4 : 0) | 2;
+    queue[0] = start;
+    var n = 1, head = 0, seen = 1, found = 0;
     var complete = true;
-    while (head < queue.length) {
-      if (seen.length > landReachTiles) {
+    while (head < n) {
+      if (seen > landReachTiles) {
         complete = false;
         break;
       }
-      final p = queue[head++];
-      if (wanted.contains(_tileKey(p))) found++;
-      if (found == wanted.length) break;
-      for (final d in const [(1, 0), (-1, 0), (0, 1), (0, -1)]) {
-        final x = p.x + d.$1, y = p.y + d.$2;
+      final pi = queue[head++];
+      if (cell[pi] & 4 != 0) found++;
+      if (found == wanted) break;
+      final px = minX + pi % w, py = minY + pi ~/ w;
+      for (var k = 0; k < 4; k++) {
+        final x = k == 0 ? px + 1 : k == 1 ? px - 1 : px;
+        final y = k == 2 ? py + 1 : k == 3 ? py - 1 : py;
         if (x < minX || x > maxX || y < minY || y > maxY) continue;
-        final k = (x + 16384) * 32768 + (y + 16384);
-        if (seen.contains(k)) continue;
-        final q = Position(x: x, y: y);
-        if (!map.getTile(q).isWalkable && !dams.contains(k)) continue;
-        seen.add(k);
-        queue.add(q);
+        final qi = (y - minY) * w + (x - minX);
+        final c = cell[qi];
+        final known = (c >> 3) == run;
+        if (known && c & 3 != 0) continue; // found, or known not to be walkable
+        final flags = known ? c & 4 : 0;
+        if (!map.getTileAt(x, y).isWalkable && !dams.contains((x + 16384) * 32768 + (y + 16384))) {
+          cell[qi] = tag | flags | 1;
+          continue;
+        }
+        cell[qi] = tag | flags | 2;
+        queue[n++] = qi;
+        seen++;
       }
     }
-    final exhausted = head >= queue.length;
+    final exhausted = head >= n;
     for (final g in goals) {
-      final k = _tileKey(g);
-      out[k] = seen.contains(k) || !(complete && exhausted) || found == wanted.length;
+      final c = cell[(g.y - minY) * w + (g.x - minX)];
+      out[_tileKey(g)] = (c & 2 != 0) || !(complete && exhausted) || found == wanted;
     }
     return out;
   }
+
+  // Work areas of [landReachable]: see there.
+  static Uint32List _reachCell = Uint32List(0);
+  static final Int32List _reachQueue = Int32List(landReachTiles + 8);
+  static int _reachRuns = 0;
 
   /// Steps by land (walkable tiles and dams, buildings left out) from every
   /// tile within [radius] of [goal] to it, by tile key; at most
