@@ -187,4 +187,13 @@ void main() {
     final opponents = {for (final g in games) g.seats[1 - g.learnerSeat]};
     expect(opponents, {'hardRules@balanced', 'mediumEnhanced@balanced'});
   });
+
+  test('the stepped frame plays the step and Very hard, only the resources doubled', () {
+    final games = GameMix.steppedFrame.games(400, firstSeed: 1);
+    final opponents = {for (final g in games) g.seats[1 - g.learnerSeat]};
+    expect(opponents, {'hardRules@balanced+res', 'mediumEnhanced@balanced'});
+    expect(games.where((g) => g.seats.contains('hardRules@balanced+res')).length / games.length, closeTo(0.6, 0.07));
+    final step = parsePlayerSpec('hardRules@balanced+res').handicap;
+    expect([step.resourceFactor, step.extraSettlers, step.visionBonus], [2, 0, 0]);
+  });
 }

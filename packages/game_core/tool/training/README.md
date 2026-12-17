@@ -84,3 +84,7 @@ training game with its players, result, rounds and computing time.
 `--mix fixed` (what the double click starts, with `--games 10`, in `lauf2`): only Hard and Very hard
 with the balanced style, two players on the small map, no events. A change of the network shows more
 clearly there than in the mix. Phase 2 goes back to the mix, starting from what was learned.
+
+`--mix stepped`: the same frame, but 60 % a step between Hard and Very hard (`hardRules@balanced+res`,
+only the double start resources) and 40 % Very hard. The double click uses it with `--sigma 0.1 --lr 0.02`
+(larger trial changes and steps) in `lauf3`.
