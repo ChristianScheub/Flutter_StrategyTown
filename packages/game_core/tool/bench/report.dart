@@ -352,7 +352,9 @@ String _deltaMod(double b, double n) {
   if (b < 20 && n < 20) return '~'; // too little time to say anything
   if (b == 0) return 'new';
   final d = (n - b) / b * 100;
-  final tag = d.abs() <= 5 ? '~' : d < 0 ? 'faster' : 'SLOWER';
+  // A change counts only when it is more than 5 % and more than 25 ms: a few
+  // milliseconds in a small module are noise, whatever they are in percent.
+  final tag = d.abs() <= 5 || (n - b).abs() < 25 ? '~' : d < 0 ? 'faster' : 'SLOWER';
   return '${pct(d)} $tag';
 }
 
@@ -458,7 +460,7 @@ String renderModules(Map<String, dynamic> run, {Map<String, dynamic>? base}) {
       } else if (comparable(e.key, e.value)) {
         final bm = (baseScenarios[e.key]['modulesMs'] as Map<String, dynamic>)[k];
         final b = (bm as num?)?.toDouble() ?? 0;
-        cells.add(v == 0 && b == 0 ? '-' : (b < 20 && v < 20) ? '${fmt(v, 0)} (~)' : b == 0 ? '${fmt(v, 0)} (new)' : '${fmt(v, 0)} (${_pctShort((v - b) / b * 100)})');
+        cells.add(v == 0 && b == 0 ? '-' : ((b < 20 && v < 20) || (v - b).abs() < 25) ? '${fmt(v, 0)} (~)' : b == 0 ? '${fmt(v, 0)} (new)' : '${fmt(v, 0)} (${_pctShort((v - b) / b * 100)})');
       } else {
         cells.add(v == 0 ? '-' : '${fmt(v, 0)} (n/a)');
       }

@@ -41,7 +41,7 @@ Leave the machine alone while it measures; one process runs at a time.
   profile run (the per-module clocks slow the game a little, so read it for
   shares and for changes, not as a total). With a baseline (or with `ab`) every
   module is compared, for the games that play the same in both; `~` means
-  within 5 % or too little time to say. `bash tool/bench/run.sh modules
+  within 5 %, or less than 25 ms apart, or too little time to say. `bash tool/bench/run.sh modules
   [--only lvl-hardRules]` prints just these tables in about a minute. A
   module's time includes the commands it runs (state copies, rules, path
   searches), not only its thinking.
