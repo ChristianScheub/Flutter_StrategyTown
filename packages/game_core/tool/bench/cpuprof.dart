@@ -9,7 +9,11 @@ import 'package:vm_service/vm_service_io.dart';
 /// calls a hot function.
 ///
 ///   dart run tool/bench/cpuprof.dart <scenario> [--top 40] [--filter text]
-///       [--callers name] [--inclusive] [--period 500]
+///       [--callers name] [--inclusive] [--blame] [--period 500]
+///
+/// `--blame` charges every sample to the nearest function of the game's own
+/// code on its stack: what that function costs including the maps, sets and
+/// lists it calls into (the library functions are no use to look at on their own).
 ///
 /// It starts the scenario in a child VM with the VM service on, lets the game
 /// run to its end (the child waits there), reads the samples and lets it go.
@@ -113,6 +117,27 @@ Future<void> main(List<String> args) async {
     print('callers of "$callersOf": $hits of $total samples on the stack');
     for (final e in (callers.entries.toList()..sort((a, b) => b.value.compareTo(a.value))).take(top)) {
       print('${(e.value / total * 100).toStringAsFixed(1).padLeft(6)} %  ${e.key}');
+    }
+    return;
+  }
+
+  if (args.contains('--blame')) {
+    final own = <int, int>{};
+    for (final sm in samples.samples!) {
+      final st = sm.stack ?? const <int>[];
+      for (final i in st) {
+        final u = fns[i].resolvedUrl ?? '';
+        if (u.startsWith('package:game_core/') || u.contains('/game_core/lib/')) {
+          own[i] = (own[i] ?? 0) + 1;
+          break;
+        }
+      }
+    }
+    final rows = own.entries.where((e) => filter.isEmpty || label(fns[e.key]).contains(filter)).toList()
+      ..sort((a, b) => b.value.compareTo(a.value));
+    print('profile of $scenario: $total samples; time of each own function including the library calls below it');
+    for (final e in rows.take(top)) {
+      print('${(e.value / total * 100).toStringAsFixed(1).padLeft(6)} %  ${label(fns[e.key])}  (${file(fns[e.key])})');
     }
     return;
   }
