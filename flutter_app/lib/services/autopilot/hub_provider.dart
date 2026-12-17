@@ -5,6 +5,7 @@ import '../auto_harvest/auto_harvest_provider.dart';
 import '../auto_harvest/auto_harvest_save.dart';
 import '../auto_upgrade/auto_upgrade_provider.dart';
 import 'hub_settings.dart';
+import 'research_provider.dart';
 
 /// The state of the autopilot hub: "Stop all" and the order of the money.
 /// The areas look at [paused] before they act.
@@ -37,9 +38,11 @@ final autopilotHubProvider = ChangeNotifierProvider<AutopilotHubState>((ref) {
   final hub = AutopilotHubState();
   final harvest = ref.read(autoHarvestProvider);
   final upgrade = ref.read(autoUpgradeProvider);
+  final research = ref.read(researchAutopilotProvider);
   hub.onPaused = (paused) {
     harvest.paused = paused;
     upgrade.paused = paused;
+    research.paused = paused;
   };
   AutoHarvestSave.hubToSave = () => hub.settings;
   return hub;

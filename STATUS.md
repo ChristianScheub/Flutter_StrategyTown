@@ -1047,3 +1047,11 @@ Branch `autopilot-workers`. App only (`services/auto_harvest`): no rule, no new 
 - The Workers and Upgrades windows use the HUD style (`ui3d/hud/hud_window.dart`: `HudWindow`, `HudPill`, `HudCard`) instead of bottom sheets; the widget keys are unchanged. The Workers window shows the count per type and "Taken over by you: N – Give back".
 - A selected worker has the chip **Autopilot: Harvest / Build / By hand** (`AutoHarvestRunner.unitMode`, `setUnitMode`): a tap changes only this worker, in that order. The type setting stays the default of new workers. `giveBack(type)` returns the taken-over workers to the autopilot.
 - Decisions for the next steps: no stock-like goals ("Towers N") for the architects, only queued jobs; at the first switch-on "train an architect when none is free" is on and "build more libraries and universities" is off.
+
+## Research autopilot
+
+- The hub area **Research** (`widgets/research_autopilot_sheet.dart`, `services/autopilot/research_*`): off by default. Goal: recommended path (the star of the tech tree), reach an era (key technology first), or reach one technology (what leads there). Ties go by preference (balanced, economy, military); technologies a rival or ally knows are preferred (catch-up). Every free university starts the next technology on the player's turn; a university the player started by hand is left alone; if the next technology cannot be paid, it saves up for it.
+- Free era gift: asked (default) or picked (line with most units). Mastery levels with an idle university: off by default. "Build more libraries and universities" is stored here and is acted on by the architects.
+- `ResearchPlanner` is pure (the window's "Next up" preview and the runner use the same plan). Settings are saved under `auto_research_<slot>` (`AutoHarvestSave.areaToSave`/`pendingAreas`, shared with the architects and training areas).
+- New notice kinds `research`, `architect`, `training` for the round report.
+
