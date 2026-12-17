@@ -7,6 +7,9 @@ import '../../services/auto_harvest/send_build.dart';
 import '../../services/autopilot/architect_runner.dart';
 import '../../services/autopilot/architect_provider.dart';
 import '../../services/autopilot/architect_settings.dart';
+import '../../services/autopilot/training_provider.dart';
+import '../../services/autopilot/training_runner.dart';
+import '../../services/autopilot/training_settings.dart';
 import '../../utils/amounts.dart';
 import 'hud_style.dart';
 import 'hud_window.dart';
@@ -37,6 +40,7 @@ class PlanWindow extends ConsumerStatefulWidget {
 
 class _PlanWindowState extends ConsumerState<PlanWindow> {
   bool _adding = false;
+  bool _addingUnit = false;
 
   @override
   void initState() {
@@ -82,6 +86,7 @@ class _PlanWindowState extends ConsumerState<PlanWindow> {
   @override
   Widget build(BuildContext context) {
     final runner = ref.watch(architectAutopilotProvider);
+    final train = ref.watch(trainingAutopilotProvider);
     final state = ref.watch(gameStateProvider);
     final me = state.currentPlayerId;
     final area = CityArea.of(state);
@@ -123,8 +128,139 @@ class _PlanWindowState extends ConsumerState<PlanWindow> {
       );
     }
 
+
+    List<Widget> trainSection() {
+      final lines = train.linesOf(widget.cityId);
+      final rule = train.ruleOf(widget.cityId);
+      final next = [for (final st in train.plan(state, me)) if (st.cityId == widget.cityId) st];
+      final total = <ResourceType, int>{};
+      for (final st in next) {
+        for (final e in st.cost.entries) {
+          total[e.key] = (total[e.key] ?? 0) + e.value;
+        }
+      }
+      String unitName(UnitType t) => UnitFactory.createUnit(t, const Position(x: 0, y: 0), ownerID: '').spec.name;
+      return [
+        const SizedBox(height: 14),
+        Row(children: [
+          const Expanded(
+            child: Text('Train', style: TextStyle(color: HudStyle.gold, fontWeight: FontWeight.w800, fontSize: 14)),
+          ),
+          HudPill(
+            key: const ValueKey('trainAdd'),
+            label: _addingUnit ? 'Done' : 'Add line',
+            selected: _addingUnit,
+            onTap: () => setState(() => _addingUnit = !_addingUnit),
+          ),
+        ]),
+        const SizedBox(height: 8),
+        if (!train.enabled)
+          const HudCard(
+            accent: HudStyle.gold,
+            child: Text(
+              'The training autopilot is off: the lines are kept, but nothing is trained by itself. '
+              'Switch it on under Autopilot → Training.',
+              style: TextStyle(color: HudStyle.text, fontSize: 13),
+            ),
+          ),
+        if (_addingUnit) ...[
+          for (final (type, building) in TrainingRunner.trainable(state, me, widget.cityId))
+            HudCard(
+              key: ValueKey('trainType-${type.name}'),
+              accent: HudStyle.rim,
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('${unitName(type)} · ${SendBuild.nameOf(building.type)}',
+                    style: const TextStyle(color: HudStyle.text, fontWeight: FontWeight.w700)),
+                Text(costText(ResearchRules.trainingCost(state, me, building as UnitTrainer, type)),
+                    style: const TextStyle(color: HudStyle.muted, fontSize: 12.5)),
+                const SizedBox(height: 8),
+                Wrap(spacing: 8, runSpacing: 8, children: [
+                  for (final n in const [1, 3, 5])
+                    HudPill(
+                      key: ValueKey('trainCount-${type.name}-$n'),
+                      label: '$n ×',
+                      selected: false,
+                      onTap: () {
+                        train.add(widget.cityId, type, n);
+                        setState(() => _addingUnit = false);
+                      },
+                    ),
+                  HudPill(
+                    key: ValueKey('trainEvery-${type.name}'),
+                    label: 'Every round',
+                    selected: false,
+                    onTap: () {
+                      train.add(widget.cityId, type, 1, everyRound: true);
+                      setState(() => _addingUnit = false);
+                    },
+                  ),
+                ]),
+              ]),
+            ),
+        ] else if (lines.isEmpty)
+          const Text(
+            'No training lines. A line trains units in this city every round it can be paid: "3 ×" once, or '
+            '"Every round". Only units you have researched can be queued.',
+            style: TextStyle(color: HudStyle.muted, fontSize: 12.5),
+          )
+        else ...[
+          for (var i = 0; i < lines.length; i++)
+            HudCard(
+              key: ValueKey('trainLine-${lines[i].id}'),
+              accent: HudStyle.rim,
+              child: Row(children: [
+                Expanded(
+                  child: Text(
+                      lines[i].everyRound
+                          ? '${lines[i].count} × ${unitName(lines[i].type)} every round'
+                          : '${lines[i].count} × ${unitName(lines[i].type)}',
+                      style: const TextStyle(color: HudStyle.text, fontWeight: FontWeight.w700)),
+                ),
+                _iconButton(ValueKey('trainUp-${lines[i].id}'), Icons.arrow_upward, 'Earlier',
+                    i == 0 ? null : () => train.move(widget.cityId, lines[i].id, -1)),
+                _iconButton(ValueKey('trainDown-${lines[i].id}'), Icons.arrow_downward, 'Later',
+                    i == lines.length - 1 ? null : () => train.move(widget.cityId, lines[i].id, 1)),
+                _iconButton(ValueKey('trainRemove-${lines[i].id}'), Icons.delete_outline, 'Remove',
+                    () => train.remove(widget.cityId, lines[i].id)),
+              ]),
+            ),
+          const Text('Train', style: TextStyle(color: HudStyle.muted, fontSize: 12.5)),
+          const SizedBox(height: 4),
+          Wrap(spacing: 8, runSpacing: 8, children: [
+            for (final w in TrainWhen.values)
+              HudPill(
+                key: ValueKey('trainWhen-${w.name}'),
+                label: w.label,
+                selected: rule.when == w,
+                onTap: () => train.setRule(widget.cityId, rule.copyWith(when: w)),
+              ),
+          ]),
+          const SizedBox(height: 8),
+          const Text('Keep in the store', style: TextStyle(color: HudStyle.muted, fontSize: 12.5)),
+          const SizedBox(height: 4),
+          Wrap(spacing: 8, runSpacing: 8, children: [
+            for (final n in TrainRule.reserveChoices)
+              HudPill(
+                key: ValueKey('trainReserve-$n'),
+                label: '$n %',
+                selected: rule.reserve == n,
+                onTap: () => train.setRule(widget.cityId, rule.copyWith(reserve: n)),
+              ),
+          ]),
+          const SizedBox(height: 8),
+          Text(
+            next.isEmpty
+                ? 'Next round: nothing is trained.'
+                : 'Next round: ${next.length} ${next.length == 1 ? 'unit' : 'units'} for ${costText(total)}.',
+            key: const ValueKey('trainNext'),
+            style: const TextStyle(color: HudStyle.text, fontSize: 13),
+          ),
+        ],
+      ];
+    }
+
     return HudWindow(
-      title: 'Build plan · $name',
+      title: 'Plan · $name',
       icon: Icons.architecture,
       child: ListView(
         key: const ValueKey('planWindow'),
@@ -189,6 +325,7 @@ class _PlanWindowState extends ConsumerState<PlanWindow> {
             )
           else
             for (var i = 0; i < jobs.length; i++) row(jobs[i], i),
+          ...trainSection(),
         ],
       ),
     );

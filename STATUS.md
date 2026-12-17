@@ -1063,3 +1063,10 @@ Branch `autopilot-workers`. App only (`services/auto_harvest`): no rule, no new 
 - **Planned buildings show as ghosts** on both maps (see-through at 40 % opacity with a gold outline; `plannedGhosts` in `scene_painter.dart`, `plannedOpacity`).
 - Plans and settings are saved under `auto_architects_<slot>`; a plan whose city is lost is dropped.
 
+## Training queue per city
+
+- The hub area **Training** (`widgets/training_autopilot_sheet.dart`, `services/autopilot/training_*`), off by default. Every own city has training lines in its plan window (the "Plan" button of the city panel): "3 ×" once, or "Every round" (optionally until N cities). Only units that a trainer building of the city can train and that are researched can be queued. No stock targets.
+- Lines are worked in order at the start of the player's turn with ordinary `TrainUnit` commands. A line that cannot be paid makes the later lines of that city wait (it saves up). A once-line counts down and goes when done.
+- Rule row per city: train always or at war only; keep 0/10/25/40 % of the store (default 25). The window shows "Next round: N units for …" from the same planner that the run uses (`TrainingRunner.plan`).
+- Saved under `auto_training_<slot>`; "Stop all" pauses it. All five hub areas are now open.
+

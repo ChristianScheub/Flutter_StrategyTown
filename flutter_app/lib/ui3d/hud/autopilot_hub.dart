@@ -10,7 +10,9 @@ import '../../widgets/auto_upgrade_sheet.dart';
 import '../../services/autopilot/research_provider.dart';
 import '../../services/autopilot/architect_provider.dart';
 import '../../widgets/architect_autopilot_sheet.dart';
+import '../../services/autopilot/training_provider.dart';
 import '../../widgets/research_autopilot_sheet.dart';
+import '../../widgets/training_autopilot_sheet.dart';
 import '../../widgets/worker_autopilot_sheet.dart';
 import 'hud_style.dart';
 import 'hud_window.dart';
@@ -30,8 +32,8 @@ class AutopilotHub extends ConsumerWidget {
     AutopilotArea.upgrades: Icons.keyboard_double_arrow_up_rounded,
   };
 
-  /// Whether the area can be opened yet (the others come in later versions).
-  static bool available(AutopilotArea a) => a == AutopilotArea.workers || a == AutopilotArea.upgrades || a == AutopilotArea.research || a == AutopilotArea.architects;
+  /// Whether the area can be opened (all of them now).
+  static bool available(AutopilotArea a) => true;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -40,13 +42,14 @@ class AutopilotHub extends ConsumerWidget {
     final upgrades = ref.watch(autoUpgradeProvider).settings;
     final research = ref.watch(researchAutopilotProvider).settings;
     final architects = ref.watch(architectAutopilotProvider).settings;
+    final training = ref.watch(trainingAutopilotProvider);
     final s = hub.settings;
     bool isOn(AutopilotArea a) => switch (a) {
           AutopilotArea.workers => workers.isOn,
           AutopilotArea.upgrades => upgrades.isOn,
           AutopilotArea.research => research.enabled,
           AutopilotArea.architects => architects.enabled,
-          _ => false,
+          AutopilotArea.training => training.enabled,
         };
     String status(AutopilotArea a) {
       if (!available(a)) return 'Coming soon';
@@ -64,7 +67,8 @@ class AutopilotHub extends ConsumerWidget {
           ResearchAutopilotSheet.show(context);
         case AutopilotArea.architects:
           ArchitectAutopilotSheet.show(context);
-        default:
+        case AutopilotArea.training:
+          TrainingAutopilotSheet.show(context);
       }
     }
 
