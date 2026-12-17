@@ -46,6 +46,14 @@ void main() {
     await tester.pump();
     expect(container.read(autoHarvestProvider).hasOrder('lj'), isTrue);
 
+    // The fold hides the chips and the tiles, and brings them back.
+    await tester.tap(find.byKey(const ValueKey('panelFold')));
+    await tester.pump();
+    expect(find.byKey(const ValueKey('auto-harvest')), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('panelFold')));
+    await tester.pump();
+    expect(find.byKey(const ValueKey('auto-harvest')), findsOneWidget);
+
     // Without the switch the panel is as before.
     await tester.pumpWidget(app(panel(Selection(unitId: lj.id))));
     expect(find.byKey(const ValueKey('auto-harvest')), findsNothing);

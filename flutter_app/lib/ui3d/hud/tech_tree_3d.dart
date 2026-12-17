@@ -11,6 +11,9 @@ import 'mastery_panel.dart';
 import 'round_report.dart' show nearestCityName;
 import 'model_icon.dart' show ResourceIcon;
 import '../../utils/amounts.dart';
+import '../../services/autopilot/research_planner.dart';
+import '../../services/autopilot/research_provider.dart';
+import '../../services/autopilot/research_runner.dart';
 
 /// The two tabs of the research screen.
 enum TechTreeTab { research, mastery }
@@ -184,6 +187,9 @@ class _TechTree3DState extends ConsumerState<TechTree3D> {
     final selected = _selected == null ? null : tree.byId(_selected!);
     final visible = EraRules.visibleRivals(state, me);
     final star = EraView.recommended(state, me);
+    final auto = ref.watch(researchAutopilotProvider);
+    // The technology the research autopilot starts next (null: it is off).
+    _nextId = auto.settings.enabled ? ResearchPlanner.ranked(state, me, auto.settings).firstOrNull?.tech.id : null;
     final graph = _graph(techs, layout, state, me, research, compact, star, visible);
 
     Widget? sideColumn() {
@@ -236,6 +242,7 @@ class _TechTree3DState extends ConsumerState<TechTree3D> {
                       const Expanded(child: MasteryPanel()),
                     ] else ...[
                     _header(state, me, research, era, mode, star),
+                    _autoStrip(auto),
                     const Divider(height: 1, color: HudStyle.rim),
                     _gate(state, me, era, mode),
                     if (!ResearchRules.hasLibrary(state, me)) _noLibrary(),
@@ -295,6 +302,35 @@ class _TechTree3DState extends ConsumerState<TechTree3D> {
           ),
         ]),
       );
+
+  /// The technology the research autopilot takes next (set in [build]).
+  String? _nextId;
+
+  /// A thin strip under the header: the research autopilot's goal and its switch.
+  Widget _autoStrip(ResearchRunner auto) {
+    final s = auto.settings;
+    return Padding(
+      key: const ValueKey('techAutoStrip'),
+      padding: const EdgeInsets.fromLTRB(12, 0, 8, 2),
+      child: Row(children: [
+        Icon(Icons.auto_mode, size: 16, color: s.enabled ? HudStyle.gold : HudStyle.muted),
+        const SizedBox(width: 6),
+        Expanded(
+          child: Text(
+            s.enabled ? 'Autopilot · ${s.goal.label}' : 'Research autopilot is off',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(color: s.enabled ? HudStyle.text : HudStyle.muted, fontSize: 12.5),
+          ),
+        ),
+        Switch(
+          key: const ValueKey('techAutoSwitch'),
+          value: s.enabled,
+          onChanged: (v) => auto.update(s.copyWith(enabled: v)),
+        ),
+      ]),
+    );
+  }
 
   Widget _header(GameState state, String me, PlayerResearch research, int era, _Mode mode, String? star) {
     final tree = TechTree.standard;
@@ -932,6 +968,19 @@ class _TechTree3DState extends ConsumerState<TechTree3D> {
                           const Padding(
                               padding: EdgeInsets.only(left: 2),
                               child: Icon(Icons.star, key: ValueKey('recommendedStar'), size: 20, color: HudStyle.gold)),
+                        if (_nextId == t.id)
+                          Container(
+                            key: const ValueKey('nextTag'),
+                            margin: const EdgeInsets.only(left: 4),
+                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                            decoration: BoxDecoration(
+                              color: const Color(0x33E3C27E),
+                              borderRadius: BorderRadius.circular(8),
+                              border: Border.all(color: HudStyle.gold),
+                            ),
+                            child: const Text('NEXT',
+                                style: TextStyle(color: HudStyle.gold, fontSize: 10, fontWeight: FontWeight.w800)),
+                          ),
                       ],
                     ),
                   ),
@@ -966,7 +1015,7 @@ class _TechTree3DState extends ConsumerState<TechTree3D> {
     final hasLibrary = ResearchRules.hasLibrary(state, me);
     final unis = state.buildings.where((b) => b.ownerID == me && b.type == BuildingType.university).length;
     final libraries = state.buildings.where((b) => b.ownerID == me && b.type == BuildingType.library).length;
-    return Padding(
+    return SingleChildScrollView(
       key: const ValueKey('techEmpty'),
       padding: const EdgeInsets.all(14),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

@@ -1,5 +1,7 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'package:flutter_city_frontend/services/autopilot/research_provider.dart';
+import 'package:flutter_city_frontend/services/autopilot/research_settings.dart';
 import 'package:flutter_city_frontend/ui3d/hud/era_view.dart';
 import 'package:flutter_city_frontend/ui3d/hud/hud_style.dart';
 import 'package:flutter_city_frontend/ui3d/hud/tech_tree_3d.dart';
@@ -46,6 +48,22 @@ void main() {
     if (!library) s = s.copyWith(buildings: [for (final b in s.buildings) if (!(b.ownerID == 'h' && b.type == BuildingType.library)) b]);
     return s;
   }
+
+  testWidgets('the autopilot strip: off by default, a NEXT tag on the technology it takes next when on', (tester) async {
+    final c = await open(tester, third(), size: desktop);
+    expect(find.byKey(const ValueKey('techAutoStrip')), findsOneWidget);
+    expect(find.text('Research autopilot is off'), findsOneWidget);
+    expect(find.byKey(const ValueKey('nextTag')), findsNothing);
+    c.read(researchAutopilotProvider).restore(const ResearchSettings(enabled: true));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Autopilot ·'), findsOneWidget);
+    expect(find.byKey(const ValueKey('nextTag')), findsOneWidget);
+    // the switch turns it off again
+    await tester.tap(find.byKey(const ValueKey('techAutoSwitch')));
+    await tester.pumpAndSettle();
+    expect(c.read(researchAutopilotProvider).settings.enabled, isFalse);
+    expect(find.byKey(const ValueKey('nextTag')), findsNothing);
+  });
 
   testWidgets('five eras, and the planned first and last era as locked tabs', (tester) async {
     await open(tester, third());
