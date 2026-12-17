@@ -74,3 +74,6 @@ Trainingsstand.
 Das Training spielt zurzeit nur zu zweit auf kleiner Karte gegen Hard und Very hard (Charakter
 "balanced"), in `nn-training/lauf2`. So sieht man klarer, ob sich etwas verbessert. Der alte Lauf in
 `lauf1` bleibt liegen.
+
+Seit Generation 31: der Gegner ist zu 60 % Hard mit doppelten Start-Ressourcen, zu 40 % Very hard,
+mit größeren Probeänderungen. Läuft in `nn-training/lauf3`; `lauf2` bleibt liegen.
