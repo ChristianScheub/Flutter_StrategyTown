@@ -103,6 +103,17 @@ void main() {
       expect(rig.notices.where((n) => n.text.contains('has its workers')), isNotEmpty);
     });
 
+    test('when every near field is taken the rest walk on to farther ones instead of waiting', () {
+      // Two fields near (room for two farmers each), the rest 30 and 36 steps away.
+      final units = [for (var i = 0; i < 8; i++) unitAt(UnitType.farmer, 5, 5, id: 'f$i')];
+      final rig = Rig(world(testMap(size: 60, tiles: [food(8, 5, 90), food(5, 8, 90), food(35, 5, 90), food(5, 41, 90)]), units));
+      rig.runner.restore({for (final u in units) u.id: AutoOrder(ResourceType.food)}, rig.state);
+      rig.round();
+      final targets = rig.runner.harvestTargets.values.toSet();
+      expect(targets, containsAll([const Position(x: 35, y: 5), const Position(x: 5, y: 41)]));
+      expect(rig.notices.where((n) => n.text.contains('has its workers')), isEmpty);
+    });
+
     test('the same game gives the same result twice', () {
       String run() {
         final rig = farmers(n: 12);

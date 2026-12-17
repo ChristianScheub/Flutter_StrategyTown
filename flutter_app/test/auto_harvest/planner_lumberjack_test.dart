@@ -48,9 +48,16 @@ void main() {
     expect(plan.notices.single.text, 'Lumberjack: walking to the next forest');
   });
 
+  test('a forest 36 steps away is walked to, not waited for', () {
+    final lj = unitAt(UnitType.lumberjack, 5, 5, id: 'lj');
+    final s = world(testMap(tiles: [forest(23, 23, 40)]), [lj]);
+    final plan = AutoHarvestService.planTurn(s, 'player', orderFor('lj'));
+    expect(plan.commands.single, isA<MoveUnit>());
+  });
+
   test('nothing in reach: no command, a message, the order stays', () {
     final lj = unitAt(UnitType.lumberjack, 5, 5, id: 'lj');
-    final s = world(testMap(tiles: [forest(23, 23, 40)]), [lj]); // 36 steps away
+    final s = world(testMap(size: 70, tiles: [forest(60, 60, 40)]), [lj]); // 110 steps away, past the 40 it looks
     final plan = AutoHarvestService.planTurn(s, 'player', orderFor('lj'));
     expect(plan.commands, isEmpty);
     expect(plan.dropped, isEmpty);

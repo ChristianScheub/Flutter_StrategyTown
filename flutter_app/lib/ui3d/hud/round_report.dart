@@ -309,7 +309,27 @@ class RoundReport {
   /// progress (walking on) is left out.
   static List<ReportEntry> fromNotices(GameState state, List<AutoNotice> notices) {
     final out = <ReportEntry>[];
+    // Units that say the same thing (twenty farmers that wait for a free
+    // field) are one line: "Farmer: ... (x20)", shown at the first of them.
+    // "Every field has its workers, waiting" is no news for the player: the
+    // worker autopilot's window counts the waiting ones.
+    notices = [
+      for (final n in notices)
+        if (!(n.kind == AutoNoticeKind.waiting && n.text.contains('has its workers'))) n,
+    ];
+    final counts = <String, int>{};
     for (final n in notices) {
+      counts['${n.kind.name}|${n.text}'] = (counts['${n.kind.name}|${n.text}'] ?? 0) + 1;
+    }
+    final seen = <String>{};
+    final merged = <AutoNotice>[];
+    for (final n in notices) {
+      final key = '${n.kind.name}|${n.text}';
+      if (!seen.add(key)) continue;
+      final count = counts[key]!;
+      merged.add(count == 1 ? n : AutoNotice(n.unitId, n.kind, '${n.text} (\u00d7$count)'));
+    }
+    for (final n in merged) {
       final at = GameState.unitById(state.units, n.unitId)?.position;
       switch (n.kind) {
         case AutoNoticeKind.arrived:
