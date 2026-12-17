@@ -4,6 +4,8 @@ import 'package:game_core/game_core.dart';
 import '../auto_harvest/auto_harvest_save.dart';
 import 'architect_provider.dart';
 import 'conductor_provider.dart';
+import 'repair_provider.dart';
+import 'repair_settings.dart';
 import 'research_provider.dart';
 import 'training_provider.dart';
 import 'research_settings.dart';
@@ -17,12 +19,14 @@ void autopilotAreasOnGameChanged(WidgetRef ref, GameState? before, GameState nex
   final research = ref.read(researchAutopilotProvider);
   final architects = ref.read(architectAutopilotProvider);
   final training = ref.read(trainingAutopilotProvider);
+  final repair = ref.read(repairAutopilotProvider);
   final conductor = ref.read(autopilotConductorProvider);
   if (loaded != null) {
     AutoHarvestSave.pendingAreas = null;
     research.restore(ResearchSettings.fromJson(loaded['research']));
     architects.restore(loaded['architects']);
     training.restore(loaded['training']);
+    repair.restore(RepairSettings.fromJson(loaded['repair']));
     return;
   }
   if (before == null ||
@@ -32,6 +36,7 @@ void autopilotAreasOnGameChanged(WidgetRef ref, GameState? before, GameState nex
     research.clearAll();
     architects.clearAll();
     training.clearAll();
+    repair.clearAll();
     conductor.clear();
     return;
   }
@@ -39,5 +44,6 @@ void autopilotAreasOnGameChanged(WidgetRef ref, GameState? before, GameState nex
   research.observe(before, next);
   architects.observe(before, next);
   training.observe(before, next);
+  repair.observe(before, next);
   conductor.observe(before, next);
 }
