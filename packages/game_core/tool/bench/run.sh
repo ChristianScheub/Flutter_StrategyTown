@@ -9,6 +9,7 @@
 #   bash tool/bench/run.sh ab <base> [head]  two programs built and run side by side: speed AND identical play.
 #                                          Without <head> the head is this checkout as it is, uncommitted changes included.
 #   bash tool/bench/run.sh baseline        measure again and store it as the baseline of this machine
+#   bash tool/bench/run.sh modules         only the time per AI module (military, hunt, diplomacy ...), ~1.5 min
 #   bash tool/bench/run.sh list            the scenarios
 #   bash tool/bench/run.sh selftest        checks of this tool itself (~10 s); not part of `dart test` or any pipeline
 #
@@ -38,6 +39,7 @@ case "$cmd" in
   golden-full) build; "${BENCH[@]}" golden --suite full "$@" ;;
   check) build; "${BENCH[@]}" golden "$@"; "${BENCH[@]}" run "$@" ;;
   baseline) build; "${BENCH[@]}" run --suite full --reps 5 --update-baseline "$@" ;;
+  modules) build; "${BENCH[@]}" modules "$@" ;;
   list) build; "${BENCH[@]}" list ;;
   selftest) build; "${BENCH[@]}" selftest ;;
   ab)
