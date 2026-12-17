@@ -48,6 +48,8 @@ import '../services/auto_harvest/auto_harvest_provider.dart';
 import '../services/auto_upgrade/auto_upgrade_provider.dart';
 import '../ui3d/hud/autopilot_hub.dart';
 import '../services/autopilot/hub_provider.dart';
+import '../services/autopilot/autopilot_areas.dart';
+import '../services/autopilot/research_provider.dart';
 import '../services/auto_harvest/auto_harvest_save.dart';
 import '../services/auto_harvest/auto_travel_service.dart';
 import '../services/auto_harvest/send_build.dart';
@@ -353,6 +355,11 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     };
     final autoUpgrade = ref.read(autoUpgradeProvider);
     ref.read(autopilotHubProvider);
+    ref.read(researchAutopilotProvider).onNotices = (notices) {
+      if (!mounted) return;
+      if (_intoReport(RoundReport.fromNotices(ref.read(gameStateProvider), notices))) return;
+      showAutoHarvestNotices(context, notices);
+    };
     AutoHarvestSave.upgradeToSave = () => autoUpgrade.settings;
     autoUpgrade.onNotices = (notices) {
       if (!mounted) return;
@@ -1438,7 +1445,9 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
               children: [
                 const Icon(Icons.auto_mode),
                 const SizedBox(width: 8),
-                Text(ref.read(autoHarvestProvider).autopilot.isOn || ref.read(autoUpgradeProvider).settings.isOn
+                Text(ref.read(autoHarvestProvider).autopilot.isOn ||
+                        ref.read(autoUpgradeProvider).settings.isOn ||
+                        ref.read(researchAutopilotProvider).settings.enabled
                     ? 'Autopilot (on)'
                     : 'Autopilot'),
               ],
@@ -2228,6 +2237,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
               next.turn < previous.turn ||
               next.map.seed != previous.map.seed ||
               next.playerManager.playerIds.length != previous.playerManager.playerIds.length);
+      autopilotAreasOnGameChanged(ref, previous, next);
       wallPlansOnGameChanged(ref.read(wallPlanProvider), previous, next);
     });
     if (_map3d) return _build3d(gameState, selection);

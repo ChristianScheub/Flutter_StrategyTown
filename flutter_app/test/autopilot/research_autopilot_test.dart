@@ -1,0 +1,135 @@
+import 'package:flutter_city_frontend/services/autopilot/research_planner.dart';
+import 'package:flutter_city_frontend/services/autopilot/research_runner.dart';
+import 'package:flutter_city_frontend/services/autopilot/research_settings.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:game_core/game_core.dart';
+
+import '../auto_harvest/test_world.dart';
+
+const me = 'player';
+
+GameState rich(GameState s) => s.updatePlayerResources(
+    me,
+    s.getPlayerResources(me).addMultiple({
+      ResourceType.wood: 100000,
+      ResourceType.stone: 100000,
+      ResourceType.iron: 100000,
+      ResourceType.food: 100000,
+    }));
+
+GameState withLab({int universities = 1}) {
+  final s = world(testMap(), [], buildings: [
+    Building.create(BuildingType.library, const Position(x: 3, y: 3), ownerID: me),
+    for (var i = 0; i < universities; i++)
+      Building.create(BuildingType.university, Position(x: 5 + i * 2, y: 5), ownerID: me),
+  ]);
+  return rich(s);
+}
+
+void main() {
+  const on = ResearchSettings(enabled: true);
+
+  test('settings: default off, json round trip, junk falls back', () {
+    expect(ResearchSettings.off.enabled, isFalse);
+    expect(ResearchSettings.off.mastery, isFalse);
+    expect(ResearchSettings.off.buildMore, isFalse);
+    const s = ResearchSettings(enabled: true, goal: ResearchGoal.era, era: 3, pickGift: true, mastery: true);
+    expect(ResearchSettings.fromJson(s.toJson()), s);
+    expect(ResearchSettings.fromJson('x'), ResearchSettings.off);
+    expect(ResearchSettings.fromJson({'era': 99, 'goal': 'nope'}).era, 2);
+  });
+
+  test('without a library nothing is planned', () {
+    final s = rich(world(testMap(), [], buildings: [Building.create(BuildingType.university, const Position(x: 5, y: 5), ownerID: me)]));
+    expect(ResearchPlanner.ranked(s, me, on), isEmpty);
+  });
+
+  test('the plan fills every free university with a different technology', () {
+    final s = withLab(universities: 2);
+    final steps = ResearchPlanner.steps(s, me, on);
+    final started = steps.map((e) => e.$1).whereType<StartResearch>().toList();
+    expect(started.length, 2);
+    expect(started[0].techId, isNot(started[1].techId));
+    expect(started[0].universityId, isNot(started[1].universityId));
+  });
+
+  test('the first pick is the star of the tree (recommended path)', () {
+    final s = withLab();
+    final first = ResearchPlanner.ranked(s, me, on).first;
+    expect(first.reason, 'recommended');
+  });
+
+  test('goal: one technology only takes what leads there', () {
+    final s = withLab();
+    final target = TechTree.standard.technologies.firstWhere((t) => t.implemented && t.requires.isNotEmpty);
+    final closure = <String>{};
+    void walk(String id) {
+      if (!closure.add(id)) return;
+      for (final q in TechTree.standard.byId(id)!.requires) {
+        walk(q);
+      }
+    }
+
+    walk(target.id);
+    final ranked = ResearchPlanner.ranked(s, me, ResearchSettings(enabled: true, goal: ResearchGoal.tech, techId: target.id));
+    expect(ranked, isNotEmpty);
+    for (final p in ranked) {
+      expect(closure, contains(p.tech.id));
+    }
+  });
+
+  test('goal: an era already reached gives nothing', () {
+    final s = withLab();
+    expect(ResearchPlanner.ranked(s, me, const ResearchSettings(enabled: true, goal: ResearchGoal.era, era: 1)), isEmpty);
+  });
+
+  test('the same state gives the same plan', () {
+    final s = withLab(universities: 2);
+    String sig() => ResearchPlanner.steps(s, me, on).map((e) => '${e.$1.type}:${e.$2}').join('|');
+    expect(sig(), sig());
+  });
+
+  group('the runner', () {
+    ResearchRunner runnerFor(GameState Function() read, GameState Function(GameState) set) =>
+        ResearchRunner(read: read, dispatch: (c) {
+          final r = executeCommand(read(), c);
+          if (r.ok) set(r.state);
+          return r;
+        }, schedule: (f) => f());
+
+    test('switching on starts research at once, once a turn; off does nothing', () {
+      var s = withLab();
+      final runner = runnerFor(() => s, (n) => s = n);
+      runner.update(const ResearchSettings(enabled: false, goal: ResearchGoal.era));
+      expect(s.researchOf(me).active, isEmpty);
+      runner.update(on);
+      expect(s.researchOf(me).active.length, 1);
+      expect(runner.last, isNotEmpty);
+    });
+
+    test('paused does nothing', () {
+      var s = withLab();
+      final runner = runnerFor(() => s, (n) => s = n)..paused = true;
+      runner.update(on);
+      expect(s.researchOf(me).active, isEmpty);
+    });
+
+    test('a university the player started by hand is left alone', () {
+      var s = withLab();
+      final uni = s.buildings.firstWhere((b) => b.type == BuildingType.university);
+      final tech = ResearchPlanner.ranked(s, me, on).first.tech;
+      s = applyAll(s, [StartResearch(me, uni.id, tech.id)]);
+      final runner = runnerFor(() => s, (n) => s = n);
+      runner.update(on);
+      expect(s.researchOf(me).active.length, 1);
+    });
+
+    test('a pending era gift is picked only when asked for', () {
+      var s = withLab();
+      final r = s.researchOf(me);
+      s = s.copyWith(research: {...s.research, me: r.copyWith(giftsPending: 1)});
+      expect(ResearchPlanner.steps(s, me, on).any((e) => e.$1 is ChooseEraGift), isFalse);
+      expect(ResearchPlanner.steps(s, me, const ResearchSettings(enabled: true, pickGift: true)).any((e) => e.$1 is ChooseEraGift), isTrue);
+    });
+  });
+}

@@ -7,6 +7,8 @@ import '../../services/auto_upgrade/auto_upgrade_provider.dart';
 import '../../services/autopilot/hub_provider.dart';
 import '../../services/autopilot/hub_settings.dart';
 import '../../widgets/auto_upgrade_sheet.dart';
+import '../../services/autopilot/research_provider.dart';
+import '../../widgets/research_autopilot_sheet.dart';
 import '../../widgets/worker_autopilot_sheet.dart';
 import 'hud_style.dart';
 import 'hud_window.dart';
@@ -27,17 +29,19 @@ class AutopilotHub extends ConsumerWidget {
   };
 
   /// Whether the area can be opened yet (the others come in later versions).
-  static bool available(AutopilotArea a) => a == AutopilotArea.workers || a == AutopilotArea.upgrades;
+  static bool available(AutopilotArea a) => a == AutopilotArea.workers || a == AutopilotArea.upgrades || a == AutopilotArea.research;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final hub = ref.watch(autopilotHubProvider);
     final workers = ref.watch(autoHarvestProvider).autopilot;
     final upgrades = ref.watch(autoUpgradeProvider).settings;
+    final research = ref.watch(researchAutopilotProvider).settings;
     final s = hub.settings;
     bool isOn(AutopilotArea a) => switch (a) {
           AutopilotArea.workers => workers.isOn,
           AutopilotArea.upgrades => upgrades.isOn,
+          AutopilotArea.research => research.enabled,
           _ => false,
         };
     String status(AutopilotArea a) {
@@ -52,6 +56,8 @@ class AutopilotHub extends ConsumerWidget {
           WorkerAutopilotSheet.show(context);
         case AutopilotArea.upgrades:
           AutoUpgradeSheet.show(context);
+        case AutopilotArea.research:
+          ResearchAutopilotSheet.show(context);
         default:
       }
     }

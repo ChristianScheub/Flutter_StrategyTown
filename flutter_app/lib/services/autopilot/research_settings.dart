@@ -1,0 +1,135 @@
+/// What the research autopilot researches.
+enum ResearchGoal {
+  recommended('Recommended path', 'Follows the star of the tech tree.'),
+  era('Reach an era', 'Researches what opens the chosen era, key technology first.'),
+  tech('Reach one technology', 'Researches the technology and everything it needs.');
+
+  final String label, help;
+  const ResearchGoal(this.label, this.help);
+}
+
+/// Breaks ties between technologies that fit the goal.
+enum ResearchPreference {
+  balanced('Balanced'),
+  economy('Economy'),
+  military('Military');
+
+  final String label;
+  const ResearchPreference(this.label);
+}
+
+/// The settings of the research autopilot (app only, saved next to the game).
+class ResearchSettings {
+  final bool enabled;
+  final ResearchGoal goal;
+
+  /// The era (2 to 5) of the goal "Reach an era".
+  final int era;
+
+  /// The technology of the goal "Reach one technology".
+  final String? techId;
+  final ResearchPreference preference;
+
+  /// Technologies a rival or ally has are cheaper (catch-up): take them first.
+  final bool preferRival;
+
+  /// Free era gift: false asks the player, true picks the line with most units.
+  final bool pickGift;
+
+  /// Buy mastery levels with a university that would be idle.
+  final bool mastery;
+
+  /// Build more libraries and universities (done by the architects, shared
+  /// with their goal "Research buildings").
+  final bool buildMore;
+
+  const ResearchSettings({
+    this.enabled = false,
+    this.goal = ResearchGoal.recommended,
+    this.era = 2,
+    this.techId,
+    this.preference = ResearchPreference.balanced,
+    this.preferRival = true,
+    this.pickGift = false,
+    this.mastery = false,
+    this.buildMore = false,
+  });
+
+  static const ResearchSettings off = ResearchSettings();
+
+  ResearchSettings copyWith({
+    bool? enabled,
+    ResearchGoal? goal,
+    int? era,
+    String? techId,
+    ResearchPreference? preference,
+    bool? preferRival,
+    bool? pickGift,
+    bool? mastery,
+    bool? buildMore,
+  }) =>
+      ResearchSettings(
+        enabled: enabled ?? this.enabled,
+        goal: goal ?? this.goal,
+        era: era ?? this.era,
+        techId: techId ?? this.techId,
+        preference: preference ?? this.preference,
+        preferRival: preferRival ?? this.preferRival,
+        pickGift: pickGift ?? this.pickGift,
+        mastery: mastery ?? this.mastery,
+        buildMore: buildMore ?? this.buildMore,
+      );
+
+  bool get isOn => enabled;
+
+  Map<String, dynamic> toJson() => {
+        'enabled': enabled,
+        'goal': goal.name,
+        'era': era,
+        if (techId != null) 'techId': techId,
+        'preference': preference.name,
+        'preferRival': preferRival,
+        'pickGift': pickGift,
+        'mastery': mastery,
+        'buildMore': buildMore,
+      };
+
+  factory ResearchSettings.fromJson(Object? json) {
+    if (json is! Map) return off;
+    T pick<T extends Enum>(List<T> values, Object? name, T fallback) {
+      for (final v in values) {
+        if (v.name == name) return v;
+      }
+      return fallback;
+    }
+
+    final era = json['era'];
+    return ResearchSettings(
+      enabled: json['enabled'] == true,
+      goal: pick(ResearchGoal.values, json['goal'], ResearchGoal.recommended),
+      era: era is int && era >= 2 && era <= 5 ? era : 2,
+      techId: json['techId'] is String ? json['techId'] as String : null,
+      preference: pick(ResearchPreference.values, json['preference'], ResearchPreference.balanced),
+      preferRival: json['preferRival'] != false,
+      pickGift: json['pickGift'] == true,
+      mastery: json['mastery'] == true,
+      buildMore: json['buildMore'] == true,
+    );
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      other is ResearchSettings &&
+      other.enabled == enabled &&
+      other.goal == goal &&
+      other.era == era &&
+      other.techId == techId &&
+      other.preference == preference &&
+      other.preferRival == preferRival &&
+      other.pickGift == pickGift &&
+      other.mastery == mastery &&
+      other.buildMore == buildMore;
+
+  @override
+  int get hashCode => Object.hash(enabled, goal, era, techId, preference, preferRival, pickGift, mastery, buildMore);
+}

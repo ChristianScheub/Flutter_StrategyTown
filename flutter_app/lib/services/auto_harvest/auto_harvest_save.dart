@@ -51,6 +51,15 @@ class AutoHarvestSave {
   /// The hub settings of the game loaded last, until the game screen takes them over.
   static HubSettings? pendingHub;
 
+  /// More autopilot areas (research, architects, training) each keep one JSON
+  /// under `auto_<name>_<saveKey>`: what to save with the next game (null: the
+  /// area is at its default, nothing is stored) and what a loaded game brought.
+  static final Map<String, Object? Function()> areaToSave = {};
+  static Map<String, Object?>? pendingAreas;
+  static const List<String> areaNames = ['research', 'architects', 'training'];
+
+  static String areaKeyFor(String name, String saveKey) => 'auto_${name}_$saveKey';
+
   /// Where the orders of the save [saveKey] are kept.
   static String keyFor(String saveKey) => '$keyPrefix$saveKey';
 
@@ -80,6 +89,14 @@ class AutoHarvestSave {
       await store.remove(hubKeyFor(saveKey));
     } else {
       await store.write(hubKeyFor(saveKey), jsonEncode(hub.toJson()));
+    }
+    for (final name in areaNames) {
+      final json = areaToSave[name]?.call();
+      if (json == null) {
+        await store.remove(areaKeyFor(name, saveKey));
+      } else {
+        await store.write(areaKeyFor(name, saveKey), jsonEncode(json));
+      }
     }
     final orders = ordersToSave?.call() ?? const <String, AutoOrder>{};
     if (orders.isEmpty) {
@@ -135,6 +152,15 @@ class AutoHarvestSave {
       }
     }
     pendingHub = hub;
+    final areas = <String, Object?>{};
+    for (final name in areaNames) {
+      final text = await store.read(areaKeyFor(name, saveKey));
+      if (text == null) continue;
+      try {
+        areas[name] = jsonDecode(text);
+      } catch (_) {}
+    }
+    pendingAreas = areas;
   }
 
   static Future<void> deleteFor(SaveStore store, String saveKey) async {
@@ -142,5 +168,8 @@ class AutoHarvestSave {
     await store.remove(upgradeKeyFor(saveKey));
     await store.remove(workersKeyFor(saveKey));
     await store.remove(hubKeyFor(saveKey));
+    for (final name in areaNames) {
+      await store.remove(areaKeyFor(name, saveKey));
+    }
   }
 }

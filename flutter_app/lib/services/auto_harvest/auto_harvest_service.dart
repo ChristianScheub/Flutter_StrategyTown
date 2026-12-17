@@ -50,6 +50,15 @@ enum AutoNoticeKind {
 
   /// The worker autopilot gave orders to workers this round.
   autopilot,
+
+  /// The research autopilot started research this round.
+  research,
+
+  /// The architects built or sent an architect.
+  architect,
+
+  /// The training queue trained units.
+  training,
 }
 
 class AutoNotice {

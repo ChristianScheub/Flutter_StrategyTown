@@ -1,0 +1,96 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+import 'package:game_core/game_core.dart';
+
+import '../auto_harvest/auto_harvest_service.dart';
+import 'research_planner.dart';
+import 'research_settings.dart';
+
+/// Starts research for the human player at the start of each of their turns
+/// (app only): every free university gets the next technology of the goal.
+/// It gives the ordinary commands, so the rules and the recording see what a
+/// click would give.
+class ResearchRunner extends ChangeNotifier {
+  ResearchRunner({required this.read, required this.dispatch, void Function(void Function())? schedule})
+      : _schedule = schedule ?? scheduleMicrotask;
+
+  final GameState Function() read;
+  final ActionResult Function(GameCommand command) dispatch;
+  void Function(List<AutoNotice> notices)? onNotices;
+  final void Function(void Function()) _schedule;
+
+  ResearchSettings _settings = ResearchSettings.off;
+  ResearchSettings get settings => _settings;
+
+  /// "Stop all" of the hub.
+  bool paused = false;
+
+  final Set<(int, String)> _done = {};
+  bool _running = false;
+
+  /// What the last run did (lines for the report), for tests and the window.
+  List<String> last = const [];
+
+  void update(ResearchSettings next) {
+    if (next == _settings) return;
+    _settings = next;
+    notifyListeners();
+    if (!next.enabled) return;
+    final state = read();
+    if (_done.add((state.turn, state.currentPlayerId))) _run(state.currentPlayerId);
+  }
+
+  void clearAll() {
+    _done.clear();
+    last = const [];
+    if (_settings == ResearchSettings.off) return;
+    _settings = ResearchSettings.off;
+    notifyListeners();
+  }
+
+  void restore(ResearchSettings settings) {
+    _done.clear();
+    _settings = settings;
+    notifyListeners();
+  }
+
+  void observe(GameState? before, GameState next) {
+    if (before == null || _running || !_settings.enabled) return;
+    final player = next.currentPlayerId;
+    final newTurn = next.turn != before.turn || player != before.currentPlayerId;
+    if (newTurn && next.isHumanPlayer(player) && !next.isGameOver) {
+      if (_done.add((next.turn, player))) _schedule(() => _run(player));
+    }
+  }
+
+  void _run(String playerId) {
+    if (_running || paused || !_settings.enabled) return;
+    final start = read();
+    if (start.currentPlayerId != playerId || !start.isHumanPlayer(playerId) || start.isGameOver) return;
+    _running = true;
+    final lines = <String>[];
+    try {
+      final steps = ResearchPlanner.steps(start, playerId, _settings);
+      var masteryDone = false;
+      for (final (command, why) in steps) {
+        if (command is BuyMastery) {
+          if (masteryDone) continue;
+          if (dispatch(command).ok) {
+            masteryDone = true;
+            lines.add(why);
+          }
+          continue;
+        }
+        if (dispatch(command).ok) lines.add(why);
+      }
+    } finally {
+      _running = false;
+    }
+    last = lines;
+    notifyListeners();
+    if (lines.isNotEmpty) {
+      onNotices?.call([AutoNotice('', AutoNoticeKind.research, 'Research autopilot: ${lines.join(', ')}')]);
+    }
+  }
+}
