@@ -26,6 +26,13 @@ class ResearchRunner extends ChangeNotifier {
   /// "Stop all" of the hub.
   bool paused = false;
 
+  /// The autopilot conductor starts the turn (see the hub's money order).
+  bool deferTurn = false;
+
+  void startTurn(String playerId) {
+    if (_settings.enabled) _run(playerId);
+  }
+
   final Set<(int, String)> _done = {};
   bool _running = false;
 
@@ -57,7 +64,7 @@ class ResearchRunner extends ChangeNotifier {
   }
 
   void observe(GameState? before, GameState next) {
-    if (before == null || _running || !_settings.enabled) return;
+    if (before == null || _running || deferTurn || !_settings.enabled) return;
     final player = next.currentPlayerId;
     final newTurn = next.turn != before.turn || player != before.currentPlayerId;
     if (newTurn && next.isHumanPlayer(player) && !next.isGameOver) {

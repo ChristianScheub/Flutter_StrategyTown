@@ -39,6 +39,13 @@ class TrainingRunner extends ChangeNotifier {
   /// "Stop all" of the hub.
   bool paused = false;
 
+  /// The autopilot conductor starts the turn (see the hub's money order).
+  bool deferTurn = false;
+
+  void startTurn(String playerId) {
+    if (_enabled) _run(playerId);
+  }
+
   final Set<(int, String)> _done = {};
   bool _running = false;
   List<String> last = const [];
@@ -225,7 +232,7 @@ class TrainingRunner extends ChangeNotifier {
   // ---- the turn -----------------------------------------------------------------------------
 
   void observe(GameState? before, GameState next) {
-    if (before == null || _running || !_enabled) return;
+    if (before == null || _running || deferTurn || !_enabled) return;
     final player = next.currentPlayerId;
     final newTurn = next.turn != before.turn || player != before.currentPlayerId;
     if (newTurn && next.isHumanPlayer(player) && !next.isGameOver) {
