@@ -8,6 +8,7 @@ import 'hub_settings.dart';
 import 'architect_provider.dart';
 import 'repair_provider.dart';
 import 'research_provider.dart';
+import 'rotation_provider.dart';
 import 'training_provider.dart';
 
 /// The state of the autopilot hub: "Stop all" and the order of the money.
@@ -45,6 +46,7 @@ final autopilotHubProvider = ChangeNotifierProvider<AutopilotHubState>((ref) {
   final architects = ref.read(architectAutopilotProvider);
   final training = ref.read(trainingAutopilotProvider);
   final repair = ref.read(repairAutopilotProvider);
+  final rotation = ref.read(rotationAutopilotProvider);
   hub.onPaused = (paused) {
     harvest.paused = paused;
     upgrade.paused = paused;
@@ -52,6 +54,7 @@ final autopilotHubProvider = ChangeNotifierProvider<AutopilotHubState>((ref) {
     architects.paused = paused;
     training.paused = paused;
     repair.paused = paused;
+    rotation.paused = paused;
   };
   AutoHarvestSave.hubToSave = () => hub.settings;
   return hub;

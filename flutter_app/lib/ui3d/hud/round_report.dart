@@ -346,6 +346,8 @@ class RoundReport {
           out.add(ReportEntry(ReportSection.done, Icons.school_outlined, HudStyle.good, n.text));
         case AutoNoticeKind.architect:
           out.add(ReportEntry(ReportSection.done, Icons.architecture, HudStyle.good, n.text));
+        case AutoNoticeKind.rotation:
+          out.add(ReportEntry(ReportSection.done, Icons.healing_outlined, HudStyle.good, n.text));
         case AutoNoticeKind.repair:
           out.add(ReportEntry(ReportSection.done, Icons.build_circle_outlined, HudStyle.good, n.text));
         case AutoNoticeKind.training:

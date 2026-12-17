@@ -45,7 +45,8 @@ class HudWindow extends StatelessWidget {
                 constraints: BoxConstraints(maxWidth: maxWidth),
                 child: Container(
                   margin: const EdgeInsets.all(12),
-                  decoration: HudStyle.box(color: HudStyle.panelSolid, radius: 16),
+                  // Fully opaque: a window opened over another one must not show it through.
+                  decoration: HudStyle.box(color: const Color(0xFF131A24), radius: 16),
                   child: Material(
                     type: MaterialType.transparency,
                     child: Column(children: [

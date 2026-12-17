@@ -81,9 +81,10 @@ void main() {
   });
 
   test('the repair area is in the hub order, last by default, and an old save without it gets it at the end', () {
-    expect(HubSettings.defaultOrder.last, AutopilotArea.repair);
+    expect(HubSettings.defaultOrder.last, AutopilotArea.rotation);
     final old = HubSettings.fromJson({'order': ['upgrades', 'workers', 'research', 'architects', 'training']});
-    expect(old.order.last, AutopilotArea.repair);
+    expect(old.order.last, AutopilotArea.rotation);
+    expect(old.order.contains(AutopilotArea.repair), isTrue);
   });
 
   test('saving: json is null when off, and restores', () {

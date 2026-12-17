@@ -189,6 +189,18 @@ void main() {
       await shoot(tester, '07-planned-buildings-$label');
     });
 
+    shotTest('repair and rotation $label', (tester) async {
+      await open(tester, base, map3d: map3d, size: size, at: capital);
+      await openMenuTo(tester, 'repair');
+      await shoot(tester, '10-repair-$label');
+    });
+
+    shotTest('rotation $label', (tester) async {
+      await open(tester, base, map3d: map3d, size: size, at: capital);
+      await openMenuTo(tester, 'rotation');
+      await shoot(tester, '11-rotation-$label');
+    });
+
     shotTest('worker chip $label', (tester) async {
       final c = await open(tester, base, map3d: map3d, size: size, at: capital);
       final farmer = base.units.firstWhere((u) => u.ownerID == me && u.type == UnitType.farmer);

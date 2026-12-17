@@ -33,6 +33,11 @@ class RepairRunner extends ChangeNotifier {
   List<String> last = const [];
   bool _running = false;
 
+  /// Buildings whose self-repair the player switched off by hand: the player's
+  /// choice wins, the autopilot leaves them off.
+  final Set<String> _manualOff = {};
+  Set<String> get manualOff => Set.unmodifiable(_manualOff);
+
   void startTurn(String playerId) {
     if (_settings.enabled) _apply(playerId, quiet: false);
   }
@@ -45,6 +50,7 @@ class RepairRunner extends ChangeNotifier {
   }
 
   void clearAll() {
+    _manualOff.clear();
     last = const [];
     if (_settings == RepairSettings.off) return;
     _settings = RepairSettings.off;
@@ -56,7 +62,14 @@ class RepairRunner extends ChangeNotifier {
     notifyListeners();
   }
 
-  Map<String, dynamic>? toJson() => _settings == RepairSettings.off ? null : _settings.toJson();
+  Map<String, dynamic>? toJson() => _settings == RepairSettings.off && _manualOff.isEmpty
+      ? null
+      : {..._settings.toJson(), if (_manualOff.isNotEmpty) 'manualOff': _manualOff.toList()..sort()};
+
+  void restoreOff(Object? json) {
+    _manualOff.clear();
+    if (json is Map && json['manualOff'] is List) _manualOff.addAll((json['manualOff'] as List).whereType<String>());
+  }
 
   /// How many of the player's buildings in scope repair themselves now, and how many are in scope.
   (int, int) counts(GameState state, String me) {
@@ -71,7 +84,15 @@ class RepairRunner extends ChangeNotifier {
 
   /// Buildings that appear during the turn are set at once.
   void observe(GameState? before, GameState next) {
-    if (before == null || _running || !_settings.enabled || paused) return;
+    if (before == null || _running) return;
+    // The player switches a building's self-repair off or on by hand: remember it.
+    for (final id in before.autoRepair) {
+      if (!next.autoRepair.contains(id) && next.buildings.any((b) => b.id == id)) _manualOff.add(id);
+    }
+    for (final id in next.autoRepair) {
+      _manualOff.remove(id);
+    }
+    if (!_settings.enabled || paused) return;
     final me = next.currentPlayerId;
     if (!next.isHumanPlayer(me) || next.isGameOver) return;
     if (next.turn == before.turn && next.buildings.length > before.buildings.length) {
@@ -87,7 +108,7 @@ class RepairRunner extends ChangeNotifier {
     var set = 0;
     try {
       for (final b in start.buildings) {
-        if (b.ownerID != me || !_settings.scope.covers(b.type) || start.autoRepair.contains(b.id)) continue;
+        if (b.ownerID != me || !_settings.scope.covers(b.type) || start.autoRepair.contains(b.id) || _manualOff.contains(b.id)) continue;
         if (dispatch(SetAutoRepair(me, b.id, true)).ok) set++;
       }
     } finally {

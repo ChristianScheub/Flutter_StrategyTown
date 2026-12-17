@@ -109,7 +109,7 @@ Widget _modeChipBody(BuildContext context, WidgetRef ref, Unit unit) {
   return ActionChip(
     key: const ValueKey('unit-autopilot'),
     avatar: Icon(Icons.engineering_outlined, size: 18, color: mode == WorkerMode.off ? null : Colors.green.shade700),
-    label: Text('Autopilot: $label'),
+    label: Text('Autopilot: $label${runner.orderOf(unit.id)?.auto == true ? ' · auto' : ''}'),
     tooltip: HudStyle.hoverTip(context, 'Only this worker. Tap for: ${next == WorkerMode.off ? 'by hand' : next.label.toLowerCase()}'),
     onPressed: () {
       if (!runner.setUnitMode(unit.id, next)) {
