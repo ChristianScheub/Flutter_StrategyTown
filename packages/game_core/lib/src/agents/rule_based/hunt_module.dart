@@ -65,9 +65,11 @@ class HuntModule {
   /// to look at stays well inside it).
   static const int _landReach = 180;
 
-  // Work areas of [_refreshLand] (see there): at most the tiles of a diamond of radius [_landReach].
+  // Work areas of [landAround] (see there): the coordinates of the tiles found, in the order
+  // found, at most the tiles of a diamond of radius [_landReach].
   static Uint32List _landCell = Uint32List(0);
-  static final Int32List _landQueue = Int32List(2 * _landReach * _landReach + 2 * _landReach + 1);
+  static final Int32List _landQx = Int32List(2 * _landReach * _landReach + 2 * _landReach + 1);
+  static final Int32List _landQy = Int32List(2 * _landReach * _landReach + 2 * _landReach + 1);
   static int _landRuns = 0;
 
   /// How often the cached land and water are worked out again.
@@ -255,19 +257,19 @@ class HuntModule {
       _landCell = Uint32List(side * side);
       _landRuns = 0;
     }
-    final cell = _landCell, queue = _landQueue;
+    final cell = _landCell, rx = _landQx, ry = _landQy;
     // The result: a byte per tile of the box (column after column), set as the tile is found.
     final bits = Uint8List(side * side);
     final run = ++_landRuns;
     final tag = run << 2;
     final start = reach * side + reach;
     cell[start] = tag | 1;
-    bits[(start % side) * side + start ~/ side] = 1;
-    queue[0] = start;
+    bits[reach * side + reach] = 1;
+    rx[0] = 0;
+    ry[0] = 0;
     var n = 1;
     for (var i = 0; i < n && n < _landLimit; i++) {
-      final pi = queue[i];
-      final px = pi % side - reach, py = pi ~/ side - reach; // relative to home
+      final px = rx[i], py = ry[i]; // relative to home
       for (var k = 0; k < 4; k++) {
         final ax = k == 0 ? px + 1 : k == 1 ? px - 1 : px;
         final ay = k == 2 ? py + 1 : k == 3 ? py - 1 : py;
@@ -281,7 +283,8 @@ class HuntModule {
         }
         cell[qi] = tag | 1;
         bits[(ax + reach) * side + (ay + reach)] = 1;
-        queue[n++] = qi;
+        rx[n] = ax;
+        ry[n++] = ay;
       }
     }
     return LandSet.ofBits(home.x - reach, home.y - reach, side, side, bits, n);
