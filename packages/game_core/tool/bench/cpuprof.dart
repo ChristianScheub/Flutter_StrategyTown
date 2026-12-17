@@ -76,7 +76,14 @@ Future<void> main(List<String> args) async {
   } catch (_) {}
 
   final fns = samples.functions!;
-  final total = samples.sampleCount!;
+  // Samples taken while the program only waits (at its end, where it is held for
+  // this very read-out) have nothing but one native frame: they are not the game's time.
+  var idle = 0;
+  for (final sm in samples.samples!) {
+    final st = sm.stack ?? const <int>[];
+    if (st.length <= 1 && (st.isEmpty || '${fns[st.first].function}'.contains('Native') || (fns[st.first].resolvedUrl ?? '').isEmpty)) idle++;
+  }
+  final total = samples.sampleCount! - idle;
   String label(ProfileFunction f) {
     final fn = f.function;
     if (fn is FuncRef) {
@@ -147,7 +154,7 @@ Future<void> main(List<String> args) async {
     for (final f in fns)
       if (filter.isEmpty || label(f).contains(filter) || file(f).contains(filter)) f,
   ]..sort((a, b) => (inclusive ? b.inclusiveTicks! - a.inclusiveTicks! : b.exclusiveTicks! - a.exclusiveTicks!));
-  print('profile of $scenario: $total samples, ${samples.samplePeriod} us apart (JIT)');
+  print('profile of $scenario: $total samples of work (${samples.sampleCount} taken, $idle idle), ${samples.samplePeriod} us apart (JIT)');
   print('${'self %'.padLeft(7)} ${'total %'.padLeft(8)}  function');
   for (final f in rows.take(top)) {
     print('${(f.exclusiveTicks! / total * 100).toStringAsFixed(1).padLeft(7)} '
