@@ -1080,3 +1080,9 @@ Branch `autopilot-workers`. App only (`services/auto_harvest`): no rule, no new 
 - The hub's "Who gets the money first" now acts. `AutopilotConductor` (`services/autopilot/conductor.dart`, wired by `conductor_provider.dart`) starts the turn of the five areas (workers, research, architects, training, upgrades) in the order the player set, once at the start of a human player's turn. The areas give ordinary commands that change the game at once, so what an earlier area spends is missing for the later ones; each area still keeps its own reserve. The areas no longer start by themselves (`deferTurn`); a change of a setting during the round still acts at once.
 - The plan window's two add buttons ("+ Add job", "+ Add line") sit in a bar at the bottom, within the thumb's reach. Two columns on wide screens are left for later.
 
+## Autopilot polish (round two)
+
+- The hub shows a summary line under every area ("Farmers: harvest", "3 planned jobs", "Nothing on yet. Start here." for workers, ...).
+- The "How it works" text of the Workers, Architects, Training and Upgrades windows is folded (`HudHelp`) until opened.
+- The banners of the plan window ("Architects are off", "Training is off") have a "Turn on" pill that switches the area on.
+

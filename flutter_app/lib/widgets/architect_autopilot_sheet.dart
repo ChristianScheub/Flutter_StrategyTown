@@ -113,17 +113,14 @@ class ArchitectAutopilotSheet extends ConsumerWidget {
                 ]),
               ),
             ),
-          heading('How it works'),
-          const Text(
-            '• Each city builds one thing at a time: the first line of its plan. A free architect walks to its place, '
+HudHelp(text:
+'• Each city builds one thing at a time: the first line of its plan. A free architect walks to its place, '
             'waits there if you cannot pay yet, and builds as soon as you can.\n'
             '• You choose where a building goes on the map, or let the architect pick. Planned buildings show '
             'see-through on the map.\n'
             '• Only new jobs are built: nothing is added unless you queue it (or the Research autopilot asks for '
             'libraries and universities).\n'
-            '• Open a city\'s plan from its panel ("Build plan") or from the list above.',
-            style: TextStyle(color: HudStyle.muted, fontSize: 12.5),
-          ),
+            '• Open a city\'s plan from its panel ("Build plan") or from the list above.'),
         ],
       ),
     );

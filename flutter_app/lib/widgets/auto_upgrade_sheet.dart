@@ -77,10 +77,9 @@ class AutoUpgradeSheet extends ConsumerWidget {
             Text('Last round: ${text.replaceFirst('Auto-upgrade: ', '')}',
                 key: const ValueKey('autoUpgradeLast'), style: const TextStyle(color: HudStyle.muted, fontSize: 12.5)),
           ],
-          const Divider(height: 28),
-          Text('How it works', style: const TextStyle(color: HudStyle.gold, fontWeight: FontWeight.w800)),
-          const SizedBox(height: 4),
-          Text(
+          const Divider(height: 20),
+          HudHelp(
+            text:
             '• An upgrade pays back in cost ÷ extra yield per round. Cost is what you really pay '
             '(research discounts included); the yield is what the building really brings more '
             '(research, bonus buildings and countryside included). Several resources are summed '
@@ -92,7 +91,6 @@ class AutoUpgradeSheet extends ConsumerWidget {
             'for building and training.\n'
             '• It only acts for you, on your turn. What it did is in the round report. Upgrading by '
             'hand works as always. It is saved with the game and off in a new game.',
-            style: const TextStyle(color: HudStyle.muted, fontSize: 12.5),
           ),
         ],
       ),

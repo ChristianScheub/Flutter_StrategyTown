@@ -142,3 +142,28 @@ class HudCard extends StatelessWidget {
     );
   }
 }
+
+/// A help text that stays folded until the player opens it ("How it works").
+class HudHelp extends StatelessWidget {
+  final String text;
+  final String title;
+  const HudHelp({super.key, required this.text, this.title = 'How it works'});
+
+  @override
+  Widget build(BuildContext context) {
+    return Theme(
+      data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+      child: ExpansionTile(
+        key: const ValueKey('hudHelp'),
+        tilePadding: EdgeInsets.zero,
+        childrenPadding: const EdgeInsets.only(bottom: 8),
+        maintainState: true,
+        iconColor: HudStyle.gold,
+        collapsedIconColor: HudStyle.muted,
+        title: Text(title, style: const TextStyle(color: HudStyle.gold, fontWeight: FontWeight.w800, fontSize: 14)),
+        expandedCrossAxisAlignment: CrossAxisAlignment.start,
+        children: [Align(alignment: Alignment.centerLeft, child: Text(text, style: const TextStyle(color: HudStyle.muted, fontSize: 12.5)))],
+      ),
+    );
+  }
+}

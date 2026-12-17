@@ -70,17 +70,12 @@ class TrainingAutopilotSheet extends ConsumerWidget {
                 ]),
               ),
             ),
-          const Padding(
-            padding: EdgeInsets.only(top: 8, bottom: 6),
-            child: Text('How it works', style: TextStyle(color: HudStyle.gold, fontWeight: FontWeight.w800, fontSize: 14)),
-          ),
-          const Text(
-            '• A line says how many units to train: "3 ×" once, or "Every round". There are no stock targets.\n'
-            '• Lines are worked in the order of the list. A line that cannot be paid yet makes the next ones of that '
-            'city wait: the store saves up for it.\n'
-            '• Each city can train always or only at war, and leaves a share of the store alone.\n'
-            '• Only units you have researched can be queued. Open a city\'s plan from its panel ("Build plan") or from here.',
-            style: TextStyle(color: HudStyle.muted, fontSize: 12.5),
+          const HudHelp(
+            text: '• A line says how many units to train: "3 ×" once, or "Every round". There are no stock targets.\n'
+                '• Lines are worked in the order of the list. A line that cannot be paid yet makes the next ones of that '
+                'city wait: the store saves up for it.\n'
+                '• Each city can train always or only at war, and leaves a share of the store alone.\n'
+                '• Only units you have researched can be queued. Open a city\'s plan from its panel ("Plan") or from here.',
           ),
         ],
       ),
