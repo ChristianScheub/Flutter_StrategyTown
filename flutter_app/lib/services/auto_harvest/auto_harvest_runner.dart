@@ -60,10 +60,6 @@ class AutoHarvestRunner extends ChangeNotifier {
   /// order again.
   final Set<String> _handsOff = {};
 
-  /// Workers that harvest only until the building they are to build can be
-  /// paid for (the autopilot in the mode "Build").
-  final Set<String> _pilot = {};
-
   /// The tiles the harvesting units have chosen, so they spread over the
   /// fields (see [HarvestMemory]).
   final HarvestMemory _harvest = HarvestMemory();
@@ -98,22 +94,18 @@ class AutoHarvestRunner extends ChangeNotifier {
     return {
       'modes': _autopilot.toJson(),
       if (_handsOff.isNotEmpty) 'handsOff': keep(_handsOff),
-      if (_pilot.isNotEmpty) 'pilot': keep(_pilot),
     };
   }
 
   /// Takes over what [workersToJson] gave (null or unreadable: off).
   void restoreWorkers(Object? json) {
     _handsOff.clear();
-    _pilot.clear();
     if (json is! Map) {
       _autopilot = WorkerAutopilot.off;
     } else {
       _autopilot = WorkerAutopilot.fromJson(json['modes']);
-      for (final (key, into) in [('handsOff', _handsOff), ('pilot', _pilot)]) {
-        final list = json[key];
-        if (list is List) into.addAll(list.whereType<String>());
-      }
+      final list = json['handsOff'];
+      if (list is List) _handsOff.addAll(list.whereType<String>());
     }
     notifyListeners();
   }
@@ -358,7 +350,6 @@ class AutoHarvestRunner extends ChangeNotifier {
     final old = _orders[unitId]?.group;
     _orders[unitId] = order;
     _handsOff.remove(unitId);
-    _pilot.remove(unitId);
     if (old != null && old != order.group && !_orders.values.any((o) => o.group == old)) _forgetMarch(old);
   }
 
@@ -399,7 +390,6 @@ class AutoHarvestRunner extends ChangeNotifier {
     _waiting.remove(unitId);
     final order = _orders.remove(unitId);
     if (order != null) _handsOff.add(unitId);
-    _pilot.remove(unitId);
     final group = order?.group;
     if (group != null && !_orders.values.any((o) => o.group == group)) _forgetMarch(group);
     if (order != null) notifyListeners();
@@ -431,7 +421,6 @@ class AutoHarvestRunner extends ChangeNotifier {
     _explore.clear();
     _harvest.clear();
     _handsOff.clear();
-    _pilot.clear();
     _resumeAfter = null;
     final wasOn = _autopilot.isOn;
     _autopilot = WorkerAutopilot.off;
@@ -512,7 +501,6 @@ class AutoHarvestRunner extends ChangeNotifier {
           // Manual control wins.
           final build = _orders.remove(id)?.build;
           _handsOff.add(id);
-          _pilot.remove(id);
           _waiting.remove(id);
           if (group != null) {
             leave(2);
@@ -716,40 +704,18 @@ class AutoHarvestRunner extends ChangeNotifier {
 
   /// Gives the workers without an order the order their type's autopilot says:
   /// harvest, or (in the mode "Build") walk to the nearest free site and build
-  /// there. A worker that cannot have a site yet (the building cannot be
-  /// paid for, or no site is in reach) harvests meanwhile and is looked at
-  /// again each turn. Workers the player took over, and workers with an order
-  /// of their own, are left alone. Returns the workers that got an order.
+  /// there. A worker sent to build waits at its site until the building can be
+  /// paid for, then builds (it does not harvest meanwhile). A worker that finds
+  /// no site stays where it is and is looked at again each turn. Workers the
+  /// player took over, and workers with an order of their own, are left alone.
+  /// Returns the workers that got an order.
   List<String> _adopt(GameState state, String playerId, {Set<String>? only, required List<AutoNotice> notices}) {
     if (!_autopilot.isOn) return const [];
-    final resources = state.getPlayerResources(playerId);
-    // What the sites other workers are on their way to will cost, and where.
-    final claimed = <Position>{};
-    final reserved = <ResourceType, int>{};
-    final costs = <BuildingType, Map<ResourceType, int>>{};
-    Map<ResourceType, int> costOf(BuildingType type) =>
-        costs[type] ??= ResearchRules.buildCost(state, playerId, type);
-    void reserve(BuildingType type) {
-      for (final e in costOf(type).entries) {
-        reserved[e.key] = (reserved[e.key] ?? 0) + e.value;
-      }
-    }
-
-    for (final o in _orders.values) {
-      final type = o.build;
-      if (type != null && o.destination != null) {
-        claimed.add(o.destination!);
-        reserve(type);
-      }
-    }
-    bool affordable(BuildingType type) {
-      final need = {...reserved};
-      for (final e in costOf(type).entries) {
-        need[e.key] = (need[e.key] ?? 0) + e.value;
-      }
-      return resources.hasEnoughMultiple(need);
-    }
-
+    // The sites other workers are on their way to.
+    final claimed = <Position>{
+      for (final o in _orders.values)
+        if (o.build != null && o.destination != null) o.destination!,
+    };
     final adopted = <String>[];
     // Per type: workers sent to build and workers that harvest.
     final built = <UnitType, int>{}, harvests = <UnitType, int>{};
@@ -764,27 +730,18 @@ class AutoHarvestRunner extends ChangeNotifier {
       final resource = WorkerAutopilot.resourceFor(unit.type);
       if (mode == WorkerMode.off || resource == null) continue;
       if (_handsOff.contains(id) || state.isEmbarked(id)) continue;
-      final order = _orders[id];
-      final waiting = _pilot.contains(id) && order != null && order.isHarvest;
-      if (order != null && !waiting) continue; // an order of its own
+      if (_orders.containsKey(id)) continue; // an order of its own
       if (mode == WorkerMode.build) {
         final type = WorkerAutopilot.buildingFor(unit.type)!;
-        if (ResearchRules.canBuild(state, playerId, type) && affordable(type)) {
-          final site = AutoWorkerService.site(state, playerId, unit, type, claimed, seen: seen);
-          if (site != null && AutoTravelService.check(state, unit, site) == null) {
-            claimed.add(site);
-            reserve(type);
-            _replace(id, AutoOrder.travel(site, build: type));
-            _routes.forget(id);
-            _harvest.forget(id);
-            adopted.add(id);
-            built[unit.type] = (built[unit.type] ?? 0) + 1;
-            continue;
-          }
-        }
-        if (waiting) continue; // harvests on until a site can be paid
-        _pilot.add(id);
-      } else if (waiting) {
+        if (!ResearchRules.canBuild(state, playerId, type)) continue;
+        final site = AutoWorkerService.site(state, playerId, unit, type, claimed, seen: seen);
+        if (site == null || AutoTravelService.check(state, unit, site) != null) continue;
+        claimed.add(site);
+        _replace(id, AutoOrder.travel(site, build: type));
+        _routes.forget(id);
+        _harvest.forget(id);
+        adopted.add(id);
+        built[unit.type] = (built[unit.type] ?? 0) + 1;
         continue;
       }
       _orders[id] = AutoOrder(resource);

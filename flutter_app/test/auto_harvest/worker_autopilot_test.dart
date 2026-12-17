@@ -222,25 +222,49 @@ void main() {
       expect(rig.state.units.where((u) => u.type == UnitType.lumberjack), isEmpty, reason: 'they became the camps');
     });
 
-    test('only as many as can be paid; the others harvest until they can', () {
+    test('without the money every worker goes to its own site and waits there; they build as the money comes', () {
       final cost = ResearchRules.buildCost(withCity(world(testMap(), const [])), 'player', BuildingType.lumberCamp);
       final stock = {for (final e in cost.entries) e.key: e.value * 2};
       final rig = lumberjacks(5, stock: stock);
       rig.round();
       rig.round();
-      expect(camps(rig), 2);
+      expect(camps(rig), 2, reason: 'the money is for two');
       final left = rig.state.units.where((u) => u.type == UnitType.lumberjack).toList();
       expect(left.length, 3);
+      final sites = <Position>{};
       for (final u in left) {
-        expect(rig.runner.orderOf(u.id)?.isHarvest, isTrue, reason: '${u.id} harvests meanwhile');
+        final o = rig.runner.orderOf(u.id);
+        expect(o?.build, BuildingType.lumberCamp, reason: '${u.id} waits to build, it does not harvest');
+        expect(o?.isHarvest, isFalse);
+        sites.add(o!.destination!);
       }
-      // Money arrives: the waiting ones turn into camps.
+      expect(sites.length, 3, reason: 'each waits at a site of its own');
+      // Money arrives: the waiting ones build.
       rig.state = rig.state.updatePlayerResources(
           'player', rig.state.getPlayerResources('player').add(ResourceType.wood, 100000).add(ResourceType.stone, 100000).add(ResourceType.iron, 100000).add(ResourceType.food, 100000));
-      for (var i = 0; i < 4; i++) {
+      for (var i = 0; i < 3; i++) {
         rig.round();
       }
       expect(camps(rig), 5);
+    });
+
+    test('with no free site a worker stays where it is and tries again next turn', () {
+      final rig = lumberjacks(2, stock: {ResourceType.wood: 100000, ResourceType.stone: 100000, ResourceType.iron: 100000, ResourceType.food: 100000});
+      // Only one forest tile exists.
+      var s = withCity(world(testMap(size: 30, tiles: [forest(14, 12, 100)]), [
+        unitAt(UnitType.lumberjack, 12, 12, id: 'a'),
+        unitAt(UnitType.lumberjack, 12, 12, id: 'b'),
+      ]));
+      s = s.updatePlayerResources('player', rig.state.getPlayerResources('player'));
+      final one = Rig(s);
+      one.runner.setAutopilot(const WorkerAutopilot().withMode(UnitType.lumberjack, WorkerMode.build));
+      one.round();
+      one.round();
+      expect(one.state.buildings.where((b) => b.type == BuildingType.lumberCamp).length, 1);
+      final idle = one.state.units.where((u) => u.type == UnitType.lumberjack).toList();
+      expect(idle.length, 1);
+      expect(one.runner.hasOrder(idle.single.id), isFalse);
+      expect(idle.single.position, const Position(x: 12, y: 12));
     });
 
     test('a site is never a field with a resource for a farm, and iron is no mine site', () {
@@ -275,10 +299,10 @@ void main() {
   group('saving', () {
     test('the settings and the workers left alone survive a save', () {
       final rig = Rig(world(testMap(tiles: [forest(8, 2, 300)]), [unitAt(UnitType.lumberjack, 2, 2, id: 'l')]));
-      rig.runner.setAutopilot(const WorkerAutopilot().withMode(UnitType.lumberjack, WorkerMode.build).withMode(UnitType.miner, WorkerMode.harvest));
+      rig.runner.setAutopilot(const WorkerAutopilot().withMode(UnitType.lumberjack, WorkerMode.harvest).withMode(UnitType.miner, WorkerMode.build));
       rig.runner.clearOrder('l');
       final json = rig.runner.workersToJson()!;
-      expect(json['modes'], {'lumberjack': 'build', 'miner': 'harvest'});
+      expect(json['modes'], {'lumberjack': 'harvest', 'miner': 'build'});
       expect(json['handsOff'], ['l']);
 
       final other = Rig(rig.state);

@@ -1037,3 +1037,5 @@ Branch `autopilot-workers`. App only (`services/auto_harvest`): no rule, no new 
 - A harvesting worker that finds nothing free within 12 steps now looks farther, ring by ring up to 24 and 40 steps (`AutoHarvestService.searchRadii`, seen tiles only), and walks there over several turns instead of waiting. Before, with fields taken it waited with "every field in reach has its workers" for many rounds.
 - That message is left out of the round report (the worker window is to count the waiting ones); other waiting news is still listed, and the same news from many units is one line with a count ("... (x3)"). This also fixes a duplicate-key error in the report when several units said the same thing.
 - Pictures of the menu entry, the sheet, the workers on the map and the report: `flutter_app/test/screenshots/workers_screenshots_test.dart`.
+
+- In the mode "Build" a worker no longer harvests while it cannot pay: it goes to its own site and waits there, and builds as soon as the resources are in the store. A worker that finds no site stays where it is and tries again each turn.

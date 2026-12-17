@@ -14,8 +14,8 @@ enum WorkerMode {
   harvest('Harvest', 'Every new worker harvests by itself.'),
 
   /// Walks to the next free site and builds there: the worker becomes the
-  /// building. Until the building can be paid for it harvests.
-  build('Build', 'Every new worker builds the next free site, and harvests until it can be paid.');
+  /// building. If it cannot pay yet it waits at the site.
+  build('Build', 'Every new worker goes to the next free site, waits there until it can pay, and builds.');
 
   final String label;
   final String help;
