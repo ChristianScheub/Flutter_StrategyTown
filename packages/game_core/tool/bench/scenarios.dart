@@ -30,7 +30,7 @@ class Scenario {
 
   const Scenario(this.name, this.kind, this.about, {this.spec, this.save, this.quick = false});
 
-  String get hash => spec?.hash ?? Hash64.of('engine $save');
+  String get hash => spec?.hash ?? Hash64.of('engine $save ${saveHash(save!)}');
 }
 
 /// The saves the scenarios start from: states of a 4-player game (seed 7,
@@ -57,16 +57,12 @@ const scenarios = <Scenario>[
       quick: true, spec: GameSpec('lvl-hardRules', seed: 5, players: 3, levels: ['hardRules'], turns: 100)),
   Scenario('lvl-hard', Kind.game, '3 players all Adaptive AI (network), 60 rounds (100 took 160 s)',
       quick: true, spec: GameSpec('lvl-hard', seed: 5, players: 3, levels: ['hard'], turns: 60)),
-  Scenario('save-mid', Kind.game, 'from the round-125 save, 8 rounds with 4 computer players',
+  Scenario('save-mid', Kind.game, 'from the round-125 save, 15 rounds with 4 computer players',
       quick: true,
-      spec: GameSpec('save-mid', seed: 7, players: 4, levels: _fourLevels, turns: 8, save: midSave)),
+      spec: GameSpec('save-mid', seed: 7, players: 4, levels: _fourLevels, turns: 15, save: midSave)),
   Scenario('engine-mid', Kind.engine, 'single engine operations on the round-125 save (no computer players)',
       quick: true, save: midSave),
   // ---- the rest of the full suite
-  Scenario('lvl-veryEasy', Kind.game, '3 players all Very easy, 100 rounds',
-      spec: GameSpec('lvl-veryEasy', seed: 5, players: 3, levels: ['veryEasy'], turns: 100)),
-  Scenario('lvl-mediumEnhanced', Kind.game, '3 players all Very hard (Hard with a head start), 100 rounds',
-      spec: GameSpec('lvl-mediumEnhanced', seed: 5, players: 3, levels: ['mediumEnhanced'], turns: 100)),
   Scenario('ffa3-late', Kind.game, '3 players (Medium, Hard, Easy), 250 rounds: long game, many units',
       spec: GameSpec('ffa3-late', seed: 21, players: 3, levels: ['medium', 'hardRules', 'easy'], turns: 250)),
   Scenario('ffa4-evlog', Kind.game, 'like ffa4-mixed with the event log on (as in the app), 60 rounds',
@@ -84,14 +80,19 @@ const scenarios = <Scenario>[
           deepDiplomacy: true,
           events: EventFrequency.wild,
           sky: EventFrequency.wild)),
-  Scenario('save-late', Kind.game, 'from the round-300 save, 5 rounds with 4 computer players: a big late game',
-      spec: GameSpec('save-late', seed: 7, players: 4, levels: _fourLevels, turns: 5, save: lateSave)),
+  Scenario('save-late', Kind.game, 'from the round-300 save, 10 rounds with 4 computer players: a big late game',
+      spec: GameSpec('save-late', seed: 7, players: 4, levels: _fourLevels, turns: 10, save: lateSave)),
 ];
 
 /// Games that only the behaviour lock plays (they cost time but say a lot
 /// about what a change must not touch). The benchmark scenarios are part of
 /// the lock too.
 const lockExtras = <GameSpec>[
+  // Levels that the timing suite does not need (they add little to the timings).
+  GameSpec('lvl-veryEasy', seed: 5, players: 3, levels: ['veryEasy'], turns: 100),
+  GameSpec('lvl-mediumEnhanced', seed: 5, players: 3, levels: ['mediumEnhanced'], turns: 100),
+  // A human opponent (the seat only ends its turn): the AI reacts differently to one.
+  GameSpec('save-mid-human', seed: 7, players: 4, levels: _fourLevels, turns: 20, save: midSave, humanSeat: true),
   // The sets of the speed-up guard (tool/speedup_check.sh, sets a and b), so the lines
   // can be compared with tool/determinism_check.dart.
   GameSpec('ci-a-p2-s21', seed: 21, players: 2, levels: ['medium', 'hard', 'easy', 'veryEasy'], turns: 250),
@@ -105,14 +106,21 @@ const lockExtras = <GameSpec>[
   GameSpec('classic-world',
       seed: 3, players: 3, classic: true, distance: StartDistance.near, levels: ['medium', 'easy', 'veryEasy'], turns: 150),
   GameSpec('mix-levels',
-      seed: 9, players: 4, levels: ['mediumEnhanced', 'mediumNext', 'hardRules', 'hard'], turns: 200),
+      seed: 9, players: 4, eventLog: true, levels: ['mediumEnhanced', 'mediumNext', 'hardRules', 'hard'], turns: 200),
   GameSpec('fog-near',
-      seed: 17, players: 3, distance: StartDistance.near, fog: true, levels: ['hardRules', 'medium', 'medium'], turns: 200),
+      seed: 17,
+      players: 3,
+      distance: StartDistance.near,
+      fog: true,
+      eventLog: true,
+      levels: ['hardRules', 'medium', 'medium'],
+      turns: 200),
   GameSpec('events-wild-4p',
       seed: 23,
       players: 4,
       levels: ['medium', 'hardRules', 'medium', 'easy'],
       turns: 200,
+      eventLog: true,
       events: EventFrequency.wild,
       sky: EventFrequency.wild),
   GameSpec('save-air', seed: 1, players: 2, levels: ['mediumEnhanced'], turns: 60, save: 'air_demo'),
@@ -130,5 +138,5 @@ Scenario? scenarioByName(String name) {
 List<GameSpec> lockSpecs({required bool quick}) => [
       for (final s in scenarios)
         if (s.spec != null && (!quick || s.quick)) s.spec!,
-      if (!quick) ...lockExtras else ...lockExtras.where((e) => const {'ci-a-p2-s21', 'ci-a-p3-s21', 'classic-world', 'save-air'}.contains(e.name)),
+      if (!quick) ...lockExtras else ...lockExtras.where((e) => const {'ci-a-p2-s21', 'ci-a-p3-s21', 'classic-world', 'save-air', 'save-mid-human', 'fog-near'}.contains(e.name)),
     ];

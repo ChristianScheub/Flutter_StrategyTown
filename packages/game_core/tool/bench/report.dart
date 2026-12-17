@@ -69,6 +69,9 @@ Map<String, dynamic> aggregateGame(List<Map<String, dynamic>> reps, Map<String, 
       'modulesMs': profile['modulesMs'],
       'counters': profile['counters'],
       'pathMs': profile['pathMs'],
+      // The profile run's own round times (its clocks slow it a little): the
+      // module shares are taken against this, never against the timing runs.
+      'profileTotalMs': profile['totalMs'],
     },
   };
 }
@@ -79,9 +82,11 @@ Map<String, dynamic> aggregateEngine(List<Map<String, dynamic>> reps) {
   for (final name in first.keys) {
     final mins = [for (final r in reps) ((r['rows'] as Map)[name]['minMs'] as num).toDouble()];
     final meds = [for (final r in reps) ((r['rows'] as Map)[name]['medianMs'] as num).toDouble()];
+    final best = minOf(mins), med = median(meds);
     rows[name] = {
-      'minMs': minOf(mins),
-      'medianMs': median(meds),
+      'minMs': best,
+      'medianMs': med,
+      'noisePct': best == 0 ? 0.0 : (med - best) / best * 100,
       'applied': (first[name] as Map)['applied'],
     };
   }
@@ -129,7 +134,7 @@ String renderRun(Map<String, dynamic> run, {Map<String, dynamic>? base, Map<Stri
         fmt((v['roundMsMax'] as num).toDouble(), 1),
         '${v['units']}',
         '${v['peakRssMb']}',
-        if (base != null) b == null ? 'new' : _delta(b, v),
+        if (base != null) b == null ? 'new' : _deltaGame(b, v),
       ]);
     }
     out.writeln(table([
@@ -145,11 +150,13 @@ String renderRun(Map<String, dynamic> run, {Map<String, dynamic>? base, Map<Stri
     final total = <String, double>{};
     for (final e in profiled) {
       for (final m in (e.value['modulesMs'] as Map<String, dynamic>).entries) {
+        if (_nested(m.key)) continue;
         total[m.key] = (total[m.key] ?? 0) + (m.value as num).toDouble();
       }
     }
     final top = (total.keys.toList()..sort((a, b) => total[b]!.compareTo(total[a]!))).take(9).toList();
     out.writeln('### Where the computer players spend their time (ms per module, profile run; share of the AI time)');
+    out.writeln('A module\'s time includes the commands it runs (state copies, rules, path searches), not only its thinking.');
     out.writeln();
     final rows = <List<String>>[];
     for (final m in top) {
@@ -158,7 +165,7 @@ String renderRun(Map<String, dynamic> run, {Map<String, dynamic>? base, Map<Stri
         for (final e in profiled)
           () {
             final mods = e.value['modulesMs'] as Map<String, dynamic>;
-            final sum = mods.values.fold<double>(0, (a, b) => a + (b as num).toDouble());
+            final sum = _moduleSum(mods);
             final v = (mods[m] as num?)?.toDouble() ?? 0;
             return sum == 0 ? '-' : '${fmt(v, 0)} (${(v / sum * 100).round()} %)';
           }(),
@@ -169,8 +176,8 @@ String renderRun(Map<String, dynamic> run, {Map<String, dynamic>? base, Map<Stri
       for (final e in profiled)
         () {
           final mods = e.value['modulesMs'] as Map<String, dynamic>;
-          final sum = mods.values.fold<double>(0, (a, b) => a + (b as num).toDouble());
-          final all = (e.value['totalMsMin'] as num).toDouble();
+          final sum = _moduleSum(mods);
+          final all = (e.value['profileTotalMs'] as num?)?.toDouble() ?? 0;
           return all == 0 ? '-' : '${(sum / all * 100).round()} %';
         }(),
     ]);
@@ -209,7 +216,7 @@ String renderRun(Map<String, dynamic> run, {Map<String, dynamic>? base, Map<Stri
         (v['minMs'] as num).toStringAsFixed(3),
         (v['medianMs'] as num).toStringAsFixed(3),
         v['applied'] == true ? 'yes' : 'refused (times the refusal only)',
-        if (base != null) bv == null ? 'new' : _deltaMs((bv['minMs'] as num).toDouble(), (v['minMs'] as num).toDouble()),
+        if (base != null) bv == null ? 'new' : _deltaOp(bv, v),
       ]);
     }
     out.writeln('### Engine operations on the ${e.value['units']}-unit, ${e.value['buildings']}-building save (${e.key})');
@@ -219,9 +226,8 @@ String renderRun(Map<String, dynamic> run, {Map<String, dynamic>? base, Map<Stri
   }
 
   // 4. Behaviour
-  final unstable = [for (final e in games) if (e.value['behaviourStable'] == false) e.key];
-  if (unstable.isNotEmpty) {
-    out.writeln('!! NOT DETERMINISTIC: ${unstable.join(', ')} played differently in repetitions of the same game.');
+  for (final problem in behaviourProblems(run, golden)) {
+    out.writeln('!! $problem');
   }
   if (golden != null) {
     final gm = golden['games'] as Map<String, dynamic>;
@@ -240,18 +246,51 @@ String renderRun(Map<String, dynamic> run, {Map<String, dynamic>? base, Map<Stri
       rows.add([e.key, '${now['winner']}', '${now['turn']}', '${now['final']}', status]);
     }
     out.writeln('### Behaviour check against the lock (tool/bench/baseline/golden.json)');
+    out.writeln('This compares the summary of each game (winner, round, checksums, ids); `golden` also checks every command.');
     out.writeln();
     out.writeln(table(['scenario', 'winner', 'round', 'final checksum', 'vs lock'], rows, left: {0, 1, 4}));
     out.writeln();
-    if (rows.any((r) => r[4] == 'DIFFERENT')) {
-      out.writeln('!! The game is not played as before. A speed-up must not do this: see tool/bench/README.md.');
-    }
   }
   return out.toString();
 }
 
 String scenarioSpecHash(Map<String, dynamic> run, String name) =>
     (run['scenarios'] as Map<String, dynamic>)[name]['specHash'] as String;
+
+bool _nested(String module) => module.startsWith('air.fly.');
+
+/// The modules' own time: the sub-clocks of air.fly run inside it and are left out.
+double _moduleSum(Map<String, dynamic> mods) => mods.entries
+    .where((e) => !_nested(e.key))
+    .fold<double>(0, (a, e) => a + (e.value as num).toDouble());
+
+/// What is wrong with the behaviour of [run]: games that were not the same in
+/// every repetition, computer players that crashed (the game catches that and
+/// carries on), games that differ from the lock. Empty when all is well.
+List<String> behaviourProblems(Map<String, dynamic> run, Map<String, dynamic>? golden) {
+  final out = <String>[];
+  final gm = golden == null ? <String, dynamic>{} : golden['games'] as Map<String, dynamic>;
+  for (final e in (run['scenarios'] as Map<String, dynamic>).entries) {
+    final v = e.value as Map<String, dynamic>;
+    if (v['kind'] != 'game') continue;
+    final b = v['behaviour'] as Map<String, dynamic>;
+    if (v['behaviourStable'] == false) out.add('${e.key} is NOT DETERMINISTIC: repetitions of the same game differ.');
+    if (((b['agentErrors'] as num?) ?? 0) > 0) out.add('${e.key}: a computer player crashed ${b['agentErrors']} time(s) (the game skips it, so it looks fast).');
+    final g = gm[e.key] as Map<String, dynamic>?;
+    if (g != null && g['spec'] == v['specHash'] && '${g['behaviour']}' != '$b') {
+      out.add('${e.key} is not played as before (lock: ${g['behaviour']}, now: $b). A speed-up must not do this: see tool/bench/README.md.');
+    }
+  }
+  return out;
+}
+
+/// A speed is only compared for the very same game: another scenario or another
+/// course of play (an AI change that ends the game earlier) would show as "faster".
+String _deltaGame(Map<String, dynamic> base, Map<String, dynamic> now) {
+  if (base['specHash'] != now['specHash']) return 'n/a (scenario changed)';
+  if ('${base['behaviour']}' != '${now['behaviour']}') return 'n/a (plays differently)';
+  return _delta(base, now);
+}
 
 String _delta(Map<String, dynamic> base, Map<String, dynamic> now) {
   final b = (base['totalMsMin'] as num).toDouble(), n = (now['totalMsMin'] as num).toDouble();
@@ -262,10 +301,12 @@ String _delta(Map<String, dynamic> base, Map<String, dynamic> now) {
   return '${pct(d)} $tag';
 }
 
-String _deltaMs(double b, double n) {
+String _deltaOp(Map<String, dynamic> base, Map<String, dynamic> now) {
+  final b = (base['minMs'] as num).toDouble(), n = (now['minMs'] as num).toDouble();
   if (b == 0) return '-';
+  final noise = math.max((base['noisePct'] as num?)?.toDouble() ?? 0, (now['noisePct'] as num?)?.toDouble() ?? 0);
   final d = (n - b) / b * 100;
-  final tag = d.abs() <= 10 ? '~' : d < 0 ? 'faster' : 'SLOWER';
+  final tag = d.abs() <= math.max(8.0, 2 * noise) ? '~' : d < 0 ? 'faster' : 'SLOWER';
   return '${pct(d)} $tag';
 }
 
@@ -276,9 +317,41 @@ String headline(Map<String, dynamic> head, Map<String, dynamic> base) {
   for (final e in hs.entries) {
     final b = bs[e.key];
     if (e.value['kind'] != 'game' || b == null) continue;
+    if (b['specHash'] != e.value['specHash'] || '${b['behaviour']}' != '${e.value['behaviour']}') continue;
     ratios.add((e.value['totalMsMin'] as num).toDouble() / (b['totalMsMin'] as num).toDouble());
   }
   if (ratios.isEmpty) return '';
   final g = geomean(ratios);
-  return 'Overall (geometric mean over ${ratios.length} game scenarios): ${pct((g - 1) * 100)} time, i.e. ${g <= 1 ? 'faster' : 'slower'} by x${(g <= 1 ? 1 / g : g).toStringAsFixed(2)}.';
+  return 'Overall (geometric mean over ${ratios.length} game scenarios that play identically): ${pct((g - 1) * 100)} time, i.e. ${g <= 1 ? 'faster' : 'slower'} by x${(g <= 1 ? 1 / g : g).toStringAsFixed(2)}.';
+}
+
+/// For two programs that ran alternately: the ratio head/base of each pair of
+/// runs. A change is real when every pair points the same way, however small.
+String renderPaired(Map<String, List<Map<String, dynamic>>> base, Map<String, List<Map<String, dynamic>>> head,
+    String baseLabel, String headLabel) {
+  final rows = <List<String>>[];
+  final all = <double>[];
+  for (final name in head.keys) {
+    final b = base[name], h = head[name];
+    if (b == null || h == null || b.first['totalMs'] == null) continue;
+    if ('${b.first['behaviour']}' != '${h.first['behaviour']}') {
+      rows.add([name, '-', '-', '-', 'plays differently']);
+      continue;
+    }
+    final ratios = [
+      for (var i = 0; i < math.min(b.length, h.length); i++)
+        (h[i]['totalMs'] as num).toDouble() / (b[i]['totalMs'] as num).toDouble(),
+    ];
+    all.addAll(ratios);
+    final fast = ratios.where((r) => r < 1).length, slow = ratios.where((r) => r > 1).length;
+    final verdict = fast == ratios.length
+        ? 'faster in every pair'
+        : slow == ratios.length
+            ? 'SLOWER in every pair'
+            : 'mixed: noise';
+    rows.add([name, 'x${median(ratios).toStringAsFixed(3)}', 'x${minOf(ratios).toStringAsFixed(3)}', 'x${maxOf(ratios).toStringAsFixed(3)}', verdict]);
+  }
+  if (rows.isEmpty) return '';
+  return '### $headLabel / $baseLabel, run alternately (time ratio per pair; below x1 is faster)\n\n'
+      '${table(['scenario', 'median', 'best pair', 'worst pair', 'verdict'], rows, left: {0, 4})}\n';
 }

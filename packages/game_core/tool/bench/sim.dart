@@ -56,8 +56,12 @@ class GameSpec {
   /// The app keeps the event log on; it costs time per command.
   final bool eventLog;
 
-  /// Start from a saved game (name of a file, see [loadSave]) instead of a new one.
+  /// Start from a saved game (name of a file, see [loadSaveText]) instead of a new one.
   final String? save;
+
+  /// With a save: the first player is a human who only ends the turn (the AI
+  /// reacts differently to a human opponent).
+  final bool humanSeat;
 
   const GameSpec(
     this.name, {
@@ -73,14 +77,16 @@ class GameSpec {
     this.sky = EventFrequency.off,
     this.eventLog = false,
     this.save,
+    this.humanSeat = false,
   });
 
   /// Everything that decides the game, as text (what [hash] covers).
   String get description => 'seed=$seed players=$players distance=${distance.name} levels=${levels.join(',')} '
       'turns=$turns fog=$fog deep=$deepDiplomacy classic=$classic events=${events.name} sky=${sky.name} '
-      'evlog=$eventLog save=${save ?? '-'}';
+      'evlog=$eventLog save=${save ?? '-'} human=$humanSeat';
 
-  String get hash => Hash64.of(description);
+  /// Covers the bytes of the save too: a regenerated or edited save is another scenario.
+  String get hash => Hash64.of('$description savebytes=${save == null ? '-' : saveHash(save!)}');
 }
 
 /// Where a save can be: the bench's own folder first, then the older ones.
@@ -103,6 +109,11 @@ String loadSaveText(String name) {
       ? utf8.decode(gzip.decode(File(path).readAsBytesSync()))
       : File(path).readAsStringSync();
 }
+
+final Map<String, String> _saveHashes = {};
+
+/// A hash of the text of a save (what the scenarios that use it depend on).
+String saveHash(String name) => _saveHashes[name] ??= Hash64.of(loadSaveText(name));
 
 class SimGame {
   final ProviderContainer container;
@@ -132,7 +143,12 @@ SimGame setup(GameSpec spec) {
   final notifier = c.read(gameStateProvider.notifier);
   final ctl = c.read(gameControllerProvider);
   if (spec.save != null) {
-    notifier.updateState(GameState.fromJson(jsonDecode(loadSaveText(spec.save!)) as Map<String, dynamic>));
+    final json = jsonDecode(loadSaveText(spec.save!)) as Map<String, dynamic>;
+    if (spec.humanSeat) {
+      final players = (json['playerManager'] as Map<String, dynamic>)['players'] as Map<String, dynamic>;
+      (players.values.first as Map<String, dynamic>)['type'] = 'human';
+    }
+    notifier.updateState(GameState.fromJson(json));
   }
   notifier.setEventFrequency(spec.events);
   notifier.setSkyFrequency(spec.sky);
@@ -140,6 +156,7 @@ SimGame setup(GameSpec spec) {
   if (spec.deepDiplomacy) notifier.setDiplomacyDeep(true);
   final ids = c.read(gameStateProvider).playerManager.playerIds.toList();
   for (var i = 0; i < ids.length; i++) {
+    if (c.read(gameStateProvider).playerManager.isHumanPlayer(ids[i])) continue;
     final level = AiDifficulty.byName(spec.levels[i < spec.levels.length ? i : spec.levels.length - 1]) ??
         AiDifficulty.easy;
     notifier.setAiPlayerProfile(ids[i], level.profile);
@@ -168,11 +185,13 @@ enum Mode {
 /// `tool/determinism_check.dart` for the same game); `commands` and `trail`
 /// only come with [Mode.verify].
 Map<String, dynamic> playGame(GameSpec spec, Mode mode) {
+  TurnOrchestrator.agentErrors = 0;
   final g = setup(spec);
   GameRecorder? rec;
   final trail = Hash64();
   final stateTrail = Hash64();
-  var commands = 0, recorderLines = 0;
+  final eventTrail = Hash64();
+  var commands = 0, recorderLines = 0, eventLines = 0;
   if (mode == Mode.verify) {
     rec = GameRecorder.start(g.state, notes: {'spec': spec.name});
     for (final l in rec.lines) {
@@ -191,6 +210,7 @@ Map<String, dynamic> playGame(GameSpec spec, Mode mode) {
   var rounds = 0x811c9dc5;
   for (var t = 0; t < spec.turns; t++) {
     if (g.state.isGameOver) break;
+    if (spec.eventLog) GameEventLog.entries.clear();
     sw
       ..reset()
       ..start();
@@ -208,7 +228,15 @@ Map<String, dynamic> playGame(GameSpec spec, Mode mode) {
         if (l.startsWith('{"e":"cmd"')) commands++;
       }
       rec.lines.clear();
-      if (s.turn % 25 == 0) stateTrail.addString(jsonEncode(s.toJson(withMap: false, withView: false)));
+      // The whole state, map and history included (the checksum leaves them out).
+      if (s.turn % 25 == 0) stateTrail.addString(jsonEncode(s.toJson()));
+      if (spec.eventLog) {
+        for (final line in GameEventLog.entries) {
+          eventTrail.addString(line);
+          eventTrail.addInt(0x0a);
+          eventLines++;
+        }
+      }
     }
   }
   rec?.stop();
@@ -220,6 +248,9 @@ Map<String, dynamic> playGame(GameSpec spec, Mode mode) {
       'final': GameRecorder.checksum(end),
       'rounds': rounds,
       'ids': GameRng.idCalls,
+      // A computer player that crashed is caught and skipped by the game; a
+      // crash must never pass for "faster".
+      'agentErrors': TurnOrchestrator.agentErrors,
     },
     'roundMs': [for (final u in roundUs) double.parse((u / 1000).toStringAsFixed(3))],
     'totalMs': double.parse((roundUs.fold<int>(0, (a, b) => a + b) / 1000).toStringAsFixed(3)),
@@ -228,12 +259,14 @@ Map<String, dynamic> playGame(GameSpec spec, Mode mode) {
     'peakRssMb': (ProcessInfo.maxRss / (1024 * 1024)).round(),
   };
   if (mode == Mode.verify) {
-    stateTrail.addString(jsonEncode(end.toJson(withMap: false, withView: false)));
+    stateTrail.addString(jsonEncode(end.toJson()));
     out['verify'] = {
       'commands': commands,
       'lines': recorderLines,
       'trail': trail.hex,
       'stateTrail': stateTrail.hex,
+      if (spec.eventLog) 'eventLines': eventLines,
+      if (spec.eventLog) 'eventTrail': eventTrail.hex,
     };
   }
   if (mode == Mode.profile) {

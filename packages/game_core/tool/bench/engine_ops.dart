@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:math' as math;
 
 import 'package:game_core/game_core.dart';
 import 'package:riverpod/riverpod.dart';
@@ -25,15 +26,24 @@ Map<String, dynamic> runEngineOps(String save, {int reps = 15}) {
     for (var i = 0; i < 3; i++) {
       f(); // warm-up (the JIT; caches that the game keeps between calls)
     }
-    final times = <double>[];
     final sw = Stopwatch();
+    // A fast call is timed in a batch: one sample takes at least ~1.5 ms, well
+    // above the clock's resolution.
+    sw.start();
+    f();
+    sw.stop();
+    final once = math.max(1, sw.elapsedMicroseconds);
+    final batch = once >= 1500 ? 1 : math.min(500, (1500 / once).ceil());
+    final times = <double>[];
     for (var i = 0; i < r; i++) {
       sw
         ..reset()
         ..start();
-      f();
+      for (var k = 0; k < batch; k++) {
+        f();
+      }
       sw.stop();
-      times.add(sw.elapsedMicroseconds / 1000);
+      times.add(sw.elapsedMicroseconds / 1000 / batch);
     }
     times.sort();
     rows[name] = {

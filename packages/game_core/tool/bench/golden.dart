@@ -49,6 +49,11 @@ Future<int> goldenCommand(List<String> args, List<Target> targets) async {
   final update = args.contains('--update');
   final jobs = int.parse(opt('jobs', '${math.max(1, math.min(4, Platform.numberOfProcessors))}'));
   final only = opt('only', '').split(',').where((s) => s.isNotEmpty).toSet();
+  if (update && (suite != 'full' || args.contains('--only'))) {
+    // A partial update would leave the other entries from another code state.
+    stderr.writeln('--update needs the whole lock: use `golden --suite full --update`, without --only.');
+    return 2;
+  }
   var specs = lockSpecs(quick: suite != 'full');
   if (only.isNotEmpty) specs = [for (final s in specs) if (only.contains(s.name)) s];
   if (specs.isEmpty) {
@@ -114,7 +119,7 @@ Future<int> goldenCommand(List<String> args, List<Target> targets) async {
       if (!update) bad++;
     } else if (old['spec'] != spec.hash) {
       status = update ? 'scenario updated' : 'SCENARIO CHANGED';
-      if (!update) bad++;
+      update ? changed++ : bad++;
     } else {
       final why = _differences(old, now);
       status = why.isEmpty ? 'identical' : (update ? 'UPDATED: $why' : 'DIFFERENT: $why');
@@ -130,6 +135,8 @@ Future<int> goldenCommand(List<String> args, List<Target> targets) async {
 
   print(table(['game', 'winner', 'round', 'commands', 'command trail', 'vs lock'], rows, left: {0, 1, 4, 5}));
   if (update) {
+    final stale = games.keys.where((k) => !specs.any((s) => s.name == k)).toList();
+    stale.forEach(games.remove); // games that are no longer in the lock
     final sorted = {for (final k in (games.keys.toList()..sort())) k: games[k]};
     file.parent.createSync(recursive: true);
     file.writeAsStringSync('${const JsonEncoder.withIndent(' ').convert({
@@ -142,7 +149,7 @@ Future<int> goldenCommand(List<String> args, List<Target> targets) async {
           },
           'games': sorted,
         })}\n');
-    print('\nwrote $goldenPath (${sorted.length} games; $changed changed)');
+    print('\nwrote $goldenPath (${sorted.length} games; $changed changed, ${stale.length} removed)');
     return 0;
   }
   if (bad > 0) {

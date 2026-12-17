@@ -1,21 +1,25 @@
 #!/usr/bin/env bash
 # One command for the benchmark and the behaviour lock (see README.md here).
 #
-#   bash tool/bench/run.sh                 quick benchmark (compiled, ~3 min): tables + comparison with the baseline
+#   bash tool/bench/run.sh                 quick benchmark (compiled, ~4 min): tables + comparison with the baseline
 #   bash tool/bench/run.sh full            full benchmark (5 repetitions, ~25 min)
-#   bash tool/bench/run.sh golden          does the game still play exactly as before? (~1 min)
-#   bash tool/bench/run.sh golden-full     the same with all 26 games (~4 min)
+#   bash tool/bench/run.sh golden          does the game still play exactly as before? (~1.5 min)
+#   bash tool/bench/run.sh golden-full     the same with all games (~4 min)
 #   bash tool/bench/run.sh check           golden, then the quick benchmark: what to run before a pull request
-#   bash tool/bench/run.sh ab <base> [head]  two git refs built and run side by side: speed AND identical play
+#   bash tool/bench/run.sh ab <base> [head]  two programs built and run side by side: speed AND identical play.
+#                                          Without <head> the head is this checkout as it is, uncommitted changes included.
 #   bash tool/bench/run.sh baseline        measure again and store it as the baseline of this machine
 #   bash tool/bench/run.sh list            the scenarios
+#   bash tool/bench/run.sh selftest        checks of this tool itself (~10 s); not part of `dart test` or any pipeline
 #
-# Extra arguments go to the program (`--reps 5`, `--only ffa4-mixed`, `--suite full`).
+# Extra arguments go to the program (`--reps 4`, `--only ffa4-mixed`, `--suite full`).
 # Set BENCH_JIT=1 to skip compiling (faster to start, but the numbers are the JIT's).
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 HERE=$(pwd)
-EXE=${BENCH_EXE:-${TMPDIR:-/tmp}/game_core_bench}
+TMP=$(mktemp -d)
+trap 'rm -rf "$TMP"' EXIT
+EXE=${BENCH_EXE:-$TMP/bench}
 
 build() {
   dart pub get >/dev/null
@@ -34,27 +38,37 @@ case "$cmd" in
   check) build; "${BENCH[@]}" golden "$@"; "${BENCH[@]}" run "$@" ;;
   baseline) build; "${BENCH[@]}" run --suite full --reps 5 --update-baseline "$@" ;;
   list) build; "${BENCH[@]}" list ;;
+  selftest) build; "${BENCH[@]}" selftest ;;
   ab)
-    BASE=${1:?usage: run.sh ab <base-ref> [head-ref]}
-    HEAD_REF=${2:-HEAD}
-    [ $# -gt 1 ] && shift 2 || shift 1
+    BASE=${1:?usage: run.sh ab <base-ref> [head-ref] [options]}
+    shift
+    HEAD_REF=
+    if [ $# -gt 0 ] && [[ "$1" != -* ]]; then HEAD_REF=$1; shift; fi
     REPO=$(git rev-parse --show-toplevel)
-    REL=${HERE#"$REPO"/}
-    W=$(mktemp -d)
-    trap 'git -C "$REPO" worktree remove --force "$W/base" 2>/dev/null; git -C "$REPO" worktree remove --force "$W/head" 2>/dev/null; rm -rf "$W"' EXIT
-    git -C "$REPO" worktree add -q --detach "$W/base" "$BASE"
-    git -C "$REPO" worktree add -q --detach "$W/head" "$HEAD_REF"
+    REL=${HERE#"$REPO"}
+    REL=${REL#/}
+    trap 'git -C "$REPO" worktree remove --force "$TMP/base" 2>/dev/null; git -C "$REPO" worktree remove --force "$TMP/head" 2>/dev/null; rm -rf "$TMP"' EXIT
+    git -C "$REPO" worktree add -q --detach "$TMP/base" "$BASE"
+    BASE_DIR=$TMP/base/$REL
+    if [ -n "$HEAD_REF" ]; then
+      git -C "$REPO" worktree add -q --detach "$TMP/head" "$HEAD_REF"
+      HEAD_DIR=$TMP/head/$REL
+    else
+      HEAD_DIR=$HERE
+      echo "head: this checkout as it is ($(git -C "$REPO" rev-parse --short HEAD)$([ -n "$(git -C "$REPO" status --porcelain -- "$HERE")" ] && echo ' + uncommitted changes'))"
+    fi
+    # The same benchmark program (the one of this checkout) is built against each side's game code.
+    if [ "$BASE_DIR" != "$HERE" ]; then rm -rf "$BASE_DIR/tool/bench"; cp -r "$HERE/tool/bench" "$BASE_DIR/tool/bench"; fi
+    if [ "$HEAD_DIR" != "$HERE" ]; then rm -rf "$HEAD_DIR/tool/bench"; cp -r "$HERE/tool/bench" "$HEAD_DIR/tool/bench"; fi
     for side in base head; do
-      # The same benchmark program (the one of this checkout) is built against each side's game code.
-      rm -rf "$W/$side/$REL/tool/bench"
-      cp -r "$HERE/tool/bench" "$W/$side/$REL/tool/bench"
-      (cd "$W/$side/$REL" && dart pub get >/dev/null && dart compile exe tool/bench/bench.dart -o "$W/$side.exe" >/dev/null)
-      echo "built $side: $(git -C "$W/$side" rev-parse --short HEAD)"
+      dir=$BASE_DIR; [ "$side" = head ] && dir=$HEAD_DIR
+      (cd "$dir" && dart pub get >/dev/null && dart compile exe tool/bench/bench.dart -o "$TMP/$side.exe" >/dev/null)
+      echo "built $side"
     done
-    T=(--exe "base=$W/base.exe@$W/base/$REL" --exe "head=$W/head.exe@$W/head/$REL")
+    T=(--exe "base=$TMP/base.exe@$BASE_DIR" --exe "head=$TMP/head.exe@$HEAD_DIR")
     status=0
-    "$W/head.exe" golden "${T[@]}" --suite full || status=1
-    (cd "$W/head/$REL" && "$W/head.exe" run "${T[@]}" "$@") || status=1
+    (cd "$HEAD_DIR" && "$TMP/head.exe" golden "${T[@]}" --suite full) || status=1
+    (cd "$HEAD_DIR" && "$TMP/head.exe" run "${T[@]}" "$@") || status=1
     exit $status
     ;;
   *) echo "unknown command '$cmd' (see the top of this file)"; exit 64 ;;

@@ -6,6 +6,7 @@ import 'golden.dart';
 import 'report.dart';
 import 'runner.dart';
 import 'scenarios.dart';
+import 'selftest.dart';
 import 'sim.dart';
 
 /// Benchmark of the game: how long the computer players and the engine take,
@@ -16,6 +17,7 @@ import 'sim.dart';
 ///   dart run tool/bench/bench.dart golden          does the game still play exactly as before?
 ///   dart run tool/bench/bench.dart compare base.json head.json
 ///   dart run tool/bench/bench.dart list
+///   dart run tool/bench/bench.dart selftest       checks of this tool itself (by hand; not in `dart test`, not in a pipeline)
 ///
 /// For numbers that mean something compile it first (`bash tool/bench/run.sh`
 /// does): `dart compile exe tool/bench/bench.dart -o /tmp/bench`.
@@ -37,6 +39,8 @@ Future<void> main(List<String> args) async {
         code = compareCommand(rest);
       case 'list':
         code = listCommand();
+      case 'selftest':
+        code = selftestCommand();
       case 'child':
         code = childCommand(rest);
       default:
@@ -103,13 +107,17 @@ int childCommand(List<String> args) {
 
 Future<int> runCommand(List<String> args) async {
   final suite = _opt(args, 'suite', 'quick');
-  final reps = int.parse(_opt(args, 'reps', '3'));
+  var reps = int.parse(_opt(args, 'reps', '3'));
   final only = _opt(args, 'only', '').split(',').where((s) => s.isNotEmpty).toSet();
   final profile = !args.contains('--no-profile');
   final outPath = _opt(args, 'out', '');
   var targets = _explicitTargets(args);
   if (targets.isEmpty) targets = [selfTarget()];
   final ab = targets.length == 2;
+  if (ab && reps.isOdd) {
+    reps += 1; // the two programs must be first equally often
+    stderr.writeln('repetitions made even for the alternating order: $reps');
+  }
   if (targets.length > 2) {
     stderr.writeln('at most two --exe targets (base first, then head)');
     return 64;
@@ -183,6 +191,7 @@ Future<int> runCommand(List<String> args) async {
     final base = results[targets[0].label]!, head = results[targets[1].label]!;
     print('# ${targets[1].label} compared with ${targets[0].label}\n');
     print(renderRun(head, base: base));
+    print(renderPaired(timed[targets[0].label]!, timed[targets[1].label]!, targets[0].label, targets[1].label));
     print(headline(head, base));
     return _brokenBehaviour(head, base) ? 1 : 0;
   }
@@ -199,12 +208,17 @@ Future<int> runCommand(List<String> args) async {
   if (goldenFile.existsSync()) golden = jsonDecode(goldenFile.readAsStringSync()) as Map<String, dynamic>;
   print(renderRun(run, base: base, golden: golden));
   if (base != null) print(headline(run, base));
+  final problems = behaviourProblems(run, golden);
   if (args.contains('--update-baseline')) {
+    if (problems.isNotEmpty) {
+      print('\nnot writing the baseline: the game did not play as the lock says (see above).');
+      return 1;
+    }
     baseFile.parent.createSync(recursive: true);
     baseFile.writeAsStringSync('${const JsonEncoder.withIndent(' ').convert(run)}\n');
     print('\nwrote ${baseFile.path}');
   }
-  return 0;
+  return problems.isEmpty ? 0 : 1;
 }
 
 /// Whether the two programs played any scenario differently.

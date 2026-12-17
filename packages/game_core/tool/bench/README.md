@@ -4,10 +4,12 @@ Two things that belong together when the game is made faster:
 
 1. **Benchmark**: how long the computer players and the engine take, printed
    as tables, comparable with a stored baseline.
-2. **Behaviour lock**: proof that the game still plays *exactly* as before
-   (every command of every player, every round, the whole state).
+2. **Behaviour check** (the "lock"): proof that the game still plays *exactly*
+   as before. Fixed games are replayed and a fingerprint of everything that
+   happened (every command of every player, every round, the whole state) must
+   be identical to the stored one. In test jargon: a golden-master / snapshot test.
 
-A speed-up is only a speed-up when the lock holds.
+A speed-up is only a speed-up when the check holds.
 
 ## Run it
 
@@ -17,7 +19,7 @@ From `packages/game_core` (needs the Dart SDK):
 bash tool/bench/run.sh            # quick benchmark, compiled: tables + comparison with the baseline (~3 min)
 bash tool/bench/run.sh golden     # does the game still play exactly as before? (~1 min)
 bash tool/bench/run.sh check      # both: what to run before a pull request
-bash tool/bench/run.sh ab main    # your checkout against main, side by side: speed AND identical play
+bash tool/bench/run.sh ab main    # your checkout (uncommitted changes too) against main, side by side: speed AND identical play
 ```
 
 Without the script: `dart run tool/bench/bench.dart` (JIT numbers; fine to look
@@ -74,8 +76,12 @@ level including the network, saves with air and sea units) and compares with
   `tool/determinism_check.dart` (the harness reproduces its lines exactly),
 * `trail`: a 64-bit hash of **every accepted command in order**, with the round
   marks (so the computer players' decisions, not only their results),
-* `stateTrail`: a 64-bit hash of the whole state as JSON every 25 rounds and at
-  the end (also covers what the checksum leaves out).
+* `stateTrail`: a 64-bit hash of the whole state as JSON, **map and round
+  history included**, every 25 rounds and at the end (the checksum leaves
+  those out),
+* `agentErrors`: how often a computer player crashed. The game catches that and
+  carries on, so a crash would otherwise look like a fast turn; it must stay 0,
+* `eventTrail` (games with the event log on): a hash of every `[EVENT]` line.
 
 If a game differs, the table names what differed (`final`, `trail`, ...).
 
@@ -84,15 +90,21 @@ meant to play differently (a rule, the AI, a map generator). Say so in the pull
 request. A speed-up never needs it; if the lock breaks, the speed-up changed
 behaviour.
 
-`run.sh ab <base> [head]` goes one step further: it builds both refs, lets the
-two programs play the same games and compares their fingerprints with each
-other, then runs the benchmark with the two programs alternating. That is the
-check for a performance pull request. (`tool/speedup_check.sh` and the
+`run.sh ab <base> [head]` goes one step further: it builds both programs (the
+head is this checkout as it is, uncommitted changes included, unless a ref is
+given), lets them play the same games and compares their fingerprints with each
+other, then runs the benchmark with the two programs alternating and prints the
+time ratio of every pair (a change is real when all pairs point the same way,
+however small). That is the check for a performance pull request (~35 min). (`tool/speedup_check.sh` and the
 `speedup` label of the CI keep working as before.)
 
-`test/bench_harness_test.dart` runs in `dart test`: a game fingerprints the
-same twice, recording changes nothing, and the lock file contains every game
-with an unchanged spec.
+`bash tool/bench/run.sh selftest` checks the tool itself (~10 s): a game
+fingerprints the same twice and after another game in the same process,
+recording changes nothing, and the lock file contains every game with an
+unchanged spec.
+
+Everything here is a script to run by hand. Nothing is wired into `dart test` or
+into the workflows.
 
 ## Files
 
@@ -114,7 +126,17 @@ Other tools that stay: `tool/ai_prof.dart` (module times as JS for `node
 
 ## Not covered yet
 
-* The 3D map and the UI (see `tool/web_bench/`); phones.
+* The 3D map and the UI (see `tool/web_bench/`); phones; the web build (dart2js
+  can rank optimisations differently from the x86 AOT numbers here).
 * Memory is only the peak size of the process per scenario.
+* The longest single AI step (what the player feels as a freeze in the app's
+  stepwise `endTurnAsync`) and the start of a new game (world generation) are
+  not timed yet.
 * The lock covers what the fixed games reach. A path of code none of them
-  reaches is not protected; add a game for it (`lockExtras`).
+  reaches is not protected; add a game for it (`lockExtras`). Not fingerprinted
+  yet: the network outputs and plans of the AI (only the commands they lead
+  to), answers to UI queries (`validMoves`, build options), the stepwise async
+  round, a save/load round trip. A coverage run over the lock would list the
+  files it never reaches.
+* Counting instructions (valgrind is installed here, `perf` is not) would give
+  a nearly noise-free signal for small gains; not wired in yet.
