@@ -496,9 +496,9 @@ class ResearchModule {
     return sum;
   }
 
-  /// The strength a tower is counted as for the fortification line: about a
-  /// strong unit, as its level raises both its damage and its health.
-  static const double _towerWorth = 30;
+  /// The strength a tower is counted as for the fortification line: about two
+  /// strong units, as its level raises both its damage and its health.
+  static const double _towerWorth = 60;
 
   /// Mastery starts from this era: its first levels cost little and help
   /// every fight from then on.
