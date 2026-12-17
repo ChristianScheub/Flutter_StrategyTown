@@ -6,6 +6,7 @@ import '../auto_harvest/auto_harvest_save.dart';
 import '../auto_upgrade/auto_upgrade_provider.dart';
 import 'hub_settings.dart';
 import 'architect_provider.dart';
+import 'repair_provider.dart';
 import 'research_provider.dart';
 import 'training_provider.dart';
 
@@ -43,12 +44,14 @@ final autopilotHubProvider = ChangeNotifierProvider<AutopilotHubState>((ref) {
   final research = ref.read(researchAutopilotProvider);
   final architects = ref.read(architectAutopilotProvider);
   final training = ref.read(trainingAutopilotProvider);
+  final repair = ref.read(repairAutopilotProvider);
   hub.onPaused = (paused) {
     harvest.paused = paused;
     upgrade.paused = paused;
     research.paused = paused;
     architects.paused = paused;
     training.paused = paused;
+    repair.paused = paused;
   };
   AutoHarvestSave.hubToSave = () => hub.settings;
   return hub;

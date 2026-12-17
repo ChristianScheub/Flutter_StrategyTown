@@ -14,6 +14,8 @@ import '../../services/auto_harvest/worker_autopilot.dart';
 import '../../services/autopilot/architect_provider.dart';
 import '../../widgets/architect_autopilot_sheet.dart';
 import '../../services/autopilot/training_provider.dart';
+import '../../services/autopilot/repair_provider.dart';
+import '../../widgets/repair_autopilot_sheet.dart';
 import '../../widgets/research_autopilot_sheet.dart';
 import '../../widgets/training_autopilot_sheet.dart';
 import '../../widgets/worker_autopilot_sheet.dart';
@@ -33,6 +35,7 @@ class AutopilotHub extends ConsumerWidget {
     AutopilotArea.architects: Icons.architecture,
     AutopilotArea.training: Icons.military_tech_outlined,
     AutopilotArea.upgrades: Icons.keyboard_double_arrow_up_rounded,
+    AutopilotArea.repair: Icons.build_circle_outlined,
   };
 
   /// Whether the area can be opened (all of them now).
@@ -46,6 +49,7 @@ class AutopilotHub extends ConsumerWidget {
     final research = ref.watch(researchAutopilotProvider).settings;
     final architects = ref.watch(architectAutopilotProvider).settings;
     final training = ref.watch(trainingAutopilotProvider);
+    final repair = ref.watch(repairAutopilotProvider).settings;
     final s = hub.settings;
     bool isOn(AutopilotArea a) => switch (a) {
           AutopilotArea.workers => workers.isOn,
@@ -53,6 +57,7 @@ class AutopilotHub extends ConsumerWidget {
           AutopilotArea.research => research.enabled,
           AutopilotArea.architects => architects.enabled,
           AutopilotArea.training => training.enabled,
+          AutopilotArea.repair => repair.enabled,
         };
     String status(AutopilotArea a) {
       if (!available(a)) return 'Coming soon';
@@ -76,6 +81,8 @@ class AutopilotHub extends ConsumerWidget {
         case AutopilotArea.training:
           final n = training.lineCount;
           return n == 0 ? 'Queue units per city' : '$n training ${n == 1 ? 'line' : 'lines'}';
+        case AutopilotArea.repair:
+          return repair.enabled ? 'Repairs itself: ${repair.scope.label.toLowerCase()}' : 'Buildings repair themselves';
         case AutopilotArea.upgrades:
           return upgrades.isOn ? '${upgrades.types.length} building types, back in ${upgrades.maxPayback} rounds' : 'Raise farms, mines and camps';
       }
@@ -93,6 +100,8 @@ class AutopilotHub extends ConsumerWidget {
           ArchitectAutopilotSheet.show(context);
         case AutopilotArea.training:
           TrainingAutopilotSheet.show(context);
+        case AutopilotArea.repair:
+          RepairAutopilotSheet.show(context);
       }
     }
 

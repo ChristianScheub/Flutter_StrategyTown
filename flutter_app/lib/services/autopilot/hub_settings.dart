@@ -4,7 +4,8 @@ enum AutopilotArea {
   research('Research'),
   architects('Architects'),
   training('Training'),
-  upgrades('Upgrades');
+  upgrades('Upgrades'),
+  repair('Repairs');
 
   final String label;
   const AutopilotArea(this.label);
@@ -27,6 +28,7 @@ class HubSettings {
     AutopilotArea.architects,
     AutopilotArea.training,
     AutopilotArea.upgrades,
+    AutopilotArea.repair,
   ];
 
   static const HubSettings standard = HubSettings();

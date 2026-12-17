@@ -59,6 +59,9 @@ enum AutoNoticeKind {
 
   /// The training queue trained units.
   training,
+
+  /// The repair autopilot set buildings to repair themselves.
+  repair,
 }
 
 class AutoNotice {

@@ -158,6 +158,9 @@ void main() {
   });
 
   testWidgets('the hub opens every area', (tester) async {
+    tester.view.physicalSize = const Size(800, 2400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
     await tester.pumpWidget(const ProviderScope(child: MaterialApp(home: AutopilotHub())));
     await tester.pump();
     for (final a in AutopilotArea.values) {

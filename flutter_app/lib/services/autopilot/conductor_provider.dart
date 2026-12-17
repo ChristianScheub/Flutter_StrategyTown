@@ -6,6 +6,7 @@ import 'architect_provider.dart';
 import 'conductor.dart';
 import 'hub_provider.dart';
 import 'hub_settings.dart';
+import 'repair_provider.dart';
 import 'research_provider.dart';
 import 'training_provider.dart';
 
@@ -17,6 +18,7 @@ final autopilotConductorProvider = Provider<AutopilotConductor>((ref) {
   final research = ref.read(researchAutopilotProvider)..deferTurn = true;
   final architects = ref.read(architectAutopilotProvider)..deferTurn = true;
   final training = ref.read(trainingAutopilotProvider)..deferTurn = true;
+  final repair = ref.read(repairAutopilotProvider)..deferTurn = true;
   return AutopilotConductor(
     order: () => ref.read(autopilotHubProvider).settings.order,
     steps: {
@@ -25,6 +27,7 @@ final autopilotConductorProvider = Provider<AutopilotConductor>((ref) {
       AutopilotArea.architects: architects.startTurn,
       AutopilotArea.training: training.startTurn,
       AutopilotArea.upgrades: upgrade.startTurn,
+      AutopilotArea.repair: repair.startTurn,
     },
   );
 });

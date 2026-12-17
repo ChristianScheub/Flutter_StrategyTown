@@ -22,8 +22,9 @@ void main() {
     test('moving an area up or down, stopping at the ends', () {
       var s = HubSettings.standard.moved(AutopilotArea.upgrades, -1);
       expect(s.order[3], AutopilotArea.upgrades);
+      expect(s.order.last, AutopilotArea.repair);
       expect(HubSettings.standard.moved(AutopilotArea.workers, -1), HubSettings.standard);
-      expect(HubSettings.standard.moved(AutopilotArea.upgrades, 1), HubSettings.standard);
+      expect(HubSettings.standard.moved(AutopilotArea.repair, 1), HubSettings.standard);
       s = s.moved(AutopilotArea.upgrades, -3);
       expect(s.order.first, AutopilotArea.upgrades);
     });

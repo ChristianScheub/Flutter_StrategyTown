@@ -52,6 +52,7 @@ import '../services/autopilot/autopilot_areas.dart';
 import '../services/autopilot/research_provider.dart';
 import '../services/autopilot/architect_provider.dart';
 import '../services/autopilot/training_provider.dart';
+import '../services/autopilot/repair_provider.dart';
 import '../ui3d/hud/plan_panel.dart';
 import '../services/autopilot/architect_sites.dart';
 import '../services/auto_harvest/auto_harvest_save.dart';
@@ -365,6 +366,11 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
       showAutoHarvestNotices(context, notices);
     };
     ref.read(trainingAutopilotProvider).onNotices = (notices) {
+      if (!mounted) return;
+      if (_intoReport(RoundReport.fromNotices(ref.read(gameStateProvider), notices))) return;
+      showAutoHarvestNotices(context, notices);
+    };
+    ref.read(repairAutopilotProvider).onNotices = (notices) {
       if (!mounted) return;
       if (_intoReport(RoundReport.fromNotices(ref.read(gameStateProvider), notices))) return;
       showAutoHarvestNotices(context, notices);
@@ -1466,7 +1472,8 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
                         ref.read(autoUpgradeProvider).settings.isOn ||
                         ref.read(researchAutopilotProvider).settings.enabled ||
                         ref.read(architectAutopilotProvider).settings.enabled ||
-                        ref.read(trainingAutopilotProvider).enabled
+                        ref.read(trainingAutopilotProvider).enabled ||
+                        ref.read(repairAutopilotProvider).settings.enabled
                     ? 'Autopilot (on)'
                     : 'Autopilot'),
               ],
