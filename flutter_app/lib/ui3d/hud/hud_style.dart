@@ -10,7 +10,7 @@ abstract final class HudStyle {
   static const Color rim = Color(0x59E3C27E);
   static const Color gold = Color(0xFFE3C27E);
   static const Color text = Color(0xFFEFE8DA);
-  static const Color muted = Color(0xFFA7AFB9);
+  static const Color muted = Color(0xFFB8BFC9);
   static const Color good = Color(0xFF8FD48A);
   static const Color bad = Color(0xFFFF8A7A);
   static const Color own = Color(0xFF5B9BE6);

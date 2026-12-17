@@ -111,13 +111,11 @@ class _PlanWindowState extends ConsumerState<PlanWindow> {
             Text(statusText(s), style: TextStyle(color: statusColor(s), fontSize: 12.5)),
           ]),
           const SizedBox(height: 4),
-          Text(
-              [
+          costLine(state, me, cost,
+              prefix: [
                 if (job.site != null) '(${job.site!.x}, ${job.site!.y})${job.chosen ? '' : ' auto'}',
-                costText(cost),
                 if (job.source != 'player') job.source,
-              ].join(' · '),
-              style: const TextStyle(color: HudStyle.muted, fontSize: 12.5)),
+              ].join(' · ')),
           Row(mainAxisAlignment: MainAxisAlignment.end, children: [
             _iconButton(ValueKey('planUp-${job.id}'), Icons.arrow_upward, 'Earlier',
                 index == 0 ? null : () => runner.move(widget.cityId, job.id, by: -1)),
@@ -176,8 +174,7 @@ class _PlanWindowState extends ConsumerState<PlanWindow> {
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text('${unitName(type)} · ${SendBuild.nameOf(building.type)}',
                     style: const TextStyle(color: HudStyle.text, fontWeight: FontWeight.w700)),
-                Text(costText(ResearchRules.trainingCost(state, me, building as UnitTrainer, type)),
-                    style: const TextStyle(color: HudStyle.muted, fontSize: 12.5)),
+                costLine(state, me, ResearchRules.trainingCost(state, me, building as UnitTrainer, type)),
                 const SizedBox(height: 8),
                 Wrap(spacing: 8, runSpacing: 8, children: [
                   for (final n in const [1, 3, 5])
@@ -267,6 +264,7 @@ class _PlanWindowState extends ConsumerState<PlanWindow> {
     return HudWindow(
       title: 'Plan · $name',
       icon: Icons.architecture,
+      maxWidth: 720,
       child: Column(children: [
         Expanded(
           child: ListView(
@@ -302,8 +300,7 @@ class _PlanWindowState extends ConsumerState<PlanWindow> {
                 accent: HudStyle.rim,
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text(SendBuild.nameOf(type), style: const TextStyle(color: HudStyle.text, fontWeight: FontWeight.w700)),
-                  Text(costText(ResearchRules.buildCost(state, me, type)),
-                      style: const TextStyle(color: HudStyle.muted, fontSize: 12.5)),
+                  costLine(state, me, ResearchRules.buildCost(state, me, type)),
                   const SizedBox(height: 8),
                   Wrap(spacing: 8, runSpacing: 8, children: [
                     HudPill(
@@ -378,6 +375,24 @@ class _PlanWindowState extends ConsumerState<PlanWindow> {
         icon: Icon(icon, size: 20),
         onPressed: onTap,
       );
+
+  /// A cost as coloured text: a resource the store does not hold enough of is red.
+  static Widget costLine(GameState state, String me, Map<ResourceType, int> cost, {String prefix = ''}) {
+    final have = state.getPlayerResources(me);
+    final spans = <InlineSpan>[];
+    for (final e in cost.entries.where((e) => e.value > 0)) {
+      if (spans.isNotEmpty) spans.add(const TextSpan(text: ', '));
+      final short = have.getAmount(e.key) < e.value;
+      spans.add(TextSpan(
+        text: '${shortCost(e.value)} ${e.key.name}',
+        style: TextStyle(color: short ? HudStyle.bad : HudStyle.muted, fontWeight: short ? FontWeight.w700 : FontWeight.w400),
+      ));
+    }
+    return Text.rich(
+      TextSpan(children: [if (prefix.isNotEmpty) TextSpan(text: '$prefix · '), ...spans]),
+      style: const TextStyle(color: HudStyle.muted, fontSize: 12.5),
+    );
+  }
 
   /// "60 stone, 30 wood" for a cost.
   static String costText(Map<ResourceType, int> cost) =>

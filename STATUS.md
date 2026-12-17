@@ -1086,3 +1086,9 @@ Branch `autopilot-workers`. App only (`services/auto_harvest`): no rule, no new 
 - The "How it works" text of the Workers, Architects, Training and Upgrades windows is folded (`HudHelp`) until opened.
 - The banners of the plan window ("Architects are off", "Training is off") have a "Turn on" pill that switches the area on.
 
+## Autopilot: tech tree strip and review points (round three)
+
+- The tech tree has a thin strip under its header: "Autopilot · <goal>" with a switch for the research autopilot. The technology the autopilot takes next carries a **NEXT** tag. The details column of the tree scrolls when it is short.
+- The unit/city panel has a fold (chevron) that hides the chips and the action tiles, so the map is free to see.
+- Cost lines in the plan window show a resource the store cannot cover in red. The muted grey of the HUD is lighter (#B8BFC9), the scrim behind HUD windows is lighter (40 %), the area windows are 560 px wide on desktop and the plan window 720 px.
+

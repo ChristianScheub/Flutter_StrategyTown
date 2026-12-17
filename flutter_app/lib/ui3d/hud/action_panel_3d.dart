@@ -629,6 +629,9 @@ class ActionPanel3D extends StatefulWidget {
 
 class _ActionPanel3DState extends State<ActionPanel3D> {
   bool _details = false;
+
+  /// The chips and action tiles folded away, so the map is free to see.
+  bool _folded = false;
   List<PanelAction>? _actions;
 
   @override
@@ -701,11 +704,25 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
                 ),
               ]),
             ],
-          if (unit != null && widget.extra != null) ...[
+          if (unit != null && widget.extra != null && !_folded) ...[
             const SizedBox(height: 6),
             widget.extra!,
           ],
-          if (actions.isNotEmpty) ...[
+          if (actions.isNotEmpty || (unit != null && widget.extra != null))
+            Center(
+              child: InkWell(
+                key: const ValueKey('panelFold'),
+                borderRadius: BorderRadius.circular(12),
+                onTap: () => setState(() => _folded = !_folded),
+                child: SizedBox(
+                  width: 72,
+                  height: HudStyle.touch - 8,
+                  child: Icon(_folded ? Icons.expand_more_rounded : Icons.expand_less_rounded,
+                      color: HudStyle.muted, semanticLabel: _folded ? 'Show actions' : 'Hide actions'),
+                ),
+              ),
+            ),
+          if (actions.isNotEmpty && !_folded) ...[
             SizedBox(height: big ? 10 : 8),
             SizedBox(
               height: big ? 100 : 88,

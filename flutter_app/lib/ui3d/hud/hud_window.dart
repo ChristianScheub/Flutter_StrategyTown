@@ -13,14 +13,14 @@ class HudWindow extends StatelessWidget {
   final Widget child;
   final double maxWidth;
 
-  const HudWindow({super.key, required this.title, required this.child, this.icon = Icons.auto_mode, this.maxWidth = 640});
+  const HudWindow({super.key, required this.title, required this.child, this.icon = Icons.auto_mode, this.maxWidth = 560});
 
   /// Shows [window] over the game in the HUD style.
   static Future<void> show(BuildContext context, Widget window) {
     final theme = HudStyle.theme(Theme.of(context));
     return Navigator.of(context).push(PageRouteBuilder<void>(
       opaque: false,
-      barrierColor: const Color(0x99000000),
+      barrierColor: const Color(0x66000000),
       transitionDuration: const Duration(milliseconds: 200),
       reverseTransitionDuration: const Duration(milliseconds: 150),
       pageBuilder: (_, __, ___) => Theme(data: theme, child: window),
