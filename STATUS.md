@@ -1031,3 +1031,9 @@ Branch `autopilot-workers`. App only (`services/auto_harvest`): no rule, no new 
 - **Round report**: one line "Autopilot: 3 lumberjacks on their way to build lumber camps, 2 farmers harvest" in "Done".
 - **Tests**: `test/auto_harvest/worker_autopilot_test.dart` (spreading, income, keeping a field, waiting, determinism, off by default, trained later, stone only, hands off, other players, build mode with no limit and with a budget, farms and mines, saving) and `worker_autopilot_sheet_test.dart`. Full `flutter test`: 675 passed. `flutter analyze`: no new lines.
 - **Limits**: the assignment is greedy by unit id, not the best overall; the capacity of a field assumes a unit uses all its actions on it; a build worker stands on its way over several turns (not counted as harvesting meanwhile); the sites are not spread evenly over cities, the nearest one wins; no limit means a whole forest can be covered with camps if the player can pay.
+
+### Worker autopilot, follow-up
+
+- A harvesting worker that finds nothing free within 12 steps now looks farther, ring by ring up to 24 and 40 steps (`AutoHarvestService.searchRadii`, seen tiles only), and walks there over several turns instead of waiting. Before, with fields taken it waited with "every field in reach has its workers" for many rounds.
+- That message is left out of the round report (the worker window is to count the waiting ones); other waiting news is still listed, and the same news from many units is one line with a count ("... (x3)"). This also fixes a duplicate-key error in the report when several units said the same thing.
+- Pictures of the menu entry, the sheet, the workers on the map and the report: `flutter_app/test/screenshots/workers_screenshots_test.dart`.

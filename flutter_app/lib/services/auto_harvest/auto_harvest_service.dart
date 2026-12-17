@@ -107,6 +107,11 @@ class AutoHarvestService {
   /// How far (in steps) the unit looks for the next tile with its resource.
   static const int searchRadius = 12;
 
+  /// When nothing free lies within [searchRadius] the unit looks farther, ring
+  /// by ring, up to the last of these (steps): a long walk is better than
+  /// waiting. Only tiles the player has seen count.
+  static const List<int> searchRadii = [12, 24, 40];
+
   /// An enemy fighter this close (in tiles) pauses the order.
   static const int dangerRadius = 3;
 
@@ -236,7 +241,7 @@ class AutoHarvestService {
                   unitId,
                   AutoNoticeKind.waiting,
                   target.full
-                      ? '$name: every ${_place(resource)} in reach has its workers, waiting'
+                      ? '$name: every ${_place(resource)} within ${searchRadii.last} steps has its workers, waiting'
                       : '$name: no ${resource.name} in reach, waiting'));
         }
         break;
@@ -284,9 +289,22 @@ class AutoHarvestService {
   static ({Position? position, bool threatened, bool full}) _target(
       GameState s, String playerId, Unit unit, ResourceType resource, bool Function(Position)? seen,
       [HarvestMemory? memory]) {
+    var threatened = false, full = false;
+    for (final radius in searchRadii) {
+      final t = _targetWithin(s, playerId, unit, resource, seen, memory, radius);
+      if (t.position != null) return t;
+      threatened |= t.threatened;
+      full |= t.full;
+    }
+    return (position: null, threatened: threatened, full: full);
+  }
+
+  static ({Position? position, bool threatened, bool full}) _targetWithin(
+      GameState s, String playerId, Unit unit, ResourceType resource, bool Function(Position)? seen,
+      HarvestMemory? memory, int radius) {
     // The same search the map uses to show where a unit can go: walls,
     // water, foreign buildings and hostile units are respected.
-    final reach = PathFinder.reachable(s, unit, searchRadius);
+    final reach = PathFinder.reachable(s, unit, radius);
     final home = [
       for (final b in s.buildings)
         if (b.ownerID == playerId) b.position,
