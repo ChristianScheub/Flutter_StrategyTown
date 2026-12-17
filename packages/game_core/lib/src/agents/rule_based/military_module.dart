@@ -998,11 +998,11 @@ class MilitaryModule {
   }
 
   /// Land distances to a goal, per round (the map and the goal the same).
-  static final Map<int, Map<int, int>> _fields = {};
+  static final Map<int, LandField> _fields = {};
   static int _fieldsTurn = -1;
   static Object? _fieldsMap;
 
-  Map<int, int> _landField(Position goal, Position from) {
+  LandField _landField(Position goal, Position from) {
     if (_fieldsTurn != s.state.turn || !identical(_fieldsMap, s.state.map)) {
       _fields.clear();
       _fieldsTurn = s.state.turn;
