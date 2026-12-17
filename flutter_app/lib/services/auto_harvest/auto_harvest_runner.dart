@@ -58,6 +58,10 @@ class AutoHarvestRunner extends ChangeNotifier {
   /// "Stop all" of the hub: the autopilot gives no new orders while it is set.
   bool paused = false;
 
+  /// The autopilot conductor starts the turn (in the order of the hub): [observe]
+  /// then does not run the orders itself.
+  bool deferTurn = false;
+
   /// Workers the player took over by hand (moved them or switched their order
   /// off): the autopilot leaves them alone until the player gives them an
   /// order again.
@@ -635,8 +639,15 @@ class AutoHarvestRunner extends ChangeNotifier {
     final newTurn = next.turn != before.turn || player != before.currentPlayerId;
     if (newTurn && (_orders.isNotEmpty || _autopilot.isOn) && next.isHumanPlayer(player) && !next.isGameOver) {
       final key = (next.turn, player);
-      if (_done.add(key)) _schedule(() => _runUnits(player));
+      if (!deferTurn && _done.add(key)) _schedule(() => _runUnits(player));
     }
+  }
+
+  /// The conductor's step for this area at the start of a turn.
+  void startTurn(String playerId) {
+    final state = read();
+    if (!(_orders.isNotEmpty || _autopilot.isOn) || !state.isHumanPlayer(playerId) || state.isGameOver) return;
+    if (_done.add((state.turn, playerId))) _runUnits(playerId);
   }
 
   /// Carries out the orders of [playerId] now (normally done by [observe] at

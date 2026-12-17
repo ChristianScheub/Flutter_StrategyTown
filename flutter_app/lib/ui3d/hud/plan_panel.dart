@@ -150,12 +150,6 @@ class _PlanWindowState extends ConsumerState<PlanWindow> {
           const Expanded(
             child: Text('Train', style: TextStyle(color: HudStyle.gold, fontWeight: FontWeight.w800, fontSize: 14)),
           ),
-          HudPill(
-            key: const ValueKey('trainAdd'),
-            label: _addingUnit ? 'Done' : 'Add line',
-            selected: _addingUnit,
-            onTap: () => setState(() => _addingUnit = !_addingUnit),
-          ),
         ]),
         const SizedBox(height: 8),
         if (!train.enabled)
@@ -265,7 +259,9 @@ class _PlanWindowState extends ConsumerState<PlanWindow> {
     return HudWindow(
       title: 'Plan · $name',
       icon: Icons.architecture,
-      child: ListView(
+      child: Column(children: [
+        Expanded(
+          child: ListView(
         key: const ValueKey('planWindow'),
         padding: const EdgeInsets.fromLTRB(14, 12, 14, 18),
         children: [
@@ -280,12 +276,6 @@ class _PlanWindowState extends ConsumerState<PlanWindow> {
           Row(children: [
             const Expanded(
               child: Text('Build', style: TextStyle(color: HudStyle.gold, fontWeight: FontWeight.w800, fontSize: 14)),
-            ),
-            HudPill(
-              key: const ValueKey('planAdd'),
-              label: _adding ? 'Done' : 'Add job',
-              selected: _adding,
-              onTap: () => setState(() => _adding = !_adding),
             ),
           ]),
           const SizedBox(height: 8),
@@ -329,7 +319,39 @@ class _PlanWindowState extends ConsumerState<PlanWindow> {
             for (var i = 0; i < jobs.length; i++) row(jobs[i], i),
           ...trainSection(),
         ],
-      ),
+          ),
+        ),
+        // The two add buttons stay at the bottom, within the thumb's reach.
+        const Divider(height: 1, color: HudStyle.rim),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(14, 8, 14, 10),
+          child: Row(children: [
+            Expanded(
+              child: HudPill(
+                key: const ValueKey('planAdd'),
+                label: _adding ? 'Done' : '+ Add job',
+                selected: _adding,
+                onTap: () => setState(() {
+                  _adding = !_adding;
+                  _addingUnit = false;
+                }),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: HudPill(
+                key: const ValueKey('trainAdd'),
+                label: _addingUnit ? 'Done' : '+ Add line',
+                selected: _addingUnit,
+                onTap: () => setState(() {
+                  _addingUnit = !_addingUnit;
+                  _adding = false;
+                }),
+              ),
+            ),
+          ]),
+        ),
+      ]),
     );
   }
 

@@ -46,6 +46,14 @@ class AutoUpgradeRunner extends ChangeNotifier {
   /// "Stop all" of the hub: nothing is upgraded while it is set.
   bool paused = false;
 
+  /// The autopilot conductor starts the turn (see the hub's money order).
+  bool deferTurn = false;
+
+  void startTurn(String playerId) {
+    final state = read();
+    if (_settings.isOn && _done.add((state.turn, playerId))) _run(playerId);
+  }
+
   /// The (turn, player) pairs the upgrades were already done for.
   final Set<(int, String)> _done = {};
 
@@ -80,7 +88,7 @@ class AutoUpgradeRunner extends ChangeNotifier {
   /// To be called on every change of the game state: when a new turn of a
   /// human player begins, the upgrades are done.
   void observe(GameState? before, GameState next) {
-    if (before == null || _running || !_settings.isOn) return;
+    if (before == null || _running || deferTurn || !_settings.isOn) return;
     final player = next.currentPlayerId;
     final newTurn = next.turn != before.turn || player != before.currentPlayerId;
     if (newTurn && next.isHumanPlayer(player) && !next.isGameOver) {

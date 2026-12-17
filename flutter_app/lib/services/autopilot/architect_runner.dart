@@ -56,6 +56,13 @@ class ArchitectRunner extends ChangeNotifier {
   /// "Stop all" of the hub.
   bool paused = false;
 
+  /// The autopilot conductor starts the turn (see the hub's money order).
+  bool deferTurn = false;
+
+  void startTurn(String playerId) {
+    if (_settings.enabled) _run(playerId);
+  }
+
   final Set<(int, String)> _done = {};
   bool _running = false;
 
@@ -173,7 +180,7 @@ class ArchitectRunner extends ChangeNotifier {
     if (before == null || _running) return;
     final player = next.currentPlayerId;
     final newTurn = next.turn != before.turn || player != before.currentPlayerId;
-    if (newTurn && next.isHumanPlayer(player) && !next.isGameOver && _settings.enabled) {
+    if (newTurn && !deferTurn && next.isHumanPlayer(player) && !next.isGameOver && _settings.enabled) {
       if (_done.add((next.turn, player))) _schedule(() => _run(player));
     }
     // The ghosts follow the game: a building that stands now is no ghost.
