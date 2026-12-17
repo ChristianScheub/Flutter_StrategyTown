@@ -148,6 +148,38 @@ class TurnOrchestrator {
     }
   }
 
+  /// The profile each side played by [playPlayer] was last given.
+  final Map<String, AiProfile> _sides = {};
+
+  /// Lets [playerId] take its turn with the logic of a computer player, whoever
+  /// the player is (the same agent, the same rules as for the computer players;
+  /// used when a human hands their side to the computer). The agent keeps its
+  /// memory from round to round; a different [profile] starts a fresh one.
+  GameState playPlayer(GameState state, String playerId, {AiProfile? profile}) {
+    final was = _sides[playerId];
+    if (profile != null && (was == null || !was.sameDials(profile) || was.fixedDoctrine != profile.fixedDoctrine)) {
+      _sides[playerId] = profile;
+      setPlayerProfile(playerId, profile);
+    }
+    final session = AgentSession(state, playerId);
+    try {
+      _agents.putIfAbsent(playerId, () => _agentFactory(playerId)).playTurn(session);
+    } catch (e, st) {
+      agentErrors++;
+      print('Side $playerId failed: $e\n$st');
+    }
+    if (verbose) _log(session, _agents[playerId]);
+    return session.real;
+  }
+
+  /// Forgets that [playerId] was played by a computer logic (the human plays again).
+  void releasePlayer(String playerId) {
+    _sides.remove(playerId);
+    _agents.remove(playerId);
+    _playerProfiles.remove(playerId);
+    _appliedLevels.remove(playerId);
+  }
+
   void _log(AgentSession s, PlayerAgent? agent) {
     final st = s.state;
     final id = s.playerId;

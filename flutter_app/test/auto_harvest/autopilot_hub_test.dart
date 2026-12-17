@@ -4,6 +4,7 @@ import 'package:flutter_city_frontend/services/auto_harvest/auto_harvest_provide
 import 'package:flutter_city_frontend/services/auto_harvest/auto_harvest_runner.dart';
 import 'package:flutter_city_frontend/services/auto_harvest/worker_autopilot.dart';
 import 'package:flutter_city_frontend/services/autopilot/hub_settings.dart';
+import 'package:flutter_city_frontend/services/autopilot/hub_provider.dart';
 import 'package:flutter_city_frontend/ui3d/hud/autopilot_hub.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -77,6 +78,9 @@ void main() {
       overrides: [autoHarvestProvider.overrideWith((ref) => runner)],
       child: const MaterialApp(home: Scaffold(body: AutopilotHub())),
     ));
+    await tester.pump();
+    final hubState = ProviderScope.containerOf(tester.element(find.byType(AutopilotHub))).read(autopilotHubProvider);
+    hubState.update(hubState.settings.withMode(ControlMode.selective));
     await tester.pump();
     for (final a in AutopilotArea.values) {
       expect(find.byKey(ValueKey('hubArea-${a.name}')), findsOneWidget);

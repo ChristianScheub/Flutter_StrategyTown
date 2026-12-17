@@ -114,6 +114,9 @@ class GameHud3D extends StatefulWidget {
   final VoidCallback? onMastery;
   final VoidCallback? onGift;
 
+  /// The chip that shows the control mode (Manual, Selective, Full); null: none.
+  final Widget? modeChip;
+
   /// The first-time hint under the era chip (null: none).
   final Widget? coach;
 
@@ -138,6 +141,7 @@ class GameHud3D extends StatefulWidget {
     required this.actions,
     required this.onEndTurn,
     this.turnBusy = false,
+    this.modeChip,
     required this.onJumpToFirstCity,
     this.onDefenseView,
     this.defenseView = false,
@@ -367,6 +371,8 @@ class _GameHud3DState extends State<GameHud3D> {
             ),
             Positioned(top: 0, left: 0, right: 0, child: _topBar(compact)),
             Positioned(top: 64 + MediaQuery.paddingOf(context).top, right: 10, child: _scores(compact)),
+            if (widget.modeChip != null)
+              Positioned(top: 74 + MediaQuery.paddingOf(context).top, left: compact ? 172 : 214, child: widget.modeChip!),
             if (widget.report != null)
               compact
                   ? Positioned(

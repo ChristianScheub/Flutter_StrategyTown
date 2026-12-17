@@ -6,6 +6,7 @@ import 'architect_provider.dart';
 import 'conductor_provider.dart';
 import 'repair_provider.dart';
 import 'repair_settings.dart';
+import 'mode_provider.dart';
 import 'research_provider.dart';
 import 'rotation_provider.dart';
 import 'rotation_runner.dart';
@@ -24,6 +25,7 @@ void autopilotAreasOnGameChanged(WidgetRef ref, GameState? before, GameState nex
   final repair = ref.read(repairAutopilotProvider);
   final rotation = ref.read(rotationAutopilotProvider);
   final conductor = ref.read(autopilotConductorProvider);
+  final mode = ref.read(modeRunnerProvider);
   if (loaded != null) {
     AutoHarvestSave.pendingAreas = null;
     research.restore(ResearchSettings.fromJson(loaded['research']));
@@ -45,6 +47,7 @@ void autopilotAreasOnGameChanged(WidgetRef ref, GameState? before, GameState nex
     repair.clearAll();
     rotation.clearAll();
     conductor.clear();
+    mode.clearAll();
     return;
   }
   // The areas start their turn together, in the order of the hub's money order.
@@ -53,4 +56,5 @@ void autopilotAreasOnGameChanged(WidgetRef ref, GameState? before, GameState nex
   training.observe(before, next);
   repair.observe(before, next);
   conductor.observe(before, next);
+  mode.observe(before, next);
 }

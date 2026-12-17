@@ -55,6 +55,10 @@ import '../services/autopilot/training_provider.dart';
 import '../services/autopilot/repair_provider.dart';
 import '../services/autopilot/rotation_provider.dart';
 import '../ui3d/hud/plan_panel.dart';
+import '../ui3d/hud/mode_chip.dart';
+import '../ui3d/hud/round_digest_sheet.dart';
+import '../services/autopilot/round_digest.dart';
+import '../services/autopilot/mode_provider.dart';
 import '../services/autopilot/architect_sites.dart';
 import '../services/auto_harvest/auto_harvest_save.dart';
 import '../services/auto_harvest/auto_travel_service.dart';
@@ -130,6 +134,10 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
 
   /// 3D: the building a pressed or hovered build button would put down.
   final ValueNotifier<PlacementGhost?> _ghost = ValueNotifier(null);
+
+  /// The digest and the hand-back round of the full mode that were shown already.
+  RoundDigest? _shownDigest;
+  int? _shownBack;
 
   /// 3D: the wall plan being laid out and what the map shows of plans.
   final WallPlanUi _walls = WallPlanUi();
@@ -1144,6 +1152,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
             selection: selection,
             map: _withMapMode(_gameMap(gameState, selection), gameState, selection),
             menu: _gameMenu(),
+            modeChip: const ModeChip(),
             showCombatOdds: troop == null,
             needs: army?.needs.length ?? 0,
             onNeeds: _openArmyOverview,
@@ -1474,15 +1483,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
               children: [
                 const Icon(Icons.auto_mode),
                 const SizedBox(width: 8),
-                Text(ref.read(autoHarvestProvider).autopilot.isOn ||
-                        ref.read(autoUpgradeProvider).settings.isOn ||
-                        ref.read(researchAutopilotProvider).settings.enabled ||
-                        ref.read(architectAutopilotProvider).settings.enabled ||
-                        ref.read(trainingAutopilotProvider).enabled ||
-                        ref.read(repairAutopilotProvider).settings.enabled ||
-                        ref.read(rotationAutopilotProvider).settings.enabled
-                    ? 'Autopilot (on)'
-                    : 'Autopilot'),
+                Text('Autopilot · ${ref.read(autopilotHubProvider).settings.mode.label}'),
               ],
             ),
           ),
@@ -2271,6 +2272,24 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     ref.watch(autoHarvestProvider);
     ref.watch(travelPickProvider);
     ref.watch(planSitePickProvider);
+    // The computer player's digest of a round, and the hand-back of the full mode.
+    ref.listen(modeRunnerProvider, (prev, next) {
+      if (!mounted) return;
+      // (the notifier is the same object before and after: remember what was shown)
+      if (next.pending != null && !identical(next.pending, _shownDigest)) {
+        _shownDigest = next.pending;
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted && ref.read(modeRunnerProvider).pending != null) RoundDigestSheet.show(_dialogContext);
+        });
+      }
+      final back = next.handedBackAt;
+      if (back != null && back != _shownBack) {
+        _shownBack = back;
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) HandBackDialog.show(_dialogContext, back);
+        });
+      }
+    });
     ref.watch(buildSitePickProvider);
     ref.watch(sendBuildDraftProvider);
     ref.watch(armyRemindersProvider);

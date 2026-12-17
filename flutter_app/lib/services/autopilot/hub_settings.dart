@@ -1,3 +1,59 @@
+/// How much of the game the player hands over.
+enum ControlMode {
+  manual('Manual', 'Everything by hand. All autopilot areas are paused.'),
+  selective('Selective', 'You switch single areas on. The rest stays yours.'),
+  full('Full', 'The game\'s computer player plays your side until you take over.');
+
+  final String label, help;
+  const ControlMode(this.label, this.help);
+}
+
+/// The settings of the full mode: the computer logic that plays the player's
+/// side is one of the game's own computer players, so these are the settings
+/// the game already has for one: its level and its play style (character).
+class FullSettings {
+  /// The level (`AiDifficulty.name`). Only levels without a head start are offered.
+  final String level;
+
+  /// The play style (`Doctrine.name`), null: the level's own (the adaptive level adapts by itself).
+  final String? doctrine;
+
+  /// The round from which the player plays by hand again (null: never).
+  final int? handBack;
+
+  const FullSettings({this.level = 'hardRules', this.doctrine, this.handBack});
+
+  FullSettings copyWith({String? level, String? doctrine, bool clearDoctrine = false, int? handBack, bool clearHandBack = false}) =>
+      FullSettings(
+        level: level ?? this.level,
+        doctrine: clearDoctrine ? null : (doctrine ?? this.doctrine),
+        handBack: clearHandBack ? null : (handBack ?? this.handBack),
+      );
+
+  Map<String, dynamic> toJson() => {
+        'level': level,
+        if (doctrine != null) 'doctrine': doctrine,
+        if (handBack != null) 'handBack': handBack,
+      };
+
+  factory FullSettings.fromJson(Object? json) {
+    if (json is! Map) return const FullSettings();
+    final back = json['handBack'];
+    return FullSettings(
+      level: json['level'] is String ? json['level'] as String : 'hardRules',
+      doctrine: json['doctrine'] is String ? json['doctrine'] as String : null,
+      handBack: back is int && back > 0 ? back : null,
+    );
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      other is FullSettings && other.level == level && other.doctrine == doctrine && other.handBack == handBack;
+
+  @override
+  int get hashCode => Object.hash(level, doctrine, handBack);
+}
+
 /// The areas the autopilot can take care of, in the order they are listed.
 enum AutopilotArea {
   workers('Workers'),
@@ -21,7 +77,17 @@ class HubSettings {
   /// The areas, the one that gets the money first at the top.
   final List<AutopilotArea> order;
 
-  const HubSettings({this.paused = false, this.order = defaultOrder});
+  /// How much the player hands over (a new game starts by hand).
+  final ControlMode mode;
+
+  /// The settings of the full mode.
+  final FullSettings full;
+
+  const HubSettings({this.paused = false, this.order = defaultOrder, this.mode = ControlMode.manual, this.full = const FullSettings()});
+
+  /// Whether the areas rest: "Stop all", or a mode in which the player or the
+  /// computer logic plays everything.
+  bool get areasPaused => paused || mode != ControlMode.selective;
 
   static const List<AutopilotArea> defaultOrder = [
     AutopilotArea.workers,
@@ -38,7 +104,11 @@ class HubSettings {
   /// Where [area] stands in the money order (0: first).
   int rankOf(AutopilotArea area) => order.indexOf(area);
 
-  HubSettings withPaused(bool value) => HubSettings(paused: value, order: order);
+  HubSettings withPaused(bool value) => HubSettings(paused: value, order: order, mode: mode, full: full);
+
+  HubSettings withMode(ControlMode value) => HubSettings(paused: paused, order: order, mode: value, full: full);
+
+  HubSettings withFull(FullSettings value) => HubSettings(paused: paused, order: order, mode: mode, full: value);
 
   /// Moves [area] one place up (-1) or down (+1); at the ends nothing changes.
   HubSettings moved(AutopilotArea area, int by) {
@@ -47,12 +117,17 @@ class HubSettings {
     if (from < 0 || to < 0 || to >= order.length) return this;
     final next = [...order]..removeAt(from);
     next.insert(to, area);
-    return HubSettings(paused: paused, order: next);
+    return HubSettings(paused: paused, order: next, mode: mode, full: full);
   }
 
-  bool get isDefault => !paused && _sameOrder(order, defaultOrder);
+  bool get isDefault => !paused && _sameOrder(order, defaultOrder) && mode == ControlMode.manual && full == const FullSettings();
 
-  Map<String, dynamic> toJson() => {'paused': paused, 'order': [for (final a in order) a.name]};
+  Map<String, dynamic> toJson() => {
+        'paused': paused,
+        'order': [for (final a in order) a.name],
+        'mode': mode.name,
+        'full': full.toJson(),
+      };
 
   /// Reads what [toJson] gave; anything unreadable gives the standard.
   factory HubSettings.fromJson(Object? json) {
@@ -70,7 +145,9 @@ class HubSettings {
     for (final a in defaultOrder) {
       if (!order.contains(a)) order.add(a);
     }
-    return HubSettings(paused: json['paused'] == true, order: order);
+    // A save from before the modes keeps working as it did: areas by choice.
+    final mode = ControlMode.values.where((m) => m.name == json['mode']).firstOrNull ?? ControlMode.selective;
+    return HubSettings(paused: json['paused'] == true, order: order, mode: mode, full: FullSettings.fromJson(json['full']));
   }
 
   static bool _sameOrder(List<AutopilotArea> a, List<AutopilotArea> b) {
@@ -82,8 +159,9 @@ class HubSettings {
   }
 
   @override
-  bool operator ==(Object other) => other is HubSettings && other.paused == paused && _sameOrder(other.order, order);
+  bool operator ==(Object other) =>
+      other is HubSettings && other.paused == paused && _sameOrder(other.order, order) && other.mode == mode && other.full == full;
 
   @override
-  int get hashCode => Object.hash(paused, Object.hashAll(order));
+  int get hashCode => Object.hash(paused, Object.hashAll(order), mode, full);
 }

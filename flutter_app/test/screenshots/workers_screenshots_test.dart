@@ -8,6 +8,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_city_frontend/screens/game_screen.dart';
 import 'package:flutter_city_frontend/services/auto_harvest/auto_harvest_provider.dart';
+import 'package:flutter_city_frontend/services/autopilot/hub_provider.dart';
+import 'package:flutter_city_frontend/services/autopilot/hub_settings.dart';
 import 'package:flutter_city_frontend/services/auto_harvest/worker_autopilot.dart';
 import 'package:flutter_city_frontend/services/game/game_state_notifier.dart' show gameMapControllerProvider;
 import 'package:flutter_city_frontend/theme/app_theme.dart';
@@ -97,6 +99,9 @@ void main() {
       }
       await settle(tester, frames: 6);
     }
+    // The areas work in Selective.
+    final hubState = c.read(autopilotHubProvider);
+    hubState.update(hubState.settings.withMode(ControlMode.selective));
     addTearDown(() async {
       await tester.pumpWidget(const SizedBox());
     });

@@ -233,6 +233,22 @@ class GameActionService {
     }
   }
   
+  /// The computer logic of the level [levelName] (and the play style [doctrine],
+  /// null: the level's own) plays the turn of [playerId], as for a computer
+  /// player. False for a level that is unknown or not built yet.
+  bool playSide(String playerId, String levelName, {String? doctrine}) {
+    final level = AiDifficulty.byName(levelName);
+    if (level == null || !level.available) return false;
+    final profile = doctrine == null || !level.allowsPlaystyle
+        ? level.profile
+        : level.profile.copyWith(fixedDoctrine: doctrine);
+    _gameNotifier.playSide(playerId, profile);
+    return true;
+  }
+
+  /// The human plays [playerId] again (the computer logic is forgotten).
+  void releaseSide(String playerId) => _gameNotifier.releaseSide(playerId);
+
   /// Beendet den aktuellen Zug
   void endTurn() {
     _gameNotifier.nextTurn();
