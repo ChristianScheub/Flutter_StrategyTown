@@ -50,6 +50,9 @@ import '../ui3d/hud/autopilot_hub.dart';
 import '../services/autopilot/hub_provider.dart';
 import '../services/autopilot/autopilot_areas.dart';
 import '../services/autopilot/research_provider.dart';
+import '../services/autopilot/architect_provider.dart';
+import '../ui3d/hud/plan_panel.dart';
+import '../services/autopilot/architect_sites.dart';
 import '../services/auto_harvest/auto_harvest_save.dart';
 import '../services/auto_harvest/auto_travel_service.dart';
 import '../services/auto_harvest/send_build.dart';
@@ -355,6 +358,11 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     };
     final autoUpgrade = ref.read(autoUpgradeProvider);
     ref.read(autopilotHubProvider);
+    ref.read(architectAutopilotProvider).onNotices = (notices) {
+      if (!mounted) return;
+      if (_intoReport(RoundReport.fromNotices(ref.read(gameStateProvider), notices))) return;
+      showAutoHarvestNotices(context, notices);
+    };
     ref.read(researchAutopilotProvider).onNotices = (notices) {
       if (!mounted) return;
       if (_intoReport(RoundReport.fromNotices(ref.read(gameStateProvider), notices))) return;
@@ -1175,6 +1183,9 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
               onClose: controller.clearSelection,
               onPickSpot: (type) => _pickSpot(selection.selectedUnit, type),
               onMoveCapital: () => _moveCapital(gameState, selection.selectedBuilding),
+              onPlan: selection.selectedBuilding is CityCenter && selection.selectedBuilding!.ownerID == gameState.currentPlayerId
+                  ? () => PlanWindow.show(_dialogContext, selection.selectedBuilding!.id)
+                  : null,
               onAutoRepair: (on) {
                 final b = selection.selectedBuilding;
                 if (b != null) controller.dispatch(SetAutoRepair(gameState.currentPlayerId, b.id, on));
@@ -1447,7 +1458,8 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
                 const SizedBox(width: 8),
                 Text(ref.read(autoHarvestProvider).autopilot.isOn ||
                         ref.read(autoUpgradeProvider).settings.isOn ||
-                        ref.read(researchAutopilotProvider).settings.enabled
+                        ref.read(researchAutopilotProvider).settings.enabled ||
+                        ref.read(architectAutopilotProvider).settings.enabled
                     ? 'Autopilot (on)'
                     : 'Autopilot'),
               ],
@@ -1540,6 +1552,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
           .map(GameState.mineKeyPosition)
           .toList(),
       onTileTap: (position) {
+        if (_planSiteTapped(position)) return;
         if (_buildOnPickedWater(position)) return;
         if (_pickMarchTarget(position)) return;
         if (_sendPickedUnitTo(position)) return;
@@ -1972,6 +1985,8 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
   /// The city building whose city tile is picked now ("Only in a city ·
   /// pick a spot"), while "Send to…" waits for that unit's destination.
   BuildingType? _sitePick(GameState state) {
+    final plan = ref.read(planSitePickProvider);
+    if (plan != null) return plan.type;
     final pick = ref.read(buildSitePickProvider);
     if (pick == null || ref.read(travelPickProvider) != pick.$1) return null;
     return pick.$2;
@@ -1983,6 +1998,28 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     if (!await CapitalConfirm.ask(_dialogContext, state, city)) return;
     final r = ref.read(gameControllerProvider).dispatch(MoveCapital(state.currentPlayerId, city.id));
     if (r.ok) _say('${CityArea.of(r.state).nameOf(city.id)} is your capital now.');
+  }
+
+  /// While the place of a planned building is picked: a tap on a free city
+  /// tile puts the line there (or says why not). False when nothing is picked.
+  bool _planSiteTapped(Position position) {
+    final pick = ref.read(planSitePickProvider);
+    if (pick == null) return false;
+    final state = ref.read(gameStateProvider);
+    final runner = ref.read(architectAutopilotProvider);
+    if (!ArchitectSites.allowed(state, state.currentPlayerId, pick.type, position)) {
+      _say('The ${SendBuild.nameOf(pick.type)} cannot go there. Tap a free city tile with a hammer. Opening the build plan cancels the choice.');
+      return true;
+    }
+    ref.read(planSitePickProvider.notifier).state = null;
+    if (pick.jobId != null) {
+      runner.setSite(pick.cityId, pick.jobId!, position);
+    } else {
+      runner.add(pick.cityId, pick.type, site: position);
+    }
+    _say('Planned: ${SendBuild.nameOf(pick.type)} at (${position.x}, ${position.y}). It shows on the map.');
+    PlanWindow.show(_dialogContext, pick.cityId);
+    return true;
   }
 
   void _startWaterPick(Unit? unit, BuildingType type) {
@@ -2212,6 +2249,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     // The marks of units with an auto-harvest order follow the orders.
     ref.watch(autoHarvestProvider);
     ref.watch(travelPickProvider);
+    ref.watch(planSitePickProvider);
     ref.watch(buildSitePickProvider);
     ref.watch(sendBuildDraftProvider);
     ref.watch(armyRemindersProvider);

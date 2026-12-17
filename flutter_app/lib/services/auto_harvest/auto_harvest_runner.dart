@@ -130,6 +130,22 @@ class AutoHarvestRunner extends ChangeNotifier {
     return true;
   }
 
+  /// Sends [unitId] (an architect) to [site] to build [type] there: it waits at
+  /// the site and builds as soon as the building can be paid. False when it
+  /// cannot go there. Used by the architect autopilot.
+  bool assignBuild(String unitId, Position site, BuildingType type) {
+    final state = read();
+    final unit = GameState.unitById(state.units, unitId);
+    if (unit == null || unit.ownerID != state.currentPlayerId) return false;
+    if (AutoTravelService.check(state, unit, site) != null) return false;
+    _replace(unitId, AutoOrder.travel(site, build: type));
+    _routes.forget(unitId);
+    _harvest.forget(unitId);
+    notifyListeners();
+    if (state.isHumanPlayer(state.currentPlayerId) && !state.isGameOver) _runUnits(state.currentPlayerId, only: unitId);
+    return true;
+  }
+
   /// Gives the workers of [type] that the player took over back to the autopilot.
   void giveBack(UnitType type) {
     final state = read();

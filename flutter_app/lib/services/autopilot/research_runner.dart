@@ -38,7 +38,8 @@ class ResearchRunner extends ChangeNotifier {
     notifyListeners();
     if (!next.enabled) return;
     final state = read();
-    if (_done.add((state.turn, state.currentPlayerId))) _run(state.currentPlayerId);
+    _done.add((state.turn, state.currentPlayerId));
+    _run(state.currentPlayerId); // a change by the player acts at once
   }
 
   void clearAll() {

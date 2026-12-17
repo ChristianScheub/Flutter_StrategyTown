@@ -1055,3 +1055,11 @@ Branch `autopilot-workers`. App only (`services/auto_harvest`): no rule, no new 
 - `ResearchPlanner` is pure (the window's "Next up" preview and the runner use the same plan). Settings are saved under `auto_research_<slot>` (`AutoHarvestSave.areaToSave`/`pendingAreas`, shared with the architects and training areas).
 - New notice kinds `research`, `architect`, `training` for the round report.
 
+## Architect autopilot and build plans
+
+- The hub area **Architects** (`widgets/architect_autopilot_sheet.dart`, `services/autopilot/architect_*`), off by default: master switch, money kept in the store (0/10/25/40 %, default 25), "at war: defence first" (on), "train an architect when none is free" (on), per-city on/off.
+- Each own city has a **build plan** (button "Build plan" in the city panel, or Autopilot → Architects → city; `ui3d/hud/plan_panel.dart`): an ordered list of buildings an architect can build. Add a job with **Auto place** or **Pick on map** (tap a free city tile with a hammer); move earlier/later, choose another place, remove. Only queued jobs are built; there are no stock-like goals. The research autopilot's "Build more libraries and universities" adds library/university jobs ("Research buildings").
+- Each city works on the first line of its plan: a free architect (no order, not taken over by the player) is sent to the place by an ordinary travel-and-build order (`AutoHarvestRunner.assignBuild`), waits there if the building cannot be paid, and builds when it can; a line whose building stands is dropped. Defence jobs go first at war; the reserve is a share of the store at the start of the round. Lines get a place at once (`ArchitectSites`: free city tiles that the rules allow; towers and walls towards the nearest enemy city at war).
+- **Planned buildings show as ghosts** on both maps (see-through at 40 % opacity with a gold outline; `plannedGhosts` in `scene_painter.dart`, `plannedOpacity`).
+- Plans and settings are saved under `auto_architects_<slot>`; a plan whose city is lost is dropped.
+

@@ -1,6 +1,6 @@
 import 'dart:math' as math;
 
-import 'package:flutter/foundation.dart' show Listenable, ValueListenable;
+import 'package:flutter/foundation.dart' show Listenable, ValueListenable, ValueNotifier;
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart' show Icons;
 import 'package:flutter/rendering.dart';
@@ -56,6 +56,13 @@ class PlacementGhost {
   @override
   int get hashCode => Object.hash(type, at, ok);
 }
+
+/// The buildings the architects have planned, drawn see-through on the 3D and
+/// 2D maps (set by the architect runner whenever the plans change).
+final ValueNotifier<List<PlacementGhost>> plannedGhosts = ValueNotifier(const []);
+
+/// How much of a planned building shows (0.4: mostly see-through).
+const double plannedOpacity = 0.4;
 
 /// What the scene layer shows besides the objects themselves.
 class SceneOverlay {
@@ -161,7 +168,7 @@ class ScenePainter extends CustomPainter {
     Listenable? repaint,
   }) : super(
             repaint: Listenable.merge(
-                [clock, if (repaint != null) repaint, if (ghost != null) ghost, if (wallPlan != null) wallPlan]));
+                [clock, plannedGhosts, if (repaint != null) repaint, if (ghost != null) ghost, if (wallPlan != null) wallPlan]));
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -215,6 +222,7 @@ class ScenePainter extends CustomPainter {
       if (overlay.targets.isNotEmpty) _targetMarkers(canvas, m, now, t);
       m?.paintEffects(canvas, now, field, models, (id, own) => colors.of(id, own: own), view: cam.visibleBase);
       _ghost(canvas, t);
+      _planned(canvas, t);
       _wallPlan(canvas, t);
     } catch (e, s) {
       onError(e, s);
@@ -962,6 +970,28 @@ class ScenePainter extends CustomPainter {
                   text: text, style: TextStyle(color: color, fontSize: size, fontWeight: FontWeight.w800, height: 1)),
               textDirection: TextDirection.ltr,
             )..layout());
+  }
+
+  /// The buildings the architects have planned: the same see-through look as
+  /// [_ghost], paler, with a gold outline (they are plans, not yet built).
+  void _planned(Canvas canvas, double t) {
+    for (final g in plannedGhosts.value) {
+      if (!camera.tileMayShow(g.at.x, g.at.y)) continue;
+      final path = _outline(g.at, inset: 0.1);
+      canvas.drawPath(path, Paint()..color = Ui3dTheme.selection.withValues(alpha: 0.12));
+      canvas.drawPath(
+          path,
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 1.8
+            ..color = Ui3dTheme.selection.withValues(alpha: 0.75));
+      final ground = IsoProjection.toBase(g.at.x + 0.5, g.at.y + 0.5, field.standHeight(g.at.x, g.at.y));
+      final probe = Building.create(g.type, g.at, ownerID: '');
+      final box = Rect.fromLTRB(ground.dx - 60, ground.dy - 100, ground.dx + 60, ground.dy + 24);
+      canvas.saveLayer(box, Paint()..color = const Color.fromRGBO(255, 255, 255, plannedOpacity));
+      models.building(canvas, probe, ground, Ui3dTheme.ownColor, t);
+      canvas.restore();
+    }
   }
 
   void _ghost(Canvas canvas, double t) {
