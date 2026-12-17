@@ -340,7 +340,8 @@ class AiExperiment {
   /// Names of the parts that are off (e.g. 'campaign', 'evade').
   static final Set<String> off = {};
 
-  static bool on(String part) => !off.contains(part);
+  // In play nothing is off: no need to hash the name then.
+  static bool on(String part) => off.isEmpty || !off.contains(part);
 
   /// Simulations: computer players that play without the parts 'massArmy' and
   /// 'breakPeace', to compare both ways of playing in one game. Empty in play.
