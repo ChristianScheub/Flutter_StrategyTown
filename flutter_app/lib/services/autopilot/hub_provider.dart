@@ -18,20 +18,20 @@ class AutopilotHubState extends ChangeNotifier {
   void Function(bool paused)? onPaused;
 
   HubSettings get settings => _settings;
-  bool get paused => _settings.paused;
+  bool get paused => _settings.areasPaused;
 
   void update(HubSettings next) {
     if (next == _settings) return;
-    final pausedChanged = next.paused != _settings.paused;
+    final pausedChanged = next.areasPaused != _settings.areasPaused;
     _settings = next;
-    if (pausedChanged) onPaused?.call(next.paused);
+    if (pausedChanged) onPaused?.call(next.areasPaused);
     notifyListeners();
   }
 
   /// Takes over what a save brought (the standard for none).
   void restore(HubSettings next) {
     _settings = next;
-    onPaused?.call(next.paused);
+    onPaused?.call(next.areasPaused);
     notifyListeners();
   }
 
@@ -57,6 +57,8 @@ final autopilotHubProvider = ChangeNotifierProvider<AutopilotHubState>((ref) {
     rotation.paused = paused;
   };
   AutoHarvestSave.hubToSave = () => hub.settings;
+  // A game starts by hand: the areas rest until the player chooses Selective.
+  hub.onPaused?.call(hub.settings.areasPaused);
   return hub;
 });
 

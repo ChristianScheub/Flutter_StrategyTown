@@ -5,6 +5,7 @@ import 'package:flutter_city_frontend/services/autopilot/hub_settings.dart';
 import 'package:flutter_city_frontend/services/autopilot/training_provider.dart';
 import 'package:flutter_city_frontend/services/autopilot/training_runner.dart';
 import 'package:flutter_city_frontend/services/autopilot/training_settings.dart';
+import 'package:flutter_city_frontend/services/autopilot/hub_provider.dart';
 import 'package:flutter_city_frontend/ui3d/hud/autopilot_hub.dart';
 import 'package:flutter_city_frontend/ui3d/hud/plan_panel.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -162,6 +163,9 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(const ProviderScope(child: MaterialApp(home: AutopilotHub())));
+    await tester.pump();
+    final hubState = ProviderScope.containerOf(tester.element(find.byType(AutopilotHub))).read(autopilotHubProvider);
+    hubState.update(hubState.settings.withMode(ControlMode.selective));
     await tester.pump();
     for (final a in AutopilotArea.values) {
       expect(find.byKey(ValueKey('hubArea-${a.name}')), findsOneWidget);

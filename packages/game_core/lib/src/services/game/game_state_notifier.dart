@@ -173,6 +173,9 @@ class GameStateNotifier extends StateNotifier<GameState> {
   ActionResult trainUnitIn(String buildingId, UnitType unitType) =>
       _unitTrainingService.trainUnitIn(buildingId, unitType);
   
+  void playSide(String playerId, AiProfile profile) => _turnService.playSide(playerId, profile);
+  void releaseSide(String playerId) => _turnService.releaseSide(playerId);
+
   void nextTurn() {
     if (_turnRunning) return;
     _turnService.nextTurn();

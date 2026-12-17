@@ -8,6 +8,9 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_city_frontend/screens/game_screen.dart';
 import 'package:flutter_city_frontend/services/auto_harvest/auto_harvest_provider.dart';
+import 'package:flutter_city_frontend/services/autopilot/hub_provider.dart';
+import 'package:flutter_city_frontend/services/autopilot/hub_settings.dart';
+import 'package:flutter_city_frontend/services/autopilot/mode_provider.dart';
 import 'package:flutter_city_frontend/services/autopilot/architect_provider.dart';
 import 'package:flutter_city_frontend/services/autopilot/architect_settings.dart';
 import 'package:flutter_city_frontend/services/autopilot/research_provider.dart';
@@ -101,6 +104,9 @@ void main() {
       }
       await settle(tester, frames: 6);
     }
+    // The areas work in Selective.
+    final hubState = c.read(autopilotHubProvider);
+    hubState.update(hubState.settings.withMode(ControlMode.selective));
     addTearDown(() async {
       await tester.pumpWidget(const SizedBox());
     });
@@ -119,6 +125,9 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('menu-autopilot')));
     await settle(tester, frames: 6);
     if (key != 'hub') {
+      await tester.scrollUntilVisible(find.byKey(ValueKey('hubArea-$key')), 120,
+          scrollable: find.descendant(of: find.byKey(const ValueKey('autopilotHub')), matching: find.byType(Scrollable)).first);
+      await settle(tester, frames: 2);
       await tester.tap(find.byKey(ValueKey('hubArea-$key')));
       await settle(tester, frames: 6);
     }
@@ -207,6 +216,29 @@ void main() {
       c.read(gameControllerProvider).selectUnit(farmer.id);
       await settle(tester, frames: 10);
       await shoot(tester, '08-worker-chip-$label');
+    });
+  }
+
+  // The control modes: the hub in each mode, the chip, the digest of a round.
+  for (final (label, map3d, size) in all) {
+    shotTest('modes $label', (tester) async {
+      final c = await open(tester, base, map3d: map3d, size: size, at: capital);
+      final hub = c.read(autopilotHubProvider);
+      hub.update(hub.settings.withMode(ControlMode.manual));
+      await settle(tester, frames: 6);
+      await shoot(tester, '12-chip-manual-$label');
+      await openMenuTo(tester, 'hub');
+      await shoot(tester, '13-hub-manual-$label');
+      await tester.tap(find.byKey(const ValueKey('hubMode-full')));
+      await settle(tester, frames: 6);
+      await shoot(tester, '14-hub-full-draft-$label');
+    });
+
+    shotTest('full running $label', (tester) async {
+      final c = await open(tester, base, map3d: map3d, size: size, at: capital);
+      c.read(modeRunnerProvider).handOver(const FullSettings(level: 'easy'));
+      await settle(tester, frames: 20);
+      await shoot(tester, '15-digest-$label');
     });
   }
 

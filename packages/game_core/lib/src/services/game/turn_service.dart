@@ -38,6 +38,16 @@ class TurnService extends BaseGameService {
   /// Forget agent memory (new game or loaded game).
   void reset() => _orchestrator.reset();
 
+  /// The computer logic [profile] plays the side of [playerId] for this round's
+  /// turn (a human who handed over their side). Changes the state like any turn.
+  void playSide(String playerId, AiProfile profile) {
+    if (state.isGameOver) return;
+    updateState(_orchestrator.playPlayer(state, playerId, profile: profile));
+  }
+
+  /// The human plays [playerId] again.
+  void releaseSide(String playerId) => _orchestrator.releasePlayer(playerId);
+
   void nextTurn() {
     if (state.isGameOver) return;
     final next = finishRound(_orchestrator.runAiPlayers(state), recordRound: true);

@@ -5,6 +5,8 @@ import 'package:flutter_city_frontend/services/auto_harvest/auto_harvest_runner.
 import 'package:flutter_city_frontend/services/auto_harvest/worker_autopilot.dart';
 import 'package:flutter_city_frontend/services/autopilot/architect_provider.dart';
 import 'package:flutter_city_frontend/services/autopilot/architect_runner.dart';
+import 'package:flutter_city_frontend/services/autopilot/hub_provider.dart';
+import 'package:flutter_city_frontend/services/autopilot/hub_settings.dart';
 import 'package:flutter_city_frontend/ui3d/hud/autopilot_hub.dart';
 import 'package:flutter_city_frontend/ui3d/hud/plan_panel.dart';
 import 'package:flutter_city_frontend/widgets/worker_autopilot_sheet.dart';
@@ -25,6 +27,9 @@ void main() {
       overrides: [autoHarvestProvider.overrideWith((ref) => runner)],
       child: const MaterialApp(home: Scaffold(body: AutopilotHub())),
     ));
+    await tester.pump();
+    final hubState = ProviderScope.containerOf(tester.element(find.byType(AutopilotHub))).read(autopilotHubProvider);
+    hubState.update(hubState.settings.withMode(ControlMode.selective));
     await tester.pump();
     expect(find.text('Nothing on yet. Start here.'), findsOneWidget);
     runner.setAutopilot(runner.autopilot.withMode(UnitType.farmer, WorkerMode.harvest));
