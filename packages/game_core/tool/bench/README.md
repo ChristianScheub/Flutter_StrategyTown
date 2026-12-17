@@ -166,6 +166,25 @@ Other tools that stay: `tool/ai_prof.dart` (module times as JS for `node
 (the 3D map in the browser: frame times), `tool/determinism_check.dart` and
 `tool/speedup_check.sh` (the CI guard).
 
+## How to speed things up
+
+* **Measure first.** `dart run tool/bench/cpuprof.dart <scenario> --blame` shows
+  which function of the game's own code costs the time (library calls below it
+  included); `run.sh modules` shows it per AI module. Then change, then
+  `run.sh ab <base>`.
+* **Same play, or say so.** A speed-up must keep the lock identical (see above).
+  For a rewritten search, also compare it directly with the old one on the real
+  maps (the saves in `saves/`): same entries, same order.
+* **Prefer well-known algorithms and structures to home-made ones**: A*,
+  breadth-first search and Dijkstra maps, connected components (union-find),
+  spatial grids or hashes, binary heaps, bitsets, and mature packages where they
+  are at least as fast. Many people have tuned these for years. A special
+  solution only where the measurement says it pays (a heap on plain integers,
+  say, can beat a generic one), and then say why in a comment.
+* **Look for repeated work before faster work.** Most of the big gains so far were
+  the same search asked again and again (see the pull requests of the speed-up
+  rounds), not a better inner loop.
+
 ## Not covered yet
 
 * The 3D map and the UI (see `tool/web_bench/`); phones; the web build (dart2js
