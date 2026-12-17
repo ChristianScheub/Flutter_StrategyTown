@@ -1,4 +1,5 @@
 import 'dart:math';
+import 'dart:typed_data';
 
 import '../../commands/game_command.dart';
 import '../../models/buildings/building.dart';
@@ -24,6 +25,7 @@ import 'ai_plan.dart';
 import 'ai_profile.dart';
 import 'ai_view.dart';
 import 'build_helper.dart';
+import 'land_set.dart';
 import 'map_scan.dart';
 import 'military_module.dart';
 import 'settle_water.dart';
@@ -62,6 +64,11 @@ class HuntModule {
   /// The land search goes this far from the first city (the search for land
   /// to look at stays well inside it).
   static const int _landReach = 180;
+
+  // Work areas of [_refreshLand] (see there): at most the tiles of a diamond of radius [_landReach].
+  static Uint32List _landCell = Uint32List(0);
+  static final Int32List _landQueue = Int32List(2 * _landReach * _landReach + 2 * _landReach + 1);
+  static int _landRuns = 0;
 
   /// How often the cached land and water are worked out again.
   static const int _refresh = 25;
@@ -209,7 +216,7 @@ class HuntModule {
   static int _key(int x, int y) => (x + 16384) * 32768 + (y + 16384);
 
   /// Whether [p] or a tile beside it is in [land].
-  bool _touches(Set<int> land, Position p) {
+  bool _touches(LandSet land, Position p) {
     if (land.contains(_key(p.x, p.y))) return true;
     for (final d in const [(1, 0), (-1, 0), (0, 1), (0, -1)]) {
       if (land.contains(_key(p.x + d.$1, p.y + d.$2))) return true;
@@ -233,23 +240,54 @@ class HuntModule {
         if (b.type == BuildingType.dam && b.ownerID == me) _key(b.position.x, b.position.y),
     };
     final home = v.myCities.first.position;
-    final seen = <int>{};
-    final queue = <Position>[];
-    seen.add(_key(home.x, home.y));
-    queue.add(home);
-    for (var i = 0; i < queue.length && seen.length < _landLimit; i++) {
-      final p = queue[i];
-      for (final d in const [(1, 0), (-1, 0), (0, 1), (0, -1)]) {
-        final x = p.x + d.$1, y = p.y + d.$2;
-        final k = _key(x, y);
-        if (seen.contains(k)) continue;
-        if ((x - home.x).abs() + (y - home.y).abs() > _landReach) continue;
-        if (!map.getTileAt(x, y).isWalkable && !dams.contains(k)) continue;
-        seen.add(k);
-        queue.add(Position(x: x, y: y));
+    mem.huntLand = landAround(map, dams, home);
+  }
+
+
+  /// The walkable tiles (and [dams]) connected to [home] within [_landReach]
+  /// tiles, in the order a breadth-first fill finds them.
+  static LandSet landAround(TileMap map, Set<int> dams, Position home) {
+    // The same breadth-first fill as ever (east, west, south, north), on
+    // arrays that every search reuses: the number of the search in the upper
+    // bits of a tile's cell says whether what it holds is current, the lower
+    // two bits: 1 found, 2 not walkable. The set is then filled in the order
+    // the tiles were found, so it holds the same keys in the same order.
+    const reach = _landReach, side = 2 * reach + 1;
+    if (_landCell.length < side * side) {
+      _landCell = Uint32List(side * side);
+      _landRuns = 0;
+    }
+    final cell = _landCell, queue = _landQueue;
+    final run = ++_landRuns;
+    final tag = run << 2;
+    final start = reach * side + reach;
+    cell[start] = tag | 1;
+    queue[0] = start;
+    var n = 1;
+    for (var i = 0; i < n && n < _landLimit; i++) {
+      final pi = queue[i];
+      final px = pi % side - reach, py = pi ~/ side - reach; // relative to home
+      for (var k = 0; k < 4; k++) {
+        final ax = k == 0 ? px + 1 : k == 1 ? px - 1 : px;
+        final ay = k == 2 ? py + 1 : k == 3 ? py - 1 : py;
+        if (ax.abs() + ay.abs() > reach) continue;
+        final qi = (ay + reach) * side + (ax + reach);
+        if ((cell[qi] >> 2) == run) continue; // found, or known not to be walkable
+        final x = home.x + ax, y = home.y + ay;
+        if (!map.getTileAt(x, y).isWalkable && !dams.contains(_key(x, y))) {
+          cell[qi] = tag | 2;
+          continue;
+        }
+        cell[qi] = tag | 1;
+        queue[n++] = qi;
       }
     }
-    mem.huntLand = seen;
+    final keys = Int32List(n);
+    for (var i = 0; i < n; i++) {
+      final qi = queue[i];
+      keys[i] = _key(home.x + qi % side - reach, home.y + qi ~/ side - reach);
+    }
+    return LandSet.ofKeys(keys);
   }
 
   /// The open water by [goal]: the water a boat can sail on (no dams) that
@@ -356,7 +394,7 @@ class HuntModule {
   static const int roomy = 80, _sized = 24;
 
   /// The land round [p] that is not mine, counted up to [roomy] tiles.
-  int _room(Position p, Set<int> land) {
+  int _room(Position p, LandSet land) {
     final map = s.state.map;
     final seen = <int>{_key(p.x, p.y)};
     final queue = [p];

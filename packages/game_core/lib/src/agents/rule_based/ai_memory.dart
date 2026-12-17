@@ -2,6 +2,7 @@ import '../../models/buildings/building.dart';
 import '../../models/game/diplomacy.dart';
 import '../../models/map/position.dart';
 import 'doctrine.dart';
+import 'land_set.dart';
 import 'strategy_knobs.dart';
 
 /// What the AI remembers between turns. Everything here can be rebuilt from
@@ -141,7 +142,7 @@ class AiMemory {
   /// of the map my units stood in, and the land looked at.
   Position? huntGoal;
   Set<int>? huntWater;
-  Set<int> huntLand = const {};
+  LandSet huntLand = LandSet.empty;
   int huntLandTurn = -1000, huntLandStamp = -1;
   Position? huntPortSite;
   bool huntPortTried = false;

@@ -9,7 +9,11 @@ import 'package:vm_service/vm_service_io.dart';
 /// calls a hot function.
 ///
 ///   dart run tool/bench/cpuprof.dart <scenario> [--top 40] [--filter text]
-///       [--callers name] [--inclusive] [--period 500]
+///       [--callers name] [--inclusive] [--blame] [--period 500]
+///
+/// `--blame` charges every sample to the nearest function of the game's own
+/// code on its stack: what that function costs including the maps, sets and
+/// lists it calls into (the library functions are no use to look at on their own).
 ///
 /// It starts the scenario in a child VM with the VM service on, lets the game
 /// run to its end (the child waits there), reads the samples and lets it go.
@@ -72,7 +76,14 @@ Future<void> main(List<String> args) async {
   } catch (_) {}
 
   final fns = samples.functions!;
-  final total = samples.sampleCount!;
+  // Samples taken while the program only waits (at its end, where it is held for
+  // this very read-out) have nothing but one native frame: they are not the game's time.
+  var idle = 0;
+  for (final sm in samples.samples!) {
+    final st = sm.stack ?? const <int>[];
+    if (st.length <= 1 && (st.isEmpty || '${fns[st.first].function}'.contains('Native') || (fns[st.first].resolvedUrl ?? '').isEmpty)) idle++;
+  }
+  final total = samples.sampleCount! - idle;
   String label(ProfileFunction f) {
     final fn = f.function;
     if (fn is FuncRef) {
@@ -117,12 +128,33 @@ Future<void> main(List<String> args) async {
     return;
   }
 
+  if (args.contains('--blame')) {
+    final own = <int, int>{};
+    for (final sm in samples.samples!) {
+      final st = sm.stack ?? const <int>[];
+      for (final i in st) {
+        final u = fns[i].resolvedUrl ?? '';
+        if (u.startsWith('package:game_core/') || u.contains('/game_core/lib/')) {
+          own[i] = (own[i] ?? 0) + 1;
+          break;
+        }
+      }
+    }
+    final rows = own.entries.where((e) => filter.isEmpty || label(fns[e.key]).contains(filter)).toList()
+      ..sort((a, b) => b.value.compareTo(a.value));
+    print('profile of $scenario: $total samples; time of each own function including the library calls below it');
+    for (final e in rows.take(top)) {
+      print('${(e.value / total * 100).toStringAsFixed(1).padLeft(6)} %  ${label(fns[e.key])}  (${file(fns[e.key])})');
+    }
+    return;
+  }
+
   final inclusive = args.contains('--inclusive');
   final rows = [
     for (final f in fns)
       if (filter.isEmpty || label(f).contains(filter) || file(f).contains(filter)) f,
   ]..sort((a, b) => (inclusive ? b.inclusiveTicks! - a.inclusiveTicks! : b.exclusiveTicks! - a.exclusiveTicks!));
-  print('profile of $scenario: $total samples, ${samples.samplePeriod} us apart (JIT)');
+  print('profile of $scenario: $total samples of work (${samples.sampleCount} taken, $idle idle), ${samples.samplePeriod} us apart (JIT)');
   print('${'self %'.padLeft(7)} ${'total %'.padLeft(8)}  function');
   for (final f in rows.take(top)) {
     print('${(f.exclusiveTicks! / total * 100).toStringAsFixed(1).padLeft(7)} '
