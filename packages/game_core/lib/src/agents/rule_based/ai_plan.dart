@@ -703,26 +703,39 @@ class AiPlan {
     // north, over the box, on arrays that every search reuses (the number of
     // the search in the upper bits of a tile's cell says whether what it holds
     // is current; the lower three bits: 1 not walkable, 2 found, 4 a goal).
-    final w = maxX - minX + 1, h = maxY - minY + 1;
+    // The table has a rim of one tile marked "not walkable", so the fill needs no
+    // test for the edge of the box, and the tiles' coordinates travel with the
+    // queue instead of being worked out from their place.
+    final w = maxX - minX + 3, h = maxY - minY + 3;
     final size = w * h;
     if (_reachCell.length < size) {
       _reachCell = Uint32List(size);
       _reachRuns = 0;
     }
-    final cell = _reachCell, queue = _reachQueue;
+    final cell = _reachCell, queue = _reachQueue, qx = _reachQx, qy = _reachQy;
     final run = ++_reachRuns;
     final tag = run << 3;
+    for (var x = 0; x < w; x++) {
+      cell[x] = tag | 1;
+      cell[(h - 1) * w + x] = tag | 1;
+    }
+    for (var y = 1; y < h - 1; y++) {
+      cell[y * w] = tag | 1;
+      cell[y * w + w - 1] = tag | 1;
+    }
     var wanted = 0;
     for (final g in goals) {
-      final i = (g.y - minY) * w + (g.x - minX);
+      final i = (g.y - minY + 1) * w + (g.x - minX + 1);
       if ((cell[i] >> 3) != run) {
         cell[i] = tag | 4;
         wanted++;
       }
     }
-    final start = (from.y - minY) * w + (from.x - minX);
+    final start = (from.y - minY + 1) * w + (from.x - minX + 1);
     cell[start] = tag | ((cell[start] >> 3) == run ? cell[start] & 4 : 0) | 2;
     queue[0] = start;
+    qx[0] = from.x;
+    qy[0] = from.y;
     var n = 1, head = 0, seen = 1, found = 0;
     var complete = true;
     while (head < n) {
@@ -730,31 +743,32 @@ class AiPlan {
         complete = false;
         break;
       }
-      final pi = queue[head++];
+      final pi = queue[head], px = qx[head], py = qy[head];
+      head++;
       if (cell[pi] & 4 != 0) found++;
       if (found == wanted) break;
-      final px = minX + pi % w, py = minY + pi ~/ w;
       for (var k = 0; k < 4; k++) {
         final x = k == 0 ? px + 1 : k == 1 ? px - 1 : px;
         final y = k == 2 ? py + 1 : k == 3 ? py - 1 : py;
-        if (x < minX || x > maxX || y < minY || y > maxY) continue;
-        final qi = (y - minY) * w + (x - minX);
+        final qi = k == 0 ? pi + 1 : k == 1 ? pi - 1 : k == 2 ? pi + w : pi - w;
         final c = cell[qi];
         final known = (c >> 3) == run;
-        if (known && c & 3 != 0) continue; // found, or known not to be walkable
+        if (known && c & 3 != 0) continue; // found, known not to be walkable, or the rim
         final flags = known ? c & 4 : 0;
         if (!map.getTileAt(x, y).isWalkable && !dams.contains((x + 16384) * 32768 + (y + 16384))) {
           cell[qi] = tag | flags | 1;
           continue;
         }
         cell[qi] = tag | flags | 2;
-        queue[n++] = qi;
+        queue[n] = qi;
+        qx[n] = x;
+        qy[n++] = y;
         seen++;
       }
     }
     final exhausted = head >= n;
     for (final g in goals) {
-      final c = cell[(g.y - minY) * w + (g.x - minX)];
+      final c = cell[(g.y - minY + 1) * w + (g.x - minX + 1)];
       out[_tileKey(g)] = (c & 2 != 0) || !(complete && exhausted) || found == wanted;
     }
     return out;
@@ -763,6 +777,7 @@ class AiPlan {
   // Work areas of [landReachable]: see there.
   static Uint32List _reachCell = Uint32List(0);
   static final Int32List _reachQueue = Int32List(landReachTiles + 8);
+  static final Int32List _reachQx = Int32List(landReachTiles + 8), _reachQy = Int32List(landReachTiles + 8);
   static int _reachRuns = 0;
 
   /// Steps by land (walkable tiles and dams, buildings left out) from every
@@ -813,6 +828,9 @@ final class LandField {
   static Uint32List _cell = Uint32List(0);
   static Uint16List _steps = Uint16List(0);
   static final Int32List _queue = Int32List(AiPlan.landReachTiles + 4);
+  // The coordinates (relative to the goal) of the tiles in [_queue], so that
+  // they need not be worked out from a tile's place.
+  static final Int32List _queueX = Int32List(AiPlan.landReachTiles + 4), _queueY = Int32List(AiPlan.landReachTiles + 4);
   static int _runs = 0;
 
   static LandField _search(TileMap map, Set<int>? dams, Position goal, int radius) {
@@ -826,19 +844,21 @@ final class LandField {
     }
     final run = ++_runs;
     final tag = run << 2;
-    final cell = _cell, steps = _steps, queue = _queue;
+    final cell = _cell, steps = _steps, queue = _queue, rx = _queueX, ry = _queueY;
     final gx = goal.x, gy = goal.y;
     const cap = AiPlan.landReachTiles;
     final start = r * w + r;
     cell[start] = tag | 2;
     steps[start] = 0;
     queue[0] = start;
+    rx[0] = 0;
+    ry[0] = 0;
     var n = 1, head = 0;
     var minX = 0, maxX = 0, minY = 0, maxY = 0;
     while (head < n && n < cap) {
-      final pi = queue[head++];
+      final pi = queue[head], px = rx[head], py = ry[head]; // relative to the goal
+      head++;
       final d = steps[pi] + 1;
-      final px = pi % w - r, py = pi ~/ w - r; // relative to the goal
       for (var k = 0; k < 4; k++) {
         final ax = k == 0 ? px + 1 : k == 1 ? px - 1 : px;
         final ay = k == 2 ? py + 1 : k == 3 ? py - 1 : py;
@@ -853,7 +873,9 @@ final class LandField {
         }
         cell[qi] = tag | 2;
         steps[qi] = d;
-        queue[n++] = qi;
+        queue[n] = qi;
+        rx[n] = ax;
+        ry[n++] = ay;
         if (ax < minX) {
           minX = ax;
         } else if (ax > maxX) {
@@ -870,9 +892,8 @@ final class LandField {
     final dist = Uint16List(bw * bh)..fillRange(0, bw * bh, _none);
     final order = Int32List(n);
     for (var i = 0; i < n; i++) {
-      final qi = queue[i];
-      final place = (qi ~/ w - r - minY) * bw + (qi % w - r - minX);
-      dist[place] = steps[qi];
+      final place = (ry[i] - minY) * bw + (rx[i] - minX);
+      dist[place] = steps[queue[i]];
       order[i] = place;
     }
     return LandField._(gx, gy, minX, minY, bw, bh, dist, order, n);
