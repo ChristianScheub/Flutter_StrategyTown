@@ -15,7 +15,7 @@
 #
 # Extra arguments go to the program (`--reps 4`, `--only ffa4-mixed`, `--suite full`).
 # Set BENCH_JIT=1 to skip compiling (faster to start, but the numbers are the JIT's).
-# `ab` plays the whole lock (27 games, ~8 min); AB_SUITE=quick plays the quick part only.
+# `ab` plays the whole lock (27 games, ~8 min); AB_SUITE=quick plays the quick part only, AB_BENCH=0 skips the timing part.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 HERE=$(pwd)
@@ -72,7 +72,7 @@ case "$cmd" in
     T=(--exe "base=$TMP/base.exe@$BASE_DIR" --exe "head=$TMP/head.exe@$HEAD_DIR")
     status=0
     (cd "$HEAD_DIR" && "$TMP/head.exe" golden "${T[@]}" --suite "${AB_SUITE:-full}") || status=1
-    (cd "$HEAD_DIR" && "$TMP/head.exe" run "${T[@]}" "$@") || status=1
+    if [ "${AB_BENCH:-1}" != 0 ]; then (cd "$HEAD_DIR" && "$TMP/head.exe" run "${T[@]}" "$@") || status=1; fi
     exit $status
     ;;
   *) echo "unknown command '$cmd' (see the top of this file)"; exit 64 ;;

@@ -53,7 +53,8 @@ Future<void> main(List<String> args) async {
   } finally {
     cleanUp();
   }
-  exit(code);
+  // A normal end lets a profiler (cpuprof.dart) catch the program at its exit.
+  if (code != 0) exit(code);
 }
 
 String _opt(List<String> args, String name, String fallback) {
