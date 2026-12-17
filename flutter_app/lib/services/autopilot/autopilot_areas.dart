@@ -4,6 +4,7 @@ import 'package:game_core/game_core.dart';
 import '../auto_harvest/auto_harvest_save.dart';
 import 'architect_provider.dart';
 import 'research_provider.dart';
+import 'training_provider.dart';
 import 'research_settings.dart';
 
 /// What the game screen calls on every change of the game state for the new
@@ -14,10 +15,12 @@ void autopilotAreasOnGameChanged(WidgetRef ref, GameState? before, GameState nex
   final loaded = AutoHarvestSave.pendingAreas;
   final research = ref.read(researchAutopilotProvider);
   final architects = ref.read(architectAutopilotProvider);
+  final training = ref.read(trainingAutopilotProvider);
   if (loaded != null) {
     AutoHarvestSave.pendingAreas = null;
     research.restore(ResearchSettings.fromJson(loaded['research']));
     architects.restore(loaded['architects']);
+    training.restore(loaded['training']);
     return;
   }
   if (before == null ||
@@ -26,8 +29,10 @@ void autopilotAreasOnGameChanged(WidgetRef ref, GameState? before, GameState nex
       next.playerManager.playerIds.length != before.playerManager.playerIds.length) {
     research.clearAll();
     architects.clearAll();
+    training.clearAll();
     return;
   }
   research.observe(before, next);
   architects.observe(before, next);
+  training.observe(before, next);
 }

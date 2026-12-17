@@ -548,7 +548,7 @@ class ActionPanel3D extends StatefulWidget {
         id: 'plan',
         emoji: '🏗️',
         art: const Icon(Icons.architecture, color: HudStyle.gold, size: 28),
-        label: 'Build plan',
+        label: 'Plan',
         cost: const {},
         paid: false,
         blocked: null,
