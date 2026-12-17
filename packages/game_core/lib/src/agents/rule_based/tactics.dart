@@ -50,7 +50,11 @@ class Tactics {
   final Map<int, double> _damage = {};
   final Map<String, int> _owners = {};
 
-  int _ownerIndex(String id) => _owners.putIfAbsent(id, () => _owners.length);
+  int _ownerIndex(String id) {
+    final known = _owners[id];
+    if (known != null) return known;
+    return _owners[id] = _owners.length;
+  }
 
   /// How far [u] can strike in its next turn: walk, then attack.
   static int reachOf(Unit u) => u.maxActions - 1 + (u.combatCapability?.attackRange ?? 1);

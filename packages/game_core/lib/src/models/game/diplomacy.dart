@@ -269,12 +269,18 @@ class Diplomacy extends Equatable {
 
   DiplomaticStatus status(String a, String b) => relation(a, b).status;
 
-  /// Everybody [id] has an alliance with.
-  Set<String> alliesOf(String id) => {
-        for (final e in relations.entries)
-          if (e.value.status == DiplomaticStatus.alliance && e.key.split('|').contains(id))
-            e.key.split('|').firstWhere((p) => p != id),
-      };
+  /// Everybody [id] has an alliance with. The set is worked out once for each
+  /// diplomacy and player (a diplomacy never changes) and shared: do not change it.
+  Set<String> alliesOf(String id) {
+    final kept = (_alliesKept[this] ??= {});
+    return kept[id] ??= {
+      for (final e in relations.entries)
+        if (e.value.status == DiplomaticStatus.alliance && e.key.split('|').contains(id))
+          e.key.split('|').firstWhere((p) => p != id),
+    };
+  }
+
+  static final Expando<Map<String, Set<String>>> _alliesKept = Expando();
 
   /// The players [id] shares its sight with through a running deal in round [turn].
   Set<String> sightPartnersOf(String id, int turn) => {

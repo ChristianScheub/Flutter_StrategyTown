@@ -244,24 +244,25 @@ class HuntModule {
   }
 
 
-  /// The walkable tiles (and [dams]) connected to [home] within [_landReach]
-  /// tiles, in the order a breadth-first fill finds them.
+  /// The walkable tiles (and [dams]) connected to [home] within [_landReach] tiles.
   static LandSet landAround(TileMap map, Set<int> dams, Position home) {
     // The same breadth-first fill as ever (east, west, south, north), on
     // arrays that every search reuses: the number of the search in the upper
     // bits of a tile's cell says whether what it holds is current, the lower
-    // two bits: 1 found, 2 not walkable. The set is then filled in the order
-    // the tiles were found, so it holds the same keys in the same order.
+    // two bits: 1 found, 2 not walkable. The result holds the same tiles.
     const reach = _landReach, side = 2 * reach + 1;
     if (_landCell.length < side * side) {
       _landCell = Uint32List(side * side);
       _landRuns = 0;
     }
     final cell = _landCell, queue = _landQueue;
+    // The result: a byte per tile of the box (column after column), set as the tile is found.
+    final bits = Uint8List(side * side);
     final run = ++_landRuns;
     final tag = run << 2;
     final start = reach * side + reach;
     cell[start] = tag | 1;
+    bits[(start % side) * side + start ~/ side] = 1;
     queue[0] = start;
     var n = 1;
     for (var i = 0; i < n && n < _landLimit; i++) {
@@ -279,15 +280,11 @@ class HuntModule {
           continue;
         }
         cell[qi] = tag | 1;
+        bits[(ax + reach) * side + (ay + reach)] = 1;
         queue[n++] = qi;
       }
     }
-    final keys = Int32List(n);
-    for (var i = 0; i < n; i++) {
-      final qi = queue[i];
-      keys[i] = _key(home.x + qi % side - reach, home.y + qi ~/ side - reach);
-    }
-    return LandSet.ofKeys(keys);
+    return LandSet.ofBits(home.x - reach, home.y - reach, side, side, bits, n);
   }
 
   /// The open water by [goal]: the water a boat can sail on (no dams) that
