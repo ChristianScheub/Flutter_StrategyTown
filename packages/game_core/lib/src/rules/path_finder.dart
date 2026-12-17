@@ -421,12 +421,27 @@ const _goalOnlyIndex = 1, _noIndex = 2;
 
 /// What a kind of unit finds on each tile, for the tiles around the first one
 /// asked in an array (0: not asked yet, else the answer's index + 1), for
-/// tiles farther off in a map.
+/// tiles farther off in chunks of 32 x 32 tiles (same numbers). A search moves
+/// from tile to tile, so the chunk of the last answer is kept: most questions
+/// need no map look-up at all.
 class _EnterCache {
   static const _size = 128;
   final int ox, oy;
   final Uint8List near = Uint8List(_size * _size);
-  final Map<int, _Enter> far = {};
+  final Map<int, Uint8List> _chunks = {};
+  int _lastChunkKey = -1;
+  Uint8List? _lastChunk;
+
+  /// The chunk with the tile ([x], [y]); its place for that tile is
+  /// `((x & 31) << 5) | (y & 31)`.
+  Uint8List chunkOf(int x, int y) {
+    final key = ((x >> 5) + 1048576) * 2097152 + ((y >> 5) + 1048576);
+    if (key == _lastChunkKey) return _lastChunk!;
+    final chunk = _chunks[key] ??= Uint8List(1024);
+    _lastChunkKey = key;
+    _lastChunk = chunk;
+    return chunk;
+  }
 
   _EnterCache(int x, int y)
       : ox = x - _size ~/ 2,
@@ -758,7 +773,15 @@ class _Context {
   _Enter _enterFor(int x, int y, int k, bool naval, bool captures) {
     final cache = enterCache[(naval ? 2 : 0) + (captures ? 1 : 0)] ??= _EnterCache(x, y);
     final at = cache.slot(x, y);
-    if (at < 0) return cache.far[k] ??= _enterAt(x, y, k, naval, captures);
+    if (at < 0) {
+      final chunk = cache.chunkOf(x, y);
+      final place = ((x & 31) << 5) | (y & 31);
+      final seen = chunk[place];
+      if (seen != 0) return _Enter.values[seen - 1];
+      final enter = _enterAt(x, y, k, naval, captures);
+      chunk[place] = enter.index + 1;
+      return enter;
+    }
     final known = cache.near[at];
     if (known != 0) return _Enter.values[known - 1];
     final enter = _enterAt(x, y, k, naval, captures);
