@@ -71,17 +71,18 @@ class ModeChip extends ConsumerWidget {
         ],
       ],
       child: Container(
-        constraints: const BoxConstraints(minHeight: HudStyle.touch - 8),
+        height: HudStyle.touch,
+        alignment: Alignment.center,
         padding: const EdgeInsets.symmetric(horizontal: 12),
         decoration: BoxDecoration(
-          color: const Color(0xE6131A24),
-          borderRadius: BorderRadius.circular(20),
+          color: HudStyle.panel,
+          borderRadius: BorderRadius.circular(22),
           border: Border.all(color: color.withValues(alpha: 0.7)),
         ),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
           Icon(Icons.auto_mode, size: 16, color: color),
           const SizedBox(width: 6),
-          Text(label, style: TextStyle(color: color == HudStyle.muted ? HudStyle.text : color, fontSize: 12.5, fontWeight: FontWeight.w700)),
+          Text(label, style: TextStyle(color: color == HudStyle.muted ? HudStyle.text : color, fontSize: 13, fontWeight: FontWeight.w700)),
         ]),
       ),
     );

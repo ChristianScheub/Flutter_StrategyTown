@@ -104,7 +104,9 @@ class EraChip extends StatelessWidget {
                 SizedBox(width: compact ? 6 : 8),
                 ConstrainedBox(
                   constraints: BoxConstraints(maxWidth: compact ? 58 : 150),
-                  child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  child: Padding(
+                    padding: const EdgeInsets.only(bottom: 5),
+                    child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text(line1,
                         key: const ValueKey('eraChipTitle'),
                         maxLines: 1,
@@ -116,13 +118,14 @@ class EraChip extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(color: HudStyle.muted, fontSize: compact ? 11.5 : 12, height: 1.15)),
                   ]),
+                  ),
                 ),
               ]),
               if (progress != null)
                 Positioned(
                   left: 0,
                   right: 0,
-                  bottom: 4,
+                  bottom: 5,
                   child: ClipRRect(
                     borderRadius: BorderRadius.circular(2),
                     child: SizedBox(
