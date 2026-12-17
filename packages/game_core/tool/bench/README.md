@@ -1,0 +1,120 @@
+# Benchmark and behaviour lock
+
+Two things that belong together when the game is made faster:
+
+1. **Benchmark**: how long the computer players and the engine take, printed
+   as tables, comparable with a stored baseline.
+2. **Behaviour lock**: proof that the game still plays *exactly* as before
+   (every command of every player, every round, the whole state).
+
+A speed-up is only a speed-up when the lock holds.
+
+## Run it
+
+From `packages/game_core` (needs the Dart SDK):
+
+```bash
+bash tool/bench/run.sh            # quick benchmark, compiled: tables + comparison with the baseline (~3 min)
+bash tool/bench/run.sh golden     # does the game still play exactly as before? (~1 min)
+bash tool/bench/run.sh check      # both: what to run before a pull request
+bash tool/bench/run.sh ab main    # your checkout against main, side by side: speed AND identical play
+```
+
+Without the script: `dart run tool/bench/bench.dart` (JIT numbers; fine to look
+around, not for comparisons). Other commands: `list`, `run --suite full --reps 5
+--only a,b --out result.json`, `compare base.json head.json`, `golden --suite full`.
+Leave the machine alone while it measures; one process runs at a time.
+
+## What the tables say
+
+* **Games**: whole games, or stretches of one, played by the computer players.
+  `ms` is the sum of the end-of-round times (the only thing that is timed; the
+  checksums and hashing run outside the clock), best of N repetitions.
+  `spread %` is how far the repetitions were apart: a difference to the
+  baseline smaller than 4 % (or 1.5 x the spread) is marked `~`, i.e. noise.
+  `ms/round` p50/p95/max show the typical round and the spikes (a big battle).
+* **Where the computer players spend their time**: per module of the rule AI,
+  from a separate profile run (the per-module clocks slow the game a little,
+  so these numbers are for the share, not for the total).
+* **Work counters**: path searches and ids drawn. They are exact and have no
+  noise: they only change when the code does more or less work, which makes
+  them the reliable signal on a noisy machine.
+* **Engine operations**: single operations on a fixed round-125 save (decode,
+  save, `validMoves`, commands, end of round without computer players).
+  `refused` means the command did not apply to this save: the row times only
+  the refusal.
+* **Behaviour check**: the winner, last round and checksum of each benchmark
+  game against `baseline/golden.json`.
+
+The scenarios (`list`) and their saves are fixed. Never change a scenario in
+place: a changed one gets a new name, so old results stay comparable (the spec
+hash in every result and in the lock catches an accident).
+
+## Reading numbers honestly
+
+* Timings are wall-clock on a machine that is often shared. Take the best of
+  several runs, compare runs made **side by side** (`run.sh ab`), and trust a
+  change only when it is clearly larger than the `spread %`.
+* The committed baseline (`baseline/aot.json`) was measured on one machine
+  (the file says which: Dart version, cpu count, commit). On another machine
+  read the `vs baseline` column as indicative only, or make your own baseline
+  with `run.sh baseline` first, on the unchanged code.
+* JIT and compiled (AOT) numbers differ; a result file says which it is and the
+  comparison warns when they are mixed. The app on phones runs AOT.
+
+## The behaviour lock
+
+`bash tool/bench/run.sh golden` plays fixed games (quick: 12 of them, full: 26;
+fog, deep diplomacy, wild events and sky, classic and realistic world, every AI
+level including the network, saves with air and sea units) and compares with
+`baseline/golden.json`. For each game it stores:
+
+* winner, last round, checksum of the final state, chain of the checksum of
+  every round, number of ids drawn: the same numbers as
+  `tool/determinism_check.dart` (the harness reproduces its lines exactly),
+* `trail`: a 64-bit hash of **every accepted command in order**, with the round
+  marks (so the computer players' decisions, not only their results),
+* `stateTrail`: a 64-bit hash of the whole state as JSON every 25 rounds and at
+  the end (also covers what the checksum leaves out).
+
+If a game differs, the table names what differed (`final`, `trail`, ...).
+
+**When to update it** (`golden --suite full --update`): only when the game is
+meant to play differently (a rule, the AI, a map generator). Say so in the pull
+request. A speed-up never needs it; if the lock breaks, the speed-up changed
+behaviour.
+
+`run.sh ab <base> [head]` goes one step further: it builds both refs, lets the
+two programs play the same games and compares their fingerprints with each
+other, then runs the benchmark with the two programs alternating. That is the
+check for a performance pull request. (`tool/speedup_check.sh` and the
+`speedup` label of the CI keep working as before.)
+
+`test/bench_harness_test.dart` runs in `dart test`: a game fingerprints the
+same twice, recording changes nothing, and the lock file contains every game
+with an unchanged spec.
+
+## Files
+
+| file | what |
+|---|---|
+| `bench.dart` | the program: `run`, `golden`, `compare`, `list` |
+| `scenarios.dart` | the fixed scenarios and the games of the lock |
+| `sim.dart` | sets a game up like `determinism_check.dart` and plays it (timed, profiled or fingerprinted) |
+| `engine_ops.dart` | the single engine operations |
+| `report.dart`, `runner.dart`, `golden.dart` | tables and statistics, child processes, the lock |
+| `saves/` | the fixed saves (see its README) |
+| `baseline/aot.json`, `baseline/golden.json` | the stored baseline and lock |
+| `run.sh` | the one-line entry |
+
+Other tools that stay: `tool/ai_prof.dart` (module times as JS for `node
+--cpu-prof`), `tool/perf_bench.dart` (the old engine timings), `tool/web_bench/`
+(the 3D map in the browser: frame times), `tool/determinism_check.dart` and
+`tool/speedup_check.sh` (the CI guard).
+
+## Not covered yet
+
+* The 3D map and the UI (see `tool/web_bench/`); phones.
+* Memory is only the peak size of the process per scenario.
+* The lock covers what the fixed games reach. A path of code none of them
+  reaches is not protected; add a game for it (`lockExtras`).
