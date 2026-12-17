@@ -1,9 +1,12 @@
+import 'dart:collection';
 import 'dart:math';
+import 'dart:typed_data';
 
 import '../../models/buildings/building.dart';
 import '../../models/game/diplomacy.dart';
 import '../../models/game/game_state.dart';
 import '../../models/map/position.dart';
+import '../../models/map/tile_map.dart';
 import '../../models/resource/resource.dart';
 import '../../models/units/unit.dart';
 import '../../rules/upkeep_rules.dart';
@@ -731,28 +734,105 @@ class AiPlan {
   /// Steps by land (walkable tiles and dams, buildings left out) from every
   /// tile within [radius] of [goal] to it, by tile key; at most
   /// [landReachTiles] tiles.
+  ///
+  /// The search is a breadth-first flood fill in the order east, west, south,
+  /// north, stopping once [landReachTiles] tiles are known (the tile that
+  /// crosses the limit is finished, so up to three more can follow). It runs on
+  /// arrays over the square around [goal] instead of a hash map, and asks the
+  /// map about a tile once; the answer is the same as the map-based search gave,
+  /// tile for tile.
   static Map<int, int> landDistances(GameState state, Position goal, int radius) {
-    final map = state.map;
-    final dams = <int>{
-      for (final b in state.buildings)
-        if (b.type == BuildingType.dam) tileKey(b.position),
-    };
-    final dist = <int, int>{tileKey(goal): 0};
-    final queue = <Position>[goal];
-    var head = 0;
-    while (head < queue.length && dist.length < landReachTiles) {
-      final p = queue[head++];
-      final d = dist[tileKey(p)]! + 1;
-      for (final o in const [(1, 0), (-1, 0), (0, 1), (0, -1)]) {
-        final q = Position(x: p.x + o.$1, y: p.y + o.$2);
-        if (q.manhattanDistance(goal) > radius) continue;
-        final k = tileKey(q);
-        if (dist.containsKey(k)) continue;
-        if (!map.getTile(q).isWalkable && !dams.contains(k)) continue;
-        dist[k] = d;
-        queue.add(q);
+    Set<int>? dams;
+    for (final b in state.buildings) {
+      if (b.type == BuildingType.dam) (dams ??= <int>{}).add(tileKey(b.position));
+    }
+    return _LandField._search(state.map, dams, goal, radius);
+  }
+}
+
+/// The land distances of [AiPlan.landDistances]: a read-only [Map] from tile
+/// key to steps, kept in arrays over the square around the goal.
+final class _LandField extends MapBase<int, int> {
+  _LandField._(this._gx, this._gy, this._r, this._w, this._dist, this._order, this._n);
+
+  static const int _none = 0xFFFF;
+
+  final int _gx, _gy, _r, _w;
+
+  /// Steps per tile of the square ([_none]: not in the field). A search finds
+  /// at most [AiPlan.landReachTiles] + 3 tiles, so the steps fit in 16 bits.
+  final Uint16List _dist;
+
+  /// The tiles (as places in [_dist]) in the order they were found.
+  final Int32List _order;
+  final int _n;
+
+  static _LandField _search(TileMap map, Set<int>? dams, Position goal, int radius) {
+    // A negative radius admits no neighbour either: the goal alone.
+    final r = radius < 0 ? 0 : radius;
+    final w = 2 * r + 1;
+    final gx = goal.x, gy = goal.y;
+    final dist = Uint16List(w * w)..fillRange(0, w * w, _none);
+    // 0: not asked yet, 1: walkable or a dam, 2: not.
+    final open = Uint8List(w * w);
+    final diamond = 2 * r * r + 2 * r + 1;
+    const cap = AiPlan.landReachTiles;
+    final order = Int32List(diamond < cap + 4 ? diamond : cap + 4);
+    final start = r * w + r;
+    dist[start] = 0;
+    order[0] = start;
+    var n = 1, head = 0;
+    while (head < n && n < cap) {
+      final pi = order[head++];
+      final d = dist[pi] + 1;
+      final px = pi % w - r, py = pi ~/ w - r; // relative to the goal
+      for (var k = 0; k < 4; k++) {
+        final ax = k == 0 ? px + 1 : k == 1 ? px - 1 : px;
+        final ay = k == 2 ? py + 1 : k == 3 ? py - 1 : py;
+        if (ax.abs() + ay.abs() > r) continue;
+        final qi = (ay + r) * w + (ax + r);
+        if (dist[qi] != _none) continue;
+        var o = open[qi];
+        if (o == 0) {
+          final qx = gx + ax, qy = gy + ay;
+          o = map.getTileAt(qx, qy).isWalkable || (dams != null && dams.contains((qx + 16384) * 32768 + (qy + 16384))) ? 1 : 2;
+          open[qi] = o;
+        }
+        if (o == 2) continue;
+        dist[qi] = d;
+        order[n++] = qi;
       }
     }
-    return dist;
+    return _LandField._(gx, gy, r, w, dist, order, n);
   }
+
+  int _keyOf(int place) => (_gx + place % _w - _r + 16384) * 32768 + (_gy + place ~/ _w - _r + 16384);
+
+  @override
+  int? operator [](Object? key) {
+    if (key is! int || key < 0) return null;
+    final kx = key ~/ 32768;
+    final ax = kx - 16384 - _gx, ay = key - kx * 32768 - 16384 - _gy;
+    if (ax.abs() + ay.abs() > _r) return null;
+    final v = _dist[(ay + _r) * _w + (ax + _r)];
+    return v == _none ? null : v;
+  }
+
+  @override
+  bool containsKey(Object? key) => this[key] != null;
+
+  @override
+  int get length => _n;
+
+  @override
+  Iterable<int> get keys => [for (var i = 0; i < _n; i++) _keyOf(_order[i])];
+
+  @override
+  void operator []=(int key, int value) => throw UnsupportedError('A land field is read-only');
+
+  @override
+  int? remove(Object? key) => throw UnsupportedError('A land field is read-only');
+
+  @override
+  void clear() => throw UnsupportedError('A land field is read-only');
 }
