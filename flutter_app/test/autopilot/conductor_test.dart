@@ -36,11 +36,12 @@ void main() {
     final s = cityWorld(1000);
     final next = s.copyWith(turn: s.turn + 1);
     c.observe(s, next);
-    expect(ran, ['upgrades', 'workers', 'training']);
+    // The free area (rotation) always goes first, the rest in the given order.
+    expect(ran, ['rotation', 'upgrades', 'workers', 'training']);
     c.observe(s, next); // the same turn again: nothing
-    expect(ran.length, 3);
+    expect(ran.length, 4);
     c.observe(next, next); // no new turn
-    expect(ran.length, 3);
+    expect(ran.length, 4);
   });
 
   test('a deferred area does not start by itself at a new turn', () {

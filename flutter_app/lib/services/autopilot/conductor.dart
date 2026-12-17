@@ -41,7 +41,9 @@ class AutopilotConductor {
   /// Runs the areas now, in order.
   void run(String playerId) {
     final ran = <AutopilotArea>[];
-    for (final area in order()) {
+    // Free areas (no money) go first; the others follow in the chosen order.
+    final areas = [...HubSettings.free, ...order().where((a) => !HubSettings.free.contains(a))];
+    for (final area in areas) {
       final step = steps[area];
       if (step == null) continue;
       step(playerId);

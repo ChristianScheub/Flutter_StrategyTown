@@ -23,9 +23,9 @@ void main() {
     test('moving an area up or down, stopping at the ends', () {
       var s = HubSettings.standard.moved(AutopilotArea.upgrades, -1);
       expect(s.order[3], AutopilotArea.upgrades);
-      expect(s.order.last, AutopilotArea.rotation);
+      expect(s.order.last, AutopilotArea.repair);
       expect(HubSettings.standard.moved(AutopilotArea.workers, -1), HubSettings.standard);
-      expect(HubSettings.standard.moved(AutopilotArea.rotation, 1), HubSettings.standard);
+      expect(HubSettings.standard.moved(AutopilotArea.repair, 1), HubSettings.standard);
       s = s.moved(AutopilotArea.upgrades, -3);
       expect(s.order.first, AutopilotArea.upgrades);
     });
@@ -35,7 +35,7 @@ void main() {
       expect(HubSettings.fromJson(s.toJson()), s);
       expect(HubSettings.fromJson('junk'), HubSettings.standard);
       final partial = HubSettings.fromJson({'order': ['upgrades', 'nope']});
-      expect(partial.order.length, AutopilotArea.values.length);
+      expect(partial.order.length, HubSettings.defaultOrder.length);
       expect(partial.order.first, AutopilotArea.upgrades);
     });
   });

@@ -96,8 +96,11 @@ class HubSettings {
     AutopilotArea.training,
     AutopilotArea.upgrades,
     AutopilotArea.repair,
-    AutopilotArea.rotation,
   ];
+
+  /// Areas that cost nothing and so take no part in the order of the money
+  /// (healing in the city is free); they always run first.
+  static const Set<AutopilotArea> free = {AutopilotArea.rotation};
 
   static const HubSettings standard = HubSettings();
 
@@ -137,7 +140,7 @@ class HubSettings {
     if (names is List) {
       for (final n in names) {
         for (final a in AutopilotArea.values) {
-          if (a.name == n && !order.contains(a)) order.add(a);
+          if (a.name == n && !free.contains(a) && !order.contains(a)) order.add(a);
         }
       }
     }
