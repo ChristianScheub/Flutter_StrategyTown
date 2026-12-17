@@ -171,7 +171,8 @@ String _differences(Map<String, dynamic> a, Map<String, dynamic> b) {
   }
   final va = a['verify'] as Map<String, dynamic>, vb = b['verify'] as Map<String, dynamic>;
   for (final k in vb.keys) {
-    if ('${va[k]}' != '${vb[k]}') out.add(k);
+    if (k == 'checkpoints') continue; // only there to tell where the trail parts
+    if ('${va[k]}' != '${vb[k]}') out.add(k == 'trail' ? 'trail${_divergence(va, vb)}' : k);
   }
   return out.join(', ');
 }
@@ -217,4 +218,19 @@ Future<int> _compareTwo(List<GameSpec> specs, List<Target> targets, int jobs) as
   }
   print('\nidentical: ${specs.length} games, every command, round and state.');
   return 0;
+}
+
+/// Where the command trails of two runs part ways, as far as the checkpoints
+/// (every 10 rounds) tell: a difference in the first rounds is usually a real
+/// change of play, one very late often a close decision that tipped over.
+String _divergence(Map<String, dynamic> a, Map<String, dynamic> b) {
+  final ca = a['checkpoints'] as Map<String, dynamic>?, cb = b['checkpoints'] as Map<String, dynamic>?;
+  if (ca == null || cb == null) return '';
+  final rounds = ca.keys.map(int.parse).toList()..sort();
+  var previous = 0;
+  for (final r in rounds) {
+    if ('${ca['$r']}' != '${cb['$r']}') return ' first differs in rounds ${previous + 1}-$r';
+    previous = r;
+  }
+  return ' first differs after round $previous';
 }

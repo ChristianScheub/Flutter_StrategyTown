@@ -216,7 +216,12 @@ String renderRun(Map<String, dynamic> run, {Map<String, dynamic>? base, Map<Stri
         (v['minMs'] as num).toStringAsFixed(3),
         (v['medianMs'] as num).toStringAsFixed(3),
         v['applied'] == true ? 'yes' : 'refused (times the refusal only)',
-        if (base != null) bv == null ? 'new' : _deltaOp(bv, v),
+        if (base != null)
+          bv == null
+              ? 'new'
+              : baseScenarios[e.key]?['specHash'] != e.value['specHash']
+                  ? 'n/a (save changed)'
+                  : _deltaOp(bv, v),
       ]);
     }
     out.writeln('### Engine operations on the ${e.value['units']}-unit, ${e.value['buildings']}-building save (${e.key})');
@@ -314,15 +319,21 @@ String _deltaOp(Map<String, dynamic> base, Map<String, dynamic> now) {
 String headline(Map<String, dynamic> head, Map<String, dynamic> base) {
   final hs = head['scenarios'] as Map<String, dynamic>, bs = base['scenarios'] as Map<String, dynamic>;
   final ratios = <double>[];
+  var noise = 0.0;
   for (final e in hs.entries) {
     final b = bs[e.key];
     if (e.value['kind'] != 'game' || b == null) continue;
     if (b['specHash'] != e.value['specHash'] || '${b['behaviour']}' != '${e.value['behaviour']}') continue;
     ratios.add((e.value['totalMsMin'] as num).toDouble() / (b['totalMsMin'] as num).toDouble());
+    noise = math.max(noise, math.max((e.value['spreadPct'] as num).toDouble(), (b['spreadPct'] as num).toDouble()));
   }
   if (ratios.isEmpty) return '';
   final g = geomean(ratios);
-  return 'Overall (geometric mean over ${ratios.length} game scenarios that play identically): ${pct((g - 1) * 100)} time, i.e. ${g <= 1 ? 'faster' : 'slower'} by x${(g <= 1 ? 1 / g : g).toStringAsFixed(2)}.';
+  final change = (g - 1) * 100;
+  final what = change.abs() <= math.max(4.0, 1.5 * noise)
+      ? 'no difference beyond the noise of these runs (spread up to ${noise.toStringAsFixed(1)} %)'
+      : '${g <= 1 ? 'faster' : 'slower'} by x${(g <= 1 ? 1 / g : g).toStringAsFixed(2)}';
+  return 'Overall (geometric mean over ${ratios.length} game scenarios that play identically): ${pct(change)} time: $what.';
 }
 
 /// For two programs that ran alternately: the ratio head/base of each pair of
@@ -335,7 +346,7 @@ String renderPaired(Map<String, List<Map<String, dynamic>>> base, Map<String, Li
     final b = base[name], h = head[name];
     if (b == null || h == null || b.first['totalMs'] == null) continue;
     if ('${b.first['behaviour']}' != '${h.first['behaviour']}') {
-      rows.add([name, '-', '-', '-', 'plays differently']);
+      rows.add([name, '-', '-', '-', '-', 'plays differently']);
       continue;
     }
     final ratios = [
@@ -344,14 +355,20 @@ String renderPaired(Map<String, List<Map<String, dynamic>>> base, Map<String, Li
     ];
     all.addAll(ratios);
     final fast = ratios.where((r) => r < 1).length, slow = ratios.where((r) => r > 1).length;
-    final verdict = fast == ratios.length
-        ? 'faster in every pair'
-        : slow == ratios.length
-            ? 'SLOWER in every pair'
-            : 'mixed: noise';
-    rows.add([name, 'x${median(ratios).toStringAsFixed(3)}', 'x${minOf(ratios).toStringAsFixed(3)}', 'x${maxOf(ratios).toStringAsFixed(3)}', verdict]);
+    final effect = (median(ratios) - 1).abs();
+    // Every pair pointing the same way is not enough with few pairs (it happens
+    // by chance in 1 of 2^(n-1) cases): the effect must also be at least 1 %.
+    final verdict = effect < 0.01
+        ? 'within 1 %: noise'
+        : fast == ratios.length
+            ? 'faster in every pair'
+            : slow == ratios.length
+                ? 'SLOWER in every pair'
+                : 'mixed: noise';
+    rows.add([name, '${ratios.length}', 'x${median(ratios).toStringAsFixed(3)}', 'x${minOf(ratios).toStringAsFixed(3)}', 'x${maxOf(ratios).toStringAsFixed(3)}', verdict]);
   }
   if (rows.isEmpty) return '';
   return '### $headLabel / $baseLabel, run alternately (time ratio per pair; below x1 is faster)\n\n'
-      '${table(['scenario', 'median', 'best pair', 'worst pair', 'verdict'], rows, left: {0, 4})}\n';
+      '${table(['scenario', 'pairs', 'median', 'best pair', 'worst pair', 'verdict'], rows, left: {0, 5})}\n'
+      'With few pairs "in every pair" is a hint, not a proof; the effect must also be at least 1 %.\n';
 }

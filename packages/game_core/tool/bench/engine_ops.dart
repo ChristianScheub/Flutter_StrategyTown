@@ -54,10 +54,10 @@ Map<String, dynamic> runEngineOps(String save, {int reps = 15}) {
   }
 
   late Map<String, dynamic> json;
-  op('jsonDecode', () => json = jsonDecode(text) as Map<String, dynamic>, n: 7);
-  op('GameState.fromJson', () => GameState.fromJson(json), n: 7);
+  op('jsonDecode', () => json = jsonDecode(text) as Map<String, dynamic>, n: 30);
+  op('GameState.fromJson', () => GameState.fromJson(json), n: 30);
   final s = GameState.fromJson(json);
-  op('toJson+jsonEncode', () => jsonEncode(s.toJson()), n: 7);
+  op('toJson+jsonEncode', () => jsonEncode(s.toJson()), n: 30);
   op('GameRecorder.checksum', () => GameRecorder.checksum(s));
 
   final me = s.playerManager.playerIds.first;
@@ -86,8 +86,8 @@ Map<String, dynamic> runEngineOps(String save, {int reps = 15}) {
   command('execute UpgradeBuilding', UpgradeBuilding(me, barracks.id));
   command('execute BuildWithUnit', BuildWithUnit(me, worker.id, BuildingType.farm));
 
-  op('TurnService.finishRound (no AI)', () => TurnService.finishRound(s), n: 10);
-  op('GameState.nextTurn', () => s.nextTurn(), n: 10);
+  op('TurnService.finishRound (no AI)', () => TurnService.finishRound(s), n: 30);
+  op('GameState.nextTurn', () => s.nextTurn(), n: 30);
   c.dispose();
   return {
     'rows': rows,

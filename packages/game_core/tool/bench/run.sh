@@ -14,6 +14,7 @@
 #
 # Extra arguments go to the program (`--reps 4`, `--only ffa4-mixed`, `--suite full`).
 # Set BENCH_JIT=1 to skip compiling (faster to start, but the numbers are the JIT's).
+# `ab` plays the whole lock (27 games, ~8 min); AB_SUITE=quick plays the quick part only.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 HERE=$(pwd)
@@ -47,7 +48,8 @@ case "$cmd" in
     REPO=$(git rev-parse --show-toplevel)
     REL=${HERE#"$REPO"}
     REL=${REL#/}
-    trap 'git -C "$REPO" worktree remove --force "$TMP/base" 2>/dev/null; git -C "$REPO" worktree remove --force "$TMP/head" 2>/dev/null; rm -rf "$TMP"' EXIT
+    # Every step of the clean-up must be allowed to fail: under `set -e` a failing one would replace the exit status.
+    trap 'git -C "$REPO" worktree remove --force "$TMP/base" >/dev/null 2>&1 || true; git -C "$REPO" worktree remove --force "$TMP/head" >/dev/null 2>&1 || true; rm -rf "$TMP" || true; git -C "$REPO" worktree prune >/dev/null 2>&1 || true' EXIT
     git -C "$REPO" worktree add -q --detach "$TMP/base" "$BASE"
     BASE_DIR=$TMP/base/$REL
     if [ -n "$HEAD_REF" ]; then
@@ -67,7 +69,7 @@ case "$cmd" in
     done
     T=(--exe "base=$TMP/base.exe@$BASE_DIR" --exe "head=$TMP/head.exe@$HEAD_DIR")
     status=0
-    (cd "$HEAD_DIR" && "$TMP/head.exe" golden "${T[@]}" --suite full) || status=1
+    (cd "$HEAD_DIR" && "$TMP/head.exe" golden "${T[@]}" --suite "${AB_SUITE:-full}") || status=1
     (cd "$HEAD_DIR" && "$TMP/head.exe" run "${T[@]}" "$@") || status=1
     exit $status
     ;;

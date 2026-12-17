@@ -90,6 +90,27 @@ meant to play differently (a rule, the AI, a map generator). Say so in the pull
 request. A speed-up never needs it; if the lock breaks, the speed-up changed
 behaviour.
 
+### Two kinds of change
+
+* **A pure speed-up** (a cache, fewer copies, a better data structure: same
+  results, less time). The fingerprint must stay **identical**. If it does not,
+  the change is not as neutral as meant.
+* **A change that decides differently** (fewer candidates looked at, an
+  approximation, an early exit, even floats added in another order when that
+  tips a close decision). The AI then plays differently and the fingerprint
+  breaks, by design. That is not a failure to hide but a decision to take
+  consciously: identical hashes no longer prove anything, so measure that the
+  AI is still as strong (`tool/tournament.dart`, `tool/baseline.dart`, see
+  `tool/MEASURING.md`: many games, win rates against the same opponents before
+  and after), then update the lock on purpose (`golden --suite full --update`)
+  and say why in the pull request. Keep such a change apart from pure
+  speed-ups, so that each pull request is one kind.
+
+When a game differs, the table says where its command trail first parts from
+the stored one (`first differs in rounds 41-50`). A difference in the first
+rounds is usually a real change of play; one only in the last rounds is often a
+close decision that tipped over, which tells you what to look at.
+
 `run.sh ab <base> [head]` goes one step further: it builds both programs (the
 head is this checkout as it is, uncommitted changes included, unless a ref is
 given), lets them play the same games and compares their fingerprints with each

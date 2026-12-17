@@ -191,6 +191,8 @@ Map<String, dynamic> playGame(GameSpec spec, Mode mode) {
   final trail = Hash64();
   final stateTrail = Hash64();
   final eventTrail = Hash64();
+  // The command trail every 10 rounds: where two runs part ways (see golden.dart).
+  final checkpoints = <String, String>{};
   var commands = 0, recorderLines = 0, eventLines = 0;
   if (mode == Mode.verify) {
     rec = GameRecorder.start(g.state, notes: {'spec': spec.name});
@@ -228,6 +230,7 @@ Map<String, dynamic> playGame(GameSpec spec, Mode mode) {
         if (l.startsWith('{"e":"cmd"')) commands++;
       }
       rec.lines.clear();
+      if (s.turn % 10 == 0) checkpoints['${s.turn}'] = trail.hex;
       // The whole state, map and history included (the checksum leaves them out).
       if (s.turn % 25 == 0) stateTrail.addString(jsonEncode(s.toJson()));
       if (spec.eventLog) {
@@ -264,6 +267,7 @@ Map<String, dynamic> playGame(GameSpec spec, Mode mode) {
       'commands': commands,
       'lines': recorderLines,
       'trail': trail.hex,
+      'checkpoints': checkpoints,
       'stateTrail': stateTrail.hex,
       if (spec.eventLog) 'eventLines': eventLines,
       if (spec.eventLog) 'eventTrail': eventTrail.hex,
