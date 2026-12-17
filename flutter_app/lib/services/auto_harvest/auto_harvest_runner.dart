@@ -55,6 +55,9 @@ class AutoHarvestRunner extends ChangeNotifier {
   WorkerAutopilot _autopilot = WorkerAutopilot.off;
   WorkerAutopilot get autopilot => _autopilot;
 
+  /// "Stop all" of the hub: the autopilot gives no new orders while it is set.
+  bool paused = false;
+
   /// Workers the player took over by hand (moved them or switched their order
   /// off): the autopilot leaves them alone until the player gives them an
   /// order again.
@@ -79,6 +82,71 @@ class AutoHarvestRunner extends ChangeNotifier {
     final state = read();
     if (autopilot.isOn && state.isHumanPlayer(state.currentPlayerId) && !state.isGameOver) {
       _runUnits(state.currentPlayerId);
+    }
+  }
+
+  /// What [unit] does for the chip on its panel: harvest, build, or nothing
+  /// (the player has it). Not a worker type: [WorkerMode.off].
+  WorkerMode unitMode(Unit unit) {
+    if (WorkerAutopilot.resourceFor(unit.type) == null) return WorkerMode.off;
+    final order = _orders[unit.id];
+    if (order != null) return order.build != null ? WorkerMode.build : WorkerMode.harvest;
+    if (_handsOff.contains(unit.id) || paused) return WorkerMode.off;
+    return _autopilot.modeOf(unit.type);
+  }
+
+  /// Sets what only this worker does, whatever its type's autopilot says:
+  /// harvest, build the nearest free site (it waits there and builds when it
+  /// can pay), or nothing (by hand). False when it has no site to go to.
+  bool setUnitMode(String unitId, WorkerMode mode) {
+    final state = read();
+    final unit = GameState.unitById(state.units, unitId);
+    final resource = unit == null ? null : WorkerAutopilot.resourceFor(unit.type);
+    if (unit == null || resource == null || unit.ownerID != state.currentPlayerId) return false;
+    if (mode == WorkerMode.off) {
+      clearOrder(unitId);
+      _handsOff.add(unitId);
+      notifyListeners();
+      return true;
+    }
+    if (mode == WorkerMode.build) {
+      final type = WorkerAutopilot.buildingFor(unit.type)!;
+      if (!ResearchRules.canBuild(state, unit.ownerID, type)) return false;
+      final claimed = <Position>{
+        for (final e in _orders.entries)
+          if (e.key != unitId && e.value.build != null && e.value.destination != null) e.value.destination!,
+      };
+      final site = AutoWorkerService.site(state, unit.ownerID, unit, type, claimed, seen: seen);
+      if (site == null || AutoTravelService.check(state, unit, site) != null) return false;
+      _replace(unitId, AutoOrder.travel(site, build: type));
+      _routes.forget(unitId);
+      _harvest.forget(unitId);
+    } else {
+      _replace(unitId, AutoOrder(resource));
+      _routes.forget(unitId);
+    }
+    notifyListeners();
+    if (state.isHumanPlayer(state.currentPlayerId) && !state.isGameOver) _runUnits(state.currentPlayerId, only: unitId);
+    return true;
+  }
+
+  /// Gives the workers of [type] that the player took over back to the autopilot.
+  void giveBack(UnitType type) {
+    final state = read();
+    final back = [
+      for (final id in _handsOff)
+        if (GameState.unitById(state.units, id)?.type == type) id,
+    ];
+    if (back.isEmpty) return;
+    _handsOff.removeAll(back);
+    notifyListeners();
+    if (_autopilot.modeOf(type) != WorkerMode.off && state.isHumanPlayer(state.currentPlayerId) && !state.isGameOver) {
+      final notices = <AutoNotice>[];
+      final adopted = _adopt(state, state.currentPlayerId, only: back.toSet(), notices: notices);
+      for (final id in adopted) {
+        _runUnits(state.currentPlayerId, only: id);
+      }
+      if (notices.isNotEmpty) onNotices?.call(notices);
     }
   }
 
@@ -710,7 +778,7 @@ class AutoHarvestRunner extends ChangeNotifier {
   /// player took over, and workers with an order of their own, are left alone.
   /// Returns the workers that got an order.
   List<String> _adopt(GameState state, String playerId, {Set<String>? only, required List<AutoNotice> notices}) {
-    if (!_autopilot.isOn) return const [];
+    if (!_autopilot.isOn || paused) return const [];
     // The sites other workers are on their way to.
     final claimed = <Position>{
       for (final o in _orders.values)

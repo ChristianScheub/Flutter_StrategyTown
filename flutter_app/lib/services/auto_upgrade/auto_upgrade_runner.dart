@@ -43,6 +43,9 @@ class AutoUpgradeRunner extends ChangeNotifier {
 
   AutoUpgradeSettings get settings => _settings;
 
+  /// "Stop all" of the hub: nothing is upgraded while it is set.
+  bool paused = false;
+
   /// The (turn, player) pairs the upgrades were already done for.
   final Set<(int, String)> _done = {};
 
@@ -89,7 +92,7 @@ class AutoUpgradeRunner extends ChangeNotifier {
   AutoUpgradeResult? last;
 
   void _run(String playerId) {
-    if (_running || !_settings.isOn) return;
+    if (_running || paused || !_settings.isOn) return;
     final start = read();
     if (start.currentPlayerId != playerId || !start.isHumanPlayer(playerId) || start.isGameOver) return;
     _running = true;

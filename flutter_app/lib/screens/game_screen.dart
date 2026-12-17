@@ -46,8 +46,8 @@ import '../services/recording/recording_session.dart';
 import '../services/auto_harvest/auto_harvest_messages.dart';
 import '../services/auto_harvest/auto_harvest_provider.dart';
 import '../services/auto_upgrade/auto_upgrade_provider.dart';
-import '../widgets/auto_upgrade_sheet.dart';
-import '../widgets/worker_autopilot_sheet.dart';
+import '../ui3d/hud/autopilot_hub.dart';
+import '../services/autopilot/hub_provider.dart';
 import '../services/auto_harvest/auto_harvest_save.dart';
 import '../services/auto_harvest/auto_travel_service.dart';
 import '../services/auto_harvest/send_build.dart';
@@ -352,6 +352,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
       showAutoHarvestNotices(context, notices);
     };
     final autoUpgrade = ref.read(autoUpgradeProvider);
+    ref.read(autopilotHubProvider);
     AutoHarvestSave.upgradeToSave = () => autoUpgrade.settings;
     autoUpgrade.onNotices = (notices) {
       if (!mounted) return;
@@ -1298,11 +1299,8 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
           case 'diplomacy':
             _showDiplomacy();
             break;
-          case 'auto_upgrade':
-            AutoUpgradeSheet.show(context);
-            break;
-          case 'worker_autopilot':
-            WorkerAutopilotSheet.show(context);
+          case 'autopilot':
+            AutopilotHub.show(context);
             break;
         }
       },
@@ -1434,24 +1432,15 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
             ),
           ),
           PopupMenuItem(
-            value: 'auto_upgrade',
-            key: const ValueKey('menu-auto-upgrade'),
+            value: 'autopilot',
+            key: const ValueKey('menu-autopilot'),
             child: Row(
               children: [
-                const Icon(Icons.keyboard_double_arrow_up_rounded),
+                const Icon(Icons.auto_mode),
                 const SizedBox(width: 8),
-                Text(ref.read(autoUpgradeProvider).settings.isOn ? 'Auto-upgrade (on)' : 'Auto-upgrade'),
-              ],
-            ),
-          ),
-          PopupMenuItem(
-            value: 'worker_autopilot',
-            key: const ValueKey('menu-worker-autopilot'),
-            child: Row(
-              children: [
-                const Icon(Icons.engineering_outlined),
-                const SizedBox(width: 8),
-                Text(ref.read(autoHarvestProvider).autopilot.isOn ? 'Worker autopilot (on)' : 'Worker autopilot'),
+                Text(ref.read(autoHarvestProvider).autopilot.isOn || ref.read(autoUpgradeProvider).settings.isOn
+                    ? 'Autopilot (on)'
+                    : 'Autopilot'),
               ],
             ),
           ),
@@ -2233,6 +2222,12 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
       if (previous != null) _announceFinishedResearch(previous, next);
       autoHarvestOnGameChanged(ref.read(autoHarvestProvider), previous, next);
       autoUpgradeOnGameChanged(ref.read(autoUpgradeProvider), previous, next);
+      autopilotHubOnGameChanged(
+          ref.read(autopilotHubProvider),
+          previous == null ||
+              next.turn < previous.turn ||
+              next.map.seed != previous.map.seed ||
+              next.playerManager.playerIds.length != previous.playerManager.playerIds.length);
       wallPlansOnGameChanged(ref.read(wallPlanProvider), previous, next);
     });
     if (_map3d) return _build3d(gameState, selection);

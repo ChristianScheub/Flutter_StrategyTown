@@ -115,7 +115,7 @@ void main() {
       await open(tester, base, map3d: map3d, size: size, at: capital);
       await tester.tap(find.byIcon(Icons.menu).first);
       await settle(tester, frames: 4);
-      expect(find.byKey(const ValueKey('menu-worker-autopilot')), findsOneWidget);
+      expect(find.byKey(const ValueKey('menu-autopilot')), findsOneWidget);
       await shoot(tester, '01-worker-autopilot-menu-$label');
     });
 
@@ -126,7 +126,10 @@ void main() {
       });
       await tester.tap(find.byIcon(Icons.menu).first);
       await settle(tester, frames: 6);
-      await tester.tap(find.byKey(const ValueKey('menu-worker-autopilot')));
+      await tester.tap(find.byKey(const ValueKey('menu-autopilot')));
+      await settle(tester, frames: 6);
+      await shoot(tester, '02a-autopilot-hub-$label');
+      await tester.tap(find.byKey(const ValueKey('hubArea-workers')));
       await settle(tester, frames: 6);
       expect(find.byKey(const ValueKey('workerAutopilotSheet')), findsOneWidget);
       await shoot(tester, '02-worker-autopilot-sheet-$label');

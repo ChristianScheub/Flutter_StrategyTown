@@ -5,21 +5,17 @@ import 'package:game_core/game_core.dart';
 
 import '../services/auto_harvest/auto_harvest_provider.dart';
 import '../services/auto_harvest/worker_autopilot.dart';
+import '../ui3d/hud/hud_style.dart';
+import '../ui3d/hud/hud_window.dart';
 
 /// The autopilot of the workers: for each worker type whether a worker
 /// without an order harvests by itself, builds the next free site, or waits
-/// for the player. Opened from the game menu.
+/// for the player. A window in the HUD style, opened from the autopilot hub.
 class WorkerAutopilotSheet extends ConsumerWidget {
   const WorkerAutopilotSheet({super.key});
 
-  /// Shows the sheet over the game.
-  static Future<void> show(BuildContext context) => showModalBottomSheet<void>(
-        context: context,
-        isScrollControlled: true,
-        useSafeArea: true,
-        showDragHandle: true,
-        builder: (_) => const WorkerAutopilotSheet(),
-      );
+  /// Shows the window over the game.
+  static Future<void> show(BuildContext context) => HudWindow.show(context, const WorkerAutopilotSheet());
 
   static const _rows = {
     UnitType.farmer: ('Farmers', '🌾', 'farm'),
@@ -30,93 +26,75 @@ class WorkerAutopilotSheet extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final runner = ref.watch(autoHarvestProvider);
+    final state = ref.watch(gameStateProvider);
     final pilot = runner.autopilot;
-    final theme = Theme.of(context);
-    return SingleChildScrollView(
-      key: const ValueKey('workerAutopilotSheet'),
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
+    final me = state.currentPlayerId;
+    int count(UnitType t) => state.units.where((u) => u.ownerID == me && u.type == t).length;
+    int taken(UnitType t) =>
+        state.units.where((u) => u.ownerID == me && u.type == t && runner.isHandsOff(u.id)).length;
+    return HudWindow(
+      title: 'Workers',
+      icon: Icons.engineering_outlined,
+      child: ListView(
+        key: const ValueKey('workerAutopilotSheet'),
+        padding: const EdgeInsets.fromLTRB(14, 12, 14, 18),
         children: [
-          Text('Worker autopilot', style: theme.textTheme.titleLarge),
-          const SizedBox(height: 4),
-          Text(
-            'Workers without an order of their own take their type\'s autopilot: the ones you have now and every '
-            'one you train later.',
-            style: theme.textTheme.bodyMedium,
+          const Text(
+            'Workers without an order take their type\'s autopilot: the ones you have now and every one you train later.',
+            style: TextStyle(color: HudStyle.muted),
           ),
-          for (final type in WorkerAutopilot.types) ...[
-            const SizedBox(height: 14),
-            Text('${_rows[type]!.$2}  ${_rows[type]!.$1}', style: theme.textTheme.titleSmall),
-            const SizedBox(height: 6),
-            Wrap(spacing: 8, runSpacing: 8, children: [
-              for (final mode in WorkerMode.values)
-                _Choice(
-                  key: ValueKey('workerMode-${type.name}-${mode.name}'),
-                  label: mode == WorkerMode.build ? 'Build a ${_rows[type]!.$3}' : mode.label,
-                  selected: pilot.modeOf(type) == mode,
-                  onTap: () => runner.setAutopilot(pilot.withMode(type, mode)),
-                ),
-            ]),
-            const SizedBox(height: 4),
-            Text(pilot.modeOf(type).help, style: theme.textTheme.bodySmall),
-          ],
-          const Divider(height: 28),
-          Text('How it works', style: theme.textTheme.titleSmall),
+          const SizedBox(height: 12),
+          for (final type in WorkerAutopilot.types)
+            HudCard(
+              accent: pilot.modeOf(type) == WorkerMode.off ? HudStyle.muted : HudStyle.good,
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('${_rows[type]!.$2}  ${_rows[type]!.$1}  ·  ${count(type)}',
+                    style: const TextStyle(color: HudStyle.text, fontSize: 16, fontWeight: FontWeight.w700)),
+                const SizedBox(height: 8),
+                Wrap(spacing: 8, runSpacing: 8, children: [
+                  for (final mode in WorkerMode.values)
+                    HudPill(
+                      key: ValueKey('workerMode-${type.name}-${mode.name}'),
+                      label: mode == WorkerMode.build ? 'Build a ${_rows[type]!.$3}' : mode.label,
+                      selected: pilot.modeOf(type) == mode,
+                      onTap: () => runner.setAutopilot(pilot.withMode(type, mode)),
+                    ),
+                ]),
+                const SizedBox(height: 6),
+                Text(pilot.modeOf(type).help, style: const TextStyle(color: HudStyle.muted, fontSize: 12.5)),
+                if (taken(type) > 0) ...[
+                  const SizedBox(height: 6),
+                  Row(children: [
+                    Expanded(
+                      child: Text('Taken over by you: ${taken(type)}',
+                          style: const TextStyle(color: HudStyle.text, fontSize: 12.5)),
+                    ),
+                    TextButton(
+                      key: ValueKey('giveBack-${type.name}'),
+                      onPressed: () => runner.giveBack(type),
+                      child: const Text('Give back'),
+                    ),
+                  ]),
+                ],
+              ]),
+            ),
           const SizedBox(height: 4),
-          Text(
+          const Text('How it works',
+              style: TextStyle(color: HudStyle.gold, fontSize: 14, fontWeight: FontWeight.w800)),
+          const SizedBox(height: 6),
+          const Text(
             '• Harvest: the workers spread over the fields. A field takes only as many workers as its stock '
-            'feeds in a round, so twenty farmers that start together do not pile up on one field.\n'
+            'feeds in a round.\n'
             '• Build: the worker walks to the nearest free site and builds there; the worker becomes the building. '
-            'No two workers go to the same site. If the building cannot be paid for yet, the worker waits at the site and builds when it can. '
-            'There is no limit: it goes on as long as there are free sites and you can pay.\n'
+            'If it cannot be paid for yet, the worker waits at the site and builds when it can. There is no limit.\n'
             '• Miners take stone only; iron has no autopilot.\n'
-            '• A worker you move or give an order by hand is left alone until you give it an order again.\n'
+            '• A worker you move or give an order by hand is left alone until you give it back. Select a worker to '
+            'change only that one.\n'
             '• It only acts for you, on your turn. What it did is in the round report. It is saved with the game '
             'and off in a new game.',
-            style: theme.textTheme.bodySmall,
+            style: TextStyle(color: HudStyle.muted, fontSize: 12.5),
           ),
         ],
-      ),
-    );
-  }
-}
-
-/// A choice chip with a touch-sized target (44 px high at least).
-class _Choice extends StatelessWidget {
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-
-  const _Choice({super.key, required this.label, required this.selected, required this.onTap});
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Semantics(
-      button: true,
-      selected: selected,
-      child: Material(
-        color: selected ? scheme.primaryContainer : scheme.surfaceContainerHighest,
-        shape: StadiumBorder(side: BorderSide(color: selected ? scheme.primary : scheme.outlineVariant)),
-        child: InkWell(
-          customBorder: const StadiumBorder(),
-          onTap: onTap,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 44, minWidth: 44),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: Center(
-                widthFactor: 1,
-                child: Text(label,
-                    style: TextStyle(
-                        fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                        color: selected ? scheme.onPrimaryContainer : scheme.onSurface)),
-              ),
-            ),
-          ),
-        ),
       ),
     );
   }

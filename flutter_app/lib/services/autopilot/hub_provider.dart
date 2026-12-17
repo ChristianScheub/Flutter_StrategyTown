@@ -1,0 +1,58 @@
+import 'package:flutter/foundation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../auto_harvest/auto_harvest_provider.dart';
+import '../auto_harvest/auto_harvest_save.dart';
+import '../auto_upgrade/auto_upgrade_provider.dart';
+import 'hub_settings.dart';
+
+/// The state of the autopilot hub: "Stop all" and the order of the money.
+/// The areas look at [paused] before they act.
+class AutopilotHubState extends ChangeNotifier {
+  HubSettings _settings = HubSettings.standard;
+  void Function(bool paused)? onPaused;
+
+  HubSettings get settings => _settings;
+  bool get paused => _settings.paused;
+
+  void update(HubSettings next) {
+    if (next == _settings) return;
+    final pausedChanged = next.paused != _settings.paused;
+    _settings = next;
+    if (pausedChanged) onPaused?.call(next.paused);
+    notifyListeners();
+  }
+
+  /// Takes over what a save brought (the standard for none).
+  void restore(HubSettings next) {
+    _settings = next;
+    onPaused?.call(next.paused);
+    notifyListeners();
+  }
+
+  void clearAll() => restore(HubSettings.standard);
+}
+
+final autopilotHubProvider = ChangeNotifierProvider<AutopilotHubState>((ref) {
+  final hub = AutopilotHubState();
+  final harvest = ref.read(autoHarvestProvider);
+  final upgrade = ref.read(autoUpgradeProvider);
+  hub.onPaused = (paused) {
+    harvest.paused = paused;
+    upgrade.paused = paused;
+  };
+  AutoHarvestSave.hubToSave = () => hub.settings;
+  return hub;
+});
+
+/// Called with the game state like the other areas: a loaded game brings its
+/// hub settings, a new game starts with the standard.
+void autopilotHubOnGameChanged(AutopilotHubState hub, bool newGame) {
+  final loaded = AutoHarvestSave.pendingHub;
+  if (loaded != null) {
+    AutoHarvestSave.pendingHub = null;
+    hub.restore(loaded);
+    return;
+  }
+  if (newGame) hub.clearAll();
+}

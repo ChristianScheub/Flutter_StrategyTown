@@ -5,6 +5,8 @@ import 'package:game_core/game_core.dart';
 
 import '../services/auto_upgrade/auto_upgrade_provider.dart';
 import '../services/auto_upgrade/auto_upgrade_settings.dart';
+import '../ui3d/hud/hud_style.dart';
+import '../ui3d/hud/hud_window.dart';
 
 /// The settings of the auto-upgrade: which buildings are raised by
 /// themselves at the start of each round, how fast an upgrade must pay back
@@ -13,13 +15,7 @@ class AutoUpgradeSheet extends ConsumerWidget {
   const AutoUpgradeSheet({super.key});
 
   /// Shows the sheet over the game.
-  static Future<void> show(BuildContext context) => showModalBottomSheet<void>(
-        context: context,
-        isScrollControlled: true,
-        useSafeArea: true,
-        showDragHandle: true,
-        builder: (_) => const AutoUpgradeSheet(),
-      );
+  static Future<void> show(BuildContext context) => HudWindow.show(context, const AutoUpgradeSheet());
 
   static const _names = {
     BuildingType.farm: ('Farms', '🌾'),
@@ -31,19 +27,16 @@ class AutoUpgradeSheet extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final runner = ref.watch(autoUpgradeProvider);
     final s = runner.settings;
-    final theme = Theme.of(context);
-    return SingleChildScrollView(
-      key: const ValueKey('autoUpgradeSheet'),
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
+    return HudWindow(
+      title: 'Upgrades',
+      icon: Icons.keyboard_double_arrow_up_rounded,
+      child: ListView(
+        key: const ValueKey('autoUpgradeSheet'),
+        padding: const EdgeInsets.fromLTRB(14, 12, 14, 18),
         children: [
-          Text('Auto-upgrade', style: theme.textTheme.titleLarge),
-          const SizedBox(height: 4),
           Text(
             'At the start of each round the buildings below are upgraded for you, quickest payback first.',
-            style: theme.textTheme.bodyMedium,
+            style: const TextStyle(color: HudStyle.muted),
           ),
           const SizedBox(height: 8),
           for (final type in AutoUpgradeSettings.kinds)
@@ -56,11 +49,11 @@ class AutoUpgradeSheet extends ConsumerWidget {
               onChanged: (on) => runner.update(runner.settings.withType(type, on)),
             ),
           const SizedBox(height: 8),
-          Text('Pays back within', style: theme.textTheme.titleSmall),
+          Text('Pays back within', style: const TextStyle(color: HudStyle.gold, fontWeight: FontWeight.w800)),
           const SizedBox(height: 6),
           Wrap(spacing: 8, runSpacing: 8, children: [
             for (final n in AutoUpgradeSettings.paybackChoices)
-              _Choice(
+              HudPill(
                 key: ValueKey('autoUpgradePayback-$n'),
                 label: '$n rounds',
                 selected: s.maxPayback == n,
@@ -68,11 +61,11 @@ class AutoUpgradeSheet extends ConsumerWidget {
               ),
           ]),
           const SizedBox(height: 14),
-          Text('Upgrades per round, at most', style: theme.textTheme.titleSmall),
+          Text('Upgrades per round, at most', style: const TextStyle(color: HudStyle.gold, fontWeight: FontWeight.w800)),
           const SizedBox(height: 6),
           Wrap(spacing: 8, runSpacing: 8, children: [
             for (final n in AutoUpgradeSettings.perRoundChoices)
-              _Choice(
+              HudPill(
                 key: ValueKey('autoUpgradeCap-$n'),
                 label: '$n',
                 selected: s.perRound == n,
@@ -82,10 +75,10 @@ class AutoUpgradeSheet extends ConsumerWidget {
           if (runner.last?.message case final text?) ...[
             const SizedBox(height: 14),
             Text('Last round: ${text.replaceFirst('Auto-upgrade: ', '')}',
-                key: const ValueKey('autoUpgradeLast'), style: theme.textTheme.bodySmall),
+                key: const ValueKey('autoUpgradeLast'), style: const TextStyle(color: HudStyle.muted, fontSize: 12.5)),
           ],
           const Divider(height: 28),
-          Text('How it works', style: theme.textTheme.titleSmall),
+          Text('How it works', style: const TextStyle(color: HudStyle.gold, fontWeight: FontWeight.w800)),
           const SizedBox(height: 4),
           Text(
             '• An upgrade pays back in cost ÷ extra yield per round. Cost is what you really pay '
@@ -99,48 +92,9 @@ class AutoUpgradeSheet extends ConsumerWidget {
             'for building and training.\n'
             '• It only acts for you, on your turn. What it did is in the round report. Upgrading by '
             'hand works as always. It is saved with the game and off in a new game.',
-            style: theme.textTheme.bodySmall,
+            style: const TextStyle(color: HudStyle.muted, fontSize: 12.5),
           ),
         ],
-      ),
-    );
-  }
-}
-
-/// A choice chip with a touch-sized target (44 px high at least).
-class _Choice extends StatelessWidget {
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-
-  const _Choice({super.key, required this.label, required this.selected, required this.onTap});
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Semantics(
-      button: true,
-      selected: selected,
-      child: Material(
-        color: selected ? scheme.primaryContainer : scheme.surfaceContainerHighest,
-        shape: StadiumBorder(side: BorderSide(color: selected ? scheme.primary : scheme.outlineVariant)),
-        child: InkWell(
-          customBorder: const StadiumBorder(),
-          onTap: onTap,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 44, minWidth: 44),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: Center(
-                widthFactor: 1,
-                child: Text(label,
-                    style: TextStyle(
-                        fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                        color: selected ? scheme.onPrimaryContainer : scheme.onSurface)),
-              ),
-            ),
-          ),
-        ),
       ),
     );
   }

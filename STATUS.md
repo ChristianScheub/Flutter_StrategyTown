@@ -1039,3 +1039,11 @@ Branch `autopilot-workers`. App only (`services/auto_harvest`): no rule, no new 
 - Pictures of the menu entry, the sheet, the workers on the map and the report: `flutter_app/test/screenshots/workers_screenshots_test.dart`.
 
 - In the mode "Build" a worker no longer harvests while it cannot pay: it goes to its own site and waits there, and builds as soon as the resources are in the store. A worker that finds no site stays where it is and tries again each turn.
+
+## Autopilot hub
+
+- The menu entries "Worker autopilot" and "Auto-upgrade" are one entry, **Autopilot** (`ui3d/hud/autopilot_hub.dart`): the areas Workers, Research, Architects, Training and Upgrades with their state, **Stop all / Resume all**, and the order in which the areas get the money (the player moves an area up or down; default Workers, Research, Architects, Training, Upgrades). Research, Architects and Training are listed as "Coming soon".
+- `HubSettings` (pause flag, order) is saved next to the game under `auto_hub_<slot>` (nothing is written for the defaults). While paused, the worker autopilot gives no new orders and the auto-upgrade does nothing; the settings of each area stay.
+- The Workers and Upgrades windows use the HUD style (`ui3d/hud/hud_window.dart`: `HudWindow`, `HudPill`, `HudCard`) instead of bottom sheets; the widget keys are unchanged. The Workers window shows the count per type and "Taken over by you: N – Give back".
+- A selected worker has the chip **Autopilot: Harvest / Build / By hand** (`AutoHarvestRunner.unitMode`, `setUnitMode`): a tap changes only this worker, in that order. The type setting stays the default of new workers. `giveBack(type)` returns the taken-over workers to the autopilot.
+- Decisions for the next steps: no stock-like goals ("Towers N") for the architects, only queued jobs; at the first switch-on "train an architect when none is free" is on and "build more libraries and universities" is off.
