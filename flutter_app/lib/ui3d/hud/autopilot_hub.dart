@@ -15,7 +15,9 @@ import '../../services/autopilot/architect_provider.dart';
 import '../../widgets/architect_autopilot_sheet.dart';
 import '../../services/autopilot/training_provider.dart';
 import '../../services/autopilot/repair_provider.dart';
+import '../../services/autopilot/rotation_provider.dart';
 import '../../widgets/repair_autopilot_sheet.dart';
+import '../../widgets/rotation_autopilot_sheet.dart';
 import '../../widgets/research_autopilot_sheet.dart';
 import '../../widgets/training_autopilot_sheet.dart';
 import '../../widgets/worker_autopilot_sheet.dart';
@@ -36,6 +38,7 @@ class AutopilotHub extends ConsumerWidget {
     AutopilotArea.training: Icons.military_tech_outlined,
     AutopilotArea.upgrades: Icons.keyboard_double_arrow_up_rounded,
     AutopilotArea.repair: Icons.build_circle_outlined,
+    AutopilotArea.rotation: Icons.healing_outlined,
   };
 
   /// Whether the area can be opened (all of them now).
@@ -50,6 +53,7 @@ class AutopilotHub extends ConsumerWidget {
     final architects = ref.watch(architectAutopilotProvider).settings;
     final training = ref.watch(trainingAutopilotProvider);
     final repair = ref.watch(repairAutopilotProvider).settings;
+    final rotation = ref.watch(rotationAutopilotProvider).settings;
     final s = hub.settings;
     bool isOn(AutopilotArea a) => switch (a) {
           AutopilotArea.workers => workers.isOn,
@@ -58,6 +62,7 @@ class AutopilotHub extends ConsumerWidget {
           AutopilotArea.architects => architects.enabled,
           AutopilotArea.training => training.enabled,
           AutopilotArea.repair => repair.enabled,
+          AutopilotArea.rotation => rotation.enabled,
         };
     String status(AutopilotArea a) {
       if (!available(a)) return 'Coming soon';
@@ -81,6 +86,8 @@ class AutopilotHub extends ConsumerWidget {
         case AutopilotArea.training:
           final n = training.lineCount;
           return n == 0 ? 'Queue units per city' : '$n training ${n == 1 ? 'line' : 'lines'}';
+        case AutopilotArea.rotation:
+          return rotation.enabled ? 'Retreat below ${rotation.retreatBelow} %' : 'Wounded fighters heal in the city';
         case AutopilotArea.repair:
           return repair.enabled ? 'Repairs itself: ${repair.scope.label.toLowerCase()}' : 'Buildings repair themselves';
         case AutopilotArea.upgrades:
@@ -102,6 +109,8 @@ class AutopilotHub extends ConsumerWidget {
           TrainingAutopilotSheet.show(context);
         case AutopilotArea.repair:
           RepairAutopilotSheet.show(context);
+        case AutopilotArea.rotation:
+          RotationAutopilotSheet.show(context);
       }
     }
 

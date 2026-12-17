@@ -62,6 +62,9 @@ enum AutoNoticeKind {
 
   /// The repair autopilot set buildings to repair themselves.
   repair,
+
+  /// The rotation sent wounded fighters to heal or back to their place.
+  rotation,
 }
 
 class AutoNotice {

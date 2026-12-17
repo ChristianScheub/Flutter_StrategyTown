@@ -74,7 +74,7 @@ class RepairAutopilotSheet extends ConsumerWidget {
                 '• The autopilot only switches that on for you, for every building in the chosen group, and for new ones as '
                 'soon as they stand. It pays nothing itself and keeps no reserve.\n'
                 '• Switching the autopilot off leaves the buildings as they are; you can still switch a building by hand.\n'
-                '• A building you switched off by hand is switched on again at the next turn start while the autopilot is on.',
+                '• A building you switch off by hand stays off: your choice always wins over the autopilot.',
           ),
         ],
       ),

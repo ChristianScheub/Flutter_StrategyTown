@@ -7,6 +7,8 @@ import 'conductor_provider.dart';
 import 'repair_provider.dart';
 import 'repair_settings.dart';
 import 'research_provider.dart';
+import 'rotation_provider.dart';
+import 'rotation_runner.dart';
 import 'training_provider.dart';
 import 'research_settings.dart';
 
@@ -20,6 +22,7 @@ void autopilotAreasOnGameChanged(WidgetRef ref, GameState? before, GameState nex
   final architects = ref.read(architectAutopilotProvider);
   final training = ref.read(trainingAutopilotProvider);
   final repair = ref.read(repairAutopilotProvider);
+  final rotation = ref.read(rotationAutopilotProvider);
   final conductor = ref.read(autopilotConductorProvider);
   if (loaded != null) {
     AutoHarvestSave.pendingAreas = null;
@@ -27,6 +30,9 @@ void autopilotAreasOnGameChanged(WidgetRef ref, GameState? before, GameState nex
     architects.restore(loaded['architects']);
     training.restore(loaded['training']);
     repair.restore(RepairSettings.fromJson(loaded['repair']));
+    repair.restoreOff(loaded['repair']);
+    final (rotationSettings, sent, released) = RotationRunner.fromJson(loaded['rotation']);
+    rotation.restore(rotationSettings, sent, released);
     return;
   }
   if (before == null ||
@@ -37,6 +43,7 @@ void autopilotAreasOnGameChanged(WidgetRef ref, GameState? before, GameState nex
     architects.clearAll();
     training.clearAll();
     repair.clearAll();
+    rotation.clearAll();
     conductor.clear();
     return;
   }

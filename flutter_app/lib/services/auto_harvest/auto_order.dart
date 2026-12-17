@@ -50,7 +50,11 @@ class AutoOrder {
   /// only for [ExploreMode.rivals].
   final int way;
 
-  const AutoOrder(ResourceType this.resource)
+  /// Who gave the order: false the player, true the autopilot (an order of the
+  /// player always wins: the autopilot never replaces or cancels one).
+  final bool auto;
+
+  const AutoOrder(ResourceType this.resource, {this.auto = false})
       : destination = null,
         anyway = false,
         build = null,
@@ -58,12 +62,12 @@ class AutoOrder {
         explore = null,
         way = 1;
 
-  const AutoOrder.travel(Position this.destination, {this.build, this.group, this.anyway = false})
+  const AutoOrder.travel(Position this.destination, {this.build, this.group, this.anyway = false, this.auto = false})
       : resource = null,
         explore = null,
         way = 1;
 
-  const AutoOrder.explore(ExploreMode this.explore, {this.way = 1})
+  const AutoOrder.explore(ExploreMode this.explore, {this.way = 1, this.auto = false})
       : resource = null,
         anyway = false,
         destination = null,
@@ -77,7 +81,16 @@ class AutoOrder {
   /// Part of a march (several units walking together).
   bool get isMarch => group != null;
 
-  Map<String, dynamic> toJson() => isExplore
+  /// The order as the autopilot's: the same, marked as given by it.
+  AutoOrder byAutopilot() => isExplore
+      ? AutoOrder.explore(explore!, way: way, auto: true)
+      : isTravel
+          ? AutoOrder.travel(destination!, build: build, group: group, anyway: anyway, auto: true)
+          : AutoOrder(resource!, auto: true);
+
+  Map<String, dynamic> toJson() => {..._core(), if (auto) 'auto': true};
+
+  Map<String, dynamic> _core() => isExplore
       ? {'explore': explore!.name, if (way != 1) 'way': way}
       : isTravel
       ? {
@@ -90,6 +103,11 @@ class AutoOrder {
 
   /// The order in [json], or null when it cannot be read.
   static AutoOrder? fromJson(Object? json) {
+    final order = _read(json);
+    return order != null && json is Map && json['auto'] == true ? order.byAutopilot() : order;
+  }
+
+  static AutoOrder? _read(Object? json) {
     if (json is! Map) return null;
     final explore = json['explore'];
     if (explore is String) {
@@ -145,10 +163,11 @@ class AutoOrder {
       other.group == group &&
       other.anyway == anyway &&
       other.explore == explore &&
-      other.way == way;
+      other.way == way &&
+      other.auto == auto;
 
   @override
-  int get hashCode => Object.hash(resource, destination, build, group, explore, way, anyway);
+  int get hashCode => Object.hash(resource, destination, build, group, explore, way, anyway, auto);
 
   @override
   String toString() => isExplore

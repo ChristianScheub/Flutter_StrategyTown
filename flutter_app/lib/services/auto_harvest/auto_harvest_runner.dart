@@ -137,12 +137,19 @@ class AutoHarvestRunner extends ChangeNotifier {
   /// Sends [unitId] (an architect) to [site] to build [type] there: it waits at
   /// the site and builds as soon as the building can be paid. False when it
   /// cannot go there. Used by the architect autopilot.
-  bool assignBuild(String unitId, Position site, BuildingType type) {
+  bool assignBuild(String unitId, Position site, BuildingType type) => assignTravel(unitId, site, build: type);
+
+  /// Sends [unitId] to [site] as an order of the autopilot (with [build]: it
+  /// builds there on arrival). Never replaces an order of the player. False
+  /// when the unit cannot go, or the player has an order for it.
+  bool assignTravel(String unitId, Position site, {BuildingType? build}) {
     final state = read();
     final unit = GameState.unitById(state.units, unitId);
     if (unit == null || unit.ownerID != state.currentPlayerId) return false;
+    final existing = _orders[unitId];
+    if (existing != null && !existing.auto) return false;
     if (AutoTravelService.check(state, unit, site) != null) return false;
-    _replace(unitId, AutoOrder.travel(site, build: type));
+    _replace(unitId, AutoOrder.travel(site, build: build, auto: true));
     _routes.forget(unitId);
     _harvest.forget(unitId);
     notifyListeners();
@@ -832,14 +839,14 @@ class AutoHarvestRunner extends ChangeNotifier {
         final site = AutoWorkerService.site(state, playerId, unit, type, claimed, seen: seen);
         if (site == null || AutoTravelService.check(state, unit, site) != null) continue;
         claimed.add(site);
-        _replace(id, AutoOrder.travel(site, build: type));
+        _replace(id, AutoOrder.travel(site, build: type, auto: true));
         _routes.forget(id);
         _harvest.forget(id);
         adopted.add(id);
         built[unit.type] = (built[unit.type] ?? 0) + 1;
         continue;
       }
-      _orders[id] = AutoOrder(resource);
+      _orders[id] = AutoOrder(resource, auto: true);
       adopted.add(id);
       harvests[unit.type] = (harvests[unit.type] ?? 0) + 1;
     }

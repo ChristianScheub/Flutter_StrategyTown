@@ -1098,3 +1098,9 @@ Branch `autopilot-workers`. App only (`services/auto_harvest`): no rule, no new 
 - Saved under `auto_repair_<slot>`; "Stop all" pauses it; an old save without the area gets it at the end of the money order.
 - Healing in the game rules (for a possible rotation autopilot): wounded units recover 20 % of their maximum health per round in or next to an own city centre (soldiers also at a barracks), more with research; away from home only a quarter of that, and only with the technology "heal anywhere".
 
+## Rotation autopilot and who gave an order
+
+- The hub area **Rotation** (`widgets/rotation_autopilot_sheet.dart`, `services/autopilot/rotation_*`), off by default, last in the default money order: at the start of the turn a wounded fighter (below 30/50/70 % health, default 50) that is not next to one of its homes walks to the nearest own city or barracks as an order of the autopilot, heals there by the game's own rule (a fifth of its health a round) and walks back to where it was when it reaches 70/90/100 % (default 90). Commanders and workers are not part of it.
+- **The player's commands always win, and the app remembers who gave what:** `AutoOrder.auto` (saved with the order) is false for an order of the player and true for one of the autopilot; the autopilot never replaces an order of the player (`assignTravel` refuses), the unit chip shows "· auto" for an autopilot order. A fighter that the player orders or moves away is released from the rotation (and not sent again while it is wounded); a building whose self-repair the player switches off by hand stays off (the repair autopilot remembers it, saved under `auto_repair_<slot>`).
+- HUD windows are fully opaque now: a window opened over another one (plan window over a hub window) no longer shows the one below through it.
+
