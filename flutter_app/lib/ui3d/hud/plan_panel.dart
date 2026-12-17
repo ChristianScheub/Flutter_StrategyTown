@@ -153,12 +153,20 @@ class _PlanWindowState extends ConsumerState<PlanWindow> {
         ]),
         const SizedBox(height: 8),
         if (!train.enabled)
-          const HudCard(
+          HudCard(
             accent: HudStyle.gold,
-            child: Text(
-              'Training autopilot is off: nothing is trained until you switch it on (Autopilot → Training).',
-              style: TextStyle(color: HudStyle.text, fontSize: 13),
-            ),
+            child: Row(children: [
+              const Expanded(
+                child: Text('Training is off: nothing is trained yet.',
+                    style: TextStyle(color: HudStyle.text, fontSize: 13)),
+              ),
+              HudPill(
+                key: const ValueKey('planTurnOnTraining'),
+                label: 'Turn on',
+                selected: false,
+                onTap: () => train.setEnabled(true),
+              ),
+            ]),
           ),
         if (_addingUnit) ...[
           for (final (type, building) in TrainingRunner.trainable(state, me, widget.cityId))
@@ -268,10 +276,18 @@ class _PlanWindowState extends ConsumerState<PlanWindow> {
           if (!on)
             HudCard(
               accent: HudStyle.gold,
-              child: const Text(
-                'Architect autopilot is off: nothing is built until you switch it on (Autopilot → Architects).',
-                style: TextStyle(color: HudStyle.text, fontSize: 13),
-              ),
+              child: Row(children: [
+                const Expanded(
+                  child: Text('Architects are off: nothing is built yet.',
+                      style: TextStyle(color: HudStyle.text, fontSize: 13)),
+                ),
+                HudPill(
+                  key: const ValueKey('planTurnOnArchitects'),
+                  label: 'Turn on',
+                  selected: false,
+                  onTap: () => runner.update(runner.settings.copyWith(enabled: true)),
+                ),
+              ]),
             ),
           Row(children: [
             const Expanded(

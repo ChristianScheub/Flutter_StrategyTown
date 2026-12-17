@@ -182,6 +182,9 @@ void main() {
         expect(size.width, greaterThanOrEqualTo(44));
       }
       expect(tester.getSize(find.byKey(const ValueKey('autoUpgrade-farm'))).height, greaterThanOrEqualTo(44));
+      await tester.ensureVisible(find.byKey(const ValueKey('hudHelp')));
+      await tester.tap(find.byKey(const ValueKey('hudHelp')));
+      await tester.pumpAndSettle();
       expect(find.textContaining('quarter of every resource'), findsOneWidget);
     });
   });

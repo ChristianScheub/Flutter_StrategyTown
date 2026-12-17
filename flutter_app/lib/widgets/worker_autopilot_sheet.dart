@@ -78,12 +78,8 @@ class WorkerAutopilotSheet extends ConsumerWidget {
                 ],
               ]),
             ),
-          const SizedBox(height: 4),
-          const Text('How it works',
-              style: TextStyle(color: HudStyle.gold, fontSize: 14, fontWeight: FontWeight.w800)),
-          const SizedBox(height: 6),
-          const Text(
-            '• Harvest: the workers spread over the fields. A field takes only as many workers as its stock '
+HudHelp(text:
+'• Harvest: the workers spread over the fields. A field takes only as many workers as its stock '
             'feeds in a round.\n'
             '• Build: the worker walks to the nearest free site and builds there; the worker becomes the building. '
             'If it cannot be paid for yet, the worker waits at the site and builds when it can. There is no limit.\n'
@@ -91,9 +87,7 @@ class WorkerAutopilotSheet extends ConsumerWidget {
             '• A worker you move or give an order by hand is left alone until you give it back. Select a worker to '
             'change only that one.\n'
             '• It only acts for you, on your turn. What it did is in the round report. It is saved with the game '
-            'and off in a new game.',
-            style: TextStyle(color: HudStyle.muted, fontSize: 12.5),
-          ),
+            'and off in a new game.'),
         ],
       ),
     );

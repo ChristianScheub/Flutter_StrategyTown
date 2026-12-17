@@ -8,6 +8,9 @@ import '../../services/autopilot/hub_provider.dart';
 import '../../services/autopilot/hub_settings.dart';
 import '../../widgets/auto_upgrade_sheet.dart';
 import '../../services/autopilot/research_provider.dart';
+import 'package:game_core/game_core.dart';
+
+import '../../services/auto_harvest/worker_autopilot.dart';
 import '../../services/autopilot/architect_provider.dart';
 import '../../widgets/architect_autopilot_sheet.dart';
 import '../../services/autopilot/training_provider.dart';
@@ -55,6 +58,27 @@ class AutopilotHub extends ConsumerWidget {
       if (!available(a)) return 'Coming soon';
       if (!isOn(a)) return 'Off';
       return s.paused ? 'Paused' : 'On';
+    }
+
+    String summary(AutopilotArea a) {
+      switch (a) {
+        case AutopilotArea.workers:
+          final parts = [
+            for (final e in {'Farmers': UnitType.farmer, 'Lumberjacks': UnitType.lumberjack, 'Miners': UnitType.miner}.entries)
+              if (workers.modeOf(e.value) != WorkerMode.off) '${e.key}: ${workers.modeOf(e.value).label.toLowerCase()}',
+          ];
+          return parts.isEmpty ? 'Nothing on yet. Start here.' : parts.join(' · ');
+        case AutopilotArea.research:
+          return research.enabled ? research.goal.label : 'Every free university researches by itself';
+        case AutopilotArea.architects:
+          final n = ref.watch(architectAutopilotProvider).jobCount;
+          return n == 0 ? 'Plan buildings per city' : '$n planned ${n == 1 ? 'job' : 'jobs'}';
+        case AutopilotArea.training:
+          final n = training.lineCount;
+          return n == 0 ? 'Queue units per city' : '$n training ${n == 1 ? 'line' : 'lines'}';
+        case AutopilotArea.upgrades:
+          return upgrades.isOn ? '${upgrades.types.length} building types, back in ${upgrades.maxPayback} rounds' : 'Raise farms, mines and camps';
+      }
     }
 
     void open(AutopilotArea a) {
@@ -108,8 +132,11 @@ class AutopilotHub extends ConsumerWidget {
                   Icon(_icons[a], color: HudStyle.gold),
                   const SizedBox(width: 12),
                   Expanded(
-                    child: Text(a.label,
-                        style: const TextStyle(color: HudStyle.text, fontSize: 16, fontWeight: FontWeight.w700)),
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text(a.label,
+                          style: const TextStyle(color: HudStyle.text, fontSize: 16, fontWeight: FontWeight.w700)),
+                      Text(summary(a), style: const TextStyle(color: HudStyle.muted, fontSize: 12.5)),
+                    ]),
                   ),
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
