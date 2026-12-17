@@ -292,19 +292,23 @@ String _deltaOp(Map<String, dynamic> base, Map<String, dynamic> now) {
 String headline(Map<String, dynamic> head, Map<String, dynamic> base) {
   final hs = head['scenarios'] as Map<String, dynamic>, bs = base['scenarios'] as Map<String, dynamic>;
   final ratios = <double>[];
-  var noise = 0.0;
+  var squares = 0.0;
   for (final e in hs.entries) {
     final b = bs[e.key];
     if (e.value['kind'] != 'game' || b == null) continue;
     if (b['specHash'] != e.value['specHash'] || '${b['behaviour']}' != '${e.value['behaviour']}') continue;
     ratios.add((e.value['totalMsMin'] as num).toDouble() / (b['totalMsMin'] as num).toDouble());
-    noise = math.max(noise, math.max((e.value['spreadPct'] as num).toDouble(), (b['spreadPct'] as num).toDouble()));
+    final spread = math.max((e.value['spreadPct'] as num).toDouble(), (b['spreadPct'] as num).toDouble());
+    squares += spread * spread;
   }
   if (ratios.isEmpty) return '';
   final g = geomean(ratios);
   final change = (g - 1) * 100;
-  final what = change.abs() <= math.max(4.0, 1.5 * noise)
-      ? 'no difference beyond the noise of these runs (spread up to ${noise.toStringAsFixed(1)} %)'
+  // The noise of a mean over n scenarios is about the root-mean-square of their
+  // spreads divided by the square root of n (one noisy scenario does not decide it).
+  final noise = math.sqrt(squares / ratios.length) / math.sqrt(ratios.length);
+  final what = change.abs() <= math.max(3.0, 1.5 * noise)
+      ? 'no difference beyond the noise of these runs (about ${noise.toStringAsFixed(1)} %)'
       : '${g <= 1 ? 'faster' : 'slower'} by x${(g <= 1 ? 1 / g : g).toStringAsFixed(2)}';
   return 'Overall (geometric mean over ${ratios.length} game scenarios that play identically): ${pct(change)} time: $what.';
 }
