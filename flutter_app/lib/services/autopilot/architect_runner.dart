@@ -73,8 +73,9 @@ class ArchitectRunner extends ChangeNotifier {
   BuildJob add(String cityId, BuildingType type, {Position? site, String source = 'player'}) {
     final job = BuildJob(_nextId++, type, site: site, chosen: site != null, source: source);
     (_plans[cityId] ??= []).add(job);
+    assignSites();
     _changed();
-    return job;
+    return _plans[cityId]!.firstWhere((j) => j.id == job.id);
   }
 
   void remove(String cityId, int jobId) {
@@ -197,6 +198,35 @@ class ArchitectRunner extends ChangeNotifier {
     return JobState.noArchitect;
   }
 
+
+  /// Gives every line a place that has none (or whose picked place is no
+  /// longer allowed), so the whole plan shows on the map even while the
+  /// autopilot is off. A place the player chose stays; one a unit is on its
+  /// way to stays.
+  void assignSites() {
+    final state = read();
+    final me = state.currentPlayerId;
+    final taken = <Position>{
+      for (final l in _plans.values)
+        for (final j in l)
+          if (j.site != null) j.site!,
+    };
+    assignSitesFor(state, me, taken);
+  }
+
+  void assignSitesFor(GameState state, String me, Set<Position> taken) {
+    for (final e in _plans.entries) {
+      for (final j in [...e.value]) {
+        final ok = j.site != null && (j.chosen || ArchitectSites.allowed(state, me, j.type, j.site!));
+        if (ok || j.unitId != null) continue;
+        taken.remove(j.site);
+        final site = ArchitectSites.pick(state, me, e.key, j.type, taken: taken);
+        if (site != null) taken.add(site);
+        _replace(e.key, j.copyWith(site: site, clearSite: site == null));
+      }
+    }
+  }
+
   void _run(String playerId) {
     if (_running || paused || !_settings.enabled) return;
     final start = read();
@@ -296,19 +326,7 @@ class ArchitectRunner extends ChangeNotifier {
         for (final j in l)
           if (j.site != null) j.site!,
     };
-    // Every line gets a place (so the whole plan shows on the map): the
-    // player's choice stays; a place the autopilot picked is kept while it
-    // is still allowed.
-    for (final e in _plans.entries) {
-      for (final j in [...e.value]) {
-        final ok = j.site != null && (j.chosen || ArchitectSites.allowed(state, me, j.type, j.site!));
-        if (ok || j.unitId != null) continue;
-        taken.remove(j.site);
-        final site = ArchitectSites.pick(state, me, e.key, j.type, taken: taken);
-        if (site != null) taken.add(site);
-        _replace(e.key, j.copyWith(site: site, clearSite: site == null));
-      }
-    }
+    assignSitesFor(state, me, taken);
     final atWar = state.activePlayerIds.any((p) => p != me && state.diplomacy.status(me, p) == DiplomaticStatus.war);
     bool defence(BuildingType t) => t == BuildingType.defensiveTower || t == BuildingType.wall || t == BuildingType.flakTower;
     // The heads of the plans: in war, defence first; then by city id.

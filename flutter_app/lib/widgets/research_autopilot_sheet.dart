@@ -60,6 +60,14 @@ class ResearchAutopilotSheet extends ConsumerWidget {
                 'Every free university starts the next technology by itself, on your turn.', s.enabled,
                 (v) => set(s.copyWith(enabled: v))),
           ),
+          if (!s.enabled)
+            const Padding(
+              padding: EdgeInsets.only(top: 4),
+              child: Text('Switched off – your settings are kept.', style: TextStyle(color: HudStyle.muted, fontSize: 12.5)),
+            ),
+          Opacity(
+            opacity: s.enabled ? 1 : 0.5,
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           heading('What to research'),
           Wrap(spacing: 8, runSpacing: 8, children: [
             for (final g in ResearchGoal.values)
@@ -117,6 +125,8 @@ class ResearchAutopilotSheet extends ConsumerWidget {
               s.mastery, (v) => set(s.copyWith(mastery: v))),
           toggle(const ValueKey('researchBuildMore'), 'Build more libraries and universities',
               'Done by the architects (needs the Architects autopilot).', s.buildMore, (v) => set(s.copyWith(buildMore: v))),
+            ]),
+          ),
           heading('Now'),
           HudCard(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

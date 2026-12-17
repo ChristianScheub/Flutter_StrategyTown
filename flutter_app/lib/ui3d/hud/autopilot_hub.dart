@@ -111,7 +111,20 @@ class AutopilotHub extends ConsumerWidget {
                     child: Text(a.label,
                         style: const TextStyle(color: HudStyle.text, fontSize: 16, fontWeight: FontWeight.w700)),
                   ),
-                  Text(status(a), style: const TextStyle(color: HudStyle.muted)),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: status(a) == 'On' ? const Color(0x33E3C27E) : Colors.transparent,
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(color: status(a) == 'On' ? HudStyle.gold : HudStyle.rim),
+                    ),
+                    child: Text(status(a).toUpperCase(),
+                        style: TextStyle(
+                            color: status(a) == 'On' ? HudStyle.gold : HudStyle.muted,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w800)),
+                  ),
+                  const SizedBox(width: 4),
                   if (available(a)) const Icon(Icons.chevron_right, color: HudStyle.muted),
                 ]),
               ),

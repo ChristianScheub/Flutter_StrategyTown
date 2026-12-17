@@ -61,8 +61,8 @@ class PlacementGhost {
 /// 2D maps (set by the architect runner whenever the plans change).
 final ValueNotifier<List<PlacementGhost>> plannedGhosts = ValueNotifier(const []);
 
-/// How much of a planned building shows (0.4: mostly see-through).
-const double plannedOpacity = 0.4;
+/// How much of a planned building shows (0.5: half see-through).
+const double plannedOpacity = 0.5;
 
 /// What the scene layer shows besides the objects themselves.
 class SceneOverlay {
@@ -978,13 +978,13 @@ class ScenePainter extends CustomPainter {
     for (final g in plannedGhosts.value) {
       if (!camera.tileMayShow(g.at.x, g.at.y)) continue;
       final path = _outline(g.at, inset: 0.1);
-      canvas.drawPath(path, Paint()..color = Ui3dTheme.selection.withValues(alpha: 0.12));
+      canvas.drawPath(path, Paint()..color = Ui3dTheme.selection.withValues(alpha: 0.2));
       canvas.drawPath(
           path,
           Paint()
             ..style = PaintingStyle.stroke
-            ..strokeWidth = 1.8
-            ..color = Ui3dTheme.selection.withValues(alpha: 0.75));
+            ..strokeWidth = 2.6
+            ..color = Ui3dTheme.selection.withValues(alpha: 0.95));
       final ground = IsoProjection.toBase(g.at.x + 0.5, g.at.y + 0.5, field.standHeight(g.at.x, g.at.y));
       final probe = Building.create(g.type, g.at, ownerID: '');
       final box = Rect.fromLTRB(ground.dx - 60, ground.dy - 100, ground.dx + 60, ground.dy + 24);

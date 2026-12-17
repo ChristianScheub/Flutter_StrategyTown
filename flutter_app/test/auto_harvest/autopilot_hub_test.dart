@@ -68,6 +68,9 @@ void main() {
 
   testWidgets('the hub lists the areas, stops all and moves an area', (tester) async {
     final s = world(testMap(), [unitAt(UnitType.farmer, 2, 2, id: 'a')]);
+    tester.view.physicalSize = const Size(800, 2400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
     final runner = AutoHarvestRunner(read: () => s, dispatch: (c) => executeCommand(s, c), schedule: (f) => f());
     await tester.pumpWidget(ProviderScope(
       overrides: [autoHarvestProvider.overrideWith((ref) => runner)],

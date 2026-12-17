@@ -220,7 +220,6 @@ class _GameMapState extends State<GameMap> {
           ..._renderFounding(),
           ..._renderTravelRoutes(),
           ..._renderExploreMarks(),
-          _renderPlanned(),
           ..._renderTravelDestinations(),
 
           // Render buildings first (will appear below units)
@@ -228,6 +227,7 @@ class _GameMapState extends State<GameMap> {
           
           // Render units on top so they're always selectable
           ..._renderUnits(),
+          _renderPlanned(),
           
           // Debug-Anzeige für Koordinaten
           Positioned(
@@ -416,10 +416,18 @@ class _GameMapState extends State<GameMap> {
                 left: screen.width / 2 + (g.at.x - _mapPosition.x) * size - size / 2,
                 top: screen.height / 2 + (g.at.y - _mapPosition.y) * size - size / 2,
                 child: IgnorePointer(
-                  child: Opacity(
-                    opacity: plannedOpacity,
-                    child: BuildingWidget(
-                        building: Building.create(g.type, g.at, ownerID: ''), isSelected: false, size: size, isEnemy: false),
+                  child: Container(
+                    width: size,
+                    height: size,
+                    decoration: BoxDecoration(
+                      border: Border.all(color: const Color(0xFFE3C27E), width: 2.5),
+                      color: const Color(0x33E3C27E),
+                    ),
+                    child: Opacity(
+                      opacity: plannedOpacity + 0.2,
+                      child: BuildingWidget(
+                          building: Building.create(g.type, g.at, ownerID: ''), isSelected: false, size: size, isEnemy: false),
+                    ),
                   ),
                 ),
               ),

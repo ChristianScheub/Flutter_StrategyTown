@@ -1070,3 +1070,8 @@ Branch `autopilot-workers`. App only (`services/auto_harvest`): no rule, no new 
 - Rule row per city: train always or at war only; keep 0/10/25/40 % of the store (default 25). The window shows "Next round: N units for …" from the same planner that the run uses (`TrainingRunner.plan`).
 - Saved under `auto_training_<slot>`; "Stop all" pauses it. All five hub areas are now open.
 
+## Autopilot UI review fixes
+
+- Review of the new windows by phone and desktop screenshots (`docs/pr-screenshots/autopilot-v1/`). Done: plan lines get a place as soon as they are added (also with the autopilot off; towers and walls also stand in the countryside ring), planned buildings are stronger on the 3D map (50 % opacity, gold outline) and now also bordered in gold on the 2D map (above the units), the hub shows ON/OFF as pills, Research and Architects dim their options and say "Switched off – your settings are kept" when the master switch is off, shorter wording ("Needs an architect", "Waiting for money", "Keep in reserve"), the coordinates moved to the muted line of a plan job, the worker modes are "Off / Harvest / Build" with the noun in the description.
+- Not done (ideas from the review): a bottom action bar for "Add job", two columns for the plan window on wide screens, a "Turn on" pill in the banners, summary lines per area in the hub, collapsing "How it works".
+
