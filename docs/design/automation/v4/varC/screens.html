@@ -1,0 +1,261 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Round control (variant C)</title>
+<link rel="stylesheet" href="base.css"><link rel="stylesheet" href="wa.css"><link rel="stylesheet" href="v3.css"><link rel="stylesheet" href="c.css">
+</head><body><div id="root"></div><script>
+const P={
+ loop:'<path d="M4 12a8 8 0 0 1 14-5l2 2M20 12a8 8 0 0 1-14 5l-2-2M20 4v5h-5M4 20v-5h5"/>',
+ person:'<circle cx="12" cy="8" r="3.5"/><path d="M5 20c0-4 3-6 7-6s7 2 7 6"/>',
+ workers:'<circle cx="10" cy="8" r="3.3"/><path d="M3.500 20c0-4 2.800-6 6.500-6 1.500 0 2.800.3 3.800 1M18 12v1.500M18 19v1.500M14.500 16h1.500M20 16h1.500M15.500 13.500l1 1M20.500 17.500l1 1M20.500 14.500l-1 1M15.500 18.500l1-1"/><circle cx="18" cy="16" r="1.800"/>',
+ up:'<path d="M6 11l6-6 6 6M6 19l6-6 6 6"/>',
+ hammer:'<path d="M13.500 4.500l6 6-2.500 2.500-6-6zM11 9.500L4 16.500l3.500 3.500 7-7"/>',
+ swords:'<path d="M4 4l9 9M20 4l-9 9M4 20l3-3M20 20l-3-3M6.500 14.500l3 3M17.500 14.500l-3 3"/>',
+ flask:'<path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3M8 15h8"/>',
+ pause:'<circle cx="12" cy="12" r="9"/><path d="M10 8.500v7M14 8.500v7"/>',
+ chev:'<path d="M9 5l7 7-7 7"/>',
+ plus:'<path d="M12 5v14M5 12h14"/>',
+ grip:'<circle cx="9" cy="7" r="1.300"/><circle cx="15" cy="7" r="1.300"/><circle cx="9" cy="12" r="1.300"/><circle cx="15" cy="12" r="1.300"/><circle cx="9" cy="17" r="1.300"/><circle cx="15" cy="17" r="1.300"/>',
+ check:'<circle cx="12" cy="12" r="9"/><path d="M8 12.500l2.700 2.700L16 9.500"/>',
+ info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8v.5"/>',
+ tower:'<path d="M6 21V8h12v13M6 8V4h3v2h2V4h2v2h2V4h3v4M10 21v-5h4v5"/>',
+ wall:'<path d="M3 6h18v12H3zM3 12h18M9 6v6M15 12v6M6 12v6M18 6v6"/>',
+ book:'<path d="M4 5h6a2 2 0 0 1 2 2v12a2 2 0 0 0-2-2H4zM20 5h-6a2 2 0 0 0-2 2v12a2 2 0 0 1 2-2h6z"/>',
+ uni:'<path d="M2 9l10-5 10 5-10 5zM6 11.500v4.500c3 2.200 9 2.200 12 0v-4.500"/>',
+ market:'<path d="M4 9l1.500-5h13L20 9M4 9v11h16V9M4 9c0 2.200 4 2.200 4 0 0 2.200 4 2.200 4 0 0 2.200 4 2.200 4 0 0 2.200 4 2.200 4 0"/>',
+ saw:'<circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="1.500"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.600 5.600l2 2M16.400 16.400l2 2M5.600 18.400l2-2M16.400 7.600l2-2"/>',
+ mill:'<path d="M12 11l-6-5M12 11l6-5M12 11l-5 6M12 11l5 6M12 11V21M9 21h6"/>',
+ lodge:'<path d="M3 20h18M5 20v-6l7-5 7 5v6M10 20v-4h4v4"/>',
+ fort:'<path d="M3 21V7h3v2h2V7h2v2h4V7h2v2h2V7h3v14zM10 21v-5h4v5"/>',
+ anchor:'<circle cx="12" cy="5" r="1.800"/><path d="M12 7v14M8 11h8M4 14c0 4 3.500 6 8 6s8-2 8-6"/>',
+ plane:'<path d="M3 12l18-8-6 16-3-6z"/>',
+ flak:'<path d="M7 21V12h10v9M5 12l2-4h10l2 4M12 8V3M9 3h6"/>',
+ shield:'<path d="M12 3l8 3v6c0 4.500-3.200 7.800-8 9-4.800-1.200-8-4.500-8-9V6z"/>',
+ bow:'<path d="M6 4c9 4 9 12 0 16M6 4v16M6 12h14M17 9l3 3-3 3"/>',
+ house:'<path d="M4 11l8-7 8 7M6 10v10h12V10M12 13v4M10 15h4"/>',
+ flag:'<path d="M6 21V4M6 5h12l-3 4 3 4H6"/>',
+ ram:'<path d="M3 13h14M17 8v10M20 10v6M6 13v4M12 13v4"/>',
+ cannon:'<circle cx="8" cy="15" r="3"/><path d="M10.500 13l9-6M3 19h10"/>',
+ horse:'<path d="M4 18l4-7 4 3 3-6 5 4M4 18h5"/>',
+ farmer:'<path d="M12 22V9M12 9c-2-1-3-3-3-6 2 1 3 3 3 6zM12 9c2-1 3-3 3-6-2 1-3 3-3 6zM12 15c-2-.5-4-2-4-5 2 .5 4 2 4 5zM12 15c2-.5 4-2 4-5-2 .5-4 2-4 5z"/>',
+ lumber:'<path d="M6 21L16 6"/><path d="M12.500 8.500C11 5 14 3 18 3c1 3 0 6-3 7.500z"/>',
+ miner:'<path d="M5 21L15 8"/><path d="M3 10c3-6 12-7 18-2-6-1-10 0-13 4"/>',
+ star:'<path d="M12 3l2.700 5.600 6.100.8-4.500 4.200 1.200 6.100L12 16.800 6.500 19.700l1.200-6.100L3.200 9.400l6.100-.8z"/>',
+ lock:'<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
+ down:'<path d="M6 9l6 6 6-6"/>',
+ target:'<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/>',
+ menu:'<path d="M4 7h16M4 12h16M4 17h16"/>',
+ sliders:'<path d="M4 8h9M17 8h3M4 16h3M11 16h9"/><circle cx="15" cy="8" r="2"/><circle cx="9" cy="16" r="2"/>'
+};
+Object.assign(P,{
+ smart:'<rect x="5" y="8" width="14" height="11" rx="3"/><path d="M12 8V4M9 13v1M15 13v1M8 19v2M16 19v2"/>',
+ crown:'<path d="M4 18L3 8l5 4 4-7 4 7 5-4-1 10zM4 21h16"/>',
+ upc:'<path d="M6 15l6-6 6 6"/>',
+ warn:'<path d="M12 3l10 18H2zM12 10v5M12 18v.5"/>',
+ trophy:'<path d="M7 4h10v5a5 5 0 0 1-10 0zM7 6H4v2a3 3 0 0 0 3 3M17 6h3v2a3 3 0 0 1-3 3M12 14v4M8 21h8"/>',
+ play:'<path d="M7 5l11 7-11 7z"/>',
+ skip:'<path d="M6 5l9 7-9 7zM18 5v14"/>',
+ doc:'<path d="M6 3h9l4 4v14H6zM9 12h7M9 16h7M9 8h3"/>',
+ back:'<path d="M15 5l-7 7 7 7"/>',
+ hand:'<path d="M8 12V6a1.500 1.500 0 0 1 3 0v5M11 11V4.500a1.500 1.500 0 0 1 3 0V11M14 11V6a1.500 1.500 0 0 1 3 0v8c0 4-2 6-5 6s-4-1.500-6-4l-2-3a1.500 1.500 0 0 1 2.500-1.500L8 14"/>',
+ close:'<path d="M6 6l12 12M18 6L6 18"/>',
+ hist:'<path d="M4 12a8 8 0 1 0 3-6.200M4 4v4h4M12 8v4l3 2"/>',
+ cogs:'<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.600 5.600l2 2M16.400 16.400l2 2M5.600 18.400l2-2M16.400 7.600l2-2"/>'
+});
+const I=(n,w=22,st=1.8)=>`<svg style="flex:none" viewBox="0 0 24 24" width="${w}" height="${w}" fill="none" stroke="currentColor" stroke-width="${st}" stroke-linecap="round" stroke-linejoin="round">${P[n]}</svg>`;
+const sw=on=>`<div class="sw ${on?'on':''}"><i></i><span>${on?'ON':'OFF'}</span></div>`;
+const bgp=d=>`<div class="bgi" style="background-image:url(ref/r8-map-idle-phone.png)"></div>${et('m','p')}<div class="shd" style="background:rgba(6,9,14,${d})"></div>`;
+const bgd=d=>`<div class="bgi" style="background-image:url(ref/r8-map-idle-desktop.png)"></div>${et('m','d')}<div class="shd" style="background:rgba(6,9,14,${d})"></div>`;
+const ph=(inner,s='')=>`<div class="ph" style="${s}">${inner}</div>`;
+const fr=(inner,s='')=>`<div class="fr" style="${s}">${inner}</div>`;
+const cap=(t,sub,inner)=>`<div><div class="cap">${t}</div><div class="xs muted" style="margin:-4px 0 8px 2px;max-width:390px;min-height:32px">${sub||''}</div>${inner}</div>`;
+const W=(id,title,inner)=>`<div class="wrapcap" id="${id}"><div class="ttl">${title}</div><div class="rowf">${inner}</div></div>`;
+const AR=' <div class="arrow">➜</div>';
+const SRC=(a)=>`<span class="src ${a?'a':'u'}">${a?'AUTO':'YOU'}</span>`;
+const wi=(n,s)=>`<div class="wi" ${s?`style="${s}"`:''}>${I(n)}</div>`;
+
+/* ---------- END TURN button ---------- */
+const et=(mode,p,rd=12,n=3,extra='')=>{
+ const [x,y]=p==='p'?[291,702]:[1181,623];
+ const ic='<svg viewBox="0 0 24 24"><path d="M6 5l9 7-9 7zM18 5v14" /></svg>';
+ let c='',k='';
+ if(mode==='m'){c=`${ic}<b>END TURN</b><small>Round ${rd}</small>`}
+ if(mode==='s'){c=`${ic}<b>END TURN</b><small>Round ${rd}</small><span class="etb"><i></i>${n}</span>`}
+ if(mode==='f'){k='f';c=`${ic}<b>REVIEW<br>&amp; END</b><small>Round ${rd}</small>`}
+ if(mode==='r'){k='run';c=`${ic}<b>AI PLAYS</b><small>Round ${rd}</small>`}
+ let chev='';
+ if(p==='d'&&mode!=='r')chev=`<div class="etc ${mode==='f'?'f':''}" style="left:${x-46}px;top:${y+26}px">${I('upc',20,2.4)}</div>`;
+ return `<div class="et ${k}" style="left:${x}px;top:${y}px">${c}</div>${chev}${extra}`;
+};
+const hudP=(m,d=0)=>ph(bgp(d)+et(m,'p'));
+
+const out=[];const add=x=>out.push(x);
+const MODE_TXT={f:['crown','Full autopilot','AI plays','The game’s own AI plays your side, like the computer opponents.'],s:['sliders','Selective','Delegate','You switch single areas on.'],m:['hand','Manual','All off','Everything by hand. No automatic actions.']};
+
+/* ---------- Round control ---------- */
+const mcard=(sel,m,xt)=>{const t=MODE_TXT[m];return `<div class="mc ${sel?'s':''}"><div class="rb"></div><div class="t"><div class="nm">${I(t[0],20)}${t[1]}<em>${t[2]}</em></div><div class="ds">${t[3]}</div>${sel&&xt?`<div class="xt">${xt}</div>`:''}</div></div>`};
+const rcCards=(m,hub)=>
+ mcard(m==='f','f',`<span class="xs muted">Hard · Strategist</span><span class="lnk">AI settings</span>`)+
+ mcard(m==='s','s',`<span class="xs muted" style="flex:1 1 100%">3 areas on: Workers, Research, Repairs</span><span class="lnk" ${hub?'style="background:var(--gold);color:#241A08"':''}>Choose areas…</span>`)+
+ mcard(m==='m','m','');
+const runRow=(m)=>m==='f'?`<div class="runrow"><div class="rt">Run rounds without asking<span>Take over any time</span></div><div class="pre"><span>1</span><span class="s">5</span><span>10</span><span>Until I stop</span></div></div><div class="pbtn">${I('play',18)} Run 5 rounds</div>`
+ :m==='s'?`<div class="runrow" style="display:flex;align-items:center;gap:10px"><div style="flex:1"><div class="rt" style="margin:0">Autopilot areas</div><div class="xs muted">3 of 7 on · each action listed in the round summary</div></div><div class="obtn r">Stop all</div></div>`
+ :`<div class="runrow"><div class="rt" style="margin:0">Nothing runs by itself</div><div class="xs muted" style="margin-top:2px">END TURN ends the round at once, no report step.</div></div>`;
+const rcHead=(p)=>`<div class="rc">${p==='p'?'<div class="grab"></div>':''}<div style="padding:${p==='p'?'8px':'0'} 4px 6px;display:flex;align-items:center;gap:10px"><div style="flex:1"><h2>Round control</h2><div class="sub">Round 12 · who plays your side</div></div>${p==='p'?'':`<div class="x" style="width:36px;height:36px;font-size:18px">✕</div>`}</div></div>`;
+const rcSheetP=(m,hub)=>`<div class="win" style="left:12px;right:12px;bottom:12px;padding:0 12px 12px;display:flex;flex-direction:column;gap:8px;border-radius:18px">${rcHead('p')}${rcCards(m,hub)}${runRow(m)}<div class="foot2">Your own commands always win. <b>Hold END TURN</b> to open this.</div></div>`;
+const rcPopD=(m,hub)=>`<div class="win" style="left:824px;width:400px;bottom:126px;padding:12px;display:flex;flex-direction:column;gap:8px">${rcHead('d')}${rcCards(m,hub)}${runRow(m)}<div class="foot2">Your own commands always win.</div></div><div class="tail" style="left:1215px;bottom:118px;z-index:9"></div>`;
+
+/* ---------- report pieces ---------- */
+const AREAS=[
+ ['workers','Workers',15,[['12 farmers harvested, 3 lumber camps started','wood stock was low']]],
+ ['flask','Research',1,[['Started Medicine (4 rounds)','next step on its research path']]],
+ ['hammer','Architects',2,[['Planned Granary in Northkeep','food storage is 94 % full'],['Planned East Wall in Eastgate','a rival army is 3 tiles away']]],
+ ['swords','Training',1,[['Queued 4 Archers in Eastgate','Rival 1 army stands near the east border']]],
+ ['up','Upgrades',2,[['Raised 2 farms to level 2','+8 food per round for 40 wood']]],
+ ['wall','Repairs',2,[['East Wall 40 → 100 %, Tower 70 → 100 %','damaged buildings are repaired first']]],
+ ['loop','Rotation',6,[['6 wounded fighters pulled back to Northkeep','they heal faster in the city, back in 2 rounds']]]];
+const areaCard=(a,compact)=>{const ls=compact?a[3].slice(0,1):a[3];return `<div class="ac"><div class="h">${wi(a[0])}<b>${a[1]}</b><span class="n">${a[2]} ${a[2]>1?'actions':'action'}</span></div>${ls.map(l=>`<div class="ln">${SRC(1)}<div>${l[0]}<small>${l[1]}</small></div></div>`).join('')}</div>`};
+const MAST=(r)=>`<div class="mast"><div class="k">The Round Report</div><div class="rule"></div><div class="meta"><span>Round ${r}</span><span>Era II</span><span>AI: Hard · Strategist</span></div></div>`;
+const HL=(sm)=>`<div class="hln ${sm?'sm2':''}">Calm round: the AI did 29 things</div><div class="lede">Food and wood grow. One rival army is near the east border, Archers are on the way.</div>`;
+const KP=`<div class="kpis"><div><b>29</b><span>actions<br>by the AI</span></div><div><b>4</b><span>your own<br>orders kept</span></div><div><b class="good">+46</b><span>food<br>per round</span></div></div>`;
+const YOU=`<div class="ac you"><div class="h">${wi('person','background:rgba(91,155,230,.14);border-color:rgba(91,155,230,.5);color:#8fbdf2')}<b>Your own orders</b><span class="n">4 kept</span></div><div class="ln">${SRC(0)}<div>Move 3 Farmers to Eastgate, build Market, 2 attack orders<small>Your orders always win: the AI never changes them.</small></div></div></div>`;
+const RES=`<div class="rg"><div><span>Wood<b>1,240</b></span><i class="good">+36</i></div><div><span>Stone<b>820</b></span><i class="bad">−40</i></div><div><span>Iron<b>410</b></span><i class="good">+14</i></div><div><span>Food<b>2,150</b></span><i class="good">+46</i></div><div><span>Gold<b>540</b></span><i class="good">+22</i></div><div><span>Score<b>938</b></span><i class="good">+31</i></div></div>`;
+const THR=`<div class="tc w"><b class="warn">Rival 1 army · 8 units</b> is 3 tiles from Eastgate. 4 Archers queued, East Wall repaired.</div><div class="tc"><span class="good">✓</span> No city attacked this round · <span class="good">✓</span> Food +46 per round</div>`;
+const SH=(t,c)=>`<div class="sech">${t}${c?`<span class="cnt">${c}</span>`:''}</div>`;
+const repPhone=(r)=>MAST(r)+HL()+KP+SH('Done this round, by area')+AREAS.map(a=>areaCard(a)).join('')+YOU+SH('Resources')+RES+SH('Threats')+THR;
+const sbarRep=`<div class="sbar"><div class="pbtn" style="height:54px;font-size:16.5px">Confirm &amp; end round</div><div class="two"><div class="obtn r">${I('hand',18)} Take over now</div><div class="obtn g">${I('play',16)} Run 5 rounds</div></div></div>`;
+const pgTop=(t,s,left='back')=>`<div class="pgtop"><div class="back">${I(left,24,2)}</div><div class="tt">${t}<small>${s}</small></div><div class="x" style="width:44px">${I('hist',22)}</div></div>`;
+const vpage=(top,body,off,bar)=>ph(`<div class="pg">${top}<div class="scrl" data-off="${off}">${body}</div>${bar||''}</div>`);
+
+/* ================= c01 HUD ================= */
+add(W('c01','1 · The END TURN corner in the three modes (phone)',
+ cap('1a · Manual','Plain END TURN. Nothing automatic.',ph(bgp(0)+et('m','p')+`<div class="cl l" style="left:150px;top:690px;width:132px;font-size:12px">Hold to open<br>Round control<span style="position:absolute;right:-12px;top:20px;border:6px solid transparent;border-left-color:var(--gold)"></span></div>`))+
+ cap('1b · Selective','Same button, green dot and the number of areas that are on.',ph(bgp(0)+et('s','p')))+
+ cap('1c · Full autopilot','Gold button: the AI plays; it opens the Round report instead of ending the turn at once.',ph(bgp(0)+et('f','p')))));
+add(W('c01d','1 · The END TURN corner on desktop (chevron next to the button)',
+ [['m','Manual · “END TURN”'],['s','Selective · dot + areas on'],['f','Full · “REVIEW & END”']].map(([m,t],i)=>cap(t,'',`<div style="position:relative;width:420px;height:250px;overflow:hidden;border-radius:14px;border:1px solid var(--rim)"><div style="position:absolute;left:-860px;top:-470px;width:1280px;height:720px">${bgd(0)}${et(m,'d')}</div>${i===0?`<div class="cl b" style="left:150px;top:150px;width:150px;font-size:12px">Chevron = same as long press</div>`:''}</div>`)).join('')));
+add(W('c01c','1 · Round control: long-press sheet (phone) and popover (desktop)',
+ cap('Phone · hold END TURN','Sheet rises from the bottom. Selected: Selective.',ph(bgp(.5)+rcSheetP('s')))+
+ cap('Desktop · click the chevron','Popover anchored to the button. Selected: Full.',fr(bgd(.4)+et('f','d')+rcPopD('f')))));
+
+/* ================= c02 explainer ================= */
+const exArt=(k)=>{const names=['workers','flask','hammer','swords','up','wall','loop'];const on=k==='f'?7:k==='s'?3:0;const big=k==='f'?'crown':k==='s'?'sliders':'hand';
+ return `<div class="art" style="flex-direction:column;gap:14px"><div class="big">${I(big)}</div><div style="display:flex;gap:6px">${names.map((n,i)=>`<div class="mini ${i<on?'on':''}">${I(n)}</div>`).join('')}</div></div>`};
+const exCard=(i,cur,k,tag,title,sub,bul)=>`<div class="excard ${i===cur?'s':''}" style="left:${30+(i-cur)*342}px;height:520px"><div class="you">${tag}</div><h3>${title}</h3><div class="lede" style="margin-top:-6px">${sub}</div>${exArt(k)}<ul>${bul.map(b=>`<li><i class="${b[0]?'':'x'}">${b[0]?'✓':'•'}</i><span>${b[1]}</span></li>`).join('')}</ul></div>`;
+const EXC=[['f','1 of 3 · Full','Full autopilot','The game’s AI plays your side.',[[1,'It is the same AI the computer opponents use.'],[1,'You only pick a <b>difficulty</b> and a <b>character</b>.'],[1,'It plays until you take over. Each round you confirm a short report.'],[0,'Your own commands always win while it plays.']],'Start with Full autopilot'],
+ ['s','2 of 3 · Selective','Selective','You hand over single areas.',[[1,'Switch on Workers, Research, Repairs… one by one.'],[1,'Everything else stays in your hands.'],[1,'Every action is listed in the round summary, with a reason.'],[0,'One tap on “Stop all” takes it all back.']],'Start with Selective'],
+ ['m','3 of 3 · Manual','Manual','Everything by hand.',[[1,'No automatic actions at all.'],[1,'You can hand over work any time later.'],[0,'Hold END TURN to change how much you hand over.']],'Start in Manual']];
+const exPhone=(cur)=>ph(`<div class="ex">${bgp(0)}<div class="shd" style="background:rgba(10,14,22,.93)"></div><div class="exh">How much do you want to hand over?</div><div class="skip">Skip</div>${EXC.map((c,i)=>exCard(i,cur,c[0],c[1],c[2],c[3],c[4])).join('')}<div class="dots" style="bottom:154px">${[0,1,2].map(i=>`<i class="${i===cur?'s':''}"></i>`).join('')}</div><div style="position:absolute;left:30px;right:30px;bottom:56px"><div class="pbtn" style="height:54px">${EXC[cur][5]}</div></div><div class="foot2" style="position:absolute;left:30px;right:30px;bottom:18px">Skip keeps Manual. Change it any time: hold END TURN.</div></div>`);
+add(W('c02','2 · First-run explainer (shown once, swipe between cards)',cap('Card 1 · Full','Swipe left for the next card; neighbours peek in.',exPhone(0))+cap('Card 2 · Selective','',exPhone(1))+cap('Card 3 · Manual','',exPhone(2))));
+
+/* ================= c03 AI settings ================= */
+const DIFF=[['Very easy',1,'Slow to act, small ambitions and loose groups; no research. Plays one style all game.'],['Easy',2,'Researches and attacks in small waves, but takes its time and fights plainly. Plays one style all game.'],['Medium',3,'Gathers its army before it strikes, builds towers and a strong army, with a head start (a second settler, double start resources). Plays one style all game.'],['Hard',4,'Acts at once, plays to win, coordinates every front, fights with full tactics and adapts its style to the game. No head start.'],['Adaptive AI',6,'A trained network adapts its playstyle as the game goes, on top of the Hard logic. Plays differently from Hard; no bonus start.']];
+const gau=(n,lit)=>`<div class="gau">${[...Array(8)].map((_,i)=>`<i style="height:${8+18*i/7}px" class="${i<n?(lit?'l':'f'):''}"></i>`).join('')}</div>`;
+const drow=(d,sel,lines)=>`<div class="drow ${sel?'s':''}">${gau(d[1],sel)}<div class="t"><div class="nm">${d[0]}${sel?` <span class="gold">●</span>`:''}</div><div class="ds ${lines?'l'+lines:''}">${d[2]}</div></div><div class="chev" style="width:34px">${I('down',20,2)}</div></div>`;
+const CH=[['Strategist','Reads the game and changes its style.',null,'explore'],['Warlord','Hits the nearest rival early and hard.',[5,2,2],'swords'],['Bastion','Towers, walls and pacts. Hard to dislodge.',[1,5,2],'tower'],['Pioneer','Many cities first, the army later. Weak against early attacks.',[1,3,5],'house'],['Admiral','Researches ships and aircraft, then uses them.',[2,3,3],'anchor'],['Raider','Raids the weakest rival, however far away.',[5,1,2],'plane']];
+const trait=(t)=>t?`<div class="tr">${['Attack','Defence','Growth'].map((n,i)=>`<span>${n[0]}<b>${[...Array(5)].map((_,k)=>`<i class="${k<t[i]?'f':''}"></i>`).join('')}</b></span>`).join('')}</div>`:`<div class="tr"><span class="xs muted">Adapts as the game goes</span></div>`;
+const chcard=(c,sel,dis)=>`<div class="chc ${sel?'s':''} ${dis?'d':''}"><div class="ch1">${I(c[3]==='explore'?'target':c[3],18)}<b>${c[0]}</b></div><div class="cd">${c[1]}</div>${trait(c[2])}</div>`;
+const HAND=(on)=>`<div class="cs"><div class="ch">Hand back automatically</div><div class="seg" style="margin-top:6px"><span class="${on?'':'s'}">Never</span><span class="${on?'s':''}">At round…</span></div>${on?`<div class="bigstep" style="margin:6px 0 0"><b class="btn2" style="width:44px;height:44px;font-size:22px">−</b><div class="v"><b style="font-size:28px">30</b><span>18 rounds from now</span></div><b class="btn2" style="width:44px;height:44px;font-size:22px">+</b></div>`:''}<div class="cd" style="margin-top:6px">${on?'At round 30 the game is handed back to you with a summary.':'Default. The AI plays until you take over.'}</div></div>`;
+const aiSum=(lvl,chr)=>`<div class="sumc"><div class="k">The AI will play your side</div><div class="big" style="font-size:17px">${lvl} · ${chr}</div><div class="lede" style="font-size:13px;color:#dfe3e9">Same logic as the computer opponents. Take over with one tap, any time.</div></div>`;
+const secDiff=(sel)=>`<div class="cs"><div class="ch">AI difficulty</div><div class="cd" style="margin-bottom:6px">Same levels as for computer players. Levels with a head start for the AI are not offered for your own side.</div>${DIFF.map((d,i)=>drow(d,i===sel,1)).join('')}</div>`;
+const secChar=(sel,dis)=>`<div class="cs"><div class="ch">AI character</div><div class="cd" style="margin-bottom:6px">${dis?'The Adaptive AI adapts by itself, so there is no character to pick.':'The playstyle it keeps. “Strategist” changes style as the game goes.'}</div><div class="chg">${CH.map((c,i)=>chcard(c,i===sel&&!dis,dis)).join('')}</div></div>`;
+const sbarAI=`<div class="sbar"><div class="pbtn" style="height:54px">${I('play',18)} Let the AI play</div><div class="foot2">Your own commands always win. Change this any time from Round control.</div></div>`;
+const aiTop=pgTop('AI settings','Same choices as for computer players','back');
+const FRAMEDW=(icn,ttl,sub,inner,w,h,x,y)=>`<div class="dwin" style="left:${x}px;top:${y}px;width:${w}px;height:${h}px"><div class="dwh">${wi(icn)}<div style="flex:1"><h2>${ttl}</h2><p>${sub}</p></div><div class="x">✕</div></div>${inner}</div>`;
+add(W('c03','3 · Full mode setting: “AI settings” (phone; reached from Round control → AI settings, and when Full is first chosen)',
+ cap('Top · Hard selected','Same rows as the game’s AI difficulty window.',vpage(aiTop,aiSum('Hard','Strategist')+secDiff(3),0,sbarAI))+
+ cap('Scrolled · character + hand-back','Character cards show attack / defence / growth.',vpage(aiTop,aiSum('Hard','Warlord')+secDiff(3)+secChar(1,false)+HAND(false),9999,sbarAI))+
+ cap('Adaptive AI chosen','No character choice; optional hand-back at a round.',vpage(aiTop,aiSum('Adaptive AI','adapts itself')+secDiff(4)+secChar(0,true)+HAND(true),9999,sbarAI))));
+add(W('c03d','3 · AI settings (desktop)',
+ fr(bgd(.4)+FRAMEDW('smart','AI settings','Same choices as for computer players. Your own commands always win while it plays.',`<div style="padding:12px 16px;display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start"><div>${secDiff(3).replace(/ds l1/g,'ds l2')}</div><div style="display:flex;flex-direction:column;gap:10px">${secChar(1,false)}${HAND(false)}</div></div><div style="position:absolute;left:0;right:0;bottom:0;padding:10px 16px;border-top:1px solid var(--rim);background:#131A24;display:flex;gap:10px;align-items:center"><div class="xs muted" style="flex:1">The AI will play your side: <b style="color:var(--text)">Hard · Warlord</b>, hand-back never.</div><div class="obtn" style="width:130px">Cancel</div><div class="pbtn" style="width:260px;height:44px">${I('play',16)} Let the AI play</div></div>`,980,700,150,10))));
+
+/* ================= c04 report phone ================= */
+const repTop=pgTop('Round 12 is ready','AI: Hard · Strategist','back');
+add(W('c04','4 · Full mode, end of round: the Round report (phone, scrolling page)',
+ cap('Top','Headline and key numbers first.',vpage(repTop,repPhone(12),0,sbarRep))+
+ cap('Middle','What the AI did, per area, each line with its reason and a source tag.',vpage(repTop,repPhone(12),650,sbarRep))+
+ cap('Bottom','Resources and threats; Confirm and Take over are always pinned.',vpage(repTop,repPhone(12),9999,sbarRep))));
+
+/* ================= c05 report desktop ================= */
+const repD=`<div class="pg"><div class="pgtop" style="height:56px;padding:0 14px"><div class="tt" style="font-size:18px">Round 12 is ready<small>AI: Hard · Strategist</small></div><div class="obtn" style="height:40px">${I('hist',18)} History</div><div class="x">✕</div></div>
+<div style="position:absolute;left:28px;right:28px;top:68px;display:flex;gap:24px;align-items:flex-end">
+ <div style="flex:1.4"><div class="mast" style="text-align:left"><div class="k">The Round Report · Round 12 · Era II</div></div><div class="hln" style="font-size:28px;margin:2px 0 2px">Calm round: the AI did 29 things</div><div class="lede">Food and wood grow. One rival army is near the east border, Archers are on the way.</div></div>
+ <div style="flex:1">${KP}</div></div>
+<div style="position:absolute;left:28px;right:28px;top:168px;bottom:80px;display:flex;gap:20px" class="cmp">
+ <div style="flex:1.5;min-width:0"><div class="sech" style="margin-top:0">Done this round, by area</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px">${AREAS.map(a=>areaCard(a,true)).join('')}${YOU.replace('Your orders always win: the AI never changes them.','The AI never changes them.')}</div></div>
+ <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:8px"><div class="sech" style="margin-top:0">Resources</div>${RES}<div class="sech" style="margin-top:6px">Threats</div>${THR}</div></div>
+</div>
+<div style="position:absolute;left:0;right:0;bottom:0;height:72px;padding:0 28px;background:#131A24;border-top:1px solid var(--rim);display:flex;align-items:center;gap:12px;z-index:6"><div class="obtn r" style="width:180px;height:48px">${I('hand',18)} Take over now</div><div class="obtn g" style="width:170px;height:48px">${I('play',16)} Run 5 rounds</div><div style="flex:1;text-align:right" class="xs muted">Your own orders always win · every action is a normal command</div><div class="pbtn" style="width:300px;height:52px;font-size:17px">Confirm &amp; end round</div></div></div>`;
+add(W('c05','5 · Round report (desktop, two columns)',fr(repD)));
+
+/* ================= c06 running ================= */
+const stripP=`<div class="rs" style="left:12px;right:12px;top:60px"><div class="k"><i></i>The AI is playing</div><div class="rr">Round 17 <small>· since round 12 · hands back at 30</small></div><div class="prog"><i style="width:${(17-12)/18*100}%"></i></div><div class="bt"><div class="obtn r">${I('hand',18)} Take over now</div><div class="obtn g">Report so far ${I('upc',16,2.4)}</div></div></div>`;
+const DIG=[['R17','24 actions','Granary done, 6 Archers trained'],['R16','31 actions','Medicine finished, East Wall repaired'],['R15','18 actions','Farms upgraded, 5 wounded rested'],['R14','27 actions','Era III reached, Infantry gift picked'],['R13','22 actions','Market planned, wood camp built']];
+const digRows=DIG.map(d=>`<div class="digrow"><div class="rn">${d[0]}</div><div style="flex:1">${d[1]} · ${d[2]}<small>${SRC(1)} listed in the round report</small></div><div class="ct">${I('chev',18,2)}</div></div>`).join('');
+const KP2=`<div class="kpis"><div><b>118</b><span>actions by<br>the AI</span></div><div><b>6</b><span>your own<br>orders kept</span></div><div><b class="good">+2</b><span>era / rank<br>#3 → #2</span></div></div>`;
+const peekP=`<div class="win" style="left:12px;right:12px;bottom:12px;top:228px;padding:10px 14px 12px;display:flex;flex-direction:column;gap:8px;border-radius:18px;z-index:25"><div class="rc"><div class="grab" style="margin:0 auto 6px"></div><h2>Report so far</h2><div class="sub">Rounds 12 → 17 · tap a round to open its report</div></div>${KP2}<div>${digRows}</div><div style="display:flex;gap:8px;margin-top:auto"><div class="obtn r" style="flex:1">${I('hand',18)} Take over now</div><div class="pbtn" style="flex:1.4;height:44px;font-size:14.5px">Open full report</div></div></div>`;
+const toast=`<div style="position:absolute;left:16px;right:16px;bottom:140px;z-index:15;background:rgba(19,26,36,.96);border:1px solid var(--rim);border-radius:12px;padding:8px 12px;font-size:13px;display:flex;gap:10px;align-items:center">${I('check',20)}<span><b>Round 16 done.</b> The AI did 31 things.</span></div>`;
+const stripD=`<div class="rs" style="left:392px;width:566px;top:8px;padding:8px 12px 8px 16px"><div style="display:flex;align-items:center;gap:14px"><div><div class="k"><i></i>The AI is playing</div><div class="rr" style="margin:0;font-size:18px">Round 17 <small>· since round 12</small></div></div><div style="flex:1" class="xs muted">Plays until you take over<br>(no hand-back round set)</div><div class="obtn r" style="height:40px">${I('hand',18)} Take over now</div><div class="obtn g" style="height:40px">Report so far ${I('down',16,2.4)}</div></div></div>`;
+const peekD=`<div class="win" style="left:392px;width:566px;top:72px;padding:10px 16px 14px;z-index:25"><div style="display:flex;align-items:center;margin-bottom:4px"><div class="rc" style="flex:1"><h2>Report so far</h2><div class="sub">Rounds 12 → 17 · 118 actions by the AI · 6 of your orders kept</div></div><div class="pbtn" style="height:40px;font-size:14px">Open full report</div></div>${digRows}</div>`;
+add(W('c06','6 · Full mode, AI playing a stretch (phone)',
+ cap('Running, hand-back round set','Strip with Take over now and Report so far; END TURN is locked.',ph(bgp(.15)+et('r','p',17)+stripP+toast))+
+ cap('“Report so far” peek','Half sheet, one line per finished round.',ph(bgp(.35)+et('r','p',17)+stripP+peekP))));
+add(W('c06d','6 · AI playing a stretch (desktop, no hand-back round set)',fr(bgd(.1)+et('r','d',17)+stripD+peekD)));
+
+/* ================= c07 take over ================= */
+const TO=`<div style="text-align:center"><div class="trophy" style="width:64px;height:64px">${I('hand',32)}</div><div class="hln sm2" style="margin:8px 0 2px">You are in control</div><div class="lede">The AI stopped before it did anything in round 18.</div></div>
+<div class="cs"><div class="ch">Orders the AI already gave</div><div class="cd" style="margin-bottom:4px">They stay as normal orders. You can change or cancel each one.</div><div class="ln" style="display:flex;gap:8px;font-size:13.5px;padding:4px 0">${SRC(1)}<span>3 units walking to the east border</span></div><div class="ln" style="display:flex;gap:8px;font-size:13.5px;padding:4px 0">${SRC(1)}<span>Granary in Northkeep (queued)</span></div></div>
+<div class="sech">What now?</div><div class="choice s"><div class="t"><div class="nm">Manual</div><div class="ds">Everything by hand, all areas off.</div></div><span class="gold">●</span></div><div class="choice"><div class="t"><div class="nm">Selective</div><div class="ds">Pick the areas that run themselves.</div></div>${I('chev',20)}</div><div class="choice"><div class="t"><div class="nm">Hand back to the AI</div><div class="ds">Same difficulty and character.</div></div>${I('chev',20)}</div>`;
+add(W('c07','7 · Leaving Full mode: “Take over now” (one tap from the strip, the report or Round control)',
+ cap('Phone','Takes effect at once; this sheet only asks what comes next.',ph(bgp(.6)+`<div class="win" style="left:12px;right:12px;bottom:12px;padding:14px;display:flex;flex-direction:column;gap:10px;border-radius:18px">${TO}<div class="pbtn" style="height:52px">Continue in Manual</div></div>`))+
+ cap('Desktop','',fr(bgd(.55)+`<div class="dwin" style="left:380px;top:40px;width:520px;height:640px"><div class="dwh">${I('hand',26)}<div style="flex:1"><h2>Take over</h2><p>Round 18</p></div><div class="x">✕</div></div><div style="padding:14px 18px;display:flex;flex-direction:column;gap:10px">${TO}<div class="pbtn" style="height:48px">Continue in Manual</div></div></div>`))));
+
+/* ================= c08 hand-back ================= */
+const HBSUM=`<div class="deltas"><div><b>402</b><span>actions by the AI</span></div><div><b>9</b><span>buildings built</span></div><div><b>24</b><span>units trained</span></div><div><b>3</b><span>technologies</span></div><div><b class="good">II → III</b><span>era</span></div><div><b class="good">#3 → #2</b><span>score rank</span></div></div>
+<div class="tc w"><b>Round 18:</b> Rival 1 declared war. The AI trained 6 Archers and the wall held. 6 of your own orders were kept.</div>`;
+const HB=`<div class="trophy">${I('trophy')}</div><div style="text-align:center"><div style="font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--gold);font-weight:700">Round 30 reached</div><div class="hln sm2" style="margin:2px 0">The AI hands the game back</div><div class="lede">Rounds 12 → 30 · 18 rounds · Hard · Strategist</div></div>
+${HBSUM}`;
+const HBCH=`<div class="sech">What next?</div><div class="choice s"><div class="t"><div class="nm">Let the AI play on</div><div class="ds">Same settings, confirm each round.</div></div><span class="gold">●</span></div><div class="choice"><div class="t"><div class="nm">Switch to Selective</div><div class="ds">Choose the areas that run themselves.</div></div>${I('chev',20)}</div><div class="choice"><div class="t"><div class="nm">Go Manual</div><div class="ds">Everything off, all by hand.</div></div>${I('chev',20)}</div><div class="choice"><div class="t"><div class="nm">Change AI settings</div><div class="ds">Difficulty, character, hand-back round.</div></div>${I('chev',20)}</div>`;
+add(W('c08','8 · Hand-back (the round you set in AI settings is reached)',
+ cap('Phone','Summary, then four next choices.',vpage(pgTop('Hand-back','The AI is done for now','back'),HB+HBCH,0,`<div class="sbar"><div class="pbtn" style="height:54px">Let the AI play on</div><div class="two"><div class="obtn">Read full report</div><div class="obtn g">AI settings</div></div></div>`))+
+ cap('Desktop','',fr(bgd(.55)+`<div class="dwin" style="left:240px;top:34px;width:800px;height:652px"><div class="dwh">${wi('trophy')}<div style="flex:1"><h2>Round 30 reached</h2><p>The AI hands the game back to you</p></div><div class="x">✕</div></div><div style="padding:14px 18px;display:grid;grid-template-columns:1.1fr 1fr;gap:18px"><div style="display:flex;flex-direction:column;gap:12px"><div style="display:flex;gap:14px;align-items:center"><div class="trophy" style="margin:0;flex:none">${I('trophy')}</div><div><div class="hln sm2" style="margin:0">18 rounds by the AI</div><div class="lede">Rounds 12 → 30 · Hard · Strategist</div></div></div>${HBSUM}</div><div style="display:flex;flex-direction:column;gap:8px">${HBCH}</div></div><div style="position:absolute;left:0;right:0;bottom:0;padding:10px 18px;border-top:1px solid var(--rim);background:#131A24;display:flex;gap:10px;justify-content:flex-end"><div class="obtn" style="width:210px">Read full report</div><div class="pbtn" style="width:260px;height:44px">Let the AI play on</div></div></div>`))));
+
+/* ================= hub ================= */
+const arow=(ic,nm,st,on,dis)=>`<div class="arow ${on?'on':'off'} ${dis?'dis':''}">${wi(ic)}<div class="tx"><div class="nm">${nm}</div><div class="st">${st}</div></div><div class="swh">${sw(on)}</div><div class="chev">${I('chev',22,2)}</div></div>`;
+const HUBROWS=(on,dis)=>[['workers','Workers','Farmers: harvest · Lumberjacks: build',on[0]],['flask','Research','Recommended path',on[1]],['hammer','Architects','Plan buildings per city',on[2]],['swords','Training','Queue units per city',on[3]],['up','Upgrades','Raise farms, mines and camps',on[4]],['wall','Repairs','Buildings repair themselves',on[5]],['loop','Rotation','Wounded fighters heal in the city',on[6]]].map(r=>arow(r[0],r[1],r[2],r[3],dis)).join('');
+const hubWin=(inner)=>`<div class="win" style="left:12px;right:12px;top:12px;bottom:12px"><div class="winh" style="display:flex;align-items:center;gap:10px;padding:10px 6px 10px 16px;border-bottom:1px solid rgba(227,194,126,.28)"><span class="gold">${I('loop',24)}</span><div style="flex:1;font-size:18px;font-weight:700;color:var(--gold)">Autopilot</div><div class="x">✕</div></div><div class="hubb">${inner}</div></div>`;
+const modebarS=`<div class="modebar"><div class="tx"><b>Selective · 3 of 7 on</b>Your orders always win. Autopilot actions carry ${SRC(1)}.</div><div class="stopbtn sm">Stop all</div></div>`;
+const modebarM=`<div class="invite"><h4>Manual · everything by hand</h4><p>All areas are off. Flip a switch below and the game moves to Selective, or let the AI play your side.</p><div style="display:flex;gap:8px"><div class="obtn g" style="flex:1">${I('sliders',18)} Choose areas</div><div class="pbtn" style="flex:1;height:44px;font-size:14px">${I('crown',16)} Full autopilot</div></div></div>`;
+const hubD=(bar,on,dis)=>fr(bgd(.4)+`<div class="dwin" style="left:372px;top:14px;width:536px;height:692px"><div class="dwh">${I('loop',26)}<h2>Autopilot</h2><div class="x">✕</div></div><div class="hubb" style="padding:10px 14px">${bar}<div class="lb">Areas</div>${HUBROWS(on,dis)}</div></div>`);
+add(W('c09','9 · Selective mode: Round control → “Choose areas…” → the Autopilot hub (settings)',
+ cap('Round control (Selective)','Tap “Choose areas…”. “Stop all” is right here too.',ph(bgp(.5)+rcSheetP('s',true)))+AR+
+ cap('Autopilot hub','The existing hub with a mode bar on top. Leave: Stop all, or pick another mode.',ph(bgp(.4)+hubWin(modebarS+`<div class="lb">Areas</div>`+HUBROWS([1,1,0,0,0,1,0]))))));
+add(W('c09d','9 · Selective mode on desktop: popover, then hub',
+ cap('Popover → “Choose areas…”','',fr(bgd(.4)+et('s','d')+rcPopD('s',true)))+cap('Autopilot hub','',hubD(modebarS,[1,1,0,0,0,1,0],false))));
+add(W('c10','10 · Manual mode: the popover and what the hub shows',
+ cap('Round control (Manual)','Pick another mode here to leave Manual.',ph(bgp(.5)+rcSheetP('m')))+AR+
+ cap('Autopilot hub in Manual','Invitation on top, every area off and dimmed.',ph(bgp(.4)+hubWin(modebarM+`<div class="lb">Areas</div>`+HUBROWS([0,0,0,0,0,0,0],true))))));
+
+/* ================= c13 end of round in Selective / Manual ================= */
+const sdig=`<div class="win" style="left:12px;right:12px;bottom:12px;padding:10px 14px 14px;display:flex;flex-direction:column;gap:8px;border-radius:18px;z-index:25"><div class="rc"><div class="grab" style="margin:0 auto 6px"></div><h2>Autopilot, round 12</h2><div class="sub">3 areas on · 25 actions</div></div>${[AREAS[0],AREAS[5]].map(a=>areaCard(a,true)).join('')}${YOU.replace('Your orders always win: the AI never changes them.','Autopilot left them alone.')}<div style="display:flex;gap:8px"><div class="obtn g" style="flex:1">Open autopilot hub</div><div class="pbtn" style="flex:1;height:44px;font-size:14.5px">Close</div></div></div>`;
+const stoast=`<div style="position:absolute;left:12px;right:12px;top:150px;z-index:15;background:rgba(19,26,36,.96);border:1px solid var(--gold);border-radius:12px;padding:8px 8px 8px 14px;font-size:13px;display:flex;gap:10px;align-items:center"><span style="flex:1"><b>Round 13 begins.</b> Autopilot did 25 things.</span><div class="lnk" style="height:44px">Details</div></div>`;
+const mtoast=`<div style="position:absolute;left:12px;right:12px;top:150px;z-index:15;background:rgba(19,26,36,.96);border:1px solid var(--rim);border-radius:12px;padding:8px 14px;font-size:13px;color:var(--muted)"><b style="color:var(--text)">Round 13 begins.</b> Nothing ran by itself.</div>`;
+add(W('c13','End of the round in Selective and Manual (no confirm step)',
+ cap('Selective · after END TURN','The round ends at once; a one-line note offers the details.',ph(bgp(0)+et('s','p',13)+stoast))+
+ cap('Selective · Details','Compact list of what the areas did.',ph(bgp(.4)+et('s','p',13)+stoast+sdig))+
+ cap('Manual · after END TURN','Plain round change. No extra step.',ph(bgp(0)+et('m','p',13)+mtoast))));
+
+/* ================= c11 history ================= */
+const hist=(cls,t,d,open)=>`<div class="hist ${cls} ${open?'op':''}"><div class="t"><div class="nm">${t}</div><div class="ds">${d}</div></div><div class="chev">${I('chev',22,2)}</div></div>`;
+const HL1=`<div class="filt"><span class="s">All</span><span>AI</span><span>Autopilot areas</span><span>My orders</span></div><div class="wk">Full autopilot · rounds 12 → 18</div>${hist('nd','Round 18 · You took over','War declared by Rival 1 · 3 orders left open')}${hist('','Round 17','24 actions by the AI')}${hist('','Round 16','31 actions by the AI · 4 of your orders kept')}${hist('','Round 15','18 actions by the AI')}${hist('','Round 14','27 actions by the AI · Era III')}${hist('','Round 13','22 actions by the AI')}<div class="wk">Before · Selective</div>${hist('','Round 11','9 actions · Workers, Research, Repairs')}${hist('','Round 10','11 actions · Workers, Research, Repairs')}`;
+const OPEN=`<div class="ro">${I('info',16)} Read-only · confirmed by you in round 16</div><div class="mast"><div class="k">The Round Report</div><div class="rule"></div><div class="meta"><span>Round 16</span><span>Era II</span><span>AI: Hard · Strategist</span></div></div><div class="hln sm2">Medicine finished, East Wall repaired</div><div class="filt"><span class="s">All</span><span>AI</span><span>Me</span></div>${SH('Done by area')}${areaCard(AREAS[1])}${areaCard(AREAS[5])}${areaCard(AREAS[6])}${YOU}`;
+add(W('c11','11 · Report history (reached from the report page or Round control)',
+ cap('List','Every confirmed round, newest first.',vpage(pgTop('Report history','Rounds 10 → 18','back'),HL1,0,''))+AR+
+ cap('One report opened','Same layout as the live report, read-only, with a source filter.',vpage(pgTop('Round 16','Round report','back'),OPEN,0,''))));
+
+/* ================= c12 matrix ================= */
+const cell=(t)=>`<td style="vertical-align:top;padding:10px 12px;border:1px solid var(--rim);font-size:13px;line-height:1.4;width:19%">${t}</td>`;
+add(`<div class="wrapcap" id="c12"><div class="ttl">All three modes at a glance: every mode has choose · HUD · settings · end of round · leave</div><table style="border-collapse:collapse;width:1260px;color:var(--text)"><tr>${['Mode','How it is chosen','HUD (END TURN)','Its settings','End of the round','How to leave'].map(h=>`<th style="text-align:left;padding:8px 12px;border:1px solid var(--rim);color:var(--gold);font-size:12px;letter-spacing:.08em;text-transform:uppercase">${h}</th>`).join('')}</tr>
+<tr><td style="padding:10px 12px;border:1px solid var(--rim);font-weight:800;color:var(--gold);width:9%">Full<br><span class="xs muted">AI plays</span></td>${cell('Hold / chevron on END TURN → Round control → Full. First time: AI settings opens. <b>c01c, c02</b>')}${cell('Gold round button “REVIEW & END”; locked “AI PLAYS” with a strip during a run. <b>c01, c06</b>')}${cell('AI settings: difficulty, character (not for Adaptive AI), hand back at round N (default never). <b>c03</b>')}${cell('Round report page: Confirm &amp; end round / Take over now / Run 5 rounds. <b>c04, c05, c11</b>')}${cell('“Take over now” on the strip, report or popover; or the hand-back round. <b>c07, c08</b>')}</tr>
+<tr><td style="padding:10px 12px;border:1px solid var(--rim);font-weight:800;color:var(--gold)">Selective<br><span class="xs muted">Delegate</span></td>${cell('Round control → Selective, then “Choose areas…”. <b>c09</b>')}${cell('Normal button with a green dot and the number of areas on. <b>c01</b>')}${cell('The existing Autopilot hub with a mode bar. <b>c09, c09d</b>')}${cell('END TURN ends at once; a note “Autopilot did 25 things · Details”. <b>c13</b>')}${cell('“Stop all” in the hub or popover, or pick another mode in Round control.')}</tr>
+<tr><td style="padding:10px 12px;border:1px solid var(--rim);font-weight:800;color:var(--gold)">Manual<br><span class="xs muted">All off</span></td>${cell('Round control → Manual (also the default, and “Skip” in the explainer). <b>c10</b>')}${cell('Plain END TURN, no dot. <b>c01</b>')}${cell('None. The hub shows an invitation and all areas off. <b>c10</b>')}${cell('END TURN ends at once; nothing extra. <b>c13</b>')}${cell('Pick Selective or Full in Round control, or flip a switch in the hub.')}</tr></table></div>`);
+document.getElementById('root').innerHTML=out.join('');
+document.querySelectorAll('.scrl[data-off]').forEach(e=>{const p=e.closest('.ph');const bar=p.querySelector('.sbar');const avail=800-52-(bar?bar.offsetHeight:0);const max=Math.max(0,e.offsetHeight-avail);const off=Math.min(+e.dataset.off,max);e.style.transform='translateY('+(-off)+'px)'});
+</script></body></html>
