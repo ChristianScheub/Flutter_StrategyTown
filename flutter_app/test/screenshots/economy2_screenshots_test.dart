@@ -143,7 +143,9 @@ void main() {
     await tester.tap(find.byIcon(Icons.menu).first);
     await settle(tester, frames: 3);
     await settle(tester, frames: 3);
-    await tester.tap(find.byKey(const ValueKey('menu-auto-upgrade')));
+    await tester.tap(find.byKey(const ValueKey('menu-autopilot')));
+    await settle(tester, frames: 6);
+    await tester.tap(find.byKey(const ValueKey('hubArea-upgrades')));
     await settle(tester, frames: 6);
   }
 

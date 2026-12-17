@@ -1,0 +1,143 @@
+// ignore: deprecated_member_use
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../services/auto_harvest/auto_harvest_provider.dart';
+import '../../services/auto_upgrade/auto_upgrade_provider.dart';
+import '../../services/autopilot/hub_provider.dart';
+import '../../services/autopilot/hub_settings.dart';
+import '../../widgets/auto_upgrade_sheet.dart';
+import '../../widgets/worker_autopilot_sheet.dart';
+import 'hud_style.dart';
+import 'hud_window.dart';
+
+/// The autopilot hub: every area the autopilot looks after on one page, with
+/// its state, "Stop all", and the order in which the areas get the money.
+class AutopilotHub extends ConsumerWidget {
+  const AutopilotHub({super.key});
+
+  static Future<void> show(BuildContext context) => HudWindow.show(context, const AutopilotHub());
+
+  static const _icons = {
+    AutopilotArea.workers: Icons.engineering_outlined,
+    AutopilotArea.research: Icons.school_outlined,
+    AutopilotArea.architects: Icons.architecture,
+    AutopilotArea.training: Icons.military_tech_outlined,
+    AutopilotArea.upgrades: Icons.keyboard_double_arrow_up_rounded,
+  };
+
+  /// Whether the area can be opened yet (the others come in later versions).
+  static bool available(AutopilotArea a) => a == AutopilotArea.workers || a == AutopilotArea.upgrades;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final hub = ref.watch(autopilotHubProvider);
+    final workers = ref.watch(autoHarvestProvider).autopilot;
+    final upgrades = ref.watch(autoUpgradeProvider).settings;
+    final s = hub.settings;
+    bool isOn(AutopilotArea a) => switch (a) {
+          AutopilotArea.workers => workers.isOn,
+          AutopilotArea.upgrades => upgrades.isOn,
+          _ => false,
+        };
+    String status(AutopilotArea a) {
+      if (!available(a)) return 'Coming soon';
+      if (!isOn(a)) return 'Off';
+      return s.paused ? 'Paused' : 'On';
+    }
+
+    void open(AutopilotArea a) {
+      switch (a) {
+        case AutopilotArea.workers:
+          WorkerAutopilotSheet.show(context);
+        case AutopilotArea.upgrades:
+          AutoUpgradeSheet.show(context);
+        default:
+      }
+    }
+
+    return HudWindow(
+      title: 'Autopilot',
+      child: ListView(
+        key: const ValueKey('autopilotHub'),
+        padding: const EdgeInsets.fromLTRB(14, 12, 14, 18),
+        children: [
+          HudCard(
+            accent: s.paused ? HudStyle.bad : HudStyle.good,
+            child: Row(children: [
+              Expanded(
+                child: Text(
+                  s.paused ? 'Everything is paused.' : 'The autopilot acts for you on your turn.',
+                  style: const TextStyle(color: HudStyle.text, fontWeight: FontWeight.w700),
+                ),
+              ),
+              HudPill(
+                key: const ValueKey('hubStopAll'),
+                label: s.paused ? 'Resume all' : 'Stop all',
+                selected: s.paused,
+                onTap: () => hub.update(s.withPaused(!s.paused)),
+              ),
+            ]),
+          ),
+          const SizedBox(height: 4),
+          const Text('Areas', style: TextStyle(color: HudStyle.gold, fontWeight: FontWeight.w800, fontSize: 14)),
+          const SizedBox(height: 6),
+          for (final a in AutopilotArea.values)
+            InkWell(
+              key: ValueKey('hubArea-${a.name}'),
+              onTap: available(a) ? () => open(a) : null,
+              child: HudCard(
+                accent: isOn(a) && !s.paused ? HudStyle.good : HudStyle.muted,
+                child: Row(children: [
+                  Icon(_icons[a], color: HudStyle.gold),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(a.label,
+                        style: const TextStyle(color: HudStyle.text, fontSize: 16, fontWeight: FontWeight.w700)),
+                  ),
+                  Text(status(a), style: const TextStyle(color: HudStyle.muted)),
+                  if (available(a)) const Icon(Icons.chevron_right, color: HudStyle.muted),
+                ]),
+              ),
+            ),
+          const SizedBox(height: 8),
+          const Text('Who gets the money first',
+              style: TextStyle(color: HudStyle.gold, fontWeight: FontWeight.w800, fontSize: 14)),
+          const SizedBox(height: 4),
+          const Text(
+            'When there is not enough for everything, the areas are served from the top. Move one up or down.',
+            style: TextStyle(color: HudStyle.muted, fontSize: 12.5),
+          ),
+          const SizedBox(height: 8),
+          for (final a in s.order)
+            HudCard(
+              key: ValueKey('hubOrder-${a.name}'),
+              accent: HudStyle.rim,
+              child: Row(children: [
+                SizedBox(
+                  width: 28,
+                  child: Text('${s.rankOf(a) + 1}',
+                      style: const TextStyle(color: HudStyle.gold, fontWeight: FontWeight.w800, fontSize: 16)),
+                ),
+                Expanded(child: Text(a.label, style: const TextStyle(color: HudStyle.text))),
+                IconButton(
+                  key: ValueKey('hubUp-${a.name}'),
+                  tooltip: 'Earlier',
+                  constraints: const BoxConstraints(minWidth: HudStyle.touch, minHeight: HudStyle.touch),
+                  icon: const Icon(Icons.arrow_upward, size: 20),
+                  onPressed: s.rankOf(a) == 0 ? null : () => hub.update(s.moved(a, -1)),
+                ),
+                IconButton(
+                  key: ValueKey('hubDown-${a.name}'),
+                  tooltip: 'Later',
+                  constraints: const BoxConstraints(minWidth: HudStyle.touch, minHeight: HudStyle.touch),
+                  icon: const Icon(Icons.arrow_downward, size: 20),
+                  onPressed: s.rankOf(a) == s.order.length - 1 ? null : () => hub.update(s.moved(a, 1)),
+                ),
+              ]),
+            ),
+        ],
+      ),
+    );
+  }
+}

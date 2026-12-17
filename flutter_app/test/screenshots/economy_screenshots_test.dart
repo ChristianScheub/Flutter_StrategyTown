@@ -143,7 +143,9 @@ void main() {
     await tester.tap(find.byIcon(Icons.menu).first);
     await settle(tester, frames: 3);
     await settle(tester, frames: 3);
-    await tester.tap(find.byKey(const ValueKey('menu-auto-upgrade')));
+    await tester.tap(find.byKey(const ValueKey('menu-autopilot')));
+    await settle(tester, frames: 6);
+    await tester.tap(find.byKey(const ValueKey('hubArea-upgrades')));
     await settle(tester, frames: 6);
   }
 
@@ -158,7 +160,7 @@ void main() {
       await open(tester, base, map3d: map3d, size: size, at: mine.position);
       await tester.tap(find.byIcon(Icons.menu).first);
       await settle(tester, frames: 4);
-      expect(find.byKey(const ValueKey('menu-auto-upgrade')), findsOneWidget);
+      expect(find.byKey(const ValueKey('menu-autopilot')), findsOneWidget);
       await shoot(tester, '04-auto-upgrade-menu-$label');
     });
 

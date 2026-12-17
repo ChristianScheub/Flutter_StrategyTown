@@ -18,7 +18,7 @@ void main() {
       overrides: [autoHarvestProvider.overrideWith((ref) => runner)],
       child: const MaterialApp(home: Scaffold(body: WorkerAutopilotSheet())),
     ));
-    expect(find.text('Worker autopilot'), findsOneWidget);
+    expect(find.text('Workers'), findsOneWidget);
     for (final t in WorkerAutopilot.types) {
       expect(find.byKey(ValueKey('workerMode-${t.name}-off')), findsOneWidget);
       expect(find.byKey(ValueKey('workerMode-${t.name}-harvest')), findsOneWidget);

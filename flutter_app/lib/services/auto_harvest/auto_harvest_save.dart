@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import '../storage/save_store.dart';
 import '../auto_upgrade/auto_upgrade_settings.dart';
+import '../autopilot/hub_settings.dart';
 import 'auto_order.dart';
 
 /// Keeps the auto-harvest orders of a saved game next to it: under their own
@@ -39,6 +40,17 @@ class AutoHarvestSave {
   /// over (null: not loaded; a save without one gives an empty map).
   static Map<String, dynamic>? pendingWorkers;
 
+  /// The autopilot hub's settings (pause, order of the money) go under their own key.
+  static const String hubKeyPrefix = 'auto_hub_';
+
+  static String hubKeyFor(String saveKey) => '$hubKeyPrefix$saveKey';
+
+  /// The hub settings to save with the next game saved (set by the game screen).
+  static HubSettings Function()? hubToSave;
+
+  /// The hub settings of the game loaded last, until the game screen takes them over.
+  static HubSettings? pendingHub;
+
   /// Where the orders of the save [saveKey] are kept.
   static String keyFor(String saveKey) => '$keyPrefix$saveKey';
 
@@ -62,6 +74,12 @@ class AutoHarvestSave {
       await store.write(workersKeyFor(saveKey), jsonEncode(workers));
     } else {
       await store.remove(workersKeyFor(saveKey));
+    }
+    final hub = hubToSave?.call() ?? HubSettings.standard;
+    if (hub.isDefault) {
+      await store.remove(hubKeyFor(saveKey));
+    } else {
+      await store.write(hubKeyFor(saveKey), jsonEncode(hub.toJson()));
     }
     final orders = ordersToSave?.call() ?? const <String, AutoOrder>{};
     if (orders.isEmpty) {
@@ -106,11 +124,23 @@ class AutoHarvestSave {
       }
     }
     pendingWorkers = workers;
+    // The hub: an old save has the standard.
+    var hub = HubSettings.standard;
+    final hubText = await store.read(hubKeyFor(saveKey));
+    if (hubText != null) {
+      try {
+        hub = HubSettings.fromJson(jsonDecode(hubText));
+      } catch (_) {
+        hub = HubSettings.standard;
+      }
+    }
+    pendingHub = hub;
   }
 
   static Future<void> deleteFor(SaveStore store, String saveKey) async {
     await store.remove(keyFor(saveKey));
     await store.remove(upgradeKeyFor(saveKey));
     await store.remove(workersKeyFor(saveKey));
+    await store.remove(hubKeyFor(saveKey));
   }
 }
