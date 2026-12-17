@@ -74,6 +74,21 @@ String _tail(String s) {
   return lines.skip(lines.length > 8 ? lines.length - 8 : 0).join('\n');
 }
 
+/// The processor's name (Linux and macOS), so a result says what it was made on.
+String cpuModel() {
+  try {
+    if (Platform.isLinux) {
+      final m = RegExp(r'model name\s*:\s*(.+)').firstMatch(File('/proc/cpuinfo').readAsStringSync());
+      return m?.group(1)?.trim() ?? '';
+    }
+    if (Platform.isMacOS) {
+      final r = Process.runSync('sysctl', ['-n', 'machdep.cpu.brand_string']);
+      return r.exitCode == 0 ? (r.stdout as String).trim() : '';
+    }
+  } catch (_) {}
+  return '';
+}
+
 /// What the result files say about where they were made.
 Map<String, dynamic> machineMeta(Target t, {required String suite, required int reps}) {
   String git(List<String> a) {
@@ -92,6 +107,7 @@ Map<String, dynamic> machineMeta(Target t, {required String suite, required int 
     'dart': Platform.version.split(' ').first,
     'os': Platform.operatingSystem,
     'cpus': Platform.numberOfProcessors,
+    'cpu': cpuModel(),
     'commit': git(['rev-parse', '--short', 'HEAD']),
     'dirty': git(['status', '--porcelain', '--', '.']).isNotEmpty,
     'time': DateTime.now().toUtc().toIso8601String(),

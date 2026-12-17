@@ -144,6 +144,9 @@ Future<int> goldenCommand(List<String> args, List<Target> targets) async {
           'note': 'Fingerprints of fixed games. Change them only when the game is MEANT to play differently '
               '(a rule or an AI change), never for a speed-up. See tool/bench/README.md.',
           'meta': {
+            // The game code these fingerprints describe (a commit with local changes is not a reference).
+            'commit': _git(['rev-parse', '--short', 'HEAD']),
+            'dirty': _git(['status', '--porcelain', '--', '../../packages/game_core/lib']).isNotEmpty,
             'dart': Platform.version.split(' ').first,
             'time': DateTime.now().toUtc().toIso8601String(),
           },
@@ -229,8 +232,17 @@ String _divergence(Map<String, dynamic> a, Map<String, dynamic> b) {
   final rounds = ca.keys.map(int.parse).toList()..sort();
   var previous = 0;
   for (final r in rounds) {
-    if ('${ca['$r']}' != '${cb['$r']}') return ' first differs in rounds ${previous + 1}-$r';
+    if ('${ca['$r']}' != '${cb['$r']}') return previous == 0 ? ' first differs by round $r' : ' first differs in rounds ${previous + 1}-$r';
     previous = r;
   }
   return ' first differs after round $previous';
+}
+
+String _git(List<String> args) {
+  try {
+    final r = Process.runSync('git', args);
+    return r.exitCode == 0 ? (r.stdout as String).trim() : '';
+  } catch (_) {
+    return '';
+  }
 }

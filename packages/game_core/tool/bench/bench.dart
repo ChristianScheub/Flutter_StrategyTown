@@ -16,6 +16,7 @@ import 'sim.dart';
 ///   dart run tool/bench/bench.dart run --suite full --reps 5 --out result.json
 ///   dart run tool/bench/bench.dart golden          does the game still play exactly as before?
 ///   dart run tool/bench/bench.dart compare base.json head.json
+///   dart run tool/bench/bench.dart modules [--only a,b]   only the time per AI module (military, hunt, diplomacy ...)
 ///   dart run tool/bench/bench.dart list
 ///   dart run tool/bench/bench.dart selftest       checks of this tool itself (by hand; not in `dart test`, not in a pipeline)
 ///
@@ -41,6 +42,8 @@ Future<void> main(List<String> args) async {
         code = listCommand();
       case 'selftest':
         code = selftestCommand();
+      case 'modules':
+        code = await modulesCommand(rest);
       case 'child':
         code = childCommand(rest);
       default:
@@ -234,4 +237,87 @@ bool _brokenBehaviour(Map<String, dynamic> head, Map<String, dynamic> base) {
     }
   }
   return broken;
+}
+
+/// Only the time per AI module (one profile run per game, ~1 minute for the
+/// quick suite): the quick way to see where the computer players spend their
+/// time, and what a change did to each module. With two `--exe` programs they
+/// are compared with each other, otherwise with the stored baseline.
+Future<int> modulesCommand(List<String> args) async {
+  final suite = _opt(args, 'suite', 'quick');
+  final reps = int.parse(_opt(args, 'reps', '1'));
+  final only = _opt(args, 'only', '').split(',').where((s) => s.isNotEmpty).toSet();
+  var targets = _explicitTargets(args);
+  if (targets.isEmpty) targets = [selfTarget()];
+  if (targets.length > 2) {
+    stderr.writeln('at most two --exe targets (base first, then head)');
+    return 64;
+  }
+  final selected = [
+    for (final s in scenarios)
+      if (s.kind == Kind.game && (suite == 'full' || s.quick) && (only.isEmpty || only.contains(s.name))) s,
+  ];
+  if (selected.isEmpty) {
+    stderr.writeln('no game scenario selected (see `list`)');
+    return 64;
+  }
+  final results = <String, Map<String, dynamic>>{};
+  for (final t in targets) {
+    final sc = <String, dynamic>{};
+    for (final s in selected) {
+      Map<String, dynamic>? best;
+      for (var i = 0; i < reps; i++) {
+        stderr.writeln('  profile ${s.name.padRight(20)} ${t.label}${reps > 1 ? ' ${i + 1}/$reps' : ''}');
+        final r = await runChild(t, 'profile', s.name);
+        if (best == null) {
+          best = r;
+        } else {
+          // the least time per module over the repetitions (the same game each time)
+          final mods = Map<String, dynamic>.from(best['modulesMs'] as Map);
+          for (final m in (r['modulesMs'] as Map<String, dynamic>).entries) {
+            final old = (mods[m.key] as num?)?.toDouble();
+            if (old == null || (m.value as num) < old) mods[m.key] = m.value;
+          }
+          best['modulesMs'] = mods;
+          if ((r['totalMs'] as num) < (best['totalMs'] as num)) best['totalMs'] = r['totalMs'];
+        }
+      }
+      sc[s.name] = {
+        'kind': 'game',
+        'specHash': s.hash,
+        'about': s.about,
+        'behaviour': best!['behaviour'],
+        'modulesMs': best['modulesMs'],
+        'profileTotalMs': best['totalMs'],
+      };
+    }
+    results[t.label] = {'meta': machineMeta(t, suite: suite, reps: reps), 'scenarios': sc};
+  }
+  final run = results[targets.last.label]!;
+  Map<String, dynamic>? base;
+  if (targets.length == 2) {
+    base = results[targets.first.label];
+  } else {
+    final mode = (run['meta'] as Map<String, dynamic>)['mode'];
+    final baseFile = File('$baselineDir/$mode.json');
+    if (!args.contains('--no-baseline') && baseFile.existsSync()) {
+      base = jsonDecode(baseFile.readAsStringSync()) as Map<String, dynamic>;
+    }
+  }
+  final meta = run['meta'] as Map<String, dynamic>;
+  print('## AI modules, ${meta['mode']}, ${meta['suite']} suite, one profile run per game'
+      '  (Dart ${meta['dart']}, ${meta['cpus']} cpus, commit ${meta['commit']}${meta['dirty'] == true ? ' + local changes' : ''})');
+  if (base != null) {
+    final bm = base['meta'] as Map<String, dynamic>;
+    print(targets.length == 2
+        ? 'compared: ${targets.last.label} against ${targets.first.label}'
+        : 'compared with the baseline: commit ${bm['commit']}, ${bm['mode']}, ${bm['cpus']} cpus');
+    if (targets.length == 1 && (bm['cpus'] != meta['cpus'] || bm['dart'] != meta['dart'] || (bm['cpu'] != null && meta['cpu'] != '' && bm['cpu'] != meta['cpu']))) {
+      print('WARNING: the baseline was made on another machine (${bm['cpu'] ?? 'cpu unknown'}); this is ${meta['cpu']}. '
+          'Times of other hardware differ by tens of percent: make a baseline here first (`run.sh baseline`) or compare side by side (`run.sh ab`).');
+    }
+  }
+  print('');
+  print(renderModules(run, base: base));
+  return 0;
 }

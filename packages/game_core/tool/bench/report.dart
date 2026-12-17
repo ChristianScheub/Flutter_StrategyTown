@@ -107,8 +107,10 @@ String renderRun(Map<String, dynamic> run, {Map<String, dynamic>? base, Map<Stri
     final bm = base['meta'] as Map<String, dynamic>;
     out.writeln('compared with baseline: commit ${bm['commit']}, ${bm['mode']}, Dart ${bm['dart']}, ${bm['cpus']} cpus');
     if (bm['mode'] != meta['mode']) out.writeln('WARNING: baseline is ${bm['mode']}, this run is ${meta['mode']}: times do not compare.');
-    if (bm['cpus'] != meta['cpus'] || bm['dart'] != meta['dart']) {
-      out.writeln('note: baseline was made on another machine/Dart version: read the % columns as indicative only.');
+    if (bm['cpus'] != meta['cpus'] || bm['dart'] != meta['dart'] || _otherCpu(bm, meta)) {
+      out.writeln('WARNING: the baseline was made on another machine (${bm['cpu'] ?? 'cpu unknown'}, ${bm['cpus']} cpus, Dart ${bm['dart']}); '
+          'this is ${meta['cpu'] ?? 'cpu unknown'}. Times of other hardware differ by tens of percent: '
+          'make a baseline here first (`run.sh baseline`) or compare side by side (`run.sh ab`).');
     }
   }
   out.writeln();
@@ -147,44 +149,9 @@ String renderRun(Map<String, dynamic> run, {Map<String, dynamic>? base, Map<Stri
   // 2. Where the time goes
   final profiled = [for (final e in games) if (e.value['modulesMs'] != null) e];
   if (profiled.isNotEmpty) {
-    final total = <String, double>{};
-    for (final e in profiled) {
-      for (final m in (e.value['modulesMs'] as Map<String, dynamic>).entries) {
-        if (_nested(m.key)) continue;
-        total[m.key] = (total[m.key] ?? 0) + (m.value as num).toDouble();
-      }
-    }
-    final top = (total.keys.toList()..sort((a, b) => total[b]!.compareTo(total[a]!))).take(9).toList();
-    out.writeln('### Where the computer players spend their time (ms per module, profile run; share of the AI time)');
-    out.writeln('A module\'s time includes the commands it runs (state copies, rules, path searches), not only its thinking.');
-    out.writeln();
-    final rows = <List<String>>[];
-    for (final m in top) {
-      rows.add([
-        m,
-        for (final e in profiled)
-          () {
-            final mods = e.value['modulesMs'] as Map<String, dynamic>;
-            final sum = _moduleSum(mods);
-            final v = (mods[m] as num?)?.toDouble() ?? 0;
-            return sum == 0 ? '-' : '${fmt(v, 0)} (${(v / sum * 100).round()} %)';
-          }(),
-      ]);
-    }
-    rows.add([
-      'AI time / round time',
-      for (final e in profiled)
-        () {
-          final mods = e.value['modulesMs'] as Map<String, dynamic>;
-          final sum = _moduleSum(mods);
-          final all = (e.value['profileTotalMs'] as num?)?.toDouble() ?? 0;
-          return all == 0 ? '-' : '${(sum / all * 100).round()} %';
-        }(),
-    ]);
-    out.writeln(table(['module', for (final e in profiled) e.key], rows, left: {0}));
-    out.writeln();
+    out.write(renderModules(run, base: base));
 
-    out.writeln('### Work counters (exact, no noise: they only change when the code does less or more work)');
+        out.writeln('### Work counters (exact, no noise: they only change when the code does less or more work)');
     out.writeln();
     final crows = <List<String>>[];
     for (final e in profiled) {
@@ -261,6 +228,12 @@ String renderRun(Map<String, dynamic> run, {Map<String, dynamic>? base, Map<Stri
 
 String scenarioSpecHash(Map<String, dynamic> run, String name) =>
     (run['scenarios'] as Map<String, dynamic>)[name]['specHash'] as String;
+
+/// Whether the two results were made on different processors (when both say).
+bool _otherCpu(Map<String, dynamic> a, Map<String, dynamic> b) {
+  final x = '${a['cpu'] ?? ''}', y = '${b['cpu'] ?? ''}';
+  return x.isNotEmpty && y.isNotEmpty && x != y;
+}
 
 bool _nested(String module) => module.startsWith('air.fly.');
 
@@ -371,4 +344,128 @@ String renderPaired(Map<String, List<Map<String, dynamic>>> base, Map<String, Li
   return '### $headLabel / $baseLabel, run alternately (time ratio per pair; below x1 is faster)\n\n'
       '${table(['scenario', 'pairs', 'median', 'best pair', 'worst pair', 'verdict'], rows, left: {0, 5})}\n'
       'With few pairs "in every pair" is a hint, not a proof; the effect must also be at least 1 %.\n';
+}
+
+// ---------------------------------------------------------------- modules
+
+String _deltaMod(double b, double n) {
+  if (b < 20 && n < 20) return '~'; // too little time to say anything
+  if (b == 0) return 'new';
+  final d = (n - b) / b * 100;
+  final tag = d.abs() <= 5 ? '~' : d < 0 ? 'faster' : 'SLOWER';
+  return '${pct(d)} $tag';
+}
+
+String _pctShort(double d) => '${d >= 0 ? '+' : ''}${d.round()} %';
+
+/// The time of every AI module (military, hunt, diplomacy ...), from the
+/// profile runs: first summed over all games, then game by game. With [base]
+/// each module is compared with the baseline, for the games that play the same
+/// in both (another course of play spends its time elsewhere).
+String renderModules(Map<String, dynamic> run, {Map<String, dynamic>? base}) {
+  final out = StringBuffer();
+  final scenarios = run['scenarios'] as Map<String, dynamic>;
+  final baseScenarios = base == null ? <String, dynamic>{} : base['scenarios'] as Map<String, dynamic>;
+  final games = [
+    for (final e in scenarios.entries)
+      if (e.value['kind'] == 'game' && e.value['modulesMs'] != null) e,
+  ];
+  if (games.isEmpty) return '';
+  bool comparable(String name, Map<String, dynamic> v) {
+    final b = baseScenarios[name] as Map<String, dynamic>?;
+    return b != null &&
+        b['modulesMs'] != null &&
+        b['specHash'] == v['specHash'] &&
+        '${b['behaviour']}' == '${v['behaviour']}';
+  }
+
+  final used = base == null ? games : [for (final e in games) if (comparable(e.key, e.value)) e];
+
+  // 1. all games together
+  final now = <String, double>{}, then = <String, double>{};
+  var roundNow = 0.0, roundThen = 0.0;
+  for (final e in used) {
+    for (final m in (e.value['modulesMs'] as Map<String, dynamic>).entries) {
+      now[m.key] = (now[m.key] ?? 0) + (m.value as num).toDouble();
+    }
+    roundNow += (e.value['profileTotalMs'] as num?)?.toDouble() ?? 0;
+    if (base != null) {
+      final b = baseScenarios[e.key] as Map<String, dynamic>;
+      for (final m in (b['modulesMs'] as Map<String, dynamic>).entries) {
+        then[m.key] = (then[m.key] ?? 0) + (m.value as num).toDouble();
+      }
+      roundThen += (b['profileTotalMs'] as num?)?.toDouble() ?? 0;
+    }
+  }
+  final names = {...now.keys, ...then.keys}.where((k) => !_nested(k)).toList()
+    ..sort((a, b) => (now[b] ?? then[b] ?? 0).compareTo(now[a] ?? then[a] ?? 0));
+  final sumNow = names.fold<double>(0, (a, k) => a + (now[k] ?? 0));
+  final sumThen = names.fold<double>(0, (a, k) => a + (then[k] ?? 0));
+  out.writeln('### Time per AI module, all computer players, summed over ${used.length} game${used.length == 1 ? '' : 's'} (profile run)');
+  out.writeln('A module\'s time includes the commands it runs (state copies, rules, path searches), not only its thinking. '
+      '`air.fly.*` run inside `air.fly` and are not counted twice.');
+  if (base != null && used.length < games.length) {
+    out.writeln('Compared only for the ${used.length} of ${games.length} games that play the same as in the baseline.');
+  }
+  out.writeln();
+  final rows = <List<String>>[];
+  for (final k in names) {
+    final v = now[k] ?? 0;
+    if (v < 0.5 && (then[k] ?? 0) < 0.5) continue;
+    rows.add([
+      k,
+      fmt(v, 0),
+      sumNow == 0 ? '-' : '${(v / sumNow * 100).round()} %',
+      if (base != null) ...[fmt(then[k] ?? 0, 0), _deltaMod(then[k] ?? 0, v)],
+    ]);
+    for (final sub in now.keys.where((n) => _nested(n) && n.startsWith('$k.')).toList()..sort()) {
+      rows.add(['  $sub', fmt(now[sub]!, 0), '', if (base != null) ...[fmt(then[sub] ?? 0, 0), '']]);
+    }
+  }
+  rows.add([
+    'all modules',
+    fmt(sumNow, 0),
+    '100 %',
+    if (base != null) ...[fmt(sumThen, 0), _deltaMod(sumThen, sumNow)],
+  ]);
+  rows.add([
+    'AI time / round time',
+    roundNow == 0 ? '-' : '${(sumNow / roundNow * 100).round()} %',
+    '',
+    if (base != null) ...[roundThen == 0 ? '-' : '${(sumThen / roundThen * 100).round()} %', ''],
+  ]);
+  out.writeln(table(['module', 'ms', 'share', if (base != null) ...['baseline ms', 'vs baseline']], rows, left: {0}));
+  out.writeln();
+
+  // 2. game by game
+  final all = <String>{for (final e in games) ...(e.value['modulesMs'] as Map<String, dynamic>).keys.where((k) => !_nested(k))};
+  final order = all.toList()..sort((a, b) => (now[b] ?? 0).compareTo(now[a] ?? 0));
+  out.writeln(base == null
+      ? '### Time per AI module, game by game: ms (share of the AI time of that game)'
+      : '### Time per AI module, game by game: ms (change against the baseline)');
+  out.writeln();
+  final grid = <List<String>>[];
+  for (final k in order) {
+    final cells = <String>[];
+    var any = false;
+    for (final e in games) {
+      final mods = e.value['modulesMs'] as Map<String, dynamic>;
+      final v = (mods[k] as num?)?.toDouble() ?? 0;
+      if (v > 0) any = true;
+      if (base == null) {
+        final sum = _moduleSum(mods);
+        cells.add(v == 0 ? '-' : '${fmt(v, 0)} (${sum == 0 ? 0 : (v / sum * 100).round()} %)');
+      } else if (comparable(e.key, e.value)) {
+        final bm = (baseScenarios[e.key]['modulesMs'] as Map<String, dynamic>)[k];
+        final b = (bm as num?)?.toDouble() ?? 0;
+        cells.add(v == 0 && b == 0 ? '-' : (b < 20 && v < 20) ? '${fmt(v, 0)} (~)' : b == 0 ? '${fmt(v, 0)} (new)' : '${fmt(v, 0)} (${_pctShort((v - b) / b * 100)})');
+      } else {
+        cells.add(v == 0 ? '-' : '${fmt(v, 0)} (n/a)');
+      }
+    }
+    if (any) grid.add([k, ...cells]);
+  }
+  out.writeln(table(['module', for (final e in games) e.key], grid, left: {0}));
+  out.writeln();
+  return out.toString();
 }

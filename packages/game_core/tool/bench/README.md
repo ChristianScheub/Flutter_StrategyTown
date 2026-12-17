@@ -18,6 +18,7 @@ From `packages/game_core` (needs the Dart SDK):
 ```bash
 bash tool/bench/run.sh            # quick benchmark, compiled: tables + comparison with the baseline (~3 min)
 bash tool/bench/run.sh golden     # does the game still play exactly as before? (~1 min)
+bash tool/bench/run.sh modules    # only the time per AI module (military, hunt, diplomacy ...), ~1.5 min
 bash tool/bench/run.sh check      # both: what to run before a pull request
 bash tool/bench/run.sh ab main    # your checkout (uncommitted changes too) against main, side by side: speed AND identical play
 ```
@@ -35,9 +36,15 @@ Leave the machine alone while it measures; one process runs at a time.
   `spread %` is how far the repetitions were apart: a difference to the
   baseline smaller than 4 % (or 1.5 x the spread) is marked `~`, i.e. noise.
   `ms/round` p50/p95/max show the typical round and the spikes (a big battle).
-* **Where the computer players spend their time**: per module of the rule AI,
-  from a separate profile run (the per-module clocks slow the game a little,
-  so these numbers are for the share, not for the total).
+* **Time per AI module** (`military`, `hunt`, `diplomacy`, `plan`, `economy` ...,
+  all of them): summed over all games, then game by game, from a separate
+  profile run (the per-module clocks slow the game a little, so read it for
+  shares and for changes, not as a total). With a baseline (or with `ab`) every
+  module is compared, for the games that play the same in both; `~` means
+  within 5 % or too little time to say. `bash tool/bench/run.sh modules
+  [--only lvl-hardRules]` prints just these tables in about a minute. A
+  module's time includes the commands it runs (state copies, rules, path
+  searches), not only its thinking.
 * **Work counters**: path searches and ids drawn. They are exact and have no
   noise: they only change when the code does more or less work, which makes
   them the reliable signal on a noisy machine.
@@ -58,9 +65,12 @@ hash in every result and in the lock catches an accident).
   several runs, compare runs made **side by side** (`run.sh ab`), and trust a
   change only when it is clearly larger than the `spread %`.
 * The committed baseline (`baseline/aot.json`) was measured on one machine
-  (the file says which: Dart version, cpu count, commit). On another machine
-  read the `vs baseline` column as indicative only, or make your own baseline
-  with `run.sh baseline` first, on the unchanged code.
+  (the file says which: processor, cpu count, Dart version, commit). Another
+  machine, even another cloud instance of the same kind, can be 1.5 times slower:
+  the tables then warn, and the `vs baseline` columns say nothing. Make your own
+  baseline with `run.sh baseline` first, on the unchanged code (~12 min), or
+  better compare side by side with `run.sh ab`, which does not depend on a
+  stored baseline at all.
 * JIT and compiled (AOT) numbers differ; a result file says which it is and the
   comparison warns when they are mixed. The app on phones runs AOT.
 
@@ -89,6 +99,17 @@ If a game differs, the table names what differed (`final`, `trail`, ...).
 meant to play differently (a rule, the AI, a map generator). Say so in the pull
 request. A speed-up never needs it; if the lock breaks, the speed-up changed
 behaviour.
+
+### Keeping the lock current
+
+`baseline/golden.json` says in its `meta` which commit of the game code it
+describes. It is a script, not a pipeline, so nobody is stopped when someone
+else changes how the AI plays (as the research-weight change of PR 170 did:
+19 of the 27 games differed afterwards, which is exactly what the lock is for).
+So **before a round of speed-up work run `run.sh golden` on a clean `main`**: if
+it breaks, the game changed since the lock was made; re-anchor it
+(`golden --suite full --update`) and the baseline (`run.sh baseline`) on that
+`main`, and only then start. Speed-ups are compared with that state.
 
 ### Two kinds of change
 
