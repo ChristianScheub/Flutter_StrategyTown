@@ -69,7 +69,7 @@ class WorkerAutopilotSheet extends ConsumerWidget {
             '• Harvest: the workers spread over the fields. A field takes only as many workers as its stock '
             'feeds in a round, so twenty farmers that start together do not pile up on one field.\n'
             '• Build: the worker walks to the nearest free site and builds there; the worker becomes the building. '
-            'No two workers go to the same site. Until the building can be paid for, the worker harvests. '
+            'No two workers go to the same site. If the building cannot be paid for yet, the worker waits at the site and builds when it can. '
             'There is no limit: it goes on as long as there are free sites and you can pay.\n'
             '• Miners take stone only; iron has no autopilot.\n'
             '• A worker you move or give an order by hand is left alone until you give it an order again.\n'
