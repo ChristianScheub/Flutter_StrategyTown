@@ -1012,8 +1012,26 @@ class MilitaryModule {
     final known = _fields[key];
     if (known != null && known.containsKey(AiPlan.tileKey(from))) return known;
     final reach = goal.manhattanDistance(from) + 40;
-    return _fields[key] = AiPlan.landDistances(s.state, goal, reach < 60 ? 60 : reach);
+    final radius = reach < 60 ? 60 : reach;
+    // The same search again (many units go to the same goal; a unit that
+    // cannot get there by land is not in the field, so each of them asks
+    // anew): the answer only depends on the map, the dams (so the buildings),
+    // the goal and the radius, hence it is kept for as long as the round, the
+    // map and the list of buildings are the same objects.
+    final state = s.state;
+    if (_searchTurn != state.turn || !identical(_searchMap, state.map) || !identical(_searchBuildings, state.buildings)) {
+      _searched.clear();
+      _searchTurn = state.turn;
+      _searchMap = state.map;
+      _searchBuildings = state.buildings;
+    }
+    return _fields[key] = _searched[key * 1048576 + radius] ??= AiPlan.landDistances(state, goal, radius);
   }
+
+  /// The finished land searches of this round, by goal and radius.
+  static final Map<int, LandField> _searched = {};
+  static int _searchTurn = -1;
+  static Object? _searchMap, _searchBuildings;
 }
 
 /// A list of units and its grid (see [MilitaryModule._gridOf]).
