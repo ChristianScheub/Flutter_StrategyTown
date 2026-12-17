@@ -1,0 +1,270 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Autopilot v3: hub, research, architects, training</title>
+<link rel="stylesheet" href="base.css"><link rel="stylesheet" href="wa.css"><link rel="stylesheet" href="v3.css">
+<style>
+.ph{position:relative;width:390px;height:800px;overflow:hidden;border-radius:26px;background:#101826;font-family:Roboto,"Helvetica Neue",Arial,system-ui,sans-serif}
+.fr{position:relative;width:1280px;height:720px;overflow:hidden;border-radius:14px;background:#101826;font-family:Roboto,"Helvetica Neue",Arial,system-ui,sans-serif}
+.bgi{position:absolute;inset:0;background-size:100% 100%}
+.shd{position:absolute;inset:0}
+.cl{position:absolute;z-index:9;background:var(--gold);color:#241A08;font-size:12.5px;font-weight:700;padding:6px 10px;border-radius:8px;line-height:1.3;box-shadow:0 4px 14px rgba(0,0,0,.5)}
+.cl:after{content:"";position:absolute;border:6px solid transparent}
+.cl.l:after{left:-12px;top:12px;border-right-color:var(--gold)}
+.cl.t:after{top:-12px;left:20px;border-bottom-color:var(--gold)}
+.cl.b:after{bottom:-12px;left:20px;border-top-color:var(--gold)}
+.cl.r:after{right:-12px;top:12px;border-left-color:var(--gold)}
+body{padding:20px;display:flex;flex-direction:column;gap:26px;align-items:flex-start}
+.scr{overflow:hidden}
+.winb{overflow:hidden}
+</style></head><body>
+<div id="root"></div>
+<script>
+const P={
+ loop:'<path d="M4 12a8 8 0 0 1 14-5l2 2M20 12a8 8 0 0 1-14 5l-2-2M20 4v5h-5M4 20v-5h5"/>',
+ person:'<circle cx="12" cy="8" r="3.5"/><path d="M5 20c0-4 3-6 7-6s7 2 7 6"/>',
+ workers:'<circle cx="10" cy="8" r="3.3"/><path d="M3.500 20c0-4 2.800-6 6.500-6 1.500 0 2.800.3 3.800 1M18 12v1.500M18 19v1.500M14.500 16h1.500M20 16h1.500M15.500 13.500l1 1M20.500 17.500l1 1M20.500 14.500l-1 1M15.500 18.500l1-1"/><circle cx="18" cy="16" r="1.800"/>',
+ up:'<path d="M6 11l6-6 6 6M6 19l6-6 6 6"/>',
+ hammer:'<path d="M13.500 4.500l6 6-2.500 2.500-6-6zM11 9.500L4 16.500l3.500 3.500 7-7"/>',
+ swords:'<path d="M4 4l9 9M20 4l-9 9M4 20l3-3M20 20l-3-3M6.500 14.500l3 3M17.500 14.500l-3 3"/>',
+ flask:'<path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3M8 15h8"/>',
+ pause:'<circle cx="12" cy="12" r="9"/><path d="M10 8.500v7M14 8.500v7"/>',
+ chev:'<path d="M9 5l7 7-7 7"/>',
+ plus:'<path d="M12 5v14M5 12h14"/>',
+ grip:'<circle cx="9" cy="7" r="1.300"/><circle cx="15" cy="7" r="1.300"/><circle cx="9" cy="12" r="1.300"/><circle cx="15" cy="12" r="1.300"/><circle cx="9" cy="17" r="1.300"/><circle cx="15" cy="17" r="1.300"/>',
+ check:'<circle cx="12" cy="12" r="9"/><path d="M8 12.500l2.700 2.700L16 9.500"/>',
+ info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8v.5"/>',
+ tower:'<path d="M6 21V8h12v13M6 8V4h3v2h2V4h2v2h2V4h3v4M10 21v-5h4v5"/>',
+ wall:'<path d="M3 6h18v12H3zM3 12h18M9 6v6M15 12v6M6 12v6M18 6v6"/>',
+ book:'<path d="M4 5h6a2 2 0 0 1 2 2v12a2 2 0 0 0-2-2H4zM20 5h-6a2 2 0 0 0-2 2v12a2 2 0 0 1 2-2h6z"/>',
+ uni:'<path d="M2 9l10-5 10 5-10 5zM6 11.500v4.500c3 2.200 9 2.200 12 0v-4.500"/>',
+ market:'<path d="M4 9l1.500-5h13L20 9M4 9v11h16V9M4 9c0 2.200 4 2.200 4 0 0 2.200 4 2.200 4 0 0 2.200 4 2.200 4 0 0 2.200 4 2.200 4 0"/>',
+ saw:'<circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="1.500"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.600 5.600l2 2M16.400 16.400l2 2M5.600 18.400l2-2M16.400 7.600l2-2"/>',
+ mill:'<path d="M12 11l-6-5M12 11l6-5M12 11l-5 6M12 11l5 6M12 11V21M9 21h6"/>',
+ lodge:'<path d="M3 20h18M5 20v-6l7-5 7 5v6M10 20v-4h4v4"/>',
+ fort:'<path d="M3 21V7h3v2h2V7h2v2h4V7h2v2h2V7h3v14zM10 21v-5h4v5"/>',
+ anchor:'<circle cx="12" cy="5" r="1.800"/><path d="M12 7v14M8 11h8M4 14c0 4 3.500 6 8 6s8-2 8-6"/>',
+ plane:'<path d="M3 12l18-8-6 16-3-6z"/>',
+ flak:'<path d="M7 21V12h10v9M5 12l2-4h10l2 4M12 8V3M9 3h6"/>',
+ shield:'<path d="M12 3l8 3v6c0 4.500-3.200 7.800-8 9-4.800-1.200-8-4.500-8-9V6z"/>',
+ bow:'<path d="M6 4c9 4 9 12 0 16M6 4v16M6 12h14M17 9l3 3-3 3"/>',
+ house:'<path d="M4 11l8-7 8 7M6 10v10h12V10M12 13v4M10 15h4"/>',
+ flag:'<path d="M6 21V4M6 5h12l-3 4 3 4H6"/>',
+ ram:'<path d="M3 13h14M17 8v10M20 10v6M6 13v4M12 13v4"/>',
+ cannon:'<circle cx="8" cy="15" r="3"/><path d="M10.500 13l9-6M3 19h10"/>',
+ horse:'<path d="M4 18l4-7 4 3 3-6 5 4M4 18h5"/>',
+ farmer:'<path d="M12 22V9M12 9c-2-1-3-3-3-6 2 1 3 3 3 6zM12 9c2-1 3-3 3-6-2 1-3 3-3 6zM12 15c-2-.5-4-2-4-5 2 .5 4 2 4 5zM12 15c2-.5 4-2 4-5-2 .5-4 2-4 5z"/>',
+ lumber:'<path d="M6 21L16 6"/><path d="M12.500 8.500C11 5 14 3 18 3c1 3 0 6-3 7.500z"/>',
+ miner:'<path d="M5 21L15 8"/><path d="M3 10c3-6 12-7 18-2-6-1-10 0-13 4"/>',
+ star:'<path d="M12 3l2.700 5.600 6.100.8-4.500 4.200 1.200 6.100L12 16.800 6.500 19.700l1.200-6.100L3.200 9.400l6.100-.8z"/>',
+ lock:'<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
+ down:'<path d="M6 9l6 6 6-6"/>',
+ target:'<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/>',
+ menu:'<path d="M4 7h16M4 12h16M4 17h16"/>',
+ sliders:'<path d="M4 8h9M17 8h3M4 16h3M11 16h9"/><circle cx="15" cy="8" r="2"/><circle cx="9" cy="16" r="2"/>'
+};
+const I=(n,w=22,st=1.8)=>`<svg style="flex:none" viewBox="0 0 24 24" width="${w}" height="${w}" fill="none" stroke="currentColor" stroke-width="${st}" stroke-linecap="round" stroke-linejoin="round">${P[n]}</svg>`;
+const sw=on=>`<div class="sw ${on?'on':''}"><i></i><span>${on?'ON':'OFF'}</span></div>`;
+const bgi=(f,dim)=>`<div class="bgi" style="background-image:url(ref/${f})"></div><div class="shd" style="background:rgba(6,9,14,${dim})"></div>`;
+const R=(c,id,inner,s='')=>`<div class="${c}" id="${id}" style="${s}">${inner}</div>`;
+const cost=(o)=>Object.entries(o).map(([k,v])=>`<span class="cost">${v} ${{w:'wood',s:'stone',i:'iron',f:'food'}[k]}</span>`).join('');
+const X='<div class="x">✕</div>';
+const winh=(ic,t,sub,right='')=>`<div class="winh"><span class="gold">${I(ic,24)}</span><div class="t"><h2>${t}</h2><p>${sub}</p></div>${right}${X}</div>`;
+const win=(style,h,b)=>`<div class="win abs" style="${style}">${h}<div class="winb">${b}</div></div>`;
+const lab=t=>`<div class="slab">${t}</div>`;
+
+/* ---------------- A. hub ---------------- */
+const AREAS=[
+ ['workers','Workers','workers',true,'Lumberjacks: build · Farmers: harvest','Last round: 3 lumber camps built, 12 farmers harvested'],
+ ['upgrades','Upgrades','up',false,'Off','Farms, mines, camps · settings kept'],
+ ['architects','Architects','hammer',true,'5 jobs in 3 cities · 1 architect free','Last round: 1 tower built, 1 wall ring started'],
+ ['training','Training','swords',true,'3 queues active · next round 200 food','Last round: 1 Soldier Troop, 1 Settler trained'],
+ ['research','Research','flask',true,'Goal: Era III · Archery, 2 rounds left','Last round: Archery started (catch-up)']
+];
+const arow=(a,wide)=>`<div class="arow ${a[3]?'on':'off'}"><div class="wi">${I(a[2])}</div><div class="tx"><div class="nm">${a[1]}</div><div class="st">${a[4]}</div>${wide&&a[3]?`<div class="lr"><b>●</b> ${a[5]}</div>`:''}</div><div class="swh">${sw(a[3])}</div><div class="chev">${I('chev',22,2)}</div></div>`;
+const ruleList=`<ul class="rules"><li><b>Off by default.</b> Each area has its own switch.</li><li>A unit or building you handle by hand is <b>left alone</b>.</li><li>Everything goes through the <b>ordinary commands</b> and is listed in the round report with its reason.</li></ul>`;
+
+const ruleListShort=`<ul class="rules"><li><b>Off by default.</b> Hand-handled units and buildings are left alone.</li><li>Every action is in the round report, with its reason.</li></ul>`;
+let h='';
+/* h01 menu */
+{
+ h+=R('ph','h01',
+ `<div class="bgi" style="background-image:url(ref/01-worker-autopilot-menu-3d-phone.png)"></div>
+  <div class="abs" style="left:0;top:556px;width:244px;height:244px;background:url(ref/r8-map-idle-phone.png) 0 -556px/390px 800px no-repeat"></div>
+  <div class="abs" style="left:5px;top:556px;width:230px;height:191px;background:#192226;border:3px solid #000;border-top:0;border-radius:0 0 16px 16px;box-shadow:inset 0 0 0 1px #5b5442"></div>
+  <div class="menu-hl" style="top:560px">${I('loop',24,1.8)}<span>Autopilot</span><span class="pill-on">3 on</span></div>
+  <div class="menu-row" style="top:608px">${I('target',24)}<span>AI Difficulty</span></div>
+  <div class="menu-row" style="top:656px">${I('person',24)}<span>Switch Player</span></div>
+  <div class="menu-row" style="top:708px;gap:14px">${I('check',24,2.2).replace('<circle cx="12" cy="12" r="9"/>','')}<span>3D Map</span></div>
+  <div class="cl l" style="left:250px;top:550px;width:130px">One entry replaces “Auto-upgrade” and “Worker autopilot”</div>
+  <div class="cl l" style="left:250px;top:660px;width:130px;font-weight:600">The “(on)” suffix becomes a count of active areas</div>`);
+}
+/* h02 hub phone */
+h+=R('ph','h02',bgi('r8-map-idle-phone.png',.58)+win('left:12px;right:12px;top:12px',winh('loop','Autopilot','Round 46 · 4 of 5 areas on'),
+ `<div class="strip">${I('target',18)}<span>Last round: <b>11 actions</b> by autopilot</span><span class="lk">Report</span></div>`+
+ AREAS.map(a=>arow(a,false)).join('')+
+ `<div class="stopbtn" style="margin-top:4px">${I('pause',22)}Stop all</div><div class="foot">Settings stay. “Resume” switches the same areas back on.</div>`+
+ `<div style="padding:0 4px">${ruleListShort}</div>`));
+/* h03 hub desktop */
+h+=R('fr','h03',bgi('r8-map-idle-desktop.png',.55)+win('left:230px;top:26px;width:820px',
+ winh('loop','Autopilot','Round 46 · 4 of 5 areas on · 11 actions last round','<div class="stopbtn sm" style="margin-right:6px">'+I('pause',20)+'Stop all</div>'),
+ AREAS.map(a=>arow(a,true)).join('')+`<div style="padding:8px 4px 0;display:flex;gap:26px"><div style="flex:1">${ruleList}</div><div class="note info" style="flex:0 0 300px">${I('info',18)}<span>Tap a row to open its settings. The switch turns the area on or off without losing its settings.</span></div></div>`));
+/* h04 round report */
+const rl=(ic,col,t,why,extra='')=>`<div class="rl"><span style="color:${col}">${I(ic,22)}</span><div style="flex:1">${t}<small>${why}</small>${extra}</div></div>`;
+const mini=(t,pri)=>`<span class="${pri?'gold-btn':'gbtn'}" style="height:44px;border-radius:22px;padding:0 18px;margin-right:8px;${pri?'':'background:transparent'}">${t}</span>`;
+h+=R('ph','h04',bgi('r8-map-idle-phone.png',.25)+`<div class="rep" style="top:70px">
+ <div class="winh" style="border:0;padding-bottom:4px"><span class="gold">${I('loop',22)}</span><div class="t"><h2 style="font-size:17px">While you waited</h2><p>round 46 → 47</p></div>${X}</div>
+ <div style="padding:0 12px 4px;display:flex;gap:8px"><span class="badge-on" style="height:28px;padding:0 12px;font-size:13px">2 need you</span><span class="badge-on" style="height:28px;padding:0 12px;font-size:13px;border-color:var(--good);color:var(--good);background:rgba(143,212,138,.1)">7 done</span></div>
+ <div class="rsec" style="color:var(--gold)">Needs you · 2</div>
+ ${rl('hammer','var(--gold)','Architect: Fortress at Riverford costs 480 in total, more than your limit of 400','Waiting for your answer. The architect stays free.',`<div style="margin-top:6px">${mini('Build it',true)}${mini('Skip')}</div>`)}
+ ${rl('swords','var(--warn)','Training: Soldier Troop waits for iron (12 of 30)','Riverford queue, line 1 of 3. Tried again next round.')}
+ <div class="rsec" style="color:var(--good)">Done · 7 ⌃</div>
+ ${rl('check','var(--good)','Architect built a Defensive Tower at (6, 9)','Why: war with Rival 1, “defence first”')}
+ ${rl('check','var(--good)','Research started: Archery (3 rounds)','Why: Rival 1 has it, 30 % less time')}
+ ${rl('check','var(--good)','Trained 1 Soldier Troop at the Barracks','Why: Riverford queue, 2 of 3')}
+ ${rl('check','var(--good)','Trained 1 Settler','Why: “1 each round until 6 cities” (4 now)')}
+ ${rl('up','var(--good)','Farm at (8, 11) raised to level 6','Why: pays back in 6 rounds')}
+ <div class="rl" style="min-height:48px;align-items:center;color:var(--gold)">${I('target',20)}<span style="font-weight:600">Show first</span></div></div>
+ <div class="cl b" style="left:14px;top:12px;width:362px">Each line says <u>why</u>. Same report as today, three new sources.</div>`);
+
+/* ---------------- B. research ---------------- */
+const radio=(s,n,d,extra='')=>`<div class="radio ${s?'s':''}"><div class="rb"></div><div class="rt"><div class="rn">${n}</div><div class="rd">${d}</div>${extra}</div></div>`;
+const defl=t=>`<span class="def">${t}</span>`;
+const master=(ic,t,d,on=true)=>`<div class="opt ${on?'acc':''}"><div class="ot"><div class="wi">${I(ic)}</div><div class="t"><div class="nm">${t}</div><div class="ds">${d}</div></div>${sw(on)}</div></div>`;
+const nowCard=`<div class="now"><div class="lbl2" style="margin:0 0 4px">Researching now</div><div class="big">Archery <span class="why b" style="margin-left:6px;vertical-align:2px">catch-up −30 %</span></div><div class="kv"><span><b>2 rounds</b> left of 4</span><span><b>1 of 1</b> university busy</span><span>Next: <b>Medicine</b></span></div><div class="pbar"><i style="width:50%"></i></div></div>`;
+const queue=`<div class="opt"><div class="ot" style="min-height:34px"><div class="t"><div class="nm" style="font-size:12px;letter-spacing:.09em;text-transform:uppercase;color:var(--gold)">Next up</div></div><span class="xs muted">preview, can change</span></div>
+ <div class="q"><span class="n">1</span><div class="tt">Medicine <span class="why g" style="margin-left:4px">★ recommended</span><small>Science · starts when Archery is done</small></div><span class="rd">4 R</span></div>
+ <div class="q"><span class="n">2</span><div class="tt">Mathematics<small>Science · toward the gate to Era II</small></div><span class="rd">5 R</span></div>
+ <div class="q"><span class="n">3</span><div class="tt">Ironworking <span class="why w" style="margin-left:4px">era key</span><small>Era II · opens with the gate</small></div><span class="rd">6 R</span></div></div>`;
+const goalBlk=`<div class="opt"><div class="ot" style="min-height:34px"><div class="t"><div class="nm">What to research</div></div></div>
+ ${radio(true,'Recommended path'+defl('default'),'Follows the star in the tree.')}
+ ${radio(false,'Reach an era','Picks what leads there fastest.',`<div class="eras" style="margin-top:6px"><span class="d">I</span><span>II</span><span class="s">III</span><span>IV</span><span>V</span></div>`)}
+ ${radio(false,'Reach one technology','You choose it in the tree; its needs come first.',`<div class="sel" style="margin-top:6px">Engineering<i>▾</i></div>`)}</div>`;
+const orderBlk=`<div class="opt"><div class="ot" style="min-height:34px"><div class="t"><div class="nm">When several fit, prefer</div></div></div><div class="seg"><span class="s">Balanced</span><span>Economy</span><span>Defence</span><span>Military</span></div><div class="ds" style="margin-top:6px;font-size:12.5px;color:var(--muted)">Breaks ties only. The goal always comes first.</div></div>`;
+const rivalBlk=`<div class="opt"><div class="ot" style="min-height:34px"><div class="t"><div class="nm">Technologies a rival or ally has</div></div></div><div class="seg"><span class="s">Prefer them</span><span>Treat the same</span></div><div class="ds" style="margin-top:6px;font-size:12.5px;color:var(--muted)">They take 30 % less time (Archery: 4 → 3 rounds).</div></div>`;
+const giftBlk=`<div class="opt"><div class="ot" style="min-height:34px"><div class="t"><div class="nm">Era gift</div></div></div><div class="seg"><span class="s">Ask me</span><span>Pick for me</span></div><div class="ds" style="margin-top:6px;font-size:12.5px;color:var(--muted)">“Pick” takes the mastery line your army uses most (now: Infantry).</div></div>`;
+const mastBlk=`<div class="opt"><div class="ot"><div class="t"><div class="nm">Buy mastery levels</div><div class="ds">Uses a free university, like a technology.</div></div>${sw(false)}</div><div class="ot" style="opacity:.75"><div class="t"><div class="nm" style="font-weight:600;font-size:14px">Line first</div></div><div class="sel">Most used<i>▾</i></div></div></div>`;
+const bldBlk=`<div class="opt"><div class="ot"><div class="t"><div class="nm">No university free? Build more</div><div class="ds">Libraries and universities, up to each city’s limit. Done by the Architects.</div></div>${sw(false)}</div>
+ <div class="rrow" style="margin-top:4px"><span class="why ok">Libraries 1 of 3</span><span class="why w">Universities 1 of 1 · city limit</span></div><div class="ds" style="margin:6px 0 0;font-size:12px;color:var(--muted)">Riverford is Lv 1: one university. At Lv 3 it may have two.</div></div>`;
+const goalD=`<div class="opt"><div class="ot" style="min-height:30px"><div class="t"><div class="nm">What to research</div></div></div>
+ <div class="rx s"><div class="rb"></div><div class="rt"><div class="rn">Recommended path${defl('default')}</div><div class="rd">Follows the star in the tree.</div></div></div>
+ <div class="rx"><div class="rb"></div><div class="rt"><div class="rn">Reach an era</div><div class="rd">Picks what leads there fastest.</div></div><div class="eras" style="width:230px"><span class="d">I</span><span>II</span><span class="s">III</span><span>IV</span><span>V</span></div></div>
+ <div class="rx"><div class="rb"></div><div class="rt"><div class="rn">Reach one technology</div><div class="rd">Its needs come first.</div></div><div class="sel" style="width:230px">Engineering<i>▾</i></div></div></div>`;
+const inl=(t,d,seg)=>`<div class="opt"><div class="inl"><div class="t"><div class="nm">${t}</div><div class="ds">${d}</div></div>${seg}</div></div>`;
+const segs={order:`<div class="seg"><span class="s">Balanced</span><span>Economy</span><span>Defence</span><span>Military</span></div>`,rival:`<div class="seg"><span class="s">Prefer them</span><span>Treat the same</span></div>`,gift:`<div class="seg"><span class="s">Ask me</span><span>Pick for me</span></div>`};
+h+=R('wrapcap','r01',`<div class="cap">Research autopilot · phone, top and scrolled</div><div class="pair" style="padding:0;background:none">
+ <div class="ph">${bgi('r6-research-phone.png',.7)}${win('left:12px;right:12px;top:12px',winh('flask','Research autopilot','Round 46 · on'),master('flask','Autopilot','Starts a technology in every free university.')+nowCard+queue+goalBlk)}<div class="fade">scrolls</div></div>
+ <div class="ph">${bgi('r6-research-phone.png',.7)}${win('left:12px;right:12px;top:12px',winh('flask','Research autopilot','Round 46 · on'),orderBlk+rivalBlk+giftBlk+mastBlk+bldBlk)}<div class="fade">scrolls</div></div></div>`);
+h+=R('fr','r02',bgi('r6-research-desktop.png',.7)+`<div class="win abs" style="left:60px;right:60px;top:8px">${winh('flask','Research autopilot','Round 46 · 1 university · Era I, gate to II at 58 % of 60 %')}
+ <div class="winb" style="flex-direction:row;gap:12px;padding:10px 12px 12px"><div class="col" style="flex:1;gap:7px">${master('flask','Autopilot','Starts a technology in every free university.')}${goalD}${inl('When several fit, prefer','Breaks ties only',segs.order)}${inl('Rival or ally technologies','30 % less time',segs.rival)}${inl('Era gift','“Pick”: your army’s main line',segs.gift)}</div>
+ <div class="col" style="flex:1;gap:7px">${nowCard}${queue}${mastBlk}${bldBlk}</div></div></div>`);
+/* r03 tree */
+h+=R('fr','r03',`<div class="bgi" style="background-image:url(ref/r6-research-desktop.png)"></div>
+ <div class="abs" style="left:740px;top:38px;width:406px;height:46px;border-radius:23px;border:1px solid var(--gold);background:rgba(227,194,126,.14);display:flex;align-items:center;gap:10px;padding:0 8px 0 16px;color:var(--gold);font-weight:700;font-size:14px;font-family:Roboto,sans-serif">${I('loop',20)}<span style="flex:1">Autopilot · Recommended path</span><span style="width:60px;height:32px;position:relative;border-radius:16px;background:var(--gold);display:block"><i style="position:absolute;right:3px;top:4px;width:24px;height:24px;border-radius:50%;background:#241A08"></i></span></div>
+ <div class="tech-tag" style="left:524px;top:466px">NEXT</div>
+ <div class="tech-tag" style="left:276px;top:611px;background:#8fbdf2">AUTO · catch-up</div>
+ <div class="abs" style="left:930px;top:452px;width:310px;font-family:Roboto,sans-serif"><div class="note info" style="flex-direction:column;gap:6px;background:rgba(19,26,36,.96)"><div style="display:flex;gap:8px;color:#bcd6f6;font-weight:600">${I('loop',18)}Autopilot queue</div><div>Medicine is next. It starts by itself when Archery is done, in 2 rounds. You can still start research by hand; autopilot leaves that university alone.</div><div style="color:var(--gold);font-weight:700;height:44px;display:flex;align-items:center">Autopilot settings ›</div></div></div>
+ <div class="cl l" style="left:1150px;top:94px;width:110px;display:none"></div>
+ <div class="cl t" style="left:760px;top:92px;width:330px">New: one strip shows the goal and switches the area on or off right in the tree</div>`);
+
+/* ---------------- C. architects / city plan ---------------- */
+const jobi=(ic,name,sub,st,c,o={})=>`<div class="job ${o.run?'run':''}"><div class="grip">${I('grip',20)}</div><div class="ji">${I(ic)}</div><div class="jt"><div class="jn">${name}${sub?` <em>${sub}</em>`:''}${o.tag?`<span class="tag2">${o.tag}</span>`:''}</div><div class="js ${st[0]}"><span class="sdot"></span>${st[1]}</div>${c?`<div class="jc">${c}</div>`:''}</div><div class="more">⋯</div></div>`;
+const cpHead=(x)=>`<div class="cph"><div class="pt" style="background-image:url(ref/${x.img});background-size:${x.bs};background-position:${x.bp}"></div><div style="flex:1;min-width:0"><div class="nm">Riverford</div><div class="hb"><div class="bar g"><i style="width:100%"></i></div><small>200/200</small><span class="lv">Lv 1</span></div></div><div class="ic2">${I('sliders',24)}</div>${X}</div>`;
+const HP={img:'r3-city-selected-phone.png',bs:'390px 800px',bp:'-22px -521px'};
+const HD={img:'r3-city-selected-desktop.png',bs:'1280px 720px',bp:'-273px -503px'};
+const tabs=(a,n)=>`<div class="cptabs"><span class="${a===0?'s':''}">Actions</span><span class="${a===1?'s':''}">Plan <span class="cnt">${n}</span></span></div>`;
+const inner=(a)=>`<div class="seg"><span class="${a===0?'s':''}">${I('hammer',18)} Build <small>4</small></span><span class="${a===1?'s':''}">${I('swords',18)} Train <small>3</small></span></div>`;
+const goalsRow=`<div class="sel" style="width:100%"><span style="font-weight:500"><span class="muted">Goals:</span> Research, Towers 2</span><i>›</i></div>`;
+const buildJobs=[
+ jobi('tower','Tower ×2','front side',['s-way','Architect on the way · 1 of 2'],cost({s:60,w:30,i:20}),{run:true,tag:'goal'}),
+ jobi('wall','Wall ring','east side, 6 segments',['s-wait','Waiting for stone · 12 of 40'],cost({s:40,w:10})+' a segment'),
+ jobi('book','Library','1 of 3 libraries',['s-idle','Waiting for a free architect'],cost({w:100,s:80,i:20}),{tag:'goal'}),
+ jobi('saw','Sawmill','',['s-idle','Queued'],cost({w:80,s:30}))
+];
+const nextR=`<div class="next">${I('info',20)}<div><b>Next round:</b> 1 tower starts<br><span class="muted">Wall ring waits for stone · 1 of 3 architects free</span></div></div>`;
+const addb=t=>`<div class="addbtn">${I('plus',20,2.2)}${t}</div>`;
+// a01 phone build
+h+=R('ph','a01',bgi('r3-city-selected-phone.png',.22)+`<div class="cp" style="left:8px;right:8px;top:74px;bottom:8px">${cpHead(HP)}${tabs(1,7)}<div class="cpb">${inner(0)}
+ ${buildJobs.join('')}${goalsRow}${addb('Add job')}${nextR}</div></div>
+ <div class="cl b" style="left:176px;top:20px;width:200px">New tab beside “Actions”. The number counts all lines of this city.</div>`);
+// a02 desktop
+const trainJobsD=(dim)=>[
+ `<div class="job run"><div class="grip">${I('grip',20)}</div><div class="ji">${I('shield')}</div><div class="jt"><div class="jn">3 × Soldier Troop <em>Barracks</em></div><div class="js s-wait"><span class="sdot"></span>Waiting for iron · 12 of 30</div><div class="jc">2 of 3 trained</div></div><div class="more">⋯</div></div>`,
+ `<div class="job"><div class="grip">${I('grip',20)}</div><div class="ji">${I('flag')}</div><div class="jt"><div class="jn">2 × Commander <em>Town centre</em></div><div class="js s-run"><span class="sdot"></span>Next round</div><div class="jc">${cost({f:70})} each</div></div><div class="more">⋯</div></div>`,
+ `<div class="job"><div class="grip">${I('grip',20)}</div><div class="ji">${I('house')}</div><div class="jt"><div class="jn">1 × Settler <em>every round, until 6 cities</em></div><div class="js s-run"><span class="sdot"></span>Next round · 4 of 6 cities</div><div class="jc">${cost({f:100})}</div></div><div class="more">⋯</div></div>`
+].join('');
+const ruleRow=`<div class="rrow" style="align-items:flex-end"><div style="flex:1"><span class="lb">Train</span><div class="sel">If affordable<i>▾</i></div></div><div style="flex:1"><span class="lb">Keep in store</span><div class="sel">25 %<i>▾</i></div></div><div style="flex:1"><span class="lb">Per building a round</span><div class="sel">No limit<i>▾</i></div></div></div>`;
+const trainNext=`<div class="next">${I('info',20)}<div><b>Next round:</b> 1 Soldier Troop is held back (no iron), 2 Commanders, 1 Settler · ${cost({f:240})}<br><span class="muted">Keeps 25 % of the store.</span></div></div>`;
+const colBuild=`<div class="col" style="gap:7px"><div class="colh">${I('hammer',16)} Build <span class="sp2"></span><span class="muted" style="text-transform:none;letter-spacing:0;font-weight:500">1 of 3 architects free</span></div>${buildJobs.slice(0,3).join('')}${goalsRow}${addb('Add job')}</div>`;
+const colTrain=`<div class="col" style="gap:7px"><div class="colh">${I('swords',16)} Train <span class="sp2"></span><span class="muted" style="text-transform:none;letter-spacing:0;font-weight:500">Barracks · Town centre</span></div>${trainJobsD()}${ruleRow}${addb('Add line')}</div>`;
+const deskPanel=(body,extra='')=>`<div class="cp" style="left:150px;width:980px;top:36px;bottom:10px">${cpHead(HD)}${tabs(1,7)}<div class="cpb" style="padding-top:4px">${body}${extra}</div></div>`;
+h+=R('fr','a02',bgi('r3-city-selected-desktop.png',.28)+`<div class="cp" style="left:150px;width:980px;bottom:10px">${cpHead(HD)}${tabs(1,7)}<div class="cpb" style="padding-top:2px"><div class="col2">${colBuild}${colTrain}</div><div class="next" style="justify-content:flex-start">${I('info',20)}<div><b>Next round, both lists:</b> 1 tower, 2 Commanders, 1 Settler · ${cost({s:60,w:30,i:20,f:240})} <span class="muted">· 25 % of the store stays</span></div></div></div></div>
+ <div class="cl r" style="left:16px;top:330px;width:118px">Desktop: Build and Train side by side</div>`);
+// a03 pair: add job + goals
+const pick=(ic,n,d,o={})=>`<div class="pick ${o.dis?'dis':''}"><div class="ji">${I(ic)}</div><div class="pt2"><div class="pn">${n}</div><div class="pd">${d}</div></div><div class="go">Add</div></div>`;
+const addSheet=`<div class="sheet" style="top:70px"><div class="grab"></div><div class="sh"><h3>Add a build job · Riverford</h3>${X}</div><div class="cpb" style="gap:6px;padding-top:0">
+ <div class="seg"><span class="s">Possible now <small>6</small></span><span>All 12</span></div>
+ <div class="pick" style="flex-direction:column;align-items:stretch;border-color:var(--gold);background:rgba(227,194,126,.08)"><div style="display:flex;align-items:center;gap:10px"><div class="ji">${I('tower')}</div><div class="pt2"><div class="pn">Defensive Tower</div><div class="pd">${cost({s:60,w:30,i:20})}</div></div></div>
+  <div style="display:flex;gap:8px;align-items:center;margin-top:8px"><div class="stepper"><b>−</b><span>2</span><b>+</b></div><div class="sel" style="flex:1;min-width:0">Front side<i>▾</i></div><div class="go" style="height:44px;min-width:64px;padding:0 14px;border-radius:22px;background:var(--gold);color:#241A08;font-weight:700;display:flex;align-items:center;justify-content:center">Add</div></div></div>
+ ${pick('wall','Wall ring','Segments · '+cost({s:40,w:10}))}
+ ${pick('book','Library','1 of 3 · '+cost({w:100,s:80,i:20}))}
+ ${pick('saw','Sawmill','Researched · '+cost({w:80,s:30}))}
+ ${pick('mill','Mill','Researched · '+cost({w:60,s:20}))}
+ <div class="grp">Not possible here</div>
+ ${pick('uni','University','City limit: 1 of 1. A Lv 3 city may have 2.',{dis:true})}
+ ${pick('market','Market','Needs Trade',{dis:true})}
+ </div></div>`;
+const goalRow=(ic,n,d,on,extra='')=>`<div class="opt ${on?'acc':''}"><div class="ot"><div class="wi">${I(ic)}</div><div class="t"><div class="nm">${n}</div><div class="ds">${d}</div></div>${sw(on)}</div>${extra}</div>`;
+const goalSheet=`<div class="sheet" style="top:70px"><div class="grab"></div><div class="sh"><h3>Goals · Riverford</h3>${X}</div><div class="cpb" style="gap:6px;padding-top:0">
+ <div class="ds muted" style="font-size:12.5px;margin:0 2px 2px">A goal adds jobs to the end of the queue for you. You can reorder or skip them.</div>
+ ${goalRow('uni','Research buildings','Libraries (3 at most) and universities up to the city limit',true,`<div class="rrow" style="margin-top:2px"><span class="why g">Adds now: Library</span></div>`)}
+ ${goalRow('tower','Towers','At war, also a wall ring',true,`<div style="display:flex;align-items:center;gap:10px;margin-top:2px"><div class="stepper"><b>−</b><span>2</span><b>+</b></div><span class="xs muted">towers in this city</span><span class="why g" style="margin-left:auto">Adds now: 1</span></div>`)}
+ ${goalRow('market','Economy','Sawmill, mill, mason’s lodge, market, as far as researched',false)}
+ ${goalRow('anchor','Coast and air','Harbour, airfield, flak tower, when researched',false)}
+ </div></div>`;
+h+=R('wrapcap','a03',`<div class="cap">Add a job, and goals (phone)</div><div class="pair" style="padding:0;background:none"><div class="ph">${bgi('r3-city-selected-phone.png',.55)}${addSheet}</div><div class="ph">${bgi('r3-city-selected-phone.png',.55)}${goalSheet}</div></div>`);
+// a04 architects settings pair
+const archOpts1=`${master('hammer','Architects autopilot','Builds the jobs of every city plan, in order.')}
+ <div class="now"><div class="lbl2" style="margin:0 0 4px">Now</div><div class="big">5 jobs in 3 cities</div><div class="kv"><span><b>3</b> architects</span><span><b>2</b> building</span><span><b>1</b> free</span></div></div>
+ <div class="opt"><div class="ot" style="min-height:34px"><div class="t"><div class="nm">Money kept in the store</div></div></div><div class="seg"><span>0 %</span><span>10 %</span><span class="s">25 %</span><span>40 %</span></div><div class="ds" style="margin-top:6px;font-size:12.5px;color:var(--muted)">Same as Upgrades. Jobs that would dip into it wait.</div></div>
+ <div class="opt acc"><div class="ot"><div class="t"><div class="nm">At war: defence first${defl('on')}</div><div class="ds">Towers and walls jump the queue while someone is at war with you.</div></div>${sw(true)}</div></div>
+ <div class="opt"><div class="ot" style="min-height:34px"><div class="t"><div class="nm">No architect free</div></div></div><div class="seg"><span>Wait</span><span class="s">Train one<br><small>55 food</small></span></div><div class="ds" style="margin-top:6px;font-size:12.5px;color:var(--muted)">At most: <span class="link">no limit · set</span></div></div>`;
+const cityRow=(n,s,on)=>`<div class="arow ${on?'on':'off'}" style="min-height:60px"><div class="tx"><div class="nm" style="font-size:15px">${n}</div><div class="st">${s}</div></div><div class="swh">${sw(on)}</div><div class="chev">${I('chev',22,2)}</div></div>`;
+const archOpts2=`<div class="opt"><div class="ot"><div class="t"><div class="nm">Ask before an expensive job</div><div class="ds">Asks in the round report, and waits for your answer.</div></div>${sw(false)}</div><div class="ot" style="opacity:.75"><div class="t"><div class="nm" style="font-weight:600;font-size:14px">Above, in total</div></div><div class="stepper"><b>−</b><span style="min-width:56px">400</span><b>+</b></div></div></div>
+ <div class="opt"><div class="ot" style="min-height:34px"><div class="t"><div class="nm">Goals for every city</div><div class="ds">Starting point. A city’s own plan can differ.</div></div></div><div class="linechips"><span class="s">Research</span><span class="s">Towers 2</span><span>Economy</span><span>Coast &amp; air</span></div></div>
+ ${lab('Cities')}${cityRow('Riverford','4 jobs · 1 architect free',true)}${cityRow('Northgate','1 job · building',true)}${cityRow('Eastport','Autopilot off in this city',false)}
+ <div class="note">${I('info',18)}<span>Housing and city growth are separate city actions. Architects never do them.</span></div>`;
+h+=R('wrapcap','a04',`<div class="cap">Architects settings (phone, top and scrolled)</div><div class="pair" style="padding:0;background:none">
+ <div class="ph">${bgi('r8-map-idle-phone.png',.58)}${win('left:12px;right:12px;top:12px',winh('hammer','Architects','Round 46 · on'),archOpts1)}</div>
+ <div class="ph">${bgi('r8-map-idle-phone.png',.58)}${win('left:12px;right:12px;top:12px',winh('hammer','Architects','Round 46 · on'),archOpts2)}</div></div>`);
+
+/* ---------------- D. training ---------------- */
+const tabsT=(a)=>tabs(1,7);
+const trainJobsP=trainJobsD();
+const nextP=`<div class="next">${I('info',20)}<div><b>Next round:</b> 2 Commanders, 1 Settler · ${cost({f:240})}<br><span class="muted">Soldier Troop held back: no iron. 25 % of the store stays.</span></div></div>`;
+h+=R('ph','t01',bgi('r3-city-selected-phone.png',.22)+`<div class="cp" style="left:8px;right:8px;top:74px;bottom:8px">${cpHead(HP)}${tabs(1,7)}<div class="cpb">${inner(1)}
+ ${trainJobsP}${ruleRow.replace('<div style="flex:1"><span class="lb">Per building a round</span><div class="sel">No limit<i>▾</i></div></div>','')}${addb('Add line')}${nextP}</div></div>`);
+// t02 desktop with add popover
+const unitPick=(ic,n,d,o={})=>`<div class="pick ${o.open?'':''}" style="${o.open?'flex-direction:column;align-items:stretch;border-color:var(--gold);background:rgba(227,194,126,.08)':''}"><div style="display:flex;align-items:center;gap:10px;flex:1"><div class="ji">${I(ic)}</div><div class="pt2"><div class="pn">${n}</div><div class="pd">${d}</div></div>${o.open?'':'<div class="go">Add</div>'}</div>${o.open||''}</div>`;
+const pop=`<div class="abs" style="left:600px;top:150px;width:420px;background:rgba(19,26,36,.99);border:1px solid var(--gold);border-radius:14px;box-shadow:0 10px 40px rgba(0,0,0,.7);padding:10px;z-index:7;display:flex;flex-direction:column;gap:6px">
+ <div style="display:flex;align-items:center;gap:8px"><b style="flex:1;font-size:15px;color:var(--gold)">Add a training line</b><span class="xs muted">only what can be trained now</span></div>
+ <div class="cptabs" style="padding:0"><span class="s">Town centre</span><span>Barracks</span></div>
+ ${unitPick('house','Settler',cost({f:100}),{open:`<div style="display:flex;gap:8px;align-items:center;margin-top:8px"><div class="sel" style="flex:1;min-width:0;font-size:13.5px">Each round, until 6 cities<i>▾</i></div><div class="go" style="height:44px;min-width:64px;padding:0 14px;border-radius:22px;background:var(--gold);color:#241A08;font-weight:700;display:flex;align-items:center;justify-content:center">Add</div></div>`})}
+ ${unitPick('farmer','Farmer',cost({f:50}))}
+ ${unitPick('flag','Commander',cost({f:70}))}
+ ${unitPick('hammer','Architect',cost({f:55})+' · also trained by the Architects autopilot')}
+ <div class="xs muted" style="padding:2px 4px;display:flex;align-items:center;gap:6px">${I('lock',16)} 11 locked by research or buildings · <span class="link">Show why</span></div></div>`;
+h+=R('fr','t02',bgi('r3-city-selected-desktop.png',.28)+`<div class="cp" style="left:150px;width:980px;bottom:10px">${cpHead(HD)}${tabs(1,7)}<div class="cpb" style="padding-top:2px"><div class="col2"><div class="dimmed">${colBuild}</div>${colTrain}</div><div class="next">${I('info',20)}<div><b>Next round, both lists:</b> 1 tower, 2 Commanders, 1 Settler · ${cost({s:60,w:30,i:20,f:240})}</div></div></div></div>${pop}`);
+// t03 pair: empty + barracks add
+const tpl=(ic,t)=>`<div class="egi">${I(ic,20)}<span style="flex:1">${t}</span><span class="link">Use</span></div>`;
+const emptyPanel=`<div class="cp" style="left:8px;right:8px;top:74px;bottom:8px">${cpHead(HP)}${tabs(1,0)}<div class="cpb">${inner(1).replace('Build <small>4</small>','Build <small>0</small>').replace('Train <small>3</small>','Train <small>0</small>')}
+ <div class="empty2"><div class="art">${I('swords')}</div><h4>Nothing planned yet</h4><p>A line trains units in this city’s buildings, one after another, every round you can pay for it. Nothing happens until you add one.</p>${addb('Add line')}
+ <div class="eg" style="margin-top:12px"><div class="grp" style="text-align:left">Or start from an example</div>${tpl('shield','3 × Soldier Troop')}${tpl('house','1 Settler each round, until 6 cities')}${tpl('hammer','1 Architect when none is free')}</div></div></div></div>`;
+const baSheet=`<div class="sheet" style="top:150px"><div class="grab"></div><div class="sh"><h3>Add a training line</h3>${X}</div><div class="cpb" style="gap:6px;padding-top:0">
+ <div class="cptabs" style="padding:0"><span>Town centre</span><span class="s">Barracks</span></div>
+ ${unitPick('shield','Soldier Troop',cost({f:100,i:30}),{open:`<div style="display:flex;gap:8px;align-items:center;margin-top:8px"><div class="stepper"><b>−</b><span>3</span><b>+</b></div><div class="sel" style="flex:1;min-width:0;font-size:13.5px">Once<i>▾</i></div><div class="go" style="height:44px;min-width:64px;padding:0 14px;border-radius:22px;background:var(--gold);color:#241A08;font-weight:700;display:flex;align-items:center;justify-content:center">Add</div></div>`})}
+ <div class="grp">Locked</div>
+ ${unitPick('bow','Archer','Needs Archery · 2 rounds left',{}).replace('class="pick "','class="pick dis"')}
+ ${unitPick('horse','Rider','Needs Horseback riding',{}).replace('class="pick "','class="pick dis"')}
+ ${unitPick('ram','Battering Ram','Needs Siege engineering',{}).replace('class="pick "','class="pick dis"')}
+ <div class="note" style="margin-top:2px">${I('info',18)}<span>Locked units cannot be queued. They appear here as soon as they are researched.</span></div></div></div>`;
+h+=R('wrapcap','t03',`<div class="cap">First use, and adding a barracks line (phone)</div><div class="pair" style="padding:0;background:none"><div class="ph">${bgi('r3-city-selected-phone.png',.22)}${emptyPanel}</div><div class="ph">${bgi('r3-city-selected-phone.png',.55)}${baSheet}</div></div>`);
+document.getElementById('root').innerHTML=h;
+</script></body></html>

@@ -47,6 +47,9 @@ enum AutoNoticeKind {
 
   /// The auto-upgrade did nothing this round (the text says why).
   upgradeIdle,
+
+  /// The worker autopilot gave orders to workers this round.
+  autopilot,
 }
 
 class AutoNotice {
@@ -104,6 +107,11 @@ class AutoHarvestService {
   /// How far (in steps) the unit looks for the next tile with its resource.
   static const int searchRadius = 12;
 
+  /// When nothing free lies within [searchRadius] the unit looks farther, ring
+  /// by ring, up to the last of these (steps): a long walk is better than
+  /// waiting. Only tiles the player has seen count.
+  static const List<int> searchRadii = [12, 24, 40];
+
   /// An enemy fighter this close (in tiles) pauses the order.
   static const int dangerRadius = 3;
 
@@ -152,7 +160,8 @@ class AutoHarvestService {
   /// [playerId] is a human player. [seen] limits the targets to tiles the
   /// player has seen (null: all).
   static AutoPlan planTurn(GameState state, String playerId, Map<String, AutoOrder> orders,
-      {bool Function(Position)? seen}) {
+      {bool Function(Position)? seen, HarvestMemory? memory}) {
+    memory ??= HarvestMemory();
     final steps = <AutoStep>[];
     final notices = <AutoNotice>[];
     final dropped = <String>{};
@@ -172,7 +181,7 @@ class AutoHarvestService {
         continue;
       }
       if (planned++ >= maxUnitsPerTurn) break;
-      final plan = planUnit(s, playerId, unit.id, order, seen: seen);
+      final plan = planUnit(s, playerId, unit.id, order, seen: seen, memory: memory);
       steps.addAll(plan.steps);
       notices.addAll(plan.notices);
       dropped.addAll(plan.dropped);
@@ -188,7 +197,7 @@ class AutoHarvestService {
 
   /// The commands for one unit this turn, and the state they lead to.
   static UnitPlan planUnit(GameState state, String playerId, String unitId, AutoOrder order,
-      {bool Function(Position)? seen}) {
+      {bool Function(Position)? seen, HarvestMemory? memory}) {
     final steps = <AutoStep>[];
     final notices = <AutoNotice>[];
     final start = GameState.unitById(state.units, unitId);
@@ -215,21 +224,29 @@ class AutoHarvestService {
       if (unit == null || !unit.canAct) break;
       final tile = s.map.getTile(unit.position);
       if (_harvestableHere(unit, tile, resource)) {
+        memory?.assign(unitId, unit.position);
         final r = HarvestRules.harvest(s, playerId, unitId);
         if (!r.ok) break;
         steps.add(AutoStep(unitId, Harvest(playerId, unitId)));
         s = r.state;
         continue;
       }
-      final target = _target(s, playerId, unit, resource, seen);
+      final target = _target(s, playerId, unit, resource, seen, memory);
       if (target.position == null) {
+        memory?.forget(unitId);
         if (steps.isEmpty || steps.last.command is! MoveUnit) {
           notices.add(target.threatened
               ? AutoNotice(unitId, AutoNoticeKind.enemyNear, '$name waits this round: enemy near. Auto-harvest stays on.')
-              : AutoNotice(unitId, AutoNoticeKind.waiting, '$name: no ${resource.name} in reach, waiting'));
+              : AutoNotice(
+                  unitId,
+                  AutoNoticeKind.waiting,
+                  target.full
+                      ? '$name: every ${_place(resource)} within ${searchRadii.last} steps has its workers, waiting'
+                      : '$name: no ${resource.name} in reach, waiting'));
         }
         break;
       }
+      memory?.assign(unitId, target.position!);
       final dest = _stepToward(s, unit, target.position!);
       if (dest == null || dest == unit.position) {
         notices.add(AutoNotice(unitId, AutoNoticeKind.blocked, '$name: the way is blocked, waiting'));
@@ -269,11 +286,25 @@ class AutoHarvestService {
   /// by real path length (tiles away from home count as farther), ties by
   /// (y, x). `threatened` tells whether tiles were left out only because an
   /// enemy is close to them.
-  static ({Position? position, bool threatened}) _target(
-      GameState s, String playerId, Unit unit, ResourceType resource, bool Function(Position)? seen) {
+  static ({Position? position, bool threatened, bool full}) _target(
+      GameState s, String playerId, Unit unit, ResourceType resource, bool Function(Position)? seen,
+      [HarvestMemory? memory]) {
+    var threatened = false, full = false;
+    for (final radius in searchRadii) {
+      final t = _targetWithin(s, playerId, unit, resource, seen, memory, radius);
+      if (t.position != null) return t;
+      threatened |= t.threatened;
+      full |= t.full;
+    }
+    return (position: null, threatened: threatened, full: full);
+  }
+
+  static ({Position? position, bool threatened, bool full}) _targetWithin(
+      GameState s, String playerId, Unit unit, ResourceType resource, bool Function(Position)? seen,
+      HarvestMemory? memory, int radius) {
     // The same search the map uses to show where a unit can go: walls,
     // water, foreign buildings and hostile units are respected.
-    final reach = PathFinder.reachable(s, unit, searchRadius);
+    final reach = PathFinder.reachable(s, unit, radius);
     final home = [
       for (final b in s.buildings)
         if (b.ownerID == playerId) b.position,
@@ -281,6 +312,9 @@ class AutoHarvestService {
     final enemies = _enemies(s, playerId);
     final candidates = <(int, int, int)>[]; // (score, y, x)
     var threatened = false;
+    var full = false;
+    final kept = memory?.targetOf(unit.id);
+    Position? keptOk;
     for (final entry in reach.entries) {
       final p = entry.key;
       if (p == unit.position) continue;
@@ -292,10 +326,18 @@ class AutoHarvestService {
         threatened = true;
         continue;
       }
+      // The units agree: a tile takes only as many workers as its stock feeds.
+      if (memory != null && memory.claimsOn(p, except: unit.id) >= _room(unit, tile, resource)) {
+        full = true;
+        continue;
+      }
+      if (p == kept) keptOk = p;
       final atHome = home.any((h) => h.manhattanDistance(p) <= homeRadius);
       candidates.add((entry.value + (atHome ? 0 : awayPenalty), p.y, p.x));
     }
-    if (candidates.isEmpty) return (position: null, threatened: threatened);
+    if (candidates.isEmpty) return (position: null, threatened: threatened, full: full);
+    // A unit keeps the tile it chose as long as it is still good.
+    if (keptOk != null) return (position: keptOk, threatened: false, full: false);
     candidates.sort((a, b) {
       final byScore = a.$1.compareTo(b.$1);
       if (byScore != 0) return byScore;
@@ -303,7 +345,16 @@ class AutoHarvestService {
       return byY != 0 ? byY : a.$3.compareTo(b.$3);
     });
     final best = candidates.first;
-    return (position: Position(x: best.$3, y: best.$2), threatened: false);
+    return (position: Position(x: best.$3, y: best.$2), threatened: false, full: false);
+  }
+
+  /// How many workers [tile] can feed in one round: its stock over what one
+  /// unit takes in a round (all its actions on it), at least one.
+  static int _room(Unit unit, Tile tile, ResourceType resource) {
+    final per = (unit as HarvesterUnit).getHarvestAmount(resource) * (unit.maxActions < 1 ? 1 : unit.maxActions);
+    if (per <= 0) return 1;
+    final n = (tile.resourceAmount + per - 1) ~/ per;
+    return n < 1 ? 1 : n;
   }
 
   /// The farthest tile on the way to [target] that [unit] can move to this
@@ -365,6 +416,60 @@ class AutoHarvestService {
         ResourceType.iron => 'iron deposit',
         ResourceType.food => 'field',
       };
+}
+
+/// Which tile each harvesting unit has chosen, kept between turns (in memory
+/// only: after loading a game the units choose again). The units agree on it:
+/// a tile only takes as many units as its stock can feed, so twenty farmers
+/// that start on one spot spread over the fields instead of piling up on the
+/// nearest one.
+class HarvestMemory {
+  final Map<String, Position> _target = {};
+  final Map<Position, int> _count = {};
+
+  /// The tiles the units have chosen, by unit id (read only).
+  Map<String, Position> get targets => Map.unmodifiable(_target);
+
+  /// The tile [unitId] has chosen (null: none).
+  Position? targetOf(String unitId) => _target[unitId];
+
+  /// How many units other than [unitId] have chosen [p].
+  int claimsOn(Position p, {String? except}) {
+    final n = _count[p] ?? 0;
+    return except != null && _target[except] == p ? n - 1 : n;
+  }
+
+  void assign(String unitId, Position p) {
+    if (_target[unitId] == p) return;
+    forget(unitId);
+    _target[unitId] = p;
+    _count[p] = (_count[p] ?? 0) + 1;
+  }
+
+  void forget(String unitId) {
+    final old = _target.remove(unitId);
+    if (old == null) return;
+    final n = (_count[old] ?? 1) - 1;
+    if (n <= 0) {
+      _count.remove(old);
+    } else {
+      _count[old] = n;
+    }
+  }
+
+  /// Forgets every unit that is not in [ids].
+  void keepOnly(Set<String> ids) {
+    for (final id in _target.keys.where((k) => !ids.contains(k)).toList()) {
+      forget(id);
+    }
+  }
+
+  void clear() {
+    _target.clear();
+    _count.clear();
+  }
+
+  int get length => _target.length;
 }
 
 /// The plan for one unit.

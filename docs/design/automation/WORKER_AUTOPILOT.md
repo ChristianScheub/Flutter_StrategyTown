@@ -1,5 +1,10 @@
 # Handwerker-Autopilot: verteilen statt Haufen
 
+<<<<<<< HEAD
+=======
+**Gebaut** (Branch `autopilot-workers`): Abstimmung beim Ernten und Autopilot je Typ mit „Ernten“ und „Bauen“ für Bauer, Holzfäller und Bergmann gleich. Entschieden: standardmäßig aus, keine Obergrenze je Stadt (es gilt: so lange es freie Plätze gibt und man zahlen kann). Die Zuweisung ist ein Greedy in Einheiten-ID-Reihenfolge, nicht die Sortierung aller Paare aus Abschnitt 2.
+
+>>>>>>> origin/main
 Konzept, kein Code. Erster kleiner Schritt aus `CONCEPT.md`: Bauern, Holzfäller und Bergleute sollen sich ohne Klicks sinnvoll verteilen, auch wenn man beliebig viele ausbildet.
 
 ## 1. Das Problem, gemessen
@@ -65,7 +70,11 @@ Ablauf einer Einheit im Modus B:
 4. **Solange das Geld fehlt**: die Einheit erntet unterwegs oder am Standplatz, statt zu warten (Option „erst ernten, dann bauen“), sodass das Warten nicht kostet.
 5. **Budget**: bei vielen neuen Einheiten gleichzeitig würden mehr Hütten geplant, als das Geld reicht. Der Läufer rechnet die geplanten Kosten mit (Summe der reservierten Hütten gegen den Vorrat nach Reserve), der Rest erntet.
 
+<<<<<<< HEAD
 **Obergrenze**: je Stadt höchstens N Hütten (Standard: so viele, wie es für die Stadt Platz im Umkreis gibt, einstellbar, z. B. 4, 6, 8, „alle“). Ist die Grenze erreicht, wechseln weitere Einheiten auf A (ernten) oder bleiben in Bereitschaft. Eine nützliche Mischung ist „bis N Hütten bauen, der Rest erntet“.
+=======
+**Keine Obergrenze** (entschieden): Es wird gebaut, solange es freie Plätze im Umkreis gibt und das Geld reicht. Wer nichts mehr bauen kann, erntet.
+>>>>>>> origin/main
 
 **Verteilung der Hütten**: gleichmäßig auf Städte (die Stadt mit den wenigsten zuerst, so wie die Computerspieler es tun), innerhalb der Stadt nächstes Feld zuerst, damit die Hütten nicht an der Grenze verstreut stehen.
 

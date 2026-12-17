@@ -1,0 +1,88 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Worker autopilot v2</title>
+<link rel="stylesheet" href="base.css"><link rel="stylesheet" href="wa.css"></head><body>
+<svg width="0" height="0" style="position:absolute"><defs>
+<symbol id="farmer" viewBox="0 0 24 24"><path d="M12 22V9"/><path d="M12 9c-2-1-3-3-3-6 2 1 3 3 3 6zM12 9c2-1 3-3 3-6-2 1-3 3-3 6zM12 15c-2-.5-4-2-4-5 2 .5 4 2 4 5zM12 15c2-.5 4-2 4-5-2 .5-4 2-4 5z"/></symbol>
+<symbol id="lumber" viewBox="0 0 24 24"><path d="M6 21L16 6"/><path d="M12.500 8.500C11 5 14 3 18 3c1 3 0 6-3 7.500z"/></symbol>
+<symbol id="miner" viewBox="0 0 24 24"><path d="M5 21L15 8"/><path d="M3 10c3-6 12-7 18-2-6-1-10 0-13 4"/></symbol>
+<symbol id="loop" viewBox="0 0 24 24"><path d="M4 12a8 8 0 0 1 14-5l2 2M20 12a8 8 0 0 1-14 5l-2-2M20 4v5h-5M4 20v-5h5"/></symbol>
+<symbol id="gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/></symbol><symbol id="check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.7 2.7L16 9.5"/></symbol>
+<symbol id="pause" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M10 8.5v7M14 8.5v7"/></symbol>
+</defs></svg>
+<div id="root"></div>
+<script>
+const I=(n,w=22)=>`<svg style="flex:none" viewBox="0 0 24 24" width="${w}" height="${w}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#${n}"/></svg>`;
+const T={farmer:['Farmers','farmer','Harvests by itself, spread over the fields.','Builds a farm at the nearest free site.'],
+lumber:['Lumberjacks','lumber','Cuts wood by itself, spread over the forests.','Builds a lumber camp at the nearest free site.'],
+miner:['Miners','miner','Mines stone by itself. Iron stays manual.','Builds a mine at the nearest free site.']};
+const pills=m=>`<div class="pills"><span class="${m==='off'?'s':''}">Off</span><span class="${m==='harvest'?'s':''}">Harvest</span><span class="${m==='build'?'s':''}">Build</span></div>`;
+function card(k,mode,live,o={}){const t=T[k];const on=mode!=='off';
+ const desc=mode==='off'?'You give the orders.':mode==='harvest'?t[2]:t[3];
+ let l='';if(on&&live){const w=mode==='harvest'?'waiting, no free field':'waiting';l=`<div class="liv"><span class="g"><b>${live[0]}</b> on autopilot</span>${mode==='build'?`<span><b>${live[1]}</b> on their way to build</span>`:''}<span class="w"><b>${live[2]}</b> ${w}</span></div>`;}
+ const head=`<div class="wi">${I(t[1])}</div><div class="wt"><div class="wn">${t[0]}</div>${o.wide?`<div class="wd">${desc}</div>`:''}</div>`;
+ if(o.wide)return `<div class="wcard ${on?'acc':''}"><div class="wrow">${head}${pills(mode)}</div>${l}${o.extra||''}</div>`;
+ return `<div class="wcard ${on?'acc':''}"><div class="wrow">${head}</div>${pills(mode)}<div class="wd">${desc}</div>${l}${o.extra||''}</div>`;}
+const take=n=>`<div class="wcard blue"><div class="wrow"><div class="wt"><div class="wn" style="font-size:14.5px">${n} workers taken over</div><div class="wd" style="margin:2px 0 0">Left alone until they get an order.</div></div><div class="gold-btn">${I('loop',20)}Give back</div></div></div>`;
+const lab=t=>`<div class="slab">${t}</div>`;
+const tabs=a=>`<div class="tabs2"><span class="${a===0?'s':''}">Workers</span><span class="${a===1?'s':''}">How it works</span></div>`;
+const howList=`<ul class="howl"><li><b>Harvest:</b> workers spread over the fields. A field takes only as many workers as its stock feeds in a round, so twenty farmers that start together do not pile up on one field.</li><li><b>Build:</b> the worker walks to the nearest free site and builds there; it becomes the building. No two workers go to the same site. Until it can be paid, the worker harvests. No limit: it goes on as long as there are free sites and you can pay.</li><li><b>Miners</b> take stone only; iron has no autopilot.</li><li>A worker you move or give an order by hand is left alone until you give it an order again.</li><li>It acts for you on your turn. What it did is in the round report. Saved with the game; off in a new game.</li></ul>`;
+const win=(inner,sub)=>`<div class="winh"><span class="gold">${I('loop',24)}</span><div class="t"><h2>Worker autopilot</h2><p>${sub||'Round 46 · 17 workers on autopilot'}</p></div><div class="x">✕</div></div><div class="winb">${inner}</div>`;
+const MAIN=wide=>win(tabs(0)+lab('Autopilot per worker type')+card('farmer','harvest',[12,0,4],{wide})+card('lumber','build',[5,3,0],{wide})+card('miner','off',null,{wide})+lab('Taken over')+take(4));
+const HOW=win(tabs(1)+howList);
+const R=(id,cls,inner)=>`<div class="${cls}" id="${id}">${inner}</div>`;
+const bg=(f,dim)=>`<div class="bg" style="background-image:url(ref/${f})"></div><div class="shade" style="background:rgba(6,9,14,${dim})"></div>`;
+const chip=(txt,cls='',ic='loop')=>`<div class="uchip ${cls}">${I(ic,20)}<span>${txt}</span></div>`;
+let h='';
+// w01 phone
+h+=R('w01','phone',bg('r8-map-idle-phone.png',.55)+`<div class="win abs" style="left:12px;right:12px;top:12px">${MAIN(false)}</div>`);
+// w02 desktop
+h+=R('w02','frame',bg('r8-map-idle-desktop.png',.5)+`<div class="win abs" style="left:340px;width:600px;top:40px">${MAIN(true)}</div>`);
+// w03 menu (unchanged idea)
+const ic=p=>`<svg style="flex:none" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#EDEDED" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
+h+=R('w03','phone',`<div class="bg" style="background-image:url(ref/01-worker-autopilot-menu-3d-phone.png)"></div>
+<div class="abs" style="left:10px;top:556px;width:218px;height:104px;background:#171f2b"></div>
+<div class="abs mrow" style="left:10px;top:560px;width:218px;padding:0 14px;gap:14px;font-weight:500">${ic('<path d="M7 11l5-5 5 5M7 18l5-5 5 5"/>')}<span style="flex:1">Auto-upgrade</span></div>
+<div class="abs mrow" style="left:10px;top:608px;width:218px;padding:0 8px 0 12px;gap:12px;font-size:14px;font-weight:500;border:1px solid var(--gold);border-radius:6px;background:rgba(227,194,126,.10)">${ic('<circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-3.5 2.5-6 6-6s6 2.5 6 6"/><circle cx="18" cy="14" r="1.8"/>')}<span style="flex:1;white-space:nowrap">Worker autopilot</span><span class="badge-on">On</span></div>
+<div class="callout" style="left:236px;top:230px;width:140px">Same spot. “(on)” in the text becomes a gold “On” pill (also for Auto-upgrade).</div>`);
+// w04 real unit panel, phone: replace the Auto-harvest chip
+h+=R('w04','phone',`<div class="bg" style="background-image:url(ref/r1-unit-selected-worker-phone.png)"></div>
+<div class="abs" style="left:139px;top:622px;width:166px;height:52px;background:#161D25"></div>
+<div class="abs" style="left:140px;top:629px">${chip('Autopilot: Build')}</div>
+<div class="callout b" style="left:100px;top:566px;width:215px;display:none"></div>
+<div class="callout t" style="left:150px;top:688px;width:0;display:none"></div>`);
+// w05 report
+h+=R('w05','phone',bg('r8-map-idle-phone.png',.3)+`<div class="hud abs" style="left:8px;right:8px;top:146px"><div class="hud-h" style="padding:12px 8px 0 14px;align-items:center"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#EFE8DA" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><div class="t"><b style="font-size:16px">While you waited</b> <span class="muted xs">round 46 → 47</span></div><div class="x">✕</div></div>
+<div class="sec gold">Needs you · 1</div><div class="rline" style="border:0"><span class="gold">${I('pause')}</span><span style="flex:1">Farmer: every field in reach has its workers, waiting (×4)</span></div>
+<div class="sec good">Done · 4</div>
+<div class="rline" style="background:rgba(227,194,126,.07);border-top:1px solid rgba(227,194,126,.35)"><span class="gold">${I('loop')}</span><span style="flex:1"><b class="gold">Autopilot:</b> 3 lumberjacks on their way to build lumber camps, 2 farmers harvest</span><span class="gold" style="font-size:20px;width:30px;text-align:center">›</span></div>
+<div class="rline"><span class="good">${I('check')}</span><span>Lumberjack built a Lumber Camp at (6, 10)</span></div>
+<div class="rline"><span class="good">${I('check')}</span><span>Lumberjack built a Lumber Camp at (5, 8)</span></div></div>`);
+// w06 states (windows, phone width)
+const cell=(lab,inner)=>`<div class="cell" style="padding-top:26px"><div class="lbl">${lab}</div><div class="win" style="width:366px">${inner}</div></div>`;
+const mini=(inner)=>`<div class="winh"><span class="gold">${I('loop',24)}</span><div class="t"><h2>Worker autopilot</h2><p>Round 46</p></div><div class="x">✕</div></div><div class="winb">${inner}</div>`;
+h+=R('w06','abs0',`<div style="display:grid;grid-template-columns:366px 366px;gap:14px 24px;width:828px;padding:6px 20px 20px;background:#0b1018;border-radius:16px">
+${cell('Off · new game',mini(card('lumber','off')+'<div class="empty">Nothing is automated yet. Pick Harvest or Build and workers without an order act on their own, including the ones you train later.</div>'))}
+${cell('Nothing to do · no free site',mini(card('farmer','build',[0,0,4],{extra:'<div class="warnline"><b>!</b><span>No free site in reach. 4 farmers wait and harvest. They build as soon as a site opens or they can pay.</span></div>'})))}
+${cell('Built · after a round',mini(card('lumber','build',[2,0,0],{extra:'<div class="warnline ok"><b>✓</b><span>3 lumber camps built last round. Each worker became its building.</span></div>'})))}
+${cell('“How it works” tab',mini(tabs(1)+howList))}
+</div>`);
+// w07 overview desktop on real unit panel
+h+=R('w07','frame',`<div class="bg" style="background-image:url(ref/r1-unit-selected-worker-desktop.png)"></div>
+<div class="abs" style="left:388px;top:560px;width:166px;height:50px;background:#161D25"></div>
+<div class="abs" style="left:392px;top:565px">${chip('Autopilot: Build')}</div>
+<div class="hud abs" style="right:10px;top:176px;width:360px"><div class="sec good" style="padding-top:10px">Done · 3</div>
+<div class="rline" style="background:rgba(227,194,126,.07);border-top:1px solid rgba(227,194,126,.35)"><span class="gold">${I('loop')}</span><span style="flex:1"><b class="gold">Autopilot:</b> 3 lumberjacks on their way to build lumber camps, 2 farmers harvest</span><span class="gold" style="font-size:20px">›</span></div>
+<div class="rline"><span class="good">${I('check')}</span><span>Lumberjack built a Lumber Camp at (6, 10)</span></div></div>
+<div class="callout b" style="left:8px;top:48px;width:200px">1 · Menu entry (always). Opens the window.</div>
+<div class="callout r" style="left:560px;top:560px;width:230px;display:none"></div>
+<div class="callout" style="left:566px;top:420px;width:230px">2 · The chip sits in the real unit panel, in the Auto-harvest slot. Tap opens the window.</div>
+<div class="callout r" style="right:392px;top:196px;width:180px">3 · Report line, tap opens the window</div>
+<div class="callout" style="right:72px;top:430px;width:210px;background:#2a3546;color:var(--text);border:1px solid var(--rim)">Not added: a 6th round button. Set once and forget; the menu and the unit panel are enough.</div>`);
+// w08 chip states
+h+=R('w08','abs0',`<div style="width:760px;padding:18px 20px 22px;background:#161D25;border:1px solid var(--rim);border-radius:12px;display:grid;grid-template-columns:1fr 1fr;gap:18px 30px">
+<div><div class="lbl2">Mode: Build</div>${chip('Autopilot: Build')}</div>
+<div><div class="lbl2">Mode: Harvest</div>${chip('Autopilot: Harvest','','check')}</div>
+<div><div class="lbl2">Mode: Off (existing chip stays)</div><div class="uchip off">${I('check',20)}<span>Auto-harvest on</span></div></div>
+<div><div class="lbl2">Taken over by hand · tap gives it back</div>${chip('Taken over · Give back','blue')}</div>
+</div>`);
+document.getElementById('root').innerHTML=h;
+</script></body></html>

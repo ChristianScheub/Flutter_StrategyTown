@@ -26,6 +26,19 @@ class AutoHarvestSave {
   /// for a save without any), until the game screen takes them over.
   static AutoUpgradeSettings? pendingUpgrade;
 
+  /// The worker autopilot of a save goes under its own key.
+  static const String workersKeyPrefix = 'auto_workers_';
+
+  static String workersKeyFor(String saveKey) => '$workersKeyPrefix$saveKey';
+
+  /// The autopilot's bookkeeping to save with the next game saved (set by the
+  /// game screen); null: it is off.
+  static Map<String, dynamic>? Function()? workersToSave;
+
+  /// The autopilot of the game loaded last, until the game screen takes it
+  /// over (null: not loaded; a save without one gives an empty map).
+  static Map<String, dynamic>? pendingWorkers;
+
   /// Where the orders of the save [saveKey] are kept.
   static String keyFor(String saveKey) => '$keyPrefix$saveKey';
 
@@ -43,6 +56,12 @@ class AutoHarvestSave {
       await store.write(upgradeKeyFor(saveKey), jsonEncode(upgrade.toJson()));
     } else {
       await store.remove(upgradeKeyFor(saveKey));
+    }
+    final workers = workersToSave?.call();
+    if (workers != null) {
+      await store.write(workersKeyFor(saveKey), jsonEncode(workers));
+    } else {
+      await store.remove(workersKeyFor(saveKey));
     }
     final orders = ordersToSave?.call() ?? const <String, AutoOrder>{};
     if (orders.isEmpty) {
@@ -75,10 +94,23 @@ class AutoHarvestSave {
       }
     }
     pendingUpgrade = upgrade;
+    // The worker autopilot: an old save has none (off).
+    Map<String, dynamic> workers = {};
+    final workersText = await store.read(workersKeyFor(saveKey));
+    if (workersText != null) {
+      try {
+        final decoded = jsonDecode(workersText);
+        if (decoded is Map<String, dynamic>) workers = decoded;
+      } catch (_) {
+        workers = {};
+      }
+    }
+    pendingWorkers = workers;
   }
 
   static Future<void> deleteFor(SaveStore store, String saveKey) async {
     await store.remove(keyFor(saveKey));
     await store.remove(upgradeKeyFor(saveKey));
+    await store.remove(workersKeyFor(saveKey));
   }
 }

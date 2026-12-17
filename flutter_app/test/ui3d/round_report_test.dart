@@ -82,6 +82,17 @@ void main() {
       expect(quiet.urgent, isFalse);
     });
 
+    test('the same news from many units is one line with a count; "every field has its workers" is left out', () {
+      final s = world(testMap(), [unitAt(UnitType.farmer, 3, 3, id: 'f')]);
+      final e = RoundReport.fromNotices(s, const [
+        AutoNotice('f', AutoNoticeKind.waiting, 'Farmer: no food in reach, waiting'),
+        AutoNotice('g', AutoNoticeKind.waiting, 'Farmer: no food in reach, waiting'),
+        AutoNotice('h', AutoNoticeKind.waiting, 'Farmer: no food in reach, waiting'),
+        AutoNotice('i', AutoNoticeKind.waiting, 'Farmer: every field within 40 steps has its workers, waiting'),
+      ]);
+      expect(e.map((x) => x.text), ['Farmer: no food in reach, waiting (\u00d73)']);
+    });
+
     testWidgets('the view: sections, places, "Show first", done folded', (tester) async {
       final looked = <Position>[];
       final r = RoundReport(5, 'player', const [
