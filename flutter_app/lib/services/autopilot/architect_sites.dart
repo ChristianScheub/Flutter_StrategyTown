@@ -32,21 +32,23 @@ class ArchitectSites {
     if (defence && enemy.isNotEmpty) {
       front = enemy.reduce((a, b) => a.manhattanDistance(city.position) <= b.manhattanDistance(city.position) ? a : b);
     }
-    final spots = <Position>{...area.freeSitesOf(state, cityId)};
-    if (type == BuildingType.harbour) {
-      // A harbour may stand at the coast just outside the city tiles too.
-      final reach = CityArea.radiusFor(city.level) + CityArea.countrysideReach;
-      for (var dx = -reach; dx <= reach; dx++) {
-        for (var dy = -reach; dy <= reach; dy++) {
-          spots.add(Position(x: city.position.x + dx, y: city.position.y + dy));
-        }
-      }
-    }
+    // The city tiles and the countryside round them: what the rules allow
+    // decides (towers and walls stand outside the city tiles, most others in).
+    final reach = CityArea.radiusFor(city.level) + CityArea.countrysideReach;
+    final core = {...area.coreOf(cityId)};
+    final spots = <Position>{
+      for (var dx = -reach; dx <= reach; dx++)
+        for (var dy = -(reach - dx.abs()); dy <= reach - dx.abs(); dy++)
+          Position(x: city.position.x + dx, y: city.position.y + dy),
+    };
+    final outsideType = CityArea.outsideOnly.contains(type) || type == BuildingType.harbour;
     final out = [
       for (final p in spots)
         if (!taken.contains(p) && allowed(state, me, type, p)) p,
     ];
-    int key(Position p) => front != null ? p.manhattanDistance(front) : p.manhattanDistance(city.position);
+    int key(Position p) =>
+        (front != null ? p.manhattanDistance(front) : p.manhattanDistance(city.position)) +
+        (!outsideType && !core.contains(p) ? 1000 : 0);
     out.sort((a, b) {
       final c = key(a).compareTo(key(b));
       if (c != 0) return c;

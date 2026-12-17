@@ -1,0 +1,210 @@
+// Pictures of the whole autopilot (hub, workers, research, architects, training, plan window, planned buildings): runs only with
+// --dart-define=SCREENSHOTS=true (see docs/pr-screenshots/README.md).
+@Tags(['screenshots'])
+library;
+
+import 'package:flutter/foundation.dart';
+// ignore: deprecated_member_use
+import 'package:flutter/material.dart';
+import 'package:flutter_city_frontend/screens/game_screen.dart';
+import 'package:flutter_city_frontend/services/auto_harvest/auto_harvest_provider.dart';
+import 'package:flutter_city_frontend/services/autopilot/architect_provider.dart';
+import 'package:flutter_city_frontend/services/autopilot/architect_settings.dart';
+import 'package:flutter_city_frontend/services/autopilot/research_provider.dart';
+import 'package:flutter_city_frontend/services/autopilot/research_settings.dart';
+import 'package:flutter_city_frontend/services/autopilot/training_provider.dart';
+import 'package:flutter_city_frontend/services/game/game_state_notifier.dart' show gameMapControllerProvider;
+import 'package:flutter_city_frontend/theme/app_theme.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:game_core/game_core.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'scenario.dart';
+import 'shot_tools.dart';
+
+const enabled = bool.fromEnvironment('SCREENSHOTS');
+
+void main() {
+  const me = 'ai_player_1';
+  late GameState base;
+  late Position capital;
+
+  setUpAll(() async {
+    await loadFonts();
+    GameRng.seed(5);
+    final played = withHuman(playedGame(seed: 5, rounds: 45), me);
+    final city = played.buildings.firstWhere((b) => b.ownerID == me && b.type == BuildingType.cityCenter);
+    capital = city.position;
+    // Workers that were just trained next to the capital.
+    Unit at(UnitType t, int dx, int dy) =>
+        UnitFactory.createUnit(t, Position(x: capital.x + dx, y: capital.y + dy), ownerID: me);
+    final workers = [
+      for (var i = 0; i < 6; i++) at(UnitType.lumberjack, i % 3 - 1, 1 + i ~/ 3),
+      for (var i = 0; i < 8; i++) at(UnitType.farmer, i % 4 - 2, -1 - i ~/ 4),
+      for (var i = 0; i < 2; i++) at(UnitType.miner, 2, i),
+    ];
+    var s = played.copyWith(units: [...played.units, ...workers]);
+    s = s.updatePlayerResources(
+        me, ResourcesCollection(resources: {for (final t in ResourceType.values) t: Resource(type: t, amount: 3000000)}));
+    base = s;
+  });
+
+  void shotTest(String name, Future<void> Function(WidgetTester tester) body) {
+    testWidgets(name, (tester) async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.linux;
+      final onError = FlutterError.onError;
+      FlutterError.onError = (details) {
+        if (!details.exceptionAsString().contains('overflowed')) onError?.call(details);
+      };
+      try {
+        await body(tester);
+      } finally {
+        FlutterError.onError = onError;
+        debugDefaultTargetPlatformOverride = null;
+      }
+    }, skip: !enabled);
+  }
+
+  ThemeData theme() {
+    final t = AppTheme.lightTheme;
+    const emoji = ['NotoColorEmoji', 'DejaVuSans'];
+    return t.copyWith(
+      textTheme: t.textTheme.apply(fontFamilyFallback: emoji),
+      primaryTextTheme: t.primaryTextTheme.apply(fontFamilyFallback: emoji),
+    );
+  }
+
+  Future<ProviderContainer> open(WidgetTester tester, GameState state,
+      {required bool map3d, Size size = desktop, Position? at}) async {
+    SharedPreferences.setMockInitialValues({'setting_3d_map': map3d});
+    final c = ProviderContainer();
+    addTearDown(c.dispose);
+    c.read(gameStateProvider.notifier).loadGameState(state.copyWith(cameraPosition: at ?? state.cameraPosition));
+    useSize(tester, size);
+    await tester.pumpWidget(UncontrolledProviderScope(
+      container: c,
+      child: shootable(MaterialApp(theme: theme(), home: const GameScreen(), debugShowCheckedModeBanner: false)),
+    ));
+    await settle(tester, frames: 6);
+    final controller = c.read(gameMapControllerProvider)!;
+    controller.setZoom?.call(map3d ? 0.6 : 0.8);
+    if (at != null) controller.jumpToPosition?.call(at);
+    await settle(tester);
+    // The introduction of the era stays until it is tapped away.
+    for (var i = 0; i < 4; i++) {
+      final ok = find.text('Understood');
+      if (ok.evaluate().isNotEmpty) {
+        await tester.tap(ok.first);
+        await settle(tester, frames: 6);
+        break;
+      }
+      await settle(tester, frames: 6);
+    }
+    addTearDown(() async {
+      await tester.pumpWidget(const SizedBox());
+    });
+    return c;
+  }
+
+
+  const all = [
+    ('3d-desktop', true, desktop),
+    ('3d-phone', true, phone),
+  ];
+
+  Future<void> openMenuTo(WidgetTester tester, String key) async {
+    await tester.tap(find.byIcon(Icons.menu).first);
+    await settle(tester, frames: 6);
+    await tester.tap(find.byKey(const ValueKey('menu-autopilot')));
+    await settle(tester, frames: 6);
+    if (key != 'hub') {
+      await tester.tap(find.byKey(ValueKey('hubArea-$key')));
+      await settle(tester, frames: 6);
+    }
+  }
+
+  for (final (label, map3d, size) in all) {
+    shotTest('hub $label', (tester) async {
+      final c = await open(tester, base, map3d: map3d, size: size, at: capital);
+      c.read(autoHarvestProvider).restoreWorkers({
+        'modes': {'lumberjack': 'build', 'farmer': 'harvest'},
+      });
+      c.read(researchAutopilotProvider).update(const ResearchSettings(enabled: true));
+      await openMenuTo(tester, 'hub');
+      await shoot(tester, '01-hub-$label');
+    });
+
+    shotTest('workers $label', (tester) async {
+      final c = await open(tester, base, map3d: map3d, size: size, at: capital);
+      c.read(autoHarvestProvider).restoreWorkers({
+        'modes': {'lumberjack': 'build', 'farmer': 'harvest'},
+      });
+      await openMenuTo(tester, 'workers');
+      await shoot(tester, '02-workers-$label');
+    });
+
+    shotTest('research $label', (tester) async {
+      await open(tester, base, map3d: map3d, size: size, at: capital);
+      await openMenuTo(tester, 'research');
+      await shoot(tester, '03-research-$label');
+    });
+
+    shotTest('architects $label', (tester) async {
+      final c = await open(tester, base, map3d: map3d, size: size, at: capital);
+      final city = base.buildings.firstWhere((b) => b.ownerID == me && b.type == BuildingType.cityCenter);
+      final a = c.read(architectAutopilotProvider);
+      a.add(city.id, BuildingType.defensiveTower);
+      a.add(city.id, BuildingType.library);
+      await openMenuTo(tester, 'architects');
+      await shoot(tester, '04-architects-$label');
+    });
+
+    shotTest('plan window $label', (tester) async {
+      final c = await open(tester, base, map3d: map3d, size: size, at: capital);
+      final city = base.buildings.firstWhere((b) => b.ownerID == me && b.type == BuildingType.cityCenter);
+      final a = c.read(architectAutopilotProvider);
+      a.add(city.id, BuildingType.defensiveTower);
+      a.add(city.id, BuildingType.library);
+      a.add(city.id, BuildingType.wall);
+      final t = c.read(trainingAutopilotProvider);
+      t.add(city.id, UnitType.farmer, 3);
+      t.add(city.id, UnitType.lumberjack, 1, everyRound: true);
+      await openMenuTo(tester, 'training');
+      await shoot(tester, '05-training-$label');
+      await tester.tap(find.byKey(ValueKey('trainingCity-${city.id}')));
+      await settle(tester, frames: 6);
+      await shoot(tester, '06-plan-window-$label');
+    });
+
+    shotTest('planned buildings on the map $label', (tester) async {
+      final c = await open(tester, base, map3d: map3d, size: size, at: capital);
+      final city = base.buildings.firstWhere((b) => b.ownerID == me && b.type == BuildingType.cityCenter);
+      final a = c.read(architectAutopilotProvider);
+      a.add(city.id, BuildingType.defensiveTower);
+      a.add(city.id, BuildingType.library);
+      a.add(city.id, BuildingType.wall);
+      a.update(const ArchitectSettings(enabled: true, trainArchitect: false, reserve: 40));
+      await settle(tester, frames: 12);
+      await shoot(tester, '07-planned-buildings-$label');
+    });
+
+    shotTest('worker chip $label', (tester) async {
+      final c = await open(tester, base, map3d: map3d, size: size, at: capital);
+      final farmer = base.units.firstWhere((u) => u.ownerID == me && u.type == UnitType.farmer);
+      c.read(gameControllerProvider).selectUnit(farmer.id);
+      await settle(tester, frames: 10);
+      await shoot(tester, '08-worker-chip-$label');
+    });
+  }
+
+  shotTest('planned buildings on the 2D map', (tester) async {
+    final c = await open(tester, base, map3d: false, size: desktop, at: capital);
+    final city = base.buildings.firstWhere((b) => b.ownerID == me && b.type == BuildingType.cityCenter);
+    final a = c.read(architectAutopilotProvider);
+    a.add(city.id, BuildingType.defensiveTower);
+    a.add(city.id, BuildingType.library);
+    await settle(tester, frames: 12);
+    await shoot(tester, '09-planned-buildings-2d');
+  });
+}
