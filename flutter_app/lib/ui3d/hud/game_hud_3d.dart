@@ -370,9 +370,22 @@ class _GameHud3DState extends State<GameHud3D> {
               ),
             ),
             Positioned(top: 0, left: 0, right: 0, child: _topBar(compact)),
-            Positioned(top: 64 + MediaQuery.paddingOf(context).top, right: 10, child: _scores(compact)),
-            if (widget.modeChip != null)
-              Positioned(top: 74 + MediaQuery.paddingOf(context).top, left: compact ? 172 : 214, child: widget.modeChip!),
+            // Mode chip and score pill share one row under the top bar, both
+            // centred on the same line and flush with the right edge.
+            Positioned(
+              top: 64 + MediaQuery.paddingOf(context).top,
+              right: 10,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (widget.modeChip != null)
+                    SizedBox(height: HudStyle.touch, child: Center(child: widget.modeChip!)),
+                  if (widget.modeChip != null) const SizedBox(width: 8),
+                  _scores(compact),
+                ],
+              ),
+            ),
             if (widget.report != null)
               compact
                   ? Positioned(
@@ -533,7 +546,7 @@ class _GameHud3DState extends State<GameHud3D> {
           stops: [0, 0.65, 1],
         ),
       ),
-      padding: EdgeInsets.fromLTRB(6, 4 + MediaQuery.paddingOf(context).top, 8, 14),
+      padding: EdgeInsets.fromLTRB(6, 4 + MediaQuery.paddingOf(context).top, 10, 14),
       child: Row(
         children: [
           SizedBox(width: HudStyle.touch, height: HudStyle.touch, child: widget.menu),
@@ -567,7 +580,7 @@ class _GameHud3DState extends State<GameHud3D> {
             onResearch: widget.onResearch,
             onCompare: () => setState(() => _compareOpen = !_compareOpen),
           ),
-          const SizedBox(width: 6),
+          if (!compact || _state.playerManager.humanPlayerCount > 1) const SizedBox(width: 6),
           // On a phone the diplomacy button stands in the column of buttons
           // at the right (the top bar needs the room for the resources).
           if (widget.onDiplomacy != null && !compact) ...[
