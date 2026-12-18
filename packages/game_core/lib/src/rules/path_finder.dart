@@ -291,8 +291,14 @@ class PathFinder {
     // what-if copy, which asks its base first).
     final naval = ctx._naval, captures = ctx._captures;
     final cache = ctx._base == null ? ctx._enterCacheAt(tx, ty) : null;
-    final near = cache?.near;
-    final cox = cache?.ox ?? 0, coy = cache?.oy ?? 0;
+    // A what-if copy asks its base for every tile but the one it changed
+    // ([_Context.enterAt]): its answers are those of the base's array.
+    final baseCtx = ctx._base;
+    final hypoCache = baseCtx == null ? null : (baseCtx.enterCache[(naval ? 2 : 0) + (captures ? 1 : 0)] ??= _EnterCache(tx, ty));
+    final changedKey = ctx._changedKey;
+    final seen = cache ?? hypoCache;
+    final near = seen?.near;
+    final cox = seen?.ox ?? 0, coy = seen?.oy ?? 0;
 
     // Most routes are short and found within the first few tiles: those need
     // no look at the target's surroundings. What-if copies of the game (one
@@ -354,31 +360,33 @@ class PathFinder {
           final ny = di == 2 ? py + 1 : (di == 3 ? py - 1 : py);
           // [_Context.enterAt], with the array of answers read in place.
           final int enter;
-          final cix = nx - cox, ciy = ny - coy;
-          if (near != null && cix >= 0 && cix < _EnterCache._size && ciy >= 0 && ciy < _EnterCache._size) {
-            final at = cix * _EnterCache._size + ciy;
-            var known = near[at];
-            if (known == 0) {
-              known = ctx._enterAt(nx, ny, _key(nx, ny), naval, captures).index + 1;
-              near[at] = known;
-            }
-            enter = known - 1;
-          } else if (cache != null) {
-            // Farther off: the chunk of the last answer ([_Context._enterFor], written out).
-            final chunk = cache.chunkOf(nx, ny);
-            final place = ((nx & 31) << 5) | (ny & 31);
-            var known = chunk[place];
-            if (known == 0) {
-              known = ctx._enterAt(nx, ny, _key(nx, ny), naval, captures).index + 1;
-              chunk[place] = known;
-            }
-            enter = known - 1;
-          } else {
+          final nk = _key(nx, ny);
+          if (hypoCache != null && nk == changedKey) {
             enter = ctx.enterAt(nx, ny).index;
+          } else {
+            final cix = nx - cox, ciy = ny - coy;
+            if (near != null && cix >= 0 && cix < _EnterCache._size && ciy >= 0 && ciy < _EnterCache._size) {
+              final at = cix * _EnterCache._size + ciy;
+              var known = near[at];
+              if (known == 0) {
+                known = (baseCtx ?? ctx)._enterAt(nx, ny, nk, naval, captures).index + 1;
+                near[at] = known;
+              }
+              enter = known - 1;
+            } else {
+              // Farther off: the chunk of the last answer ([_Context._enterFor], written out).
+              final chunk = seen!.chunkOf(nx, ny);
+              final place = ((nx & 31) << 5) | (ny & 31);
+              var known = chunk[place];
+              if (known == 0) {
+                known = (baseCtx ?? ctx)._enterAt(nx, ny, nk, naval, captures).index + 1;
+                chunk[place] = known;
+              }
+              enter = known - 1;
+            }
           }
           if (enter == _noIndex) continue;
           if (enter == _goalOnlyIndex && !(nx == tx && ny == ty)) continue;
-          final nk = _key(nx, ny);
           final ix = nx - ox, iy = ny - oy;
           if (ix < 0 || ix >= _window || iy < 0 || iy >= _window) {
             final far = gFar ??= <int, int>{};
