@@ -16,7 +16,8 @@ import 'game_mix.dart';
 ///   dart run tool/training/train.dart --out <dir> [--generations 40]
 ///       [--pairs 28] [--games 5] [--sigma 0.05] [--lr 0.01] [--decay 0.02]
 ///       [--rounds 600] [--long-every 8] [--long-rounds 1000] [--workers 7]
-///       [--validate-every 5] [--validation-games 100] [--mix full|fixed]
+///       [--validate-every 5] [--validation-games 100] [--mix full|fixed|stepped]
+///       [--from <state.json of another run>]
 ///
 /// Starts from the built-in weights; a run in an existing <dir> goes on where
 /// it stopped.
@@ -50,6 +51,7 @@ Future<void> main(List<String> args) async {
     workers: int.parse(opt('workers', '${max(1, Platform.numberOfProcessors - 1)}')),
     validateEvery: int.parse(opt('validate-every', '5')),
     validationGames: int.parse(opt('validation-games', '100')),
+    from: opt('from', ''),
   );
   await train(Directory(out), int.parse(opt('generations', '40')), options, log: stdout.writeln);
   exit(0);
@@ -71,6 +73,10 @@ class TrainOptions {
   /// Kept in the state, so a run is never continued on other games.
   final String mixName;
 
+  /// A `state.json` of another run: a new run starts from its weights instead
+  /// of the built-in ones (empty: built-in). Ignored once the run has a state.
+  final String from;
+
   const TrainOptions({
     this.pairs = 28,
     this.games = 5,
@@ -85,6 +91,7 @@ class TrainOptions {
     this.validationGames = 100,
     this.mix = const GameMix(),
     this.mixName = 'full',
+    this.from = '',
   });
 }
 
@@ -120,6 +127,16 @@ Future<void> train(Directory dir, int generations, TrainOptions o, {void Functio
     startValidation = (json['startValidation'] as List?)?.map((e) => (e as num).toDouble()).toList();
     best = (json['best'] as num?)?.toDouble() ?? 0;
     log?.call('Weiter ab Generation $generation.');
+  } else if (o.from.isNotEmpty) {
+    final json = jsonDecode(File(o.from).readAsStringSync()) as Map<String, dynamic>;
+    final weights = (json['params'] as List).map((e) => (e as num).toDouble()).toList();
+    if (weights.length != hardWeights.length) {
+      throw StateError('${o.from} has ${weights.length} weights, the network needs ${hardWeights.length}');
+    }
+    // The weights are the new starting point; the optimiser begins afresh.
+    start = List<double>.from(weights);
+    state = EsState(List<double>.from(weights));
+    log?.call('Start mit den Gewichten aus ${o.from}.');
   } else {
     start = List<double>.from(hardWeights);
     state = EsState(List<double>.from(hardWeights));
