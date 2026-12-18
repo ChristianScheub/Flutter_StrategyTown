@@ -1017,7 +1017,9 @@ class _KeyHeap {
   // The entries are the first [_n] of the lists; the lists only grow (no
   // shrinking on every removal). An entry moving up or down is held aside
   // and written once where it stops: the same places as swapping it along.
-  Int64List _f = Int64List(1024), _k = Int64List(1024);
+  // Int32 (not Int64: the web has no 64-bit lists): the orders are small and
+  // the tile keys stay below 2^31 for every tile within 49,000 of the origin.
+  Int32List _f = Int32List(1024), _k = Int32List(1024);
   int _n = 0;
 
   bool get isNotEmpty => _n > 0;
@@ -1025,8 +1027,8 @@ class _KeyHeap {
   void add(int f, int k) {
     var i = _n++;
     if (i == _f.length) {
-      final nf = Int64List(i * 2)..setRange(0, i, _f);
-      final nk = Int64List(i * 2)..setRange(0, i, _k);
+      final nf = Int32List(i * 2)..setRange(0, i, _f);
+      final nk = Int32List(i * 2)..setRange(0, i, _k);
       _f = nf;
       _k = nk;
     }
