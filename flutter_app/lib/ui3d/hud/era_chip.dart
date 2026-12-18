@@ -97,7 +97,8 @@ class EraChip extends StatelessWidget {
             // The whole chip is the button, not only its text.
             constraints: const BoxConstraints(minHeight: 45),
             child: Padding(
-            padding: EdgeInsets.fromLTRB(compact ? 6 : 7, 0, 6, 0),
+            // The era badge is square: it needs room inside the round end of the chip.
+            padding: EdgeInsets.fromLTRB(compact ? 11 : 12, 0, 6, 0),
             child: Stack(alignment: Alignment.bottomCenter, children: [
               Row(mainAxisSize: MainAxisSize.min, children: [
                 EraBadge(roman, size: compact ? 28 : 30, key: ValueKey('eraBadge-$roman')),

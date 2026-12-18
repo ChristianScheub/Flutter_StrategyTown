@@ -146,7 +146,6 @@ void main() {
             gameState: s,
             selection: ResolvedSelection(Selection.none, s),
             map: const ColoredBox(color: Colors.green),
-            menu: const Icon(Icons.menu),
             actions: const SizedBox(),
             onEndTurn: () {},
             onJumpToFirstCity: () {},
@@ -157,7 +156,6 @@ void main() {
             onDiplomacy: () {},
             onMastery: () {},
             onGift: () {},
-            onReport: () {},
             reportCount: 2,
           ))));
       check(tester, 'header $name');

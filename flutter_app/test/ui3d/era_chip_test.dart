@@ -1,7 +1,9 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_city_frontend/ui3d/hud/game_hud_3d.dart';
+import 'package:flutter_city_frontend/ui3d/hud/hud_nav.dart';
 import 'package:flutter_city_frontend/ui3d/hud/hud_style.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_city_frontend/ui3d/hud/model_icon.dart' show ResourceIcon;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_core/game_core.dart';
@@ -16,16 +18,30 @@ void main() {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    await tester.pumpWidget(MediaQuery(
+    await tester.pumpWidget(ProviderScope(child: MediaQuery(
       data: MediaQueryData(size: size),
       child: MaterialApp(
         theme: HudStyle.theme(ThemeData()),
         home: Scaffold(
           body: GameHud3D(
+            moreMenu: MoreMenuData(
+              onAction: calls.add,
+              map3d: true,
+              canLeaveToMenu: true,
+              defenseView: false,
+              onDefenseView: () => calls.add('defence'),
+              onWorldMap: () => calls.add('world'),
+              onJumpToFirstCity: () => calls.add('city'),
+              onJumpToSettler: () => calls.add('settler'),
+              onJumpToEnemyHQ: () => calls.add('rival'),
+              onReport: reports == null ? null : () => calls.add('report'),
+              reportCount: reports,
+              onNeeds: () => calls.add('needs'),
+              needs: 0,
+            ),
             gameState: state,
             selection: ResolvedSelection(Selection.none, state),
             map: const ColoredBox(color: Colors.green),
-            menu: const Icon(Icons.menu),
             actions: const SizedBox(),
             onEndTurn: () => calls.add('end'),
             onJumpToFirstCity: () {},
@@ -35,11 +51,10 @@ void main() {
             onClearSelection: () {},
             onDiplomacy: diplomacy ? () => calls.add('diplomacy') : null,
             reportCount: reports,
-            onReport: reports == null ? null : () => calls.add('report'),
           ),
         ),
       ),
-    ));
+    )));
     await tester.pumpAndSettle();
   }
 
@@ -121,7 +136,7 @@ void main() {
     expect(find.byKey(const ValueKey('eraMark-a')), findsNothing);
   });
 
-  testWidgets('held upright: the four resources stay in view, the chip has no arrow, diplomacy is a button at the right', (tester) async {
+  testWidgets('held upright: the four resources stay in view, the chip has no arrow, diplomacy is a door in the bar', (tester) async {
     const size = Size(390, 844);
     await open(tester, researching(), size);
     expect(tester.takeException(), isNull);
@@ -143,11 +158,11 @@ void main() {
     expect(find.byKey(const ValueKey('eraComparison')), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('eraCompareClose')));
     await tester.pumpAndSettle();
-    // Diplomacy: a round button in the column at the right, 44 high, not in the top bar.
+    // Diplomacy: a door in the bar at the bottom, 44 high, not in the top bar.
     final button = find.byKey(const ValueKey('diplomacyButton'));
     expect(button, findsOneWidget);
     expect(tester.getSize(button).shortestSide, greaterThanOrEqualTo(HudStyle.touch));
-    expect(tester.getRect(button).left, greaterThan(size.width - 80));
+    expect(tester.getRect(button).bottom, greaterThan(size.height - HudBar.height - 4));
     await tester.tap(button);
     expect(calls, ['diplomacy']);
   });
@@ -159,22 +174,28 @@ void main() {
     expect(find.descendant(of: find.byKey(const ValueKey('diplomacyBadge')), matching: find.text('1')), findsOneWidget);
   });
 
-  testWidgets('wide: the diplomacy chip stays in the top bar, with no button in the column', (tester) async {
+  testWidgets('wide: diplomacy is a door in the bar, not a chip in the top bar', (tester) async {
     await open(tester, eraWorld(), const Size(844, 390));
-    expect(find.byKey(const ValueKey('diplomacyButton')), findsNothing);
-    expect(find.byIcon(Icons.handshake), findsOneWidget);
+    expect(find.byKey(const ValueKey('diplomacyButton')), findsOneWidget);
+    // Only the bar's door has a handshake (no chip in the top bar).
+    expect(find.byIcon(Icons.handshake), findsNothing);
+    expect(find.byIcon(Icons.handshake_outlined), findsOneWidget);
   });
 
-  testWidgets('wide: a Report chip in the top bar opens the round report', (tester) async {
+  testWidgets('wide: the round report is a tile in More', (tester) async {
     await open(tester, eraWorld(), const Size(844, 390), reports: 3);
-    expect(find.text('Report 3'), findsOneWidget);
-    await tester.tap(find.text('Report 3'));
+    await tester.tap(find.byKey(const ValueKey('barMore')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('more-report')), findsOneWidget);
+    await tester.ensureVisible(find.byKey(const ValueKey('more-report')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('more-report')));
+    await tester.pumpAndSettle();
     expect(calls, ['report']);
   });
-
-  testWidgets('upright: three round buttons at the right (report, diplomacy, research), 44 high, with counts', (tester) async {
+  testWidgets('upright: the bar has Empire, Research, Diplomacy and More in one row, 44 high, with counts', (tester) async {
     await open(tester, eraWorld(), const Size(390, 844), reports: 3);
-    final keys = ['reportButton', 'diplomacyButton', 'researchColumnButton'];
+    final keys = ['barEmpire', 'researchColumnButton', 'diplomacyButton', 'barMore'];
     final tops = <double>[];
     for (final k in keys) {
       final f = find.byKey(ValueKey(k));
@@ -182,13 +203,12 @@ void main() {
       expect(tester.getSize(f).shortestSide, greaterThanOrEqualTo(HudStyle.touch), reason: k);
       tops.add(tester.getRect(f).top);
     }
-    expect(tops, [...tops]..sort(), reason: 'one below the other');
+    expect(tops.toSet().length, 1, reason: 'one row');
+    // The report count stands on the More door.
     expect(find.text('3'), findsWidgets);
     await tester.tap(find.byKey(const ValueKey('researchColumnButton')));
-    await tester.tap(find.byKey(const ValueKey('reportButton')));
-    expect(calls, ['research', 'report']);
+    expect(calls, ['research']);
   });
-
   testWidgets('the comparison has a ? for the words', (tester) async {
     await open(tester, eraWorld(), const Size(844, 390));
     await tester.tap(find.byKey(const ValueKey('eraCompare')));

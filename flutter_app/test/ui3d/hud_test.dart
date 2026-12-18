@@ -37,7 +37,6 @@ void main() {
               gameState: game ?? state,
               selection: ResolvedSelection(selection, state),
               map: const ColoredBox(color: Colors.green, key: ValueKey('map')),
-              menu: const Icon(Icons.menu),
               actions: const Text('ACTIONS'),
               onEndTurn: () => calls.add('end'),
               onJumpToFirstCity: () => calls.add('city'),
@@ -122,17 +121,18 @@ void main() {
     expect(find.text('Eliminated'), findsNothing);
   });
 
-  testWidgets('on a phone an open panel is full width with end turn above it', (tester) async {
+  testWidgets('on a phone an open panel is full width and stands above the bar with end turn', (tester) async {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(hud(const Selection(unitId: 'u1'), size: const Size(390, 844)));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
-    expect(find.byKey(const ValueKey('stackedBottom')), findsOneWidget);
     final panel = tester.getRect(find.text('ACTIONS'));
     final endTurn = tester.getRect(find.text('END TURN'));
-    expect(endTurn.bottom, lessThan(panel.top));
+    // The bar never moves and is never covered: the panel stands above it.
+    expect(endTurn.top, greaterThan(panel.bottom));
+    expect(tester.getRect(find.byKey(const ValueKey('hudBar'))).top, greaterThanOrEqualTo(panel.bottom));
     await tester.tap(find.text('END TURN'));
     expect(calls, ['end']);
     // Back and forth between the two layouts keeps one of each.
@@ -178,7 +178,6 @@ void main() {
               gameState: s,
               selection: ResolvedSelection(Selection.none, s),
               map: const SizedBox.expand(),
-              menu: const Icon(Icons.menu),
               actions: const SizedBox(),
               onEndTurn: () {},
               onJumpToFirstCity: () {},
@@ -234,7 +233,6 @@ void main() {
           gameState: over,
           selection: ResolvedSelection(Selection.none, over),
           map: const SizedBox.expand(),
-          menu: const Icon(Icons.menu),
           actions: const SizedBox.shrink(),
           onEndTurn: () => calls.add('results'),
           onJumpToFirstCity: () {},
@@ -272,7 +270,6 @@ void main() {
           gameState: war,
           selection: ResolvedSelection(Selection.none, war),
           map: const SizedBox.expand(),
-          menu: const Icon(Icons.menu),
           actions: const SizedBox.shrink(),
           onEndTurn: () {},
           onJumpToFirstCity: () {},
