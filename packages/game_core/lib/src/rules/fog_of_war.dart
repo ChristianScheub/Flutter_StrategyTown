@@ -131,12 +131,15 @@ class Vision {
         if (gx + gy > range) continue;
         final eyes = _cells[_key(cx, cy)];
         if (eyes == null) continue;
-        for (final e in eyes) {
+        for (var j = 0, count = eyes.length; j < count; j++) {
+          final e = eyes[j];
           if ((e.x - px).abs() + (e.y - py).abs() <= range) return true;
         }
       }
     }
-    for (final (e, r) in _far) {
+    final far = _far;
+    for (var j = 0, count = far.length; j < count; j++) {
+      final (e, r) = far[j];
       if (e.manhattanDistance(p) <= r) return true;
     }
     return false;
@@ -703,7 +706,8 @@ class _BuildingCells {
       for (var cy = y0; cy <= y1; cy++) {
         final at = cells[_key(cx, cy)];
         if (at == null) continue;
-        for (final i in at) {
+        for (var j = 0, count = at.length; j < count; j++) {
+          final i = at[j];
           final p = buildings[i].position;
           if ((p.x - x).abs() + (p.y - y).abs() <= reach) out.add(i);
         }
@@ -723,8 +727,8 @@ class _BuildingCells {
       for (var cy = y0 >> _shift, cy1 = y1 >> _shift; cy <= cy1; cy++) {
         final at = cells[_key(cx, cy)];
         if (at == null) continue;
-        for (final i in at) {
-          if (test(buildings[i])) return true;
+        for (var j = 0, count = at.length; j < count; j++) {
+          if (test(buildings[at[j]])) return true;
         }
       }
     }
@@ -753,8 +757,8 @@ class _MemoryCells {
       for (var cy = y0; cy <= y1; cy++) {
         final at = _cells[_BuildingCells._key(cx, cy)];
         if (at == null) continue;
-        for (final id in at) {
-          visit(id);
+        for (var j = 0, count = at.length; j < count; j++) {
+          visit(at[j]);
         }
       }
     }

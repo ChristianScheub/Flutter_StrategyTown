@@ -42,23 +42,45 @@ class GarrisonRules {
     if (b == null || b.ownerID != unit.ownerID) return null;
     final (bonus, room) = of(b);
     if (bonus == 0) return null;
-    // The unit's place among the garrison: the land fighters of its owner on
-    // the tile before it in list order (the index gives the places in no
-    // order: the first place that holds the unit, and those before it).
     final units = state.units;
     final places = CombatRules.unitPlacesAt(units, unit.position.x, unit.position.y);
     if (places == null) return null;
-    bool counts(Unit u) => u.ownerID == unit.ownerID && u.combatCapability != null && !u.isAir && !u.isNaval;
+    final n = places.length;
+    final owner = unit.ownerID;
     var at = -1;
-    for (final i in places) {
-      if ((at < 0 || i < at) && units[i].id == unit.id && counts(units[i])) at = i;
+    // With every id in the list once, the unit is the place that holds it
+    // itself (looked for by identity, no strings to compare); without that, or
+    // when it is only a copy of a unit of the list, the first place with its id.
+    if (GameState.idsKnownUnique(units)) {
+      for (var k = 0; k < n; k++) {
+        final i = places[k];
+        if (identical(units[i], unit)) {
+          at = i;
+          break;
+        }
+      }
+    }
+    if (at < 0) {
+      final id = unit.id;
+      for (var k = 0; k < n; k++) {
+        final i = places[k];
+        if (at >= 0 && i > at) continue;
+        final u = units[i];
+        if (u.id == id && u.ownerID == owner && u.combatCapability != null && !u.isAir && !u.isNaval) at = i;
+      }
     }
     if (at < 0) return null;
+    // The unit's place among the garrison: the land fighters of its owner on
+    // the tile before it in list order (the index gives the places in no
+    // order: the first place that holds the unit, and those before it).
     var place = 0;
-    for (final i in places) {
-      if (i < at && counts(units[i])) place++;
+    for (var k = 0; k < n; k++) {
+      final i = places[k];
+      if (i >= at) continue;
+      final u = units[i];
+      if (u.ownerID == owner && u.combatCapability != null && !u.isAir && !u.isNaval && ++place >= room) return null;
     }
-    return place < room ? b : null;
+    return b;
   }
 
   /// The extra defence [unit] has from its garrison (0: none).
