@@ -116,13 +116,23 @@ class Vision {
 
   /// Whether [p] is in sight.
   bool sees(Position p) {
-    final cx = _cell(p.x), cy = _cell(p.y);
-    for (var dx = -1; dx <= 1; dx++) {
-      for (var dy = -1; dy <= 1; dy++) {
-        final eyes = _cells[_key(cx + dx, cy + dy)];
+    final px = p.x, py = p.y, range = _range;
+    // Only the cells the diamond of [range] around [p] touches can hold an
+    // eye in reach: those of the box around it, and of those only the cells
+    // whose nearest tile is within reach (the corners of the 3 by 3 are
+    // often not). The answer does not depend on the order they are looked at in.
+    final x1 = _cell(px + range), y0 = _cell(py - range), y1 = _cell(py + range);
+    for (var cx = _cell(px - range); cx <= x1; cx++) {
+      final lo = cx * sight;
+      final gx = px < lo ? lo - px : (px > lo + sight - 1 ? px - (lo + sight - 1) : 0);
+      for (var cy = y0; cy <= y1; cy++) {
+        final ylo = cy * sight;
+        final gy = py < ylo ? ylo - py : (py > ylo + sight - 1 ? py - (ylo + sight - 1) : 0);
+        if (gx + gy > range) continue;
+        final eyes = _cells[_key(cx, cy)];
         if (eyes == null) continue;
         for (final e in eyes) {
-          if ((e.x - p.x).abs() + (e.y - p.y).abs() <= _range) return true;
+          if ((e.x - px).abs() + (e.y - py).abs() <= range) return true;
         }
       }
     }
