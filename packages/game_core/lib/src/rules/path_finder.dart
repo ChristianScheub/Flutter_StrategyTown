@@ -333,9 +333,23 @@ class PathFinder {
           gHere = gFar?[pk] ?? 1 << 30;
         }
         final base = gHere + 1;
+        // The tile this one was reached from is one step cheaper: nothing to
+        // improve there, so it is left out (the step taken and the way back are
+        // opposite: 0 and 1, 2 and 3 in the order of [_dirs]).
+        var back = -1;
+        if (pk != startKey) {
+          if (ipx >= 0 && ipx < _window && ipy >= 0 && ipy < _window) {
+            back = stepAt[ipx * _window + ipy] ^ 1;
+          } else {
+            final from = fromFar![pk]!;
+            final fx = (from >> _bits) - _shift, fy = (from & _mask) - _shift;
+            back = fx > px ? 0 : (fx < px ? 1 : (fy > py ? 2 : 3));
+          }
+        }
         // The four neighbours in the order of [_dirs], worked out in place
         // (a record per step made each sum a call).
         for (var di = 0; di < 4; di++) {
+          if (di == back) continue;
           final nx = di == 0 ? px + 1 : (di == 1 ? px - 1 : px);
           final ny = di == 2 ? py + 1 : (di == 3 ? py - 1 : py);
           // [_Context.enterAt], with the array of answers read in place.
@@ -446,15 +460,25 @@ class _EnterCache {
   final int ox, oy;
   final Uint8List near = Uint8List(_size * _size);
   final Map<int, Uint8List> _chunks = {};
+  // The chunks of the 64 x 64 around the origin (tiles -1024 to 1023) by place
+  // in an array, the rest in [_chunks].
+  final List<Uint8List?> _dense = List.filled(64 * 64, null);
   int _lastChunkKey = -1;
   Uint8List? _lastChunk;
 
   /// The chunk with the tile ([x], [y]); its place for that tile is
   /// `((x & 31) << 5) | (y & 31)`.
   Uint8List chunkOf(int x, int y) {
-    final key = ((x >> 5) + 1048576) * 2097152 + ((y >> 5) + 1048576);
+    final cx = x >> 5, cy = y >> 5;
+    final key = (cx + 1048576) * 2097152 + (cy + 1048576);
     if (key == _lastChunkKey) return _lastChunk!;
-    final chunk = _chunks[key] ??= Uint8List(1024);
+    final dx = cx + 32, dy = cy + 32;
+    final Uint8List chunk;
+    if (dx >= 0 && dx < 64 && dy >= 0 && dy < 64) {
+      chunk = _dense[dx * 64 + dy] ??= Uint8List(1024);
+    } else {
+      chunk = _chunks[key] ??= Uint8List(1024);
+    }
     _lastChunkKey = key;
     _lastChunk = chunk;
     return chunk;
