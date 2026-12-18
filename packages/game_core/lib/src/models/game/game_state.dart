@@ -339,7 +339,26 @@ class GameState extends Equatable {
   }
 
   /// What [playerId] has researched and is researching.
-  PlayerResearch researchOf(String playerId) => research[playerId] ?? PlayerResearch.none;
+  PlayerResearch researchOf(String playerId) {
+    // Asked millions of times a game, about the same few players of the same
+    // research map (a state's research is never changed): the last two answers
+    // are kept.
+    final map = research;
+    if (identical(map, _researchMap0) && playerId == _researchId0) return _researchValue0;
+    if (identical(map, _researchMap1) && playerId == _researchId1) return _researchValue1;
+    final value = map[playerId] ?? PlayerResearch.none;
+    _researchMap1 = _researchMap0;
+    _researchId1 = _researchId0;
+    _researchValue1 = _researchValue0;
+    _researchMap0 = map;
+    _researchId0 = playerId;
+    _researchValue0 = value;
+    return value;
+  }
+
+  static Map<String, PlayerResearch>? _researchMap0, _researchMap1;
+  static String _researchId0 = '', _researchId1 = '';
+  static PlayerResearch _researchValue0 = PlayerResearch.none, _researchValue1 = PlayerResearch.none;
 
   // Get units at position
   List<Unit> getUnitsAt(Position position) {
