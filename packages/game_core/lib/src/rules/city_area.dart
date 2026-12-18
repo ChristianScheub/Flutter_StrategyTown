@@ -141,6 +141,20 @@ class CityArea {
 
   /// The area of [state] (kept per list of buildings and map).
   static CityArea of(GameState state) {
+    // Asked again and again for the same lists (every look at who owns a tile):
+    // the area made last is found by identity, before the weak tables.
+    if (identical(state.buildings, _askedBuildings) && identical(state.map, _askedMap)) return _askedArea!;
+    final area = _of(state);
+    _askedBuildings = state.buildings;
+    _askedMap = state.map;
+    return _askedArea = area;
+  }
+
+  static List<Building>? _askedBuildings;
+  static Object? _askedMap;
+  static CityArea? _askedArea;
+
+  static CityArea _of(GameState state) {
     final kept = _kept[state.buildings];
     if (kept != null && identical(_keptMap[state.buildings], state.map)) return kept;
     // Most changes of the building list (a wall hit, a building upgraded or
