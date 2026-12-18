@@ -599,7 +599,7 @@ class PathFinder {
   /// enterable tiles, so a route exists exactly when the start lies next to
   /// one of these tiles: with a start that does not, every search fails.
   static TileArea? _enclosure(_Context ctx, int tx, int ty, int limit) =>
-      TileArea.flood(tx, ty, (x, y) => ctx.enterAt(x, y) == _Enter.yes, limit);
+      TileArea.flood(tx, ty, ctx.isFree, limit);
 }
 
 enum _Enter { yes, goalOnly, no }
@@ -961,6 +961,35 @@ class _Context {
     final base = _base;
     if (base != null && k != _changedKey) return base._enterFor(x, y, k, _naval, _captures);
     return _enterFor(x, y, k, _naval, _captures);
+  }
+
+  /// Whether `enterAt(x, y) == _Enter.yes`, answered from the array and chunks
+  /// of answers without the calls in between (the walks over a target's
+  /// surroundings ask it for thousands of tiles).
+  bool isFree(int x, int y) {
+    final k = PathFinder._key(x, y);
+    final base = _base;
+    final owner = base != null && k != _changedKey ? base : this;
+    final naval = _naval, captures = _captures;
+    final cache = owner.enterCache[(naval ? 2 : 0) + (captures ? 1 : 0)] ??= _EnterCache(x, y);
+    final at = cache.slot(x, y);
+    int known;
+    if (at < 0) {
+      final chunk = cache.chunkOf(x, y);
+      final place = ((x & 31) << 5) | (y & 31);
+      known = chunk[place];
+      if (known == 0) {
+        known = owner._enterAt(x, y, k, naval, captures).index + 1;
+        chunk[place] = known;
+      }
+    } else {
+      known = cache.near[at];
+      if (known == 0) {
+        known = owner._enterAt(x, y, k, naval, captures).index + 1;
+        cache.near[at] = known;
+      }
+    }
+    return known == 1; // _Enter.yes
   }
 
   /// The array of answers for the current kind of unit (made around ([x],
