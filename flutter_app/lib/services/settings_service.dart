@@ -88,4 +88,34 @@ class SettingsService {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool('setting_coach_$which', true);
   }
+
+  // The first steps (the list of goals for a new player) ------------------------
+
+  /// Hidden for good: the player chose "Hide goals".
+  static Future<bool> loadFirstStepsHidden() async =>
+      (await SharedPreferences.getInstance()).getBool('setting_first_steps_hidden') ?? false;
+
+  static Future<void> saveFirstStepsHidden(bool hidden) async =>
+      (await SharedPreferences.getInstance()).setBool('setting_first_steps_hidden', hidden);
+
+  /// Shown in every new game (the option "Show first steps in new games").
+  static Future<bool> loadFirstStepsAlways() async =>
+      (await SharedPreferences.getInstance()).getBool('setting_first_steps_always') ?? false;
+
+  static Future<void> saveFirstStepsAlways(bool always) async =>
+      (await SharedPreferences.getInstance()).setBool('setting_first_steps_always', always);
+
+  /// Whether the list was opened at least once.
+  static Future<bool> loadFirstStepsOpened() async =>
+      (await SharedPreferences.getInstance()).getBool('setting_first_steps_opened') ?? false;
+
+  static Future<void> saveFirstStepsOpened() async =>
+      (await SharedPreferences.getInstance()).setBool('setting_first_steps_opened', true);
+
+  /// How many games were started with the list on the map.
+  static Future<int> loadFirstStepsGames() async =>
+      (await SharedPreferences.getInstance()).getInt('setting_first_steps_games') ?? 0;
+
+  static Future<void> saveFirstStepsGames(int n) async =>
+      (await SharedPreferences.getInstance()).setInt('setting_first_steps_games', n);
 }

@@ -85,6 +85,9 @@ import '../utils/unit_names.dart';
 import 'package:game_core/game_core.dart';
 import '../utils/amounts.dart';
 import '../ui3d/hud/world_overview.dart';
+import '../ui3d/hud/first_steps_view.dart';
+import '../services/first_steps/first_steps.dart';
+import 'start/start_screen.dart' show HowToPlayDialog;
 import '../widgets/explore_marks.dart';
 import '../widgets/founding_go_button.dart';
 import '../widgets/founding_view.dart';
@@ -444,6 +447,9 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
           final mine = state.units.where((u) => u.ownerID == state.currentPlayerId).firstOrNull;
           _gameMapController.setZoom?.call(setup.mapSize.initialZoom);
           if (mine != null) _gameMapController.jumpToPosition?.call(mine.position);
+          ref.read(firstStepsProvider).startNewGame();
+        } else {
+          ref.read(firstStepsProvider).loadedGame();
         }
       }
     });
@@ -494,6 +500,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     if (setup == null || !mounted) return;
     await SettingsService.saveGameSetup(setup);
     ref.read(initGameForGuiServiceProvider).initSinglePlayerGame(setup: setup);
+    ref.read(firstStepsProvider).startNewGame();
     final state = ref.read(gameStateProvider);
     final mine = state.units.where((u) => u.ownerID == state.currentPlayerId).firstOrNull;
     _gameMapController.setZoom?.call(setup.mapSize.initialZoom);
@@ -1247,6 +1254,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
             onResearch: _showResearchDialog,
             onDiplomacy: _showDiplomacy,
             onStats: () => Stats3D.show(context),
+            firstSteps: FirstStepsMapButton(state: gameState, onOpen: _openFirstSteps),
             onSwitchPlayer: _switchToNextPlayer,
             onClearSelection: controller.clearSelection,
             onFocusUnit: (unit) {
@@ -1293,6 +1301,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
               if (gameState != null) {
                 // Update the game state - use prefixed provider
                 ref.read(gameStateProvider.notifier).loadGameState(gameState);
+                ref.read(firstStepsProvider).loadedGame();
                 if (mounted) {
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(content: Text('Loaded: ${latest['name']}')),
@@ -1345,7 +1354,14 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
             _showDiplomacy();
             break;
           case 'autopilot':
+            ref.read(firstStepsProvider).triedAutopilot();
             AutopilotHub.show(context);
+            break;
+          case 'first_steps':
+            _openFirstSteps();
+            break;
+          case 'how_to_play':
+            _howToPlay();
             break;
         }
       },
@@ -1487,6 +1503,27 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
               ],
             ),
           ),
+          PopupMenuItem(
+            value: 'first_steps',
+            key: const ValueKey('menu-first-steps'),
+            child: Row(
+              children: [
+                const Icon(Icons.flag_outlined),
+                const SizedBox(width: 8),
+                Text('First steps · ${ref.read(firstStepsProvider).done(ref.read(gameStateProvider), ref.read(gameStateProvider).currentPlayerId).length} of ${FirstStep.values.length}'),
+              ],
+            ),
+          ),
+          const PopupMenuItem(
+            value: 'how_to_play',
+            child: Row(
+              children: [
+                Icon(Icons.menu_book_outlined),
+                SizedBox(width: 8),
+                Text('How to play'),
+              ],
+            ),
+          ),
           const PopupMenuItem(
             value: 'ai_difficulty',
             child: Row(
@@ -1515,6 +1552,47 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
         ];
       },
     );
+  }
+
+  /// The list of first steps ("Go" on a step jumps to the place for it).
+  void _openFirstSteps() =>
+      FirstStepsSheet.show(_dialogContext, ref, onGo: _goFirstStep, onHowToPlay: _howToPlay);
+
+  void _howToPlay() => showDialog<void>(
+        context: _dialogContext,
+        barrierColor: const Color(0xB3000000),
+        builder: (_) => Theme(
+          data: HudStyle.theme(Theme.of(context)),
+          child: HowToPlayDialog(onFirstSteps: () {
+            Navigator.of(_dialogContext).pop();
+            _openFirstSteps();
+          }),
+        ),
+      );
+
+  void _goFirstStep(FirstStep step) {
+    final controller = ref.read(gameControllerProvider);
+    final state = ref.read(gameStateProvider);
+    final me = state.currentPlayerId;
+    switch (step) {
+      case FirstStep.foundCity:
+        controller.jumpToFirstSettler();
+      case FirstStep.trainFarmer || FirstStep.trainLumberjack || FirstStep.buildTower:
+        controller.jumpToFirstCity();
+      case FirstStep.workField:
+        final farmer = state.units.where((u) => u.ownerID == me && u.type == UnitType.farmer).firstOrNull;
+        if (farmer != null) {
+          controller.selectUnit(farmer.id);
+          _gameMapController.jumpToPosition?.call(farmer.position);
+        } else {
+          controller.jumpToFirstCity();
+        }
+      case FirstStep.chooseResearch:
+        _showResearchDialog();
+      case FirstStep.tryAutopilot:
+        ref.read(firstStepsProvider).triedAutopilot();
+        AutopilotHub.show(context);
+    }
   }
 
   /// The map as the 2D map draws it.
