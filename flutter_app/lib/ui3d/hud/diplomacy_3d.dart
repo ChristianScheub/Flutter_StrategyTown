@@ -11,6 +11,7 @@ import 'diplomacy_details.dart';
 import 'diplomacy_forecast.dart';
 import 'rival_era.dart';
 import 'tech_tree_3d.dart';
+import 'hud_nav.dart';
 import 'hud_style.dart';
 import '../../utils/amounts.dart';
 
@@ -28,7 +29,7 @@ class Diplomacy3D extends ConsumerWidget {
       barrierColor: const Color(0x99000000),
       transitionDuration: const Duration(milliseconds: 200),
       reverseTransitionDuration: const Duration(milliseconds: 150),
-      pageBuilder: (_, __, ___) => Theme(data: theme, child: const Diplomacy3D()),
+      pageBuilder: (_, __, ___) => Theme(data: theme, child: HudPageFrame(active: HudDoor.diplomacy, child: const Diplomacy3D())),
       transitionsBuilder: (_, a, __, child) => FadeTransition(
         opacity: a,
         child: ScaleTransition(scale: Tween(begin: 0.97, end: 1.0).animate(a), child: child),

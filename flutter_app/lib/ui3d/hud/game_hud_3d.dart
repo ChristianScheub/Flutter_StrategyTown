@@ -7,12 +7,11 @@ import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/services.dart';
 import 'package:game_core/game_core.dart';
 
-import '../render/scene_painter.dart' show OwnerColors;
 import 'combat_3d.dart';
 import 'combat_verdict.dart';
 import 'era_chip.dart';
-import 'era_view.dart';
 import 'hud_style.dart';
+import 'hud_nav.dart';
 import 'income_view.dart';
 import 'stats_3d.dart';
 import 'model_icon.dart';
@@ -47,8 +46,9 @@ class GameHud3D extends StatefulWidget {
   /// The map, drawn below everything else.
   final Widget map;
 
-  /// The options menu button (keeps the menu of the game screen).
-  final Widget menu;
+  /// What the More door of the bottom bar opens (the menu of the game screen
+  /// and the things that used to be round buttons).
+  final MoreMenuData? moreMenu;
 
   /// What can be done with the selection (the action panel of the game).
   final Widget actions;
@@ -64,7 +64,6 @@ class GameHud3D extends StatefulWidget {
   /// whether it is shown.
   final VoidCallback? onDefenseView;
   final bool defenseView;
-  final VoidCallback? onJumpToEnemyHQ;
   final VoidCallback onJumpToSettler;
   final VoidCallback onResearch;
   final VoidCallback onSwitchPlayer;
@@ -106,14 +105,8 @@ class GameHud3D extends StatefulWidget {
   /// Shown under the top bar (e.g. the thing that needs the player).
   final Widget? banner;
 
-  /// The round report: how many entries it has this round and how to open it
-  /// (null: there is none). Shown as a chip in the top bar and, held upright,
-  /// as a button in the column at the right.
+  /// The round report: how many entries it has this round (shown on the More door).
   final int? reportCount;
-  final VoidCallback? onReport;
-
-  /// Brings the first hint back (the "?" of the comparison).
-  final VoidCallback? onEraHelp;
 
   /// Opens the mastery tab / the choice of the era gift from the comparison.
   final VoidCallback? onMastery;
@@ -142,7 +135,7 @@ class GameHud3D extends StatefulWidget {
     required this.gameState,
     required this.selection,
     required this.map,
-    required this.menu,
+    this.moreMenu,
     required this.actions,
     required this.onEndTurn,
     this.turnBusy = false,
@@ -154,7 +147,6 @@ class GameHud3D extends StatefulWidget {
     required this.onResearch,
     required this.onSwitchPlayer,
     required this.onClearSelection,
-    this.onJumpToEnemyHQ,
     this.onFocusUnit,
     this.onLookAt,
     this.onAttack,
@@ -170,36 +162,23 @@ class GameHud3D extends StatefulWidget {
     this.report,
     this.eraBanner,
     this.reportCount,
-    this.onReport,
     this.coach,
     this.onMastery,
     this.onGift,
-    this.onEraHelp,
     this.cover,
   });
 
   /// How far the map keeps its own controls (mini map, zoom) away from the
   /// edges so the panels of the HUD do not cover them.
-  static const EdgeInsets mapInsets = EdgeInsets.only(top: 60, bottom: 8);
+  static EdgeInsets mapInsetsFor(BuildContext context) => HudBar.useRail(context)
+      ? EdgeInsets.only(left: HudBar.railWidth, top: 60, bottom: 12 + MediaQuery.paddingOf(context).bottom)
+      : EdgeInsets.only(top: 60, bottom: HudBar.height + 12 + MediaQuery.paddingOf(context).bottom);
 
   @override
   State<GameHud3D> createState() => _GameHud3DState();
 }
 
 class _GameHud3DState extends State<GameHud3D> {
-  /// What the player sees now (with fog of war), once per game state.
-  Vision? _sightOfState;
-  GameState? _sightState;
-  Vision _sight() {
-    if (!identical(_sightState, _state)) {
-      _sightOfState = Vision.of(_state, _state.currentPlayerId);
-      _sightState = _state;
-    }
-    return _sightOfState!;
-  }
-
-  bool _scoresOpen = false;
-
   /// The comparison of eras under the era chip is open.
   bool _compareOpen = false;
 
@@ -225,8 +204,31 @@ class _GameHud3DState extends State<GameHud3D> {
   int _clashCount = 0;
   Timer? _clashTimer;
 
+  /// The route of the map: every window over it is closed back to this one.
+  Route<dynamic>? _route;
+
+  @override
+  void initState() {
+    super.initState();
+    HudNavHost.instance.attach(this, bar: (context, active) => _bar(active: active, copy: true), closePages: _closePages);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _route = ModalRoute.of(context);
+  }
+
+  /// Closes the windows over the map (they keep the bar, a door closes them first).
+  void _closePages() {
+    final route = _route;
+    if (route == null || !route.isActive || !mounted) return;
+    Navigator.of(context).popUntil((r) => identical(r, route));
+  }
+
   @override
   void dispose() {
+    HudNavHost.instance.detach(this);
     _clashTimer?.cancel();
     super.dispose();
   }
@@ -234,6 +236,13 @@ class _GameHud3DState extends State<GameHud3D> {
   @override
   void didUpdateWidget(GameHud3D old) {
     super.didUpdateWidget(old);
+    // The windows over the map show the bar too: they refresh it (badges, the round).
+    if (!identical(old.gameState, widget.gameState) ||
+        old.turnBusy != widget.turnBusy ||
+        old.needs != widget.needs ||
+        old.reportCount != widget.reportCount) {
+      HudNavHost.instance.refresh();
+    }
     final before = old.gameState;
     if (before.turn != _state.turn || before.currentPlayerId != _state.currentPlayerId) {
       _lastFocused = null;
@@ -247,15 +256,6 @@ class _GameHud3DState extends State<GameHud3D> {
         old.selection.selectedUnitId != _sel.selectedUnitId ||
         old.showCombatOdds != widget.showCombatOdds) {
       _odds = null;
-    }
-    // A new selection opens a panel: on a phone the players list closes for it.
-    if (_scoresOpen &&
-        (old.selection.selectedUnitId != _sel.selectedUnitId ||
-            old.selection.selectedBuildingId != _sel.selectedBuildingId ||
-            old.selection.selectedTilePosition != _sel.selectedTilePosition) &&
-        _hasSelection &&
-        MediaQuery.sizeOf(context).width < _compactWidth) {
-      _scoresOpen = false;
     }
     final clash = Clash.between(before, _state, old.selection.selectedUnitId);
     if (clash != null) {
@@ -330,6 +330,7 @@ class _GameHud3DState extends State<GameHud3D> {
     if (widget.cover != null) WidgetsBinding.instance.addPostFrameCallback((_) => _reportCover());
     final size = MediaQuery.sizeOf(context);
     final compact = size.width < _compactWidth;
+    final rail = HudBar.useRail(context);
     return CallbackShortcuts(
       bindings: {
         const SingleActivator(LogicalKeyboardKey.enter): _endTurn,
@@ -347,15 +348,7 @@ class _GameHud3DState extends State<GameHud3D> {
         child: Stack(
           fit: StackFit.expand,
           children: [
-            // On a phone the open players list goes back to its small pill
-            // as soon as the map is touched: the map needs the room.
-            Positioned.fill(
-              child: Listener(
-                behavior: HitTestBehavior.translucent,
-                onPointerDown: compact && _scoresOpen ? (_) => setState(() => _scoresOpen = false) : null,
-                child: widget.map,
-              ),
-            ),
+            Positioned.fill(child: widget.map),
             // A soft dark band keeps the resource row readable over bright ground.
             Positioned(
               top: 0,
@@ -376,8 +369,8 @@ class _GameHud3DState extends State<GameHud3D> {
               ),
             ),
             Positioned(top: 0, left: 0, right: 0, child: _topBar(compact)),
-            // Mode chip and score pill share one row under the top bar, both
-            // centred on the same line and flush with the right edge.
+            // Mode chip and the defence tool share one row under the top bar, centred on
+            // the same line and flush with the right edge.
             Positioned(
               top: 64 + MediaQuery.paddingOf(context).top,
               right: 10,
@@ -388,10 +381,26 @@ class _GameHud3DState extends State<GameHud3D> {
                   if (widget.modeChip != null)
                     SizedBox(height: HudStyle.touch, child: Center(child: widget.modeChip!)),
                   if (widget.modeChip != null) const SizedBox(width: 8),
-                  _scores(compact),
+                  if (widget.onDefenseView != null) ...[
+                    HudToolPill(
+                      key: const ValueKey('defenseView'),
+                      icon: widget.defenseView ? Icons.shield : Icons.shield_outlined,
+                      label: compact ? null : 'Defence',
+                      tooltip: widget.defenseView ? 'Hide tower reach (T)' : 'Show the reach of your towers (T)',
+                      on: widget.defenseView,
+                      onTap: widget.onDefenseView,
+                    ),
+                    const SizedBox(width: 8),
+                  ],
                 ],
               ),
             ),
+            // The first steps stand beside the world-map button on the left (under the minimap).
+            if (widget.firstSteps != null)
+              Positioned(
+                  top: MediaQuery.paddingOf(context).top + (compact ? 146 : 190),
+                  left: 60 + (rail ? HudBar.railWidth : 0),
+                  child: widget.firstSteps!),
             if (widget.report != null)
               compact
                   ? Positioned(
@@ -441,46 +450,28 @@ class _GameHud3DState extends State<GameHud3D> {
                   child: Center(child: ClashBanner(key: ValueKey(_clashCount), clash: _clash!)),
                 ),
               ),
-            // Only when the window is tall enough (not a phone held sideways).
-            if (compact && _hasSelection && size.height >= 560)
-              // On a phone an open panel gets the full width; the turn
-              // buttons step up and stand on top of it.
-              Positioned(
-                left: 8,
-                right: 8,
-                bottom: 10 + MediaQuery.paddingOf(context).bottom,
-                child: Column(
-                  key: const ValueKey('stackedBottom'),
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    // While an attack is looked at, the buttons make room: End turn
-                    // and the column must not stand on the card.
-                    if (_combatOdds.isEmpty) ...[
-                      Padding(
-                          padding: const EdgeInsets.only(right: 6),
-                          child: KeyedSubtree(key: _turnKey, child: _turnControls())),
-                      const SizedBox(height: 8),
-                    ],
-                    Align(
-                        alignment: Alignment.bottomCenter,
-                        child: KeyedSubtree(key: _bottomKey, child: _bottom(Size(size.width, size.height * 0.75)))),
-                  ],
-                ),
-              )
-            else ...[
-              Positioned(
-                  right: 14,
-                  bottom: 14 + MediaQuery.paddingOf(context).bottom,
-                  child: KeyedSubtree(key: _turnKey, child: _turnControls())),
-              Positioned(
-                left: compact ? 8 : 120,
-                right: compact ? 96 : 120,
-                bottom: 10 + MediaQuery.paddingOf(context).bottom,
+            // The panel of the selection stands above the bar; the bar itself
+            // never moves and is never covered.
+            Positioned(
+              left: compact ? 8 : 120,
+              right: compact ? 8 : 120,
+              bottom: (rail ? 0 : HudBar.height) + 8 + MediaQuery.paddingOf(context).bottom,
+              // Never taller than the room between the top bar and the bar (a phone held sideways).
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                    maxHeight: math.max(
+                        0,
+                        size.height -
+                            (64 + MediaQuery.paddingOf(context).top) -
+                            ((rail ? 0 : HudBar.height) + 8 + MediaQuery.paddingOf(context).bottom))),
                 child: Align(
                     alignment: Alignment.bottomCenter, child: KeyedSubtree(key: _bottomKey, child: _bottom(size))),
               ),
-            ],
+            ),
+            if (rail)
+              Positioned(left: 0, top: HudBar.railTop(context), bottom: 0, child: _bar())
+            else
+              Positioned(left: 0, right: 0, bottom: 0, child: _bar()),
             // Notices and panels stand on top of everything, buttons included.
             if (widget.eraBanner != null)
               // Under the round banner (and the army banner, if there is one).
@@ -513,7 +504,7 @@ class _GameHud3DState extends State<GameHud3D> {
                 left: compact ? 8 : null,
                 child: ConstrainedBox(
                   constraints: BoxConstraints(maxWidth: 440, maxHeight: size.height - 70 - MediaQuery.paddingOf(context).top),
-                  child: EraComparison(state: _state, onClose: () => setState(() => _compareOpen = false), onHelp: widget.onEraHelp,
+                  child: EraComparison(state: _state, onClose: () => setState(() => _compareOpen = false),
                     onMastery: widget.onMastery == null
                         ? null
                         : () {
@@ -555,8 +546,6 @@ class _GameHud3DState extends State<GameHud3D> {
       padding: EdgeInsets.fromLTRB(6, 4 + MediaQuery.paddingOf(context).top, 10, 14),
       child: Row(
         children: [
-          SizedBox(width: HudStyle.touch, height: HudStyle.touch, child: widget.menu),
-          const SizedBox(width: 4),
           Expanded(
             // Held upright the four resources always stay in view: the row
             // shrinks a little before it would scroll.
@@ -593,24 +582,8 @@ class _GameHud3DState extends State<GameHud3D> {
             onCompare: () => setState(() => _compareOpen = !_compareOpen),
           ),
           if (!compact || _state.playerManager.humanPlayerCount > 1) const SizedBox(width: 6),
-          // On a phone the diplomacy button stands in the column of buttons
-          // at the right (the top bar needs the room for the resources).
-          if (widget.onDiplomacy != null && !compact) ...[
-            _diplomacyChip(),
-            const SizedBox(width: 6),
-          ],
-          if (widget.onReport != null && !compact) ...[
-            _chip(
-              tooltip: 'Round report',
-              onTap: widget.onReport,
-              leading: Icons.history,
-              child: Text('Report${widget.reportCount == null ? '' : ' ${widget.reportCount}'}',
-                  key: const ValueKey('reportChip'), style: const TextStyle(color: HudStyle.text, fontWeight: FontWeight.w700)),
-            ),
-            const SizedBox(width: 6),
-          ],
           // On a phone the resources need the room; with one human player
-          // the players panel already shows who plays.
+          // the Empire door already shows who plays.
           if (!compact || _state.playerManager.humanPlayerCount > 1) _playerChip(compact),
         ],
       ),
@@ -620,101 +593,6 @@ class _GameHud3DState extends State<GameHud3D> {
   Widget _fitRow({required bool compact, required Widget child}) => compact
       ? FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: child)
       : SingleChildScrollView(scrollDirection: Axis.horizontal, child: child);
-
-  Widget _diplomacyChip() {
-    final me = _state.currentPlayerId;
-    final offers = _state.diplomacy.proposals.where((p) => p.to == me).length;
-    // Whom I am at war with: shown on the button itself (red rim and dot),
-    // so a war is not forgotten once the diplomacy window is closed.
-    final enemies = [
-      for (final p in _state.playerManager.activePlayers)
-        if (p.id != me && !_state.isEliminated(p.id) && DiplomacyRules.atWar(_state, me, p.id)) p.name,
-    ];
-    final war = enemies.isEmpty ? '' : ' · at war with ${enemies.join(', ')}';
-    return _chip(
-      tooltip: offers > 0
-          ? '${HudStyle.withKey(context, 'Diplomacy', 'D')} · $offers new offers$war'
-          : '${HudStyle.withKey(context, 'Diplomacy', 'D')}$war',
-      onTap: widget.onDiplomacy,
-      leading: Icons.handshake,
-      highlight: offers > 0,
-      alarm: enemies.isNotEmpty,
-      child: offers > 0
-          ? Text('$offers', style: const TextStyle(color: HudStyle.gold, fontWeight: FontWeight.w800))
-          : const SizedBox.shrink(),
-    );
-  }
-
-  /// Diplomacy as a round button in the column at the right (phone held upright),
-  /// with the number of offers waiting and a red dot while at war.
-  Widget _diplomacyButton() {
-    final me = _state.currentPlayerId;
-    final offers = _state.diplomacy.proposals.where((p) => p.to == me).length;
-    final enemies = [
-      for (final p in _state.playerManager.activePlayers)
-        if (p.id != me && !_state.isEliminated(p.id) && DiplomacyRules.atWar(_state, me, p.id)) p.name,
-    ];
-    final war = enemies.isEmpty ? '' : ' · at war with ${enemies.join(', ')}';
-    final tip = offers > 0 ? 'Diplomacy · $offers new offers$war' : 'Diplomacy$war';
-    return Stack(clipBehavior: Clip.none, children: [
-      HudButton(
-        key: const ValueKey('diplomacyButton'),
-        icon: Icons.handshake,
-        tooltip: tip,
-        color: offers > 0 ? HudStyle.gold : null,
-        onPressed: widget.onDiplomacy,
-      ),
-      if (offers > 0 || enemies.isNotEmpty)
-        Positioned(
-          top: -3,
-          right: -3,
-          child: IgnorePointer(
-            child: Container(
-              key: const ValueKey('diplomacyBadge'),
-              constraints: const BoxConstraints(minWidth: 18, minHeight: 18),
-              padding: const EdgeInsets.symmetric(horizontal: 4),
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: offers > 0 ? HudStyle.gold : HudStyle.bad,
-                shape: offers > 0 ? BoxShape.rectangle : BoxShape.circle,
-                borderRadius: offers > 0 ? BorderRadius.circular(9) : null,
-                border: Border.all(color: HudStyle.panelSolid, width: 1.5),
-              ),
-              child: offers > 0
-                  ? Text('$offers', style: const TextStyle(color: Color(0xFF241A08), fontSize: 11, fontWeight: FontWeight.w800))
-                  : const SizedBox(width: 6, height: 6),
-            ),
-          ),
-        ),
-    ]);
-  }
-
-  /// [button] with a small count (or a dot) on its rim.
-  Widget _badged(Widget button, int? count, {bool dot = false}) {
-    if ((count == null || count == 0) && !dot) return button;
-    return Stack(clipBehavior: Clip.none, children: [
-      button,
-      Positioned(
-        top: -3,
-        right: -3,
-        child: IgnorePointer(
-          child: Container(
-            constraints: BoxConstraints(minWidth: dot ? 12 : 18, minHeight: dot ? 12 : 18),
-            padding: EdgeInsets.symmetric(horizontal: dot ? 0 : 4),
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: HudStyle.gold,
-              borderRadius: BorderRadius.circular(9),
-              border: Border.all(color: HudStyle.panelSolid, width: 1.5),
-            ),
-            child: dot
-                ? null
-                : Text('$count', style: const TextStyle(color: Color(0xFF241A08), fontSize: 11, fontWeight: FontWeight.w800)),
-          ),
-        ),
-      ),
-    ]);
-  }
 
   Widget _playerChip(bool compact) {
     final me = _state.currentPlayerId;
@@ -797,313 +675,72 @@ class _GameHud3DState extends State<GameHud3D> {
 
   // Players ------------------------------------------------------------------
 
-  Widget _scores(bool compact) {
-    final me = _state.currentPlayerId;
-    final ranking = ScoreService.getPlayerRanking(_state);
-    final others = {
-      for (final u in _state.units)
-        if (u.ownerID != me) u.ownerID,
-      for (final b in _state.buildings)
-        if (b.ownerID != me) b.ownerID,
-    };
-    final colors = OwnerColors.of(others);
-    if (compact && !_scoresOpen) {
-      // On a phone the list stays a small pill until it is opened: the map
-      // needs the room more than the scores.
-      final rank = ResourceChipFormat.rank(ranking, me, short: true);
-      return Semantics(
-        button: true,
-        label: 'Players',
-        child: GestureDetector(
-          key: const ValueKey('playersPill'),
-          onTap: () => setState(() => _scoresOpen = true),
-          child: Container(
-            height: HudStyle.touch,
-            padding: const EdgeInsets.symmetric(horizontal: 12),
-            decoration: HudStyle.box(radius: 22),
-            child: Row(mainAxisSize: MainAxisSize.min, children: [
-              const Icon(Icons.emoji_events, size: 16, color: HudStyle.gold),
-              const SizedBox(width: 6),
-              Text(rank ?? '${ranking.length}',
-                  style: const TextStyle(color: HudStyle.text, fontWeight: FontWeight.w700, fontSize: 13)),
-              const SizedBox(width: 2),
-              const Icon(Icons.expand_more, size: 16, color: HudStyle.muted),
-            ]),
-          ),
-        ),
-      );
-    }
-    return GestureDetector(
-      onTap: () => setState(() => _scoresOpen = !_scoresOpen),
-      child: AnimatedSize(
-        duration: const Duration(milliseconds: 180),
-        alignment: Alignment.topRight,
-        child: Container(
-          width: _scoresOpen ? 270 : (compact ? 150 : 190),
-          padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
-          decoration: HudStyle.box(),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Row(
-                children: [
-                  const Icon(Icons.emoji_events, size: 14, color: HudStyle.gold),
-                  const SizedBox(width: 6),
-                  const Expanded(
-                    child: Text('Players · score · era',
-                        style: TextStyle(color: HudStyle.gold, fontWeight: FontWeight.w700, fontSize: 12)),
-                  ),
-                  Icon(_scoresOpen ? Icons.expand_less : Icons.expand_more, size: 16, color: HudStyle.muted),
-                ],
-              ),
-              const SizedBox(height: 4),
-              for (final entry in ranking)
-                _playerRow(entry.key, entry.value, colors.of(entry.key, own: entry.key == me)),
-              if (_scoresOpen)
-                for (final line in _othersRelations())
-                  Padding(
-                    padding: const EdgeInsets.only(top: 2),
-                    child: Text(line,
-                        key: ValueKey('others-$line'),
-                        style: const TextStyle(color: HudStyle.muted, fontSize: 11),
-                        overflow: TextOverflow.ellipsis),
-                  ),
-              if (_scoresOpen) ...[
-                const SizedBox(height: 6),
-                SizedBox(
-                  width: double.infinity,
-                  child: OutlinedButton.icon(
-                    key: const ValueKey('compareEras'),
-                    onPressed: () => setState(() {
-                      _compareOpen = true;
-                      _scoresOpen = false;
-                    }),
-                    icon: const Icon(Icons.account_balance, size: 18, color: HudStyle.gold),
-                    label: const Text('Compare eras'),
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: HudStyle.text,
-                      side: const BorderSide(color: HudStyle.rim),
-                      minimumSize: const Size(0, HudStyle.touch),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                    ),
-                  ),
-                ),
-              ],
-              if (_scoresOpen && widget.onStats != null) ...[
-                const SizedBox(height: 6),
-                SizedBox(
-                  width: double.infinity,
-                  child: OutlinedButton.icon(
-                    key: const ValueKey('fullStatistics'),
-                    onPressed: widget.onStats,
-                    icon: const Icon(Icons.leaderboard_outlined, size: 18, color: HudStyle.gold),
-                    label: Text(HudStyle.withKey(context, 'Full statistics', 'S')),
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: HudStyle.text,
-                      side: const BorderSide(color: HudStyle.rim),
-                      minimumSize: const Size(0, HudStyle.touch),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                    ),
-                  ),
-                ),
-              ],
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  /// How [id] stands to me, as a small symbol before the score: crossed
-  /// swords for war, a handshake for a pact, a shield for an alliance;
-  /// nothing for plain peace. Shown in the players list, which is always on
-  /// screen, so a war or a pact is never only in the diplomacy window.
-  Widget? _relationIcon(String id) {
-    final status = _state.diplomacy.status(_state.currentPlayerId, id);
-    final (IconData icon, Color color, String label) = switch (status) {
-      DiplomaticStatus.war => (Icons.sports_kabaddi, HudStyle.bad, 'At war'),
-      DiplomaticStatus.pact => (Icons.handshake_outlined, const Color(0xFF3FA7A0), 'Pact'),
-      DiplomaticStatus.alliance => (Icons.shield, HudStyle.good, 'Alliance'),
-      DiplomaticStatus.peace => (Icons.circle, Colors.transparent, 'Peace'),
-    };
-    if (status == DiplomaticStatus.peace) return null;
-    return Padding(
-      padding: const EdgeInsets.only(right: 6),
-      child: Semantics(
-        label: label,
-        child: Tooltip(
-          message: label,
-          child: Icon(icon, key: ValueKey('relation-$id-${status.name}'), size: 13, color: color),
-        ),
-      ),
-    );
-  }
-
-  /// The relations among the others that are not plain peace, for the open
-  /// players list: "Computer – Computer 2: pact".
-  List<String> _othersRelations() {
-    final me = _state.currentPlayerId;
-    final others = [for (final id in _state.activePlayerIds) if (id != me) id];
-    String name(String id) => _state.playerManager.getPlayer(id)?.name ?? id;
-    return [
-      for (var i = 0; i < others.length; i++)
-        for (var j = i + 1; j < others.length; j++)
-          if (_state.diplomacy.status(others[i], others[j]) case final st when st != DiplomaticStatus.peace)
-            '${name(others[i])} – ${name(others[j])}: ${st.label.toLowerCase()}',
-    ];
-  }
-
-  Widget _playerRow(String id, int points, Color color) {
-    final me = _state.currentPlayerId;
-    final name = '${_state.playerManager.getPlayer(id)?.name ?? id}${id == me ? ' (you)' : ''}';
-    final row = Padding(
-      padding: const EdgeInsets.symmetric(vertical: 2),
-      child: Row(
-        children: [
-          Container(width: 9, height: 9, decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
-          const SizedBox(width: 6),
-          Expanded(
-            child: Text(
-              name,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                color: HudStyle.text,
-                fontSize: 12,
-                fontWeight: id == me ? FontWeight.w700 : FontWeight.w400,
-              ),
-            ),
-          ),
-          if (id != me && _relationIcon(id) != null) _relationIcon(id)!,
-          // The era of the player and of the rivals one may see.
-          if (EraView.markOf(_state, me, id) case final mark?)
-            Padding(
-              padding: const EdgeInsets.only(right: 6),
-              child: Semantics(
-                  label: 'Era $mark',
-                  child: EraBadge(mark, key: ValueKey('eraMark-$id'), size: 20, filled: id == me)),
-            ),
-          Text(shortAmount(points),
-              style: const TextStyle(color: HudStyle.text, fontSize: 12, fontFeatures: [FontFeature.tabularFigures()])),
-        ],
-      ),
-    );
-    if (!_scoresOpen) return row;
-    // With fog of war the others' units are counted as far as they are seen;
-    // their cities and buildings (the economy) stay known.
-    final hidden = _state.fogOfWar && !Vision.sideOf(_state, me).contains(id);
-    final seen = hidden ? _sight().sees : null;
-    final units = _state.units.where((u) => u.ownerID == id && (seen == null || seen(u.position))).length;
-    final buildings = _state.buildings.where((b) => b.ownerID == id);
-    final cities = buildings.where((b) => b.type == BuildingType.cityCenter).length;
-    final army = _state.units.where((u) => u.ownerID == id && u.isCombatUnit).length;
-    // Whether someone else has no settler left is not known in the fog.
-    final left = hidden ? null : _state.roundsToTakeCity(id);
-    final eliminated = cities == 0 && !_state.units.any((u) => u.ownerID == id);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        row,
-        Padding(
-          padding: const EdgeInsets.only(left: 15, bottom: 4),
-          child: Text(
-            eliminated
-                ? 'Eliminated'
-                : hidden
-                    ? '$cities ${cities == 1 ? 'city' : 'cities'} · ${buildings.length} ${buildings.length == 1 ? 'building' : 'buildings'}\n$units ${units == 1 ? 'unit' : 'units'} seen'
-                    : '$cities ${cities == 1 ? 'city' : 'cities'} · $units ${units == 1 ? 'unit' : 'units'} ($army fighters) · ${buildings.length} ${buildings.length == 1 ? 'building' : 'buildings'}'
-                    '${left != null ? '\nNo city, no settler: $left rounds left' : ''}',
-            style: TextStyle(color: left != null || eliminated ? HudStyle.bad : HudStyle.muted, fontSize: 11),
-          ),
-        ),
-      ],
-    );
-  }
-
   // End turn -----------------------------------------------------------------
 
-  Widget _turnControls() {
-    final me = _state.currentPlayerId;
-    final hasCity = _state.buildings.any((b) => b.ownerID == me && b.type == BuildingType.cityCenter);
+/// A door of the bar: it closes the windows over the map first; the door of
+  /// the window that is open only closes it.
+  VoidCallback? _door(HudDoor door, VoidCallback? action, HudDoor? active) {
+    if (action == null) return null;
+    return () {
+      _closePages();
+      if (active != door) action();
+    };
+  }
+
+  Widget _bar({HudDoor? active, bool copy = false}) {
     final idle = _idleUnits;
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.end,
-      children: [
-        if (widget.firstSteps != null) ...[
-          widget.firstSteps!,
-          const SizedBox(height: 8),
-        ],
-        if (MediaQuery.sizeOf(context).width < _compactWidth) ...[
-          if (widget.onReport != null) ...[
-            _badged(
-              HudButton(
-                  key: const ValueKey('reportButton'),
-                  icon: Icons.history,
-                  tooltip: 'Round report',
-                  onPressed: widget.onReport),
-              widget.reportCount,
-            ),
-            const SizedBox(height: 8),
-          ],
-          if (widget.onDiplomacy != null) ...[
-            _diplomacyButton(),
-            const SizedBox(height: 8),
-          ],
-          _badged(
-            HudButton(
-                key: const ValueKey('researchColumnButton'),
-                icon: Icons.science,
-                tooltip: 'Research',
-                color: _state.researchOf(_state.currentPlayerId).active.isEmpty ? HudStyle.gold : null,
-                onPressed: widget.onResearch),
-            null,
-            dot: _state.researchOf(_state.currentPlayerId).active.isEmpty,
-          ),
-          const SizedBox(height: 8),
-        ],
-        if (widget.onJumpToEnemyHQ != null) ...[
-          HudButton(
-              icon: Icons.my_location,
-              tooltip: 'Opponent capital',
-              onPressed: widget.onJumpToEnemyHQ,
-              color: HudStyle.bad),
-          const SizedBox(height: 8),
-        ],
-        if (widget.onDefenseView != null) ...[
-          HudButton(
-              key: const ValueKey('defenseView'),
-              icon: widget.defenseView ? Icons.shield : Icons.shield_outlined,
-              tooltip: widget.defenseView ? 'Hide tower reach (T)' : 'Show the reach of your towers (T)',
-              color: widget.defenseView ? HudStyle.gold : null,
-              onPressed: widget.onDefenseView),
-          const SizedBox(height: 8),
-        ],
-        HudButton(
-            icon: Icons.location_city,
-            tooltip: 'My first city (C)',
-            onPressed: hasCity ? widget.onJumpToFirstCity : null),
-        const SizedBox(height: 12),
-        if (widget.needs case final needs?)
-          _EndTurnButton(
+    final onNeeds = widget.onNeeds;
+    void endTurn() {
+      _closePages();
+      _endTurn();
+    }
+
+    final end = widget.needs != null
+        ? _EndTurnButton(
+            size: 62,
             turn: _state.turn,
-            onPressed: _endTurn,
+            onPressed: endTurn,
             busy: widget.turnBusy,
-            idle: _state.isCurrentPlayerHuman && !_state.isGameOver ? needs : 0,
-            onIdle: widget.onNeeds,
+            idle: _state.isCurrentPlayerHuman && !_state.isGameOver ? widget.needs! : 0,
+            onIdle: onNeeds == null
+                ? null
+                : () {
+                    _closePages();
+                    onNeeds();
+                  },
             needs: true,
             over: _state.isGameOver,
           )
-        else
-          _EndTurnButton(
+        : _EndTurnButton(
+            size: 62,
             turn: _state.turn,
-            onPressed: _endTurn,
+            onPressed: endTurn,
             busy: widget.turnBusy,
             idle: _state.isGameOver ? 0 : idle.length,
-            onIdle: widget.onFocusUnit == null ? null : _focusNextUnit,
+            onIdle: widget.onFocusUnit == null
+                ? null
+                : () {
+                    _closePages();
+                    _focusNextUnit();
+                  },
             over: _state.isGameOver,
-          ),
-      ],
+          );
+    return HudBar(
+      // Only the bar on the map marks the cover rectangle (a window's copy would share the key).
+      coverKey: copy ? null : _turnKey,
+      state: _state,
+      active: active,
+      onEmpire: _door(HudDoor.empire, widget.onStats, active),
+      onResearch: _door(HudDoor.research, widget.onResearch, active)!,
+      onDiplomacy: _door(HudDoor.diplomacy, widget.onDiplomacy, active),
+      moreBadge: widget.reportCount,
+      endTurn: end,
+      onMore: widget.moreMenu == null
+          ? null
+          : _door(
+              HudDoor.more,
+              () => MoreWindow.show(context, data: widget.moreMenu!, onEras: () => setState(() => _compareOpen = true)),
+              active),
     );
   }
 
@@ -1289,8 +926,12 @@ class _EndTurnButton extends StatefulWidget {
   /// The round is being played: a spinner instead of the label, no taps.
   final bool busy;
 
+  /// The diameter (the contents scale with it).
+  final double size;
+
   const _EndTurnButton(
       {required this.turn,
+      this.size = 82,
       this.busy = false,
       required this.onPressed,
       required this.idle,
@@ -1334,6 +975,7 @@ class _EndTurnButtonState extends State<_EndTurnButton> with SingleTickerProvide
     // The shadow and glow sit outside the Material: drawn as ink inside it
     // they were cut off at its square bounds.
     final over = widget.over;
+    final k = widget.size / 82;
     final button = Tooltip(
       message: over ? 'Results of the game' : 'End round ${widget.turn} (Enter)',
       child: AnimatedBuilder(
@@ -1371,8 +1013,8 @@ class _EndTurnButtonState extends State<_EndTurnButton> with SingleTickerProvide
               animation: _pulse,
               builder: (context, child) {
                 return Ink(
-                  width: 82,
-                  height: 82,
+                  width: widget.size,
+                  height: widget.size,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
                     gradient: over
@@ -1387,44 +1029,48 @@ class _EndTurnButtonState extends State<_EndTurnButton> with SingleTickerProvide
                   child: child,
                 );
               },
-              child: widget.busy
-                  ? const Column(
-                      key: ValueKey('turnBusy'),
+              child: Center(
+                  child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: widget.busy
+                  ? Column(
+                      key: const ValueKey('turnBusy'),
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         SizedBox(
-                            width: 24,
-                            height: 24,
+                            width: 24 * k,
+                            height: 24 * k,
                             child: CircularProgressIndicator(strokeWidth: 3, color: HudStyle.gold)),
                         SizedBox(height: 4),
                         Text('PLAYING…',
                             style: TextStyle(
-                                color: HudStyle.text, fontSize: 10.5, fontWeight: FontWeight.w800, letterSpacing: 0.4)),
+                                color: HudStyle.text, fontSize: 10.5 * k, fontWeight: FontWeight.w800, letterSpacing: 0.4)),
                       ],
                     )
                   : over
-                  ? const Column(
-                      key: ValueKey('resultsButton'),
+                  ? Column(
+                      key: const ValueKey('resultsButton'),
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        Icon(Icons.emoji_events, color: Color(0xFF241A08), size: 28),
+                        Icon(Icons.emoji_events, color: const Color(0xFF241A08), size: 28 * k),
                         Text('RESULTS',
                             style: TextStyle(
-                                color: Color(0xFF241A08), fontSize: 12, fontWeight: FontWeight.w800, letterSpacing: 0.6)),
+                                color: const Color(0xFF241A08), fontSize: 12 * k, fontWeight: FontWeight.w800, letterSpacing: 0.6)),
                       ],
                     )
                   : Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        const Icon(Icons.skip_next_rounded, color: HudStyle.gold, size: 28),
-                        const Text('END TURN',
+                        Icon(Icons.skip_next_rounded, color: HudStyle.gold, size: 28 * k),
+                        Text('END TURN',
                             style: TextStyle(
-                                color: HudStyle.text, fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 0.6)),
+                                color: HudStyle.text, fontSize: 11 * k, fontWeight: FontWeight.w800, letterSpacing: 0.6 * k)),
                         Text('Round ${widget.turn}',
-                            style: const TextStyle(
-                                color: Color(0xFFB8C0CC), fontSize: 10.5, fontWeight: FontWeight.w600)),
+                            style: TextStyle(
+                                color: const Color(0xFFB8C0CC), fontSize: 10.5 * k, fontWeight: FontWeight.w600)),
                       ],
                     ),
+              )),
             ),
           ),
         ),

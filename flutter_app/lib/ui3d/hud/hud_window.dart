@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'hud_nav.dart';
 import 'hud_style.dart';
 
 /// The frame of the HUD windows (like Diplomacy and Statistics): a dark panel
@@ -16,14 +17,14 @@ class HudWindow extends StatelessWidget {
   const HudWindow({super.key, required this.title, required this.child, this.icon = Icons.auto_mode, this.maxWidth = 560});
 
   /// Shows [window] over the game in the HUD style.
-  static Future<void> show(BuildContext context, Widget window) {
+  static Future<void> show(BuildContext context, Widget window, {HudDoor? door}) {
     final theme = HudStyle.theme(Theme.of(context));
     return Navigator.of(context).push(PageRouteBuilder<void>(
       opaque: false,
       barrierColor: const Color(0x66000000),
       transitionDuration: const Duration(milliseconds: 200),
       reverseTransitionDuration: const Duration(milliseconds: 150),
-      pageBuilder: (_, __, ___) => Theme(data: theme, child: window),
+      pageBuilder: (_, __, ___) => Theme(data: theme, child: HudPageFrame(active: door, child: window)),
       transitionsBuilder: (_, a, __, child) => FadeTransition(
         opacity: a,
         child: ScaleTransition(scale: Tween(begin: 0.97, end: 1.0).animate(a), child: child),

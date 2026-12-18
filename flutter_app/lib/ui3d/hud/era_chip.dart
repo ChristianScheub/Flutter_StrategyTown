@@ -97,7 +97,8 @@ class EraChip extends StatelessWidget {
             // The whole chip is the button, not only its text.
             constraints: const BoxConstraints(minHeight: 45),
             child: Padding(
-            padding: EdgeInsets.fromLTRB(compact ? 6 : 7, 0, 6, 0),
+            // The era badge is square: it needs room inside the round end of the chip.
+            padding: EdgeInsets.fromLTRB(compact ? 11 : 12, 0, 6, 0),
             child: Stack(alignment: Alignment.bottomCenter, children: [
               Row(mainAxisSize: MainAxisSize.min, children: [
                 EraBadge(roman, size: compact ? 28 : 30, key: ValueKey('eraBadge-$roman')),
@@ -205,6 +206,9 @@ class EraComparison extends StatelessWidget {
   final GameState state;
   final VoidCallback onClose;
 
+  /// Shown inside another page (the Eras tab): no box and no close button.
+  final bool embedded;
+
   /// Brings the first hint back (null: only the word list opens).
   final VoidCallback? onHelp;
 
@@ -213,7 +217,7 @@ class EraComparison extends StatelessWidget {
   final VoidCallback? onGift;
 
   const EraComparison(
-      {super.key, required this.state, required this.onClose, this.onHelp, this.onMastery, this.onGift});
+      {super.key, required this.state, required this.onClose, this.embedded = false, this.onHelp, this.onMastery, this.onGift});
 
   @override
   Widget build(BuildContext context) {
@@ -231,7 +235,7 @@ class EraComparison extends StatelessWidget {
     return Container(
       key: const ValueKey('eraComparison'),
       padding: const EdgeInsets.fromLTRB(12, 6, 6, 10),
-      decoration: HudStyle.box(color: const Color(0xFA131A24), radius: 16),
+      decoration: embedded ? null : HudStyle.box(color: const Color(0xFA131A24), radius: 16),
       child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [
           const Icon(Icons.account_balance, color: HudStyle.gold, size: 22),
@@ -245,12 +249,13 @@ class EraComparison extends StatelessWidget {
             icon: const Icon(Icons.help_outline),
             onPressed: onHelp ?? () => EraHelp.show(context),
           ),
-          IconButton(
-            key: const ValueKey('eraCompareClose'),
-            tooltip: 'Close',
-            icon: const Icon(Icons.close),
-            onPressed: onClose,
-          ),
+          if (!embedded)
+            IconButton(
+              key: const ValueKey('eraCompareClose'),
+              tooltip: 'Close',
+              icon: const Icon(Icons.close),
+              onPressed: onClose,
+            ),
         ]),
         Flexible(
           child: SingleChildScrollView(
