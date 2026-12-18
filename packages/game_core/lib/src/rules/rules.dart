@@ -28,3 +28,4 @@ export 'fog_of_war.dart';
 export 'event_rules.dart';
 export 'terrain_events.dart';
 export 'veteran_rules.dart';
+export 'income_statement.dart';

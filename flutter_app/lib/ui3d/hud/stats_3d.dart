@@ -7,6 +7,7 @@ import 'package:game_core/game_core.dart';
 import '../render/scene_painter.dart' show OwnerColors;
 import '../../widgets/ai_level_label.dart';
 import 'hud_style.dart';
+import 'income_view.dart';
 import 'weather_report.dart';
 import '../../utils/amounts.dart';
 
@@ -15,18 +16,22 @@ import '../../utils/amounts.dart';
 /// research and the timeline (share of every player over the rounds). On a
 /// wide screen the ranking stays on the left and the tabs sit beside it.
 class Stats3D extends ConsumerStatefulWidget {
-  const Stats3D({super.key, this.initialTab = StatsTab.overview});
+  const Stats3D({super.key, this.initialTab = StatsTab.overview, this.initialResource = ResourceType.wood});
 
   final StatsTab initialTab;
 
-  static Future<void> show(BuildContext context, {StatsTab tab = StatsTab.overview}) {
+  /// The resource the economy tab opens with.
+  final ResourceType initialResource;
+
+  static Future<void> show(BuildContext context,
+      {StatsTab tab = StatsTab.overview, ResourceType resource = ResourceType.wood}) {
     final theme = HudStyle.theme(Theme.of(context));
     return Navigator.of(context).push(PageRouteBuilder<void>(
       opaque: false,
       barrierColor: const Color(0x99000000),
       transitionDuration: const Duration(milliseconds: 200),
       reverseTransitionDuration: const Duration(milliseconds: 150),
-      pageBuilder: (_, __, ___) => Theme(data: theme, child: Stats3D(initialTab: tab)),
+      pageBuilder: (_, __, ___) => Theme(data: theme, child: Stats3D(initialTab: tab, initialResource: resource)),
       transitionsBuilder: (_, a, __, child) => FadeTransition(
         opacity: a,
         child: ScaleTransition(scale: Tween(begin: 0.97, end: 1.0).animate(a), child: child),
@@ -89,7 +94,7 @@ const _tabular = [FontFeature.tabularFigures()];
 
 class _Stats3DState extends ConsumerState<Stats3D> {
   late StatsTab _tab = widget.initialTab;
-  ResourceType _resource = ResourceType.wood;
+  late ResourceType _resource = widget.initialResource;
   TimelineMetric _metric = TimelineMetric.score;
 
   late GameState _state;
@@ -688,6 +693,7 @@ class _Stats3DState extends ConsumerState<Stats3D> {
       if (meIndex >= 0)
         _economyHero(sorted[meIndex], _placesOrNone([for (final s in sorted) s.production[r] ?? 0])[meIndex],
             sorted.length, all, color),
+      if (meIndex >= 0) ..._incomeCards(r),
       _heading('Production per round', trailing: 'stock · net'),
       for (final (i, place) in _placesOrNone([for (final s in sorted) s.production[r] ?? 0]).indexed)
         _economyRow(place, sorted[i], best, color),
@@ -700,6 +706,28 @@ class _Stats3DState extends ConsumerState<Stats3D> {
           style: const TextStyle(color: HudStyle.muted, fontSize: 12, height: 1.35),
         ),
       ),
+    ];
+  }
+
+  /// The own income statement of [r] and, on a wide screen, of all four
+  /// resources side by side (what comes in, what goes out, what is left).
+  List<Widget> _incomeCards(ResourceType r) {
+    String nameOf(String id) => _name(id);
+    final wide = MediaQuery.sizeOf(context).width >= 900;
+    return [
+      _heading('Income statement · ${_resourceName(r).toLowerCase()}', trailing: 'per round'),
+      _card(
+        own: true,
+        child: IncomeTable(
+            key: ValueKey('income-table-${r.name}'),
+            statement: IncomeRules.of(_state, _me, r),
+            nameOf: nameOf,
+            emptyHint: incomeEmptyHint(r)),
+      ),
+      if (wide) ...[
+        _heading('All resources', trailing: 'per round'),
+        _card(child: IncomeMatrix(state: _state, playerId: _me)),
+      ],
     ];
   }
 
@@ -775,7 +803,8 @@ class _Stats3DState extends ConsumerState<Stats3D> {
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [
           Expanded(
-              child: _who(place, s.playerId, second: 'Stock ${shortAmount(s.stock[r] ?? 0)}  ·  net ${_signed(s.net(r))}')),
+              child: _who(place, s.playerId,
+                  second: 'Stock ${shortAmount(s.stock[r] ?? 0)}  ·  net ${_signed(_own(s.playerId) ? IncomeRules.of(_state, _me, r).net : s.net(r))}')),
           _value(_fmt(made), '/round', width: 70),
         ]),
         const SizedBox(height: 8),
