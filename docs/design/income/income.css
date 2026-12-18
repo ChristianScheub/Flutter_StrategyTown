@@ -1,0 +1,22 @@
+.pn{position:absolute;left:10px;right:10px;top:64px;bottom:14px;background:var(--solid);border:1px solid var(--rim);border-radius:18px;padding:14px;overflow:hidden;box-shadow:0 10px 40px rgba(0,0,0,.6)}
+.pn h2{margin:0;font:600 21px Georgia,serif}
+.hd{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.x{margin-left:auto;font-size:22px;color:var(--muted)}
+.ctab{display:flex;gap:6px;margin-bottom:8px;overflow:hidden}.ctab span{padding:7px 13px;border-radius:999px;border:1px solid var(--rim);background:#1d2736;font-size:13.5px;white-space:nowrap}.ctab .on{background:var(--gold);color:#241A08;font-weight:600;border-color:var(--gold)}
+.rc{display:flex;gap:6px;margin-bottom:10px}.rc span{flex:1;text-align:center;padding:6px 2px;border-radius:999px;border:1px solid var(--rim);background:#1d2736;font-size:13px;line-height:1.15}.rc .on{background:var(--gold);color:#241A08;font-weight:600}.rc small{display:block;font-size:11px;opacity:.85}
+.big{font:700 34px/1 system-ui}.pos{color:var(--good)}.neg{color:var(--bad)}
+.lt td{padding:5px 4px}.lt .sub td{color:var(--muted);font-size:12.5px}.lt .tot td{font-weight:700;border-top:1px solid var(--rim);border-bottom:0}
+.sec{font-size:11.5px;letter-spacing:.09em;text-transform:uppercase;color:var(--gold);margin:10px 0 2px}
+.stack{display:flex;height:22px;border-radius:6px;overflow:hidden;gap:2px}.stack i{display:block;height:100%}
+.c1{background:#5B9BE6}.c2{background:#8FD48A}.c3{background:#E3C27E}.c4{background:#B58AE0}.c5{background:#F0B35A}.c6{background:#FF8A7A}.c7{background:#C06A6A}.c8{background:#8794a8}
+.lg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12.5px;margin-top:6px}.lg b{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px}
+.spark{height:46px;width:100%}
+.pop{position:absolute;background:var(--solid);border:1px solid var(--gold);border-radius:14px;padding:12px 14px;box-shadow:0 12px 36px rgba(0,0,0,.65);z-index:8}
+.netb{font-size:11.5px;font-weight:700}
+.top .res{min-width:78px}
+.lbl{position:absolute;top:-30px;left:0;font-size:12.5px;color:var(--muted)}
+.cap{font-size:13px;color:var(--muted);margin:0 0 14px;max-width:1280px}
+h1.t{font:600 24px Georgia,serif;color:var(--gold);margin:34px 0 4px}
+.wrap{display:flex;gap:26px;flex-wrap:wrap;align-items:flex-start}
+.pbar{display:flex;gap:6px;position:absolute;left:0;right:0;top:0;height:50px;align-items:center;padding:0 8px;background:rgba(12,17,26,.92);border-bottom:1px solid var(--rim)}
+.pbar .res{min-width:0;flex:1;padding:3px 6px}.pbar .res b{font-size:13.5px}
