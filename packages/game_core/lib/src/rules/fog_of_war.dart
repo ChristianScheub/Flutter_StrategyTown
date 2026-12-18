@@ -6,6 +6,7 @@ import '../models/game/game_state.dart';
 import '../models/map/position.dart';
 import '../models/list_changes.dart';
 import '../models/units/unit.dart';
+import 'combat_rules.dart';
 
 /// What one player sees now in a game with fog of war: everything within
 /// [sight] tiles of its own and its allies' units and buildings (scout planes
@@ -59,7 +60,8 @@ class Vision {
     return vision;
   }
 
-  static int _cell(int v) => (v / sight).floor();
+  // floor(v / sight) in whole numbers (a division in floating point was a large part of every look)
+  static int _cell(int v) => v >= 0 ? v ~/ sight : -((-v + sight - 1) ~/ sight);
   static int _key(int x, int y) => (x + 100000) * 200001 + (y + 100000);
 
   void _add(Position p) {
@@ -114,13 +116,23 @@ class Vision {
 
   /// Whether [p] is in sight.
   bool sees(Position p) {
-    final cx = _cell(p.x), cy = _cell(p.y);
-    for (var dx = -1; dx <= 1; dx++) {
-      for (var dy = -1; dy <= 1; dy++) {
-        final eyes = _cells[_key(cx + dx, cy + dy)];
+    final px = p.x, py = p.y, range = _range;
+    // Only the cells the diamond of [range] around [p] touches can hold an
+    // eye in reach: those of the box around it, and of those only the cells
+    // whose nearest tile is within reach (the corners of the 3 by 3 are
+    // often not). The answer does not depend on the order they are looked at in.
+    final x1 = _cell(px + range), y0 = _cell(py - range), y1 = _cell(py + range);
+    for (var cx = _cell(px - range); cx <= x1; cx++) {
+      final lo = cx * sight;
+      final gx = px < lo ? lo - px : (px > lo + sight - 1 ? px - (lo + sight - 1) : 0);
+      for (var cy = y0; cy <= y1; cy++) {
+        final ylo = cy * sight;
+        final gy = py < ylo ? ylo - py : (py > ylo + sight - 1 ? py - (ylo + sight - 1) : 0);
+        if (gx + gy > range) continue;
+        final eyes = _cells[_key(cx, cy)];
         if (eyes == null) continue;
         for (final e in eyes) {
-          if ((e.x - p.x).abs() + (e.y - p.y).abs() <= _range) return true;
+          if ((e.x - px).abs() + (e.y - py).abs() <= range) return true;
         }
       }
     }
@@ -566,12 +578,16 @@ class FogRules {
   static int _reachAt(GameState state, String player, Position at) {
     final sight = Vision.sightOf(state);
     var reach = sight;
-    final x = at.x, y = at.y;
-    for (final u in state.units) {
-      final p = u.position;
-      if (p.x == x && p.y == y && u.ownerID == player && u.spec.vision > 0) {
-        final r = sight + u.spec.vision;
-        if (r > reach) reach = r;
+    // Only the units standing on the tile count: the index of units by tile
+    // finds them (a look through all units was done for every command).
+    final places = CombatRules.unitPlacesAt(state.units, at.x, at.y);
+    if (places != null) {
+      for (final i in places) {
+        final u = state.units[i];
+        if (u.ownerID == player && u.spec.vision > 0) {
+          final r = sight + u.spec.vision;
+          if (r > reach) reach = r;
+        }
       }
     }
     return reach;
@@ -604,6 +620,9 @@ class FogRules {
   /// The cells of the game's buildings (see [afterCommand]).
   static final _BuildingCells _gameCells = _BuildingCells();
 
+  /// The remembered buildings of a memory by cell (a memory never changes).
+  static final Expando<_MemoryCells> _memoryCells = Expando();
+
   /// [player] looks at every tile for which [inSight] holds (or, without it,
   /// every tile within [reach] of [at]): the others' buildings there are
   /// remembered as they are now, remembered ones no longer there (or taken by
@@ -632,13 +651,21 @@ class FogRules {
         edit()[b.id] = RememberedBuilding(b, seenIn);
       }
     }
-    // (forEach: no entry objects made for every remembered building)
-    old.buildings.forEach((key, r) {
+    void forget(String key, RememberedBuilding r) {
       final b = r.building;
       if (!sees(b.position)) return;
       final now = here[key];
       if (now == null || now.position != b.position || side.contains(now.ownerID)) edit().remove(key);
-    });
+    }
+
+    if (inSight == null) {
+      // Within reach of [at]: only the remembered buildings in the cells around it
+      // can be in sight (each is looked at on its own: the order does not matter).
+      (_memoryCells[old] ??= _MemoryCells(old.buildings)).forEachNear(ax, ay, reach, (key) => forget(key, old.buildings[key]!));
+    } else {
+      // (forEach: no entry objects made for every remembered building)
+      old.buildings.forEach(forget);
+    }
     final changed = next;
     if (changed == null) return state;
     return state.copyWith(fogMemory: {...state.fogMemory, player: FogMemory(changed)});
@@ -702,5 +729,34 @@ class _BuildingCells {
       }
     }
     return false;
+  }
+}
+
+/// The ids of a memory's buildings by cell of 16 by 16 tiles.
+class _MemoryCells {
+  _MemoryCells(Map<String, RememberedBuilding> buildings) {
+    buildings.forEach((id, r) {
+      final p = r.building.position;
+      (_cells[_BuildingCells._key(p.x >> _BuildingCells._shift, p.y >> _BuildingCells._shift)] ??= []).add(id);
+    });
+  }
+
+  final Map<int, List<String>> _cells = {};
+
+  /// Calls [visit] with the id of every building in the cells touched by the
+  /// box of [reach] tiles around (x, y) (a few more than within reach, in no order).
+  void forEachNear(int x, int y, int reach, void Function(String id) visit) {
+    if (_cells.isEmpty) return;
+    final x0 = (x - reach) >> _BuildingCells._shift, x1 = (x + reach) >> _BuildingCells._shift;
+    final y0 = (y - reach) >> _BuildingCells._shift, y1 = (y + reach) >> _BuildingCells._shift;
+    for (var cx = x0; cx <= x1; cx++) {
+      for (var cy = y0; cy <= y1; cy++) {
+        final at = _cells[_BuildingCells._key(cx, cy)];
+        if (at == null) continue;
+        for (final id in at) {
+          visit(id);
+        }
+      }
+    }
   }
 }

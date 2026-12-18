@@ -135,10 +135,22 @@ class EraRules {
     // never changed), as the unlocking itself is.
     final done = state.researchOf(playerId).completed;
     if (!identical(tree, TechTree.standard)) return _eraOf(state, playerId, tree);
-    return _eraKept[done] ??= _eraOf(state, playerId, tree);
+    // The last few sets asked for (a fight asks for both sides' eras, again and
+    // again) are found by a look through four places, before the weak table.
+    for (var i = 0; i < 4; i++) {
+      if (identical(_recentDone[i], done)) return _recentEra[i];
+    }
+    final era = _eraKept[done] ??= _eraOf(state, playerId, tree);
+    _recentDone[_recentNext] = done;
+    _recentEra[_recentNext] = era;
+    _recentNext = (_recentNext + 1) & 3;
+    return era;
   }
 
   static final Expando<int> _eraKept = Expando();
+  static final List<Set<String>?> _recentDone = List.filled(4, null);
+  static final List<int> _recentEra = List.filled(4, 0);
+  static int _recentNext = 0;
 
   static int _eraOf(GameState state, String playerId, TechTree tree) {
     final top = tree.maxEra;
