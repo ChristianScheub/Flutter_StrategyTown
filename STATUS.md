@@ -1111,3 +1111,10 @@ Branch `autopilot-workers`. App only (`services/auto_harvest`): no rule, no new 
 - **Chip** in the 3D HUD beside the minimap (`ModeChip`): Manual / Selective · N on / Full · level; a tap opens a menu with the autopilot window, the digest and a direct "Take over" in Full. The menu entry shows the mode.
 - Hand back at round N: the side is given back by hand with a message ("Round N: back to you").
 
+
+## Income statement (net per round and where it comes from)
+
+- `IncomeRules.of(state, player, resource)` in game_core (`rules/income_statement.dart`, read only, no state changes) splits what a resource's stock changes by per round into lines: farms, lumber camps, mines, weather (events), running trade deals and unit upkeep (food). The numbers are the same ones the end of the round uses (`collectResourcesForPlayer`, `UpkeepRules`, `DiplomacyDeals.settle`); a test checks that the lines add up to them. Only recurring items are in it: one-off spending (building, training, repairs, autopilot) is not.
+- **Statistics, Economy tab:** a card "Income statement" under the own production card (income, expenses, net, "lasts N rounds" when the stock shrinks); on a wide screen a second card with all four resources side by side. Opponents still show totals only.
+- **Top bar:** a tap on a resource opens a small window with the same table (button "Full statement" opens the statistics on that resource). The change per round under each resource (`ResourceChipFormat.perRound`) now uses the same numbers, so running trade deals are counted in it too.
+- `Stats3D.show(context, tab:, resource:)` can open the economy tab on a given resource.

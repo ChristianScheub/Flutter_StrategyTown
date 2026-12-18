@@ -13,6 +13,8 @@ import 'combat_verdict.dart';
 import 'era_chip.dart';
 import 'era_view.dart';
 import 'hud_style.dart';
+import 'income_view.dart';
+import 'stats_3d.dart';
 import 'model_icon.dart';
 import '../../utils/amounts.dart';
 
@@ -564,6 +566,12 @@ class _GameHud3DState extends State<GameHud3D> {
                       type: type,
                       amount: res.getAmount(type),
                       perRound: perRound[type],
+                      onTap: () => showIncomePopover(context,
+                          state: _state,
+                          playerId: me,
+                          type: type,
+                          nameOf: (id) => _state.playerManager.getPlayer(id)?.name ?? id,
+                          onFull: widget.onStats == null ? null : () => Stats3D.show(context, tab: StatsTab.economy, resource: type)),
                       detail: type == ResourceType.food
                           ? '+${shortAmount(income)} income, −${shortAmount(upkeep)} upkeep per round'
                           : (perRound[type] ?? 0) > 0
@@ -1179,12 +1187,16 @@ class _ResourceChip extends StatelessWidget {
   final String? detail;
   final bool compact;
 
+  /// A tap opens the income statement of the resource.
+  final VoidCallback? onTap;
+
   const _ResourceChip({
     required this.type,
     required this.amount,
     required this.compact,
     this.perRound,
     this.detail,
+    this.onTap,
   });
 
   @override
@@ -1232,7 +1244,19 @@ class _ResourceChip extends StatelessWidget {
           );
     return Tooltip(
       message: '$name: $amount${detail == null ? '' : ' ($detail)'}',
-      child: Padding(padding: EdgeInsets.symmetric(horizontal: compact ? 4 : 6), child: body),
+      child: InkWell(
+        key: ValueKey('resource-${type.name}'),
+        borderRadius: BorderRadius.circular(8),
+        onTap: onTap,
+        // A tap target of at least the touch size, the chip itself stays small.
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: HudStyle.touch, minWidth: HudStyle.touch),
+          child: Center(
+            widthFactor: 1,
+            child: Padding(padding: EdgeInsets.symmetric(horizontal: compact ? 4 : 6), child: body),
+          ),
+        ),
+      ),
     );
   }
 }
@@ -1512,15 +1536,9 @@ abstract final class ResourceChipFormat {
   /// of a round: what the farms, camps and mines bring in, food less what
   /// the units eat. Types without change are left out.
   static Map<ResourceType, int> perRound(GameState state, String playerId) {
-    // Counted into an empty store, so a full one still shows what comes in.
-    final made = state.collectResourcesForPlayer(playerId, ResourcesCollection.empty());
-    final out = <ResourceType, int>{};
-    for (final type in ResourceType.values) {
-      var d = made.getAmount(type);
-      if (type == ResourceType.food) d -= UpkeepRules.upkeepOf(state, playerId);
-      if (d != 0) out[type] = d;
-    }
-    return out;
+    // Counted into an empty store, so a full one still shows what comes in;
+    // running trade deals are part of it (see [IncomeRules]).
+    return IncomeRules.netPerRound(state, playerId);
   }
 
   /// The rank chip: "#1 of 3", or "#1 · tied" when others have as many
