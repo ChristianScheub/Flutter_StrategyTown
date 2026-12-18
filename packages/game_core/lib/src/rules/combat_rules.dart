@@ -596,8 +596,10 @@ final class _TileIndex {
   List<Unit>? list;
   final Map<int, List<int>> index = {};
 
-  /// Where each place stands in the places of its tile.
+  /// Where each place stands in the places of its tile, and the list of the
+  /// places of its tile.
   final List<int> _slotOf = [];
+  final List<List<int>?> _listOf = [];
 
   /// Makes this the index of [units], from the list it holds now.
   void follow(List<Unit> units) {
@@ -610,6 +612,10 @@ final class _TileIndex {
       return;
     }
     final n0 = before.length, n1 = units.length;
+    // One unit less or more in the middle of the list (one died, came into
+    // sight or went out of it): the places after it move by one.
+    if (n1 == n0 - 1 && _removed(before, units)) return;
+    if (n1 == n0 + 1 && _inserted(before, units)) return;
     final common = n0 < n1 ? n0 : n1;
     final hint = n0 == n1 ? ListChanges.between(before, units) : null;
     for (var k = 0, count = hint?.length ?? common; k < count; k++) {
@@ -629,22 +635,69 @@ final class _TileIndex {
     }
   }
 
+  /// [units] is [before] without one unit: the places after it come down by one.
+  bool _removed(List<Unit> before, List<Unit> units) {
+    final n1 = units.length;
+    var p = 0;
+    while (p < n1 && identical(before[p], units[p])) {
+      p++;
+    }
+    for (var i = p; i < n1; i++) {
+      if (!identical(before[i + 1], units[i])) return false;
+    }
+    _takeAt(CombatRules._tileKey(before[p].position), p);
+    for (var q = p + 1; q <= n1; q++) {
+      final at = _listOf[q]!, slot = _slotOf[q];
+      at[slot] = q - 1;
+      _listOf[q - 1] = at;
+      _slotOf[q - 1] = slot;
+    }
+    return true;
+  }
+
+  /// [units] is [before] with one unit more: the places from it go up by one.
+  bool _inserted(List<Unit> before, List<Unit> units) {
+    final n0 = before.length;
+    var p = 0;
+    while (p < n0 && identical(before[p], units[p])) {
+      p++;
+    }
+    for (var i = p; i < n0; i++) {
+      if (!identical(before[i], units[i + 1])) return false;
+    }
+    while (_slotOf.length <= n0) {
+      _slotOf.add(0);
+      _listOf.add(null);
+    }
+    for (var q = n0 - 1; q >= p; q--) {
+      final at = _listOf[q]!, slot = _slotOf[q];
+      at[slot] = q + 1;
+      _listOf[q + 1] = at;
+      _slotOf[q + 1] = slot;
+    }
+    _addAt(CombatRules._tileKey(units[p].position), p);
+    return true;
+  }
+
   void _addAt(int key, int i) {
     final at = index[key] ??= [];
     while (_slotOf.length <= i) {
       _slotOf.add(0);
+      _listOf.add(null);
     }
     _slotOf[i] = at.length;
+    _listOf[i] = at;
     at.add(i);
   }
 
   void _takeAt(int key, int i) {
-    final at = index[key]!;
+    final at = _listOf[i]!;
     final last = at.removeLast();
     if (last != i) {
       final j = _slotOf[i];
       at[j] = last;
       _slotOf[last] = j;
     }
+    _listOf[i] = null;
   }
 }
