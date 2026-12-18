@@ -242,8 +242,24 @@ class HuntModule {
         if (b.type == BuildingType.dam && b.ownerID == me) _key(b.position.x, b.position.y),
     };
     final home = v.myCities.first.position;
-    mem.huntLand = landAround(map, dams, home);
+    // The land only depends on which tiles can be walked on, my dams and the
+    // home: a new city or a harvested tile changes none of them, so the fill
+    // of 100,000 tiles is not made again.
+    final homeKey = _key(home.x, home.y);
+    final kept = _kept[homeKey];
+    if (kept != null && kept.dams.length == dams.length && kept.dams.containsAll(dams) && TileMap.sameLand(kept.map, map)) {
+      _kept[homeKey] = (land: kept.land, map: map, dams: kept.dams);
+      mem.huntLand = kept.land;
+      return;
+    }
+    final land = landAround(map, dams, home);
+    if (_kept.length >= 16) _kept.clear();
+    _kept[homeKey] = (land: land, map: map, dams: dams);
+    mem.huntLand = land;
   }
+
+  /// The land last filled by [landAround] for each home, with what it was made for.
+  static final Map<int, ({LandSet land, TileMap map, Set<int> dams})> _kept = {};
 
 
   /// The walkable tiles (and [dams]) connected to [home] within [_landReach] tiles.

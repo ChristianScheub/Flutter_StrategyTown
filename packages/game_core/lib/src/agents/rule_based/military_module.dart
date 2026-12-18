@@ -1,6 +1,7 @@
 import '../../models/list_changes.dart';
 import '../../models/game/game_state.dart';
 import '../../models/buildings/building.dart';
+import '../../models/map/tile_map.dart';
 import '../../models/buildings/wall.dart';
 import '../../models/combat/combat_system.dart';
 import '../../models/map/position.dart';
@@ -1015,23 +1016,50 @@ class MilitaryModule {
     final radius = reach < 60 ? 60 : reach;
     // The same search again (many units go to the same goal; a unit that
     // cannot get there by land is not in the field, so each of them asks
-    // anew): the answer only depends on the map, the dams (so the buildings),
-    // the goal and the radius, hence it is kept for as long as the round, the
-    // map and the list of buildings are the same objects.
+    // anew): the answer only depends on which tiles can be walked on, the dams,
+    // the goal and the radius, hence it is kept for as long as those are the
+    // same (a building put up or a tile harvested changes none of them).
     final state = s.state;
-    if (_searchTurn != state.turn || !identical(_searchMap, state.map) || !identical(_searchBuildings, state.buildings)) {
+    if (!_searchesStillRight(state)) {
       _searched.clear();
-      _searchTurn = state.turn;
       _searchMap = state.map;
       _searchBuildings = state.buildings;
+      _searchDams = _damsOf(state.buildings);
     }
     return _fields[key] = _searched[key * 1048576 + radius] ??= AiPlan.landDistances(state, goal, radius);
   }
 
-  /// The finished land searches of this round, by goal and radius.
+  /// The finished land searches, by goal and radius.
   static final Map<int, LandField> _searched = {};
-  static int _searchTurn = -1;
-  static Object? _searchMap, _searchBuildings;
+  static TileMap? _searchMap;
+  static List<Building>? _searchBuildings;
+  static Set<int> _searchDams = const {};
+
+  static Set<int> _damsOf(List<Building> buildings) {
+    final dams = <int>{};
+    for (final b in buildings) {
+      if (b.type == BuildingType.dam) dams.add(AiPlan.tileKey(b.position));
+    }
+    return dams;
+  }
+
+  /// Whether the searches made for the map and buildings of the last look still
+  /// hold in [state]: the same dams, and a map that was made from the old one by
+  /// changing tiles one at a time, none of which changed whether it can be walked
+  /// on. Then [_searchMap] and [_searchBuildings] move on to those of [state].
+  static bool _searchesStillRight(GameState state) {
+    final old = _searchMap;
+    if (old == null) return false;
+    if (!identical(_searchBuildings, state.buildings)) {
+      final dams = _damsOf(state.buildings);
+      if (dams.length != _searchDams.length || !dams.containsAll(_searchDams)) return false;
+      _searchDams = dams;
+    }
+    if (!TileMap.sameLand(old, state.map)) return false;
+    _searchMap = state.map;
+    _searchBuildings = state.buildings;
+    return true;
+  }
 }
 
 /// A list of units and its grid (see [MilitaryModule._gridOf]).

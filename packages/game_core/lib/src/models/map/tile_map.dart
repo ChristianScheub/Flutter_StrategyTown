@@ -186,6 +186,22 @@ class TileMap extends Equatable {
   /// every map and was rebuilt often).
   final (TileMap, int, int)? _madeFrom;
 
+  /// Whether [now] can be walked on exactly where [old] can: [now] is [old], or
+  /// was made from it by [withTile] (at most [maxSteps] times), and none of the
+  /// tiles changed on the way differs in [Tile.isWalkable]. False when that
+  /// cannot be told (another way of making the map, or too many steps).
+  static bool sameLand(TileMap old, TileMap now, {int maxSteps = 400}) {
+    var m = now;
+    for (var steps = 0; !identical(m, old); steps++) {
+      final from = m._madeFrom;
+      if (from == null || steps >= maxSteps) return false;
+      final (before, x, y) = from;
+      if (m.getTileAt(x, y).isWalkable != before.getTileAt(x, y).isWalkable) return false;
+      m = before;
+    }
+    return true;
+  }
+
   /// Tiles that differ from the generated terrain.
   Iterable<Tile> get changedTiles => _overrides.values;
 
