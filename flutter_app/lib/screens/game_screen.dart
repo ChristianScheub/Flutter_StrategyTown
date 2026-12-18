@@ -86,6 +86,8 @@ import 'package:game_core/game_core.dart';
 import '../utils/amounts.dart';
 import '../ui3d/hud/world_overview.dart';
 import '../ui3d/hud/first_steps_view.dart';
+import '../ui3d/hud/hud_nav.dart';
+import '../services/autopilot/hub_settings.dart' show ControlMode;
 import '../services/first_steps/first_steps.dart';
 import 'start/start_screen.dart' show HowToPlayDialog;
 import '../widgets/explore_marks.dart';
@@ -1158,7 +1160,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
             gameState: gameState,
             selection: selection,
             map: _withMapMode(_gameMap(gameState, selection), gameState, selection),
-            menu: _gameMenu(),
+            moreMenu: _moreMenu(gameState, enemyCity, army?.needs.length ?? 0),
             modeChip: const ModeChip(),
             showCombatOdds: troop == null,
             needs: army?.needs.length ?? 0,
@@ -1239,15 +1241,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
             onEndTurn: () => _endTurn(gameState),
             turnBusy: ref.watch(turnRunningProvider),
             onJumpToFirstCity: controller.jumpToFirstCity,
-            onDefenseView: () {
-              setState(() => _defenseView = !_defenseView);
-              final n = gameState.buildings
-                  .where((b) => b.ownerID == gameState.currentPlayerId && DefenseView.reachOf(gameState, b) != null)
-                  .length;
-              _say(_defenseView
-                  ? (n == 0 ? 'Defence view: you have no towers yet.' : 'Defence view: reach of your $n ${n == 1 ? 'tower' : 'towers'}.')
-                  : 'Defence view off.');
-            },
+            onDefenseView: _toggleDefenseView,
             defenseView: _defenseView,
             onJumpToEnemyHQ: enemyCity ? () => _jumpToEnemyCity(gameState) : null,
             onJumpToSettler: controller.jumpToFirstSettler,
@@ -1268,11 +1262,47 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     );
   }
 
-  /// The options menu (top left).
-  Widget _gameMenu() {
-    return PopupMenuButton<String>(
-      icon: const Icon(Icons.menu),
-      onSelected: (value) async {
+  void _toggleDefenseView() {
+    final gameState = ref.read(gameStateProvider);
+    setState(() => _defenseView = !_defenseView);
+    final n = gameState.buildings
+        .where((b) => b.ownerID == gameState.currentPlayerId && DefenseView.reachOf(gameState, b) != null)
+        .length;
+    _say(_defenseView
+        ? (n == 0 ? 'Defence view: you have no towers yet.' : 'Defence view: reach of your $n ${n == 1 ? 'tower' : 'towers'}.')
+        : 'Defence view off.');
+  }
+
+  /// What the More window needs (the entries of the old menu and the things
+  /// that used to be round buttons).
+  MoreMenuData _moreMenu(GameState gameState, bool enemyCity, int needs) {
+    final hub = ref.read(autopilotHubProvider).settings;
+    final selectiveOn = hub.mode == ControlMode.selective ? areasOn(ref) : 0;
+    final reportCount = _reportCount(gameState);
+    return MoreMenuData(
+      onAction: (key) => _menuAction(key),
+      map3d: _map3d,
+      canLeaveToMenu: Navigator.of(context).canPop(),
+      autopilotLabel: selectiveOn == 0 ? hub.mode.label : '${hub.mode.label} · $selectiveOn on',
+      defenseView: _defenseView,
+      onDefenseView: _toggleDefenseView,
+      onWorldMap: () {
+        final now = ref.read(gameStateProvider);
+        WorldOverview.show(_dialogContext, now, _known(now), _explored);
+      },
+      onJumpToFirstCity: ref.read(gameControllerProvider).jumpToFirstCity,
+      onJumpToSettler: ref.read(gameControllerProvider).jumpToFirstSettler,
+      onJumpToEnemyHQ: enemyCity ? () => _jumpToEnemyCity(gameState) : null,
+      onReport: reportCount == null ? null : () => setState(() => _reportOpen = !_reportOpen),
+      reportCount: reportCount,
+      onNeeds: _openArmyOverview,
+      needs: needs,
+      onMastery: () => TechTree3D.show(_dialogContext, tab: TechTreeTab.mastery),
+    );
+  }
+
+  /// Runs an entry of the game menu (the More window uses the same keys).
+  Future<void> _menuAction(String value) async {
         final gameController = ref.read(gameControllerProvider);
         switch (value) {
           case 'save':
@@ -1364,7 +1394,13 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
             _howToPlay();
             break;
         }
-      },
+  }
+
+  /// The options menu (the 2D layout keeps it as a pop-up menu).
+  Widget _gameMenu() {
+    return PopupMenuButton<String>(
+      icon: const Icon(Icons.menu),
+      onSelected: _menuAction,
       itemBuilder: (context) {
         // Wir brauchen gameState hier eigentlich nicht mehr, da wir immer im Mehrspielermodus sind
         return [

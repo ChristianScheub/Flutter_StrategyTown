@@ -37,7 +37,6 @@ void main() {
             gameState: state,
             selection: ResolvedSelection(Selection.none, state),
             map: const ColoredBox(color: Colors.green),
-            menu: const Icon(Icons.menu),
             actions: const SizedBox(),
             onEndTurn: () {},
             onJumpToFirstCity: () {},

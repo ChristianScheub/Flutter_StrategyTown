@@ -38,9 +38,11 @@ void main() {
     expect(RecordingSession.parts, 1, reason: 'a game from the start screen is recorded from the beginning');
 
     for (var round = 0; round < 2; round++) {
-      await tester.tap(find.byIcon(Icons.menu));
+      await tester.tap(find.byKey(const ValueKey('barMore')));
       await settle();
-      await tester.tap(find.text('Main menu'));
+      await tester.tap(find.byKey(const ValueKey('more-saveload')));
+      await settle();
+      await tester.tap(find.byKey(const ValueKey('more-main_menu')));
       await settle();
       await tester.tap(find.widgetWithText(FilledButton, 'Main menu'));
       await settle();

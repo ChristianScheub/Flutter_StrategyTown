@@ -167,19 +167,7 @@ class _Game3DScreenState extends ConsumerState<Game3DScreen> {
               attackTargets:
                   selection.selectedUnit == null ? const {} : CombatPreview.targets(gameState, selection.selectedUnit!),
             ),
-            menu: PopupMenuButton<String>(
-              icon: const Icon(Icons.menu),
-              tooltip: 'Menu',
-              onSelected: (v) {
-                if (v == 'new') _newGame();
-              },
-              itemBuilder: (_) => const [
-                PopupMenuItem(
-                  value: 'new',
-                  child: Row(children: [Icon(Icons.add_circle_outline), SizedBox(width: 8), Text('New Game')]),
-                ),
-              ],
-            ),
+
             actions: planSheet ??
                 ActionPanel3D(
                   gameState: gameState,

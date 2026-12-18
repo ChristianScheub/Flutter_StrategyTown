@@ -131,7 +131,6 @@ void main() {
             gameState: s,
             selection: ResolvedSelection(Selection.none, s),
             map: const ColoredBox(color: Colors.green),
-            menu: const Icon(Icons.menu),
             actions: const SizedBox(),
             onEndTurn: () {},
             onJumpToFirstCity: () {},
@@ -152,7 +151,7 @@ void main() {
     expect(done, 1);
   });
 
-  testWidgets('held upright an attack card clears the button column and End turn', (tester) async {
+  testWidgets('held upright an attack card stands above the bar with End turn', (tester) async {
     const size = Size(390, 844);
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
@@ -171,7 +170,6 @@ void main() {
                 gameState: s,
                 selection: ResolvedSelection(sel, s),
                 map: const ColoredBox(color: Colors.green),
-                menu: const Icon(Icons.menu),
                 actions: const Text('ACTIONS'),
                 onEndTurn: () {},
                 onJumpToFirstCity: () {},
@@ -188,10 +186,13 @@ void main() {
     await tester.pumpWidget(hud(Selection(unitId: mine.id)));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('combatVerdict')), findsOneWidget);
-    expect(find.text('END TURN'), findsNothing);
-    expect(find.byKey(const ValueKey('diplomacyButton')), findsNothing);
+    // The bar stays (End turn is never covered); the card ends above it.
+    expect(find.text('END TURN'), findsOneWidget);
+    expect(find.byKey(const ValueKey('diplomacyButton')), findsOneWidget);
     expect(find.byKey(const ValueKey('attackButton')), findsOneWidget);
-    // Without an attack in view the column is back.
+    expect(tester.getRect(find.byKey(const ValueKey('combatVerdict'))).bottom,
+        lessThanOrEqualTo(tester.getRect(find.byKey(const ValueKey('hudBar'))).top));
+    // Without an attack in view the card is gone.
     await tester.pumpWidget(hud(const Selection(unitId: 'none')));
     await tester.pumpAndSettle();
   });
