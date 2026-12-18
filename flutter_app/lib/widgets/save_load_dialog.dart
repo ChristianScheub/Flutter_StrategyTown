@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:game_core/game_core.dart';
+import '../services/first_steps/first_steps.dart';
 import '../services/save_game_service.dart'; // Add this import
 
 // Define a local SavedGameInfo class to work with save game data
@@ -114,6 +115,7 @@ class _SaveLoadDialogState extends ConsumerState<SaveLoadDialog> {
     if (gameState != null) {
       // Update the game state
       ref.read(gameStateProvider.notifier).loadGameState(gameState);
+      ref.read(firstStepsProvider).loadedGame();
       
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(

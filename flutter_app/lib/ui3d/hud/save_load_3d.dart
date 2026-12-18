@@ -1,6 +1,7 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import '../../services/first_steps/first_steps.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:game_core/game_core.dart';
 
@@ -136,6 +137,7 @@ class _SaveLoad3DState extends ConsumerState<SaveLoad3D> {
       return;
     }
     ref.read(gameStateProvider.notifier).loadGameState(state);
+    ref.read(firstStepsProvider).loadedGame();
     _tell('Loaded "${save.name}"');
     Navigator.of(context).pop();
   }

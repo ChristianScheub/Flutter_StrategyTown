@@ -89,6 +89,9 @@ class GameHud3D extends StatefulWidget {
   /// Opens the statistics. Without it the players panel has no button for it.
   final VoidCallback? onStats;
 
+  /// The button of the first steps (a list of goals for a new player), above the round buttons.
+  final Widget? firstSteps;
+
   /// Shows what the selected unit could attack, above the actions (off while
   /// a troop is selected: its panel says what the whole troop would do).
   final bool showCombatOdds;
@@ -158,6 +161,7 @@ class GameHud3D extends StatefulWidget {
     this.onTarget,
     this.onDiplomacy,
     this.onStats,
+    this.firstSteps,
     this.showCombatOdds = true,
     this.needs,
     this.onNeeds,
@@ -1026,6 +1030,10 @@ class _GameHud3DState extends State<GameHud3D> {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.end,
       children: [
+        if (widget.firstSteps != null) ...[
+          widget.firstSteps!,
+          const SizedBox(height: 8),
+        ],
         if (MediaQuery.sizeOf(context).width < _compactWidth) ...[
           if (widget.onReport != null) ...[
             _badged(

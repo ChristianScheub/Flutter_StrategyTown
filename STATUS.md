@@ -1118,3 +1118,10 @@ Branch `autopilot-workers`. App only (`services/auto_harvest`): no rule, no new 
 - **Statistics, Economy tab:** a card "Income statement" under the own production card (income, expenses, net, "lasts N rounds" when the stock shrinks); on a wide screen a second card with all four resources side by side. Opponents still show totals only.
 - **Top bar:** a tap on a resource opens a small window with the same table (button "Full statement" opens the statistics on that resource). The change per round under each resource (`ResourceChipFormat.perRound`) now uses the same numbers, so running trade deals are counted in it too.
 - `Stats3D.show(context, tab:, resource:)` can open the economy tab on a given resource.
+
+## First steps (goals list for a new player)
+
+- Variant A of `docs/design/firstmin`: a round button (flag, count "n/7") above the round buttons opens a list of 7 steps (found a city, train a farmer, put the farmer to work, choose research, train a lumberjack, build a defensive tower, try the autopilot); the next one is marked and "Go" jumps to the place for it. The steps are **worked out from the game** (`FirstStepsController.done`, `services/first_steps/first_steps.dart`), so a player who did something already sees it ticked; a step once seen done stays done. No game rule changes.
+- When it shows (kept calm for experienced players): only the **first game** has the button (a counter in the settings; a loaded game and every later game start without it); the small note "New: your first steps" shows once, in round 1, until the list was opened; a list never opened by round 4 shrinks to a small dot; from round 12, or when all 7 are done, it leaves the map.
+- Always findable: Menu → **First steps · n of 7** and **How to play** (new in the game menu, with a "First steps" button); Options on the start screen → **Show first steps in new games** (also takes back "Hide goals"). "Hide goals" in the list asks once and hides the button in every game.
+- Saved in the settings: hidden, always, opened once, games started with the list.
