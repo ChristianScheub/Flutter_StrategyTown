@@ -86,47 +86,73 @@ class CombatRules {
       _unitsByTile(units)[(x + 16384) * 32768 + (y + 16384)];
 
 
-  /// The places of the units by tile (in no order), for the two lists asked
-  /// last (the game's own and the one a computer player sees under fog of war
-  /// are asked in turns: one index for each, each followed from its own
-  /// earlier list). A new list is compared with the index it is closest to:
-  /// only the places that hold another unit (one that moved, came or went) are
-  /// looked at again.
+  /// The places of the units by tile (in no order), for the last few lists
+  /// asked: the game's own, the ones the computer players see under fog of war
+  /// (and a what-if copy now and then) are asked in turns, so there is one
+  /// index for each, every one followed from its own earlier list. A new list
+  /// is compared with the index of the list it is made from (the one that
+  /// holds the same units at the same places): only the places that hold
+  /// another unit (one that moved, came or went) are looked at again. A list
+  /// that none of them is near is indexed anew in the one asked longest ago.
   static Map<int, List<int>> _unitsByTile(List<Unit> units) {
-    final a = _tileA;
-    if (identical(a.list, units)) return a.index;
-    final b = _tileB;
-    if (identical(b.list, units)) {
-      // The other one was asked: it is the one asked last now.
-      _tileA = b;
-      _tileB = a;
-      return b.index;
-    }
-    // Follow the one whose list differs in a few places only (same length);
-    // else the one with the length nearest; the one asked last when equal.
-    _TileIndex use = a;
-    if (a.list == null) {
-      use = a;
-    } else if (b.list == null) {
-      use = b;
-    } else {
-      final n = units.length;
-      final aHint = a.list!.length == n && ListChanges.between(a.list!, units) != null;
-      final bHint = b.list!.length == n && ListChanges.between(b.list!, units) != null;
-      if (!aHint && bHint) {
-        use = b;
-      } else if (!aHint && !bHint && (b.list!.length - n).abs() < (a.list!.length - n).abs()) {
-        use = b;
+    final slots = _tileSlots;
+    for (var s = 0; s < slots.length; s++) {
+      final x = slots[s];
+      if (identical(x.list, units)) {
+        if (s > 0) {
+          // Now the one asked last.
+          for (var k = s; k > 0; k--) {
+            slots[k] = slots[k - 1];
+          }
+          slots[0] = x;
+        }
+        return x.index;
       }
     }
-    final other = identical(use, a) ? b : a;
-    _tileA = use;
-    _tileB = other;
-    use.follow(units);
+    // The index whose list shares most of 16 places spread over the list.
+    final n = units.length;
+    var at = -1, best = 5;
+    for (var s = 0; s < slots.length; s++) {
+      final before = slots[s].list;
+      if (before == null) continue;
+      final m = before.length < n ? before.length : n;
+      if (m < 2) continue;
+      // The places as they are, and with one unit gone or come in front.
+      var same = 0, gone = 0, came = 0;
+      for (var k = 0; k < 16; k++) {
+        final i = (k * (m - 2)) ~/ 15;
+        if (identical(before[i], units[i])) same++;
+        if (identical(before[i + 1], units[i])) gone++;
+        if (identical(before[i], units[i + 1])) came++;
+      }
+      if (gone > same) same = gone;
+      if (came > same) same = came;
+      if (same > best) {
+        best = same;
+        at = s;
+      }
+    }
+    final _TileIndex use;
+    if (at >= 0) {
+      use = slots[at];
+      for (var k = at; k > 0; k--) {
+        slots[k] = slots[k - 1];
+      }
+      slots[0] = use;
+      use.follow(units);
+    } else {
+      use = slots[slots.length - 1];
+      for (var k = slots.length - 1; k > 0; k--) {
+        slots[k] = slots[k - 1];
+      }
+      slots[0] = use;
+      use.rebuild(units);
+    }
     return use.index;
   }
 
-  static _TileIndex _tileA = _TileIndex(), _tileB = _TileIndex();
+  /// The indices, the one asked last first.
+  static final List<_TileIndex> _tileSlots = [_TileIndex(), _TileIndex(), _TileIndex(), _TileIndex()];
 
   static int _tileKey(Position p) => (p.x + 16384) * 32768 + (p.y + 16384);
 
@@ -600,6 +626,15 @@ final class _TileIndex {
   /// places of its tile.
   final List<int> _slotOf = [];
   final List<List<int>?> _listOf = [];
+
+  /// Makes this the index of [units] without looking at the list it held.
+  void rebuild(List<Unit> units) {
+    index.clear();
+    list = units;
+    for (var i = 0; i < units.length; i++) {
+      _addAt(CombatRules._tileKey(units[i].position), i);
+    }
+  }
 
   /// Makes this the index of [units], from the list it holds now.
   void follow(List<Unit> units) {
