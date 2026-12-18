@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:game_core/game_core.dart';
 
 import 'era_view.dart';
+import 'hud_nav.dart';
 import 'hud_style.dart';
 import 'era_chip.dart' show EraBadge;
 import 'mastery_panel.dart';
@@ -55,7 +56,7 @@ class TechTree3D extends ConsumerStatefulWidget {
       barrierColor: const Color(0x99000000),
       transitionDuration: const Duration(milliseconds: 200),
       reverseTransitionDuration: const Duration(milliseconds: 150),
-      pageBuilder: (_, __, ___) => Theme(data: theme, child: TechTree3D(focus: focus, tab: tab)),
+      pageBuilder: (_, __, ___) => Theme(data: theme, child: HudPageFrame(active: HudDoor.research, child: TechTree3D(focus: focus, tab: tab))),
       transitionsBuilder: (_, a, __, child) => FadeTransition(
         opacity: a,
         child: ScaleTransition(scale: Tween(begin: 0.97, end: 1.0).animate(a), child: child),

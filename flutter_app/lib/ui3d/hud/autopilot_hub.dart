@@ -24,6 +24,7 @@ import '../../widgets/worker_autopilot_sheet.dart';
 import '../../screens/start/playstyles.dart';
 import '../../services/autopilot/mode_provider.dart';
 import '../../services/autopilot/mode_runner.dart';
+import 'hud_nav.dart';
 import 'hud_style.dart';
 import 'hud_window.dart';
 
@@ -35,7 +36,7 @@ class AutopilotHub extends ConsumerStatefulWidget {
   @override
   ConsumerState<AutopilotHub> createState() => _AutopilotHubState();
 
-  static Future<void> show(BuildContext context) => HudWindow.show(context, const AutopilotHub());
+  static Future<void> show(BuildContext context) => HudWindow.show(context, const AutopilotHub(), door: HudDoor.more);
 
 
   static const _icons = {

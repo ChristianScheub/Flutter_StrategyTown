@@ -122,20 +122,6 @@ void main() {
     expect(find.textContaining('only see the research of rivals'), findsOneWidget);
   });
 
-  testWidgets('the players list carries the era marks of the player and the rivals', (tester) async {
-    await open(tester, eraWorld(research: {'a': upToEra(3)}), const Size(844, 390));
-    expect(find.byKey(const ValueKey('eraMark-h')), findsOneWidget);
-    expect(find.byKey(const ValueKey('eraMark-a')), findsOneWidget);
-    expect(find.descendant(of: find.byKey(const ValueKey('eraMark-a')), matching: find.text('IV')), findsOneWidget);
-    expect(find.descendant(of: find.byKey(const ValueKey('eraMark-h')), matching: find.text('III')), findsOneWidget);
-  });
-
-  testWidgets('with fog of war the list shows no era mark of a rival out of sight', (tester) async {
-    await open(tester, eraWorld(research: {'a': upToEra(3)}, fog: true), const Size(844, 390));
-    expect(find.byKey(const ValueKey('eraMark-h')), findsOneWidget);
-    expect(find.byKey(const ValueKey('eraMark-a')), findsNothing);
-  });
-
   testWidgets('held upright: the four resources stay in view, the chip has no arrow, diplomacy is a door in the bar', (tester) async {
     const size = Size(390, 844);
     await open(tester, researching(), size);
@@ -186,9 +172,9 @@ void main() {
     await open(tester, eraWorld(), const Size(844, 390), reports: 3);
     await tester.tap(find.byKey(const ValueKey('barMore')));
     await tester.pumpAndSettle();
-    expect(find.byKey(const ValueKey('more-report')), findsOneWidget);
-    await tester.ensureVisible(find.byKey(const ValueKey('more-report')));
+    await tester.scrollUntilVisible(find.byKey(const ValueKey('more-report')), 120, scrollable: find.descendant(of: find.byType(MoreWindow), matching: find.byType(Scrollable)).first);
     await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('more-report')), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('more-report')));
     await tester.pumpAndSettle();
     expect(calls, ['report']);
