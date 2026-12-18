@@ -10,6 +10,84 @@ import '../../services/autopilot/hub_settings.dart' show ControlMode;
 import 'hud_style.dart';
 import 'hud_window.dart';
 
+/// The doors of the bottom bar.
+enum HudDoor { empire, research, diplomacy, more }
+
+/// Lets every window show the bottom bar too: the HUD that owns the bar
+/// registers how to build it, a [HudPageFrame] around a window asks for it.
+/// With no HUD (a test of a single window) the frame shows the window alone.
+class HudNavHost extends ChangeNotifier {
+  static final HudNavHost instance = HudNavHost();
+
+  /// Builds the bar for a window whose door is [active] (null: none).
+  Widget Function(BuildContext context, HudDoor? active)? bar;
+
+  /// Closes every window that stands over the map.
+  VoidCallback? closePages;
+
+  Object? _owner;
+
+  void attach(Object owner, {required Widget Function(BuildContext, HudDoor?) bar, required VoidCallback closePages}) {
+    _owner = owner;
+    this.bar = bar;
+    this.closePages = closePages;
+    notifyListeners();
+  }
+
+  void detach(Object owner) {
+    if (!identical(_owner, owner)) return;
+    _owner = null;
+    bar = null;
+    closePages = null;
+    notifyListeners();
+  }
+
+  /// The game changed: windows rebuild their bar (badges, the round number).
+  void refresh() => notifyListeners();
+}
+
+/// A window with the bottom bar under it: the window gets the room above the
+/// bar, the bar stays where it always is and keeps working.
+class HudPageFrame extends StatelessWidget {
+  final HudDoor? active;
+  final Widget child;
+
+  const HudPageFrame({super.key, required this.child, this.active});
+
+  @override
+  Widget build(BuildContext context) {
+    final host = HudNavHost.instance;
+    return AnimatedBuilder(
+      animation: host,
+      builder: (context, _) {
+        final bar = host.bar;
+        if (bar == null) return child;
+        final bottom = MediaQuery.paddingOf(context).bottom;
+        final rail = HudBar.useRail(context);
+        return Stack(children: [
+          Positioned.fill(
+            left: rail ? HudBar.railWidth : 0,
+            bottom: rail ? 0 : HudBar.height + bottom,
+            child: MediaQuery.removePadding(context: context, removeBottom: !rail, child: child),
+          ),
+          if (rail)
+            Positioned(
+                left: 0,
+                top: HudBar.railTop(context),
+                bottom: 0,
+                child: Material(type: MaterialType.transparency, child: bar(context, active)))
+          else
+            Positioned(
+                left: 0,
+                right: 0,
+                bottom: 0,
+                child: Material(type: MaterialType.transparency, child: bar(context, active))),
+        ]);
+      },
+    );
+  }
+}
+
 /// The bar at the bottom of the map: four doors (Empire, Research, Diplomacy,
 /// More) and the round button in the middle. It never moves and is never
 /// covered; the panels of the map stand above it.
@@ -17,11 +95,27 @@ class HudBar extends StatelessWidget {
   /// The bar's height without the safe area.
   static const double height = 76;
 
+  /// The width of the rail that stands in the bar's place on a big screen.
+  static const double railWidth = 88;
+
+  /// Where the rail starts from the top (under the top bar).
+  static double railTop(BuildContext context) => 60 + MediaQuery.paddingOf(context).top;
+
+  /// A big screen (a desktop window, a tablet held wide) has the rail at the
+  /// left instead of the bar at the bottom; a phone, also held sideways, the bar.
+  static bool useRail(BuildContext context) {
+    final size = MediaQuery.sizeOf(context);
+    return size.width >= 900 && size.height >= 560;
+  }
+
   final GameState state;
   final VoidCallback? onEmpire;
   final VoidCallback onResearch;
   final VoidCallback? onDiplomacy;
   final VoidCallback? onMore;
+
+  /// The door whose window is open (it is lit).
+  final HudDoor? active;
 
   /// Marks the bar's own area for the map's cover rectangles.
   final Key? coverKey;
@@ -42,6 +136,7 @@ class HudBar extends StatelessWidget {
     required this.endTurn,
     this.moreBadge,
     this.coverKey,
+    this.active,
   });
 
   @override
@@ -56,8 +151,76 @@ class HudBar extends StatelessWidget {
     ];
     final war = enemies.isEmpty ? '' : ' · at war with ${enemies.join(', ')}';
     final noResearch = state.researchOf(me).active.isEmpty;
+    final rail = useRail(context);
     final wide = MediaQuery.sizeOf(context).width >= 720;
     final bottom = MediaQuery.paddingOf(context).bottom;
+    final empire = _Door(
+      key: const ValueKey('barEmpire'),
+      icon: Icons.account_balance_outlined,
+      label: 'Empire',
+      tooltip: HudStyle.withKey(context, 'Empire: statistics', 'S'),
+      onTap: onEmpire,
+      lit: active == HudDoor.empire,
+      rail: rail,
+    );
+    final research = _Door(
+      key: const ValueKey('researchColumnButton'),
+      icon: Icons.science_outlined,
+      label: 'Research',
+      tooltip: HudStyle.withKey(context, 'Research', 'R'),
+      onTap: onResearch,
+      highlight: noResearch,
+      dot: noResearch,
+      lit: active == HudDoor.research,
+      rail: rail,
+    );
+    final diplomacy = _Door(
+      key: const ValueKey('diplomacyButton'),
+      icon: Icons.handshake_outlined,
+      label: 'Diplomacy',
+      tooltip: offers > 0
+          ? '${HudStyle.withKey(context, 'Diplomacy', 'D')} · $offers new offers$war'
+          : '${HudStyle.withKey(context, 'Diplomacy', 'D')}$war',
+      onTap: onDiplomacy,
+      highlight: offers > 0,
+      count: offers > 0 ? offers : null,
+      alarm: enemies.isNotEmpty,
+      lit: active == HudDoor.diplomacy,
+      badgeKey: const ValueKey('diplomacyBadge'),
+      rail: rail,
+    );
+    final more = _Door(
+      key: const ValueKey('barMore'),
+      icon: Icons.apps,
+      label: 'More',
+      tooltip: 'More: menu, autopilot, save, settings, help',
+      onTap: onMore,
+      count: (moreBadge ?? 0) > 0 ? moreBadge : null,
+      lit: active == HudDoor.more,
+      rail: rail,
+    );
+    if (rail) {
+      return KeyedSubtree(
+        key: coverKey,
+        child: Container(
+          key: const ValueKey('hudBar'),
+          width: railWidth,
+          padding: EdgeInsets.only(bottom: bottom),
+          decoration: const BoxDecoration(
+            color: Color(0xF70E141D),
+            border: Border(right: BorderSide(color: HudStyle.rim)),
+          ),
+          child: Column(children: [
+            empire,
+            research,
+            diplomacy,
+            more,
+            const Spacer(),
+            Padding(padding: const EdgeInsets.only(bottom: 14), child: endTurn),
+          ]),
+        ),
+      );
+    }
     final bar = Container(
       key: const ValueKey('hudBar'),
       height: height + bottom,
@@ -68,52 +231,11 @@ class HudBar extends StatelessWidget {
         borderRadius: wide ? const BorderRadius.vertical(top: Radius.circular(20)) : null,
       ),
       child: Row(children: [
-        Expanded(
-          child: _Door(
-            key: const ValueKey('barEmpire'),
-            icon: Icons.account_balance_outlined,
-            label: 'Empire',
-            tooltip: HudStyle.withKey(context, 'Empire: statistics', 'S'),
-            onTap: onEmpire,
-          ),
-        ),
-        Expanded(
-          child: _Door(
-            key: const ValueKey('researchColumnButton'),
-            icon: Icons.science_outlined,
-            label: 'Research',
-            tooltip: HudStyle.withKey(context, 'Research', 'R'),
-            onTap: onResearch,
-            highlight: noResearch,
-            dot: noResearch,
-          ),
-        ),
+        Expanded(child: empire),
+        Expanded(child: research),
         SizedBox(width: 88, child: Center(child: endTurn)),
-        Expanded(
-          child: _Door(
-            key: const ValueKey('diplomacyButton'),
-            icon: Icons.handshake_outlined,
-            label: 'Diplomacy',
-            tooltip: offers > 0
-                ? '${HudStyle.withKey(context, 'Diplomacy', 'D')} · $offers new offers$war'
-                : '${HudStyle.withKey(context, 'Diplomacy', 'D')}$war',
-            onTap: onDiplomacy,
-            highlight: offers > 0,
-            count: offers > 0 ? offers : null,
-            alarm: enemies.isNotEmpty,
-            badgeKey: const ValueKey('diplomacyBadge'),
-          ),
-        ),
-        Expanded(
-          child: _Door(
-            key: const ValueKey('barMore'),
-            icon: Icons.apps,
-            label: 'More',
-            tooltip: 'More: menu, autopilot, save, settings, help',
-            onTap: onMore,
-            count: (moreBadge ?? 0) > 0 ? moreBadge : null,
-          ),
-        ),
+        Expanded(child: diplomacy),
+        Expanded(child: more),
       ]),
     );
     if (!wide) return KeyedSubtree(key: coverKey, child: bar);
@@ -133,6 +255,8 @@ class _Door extends StatelessWidget {
   final bool dot;
   final int? count;
   final Key? badgeKey;
+  final bool lit;
+  final bool rail;
 
   const _Door({
     super.key,
@@ -145,17 +269,27 @@ class _Door extends StatelessWidget {
     this.dot = false,
     this.count,
     this.badgeKey,
+    this.lit = false,
+    this.rail = false,
   });
 
   @override
   Widget build(BuildContext context) {
-    final color = alarm ? HudStyle.bad : (highlight ? HudStyle.gold : HudStyle.muted);
+    final color = alarm ? HudStyle.bad : (highlight || lit ? HudStyle.gold : HudStyle.muted);
     return Tooltip(
       message: tooltip,
       child: InkWell(
         onTap: onTap,
-        child: SizedBox(
+        child: Container(
           height: HudBar.height,
+          width: rail ? HudBar.railWidth : null,
+          decoration: lit
+              ? BoxDecoration(
+                  color: const Color(0x1FE3C27E),
+                  border: rail
+                      ? const Border(left: BorderSide(color: HudStyle.gold, width: 3))
+                      : const Border(top: BorderSide(color: HudStyle.gold, width: 2)))
+              : null,
           child: Stack(alignment: Alignment.center, clipBehavior: Clip.none, children: [
             Column(mainAxisSize: MainAxisSize.min, children: [
               Icon(icon, size: 24, color: color),
@@ -296,7 +430,7 @@ class MoreWindow extends ConsumerStatefulWidget {
   const MoreWindow({super.key, required this.data, required this.onEras});
 
   static Future<void> show(BuildContext context, {required MoreMenuData data, required VoidCallback onEras}) =>
-      HudWindow.show(context, MoreWindow(data: data, onEras: onEras));
+      HudWindow.show(context, MoreWindow(data: data, onEras: onEras), door: HudDoor.more);
 
   @override
   ConsumerState<MoreWindow> createState() => _MoreWindowState();

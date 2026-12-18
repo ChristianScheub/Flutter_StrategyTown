@@ -80,45 +80,18 @@ void main() {
     expect(calls, ['end', 'research', 'end', 'clear', 'research']);
   });
 
-  testWidgets('players and resources fit on a phone', (tester) async {
+  testWidgets('resources and the era chip fit on a phone; the players list lives in Empire', (tester) async {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(hud(Selection.none, size: const Size(390, 844)));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
-    // On a phone the players start as a small pill to leave the map free.
-    expect(find.byKey(const ValueKey('playersPill')), findsOneWidget);
+    // No players pill on the map any more: the list is the overview of the Empire door.
+    expect(find.byKey(const ValueKey('playersPill')), findsNothing);
     expect(find.text('AI Opponent'), findsNothing);
-    expect(tester.getSize(find.byKey(const ValueKey('playersPill'))).height, greaterThanOrEqualTo(HudStyle.touch));
-    await tester.tap(find.byKey(const ValueKey('playersPill')));
-    await tester.pumpAndSettle();
-    expect(tester.takeException(), isNull);
-    expect(find.text('Player (you)'), findsOneWidget);
-    expect(find.text('AI Opponent'), findsOneWidget);
-    expect(find.textContaining('0 cities'), findsWidgets);
-    // The open list leads on to the full statistics.
-    await tester.tap(find.byKey(const ValueKey('fullStatistics')));
+    await tester.tap(find.byKey(const ValueKey('barEmpire')));
     expect(calls, ['stats']);
-    // And closes again.
-    await tester.tap(find.text('Players · score · era'));
-    await tester.pumpAndSettle();
-    expect(find.byKey(const ValueKey('playersPill')), findsOneWidget);
-  });
-
-  testWidgets('with fog of war the others\' units are counted as far as they are seen', (tester) async {
-    tester.view.physicalSize = const Size(390, 844);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
-    await tester.pumpWidget(hud(Selection.none, size: const Size(390, 844), game: state.copyWith(fogOfWar: true)));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('playersPill')));
-    await tester.pumpAndSettle();
-    expect(tester.takeException(), isNull);
-    // The computer's unit stands far away: not seen, and it is not counted.
-    expect(find.textContaining('0 units seen'), findsOneWidget);
-    expect(find.textContaining('fighters'), findsOneWidget, reason: 'only my own line counts fighters');
-    expect(find.text('Eliminated'), findsNothing);
   });
 
   testWidgets('on a phone an open panel is full width and stands above the bar with end turn', (tester) async {
@@ -249,38 +222,5 @@ void main() {
     expect(calls, ['results']);
   });
 
-  testWidgets('on a phone the open players list closes when the map is touched', (tester) async {
-    await tester.pumpWidget(hud(Selection.none, size: const Size(390, 844)));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('playersPill')));
-    await tester.pumpAndSettle();
-    expect(find.byKey(const ValueKey('playersPill')), findsNothing, reason: 'the list is open');
-    await tester.tapAt(const Offset(120, 500));
-    await tester.pumpAndSettle();
-    expect(find.byKey(const ValueKey('playersPill')), findsOneWidget);
-  });
 
-  testWidgets('the players list shows a war with a symbol', (tester) async {
-    final war = state.copyWith(
-        diplomacy: state.diplomacy.withRelation('player', 'ai_player', const Relation(DiplomaticStatus.war, since: 5)));
-    await tester.pumpWidget(MaterialApp(
-      theme: HudStyle.theme(ThemeData()),
-      home: Scaffold(
-        body: GameHud3D(
-          gameState: war,
-          selection: ResolvedSelection(Selection.none, war),
-          map: const SizedBox.expand(),
-          actions: const SizedBox.shrink(),
-          onEndTurn: () {},
-          onJumpToFirstCity: () {},
-          onJumpToSettler: () {},
-          onResearch: () {},
-          onSwitchPlayer: () {},
-          onClearSelection: () {},
-        ),
-      ),
-    ));
-    await tester.pumpAndSettle();
-    expect(find.byKey(const ValueKey('relation-ai_player-war')), findsOneWidget);
-  });
 }
