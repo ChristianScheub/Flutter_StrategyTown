@@ -223,7 +223,7 @@ class PathFinder {
   // Tiles are keyed by one integer in the searches: hashing a Position (an
   // Equatable) allocates, and a search touches thousands of tiles. Plain
   // arithmetic keeps this exact on the web, where bit operations are 32 bit.
-  static const _span = 32768, _shift = 16384;
+  static const _span = 32768, _shift = 16384, _bits = 15, _mask = 32767;
   static int _key(int x, int y) => (x + _shift) * _span + (y + _shift);
 
   static List<Position>? _path(GameState state, Unit unit, Position target, int maxNodes) {
@@ -261,14 +261,14 @@ class PathFinder {
 
     final tx = target.x, ty = target.y;
     final targetKey = _key(tx, ty);
-    final startKey = _key(unit.position.x, unit.position.y);
+    final sx = unit.position.x, sy = unit.position.y;
+    final startKey = _key(sx, sy);
     final shutKey = (targetKey, (unit.canCapture ? 1 : 0) + (unit.isNaval ? 2 : 0));
     // A walled-in target this turn already proved shut off from here.
     if (memoize) {
       final shut = ctx.enclosures[shutKey]?.$2;
-      if (shut != null && !shut.touches(unit.position.x, unit.position.y)) return null;
+      if (shut != null && !shut.touches(sx, sy)) return null;
     }
-    int h(int x, int y) => (x - tx).abs() + (y - ty).abs();
     // The costs and the way back are kept in arrays for the tiles around the
     // start (the way back as the step taken), in maps for tiles farther off:
     // the same values as with maps alone, without hashing every tile.
@@ -277,58 +277,62 @@ class PathFinder {
       _gen = 1;
     }
     final gen = _gen;
-    final ox = unit.position.x - _half, oy = unit.position.y - _half;
-    final gFar = <int, int>{};
-    final fromFar = <int, int>{};
-    int slot(int x, int y) {
-      final ix = x - ox, iy = y - oy;
-      return ix >= 0 && ix < _window && iy >= 0 && iy < _window ? ix * _window + iy : -1;
-    }
+    final gStamp = _gStamp, gValue = _gValue, stepAt = _step;
+    final ox = sx - _half, oy = sy - _half;
+    Map<int, int>? gFar, fromFar;
 
-    int gOf(int x, int y, int k) {
-      final at = slot(x, y);
-      if (at < 0) return gFar[k] ?? 1 << 30;
-      return _gStamp[at] == gen ? _gValue[at] : 1 << 30;
-    }
-
-    final startSlot = slot(unit.position.x, unit.position.y);
-    _gStamp[startSlot] = gen;
-    _gValue[startSlot] = 0;
-    open.add(h(unit.position.x, unit.position.y), startKey);
+    final startSlot = _half * _window + _half;
+    gStamp[startSlot] = gen;
+    gValue[startSlot] = 0;
+    open.add((sx - tx).abs() + (sy - ty).abs(), startKey);
     var explored = 0;
     List<Position>? found;
     // The context's array of answers for this kind of unit (none for a
     // what-if copy, which asks its base first).
     final naval = ctx._naval, captures = ctx._captures;
-    final cache = ctx._base == null ? ctx._enterCacheAt(target.x, target.y) : null;
+    final cache = ctx._base == null ? ctx._enterCacheAt(tx, ty) : null;
     final near = cache?.near;
     final cox = cache?.ox ?? 0, coy = cache?.oy ?? 0;
-    // Runs the search until [limit] tiles are explored; true when it ended
-    // (target found, or nothing left to explore). Stopping and going on later
-    // explores exactly what one run would.
-    bool search(int limit) {
-      while (open.isNotEmpty && explored < limit) {
+
+    // Most routes are short and found within the first few tiles: those need
+    // no look at the target's surroundings. What-if copies of the game (one
+    // wall more) are asked how long the way gets, which it mostly still is:
+    // they search straight away. The search runs until [limit] tiles are
+    // explored; stopping at the first limit and going on later explores
+    // exactly what one run would.
+    var quick = memoize && maxNodes > _quickNodes && ctx._base == null;
+    var limit = quick ? _quickNodes : maxNodes;
+    while (true) {
+      while (explored < limit && open.isNotEmpty) {
         final pk = open.removeFirst();
         if (pk == targetKey) {
           final route = <Position>[];
           var cur = targetKey;
           while (cur != startKey) {
-            final cx = cur ~/ _span - _shift, cy = cur % _span - _shift;
+            final cx = (cur >> _bits) - _shift, cy = (cur & _mask) - _shift;
             route.add(Position(x: cx, y: cy));
-            final at = slot(cx, cy);
-            if (at < 0) {
-              cur = fromFar[cur]!;
+            final ix = cx - ox, iy = cy - oy;
+            if (ix < 0 || ix >= _window || iy < 0 || iy >= _window) {
+              cur = fromFar![cur]!;
             } else {
-              final d = _dirs[_step[at]];
+              final d = _dirs[stepAt[ix * _window + iy]];
               cur = _key(cx - d.$1, cy - d.$2);
             }
           }
           found = route.reversed.toList();
-          return true;
+          break;
         }
         explored++;
-        final px = pk ~/ _span - _shift, py = pk % _span - _shift;
-        final base = gOf(px, py, pk) + 1;
+        final px = (pk >> _bits) - _shift, py = (pk & _mask) - _shift;
+        final ipx = px - ox, ipy = py - oy;
+        final int gHere;
+        if (ipx >= 0 && ipx < _window && ipy >= 0 && ipy < _window) {
+          final at = ipx * _window + ipy;
+          gHere = gStamp[at] == gen ? gValue[at] : 1 << 30;
+        } else {
+          gHere = gFar?[pk] ?? 1 << 30;
+        }
+        final base = gHere + 1;
         // The four neighbours in the order of [_dirs], worked out in place
         // (a record per step made each sum a call).
         for (var di = 0; di < 4; di++) {
@@ -336,13 +340,23 @@ class PathFinder {
           final ny = di == 2 ? py + 1 : (di == 3 ? py - 1 : py);
           // [_Context.enterAt], with the array of answers read in place.
           final int enter;
-          final ix = nx - cox, iy = ny - coy;
-          if (near != null && ix >= 0 && ix < _EnterCache._size && iy >= 0 && iy < _EnterCache._size) {
-            final at = ix * _EnterCache._size + iy;
+          final cix = nx - cox, ciy = ny - coy;
+          if (near != null && cix >= 0 && cix < _EnterCache._size && ciy >= 0 && ciy < _EnterCache._size) {
+            final at = cix * _EnterCache._size + ciy;
             var known = near[at];
             if (known == 0) {
               known = ctx._enterAt(nx, ny, _key(nx, ny), naval, captures).index + 1;
               near[at] = known;
+            }
+            enter = known - 1;
+          } else if (cache != null) {
+            // Farther off: the chunk of the last answer ([_Context._enterFor], written out).
+            final chunk = cache.chunkOf(nx, ny);
+            final place = ((nx & 31) << 5) | (ny & 31);
+            var known = chunk[place];
+            if (known == 0) {
+              known = ctx._enterAt(nx, ny, _key(nx, ny), naval, captures).index + 1;
+              chunk[place] = known;
             }
             enter = known - 1;
           } else {
@@ -351,49 +365,52 @@ class PathFinder {
           if (enter == _noIndex) continue;
           if (enter == _goalOnlyIndex && !(nx == tx && ny == ty)) continue;
           final nk = _key(nx, ny);
-          final at = slot(nx, ny);
-          if (at < 0) {
-            if (base < (gFar[nk] ?? 1 << 30)) {
-              gFar[nk] = base;
-              fromFar[nk] = pk;
-              open.add(base + h(nx, ny), nk);
+          final ix = nx - ox, iy = ny - oy;
+          if (ix < 0 || ix >= _window || iy < 0 || iy >= _window) {
+            final far = gFar ??= <int, int>{};
+            if (base < (far[nk] ?? 1 << 30)) {
+              far[nk] = base;
+              (fromFar ??= <int, int>{})[nk] = pk;
+              open.add(base + (nx - tx).abs() + (ny - ty).abs(), nk);
             }
-          } else if (_gStamp[at] != gen || base < _gValue[at]) {
-            _gStamp[at] = gen;
-            _gValue[at] = base;
-            _step[at] = di;
-            open.add(base + h(nx, ny), nk);
+          } else {
+            final at = ix * _window + iy;
+            if (gStamp[at] != gen || base < gValue[at]) {
+              gStamp[at] = gen;
+              gValue[at] = base;
+              stepAt[at] = di;
+              open.add(base + (nx - tx).abs() + (ny - ty).abs(), nk);
+            }
           }
         }
       }
-      return !open.isNotEmpty;
-    }
-
-    // Most routes are short and found within the first few tiles: those need
-    // no look at the target's surroundings. What-if copies of the game (one
-    // wall more) are asked how long the way gets, which it mostly still is:
-    // they search straight away.
-    if (memoize && maxNodes > _quickNodes && ctx._base == null) {
-      if (search(_quickNodes)) {
-        if (found == null) _failedTargets.add(shutKey);
-        return found;
+      // The run ended: the target was found, or nothing is left to explore,
+      // or the limit is reached.
+      if (quick) {
+        if (found != null || !open.isNotEmpty) {
+          if (found == null) _failedTargets.add(shutKey);
+          return found;
+        }
+        // A walled-in target can only be reached from next to its enclosure.
+        // Searches for one mostly run into their node limit, so its enclosure is
+        // looked at now: a small one always, a larger one for long searches
+        // (questions like "is my city sealed off?") and for targets a search of
+        // this turn already failed to reach.
+        final enclosureLimit = (maxNodes >= 6000 || _failedTargets.contains(shutKey))
+            ? _enclosureLimit
+            : _smallEnclosureLimit;
+        var known = ctx.enclosures[shutKey];
+        if (known == null || (known.$2 == null && known.$1 < enclosureLimit)) {
+          known = ctx.enclosures[shutKey] = (enclosureLimit, _enclosure(ctx, tx, ty, enclosureLimit));
+        }
+        final shut = known.$2;
+        if (shut != null && !shut.touches(sx, sy)) return null;
+        quick = false;
+        limit = maxNodes;
+        continue;
       }
-      // A walled-in target can only be reached from next to its enclosure.
-      // Searches for one mostly run into their node limit, so its enclosure is
-      // looked at now: a small one always, a larger one for long searches
-      // (questions like "is my city sealed off?") and for targets a search of
-      // this turn already failed to reach.
-      final limit = (maxNodes >= 6000 || _failedTargets.contains(shutKey))
-          ? _enclosureLimit
-          : _smallEnclosureLimit;
-      var known = ctx.enclosures[shutKey];
-      if (known == null || (known.$2 == null && known.$1 < limit)) {
-        known = ctx.enclosures[shutKey] = (limit, _enclosure(ctx, tx, ty, limit));
-      }
-      final shut = known.$2;
-      if (shut != null && !shut.touches(unit.position.x, unit.position.y)) return null;
+      break;
     }
-    search(maxNodes);
     if (found != null) return found;
     if (memoize) _failedTargets.add(shutKey);
     return null;
@@ -863,8 +880,9 @@ final class _ReachMap extends MapBase<Position, int> {
     _costs.add(c);
   }
 
+  // [cap] is a power of two: the mask is the remainder (also for a negative sum).
   static int _slot(int x, int y, int cap) =>
-      ((x + PathFinder._shift) * 92821 + (y + PathFinder._shift)) % cap;
+      ((x + PathFinder._shift) * 92821 + (y + PathFinder._shift)) & (cap - 1);
 
   /// Builds the lookup table (once all tiles are in): each slot holds the
   /// place of a tile plus one, 0 when empty.
@@ -999,22 +1017,25 @@ class _KeyHeap {
   // The entries are the first [_n] of the lists; the lists only grow (no
   // shrinking on every removal). An entry moving up or down is held aside
   // and written once where it stops: the same places as swapping it along.
-  final List<int> _f = [], _k = [];
+  Int64List _f = Int64List(1024), _k = Int64List(1024);
   int _n = 0;
 
   bool get isNotEmpty => _n > 0;
 
   void add(int f, int k) {
-    final fs = _f, ks = _k;
     var i = _n++;
-    if (i == fs.length) {
-      fs.add(f);
-      ks.add(k);
+    if (i == _f.length) {
+      final nf = Int64List(i * 2)..setRange(0, i, _f);
+      final nk = Int64List(i * 2)..setRange(0, i, _k);
+      _f = nf;
+      _k = nk;
     }
+    final fs = _f, ks = _k;
     while (i > 0) {
-      final parent = (i - 1) ~/ 2;
-      if (f >= fs[parent]) break;
-      fs[i] = fs[parent];
+      final parent = (i - 1) >> 1;
+      final pf = fs[parent];
+      if (f >= pf) break;
+      fs[i] = pf;
       ks[i] = ks[parent];
       i = parent;
     }
@@ -1031,7 +1052,7 @@ class _KeyHeap {
       final f = fs[n], k = ks[n];
       var i = 0;
       while (true) {
-        final l = 2 * i + 1, r = 2 * i + 2;
+        final l = 2 * i + 1, r = l + 1;
         var m = i;
         var mf = f;
         if (l < n && fs[l] < mf) {
