@@ -356,6 +356,9 @@ class PerceptionTracker {
     // [Vision.sight], farther for a scout plane.
     final moved = <(Position, Position)>[];
     final radii = <int>[];
+    // The places eyes stand on now after this move (a tile within reach of one
+    // of them is in sight without a look into the cells).
+    final eyesNow = <Position>[];
     for (final i in changed) {
       final was = beforeUnits[wasAt(i)], now = realUnits[i];
       if (was.id != now.id || was.ownerID != now.ownerID || was.type != now.type) return null;
@@ -371,11 +374,13 @@ class PerceptionTracker {
         radii.add(Vision.sight);
       }
       moved.add((was.position, now.position));
+      eyesNow.add(now.position);
     }
     if (added != null) {
       vision._add(added.position);
       radii.add(Vision.sight);
       moved.add((added.position, added.position));
+      eyesNow.add(added.position);
     }
     if (gone >= 0) {
       final u = beforeUnits[gone];
@@ -427,12 +432,23 @@ class PerceptionTracker {
         return false;
       }
 
+      // Whether [p] is in sight: an eye that has just moved there decides at once.
+      final range = vision._range;
+      bool seesNow(Position p) {
+        final x = p.x, y = p.y;
+        for (var k = 0; k < eyesNow.length; k++) {
+          final e = eyesNow[k];
+          if ((e.x - x).abs() + (e.y - y).abs() <= range) return true;
+        }
+        return vision.sees(p);
+      }
+
       for (var i = 0, n = added != null ? beforeUnits.length : realUnits.length; i < n; i++) {
         final u = realUnits[i];
         final p = u.position;
         if (p.x < minX || p.x > maxX || p.y < minY || p.y > maxY) continue;
         if (!near(p) || onSide(u.ownerID)) continue;
-        if (vision.sees(p) != (_place[wasAt(i)] >= 0)) return _restart();
+        if (seesNow(p) != (_place[wasAt(i)] >= 0)) return _restart();
       }
       // The buildings by cell around the moves (whether any is found does
       // not depend on the order they are looked at in).
@@ -440,7 +456,7 @@ class PerceptionTracker {
         final p = b.position;
         return near(p) &&
             !onSide(b.ownerID) &&
-            vision.sees(p) &&
+            seesNow(p) &&
             !(_knownIds ??= {for (final b in buildings) b.id}).contains(b.id);
       })) {
         return _restart();
@@ -449,7 +465,7 @@ class PerceptionTracker {
       // as it is now or as remembered: all anew.
       if (_knownCells.anyIn(buildings, minX, maxX, minY, maxY, (b) {
         final p = b.position;
-        return near(p) && !onSide(b.ownerID) && vision.sees(p) != _inSight.contains(b.id);
+        return near(p) && !onSide(b.ownerID) && seesNow(p) != _inSight.contains(b.id);
       })) {
         return _restart();
       }
