@@ -92,10 +92,28 @@ class Tactics {
 
   /// Whether no enemy moves before my next turn (I move twice in a row).
   bool get enemiesWait =>
-      turnOrder && AiExperiment.on('turnOrder') && enemies.every((e) => turnsOf(e.ownerID) == 0);
+      _orderOn && enemies.every((e) => turnsOf(e.ownerID) == 0);
 
   /// Turns [owner] gets before mine (1 for owners that are not players).
-  int turnsOf(String owner) => turnOrder && AiExperiment.on('turnOrder') ? turnsBefore[owner] ?? 1 : 1;
+  int turnsOf(String owner) {
+    if (!_orderOn) return 1;
+    // The few owners of the game are looked through (asked for every enemy on
+    // every tile looked at), instead of a hash look-up each time.
+    final owners = _turnOwners;
+    for (var i = 0; i < owners.length; i++) {
+      final o = owners[i];
+      if (identical(o, owner) || o == owner) return _turnValues[i];
+    }
+    final k = turnsBefore[owner] ?? 1;
+    owners.add(owner);
+    _turnValues.add(k);
+    return k;
+  }
+
+  /// Whether the turn order counts (worked out once: the switch does not change in a turn).
+  late final bool _orderOn = turnOrder && AiExperiment.on('turnOrder');
+  final List<String> _turnOwners = [];
+  final List<int> _turnValues = [];
 
   /// How much of [e]'s damage reaches a unit on [p] before my next turn: one
   /// strike if it can walk there and strike, two if it moves twice and is in
