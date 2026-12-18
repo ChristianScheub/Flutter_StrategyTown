@@ -38,6 +38,28 @@ class GarrisonRules {
   /// [unit] among the first that fit).
   static Building? buildingOf(GameState state, Unit unit) {
     if (unit.combatCapability == null || unit.isAir || unit.isNaval) return null;
+    // Asked again and again about the same defender in the same state (every
+    // attacker that looks at it): the answer depends on the unit, the list of
+    // units and the list of buildings only, all of which are never changed.
+    final slot = identityHashCode(unit) & 511;
+    final units = state.units, buildings = state.buildings;
+    if (identical(_keptUnit[slot], unit) && identical(_keptUnits[slot], units) && identical(_keptBuildings[slot], buildings)) {
+      return _keptAnswer[slot];
+    }
+    final answer = _buildingOf(state, unit);
+    _keptUnit[slot] = unit;
+    _keptUnits[slot] = units;
+    _keptBuildings[slot] = buildings;
+    _keptAnswer[slot] = answer;
+    return answer;
+  }
+
+  static final List<Unit?> _keptUnit = List.filled(512, null);
+  static final List<List<Unit>?> _keptUnits = List.filled(512, null);
+  static final List<List<Building>?> _keptBuildings = List.filled(512, null);
+  static final List<Building?> _keptAnswer = List.filled(512, null);
+
+  static Building? _buildingOf(GameState state, Unit unit) {
     final b = CombatRules.buildingAt(state, unit.position);
     if (b == null || b.ownerID != unit.ownerID) return null;
     final (bonus, room) = of(b);

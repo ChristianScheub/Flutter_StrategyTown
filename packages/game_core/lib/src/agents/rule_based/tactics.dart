@@ -158,7 +158,9 @@ class Tactics {
   /// next turn struck it. [among] narrows the enemies looked at.
   double incoming(Unit unit, Position p, {List<Unit>? among}) {
     var sum = 0.0;
-    for (final e in among ?? enemies) {
+    final list = among ?? enemies;
+    for (var i = 0, n = list.length; i < n; i++) {
+      final e = list[i];
       final strikes = _strikesOn(e, p);
       if (strikes > 0) sum += strikes * damage(e, unit);
     }
@@ -168,15 +170,24 @@ class Tactics {
   /// Strength of the enemies that could strike [p] next turn.
   double enemyPowerAt(Position p, {List<Unit>? among}) {
     var sum = 0.0;
-    for (final e in among ?? enemies) {
+    final list = among ?? enemies;
+    for (var i = 0, n = list.length; i < n; i++) {
+      final e = list[i];
       if (_strikesOn(e, p) > 0) sum += AiView.powerOf(state, e);
     }
     return sum;
   }
 
   /// The enemies within [radius] of [p] (to keep the per-tile questions cheap).
-  List<Unit> near(Position p, int radius) =>
-      [for (final e in enemies) if (e.position.manhattanDistance(p) <= radius) e];
+  List<Unit> near(Position p, int radius) {
+    final out = <Unit>[];
+    final px = p.x, py = p.y, all = enemies;
+    for (var i = 0, n = all.length; i < n; i++) {
+      final e = all[i], q = e.position;
+      if ((q.x - px).abs() + (q.y - py).abs() <= radius) out.add(e);
+    }
+    return out;
+  }
 
   /// Strength of my own land and sea fighters within [radius] of [p].
   double myPowerNear(Position p, int radius) {

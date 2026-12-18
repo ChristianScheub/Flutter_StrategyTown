@@ -364,9 +364,20 @@ class MilitaryModule {
     final defenders = <String>{};
     if (threats.isNotEmpty) {
       final need = 1.6 * threats.fold(0.0, (a, u) => a + AiView.powerOf(view.state, u));
-      int distToThreat(Unit u) =>
-          threats.fold(1 << 30, (best, t) => t.position.manhattanDistance(u.position) < best ? t.position.manhattanDistance(u.position) : best);
-      final sorted = [...units]..sort((a, b) => distToThreat(a).compareTo(distToThreat(b)));
+      int distToThreat(Unit u) {
+        var best = 1 << 30;
+        for (var i = 0; i < threats.length; i++) {
+          final d = threats[i].position.manhattanDistance(u.position);
+          if (d < best) best = d;
+        }
+        return best;
+      }
+
+      // Each unit's distance is worked out once, not at every comparison of the
+      // sort (the sort makes the same comparisons, so the same order).
+      final keyed = [for (final u in units) (distToThreat(u), u)];
+      keyed.sort((a, b) => a.$1.compareTo(b.$1));
+      final sorted = [for (final k in keyed) k.$2];
       var have = 0.0;
       for (final u in sorted) {
         if (have >= need && u.type != UnitType.commander) continue;
