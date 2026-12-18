@@ -1072,6 +1072,79 @@ class _KeyHeap {
   }
 }
 
+/// The binary heap of [PriorityQueue] for entries (cost, x, y) ordered by the
+/// cost: the same comparisons and the same places (so the same order, ties
+/// included), without a record, a comparator call and a type check per entry.
+/// The costs must not be NaN, and no cost is -0.0 where another is 0.0.
+class CostHeap {
+  // The entries are the first [_n] of the lists, which only grow.
+  Float64List _c = Float64List(256);
+  Int32List _x = Int32List(256), _y = Int32List(256);
+  int _n = 0;
+
+  bool get isNotEmpty => _n > 0;
+
+  void add(double cost, int x, int y) {
+    var i = _n++;
+    if (i == _c.length) {
+      final nc = Float64List(i * 2)..setRange(0, i, _c);
+      final nx = Int32List(i * 2)..setRange(0, i, _x);
+      final ny = Int32List(i * 2)..setRange(0, i, _y);
+      _c = nc;
+      _x = nx;
+      _y = ny;
+    }
+    final cs = _c, xs = _x, ys = _y;
+    while (i > 0) {
+      final parent = (i - 1) >> 1;
+      final pc = cs[parent];
+      if (!(cost < pc)) break;
+      cs[i] = pc;
+      xs[i] = xs[parent];
+      ys[i] = ys[parent];
+      i = parent;
+    }
+    cs[i] = cost;
+    xs[i] = x;
+    ys[i] = y;
+  }
+
+  /// The cost of the entry [removeFirst] returned last, and its place.
+  double lastCost = 0;
+  int lastX = 0, lastY = 0;
+
+  /// Removes the entry with the smallest cost; it is in [lastCost], [lastX] and [lastY].
+  void removeFirst() {
+    final cs = _c, xs = _x, ys = _y;
+    lastCost = cs[0];
+    lastX = xs[0];
+    lastY = ys[0];
+    final n = --_n;
+    if (n > 0) {
+      final c = cs[n], x = xs[n], y = ys[n];
+      var i = 0;
+      while (true) {
+        final l = 2 * i + 1, r = l + 1;
+        var m = i;
+        var mc = c;
+        if (l < n && cs[l] < mc) {
+          m = l;
+          mc = cs[l];
+        }
+        if (r < n && cs[r] < mc) m = r;
+        if (m == i) break;
+        cs[i] = cs[m];
+        xs[i] = xs[m];
+        ys[i] = ys[m];
+        i = m;
+      }
+      cs[i] = c;
+      xs[i] = x;
+      ys[i] = y;
+    }
+  }
+}
+
 /// Minimal binary-heap priority queue (dart:collection has none).
 class PriorityQueue<E> {
   final int Function(E a, E b) _cmp;

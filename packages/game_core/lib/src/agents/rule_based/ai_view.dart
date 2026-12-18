@@ -1466,15 +1466,16 @@ class AiView {
     }
 
     double h(int x, int y) => ((x - tx).abs() + (y - ty).abs()).toDouble();
-    final open = PriorityQueue<(double, int, int)>((a, b) => a.$1.compareTo(b.$1));
+    final open = CostHeap();
     final targetKey = key(tx, ty);
     final startAt = slot(sx, sy);
     _breachDistStamp[startAt] = gen;
     _breachDist[startAt] = 0;
-    open.add((h(sx, sy), sx, sy));
+    open.add(h(sx, sy), sx, sy);
     var explored = 0;
     while (open.isNotEmpty && explored < 40000) {
-      final (f, px, py) = open.removeFirst();
+      open.removeFirst();
+      final f = open.lastCost, px = open.lastX, py = open.lastY;
       final pk = key(px, py);
       final d = distAt(px, py, pk);
       if (f > d + h(px, py) + 1e-9) continue;
@@ -1492,14 +1493,14 @@ class AiView {
           if (nd < (farDist[nk] ?? double.infinity)) {
             farDist[nk] = nd;
             farFrom[nk] = pk;
-            open.add((nd + h(nx, ny), nx, ny));
+            open.add(nd + h(nx, ny), nx, ny);
           }
         } else if (nd < (_breachDistStamp[at] == gen ? _breachDist[at] : double.infinity)) {
           _breachDistStamp[at] = gen;
           _breachDist[at] = nd;
           _breachFromStamp[at] = gen;
           _breachFrom[at] = di;
-          open.add((nd + h(nx, ny), nx, ny));
+          open.add(nd + h(nx, ny), nx, ny);
         }
       }
     }
