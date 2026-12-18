@@ -48,12 +48,24 @@ class Tactics {
   /// Damage by (attacker owner, attacker type, defender owner, defender type):
   /// it only depends on those and on research, which does not change in a turn.
   final Map<int, double> _damage = {};
-  final Map<String, int> _owners = {};
+  // The owners met, in the order they were first asked for (a handful of them:
+  // looked through by identity instead of a hash look-up per question).
+  final List<String> _ownerList = [];
+  String? _lastOwner;
+  int _lastOwnerIndex = 0;
 
   int _ownerIndex(String id) {
-    final known = _owners[id];
-    if (known != null) return known;
-    return _owners[id] = _owners.length;
+    if (identical(id, _lastOwner)) return _lastOwnerIndex;
+    final list = _ownerList;
+    for (var i = 0; i < list.length; i++) {
+      if (identical(list[i], id) || list[i] == id) {
+        _lastOwner = id;
+        return _lastOwnerIndex = i;
+      }
+    }
+    list.add(id);
+    _lastOwner = id;
+    return _lastOwnerIndex = list.length - 1;
   }
 
   /// How far [u] can strike in its next turn: walk, then attack.
