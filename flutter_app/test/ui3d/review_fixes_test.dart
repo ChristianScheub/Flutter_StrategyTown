@@ -197,6 +197,54 @@ void main() {
     await tester.pumpAndSettle();
   });
 
+  testWidgets('a phone held sideways keeps the attack card between the top bar and the bar', (tester) async {
+    const size = Size(667, 375);
+    tester.view.physicalSize = size;
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    var s = eraWorld();
+    s = s.copyWith(diplomacy: s.diplomacy.withRelation('h', 'a', const Relation(DiplomaticStatus.war, since: 1)));
+    final mine = UnitFactory.createUnit(UnitType.soldierTroop, pos(10, 10), ownerID: 'h');
+    final enemy = UnitFactory.createUnit(UnitType.soldierTroop, pos(11, 10), ownerID: 'a');
+    s = s.copyWith(units: [...s.units, mine, enemy]);
+    Widget hud(Selection sel) => MediaQuery(
+          data: const MediaQueryData(size: size),
+          child: MaterialApp(
+            theme: HudStyle.theme(ThemeData()),
+            home: Scaffold(
+              body: GameHud3D(
+                gameState: s,
+                selection: ResolvedSelection(sel, s),
+                map: const ColoredBox(color: Colors.green),
+                actions: const Text('ACTIONS'),
+                onEndTurn: () {},
+                onJumpToFirstCity: () {},
+                onJumpToSettler: () {},
+                onResearch: () {},
+                onSwitchPlayer: () {},
+                onClearSelection: () {},
+                onDiplomacy: () {},
+                onAttack: (_) {},
+              ),
+            ),
+          ),
+        );
+    await tester.pumpWidget(hud(Selection(unitId: mine.id)));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('combatVerdict')), findsOneWidget);
+    // The bar stays (End turn is never covered); the card ends above it.
+    expect(find.text('END TURN'), findsOneWidget);
+    expect(find.byKey(const ValueKey('diplomacyButton')), findsOneWidget);
+    expect(find.byKey(const ValueKey('attackButton')), findsOneWidget);
+    expect(tester.getRect(find.byKey(const ValueKey('combatVerdict'))).bottom,
+        lessThanOrEqualTo(tester.getRect(find.byKey(const ValueKey('hudBar'))).top));
+    expect(tester.getRect(find.byKey(const ValueKey('combatVerdict'))).top, greaterThanOrEqualTo(64));
+    expect(tester.takeException(), isNull);
+    // Without an attack in view the card is gone.
+    await tester.pumpWidget(hud(const Selection(unitId: 'none')));
+    await tester.pumpAndSettle();
+  });
+
   test('the words: no counter-attack', () {
     expect(EraCoach, isNotNull);
   });

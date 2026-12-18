@@ -28,7 +28,6 @@ void main() {
               onAction: calls.add,
               map3d: true,
               canLeaveToMenu: true,
-              autopilotLabel: 'Manual',
               defenseView: false,
               onDefenseView: () => calls.add('defence'),
               onWorldMap: () => calls.add('world'),
@@ -39,7 +38,6 @@ void main() {
               reportCount: reports,
               onNeeds: () => calls.add('needs'),
               needs: 0,
-              onMastery: () => calls.add('mastery'),
             ),
             gameState: state,
             selection: ResolvedSelection(Selection.none, state),
@@ -53,7 +51,6 @@ void main() {
             onClearSelection: () {},
             onDiplomacy: diplomacy ? () => calls.add('diplomacy') : null,
             reportCount: reports,
-            onReport: reports == null ? null : () => calls.add('report'),
           ),
         ),
       ),
@@ -180,7 +177,9 @@ void main() {
   testWidgets('wide: diplomacy is a door in the bar, not a chip in the top bar', (tester) async {
     await open(tester, eraWorld(), const Size(844, 390));
     expect(find.byKey(const ValueKey('diplomacyButton')), findsOneWidget);
+    // Only the bar's door has a handshake (no chip in the top bar).
     expect(find.byIcon(Icons.handshake), findsNothing);
+    expect(find.byIcon(Icons.handshake_outlined), findsOneWidget);
   });
 
   testWidgets('wide: the round report is a tile in More', (tester) async {

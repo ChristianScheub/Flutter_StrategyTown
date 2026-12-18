@@ -156,7 +156,6 @@ void main() {
             onDiplomacy: () {},
             onMastery: () {},
             onGift: () {},
-            onReport: () {},
             reportCount: 2,
           ))));
       check(tester, 'header $name');

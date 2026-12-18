@@ -87,7 +87,6 @@ import '../utils/amounts.dart';
 import '../ui3d/hud/world_overview.dart';
 import '../ui3d/hud/first_steps_view.dart';
 import '../ui3d/hud/hud_nav.dart';
-import '../services/autopilot/hub_settings.dart' show ControlMode;
 import '../services/first_steps/first_steps.dart';
 import 'start/start_screen.dart' show HowToPlayDialog;
 import '../widgets/explore_marks.dart';
@@ -341,7 +340,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
           onTroopTap: _selectTroop,
           passengers: {for (final list in gameState.cargo.values) ...list},
           start: _map3dStart,
-          controlsInsets: GameHud3D.mapInsets,
+          controlsInsets: GameHud3D.mapInsetsFor(context),
           showPosition: false,
           onFallback: (_) {
           setState(() => _map3d = false);
@@ -1174,7 +1173,6 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
             onMastery: () => TechTree3D.show(_dialogContext, tab: TechTreeTab.mastery),
             onGift: () => EraGiftDialog.show(_dialogContext),
             reportCount: _reportCount(gameState),
-            onReport: _reportCount(gameState) == null ? null : () => setState(() => _reportOpen = !_reportOpen),
             coach: _rankTip && gameState.isCurrentPlayerHuman
                 ? CoachCard(
                     title: 'First promotion',
@@ -1243,7 +1241,6 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
             onJumpToFirstCity: controller.jumpToFirstCity,
             onDefenseView: _toggleDefenseView,
             defenseView: _defenseView,
-            onJumpToEnemyHQ: enemyCity ? () => _jumpToEnemyCity(gameState) : null,
             onJumpToSettler: controller.jumpToFirstSettler,
             onResearch: _showResearchDialog,
             onDiplomacy: _showDiplomacy,
@@ -1276,14 +1273,13 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
   /// What the More window needs (the entries of the old menu and the things
   /// that used to be round buttons).
   MoreMenuData _moreMenu(GameState gameState, bool enemyCity, int needs) {
-    final hub = ref.read(autopilotHubProvider).settings;
-    final selectiveOn = hub.mode == ControlMode.selective ? areasOn(ref) : 0;
     final reportCount = _reportCount(gameState);
+    final me = gameState.currentPlayerId;
     return MoreMenuData(
       onAction: (key) => _menuAction(key),
       map3d: _map3d,
       canLeaveToMenu: Navigator.of(context).canPop(),
-      autopilotLabel: selectiveOn == 0 ? hub.mode.label : '${hub.mode.label} · $selectiveOn on',
+      hasCity: gameState.buildings.any((b) => b.ownerID == me && b.type == BuildingType.cityCenter),
       defenseView: _defenseView,
       onDefenseView: _toggleDefenseView,
       onWorldMap: () {
@@ -1297,7 +1293,6 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
       reportCount: reportCount,
       onNeeds: _openArmyOverview,
       needs: needs,
-      onMastery: () => TechTree3D.show(_dialogContext, tab: TechTreeTab.mastery),
     );
   }
 

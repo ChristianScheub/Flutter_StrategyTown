@@ -66,7 +66,6 @@ class GameHud3D extends StatefulWidget {
   /// whether it is shown.
   final VoidCallback? onDefenseView;
   final bool defenseView;
-  final VoidCallback? onJumpToEnemyHQ;
   final VoidCallback onJumpToSettler;
   final VoidCallback onResearch;
   final VoidCallback onSwitchPlayer;
@@ -108,11 +107,8 @@ class GameHud3D extends StatefulWidget {
   /// Shown under the top bar (e.g. the thing that needs the player).
   final Widget? banner;
 
-  /// The round report: how many entries it has this round and how to open it
-  /// (null: there is none). Shown as a chip in the top bar and, held upright,
-  /// as a button in the column at the right.
+  /// The round report: how many entries it has this round (shown on the More door).
   final int? reportCount;
-  final VoidCallback? onReport;
 
   /// Brings the first hint back (the "?" of the comparison).
   final VoidCallback? onEraHelp;
@@ -156,7 +152,6 @@ class GameHud3D extends StatefulWidget {
     required this.onResearch,
     required this.onSwitchPlayer,
     required this.onClearSelection,
-    this.onJumpToEnemyHQ,
     this.onFocusUnit,
     this.onLookAt,
     this.onAttack,
@@ -172,7 +167,6 @@ class GameHud3D extends StatefulWidget {
     this.report,
     this.eraBanner,
     this.reportCount,
-    this.onReport,
     this.coach,
     this.onMastery,
     this.onGift,
@@ -182,7 +176,8 @@ class GameHud3D extends StatefulWidget {
 
   /// How far the map keeps its own controls (mini map, zoom) away from the
   /// edges so the panels of the HUD do not cover them.
-  static const EdgeInsets mapInsets = EdgeInsets.only(top: 60, bottom: HudBar.height + 12);
+  static EdgeInsets mapInsetsFor(BuildContext context) =>
+      EdgeInsets.only(top: 60, bottom: HudBar.height + 12 + MediaQuery.paddingOf(context).bottom);
 
   @override
   State<GameHud3D> createState() => _GameHud3DState();
@@ -378,8 +373,8 @@ class _GameHud3DState extends State<GameHud3D> {
               ),
             ),
             Positioned(top: 0, left: 0, right: 0, child: _topBar(compact)),
-            // Mode chip and score pill share one row under the top bar, both
-            // centred on the same line and flush with the right edge.
+            // Mode chip, the defence tool and the score pill share one row under the
+            // top bar, all centred on the same line and flush with the right edge.
             Positioned(
               top: 64 + MediaQuery.paddingOf(context).top,
               right: 10,
@@ -390,33 +385,27 @@ class _GameHud3DState extends State<GameHud3D> {
                   if (widget.modeChip != null)
                     SizedBox(height: HudStyle.touch, child: Center(child: widget.modeChip!)),
                   if (widget.modeChip != null) const SizedBox(width: 8),
+                  if (widget.onDefenseView != null) ...[
+                    HudToolPill(
+                      key: const ValueKey('defenseView'),
+                      icon: widget.defenseView ? Icons.shield : Icons.shield_outlined,
+                      label: compact ? null : 'Defence',
+                      tooltip: widget.defenseView ? 'Hide tower reach (T)' : 'Show the reach of your towers (T)',
+                      on: widget.defenseView,
+                      onTap: widget.onDefenseView,
+                    ),
+                    const SizedBox(width: 8),
+                  ],
                   _scores(compact),
                 ],
               ),
             ),
-            // The labelled tools on the map: the defence view and the first steps.
-            Positioned(
-              top: 64 + MediaQuery.paddingOf(context).top + HudStyle.touch + 8,
-              right: 10,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  if (widget.onDefenseView != null)
-                    HudToolPill(
-                      key: const ValueKey('defenseView'),
-                      icon: widget.defenseView ? Icons.shield : Icons.shield_outlined,
-                      label: 'Defence',
-                      on: widget.defenseView,
-                      onTap: widget.onDefenseView,
-                    ),
-                  if (widget.firstSteps != null) ...[
-                    const SizedBox(height: 8),
-                    widget.firstSteps!,
-                  ],
-                ],
-              ),
-            ),
+            // The first steps stand beside the world-map button on the left (under the minimap).
+            if (widget.firstSteps != null)
+              Positioned(
+                  top: MediaQuery.paddingOf(context).top + (compact ? 146 : 190),
+                  left: 60,
+                  child: widget.firstSteps!),
             if (widget.report != null)
               compact
                   ? Positioned(
@@ -472,9 +461,19 @@ class _GameHud3DState extends State<GameHud3D> {
               left: compact ? 8 : 120,
               right: compact ? 8 : 120,
               bottom: HudBar.height + 8 + MediaQuery.paddingOf(context).bottom,
-              child: Align(alignment: Alignment.bottomCenter, child: KeyedSubtree(key: _bottomKey, child: _bottom(size))),
+              // Never taller than the room between the top bar and the bar (a phone held sideways).
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                    maxHeight: math.max(
+                        0,
+                        size.height -
+                            (64 + MediaQuery.paddingOf(context).top) -
+                            (HudBar.height + 8 + MediaQuery.paddingOf(context).bottom))),
+                child: Align(
+                    alignment: Alignment.bottomCenter, child: KeyedSubtree(key: _bottomKey, child: _bottom(size))),
+              ),
             ),
-            Positioned(left: 0, right: 0, bottom: 0, child: KeyedSubtree(key: _turnKey, child: _bar())),
+            Positioned(left: 0, right: 0, bottom: 0, child: _bar()),
             // Notices and panels stand on top of everything, buttons included.
             if (widget.eraBanner != null)
               // Under the round banner (and the army banner, if there is one).
@@ -926,17 +925,16 @@ Widget _bar() {
             over: _state.isGameOver,
           );
     return HudBar(
+      coverKey: _turnKey,
       state: _state,
       onEmpire: widget.onStats,
       onResearch: widget.onResearch,
       onDiplomacy: widget.onDiplomacy,
       moreBadge: widget.reportCount,
       endTurn: end,
-      onMore: () {
-        final data = widget.moreMenu;
-        if (data == null) return;
-        MoreWindow.show(context, data: data, onEras: () => setState(() => _compareOpen = true));
-      },
+      onMore: widget.moreMenu == null
+          ? null
+          : () => MoreWindow.show(context, data: widget.moreMenu!, onEras: () => setState(() => _compareOpen = true)),
     );
   }
 

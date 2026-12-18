@@ -3,7 +3,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:game_core/game_core.dart';
 
+import '../../services/autopilot/hub_provider.dart';
 import '../../services/first_steps/first_steps.dart';
+import 'mode_chip.dart' show areasOn;
+import '../../services/autopilot/hub_settings.dart' show ControlMode;
 import 'hud_style.dart';
 import 'hud_window.dart';
 
@@ -18,7 +21,10 @@ class HudBar extends StatelessWidget {
   final VoidCallback? onEmpire;
   final VoidCallback onResearch;
   final VoidCallback? onDiplomacy;
-  final VoidCallback onMore;
+  final VoidCallback? onMore;
+
+  /// Marks the bar's own area for the map's cover rectangles.
+  final Key? coverKey;
 
   /// The round button (it has its own badge, pulse and states).
   final Widget endTurn;
@@ -35,6 +41,7 @@ class HudBar extends StatelessWidget {
     required this.onMore,
     required this.endTurn,
     this.moreBadge,
+    this.coverKey,
   });
 
   @override
@@ -94,6 +101,7 @@ class HudBar extends StatelessWidget {
             highlight: offers > 0,
             count: offers > 0 ? offers : null,
             alarm: enemies.isNotEmpty,
+            badgeKey: const ValueKey('diplomacyBadge'),
           ),
         ),
         Expanded(
@@ -108,8 +116,10 @@ class HudBar extends StatelessWidget {
         ),
       ]),
     );
-    if (!wide) return bar;
-    return Center(heightFactor: 1, child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 560), child: bar));
+    if (!wide) return KeyedSubtree(key: coverKey, child: bar);
+    return Center(
+        heightFactor: 1,
+        child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 560), child: KeyedSubtree(key: coverKey, child: bar)));
   }
 }
 
@@ -122,6 +132,7 @@ class _Door extends StatelessWidget {
   final bool alarm;
   final bool dot;
   final int? count;
+  final Key? badgeKey;
 
   const _Door({
     super.key,
@@ -133,6 +144,7 @@ class _Door extends StatelessWidget {
     this.alarm = false,
     this.dot = false,
     this.count,
+    this.badgeKey,
   });
 
   @override
@@ -156,7 +168,7 @@ class _Door extends StatelessWidget {
                 right: 14,
                 child: IgnorePointer(
                   child: Container(
-                    key: alarm && count == null && !dot ? const ValueKey('diplomacyBadge') : (count != null && label == 'Diplomacy' ? const ValueKey('diplomacyBadge') : null),
+                    key: badgeKey,
                     constraints: BoxConstraints(minWidth: count == null ? 10 : 18, minHeight: count == null ? 10 : 18),
                     padding: EdgeInsets.symmetric(horizontal: count == null ? 0 : 4),
                     alignment: Alignment.center,
@@ -179,33 +191,42 @@ class _Door extends StatelessWidget {
   }
 }
 
-/// A small labelled button on the map (like "Defence").
+/// A small button on the map (like "Defence"): with its label on a wide
+/// screen, as an icon with a tooltip on a phone (where the row has no room).
 class HudToolPill extends StatelessWidget {
   final IconData icon;
-  final String label;
+  final String? label;
+  final String? tooltip;
   final VoidCallback? onTap;
   final bool on;
 
-  const HudToolPill({super.key, required this.icon, required this.label, required this.onTap, this.on = false});
+  const HudToolPill({super.key, required this.icon, this.label, this.tooltip, required this.onTap, this.on = false});
 
   @override
-  Widget build(BuildContext context) => Material(
-        color: Colors.transparent,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(22),
-          onTap: onTap,
-          child: Container(
-            height: HudStyle.touch,
-            padding: const EdgeInsets.symmetric(horizontal: 12),
-            decoration: HudStyle.box(radius: 22).copyWith(border: Border.all(color: on ? HudStyle.gold : HudStyle.rim, width: on ? 1.5 : 1)),
-            child: Row(mainAxisSize: MainAxisSize.min, children: [
-              Icon(icon, size: 18, color: on ? HudStyle.gold : HudStyle.text),
+  Widget build(BuildContext context) {
+    final color = on ? HudStyle.gold : HudStyle.text;
+    final pill = Material(
+      color: Colors.transparent,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(22),
+        onTap: onTap,
+        child: Container(
+          height: HudStyle.touch,
+          constraints: const BoxConstraints(minWidth: HudStyle.touch),
+          padding: EdgeInsets.symmetric(horizontal: label == null ? 0 : 12),
+          decoration: HudStyle.box(radius: 22).copyWith(border: Border.all(color: on ? HudStyle.gold : HudStyle.rim, width: on ? 1.5 : 1)),
+          child: Row(mainAxisSize: MainAxisSize.min, mainAxisAlignment: MainAxisAlignment.center, children: [
+            Icon(icon, size: 20, color: color),
+            if (label != null) ...[
               const SizedBox(width: 6),
-              Text(label, style: TextStyle(color: on ? HudStyle.gold : HudStyle.text, fontWeight: FontWeight.w600, fontSize: 13)),
-            ]),
-          ),
+              Text(label!, style: TextStyle(color: color, fontWeight: FontWeight.w600, fontSize: 13)),
+            ],
+          ]),
         ),
-      );
+      ),
+    );
+    return tooltip == null ? pill : Tooltip(message: tooltip!, child: pill);
+  }
 }
 
 /// What the More window needs from the game screen and the HUD.
@@ -217,8 +238,11 @@ class MoreMenuData {
   final bool map3d;
   final bool canLeaveToMenu;
 
-  /// "Manual", "Selective · 2 on", "Full" …
-  final String autopilotLabel;
+  /// Whether the player has a city to jump to.
+  final bool hasCity;
+
+  /// Only "New game" works here (the small 3D entry point): the window shows just that.
+  final bool limited;
   final bool defenseView;
   final VoidCallback? onDefenseView;
   final VoidCallback onWorldMap;
@@ -229,13 +253,13 @@ class MoreMenuData {
   final int? reportCount;
   final VoidCallback? onNeeds;
   final int needs;
-  final VoidCallback? onMastery;
 
   const MoreMenuData({
     required this.onAction,
     required this.map3d,
     required this.canLeaveToMenu,
-    required this.autopilotLabel,
+    this.hasCity = true,
+    this.limited = false,
     required this.defenseView,
     required this.onDefenseView,
     required this.onWorldMap,
@@ -246,7 +270,6 @@ class MoreMenuData {
     required this.reportCount,
     required this.onNeeds,
     required this.needs,
-    required this.onMastery,
   });
 }
 
@@ -283,8 +306,11 @@ class _MoreWindowState extends ConsumerState<MoreWindow> {
   String _query = '';
 
   MoreMenuData get d => widget.data;
-  FirstStepsController get _steps => ref.read(firstStepsProvider);
-  GameState get _state => ref.read(gameStateProvider);
+
+  // Watched in build (live: the statuses follow the game while the window is open).
+  late FirstStepsController _steps;
+  late GameState _state;
+  String _autopilot = 'Manual';
 
   /// Runs [f] after the window closes (the entry opens its own window).
   void _run(VoidCallback f) {
@@ -362,7 +388,7 @@ class _MoreWindowState extends ConsumerState<MoreWindow> {
   List<_Entry> _tiles() {
     final steps = _steps.done(_state, _state.currentPlayerId).length;
     return [
-      _Entry(const ValueKey('more-autopilot'), Icons.auto_mode, 'Autopilot', d.autopilotLabel, () => d.onAction('autopilot')),
+      _Entry(const ValueKey('more-autopilot'), Icons.auto_mode, 'Autopilot', _autopilot, () => d.onAction('autopilot')),
       if (d.onDefenseView != null)
         _Entry(const ValueKey('more-defence'), Icons.shield_outlined, 'Defence view', d.defenseView ? 'On' : 'Off', d.onDefenseView!),
       _Entry(const ValueKey('more-army'), Icons.military_tech_outlined, 'Army', d.needs > 0 ? '${d.needs} need you' : 'overview', d.onNeeds ?? () {}, badge: d.needs > 0 ? '${d.needs}' : null),
@@ -382,7 +408,7 @@ class _MoreWindowState extends ConsumerState<MoreWindow> {
   /// The quick actions under the search.
   List<_Entry> _quick() => [
         _Entry(const ValueKey('quick-save'), Icons.bolt, 'Quick save', '', () => d.onAction('autosave')),
-        _Entry(const ValueKey('quick-city'), Icons.my_location, 'Go to city', '', d.onJumpToFirstCity),
+        if (d.hasCity) _Entry(const ValueKey('quick-city'), Icons.my_location, 'Go to city', '', d.onJumpToFirstCity),
         _Entry(const ValueKey('quick-settler'), Icons.explore, 'Find settler', '', d.onJumpToSettler),
         if (d.onJumpToEnemyHQ != null) _Entry(const ValueKey('quick-rival'), Icons.flag, 'Go to rival capital', '', d.onJumpToEnemyHQ!),
         _Entry(const ValueKey('quick-autosave'), Icons.restore, 'Last autosave', '', () => d.onAction('load_autosave')),
@@ -392,6 +418,26 @@ class _MoreWindowState extends ConsumerState<MoreWindow> {
 
   @override
   Widget build(BuildContext context) {
+    _steps = ref.watch(firstStepsProvider);
+    _state = ref.watch(gameStateProvider);
+    final hub = ref.watch(autopilotHubProvider).settings;
+    final on = hub.mode == ControlMode.selective ? areasOn(ref) : 0;
+    _autopilot = on == 0 ? hub.mode.label : '${hub.mode.label} · $on on';
+    if (d.limited) {
+      return HudWindow(
+        title: 'More',
+        icon: Icons.apps,
+        maxWidth: 440,
+        child: ListView(padding: const EdgeInsets.all(12), children: [
+          ListTile(
+            key: const ValueKey('more-new_game'),
+            leading: const Icon(Icons.add_circle_outline, color: HudStyle.bad),
+            title: const Text('New game…', style: TextStyle(color: HudStyle.bad)),
+            onTap: () => _run(() => d.onAction('new_game')),
+          ),
+        ]),
+      );
+    }
     final tiles = [for (final t in _tiles()) if (_match(t.title) || _match(t.status)) t];
     // With a search the group pages are searched too: their entries show as tiles.
     final deep = _query.isEmpty

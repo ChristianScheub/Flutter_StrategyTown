@@ -13,6 +13,7 @@ import '../hud/action_panel_3d.dart';
 import '../hud/combat_3d.dart' show CombatPreview;
 import '../hud/diplomacy_3d.dart';
 import '../hud/game_hud_3d.dart';
+import '../hud/hud_nav.dart' show MoreMenuData;
 import '../hud/game_over_3d.dart';
 import '../hud/hud_style.dart';
 import '../hud/stats_3d.dart';
@@ -129,7 +130,6 @@ class _Game3DScreenState extends ConsumerState<Game3DScreen> {
     _walls.sync(gameState, selection.selectedUnitId, plans);
     final planSheet = _walls.sheet(plans, onMessage: (text) => _message(text));
 
-    final enemyCity = gameState.buildings.any((b) => b.type == BuildingType.cityCenter && b.ownerID != me);
     return Theme(
       data: HudStyle.theme(Theme.of(context)),
       child: Scaffold(
@@ -158,7 +158,7 @@ class _Game3DScreenState extends ConsumerState<Game3DScreen> {
               onBuildingTap: (id) => ref.read(gameControllerProvider).selectBuilding(id),
               enemyUnits: gameState.units.where((u) => u.ownerID != me).toList(),
               enemyBuildings: gameState.buildings.where((b) => b.ownerID != me).toList(),
-              controlsInsets: GameHud3D.mapInsets,
+              controlsInsets: GameHud3D.mapInsetsFor(context),
               showPosition: false,
               ghost: _ghost,
               wallPlan: _walls.view,
@@ -168,6 +168,24 @@ class _Game3DScreenState extends ConsumerState<Game3DScreen> {
                   selection.selectedUnit == null ? const {} : CombatPreview.targets(gameState, selection.selectedUnit!),
             ),
 
+            moreMenu: MoreMenuData(
+              onAction: (key) {
+                if (key == 'new_game') _newGame();
+              },
+              limited: true,
+              map3d: true,
+              canLeaveToMenu: false,
+              defenseView: false,
+              onDefenseView: null,
+              onWorldMap: () {},
+              onJumpToFirstCity: controller.jumpToFirstCity,
+              onJumpToSettler: controller.jumpToFirstSettler,
+              onJumpToEnemyHQ: null,
+              onReport: null,
+              reportCount: null,
+              onNeeds: null,
+              needs: 0,
+            ),
             actions: planSheet ??
                 ActionPanel3D(
                   gameState: gameState,
@@ -220,7 +238,6 @@ class _Game3DScreenState extends ConsumerState<Game3DScreen> {
               }
             },
             onJumpToFirstCity: controller.jumpToFirstCity,
-            onJumpToEnemyHQ: enemyCity ? controller.jumpToEnemyHeadquarters : null,
             onJumpToSettler: controller.jumpToFirstSettler,
             onResearch: () => TechTree3D.show(hudContext),
             onDiplomacy: () => Diplomacy3D.show(hudContext),
