@@ -97,18 +97,27 @@ class Tactics {
   /// Turns [owner] gets before mine (1 for owners that are not players).
   int turnsOf(String owner) {
     if (!_orderOn) return 1;
+    // Enemies of one owner stand together in the list: the owner asked last first.
+    if (identical(owner, _lastTurnOwner)) return _lastTurns;
     // The few owners of the game are looked through (asked for every enemy on
     // every tile looked at), instead of a hash look-up each time.
     final owners = _turnOwners;
     for (var i = 0; i < owners.length; i++) {
       final o = owners[i];
-      if (identical(o, owner) || o == owner) return _turnValues[i];
+      if (identical(o, owner) || o == owner) {
+        _lastTurnOwner = owner;
+        return _lastTurns = _turnValues[i];
+      }
     }
     final k = turnsBefore[owner] ?? 1;
     owners.add(owner);
     _turnValues.add(k);
-    return k;
+    _lastTurnOwner = owner;
+    return _lastTurns = k;
   }
+
+  String? _lastTurnOwner;
+  int _lastTurns = 0;
 
   /// Whether the turn order counts (worked out once: the switch does not change in a turn).
   late final bool _orderOn = turnOrder && AiExperiment.on('turnOrder');
