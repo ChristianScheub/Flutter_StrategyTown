@@ -122,8 +122,6 @@ void main() {
     expect(find.textContaining('only see the research of rivals'), findsOneWidget);
   });
 
-
-
   testWidgets('held upright: the four resources stay in view, the chip has no arrow, diplomacy is a door in the bar', (tester) async {
     const size = Size(390, 844);
     await open(tester, researching(), size);

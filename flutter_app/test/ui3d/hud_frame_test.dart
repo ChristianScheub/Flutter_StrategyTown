@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_city_frontend/ui3d/hud/game_hud_3d.dart';
 import 'package:flutter_city_frontend/ui3d/hud/hud_nav.dart';
 import 'package:flutter_city_frontend/ui3d/hud/hud_style.dart';
+import 'package:flutter_city_frontend/ui3d/hud/hud_window.dart';
 import 'package:flutter_city_frontend/ui3d/hud/stats_3d.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -41,7 +42,10 @@ void main() {
               onResearch: () => calls.add('research'),
               onSwitchPlayer: () {},
               onClearSelection: () {},
-              onDiplomacy: () => calls.add('diplomacy'),
+              onDiplomacy: () {
+                calls.add('diplomacy');
+                HudWindow.show(ctx, const HudWindow(title: 'Second window', child: SizedBox()), door: HudDoor.diplomacy);
+              },
               onStats: () {
                 calls.add('stats');
                 Stats3D.show(ctx);
@@ -87,9 +91,11 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('diplomacyButton')).last);
     await tester.pumpAndSettle();
+    // The second window opened, the first one is gone, and the bar stands under it with its own door lit.
     expect(find.byType(Stats3D), findsNothing);
+    expect(find.text('Second window'), findsOneWidget);
     expect(calls, ['stats', 'diplomacy']);
-    expect(find.byType(HudBar), findsOneWidget, reason: 'the callback opened nothing here, the map shows its bar alone');
+    expect(find.byType(HudBar), findsNWidgets(2));
   });
 
   testWidgets('the lit door only closes its window', (tester) async {
@@ -150,11 +156,11 @@ void main() {
     await open(tester, size: const Size(844, 390));
     final bar = tester.getRect(find.byKey(const ValueKey('hudBar')));
     expect(bar.bottom, greaterThan(380));
-    expect(bar.width, lessThan(HudBar.railWidth * 8));
+    expect(bar.top, greaterThan(300), reason: 'a bar at the bottom, not a rail running down the side');
+    expect(bar.width, greaterThan(HudBar.railWidth * 2), reason: 'wider than a rail');
   });
 
   testWidgets('a window opened without a HUD has no bar', (tester) async {
-    HudNavHost.instance.detach(Object());
     final container = ProviderContainer();
     addTearDown(container.dispose);
     container.read(gameStateProvider.notifier).loadGameState(eraWorld());

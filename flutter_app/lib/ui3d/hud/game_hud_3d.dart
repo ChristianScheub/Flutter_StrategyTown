@@ -108,9 +108,6 @@ class GameHud3D extends StatefulWidget {
   /// The round report: how many entries it has this round (shown on the More door).
   final int? reportCount;
 
-  /// Brings the first hint back (the "?" of the comparison).
-  final VoidCallback? onEraHelp;
-
   /// Opens the mastery tab / the choice of the era gift from the comparison.
   final VoidCallback? onMastery;
   final VoidCallback? onGift;
@@ -168,7 +165,6 @@ class GameHud3D extends StatefulWidget {
     this.coach,
     this.onMastery,
     this.onGift,
-    this.onEraHelp,
     this.cover,
   });
 
@@ -226,7 +222,7 @@ class _GameHud3DState extends State<GameHud3D> {
   /// Closes the windows over the map (they keep the bar, a door closes them first).
   void _closePages() {
     final route = _route;
-    if (route == null || !mounted) return;
+    if (route == null || !route.isActive || !mounted) return;
     Navigator.of(context).popUntil((r) => identical(r, route));
   }
 
@@ -241,7 +237,12 @@ class _GameHud3DState extends State<GameHud3D> {
   void didUpdateWidget(GameHud3D old) {
     super.didUpdateWidget(old);
     // The windows over the map show the bar too: they refresh it (badges, the round).
-    WidgetsBinding.instance.addPostFrameCallback((_) => HudNavHost.instance.refresh());
+    if (!identical(old.gameState, widget.gameState) ||
+        old.turnBusy != widget.turnBusy ||
+        old.needs != widget.needs ||
+        old.reportCount != widget.reportCount) {
+      HudNavHost.instance.refresh();
+    }
     final before = old.gameState;
     if (before.turn != _state.turn || before.currentPlayerId != _state.currentPlayerId) {
       _lastFocused = null;
@@ -503,7 +504,7 @@ class _GameHud3DState extends State<GameHud3D> {
                 left: compact ? 8 : null,
                 child: ConstrainedBox(
                   constraints: BoxConstraints(maxWidth: 440, maxHeight: size.height - 70 - MediaQuery.paddingOf(context).top),
-                  child: EraComparison(state: _state, onClose: () => setState(() => _compareOpen = false), onHelp: widget.onEraHelp,
+                  child: EraComparison(state: _state, onClose: () => setState(() => _compareOpen = false),
                     onMastery: widget.onMastery == null
                         ? null
                         : () {
@@ -582,7 +583,7 @@ class _GameHud3DState extends State<GameHud3D> {
           ),
           if (!compact || _state.playerManager.humanPlayerCount > 1) const SizedBox(width: 6),
           // On a phone the resources need the room; with one human player
-          // the players panel already shows who plays.
+          // the Empire door already shows who plays.
           if (!compact || _state.playerManager.humanPlayerCount > 1) _playerChip(compact),
         ],
       ),
@@ -730,7 +731,7 @@ class _GameHud3DState extends State<GameHud3D> {
       state: _state,
       active: active,
       onEmpire: _door(HudDoor.empire, widget.onStats, active),
-      onResearch: _door(HudDoor.research, widget.onResearch, active) ?? widget.onResearch,
+      onResearch: _door(HudDoor.research, widget.onResearch, active)!,
       onDiplomacy: _door(HudDoor.diplomacy, widget.onDiplomacy, active),
       moreBadge: widget.reportCount,
       endTurn: end,

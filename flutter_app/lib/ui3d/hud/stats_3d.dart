@@ -107,6 +107,9 @@ class _Stats3DState extends ConsumerState<Stats3D> {
   late List<PlayerStats> _ranking;
   late OwnerColors _colors;
 
+  /// What I see now (with fog of war), worked out once per state.
+  bool Function(Position)? _sees;
+
   /// The history entry one round back (what "since round" compares with).
   RoundStats? _before;
 
@@ -128,10 +131,14 @@ class _Stats3DState extends ConsumerState<Stats3D> {
     _state = ref.watch(gameStateProvider);
     _me = _state.currentPlayerId;
     _ranking = StatsService.ranking(_state);
+    // The same set as the map and the comparison of eras use, so the colours agree.
     _colors = OwnerColors.of({
-      for (final s in _ranking)
-        if (s.playerId != _me) s.playerId
+      for (final u in _state.units)
+        if (u.ownerID != _me) u.ownerID,
+      for (final b in _state.buildings)
+        if (b.ownerID != _me) b.ownerID,
     });
+    _sees = null;
     final h = _state.history;
     _before = h.length >= 2 ? h[h.length - 2] : null;
   }
@@ -267,7 +274,8 @@ class _Stats3DState extends ConsumerState<Stats3D> {
           EraComparison(
             key: const ValueKey('statsEras'),
             state: _state,
-            onClose: () => setState(() => _tab = StatsTab.overview),
+            embedded: true,
+            onClose: () {},
             onMastery: () => TechTree3D.show(context, tab: TechTreeTab.mastery),
             onGift: () => EraGiftDialog.show(context),
           ),
@@ -603,7 +611,7 @@ class _Stats3DState extends ConsumerState<Stats3D> {
   /// without a city and a settler.
   Widget _standing(String id) {
     final hidden = _state.fogOfWar && !Vision.sideOf(_state, _me).contains(id);
-    final seen = hidden ? Vision.of(_state, _me).sees : null;
+    final seen = hidden ? (_sees ??= Vision.of(_state, _me).sees) : null;
     final units = _state.units.where((u) => u.ownerID == id && (seen == null || seen(u.position))).length;
     final buildings = _state.buildings.where((b) => b.ownerID == id);
     final cities = buildings.where((b) => b.type == BuildingType.cityCenter).length;

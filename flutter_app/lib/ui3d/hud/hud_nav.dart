@@ -19,31 +19,49 @@ enum HudDoor { empire, research, diplomacy, more }
 class HudNavHost extends ChangeNotifier {
   static final HudNavHost instance = HudNavHost();
 
+  final List<_Owner> _owners = [];
+
   /// Builds the bar for a window whose door is [active] (null: none).
-  Widget Function(BuildContext context, HudDoor? active)? bar;
+  Widget Function(BuildContext context, HudDoor? active)? get bar => _owners.isEmpty ? null : _owners.last.bar;
 
   /// Closes every window that stands over the map.
-  VoidCallback? closePages;
+  VoidCallback? get closePages => _owners.isEmpty ? null : _owners.last.closePages;
 
-  Object? _owner;
-
+  /// The newest HUD owns the bar; when it goes, the one before it gets it back.
   void attach(Object owner, {required Widget Function(BuildContext, HudDoor?) bar, required VoidCallback closePages}) {
-    _owner = owner;
-    this.bar = bar;
-    this.closePages = closePages;
-    notifyListeners();
+    _owners.removeWhere((o) => identical(o.owner, owner));
+    _owners.add(_Owner(owner, bar, closePages));
+    _notifyLater();
   }
 
   void detach(Object owner) {
-    if (!identical(_owner, owner)) return;
-    _owner = null;
-    bar = null;
-    closePages = null;
-    notifyListeners();
+    final before = _owners.length;
+    _owners.removeWhere((o) => identical(o.owner, owner));
+    if (_owners.length != before) _notifyLater();
   }
 
   /// The game changed: windows rebuild their bar (badges, the round number).
-  void refresh() => notifyListeners();
+  void refresh() => _notifyLater();
+
+  // A HUD attaches while the tree is built and detaches while it is torn down:
+  // the windows listening must not be marked then.
+  bool _pending = false;
+  void _notifyLater() {
+    if (_pending) return;
+    _pending = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _pending = false;
+      notifyListeners();
+    });
+    WidgetsBinding.instance.ensureVisualUpdate();
+  }
+}
+
+class _Owner {
+  final Object owner;
+  final Widget Function(BuildContext, HudDoor?) bar;
+  final VoidCallback closePages;
+  const _Owner(this.owner, this.bar, this.closePages);
 }
 
 /// A window with the bottom bar under it: the window gets the room above the
@@ -151,6 +169,10 @@ class HudBar extends StatelessWidget {
     ];
     final war = enemies.isEmpty ? '' : ' · at war with ${enemies.join(', ')}';
     final noResearch = state.researchOf(me).active.isEmpty;
+    // Where I stand, in the tooltip of the Empire door (the list itself is in the Empire).
+    final ranking = ScoreService.getPlayerRanking(state);
+    final place = 1 + ranking.where((e) => e.key != me && e.value > (ranking.where((x) => x.key == me).firstOrNull?.value ?? 0)).length;
+    final rank = ranking.length > 1 ? ' · #$place of ${ranking.length}' : '';
     final rail = useRail(context);
     final wide = MediaQuery.sizeOf(context).width >= 720;
     final bottom = MediaQuery.paddingOf(context).bottom;
@@ -158,7 +180,7 @@ class HudBar extends StatelessWidget {
       key: const ValueKey('barEmpire'),
       icon: Icons.account_balance_outlined,
       label: 'Empire',
-      tooltip: HudStyle.withKey(context, 'Empire: statistics', 'S'),
+      tooltip: HudStyle.withKey(context, 'Empire: statistics$rank', 'S'),
       onTap: onEmpire,
       lit: active == HudDoor.empire,
       rail: rail,
@@ -488,6 +510,7 @@ class _MoreWindowState extends ConsumerState<MoreWindow> {
           ],
         ),
       ),
+      door: HudDoor.more,
     );
   }
 

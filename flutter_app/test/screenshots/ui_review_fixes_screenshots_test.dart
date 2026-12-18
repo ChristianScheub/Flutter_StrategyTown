@@ -239,7 +239,7 @@ void main() {
 
   shotTest('first hint', (tester) async {
     await open(tester, game, size: landscape, coachSeen: false);
-    await tapKey(tester, 'playersPill', frames: 2).catchError((_) {});
+    await tapKey(tester, 'barEmpire', frames: 2).catchError((_) {});
     await shoot(tester, 'ui-review-fixes/04-first-hint-over-the-list-phone-landscape');
   });
 

@@ -165,7 +165,7 @@ void main() {
 
   shotTest('players list with era marks, phone portrait', (tester) async {
     await open(tester, base, size: portrait);
-    await tapKey(tester, 'playersPill');
+    await tapKey(tester, 'barEmpire');
     await shoot(tester, 'era-ui/04-players-list-era-marks-phone-portrait');
   });
 

@@ -63,8 +63,9 @@ void main() {
   testWidgets('with fog of war the others\' units are counted as far as they are seen', (tester) async {
     await open(tester, eraWorld(fog: true));
     final other = tester.widget<Text>(find.byKey(const ValueKey('standing-a'))).data!;
-    expect(other, contains('units seen').or(contains('unit seen')));
+    expect(other, contains('0 units seen'), reason: 'the rival stands far away and is not counted');
     expect(other, isNot(contains('fighters')), reason: 'only my own line counts fighters');
+    expect(other, isNot(contains('Eliminated')));
   });
 
   testWidgets('the relations among the others are listed', (tester) async {
@@ -75,12 +76,35 @@ void main() {
     expect(find.byWidgetPredicate((w) => w is Text && (w.data ?? '').contains('–') && (w.data ?? '').contains('pact')), findsOneWidget);
   });
 
-  testWidgets('the Eras tab compares the eras of the players (what the popover under the era chip shows)', (tester) async {
+  testWidgets('the Eras tab compares the eras of the players, without a box or a close button of its own', (tester) async {
     await open(tester, eraWorld(), tab: StatsTab.eras);
     expect(find.byKey(const ValueKey('statsEras')), findsOneWidget);
+    expect(find.text('Eras compared'), findsOneWidget);
+    expect(find.text('Rival 1'), findsWidgets);
+    expect(find.byKey(const ValueKey('eraCompareClose')), findsNothing);
+    expect(find.byKey(const ValueKey('eraHelpButton')), findsOneWidget);
   });
-}
 
-extension on Matcher {
-  Matcher or(Matcher other) => anyOf(this, other);
+  testWidgets('a player who is out of the game has no standing line, the others keep theirs', (tester) async {
+    final s = eraWorld();
+    final gone = s.copyWith(
+      buildings: s.buildings.where((b) => b.ownerID != 'c').toList(),
+      units: s.units.where((u) => u.ownerID != 'c').toList(),
+    );
+    await open(tester, gone);
+    expect(find.byKey(const ValueKey('standing-c')), findsNothing);
+    expect(find.byKey(const ValueKey('standing-a')), findsOneWidget);
+  });
+
+  testWidgets('a player without a city and a settler shows the rounds left', (tester) async {
+    final s = eraWorld();
+    final homeless = s.copyWith(
+      buildings: s.buildings.where((b) => b.ownerID != 'b').toList(),
+      homeless: {'b': s.turn - 2},
+    );
+    final left = homeless.roundsToTakeCity('b');
+    expect(left, isNotNull);
+    await open(tester, homeless);
+    expect(tester.widget<Text>(find.byKey(const ValueKey('standing-b'))).data, contains('No city, no settler: $left rounds left'));
+  });
 }
