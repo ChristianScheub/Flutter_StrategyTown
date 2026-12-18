@@ -108,6 +108,25 @@ void main() {
     expect((jsonDecode(history.last) as Map)['validation'], isNotNull);
   });
 
+  test('a new run can start from the weights of another run', () async {
+    final first = Directory.systemTemp.createTempSync('from_a');
+    final second = Directory.systemTemp.createTempSync('from_b');
+    addTearDown(() {
+      first.deleteSync(recursive: true);
+      second.deleteSync(recursive: true);
+    });
+    const base = TrainOptions(
+        pairs: 1, games: 1, rounds: 30, longEvery: 0, workers: 2, validationGames: 0, mix: GameMix(players: {2: 100}));
+    await train(first, 1, base);
+    final trained = (jsonDecode(File('${first.path}/state.json').readAsStringSync()) as Map)['params'] as List;
+    await train(second, 1, TrainOptions(
+        pairs: 1, games: 1, rounds: 30, longEvery: 0, workers: 2, validationGames: 0,
+        mix: const GameMix(players: {2: 100}), from: '${first.path}/state.json'));
+    final loaded = jsonDecode(File('${second.path}/state.json').readAsStringSync()) as Map;
+    expect(loaded['start'], trained, reason: 'the run begins at the weights of the other run');
+    expect(loaded['generation'], 1);
+  });
+
   test('a game where no city changes for long counts as stuck', () {
     final watch = StallWatch(after: 100, from: 200);
     expect(watch.stuck(50, 'a'), isFalse);
