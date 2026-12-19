@@ -43,6 +43,11 @@ EARTH_R = 6371.0
 FRAME = (-25.0, 45.0, 34.0, 71.6)  # lon min, lon max, lat min, lat max
 MIN_LAND = 4  # land patches smaller than this many tiles are dropped
 MIN_GAP = 6.0  # least distance between two start cities, in tiles
+# How many cities a country starts with besides its capital, by its GDP (million US dollars,
+# Natural Earth GDP_MD, summed over the parts of a country made of several): at least the first
+# value gets that many, below all of them 5.
+GDP_TIERS = [(1000000, 8), (250000, 7), (50000, 6)]
+GDP_DEFAULT_CITIES = 5
 RESERVE = 3  # spare sites behind the start cities, used when one cannot be founded
 
 # (id, name, Natural Earth ADM0_A3 codes of the parts, capital by name or None
@@ -274,8 +279,14 @@ def main():
                         best = (d, x, y)
         return None if best is None else (best[1], best[2])
 
-    def quota(tiles):
-        return 5 if tiles < 450 else 6 if tiles < 1000 else 7 if tiles < 3000 else 8
+    gdp_by_code = {f['properties']['ADM0_A3']: f['properties']['GDP_MD'] or 0 for f in countries}
+    gdp_of = {i + 2: sum(gdp_by_code.get(c, 0) for c in codes) for i, (_, _, codes, _) in enumerate(nations)}
+
+    def quota(nid):
+        for limit, n in GDP_TIERS:
+            if gdp_of[nid] >= limit:
+                return n
+        return GDP_DEFAULT_CITIES
 
     sites = {}  # nation id -> [(name, col, row)]
     taken = []  # every chosen tile of every nation
@@ -299,7 +310,7 @@ def main():
 
     for i, (code, name, codes, _) in enumerate(nations):
         nid = i + 2
-        want = 1 + quota(tiles_of[nid]) + RESERVE
+        want = 1 + quota(nid) + RESERVE
         chosen = sites[nid]
         for pop, cname, lon, lat, _ in sorted(pop_by_code[nid], key=lambda c: -c[0]):
             if len(chosen) >= want:
@@ -356,9 +367,9 @@ def main():
     out.append('const List<EuropeNation> europeNations = [')
     for i, (code, name, codes, _) in enumerate(nations):
         nid = i + 2
-        n_cities = quota(tiles_of[nid])
+        n_cities = quota(nid)
         out.append("  EuropeNation(")
-        out.append("    id: '%s',\n    name: '%s',\n    tiles: %d,\n    cities: %d," % (code, name, tiles_of[nid], n_cities))
+        out.append("    id: '%s',\n    name: '%s',\n    tiles: %d,\n    gdp: %d,\n    cities: %d," % (code, name, tiles_of[nid], gdp_of[nid], n_cities))
         out.append('    sites: [')
         for cname, col, row in sites[nid]:
             out.append("      EuropeSite('%s', %d, %d)," % (cname.replace("'", "\\'"), col + origin_x, row + origin_y))
@@ -371,7 +382,7 @@ def main():
     print('wrote', path, '%dx%d tiles, %d nations, raster %d bytes' % (w, h, len(nations), len(body)))
     for i, (code, name, _, _) in enumerate(nations):
         nid = i + 2
-        print('  %-24s %5d tiles  %d+1 cities  (%d sites)  capital %s' % (name, tiles_of[nid], quota(tiles_of[nid]), len(sites[nid]), sites[nid][0][0]))
+        print('  %-24s %5d tiles  GDP %8d M$  %d+1 cities  (%d sites)  capital %s' % (name, tiles_of[nid], gdp_of[nid], quota(nid), len(sites[nid]), sites[nid][0][0]))
 
     if args.preview:
         scale = 2

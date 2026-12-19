@@ -98,6 +98,28 @@ void main() {
       }
     });
 
+    test('start with as many cities as their GDP says', () {
+      int byGdp(int gdp) => gdp >= 1000000 ? 8 : gdp >= 250000 ? 7 : gdp >= 50000 ? 6 : 5;
+      for (final n in europeNations) {
+        expect(n.gdp, greaterThan(0), reason: n.name);
+        expect(n.cities, byGdp(n.gdp), reason: '${n.name} (${n.gdp} million US dollars)');
+      }
+      // The big economies have the most, the small ones the fewest.
+      for (final id in ['DEU', 'GBR', 'FRA', 'ITA', 'ESP']) {
+        expect(_nation(id).cities, 8, reason: id);
+      }
+      for (final id in ['MDA', 'ALB', 'BIH']) {
+        expect(_nation(id).cities, 5, reason: id);
+      }
+      // A richer country never has fewer cities than a poorer one.
+      final byWealth = [...europeNations]..sort((a, b) => a.gdp.compareTo(b.gdp));
+      for (var i = 1; i < byWealth.length; i++) {
+        expect(byWealth[i].cities, greaterThanOrEqualTo(byWealth[i - 1].cities));
+      }
+      // All four steps are used.
+      expect(europeNations.map((n) => n.cities).toSet(), {5, 6, 7, 8});
+    });
+
     test('keep their start cities apart', () {
       final all = [for (final n in europeNations) ...n.sites];
       for (var i = 0; i < all.length; i++) {
