@@ -244,23 +244,24 @@ class ScenePainter extends CustomPainter {
 
   // Highlights on the ground ---------------------------------------------------
 
-  Path _outline(Position p, {double inset = 0.06}) {
+  Path _outline(Position p, {double inset = 0.06}) => Path()..addPolygon(_outlineLoop(p, inset), true);
+
+  /// The corners of the outline of tile [p] and a few points along each edge,
+  /// so that the outline lies on hills too.
+  List<Offset> _outlineLoop(Position p, double inset) {
     final s = field.surface(p.x, p.y);
     final x = p.x.toDouble(), y = p.y.toDouble();
     final a = inset, b = 1 - inset;
     Offset at(double u, double v) => IsoProjection.toBase(x + u, y + v, s.heightAt(x + u, y + v) + 0.01);
-    final path = Path()..moveTo(at(a, a).dx, at(a, a).dy);
-    // Follow the four edges with a few points each, so the outline lies on
-    // hills too.
+    final points = [at(a, a)];
     const steps = 4;
     for (final (u0, v0, u1, v1) in [(a, a, b, a), (b, a, b, b), (b, b, a, b), (a, b, a, a)]) {
       for (var i = 1; i <= steps; i++) {
         final f = i / steps;
-        final q = at(u0 + (u1 - u0) * f, v0 + (v1 - v0) * f);
-        path.lineTo(q.dx, q.dy);
+        points.add(at(u0 + (u1 - u0) * f, v0 + (v1 - v0) * f));
       }
     }
-    return path..close();
+    return points;
   }
 
   // Random events ----------------------------------------------------------------
@@ -580,9 +581,34 @@ class ScenePainter extends CustomPainter {
     if (defense != null && defense.rings.isNotEmpty) _towerRings(canvas, defense);
     final events = overlay.events;
     if (events != null) _eventMarks(canvas, events, t, pulse);
+    // The tiles to move to: one fill and one line for all of them, not a fill
+    // and a line for each. On level ground their outlines keep a gap of about
+    // 5.7 pixels from one tile to the next (each is 0.1 tile in from its edge,
+    // a line is 1.8 wide): none touches another, so this draws the same
+    // pixels. On steep ground two outlines can overlap: the overlap is then
+    // blended once, not twice. A tile whose outline turns the other way
+    // (a steep slope facing away) goes into a path of its own, so that its
+    // winding cannot cancel the others' fill.
+    final facing = Path(), away = Path();
+    var facingTiles = 0, awayTiles = 0;
     for (final p in overlay.moves) {
       if (!camera.tileMayShow(p.x, p.y)) continue;
-      final path = _outline(p, inset: 0.1);
+      final loop = _outlineLoop(p, 0.1);
+      var twice = 0.0;
+      for (var i = 0; i < loop.length; i++) {
+        final q = loop[(i + 1) % loop.length], o = loop[i];
+        twice += o.dx * q.dy - q.dx * o.dy;
+      }
+      if (twice >= 0) {
+        facing.addPolygon(loop, true);
+        facingTiles++;
+      } else {
+        away.addPolygon(loop, true);
+        awayTiles++;
+      }
+    }
+    for (final (path, tiles) in [(facing, facingTiles), (away, awayTiles)]) {
+      if (tiles == 0) continue;
       fill.color = Ui3dTheme.moveTarget.withValues(alpha: 0.16 + 0.08 * pulse);
       canvas.drawPath(path, fill);
       line

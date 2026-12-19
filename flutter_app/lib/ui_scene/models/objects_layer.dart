@@ -11,6 +11,7 @@ import '../scene_layer.dart';
 import '../terrain/terrain_height.dart';
 import 'model_library.dart';
 import 'model_manifest.dart';
+import 'objects/animation_rig.dart';
 import 'objects/objects_plan.dart';
 import 'owner_tint.dart';
 
@@ -48,6 +49,10 @@ class ObjectsLayer implements SceneLayer {
   final Map<String, Node> _uNodes = {};
   final Set<String> _pending = {};
   final Map<String, (double, double, double)> _uLast = {};
+
+  // Animated parts of the shown models (only objects with moving parts).
+  final Map<String, AnimationRig> _bAnim = {};
+  final Map<String, AnimationRig> _uAnim = {};
 
   // What is wanted (from the last selection).
   Map<String, BuildingView> _bViews = {};
@@ -121,6 +126,7 @@ class ObjectsLayer implements SceneLayer {
     );
     for (final id in b.remove) {
       _bKeys.remove(id);
+      _bAnim.remove(id);
       final n = _bNodes.remove(id);
       if (n != null) scene.remove(n);
     }
@@ -139,6 +145,7 @@ class ObjectsLayer implements SceneLayer {
     for (final id in u.remove) {
       _uKeys.remove(id);
       _uLast.remove(id);
+      _uAnim.remove(id);
       _uModelled.remove(id);
       final n = _uNodes.remove(id);
       if (n != null) scene.remove(n);
@@ -155,6 +162,13 @@ class ObjectsLayer implements SceneLayer {
     }
     _placeUnits(tiles, time);
     _placeRings(tiles, time, map.selectedUnitId, map.selectedBuildingId);
+    // Only shown objects with moving parts are in these maps; the rest cost nothing.
+    for (final r in _bAnim.values) {
+      r.apply(time);
+    }
+    for (final r in _uAnim.values) {
+      r.apply(time);
+    }
   }
 
   void _select(SceneFrame frame) {
@@ -225,6 +239,10 @@ class ObjectsLayer implements SceneLayer {
     } else {
       _tint(model, entry?.ownerMaterial, color);
       root.add(model);
+      final rig = entry == null
+          ? null
+          : AnimationRig.attach(objectId: id, modelId: entry.id, model: model);
+      if (rig != null) _bAnim[id] = rig;
     }
     final y = TerrainHeight.at(tiles, view.x.toDouble(), view.y.toDouble());
     root.position = vm.Vector3(view.x.toDouble(), y, view.y.toDouble());
@@ -258,6 +276,8 @@ class ObjectsLayer implements SceneLayer {
     _tint(model, entry.ownerMaterial, _tone(_colors[id]!, _uViews[id]?.dimmed ?? false));
     root.add(model);
     _uModelled.add(id);
+    final rig = AnimationRig.attach(objectId: id, modelId: entry.id, model: model);
+    if (rig != null) _uAnim[id] = rig;
   }
 
   Node _unitNode(Color own) {
@@ -331,6 +351,8 @@ class ObjectsLayer implements SceneLayer {
     }
     _bNodes.clear();
     _uNodes.clear();
+    _bAnim.clear();
+    _uAnim.clear();
     _bKeys.clear();
     _uKeys.clear();
     _pending.clear();
