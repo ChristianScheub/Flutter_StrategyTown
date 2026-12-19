@@ -47,8 +47,8 @@ models and textures.
 
 ## Switching in a running game
 
-The map style is a setting under More > Settings ("Map: Classic / Realistic
-(beta)"), saved with the other settings, and it can be changed at any time during
+The map style is a setting in the More window, under Settings ("Map: Classic /
+Realistic (beta)"; the same place where the old 3D switch was), saved with the other settings, and it can be changed at any time during
 a game, for example to save battery. Changing it swaps the renderer without
 leaving the game: the camera place and zoom, the selection and open overlays carry
 over, and the other renderer is released (no GPU memory kept). The switch is
