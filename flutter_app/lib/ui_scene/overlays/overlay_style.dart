@@ -27,9 +27,11 @@ abstract final class OverlayStyle {
   static const int planBlue = 0xFF9AD3F0;
   static const int planRed = 0xFFFF8A7A;
 
-  // Fog of war (black with these alphas)
-  static const double fogUnexplored = 0.78;
-  static const double fogOutOfSight = 0.34;
+  // Fog of war: near black. The engine blends a translucent surface a good deal
+  // less strongly than its alpha says (about alpha^1.6 on what is behind it), so
+  // the alphas are higher than they look.
+  static const double fogUnexplored = 0.9;
+  static const double fogOutOfSight = 0.55;
   static const int fogTint = 0xFF05080F;
 
   static OverlayColor c(int argb, double alpha) => OverlayColor.argb(argb, alpha: alpha);
