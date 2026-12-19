@@ -167,6 +167,22 @@ void main() {
       }
     });
 
+    test('a big troop stands in ranks and files inside the tile, nobody on top of another', () {
+      for (final n in [5, 12, 32, 60]) {
+        final o = spreadOffsets(n);
+        expect(o.length, n);
+        for (final p in o) {
+          expect(p.x.abs(), lessThanOrEqualTo(0.45));
+          expect(p.y.abs(), lessThanOrEqualTo(0.45));
+        }
+        for (var i = 0; i < n; i++) {
+          for (var j = i + 1; j < n; j++) {
+            expect(o[i].distanceTo(o[j]), greaterThan(0.05));
+          }
+        }
+      }
+    });
+
     test('stackSlots numbers units on one tile by id', () {
       UnitView u(String id, int x) => UnitView(id: id, kind: 'k', x: x, y: 0, ownerId: 'o', own: true);
       final s = stackSlots([u('b', 1), u('a', 1), u('c', 2)]);
