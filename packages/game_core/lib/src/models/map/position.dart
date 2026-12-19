@@ -5,6 +5,13 @@ class Position extends Equatable {
   final int y;
 
   const Position({required this.x, required this.y});
+
+  /// [v] shifted right by [shift] bits, rounded down, also for a negative [v]
+  /// (the cell of a tile). A right shift of a negative number is not the same
+  /// everywhere (compiled to JavaScript it comes out unsigned), so the shift is
+  /// made on a positive number. [v] must be above -65536, as a tile and its
+  /// surroundings are.
+  static int floorShift(int v, int shift) => ((v + 0x10000) >> shift) - (0x10000 >> shift);
   
   // Serialization methods
   Map<String, dynamic> toJson() {

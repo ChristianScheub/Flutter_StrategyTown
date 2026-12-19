@@ -325,7 +325,7 @@ class PerceptionTracker {
   /// every unit.
   final Map<int, _UnitCell> _unitCells = {};
 
-  static int _cellKey(int x, int y) => ((x >> 4) + 4096) * 8192 + ((y >> 4) + 4096);
+  static int _cellKey(int x, int y) => (Position.floorShift(x, 4) + 4096) * 8192 + (Position.floorShift(y, 4) + 4096);
 
   _UnitCell _cellOf(int x, int y) => _unitCells[_cellKey(x, y)] ??= _UnitCell();
 
@@ -405,8 +405,8 @@ class PerceptionTracker {
   static int _unitsNear(Map<int, _UnitCell> cells, int minX, int maxX, int minY, int maxY, Int32List xs, Int32List ys,
       Int32List rs, int count, Int32List out) {
     var found = 0;
-    for (var cx = minX >> 4, last = maxX >> 4; cx <= last; cx++) {
-      for (var cy = minY >> 4, lastY = maxY >> 4; cy <= lastY; cy++) {
+    for (var cx = Position.floorShift(minX, 4), last = Position.floorShift(maxX, 4); cx <= last; cx++) {
+      for (var cy = Position.floorShift(minY, 4), lastY = Position.floorShift(maxY, 4); cy <= lastY; cy++) {
         final cell = cells[((cx + 4096) * 8192) + (cy + 4096)];
         if (cell == null) continue;
         final ids = cell.ids, cellX = cell.xs, cellY = cell.ys;
@@ -988,7 +988,7 @@ class _BuildingCells {
     final grouped = <int, List<int>>{};
     for (var i = 0; i < buildings.length; i++) {
       final p = buildings[i].position;
-      (grouped[_key(p.x >> _shift, p.y >> _shift)] ??= []).add(i);
+      (grouped[_key(Position.floorShift(p.x, _shift), Position.floorShift(p.y, _shift))] ??= []).add(i);
     }
     // Each cell's places and their tiles as numbers (looked through often).
     final cells = <int, _CellPlaces>{};
@@ -1015,8 +1015,8 @@ class _BuildingCells {
     final cells = _of(buildings);
     var a = _bufA;
     var n = 0, segs = 0;
-    final x0 = (x - reach) >> _shift, x1 = (x + reach) >> _shift;
-    final y0 = (y - reach) >> _shift, y1 = (y + reach) >> _shift;
+    final x0 = Position.floorShift(x - reach, _shift), x1 = Position.floorShift(x + reach, _shift);
+    final y0 = Position.floorShift(y - reach, _shift), y1 = Position.floorShift(y + reach, _shift);
     for (var cx = x0; cx <= x1; cx++) {
       for (var cy = y0; cy <= y1; cy++) {
         final cell = cells[_key(cx, cy)];
@@ -1087,8 +1087,8 @@ class _BuildingCells {
   /// (x0, y0) to (x1, y1), in no order (those outside the box are not asked).
   bool anyIn(List<Building> buildings, int x0, int x1, int y0, int y1, bool Function(Building b) test) {
     final cells = _of(buildings);
-    for (var cx = x0 >> _shift, cx1 = x1 >> _shift; cx <= cx1; cx++) {
-      for (var cy = y0 >> _shift, cy1 = y1 >> _shift; cy <= cy1; cy++) {
+    for (var cx = Position.floorShift(x0, _shift), cx1 = Position.floorShift(x1, _shift); cx <= cx1; cx++) {
+      for (var cy = Position.floorShift(y0, _shift), cy1 = Position.floorShift(y1, _shift); cy <= cy1; cy++) {
         final cell = cells[_key(cx, cy)];
         if (cell == null) continue;
         final at = cell.at, xs = cell.xs, ys = cell.ys;
@@ -1115,7 +1115,7 @@ class _MemoryCells {
   _MemoryCells(Map<String, RememberedBuilding> buildings) {
     buildings.forEach((id, r) {
       final p = r.building.position;
-      final cell = _cells[_BuildingCells._key(p.x >> _BuildingCells._shift, p.y >> _BuildingCells._shift)] ??= _MemoryCell();
+      final cell = _cells[_BuildingCells._key(Position.floorShift(p.x, _BuildingCells._shift), Position.floorShift(p.y, _BuildingCells._shift))] ??= _MemoryCell();
       cell.ids.add(id);
       cell.remembered.add(r);
     });
@@ -1128,8 +1128,8 @@ class _MemoryCells {
   /// within reach, in no order).
   void forEachNear(int x, int y, int reach, void Function(String id, RememberedBuilding r) visit) {
     if (_cells.isEmpty) return;
-    final x0 = (x - reach) >> _BuildingCells._shift, x1 = (x + reach) >> _BuildingCells._shift;
-    final y0 = (y - reach) >> _BuildingCells._shift, y1 = (y + reach) >> _BuildingCells._shift;
+    final x0 = Position.floorShift(x - reach, _BuildingCells._shift), x1 = Position.floorShift(x + reach, _BuildingCells._shift);
+    final y0 = Position.floorShift(y - reach, _BuildingCells._shift), y1 = Position.floorShift(y + reach, _BuildingCells._shift);
     for (var cx = x0; cx <= x1; cx++) {
       for (var cy = y0; cy <= y1; cy++) {
         final cell = _cells[_BuildingCells._key(cx, cy)];

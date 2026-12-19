@@ -787,7 +787,7 @@ class _EnterCache {
   /// The chunk with the tile ([x], [y]); its place for that tile is
   /// `((x & 31) << 5) | (y & 31)`.
   Uint8List chunkOf(int x, int y) {
-    final cx = x >> 5, cy = y >> 5;
+    final cx = Position.floorShift(x, 5), cy = Position.floorShift(y, 5);
     final key = (cx + 1048576) * 2097152 + (cy + 1048576);
     if (key == _lastChunkKey) return _lastChunk!;
     final dx = cx + 32, dy = cy + 32;
