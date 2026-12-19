@@ -7,6 +7,8 @@ import 'package:flutter_scene/scene.dart';
 import 'package:vector_math/vector_math.dart' as vm;
 
 import '../map_render_input.dart';
+import '../scene_layer.dart';
+import 'scene_layers.dart';
 
 /// The map in the 3D engine. First version: an empty landscape (a ground plane,
 /// the sun, the camera over the place the game looks at). Terrain, props, models
@@ -22,13 +24,18 @@ class SceneMapView extends StatefulWidget {
 
 class _SceneMapViewState extends State<SceneMapView> {
   final Scene _scene = Scene();
+  final List<SceneLayer> _layers = defaultSceneLayers();
+  bool _attached = false;
+  double _time = 0;
 
   @override
   void initState() {
     super.initState();
+    // A big plane far below the terrain: what shows at the edge of the world.
     _scene.add(Node(
-      mesh: Mesh(PlaneGeometry(width: 400, depth: 400, segmentsX: 1, segmentsZ: 1), _ground()),
-    ));
+      mesh: Mesh(PlaneGeometry(width: 4000, depth: 4000, segmentsX: 1, segmentsZ: 1), _ground()),
+    )..position = vm.Vector3(0, -2, 0));
+    _attachLayers();
     _scene.directionalLight = DirectionalLight(
       direction: vm.Vector3(-0.55, -0.7, -0.5),
       color: vm.Vector3(1.0, 0.94, 0.82),
@@ -41,8 +48,29 @@ class _SceneMapViewState extends State<SceneMapView> {
     ..metallicFactor = 0.0
     ..setBaseColor(const Rgba(0.30, 0.45, 0.20));
 
+  Future<void> _attachLayers() async {
+    for (final layer in _layers) {
+      await layer.attach(_scene);
+      if (!mounted) return;
+    }
+    _attached = true;
+  }
+
+  void _tick(Duration elapsed, double dt) {
+    if (!_attached) return;
+    _time = elapsed.inMicroseconds / 1e6;
+    final frame = SceneFrame(
+        input: widget.input, center: widget.input.map.cameraPosition, viewRadius: 40, time: _time);
+    for (final layer in _layers) {
+      layer.update(frame);
+    }
+  }
+
   @override
   void dispose() {
+    for (final layer in _layers) {
+      layer.dispose();
+    }
     _scene.dispose();
     super.dispose();
   }
@@ -60,7 +88,7 @@ class _SceneMapViewState extends State<SceneMapView> {
 
   @override
   Widget build(BuildContext context) => Stack(fit: StackFit.expand, children: [
-        SceneView(_scene, camera: _camera()),
+        SceneView(_scene, camera: _camera(), onTick: _tick),
         const Positioned(
           left: 0,
           right: 0,
