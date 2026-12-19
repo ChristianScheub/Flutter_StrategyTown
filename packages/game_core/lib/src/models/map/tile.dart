@@ -1,5 +1,6 @@
 import 'package:equatable/equatable.dart';
 import 'position.dart';
+import '../buildings/building.dart';
 import '../resource/resource.dart';
 
 enum TileType {
@@ -49,11 +50,25 @@ class Tile extends Equatable {
   /// Set once: tiles never change, and the path search asks it all the time.
   final bool isWalkable;
   
-  bool get canBuildOn => 
-      type == TileType.grass && 
-      !hasBuilding && 
+  bool get canBuildOn =>
+      type == TileType.grass &&
+      !hasBuilding &&
       resourceType == null;
-      
+
+  /// Whether a wall or a tower may stand here: on any land a unit can walk on
+  /// that holds no building, whatever grows or lies in it (forest, wheat,
+  /// stone, iron). Only water and bare mountain are out. So a wall can run
+  /// through a wood: the resource stays under it.
+  bool get canBuildDefenceOn => isWalkable && !hasBuilding;
+
+  /// Whether a building of [type] may be placed on this tile as far as the
+  /// tile itself goes (the rules of the zone are [BuildRules.zoneError]).
+  bool canBuildOnFor(BuildingType type) => isDefence(type) ? canBuildDefenceOn : canBuildOn;
+
+  /// The buildings that may stand on resource tiles: walls and towers.
+  static bool isDefence(BuildingType type) =>
+      type == BuildingType.wall || type == BuildingType.defensiveTower;
+
   // Special checks for specific building types
   bool canBuildFarm() => 
       type == TileType.grass && 

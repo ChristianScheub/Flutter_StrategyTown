@@ -4,6 +4,7 @@ import '../../models/game/game_state.dart';
 import '../../models/map/position.dart';
 import '../../models/units/unit.dart';
 import 'doctrine.dart';
+import 'fort_memory.dart';
 import 'land_set.dart';
 import 'strategy_knobs.dart';
 
@@ -44,6 +45,9 @@ class AiMemory {
   /// Architects busy with the research side this turn; the front builder
   /// leaves them alone.
   final Set<String> homeBusy = {};
+
+  /// The walls a turtle is building (see FortifyModule).
+  final FortMemory fort = FortMemory();
 
   /// Iron the air force is saving up for its next aircraft: soldiers wait
   /// for it (except in defence), or they would eat every bit of iron.
