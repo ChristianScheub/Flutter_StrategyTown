@@ -3,6 +3,7 @@ import 'terrain_events.dart';
 import '../models/buildings/building.dart';
 import '../models/buildings/city_center.dart';
 import '../models/game/game_state.dart';
+import '../models/map/europe_data.dart' show europeNations;
 import '../models/map/position.dart';
 import '../models/map/tile_map.dart';
 import '../models/map/tile.dart';
@@ -309,7 +310,7 @@ class CityArea {
       }
       sites.add(n);
     }
-    return CityArea._(List.unmodifiable(cities), owner, cores, sites, _nameAll(cities));
+    return CityArea._(List.unmodifiable(cities), owner, cores, sites, _nameAll(cities, state.map));
   }
 
   // ---- questions -------------------------------------------------------------
@@ -493,12 +494,54 @@ class CityArea {
     'Dunmore', 'Everdale', 'Foxley', 'Glenrock', 'Harrowgate', 'Kestrel', 'Larkspur', 'Moorfield',
   ];
 
+  /// How far (in steps along the grid) a city of the Europe scenario may stand from the
+  /// site of a real city to carry its name (a capital is founded up to 24 tiles off its site).
+  static const int _siteReach = 26;
+
+  /// The real name of each city of the Europe scenario that stands at a site of its table
+  /// (index in [cities] -> name). The nearest pairs of city and site come first, so each
+  /// site names one city at most; a city that was founded elsewhere (by a player, later)
+  /// has none and is named as in every game.
+  static Map<int, String> _realNames(List<CityCenter> cities) {
+    final sites = <(int, int, String)>[
+      for (final n in europeNations)
+        for (final s in n.sites) (s.x, s.y, s.name),
+    ];
+    final pairs = <(int, int, int)>[]; // distance, city, site
+    for (var i = 0; i < cities.length; i++) {
+      final p = cities[i].position;
+      for (var j = 0; j < sites.length; j++) {
+        final d = (p.x - sites[j].$1).abs() + (p.y - sites[j].$2).abs();
+        if (d <= _siteReach) pairs.add((d, i, j));
+      }
+    }
+    pairs.sort((a, b) {
+      if (a.$1 != b.$1) return a.$1.compareTo(b.$1);
+      return a.$2 != b.$2 ? a.$2.compareTo(b.$2) : a.$3.compareTo(b.$3);
+    });
+    final named = <int, String>{};
+    final taken = <int>{};
+    for (final (_, city, site) in pairs) {
+      if (named.containsKey(city) || !taken.add(site)) continue;
+      named[city] = sites[site].$3;
+    }
+    return named;
+  }
+
   /// The names of [cities], oldest first: picked by the position (so a
-  /// replay names them alike), the next free one when taken.
-  static List<String> _nameAll(List<CityCenter> cities) {
+  /// replay names them alike), the next free one when taken. In the Europe scenario the
+  /// cities at the sites of its table carry the real names (see [_realNames]).
+  static List<String> _nameAll(List<CityCenter> cities, TileMap map) {
+    final real = map.scenario == TileMap.europeScenario ? _realNames(cities) : const <int, String>{};
     final used = <int>{};
     final out = <String>[];
-    for (final c in cities) {
+    for (var k = 0; k < cities.length; k++) {
+      final name = real[k];
+      if (name != null) {
+        out.add(name);
+        continue;
+      }
+      final c = cities[k];
       // Plain arithmetic: the same on the web as on the device.
       var i = ((c.position.x * 31 + c.position.y * 17) % _cityNames.length + _cityNames.length) % _cityNames.length;
       var round = 0;
