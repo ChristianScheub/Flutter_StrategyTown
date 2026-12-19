@@ -52,7 +52,7 @@ difficulty, the existing win rule.
 | Start of a country | A capital plus 5 to 8 more cities **by the GDP of the country** (from 1,000 billion US dollars 8, from 250 billion 7, from 50 billion 6, else 5; Natural Earth, 2019, summed over the parts of a merged country: 5 countries get 8, 13 get 7, 11 get 6, 7 get 5), placed on real cities and snapped to a free grass tile of the same country; one settler at the capital (the camera and the level handicaps need a settler). |
 | Start resources | Scaled with the number of cities: 1 + 0.5 x (cities - 1) times the classic start. A first value, not tuned. |
 | Difficulty | One level for **all** computer players, chosen in the scenario set-up (the existing levels). Later: a level per country by real strength. |
-| Terrain | Seas and coasts from the real map. Mountains, forests and resources: the classic generator, unchanged. No rivers or lakes in the first version. |
+| Terrain | Seas and coasts from the real map; **real mountain ranges, big rivers with fords, and lakes** (see "Real terrain"). Forests and resources on the rest of the land: the classic generator. |
 | City names | Real names live in the data table; showing them in the game is a later step. |
 | Game flow | Start screen: "New game" becomes **"New free game"**; a new button **"Scenario Game"** below it opens a menu with one entry, "Europe". The Europe set-up looks like the free-game set-up: country list sorted A to Z, one difficulty for all computer players, the options that still apply (map section, fog of war, diplomacy, events, sky events, city spacing). "Start game" opens on your capital. The last choice is remembered. On the first visit Germany is preselected, and the whole list stays open for choosing another country. |
 
@@ -253,6 +253,37 @@ mountains without iron cannot be walked in this game, so ranges need passes and 
 care), then **start cities that are built up**: a city with its land round it and farms, lumber camps, mines and
 more, not only the city centre. Neither is built yet.
 
+## Real terrain (rivers, lakes and mountain ranges like the Alps)
+
+Asked for by the owner after the first try-out. The tool `build_europe.py` now also writes a second raster,
+`europeTerrain` (same encoding as the country raster): bit 0 a mountain range, bits 1 and 2 the water on the
+land (1 river, 2 lake, 3 ford). `EuropeRaster.terrainAt/isMountain/waterAt`, `EuropeWorld.kindAt` (river, lake,
+ford) and `TileMap` (a mountain tile on the real ranges, none of the generator's own) read it.
+
+- **Mountains** from real elevation: the AWS Open Data terrain tiles (Terrarium encoding, zoom 6, 182 tiles
+  fetched into the cache directory; the dataset's page names its sources and terms), the mean height of each 8
+  km tile and its rise over the 5 x 5 tiles round it: at least 1,500 m mean and 500 m above the surroundings (so
+  the high plateau of Anatolia is not a wall), or a narrow high ridge (2,800 m, 1,200 m mean: the Pyrenees).
+  3,161 tiles: Switzerland 32 %, Austria 17 %, Italy 7 %, Turkey 14 %, Western Balkans 7 %, Spain and France 2 %;
+  none in the flat countries. Highland is **not** turned into forest (the Meseta of Spain is 600 to 1,000 m and is
+  farmland). A mountain without iron cannot be walked, as in the whole game; three in ten hold iron and can
+  (about the generator's own rate), the valleys and low saddles between the ranges are below the limit and
+  stay open, so the Alps have passes and coasts at both ends (a test walks Austria to Italy and France to Spain
+  over the raster alone).
+- **Rivers** from Natural Earth (scale rank 6 and up: Danube, Rhine, Seine, Loire, Elbe, Oder, Vistula, Dnieper,
+  Po, Rhone, Ebro, Tagus, Thames, ...): one tile wide, 2,473 tiles, water that cannot be walked; **300 fords**
+  (a ford of one tile about every 8 tiles along a river, tiles that can be walked), so rivers slow an army but
+  do not wall a country off. **Lakes** (rank 5 and up: Vanern, Vattern, Malaren, the Finnish lakes, Constance,
+  IJsselmeer, ...): 1,022 tiles. The floods of the events now follow the real rivers (the flood scan uses the
+  map of Europe since the review fix) and the real coast.
+- Switzerland keeps room (32 % mountain, 9 % water of 651 tiles) for its capital and 7 cities. With this terrain
+  every country got its planned number of cities in all 12 test seeds (before, Serbia fell short once) and the
+  capital stays within 6 tiles of the real one (before, up to 18). 49 Europe tests; 144 tests with the old world
+  and event tests; `determinism_check` unchanged; 36 computer players, 120 rounds Easy and 70 rounds Hard: no
+  agent errors, round times as before.
+- The iron deposits the start adds where a country has none near its capital stay (many countries have no real
+  mountains).
+
 ## Start cities by country (capital included; by GDP)
 
 9: Germany, United Kingdom, France, Italy, Spain (GDP from 1,000 billion US dollars).
@@ -298,7 +329,7 @@ beyond the selection at the start, cities by GDP, the country list). Real findin
 - Kosovo / Western Balkans is a political choice made for playability; it is one line in the nation table.
 - Like the real map, the capital of Denmark lies on an island (Zealand), apart from Jutland, and the United
   Kingdom, Ireland, Iceland, Italy's islands and the Greek islands need boats.
-- No rivers, lakes or real mountain ranges yet.
+- Small rivers and lakes, and hills, are not on the map (only the big rivers, the bigger lakes and real mountain ranges).
 
 ## Log
 
@@ -327,3 +358,6 @@ beyond the selection at the start, cities by GDP, the country list). Real findin
   "Fog of war display"), free game included, on the owner's word; the pull request was merged at once.
 - 2026-12-19: countries on the maps: colours, borders, names with the number of cities, the own country in
   gold (overview and mini map). Queued by the owner: rivers/lakes/mountains (Alps), then built-up start cities.
+
+- 2026-12-19: real terrain: mountains from elevation, big rivers with fords, lakes (see "Real terrain"). Next on
+  the owner's list: built-up start cities (a city with its land round it, farms, lumber camps, mines).

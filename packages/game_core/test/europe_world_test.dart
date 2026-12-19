@@ -9,13 +9,16 @@ void main() {
   final raster = EuropeRaster.instance;
 
   group('the map of Europe', () {
-    test('has water where the raster has sea and land where it has land', () {
+    test('has water where the raster has sea, a river or a lake and land where it has land or a ford', () {
       final map = _europe();
-      for (var y = raster.originY; y < raster.originY + raster.height; y += 3) {
-        for (var x = raster.originX; x < raster.originX + raster.width; x += 3) {
-          final water = map.getTileAt(x, y).type == TileType.water;
-          expect(water, !raster.isLand(x, y), reason: '($x, $y)');
-          expect(map.waterKindAt(x, y), raster.isLand(x, y) ? WorldKind.land : WorldKind.sea);
+      for (var y = raster.originY; y < raster.originY + raster.height; y += 2) {
+        for (var x = raster.originX; x < raster.originX + raster.width; x += 2) {
+          final wet = !raster.isLand(x, y) || raster.waterAt(x, y) == 1 || raster.waterAt(x, y) == 2;
+          expect(map.getTileAt(x, y).type == TileType.water, wet, reason: '($x, $y)');
+          final kind = !raster.isLand(x, y)
+              ? WorldKind.sea
+              : switch (raster.waterAt(x, y)) { 1 => WorldKind.river, 2 => WorldKind.lake, 3 => WorldKind.ford, _ => WorldKind.land };
+          expect(map.waterKindAt(x, y), kind, reason: '($x, $y)');
         }
       }
     });
@@ -27,19 +30,64 @@ void main() {
       }
     });
 
-    test('has the ordinary terrain on its land', () {
-      // The same generator as the realistic world: where both have land, both give the same tile.
+    test('has the ordinary terrain on its land, apart from the mountains and the water', () {
+      // The same generator as the realistic world: where both have plain land, both give the same tile
+      // (the generator's own mountains are replaced by the real ranges).
       final europe = _europe(7), realistic = TileMap(seed: 7);
       var compared = 0;
       for (var y = -150; y < 150; y += 2) {
         for (var x = -150; x < 150; x += 2) {
-          if (!raster.isLand(x, y) || realistic.waterKindAt(x, y) != WorldKind.land) continue;
+          if (!raster.isLand(x, y) || raster.terrainAt(x, y) != 0 || realistic.waterKindAt(x, y) != WorldKind.land) continue;
+          if (realistic.getTileAt(x, y).type == TileType.mountain) continue;
           final a = europe.getTileAt(x, y), b = realistic.getTileAt(x, y);
           expect((a.type, a.resourceType, a.resourceAmount), (b.type, b.resourceType, b.resourceAmount), reason: '($x, $y)');
           compared++;
         }
       }
       expect(compared, greaterThan(1000));
+    });
+
+    test('has the real mountains as mountains (a few with iron, which can be walked) and none of its own', () {
+      final map = _europe(3);
+      var mountains = 0, iron = 0;
+      for (var y = raster.originY; y < raster.originY + raster.height; y++) {
+        for (var x = raster.originX; x < raster.originX + raster.width; x++) {
+          final t = map.getTileAt(x, y);
+          if (raster.isMountain(x, y)) {
+            mountains++;
+            expect(t.type, TileType.mountain, reason: '($x, $y)');
+            if (t.resourceType == ResourceType.iron) {
+              iron++;
+              expect(t.isWalkable, isTrue);
+            } else {
+              expect(t.isWalkable, isFalse);
+            }
+          } else if (raster.isLand(x, y)) {
+            expect(t.type, isNot(TileType.mountain), reason: 'no mountain of the generator at ($x, $y)');
+          }
+        }
+      }
+      expect(mountains, greaterThan(2500));
+      expect(iron / mountains, inInclusiveRange(0.2, 0.4), reason: 'about three in ten hold iron');
+    });
+
+    test('has rivers and lakes as water, and fords that can be walked', () {
+      final map = _europe(3);
+      var fords = 0;
+      for (var y = raster.originY; y < raster.originY + raster.height; y += 1) {
+        for (var x = raster.originX; x < raster.originX + raster.width; x += 1) {
+          switch (raster.waterAt(x, y)) {
+            case 1:
+            case 2:
+              expect(map.getTileAt(x, y).type, TileType.water);
+            case 3:
+              fords++;
+              expect(map.getTileAt(x, y).isWalkable, isTrue);
+              expect(map.waterKindAt(x, y), WorldKind.ford);
+          }
+        }
+      }
+      expect(fords, greaterThan(150));
     });
 
     test('is the same for the same seed and differs in its land for another', () {

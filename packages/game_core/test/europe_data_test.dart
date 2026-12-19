@@ -180,4 +180,120 @@ void main() {
       expect(free, greaterThan(100));
     });
   });
+
+  terrainTests();
+}
+
+/// Whether a tile can be walked on the raster alone: land, no mountain, no river or lake (a ford can).
+bool _walkable(EuropeRaster r, int x, int y) => r.isLand(x, y) && !r.isMountain(x, y) && r.waterAt(x, y) != 1 && r.waterAt(x, y) != 2;
+
+bool _walkConnected(EuropeRaster r, int ax, int ay, int bx, int by) {
+  final seen = <int>{};
+  int key(int x, int y) => (x - r.originX) * 4096 + (y - r.originY);
+  final q = Queue<(int, int)>()..add((ax, ay));
+  seen.add(key(ax, ay));
+  while (q.isNotEmpty) {
+    final (x, y) = q.removeFirst();
+    if (x == bx && y == by) return true;
+    for (final (dx, dy) in const [(1, 0), (-1, 0), (0, 1), (0, -1)]) {
+      final nx = x + dx, ny = y + dy;
+      if (_walkable(r, nx, ny) && seen.add(key(nx, ny))) q.add((nx, ny));
+    }
+  }
+  return false;
+}
+
+/// The real terrain: mountain ranges from elevation, big rivers with fords, lakes.
+void terrainTests() {
+  final raster = EuropeRaster.instance;
+  int share(String id, bool Function(int x, int y) what) {
+    final i = europeNations.indexWhere((n) => n.id == id);
+    var n = 0, total = 0;
+    for (var y = raster.originY; y < raster.originY + raster.height; y++) {
+      for (var x = raster.originX; x < raster.originX + raster.width; x++) {
+        if (raster.nationIndexAt(x, y) != i) continue;
+        total++;
+        if (what(x, y)) n++;
+      }
+    }
+    return 100 * n ~/ total;
+  }
+
+  group('the real terrain', () {
+    test('has the mountain ranges where the real ones are', () {
+      // The Alps: much of Switzerland and Austria; none in the flat countries.
+      expect(share('CHE', raster.isMountain), inInclusiveRange(20, 45));
+      expect(share('AUT', raster.isMountain), inInclusiveRange(8, 25));
+      expect(share('ITA', raster.isMountain), inInclusiveRange(3, 12));
+      expect(share('ESP', raster.isMountain), inInclusiveRange(1, 8));
+      for (final id in ['NLD', 'DNK', 'BEL', 'POL', 'DEU', 'GBR', 'IRL', 'HUN', 'LTU']) {
+        expect(share(id, raster.isMountain), lessThan(2), reason: id);
+      }
+      var all = 0;
+      for (var y = raster.originY; y < raster.originY + raster.height; y++) {
+        for (var x = raster.originX; x < raster.originX + raster.width; x++) {
+          if (raster.isMountain(x, y)) {
+            all++;
+            expect(raster.isLand(x, y), isTrue);
+            expect(raster.waterAt(x, y), 0, reason: 'a mountain is not under water');
+          }
+        }
+      }
+      expect(all, inInclusiveRange(2500, 4500));
+    });
+
+    test('has the big rivers, fords on them and lakes, all on land', () {
+      final counts = [0, 0, 0, 0];
+      for (var y = raster.originY; y < raster.originY + raster.height; y++) {
+        for (var x = raster.originX; x < raster.originX + raster.width; x++) {
+          final w = raster.waterAt(x, y);
+          counts[w]++;
+          if (w != 0) expect(raster.isLand(x, y), isTrue);
+        }
+      }
+      expect(counts[1], greaterThan(1500), reason: 'river tiles');
+      expect(counts[3], inInclusiveRange(150, 600), reason: 'fords');
+      expect(counts[2], greaterThan(500), reason: 'lake tiles');
+      // Sweden has its big lakes, the Netherlands its water.
+      expect(share('SWE', (x, y) => raster.waterAt(x, y) == 2), greaterThan(0));
+      expect(share('NLD', (x, y) => raster.waterAt(x, y) != 0), greaterThan(5));
+    });
+
+    test('puts every ford on a river', () {
+      for (var y = raster.originY; y < raster.originY + raster.height; y++) {
+        for (var x = raster.originX; x < raster.originX + raster.width; x++) {
+          if (raster.waterAt(x, y) != 3) continue;
+          var river = 0;
+          for (var dy = -1; dy <= 1; dy++) {
+            for (var dx = -1; dx <= 1; dx++) {
+              if (raster.waterAt(x + dx, y + dy) == 1) river++;
+            }
+          }
+          expect(river, greaterThan(0), reason: 'ford at $x,$y');
+        }
+      }
+    });
+
+    test('keeps the start cities off mountains and water', () {
+      for (final n in europeNations) {
+        for (final s in n.sites) {
+          expect(raster.terrainAt(s.x, s.y), 0, reason: '${s.name} of ${n.name}');
+        }
+      }
+    });
+
+    test('leaves the countries connected by land over fords and passes, and the seas apart', () {
+      EuropeSite c(String id) => _nation(id).capital;
+      bool linked(String a, String b) => _walkConnected(raster, c(a).x, c(a).y, c(b).x, c(b).y);
+      // The rivers have fords, the Alps have passes and coasts, the Pyrenees have their ends.
+      expect(linked('FRA', 'DEU'), isTrue, reason: 'over the Rhine');
+      expect(linked('DEU', 'POL'), isTrue, reason: 'over the Oder');
+      expect(linked('FRA', 'ESP'), isTrue, reason: 'round the Pyrenees');
+      expect(linked('AUT', 'ITA'), isTrue, reason: 'over or round the Alps');
+      expect(linked('HUN', 'SRB'), isTrue, reason: 'over the Danube');
+      expect(linked('AUT', 'HUN'), isTrue);
+      expect(linked('ESP', 'PRT'), isTrue, reason: 'over the Tagus');
+      expect(linked('GBR', 'FRA'), isFalse);
+    });
+  });
 }
