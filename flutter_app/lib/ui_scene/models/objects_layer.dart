@@ -53,6 +53,8 @@ class ObjectsLayer implements SceneLayer {
   Map<String, UnitView> _uViews = {};
   Map<String, String> _bWanted = {};
   Map<String, String> _uWanted = {};
+  Map<String, ModelEntry?> _uEntries = {};
+  final Set<String> _uModelled = {};
   Map<String, ModelEntry?> _bEntries = {};
   Map<String, Color> _colors = {};
   Map<String, math.Point<int>> _bPos = {};
@@ -136,6 +138,7 @@ class ObjectsLayer implements SceneLayer {
     for (final id in u.remove) {
       _uKeys.remove(id);
       _uLast.remove(id);
+      _uModelled.remove(id);
       final n = _uNodes.remove(id);
       if (n != null) scene.remove(n);
     }
@@ -146,6 +149,8 @@ class ObjectsLayer implements SceneLayer {
       _uNodes[id] = node;
       _uKeys[id] = _uWanted[id]!;
       scene.add(node);
+      final entry = _uEntries[id];
+      if (entry != null) _loadUnitModel(id, node, entry, _uWanted[id]!);
     }
     _placeUnits(tiles, time);
     _placeRings(tiles, time, map.selectedUnitId, map.selectedBuildingId);
@@ -181,10 +186,13 @@ class ObjectsLayer implements SceneLayer {
       _bWanted[v.id] = '${entry?.id ?? _placeholderKey}|${color.toARGB32()}|${v.dimmed}';
     }
     _uWanted = {};
+    _uEntries = {};
     for (final v in sel.units) {
       final color = owners.of(v.ownerId, own: v.own);
+      final entry = _lookups.putIfAbsent('${v.kind}#unit', () => table.lookup(v.kind));
       _colors[v.id] = color;
-      _uWanted[v.id] = '${color.toARGB32()}|${v.dimmed}';
+      _uEntries[v.id] = entry;
+      _uWanted[v.id] = '${entry?.id ?? _placeholderKey}|${color.toARGB32()}|${v.dimmed}';
     }
     _bPos = {for (final v in sel.buildings) v.id: math.Point(v.x, v.y)};
     _uPos = {for (final v in sel.units) v.id: math.Point(v.x, v.y)};
@@ -233,6 +241,23 @@ class ObjectsLayer implements SceneLayer {
     return Node(mesh: Mesh(_block!, _blockMaterial!))..position = vm.Vector3(0, 0.25, 0);
   }
 
+  /// Replaces the placeholder of a unit by its model once the model is loaded.
+  Future<void> _loadUnitModel(String id, Node root, ModelEntry entry, String key) async {
+    Node? model;
+    try {
+      model = await library.instantiate(entry.id);
+    } catch (_) {
+      model = null;
+    }
+    if (model == null || _disposed || _uWanted[id] != key || _uNodes[id] != root) return;
+    for (final c in List<Node>.of(root.children)) {
+      root.remove(c);
+    }
+    _tint(model, entry.ownerMaterial, _tone(_colors[id]!, _uViews[id]?.dimmed ?? false));
+    root.add(model);
+    _uModelled.add(id);
+  }
+
   Node _unitNode(Color own) {
     _body ??= CapsuleGeometry(radius: 0.125, height: 0.25, radialSegments: 12, capRings: 4);
     final material = _unitMaterials.putIfAbsent(
@@ -259,7 +284,7 @@ class ObjectsLayer implements SceneLayer {
       final x = p.x + off.x, z = p.y + off.y;
       var y = TerrainHeight.at(tiles, x, z);
       if (v.isNaval && y < TerrainHeight.waterLevel) y = TerrainHeight.waterLevel;
-      if (v.isAir) y += 0.8;
+      if (v.isAir) y += _uModelled.contains(e.key) ? 0.1 : 0.8;
       final last = _uLast[e.key];
       if (last != null && last.$1 == x && last.$2 == y && last.$3 == z) continue;
       _uLast[e.key] = (x, y, z);
@@ -366,6 +391,8 @@ class ObjectsLayer implements SceneLayer {
     _uViews = {};
     _bWanted = {};
     _uWanted = {};
+    _uEntries = {};
+    _uModelled.clear();
     _block = null;
     _body = null;
     _blockMaterial = null;
