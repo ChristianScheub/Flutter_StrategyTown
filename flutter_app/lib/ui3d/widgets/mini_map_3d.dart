@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:game_core/game_core.dart';
 
 import '../../widgets/mini_map.dart' show ExploredArea;
+import '../hud/nation_view.dart';
 import '../camera/iso_camera.dart';
 import '../render/profile.dart';
 
@@ -117,8 +118,14 @@ class _MiniMap3DState extends State<MiniMap3D> {
     // 1x1 rectangle there fills); the tiles of one colour in one call: a call
     // per tile cost more than everything else of a new round on large maps.
     final byColour = <Color, List<double>>{};
+    final tinted = widget.map.scenario != null;
     for (final p in e.shownTiles) {
-      final colour = _colors[widget.map.getTile(p).type] ?? const Color(0xFF555555);
+      var colour = _colors[widget.map.getTile(p).type] ?? const Color(0xFF555555);
+      if (tinted) {
+        // The countries of the Europe scenario, each in its colour.
+        final i = widget.map.nationIndexAt(p.x, p.y);
+        if (i >= 0) colour = NationView.tint(colour, i);
+      }
       (byColour[colour] ??= [])
         ..add(p.x - e.frameMinX + 0.5)
         ..add(p.y - e.frameMinY + 0.5);
@@ -278,7 +285,10 @@ class _MiniMap3DPainter extends CustomPainter {
 
     for (final b in enemyBuildings) {
       if (!explored.shows(b.position)) continue;
-      dot(b.position, b.type == BuildingType.cityCenter ? 3.2 : 1.6, const Color(0xFFE5574B));
+      // Without fog of war every building of every rival is there (a scenario has thousands): only
+      // their cities, small, so that the picture of the land stays.
+      if (explored.showAll && b.type != BuildingType.cityCenter) continue;
+      dot(b.position, explored.showAll ? 1.3 : (b.type == BuildingType.cityCenter ? 3.2 : 1.6), const Color(0xFFE5574B));
     }
     for (final b in myBuildings) {
       dot(b.position, b.type == BuildingType.cityCenter ? 3.2 : 1.6, const Color(0xFF5B9BE6));
