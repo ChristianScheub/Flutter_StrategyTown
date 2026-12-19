@@ -52,6 +52,31 @@ their model (a short transition effect).
   one silhouette idea across eras so buildings stay recognisable.
 - Props (trees, rocks) and terrain do not change with the era.
 
+## Everything swappable
+
+Every visual thing is data behind a small interface, so any part can be replaced
+without touching game or renderer code:
+
+- **Buildings, units, ships, aircraft, props:** one model file per entry in the
+  model table (type, era, level tier). A manifest next to the files says: file,
+  scale, ground offset, rotation, the name of the owner-colour material, named
+  attachment points (flag, smoke, door), animations. Swapping a model is one new
+  file and one manifest line; drafts and final art use the same format (glb).
+- **Terrain look:** the ground recipe (colours, textures, noise, fields, roads,
+  rock, snow, shore) is a set of material layers described in data, not hard-wired;
+  a different texture set or a different baker can replace it.
+- **Water:** a material with parameters (colours, wave size, foam, reflection) that
+  can be replaced as a whole.
+- **Vegetation:** a table of kinds (model, density, biome, wind) like the building
+  table.
+- **Look:** lighting, fog, focus, colour grading and the sky are one preset object;
+  presets (day, dusk, quality tiers) are swapped as a whole.
+- **Sources:** the draft models come from scripts that live in the repository
+  (`tools/models/`), so a draft can be re-made or replaced by any other tool's glb.
+- **Check:** a tool lists, for every table entry, which file is used, whether it is
+  a draft or final art, and which entries are missing, so replacing models is
+  trackable.
+
 ## Engine
 
 `flutter_scene` (built on Flutter GPU). It lists iOS, Android and web (a WebGL2
