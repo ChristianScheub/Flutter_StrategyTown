@@ -16,6 +16,7 @@ import 'ai_plan.dart';
 import 'ai_profile.dart';
 import 'ai_threat.dart' show Posture;
 import 'ai_view.dart';
+import 'cell_index.dart';
 import 'event_response.dart';
 import 'front_builder.dart';
 import 'map_scan.dart';
@@ -951,12 +952,13 @@ class MilitaryModule {
         consider(i);
       }
     } else {
-      final found = _gridOf(enemyUnits).cellsNear(ux, uy, reach);
-      final cells = _UnitGrid._found;
+      final grid = _gridOf(enemyUnits);
+      final found = grid.cellsNear(ux, uy, reach);
+      final cells = _UnitGrid._found, start = grid.start, items = grid.items;
       for (var c = 0; c < found; c++) {
-        final list = cells[c];
-        for (var k = 0; k < list.length; k++) {
-          final i = list[k];
+        final slot = cells[c];
+        for (var k = start[slot], end = start[slot + 1]; k < end; k++) {
+          final i = items[k];
           final p = enemyUnits[i].position;
           if ((ux - p.x).abs() + (uy - p.y).abs() > reach) continue;
           consider(i);
@@ -1171,27 +1173,37 @@ bool _sameTiles(List<Unit> before, List<Unit> now) {
 /// The places of a list of units by grid cell.
 class _UnitGrid {
   static const _size = 8;
-  final Map<int, List<int>> _cells = {};
+  final CellIndex _index;
 
-  _UnitGrid(List<Unit> units) {
-    for (var i = 0; i < units.length; i++) {
+  /// The places in each cell (see [CellIndex]).
+  Int32List get start => _index.start;
+  Int32List get items => _index.items;
+
+  _UnitGrid._(this._index);
+
+  factory _UnitGrid(List<Unit> units) {
+    final n = units.length;
+    final xs = Int32List(n), ys = Int32List(n);
+    for (var i = 0; i < n; i++) {
       final p = units[i].position;
-      (_cells[_cell(_of(p.x), _of(p.y))] ??= []).add(i);
+      xs[i] = p.x;
+      ys[i] = p.y;
     }
+    return _UnitGrid._(CellIndex(n, _size, xs, ys, null));
   }
 
   static int _of(int v) => v >= 0 ? v ~/ _size : -((-v - 1) ~/ _size) - 1;
-  static int _cell(int cx, int cy) => (cx + 16384) * 32768 + (cy + 16384);
 
   /// The cells of the square around ([x], [y]) that holds every tile within
-  /// [radius] steps, leaving out those wholly beyond reach: written to the
-  /// first entries of [_found] (used again from call to call); returns how
-  /// many.
+  /// [radius] steps, leaving out those wholly beyond reach or without units:
+  /// their numbers (see [start]) are written to the first entries of [_found]
+  /// (used again from call to call); returns how many.
   int cellsNear(int x, int y, int radius) {
-    final out = _found;
+    var out = _found;
     var n = 0;
     if (radius < 0) return 0;
     final x1 = _of(x + radius), y0 = _of(y - radius), y1 = _of(y + radius);
+    final index = _index;
     for (var cx = _of(x - radius); cx <= x1; cx++) {
       final left = cx * _size, right = left + _size - 1;
       final nearX = x < left ? left - x : (x > right ? x - right : 0);
@@ -1199,20 +1211,18 @@ class _UnitGrid {
         final top = cy * _size, bottom = top + _size - 1;
         final nearY = y < top ? top - y : (y > bottom ? y - bottom : 0);
         if (nearX + nearY > radius) continue;
-        final list = _cells[_cell(cx, cy)];
-        if (list == null) continue;
-        if (n < out.length) {
-          out[n] = list;
-        } else {
-          out.add(list);
+        final slot = index.slotOf(cx, cy);
+        if (slot < 0) continue;
+        if (n == out.length) {
+          out = _found = Int32List(n * 2)..setRange(0, n, out);
         }
-        n++;
+        out[n++] = slot;
       }
     }
     return n;
   }
 
-  static final List<List<int>> _found = [];
+  static Int32List _found = Int32List(256);
 }
 
 /// The places of a list of buildings as numbers.

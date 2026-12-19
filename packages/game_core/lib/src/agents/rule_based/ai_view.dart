@@ -21,6 +21,7 @@ import '../../rules/research_rules.dart';
 import '../../rules/terrain_events.dart';
 import '../../rules/tile_area.dart';
 import '../../rules/veteran_rules.dart';
+import 'cell_index.dart';
 
 /// A read-only snapshot of the game from one player's point of view.
 ///
@@ -2232,28 +2233,32 @@ final class _Threats {
 /// Places in a list of units by grid cell, to find those near a position.
 class _IndexGrid {
   final int _size;
-  final List<Unit> _units;
-  final Map<int, List<int>> _cells = {};
+  final CellIndex _index;
 
   /// Where each unit kept stands, read without going through the unit.
   final Int32List _xs, _ys;
 
+  _IndexGrid._(this._size, this._index, this._xs, this._ys);
+
   /// The places of the [units] that pass [test].
-  _IndexGrid(this._units, int size, bool Function(int) test)
-      : _size = size < 1 ? 1 : size,
-        _xs = Int32List(_units.length),
-        _ys = Int32List(_units.length) {
-    for (var i = 0; i < _units.length; i++) {
-      if (!test(i)) continue;
-      final p = _units[i].position;
-      _xs[i] = p.x;
-      _ys[i] = p.y;
-      (_cells[_cell(_of(p.x), _of(p.y))] ??= []).add(i);
+  factory _IndexGrid(List<Unit> units, int size, bool Function(int) test) {
+    final s = size < 1 ? 1 : size;
+    final n = units.length;
+    final xs = Int32List(n), ys = Int32List(n);
+    final skip = Uint8List(n);
+    for (var i = 0; i < n; i++) {
+      if (!test(i)) {
+        skip[i] = 1;
+        continue;
+      }
+      final p = units[i].position;
+      xs[i] = p.x;
+      ys[i] = p.y;
     }
+    return _IndexGrid._(s, CellIndex(n, s, xs, ys, skip), xs, ys);
   }
 
   int _of(int v) => v >= 0 ? v ~/ _size : -((-v - 1) ~/ _size) - 1;
-  static int _cell(int cx, int cy) => (cx + 16384) * 32768 + (cy + 16384);
 
   /// Calls [f] with the place of every position within [radius] of [p].
   void within(Position p, int radius, void Function(int) f) {
@@ -2261,6 +2266,7 @@ class _IndexGrid {
     final x0 = _of(p.x - radius), x1 = _of(p.x + radius);
     final y0 = _of(p.y - radius), y1 = _of(p.y + radius);
     final size = _size, px = p.x, py = p.y;
+    final index = _index, start = index.start, items = index.items;
     for (var cx = x0; cx <= x1; cx++) {
       final left = cx * size, right = left + size - 1;
       final nearX = px < left ? left - px : (px > right ? px - right : 0);
@@ -2269,19 +2275,22 @@ class _IndexGrid {
         final top = cy * size, bottom = top + size - 1;
         final nearY = py < top ? top - py : (py > bottom ? py - bottom : 0);
         if (nearX + nearY > radius) continue; // the cell lies beyond reach
-        final list = _cells[_cell(cx, cy)];
-        if (list == null) continue;
+        final slot = index.slotOf(cx, cy);
+        if (slot < 0) continue;
+        final end = start[slot + 1];
+        var k = start[slot];
+        if (k == end) continue;
         final farY = py - top > bottom - py ? py - top : bottom - py;
         if (farX + farY <= radius) {
           // The whole cell lies within reach.
-          for (var k = 0; k < list.length; k++) {
-            f(list[k]);
+          for (; k < end; k++) {
+            f(items[k]);
           }
           continue;
         }
         final xs = _xs, ys = _ys;
-        for (var k = 0; k < list.length; k++) {
-          final i = list[k];
+        for (; k < end; k++) {
+          final i = items[k];
           if ((xs[i] - px).abs() + (ys[i] - py).abs() <= radius) f(i);
         }
       }
