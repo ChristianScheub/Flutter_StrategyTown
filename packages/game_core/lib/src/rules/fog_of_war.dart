@@ -318,6 +318,10 @@ class PerceptionTracker {
   /// For each unit of the game itself: its place in the known units (-1: not known).
   Int32List _place = Int32List(0);
 
+  /// The tile of each unit of the game itself, one number each (the box test of
+  /// a follow reads these instead of every unit).
+  Int32List _unitX = Int32List(0), _unitY = Int32List(0);
+
   /// The others' buildings in sight at the last look (the rest of the known
   /// ones are remembered).
   Set<String> _inSight = const {};
@@ -355,6 +359,14 @@ class PerceptionTracker {
       places[i] = ids.get(real.units[i].id);
     }
     _place = places;
+    final ux = Int32List(places.length + 16), uy = Int32List(places.length + 16);
+    for (var i = 0; i < places.length; i++) {
+      final p = real.units[i].position;
+      ux[i] = p.x;
+      uy[i] = p.y;
+    }
+    _unitX = ux;
+    _unitY = uy;
     _inSight = {
       for (final b in known.buildings)
         if (!side.contains(b.ownerID) && vision.sees(b.position)) b.id,
@@ -500,6 +512,29 @@ class PerceptionTracker {
         moved.add((u.position, u.position));
       }
     }
+    // The tiles of the units follow the game's list.
+    var ux = _unitX, uy = _unitY;
+    if (gone >= 0) {
+      final last = beforeUnits.length - 1;
+      ux.setRange(gone, last, ux, gone + 1);
+      uy.setRange(gone, last, uy, gone + 1);
+    }
+    for (final i in changed) {
+      final p = realUnits[i].position;
+      ux[i] = p.x;
+      uy[i] = p.y;
+    }
+    if (added != null) {
+      final at = beforeUnits.length;
+      if (at >= ux.length) {
+        ux = Int32List(at * 2)..setRange(0, at, ux);
+        uy = Int32List(at * 2)..setRange(0, at, uy);
+        _unitX = ux;
+        _unitY = uy;
+      }
+      ux[at] = added.position.x;
+      uy[at] = added.position.y;
+    }
     if (moved.isNotEmpty) {
       // The places sight may have changed around, as numbers.
       final xs = Int32List(moved.length * 2), ys = Int32List(moved.length * 2), rs = Int32List(moved.length * 2);
@@ -558,8 +593,7 @@ class PerceptionTracker {
       final inBox = _unitsInBox;
       var found = 0;
       for (var i = 0; i < unitCount; i++) {
-        final p = realUnits[i].position;
-        final px = p.x, py = p.y;
+        final px = ux[i], py = uy[i];
         if (px < minX || px > maxX || py < minY || py > maxY) continue;
         inBox[found++] = i;
       }
@@ -680,6 +714,12 @@ class PerceptionTracker {
       (vision._range > Vision.sight ? vision._range : Vision.sight) + far;
 
   void _check(GameState real, GameState known) {
+    for (var i = 0; i < real.units.length; i++) {
+      final p = real.units[i].position;
+      if (_unitX[i] != p.x || _unitY[i] != p.y) {
+        throw StateError('PerceptionTracker of $player has unit $i at (${_unitX[i]}, ${_unitY[i]}), not at $p');
+      }
+    }
     final full = Perception.of(real, player);
     String ids(List<Object> l) => l.map((o) => o is Unit ? '${o.id}@${o.position}:${o.currentHealth}' : '${(o as Building).id}').join(',');
     if (ids(full.units) != ids(known.units) || ids(full.buildings) != ids(known.buildings)) {
