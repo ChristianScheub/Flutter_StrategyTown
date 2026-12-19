@@ -99,7 +99,7 @@ in through the registry; city names come from an optional interface of the world
 game_core/lib/src/
   agents/                  untouched
   rules/ models/ ...       the engine (hardly changed, see 8)
-  scenario/                the kit (new, small): Scenario, ScenarioState, ScenarioOptions, StartSpec, FactionSpec, EraPresets, CityPresets,
+  scenario/                the kit (new, small): Scenario, ScenarioState, SetupPolicy, StartSpec, FactionSpec, EraPresets, CityPresets,
                            ScenarioStart (pure), ScenarioRegistry (final map)
   scenarios/<id>/
     <id>.dart              THE scenario file (one immutable Scenario)
@@ -246,7 +246,7 @@ zoom): one generic set-up screen, one shared `GameOptionsPanel` with the free-ga
 | 2 | Pure `ScenarioStart` + thin adapter; **Europe 2020 ported to its scenario file** (H1) | golden start state and city names |
 | 3 | Era presets, city presets, per-faction start research; tests of the central tables | unit tests; golden unchanged for Europe 2020 |
 | 4 | The generic `ScenarioSetupScreen` + `GameOptionsPanel` (removes the duplicated options) | widget tests of both screens |
-| 5 | **Technical proof scenario on the existing Europe map: "Europe, Middle Ages"** (it proves the mechanism, it is not historical content: modern borders) (all realms start in era II with libraries, a few ahead or behind, one small alliance, fog fixed): no engine rule changes | play-through (the AI plays it without errors), measurements |
+| 5 | **Technical proof scenario on the existing Europe map: "Europe, Middle Ages"** (it proves the mechanism, it is not historical content: modern borders): all realms start in era II with libraries, a few ahead or behind, one small alliance, fog fixed; no engine rule changes | play-through (the AI plays it without errors), measurements |
 | 6 | World / regions generalisation (H3) once a second map exists; then the world scenario's map pipeline and the scale work (10.5) | goldens |
 | 7 | Alliance size switch (H4), campaign file and screen | later |
 
@@ -279,7 +279,7 @@ display must learn). Where the owner's decisions removed things I had proposed: 
   (`ResearchRules.advance` forgets research without a library); coordinate and scale limits. **Dropped in v5 on the owner's decisions:** technology / unit / building bans (and
   the AI pre-check audit that existed for them), the checksum-neutral migration of old saves (`withView` gating, `contentHash`, versions), objectives / time limit / ranking by score
   gained / per-player defeat / the game-over text change, locked blocs.
-- **Owner decisions after v4.2 (v5).** Everything under "Decided" in section 13, plus the request for **one file per scenario** (section 7) and the question what "locked blocs" meant
+- **Owner decisions after v4.2 (v5).** Everything in section 13, plus the request for **one file per scenario** (section 7) and the question what "locked blocs" meant
   (answered: a bloc whose members the AI diplomacy may not break up; dropped, since alliances will be reworked centrally).
 - **Round 5 (Opus, v5 -> v5.1; the owner asked to question everything, also the one-file idea).** The decisions hold against the code; caveats written down: a start alliance must not contain all players (the game would end at round 2) and the start bloc can be left from round 16; the coordinate ceiling is +-16,384 and `ExploredArea` already fits 5,000 x 2,500 (`WorldImage` at 4,096 binds); the AI searches are capped, so a huge map is played locally; `tool/saves/*` and free-game saves keep loading (optional field). The one-file shape is right **but not `const`** (`copyWith` variants are not const): immutable `final` values and a `final` registry; `SetupPolicy` needs a third state (`notApplicable`) and two remappings are named (AI level = `levels[0]`, start zoom = `mapSize`); the first slice needs the nine start side effects listed; `TileMap.scenario` becomes a map id.
 - **Owner decisions after v5.1 (v5.2).** Victory / defeat / scoring stay as in the free game permanently; **no timeline**; **no validation or limits for alliances** (and none for scenario authors in general); **maximum scale**: round 6 (Opus) found the real ceiling (+-16,383 per axis) and five work items (chunked lazy raster, `isValidPosition` from the world's frame, the world picture straight from the raster, `ExploredArea` keys and bit sets, the zoom floor from the world size); the verdict on the one-file structure: yes, with the data modules separate.
