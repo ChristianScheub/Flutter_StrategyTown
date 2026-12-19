@@ -234,6 +234,84 @@
       "ownerMaterial": "owner_cloth",
       "attachments": {},
       "status": "draft"
+    },
+    {
+      "id": "scout_plane",
+      "file": "scout_plane.glb",
+      "kind": "scoutPlane",
+      "era": "*",
+      "tier": 1,
+      "scale": 1.0,
+      "groundOffset": 0,
+      "yawDegrees": 0,
+      "ownerMaterial": "owner_cloth",
+      "attachments": {},
+      "status": "draft"
+    },
+    {
+      "id": "fighter",
+      "file": "fighter.glb",
+      "kind": "fighter",
+      "era": "*",
+      "tier": 1,
+      "scale": 1.0,
+      "groundOffset": 0,
+      "yawDegrees": 0,
+      "ownerMaterial": "owner_cloth",
+      "attachments": {},
+      "status": "draft"
+    },
+    {
+      "id": "bomber",
+      "file": "bomber.glb",
+      "kind": "bomber",
+      "era": "*",
+      "tier": 1,
+      "scale": 1.0,
+      "groundOffset": 0,
+      "yawDegrees": 0,
+      "ownerMaterial": "owner_cloth",
+      "attachments": {},
+      "status": "draft"
+    },
+    {
+      "id": "transport_plane",
+      "file": "transport_plane.glb",
+      "kind": "transportPlane",
+      "era": "*",
+      "tier": 1,
+      "scale": 1.0,
+      "groundOffset": 0,
+      "yawDegrees": 0,
+      "ownerMaterial": "owner_cloth",
+      "attachments": {},
+      "status": "draft"
+    },
+    {
+      "id": "patrol_bomber",
+      "file": "patrol_bomber.glb",
+      "kind": "patrolBomber",
+      "era": "*",
+      "tier": 1,
+      "scale": 1.0,
+      "groundOffset": 0,
+      "yawDegrees": 0,
+      "ownerMaterial": "owner_cloth",
+      "attachments": {},
+      "status": "draft"
+    },
+    {
+      "id": "paratrooper",
+      "file": "paratrooper.glb",
+      "kind": "paratrooper",
+      "era": "*",
+      "tier": 1,
+      "scale": 1.0,
+      "groundOffset": 0,
+      "yawDegrees": 0,
+      "ownerMaterial": "owner_cloth",
+      "attachments": {},
+      "status": "draft"
     }
   ]
 }
