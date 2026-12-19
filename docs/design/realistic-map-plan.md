@@ -182,37 +182,45 @@ Every PR that is merged also updates, in the same PR and on main:
 The first PR brings this plan from the design branch into main. After that the
 plan and the status page live on main and are kept current with every merge.
 
-## Who does what, in detail
+## Who does what, in detail (token-saving split)
 
-Sonnet (larger helper), packages that need understanding or debugging:
-- A: terrain chunks and streaming (height mesh, chunk cache, release, no frame
-  stalls), ground texture and normal map assembly from the layer description,
-  water mesh and material wiring.
-- D: camera (pan, zoom, glide, jumps), tap by ray on the terrain and objects,
-  selection, move and attack overlays, fog of war, event marks; it reads the code
-  of the current map and keeps its behaviour.
-- E: wall plan drawing, camera jumps from the HUD, army and march markers, the
-  switch hand-over details (camera, selection and overlays carry over).
-- Custom shaders: water waves, shore foam, wind sway (needs the engine's material
-  format).
-- Any task a Haiku helper failed twice.
+Rule: a small helper (Haiku) writes first, a larger helper (Sonnet) reviews and
+fixes. Reviewing a diff costs far fewer tokens than writing the code, and the
+larger model only writes code itself when the small one fails twice.
 
-Haiku (smaller helper), packages with a template and a one-command check:
-- B: placement of trees, rocks, bushes from tile data, instanced copies, wind
-  parameters from the vegetation table.
-- C: the model table and manifest format, the loader, the missing-entries tool,
-  tests for the table and fallbacks; more draft models from the template scripts,
-  one building family per task, one era at a time.
-- D (parts): plain overlays (selection ring, move and attack tiles, flags,
-  route lines) once the frame exists.
-- E (parts): the minimap, copied from the current one with the new data source.
-- Terrain texture: the port of the ground recipe from the script, checked against
-  a reference image.
-- Routine: tests, `STATUS.md` updates, PR screenshots, release notes.
+Work is cut into small slices (one file group, one behaviour). Each slice gets a
+written contract, a list of files it may touch and a one-command check (test,
+analysis or a screenshot against a reference). No check, no slice for a small
+helper.
+
+Haiku writes (first pass):
+- A: terrain chunks and streaming, cut into slices: chunk grid and cache, height
+  mesh per chunk, ground texture per chunk (port of the script recipe, checked
+  against a reference image), normal map, release of far chunks, water plane.
+- B: placement of trees, rocks, bushes, instanced copies, wind parameters.
+- C: model table, manifest, loader, missing-entries tool, tests, draft models from
+  the template scripts (one family and era per task).
+- D: camera, tap by ray, selection, overlays, fog, event marks, cut into slices
+  after the frame exists; each slice copies the behaviour of the current map.
+- E: minimap, camera jumps, wall plans, army markers, switch hand-over.
+- Routine: tests, `STATUS.md`, PR screenshots, release notes.
+
+Sonnet reviews and fixes: every Haiku return for A, D and E (diff review against
+the contract and the current map's behaviour), the custom shaders (water waves,
+shore foam, wind sway), and any slice a small helper failed twice.
 
 Integrator (the coordinating session): package 0, all contracts, the look (F),
-style decisions on models, review of every return, merging, documentation.
-Final review of the whole work: one run by the largest model.
+style decisions on models, a light check of every return (the check command and
+one screenshot), merging and documentation. Final review of the whole work: one
+run by the largest model.
+
+Further ways to save tokens:
+- Helpers get a short brief (goal, files, contract, check), never the whole chat.
+- Reports are short (done or failed, what changed, the check result).
+- Screenshots are small and few; they are only taken when the look changes.
+- Draft models: only eras I and II for the core buildings first; later eras come
+  after the first stages are played.
+- No second review per PR; the single final review covers the whole work.
 
 ## Release rhythm
 
