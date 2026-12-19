@@ -173,7 +173,6 @@ class _Game3DScreenState extends ConsumerState<Game3DScreen> {
                 if (key == 'new_game') _newGame();
               },
               limited: true,
-              map3d: true,
               canLeaveToMenu: false,
               defenseView: false,
               onDefenseView: null,

@@ -1,6 +1,8 @@
 import '../../models/buildings/building.dart';
 import '../../models/game/diplomacy.dart';
+import '../../models/game/game_state.dart';
 import '../../models/map/position.dart';
+import '../../models/units/unit.dart';
 import 'doctrine.dart';
 import 'fort_memory.dart';
 import 'land_set.dart';
@@ -255,10 +257,13 @@ class AiMemory {
     attackPenalty = (attackPenalty - 0.03).clamp(0.0, 3.0);
   }
 
-  /// Drops entries of units that no longer exist.
-  void forgetMissing(Set<String> liveUnitIds) {
-    settleTargets.removeWhere((id, _) => !liveUnitIds.contains(id));
-    buildSites.removeWhere((id, _) => !liveUnitIds.contains(id));
-    builders.removeWhere((id) => !liveUnitIds.contains(id));
+  /// Drops entries of units that no longer exist in [units] (a few entries
+  /// are asked of the list's id table; no set of every unit's id is made).
+  void forgetMissing(List<Unit> units) {
+    if (settleTargets.isEmpty && buildSites.isEmpty && builders.isEmpty) return;
+    bool gone(String id) => GameState.unitById(units, id) == null;
+    settleTargets.removeWhere((id, _) => gone(id));
+    buildSites.removeWhere((id, _) => gone(id));
+    builders.removeWhere(gone);
   }
 }

@@ -346,11 +346,11 @@ class CityArea {
   /// The free building sites of [cityId] right now (no building on them).
   List<Position> freeSitesOf(GameState state, String cityId) {
     final built = _builtOf[state.buildings] ??= {
-      for (final b in state.buildings) _key(b.position.x, b.position.y),
+      for (final b in state.buildings) Position.hashKey(b.position.x, b.position.y),
     };
     return [
       for (final p in coreOf(cityId))
-        if (!built.contains(_key(p.x, p.y)) && state.map.getTile(p).canBuildOn) p,
+        if (!built.contains(Position.hashKey(p.x, p.y)) && state.map.getTile(p).canBuildOn) p,
     ];
   }
 

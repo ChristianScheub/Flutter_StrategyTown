@@ -389,9 +389,8 @@ class HudToolPill extends StatelessWidget {
 class MoreMenuData {
   /// Runs a menu entry of the game screen: save, load, autosave, load_autosave,
   /// new_game, main_menu, multiplayer_setup, player_management, switch_player,
-  /// map_3d, ai_difficulty, recording, first_steps, how_to_play, autopilot.
+  /// ai_difficulty, recording, first_steps, how_to_play, autopilot.
   final void Function(String key) onAction;
-  final bool map3d;
   final bool canLeaveToMenu;
 
   /// Whether the player has a city to jump to.
@@ -412,7 +411,6 @@ class MoreMenuData {
 
   const MoreMenuData({
     required this.onAction,
-    required this.map3d,
     required this.canLeaveToMenu,
     this.hasCity = true,
     this.limited = false,
@@ -531,7 +529,6 @@ class _MoreWindowState extends ConsumerState<MoreWindow> {
       ];
 
   List<_Entry> get _settingsRows => [
-        _Entry(const ValueKey('more-map_3d'), Icons.view_in_ar_outlined, '3D map', d.map3d ? 'on' : 'off', () => d.onAction('map_3d')),
         _Entry(const ValueKey('more-ai_difficulty'), Icons.speed, 'AI difficulty', '', () => d.onAction('ai_difficulty')),
         _Entry(const ValueKey('more-recording'), Icons.fiber_manual_record, 'Recording', '', () => d.onAction('recording')),
       ];
@@ -556,7 +553,7 @@ class _MoreWindowState extends ConsumerState<MoreWindow> {
             (d.reportCount ?? 0) > 0 ? '${d.reportCount} entries' : 'quiet', d.onReport!, badge: (d.reportCount ?? 0) > 0 ? '${d.reportCount}' : null),
       _Entry(const ValueKey('more-saveload'), Icons.save_outlined, 'Save & load', 'save, load, new game', () => _page('Save & load', Icons.save_outlined, _saveRows)),
       _Entry(const ValueKey('more-players'), Icons.group_outlined, 'Players', 'multiplayer · switch', () => _page('Players', Icons.group_outlined, _playerRows)),
-      _Entry(const ValueKey('more-settings'), Icons.settings_outlined, 'Settings', '3D map · AI level · recording', () => _page('Settings', Icons.settings_outlined, _settingsRows)),
+      _Entry(const ValueKey('more-settings'), Icons.settings_outlined, 'Settings', 'AI level · recording', () => _page('Settings', Icons.settings_outlined, _settingsRows)),
       _Entry(const ValueKey('more-help'), Icons.explore_outlined, 'Help', 'First steps $steps of ${FirstStep.values.length}', () => _page('Help', Icons.explore_outlined, _helpRows),
           badge: _steps.enabledThisGame && steps < FirstStep.values.length ? '${FirstStep.values.length - steps}' : null),
     ];

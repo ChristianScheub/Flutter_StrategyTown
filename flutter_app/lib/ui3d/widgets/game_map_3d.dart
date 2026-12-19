@@ -38,7 +38,6 @@ import '../render/terrain_layer_painter.dart';
 import '../render/terrain_renderer.dart';
 import '../render/water_fx.dart';
 import '../troops/troop.dart' show troopName;
-import 'flat_map_view.dart';
 import 'mini_map_3d.dart';
 
 /// The map drawn as a tilted 3D landscape. A drop-in replacement of
@@ -46,7 +45,7 @@ import 'mini_map_3d.dart';
 ///
 /// It only reads what it is given and reports taps through the callbacks; it
 /// never changes the game. If drawing fails it shows [fallback] (usually the
-/// 2D map) instead and calls [onFallback] once.
+/// flat map it was made from) instead and calls [onFallback] once.
 class GameMap3D extends StatefulWidget {
   final TileMap map;
   final List<Unit> units;
@@ -98,10 +97,6 @@ class GameMap3D extends StatefulWidget {
 
   /// Called once when the 3D map gave up and shows [fallback].
   final void Function(Object error)? onFallback;
-
-  /// Where to look at first (instead of [cameraPosition]): the view of the
-  /// 2D map this one replaces.
-  final FlatMapView? start;
 
   /// Keeps the map's own controls (mini map, zoom buttons, position) this far
   /// from the edges, for panels laid over the map.
@@ -174,7 +169,6 @@ class GameMap3D extends StatefulWidget {
     this.onOverview,
     this.fallback,
     this.onFallback,
-    this.start,
     this.controlsInsets = EdgeInsets.zero,
     this.showPosition = true,
     this.ghost,
@@ -194,7 +188,6 @@ class GameMap3D extends StatefulWidget {
   factory GameMap3D.fromGameMap(GameMap map,
           {Key? key,
           void Function(Object error)? onFallback,
-          FlatMapView? start,
           EdgeInsets controlsInsets = EdgeInsets.zero,
           bool showPosition = true,
           ValueListenable<PlacementGhost?>? ghost,
@@ -237,7 +230,6 @@ class GameMap3D extends StatefulWidget {
         onOverview: map.onOverview,
         fallback: map,
         onFallback: onFallback,
-        start: start,
         controlsInsets: controlsInsets,
         showPosition: showPosition,
         ghost: ghost,
@@ -282,6 +274,31 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
   final ValueNotifier<int> _motionFrame = ValueNotifier(0);
   late final Ticker _motionTicker;
 
+  /// Far out the map is small and so is what moves on it: a unit gliding to
+  /// its new tile covers a few logical pixels (about the same size on any
+  /// screen) in a frame at 30 frames a second, and the screen has to repaint
+  /// the whole map for each. There (at this zoom and below) the frames come
+  /// from a timer about every other vsync ([_paceStep]) instead of from the
+  /// ticker, which repaints the whole map at every vsync. This holds for all
+  /// that moves on the map (flashes, lunges, rings…), they share the frames.
+  static const double _pacedZoom = 0.4;
+
+  /// Once paced, the map stays so until the zoom is this much above
+  /// [_pacedZoom] (a pinch around the limit does not switch back and forth).
+  static const double _paceHysteresis = 0.03;
+  bool _paced = false;
+
+  /// From the start of one frame to the timer for the next: two vsyncs at
+  /// 60 Hz less a little room for the timer to be late. The next frame is the
+  /// first vsync after the timer: about 30 frames a second at 60 Hz, a few
+  /// more at higher refresh rates, fewer if the timer is late.
+  static const Duration _paceGap = Duration(milliseconds: 27);
+  Timer? _paceTimer;
+
+  /// The frame a step asked for, until it begins.
+  int? _paceFrame;
+  bool _tickerEnabled = true;
+
   double get _now => _motionWatch.elapsedMicroseconds / 1e6;
 
   /// Flight of the camera to a new place.
@@ -307,9 +324,8 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
   @override
   void initState() {
     super.initState();
-    final from = widget.start?.center ?? widget.cameraPosition;
-    final zoom = (widget.start?.zoom ?? 1.0) * IsoCamera.fromFlatZoom;
-    _camera = IsoCamera.atTile(from.x, from.y, zoom: zoom.clamp(IsoCamera.minZoom, IsoCamera.maxZoom));
+    final from = widget.cameraPosition;
+    _camera = IsoCamera.atTile(from.x, from.y, zoom: IsoCamera.fromFlatZoom.clamp(IsoCamera.minZoom, IsoCamera.maxZoom));
     _flight = AnimationController(vsync: this, duration: const Duration(milliseconds: 450))..addListener(_onFlight);
     _glide = createTicker(_onGlide);
     _motionTicker = createTicker((_) {
@@ -447,6 +463,8 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
     widget.covered?.removeListener(_keepTargetsClear);
     _flight.dispose();
     _motionTicker.dispose();
+    _paceTimer?.cancel();
+    if (_paceFrame != null) SchedulerBinding.instance.cancelFrameCallbackWithId(_paceFrame!);
     _glide.dispose();
     _motionFrame.dispose();
     _clock.dispose();
@@ -456,11 +474,12 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
     super.dispose();
   }
 
-  /// When the 2D map takes over the controller (the player switched the 3D
-  /// map off), it starts where this view was, at about the same zoom.
+  /// When another flat map takes over the controller while this one is
+  /// replaced, it starts where this view was, at about the same zoom.
   void _handOver() {
     final c = widget.controller;
-    if (c == null) return;
+    // After a failure the flat fallback is this map's own child and goes away with it.
+    if (c == null || _failure != null) return;
     final ownJump = flyTo; // tear-offs of the same method compare equal
     final (x, y) = _camera.centerTile;
     final zoom = _camera.zoom / IsoCamera.fromFlatZoom;
@@ -694,8 +713,13 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
   (TileRect, Object, int)? _waterKey;
   List<WaterTile> _water = const [];
 
-  /// Below this zoom the water's glitter is too small to see.
+  /// Below this zoom the water's glitter is too small to see, and the clock
+  /// ticks [_clockFar] instead of [_clockNear] (kept until the zoom is
+  /// [_clockHysteresis] above it).
   static const double _waterFxZoom = 0.55;
+  static const double _clockHysteresis = 0.03;
+  bool _clockSlow = false;
+  static const Duration _clockNear = Duration(milliseconds: 50), _clockFar = Duration(milliseconds: 100);
 
   List<WaterTile> _visibleWater(SeenLookup? seen) {
     if (_camera.zoom < _waterFxZoom) return const [];
@@ -729,6 +753,44 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
     return _resolver.resolve(object: object, tile: tile);
   }
 
+  /// Starts what repaints the map while something glides, grows or flashes
+  /// (and switches between the ticker and the paced timer when the zoom
+  /// crosses [_pacedZoom]).
+  void _syncMotion(bool enabled) {
+    _tickerEnabled = enabled;
+    if (!enabled || !_motion.busy(_now)) return;
+    _paced = _camera.zoom <= _pacedZoom || (_paced && _camera.zoom <= _pacedZoom + _paceHysteresis);
+    if (_paced) {
+      if (_motionTicker.isActive) _motionTicker.stop();
+      if (_paceTimer == null && _paceFrame == null) _paceTimer = Timer(Duration.zero, _paceStep);
+    } else {
+      _paceTimer?.cancel();
+      _paceTimer = null;
+      if (_paceFrame != null) {
+        SchedulerBinding.instance.cancelFrameCallbackWithId(_paceFrame!);
+        _paceFrame = null;
+      }
+      if (!_motionTicker.isActive) _motionTicker.start();
+    }
+  }
+
+  /// One paced frame, and the timer for the next. The timer starts when the
+  /// frame begins (not when the step runs), so the frames keep their beat
+  /// with the screen: a vsync, the next one skipped, the next one drawn.
+  void _paceStep() {
+    _paceTimer = null;
+    if (!mounted || !_tickerEnabled) return;
+    final busy = _motion.busy(_now);
+    if (!busy) _motion.prune(_now);
+    // One more frame when it is over, as the ticker paints: the end state.
+    _motionFrame.value++;
+    if (!busy) return;
+    _paceFrame = SchedulerBinding.instance.scheduleFrameCallback((_) {
+      _paceFrame = null;
+      if (mounted) _paceTimer = Timer(_paceGap, _paceStep);
+    });
+  }
+
   void _onTapUp(TapUpDetails d) {
     final input = widget.planInput;
     if (input != null) {
@@ -736,7 +798,7 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
       if (tile == null) return;
       if (_fingers) HapticFeedback.selectionClick();
       _motion.tap(tile, _now);
-      if (!_motionTicker.isActive && TickerMode.valuesOf(context).enabled) _motionTicker.start();
+      _syncMotion(TickerMode.valuesOf(context).enabled);
       input.onTap(tile);
       return;
     }
@@ -751,7 +813,7 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
     if (_fingers) HapticFeedback.selectionClick();
     if (tap case TapTile(:final position) || ChooseAt(:final position)) {
       _motion.tap(position, _now);
-      if (!_motionTicker.isActive && TickerMode.valuesOf(context).enabled) _motionTicker.start();
+      _syncMotion(TickerMode.valuesOf(context).enabled);
     }
     switch (tap) {
       case TapTile(:final position):
@@ -996,13 +1058,15 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
         _layoutInputs = inputs;
       }
       _motion.prune(_now);
-      if (_motion.busy(_now) && !_motionTicker.isActive && TickerMode.valuesOf(context).enabled) {
-        _motionTicker.start();
-      }
+      _syncMotion(TickerMode.valuesOf(context).enabled);
       _scene = SceneLayout.visible(_layout, _camera);
       final targets = _targets();
       final SeenLookup? seen = explored == null ? null : (x, y) => explored.contains(Position(x: x, y: y));
       final water = _visibleWater(seen);
+      // Far out the little movements (a mine bobbing, the selection's glow)
+      // are a logical pixel or less: half the frames show them just as well.
+      _clockSlow = _camera.zoom < _waterFxZoom || (_clockSlow && _camera.zoom < _waterFxZoom + _clockHysteresis);
+      _clock.interval = _clockSlow ? _clockFar : _clockNear;
       // Tick only while something on the screen moves.
       _clock.running = TickerMode.valuesOf(context).enabled &&
           (widget.selectedTilePosition != null ||
@@ -1075,6 +1139,7 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
                       colors: OwnerColors.of(enemies),
                       models: _models,
                       clock: _clock,
+                      devicePixelRatio: dpr,
                       water: water,
                       unseen: widget.inSight != null
                           ? (p) => !widget.inSight!(p)

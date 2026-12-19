@@ -8,6 +8,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_city_frontend/screens/game_screen.dart';
 import 'package:flutter_city_frontend/services/auto_upgrade/auto_upgrade_provider.dart';
+import 'package:flutter_city_frontend/services/autopilot/hub_provider.dart';
+import 'package:flutter_city_frontend/services/autopilot/hub_settings.dart';
 import 'package:flutter_city_frontend/services/auto_upgrade/auto_upgrade_settings.dart';
 import 'package:flutter_city_frontend/services/game/game_state_notifier.dart' show gameMapControllerProvider;
 import 'package:flutter_city_frontend/theme/app_theme.dart';
@@ -90,8 +92,8 @@ void main() {
   }
 
   Future<ProviderContainer> open(WidgetTester tester, GameState state,
-      {required bool map3d, Size size = desktop, Position? at}) async {
-    SharedPreferences.setMockInitialValues({'setting_3d_map': map3d});
+      {Size size = desktop, Position? at}) async {
+    SharedPreferences.setMockInitialValues({});
     final c = ProviderContainer();
     addTearDown(c.dispose);
     c.read(gameStateProvider.notifier).loadGameState(state.copyWith(cameraPosition: at ?? state.cameraPosition));
@@ -101,8 +103,11 @@ void main() {
       child: shootable(MaterialApp(theme: theme(), home: const GameScreen(), debugShowCheckedModeBanner: false)),
     ));
     await settle(tester, frames: 6);
+    // The areas (and with them auto-upgrade) work in Selective.
+    final hubState = c.read(autopilotHubProvider);
+    hubState.update(hubState.settings.withMode(ControlMode.selective));
     final controller = c.read(gameMapControllerProvider)!;
-    controller.setZoom?.call(map3d ? 0.6 : 0.8);
+    controller.setZoom?.call(0.6);
     if (at != null) controller.jumpToPosition?.call(at);
     await settle(tester);
     addTearDown(() async {
@@ -112,60 +117,54 @@ void main() {
   }
 
   // The panel of a farm, a mine and a lumber camp of different levels: the
-  // real gain and when the upgrade pays back, in 3D and 2D, desktop and phone.
+  // real gain and when the upgrade pays back, desktop and phone.
   for (final (n, name, pick) in [
     ('01', 'farm-lv6', () => farm),
     ('02', 'mine-lv12', () => mine),
     ('03', 'lumber-camp-lv30', () => lumber),
   ]) {
-    for (final (label, map3d, size) in [
-      ('3d-desktop', true, desktop),
-      ('3d-phone', true, phone),
-      ('2d-desktop', false, desktop),
-      ('2d-phone', false, phone),
+    for (final (label, size) in [
+      ('3d-desktop', desktop),
+      ('3d-phone', phone),
     ]) {
       shotTest('$name $label', (tester) async {
         final b = pick();
-        final c = await open(tester, base, map3d: map3d, size: size, at: b.position);
+        final c = await open(tester, base, size: size, at: b.position);
         c.read(gameControllerProvider).selectBuilding(b.id);
         await settle(tester, frames: 8);
-        if (map3d) {
-          expect(find.textContaining('pays back in'), findsWidgets);
-        } else {
-          expect(find.textContaining('pays back in'), findsWidgets);
-        }
+        expect(find.textContaining('pays back in'), findsWidgets);
         await shoot(tester, '$n-payback-$name-$label');
       });
     }
   }
 
   Future<void> openSheet(WidgetTester tester) async {
-    await tester.tap(find.byIcon(Icons.menu).first);
+    await tester.tap(find.byKey(const ValueKey('barMore')));
     await settle(tester, frames: 3);
-    await settle(tester, frames: 3);
-    await tester.tap(find.byKey(const ValueKey('menu-autopilot')));
+    await tester.tap(find.byKey(const ValueKey('more-autopilot')));
     await settle(tester, frames: 6);
+    await tester.scrollUntilVisible(find.byKey(const ValueKey('hubArea-upgrades')), 120,
+        scrollable: find.descendant(of: find.byKey(const ValueKey('autopilotHub')), matching: find.byType(Scrollable)).first);
+    await settle(tester, frames: 2);
     await tester.tap(find.byKey(const ValueKey('hubArea-upgrades')));
     await settle(tester, frames: 6);
   }
 
   // The menu entry and the sheet with its switches, limit and cap.
-  for (final (label, map3d, size) in [
-    ('3d-desktop', true, desktop),
-    ('3d-phone', true, phone),
-    ('2d-desktop', false, desktop),
-    ('2d-phone', false, phone),
+  for (final (label, size) in [
+    ('3d-desktop', desktop),
+    ('3d-phone', phone),
   ]) {
     shotTest('menu $label', (tester) async {
-      await open(tester, base, map3d: map3d, size: size, at: mine.position);
-      await tester.tap(find.byIcon(Icons.menu).first);
+      await open(tester, base, size: size, at: mine.position);
+      await tester.tap(find.byKey(const ValueKey('barMore')));
       await settle(tester, frames: 4);
-      expect(find.byKey(const ValueKey('menu-autopilot')), findsOneWidget);
+      expect(find.byKey(const ValueKey('more-autopilot')), findsOneWidget);
       await shoot(tester, '04-auto-upgrade-menu-$label');
     });
 
     shotTest('sheet $label', (tester) async {
-      final c = await open(tester, base, map3d: map3d, size: size, at: mine.position);
+      final c = await open(tester, base, size: size, at: mine.position);
       c.read(autoUpgradeProvider).restore(const AutoUpgradeSettings(
           types: {BuildingType.mine, BuildingType.lumberCamp}, maxPayback: 20, perRound: 5));
       await openSheet(tester);
@@ -177,11 +176,16 @@ void main() {
   // The round report after a round with auto-upgrade on.
   for (final (label, size) in [('desktop', desktop), ('phone', phone)]) {
     shotTest('round report $label', (tester) async {
-      final c = await open(tester, base, map3d: true, size: size, at: mine.position);
+      final c = await open(tester, base, size: size, at: mine.position);
       c.read(autoUpgradeProvider).restore(const AutoUpgradeSettings(
           types: {BuildingType.mine, BuildingType.lumberCamp, BuildingType.farm}, maxPayback: 30, perRound: 5));
       await tester.tap(find.text('END TURN'));
       await settle(tester, frames: 25);
+      // A first-time tip can cover the chip on a small screen: read it away first.
+      if (find.text('Understood').evaluate().isNotEmpty) {
+        await tester.tap(find.text('Understood').first);
+        await settle(tester, frames: 4);
+      }
       await tester.tap(find.byKey(const ValueKey('roundReportChip')));
       await settle(tester, frames: 6);
       // The "done" section is folded away until it is opened.

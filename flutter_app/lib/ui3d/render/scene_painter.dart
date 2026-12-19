@@ -19,6 +19,7 @@ import 'event_marks.dart';
 import 'motion.dart';
 import 'profile.dart';
 import 'models.dart';
+import 'sprite_cache.dart';
 import 'scene.dart';
 import 'terrain_field.dart';
 import 'water_fx.dart';
@@ -132,6 +133,10 @@ class ScenePainter extends CustomPainter {
   final ModelPainter models;
   final AmbientClock clock;
 
+  /// Device pixels in a logical one (for drawing models far out as images
+  /// that fall on whole pixels).
+  final double devicePixelRatio;
+
   /// Visible water for the glitter and surf (empty: none drawn).
   final List<WaterTile> water;
 
@@ -158,6 +163,7 @@ class ScenePainter extends CustomPainter {
     required this.colors,
     required this.models,
     required this.clock,
+    this.devicePixelRatio = 1,
     this.water = const [],
     this.unseen,
     required this.onError,
@@ -175,14 +181,17 @@ class ScenePainter extends CustomPainter {
     final watch = Stopwatch()..start();
     var saved = false;
     try {
-      models.beginFrame();
       final cam = camera.copy()..viewport = size;
+      final c = cam.centerBase;
+      // Where the scene lies on the screen (the transform below), for models
+      // drawn as images on whole pixels.
+      final tx = size.width / 2 - c.dx * cam.zoom, ty = size.height / 2 - c.dy * cam.zoom;
+      models.beginFrame(sprites: SpriteGrid(cam.zoom, devicePixelRatio, tx, ty));
       canvas.save();
       saved = true;
       canvas.clipRect(Offset.zero & size);
       canvas.translate(size.width / 2, size.height / 2);
       canvas.scale(cam.zoom);
-      final c = cam.centerBase;
       canvas.translate(-c.dx, -c.dy);
       final t = clock.seconds;
       WaterEffects.paint(canvas, water, t);
@@ -208,7 +217,7 @@ class ScenePainter extends CustomPainter {
           // Known only from afar: the opponent shows faded.
           canvas.saveLayer(o.hitBox.inflate(14).translate(0, -o.lift), Paint()..color = const Color(0x8C000000));
         }
-        _object(canvas, o, t, still: identical(o, placed));
+        _object(canvas, o, t, still: identical(o, placed), sprites: grow >= 1);
         if (dim) canvas.restore();
         if (grow < 1) canvas.restore();
         if (o.kind == SceneKind.unit && o.stackCount > 1 && grow >= 1) badges.add((o, dim));
@@ -813,7 +822,7 @@ class ScenePainter extends CustomPainter {
 
   /// [still]: not moving now, so its model may come from the pictures made
   /// before ([ModelPainter.cachedBuilding]).
-  void _object(Canvas canvas, SceneObject o, double t, {bool still = false}) {
+  void _object(Canvas canvas, SceneObject o, double t, {bool still = false, bool sprites = true}) {
     switch (o.kind) {
       case SceneKind.mine:
         models.seaMine(canvas, o.ground, t + o.position.x * 0.37);
@@ -822,7 +831,7 @@ class ScenePainter extends CustomPainter {
         final selected = o.own && b.id == overlay.selectedBuildingId;
         if (selected) _ring(canvas, o.ground, SceneLayout.buildingHalfWidth * 0.95, t);
         if (still) {
-          models.cachedObject(canvas, o, colors.of(b.ownerID, own: o.own), t);
+          models.cachedObject(canvas, o, colors.of(b.ownerID, own: o.own), t, sprites: sprites);
         } else {
           models.building(canvas, b, o.ground, colors.of(b.ownerID, own: o.own), t, links: o.links);
         }
@@ -831,7 +840,7 @@ class ScenePainter extends CustomPainter {
         final selected = o.own && u.id == overlay.selectedUnitId;
         if (selected) _ring(canvas, o.ground, u.isNaval ? 15 : 10, t);
         if (still) {
-          models.cachedObject(canvas, o, colors.of(u.ownerID, own: o.own), t);
+          models.cachedObject(canvas, o, colors.of(u.ownerID, own: o.own), t, sprites: sprites);
         } else {
           models.unit(canvas, u, o.ground, o.lift, colors.of(u.ownerID, own: o.own), t);
         }
@@ -883,11 +892,21 @@ class ScenePainter extends CustomPainter {
 
   static const double _figure = 6.0, _pad = 4.0, _gap = 2.5;
 
+  /// The size of a badge by its two numbers (the count, and how many can
+  /// still act, 0 when that is not shown): found for every badge in every
+  /// frame, laid out once.
+  static final Map<int, Size> _badgeSizes = {};
+
   Size _troopBadgeSize(SceneObject o) {
+    final showsReady = o.own && o.stackReady < o.stackCount && o.stackReady != 0;
+    final key = o.stackCount * 100003 + (showsReady ? o.stackReady : 0);
+    final known = _badgeSizes[key];
+    if (known != null) return known;
+    if (_badgeSizes.length > 300) _badgeSizes.clear();
     final count = _troopLabel('${o.stackCount}', const Color(0xFFFFFFFF), 10.5);
     final ready = _readyLabel(o);
     final w = _pad + _figure + _gap + count.width + (ready == null ? 0 : _gap + ready.width + 4) + _pad;
-    return Size(w, SceneLayout.badgeHeight);
+    return _badgeSizes[key] = Size(w, SceneLayout.badgeHeight);
   }
 
   /// For my own troops: how many can still act, when not all of them can.
@@ -962,7 +981,10 @@ class ScenePainter extends CustomPainter {
   static final Map<String, TextPainter> _troopText = {};
 
   TextPainter _troopLabel(String text, Color color, double size) {
-    if (_troopText.length > 300) _troopText.clear();
+    if (_troopText.length > 300) {
+      _troopText.clear();
+      _badgeSizes.clear();
+    }
     return _troopText.putIfAbsent(
         '$text|${color.toARGB32()}|$size',
         () => TextPainter(

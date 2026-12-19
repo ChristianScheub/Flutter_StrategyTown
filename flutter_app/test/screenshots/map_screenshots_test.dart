@@ -64,8 +64,8 @@ void main() {
   }
 
   Future<ProviderContainer> open(WidgetTester tester, GameState state,
-      {required bool map3d, Size size = desktop, required double zoom, required Position at, bool reveal = true}) async {
-    SharedPreferences.setMockInitialValues({'setting_3d_map': map3d});
+      {Size size = desktop, required double zoom, required Position at, bool reveal = true}) async {
+    SharedPreferences.setMockInitialValues({});
     final c = ProviderContainer();
     addTearDown(c.dispose);
     c.read(gameStateProvider.notifier).loadGameState(state.copyWith(cameraPosition: at));
@@ -100,40 +100,34 @@ void main() {
     return c;
   }
 
-  // Terrain pictures: the same view in 3D and 2D.
-  for (final (name, at, zoom3, zoom2) in [
-    ('river', riverView, 0.5, 0.45),
-    ('sea', seaView, 0.35, 0.35),
+  // Terrain pictures.
+  for (final (name, at, zoom) in [
+    ('river', riverView, 0.5),
+    ('sea', seaView, 0.35),
   ]) {
-    for (final (label, map3d) in [('3d', true), ('2d', false)]) {
-      shotTest('$name ($label)', (tester) async {
-        await open(tester, played, map3d: map3d, zoom: map3d ? zoom3 : zoom2, at: at);
-        await shoot(tester, '$name-$label-desktop');
-      });
-    }
-  }
-
-  // The home land: mountains and forests in clusters, and the first cities.
-  for (final (label, map3d) in [('3d', true), ('2d', false)]) {
-    shotTest('home land ($label)', (tester) async {
-      final city = played.buildings.firstWhere((b) => b.type == BuildingType.cityCenter && b.ownerID == 'ai_player_1');
-      await open(tester, played, map3d: map3d, zoom: map3d ? 0.3 : 0.45, at: city.position);
-      await shoot(tester, 'home-land-$label-desktop');
+    shotTest('$name (3d)', (tester) async {
+      await open(tester, played, zoom: zoom, at: at);
+      await shoot(tester, '$name-3d-desktop');
     });
   }
 
+  // The home land: mountains and forests in clusters, and the first cities.
+  shotTest('home land (3d)', (tester) async {
+    final city = played.buildings.firstWhere((b) => b.type == BuildingType.cityCenter && b.ownerID == 'ai_player_1');
+    await open(tester, played, zoom: 0.3, at: city.position);
+    await shoot(tester, 'home-land-3d-desktop');
+  });
+
   // Classic and realistic, the same seed, the same place.
-  for (final (name, at, zoom3, zoom2) in [
-    ('sea', seaView, 0.35, 0.35),
-    ('home', homeView, 0.3, 0.45),
+  for (final (name, at, zoom) in [
+    ('sea', seaView, 0.35),
+    ('home', homeView, 0.3),
   ]) {
-    for (final (label, map3d) in [('3d', true), ('2d', false)]) {
-      for (final style in ['classic', 'realistic']) {
-        shotTest('compare $name $style ($label)', (tester) async {
-          await open(tester, style == 'classic' ? classicFresh : realFresh, map3d: map3d, zoom: map3d ? zoom3 : zoom2, at: at);
-          await shoot(tester, 'compare-$name-$style-$label');
-        });
-      }
+    for (final style in ['classic', 'realistic']) {
+      shotTest('compare $name $style (3d)', (tester) async {
+        await open(tester, style == 'classic' ? classicFresh : realFresh, zoom: zoom, at: at);
+        await shoot(tester, 'compare-$name-$style-3d');
+      });
     }
   }
 
@@ -161,7 +155,7 @@ void main() {
   }
 
   shotTest('world overview with the sea and the rivers', (tester) async {
-    final c = await open(tester, played, map3d: true, zoom: 0.4, at: homeView);
+    final c = await open(tester, played, zoom: 0.4, at: homeView);
     // Riders walk from home to the sea; what they saw stays known.
     final home = played.buildings.firstWhere((b) => b.type == BuildingType.cityCenter && b.ownerID == 'ai_player_1').position;
     final notifier = c.read(gameStateProvider.notifier);

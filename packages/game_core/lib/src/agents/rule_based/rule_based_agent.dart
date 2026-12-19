@@ -89,7 +89,7 @@ class RuleBasedAgent implements PlayerAgent {
   }
 
   void _playTurn(AgentSession session) {
-    _memory.forgetMissing(session.state.units.map((u) => u.id).toSet());
+    _memory.forgetMissing(session.state.units);
     AiView.visionBonus[session.playerId] = profile.handicap.visionBonus;
     // The dials of the moment, and the profile they bend.
     if (profile.doctrines) {
