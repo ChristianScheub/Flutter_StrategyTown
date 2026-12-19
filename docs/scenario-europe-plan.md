@@ -149,7 +149,12 @@ difficulty, the existing win rule.
 | 3 | Start service, `GameSetup` fields, smoke test | merged | #209 |
 | 4 | Screens | merged | #210 |
 | 5 | Measurement and AI behaviour report (only at the end, report only) | merged | #211 |
-| 6 | Review by Opus, fixes, close the plan | in review | #213 |
+| 6 | Review by Opus, fixes, close the plan | merged | #213 |
+
+**State: all work packages are done and merged (2026-12-19).** What is not done is listed under "Open points
+and risks" and in the review section; the next steps would be the world map with 64 countries, a level per
+country by real strength, real mountain ranges, rivers and lakes, and the performance of 36 computer players
+(especially on the web), which is a separate problem by the owner's rule.
 
 ## How the work is run (autonomous)
 
@@ -270,3 +275,4 @@ beyond the selection at the start, cities by GDP, the country list). Real findin
 - 2026-12-19: WP5 merged (#211). WP6 (in review): the findings of the Opus review fixed (floods, camera,
   capital reach, level fallback, tests, plan text, generator input check); the free game's checksums are
   unchanged (`determinism_check`).
+- 2026-12-19: WP6 merged (#213). All work packages done; the hourly check-in is switched off.
