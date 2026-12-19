@@ -188,6 +188,10 @@ class PathFinder {
     }
   }
 
+  /// Whether every pair of players is at war under [a] exactly when it is
+  /// under [b] (all a search asks of the diplomacy).
+  static bool sameWars(Diplomacy a, Diplomacy b) => _Context._sameWars(a, b);
+
   static List<Position>? path(GameState state, Unit unit, Position target,
       {int maxNodes = 4000}) {
     if (unit.isNaval && TerrainEvents.stranded(state, unit)) return null;
