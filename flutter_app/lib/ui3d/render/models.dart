@@ -30,8 +30,14 @@ class ModelPainter {
   /// are made for it (see [spriteBelow]); [spriteBudgetUs]: most a frame
   /// spends making sprites, once it has made one; [spriteMaxPerFrame]: most
   /// sprites made in a frame (each is an image that the GPU has to draw
-  /// into, however little time it takes to start one).
-  ModelPainter({this.spriteSettleMs = 250, this.spriteBudgetUs = 6000, this.spriteMaxPerFrame = 24});
+  /// into, however little time it takes to start one), [spriteMaxPixelsPerFrame]:
+  /// most pixels of them (4 MB).
+  ModelPainter({
+    this.spriteSettleMs = 250,
+    this.spriteBudgetUs = 6000,
+    this.spriteMaxPerFrame = 24,
+    this.spriteMaxPixelsPerFrame = 1 << 20,
+  });
 
   final Map<String, TextPainter> _labels = {};
   final Paint _p = Paint()..isAntiAlias = true;
@@ -1209,9 +1215,9 @@ class ModelPainter {
         _seenAtMs = now;
       }
       if (scale <= spriteBelow && now - _seenAtMs >= spriteSettleMs) {
-        // Sprites made for a scale only a hair away (a thousandth: a pixel
-        // at the edge of the biggest) still look like the shapes; further
-        // away they would be resampled and soft.
+        // Sprites made for a scale only a hair away (a thousandth: half a
+        // pixel across the biggest) still look like the shapes; further away
+        // they would be resampled and soft.
         if ((scale - _spriteScale).abs() > _spriteScale * 0.001) {
           _spriteScale = scale;
           _noSprite.clear();
@@ -1221,6 +1227,7 @@ class ModelPainter {
         _grid = sprites.withSnap(!moved);
         _frameStartUs = _watch.elapsedMicroseconds;
         _baked = 0;
+        _bakedPixels = 0;
       }
     }
     if (_frame % 30 != 0) return;
@@ -1251,6 +1258,7 @@ class ModelPainter {
 
   final int spriteBudgetUs;
   final int spriteMaxPerFrame;
+  final int spriteMaxPixelsPerFrame;
 
   /// While an object is drawn from a sprite its model of shapes is kept (and
   /// made, this many a frame), so that the zoom starting to change finds
@@ -1258,8 +1266,10 @@ class ModelPainter {
   static const int _warmPerFrame = 6;
   int _warmed = 0;
 
-  /// Sprites above this many bytes are dropped (the ones not drawn lately).
+  /// Above this many bytes no sprites are made, and the ones not drawn lately
+  /// are dropped.
   static const int _maxSpriteBytes = 64 * 1024 * 1024;
+
 
   final Stopwatch _watch = Stopwatch()..start();
   final Map<Object, SpriteModel> _sprites = {};
@@ -1269,7 +1279,7 @@ class ModelPainter {
   int _spriteBytes = 0;
   bool _spritesWork = true;
   double _seenScale = 0, _spriteScale = 0, _lastTx = 0, _lastTy = 0;
-  int _seenAtMs = 0, _frameStartUs = 0, _baked = 0;
+  int _seenAtMs = 0, _frameStartUs = 0, _baked = 0, _bakedPixels = 0, _overLimitScan = -1;
 
   /// Where the scene lies, while sprites are drawn this frame.
   SpriteGrid? _grid;
@@ -1309,8 +1319,18 @@ class ModelPainter {
       return known;
     }
     if (_noSprite.contains(key)) return null;
-    if (_baked >= spriteMaxPerFrame) return null;
+    if (_baked >= spriteMaxPerFrame || _bakedPixels >= spriteMaxPixelsPerFrame) return null;
     if (_baked > 0 && _watch.elapsedMicroseconds - _frameStartUs > spriteBudgetUs) return null;
+    if (_spriteBytes >= _maxSpriteBytes) {
+      // Over the limit: what has not been drawn in the last frame goes (once a
+      // frame), and what is left is what is on the screen: no more is made
+      // until some of it leaves.
+      if (_overLimitScan != _frame) {
+        _overLimitScan = _frame;
+        _dropSprites((s) => _frame - s.used > 1);
+      }
+      if (_spriteBytes >= _maxSpriteBytes) return null;
+    }
     _baked++;
     // Drawn at the origin, so that it serves wherever such a model stands.
     final recorder = ModelRecorder(trackBounds: true);
@@ -1336,7 +1356,7 @@ class ModelPainter {
     }
     _sprites[key] = sprite;
     _spriteBytes += sprite.bytes;
-    if (_spriteBytes > _maxSpriteBytes) _dropSprites((s) => s != sprite && _frame - s.used > 1);
+    _bakedPixels += sprite.bytes ~/ 4;
     return sprite;
   }
 
@@ -1439,33 +1459,54 @@ class ModelPainter {
     model.play(canvas, t);
   }
 
-  /// The pictures of the model of [o] drawn as shapes (made if there are none
-  /// yet); null for what is drawn anew every frame (aircraft, ships).
-  CachedModel? _shapes(SceneObject o, Color owner, double t) {
-    if (o.kind == SceneKind.building) {
-      return _model(_buildingKey(o.building!, o.ground, owner, o.links), t,
-          (c) => building(c, o.building!, o.ground, owner, t, links: o.links));
-    }
-    if (o.unit case final u? when !u.isAir && !u.isNaval) {
-      return _model(_unitKey(u, o.ground, o.lift, owner), t, (c) => unit(c, u, o.ground, o.lift, owner, t));
-    }
+  /// What the pictures of the model of [o] drawn as shapes are kept under;
+  /// null for what is drawn anew every frame (aircraft, ships).
+  Object? _shapesKey(SceneObject o, Color owner) {
+    if (o.kind == SceneKind.building) return _buildingKey(o.building!, o.ground, owner, o.links);
+    if (o.unit case final u? when !u.isAir && !u.isNaval) return _unitKey(u, o.ground, o.lift, owner);
     return null;
   }
 
-  /// [o] is drawn from a sprite: its shapes are kept from being dropped, and
-  /// made if it has none (a few a frame, see [_warmPerFrame]).
+  /// The pictures of the model of [o] drawn as shapes (made if there are none
+  /// yet); null for what is drawn anew every frame (aircraft, ships).
+  CachedModel? _shapes(SceneObject o, Color owner, double t) {
+    final key = _shapesKey(o, owner);
+    if (key == null) return null;
+    if (o.building case final b?) {
+      return _model(key, t, (c) => building(c, b, o.ground, owner, t, links: o.links));
+    }
+    final u = o.unit!;
+    return _model(key, t, (c) => unit(c, u, o.ground, o.lift, owner, t));
+  }
+
+  /// [o] is drawn from a sprite: its shapes are kept from being dropped (and
+  /// found again for an object made anew, as the scene is when something
+  /// about it changes), and made if there are none: a few a frame, within the
+  /// time of the frame for sprites ([_warmPerFrame]).
   void _keepShapes(_Drawn slot, SceneObject o, Color owner, double t) {
     final model = slot.model;
     if (model != null && !model.disposed) {
       model.used = _frame;
       return;
     }
-    if (_warmed >= _warmPerFrame || o.kind == SceneKind.mine) return;
-    final made = _shapes(o, owner, t);
-    if (made == null) return;
+    final key = _shapesKey(o, owner);
+    if (key == null) return;
+    final known = _cache[key];
+    if (known != null) {
+      known.used = _frame;
+      slot.model = known;
+      return;
+    }
+    if (_warmed >= _warmPerFrame || _watch.elapsedMicroseconds - _frameStartUs > spriteBudgetUs) return;
     _warmed++;
-    slot.model = made;
+    slot.model = _shapes(o, owner, t);
   }
+
+  /// Whether [o] has its model of shapes at hand (for tests).
+  bool hasShapes(SceneObject o) => switch (o.drawn) {
+        final _Drawn d => d.model != null && !d.model!.disposed,
+        _ => false,
+      };
 
   /// [unit] the same way; aircraft and ships, which move all the time, are
   /// drawn anew.

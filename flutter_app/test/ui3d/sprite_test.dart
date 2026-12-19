@@ -39,50 +39,73 @@ SceneObject _unit(Unit u, Offset ground, {bool own = true}) => SceneObject(
 
 /// A grid of every building (two levels) and every land unit, standing on
 /// whole device pixels (a sprite then draws exactly what the shapes draw).
+///
+/// Close up (above zoom 1) the models are big: every third one only, in six
+/// columns, far enough apart not to overlap (see [_size]).
 List<(SceneObject, Color)> _objects(double zoom, {Offset nudge = Offset.zero}) {
   final px = 1 / (zoom * _dpr);
   final shift = Offset(nudge.dx * px, nudge.dy * px);
+  final big = zoom > 1;
+  // A point (base pixels) moved to a whole device pixel.
+  Offset whole(double x, double y) => Offset((x / px).roundToDouble() * px, (y / px).roundToDouble() * px);
   final out = <(SceneObject, Color)>[];
-  var i = 0;
+  var i = 0, n = 0;
   for (final type in BuildingType.values) {
     for (final level in [1, 4]) {
+      if (big && i++ % 3 != 0) continue;
       var b = Building.create(type, const Position(x: 0, y: 0), ownerID: 'me');
       b = b.copyWith(level: level, currentHealth: level == 4 ? (b.maxHealth * 0.6).round() : null);
-      final at = Offset(px * (60 + (i % 10) * 100), px * (110 + (i ~/ 10) * 90)) + shift;
+      final at = (big ? whole(70.0 + (n % 6) * 120, 110.0 + (n ~/ 6) * 130) : Offset(px * (60 + (i % 10) * 100), px * (110 + (i ~/ 10) * 90))) + shift;
+      n++;
       final links = type == BuildingType.wall && level == 4
           ? const [WallLink(1, 0, 0.5, 0), WallLink(0, 1, 0.72, 3.5)]
           : const <WallLink>[];
       out.add((_building(b, at, links: links), level == 1 ? Ui3dTheme.ownColor : Ui3dTheme.enemyColors.first));
-      i++;
+      if (!big) i++;
     }
   }
-  var k = 0;
+  var k = 0, m = 0;
+  final unitTop = 110.0 + ((n + 5) ~/ 6) * 130 + 20;
   for (final type in UnitType.values) {
     final u = TestUnit(
         id: 'u$k', position: const Position(x: 0, y: 0), ownerID: 'me', type: type, actionsLeft: k % 2,
         hp: k % 3 == 0 ? 3 : null);
     if (u.isAir || u.isNaval || type == UnitType.virtualTower) continue;
-    final at = Offset(px * (40 + (k % 16) * 50), px * (620 + (k ~/ 16) * 60)) + shift;
-    out.add((_unit(u, at), k.isEven ? Ui3dTheme.ownColor : Ui3dTheme.enemyColors[1]));
-    k++;
+    if (big && k++ % 2 != 0) continue;
+    final at = (big ? whole(50.0 + (m % 8) * 80, unitTop + (m ~/ 8) * 80) : Offset(px * (40 + (k % 16) * 50), px * (620 + (k ~/ 16) * 60))) + shift;
+    out.add((_unit(u, at), (big ? m : k).isEven ? Ui3dTheme.ownColor : Ui3dTheme.enemyColors[1]));
+    m++;
+    if (!big) k++;
   }
   return out;
+}
+
+/// The size of the sheet that [objects] stand on, in device pixels.
+(int, int) _size(double zoom, List<(SceneObject, Color)> objects) {
+  if (zoom <= 1) return (_w, _h);
+  var right = 0.0, bottom = 0.0;
+  for (final (o, _) in objects) {
+    right = right > o.ground.dx ? right : o.ground.dx;
+    bottom = bottom > o.ground.dy ? bottom : o.ground.dy;
+  }
+  return (((right + 70) * zoom * _dpr).ceil(), ((bottom + 40) * zoom * _dpr).ceil());
 }
 
 const int _w = 900, _h = 760;
 
 /// The objects as pixels (device pixels): drawn by [draw] on the grass, in
 /// the scene's transform for [zoom].
-Future<List<int>> _sheet(double zoom, void Function(Canvas canvas) draw, {double tx = 0, double ty = 0}) async {
+Future<List<int>> _sheet(double zoom, void Function(Canvas canvas) draw,
+    {double tx = 0, double ty = 0, int w = _w, int h = _h}) async {
   final recorder = ui.PictureRecorder();
   final canvas = Canvas(recorder);
-  canvas.drawRect(Rect.fromLTWH(0, 0, _w.toDouble(), _h.toDouble()), Paint()..color = Ui3dTheme.grass);
+  canvas.drawRect(Rect.fromLTWH(0, 0, w.toDouble(), h.toDouble()), Paint()..color = Ui3dTheme.grass);
   canvas.scale(_dpr);
   canvas.translate(tx, ty);
   canvas.scale(zoom);
   draw(canvas);
   final picture = recorder.endRecording();
-  final image = await picture.toImage(_w, _h);
+  final image = await picture.toImage(w, h);
   final bytes = await image.toByteData(format: ui.ImageByteFormat.rawRgba);
   picture.dispose();
   image.dispose();
@@ -90,7 +113,8 @@ Future<List<int>> _sheet(double zoom, void Function(Canvas canvas) draw, {double
 }
 
 /// A model painter whose sprites are on at once, whatever the frame costs.
-ModelPainter _spritePainter() => ModelPainter(spriteSettleMs: 0, spriteBudgetUs: 1 << 30, spriteMaxPerFrame: 1 << 20);
+ModelPainter _spritePainter() =>
+    ModelPainter(spriteSettleMs: 0, spriteBudgetUs: 1 << 30, spriteMaxPerFrame: 1 << 20, spriteMaxPixelsPerFrame: 1 << 30);
 
 /// How many values (of the four per pixel) differ by more than [by], and the
 /// largest difference.
@@ -109,9 +133,10 @@ void main() {
     test('at zoom $zoom a sprite looks like its shapes: nothing cut off, flags wave alike', () async {
       final grid = SpriteGrid(zoom, _dpr, 0, 0);
       final objects = _objects(zoom);
+      final size = _size(zoom, objects);
       final flat = ModelPainter();
       final sprites = _spritePainter();
-      Future<List<int>> shapesAt(double t) => _sheet(zoom, (canvas) {
+      Future<List<int>> shapesAt(double t) => _sheet(zoom, w: size.$1, h: size.$2, (canvas) {
             flat.beginFrame();
             for (final (o, owner) in objects) {
               if (o.building case final b?) {
@@ -126,20 +151,19 @@ void main() {
       // moving parts move, nothing else does.
       for (final t in [0.7, 0.7, 2.9, 5.35]) {
         final shapes = await shapesAt(t);
-        final fromSprites = await _sheet(zoom, (canvas) {
+        final fromSprites = await _sheet(zoom, w: size.$1, h: size.$2, (canvas) {
           sprites.beginFrame(sprites: grid);
           for (final (o, owner) in objects) {
             sprites.cachedObject(canvas, o, owner, t);
           }
         });
-        // (Rounding where translucent shapes overlap differs by a step or two, more where the shapes are big.)
-        final by = zoom > 1 ? 40 : 24;
+        // (Rounding where translucent shapes overlap differs by a step or two.)
+        final by = zoom > 1 ? 28 : 24;
         final (off, worst) = _compare(shapes, fromSprites, by: by);
         expect(off, 0, reason: 'at t=$t $off values off by more than $by (worst $worst)');
-        expect(worst, lessThan(zoom > 1 ? 48 : 32));
+        expect(worst, lessThan(32));
       }
-      // (The biggest models are no sprites close up: more than 512 pixels.)
-      expect(sprites.spriteCount, greaterThan(zoom > 1 ? 20 : 30));
+      expect(sprites.spriteCount, greaterThan(zoom > 1 ? 20 : 30), reason: 'sprites made');
       flat.dispose();
       sprites.dispose();
     });
@@ -151,11 +175,12 @@ void main() {
     test('at zoom $zoom, off the pixel grid, panning or still, sprites look like their shapes', () async {
       const tx = 13.37, ty = -7.61;
       final objects = _objects(zoom, nudge: const Offset(0.43, 0.29));
+      final size = _size(zoom, objects);
       final flat = ModelPainter();
       final sprites = _spritePainter();
       final grid = SpriteGrid(zoom, _dpr, tx, ty);
       for (final t in [0.7, 3.1]) {
-        final shapes = await _sheet(zoom, tx: tx, ty: ty, (canvas) {
+        final shapes = await _sheet(zoom, tx: tx, ty: ty, w: size.$1, h: size.$2, (canvas) {
           flat.beginFrame();
           for (final (o, owner) in objects) {
             if (o.building case final b?) {
@@ -167,7 +192,7 @@ void main() {
         });
         // Frame one: the camera has just moved (sprites unsnapped); frame two: it stands still (snapped).
         for (final still in [false, true]) {
-          final played = await _sheet(zoom, tx: tx, ty: ty, (canvas) {
+          final played = await _sheet(zoom, tx: tx, ty: ty, w: size.$1, h: size.$2, (canvas) {
             sprites.beginFrame(sprites: grid);
             for (final (o, owner) in objects) {
               sprites.cachedObject(canvas, o, owner, t);
@@ -180,7 +205,7 @@ void main() {
           expect(off / shapes.length, lessThan(0.001), reason: 'still=$still t=$t: $off values off by more than 80 (worst $worst)');
         }
       }
-      expect(sprites.spriteCount, greaterThan(zoom > 1 ? 20 : 30));
+      expect(sprites.spriteCount, greaterThan(zoom > 1 ? 20 : 30), reason: 'sprites made');
       flat.dispose();
       sprites.dispose();
     });
@@ -285,6 +310,79 @@ void main() {
       frame();
     }
     expect(models.shapeCount, 20);
+    models.dispose();
+  });
+
+  test('a scene made anew finds the shapes again for all its objects in one frame, and records nothing', () {
+    List<SceneObject> scene() {
+      final out = <SceneObject>[];
+      for (var i = 0; i < 20; i++) {
+        final b = Building.create(BuildingType.farm, const Position(x: 0, y: 0), ownerID: 'me');
+        out.add(_building(b, Offset(40.0 + i * 70, 100)));
+      }
+      return out;
+    }
+
+    final models = _spritePainter();
+    void frame(List<SceneObject> objects) {
+      final recorder = ui.PictureRecorder();
+      final canvas = Canvas(recorder);
+      models.beginFrame(sprites: SpriteGrid(0.4, _dpr, 0, 0));
+      for (final o in objects) {
+        models.cachedObject(canvas, o, Ui3dTheme.ownColor, 0);
+      }
+      recorder.endRecording().dispose();
+    }
+
+    final first = scene();
+    for (var i = 0; i < 5; i++) {
+      frame(first);
+    }
+    expect(models.shapeCount, 20);
+    // The same buildings in new scene objects (as when the selection changes): nothing to record, so all get theirs now.
+    final again = scene();
+    expect(again.where(models.hasShapes), isEmpty);
+    frame(again);
+    expect(again.where(models.hasShapes).length, 20);
+    expect(models.shapeCount, 20);
+    models.dispose();
+  });
+
+  test('big sprites are made a few at a time (pixels a frame), and all of them in the end', () {
+    final objects = _objects(1.8);
+    final grid = SpriteGrid(1.8, _dpr, 0, 0);
+    // 40000 pixels a frame: a model close up is 10000 to 60000.
+    final models = ModelPainter(
+        spriteSettleMs: 0, spriteBudgetUs: 1 << 30, spriteMaxPerFrame: 1 << 20, spriteMaxPixelsPerFrame: 40000);
+    final counts = <int>[];
+    for (var i = 0; i < 40; i++) {
+      final recorder = ui.PictureRecorder();
+      final canvas = Canvas(recorder);
+      models.beginFrame(sprites: grid);
+      for (final (o, owner) in objects) {
+        models.cachedObject(canvas, o, owner, 0);
+      }
+      recorder.endRecording().dispose();
+      counts.add(models.spriteCount);
+    }
+    expect(counts.first, inInclusiveRange(1, 3));
+    expect(counts.last, greaterThan(20));
+    // Never more than the pixels allow (a model close up is 10000 pixels at least), plus the one
+    // that may always be made; without the limit the first frame makes them all.
+    for (var i = 1; i < counts.length; i++) {
+      expect(counts[i] - counts[i - 1], lessThanOrEqualTo(6));
+    }
+    final free = _spritePainter();
+    final recorder = ui.PictureRecorder();
+    final canvas = Canvas(recorder);
+    free.beginFrame(sprites: grid);
+    // (New objects: the others remember the sprites they were drawn from.)
+    for (final (o, owner) in _objects(1.8)) {
+      free.cachedObject(canvas, o, owner, 0);
+    }
+    recorder.endRecording().dispose();
+    expect(free.spriteCount, greaterThan(20));
+    free.dispose();
     models.dispose();
   });
 
