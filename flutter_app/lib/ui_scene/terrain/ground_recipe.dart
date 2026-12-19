@@ -47,8 +47,10 @@ Float64List _rgb(int hex) => Float64List.fromList([
       (hex & 255) / 255,
     ]);
 
-final Float64List _grassLight = _rgb(0x6fa84a);
-final Float64List _grassDark = _rgb(0x4e8a3a);
+final Float64List _grassLight = _rgb(0x7fc04a);
+final Float64List _grassDark = _rgb(0x4f9a35);
+final Float64List _dirt = _rgb(0xa8764a);
+final Float64List _dirtDark = _rgb(0x7d5532);
 final Float64List _dryGrass = _rgb(0xa5b658);
 final Float64List _forestColour = _rgb(0x3b6b2e);
 final Float64List _sand = _rgb(0xd8c68f);
@@ -265,8 +267,10 @@ class _RecipeGroundJob implements GroundBakeJob {
     final big = _fbm(wx, wz, 2, 0.45, 4);
     final fine = _fbm(wx, wz, 6, 6, 3);
     final micro = _vn(wx * 12, wz * 12, 8);
-    final blades = 0.6 * _vn(wx * 12, wz * 2.4, 50) + 0.4 * _vn(wx * 2.4, wz * 12, 51);
-    final tuft = _vn(wx * 8, wz * 8, 52);
+    // Isotropic grain at two scales: no stripes, so a lawn does not look mown.
+    final blades = 0.55 * _vn(wx * 26, wz * 26, 50) + 0.45 * _vn(wx * 44, wz * 44, 51);
+    final tuft = _vn(wx * 9, wz * 9, 52);
+    final clump = _fbm(wx, wz, 5, 2.2, 3);
 
     // Grass: two greens, dry patches, blades and tufts.
     _r = _grassLight[0];
@@ -275,10 +279,22 @@ class _RecipeGroundJob implements GroundBakeJob {
     _mixTo(_grassDark, 1, big);
     final dry = _clamp01((_fbm(wx, wz, 8, 0.15, 4) - 0.55) * 3) * 0.6;
     _mixTo(_dryGrass, 1, dry);
-    final grassDetail = (0.78 + fine * 0.3) * (0.85 + blades * 0.3) * (0.9 + tuft * 0.2);
+    // Sharpened blade noise: dark gaps and bright tips give the grass a crisp grain.
+    final crisp = _clamp01((blades - 0.5) * 3 + 0.5);
+    final grassDetail = (0.7 + fine * 0.3) * (0.62 + crisp * 0.7) * (0.85 + tuft * 0.3) * (0.88 + clump * 0.3);
     _r *= grassDetail;
     _g *= grassDetail;
     _b *= grassDetail;
+
+    // Bare earth patches in the meadow, with a ragged edge, as in the reference.
+    final patch = _fbm(wx, wz, 21, 0.3, 3) + (micro - 0.5) * 0.08;
+    final dirtShare = _clamp01((patch - 0.5) * 7) * (1 - slope);
+    if (dirtShare > 0) {
+      final k = 0.85 + 0.3 * _vn(wx * 16, wz * 16, 23);
+      _mixRgb((_dirt[0] * (1 - micro) + _dirtDark[0] * micro) * k,
+          (_dirt[1] * (1 - micro) + _dirtDark[1] * micro) * k,
+          (_dirt[2] * (1 - micro) + _dirtDark[2] * micro) * k, dirtShare);
+    }
 
     // Forest floor.
     final forestShare = _clamp01(_gridAt(_forestG, wx, wz) * 1.3);

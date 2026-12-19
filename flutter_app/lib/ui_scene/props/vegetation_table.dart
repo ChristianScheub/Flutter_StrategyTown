@@ -163,13 +163,13 @@ class VegetationTable {
         PropVariant(id: 'bush_c', file: 'bush_c.glb', weight: 0.3, scaleMin: 0.8, scaleMax: 1.0, sways: true),
       ],
     ),
-    // Grass: tufts of tall grass, reed and small flowers on 45 % of the tiles.
+    // Grass: dense tufts of tall grass, reed and small flowers on nearly every tile.
     PropRule(
       name: 'grass_tufts',
       tileType: TileType.grass,
-      chance: 0.45,
-      minCount: 2,
-      maxCount: 4,
+      chance: 0.95,
+      minCount: 5,
+      maxCount: 10,
       variants: [
         PropVariant(id: 'grass_tall', file: 'grass_tall.glb', weight: 0.4, scaleMin: 0.7, scaleMax: 1.1, sways: true),
         PropVariant(id: 'grass_dry', file: 'grass_dry.glb', weight: 0.25, scaleMin: 0.7, scaleMax: 1.1, sways: true),
