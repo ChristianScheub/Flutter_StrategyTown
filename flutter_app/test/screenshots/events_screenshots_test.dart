@@ -101,6 +101,11 @@ void main() {
           await tester.tap(find.text('Decide later'));
           await settle(tester, frames: 4);
         }
+        // A first-time tip can cover the chip on a small screen: read it away first.
+        for (var i = 0; i < 3 && find.text('Understood').evaluate().isNotEmpty; i++) {
+          await tester.tap(find.text('Understood').first);
+          await settle(tester, frames: 4);
+        }
         await tester.tap(find.byKey(const ValueKey('roundReportChip')));
         await settle(tester, frames: 6);
         expect(find.textContaining('WEATHER'), findsOneWidget);

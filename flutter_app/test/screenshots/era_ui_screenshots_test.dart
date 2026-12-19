@@ -100,6 +100,16 @@ void main() {
     await settle(tester, frames: frames);
   }
 
+  /// A chip of the rival card: the window reaches under the bottom bar, so the
+  /// chip is scrolled up into the upper part of the window first.
+  Future<void> tapChip(WidgetTester tester, String tech) async {
+    final chip = find.byKey(ValueKey('catch-up-chip-$tech'));
+    Scrollable.ensureVisible(tester.element(chip), alignment: 0.2, duration: Duration.zero);
+    await settle(tester, frames: 3);
+    await tester.tap(chip);
+    await settle(tester, frames: 8);
+  }
+
   // 01 The research tree ------------------------------------------------------------------
   for (final (label, size) in sizes) {
     shotTest('research tree $label', (tester) async {
@@ -202,11 +212,33 @@ void main() {
       expect(c.read(gameStateProvider).researchOf(EraScenario.me).completed, contains('engineering'));
       expect(find.byKey(const ValueKey('eraBanner')), findsOneWidget);
       await shoot(tester, 'era-ui/05b-era-banner-later-eras-$label');
-      await tapKey(tester, 'eraBannerReport');
+      // A first-time tip card may cover the report: tap it away.
+      final tip = find.text('Understood');
+      if (tip.evaluate().isNotEmpty) {
+        await tester.tap(tip.first);
+        await settle(tester, frames: 6);
+      }
+      // An urgent report opens by itself (then the banner has no link to it).
+      if (find.byKey(const ValueKey('eraBannerReport')).evaluate().isNotEmpty) {
+        await tapKey(tester, 'eraBannerReport');
+      }
+      expect(find.byKey(ValueKey(size == portrait ? 'roundReportSheet' : 'roundReport')), findsOneWidget);
+      // "Done" is folded: open it (it may be open already).
       final done = find.textContaining('DONE');
-      if (done.evaluate().isNotEmpty) {
-        await tester.tap(done.first);
+      if (find.textContaining('Era reached').evaluate().isEmpty && done.evaluate().isNotEmpty) {
+        // The list of the report scrolls: bring the line in view first.
+        await tester.ensureVisible(done.first);
+        await settle(tester, frames: 2);
+        // On a low screen the report reaches under the bottom bar: the header
+        // is then not tappable by position, so its own handler is called.
+        final header = tester.widget<InkWell>(find.ancestor(of: done.first, matching: find.byType(InkWell)).first);
+        header.onTap!();
         await settle(tester, frames: 4);
+        // And the lines of "Done" are scrolled above the bar.
+        final list = find.descendant(
+            of: find.byKey(ValueKey(size == portrait ? 'roundReportSheet' : 'roundReport')), matching: find.byType(Scrollable));
+        await tester.drag(list.first, const Offset(0, -2000));
+        await settle(tester, frames: 3);
       }
       await settle(tester, frames: 4);
       expect(find.textContaining('Era reached'), findsOneWidget);
@@ -272,6 +304,15 @@ void main() {
     c.read(gameControllerProvider).endTurn();
     await settle(tester, frames: 6);
     ScaffoldMessenger.of(screen(tester)).clearSnackBars();
+    // The rivals of the scenario have no library, so the end of the round made
+    // them forget what they know: put their research back (it is the point of
+    // the cards).
+    final after = c.read(gameStateProvider);
+    c.read(gameStateProvider.notifier).loadGameState(after.copyWith(research: {
+      ...after.research,
+      for (final id in [EraScenario.rival1, EraScenario.rival2, EraScenario.rival3]) id: state.researchOf(id),
+    }));
+    await settle(tester, frames: 4);
     if (change != null) {
       c.read(gameStateProvider.notifier).loadGameState(change(c.read(gameStateProvider)));
       await settle(tester, frames: 4);
@@ -302,7 +343,7 @@ void main() {
     shotTest('deal builder with a technology $label', (tester) async {
       final c = await rivalCard(tester, base, size);
       final tech = tradable(c.read(gameStateProvider));
-      await tapKey(tester, 'catch-up-chip-${tech.id}', frames: 8);
+      await tapChip(tester, tech.id);
       expect(find.byKey(const ValueKey('deal-builder')), findsOneWidget);
       expect(find.byKey(const ValueKey('deal-tech-take')), findsOneWidget);
       await tapKey(tester, 'deal-quick-100', frames: 6);
@@ -322,7 +363,7 @@ void main() {
     shotTest('deal builder blocked by the time window $label', (tester) async {
       final c = await rivalCard(tester, base, size, change: windowed);
       final tech = RivalEraBlock.missing(c.read(gameStateProvider), EraScenario.me, EraScenario.rival3).first;
-      await tapKey(tester, 'catch-up-chip-${tech.id}', frames: 8);
+      await tapChip(tester, tech.id);
       expect(find.byKey(const ValueKey('deal-block-reason')), findsOneWidget);
       expect(find.textContaining('Time window: next trade in 2 rounds'), findsOneWidget);
       Scrollable.ensureVisible(tester.element(find.byKey(const ValueKey('deal-block-reason'))), alignment: 0.3, duration: Duration.zero);
