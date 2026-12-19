@@ -24,7 +24,8 @@ class SceneMapView extends StatefulWidget {
 
 class _SceneMapViewState extends State<SceneMapView> {
   final Scene _scene = Scene();
-  final List<SceneLayer> _layers = defaultSceneLayers();
+  List<SceneLayer> _layers = const [];
+  bool _disposed = false;
   bool _attached = false;
   double _time = 0;
 
@@ -35,7 +36,9 @@ class _SceneMapViewState extends State<SceneMapView> {
     _scene.add(Node(
       mesh: Mesh(PlaneGeometry(width: 4000, depth: 4000, segmentsX: 1, segmentsZ: 1), _ground()),
     )..position = vm.Vector3(0, -2, 0));
-    _attachLayers();
+    _attachLayers().catchError((Object e, StackTrace st) {
+      debugPrint('Realistic map layers failed: $e');
+    });
     _scene.directionalLight = DirectionalLight(
       direction: vm.Vector3(-0.55, -0.7, -0.5),
       color: vm.Vector3(1.0, 0.94, 0.82),
@@ -49,9 +52,17 @@ class _SceneMapViewState extends State<SceneMapView> {
     ..setBaseColor(const Rgba(0.30, 0.45, 0.20));
 
   Future<void> _attachLayers() async {
-    for (final layer in _layers) {
+    final layers = await buildSceneLayers();
+    if (_disposed) {
+      for (final layer in layers) {
+        layer.dispose();
+      }
+      return;
+    }
+    _layers = layers;
+    for (final layer in layers) {
       await layer.attach(_scene);
-      if (!mounted) return;
+      if (_disposed) return;
     }
     _attached = true;
   }
@@ -68,6 +79,7 @@ class _SceneMapViewState extends State<SceneMapView> {
 
   @override
   void dispose() {
+    _disposed = true;
     for (final layer in _layers) {
       layer.dispose();
     }
