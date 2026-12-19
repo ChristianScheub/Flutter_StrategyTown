@@ -4,6 +4,8 @@ import '../models/model_manifest_asset.dart';
 import '../models/model_table.dart';
 import '../models/objects_layer.dart';
 import '../scene_layer.dart';
+import '../terrain/ground_recipe.dart';
+import '../terrain/terrain_layer.dart';
 
 /// Lets the objects layer read the model table.
 class _TableLookup implements ModelLookup {
@@ -22,6 +24,7 @@ Future<List<SceneLayer>> buildSceneLayers() async {
   final table = ModelTable(manifest.entries);
   final library = SceneModelLibrary(manifest);
   return [
+    TerrainLayer(baker: RecipeGroundBaker()),
     ObjectsLayer(library: library, table: _TableLookup(table)),
   ];
 }
