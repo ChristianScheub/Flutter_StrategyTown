@@ -1,4 +1,5 @@
 import 'dart:math';
+import 'dart:typed_data';
 
 import '../../models/buildings/building.dart';
 import '../../models/game/game_state.dart';
@@ -52,17 +53,33 @@ class SiegeModule {
   /// Enemy towers with more of my fighters in their reach than they have
   /// shots: where my army stands at the enemy's towers in strength.
   List<Building> _shelteredTowers(AiView v) {
-    final fighters = [
-      for (final u in v.army)
-        if (!u.isAir && !u.isNaval) u.position,
-    ];
-    if (fighters.isEmpty) return const [];
-    return [
-      for (final t in v.knownEnemyTowers)
-        if (fighters.where((p) => p.manhattanDistance(t.position) <= v.towerRangeOf(t)).length >=
-            _shots(t) + shieldMargin)
-          t,
-    ];
+    // The places of my land and sea fighters as numbers.
+    final army = v.army;
+    final xs = Int32List(army.length), ys = Int32List(army.length);
+    var count = 0;
+    for (var i = 0; i < army.length; i++) {
+      final u = army[i];
+      if (u.isAir || u.isNaval) continue;
+      xs[count] = u.position.x;
+      ys[count] = u.position.y;
+      count++;
+    }
+    if (count == 0) return const [];
+    final towers = v.knownEnemyTowers;
+    final out = <Building>[];
+    for (var j = 0; j < towers.length; j++) {
+      final t = towers[j];
+      final tx = t.position.x, ty = t.position.y;
+      final reach = v.towerRangeOf(t);
+      final need = _shots(t) + shieldMargin;
+      // Counted only as far as the need goes.
+      var inReach = 0;
+      for (var i = 0; i < count && inReach < need; i++) {
+        if ((xs[i] - tx).abs() + (ys[i] - ty).abs() <= reach) inReach++;
+      }
+      if (inReach >= need) out.add(t);
+    }
+    return out;
   }
 
   /// Where the siege goes: the sheltered enemy towers, else the fighter of

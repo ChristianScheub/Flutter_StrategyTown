@@ -178,8 +178,22 @@ class FrontBuilder {
     final known = _known(world).detours;
     final key = (owner, from, target, wall, wallOwner);
     if (known.containsKey(key)) return known[key];
-    return known[key] = search();
+    // The same question in the world of an earlier round: the answer holds
+    // still when nothing that could change the search has changed (see
+    // [_Detour.holdsIn]).
+    final kept = _keptDetours[key];
+    if (kept != null && kept.holdsIn(world)) return known[key] = kept.length;
+    final length = known[key] = search();
+    if (length == null) {
+      _keptDetours.remove(key);
+    } else {
+      if (_keptDetours.length >= 2048) _keptDetours.clear();
+      _keptDetours[key] = _Detour(world, length, from, target);
+    }
+    return length;
   }
+
+  static final Map<(String, Position, Position, Position, String), _Detour> _keptDetours = {};
 
   /// The way from [from] to [target] in the game [world] without a wall more
   /// ([search] finds it), kept like the detours.
@@ -188,8 +202,21 @@ class FrontBuilder {
     final known = _known(world).routes;
     final key = (owner, from, target);
     if (known.containsKey(key)) return known[key];
-    return known[key] = search();
+    // Kept from an earlier round like the detours (the search of a way found
+    // in the box goes the same way: the same tiles, in the same order).
+    final kept = _keptRoutes[key];
+    if (kept != null && kept.holdsIn(world)) return known[key] = kept.value as List<Position>;
+    final route = known[key] = search();
+    if (route == null) {
+      _keptRoutes.remove(key);
+    } else {
+      if (_keptRoutes.length >= 512) _keptRoutes.clear();
+      _keptRoutes[key] = _Detour(world, route.length, from, target, route);
+    }
+    return route;
   }
+
+  static final Map<(String, Position, Position), _Detour> _keptRoutes = {};
 
   static _Ways _known(GameState world) {
     final last = _detours;
@@ -273,4 +300,74 @@ class _Ways {
   final Map<(String, Position, Position), List<Position>?> routes = {};
 
   _Ways(this.buildings, this.map, this.diplomacy);
+}
+
+/// A found way (its length, and the way itself for a route) from one start to
+/// a target in one world, with what it was found in (see
+/// [FrontBuilder._detourLength]).
+///
+/// The search only looks at tiles that a way no longer than the one it found
+/// can pass or touch: every tile it takes from the queue has its way from the
+/// start so far, plus the straight distance to the target, no longer than the
+/// way found, and the tiles it asks about are one step from those. In another
+/// world in which the tiles walk the same, the same buildings stand on all
+/// those tiles (changes elsewhere are not seen), and the same pairs of players
+/// are at war, the search goes the same way and finds the same.
+final class _Detour {
+  /// What was found: the length of the way, or the way itself.
+  final Object? value;
+  final TileMap map;
+  final Diplomacy diplomacy;
+  final List<Building> buildings;
+  final int length;
+  final int _fx, _fy, _tx, _ty;
+
+  _Detour(GameState world, this.length, Position from, Position target, [this.value])
+      : map = world.map,
+        diplomacy = world.diplomacy,
+        buildings = world.buildings,
+        _fx = from.x,
+        _fy = from.y,
+        _tx = target.x,
+        _ty = target.y;
+
+  static bool _walkable(Tile t) => t.isWalkable;
+  static bool _water(Tile t) => t.type == TileType.water;
+
+  /// Whether a tile at [p] could be looked at by the search (the way through
+  /// it, one step more for a tile next to one taken from the queue, and two
+  /// more to stay clear of the edge).
+  bool _near(Position p) =>
+      (p.x - _fx).abs() + (p.y - _fy).abs() + (p.x - _tx).abs() + (p.y - _ty).abs() <= length + 4;
+
+  bool holdsIn(GameState world) {
+    if (!identical(diplomacy, world.diplomacy) && !PathFinder.sameWars(diplomacy, world.diplomacy)) return false;
+    final now = world.map;
+    if (!identical(map, now) && !(TileMap.sameBy(map, now, _walkable) && TileMap.sameBy(map, now, _water))) {
+      return false;
+    }
+    final before = buildings, after = world.buildings;
+    if (identical(before, after)) return true;
+    // Buildings are added at the end; one that is replaced by another in the
+    // same place, of the same owner and kind (a unit trained, a hit taken)
+    // changes nothing a search asks. Any other change on those tiles (or a
+    // building taken out) is a change.
+    if (after.length < before.length) return false;
+    for (var i = 0; i < before.length; i++) {
+      final a = before[i], b = after[i];
+      if (identical(a, b)) continue;
+      if (a.position.x == b.position.x &&
+          a.position.y == b.position.y &&
+          a.ownerID == b.ownerID &&
+          a.type == b.type &&
+          (a is Wall) == (b is Wall)) {
+        continue;
+      }
+      if (_near(a.position) || _near(b.position)) return false;
+    }
+    for (var i = before.length; i < after.length; i++) {
+      if (_near(after[i].position)) return false;
+    }
+    return true;
+  }
 }

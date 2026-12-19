@@ -714,14 +714,21 @@ final class _TileIndex {
   }
 
   void _addAt(int key, int i) {
-    final at = index[key] ??= [];
     while (_slotOf.length <= i) {
       _slotOf.add(0);
       _listOf.add(null);
     }
-    _slotOf[i] = at.length;
+    var at = index[key];
+    if (at == null) {
+      // The first unit of a tile (most tiles hold one): a list of one, which
+      // is made at its size instead of growing to it.
+      index[key] = at = [i];
+      _slotOf[i] = 0;
+    } else {
+      _slotOf[i] = at.length;
+      at.add(i);
+    }
     _listOf[i] = at;
-    at.add(i);
   }
 
   void _takeAt(int key, int i) {

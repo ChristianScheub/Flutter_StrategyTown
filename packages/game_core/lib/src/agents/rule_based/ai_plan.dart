@@ -699,86 +699,145 @@ class AiPlan {
     minY -= pad;
     maxY += pad;
 
-    // A breadth-first flood fill from [from] in the order east, west, south,
-    // north, over the box, on arrays that every search reuses (the number of
-    // the search in the upper bits of a tile's cell says whether what it holds
-    // is current; the lower three bits: 1 not walkable, 2 found, 4 a goal).
-    // The table has a rim of one tile marked "not walkable", so the fill needs no
-    // test for the edge of the box, and the tiles' coordinates travel with the
-    // queue instead of being worked out from their place.
-    final w = maxX - minX + 3, h = maxY - minY + 3;
+    // The tiles joined to [from], found column by column: a seed is extended up
+    // and down as far as the tiles are open (walkable or a dam), then the two
+    // neighbouring columns are looked along that stretch for the stretches of
+    // open tiles there, whose first tile becomes a seed in turn. What the
+    // answer needs does not depend on the order the tiles are found in: a
+    // goal counts as reachable when it is joined to [from], or when so many
+    // tiles are that the search gives up ([landReachTiles]), or when all goals
+    // are found.
+    // The table holds one number per tile of the box, column after column,
+    // with a rim of one tile marked "not walkable", so the search needs no
+    // test for the edge of the box. The number of the search in the upper bits
+    // of a tile's cell says whether what it holds is current; the lower four
+    // bits: 1 not walkable, 2 found, 4 a goal, 8 walkable and not found yet.
+    final h = maxY - minY + 3, w = maxX - minX + 3;
     final size = w * h;
     if (_reachCell.length < size) {
       _reachCell = Uint32List(size);
       _reachRuns = 0;
     }
-    final cell = _reachCell, queue = _reachQueue, qx = _reachQx, qy = _reachQy;
-    final run = ++_reachRuns;
-    final tag = run << 3;
-    for (var x = 0; x < w; x++) {
-      cell[x] = tag | 1;
-      cell[(h - 1) * w + x] = tag | 1;
+    final cell = _reachCell;
+    // The numbers of the searches stay below 2^27 (what the cells hold below
+    // 2^31, where bit operations are exact on the web too).
+    if (_reachRuns >= 1 << 26) {
+      cell.fillRange(0, cell.length, 0);
+      _reachRuns = 0;
     }
-    for (var y = 1; y < h - 1; y++) {
-      cell[y * w] = tag | 1;
-      cell[y * w + w - 1] = tag | 1;
+    final tag = ++_reachRuns << 4;
+    for (var y = 0; y < h; y++) {
+      cell[y] = tag | 1;
+      cell[(w - 1) * h + y] = tag | 1;
+    }
+    for (var x = 1; x < w - 1; x++) {
+      cell[x * h] = tag | 1;
+      cell[x * h + h - 1] = tag | 1;
     }
     var wanted = 0;
     for (final g in goals) {
-      final i = (g.y - minY + 1) * w + (g.x - minX + 1);
-      if ((cell[i] >> 3) != run) {
+      final i = (g.x - minX + 1) * h + (g.y - minY + 1);
+      if ((cell[i] ^ tag) >= 16) {
         cell[i] = tag | 4;
         wanted++;
       }
     }
-    final start = (from.y - minY + 1) * w + (from.x - minX + 1);
-    cell[start] = tag | ((cell[start] >> 3) == run ? cell[start] & 4 : 0) | 2;
-    queue[0] = start;
-    qx[0] = from.x;
-    qy[0] = from.y;
-    var n = 1, head = 0, seen = 1, found = 0;
-    var complete = true;
-    while (head < n) {
-      if (seen > landReachTiles) {
-        complete = false;
+    _reachSeedsX[0] = from.x;
+    _reachSeedsY[0] = from.y;
+    _reachSeeds = 1;
+    _reachFound = 0;
+    // Seeds are taken in the order they were found (the search spreads like a
+    // wave, and ends early when all goals are near).
+    var head = 0, count = 0;
+    final noDams = dams.isEmpty;
+    var all = false;
+    while (head < _reachSeeds) {
+      final x = _reachSeedsX[head], y = _reachSeedsY[head];
+      head++;
+      // Index of a tile of this column: base + its y.
+      final base = (x - minX + 1) * h - minY + 1;
+      final at = base + y;
+      final d = cell[at] ^ tag;
+      final state = d < 16 ? d : 0;
+      // Found since it became a seed. The start is a seed whatever it is.
+      if (state & 2 != 0) continue;
+      cell[at] = tag | (state & 4) | 2;
+      _reachFound += (state >> 2) & 1;
+      final lo = _extend(cell, tag, base, y, -1, map, dams, noDams, x);
+      final hi = _extend(cell, tag, base, y, 1, map, dams, noDams, x);
+      count += hi - lo + 1;
+      if (_reachFound == wanted || count > landReachTiles) {
+        all = true;
         break;
       }
-      final pi = queue[head], px = qx[head], py = qy[head];
-      head++;
-      if (cell[pi] & 4 != 0) found++;
-      if (found == wanted) break;
-      for (var k = 0; k < 4; k++) {
-        final x = k == 0 ? px + 1 : k == 1 ? px - 1 : px;
-        final y = k == 2 ? py + 1 : k == 3 ? py - 1 : py;
-        final qi = k == 0 ? pi + 1 : k == 1 ? pi - 1 : k == 2 ? pi + w : pi - w;
-        final c = cell[qi];
-        final known = (c >> 3) == run;
-        if (known && c & 3 != 0) continue; // found, known not to be walkable, or the rim
-        final flags = known ? c & 4 : 0;
-        if (!map.getTileAt(x, y).isWalkable && !dams.contains((x + 16384) * 32768 + (y + 16384))) {
-          cell[qi] = tag | flags | 1;
-          continue;
-        }
-        cell[qi] = tag | flags | 2;
-        queue[n] = qi;
-        qx[n] = x;
-        qy[n++] = y;
-        seen++;
-      }
+      _seed(cell, tag, base - h, lo, hi, x - 1, map, dams, noDams);
+      _seed(cell, tag, base + h, lo, hi, x + 1, map, dams, noDams);
     }
-    final exhausted = head >= n;
     for (final g in goals) {
-      final c = cell[(g.y - minY + 1) * w + (g.x - minX + 1)];
-      out[_tileKey(g)] = (c & 2 != 0) || !(complete && exhausted) || found == wanted;
+      out[_tileKey(g)] = all || cell[(g.x - minX + 1) * h + (g.y - minY + 1)] & 2 != 0;
     }
     return out;
   }
 
+  /// Marks the open tiles of a column from the one next to [y] in the direction
+  /// [step] (the column's tiles are [base] plus their y); returns the y of the
+  /// last one found, or [y]. Counts the goals found in [_reachFound].
+  static int _extend(Uint32List cell, int tag, int base, int y, int step, TileMap map, Set<int> dams, bool noDams, int x) {
+    var found = 0;
+    var yy = y + step;
+    while (_open(cell, base + yy, tag, map, dams, noDams, x, yy)) {
+      final c = cell[base + yy];
+      found += (c >> 2) & 1;
+      cell[base + yy] = (c & ~8) | 2;
+      yy += step;
+    }
+    _reachFound += found;
+    return yy - step;
+  }
+
+  /// Looks along the tiles from [lo] to [hi] of the column at [nbase] (x: [nx])
+  /// for stretches of open tiles, and adds the first tile of each as a seed.
+  static void _seed(Uint32List cell, int tag, int nbase, int lo, int hi, int nx, TileMap map, Set<int> dams, bool noDams) {
+    var inStretch = false;
+    for (var ny = lo; ny <= hi; ny++) {
+      if (_open(cell, nbase + ny, tag, map, dams, noDams, nx, ny)) {
+        if (!inStretch) {
+          inStretch = true;
+          var n = _reachSeeds, xs = _reachSeedsX, ys = _reachSeedsY;
+          if (n == xs.length) {
+            xs = _reachSeedsX = Int32List(n * 2)..setRange(0, n, xs);
+            ys = _reachSeedsY = Int32List(n * 2)..setRange(0, n, ys);
+          }
+          xs[n] = nx;
+          ys[n++] = ny;
+          _reachSeeds = n;
+        }
+      } else {
+        inStretch = false;
+      }
+    }
+  }
+
+  /// Whether the tile ([x], [y]) at [at] in [cell] is walkable (or a dam) and
+  /// not found yet; asks the map once per tile and notes the answer.
+  @pragma('vm:prefer-inline')
+  static bool _open(Uint32List cell, int at, int tag, TileMap map, Set<int> dams, bool noDams, int x, int y) {
+    final d = cell[at] ^ tag;
+    final state = d < 16 ? d : 0;
+    if (state & 3 != 0) return false;
+    if (state & 8 != 0) return true;
+    if (map.isWalkableAt(x, y) || !noDams && dams.contains((x + 16384) * 32768 + (y + 16384))) {
+      cell[at] = tag | state | 8;
+      return true;
+    }
+    cell[at] = tag | state | 1;
+    return false;
+  }
+
   // Work areas of [landReachable]: see there.
   static Uint32List _reachCell = Uint32List(0);
-  static final Int32List _reachQueue = Int32List(landReachTiles + 8);
-  static final Int32List _reachQx = Int32List(landReachTiles + 8), _reachQy = Int32List(landReachTiles + 8);
-  static int _reachRuns = 0;
+  static Int32List _reachSeedsX = Int32List(1024), _reachSeedsY = Int32List(1024);
+  static int _reachRuns = 0, _reachSeeds = 0, _reachFound = 0;
 
   /// Steps by land (walkable tiles and dams, buildings left out) from every
   /// tile within [radius] of [goal] to it, by tile key; at most
@@ -855,36 +914,121 @@ final class LandField {
     ry[0] = 0;
     var n = 1, head = 0;
     var minX = 0, maxX = 0, minY = 0, maxY = 0;
+    final hasDams = dams != null && dams.isNotEmpty;
     while (head < n && n < cap) {
       final pi = queue[head], px = rx[head], py = ry[head]; // relative to the goal
       head++;
       final d = steps[pi] + 1;
-      for (var k = 0; k < 4; k++) {
-        final ax = k == 0 ? px + 1 : k == 1 ? px - 1 : px;
-        final ay = k == 2 ? py + 1 : k == 3 ? py - 1 : py;
-        if (ax.abs() + ay.abs() > r) continue;
-        final qi = (ay + r) * w + (ax + r);
-        final c = cell[qi];
-        if ((c >> 2) == run) continue; // found, or known not to be walkable
-        final qx = gx + ax, qy = gy + ay;
-        if (!map.getTileAt(qx, qy).isWalkable && !(dams != null && dams.contains((qx + 16384) * 32768 + (qy + 16384)))) {
-          cell[qi] = tag | 1;
-          continue;
+      // The four neighbours in the order east, west, south, north, written out
+      // (see [AiPlan.landReachable]); one outside the diamond, found, or known
+      // not to be walkable is passed by.
+      var ax = 0, ay = 0;
+      ax = px + 1;
+      ay = py;
+      if (ax.abs() + ay.abs() <= r) {
+        final qi = pi + 1;
+        if ((cell[qi] >> 2) != run) {
+          final qx = gx + ax, qy = gy + ay;
+          if (map.isWalkableAt(qx, qy) || hasDams && dams.contains((qx + 16384) * 32768 + (qy + 16384))) {
+            cell[qi] = tag | 2;
+            steps[qi] = d;
+            queue[n] = qi;
+            rx[n] = ax;
+            ry[n++] = ay;
+            if (ax < minX) {
+              minX = ax;
+            } else if (ax > maxX) {
+              maxX = ax;
+            }
+            if (ay < minY) {
+              minY = ay;
+            } else if (ay > maxY) {
+              maxY = ay;
+            }
+          } else {
+            cell[qi] = tag | 1;
+          }
         }
-        cell[qi] = tag | 2;
-        steps[qi] = d;
-        queue[n] = qi;
-        rx[n] = ax;
-        ry[n++] = ay;
-        if (ax < minX) {
-          minX = ax;
-        } else if (ax > maxX) {
-          maxX = ax;
+      }
+      ax = px - 1;
+      ay = py;
+      if (ax.abs() + ay.abs() <= r) {
+        final qi = pi - 1;
+        if ((cell[qi] >> 2) != run) {
+          final qx = gx + ax, qy = gy + ay;
+          if (map.isWalkableAt(qx, qy) || hasDams && dams.contains((qx + 16384) * 32768 + (qy + 16384))) {
+            cell[qi] = tag | 2;
+            steps[qi] = d;
+            queue[n] = qi;
+            rx[n] = ax;
+            ry[n++] = ay;
+            if (ax < minX) {
+              minX = ax;
+            } else if (ax > maxX) {
+              maxX = ax;
+            }
+            if (ay < minY) {
+              minY = ay;
+            } else if (ay > maxY) {
+              maxY = ay;
+            }
+          } else {
+            cell[qi] = tag | 1;
+          }
         }
-        if (ay < minY) {
-          minY = ay;
-        } else if (ay > maxY) {
-          maxY = ay;
+      }
+      ax = px;
+      ay = py + 1;
+      if (ax.abs() + ay.abs() <= r) {
+        final qi = pi + w;
+        if ((cell[qi] >> 2) != run) {
+          final qx = gx + ax, qy = gy + ay;
+          if (map.isWalkableAt(qx, qy) || hasDams && dams.contains((qx + 16384) * 32768 + (qy + 16384))) {
+            cell[qi] = tag | 2;
+            steps[qi] = d;
+            queue[n] = qi;
+            rx[n] = ax;
+            ry[n++] = ay;
+            if (ax < minX) {
+              minX = ax;
+            } else if (ax > maxX) {
+              maxX = ax;
+            }
+            if (ay < minY) {
+              minY = ay;
+            } else if (ay > maxY) {
+              maxY = ay;
+            }
+          } else {
+            cell[qi] = tag | 1;
+          }
+        }
+      }
+      ax = px;
+      ay = py - 1;
+      if (ax.abs() + ay.abs() <= r) {
+        final qi = pi - w;
+        if ((cell[qi] >> 2) != run) {
+          final qx = gx + ax, qy = gy + ay;
+          if (map.isWalkableAt(qx, qy) || hasDams && dams.contains((qx + 16384) * 32768 + (qy + 16384))) {
+            cell[qi] = tag | 2;
+            steps[qi] = d;
+            queue[n] = qi;
+            rx[n] = ax;
+            ry[n++] = ay;
+            if (ax < minX) {
+              minX = ax;
+            } else if (ax > maxX) {
+              maxX = ax;
+            }
+            if (ay < minY) {
+              minY = ay;
+            } else if (ay > maxY) {
+              maxY = ay;
+            }
+          } else {
+            cell[qi] = tag | 1;
+          }
         }
       }
     }

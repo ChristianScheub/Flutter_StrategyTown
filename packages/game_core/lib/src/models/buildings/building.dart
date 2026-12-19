@@ -298,7 +298,11 @@ abstract class Building extends Equatable {
 
   /// Template-Methode für Upgrade: ruft spezifische Upgrades der Subklasse ab
   /// The highest level of this building's type, or null if it has none.
-  int? get maxLevel => maxBuildingLevels[type];
+  int? get maxLevel => _maxLevels[type.index];
+
+  /// [maxBuildingLevels] by the index of the type (asked for every building
+  /// whose bonus is counted, so no hash look-up).
+  static final List<int?> _maxLevels = [for (final t in BuildingType.values) maxBuildingLevels[t]];
 
   /// Whether this building cannot be upgraded any further: its type's
   /// highest level, or an upgrade dearer than a store can ever hold.

@@ -77,25 +77,32 @@ class PathFinder {
   static Map<Position, int> _reachable(GameState state, Unit unit, int budget) {
     // The queue's buffers are used again from walk to walk; a walk started
     // while another runs gets its own.
-    if (_queueBusy) return _reachableWith(state, unit, budget, Int32List(256), Int32List(256), Int32List(256));
+    if (_queueBusy) {
+      return _reachableWith(state, unit, budget, Int32List(256), Int32List(256), Int32List(256), Int32List(256),
+          Int32List(256), Int32List(256));
+    }
     _queueBusy = true;
     try {
-      return _reachableWith(state, unit, budget, _qx, _qy, _qc);
+      return _reachableWith(state, unit, budget, _qx, _qy, _qc, _rx, _ry, _rc);
     } finally {
       _queueBusy = false;
     }
   }
 
   static Int32List _qx = Int32List(1024), _qy = Int32List(1024), _qc = Int32List(1024);
+
+  /// The tiles reached (not the start) with their costs, as the walk finds
+  /// them: made into the answer's lists once their number is known.
+  static Int32List _rx = Int32List(1024), _ry = Int32List(1024), _rc = Int32List(1024);
   static bool _queueBusy = false;
 
-  static Map<Position, int> _reachableWith(
-      GameState state, Unit unit, int budget, Int32List xs, Int32List ys, Int32List cs) {
+  static Map<Position, int> _reachableWith(GameState state, Unit unit, int budget, Int32List xs, Int32List ys,
+      Int32List cs, Int32List rx, Int32List ry, Int32List rc) {
     final ctx = _Context.of(state, unit);
     final start = unit.position;
     // The tiles reached in order with their costs (the answer); tiles outside
     // the array are remembered by key.
-    final cost = _ReachMap(start);
+    var found = 0;
     Set<int>? outside;
     // The tiles in the map are marked in an array around the start (asking
     // the map for every neighbour was most of the work); the walk, and so the
@@ -133,7 +140,22 @@ class PathFinder {
         } else {
           (outside ??= {}).add(_key(nx, ny));
         }
-        cost._add(Position(x: nx, y: ny), c + 1);
+        if (found == rx.length) {
+          final bx = Int32List(found * 2)..setRange(0, found, rx);
+          final by = Int32List(found * 2)..setRange(0, found, ry);
+          final bc = Int32List(found * 2)..setRange(0, found, rc);
+          if (identical(rx, _rx)) {
+            _rx = bx;
+            _ry = by;
+            _rc = bc;
+          }
+          rx = bx;
+          ry = by;
+          rc = bc;
+        }
+        rx[found] = nx;
+        ry[found] = ny;
+        rc[found++] = c + 1;
         if (enter == _Enter.yes) {
           // goal-only tiles are not walked through
           if (n == xs.length) {
@@ -155,7 +177,7 @@ class PathFinder {
         }
       }
     }
-    return cost.._index();
+    return _ReachMap(start, found, rx, ry, rc).._index();
   }
 
   static final Int32List _reachStamp = Int32List(_window * _window);
@@ -187,6 +209,10 @@ class PathFinder {
       c.enterCache = List.filled(4, null);
     }
   }
+
+  /// Whether every pair of players is at war under [a] exactly when it is
+  /// under [b] (all a search asks of the diplomacy).
+  static bool sameWars(Diplomacy a, Diplomacy b) => _Context._sameWars(a, b);
 
   static List<Position>? path(GameState state, Unit unit, Position target,
       {int maxNodes = 4000}) {
@@ -446,6 +472,13 @@ class PathFinder {
     return null;
   }
 
+  /// The tiles of [_pathInWindow]'s array, one number each: the search it
+  /// belongs to (14 bits, counted up from 1), the step that reached the tile
+  /// (2 bits) and the cost so far (15 bits: it stays below [_packedLimit]).
+  static final Int32List _cell = Int32List(_window * _window);
+  static int _cellGen = 0;
+  static const _cellValueMask = 0x7fff, _cellStepShift = 15, _cellGenShift = 17, _cellGenLast = 0x3fff;
+
   /// Orders of the queue must stay below this for [_pathInWindow] (a tile's
   /// place in the array takes 16 bits of an entry, the order the rest). An
   /// order is a cost plus the distance left, at most twice the tiles explored
@@ -466,17 +499,16 @@ class PathFinder {
   /// is then made again the general way.
   static List<Position>? _pathInWindow(_Context ctx, int sx, int sy, int tx, int ty, (int, int) shutKey, int maxNodes) {
     _leftWindow = false;
-    if (++_gen >= 0x3fffffff) {
-      _gStamp.fillRange(0, _gStamp.length, 0);
-      _gen = 1;
+    if (++_cellGen > _cellGenLast) {
+      _cell.fillRange(0, _cell.length, 0);
+      _cellGen = 1;
     }
-    final gen = _gen;
-    final gStamp = _gStamp, gValue = _gValue, stepAt = _step;
+    final gen = _cellGen;
+    final cell = _cell;
     final ox = sx - _half, oy = sy - _half;
     const startSlot = _half * _window + _half;
     final targetSlot = (tx - ox) * _window + (ty - oy);
-    gStamp[startSlot] = gen;
-    gValue[startSlot] = 0;
+    cell[startSlot] = gen << _cellGenShift;
     final owns = !_packedBusy;
     final open = owns ? (_packed.._n = 0) : _PackedHeap();
     if (owns) _packedBusy = true;
@@ -498,38 +530,48 @@ class PathFinder {
         while (explored < limit && open.isNotEmpty) {
           final slot = open.removeFirst();
           if (slot == targetSlot) {
-            final route = <Position>[];
+            // The route from the target back to the start, written into a list
+            // of its length from the end: no growing, no reversed copy.
+            var length = 0;
             var cur = targetSlot;
             while (cur != startSlot) {
-              route.add(Position(x: ox + (cur >> 8), y: oy + (cur & 255)));
-              final d = stepAt[cur];
+              length++;
+              final d = (cell[cur] >> _cellStepShift) & 3;
               cur = d == 0 ? cur - _window : (d == 1 ? cur + _window : (d == 2 ? cur - 1 : cur + 1));
             }
-            found = route.reversed.toList();
+            final route = List<Position>.filled(length, Position(x: ox + (targetSlot >> 8), y: oy + (targetSlot & 255)), growable: true);
+            cur = targetSlot;
+            for (var at = length - 1; at > 0; at--) {
+              final d = (cell[cur] >> _cellStepShift) & 3;
+              cur = d == 0 ? cur - _window : (d == 1 ? cur + _window : (d == 2 ? cur - 1 : cur + 1));
+              route[at - 1] = Position(x: ox + (cur >> 8), y: oy + (cur & 255));
+            }
+            found = route;
             break;
           }
           explored++;
           final ipx = slot >> 8, ipy = slot & 255;
           final px = ox + ipx, py = oy + ipy;
-          final base = gValue[slot] + 1;
+          final here = cell[slot];
+          final base = (here & _cellValueMask) + 1;
           // The tile this one was reached from is left out (see [_pathWith]).
-          final back = slot != startSlot ? stepAt[slot] ^ 1 : -1;
-          for (var di = 0; di < 4; di++) {
-            if (di == back) continue;
-            final nx = di == 0 ? px + 1 : (di == 1 ? px - 1 : px);
-            final ny = di == 2 ? py + 1 : (di == 3 ? py - 1 : py);
+          final back = slot != startSlot ? ((here >> _cellStepShift) & 3) ^ 1 : -1;
+          // The four neighbours in the order east, west, south, north, written
+          // out one after the other (a loop over them keeps a dozen values on the
+          // stack, and each knows which way it goes).
+          if (back != 0) {
+            final nx = px + 1, ny = py;
             final int enter;
-            final nk = _key(nx, ny);
-            if (hypoCache != null && nk == changedKey) {
+            if (hypoCache != null && _key(nx, ny) == changedKey) {
               enter = ctx.enterAt(nx, ny).index;
             } else {
               final cix = nx - cox, ciy = ny - coy;
               if (near != null && cix >= 0 && cix < _EnterCache._size && ciy >= 0 && ciy < _EnterCache._size) {
-                final at = cix * _EnterCache._size + ciy;
-                var known = near[at];
+                final nat = cix * _EnterCache._size + ciy;
+                var known = near[nat];
                 if (known == 0) {
-                  known = (baseCtx ?? ctx)._enterAt(nx, ny, nk, naval, captures).index + 1;
-                  near[at] = known;
+                  known = (baseCtx ?? ctx)._enterAt(nx, ny, _key(nx, ny), naval, captures).index + 1;
+                  near[nat] = known;
                 }
                 enter = known - 1;
               } else {
@@ -537,25 +579,144 @@ class PathFinder {
                 final place = ((nx & 31) << 5) | (ny & 31);
                 var known = chunk[place];
                 if (known == 0) {
-                  known = (baseCtx ?? ctx)._enterAt(nx, ny, nk, naval, captures).index + 1;
+                  known = (baseCtx ?? ctx)._enterAt(nx, ny, _key(nx, ny), naval, captures).index + 1;
                   chunk[place] = known;
                 }
                 enter = known - 1;
               }
             }
-            if (enter == _noIndex) continue;
-            if (enter == _goalOnlyIndex && !(nx == tx && ny == ty)) continue;
-            final ix = nx - ox, iy = ny - oy;
-            if (ix < 0 || ix >= _window || iy < 0 || iy >= _window) {
-              _leftWindow = true;
-              return null;
+            if (enter != _noIndex && (enter != _goalOnlyIndex || nx == tx && ny == ty)) {
+              final ix = ipx + (1), iy = ipy + (0);
+              if (ix < 0 || ix >= _window || iy < 0 || iy >= _window) {
+                _leftWindow = true;
+                return null;
+              }
+              final at = slot + (256);
+              final was = cell[at];
+              if (was >> _cellGenShift != gen || base < (was & _cellValueMask)) {
+                cell[at] = (gen << _cellGenShift) | (0 << _cellStepShift) | base;
+                open.add(base + (nx - tx).abs() + (ny - ty).abs(), at);
+              }
             }
-            final at = ix * _window + iy;
-            if (gStamp[at] != gen || base < gValue[at]) {
-              gStamp[at] = gen;
-              gValue[at] = base;
-              stepAt[at] = di;
-              open.add(base + (nx - tx).abs() + (ny - ty).abs(), at);
+          }
+          if (back != 1) {
+            final nx = px - 1, ny = py;
+            final int enter;
+            if (hypoCache != null && _key(nx, ny) == changedKey) {
+              enter = ctx.enterAt(nx, ny).index;
+            } else {
+              final cix = nx - cox, ciy = ny - coy;
+              if (near != null && cix >= 0 && cix < _EnterCache._size && ciy >= 0 && ciy < _EnterCache._size) {
+                final nat = cix * _EnterCache._size + ciy;
+                var known = near[nat];
+                if (known == 0) {
+                  known = (baseCtx ?? ctx)._enterAt(nx, ny, _key(nx, ny), naval, captures).index + 1;
+                  near[nat] = known;
+                }
+                enter = known - 1;
+              } else {
+                final chunk = seen!.chunkOf(nx, ny);
+                final place = ((nx & 31) << 5) | (ny & 31);
+                var known = chunk[place];
+                if (known == 0) {
+                  known = (baseCtx ?? ctx)._enterAt(nx, ny, _key(nx, ny), naval, captures).index + 1;
+                  chunk[place] = known;
+                }
+                enter = known - 1;
+              }
+            }
+            if (enter != _noIndex && (enter != _goalOnlyIndex || nx == tx && ny == ty)) {
+              final ix = ipx + (-1), iy = ipy + (0);
+              if (ix < 0 || ix >= _window || iy < 0 || iy >= _window) {
+                _leftWindow = true;
+                return null;
+              }
+              final at = slot + (-256);
+              final was = cell[at];
+              if (was >> _cellGenShift != gen || base < (was & _cellValueMask)) {
+                cell[at] = (gen << _cellGenShift) | (1 << _cellStepShift) | base;
+                open.add(base + (nx - tx).abs() + (ny - ty).abs(), at);
+              }
+            }
+          }
+          if (back != 2) {
+            final nx = px, ny = py + 1;
+            final int enter;
+            if (hypoCache != null && _key(nx, ny) == changedKey) {
+              enter = ctx.enterAt(nx, ny).index;
+            } else {
+              final cix = nx - cox, ciy = ny - coy;
+              if (near != null && cix >= 0 && cix < _EnterCache._size && ciy >= 0 && ciy < _EnterCache._size) {
+                final nat = cix * _EnterCache._size + ciy;
+                var known = near[nat];
+                if (known == 0) {
+                  known = (baseCtx ?? ctx)._enterAt(nx, ny, _key(nx, ny), naval, captures).index + 1;
+                  near[nat] = known;
+                }
+                enter = known - 1;
+              } else {
+                final chunk = seen!.chunkOf(nx, ny);
+                final place = ((nx & 31) << 5) | (ny & 31);
+                var known = chunk[place];
+                if (known == 0) {
+                  known = (baseCtx ?? ctx)._enterAt(nx, ny, _key(nx, ny), naval, captures).index + 1;
+                  chunk[place] = known;
+                }
+                enter = known - 1;
+              }
+            }
+            if (enter != _noIndex && (enter != _goalOnlyIndex || nx == tx && ny == ty)) {
+              final ix = ipx + (0), iy = ipy + (1);
+              if (ix < 0 || ix >= _window || iy < 0 || iy >= _window) {
+                _leftWindow = true;
+                return null;
+              }
+              final at = slot + (1);
+              final was = cell[at];
+              if (was >> _cellGenShift != gen || base < (was & _cellValueMask)) {
+                cell[at] = (gen << _cellGenShift) | (2 << _cellStepShift) | base;
+                open.add(base + (nx - tx).abs() + (ny - ty).abs(), at);
+              }
+            }
+          }
+          if (back != 3) {
+            final nx = px, ny = py - 1;
+            final int enter;
+            if (hypoCache != null && _key(nx, ny) == changedKey) {
+              enter = ctx.enterAt(nx, ny).index;
+            } else {
+              final cix = nx - cox, ciy = ny - coy;
+              if (near != null && cix >= 0 && cix < _EnterCache._size && ciy >= 0 && ciy < _EnterCache._size) {
+                final nat = cix * _EnterCache._size + ciy;
+                var known = near[nat];
+                if (known == 0) {
+                  known = (baseCtx ?? ctx)._enterAt(nx, ny, _key(nx, ny), naval, captures).index + 1;
+                  near[nat] = known;
+                }
+                enter = known - 1;
+              } else {
+                final chunk = seen!.chunkOf(nx, ny);
+                final place = ((nx & 31) << 5) | (ny & 31);
+                var known = chunk[place];
+                if (known == 0) {
+                  known = (baseCtx ?? ctx)._enterAt(nx, ny, _key(nx, ny), naval, captures).index + 1;
+                  chunk[place] = known;
+                }
+                enter = known - 1;
+              }
+            }
+            if (enter != _noIndex && (enter != _goalOnlyIndex || nx == tx && ny == ty)) {
+              final ix = ipx + (0), iy = ipy + (-1);
+              if (ix < 0 || ix >= _window || iy < 0 || iy >= _window) {
+                _leftWindow = true;
+                return null;
+              }
+              final at = slot + (-1);
+              final was = cell[at];
+              if (was >> _cellGenShift != gen || base < (was & _cellValueMask)) {
+                cell[at] = (gen << _cellGenShift) | (3 << _cellStepShift) | base;
+                open.add(base + (nx - tx).abs() + (ny - ty).abs(), at);
+              }
             }
           }
         }
@@ -626,7 +787,7 @@ class _EnterCache {
   /// The chunk with the tile ([x], [y]); its place for that tile is
   /// `((x & 31) << 5) | (y & 31)`.
   Uint8List chunkOf(int x, int y) {
-    final cx = x >> 5, cy = y >> 5;
+    final cx = Position.floorShift(x, 5), cy = Position.floorShift(y, 5);
     final key = (cx + 1048576) * 2097152 + (cy + 1048576);
     if (key == _lastChunkKey) return _lastChunk!;
     final dx = cx + 32, dy = cy + 32;
@@ -1021,12 +1182,13 @@ class _Context {
     if (_air) return hostileUnits.contains(k) ? _Enter.no : _Enter.yes;
     final marks = buildingTiles.at(k, x, y);
     if (marks & _BuildingTiles.foreign != 0) return _Enter.no;
-    final tile = state.map.getTileAt(x, y);
+    final map = state.map;
     final dam = marks & _BuildingTiles.dam != 0;
-    // Boats sail on water only, everything else walks on land.
+    // Boats sail on water only, everything else walks on land (a dam lets it
+    // cross water); the tile itself is only looked at when the answer needs it.
     if (naval) {
-      if (tile.type != TileType.water || dam) return _Enter.no;
-    } else if (!(tile.isWalkable || (tile.type == TileType.water && dam))) {
+      if (dam || map.getTileAt(x, y).type != TileType.water) return _Enter.no;
+    } else if (!map.isWalkableAt(x, y) && !(dam && map.getTileAt(x, y).type == TileType.water)) {
       return _Enter.no;
     }
     if (hostileUnits.contains(k)) return _Enter.no;
@@ -1078,16 +1240,20 @@ final class _ReachKey {
 /// lookups. Read only.
 final class _ReachMap extends MapBase<Position, int> {
   final List<Position> _tiles;
-  final List<int> _costs = [0];
+  final Int32List _costs;
   Int32List _slots = _noSlots;
 
   static final _noSlots = Int32List(0);
 
-  _ReachMap(Position start) : _tiles = [start];
-
-  void _add(Position p, int c) {
-    _tiles.add(p);
-    _costs.add(c);
+  /// The start (cost 0), then the [count] tiles ([xs], [ys], with [cs]) in the
+  /// order they were reached; the lists are made at their size once.
+  _ReachMap(Position start, int count, Int32List xs, Int32List ys, Int32List cs)
+      : _tiles = List<Position>.filled(count + 1, start, growable: true),
+        _costs = Int32List(count + 1) {
+    for (var i = 0; i < count; i++) {
+      _tiles[i + 1] = Position(x: xs[i], y: ys[i]);
+    }
+    _costs.setRange(1, count + 1, cs);
   }
 
   // [cap] is a power of two: the mask is the remainder (also for a negative sum).
@@ -1289,6 +1455,8 @@ class _KeyHeap {
 /// tile's place in the array in the lower 16. Compared by the order alone, with
 /// the same comparisons and swaps, so ties come out in the same order.
 class _PackedHeap {
+  static const _orderMask = ~0xffff;
+
   Int32List _h = Int32List(1024);
   int _n = 0;
 
@@ -1301,10 +1469,14 @@ class _PackedHeap {
       _h = next;
     }
     final h = _h;
+    // An entry stays below a parent whose order is not above its own: the
+    // parent (order in the upper bits) is at most the entry's order, with any
+    // place, exactly when it is not above [top].
+    final top = (f << 16) | 0xffff;
     while (i > 0) {
       final parent = (i - 1) >> 1;
       final p = h[parent];
-      if (f >= p >> 16) break;
+      if (p <= top) break;
       h[i] = p;
       i = parent;
     }
@@ -1312,37 +1484,37 @@ class _PackedHeap {
   }
 
   /// Removes the entry with the smallest order and returns its place.
+  @pragma('vm:never-inline')
   int removeFirst() {
     final h = _h;
     final top = h[0] & 0xffff;
     final n = --_n;
     if (n > 0) {
       final last = h[n];
-      final f = last >> 16;
+      // The order of the entry in the upper bits (a child's order is below it
+      // exactly when the child, as a whole, is below this).
+      final key = last & _orderMask;
       var i = 0;
       while (true) {
-        final l = 2 * i + 1;
-        if (l >= n) break;
-        var m = i;
-        var mf = f;
-        var mv = last;
-        final lv = h[l];
-        if ((lv >> 16) < mf) {
-          m = l;
-          mf = lv >> 16;
-          mv = lv;
-        }
-        final r = l + 1;
+        var c = 2 * i + 1;
+        if (c >= n) break;
+        var cv = h[c];
+        var ck = cv & _orderMask;
+        final r = c + 1;
         if (r < n) {
           final rv = h[r];
-          if ((rv >> 16) < mf) {
-            m = r;
-            mv = rv;
+          final rk = rv & _orderMask;
+          // The right one only when it is smaller than the left (not equal).
+          if (rk < ck) {
+            c = r;
+            cv = rv;
+            ck = rk;
           }
         }
-        if (m == i) break;
-        h[i] = mv;
-        i = m;
+        // The smaller child moves up only when it is smaller than the entry.
+        if (ck >= key) break;
+        h[i] = cv;
+        i = c;
       }
       h[i] = last;
     }

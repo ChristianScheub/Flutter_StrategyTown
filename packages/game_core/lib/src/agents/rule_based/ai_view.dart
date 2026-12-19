@@ -21,6 +21,7 @@ import '../../rules/research_rules.dart';
 import '../../rules/terrain_events.dart';
 import '../../rules/tile_area.dart';
 import '../../rules/veteran_rules.dart';
+import 'cell_index.dart';
 
 /// A read-only snapshot of the game from one player's point of view.
 ///
@@ -462,10 +463,17 @@ class AiView {
   }
 
   /// Units that see farther than the rest (scout planes), with how much.
-  late final List<(Position, int)> _farEyes = [
-    for (final u in myUnits)
-      if (u.spec.vision > 0) (u.position, u.spec.vision),
-  ];
+  late final List<(Position, int)> _farEyes = _makeFarEyes();
+
+  List<(Position, int)> _makeFarEyes() {
+    final out = <(Position, int)>[];
+    final mine = myUnits;
+    for (var i = 0, n = mine.length; i < n; i++) {
+      final u = mine[i];
+      if (u.spec.vision > 0) out.add((u.position, u.spec.vision));
+    }
+    return out;
+  }
 
   /// Cells of a third of the sight: most cells near an enemy lie wholly
   /// within or wholly beyond sight, so few eyes are looked at one by one.
@@ -1421,7 +1429,7 @@ class AiView {
     final tx = target.x, ty = target.y;
     final sx = probe.position.x, sy = probe.position.y;
     bool enterable(int x, int y) =>
-        state.map.getTileAt(x, y).isWalkable && !blockedBuildings.contains(key(x, y));
+        state.map.isWalkableAt(x, y) && !blockedBuildings.contains(key(x, y));
     // A route ends at the target and only steps on enterable tiles. If the
     // target's area of such tiles is small and the probe is not next to it,
     // there is no route and the search below could only fail (it would look
@@ -1437,6 +1445,7 @@ class AiView {
       _breachCostStamp.fillRange(0, _breachCostStamp.length, 0);
       _breachDistStamp.fillRange(0, _breachDistStamp.length, 0);
       _breachFromStamp.fillRange(0, _breachFromStamp.length, 0);
+      _breachBlockedStamp.fillRange(0, _breachBlockedStamp.length, 0);
       _breachGen = 1;
     }
     final gen = _breachGen;
@@ -1447,60 +1456,188 @@ class AiView {
       return ix >= 0 && ix < size && iy >= 0 && iy < size ? ix * size + iy : -1;
     }
 
+    // The tiles with a building that blocks (not a wall, not the target) are
+    // stamped in an array around the start too, and kept in a set beyond it.
+    final blockedStamp = _breachBlockedStamp;
+    final farBlocked = <int>{};
+    for (final k in blockedBuildings) {
+      final bx = k ~/ 32768 - 16384, by = k % 32768 - 16384;
+      final slotAt = slot(bx, by);
+      if (slotAt < 0) {
+        farBlocked.add(k);
+      } else {
+        blockedStamp[slotAt] = gen;
+      }
+    }
     final farCost = <int, double>{}, farDist = <int, double>{};
     final farFrom = <int, int>{};
-    double tileCost(int x, int y, int k) {
-      final at = slot(x, y);
-      if (at < 0) return farCost[k] ??= costAt(x, y, k);
-      if (_breachCostStamp[at] == gen) return _breachCost[at];
-      final c = costAt(x, y, k);
-      _breachCostStamp[at] = gen;
-      _breachCost[at] = c;
-      return c;
-    }
-
-    double distAt(int x, int y, int k) {
-      final at = slot(x, y);
-      if (at < 0) return farDist[k] ?? double.infinity;
-      return _breachDistStamp[at] == gen ? _breachDist[at] : double.infinity;
-    }
-
-    double h(int x, int y) => ((x - tx).abs() + (y - ty).abs()).toDouble();
+    final map = state.map;
+    final costs = _breachCost, dists = _breachDist, froms = _breachFrom;
+    final costStamp = _breachCostStamp, distStamp = _breachDistStamp, fromStamp = _breachFromStamp;
     final open = CostHeap();
     final targetKey = key(tx, ty);
     final startAt = slot(sx, sy);
-    _breachDistStamp[startAt] = gen;
-    _breachDist[startAt] = 0;
-    open.add(h(sx, sy), sx, sy);
+    distStamp[startAt] = gen;
+    dists[startAt] = 0;
+    open.add(((sx - tx).abs() + (sy - ty).abs()).toDouble(), sx, sy);
     var explored = 0;
     while (open.isNotEmpty && explored < 40000) {
       open.removeFirst();
       final f = open.lastCost, px = open.lastX, py = open.lastY;
       final pk = key(px, py);
-      final d = distAt(px, py, pk);
-      if (f > d + h(px, py) + 1e-9) continue;
+      final pat = slot(px, py);
+      final d = pat < 0 ? (farDist[pk] ?? double.infinity) : (distStamp[pat] == gen ? dists[pat] : double.infinity);
+      if (f > d + ((px - tx).abs() + (py - ty).abs()).toDouble() + 1e-9) continue;
       if (pk == targetKey) break;
       explored++;
-      for (var di = 0; di < 4; di++) {
-        final nx = di == 0 ? px + 1 : (di == 1 ? px - 1 : px);
-        final ny = di == 2 ? py + 1 : (di == 3 ? py - 1 : py);
-        if (!state.map.getTileAt(nx, ny).isWalkable) continue;
-        final nk = key(nx, ny);
-        if (blockedBuildings.contains(nk)) continue; // units can be fought, so they only cost extra
-        final nd = d + tileCost(nx, ny, nk);
-        final at = slot(nx, ny);
-        if (at < 0) {
-          if (nd < (farDist[nk] ?? double.infinity)) {
-            farDist[nk] = nd;
-            farFrom[nk] = pk;
-            open.add(nd + h(nx, ny), nx, ny);
+      // The four neighbours in the order east, west, south, north, written out
+      // one after the other (a loop over them keeps a dozen values on the stack).
+      {
+        final nx = px + 1, ny = py;
+        if (map.isWalkableAt(nx, ny)) {
+          final ix = nx - ox, iy = ny - oy;
+          if (ix >= 0 && ix < size && iy >= 0 && iy < size) {
+            final at = ix * size + iy;
+            if (blockedStamp[at] != gen) { // units can be fought, so they only cost extra
+              final double c;
+              if (costStamp[at] == gen) {
+                c = costs[at];
+              } else {
+                c = costAt(nx, ny, key(nx, ny));
+                costStamp[at] = gen;
+                costs[at] = c;
+              }
+              final nd = d + c;
+              if (nd < (distStamp[at] == gen ? dists[at] : double.infinity)) {
+                distStamp[at] = gen;
+                dists[at] = nd;
+                fromStamp[at] = gen;
+                froms[at] = 0;
+                open.add(nd + ((nx - tx).abs() + (ny - ty).abs()).toDouble(), nx, ny);
+              }
+            }
+          } else {
+            final nk = key(nx, ny);
+            if (!farBlocked.contains(nk)) {
+              final nd = d + (farCost[nk] ??= costAt(nx, ny, nk));
+              if (nd < (farDist[nk] ?? double.infinity)) {
+                farDist[nk] = nd;
+                farFrom[nk] = pk;
+                open.add(nd + ((nx - tx).abs() + (ny - ty).abs()).toDouble(), nx, ny);
+              }
+            }
           }
-        } else if (nd < (_breachDistStamp[at] == gen ? _breachDist[at] : double.infinity)) {
-          _breachDistStamp[at] = gen;
-          _breachDist[at] = nd;
-          _breachFromStamp[at] = gen;
-          _breachFrom[at] = di;
-          open.add(nd + h(nx, ny), nx, ny);
+        }
+      }
+      {
+        final nx = px - 1, ny = py;
+        if (map.isWalkableAt(nx, ny)) {
+          final ix = nx - ox, iy = ny - oy;
+          if (ix >= 0 && ix < size && iy >= 0 && iy < size) {
+            final at = ix * size + iy;
+            if (blockedStamp[at] != gen) { // units can be fought, so they only cost extra
+              final double c;
+              if (costStamp[at] == gen) {
+                c = costs[at];
+              } else {
+                c = costAt(nx, ny, key(nx, ny));
+                costStamp[at] = gen;
+                costs[at] = c;
+              }
+              final nd = d + c;
+              if (nd < (distStamp[at] == gen ? dists[at] : double.infinity)) {
+                distStamp[at] = gen;
+                dists[at] = nd;
+                fromStamp[at] = gen;
+                froms[at] = 1;
+                open.add(nd + ((nx - tx).abs() + (ny - ty).abs()).toDouble(), nx, ny);
+              }
+            }
+          } else {
+            final nk = key(nx, ny);
+            if (!farBlocked.contains(nk)) {
+              final nd = d + (farCost[nk] ??= costAt(nx, ny, nk));
+              if (nd < (farDist[nk] ?? double.infinity)) {
+                farDist[nk] = nd;
+                farFrom[nk] = pk;
+                open.add(nd + ((nx - tx).abs() + (ny - ty).abs()).toDouble(), nx, ny);
+              }
+            }
+          }
+        }
+      }
+      {
+        final nx = px, ny = py + 1;
+        if (map.isWalkableAt(nx, ny)) {
+          final ix = nx - ox, iy = ny - oy;
+          if (ix >= 0 && ix < size && iy >= 0 && iy < size) {
+            final at = ix * size + iy;
+            if (blockedStamp[at] != gen) { // units can be fought, so they only cost extra
+              final double c;
+              if (costStamp[at] == gen) {
+                c = costs[at];
+              } else {
+                c = costAt(nx, ny, key(nx, ny));
+                costStamp[at] = gen;
+                costs[at] = c;
+              }
+              final nd = d + c;
+              if (nd < (distStamp[at] == gen ? dists[at] : double.infinity)) {
+                distStamp[at] = gen;
+                dists[at] = nd;
+                fromStamp[at] = gen;
+                froms[at] = 2;
+                open.add(nd + ((nx - tx).abs() + (ny - ty).abs()).toDouble(), nx, ny);
+              }
+            }
+          } else {
+            final nk = key(nx, ny);
+            if (!farBlocked.contains(nk)) {
+              final nd = d + (farCost[nk] ??= costAt(nx, ny, nk));
+              if (nd < (farDist[nk] ?? double.infinity)) {
+                farDist[nk] = nd;
+                farFrom[nk] = pk;
+                open.add(nd + ((nx - tx).abs() + (ny - ty).abs()).toDouble(), nx, ny);
+              }
+            }
+          }
+        }
+      }
+      {
+        final nx = px, ny = py - 1;
+        if (map.isWalkableAt(nx, ny)) {
+          final ix = nx - ox, iy = ny - oy;
+          if (ix >= 0 && ix < size && iy >= 0 && iy < size) {
+            final at = ix * size + iy;
+            if (blockedStamp[at] != gen) { // units can be fought, so they only cost extra
+              final double c;
+              if (costStamp[at] == gen) {
+                c = costs[at];
+              } else {
+                c = costAt(nx, ny, key(nx, ny));
+                costStamp[at] = gen;
+                costs[at] = c;
+              }
+              final nd = d + c;
+              if (nd < (distStamp[at] == gen ? dists[at] : double.infinity)) {
+                distStamp[at] = gen;
+                dists[at] = nd;
+                fromStamp[at] = gen;
+                froms[at] = 3;
+                open.add(nd + ((nx - tx).abs() + (ny - ty).abs()).toDouble(), nx, ny);
+              }
+            }
+          } else {
+            final nk = key(nx, ny);
+            if (!farBlocked.contains(nk)) {
+              final nd = d + (farCost[nk] ??= costAt(nx, ny, nk));
+              if (nd < (farDist[nk] ?? double.infinity)) {
+                farDist[nk] = nd;
+                farFrom[nk] = pk;
+                open.add(nd + ((nx - tx).abs() + (ny - ty).abs()).toDouble(), nx, ny);
+              }
+            }
+          }
         }
       }
     }
@@ -1542,6 +1679,7 @@ class AiView {
   static final Int32List _breachCostStamp = Int32List(_breachSize * _breachSize);
   static final Int32List _breachDistStamp = Int32List(_breachSize * _breachSize);
   static final Int32List _breachFromStamp = Int32List(_breachSize * _breachSize);
+  static final Int32List _breachBlockedStamp = Int32List(_breachSize * _breachSize);
   static int _breachGen = 0;
 
   /// Fighters a siege needs when the army works at [near] (the wall to break,
@@ -1568,9 +1706,38 @@ class AiView {
   /// Tower reach per owner (asked for every tile a move or a step looks at).
   final Map<String, int> _towerRanges = {};
 
+  // The visible enemy towers as numbers (made on the first question: the
+  // list never changes): their places and how far each shoots.
+  Int32List? _towerX, _towerY, _towerReach;
+
+  void _makeTowerTable() {
+    final towers = knownEnemyTowers;
+    final n = towers.length;
+    final xs = Int32List(n), ys = Int32List(n), rs = Int32List(n);
+    for (var i = 0; i < n; i++) {
+      final t = towers[i];
+      xs[i] = t.position.x;
+      ys[i] = t.position.y;
+      rs[i] = _rangeOf(t);
+    }
+    _towerX = xs;
+    _towerY = ys;
+    _towerReach = rs;
+  }
+
   /// Whether [p] is within reach of a visible enemy tower.
-  bool inTowerRange(Position p) =>
-      knownEnemyTowers.any((t) => t.position.manhattanDistance(p) <= _rangeOf(t));
+  bool inTowerRange(Position p) => _towerWithin(p, 0);
+
+  /// Whether a visible enemy tower reaches [p] with [extra] tiles more.
+  bool _towerWithin(Position p, int extra) {
+    if (_towerReach == null) _makeTowerTable();
+    final xs = _towerX!, ys = _towerY!, rs = _towerReach!;
+    final px = p.x, py = p.y;
+    for (var i = 0, n = xs.length; i < n; i++) {
+      if ((xs[i] - px).abs() + (ys[i] - py).abs() <= rs[i] + extra) return true;
+    }
+    return false;
+  }
 
   /// Whether [p] is a place to keep out of: within reach of a visible enemy
   /// tower, or (random events) in the ring of a meteorite or on land a flood
@@ -1580,8 +1747,7 @@ class AiView {
 
   /// Whether new units appearing at or next to [p] would be shot at once
   /// (tower reach plus the tiles around a building where units appear).
-  bool underTowerFire(Position p) =>
-      knownEnemyTowers.any((t) => t.position.manhattanDistance(p) <= _rangeOf(t) + 2);
+  bool underTowerFire(Position p) => _towerWithin(p, 2);
 
   /// The mean strength of one of my fighters (a tower's kills are worth this much each).
   late final double _armyUnitPower =
@@ -1769,8 +1935,9 @@ class AiView {
     }
     return known[(p.x + 16384) * 32768 + (p.y + 16384)] ??= () {
       var best = 1 << 30;
-      for (final b in myBuildings) {
-        final d = b.position.manhattanDistance(p);
+      final mine = myBuildings;
+      for (var i = 0, count = mine.length; i < count; i++) {
+        final d = mine[i].position.manhattanDistance(p);
         if (d < best) best = d;
       }
       return best;
@@ -1804,7 +1971,9 @@ class AiView {
 
   int _buildingsNear(Position center, int radius, BuildingType? type) {
     var n = 0;
-    for (final b in myBuildings) {
+    final mine = myBuildings;
+    for (var i = 0, count = mine.length; i < count; i++) {
+      final b = mine[i];
       if ((type == null || b.type == type) && b.position.manhattanDistance(center) <= radius) n++;
     }
     return n;
@@ -2064,28 +2233,32 @@ final class _Threats {
 /// Places in a list of units by grid cell, to find those near a position.
 class _IndexGrid {
   final int _size;
-  final List<Unit> _units;
-  final Map<int, List<int>> _cells = {};
+  final CellIndex _index;
 
   /// Where each unit kept stands, read without going through the unit.
   final Int32List _xs, _ys;
 
+  _IndexGrid._(this._size, this._index, this._xs, this._ys);
+
   /// The places of the [units] that pass [test].
-  _IndexGrid(this._units, int size, bool Function(int) test)
-      : _size = size < 1 ? 1 : size,
-        _xs = Int32List(_units.length),
-        _ys = Int32List(_units.length) {
-    for (var i = 0; i < _units.length; i++) {
-      if (!test(i)) continue;
-      final p = _units[i].position;
-      _xs[i] = p.x;
-      _ys[i] = p.y;
-      (_cells[_cell(_of(p.x), _of(p.y))] ??= []).add(i);
+  factory _IndexGrid(List<Unit> units, int size, bool Function(int) test) {
+    final s = size < 1 ? 1 : size;
+    final n = units.length;
+    final xs = Int32List(n), ys = Int32List(n);
+    final skip = Uint8List(n);
+    for (var i = 0; i < n; i++) {
+      if (!test(i)) {
+        skip[i] = 1;
+        continue;
+      }
+      final p = units[i].position;
+      xs[i] = p.x;
+      ys[i] = p.y;
     }
+    return _IndexGrid._(s, CellIndex(n, s, xs, ys, skip), xs, ys);
   }
 
   int _of(int v) => v >= 0 ? v ~/ _size : -((-v - 1) ~/ _size) - 1;
-  static int _cell(int cx, int cy) => (cx + 16384) * 32768 + (cy + 16384);
 
   /// Calls [f] with the place of every position within [radius] of [p].
   void within(Position p, int radius, void Function(int) f) {
@@ -2093,6 +2266,7 @@ class _IndexGrid {
     final x0 = _of(p.x - radius), x1 = _of(p.x + radius);
     final y0 = _of(p.y - radius), y1 = _of(p.y + radius);
     final size = _size, px = p.x, py = p.y;
+    final index = _index, start = index.start, items = index.items;
     for (var cx = x0; cx <= x1; cx++) {
       final left = cx * size, right = left + size - 1;
       final nearX = px < left ? left - px : (px > right ? px - right : 0);
@@ -2101,19 +2275,22 @@ class _IndexGrid {
         final top = cy * size, bottom = top + size - 1;
         final nearY = py < top ? top - py : (py > bottom ? py - bottom : 0);
         if (nearX + nearY > radius) continue; // the cell lies beyond reach
-        final list = _cells[_cell(cx, cy)];
-        if (list == null) continue;
+        final slot = index.slotOf(cx, cy);
+        if (slot < 0) continue;
+        final end = start[slot + 1];
+        var k = start[slot];
+        if (k == end) continue;
         final farY = py - top > bottom - py ? py - top : bottom - py;
         if (farX + farY <= radius) {
           // The whole cell lies within reach.
-          for (var k = 0; k < list.length; k++) {
-            f(list[k]);
+          for (; k < end; k++) {
+            f(items[k]);
           }
           continue;
         }
         final xs = _xs, ys = _ys;
-        for (var k = 0; k < list.length; k++) {
-          final i = list[k];
+        for (; k < end; k++) {
+          final i = items[k];
           if ((xs[i] - px).abs() + (ys[i] - py).abs() <= radius) f(i);
         }
       }

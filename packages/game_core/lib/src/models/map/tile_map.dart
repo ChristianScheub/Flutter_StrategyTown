@@ -94,19 +94,18 @@ class TileMap extends Equatable {
     if (_TileGrid.covers(x, y)) {
       final overrides = _overridesInt;
       final grid = _grid;
-      final chunk = _TileGrid.chunkOf(x, y), slot = _TileGrid.slotOf(x, y);
-      // [_TileGrid.overridden] and [_TileGrid.tileAt], written out.
-      final changed = grid._changed[chunk];
-      if (changed != null && changed[slot] == 1) {
+      final at = _TileGrid.flagAt(x, y);
+      if (grid._flags[at] & _TileGrid.overridden != 0) {
         final over = overrides.at(_intKey(x, y), x, y);
         if (over != null) return over;
       }
+      final chunk = _TileGrid.chunkOf(x, y), slot = _TileGrid.slotOf(x, y);
       final tiles = grid._tiles[chunk];
       final known = tiles == null ? null : tiles[slot];
       if (known != null) return known;
       final p = position ?? Position(x: x, y: y);
       final tile = _generated[_tileKey(p)] ??= _withFish(_generateTile(p));
-      grid.put(chunk, slot, tile);
+      grid.put(chunk, slot, at, tile);
       return tile;
     }
     if (!_inKeyRange(x, y)) {
@@ -120,6 +119,25 @@ class TileMap extends Equatable {
     final p = position ?? Position(x: x, y: y);
     final key = _tileKey(p);
     return _generatedByKey[k] = (_generated[key] ??= _withFish(_generateTile(p)));
+  }
+
+  /// Whether the tile at ([x], [y]) is walkable: the same as
+  /// `getTileAt(x, y).isWalkable`, read from a table of bytes kept per chunk of
+  /// the generated tiles instead of the tiles themselves.
+  @pragma('vm:prefer-inline')
+  bool isWalkableAt(int x, int y) {
+    if (_TileGrid.covers(x, y)) {
+      // The overrides are set up first (that marks the tiles they change).
+      final overrides = _overridesInt;
+      final flags = _grid._flags[_TileGrid.flagAt(x, y)];
+      if (flags & _TileGrid.overridden != 0) {
+        final over = overrides.at(_intKey(x, y), x, y);
+        if (over != null) return over.isWalkable;
+      }
+      final known = flags & _TileGrid.walkState;
+      if (known != 0) return known == 1;
+    }
+    return getTileAt(x, y).isWalkable;
   }
 
   Tile _lookUp(Position position) {
@@ -197,6 +215,25 @@ class TileMap extends Equatable {
       if (from == null || steps >= maxSteps) return false;
       final (before, x, y) = from;
       if (m.getTileAt(x, y).isWalkable != before.getTileAt(x, y).isWalkable) return false;
+      m = before;
+    }
+    return true;
+  }
+
+  /// Whether [a] and [b] agree on [of] for every tile: one is the other, or was
+  /// made from it by [withTile] (at most [maxSteps] times), and none of the
+  /// tiles changed on the way differs in [of]. False when that cannot be told
+  /// (another way of making the map, or too many steps).
+  static bool sameBy(TileMap a, TileMap b, bool Function(Tile) of, {int maxSteps = 400}) =>
+      identical(a, b) || _sameChain(a, b, of, maxSteps) || _sameChain(b, a, of, maxSteps);
+
+  static bool _sameChain(TileMap old, TileMap now, bool Function(Tile) of, int maxSteps) {
+    var m = now;
+    for (var steps = 0; !identical(m, old); steps++) {
+      final from = m._madeFrom;
+      if (from == null || steps >= maxSteps) return false;
+      final (before, x, y) = from;
+      if (of(m.getTileAt(x, y)) != of(before.getTileAt(x, y))) return false;
       m = before;
     }
     return true;
@@ -603,7 +640,14 @@ class _TileGrid {
   static const _half = 1024, _side = 64, _chunks = 2 * _half ~/ _side;
 
   final List<List<Tile?>?> _tiles = List.filled(_chunks * _chunks, null);
-  final List<Uint8List?> _changed = List.filled(_chunks * _chunks, null);
+
+  /// One byte per tile of the covered area, in one array (a read from a list
+  /// of arrays costs a call each). The two lowest bits ([walkState]) tell for
+  /// a generated tile whether it is walkable (1), not (2), or not known yet
+  /// (0); [overridden] is set for each tile some map changes.
+  final Uint8List _flags = Uint8List(2 * _half * 2 * _half);
+
+  static const walkState = 3, overridden = 4;
 
   static bool covers(int x, int y) => x >= -_half && x < _half && y >= -_half && y < _half;
 
@@ -614,19 +658,17 @@ class _TileGrid {
 
   static int slotOf(int x, int y) => (((x + _half) & 63) << 6) + ((y + _half) & 63);
 
-  bool overridden(int chunk, int slot) {
-    final changed = _changed[chunk];
-    return changed != null && changed[slot] == 1;
+  /// The place of a tile in [_flags].
+  static int flagAt(int x, int y) => ((x + _half) << 11) + (y + _half);
+
+  void put(int chunk, int slot, int flagAt, Tile tile) {
+    (_tiles[chunk] ??= List<Tile?>.filled(_side * _side, null))[slot] = tile;
+    _flags[flagAt] = (_flags[flagAt] & overridden) | (tile.isWalkable ? 1 : 2);
   }
-
-  Tile? tileAt(int chunk, int slot) => _tiles[chunk]?[slot];
-
-  void put(int chunk, int slot, Tile tile) =>
-      (_tiles[chunk] ??= List<Tile?>.filled(_side * _side, null))[slot] = tile;
 
   void markOverridden(int x, int y) {
     if (!covers(x, y)) return;
-    (_changed[chunkOf(x, y)] ??= Uint8List(_side * _side))[slotOf(x, y)] = 1;
+    _flags[flagAt(x, y)] |= overridden;
   }
 }
 

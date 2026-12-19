@@ -273,7 +273,10 @@ class VeteranRules {
 
   /// Gives out experience after [attacker] hit [defender] (the state before
   /// the hit, [after] the state after it). [killed]: the hit removed it.
-  static GameState afterHit(GameState after, Unit attacker, Unit defender, {required bool killed}) {
+  ///
+  /// With [own], [after] was made by the hit just now and nobody else has seen
+  /// its units: its list takes the experience in place instead of a copy.
+  static GameState afterHit(GameState after, Unit attacker, Unit defender, {required bool killed, bool own = false}) {
     final virtual = attacker.type == UnitType.virtualTower;
     var attackerGain = 0;
     if (!virtual && canRank(attacker) && retaliates(attacker, defender)) {
@@ -286,7 +289,7 @@ class VeteranRules {
     }
     if (attackerGain == 0 && !guard) return after;
 
-    final units = after.units.sublist(0);
+    final units = own ? after.units : after.units.sublist(0);
     final places = <int>[];
     final promoted = <Promotion>[];
     if (attackerGain > 0) {
@@ -313,6 +316,10 @@ class VeteranRules {
     }
     if (places.isEmpty) return after;
     places.sort();
+    if (own) {
+      ListChanges.replacedMore(units, places);
+      return promoted.isEmpty ? after : after.copyWith(events: after.events.withPromotions(promoted));
+    }
     ListChanges.replaced(units, after.units, places);
     final next = after.copyWith(units: units);
     return promoted.isEmpty ? next : next.copyWith(events: next.events.withPromotions(promoted));

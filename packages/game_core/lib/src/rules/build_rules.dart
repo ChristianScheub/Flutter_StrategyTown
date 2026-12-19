@@ -210,14 +210,14 @@ class BuildRules {
     if (!CityArea.cityOnly.contains(type)) return null;
     if (city == null) return ActionError.notInCityArea;
     if (type == BuildingType.university) {
-      final have = area.buildingsIn(state, city.id).where((b) => b.type == BuildingType.university && b.ownerID == playerId).length;
+      final have = area.countIn(state, city.id, (b) => b.type == BuildingType.university && b.ownerID == playerId);
       if (have >= CityArea.universitiesFor(city.level)) return ActionError.cityLimit;
     }
     if (landmarkTypes.contains(type)) {
       if (state.buildings.any((b) => b.type == type && b.ownerID == playerId)) return ActionError.alreadyBuilt;
       final slots = CityArea.landmarkSlotsFor(city.level);
       if (slots == 0) return ActionError.cityTooSmall;
-      final have = area.buildingsIn(state, city.id).where((b) => landmarkTypes.contains(b.type)).length;
+      final have = area.countIn(state, city.id, (b) => landmarkTypes.contains(b.type));
       if (have >= slots) return ActionError.cityLimit;
       if (type == BuildingType.lighthouse && !touchesWater(state, position)) return ActionError.needsCoast;
     }

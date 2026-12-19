@@ -260,7 +260,7 @@ class ResearchModule {
   BuildingType? _nextLandmark(AiView v) {
     final area = CityArea.of(s.state);
     final big = v.myCities.where((c) => CityArea.landmarkSlotsFor(c.level) >
-        area.buildingsIn(s.state, c.id).where((b) => landmarkTypes.contains(b.type)).length);
+        area.countIn(s.state, c.id, (b) => landmarkTypes.contains(b.type)));
     if (big.isEmpty) return null;
     final cost = baseBuildingCosts[BuildingType.granary]!;
     // Only out of plenty: twice the price in the stores.

@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import '../../models/list_changes.dart';
 import '../../models/game/game_state.dart';
 import '../../models/buildings/building.dart';
@@ -5,6 +7,7 @@ import '../../models/map/tile_map.dart';
 import '../../models/buildings/wall.dart';
 import '../../models/combat/combat_system.dart';
 import '../../models/map/position.dart';
+import '../../models/research/player_research.dart';
 import '../../models/units/unit.dart';
 import '../../rules/combat_rules.dart';
 import '../../rules/path_finder.dart';
@@ -14,6 +17,7 @@ import 'ai_plan.dart';
 import 'ai_profile.dart';
 import 'ai_threat.dart' show Posture;
 import 'ai_view.dart';
+import 'cell_index.dart';
 import 'event_response.dart';
 import 'front_builder.dart';
 import 'map_scan.dart';
@@ -116,17 +120,7 @@ class MilitaryModule {
         if (unit == null || !unit.canAct) continue;
       }
       // Strike from where it stands.
-      final t = _focus;
-      Unit? best;
-      var bestValue = 0.0;
-      for (final e in AiView(s.state, s.playerId).enemyUnits) {
-        if (!CombatRules.canAttack(s.state, unit, e.position)) continue;
-        final value = t == null ? 1.0 : t.attackValue(unit, e);
-        if (value > bestValue) {
-          bestValue = value;
-          best = e;
-        }
-      }
+      final best = _bestStrike(unit);
       if (best != null) s.attack(unit.id, best.position);
     }
   }
@@ -249,18 +243,48 @@ class MilitaryModule {
   void _strikeFromPlace(String id) {
     final unit = _unit(id);
     if (unit == null || !unit.canAct) return;
+    final best = _bestStrike(unit);
+    if (best != null) s.attack(unit.id, best.position);
+  }
+
+  /// The enemy unit [unit] hits best from where it stands (the first of the
+  /// highest value), or null when none is in reach. Whether a tile can be
+  /// attacked depends on the tile alone, so it is asked once per tile and not
+  /// once per unit: a stack of a hundred units on one tile cost a hundred
+  /// questions of a hundred units each.
+  Unit? _bestStrike(Unit unit) {
+    final cap = unit.combatCapability;
+    if (cap == null || !unit.canAct) return null;
     final t = _focus;
+    final state = s.state;
+    final from = unit.position;
     Unit? best;
     var bestValue = 0.0;
-    for (final e in AiView(s.state, s.playerId).enemyUnits) {
-      if (!CombatRules.canAttack(s.state, unit, e.position)) continue;
+    var lastKey = -1, lastOk = false;
+    Map<int, bool>? known;
+    final enemies = AiView(state, s.playerId).enemyUnits;
+    for (var i = 0; i < enemies.length; i++) {
+      final e = enemies[i];
+      final p = e.position;
+      if (!cap.canAttackAt(from, p)) continue;
+      final key = (p.x + 16384) * 32768 + (p.y + 16384);
+      final bool ok;
+      if (key == lastKey) {
+        ok = lastOk;
+      } else {
+        final seen = known ??= <int, bool>{};
+        ok = seen[key] ??= CombatRules.canAttack(state, unit, p);
+        lastKey = key;
+        lastOk = ok;
+      }
+      if (!ok) continue;
       final value = t == null ? 1.0 : t.attackValue(unit, e);
       if (value > bestValue) {
         bestValue = value;
         best = e;
       }
     }
-    if (best != null) s.attack(unit.id, best.position);
+    return best;
   }
 
   /// How close (tiles) an enemy that can capture must be before a city gets
@@ -291,23 +315,43 @@ class MilitaryModule {
     final free = [for (final id in ids) if (byId[id] != null) byId[id]!];
     final goals = <String, Position>{};
     final groups = <(Position, double)>[];
-    final left = [...threats];
-    while (left.isNotEmpty) {
+    // The threats as numbers (where they stand, how strong), each strength
+    // worked out once: the centre search asks every pair.
+    var n = threats.length;
+    final px = Int32List(n), py = Int32List(n);
+    final strength = Float64List(n);
+    final at = [...threats];
+    for (var i = 0; i < n; i++) {
+      final e = at[i];
+      px[i] = e.position.x;
+      py[i] = e.position.y;
+      strength[i] = AiView.powerOf(view.state, e);
+    }
+    while (n > 0) {
       // The centre: the threat with the most strength around it.
-      Unit? centre;
+      var centre = -1;
       var best = -1.0;
-      for (final t in left) {
+      for (var t = 0; t < n; t++) {
         var power = 0.0;
-        for (final e in left) {
-          if (e.position.manhattanDistance(t.position) <= clusterRadius) power += AiView.powerOf(view.state, e);
+        final tx = px[t], ty = py[t];
+        for (var e = 0; e < n; e++) {
+          if ((px[e] - tx).abs() + (py[e] - ty).abs() <= clusterRadius) power += strength[e];
         }
         if (power > best) {
           best = power;
           centre = t;
         }
       }
-      final c = centre!.position;
-      left.removeWhere((e) => e.position.manhattanDistance(c) <= clusterRadius);
+      final c = at[centre].position;
+      var kept = 0;
+      for (var e = 0; e < n; e++) {
+        if ((px[e] - c.x).abs() + (py[e] - c.y).abs() <= clusterRadius) continue;
+        at[kept] = at[e];
+        px[kept] = px[e];
+        py[kept] = py[e];
+        strength[kept++] = strength[e];
+      }
+      n = kept;
       groups.add((c, best));
     }
     for (final (centre, power) in groups) {
@@ -514,7 +558,7 @@ class MilitaryModule {
     // reach is hit, near my cities or not (and an enemy building taken).
     if (plan.focusedFire &&
         AiExperiment.on('strikeAll') &&
-        _engage(unit, v.enemyUnits, [for (final b in v.enemyBuildings) if (b is! Wall) b])) {
+        _engage(unit, v.enemyUnits, _strikeBuildings(v))) {
       return;
     }
     // Standing opposite a weaker army: shoot at whatever is in reach.
@@ -540,6 +584,20 @@ class MilitaryModule {
       if (step != null && step != unit.position) s.move(unit.id, step);
     }
   }
+
+  /// The enemy buildings that are not walls, as a list of their own, kept per
+  /// list of enemy buildings (every unit asks for it).
+  List<Building> _strikeBuildings(AiView v) {
+    final all = v.enemyBuildings;
+    if (!identical(all, _strikeFrom)) {
+      _strikeFrom = all;
+      _strikeList = [for (final b in all) if (b is! Wall) b];
+    }
+    return _strikeList;
+  }
+
+  List<Building>? _strikeFrom;
+  List<Building> _strikeList = const [];
 
   /// The threats [unit] can hit; the same for every unit that can (or cannot)
   /// hit aircraft, so kept per list of threats for both kinds.
@@ -576,7 +634,25 @@ class MilitaryModule {
   (List<Unit>, double) _fightersInSight(AiView v) {
     final seen = v.visibleEnemyUnits;
     final last = _fighters;
-    if (last != null && identical(last.$1, seen)) return (last.$2, last.$3);
+    if (last != null) {
+      if (identical(last.$1, seen)) return (last.$2, last.$3);
+      // The same units (a command of mine moved nobody in sight) under the
+      // same research: the same fighters and strength.
+      final before = last.$1;
+      if (identical(last.$4, v.state.research) && before.length == seen.length) {
+        var same = true;
+        for (var i = 0, n = seen.length; i < n; i++) {
+          if (!identical(before[i], seen[i])) {
+            same = false;
+            break;
+          }
+        }
+        if (same) {
+          _fighters = (seen, last.$2, last.$3, last.$4);
+          return (last.$2, last.$3);
+        }
+      }
+    }
     final others = <Unit>[];
     var strength = 0.0;
     for (var i = 0; i < seen.length; i++) {
@@ -585,11 +661,11 @@ class MilitaryModule {
       others.add(u);
       strength = strength + AiView.powerOf(v.state, u);
     }
-    _fighters = (seen, others, strength);
+    _fighters = (seen, others, strength, v.state.research);
     return (others, strength);
   }
 
-  (List<Unit>, List<Unit>, double)? _fighters;
+  (List<Unit>, List<Unit>, double, Map<String, PlayerResearch>)? _fighters;
 
   /// Map queries for an advance: with a small army the tiles within reach of
   /// enemy towers are off limits.
@@ -805,15 +881,26 @@ class MilitaryModule {
   /// breach: the ones a melee unit can take over now.
   List<Building> _towersInBreach(Unit unit, AiView v) {
     final reach = unit.actionsLeft - 1 + (unit.combatCapability?.attackRange ?? 1);
+    // The ones in breach are the same for every unit: listed once per list of
+    // enemy buildings (a few of the many walls and houses), in its order.
+    final all = v.enemyBuildings;
+    if (!identical(all, _breachFrom)) {
+      _breachFrom = all;
+      _breachList = [
+        for (final b in all)
+          if (b.type != BuildingType.flakTower && CombatRules.fallsByDamage(b) && CombatRules.inBreach(b)) b,
+      ];
+    }
+    final inBreach = _breachList;
+    if (inBreach.isEmpty) return const <Building>[];
     return [
-      for (final b in v.enemyBuildings)
-        if (b.type != BuildingType.flakTower &&
-            CombatRules.fallsByDamage(b) &&
-            CombatRules.inBreach(b) &&
-            b.position.manhattanDistance(unit.position) <= reach)
-          b,
+      for (final b in inBreach)
+        if (b.position.manhattanDistance(unit.position) <= reach) b,
     ];
   }
+
+  List<Building>? _breachFrom;
+  List<Building> _breachList = const [];
 
   bool get _towerCapture => AiExperiment.on('towerCapture');
   bool get _staging => plan.gathers && AiExperiment.on('staging');
@@ -904,12 +991,13 @@ class MilitaryModule {
         consider(i);
       }
     } else {
-      final found = _gridOf(enemyUnits).cellsNear(ux, uy, reach);
-      final cells = _UnitGrid._found;
+      final grid = _gridOf(enemyUnits);
+      final found = grid.cellsNear(ux, uy, reach);
+      final cells = _UnitGrid._found, start = grid.start, items = grid.items;
       for (var c = 0; c < found; c++) {
-        final list = cells[c];
-        for (var k = 0; k < list.length; k++) {
-          final i = list[k];
+        final slot = cells[c];
+        for (var k = start[slot], end = start[slot + 1]; k < end; k++) {
+          final i = items[k];
           final p = enemyUnits[i].position;
           if ((ux - p.x).abs() + (uy - p.y).abs() > reach) continue;
           consider(i);
@@ -917,7 +1005,16 @@ class MilitaryModule {
       }
     }
     final ranged = cap.attackRange > 1;
-    for (var j = 0; j < enemyBuildings.length; j++) {
+    // A long list of buildings (asked for again and again) is passed over by
+    // the numbers of their places: most are out of reach.
+    final places = _placesOf(enemyBuildings);
+    final buildingCount = enemyBuildings.length;
+    // (Those within reach are picked in a loop of their own, small enough to
+    // keep its numbers in registers; the others are not looked at again.)
+    final candidates = places == null ? buildingCount : _withinReach(places.xs, places.ys, buildingCount, ux, uy, reach);
+    final near = _nearBuf;
+    for (var q = 0; q < candidates; q++) {
+      final j = places == null ? q : near[q];
       final b = enemyBuildings[j];
       if (ranged && !unit.isSiege && b is! Wall && !CombatRules.fallsByDamage(b)) continue; // archers cannot capture
       final d = unit.position.manhattanDistance(b.position);
@@ -962,6 +1059,44 @@ class MilitaryModule {
     if (stand != unit.position && !s.move(unit.id, stand)) return false;
     return s.attack(unit.id, target);
   }
+
+  /// The places of the buildings of a list as numbers, for the list asked
+  /// for last, once it has been asked for twice in a row (short lists and
+  /// lists made for one question are not worth it): null otherwise.
+  _Places? _placesOf(List<Building> list) {
+    if (list.length < 32) return null;
+    final kept = _keptPlaces;
+    if (kept != null && identical(kept.list, list)) return kept;
+    if (!identical(_placesAsked, list)) {
+      _placesAsked = list;
+      return null;
+    }
+    final n = list.length;
+    final xs = Int32List(n), ys = Int32List(n);
+    for (var i = 0; i < n; i++) {
+      final p = list[i].position;
+      xs[i] = p.x;
+      ys[i] = p.y;
+    }
+    return _keptPlaces = _Places(list, xs, ys);
+  }
+
+  _Places? _keptPlaces;
+  List<Building>? _placesAsked;
+
+  /// The places (in [_nearBuf], ascending; how many) of the first [n] of the
+  /// tiles ([xs], [ys]) within [reach] of (x, y).
+  static int _withinReach(Int32List xs, Int32List ys, int n, int x, int y, int reach) {
+    var out = _nearBuf;
+    if (out.length < n) out = _nearBuf = Int32List(n * 2);
+    var found = 0;
+    for (var j = 0; j < n; j++) {
+      if ((xs[j] - x).abs() + (ys[j] - y).abs() <= reach) out[found++] = j;
+    }
+    return found;
+  }
+
+  static Int32List _nearBuf = Int32List(256);
 
   /// Grids of the last lists of enemies looked at (the views of one turn
   /// share their lists while those enemies stay the same).
@@ -1095,27 +1230,37 @@ bool _sameTiles(List<Unit> before, List<Unit> now) {
 /// The places of a list of units by grid cell.
 class _UnitGrid {
   static const _size = 8;
-  final Map<int, List<int>> _cells = {};
+  final CellIndex _index;
 
-  _UnitGrid(List<Unit> units) {
-    for (var i = 0; i < units.length; i++) {
+  /// The places in each cell (see [CellIndex]).
+  Int32List get start => _index.start;
+  Int32List get items => _index.items;
+
+  _UnitGrid._(this._index);
+
+  factory _UnitGrid(List<Unit> units) {
+    final n = units.length;
+    final xs = Int32List(n), ys = Int32List(n);
+    for (var i = 0; i < n; i++) {
       final p = units[i].position;
-      (_cells[_cell(_of(p.x), _of(p.y))] ??= []).add(i);
+      xs[i] = p.x;
+      ys[i] = p.y;
     }
+    return _UnitGrid._(CellIndex(n, _size, xs, ys, null));
   }
 
   static int _of(int v) => v >= 0 ? v ~/ _size : -((-v - 1) ~/ _size) - 1;
-  static int _cell(int cx, int cy) => (cx + 16384) * 32768 + (cy + 16384);
 
   /// The cells of the square around ([x], [y]) that holds every tile within
-  /// [radius] steps, leaving out those wholly beyond reach: written to the
-  /// first entries of [_found] (used again from call to call); returns how
-  /// many.
+  /// [radius] steps, leaving out those wholly beyond reach or without units:
+  /// their numbers (see [start]) are written to the first entries of [_found]
+  /// (used again from call to call); returns how many.
   int cellsNear(int x, int y, int radius) {
-    final out = _found;
+    var out = _found;
     var n = 0;
     if (radius < 0) return 0;
     final x1 = _of(x + radius), y0 = _of(y - radius), y1 = _of(y + radius);
+    final index = _index;
     for (var cx = _of(x - radius); cx <= x1; cx++) {
       final left = cx * _size, right = left + _size - 1;
       final nearX = x < left ? left - x : (x > right ? x - right : 0);
@@ -1123,18 +1268,23 @@ class _UnitGrid {
         final top = cy * _size, bottom = top + _size - 1;
         final nearY = y < top ? top - y : (y > bottom ? y - bottom : 0);
         if (nearX + nearY > radius) continue;
-        final list = _cells[_cell(cx, cy)];
-        if (list == null) continue;
-        if (n < out.length) {
-          out[n] = list;
-        } else {
-          out.add(list);
+        final slot = index.slotOf(cx, cy);
+        if (slot < 0) continue;
+        if (n == out.length) {
+          out = _found = Int32List(n * 2)..setRange(0, n, out);
         }
-        n++;
+        out[n++] = slot;
       }
     }
     return n;
   }
 
-  static final List<List<int>> _found = [];
+  static Int32List _found = Int32List(256);
+}
+
+/// The places of a list of buildings as numbers.
+final class _Places {
+  _Places(this.list, this.xs, this.ys);
+  final List<Building> list;
+  final Int32List xs, ys;
 }

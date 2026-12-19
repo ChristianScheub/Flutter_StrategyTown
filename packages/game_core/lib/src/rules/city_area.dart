@@ -4,6 +4,7 @@ import '../models/buildings/building.dart';
 import '../models/buildings/city_center.dart';
 import '../models/game/game_state.dart';
 import '../models/map/position.dart';
+import '../models/map/tile_map.dart';
 import '../models/map/tile.dart';
 import '../models/resource/resource.dart';
 
@@ -159,19 +160,39 @@ class CityArea {
     if (kept != null && identical(_keptMap[state.buildings], state.map)) return kept;
     // Most changes of the building list (a wall hit, a building upgraded or
     // trained in) leave the cities themselves as they were: then the area of
-    // the list before is the area of this one.
-    final last = _last;
-    final made = last != null && identical(_lastMap, state.map) ? _reuse(last, state.buildings) : null;
+    // an earlier list is the area of this one. (With fog of war every player
+    // asks about its own list of buildings, so a few earlier areas are kept,
+    // the latest first.)
+    // The land a city has depends on the sites (grass without a resource) of
+    // the map alone: a map made from the earlier one by changes that leave
+    // every tile's site status as it was (a building put on a tile, say) has
+    // the same land.
+    CityArea? made;
+    var from = -1;
+    for (var n = 0; n < _ringSize && made == null; n++) {
+      final slot = (_ringLast - n + _ringSize) % _ringSize;
+      final last = _ringAreas[slot], lastMap = _ringMaps[slot];
+      if (last == null) break;
+      if (identical(lastMap, state.map) || lastMap is TileMap && TileMap.sameBy(lastMap, state.map, _site)) {
+        made = _reuse(last, state.buildings);
+        if (made != null) from = slot;
+      }
+    }
     final area = made ?? _make(state);
-    _last = area;
-    _lastMap = state.map;
+    // The area replaces the one it was taken over from, else the oldest.
+    final slot = from >= 0 ? from : (_ringLast + 1) % _ringSize;
+    _ringAreas[slot] = area;
+    _ringMaps[slot] = state.map;
+    _ringLast = slot;
     _kept[state.buildings] = area;
     _keptMap[state.buildings] = state.map;
     return area;
   }
 
-  static CityArea? _last;
-  static Object? _lastMap;
+  static const _ringSize = 8;
+  static final List<CityArea?> _ringAreas = List.filled(_ringSize, null);
+  static final List<Object?> _ringMaps = List.filled(_ringSize, null);
+  static int _ringLast = 0;
 
   /// The area of [last] for [buildings] when its cities stand where they
   /// stood, with the same owner, level and id, in the same order: the land
@@ -387,10 +408,28 @@ class CityArea {
   List<Building> buildingsIn(GameState state, String cityId) {
     final i = _indexOf(cityId);
     if (i < 0) return const [];
-    return [
-      for (final b in state.buildings)
-        if (_owner[_key(b.position.x, b.position.y)] == i) b,
-    ];
+    final out = <Building>[];
+    final all = state.buildings;
+    for (var k = 0, n = all.length; k < n; k++) {
+      final b = all[k];
+      if (_owner[_key(b.position.x, b.position.y)] == i) out.add(b);
+    }
+    return out;
+  }
+
+  /// How many buildings that pass [test] stand on the core of [cityId]: the
+  /// same as `buildingsIn(state, cityId).where(test).length`, but a tile is
+  /// only looked up for a building that passes.
+  int countIn(GameState state, String cityId, bool Function(Building) test) {
+    final i = _indexOf(cityId);
+    if (i < 0) return 0;
+    var n = 0;
+    final all = state.buildings;
+    for (var k = 0, len = all.length; k < len; k++) {
+      final b = all[k];
+      if (test(b) && _owner[_key(b.position.x, b.position.y)] == i) n++;
+    }
+    return n;
   }
 
   /// The people of [cityId]: two per city level, three per level of each
@@ -420,7 +459,9 @@ class CityArea {
   /// Whether a building of [type] of [playerId] stands right next to [p] (up,
   /// down, left, right).
   static bool hasNeighbour(GameState state, String playerId, Position p, BuildingType type) {
-    for (final b in state.buildings) {
+    final all = state.buildings;
+    for (var i = 0, n = all.length; i < n; i++) {
+      final b = all[i];
       if (b.type == type && b.ownerID == playerId && b.position.manhattanDistance(p) == 1) return true;
     }
     return false;
