@@ -236,8 +236,22 @@ A side effect found by looking at a picture of the overview: with hundreds of ri
 (`WorldOverviewData.crowded`) names and lines are drawn for the nearest 12 only; every city keeps its dot and
 area; with fewer it is as before. Tests: `flutter_app/test/ui3d/shown_world_test.dart`.
 
-Still missing, asked for by the owner and not built: country borders, colours and names on the map or in the
-overview (so that one can see who is where), real mountain ranges (the Alps), rivers and lakes.
+### Countries on the maps (owner's wish: "who is where")
+
+`flutter_app/lib/ui3d/hud/nation_view.dart` (`NationView`, only for the Europe scenario, null in every other
+game): a colour for each country (hues a golden angle apart over 285 degrees, none of them blue, because the
+sea is blue and a blue country looked like water in the first picture), the place of its name (the tile of the
+country nearest to the middle of its land), and what is written: the name and, without fog of war (or for the
+own country), how many cities its player holds now, or "out". The world overview tints the land with the
+country's colour (the own country in gold), draws the tiles on a border darker (gold for the own country) and
+writes the names (the own country is always named, the others where the display shows their land). The mini
+map tints the land too; without fog of war it draws only the rival cities, small (there were hundreds of
+dots for every building). Tests: `flutter_app/test/ui3d/nation_view_test.dart` (14).
+
+The owner's list after that, in this order: **rivers, lakes and mountain ranges like the Alps** (real data;
+mountains without iron cannot be walked in this game, so ranges need passes and the flat small countries need
+care), then **start cities that are built up**: a city with its land round it and farms, lumber camps, mines and
+more, not only the city centre. Neither is built yet.
 
 ## Start cities by country (capital included; by GDP)
 
@@ -311,3 +325,5 @@ beyond the selection at the start, cities by GDP, the country list). Real findin
 - 2026-12-19: WP6 merged (#213). All work packages done; the hourly check-in is switched off.
 - 2026-12-19: after the first try-out by the owner: without fog of war the display shows the whole world (see
   "Fog of war display"), free game included, on the owner's word; the pull request was merged at once.
+- 2026-12-19: countries on the maps: colours, borders, names with the number of cities, the own country in
+  gold (overview and mini map). Queued by the owner: rivers/lakes/mountains (Alps), then built-up start cities.

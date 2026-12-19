@@ -9,6 +9,7 @@ import 'package:game_core/game_core.dart';
 
 import '../../widgets/mini_map.dart' show ExploredArea;
 import 'hud_style.dart';
+import 'nation_view.dart';
 
 /// A city on the world overview.
 class OverviewCity {
@@ -76,6 +77,9 @@ class WorldOverviewData {
   /// The smallest distance between two cities (0: no rule).
   final int cityGap;
 
+  /// The countries of the Europe scenario (colours, names, city counts); null in every other game.
+  final NationView? nations;
+
   const WorldOverviewData({
     required this.state,
     required this.explored,
@@ -83,6 +87,7 @@ class WorldOverviewData {
     required this.rivals,
     required this.links,
     required this.cityGap,
+    this.nations,
   });
 
   /// [real] is the game, [known] the game as the current player knows it
@@ -128,7 +133,13 @@ class WorldOverviewData {
       links.sort((a, b) => a.distance.compareTo(b.distance));
     }
     return WorldOverviewData(
-        state: real, explored: explored, mine: mine, rivals: rivals, links: links, cityGap: real.cityGap);
+        state: real,
+        explored: explored,
+        mine: mine,
+        rivals: rivals,
+        links: links,
+        cityGap: real.cityGap,
+        nations: NationView.of(real));
   }
 
   /// With very many rival cities (a game without fog of war shows all of them, and a
@@ -304,6 +315,33 @@ class _MapView extends StatelessWidget {
       Offset mid(Position p) => at(p.x + 0.5, p.y + 0.5);
 
       final labels = <Widget>[];
+      final nv = data.nations;
+      if (nv != null) {
+        // The names of the countries, under everything else: only where the display shows the land.
+        for (var i = 0; i < europeNations.length; i++) {
+          final centre = NationView.centerOf(i);
+          // The own country is always named; the others where the display shows their land.
+          if (i != nv.own && !data.explored.shows(centre)) continue;
+          final p = mid(centre);
+          final mine = i == nv.own;
+          labels.add(Positioned(
+            left: p.dx - 70,
+            width: 140,
+            top: p.dy - 14,
+            child: IgnorePointer(
+              child: Text(nv.labelFor(i),
+                  key: ValueKey('world-nation-${europeNations[i].id}'),
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                      color: mine ? NationView.ownBorder : const Color(0xE6FFFFFF),
+                      fontSize: mine ? 12 : 10,
+                      fontWeight: mine ? FontWeight.w700 : FontWeight.w500,
+                      height: 1.15,
+                      shadows: const [Shadow(color: Colors.black, blurRadius: 3), Shadow(color: Colors.black, blurRadius: 6)])),
+            ),
+          ));
+        }
+      }
       final named = data.namedRivals;
       for (final c in [...data.mine, ...data.rivals.where((r) => named.contains(r.id))]) {
         final p = mid(c.position);
@@ -409,27 +447,58 @@ class _OverviewPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final cell = math.max(1.0, scale);
     final tile = Paint();
+    final map = data.state.map;
+    final nations = data.nations;
+    final own = nations?.own;
+
+    /// The key of a tile's colour: its country (+1; 0 for none), its terrain and whether it is on a border.
+    int keyOf(Position p) {
+      final type = map.getTile(p).type;
+      if (nations == null) return type.index << 1;
+      final i = map.nationIndexAt(p.x, p.y);
+      var border = false;
+      if (i >= 0) {
+        for (final (dx, dy) in const [(1, 0), (-1, 0), (0, 1), (0, -1)]) {
+          final j = map.nationIndexAt(p.x + dx, p.y + dy);
+          if (j >= 0 && j != i) {
+            border = true;
+            break;
+          }
+        }
+      }
+      return ((i + 1) << 3) | (type.index << 1) | (border ? 1 : 0);
+    }
+
+    final colours = <int, Color>{};
+    Color colourOf(int key) => colours[key] ??= () {
+          final base = _terrain[TileType.values[(key >> 1) & 3]] ?? Colors.black;
+          final i = (key >> 3) - 1;
+          if (nations == null || i < 0) return base;
+          final mine = i == own;
+          final tinted = NationView.tint(base, i, own: mine);
+          return key & 1 == 1 ? NationView.border(tinted, own: mine) : tinted;
+        }();
+
     if (data.explored.showAll && data.explored.box != null) {
       // The whole world (a game without fog of war) can be hundreds of thousands of tiles: one
       // call for all tiles of a colour instead of one a tile.
-      final byColour = <Color, List<double>>{};
+      final byKey = <int, List<double>>{};
       for (final p in data.explored.shownTiles) {
-        final colour = _terrain[data.state.map.getTile(p).type] ?? Colors.black;
         final o = at(p.x, p.y);
-        (byColour[colour] ??= [])
+        (byKey[keyOf(p)] ??= [])
           ..add(o.dx + cell / 2)
           ..add(o.dy + cell / 2);
       }
       final points = Paint()
         ..strokeWidth = cell
         ..strokeCap = StrokeCap.square;
-      for (final e in byColour.entries) {
-        points.color = e.key;
+      for (final e in byKey.entries) {
+        points.color = colourOf(e.key);
         canvas.drawRawPoints(ui.PointMode.points, Float32List.fromList(e.value), points);
       }
     } else {
       for (final p in data.explored.tiles) {
-        tile.color = _terrain[data.state.map.getTile(p).type] ?? Colors.black;
+        tile.color = colourOf(keyOf(p));
         final o = at(p.x, p.y);
         canvas.drawRect(Rect.fromLTWH(o.dx, o.dy, cell, cell), tile);
       }
