@@ -70,6 +70,22 @@ void main() {
       }
     });
 
+    test('wheat, stone and a mountain with iron take a wall; bare mountain closes by itself', () {
+      var map = land();
+      map = map.withTile(const Tile(
+          position: Position(x: 7, y: 5), type: TileType.mountain, resourceType: ResourceType.iron, resourceAmount: 20));
+      map = map.withTile(const Tile(position: Position(x: 3, y: 5), type: TileType.mountain));
+      map = map.withTile(const Tile(
+          position: Position(x: 5, y: 3), type: TileType.grass, resourceType: ResourceType.food, resourceAmount: 20));
+      map = map.withTile(const Tile(
+          position: Position(x: 5, y: 7), type: TileType.grass, resourceType: ResourceType.stone, resourceAmount: 20));
+      final s = world([architect(5, 8)], buildings: [cityAt(city)], map: map);
+      expect(WallPlanner.spotOf(s, me, const Position(x: 7, y: 5)), PlanSpot.wall);
+      expect(WallPlanner.spotOf(s, me, const Position(x: 5, y: 3)), PlanSpot.wall);
+      expect(WallPlanner.spotOf(s, me, const Position(x: 5, y: 7)), PlanSpot.wall);
+      expect(WallPlanner.spotOf(s, me, const Position(x: 3, y: 5)), PlanSpot.barrier);
+    });
+
     test('a line takes diagonal steps and a drawn line joins its corners', () {
       expect(WallPlanner.line(const Position(x: 0, y: 0), const Position(x: 3, y: 3)), hasLength(4));
       expect(WallPlanner.line(const Position(x: 0, y: 0), const Position(x: 4, y: 0)), hasLength(5));

@@ -16,6 +16,7 @@ import 'ai_plan.dart';
 import 'ai_profile.dart';
 import 'ai_threat.dart';
 import 'ai_view.dart';
+import 'fortify_module.dart';
 import 'event_response.dart';
 
 /// Decides what to train this turn and where. Workers and settlers come from
@@ -150,7 +151,7 @@ class TrainingModule {
   bool get _siegeCrew => plan.allFronts && AiExperiment.on('siegeCrew') && plan.targetOwner != null;
 
   int _architectsWanted(AiView v) =>
-      (_siegeCrew ? _crewExtra : 0) + _architectsBase(v);
+      (_siegeCrew ? _crewExtra : 0) + _architectsBase(v) + (mem.fort.job.isEmpty ? 0 : FortifyModule.extraArchitects);
 
   /// Settlers on the way at once: one, and with the improved logic ('expandMax')
   /// two once the stores are full (the land goes to whoever gets there first).
