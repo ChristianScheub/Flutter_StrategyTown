@@ -31,7 +31,7 @@ difficulty, the existing win rule.
   `AiHandicap.applyAtStart`). The AI has never started with seven cities: it is only checked that it plays
   without errors; odd behaviour is **reported, not fixed**.
 - **Off means unchanged.** With the scenario not chosen, the game is byte for byte what it was:
-  `dart run tool/determinism_check.dart` gives the same lines as `origin/main`, old saves load, new keys
+  `dart run tool/determinism_check.dart` (in `packages/game_core`) gives the same lines as `origin/main`, old saves load, new keys
   are written to JSON only when they are not the default.
 - Keep edits to shared files (`tile_map.dart`, `world_style.dart`, `game_setup.dart`,
   `init_game_for_gui_service.dart`, `start_screen.dart`) small; put new code into new files.
@@ -86,8 +86,9 @@ difficulty, the existing win rule.
   `TileMap(seed:, scenario: 'europe')` carries the fixed map (`TileMap.europeScenario`, `TileMap.scenario`);
   `TileMap.nationIndexAt(x, y)` says which country a tile belongs to (-1 elsewhere). JSON gets a
   `scenario` key only when there is one, `props` carry it, old saves load as before.
-- Checked: the existing `world_gen_test`, `events_terrain_test`, and `determinism_check` (seeds 7 and 52, 2 and
-  3 players, 80 rounds, and `--classic`) give the same checksums before and after.
+- Checked: the existing `world_gen_test`, `events_terrain_test`, and `determinism_check` (in
+  `packages/game_core`: `dart run tool/determinism_check.dart --seeds 7,52 --players 2,3 --turns 80`, and with
+  `--classic`) give the same checksums before and after.
 - Tests: `europe_world_test.dart` (water where the raster has sea, sea outside, the ordinary terrain on the
   land, determinism, wood/stone/food in every country, JSON, equality).
 - Finding: the ordinary generator puts iron only on mountains, so some small flat countries (Albania, Belgium,
@@ -143,8 +144,8 @@ difficulty, the existing win rule.
 | 1 | Map data pipeline and generated data | merged after its checks | #205 |
 | 2 | Fixed Europe map through `TileMap(scenario:)` | merged after its checks | #206 |
 | 3 | Start service, `GameSetup` fields, smoke test | merged | #209 |
-| 4 | Screens | in review | #210 |
-| 5 | Measurement and AI behaviour report (only at the end, report only) | open | - |
+| 4 | Screens | merged | #210 |
+| 5 | Measurement and AI behaviour report (only at the end, report only) | in review | #211 |
 | 6 | Review by Opus, fixes, close the plan | open | - |
 
 ## How the work is run (autonomous)
@@ -166,6 +167,36 @@ difficulty, the existing win rule.
 - No Flutter or Dart SDK is installed in the cloud container by default. The Dart SDK for the command line
   tools comes from `storage.googleapis.com/dart-archive` into the scratchpad, never into the repository.
 
+## Measurements and what the computer players do (WP5, report only)
+
+`packages/game_core/tool/europe_sim.dart` plays the scenario with computer players only (the human is
+played by the computer too) and prints the time of a round, players, cities, buildings, units, wars and agent
+errors: `dart compile exe tool/europe_sim.dart` first, then e.g. `--seed 1 --rounds 150 --level hardRules
+--every 10`. Compiled (AOT), one core, 36 computer players, one level for all, milliseconds a round (mean of
+the 10 rounds up to the mark; ranges are different seeds):
+
+| Round | Easy | Hard | Very hard | Hard, fog of war |
+|---|---|---|---|---|
+| 11 | 80 to 90 | 100 | 220 | - |
+| 31 | 120 to 170 | 180 to 240 | 270 | - |
+| 51 | 250 to 330 | 700 to 1,050 | 990 | - |
+| 61 | 330 | 1,500 to 1,700 | 1,600 | 1,200 |
+| 81 | - | 1,800 | - | 2,600 |
+| 101 | 720 | 3,200 | - | - |
+| 141 | 810 | 3,200 | - | - |
+
+- Units: about 4,000 at round 150 (Easy), 9,300 at round 141 (Hard). The round time follows the number of units.
+- Agent errors: none in any of 9 runs (up to 150 rounds). The start itself takes 0.2 to 0.4 s.
+- Peace first: the first war declarations come at about round 50 (Hard: 28 pairs at war at round 51, 19 at
+  round 91) or 90 (Easy); the first cities change hands at about round 90 to 100 (Hard: 304 cities at round 71,
+  312 at 91, 361 at 141; the first countries are out at about round 100: 35 players at 101, 33 at 141). Easy
+  has lost nobody by round 150 (355 cities). Nobody has won by round 150.
+- The computer players do not found more cities early: the number stays at the start's 303 or 304 for the
+  first 100 rounds (each country already holds 6 to 9 cities); later it grows by conquest and by founding.
+- Not measured: the browser build (one thread, JavaScript). A round that takes 3 s natively at round 100
+  will take much longer there; with 36 players that is the known separate problem (see the owner's rule
+  above), not solved here.
+
 ## Start cities by country (capital included; by GDP)
 
 9: Germany, United Kingdom, France, Italy, Spain (GDP from 1,000 billion US dollars).
@@ -179,7 +210,7 @@ Serbia once.
 
 ## Open points and risks
 
-- The AI starts with seven cities for the first time and plays about 36 players on a 650 x 540 map: its
+- The AI starts with seven cities for the first time and plays 36 players on a 592 x 517 map: its
   behaviour and the round time (especially on the web, one thread) are measured in WP5 and reported to
   the owner, not tuned.
 - Balance of the start resources and of the number of start cities is a first guess.
@@ -204,3 +235,6 @@ Serbia once.
 - 2026-12-19: WP3 merged (#209), merged on the owner's word before the slow builds had finished. WP4 (in
   review): "New free game", "Scenario Game", the scenario menu and the Europe set-up (15 widget tests).
   Measurements with 35 computer players are started (see WP5).
+- 2026-12-19: WP4 merged (#210). WP5 (in review): `tool/europe_sim.dart` and the measurements above. The
+  check of this file against the code (a Haiku agent, read afterwards) found three real slips, now fixed: a
+  stale map size, a command without its directory, and the status of WP4.
