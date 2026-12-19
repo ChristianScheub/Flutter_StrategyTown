@@ -404,6 +404,21 @@ class CityArea {
     return out;
   }
 
+  /// How many buildings that pass [test] stand on the core of [cityId]: the
+  /// same as `buildingsIn(state, cityId).where(test).length`, but a tile is
+  /// only looked up for a building that passes.
+  int countIn(GameState state, String cityId, bool Function(Building) test) {
+    final i = _indexOf(cityId);
+    if (i < 0) return 0;
+    var n = 0;
+    final all = state.buildings;
+    for (var k = 0, len = all.length; k < len; k++) {
+      final b = all[k];
+      if (test(b) && _owner[_key(b.position.x, b.position.y)] == i) n++;
+    }
+    return n;
+  }
+
   /// The people of [cityId]: two per city level, three per level of each
   /// housing on its core, and one more for each housing next to another.
   int peopleOf(GameState state, String cityId) {
