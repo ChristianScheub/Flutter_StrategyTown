@@ -14,6 +14,7 @@ import 'package:vector_math/vector_math.dart' as vm;
 import '../../widgets/founding_view.dart' show FoundingNote;
 import '../camera/camera_handover.dart';
 import '../camera/map_camera.dart';
+import '../controls/scene_map_controls.dart';
 import '../camera/view_geometry.dart';
 import '../input/tap_dispatcher.dart';
 import '../map_render_input.dart';
@@ -240,7 +241,7 @@ class _SceneMapViewState extends State<SceneMapView> {
             onTapUp: _onTapUp,
             child: Stack(fit: StackFit.expand, children: [
               SceneView(_scene, cameraBuilder: _engineCamera, onTick: _tick),
-              // TODO(integrator): SceneMapControls(input: widget.input, camera: _camera)
+              SceneMapControls(input: widget.input, camera: _camera),
               if (_foundingNote != null) FoundingNote(_foundingNote!),
             ]),
           ),
