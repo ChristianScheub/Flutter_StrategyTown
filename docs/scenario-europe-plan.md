@@ -119,7 +119,7 @@ difficulty, the existing win rule.
 |---|---|---|---|
 | 0 | This plan, the hourly check-in | done | #204 |
 | 1 | Map data pipeline and generated data | merged after its checks | #205 |
-| 2 | Fixed Europe map through `TileMap(scenario:)` | in review | - |
+| 2 | Fixed Europe map through `TileMap(scenario:)` | in review | #206 |
 | 3 | Start service, `GameSetup` fields, smoke test | open | - |
 | 4 | Screens | open | - |
 | 5 | Measurement and AI behaviour report (only at the end, report only) | open | - |
