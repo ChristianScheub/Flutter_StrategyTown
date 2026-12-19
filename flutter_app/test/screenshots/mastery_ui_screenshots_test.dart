@@ -103,7 +103,7 @@ void main() {
   Future<ProviderContainer> open(WidgetTester tester, GameState state,
       {required Size size, double textScale = 1.0, bool stampSeen = true, bool coachSeen = true}) async {
     SharedPreferences.setMockInitialValues(
-        {'setting_3d_map': true, 'setting_era_stamp_seen': stampSeen, 'setting_era_coach_seen': coachSeen,
+        {'setting_era_stamp_seen': stampSeen, 'setting_era_coach_seen': coachSeen,
       'setting_coach_slot': coachSeen, 'setting_coach_rank': coachSeen});
     final c = ProviderContainer();
     addTearDown(c.dispose);

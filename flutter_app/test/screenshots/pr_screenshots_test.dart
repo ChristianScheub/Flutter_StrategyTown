@@ -17,7 +17,6 @@ import 'package:flutter_city_frontend/ui3d/hud/world_overview.dart' show WorldOv
 import 'package:flutter_city_frontend/ui3d/widgets/game_map_3d.dart';
 import 'package:flutter_city_frontend/widgets/auto_explore_button.dart';
 import 'package:flutter_city_frontend/widgets/founding_view.dart';
-import 'package:flutter_city_frontend/widgets/game_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_core/game_core.dart';
@@ -84,10 +83,10 @@ void main() {
     return base.copyWith(units: [...others, ...extra], cameraPosition: camera ?? base.cameraPosition);
   }
 
-  /// Opens the game screen on [state] (3D or 2D map) and returns the game.
+  /// Opens the game screen on [state] and returns the game.
   Future<ProviderContainer> open(WidgetTester tester, GameState state,
-      {required bool map3d, Size size = desktop, double zoom = 0.5, Position? at}) async {
-    SharedPreferences.setMockInitialValues({'setting_3d_map': map3d});
+      {Size size = desktop, double zoom = 0.5, Position? at}) async {
+    SharedPreferences.setMockInitialValues({});
     final c = ProviderContainer();
     addTearDown(c.dispose);
     c.read(gameStateProvider.notifier).loadGameState(state);
@@ -116,16 +115,10 @@ void main() {
     await settle(tester, frames: 8);
   }
 
-  /// Where tile [p] is on the screen of the map now ([at] is the tile in the
-  /// middle of the 2D map, [zoom] its zoom).
-  Offset tileOnScreen(WidgetTester tester, Position p, {required bool map3d, Position? at, double zoom = 1}) {
-    if (map3d) {
-      final s = tester.state<GameMap3DState>(find.byType(GameMap3D));
-      return tester.getTopLeft(find.byType(GameMap3D)) + s.camera.worldToScreen(p.x + 0.5, p.y + 0.5);
-    }
-    final rect = tester.getRect(find.byType(GameMap));
-    final size = 60.0 * zoom;
-    return rect.center + Offset((p.x - at!.x) * size, (p.y - at.y) * size);
+  /// Where tile [p] is on the screen of the map now.
+  Offset tileOnScreen(WidgetTester tester, Position p) {
+    final s = tester.state<GameMap3DState>(find.byType(GameMap3D));
+    return tester.getTopLeft(find.byType(GameMap3D)) + s.camera.worldToScreen(p.x + 0.5, p.y + 0.5);
   }
 
   /// A settler standing too close to a city of the player, with free ground
@@ -168,19 +161,18 @@ void main() {
   }
 
   group('founding view with a city gap of 12', () {
-    for (final (label, map3d, size) in [
-      ('3d-desktop', true, desktop),
-      ('2d-desktop', false, desktop),
-      ('3d-phone', true, phone),
+    for (final (label, size) in [
+      ('3d-desktop', desktop),
+      ('3d-phone', phone),
     ]) {
       shotTest('settler selected, then a closed tile tapped ($label)', (tester) async {
         final spot = foundingSpot();
-        final zoom = size == phone ? 0.3 : (map3d ? 0.5 : 0.7);
+        final zoom = size == phone ? 0.3 : 0.5;
         final c = await open(tester, scene([spot.settler], camera: spot.view),
-            map3d: map3d, size: size, zoom: zoom, at: spot.view);
+            size: size, zoom: zoom, at: spot.view);
         await select(tester, c, spot.settler.id);
         await shoot(tester, '02a-founding-rings-and-sites-$label');
-        await tester.tapAt(tileOnScreen(tester, spot.tap, map3d: map3d, at: spot.view, zoom: zoom));
+        await tester.tapAt(tileOnScreen(tester, spot.tap));
         await settle(tester, frames: 4);
         expect(find.textContaining('Too close to'), findsWidgets);
         await shoot(tester, '02b-founding-too-close-note-$label');
@@ -230,14 +222,13 @@ void main() {
   }
 
   group('world overview', () {
-    // The overview is the same on the 2D and the 3D map; it is opened from the 3D one.
-    for (final (label, map3d, size) in [
-      ('desktop', true, desktop),
-      ('phone', true, phone),
+    for (final (label, size) in [
+      ('desktop', desktop),
+      ('phone', phone),
     ]) {
       shotTest('opened from the map ($label)', (tester) async {
         final centre = mine[1].position;
-        final c = await open(tester, scene(scouts()), map3d: map3d, size: size, zoom: 0.5, at: centre);
+        final c = await open(tester, scene(scouts()), size: size, zoom: 0.5, at: centre);
         // The scouts go home: what they saw stays known.
         c.read(gameStateProvider.notifier).loadGameState(scene(const []));
         await settle(tester, frames: 4);
@@ -256,16 +247,14 @@ void main() {
       return Position(x: south.x + 4, y: south.y + 5);
     }
 
-    for (final (label, map3d, size) in [
-      ('3d-desktop', true, desktop),
-      ('2d-desktop', false, desktop),
-      ('3d-phone', true, phone),
+    for (final (label, size) in [
+      ('3d-desktop', desktop),
+      ('3d-phone', phone),
     ]) {
       shotTest('action bar, mode menu and the way marked on the map ($label)', (tester) async {
         final edge = edgeOf();
         final rider = unit(UnitType.rider, edge.x, edge.y, id: 'scene-rider');
-        final zoom = map3d ? 0.7 : 0.6;
-        final c = await open(tester, scene([rider], camera: edge), map3d: map3d, size: size, zoom: zoom, at: edge);
+        final c = await open(tester, scene([rider], camera: edge), size: size, zoom: 0.7, at: edge);
         await select(tester, c, rider.id);
         expect(find.text('Auto-explore'), findsOneWidget);
         await shoot(tester, '05a-rider-action-bar-auto-explore-$label');
@@ -288,20 +277,6 @@ void main() {
         final jump = c.read(gameMapControllerProvider)!.jumpToPosition!;
         jump(middle);
         await settle(tester, frames: 4);
-        if (!map3d) {
-          // The 2D map's middle is not the middle of the screen: move it until
-          // the line between the rider and its goal is in the middle of the map.
-          var cam = middle;
-          for (var i = 0; i < 3; i++) {
-            final flag = tester.getCenter(find.byKey(ValueKey('explore-flag-${rider.id}')));
-            final at = Offset(flag.dx - (goal.x - now.x) * 60 * zoom / 2, flag.dy - (goal.y - now.y) * 60 * zoom / 2);
-            final want = tester.getCenter(find.byType(GameMap));
-            final d = (at - want) / (60 * zoom);
-            cam = Position(x: cam.x + d.dx.round(), y: cam.y + d.dy.round());
-            jump(cam);
-            await settle(tester, frames: 4);
-          }
-        }
         await settle(tester, frames: 8);
         await shoot(tester, '04b-auto-explore-flag-and-line-$label');
       });
@@ -309,7 +284,7 @@ void main() {
       shotTest('a dragoon asks before it leaves the army ($label)', (tester) async {
         final edge = edgeOf();
         final dragoon = unit(UnitType.dragoon, edge.x, edge.y, id: 'scene-dragoon');
-        final c = await open(tester, scene([dragoon], camera: edge), map3d: map3d, size: size, zoom: map3d ? 0.7 : 0.6, at: edge);
+        final c = await open(tester, scene([dragoon], camera: edge), size: size, zoom: 0.7, at: edge);
         await select(tester, c, dragoon.id);
         await tester.tap(find.byKey(const ValueKey('explore')));
         await settle(tester, frames: 6);
@@ -334,7 +309,7 @@ void main() {
 
     /// The diplomacy window above the game screen. [state] is loaded as it is.
     Future<ProviderContainer> diplomacy(WidgetTester tester, GameState state, {Size size = desktop, Map<String, AiDifficulty> levels = const {}, bool playRound = false}) async {
-      final c = await open(tester, state, map3d: true, size: size, zoom: 0.4);
+      final c = await open(tester, state, size: size, zoom: 0.4);
       // The computer players of this container know nothing about their plans;
       // [levels] gives the ones that need their own profile.
       for (final e in levels.entries) {

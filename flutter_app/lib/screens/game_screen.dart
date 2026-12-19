@@ -32,13 +32,7 @@ import '../ui3d/render/event_marks.dart';
 import '../ui3d/render/scene_painter.dart' show OwnerColors;
 import '../ui3d/troops/troop.dart';
 import '../ui3d/render/scene_painter.dart' show PlacementGhost;
-import '../ui3d/widgets/flat_map_view.dart';
 import '../ui3d/widgets/game_map_3d.dart';
-import '../widgets/resource_panel.dart';
-import '../widgets/turn_info_panel.dart';
-import '../widgets/save_load_dialog.dart';
-import 'diplomacy_screen.dart';
-import 'research_screen.dart';
 import '../services/save_game_service.dart';
 import '../services/recording/auto_saver.dart';
 import '../services/recording/recording_save.dart';
@@ -301,26 +295,19 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
 
   void _update(VoidCallback fn) => setState(fn);
 
-  /// The map is drawn in 3D (options menu, remembered; off by default).
-  bool _map3d = false;
-
-  /// The view of the 2D map when 3D was switched on: 3D starts there.
-  FlatMapView? _map3dStart;
-
-  /// A place below the theme of the 3D interface, so dialogs opened while
-  /// the 3D map is on look like it.
+  /// A place below the theme of the 3D interface, so dialogs opened from here
+  /// look like it.
   BuildContext? _hudContext;
 
   BuildContext get _dialogContext {
     final hud = _hudContext;
-    return _map3d && hud != null && hud.mounted ? hud : context;
+    return hud != null && hud.mounted ? hud : context;
   }
 
-  /// The 2D map, or the 3D map made from it when switched on. The 3D map
-  /// shows the 2D map by itself if it fails.
-  Widget _withMapMode(GameMap map, GameState gameState, ResolvedSelection selection) => !_map3d
-      ? map
-      : GameMap3D.fromGameMap(map,
+  /// The 3D map made from the flat map's description. It shows the flat map
+  /// by itself if drawing fails.
+  Widget _withMapMode(GameMap map, GameState gameState, ResolvedSelection selection) =>
+      GameMap3D.fromGameMap(map,
           ghost: _ghost,
           wallPlan: _walls.view,
           planInput: _walls.input,
@@ -339,14 +326,8 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
               : CombatPreview.targets(gameState, selection.selectedUnit!),
           onTroopTap: _selectTroop,
           passengers: {for (final list in gameState.cargo.values) ...list},
-          start: _map3dStart,
           controlsInsets: GameHud3D.mapInsetsFor(context),
-          showPosition: false,
-          onFallback: (_) {
-          setState(() => _map3d = false);
-          ScaffoldMessenger.of(context)
-              .showSnackBar(const SnackBar(content: Text('The 3D map could not be drawn. Showing the 2D map.')));
-        });
+          showPosition: false);
 
   @override
   void didChangeDependencies() {
@@ -420,9 +401,6 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
       if (_intoReport(entries)) return;
       showWallPlanNotices(_dialogContext, notices);
     };
-    SettingsService.loadMap3d().then((on) {
-      if (on && mounted) setState(() => _map3d = true);
-    });
     SettingsService.loadCoachSeen('rank').then((seen) => _rankTipSeen = seen);
     SettingsService.loadEraCoachSeen().then((seen) {
       if (!seen && mounted) setState(() => _eraCoachOpen = true);
@@ -565,7 +543,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     // The computer player plays: the digest tells what finished.
     if (ref.read(modeRunnerProvider).quiet) return;
     // The 3D game tells it in the round report.
-    if (_map3d && _report?.turn == after.turn) return;
+    if (_report?.turn == after.turn) return;
     final me = after.currentPlayerId;
     final done = after
         .researchOf(me)
@@ -591,23 +569,12 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
 
   // The diplomacy screen
   void _showDiplomacy() {
-    if (_map3d) {
-      Diplomacy3D.show(context);
-      return;
-    }
-    Navigator.of(context).push(MaterialPageRoute(
-        fullscreenDialog: true, builder: (_) => const DiplomacyScreen()));
+    Diplomacy3D.show(context);
   }
 
   // The research tree screen
   void _showResearchDialog() {
-    if (_map3d) {
-      TechTree3D.show(context);
-      return;
-    }
-    Navigator.of(context).push(
-      MaterialPageRoute(fullscreenDialog: true, builder: (_) => const ResearchScreen()),
-    );
+    TechTree3D.show(context);
   }
 
   /// The recording of this game: how much there is, saved in the browser's
@@ -699,26 +666,12 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
 
   // Show the save dialog
   void _showSaveDialog() {
-    if (_map3d) {
-      SaveLoad3D.show(context, saving: true);
-      return;
-    }
-    showDialog(
-      context: _dialogContext,
-      builder: (context) => const SaveLoadDialog(isSaving: true),
-    );
+    SaveLoad3D.show(context, saving: true);
   }
   
   // Show the load dialog
   void _showLoadDialog() {
-    if (_map3d) {
-      SaveLoad3D.show(context, saving: false);
-      return;
-    }
-    showDialog(
-      context: _dialogContext,
-      builder: (context) => const SaveLoadDialog(isSaving: false),
-    );
+    SaveLoad3D.show(context, saving: false);
   }
 
   // Show multiplayer setup dialog
@@ -761,32 +714,8 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
         : (winners.isNotEmpty
             ? '$winnerNames ${winners.length > 1 ? 'have' : 'has'} taken over. You have no city and no settler left.'
             : 'No human player is left in the game.');
-    if (_map3d) {
-      GameOver3D.show(_dialogContext,
-          victory: humanWon, title: title, text: text, onNewGame: _newGame, onStats: Stats3D.show);
-      return;
-    }
-    showDialog(
-      context: _dialogContext,
-      barrierDismissible: false,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(title),
-        content: Text(text),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(),
-            child: const Text('Close'),
-          ),
-          FilledButton(
-            onPressed: () {
-              Navigator.of(dialogContext).pop();
-              _newGame();
-            },
-            child: const Text('New game'),
-          ),
-        ],
-      ),
-    );
+    GameOver3D.show(_dialogContext,
+        victory: humanWon, title: title, text: text, onNewGame: _newGame, onStats: Stats3D.show);
   }
 
   void _endTurn(GameState gameState) {
@@ -839,11 +768,6 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     final moment = EraMoment.of(next, me, era);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      if (!_map3d) {
-        ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('Era reached: ${moment.roman} ${moment.name}')));
-        return;
-      }
       if (!_eraStampSeen) {
         _eraStampSeen = true;
         SettingsService.saveEraStampSeen();
@@ -1130,7 +1054,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
   bool _intoReport(List<ReportEntry> entries) {
     final state = ref.read(gameStateProvider);
     final report = _report;
-    if (!_map3d || report == null || report.turn != state.turn || !state.isCurrentPlayerHuman) return false;
+    if (report == null || report.turn != state.turn || !state.isCurrentPlayerHuman) return false;
     if (entries.isEmpty) return true;
     final next = report.plus(entries);
     if (mounted) {
@@ -1284,7 +1208,6 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     final me = gameState.currentPlayerId;
     return MoreMenuData(
       onAction: (key) => _menuAction(key),
-      map3d: _map3d,
       canLeaveToMenu: Navigator.of(context).canPop(),
       hasCity: gameState.buildings.any((b) => b.ownerID == me && b.type == BuildingType.cityCenter),
       defenseView: _defenseView,
@@ -1374,11 +1297,6 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
           case 'recording':
             _showRecordingDialog();
             break;
-          case 'map_3d':
-            _map3dStart = _map3d ? null : FlatMapView.read(context);
-            setState(() => _map3d = !_map3d);
-            SettingsService.saveMap3d(_map3d);
-            break;
           case 'statistics':
             Stats3D.show(context);
             break;
@@ -1396,200 +1314,6 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
             _howToPlay();
             break;
         }
-  }
-
-  /// The options menu (the 2D layout keeps it as a pop-up menu).
-  Widget _gameMenu() {
-    return PopupMenuButton<String>(
-      icon: const Icon(Icons.menu),
-      onSelected: _menuAction,
-      itemBuilder: (context) {
-        // Wir brauchen gameState hier eigentlich nicht mehr, da wir immer im Mehrspielermodus sind
-        return [
-          const PopupMenuItem(
-            value: 'new_game',
-            child: Row(
-              children: [
-                Icon(Icons.add_circle_outline),
-                SizedBox(width: 8),
-                Text('New Game'),
-              ],
-            ),
-          ),
-          const PopupMenuItem(
-            value: 'save',
-            child: Row(
-              children: [
-                Icon(Icons.save),
-                SizedBox(width: 8),
-                Text('Save Game'),
-              ],
-            ),
-          ),
-          const PopupMenuItem(
-            value: 'load',
-            child: Row(
-              children: [
-                Icon(Icons.folder_open),
-                SizedBox(width: 8),
-                Text('Load Game'),
-              ],
-            ),
-          ),
-          const PopupMenuItem(
-            value: 'autosave',
-            child: Row(
-              children: [
-                Icon(Icons.flash_on),
-                SizedBox(width: 8),
-                Text('Quick Save'),
-              ],
-            ),
-          ),
-          const PopupMenuItem(
-            value: 'load_autosave',
-            child: Row(
-              children: [
-                Icon(Icons.flash_auto),
-                SizedBox(width: 8),
-                Text('Load Last Autosave'),
-              ],
-            ),
-          ),
-          const PopupMenuDivider(),
-
-          // Multiplayer options
-          const PopupMenuItem(
-            value: 'multiplayer_setup',
-            child: Row(
-              children: [
-                Icon(Icons.group_add),
-                SizedBox(width: 8),
-                Text('Setup Multiplayer'),
-              ],
-            ),
-          ),
-          const PopupMenuItem(
-            value: 'player_management',
-            child: Row(
-              children: [
-                Icon(Icons.manage_accounts),
-                SizedBox(width: 8),
-                Text('Manage Players'),
-              ],
-            ),
-          ),
-          if (Navigator.of(context).canPop())
-            const PopupMenuItem(
-              value: 'main_menu',
-              child: Row(
-                children: [
-                  Icon(Icons.home_outlined),
-                  SizedBox(width: 8),
-                  Text('Main menu'),
-                ],
-              ),
-            ),
-          const PopupMenuItem(
-            value: 'recording',
-            child: Row(
-              children: [
-                Icon(Icons.fiber_manual_record),
-                SizedBox(width: 8),
-                Text('Recording'),
-              ],
-            ),
-          ),
-          const PopupMenuItem(
-            value: 'statistics',
-            child: Row(
-              children: [
-                Icon(Icons.leaderboard_outlined),
-                SizedBox(width: 8),
-                Text('Statistics'),
-              ],
-            ),
-          ),
-          const PopupMenuItem(
-            value: 'diplomacy',
-            child: Row(
-              children: [
-                Icon(Icons.handshake),
-                SizedBox(width: 8),
-                Text('Diplomacy'),
-              ],
-            ),
-          ),
-          const PopupMenuItem(
-            value: 'research',
-            child: Row(
-              children: [
-                Icon(Icons.school),
-                SizedBox(width: 8),
-                Text('Research'),
-              ],
-            ),
-          ),
-          PopupMenuItem(
-            value: 'autopilot',
-            key: const ValueKey('menu-autopilot'),
-            child: Row(
-              children: [
-                const Icon(Icons.auto_mode),
-                const SizedBox(width: 8),
-                Text('Autopilot · ${ref.read(autopilotHubProvider).settings.mode.label}'),
-              ],
-            ),
-          ),
-          PopupMenuItem(
-            value: 'first_steps',
-            key: const ValueKey('menu-first-steps'),
-            child: Row(
-              children: [
-                const Icon(Icons.flag_outlined),
-                const SizedBox(width: 8),
-                Text('First steps · ${ref.read(firstStepsProvider).done(ref.read(gameStateProvider), ref.read(gameStateProvider).currentPlayerId).length} of ${FirstStep.values.length}'),
-              ],
-            ),
-          ),
-          const PopupMenuItem(
-            value: 'how_to_play',
-            child: Row(
-              children: [
-                Icon(Icons.menu_book_outlined),
-                SizedBox(width: 8),
-                Text('How to play'),
-              ],
-            ),
-          ),
-          const PopupMenuItem(
-            value: 'ai_difficulty',
-            child: Row(
-              children: [
-                Icon(Icons.speed),
-                SizedBox(width: 8),
-                Text('AI Difficulty'),
-              ],
-            ),
-          ),
-          const PopupMenuItem(
-            value: 'switch_player',
-            child: Row(
-              children: [
-                Icon(Icons.switch_account),
-                SizedBox(width: 8),
-                Text('Switch Player'),
-              ],
-            ),
-          ),
-          CheckedPopupMenuItem(
-            value: 'map_3d',
-            checked: _map3d,
-            child: const Text('3D Map'),
-          ),
-        ];
-      },
-    );
   }
 
   /// The list of first steps ("Go" on a step jumps to the place for it).
@@ -1725,8 +1449,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     final focus = _troop;
     if (focus == null) return null;
     final troop = Troop.of(state, focus.at, focus.type, state.currentPlayerId);
-    final valid = _map3d &&
-        selection.selectedUnitId == focus.leadId &&
+    final valid = selection.selectedUnitId == focus.leadId &&
         focus.turn == state.turn &&
         focus.player == state.currentPlayerId &&
         troop.size > 1 &&
@@ -2434,91 +2157,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
       autopilotAreasOnGameChanged(ref, previous, next);
       wallPlansOnGameChanged(ref.read(wallPlanProvider), previous, next);
     });
-    if (_map3d) return _build3d(gameState, selection);
-
-    return Scaffold(
-      body: SafeArea(
-        child: Column(
-          children: [
-            // Top Bar with Resources and Menu
-            Row(
-              children: [
-                // Game menu button
-                _gameMenu(),
-                
-                // Resources panel takes the remaining space
-                Expanded(
-                  child: ResourcePanel(
-                    resources: gameState.getPlayerResources(gameState.currentPlayerId),
-                    playerName: gameState.playerManager.getPlayer(gameState.currentPlayerId)?.name,
-                    playerId: gameState.currentPlayerId,
-                    foodIncome: UpkeepRules.foodIncome(gameState, gameState.currentPlayerId),
-                    foodUpkeep: UpkeepRules.upkeepOf(gameState, gameState.currentPlayerId),
-                  ),
-                ),
-              ],
-            ),
-            
-            // Game area (map)
-            Expanded(
-              child: Stack(
-                children: [
-                  // Game map
-                  _withMapMode(_gameMap(gameState, selection), gameState, selection),
-                  
-                  // Turn information overlay
-                  Positioned(
-                    top: 16,
-                    right: 16,
-                    child: TurnInfoPanel(
-                      gameState: gameState, // Übergebe den gesamten GameState
-                      turn: gameState.turn, 
-                      onNextTurn: () => _endTurn(gameState),
-                      onJumpToFirstCity: () {
-                        ref.read(gameControllerProvider).jumpToFirstCity();
-                      },
-                      onJumpToEnemyHQ: _knowsEnemyCity(gameState) ? () => _jumpToEnemyCity(gameState) : null,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            
-            // Bottom action panel (or what a unit about to be sent builds)
-            if (_sendBuildSheet(gameState) case final sheet?)
-              Theme(
-                data: HudStyle.theme(Theme.of(context)),
-                child: ConstrainedBox(
-                  constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.5),
-                  child: SingleChildScrollView(child: sheet),
-                ),
-              )
-            else
-              _actionPanel(_known(gameState), selection),
-          ],
-        ),
-      ),
-      // ADDED: Floating action button for multiplayer player switching
-      floatingActionButton: Consumer(
-        builder: (context, ref, child) {
-          final gameState = ref.watch(gameStateProvider);
-          
-          return FloatingActionButton.extended(
-            onPressed: _switchToNextPlayer,
-            backgroundColor: gameState.isCurrentPlayerHuman ? Colors.blue : Colors.red,
-            icon: Icon(
-              gameState.isCurrentPlayerHuman ? Icons.person : Icons.computer,
-              color: Colors.white,
-            ),
-            label: Text(
-              'Current: ${playerName(gameState, gameState.currentPlayerId)}',
-              style: const TextStyle(color: Colors.white),
-            ),
-          );
-        },
-      ),
-      floatingActionButtonLocation: FloatingActionButtonLocation.miniEndFloat,
-    );
+    return _build3d(gameState, selection);
   }
 }
 

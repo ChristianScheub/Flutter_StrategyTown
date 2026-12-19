@@ -79,8 +79,8 @@ void main() {
   }
 
   Future<ProviderContainer> open(WidgetTester tester, GameState state,
-      {required bool map3d, Size size = desktop, Position? at}) async {
-    SharedPreferences.setMockInitialValues({'setting_3d_map': map3d});
+      {Size size = desktop, Position? at}) async {
+    SharedPreferences.setMockInitialValues({});
     final c = ProviderContainer();
     addTearDown(c.dispose);
     c.read(gameStateProvider.notifier).loadGameState(state.copyWith(cameraPosition: at ?? state.cameraPosition));
@@ -91,7 +91,7 @@ void main() {
     ));
     await settle(tester, frames: 6);
     final controller = c.read(gameMapControllerProvider)!;
-    controller.setZoom?.call(map3d ? 0.6 : 0.8);
+    controller.setZoom?.call(0.6);
     if (at != null) controller.jumpToPosition?.call(at);
     await settle(tester);
     // The introduction of the era stays until it is tapped away.
@@ -115,8 +115,8 @@ void main() {
 
 
   const all = [
-    ('3d-desktop', true, desktop),
-    ('3d-phone', true, phone),
+    ('3d-desktop', desktop),
+    ('3d-phone', phone),
   ];
 
   Future<void> openMenuTo(WidgetTester tester, String key) async {
@@ -133,9 +133,9 @@ void main() {
     }
   }
 
-  for (final (label, map3d, size) in all) {
+  for (final (label, size) in all) {
     shotTest('hub $label', (tester) async {
-      final c = await open(tester, base, map3d: map3d, size: size, at: capital);
+      final c = await open(tester, base, size: size, at: capital);
       c.read(autoHarvestProvider).restoreWorkers({
         'modes': {'lumberjack': 'build', 'farmer': 'harvest'},
       });
@@ -145,7 +145,7 @@ void main() {
     });
 
     shotTest('workers $label', (tester) async {
-      final c = await open(tester, base, map3d: map3d, size: size, at: capital);
+      final c = await open(tester, base, size: size, at: capital);
       c.read(autoHarvestProvider).restoreWorkers({
         'modes': {'lumberjack': 'build', 'farmer': 'harvest'},
       });
@@ -154,13 +154,13 @@ void main() {
     });
 
     shotTest('research $label', (tester) async {
-      await open(tester, base, map3d: map3d, size: size, at: capital);
+      await open(tester, base, size: size, at: capital);
       await openMenuTo(tester, 'research');
       await shoot(tester, '03-research-$label');
     });
 
     shotTest('architects $label', (tester) async {
-      final c = await open(tester, base, map3d: map3d, size: size, at: capital);
+      final c = await open(tester, base, size: size, at: capital);
       final city = base.buildings.firstWhere((b) => b.ownerID == me && b.type == BuildingType.cityCenter);
       final a = c.read(architectAutopilotProvider);
       a.add(city.id, BuildingType.defensiveTower);
@@ -170,7 +170,7 @@ void main() {
     });
 
     shotTest('plan window $label', (tester) async {
-      final c = await open(tester, base, map3d: map3d, size: size, at: capital);
+      final c = await open(tester, base, size: size, at: capital);
       final city = base.buildings.firstWhere((b) => b.ownerID == me && b.type == BuildingType.cityCenter);
       final a = c.read(architectAutopilotProvider);
       a.add(city.id, BuildingType.defensiveTower);
@@ -187,7 +187,7 @@ void main() {
     });
 
     shotTest('planned buildings on the map $label', (tester) async {
-      final c = await open(tester, base, map3d: map3d, size: size, at: capital);
+      final c = await open(tester, base, size: size, at: capital);
       final city = base.buildings.firstWhere((b) => b.ownerID == me && b.type == BuildingType.cityCenter);
       final a = c.read(architectAutopilotProvider);
       a.add(city.id, BuildingType.defensiveTower);
@@ -199,19 +199,19 @@ void main() {
     });
 
     shotTest('repair and rotation $label', (tester) async {
-      await open(tester, base, map3d: map3d, size: size, at: capital);
+      await open(tester, base, size: size, at: capital);
       await openMenuTo(tester, 'repair');
       await shoot(tester, '10-repair-$label');
     });
 
     shotTest('rotation $label', (tester) async {
-      await open(tester, base, map3d: map3d, size: size, at: capital);
+      await open(tester, base, size: size, at: capital);
       await openMenuTo(tester, 'rotation');
       await shoot(tester, '11-rotation-$label');
     });
 
     shotTest('worker chip $label', (tester) async {
-      final c = await open(tester, base, map3d: map3d, size: size, at: capital);
+      final c = await open(tester, base, size: size, at: capital);
       final farmer = base.units.firstWhere((u) => u.ownerID == me && u.type == UnitType.farmer);
       c.read(gameControllerProvider).selectUnit(farmer.id);
       await settle(tester, frames: 10);
@@ -220,9 +220,9 @@ void main() {
   }
 
   // The control modes: the hub in each mode, the chip, the digest of a round.
-  for (final (label, map3d, size) in all) {
+  for (final (label, size) in all) {
     shotTest('modes $label', (tester) async {
-      final c = await open(tester, base, map3d: map3d, size: size, at: capital);
+      final c = await open(tester, base, size: size, at: capital);
       final hub = c.read(autopilotHubProvider);
       hub.update(hub.settings.withMode(ControlMode.manual));
       await settle(tester, frames: 6);
@@ -235,20 +235,10 @@ void main() {
     });
 
     shotTest('full running $label', (tester) async {
-      final c = await open(tester, base, map3d: map3d, size: size, at: capital);
+      final c = await open(tester, base, size: size, at: capital);
       c.read(modeRunnerProvider).handOver(const FullSettings(level: 'easy'));
       await settle(tester, frames: 20);
       await shoot(tester, '15-digest-$label');
     });
   }
-
-  shotTest('planned buildings on the 2D map', (tester) async {
-    final c = await open(tester, base, map3d: false, size: desktop, at: capital);
-    final city = base.buildings.firstWhere((b) => b.ownerID == me && b.type == BuildingType.cityCenter);
-    final a = c.read(architectAutopilotProvider);
-    a.add(city.id, BuildingType.defensiveTower);
-    a.add(city.id, BuildingType.library);
-    await settle(tester, frames: 12);
-    await shoot(tester, '09-planned-buildings-2d');
-  });
 }

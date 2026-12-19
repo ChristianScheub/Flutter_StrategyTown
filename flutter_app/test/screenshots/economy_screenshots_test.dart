@@ -90,8 +90,8 @@ void main() {
   }
 
   Future<ProviderContainer> open(WidgetTester tester, GameState state,
-      {required bool map3d, Size size = desktop, Position? at}) async {
-    SharedPreferences.setMockInitialValues({'setting_3d_map': map3d});
+      {Size size = desktop, Position? at}) async {
+    SharedPreferences.setMockInitialValues({});
     final c = ProviderContainer();
     addTearDown(c.dispose);
     c.read(gameStateProvider.notifier).loadGameState(state.copyWith(cameraPosition: at ?? state.cameraPosition));
@@ -102,7 +102,7 @@ void main() {
     ));
     await settle(tester, frames: 6);
     final controller = c.read(gameMapControllerProvider)!;
-    controller.setZoom?.call(map3d ? 0.6 : 0.8);
+    controller.setZoom?.call(0.6);
     if (at != null) controller.jumpToPosition?.call(at);
     await settle(tester);
     addTearDown(() async {
@@ -112,28 +112,22 @@ void main() {
   }
 
   // The panel of a farm, a mine and a lumber camp of different levels: the
-  // real gain and when the upgrade pays back, in 3D and 2D, desktop and phone.
+  // real gain and when the upgrade pays back, desktop and phone.
   for (final (n, name, pick) in [
     ('01', 'farm-lv6', () => farm),
     ('02', 'mine-lv12', () => mine),
     ('03', 'lumber-camp-lv30', () => lumber),
   ]) {
-    for (final (label, map3d, size) in [
-      ('3d-desktop', true, desktop),
-      ('3d-phone', true, phone),
-      ('2d-desktop', false, desktop),
-      ('2d-phone', false, phone),
+    for (final (label, size) in [
+      ('3d-desktop', desktop),
+      ('3d-phone', phone),
     ]) {
       shotTest('$name $label', (tester) async {
         final b = pick();
-        final c = await open(tester, base, map3d: map3d, size: size, at: b.position);
+        final c = await open(tester, base, size: size, at: b.position);
         c.read(gameControllerProvider).selectBuilding(b.id);
         await settle(tester, frames: 8);
-        if (map3d) {
-          expect(find.textContaining('pays back in'), findsWidgets);
-        } else {
-          expect(find.textContaining('pays back in'), findsWidgets);
-        }
+        expect(find.textContaining('pays back in'), findsWidgets);
         await shoot(tester, '$n-payback-$name-$label');
       });
     }
@@ -150,14 +144,12 @@ void main() {
   }
 
   // The menu entry and the sheet with its switches, limit and cap.
-  for (final (label, map3d, size) in [
-    ('3d-desktop', true, desktop),
-    ('3d-phone', true, phone),
-    ('2d-desktop', false, desktop),
-    ('2d-phone', false, phone),
+  for (final (label, size) in [
+    ('3d-desktop', desktop),
+    ('3d-phone', phone),
   ]) {
     shotTest('menu $label', (tester) async {
-      await open(tester, base, map3d: map3d, size: size, at: mine.position);
+      await open(tester, base, size: size, at: mine.position);
       await tester.tap(find.byIcon(Icons.menu).first);
       await settle(tester, frames: 4);
       expect(find.byKey(const ValueKey('menu-autopilot')), findsOneWidget);
@@ -165,7 +157,7 @@ void main() {
     });
 
     shotTest('sheet $label', (tester) async {
-      final c = await open(tester, base, map3d: map3d, size: size, at: mine.position);
+      final c = await open(tester, base, size: size, at: mine.position);
       c.read(autoUpgradeProvider).restore(const AutoUpgradeSettings(
           types: {BuildingType.mine, BuildingType.lumberCamp}, maxPayback: 20, perRound: 5));
       await openSheet(tester);
@@ -177,7 +169,7 @@ void main() {
   // The round report after a round with auto-upgrade on.
   for (final (label, size) in [('desktop', desktop), ('phone', phone)]) {
     shotTest('round report $label', (tester) async {
-      final c = await open(tester, base, map3d: true, size: size, at: mine.position);
+      final c = await open(tester, base, size: size, at: mine.position);
       c.read(autoUpgradeProvider).restore(const AutoUpgradeSettings(
           types: {BuildingType.mine, BuildingType.lumberCamp, BuildingType.farm}, maxPayback: 30, perRound: 5));
       await tester.tap(find.text('END TURN'));

@@ -26,7 +26,6 @@ void main() {
           body: GameHud3D(
             moreMenu: MoreMenuData(
               onAction: calls.add,
-              map3d: true,
               canLeaveToMenu: true,
               defenseView: false,
               onDefenseView: () => calls.add('defence'),

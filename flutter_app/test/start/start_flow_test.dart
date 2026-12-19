@@ -72,7 +72,8 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('options')));
       await tester.pumpAndSettle();
-      expect(find.byKey(const ValueKey('option-3d')), findsOneWidget);
+      expect(find.byKey(const ValueKey('option-first-steps')), findsOneWidget);
+      expect(find.byKey(const ValueKey('option-3d')), findsNothing);
     });
   });
 

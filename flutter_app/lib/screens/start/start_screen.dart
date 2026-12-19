@@ -4,7 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../services/first_steps/first_steps.dart';
 import '../../services/save_game_service.dart';
-import '../../services/settings_service.dart';
 import '../../ui3d/hud/hud_style.dart';
 import 'start_backdrop.dart';
 import 'start_flow.dart';
@@ -70,7 +69,6 @@ class _StartScreenState extends ConsumerState<StartScreen> {
       );
 
   Future<void> _options() async {
-    var map3d = await SettingsService.loadMap3d();
     final steps = ref.read(firstStepsProvider);
     await steps.load();
     var showSteps = steps.always;
@@ -83,17 +81,6 @@ class _StartScreenState extends ConsumerState<StartScreen> {
           builder: (context, set) => AlertDialog(
             title: const Text('Options'),
             content: Column(mainAxisSize: MainAxisSize.min, children: [
-              SwitchListTile(
-                key: const ValueKey('option-3d'),
-                contentPadding: EdgeInsets.zero,
-                title: const Text('3D map'),
-                subtitle: const Text('Draw the map in 3D. You can also change it in the game.'),
-                value: map3d,
-                onChanged: (v) async {
-                  await SettingsService.saveMap3d(v);
-                  set(() => map3d = v);
-                },
-              ),
               SwitchListTile(
                 key: const ValueKey('option-first-steps'),
                 contentPadding: EdgeInsets.zero,

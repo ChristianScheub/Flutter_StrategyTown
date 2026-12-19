@@ -74,8 +74,8 @@ void main() {
   }
 
   Future<ProviderContainer> open(WidgetTester tester, GameState state,
-      {required bool map3d, Size size = desktop, Position? at}) async {
-    SharedPreferences.setMockInitialValues({'setting_3d_map': map3d});
+      {Size size = desktop, Position? at}) async {
+    SharedPreferences.setMockInitialValues({});
     final c = ProviderContainer();
     addTearDown(c.dispose);
     c.read(gameStateProvider.notifier).loadGameState(state.copyWith(cameraPosition: at ?? state.cameraPosition));
@@ -86,7 +86,7 @@ void main() {
     ));
     await settle(tester, frames: 6);
     final controller = c.read(gameMapControllerProvider)!;
-    controller.setZoom?.call(map3d ? 0.6 : 0.8);
+    controller.setZoom?.call(0.6);
     if (at != null) controller.jumpToPosition?.call(at);
     await settle(tester);
     // The introduction of the era stays until it is tapped away.
@@ -110,14 +110,14 @@ void main() {
 
 
   const all = [
-    ('3d-desktop', true, desktop),
-    ('3d-phone', true, phone),
+    ('3d-desktop', desktop),
+    ('3d-phone', phone),
   ];
 
   // The game menu with the new entry, and the sheet (a lumberjack builds, farmers harvest).
-  for (final (label, map3d, size) in all) {
+  for (final (label, size) in all) {
     shotTest('menu $label', (tester) async {
-      await open(tester, base, map3d: map3d, size: size, at: capital);
+      await open(tester, base, size: size, at: capital);
       await tester.tap(find.byIcon(Icons.menu).first);
       await settle(tester, frames: 4);
       expect(find.byKey(const ValueKey('menu-autopilot')), findsOneWidget);
@@ -125,7 +125,7 @@ void main() {
     });
 
     shotTest('sheet $label', (tester) async {
-      final c = await open(tester, base, map3d: map3d, size: size, at: capital);
+      final c = await open(tester, base, size: size, at: capital);
       c.read(autoHarvestProvider).restoreWorkers({
         'modes': {'lumberjack': 'build', 'farmer': 'harvest'},
       });
@@ -141,7 +141,7 @@ void main() {
     });
 
     shotTest('the sheet closed: workers on their way $label', (tester) async {
-      final c = await open(tester, base, map3d: map3d, size: size, at: capital);
+      final c = await open(tester, base, size: size, at: capital);
       c.read(autoHarvestProvider).setAutopilot(const WorkerAutopilot()
           .withMode(UnitType.lumberjack, WorkerMode.build)
           .withMode(UnitType.farmer, WorkerMode.harvest)
@@ -154,7 +154,7 @@ void main() {
   // The round report after a round with the autopilot on.
   for (final (label, size) in [('desktop', desktop), ('phone', phone)]) {
     shotTest('round report $label', (tester) async {
-      final c = await open(tester, base, map3d: true, size: size, at: capital);
+      final c = await open(tester, base, size: size, at: capital);
       c.read(autoHarvestProvider).setAutopilot(const WorkerAutopilot()
           .withMode(UnitType.lumberjack, WorkerMode.build)
           .withMode(UnitType.farmer, WorkerMode.harvest));
