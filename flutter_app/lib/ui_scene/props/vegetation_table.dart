@@ -104,22 +104,22 @@ class VegetationTable {
   /// have the size of the map (a tree about 1.1 to 1.6 tiles high, a bush 0.3 to 0.5,
   /// a rock 0.25 to 0.6 wide), so the scale ranges only add a little variation.
   static const VegetationTable standard = VegetationTable([
-    // Forest: about 5 trees per forest tile: spruces and a pine, oaks and birches.
+    // Forest: 3 to 4 trees per forest tile: spruces and a pine, oaks and birches.
     PropRule(
       name: 'forest',
       tileType: TileType.forest,
       anyResource: true,
-      minCount: 4,
-      maxCount: 6,
+      minCount: 3,
+      maxCount: 4,
       variants: [
-        PropVariant(id: 'spruce_a', file: 'spruce_a.glb', weight: 0.22, scaleMin: 0.85, scaleMax: 1.1, sways: true),
-        PropVariant(id: 'spruce_b', file: 'spruce_b.glb', weight: 0.16, scaleMin: 0.85, scaleMax: 1.1, sways: true),
+        PropVariant(id: 'spruce_a', file: 'spruce_a.glb', weight: 0.22, scaleMin: 0.8, scaleMax: 1.0, sways: true),
+        PropVariant(id: 'spruce_b', file: 'spruce_b.glb', weight: 0.16, scaleMin: 0.8, scaleMax: 1.0, sways: true),
         PropVariant(id: 'pine_a', file: 'pine_a.glb', weight: 0.1, scaleMin: 0.85, scaleMax: 1.05, sways: true),
-        PropVariant(id: 'oak_a', file: 'oak_a.glb', weight: 0.14, scaleMin: 0.85, scaleMax: 1.1, sways: true),
-        PropVariant(id: 'oak_b', file: 'oak_b.glb', weight: 0.1, scaleMin: 0.85, scaleMax: 1.1, sways: true),
-        PropVariant(id: 'oak_c', file: 'oak_c.glb', weight: 0.04, scaleMin: 0.85, scaleMax: 1.1, sways: true),
-        PropVariant(id: 'birch_a', file: 'birch_a.glb', weight: 0.12, scaleMin: 0.85, scaleMax: 1.1, sways: true),
-        PropVariant(id: 'birch_b', file: 'birch_b.glb', weight: 0.12, scaleMin: 0.85, scaleMax: 1.1, sways: true),
+        PropVariant(id: 'oak_a', file: 'oak_a.glb', weight: 0.14, scaleMin: 0.8, scaleMax: 1.0, sways: true),
+        PropVariant(id: 'oak_b', file: 'oak_b.glb', weight: 0.1, scaleMin: 0.8, scaleMax: 1.0, sways: true),
+        PropVariant(id: 'oak_c', file: 'oak_c.glb', weight: 0.04, scaleMin: 0.8, scaleMax: 1.0, sways: true),
+        PropVariant(id: 'birch_a', file: 'birch_a.glb', weight: 0.12, scaleMin: 0.8, scaleMax: 1.0, sways: true),
+        PropVariant(id: 'birch_b', file: 'birch_b.glb', weight: 0.12, scaleMin: 0.8, scaleMax: 1.0, sways: true),
       ],
     ),
     // Forest floor: half of the forest tiles get a fern or a bush.

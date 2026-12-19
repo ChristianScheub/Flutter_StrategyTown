@@ -92,14 +92,14 @@ void main() {
     expect(countOn(11, _ids('iron_rocks')), 3);
   });
 
-  test('forest tiles carry 4 to 6 trees each', () {
+  test('forest tiles carry 3 to 4 trees each', () {
     final map = _patternMap();
     final props = PropPlacer.place(map, key, VegetationTable.standard);
     for (var y = 0; y < 16; y++) {
       for (var x = 0; x < 4; x++) {
         final trees = _ids('forest');
         final n = props.where((p) => p.tileX == x && p.tileY == y && trees.contains(p.kind)).length;
-        expect(n, inInclusiveRange(4, 6), reason: 'tile ($x, $y)');
+        expect(n, inInclusiveRange(3, 4), reason: 'tile ($x, $y)');
       }
     }
   });
