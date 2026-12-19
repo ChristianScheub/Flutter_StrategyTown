@@ -46,7 +46,7 @@ difficulty, the existing win rule.
 |---|---|
 | Countries | About 36 real countries of Europe, **without Russia** (too big). Micro states join their neighbour (Monaco to France, Vatican and San Marino to Italy, Liechtenstein to Switzerland, Andorra to Spain, Luxembourg to Belgium, Isle of Man and the Channel Islands to the United Kingdom, Faroe to Denmark, Aland to Finland). Small islands (Malta, Cyprus) stay free land. Kosovo, Montenegro and North Macedonia form one country, **Western Balkans** (each alone is too small). Turkey is in (the part inside the frame). |
 | Edge of the map | Land of Russia, North Africa and the Middle East is sea: a fixed edge of the world. |
-| Scale | About 8 km per tile, about 650 x 540 tiles, centred on the origin. Montenegro-sized countries still hold a capital and five cities. |
+| Scale | 8 km per tile, 592 x 517 tiles (as built), centred on the origin. Montenegro-sized countries still hold a capital and five cities. |
 | Start of a country | A capital plus 5 to 8 more cities (more for bigger countries), placed on real cities and snapped to a free grass tile of the same country; one settler at the capital (the camera and the level handicaps need a settler). |
 | Start resources | Scaled with the number of cities: 1 + 0.5 x (cities - 1) times the classic start. A first value, not tuned. |
 | Difficulty | One level for **all** computer players, chosen in the scenario set-up (the existing levels). Later: a level per country by real strength. |
@@ -67,6 +67,14 @@ difficulty, the existing win rule.
   tool). A run-length encoded raster of ids (0 sea, 1 free land, 2.. the countries) and the country table:
   id, name, capital, city sites (name, x, y; capital first), number of start cities. Pure Dart, no asset
   loading, so the web build and the command line tools read it the same way.
+- Hand-written next to it: `europe_nation.dart` (`EuropeNation`, `EuropeSite`) and `europe_raster.dart`
+  (`EuropeRaster`: decodes the raster once, `idAt`, `nationIndexAt`, `isLand`). Exported from `models.dart`.
+- As built: 36 countries, raster 592 x 517 (22 KB encoded), 5 to 8 start cities besides the capital by the
+  size of the country (under 450 tiles 5, under 1000 6, under 3000 7, else 8), plus 3 spare sites each.
+  A preview picture: `docs/pr-screenshots/europe/europe_map.png`. Re-running the tool gives the same file.
+- Tests: `packages/game_core/test/europe_data_test.dart` (ids, tile counts, sites on their own land and
+  apart, real capitals, layout, land borders connect and seas separate; the Oresund is kept open by a
+  carved channel in the tool).
 
 ### Map (WP2)
 
@@ -99,8 +107,8 @@ difficulty, the existing win rule.
 
 | WP | What | Status | PR |
 |---|---|---|---|
-| 0 | This plan, the hourly check-in | in progress | - |
-| 1 | Map data pipeline and generated data | open | - |
+| 0 | This plan, the hourly check-in | done | #204 |
+| 1 | Map data pipeline and generated data | in review | see the log |
 | 2 | `WorldStyle.europe` | open | - |
 | 3 | Start service, `GameSetup` fields, smoke test | open | - |
 | 4 | Screens | open | - |
@@ -131,8 +139,12 @@ difficulty, the existing win rule.
   the owner, not tuned.
 - Balance of the start resources and of the number of start cities is a first guess.
 - Kosovo / Western Balkans is a political choice made for playability; it is one line in the nation table.
+- Like the real map, the capital of Denmark lies on an island (Zealand), apart from Jutland, and the United
+  Kingdom, Ireland, Iceland, Italy's islands and the Greek islands need boats.
 - No rivers, lakes or real mountain ranges yet.
 
 ## Log
 
 - 2026-12-19: plan written (WP0). Decisions above agreed with the owner.
+- 2026-12-19: WP0 merged (#204), hourly check-in set up (19:36 to 21:36 Berlin). WP1: the tool, the
+  generated data, the decoder and the data tests; the picture of the map is in `docs/pr-screenshots/europe/`.

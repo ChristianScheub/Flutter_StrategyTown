@@ -42,6 +42,9 @@ export 'game/fog_memory.dart';
 export 'game/player.dart';
 export 'game/player_manager.dart';
 
+export 'map/europe_data.dart';
+export 'map/europe_nation.dart';
+export 'map/europe_raster.dart';
 export 'map/position.dart';
 export 'map/tile.dart';
 export 'map/tile_map.dart';
