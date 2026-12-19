@@ -65,7 +65,10 @@ class EuropeRaster {
   }
 
   /// The index in [europeNations] of the country at the tile, or -1 (sea or free land).
-  int nationIndexAt(int x, int y) => idAt(x, y) - firstNation;
+  int nationIndexAt(int x, int y) {
+    final id = idAt(x, y);
+    return id < firstNation ? -1 : id - firstNation;
+  }
 
   /// Whether there is land (a country or free land) at the tile.
   bool isLand(int x, int y) => idAt(x, y) != sea;
