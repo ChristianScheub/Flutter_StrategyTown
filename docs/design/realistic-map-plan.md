@@ -33,6 +33,25 @@ engine can give, not at saving GPU. Optimising for weaker devices comes later
 - Honest limit: drafts made from scripts will not reach hand-made studio art for
   every model; the model table makes replacing the weakest ones cheap.
 
+## Models follow the era
+
+A building does not look the same through the whole game. The look of a building
+depends on the era of its owner (`EraRules.eraOf`, five eras: Antiquity, Middle
+Ages, Gunpowder Age, Industrialisation, Modern), so a town hall in era I is a
+timber and stone hall, in era II a medieval keep, in era III a baroque town hall,
+in era IV a brick and iron building, in era V a modern glass and concrete one.
+Units and ships follow the same rule (spears and galleys, muskets and ships of the
+line, tanks and cruisers). When a player enters a new era its buildings change
+their model (a short transition effect).
+
+- Model table key: type, era and level tier (for example `cityCenter` / era II /
+  tier 2). Missing entries fall back to the nearest earlier era, so a family can
+  be delivered one era at a time.
+- Order of work: era I and II first for every building (the start of a game), then
+  later eras. Each era has its own materials and colour palette; each family keeps
+  one silhouette idea across eras so buildings stay recognisable.
+- Props (trees, rocks) and terrain do not change with the era.
+
 ## Engine
 
 `flutter_scene` (built on Flutter GPU). It lists iOS, Android and web (a WebGL2
@@ -91,7 +110,7 @@ bounded cache and released when far away. Building a chunk must not block a fram
 | 0 | Foundation: renderer interface, switch, fallback, dependency, build hook, platform flags, empty scene with camera | none |
 | A | Terrain and water: chunked height mesh, baked ground texture and normal map, streaming | 0 |
 | B | Trees, rocks, bushes: placement from tile data, instanced models | 0 |
-| C | Model table (type, level, owner colour), loader, draft building and unit models | 0 |
+| C | Model table (type, era, level tier, owner colour), loader, draft building and unit models, one era at a time | 0 |
 | D | Interaction: camera, tap by ray on the terrain, selection, move and attack overlays, fog, event marks | 0, A |
 | E | Minimap, camera jumps, wall plans, everything else the current map offers | D |
 | F | Look: light, fog, focus, colour grading, quality tiers | A to C |
