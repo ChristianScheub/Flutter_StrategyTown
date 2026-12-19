@@ -1,0 +1,93 @@
+[
+  {
+    "id": "housing_1",
+    "file": "housing_1.glb",
+    "kind": "housing",
+    "era": "*",
+    "tier": 1,
+    "scale": 1.0,
+    "groundOffset": 0,
+    "yawDegrees": 0,
+    "ownerMaterial": "owner_cloth",
+    "attachments": {},
+    "status": "draft"
+  },
+  {
+    "id": "housing_2",
+    "file": "housing_2.glb",
+    "kind": "housing",
+    "era": "*",
+    "tier": 2,
+    "scale": 1.0,
+    "groundOffset": 0,
+    "yawDegrees": 0,
+    "ownerMaterial": "owner_cloth",
+    "attachments": {},
+    "status": "draft"
+  },
+  {
+    "id": "housing_3",
+    "file": "housing_3.glb",
+    "kind": "housing",
+    "era": "*",
+    "tier": 3,
+    "scale": 1.0,
+    "groundOffset": 0,
+    "yawDegrees": 0,
+    "ownerMaterial": "owner_cloth",
+    "attachments": {},
+    "status": "draft"
+  },
+  {
+    "id": "harbour",
+    "file": "harbour.glb",
+    "kind": "harbour",
+    "era": "*",
+    "tier": 1,
+    "scale": 1.0,
+    "groundOffset": 0,
+    "yawDegrees": 0,
+    "ownerMaterial": "owner_cloth",
+    "attachments": {},
+    "status": "draft"
+  },
+  {
+    "id": "lighthouse",
+    "file": "lighthouse.glb",
+    "kind": "lighthouse",
+    "era": "*",
+    "tier": 1,
+    "scale": 1.0,
+    "groundOffset": 0,
+    "yawDegrees": 0,
+    "ownerMaterial": "owner_cloth",
+    "attachments": {},
+    "status": "draft"
+  },
+  {
+    "id": "dam",
+    "file": "dam.glb",
+    "kind": "dam",
+    "era": "*",
+    "tier": 1,
+    "scale": 1.0,
+    "groundOffset": 0,
+    "yawDegrees": 0,
+    "ownerMaterial": "owner_cloth",
+    "attachments": {},
+    "status": "draft"
+  },
+  {
+    "id": "airfield",
+    "file": "airfield.glb",
+    "kind": "airfield",
+    "era": "*",
+    "tier": 1,
+    "scale": 1.0,
+    "groundOffset": 0,
+    "yawDegrees": 0,
+    "ownerMaterial": "owner_cloth",
+    "attachments": {},
+    "status": "draft"
+  }
+]
