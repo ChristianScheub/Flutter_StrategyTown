@@ -77,25 +77,32 @@ class PathFinder {
   static Map<Position, int> _reachable(GameState state, Unit unit, int budget) {
     // The queue's buffers are used again from walk to walk; a walk started
     // while another runs gets its own.
-    if (_queueBusy) return _reachableWith(state, unit, budget, Int32List(256), Int32List(256), Int32List(256));
+    if (_queueBusy) {
+      return _reachableWith(state, unit, budget, Int32List(256), Int32List(256), Int32List(256), Int32List(256),
+          Int32List(256), Int32List(256));
+    }
     _queueBusy = true;
     try {
-      return _reachableWith(state, unit, budget, _qx, _qy, _qc);
+      return _reachableWith(state, unit, budget, _qx, _qy, _qc, _rx, _ry, _rc);
     } finally {
       _queueBusy = false;
     }
   }
 
   static Int32List _qx = Int32List(1024), _qy = Int32List(1024), _qc = Int32List(1024);
+
+  /// The tiles reached (not the start) with their costs, as the walk finds
+  /// them: made into the answer's lists once their number is known.
+  static Int32List _rx = Int32List(1024), _ry = Int32List(1024), _rc = Int32List(1024);
   static bool _queueBusy = false;
 
-  static Map<Position, int> _reachableWith(
-      GameState state, Unit unit, int budget, Int32List xs, Int32List ys, Int32List cs) {
+  static Map<Position, int> _reachableWith(GameState state, Unit unit, int budget, Int32List xs, Int32List ys,
+      Int32List cs, Int32List rx, Int32List ry, Int32List rc) {
     final ctx = _Context.of(state, unit);
     final start = unit.position;
     // The tiles reached in order with their costs (the answer); tiles outside
     // the array are remembered by key.
-    final cost = _ReachMap(start);
+    var found = 0;
     Set<int>? outside;
     // The tiles in the map are marked in an array around the start (asking
     // the map for every neighbour was most of the work); the walk, and so the
@@ -133,7 +140,22 @@ class PathFinder {
         } else {
           (outside ??= {}).add(_key(nx, ny));
         }
-        cost._add(Position(x: nx, y: ny), c + 1);
+        if (found == rx.length) {
+          final bx = Int32List(found * 2)..setRange(0, found, rx);
+          final by = Int32List(found * 2)..setRange(0, found, ry);
+          final bc = Int32List(found * 2)..setRange(0, found, rc);
+          if (identical(rx, _rx)) {
+            _rx = bx;
+            _ry = by;
+            _rc = bc;
+          }
+          rx = bx;
+          ry = by;
+          rc = bc;
+        }
+        rx[found] = nx;
+        ry[found] = ny;
+        rc[found++] = c + 1;
         if (enter == _Enter.yes) {
           // goal-only tiles are not walked through
           if (n == xs.length) {
@@ -155,7 +177,7 @@ class PathFinder {
         }
       }
     }
-    return cost.._index();
+    return _ReachMap(start, found, rx, ry, rc).._index();
   }
 
   static final Int32List _reachStamp = Int32List(_window * _window);
@@ -508,14 +530,23 @@ class PathFinder {
         while (explored < limit && open.isNotEmpty) {
           final slot = open.removeFirst();
           if (slot == targetSlot) {
-            final route = <Position>[];
+            // The route from the target back to the start, written into a list
+            // of its length from the end: no growing, no reversed copy.
+            var length = 0;
             var cur = targetSlot;
             while (cur != startSlot) {
-              route.add(Position(x: ox + (cur >> 8), y: oy + (cur & 255)));
+              length++;
               final d = (cell[cur] >> _cellStepShift) & 3;
               cur = d == 0 ? cur - _window : (d == 1 ? cur + _window : (d == 2 ? cur - 1 : cur + 1));
             }
-            found = route.reversed.toList();
+            final route = List<Position>.filled(length, Position(x: ox + (targetSlot >> 8), y: oy + (targetSlot & 255)), growable: true);
+            cur = targetSlot;
+            for (var at = length - 1; at > 0; at--) {
+              final d = (cell[cur] >> _cellStepShift) & 3;
+              cur = d == 0 ? cur - _window : (d == 1 ? cur + _window : (d == 2 ? cur - 1 : cur + 1));
+              route[at - 1] = Position(x: ox + (cur >> 8), y: oy + (cur & 255));
+            }
+            found = route;
             break;
           }
           explored++;
@@ -1208,16 +1239,20 @@ final class _ReachKey {
 /// lookups. Read only.
 final class _ReachMap extends MapBase<Position, int> {
   final List<Position> _tiles;
-  final List<int> _costs = [0];
+  final Int32List _costs;
   Int32List _slots = _noSlots;
 
   static final _noSlots = Int32List(0);
 
-  _ReachMap(Position start) : _tiles = [start];
-
-  void _add(Position p, int c) {
-    _tiles.add(p);
-    _costs.add(c);
+  /// The start (cost 0), then the [count] tiles ([xs], [ys], with [cs]) in the
+  /// order they were reached; the lists are made at their size once.
+  _ReachMap(Position start, int count, Int32List xs, Int32List ys, Int32List cs)
+      : _tiles = List<Position>.filled(count + 1, start, growable: true),
+        _costs = Int32List(count + 1) {
+    for (var i = 0; i < count; i++) {
+      _tiles[i + 1] = Position(x: xs[i], y: ys[i]);
+    }
+    _costs.setRange(1, count + 1, cs);
   }
 
   // [cap] is a power of two: the mask is the remainder (also for a negative sum).

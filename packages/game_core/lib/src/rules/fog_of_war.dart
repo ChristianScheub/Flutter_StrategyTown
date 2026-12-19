@@ -398,13 +398,21 @@ class PerceptionTracker {
   /// many there are.
   static int _unitsNear(Int32List ux, Int32List uy, int unitCount, int minX, int maxX, int minY, int maxY,
       Int32List xs, Int32List ys, Int32List rs, int count, Int32List out) {
-    var found = 0;
+    var found = 0, lastX = 0, lastY = 0;
+    var lastNear = false, lastSet = false;
     for (var i = 0; i < unitCount; i++) {
       final px = ux[i];
       if (px < minX || px > maxX) continue;
       final py = uy[i];
       if (py < minY || py > maxY) continue;
-      if (_within(px, py, xs, ys, rs, count)) out[found++] = i;
+      // Units stand in stacks: the answer for a tile serves the next unit on it.
+      if (!lastSet || px != lastX || py != lastY) {
+        lastSet = true;
+        lastX = px;
+        lastY = py;
+        lastNear = _within(px, py, xs, ys, rs, count);
+      }
+      if (lastNear) out[found++] = i;
     }
     return found;
   }

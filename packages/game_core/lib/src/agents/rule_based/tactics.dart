@@ -292,7 +292,11 @@ class Tactics {
     for (var i = 0; i < n; i++) {
       if ((xs[i] - px).abs() + (ys[i] - py).abs() <= radius) at[count++] = i;
     }
-    final out = <Unit>[for (var j = 0; j < count; j++) all[at[j]]];
+    // (A list of its size at once: no growing.)
+    final out = count == 0 ? <Unit>[] : List<Unit>.filled(count, all[at[0]], growable: true);
+    for (var j = 1; j < count; j++) {
+      out[j] = all[at[j]];
+    }
     // What a question about a tile asks of each enemy, in the order of [out]:
     // where it stands, how far it strikes from there and with all its actions
     // (-1: not at all), and how many strikes it makes if the tile is within
