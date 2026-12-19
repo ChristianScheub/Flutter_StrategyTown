@@ -73,7 +73,7 @@ extension in its own file, so that the parser stays plain Dart.
 
 ## Adding or swapping a model
 
-1. Make the glb (by hand, or from `tools/models/build_models.py` for drafts).
+1. Make the glb (by hand, or from `tools/models/build_core.py` and `modelkit.py` for drafts).
    Keep one unit = one tile, and name the owner colour material `owner_cloth`
    if the model has an owner colour.
 2. Copy the file to `flutter_app/assets/models/`.
