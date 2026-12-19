@@ -77,6 +77,21 @@ void main() {
       c2.dispose();
     });
 
+    test('makes the first city of a country its capital, near the real one, whatever the seed', () {
+      // The ordinary generator makes forests and mountains in blocks (round Belgrade there is hardly
+      // any grass within 14 tiles): the capital moves to the nearest free grass tile, in any seed.
+      for (final seed in [1, 2, 3, 6, 8, 10]) {
+        final (c2, s2) = _start(seed: seed);
+        for (final n in europeNations) {
+          final owner = _idOf(s2, n.name);
+          final first = s2.buildings.firstWhere((b) => b.ownerID == owner && b.type == BuildingType.cityCenter);
+          expect(first.position.manhattanDistance(Position(x: n.capital.x, y: n.capital.y)), lessThanOrEqualTo(EuropeStartService.capitalReach),
+              reason: '${n.name}, seed $seed');
+        }
+        c2.dispose();
+      }
+    });
+
     test('founds the capital and the cities of every country on its own land', () {
       for (final n in europeNations) {
         final owner = _idOf(state, n.name);
@@ -173,6 +188,8 @@ void main() {
     test('is the same for the same seed', () {
       final (c2, s2) = _start();
       expect(GameRecorder.checksum(s2), GameRecorder.checksum(state));
+      // The checksum leaves the map out: the map (the iron deposits, the cities' tiles) is the same too.
+      expect(s2.map, state.map);
       final (c3, s3) = _start(seed: 6);
       expect(GameRecorder.checksum(s3), isNot(GameRecorder.checksum(state)));
       c2.dispose();
@@ -186,6 +203,35 @@ void main() {
       expect(back.buildings.length, state.buildings.length);
       expect(back.playerManager.playerCount, europeNations.length);
       expect(GameRecorder.checksum(back), GameRecorder.checksum(state));
+      expect(back.map, state.map);
+    });
+
+    test('has no river for a flood to follow, only the sea (the scan uses the map of Europe)', () {
+      for (final id in ['DEU', 'ALB', 'SWE', 'PRT', 'HRV', 'LVA']) {
+        final n = europeNations.firstWhere((n) => n.id == id);
+        final capital = state.buildings.firstWhere((b) => b.ownerID == _idOf(state, n.name) && b.type == BuildingType.cityCenter).position;
+        final scan = TerrainEvents.scan(state, capital);
+        expect(scan.rivers, isEmpty, reason: n.name);
+        if (id != 'DEU') expect(scan.coast, isNotEmpty, reason: '${n.name} has a coast');
+      }
+    });
+
+    test('opens the map on the capital of the human country', () {
+      for (final id in ['DEU', 'PRT', 'ISL']) {
+        final (c2, s2) = _start(setup: GameSetup(scenario: 'europe', nation: id, levels: const ['easy']));
+        final capital = s2.buildings.firstWhere((b) => b.ownerID == EuropeStartService.humanId && b.type == BuildingType.cityCenter).position;
+        expect(s2.cameraPosition, capital, reason: id);
+        c2.dispose();
+      }
+    });
+
+    test('plays Easy for no level, an unknown one or one that cannot be played', () {
+      for (final levels in [const <String>[], const ['nonsense'], const ['veryHard']]) {
+        final (c2, s2) = _start(setup: GameSetup(scenario: 'europe', nation: 'DEU', levels: levels));
+        expect(s2.aiLevels.length, europeNations.length - 1, reason: '$levels');
+        expect(s2.aiLevels.values.toSet(), {'easy'}, reason: '$levels');
+        c2.dispose();
+      }
     });
 
     test('leaves a free game as it was', () {

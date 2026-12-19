@@ -14,13 +14,16 @@ class EuropeSetupScreen extends StatefulWidget {
   const EuropeSetupScreen({super.key, required this.initial});
 
   /// The set-up of the last visit made fit for this screen: the scenario, a country of the list
-  /// (Germany when there is none or it is unknown) and one level.
+  /// (Germany when there is none or it is unknown) and one level that can be played.
   static GameSetup normalize(GameSetup s) {
     final known = europeNations.any((n) => n.id == s.nation);
+    // A level that was chosen earlier and cannot be played now falls back to Easy (the chips show it).
+    final level = s.levels.firstOrNull;
+    final playable = LevelInfo.available.any((l) => l.level.name == level);
     return s.copyWith(
       scenario: TileMap.europeScenario,
       nation: known ? s.nation : EuropeStartService.defaultNation,
-      levels: [s.levels.first],
+      levels: [playable ? level! : 'easy'],
     );
   }
 
