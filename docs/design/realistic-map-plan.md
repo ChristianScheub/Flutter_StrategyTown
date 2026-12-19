@@ -46,6 +46,53 @@ models and textures.
   First drafts are made from scripts; they are replaced one by one.
 - Owner colour: a separate cloth/banner material, tinted per player.
 
+## The map is unbounded
+
+`TileMap` is a pure function of seed and position, so the terrain cannot be baked
+once for a fixed area as the spike did. Terrain is built in chunks (height mesh,
+ground texture and normal map per chunk), created as the camera moves, kept in a
+bounded cache and released when far away. Building a chunk must not block a frame.
+
+## Work packages
+
+| Id | Package | Depends on |
+|---|---|---|
+| 0 | Foundation: renderer interface, switch, fallback, dependency, build hook, platform flags, empty scene with camera | none |
+| A | Terrain and water: chunked height mesh, baked ground texture and normal map, streaming | 0 |
+| B | Trees, rocks, bushes: placement from tile data, instanced models | 0 |
+| C | Model table (type, level, owner colour), loader, draft building and unit models | 0 |
+| D | Interaction: camera, tap by ray on the terrain, selection, move and attack overlays, fog, event marks | 0, A |
+| E | Minimap, camera jumps, wall plans, everything else the current map offers | D |
+| F | Look: light, fog, focus, colour grading, quality tiers | A to C |
+
+A, B and C run in parallel after 0. All new code lives under `lib/ui_scene/`, one
+subfolder per package, so packages do not touch the same files. Shared files
+(the game screen switch, the model table) are edited only by the integrator.
+
+## Who does what (models)
+
+Integrator (the coordinating session) writes package 0, fixes the contracts,
+reviews every return, builds the web app and takes the screenshots. Helpers work in
+their own worktrees; a package is only given to a small model when one command
+proves it right (test, analysis, screenshot against a reference).
+
+- Larger model: terrain chunks and streaming (A), interaction (D), wall plans and
+  camera jumps (E).
+- Small model: baking the ground texture from a fixed recipe, instanced props (B),
+  model table and loader (C), draft models from a template script, plain overlays,
+  the minimap, tests, status notes and screenshots.
+- Integrator: foundation, the look (F), style decisions on models, all reviews.
+- A task a small model fails twice goes to the larger model or the integrator.
+
+## Release rhythm
+
+Small PRs, each playable in the web build, merged as they are ready:
+1. Foundation with the switch "Map: Classic / Realistic (beta)" (default Classic).
+2. Terrain and water.
+3. Props and draft buildings.
+4. Interaction, then minimap and the rest.
+5. Look in small steps in between.
+
 ## Milestones
 
 1. **Integration**: dependency, SDK bump, hook, platform flags, a switch in the
