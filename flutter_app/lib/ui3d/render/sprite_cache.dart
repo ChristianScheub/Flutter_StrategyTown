@@ -70,8 +70,8 @@ class SpriteModel {
 
   SpriteModel._(this.parts, this.scale, this.bytes, this.used);
 
-  /// Pixels in an image at most, a side. A model larger than this (none is)
-  /// stays a picture.
+  /// Pixels in an image at most, a side. A model with a part larger than this
+  /// (close up, the biggest) stays a picture.
   static const int maxSide = 512;
 
   /// [parts] drawn at the origin by a [ModelRecorder] that tracked bounds

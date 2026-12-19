@@ -133,7 +133,7 @@ class ScenePainter extends CustomPainter {
   final ModelPainter models;
   final AmbientClock clock;
 
-  /// Device pixels in a logical one (for drawing models far out as images
+  /// Device pixels in a logical one (for drawing models as images
   /// that fall on whole pixels).
   final double devicePixelRatio;
 
