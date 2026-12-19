@@ -485,6 +485,12 @@ class PathFinder {
   /// plus the distance from the start to the target.
   static const _packedLimit = 32000;
 
+  /// Whether a tile's cell [was] says this search has not reached it yet, or
+  /// not as cheaply as [base]: only such a tile is asked about whether it can
+  /// be entered (for any other the answer changes nothing).
+  @pragma('vm:prefer-inline')
+  static bool _newer(int was, int gen, int base) => was >> _cellGenShift != gen || base < (was & _cellValueMask);
+
   /// Whether the last [_pathInWindow] had to give up: the search wanted a tile
   /// outside the array around its start.
   static bool _leftWindow = false;
@@ -559,7 +565,8 @@ class PathFinder {
           // The four neighbours in the order east, west, south, north, written
           // out one after the other (a loop over them keeps a dozen values on the
           // stack, and each knows which way it goes).
-          if (back != 0) {
+          final inE = ipx < _window - 1;
+          if (back != 0 && (!inE || _newer(cell[slot + 256], gen, base))) {
             final nx = px + 1, ny = py;
             final int enter;
             if (hypoCache != null && _key(nx, ny) == changedKey) {
@@ -586,20 +593,17 @@ class PathFinder {
               }
             }
             if (enter != _noIndex && (enter != _goalOnlyIndex || nx == tx && ny == ty)) {
-              final ix = ipx + (1), iy = ipy + (0);
-              if (ix < 0 || ix >= _window || iy < 0 || iy >= _window) {
+              if (!inE) {
                 _leftWindow = true;
                 return null;
               }
-              final at = slot + (256);
-              final was = cell[at];
-              if (was >> _cellGenShift != gen || base < (was & _cellValueMask)) {
-                cell[at] = (gen << _cellGenShift) | (0 << _cellStepShift) | base;
-                open.add(base + (nx - tx).abs() + (ny - ty).abs(), at);
-              }
+              final at = slot + 256;
+              cell[at] = (gen << _cellGenShift) | (0 << _cellStepShift) | base;
+              open.add(base + (nx - tx).abs() + (ny - ty).abs(), at);
             }
           }
-          if (back != 1) {
+          final inW = ipx > 0;
+          if (back != 1 && (!inW || _newer(cell[slot - 256], gen, base))) {
             final nx = px - 1, ny = py;
             final int enter;
             if (hypoCache != null && _key(nx, ny) == changedKey) {
@@ -626,20 +630,17 @@ class PathFinder {
               }
             }
             if (enter != _noIndex && (enter != _goalOnlyIndex || nx == tx && ny == ty)) {
-              final ix = ipx + (-1), iy = ipy + (0);
-              if (ix < 0 || ix >= _window || iy < 0 || iy >= _window) {
+              if (!inW) {
                 _leftWindow = true;
                 return null;
               }
-              final at = slot + (-256);
-              final was = cell[at];
-              if (was >> _cellGenShift != gen || base < (was & _cellValueMask)) {
-                cell[at] = (gen << _cellGenShift) | (1 << _cellStepShift) | base;
-                open.add(base + (nx - tx).abs() + (ny - ty).abs(), at);
-              }
+              final at = slot - 256;
+              cell[at] = (gen << _cellGenShift) | (1 << _cellStepShift) | base;
+              open.add(base + (nx - tx).abs() + (ny - ty).abs(), at);
             }
           }
-          if (back != 2) {
+          final inS = ipy < _window - 1;
+          if (back != 2 && (!inS || _newer(cell[slot + 1], gen, base))) {
             final nx = px, ny = py + 1;
             final int enter;
             if (hypoCache != null && _key(nx, ny) == changedKey) {
@@ -666,20 +667,17 @@ class PathFinder {
               }
             }
             if (enter != _noIndex && (enter != _goalOnlyIndex || nx == tx && ny == ty)) {
-              final ix = ipx + (0), iy = ipy + (1);
-              if (ix < 0 || ix >= _window || iy < 0 || iy >= _window) {
+              if (!inS) {
                 _leftWindow = true;
                 return null;
               }
-              final at = slot + (1);
-              final was = cell[at];
-              if (was >> _cellGenShift != gen || base < (was & _cellValueMask)) {
-                cell[at] = (gen << _cellGenShift) | (2 << _cellStepShift) | base;
-                open.add(base + (nx - tx).abs() + (ny - ty).abs(), at);
-              }
+              final at = slot + 1;
+              cell[at] = (gen << _cellGenShift) | (2 << _cellStepShift) | base;
+              open.add(base + (nx - tx).abs() + (ny - ty).abs(), at);
             }
           }
-          if (back != 3) {
+          final inN = ipy > 0;
+          if (back != 3 && (!inN || _newer(cell[slot - 1], gen, base))) {
             final nx = px, ny = py - 1;
             final int enter;
             if (hypoCache != null && _key(nx, ny) == changedKey) {
@@ -706,17 +704,13 @@ class PathFinder {
               }
             }
             if (enter != _noIndex && (enter != _goalOnlyIndex || nx == tx && ny == ty)) {
-              final ix = ipx + (0), iy = ipy + (-1);
-              if (ix < 0 || ix >= _window || iy < 0 || iy >= _window) {
+              if (!inN) {
                 _leftWindow = true;
                 return null;
               }
-              final at = slot + (-1);
-              final was = cell[at];
-              if (was >> _cellGenShift != gen || base < (was & _cellValueMask)) {
-                cell[at] = (gen << _cellGenShift) | (3 << _cellStepShift) | base;
-                open.add(base + (nx - tx).abs() + (ny - ty).abs(), at);
-              }
+              final at = slot - 1;
+              cell[at] = (gen << _cellGenShift) | (3 << _cellStepShift) | base;
+              open.add(base + (nx - tx).abs() + (ny - ty).abs(), at);
             }
           }
         }
