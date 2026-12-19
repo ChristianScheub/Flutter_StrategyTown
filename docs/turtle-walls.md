@@ -50,9 +50,11 @@ minimum cut between the land of the cities and the open land beyond.
 
 ## The turtle (`FortifyModule`)
 
-* **One ring at a time, the capital first**, then the most exposed city. Cities that lie within 8 tiles of each
+* **One ring at a time, the capital first**, then the most exposed city, up to `FortifyModule.maxRings` (3)
+  rings at once: a turtle keeps a few rings, not one round every city, and its architects stay free for the
+  front towers, barracks and siege. Cities that lie within 8 tiles of each
   other (at most 4) get one ring as long as that costs at most 22 walls more.
-* **A crew of 3 architects keeps its job** (`FortMemory`): each has a tile, keeps it from round to round, and
+* **A crew of up to 3 architects keeps its job** (one architect always stays free) (`FortMemory`): each has a tile, keeps it from round to round, and
   with the action point a wall leaves it walks on toward the next tile. A turtle with a ring to build trains
   two architects more. An architect that gets no nearer for 4 rounds gives its tile up for 30 rounds (the ring
   is planned round it).

@@ -57,6 +57,11 @@ class FortifyModule {
   /// The most cities in one ring.
   static const groupMax = 4;
 
+  /// Rings a turtle keeps at once (closed ones and the one it builds): the
+  /// capital and the cities that need it most, not every city. The architects
+  /// are needed for the towers and barracks of the front and the siege too.
+  static const maxRings = 3;
+
   /// A city added to a ring may cost at most this many more walls.
   static const groupExtraWalls = 22;
 
@@ -158,6 +163,7 @@ class FortifyModule {
   /// The next city to wall in: the capital first, then the most exposed. A
   /// near city goes into the same ring as long as that stays cheap.
   void _chooseJob(AiView v, Map<String, Building> mine, int turn) {
+    if (_fort.closed.length >= maxRings) return;
     final covered = {for (final r in _fort.closed.values) ...r.cities};
     final open = [
       for (final c in v.myCities)
@@ -328,11 +334,13 @@ class FortifyModule {
     final all = v.unitsOf(UnitType.architect).where((a) => a.canAct && !mem.homeBusy.contains(a.id)).toList();
     final alive = {for (final a in v.unitsOf(UnitType.architect)) a.id};
     _fort.crew.removeWhere((id) => !alive.contains(id));
-    final crew = [for (final a in all) if (_fort.crew.contains(a.id)) a];
+    // One architect stays free for the front and the siege (unless it is the only one).
+    final limit = (alive.length - 1).clamp(1, crewSize);
+    final crew = [for (final a in all) if (_fort.crew.contains(a.id)) a].take(limit).toList();
     final spare = [for (final a in all) if (!_fort.crew.contains(a.id)) a]
       ..sort((a, b) => a.position.manhattanDistance(centre).compareTo(b.position.manhattanDistance(centre)));
     for (final a in spare) {
-      if (crew.length >= crewSize) break;
+      if (crew.length >= limit) break;
       crew.add(a);
       _fort.crew.add(a.id);
     }

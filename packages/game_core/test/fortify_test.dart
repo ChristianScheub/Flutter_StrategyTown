@@ -169,7 +169,22 @@ void main() {
       }
     }
     expect(far, lessThanOrEqualTo(RingPlanner.window(s, [capital(s)])));
-    expect(mem.fort.crew.length, lessThanOrEqualTo(FortifyModule.crewSize));
+    expect(mem.fort.crew.length, lessThanOrEqualTo(2), reason: 'one of three architects stays free for the front');
+  });
+
+  test('a turtle keeps a few rings, not one round every city', () {
+    final others = [
+      for (final (x, y) in const [(24, 0), (-24, 0), (0, 24), (0, -24), (24, 24), (-24, -24)])
+        Building.create(BuildingType.cityCenter, pos(x, y), ownerID: me),
+    ];
+    final mem = AiMemory();
+    var s = world(more: others, architects: 6);
+    for (var i = 0; i < 260; i++) {
+      s = round(s, mem);
+    }
+    expect(mem.fort.closed.length, inInclusiveRange(1, FortifyModule.maxRings));
+    final enclosed = citiesOf(s).where((c) => RingPlanner.isClosed(s, me, [c])).length;
+    expect(enclosed, lessThan(citiesOf(s).length), reason: 'not every city has a ring');
   });
 
   test('a wall that falls is built again', () {
