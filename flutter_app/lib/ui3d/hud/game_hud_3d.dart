@@ -13,6 +13,7 @@ import 'era_chip.dart';
 import 'hud_style.dart';
 import 'hud_nav.dart';
 import 'income_view.dart';
+import 'low_rate_spinner.dart';
 import 'stats_3d.dart';
 import 'model_icon.dart';
 import '../../utils/amounts.dart';
@@ -1056,7 +1057,7 @@ class _EndTurnButtonState extends State<_EndTurnButton> with SingleTickerProvide
                         SizedBox(
                             width: 24 * k,
                             height: 24 * k,
-                            child: CircularProgressIndicator(strokeWidth: 3, color: HudStyle.gold)),
+                            child: LowRateSpinner(strokeWidth: 3, color: HudStyle.gold)),
                         SizedBox(height: 4),
                         Text('PLAYING…',
                             style: TextStyle(

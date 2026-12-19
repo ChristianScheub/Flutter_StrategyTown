@@ -22,6 +22,7 @@ import '../hud/world_overview.dart' show WorldOverviewButton;
 import '../input/picking.dart';
 import '../input/tap_resolver.dart';
 import '../render/ambient_clock.dart';
+import '../render/refresh_probe.dart';
 import '../render/motion.dart';
 import '../render/resource_look.dart';
 import '../render/profile.dart';
@@ -295,6 +296,15 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
   static const Duration _paceGap = Duration(milliseconds: 27);
   Timer? _paceTimer;
 
+  /// Tells a fast screen (about 105 Hz and up) from the gaps of the ticker's
+  /// frames. On one the map is paced close up too, to about 60 frames a
+  /// second: twice that many repaints of the whole map are not seen as much
+  /// as they heat the phone. A 60 or 90 Hz screen keeps the ticker.
+  final RefreshProbe _refresh = RefreshProbe();
+
+  /// The gap of the pace on a fast screen: a little under two of its frames.
+  Duration get _fastGap => Duration(microseconds: (_refresh.paceGapMs * 1000).round());
+
   /// The frame a step asked for, until it begins.
   int? _paceFrame;
   bool _tickerEnabled = true;
@@ -328,12 +338,17 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
     _camera = IsoCamera.atTile(from.x, from.y, zoom: IsoCamera.fromFlatZoom.clamp(IsoCamera.minZoom, IsoCamera.maxZoom));
     _flight = AnimationController(vsync: this, duration: const Duration(milliseconds: 450))..addListener(_onFlight);
     _glide = createTicker(_onGlide);
-    _motionTicker = createTicker((_) {
+    _motionTicker = createTicker((elapsed) {
       if (!_motion.busy(_now)) {
         _motion.prune(_now);
         _motionTicker.stop();
+      } else if (!_refresh.fast) {
+        _refresh.tick(elapsed);
       }
       _motionFrame.value++;
+      // A fast screen has just shown itself: from the next frame on the timer
+      // paces the map ([_syncMotion] stops the ticker).
+      if (_refresh.fast && _motionTicker.isActive) _syncMotion(_tickerEnabled);
     });
     _attach(widget.controller);
     widget.frame?.addListener(_onFrame);
@@ -760,7 +775,7 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
     _tickerEnabled = enabled;
     if (!enabled || !_motion.busy(_now)) return;
     _paced = _camera.zoom <= _pacedZoom || (_paced && _camera.zoom <= _pacedZoom + _paceHysteresis);
-    if (_paced) {
+    if (_paced || _refresh.fast) {
       if (_motionTicker.isActive) _motionTicker.stop();
       if (_paceTimer == null && _paceFrame == null) _paceTimer = Timer(Duration.zero, _paceStep);
     } else {
@@ -770,7 +785,10 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
         SchedulerBinding.instance.cancelFrameCallbackWithId(_paceFrame!);
         _paceFrame = null;
       }
-      if (!_motionTicker.isActive) _motionTicker.start();
+      if (!_motionTicker.isActive) {
+        _refresh.restart();
+        _motionTicker.start();
+      }
     }
   }
 
@@ -787,7 +805,7 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
     if (!busy) return;
     _paceFrame = SchedulerBinding.instance.scheduleFrameCallback((_) {
       _paceFrame = null;
-      if (mounted) _paceTimer = Timer(_paceGap, _paceStep);
+      if (mounted) _paceTimer = Timer(_paced || !_refresh.fast ? _paceGap : _fastGap, _paceStep);
     });
   }
 

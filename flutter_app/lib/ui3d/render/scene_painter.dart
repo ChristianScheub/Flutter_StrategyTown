@@ -580,15 +580,24 @@ class ScenePainter extends CustomPainter {
     if (defense != null && defense.rings.isNotEmpty) _towerRings(canvas, defense);
     final events = overlay.events;
     if (events != null) _eventMarks(canvas, events, t, pulse);
+    // The tiles to move to: one path for all of them, a fill and a line, not
+    // a fill and a line for each. Their outlines keep a gap of about 5.7
+    // pixels from one tile to the next (each is 0.1 tile in from its edge, a
+    // line is 1.8 wide): none touches another, so this draws the same pixels.
+    var moveTiles = 0;
+    final moves = Path();
     for (final p in overlay.moves) {
       if (!camera.tileMayShow(p.x, p.y)) continue;
-      final path = _outline(p, inset: 0.1);
+      moves.addPath(_outline(p, inset: 0.1), Offset.zero);
+      moveTiles++;
+    }
+    if (moveTiles > 0) {
       fill.color = Ui3dTheme.moveTarget.withValues(alpha: 0.16 + 0.08 * pulse);
-      canvas.drawPath(path, fill);
+      canvas.drawPath(moves, fill);
       line
         ..color = Ui3dTheme.moveTarget.withValues(alpha: 0.85)
         ..strokeWidth = 1.8;
-      canvas.drawPath(path, line);
+      canvas.drawPath(moves, line);
     }
     // Move tiles in reach of an enemy tower: amber stripes inside the green
     // outline (still a tile to move to); the tower damage as a number only
