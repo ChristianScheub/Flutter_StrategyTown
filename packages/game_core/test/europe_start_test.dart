@@ -206,14 +206,21 @@ void main() {
       expect(back.map, state.map);
     });
 
-    test('has no river for a flood to follow, only the sea (the scan uses the map of Europe)', () {
+    test('floods follow the real rivers and the real coast (the scan uses the map of Europe)', () {
+      final raster = EuropeRaster.instance;
+      var rivers = 0;
       for (final id in ['DEU', 'ALB', 'SWE', 'PRT', 'HRV', 'LVA']) {
         final n = europeNations.firstWhere((n) => n.id == id);
         final capital = state.buildings.firstWhere((b) => b.ownerID == _idOf(state, n.name) && b.type == BuildingType.cityCenter).position;
         final scan = TerrainEvents.scan(state, capital);
-        expect(scan.rivers, isEmpty, reason: n.name);
+        // Every river tile it finds is a river of the real map (a generated world has others).
+        for (final p in scan.rivers) {
+          expect(raster.waterAt(p.x, p.y), 1, reason: '${n.name} ${p.x},${p.y}');
+        }
+        rivers += scan.rivers.length;
         if (id != 'DEU') expect(scan.coast, isNotEmpty, reason: '${n.name} has a coast');
       }
+      expect(rivers, greaterThan(50), reason: 'the big rivers are there');
     });
 
     test('opens the map on the capital of the human country', () {
