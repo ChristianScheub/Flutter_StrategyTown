@@ -1182,12 +1182,13 @@ class _Context {
     if (_air) return hostileUnits.contains(k) ? _Enter.no : _Enter.yes;
     final marks = buildingTiles.at(k, x, y);
     if (marks & _BuildingTiles.foreign != 0) return _Enter.no;
-    final tile = state.map.getTileAt(x, y);
+    final map = state.map;
     final dam = marks & _BuildingTiles.dam != 0;
-    // Boats sail on water only, everything else walks on land.
+    // Boats sail on water only, everything else walks on land (a dam lets it
+    // cross water); the tile itself is only looked at when the answer needs it.
     if (naval) {
-      if (tile.type != TileType.water || dam) return _Enter.no;
-    } else if (!(tile.isWalkable || (tile.type == TileType.water && dam))) {
+      if (dam || map.getTileAt(x, y).type != TileType.water) return _Enter.no;
+    } else if (!map.isWalkableAt(x, y) && !(dam && map.getTileAt(x, y).type == TileType.water)) {
       return _Enter.no;
     }
     if (hostileUnits.contains(k)) return _Enter.no;
