@@ -1143,3 +1143,5 @@ Branch `autopilot-workers`. App only (`services/auto_harvest`): no rule, no new 
 - The autopilot window already had one row per area with its setting, a status and the order of the money; it only gained the bar.
 
 - Review fixes: `HudNavHost` keeps a stack of owners and notifies after the frame (a HUD that is created or disposed while a window is mounted no longer marks it mid-build); `_closePages` checks that the map's route is still active; the windows refresh their bar only when the game, the round button's state or the report count changed; the Eras tab embeds the comparison without its own box and close button; the player colours in the statistics use the same set as the map; the group pages of More keep the More door; the Empire door's tooltip says where you stand ("#2 of 4").
+
+- Era chip: the contents (badge and the two lines) now stand in the middle of the chip and the research progress line runs along its lower edge; before, a running research hung the contents at the bottom (the badge stuck out and the line crossed the second line). The chip also clamps the text size of the phone to 1.15x inside its fixed height.

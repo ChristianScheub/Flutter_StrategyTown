@@ -99,14 +99,20 @@ class EraChip extends StatelessWidget {
             child: Padding(
             // The era badge is square: it needs room inside the round end of the chip.
             padding: EdgeInsets.fromLTRB(compact ? 11 : 12, 0, 6, 0),
-            child: Stack(alignment: Alignment.bottomCenter, children: [
+            // The contents stand in the middle of the chip; the progress line runs along its
+            // lower edge. (Contents hung at the bottom before and stuck out of the round end.)
+            // A big text size of the phone must not push them out of the fixed height.
+            child: MediaQuery.withClampedTextScaling(
+              minScaleFactor: 1,
+              maxScaleFactor: 1.15,
+              child: Stack(alignment: Alignment.center, children: [
               Row(mainAxisSize: MainAxisSize.min, children: [
                 EraBadge(roman, size: compact ? 28 : 30, key: ValueKey('eraBadge-$roman')),
                 SizedBox(width: compact ? 6 : 8),
                 ConstrainedBox(
                   constraints: BoxConstraints(maxWidth: compact ? 58 : 150),
                   child: Padding(
-                    padding: const EdgeInsets.only(bottom: 5),
+                    padding: EdgeInsets.zero,
                     child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text(line1,
                         key: const ValueKey('eraChipTitle'),
@@ -126,7 +132,7 @@ class EraChip extends StatelessWidget {
                 Positioned(
                   left: 0,
                   right: 0,
-                  bottom: 5,
+                  bottom: 4,
                   child: ClipRRect(
                     borderRadius: BorderRadius.circular(2),
                     child: SizedBox(
@@ -141,6 +147,7 @@ class EraChip extends StatelessWidget {
                   ),
                 ),
             ]),
+            ),
           )),
         ),
       ),
