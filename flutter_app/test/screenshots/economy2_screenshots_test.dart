@@ -8,6 +8,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_city_frontend/screens/game_screen.dart';
 import 'package:flutter_city_frontend/services/auto_upgrade/auto_upgrade_provider.dart';
+import 'package:flutter_city_frontend/services/autopilot/hub_provider.dart';
+import 'package:flutter_city_frontend/services/autopilot/hub_settings.dart';
 import 'package:flutter_city_frontend/services/auto_upgrade/auto_upgrade_settings.dart';
 import 'package:flutter_city_frontend/services/game/game_state_notifier.dart' show gameMapControllerProvider;
 import 'package:flutter_city_frontend/theme/app_theme.dart';
@@ -101,6 +103,9 @@ void main() {
       child: shootable(MaterialApp(theme: theme(), home: const GameScreen(), debugShowCheckedModeBanner: false)),
     ));
     await settle(tester, frames: 6);
+    // The areas (and with them auto-upgrade) work in Selective.
+    final hubState = c.read(autopilotHubProvider);
+    hubState.update(hubState.settings.withMode(ControlMode.selective));
     final controller = c.read(gameMapControllerProvider)!;
     controller.setZoom?.call(0.6);
     if (at != null) controller.jumpToPosition?.call(at);
@@ -138,6 +143,9 @@ void main() {
     await settle(tester, frames: 3);
     await tester.tap(find.byKey(const ValueKey('more-autopilot')));
     await settle(tester, frames: 6);
+    await tester.scrollUntilVisible(find.byKey(const ValueKey('hubArea-upgrades')), 120,
+        scrollable: find.descendant(of: find.byKey(const ValueKey('autopilotHub')), matching: find.byType(Scrollable)).first);
+    await settle(tester, frames: 2);
     await tester.tap(find.byKey(const ValueKey('hubArea-upgrades')));
     await settle(tester, frames: 6);
   }
