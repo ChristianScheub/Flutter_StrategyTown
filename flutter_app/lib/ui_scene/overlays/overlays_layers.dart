@@ -1,0 +1,61 @@
+import '../../ui3d/render/scene_painter.dart' show plannedGhosts;
+import '../scene_layer.dart';
+import 'defense_plan.dart';
+import 'event_plan.dart';
+import 'fog_layer.dart';
+import 'ghost_plan.dart';
+import 'plan_layer.dart';
+import 'travel_plan.dart';
+import 'zones_plan.dart';
+
+/// The overlay layers of the realistic map, in drawing order (lowest first):
+/// city zones and founding view, defence view, event marks, travel (routes,
+/// destinations, exploring), what is being placed (ghost, planned buildings, wall
+/// plan) and the fog of war. Each lies on the ground and follows the terrain.
+/// The integrator adds `...overlayLayers()` to the layer list.
+List<SceneLayer> overlayLayers() => [
+      PlanLayer<ZonesPlan>(
+        name: 'zones',
+        renderOrder: 1,
+        watch: (f) => [f.input.cityZones, f.input.map.founding],
+        planOf: (f) => ZonesPlan.of(f.input.cityZones, f.input.map.founding),
+      ),
+      PlanLayer<DefensePlan>(
+        name: 'defense',
+        renderOrder: 1.2,
+        watch: (f) => [f.input.defense],
+        planOf: (f) => DefensePlan.of(f.input.defense),
+      ),
+      PlanLayer<EventPlan>(
+        name: 'event-marks',
+        renderOrder: 1.4,
+        watch: (f) => [f.input.map.eventMarks],
+        planOf: (f) => EventPlan.of(f.input.map.eventMarks),
+      ),
+      PlanLayer<TravelPlan>(
+        name: 'travel',
+        renderOrder: 2,
+        watch: (f) => [
+          f.input.map.travelDestinations,
+          f.input.map.travelRoutes,
+          f.input.map.exploreMarks,
+          f.input.map.units,
+        ],
+        planOf: (f) {
+          final m = f.input.map;
+          return TravelPlan.from(
+            destinations: m.travelDestinations,
+            routes: m.travelRoutes,
+            units: m.units,
+            exploreMarks: m.exploreMarks,
+          );
+        },
+      ),
+      PlanLayer<GhostPlan>(
+        name: 'placing',
+        renderOrder: 2.5,
+        watch: (f) => [f.input.ghost?.value, f.input.wallPlan?.value, plannedGhosts.value],
+        planOf: (f) => GhostPlan.of(f.input.ghost?.value, plannedGhosts.value, f.input.wallPlan?.value),
+      ),
+      FogLayer(),
+    ];

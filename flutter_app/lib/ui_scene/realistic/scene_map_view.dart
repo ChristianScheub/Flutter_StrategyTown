@@ -1,18 +1,30 @@
+import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart' show defaultTargetPlatform;
+import 'package:flutter/gestures.dart';
 // The app still builds on Flutter releases before material_ui.
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show HapticFeedback;
 import 'package:flutter_scene/scene.dart';
+import 'package:game_core/game_core.dart';
 import 'package:vector_math/vector_math.dart' as vm;
 
+import '../../widgets/founding_view.dart' show FoundingNote;
+import '../camera/camera_handover.dart';
+import '../camera/map_camera.dart';
+import '../controls/scene_map_controls.dart';
+import '../camera/view_geometry.dart';
+import '../input/tap_dispatcher.dart';
 import '../map_render_input.dart';
 import '../scene_layer.dart';
+import '../terrain/terrain_height.dart';
 import 'scene_layers.dart';
 
-/// The map in the 3D engine. First version: an empty landscape (a ground plane,
-/// the sun, the camera over the place the game looks at). Terrain, props, models
-/// and the controls follow in later steps (see docs/realistic-map/STATUS.md).
+/// The map in the 3D engine: the layers (terrain, plants, buildings and units)
+/// seen through a camera the player moves (drag, pinch, wheel, glide), with taps
+/// resolved by a ray to the ground and to the models.
 class SceneMapView extends StatefulWidget {
   final MapRenderInput input;
 
@@ -24,14 +36,31 @@ class SceneMapView extends StatefulWidget {
 
 class _SceneMapViewState extends State<SceneMapView> {
   final Scene _scene = Scene();
+  late final SceneMapCamera _camera;
+  CameraHandover? _handover;
   List<SceneLayer> _layers = const [];
   bool _disposed = false;
   bool _attached = false;
   double _time = 0;
 
+  // Gesture state.
+  Offset _lastFocal = Offset.zero;
+  double _lastScale = 1;
+  bool _drawing = false;
+
+  String? _foundingNote;
+  Timer? _noteTimer;
+
   @override
   void initState() {
     super.initState();
+    _camera = SceneMapCamera(
+      start: widget.input.map.cameraPosition,
+      // Water is drawn at level 0, a tap on it is a tap on the surface.
+      heightAt: (x, z) => math.max(TerrainHeight.waterLevel, TerrainHeight.at(widget.input.map.map, x, z)),
+    );
+    final controller = widget.input.map.controller;
+    if (controller != null) _handover = CameraHandover(controller, _camera);
     // A big plane far below the terrain: what shows at the edge of the world.
     _scene.add(Node(
       mesh: Mesh(PlaneGeometry(width: 4000, depth: 4000, segmentsX: 1, segmentsZ: 1), _ground()),
@@ -67,11 +96,23 @@ class _SceneMapViewState extends State<SceneMapView> {
     _attached = true;
   }
 
+  @override
+  void didUpdateWidget(SceneMapView old) {
+    super.didUpdateWidget(old);
+    final was = old.input.map.cameraPosition, now = widget.input.map.cameraPosition;
+    if (was != now) _camera.flyTo(now);
+  }
+
   void _tick(Duration elapsed, double dt) {
-    if (!_attached) return;
     _time = elapsed.inMicroseconds / 1e6;
+    _camera.tick(dt);
+    if (!_attached) return;
     final frame = SceneFrame(
-        input: widget.input, center: widget.input.map.cameraPosition, viewRadius: 40, time: _time);
+        input: widget.input,
+        center: _camera.centerTile,
+        viewRadius: _camera.viewRadius,
+        time: _time,
+        zoom: _camera.zoom);
     for (final layer in _layers) {
       layer.update(frame);
     }
@@ -80,37 +121,130 @@ class _SceneMapViewState extends State<SceneMapView> {
   @override
   void dispose() {
     _disposed = true;
+    _noteTimer?.cancel();
+    _handover?.release();
     for (final layer in _layers) {
       layer.dispose();
     }
     _scene.dispose();
+    _camera.dispose();
     super.dispose();
   }
 
-  PerspectiveCamera _camera() {
-    final at = widget.input.map.cameraPosition;
-    const distance = 24.0;
-    final pitch = 42 * math.pi / 180;
-    return PerspectiveCamera(
-      position: vm.Vector3(at.x.toDouble(), math.sin(pitch) * distance, at.y + math.cos(pitch) * distance),
-      target: vm.Vector3(at.x.toDouble(), 0, at.y.toDouble()),
-      fovRadiansY: 32 * math.pi / 180,
-    );
+  Camera _engineCamera(Duration _) => PerspectiveCamera(
+        position: _camera.eye,
+        target: _camera.lookAt,
+        fovRadiansY: ViewGeometry.fovY,
+      );
+
+  // Input ------------------------------------------------------------------------
+
+  TapDispatcher get _taps => TapDispatcher(widget.input, _camera);
+
+  void _onScaleStart(ScaleStartDetails d) {
+    _camera.stopMotion();
+    _lastFocal = d.localFocalPoint;
+    _lastScale = 1;
+    final plan = widget.input.planInput;
+    if (plan?.onDragStart != null && d.pointerCount == 1) {
+      final tile = _camera.tileAt(d.localFocalPoint);
+      if (tile != null) {
+        _drawing = true;
+        plan!.onDragStart!(tile);
+      }
+    }
+  }
+
+  void _onScaleUpdate(ScaleUpdateDetails d) {
+    if (_drawing) {
+      if (d.pointerCount > 1) {
+        // A second finger: it was a pinch after all.
+        _drawing = false;
+        widget.input.planInput?.onDragEnd?.call();
+      } else {
+        final tile = _camera.tileAt(d.localFocalPoint);
+        if (tile != null) widget.input.planInput?.onDragUpdate?.call(tile);
+        _lastFocal = d.localFocalPoint;
+        return;
+      }
+    }
+    if (d.scale != _lastScale && d.scale > 0 && _lastScale > 0) {
+      _camera.zoomAt(d.localFocalPoint, d.scale / _lastScale);
+      _lastScale = d.scale;
+    }
+    _camera.panByScreen(d.localFocalPoint - _lastFocal, _lastFocal);
+    _lastFocal = d.localFocalPoint;
+  }
+
+  void _onScaleEnd(ScaleEndDetails d) {
+    if (_drawing) {
+      _drawing = false;
+      widget.input.planInput?.onDragEnd?.call();
+      return;
+    }
+    // Glide only after a swipe with one finger (or the mouse), not after a pinch.
+    if (_lastScale != 1 || d.pointerCount > 1 || !TickerMode.valuesOf(context).enabled) return;
+    _camera.fling(d.velocity.pixelsPerSecond);
+  }
+
+  void _onPointerSignal(PointerSignalEvent e) {
+    if (e is PointerScrollEvent) {
+      GestureBinding.instance.pointerSignalResolver.register(e, (event) {
+        final s = event as PointerScrollEvent;
+        _camera.zoomAt(s.localPosition, math.exp(-s.scrollDelta.dy / 400));
+      });
+    }
+  }
+
+  void _onTapUp(TapUpDetails d) {
+    final plan = widget.input.planInput;
+    if (plan != null) {
+      final tile = _camera.tileAt(d.localPosition);
+      if (tile != null) {
+        if (_touch) HapticFeedback.selectionClick();
+        plan.onTap(tile);
+      }
+      return;
+    }
+    final tap = _taps.resolve(d.localPosition);
+    if (tap == null) return;
+    if (_touch) HapticFeedback.selectionClick();
+    _taps.dispatch(context, tap, onTile: _foundingNoteFor);
+  }
+
+  bool get _touch => defaultTargetPlatform == TargetPlatform.android || defaultTargetPlatform == TargetPlatform.iOS;
+
+  /// A tap on a tile while a settler is selected: says what is wrong when the
+  /// tile is too close to a city.
+  void _foundingNoteFor(Position p) {
+    final text = widget.input.map.founding?.messageAt(p);
+    _noteTimer?.cancel();
+    if (text != null || _foundingNote != null) setState(() => _foundingNote = text);
+    if (text != null) {
+      _noteTimer = Timer(const Duration(seconds: 3), () {
+        if (mounted) setState(() => _foundingNote = null);
+      });
+    }
   }
 
   @override
-  Widget build(BuildContext context) => Stack(fit: StackFit.expand, children: [
-        SceneView(_scene, camera: _camera(), onTick: _tick),
-        const Positioned(
-          left: 0,
-          right: 0,
-          bottom: 96,
-          child: IgnorePointer(
-            child: Center(
-              child: Text('Realistic map (beta): terrain and models are coming',
-                  style: TextStyle(color: Colors.white70, fontSize: 12, decoration: TextDecoration.none)),
-            ),
+  Widget build(BuildContext context) => LayoutBuilder(builder: (context, box) {
+        _camera.setView(box.biggest, widget.input.controlsInsets);
+        return Listener(
+          onPointerSignal: _onPointerSignal,
+          onPointerDown: (_) => _camera.stopMotion(),
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onScaleStart: _onScaleStart,
+            onScaleUpdate: _onScaleUpdate,
+            onScaleEnd: _onScaleEnd,
+            onTapUp: _onTapUp,
+            child: Stack(fit: StackFit.expand, children: [
+              SceneView(_scene, cameraBuilder: _engineCamera, onTick: _tick),
+              SceneMapControls(input: widget.input, camera: _camera),
+              if (_foundingNote != null) FoundingNote(_foundingNote!),
+            ]),
           ),
-        ),
-      ]);
+        );
+      });
 }

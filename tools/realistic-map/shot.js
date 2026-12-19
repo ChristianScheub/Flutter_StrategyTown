@@ -10,7 +10,7 @@ const [, , port, out, waitArg] = process.argv;
   p.on('pageerror', e => console.log('page error:', String(e).slice(0, 300)));
   p.on('console', m => { if (/error|exception/i.test(m.text())) console.log('console:', m.text().slice(0, 300)); });
   await p.goto(`http://localhost:${port}/`); await p.waitForTimeout(9000);
-  await p.mouse.click(195, 660); await p.waitForTimeout(3000);   // New game
+  await p.mouse.click(195, 600); await p.waitForTimeout(3000);   // New game
   await p.mouse.click(190, 805); await p.waitForTimeout(8000);   // Start game
   await p.mouse.click(310, 193); await p.waitForTimeout(1500);   // Understood (tip card)
   await p.mouse.click(352, 820); await p.waitForTimeout(2500);   // More

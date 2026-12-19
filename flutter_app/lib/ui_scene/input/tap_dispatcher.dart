@@ -1,0 +1,165 @@
+// The app still builds on Flutter releases before material_ui.
+// ignore: deprecated_member_use
+import 'package:flutter/material.dart';
+import 'package:game_core/game_core.dart';
+
+import '../../ui3d/hud/hud_style.dart';
+import '../../ui3d/hud/model_icon.dart';
+import '../../ui3d/input/tap_resolver.dart';
+import '../../ui3d/troops/troop.dart' show troopName;
+import '../camera/map_camera.dart';
+import '../map_render_input.dart';
+import 'object_picker.dart';
+import 'tap_logic.dart';
+
+/// Turns a tap on the realistic map into the calls the classic map makes
+/// (`onTileTap`, `onUnitTap`, `onBuildingTap`, `onTroopTap`) with the classic
+/// rules ([TapResolver]); the tile comes from a ray to the ground, the object
+/// from a ray against the models.
+class TapDispatcher {
+  final MapRenderInput input;
+  final SceneMapCamera camera;
+
+  const TapDispatcher(this.input, this.camera);
+
+  /// What a tap at [screen] asks for; null if it hit nothing (the sky).
+  MapTap? resolve(Offset screen) {
+    final tile = camera.tileAt(screen);
+    if (tile == null) return null;
+    final m = input.map;
+    final ray = camera.rayAt(screen);
+    final height = camera.heightAt ?? (double _, double __) => 0.0;
+    final object = ObjectPicker.pick(
+      ray,
+      pickCandidates(
+        units: m.units,
+        buildings: m.buildings,
+        enemyUnits: m.enemyUnits ?? const [],
+        enemyBuildings: m.enemyBuildings ?? const [],
+        inSight: m.inSight,
+      ),
+      height,
+    );
+    return resolverFor(
+      units: m.units,
+      buildings: m.buildings,
+      enemyUnits: m.enemyUnits,
+      enemyBuildings: m.enemyBuildings,
+      selectedUnitId: m.selectedUnitId,
+      validMoves: m.validMovePositions,
+    ).resolve(object: object, tile: tile);
+  }
+
+  /// Sends [tap] to the game. [onTile] sees every tile tap first (the founding note).
+  void dispatch(BuildContext context, MapTap tap, {void Function(Position)? onTile}) {
+    final m = input.map;
+    switch (tap) {
+      case TapTile(:final position):
+        onTile?.call(position);
+        m.onTileTap(position);
+      case TapUnit(:final id):
+        m.onUnitTap(id);
+      case TapBuilding(:final id):
+        m.onBuildingTap(id);
+      case ChooseAt(:final position):
+        _choose(context, position, onTile);
+    }
+  }
+
+  void _choose(BuildContext context, Position position, void Function(Position)? onTile) {
+    final m = input.map;
+    final buildings = m.buildings.where((b) => b.position == position).toList();
+    final units = m.units.where((u) => u.position == position).toList();
+    final onTroop = input.onTroopTap;
+    final plan = planChoice(
+        buildings: buildings, units: units, passengers: input.passengers, hasTroopCallback: onTroop != null);
+    if (plan is SelectTroop) {
+      onTroop!(position, plan.type);
+      return;
+    }
+    final troops = <UnitType, List<Unit>>{};
+    final aboard = <Unit>[];
+    for (final u in units) {
+      if (input.passengers.contains(u.id)) {
+        aboard.add(u);
+      } else {
+        (troops[u.type] ??= []).add(u);
+      }
+    }
+    Widget row(BuildContext context, Widget icon, String title, String kind, VoidCallback pick, {String? note}) =>
+        InkWell(
+          borderRadius: BorderRadius.circular(10),
+          onTap: () {
+            Navigator.of(context).pop();
+            pick();
+          },
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 56),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+            margin: const EdgeInsets.only(bottom: 6),
+            decoration: BoxDecoration(
+              color: const Color(0xFF263040),
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: HudStyle.rim),
+            ),
+            child: Row(children: [
+              SizedBox.square(dimension: 40, child: icon),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                  Text(title, style: const TextStyle(color: HudStyle.text, fontWeight: FontWeight.w600, fontSize: 15)),
+                  if (note != null) Text(note, style: const TextStyle(color: HudStyle.gold, fontSize: 12)),
+                ]),
+              ),
+              Text(kind, style: const TextStyle(color: HudStyle.muted, fontSize: 12)),
+            ]),
+          ),
+        );
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('What do you want to select?'),
+        content: SizedBox(
+          width: 340,
+          child: ListView(
+            shrinkWrap: true,
+            children: [
+              for (final b in buildings)
+                row(context, ModelIcon.building(b.type), b.displayName, 'Building', () => m.onBuildingTap(b.id)),
+              for (final MapEntry(key: type, value: list) in troops.entries.toList()
+                ..sort((a, b) => b.value.length.compareTo(a.value.length)))
+                if (onTroop == null)
+                  for (final u in list)
+                    row(context, ModelIcon.unit(u.type), u.spec.name, 'Unit', () => m.onUnitTap(u.id))
+                else if (list.length == 1)
+                  row(context, ModelIcon.unit(type), list.single.spec.name, 'Unit', () => m.onUnitTap(list.single.id))
+                else
+                  row(context, ModelIcon.unit(type), '${list.length} ${troopName(type, list.length)}', 'Troop',
+                      () => onTroop(position, type),
+                      note: '${list.where((u) => u.canAct).length} of ${list.length} ready'),
+              for (final u in aboard)
+                row(context, ModelIcon.unit(u.type), u.spec.name, 'On board', () => m.onUnitTap(u.id)),
+            ],
+          ),
+        ),
+        actionsAlignment: MainAxisAlignment.spaceBetween,
+        actions: [
+          TextButton(
+            style: TextButton.styleFrom(minimumSize: const Size(0, HudStyle.touch)),
+            onPressed: () {
+              Navigator.of(context).pop();
+              onTile?.call(position);
+              m.onTileTap(position);
+            },
+            child: const Text('Just the tile'),
+          ),
+          OutlinedButton(
+            style: OutlinedButton.styleFrom(minimumSize: const Size(96, HudStyle.touch)),
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('Cancel'),
+          ),
+        ],
+      ),
+    );
+  }
+}
