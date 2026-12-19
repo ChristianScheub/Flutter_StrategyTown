@@ -247,6 +247,30 @@ void main() {
     expect(find.byType(GameMap), findsOneWidget);
   });
 
+  testWidgets('leaving the screen after the 3D map failed does not touch the dead fallback', (tester) async {
+    final controller = GameMapController();
+    final flat = GameMap(
+      controller: controller,
+      map: map,
+      units: const [],
+      buildings: const [],
+      cameraPosition: const Position(x: 1, y: 1),
+      onTileTap: (_) {},
+      onUnitTap: (_) {},
+      onBuildingTap: (_) {},
+    );
+    await tester.pumpWidget(host(GameMap3D.fromGameMap(flat, onFallback: (_) {})));
+    await tester.pump();
+    tester.state<GameMap3DState>(find.byType(GameMap3D)).debugFail(StateError('broken'));
+    await tester.pump();
+    await tester.pump();
+    tester.takeException();
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump();
+    await tester.pump();
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('switching back to 2D hands over the place of the view', (tester) async {
     final controller = GameMapController();
     GameMap flat() => GameMap(

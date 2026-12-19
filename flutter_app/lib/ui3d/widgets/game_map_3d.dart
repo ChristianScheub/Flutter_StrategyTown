@@ -447,11 +447,12 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
     super.dispose();
   }
 
-  /// When the flat map takes over the controller (this map gave up and showed
-  /// it), it starts where this view was, at about the same zoom.
+  /// When another flat map takes over the controller while this one is
+  /// replaced, it starts where this view was, at about the same zoom.
   void _handOver() {
     final c = widget.controller;
-    if (c == null) return;
+    // After a failure the flat fallback is this map's own child and goes away with it.
+    if (c == null || _failure != null) return;
     final ownJump = flyTo; // tear-offs of the same method compare equal
     final (x, y) = _camera.centerTile;
     final zoom = _camera.zoom / IsoCamera.fromFlatZoom;
