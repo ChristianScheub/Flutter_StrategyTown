@@ -363,6 +363,12 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
     _flight = AnimationController(vsync: this, duration: const Duration(milliseconds: 450))..addListener(_onFlight);
     _glide = createTicker(_onGlide);
     _motionTicker = createTicker((elapsed) {
+      if (_mapHidden) {
+        // The far view is complete: nothing of the map is drawn, so the glides need no frames
+        // (they go on in time; the next build starts the ticker again where they can be seen).
+        _motionTicker.stop();
+        return;
+      }
       if (!_motion.busy(_now)) {
         _motion.prune(_now);
         _motionTicker.stop();
@@ -834,12 +840,19 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
     return _resolver.resolve(object: object, tile: tile);
   }
 
+  /// The far view is complete: the terrain and what stands on it are not drawn (see [build]).
+  bool get _mapHidden => _camera.farAmount >= 1;
+
+  /// How often what repaints the map has been asked to (a frame of the ticker or of the pace).
+  @visibleForTesting
+  int get motionFrames => _motionFrame.value;
+
   /// Starts what repaints the map while something glides, grows or flashes
   /// (and switches between the ticker and the paced timer when the zoom
   /// crosses [_pacedZoom]).
   void _syncMotion(bool enabled) {
     _tickerEnabled = enabled;
-    if (!enabled || !_motion.busy(_now)) return;
+    if (!enabled || _mapHidden || !_motion.busy(_now)) return;
     _paced = _camera.zoom <= _pacedZoom || (_paced && _camera.zoom <= _pacedZoom + _paceHysteresis);
     if (_paced || _refresh.fast) {
       if (_motionTicker.isActive) _motionTicker.stop();
@@ -866,7 +879,7 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
   /// with the screen: a vsync, the next one skipped, the next one drawn.
   void _paceStep() {
     _paceTimer = null;
-    if (!mounted || !_tickerEnabled) return;
+    if (!mounted || !_tickerEnabled || _mapHidden) return;
     final busy = _motion.busy(_now);
     if (!busy) _motion.prune(_now);
     // One more frame when it is over, as the ticker paints: the end state.
