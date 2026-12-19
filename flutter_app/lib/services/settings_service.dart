@@ -50,6 +50,31 @@ class SettingsService {
     await prefs.setString(_gameSetupKey, jsonEncode(setup.toJson()));
   }
 
+  static String _scenarioSetupKey(String scenario) => 'setting_scenario_setup_$scenario';
+
+  /// What was chosen for the last game of [scenario]: the country, the level and the options (on
+  /// the first visit Germany at Easy). Kept apart from [loadGameSetup], so a scenario never
+  /// changes what the free game remembers.
+  static Future<GameSetup> loadScenarioSetup(String scenario) async {
+    final fresh = GameSetup(scenario: scenario, nation: EuropeStartService.defaultNation);
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString(_scenarioSetupKey(scenario));
+    if (raw == null) return fresh;
+    try {
+      final setup = GameSetup.fromJson(jsonDecode(raw) as Map<String, dynamic>);
+      return setup.scenario == scenario ? setup : fresh;
+    } catch (_) {
+      return fresh;
+    }
+  }
+
+  static Future<void> saveScenarioSetup(GameSetup setup) async {
+    final scenario = setup.scenario;
+    if (scenario == null) return;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_scenarioSetupKey(scenario), jsonEncode(setup.toJson()));
+  }
+
   static const _eraStampKey = 'setting_era_stamp_seen';
 
   /// Whether the full-screen moment of a new era was shown before (the first
