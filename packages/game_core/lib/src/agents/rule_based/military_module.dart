@@ -1008,9 +1008,13 @@ class MilitaryModule {
     // A long list of buildings (asked for again and again) is passed over by
     // the numbers of their places: most are out of reach.
     final places = _placesOf(enemyBuildings);
-    final bxs = places?.xs, bys = places?.ys;
-    for (var j = 0; j < enemyBuildings.length; j++) {
-      if (bxs != null && (bxs[j] - ux).abs() + (bys![j] - uy).abs() > reach) continue;
+    final buildingCount = enemyBuildings.length;
+    // (Those within reach are picked in a loop of their own, small enough to
+    // keep its numbers in registers; the others are not looked at again.)
+    final candidates = places == null ? buildingCount : _withinReach(places.xs, places.ys, buildingCount, ux, uy, reach);
+    final near = _nearBuf;
+    for (var q = 0; q < candidates; q++) {
+      final j = places == null ? q : near[q];
       final b = enemyBuildings[j];
       if (ranged && !unit.isSiege && b is! Wall && !CombatRules.fallsByDamage(b)) continue; // archers cannot capture
       final d = unit.position.manhattanDistance(b.position);
@@ -1079,6 +1083,20 @@ class MilitaryModule {
 
   _Places? _keptPlaces;
   List<Building>? _placesAsked;
+
+  /// The places (in [_nearBuf], ascending; how many) of the first [n] of the
+  /// tiles ([xs], [ys]) within [reach] of (x, y).
+  static int _withinReach(Int32List xs, Int32List ys, int n, int x, int y, int reach) {
+    var out = _nearBuf;
+    if (out.length < n) out = _nearBuf = Int32List(n * 2);
+    var found = 0;
+    for (var j = 0; j < n; j++) {
+      if ((xs[j] - x).abs() + (ys[j] - y).abs() <= reach) out[found++] = j;
+    }
+    return found;
+  }
+
+  static Int32List _nearBuf = Int32List(256);
 
   /// Grids of the last lists of enemies looked at (the views of one turn
   /// share their lists while those enemies stay the same).
