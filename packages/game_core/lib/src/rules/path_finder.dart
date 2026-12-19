@@ -284,15 +284,32 @@ class PathFinder {
       // (as the computer players ask for it) ends next to it.
       final b = unit.isAir ? null : CombatRules.hostileBuildingAt(state, unit.ownerID, target);
       if (b == null || b.type != BuildingType.cityCenter) return null;
+      // The shortest of the ways to the four tiles next to the city (the first
+      // of them in the order east, west, south, north when several are equally
+      // short). They are looked for nearest first: a way found sets a bound for
+      // the others, which stop when no way within it can be left (the search
+      // for a tile that cannot be reached would else use up its nodes).
+      const sides = [(1, 0), (-1, 0), (0, 1), (0, -1)];
+      final here = unit.position;
+      final near = [
+        for (var i = 0; i < 4; i++)
+          (here.manhattanDistance(Position(x: target.x + sides[i].$1, y: target.y + sides[i].$2)), i),
+      ]..sort((a, b) => a.$1 != b.$1 ? a.$1.compareTo(b.$1) : a.$2.compareTo(b.$2));
       List<Position>? best;
-      for (final d in const [(1, 0), (-1, 0), (0, 1), (0, -1)]) {
-        final n = Position(x: target.x + d.$1, y: target.y + d.$2);
-        // A way to [n] is at least as long as the straight line to it: one that
-        // cannot be shorter than the best so far would not replace it.
-        if (best != null && unit.position.manhattanDistance(n) >= best.length) continue;
-        if (best != null) _routeBound = best.length;
+      var bestSide = 4;
+      for (final (straight, i) in near) {
+        // A way to the tile is at least as long as the straight line to it. One
+        // from a side after the best's has to be shorter than the best, one
+        // from a side before it only not longer.
+        final room = best == null ? _noBound : (i < bestSide ? best.length + 1 : best.length);
+        if (straight >= room) continue;
+        final n = Position(x: target.x + sides[i].$1, y: target.y + sides[i].$2);
+        _routeBound = room;
         final r = _path(state, unit, n, maxNodes);
-        if (r != null && (best == null || r.length < best.length)) best = r;
+        if (r != null && (best == null || r.length < room)) {
+          best = r;
+          bestSide = i;
+        }
       }
       return best == null ? null : [...best, target];
     }
