@@ -407,8 +407,12 @@ class Tactics {
     if (out.length < count) out = _hitBuf = Int32List(count * 2);
     var n = 0;
     for (var j = 0, k = 0; j < count; j++, k += 4) {
-      final d = (xyl[k] - px).abs() + (xyl[k + 1] - py).abs();
-      if (d <= xyl[k + 2]) out[n++] = j;
+      // The farthest it strikes from (-1: not at all), then the distance in x
+      // alone, which already rules out most.
+      final limit = xyl[k + 2];
+      final dx = xyl[k] - px;
+      if (dx > limit || -dx > limit) continue;
+      if ((dx < 0 ? -dx : dx) + (xyl[k + 1] - py).abs() <= limit) out[n++] = j;
     }
     return n;
   }

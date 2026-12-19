@@ -1455,6 +1455,8 @@ class _KeyHeap {
 /// tile's place in the array in the lower 16. Compared by the order alone, with
 /// the same comparisons and swaps, so ties come out in the same order.
 class _PackedHeap {
+  static const _orderMask = ~0xffff;
+
   Int32List _h = Int32List(1024);
   int _n = 0;
 
@@ -1467,10 +1469,14 @@ class _PackedHeap {
       _h = next;
     }
     final h = _h;
+    // An entry stays below a parent whose order is not above its own: the
+    // parent (order in the upper bits) is at most the entry's order, with any
+    // place, exactly when it is not above [top].
+    final top = (f << 16) | 0xffff;
     while (i > 0) {
       final parent = (i - 1) >> 1;
       final p = h[parent];
-      if (f >= p >> 16) break;
+      if (p <= top) break;
       h[i] = p;
       i = parent;
     }
@@ -1485,23 +1491,28 @@ class _PackedHeap {
     final n = --_n;
     if (n > 0) {
       final last = h[n];
-      final f = last >> 16;
+      // The order of the entry in the upper bits (a child's order is below it
+      // exactly when the child, as a whole, is below this).
+      final key = last & _orderMask;
       var i = 0;
       while (true) {
         var c = 2 * i + 1;
         if (c >= n) break;
         var cv = h[c];
+        var ck = cv & _orderMask;
         final r = c + 1;
         if (r < n) {
           final rv = h[r];
+          final rk = rv & _orderMask;
           // The right one only when it is smaller than the left (not equal).
-          if ((rv >> 16) < (cv >> 16)) {
+          if (rk < ck) {
             c = r;
             cv = rv;
+            ck = rk;
           }
         }
         // The smaller child moves up only when it is smaller than the entry.
-        if ((cv >> 16) >= f) break;
+        if (ck >= key) break;
         h[i] = cv;
         i = c;
       }
