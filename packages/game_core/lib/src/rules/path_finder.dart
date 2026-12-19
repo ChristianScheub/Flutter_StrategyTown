@@ -450,6 +450,13 @@ class PathFinder {
     return null;
   }
 
+  /// The tiles of [_pathInWindow]'s array, one number each: the search it
+  /// belongs to (14 bits, counted up from 1), the step that reached the tile
+  /// (2 bits) and the cost so far (15 bits: it stays below [_packedLimit]).
+  static final Int32List _cell = Int32List(_window * _window);
+  static int _cellGen = 0;
+  static const _cellValueMask = 0x7fff, _cellStepShift = 15, _cellGenShift = 17, _cellGenLast = 0x3fff;
+
   /// Orders of the queue must stay below this for [_pathInWindow] (a tile's
   /// place in the array takes 16 bits of an entry, the order the rest). An
   /// order is a cost plus the distance left, at most twice the tiles explored
@@ -470,17 +477,16 @@ class PathFinder {
   /// is then made again the general way.
   static List<Position>? _pathInWindow(_Context ctx, int sx, int sy, int tx, int ty, (int, int) shutKey, int maxNodes) {
     _leftWindow = false;
-    if (++_gen >= 0x3fffffff) {
-      _gStamp.fillRange(0, _gStamp.length, 0);
-      _gen = 1;
+    if (++_cellGen > _cellGenLast) {
+      _cell.fillRange(0, _cell.length, 0);
+      _cellGen = 1;
     }
-    final gen = _gen;
-    final gStamp = _gStamp, gValue = _gValue, stepAt = _step;
+    final gen = _cellGen;
+    final cell = _cell;
     final ox = sx - _half, oy = sy - _half;
     const startSlot = _half * _window + _half;
     final targetSlot = (tx - ox) * _window + (ty - oy);
-    gStamp[startSlot] = gen;
-    gValue[startSlot] = 0;
+    cell[startSlot] = gen << _cellGenShift;
     final owns = !_packedBusy;
     final open = owns ? (_packed.._n = 0) : _PackedHeap();
     if (owns) _packedBusy = true;
@@ -506,7 +512,7 @@ class PathFinder {
             var cur = targetSlot;
             while (cur != startSlot) {
               route.add(Position(x: ox + (cur >> 8), y: oy + (cur & 255)));
-              final d = stepAt[cur];
+              final d = (cell[cur] >> _cellStepShift) & 3;
               cur = d == 0 ? cur - _window : (d == 1 ? cur + _window : (d == 2 ? cur - 1 : cur + 1));
             }
             found = route.reversed.toList();
@@ -515,9 +521,10 @@ class PathFinder {
           explored++;
           final ipx = slot >> 8, ipy = slot & 255;
           final px = ox + ipx, py = oy + ipy;
-          final base = gValue[slot] + 1;
+          final here = cell[slot];
+          final base = (here & _cellValueMask) + 1;
           // The tile this one was reached from is left out (see [_pathWith]).
-          final back = slot != startSlot ? stepAt[slot] ^ 1 : -1;
+          final back = slot != startSlot ? ((here >> _cellStepShift) & 3) ^ 1 : -1;
           // The four neighbours in the order east, west, south, north, written
           // out one after the other (a loop over them keeps a dozen values on the
           // stack, and each knows which way it goes).
@@ -554,10 +561,9 @@ class PathFinder {
                 return null;
               }
               final at = slot + (256);
-              if (gStamp[at] != gen || base < gValue[at]) {
-                gStamp[at] = gen;
-                gValue[at] = base;
-                stepAt[at] = 0;
+              final was = cell[at];
+              if (was >> _cellGenShift != gen || base < (was & _cellValueMask)) {
+                cell[at] = (gen << _cellGenShift) | (0 << _cellStepShift) | base;
                 open.add(base + (nx - tx).abs() + (ny - ty).abs(), at);
               }
             }
@@ -595,10 +601,9 @@ class PathFinder {
                 return null;
               }
               final at = slot + (-256);
-              if (gStamp[at] != gen || base < gValue[at]) {
-                gStamp[at] = gen;
-                gValue[at] = base;
-                stepAt[at] = 1;
+              final was = cell[at];
+              if (was >> _cellGenShift != gen || base < (was & _cellValueMask)) {
+                cell[at] = (gen << _cellGenShift) | (1 << _cellStepShift) | base;
                 open.add(base + (nx - tx).abs() + (ny - ty).abs(), at);
               }
             }
@@ -636,10 +641,9 @@ class PathFinder {
                 return null;
               }
               final at = slot + (1);
-              if (gStamp[at] != gen || base < gValue[at]) {
-                gStamp[at] = gen;
-                gValue[at] = base;
-                stepAt[at] = 2;
+              final was = cell[at];
+              if (was >> _cellGenShift != gen || base < (was & _cellValueMask)) {
+                cell[at] = (gen << _cellGenShift) | (2 << _cellStepShift) | base;
                 open.add(base + (nx - tx).abs() + (ny - ty).abs(), at);
               }
             }
@@ -677,10 +681,9 @@ class PathFinder {
                 return null;
               }
               final at = slot + (-1);
-              if (gStamp[at] != gen || base < gValue[at]) {
-                gStamp[at] = gen;
-                gValue[at] = base;
-                stepAt[at] = 3;
+              final was = cell[at];
+              if (was >> _cellGenShift != gen || base < (was & _cellValueMask)) {
+                cell[at] = (gen << _cellGenShift) | (3 << _cellStepShift) | base;
                 open.add(base + (nx - tx).abs() + (ny - ty).abs(), at);
               }
             }
