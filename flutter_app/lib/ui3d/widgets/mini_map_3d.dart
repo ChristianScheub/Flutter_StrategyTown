@@ -304,8 +304,8 @@ class _MiniMap3DPainter extends CustomPainter {
 /// to draw for the screen in every frame than the rest of the map's corner.
 /// What the dots show is kept by what is in it, not by the lists it came in
 /// (a game that plays on makes new lists all the time). A picture of them,
-/// first; once they have stayed as they are for a frame, an image with a
-/// pixel for each pixel of the screen, which is one thing to draw.
+/// first; once they have stayed as they are for two more paints, an image
+/// with a pixel for each pixel of the screen, which is one thing to draw.
 class _MiniMapDots {
   List<double>? _dots;
   (double, double, double, double, double, double)? _key;

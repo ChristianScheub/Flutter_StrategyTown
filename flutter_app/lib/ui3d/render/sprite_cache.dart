@@ -13,6 +13,9 @@ import 'model_cache.dart';
 /// (crisp, at most half a pixel from where the shapes would be). Without it
 /// (while the camera moves, and the terrain moves by fractions of pixels) the
 /// sprite goes exactly where the ground point is, filtered.
+///
+/// The device pixels are counted from the canvas origin: a map that stands at
+/// a fraction of a device pixel on the screen gets its sprites filtered.
 class SpriteGrid {
   final double zoom, dpr, tx, ty;
   final bool snap;

@@ -28,8 +28,10 @@ class _Iso {
 class ModelPainter {
   /// [spriteSettleMs]: how long the zoom must stay as it is before sprites
   /// are made for it (see [spriteBelow]); [spriteBudgetUs]: most a frame
-  /// spends making sprites, once it has made one.
-  ModelPainter({this.spriteSettleMs = 250, this.spriteBudgetUs = 6000});
+  /// spends making sprites, once it has made one; [spriteMaxPerFrame]: most
+  /// sprites made in a frame (each is an image that the GPU has to draw
+  /// into, however little time it takes to start one).
+  ModelPainter({this.spriteSettleMs = 250, this.spriteBudgetUs = 6000, this.spriteMaxPerFrame = 24});
 
   final Map<String, TextPainter> _labels = {};
   final Paint _p = Paint()..isAntiAlias = true;
@@ -1206,8 +1208,10 @@ class ModelPainter {
         _seenAtMs = now;
       }
       if (scale <= spriteBelow && now - _seenAtMs >= spriteSettleMs) {
-        // Sprites stay good for a hair of zoom either way.
-        if ((scale - _spriteScale).abs() > _spriteScale * 0.015) {
+        // Sprites made for a scale only a hair away (a thousandth: a pixel
+        // at the edge of the biggest) still look like the shapes; further
+        // away they would be resampled and soft.
+        if ((scale - _spriteScale).abs() > _spriteScale * 0.001) {
           _spriteScale = scale;
           _noSprite.clear();
         }
@@ -1243,6 +1247,7 @@ class ModelPainter {
   final int spriteSettleMs;
 
   final int spriteBudgetUs;
+  final int spriteMaxPerFrame;
 
   /// Sprites above this many bytes are dropped (the ones not drawn lately).
   static const int _maxSpriteBytes = 40 * 1024 * 1024;
@@ -1292,6 +1297,7 @@ class ModelPainter {
       return known;
     }
     if (_noSprite.contains(key)) return null;
+    if (_baked >= spriteMaxPerFrame) return null;
     if (_baked > 0 && _watch.elapsedMicroseconds - _frameStartUs > spriteBudgetUs) return null;
     _baked++;
     // Drawn at the origin, so that it serves wherever such a model stands.

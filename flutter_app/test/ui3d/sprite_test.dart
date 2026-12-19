@@ -90,7 +90,7 @@ Future<List<int>> _sheet(double zoom, void Function(Canvas canvas) draw, {double
 }
 
 /// A model painter whose sprites are on at once, whatever the frame costs.
-ModelPainter _spritePainter() => ModelPainter(spriteSettleMs: 0, spriteBudgetUs: 1 << 30);
+ModelPainter _spritePainter() => ModelPainter(spriteSettleMs: 0, spriteBudgetUs: 1 << 30, spriteMaxPerFrame: 1 << 20);
 
 /// How many values (of the four per pixel) differ by more than [by], and the
 /// largest difference.
@@ -170,10 +170,11 @@ void main() {
               sprites.cachedObject(canvas, o, owner, t);
             }
           });
-          // A place half a pixel off moves a hard edge by up to half a pixel: a quarter of the edge
-          // pixels differ much. Everything else has to be the same.
+          // A place a fraction of a pixel off moves a hard edge by that much: some edge pixels
+          // differ much. Everything else has to be the same (a clipped flag or a missing part is
+          // far more than that).
           final (off, worst) = _compare(shapes, played, by: 80);
-          expect(off / shapes.length, lessThan(0.012), reason: 'still=$still t=$t: $off values off by more than 80 (worst $worst)');
+          expect(off / shapes.length, lessThan(0.001), reason: 'still=$still t=$t: $off values off by more than 80 (worst $worst)');
         }
       }
       expect(sprites.spriteCount, greaterThan(30));
@@ -213,6 +214,60 @@ void main() {
     }
   });
 
+  test('a zoom a hair off the scale of the sprites gets sprites of its own scale, which look like the shapes', () async {
+    // Settled at one scale, then at one 1 % off (a pinch that ended there): the images of the first
+    // would be drawn 1 % large or small, soft at the edges.
+    final flat = ModelPainter();
+    final sprites = _spritePainter();
+    for (final zoom in [0.4, 0.404, 0.4]) {
+      final objects = _objects(zoom);
+      final grid = SpriteGrid(zoom, _dpr, 0, 0);
+      const t = 0.7;
+      final shapes = await _sheet(zoom, (canvas) {
+        flat.beginFrame();
+        for (final (o, owner) in objects) {
+          if (o.building case final b?) {
+            flat.building(canvas, b, o.ground, owner, t, links: o.links);
+          } else {
+            flat.unit(canvas, o.unit!, o.ground, o.lift, owner, t);
+          }
+        }
+      });
+      // Two frames: the first makes the sprites of the scale, the second plays them.
+      late List<int> played;
+      for (var i = 0; i < 2; i++) {
+        played = await _sheet(zoom, (canvas) {
+          sprites.beginFrame(sprites: grid);
+          for (final (o, owner) in objects) {
+            sprites.cachedObject(canvas, o, owner, t);
+          }
+        });
+      }
+      final (off, worst) = _compare(shapes, played);
+      expect(off, 0, reason: 'zoom $zoom: $off values off by more than 24 (worst $worst)');
+    }
+    flat.dispose();
+    sprites.dispose();
+  });
+
+  test('only so many sprites are made in a frame; the others are drawn as shapes meanwhile and made later', () async {
+    final objects = _objects(0.4);
+    final grid = SpriteGrid(0.4, _dpr, 0, 0);
+    final models = ModelPainter(spriteSettleMs: 0, spriteBudgetUs: 1 << 30, spriteMaxPerFrame: 10);
+    final counts = <int>[];
+    for (var i = 0; i < 3; i++) {
+      await _sheet(0.4, (canvas) {
+        models.beginFrame(sprites: grid);
+        for (final (o, owner) in objects) {
+          models.cachedObject(canvas, o, owner, 0);
+        }
+      });
+      counts.add(models.spriteCount);
+    }
+    expect(counts, [10, 20, 30]);
+    models.dispose();
+  });
+
   test('sprites are made once the zoom has settled, far out; one serves all models that look alike', () async {
     final b = Building.create(BuildingType.farm, const Position(x: 0, y: 0), ownerID: 'me');
     final a = _building(b, const Offset(50, 80));
@@ -226,14 +281,14 @@ void main() {
     }
 
     // Far out, and settled: one sprite for both.
-    final models = ModelPainter(spriteSettleMs: 0, spriteBudgetUs: 1 << 30);
+    final models = _spritePainter();
     await frame(models, SpriteGrid(0.4, _dpr, 0, 0));
     expect(models.spriteCount, 1);
     // Close up: no new sprites, the pictures of the model are used.
     await frame(models, SpriteGrid(1.5, _dpr, 0, 0));
     expect(models.spriteCount, 1);
     // A scene drawn scaled around the model (a building growing) is not played from a sprite.
-    final other = ModelPainter(spriteSettleMs: 0, spriteBudgetUs: 1 << 30);
+    final other = _spritePainter();
     await frame(other, SpriteGrid(0.4, _dpr, 0, 0), sprites: false);
     expect(other.spriteCount, 0);
     // The zoom has to stay put first.
@@ -254,7 +309,7 @@ void main() {
     expect(SpriteModel.bake(parts, recorder.partBounds, recorder.partPhase, 1, 0), isNull);
   });
 
-  test('the recorder tracks where a model is drawn (transforms, strokes, text)', () {
+  test('the recorder tracks where a model is drawn (transforms, strokes)', () {
     final recorder = ModelRecorder(trackBounds: true);
     recorder.translate(100, 50);
     recorder.scale(2);

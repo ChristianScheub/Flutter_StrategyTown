@@ -274,15 +274,24 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
   final ValueNotifier<int> _motionFrame = ValueNotifier(0);
   late final Ticker _motionTicker;
 
-  /// Far out a unit gliding to its new tile moves a pixel or two a frame:
-  /// every second frame then shows what the one before showed. There the
-  /// frames come from a timer about every other vsync ([_paceStep]) instead
-  /// of from the ticker, which repaints the whole map at every vsync.
+  /// Far out the map is small and so is what moves on it: a unit gliding to
+  /// its new tile covers a few logical pixels (about the same size on any
+  /// screen) in a frame at 30 frames a second, and the screen has to repaint
+  /// the whole map for each. There (at this zoom and below) the frames come
+  /// from a timer about every other vsync ([_paceStep]) instead of from the
+  /// ticker, which repaints the whole map at every vsync. This holds for all
+  /// that moves on the map (flashes, lunges, rings…), they share the frames.
   static const double _pacedZoom = 0.4;
 
+  /// Once paced, the map stays so until the zoom is this much above
+  /// [_pacedZoom] (a pinch around the limit does not switch back and forth).
+  static const double _paceHysteresis = 0.03;
+  bool _paced = false;
+
   /// From the start of one frame to the timer for the next: two vsyncs at
-  /// 60 Hz less a little room for the timer to be late (about 30 frames a
-  /// second at any refresh rate: the next frame is the first one after it).
+  /// 60 Hz less a little room for the timer to be late. The next frame is the
+  /// first vsync after the timer: about 30 frames a second at 60 Hz, a few
+  /// more at higher refresh rates, fewer if the timer is late.
   static const Duration _paceGap = Duration(milliseconds: 27);
   Timer? _paceTimer;
 
@@ -705,8 +714,11 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
   List<WaterTile> _water = const [];
 
   /// Below this zoom the water's glitter is too small to see, and the clock
-  /// ticks [_clockFar] instead of [_clockNear].
+  /// ticks [_clockFar] instead of [_clockNear] (kept until the zoom is
+  /// [_clockHysteresis] above it).
   static const double _waterFxZoom = 0.55;
+  static const double _clockHysteresis = 0.03;
+  bool _clockSlow = false;
   static const Duration _clockNear = Duration(milliseconds: 50), _clockFar = Duration(milliseconds: 100);
 
   List<WaterTile> _visibleWater(SeenLookup? seen) {
@@ -747,7 +759,8 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
   void _syncMotion(bool enabled) {
     _tickerEnabled = enabled;
     if (!enabled || !_motion.busy(_now)) return;
-    if (_camera.zoom <= _pacedZoom) {
+    _paced = _camera.zoom <= _pacedZoom || (_paced && _camera.zoom <= _pacedZoom + _paceHysteresis);
+    if (_paced) {
       if (_motionTicker.isActive) _motionTicker.stop();
       if (_paceTimer == null && _paceFrame == null) _paceTimer = Timer(Duration.zero, _paceStep);
     } else {
@@ -1051,8 +1064,9 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
       final SeenLookup? seen = explored == null ? null : (x, y) => explored.contains(Position(x: x, y: y));
       final water = _visibleWater(seen);
       // Far out the little movements (a mine bobbing, the selection's glow)
-      // are a pixel or less: half the frames show them just as well.
-      _clock.interval = _camera.zoom < _waterFxZoom ? _clockFar : _clockNear;
+      // are a logical pixel or less: half the frames show them just as well.
+      _clockSlow = _camera.zoom < _waterFxZoom || (_clockSlow && _camera.zoom < _waterFxZoom + _clockHysteresis);
+      _clock.interval = _clockSlow ? _clockFar : _clockNear;
       // Tick only while something on the screen moves.
       _clock.running = TickerMode.valuesOf(context).enabled &&
           (widget.selectedTilePosition != null ||
