@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import '../../models/combat/combat_system.dart';
 import '../../models/game/game_state.dart';
 import '../../models/map/position.dart';
@@ -203,12 +205,27 @@ class Tactics {
   List<Unit> near(Position p, int radius) {
     final out = <Unit>[];
     final px = p.x, py = p.y, all = enemies;
+    // The places of the enemies as numbers in two arrays (made on the first
+    // question: the list never changes), so the many that are far are passed
+    // without looking at their unit and its position.
+    var xs = _enemyX, ys = _enemyY;
+    if (xs == null || ys == null) {
+      final n = all.length;
+      xs = _enemyX = Int32List(n);
+      ys = _enemyY = Int32List(n);
+      for (var i = 0; i < n; i++) {
+        final q = all[i].position;
+        xs[i] = q.x;
+        ys[i] = q.y;
+      }
+    }
     for (var i = 0, n = all.length; i < n; i++) {
-      final e = all[i], q = e.position;
-      if ((q.x - px).abs() + (q.y - py).abs() <= radius) out.add(e);
+      if ((xs[i] - px).abs() + (ys[i] - py).abs() <= radius) out.add(all[i]);
     }
     return out;
   }
+
+  Int32List? _enemyX, _enemyY;
 
   /// Strength of my own land and sea fighters within [radius] of [p].
   double myPowerNear(Position p, int radius) {
