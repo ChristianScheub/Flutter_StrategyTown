@@ -29,6 +29,8 @@ class InitGameForGuiService {
     String aiPlayerName = "Computer",
     GameSetup setup = const GameSetup(levels: ['easy'], distance: StartDistance.near),
   }) {
+    // A scenario has a start of its own.
+    if (setup.scenario == TileMap.europeScenario) return _ref.read(europeStartServiceProvider).start(setup);
     try {
       // Neues Spiel starten (im Mehrspieler-Modus)
       _gameController.startNewGame();

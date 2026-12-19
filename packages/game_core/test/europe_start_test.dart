@@ -1,0 +1,217 @@
+import 'dart:convert';
+
+import 'package:game_core/game_core.dart';
+import 'package:riverpod/riverpod.dart';
+import 'package:test/test.dart';
+
+/// A started Europe scenario.
+(ProviderContainer, GameState) _start({int seed = 5, GameSetup? setup}) {
+  GameRng.seed(seed);
+  final c = ProviderContainer();
+  final s = setup ?? const GameSetup(scenario: 'europe', nation: 'DEU', levels: ['easy']);
+  final ok = c.read(initGameForGuiServiceProvider).initSinglePlayerGame(setup: s);
+  expect(ok, isTrue);
+  return (c, c.read(gameStateProvider));
+}
+
+String _idOf(GameState s, String name) => s.playerManager.allPlayers.firstWhere((p) => p.name == name).id;
+
+void main() {
+  late ProviderContainer c;
+  late GameState state;
+  setUpAll(() {
+    TurnOrchestrator.verbose = false;
+    (c, state) = _start();
+  });
+
+  group('the set-up of a scenario', () {
+    test('names the scenario and the country, in JSON only when set', () {
+      const s = GameSetup(scenario: 'europe', nation: 'FRA', levels: ['medium']);
+      final back = GameSetup.fromJson(jsonDecode(jsonEncode(s.toJson())) as Map<String, dynamic>);
+      expect(back.scenario, 'europe');
+      expect(back.nation, 'FRA');
+      expect(back, s);
+      expect(s.copyWith(fogOfWar: true).nation, 'FRA');
+      final free = const GameSetup().toJson();
+      expect(free.containsKey('scenario'), isFalse);
+      expect(free.containsKey('nation'), isFalse);
+      expect(GameSetup.fromJson(free).scenario, isNull);
+    });
+  });
+
+  group('the start of Europe', () {
+    test('has the fixed map of Europe', () {
+      expect(state.map.scenario, 'europe');
+    });
+
+    test('has one player for every country, the chosen one human', () {
+      expect(state.playerManager.playerCount, europeNations.length);
+      expect(state.playerManager.humanPlayers.map((p) => p.name), ['Germany']);
+      expect(state.playerManager.humanPlayers.single.id, EuropeStartService.humanId);
+      expect(state.playerManager.allPlayers.map((p) => p.name).toSet(), europeNations.map((n) => n.name).toSet());
+      expect(state.currentPlayerId, EuropeStartService.humanId);
+    });
+
+    test('lets the human play another country', () {
+      final (c2, s2) = _start(setup: const GameSetup(scenario: 'europe', nation: 'FRA', levels: ['easy']));
+      expect(s2.playerManager.humanPlayers.single.name, 'France');
+      expect(s2.playerManager.aiPlayers.map((p) => p.name), isNot(contains('France')));
+      expect(s2.playerManager.aiPlayers.length, europeNations.length - 1);
+      c2.dispose();
+    });
+
+    test('plays Germany for an unknown or missing country', () {
+      final (c2, s2) = _start(setup: const GameSetup(scenario: 'europe', nation: 'XXX', levels: ['easy']));
+      expect(s2.playerManager.humanPlayers.single.name, 'Germany');
+      c2.dispose();
+      final (c3, s3) = _start(setup: const GameSetup(scenario: 'europe', levels: ['easy']));
+      expect(s3.playerManager.humanPlayers.single.name, 'Germany');
+      c3.dispose();
+    });
+
+    test('gives every computer player the one level of the set-up', () {
+      final (c2, s2) = _start(setup: const GameSetup(scenario: 'europe', nation: 'DEU', levels: ['hardRules']));
+      expect(s2.aiLevels.length, europeNations.length - 1);
+      expect(s2.aiLevels.values.toSet(), {'hardRules'});
+      expect(state.aiLevels.values.toSet(), {'easy'});
+      c2.dispose();
+    });
+
+    test('founds the capital and the cities of every country on its own land', () {
+      for (final n in europeNations) {
+        final owner = _idOf(state, n.name);
+        final cities = state.buildings.where((b) => b.ownerID == owner && b.type == BuildingType.cityCenter).toList();
+        // The capital and at least 5 more cities; a country with little open land may hold fewer than planned.
+        expect(cities.length, inInclusiveRange(1 + 5, 1 + n.cities), reason: n.name);
+        for (final b in cities) {
+          expect(state.map.nationIndexAt(b.position.x, b.position.y), europeNations.indexOf(n), reason: n.name);
+        }
+        // The capital is the first city, near the real one.
+        expect(cities.first.position.manhattanDistance(Position(x: n.capital.x, y: n.capital.y)), lessThanOrEqualTo(EuropeStartService.capitalReach), reason: n.name);
+      }
+    });
+
+    test('keeps the cities apart: no city lies on the land of another', () {
+      final area = CityArea.of(state);
+      for (final b in state.buildings.where((b) => b.type == BuildingType.cityCenter)) {
+        expect(area.cityAt(b.position)?.id, b.id);
+      }
+    });
+
+    test('gives every country a settler at its capital and start resources by its cities', () {
+      for (final n in europeNations) {
+        final owner = _idOf(state, n.name);
+        final capital = state.buildings.firstWhere((b) => b.ownerID == owner && b.type == BuildingType.cityCenter).position;
+        final settlers = state.units.where((u) => u.ownerID == owner && u.type == UnitType.settler).toList();
+        expect(settlers.length, 1, reason: n.name);
+        expect(settlers.single.position, capital);
+        final cities = state.buildings.where((b) => b.ownerID == owner && b.type == BuildingType.cityCenter).length;
+        final factor = 1 + EuropeStartService.resourcesPerExtraCity * (cities - 1);
+        expect(state.getPlayerResources(owner).getAmount(ResourceType.wood), (500 * factor).round(), reason: n.name);
+        expect(state.getPlayerResources(owner).getAmount(ResourceType.iron), (100 * factor).round(), reason: n.name);
+      }
+    });
+
+    test('puts iron near every capital', () {
+      for (var i = 0; i < europeNations.length; i++) {
+        final n = europeNations[i];
+        final capital = state.buildings.firstWhere((b) => b.ownerID == _idOf(state, n.name) && b.type == BuildingType.cityCenter).position;
+        var iron = 0;
+        for (var dy = -EuropeStartService.ironReach; dy <= EuropeStartService.ironReach; dy++) {
+          for (var dx = -EuropeStartService.ironReach; dx <= EuropeStartService.ironReach; dx++) {
+            final x = capital.x + dx, y = capital.y + dy;
+            if (state.map.nationIndexAt(x, y) == i && state.map.getTileAt(x, y).resourceType == ResourceType.iron) iron++;
+          }
+        }
+        expect(iron, greaterThan(0), reason: n.name);
+      }
+    });
+
+    test('puts the iron deposits where a mine can be built and walked to', () {
+      // Every deposit the start made is a walkable mountain outside every city's land.
+      final area = CityArea.of(state);
+      final base = TileMap(seed: 5, scenario: 'europe');
+      var added = 0;
+      for (final n in europeNations) {
+        final capital = state.buildings.firstWhere((b) => b.ownerID == _idOf(state, n.name) && b.type == BuildingType.cityCenter).position;
+        for (var dy = -9; dy <= 9; dy++) {
+          for (var dx = -9; dx <= 9; dx++) {
+            final p = Position(x: capital.x + dx, y: capital.y + dy);
+            final was = base.getTile(p), now = state.map.getTile(p);
+            if (was.type == now.type && was.resourceType == now.resourceType) continue;
+            added++;
+            expect(now.type, TileType.mountain);
+            expect(now.resourceType, ResourceType.iron);
+            expect(now.isWalkable, isTrue);
+            expect(area.cityAt(p), isNull);
+          }
+        }
+      }
+      expect(added, lessThanOrEqualTo(europeNations.length * EuropeStartService.ironDeposits));
+    });
+
+    test('applies the options of the set-up', () {
+      final (c2, s2) = _start(setup: const GameSetup(scenario: 'europe', nation: 'DEU', levels: ['easy'], fogOfWar: true, diplomacy: DiplomacyMode.deep, citySpacing: CitySpacing.normal));
+      expect(s2.fogOfWar, isTrue);
+      expect(s2.diplomacyDeep, isTrue);
+      expect(s2.cityGap, CitySpacing.normal.gap);
+      expect(state.fogOfWar, isFalse);
+      expect(state.cityGap, 0);
+      c2.dispose();
+    });
+
+    test('gives the head start of a level with one, as in a free game', () {
+      final (c2, s2) = _start(setup: const GameSetup(scenario: 'europe', nation: 'DEU', levels: ['mediumEnhanced']));
+      final france = _idOf(s2, 'France');
+      expect(s2.units.where((u) => u.ownerID == france && u.type == UnitType.settler).length, 2);
+      expect(s2.getPlayerResources(france).getAmount(ResourceType.wood), greaterThan(state.getPlayerResources(_idOf(state, 'France')).getAmount(ResourceType.wood)));
+      // The human gets no head start.
+      expect(s2.units.where((u) => u.ownerID == EuropeStartService.humanId && u.type == UnitType.settler).length, 1);
+      c2.dispose();
+    });
+
+    test('is the same for the same seed', () {
+      final (c2, s2) = _start();
+      expect(GameRecorder.checksum(s2), GameRecorder.checksum(state));
+      final (c3, s3) = _start(seed: 6);
+      expect(GameRecorder.checksum(s3), isNot(GameRecorder.checksum(state)));
+      c2.dispose();
+      c3.dispose();
+    });
+
+    test('survives saving and loading', () {
+      final json = jsonDecode(jsonEncode(state.toJson())) as Map<String, dynamic>;
+      final back = GameState.fromJson(json);
+      expect(back.map.scenario, 'europe');
+      expect(back.buildings.length, state.buildings.length);
+      expect(back.playerManager.playerCount, europeNations.length);
+      expect(GameRecorder.checksum(back), GameRecorder.checksum(state));
+    });
+
+    test('leaves a free game as it was', () {
+      GameRng.seed(5);
+      final c2 = ProviderContainer();
+      c2.read(initGameForGuiServiceProvider).initSinglePlayerGame(setup: const GameSetup(levels: ['easy', 'easy']));
+      final s2 = c2.read(gameStateProvider);
+      expect(s2.map.scenario, isNull);
+      expect(s2.playerManager.playerCount, 3);
+      expect(s2.buildings, isEmpty);
+      c2.dispose();
+    });
+  });
+
+  group('playing Europe', () {
+    test('the computer players play the first rounds without errors', () {
+      final errors = TurnOrchestrator.agentErrors;
+      final ctl = c.read(gameControllerProvider);
+      for (var t = 0; t < 3; t++) {
+        ctl.endTurn();
+      }
+      final s = c.read(gameStateProvider);
+      expect(TurnOrchestrator.agentErrors, errors);
+      expect(s.turn, greaterThan(3));
+      expect(s.isGameOver, isFalse);
+      expect(s.activePlayerIds.length, europeNations.length);
+    });
+  });
+}

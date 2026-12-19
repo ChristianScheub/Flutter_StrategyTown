@@ -98,12 +98,24 @@ difficulty, the existing win rule.
 - `GameSetup.scenario` (`'europe'` or null) and `GameSetup.nation` (country id), JSON only when set. For a
   scenario `levels[0]` is the one level of all computer players. The start sets the map with
   `TileMap(seed:, scenario: 'europe')` and gives every country without iron on its land a few deposits.
-- `ScenarioStartService` (new file in `services/controlService/`), called from the one-line hook in
-  `InitGameForGuiService.initSinglePlayerGame` when `setup.scenario == 'europe'`: sets the world style,
-  adds the players (the chosen country is `human_player_1`, the others `ai_player_N` in alphabetical order),
-  founds the cities with `BuildRules.foundCity` (a temporary settler, so every rule is checked), gives the
-  settler and the resources, applies the level's `AiHandicap`, then fog, spacing, diplomacy and events as
-  in a free game.
+- `EuropeStartService` (new file in `services/controlService/`, provider `europeStartServiceProvider`),
+  called from the one-line hook in `InitGameForGuiService.initSinglePlayerGame` when
+  `setup.scenario == 'europe'`: sets the fixed map, adds the players (the chosen country is
+  `human_player_1`, the others `ai_player_N` in alphabetical order), sets the one level, founds the cities
+  with `BuildRules.foundCity` (a temporary settler, so every rule is checked), gives the settler and the
+  resources, adds iron where there is none, applies the level's `AiHandicap`, then fog, spacing, diplomacy
+  and events as in a free game.
+- Where a city goes: the nearest free grass tile of the country to its real site, up to 10 tiles away (the
+  capital up to 14). The ordinary generator makes forests and mountains in blocks, and a real city can lie
+  in one (there is no grass within 6 tiles of Prague); the terrain is not changed for it.
+- Measured over 10 seeds: the start takes 0.25 to 0.65 s (native, JIT), 287 cities in all, every country has
+  at least 6 (the capital and 5), almost always as many as planned (Serbia fell short in 1 of 10). The
+  capital is the first city founded: when no tile near the real capital is free it can be a long way off
+  (Serbia, one seed of 10: 36 tiles, about 290 km). A known limit of this first version.
+- Tests: `europe_start_test.dart` (set-up JSON, the players, the chosen country and the default, one level for
+  all, cities on their own land and apart, settler and resources by cities, iron near every capital, the
+  deposits are walkable mountains outside city land, the options, the head start of a level, same seed same
+  game, save and load, a free game as it was, and three rounds of 35 computer players without errors).
 
 ### Interface (WP4)
 
@@ -119,8 +131,8 @@ difficulty, the existing win rule.
 |---|---|---|---|
 | 0 | This plan, the hourly check-in | done | #204 |
 | 1 | Map data pipeline and generated data | merged after its checks | #205 |
-| 2 | Fixed Europe map through `TileMap(scenario:)` | in review | #206 |
-| 3 | Start service, `GameSetup` fields, smoke test | open | - |
+| 2 | Fixed Europe map through `TileMap(scenario:)` | merged after its checks | #206 |
+| 3 | Start service, `GameSetup` fields, smoke test | in review | - |
 | 4 | Screens | open | - |
 | 5 | Measurement and AI behaviour report (only at the end, report only) | open | - |
 | 6 | Review by Opus, fixes, close the plan | open | - |
@@ -160,3 +172,6 @@ difficulty, the existing win rule.
   generated data, the decoder and the data tests; the picture of the map is in `docs/pr-screenshots/europe/`.
 - 2026-12-19: WP2 (in review): `WorldSource`, `EuropeWorld`, `TileMap(scenario:)`; a bug of the decoder fixed
   (`EuropeRaster.nationIndexAt` gave -2 for sea). The free game's checksums are unchanged.
+- 2026-12-19: WP3 (in review): `GameSetup.scenario` and `.nation`, `EuropeStartService` and its hook, iron
+  deposits where a country has none, tests (17). Finding: the generator's forest and mountain blocks leave
+  some real city sites without grass; cities move to the nearest free grass tile.
