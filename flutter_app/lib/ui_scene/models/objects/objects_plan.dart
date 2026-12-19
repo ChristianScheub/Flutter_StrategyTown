@@ -1,0 +1,267 @@
+import 'dart:math' as math;
+
+import 'package:game_core/game_core.dart';
+
+/// Pure logic of the objects layer (no engine): which buildings and units are
+/// shown, which are created or removed, how units glide and spread. Everything
+/// here is plain Dart so it can be tested without the GPU.
+
+/// A building as the layer needs it.
+class BuildingView {
+  final String id;
+
+  /// `building.type.name`, the kind the model table is asked for.
+  final String kind;
+  final int level;
+  final int x;
+  final int y;
+  final String ownerId;
+  final bool own;
+
+  /// An opponent's building known only from afar (remembered): drawn darker.
+  final bool dimmed;
+
+  const BuildingView({
+    required this.id,
+    required this.kind,
+    required this.level,
+    required this.x,
+    required this.y,
+    required this.ownerId,
+    required this.own,
+    this.dimmed = false,
+  });
+}
+
+/// A unit as the layer needs it.
+class UnitView {
+  final String id;
+  final String kind;
+  final int x;
+  final int y;
+  final String ownerId;
+  final bool own;
+  final bool dimmed;
+  final bool isAir;
+  final bool isNaval;
+
+  const UnitView({
+    required this.id,
+    required this.kind,
+    required this.x,
+    required this.y,
+    required this.ownerId,
+    required this.own,
+    this.dimmed = false,
+    this.isAir = false,
+    this.isNaval = false,
+  });
+}
+
+/// The model tier of a building level: 1 for levels 1-3, 2 for 4-7, 3 for 8+.
+int tierForLevel(int level) => level >= 8 ? 3 : (level >= 4 ? 2 : 1);
+
+/// The objects the map shows now. Same rules as the classic map: own things and
+/// every known opponent thing are shown; an opponent thing outside the player's
+/// sight is drawn dimmed (remembered). Only what lies within [radius] tiles of
+/// [center] is kept.
+class ObjectsSelection {
+  final List<BuildingView> buildings;
+  final List<UnitView> units;
+  const ObjectsSelection(this.buildings, this.units);
+
+  static ObjectsSelection select({
+    required Iterable<Building> buildings,
+    required Iterable<Building> enemyBuildings,
+    required Iterable<Unit> units,
+    required Iterable<Unit> enemyUnits,
+    required Position center,
+    required double radius,
+    bool Function(Position p)? inSight,
+    bool Function(Position p)? explored,
+  }) {
+    final r2 = radius * radius;
+    bool near(Position p) {
+      final dx = (p.x - center.x).toDouble(), dy = (p.y - center.y).toDouble();
+      return dx * dx + dy * dy <= r2;
+    }
+
+    // Same test as the classic map: with fog of war the player's sight, else
+    // what has been explored; with neither nothing is dimmed.
+    bool unseen(Position p) {
+      if (inSight != null) return !inSight(p);
+      if (explored != null) return !explored(p);
+      return false;
+    }
+
+    final bs = <BuildingView>[];
+    for (final b in buildings) {
+      if (!near(b.position)) continue;
+      bs.add(_building(b, own: true, dimmed: false));
+    }
+    for (final b in enemyBuildings) {
+      if (!near(b.position)) continue;
+      bs.add(_building(b, own: false, dimmed: unseen(b.position)));
+    }
+    final us = <UnitView>[];
+    for (final u in units) {
+      if (!near(u.position)) continue;
+      us.add(_unit(u, own: true, dimmed: false));
+    }
+    for (final u in enemyUnits) {
+      if (!near(u.position)) continue;
+      us.add(_unit(u, own: false, dimmed: unseen(u.position)));
+    }
+    return ObjectsSelection(bs, us);
+  }
+
+  static BuildingView _building(Building b, {required bool own, required bool dimmed}) => BuildingView(
+        id: b.id,
+        kind: b.type.name,
+        level: b.level,
+        x: b.position.x,
+        y: b.position.y,
+        ownerId: b.ownerID,
+        own: own,
+        dimmed: dimmed,
+      );
+
+  static UnitView _unit(Unit u, {required bool own, required bool dimmed}) => UnitView(
+        id: u.id,
+        kind: u.type.name,
+        x: u.position.x,
+        y: u.position.y,
+        ownerId: u.ownerID,
+        own: own,
+        dimmed: dimmed,
+        isAir: u.isAir,
+        isNaval: u.isNaval,
+      );
+}
+
+/// What to do to make the shown objects match the wanted ones.
+class Reconcile<K> {
+  /// Keys to take down (gone, or their model changed).
+  final List<K> remove;
+
+  /// Keys to create now, nearest first, at most the budget.
+  final List<K> create;
+  const Reconcile(this.remove, this.create);
+}
+
+/// Compares what exists ([current]: key to model) with what is [wanted] and
+/// says what to remove and what to create. A key whose model differs is removed
+/// and created again. At most [budget] creations are returned per call, nearest
+/// to [center] first, so a frame never builds many objects. [pending] holds keys
+/// whose creation is already running; they are not started twice.
+Reconcile<String> reconcile({
+  required Map<String, String> current,
+  required Map<String, String> wanted,
+  required Map<String, math.Point<int>> positions,
+  required math.Point<int> center,
+  required int budget,
+  Set<String> pending = const {},
+}) {
+  final remove = <String>[];
+  for (final e in current.entries) {
+    if (wanted[e.key] != e.value) remove.add(e.key);
+  }
+  final missing = <String>[
+    for (final k in wanted.keys)
+      if ((current[k] != wanted[k]) && !pending.contains(k)) k,
+  ];
+  int d(String k) {
+    final p = positions[k];
+    if (p == null) return 0;
+    final dx = p.x - center.x, dy = p.y - center.y;
+    return dx * dx + dy * dy;
+  }
+
+  missing.sort((a, b) => d(a).compareTo(d(b)));
+  return Reconcile(remove, missing.take(math.max(0, budget)).toList());
+}
+
+/// Smooth glide of units between tiles.
+class UnitMotion {
+  /// Seconds a unit takes to glide to a new tile.
+  static const double glideSeconds = 0.35;
+
+  final Map<String, _Glide> _units = {};
+
+  /// Tells where a unit is; call every frame with the frame time. A new unit
+  /// stands where it is; a unit whose tile changed glides from where it was
+  /// drawn to the new tile.
+  void observe(String id, int x, int y, double time) {
+    final g = _units[id];
+    if (g == null) {
+      _units[id] = _Glide(x.toDouble(), y.toDouble(), x, y, double.negativeInfinity);
+      return;
+    }
+    if (g.toX == x && g.toY == y) return;
+    final from = _pos(g, time);
+    g
+      ..fromX = from.x
+      ..fromY = from.y
+      ..toX = x
+      ..toY = y
+      ..start = time;
+  }
+
+  /// The drawn position of a unit at [time] (tile coordinates, fractional).
+  math.Point<double> position(String id, double time) {
+    final g = _units[id];
+    if (g == null) return const math.Point(0, 0);
+    return _pos(g, time);
+  }
+
+  bool isGliding(String id, double time) {
+    final g = _units[id];
+    return g != null && time - g.start < glideSeconds;
+  }
+
+  /// Forget units that are no longer shown.
+  void retain(Set<String> ids) => _units.removeWhere((k, _) => !ids.contains(k));
+
+  static math.Point<double> _pos(_Glide g, double time) {
+    final t = ((time - g.start) / glideSeconds).clamp(0.0, 1.0);
+    final e = t * t * (3 - 2 * t); // smoothstep: eases in and out
+    return math.Point(g.fromX + (g.toX - g.fromX) * e, g.fromY + (g.toY - g.fromY) * e);
+  }
+}
+
+class _Glide {
+  double fromX, fromY;
+  int toX, toY;
+  double start;
+  _Glide(this.fromX, this.fromY, this.toX, this.toY, this.start);
+}
+
+/// Offsets (in tiles) that spread [count] units on one tile so they do not
+/// overlap: one stands in the middle, several on a small circle.
+List<math.Point<double>> spreadOffsets(int count, {double radius = 0.2}) {
+  if (count <= 1) return const [math.Point(0, 0)];
+  return [
+    for (var i = 0; i < count; i++)
+      math.Point(
+        math.cos(2 * math.pi * i / count + 0.6) * radius,
+        math.sin(2 * math.pi * i / count + 0.6) * radius,
+      ),
+  ];
+}
+
+/// For each unit its index among the units on the same tile and how many are
+/// there (ordered by id so the arrangement is stable).
+Map<String, (int, int)> stackSlots(Iterable<UnitView> units) {
+  final byTile = <(int, int), List<String>>{};
+  for (final u in units) {
+    byTile.putIfAbsent((u.x, u.y), () => []).add(u.id);
+  }
+  final out = <String, (int, int)>{};
+  for (final ids in byTile.values) {
+    ids.sort();
+    for (var i = 0; i < ids.length; i++) {
+      out[ids[i]] = (i, ids.length);
+    }
+  }
+  return out;
+}
