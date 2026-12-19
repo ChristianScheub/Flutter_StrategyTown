@@ -50,6 +50,25 @@ void main() {
       expect(raster.height, lessThan(1000));
     });
 
+    test('says which country a tile belongs to, and -1 for sea and free land', () {
+      final berlin = europeNations.firstWhere((n) => n.id == 'DEU').capital;
+      expect(europeNations[raster.nationIndexAt(berlin.x, berlin.y)].id, 'DEU');
+      expect(raster.nationIndexAt(100000, 0), -1);
+      expect(raster.nationIndexAt(raster.originX, raster.originY), -1);
+      final cyprus = europeNations.length; // free land has id 1
+      expect(cyprus, greaterThan(0));
+      var free = 0;
+      for (var y = raster.originY; y < raster.originY + raster.height; y++) {
+        for (var x = raster.originX; x < raster.originX + raster.width; x++) {
+          if (raster.idAt(x, y) == EuropeRaster.freeLand) {
+            expect(raster.nationIndexAt(x, y), -1);
+            free++;
+          }
+        }
+      }
+      expect(free, greaterThan(0));
+    });
+
     test('counts what the table says', () {
       for (var i = 0; i < europeNations.length; i++) {
         expect(raster.count(EuropeRaster.firstNation + i), europeNations[i].tiles, reason: europeNations[i].name);

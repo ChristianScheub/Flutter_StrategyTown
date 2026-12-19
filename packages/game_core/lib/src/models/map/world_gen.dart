@@ -1,6 +1,8 @@
 import 'dart:math';
 import 'dart:typed_data';
 
+import 'world_source.dart';
+
 /// What [WorldGen.kindAt] says about a tile.
 class WorldKind {
   WorldKind._();
@@ -49,7 +51,7 @@ class _Cell {
 /// gap).
 ///
 /// The tiles are worked out in blocks of 64 x 64 and kept.
-class WorldGen {
+class WorldGen implements WorldSource {
   final int seed;
   WorldGen(this.seed);
 
@@ -255,6 +257,7 @@ class WorldGen {
   final Map<int, Uint8List> _blocks = {};
 
   /// What the water layer makes of ([x], [y]): a [WorldKind].
+  @override
   int kindAt(int x, int y) {
     final bx = (x / _block).floor(), by = (y / _block).floor();
     final block = _blockAt(bx, by);

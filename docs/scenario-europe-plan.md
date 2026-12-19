@@ -80,14 +80,24 @@ difficulty, the existing win rule.
 
 - `WorldSource` (`kindAt(x, y)`, the `WorldKind` of a tile) is the interface `WorldGen` already offers;
   `WorldGen` implements it, `EuropeWorld` is the second implementation (reads the raster, outside it is sea).
-- `WorldStyle.europe`; `TileMap` builds `EuropeWorld` for it. `TileMap.nationAt(x, y)` says which country a
-  tile belongs to (null on the other worlds). The style name is already written to JSON when it is not
-  `realistic`.
+- **Not a new `WorldStyle` value.** The free game's "World" switch (`new_game_screen.dart`,
+  `new_game_dialog.dart`) lists `WorldStyle.values`: a third value would show up there. Instead
+  `TileMap(seed:, scenario: 'europe')` carries the fixed map (`TileMap.europeScenario`, `TileMap.scenario`);
+  `TileMap.nationIndexAt(x, y)` says which country a tile belongs to (-1 elsewhere). JSON gets a
+  `scenario` key only when there is one, `props` carry it, old saves load as before.
+- Checked: the existing `world_gen_test`, `events_terrain_test`, and `determinism_check` (seeds 7 and 52, 2 and
+  3 players, 80 rounds, and `--classic`) give the same checksums before and after.
+- Tests: `europe_world_test.dart` (water where the raster has sea, sea outside, the ordinary terrain on the
+  land, determinism, wood/stone/food in every country, JSON, equality).
+- Finding: the ordinary generator puts iron only on mountains, so some small flat countries (Albania, Belgium,
+  Estonia, Latvia, Slovenia, depending on the seed) have none. WP3 adds a few iron deposits there (map
+  content of the scenario, not a rule change); the generator stays as it is.
 
 ### Start (WP3)
 
 - `GameSetup.scenario` (`'europe'` or null) and `GameSetup.nation` (country id), JSON only when set. For a
-  scenario `levels[0]` is the one level of all computer players.
+  scenario `levels[0]` is the one level of all computer players. The start sets the map with
+  `TileMap(seed:, scenario: 'europe')` and gives every country without iron on its land a few deposits.
 - `ScenarioStartService` (new file in `services/controlService/`), called from the one-line hook in
   `InitGameForGuiService.initSinglePlayerGame` when `setup.scenario == 'europe'`: sets the world style,
   adds the players (the chosen country is `human_player_1`, the others `ai_player_N` in alphabetical order),
@@ -108,8 +118,8 @@ difficulty, the existing win rule.
 | WP | What | Status | PR |
 |---|---|---|---|
 | 0 | This plan, the hourly check-in | done | #204 |
-| 1 | Map data pipeline and generated data | in review | #205 |
-| 2 | `WorldStyle.europe` | open | - |
+| 1 | Map data pipeline and generated data | merged after its checks | #205 |
+| 2 | Fixed Europe map through `TileMap(scenario:)` | in review | #206 |
 | 3 | Start service, `GameSetup` fields, smoke test | open | - |
 | 4 | Screens | open | - |
 | 5 | Measurement and AI behaviour report (only at the end, report only) | open | - |
@@ -148,3 +158,5 @@ difficulty, the existing win rule.
 - 2026-12-19: plan written (WP0). Decisions above agreed with the owner.
 - 2026-12-19: WP0 merged (#204), hourly check-in set up (19:36 to 21:36 Berlin). WP1: the tool, the
   generated data, the decoder and the data tests; the picture of the map is in `docs/pr-screenshots/europe/`.
+- 2026-12-19: WP2 (in review): `WorldSource`, `EuropeWorld`, `TileMap(scenario:)`; a bug of the decoder fixed
+  (`EuropeRaster.nationIndexAt` gave -2 for sea). The free game's checksums are unchanged.
