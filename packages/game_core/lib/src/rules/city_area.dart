@@ -160,26 +160,39 @@ class CityArea {
     if (kept != null && identical(_keptMap[state.buildings], state.map)) return kept;
     // Most changes of the building list (a wall hit, a building upgraded or
     // trained in) leave the cities themselves as they were: then the area of
-    // the list before is the area of this one.
-    final last = _last;
+    // an earlier list is the area of this one. (With fog of war every player
+    // asks about its own list of buildings, so a few earlier areas are kept,
+    // the latest first.)
     // The land a city has depends on the sites (grass without a resource) of
-    // the map alone: a map made from the last one by changes that leave every
-    // tile's site status as it was (a building put on a tile, say) has the
-    // same land.
-    final lastMap = _lastMap;
-    final made = last != null && (identical(lastMap, state.map) || lastMap is TileMap && TileMap.sameBy(lastMap, state.map, _site))
-        ? _reuse(last, state.buildings)
-        : null;
+    // the map alone: a map made from the earlier one by changes that leave
+    // every tile's site status as it was (a building put on a tile, say) has
+    // the same land.
+    CityArea? made;
+    var from = -1;
+    for (var n = 0; n < _ringSize && made == null; n++) {
+      final slot = (_ringLast - n + _ringSize) % _ringSize;
+      final last = _ringAreas[slot], lastMap = _ringMaps[slot];
+      if (last == null) break;
+      if (identical(lastMap, state.map) || lastMap is TileMap && TileMap.sameBy(lastMap, state.map, _site)) {
+        made = _reuse(last, state.buildings);
+        if (made != null) from = slot;
+      }
+    }
     final area = made ?? _make(state);
-    _last = area;
-    _lastMap = state.map;
+    // The area replaces the one it was taken over from, else the oldest.
+    final slot = from >= 0 ? from : (_ringLast + 1) % _ringSize;
+    _ringAreas[slot] = area;
+    _ringMaps[slot] = state.map;
+    _ringLast = slot;
     _kept[state.buildings] = area;
     _keptMap[state.buildings] = state.map;
     return area;
   }
 
-  static CityArea? _last;
-  static Object? _lastMap;
+  static const _ringSize = 8;
+  static final List<CityArea?> _ringAreas = List.filled(_ringSize, null);
+  static final List<Object?> _ringMaps = List.filled(_ringSize, null);
+  static int _ringLast = 0;
 
   /// The area of [last] for [buildings] when its cities stand where they
   /// stood, with the same owner, level and id, in the same order: the land
