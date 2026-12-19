@@ -1,0 +1,36 @@
+import 'ground_shapes.dart';
+
+/// Colours and sizes of the overlays in one place (0xAARRGGBB), so a look can be
+/// changed without touching the shapes. They match the classic map.
+abstract final class OverlayStyle {
+  // Travel
+  static const int routeLine = 0xFFFFD54F;
+  static const int exploreLine = 0xFF4DD0E1;
+  static const int flagCloth = 0xFFE53935;
+  static const int shadow = 0xFF000000;
+
+  // City zones and founding
+  static const int zoneGold = 0xFFE3C27E;
+  static const int foundingBlock = 0xFFE57373;
+  static const int foundingFree = 0xFF81C784;
+
+  // Defence and placement
+  static const int ownColor = 0xFF2E6BE6;
+  static const int towerFire = 0xFFFFB020;
+  static const int good = 0xFF6CFF8E;
+  static const int bad = 0xFFFF3B30;
+  static const int selection = 0xFFFFE14D;
+
+  // Wall plan
+  static const int planGold = 0xFFE3C27E;
+  static const int planGhost = 0xFFE6EEFA;
+  static const int planBlue = 0xFF9AD3F0;
+  static const int planRed = 0xFFFF8A7A;
+
+  // Fog of war (black with these alphas)
+  static const double fogUnexplored = 0.78;
+  static const double fogOutOfSight = 0.34;
+  static const int fogTint = 0xFF05080F;
+
+  static OverlayColor c(int argb, double alpha) => OverlayColor.argb(argb, alpha: alpha);
+}
