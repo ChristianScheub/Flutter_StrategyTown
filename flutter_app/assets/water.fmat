@@ -1,0 +1,127 @@
+// The water of the realistic map: waves that move the surface, a colour from the
+// water depth (carried in the red channel of the vertex colour), a foam band at the
+// shore, a sky reflection and sun glint from small moving ripples in the normal.
+// The wave table repeats look/water_math.dart; keep the two in step.
+material {
+  name: "RealisticWater",
+  shading_model: lit,
+  blending: alpha,
+  culling: none,
+  parameters: [
+    { type: float, name: time, default: 0.0 },
+    { type: vec3, name: shallow_color, default: [0.04, 0.50, 0.46] },
+    { type: vec3, name: deep_color, default: [0.004, 0.05, 0.20] },
+    { type: vec3, name: sky_color, default: [0.62, 0.74, 0.88] },
+    { type: float, name: deep_depth, default: 0.62 },
+    { type: float, name: shallow_alpha, default: 0.3 },
+    { type: float, name: deep_alpha, default: 0.93 },
+    { type: float, name: wave_amp, default: 0.05 },
+    { type: float, name: wave_scale, default: 1.0 },
+    { type: float, name: wave_speed, default: 1.0 },
+    { type: float, name: shore_fade, default: 0.22 },
+    { type: float, name: foam_width, default: 0.14 },
+    { type: float, name: foam_strength, default: 0.9 },
+    { type: float, name: reflectivity, default: 0.8 },
+    { type: float, name: glint, default: 1.0 },
+    { type: float, name: ripple_slope, default: 0.22 },
+  ],
+  varyings: [
+    { type: float, name: v_water_depth },
+  ],
+}
+
+vertex {
+  float SwellHeight(vec2 p, float t) {
+    float k0 = 6.2831853 / (9.0 * material_params.wave_scale);
+    float k1 = 6.2831853 / (5.5 * material_params.wave_scale);
+    float k2 = 6.2831853 / (3.1 * material_params.wave_scale);
+    float s = material_params.wave_speed;
+    return 0.5 * sin(k0 * dot(vec2(0.8, 0.6), p) + k0 * 2.0 * s * 0.9 * t)
+         + 0.3 * sin(k1 * dot(vec2(-0.5, 0.866), p) + k1 * 2.0 * s * 1.1 * t)
+         + 0.2 * sin(k2 * dot(vec2(0.2, -0.98), p) + k2 * 2.0 * s * 1.4 * t);
+  }
+
+  void Vertex(inout VertexInputs vertex) {
+    float depth = vertex.color.r;
+    v_water_depth = depth;
+    float damp = smoothstep(0.0, material_params.shore_fade, depth);
+    vertex.world_position.y +=
+        SwellHeight(vertex.world_position.xz, material_params.time) * material_params.wave_amp * damp;
+  }
+}
+
+fragment {
+  float Hash21(vec2 p) {
+    p = fract(p * vec2(123.34, 456.21));
+    p += dot(p, p + 45.32);
+    return fract(p.x * p.y);
+  }
+
+  float ValueNoise(vec2 p) {
+    vec2 i = floor(p);
+    vec2 f = fract(p);
+    f = f * f * (3.0 - 2.0 * f);
+    return mix(mix(Hash21(i), Hash21(i + vec2(1.0, 0.0)), f.x),
+               mix(Hash21(i + vec2(0.0, 1.0)), Hash21(i + vec2(1.0, 1.0)), f.x), f.y);
+  }
+
+  // The gradient of one sine term: amplitude * k * cos(phase) * direction.
+  vec2 TermGrad(vec2 p, float t, vec2 dir, float wavelength, float share, float speed, float amp, bool slope) {
+    float k = 6.2831853 / (wavelength * material_params.wave_scale);
+    float phase = k * dot(dir, p) + k * 2.0 * material_params.wave_speed * speed * t;
+    // For a ripple the amplitude is chosen from the slope, so the slope stays the
+    // same for every wavelength.
+    float g = slope ? share * amp * cos(phase) : share * amp * k * cos(phase);
+    return dir * g;
+  }
+
+  void Surface(inout MaterialInputs material) {
+    vec3 wp = GetWorldPosition();
+    vec2 p = wp.xz;
+    float t = material_params.time;
+    float depth = v_water_depth;
+    float damp = smoothstep(0.0, material_params.shore_fade, depth);
+    float eyeDist = length(v_viewvector);
+    vec3 toEye = normalize(GetViewDirection());
+
+    // Slope of the surface: the swell (damped at the shore) plus the ripples.
+    float swellAmp = material_params.wave_amp * damp;
+    vec2 g = TermGrad(p, t, vec2(0.8, 0.6), 9.0, 0.5, 0.9, swellAmp, false)
+           + TermGrad(p, t, vec2(-0.5, 0.866), 5.5, 0.3, 1.1, swellAmp, false)
+           + TermGrad(p, t, vec2(0.2, -0.98), 3.1, 0.2, 1.4, swellAmp, false);
+    // Ripples fade with distance, where they would only alias.
+    float ripple = material_params.ripple_slope * mix(0.35, 1.0, damp) / (1.0 + eyeDist * eyeDist * 0.0005);
+    g += TermGrad(p, t, vec2(-0.7, 0.714), 1.3, 0.5, 1.8, ripple, true)
+       + TermGrad(p, t, vec2(0.95, 0.31), 0.8, 0.3, 2.2, ripple, true)
+       + TermGrad(p, t, vec2(0.1, 1.0), 0.5, 0.2, 2.6, ripple, true);
+    vec3 n = normalize(vec3(-g.x, 1.0, -g.y));
+
+    // Colour and opacity from the depth.
+    float df = smoothstep(0.0, material_params.deep_depth, depth);
+    vec3 col = mix(material_params.shallow_color, material_params.deep_color, df);
+    float alpha = mix(material_params.shallow_alpha, material_params.deep_alpha,
+                      smoothstep(0.0, material_params.deep_depth * 0.8, depth));
+
+    // Foam: a band that breathes in and out along the shore, broken up by noise.
+    float lap = 0.65 + 0.35 * sin(t * 0.9 + ValueNoise(p * 0.7) * 6.2831853);
+    float width = material_params.foam_width * lap;
+    float edge = smoothstep(-0.04, 0.0, depth);
+    float band = 1.0 - smoothstep(width * 0.25, width, depth);
+    float breakup = ValueNoise(p * 2.6 + vec2(t * 0.25, -t * 0.18)) * 0.6
+                  + ValueNoise(p * 6.0 - vec2(t * 0.3, t * 0.2)) * 0.4;
+    float thin = 1.0 - smoothstep(0.0, 0.02, depth);
+    float foam = edge * band * smoothstep(0.3, 0.62, breakup + band * 0.45);
+    foam = clamp(foam + thin * edge * 0.8, 0.0, 1.0) * material_params.foam_strength;
+
+    // Sky reflection (Fresnel) on top of the light from the sky.
+    float ndv = clamp(dot(n, toEye), 0.0, 1.0);
+    float fres = 0.04 + 0.96 * pow(1.0 - ndv, 5.0);
+
+    material.base_color = vec4(mix(col, vec3(0.95, 0.98, 1.0), foam), mix(alpha, 1.0, foam));
+    material.normal = n;
+    material.metallic = 0.0;
+    material.roughness = mix(0.05, 0.85, foam);
+    material.specular = material_params.glint * (1.0 - foam);
+    material.emissive = material_params.sky_color * fres * material_params.reflectivity * (1.0 - foam);
+  }
+}

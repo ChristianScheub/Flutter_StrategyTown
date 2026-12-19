@@ -1,0 +1,80 @@
+[
+  {
+    "id": "knight",
+    "file": "knight.glb",
+    "kind": "knight",
+    "era": "*",
+    "tier": 1,
+    "scale": 1.0,
+    "groundOffset": 0,
+    "yawDegrees": 0,
+    "ownerMaterial": "owner_cloth",
+    "attachments": {},
+    "status": "draft"
+  },
+  {
+    "id": "rider",
+    "file": "rider.glb",
+    "kind": "rider",
+    "era": "*",
+    "tier": 1,
+    "scale": 1.0,
+    "groundOffset": 0,
+    "yawDegrees": 0,
+    "ownerMaterial": "owner_cloth",
+    "attachments": {},
+    "status": "draft"
+  },
+  {
+    "id": "dragoon",
+    "file": "dragoon.glb",
+    "kind": "dragoon",
+    "era": "*",
+    "tier": 1,
+    "scale": 1.0,
+    "groundOffset": 0,
+    "yawDegrees": 0,
+    "ownerMaterial": "owner_cloth",
+    "attachments": {},
+    "status": "draft"
+  },
+  {
+    "id": "ram",
+    "file": "ram.glb",
+    "kind": "ram",
+    "era": "*",
+    "tier": 1,
+    "scale": 1.0,
+    "groundOffset": 0,
+    "yawDegrees": 0,
+    "ownerMaterial": "owner_cloth",
+    "attachments": {},
+    "status": "draft"
+  },
+  {
+    "id": "cannon",
+    "file": "cannon.glb",
+    "kind": "cannon",
+    "era": "*",
+    "tier": 1,
+    "scale": 1.0,
+    "groundOffset": 0,
+    "yawDegrees": 0,
+    "ownerMaterial": "owner_cloth",
+    "attachments": {},
+    "status": "draft"
+  },
+  {
+    "id": "tank",
+    "file": "tank.glb",
+    "kind": "tank",
+    "era": "*",
+    "tier": 1,
+    "scale": 1.0,
+    "groundOffset": 0,
+    "yawDegrees": 0,
+    "ownerMaterial": "owner_cloth",
+    "attachments": {},
+    "status": "draft"
+  }
+]
