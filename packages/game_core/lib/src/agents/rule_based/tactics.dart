@@ -136,8 +136,10 @@ class Tactics {
   }
 
   /// Whether no enemy moves before my next turn (I move twice in a row).
-  bool get enemiesWait =>
-      _orderOn && enemies.every((e) => turnsOf(e.ownerID) == 0);
+  bool get enemiesWait => _enemiesWait ??= _orderOn && enemies.every((e) => turnsOf(e.ownerID) == 0);
+
+  /// [enemiesWait], worked out on the first ask (the enemies and the turn order do not change).
+  bool? _enemiesWait;
 
   /// Turns [owner] gets before mine (1 for owners that are not players).
   int turnsOf(String owner) {
