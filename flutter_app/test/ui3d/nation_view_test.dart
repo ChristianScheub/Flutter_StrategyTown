@@ -117,14 +117,35 @@ void main() {
       await tester.pump(const Duration(milliseconds: 400));
     }
 
-    testWidgets('without fog of war names every country with its cities, the own one first in gold', (tester) async {
+    int named() => find.byWidgetPredicate((w) => w.key is ValueKey && '${(w.key as ValueKey).value}'.startsWith('world-nation-')).evaluate().length;
+
+    Future<void> zoomTo(WidgetTester tester, double scale) async {
+      final viewer = tester.widget<InteractiveViewer>(find.byKey(const ValueKey('world-viewer')));
+      // Zoomed in on the middle of the screen.
+      final size = tester.view.physicalSize / tester.view.devicePixelRatio;
+      viewer.transformationController!.value = Matrix4.identity()
+        ..translateByDouble(size.width / 2 * (1 - scale), size.height / 2 * (1 - scale), 0, 1)
+        ..scaleByDouble(scale, scale, 1, 1);
+      await tester.pump();
+    }
+
+    testWidgets('names the countries, the own one first in gold, the more the more is zoomed in', (tester) async {
       await open(tester, started, fog: false);
-      for (final n in europeNations) {
-        expect(find.byKey(ValueKey('world-nation-${n.id}')), findsOneWidget, reason: n.name);
-      }
+      // The own country and the large ones are named; where two names would meet, the smaller goes.
       final own = tester.widget<Text>(find.byKey(const ValueKey('world-nation-DEU')));
       expect(own.data, startsWith('Germany'));
+      expect(own.data, contains('cities'), reason: 'the own country always says how many');
       expect(own.style!.color, NationView.ownBorder);
+      for (final id in ['FRA', 'ESP', 'TUR', 'SWE']) {
+        expect(find.byKey(ValueKey('world-nation-$id')), findsOneWidget, reason: id);
+      }
+      final far = named();
+      expect(far, lessThan(europeNations.length), reason: 'not every name fits at this zoom');
+      // Names of the others are a line, without the number of their cities, until zoomed in.
+      expect(tester.widget<Text>(find.byKey(const ValueKey('world-nation-TUR'))).data, 'Turkey');
+
+      await zoomTo(tester, 3);
+      expect(named(), greaterThan(far), reason: 'zoomed in there is room for more names');
       expect(tester.widget<Text>(find.byKey(const ValueKey('world-nation-TUR'))).data, contains('cities'));
     });
 

@@ -321,6 +321,30 @@ the free game's names are untouched (`city_area_test`). Tests: two new ones in `
 (every start city carries a real name, all different, the capital the first site of its country; a far city
 gets a free-game name).
 
+## World overview made readable (owner's screenshot from the web build on a phone)
+
+The overview drew every tile as a point of one pixel (gaps on a phone, where a tile is 0.6 pixels), every one
+of 259 rival cities as a large white-edged square, and wrote the name of every country, the nearest cities and
+eight march labels on top of each other; the "March" card lay over the land. Now (`world_overview.dart`):
+
+- **The land is one picture** (`ui3d/render/world_image.dart`, a pixel per tile: terrain, the country's colour,
+  gold for the own country, a darker pixel on borders), drawn scaled and smooth. It is made once when the
+  overview opens (and kept for the same shown world), in the background (slices of 6 ms a frame, for the web has one
+  thread and Europe is 300,000 tiles: 0.2 s on a desktop VM, more in a browser), so the land appears a moment
+  after the window opens; the far view of the map uses the same class.
+- **Marks and names are the same size on the screen at every zoom** of the viewer (they are drawn the other
+  way round), and the zoom decides what is written: the own country and the own cities first, then the other
+  countries from the largest, then the way to the nearest rival cities and their names; a name that would
+  lie over another one is left out, so zooming in shows more. A country is named with its number of cities
+  from zoom 1.6 (the own one always). With very many rival cities the marks are small (no white edge) and only
+  three march labels are written; the dashed area round a rival city appears when it is 26 pixels wide.
+- **On a phone** (narrower than 600 px) the title is smaller, "Close" is an icon, and the march and spacing
+  cards sit at the bottom edge, not over the land; the land has less margin at the sides.
+
+Tests: `world_image_test.dart` (the picture, its colours, borders and gold, made once), three in
+`world_overview_test.dart` and `nation_view_test.dart` (names by zoom, phone layout, fixed mark size). The
+Europe picture was looked at in a phone and a desktop size (real fonts, see the log).
+
 ## Start cities by country (capital included; by GDP)
 
 9: Germany, United Kingdom, France, Italy, Spain (GDP from 1,000 billion US dollars).
@@ -402,3 +426,5 @@ beyond the selection at the start, cities by GDP, the country list). Real findin
 - 2026-12-19: the owner's screenshot of the world overview (web, phone): the overview is hardly readable (259 rival
   squares, names and march labels on top of each other) and the city names are not those of the real cities.
   Real city names first (see "Real city names"), then a readable overview, then zooming far out on the map.
+- 2026-12-19: real city names merged (#221). World overview made readable (see "World overview made readable"):
+  the land as one picture, marks and names of fixed size by zoom without overlaps, a phone layout.
