@@ -373,13 +373,24 @@ class Tactics {
       _damageNear = near;
       _damages = Float64List(count);
       _damageKnown = Uint8List(count);
+      _candSeen = 0;
+      _candCount = -1;
     }
     final damages = _damages, known = _damageKnown, units = near.units;
     final xyl = near.xyl, reach = near.reach, inReach = near.inReach;
     final px = p.x, py = p.y;
     // The enemies that strike [p] (most do not: a loop of its own, small enough
     // to keep its numbers in registers), then their damages in the order of the list.
-    final hits = _hitsAt(xyl, count, px, py);
+    // A unit asks about many tiles it can reach: from the second question on, a
+    // big crowd is first cut down to the enemies that can strike any of them.
+    var hits = -1;
+    if (count >= _candMin) {
+      if (_candCount < 0 && ++_candSeen == 2) _buildCandidates(unit, near, count);
+      if (_candCount >= 0 && (px - _candX).abs() + (py - _candY).abs() <= _candActions) {
+        hits = _hitsAtCandidates(px, py);
+      }
+    }
+    if (hits < 0) hits = _hitsAt(xyl, count, px, py);
     final struck = _hitBuf;
     var sum = 0.0;
     for (var h = 0; h < hits; h++) {
@@ -400,6 +411,59 @@ class Tactics {
       sum += strikes * dmg;
     }
     return sum;
+  }
+
+  /// Crowds of at least this many enemies are cut down for a unit (see [_buildCandidates]).
+  static const _candMin = 48;
+
+  // The unit's place and actions the candidates were made for, how many there
+  // are (-1: not made), how often the unit's tiles were asked about for its
+  // enemies, and the candidates: as [_Near.xyl] (four numbers each) and their
+  // places in it.
+  int _candX = 0, _candY = 0, _candActions = 0, _candCount = -1, _candSeen = 0;
+  Int32List _candXyl = Int32List(256), _candAt = Int32List(64);
+
+  /// The enemies of [near] that can strike a tile within the actions of [unit]
+  /// from where it stands (the others strike none of the tiles it asks about),
+  /// in the order of the list.
+  void _buildCandidates(Unit unit, _Near near, int count) {
+    if (_candAt.length < count) {
+      _candAt = Int32List(count * 2);
+      _candXyl = Int32List(count * 8);
+    }
+    final xyl = near.xyl, cxyl = _candXyl, cat = _candAt;
+    final ux = unit.position.x, uy = unit.position.y, a = unit.actionsLeft;
+    var m = 0;
+    for (var j = 0, k = 0; j < count; j++, k += 4) {
+      final limit = xyl[k + 2];
+      if (limit < 0 || (xyl[k] - ux).abs() + (xyl[k + 1] - uy).abs() > limit + a) continue;
+      final c = 4 * m;
+      cxyl[c] = xyl[k];
+      cxyl[c + 1] = xyl[k + 1];
+      cxyl[c + 2] = limit;
+      cat[m++] = j;
+    }
+    _candX = ux;
+    _candY = uy;
+    _candActions = a;
+    _candCount = m;
+  }
+
+  /// As [_hitsAt] for the candidates: the places (in [_hitBuf], ascending; how
+  /// many) in the whole [_Near.xyl].
+  int _hitsAtCandidates(int px, int py) {
+    final m = _candCount;
+    var out = _hitBuf;
+    if (out.length < m) out = _hitBuf = Int32List(m * 2);
+    final cxyl = _candXyl, cat = _candAt;
+    var n = 0;
+    for (var c = 0, k = 0; c < m; c++, k += 4) {
+      final limit = cxyl[k + 2];
+      final dx = cxyl[k] - px;
+      if (dx > limit || -dx > limit) continue;
+      if ((dx < 0 ? -dx : dx) + (cxyl[k + 1] - py).abs() <= limit) out[n++] = cat[c];
+    }
+    return n;
   }
 
   /// The places (in [_hitBuf], ascending; how many) of the enemies of a [_Near.xyl]
