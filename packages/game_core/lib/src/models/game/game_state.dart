@@ -565,6 +565,15 @@ class GameState extends Equatable {
 
   static (Set<String>, Set<String>) _unitOwnersOf(List<Unit> units) {
     final last = _lastUnitOwners;
+    if (last != null && (last.$1.length - units.length).abs() == 1) {
+      // A unit more (trained) or less (it died): the owners follow from the one
+      // that came or went.
+      final owners = _ownersAfterOne(last.$1, last.$2, units);
+      if (owners != null) {
+        _lastUnitOwners = (units, owners);
+        return owners;
+      }
+    }
     if (last != null && last.$1.length == units.length) {
       final before = last.$1;
       var same = true, changed = 0;
@@ -601,6 +610,43 @@ class GameState extends Equatable {
   }
 
   static (List<Unit>, (Set<String>, Set<String>))? _lastUnitOwners;
+
+  /// The owners of [now] (see [_unitOwnersOf]) when it is [before] with one
+  /// unit added at the end or one taken out (every other entry the same
+  /// object), worked out from the owners of [before]; null when that does not
+  /// settle it. Owners keep their order of first appearance in the list.
+  static (Set<String>, Set<String>)? _ownersAfterOne(
+      List<Unit> before, (Set<String>, Set<String>) owners, List<Unit> now) {
+    final Unit unit;
+    if (now.length == before.length + 1) {
+      for (var i = 0, n = before.length; i < n; i++) {
+        if (!identical(before[i], now[i])) return null;
+      }
+      unit = now[before.length];
+      if (!_isFighter(unit)) return owners;
+      final o = unit.ownerID;
+      final fighters = owners.$1.contains(o) ? owners.$1 : ({...owners.$1, o});
+      final settlers = unit.type != UnitType.settler || owners.$2.contains(o) ? owners.$2 : ({...owners.$2, o});
+      return identical(fighters, owners.$1) && identical(settlers, owners.$2) ? owners : (fighters, settlers);
+    }
+    // One taken out, at the place noted by the rule that took it out.
+    final at = removedAt(now, before);
+    if (at < 0) return null;
+    unit = before[at];
+    if (!_isFighter(unit)) return owners;
+    final o = unit.ownerID;
+    var fighters = owners.$1, settlers = owners.$2;
+    var stays = false, staysSettler = unit.type != UnitType.settler;
+    for (var i = 0, n = now.length; i < n && !(stays && staysSettler); i++) {
+      final u = now[i];
+      if (u.ownerID != o) continue;
+      if (!stays && _isFighter(u)) stays = true;
+      if (!staysSettler && u.type == UnitType.settler) staysSettler = true;
+    }
+    if (!stays) fighters = {for (final x in fighters) if (x != o) x};
+    if (!staysSettler) settlers = {for (final x in settlers) if (x != o) x};
+    return identical(fighters, owners.$1) && identical(settlers, owners.$2) ? owners : (fighters, settlers);
+  }
 
   /// The ids named in the cargo that belong to a unit, in list order. Kept
   /// from the last call when the cargo is the same and the units only differ
