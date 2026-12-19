@@ -393,6 +393,22 @@ class PerceptionTracker {
     return false;
   }
 
+  /// The units (their places in the list, in order, written to [out]) whose tile
+  /// lies inside the box and within the reach of one of the [count] places; how
+  /// many there are.
+  static int _unitsNear(Int32List ux, Int32List uy, int unitCount, int minX, int maxX, int minY, int maxY,
+      Int32List xs, Int32List ys, Int32List rs, int count, Int32List out) {
+    var found = 0;
+    for (var i = 0; i < unitCount; i++) {
+      final px = ux[i];
+      if (px < minX || px > maxX) continue;
+      final py = uy[i];
+      if (py < minY || py > maxY) continue;
+      if (_within(px, py, xs, ys, rs, count)) out[found++] = i;
+    }
+    return found;
+  }
+
   /// The places of the units inside the box of a follow (kept between follows).
   static Int32List _unitsInBox = Int32List(256);
 
@@ -591,32 +607,22 @@ class PerceptionTracker {
       final unitCount = added != null ? beforeUnits.length : realUnits.length;
       if (_unitsInBox.length < unitCount) _unitsInBox = Int32List(unitCount * 2);
       final inBox = _unitsInBox;
-      var found = 0;
-      for (var i = 0; i < unitCount; i++) {
-        final px = ux[i], py = uy[i];
-        if (px < minX || px > maxX || py < minY || py > maxY) continue;
-        inBox[found++] = i;
-      }
+      // What sight changed near the moves: the others' things there must stay
+      // as known or unknown as they were, or all is looked at anew.
+      final found = _unitsNear(ux, uy, unitCount, minX, maxX, minY, maxY, xs, ys, rs, count, inBox);
       // Units stand in stacks: what is known about a tile is kept for the
       // next unit on it (the answers depend on the tile alone).
-      var lastX = 0, lastY = 0, lastNear = false, lastSees = false, lastKnown = false, lastSet = false;
+      var lastX = 0, lastY = 0, lastSees = false, lastSet = false;
       for (var j = 0; j < found; j++) {
         final i = inBox[j];
         final u = realUnits[i];
+        if (onSide(u.ownerID)) continue;
         final p = u.position;
         final px = p.x, py = p.y;
         if (!lastSet || px != lastX || py != lastY) {
           lastSet = true;
           lastX = px;
           lastY = py;
-          // What sight changed near the moves: the others' things there must
-          // stay as known or unknown as they were, or all is looked at anew.
-          lastNear = _within(px, py, xs, ys, rs, count);
-          lastKnown = false;
-        }
-        if (!lastNear || onSide(u.ownerID)) continue;
-        if (!lastKnown) {
-          lastKnown = true;
           lastSees = seesNow(p);
         }
         if (lastSees != (_place[wasAt(i)] >= 0)) return _restart();
