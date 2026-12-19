@@ -34,7 +34,7 @@ class CombatSystem {
     final isTower = attacker.type == UnitType.virtualTower;
     final damage = attackDamage(state, attacker, defender);
     final after = damageUnit(state, defender, damage, attacker.ownerID, isTower: isTower, spentId: spentId);
-    return VeteranRules.afterHit(after, attacker, defender, killed: damage >= defender.currentHealth);
+    return VeteranRules.afterHit(after, attacker, defender, killed: damage >= defender.currentHealth, own: true);
   }
 
   /// What one attack of [attacker] does to [defender]: at least 1, with no
@@ -99,7 +99,7 @@ class CombatSystem {
     final isTower = attacker.type == UnitType.virtualTower;
     for (final hit in stackHits(state, attacker, stack)) {
       s = damageUnit(s, hit.unit, hit.damage, attacker.ownerID, isTower: isTower);
-      s = VeteranRules.afterHit(s, attacker, hit.unit, killed: hit.killed);
+      s = VeteranRules.afterHit(s, attacker, hit.unit, killed: hit.killed, own: true);
     }
     return s;
   }

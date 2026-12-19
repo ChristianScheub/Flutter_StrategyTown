@@ -32,6 +32,17 @@ class ListChanges {
     _indices[i] = indices;
   }
 
+  /// Notes that [copy], a list that is noted as a copy of another (see
+  /// [replaced]), has also had the entries at [more] replaced (in place, by the
+  /// rule that made the copy, before anyone else has seen it). A list that is
+  /// not noted stays so: a comparison then looks at every entry.
+  static void replacedMore(List<Object?> copy, List<int> more) {
+    final i = _slot(copy);
+    if (!identical(_copies[i]?.target, copy)) return;
+    final all = <int>{..._indices[i]!, ...more}.toList()..sort();
+    _indices[i] = all;
+  }
+
   /// The indices, in ascending order, at which [now] may hold another entry
   /// than [before]: every other index holds the same object in both. Null
   /// when this is not known (then every index has to be compared).
