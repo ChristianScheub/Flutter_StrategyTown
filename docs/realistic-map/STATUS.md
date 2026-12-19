@@ -46,7 +46,7 @@ trees and rocks, and your buildings; the camera is fixed over the place the game
   - **Models** (`assets/models/`, made by `tools/models/*.py`, see [MODELS.md](MODELS.md)): draft
     models for 18 building kinds, three housing tiers, and 27 unit kinds (people, mounted
     units and machines, aircraft). All are drafts. Missing: walls (need segment logic), ships
-    (made, not yet merged), the internal virtual tower.
+    the internal virtual tower.
   - **Units** use their models from the table when there is one (a capsule otherwise).
   - **Vegetation**: 23 models (spruces, pine, oaks, birches, bushes, grass, reeds, flowers, rocks)
     with alpha-masked leaf cards, several variants per kind.
@@ -54,10 +54,13 @@ trees and rocks, and your buildings; the camera is fixed over the place the game
     fog tied to the camera distance, AO, bloom, warm grading, vignette, depth of field; water with
     depth colour, waves, shore foam, sky reflection (`assets/water.fmat`).
 
+- **Walls** (`lib/ui_scene/walls/`): stone pieces (straight, half arm, post, end, gate) joined by the
+  four neighbours; a wall is not drawn twice by the objects layer.
+- **Animations**: windmill sails, propellers and bobbing boats (`objects/animation_*`).
+
 ## Next
 
-- Merge the ship models; walls; owner colour check on all models; animations (flags, smoke, mill
-  sails, propellers, boats).
+- Smoke, waving flags, a pulsing lighthouse lamp; palisade walls; diagonal wall joins.
 - Tuning of the look on a real GPU (glint, depth of field, deep water colour, AO strength).
 
 ## Known gaps
