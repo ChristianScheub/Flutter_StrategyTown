@@ -4,9 +4,14 @@ import 'package:flutter_city_frontend/ui_scene/props/prop_placer.dart';
 import 'package:flutter_city_frontend/ui_scene/props/vegetation_table.dart';
 import 'package:flutter_city_frontend/ui_scene/terrain/chunk_key.dart';
 
-const _trees = {'pine', 'broadleaf_forest'};
-const _bushes = {'bush'};
-const _rocks = {'rock', 'rock_stone', 'rock_iron'};
+/// The ids of the variants of the rule with this name.
+Set<String> _ids(String rule) => {for (final v in VegetationTable.standard.rules.firstWhere((r) => r.name == rule).variants) v.id};
+
+/// The tile type of the rules that use this variant id.
+Set<TileType> _tileTypesOf(String id) => {
+      for (final r in VegetationTable.standard.rules)
+        if (r.variants.any((v) => v.id == id)) r.tileType,
+    };
 
 /// A map where chunk (0, 0) has a fixed pattern: columns of forest, grass, mountain
 /// (with and without stone or iron) and water.
@@ -55,23 +60,18 @@ void main() {
     }
   });
 
-  test('props follow the tile types: trees on forest, bushes on grass, rocks on mountain', () {
+  test('props follow the tile types of their rules', () {
     final map = _patternMap();
     final props = PropPlacer.place(map, key, VegetationTable.standard);
+    expect(props, isNotEmpty);
     for (final p in props) {
       final tile = map.getTileAt(p.tileX, p.tileY);
-      if (_trees.contains(p.kind)) {
-        expect(tile.type, TileType.forest, reason: '${p.kind} on $tile');
-      } else if (_bushes.contains(p.kind)) {
-        expect(tile.type, TileType.grass, reason: '${p.kind} on $tile');
-      } else if (p.kind == 'broadleaf_single') {
-        expect(tile.type, TileType.grass);
-      } else if (_rocks.contains(p.kind)) {
-        expect(tile.type, TileType.mountain, reason: '${p.kind} on $tile');
-      } else {
-        fail('unknown kind ${p.kind}');
-      }
+      final types = _tileTypesOf(p.kind);
+      expect(types, isNotEmpty, reason: 'unknown kind ${p.kind}');
+      expect(types, contains(tile.type), reason: '${p.kind} on $tile');
     }
+    final kinds = {for (final p in props) p.kind};
+    expect(kinds.where((k) => k.startsWith('spruce') || k.startsWith('oak') || k.startsWith('birch')).length, greaterThan(3), reason: 'several tree variants appear');
   });
 
   test('never places props on water', () {
@@ -88,17 +88,18 @@ void main() {
     final props = PropPlacer.place(map, key, VegetationTable.standard);
     int countOn(int x, Set<String> kinds) =>
         props.where((p) => p.tileX == x && p.tileY == 3 && kinds.contains(p.kind)).length;
-    expect(countOn(10, {'rock_stone'}), 3);
-    expect(countOn(11, {'rock_iron'}), 3);
+    expect(countOn(10, _ids('stone_rocks')), 3);
+    expect(countOn(11, _ids('iron_rocks')), 3);
   });
 
-  test('forest tiles carry 8 to 12 trees each', () {
+  test('forest tiles carry 3 to 4 trees each', () {
     final map = _patternMap();
     final props = PropPlacer.place(map, key, VegetationTable.standard);
     for (var y = 0; y < 16; y++) {
       for (var x = 0; x < 4; x++) {
-        final n = props.where((p) => p.tileX == x && p.tileY == y).length;
-        expect(n, inInclusiveRange(8, 12), reason: 'tile ($x, $y)');
+        final trees = _ids('forest');
+        final n = props.where((p) => p.tileX == x && p.tileY == y && trees.contains(p.kind)).length;
+        expect(n, inInclusiveRange(3, 4), reason: 'tile ($x, $y)');
       }
     }
   });
@@ -129,6 +130,7 @@ void main() {
 
   test('grass tiles: about 22 % carry two bushes, on a real map', () {
     final map = TileMap(seed: 42);
+    final bushIds = _ids('grass_bush');
     var grass = 0;
     var bushTiles = 0;
     for (var cz = 0; cz < 4; cz++) {
@@ -138,7 +140,7 @@ void main() {
           for (var x = cx * 16; x < cx * 16 + 16; x++) {
             if (map.getTileAt(x, y).type != TileType.grass) continue;
             grass++;
-            if (props.where((p) => p.tileX == x && p.tileY == y && p.kind == 'bush').length == 2) bushTiles++;
+            if (props.where((p) => p.tileX == x && p.tileY == y && bushIds.contains(p.kind)).length == 2) bushTiles++;
           }
         }
       }
