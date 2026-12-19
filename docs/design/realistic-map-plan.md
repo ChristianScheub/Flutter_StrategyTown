@@ -23,6 +23,15 @@ Needs: Dart 3.10+, Flutter 3.47.6+, Flutter GPU enabled on iOS (`Info.plist`) an
 Android (manifest meta-data), and a build hook (`hook/build.dart`) that cooks
 models and textures.
 
+## Switching in a running game
+
+The map style is a setting under More > Settings ("Map: Classic / Realistic
+(beta)"), saved with the other settings, and it can be changed at any time during
+a game, for example to save battery. Changing it swaps the renderer without
+leaving the game: the camera place and zoom, the selection and open overlays carry
+over, and the other renderer is released (no GPU memory kept). The switch is
+visible from the first PR on; the default is Classic.
+
 ## Architecture
 
 - A small interface for "a map renderer" with the inputs `GameMap3D` takes today
@@ -101,7 +110,7 @@ proves it right (test, analysis, screenshot against a reference).
 ## Release rhythm
 
 Small PRs, each playable in the web build, merged as they are ready:
-1. Foundation with the switch "Map: Classic / Realistic (beta)" (default Classic).
+1. Foundation with the live switch "Map: Classic / Realistic (beta)" (default Classic).
 2. Terrain and water.
 3. Props and draft buildings.
 4. Interaction, then minimap and the rest.
