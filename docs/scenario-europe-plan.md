@@ -143,7 +143,7 @@ difficulty, the existing win rule.
 | 1 | Map data pipeline and generated data | merged after its checks | #205 |
 | 2 | Fixed Europe map through `TileMap(scenario:)` | merged after its checks | #206 |
 | 3 | Start service, `GameSetup` fields, smoke test | merged | #209 |
-| 4 | Screens | in review | see the log |
+| 4 | Screens | in review | #210 |
 | 5 | Measurement and AI behaviour report (only at the end, report only) | open | - |
 | 6 | Review by Opus, fixes, close the plan | open | - |
 
