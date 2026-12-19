@@ -52,7 +52,6 @@ void main() {
               },
               moreMenu: MoreMenuData(
                 onAction: calls.add,
-                map3d: true,
                 canLeaveToMenu: true,
                 defenseView: false,
                 onDefenseView: null,

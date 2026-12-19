@@ -43,7 +43,6 @@ void main() {
               onDefenseView: () => calls.add('defence'),
               moreMenu: MoreMenuData(
                 onAction: calls.add,
-                map3d: true,
                 canLeaveToMenu: true,
                 hasCity: hasCity,
                 limited: limited,
@@ -147,7 +146,7 @@ void main() {
     await open(tester);
     final groups = {
       'players': ['multiplayer_setup', 'player_management', 'switch_player'],
-      'settings': ['map_3d', 'ai_difficulty', 'recording'],
+      'settings': ['ai_difficulty', 'recording'],
       'help': ['first_steps', 'how_to_play'],
     };
     final expected = <String>[];
@@ -233,7 +232,7 @@ void main() {
     final pages = {
       'saveload': ['save', 'load', 'autosave', 'load_autosave', 'new_game', 'main_menu'],
       'players': ['multiplayer_setup', 'player_management', 'switch_player'],
-      'settings': ['map_3d', 'ai_difficulty', 'recording'],
+      'settings': ['ai_difficulty', 'recording'],
       'help': ['first_steps', 'how_to_play'],
     };
     for (final p in pages.entries) {

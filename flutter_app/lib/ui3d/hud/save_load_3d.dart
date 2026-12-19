@@ -56,8 +56,7 @@ class SaveEntry {
 
 /// Saving and loading in the style of the 3D interface: big rows that are
 /// easy to hit with a finger. Loading is one tap on a save; saving can
-/// replace an existing save. Uses the same [SaveGameService] as the classic
-/// dialog, which stays for the 2D interface.
+/// replace an existing save.
 class SaveLoad3D extends ConsumerStatefulWidget {
   final bool saving;
 

@@ -37,20 +37,6 @@ class SettingsService {
     await prefs.setString(_gameSetupKey, jsonEncode(setup.toJson()));
   }
 
-  static const _map3dKey = 'setting_3d_map';
-
-  /// Whether the map is drawn in 3D (on unless the player switched it off:
-  /// the 2D map is the developer view).
-  static Future<bool> loadMap3d() async {
-    final prefs = await SharedPreferences.getInstance();
-    return prefs.getBool(_map3dKey) ?? true;
-  }
-
-  static Future<void> saveMap3d(bool on) async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setBool(_map3dKey, on);
-  }
-
   static const _eraStampKey = 'setting_era_stamp_seen';
 
   /// Whether the full-screen moment of a new era was shown before (the first
