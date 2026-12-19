@@ -7,6 +7,7 @@ import '../camera/iso_camera.dart';
 import '../theme/ui3d_theme.dart';
 import 'model_cache.dart';
 import 'scene.dart' show SceneKind, SceneObject, WallLink;
+import 'sprite_cache.dart';
 
 /// Points around one spot of the map: x and y in tiles (x down-right,
 /// y down-left), z in base pixels upwards. Models are written in these units.
@@ -25,6 +26,13 @@ class _Iso {
 /// towards +x (right) are in shade. Keeps a small cache of laid out labels;
 /// owned by the map widget.
 class ModelPainter {
+  /// [spriteSettleMs]: how long the zoom must stay as it is before sprites
+  /// are made for it (see [spriteBelow]); [spriteBudgetUs]: most a frame
+  /// spends making sprites, once it has made one; [spriteMaxPerFrame]: most
+  /// sprites made in a frame (each is an image that the GPU has to draw
+  /// into, however little time it takes to start one).
+  ModelPainter({this.spriteSettleMs = 250, this.spriteBudgetUs = 6000, this.spriteMaxPerFrame = 24});
+
   final Map<String, TextPainter> _labels = {};
   final Paint _p = Paint()..isAntiAlias = true;
   final Paint _line = Paint()
@@ -180,7 +188,9 @@ class ModelPainter {
 
   /// The waving cloth of [_flag] (the pole stands still).
   void _pennant(Canvas canvas, Offset foot, Offset top, Color owner, double t) {
-    if (_recording(canvas, t, (c, t) => _pennant(c, foot, top, owner, t))) return;
+    // The wave depends on where the flag stands, so that flags side by side
+    // do not wave as one: sin(4 (t + x * 0.025)).
+    if (_recording(canvas, t, (c, t) => _pennant(c, foot, top, owner, t), phasePerX: 0.1 / 4)) return;
     final wave = math.sin(t * 4 + foot.dx * 0.1) * 1.2;
     _fill(
         canvas,
@@ -1171,22 +1181,151 @@ class ModelPainter {
   /// While a model is recorded: a moving part ([part]) is drawn on the
   /// scratch canvas (for the paint settings it leaves) and noted to be drawn
   /// anew in every frame. True if so; then the caller draws nothing.
-  bool _recording(Canvas canvas, double t, ModelPart part) {
+  bool _recording(Canvas canvas, double t, ModelPart part, {double phasePerX = 0}) {
     if (canvas is! ModelRecorder) return false;
     part(canvas.scratch, t);
-    canvas.cut(part);
+    canvas.cut(part, phasePerX: phasePerX);
     return true;
   }
 
-  /// A new frame of the map: drops the models not drawn for a while.
-  void beginFrame() {
+  /// A new frame of the map: drops the models not drawn for a while. With
+  /// [sprites] (where the scene lies on the screen), standing models are
+  /// drawn from images while the map is far out and the zoom has settled.
+  void beginFrame({SpriteGrid? sprites}) {
     _frame++;
-    if (_frame % 30 != 0 || _cache.isEmpty) return;
-    _cache.removeWhere((_, m) {
-      if (_frame - m.used <= _keepFrames) return false;
-      m.dispose();
+    _grid = null;
+    var moved = false;
+    if (sprites != null) {
+      moved = (sprites.tx - _lastTx).abs() > 1e-6 || (sprites.ty - _lastTy).abs() > 1e-6;
+      _lastTx = sprites.tx;
+      _lastTy = sprites.ty;
+    }
+    if (sprites != null && _spritesWork) {
+      final scale = sprites.pixelScale;
+      final now = _watch.elapsedMilliseconds;
+      if ((scale - _seenScale).abs() > _seenScale * 0.003) {
+        _seenScale = scale;
+        _seenAtMs = now;
+      }
+      if (scale <= spriteBelow && now - _seenAtMs >= spriteSettleMs) {
+        // Sprites made for a scale only a hair away (a thousandth: a pixel
+        // at the edge of the biggest) still look like the shapes; further
+        // away they would be resampled and soft.
+        if ((scale - _spriteScale).abs() > _spriteScale * 0.001) {
+          _spriteScale = scale;
+          _noSprite.clear();
+        }
+        // While the camera moves the terrain moves by fractions of pixels,
+        // and the sprites with it; still, they stand on whole pixels.
+        _grid = sprites.withSnap(!moved);
+        _frameStartUs = _watch.elapsedMicroseconds;
+        _baked = 0;
+      }
+    }
+    if (_frame % 30 != 0) return;
+    if (_cache.isNotEmpty) {
+      _cache.removeWhere((_, m) {
+        if (_frame - m.used <= _keepFrames) return false;
+        m.dispose();
+        return true;
+      });
+    }
+    // Sprites made for a zoom left long ago go sooner than the others.
+    _dropSprites((s) => _frame - s.used > (s.scale == _spriteScale ? _keepFrames : 30));
+  }
+
+  // Sprites ----------------------------------------------------------------------
+
+  /// Far out (below this many device pixels per base pixel) a standing model
+  /// is drawn as an image of itself: one image where it had a dozen shapes,
+  /// which is what a map of hundreds of models needs. Images of exactly the
+  /// size they are drawn in look like the shapes did.
+  static const double spriteBelow = 1.2;
+
+  /// How long the zoom must stay as it is before sprites are made for it:
+  /// while it changes they would only be made to be thrown away.
+  final int spriteSettleMs;
+
+  final int spriteBudgetUs;
+  final int spriteMaxPerFrame;
+
+  /// Sprites above this many bytes are dropped (the ones not drawn lately).
+  static const int _maxSpriteBytes = 40 * 1024 * 1024;
+
+  final Stopwatch _watch = Stopwatch()..start();
+  final Map<Object, SpriteModel> _sprites = {};
+
+  /// What cannot be a sprite (for the current scale), not tried again.
+  final Set<Object> _noSprite = {};
+  int _spriteBytes = 0;
+  bool _spritesWork = true;
+  double _seenScale = 0, _spriteScale = 0, _lastTx = 0, _lastTy = 0;
+  int _seenAtMs = 0, _frameStartUs = 0, _baked = 0;
+
+  /// Where the scene lies, while sprites are drawn this frame.
+  SpriteGrid? _grid;
+  final Paint _spritePaint = Paint()..filterQuality = FilterQuality.low;
+
+  /// Sprites in use (for tests).
+  int get spriteCount => _sprites.length;
+
+  void _dropSprites(bool Function(SpriteModel s) drop) {
+    _sprites.removeWhere((_, s) {
+      if (!drop(s)) return false;
+      _spriteBytes -= s.bytes;
+      s.dispose();
       return true;
     });
+  }
+
+  /// The sprite of [o] at the current scale: the one made before for
+  /// whatever looks like it, or a new one (null: it cannot be one, or the
+  /// frame has spent its time on others).
+  SpriteModel? _spriteOf(SceneObject o, Color owner, double t) {
+    final Object look;
+    if (o.kind == SceneKind.building) {
+      look = ('building', _buildingLook(o.building!, owner, o.links));
+    } else if (o.unit case final u? when !u.isAir && !u.isNaval) {
+      look = ('unit', _unitLook(u, o.lift, owner));
+    } else {
+      return null;
+    }
+    final key = (look, _spriteScale);
+    final known = _sprites[key];
+    if (known != null) {
+      known.used = _frame;
+      return known;
+    }
+    if (_noSprite.contains(key)) return null;
+    if (_baked >= spriteMaxPerFrame) return null;
+    if (_baked > 0 && _watch.elapsedMicroseconds - _frameStartUs > spriteBudgetUs) return null;
+    _baked++;
+    // Drawn at the origin, so that it serves wherever such a model stands.
+    final recorder = ModelRecorder(trackBounds: true);
+    if (o.building case final b?) {
+      building(recorder, b, Offset.zero, owner, t, links: o.links);
+    } else {
+      unit(recorder, o.unit!, Offset.zero, o.lift, owner, t);
+    }
+    final parts = recorder.finish();
+    final SpriteModel? sprite;
+    try {
+      sprite = SpriteModel.bake(parts, recorder.partBounds, recorder.partPhase, _spriteScale, _frame);
+    } catch (_) {
+      // No images made on the spot here.
+      _spritesWork = false;
+      _dropSprites((_) => true);
+      return null;
+    }
+    if (sprite == null) {
+      if (_noSprite.length > 2000) _noSprite.clear();
+      _noSprite.add(key);
+      return null;
+    }
+    _sprites[key] = sprite;
+    _spriteBytes += sprite.bytes;
+    if (_spriteBytes > _maxSpriteBytes) _dropSprites((s) => s != sprite && _frame - s.used > 1);
+    return sprite;
   }
 
   void _play(Canvas canvas, Object key, double t, void Function(Canvas canvas) draw) =>
@@ -1203,6 +1342,9 @@ class ModelPainter {
     return model;
   }
 
+  static String _linksKey(List<WallLink> links) =>
+      links.isEmpty ? '' : links.map((l) => '${l.dx},${l.dy},${l.reach},${l.rise}').join(';');
+
   static Object _buildingKey(Building b, Offset ground, Color owner, List<WallLink> links) => (
         b.type,
         b.level,
@@ -1211,8 +1353,16 @@ class ModelPainter {
         owner.toARGB32(),
         ground.dx,
         ground.dy,
-        links.isEmpty ? '' : links.map((l) => '${l.dx},${l.dy},${l.reach},${l.rise}').join(';'),
+        _linksKey(links),
       );
+
+  /// What a building looks like, wherever it stands.
+  static Object _buildingLook(Building b, Color owner, List<WallLink> links) =>
+      (b.type, b.level, b.currentHealth, b.maxHealth, owner.toARGB32(), _linksKey(links));
+
+  /// What a land unit looks like, wherever it stands.
+  static Object _unitLook(Unit u, double lift, Color owner) =>
+      (u.type, u.currentHealth, u.maxHealth, u.actionsLeft, u.maxActions, owner.toARGB32(), lift);
 
   static Object _unitKey(Unit u, Offset ground, double lift, Color owner) =>
       (u.type, u.currentHealth, u.maxHealth, u.actionsLeft, u.maxActions, owner.toARGB32(), ground.dx, ground.dy, lift);
@@ -1231,14 +1381,38 @@ class ModelPainter {
 
   /// The model of [o] (a building or unit standing still) in [owner]'s
   /// colour, from pictures made before: what [cachedBuilding] and
-  /// [cachedUnit] draw, remembered on the object for the next frames.
-  void cachedObject(Canvas canvas, SceneObject o, Color owner, double t) {
+  /// [cachedUnit] draw, remembered on the object for the next frames. Far out
+  /// ([beginFrame]'s sprites) from an image made before, unless [sprites] is
+  /// false (the scene is drawn scaled or shifted around it).
+  void cachedObject(Canvas canvas, SceneObject o, Color owner, double t, {bool sprites = true}) {
     final slot = o.drawn;
     final colour = owner.toARGB32();
-    if (slot is _Drawn && slot.colour == colour && !slot.model.disposed) {
-      slot.model.used = _frame;
-      slot.model.play(canvas, t);
-      return;
+    final grid = sprites ? _grid : null;
+    if (grid != null) {
+      if (slot is _Drawn && slot.colour == colour && slot.sprite != null && slot.spriteScale == _spriteScale) {
+        final sprite = slot.sprite!;
+        if (!sprite.disposed) {
+          sprite.used = _frame;
+          sprite.play(canvas, o.ground, t, grid, _spritePaint);
+          return;
+        }
+      }
+      final sprite = _spriteOf(o, owner, t);
+      if (sprite != null) {
+        o.drawn = _Drawn(colour, slot is _Drawn && slot.colour == colour ? slot.model : null)
+          ..sprite = sprite
+          ..spriteScale = _spriteScale;
+        sprite.play(canvas, o.ground, t, grid, _spritePaint);
+        return;
+      }
+    }
+    if (slot is _Drawn && slot.colour == colour) {
+      final model = slot.model;
+      if (model != null && !model.disposed) {
+        model.used = _frame;
+        model.play(canvas, t);
+        return;
+      }
     }
     CachedModel? model;
     if (o.kind == SceneKind.building) {
@@ -1274,6 +1448,7 @@ class ModelPainter {
       m.dispose();
     }
     _cache.clear();
+    _dropSprites((_) => true);
   }
 }
 
@@ -1281,10 +1456,13 @@ enum _Weapon { none, spear, pitchfork, axe, pick, banner, bow, sword, musket, pl
 
 enum _Hat { none, straw, helmet, plume, tricorn }
 
-/// What [ModelPainter.cachedObject] remembers on a scene object.
+/// What [ModelPainter.cachedObject] remembers on a scene object: the pictures
+/// of its model, and (far out) the sprite it was last drawn from.
 class _Drawn {
   final int colour;
-  final CachedModel model;
+  final CachedModel? model;
+  SpriteModel? sprite;
+  double spriteScale = 0;
 
   _Drawn(this.colour, this.model);
 }

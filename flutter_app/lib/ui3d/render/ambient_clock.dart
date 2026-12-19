@@ -8,11 +8,23 @@ import 'package:flutter/foundation.dart';
 /// whole map on the GPU, so an idle map should not tick at all and a lively
 /// one does not need 60 frames a second.
 class AmbientClock extends ChangeNotifier {
-  final Duration interval;
+  Duration _interval;
   final Stopwatch _watch = Stopwatch();
   Timer? _timer;
 
-  AmbientClock({this.interval = const Duration(milliseconds: 50)});
+  AmbientClock({Duration interval = const Duration(milliseconds: 50)}) : _interval = interval;
+
+  Duration get interval => _interval;
+
+  /// How often the clock ticks. A change takes hold at once.
+  set interval(Duration value) {
+    if (value == _interval) return;
+    _interval = value;
+    if (running) {
+      _timer!.cancel();
+      _timer = Timer.periodic(value, (_) => notifyListeners());
+    }
+  }
 
   /// Seconds since the clock was made (only advancing while running).
   double get seconds => frozen ? 1.0 : _watch.elapsedMicroseconds / 1e6;
@@ -27,7 +39,7 @@ class AmbientClock extends ChangeNotifier {
     if (on == running) return;
     if (on) {
       _watch.start();
-      _timer = Timer.periodic(interval, (_) => notifyListeners());
+      _timer = Timer.periodic(_interval, (_) => notifyListeners());
     } else {
       _watch.stop();
       _timer?.cancel();
