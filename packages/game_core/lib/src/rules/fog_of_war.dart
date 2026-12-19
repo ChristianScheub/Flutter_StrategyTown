@@ -337,7 +337,8 @@ class PerceptionTracker {
   /// when it is shown as it is now (-1: not shown, or as remembered).
   List<int> _buildingPlace = const [];
 
-  /// The game's and the known buildings by cell.
+  /// The game's and the known buildings of the others (not of the side) by
+  /// cell: what a follow asks about is only what others have in sight.
   final _BuildingCells _realCells = _BuildingCells(), _knownCells = _BuildingCells();
 
   /// The ids of the known buildings (made when first asked; a follow only
@@ -356,6 +357,9 @@ class PerceptionTracker {
     // Only asked with fog of war (see [of]); the view's vision is the one kept.
     final vision = Vision.of(real, player);
     final side = Vision.sideOf(real, player);
+    final sideIds = side.toList(growable: false);
+    _realCells.leaveOut(sideIds);
+    _knownCells.leaveOut(sideIds);
     final known = Perception._of(real, player, vision, side);
     final ids = IdTable(known.units.length);
     for (var i = 0; i < known.units.length; i++) {
@@ -486,16 +490,6 @@ class PerceptionTracker {
     }
     // The place in the units before of the unit at [i] now.
     int wasAt(int i) => gone < 0 || i < gone ? i : i + 1;
-    // The side's own players: few, looked through instead of hashed.
-    final sideIds = side.toList(growable: false);
-    bool onSide(String owner) {
-      for (var k = 0; k < sideIds.length; k++) {
-        final id = sideIds[k];
-        if (identical(id, owner) || id == owner) return true;
-      }
-      return false;
-    }
-
     // The moves (from, to) and how far around them sight may have changed:
     // [Vision.sight], farther for a scout plane.
     final moved = <(Position, Position)>[];
@@ -632,7 +626,6 @@ class PerceptionTracker {
       if (_realCells.anyIn(real.buildings, minX, maxX, minY, maxY, (b) {
         final p = b.position;
         return _within(p.x, p.y, xs, ys, rs, count) &&
-            !onSide(b.ownerID) &&
             seesNow(p) &&
             !(_knownIds ??= {for (final b in buildings) b.id}).contains(b.id);
       })) {
@@ -642,7 +635,7 @@ class PerceptionTracker {
       // as it is now or as remembered: all anew.
       if (_knownCells.anyIn(buildings, minX, maxX, minY, maxY, (b) {
         final p = b.position;
-        return _within(p.x, p.y, xs, ys, rs, count) && !onSide(b.ownerID) && seesNow(p) != _inSight.contains(b.id);
+        return _within(p.x, p.y, xs, ys, rs, count) && seesNow(p) != _inSight.contains(b.id);
       })) {
         return _restart();
       }
@@ -980,14 +973,81 @@ class _BuildingCells {
   List<Building>? _list;
   Map<int, _CellPlaces> _cells = const {};
 
+  /// The owners whose buildings are left out of the cells (null: none are).
+  List<String>? _skip;
+  String? _lastOwner;
+  bool _lastSkipped = false;
+
+  /// Leaves out the buildings of [owners] from now on (a different set of
+  /// owners than before makes the cells anew).
+  void leaveOut(List<String> owners) {
+    final was = _skip;
+    if (was != null && was.length == owners.length) {
+      var same = true;
+      for (var i = 0; i < owners.length; i++) {
+        if (was[i] != owners[i]) {
+          same = false;
+          break;
+        }
+      }
+      if (same) return;
+    }
+    _skip = owners;
+    _list = null;
+    _lastOwner = null;
+  }
+
+  bool _skipped(String owner) {
+    if (identical(owner, _lastOwner)) return _lastSkipped;
+    var skipped = false;
+    final skip = _skip!;
+    for (var i = 0; i < skip.length; i++) {
+      final id = skip[i];
+      if (identical(id, owner) || id == owner) {
+        skipped = true;
+        break;
+      }
+    }
+    _lastOwner = owner;
+    return _lastSkipped = skipped;
+  }
+
+  /// Whether [now] has every building of [was] (the list the cells are made
+  /// for) at the same tile and, when owners are left out, with the same owner
+  /// (the cells hold nothing else of a building).
+  bool _samePlaces(List<Building> was, List<Building> now) {
+    if (was.length != now.length) return false;
+    final hint = ListChanges.between(was, now);
+    final owners = _skip != null;
+    for (var k = 0, count = hint?.length ?? now.length; k < count; k++) {
+      final i = hint == null ? k : hint[k];
+      final a = was[i], b = now[i];
+      if (identical(a, b)) continue;
+      final p = a.position, q = b.position;
+      if (p.x != q.x || p.y != q.y) return false;
+      if (owners && a.ownerID != b.ownerID) return false;
+    }
+    return true;
+  }
+
   static const _shift = 4;
   static int _key(int cx, int cy) => (cx + 1048576) * 2097152 + (cy + 1048576);
 
   Map<int, _CellPlaces> _of(List<Building> buildings) {
-    if (identical(buildings, _list)) return _cells;
+    final was = _list;
+    if (identical(buildings, was)) return _cells;
+    // A list that differs only in buildings (a level, a unit trained) has the
+    // same cells.
+    if (was != null && _samePlaces(was, buildings)) {
+      _list = buildings;
+      return _cells;
+    }
     final grouped = <int, List<int>>{};
+    final leaveOut = _skip != null;
     for (var i = 0; i < buildings.length; i++) {
-      final p = buildings[i].position;
+      final b = buildings[i];
+      if (leaveOut && _skipped(b.ownerID)) continue;
+      final p = b.position;
       (grouped[_key(Position.floorShift(p.x, _shift), Position.floorShift(p.y, _shift))] ??= []).add(i);
     }
     // Each cell's places and their tiles as numbers (looked through often).

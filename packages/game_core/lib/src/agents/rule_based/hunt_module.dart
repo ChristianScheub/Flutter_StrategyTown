@@ -576,26 +576,26 @@ class HuntModule {
     final map = state.map;
     final land = mem.huntLand;
     // The rival's land round the goal.
-    final theirs = <int>{_key(goal.x, goal.y)};
+    final theirs = <int>{Position.hashKey(goal.x, goal.y)};
     final queue = <Position>[goal];
     for (var i = 0; i < queue.length && theirs.length < 20000; i++) {
       final p = queue[i];
       for (final d in const [(1, 0), (-1, 0), (0, 1), (0, -1)]) {
         final x = p.x + d.$1, y = p.y + d.$2;
-        final k = _key(x, y);
+        final k = Position.hashKey(x, y);
         if (theirs.contains(k) || !map.isWalkableAt(x, y)) continue;
         theirs.add(k);
         queue.add(Position(x: x, y: y));
       }
     }
-    final built = {for (final b in state.buildings) _key(b.position.x, b.position.y)};
+    final built = {for (final b in state.buildings) Position.hashKey(b.position.x, b.position.y)};
     // Over the water from their shore, nearest the goal first, until my shore.
     final shore = <Position>[];
     final parent = <int, Position?>{};
     for (final p in queue) {
       for (final d in const [(1, 0), (-1, 0), (0, 1), (0, -1)]) {
         final w = Position(x: p.x + d.$1, y: p.y + d.$2);
-        final k = _key(w.x, w.y);
+        final k = Position.hashKey(w.x, w.y);
         if (parent.containsKey(k) || map.getTileAt(w.x, w.y).type != TileType.water || built.contains(k)) continue;
         parent[k] = null;
         shore.add(w);
@@ -608,8 +608,8 @@ class HuntModule {
       for (final w in layer) {
         for (final d in const [(1, 0), (-1, 0), (0, 1), (0, -1)]) {
           final x = w.x + d.$1, y = w.y + d.$2;
-          final k = _key(x, y);
-          if (land.contains(k) && map.isWalkableAt(x, y) && !built.contains(k)) {
+          final k = Position.hashKey(x, y);
+          if (land.contains(_key(x, y)) && map.isWalkableAt(x, y) && !built.contains(k)) {
             // Found: from my shore tile over to theirs.
             final out = <(Position, Position)>[];
             var stand = Position(x: x, y: y);
@@ -617,7 +617,7 @@ class HuntModule {
             while (at != null) {
               out.add((at, stand));
               stand = at;
-              at = parent[_key(at.x, at.y)];
+              at = parent[Position.hashKey(at.x, at.y)];
             }
             return out;
           }

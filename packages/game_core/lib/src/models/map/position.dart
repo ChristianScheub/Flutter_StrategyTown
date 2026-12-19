@@ -6,6 +6,13 @@ class Position extends Equatable {
 
   const Position({required this.x, required this.y});
 
+  /// One number per tile for sets and maps that are only asked, never read
+  /// back into coordinates (|x|, |y| below 16384). The runs of tiles of a row
+  /// or column land in different places of a hash table: with
+  /// `(x + 16384) * 32768 + y` they pile up on the few low bits a table of
+  /// some thousand entries looks at, and a look-up walks long chains.
+  static int hashKey(int x, int y) => (x + 16384) * 40503 + (y + 16384);
+
   /// [v] shifted right by [shift] bits, rounded down, also for a negative [v]
   /// (the cell of a tile). A right shift of a negative number is not the same
   /// everywhere (compiled to JavaScript it comes out unsigned), so the shift is

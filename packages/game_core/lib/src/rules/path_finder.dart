@@ -267,8 +267,24 @@ class PathFinder {
   static final _KeyHeap _heap = _KeyHeap();
   static bool _heapBusy = false;
 
+  /// Set by a search for a hostile city centre before it looks for a way to a
+  /// tile next to it: only a way shorter than this is of use to it, so that
+  /// search stops once no such way can be left (see [_pathInWindow]).
+  static int _routeBound = _noBound;
+  static const _noBound = 1 << 30;
+
+  /// A tile next to a hostile city that the next search for a way to that city
+  /// should look at first (the caller knows a way that ended there in a world
+  /// like this one): which tile is looked at first changes how long the search
+  /// takes, not what it finds.
+  static Position? sideHint;
+
   static List<Position>? _pathWith(
       GameState state, Unit unit, Position target, int maxNodes, _KeyHeap open) {
+    final bound = _routeBound;
+    _routeBound = _noBound;
+    final hint = sideHint;
+    sideHint = null;
     if (unit.position == target) return const [];
     final ctx = _Context.of(state, unit);
     if (ctx.enterAt(target.x, target.y) == _Enter.no) {
@@ -276,11 +292,39 @@ class PathFinder {
       // (as the computer players ask for it) ends next to it.
       final b = unit.isAir ? null : CombatRules.hostileBuildingAt(state, unit.ownerID, target);
       if (b == null || b.type != BuildingType.cityCenter) return null;
+      // The shortest of the ways to the four tiles next to the city (the first
+      // of them in the order east, west, south, north when several are equally
+      // short). They are looked for nearest first: a way found sets a bound for
+      // the others, which stop when no way within it can be left (the search
+      // for a tile that cannot be reached would else use up its nodes).
+      const sides = [(1, 0), (-1, 0), (0, 1), (0, -1)];
+      final here = unit.position;
+      final near = [
+        for (var i = 0; i < 4; i++)
+          (
+            hint != null && hint.x == target.x + sides[i].$1 && hint.y == target.y + sides[i].$2 ? 0 : 1,
+            here.manhattanDistance(Position(x: target.x + sides[i].$1, y: target.y + sides[i].$2)),
+            i
+          ),
+      ]..sort((a, b) {
+          if (a.$1 != b.$1) return a.$1.compareTo(b.$1);
+          return a.$2 != b.$2 ? a.$2.compareTo(b.$2) : a.$3.compareTo(b.$3);
+        });
       List<Position>? best;
-      for (final d in const [(1, 0), (-1, 0), (0, 1), (0, -1)]) {
-        final n = Position(x: target.x + d.$1, y: target.y + d.$2);
+      var bestSide = 4;
+      for (final (_, straight, i) in near) {
+        // A way to the tile is at least as long as the straight line to it. One
+        // from a side after the best's has to be shorter than the best, one
+        // from a side before it only not longer.
+        final room = best == null ? _noBound : (i < bestSide ? best.length + 1 : best.length);
+        if (straight >= room) continue;
+        final n = Position(x: target.x + sides[i].$1, y: target.y + sides[i].$2);
+        _routeBound = room;
         final r = _path(state, unit, n, maxNodes);
-        if (r != null && (best == null || r.length < best.length)) best = r;
+        if (r != null && (best == null || r.length < room)) {
+          best = r;
+          bestSide = i;
+        }
       }
       return best == null ? null : [...best, target];
     }
@@ -300,7 +344,7 @@ class PathFinder {
     // below, with the same result.
     final line = (sx - tx).abs() + (sy - ty).abs();
     if (2 * maxNodes + line < _packedLimit && (tx - sx).abs() < _half - 1 && (ty - sy).abs() < _half - 1) {
-      final found = _pathInWindow(ctx, sx, sy, tx, ty, shutKey, maxNodes);
+      final found = _pathInWindow(ctx, sx, sy, tx, ty, shutKey, maxNodes, bound);
       if (!_leftWindow) return found;
     }
     // The costs and the way back are kept in arrays for the tiles around the
@@ -485,6 +529,12 @@ class PathFinder {
   /// plus the distance from the start to the target.
   static const _packedLimit = 32000;
 
+  /// Whether a tile's cell [was] says this search has not reached it yet, or
+  /// not as cheaply as [base]: only such a tile is asked about whether it can
+  /// be entered (for any other the answer changes nothing).
+  @pragma('vm:prefer-inline')
+  static bool _newer(int was, int gen, int base) => was >> _cellGenShift != gen || base < (was & _cellValueMask);
+
   /// Whether the last [_pathInWindow] had to give up: the search wanted a tile
   /// outside the array around its start.
   static bool _leftWindow = false;
@@ -497,7 +547,8 @@ class PathFinder {
   /// queue entry): the same tiles in the same order, so the same route. When it
   /// needs a tile outside the array it stops and sets [_leftWindow]; the search
   /// is then made again the general way.
-  static List<Position>? _pathInWindow(_Context ctx, int sx, int sy, int tx, int ty, (int, int) shutKey, int maxNodes) {
+  static List<Position>? _pathInWindow(
+      _Context ctx, int sx, int sy, int tx, int ty, (int, int) shutKey, int maxNodes, int bound) {
     _leftWindow = false;
     if (++_cellGen > _cellGenLast) {
       _cell.fillRange(0, _cell.length, 0);
@@ -526,8 +577,13 @@ class PathFinder {
       final cox = seen?.ox ?? 0, coy = seen?.oy ?? 0;
       var quick = memoize && maxNodes > _quickNodes && ctx._base == null;
       var limit = quick ? _quickNodes : maxNodes;
+      final bounded = bound < _noBound;
       while (true) {
         while (explored < limit && open.isNotEmpty) {
+          // The orders taken from the queue only grow (the distance left never
+          // drops by more than a step): once the nearest is as far as a way
+          // that is no use, none that is of use can be found.
+          if (bounded && open.minOrder >= bound) return null;
           final slot = open.removeFirst();
           if (slot == targetSlot) {
             // The route from the target back to the start, written into a list
@@ -559,7 +615,7 @@ class PathFinder {
           // The four neighbours in the order east, west, south, north, written
           // out one after the other (a loop over them keeps a dozen values on the
           // stack, and each knows which way it goes).
-          if (back != 0) {
+          if (back != 0 && (ipx >= _window - 1 || _newer(cell[slot + 256], gen, base))) {
             final nx = px + 1, ny = py;
             final int enter;
             if (hypoCache != null && _key(nx, ny) == changedKey) {
@@ -586,20 +642,16 @@ class PathFinder {
               }
             }
             if (enter != _noIndex && (enter != _goalOnlyIndex || nx == tx && ny == ty)) {
-              final ix = ipx + (1), iy = ipy + (0);
-              if (ix < 0 || ix >= _window || iy < 0 || iy >= _window) {
+              if (ipx >= _window - 1) {
                 _leftWindow = true;
                 return null;
               }
-              final at = slot + (256);
-              final was = cell[at];
-              if (was >> _cellGenShift != gen || base < (was & _cellValueMask)) {
-                cell[at] = (gen << _cellGenShift) | (0 << _cellStepShift) | base;
-                open.add(base + (nx - tx).abs() + (ny - ty).abs(), at);
-              }
+              final at = slot + 256;
+              cell[at] = (gen << _cellGenShift) | (0 << _cellStepShift) | base;
+              open.add(base + (nx - tx).abs() + (ny - ty).abs(), at);
             }
           }
-          if (back != 1) {
+          if (back != 1 && (ipx <= 0 || _newer(cell[slot - 256], gen, base))) {
             final nx = px - 1, ny = py;
             final int enter;
             if (hypoCache != null && _key(nx, ny) == changedKey) {
@@ -626,20 +678,16 @@ class PathFinder {
               }
             }
             if (enter != _noIndex && (enter != _goalOnlyIndex || nx == tx && ny == ty)) {
-              final ix = ipx + (-1), iy = ipy + (0);
-              if (ix < 0 || ix >= _window || iy < 0 || iy >= _window) {
+              if (ipx <= 0) {
                 _leftWindow = true;
                 return null;
               }
-              final at = slot + (-256);
-              final was = cell[at];
-              if (was >> _cellGenShift != gen || base < (was & _cellValueMask)) {
-                cell[at] = (gen << _cellGenShift) | (1 << _cellStepShift) | base;
-                open.add(base + (nx - tx).abs() + (ny - ty).abs(), at);
-              }
+              final at = slot - 256;
+              cell[at] = (gen << _cellGenShift) | (1 << _cellStepShift) | base;
+              open.add(base + (nx - tx).abs() + (ny - ty).abs(), at);
             }
           }
-          if (back != 2) {
+          if (back != 2 && (ipy >= _window - 1 || _newer(cell[slot + 1], gen, base))) {
             final nx = px, ny = py + 1;
             final int enter;
             if (hypoCache != null && _key(nx, ny) == changedKey) {
@@ -666,20 +714,16 @@ class PathFinder {
               }
             }
             if (enter != _noIndex && (enter != _goalOnlyIndex || nx == tx && ny == ty)) {
-              final ix = ipx + (0), iy = ipy + (1);
-              if (ix < 0 || ix >= _window || iy < 0 || iy >= _window) {
+              if (ipy >= _window - 1) {
                 _leftWindow = true;
                 return null;
               }
-              final at = slot + (1);
-              final was = cell[at];
-              if (was >> _cellGenShift != gen || base < (was & _cellValueMask)) {
-                cell[at] = (gen << _cellGenShift) | (2 << _cellStepShift) | base;
-                open.add(base + (nx - tx).abs() + (ny - ty).abs(), at);
-              }
+              final at = slot + 1;
+              cell[at] = (gen << _cellGenShift) | (2 << _cellStepShift) | base;
+              open.add(base + (nx - tx).abs() + (ny - ty).abs(), at);
             }
           }
-          if (back != 3) {
+          if (back != 3 && (ipy <= 0 || _newer(cell[slot - 1], gen, base))) {
             final nx = px, ny = py - 1;
             final int enter;
             if (hypoCache != null && _key(nx, ny) == changedKey) {
@@ -706,17 +750,13 @@ class PathFinder {
               }
             }
             if (enter != _noIndex && (enter != _goalOnlyIndex || nx == tx && ny == ty)) {
-              final ix = ipx + (0), iy = ipy + (-1);
-              if (ix < 0 || ix >= _window || iy < 0 || iy >= _window) {
+              if (ipy <= 0) {
                 _leftWindow = true;
                 return null;
               }
-              final at = slot + (-1);
-              final was = cell[at];
-              if (was >> _cellGenShift != gen || base < (was & _cellValueMask)) {
-                cell[at] = (gen << _cellGenShift) | (3 << _cellStepShift) | base;
-                open.add(base + (nx - tx).abs() + (ny - ty).abs(), at);
-              }
+              final at = slot - 1;
+              cell[at] = (gen << _cellGenShift) | (3 << _cellStepShift) | base;
+              open.add(base + (nx - tx).abs() + (ny - ty).abs(), at);
             }
           }
         }
@@ -1462,12 +1502,13 @@ class _PackedHeap {
 
   bool get isNotEmpty => _n > 0;
 
+  /// The order of the entry [removeFirst] takes next (not for an empty queue).
+  int get minOrder => _h[0] >> 16;
+
+  @pragma('vm:prefer-inline')
   void add(int f, int place) {
     var i = _n++;
-    if (i == _h.length) {
-      final next = Int32List(i * 2)..setRange(0, i, _h);
-      _h = next;
-    }
+    if (i == _h.length) _grow(i);
     final h = _h;
     // An entry stays below a parent whose order is not above its own: the
     // parent (order in the upper bits) is at most the entry's order, with any
@@ -1481,6 +1522,12 @@ class _PackedHeap {
       i = parent;
     }
     h[i] = (f << 16) | place;
+  }
+
+  @pragma('vm:never-inline')
+  void _grow(int i) {
+    final next = Int32List(i * 2)..setRange(0, i, _h);
+    _h = next;
   }
 
   /// Removes the entry with the smallest order and returns its place.

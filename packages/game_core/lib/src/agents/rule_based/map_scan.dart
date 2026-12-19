@@ -186,6 +186,9 @@ class MapScan {
         .compareTo(b.manhattanDistance(unit.position)));
     List<Position>? best;
     for (final c in candidates.take(10)) {
+      // A way to a tile is at least as long as the straight line to it, and the
+      // candidates are in that order: from here on none is shorter than the best.
+      if (best != null && unit.position.manhattanDistance(c) >= best.length) break;
       final route = PathFinder.path(state, unit, c, maxNodes: 3000);
       if (route != null && (best == null || route.length < best.length)) best = route;
     }
