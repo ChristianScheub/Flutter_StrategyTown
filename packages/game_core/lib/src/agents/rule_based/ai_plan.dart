@@ -675,13 +675,47 @@ class AiPlan {
   /// start and the goals. A goal the search did not settle (too many tiles)
   /// counts as reachable.
   static Map<int, bool> landReachable(AiView v, Position from, List<Position> goals) {
-    final out = <int, bool>{};
-    if (goals.isEmpty) return out;
+    if (goals.isEmpty) return <int, bool>{};
     final map = v.state.map;
     final dams = <int>{
       for (final b in v.state.buildings)
         if (b.type == BuildingType.dam) _tileKey(b.position),
     };
+    // The answer is made by the map, the dams, the start and the goals alone: the
+    // same question again (the army stands where it stood, the rival's cities
+    // are the same) has the answer of the last time, as long as the map can be
+    // walked on where it could be then. (The answer is only read.)
+    for (final m in _reachMemo) {
+      if (m != null &&
+          m.fromX == from.x &&
+          m.fromY == from.y &&
+          _samePlaces(m.goals, goals) &&
+          m.dams.length == dams.length &&
+          m.dams.containsAll(dams) &&
+          (identical(m.map, map) || TileMap.sameLand(m.map, map))) {
+        return m.out;
+      }
+    }
+    final out = _landFlood(map, dams, from, goals);
+    _reachMemo[_reachMemoNext] = _ReachMemo(map, dams, from.x, from.y, List.of(goals), out);
+    _reachMemoNext = (_reachMemoNext + 1) & 15;
+    return out;
+  }
+
+  static bool _samePlaces(List<Position> a, List<Position> b) {
+    if (a.length != b.length) return false;
+    for (var i = 0; i < a.length; i++) {
+      if (a[i].x != b[i].x || a[i].y != b[i].y) return false;
+    }
+    return true;
+  }
+
+  /// The last answers of [landReachable], in a ring.
+  static final List<_ReachMemo?> _reachMemo = List.filled(16, null);
+  static int _reachMemoNext = 0;
+
+  static Map<int, bool> _landFlood(TileMap map, Set<int> dams, Position from, List<Position> goals) {
+    final out = <int, bool>{};
     var minX = from.x, maxX = from.x, minY = from.y, maxY = from.y;
     for (final g in goals) {
       minX = min(minX, g.x);
@@ -856,6 +890,16 @@ class AiPlan {
     }
     return LandField._search(state.map, dams, goal, radius);
   }
+}
+
+/// An answer of [AiPlan.landReachable] with what it was asked and made from.
+final class _ReachMemo {
+  _ReachMemo(this.map, this.dams, this.fromX, this.fromY, this.goals, this.out);
+  final TileMap map;
+  final Set<int> dams;
+  final int fromX, fromY;
+  final List<Position> goals;
+  final Map<int, bool> out;
 }
 
 /// The land distances of [AiPlan.landDistances]: tile key to steps, read only,
