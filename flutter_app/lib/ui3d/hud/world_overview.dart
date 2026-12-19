@@ -1,4 +1,6 @@
 import 'dart:math' as math;
+import 'dart:typed_data';
+import 'dart:ui' as ui;
 
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
@@ -86,7 +88,7 @@ class WorldOverviewData {
   /// [real] is the game, [known] the game as the current player knows it
   /// (the same without fog of war). With fog of war only rival cities that
   /// were seen are shown, with the round they were last seen; without it
-  /// those in the explored area.
+  /// all of them (see [ExploredArea.showWorld]).
   static WorldOverviewData of(GameState real, GameState known, ExploredArea explored) {
     final me = real.currentPlayerId;
     final names = CityArea.of(real);
@@ -96,7 +98,7 @@ class WorldOverviewData {
     for (final b in known.buildings) {
       if (b.type != BuildingType.cityCenter) continue;
       final own = b.ownerID == me;
-      if (!own && !real.fogOfWar && !explored.contains(b.position)) continue;
+      if (!own && !real.fogOfWar && !explored.shows(b.position)) continue;
       final city = OverviewCity(
         id: b.id,
         name: names.nameOf(b.id),
@@ -129,6 +131,20 @@ class WorldOverviewData {
         state: real, explored: explored, mine: mine, rivals: rivals, links: links, cityGap: real.cityGap);
   }
 
+  /// With very many rival cities (a game without fog of war shows all of them, and a
+  /// big scenario has hundreds) the picture would be a thicket of names and lines: they
+  /// are drawn for the nearest [crowded] rival cities only; every city keeps its dot and area.
+  static const int crowded = 12;
+
+  bool get isCrowded => rivals.length > crowded;
+
+  /// The links that are drawn: all of them, or the nearest ones when it is crowded.
+  List<OverviewLink> get drawnLinks => isCrowded ? links.take(crowded).toList() : links;
+
+  /// The rival cities whose names are written.
+  Set<String> get namedRivals =>
+      isCrowded ? {for (final l in links.take(crowded)) l.to.id} : {for (final r in rivals) r.id};
+
   /// The tiles the overview has to show: what is explored and every city
   /// with its area.
   Rect get bounds {
@@ -141,7 +157,7 @@ class WorldOverviewData {
     }
 
     if (explored.count > 0) {
-      add(explored.minX.toDouble(), explored.minY.toDouble(), explored.maxX + 1.0, explored.maxY + 1.0);
+      add(explored.frameMinX.toDouble(), explored.frameMinY.toDouble(), explored.frameMaxX + 1.0, explored.frameMaxY + 1.0);
     }
     for (final c in [...mine, ...rivals]) {
       add(c.position.x - c.reach.toDouble(), c.position.y - c.reach.toDouble(), c.position.x + c.reach + 1.0,
@@ -288,7 +304,8 @@ class _MapView extends StatelessWidget {
       Offset mid(Position p) => at(p.x + 0.5, p.y + 0.5);
 
       final labels = <Widget>[];
-      for (final c in [...data.mine, ...data.rivals]) {
+      final named = data.namedRivals;
+      for (final c in [...data.mine, ...data.rivals.where((r) => named.contains(r.id))]) {
         final p = mid(c.position);
         final recent = c.lastSeen == null ? '' : '\nlast seen round ${c.lastSeen}';
         labels.add(Positioned(
@@ -392,10 +409,30 @@ class _OverviewPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final cell = math.max(1.0, scale);
     final tile = Paint();
-    for (final p in data.explored.tiles) {
-      tile.color = _terrain[data.state.map.getTile(p).type] ?? Colors.black;
-      final o = at(p.x, p.y);
-      canvas.drawRect(Rect.fromLTWH(o.dx, o.dy, cell, cell), tile);
+    if (data.explored.showAll && data.explored.box != null) {
+      // The whole world (a game without fog of war) can be hundreds of thousands of tiles: one
+      // call for all tiles of a colour instead of one a tile.
+      final byColour = <Color, List<double>>{};
+      for (final p in data.explored.shownTiles) {
+        final colour = _terrain[data.state.map.getTile(p).type] ?? Colors.black;
+        final o = at(p.x, p.y);
+        (byColour[colour] ??= [])
+          ..add(o.dx + cell / 2)
+          ..add(o.dy + cell / 2);
+      }
+      final points = Paint()
+        ..strokeWidth = cell
+        ..strokeCap = StrokeCap.square;
+      for (final e in byColour.entries) {
+        points.color = e.key;
+        canvas.drawRawPoints(ui.PointMode.points, Float32List.fromList(e.value), points);
+      }
+    } else {
+      for (final p in data.explored.tiles) {
+        tile.color = _terrain[data.state.map.getTile(p).type] ?? Colors.black;
+        final o = at(p.x, p.y);
+        canvas.drawRect(Rect.fromLTWH(o.dx, o.dy, cell, cell), tile);
+      }
     }
 
     final fill = Paint()..style = PaintingStyle.fill;
@@ -425,7 +462,7 @@ class _OverviewPainter extends CustomPainter {
       ..style = PaintingStyle.stroke
       ..strokeWidth = 2
       ..color = WorldOverview._line;
-    for (final l in data.links) {
+    for (final l in data.drawnLinks) {
       final a = at(l.from.position.x + 0.5, l.from.position.y + 0.5);
       final b = at(l.to.position.x + 0.5, l.to.position.y + 0.5);
       final path = Path()

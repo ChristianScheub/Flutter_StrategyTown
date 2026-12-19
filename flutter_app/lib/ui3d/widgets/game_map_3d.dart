@@ -599,7 +599,7 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
   int get _seenVersion {
     final e = widget.explored;
     if (e == null) return 0;
-    return Object.hash(e.count, e.minX, e.maxX, e.minY, e.maxY);
+    return Object.hash(e.count, e.minX, e.maxX, e.minY, e.maxY, e.showAll);
   }
 
   // Input ----------------------------------------------------------------------
@@ -1061,7 +1061,8 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
       _syncMotion(TickerMode.valuesOf(context).enabled);
       _scene = SceneLayout.visible(_layout, _camera);
       final targets = _targets();
-      final SeenLookup? seen = explored == null ? null : (x, y) => explored.contains(Position(x: x, y: y));
+      // Without fog of war nothing is dark: the whole world counts as seen (see ExploredArea.showWorld).
+      final SeenLookup? seen = explored == null || explored.showAll ? null : (x, y) => explored.contains(Position(x: x, y: y));
       final water = _visibleWater(seen);
       // Far out the little movements (a mine bobbing, the selection's glow)
       // are a logical pixel or less: half the frames show them just as well.
@@ -1143,7 +1144,7 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
                       water: water,
                       unseen: widget.inSight != null
                           ? (p) => !widget.inSight!(p)
-                          : explored == null
+                          : explored == null || explored.showAll
                               ? null
                               : (p) => !explored.contains(p),
                       onError: _fail,

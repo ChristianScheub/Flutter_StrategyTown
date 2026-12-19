@@ -25,6 +25,8 @@ difficulty, the existing win rule.
   menu and the Europe set-up). Everything else is used as it is. If the scenario leads to performance
   problems, odd computer players or an overloaded interface (36 players, a big map), that is a separate
   problem for later: it is reported, not solved here.
+- **One exception, decided by the owner on 2026-12-19: the display without fog of war** (see "Fog of war
+  display" below). It changes what the free game shows, never its rules.
 - **The computer players are not touched.** Nothing under `packages/game_core/lib/src/agents/` changes, and
   no tool or training file of the AI (`tool/train_es.dart`, `tool/saves/*`). The user and another agent
   are working on the AI logic at the same time. This work only uses the public API (levels, profiles,
@@ -206,6 +208,37 @@ the 10 rounds up to the mark; ranges are different seeds):
   will take much longer there; with 36 players that is the known separate problem (see the owner's rule
   above), not solved here.
 
+## Fog of war display (after the first try-out, free game included)
+
+The owner could not make out Europe in the game, and without fog of war the map was not shown whole either.
+Analysis (code, not a running game): there are two separate things.
+
+1. **The rule** `GameState.fogOfWar`: what a player and the computer players may know (sight 12 tiles,
+   `Vision`, `Perception`).
+2. **The screen's "explored" area** `ExploredArea` (`flutter_app/lib/widgets/mini_map.dart`, never read by
+   `game_core` or the computer players): every tile within 12 of an own building or unit, ever. It was applied
+   **whatever the fog setting**: unexplored terrain was drawn dark, the mini map and the world overview framed
+   only the explored land, and the overview showed rival cities only inside it. The free game's own help text
+   ("Off: you see every rival") was therefore not true.
+
+Done (the display only): `ExploredArea.showWorld(state)` (called where the screens track the explored area)
+makes `showAll` true without fog of war, with a `box`: the whole map in the scenario of Europe, in a free
+game (whose map has no end) the box round every building of every player and everything explored, plus 12
+tiles, on a grid of 8. Only the display asks `shows`, `frame*` and `shownTiles`: the terrain is not drawn dark
+and rival things are not faded, the mini map and the world overview frame and draw the whole box and show
+every rival city. With fog of war it is all as before. `ExploredArea.contains`, `count` and the extents are
+unchanged, so the automatic orders of the player (auto-harvest, auto-explore, which read them) and the round
+report and army overview (which still list what was explored) behave as they did; the computer players are not
+affected (nothing in `game_core` reads the area).
+
+A side effect found by looking at a picture of the overview: with hundreds of rival cities (the scenario has
+259) every name and every line to each of them made a thicket. With more than 12 rival cities
+(`WorldOverviewData.crowded`) names and lines are drawn for the nearest 12 only; every city keeps its dot and
+area; with fewer it is as before. Tests: `flutter_app/test/ui3d/shown_world_test.dart`.
+
+Still missing, asked for by the owner and not built: country borders, colours and names on the map or in the
+overview (so that one can see who is where), real mountain ranges (the Alps), rivers and lakes.
+
 ## Start cities by country (capital included; by GDP)
 
 9: Germany, United Kingdom, France, Italy, Spain (GDP from 1,000 billion US dollars).
@@ -276,3 +309,5 @@ beyond the selection at the start, cities by GDP, the country list). Real findin
   capital reach, level fallback, tests, plan text, generator input check); the free game's checksums are
   unchanged (`determinism_check`).
 - 2026-12-19: WP6 merged (#213). All work packages done; the hourly check-in is switched off.
+- 2026-12-19: after the first try-out by the owner: without fog of war the display shows the whole world (see
+  "Fog of war display"), free game included, on the owner's word; the pull request was merged at once.
