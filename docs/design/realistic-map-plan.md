@@ -182,45 +182,41 @@ Every PR that is merged also updates, in the same PR and on main:
 The first PR brings this plan from the design branch into main. After that the
 plan and the status page live on main and are kept current with every merge.
 
-## Who does what, in detail (token-saving split)
+## Who does what, in detail
 
-Rule: a small helper (Haiku) writes first, a larger helper (Sonnet) reviews and
-fixes. Reviewing a diff costs far fewer tokens than writing the code, and the
-larger model only writes code itself when the small one fails twice.
+Rule: hard work goes to Sonnet, dull work goes to Haiku. Sonnet is the default
+for anything that needs understanding, a design decision or debugging; Haiku gets
+work that follows a template and is proven right by one command.
 
-Work is cut into small slices (one file group, one behaviour). Each slice gets a
-written contract, a list of files it may touch and a one-command check (test,
-analysis or a screenshot against a reference). No check, no slice for a small
-helper.
+Work is cut into small slices with a written contract, a list of files it may
+touch and a check (test, analysis or a screenshot against a reference). A slice
+a small helper fails twice moves to Sonnet.
 
-Haiku writes (first pass):
-- A: terrain chunks and streaming, cut into slices: chunk grid and cache, height
-  mesh per chunk, ground texture per chunk (port of the script recipe, checked
-  against a reference image), normal map, release of far chunks, water plane.
+Sonnet writes:
+- A: terrain chunks and streaming (chunk grid and cache, height mesh, release of
+  far chunks, no frame stalls), assembly of the ground texture and normal map.
+- D: camera (pan, zoom, glide), tap by ray on the terrain and objects, selection,
+  fog of war; it reads the current map and keeps its behaviour.
+- E: wall plans, camera jumps from the HUD, the hand-over when the switch is used.
+- Custom shaders: water waves, shore foam, wind sway.
+
+Haiku writes:
 - B: placement of trees, rocks, bushes, instanced copies, wind parameters.
-- C: model table, manifest, loader, missing-entries tool, tests, draft models from
+- C: model table, manifest, loader, missing-entries tool, tests; draft models from
   the template scripts (one family and era per task).
-- D: camera, tap by ray, selection, overlays, fog, event marks, cut into slices
-  after the frame exists; each slice copies the behaviour of the current map.
-- E: minimap, camera jumps, wall plans, army markers, switch hand-over.
+- A (parts): the port of the ground recipe from the script (checked against a
+  reference image), the water plane, tests.
+- D and E (parts): plain overlays (selection ring, move and attack tiles, flags,
+  route lines), event marks, the minimap (copied from the current one).
 - Routine: tests, `STATUS.md`, PR screenshots, release notes.
 
-Sonnet reviews and fixes: every Haiku return for A, D and E (diff review against
-the contract and the current map's behaviour), the custom shaders (water waves,
-shore foam, wind sway), and any slice a small helper failed twice.
-
 Integrator (the coordinating session): package 0, all contracts, the look (F),
-style decisions on models, a light check of every return (the check command and
-one screenshot), merging and documentation. Final review of the whole work: one
-run by the largest model.
+style decisions on models, a check of every return (the check command and one
+screenshot), merging and documentation. Final review of the whole work: one run
+by the largest model.
 
-Further ways to save tokens:
-- Helpers get a short brief (goal, files, contract, check), never the whole chat.
-- Reports are short (done or failed, what changed, the check result).
-- Screenshots are small and few; they are only taken when the look changes.
-- Draft models: only eras I and II for the core buildings first; later eras come
-  after the first stages are played.
-- No second review per PR; the single final review covers the whole work.
+Saving tokens: short briefs (goal, files, contract, check), short reports, few
+and small screenshots, eras I and II first, no per-PR second review.
 
 ## Release rhythm
 
