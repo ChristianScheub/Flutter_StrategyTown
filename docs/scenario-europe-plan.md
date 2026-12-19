@@ -145,7 +145,7 @@ difficulty, the existing win rule.
 | 2 | Fixed Europe map through `TileMap(scenario:)` | merged after its checks | #206 |
 | 3 | Start service, `GameSetup` fields, smoke test | merged | #209 |
 | 4 | Screens | merged | #210 |
-| 5 | Measurement and AI behaviour report (only at the end, report only) | in review | see the log |
+| 5 | Measurement and AI behaviour report (only at the end, report only) | in review | #211 |
 | 6 | Review by Opus, fixes, close the plan | open | - |
 
 ## How the work is run (autonomous)
