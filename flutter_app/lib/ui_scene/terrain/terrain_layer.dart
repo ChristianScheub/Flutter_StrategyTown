@@ -47,7 +47,7 @@ class TerrainLayer implements SceneLayer {
 
   TerrainLayer({
     required this.baker,
-    this.textureSize = 512,
+    this.textureSize = 1024,
     this.meshBudgetMicros = 2500,
     this.bakeBudgetMicros = 2500,
     int maxChunks = 80,

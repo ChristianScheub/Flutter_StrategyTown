@@ -715,6 +715,71 @@
       "ownerMaterial": "owner_cloth",
       "attachments": {},
       "status": "draft"
+    },
+    {
+      "id": "wall_straight",
+      "file": "wall_straight.glb",
+      "kind": "wall",
+      "era": "*",
+      "tier": 1,
+      "scale": 1.0,
+      "groundOffset": 0,
+      "yawDegrees": 0,
+      "ownerMaterial": "owner_cloth",
+      "attachments": {},
+      "status": "draft"
+    },
+    {
+      "id": "wall_arm",
+      "file": "wall_arm.glb",
+      "kind": "wallArm",
+      "era": "*",
+      "tier": 1,
+      "scale": 1.0,
+      "groundOffset": 0,
+      "yawDegrees": 0,
+      "ownerMaterial": "owner_cloth",
+      "attachments": {},
+      "status": "draft"
+    },
+    {
+      "id": "wall_post",
+      "file": "wall_post.glb",
+      "kind": "wallPost",
+      "era": "*",
+      "tier": 1,
+      "scale": 1.0,
+      "groundOffset": 0,
+      "yawDegrees": 0,
+      "ownerMaterial": "owner_cloth",
+      "attachments": {},
+      "status": "draft"
+    },
+    {
+      "id": "wall_gate",
+      "file": "wall_gate.glb",
+      "kind": "wallGate",
+      "era": "*",
+      "tier": 1,
+      "scale": 1.0,
+      "groundOffset": 0,
+      "yawDegrees": 0,
+      "ownerMaterial": "owner_cloth",
+      "attachments": {},
+      "status": "draft"
+    },
+    {
+      "id": "wall_end",
+      "file": "wall_end.glb",
+      "kind": "wallEnd",
+      "era": "*",
+      "tier": 1,
+      "scale": 1.0,
+      "groundOffset": 0,
+      "yawDegrees": 0,
+      "ownerMaterial": "owner_cloth",
+      "attachments": {},
+      "status": "draft"
     }
   ]
 }
