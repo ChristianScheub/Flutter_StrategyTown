@@ -118,6 +118,41 @@ void main() {
       expect(find.textContaining('No rival city known yet'), findsOneWidget);
     });
 
+    testWidgets('on a phone the cards sit at the edges, over the least of the map', (tester) async {
+      tester.view.physicalSize = const Size(400, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final s = game();
+      await tester.pumpWidget(MaterialApp(home: WorldOverview(data: dataOf(s))));
+      await tester.pump(const Duration(milliseconds: 100));
+      final march = tester.getRect(find.byKey(const ValueKey('world-march')));
+      final gap = tester.getRect(find.byKey(const ValueKey('world-gap')));
+      expect(gap.bottom, closeTo(800 - 8, 1), reason: 'at the bottom');
+      expect(march.bottom, lessThan(gap.top), reason: 'the march card above it');
+      expect(march.width, closeTo(400 - 16, 1), reason: 'as wide as the screen');
+      expect(gap.width, closeTo(400 - 16, 1));
+      final close = tester.getRect(find.byKey(const ValueKey('world-overview-close')));
+      expect(close.top, lessThan(60));
+      expect(close.right, greaterThan(400 - 20));
+      expect(find.text('Close'), findsNothing, reason: 'a button of its icon only');
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('keeps the marks the same size when zoomed in, and shows more of the names', (tester) async {
+      final s = game();
+      await tester.pumpWidget(MaterialApp(home: WorldOverview(data: dataOf(s))));
+      await tester.pump(const Duration(milliseconds: 100));
+      double fontOf(Key k) => tester.widget<Text>(find.byKey(k)).style!.fontSize!;
+      final key = ValueKey('world-city-${mineA.id}');
+      final far = fontOf(key);
+      final viewer = tester.widget<InteractiveViewer>(find.byKey(const ValueKey('world-viewer')));
+      viewer.transformationController!.value = Matrix4.identity()..scaleByDouble(4, 4, 1, 1);
+      await tester.pump();
+      // The viewer makes everything four times larger, the names are written a quarter as large.
+      expect(fontOf(key), closeTo(far / 4, far / 4 * 0.25));
+      expect(tester.takeException(), isNull);
+    });
+
     testWidgets('closes with the button and with Esc, and never changes the game', (tester) async {
       final s = game();
       final before = jsonEncode(s.toJson());

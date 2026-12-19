@@ -1,0 +1,120 @@
+import 'dart:typed_data';
+import 'dart:ui' as ui;
+
+import 'package:game_core/game_core.dart';
+
+import '../../widgets/mini_map.dart' show ExploredArea;
+import '../hud/nation_view.dart';
+
+/// The shown world (see `ExploredArea.shownTiles`) as one small picture: a pixel for each tile, in
+/// the colour of its terrain; in the Europe scenario laid over with the colour of its country (the
+/// player's own country in gold) and a darker pixel on every border.
+///
+/// The world overview and the far view of the map draw this one image, scaled, instead of
+/// hundreds of thousands of tiles; it is made again only when the shown world changes. A picture
+/// that cannot be made (a backend without images made on the spot, a world wider than [maxSide]
+/// tiles) leaves [image] null: those who draw it then leave the land out.
+class WorldImage {
+  /// The widest or tallest world that is made into an image.
+  static const int maxSide = 4096;
+
+  /// The colours of the terrain; the same as the mini map's.
+  static const Map<TileType, ui.Color> colors = {
+    TileType.grass: ui.Color(0xFF7FA35A),
+    TileType.forest: ui.Color(0xFF3E6B3A),
+    TileType.water: ui.Color(0xFF3C6E9E),
+    TileType.mountain: ui.Color(0xFF8C877F),
+  };
+
+  /// The colour of the water, for what lies round the picture.
+  static const ui.Color sea = ui.Color(0xFF3C6E9E);
+
+  ui.Image? image;
+
+  /// The tile that the pixel at the top left of [image] stands for.
+  int originX = 0, originY = 0;
+
+  Object? _key;
+
+  /// The tiles the image covers (empty when there is none).
+  ui.Rect get tiles =>
+      image == null ? ui.Rect.zero : ui.Rect.fromLTWH(originX.toDouble(), originY.toDouble(), image!.width.toDouble(), image!.height.toDouble());
+
+  /// Makes the image of what [explored] shows of [map], unless it is made already. [own] is the
+  /// index of the player's own country in `europeNations` (gold). Returns whether there is an image.
+  bool ensure(TileMap map, ExploredArea explored, {int? own}) {
+    final e = explored;
+    final scenario = map.scenario != null;
+    if (e.count == 0 && !(e.showAll && e.box != null)) return image != null;
+    // The map by identity for a game with fog of war (what is shown grows with what is seen); the
+    // whole world is made of the map's seed and the box alone (a building does not change a tile).
+    final key = e.showAll && e.box != null
+        ? Object.hash('all', e.frameMinX, e.frameMaxX, e.frameMinY, e.frameMaxY, map.seed, map.scenario, own)
+        : Object.hash(e.count, e.minX, e.maxX, e.minY, e.maxY, identityHashCode(map), own);
+    if (key == _key && image != null) return true;
+    final w = e.frameMaxX - e.frameMinX + 1, h = e.frameMaxY - e.frameMinY + 1;
+    if (w <= 0 || h <= 0 || w > maxSide || h > maxSide) return image != null;
+    try {
+      final recorder = ui.PictureRecorder();
+      final canvas = ui.Canvas(recorder);
+      // One pixel for each tile: a square point on its pixel. The tiles of one colour in one call,
+      // a call for every tile would cost more than all the rest.
+      final byColour = <int, List<double>>{};
+      final colours = <int, int>{};
+      int colourOf(int k) => colours[k] ??= () {
+            final base = colors[TileType.values[(k >> 1) & 3]]!;
+            final i = (k >> 3) - 1;
+            if (!scenario || i < 0) return base.toARGB32();
+            final mine = i == own;
+            final tinted = NationView.tint(base, i, own: mine);
+            return (k & 1 == 1 ? NationView.border(tinted, own: mine) : tinted).toARGB32();
+          }();
+      for (final p in e.shownTiles) {
+        final type = map.getTile(p).type;
+        var k = type.index << 1;
+        if (scenario) {
+          final i = map.nationIndexAt(p.x, p.y);
+          var border = false;
+          if (i >= 0) {
+            for (final (dx, dy) in const [(1, 0), (-1, 0), (0, 1), (0, -1)]) {
+              final j = map.nationIndexAt(p.x + dx, p.y + dy);
+              if (j >= 0 && j != i) {
+                border = true;
+                break;
+              }
+            }
+          }
+          k = ((i + 1) << 3) | k | (border ? 1 : 0);
+        }
+        (byColour[colourOf(k)] ??= [])
+          ..add(p.x - e.frameMinX + 0.5)
+          ..add(p.y - e.frameMinY + 0.5);
+      }
+      final paint = ui.Paint()
+        ..strokeWidth = 1
+        ..strokeCap = ui.StrokeCap.square;
+      for (final entry in byColour.entries) {
+        paint.color = ui.Color(entry.key);
+        canvas.drawRawPoints(ui.PointMode.points, Float32List.fromList(entry.value), paint);
+      }
+      final picture = recorder.endRecording();
+      final made = picture.toImageSync(w, h);
+      picture.dispose();
+      image?.dispose();
+      image = made;
+      originX = e.frameMinX;
+      originY = e.frameMinY;
+      _key = key;
+    } catch (_) {
+      // No images made on the spot here: the land is left out.
+      return image != null;
+    }
+    return true;
+  }
+
+  void dispose() {
+    image?.dispose();
+    image = null;
+    _key = null;
+  }
+}
