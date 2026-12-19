@@ -173,6 +173,47 @@ proves it right (test, analysis, screenshot against a reference).
   or PR) by the largest model, followed by fixes. Per-package checks before that
   are done by the integrator.
 
+## Documentation rule
+
+Every PR that is merged also updates, in the same PR and on main:
+- this plan (what changed in the plan, decisions made),
+- the status page `docs/realistic-map/STATUS.md` (what is done, what is next, which
+  models are drafts or final, known gaps, how to try it on the GitHub page).
+The first PR brings this plan from the design branch into main. After that the
+plan and the status page live on main and are kept current with every merge.
+
+## Who does what, in detail
+
+Sonnet (larger helper), packages that need understanding or debugging:
+- A: terrain chunks and streaming (height mesh, chunk cache, release, no frame
+  stalls), ground texture and normal map assembly from the layer description,
+  water mesh and material wiring.
+- D: camera (pan, zoom, glide, jumps), tap by ray on the terrain and objects,
+  selection, move and attack overlays, fog of war, event marks; it reads the code
+  of the current map and keeps its behaviour.
+- E: wall plan drawing, camera jumps from the HUD, army and march markers, the
+  switch hand-over details (camera, selection and overlays carry over).
+- Custom shaders: water waves, shore foam, wind sway (needs the engine's material
+  format).
+- Any task a Haiku helper failed twice.
+
+Haiku (smaller helper), packages with a template and a one-command check:
+- B: placement of trees, rocks, bushes from tile data, instanced copies, wind
+  parameters from the vegetation table.
+- C: the model table and manifest format, the loader, the missing-entries tool,
+  tests for the table and fallbacks; more draft models from the template scripts,
+  one building family per task, one era at a time.
+- D (parts): plain overlays (selection ring, move and attack tiles, flags,
+  route lines) once the frame exists.
+- E (parts): the minimap, copied from the current one with the new data source.
+- Terrain texture: the port of the ground recipe from the script, checked against
+  a reference image.
+- Routine: tests, `STATUS.md` updates, PR screenshots, release notes.
+
+Integrator (the coordinating session): package 0, all contracts, the look (F),
+style decisions on models, review of every return, merging, documentation.
+Final review of the whole work: one run by the largest model.
+
 ## Release rhythm
 
 Small PRs, each playable in the web build, merged as they are ready:
