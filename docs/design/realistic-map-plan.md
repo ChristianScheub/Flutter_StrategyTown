@@ -84,6 +84,20 @@ proves it right (test, analysis, screenshot against a reference).
 - Integrator: foundation, the look (F), style decisions on models, all reviews.
 - A task a small model fails twice goes to the larger model or the integrator.
 
+## Ground rules for the build
+
+- No paid services and no external asset generators at first. All models and
+  textures are drafts made here (scripts); they are swapped later, one family at a
+  time, through the model table, without code changes.
+- Clear interfaces first: the renderer interface, the model table and the chunk
+  contract are written and documented before any package starts. No package
+  reaches into another package's folder.
+- Clean code, English comments, analysis issue count not above the current 72,
+  existing tests stay green, the default map stays Classic.
+- One review at the very end: a single review of the whole work (not per package
+  or PR) by the largest model, followed by fixes. Per-package checks before that
+  are done by the integrator.
+
 ## Release rhythm
 
 Small PRs, each playable in the web build, merged as they are ready:
