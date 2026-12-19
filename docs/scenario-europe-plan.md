@@ -309,6 +309,18 @@ no agent errors; the round time is about 30 % higher than with bare cities (Easy
 Hard round 61: 1,490 ms against 1,150), because there are 70 % more buildings. Tests: five new ones in
 `europe_start_test.dart`.
 
+## Real city names
+
+Seen by the owner in the web build: the cities were called "Riverford 5", "Stonebridge" and so on (the free
+game's names, picked by position), not Berlin or Paris. `CityArea._nameAll` now takes, in the Europe scenario
+only, the real name of the nearest free site of the nation table (`EuropeSite.name`, from Natural Earth) for a
+city that stands within 26 steps of one (the capital is founded up to 24 tiles off its site). The nearest pairs
+of city and site come first, so a site names one city at most. A city founded elsewhere later (by a player) is
+named as in a free game. Names are shown only (nothing in a save, no rule and no computer player reads them);
+the free game's names are untouched (`city_area_test`). Tests: two new ones in `europe_start_test.dart`
+(every start city carries a real name, all different, the capital the first site of its country; a far city
+gets a free-game name).
+
 ## Start cities by country (capital included; by GDP)
 
 9: Germany, United Kingdom, France, Italy, Spain (GDP from 1,000 billion US dollars).
@@ -387,3 +399,6 @@ beyond the selection at the start, cities by GDP, the country list). Real findin
 - 2026-12-19: real terrain: mountains from elevation, big rivers with fords, lakes (see "Real terrain"). Next on
   the owner's list: built-up start cities (a city with its land round it, farms, lumber camps, mines).
 - 2026-12-19: built-up start cities (level, housing, farms, lumber camps, mines). Real terrain merged (#219).
+- 2026-12-19: the owner's screenshot of the world overview (web, phone): the overview is hardly readable (259 rival
+  squares, names and march labels on top of each other) and the city names are not those of the real cities.
+  Real city names first (see "Real city names"), then a readable overview, then zooming far out on the map.

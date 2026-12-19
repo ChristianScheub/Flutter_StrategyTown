@@ -290,6 +290,32 @@ void main() {
       }
     });
 
+    test('names the start cities after the real cities of the table', () {
+      final area = CityArea.of(state);
+      final all = state.buildings.whereType<CityCenter>().toList();
+      final names = [for (final b in all) area.nameOf(b.id)];
+      expect(names.toSet().length, names.length, reason: 'every city has its own name');
+      final real = {for (final n in europeNations) for (final site in n.sites) site.name};
+      // Every start city is named after a real city of the table.
+      expect(names.where((n) => !real.contains(n)), isEmpty);
+      // The capital of every country carries the name of its first site.
+      for (final n in europeNations) {
+        final owner = _idOf(state, n.name);
+        final capital = all.firstWhere((b) => b.ownerID == owner);
+        expect(area.nameOf(capital.id), n.capital.name, reason: n.name);
+      }
+      expect(names, contains('Berlin'));
+      expect(names, contains('Paris'));
+    });
+
+    test('names a city that is founded far from every site as in a free game', () {
+      final far = CityCenter.create(const Position(x: -280, y: -250), ownerID: EuropeStartService.humanId);
+      final s2 = state.copyWith(buildings: [...state.buildings, far]);
+      final name = CityArea.of(s2).nameOf(far.id);
+      final real = {for (final n in europeNations) for (final site in n.sites) site.name};
+      expect(real.contains(name), isFalse, reason: name);
+    });
+
     test('plays Easy for no level, an unknown one or one that cannot be played', () {
       for (final levels in [const <String>[], const ['nonsense'], const ['veryHard']]) {
         final (c2, s2) = _start(setup: GameSetup(scenario: 'europe', nation: 'DEU', levels: levels));
