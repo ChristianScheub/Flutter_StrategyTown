@@ -1,6 +1,6 @@
-# Scenario engine: concept (v6, planning only, nothing is implemented)
+# Scenario engine: concept (v6.2, planning only, nothing is implemented)
 
-Status: **v6**, after six review rounds with Opus, an architecture review by Fable and the owner's decisions of Dec 2026. **No code of this concept exists and none is
+Status: **v6.2**, after six review rounds with Opus, an architecture review by Fable and the owner's decisions of Dec 2026. **No code of this concept exists and none is
 written before the owner gives an explicit "go".** The log at the bottom says what each round changed.
 
 ## 1. Purpose
@@ -91,10 +91,10 @@ Order is load-bearing for that stream (cities per faction, settler, resources, i
 
 ```
 world/         WorldSource (base class + capabilities), WorldFrame, ReliefLayer, SiteNames, RasterWorld, WorldCatalog      imports nothing of the engine
-maps/<id>/     generated map data + its definition (MapDef)                                                                imports world/ only
+maps/europe/    INTERIM: Europe's data as Dart (raster, terrain, sites) until Phase M moves all maps to binary assets (assets/maps/, see 16)   imports world/ only
 engine         models, rules, agents, commands:  TileMap -> world/ (by map id);  GameState -> models/game/scenario_state.dart
 scenario/      kit: Scenario, SetupPolicy, StartProfile, Factions, RegionLayer, Alliance/War, presets, ScenarioStart       imports the engine and world/
-scenarios/<id>/<id>.dart   one scenario                                                                                    imports the kit and maps/<id>
+scenarios/<id>/<id>.dart   one scenario                                                                                    imports the kit (and, interim, maps/europe)
 scenarios/scenarios.dart   ScenarioCatalog value: the ONLY composition root                                                imports all scenarios
 services/ (adapter), tools, app                                                                                            import everything
 ```
@@ -120,7 +120,7 @@ packages/game_core/lib/
   src/
     agents/                  untouched
     world/                   WorldSource (base class), WorldFrame, ReliefLayer, SiteNames, RasterWorld, WorldCatalog, MapBytesLoader
-    maps/europe/             generated data (raster, terrain, site names) + MapDef
+    (maps are data, not code: assets/maps/ at the repo root; src/world/ holds the loader and the RasterWorld that reads them)
     models/ rules/ services/ commands/    the engine; GameState holds ScenarioState (models/game/scenario_state.dart); TileMap holds a WorldSource by map id
     scenario/                the kit: scenario.dart, setup_policy.dart, start_profile.dart, factions.dart, region_layer.dart, presets/{era,city}.dart, scenario_start.dart,
                              start/{players,city_founder,city_builder,iron,research_seed,relations}.dart   (small files called in a fixed order)
@@ -128,7 +128,8 @@ packages/game_core/lib/
 flutter_app/lib/
   providers (one file, the only importer of scenarios.dart): scenarioCatalogProvider, activeScenarioProvider, factionViewProvider
   screens/start/:  GameStarter (one start flow), ScenarioMenu (from the catalog), ScenarioSetupScreen (generic), GameOptionsPanel (shared, stateless)
-tool/scenario_maps/          map generator (later)
+assets/maps/<mapId>/          terrain.bin, regions/<layerId>.bin, manifest.json, preview.png   (binary data, loaded on demand; see 16)
+tool/scenario_maps/          the generic map pipeline + one small config per map and per region layer (see 16)
 ```
 
 ## 7. The scenario file
@@ -137,8 +138,8 @@ tool/scenario_maps/          map generator (later)
 // scenarios/europe_medieval/europe_medieval.dart  -- the ONLY file that says what this scenario is
 final europeMedieval = Scenario(
   id: 'europe_medieval', title: 'Europe, Middle Ages', blurb: '...', defaultFaction: 'DEU',
-  map: europeMap,                                  // MapDef: which terrain world, its frame (from maps/europe)
-  regions: europeRegions,                          // RegionLayer: borders, regionIndexAt(x, y), the list of regions (ids explicit, not positional)
+  mapId: 'europe',                                 // the terrain map (an asset, loaded on demand; frame and km per tile are in its header)
+  regions: 'europe_modern',                        // the region layer (an asset): borders, regions with explicit ids, the start sites
   factions: Factions.perRegion(overrides: {        // default: one faction per region ...
     'TUR': StartProfile(era: 3),                   // ... or Factions.grouped({'USA': [...regions], 'CSA': [...]}) for sides made of many regions
     'ISL': StartProfile(era: 1, cities: CityPreset.village),
@@ -163,7 +164,7 @@ final europeMedieval = Scenario(
 - **Variants are `copyWith`** (one top-level `copyWith` on `Scenario`): `gaul58 = romeBase.copyWith(start: ...)`. A campaign node can override the same way.
 - **Where the file stops.** Decisions and differences are in the file. **Bulk data** (hundreds of historical start armies, fleets and cities with coordinates) is a data module next to the map, referenced by name.
 - **A campaign** is also one file: `Campaign(id, nodes: [...])`; progress is stored by the app next to the settings.
-- **City counts.** Today `EuropeNation.cities` (count by GDP) sits in the map data. The clean cut is that the map carries a `strength` and the scenario decides the count; for Europe 2020 the data stays as it is
+- **City counts.** Today `EuropeNation.cities` (count by GDP) is computed in the generator and sits in the map data. The cut is made **in PR 3**: the region data carries a `strength` (the GDP) and enough ordered sites, and **the scenario file decides the count** (for Europe 2020 a `CityCount.byStrength(tiers: [(1000000, 8), (250000, 7), (50000, 6)], otherwise: 5)` that reproduces today's numbers, so the goldens stay identical).
   (behaviour-preserving) and the cut is made with the second map.
 
 `ScenarioState` (the only new `GameState` field, optional, JSON only when set) lives in **`models/game/scenario_state.dart`** (the engine must be able to hold it): `{'id': ..., 'factions': {playerId: factionId}}`, keys sorted.
@@ -273,14 +274,15 @@ A scenario that seeds research should give the faction its libraries (and a univ
 | PR | Content | Proof |
 |---|---|---|
 | 1 | **Tests only** (below) | green on `main` |
-| 2 | **The world seam (H2)**: `world/` with the capabilities, `RasterWorld`, `maps/europe/`, `WorldCatalog`; `TileMap(mapId:)` with the `scenario` getter kept; `CityArea` via `siteNames`; the barrel split; the import tests | goldens identical; `determinism_check` |
-| 3 | **`ScenarioState` + `GameState.scenario` (H1); a minimal `Scenario` / `ScenarioCatalog`; `ScenarioStart.build` porting Europe 1:1 in the small files; the adapter with `adoptGame`; `scenarios/europe_2020/europe_2020.dart`; delete `EuropeStartService`** (no kit-only PR: the kit grows with its first user) | goldens identical (incl. `idCalls`) |
+| 2 | **The world seam (H2)**: `world/` with the capabilities, `RasterWorld` (built **`RasterWorld.fromBytes(...)`**: Europe's Dart constant is just one byte source for now), a 16-bit-capable region API, `WorldCatalog` with `ensureLoaded` as a no-op for now; `maps/europe/` stays Dart (interim); `TileMap(mapId:)` with the `scenario` getter kept; `CityArea` via `siteNames`; the barrel split; the import tests | goldens identical; `determinism_check` |
+| 3 | **`ScenarioState` + `GameState.scenario` (H1); a minimal `Scenario` / `ScenarioCatalog`; `ScenarioStart.build` porting Europe 1:1 in the small files; the adapter with `adoptGame` (the start adapter and the save-load path are already **async** and call `ensureLoaded`); the city count moves from the data to the scenario file (7); `scenarios/europe_2020/europe_2020.dart`; delete `EuropeStartService`** (no kit-only PR: the kit grows with its first user) | goldens identical (incl. `idCalls`) |
 | 4 | Providers + `FactionView` on `factionOf` (display matches by faction id, not by name or position); the menu from the catalog | widget tests |
 | 5 | Extract `GameOptionsPanel` (a pure refactor) | widget tests of both screens |
 | 6 | `ScenarioSetupScreen` + `SetupPolicy` (`GameStarter` folds the three start call sites) | `scenario_flow_test` ported with the same keys |
 | 7 | `StartProfile`, era presets, city presets, research seed; tests of the central tables | goldens for Europe 2020 unchanged |
 | 8 | **The technical proof scenario** "Europe, Middle Ages" on the Europe map | the AI plays it without errors; measurements |
-| later | the world phase (the five maximum-scale work items of 10.5, incl. `WorldFrame` for `isValidPosition`, the chunked asset, the codec), `strength` in the map data, the central alliance setting, the campaign | |
+| **M** | **The map phase (before the first scenario that needs a second map; see 16):** the Dart packer / codec with a round-trip test, `MapBytesLoader` + `FileMapLoader` (`maps_io.dart`), the flat `assets/maps/` folder, the generic pipeline with **Europe as config no. 1** (proof: decoded rasters and site lists identical to today's), pinned inputs and `requirements.txt`, `ScenarioMeta.group`, per-layer previews, the catalog smoke test, the CI path filters. Phase M only swaps the byte source and the generator, because PR 2 and 3 are already shaped for it | regenerated Europe = today's; goldens unchanged |
+| later | the maximum-scale work items of 10.5 (`WorldFrame` for `isValidPosition`, the world picture from the raster, `ExploredArea` keys, the zoom floor), the central alliance setting, the campaign | |
 
 **Characterisation tests for PR 1** (beyond the world image hash and the city names): the full `state.toJson()` hash **plus `GameRng.idCalls`** after the Europe start for seeds 5 and 7 x DEU/FRA x one level with a non-empty
 handicap; the checksum after about 10 AI rounds (proves the eager level application is equivalent); Europe save -> load -> identical JSON; `aiProfileOf` and the level label before round 1; the `ExploredArea.showWorld` box on Europe;
@@ -315,6 +317,48 @@ Adopted (v6): maps below `TileMap` and scenarios above the engine, no exempt imp
 `MapBytesLoader` + `ensureLoaded`; PR order tests -> world seam -> port with a minimal kit; one vocabulary; three entry points instead of packages; the catalog through Riverpod; dead-code deletion.
 Not adopted now: moving `strength` out of the map data (with the second map); the optional `applySetupOptions` stays optional. Verified against the code in this review: no pub workspace; `models.dart` exports `europe_*`; `aiProfileOf` is read by the UI before round 1; the empty `providers.dart`; the undeclared `collection` import.
 
+## 16. Maps at scale (the owner expects 20+ scenarios, most with a map of their own)
+
+**Where the concept stood (honest):** it had `maps/<id>/` generated Dart data and a "general map pipeline later". That does not scale to 20+ maps: the generator (`tool/europe_map/build_europe.py`) is Europe-hardcoded (frame, projection centre, km per tile,
+the `NATIONS` list, free land, straits, the **start policy** `GDP_TIERS`, the site snapping per nation and the capital overrides all live in the script), the output is Dart source (every map referenced by the catalog lands in the web bundle and in compile time), and nothing said how a new map is added.
+Reviewed by Fable (software design). Planned now, built when the second map is needed (Phase M), with the seams prepared earlier (PR 2 and 3):
+
+**1. Three kinds of data, three owners.**
+| Kind | What | Lives in | Shared? |
+|---|---|---|---|
+| **Terrain map** (geography) | terrain raster (sea / river / lake / ford / land), relief (mountains), frame, km per tile, the **gazetteer** (real places: name, position, population, capital flag) | `assets/maps/<mapId>.terrain.bin` | by every scenario on the same land (Europe 2020, medieval, WW1 share `europe`) |
+| **Region layer** (politics) | border raster (region ids, 16-bit capable) + region table (id, name, label anchor, colour hint, `strength`) + **the start sites** (per region: capital, ordered sites, spares, the minimum gap; snapped onto the region's own land) + an optional per-scenario **name override** (Constantinople / Istanbul) | `assets/maps/<mapId>.<layerId>.regions.bin` | per scenario or date (modern borders, 1914, 1250) |
+| **Start data** (bulk) | historical armies, fleets, start cities with coordinates | a data module next to the scenario file | per scenario |
+A region layer has **exactly the terrain's frame and resolution** and is bound to one terrain map (its header holds the terrain id and hash). "One map per scenario" therefore costs one new region layer when the land exists and a terrain map only for a new land.
+A **different resolution or a sub-frame** is a **new terrain map id**, produced by the pipeline with `"extends": "europe"` plus a frame or km override. Never crop at runtime: tile coordinates are baked into saves, the AI's keys and `TileMap._cellSeed`.
+
+**2. Only ids are Dart; all bulk data is binary and self-describing.** A scenario names its map and layer by id (`mapId: 'europe'`, `regions: 'europe_1914'`); there is **no Dart `MapDef` and no separate manifest**: the binary header holds the frame, km per tile, the format version, the content hash (and for a layer the bound terrain id), so there is one source of truth.
+The catalog stays a handful of small values, so 20+ scenarios do not grow the bundle. Bytes come through `MapBytesLoader` (the app: `rootBundle`; tools and tests: **`FileMapLoader`**, which walks up from `Directory.current` to the first folder containing `assets/maps`, with an environment override; it sits behind its own entry point
+`package:game_core/maps_io.dart`, because a `dart:io` import reachable from `game_core.dart` breaks the web build). Europe's current Dart data moves to the same format in Phase M.
+**Asset location:** `assets/maps/` at the repo root, **one flat folder** (`europe.terrain.bin`, `europe.europe_1914.regions.bin`, `europe.europe_1914.preview.png`): Flutter asset folders are not recursive, so a nested layout would need a `pubspec.yaml` line per map; the flat folder is declared once, like the existing `../assets/images/`.
+**Delivery:** the web fetches an asset when it is first read (on demand); **Android and iOS bundle every asset** (20 maps at about 5 MB is about 100 MB of app): an open point (a)).
+
+**3. One generic pipeline, configured by data.** `tool/scenario_maps/` replaces `build_europe.py`: shared steps (projection, rasterise, mountains from elevation, rivers, lakes, fords, the gazetteer, region rasters, start sites, preview, hashes) and **one small config file per terrain map and per region layer**. It stays **Python**
+(numpy and PIL do the real work; no rewrite in Dart): Python emits raw arrays plus JSON, **one Dart packer** (the codec, with a round-trip test) writes the binary, behind one wrapper command.
+- `maps/<mapId>.json`: projection and centre, frame (lon/lat bounds) or `extends`, km per tile, which Natural Earth layers, elevation zoom, switches (relief, rivers, lakes), minimum land patch, straits to carve, free-land areas.
+- `regions/<layerId>.json`: the border source (modern Natural Earth, a historical dataset for a year, or **hand-made GeoJSON** for what no dataset has: Roman provinces, the 1861 states), which polygons become which region, **the merge rules** (micro-states join the neighbour, Kosovo + Montenegro + North Macedonia, Russia out), free land, **capital overrides and the site rules**
+  (`RESERVE`, `MIN_GAP`), and a `strength` per region (e.g. GDP). The number of start sites per region is **region-config data** (for Europe: what today's GDP tiers produce), so the site selection, which depends on it globally, stays identical.
+- **Start policy leaves the generator:** the scenario decides how many start cities a faction gets from `strength`; the region data carries enough ordered sites for any count it may ask.
+- **Pinned and recorded:** the Natural Earth source is pinned to a commit (today `BASE` fetches `.../master/`, so the input SHA check fails as soon as upstream moves); Pillow and numpy are pinned in a `requirements.txt` (polygon rasterisation is not guaranteed stable across Pillow versions); the output header records the config hash, the input hashes, the tool versions and `schema: 1`.
+- **Europe is config no. 1, and the proof is defined as "the decoded rasters and the site lists are identical to today's"**, not "the same file". Assets are **committed**; the pipeline is **not** run in CI (network, 11 MB of elevation tiles, pinning).
+
+**4. Adding things (the checklist the design is judged by).**
+- *A scenario on an existing land:* a region config (if the borders differ) -> run the generator -> `scenarios/<id>/<id>.dart` -> one line in `scenarios.dart`.
+- *A scenario on a new land:* additionally a terrain config. **No engine code, no app code, no `pubspec.yaml` change in either case.**
+
+**5. The menu and the catalog with 20+ entries.** `ScenarioMeta` gets one small field, `group` (an era or theme), for the menu; **the list order in `scenarios.dart` is the order** (no `order` field). The thumbnail is the pipeline's **per region layer** `preview.png` (it shows borders). One **catalog smoke test**, parametrised over the catalog: every referenced map and layer exists and decodes, the
+layer's bound terrain id matches the scenario's map, the header hash verifies, the frame is inside the engine's ceiling. It is a test of our own build, not a validation of authors; the owner may veto it. **CI:** `tests.yml` triggers only on `packages/game_core/**`; add `assets/maps/**` and `tool/scenario_maps/**`, or the smoke test never runs on an asset change.
+No cache busting is planned (no save compatibility); the header hash covers integrity.
+
+**6. Open points, not blocking.** (a) **Size:** assets are committed, budget about 5 MB per map compressed; on mobile every asset is in the app (20+ maps and maximum-size worlds make this large): Git LFS for the repository, and for the apps a download-on-first-use mechanism or fewer / coarser maps must be decided when the total passes roughly 50 MB.
+A map is fetched whole before the start (the engine is synchronous), so very large maps cost download time; coarser resolution is the lever. (b) **Licensing and accuracy of historical border data** gates the content, not the code. (c) Loaded maps stay in memory for the session (only chunks are evicted); an optional `release(mapId)` when a game ends. (d) Each map has its own frame (tile (0, 0) in the middle, inside the engine's +-16,383);
+km per tile is per map and is not an engine constant.
+
 ## Review log
 
 - **Rounds 1 to 4 (Opus, v1 -> v4.2).** Verified against the code. Kept: pure start with a thin adapter; the registry as the one composition root; faction identity stored (`factionOf`);
@@ -327,3 +371,6 @@ Not adopted now: moving `strength` out of the map data (with the second map); th
 - **Round 5 (Opus, v5 -> v5.1; the owner asked to question everything, also the one-file idea).** The decisions hold against the code; caveats written down: a start alliance must not contain all players (the game would end at round 2) and the start bloc can be left from round 16; the coordinate ceiling is +-16,384 and `ExploredArea` already fits 5,000 x 2,500 (`WorldImage` at 4,096 binds); the AI searches are capped, so a huge map is played locally; `tool/saves/*` and free-game saves keep loading (optional field). The one-file shape is right **but not `const`** (`copyWith` variants are not const): immutable `final` values and a `final` registry; `SetupPolicy` needs a third state (`notApplicable`) and two remappings are named (AI level = `levels[0]`, start zoom = `mapSize`); the first slice needs the nine start side effects listed; `TileMap.scenario` becomes a map id.
 - **Owner decisions after v5.1 (v5.2).** Victory / defeat / scoring stay as in the free game permanently; **no timeline**; **no validation or limits for alliances** (and none for scenario authors in general); **maximum scale**: round 6 (Opus) found the real ceiling (+-16,383 per axis) and five work items (chunked lazy raster, `isValidPosition` from the world's frame, the world picture straight from the raster, `ExploredArea` keys and bit sets, the zoom floor from the world size); the verdict on the one-file structure: yes, with the data modules separate.
 - **Architecture review (Fable) -> v6.** See section 15: the map/scenario split (no exempt import), `ScenarioState` in the engine's model folder, `SetupPolicy` over `GameSetup`, one `StartProfile`, a Riverpod-free (not pure) start with pinned ids, eager AI profiles, `WorldSource` capabilities, the PR slicing starting with tests and the world seam. **This reverses "the engine is touched in two places only"**: `tile_map.dart`, `city_area.dart` and the barrel are touched early, behaviour-preserving, under goldens.
+- **Owner question: many maps (v6.1; reviewed by Fable).** The concept covered maps only in outline. Added section 16: terrain map / region layer / start data as three kinds of data; only metadata in Dart, everything bulky as binary assets fetched on demand; one generic pipeline configured by one small file per map and per region layer, Europe as config no. 1; start policy leaves the generator; a menu with groups; the checklist "a new scenario = data, no code"; Phase M in the PR plan; open points (repository size, licensing).
+- **Fable on section 16 (v6.2).** Right shape, five details corrected: start sites belong to the **region layer** (they snap onto a region's own land and depend on the start policy), only the gazetteer is terrain-level, plus an optional per-scenario name override; a **flat** asset folder (Flutter asset folders are not recursive), mobile bundles every asset (open point), and the CI path filters for `assets/maps/**` and `tool/scenario_maps/**`; **self-describing binaries** (no Dart `MapDef`, no manifest duplicate); pinned Natural Earth commit and Python dependencies, and the Europe proof redefined as decoded rasters and site lists identical; the async seams (`fromBytes`, `ensureLoaded`, `maps_io.dart` with `FileMapLoader`) pulled into PR 2 and 3; `order` and "build the assets in CI" cut.
+
