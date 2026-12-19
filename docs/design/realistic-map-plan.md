@@ -167,9 +167,7 @@ proves it right (test, analysis, screenshot against a reference).
   reaches into another package's folder.
 - Clean code, English comments, analysis issue count not above the current 72,
   existing tests stay green, the default map stays Classic.
-- One review at the very end: a single review of the whole work (not per package
-  or PR) by the largest model, followed by fixes. Per-package checks before that
-  are done by the integrator.
+- No separate review step at the end; the integrator checks every return.
 
 ## Documentation rule
 
@@ -210,11 +208,10 @@ Haiku writes:
 
 Integrator (the coordinating session): package 0, all contracts, the look (F),
 style decisions on models, a check of every return (the check command and one
-screenshot), merging and documentation. Final review of the whole work: one run
-by the largest model.
+screenshot), merging and documentation.
 
 Saving tokens: short briefs (goal, files, contract, check), short reports, few
-and small screenshots, one model per type for all eras, no per-PR second review.
+and small screenshots, one model per type for all eras, no second review.
 
 ## Release rhythm
 
