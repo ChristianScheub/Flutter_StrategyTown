@@ -739,16 +739,18 @@ class FogRules {
     final old = state.fogMemory[player] ?? FogMemory.empty;
     Map<String, RememberedBuilding>? next;
     Map<String, RememberedBuilding> edit() => next ??= Map.of(old.buildings);
-    final here = <String, Building>{};
     final all = state.buildings;
     // Within reach of [at]: only the buildings of the cells around it, in
     // list order.
     final nearCount = inSight == null ? _gameCells.placesNear(all, ax, ay, reach) : -1;
     final near = _BuildingCells.found;
+    // The buildings in sight by id (the last one of an id), in a table kept
+    // from call to call.
+    _SeenNow.begin(nearCount >= 0 ? nearCount : all.length);
     for (var k = 0, n = nearCount >= 0 ? nearCount : all.length; k < n; k++) {
       final b = all[nearCount >= 0 ? near[k] : k];
       if (!sees(b.position)) continue;
-      here[b.id] = b;
+      _SeenNow.put(b.id, b);
       if (side.contains(b.ownerID)) continue;
       final had = old.buildings[b.id];
       if (had == null || had.round != seenIn || !identical(had.building, b)) {
@@ -758,7 +760,7 @@ class FogRules {
     void forget(String key, RememberedBuilding r) {
       final b = r.building;
       if (!sees(b.position)) return;
-      final now = here[key];
+      final now = _SeenNow.get(key);
       if (now == null || now.position != b.position || side.contains(now.ownerID)) edit().remove(key);
     }
 
@@ -773,6 +775,66 @@ class FogRules {
     final changed = next;
     if (changed == null) return state;
     return state.copyWith(fogMemory: {...state.fogMemory, player: FogMemory(changed)});
+  }
+}
+
+/// The buildings a player sees by id, for one look of [FogRules._remember]: an
+/// open table (no map made per look) that every look starts anew.
+final class _SeenNow {
+  _SeenNow._();
+
+  static var _keys = List<String?>.filled(256, null);
+  static var _values = List<Building?>.filled(256, null);
+  static var _stamp = Int32List(256);
+  static var _gen = 0;
+
+  /// Starts a table for up to [count] buildings.
+  static void begin(int count) {
+    var cap = _keys.length;
+    if (count * 2 > cap) {
+      while (cap < count * 2) {
+        cap *= 2;
+      }
+      _keys = List<String?>.filled(cap, null);
+      _values = List<Building?>.filled(cap, null);
+      _stamp = Int32List(cap);
+      _gen = 0;
+    }
+    if (++_gen >= 0x3fffffff) {
+      _stamp.fillRange(0, _stamp.length, 0);
+      _gen = 1;
+    }
+  }
+
+  /// Notes [b] for [id] (a later one of the same id takes the place).
+  static void put(String id, Building b) {
+    final keys = _keys, stamp = _stamp, gen = _gen;
+    final mask = keys.length - 1;
+    var i = id.hashCode & mask;
+    while (true) {
+      if (stamp[i] != gen) {
+        stamp[i] = gen;
+        keys[i] = id;
+        _values[i] = b;
+        return;
+      }
+      if (identical(keys[i], id) || keys[i] == id) {
+        _values[i] = b;
+        return;
+      }
+      i = (i + 1) & mask;
+    }
+  }
+
+  static Building? get(String id) {
+    final keys = _keys, stamp = _stamp, gen = _gen;
+    final mask = keys.length - 1;
+    var i = id.hashCode & mask;
+    while (stamp[i] == gen) {
+      if (identical(keys[i], id) || keys[i] == id) return _values[i];
+      i = (i + 1) & mask;
+    }
+    return null;
   }
 }
 
