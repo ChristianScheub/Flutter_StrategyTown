@@ -5,6 +5,7 @@ import 'package:game_core/game_core.dart';
 
 import '../../services/autopilot/hub_provider.dart';
 import '../../services/first_steps/first_steps.dart';
+import '../../ui_scene/map_style.dart';
 import 'mode_chip.dart' show areasOn;
 import '../../services/autopilot/hub_settings.dart' show ControlMode;
 import 'hud_style.dart';
@@ -531,6 +532,7 @@ class _MoreWindowState extends ConsumerState<MoreWindow> {
   List<_Entry> get _settingsRows => [
         _Entry(const ValueKey('more-ai_difficulty'), Icons.speed, 'AI difficulty', '', () => d.onAction('ai_difficulty')),
         _Entry(const ValueKey('more-recording'), Icons.fiber_manual_record, 'Recording', '', () => d.onAction('recording')),
+        _Entry(const ValueKey('more-map_style'), Icons.terrain_outlined, 'Map', ref.watch(mapStyleProvider).label, () => d.onAction('map_style')),
       ];
 
   List<_Entry> get _helpRows => [
@@ -553,7 +555,7 @@ class _MoreWindowState extends ConsumerState<MoreWindow> {
             (d.reportCount ?? 0) > 0 ? '${d.reportCount} entries' : 'quiet', d.onReport!, badge: (d.reportCount ?? 0) > 0 ? '${d.reportCount}' : null),
       _Entry(const ValueKey('more-saveload'), Icons.save_outlined, 'Save & load', 'save, load, new game', () => _page('Save & load', Icons.save_outlined, _saveRows)),
       _Entry(const ValueKey('more-players'), Icons.group_outlined, 'Players', 'multiplayer · switch', () => _page('Players', Icons.group_outlined, _playerRows)),
-      _Entry(const ValueKey('more-settings'), Icons.settings_outlined, 'Settings', 'AI level · recording', () => _page('Settings', Icons.settings_outlined, _settingsRows)),
+      _Entry(const ValueKey('more-settings'), Icons.settings_outlined, 'Settings', 'AI · recording · map', () => _page('Settings', Icons.settings_outlined, _settingsRows)),
       _Entry(const ValueKey('more-help'), Icons.explore_outlined, 'Help', 'First steps $steps of ${FirstStep.values.length}', () => _page('Help', Icons.explore_outlined, _helpRows),
           badge: _steps.enabledThisGame && steps < FirstStep.values.length ? '${FirstStep.values.length - steps}' : null),
     ];

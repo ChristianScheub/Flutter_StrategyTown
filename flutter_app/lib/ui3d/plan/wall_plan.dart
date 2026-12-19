@@ -118,9 +118,8 @@ abstract final class WallPlanner {
     }
     // Nobody builds on another player's city tiles: a gap in the plan.
     if (BuildRules.zoneError(state, playerId, wall, at) == ActionError.foreignCityArea) return PlanSpot.blocked;
-    // A mountain with iron can be walked on, but the architect cannot build
-    // on mountains: a walker could slip through there.
-    if (tile.type == TileType.mountain) return PlanSpot.blocked;
+    // Walls stand on any land a walker can use, forest, wheat, stone and a
+    // mountain with iron included (see Tile.canBuildDefenceOn).
     return PlanSpot.wall;
   }
 

@@ -406,7 +406,7 @@ class BuildRules {
       return ActionResult.fail(state, ActionError.needsCoast);
     }
     final tile = state.map.getTile(position);
-    if (!tile.canBuildOn) return ActionResult.fail(state, ActionError.cannotBuildHere);
+    if (!tile.canBuildOnFor(type)) return ActionResult.fail(state, ActionError.cannotBuildHere);
 
     final zone = zoneError(state, playerId, type, position);
     if (zone != null) return ActionResult.fail(state, zone);
