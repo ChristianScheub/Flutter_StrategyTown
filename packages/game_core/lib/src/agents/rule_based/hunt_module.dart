@@ -293,7 +293,7 @@ class HuntModule {
         final qi = (ay + reach) * side + (ax + reach);
         if ((cell[qi] >> 2) == run) continue; // found, or known not to be walkable
         final x = home.x + ax, y = home.y + ay;
-        if (!map.getTileAt(x, y).isWalkable && !dams.contains(_key(x, y))) {
+        if (!map.isWalkableAt(x, y) && !dams.contains(_key(x, y))) {
           cell[qi] = tag | 2;
           continue;
         }
@@ -374,7 +374,7 @@ class HuntModule {
         final d = dx.abs() + dy.abs();
         if (d > reach) continue;
         final x = home.x + dx, y = home.y + dy;
-        if (!map.getTileAt(x, y).isWalkable || land.contains(_key(x, y))) continue;
+        if (!map.isWalkableAt(x, y) || land.contains(_key(x, y))) continue;
         if (mem.huntSeen.contains(_cellOf(x, y))) continue;
         final p = Position(x: x, y: y);
         if (!_byOpenWater(map, x, y)) continue;
@@ -419,7 +419,7 @@ class HuntModule {
       for (final d in const [(1, 0), (-1, 0), (0, 1), (0, -1)]) {
         final x = q.x + d.$1, y = q.y + d.$2;
         final k = _key(x, y);
-        if (seen.contains(k) || land.contains(k) || !map.getTileAt(x, y).isWalkable) continue;
+        if (seen.contains(k) || land.contains(k) || !map.isWalkableAt(x, y)) continue;
         seen.add(k);
         queue.add(Position(x: x, y: y));
       }
@@ -450,7 +450,7 @@ class HuntModule {
       for (var dx = -r; dx <= r; dx++) {
         for (final dy in {r - dx.abs(), -(r - dx.abs())}) {
           final x = goal.x + dx, y = goal.y + dy;
-          if (land.contains(_key(x, y)) && s.state.map.getTileAt(x, y).isWalkable) {
+          if (land.contains(_key(x, y)) && s.state.map.isWalkableAt(x, y)) {
             spot = Position(x: x, y: y);
             break search;
           }
@@ -583,7 +583,7 @@ class HuntModule {
       for (final d in const [(1, 0), (-1, 0), (0, 1), (0, -1)]) {
         final x = p.x + d.$1, y = p.y + d.$2;
         final k = _key(x, y);
-        if (theirs.contains(k) || !map.getTileAt(x, y).isWalkable) continue;
+        if (theirs.contains(k) || !map.isWalkableAt(x, y)) continue;
         theirs.add(k);
         queue.add(Position(x: x, y: y));
       }
@@ -609,7 +609,7 @@ class HuntModule {
         for (final d in const [(1, 0), (-1, 0), (0, 1), (0, -1)]) {
           final x = w.x + d.$1, y = w.y + d.$2;
           final k = _key(x, y);
-          if (land.contains(k) && map.getTileAt(x, y).isWalkable && !built.contains(k)) {
+          if (land.contains(k) && map.isWalkableAt(x, y) && !built.contains(k)) {
             // Found: from my shore tile over to theirs.
             final out = <(Position, Position)>[];
             var stand = Position(x: x, y: y);

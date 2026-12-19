@@ -122,6 +122,29 @@ class TileMap extends Equatable {
     return _generatedByKey[k] = (_generated[key] ??= _withFish(_generateTile(p)));
   }
 
+  /// Whether the tile at ([x], [y]) is walkable: the same as
+  /// `getTileAt(x, y).isWalkable`, read from a table of bytes kept per chunk of
+  /// the generated tiles instead of the tiles themselves.
+  bool isWalkableAt(int x, int y) {
+    if (_TileGrid.covers(x, y)) {
+      // The overrides are set up first (that marks the tiles they change).
+      final overrides = _overridesInt;
+      final grid = _grid;
+      final chunk = _TileGrid.chunkOf(x, y), slot = _TileGrid.slotOf(x, y);
+      final changed = grid._changed[chunk];
+      if (changed != null && changed[slot] == 1) {
+        final over = overrides.at(_intKey(x, y), x, y);
+        if (over != null) return over.isWalkable;
+      }
+      final walk = grid._walkable[chunk];
+      if (walk != null) {
+        final known = walk[slot];
+        if (known != 0) return known == 1;
+      }
+    }
+    return getTileAt(x, y).isWalkable;
+  }
+
   Tile _lookUp(Position position) {
     final key = _tileKey(position);
     return _overrides[key] ?? (_generated[key] ??= _withFish(_generateTile(position)));
@@ -624,6 +647,9 @@ class _TileGrid {
   final List<List<Tile?>?> _tiles = List.filled(_chunks * _chunks, null);
   final List<Uint8List?> _changed = List.filled(_chunks * _chunks, null);
 
+  /// Per generated tile: 1 if it is walkable, 2 if not, 0 if it is not known yet.
+  final List<Uint8List?> _walkable = List.filled(_chunks * _chunks, null);
+
   static bool covers(int x, int y) => x >= -_half && x < _half && y >= -_half && y < _half;
 
   // Only asked for tiles it [covers]: x + _half and y + _half are then
@@ -640,8 +666,10 @@ class _TileGrid {
 
   Tile? tileAt(int chunk, int slot) => _tiles[chunk]?[slot];
 
-  void put(int chunk, int slot, Tile tile) =>
-      (_tiles[chunk] ??= List<Tile?>.filled(_side * _side, null))[slot] = tile;
+  void put(int chunk, int slot, Tile tile) {
+    (_tiles[chunk] ??= List<Tile?>.filled(_side * _side, null))[slot] = tile;
+    (_walkable[chunk] ??= Uint8List(_side * _side))[slot] = tile.isWalkable ? 1 : 2;
+  }
 
   void markOverridden(int x, int y) {
     if (!covers(x, y)) return;

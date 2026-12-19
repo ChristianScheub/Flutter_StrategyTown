@@ -453,7 +453,7 @@ class InitGameForGuiService {
       final x = queue[head], y = queue[head + 1];
       for (final d in const [(1, 0), (-1, 0), (0, 1), (0, -1)]) {
         final nx = x + d.$1, ny = y + d.$2;
-        if (seen.contains(key(nx, ny)) || !map.getTileAt(nx, ny).isWalkable) continue;
+        if (seen.contains(key(nx, ny)) || !map.isWalkableAt(nx, ny)) continue;
         seen.add(key(nx, ny));
         queue..add(nx)..add(ny);
       }
@@ -508,7 +508,7 @@ final class _WalkableRegion {
         final nx = k == 0 ? x + 1 : (k == 1 ? x - 1 : x);
         final ny = k == 2 ? y + 1 : (k == 3 ? y - 1 : y);
         final nk = _key(nx, ny);
-        if (seen.contains(nk) || !map.getTileAt(nx, ny).isWalkable) continue;
+        if (seen.contains(nk) || !map.isWalkableAt(nx, ny)) continue;
         seen.add(nk);
         queue..add(nx)..add(ny);
         if (nk == key) found = true;

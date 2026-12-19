@@ -757,7 +757,7 @@ class AiPlan {
       var known = (c >> 3) == run;
       if (!known || c & 3 == 0) {
         final flags = known ? c & 4 : 0;
-        if (map.getTileAt(px + 1, py).isWalkable || !noDams && dams.contains((px + 1 + 16384) * 32768 + (py + 16384))) {
+        if (map.isWalkableAt(px + 1, py) || !noDams && dams.contains((px + 1 + 16384) * 32768 + (py + 16384))) {
           cell[qi] = tag | flags | 2;
           queue[n] = qi;
           qx[n] = px + 1;
@@ -772,7 +772,7 @@ class AiPlan {
       known = (c >> 3) == run;
       if (!known || c & 3 == 0) {
         final flags = known ? c & 4 : 0;
-        if (map.getTileAt(px - 1, py).isWalkable || !noDams && dams.contains((px - 1 + 16384) * 32768 + (py + 16384))) {
+        if (map.isWalkableAt(px - 1, py) || !noDams && dams.contains((px - 1 + 16384) * 32768 + (py + 16384))) {
           cell[qi] = tag | flags | 2;
           queue[n] = qi;
           qx[n] = px - 1;
@@ -787,7 +787,7 @@ class AiPlan {
       known = (c >> 3) == run;
       if (!known || c & 3 == 0) {
         final flags = known ? c & 4 : 0;
-        if (map.getTileAt(px, py + 1).isWalkable || !noDams && dams.contains((px + 16384) * 32768 + (py + 1 + 16384))) {
+        if (map.isWalkableAt(px, py + 1) || !noDams && dams.contains((px + 16384) * 32768 + (py + 1 + 16384))) {
           cell[qi] = tag | flags | 2;
           queue[n] = qi;
           qx[n] = px;
@@ -802,7 +802,7 @@ class AiPlan {
       known = (c >> 3) == run;
       if (!known || c & 3 == 0) {
         final flags = known ? c & 4 : 0;
-        if (map.getTileAt(px, py - 1).isWalkable || !noDams && dams.contains((px + 16384) * 32768 + (py - 1 + 16384))) {
+        if (map.isWalkableAt(px, py - 1) || !noDams && dams.contains((px + 16384) * 32768 + (py - 1 + 16384))) {
           cell[qi] = tag | flags | 2;
           queue[n] = qi;
           qx[n] = px;
@@ -917,7 +917,7 @@ final class LandField {
         final qi = pi + 1;
         if ((cell[qi] >> 2) != run) {
           final qx = gx + ax, qy = gy + ay;
-          if (map.getTileAt(qx, qy).isWalkable || hasDams && dams.contains((qx + 16384) * 32768 + (qy + 16384))) {
+          if (map.isWalkableAt(qx, qy) || hasDams && dams.contains((qx + 16384) * 32768 + (qy + 16384))) {
             cell[qi] = tag | 2;
             steps[qi] = d;
             queue[n] = qi;
@@ -944,7 +944,7 @@ final class LandField {
         final qi = pi - 1;
         if ((cell[qi] >> 2) != run) {
           final qx = gx + ax, qy = gy + ay;
-          if (map.getTileAt(qx, qy).isWalkable || hasDams && dams.contains((qx + 16384) * 32768 + (qy + 16384))) {
+          if (map.isWalkableAt(qx, qy) || hasDams && dams.contains((qx + 16384) * 32768 + (qy + 16384))) {
             cell[qi] = tag | 2;
             steps[qi] = d;
             queue[n] = qi;
@@ -971,7 +971,7 @@ final class LandField {
         final qi = pi + w;
         if ((cell[qi] >> 2) != run) {
           final qx = gx + ax, qy = gy + ay;
-          if (map.getTileAt(qx, qy).isWalkable || hasDams && dams.contains((qx + 16384) * 32768 + (qy + 16384))) {
+          if (map.isWalkableAt(qx, qy) || hasDams && dams.contains((qx + 16384) * 32768 + (qy + 16384))) {
             cell[qi] = tag | 2;
             steps[qi] = d;
             queue[n] = qi;
@@ -998,7 +998,7 @@ final class LandField {
         final qi = pi - w;
         if ((cell[qi] >> 2) != run) {
           final qx = gx + ax, qy = gy + ay;
-          if (map.getTileAt(qx, qy).isWalkable || hasDams && dams.contains((qx + 16384) * 32768 + (qy + 16384))) {
+          if (map.isWalkableAt(qx, qy) || hasDams && dams.contains((qx + 16384) * 32768 + (qy + 16384))) {
             cell[qi] = tag | 2;
             steps[qi] = d;
             queue[n] = qi;

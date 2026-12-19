@@ -1428,7 +1428,7 @@ class AiView {
     final tx = target.x, ty = target.y;
     final sx = probe.position.x, sy = probe.position.y;
     bool enterable(int x, int y) =>
-        state.map.getTileAt(x, y).isWalkable && !blockedBuildings.contains(key(x, y));
+        state.map.isWalkableAt(x, y) && !blockedBuildings.contains(key(x, y));
     // A route ends at the target and only steps on enterable tiles. If the
     // target's area of such tiles is small and the probe is not next to it,
     // there is no route and the search below could only fail (it would look
@@ -1493,7 +1493,7 @@ class AiView {
       // one after the other (a loop over them keeps a dozen values on the stack).
       {
         final nx = px + 1, ny = py;
-        if (map.getTileAt(nx, ny).isWalkable) {
+        if (map.isWalkableAt(nx, ny)) {
           final ix = nx - ox, iy = ny - oy;
           if (ix >= 0 && ix < size && iy >= 0 && iy < size) {
             final at = ix * size + iy;
@@ -1530,7 +1530,7 @@ class AiView {
       }
       {
         final nx = px - 1, ny = py;
-        if (map.getTileAt(nx, ny).isWalkable) {
+        if (map.isWalkableAt(nx, ny)) {
           final ix = nx - ox, iy = ny - oy;
           if (ix >= 0 && ix < size && iy >= 0 && iy < size) {
             final at = ix * size + iy;
@@ -1567,7 +1567,7 @@ class AiView {
       }
       {
         final nx = px, ny = py + 1;
-        if (map.getTileAt(nx, ny).isWalkable) {
+        if (map.isWalkableAt(nx, ny)) {
           final ix = nx - ox, iy = ny - oy;
           if (ix >= 0 && ix < size && iy >= 0 && iy < size) {
             final at = ix * size + iy;
@@ -1604,7 +1604,7 @@ class AiView {
       }
       {
         final nx = px, ny = py - 1;
-        if (map.getTileAt(nx, ny).isWalkable) {
+        if (map.isWalkableAt(nx, ny)) {
           final ix = nx - ox, iy = ny - oy;
           if (ix >= 0 && ix < size && iy >= 0 && iy < size) {
             final at = ix * size + iy;
