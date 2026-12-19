@@ -82,6 +82,7 @@ class _Game3DScreenState extends ConsumerState<Game3DScreen> {
       _explored.clear();
     }
     _explored.see(next, next.currentPlayerId);
+    _explored.showWorld(next);
   }
 
   Future<void> _newGame({bool cancellable = true}) async {
@@ -121,6 +122,7 @@ class _Game3DScreenState extends ConsumerState<Game3DScreen> {
     });
     if (_explored.count == 0 && gameState.playerManager.playerIds.isNotEmpty) {
       _explored.see(gameState, gameState.currentPlayerId);
+      _explored.showWorld(gameState);
     }
     final me = gameState.currentPlayerId;
     final controller = ref.read(gameControllerProvider);

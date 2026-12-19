@@ -102,9 +102,14 @@ class _MiniMap3DState extends State<MiniMap3D> {
     if (e.count == 0) return;
     // The map by identity: hashing its tiles for every frame cost more than
     // drawing the image anew when a map with the same tiles comes along.
-    final key = Object.hash(e.count, e.minX, e.maxX, e.minY, e.maxY, identityHashCode(widget.map));
+    // Without fog of war the whole world is drawn (see ExploredArea.showWorld): only its box
+    // and the world matter then, not the map by identity (a building does not change a tile's
+    // type, and the map of a game changes with every building).
+    final key = e.showAll && e.box != null
+        ? Object.hash('all', e.frameMinX, e.frameMaxX, e.frameMinY, e.frameMaxY, widget.map.seed, widget.map.scenario)
+        : Object.hash(e.count, e.minX, e.maxX, e.minY, e.maxY, identityHashCode(widget.map));
     if (key == _imageKey && _image != null) return;
-    final w = e.maxX - e.minX + 1, h = e.maxY - e.minY + 1;
+    final w = e.frameMaxX - e.frameMinX + 1, h = e.frameMaxY - e.frameMinY + 1;
     if (w <= 0 || h <= 0 || w > 4096 || h > 4096) return;
     final recorder = ui.PictureRecorder();
     final canvas = Canvas(recorder);
@@ -112,11 +117,11 @@ class _MiniMap3DState extends State<MiniMap3D> {
     // 1x1 rectangle there fills); the tiles of one colour in one call: a call
     // per tile cost more than everything else of a new round on large maps.
     final byColour = <Color, List<double>>{};
-    for (final p in e.tiles) {
+    for (final p in e.shownTiles) {
       final colour = _colors[widget.map.getTile(p).type] ?? const Color(0xFF555555);
       (byColour[colour] ??= [])
-        ..add(p.x - e.minX + 0.5)
-        ..add(p.y - e.minY + 0.5);
+        ..add(p.x - e.frameMinX + 0.5)
+        ..add(p.y - e.frameMinY + 0.5);
     }
     final paint = Paint()
       ..strokeWidth = 1
@@ -131,8 +136,8 @@ class _MiniMap3DState extends State<MiniMap3D> {
     _image?.dispose();
     _image = img;
     _imageKey = key;
-    _ix0 = e.minX;
-    _iy0 = e.minY;
+    _ix0 = e.frameMinX;
+    _iy0 = e.frameMinY;
   }
 
   MiniMapFit _fit() {
@@ -140,10 +145,10 @@ class _MiniMap3DState extends State<MiniMap3D> {
     final c = widget.camera;
     var x0 = c.centerX - 12, x1 = c.centerX + 12, y0 = c.centerY - 12, y1 = c.centerY + 12;
     if (e.count > 0) {
-      x0 = x0 < e.minX ? x0 : e.minX.toDouble();
-      y0 = y0 < e.minY ? y0 : e.minY.toDouble();
-      x1 = x1 > e.maxX + 1 ? x1 : e.maxX + 1.0;
-      y1 = y1 > e.maxY + 1 ? y1 : e.maxY + 1.0;
+      x0 = x0 < e.frameMinX ? x0 : e.frameMinX.toDouble();
+      y0 = y0 < e.frameMinY ? y0 : e.frameMinY.toDouble();
+      x1 = x1 > e.frameMaxX + 1 ? x1 : e.frameMaxX + 1.0;
+      y1 = y1 > e.frameMaxY + 1 ? y1 : e.frameMaxY + 1.0;
     }
     return MiniMapFit.of(x0 - 2, y0 - 2, x1 + 2, y1 + 2, widget.size);
   }
@@ -272,7 +277,7 @@ class _MiniMap3DPainter extends CustomPainter {
     }
 
     for (final b in enemyBuildings) {
-      if (!explored.contains(b.position)) continue;
+      if (!explored.shows(b.position)) continue;
       dot(b.position, b.type == BuildingType.cityCenter ? 3.2 : 1.6, const Color(0xFFE5574B));
     }
     for (final b in myBuildings) {
