@@ -116,17 +116,7 @@ class MilitaryModule {
         if (unit == null || !unit.canAct) continue;
       }
       // Strike from where it stands.
-      final t = _focus;
-      Unit? best;
-      var bestValue = 0.0;
-      for (final e in AiView(s.state, s.playerId).enemyUnits) {
-        if (!CombatRules.canAttack(s.state, unit, e.position)) continue;
-        final value = t == null ? 1.0 : t.attackValue(unit, e);
-        if (value > bestValue) {
-          bestValue = value;
-          best = e;
-        }
-      }
+      final best = _bestStrike(unit);
       if (best != null) s.attack(unit.id, best.position);
     }
   }
@@ -249,18 +239,48 @@ class MilitaryModule {
   void _strikeFromPlace(String id) {
     final unit = _unit(id);
     if (unit == null || !unit.canAct) return;
+    final best = _bestStrike(unit);
+    if (best != null) s.attack(unit.id, best.position);
+  }
+
+  /// The enemy unit [unit] hits best from where it stands (the first of the
+  /// highest value), or null when none is in reach. Whether a tile can be
+  /// attacked depends on the tile alone, so it is asked once per tile and not
+  /// once per unit: a stack of a hundred units on one tile cost a hundred
+  /// questions of a hundred units each.
+  Unit? _bestStrike(Unit unit) {
+    final cap = unit.combatCapability;
+    if (cap == null || !unit.canAct) return null;
     final t = _focus;
+    final state = s.state;
+    final from = unit.position;
     Unit? best;
     var bestValue = 0.0;
-    for (final e in AiView(s.state, s.playerId).enemyUnits) {
-      if (!CombatRules.canAttack(s.state, unit, e.position)) continue;
+    var lastKey = -1, lastOk = false;
+    Map<int, bool>? known;
+    final enemies = AiView(state, s.playerId).enemyUnits;
+    for (var i = 0; i < enemies.length; i++) {
+      final e = enemies[i];
+      final p = e.position;
+      if (!cap.canAttackAt(from, p)) continue;
+      final key = (p.x + 16384) * 32768 + (p.y + 16384);
+      final bool ok;
+      if (key == lastKey) {
+        ok = lastOk;
+      } else {
+        final seen = known ??= <int, bool>{};
+        ok = seen[key] ??= CombatRules.canAttack(state, unit, p);
+        lastKey = key;
+        lastOk = ok;
+      }
+      if (!ok) continue;
       final value = t == null ? 1.0 : t.attackValue(unit, e);
       if (value > bestValue) {
         bestValue = value;
         best = e;
       }
     }
-    if (best != null) s.attack(unit.id, best.position);
+    return best;
   }
 
   /// How close (tiles) an enemy that can capture must be before a city gets
