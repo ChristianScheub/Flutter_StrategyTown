@@ -283,7 +283,7 @@ class Tactics {
 
   _Near _nearUncached(int px, int py, int radius) {
     if (!_ready) _prepare();
-    final all = enemies, xs = _enemyX!, ys = _enemyY!;
+    final all = enemies, xs = _enemyX, ys = _enemyY;
     final n = all.length;
     // The places of the enemies as numbers in two arrays, so the many that
     // are far are passed without looking at their unit and its position.
@@ -297,12 +297,12 @@ class Tactics {
   }
 
   bool _ready = false;
-  Int32List? _enemyX, _enemyY;
-  // For each enemy: the turns it gets before mine, how far it strikes, its
-  // actions, and its strength (worked out when first asked).
-  late final Int32List _enemyTurns, _enemyReach, _enemyActions;
-  late final Float64List _enemyPower;
-  late final Uint8List _enemyPowerKnown;
+  // For each enemy: where it stands, the turns it gets before mine, how far
+  // it strikes, its actions, and its strength (worked out when first asked).
+  Int32List _enemyX = Int32List(0), _enemyY = Int32List(0);
+  Int32List _enemyTurns = Int32List(0), _enemyReach = Int32List(0), _enemyActions = Int32List(0);
+  Float64List _enemyPower = Float64List(0);
+  Uint8List _enemyPowerKnown = Uint8List(0);
 
   void _prepare() {
     final all = enemies, n = all.length;
@@ -326,18 +326,6 @@ class Tactics {
     _ready = true;
   }
 
-  /// How many strikes the enemy at place [i] of [enemies] makes on [p] before
-  /// my next turn (as [_strikesOn]).
-  int _strikesAt(int i, int px, int py) {
-    final k = _enemyTurns[i];
-    if (k == 0) return 0;
-    final d = (_enemyX![i] - px).abs() + (_enemyY![i] - py).abs();
-    final r = _enemyReach[i];
-    if (d <= r) return k >= 2 ? 2 : 1;
-    if (k >= 2 && d <= r + _enemyActions[i]) return 1;
-    return 0;
-  }
-
   // The unit and the enemies near it the damages below were worked out for.
   Unit? _damageUnit;
   _Near? _damageNear;
@@ -356,11 +344,24 @@ class Tactics {
       _damageKnown = Uint8List(count);
     }
     final damages = _damages, known = _damageKnown, units = near.units;
+    final xs = _enemyX, ys = _enemyY, turns = _enemyTurns, reach = _enemyReach, actions = _enemyActions;
     final px = p.x, py = p.y;
     var sum = 0.0;
     for (var j = 0; j < count; j++) {
-      final strikes = _strikesAt(at[j], px, py);
-      if (strikes == 0) continue;
+      // How many strikes the enemy makes on [p] before my next turn (as [_strikesOn]).
+      final i = at[j];
+      final k = turns[i];
+      if (k == 0) continue;
+      final d = (xs[i] - px).abs() + (ys[i] - py).abs();
+      final r = reach[i];
+      int strikes;
+      if (d <= r) {
+        strikes = k >= 2 ? 2 : 1;
+      } else if (k >= 2 && d <= r + actions[i]) {
+        strikes = 1;
+      } else {
+        continue;
+      }
       double dmg;
       if (known[j] != 0) {
         dmg = damages[j];
@@ -378,11 +379,16 @@ class Tactics {
   double _enemyPowerNear(Position p, _Near near) {
     if (!_ready) _prepare();
     final at = near.at, count = at.length, power = _enemyPower, known = _enemyPowerKnown;
+    final xs = _enemyX, ys = _enemyY, turns = _enemyTurns, reach = _enemyReach, actions = _enemyActions;
     final px = p.x, py = p.y;
     var sum = 0.0;
     for (var j = 0; j < count; j++) {
       final i = at[j];
-      if (_strikesAt(i, px, py) == 0) continue;
+      final k = turns[i];
+      if (k == 0) continue;
+      final d = (xs[i] - px).abs() + (ys[i] - py).abs();
+      final r = reach[i];
+      if (d > r && !(k >= 2 && d <= r + actions[i])) continue;
       if (known[i] == 0) {
         power[i] = AiView.powerOf(state, enemies[i]);
         known[i] = 1;
