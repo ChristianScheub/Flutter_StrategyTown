@@ -11,6 +11,28 @@ popups stay as they are. The current 3D map stays the default.
 - Models can be swapped later (for example generated or bought assets) without code
   changes: a model is a file plus a small table entry.
 
+## Quality target
+
+The realistic mode is the mode for strong devices: it aims at the best look the
+engine can give, not at saving GPU. Optimising for weaker devices comes later
+(quality tiers); the classic map stays for battery saving and weak devices.
+
+- Terrain: layered ground textures with relief, per-area detail, roads, fields,
+  cliffs with rock strata, snow, wet shore.
+- Water: animated waves from a custom shader, depth colour, shore foam,
+  reflections of sky and objects, light on the surface.
+- Vegetation: trees with real leaf cards and many variants, grass tufts, bushes,
+  reeds; wind sway.
+- Models: not primitive shapes. Drafts are built in a modelling tool with bevels,
+  displaced stone, timber, tiles and props, baked from a high-detail version into
+  normal maps, with large textures and PBR materials. Final art can replace them
+  later through the model table.
+- Look: shadows, ambient occlusion, reflections, bloom, god rays, depth of field,
+  fog and haze, colour grading, a physical sky with a time of day, smoke from
+  chimneys, small animations (flags, mill sails, boats).
+- Honest limit: drafts made from scripts will not reach hand-made studio art for
+  every model; the model table makes replacing the weakest ones cheap.
+
 ## Engine
 
 `flutter_scene` (built on Flutter GPU). It lists iOS, Android and web (a WebGL2
