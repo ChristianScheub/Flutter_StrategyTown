@@ -326,7 +326,7 @@ class InitGameForGuiService {
     // or mountains): see [_regionOk].
     final map = gameState.map;
     final smallRegion = <int>{};
-    Set<int>? mainRegion;
+    _WalkableRegion? mainRegion;
 
     // Startwinkel für den ersten Spieler - zufällig, um Variation zu haben
     final random = GameRng.misc;
@@ -431,7 +431,7 @@ class InitGameForGuiService {
       
       positions.add(validPosition);
       // The land of the first player is the land of all.
-      if (i == 0) mainRegion = _walkableRegion(map, validPosition, _mainRegionCap);
+      if (i == 0) mainRegion = _WalkableRegion(map, validPosition, _mainRegionCap);
     }
     
     return positions;
@@ -464,13 +464,57 @@ class InitGameForGuiService {
   /// Whether [p] may be a start: the first start must lie on a large region,
   /// every later one on the region of the first ([mainRegion]). Regions found
   /// to be small are remembered in [smallRegion].
-  static bool _regionOk(TileMap map, Position p, Set<int>? mainRegion, Set<int> smallRegion) {
+  static bool _regionOk(TileMap map, Position p, _WalkableRegion? mainRegion, Set<int> smallRegion) {
     int key(int x, int y) => (x + 100000) * 200001 + (y + 100000);
     if (mainRegion != null) return mainRegion.contains(key(p.x, p.y));
     if (smallRegion.contains(key(p.x, p.y))) return false;
     final region = _walkableRegion(map, p, _largeRegion);
     if (region.length >= _largeRegion) return true;
     smallRegion.addAll(region);
+    return false;
+  }
+}
+
+/// What `InitGameForGuiService._walkableRegion` gives (the walkable tiles
+/// reachable on foot from a tile, at most `cap` of them, as keys), found only as
+/// far as the questions asked of it need. A question about a tile the fill has
+/// not met yet goes on filling, in the same order, until the tile is found or
+/// the fill is over (no more tiles, or `cap` of them): so the answer is the
+/// same as with the whole fill done up front, and tiles that no question
+/// concerns are never looked at (a game with one player asks nothing).
+final class _WalkableRegion {
+  _WalkableRegion(this._map, Position from, this._cap) {
+    _seen.add(_key(from.x, from.y));
+    _queue..add(from.x)..add(from.y);
+  }
+
+  final TileMap _map;
+  final int _cap;
+  final Set<int> _seen = <int>{};
+  final List<int> _queue = <int>[];
+  int _head = 0;
+
+  static int _key(int x, int y) => (x + 100000) * 200001 + (y + 100000);
+
+  /// Whether the tile with this key is in the region.
+  bool contains(int key) {
+    if (_seen.contains(key)) return true;
+    final seen = _seen, queue = _queue, map = _map;
+    while (_head < queue.length && seen.length < _cap) {
+      final x = queue[_head], y = queue[_head + 1];
+      _head += 2;
+      var found = false;
+      for (var k = 0; k < 4; k++) {
+        final nx = k == 0 ? x + 1 : (k == 1 ? x - 1 : x);
+        final ny = k == 2 ? y + 1 : (k == 3 ? y - 1 : y);
+        final nk = _key(nx, ny);
+        if (seen.contains(nk) || !map.getTileAt(nx, ny).isWalkable) continue;
+        seen.add(nk);
+        queue..add(nx)..add(ny);
+        if (nk == key) found = true;
+      }
+      if (found) return true;
+    }
     return false;
   }
 }
