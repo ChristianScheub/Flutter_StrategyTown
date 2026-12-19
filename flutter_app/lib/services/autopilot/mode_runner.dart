@@ -19,6 +19,7 @@ class ModeRunner extends ChangeNotifier {
     required this.releaseSide,
     required this.endTurn,
     void Function(void Function())? schedule,
+    this.pace = Duration.zero,
   }) : _schedule = schedule ?? scheduleMicrotask;
 
   final GameState Function() read;
@@ -32,6 +33,10 @@ class ModeRunner extends ChangeNotifier {
   /// Ends the round (the computer opponents move, the round finishes).
   final Future<void> Function() endTurn;
   final void Function(void Function()) _schedule;
+
+  /// The pause between rounds that run on their own, so that the units are seen
+  /// moving on the map (zero: none, as in tests).
+  final Duration pace;
 
   /// What was done this round, waiting for the player's confirmation.
   RoundDigest? pending;
@@ -48,19 +53,46 @@ class ModeRunner extends ChangeNotifier {
   (int, String)? _played;
   bool _busy = false;
 
+  /// What the end of the last round brought (research finished, promotions, an
+  /// era): the notices of the game stay quiet in the full mode, it goes into the digest.
+  RoundNews _news = const RoundNews();
+
+  /// The digests of the rounds that ran on their own since the last one read.
+  final List<RoundDigest> _batch = [];
+
   bool get isFull => settings().mode == ControlMode.full;
+
+  /// The computer player plays: the game keeps its notices (research done,
+  /// promotions, the round banner) to itself, they are in the digest.
+  bool get quiet => isFull;
+
+  /// Rounds are running on their own (no digest until they are through).
+  bool get running => isFull && skipLeft > 0;
+
+  /// Reads the digest after the round that is playing now instead of letting more rounds run.
+  void stopAfterRound() {
+    if (skipLeft == 0) return;
+    skipLeft = 0;
+    notifyListeners();
+  }
 
   /// To be called on every change of the game state.
   void observe(GameState? before, GameState next) {
     if (before == null || !isFull) return;
     final me = next.currentPlayerId;
     final newTurn = next.turn != before.turn || me != before.currentPlayerId;
+    if (next.turn == before.turn + 1 && next.isHumanPlayer(me)) {
+      final news = RoundNews.between(before, next, me);
+      if (!news.isEmpty) _news = news;
+    }
     if (newTurn && next.isHumanPlayer(me) && !next.isGameOver) _schedule(() => startRound());
   }
 
   void clearAll() {
     pending = null;
     history.clear();
+    _batch.clear();
+    _news = const RoundNews();
     skipLeft = 0;
     handedBackAt = null;
     _played = null;
@@ -79,6 +111,7 @@ class ModeRunner extends ChangeNotifier {
     final me = read().currentPlayerId;
     pending = null;
     skipLeft = 0;
+    _batch.clear();
     setSettings(settings().withMode(to));
     releaseSide(me);
     notifyListeners();
@@ -104,15 +137,26 @@ class ModeRunner extends ChangeNotifier {
       final before = state;
       if (!playSide(me, settings().full)) return;
       _played = key;
-      final digest = RoundDigest.between(before, read(), me);
+      final digest = RoundDigest.between(before, read(), me).withNews(_news);
+      _news = const RoundNews();
       history.add(digest);
       if (history.length > 30) history.removeAt(0);
       if (skipLeft > 0) {
         skipLeft--;
         pending = null;
-        _schedule(() => endTurn());
+        _batch.add(digest);
+        if (pace == Duration.zero) {
+          _schedule(() => endTurn());
+        } else {
+          // Only if the rounds still run when the pause is over (a pause or a take-over stops them).
+          Timer(pace, () {
+            if (isFull && _played == key) endTurn();
+          });
+        }
       } else {
-        pending = digest;
+        // The rounds that ran on their own come as one digest, summed up.
+        pending = RoundDigest.combine([..._batch, digest]);
+        _batch.clear();
       }
     } finally {
       _busy = false;
@@ -122,6 +166,7 @@ class ModeRunner extends ChangeNotifier {
 
   /// The player confirms the round: it ends.
   void confirm({int runRounds = 1}) {
+    _batch.clear();
     skipLeft = runRounds > 1 ? runRounds - 1 : 0;
     pending = null;
     notifyListeners();

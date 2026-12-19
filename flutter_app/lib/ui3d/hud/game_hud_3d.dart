@@ -88,6 +88,12 @@ class GameHud3D extends StatefulWidget {
   /// Opens the statistics. Without it the players panel has no button for it.
   final VoidCallback? onStats;
 
+  /// The computer player plays the player's side: the round banner stays away (its digest tells).
+  final bool calm;
+
+  /// A calm strip while rounds run on their own (null: none), at the top.
+  final Widget? autoplay;
+
   /// The button of the first steps (a list of goals for a new player), above the round buttons.
   final Widget? firstSteps;
 
@@ -154,6 +160,8 @@ class GameHud3D extends StatefulWidget {
     this.onDiplomacy,
     this.onStats,
     this.firstSteps,
+    this.calm = false,
+    this.autoplay,
     this.showCombatOdds = true,
     this.needs,
     this.onNeeds,
@@ -248,7 +256,7 @@ class _GameHud3DState extends State<GameHud3D> {
       _lastFocused = null;
       // A new round, or a person takes over (hot seat); not every computer
       // player in between.
-      if (before.turn != _state.turn || _state.isCurrentPlayerHuman) {
+      if (!widget.calm && (before.turn != _state.turn || _state.isCurrentPlayerHuman)) {
         _bannerKey = '${_state.turn}/${_state.currentPlayerId}';
       }
     }
@@ -423,6 +431,14 @@ class _GameHud3DState extends State<GameHud3D> {
                 left: 8,
                 right: 8,
                 child: Center(child: widget.banner!),
+              ),
+            if (widget.autoplay != null)
+              Positioned(
+                // Above the bar at the bottom: the top rows are full of controls.
+                bottom: (rail ? 12 : HudBar.height + 12) + MediaQuery.paddingOf(context).bottom + 8,
+                left: rail ? HudBar.railWidth : 0,
+                right: 0,
+                child: Center(child: widget.autoplay!),
               ),
             if (_bannerKey != null)
               Positioned(
