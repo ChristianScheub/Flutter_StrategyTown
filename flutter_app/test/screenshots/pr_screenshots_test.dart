@@ -104,6 +104,11 @@ void main() {
     controller.setZoom?.call(zoom);
     if (at != null) controller.jumpToPosition?.call(at);
     await settle(tester);
+    // First-time tip cards ("Understood") would cover the map's buttons.
+    for (var i = 0; i < 4 && find.text('Understood').evaluate().isNotEmpty; i++) {
+      await tester.tap(find.text('Understood').first);
+      await settle(tester, frames: 3);
+    }
     addTearDown(() async {
       await tester.pumpWidget(const SizedBox());
     });
@@ -299,12 +304,19 @@ void main() {
     // wars, a conquered city, refused peace, alliances and running deals.
     late GameState dip;
     const me = 'ai_player_1';
-    const ally = 'ai_player_2'; // allied with the player
-    const ally2 = 'ai_player_3';
-    const foe = 'ai_player_4'; // at war with the player
+    // Who is who comes out of the simulated 100 rounds (it changes with the
+    // computer players' play), so the roles are read from the game.
+    late String ally; // allied with the player
+    late String ally2; // another rival (the player once broke a treaty with it)
+    late String foe; // at war with the player
 
     setUpAll(() {
       dip = withHuman(diplomacyGame(seed: 5, rounds: 100), me);
+      final rivals = [for (final id in dip.playerManager.playerIds) if (id != me) id];
+      DiplomaticStatus st(String id) => dip.diplomacy.status(me, id);
+      ally = rivals.firstWhere((id) => st(id) == DiplomaticStatus.alliance);
+      foe = rivals.firstWhere((id) => st(id) == DiplomaticStatus.war);
+      ally2 = rivals.firstWhere((id) => id != ally && id != foe);
     });
 
     /// The diplomacy window above the game screen. [state] is loaded as it is.
@@ -413,11 +425,11 @@ void main() {
 
     for (final (name, size) in [('desktop', tall), ('phone', phone)]) {
       shotTest('reasons tab with the factors and "What would help?" ($name)', (tester) async {
-        await diplomacy(tester, lonelyFoe(withHistory()), size: size);
+        await diplomacy(tester, lonelyFoe(withHistory()), size: size, levels: {foe: AiDifficulty.medium}, playRound: true);
         await tapKey(tester, 'details-$foe');
         await tapKey(tester, 'tab-$foe-reasons');
         await scrollTo(tester, 'factors-$foe-peace');
-        expect(find.byKey(const ValueKey('help-$foe-peace')), findsOneWidget);
+        expect(find.byKey(ValueKey('help-$foe-peace')), findsOneWidget);
         await scrollTo(tester, 'help-$foe-peace');
         await shoot(tester, '08-diplomacy-reasons-$name');
       });
@@ -436,11 +448,16 @@ void main() {
       final s = noOffers(withHistory());
       final t = s.copyWith(
           diplomacy: s.diplomacy.withRelation(me, ally, Relation(DiplomaticStatus.peace, since: s.turn - 8, lockUntil: s.turn - 6)));
-      await diplomacy(tester, t);
+      await diplomacy(tester, t, size: tall);
       final button = find.widgetWithText(OutlinedButton, 'Declare war');
-      await tester.scrollUntilVisible(button, 150,
-          scrollable: find.descendant(of: find.byType(Diplomacy3D), matching: find.byType(Scrollable)).first);
-      await tester.ensureVisible(button.first);
+      final list = find.descendant(of: find.byType(Diplomacy3D), matching: find.byType(Scrollable)).first;
+      await tester.scrollUntilVisible(button, 150, scrollable: list);
+      // The list builds a little beyond the screen: scroll until the button is really on it.
+      final view = tester.getRect(list);
+      for (var i = 0; i < 20 && tester.getRect(button.first).bottom > view.bottom - 8; i++) {
+        await tester.drag(list, const Offset(0, -120));
+        await settle(tester, frames: 2);
+      }
       await tester.tap(button.first);
       await settle(tester, frames: 8);
       expect(find.byKey(const ValueKey('war-dialog')), findsOneWidget);
@@ -465,7 +482,7 @@ void main() {
     });
 
     shotTest('deal builder: peace with payment in a war that is not won yet', (tester) async {
-      await diplomacy(tester, lonelyFoe(withHistory()), size: tall);
+      await diplomacy(tester, lonelyFoe(withHistory()), size: tall, levels: {foe: AiDifficulty.medium}, playRound: true);
       await tapKey(tester, 'make-deal-$foe');
       await tapKey(tester, 'give-plus');
       expect(find.byKey(const ValueKey('deal-help')), findsOneWidget);
@@ -479,7 +496,7 @@ void main() {
         final offer = Proposal(ally, me, ProposalKind.deal, s.turn,
             const DealTerms(rounds: 12, sight: true).withTrade(ResourceType.wood, 10, ResourceType.food, 6));
         await diplomacy(tester, s.copyWith(diplomacy: s.diplomacy.copyWith(proposals: [offer])), size: size);
-        expect(find.byKey(const ValueKey('deal-offer-$ally')), findsOneWidget);
+        expect(find.byKey(ValueKey('deal-offer-$ally')), findsOneWidget);
         await shoot(tester, '12-incoming-offer-$name');
       });
     }
@@ -494,7 +511,7 @@ void main() {
               const Offset(0, -40));
           await settle(tester, frames: 12);
         }
-        expect(find.byKey(const ValueKey('running-deals-$ally')), findsOneWidget);
+        expect(find.byKey(ValueKey('running-deals-$ally')), findsOneWidget);
         await shoot(tester, '13-running-deals-$name');
       });
     }

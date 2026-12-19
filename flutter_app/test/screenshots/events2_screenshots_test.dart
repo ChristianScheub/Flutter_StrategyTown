@@ -87,6 +87,11 @@ void main() {
 
   Future<void> openReport(WidgetTester tester) async {
     final chip = find.byKey(const ValueKey('roundReportChip'));
+    // A first-time tip can cover the chip on a small screen: read it away first.
+    for (var i = 0; i < 3 && find.text('Understood').evaluate().isNotEmpty; i++) {
+      await tester.tap(find.text('Understood').first);
+      await settle(tester, frames: 4);
+    }
     if (chip.evaluate().isNotEmpty) {
       await tester.tap(chip);
       await settle(tester, frames: 6);
