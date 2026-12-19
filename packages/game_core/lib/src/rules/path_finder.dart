@@ -267,8 +267,16 @@ class PathFinder {
   static final _KeyHeap _heap = _KeyHeap();
   static bool _heapBusy = false;
 
+  /// Set by a search for a hostile city centre before it looks for a way to a
+  /// tile next to it: only a way shorter than this is of use to it, so that
+  /// search stops once no such way can be left (see [_pathInWindow]).
+  static int _routeBound = _noBound;
+  static const _noBound = 1 << 30;
+
   static List<Position>? _pathWith(
       GameState state, Unit unit, Position target, int maxNodes, _KeyHeap open) {
+    final bound = _routeBound;
+    _routeBound = _noBound;
     if (unit.position == target) return const [];
     final ctx = _Context.of(state, unit);
     if (ctx.enterAt(target.x, target.y) == _Enter.no) {
@@ -282,6 +290,7 @@ class PathFinder {
         // A way to [n] is at least as long as the straight line to it: one that
         // cannot be shorter than the best so far would not replace it.
         if (best != null && unit.position.manhattanDistance(n) >= best.length) continue;
+        if (best != null) _routeBound = best.length;
         final r = _path(state, unit, n, maxNodes);
         if (r != null && (best == null || r.length < best.length)) best = r;
       }
@@ -303,7 +312,7 @@ class PathFinder {
     // below, with the same result.
     final line = (sx - tx).abs() + (sy - ty).abs();
     if (2 * maxNodes + line < _packedLimit && (tx - sx).abs() < _half - 1 && (ty - sy).abs() < _half - 1) {
-      final found = _pathInWindow(ctx, sx, sy, tx, ty, shutKey, maxNodes);
+      final found = _pathInWindow(ctx, sx, sy, tx, ty, shutKey, maxNodes, bound);
       if (!_leftWindow) return found;
     }
     // The costs and the way back are kept in arrays for the tiles around the
@@ -506,7 +515,8 @@ class PathFinder {
   /// queue entry): the same tiles in the same order, so the same route. When it
   /// needs a tile outside the array it stops and sets [_leftWindow]; the search
   /// is then made again the general way.
-  static List<Position>? _pathInWindow(_Context ctx, int sx, int sy, int tx, int ty, (int, int) shutKey, int maxNodes) {
+  static List<Position>? _pathInWindow(
+      _Context ctx, int sx, int sy, int tx, int ty, (int, int) shutKey, int maxNodes, int bound) {
     _leftWindow = false;
     if (++_cellGen > _cellGenLast) {
       _cell.fillRange(0, _cell.length, 0);
@@ -535,8 +545,13 @@ class PathFinder {
       final cox = seen?.ox ?? 0, coy = seen?.oy ?? 0;
       var quick = memoize && maxNodes > _quickNodes && ctx._base == null;
       var limit = quick ? _quickNodes : maxNodes;
+      final bounded = bound < _noBound;
       while (true) {
         while (explored < limit && open.isNotEmpty) {
+          // The orders taken from the queue only grow (the distance left never
+          // drops by more than a step): once the nearest is as far as a way
+          // that is no use, none that is of use can be found.
+          if (bounded && open.minOrder >= bound) return null;
           final slot = open.removeFirst();
           if (slot == targetSlot) {
             // The route from the target back to the start, written into a list
@@ -1454,6 +1469,9 @@ class _PackedHeap {
   int _n = 0;
 
   bool get isNotEmpty => _n > 0;
+
+  /// The order of the entry [removeFirst] takes next (not for an empty queue).
+  int get minOrder => _h[0] >> 16;
 
   @pragma('vm:prefer-inline')
   void add(int f, int place) {
