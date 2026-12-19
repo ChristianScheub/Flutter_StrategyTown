@@ -121,10 +121,19 @@ difficulty, the existing win rule.
 ### Interface (WP4)
 
 - `start_screen.dart`: label "New free game" (the key `new-game` stays), new button `scenario-game`.
-- `scenario_menu_screen.dart` (list of scenarios, only Europe), `europe_setup_screen.dart` (country list A
-  to Z, one difficulty, options), `StartFlow.scenarioGame`. The set-up is remembered under its own key in
-  `SettingsService`.
-- Needs the Flutter SDK for tests; it is not part of the repository's CI for tests, the web build is.
+- `scenario_menu_screen.dart` (`ScenarioInfo`, the list of scenarios, only Europe), `europe_setup_screen.dart`
+  (country list A to Z with the number of cities, Germany preselected; one difficulty for all as chips with
+  the level's one-line explanation; city spacing, starting zoom, fog of war, diplomacy, random events and sky
+  events as in the free game), `StartFlow.scenarioGame` (menu, then set-up; Back from the set-up returns to
+  the menu, Back from the menu to the start screen). The set-up is remembered under its own key
+  (`SettingsService.loadScenarioSetup` / `saveScenarioSetup`), so the free game's remembered set-up is never
+  touched.
+- The free game's screens are not changed except the two labels on the start screen (key `new-game` stays).
+- Tests: `flutter_app/test/start/scenario_flow_test.dart` (15): the start screen, the menu, the set-up on a
+  wide window and a phone, every country can be picked, one level for all, the options, Back, what is
+  remembered. The existing start-flow, new-game-dialog and storage tests pass. The Flutter SDK for them is
+  installed in the scratchpad (`flutter_linux_3.50.3`, a git `safe.directory` given by environment variables,
+  not by the global git config); the app tests are not part of the repository's CI, the web build is.
 
 ## Work packages and status
 
@@ -133,8 +142,8 @@ difficulty, the existing win rule.
 | 0 | This plan, the hourly check-in | done | #204 |
 | 1 | Map data pipeline and generated data | merged after its checks | #205 |
 | 2 | Fixed Europe map through `TileMap(scenario:)` | merged after its checks | #206 |
-| 3 | Start service, `GameSetup` fields, smoke test | in review | #209 |
-| 4 | Screens | open | - |
+| 3 | Start service, `GameSetup` fields, smoke test | merged | #209 |
+| 4 | Screens | in review | #210 |
 | 5 | Measurement and AI behaviour report (only at the end, report only) | open | - |
 | 6 | Review by Opus, fixes, close the plan | open | - |
 
@@ -146,7 +155,9 @@ difficulty, the existing win rule.
 - Before a pull request: `git fetch origin main` and merge it into the branch; run the relevant tests
   (`dart test` for the touched area, `determinism_check` for the map and start packages). Update this file
   (status table, log) in the same pull request.
-- Merge only your own pull request, only with green checks, with a merge commit as the repository does.
+- Merge only your own pull request, with a merge commit as the repository does. The owner asked not to wait
+  for the slow checks (the Android and iOS builds): merge when the tests and the web build are green, or at
+  once on the owner's word, and watch `main` afterwards; a red `main` is fixed first.
 - An hourly check-in (19:36, 20:36 and 21:36 Berlin time) wakes the session: read this file, look at open
   pull requests and their checks, continue with the first open work package.
 - Cheap mechanical work (data tables, test boilerplate, text) may go to a Haiku sub-agent; its output is
@@ -154,6 +165,17 @@ difficulty, the existing win rule.
   are checked, then fixed in a pull request.
 - No Flutter or Dart SDK is installed in the cloud container by default. The Dart SDK for the command line
   tools comes from `storage.googleapis.com/dart-archive` into the scratchpad, never into the repository.
+
+## Start cities by country (capital included; by GDP)
+
+9: Germany, United Kingdom, France, Italy, Spain (GDP from 1,000 billion US dollars).
+8: Netherlands, Turkey, Switzerland, Belgium, Poland, Sweden, Austria, Norway, Ireland, Denmark, Finland,
+Czechia, Romania (from 250 billion).
+7: Portugal, Greece, Hungary, Ukraine, Slovakia, Bulgaria, Belarus, Croatia, Lithuania, Slovenia, Serbia
+(from 50 billion).
+6: Latvia, Estonia, Western Balkans, Iceland, Bosnia and Herzegovina, Albania, Moldova (below 50 billion).
+Planned in all: 268 cities in 36 countries. In 10 test starts every country got its planned number except
+Serbia once.
 
 ## Open points and risks
 
@@ -179,3 +201,6 @@ difficulty, the existing win rule.
 - 2026-12-19: the number of start cities now follows the GDP of the country (owner's wish), not its area:
   the tool, `EuropeNation.gdp`, the data and a test for it changed. Full `dart test` of `game_core` before
   this change: 894 passed.
+- 2026-12-19: WP3 merged (#209), merged on the owner's word before the slow builds had finished. WP4 (in
+  review): "New free game", "Scenario Game", the scenario menu and the Europe set-up (15 widget tests).
+  Measurements with 35 computer players are started (see WP5).
