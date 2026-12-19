@@ -213,7 +213,7 @@ screenshot), merging and documentation. Final review of the whole work: one run
 by the largest model.
 
 Saving tokens: short briefs (goal, files, contract, check), short reports, few
-and small screenshots, eras I and II first, no per-PR second review.
+and small screenshots, one model per type for all eras, no per-PR second review.
 
 ## Release rhythm
 
