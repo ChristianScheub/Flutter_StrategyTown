@@ -304,14 +304,6 @@ void main() {
     c.read(gameControllerProvider).endTurn();
     await settle(tester, frames: 6);
     ScaffoldMessenger.of(screen(tester)).clearSnackBars();
-    // The rivals of the scenario have no library, so the end of the round made
-    // them forget what they know: put their research back (it is the point of
-    // the cards).
-    final after = c.read(gameStateProvider);
-    c.read(gameStateProvider.notifier).loadGameState(after.copyWith(research: {
-      ...after.research,
-      for (final id in [EraScenario.rival1, EraScenario.rival2, EraScenario.rival3]) id: state.researchOf(id),
-    }));
     await settle(tester, frames: 4);
     if (change != null) {
       c.read(gameStateProvider.notifier).loadGameState(change(c.read(gameStateProvider)));
