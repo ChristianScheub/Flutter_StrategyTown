@@ -395,10 +395,13 @@ class CityArea {
   List<Building> buildingsIn(GameState state, String cityId) {
     final i = _indexOf(cityId);
     if (i < 0) return const [];
-    return [
-      for (final b in state.buildings)
-        if (_owner[_key(b.position.x, b.position.y)] == i) b,
-    ];
+    final out = <Building>[];
+    final all = state.buildings;
+    for (var k = 0, n = all.length; k < n; k++) {
+      final b = all[k];
+      if (_owner[_key(b.position.x, b.position.y)] == i) out.add(b);
+    }
+    return out;
   }
 
   /// The people of [cityId]: two per city level, three per level of each
@@ -428,7 +431,9 @@ class CityArea {
   /// Whether a building of [type] of [playerId] stands right next to [p] (up,
   /// down, left, right).
   static bool hasNeighbour(GameState state, String playerId, Position p, BuildingType type) {
-    for (final b in state.buildings) {
+    final all = state.buildings;
+    for (var i = 0, n = all.length; i < n; i++) {
+      final b = all[i];
       if (b.type == type && b.ownerID == playerId && b.position.manhattanDistance(p) == 1) return true;
     }
     return false;

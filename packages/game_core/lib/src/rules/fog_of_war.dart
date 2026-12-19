@@ -70,7 +70,7 @@ class Vision {
     final k = _key(p.x, p.y);
     final n = _eyes[k] ?? 0;
     _eyes[k] = n + 1;
-    if (n == 0) _cells.ensure(_cell(p.x), _cell(p.y)).add(p);
+    if (n == 0) _cells.ensure(_cell(p.x), _cell(p.y)).add(p.x, p.y);
   }
 
   void _remove(Position p) {
@@ -78,7 +78,7 @@ class Vision {
     final n = _eyes[k] ?? 0;
     if (n <= 1) {
       _eyes.remove(k);
-      _cells.at(_cell(p.x), _cell(p.y))?.remove(p);
+      _cells.at(_cell(p.x), _cell(p.y))?.remove(p.x, p.y);
     } else {
       _eyes[k] = n - 1;
     }
@@ -133,9 +133,9 @@ class Vision {
         if (gx + gy > range) continue;
         final eyes = _cells.at(cx, cy);
         if (eyes == null) continue;
-        for (var j = 0, count = eyes.length; j < count; j++) {
-          final e = eyes[j];
-          if ((e.x - px).abs() + (e.y - py).abs() <= range) return true;
+        final exs = eyes.xs, eys = eyes.ys;
+        for (var j = 0, count = eyes.n; j < count; j++) {
+          if ((exs[j] - px).abs() + (eys[j] - py).abs() <= range) return true;
         }
       }
     }
@@ -235,7 +235,7 @@ class PerceptionTracker {
   Vision? _vision;
 
   /// For each unit of the game itself: its place in the known units (-1: not known).
-  List<int> _place = const [];
+  Int32List _place = Int32List(0);
 
   /// The others' buildings in sight at the last look (the rest of the known
   /// ones are remembered).
@@ -269,7 +269,11 @@ class PerceptionTracker {
     for (var i = 0; i < known.units.length; i++) {
       ids[known.units[i].id] = i;
     }
-    _place = [for (final u in real.units) ids[u.id] ?? -1];
+    final places = Int32List(real.units.length);
+    for (var i = 0; i < places.length; i++) {
+      places[i] = ids[real.units[i].id] ?? -1;
+    }
+    _place = places;
     _inSight = {
       for (final b in known.buildings)
         if (!side.contains(b.ownerID) && vision.sees(b.position)) b.id,
@@ -320,7 +324,7 @@ class PerceptionTracker {
         final was = before.buildings[i], now = real.buildings[i];
         if (was.id != now.id || was.ownerID != now.ownerID || was.position != now.position) return null;
         final at = _buildingPlace[i];
-        if (at >= 0) (next ??= [...buildings])[at] = now;
+        if (at >= 0) (next ??= buildings.sublist(0))[at] = now;
       }
       if (next != null) buildings = next;
     }
@@ -501,7 +505,7 @@ class PerceptionTracker {
         return _restart();
       }
     }
-    final units = [...known.units];
+    final units = known.units.sublist(0); // a copy (sublist copies in one go)
     final places = <int>[];
     for (final i in changed) {
       final at = _place[wasAt(i)];
@@ -511,12 +515,14 @@ class PerceptionTracker {
     }
     final goneAt = gone >= 0 ? _place[gone] : -1;
     if (added != null) {
-      _place = [..._place, units.length];
+      final grown = Int32List(_place.length + 1)..setRange(0, _place.length, _place);
+      grown[_place.length] = units.length;
+      _place = grown;
       units.add(added);
     } else if (gone >= 0) {
       // The places after the unit gone move up by one, as do the known ones
       // after it when it was known.
-      final place = List<int>.filled(realUnits.length, -1);
+      final place = Int32List(realUnits.length);
       for (var i = 0; i < place.length; i++) {
         final at = _place[wasAt(i)];
         place[i] = goneAt >= 0 && at > goneAt ? at - 1 : at;
@@ -713,7 +719,7 @@ class FogRules {
     if (inSight == null) {
       // Within reach of [at]: only the remembered buildings in the cells around it
       // can be in sight (each is looked at on its own: the order does not matter).
-      (_memoryCells[old] ??= _MemoryCells(old.buildings)).forEachNear(ax, ay, reach, (key) => forget(key, old.buildings[key]!));
+      (_memoryCells[old] ??= _MemoryCells(old.buildings)).forEachNear(ax, ay, reach, forget);
     } else {
       // (forEach: no entry objects made for every remembered building)
       old.buildings.forEach(forget);
@@ -729,18 +735,32 @@ class FogRules {
 /// seldom within a turn.
 class _BuildingCells {
   List<Building>? _list;
-  Map<int, List<int>> _cells = const {};
+  Map<int, _CellPlaces> _cells = const {};
 
   static const _shift = 4;
   static int _key(int cx, int cy) => (cx + 1048576) * 2097152 + (cy + 1048576);
 
-  Map<int, List<int>> _of(List<Building> buildings) {
+  Map<int, _CellPlaces> _of(List<Building> buildings) {
     if (identical(buildings, _list)) return _cells;
-    final cells = <int, List<int>>{};
+    final grouped = <int, List<int>>{};
     for (var i = 0; i < buildings.length; i++) {
       final p = buildings[i].position;
-      (cells[_key(p.x >> _shift, p.y >> _shift)] ??= []).add(i);
+      (grouped[_key(p.x >> _shift, p.y >> _shift)] ??= []).add(i);
     }
+    // Each cell's places and their tiles as numbers (looked through often).
+    final cells = <int, _CellPlaces>{};
+    grouped.forEach((key, places) {
+      final n = places.length;
+      final at = Int32List(n), xs = Int32List(n), ys = Int32List(n);
+      for (var j = 0; j < n; j++) {
+        final i = places[j];
+        final p = buildings[i].position;
+        at[j] = i;
+        xs[j] = p.x;
+        ys[j] = p.y;
+      }
+      cells[key] = _CellPlaces(at, xs, ys);
+    });
     _list = buildings;
     return _cells = cells;
   }
@@ -753,12 +773,11 @@ class _BuildingCells {
     final y0 = (y - reach) >> _shift, y1 = (y + reach) >> _shift;
     for (var cx = x0; cx <= x1; cx++) {
       for (var cy = y0; cy <= y1; cy++) {
-        final at = cells[_key(cx, cy)];
-        if (at == null) continue;
+        final cell = cells[_key(cx, cy)];
+        if (cell == null) continue;
+        final at = cell.at, xs = cell.xs, ys = cell.ys;
         for (var j = 0, count = at.length; j < count; j++) {
-          final i = at[j];
-          final p = buildings[i].position;
-          if ((p.x - x).abs() + (p.y - y).abs() <= reach) out.add(i);
+          if ((xs[j] - x).abs() + (ys[j] - y).abs() <= reach) out.add(at[j]);
         }
       }
     }
@@ -774,13 +793,13 @@ class _BuildingCells {
     final cells = _of(buildings);
     for (var cx = x0 >> _shift, cx1 = x1 >> _shift; cx <= cx1; cx++) {
       for (var cy = y0 >> _shift, cy1 = y1 >> _shift; cy <= cy1; cy++) {
-        final at = cells[_key(cx, cy)];
-        if (at == null) continue;
+        final cell = cells[_key(cx, cy)];
+        if (cell == null) continue;
+        final at = cell.at, xs = cell.xs, ys = cell.ys;
         for (var j = 0, count = at.length; j < count; j++) {
-          final b = buildings[at[j]];
-          final p = b.position;
-          if (p.x < x0 || p.x > x1 || p.y < y0 || p.y > y1) continue;
-          if (test(b)) return true;
+          final bx = xs[j], by = ys[j];
+          if (bx < x0 || bx > x1 || by < y0 || by > y1) continue;
+          if (test(buildings[at[j]])) return true;
         }
       }
     }
@@ -788,33 +807,49 @@ class _BuildingCells {
   }
 }
 
-/// The ids of a memory's buildings by cell of 16 by 16 tiles.
+/// The buildings of one cell: their places in the list, and their tiles.
+final class _CellPlaces {
+  _CellPlaces(this.at, this.xs, this.ys);
+  final Int32List at, xs, ys;
+}
+
+/// The ids of a memory's buildings by cell of 16 by 16 tiles (with what is
+/// remembered of each).
 class _MemoryCells {
   _MemoryCells(Map<String, RememberedBuilding> buildings) {
     buildings.forEach((id, r) {
       final p = r.building.position;
-      (_cells[_BuildingCells._key(p.x >> _BuildingCells._shift, p.y >> _BuildingCells._shift)] ??= []).add(id);
+      final cell = _cells[_BuildingCells._key(p.x >> _BuildingCells._shift, p.y >> _BuildingCells._shift)] ??= _MemoryCell();
+      cell.ids.add(id);
+      cell.remembered.add(r);
     });
   }
 
-  final Map<int, List<String>> _cells = {};
+  final Map<int, _MemoryCell> _cells = {};
 
-  /// Calls [visit] with the id of every building in the cells touched by the
-  /// box of [reach] tiles around (x, y) (a few more than within reach, in no order).
-  void forEachNear(int x, int y, int reach, void Function(String id) visit) {
+  /// Calls [visit] with the id and the memory of every building in the cells
+  /// touched by the box of [reach] tiles around (x, y) (a few more than
+  /// within reach, in no order).
+  void forEachNear(int x, int y, int reach, void Function(String id, RememberedBuilding r) visit) {
     if (_cells.isEmpty) return;
     final x0 = (x - reach) >> _BuildingCells._shift, x1 = (x + reach) >> _BuildingCells._shift;
     final y0 = (y - reach) >> _BuildingCells._shift, y1 = (y + reach) >> _BuildingCells._shift;
     for (var cx = x0; cx <= x1; cx++) {
       for (var cy = y0; cy <= y1; cy++) {
-        final at = _cells[_BuildingCells._key(cx, cy)];
-        if (at == null) continue;
-        for (var j = 0, count = at.length; j < count; j++) {
-          visit(at[j]);
+        final cell = _cells[_BuildingCells._key(cx, cy)];
+        if (cell == null) continue;
+        final ids = cell.ids, remembered = cell.remembered;
+        for (var j = 0, count = ids.length; j < count; j++) {
+          visit(ids[j], remembered[j]);
         }
       }
     }
   }
+}
+
+final class _MemoryCell {
+  final List<String> ids = [];
+  final List<RememberedBuilding> remembered = [];
 }
 
 /// The eyes of a [Vision] by cell, in an open-addressing table over the cell's
@@ -823,13 +858,13 @@ class _MemoryCells {
 /// list when it empties.
 final class _EyeCells {
   Int32List _xs = Int32List(64), _ys = Int32List(64);
-  List<List<Position>?> _lists = List.filled(64, null);
+  List<_Eyes?> _lists = List.filled(64, null);
   int _used = 0;
 
   static int _slot(int x, int y) => (x * 73856093) ^ (y * 19349663);
 
   /// The eyes in the cell ([x], [y]), or null when it never had any.
-  List<Position>? at(int x, int y) {
+  _Eyes? at(int x, int y) {
     final lists = _lists, xs = _xs, ys = _ys, mask = lists.length - 1;
     var i = _slot(x, y) & mask;
     while (true) {
@@ -841,14 +876,14 @@ final class _EyeCells {
   }
 
   /// The eyes in the cell ([x], [y]), the list made when there is none yet.
-  List<Position> ensure(int x, int y) {
+  _Eyes ensure(int x, int y) {
     if (2 * (_used + 1) > _lists.length) _grow();
     final lists = _lists, xs = _xs, ys = _ys, mask = lists.length - 1;
     var i = _slot(x, y) & mask;
     while (true) {
       final l = lists[i];
       if (l == null) {
-        final made = <Position>[];
+        final made = _Eyes();
         lists[i] = made;
         xs[i] = x;
         ys[i] = y;
@@ -863,7 +898,7 @@ final class _EyeCells {
   void _grow() {
     final oldLists = _lists, oldXs = _xs, oldYs = _ys;
     final size = oldLists.length * 2;
-    final lists = List<List<Position>?>.filled(size, null);
+    final lists = List<_Eyes?>.filled(size, null);
     final xs = Int32List(size), ys = Int32List(size);
     final mask = size - 1;
     for (var k = 0; k < oldLists.length; k++) {
@@ -880,5 +915,36 @@ final class _EyeCells {
     _lists = lists;
     _xs = xs;
     _ys = ys;
+  }
+}
+
+/// The eyes standing in one cell, as numbers (in no order: a look asks whether
+/// any is in reach).
+final class _Eyes {
+  Int32List xs = Int32List(4), ys = Int32List(4);
+  int n = 0;
+
+  void add(int x, int y) {
+    if (n == xs.length) {
+      final nx = Int32List(n * 2)..setRange(0, n, xs);
+      final ny = Int32List(n * 2)..setRange(0, n, ys);
+      xs = nx;
+      ys = ny;
+    }
+    xs[n] = x;
+    ys[n] = y;
+    n++;
+  }
+
+  /// Takes one eye on (x, y) out (the last one takes its place).
+  void remove(int x, int y) {
+    for (var i = 0; i < n; i++) {
+      if (xs[i] == x && ys[i] == y) {
+        n--;
+        xs[i] = xs[n];
+        ys[i] = ys[n];
+        return;
+      }
+    }
   }
 }

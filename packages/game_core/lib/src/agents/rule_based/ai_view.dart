@@ -462,10 +462,17 @@ class AiView {
   }
 
   /// Units that see farther than the rest (scout planes), with how much.
-  late final List<(Position, int)> _farEyes = [
-    for (final u in myUnits)
-      if (u.spec.vision > 0) (u.position, u.spec.vision),
-  ];
+  late final List<(Position, int)> _farEyes = _makeFarEyes();
+
+  List<(Position, int)> _makeFarEyes() {
+    final out = <(Position, int)>[];
+    final mine = myUnits;
+    for (var i = 0, n = mine.length; i < n; i++) {
+      final u = mine[i];
+      if (u.spec.vision > 0) out.add((u.position, u.spec.vision));
+    }
+    return out;
+  }
 
   /// Cells of a third of the sight: most cells near an enemy lie wholly
   /// within or wholly beyond sight, so few eyes are looked at one by one.
@@ -1927,8 +1934,9 @@ class AiView {
     }
     return known[(p.x + 16384) * 32768 + (p.y + 16384)] ??= () {
       var best = 1 << 30;
-      for (final b in myBuildings) {
-        final d = b.position.manhattanDistance(p);
+      final mine = myBuildings;
+      for (var i = 0, count = mine.length; i < count; i++) {
+        final d = mine[i].position.manhattanDistance(p);
         if (d < best) best = d;
       }
       return best;
@@ -1962,7 +1970,9 @@ class AiView {
 
   int _buildingsNear(Position center, int radius, BuildingType? type) {
     var n = 0;
-    for (final b in myBuildings) {
+    final mine = myBuildings;
+    for (var i = 0, count = mine.length; i < count; i++) {
+      final b = mine[i];
       if ((type == null || b.type == type) && b.position.manhattanDistance(center) <= radius) n++;
     }
     return n;
