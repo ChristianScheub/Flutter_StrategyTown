@@ -279,6 +279,9 @@ class PathFinder {
       List<Position>? best;
       for (final d in const [(1, 0), (-1, 0), (0, 1), (0, -1)]) {
         final n = Position(x: target.x + d.$1, y: target.y + d.$2);
+        // A way to [n] is at least as long as the straight line to it: one that
+        // cannot be shorter than the best so far would not replace it.
+        if (best != null && unit.position.manhattanDistance(n) >= best.length) continue;
         final r = _path(state, unit, n, maxNodes);
         if (r != null && (best == null || r.length < best.length)) best = r;
       }
