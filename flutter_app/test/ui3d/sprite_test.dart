@@ -105,7 +105,7 @@ ModelPainter _spritePainter() => ModelPainter(spriteSettleMs: 0, spriteBudgetUs:
 }
 
 void main() {
-  for (final zoom in [0.3, 0.4, 0.5]) {
+  for (final zoom in [0.3, 0.4, 0.5, 1.0, 1.8]) {
     test('at zoom $zoom a sprite looks like its shapes: nothing cut off, flags wave alike', () async {
       final grid = SpriteGrid(zoom, _dpr, 0, 0);
       final objects = _objects(zoom);
@@ -132,11 +132,14 @@ void main() {
             sprites.cachedObject(canvas, o, owner, t);
           }
         });
-        final (off, worst) = _compare(shapes, fromSprites);
-        expect(off, 0, reason: 'at t=$t $off values off by more than 24 (worst $worst)');
-        expect(worst, lessThan(32));
+        // (Rounding where translucent shapes overlap differs by a step or two, more where the shapes are big.)
+        final by = zoom > 1 ? 40 : 24;
+        final (off, worst) = _compare(shapes, fromSprites, by: by);
+        expect(off, 0, reason: 'at t=$t $off values off by more than $by (worst $worst)');
+        expect(worst, lessThan(zoom > 1 ? 48 : 32));
       }
-      expect(sprites.spriteCount, greaterThan(30));
+      // (The biggest models are no sprites close up: more than 512 pixels.)
+      expect(sprites.spriteCount, greaterThan(zoom > 1 ? 20 : 30));
       flat.dispose();
       sprites.dispose();
     });
@@ -144,7 +147,7 @@ void main() {
 
   // Between pixels: the camera pans by fractions of pixels, and models stand
   // anywhere. The sprites go where the shapes would, give or take half a pixel.
-  for (final zoom in [0.3, 0.5]) {
+  for (final zoom in [0.3, 0.5, 1.8]) {
     test('at zoom $zoom, off the pixel grid, panning or still, sprites look like their shapes', () async {
       const tx = 13.37, ty = -7.61;
       final objects = _objects(zoom, nudge: const Offset(0.43, 0.29));
@@ -177,15 +180,15 @@ void main() {
           expect(off / shapes.length, lessThan(0.001), reason: 'still=$still t=$t: $off values off by more than 80 (worst $worst)');
         }
       }
-      expect(sprites.spriteCount, greaterThan(30));
+      expect(sprites.spriteCount, greaterThan(zoom > 1 ? 20 : 30));
       flat.dispose();
       sprites.dispose();
     });
   }
 
-  test('an object whose owner colour changes is drawn in the new colour, close up and far out', () async {
+  test('an object whose owner colour changes is drawn in the new colour, far out, close up and (no sprites) very close', () async {
     final b = Building.create(BuildingType.farm, const Position(x: 0, y: 0), ownerID: 'me');
-    for (final zoom in [0.4, 1.5]) {
+    for (final zoom in [0.4, 1.5, 5.0]) {
       final grid = SpriteGrid(zoom, _dpr, 0, 0);
       final px = 1 / (zoom * _dpr);
       final o = _building(b, Offset(px * 200, px * 300));
@@ -250,6 +253,41 @@ void main() {
     sprites.dispose();
   });
 
+  test('objects drawn from sprites keep their shapes ready, a few a frame, so that a zoom can start without a stall', () {
+    final objects = <SceneObject>[];
+    for (var i = 0; i < 20; i++) {
+      final b = Building.create(BuildingType.farm, const Position(x: 0, y: 0), ownerID: 'me');
+      objects.add(_building(b, Offset(40.0 + i * 70, 100)));
+    }
+    final models = _spritePainter();
+    void frame() {
+      final recorder = ui.PictureRecorder();
+      final canvas = Canvas(recorder);
+      models.beginFrame(sprites: SpriteGrid(0.4, _dpr, 0, 0));
+      for (final o in objects) {
+        models.cachedObject(canvas, o, Ui3dTheme.ownColor, 0);
+      }
+      recorder.endRecording().dispose();
+    }
+
+    frame();
+    expect(models.spriteCount, 1);
+    // Six a frame (the first frame made the sprite, and its shapes for the first six).
+    expect(models.shapeCount, 6);
+    frame();
+    expect(models.shapeCount, 12);
+    for (var i = 0; i < 3; i++) {
+      frame();
+    }
+    expect(models.shapeCount, 20);
+    // Drawn from sprites for much longer than shapes are kept when not drawn: still all there.
+    for (var i = 0; i < 200; i++) {
+      frame();
+    }
+    expect(models.shapeCount, 20);
+    models.dispose();
+  });
+
   test('only so many sprites are made in a frame; the others are drawn as shapes meanwhile and made later', () async {
     final objects = _objects(0.4);
     final grid = SpriteGrid(0.4, _dpr, 0, 0);
@@ -268,7 +306,7 @@ void main() {
     models.dispose();
   });
 
-  test('sprites are made once the zoom has settled, far out; one serves all models that look alike', () async {
+  test('sprites are made once the zoom has settled, up to a size; one serves all models that look alike', () async {
     final b = Building.create(BuildingType.farm, const Position(x: 0, y: 0), ownerID: 'me');
     final a = _building(b, const Offset(50, 80));
     final c = _building(b, const Offset(300, 120));
@@ -280,13 +318,16 @@ void main() {
       });
     }
 
-    // Far out, and settled: one sprite for both.
+    // Settled: one sprite for both.
     final models = _spritePainter();
     await frame(models, SpriteGrid(0.4, _dpr, 0, 0));
     expect(models.spriteCount, 1);
-    // Close up: no new sprites, the pictures of the model are used.
+    // Close up: a sprite of that scale (the other stays a while for a zoom back).
     await frame(models, SpriteGrid(1.5, _dpr, 0, 0));
-    expect(models.spriteCount, 1);
+    expect(models.spriteCount, 2);
+    // Very close (above 8 device pixels per base pixel): no more sprites, the pictures of the model are used.
+    await frame(models, SpriteGrid(5, _dpr, 0, 0));
+    expect(models.spriteCount, 2);
     // A scene drawn scaled around the model (a building growing) is not played from a sprite.
     final other = _spritePainter();
     await frame(other, SpriteGrid(0.4, _dpr, 0, 0), sprites: false);
