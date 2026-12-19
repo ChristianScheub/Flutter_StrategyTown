@@ -273,10 +273,18 @@ class PathFinder {
   static int _routeBound = _noBound;
   static const _noBound = 1 << 30;
 
+  /// A tile next to a hostile city that the next search for a way to that city
+  /// should look at first (the caller knows a way that ended there in a world
+  /// like this one): which tile is looked at first changes how long the search
+  /// takes, not what it finds.
+  static Position? sideHint;
+
   static List<Position>? _pathWith(
       GameState state, Unit unit, Position target, int maxNodes, _KeyHeap open) {
     final bound = _routeBound;
     _routeBound = _noBound;
+    final hint = sideHint;
+    sideHint = null;
     if (unit.position == target) return const [];
     final ctx = _Context.of(state, unit);
     if (ctx.enterAt(target.x, target.y) == _Enter.no) {
@@ -293,11 +301,18 @@ class PathFinder {
       final here = unit.position;
       final near = [
         for (var i = 0; i < 4; i++)
-          (here.manhattanDistance(Position(x: target.x + sides[i].$1, y: target.y + sides[i].$2)), i),
-      ]..sort((a, b) => a.$1 != b.$1 ? a.$1.compareTo(b.$1) : a.$2.compareTo(b.$2));
+          (
+            hint != null && hint.x == target.x + sides[i].$1 && hint.y == target.y + sides[i].$2 ? 0 : 1,
+            here.manhattanDistance(Position(x: target.x + sides[i].$1, y: target.y + sides[i].$2)),
+            i
+          ),
+      ]..sort((a, b) {
+          if (a.$1 != b.$1) return a.$1.compareTo(b.$1);
+          return a.$2 != b.$2 ? a.$2.compareTo(b.$2) : a.$3.compareTo(b.$3);
+        });
       List<Position>? best;
       var bestSide = 4;
-      for (final (straight, i) in near) {
+      for (final (_, straight, i) in near) {
         // A way to the tile is at least as long as the straight line to it. One
         // from a side after the best's has to be shorter than the best, one
         // from a side before it only not longer.

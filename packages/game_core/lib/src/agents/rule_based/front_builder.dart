@@ -146,6 +146,8 @@ class FrontBuilder {
         })
         .toList();
 
+    // The tile next to the city the way ends at: the way round a wall is likely to end there too.
+    final hint = route.length >= 2 ? route[route.length - 2] : null;
     Position? best;
     var bestGain = 0;
     for (final p in band.take(10)) {
@@ -158,6 +160,7 @@ class FrontBuilder {
           map: world.map.withTile(tile.copyWith(hasBuilding: true)),
           buildings: [...world.buildings, wall],
         );
+        PathFinder.sideHint = hint;
         return PathFinder.path(hypo, probe, front.position, maxNodes: 8000)?.length;
       });
       final gain = length == null ? 1000 : length - route.length;
