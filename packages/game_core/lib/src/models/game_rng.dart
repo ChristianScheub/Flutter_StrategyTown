@@ -80,6 +80,18 @@ class GameRng {
     }
   }
 
+  /// Draws what [nextId] draws without making the text: the stream of ids is
+  /// in the same state afterwards (for a caller that made a unit only to learn
+  /// what it already knows of a unit of that type, and so must not change the
+  /// ids of the units made later).
+  static void skipId() {
+    _idCalls++;
+    final rng = _idRandom;
+    for (var i = 0; i < 16; i++) {
+      rng.nextInt(256);
+    }
+  }
+
   /// Creates a UUID-v4-shaped ID from the game's random source.
   static String nextId() {
     _idCalls++;
