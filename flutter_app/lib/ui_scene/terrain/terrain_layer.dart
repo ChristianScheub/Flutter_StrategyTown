@@ -1,14 +1,14 @@
 import 'package:flutter_scene/gpu.dart' as gpu;
 import 'package:flutter_scene/scene.dart';
 import 'package:game_core/game_core.dart';
-import 'package:vector_math/vector_math.dart' as vm;
 
+import '../look/look_preset.dart';
+import '../look/water_surface.dart';
 import '../scene_layer.dart';
 import 'chunk_book.dart';
 import 'chunk_key.dart';
 import 'chunk_mesh.dart';
 import 'ground_bake_job.dart';
-import 'terrain_height.dart';
 
 /// What the layer knows about one chunk. The GPU objects are created lazily and
 /// only by [TerrainLayer]; the rest is plain data.
@@ -41,7 +41,7 @@ class TerrainLayer implements SceneLayer {
 
   final ChunkBook<_Chunk> _book;
   Scene? _scene;
-  Node? _water;
+  final WaterSurface _water;
   final List<_Chunk> _meshing = [];
   final Stopwatch _clock = Stopwatch();
 
@@ -51,7 +51,9 @@ class TerrainLayer implements SceneLayer {
     this.meshBudgetMicros = 2500,
     this.bakeBudgetMicros = 2500,
     int maxChunks = 80,
-  }) : _book = ChunkBook<_Chunk>(maxChunks: maxChunks);
+    LookPreset look = LookPreset.day,
+  })  : _book = ChunkBook<_Chunk>(maxChunks: maxChunks),
+        _water = WaterSurface(look: look);
 
   @override
   String get name => 'terrain';
@@ -62,14 +64,7 @@ class TerrainLayer implements SceneLayer {
   @override
   Future<void> attach(Scene scene) async {
     _scene = scene;
-    final material = PhysicallyBasedMaterial()
-      ..roughnessFactor = 0.08
-      ..metallicFactor = 0.0
-      ..alphaMode = AlphaMode.blend
-      ..setBaseColor(const Rgba(0.10, 0.36, 0.45, 0.72));
-    _water = Node(mesh: Mesh(PlaneGeometry(width: 400, depth: 400, segmentsX: 1, segmentsZ: 1), material))
-      ..position = vm.Vector3(0, TerrainHeight.waterLevel, 0);
-    scene.add(_water!);
+    await _water.attach(scene);
   }
 
   @override
@@ -79,7 +74,7 @@ class TerrainLayer implements SceneLayer {
     final map = frame.input.map.map;
     final cx = frame.center.x.toDouble();
     final cz = frame.center.y.toDouble();
-    _water?.position = vm.Vector3(cx.roundToDouble(), TerrainHeight.waterLevel, cz.roundToDouble());
+    _water.update(frame);
 
     // Drop what is far away.
     for (final e in _book.prune(cx, cz, frame.viewRadius)) {
@@ -187,10 +182,9 @@ class TerrainLayer implements SceneLayer {
       for (final e in _book.clear()) {
         _free(scene, e.value);
       }
-      if (_water != null) scene.remove(_water!);
     }
+    _water.dispose();
     _meshing.clear();
-    _water = null;
     _scene = null;
   }
 }

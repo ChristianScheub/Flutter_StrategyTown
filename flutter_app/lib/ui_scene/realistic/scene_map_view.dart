@@ -17,6 +17,8 @@ import '../camera/map_camera.dart';
 import '../controls/scene_map_controls.dart';
 import '../camera/view_geometry.dart';
 import '../input/tap_dispatcher.dart';
+import '../look/look_applier.dart';
+import '../look/look_preset.dart';
 import '../map_render_input.dart';
 import '../scene_layer.dart';
 import '../terrain/terrain_height.dart';
@@ -42,6 +44,7 @@ class _SceneMapViewState extends State<SceneMapView> {
   bool _disposed = false;
   bool _attached = false;
   double _time = 0;
+  final LookApplier _look = LookApplier(LookPreset.day);
 
   // Gesture state.
   Offset _lastFocal = Offset.zero;
@@ -64,21 +67,20 @@ class _SceneMapViewState extends State<SceneMapView> {
     // A big plane far below the terrain: what shows at the edge of the world.
     _scene.add(Node(
       mesh: Mesh(PlaneGeometry(width: 4000, depth: 4000, segmentsX: 1, segmentsZ: 1), _ground()),
-    )..position = vm.Vector3(0, -2, 0));
+    )
+      ..position = vm.Vector3(0, -2, 0)
+      ..receivesShadows = false
+      ..shadowCastingMode = ShadowCastingMode.off);
     _attachLayers().catchError((Object e, StackTrace st) {
       debugPrint('Realistic map layers failed: $e');
     });
-    _scene.directionalLight = DirectionalLight(
-      direction: vm.Vector3(-0.55, -0.7, -0.5),
-      color: vm.Vector3(1.0, 0.94, 0.82),
-      intensity: 3.2,
-    );
+    _look.apply(_scene);
   }
 
   static PhysicallyBasedMaterial _ground() => PhysicallyBasedMaterial()
     ..roughnessFactor = 0.95
     ..metallicFactor = 0.0
-    ..setBaseColor(const Rgba(0.30, 0.45, 0.20));
+    ..setBaseColor(const Rgba(0.38, 0.54, 0.26));
 
   Future<void> _attachLayers() async {
     final layers = await buildSceneLayers();
@@ -106,6 +108,7 @@ class _SceneMapViewState extends State<SceneMapView> {
   void _tick(Duration elapsed, double dt) {
     _time = elapsed.inMicroseconds / 1e6;
     _camera.tick(dt);
+    _look.updateFocus(_scene, (_camera.eye - _camera.lookAt).length);
     if (!_attached) return;
     final frame = SceneFrame(
         input: widget.input,
