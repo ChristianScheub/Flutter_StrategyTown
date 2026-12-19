@@ -738,6 +738,7 @@ class AiPlan {
     qy[0] = from.y;
     var n = 1, head = 0, seen = 1, found = 0;
     var complete = true;
+    final noDams = dams.isEmpty;
     while (head < n) {
       if (seen > landReachTiles) {
         complete = false;
@@ -747,23 +748,69 @@ class AiPlan {
       head++;
       if (cell[pi] & 4 != 0) found++;
       if (found == wanted) break;
-      for (var k = 0; k < 4; k++) {
-        final x = k == 0 ? px + 1 : k == 1 ? px - 1 : px;
-        final y = k == 2 ? py + 1 : k == 3 ? py - 1 : py;
-        final qi = k == 0 ? pi + 1 : k == 1 ? pi - 1 : k == 2 ? pi + w : pi - w;
-        final c = cell[qi];
-        final known = (c >> 3) == run;
-        if (known && c & 3 != 0) continue; // found, known not to be walkable, or the rim
+      // The four neighbours in the order east, west, south, north, written out
+      // one after the other (a loop over them keeps a dozen values on the
+      // stack): a tile that is found, known not to be walkable or the rim is
+      // passed by; any other is asked of the map once.
+      var qi = pi + 1;
+      var c = cell[qi];
+      var known = (c >> 3) == run;
+      if (!known || c & 3 == 0) {
         final flags = known ? c & 4 : 0;
-        if (!map.getTileAt(x, y).isWalkable && !dams.contains((x + 16384) * 32768 + (y + 16384))) {
+        if (map.getTileAt(px + 1, py).isWalkable || !noDams && dams.contains((px + 1 + 16384) * 32768 + (py + 16384))) {
+          cell[qi] = tag | flags | 2;
+          queue[n] = qi;
+          qx[n] = px + 1;
+          qy[n++] = py;
+          seen++;
+        } else {
           cell[qi] = tag | flags | 1;
-          continue;
         }
-        cell[qi] = tag | flags | 2;
-        queue[n] = qi;
-        qx[n] = x;
-        qy[n++] = y;
-        seen++;
+      }
+      qi = pi - 1;
+      c = cell[qi];
+      known = (c >> 3) == run;
+      if (!known || c & 3 == 0) {
+        final flags = known ? c & 4 : 0;
+        if (map.getTileAt(px - 1, py).isWalkable || !noDams && dams.contains((px - 1 + 16384) * 32768 + (py + 16384))) {
+          cell[qi] = tag | flags | 2;
+          queue[n] = qi;
+          qx[n] = px - 1;
+          qy[n++] = py;
+          seen++;
+        } else {
+          cell[qi] = tag | flags | 1;
+        }
+      }
+      qi = pi + w;
+      c = cell[qi];
+      known = (c >> 3) == run;
+      if (!known || c & 3 == 0) {
+        final flags = known ? c & 4 : 0;
+        if (map.getTileAt(px, py + 1).isWalkable || !noDams && dams.contains((px + 16384) * 32768 + (py + 1 + 16384))) {
+          cell[qi] = tag | flags | 2;
+          queue[n] = qi;
+          qx[n] = px;
+          qy[n++] = py + 1;
+          seen++;
+        } else {
+          cell[qi] = tag | flags | 1;
+        }
+      }
+      qi = pi - w;
+      c = cell[qi];
+      known = (c >> 3) == run;
+      if (!known || c & 3 == 0) {
+        final flags = known ? c & 4 : 0;
+        if (map.getTileAt(px, py - 1).isWalkable || !noDams && dams.contains((px + 16384) * 32768 + (py - 1 + 16384))) {
+          cell[qi] = tag | flags | 2;
+          queue[n] = qi;
+          qx[n] = px;
+          qy[n++] = py - 1;
+          seen++;
+        } else {
+          cell[qi] = tag | flags | 1;
+        }
       }
     }
     final exhausted = head >= n;
@@ -855,36 +902,121 @@ final class LandField {
     ry[0] = 0;
     var n = 1, head = 0;
     var minX = 0, maxX = 0, minY = 0, maxY = 0;
+    final hasDams = dams != null && dams.isNotEmpty;
     while (head < n && n < cap) {
       final pi = queue[head], px = rx[head], py = ry[head]; // relative to the goal
       head++;
       final d = steps[pi] + 1;
-      for (var k = 0; k < 4; k++) {
-        final ax = k == 0 ? px + 1 : k == 1 ? px - 1 : px;
-        final ay = k == 2 ? py + 1 : k == 3 ? py - 1 : py;
-        if (ax.abs() + ay.abs() > r) continue;
-        final qi = (ay + r) * w + (ax + r);
-        final c = cell[qi];
-        if ((c >> 2) == run) continue; // found, or known not to be walkable
-        final qx = gx + ax, qy = gy + ay;
-        if (!map.getTileAt(qx, qy).isWalkable && !(dams != null && dams.contains((qx + 16384) * 32768 + (qy + 16384)))) {
-          cell[qi] = tag | 1;
-          continue;
+      // The four neighbours in the order east, west, south, north, written out
+      // (see [AiPlan.landReachable]); one outside the diamond, found, or known
+      // not to be walkable is passed by.
+      var ax = 0, ay = 0;
+      ax = px + 1;
+      ay = py;
+      if (ax.abs() + ay.abs() <= r) {
+        final qi = pi + 1;
+        if ((cell[qi] >> 2) != run) {
+          final qx = gx + ax, qy = gy + ay;
+          if (map.getTileAt(qx, qy).isWalkable || hasDams && dams.contains((qx + 16384) * 32768 + (qy + 16384))) {
+            cell[qi] = tag | 2;
+            steps[qi] = d;
+            queue[n] = qi;
+            rx[n] = ax;
+            ry[n++] = ay;
+            if (ax < minX) {
+              minX = ax;
+            } else if (ax > maxX) {
+              maxX = ax;
+            }
+            if (ay < minY) {
+              minY = ay;
+            } else if (ay > maxY) {
+              maxY = ay;
+            }
+          } else {
+            cell[qi] = tag | 1;
+          }
         }
-        cell[qi] = tag | 2;
-        steps[qi] = d;
-        queue[n] = qi;
-        rx[n] = ax;
-        ry[n++] = ay;
-        if (ax < minX) {
-          minX = ax;
-        } else if (ax > maxX) {
-          maxX = ax;
+      }
+      ax = px - 1;
+      ay = py;
+      if (ax.abs() + ay.abs() <= r) {
+        final qi = pi - 1;
+        if ((cell[qi] >> 2) != run) {
+          final qx = gx + ax, qy = gy + ay;
+          if (map.getTileAt(qx, qy).isWalkable || hasDams && dams.contains((qx + 16384) * 32768 + (qy + 16384))) {
+            cell[qi] = tag | 2;
+            steps[qi] = d;
+            queue[n] = qi;
+            rx[n] = ax;
+            ry[n++] = ay;
+            if (ax < minX) {
+              minX = ax;
+            } else if (ax > maxX) {
+              maxX = ax;
+            }
+            if (ay < minY) {
+              minY = ay;
+            } else if (ay > maxY) {
+              maxY = ay;
+            }
+          } else {
+            cell[qi] = tag | 1;
+          }
         }
-        if (ay < minY) {
-          minY = ay;
-        } else if (ay > maxY) {
-          maxY = ay;
+      }
+      ax = px;
+      ay = py + 1;
+      if (ax.abs() + ay.abs() <= r) {
+        final qi = pi + w;
+        if ((cell[qi] >> 2) != run) {
+          final qx = gx + ax, qy = gy + ay;
+          if (map.getTileAt(qx, qy).isWalkable || hasDams && dams.contains((qx + 16384) * 32768 + (qy + 16384))) {
+            cell[qi] = tag | 2;
+            steps[qi] = d;
+            queue[n] = qi;
+            rx[n] = ax;
+            ry[n++] = ay;
+            if (ax < minX) {
+              minX = ax;
+            } else if (ax > maxX) {
+              maxX = ax;
+            }
+            if (ay < minY) {
+              minY = ay;
+            } else if (ay > maxY) {
+              maxY = ay;
+            }
+          } else {
+            cell[qi] = tag | 1;
+          }
+        }
+      }
+      ax = px;
+      ay = py - 1;
+      if (ax.abs() + ay.abs() <= r) {
+        final qi = pi - w;
+        if ((cell[qi] >> 2) != run) {
+          final qx = gx + ax, qy = gy + ay;
+          if (map.getTileAt(qx, qy).isWalkable || hasDams && dams.contains((qx + 16384) * 32768 + (qy + 16384))) {
+            cell[qi] = tag | 2;
+            steps[qi] = d;
+            queue[n] = qi;
+            rx[n] = ax;
+            ry[n++] = ay;
+            if (ax < minX) {
+              minX = ax;
+            } else if (ax > maxX) {
+              maxX = ax;
+            }
+            if (ay < minY) {
+              minY = ay;
+            } else if (ay > maxY) {
+              maxY = ay;
+            }
+          } else {
+            cell[qi] = tag | 1;
+          }
         }
       }
     }
