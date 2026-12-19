@@ -42,8 +42,14 @@ class MapScan {
   /// tiles go (see [BuildRules.zoneError]). With [spareCityRoom] an own city
   /// tile is only taken while its city keeps [cityRoomKept] free sites: walls,
   /// towers and barracks do not fill the room the city buildings need.
-  bool canPlace(String player, BuildingType type, Position p, {bool spareCityRoom = false}) {
-    if (!tile(p).canBuildOn) return false;
+  ///
+  /// A wall or tower may also stand on forest, wheat, stone and iron (see
+  /// [Tile.canBuildDefenceOn]); that only counts with [onResources], so the
+  /// ordinary sites of the AI keep to free land and do not cover the
+  /// resources it works.
+  bool canPlace(String player, BuildingType type, Position p,
+      {bool spareCityRoom = false, bool onResources = false}) {
+    if (!(onResources ? tile(p).canBuildOnFor(type) : tile(p).canBuildOn)) return false;
     if (BuildRules.zoneError(state, player, type, p) != null) return false;
     if (spareCityRoom) {
       final area = CityArea.of(state);
