@@ -24,14 +24,22 @@ class EuropeRaster {
   final int originY;
   final Uint8List _ids;
 
-  EuropeRaster._(this.width, this.height, this.originX, this.originY, this._ids);
+  /// The terrain on the land: bit 0 a mountain range, bits 1 and 2 the water (see [waterAt]).
+  final Uint8List _terrain;
 
-  /// The raster of [europeRaster]; decoded on first use.
-  static final EuropeRaster instance = decode(europeRaster, europeWidth, europeHeight, europeOriginX, europeOriginY);
+  EuropeRaster._(this.width, this.height, this.originX, this.originY, this._ids, this._terrain);
 
-  /// Decodes [encoded]: per row, runs of "the same as the row above" (tag 255)
-  /// and runs of one id (the tag), each with its length as a varint.
-  static EuropeRaster decode(String encoded, int width, int height, int originX, int originY) {
+  /// The raster of [europeRaster] and the terrain of [europeTerrain]; decoded on first use.
+  static final EuropeRaster instance = decode(europeRaster, europeWidth, europeHeight, europeOriginX, europeOriginY,
+      terrain: europeTerrain);
+
+  /// Decodes [encoded] (and the [terrain], if there is one; without it there is none): per row, runs of
+  /// "the same as the row above" (tag 255) and runs of one value (the tag), each with its length as a varint.
+  static EuropeRaster decode(String encoded, int width, int height, int originX, int originY, {String? terrain}) =>
+      EuropeRaster._(width, height, originX, originY, _unpack(encoded, width, height),
+          terrain == null ? Uint8List(width * height) : _unpack(terrain, width, height));
+
+  static Uint8List _unpack(String encoded, int width, int height) {
     final bytes = base64Decode(encoded);
     final ids = Uint8List(width * height);
     var at = 0;
@@ -54,7 +62,7 @@ class EuropeRaster {
         x += length;
       }
     }
-    return EuropeRaster._(width, height, originX, originY, ids);
+    return ids;
   }
 
   /// The id at tile ([x], [y]) of the game (sea outside the raster).
@@ -72,6 +80,19 @@ class EuropeRaster {
 
   /// Whether there is land (a country or free land) at the tile.
   bool isLand(int x, int y) => idAt(x, y) != sea;
+
+  /// The terrain byte at the tile (0 outside the raster).
+  int terrainAt(int x, int y) {
+    final c = x - originX, r = y - originY;
+    if (c < 0 || r < 0 || c >= width || r >= height) return 0;
+    return _terrain[r * width + c];
+  }
+
+  /// Whether the tile is part of a mountain range (the real ranges: the Alps, the Pyrenees, ...).
+  bool isMountain(int x, int y) => terrainAt(x, y) & 1 != 0;
+
+  /// The water on the land at the tile: 0 none, 1 river, 2 lake, 3 ford (a tile of a river that can be walked).
+  int waterAt(int x, int y) => (terrainAt(x, y) >> 1) & 3;
 
   /// How many tiles carry [id].
   int count(int id) {

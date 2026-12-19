@@ -25,6 +25,8 @@ difficulty, the existing win rule.
   menu and the Europe set-up). Everything else is used as it is. If the scenario leads to performance
   problems, odd computer players or an overloaded interface (36 players, a big map), that is a separate
   problem for later: it is reported, not solved here.
+- **One exception, decided by the owner on 2026-12-19: the display without fog of war** (see "Fog of war
+  display" below). It changes what the free game shows, never its rules.
 - **The computer players are not touched.** Nothing under `packages/game_core/lib/src/agents/` changes, and
   no tool or training file of the AI (`tool/train_es.dart`, `tool/saves/*`). The user and another agent
   are working on the AI logic at the same time. This work only uses the public API (levels, profiles,
@@ -50,7 +52,7 @@ difficulty, the existing win rule.
 | Start of a country | A capital plus 5 to 8 more cities **by the GDP of the country** (from 1,000 billion US dollars 8, from 250 billion 7, from 50 billion 6, else 5; Natural Earth, 2019, summed over the parts of a merged country: 5 countries get 8, 13 get 7, 11 get 6, 7 get 5), placed on real cities and snapped to a free grass tile of the same country; one settler at the capital (the camera and the level handicaps need a settler). |
 | Start resources | Scaled with the number of cities: 1 + 0.5 x (cities - 1) times the classic start. A first value, not tuned. |
 | Difficulty | One level for **all** computer players, chosen in the scenario set-up (the existing levels). Later: a level per country by real strength. |
-| Terrain | Seas and coasts from the real map. Mountains, forests and resources: the classic generator, unchanged. No rivers or lakes in the first version. |
+| Terrain | Seas and coasts from the real map; **real mountain ranges, big rivers with fords, and lakes** (see "Real terrain"). Forests and resources on the rest of the land: the classic generator. |
 | City names | Real names live in the data table; showing them in the game is a later step. |
 | Game flow | Start screen: "New game" becomes **"New free game"**; a new button **"Scenario Game"** below it opens a menu with one entry, "Europe". The Europe set-up looks like the free-game set-up: country list sorted A to Z, one difficulty for all computer players, the options that still apply (map section, fog of war, diplomacy, events, sky events, city spacing). "Start game" opens on your capital. The last choice is remembered. On the first visit Germany is preselected, and the whole list stays open for choosing another country. |
 
@@ -206,6 +208,179 @@ the 10 rounds up to the mark; ranges are different seeds):
   will take much longer there; with 36 players that is the known separate problem (see the owner's rule
   above), not solved here.
 
+## Fog of war display (after the first try-out, free game included)
+
+The owner could not make out Europe in the game, and without fog of war the map was not shown whole either.
+Analysis (code, not a running game): there are two separate things.
+
+1. **The rule** `GameState.fogOfWar`: what a player and the computer players may know (sight 12 tiles,
+   `Vision`, `Perception`).
+2. **The screen's "explored" area** `ExploredArea` (`flutter_app/lib/widgets/mini_map.dart`, never read by
+   `game_core` or the computer players): every tile within 12 of an own building or unit, ever. It was applied
+   **whatever the fog setting**: unexplored terrain was drawn dark, the mini map and the world overview framed
+   only the explored land, and the overview showed rival cities only inside it. The free game's own help text
+   ("Off: you see every rival") was therefore not true.
+
+Done (the display only): `ExploredArea.showWorld(state)` (called where the screens track the explored area)
+makes `showAll` true without fog of war, with a `box`: the whole map in the scenario of Europe, in a free
+game (whose map has no end) the box round every building of every player and everything explored, plus 12
+tiles, on a grid of 8. Only the display asks `shows`, `frame*` and `shownTiles`: the terrain is not drawn dark
+and rival things are not faded, the mini map and the world overview frame and draw the whole box and show
+every rival city. With fog of war it is all as before. `ExploredArea.contains`, `count` and the extents are
+unchanged, so the automatic orders of the player (auto-harvest, auto-explore, which read them) and the round
+report and army overview (which still list what was explored) behave as they did; the computer players are not
+affected (nothing in `game_core` reads the area).
+
+A side effect found by looking at a picture of the overview: with hundreds of rival cities (the scenario has
+259) every name and every line to each of them made a thicket. With more than 12 rival cities
+(`WorldOverviewData.crowded`) names and lines are drawn for the nearest 12 only; every city keeps its dot and
+area; with fewer it is as before. Tests: `flutter_app/test/ui3d/shown_world_test.dart`.
+
+### Countries on the maps (owner's wish: "who is where")
+
+`flutter_app/lib/ui3d/hud/nation_view.dart` (`NationView`, only for the Europe scenario, null in every other
+game): a colour for each country (hues a golden angle apart over 285 degrees, none of them blue, because the
+sea is blue and a blue country looked like water in the first picture), the place of its name (the tile of the
+country nearest to the middle of its land), and what is written: the name and, without fog of war (or for the
+own country), how many cities its player holds now, or "out". The world overview tints the land with the
+country's colour (the own country in gold), draws the tiles on a border darker (gold for the own country) and
+writes the names (the own country is always named, the others where the display shows their land). The mini
+map tints the land too; without fog of war it draws only the rival cities, small (there were hundreds of
+dots for every building). Tests: `flutter_app/test/ui3d/nation_view_test.dart` (14).
+
+The owner's list after that, in this order: **rivers, lakes and mountain ranges like the Alps** (real data;
+mountains without iron cannot be walked in this game, so ranges need passes and the flat small countries need
+care), then **start cities that are built up**: a city with its land round it and farms, lumber camps, mines and
+more, not only the city centre. Neither is built yet.
+
+## Real terrain (rivers, lakes and mountain ranges like the Alps)
+
+Asked for by the owner after the first try-out. The tool `build_europe.py` now also writes a second raster,
+`europeTerrain` (same encoding as the country raster): bit 0 a mountain range, bits 1 and 2 the water on the
+land (1 river, 2 lake, 3 ford). `EuropeRaster.terrainAt/isMountain/waterAt`, `EuropeWorld.kindAt` (river, lake,
+ford) and `TileMap` (a mountain tile on the real ranges, none of the generator's own) read it.
+
+- **Mountains** from real elevation: the AWS Open Data terrain tiles (Terrarium encoding, zoom 6, 182 tiles
+  fetched into the cache directory; the dataset's page names its sources and terms), the mean height of each 8
+  km tile and its rise over the 5 x 5 tiles round it: at least 1,500 m mean and 500 m above the surroundings (so
+  the high plateau of Anatolia is not a wall), or a narrow high ridge (2,800 m, 1,200 m mean: the Pyrenees).
+  3,161 tiles: Switzerland 32 %, Austria 17 %, Italy 7 %, Turkey 14 %, Western Balkans 7 %, Spain and France 2 %;
+  none in the flat countries. Highland is **not** turned into forest (the Meseta of Spain is 600 to 1,000 m and is
+  farmland). A mountain without iron cannot be walked, as in the whole game; three in ten hold iron and can
+  (about the generator's own rate), the valleys and low saddles between the ranges are below the limit and
+  stay open, so the Alps have passes and coasts at both ends (a test walks Austria to Italy and France to Spain
+  over the raster alone).
+- **Rivers** from Natural Earth (scale rank 6 and up: Danube, Rhine, Seine, Loire, Elbe, Oder, Vistula, Dnieper,
+  Po, Rhone, Ebro, Tagus, Thames, ...): one tile wide, 2,473 tiles, water that cannot be walked; **300 fords**
+  (a ford of one tile about every 8 tiles along a river, tiles that can be walked), so rivers slow an army but
+  do not wall a country off. **Lakes** (rank 5 and up: Vanern, Vattern, Malaren, the Finnish lakes, Constance,
+  IJsselmeer, ...): 1,022 tiles. The floods of the events now follow the real rivers (the flood scan uses the
+  map of Europe since the review fix) and the real coast.
+- Switzerland keeps room (32 % mountain, 9 % water of 651 tiles) for its capital and 7 cities. With this terrain
+  every country got its planned number of cities in all 12 test seeds (before, Serbia fell short once) and the
+  capital stays within 6 tiles of the real one (before, up to 18). 49 Europe tests; 144 tests with the old world
+  and event tests; `determinism_check` unchanged; 36 computer players, 120 rounds Easy and 70 rounds Hard: no
+  agent errors, round times as before.
+- The iron deposits the start adds where a country has none near its capital stay (many countries have no real
+  mountains).
+
+## Built-up start cities
+
+Asked for by the owner: a start city was only the city centre, no circle of its own and no farms, mines or
+other buildings. `EuropeStartService._buildUp` (after the cities and the iron deposits are placed) now gives
+every start city, directly (nothing is paid, nothing needs to be researched, as with the cities themselves):
+
+- **A level**: a town (level 3, a core of radius 3) for every city, level 5 (radius 4) for the capital of a
+  country (its first city). A city whose core has no room for its housing stays a village (level 2, needs no
+  people): 13 of 2,680 in ten seeds.
+- **Housing** on the core (2 in a town, 3 in the capital; housing gives the people a level needs: two per level
+  and three per housing level), so that every city has the people its level needs (checked for 2,680 cities).
+- **Farms** (2, outside every core, as the game's rule says), **lumber camps** (2, forest with wood first, then any
+  forest) and **mines** (1, on stone or iron) in its countryside, on the nearest free tiles of the country of the
+  city, everything outside the cores except the housing.
+- Parameters are constants of the service (`cityLevel`, `capitalLevel`, `housing`, `capitalHousing`, `farms`,
+  `lumberCamps`, `mines`): first values, not tuned.
+
+Measured (seed 5): 268 cities with 1,883 buildings (568 housing, 520 farms, 321 lumber camps, 206 mines); the
+start takes 0.2 to 0.5 s; Germany earns about 65 to 78 wood, 73 to 82 stone, 25 to 28 iron and 200 food a round
+from the first round on (a computer country about 50 to 65 wood, 40 to 55 stone and 115 to 136 food). Over ten
+seeds 29 of 2,680 cities have no farm in reach (1 %). 36 computer players, 100 rounds Easy and 60 rounds Hard:
+no agent errors; the round time is about 30 % higher than with bare cities (Easy round 101: 740 ms against 529;
+Hard round 61: 1,490 ms against 1,150), because there are 70 % more buildings. Tests: five new ones in
+`europe_start_test.dart`.
+
+## Real city names
+
+Seen by the owner in the web build: the cities were called "Riverford 5", "Stonebridge" and so on (the free
+game's names, picked by position), not Berlin or Paris. `CityArea._nameAll` now takes, in the Europe scenario
+only, the real name of the nearest free site of the nation table (`EuropeSite.name`, from Natural Earth) for a
+city that stands within 26 steps of one (the capital is founded up to 24 tiles off its site). The nearest pairs
+of city and site come first, so a site names one city at most. A city founded elsewhere later (by a player) is
+named as in a free game. Names are shown only (nothing in a save, no rule and no computer player reads them);
+the free game's names are untouched (`city_area_test`). Tests: two new ones in `europe_start_test.dart`
+(every start city carries a real name, all different, the capital the first site of its country; a far city
+gets a free-game name).
+
+## World overview made readable (owner's screenshot from the web build on a phone)
+
+The overview drew every tile as a point of one pixel (gaps on a phone, where a tile is 0.6 pixels), every one
+of 259 rival cities as a large white-edged square, and wrote the name of every country, the nearest cities and
+eight march labels on top of each other; the "March" card lay over the land. Now (`world_overview.dart`):
+
+- **The land is one picture** (`ui3d/render/world_image.dart`, a pixel per tile: terrain, the country's colour,
+  gold for the own country, a darker pixel on borders), drawn scaled and smooth. It is made once when the
+  overview opens (and kept for the same shown world), in the background (slices of 6 ms a frame, for the web has one
+  thread and Europe is 300,000 tiles: 0.2 s on a desktop VM, more in a browser), so the land appears a moment
+  after the window opens; the far view of the map uses the same class.
+- **Marks and names are the same size on the screen at every zoom** of the viewer (they are drawn the other
+  way round), and the zoom decides what is written: the own country and the own cities first, then the other
+  countries from the largest, then the way to the nearest rival cities and their names; a name that would
+  lie over another one is left out, so zooming in shows more. A country is named with its number of cities
+  from zoom 1.6 (the own one always). With very many rival cities the marks are small (no white edge) and only
+  three march labels are written; the dashed area round a rival city appears when it is 26 pixels wide.
+- **On a phone** (narrower than 600 px) the title is smaller, "Close" is an icon, and the march and spacing
+  cards sit at the bottom edge, not over the land; the land has less margin at the sides.
+
+Tests: `world_image_test.dart` (the picture, its colours, borders and gold, made once), three in
+`world_overview_test.dart` and `nation_view_test.dart` (names by zoom, phone layout, fixed mark size). The
+Europe picture was looked at in a phone and a desktop size (real fonts, see the log).
+
+## Zooming far out on the map (all game modes, on the owner's wish)
+
+The map could only zoom out to 0.25 (a few thousand tiles), so Europe (592 x 517 tiles) was never in one picture.
+Now the 3D map zooms out until **the whole shown world is on the screen** and the view goes over, without a jump,
+into the world picture (`ui3d/camera/iso_camera.dart`, `ui3d/render/far_world_painter.dart`,
+`ui3d/widgets/game_map_3d.dart`). It is the map's zoom, so it holds in every game mode (free game, scenario); the
+game itself, the computer players and the rules are untouched.
+
+- **The zoom floor** is where the shown world fits the screen (`IsoCamera.fitZoom`, with the upright turn below
+  taken into account): the tiles explored with fog of war, the box of the world without it (see "Fog of war
+  display"), all of Europe in the scenario. A world that fits at 0.25 keeps exactly the old range (a young free
+  game looks as it always did), the lowest zoom is 0.01. The floor grows with the explored land.
+- **Three steps, by zoom** (the constants are in `IsoCamera`; first values): from 0.22 to 0.15 the picture of the
+  whole world (`WorldImage`, the same as the overview's: a pixel a tile, country colours, borders) fades in over
+  the terrain while the terrain's things (units, buildings) fade out; at 0.15 the terrain is no longer drawn at
+  all (so the far view costs one image, a few hundred small city marks and some names, not thousands of
+  terrain chunks). From 0.12 to 0.06 the world **turns upright**: the isometric tilt is blended into a flat
+  map with north up and square tiles, as the world overview shows it (the camera's projection is one blend of the
+  two, so the picture, the marks and the mini map's frame all follow). At the floor of a large world it is flat.
+- **Marks**: the own cities larger, the cities of the others (those the display shows) as small marks; in the
+  Europe scenario the names of the countries, the own one in gold, once the map is upright (an overlapping name is
+  left out). Units and the other buildings are not drawn in the far view.
+- **Input**: drag, pinch, mouse wheel and the zoom buttons work as before (the world is kept in view: at most 15 %
+  of a side stays empty, and a world smaller than the screen is centred); a **tap** on the far view (where nothing
+  can be selected) flies to the place and zooms in to 0.35. Taps on the terrain are as before.
+- **The picture is made in the background** (6 ms slices a frame, `WorldImage.ensure(background: true)`) as soon as
+  the map is zoomed out below 0.5, so it is there when the far view fades in; the old picture stays until the
+  new one is done (with fog of war it is made again when the explored land changes).
+
+Tests: `camera_test.dart` (twelve: the blend of the projection, round trips at every zoom, zooming and dragging keep
+the point under the finger, the fit and the floor, keeping the world in view), `far_view_test.dart` (ten: old range
+for small worlds, the floor and the flat whole world, the fade, the marks, tap-to-zoom, a drag cannot lose the world,
+the Europe names and picture). Looked at in rendered pictures (real fonts) at zoom 0.25, 0.19, 0.16, 0.13, 0.10,
+0.08, 0.06 and the floor. **Not yet seen in a running game on a phone or in a browser**: how it feels (the steps
+are first values), and how the web copes (the picture is built on one thread).
+
 ## Start cities by country (capital included; by GDP)
 
 9: Germany, United Kingdom, France, Italy, Spain (GDP from 1,000 billion US dollars).
@@ -251,7 +426,7 @@ beyond the selection at the start, cities by GDP, the country list). Real findin
 - Kosovo / Western Balkans is a political choice made for playability; it is one line in the nation table.
 - Like the real map, the capital of Denmark lies on an island (Zealand), apart from Jutland, and the United
   Kingdom, Ireland, Iceland, Italy's islands and the Greek islands need boats.
-- No rivers, lakes or real mountain ranges yet.
+- Small rivers and lakes, and hills, are not on the map (only the big rivers, the bigger lakes and real mountain ranges).
 
 ## Log
 
@@ -276,3 +451,18 @@ beyond the selection at the start, cities by GDP, the country list). Real findin
   capital reach, level fallback, tests, plan text, generator input check); the free game's checksums are
   unchanged (`determinism_check`).
 - 2026-12-19: WP6 merged (#213). All work packages done; the hourly check-in is switched off.
+- 2026-12-19: after the first try-out by the owner: without fog of war the display shows the whole world (see
+  "Fog of war display"), free game included, on the owner's word; the pull request was merged at once.
+- 2026-12-19: countries on the maps: colours, borders, names with the number of cities, the own country in
+  gold (overview and mini map). Queued by the owner: rivers/lakes/mountains (Alps), then built-up start cities.
+
+- 2026-12-19: real terrain: mountains from elevation, big rivers with fords, lakes (see "Real terrain"). Next on
+  the owner's list: built-up start cities (a city with its land round it, farms, lumber camps, mines).
+- 2026-12-19: built-up start cities (level, housing, farms, lumber camps, mines). Real terrain merged (#219).
+- 2026-12-19: the owner's screenshot of the world overview (web, phone): the overview is hardly readable (259 rival
+  squares, names and march labels on top of each other) and the city names are not those of the real cities.
+  Real city names first (see "Real city names"), then a readable overview, then zooming far out on the map.
+- 2026-12-19: real city names merged (#221). World overview made readable (see "World overview made readable"):
+  the land as one picture, marks and names of fixed size by zoom without overlaps, a phone layout.
+- 2026-12-19: zooming far out (see "Zooming far out on the map"), asked for by the owner for all modes; the
+  overview readability (#222) is merged.

@@ -476,6 +476,8 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
       if (saved != null) _explored.restore(saved);
     }
     _explored.see(next, next.currentPlayerId);
+    // Without fog of war the display shows the whole world, not only what was explored.
+    _explored.showWorld(next);
   }
 
   /// Asks for the rivals, the start distance and the zoom, then starts the game.

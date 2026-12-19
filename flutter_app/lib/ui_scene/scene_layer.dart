@@ -18,7 +18,11 @@ class SceneFrame {
   /// Seconds since the layer was attached (for things that move).
   final double time;
 
-  const SceneFrame({required this.input, required this.center, required this.viewRadius, required this.time});
+  /// The camera zoom (1 = default distance, 2 = twice as close).
+  final double zoom;
+
+  const SceneFrame(
+      {required this.input, required this.center, required this.viewRadius, required this.time, this.zoom = 1});
 }
 
 /// One part of the realistic map: terrain, water, plants, buildings and so on.

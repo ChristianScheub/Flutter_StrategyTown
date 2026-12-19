@@ -3,6 +3,8 @@ import '../models/model_manifest.dart';
 import '../models/model_manifest_asset.dart';
 import '../models/model_table.dart';
 import '../models/objects_layer.dart';
+import '../overlays/tile_marks_layer.dart';
+import '../overlays/overlays_layers.dart';
 import '../props/props_layer.dart';
 import '../scene_layer.dart';
 import '../terrain/ground_recipe.dart';
@@ -28,5 +30,7 @@ Future<List<SceneLayer>> buildSceneLayers() async {
     TerrainLayer(baker: RecipeGroundBaker()),
     PropsLayer(),
     ObjectsLayer(library: library, table: _TableLookup(table)),
+    TileMarksLayer(),
+    ...overlayLayers(),
   ];
 }

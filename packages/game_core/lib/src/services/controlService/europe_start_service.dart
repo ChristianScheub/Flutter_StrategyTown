@@ -31,6 +31,14 @@ class EuropeStartService {
   static const int ironDeposits = 2;
   static const int ironAmount = 40;
 
+  /// How far the start cities are built up. A city starts as a town (level [cityLevel], the capital
+  /// level [capitalLevel]: a bigger area of its own, radius 3 and 4), with the [housing] that level
+  /// needs people for (see `CityArea.peopleNeededFor`), and farms, lumber camps and mines in its
+  /// countryside, on the nearest tiles that fit. First values, not tuned.
+  static const int cityLevel = 3, capitalLevel = 5;
+  static const int housing = 2, capitalHousing = 3;
+  static const int farms = 2, lumberCamps = 2, mines = 1;
+
   /// How far from its site in the table (counted along the grid) a city may be
   /// moved to find a free grass tile of its country: the ordinary generator
   /// makes forests and mountains in blocks, and a real city can lie in one. The
@@ -102,6 +110,7 @@ class EuropeStartService {
       for (var i = 0; i < europeNations.length; i++) {
         state = _ensureIron(state, i, capitals[europeNations[i].id]!);
       }
+      state = _buildUp(state);
       // The head start of the level (more resources, a second settler), as in a free game.
       for (final e in playerOf.entries) {
         if (e.value == humanId) continue;
@@ -165,6 +174,103 @@ class EuropeStartService {
     return null;
   }
 
+  /// Builds up every city: its level, its housing in the core and farms, lumber camps and mines in its
+  /// countryside, all of them directly (the start is not paid for: no resources are spent and nothing
+  /// needs to be researched), on tiles that fit and are free, outside the cores for the farms (the
+  /// rule of the game), in the country of the city. The cities and the tiles are worked out once.
+  GameState _buildUp(GameState state) {
+    // The levels first: they decide the size of the cores.
+    final firstOf = <String, String>{}; // player -> its first city, the capital
+    for (final b in state.buildings) {
+      if (b.type == BuildingType.cityCenter) firstOf.putIfAbsent(b.ownerID, () => b.id);
+    }
+    int target(Building b) => firstOf[b.ownerID] == b.id ? capitalLevel : cityLevel;
+    GameState leveled(Set<String> small) => state.copyWith(buildings: [
+          for (final b in state.buildings)
+            if (b.type == BuildingType.cityCenter) _leveled(b, small.contains(b.id) ? 2 : target(b)) else b,
+        ]);
+    // A city whose core has no room for its housing stays a village (level 2 needs no people).
+    final first = leveled(const {});
+    final small = <String>{};
+    {
+      final area = CityArea.of(first);
+      final used = {for (final b in first.buildings) b.position};
+      for (final city in area.cities) {
+        final home = first.map.nationIndexAt(city.position.x, city.position.y);
+        final free = area.coreOf(city.id).where((p) => !used.contains(p) && first.map.nationIndexAt(p.x, p.y) == home && first.map.getTile(p).canBuildOn).length;
+        if (free < (firstOf[city.ownerID] == city.id ? capitalHousing : housing)) small.add(city.id);
+      }
+    }
+    state = small.isEmpty ? first : leveled(small);
+    final area = CityArea.of(state);
+    final map = state.map;
+    final used = <Position>{for (final b in state.buildings) b.position};
+    final added = <Building>[];
+    final changed = <Tile>[];
+
+    void place(Building b, Tile t) {
+      added.add(b);
+      used.add(b.position);
+      changed.add(t.copyWith(hasBuilding: true));
+    }
+
+    for (final city in area.cities) {
+      final nation = map.nationIndexAt(city.position.x, city.position.y);
+      final isCapital = firstOf[city.ownerID] == city.id;
+      // The housing on the core, nearest to the centre first.
+      final core = [...area.coreOf(city.id)]..sort((a, b) => a.manhattanDistance(city.position).compareTo(b.manhattanDistance(city.position)));
+      var houses = small.contains(city.id) ? 0 : (isCapital ? capitalHousing : housing);
+      for (final p in core) {
+        if (houses == 0) break;
+        final t = map.getTile(p);
+        // A core can reach over a border: the housing stands in the country of its city.
+        if (used.contains(p) || !t.canBuildOn || map.nationIndexAt(p.x, p.y) != nation) continue;
+        place(state.createBuilding(BuildingType.housing, p, ownerID: city.ownerID), t);
+        houses--;
+      }
+      // The countryside: the tiles round the core, in the country of the city, free, outside every core.
+      final reach = CityArea.radiusFor(city.level) + CityArea.countrysideReach;
+      final near = <(int, Position, Tile)>[];
+      for (var dy = -reach; dy <= reach; dy++) {
+        for (var dx = -reach; dx <= reach; dx++) {
+          if (dx.abs() + dy.abs() > reach) continue;
+          final p = Position(x: city.position.x + dx, y: city.position.y + dy);
+          if (used.contains(p) || map.nationIndexAt(p.x, p.y) != nation || area.cityAt(p) != null) continue;
+          near.add((dx.abs() + dy.abs(), p, map.getTile(p)));
+        }
+      }
+      near.sort((a, b) => a.$1 != b.$1 ? a.$1.compareTo(b.$1) : (a.$2.y * 4096 + a.$2.x).compareTo(b.$2.y * 4096 + b.$2.x));
+      /// Builds up to [count] of what [make] makes on the nearest tiles that [fits]; how many it built.
+      int take(int count, bool Function(Tile) fits, Building Function(Position, Tile) make) {
+        var n = count;
+        for (final (_, p, t) in near) {
+          if (n <= 0) break;
+          if (used.contains(p) || t.hasBuilding || !fits(t)) continue;
+          place(make(p, t), t);
+          n--;
+        }
+        return count - (n < 0 ? 0 : n);
+      }
+
+      // The mines on the stone and iron first (a farm must not take their tile), then the camps on wood
+      // (forest with wood before the bare), then the farms on grass without a resource or with food.
+      take(mines, (t) => t.canBuildMine(), (p, t) => Mine.create(p, isIronMine: t.resourceType == ResourceType.iron, ownerID: city.ownerID));
+      final onWood = take(lumberCamps, (t) => t.canBuildLumberCamp() && t.resourceType == ResourceType.wood, (p, t) => LumberCamp.create(p, ownerID: city.ownerID));
+      take(lumberCamps - onWood, (t) => t.canBuildLumberCamp(), (p, t) => LumberCamp.create(p, ownerID: city.ownerID));
+      take(farms, (t) => t.canBuildFarm() && (t.resourceType == null || t.resourceType == ResourceType.food), (p, t) => Farm.create(p, ownerID: city.ownerID));
+    }
+    if (added.isEmpty) return state;
+    return state.copyWith(buildings: [...state.buildings, ...added], map: map.withTiles(changed));
+  }
+
+  static Building _leveled(Building b, int level) {
+    var x = b;
+    while (x.level < level) {
+      x = x.upgrade();
+    }
+    return x;
+  }
+
   /// Gives the country at [nationIndex] iron deposits when it has none near its capital.
   GameState _ensureIron(GameState state, int nationIndex, Position capital) {
     final map = state.map;
@@ -177,7 +283,8 @@ class EuropeStartService {
     final area = CityArea.of(state);
     final placed = <Position>[];
     final tiles = <Tile>[];
-    for (var dist = 4; dist <= 9 && tiles.length < ironDeposits; dist++) {
+    // Outside the core of the capital as it will be (see [capitalLevel]) and within its countryside.
+    for (var dist = CityArea.radiusFor(capitalLevel) + 1; dist <= 9 && tiles.length < ironDeposits; dist++) {
       for (var dy = -dist; dy <= dist && tiles.length < ironDeposits; dy++) {
         for (var dx = -dist; dx <= dist && tiles.length < ironDeposits; dx++) {
           if (dx.abs() + dy.abs() != dist) continue;

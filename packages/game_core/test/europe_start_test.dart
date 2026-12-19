@@ -127,6 +127,64 @@ void main() {
       }
     });
 
+    test('builds up the cities: a level, housing for it, and farms, lumber camps and mines round them', () {
+      final area = CityArea.of(state);
+      var towns = 0;
+      final counts = <Type, int>{};
+      for (final city in area.cities) {
+        // The people its level needs (a village of level 2 needs none).
+        expect(area.peopleOf(state, city.id), greaterThanOrEqualTo(CityArea.peopleNeededFor(city.level)), reason: 'city ${city.id}');
+        if (city.level >= EuropeStartService.cityLevel) towns++;
+        // The capital of a country (its first city) is the biggest.
+        if (state.buildings.firstWhere((b) => b.ownerID == city.ownerID && b.type == BuildingType.cityCenter).id == city.id) {
+          expect(city.level, anyOf(EuropeStartService.capitalLevel, 2));
+        }
+      }
+      expect(towns, greaterThan(area.cities.length * 0.95));
+      for (final b in state.buildings) {
+        counts[b.runtimeType] = (counts[b.runtimeType] ?? 0) + 1;
+      }
+      expect(counts[Farm], greaterThan(area.cities.length), reason: 'about two farms a city');
+      expect(counts[LumberCamp], greaterThan(area.cities.length * 0.8));
+      expect(counts[Mine], greaterThan(area.cities.length * 0.5));
+      expect(state.buildings.where((b) => b.type == BuildingType.housing).length, greaterThan(area.cities.length * 1.5));
+    });
+
+    test('puts each building on the right tile, in the country of its city, farms outside every core', () {
+      final area = CityArea.of(state);
+      for (final b in state.buildings) {
+        final tile = state.map.getTile(b.position);
+        switch (b.type) {
+          case BuildingType.farm:
+            expect(tile.type, TileType.grass);
+            expect(area.cityAt(b.position), isNull, reason: 'a farm stands outside every core');
+          case BuildingType.lumberCamp:
+            expect(tile.type, TileType.forest);
+          case BuildingType.mine:
+            expect(tile.resourceType == ResourceType.stone || tile.resourceType == ResourceType.iron, isTrue);
+          case BuildingType.housing:
+            expect(area.cityAt(b.position)?.ownerID, b.ownerID, reason: 'housing stands on the core of an own city');
+          default:
+            break;
+        }
+        if (b.type != BuildingType.cityCenter) {
+          expect(tile.hasBuilding, isTrue, reason: '${b.type.name} at ${b.position.x},${b.position.y}');
+          final home = area.homeCityOf(b.ownerID, b.position)!;
+          expect(state.map.nationIndexAt(b.position.x, b.position.y), state.map.nationIndexAt(home.position.x, home.position.y));
+        }
+      }
+    });
+
+    test('lets every country earn food, wood and stone from the first round on', () {
+      for (final n in europeNations) {
+        final owner = _idOf(state, n.name);
+        final before = ResourcesCollection.initial();
+        final after = state.collectResourcesForPlayer(owner, before);
+        expect(after.getAmount(ResourceType.food), greaterThan(before.getAmount(ResourceType.food)), reason: '${n.name} food');
+        expect(after.getAmount(ResourceType.wood), greaterThan(before.getAmount(ResourceType.wood)), reason: '${n.name} wood');
+      }
+    });
+
     test('puts iron near every capital', () {
       for (var i = 0; i < europeNations.length; i++) {
         final n = europeNations[i];
@@ -206,14 +264,21 @@ void main() {
       expect(back.map, state.map);
     });
 
-    test('has no river for a flood to follow, only the sea (the scan uses the map of Europe)', () {
+    test('floods follow the real rivers and the real coast (the scan uses the map of Europe)', () {
+      final raster = EuropeRaster.instance;
+      var rivers = 0;
       for (final id in ['DEU', 'ALB', 'SWE', 'PRT', 'HRV', 'LVA']) {
         final n = europeNations.firstWhere((n) => n.id == id);
         final capital = state.buildings.firstWhere((b) => b.ownerID == _idOf(state, n.name) && b.type == BuildingType.cityCenter).position;
         final scan = TerrainEvents.scan(state, capital);
-        expect(scan.rivers, isEmpty, reason: n.name);
+        // Every river tile it finds is a river of the real map (a generated world has others).
+        for (final p in scan.rivers) {
+          expect(raster.waterAt(p.x, p.y), 1, reason: '${n.name} ${p.x},${p.y}');
+        }
+        rivers += scan.rivers.length;
         if (id != 'DEU') expect(scan.coast, isNotEmpty, reason: '${n.name} has a coast');
       }
+      expect(rivers, greaterThan(50), reason: 'the big rivers are there');
     });
 
     test('opens the map on the capital of the human country', () {
@@ -223,6 +288,32 @@ void main() {
         expect(s2.cameraPosition, capital, reason: id);
         c2.dispose();
       }
+    });
+
+    test('names the start cities after the real cities of the table', () {
+      final area = CityArea.of(state);
+      final all = state.buildings.whereType<CityCenter>().toList();
+      final names = [for (final b in all) area.nameOf(b.id)];
+      expect(names.toSet().length, names.length, reason: 'every city has its own name');
+      final real = {for (final n in europeNations) for (final site in n.sites) site.name};
+      // Every start city is named after a real city of the table.
+      expect(names.where((n) => !real.contains(n)), isEmpty);
+      // The capital of every country carries the name of its first site.
+      for (final n in europeNations) {
+        final owner = _idOf(state, n.name);
+        final capital = all.firstWhere((b) => b.ownerID == owner);
+        expect(area.nameOf(capital.id), n.capital.name, reason: n.name);
+      }
+      expect(names, contains('Berlin'));
+      expect(names, contains('Paris'));
+    });
+
+    test('names a city that is founded far from every site as in a free game', () {
+      final far = CityCenter.create(const Position(x: -280, y: -250), ownerID: EuropeStartService.humanId);
+      final s2 = state.copyWith(buildings: [...state.buildings, far]);
+      final name = CityArea.of(s2).nameOf(far.id);
+      final real = {for (final n in europeNations) for (final site in n.sites) site.name};
+      expect(real.contains(name), isFalse, reason: name);
     });
 
     test('plays Easy for no level, an unknown one or one that cannot be played', () {

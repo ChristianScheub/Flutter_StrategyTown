@@ -318,7 +318,24 @@ class TileMap extends Equatable {
   int _cellSeed(int x, int y) =>
       ((x * 73856093) ^ (y * 19349663) ^ ((seed % 65521) * 83492791)) & 0x7fffffff;
 
+  /// The tile of the generator, and on the map of Europe the real mountain ranges instead of its own: a
+  /// mountain on the real range (a mountain without iron cannot be walked; three in ten hold iron, which
+  /// leaves passes), none elsewhere.
   Tile _generateTile(Position position) {
+    final tile = _generateBaseTile(position);
+    final world = _world;
+    if (world is! EuropeWorld || tile.type == TileType.water) return tile;
+    if (world.isMountain(position.x, position.y)) {
+      final r = Random(_cellSeed(position.x, position.y) ^ 0x5A17);
+      return r.nextDouble() < 0.3
+          ? Tile(position: position, type: TileType.mountain, resourceType: ResourceType.iron, resourceAmount: r.nextInt(30) + 20)
+          : Tile(position: position, type: TileType.mountain);
+    }
+    if (tile.type == TileType.mountain) return Tile(position: position, type: TileType.grass);
+    return tile;
+  }
+
+  Tile _generateBaseTile(Position position) {
     // The realistic world: its water first (seas, rivers, lakes, fords); the
     // rest is the classic terrain without the classic water, so mountains,
     // forests and resources are the same in both styles.
