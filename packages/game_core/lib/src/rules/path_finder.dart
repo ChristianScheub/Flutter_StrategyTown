@@ -1452,12 +1452,10 @@ class _PackedHeap {
 
   bool get isNotEmpty => _n > 0;
 
+  @pragma('vm:prefer-inline')
   void add(int f, int place) {
     var i = _n++;
-    if (i == _h.length) {
-      final next = Int32List(i * 2)..setRange(0, i, _h);
-      _h = next;
-    }
+    if (i == _h.length) _grow(i);
     final h = _h;
     // An entry stays below a parent whose order is not above its own: the
     // parent (order in the upper bits) is at most the entry's order, with any
@@ -1471,6 +1469,12 @@ class _PackedHeap {
       i = parent;
     }
     h[i] = (f << 16) | place;
+  }
+
+  @pragma('vm:never-inline')
+  void _grow(int i) {
+    final next = Int32List(i * 2)..setRange(0, i, _h);
+    _h = next;
   }
 
   /// Removes the entry with the smallest order and returns its place.
