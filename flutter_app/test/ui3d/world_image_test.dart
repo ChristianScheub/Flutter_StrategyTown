@@ -119,6 +119,50 @@ void main() {
     expect(sea, WorldImage.sea.toARGB32());
   });
 
+  testWidgets('can be made in the background, in slices, and tells its listeners', (tester) async {
+    GameRng.seed(5);
+    final c = ProviderContainer();
+    addTearDown(c.dispose);
+    c.read(initGameForGuiServiceProvider).initSinglePlayerGame(setup: const GameSetup(scenario: 'europe', nation: 'DEU', levels: ['easy']));
+    final s = c.read(gameStateProvider);
+    final w = WorldImage();
+    addTearDown(w.dispose);
+    var told = 0;
+    w.addListener(() => told++);
+    // The timers of the slices are real ones: started in the real zone.
+    await tester.runAsync(() async {
+      expect(w.ensure(s.map, whole(s), own: 3, background: true), isFalse, reason: 'not there yet');
+      expect(w.busy, isTrue);
+      expect(w.image, isNull);
+      // Asking again for the same does not start anew.
+      expect(w.ensure(s.map, whole(s), own: 3, background: true), isFalse);
+      for (var i = 0; i < 400 && w.busy; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 5));
+      }
+    });
+    expect(w.busy, isFalse);
+    expect(told, 1);
+    expect(w.image!.width, EuropeRaster.instance.width);
+
+    // The same picture as the one made at once.
+    Future<Uint8List> bytesOf(WorldImage x) async =>
+        (await tester.runAsync(() => x.image!.toByteData(format: ui.ImageByteFormat.rawRgba)))!.buffer.asUint8List();
+    final now = WorldImage();
+    addTearDown(now.dispose);
+    now.ensure(s.map, whole(s), own: 3);
+    expect(await bytesOf(w), await bytesOf(now));
+
+    // A job that is not finished is dropped with the object (no timer is left, no one is told).
+    await tester.runAsync(() async {
+      final dropped = WorldImage();
+      dropped.addListener(() => told++);
+      dropped.ensure(s.map, whole(s), own: 4, background: true);
+      dropped.dispose();
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+    });
+    expect(told, 1);
+  });
+
   testWidgets('is the same picture for the same inputs', (tester) async {
     GameRng.seed(5);
     final c = ProviderContainer();

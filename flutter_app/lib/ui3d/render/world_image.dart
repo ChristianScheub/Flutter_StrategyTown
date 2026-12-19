@@ -1,6 +1,8 @@
+import 'dart:async';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
+import 'package:flutter/foundation.dart' show ChangeNotifier;
 import 'package:game_core/game_core.dart';
 
 import '../../widgets/mini_map.dart' show ExploredArea;
@@ -11,12 +13,17 @@ import '../hud/nation_view.dart';
 /// player's own country in gold) and a darker pixel on every border.
 ///
 /// The world overview and the far view of the map draw this one image, scaled, instead of
-/// hundreds of thousands of tiles; it is made again only when the shown world changes. A picture
-/// that cannot be made (a backend without images made on the spot, a world wider than [maxSide]
-/// tiles) leaves [image] null: those who draw it then leave the land out.
-class WorldImage {
+/// hundreds of thousands of tiles. It is made again only when the shown world changes, and can be
+/// made in the background (a few milliseconds a frame, see [ensure]): on the web one thread does
+/// everything, and a map of Europe is 300,000 tiles. A picture that cannot be made (a backend
+/// without images made on the spot, a world wider than [maxSide] tiles) leaves [image] null: those
+/// who draw it then leave the land out. Listeners are told when a new image is there.
+class WorldImage extends ChangeNotifier {
   /// The widest or tallest world that is made into an image.
   static const int maxSide = 4096;
+
+  /// The time a step of a background job may take.
+  static const Duration slice = Duration(milliseconds: 6);
 
   /// The colours of the terrain; the same as the mini map's.
   static const Map<TileType, ui.Color> colors = {
@@ -35,16 +42,23 @@ class WorldImage {
   int originX = 0, originY = 0;
 
   Object? _key;
+  _Job? _job;
+  bool _disposed = false;
 
   /// The tiles the image covers (empty when there is none).
-  ui.Rect get tiles =>
-      image == null ? ui.Rect.zero : ui.Rect.fromLTWH(originX.toDouble(), originY.toDouble(), image!.width.toDouble(), image!.height.toDouble());
+  ui.Rect get tiles => image == null
+      ? ui.Rect.zero
+      : ui.Rect.fromLTWH(originX.toDouble(), originY.toDouble(), image!.width.toDouble(), image!.height.toDouble());
 
-  /// Makes the image of what [explored] shows of [map], unless it is made already. [own] is the
-  /// index of the player's own country in `europeNations` (gold). Returns whether there is an image.
-  bool ensure(TileMap map, ExploredArea explored, {int? own}) {
+  /// Whether a background job is making the next image.
+  bool get busy => _job != null;
+
+  /// Makes the image of what [explored] shows of [map], unless it is made (or being made)
+  /// already. [own] is the index of the player's own country in `europeNations` (gold). With
+  /// [background] the work is done in slices, the old image stays until the new one is there and
+  /// the listeners are told; else it is done at once. Returns whether there is an image.
+  bool ensure(TileMap map, ExploredArea explored, {int? own, bool background = false}) {
     final e = explored;
-    final scenario = map.scenario != null;
     if (e.count == 0 && !(e.showAll && e.box != null)) return image != null;
     // The map by identity for a game with fog of war (what is shown grows with what is seen); the
     // whole world is made of the map's seed and the box alone (a building does not change a tile).
@@ -52,69 +66,160 @@ class WorldImage {
         ? Object.hash('all', e.frameMinX, e.frameMaxX, e.frameMinY, e.frameMaxY, map.seed, map.scenario, own)
         : Object.hash(e.count, e.minX, e.maxX, e.minY, e.maxY, identityHashCode(map), own);
     if (key == _key && image != null) return true;
+    if (background && _job?.key == key) return image != null;
     final w = e.frameMaxX - e.frameMinX + 1, h = e.frameMaxY - e.frameMinY + 1;
     if (w <= 0 || h <= 0 || w > maxSide || h > maxSide) return image != null;
+    _cancel();
     try {
-      final recorder = ui.PictureRecorder();
-      final canvas = ui.Canvas(recorder);
-      // One pixel for each tile: a square point on its pixel. The tiles of one colour in one call,
-      // a call for every tile would cost more than all the rest.
-      final byColour = <int, List<double>>{};
-      final colours = <int, int>{};
-      int colourOf(int k) => colours[k] ??= () {
-            final base = colors[TileType.values[(k >> 1) & 3]]!;
-            final i = (k >> 3) - 1;
-            if (!scenario || i < 0) return base.toARGB32();
-            final mine = i == own;
-            final tinted = NationView.tint(base, i, own: mine);
-            return (k & 1 == 1 ? NationView.border(tinted, own: mine) : tinted).toARGB32();
-          }();
-      for (final p in e.shownTiles) {
-        final type = map.getTile(p).type;
-        var k = type.index << 1;
-        if (scenario) {
-          final i = map.nationIndexAt(p.x, p.y);
-          var border = false;
-          if (i >= 0) {
-            for (final (dx, dy) in const [(1, 0), (-1, 0), (0, 1), (0, -1)]) {
-              final j = map.nationIndexAt(p.x + dx, p.y + dy);
-              if (j >= 0 && j != i) {
-                border = true;
-                break;
-              }
-            }
-          }
-          k = ((i + 1) << 3) | k | (border ? 1 : 0);
-        }
-        (byColour[colourOf(k)] ??= [])
-          ..add(p.x - e.frameMinX + 0.5)
-          ..add(p.y - e.frameMinY + 0.5);
+      final job = _Job(key, map, e, own);
+      if (background) {
+        _job = job;
+        _schedule(job);
+        return image != null;
       }
-      final paint = ui.Paint()
-        ..strokeWidth = 1
-        ..strokeCap = ui.StrokeCap.square;
-      for (final entry in byColour.entries) {
-        paint.color = ui.Color(entry.key);
-        canvas.drawRawPoints(ui.PointMode.points, Float32List.fromList(entry.value), paint);
-      }
-      final picture = recorder.endRecording();
-      final made = picture.toImageSync(w, h);
-      picture.dispose();
-      image?.dispose();
-      image = made;
-      originX = e.frameMinX;
-      originY = e.frameMinY;
-      _key = key;
+      job.step(null);
+      _finish(job);
     } catch (_) {
       // No images made on the spot here: the land is left out.
-      return image != null;
+      _job = null;
     }
-    return true;
+    return image != null;
   }
 
+  void _schedule(_Job job) {
+    job.timer = Timer(Duration.zero, () {
+      if (_disposed || _job != job) return;
+      try {
+        if (job.step(slice)) {
+          _finish(job);
+          notifyListeners();
+        } else {
+          _schedule(job);
+        }
+      } catch (_) {
+        _job = null;
+      }
+    });
+  }
+
+  void _finish(_Job job) {
+    final made = job.picture();
+    image?.dispose();
+    image = made;
+    originX = job.x0;
+    originY = job.y0;
+    _key = job.key;
+    _job = null;
+  }
+
+  void _cancel() {
+    _job?.timer?.cancel();
+    _job = null;
+  }
+
+  @override
   void dispose() {
+    _disposed = true;
+    _cancel();
     image?.dispose();
     image = null;
     _key = null;
+    super.dispose();
+  }
+}
+
+/// The making of one image, in steps.
+class _Job {
+  final Object key;
+  final TileMap map;
+  final int? own;
+  final bool scenario;
+  final int x0, y0, w, h;
+  Timer? timer;
+
+  /// What is made of the tiles: the explored ones of a game with fog of war (a copy, for they
+  /// grow meanwhile), else the whole box, row by row.
+  final List<Position>? _list;
+  int _next = 0;
+  final int _total;
+
+  final Map<int, List<double>> _byColour = {};
+  final Map<int, int> _colours = {};
+
+  _Job(this.key, this.map, ExploredArea e, this.own)
+      : scenario = map.scenario != null,
+        x0 = e.frameMinX,
+        y0 = e.frameMinY,
+        w = e.frameMaxX - e.frameMinX + 1,
+        h = e.frameMaxY - e.frameMinY + 1,
+        _list = e.showAll && e.box != null ? null : e.tiles.toList(),
+        _total = e.showAll && e.box != null ? (e.frameMaxX - e.frameMinX + 1) * (e.frameMaxY - e.frameMinY + 1) : e.count;
+
+  int _colourOf(int k) => _colours[k] ??= () {
+        final base = WorldImage.colors[TileType.values[(k >> 1) & 3]]!;
+        final i = (k >> 3) - 1;
+        if (!scenario || i < 0) return base.toARGB32();
+        final mine = i == own;
+        final tinted = NationView.tint(base, i, own: mine);
+        return (k & 1 == 1 ? NationView.border(tinted, own: mine) : tinted).toARGB32();
+      }();
+
+  void _add(int x, int y) {
+    final type = map.getTile(Position(x: x, y: y)).type;
+    var k = type.index << 1;
+    if (scenario) {
+      final i = map.nationIndexAt(x, y);
+      var border = false;
+      if (i >= 0) {
+        for (final (dx, dy) in const [(1, 0), (-1, 0), (0, 1), (0, -1)]) {
+          final j = map.nationIndexAt(x + dx, y + dy);
+          if (j >= 0 && j != i) {
+            border = true;
+            break;
+          }
+        }
+      }
+      k = ((i + 1) << 3) | k | (border ? 1 : 0);
+    }
+    // One pixel for each tile: a square point on its pixel. The tiles of one colour in one call,
+    // a call for every tile would cost more than all the rest.
+    (_byColour[_colourOf(k)] ??= [])
+      ..add(x - x0 + 0.5)
+      ..add(y - y0 + 0.5);
+  }
+
+  /// Does tiles for [budget] (all of them when null). Returns whether it is done.
+  bool step(Duration? budget) {
+    final watch = Stopwatch()..start();
+    final list = _list;
+    while (_next < _total) {
+      for (var n = 0; n < 512 && _next < _total; n++, _next++) {
+        if (list != null) {
+          final p = list[_next];
+          _add(p.x, p.y);
+        } else {
+          _add(x0 + _next % w, y0 + _next ~/ w);
+        }
+      }
+      if (budget != null && watch.elapsed >= budget) break;
+    }
+    return _next >= _total;
+  }
+
+  /// The image of everything done.
+  ui.Image picture() {
+    final recorder = ui.PictureRecorder();
+    final canvas = ui.Canvas(recorder);
+    final paint = ui.Paint()
+      ..strokeWidth = 1
+      ..strokeCap = ui.StrokeCap.square;
+    for (final entry in _byColour.entries) {
+      paint.color = ui.Color(entry.key);
+      canvas.drawRawPoints(ui.PointMode.points, Float32List.fromList(entry.value), paint);
+    }
+    final picture = recorder.endRecording();
+    final made = picture.toImageSync(w, h);
+    picture.dispose();
+    return made;
   }
 }

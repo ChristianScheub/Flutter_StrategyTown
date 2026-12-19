@@ -329,7 +329,9 @@ eight march labels on top of each other; the "March" card lay over the land. Now
 
 - **The land is one picture** (`ui3d/render/world_image.dart`, a pixel per tile: terrain, the country's colour,
   gold for the own country, a darker pixel on borders), drawn scaled and smooth. It is made once when the
-  overview opens (and kept for the same shown world); the far view of the map uses the same class.
+  overview opens (and kept for the same shown world), in the background (slices of 6 ms a frame, for the web has one
+  thread and Europe is 300,000 tiles: 0.2 s on a desktop VM, more in a browser), so the land appears a moment
+  after the window opens; the far view of the map uses the same class.
 - **Marks and names are the same size on the screen at every zoom** of the viewer (they are drawn the other
   way round), and the zoom decides what is written: the own country and the own cities first, then the other
   countries from the largest, then the way to the nearest rival cities and their names; a name that would

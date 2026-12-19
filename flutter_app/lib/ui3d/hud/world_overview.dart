@@ -360,6 +360,12 @@ class _MapViewState extends State<_MapView> {
   void initState() {
     super.initState();
     _viewer.addListener(_onViewer);
+    // The land is made in the background; it shows when it is there.
+    _world.addListener(_onWorld);
+  }
+
+  void _onWorld() {
+    if (mounted) setState(() {});
   }
 
   void _onViewer() {
@@ -372,6 +378,7 @@ class _MapViewState extends State<_MapView> {
   @override
   void dispose() {
     _viewer.removeListener(_onViewer);
+    _world.removeListener(_onWorld);
     _viewer.dispose();
     _zoom.dispose();
     _world.dispose();
@@ -381,7 +388,7 @@ class _MapViewState extends State<_MapView> {
   @override
   Widget build(BuildContext context) {
     final data = widget.data;
-    _world.ensure(data.state.map, data.explored, own: data.nations?.own);
+    _world.ensure(data.state.map, data.explored, own: data.nations?.own, background: true);
     return LayoutBuilder(builder: (context, box) {
       final size = box.biggest;
       final world = data.bounds;
