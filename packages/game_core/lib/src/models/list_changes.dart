@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 /// Which entries a list replaced in the list it was copied from.
 ///
 /// A state's lists are never changed: a move or a hit copies the unit list
@@ -37,52 +39,52 @@ class ListChanges {
     if (identical(before, now)) return const [];
     if (before.length != now.length) return null;
     var list = now;
-    List<int>? one;
-    List<int>? more;
-    for (var steps = 0; steps < 16; steps++) {
+    final chain = _chain;
+    var steps = 0;
+    var total = 0;
+    while (true) {
+      if (steps == 16) return null;
       final i = _slot(list);
       if (!identical(_copies[i]?.target, list)) return null;
       final from = _froms[i]!.target;
       if (from == null) return null;
       final indices = _indices[i]!;
-      if (one == null) {
-        one = indices;
-      } else {
-        // Kept ascending and without repeats: each index put in its place
-        // (a few indices), or through a set (many).
-        final merged = more ??= _sortedUnique(one);
-        if (merged.length + indices.length > 64) {
-          more = ({...merged, ...indices}.toList()..sort());
-        } else {
-          for (final x in indices) {
-            _insert(merged, x);
-          }
-        }
-      }
-      if (identical(from, before)) {
-        return more ?? one;
-      }
+      chain[steps++] = indices;
+      total += indices.length;
+      if (identical(from, before)) break;
       list = from;
     }
-    return null;
+    if (steps == 1) return chain[0];
+    // Every index of any step once, ascending: put into one array in place
+    // (a few indices) or through a set (many).
+    if (total > 64) {
+      final all = <int>{};
+      for (var k = 0; k < steps; k++) {
+        all.addAll(chain[k]);
+      }
+      return all.toList()..sort();
+    }
+    final buf = _merge;
+    var n = 0;
+    for (var k = 0; k < steps; k++) {
+      final indices = chain[k];
+      for (var m = 0; m < indices.length; m++) {
+        final x = indices[m];
+        var j = n;
+        while (j > 0 && buf[j - 1] > x) {
+          j--;
+        }
+        if (j > 0 && buf[j - 1] == x) continue;
+        for (var q = n; q > j; q--) {
+          buf[q] = buf[q - 1];
+        }
+        buf[j] = x;
+        n++;
+      }
+    }
+    return buf.sublist(0, n);
   }
 
-  static List<int> _sortedUnique(List<int> xs) {
-    if (xs.length > 64) return {...xs}.toList()..sort();
-    final out = <int>[];
-    for (final x in xs) {
-      _insert(out, x);
-    }
-    return out;
-  }
-
-  /// Puts [x] into the ascending list [out] unless it is there already.
-  static void _insert(List<int> out, int x) {
-    var j = out.length;
-    while (j > 0 && out[j - 1] > x) {
-      j--;
-    }
-    if (j > 0 && out[j - 1] == x) return;
-    out.insert(j, x);
-  }
+  static final List<List<int>> _chain = List.filled(16, const <int>[]);
+  static final Int32List _merge = Int32List(80);
 }
