@@ -318,12 +318,11 @@ class PerceptionTracker {
   /// For each unit of the game itself: its place in the known units (-1: not known).
   Int32List _place = Int32List(0);
 
-  /// The tile of each unit of the game itself, one number each (the box test of
-  /// a follow reads these instead of every unit).
-  Int32List _unitX = Int32List(0), _unitY = Int32List(0);
-
-  /// The places of the units of the game itself by cell of 16 x 16 tiles (the
-  /// box test of a follow looks at the cells around the moves, not at every unit).
+  /// The places and tiles of the units of the game itself that are not of the
+  /// side, by cell of 16 x 16 tiles. A follow looks at the units near the moves
+  /// that are not of the side (only the side's units move in its turn, so these
+  /// stand where they stood): it looks at the cells around the moves, not at
+  /// every unit.
   final Map<int, _UnitCell> _unitCells = {};
 
   static int _cellKey(int x, int y) => ((x >> 4) + 4096) * 8192 + ((y >> 4) + 4096);
@@ -367,17 +366,12 @@ class PerceptionTracker {
       places[i] = ids.get(real.units[i].id);
     }
     _place = places;
-    final ux = Int32List(places.length + 16), uy = Int32List(places.length + 16);
-    for (var i = 0; i < places.length; i++) {
-      final p = real.units[i].position;
-      ux[i] = p.x;
-      uy[i] = p.y;
-    }
-    _unitX = ux;
-    _unitY = uy;
     _unitCells.clear();
     for (var i = 0; i < places.length; i++) {
-      _cellOf(ux[i], uy[i]).add(i);
+      final u = real.units[i];
+      if (side.contains(u.ownerID)) continue;
+      final p = u.position;
+      _cellOf(p.x, p.y).add(i, p.x, p.y);
     }
     _inSight = {
       for (final b in known.buildings)
@@ -405,24 +399,23 @@ class PerceptionTracker {
     return false;
   }
 
-  /// The units (their places in the list, in no order, written to [out]) whose
-  /// tile lies inside the box and within the reach of one of the [count]
-  /// places; how many there are.
-  static int _unitsNear(Map<int, _UnitCell> cells, Int32List ux, Int32List uy, int minX, int maxX, int minY, int maxY,
-      Int32List xs, Int32List ys, Int32List rs, int count, Int32List out) {
+  /// The units not of the side (their places in the list, in no order, written
+  /// to [out]) whose tile lies inside the box and within the reach of one of the
+  /// [count] places; how many there are.
+  static int _unitsNear(Map<int, _UnitCell> cells, int minX, int maxX, int minY, int maxY, Int32List xs, Int32List ys,
+      Int32List rs, int count, Int32List out) {
     var found = 0;
     for (var cx = minX >> 4, last = maxX >> 4; cx <= last; cx++) {
       for (var cy = minY >> 4, lastY = maxY >> 4; cy <= lastY; cy++) {
         final cell = cells[((cx + 4096) * 8192) + (cy + 4096)];
         if (cell == null) continue;
-        final ids = cell.ids;
+        final ids = cell.ids, cellX = cell.xs, cellY = cell.ys;
         for (var k = 0, n = cell.n; k < n; k++) {
-          final i = ids[k];
-          final px = ux[i];
+          final px = cellX[k];
           if (px < minX || px > maxX) continue;
-          final py = uy[i];
+          final py = cellY[k];
           if (py < minY || py > maxY) continue;
-          if (_within(px, py, xs, ys, rs, count)) out[found++] = i;
+          if (_within(px, py, xs, ys, rs, count)) out[found++] = ids[k];
         }
       }
     }
@@ -548,44 +541,17 @@ class PerceptionTracker {
         moved.add((u.position, u.position));
       }
     }
-    // The tiles of the units follow the game's list.
-    var ux = _unitX, uy = _unitY;
+    // The unit gone leaves its cell (when it is not of the side) and the places
+    // after it come down by one.
     if (gone >= 0) {
-      final last = beforeUnits.length - 1;
-      // The unit gone leaves its cell; the places after it come down by one.
-      _unitCells[_cellKey(ux[gone], uy[gone])]!.remove(gone);
+      final u = beforeUnits[gone];
+      if (!side.contains(u.ownerID)) _unitCells[_cellKey(u.position.x, u.position.y)]!.remove(gone);
       for (final cell in _unitCells.values) {
         final ids = cell.ids;
         for (var k = 0, n = cell.n; k < n; k++) {
           if (ids[k] > gone) ids[k]--;
         }
       }
-      ux.setRange(gone, last, ux, gone + 1);
-      uy.setRange(gone, last, uy, gone + 1);
-    }
-    for (final i in changed) {
-      final p = realUnits[i].position;
-      final fromX = ux[i], fromY = uy[i];
-      if (fromX != p.x || fromY != p.y) {
-        final from = _cellKey(fromX, fromY), to = _cellKey(p.x, p.y);
-        if (from != to) {
-          _unitCells[from]!.remove(i);
-          _cellOf(p.x, p.y).add(i);
-        }
-      }
-      ux[i] = p.x;
-      uy[i] = p.y;
-    }
-    if (added != null) {
-      final at = beforeUnits.length;
-      if (at >= ux.length) {
-        ux = Int32List(at * 2)..setRange(0, at, ux);
-        uy = Int32List(at * 2)..setRange(0, at, uy);
-        _unitX = ux;
-        _unitY = uy;
-      }
-      ux[at] = added.position.x;
-      uy[at] = added.position.y;
     }
     if (moved.isNotEmpty) {
       // The places sight may have changed around, as numbers.
@@ -645,15 +611,13 @@ class PerceptionTracker {
       final inBox = _unitsInBox;
       // What sight changed near the moves: the others' things there must stay
       // as known or unknown as they were, or all is looked at anew.
-      final found = _unitsNear(_unitCells, ux, uy, minX, maxX, minY, maxY, xs, ys, rs, count, inBox);
+      final found = _unitsNear(_unitCells, minX, maxX, minY, maxY, xs, ys, rs, count, inBox);
       // Units stand in stacks: what is known about a tile is kept for the
       // next unit on it (the answers depend on the tile alone).
       var lastX = 0, lastY = 0, lastSees = false, lastSet = false;
       for (var j = 0; j < found; j++) {
         final i = inBox[j];
-        final u = realUnits[i];
-        if (onSide(u.ownerID)) continue;
-        final p = u.position;
+        final p = realUnits[i].position;
         final px = p.x, py = p.y;
         if (!lastSet || px != lastX || py != lastY) {
           lastSet = true;
@@ -693,7 +657,6 @@ class PerceptionTracker {
     }
     final goneAt = gone >= 0 ? _place[gone] : -1;
     if (added != null) {
-      _cellOf(added.position.x, added.position.y).add(_place.length);
       final grown = Int32List(_place.length + 1)..setRange(0, _place.length, _place);
       grown[_place.length] = units.length;
       _place = grown;
@@ -757,26 +720,27 @@ class PerceptionTracker {
       (vision._range > Vision.sight ? vision._range : Vision.sight) + far;
 
   void _check(GameState real, GameState known) {
-    var inCells = 0;
+    final side = Vision.sideOf(real, player);
+    var inCells = 0, others = 0;
     for (final cell in _unitCells.values) {
       inCells += cell.n;
     }
-    if (inCells != real.units.length) {
-      throw StateError('PerceptionTracker of $player has $inCells units in cells, the game ${real.units.length}');
-    }
     for (var i = 0; i < real.units.length; i++) {
-      final p = real.units[i].position;
-      if (_unitX[i] != p.x || _unitY[i] != p.y) {
-        throw StateError('PerceptionTracker of $player has unit $i at (${_unitX[i]}, ${_unitY[i]}), not at $p');
-      }
+      final u = real.units[i];
+      if (side.contains(u.ownerID)) continue;
+      others++;
+      final p = u.position;
       final cell = _unitCells[_cellKey(p.x, p.y)];
       var held = false;
       if (cell != null) {
         for (var k = 0; k < cell.n; k++) {
-          if (cell.ids[k] == i) held = true;
+          if (cell.ids[k] == i && cell.xs[k] == p.x && cell.ys[k] == p.y) held = true;
         }
       }
       if (!held) throw StateError('PerceptionTracker of $player has unit $i not in the cell of $p');
+    }
+    if (inCells != others) {
+      throw StateError('PerceptionTracker of $player has $inCells units in cells, the game ${real.units.length} ($others not of the side)');
     }
     final full = Perception.of(real, player);
     String ids(List<Object> l) => l.map((o) => o is Unit ? '${o.id}@${o.position}:${o.currentHealth}' : '${(o as Building).id}').join(',');
@@ -1281,20 +1245,30 @@ final class _Eyes {
   }
 }
 
-/// The places of the units in one cell of a [PerceptionTracker] (in no order).
+/// The units of one cell of a [PerceptionTracker]: their places in the list
+/// of the game's units and their tiles (in no order).
 final class _UnitCell {
-  Int32List ids = Int32List(8);
+  Int32List ids = Int32List(8), xs = Int32List(8), ys = Int32List(8);
   int n = 0;
 
-  void add(int i) {
-    if (n == ids.length) ids = Int32List(n * 2)..setRange(0, n, ids);
-    ids[n++] = i;
+  void add(int i, int x, int y) {
+    if (n == ids.length) {
+      ids = Int32List(n * 2)..setRange(0, n, ids);
+      xs = Int32List(n * 2)..setRange(0, n, xs);
+      ys = Int32List(n * 2)..setRange(0, n, ys);
+    }
+    ids[n] = i;
+    xs[n] = x;
+    ys[n++] = y;
   }
 
   void remove(int i) {
     for (var k = 0; k < n; k++) {
       if (ids[k] == i) {
-        ids[k] = ids[--n];
+        n--;
+        ids[k] = ids[n];
+        xs[k] = xs[n];
+        ys[k] = ys[n];
         return;
       }
     }
