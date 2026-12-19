@@ -341,24 +341,35 @@ class GameState extends Equatable {
   /// What [playerId] has researched and is researching.
   PlayerResearch researchOf(String playerId) {
     // Asked millions of times a game, about the same few players of the same
-    // research map (a state's research is never changed): the last two answers
-    // are kept.
+    // research map (a state's research is never changed): the last four answers
+    // are kept, found by the identity of the id (the same string object as long
+    // as it comes from the same player), else by what it says.
     final map = research;
-    if (identical(map, _researchMap0) && playerId == _researchId0) return _researchValue0;
-    if (identical(map, _researchMap1) && playerId == _researchId1) return _researchValue1;
+    if (!identical(map, _researchMap)) {
+      _researchMap = map;
+      for (var k = 0; k < 4; k++) {
+        _researchIds[k] = null;
+      }
+    } else {
+      for (var k = 0; k < 4; k++) {
+        if (identical(_researchIds[k], playerId)) return _researchValues[k];
+      }
+      for (var k = 0; k < 4; k++) {
+        if (_researchIds[k] == playerId) return _researchValues[k];
+      }
+    }
     final value = map[playerId] ?? PlayerResearch.none;
-    _researchMap1 = _researchMap0;
-    _researchId1 = _researchId0;
-    _researchValue1 = _researchValue0;
-    _researchMap0 = map;
-    _researchId0 = playerId;
-    _researchValue0 = value;
+    final k = _researchNext;
+    _researchNext = (k + 1) & 3;
+    _researchIds[k] = playerId;
+    _researchValues[k] = value;
     return value;
   }
 
-  static Map<String, PlayerResearch>? _researchMap0, _researchMap1;
-  static String _researchId0 = '', _researchId1 = '';
-  static PlayerResearch _researchValue0 = PlayerResearch.none, _researchValue1 = PlayerResearch.none;
+  static Map<String, PlayerResearch>? _researchMap;
+  static final List<String?> _researchIds = List.filled(4, null);
+  static final List<PlayerResearch> _researchValues = List.filled(4, PlayerResearch.none);
+  static int _researchNext = 0;
 
   // Get units at position
   List<Unit> getUnitsAt(Position position) {
@@ -814,6 +825,15 @@ class GameState extends Equatable {
   static int _idsNext = 0;
 
   static (List<Unit>, _Ids)? _lastIds;
+
+  /// Whether every id is in [units] once, when that is already known for this
+  /// very list (no index is made for the question); false when not known.
+  static bool idsKnownUnique(List<Unit> units) {
+    final recent = _lastIds;
+    if (recent != null && identical(recent.$1, units)) return recent.$2.unique;
+    final known = _idsAmong(units);
+    return known != null && known.unique;
+  }
 
   /// Owners of a city or barracks, per list of buildings; owners of a settler
   /// or fighter, per list of units (a state's lists are never changed).

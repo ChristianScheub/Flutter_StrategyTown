@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import '../commands/game_command.dart';
 import '../models/buildings/building.dart';
 import '../models/game/fog_memory.dart';
@@ -30,7 +32,7 @@ class Vision {
 
   /// The tiles eyes stand on, by cell of [sight] tiles, and how many eyes
   /// stand on each tile.
-  final Map<int, List<Position>> _cells;
+  final _EyeCells _cells;
   final Map<int, int> _eyes;
   final List<(Position, int)> _far;
 
@@ -48,7 +50,7 @@ class Vision {
   factory Vision.of(GameState state, String player) {
     final side = sideOf(state, player);
     final range = sightOf(state);
-    final vision = Vision._({}, {}, [], range);
+    final vision = Vision._(_EyeCells(), {}, [], range);
     for (final b in state.buildings) {
       if (side.contains(b.ownerID)) vision._add(b.position);
     }
@@ -68,7 +70,7 @@ class Vision {
     final k = _key(p.x, p.y);
     final n = _eyes[k] ?? 0;
     _eyes[k] = n + 1;
-    if (n == 0) (_cells[_key(_cell(p.x), _cell(p.y))] ??= []).add(p);
+    if (n == 0) _cells.ensure(_cell(p.x), _cell(p.y)).add(p);
   }
 
   void _remove(Position p) {
@@ -76,7 +78,7 @@ class Vision {
     final n = _eyes[k] ?? 0;
     if (n <= 1) {
       _eyes.remove(k);
-      _cells[_key(_cell(p.x), _cell(p.y))]?.remove(p);
+      _cells.at(_cell(p.x), _cell(p.y))?.remove(p);
     } else {
       _eyes[k] = n - 1;
     }
@@ -129,14 +131,17 @@ class Vision {
         final ylo = cy * sight;
         final gy = py < ylo ? ylo - py : (py > ylo + sight - 1 ? py - (ylo + sight - 1) : 0);
         if (gx + gy > range) continue;
-        final eyes = _cells[_key(cx, cy)];
+        final eyes = _cells.at(cx, cy);
         if (eyes == null) continue;
-        for (final e in eyes) {
+        for (var j = 0, count = eyes.length; j < count; j++) {
+          final e = eyes[j];
           if ((e.x - px).abs() + (e.y - py).abs() <= range) return true;
         }
       }
     }
-    for (final (e, r) in _far) {
+    final far = _far;
+    for (var j = 0, count = far.length; j < count; j++) {
+      final (e, r) = far[j];
       if (e.manhattanDistance(p) <= r) return true;
     }
     return false;
@@ -351,6 +356,9 @@ class PerceptionTracker {
     // [Vision.sight], farther for a scout plane.
     final moved = <(Position, Position)>[];
     final radii = <int>[];
+    // The places eyes stand on now after this move (a tile within reach of one
+    // of them is in sight without a look into the cells).
+    final eyesNow = <Position>[];
     for (final i in changed) {
       final was = beforeUnits[wasAt(i)], now = realUnits[i];
       if (was.id != now.id || was.ownerID != now.ownerID || was.type != now.type) return null;
@@ -366,11 +374,13 @@ class PerceptionTracker {
         radii.add(Vision.sight);
       }
       moved.add((was.position, now.position));
+      eyesNow.add(now.position);
     }
     if (added != null) {
       vision._add(added.position);
       radii.add(Vision.sight);
       moved.add((added.position, added.position));
+      eyesNow.add(added.position);
     }
     if (gone >= 0) {
       final u = beforeUnits[gone];
@@ -422,12 +432,23 @@ class PerceptionTracker {
         return false;
       }
 
+      // Whether [p] is in sight: an eye that has just moved there decides at once.
+      final range = vision._range;
+      bool seesNow(Position p) {
+        final x = p.x, y = p.y;
+        for (var k = 0; k < eyesNow.length; k++) {
+          final e = eyesNow[k];
+          if ((e.x - x).abs() + (e.y - y).abs() <= range) return true;
+        }
+        return vision.sees(p);
+      }
+
       for (var i = 0, n = added != null ? beforeUnits.length : realUnits.length; i < n; i++) {
         final u = realUnits[i];
         final p = u.position;
         if (p.x < minX || p.x > maxX || p.y < minY || p.y > maxY) continue;
         if (!near(p) || onSide(u.ownerID)) continue;
-        if (vision.sees(p) != (_place[wasAt(i)] >= 0)) return _restart();
+        if (seesNow(p) != (_place[wasAt(i)] >= 0)) return _restart();
       }
       // The buildings by cell around the moves (whether any is found does
       // not depend on the order they are looked at in).
@@ -435,7 +456,7 @@ class PerceptionTracker {
         final p = b.position;
         return near(p) &&
             !onSide(b.ownerID) &&
-            vision.sees(p) &&
+            seesNow(p) &&
             !(_knownIds ??= {for (final b in buildings) b.id}).contains(b.id);
       })) {
         return _restart();
@@ -444,7 +465,7 @@ class PerceptionTracker {
       // as it is now or as remembered: all anew.
       if (_knownCells.anyIn(buildings, minX, maxX, minY, maxY, (b) {
         final p = b.position;
-        return near(p) && !onSide(b.ownerID) && vision.sees(p) != _inSight.contains(b.id);
+        return near(p) && !onSide(b.ownerID) && seesNow(p) != _inSight.contains(b.id);
       })) {
         return _restart();
       }
@@ -703,7 +724,8 @@ class _BuildingCells {
       for (var cy = y0; cy <= y1; cy++) {
         final at = cells[_key(cx, cy)];
         if (at == null) continue;
-        for (final i in at) {
+        for (var j = 0, count = at.length; j < count; j++) {
+          final i = at[j];
           final p = buildings[i].position;
           if ((p.x - x).abs() + (p.y - y).abs() <= reach) out.add(i);
         }
@@ -723,8 +745,8 @@ class _BuildingCells {
       for (var cy = y0 >> _shift, cy1 = y1 >> _shift; cy <= cy1; cy++) {
         final at = cells[_key(cx, cy)];
         if (at == null) continue;
-        for (final i in at) {
-          if (test(buildings[i])) return true;
+        for (var j = 0, count = at.length; j < count; j++) {
+          if (test(buildings[at[j]])) return true;
         }
       }
     }
@@ -753,10 +775,76 @@ class _MemoryCells {
       for (var cy = y0; cy <= y1; cy++) {
         final at = _cells[_BuildingCells._key(cx, cy)];
         if (at == null) continue;
-        for (final id in at) {
-          visit(id);
+        for (var j = 0, count = at.length; j < count; j++) {
+          visit(at[j]);
         }
       }
     }
+  }
+}
+
+/// The eyes of a [Vision] by cell, in an open-addressing table over the cell's
+/// coordinates (every question about a tile looks into up to nine cells; a hash
+/// map of integer keys cost a hundred instructions a look-up). A cell keeps its
+/// list when it empties.
+final class _EyeCells {
+  Int32List _xs = Int32List(64), _ys = Int32List(64);
+  List<List<Position>?> _lists = List.filled(64, null);
+  int _used = 0;
+
+  static int _slot(int x, int y) => (x * 73856093) ^ (y * 19349663);
+
+  /// The eyes in the cell ([x], [y]), or null when it never had any.
+  List<Position>? at(int x, int y) {
+    final lists = _lists, xs = _xs, ys = _ys, mask = lists.length - 1;
+    var i = _slot(x, y) & mask;
+    while (true) {
+      final l = lists[i];
+      if (l == null) return null;
+      if (xs[i] == x && ys[i] == y) return l;
+      i = (i + 1) & mask;
+    }
+  }
+
+  /// The eyes in the cell ([x], [y]), the list made when there is none yet.
+  List<Position> ensure(int x, int y) {
+    if (2 * (_used + 1) > _lists.length) _grow();
+    final lists = _lists, xs = _xs, ys = _ys, mask = lists.length - 1;
+    var i = _slot(x, y) & mask;
+    while (true) {
+      final l = lists[i];
+      if (l == null) {
+        final made = <Position>[];
+        lists[i] = made;
+        xs[i] = x;
+        ys[i] = y;
+        _used++;
+        return made;
+      }
+      if (xs[i] == x && ys[i] == y) return l;
+      i = (i + 1) & mask;
+    }
+  }
+
+  void _grow() {
+    final oldLists = _lists, oldXs = _xs, oldYs = _ys;
+    final size = oldLists.length * 2;
+    final lists = List<List<Position>?>.filled(size, null);
+    final xs = Int32List(size), ys = Int32List(size);
+    final mask = size - 1;
+    for (var k = 0; k < oldLists.length; k++) {
+      final l = oldLists[k];
+      if (l == null) continue;
+      var i = _slot(oldXs[k], oldYs[k]) & mask;
+      while (lists[i] != null) {
+        i = (i + 1) & mask;
+      }
+      lists[i] = l;
+      xs[i] = oldXs[k];
+      ys[i] = oldYs[k];
+    }
+    _lists = lists;
+    _xs = xs;
+    _ys = ys;
   }
 }

@@ -48,12 +48,24 @@ class Tactics {
   /// Damage by (attacker owner, attacker type, defender owner, defender type):
   /// it only depends on those and on research, which does not change in a turn.
   final Map<int, double> _damage = {};
-  final Map<String, int> _owners = {};
+  // The owners met, in the order they were first asked for (a handful of them:
+  // looked through by identity instead of a hash look-up per question).
+  final List<String> _ownerList = [];
+  String? _lastOwner;
+  int _lastOwnerIndex = 0;
 
   int _ownerIndex(String id) {
-    final known = _owners[id];
-    if (known != null) return known;
-    return _owners[id] = _owners.length;
+    if (identical(id, _lastOwner)) return _lastOwnerIndex;
+    final list = _ownerList;
+    for (var i = 0; i < list.length; i++) {
+      if (identical(list[i], id) || list[i] == id) {
+        _lastOwner = id;
+        return _lastOwnerIndex = i;
+      }
+    }
+    list.add(id);
+    _lastOwner = id;
+    return _lastOwnerIndex = list.length - 1;
   }
 
   /// How far [u] can strike in its next turn: walk, then attack.
@@ -97,18 +109,27 @@ class Tactics {
   /// Turns [owner] gets before mine (1 for owners that are not players).
   int turnsOf(String owner) {
     if (!_orderOn) return 1;
+    // Enemies of one owner stand together in the list: the owner asked last first.
+    if (identical(owner, _lastTurnOwner)) return _lastTurns;
     // The few owners of the game are looked through (asked for every enemy on
     // every tile looked at), instead of a hash look-up each time.
     final owners = _turnOwners;
     for (var i = 0; i < owners.length; i++) {
       final o = owners[i];
-      if (identical(o, owner) || o == owner) return _turnValues[i];
+      if (identical(o, owner) || o == owner) {
+        _lastTurnOwner = owner;
+        return _lastTurns = _turnValues[i];
+      }
     }
     final k = turnsBefore[owner] ?? 1;
     owners.add(owner);
     _turnValues.add(k);
-    return k;
+    _lastTurnOwner = owner;
+    return _lastTurns = k;
   }
+
+  String? _lastTurnOwner;
+  int _lastTurns = 0;
 
   /// Whether the turn order counts (worked out once: the switch does not change in a turn).
   late final bool _orderOn = turnOrder && AiExperiment.on('turnOrder');
@@ -158,7 +179,9 @@ class Tactics {
   /// next turn struck it. [among] narrows the enemies looked at.
   double incoming(Unit unit, Position p, {List<Unit>? among}) {
     var sum = 0.0;
-    for (final e in among ?? enemies) {
+    final list = among ?? enemies;
+    for (var i = 0, n = list.length; i < n; i++) {
+      final e = list[i];
       final strikes = _strikesOn(e, p);
       if (strikes > 0) sum += strikes * damage(e, unit);
     }
@@ -168,15 +191,24 @@ class Tactics {
   /// Strength of the enemies that could strike [p] next turn.
   double enemyPowerAt(Position p, {List<Unit>? among}) {
     var sum = 0.0;
-    for (final e in among ?? enemies) {
+    final list = among ?? enemies;
+    for (var i = 0, n = list.length; i < n; i++) {
+      final e = list[i];
       if (_strikesOn(e, p) > 0) sum += AiView.powerOf(state, e);
     }
     return sum;
   }
 
   /// The enemies within [radius] of [p] (to keep the per-tile questions cheap).
-  List<Unit> near(Position p, int radius) =>
-      [for (final e in enemies) if (e.position.manhattanDistance(p) <= radius) e];
+  List<Unit> near(Position p, int radius) {
+    final out = <Unit>[];
+    final px = p.x, py = p.y, all = enemies;
+    for (var i = 0, n = all.length; i < n; i++) {
+      final e = all[i], q = e.position;
+      if ((q.x - px).abs() + (q.y - py).abs() <= radius) out.add(e);
+    }
+    return out;
+  }
 
   /// Strength of my own land and sea fighters within [radius] of [p].
   double myPowerNear(Position p, int radius) {

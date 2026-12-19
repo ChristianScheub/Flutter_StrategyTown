@@ -168,17 +168,18 @@ class WorldGen {
 
   // ---- the river graph ----
 
-  final Map<int, _Cell> _cells = {};
+  final _CellTable _cells = _CellTable();
 
   _Cell _cellAt(int i, int j) {
-    final key = (i + 32768) * 65536 + (j + 32768);
-    final known = _cells[key];
+    final known = _cells.at(i, j);
     if (known != null) return known;
     final jx = 0.15 + 0.7 * (_hash(i, j, 41) % 1000) / 1000;
     final jy = 0.15 + 0.7 * (_hash(i, j, 42) % 1000) / 1000;
     final vx = (i + jx) * _cell, vy = (j + jy) * _cell;
     final h = _height(vx, vy) + (_hash(i, j, 43) % 1000) * 1e-6;
-    return _cells[key] = _Cell(i, j, vx, vy, h, _continent(vx, vy) < _seaLevel);
+    final made = _Cell(i, j, vx, vy, h, _continent(vx, vy) < _seaLevel);
+    _cells.put(made);
+    return made;
   }
 
   void _findDown(_Cell c) {
@@ -331,8 +332,10 @@ class WorldGen {
         final ly = (j + 0.2 + 0.6 * (_hash(i, j, 103) % 1000) / 1000) * _lakeCell;
         if (lx * lx + ly * ly < _lakeFreeRadius * _lakeFreeRadius) continue;
         final radius = _lakeMin + (_lakeMax - _lakeMin) * (_hash(i, j, 104) % 1000) / 1000;
-        final x0 = (lx - radius * 1.4).floor(), x1 = (lx + radius * 1.4).ceil();
-        final y0 = (ly - radius * 1.4).floor(), y1 = (ly + radius * 1.4).ceil();
+        // Only the tiles of this block are drawn ([_plot] drops the others), so only
+        // those are looked at: the lake's box cut to the block.
+        final x0 = max((lx - radius * 1.4).floor(), ox), x1 = min((lx + radius * 1.4).ceil(), ox + _block - 1);
+        final y0 = max((ly - radius * 1.4).floor(), oy), y1 = min((ly + radius * 1.4).ceil(), oy + _block - 1);
         for (var y = y0; y <= y1; y++) {
           for (var x = x0; x <= x1; x++) {
             final dx = x - lx, dy = y - ly;
@@ -371,5 +374,62 @@ class WorldGen {
         _plot(out, ox, oy, x, y - 1, kind);
       }
     }
+  }
+}
+
+/// The cells made so far, in an open-addressing table over their grid
+/// coordinates (asked for again and again while the rivers are worked out; a
+/// hash map of integer keys cost a hundred instructions a look-up).
+final class _CellTable {
+  Int32List _is = Int32List(256), _js = Int32List(256);
+  List<_Cell?> _cells = List.filled(256, null);
+  int _used = 0;
+
+  static int _slot(int i, int j) => (i * 73856093) ^ (j * 19349663);
+
+  _Cell? at(int i, int j) {
+    final cells = _cells, is_ = _is, js = _js, mask = cells.length - 1;
+    var k = _slot(i, j) & mask;
+    while (true) {
+      final c = cells[k];
+      if (c == null) return null;
+      if (is_[k] == i && js[k] == j) return c;
+      k = (k + 1) & mask;
+    }
+  }
+
+  /// Adds [cell] (there is none for its coordinates yet).
+  void put(_Cell cell) {
+    if (2 * (_used + 1) > _cells.length) _grow();
+    final cells = _cells, mask = cells.length - 1;
+    var k = _slot(cell.i, cell.j) & mask;
+    while (cells[k] != null) {
+      k = (k + 1) & mask;
+    }
+    cells[k] = cell;
+    _is[k] = cell.i;
+    _js[k] = cell.j;
+    _used++;
+  }
+
+  void _grow() {
+    final old = _cells;
+    final size = old.length * 2;
+    final cells = List<_Cell?>.filled(size, null);
+    final is_ = Int32List(size), js = Int32List(size);
+    final mask = size - 1;
+    for (final c in old) {
+      if (c == null) continue;
+      var k = _slot(c.i, c.j) & mask;
+      while (cells[k] != null) {
+        k = (k + 1) & mask;
+      }
+      cells[k] = c;
+      is_[k] = c.i;
+      js[k] = c.j;
+    }
+    _cells = cells;
+    _is = is_;
+    _js = js;
   }
 }

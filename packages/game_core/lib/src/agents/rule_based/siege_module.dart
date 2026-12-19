@@ -117,7 +117,11 @@ class SiegeModule {
     // Every turn those nearest to a place of siege (they move, the front too).
     final sheltered = _shelteredTowers(v);
     int distance(Unit a) => (_front(v, sheltered, from: a.position) ?? a.position).manhattanDistance(a.position);
-    final sorted = [...architects]..sort((a, b) => distance(a).compareTo(distance(b)));
+    // Each architect's distance is worked out once, not at every comparison of
+    // the sort (the sort makes the same comparisons, so the same order).
+    final keyed = [for (final a in architects) (distance(a), a)];
+    keyed.sort((a, b) => a.$1.compareTo(b.$1));
+    final sorted = [for (final k in keyed) k.$2];
     if (_front(v, sheltered, from: sorted.first.position) == null) return;
     for (final a in sorted.take(count)) {
       mem.siegeArchitects.add(a.id);

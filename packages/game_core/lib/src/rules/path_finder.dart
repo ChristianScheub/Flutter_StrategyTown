@@ -269,6 +269,14 @@ class PathFinder {
       final shut = ctx.enclosures[shutKey]?.$2;
       if (shut != null && !shut.touches(sx, sy)) return null;
     }
+    // A search that stays in the array around its start (nearly all of them)
+    // keeps its queue as one number per entry; one that leaves it is made again
+    // below, with the same result.
+    final line = (sx - tx).abs() + (sy - ty).abs();
+    if (2 * maxNodes + line < _packedLimit && (tx - sx).abs() < _half - 1 && (ty - sy).abs() < _half - 1) {
+      final found = _pathInWindow(ctx, sx, sy, tx, ty, shutKey, maxNodes);
+      if (!_leftWindow) return found;
+    }
     // The costs and the way back are kept in arrays for the tiles around the
     // start (the way back as the step taken), in maps for tiles farther off:
     // the same values as with maps alone, without hashing every tile.
@@ -438,6 +446,147 @@ class PathFinder {
     return null;
   }
 
+  /// Orders of the queue must stay below this for [_pathInWindow] (a tile's
+  /// place in the array takes 16 bits of an entry, the order the rest). An
+  /// order is a cost plus the distance left, at most twice the tiles explored
+  /// plus the distance from the start to the target.
+  static const _packedLimit = 32000;
+
+  /// Whether the last [_pathInWindow] had to give up: the search wanted a tile
+  /// outside the array around its start.
+  static bool _leftWindow = false;
+
+  static final _PackedHeap _packed = _PackedHeap();
+  static bool _packedBusy = false;
+
+  /// [_pathWith]'s search for a target inside the array around the start, with
+  /// the tiles named by their place in it (no keys to unpack, one number per
+  /// queue entry): the same tiles in the same order, so the same route. When it
+  /// needs a tile outside the array it stops and sets [_leftWindow]; the search
+  /// is then made again the general way.
+  static List<Position>? _pathInWindow(_Context ctx, int sx, int sy, int tx, int ty, (int, int) shutKey, int maxNodes) {
+    _leftWindow = false;
+    if (++_gen >= 0x3fffffff) {
+      _gStamp.fillRange(0, _gStamp.length, 0);
+      _gen = 1;
+    }
+    final gen = _gen;
+    final gStamp = _gStamp, gValue = _gValue, stepAt = _step;
+    final ox = sx - _half, oy = sy - _half;
+    const startSlot = _half * _window + _half;
+    final targetSlot = (tx - ox) * _window + (ty - oy);
+    gStamp[startSlot] = gen;
+    gValue[startSlot] = 0;
+    final owns = !_packedBusy;
+    final open = owns ? (_packed.._n = 0) : _PackedHeap();
+    if (owns) _packedBusy = true;
+    try {
+      open.add((sx - tx).abs() + (sy - ty).abs(), startSlot);
+      var explored = 0;
+      List<Position>? found;
+      final naval = ctx._naval, captures = ctx._captures;
+      final cache = ctx._base == null ? ctx._enterCacheAt(tx, ty) : null;
+      final baseCtx = ctx._base;
+      final hypoCache = baseCtx == null ? null : (baseCtx.enterCache[(naval ? 2 : 0) + (captures ? 1 : 0)] ??= _EnterCache(tx, ty));
+      final changedKey = ctx._changedKey;
+      final seen = cache ?? hypoCache;
+      final near = seen?.near;
+      final cox = seen?.ox ?? 0, coy = seen?.oy ?? 0;
+      var quick = memoize && maxNodes > _quickNodes && ctx._base == null;
+      var limit = quick ? _quickNodes : maxNodes;
+      while (true) {
+        while (explored < limit && open.isNotEmpty) {
+          final slot = open.removeFirst();
+          if (slot == targetSlot) {
+            final route = <Position>[];
+            var cur = targetSlot;
+            while (cur != startSlot) {
+              route.add(Position(x: ox + (cur >> 8), y: oy + (cur & 255)));
+              final d = stepAt[cur];
+              cur = d == 0 ? cur - _window : (d == 1 ? cur + _window : (d == 2 ? cur - 1 : cur + 1));
+            }
+            found = route.reversed.toList();
+            break;
+          }
+          explored++;
+          final ipx = slot >> 8, ipy = slot & 255;
+          final px = ox + ipx, py = oy + ipy;
+          final base = gValue[slot] + 1;
+          // The tile this one was reached from is left out (see [_pathWith]).
+          final back = slot != startSlot ? stepAt[slot] ^ 1 : -1;
+          for (var di = 0; di < 4; di++) {
+            if (di == back) continue;
+            final nx = di == 0 ? px + 1 : (di == 1 ? px - 1 : px);
+            final ny = di == 2 ? py + 1 : (di == 3 ? py - 1 : py);
+            final int enter;
+            final nk = _key(nx, ny);
+            if (hypoCache != null && nk == changedKey) {
+              enter = ctx.enterAt(nx, ny).index;
+            } else {
+              final cix = nx - cox, ciy = ny - coy;
+              if (near != null && cix >= 0 && cix < _EnterCache._size && ciy >= 0 && ciy < _EnterCache._size) {
+                final at = cix * _EnterCache._size + ciy;
+                var known = near[at];
+                if (known == 0) {
+                  known = (baseCtx ?? ctx)._enterAt(nx, ny, nk, naval, captures).index + 1;
+                  near[at] = known;
+                }
+                enter = known - 1;
+              } else {
+                final chunk = seen!.chunkOf(nx, ny);
+                final place = ((nx & 31) << 5) | (ny & 31);
+                var known = chunk[place];
+                if (known == 0) {
+                  known = (baseCtx ?? ctx)._enterAt(nx, ny, nk, naval, captures).index + 1;
+                  chunk[place] = known;
+                }
+                enter = known - 1;
+              }
+            }
+            if (enter == _noIndex) continue;
+            if (enter == _goalOnlyIndex && !(nx == tx && ny == ty)) continue;
+            final ix = nx - ox, iy = ny - oy;
+            if (ix < 0 || ix >= _window || iy < 0 || iy >= _window) {
+              _leftWindow = true;
+              return null;
+            }
+            final at = ix * _window + iy;
+            if (gStamp[at] != gen || base < gValue[at]) {
+              gStamp[at] = gen;
+              gValue[at] = base;
+              stepAt[at] = di;
+              open.add(base + (nx - tx).abs() + (ny - ty).abs(), at);
+            }
+          }
+        }
+        if (quick) {
+          if (found != null || !open.isNotEmpty) {
+            if (found == null) _failedTargets.add(shutKey);
+            return found;
+          }
+          final enclosureLimit = (maxNodes >= 6000 || _failedTargets.contains(shutKey))
+              ? _enclosureLimit
+              : _smallEnclosureLimit;
+          var known = ctx.enclosures[shutKey];
+          if (known == null || (known.$2 == null && known.$1 < enclosureLimit)) {
+            known = ctx.enclosures[shutKey] = (enclosureLimit, _enclosure(ctx, tx, ty, enclosureLimit));
+          }
+          final shut = known.$2;
+          if (shut != null && !shut.touches(sx, sy)) return null;
+          quick = false;
+          limit = maxNodes;
+          continue;
+        }
+        break;
+      }
+      if (found != null) return found;
+      if (memoize) _failedTargets.add(shutKey);
+      return null;
+    } finally {
+      if (owns) _packedBusy = false;
+    }
+  }
+
   /// Largest enclosures looked at; a bigger one counts as open land.
   static const _enclosureLimit = 3000, _smallEnclosureLimit = 128;
 
@@ -450,7 +599,7 @@ class PathFinder {
   /// enterable tiles, so a route exists exactly when the start lies next to
   /// one of these tiles: with a start that does not, every search fails.
   static TileArea? _enclosure(_Context ctx, int tx, int ty, int limit) =>
-      TileArea.flood(tx, ty, (x, y) => ctx.enterAt(x, y) == _Enter.yes, limit);
+      TileArea.flood(tx, ty, ctx.isFree, limit);
 }
 
 enum _Enter { yes, goalOnly, no }
@@ -814,6 +963,35 @@ class _Context {
     return _enterFor(x, y, k, _naval, _captures);
   }
 
+  /// Whether `enterAt(x, y) == _Enter.yes`, answered from the array and chunks
+  /// of answers without the calls in between (the walks over a target's
+  /// surroundings ask it for thousands of tiles).
+  bool isFree(int x, int y) {
+    final k = PathFinder._key(x, y);
+    final base = _base;
+    final owner = base != null && k != _changedKey ? base : this;
+    final naval = _naval, captures = _captures;
+    final cache = owner.enterCache[(naval ? 2 : 0) + (captures ? 1 : 0)] ??= _EnterCache(x, y);
+    final at = cache.slot(x, y);
+    int known;
+    if (at < 0) {
+      final chunk = cache.chunkOf(x, y);
+      final place = ((x & 31) << 5) | (y & 31);
+      known = chunk[place];
+      if (known == 0) {
+        known = owner._enterAt(x, y, k, naval, captures).index + 1;
+        chunk[place] = known;
+      }
+    } else {
+      known = cache.near[at];
+      if (known == 0) {
+        known = owner._enterAt(x, y, k, naval, captures).index + 1;
+        cache.near[at] = known;
+      }
+    }
+    return known == 1; // _Enter.yes
+  }
+
   /// The array of answers for the current kind of unit (made around ([x],
   /// [y]) when there is none yet).
   _EnterCache _enterCacheAt(int x, int y) =>
@@ -1101,6 +1279,72 @@ class _KeyHeap {
       }
       fs[i] = f;
       ks[i] = k;
+    }
+    return top;
+  }
+}
+
+/// The binary heap of [_KeyHeap] with one number per entry for searches inside
+/// the array around the start: the order in the upper bits (below 2^15) and the
+/// tile's place in the array in the lower 16. Compared by the order alone, with
+/// the same comparisons and swaps, so ties come out in the same order.
+class _PackedHeap {
+  Int32List _h = Int32List(1024);
+  int _n = 0;
+
+  bool get isNotEmpty => _n > 0;
+
+  void add(int f, int place) {
+    var i = _n++;
+    if (i == _h.length) {
+      final next = Int32List(i * 2)..setRange(0, i, _h);
+      _h = next;
+    }
+    final h = _h;
+    while (i > 0) {
+      final parent = (i - 1) >> 1;
+      final p = h[parent];
+      if (f >= p >> 16) break;
+      h[i] = p;
+      i = parent;
+    }
+    h[i] = (f << 16) | place;
+  }
+
+  /// Removes the entry with the smallest order and returns its place.
+  int removeFirst() {
+    final h = _h;
+    final top = h[0] & 0xffff;
+    final n = --_n;
+    if (n > 0) {
+      final last = h[n];
+      final f = last >> 16;
+      var i = 0;
+      while (true) {
+        final l = 2 * i + 1;
+        if (l >= n) break;
+        var m = i;
+        var mf = f;
+        var mv = last;
+        final lv = h[l];
+        if ((lv >> 16) < mf) {
+          m = l;
+          mf = lv >> 16;
+          mv = lv;
+        }
+        final r = l + 1;
+        if (r < n) {
+          final rv = h[r];
+          if ((rv >> 16) < mf) {
+            m = r;
+            mv = rv;
+          }
+        }
+        if (m == i) break;
+        h[i] = mv;
+        i = m;
+      }
+      h[i] = last;
     }
     return top;
   }
