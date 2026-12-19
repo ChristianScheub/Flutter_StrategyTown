@@ -315,8 +315,20 @@ class MasteryRules {
   /// exactly 1.0 without mastery. For the strength estimates of the computer
   /// players.
   static double attackFactor(GameState state, String playerId, UnitType type) {
+    // The same state and player as asked last (a state is never changed):
+    // the answer table is at hand (null: no mastery, the factor is 1).
+    if (identical(state, _askedState) && identical(playerId, _askedPlayer)) {
+      final table = _askedTable;
+      if (table == null) return 1.0;
+      return table[type.index] ??= _attackFactor(state, playerId, type);
+    }
     final r = state.researchOf(playerId);
-    if (r.mastery.isEmpty) return 1.0;
+    if (r.mastery.isEmpty) {
+      _askedState = state;
+      _askedPlayer = playerId;
+      _askedTable = null;
+      return 1.0;
+    }
     // It depends on the player's research only: kept per research object
     // (a state's research is never changed), the one asked last first.
     final List<double?> factors;
@@ -327,8 +339,15 @@ class MasteryRules {
       _factorsOwner = r;
       _factors = factors;
     }
+    _askedState = state;
+    _askedPlayer = playerId;
+    _askedTable = factors;
     return factors[type.index] ??= _attackFactor(state, playerId, type);
   }
+
+  static GameState? _askedState;
+  static String? _askedPlayer;
+  static List<double?>? _askedTable;
 
   static double _attackFactor(GameState state, String playerId, UnitType type) {
     final tech = ResearchRules.techAttackBonus(state, playerId, type);
