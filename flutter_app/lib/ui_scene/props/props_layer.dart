@@ -1,0 +1,155 @@
+import 'dart:math' as math;
+
+import 'package:flutter_scene/scene.dart';
+import 'package:game_core/game_core.dart';
+import 'package:vector_math/vector_math.dart' as vm;
+
+import '../scene_layer.dart';
+import '../terrain/chunk_key.dart';
+import '../terrain/terrain_height.dart';
+import 'prop_chunk_book.dart';
+import 'prop_placer.dart';
+import 'vegetation_table.dart';
+
+/// Trees, rocks and bushes, drawn with instanced models.
+///
+/// Props of a chunk are placed once ([PropPlacer]), then drawn with one
+/// [InstancedMesh] per model part and chunk. Chunks are built a few per frame
+/// (never a whole area in one frame) and freed when the view moves away.
+class PropsLayer implements SceneLayer {
+  final VegetationTable table;
+
+  /// Chunks built per frame at most.
+  final int chunksPerFrame;
+
+  final PropChunkBook _book;
+
+  Scene? _scene;
+  bool _ready = false;
+
+  /// Model parts by file name: the geometry and material of each part and the
+  /// transform of its node inside the glb.
+  final Map<String, List<_Part>> _parts = {};
+
+  /// Nodes of the built chunks (one node per kind and part).
+  final Map<ChunkKey, List<Node>> _nodes = {};
+
+  PropsLayer({
+    this.table = VegetationTable.standard,
+    this.chunksPerFrame = 2,
+    int maxChunks = 80,
+  }) : _book = PropChunkBook(maxChunks: maxChunks);
+
+  @override
+  String get name => 'props';
+
+  /// Number of chunks currently built (for the status page and the tests).
+  int get builtChunks => _book.built.length;
+
+  @override
+  Future<void> attach(Scene scene) async {
+    _scene = scene;
+    final files = {for (final v in table.variantsById.values) v.file};
+    for (final file in files) {
+      final root = await loadScene('assets/models/vegetation/$file');
+      final parts = <_Part>[];
+      for (final node in root.meshNodes) {
+        final mesh = node.mesh;
+        if (mesh == null) continue;
+        final offset = _offsetFromRoot(node);
+        for (final primitive in mesh.primitives) {
+          parts.add(_Part(primitive.geometry, primitive.material, offset));
+        }
+      }
+      _parts[file] = parts;
+    }
+    _ready = true;
+  }
+
+  @override
+  void update(SceneFrame frame) {
+    final s = _scene;
+    if (!_ready || s == null) return;
+    final centre = ChunkKey.of(frame.center.x, frame.center.y);
+    final radius = math.min((frame.viewRadius / ChunkKey.size).ceil(), _book.maxRadius);
+
+    for (final key in _book.release(centre, radius)) {
+      for (final node in _nodes.remove(key) ?? const <Node>[]) {
+        s.remove(node);
+      }
+      _book.markFreed(key);
+    }
+    final map = frame.input.map.map;
+    final blocked = {for (final b in frame.input.map.buildings) b.position};
+    for (final key in _book.wanted(centre, radius, perFrame: chunksPerFrame)) {
+      _build(s, key, map, blocked);
+      _book.markBuilt(key);
+    }
+  }
+
+  @override
+  void dispose() {
+    final s = _scene;
+    if (s != null) {
+      for (final nodes in _nodes.values) {
+        for (final node in nodes) {
+          s.remove(node);
+        }
+      }
+    }
+    _nodes.clear();
+    _parts.clear();
+    _scene = null;
+    _ready = false;
+  }
+
+  void _build(Scene scene, ChunkKey key, TileMap map, Set<Position> blocked) {
+    final props = PropPlacer.place(map, key, table, blocked: blocked);
+    final nodes = <Node>[];
+    final byKind = <String, List<PropInstance>>{};
+    for (final p in props) {
+      byKind.putIfAbsent(p.kind, () => []).add(p);
+    }
+    for (final entry in byKind.entries) {
+      final variant = table.variantsById[entry.key]!;
+      final parts = _parts[variant.file] ?? const <_Part>[];
+      final meshes = [for (final part in parts) InstancedMesh(geometry: part.geometry, material: part.material)];
+      for (final p in entry.value) {
+        final y = TerrainHeight.at(map, p.x, p.z);
+        final placed = vm.Matrix4.compose(
+          vm.Vector3(p.x, y, p.z),
+          vm.Quaternion.axisAngle(vm.Vector3(0, 1, 0), p.yawRadians),
+          vm.Vector3.all(p.scale),
+        );
+        for (var i = 0; i < meshes.length; i++) {
+          meshes[i].addInstance(placed * parts[i].offset);
+        }
+      }
+      for (final mesh in meshes) {
+        final node = Node(name: 'props ${key.cx},${key.cz} ${entry.key}')..addComponent(InstancedMeshComponent(mesh));
+        scene.add(node);
+        nodes.add(node);
+      }
+    }
+    _nodes[key] = nodes;
+  }
+
+  /// The transform of [node] inside its glb (all parents up to the root).
+  static vm.Matrix4 _offsetFromRoot(Node node) {
+    var m = vm.Matrix4.identity();
+    Node? cur = node;
+    while (cur != null) {
+      m = cur.localTransform * m;
+      cur = cur.parent;
+    }
+    return m;
+  }
+}
+
+class _Part {
+  final Geometry geometry;
+  final Material material;
+  final vm.Matrix4 offset;
+
+  const _Part(this.geometry, this.material, this.offset);
+}

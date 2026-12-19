@@ -7,6 +7,9 @@ class ChunkKey {
   /// Tiles per side of a chunk (same as [chunkTiles]).
   static const int tilesPerSide = chunkTiles;
 
+  /// Same as [chunkTiles] (the name the plants package uses).
+  static const int size = chunkTiles;
+
   final int cx;
   final int cz;
 
