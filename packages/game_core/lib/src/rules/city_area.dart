@@ -4,6 +4,7 @@ import '../models/buildings/building.dart';
 import '../models/buildings/city_center.dart';
 import '../models/game/game_state.dart';
 import '../models/map/position.dart';
+import '../models/map/tile_map.dart';
 import '../models/map/tile.dart';
 import '../models/resource/resource.dart';
 
@@ -161,7 +162,14 @@ class CityArea {
     // trained in) leave the cities themselves as they were: then the area of
     // the list before is the area of this one.
     final last = _last;
-    final made = last != null && identical(_lastMap, state.map) ? _reuse(last, state.buildings) : null;
+    // The land a city has depends on the sites (grass without a resource) of
+    // the map alone: a map made from the last one by changes that leave every
+    // tile's site status as it was (a building put on a tile, say) has the
+    // same land.
+    final lastMap = _lastMap;
+    final made = last != null && (identical(lastMap, state.map) || lastMap is TileMap && TileMap.sameBy(lastMap, state.map, _site))
+        ? _reuse(last, state.buildings)
+        : null;
     final area = made ?? _make(state);
     _last = area;
     _lastMap = state.map;

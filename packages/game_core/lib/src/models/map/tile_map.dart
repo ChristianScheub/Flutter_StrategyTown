@@ -202,6 +202,25 @@ class TileMap extends Equatable {
     return true;
   }
 
+  /// Whether [a] and [b] agree on [of] for every tile: one is the other, or was
+  /// made from it by [withTile] (at most [maxSteps] times), and none of the
+  /// tiles changed on the way differs in [of]. False when that cannot be told
+  /// (another way of making the map, or too many steps).
+  static bool sameBy(TileMap a, TileMap b, bool Function(Tile) of, {int maxSteps = 400}) =>
+      identical(a, b) || _sameChain(a, b, of, maxSteps) || _sameChain(b, a, of, maxSteps);
+
+  static bool _sameChain(TileMap old, TileMap now, bool Function(Tile) of, int maxSteps) {
+    var m = now;
+    for (var steps = 0; !identical(m, old); steps++) {
+      final from = m._madeFrom;
+      if (from == null || steps >= maxSteps) return false;
+      final (before, x, y) = from;
+      if (of(m.getTileAt(x, y)) != of(before.getTileAt(x, y))) return false;
+      m = before;
+    }
+    return true;
+  }
+
   /// Tiles that differ from the generated terrain.
   Iterable<Tile> get changedTiles => _overrides.values;
 
