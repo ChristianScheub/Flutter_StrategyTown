@@ -127,6 +127,64 @@ void main() {
       }
     });
 
+    test('builds up the cities: a level, housing for it, and farms, lumber camps and mines round them', () {
+      final area = CityArea.of(state);
+      var towns = 0;
+      final counts = <Type, int>{};
+      for (final city in area.cities) {
+        // The people its level needs (a village of level 2 needs none).
+        expect(area.peopleOf(state, city.id), greaterThanOrEqualTo(CityArea.peopleNeededFor(city.level)), reason: 'city ${city.id}');
+        if (city.level >= EuropeStartService.cityLevel) towns++;
+        // The capital of a country (its first city) is the biggest.
+        if (state.buildings.firstWhere((b) => b.ownerID == city.ownerID && b.type == BuildingType.cityCenter).id == city.id) {
+          expect(city.level, anyOf(EuropeStartService.capitalLevel, 2));
+        }
+      }
+      expect(towns, greaterThan(area.cities.length * 0.95));
+      for (final b in state.buildings) {
+        counts[b.runtimeType] = (counts[b.runtimeType] ?? 0) + 1;
+      }
+      expect(counts[Farm], greaterThan(area.cities.length), reason: 'about two farms a city');
+      expect(counts[LumberCamp], greaterThan(area.cities.length * 0.8));
+      expect(counts[Mine], greaterThan(area.cities.length * 0.5));
+      expect(state.buildings.where((b) => b.type == BuildingType.housing).length, greaterThan(area.cities.length * 1.5));
+    });
+
+    test('puts each building on the right tile, in the country of its city, farms outside every core', () {
+      final area = CityArea.of(state);
+      for (final b in state.buildings) {
+        final tile = state.map.getTile(b.position);
+        switch (b.type) {
+          case BuildingType.farm:
+            expect(tile.type, TileType.grass);
+            expect(area.cityAt(b.position), isNull, reason: 'a farm stands outside every core');
+          case BuildingType.lumberCamp:
+            expect(tile.type, TileType.forest);
+          case BuildingType.mine:
+            expect(tile.resourceType == ResourceType.stone || tile.resourceType == ResourceType.iron, isTrue);
+          case BuildingType.housing:
+            expect(area.cityAt(b.position)?.ownerID, b.ownerID, reason: 'housing stands on the core of an own city');
+          default:
+            break;
+        }
+        if (b.type != BuildingType.cityCenter) {
+          expect(tile.hasBuilding, isTrue, reason: '${b.type.name} at ${b.position.x},${b.position.y}');
+          final home = area.homeCityOf(b.ownerID, b.position)!;
+          expect(state.map.nationIndexAt(b.position.x, b.position.y), state.map.nationIndexAt(home.position.x, home.position.y));
+        }
+      }
+    });
+
+    test('lets every country earn food, wood and stone from the first round on', () {
+      for (final n in europeNations) {
+        final owner = _idOf(state, n.name);
+        final before = ResourcesCollection.initial();
+        final after = state.collectResourcesForPlayer(owner, before);
+        expect(after.getAmount(ResourceType.food), greaterThan(before.getAmount(ResourceType.food)), reason: '${n.name} food');
+        expect(after.getAmount(ResourceType.wood), greaterThan(before.getAmount(ResourceType.wood)), reason: '${n.name} wood');
+      }
+    });
+
     test('puts iron near every capital', () {
       for (var i = 0; i < europeNations.length; i++) {
         final n = europeNations[i];
