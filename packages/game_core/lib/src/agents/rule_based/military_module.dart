@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import '../../models/list_changes.dart';
 import '../../models/game/game_state.dart';
 import '../../models/buildings/building.dart';
@@ -962,7 +964,12 @@ class MilitaryModule {
       }
     }
     final ranged = cap.attackRange > 1;
+    // A long list of buildings (asked for again and again) is passed over by
+    // the numbers of their places: most are out of reach.
+    final places = _placesOf(enemyBuildings);
+    final bxs = places?.xs, bys = places?.ys;
     for (var j = 0; j < enemyBuildings.length; j++) {
+      if (bxs != null && (bxs[j] - ux).abs() + (bys![j] - uy).abs() > reach) continue;
       final b = enemyBuildings[j];
       if (ranged && !unit.isSiege && b is! Wall && !CombatRules.fallsByDamage(b)) continue; // archers cannot capture
       final d = unit.position.manhattanDistance(b.position);
@@ -1007,6 +1014,30 @@ class MilitaryModule {
     if (stand != unit.position && !s.move(unit.id, stand)) return false;
     return s.attack(unit.id, target);
   }
+
+  /// The places of the buildings of a list as numbers, for the list asked
+  /// for last, once it has been asked for twice in a row (short lists and
+  /// lists made for one question are not worth it): null otherwise.
+  _Places? _placesOf(List<Building> list) {
+    if (list.length < 32) return null;
+    final kept = _keptPlaces;
+    if (kept != null && identical(kept.list, list)) return kept;
+    if (!identical(_placesAsked, list)) {
+      _placesAsked = list;
+      return null;
+    }
+    final n = list.length;
+    final xs = Int32List(n), ys = Int32List(n);
+    for (var i = 0; i < n; i++) {
+      final p = list[i].position;
+      xs[i] = p.x;
+      ys[i] = p.y;
+    }
+    return _keptPlaces = _Places(list, xs, ys);
+  }
+
+  _Places? _keptPlaces;
+  List<Building>? _placesAsked;
 
   /// Grids of the last lists of enemies looked at (the views of one turn
   /// share their lists while those enemies stay the same).
@@ -1182,4 +1213,11 @@ class _UnitGrid {
   }
 
   static final List<List<int>> _found = [];
+}
+
+/// The places of a list of buildings as numbers.
+final class _Places {
+  _Places(this.list, this.xs, this.ys);
+  final List<Building> list;
+  final Int32List xs, ys;
 }
