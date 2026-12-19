@@ -1,0 +1,132 @@
+# Scenario game: Europe (plan and status)
+
+This file is the single source of truth for the Europe scenario. Whoever continues the work (a new
+session, the hourly check-in, a person) reads it first and updates it in every pull request: the status
+table, the work package they touched and the log at the bottom.
+
+## Goal
+
+Today the game is one long, nearly endless free game on a generated map. The plan has three new modes:
+
+1. **Campaign** (later): a sequence of scenarios with progress.
+2. **Scenarios** (this work starts here): fixed set-ups with their own map and goals.
+3. **World domination map** (later): a map shaped like the real world, 64 countries, each with a computer player.
+
+The first step is the **Europe scenario**: the real map of Europe, about 36 countries, each a player (the
+human picks one country, all others are computer players). It is built so that the world map, further
+scenarios and the campaign can reuse it: a fixed map, preset start positions per player, one common
+difficulty, the existing win rule.
+
+## Rules for this work (read before every change)
+
+- **The computer players are not touched.** Nothing under `packages/game_core/lib/src/agents/` changes, and
+  no tool or training file of the AI (`tool/train_es.dart`, `tool/saves/*`). The user and another agent
+  are working on the AI logic at the same time. This work only uses the public API (levels, profiles,
+  `AiHandicap.applyAtStart`). The AI has never started with seven cities: it is only checked that it plays
+  without errors; odd behaviour is **reported, not fixed**.
+- **Off means unchanged.** With the scenario not chosen, the game is byte for byte what it was:
+  `dart run tool/determinism_check.dart` gives the same lines as `origin/main`, old saves load, new keys
+  are written to JSON only when they are not the default.
+- Keep edits to shared files (`tile_map.dart`, `world_style.dart`, `game_setup.dart`,
+  `init_game_for_gui_service.dart`, `start_screen.dart`) small; put new code into new files.
+- Win rule is unchanged: the last player or the last alliance standing (`GameState._gameOver`).
+- The CI must be green before a merge (`tests`: `dart test` in `packages/game_core`; `Deploy to GitHub
+  Pages` builds the web app on pull requests; the Android build runs on pushes).
+- Commit messages, code, comments and PR text describe the change only.
+
+## Decisions
+
+| Topic | Decision |
+|---|---|
+| Countries | About 36 real countries of Europe, **without Russia** (too big). Micro states join their neighbour (Monaco to France, Vatican and San Marino to Italy, Liechtenstein to Switzerland, Andorra to Spain, Luxembourg to Belgium, Isle of Man and the Channel Islands to the United Kingdom, Faroe to Denmark, Aland to Finland). Small islands (Malta, Cyprus) stay free land. Kosovo, Montenegro and North Macedonia form one country, **Western Balkans** (each alone is too small). Turkey is in (the part inside the frame). |
+| Edge of the map | Land of Russia, North Africa and the Middle East is sea: a fixed edge of the world. |
+| Scale | About 8 km per tile, about 650 x 540 tiles, centred on the origin. Montenegro-sized countries still hold a capital and five cities. |
+| Start of a country | A capital plus 5 to 8 more cities (more for bigger countries), placed on real cities and snapped to a free grass tile of the same country; one settler at the capital (the camera and the level handicaps need a settler). |
+| Start resources | Scaled with the number of cities: 1 + 0.5 x (cities - 1) times the classic start. A first value, not tuned. |
+| Difficulty | One level for **all** computer players, chosen in the scenario set-up (the existing levels). Later: a level per country by real strength. |
+| Terrain | Seas and coasts from the real map. Mountains, forests and resources: the classic generator, unchanged. No rivers or lakes in the first version. |
+| City names | Real names live in the data table; showing them in the game is a later step. |
+| Game flow | Start screen: "New game" becomes **"New free game"**; a new button **"Scenario Game"** below it opens a menu with one entry, "Europe". The Europe set-up looks like the free-game set-up: country list sorted A to Z, one difficulty for all computer players, the options that still apply (map section, fog of war, diplomacy, events, sky events, city spacing). "Start game" opens on your capital. The last choice is remembered. Default country on the first visit: Germany. |
+
+## Design
+
+### Data (WP1)
+
+- Tool `tool/europe_map/build_europe.py` (Python 3, Pillow, numpy). Inputs: Natural Earth (public domain)
+  `ne_50m_admin_0_countries` and `ne_10m_populated_places_simple`, fetched from GitHub raw into a cache
+  directory outside the repository. The script is deterministic.
+- Projection: Lambert azimuthal equal-area around 15 E, 53 N, 8 km per tile, tile (0, 0) at the middle of the
+  map, y growing to the south.
+- Output, committed: `packages/game_core/lib/src/models/map/europe_data.dart` (generated; header names the
+  tool). A run-length encoded raster of ids (0 sea, 1 free land, 2.. the countries) and the country table:
+  id, name, capital, city sites (name, x, y; capital first), number of start cities. Pure Dart, no asset
+  loading, so the web build and the command line tools read it the same way.
+
+### Map (WP2)
+
+- `WorldSource` (`kindAt(x, y)`, the `WorldKind` of a tile) is the interface `WorldGen` already offers;
+  `WorldGen` implements it, `EuropeWorld` is the second implementation (reads the raster, outside it is sea).
+- `WorldStyle.europe`; `TileMap` builds `EuropeWorld` for it. `TileMap.nationAt(x, y)` says which country a
+  tile belongs to (null on the other worlds). The style name is already written to JSON when it is not
+  `realistic`.
+
+### Start (WP3)
+
+- `GameSetup.scenario` (`'europe'` or null) and `GameSetup.nation` (country id), JSON only when set. For a
+  scenario `levels[0]` is the one level of all computer players.
+- `ScenarioStartService` (new file in `services/controlService/`), called from the one-line hook in
+  `InitGameForGuiService.initSinglePlayerGame` when `setup.scenario == 'europe'`: sets the world style,
+  adds the players (the chosen country is `human_player_1`, the others `ai_player_N` in alphabetical order),
+  founds the cities with `BuildRules.foundCity` (a temporary settler, so every rule is checked), gives the
+  settler and the resources, applies the level's `AiHandicap`, then fog, spacing, diplomacy and events as
+  in a free game.
+
+### Interface (WP4)
+
+- `start_screen.dart`: label "New free game" (the key `new-game` stays), new button `scenario-game`.
+- `scenario_menu_screen.dart` (list of scenarios, only Europe), `europe_setup_screen.dart` (country list A
+  to Z, one difficulty, options), `StartFlow.scenarioGame`. The set-up is remembered under its own key in
+  `SettingsService`.
+- Needs the Flutter SDK for tests; it is not part of the repository's CI for tests, the web build is.
+
+## Work packages and status
+
+| WP | What | Status | PR |
+|---|---|---|---|
+| 0 | This plan, the hourly check-in | in progress | - |
+| 1 | Map data pipeline and generated data | open | - |
+| 2 | `WorldStyle.europe` | open | - |
+| 3 | Start service, `GameSetup` fields, smoke test | open | - |
+| 4 | Screens | open | - |
+| 5 | Measurement and AI behaviour report (only at the end, report only) | open | - |
+| 6 | Review by Opus, fixes, close the plan | open | - |
+
+## How the work is run (autonomous)
+
+- One pull request per work package, from the branch `claude/vibrant-curie-9t4q7w` into `main`. After a
+  merge the branch is reset to the new `origin/main` (it then holds only merged history) before the next
+  package starts.
+- Before a pull request: `git fetch origin main` and merge it into the branch; run the relevant tests
+  (`dart test` for the touched area, `determinism_check` for the map and start packages). Update this file
+  (status table, log) in the same pull request.
+- Merge only your own pull request, only with green checks, with a merge commit as the repository does.
+- An hourly check-in (19:36, 20:36 and 21:36 Berlin time) wakes the session: read this file, look at open
+  pull requests and their checks, continue with the first open work package.
+- Cheap mechanical work (data tables, test boilerplate, text) may go to a Haiku sub-agent; its output is
+  always read before it is committed. At the end (WP6) an Opus agent reviews the whole diff; its findings
+  are checked, then fixed in a pull request.
+- No Flutter or Dart SDK is installed in the cloud container by default. The Dart SDK for the command line
+  tools comes from `storage.googleapis.com/dart-archive` into the scratchpad, never into the repository.
+
+## Open points and risks
+
+- The AI starts with seven cities for the first time and plays about 36 players on a 650 x 540 map: its
+  behaviour and the round time (especially on the web, one thread) are measured in WP5 and reported to
+  the owner, not tuned.
+- Balance of the start resources and of the number of start cities is a first guess.
+- Kosovo / Western Balkans is a political choice made for playability; it is one line in the nation table.
+- No rivers, lakes or real mountain ranges yet.
+
+## Log
+
+- 2026-12-19: plan written (WP0). Decisions above agreed with the owner.
