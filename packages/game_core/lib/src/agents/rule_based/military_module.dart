@@ -7,6 +7,7 @@ import '../../models/map/tile_map.dart';
 import '../../models/buildings/wall.dart';
 import '../../models/combat/combat_system.dart';
 import '../../models/map/position.dart';
+import '../../models/research/player_research.dart';
 import '../../models/units/unit.dart';
 import '../../rules/combat_rules.dart';
 import '../../rules/path_finder.dart';
@@ -314,23 +315,43 @@ class MilitaryModule {
     final free = [for (final id in ids) if (byId[id] != null) byId[id]!];
     final goals = <String, Position>{};
     final groups = <(Position, double)>[];
-    final left = [...threats];
-    while (left.isNotEmpty) {
+    // The threats as numbers (where they stand, how strong), each strength
+    // worked out once: the centre search asks every pair.
+    var n = threats.length;
+    final px = Int32List(n), py = Int32List(n);
+    final strength = Float64List(n);
+    final at = [...threats];
+    for (var i = 0; i < n; i++) {
+      final e = at[i];
+      px[i] = e.position.x;
+      py[i] = e.position.y;
+      strength[i] = AiView.powerOf(view.state, e);
+    }
+    while (n > 0) {
       // The centre: the threat with the most strength around it.
-      Unit? centre;
+      var centre = -1;
       var best = -1.0;
-      for (final t in left) {
+      for (var t = 0; t < n; t++) {
         var power = 0.0;
-        for (final e in left) {
-          if (e.position.manhattanDistance(t.position) <= clusterRadius) power += AiView.powerOf(view.state, e);
+        final tx = px[t], ty = py[t];
+        for (var e = 0; e < n; e++) {
+          if ((px[e] - tx).abs() + (py[e] - ty).abs() <= clusterRadius) power += strength[e];
         }
         if (power > best) {
           best = power;
           centre = t;
         }
       }
-      final c = centre!.position;
-      left.removeWhere((e) => e.position.manhattanDistance(c) <= clusterRadius);
+      final c = at[centre].position;
+      var kept = 0;
+      for (var e = 0; e < n; e++) {
+        if ((px[e] - c.x).abs() + (py[e] - c.y).abs() <= clusterRadius) continue;
+        at[kept] = at[e];
+        px[kept] = px[e];
+        py[kept] = py[e];
+        strength[kept++] = strength[e];
+      }
+      n = kept;
       groups.add((c, best));
     }
     for (final (centre, power) in groups) {
@@ -613,7 +634,25 @@ class MilitaryModule {
   (List<Unit>, double) _fightersInSight(AiView v) {
     final seen = v.visibleEnemyUnits;
     final last = _fighters;
-    if (last != null && identical(last.$1, seen)) return (last.$2, last.$3);
+    if (last != null) {
+      if (identical(last.$1, seen)) return (last.$2, last.$3);
+      // The same units (a command of mine moved nobody in sight) under the
+      // same research: the same fighters and strength.
+      final before = last.$1;
+      if (identical(last.$4, v.state.research) && before.length == seen.length) {
+        var same = true;
+        for (var i = 0, n = seen.length; i < n; i++) {
+          if (!identical(before[i], seen[i])) {
+            same = false;
+            break;
+          }
+        }
+        if (same) {
+          _fighters = (seen, last.$2, last.$3, last.$4);
+          return (last.$2, last.$3);
+        }
+      }
+    }
     final others = <Unit>[];
     var strength = 0.0;
     for (var i = 0; i < seen.length; i++) {
@@ -622,11 +661,11 @@ class MilitaryModule {
       others.add(u);
       strength = strength + AiView.powerOf(v.state, u);
     }
-    _fighters = (seen, others, strength);
+    _fighters = (seen, others, strength, v.state.research);
     return (others, strength);
   }
 
-  (List<Unit>, List<Unit>, double)? _fighters;
+  (List<Unit>, List<Unit>, double, Map<String, PlayerResearch>)? _fighters;
 
   /// Map queries for an advance: with a small army the tiles within reach of
   /// enemy towers are off limits.
