@@ -4,6 +4,9 @@ const int chunkTiles = 16;
 /// The place of one terrain chunk: chunk (cx, cz) covers tiles
 /// x in [cx * 16, cx * 16 + 16) and y in [cz * 16, cz * 16 + 16).
 class ChunkKey {
+  /// Tiles per side of a chunk (same as [chunkTiles]).
+  static const int tilesPerSide = chunkTiles;
+
   final int cx;
   final int cz;
 
