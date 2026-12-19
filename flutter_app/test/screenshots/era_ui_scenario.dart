@@ -35,7 +35,30 @@ class EraScenario {
     s = _set(s, rival3, [...one, ...two, 'engineering', ...threeNoKey.take(6)]);
     s = _set(s, rival1, [...one, ...two.take(5)]);
     s = _set(s, rival2, one.take(4));
-    return s;
+    return _withLibraries(s);
+  }
+
+  /// Every seat needs a library: without one the end of a round makes a seat
+  /// forget everything it has researched.
+  static GameState _withLibraries(GameState s) {
+    final added = <Building>[];
+    for (final id in [me, rival1, rival2, rival3]) {
+      if (s.buildings.any((b) => b.ownerID == id && b.type == BuildingType.library)) continue;
+      final home = s.buildings.firstWhere((b) => b.ownerID == id && b.type == BuildingType.cityCenter);
+      Position? spot;
+      for (var d = 2; d <= 8 && spot == null; d++) {
+        for (final (dx, dy) in [(d, 0), (0, d), (-d, 0), (0, -d), (d, d), (-d, -d)]) {
+          final p = Position(x: home.position.x + dx, y: home.position.y + dy);
+          final taken = s.buildings.any((b) => b.position == p) || added.any((b) => b.position == p);
+          if (!taken && s.map.getTile(p).isWalkable) {
+            spot = p;
+            break;
+          }
+        }
+      }
+      if (spot != null) added.add(Building.create(BuildingType.library, spot, ownerID: id));
+    }
+    return added.isEmpty ? s : s.copyWith(buildings: [...s.buildings, ...added]);
   }
 
   /// [s] with the player one technology short of the gate to era IV: seven

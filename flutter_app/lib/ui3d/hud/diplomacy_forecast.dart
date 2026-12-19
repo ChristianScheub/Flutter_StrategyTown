@@ -44,8 +44,10 @@ class OfferForecast {
     // The AI's own memory holds the dials of its current plan; an AI wrapped
     // for its moods (or a network) is not listed, so its plan is not known.
     final memory = notifier.ruleAgents[other]?.memory;
-    if (profile.neural || (profile.doctrines && memory == null)) {
-      return const OfferForecast(null, 'their plan is not known');
+    if (profile.neural) return const OfferForecast(null, 'their plan is not known');
+    if (profile.doctrines && memory == null) {
+      // The plan comes from what the computer player remembers: it has none before its first round.
+      return const OfferForecast(null, 'their plan is not known yet: it shows once the computer players have played a round');
     }
     final p = DiplomacyModule.prognosis(state, other, me, kind, profile: profile, memory: memory, terms: terms);
     return OfferForecast(p.yes, p.why, p);
