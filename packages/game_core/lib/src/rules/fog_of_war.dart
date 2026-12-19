@@ -40,12 +40,36 @@ class Vision {
 
   /// The players who share what they see with [player]: itself and its
   /// allies, and (deep diplomacy) those it has a deal to share sight with.
-  static Set<String> sideOf(GameState state, String player) => {
-        player,
-        ...state.diplomacy.alliesOf(player),
-        if (state.diplomacyDeep && state.diplomacy.deals.isNotEmpty)
-          ...state.diplomacy.sightPartnersOf(player, state.turn),
-      };
+  static Set<String> sideOf(GameState state, String player) {
+    // Asked after every command about the same player of the same alliances
+    // (the diplomacy of a state never changes): the last answer is kept, and
+    // shared (nobody changes it).
+    final diplomacy = state.diplomacy;
+    final kept = _sideKept;
+    if (kept != null &&
+        identical(diplomacy, _sideDiplomacy) &&
+        identical(player, _sidePlayer) &&
+        state.turn == _sideTurn &&
+        state.diplomacyDeep == _sideDeep) {
+      return kept;
+    }
+    final side = {
+      player,
+      ...diplomacy.alliesOf(player),
+      if (state.diplomacyDeep && diplomacy.deals.isNotEmpty) ...diplomacy.sightPartnersOf(player, state.turn),
+    };
+    _sideDiplomacy = diplomacy;
+    _sidePlayer = player;
+    _sideTurn = state.turn;
+    _sideDeep = state.diplomacyDeep;
+    return _sideKept = side;
+  }
+
+  static Set<String>? _sideKept;
+  static Object? _sideDiplomacy;
+  static String? _sidePlayer;
+  static int _sideTurn = 0;
+  static bool _sideDeep = false;
 
   factory Vision.of(GameState state, String player) {
     final side = sideOf(state, player);
@@ -303,6 +327,12 @@ class PerceptionTracker {
   /// The places of the units inside the box of a follow (kept between follows).
   static Int32List _unitsInBox = Int32List(256);
 
+  // The answers of [seesNow] by tile (a table of 1024 slots; an answer counts
+  // for the follow whose number it carries).
+  static int _seeGen = 0;
+  static final Int32List _seeStamp = Int32List(1024), _seeX = Int32List(1024), _seeY = Int32List(1024);
+  static final Uint8List _seeValue = Uint8List(1024);
+
   GameState? _follow(GameState real) {
     final before = _real, known = _known, vision = _vision;
     if (before == null || known == null || vision == null) return null;
@@ -441,13 +471,28 @@ class PerceptionTracker {
       final minX = boxX0, maxX = boxX1, minY = boxY0, maxY = boxY1;
       // Whether [p] is in sight: an eye that has just moved there decides at once.
       final range = vision._range;
+      // (The answers of this follow are kept by tile: the buildings of the game
+      // and the known ones are asked about the same tiles.)
+      final gen = ++_seeGen;
+      final stamps = _seeStamp, seeX = _seeX, seeY = _seeY, seeValue = _seeValue;
       bool seesNow(Position p) {
         final x = p.x, y = p.y;
+        final slot = (x * 1009 + y) & 1023;
+        if (stamps[slot] == gen && seeX[slot] == x && seeY[slot] == y) return seeValue[slot] != 0;
+        var answer = false;
         for (var k = 0; k < eyesNow.length; k++) {
           final e = eyesNow[k];
-          if ((e.x - x).abs() + (e.y - y).abs() <= range) return true;
+          if ((e.x - x).abs() + (e.y - y).abs() <= range) {
+            answer = true;
+            break;
+          }
         }
-        return vision.sees(p);
+        if (!answer) answer = vision.sees(p);
+        stamps[slot] = gen;
+        seeX[slot] = x;
+        seeY[slot] = y;
+        seeValue[slot] = answer ? 1 : 0;
+        return answer;
       }
 
       // The units in the box (a look at every unit is the bare box test).
@@ -698,9 +743,10 @@ class FogRules {
     final all = state.buildings;
     // Within reach of [at]: only the buildings of the cells around it, in
     // list order.
-    final near = inSight == null ? _gameCells.placesNear(all, ax, ay, reach) : null;
-    for (var k = 0, n = near?.length ?? all.length; k < n; k++) {
-      final b = all[near == null ? k : near[k]];
+    final nearCount = inSight == null ? _gameCells.placesNear(all, ax, ay, reach) : -1;
+    final near = _BuildingCells.found;
+    for (var k = 0, n = nearCount >= 0 ? nearCount : all.length; k < n; k++) {
+      final b = all[nearCount >= 0 ? near[k] : k];
       if (!sees(b.position)) continue;
       here[b.id] = b;
       if (side.contains(b.ownerID)) continue;
@@ -765,10 +811,13 @@ class _BuildingCells {
     return _cells = cells;
   }
 
-  /// The places in [buildings] of those within [reach] of (x, y), ascending.
-  List<int> placesNear(List<Building> buildings, int x, int y, int reach) {
+  /// The places in [buildings] of those within [reach] of (x, y), ascending:
+  /// how many there are, they are the first of [found] (which the next
+  /// question overwrites).
+  int placesNear(List<Building> buildings, int x, int y, int reach) {
     final cells = _of(buildings);
-    final out = <int>[];
+    var a = _bufA;
+    var n = 0, segs = 0;
     final x0 = (x - reach) >> _shift, x1 = (x + reach) >> _shift;
     final y0 = (y - reach) >> _shift, y1 = (y + reach) >> _shift;
     for (var cx = x0; cx <= x1; cx++) {
@@ -776,16 +825,66 @@ class _BuildingCells {
         final cell = cells[_key(cx, cy)];
         if (cell == null) continue;
         final at = cell.at, xs = cell.xs, ys = cell.ys;
+        final start = n;
+        if (n + at.length > a.length) {
+          final bigger = Int32List((n + at.length) * 2)..setRange(0, n, a);
+          a = _bufA = bigger;
+        }
         for (var j = 0, count = at.length; j < count; j++) {
-          if ((xs[j] - x).abs() + (ys[j] - y).abs() <= reach) out.add(at[j]);
+          if ((xs[j] - x).abs() + (ys[j] - y).abs() <= reach) a[n++] = at[j];
+        }
+        // Each cell's places ascend: the cells are runs to merge.
+        if (n > start) {
+          if (segs == _segEnds.length) _segEnds = Int32List(segs * 2)..setRange(0, segs, _segEnds);
+          _segEnds[segs++] = n;
         }
       }
     }
-    if (x0 != x1 || y0 != y1) out.sort(_ascending);
-    return out;
+    if (segs <= 1) {
+      found = a;
+      return n;
+    }
+    if (_bufB.length < n) _bufB = Int32List(n * 2);
+    var src = a, dst = _bufB;
+    final ends = _segEnds;
+    while (segs > 1) {
+      var start = 0;
+      for (var i = 0; i < segs; i += 2) {
+        final mid = ends[i];
+        if (i + 1 < segs) {
+          final end = ends[i + 1];
+          var p = start, q = mid, w = start;
+          while (p < mid && q < end) {
+            dst[w++] = src[p] < src[q] ? src[p++] : src[q++];
+          }
+          while (p < mid) {
+            dst[w++] = src[p++];
+          }
+          while (q < end) {
+            dst[w++] = src[q++];
+          }
+          ends[i >> 1] = end;
+          start = end;
+        } else {
+          for (var k = start; k < mid; k++) {
+            dst[k] = src[k];
+          }
+          ends[i >> 1] = mid;
+          start = mid;
+        }
+      }
+      segs = (segs + 1) >> 1;
+      final t = src;
+      src = dst;
+      dst = t;
+    }
+    found = src;
+    return n;
   }
 
-  static int _ascending(int a, int b) => a - b;
+  /// The answer of [placesNear].
+  static Int32List found = Int32List(0);
+  static Int32List _bufA = Int32List(512), _bufB = Int32List(512), _segEnds = Int32List(32);
 
   /// Whether [test] holds for a building of [buildings] in the box from
   /// (x0, y0) to (x1, y1), in no order (those outside the box are not asked).
