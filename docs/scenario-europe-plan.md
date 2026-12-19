@@ -149,7 +149,7 @@ difficulty, the existing win rule.
 | 3 | Start service, `GameSetup` fields, smoke test | merged | #209 |
 | 4 | Screens | merged | #210 |
 | 5 | Measurement and AI behaviour report (only at the end, report only) | merged | #211 |
-| 6 | Review by Opus, fixes, close the plan | in review | see the log |
+| 6 | Review by Opus, fixes, close the plan | in review | #213 |
 
 ## How the work is run (autonomous)
 
