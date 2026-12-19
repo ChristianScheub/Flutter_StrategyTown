@@ -1,0 +1,130 @@
+import 'dart:math' as math;
+
+import 'package:game_core/game_core.dart';
+
+import '../terrain/chunk_key.dart';
+import 'vegetation_table.dart';
+
+/// One prop to draw: which model, where (world x and z; the layer sets the height)
+/// and how it is turned and scaled.
+class PropInstance {
+  /// The [PropVariant.id] of the model.
+  final String kind;
+
+  /// World position: the tile centre plus a spread of at most 0.55 tiles.
+  final double x;
+  final double z;
+
+  final double scale;
+  final double yawRadians;
+
+  /// The tile the prop belongs to (the tile whose rule placed it).
+  final int tileX;
+  final int tileY;
+
+  const PropInstance({
+    required this.kind,
+    required this.x,
+    required this.z,
+    required this.scale,
+    required this.yawRadians,
+    required this.tileX,
+    required this.tileY,
+  });
+
+  @override
+  String toString() => 'PropInstance($kind, $x, $z, scale $scale)';
+}
+
+/// Places the props of a chunk. A pure function of the map (its seed and its tiles),
+/// the table and the chunk: the same chunk always gives the same props, on every
+/// platform. No `Random()`: every number comes from [_rand], a hash of the seed, the
+/// tile coordinates and a salt. The arithmetic stays in 16-bit steps, so the result
+/// is the same on the web, where Dart ints are doubles.
+class PropPlacer {
+  PropPlacer._();
+
+  /// Largest spread of a prop from the centre of its tile.
+  static const double spread = 0.55;
+
+  /// Props of every tile of [key]. Tiles listed in [blocked] (where a building
+  /// stands) get nothing, and so do water tiles and tiles with a building on them.
+  static List<PropInstance> place(
+    TileMap map,
+    ChunkKey key,
+    VegetationTable table, {
+    Set<Position> blocked = const {},
+  }) {
+    final out = <PropInstance>[];
+    final x0 = key.cx * ChunkKey.size;
+    final z0 = key.cz * ChunkKey.size;
+    final seed = map.seed;
+    for (var ty = z0; ty < z0 + ChunkKey.size; ty++) {
+      for (var tx = x0; tx < x0 + ChunkKey.size; tx++) {
+        final tile = map.getTileAt(tx, ty);
+        if (tile.type == TileType.water || tile.hasBuilding) continue;
+        if (blocked.contains(Position(x: tx, y: ty))) continue;
+        for (var r = 0; r < table.rules.length; r++) {
+          final rule = table.rules[r];
+          if (!rule.matches(tile.type, tile.resourceType)) continue;
+          final base = (r + 1) * 4096; // salts: one block per rule
+          if (_rand(seed, tx, ty, base) >= rule.chance) continue;
+          final span = rule.maxCount - rule.minCount + 1;
+          final count = rule.minCount + (_rand(seed, tx, ty, base + 1) * span).floor().clamp(0, span - 1);
+          for (var i = 0; i < count; i++) {
+            final s = base + 16 + i * 16; // salts of prop i
+            final variant = _pick(rule.variants, _rand(seed, tx, ty, s));
+            final dx = (_rand(seed, tx, ty, s + 1) * 2 - 1) * spread;
+            final dz = (_rand(seed, tx, ty, s + 2) * 2 - 1) * spread;
+            final scale = variant.scaleMin + (variant.scaleMax - variant.scaleMin) * _rand(seed, tx, ty, s + 3);
+            final yaw = _rand(seed, tx, ty, s + 4) * 2 * math.pi;
+            out.add(PropInstance(
+              kind: variant.id,
+              x: tx + dx,
+              z: ty + dz,
+              scale: scale,
+              yawRadians: yaw,
+              tileX: tx,
+              tileY: ty,
+            ));
+          }
+        }
+      }
+    }
+    return out;
+  }
+
+  static PropVariant _pick(List<PropVariant> variants, double u) {
+    var total = 0.0;
+    for (final v in variants) {
+      total += v.weight;
+    }
+    var at = u * total;
+    for (final v in variants) {
+      if (at < v.weight) return v;
+      at -= v.weight;
+    }
+    return variants.last;
+  }
+
+  /// A number in [0, 1) from the seed, the tile and the salt. Portable: 16-bit steps
+  /// only, so no product exceeds 2^31, and no shift of a possibly negative number.
+  static double _rand(int seed, int x, int y, int salt) {
+    var a = 0x9E37;
+    var b = 0x79B9;
+    // Truncating division (~/) and masks give the same bits on every platform.
+    final parts = [seed & 0xFFFF, (seed ~/ 65536) & 0xFFFF, x & 0xFFFF, (x ~/ 65536) & 0xFFFF, y & 0xFFFF, (y ~/ 65536) & 0xFFFF, salt & 0xFFFF];
+    for (final v in parts) {
+      a = _step(a, v);
+      b = _step(b, v ^ 0x5A5A);
+    }
+    return ((a << 16) | b) / 4294967296.0;
+  }
+
+  static int _step(int h, int v) {
+    h = (h ^ v) & 0xFFFF;
+    h = ((h ^ (h >> 7)) * 0x2C1B) & 0xFFFF;
+    h = ((h ^ (h >> 5)) * 0x4F1D) & 0xFFFF;
+    return (h ^ (h >> 9)) & 0xFFFF;
+  }
+}

@@ -6,38 +6,44 @@ The default is Classic.
 
 ## Done
 
-- **Package 0 (foundation)**
-  - `lib/ui_scene/map_renderer.dart`: the interface `MapRenderer` (a renderer turns a
-    `MapRenderInput` into a widget); `ClassicMapRenderer` wraps the existing map.
-  - `lib/ui_scene/map_render_input.dart`: everything a renderer gets (the flat map
-    description with its tap callbacks, overlays, layout hints).
-  - `lib/ui_scene/map_style.dart`: the setting `MapStyle` and `mapStyleProvider`,
-    saved with the other settings; switchable at any time in the game.
-  - `lib/ui_scene/realistic/`: `SceneSupport` (starts the engine once),
-    `SceneGate` (loading, then the scene, or the classic map with one message if
-    the engine cannot start), `SceneMapView` (an empty landscape with the camera
-    over the place the game looks at).
-  - Build setup: `flutter_scene` and `hooks`, `hook/build.dart`,
-    `flutter_scene_generated/` (asset entries), Flutter GPU switched on for Android
-    (manifest) and iOS (`Info.plist`); the web needs nothing. The SDK minimum is
-    now Dart 3.10.
-  - Tests: style setting, gate (loading, success, failure, started once), the More
-    window lists the new row.
+- **Package 0 (foundation)**: the renderer interface (`MapRenderer`, `MapRenderInput`), the
+  setting `MapStyle` (More > Settings > Map, switchable in a running game), the gate
+  that falls back to the classic map, `flutter_scene` with its build hook and the
+  Flutter GPU switches for Android and iOS.
+- **Contracts**: `SceneLayer` / `SceneFrame` (how a part plugs into the map view),
+  `TerrainHeight` (one source of ground height), tools in `tools/realistic-map/`,
+  rules for helpers in [contracts.md](contracts.md).
+- **A: terrain and water** (`lib/ui_scene/terrain/`): chunks of 16x16 tiles built in
+  slices (mesh with shared edges, ground texture and normal map baked per chunk by
+  `RecipeGroundBaker`, a bounded cache), the real relief in `TerrainHeight`, a
+  translucent water plane.
+- **B: plants** (`lib/ui_scene/props/`): `VegetationTable` (kinds, densities, models),
+  a deterministic `PropPlacer`, `PropsLayer` with instanced models standing on the
+  terrain. Draft models are from a CC0 kit (see `assets/models/vegetation/SOURCES.md`).
+- **C: models** (`lib/ui_scene/models/`): manifest, `ModelTable` (kind, era wildcard,
+  tier), `ModelLibrary`, the report tool, and `ObjectsLayer` (buildings from the table
+  with the owner colour, simple placeholders for units, a selection ring, fog of war
+  as in the classic map). Three draft models exist: tower, library, city centre
+  ([MODELS.md](MODELS.md)). All other building kinds show a grey block for now.
 
 ## How to try it
 
-Start a game, open More, then Settings, then Map. The realistic map shows an empty
-green landscape with a note for now; switching back restores the classic map.
+Start a game, open More, then Settings, then Map. The realistic map shows terrain, water,
+trees and rocks, and your buildings; the camera is fixed over the place the game looks at
+(controls come with the next stage). Switching back restores the classic map.
 
-## Next
+## Next (stage 2: controls like the classic map)
 
-- Terrain and water in chunks (package A), trees and rocks (B), the model table
-  and the first draft buildings (C).
+- Camera (pan, zoom, glide), tap by ray on terrain and objects, selection, move and
+  attack overlays, fog of war on the ground, event marks.
+- Minimap, camera jumps, wall plans, army markers, the hand-over when the style is switched.
 
 ## Known gaps
 
-- The camera place carries over a switch only as the place the game looks at, not
-  the exact pan and zoom (the controls of the realistic map come with package D).
-- Not yet checked on a real iOS or Android device. The build hook has run for the
-  web only; the first native build of each platform must be watched.
-- Models and textures do not exist yet.
+- The camera cannot be moved or zoomed in the realistic map yet.
+- Buildings and units: only three draft building models; units are capsules.
+- The ground has no roads or dirt around buildings (the tile map holds no buildings), and
+  fields come from tiles with food.
+- Water has no waves or foam yet; no sky, fog or post effects yet (stage 3).
+- The tip card of the first round covers part of the map on small phones (HUD, unchanged).
+- Not yet checked on a real iOS or Android device (the CI builds both).
