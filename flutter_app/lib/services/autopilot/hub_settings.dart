@@ -21,19 +21,29 @@ class FullSettings {
   /// The round from which the player plays by hand again (null: never).
   final int? handBack;
 
-  const FullSettings({this.level = 'hardRules', this.doctrine, this.handBack});
+  /// After how many rounds the computer player asks to be read and confirmed
+  /// again when the player lets rounds run ("Run N rounds"). One of [askChoices].
+  final int askEvery;
 
-  FullSettings copyWith({String? level, String? doctrine, bool clearDoctrine = false, int? handBack, bool clearHandBack = false}) =>
+  static const List<int> askChoices = [3, 5, 10, 20];
+  static const int defaultAskEvery = 5;
+
+  const FullSettings({this.level = 'hardRules', this.doctrine, this.handBack, this.askEvery = defaultAskEvery});
+
+  FullSettings copyWith(
+          {String? level, String? doctrine, bool clearDoctrine = false, int? handBack, bool clearHandBack = false, int? askEvery}) =>
       FullSettings(
         level: level ?? this.level,
         doctrine: clearDoctrine ? null : (doctrine ?? this.doctrine),
         handBack: clearHandBack ? null : (handBack ?? this.handBack),
+        askEvery: askEvery ?? this.askEvery,
       );
 
   Map<String, dynamic> toJson() => {
         'level': level,
         if (doctrine != null) 'doctrine': doctrine,
         if (handBack != null) 'handBack': handBack,
+        if (askEvery != defaultAskEvery) 'askEvery': askEvery,
       };
 
   factory FullSettings.fromJson(Object? json) {
@@ -43,15 +53,20 @@ class FullSettings {
       level: json['level'] is String ? json['level'] as String : 'hardRules',
       doctrine: json['doctrine'] is String ? json['doctrine'] as String : null,
       handBack: back is int && back > 0 ? back : null,
+      askEvery: json['askEvery'] is int && askChoices.contains(json['askEvery']) ? json['askEvery'] as int : defaultAskEvery,
     );
   }
 
   @override
   bool operator ==(Object other) =>
-      other is FullSettings && other.level == level && other.doctrine == doctrine && other.handBack == handBack;
+      other is FullSettings &&
+      other.level == level &&
+      other.doctrine == doctrine &&
+      other.handBack == handBack &&
+      other.askEvery == askEvery;
 
   @override
-  int get hashCode => Object.hash(level, doctrine, handBack);
+  int get hashCode => Object.hash(level, doctrine, handBack, askEvery);
 }
 
 /// The areas the autopilot can take care of, in the order they are listed.
