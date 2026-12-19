@@ -16,7 +16,12 @@ class EuropeNation {
   /// How many tiles of the map the country covers.
   final int tiles;
 
-  /// How many cities the country starts with besides its capital.
+  /// The gross domestic product in million US dollars (Natural Earth, 2019; the
+  /// sum of the parts for a country made of several).
+  final int gdp;
+
+  /// How many cities the country starts with besides its capital: by its [gdp]
+  /// (from 1,000,000: 8, from 250,000: 7, from 50,000: 6, else 5).
   final int cities;
 
   /// The capital first, then the other start cities by size, then spare
@@ -27,6 +32,7 @@ class EuropeNation {
     required this.id,
     required this.name,
     required this.tiles,
+    required this.gdp,
     required this.cities,
     required this.sites,
   });

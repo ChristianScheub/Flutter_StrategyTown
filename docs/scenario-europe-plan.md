@@ -47,7 +47,7 @@ difficulty, the existing win rule.
 | Countries | About 36 real countries of Europe, **without Russia** (too big). Micro states join their neighbour (Monaco to France, Vatican and San Marino to Italy, Liechtenstein to Switzerland, Andorra to Spain, Luxembourg to Belgium, Isle of Man and the Channel Islands to the United Kingdom, Faroe to Denmark, Aland to Finland). Small islands (Malta, Cyprus) stay free land. Kosovo, Montenegro and North Macedonia form one country, **Western Balkans** (each alone is too small). Turkey is in (the part inside the frame). |
 | Edge of the map | Land of Russia, North Africa and the Middle East is sea: a fixed edge of the world. |
 | Scale | 8 km per tile, 592 x 517 tiles (as built), centred on the origin. Montenegro-sized countries still hold a capital and five cities. |
-| Start of a country | A capital plus 5 to 8 more cities (more for bigger countries), placed on real cities and snapped to a free grass tile of the same country; one settler at the capital (the camera and the level handicaps need a settler). |
+| Start of a country | A capital plus 5 to 8 more cities **by the GDP of the country** (from 1,000 billion US dollars 8, from 250 billion 7, from 50 billion 6, else 5; Natural Earth, 2019, summed over the parts of a merged country: 5 countries get 8, 13 get 7, 11 get 6, 7 get 5), placed on real cities and snapped to a free grass tile of the same country; one settler at the capital (the camera and the level handicaps need a settler). |
 | Start resources | Scaled with the number of cities: 1 + 0.5 x (cities - 1) times the classic start. A first value, not tuned. |
 | Difficulty | One level for **all** computer players, chosen in the scenario set-up (the existing levels). Later: a level per country by real strength. |
 | Terrain | Seas and coasts from the real map. Mountains, forests and resources: the classic generator, unchanged. No rivers or lakes in the first version. |
@@ -70,7 +70,8 @@ difficulty, the existing win rule.
 - Hand-written next to it: `europe_nation.dart` (`EuropeNation`, `EuropeSite`) and `europe_raster.dart`
   (`EuropeRaster`: decodes the raster once, `idAt`, `nationIndexAt`, `isLand`). Exported from `models.dart`.
 - As built: 36 countries, raster 592 x 517 (22 KB encoded), 5 to 8 start cities besides the capital by the
-  size of the country (under 450 tiles 5, under 1000 6, under 3000 7, else 8), plus 3 spare sites each.
+  GDP of the country (`EuropeNation.gdp`, million US dollars from Natural Earth; tiers in
+  `GDP_TIERS` of the tool), plus 3 spare sites each.
   A preview picture: `docs/pr-screenshots/europe/europe_map.png`. Re-running the tool gives the same file.
 - Tests: `packages/game_core/test/europe_data_test.dart` (ids, tile counts, sites on their own land and
   apart, real capitals, layout, land borders connect and seas separate; the Oresund is kept open by a
@@ -108,7 +109,7 @@ difficulty, the existing win rule.
 - Where a city goes: the nearest free grass tile of the country to its real site, up to 10 tiles away (the
   capital up to 14). The ordinary generator makes forests and mountains in blocks, and a real city can lie
   in one (there is no grass within 6 tiles of Prague); the terrain is not changed for it.
-- Measured over 10 seeds: the start takes 0.25 to 0.65 s (native, JIT), 287 cities in all, every country has
+- Measured over 10 seeds: the start takes 0.25 to 0.65 s (native, JIT), 268 cities in all, every country has
   at least 6 (the capital and 5), almost always as many as planned (Serbia fell short in 1 of 10). The
   capital is the first city founded: when no tile near the real capital is free it can be a long way off
   (Serbia, one seed of 10: 36 tiles, about 290 km). A known limit of this first version.
@@ -175,3 +176,6 @@ difficulty, the existing win rule.
 - 2026-12-19: WP3 (in review): `GameSetup.scenario` and `.nation`, `EuropeStartService` and its hook, iron
   deposits where a country has none, tests (17). Finding: the generator's forest and mountain blocks leave
   some real city sites without grass; cities move to the nearest free grass tile.
+- 2026-12-19: the number of start cities now follows the GDP of the country (owner's wish), not its area:
+  the tool, `EuropeNation.gdp`, the data and a test for it changed. Full `dart test` of `game_core` before
+  this change: 894 passed.
