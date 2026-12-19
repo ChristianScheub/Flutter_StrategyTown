@@ -9,6 +9,7 @@ import '../props/props_layer.dart';
 import '../scene_layer.dart';
 import '../terrain/ground_recipe.dart';
 import '../terrain/terrain_layer.dart';
+import '../walls/walls_layer.dart';
 
 /// Lets the objects layer read the model table.
 class _TableLookup implements ModelLookup {
@@ -30,6 +31,7 @@ Future<List<SceneLayer>> buildSceneLayers() async {
     TerrainLayer(baker: RecipeGroundBaker()),
     PropsLayer(),
     ObjectsLayer(library: library, table: _TableLookup(table)),
+    WallsLayer(library: library, table: _TableLookup(table)),
     TileMarksLayer(),
     ...overlayLayers(),
   ];

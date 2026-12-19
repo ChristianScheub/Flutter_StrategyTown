@@ -1,0 +1,183 @@
+import 'dart:math' as math;
+
+import 'package:flutter_scene/scene.dart';
+import 'package:game_core/game_core.dart';
+import 'package:vector_math/vector_math.dart' as vm;
+
+import '../../ui3d/render/scene_painter.dart' show OwnerColors;
+import '../models/model_library.dart';
+import '../models/model_manifest.dart';
+import '../models/objects/objects_plan.dart' show reconcile;
+import '../models/objects_layer.dart' show ModelLookup;
+import '../models/owner_tint.dart';
+import '../scene_layer.dart';
+import '../terrain/terrain_height.dart';
+import 'walls_plan.dart';
+
+/// The city walls of the realistic map: for each wall tile the pieces its
+/// neighbours ask for (straight segment, post, arms, end cap), turned in steps
+/// of 90 degrees and standing on the terrain. The pure decisions are in
+/// `walls_plan.dart`; the models come from the [ModelLibrary] through the model
+/// table (kinds `wall`, `wallArm`, `wallPost`, `wallEnd`).
+class WallsLayer implements SceneLayer {
+  final ModelLibrary library;
+  final ModelLookup table;
+
+  /// How many wall tiles may be loading at once, and how many may be started in
+  /// one frame.
+  final int maxPending;
+  final int perFrame;
+
+  WallsLayer({required this.library, required this.table, this.maxPending = 6, this.perFrame = 6});
+
+  Scene? _scene;
+  bool _disposed = false;
+
+  // What is shown (id -> key, node) and what is wanted.
+  final Map<String, String> _keys = {};
+  final Map<String, Node> _nodes = {};
+  final Set<String> _pending = {};
+  Map<String, WallTile> _tiles = {};
+  Map<String, String> _wanted = {};
+  Map<String, math.Point<int>> _pos = {};
+  Map<String, Rgba> _colors = {};
+  final Map<String, ModelEntry?> _lookups = {};
+
+  Object? _lastMap;
+  Position? _lastCenter;
+  double _lastRadius = -1;
+
+  final OwnerTint _ownerTint = OwnerTint();
+  CuboidGeometry? _block;
+  PhysicallyBasedMaterial? _blockMaterial;
+
+  @override
+  String get name => 'walls';
+
+  @override
+  Future<void> attach(Scene scene) async {
+    _scene = scene;
+  }
+
+  @override
+  void update(SceneFrame frame) {
+    final scene = _scene;
+    if (scene == null || _disposed) return;
+    final map = frame.input.map;
+    if (!identical(map, _lastMap) || frame.center != _lastCenter || frame.viewRadius != _lastRadius) {
+      _lastMap = map;
+      _lastCenter = frame.center;
+      _lastRadius = frame.viewRadius;
+      _select(frame);
+    }
+    final r = reconcile(
+      current: _keys,
+      wanted: _wanted,
+      positions: _pos,
+      center: math.Point(frame.center.x, frame.center.y),
+      budget: math.min(perFrame, maxPending - _pending.length),
+      pending: _pending,
+    );
+    for (final id in r.remove) {
+      _keys.remove(id);
+      final n = _nodes.remove(id);
+      if (n != null) scene.remove(n);
+    }
+    for (final id in r.create) {
+      _create(scene, map.map, id);
+    }
+  }
+
+  void _select(SceneFrame frame) {
+    final map = frame.input.map;
+    final tiles = WallPlan.select(
+      buildings: map.buildings,
+      enemyBuildings: map.enemyBuildings ?? const [],
+      center: frame.center,
+      radius: frame.viewRadius,
+      inSight: map.inSight,
+      explored: map.explored == null ? null : (p) => map.explored!.contains(p),
+    );
+    final owners = OwnerColors.of({
+      for (final b in map.enemyBuildings ?? const <Building>[]) b.ownerID,
+    });
+    _tiles = {for (final t in tiles) t.id: t};
+    _colors = {};
+    _wanted = {};
+    for (final t in tiles) {
+      final color = OwnerTint.tone(owners.of(t.ownerId, own: t.own), t.dimmed);
+      _colors[t.id] = color;
+      _wanted[t.id] = '${t.mask}|${color.toArgb32()}|${t.dimmed}';
+    }
+    _pos = {for (final t in tiles) t.id: math.Point(t.x, t.y)};
+  }
+
+  ModelEntry? _entry(WallPieceKind kind) =>
+      _lookups.putIfAbsent(kind.modelKind, () => table.lookup(kind.modelKind, tier: 1));
+
+  Future<void> _create(Scene scene, TileMap tiles, String id) async {
+    final tile = _tiles[id];
+    final key = _wanted[id];
+    if (tile == null || key == null) return;
+    _pending.add(id);
+    final root = Node();
+    final color = _colors[id]!;
+    var any = false;
+    for (final piece in WallPlan.piecesFor(tile.mask)) {
+      final entry = _entry(piece.kind);
+      Node? model;
+      try {
+        if (entry != null) model = await library.instantiate(entry.id);
+      } catch (_) {
+        model = null;
+      }
+      if (model == null) continue;
+      _ownerTint.apply(model, entry?.ownerMaterial, color);
+      root.add(Node(localTransform: vm.Matrix4.rotationY(piece.angle))..add(model));
+      any = true;
+    }
+    _pending.remove(id);
+    // Gone, changed or disposed while it loaded: drop the result; the next
+    // frame decides again.
+    if (_disposed || _wanted[id] != key) return;
+    if (!any) root.add(_blockNode(color));
+    final y = TerrainHeight.at(tiles, tile.x.toDouble(), tile.y.toDouble());
+    root.position = vm.Vector3(tile.x.toDouble(), y, tile.y.toDouble());
+    scene.add(root);
+    _nodes[id] = root;
+    _keys[id] = key;
+  }
+
+  /// A grey block for a wall whose models did not load.
+  Node _blockNode(Rgba color) {
+    _block ??= CuboidGeometry(vm.Vector3(1, 0.4, 0.26));
+    _blockMaterial ??= PhysicallyBasedMaterial()
+      ..roughnessFactor = 0.9
+      ..metallicFactor = 0
+      ..setBaseColor(const Rgba(0.55, 0.55, 0.55));
+    return Node(mesh: Mesh(_block!, _blockMaterial!))..position = vm.Vector3(0, 0.2, 0);
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    final scene = _scene;
+    if (scene != null) {
+      for (final n in _nodes.values) {
+        scene.remove(n);
+      }
+    }
+    _nodes.clear();
+    _keys.clear();
+    _pending.clear();
+    _lookups.clear();
+    _ownerTint.clear();
+    _tiles = {};
+    _wanted = {};
+    _pos = {};
+    _colors = {};
+    _block = null;
+    _blockMaterial = null;
+    _scene = null;
+  }
+}
