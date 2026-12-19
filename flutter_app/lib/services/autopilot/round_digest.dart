@@ -1,9 +1,44 @@
 import 'package:game_core/game_core.dart';
 
+/// What happened to the player when a round ended (not what the computer logic
+/// did): research finished, units promoted, an era reached. Pure.
+class RoundNews {
+  final List<String> researchDone;
+  final int veterans, elites;
+
+  /// "III" when an era was reached, else null.
+  final String? era;
+
+  const RoundNews({this.researchDone = const [], this.veterans = 0, this.elites = 0, this.era});
+
+  bool get isEmpty => researchDone.isEmpty && veterans == 0 && elites == 0 && era == null;
+
+  /// What the end of the round brought to [me]: the game just before the round
+  /// ended ([before]) and just after ([after]).
+  static RoundNews between(GameState before, GameState after, String me) {
+    String tech(String id) => TechTree.standard.byId(id)?.name ?? id;
+    final done = after.researchOf(me).completed.difference(before.researchOf(me).completed);
+    final promos = [for (final p in VeteranRules.promotionsOf(after, before.turn)) if (p.owner == me) p];
+    final eraBefore = EraRules.eraOf(before, me), eraAfter = EraRules.eraOf(after, me);
+    return RoundNews(
+      researchDone: [for (final id in done) tech(id)]..sort(),
+      veterans: promos.where((p) => p.rank == UnitRank.veteran).length,
+      elites: promos.where((p) => p.rank == UnitRank.elite).length,
+      era: eraAfter > eraBefore ? EraRules.romanOf(eraAfter) : null,
+    );
+  }
+}
+
 /// What the computer logic did for the player in one round, worked out from the
 /// game before and after it: only what happened, not why. Pure.
 class RoundDigest {
   final int round;
+
+  /// The first round of a digest that sums several rounds (null: just [round]).
+  final int? fromRound;
+
+  /// What the end of the round brought (research finished, promotions, an era).
+  final RoundNews news;
 
   /// Units trained, by unit name.
   final Map<String, int> trained;
@@ -36,6 +71,8 @@ class RoundDigest {
 
   const RoundDigest({
     required this.round,
+    this.fromRound,
+    this.news = const RoundNews(),
     this.trained = const {},
     this.built = const {},
     this.researchStarted = const [],
@@ -53,7 +90,73 @@ class RoundDigest {
   /// How near (tiles) a fighter of another player counts as a threat to a city.
   static const int nearCity = 6;
 
+  /// "'Round 92'" or "'Rounds 92–96'".
+  String get title => fromRound == null || fromRound == round ? 'Round $round' : 'Rounds $fromRound–$round';
+
+  /// How many rounds the digest sums up.
+  int get rounds => fromRound == null ? 1 : round - fromRound! + 1;
+
+  RoundDigest withNews(RoundNews n) => RoundDigest(
+        round: round,
+        fromRound: fromRound,
+        news: n,
+        trained: trained,
+        built: built,
+        researchStarted: researchStarted,
+        researchDone: researchDone,
+        moved: moved,
+        lost: lost,
+        enemiesGone: enemiesGone,
+        citiesBefore: citiesBefore,
+        citiesAfter: citiesAfter,
+        diplomacy: diplomacy,
+        resources: resources,
+        threats: threats,
+      );
+
+  /// Several rounds in one digest: the sums, the research of all of them, the
+  /// cities from the first to the last, the threats of the last.
+  static RoundDigest combine(List<RoundDigest> all) {
+    if (all.length == 1) return all.first;
+    Map<String, int> sum(Map<String, int> Function(RoundDigest) f) {
+      final out = <String, int>{};
+      for (final d in all) {
+        f(d).forEach((k, v) => out[k] = (out[k] ?? 0) + v);
+      }
+      return out;
+    }
+
+    final res = <ResourceType, int>{};
+    for (final d in all) {
+      d.resources.forEach((k, v) => res[k] = (res[k] ?? 0) + v);
+    }
+    List<String> uniq(Iterable<String> l) => {...l}.toList();
+    return RoundDigest(
+      round: all.last.round,
+      fromRound: all.first.fromRound ?? all.first.round,
+      news: RoundNews(
+        researchDone: uniq(all.expand((d) => d.news.researchDone)),
+        veterans: all.fold(0, (a, d) => a + d.news.veterans),
+        elites: all.fold(0, (a, d) => a + d.news.elites),
+        era: all.map((d) => d.news.era).whereType<String>().lastOrNull,
+      ),
+      trained: sum((d) => d.trained),
+      built: sum((d) => d.built),
+      researchStarted: uniq(all.expand((d) => d.researchStarted)),
+      researchDone: uniq(all.expand((d) => d.researchDone)),
+      moved: all.fold(0, (a, d) => a + d.moved),
+      lost: all.fold(0, (a, d) => a + d.lost),
+      enemiesGone: all.fold(0, (a, d) => a + d.enemiesGone),
+      citiesBefore: all.first.citiesBefore,
+      citiesAfter: all.last.citiesAfter,
+      diplomacy: all.expand((d) => d.diplomacy).toList(),
+      resources: res,
+      threats: all.last.threats,
+    );
+  }
+
   bool get isEmpty =>
+      news.isEmpty &&
       trained.isEmpty &&
       built.isEmpty &&
       researchStarted.isEmpty &&
@@ -150,14 +253,20 @@ class RoundDigest {
     return [
       if (trained.isNotEmpty) ('Training', list(trained)),
       if (built.isNotEmpty) ('Building', list(built)),
-      if (researchStarted.isNotEmpty || researchDone.isNotEmpty)
+      if (researchStarted.isNotEmpty || researchDone.isNotEmpty || news.researchDone.isNotEmpty)
         (
           'Research',
           [
             if (researchStarted.isNotEmpty) 'started ${researchStarted.join(', ')}',
-            if (researchDone.isNotEmpty) 'finished ${researchDone.join(', ')}',
+            if ({...researchDone, ...news.researchDone}.isNotEmpty) 'finished ${{...researchDone, ...news.researchDone}.join(', ')}',
           ].join('; ')
         ),
+      if (news.veterans > 0 || news.elites > 0)
+        (
+          'Promotions',
+          [if (news.veterans > 0) '${news.veterans} to Veteran', if (news.elites > 0) '${news.elites} to Elite'].join(', ')
+        ),
+      if (news.era != null) ('Era', 'Reached era ${news.era}'),
       if (moved > 0 || lost > 0 || enemiesGone > 0)
         (
           'Army and units',

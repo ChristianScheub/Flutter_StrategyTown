@@ -14,5 +14,7 @@ final modeRunnerProvider = ChangeNotifierProvider<ModeRunner>((ref) {
     playSide: (me, full) => ref.read(gameControllerProvider).playSide(me, full.level, doctrine: full.doctrine),
     releaseSide: (me) => ref.read(gameControllerProvider).releaseSide(me),
     endTurn: () => ref.read(gameControllerProvider).endTurnAsync(),
+    // The rounds that run on their own: a short pause each, to see the units move.
+    pace: const Duration(milliseconds: 600),
   );
 });

@@ -562,6 +562,8 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     // Research finishes when a round ends. Loading or starting a game also
     // changes the research, but that is not news.
     if (after.turn != before.turn + 1) return;
+    // The computer player plays: the digest tells what finished.
+    if (ref.read(modeRunnerProvider).quiet) return;
     // The 3D game tells it in the round report.
     if (_map3d && _report?.turn == after.turn) return;
     final me = after.currentPlayerId;
@@ -889,6 +891,8 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
   /// Units of the player promoted in the round just played: a short banner.
   void _trackPromotions(GameState? previous, GameState next) {
     if (previous == null || !next.isCurrentPlayerHuman || next.turn != previous.turn + 1) return;
+    // The computer player plays: its digest tells about promotions.
+    if (ref.read(modeRunnerProvider).quiet) return;
     final me = next.currentPlayerId;
     final fresh = [
       for (final p in VeteranRules.promotionsOf(next, previous.turn))
@@ -915,6 +919,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     if (previous == null || !next.isCurrentPlayerHuman || next.turn != previous.turn + 1) return;
     final me = next.currentPlayerId;
     if (EraRules.eraOf(next, me) > EraRules.eraOf(previous, me)) return;
+    if (ref.read(modeRunnerProvider).quiet) return;
     final done = next.researchOf(me).completed.difference(previous.researchOf(me).completed);
     final names = [for (final id in done) if (TechTree.standard.byId(id) case final t?) t.name];
     if (names.isEmpty) return;
@@ -1246,6 +1251,8 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
             onDiplomacy: _showDiplomacy,
             onStats: () => Stats3D.show(context),
             firstSteps: FirstStepsMapButton(state: gameState, onOpen: _openFirstSteps),
+            calm: ref.watch(modeRunnerProvider).quiet,
+            autoplay: const AutoplayStrip(),
             onSwitchPlayer: _switchToNextPlayer,
             onClearSelection: controller.clearSelection,
             onFocusUnit: (unit) {

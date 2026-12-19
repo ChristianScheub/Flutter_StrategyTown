@@ -25,7 +25,10 @@ import '../../screens/start/playstyles.dart';
 import '../../services/autopilot/mode_provider.dart';
 import '../../services/autopilot/mode_runner.dart';
 import 'hud_nav.dart';
+import '../../services/settings_service.dart';
 import 'hud_style.dart';
+import 'mode_chip.dart' show areasOn;
+import 'round_digest_sheet.dart' show RoundHistorySheet;
 import 'hud_window.dart';
 
 /// The autopilot hub: every area the autopilot looks after on one page, with
@@ -56,6 +59,17 @@ class AutopilotHub extends ConsumerStatefulWidget {
 class _AutopilotHubState extends ConsumerState<AutopilotHub> {
   /// The Full segment is open to look at, but the side is not handed over yet.
   bool _draftFull = false;
+
+  /// The first time the window opens, a card says what the three modes mean.
+  bool _hint = false;
+
+  @override
+  void initState() {
+    super.initState();
+    SettingsService.loadCoachSeen('autopilot').then((seen) {
+      if (!seen && mounted) setState(() => _hint = true);
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -228,6 +242,33 @@ class _AutopilotHubState extends ConsumerState<AutopilotHub> {
         key: const ValueKey('autopilotHub'),
         padding: const EdgeInsets.fromLTRB(14, 12, 14, 18),
         children: [
+          if (_hint)
+            HudCard(
+              key: const ValueKey('hubHint'),
+              accent: HudStyle.gold,
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                const Text('Three ways to play', style: TextStyle(color: HudStyle.gold, fontWeight: FontWeight.w800, fontSize: 15)),
+                const SizedBox(height: 6),
+                const Text(
+                  'Manual: everything by hand.\n'
+                  'Selective: you switch single areas on (workers, research, building, training, …); the rest stays yours.\n'
+                  'Full: the game\'s computer player plays your side and tells you what it did, every few rounds.',
+                  style: TextStyle(color: HudStyle.text, fontSize: 13.5, height: 1.4),
+                ),
+                const SizedBox(height: 6),
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: TextButton(
+                    key: const ValueKey('hubHintOk'),
+                    onPressed: () {
+                      SettingsService.saveCoachSeen('autopilot');
+                      setState(() => _hint = false);
+                    },
+                    child: const Text('Understood'),
+                  ),
+                ),
+              ]),
+            ),
           _modeSwitch(s, modeRunner),
           const SizedBox(height: 10),
           if (shownFull)
@@ -246,6 +287,14 @@ class _AutopilotHubState extends ConsumerState<AutopilotHub> {
     Future<void> choose(ControlMode m) async {
       if (m == ControlMode.full) {
         setState(() => _draftFull = true);
+        return;
+      }
+      if (s.mode == ControlMode.selective && m == ControlMode.manual && areasOn(ref) > 0) {
+        final ok = await _confirm('Stop all areas?',
+            'Everything is by hand again. Your areas stay as you set them, paused; choose Selective to bring them back.');
+        if (ok != true) return;
+        hub.update(s.withMode(m));
+        setState(() => _draftFull = false);
         return;
       }
       if (s.mode == ControlMode.full) {
@@ -393,6 +442,30 @@ class _AutopilotHubState extends ConsumerState<AutopilotHub> {
           },
         ),
       ]),
+      heading('Ask me again every'),
+      Wrap(spacing: 8, runSpacing: 8, children: [
+        for (final n in FullSettings.askChoices)
+          HudPill(
+            key: ValueKey('fullAsk-$n'),
+            label: '$n rounds',
+            selected: full.askEvery == n,
+            onTap: () => hub.update(s.withFull(full.copyWith(askEvery: n))),
+          ),
+      ]),
+      const Padding(
+        padding: EdgeInsets.only(top: 6),
+        child: Text('When you let rounds run, they play without notices; after this many you read what happened.',
+            key: ValueKey('fullAskText'), style: TextStyle(color: HudStyle.muted, fontSize: 12.5)),
+      ),
+      if (modeRunner.history.isNotEmpty) ...[
+        const SizedBox(height: 10),
+        HudPill(
+          key: const ValueKey('fullHistory'),
+          label: 'History of the rounds played for you',
+          selected: false,
+          onTap: () => RoundHistorySheet.show(context),
+        ),
+      ],
       const SizedBox(height: 14),
       if (!playing)
         HudPill(
