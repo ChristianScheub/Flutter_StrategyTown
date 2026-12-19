@@ -1,6 +1,6 @@
-# Scenario engine: concept (v5, planning only, nothing is implemented)
+# Scenario engine: concept (v5.2, planning only, nothing is implemented)
 
-Status: **v5**, after four review rounds with Opus and the owner's decisions of Dec 2026. **No code of this concept exists and none is
+Status: **v5.2**, after six review rounds with Opus and the owner's decisions of Dec 2026. **No code of this concept exists and none is
 written before the owner gives an explicit "go".** The log at the bottom says what each round changed.
 
 ## 1. Purpose
@@ -54,7 +54,7 @@ Legend: **=** exists today and is enough, **+** a field of the scenario file, **
 
 | Variation point | Europe 2020 | Medieval Europe | American Civil War | WW2 worldwide | WW1 Europe | Vietnam | Rome (Caesar) |
 |---|---|---|---|---|---|---|---|
-| Map and borders | = real raster, 8 km | + other borders | + states, rivers | + world map, ! size | = other borders | + jungle, rivers | + Mediterranean |
+| Map and borders | = real raster, 8 km | + other borders | + states, rivers | + world map (maximum size, 10.5) | = other borders | + jungle, rivers | + Mediterranean |
 | Factions (count, names, colours) | = 36 nations | + ~25 realms | + 2 sides, states | + ~20 powers | + 2 blocs | + 2 sides | + tribes, provinces |
 | **Start research and era, per faction** | = none (era I) | + era II | + era IV | + era IV/V, differs by power | + era IV | + era V, differs by side | + era I/II |
 | **Start buildings and cities, per faction** (libraries, universities, ...) | = built up (today's `buildUp`) | + libraries, ... | + | + | + | + | + |
@@ -66,11 +66,10 @@ Legend: **=** exists today and is enough, **+** a field of the scenario file, **
 | Units, buildings, research tree | = central | = | = | = | = | = | = |
 | Neutral land | = free land | = | = | = | = | = | = |
 | Presentation (text keys, colours, theme) | = | + | + | + | + | + | + |
-| Scripted events (timeline) | none | optional later | optional later | optional later | optional later | optional later | optional later |
 | Campaign role (carry-over) | none | later | later | later | later | later | later |
 
 Reading the matrix: almost everything is **data in the scenario file**. The only central engine changes on the horizon are not scenario-specific: the
-alliance size limit (10.1) and, much later, optional scripted events.
+alliance size limit (10.1).
 
 ## 5. Principles
 
@@ -183,8 +182,7 @@ time bands, catch-up, the defence of the one behind, technology trade, the AI's 
 - **Era presets** (a central table, DRY): "start in era III" = all techs of the lower eras (the unlock test counts all techs of the previous era, unimplemented ones
   too: same denominator), the start era's share taken in tree order, closed under `requires`, the key technology always included. The free game has no such
   option (everyone starts in era I); the presets live in the kit and change nothing there.
-- **Validation per scenario**: every seeded set is closed under `requires`; every start unit's unlocking technology and every start building's `buildingRequiresTech`
-  is in its faction's set; `EraRules.eraOf` equals the declared era.
+- **No validation layer for scenario authors** (owner: "if I define it badly, so be it"). Tests exist only for **our own central tables**: every era preset is closed under `requires` and `EraRules.eraOf` of a preset equals its era.
 - Existing rules a scenario simply inherits, unchanged: catch-up (30 % faster on what a visible rival knows, 50 % on what an ally knows), the defence of the one
   behind (up to +3 in its own city area per era behind), the AI buys technologies from those ahead, the AI turns to sea and air from 40 technologies, and the score counts
   research (15 per technology + 50 per era). Everyone is scored the same way, so no scoring change.
@@ -194,10 +192,9 @@ among its cities, so a faction is in the Middle Ages by its research *and* by it
 a given level and role gets; today's `buildUp` becomes its first row, `CityPreset.modern`) and a file can pick another preset per scenario, per faction or per city.
 **The existing library rule is kept on purpose**: `ResearchRules.advance` forgets all completed research of a player without a library at the end of every round
 (and `canTrain` / `canBuild` read `completed` only). A seeded faction lives with its libraries; if the last one is destroyed it falls back in research ("c'est la vie").
-The validation only catches scenario mistakes: a faction with seeded research owns a library (and a university if it should go on researching) when the first round ends.
+A scenario that seeds research should give the faction its libraries (and a university if it should go on researching), else the seed is forgotten at the end of round 1: that is up to the scenario author, nothing checks it.
 
-**9.3 Start diplomacy.** `Alliance([...])` with **any number of members** and `Wars([...])`, written into the start state. `Diplomacy.groupOf` is a player plus its direct
-allies (not transitive), so a bloc of n is written as all pairs. `Diplomacy.maxAlliance = 3` is enforced only when a pact is *proposed* (`diplomacy_rules.dart:181`, `:287`), not by the data, so a larger start alliance is representable today; the neural features read allies as a list. Without a lock the AI's own diplomacy may dissolve a start bloc within a few rounds: accepted (it is gameplay); the validation warns about blocs larger than 3 until the central limit is lifted (10.1). Two more rules of the validation: **no start alliance may contain all active players** (the one-alliance rule would end the game at round 2; the proposal rules forbid it, `allianceEndsGame` at `diplomacy_rules.dart:182`/`:288`, but a file bypasses them), and the start relations are written as **all pairs with `since` = the start round**; an alliance cannot be left for `Diplomacy.allianceRounds = 15` rounds, so a start bloc holds at least until round 16.
+**9.3 Start diplomacy.** `Alliance([...])` with **any number of members** and `Wars([...])`, written into the start state (all pairs, since `Diplomacy.groupOf` is a player plus its direct allies, not transitive). `Diplomacy.maxAlliance = 3` is enforced only when a pact is *proposed* (`diplomacy_rules.dart:181`, `:287`), not by the data, so a larger start alliance is representable today and the file simply says what it says. **Nothing is validated or limited**; what a badly defined alliance does in play is the author's business.
 
 **9.4 Fixed and preset options.** `fixed` / `preset` / `notApplicable` per `GameSetup` field (fog of war, city spacing, diplomacy mode, events, sky, AI level, start
 zoom): one generic set-up screen, one shared `GameOptionsPanel` with the free-game dialog. Three states: `fixed`, `preset`, and `notApplicable` (on a fixed map the opponent count, start distance and world style mean nothing: the Europe screen simply leaves them out). Two remappings of today's `GameSetup` stay as they are: the **AI level is `levels[0]`** for all computer players, and **"start zoom" is the relabelled `mapSize`** (`europe_setup_screen.dart`).
@@ -210,16 +207,25 @@ zoom): one generic set-up screen, one shared `GameOptionsPanel` with the free-ga
    `Diplomacy.maxAlliance = 3` exists for AI training. The central change is one switch at the end of the central gameplay: a game setting `allianceLimit`
    (default 3, so the free game and the training are unchanged); a scenario file may set it. Not scenario-specific code.
 2. **Neutral / passive factions**: free land stays (no passive AI level exists; war needs known players).
-3. **Scripted events** (a timeline: declare war, spawn units, grant research): needs one hook in `TurnService.finishRound` (after `withoutEliminatedAssets()`, before
-   `FogRules.endOfRound`). Only if the owner wants it; not in the first slice.
+3. **Scripted events (a timeline)** do not exist and are not planned (owner). Nothing in the concept needs a hook in the turn loop.
 4. **A different tech tree or era table per scenario**: `TechTree.standard` and `EraRules.eras` are static and read in 3 places by the AI: not needed (start era and
    seeded research cover the ages).
-5. **Scale** (owner: as big as possible, performance is no concern). Hard limits found in the code: the AI packs coordinates as `(x + 16384) * 32768 + (y + 16384)`
-   in many places (`ai_view`, `ai_plan`, `map_scan`, `ring_planner`, ...): **coordinates must stay within +-16,384 (32,768 per axis)**; the AI is not changed, so this
-   is the ceiling. `TileMap`'s fast tile grid covers +-1,024 (2,048 per axis): outside it tiles work but through slower paths (a central, later optimisation: let the grid cover
-   the map's frame). The app: `ExploredArea` keys cover +-5,000 (display only: a world centred on the origin up to 10,000 wide already fits, 5,000 x 2,500 included), `WorldImage` is capped at 4,096 per side (the cap that binds: tile or down-sample it), and a
-   raster of millions of tiles must be a **binary asset** loaded before the start (`map.bin`), not a Dart string. **Design metric: rounds to cross the map, and the AI's search horizon**, not the size itself (the AI's path searches are capped, e.g. `maxNodes: 1500` in `research_module`, `_packedLimit = 32000` in `path_finder.dart`, so on a huge map it acts locally): a unit crosses a 5,000-tile world in more than a thousand rounds, and the AI, the overview and the pacing were only ever tested up to Europe (592 x 517). **Recommendation:** start with Europe's **8 km per tile** for a world
-   scenario (no rebalancing of reach, city gap, unit speeds): about **5,000 x 2,500 tiles** (12.5 million), well inside the ceiling.
+5. **Scale: the maximum the map engine can do** (owner: no artificial limit; crossing times, a slow or local AI and performance do not matter). The scenario format has **no
+   size limit of its own**; the only ceiling is the engine's: coordinates in **[-16,383, 16,383] per axis (32,767 tiles)**, because the AI packs coordinates as
+   `(x + 16384) * 32768 + (y + 16384)` (`TileMap._inKeyRange` is `abs() < 16384`) and the AI is not changed. Physical scale: the Earth's width of 40,075 km over 32,767 tiles is
+   about **1.22 km per tile** (a whole-Earth map of about 32,767 x 16,384 = 537 million tiles); at Europe's 8 km per tile the whole Earth is about 5,000 tiles wide. The scenario picks
+   its scale; the format and the code must not be the limit. What stands in the way of a maximum-size world (checked in review round 6, in the order it bites):
+   1. **The map data format.** `EuropeRaster` unpacks the whole grid into two `Uint8List` of width x height (about 2 GiB at 32,767 squared). The format becomes a **binary asset with the raster
+      in 256 x 256 chunks, each RLE-compressed, decoded lazily into a bounded cache** (the region and site tables alongside). The asset is loaded asynchronously *before* the start;
+      afterwards `WorldSource.kindAt` decodes a chunk on first use, synchronously (`WorldGen` already works this way), so the synchronous engine is unaffected.
+   2. **`TileMap.isValidPosition` caps at +-1,000** (`maxSize = 1000`; used by the AI's ring planner, the neural features, the start search and the app's march and autopilot): it must
+      come from the world's frame (the generated world keeps +-1,000, so the free game does not change; `determinism_check` proves it).
+   3. **The world picture** (`WorldImage`, mini map, overview) is built straight from the raster at reduced resolution (N tiles per pixel), never through `TileMap.getTile`, whose cache
+      (`_generated`, no limit) would hold every tile ever read (12.5 million `Tile` objects already at 5,000 x 2,500); the 4,096 cap goes.
+   4. **`ExploredArea`** (key `(x + 5000) * 10001`, one `Set<int>` entry per explored tile): a 32,768-wide key and bit sets per chunk, for fog of war on a big world.
+   5. **The camera's zoom floor** (`IsoCamera.farMinZoom = 0.01`; a 32,767-tile world needs about 0.0005): derived from the world size.
+   Slow but working, accepted: the `TileMap` fast grid covers +-1,024 (outside it an integer-keyed path, beyond +-16,383 a string path), the path finder searches a 256-tile window with a
+   node cap (`_packedLimit = 32000`), so the AI acts locally. Fine as is: `Position.hashKey`, `tile_area`, `terrain_events`, the fog cells (about +-65k), `FogMemory`, the map JSON (seed plus overrides).
 6. **Campaign** (one file, 7): progress in the app; carry-over of research, resources and a veteran pool placed at named sites of the next scenario.
 7. **A general map pipeline** (`tool/scenario_maps/`, configured per scenario) once a second real map exists.
 
@@ -238,37 +244,33 @@ zoom): one generic set-up screen, one shared `GameOptionsPanel` with the free-ga
 | 0 | Golden tests before touching anything: the Europe start state for seeds 5 and 7 (with `GameRng` seeded), the Europe city names, a pixel hash of the Europe `WorldImage`; the free game's `determinism_check` | green on `main` |
 | 1 | The kit (`Scenario`, `SetupPolicy`, `StartSpec`, registry) and `GameState.scenario` (H2) | free-game checksums identical |
 | 2 | Pure `ScenarioStart` + thin adapter; **Europe 2020 ported to its scenario file** (H1) | golden start state and city names |
-| 3 | Era presets, city presets, per-faction start research; the validations | unit tests; golden unchanged for Europe 2020 |
+| 3 | Era presets, city presets, per-faction start research; tests of the central tables | unit tests; golden unchanged for Europe 2020 |
 | 4 | The generic `ScenarioSetupScreen` + `GameOptionsPanel` (removes the duplicated options) | widget tests of both screens |
 | 5 | **Technical proof scenario on the existing Europe map: "Europe, Middle Ages"** (it proves the mechanism, it is not historical content: modern borders) (all realms start in era II with libraries, a few ahead or behind, one small alliance, fog fixed): no engine rule changes | play-through (the AI plays it without errors), measurements |
 | 6 | World / regions generalisation (H3) once a second map exists; then the world scenario's map pipeline and the scale work (10.5) | goldens |
-| 7 | Alliance size switch (H4), campaign file and screen, optional timeline | later |
+| 7 | Alliance size switch (H4), campaign file and screen | later |
 
 **The first slice (phases 0-5) touches the engine in two places only:** `game_state.dart` (the optional `scenario` field and its JSON) and `init_game_for_gui_service.dart`
 (the dispatch). `ResearchRules`, victory, scoring, `TurnService`, `TileMap`, `CityArea` and the AI are untouched.
 
-## 13. Decisions
+## 13. Decisions (all taken by the owner, Dec 2026)
 
-**Decided by the owner (Dec 2026):** no bans of any kind; victory, defeat and scoring exactly as in the free game; no per-player defeat rule, no objectives, no
-time limit; no migration or compatibility for saves and replays; neutral land stays free land; the first proof runs on the Europe map; units stay central; as-big-as-possible
-maps, performance is no criterion; the scenario engine must allow alliances of any size (the central limit comes later).
+No bans of any kind. Victory, defeat and scoring exactly as in the free game, **permanently** (a campaign's goal is always to defeat the others); no per-player defeat rule, no objectives, no time
+limit. **No scripted events** (no timeline). No migration or compatibility for saves and replays. Neutral land stays free land. Units and buildings stay central. Alliances of any size in the file, **no
+validation and no limits** ("if I define it badly, so be it"). **Maximum scale** (10.5). The first proof runs on the Europe map. One file per scenario (7). The only thing still open is the owner's
+explicit **"go"** to implement; **nothing is implemented before it.**
 
-**Still open:**
-1. **Scripted events** (timeline: declare war at round 20, a reinforcement...): wanted at all, and when? (10.3)
-2. **World scale**: Europe's 8 km per tile (about 5,000 x 2,500 tiles, no rebalancing) as recommended, or coarser? (10.5)
-3. **The proof scenario**: "Europe, Middle Ages" on the Europe map as proposed, or another first proof?
-4. **Content format**: declarative, immutable Dart values, one file per scenario (JSON only if an editor ever exists). *Recommended: Dart values.*
+## 14. My verdict on the one-file idea, and where I questioned the owner
 
-## 14. My view on the owner's decisions (questioned, not just taken)
+**Is one file per scenario sensible? Yes.** Today a second scenario would mean edits in about 7 places (start service, data, menu, set-up screen, settings, `TileMap`, `CityArea`, plus the display). With one
+immutable value per scenario it is one new file and one line in the registry; the set-up screen, the start and the display read it; variants are `copyWith`; the AI and the rules are not touched.
+It is also the easiest thing for a human to review (the whole difference of a scenario on one screen).
+**Two limits, so that it stays sensible:** the generated map and bulk start data (hundreds of historical armies) are separate modules referenced by name; and no field without an existing mechanism
+behind it (else it becomes a god config with a field for every wish). It pays off fully from the third scenario; the cost now is small because Europe's start has to be ported to the kit anyway.
 
-- **No bans: agree.** It removes a mechanism, the AI stall risk and an audit. Cost: the age of a scenario is only a *start* condition; a faction can research anything later. That is the sandbox the owner wants.
-- **No objectives, no time limit, victory and scoring as in the free game: agree for v1, with one caution.** A scenario then plays like a free game with another start, and "last alliance standing" among 36 players can take hundreds of rounds; a **campaign** will want mission goals ("take Rome by round 60"). The door stays open: `isGameOver` is the one place a goal would go. Decide when the campaign is planned, not now.
-- **Old saves and replays may break: agree** (nothing is published). Two things keep working anyway at no cost, because the new field is optional: free-game saves and the AI's `tool/saves/*`, which the AI owners train with. Worth knowing, not a constraint.
-- **Alliances of any size: agree**, and cheaper than feared (the limit is only a check on proposals). Without a lock the AI may break a start bloc up; fine for now.
-- **"As big as possible": technically yes, but "big" is not the lever.** The hard ceiling is +-16,384 per axis (the AI's coordinate keys); 8 km per tile gives a 5,000 x 2,500 world. What matters is *rounds to cross the map* and that the AI was never run beyond Europe's size. Recommendation: first the Europe scale for a world scenario, measure, then decide whether to go coarser or finer.
-- **The one-file idea: right for the decisions, not literally one file.** Right because today's spread (7 places) is exactly what makes a second scenario expensive. Not literal because the map is generated and large (own data module) and bulk start data (WW2 armies) would drown the file. Risk: a "god config" that grows a field for every wish; the guard is P1 (a new field is a decision with the owner), small typed sections instead of one flat class, `copyWith` variants, and no engine feature flags (only options that already exist).
-- **The proof scenario is a mechanism test.** "Europe, Middle Ages" on modern borders shows start era, presets, per-faction research, one alliance and fixed options end to end; as a product it is odd. A real medieval map comes later.
-- **What I would still ask the owner:** are scripted events wanted (10.3)? The only part of the whole concept that would need a new hook in the turn loop.
+Where I questioned the owner, and what came of it: **no bans** (agreed, it removes the AI stall risk); **victory/scoring unchanged** (agreed, a campaign always means "defeat the others"); **old saves** (agreed; free-game saves
+and `tool/saves/*` still load because the new field is optional); **alliances** (agreed, no checks); **maximum scale** (agreed; the format has no limit of its own, and the five work items of 10.5 say what the engine and the
+display must learn). Where the owner's decisions removed things I had proposed: bans, objectives, per-player defeat, the migration of old saves, locked blocs, the timeline, the validation layer.
 
 ## Review log
 
@@ -280,3 +282,4 @@ maps, performance is no criterion; the scenario engine must allow alliances of a
 - **Owner decisions after v4.2 (v5).** Everything under "Decided" in section 13, plus the request for **one file per scenario** (section 7) and the question what "locked blocs" meant
   (answered: a bloc whose members the AI diplomacy may not break up; dropped, since alliances will be reworked centrally).
 - **Round 5 (Opus, v5 -> v5.1; the owner asked to question everything, also the one-file idea).** The decisions hold against the code; caveats written down: a start alliance must not contain all players (the game would end at round 2) and the start bloc can be left from round 16; the coordinate ceiling is +-16,384 and `ExploredArea` already fits 5,000 x 2,500 (`WorldImage` at 4,096 binds); the AI searches are capped, so a huge map is played locally; `tool/saves/*` and free-game saves keep loading (optional field). The one-file shape is right **but not `const`** (`copyWith` variants are not const): immutable `final` values and a `final` registry; `SetupPolicy` needs a third state (`notApplicable`) and two remappings are named (AI level = `levels[0]`, start zoom = `mapSize`); the first slice needs the nine start side effects listed; `TileMap.scenario` becomes a map id.
+- **Owner decisions after v5.1 (v5.2).** Victory / defeat / scoring stay as in the free game permanently; **no timeline**; **no validation or limits for alliances** (and none for scenario authors in general); **maximum scale**: round 6 (Opus) found the real ceiling (+-16,383 per axis) and five work items (chunked lazy raster, `isValidPosition` from the world's frame, the world picture straight from the raster, `ExploredArea` keys and bit sets, the zoom floor from the world size); the verdict on the one-file structure: yes, with the data modules separate.
