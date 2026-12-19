@@ -64,8 +64,32 @@ class TileRect {
 /// screen and a zoom (screen pixels per base pixel). Pure maths, no state of
 /// the game.
 class IsoCamera {
+  /// The lowest zoom of a map that shows no more than the terrain near by (and the lowest a
+  /// camera goes by default); the map zooms out further, down to [farMinZoom], once the world it
+  /// shows is larger than this (see [zoomFloor] and [fitZoom]).
   static const double minZoom = 0.25;
+  static const double farMinZoom = 0.01;
   static const double maxZoom = 4.0;
+
+  /// The far view: from this zoom down to [farEnd] the picture of the whole world fades in over
+  /// the terrain and the things standing on it fade out ([farAmount]).
+  static const double farStart = 0.22, farEnd = 0.15;
+
+  /// Below [flatStart] the world turns upright, like a map on a table, and is flat (north up,
+  /// square tiles, as the world overview shows it) at [flatEnd] ([flatten]).
+  static const double flatStart = 0.12, flatEnd = 0.06;
+
+  static double _smooth(double t) {
+    final c = t.clamp(0.0, 1.0);
+    return c * c * (3 - 2 * c);
+  }
+
+  /// How far the far view has faded in at [zoom]: 0 (not at all) to 1 (the terrain and what stands on
+  /// it are gone).
+  static double farAmountAt(double zoom) => _smooth((farStart - zoom) / (farStart - farEnd));
+
+  /// How far the world has turned upright at [zoom]: 0 (tilted, as always) to 1 (flat).
+  static double flattenAt(double zoom) => _smooth((flatStart - zoom) / (flatStart - flatEnd));
 
   /// The old 2D map's zoom 1 shows tiles of 60 x 60 pixels. A tile diamond
   /// of this map at zoom z covers 64 x 32 * z^2 / 2; this factor gives about
@@ -77,6 +101,10 @@ class IsoCamera {
 
   /// Screen pixels per base pixel.
   double zoom;
+
+  /// The lowest zoom the camera goes to ([zoomAt] clamps to it): [minZoom] until the map that
+  /// uses the camera sets another (see [fitZoom]).
+  double zoomFloor = minZoom;
 
   /// Size of the view in logical pixels.
   Size viewport;
@@ -92,7 +120,7 @@ class IsoCamera {
   factory IsoCamera.atTile(int x, int y, {double zoom = 1, Size viewport = Size.zero}) =>
       IsoCamera(centerX: x + 0.5, centerY: y + 0.5, zoom: zoom, viewport: viewport);
 
-  IsoCamera copy() => IsoCamera(centerX: centerX, centerY: centerY, zoom: zoom, viewport: viewport);
+  IsoCamera copy() => IsoCamera(centerX: centerX, centerY: centerY, zoom: zoom, viewport: viewport)..zoomFloor = zoomFloor;
 
   /// Base point in the middle of the screen.
   Offset get centerBase => IsoProjection.toBase(centerX, centerY);
@@ -102,34 +130,128 @@ class IsoCamera {
   /// The tile in the middle of the screen.
   (int, int) get centerTile => (centerX.floor(), centerY.floor());
 
-  Offset baseToScreen(Offset base) => (base - centerBase) * zoom + screenCenter;
+  /// How far the far view has faded in at the camera's zoom (see [farAmountAt]).
+  double get farAmount => farAmountAt(zoom);
 
-  Offset screenToBase(Offset screen) => (screen - screenCenter) / zoom + centerBase;
+  /// How far the world has turned upright at the camera's zoom (see [flattenAt]).
+  double get flatten => flattenAt(zoom);
 
-  Offset worldToScreen(double wx, double wy, [double z = 0]) => baseToScreen(IsoProjection.toBase(wx, wy, z));
+  /// The map from world distances to base pixels at the flatten [f]: tilted (the isometric
+  /// projection) at 0, a square grid of the same tile area at 1, a straight blend between. As
+  /// (m00, m01, m10, m11): x' = m00 dx + m01 dy, y' = m10 dx + m11 dy.
+  static (double, double, double, double) matrixAt(double f) =>
+      (IsoProjection.halfW, -IsoProjection.halfW * (1 - f), IsoProjection.halfH * (1 - f), IsoProjection.halfH * (1 + f));
+
+  /// The base pixels of the world distance ([dx], [dy]) at the camera's flatten.
+  Offset worldVector(double dx, double dy) {
+    final f = flatten;
+    if (f == 0) return IsoProjection.vector(dx, dy);
+    final (a, b, c, d) = matrixAt(f);
+    return Offset(a * dx + b * dy, c * dx + d * dy);
+  }
+
+  /// The world distance that is the base distance [v] at the camera's flatten.
+  (double, double) worldFromVector(Offset v) {
+    final f = flatten;
+    if (f == 0) return IsoProjection.toWorld(v);
+    final (a, b, c, d) = matrixAt(f);
+    final det = a * d - b * c;
+    return ((d * v.dx - b * v.dy) / det, (a * v.dy - c * v.dx) / det);
+  }
+
+  /// Screen point of a base point. While the world is turned upright the heights are ignored and
+  /// the base point is taken for a point on the ground.
+  Offset baseToScreen(Offset base) {
+    if (flatten == 0) return (base - centerBase) * zoom + screenCenter;
+    final (wx, wy) = IsoProjection.toWorld(base);
+    return worldToScreen(wx, wy);
+  }
+
+  /// The base point (of the ground, while the world is upright) at a screen point.
+  Offset screenToBase(Offset screen) {
+    if (flatten == 0) return (screen - screenCenter) / zoom + centerBase;
+    final (wx, wy) = screenToGround(screen);
+    return IsoProjection.toBase(wx, wy);
+  }
+
+  Offset worldToScreen(double wx, double wy, [double z = 0]) {
+    if (flatten == 0) return baseToScreen(IsoProjection.toBase(wx, wy, z));
+    return screenCenter + worldVector(wx - centerX, wy - centerY) * zoom;
+  }
 
   /// Ground point (z = 0) below a screen point.
-  (double, double) screenToGround(Offset screen) => IsoProjection.toWorld(screenToBase(screen));
+  (double, double) screenToGround(Offset screen) {
+    if (flatten == 0) return IsoProjection.toWorld(screenToBase(screen));
+    final (dx, dy) = worldFromVector((screen - screenCenter) / zoom);
+    return (centerX + dx, centerY + dy);
+  }
 
   /// Moves the view by a screen distance (dragging the map by [delta] moves
   /// the world the same way).
   void panBy(Offset delta) {
-    final v = delta / zoom;
-    final a = v.dx / IsoProjection.halfW;
-    final b = v.dy / IsoProjection.halfH;
-    centerX -= (a + b) / 2;
-    centerY -= (b - a) / 2;
+    final (dx, dy) = worldFromVector(delta / zoom);
+    centerX -= dx;
+    centerY -= dy;
   }
 
   /// Zooms by [factor] keeping the ground point below [focal] in place.
   void zoomAt(Offset focal, double factor) {
-    final before = screenToBase(focal);
-    zoom = (zoom * factor).clamp(minZoom, maxZoom);
-    final after = screenToBase(focal);
-    final d = before - after;
-    final (dx, dy) = IsoProjection.toWorld(d);
-    centerX += dx;
-    centerY += dy;
+    final (bx, by) = screenToGround(focal);
+    zoom = (zoom * factor).clamp(zoomFloor, maxZoom);
+    final (ax, ay) = screenToGround(focal);
+    centerX += bx - ax;
+    centerY += by - ay;
+  }
+
+  /// The lowest zoom at which the tiles [world] (x0, y0 .. x1, y1; the corner beyond the last tile
+  /// is x1, y1) fit the [viewport] (with a little room round them), taking the upright turn of
+  /// the far view into account; [minZoom] when they fit at it, so that a small world keeps the
+  /// zoom range it always had. At most as far as [farMinZoom].
+  double fitZoom(Rect world, {double fill = 0.94}) {
+    if (viewport.isEmpty || world.isEmpty) return minZoom;
+    for (var z = minZoom; z > farMinZoom; z *= 0.97) {
+      final (a, b, c, d) = matrixAt(flattenAt(z));
+      var minX = double.infinity, maxX = -double.infinity, minY = double.infinity, maxY = -double.infinity;
+      for (final (x, y) in [(world.left, world.top), (world.right, world.top), (world.left, world.bottom), (world.right, world.bottom)]) {
+        final px = a * x + b * y, py = c * x + d * y;
+        minX = math.min(minX, px);
+        maxX = math.max(maxX, px);
+        minY = math.min(minY, py);
+        maxY = math.max(maxY, py);
+      }
+      if ((maxX - minX) * z <= viewport.width * fill && (maxY - minY) * z <= viewport.height * fill) return z;
+    }
+    return farMinZoom;
+  }
+
+  /// Moves the view just far enough that no more than [slack] of the screen (a side of it) shows
+  /// nothing of the tiles [world] on a side where the world is larger than the screen, and puts the
+  /// world in the middle on a side where it is smaller. For the far view, where the whole world
+  /// is on the screen and a drag must not lose it.
+  void keepWorldInView(Rect world, {double slack = 0.15}) {
+    if (viewport.isEmpty || world.isEmpty) return;
+    var minX = double.infinity, maxX = -double.infinity, minY = double.infinity, maxY = -double.infinity;
+    for (final (x, y) in [(world.left, world.top), (world.right, world.top), (world.left, world.bottom), (world.right, world.bottom)]) {
+      final v = worldVector(x - centerX, y - centerY) * zoom;
+      minX = math.min(minX, v.dx);
+      maxX = math.max(maxX, v.dx);
+      minY = math.min(minY, v.dy);
+      maxY = math.max(maxY, v.dy);
+    }
+    // How far to move what is on the screen (the world's edges are relative to the screen's middle).
+    double shift(double lo, double hi, double half) {
+      final room = 2 * half * slack;
+      if (hi - lo <= 2 * half - 2 * room) return -(lo + hi) / 2;
+      if (lo > -half + room) return -half + room - lo;
+      if (hi < half - room) return half - room - hi;
+      return 0;
+    }
+
+    final sx = shift(minX, maxX, viewport.width / 2), sy = shift(minY, maxY, viewport.height / 2);
+    if (sx == 0 && sy == 0) return;
+    final (dx, dy) = worldFromVector(Offset(sx, sy) / zoom);
+    centerX -= dx;
+    centerY -= dy;
   }
 
   /// The visible part of the base plane.
