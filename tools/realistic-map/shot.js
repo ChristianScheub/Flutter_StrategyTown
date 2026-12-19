@@ -12,7 +12,7 @@ const [, , port, out, waitArg] = process.argv;
   await p.goto(`http://localhost:${port}/`); await p.waitForTimeout(9000);
   await p.mouse.click(195, 660); await p.waitForTimeout(3000);   // New game
   await p.mouse.click(190, 805); await p.waitForTimeout(8000);   // Start game
-  await p.mouse.click(190, 193); await p.waitForTimeout(1500);   // Understood (tip card)
+  await p.mouse.click(310, 193); await p.waitForTimeout(1500);   // Understood (tip card)
   await p.mouse.click(352, 820); await p.waitForTimeout(2500);   // More
   await p.mouse.click(295, 600); await p.waitForTimeout(1500);   // Settings
   await p.mouse.click(190, 260); await p.waitForTimeout(1500);   // Map: switch to realistic
