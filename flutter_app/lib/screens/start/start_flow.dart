@@ -6,8 +6,10 @@ import 'package:game_core/game_core.dart';
 import '../../services/save_game_service.dart';
 import '../../services/settings_service.dart';
 import '../game_screen.dart';
+import 'europe_setup_screen.dart';
 import 'load_game_screen.dart';
 import 'new_game_screen.dart';
+import 'scenario_menu_screen.dart';
 
 /// What the buttons of the start screen do: pick a setup and start, continue the newest save,
 /// or load one. Each ends in the game screen, pushed on top of the start screen.
@@ -23,6 +25,29 @@ class StartFlow {
     ref.read(initGameForGuiServiceProvider).initSinglePlayerGame(setup: setup);
     if (!context.mounted) return;
     await Navigator.of(context).push(MaterialPageRoute(builder: (_) => GameScreen(startSetup: setup)));
+  }
+
+  /// The scenario menu, then the set-up of the scenario, then the game. Only Europe so far. Back
+  /// from the set-up returns to the menu, Back from the menu to the start screen.
+  static Future<void> scenarioGame(BuildContext context, WidgetRef ref) async {
+    while (true) {
+      final scenario = await Navigator.of(context).push<ScenarioInfo>(MaterialPageRoute(builder: (_) => const ScenarioMenuScreen()));
+      if (scenario == null || !context.mounted) return;
+      final saved = await SettingsService.loadScenarioSetup(scenario.id);
+      if (!context.mounted) return;
+      final setup = await Navigator.of(context).push<GameSetup>(MaterialPageRoute(builder: (_) => EuropeSetupScreen(initial: saved)));
+      if (!context.mounted) return;
+      if (setup == null) continue;
+      await SettingsService.saveScenarioSetup(setup);
+      final started = ref.read(initGameForGuiServiceProvider).initSinglePlayerGame(setup: setup);
+      if (!started) {
+        if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('The scenario could not be started.')));
+        return;
+      }
+      if (!context.mounted) return;
+      await Navigator.of(context).push(MaterialPageRoute(builder: (_) => GameScreen(startSetup: setup)));
+      return;
+    }
   }
 
   /// Loads the save with [key] and opens the game; false if it could not be loaded.

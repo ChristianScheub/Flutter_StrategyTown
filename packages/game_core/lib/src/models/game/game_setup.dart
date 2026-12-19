@@ -106,6 +106,14 @@ class GameSetup extends Equatable {
   /// default (a switch of its own, see [EventFrequency]).
   final EventFrequency sky;
 
+  /// The scenario to play instead of a free game (`TileMap.europeScenario`), or
+  /// null. A scenario has a fixed map and a start of its own; then `levels[0]` is
+  /// the level of all computer players.
+  final String? scenario;
+
+  /// The country the player plays in a scenario (`EuropeNation.id`).
+  final String? nation;
+
   const GameSetup({
     this.levels = const ['easy'],
     this.styles = const [],
@@ -117,6 +125,8 @@ class GameSetup extends Equatable {
     this.worldStyle = WorldStyle.realistic,
     this.events = EventFrequency.off,
     this.sky = EventFrequency.off,
+    this.scenario,
+    this.nation,
   });
 
   int get opponents => levels.length;
@@ -125,7 +135,7 @@ class GameSetup extends Equatable {
   String? styleOf(int i) => i < styles.length ? styles[i] : null;
 
   GameSetup copyWith(
-      {List<String>? levels, List<String?>? styles, MapSize? mapSize, StartDistance? distance, bool? fogOfWar, CitySpacing? citySpacing, DiplomacyMode? diplomacy, WorldStyle? worldStyle, EventFrequency? events, EventFrequency? sky}) {
+      {List<String>? levels, List<String?>? styles, MapSize? mapSize, StartDistance? distance, bool? fogOfWar, CitySpacing? citySpacing, DiplomacyMode? diplomacy, WorldStyle? worldStyle, EventFrequency? events, EventFrequency? sky, String? scenario, String? nation}) {
     final nextLevels = _fit(levels ?? this.levels);
     return GameSetup(
       levels: nextLevels,
@@ -138,6 +148,8 @@ class GameSetup extends Equatable {
       worldStyle: worldStyle ?? this.worldStyle,
       events: events ?? this.events,
       sky: sky ?? this.sky,
+      scenario: scenario ?? this.scenario,
+      nation: nation ?? this.nation,
     );
   }
 
@@ -169,6 +181,8 @@ class GameSetup extends Equatable {
         if (worldStyle != WorldStyle.realistic) 'worldStyle': worldStyle.name,
         if (events != EventFrequency.off) 'events': events.name,
         if (sky != EventFrequency.off) 'sky': sky.name,
+        if (scenario != null) 'scenario': scenario,
+        if (nation != null) 'nation': nation,
       };
 
   factory GameSetup.fromJson(Map<String, dynamic> json) => GameSetup(
@@ -182,8 +196,10 @@ class GameSetup extends Equatable {
         events: EventFrequency.values.firstWhere((e) => e.name == json['events'], orElse: () => EventFrequency.off),
         sky: EventFrequency.values.firstWhere((e) => e.name == json['sky'], orElse: () => EventFrequency.off),
         worldStyle: WorldStyle.values.firstWhere((w) => w.name == json['worldStyle'], orElse: () => WorldStyle.realistic),
+        scenario: json['scenario'] as String?,
+        nation: json['nation'] as String?,
       );
 
   @override
-  List<Object?> get props => [levels, styles, mapSize, distance, fogOfWar, citySpacing, diplomacy, events, sky, worldStyle];
+  List<Object?> get props => [levels, styles, mapSize, distance, fogOfWar, citySpacing, diplomacy, events, sky, worldStyle, scenario, nation];
 }

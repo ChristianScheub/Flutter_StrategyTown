@@ -5,7 +5,9 @@ import '../game_rng.dart';
 import 'position.dart';
 import '../resource/resource.dart';
 import 'tile.dart';
+import 'europe_world.dart';
 import 'world_gen.dart';
+import 'world_source.dart';
 import 'world_style.dart';
 
 /// Immutable world map.
@@ -30,8 +32,25 @@ class TileMap extends Equatable {
   /// sharing it between copies with the same seed is safe.
   final Map<String, Tile> _generated;
 
-  TileMap({int? seed, WorldStyle style = WorldStyle.realistic})
-      : this._(seed ?? GameRng.nextWorldSeed(), _Overrides(const {}), <String, Tile>{}, null, null, null, null, style);
+  /// A map of the seed (a random one if none is given). [scenario] names the fixed
+  /// map of a scenario ([europeScenario]) instead of a generated world; the
+  /// seed then only shapes the mountains, forests and resources on its land.
+  TileMap({int? seed, WorldStyle style = WorldStyle.realistic, String? scenario})
+      : this._(seed ?? GameRng.nextWorldSeed(), _Overrides(const {}), <String, Tile>{}, null, null, null, null, style,
+            scenario == europeScenario ? EuropeWorld.instance : null);
+
+  /// The name of the fixed map of Europe (see [scenario]).
+  static const String europeScenario = 'europe';
+
+  /// The scenario whose fixed map this is, or null for a generated world.
+  String? get scenario => _world is EuropeWorld ? europeScenario : null;
+
+  /// The index in `europeNations` of the country the tile ([x], [y]) belongs to
+  /// on the map of Europe, or -1 (sea, free land, or another kind of map).
+  int nationIndexAt(int x, int y) {
+    final w = _world;
+    return w is EuropeWorld ? w.nationIndexAt(x, y) : -1;
+  }
 
   /// How the terrain is generated (see [WorldStyle]); part of what makes the
   /// map, like the [seed].
@@ -39,7 +58,7 @@ class TileMap extends Equatable {
 
   /// The water of a [WorldStyle.realistic] map (null for the classic one),
   /// shared by the copies of the map like the generated tiles.
-  final WorldGen? _world;
+  final WorldSource? _world;
 
   /// The same tiles as [_generated] and [_overrides], keyed by one integer:
   /// building a string key for every look-up was the main cost of path
@@ -48,7 +67,7 @@ class TileMap extends Equatable {
 
   TileMap._(this.seed, this._changes, this._generated,
       [Map<int, Tile>? generatedByKey, this._overridesGiven, _TileGrid? grid, this._madeFrom,
-      this.style = WorldStyle.realistic, WorldGen? world])
+      this.style = WorldStyle.realistic, WorldSource? world])
       : _generatedByKey = generatedByKey ?? <int, Tile>{},
         _grid = grid ?? _TileGrid(),
         _world = world ?? (style == WorldStyle.realistic ? WorldGen(seed) : null);
@@ -484,6 +503,7 @@ class TileMap extends Equatable {
         'seed': seed,
         // Only the classic world is named: no entry means the realistic one.
         if (style != WorldStyle.realistic) 'style': style.name,
+        if (scenario != null) 'scenario': scenario,
         'overrides': {
           for (final e in _overrides.entries) e.key: e.value.toJson(),
         },
@@ -505,11 +525,12 @@ class TileMap extends Equatable {
       null,
       null,
       style,
+      json['scenario'] == europeScenario ? EuropeWorld.instance : null,
     );
   }
 
   @override
-  List<Object?> get props => [seed, style, _overrides];
+  List<Object?> get props => [seed, style, scenario, _overrides];
 }
 
 /// The changed tiles keyed by integer: a map, and the tiles changed since it

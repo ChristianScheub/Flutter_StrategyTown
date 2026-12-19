@@ -8,8 +8,8 @@ import '../../ui3d/hud/hud_style.dart';
 import 'start_backdrop.dart';
 import 'start_flow.dart';
 
-/// The first screen: Continue (the newest autosave or quick save, when there is one), New game,
-/// Load game, How to play and Options, in front of the 3D landscape.
+/// The first screen: Continue (the newest autosave or quick save, when there is one), New free game,
+/// Scenario Game, Load game, How to play and Options, in front of the 3D landscape.
 class StartScreen extends ConsumerStatefulWidget {
   const StartScreen({super.key});
 
@@ -130,9 +130,11 @@ class _StartScreenState extends ConsumerState<StartScreen> {
           ),
         ],
         if (_loaded && _latest == null)
-          _Primary(key: const ValueKey('new-game'), title: 'New game', subtitle: 'Takes about a minute', onTap: () => _go(() => StartFlow.newGame(context, ref)))
+          _Primary(key: const ValueKey('new-game'), title: 'New free game', subtitle: 'Takes about a minute', onTap: () => _go(() => StartFlow.newGame(context, ref)))
         else
-          _MenuButton(key: const ValueKey('new-game'), label: 'New game', onTap: () => _go(() => StartFlow.newGame(context, ref))),
+          _MenuButton(key: const ValueKey('new-game'), label: 'New free game', onTap: () => _go(() => StartFlow.newGame(context, ref))),
+        const SizedBox(height: 12),
+        _MenuButton(key: const ValueKey('scenario-game'), label: 'Scenario Game', onTap: () => _go(() => StartFlow.scenarioGame(context, ref))),
         if (_latest != null) ...[
           const SizedBox(height: 12),
           _MenuButton(key: const ValueKey('load-game'), label: 'Load game', onTap: () => _go(() => StartFlow.loadGame(context, ref))),

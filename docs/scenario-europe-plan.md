@@ -47,7 +47,7 @@ difficulty, the existing win rule.
 | Countries | About 36 real countries of Europe, **without Russia** (too big). Micro states join their neighbour (Monaco to France, Vatican and San Marino to Italy, Liechtenstein to Switzerland, Andorra to Spain, Luxembourg to Belgium, Isle of Man and the Channel Islands to the United Kingdom, Faroe to Denmark, Aland to Finland). Small islands (Malta, Cyprus) stay free land. Kosovo, Montenegro and North Macedonia form one country, **Western Balkans** (each alone is too small). Turkey is in (the part inside the frame). |
 | Edge of the map | Land of Russia, North Africa and the Middle East is sea: a fixed edge of the world. |
 | Scale | 8 km per tile, 592 x 517 tiles (as built), centred on the origin. Montenegro-sized countries still hold a capital and five cities. |
-| Start of a country | A capital plus 5 to 8 more cities (more for bigger countries), placed on real cities and snapped to a free grass tile of the same country; one settler at the capital (the camera and the level handicaps need a settler). |
+| Start of a country | A capital plus 5 to 8 more cities **by the GDP of the country** (from 1,000 billion US dollars 8, from 250 billion 7, from 50 billion 6, else 5; Natural Earth, 2019, summed over the parts of a merged country: 5 countries get 8, 13 get 7, 11 get 6, 7 get 5), placed on real cities and snapped to a free grass tile of the same country; one settler at the capital (the camera and the level handicaps need a settler). |
 | Start resources | Scaled with the number of cities: 1 + 0.5 x (cities - 1) times the classic start. A first value, not tuned. |
 | Difficulty | One level for **all** computer players, chosen in the scenario set-up (the existing levels). Later: a level per country by real strength. |
 | Terrain | Seas and coasts from the real map. Mountains, forests and resources: the classic generator, unchanged. No rivers or lakes in the first version. |
@@ -70,7 +70,8 @@ difficulty, the existing win rule.
 - Hand-written next to it: `europe_nation.dart` (`EuropeNation`, `EuropeSite`) and `europe_raster.dart`
   (`EuropeRaster`: decodes the raster once, `idAt`, `nationIndexAt`, `isLand`). Exported from `models.dart`.
 - As built: 36 countries, raster 592 x 517 (22 KB encoded), 5 to 8 start cities besides the capital by the
-  size of the country (under 450 tiles 5, under 1000 6, under 3000 7, else 8), plus 3 spare sites each.
+  GDP of the country (`EuropeNation.gdp`, million US dollars from Natural Earth; tiers in
+  `GDP_TIERS` of the tool), plus 3 spare sites each.
   A preview picture: `docs/pr-screenshots/europe/europe_map.png`. Re-running the tool gives the same file.
 - Tests: `packages/game_core/test/europe_data_test.dart` (ids, tile counts, sites on their own land and
   apart, real capitals, layout, land borders connect and seas separate; the Oresund is kept open by a
@@ -80,38 +81,69 @@ difficulty, the existing win rule.
 
 - `WorldSource` (`kindAt(x, y)`, the `WorldKind` of a tile) is the interface `WorldGen` already offers;
   `WorldGen` implements it, `EuropeWorld` is the second implementation (reads the raster, outside it is sea).
-- `WorldStyle.europe`; `TileMap` builds `EuropeWorld` for it. `TileMap.nationAt(x, y)` says which country a
-  tile belongs to (null on the other worlds). The style name is already written to JSON when it is not
-  `realistic`.
+- **Not a new `WorldStyle` value.** The free game's "World" switch (`new_game_screen.dart`,
+  `new_game_dialog.dart`) lists `WorldStyle.values`: a third value would show up there. Instead
+  `TileMap(seed:, scenario: 'europe')` carries the fixed map (`TileMap.europeScenario`, `TileMap.scenario`);
+  `TileMap.nationIndexAt(x, y)` says which country a tile belongs to (-1 elsewhere). JSON gets a
+  `scenario` key only when there is one, `props` carry it, old saves load as before.
+- Checked: the existing `world_gen_test`, `events_terrain_test`, and `determinism_check` (seeds 7 and 52, 2 and
+  3 players, 80 rounds, and `--classic`) give the same checksums before and after.
+- Tests: `europe_world_test.dart` (water where the raster has sea, sea outside, the ordinary terrain on the
+  land, determinism, wood/stone/food in every country, JSON, equality).
+- Finding: the ordinary generator puts iron only on mountains, so some small flat countries (Albania, Belgium,
+  Estonia, Latvia, Slovenia, depending on the seed) have none. WP3 adds a few iron deposits there (map
+  content of the scenario, not a rule change); the generator stays as it is.
 
 ### Start (WP3)
 
 - `GameSetup.scenario` (`'europe'` or null) and `GameSetup.nation` (country id), JSON only when set. For a
-  scenario `levels[0]` is the one level of all computer players.
-- `ScenarioStartService` (new file in `services/controlService/`), called from the one-line hook in
-  `InitGameForGuiService.initSinglePlayerGame` when `setup.scenario == 'europe'`: sets the world style,
-  adds the players (the chosen country is `human_player_1`, the others `ai_player_N` in alphabetical order),
-  founds the cities with `BuildRules.foundCity` (a temporary settler, so every rule is checked), gives the
-  settler and the resources, applies the level's `AiHandicap`, then fog, spacing, diplomacy and events as
-  in a free game.
+  scenario `levels[0]` is the one level of all computer players. The start sets the map with
+  `TileMap(seed:, scenario: 'europe')` and gives every country without iron on its land a few deposits.
+- `EuropeStartService` (new file in `services/controlService/`, provider `europeStartServiceProvider`),
+  called from the one-line hook in `InitGameForGuiService.initSinglePlayerGame` when
+  `setup.scenario == 'europe'`: sets the fixed map, adds the players (the chosen country is
+  `human_player_1`, the others `ai_player_N` in alphabetical order), sets the one level, founds the cities
+  with `BuildRules.foundCity` (a temporary settler, so every rule is checked), gives the settler and the
+  resources, adds iron where there is none, applies the level's `AiHandicap`, then fog, spacing, diplomacy
+  and events as in a free game.
+- Where a city goes: the nearest free grass tile of the country to its real site, up to 10 tiles away (the
+  capital up to 14). The ordinary generator makes forests and mountains in blocks, and a real city can lie
+  in one (there is no grass within 6 tiles of Prague); the terrain is not changed for it.
+- Measured over 10 seeds: the start takes 0.25 to 0.65 s (native, JIT), 268 cities in all, every country has
+  at least 6 (the capital and 5), almost always as many as planned (Serbia fell short in 1 of 10). The
+  capital is the first city founded: when no tile near the real capital is free it can be a long way off
+  (Serbia, one seed of 10: 36 tiles, about 290 km). A known limit of this first version.
+- Tests: `europe_start_test.dart` (set-up JSON, the players, the chosen country and the default, one level for
+  all, cities on their own land and apart, settler and resources by cities, iron near every capital, the
+  deposits are walkable mountains outside city land, the options, the head start of a level, same seed same
+  game, save and load, a free game as it was, and three rounds of 35 computer players without errors).
 
 ### Interface (WP4)
 
 - `start_screen.dart`: label "New free game" (the key `new-game` stays), new button `scenario-game`.
-- `scenario_menu_screen.dart` (list of scenarios, only Europe), `europe_setup_screen.dart` (country list A
-  to Z, one difficulty, options), `StartFlow.scenarioGame`. The set-up is remembered under its own key in
-  `SettingsService`.
-- Needs the Flutter SDK for tests; it is not part of the repository's CI for tests, the web build is.
+- `scenario_menu_screen.dart` (`ScenarioInfo`, the list of scenarios, only Europe), `europe_setup_screen.dart`
+  (country list A to Z with the number of cities, Germany preselected; one difficulty for all as chips with
+  the level's one-line explanation; city spacing, starting zoom, fog of war, diplomacy, random events and sky
+  events as in the free game), `StartFlow.scenarioGame` (menu, then set-up; Back from the set-up returns to
+  the menu, Back from the menu to the start screen). The set-up is remembered under its own key
+  (`SettingsService.loadScenarioSetup` / `saveScenarioSetup`), so the free game's remembered set-up is never
+  touched.
+- The free game's screens are not changed except the two labels on the start screen (key `new-game` stays).
+- Tests: `flutter_app/test/start/scenario_flow_test.dart` (15): the start screen, the menu, the set-up on a
+  wide window and a phone, every country can be picked, one level for all, the options, Back, what is
+  remembered. The existing start-flow, new-game-dialog and storage tests pass. The Flutter SDK for them is
+  installed in the scratchpad (`flutter_linux_3.50.3`, a git `safe.directory` given by environment variables,
+  not by the global git config); the app tests are not part of the repository's CI, the web build is.
 
 ## Work packages and status
 
 | WP | What | Status | PR |
 |---|---|---|---|
 | 0 | This plan, the hourly check-in | done | #204 |
-| 1 | Map data pipeline and generated data | in review | #205 |
-| 2 | `WorldStyle.europe` | open | - |
-| 3 | Start service, `GameSetup` fields, smoke test | open | - |
-| 4 | Screens | open | - |
+| 1 | Map data pipeline and generated data | merged after its checks | #205 |
+| 2 | Fixed Europe map through `TileMap(scenario:)` | merged after its checks | #206 |
+| 3 | Start service, `GameSetup` fields, smoke test | merged | #209 |
+| 4 | Screens | in review | #210 |
 | 5 | Measurement and AI behaviour report (only at the end, report only) | open | - |
 | 6 | Review by Opus, fixes, close the plan | open | - |
 
@@ -123,7 +155,9 @@ difficulty, the existing win rule.
 - Before a pull request: `git fetch origin main` and merge it into the branch; run the relevant tests
   (`dart test` for the touched area, `determinism_check` for the map and start packages). Update this file
   (status table, log) in the same pull request.
-- Merge only your own pull request, only with green checks, with a merge commit as the repository does.
+- Merge only your own pull request, with a merge commit as the repository does. The owner asked not to wait
+  for the slow checks (the Android and iOS builds): merge when the tests and the web build are green, or at
+  once on the owner's word, and watch `main` afterwards; a red `main` is fixed first.
 - An hourly check-in (19:36, 20:36 and 21:36 Berlin time) wakes the session: read this file, look at open
   pull requests and their checks, continue with the first open work package.
 - Cheap mechanical work (data tables, test boilerplate, text) may go to a Haiku sub-agent; its output is
@@ -131,6 +165,17 @@ difficulty, the existing win rule.
   are checked, then fixed in a pull request.
 - No Flutter or Dart SDK is installed in the cloud container by default. The Dart SDK for the command line
   tools comes from `storage.googleapis.com/dart-archive` into the scratchpad, never into the repository.
+
+## Start cities by country (capital included; by GDP)
+
+9: Germany, United Kingdom, France, Italy, Spain (GDP from 1,000 billion US dollars).
+8: Netherlands, Turkey, Switzerland, Belgium, Poland, Sweden, Austria, Norway, Ireland, Denmark, Finland,
+Czechia, Romania (from 250 billion).
+7: Portugal, Greece, Hungary, Ukraine, Slovakia, Bulgaria, Belarus, Croatia, Lithuania, Slovenia, Serbia
+(from 50 billion).
+6: Latvia, Estonia, Western Balkans, Iceland, Bosnia and Herzegovina, Albania, Moldova (below 50 billion).
+Planned in all: 268 cities in 36 countries. In 10 test starts every country got its planned number except
+Serbia once.
 
 ## Open points and risks
 
@@ -148,3 +193,14 @@ difficulty, the existing win rule.
 - 2026-12-19: plan written (WP0). Decisions above agreed with the owner.
 - 2026-12-19: WP0 merged (#204), hourly check-in set up (19:36 to 21:36 Berlin). WP1: the tool, the
   generated data, the decoder and the data tests; the picture of the map is in `docs/pr-screenshots/europe/`.
+- 2026-12-19: WP2 (in review): `WorldSource`, `EuropeWorld`, `TileMap(scenario:)`; a bug of the decoder fixed
+  (`EuropeRaster.nationIndexAt` gave -2 for sea). The free game's checksums are unchanged.
+- 2026-12-19: WP3 (in review): `GameSetup.scenario` and `.nation`, `EuropeStartService` and its hook, iron
+  deposits where a country has none, tests (17). Finding: the generator's forest and mountain blocks leave
+  some real city sites without grass; cities move to the nearest free grass tile.
+- 2026-12-19: the number of start cities now follows the GDP of the country (owner's wish), not its area:
+  the tool, `EuropeNation.gdp`, the data and a test for it changed. Full `dart test` of `game_core` before
+  this change: 894 passed.
+- 2026-12-19: WP3 merged (#209), merged on the owner's word before the slow builds had finished. WP4 (in
+  review): "New free game", "Scenario Game", the scenario menu and the Europe set-up (15 widget tests).
+  Measurements with 35 computer players are started (see WP5).

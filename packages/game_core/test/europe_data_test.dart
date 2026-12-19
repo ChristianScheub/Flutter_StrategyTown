@@ -50,6 +50,25 @@ void main() {
       expect(raster.height, lessThan(1000));
     });
 
+    test('says which country a tile belongs to, and -1 for sea and free land', () {
+      final berlin = europeNations.firstWhere((n) => n.id == 'DEU').capital;
+      expect(europeNations[raster.nationIndexAt(berlin.x, berlin.y)].id, 'DEU');
+      expect(raster.nationIndexAt(100000, 0), -1);
+      expect(raster.nationIndexAt(raster.originX, raster.originY), -1);
+      final cyprus = europeNations.length; // free land has id 1
+      expect(cyprus, greaterThan(0));
+      var free = 0;
+      for (var y = raster.originY; y < raster.originY + raster.height; y++) {
+        for (var x = raster.originX; x < raster.originX + raster.width; x++) {
+          if (raster.idAt(x, y) == EuropeRaster.freeLand) {
+            expect(raster.nationIndexAt(x, y), -1);
+            free++;
+          }
+        }
+      }
+      expect(free, greaterThan(0));
+    });
+
     test('counts what the table says', () {
       for (var i = 0; i < europeNations.length; i++) {
         expect(raster.count(EuropeRaster.firstNation + i), europeNations[i].tiles, reason: europeNations[i].name);
@@ -77,6 +96,28 @@ void main() {
         }
         expect(n.sites.map((s) => s.name).toSet().length, n.sites.length, reason: n.name);
       }
+    });
+
+    test('start with as many cities as their GDP says', () {
+      int byGdp(int gdp) => gdp >= 1000000 ? 8 : gdp >= 250000 ? 7 : gdp >= 50000 ? 6 : 5;
+      for (final n in europeNations) {
+        expect(n.gdp, greaterThan(0), reason: n.name);
+        expect(n.cities, byGdp(n.gdp), reason: '${n.name} (${n.gdp} million US dollars)');
+      }
+      // The big economies have the most, the small ones the fewest.
+      for (final id in ['DEU', 'GBR', 'FRA', 'ITA', 'ESP']) {
+        expect(_nation(id).cities, 8, reason: id);
+      }
+      for (final id in ['MDA', 'ALB', 'BIH']) {
+        expect(_nation(id).cities, 5, reason: id);
+      }
+      // A richer country never has fewer cities than a poorer one.
+      final byWealth = [...europeNations]..sort((a, b) => a.gdp.compareTo(b.gdp));
+      for (var i = 1; i < byWealth.length; i++) {
+        expect(byWealth[i].cities, greaterThanOrEqualTo(byWealth[i - 1].cities));
+      }
+      // All four steps are used.
+      expect(europeNations.map((n) => n.cities).toSet(), {5, 6, 7, 8});
     });
 
     test('keep their start cities apart', () {
