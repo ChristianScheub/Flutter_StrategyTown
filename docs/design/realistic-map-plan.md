@@ -33,24 +33,21 @@ engine can give, not at saving GPU. Optimising for weaker devices comes later
 - Honest limit: drafts made from scripts will not reach hand-made studio art for
   every model; the model table makes replacing the weakest ones cheap.
 
-## Models follow the era
+## Models and eras
 
-A building does not look the same through the whole game. The look of a building
-depends on the era of its owner (`EraRules.eraOf`, five eras: Antiquity, Middle
-Ages, Gunpowder Age, Industrialisation, Modern), so a town hall in era I is a
-timber and stone hall, in era II a medieval keep, in era III a baroque town hall,
-in era IV a brick and iron building, in era V a modern glass and concrete one.
-Units and ships follow the same rule (spears and galleys, muskets and ships of the
-line, tanks and cruisers). When a player enters a new era its buildings change
-their model (a short transition effect).
+First version: every building, unit and ship has **one model for all eras**. The
+model table already has an era field in its key (type, era, level tier), but it
+starts with a single entry per type that applies to every era (the era part is a
+wildcard). Nothing in the renderer depends on the era yet; the lookup falls back
+from the exact era to the wildcard entry.
 
-- Model table key: type, era and level tier (for example `cityCenter` / era II /
-  tier 2). Missing entries fall back to the nearest earlier era, so a family can
-  be delivered one era at a time.
-- Order of work: era I and II first for every building (the start of a game), then
-  later eras. Each era has its own materials and colour palette; each family keeps
-  one silhouette idea across eras so buildings stay recognisable.
-- Props (trees, rocks) and terrain do not change with the era.
+Era-dependent looks (town hall in timber and stone in era I, a keep in era II, a
+baroque hall in era III, brick and iron in era IV, glass and concrete in era V;
+units and ships likewise, with a short transition when a player enters a new era)
+are in the **backlog** (see below). Adding them later means adding table entries
+and model files, not changing code.
+
+Props (trees, rocks) and terrain never change with the era.
 
 ## Everything swappable
 
@@ -135,7 +132,7 @@ bounded cache and released when far away. Building a chunk must not block a fram
 | 0 | Foundation: renderer interface, switch, fallback, dependency, build hook, platform flags, empty scene with camera | none |
 | A | Terrain and water: chunked height mesh, baked ground texture and normal map, streaming | 0 |
 | B | Trees, rocks, bushes: placement from tile data, instanced models | 0 |
-| C | Model table (type, era, level tier, owner colour), loader, draft building and unit models, one era at a time | 0 |
+| C | Model table (type, era wildcard, level tier, owner colour), loader, draft building and unit models (one model per type for now) | 0 |
 | D | Interaction: camera, tap by ray on the terrain, selection, move and attack overlays, fog, event marks | 0, A |
 | E | Minimap, camera jumps, wall plans, everything else the current map offers | D |
 | F | Look: light, fog, focus, colour grading, quality tiers | A to C |
@@ -249,3 +246,15 @@ Small PRs, each playable in the web build, merged as they are ready:
 - Performance on phones is unknown until measured on a device.
 - Draft models look plain; the final look depends on the asset source.
 - The package is young; pin the version and re-check on upgrades.
+
+## Backlog
+
+- Era-dependent building, unit and ship models (five eras) with a transition when a
+  player enters a new era; a family and an era at a time, using the era part of the
+  model table key.
+- Replacing draft models with final art (for example generated models), weakest
+  first, tracked by the missing-entries tool.
+- Quality tiers for weaker devices (lower shadow resolution, fewer instances,
+  simpler water).
+- Time of day and weather presets beyond the first day preset.
+- More animation: boats on water, smoke, workers, flags in more places.
