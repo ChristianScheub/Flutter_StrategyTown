@@ -287,6 +287,18 @@ class PerceptionTracker {
     return _known = known;
   }
 
+  /// Whether (x, y) lies within the reach [rs] of one of the [count] places
+  /// ([xs], [ys]) (a thing inside their box is asked, see [_BuildingCells.anyIn]).
+  static bool _within(int x, int y, Int32List xs, Int32List ys, Int32List rs, int count) {
+    for (var k = 0; k < count; k++) {
+      if ((x - xs[k]).abs() + (y - ys[k]).abs() <= rs[k]) return true;
+    }
+    return false;
+  }
+
+  /// The places of the units inside the box of a follow (kept between follows).
+  static Int32List _unitsInBox = Int32List(256);
+
   GameState? _follow(GameState real) {
     final before = _real, known = _known, vision = _vision;
     if (before == null || known == null || vision == null) return null;
@@ -399,39 +411,30 @@ class PerceptionTracker {
     }
     if (moved.isNotEmpty) {
       // The places sight may have changed around, as numbers.
-      final xs = <int>[], ys = <int>[], rs = <int>[];
+      final xs = Int32List(moved.length * 2), ys = Int32List(moved.length * 2), rs = Int32List(moved.length * 2);
+      var made = 0;
       for (var k = 0; k < moved.length; k++) {
         final (from, to) = moved[k];
         if (from != to) vision._move(from, to);
-        xs.add(from.x);
-        ys.add(from.y);
-        rs.add(radii[k]);
+        xs[made] = from.x;
+        ys[made] = from.y;
+        rs[made++] = radii[k];
         if (from != to) {
-          xs.add(to.x);
-          ys.add(to.y);
-          rs.add(radii[k]);
+          xs[made] = to.x;
+          ys[made] = to.y;
+          rs[made++] = radii[k];
         }
       }
-      final count = xs.length;
+      final count = made;
       // The box around all of them: most things lie outside it.
-      var minX = xs[0] - rs[0], maxX = xs[0] + rs[0], minY = ys[0] - rs[0], maxY = ys[0] + rs[0];
+      var boxX0 = xs[0] - rs[0], boxX1 = xs[0] + rs[0], boxY0 = ys[0] - rs[0], boxY1 = ys[0] + rs[0];
       for (var k = 1; k < count; k++) {
-        if (xs[k] - rs[k] < minX) minX = xs[k] - rs[k];
-        if (xs[k] + rs[k] > maxX) maxX = xs[k] + rs[k];
-        if (ys[k] - rs[k] < minY) minY = ys[k] - rs[k];
-        if (ys[k] + rs[k] > maxY) maxY = ys[k] + rs[k];
+        if (xs[k] - rs[k] < boxX0) boxX0 = xs[k] - rs[k];
+        if (xs[k] + rs[k] > boxX1) boxX1 = xs[k] + rs[k];
+        if (ys[k] - rs[k] < boxY0) boxY0 = ys[k] - rs[k];
+        if (ys[k] + rs[k] > boxY1) boxY1 = ys[k] + rs[k];
       }
-      // What sight changed near the moves: the others' things there must
-      // stay as known or unknown as they were, or all is looked at anew.
-      bool near(Position p) {
-        final x = p.x, y = p.y;
-        if (x < minX || x > maxX || y < minY || y > maxY) return false;
-        for (var k = 0; k < count; k++) {
-          if ((x - xs[k]).abs() + (y - ys[k]).abs() <= rs[k]) return true;
-        }
-        return false;
-      }
-
+      final minX = boxX0, maxX = boxX1, minY = boxY0, maxY = boxY1;
       // Whether [p] is in sight: an eye that has just moved there decides at once.
       final range = vision._range;
       bool seesNow(Position p) {
@@ -443,18 +446,46 @@ class PerceptionTracker {
         return vision.sees(p);
       }
 
-      for (var i = 0, n = added != null ? beforeUnits.length : realUnits.length; i < n; i++) {
+      // The units in the box (a look at every unit is the bare box test).
+      final unitCount = added != null ? beforeUnits.length : realUnits.length;
+      if (_unitsInBox.length < unitCount) _unitsInBox = Int32List(unitCount * 2);
+      final inBox = _unitsInBox;
+      var found = 0;
+      for (var i = 0; i < unitCount; i++) {
+        final p = realUnits[i].position;
+        final px = p.x, py = p.y;
+        if (px < minX || px > maxX || py < minY || py > maxY) continue;
+        inBox[found++] = i;
+      }
+      // Units stand in stacks: what is known about a tile is kept for the
+      // next unit on it (the answers depend on the tile alone).
+      var lastX = 0, lastY = 0, lastNear = false, lastSees = false, lastKnown = false, lastSet = false;
+      for (var j = 0; j < found; j++) {
+        final i = inBox[j];
         final u = realUnits[i];
         final p = u.position;
-        if (p.x < minX || p.x > maxX || p.y < minY || p.y > maxY) continue;
-        if (!near(p) || onSide(u.ownerID)) continue;
-        if (seesNow(p) != (_place[wasAt(i)] >= 0)) return _restart();
+        final px = p.x, py = p.y;
+        if (!lastSet || px != lastX || py != lastY) {
+          lastSet = true;
+          lastX = px;
+          lastY = py;
+          // What sight changed near the moves: the others' things there must
+          // stay as known or unknown as they were, or all is looked at anew.
+          lastNear = _within(px, py, xs, ys, rs, count);
+          lastKnown = false;
+        }
+        if (!lastNear || onSide(u.ownerID)) continue;
+        if (!lastKnown) {
+          lastKnown = true;
+          lastSees = seesNow(p);
+        }
+        if (lastSees != (_place[wasAt(i)] >= 0)) return _restart();
       }
       // The buildings by cell around the moves (whether any is found does
       // not depend on the order they are looked at in).
       if (_realCells.anyIn(real.buildings, minX, maxX, minY, maxY, (b) {
         final p = b.position;
-        return near(p) &&
+        return _within(p.x, p.y, xs, ys, rs, count) &&
             !onSide(b.ownerID) &&
             seesNow(p) &&
             !(_knownIds ??= {for (final b in buildings) b.id}).contains(b.id);
@@ -465,7 +496,7 @@ class PerceptionTracker {
       // as it is now or as remembered: all anew.
       if (_knownCells.anyIn(buildings, minX, maxX, minY, maxY, (b) {
         final p = b.position;
-        return near(p) && !onSide(b.ownerID) && seesNow(p) != _inSight.contains(b.id);
+        return _within(p.x, p.y, xs, ys, rs, count) && !onSide(b.ownerID) && seesNow(p) != _inSight.contains(b.id);
       })) {
         return _restart();
       }
@@ -738,7 +769,7 @@ class _BuildingCells {
   static int _ascending(int a, int b) => a - b;
 
   /// Whether [test] holds for a building of [buildings] in the box from
-  /// (x0, y0) to (x1, y1) (and maybe a few more near it), in no order.
+  /// (x0, y0) to (x1, y1), in no order (those outside the box are not asked).
   bool anyIn(List<Building> buildings, int x0, int x1, int y0, int y1, bool Function(Building b) test) {
     final cells = _of(buildings);
     for (var cx = x0 >> _shift, cx1 = x1 >> _shift; cx <= cx1; cx++) {
@@ -746,7 +777,10 @@ class _BuildingCells {
         final at = cells[_key(cx, cy)];
         if (at == null) continue;
         for (var j = 0, count = at.length; j < count; j++) {
-          if (test(buildings[at[j]])) return true;
+          final b = buildings[at[j]];
+          final p = b.position;
+          if (p.x < x0 || p.x > x1 || p.y < y0 || p.y > y1) continue;
+          if (test(b)) return true;
         }
       }
     }
