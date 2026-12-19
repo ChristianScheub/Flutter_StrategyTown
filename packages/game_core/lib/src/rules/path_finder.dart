@@ -565,8 +565,7 @@ class PathFinder {
           // The four neighbours in the order east, west, south, north, written
           // out one after the other (a loop over them keeps a dozen values on the
           // stack, and each knows which way it goes).
-          final inE = ipx < _window - 1;
-          if (back != 0 && (!inE || _newer(cell[slot + 256], gen, base))) {
+          if (back != 0 && (ipx >= _window - 1 || _newer(cell[slot + 256], gen, base))) {
             final nx = px + 1, ny = py;
             final int enter;
             if (hypoCache != null && _key(nx, ny) == changedKey) {
@@ -593,7 +592,7 @@ class PathFinder {
               }
             }
             if (enter != _noIndex && (enter != _goalOnlyIndex || nx == tx && ny == ty)) {
-              if (!inE) {
+              if (ipx >= _window - 1) {
                 _leftWindow = true;
                 return null;
               }
@@ -602,8 +601,7 @@ class PathFinder {
               open.add(base + (nx - tx).abs() + (ny - ty).abs(), at);
             }
           }
-          final inW = ipx > 0;
-          if (back != 1 && (!inW || _newer(cell[slot - 256], gen, base))) {
+          if (back != 1 && (ipx <= 0 || _newer(cell[slot - 256], gen, base))) {
             final nx = px - 1, ny = py;
             final int enter;
             if (hypoCache != null && _key(nx, ny) == changedKey) {
@@ -630,7 +628,7 @@ class PathFinder {
               }
             }
             if (enter != _noIndex && (enter != _goalOnlyIndex || nx == tx && ny == ty)) {
-              if (!inW) {
+              if (ipx <= 0) {
                 _leftWindow = true;
                 return null;
               }
@@ -639,8 +637,7 @@ class PathFinder {
               open.add(base + (nx - tx).abs() + (ny - ty).abs(), at);
             }
           }
-          final inS = ipy < _window - 1;
-          if (back != 2 && (!inS || _newer(cell[slot + 1], gen, base))) {
+          if (back != 2 && (ipy >= _window - 1 || _newer(cell[slot + 1], gen, base))) {
             final nx = px, ny = py + 1;
             final int enter;
             if (hypoCache != null && _key(nx, ny) == changedKey) {
@@ -667,7 +664,7 @@ class PathFinder {
               }
             }
             if (enter != _noIndex && (enter != _goalOnlyIndex || nx == tx && ny == ty)) {
-              if (!inS) {
+              if (ipy >= _window - 1) {
                 _leftWindow = true;
                 return null;
               }
@@ -676,8 +673,7 @@ class PathFinder {
               open.add(base + (nx - tx).abs() + (ny - ty).abs(), at);
             }
           }
-          final inN = ipy > 0;
-          if (back != 3 && (!inN || _newer(cell[slot - 1], gen, base))) {
+          if (back != 3 && (ipy <= 0 || _newer(cell[slot - 1], gen, base))) {
             final nx = px, ny = py - 1;
             final int enter;
             if (hypoCache != null && _key(nx, ny) == changedKey) {
@@ -704,7 +700,7 @@ class PathFinder {
               }
             }
             if (enter != _noIndex && (enter != _goalOnlyIndex || nx == tx && ny == ty)) {
-              if (!inN) {
+              if (ipy <= 0) {
                 _leftWindow = true;
                 return null;
               }
