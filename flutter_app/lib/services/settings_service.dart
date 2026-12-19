@@ -18,6 +18,19 @@ class SettingsService {
     await prefs.setString(_aiDifficultyKey, name);
   }
 
+  static const _mapStyleKey = 'setting_map_style';
+
+  /// The map style the player chose last (a name of MapStyle), if any.
+  static Future<String?> loadMapStyle() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getString(_mapStyleKey);
+  }
+
+  static Future<void> saveMapStyle(String name) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_mapStyleKey, name);
+  }
+
   static const _gameSetupKey = 'setting_game_setup';
 
   /// The opponents, map size and start distance chosen for the last game.
