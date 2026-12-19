@@ -345,6 +345,42 @@ Tests: `world_image_test.dart` (the picture, its colours, borders and gold, made
 `world_overview_test.dart` and `nation_view_test.dart` (names by zoom, phone layout, fixed mark size). The
 Europe picture was looked at in a phone and a desktop size (real fonts, see the log).
 
+## Zooming far out on the map (all game modes, on the owner's wish)
+
+The map could only zoom out to 0.25 (a few thousand tiles), so Europe (592 x 517 tiles) was never in one picture.
+Now the 3D map zooms out until **the whole shown world is on the screen** and the view goes over, without a jump,
+into the world picture (`ui3d/camera/iso_camera.dart`, `ui3d/render/far_world_painter.dart`,
+`ui3d/widgets/game_map_3d.dart`). It is the map's zoom, so it holds in every game mode (free game, scenario); the
+game itself, the computer players and the rules are untouched.
+
+- **The zoom floor** is where the shown world fits the screen (`IsoCamera.fitZoom`, with the upright turn below
+  taken into account): the tiles explored with fog of war, the box of the world without it (see "Fog of war
+  display"), all of Europe in the scenario. A world that fits at 0.25 keeps exactly the old range (a young free
+  game looks as it always did), the lowest zoom is 0.01. The floor grows with the explored land.
+- **Three steps, by zoom** (the constants are in `IsoCamera`; first values): from 0.22 to 0.15 the picture of the
+  whole world (`WorldImage`, the same as the overview's: a pixel a tile, country colours, borders) fades in over
+  the terrain while the terrain's things (units, buildings) fade out; at 0.15 the terrain is no longer drawn at
+  all (so the far view costs one image, a few hundred small city marks and some names, not thousands of
+  terrain chunks). From 0.12 to 0.06 the world **turns upright**: the isometric tilt is blended into a flat
+  map with north up and square tiles, as the world overview shows it (the camera's projection is one blend of the
+  two, so the picture, the marks and the mini map's frame all follow). At the floor of a large world it is flat.
+- **Marks**: the own cities larger, the cities of the others (those the display shows) as small marks; in the
+  Europe scenario the names of the countries, the own one in gold, once the map is upright (an overlapping name is
+  left out). Units and the other buildings are not drawn in the far view.
+- **Input**: drag, pinch, mouse wheel and the zoom buttons work as before (the world is kept in view: at most 15 %
+  of a side stays empty, and a world smaller than the screen is centred); a **tap** on the far view (where nothing
+  can be selected) flies to the place and zooms in to 0.35. Taps on the terrain are as before.
+- **The picture is made in the background** (6 ms slices a frame, `WorldImage.ensure(background: true)`) as soon as
+  the map is zoomed out below 0.5, so it is there when the far view fades in; the old picture stays until the
+  new one is done (with fog of war it is made again when the explored land changes).
+
+Tests: `camera_test.dart` (twelve: the blend of the projection, round trips at every zoom, zooming and dragging keep
+the point under the finger, the fit and the floor, keeping the world in view), `far_view_test.dart` (ten: old range
+for small worlds, the floor and the flat whole world, the fade, the marks, tap-to-zoom, a drag cannot lose the world,
+the Europe names and picture). Looked at in rendered pictures (real fonts) at zoom 0.25, 0.19, 0.16, 0.13, 0.10,
+0.08, 0.06 and the floor. **Not yet seen in a running game on a phone or in a browser**: how it feels (the steps
+are first values), and how the web copes (the picture is built on one thread).
+
 ## Start cities by country (capital included; by GDP)
 
 9: Germany, United Kingdom, France, Italy, Spain (GDP from 1,000 billion US dollars).
@@ -428,3 +464,5 @@ beyond the selection at the start, cities by GDP, the country list). Real findin
   Real city names first (see "Real city names"), then a readable overview, then zooming far out on the map.
 - 2026-12-19: real city names merged (#221). World overview made readable (see "World overview made readable"):
   the land as one picture, marks and names of fixed size by zoom without overlaps, a phone layout.
+- 2026-12-19: zooming far out (see "Zooming far out on the map"), asked for by the owner for all modes; the
+  overview readability (#222) is merged.
