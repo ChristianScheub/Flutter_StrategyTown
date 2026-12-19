@@ -301,24 +301,28 @@ class Tactics {
     // where it stands, how far it strikes from there and with all its actions
     // (-1: not at all), and how many strikes it makes if the tile is within
     // its reach (as [_strikesOn]).
-    final nx = Int32List(count), ny = Int32List(count);
+    // (The place and the farthest it strikes from are one array, four numbers
+    // each: most enemies are passed with one test on them.)
+    final xyl = Int32List(count * 4);
     final reach = Int32List(count), outer = Int32List(count), inReach = Int32List(count);
     final turns = _enemyTurns, reaches = _enemyReach, actions = _enemyActions;
     for (var j = 0; j < count; j++) {
       final i = at[j];
-      nx[j] = xs[i];
-      ny[j] = ys[i];
+      xyl[4 * j] = xs[i];
+      xyl[4 * j + 1] = ys[i];
       final k = turns[i];
       if (k == 0) {
         reach[j] = -1;
         outer[j] = -1;
+        xyl[4 * j + 2] = -1;
       } else {
         reach[j] = reaches[i];
         outer[j] = k >= 2 ? reaches[i] + actions[i] : -1;
         inReach[j] = k >= 2 ? 2 : 1;
+        xyl[4 * j + 2] = outer[j] > reach[j] ? outer[j] : reach[j];
       }
     }
-    return _Near(out, at.sublist(0, count), nx, ny, reach, outer, inReach);
+    return _Near(out, at.sublist(0, count), xyl, reach, outer, inReach);
   }
 
   bool _ready = false;
@@ -369,20 +373,16 @@ class Tactics {
       _damageKnown = Uint8List(count);
     }
     final damages = _damages, known = _damageKnown, units = near.units;
-    final xs = near.x, ys = near.y, reach = near.reach, outer = near.outer, inReach = near.inReach;
+    final xyl = near.xyl, reach = near.reach, inReach = near.inReach;
     final px = p.x, py = p.y;
     var sum = 0.0;
-    for (var j = 0; j < count; j++) {
-      // How many strikes the enemy makes on [p] before my next turn (as [_strikesOn]).
-      final d = (xs[j] - px).abs() + (ys[j] - py).abs();
-      int strikes;
-      if (d <= reach[j]) {
-        strikes = inReach[j];
-      } else if (d <= outer[j]) {
-        strikes = 1;
-      } else {
-        continue;
-      }
+    for (var j = 0, k = 0; j < count; j++, k += 4) {
+      // How many strikes the enemy makes on [p] before my next turn (as
+      // [_strikesOn]): none beyond its farthest reach; within its own reach all
+      // it has, otherwise (within the farther reach) one.
+      final d = (xyl[k] - px).abs() + (xyl[k + 1] - py).abs();
+      if (d > xyl[k + 2]) continue;
+      final strikes = d <= reach[j] ? inReach[j] : 1;
       double dmg;
       if (known[j] != 0) {
         dmg = damages[j];
@@ -400,12 +400,12 @@ class Tactics {
   double _enemyPowerNear(Position p, _Near near) {
     if (!_ready) _prepare();
     final at = near.at, count = at.length, power = _enemyPower, known = _enemyPowerKnown;
-    final xs = near.x, ys = near.y, reach = near.reach, outer = near.outer;
+    final xyl = near.xyl;
     final px = p.x, py = p.y;
     var sum = 0.0;
-    for (var j = 0; j < count; j++) {
-      final d = (xs[j] - px).abs() + (ys[j] - py).abs();
-      if (d > reach[j] && d > outer[j]) continue;
+    for (var j = 0, k = 0; j < count; j++, k += 4) {
+      final d = (xyl[k] - px).abs() + (xyl[k + 1] - py).abs();
+      if (d > xyl[k + 2]) continue;
       final i = at[j];
       if (known[i] == 0) {
         power[i] = AiView.powerOf(state, enemies[i]);
@@ -630,11 +630,12 @@ final class _DamageTable {
 
 /// The enemies near a tile: their units, and their places in [Tactics.enemies].
 final class _Near {
-  _Near(this.units, this.at, this.x, this.y, this.reach, this.outer, this.inReach);
+  _Near(this.units, this.at, this.xyl, this.reach, this.outer, this.inReach);
   final List<Unit> units;
   final Int32List at;
-  // Per enemy of [units]: its place, how far it strikes, how far with all its
-  // actions, and its strikes when in reach (see [Tactics._nearUncached]).
-  final Int32List x, y, reach, outer, inReach;
+  // Per enemy of [units]: its place and the farthest it strikes (four numbers
+  // each: x, y, that distance, unused), how far it strikes, how far with all
+  // its actions, and its strikes when in reach (see [Tactics._nearUncached]).
+  final Int32List xyl, reach, outer, inReach;
   bool get isEmpty => units.isEmpty;
 }
