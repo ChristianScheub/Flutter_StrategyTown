@@ -1,0 +1,57 @@
+import 'package:flutter/foundation.dart' show ValueListenable;
+import 'package:flutter/painting.dart' show EdgeInsets;
+import 'package:flutter/widgets.dart' show Rect;
+import 'package:game_core/game_core.dart';
+
+import '../ui3d/camera/iso_camera.dart' show TileRect;
+import '../ui3d/plan/wall_plan_draft.dart' show WallPlanView;
+import '../ui3d/render/city_zones.dart';
+import '../ui3d/render/defense_view.dart';
+import '../ui3d/render/scene_painter.dart' show PlacementGhost;
+import '../ui3d/widgets/game_map_3d.dart' show MapTileInput;
+import '../widgets/game_map.dart' show GameMap;
+
+/// Everything a map renderer is given to draw the map and to report taps back.
+///
+/// It is the same for every renderer, so the game screen builds it once and the
+/// chosen [MapRenderer] turns it into a widget. [map] describes the game state
+/// (tiles, units, buildings, selection, fog of war, routes) and carries the
+/// callbacks for taps; the other fields are the overlays and layout hints the
+/// screen adds on top.
+class MapRenderInput {
+  final GameMap map;
+  final ValueListenable<PlacementGhost?>? ghost;
+  final ValueListenable<WallPlanView?>? wallPlan;
+  final MapTileInput? planInput;
+  final ValueListenable<TileRect?>? frame;
+  final ValueListenable<List<Rect>>? covered;
+  final DefenseView? defense;
+  final CityZoneView? cityZones;
+  final Position? focusTarget;
+  final Set<Position>? attackTargets;
+  final void Function(Position at, UnitType type)? onTroopTap;
+  final Set<String> passengers;
+  final EdgeInsets controlsInsets;
+  final bool showPosition;
+
+  /// Called once when the renderer cannot draw and shows the classic map instead.
+  final void Function(Object reason)? onFallback;
+
+  const MapRenderInput({
+    required this.map,
+    this.ghost,
+    this.wallPlan,
+    this.planInput,
+    this.frame,
+    this.covered,
+    this.defense,
+    this.cityZones,
+    this.focusTarget,
+    this.attackTargets,
+    this.onTroopTap,
+    this.passengers = const {},
+    this.controlsInsets = EdgeInsets.zero,
+    this.showPosition = true,
+    this.onFallback,
+  });
+}
