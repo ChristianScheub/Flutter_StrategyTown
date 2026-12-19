@@ -186,28 +186,71 @@ class Perception {
 
   /// [of] with [vision] and [side] as [Vision.of] and [Vision.sideOf] give them.
   static GameState _of(GameState state, String player, Vision vision, Set<String> side) {
-    final units = <Unit>[
-      for (final u in state.units)
-        if (side.contains(u.ownerID) || vision.sees(u.position)) u,
-    ];
-    final shown = <String>{};
+    // The answers by tile of this look (units stand in stacks, and the
+    // buildings are asked about the same tiles), and by owner (a player's
+    // strings are mostly one object).
+    if (++_lookGen >= 0x3fffffff) {
+      _lookStamp.fillRange(0, _lookStamp.length, 0);
+      _lookGen = 1;
+    }
+    String? owner1, owner2;
+    var side1 = false, side2 = false;
+    bool onSide(String owner) {
+      if (identical(owner, owner1)) return side1;
+      if (identical(owner, owner2)) return side2;
+      final answer = side.contains(owner);
+      owner2 = owner1;
+      side2 = side1;
+      owner1 = owner;
+      side1 = answer;
+      return answer;
+    }
+
+    final allUnits = state.units;
+    final units = <Unit>[];
+    for (var i = 0; i < allUnits.length; i++) {
+      final u = allUnits[i];
+      if (onSide(u.ownerID) || _seesAt(vision, u.position)) units.add(u);
+    }
+    final allBuildings = state.buildings;
+    final shown = IdTable(allBuildings.length);
     final buildings = <Building>[];
-    for (final b in state.buildings) {
-      if (side.contains(b.ownerID) || vision.sees(b.position)) {
+    for (var i = 0; i < allBuildings.length; i++) {
+      final b = allBuildings[i];
+      if (onSide(b.ownerID) || _seesAt(vision, b.position)) {
         buildings.add(b);
-        shown.add(b.id);
+        shown.put(b.id, 0);
       }
     }
-    for (final r in remembered(state, player)) {
-      final b = r.building;
+    // Each remembered building is once in the list (by id): only the shown
+    // ones need to be looked for.
+    final memory = remembered(state, player);
+    for (var i = 0; i < memory.length; i++) {
+      final b = memory[i].building;
       // A tile in sight shows what stands there now.
-      if (shown.contains(b.id) || side.contains(b.ownerID) || vision.sees(b.position)) continue;
+      if (shown.containsKey(b.id) || onSide(b.ownerID) || _seesAt(vision, b.position)) continue;
       buildings.add(b);
-      shown.add(b.id);
     }
     // Who is still in is known to all (the players list shows it): a player
     // out of sight is not taken for eliminated.
     return state.copyWith(units: units, buildings: buildings, playersIn: _playersIn(state));
+  }
+
+  static int _lookGen = 0;
+  static final Int32List _lookStamp = Int32List(1024), _lookX = Int32List(1024), _lookY = Int32List(1024);
+  static final Uint8List _lookValue = Uint8List(1024);
+
+  /// [Vision.sees] for [p], the answer kept by tile for this look.
+  static bool _seesAt(Vision vision, Position p) {
+    final x = p.x, y = p.y;
+    final slot = (x * 1009 + y) & 1023;
+    if (_lookStamp[slot] == _lookGen && _lookX[slot] == x && _lookY[slot] == y) return _lookValue[slot] != 0;
+    final answer = vision.sees(p);
+    _lookStamp[slot] = _lookGen;
+    _lookX[slot] = x;
+    _lookY[slot] = y;
+    _lookValue[slot] = answer ? 1 : 0;
+    return answer;
   }
 
   static Set<String> _playersIn(GameState state) => {
@@ -218,16 +261,29 @@ class Perception {
   /// What [player] and its allies remember, each building once (the latest
   /// sighting), in the order of the building ids.
   static List<RememberedBuilding> remembered(GameState state, String player) {
+    final side = Vision.sideOf(state, player);
+    // The memories of the side only change when a new one is made: the list
+    // worked out from the same ones is kept per player.
+    final memories = <FogMemory>[
+      for (final id in side) state.fogMemory[id] ?? FogMemory.empty,
+    ];
+    final kept = _rememberedKept[player];
+    if (kept != null && identical(kept.side, side) && kept.sameMemories(memories)) return kept.result;
     final out = <String, RememberedBuilding>{};
-    for (final id in Vision.sideOf(state, player)) {
-      for (final e in (state.fogMemory[id] ?? FogMemory.empty).buildings.entries) {
+    var k = 0;
+    for (final _ in side) {
+      for (final e in memories[k++].buildings.entries) {
         final had = out[e.key];
         if (had == null || e.value.round > had.round) out[e.key] = e.value;
       }
     }
     final ids = out.keys.toList()..sort();
-    return [for (final id in ids) out[id]!];
+    final result = [for (final id in ids) out[id]!];
+    _rememberedKept[player] = _RememberedKept(side, memories, result);
+    return result;
   }
+
+  static final Map<String, _RememberedKept> _rememberedKept = {};
 
   /// When [player] last saw building [id] (null: it sees it now or never did).
   static int? lastSeen(GameState state, String player, String id) {
@@ -836,6 +892,22 @@ final class _SeenNow {
       i = (i + 1) & mask;
     }
     return null;
+  }
+}
+
+/// What [Perception.remembered] answered for the memories it was made from.
+final class _RememberedKept {
+  final Set<String> side;
+  final List<FogMemory> memories;
+  final List<RememberedBuilding> result;
+  _RememberedKept(this.side, this.memories, this.result);
+
+  bool sameMemories(List<FogMemory> now) {
+    if (now.length != memories.length) return false;
+    for (var i = 0; i < now.length; i++) {
+      if (!identical(now[i], memories[i])) return false;
+    }
+    return true;
   }
 }
 
