@@ -190,13 +190,14 @@ class TerrainEvents {
   static final Map<String, ({List<Position> rivers, List<Position> coast})> _scans = {};
 
   /// The river tiles and the coast of seas and lakes round ([home]), worked
-  /// out from a map made from the seed alone (so it never depends on what has
-  /// happened to the real one, and the same on every run).
+  /// out from a map made from the seed alone (and the fixed map of a scenario,
+  /// if the game has one), so it never depends on what has happened to the real
+  /// one, and the same on every run.
   static ({List<Position> rivers, List<Position> coast}) scan(GameState state, Position home) {
-    final k = '${state.map.seed}|${state.map.style.name}|${home.x},${home.y}';
+    final k = '${state.map.seed}|${state.map.style.name}|${state.map.scenario}|${home.x},${home.y}';
     final known = _scans[k];
     if (known != null) return known;
-    final fresh = TileMap(seed: state.map.seed, style: state.map.style);
+    final fresh = TileMap(seed: state.map.seed, style: state.map.style, scenario: state.map.scenario);
     final rivers = <Position>[];
     final coast = <Position>[];
     bool water(int x, int y) => fresh.getTileAt(x, y).type == TileType.water;

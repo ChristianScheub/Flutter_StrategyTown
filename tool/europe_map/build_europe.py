@@ -11,8 +11,9 @@ GitHub into the cache directory (default ~/.cache/strategytown-europe), once:
 Writes packages/game_core/lib/src/models/map/europe_data.dart: a raster of the
 map (one byte per tile: 0 sea, 1 free land, 2.. the countries in the order of
 `europeNations`) and the country table with the start cities. The output is a
-pure function of the inputs and the constants below: running it again changes
-nothing.
+pure function of the inputs and the constants below: with the same inputs, running it again changes
+nothing. The inputs come from the master branch of Natural Earth, which can change; the SHA-256 of the
+files the committed data was made from is in INPUT_SHA256 below and a different file is reported.
 
 Map: Lambert azimuthal equal-area around 15 E, 53 N, 8 km per tile, tile (0, 0)
 in the middle, y grows to the south. Russia and every land that is not one of
@@ -21,6 +22,7 @@ land.
 """
 import argparse
 import base64
+import hashlib
 import json
 import math
 import os
@@ -34,6 +36,11 @@ from PIL import Image, ImageDraw
 BASE = 'https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/'
 COUNTRIES = 'ne_50m_admin_0_countries.geojson'
 PLACES = 'ne_10m_populated_places_simple.geojson'
+# The files `europe_data.dart` was made from (fetched 2026-12-19).
+INPUT_SHA256 = {
+    COUNTRIES: '3e458fc036ad0a66411f2c1e6cac49c5d7bfb81cb1123bc513b22511a2b7fdeb',
+    PLACES: 'fd3fa867a320cbd5c5b6bb5bc550afeec2939fb2cef688e508007282a55ac42f',
+}
 
 KM_PER_TILE = 8.0
 SS = 4  # supersampling per axis
@@ -106,8 +113,12 @@ def fetch(cache, name):
         os.makedirs(cache, exist_ok=True)
         print('downloading', name, file=sys.stderr)
         urllib.request.urlretrieve(BASE + name, path)
-    with open(path, encoding='utf-8') as f:
-        return json.load(f)
+    with open(path, 'rb') as f:
+        raw = f.read()
+    if hashlib.sha256(raw).hexdigest() != INPUT_SHA256.get(name):
+        print('WARNING: %s is not the file the committed data was made from (SHA-256 differs); '
+              'the output may differ from europe_data.dart' % name, file=sys.stderr)
+    return json.loads(raw.decode('utf-8'))
 
 
 def laea(lon, lat):

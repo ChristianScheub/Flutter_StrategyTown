@@ -99,7 +99,7 @@ difficulty, the existing win rule.
 
 - `GameSetup.scenario` (`'europe'` or null) and `GameSetup.nation` (country id), JSON only when set. For a
   scenario `levels[0]` is the one level of all computer players. The start sets the map with
-  `TileMap(seed:, scenario: 'europe')` and gives every country without iron on its land a few deposits.
+  `TileMap(seed:, scenario: 'europe')` and gives a country without iron within 12 tiles of its capital two deposits (a mountain with iron outside every city's land).
 - `EuropeStartService` (new file in `services/controlService/`, provider `europeStartServiceProvider`),
   called from the one-line hook in `InitGameForGuiService.initSinglePlayerGame` when
   `setup.scenario == 'europe'`: sets the fixed map, adds the players (the chosen country is
@@ -108,12 +108,15 @@ difficulty, the existing win rule.
   resources, adds iron where there is none, applies the level's `AiHandicap`, then fog, spacing, diplomacy
   and events as in a free game.
 - Where a city goes: the nearest free grass tile of the country to its real site, up to 10 tiles away (the
-  capital up to 14). The ordinary generator makes forests and mountains in blocks, and a real city can lie
-  in one (there is no grass within 6 tiles of Prague); the terrain is not changed for it.
+  capital up to 24). The ordinary generator makes forests and mountains in blocks, and a real city can lie
+  in one (there is no grass within 6 tiles of Prague, and round Belgrade the block is about 16 tiles wide);
+  the terrain is not changed for it. The start cities are founded before the chosen city spacing is set, so
+  with a wide spacing they stand closer together than a city founded later may.
 - Measured over 10 seeds: the start takes 0.25 to 0.65 s (native, JIT), 268 cities in all, every country has
-  at least 6 (the capital and 5), almost always as many as planned (Serbia fell short in 1 of 10). The
-  capital is the first city founded: when no tile near the real capital is free it can be a long way off
-  (Serbia, one seed of 10: 36 tiles, about 290 km). A known limit of this first version.
+  at least 6 (the capital and 5), almost always as many as planned (Serbia fell short in 1 of 12 seeds). The
+  capital is the first city founded. With the first reach of 14 the capital of Serbia fell back to another
+  city in 4 or 5 seeds of 10 to 12 (up to 36 tiles from Belgrade); with 24 it stays within 18 tiles (about
+  145 km) in 12 of 12 (found by the review, see WP6).
 - Tests: `europe_start_test.dart` (set-up JSON, the players, the chosen country and the default, one level for
   all, cities on their own land and apart, settler and resources by cities, iron near every capital, the
   deposits are walkable mountains outside city land, the options, the head start of a level, same seed same
@@ -145,8 +148,8 @@ difficulty, the existing win rule.
 | 2 | Fixed Europe map through `TileMap(scenario:)` | merged after its checks | #206 |
 | 3 | Start service, `GameSetup` fields, smoke test | merged | #209 |
 | 4 | Screens | merged | #210 |
-| 5 | Measurement and AI behaviour report (only at the end, report only) | in review | #211 |
-| 6 | Review by Opus, fixes, close the plan | open | - |
+| 5 | Measurement and AI behaviour report (only at the end, report only) | merged | #211 |
+| 6 | Review by Opus, fixes, close the plan | in review | #213 |
 
 ## How the work is run (autonomous)
 
@@ -191,8 +194,9 @@ the 10 rounds up to the mark; ranges are different seeds):
   round 91) or 90 (Easy); the first cities change hands at about round 90 to 100 (Hard: 304 cities at round 71,
   312 at 91, 361 at 141; the first countries are out at about round 100: 35 players at 101, 33 at 141). Easy
   has lost nobody by round 150 (355 cities). Nobody has won by round 150.
-- The computer players do not found more cities early: the number stays at the start's 303 or 304 for the
-  first 100 rounds (each country already holds 6 to 9 cities); later it grows by conquest and by founding.
+- The computer players found few cities early: 268 at the start, about 303 after the first rounds (each of the
+  36 start settlers founds one), then almost constant until about round 100 (each country already holds 6 to
+  9 cities); later it grows by conquest and by founding.
 - Not measured: the browser build (one thread, JavaScript). A round that takes 3 s natively at round 100
   will take much longer there; with 36 players that is the known separate problem (see the owner's rule
   above), not solved here.
@@ -205,8 +209,33 @@ Czechia, Romania (from 250 billion).
 7: Portugal, Greece, Hungary, Ukraine, Slovakia, Bulgaria, Belarus, Croatia, Lithuania, Slovenia, Serbia
 (from 50 billion).
 6: Latvia, Estonia, Western Balkans, Iceland, Bosnia and Herzegovina, Albania, Moldova (below 50 billion).
-Planned in all: 268 cities in 36 countries. In 10 test starts every country got its planned number except
+Planned in all: 268 cities in 36 countries. In 12 test starts every country got its planned number except
 Serbia once.
+
+## Review by Opus (WP6)
+
+An Opus agent reviewed the whole topic against the rules above (files, not my conclusions). No critical
+finding; rules 1 to 5 hold (free game unchanged, nothing under `agents/` touched, no new logic or interface
+beyond the selection at the start, cities by GDP, the country list). Real findings, each checked and fixed
+(the test of the fix fails without it):
+
+- **Floods used the wrong map** (`TerrainEvents.scan` made its comparison map without the scenario, so it
+  looked for rivers a generated world has and Europe does not, and many coast countries got no flood at
+  all). Now it uses the scenario too, and the cache key has it. A free game is untouched (scenario null).
+- **The map did not open on the player's capital** (`cameraPosition` stayed at the origin, 65 to 460 tiles
+  away). The start now sets it to the capital of the human country.
+- **A test was green only for one seed** (the capital is the first city and near the real one): now six
+  seeds, and the reach of the capital was raised from 14 to 24 (see above).
+- Small: no level, an unknown one or one that cannot be played fell back silently to a default profile
+  (now Easy, set explicitly, also in the set-up screen); two tests did not compare the map (they do now);
+  the plan said more than the code does (iron, the city numbers, the Serbia numbers, all corrected here); the
+  generator's inputs are the master branch of Natural Earth, so their SHA-256 is recorded and a different
+  file is reported.
+- Not done on purpose: a test that pins the free game's start to a fixed checksum of the old code (it would
+  break whenever someone else changes the start or the computer players; `determinism_check` is the guard).
+  Known, not changed: the "Starting zoom" option has no effect on the way from the start screen (the same
+  for the free game), the start runs in one go (on the web the screen will stand still for a moment after
+  "Start game"), a double tap opens two menus (as in the free game).
 
 ## Open points and risks
 
@@ -238,3 +267,6 @@ Serbia once.
 - 2026-12-19: WP4 merged (#210). WP5 (in review): `tool/europe_sim.dart` and the measurements above. The
   check of this file against the code (a Haiku agent, read afterwards) found three real slips, now fixed: a
   stale map size, a command without its directory, and the status of WP4.
+- 2026-12-19: WP5 merged (#211). WP6 (in review): the findings of the Opus review fixed (floods, camera,
+  capital reach, level fallback, tests, plan text, generator input check); the free game's checksums are
+  unchanged (`determinism_check`).

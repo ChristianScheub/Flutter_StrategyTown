@@ -212,6 +212,12 @@ void main() {
       expect(s.levels, ['medium']);
       expect(EuropeSetupScreen.normalize(const GameSetup(nation: 'FRA')).nation, 'FRA');
     });
+
+    test('falls back to Easy for a level that is unknown or cannot be played', () {
+      expect(EuropeSetupScreen.normalize(const GameSetup(levels: ['nonsense'])).levels, ['easy']);
+      expect(EuropeSetupScreen.normalize(const GameSetup(levels: ['veryHard'])).levels, ['easy']);
+      expect(EuropeSetupScreen.normalize(const GameSetup(levels: ['hardRules'])).levels, ['hardRules']);
+    });
   });
 
   group('what is remembered', () {

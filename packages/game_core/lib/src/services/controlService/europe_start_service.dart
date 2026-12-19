@@ -34,8 +34,10 @@ class EuropeStartService {
   /// How far from its site in the table (counted along the grid) a city may be
   /// moved to find a free grass tile of its country: the ordinary generator
   /// makes forests and mountains in blocks, and a real city can lie in one. The
-  /// capital may move farther, so that it stays the first city.
-  static const int capitalReach = 14;
+  /// capital may move farther, so that it stays the first city (the block of forest and
+  /// mountain round Belgrade is about 16 tiles wide: with 24 the capital of Serbia is at most
+  /// 18 tiles from the real one in 12 seeds).
+  static const int capitalReach = 24;
   static const int cityReach = 10;
 
   /// The country of the set-up (the default one when it names none).
@@ -65,12 +67,11 @@ class EuropeStartService {
         if (!controller.addAIPlayer(n.name, playerId: id)) return false;
         playerOf[n.id] = id;
       }
-      // One level for all computer players.
-      final level = AiDifficulty.byName(setup.levels.first);
-      if (level != null && level.available) {
-        for (final e in playerOf.entries) {
-          if (e.value != humanId) notifier.setAiPlayerProfile(e.value, level.profile);
-        }
+      // One level for all computer players (Easy when the set-up names none, an unknown one or one that cannot be played).
+      final named = AiDifficulty.byName(setup.levels.firstOrNull ?? '');
+      final level = named != null && named.available ? named : AiDifficulty.easy;
+      for (final e in playerOf.entries) {
+        if (e.value != humanId) notifier.setAiPlayerProfile(e.value, level.profile);
       }
       controller.switchToPlayer(humanId);
 
@@ -107,6 +108,8 @@ class EuropeStartService {
         final handicap = notifier.aiProfileOf(e.value).handicap;
         if (!handicap.isNone) state = AiHandicap.applyAtStart(state, e.value, handicap);
       }
+      // The map opens on the capital of the country the player plays.
+      state = state.copyWith(cameraPosition: capitals[human.id]);
       notifier.updateState(state);
 
       notifier.setFogOfWar(setup.fogOfWar);
