@@ -1,0 +1,275 @@
+import 'dart:ui' as ui;
+
+import 'package:flutter/painting.dart';
+import 'package:flutter_city_frontend/ui3d/render/model_cache.dart';
+import 'package:flutter_city_frontend/ui3d/render/models.dart';
+import 'package:flutter_city_frontend/ui3d/render/scene.dart';
+import 'package:flutter_city_frontend/ui3d/render/sprite_cache.dart';
+import 'package:flutter_city_frontend/ui3d/theme/ui3d_theme.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:game_core/game_core.dart';
+
+import 'fake_map.dart';
+
+/// A 2x screen; the zoom varies.
+const double _dpr = 2.0;
+
+SceneObject _building(Building b, Offset ground, {bool own = true, List<WallLink> links = const []}) => SceneObject(
+      kind: SceneKind.building,
+      id: b.id,
+      position: b.position,
+      own: own,
+      building: b,
+      ground: ground,
+      hitBox: Rect.fromCenter(center: ground.translate(0, -30), width: 60, height: 70),
+      order: ground.dy,
+      links: links,
+    );
+
+SceneObject _unit(Unit u, Offset ground, {bool own = true}) => SceneObject(
+      kind: SceneKind.unit,
+      id: u.id,
+      position: u.position,
+      own: own,
+      unit: u,
+      ground: ground,
+      hitBox: Rect.fromCenter(center: ground.translate(0, -12), width: 24, height: 34),
+      order: ground.dy,
+    );
+
+/// A grid of every building (two levels) and every land unit, standing on
+/// whole device pixels (a sprite then draws exactly what the shapes draw).
+List<(SceneObject, Color)> _objects(double zoom, {Offset nudge = Offset.zero}) {
+  final px = 1 / (zoom * _dpr);
+  final shift = Offset(nudge.dx * px, nudge.dy * px);
+  final out = <(SceneObject, Color)>[];
+  var i = 0;
+  for (final type in BuildingType.values) {
+    for (final level in [1, 4]) {
+      var b = Building.create(type, const Position(x: 0, y: 0), ownerID: 'me');
+      b = b.copyWith(level: level, currentHealth: level == 4 ? (b.maxHealth * 0.6).round() : null);
+      final at = Offset(px * (60 + (i % 10) * 100), px * (110 + (i ~/ 10) * 90)) + shift;
+      final links = type == BuildingType.wall && level == 4
+          ? const [WallLink(1, 0, 0.5, 0), WallLink(0, 1, 0.72, 3.5)]
+          : const <WallLink>[];
+      out.add((_building(b, at, links: links), level == 1 ? Ui3dTheme.ownColor : Ui3dTheme.enemyColors.first));
+      i++;
+    }
+  }
+  var k = 0;
+  for (final type in UnitType.values) {
+    final u = TestUnit(
+        id: 'u$k', position: const Position(x: 0, y: 0), ownerID: 'me', type: type, actionsLeft: k % 2,
+        hp: k % 3 == 0 ? 3 : null);
+    if (u.isAir || u.isNaval || type == UnitType.virtualTower) continue;
+    final at = Offset(px * (40 + (k % 16) * 50), px * (620 + (k ~/ 16) * 60)) + shift;
+    out.add((_unit(u, at), k.isEven ? Ui3dTheme.ownColor : Ui3dTheme.enemyColors[1]));
+    k++;
+  }
+  return out;
+}
+
+const int _w = 900, _h = 760;
+
+/// The objects as pixels (device pixels): drawn by [draw] on the grass, in
+/// the scene's transform for [zoom].
+Future<List<int>> _sheet(double zoom, void Function(Canvas canvas) draw, {double tx = 0, double ty = 0}) async {
+  final recorder = ui.PictureRecorder();
+  final canvas = Canvas(recorder);
+  canvas.drawRect(Rect.fromLTWH(0, 0, _w.toDouble(), _h.toDouble()), Paint()..color = Ui3dTheme.grass);
+  canvas.scale(_dpr);
+  canvas.translate(tx, ty);
+  canvas.scale(zoom);
+  draw(canvas);
+  final picture = recorder.endRecording();
+  final image = await picture.toImage(_w, _h);
+  final bytes = await image.toByteData(format: ui.ImageByteFormat.rawRgba);
+  picture.dispose();
+  image.dispose();
+  return bytes!.buffer.asUint8List();
+}
+
+/// A model painter whose sprites are on at once, whatever the frame costs.
+ModelPainter _spritePainter() => ModelPainter(spriteSettleMs: 0, spriteBudgetUs: 1 << 30);
+
+/// How many values (of the four per pixel) differ by more than [by], and the
+/// largest difference.
+(int, int) _compare(List<int> a, List<int> b, {int by = 24}) {
+  var off = 0, worst = 0;
+  for (var i = 0; i < a.length; i++) {
+    final d = (a[i] - b[i]).abs();
+    if (d > by) off++;
+    if (d > worst) worst = d;
+  }
+  return (off, worst);
+}
+
+void main() {
+  for (final zoom in [0.3, 0.4, 0.5]) {
+    test('at zoom $zoom a sprite looks like its shapes: nothing cut off, flags wave alike', () async {
+      final grid = SpriteGrid(zoom, _dpr, 0, 0);
+      final objects = _objects(zoom);
+      final flat = ModelPainter();
+      final sprites = _spritePainter();
+      Future<List<int>> shapesAt(double t) => _sheet(zoom, (canvas) {
+            flat.beginFrame();
+            for (final (o, owner) in objects) {
+              if (o.building case final b?) {
+                flat.building(canvas, b, o.ground, owner, t, links: o.links);
+              } else {
+                flat.unit(canvas, o.unit!, o.ground, o.lift, owner, t);
+              }
+            }
+          });
+      // The first frame makes the sprites (at t = 0.7) and plays them, the
+      // later ones play them from the objects' slots, at other times too: the
+      // moving parts move, nothing else does.
+      for (final t in [0.7, 0.7, 2.9, 5.35]) {
+        final shapes = await shapesAt(t);
+        final fromSprites = await _sheet(zoom, (canvas) {
+          sprites.beginFrame(sprites: grid);
+          for (final (o, owner) in objects) {
+            sprites.cachedObject(canvas, o, owner, t);
+          }
+        });
+        final (off, worst) = _compare(shapes, fromSprites);
+        expect(off, 0, reason: 'at t=$t $off values off by more than 24 (worst $worst)');
+        expect(worst, lessThan(32));
+      }
+      expect(sprites.spriteCount, greaterThan(30));
+      flat.dispose();
+      sprites.dispose();
+    });
+  }
+
+  // Between pixels: the camera pans by fractions of pixels, and models stand
+  // anywhere. The sprites go where the shapes would, give or take half a pixel.
+  for (final zoom in [0.3, 0.5]) {
+    test('at zoom $zoom, off the pixel grid, panning or still, sprites look like their shapes', () async {
+      const tx = 13.37, ty = -7.61;
+      final objects = _objects(zoom, nudge: const Offset(0.43, 0.29));
+      final flat = ModelPainter();
+      final sprites = _spritePainter();
+      final grid = SpriteGrid(zoom, _dpr, tx, ty);
+      for (final t in [0.7, 3.1]) {
+        final shapes = await _sheet(zoom, tx: tx, ty: ty, (canvas) {
+          flat.beginFrame();
+          for (final (o, owner) in objects) {
+            if (o.building case final b?) {
+              flat.building(canvas, b, o.ground, owner, t, links: o.links);
+            } else {
+              flat.unit(canvas, o.unit!, o.ground, o.lift, owner, t);
+            }
+          }
+        });
+        // Frame one: the camera has just moved (sprites unsnapped); frame two: it stands still (snapped).
+        for (final still in [false, true]) {
+          final played = await _sheet(zoom, tx: tx, ty: ty, (canvas) {
+            sprites.beginFrame(sprites: grid);
+            for (final (o, owner) in objects) {
+              sprites.cachedObject(canvas, o, owner, t);
+            }
+          });
+          // A place half a pixel off moves a hard edge by up to half a pixel: a quarter of the edge
+          // pixels differ much. Everything else has to be the same.
+          final (off, worst) = _compare(shapes, played, by: 80);
+          expect(off / shapes.length, lessThan(0.012), reason: 'still=$still t=$t: $off values off by more than 80 (worst $worst)');
+        }
+      }
+      expect(sprites.spriteCount, greaterThan(30));
+      flat.dispose();
+      sprites.dispose();
+    });
+  }
+
+  test('an object whose owner colour changes is drawn in the new colour, close up and far out', () async {
+    final b = Building.create(BuildingType.farm, const Position(x: 0, y: 0), ownerID: 'me');
+    for (final zoom in [0.4, 1.5]) {
+      final grid = SpriteGrid(zoom, _dpr, 0, 0);
+      final px = 1 / (zoom * _dpr);
+      final o = _building(b, Offset(px * 200, px * 300));
+      final flat = ModelPainter();
+      final models = _spritePainter();
+      Future<List<int>> frame(Color owner, {required bool shapes}) => _sheet(zoom, (canvas) {
+            if (shapes) {
+              flat.beginFrame();
+              flat.building(canvas, b, o.ground, owner, 0);
+            } else {
+              models.beginFrame(sprites: grid);
+              models.cachedObject(canvas, o, owner, 0);
+            }
+          });
+      // Once in the one colour, then in the other: the slot on the object must not keep the first.
+      await frame(Ui3dTheme.ownColor, shapes: false);
+      await frame(Ui3dTheme.ownColor, shapes: false);
+      for (final owner in [Ui3dTheme.enemyColors.first, Ui3dTheme.ownColor, Ui3dTheme.enemyColors.first]) {
+        final want = await frame(owner, shapes: true);
+        final got = await frame(owner, shapes: false);
+        final (off, worst) = _compare(want, got, by: 40);
+        expect(off / want.length, lessThan(0.004), reason: 'zoom $zoom: $off values off (worst $worst)');
+      }
+      flat.dispose();
+      models.dispose();
+    }
+  });
+
+  test('sprites are made once the zoom has settled, far out; one serves all models that look alike', () async {
+    final b = Building.create(BuildingType.farm, const Position(x: 0, y: 0), ownerID: 'me');
+    final a = _building(b, const Offset(50, 80));
+    final c = _building(b, const Offset(300, 120));
+    Future<void> frame(ModelPainter models, SpriteGrid? grid, {bool sprites = true}) async {
+      await _sheet(grid?.zoom ?? 1, (canvas) {
+        models.beginFrame(sprites: grid);
+        models.cachedObject(canvas, a, Ui3dTheme.ownColor, 0, sprites: sprites);
+        models.cachedObject(canvas, c, Ui3dTheme.ownColor, 0, sprites: sprites);
+      });
+    }
+
+    // Far out, and settled: one sprite for both.
+    final models = ModelPainter(spriteSettleMs: 0, spriteBudgetUs: 1 << 30);
+    await frame(models, SpriteGrid(0.4, _dpr, 0, 0));
+    expect(models.spriteCount, 1);
+    // Close up: no new sprites, the pictures of the model are used.
+    await frame(models, SpriteGrid(1.5, _dpr, 0, 0));
+    expect(models.spriteCount, 1);
+    // A scene drawn scaled around the model (a building growing) is not played from a sprite.
+    final other = ModelPainter(spriteSettleMs: 0, spriteBudgetUs: 1 << 30);
+    await frame(other, SpriteGrid(0.4, _dpr, 0, 0), sprites: false);
+    expect(other.spriteCount, 0);
+    // The zoom has to stay put first.
+    final waiting = ModelPainter(spriteSettleMs: 60000);
+    await frame(waiting, SpriteGrid(0.4, _dpr, 0, 0));
+    expect(waiting.spriteCount, 0);
+    models.dispose();
+    other.dispose();
+    waiting.dispose();
+  });
+
+  test('a model that cannot be told where it is drawn stays a picture', () {
+    final recorder = ModelRecorder(trackBounds: true);
+    recorder.drawCircle(const Offset(10, 10), 5, Paint());
+    recorder.drawPaint(Paint());
+    final parts = recorder.finish();
+    expect(recorder.partBounds, [null]);
+    expect(SpriteModel.bake(parts, recorder.partBounds, recorder.partPhase, 1, 0), isNull);
+  });
+
+  test('the recorder tracks where a model is drawn (transforms, strokes, text)', () {
+    final recorder = ModelRecorder(trackBounds: true);
+    recorder.translate(100, 50);
+    recorder.scale(2);
+    recorder.drawRect(const Rect.fromLTWH(1, 2, 10, 20), Paint());
+    recorder.drawLine(const Offset(0, 0), const Offset(0, -10), Paint()..strokeWidth = 4..style = PaintingStyle.stroke);
+    final parts = recorder.finish();
+    final box = recorder.partBounds.single!;
+    // The rectangle at 102..122 x 54..94, the line up from (100, 50) to (100, 30).
+    expect(box.left, lessThanOrEqualTo(100 - 4));
+    expect(box.top, lessThanOrEqualTo(30 - 4));
+    expect(box.right, greaterThanOrEqualTo(122));
+    expect(box.bottom, greaterThanOrEqualTo(94));
+    expect(box.width, lessThan(60));
+    for (final p in parts) {
+      (p as ui.Picture).dispose();
+    }
+  });
+}

@@ -189,6 +189,7 @@ class _MiniMap3DState extends State<MiniMap3D> {
               enemyBuildings: widget.enemyBuildings,
               explored: widget.explored,
               dots: _dots,
+              devicePixelRatio: MediaQuery.maybeDevicePixelRatioOf(context) ?? 1.0,
             ),
           ),
         ),
@@ -207,6 +208,7 @@ class _MiniMap3DPainter extends CustomPainter {
   final List<Building> enemyBuildings;
   final ExploredArea explored;
   final _MiniMapDots dots;
+  final double devicePixelRatio;
 
   _MiniMap3DPainter({
     required this.image,
@@ -219,6 +221,7 @@ class _MiniMap3DPainter extends CustomPainter {
     required this.enemyBuildings,
     required this.explored,
     required this.dots,
+    required this.devicePixelRatio,
   });
 
   @override
@@ -231,9 +234,9 @@ class _MiniMap3DPainter extends CustomPainter {
       canvas.drawImage(img, Offset(ix0.toDouble(), iy0.toDouble()), Paint()..filterQuality = FilterQuality.none);
       canvas.restore();
     }
-    // The dots change with the game only, not with the camera: drawn once.
-    canvas.drawPicture(dots.of(
-        [enemyBuildings, myBuildings, myUnits, explored, explored.count, fit.scale, fit.tx, fit.ty], _dots));
+    // The dots change with the game only, not with the camera: drawn again
+    // only when one of them moved.
+    dots.paint(canvas, size, devicePixelRatio, _dotList(), fit);
     // What the main view shows.
     final v = camera.viewport;
     if (v.width > 0) {
@@ -255,11 +258,17 @@ class _MiniMap3DPainter extends CustomPainter {
     Ui3dProfile.miniMapUs += watch.elapsedMicroseconds;
   }
 
-  void _dots(Canvas canvas) {
+  /// The dots in the order they are drawn, as x, y, radius and colour of each
+  /// (in the box of the mini map).
+  List<double> _dotList() {
+    final out = <double>[];
     void dot(Position p, double r, Color c) {
       final o = fit.toBox(p.x + 0.5, p.y + 0.5);
-      canvas.drawCircle(o, r + 1, Paint()..color = const Color(0xAA000000));
-      canvas.drawCircle(o, r, Paint()..color = c);
+      out
+        ..add(o.dx)
+        ..add(o.dy)
+        ..add(r)
+        ..add(c.toARGB32().toDouble());
     }
 
     for (final b in enemyBuildings) {
@@ -272,6 +281,7 @@ class _MiniMap3DPainter extends CustomPainter {
     for (final u in myUnits) {
       dot(u.position, 1.5, const Color(0xFFF4F1E8));
     }
+    return out;
   }
 
   @override
@@ -281,39 +291,98 @@ class _MiniMap3DPainter extends CustomPainter {
       old.camera.centerY != camera.centerY ||
       old.camera.zoom != camera.zoom ||
       old.camera.viewport != camera.viewport ||
+      old.devicePixelRatio != devicePixelRatio ||
       old.myUnits != myUnits ||
       old.myBuildings != myBuildings ||
       old.enemyBuildings != enemyBuildings ||
       old.fit.scale != fit.scale;
 }
 
-/// The dots of the mini map as a picture, made again only when what it
-/// shows changed (the lists, what is explored, the fit).
+/// The dots of the mini map, kept until a dot moves (or the fit changes).
+///
+/// Hundreds of units are hundreds of circles, each with its dark outline: more
+/// to draw for the screen in every frame than the rest of the map's corner.
+/// What the dots show is kept by what is in it, not by the lists it came in
+/// (a game that plays on makes new lists all the time). A picture of them,
+/// first; once they have stayed as they are for a frame, an image with a
+/// pixel for each pixel of the screen, which is one thing to draw.
 class _MiniMapDots {
-  List<Object?>? _key;
+  List<double>? _dots;
+  (double, double, double, double, double, double)? _key;
   ui.Picture? _picture;
+  ui.Image? _image;
+  int _still = 0;
+  bool _imagesWork = true;
 
-  ui.Picture of(List<Object?> key, void Function(Canvas canvas) draw) {
-    final old = _key;
-    final picture = _picture;
-    if (picture != null && old != null && _same(old, key)) return picture;
-    picture?.dispose();
-    final recorder = ui.PictureRecorder();
-    draw(Canvas(recorder));
-    _key = key;
-    return _picture = recorder.endRecording();
+  void paint(Canvas canvas, Size size, double dpr, List<double> dots, MiniMapFit fit) {
+    final key = (fit.scale, fit.tx, fit.ty, dpr, size.width, size.height);
+    final old = _dots;
+    if ((_image == null && _picture == null) || old == null || _key != key || !_same(old, dots)) {
+      _dispose();
+      _picture = _record(dots);
+      _dots = dots;
+      _key = key;
+      _still = 0;
+    } else if (_image == null && _imagesWork && ++_still >= 2) {
+      _rasterise(size, dpr);
+    }
+    final image = _image;
+    if (image != null) {
+      canvas.drawImageRect(image, Rect.fromLTWH(0, 0, image.width.toDouble(), image.height.toDouble()),
+          Offset.zero & Size(image.width / dpr, image.height / dpr), Paint()..filterQuality = FilterQuality.none);
+    } else if (_picture != null) {
+      canvas.drawPicture(_picture!);
+    }
   }
 
-  static bool _same(List<Object?> a, List<Object?> b) {
+  static ui.Picture _record(List<double> dots) {
+    final recorder = ui.PictureRecorder();
+    final canvas = Canvas(recorder);
+    for (var i = 0; i < dots.length; i += 4) {
+      final o = Offset(dots[i], dots[i + 1]);
+      canvas.drawCircle(o, dots[i + 2] + 1, Paint()..color = const Color(0xAA000000));
+      canvas.drawCircle(o, dots[i + 2], Paint()..color = Color(dots[i + 3].toInt()));
+    }
+    return recorder.endRecording();
+  }
+
+  void _rasterise(Size size, double dpr) {
+    try {
+      final flat = ui.PictureRecorder();
+      final c = Canvas(flat);
+      c.scale(dpr);
+      c.drawPicture(_picture!);
+      final scaled = flat.endRecording();
+      try {
+        _image = scaled.toImageSync((size.width * dpr).ceil(), (size.height * dpr).ceil());
+      } finally {
+        scaled.dispose();
+      }
+      _picture!.dispose();
+      _picture = null;
+    } catch (_) {
+      // No images made on the spot here: the picture stays.
+      _imagesWork = false;
+    }
+  }
+
+  static bool _same(List<double> a, List<double> b) {
+    if (a.length != b.length) return false;
     for (var i = 0; i < a.length; i++) {
-      final x = a[i], y = b[i];
-      if (x is num ? x != y : !identical(x, y)) return false;
+      if (a[i] != b[i]) return false;
     }
     return true;
   }
 
-  void dispose() {
+  void _dispose() {
     _picture?.dispose();
     _picture = null;
+    _image?.dispose();
+    _image = null;
+  }
+
+  void dispose() {
+    _dispose();
+    _dots = null;
   }
 }
