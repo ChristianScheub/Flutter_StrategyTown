@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:math' as math;
+import 'dart:ui' show SemanticsRole;
 
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
@@ -26,33 +27,65 @@ class LowRateSpinner extends StatefulWidget {
   State<LowRateSpinner> createState() => _LowRateSpinnerState();
 }
 
-class _LowRateSpinnerState extends State<LowRateSpinner> {
+class _LowRateSpinnerState extends State<LowRateSpinner> with WidgetsBindingObserver {
   final Stopwatch _watch = Stopwatch()..start();
   final ValueNotifier<int> _step = ValueNotifier(0);
   Timer? _timer;
+  bool _shown = true;
+  bool _foreground = true;
 
   @override
   void initState() {
     super.initState();
-    _timer = Timer.periodic(Duration(microseconds: 1000000 ~/ LowRateSpinner.rate), (_) {
-      // Not while a route above this one hides it (the tickers of the screen
-      // are off then as well).
-      if (mounted && TickerMode.valuesOf(context).enabled) _step.value++;
-    });
+    WidgetsBinding.instance.addObserver(this);
+    _foreground = WidgetsBinding.instance.lifecycleState != AppLifecycleState.paused &&
+        WidgetsBinding.instance.lifecycleState != AppLifecycleState.hidden &&
+        WidgetsBinding.instance.lifecycleState != AppLifecycleState.inactive;
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Not while a route above this one hides it (the tickers of the screen
+    // are off then as well).
+    _shown = TickerMode.valuesOf(context).enabled;
+    _sync();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    _foreground = state == AppLifecycleState.resumed;
+    _sync();
+  }
+
+  /// Runs the steps while the ring is on a screen that is shown.
+  void _sync() {
+    final run = _shown && _foreground;
+    if (run && _timer == null) {
+      _timer = Timer.periodic(Duration(microseconds: 1000000 ~/ LowRateSpinner.rate), (_) => _step.value++);
+    } else if (!run) {
+      _timer?.cancel();
+      _timer = null;
+    }
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _timer?.cancel();
     _step.dispose();
     super.dispose();
   }
 
   @override
-  Widget build(BuildContext context) => RepaintBoundary(
-        child: CustomPaint(
-          size: const Size.square(double.infinity),
-          painter: _RingPainter(_step, _watch, widget.color, widget.strokeWidth),
+  Widget build(BuildContext context) => Semantics(
+        role: SemanticsRole.loadingSpinner,
+        child: RepaintBoundary(
+          child: CustomPaint(
+            // What the Material ring has when nothing sets its size.
+            size: const Size.square(36),
+            painter: _RingPainter(_step, _watch, widget.color, widget.strokeWidth),
+          ),
         ),
       );
 }

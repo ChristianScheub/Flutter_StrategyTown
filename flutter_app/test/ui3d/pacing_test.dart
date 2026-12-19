@@ -99,8 +99,31 @@ void main() {
     expect(paints, greaterThanOrEqualTo(28));
   });
 
+  testWidgets('a screen that falls from 120 to 90 Hz gets every frame again', (tester) async {
+    final controller = GameMapController();
+    await tester.pumpWidget(host(controller, [unitAt(10, 10)]));
+    controller.setZoom!(0.5 / 1.8);
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.pump(const Duration(milliseconds: 600));
+    await tester.pumpWidget(host(controller, [unitAt(11, 10)]));
+    for (var i = 0; i < 30; i++) {
+      await tester.pump(const Duration(microseconds: 8333));
+    }
+    // Now at 11.1 ms a frame: the pace lands every other frame (22 ms) until
+    // enough of them show the screen is no longer fast.
+    for (var i = 0; i < 40; i++) {
+      await tester.pump(const Duration(microseconds: 11111));
+    }
+    final before = Ui3dProfile.scenePaints;
+    for (var i = 0; i < 20; i++) {
+      await tester.pump(const Duration(microseconds: 11111));
+    }
+    expect(Ui3dProfile.scenePaints - before, greaterThanOrEqualTo(19), reason: 'every frame of a 90 Hz screen');
+  });
+
   testWidgets('a fast screen glide still ends where it goes', (tester) async {
-    await glidePaints(tester, 0.5, frames: 40, gap: const Duration(microseconds: 8333));
+    final paints = await glidePaints(tester, 0.5, frames: 40, gap: const Duration(microseconds: 8333));
+    expect(paints, lessThan(32), reason: 'paced: every frame would be 40');
     final glided = Ui3dProfile.scenePaints;
     await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 1300)));
     for (var i = 0; i < 12; i++) {

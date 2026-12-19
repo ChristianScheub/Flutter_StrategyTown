@@ -80,4 +80,49 @@ void main() {
     // Four frames of 4.17 ms less a bit: the timer fires before the fourth.
     expect(p.paceGapMs, inInclusiveRange(14.0, 16.0));
   });
+
+  test('a screen that slows down from 120 to 90 Hz is measured again after a few late paced frames', () {
+    final p = feed(8.333, 30);
+    expect(p.fast, isTrue);
+    // The pace on a 90 Hz screen: the timer lands just after a vsync, the next
+    // one is 22.2 ms away.
+    for (var i = 0; i < RefreshProbe.slowFrames - 1; i++) {
+      expect(p.notePaced(22.2), isFalse);
+    }
+    expect(p.fast, isTrue);
+    expect(p.notePaced(22.2), isTrue);
+    expect(p.fast, isFalse);
+    // The ticker measures it: 90 Hz is not fast.
+    p.restart();
+    feed(11.111, 60, probe: p);
+    expect(p.fast, isFalse);
+  });
+
+  test('one late frame among good ones does not matter', () {
+    final p = feed(8.333, 30);
+    for (var i = 0; i < 100; i++) {
+      expect(p.notePaced(i % 5 == 0 ? 40 : 16.7), isFalse);
+    }
+    expect(p.fast, isTrue);
+  });
+
+  test('frames of the pace mean nothing before the screen is fast', () {
+    final p = RefreshProbe();
+    for (var i = 0; i < 40; i++) {
+      expect(p.notePaced(40), isFalse);
+    }
+    expect(p.fast, isFalse);
+  });
+
+  test('after it was measured again a fast screen is found again', () {
+    final p = feed(8.333, 30);
+    for (var i = 0; i < RefreshProbe.slowFrames; i++) {
+      p.notePaced(30);
+    }
+    expect(p.fast, isFalse);
+    p.restart();
+    feed(8.333, 30, probe: p);
+    expect(p.fast, isTrue);
+    expect(p.periodMs, closeTo(8.333, 0.01));
+  });
 }

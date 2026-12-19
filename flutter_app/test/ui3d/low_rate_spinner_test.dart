@@ -1,3 +1,5 @@
+import 'dart:ui' show SemanticsRole;
+
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
@@ -55,8 +57,31 @@ void main() {
   testWidgets('it draws an arc of the ring in its colour', (tester) async {
     await tester.pumpWidget(host(const LowRateSpinner(color: Color(0xFFFFC107), strokeWidth: 3)));
     await tester.pump(const Duration(milliseconds: 200));
-    expect(find.byType(LowRateSpinner), findsOneWidget);
-    // Painted without an exception, with a size to paint in.
+    final paint = find.descendant(of: find.byType(LowRateSpinner), matching: find.byType(CustomPaint));
+    expect(tester.renderObject(paint.first), paints..arc(color: const Color(0xFFFFC107), strokeWidth: 3));
+  });
+
+  testWidgets('it has the size of its box, 36 without one', (tester) async {
+    await tester.pumpWidget(host(const LowRateSpinner(color: Colors.amber)));
     expect(tester.getSize(find.byType(LowRateSpinner)), const Size(40, 40));
+    await tester.pumpWidget(MaterialApp(home: Scaffold(body: Row(children: const [LowRateSpinner(color: Colors.amber)]))));
+    expect(tester.getSize(find.byType(LowRateSpinner)), const Size(36, 36));
+  });
+
+  testWidgets('it tells a screen reader that something is loading', (tester) async {
+    final handle = tester.ensureSemantics();
+    await tester.pumpWidget(host(const LowRateSpinner(color: Colors.amber)));
+    expect(tester.getSemantics(find.byType(LowRateSpinner)).getSemanticsData().role, SemanticsRole.loadingSpinner);
+    handle.dispose();
+  });
+
+  testWidgets('no steps while the app is in the background, and again when it is back', (tester) async {
+    await tester.pumpWidget(host(const LowRateSpinner(color: Colors.amber)));
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    final away = await frames(tester, 1, gapMs: 20);
+    expect(away, lessThanOrEqualTo(1));
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    final back = await frames(tester, 1);
+    expect(back, inInclusiveRange(12, 20));
   });
 }

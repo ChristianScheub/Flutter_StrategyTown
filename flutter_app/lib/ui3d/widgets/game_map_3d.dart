@@ -307,6 +307,9 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
 
   /// The frame a step asked for, until it begins.
   int? _paceFrame;
+
+  /// When the last frame of the pace began (null: the pace has just started).
+  Duration? _lastPaceFrame;
   bool _tickerEnabled = true;
 
   double get _now => _motionWatch.elapsedMicroseconds / 1e6;
@@ -777,7 +780,10 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
     _paced = _camera.zoom <= _pacedZoom || (_paced && _camera.zoom <= _pacedZoom + _paceHysteresis);
     if (_paced || _refresh.fast) {
       if (_motionTicker.isActive) _motionTicker.stop();
-      if (_paceTimer == null && _paceFrame == null) _paceTimer = Timer(Duration.zero, _paceStep);
+      if (_paceTimer == null && _paceFrame == null) {
+        _lastPaceFrame = null;
+        _paceTimer = Timer(Duration.zero, _paceStep);
+      }
     } else {
       _paceTimer?.cancel();
       _paceTimer = null;
@@ -803,9 +809,21 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
     // One more frame when it is over, as the ticker paints: the end state.
     _motionFrame.value++;
     if (!busy) return;
-    _paceFrame = SchedulerBinding.instance.scheduleFrameCallback((_) {
+    _paceFrame = SchedulerBinding.instance.scheduleFrameCallback((stamp) {
       _paceFrame = null;
-      if (mounted) _paceTimer = Timer(_paced || !_refresh.fast ? _paceGap : _fastGap, _paceStep);
+      if (!mounted) return;
+      // On a fast screen the frames of the pace show whether the screen is
+      // still as fast as it was measured: if it is not (a phone that went
+      // from 120 to 90 Hz), the ticker takes over and measures it again.
+      if (!_paced && _refresh.fast) {
+        final last = _lastPaceFrame;
+        _lastPaceFrame = stamp;
+        if (last != null && _refresh.notePaced((stamp - last).inMicroseconds / 1000) && _motion.busy(_now)) {
+          _syncMotion(_tickerEnabled);
+          return;
+        }
+      }
+      _paceTimer = Timer(_paced || !_refresh.fast ? _paceGap : _fastGap, _paceStep);
     });
   }
 

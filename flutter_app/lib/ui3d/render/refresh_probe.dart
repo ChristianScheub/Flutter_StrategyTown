@@ -23,16 +23,21 @@ class RefreshProbe {
   /// What one frame of the pace should last (ms): 60 frames a second.
   static const double targetMs = 1000 / 60;
 
+  /// A gap between two frames of the pace above this (ms) is a frame late.
+  static const double slowPaceMs = 20.0;
+
+  /// How many late frames in a row make the probe measure the screen again.
+  static const int slowFrames = 12;
+
   final List<double> _gaps = List.filled(window, double.infinity);
   int _next = 0;
   Duration? _last;
   bool _fast = false;
   double _periodMs = 0;
+  int _slow = 0;
 
-  /// True once the frames came at a fast screen's gaps (and from then on: a
-  /// screen that slows down by itself, as some phones' do when little moves,
-  /// is paced the same, which holds the pace of 60 frames at any rate from
-  /// 60 Hz up as long as the timer is not late by more than the room it has).
+  /// True once the frames came at a fast screen's gaps, until the frames of
+  /// the pace show that the screen has slowed down ([notePaced]).
   bool get fast => _fast;
 
   /// The length of one frame of the screen (ms), once it is [fast].
@@ -63,10 +68,36 @@ class RefreshProbe {
   /// Forgets the last frame (the ticker is about to start again).
   void restart() => _last = null;
 
+  /// A frame of the pace came [gapMs] after the one before. On the screen
+  /// that was measured this is about one frame of 60 a second (16.7 ms, or
+  /// less on a faster screen). Where the screen has slowed down since (a
+  /// phone that switches from 120 to 90 Hz: the timer then lands just after a
+  /// vsync and the next one is 22 ms away, 45 frames a second), the gaps stay
+  /// above [slowPaceMs]; after [slowFrames] of them in a row the probe forgets
+  /// what it measured and returns true: the ticker takes over and measures
+  /// again (a 90 Hz screen then stays on the ticker). Returns false otherwise.
+  bool notePaced(double gapMs) {
+    if (!_fast) return false;
+    if (gapMs <= slowPaceMs) {
+      _slow = 0;
+      return false;
+    }
+    if (++_slow < slowFrames) return false;
+    _slow = 0;
+    _fast = false;
+    _periodMs = 0;
+    _last = null;
+    _gaps.fillRange(0, window, double.infinity);
+    _next = 0;
+    return true;
+  }
+
   /// The time (ms) from the start of one frame of the pace to the timer that
   /// asks for the next: the next frame is the first vsync after the timer, so
   /// this is a little less than a whole number of screen frames, the number
-  /// that comes nearest to 60 frames a second without going above it.
+  /// that comes nearest to 60 frames a second (a little above it where the
+  /// screen's rate is no whole multiple: 72 on 144 Hz, 82 on 165 Hz; 120 Hz
+  /// gives 60, 240 Hz gives 60).
   double get paceGapMs {
     final p = _periodMs <= 0 ? 8.33 : _periodMs;
     final k = math.max(2, (targetMs / p + 0.1).floor());
