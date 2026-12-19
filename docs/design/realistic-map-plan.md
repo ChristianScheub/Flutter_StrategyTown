@@ -14,8 +14,9 @@ popups stay as they are. The current 3D map stays the default.
 ## Quality target
 
 The realistic mode is the mode for strong devices: it aims at the best look the
-engine can give, not at saving GPU. Optimising for weaker devices comes later
-(quality tiers); the classic map stays for battery saving and weak devices.
+engine can give, not at saving GPU. There are no quality tiers and no extra
+settings: whoever wants a lighter map, or to save battery, switches to the classic
+map.
 
 - Terrain: layered ground textures with relief, per-area detail, roads, fields,
   cliffs with rock strata, snow, wet shore.
@@ -28,7 +29,7 @@ engine can give, not at saving GPU. Optimising for weaker devices comes later
   normal maps, with large textures and PBR materials. Final art can replace them
   later through the model table.
 - Look: shadows, ambient occlusion, reflections, bloom, god rays, depth of field,
-  fog and haze, colour grading, a physical sky with a time of day, smoke from
+  fog and haze, colour grading, a sky with a fixed daytime look, smoke from
   chimneys, small animations (flags, mill sails, boats).
 - Honest limit: drafts made from scripts will not reach hand-made studio art for
   every model; the model table makes replacing the weakest ones cheap.
@@ -67,7 +68,7 @@ without touching game or renderer code:
 - **Vegetation:** a table of kinds (model, density, biome, wind) like the building
   table.
 - **Look:** lighting, fog, focus, colour grading and the sky are one preset object;
-  presets (day, dusk, quality tiers) are swapped as a whole.
+  the preset is swapped as a whole (a single day look; no time of day, no weather).
 - **Sources:** the draft models come from scripts that live in the repository
   (`tools/models/`), so a draft can be re-made or replaced by any other tool's glb.
 - **Check:** a tool lists, for every table entry, which file is used, whether it is
@@ -135,7 +136,7 @@ bounded cache and released when far away. Building a chunk must not block a fram
 | C | Model table (type, era wildcard, level tier, owner colour), loader, draft building and unit models (one model per type for now) | 0 |
 | D | Interaction: camera, tap by ray on the terrain, selection, move and attack overlays, fog, event marks | 0, A |
 | E | Minimap, camera jumps, wall plans, everything else the current map offers | D |
-| F | Look: light, fog, focus, colour grading, quality tiers | A to C |
+| F | Look: light, fog, focus, colour grading (one day look) | A to C |
 
 A, B and C run in parallel after 0. All new code lives under `lib/ui_scene/`, one
 subfolder per package, so packages do not touch the same files. Shared files
@@ -235,8 +236,7 @@ Small PRs, each playable in the web build, merged as they are ready:
    move and attack overlays, fog of war, event marks.
 4. **Parity**: minimap, camera jumps, wall plans, everything the current map
    offers; tests for the table and the fallback.
-5. **Look**: lighting, fog, focus, colour grading tuned per time of day; quality
-   tiers for weak devices.
+5. **Look**: lighting, fog, focus and colour grading for one day look.
 6. **Assets**: replace draft models with final ones, one family at a time.
 
 ## Risks
@@ -254,7 +254,9 @@ Small PRs, each playable in the web build, merged as they are ready:
   model table key.
 - Replacing draft models with final art (for example generated models), weakest
   first, tracked by the missing-entries tool.
-- Quality tiers for weaker devices (lower shadow resolution, fewer instances,
-  simpler water).
-- Time of day and weather presets beyond the first day preset.
 - More animation: boats on water, smoke, workers, flags in more places.
+
+## Out of scope
+
+- Quality tiers and other settings for weaker devices (use the classic map).
+- Time of day and weather.
