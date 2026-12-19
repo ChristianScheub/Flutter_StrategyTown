@@ -284,6 +284,31 @@ ford) and `TileMap` (a mountain tile on the real ranges, none of the generator's
 - The iron deposits the start adds where a country has none near its capital stay (many countries have no real
   mountains).
 
+## Built-up start cities
+
+Asked for by the owner: a start city was only the city centre, no circle of its own and no farms, mines or
+other buildings. `EuropeStartService._buildUp` (after the cities and the iron deposits are placed) now gives
+every start city, directly (nothing is paid, nothing needs to be researched, as with the cities themselves):
+
+- **A level**: a town (level 3, a core of radius 3) for every city, level 5 (radius 4) for the capital of a
+  country (its first city). A city whose core has no room for its housing stays a village (level 2, needs no
+  people): 13 of 2,680 in ten seeds.
+- **Housing** on the core (2 in a town, 3 in the capital; housing gives the people a level needs: two per level
+  and three per housing level), so that every city has the people its level needs (checked for 2,680 cities).
+- **Farms** (2, outside every core, as the game's rule says), **lumber camps** (2, forest with wood first, then any
+  forest) and **mines** (1, on stone or iron) in its countryside, on the nearest free tiles of the country of the
+  city, everything outside the cores except the housing.
+- Parameters are constants of the service (`cityLevel`, `capitalLevel`, `housing`, `capitalHousing`, `farms`,
+  `lumberCamps`, `mines`): first values, not tuned.
+
+Measured (seed 5): 268 cities with 1,883 buildings (568 housing, 520 farms, 321 lumber camps, 206 mines); the
+start takes 0.2 to 0.5 s; Germany earns about 65 to 78 wood, 73 to 82 stone, 25 to 28 iron and 200 food a round
+from the first round on (a computer country about 50 to 65 wood, 40 to 55 stone and 115 to 136 food). Over ten
+seeds 29 of 2,680 cities have no farm in reach (1 %). 36 computer players, 100 rounds Easy and 60 rounds Hard:
+no agent errors; the round time is about 30 % higher than with bare cities (Easy round 101: 740 ms against 529;
+Hard round 61: 1,490 ms against 1,150), because there are 70 % more buildings. Tests: five new ones in
+`europe_start_test.dart`.
+
 ## Start cities by country (capital included; by GDP)
 
 9: Germany, United Kingdom, France, Italy, Spain (GDP from 1,000 billion US dollars).
@@ -361,3 +386,4 @@ beyond the selection at the start, cities by GDP, the country list). Real findin
 
 - 2026-12-19: real terrain: mountains from elevation, big rivers with fords, lakes (see "Real terrain"). Next on
   the owner's list: built-up start cities (a city with its land round it, farms, lumber camps, mines).
+- 2026-12-19: built-up start cities (level, housing, farms, lumber camps, mines). Real terrain merged (#219).
