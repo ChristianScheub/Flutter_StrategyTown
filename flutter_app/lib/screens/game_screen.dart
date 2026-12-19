@@ -113,8 +113,8 @@ Widget? unitPanelExtras(Widget? travel, Widget? walls) {
 String playerName(GameState state, String playerId) => state.playerManager.getPlayer(playerId)?.name ?? playerId;
 
 class GameScreen extends ConsumerStatefulWidget {
-  /// The setup of a game that was just started from the start screen: the map opens at
-  /// the zoom it asked for, on the player's own units.
+  /// The setup of a game that was just started from the start screen (a new game starts
+  /// the first-steps list, a loaded one does not).
   final GameSetup? startSetup;
 
   const GameScreen({super.key, this.startSetup});
@@ -306,7 +306,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
 
   /// The 3D map made from the flat map's description. It shows the flat map
   /// by itself if drawing fails.
-  Widget _withMapMode(GameMap map, GameState gameState, ResolvedSelection selection) =>
+  Widget _map3dOf(GameMap map, GameState gameState, ResolvedSelection selection) =>
       GameMap3D.fromGameMap(map,
           ghost: _ghost,
           wallPlan: _walls.view,
@@ -327,7 +327,12 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
           onTroopTap: _selectTroop,
           passengers: {for (final list in gameState.cargo.values) ...list},
           controlsInsets: GameHud3D.mapInsetsFor(context),
-          showPosition: false);
+          showPosition: false,
+          onFallback: (_) {
+            if (!mounted) return;
+            ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: Text('The 3D map could not be drawn. Showing the flat map.')));
+          });
 
   @override
   void didChangeDependencies() {
@@ -422,10 +427,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
         _trackExplored(null, state);
         final setup = widget.startSetup;
         if (setup != null) {
-          // A game just started from the start screen: open on the player's own units.
-          final mine = state.units.where((u) => u.ownerID == state.currentPlayerId).firstOrNull;
-          _gameMapController.setZoom?.call(setup.mapSize.initialZoom);
-          if (mine != null) _gameMapController.jumpToPosition?.call(mine.position);
+          // A game just started from the start screen.
           ref.read(firstStepsProvider).startNewGame();
         } else {
           ref.read(firstStepsProvider).loadedGame();
@@ -1087,7 +1089,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
           return GameHud3D(
             gameState: gameState,
             selection: selection,
-            map: _withMapMode(_gameMap(gameState, selection), gameState, selection),
+            map: _map3dOf(_gameMap(gameState, selection), gameState, selection),
             moreMenu: _moreMenu(gameState, enemyCity, army?.needs.length ?? 0),
             modeChip: const ModeChip(),
             showCombatOdds: troop == null,
@@ -1131,7 +1133,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
               gameState: gameState,
               known: _known(gameState),
               selection: selection,
-              details: _actionPanel(_known(gameState), selection, embedded: true),
+              details: _actionPanel(_known(gameState), selection),
               onFoundCity: () => _foundCity(selection.selectedUnit?.position),
               onHarvest: () => controller.harvestResource(),
               onBuild: (type) => controller.buildSelected(type),
@@ -1226,7 +1228,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     );
   }
 
-  /// Runs an entry of the game menu (the More window uses the same keys).
+  /// Runs an entry of the More window (by its key).
   Future<void> _menuAction(String value) async {
         final gameController = ref.read(gameControllerProvider);
         switch (value) {
@@ -1357,7 +1359,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     }
   }
 
-  /// The map as the 2D map draws it.
+  /// The flat map description the 3D map is built from (and falls back to).
   GameMap _gameMap(GameState gameState, ResolvedSelection selection) {
     // While a water tile is picked, those tiles are lit instead of the moves.
     final water = _waterPickTargets(gameState, selection);
@@ -2031,11 +2033,11 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
   void _demolish(GameState gameState, ResolvedSelection selection) => DemolishConfirm.run(
       _dialogContext, gameState, selection.selectedUnit?.id, () => ref.read(gameControllerProvider).demolish());
 
-  Widget _actionPanel(GameState gameState, ResolvedSelection selection, {bool embedded = false}) {
+  Widget _actionPanel(GameState gameState, ResolvedSelection selection) {
     return ActionPanel(
       gameState: gameState,
       selection: selection,
-      embedded: embedded,
+      embedded: true,
       unitExtra: (unit) => _autoHarvestToggle(gameState, unit),
       onFoundCity: () {
         ref.read(gameControllerProvider).foundCity();

@@ -120,9 +120,9 @@ void main() {
   ];
 
   Future<void> openMenuTo(WidgetTester tester, String key) async {
-    await tester.tap(find.byIcon(Icons.menu).first);
+    await tester.tap(find.byKey(const ValueKey('barMore')));
     await settle(tester, frames: 6);
-    await tester.tap(find.byKey(const ValueKey('menu-autopilot')));
+    await tester.tap(find.byKey(const ValueKey('more-autopilot')));
     await settle(tester, frames: 6);
     if (key != 'hub') {
       await tester.scrollUntilVisible(find.byKey(ValueKey('hubArea-$key')), 120,

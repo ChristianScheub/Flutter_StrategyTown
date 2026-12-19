@@ -192,8 +192,8 @@ void main() {
       await tester.pumpWidget(const SizedBox());
     }
 
-    shotTest('a find on the map ', (tester) => ruinShots(tester, EventKind.find, '05-find-site-on-map'));
-    shotTest('a ruin with the magic sword ', (tester) => ruinShots(tester, EventKind.sword, '06-sword-ruin-on-map'));
+    shotTest('a find on the map', (tester) => ruinShots(tester, EventKind.find, '05-find-site-on-map'));
+    shotTest('a ruin with the magic sword', (tester) => ruinShots(tester, EventKind.sword, '06-sword-ruin-on-map'));
 
     shotTest('the find dialog', (tester) async {
       // Some research, and a round whose ruin gives a technology with a gap in the tree.
@@ -231,7 +231,7 @@ void main() {
   });
 
   group('the magic sword', () {
-    shotTest('a commander with the sword and its reach ', (tester) async {
+    shotTest('a commander with the sword and its reach', (tester) async {
       var s = EventRules.forceStart(inRound(75), EventKind.sword);
       final site = s.events.sites.firstWhere((x) => x.player == me);
       final at = Position(x: site.x, y: site.y);
@@ -254,7 +254,7 @@ void main() {
   });
 
   group('plague', () {
-    shotTest('units in the region of a plague ', (tester) async {
+    shotTest('units in the region of a plague', (tester) async {
       var s = inRound(80);
       final city = mine.first.position;
       final troops = [

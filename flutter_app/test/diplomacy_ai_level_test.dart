@@ -54,6 +54,7 @@ void main() {
 
   testWidgets('without a saved level the controller\'s level is shown', (tester) async {
     await openDiplomacy(tester, const {});
+    expect(find.byKey(const ValueKey('ai-level-ai_player')), findsOneWidget);
     expect(find.textContaining('AI: '), findsOneWidget);
   });
 

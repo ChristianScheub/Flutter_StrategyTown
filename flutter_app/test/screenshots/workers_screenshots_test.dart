@@ -118,9 +118,9 @@ void main() {
   for (final (label, size) in all) {
     shotTest('menu $label', (tester) async {
       await open(tester, base, size: size, at: capital);
-      await tester.tap(find.byIcon(Icons.menu).first);
+      await tester.tap(find.byKey(const ValueKey('barMore')));
       await settle(tester, frames: 4);
-      expect(find.byKey(const ValueKey('menu-autopilot')), findsOneWidget);
+      expect(find.byKey(const ValueKey('more-autopilot')), findsOneWidget);
       await shoot(tester, '01-worker-autopilot-menu-$label');
     });
 
@@ -129,9 +129,9 @@ void main() {
       c.read(autoHarvestProvider).restoreWorkers({
         'modes': {'lumberjack': 'build', 'farmer': 'harvest'},
       });
-      await tester.tap(find.byIcon(Icons.menu).first);
+      await tester.tap(find.byKey(const ValueKey('barMore')));
       await settle(tester, frames: 6);
-      await tester.tap(find.byKey(const ValueKey('menu-autopilot')));
+      await tester.tap(find.byKey(const ValueKey('more-autopilot')));
       await settle(tester, frames: 6);
       await shoot(tester, '02a-autopilot-hub-$label');
       await tester.tap(find.byKey(const ValueKey('hubArea-workers')));

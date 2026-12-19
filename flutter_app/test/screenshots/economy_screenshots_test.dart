@@ -134,10 +134,9 @@ void main() {
   }
 
   Future<void> openSheet(WidgetTester tester) async {
-    await tester.tap(find.byIcon(Icons.menu).first);
+    await tester.tap(find.byKey(const ValueKey('barMore')));
     await settle(tester, frames: 3);
-    await settle(tester, frames: 3);
-    await tester.tap(find.byKey(const ValueKey('menu-autopilot')));
+    await tester.tap(find.byKey(const ValueKey('more-autopilot')));
     await settle(tester, frames: 6);
     await tester.tap(find.byKey(const ValueKey('hubArea-upgrades')));
     await settle(tester, frames: 6);
@@ -150,9 +149,9 @@ void main() {
   ]) {
     shotTest('menu $label', (tester) async {
       await open(tester, base, size: size, at: mine.position);
-      await tester.tap(find.byIcon(Icons.menu).first);
+      await tester.tap(find.byKey(const ValueKey('barMore')));
       await settle(tester, frames: 4);
-      expect(find.byKey(const ValueKey('menu-autopilot')), findsOneWidget);
+      expect(find.byKey(const ValueKey('more-autopilot')), findsOneWidget);
       await shoot(tester, '04-auto-upgrade-menu-$label');
     });
 

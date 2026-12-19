@@ -38,7 +38,6 @@ import '../render/terrain_layer_painter.dart';
 import '../render/terrain_renderer.dart';
 import '../render/water_fx.dart';
 import '../troops/troop.dart' show troopName;
-import 'flat_map_view.dart';
 import 'mini_map_3d.dart';
 
 /// The map drawn as a tilted 3D landscape. A drop-in replacement of
@@ -46,7 +45,7 @@ import 'mini_map_3d.dart';
 ///
 /// It only reads what it is given and reports taps through the callbacks; it
 /// never changes the game. If drawing fails it shows [fallback] (usually the
-/// 2D map) instead and calls [onFallback] once.
+/// flat map it was made from) instead and calls [onFallback] once.
 class GameMap3D extends StatefulWidget {
   final TileMap map;
   final List<Unit> units;
@@ -98,10 +97,6 @@ class GameMap3D extends StatefulWidget {
 
   /// Called once when the 3D map gave up and shows [fallback].
   final void Function(Object error)? onFallback;
-
-  /// Where to look at first (instead of [cameraPosition]): the view of the
-  /// 2D map this one replaces.
-  final FlatMapView? start;
 
   /// Keeps the map's own controls (mini map, zoom buttons, position) this far
   /// from the edges, for panels laid over the map.
@@ -174,7 +169,6 @@ class GameMap3D extends StatefulWidget {
     this.onOverview,
     this.fallback,
     this.onFallback,
-    this.start,
     this.controlsInsets = EdgeInsets.zero,
     this.showPosition = true,
     this.ghost,
@@ -194,7 +188,6 @@ class GameMap3D extends StatefulWidget {
   factory GameMap3D.fromGameMap(GameMap map,
           {Key? key,
           void Function(Object error)? onFallback,
-          FlatMapView? start,
           EdgeInsets controlsInsets = EdgeInsets.zero,
           bool showPosition = true,
           ValueListenable<PlacementGhost?>? ghost,
@@ -237,7 +230,6 @@ class GameMap3D extends StatefulWidget {
         onOverview: map.onOverview,
         fallback: map,
         onFallback: onFallback,
-        start: start,
         controlsInsets: controlsInsets,
         showPosition: showPosition,
         ghost: ghost,
@@ -307,9 +299,8 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
   @override
   void initState() {
     super.initState();
-    final from = widget.start?.center ?? widget.cameraPosition;
-    final zoom = (widget.start?.zoom ?? 1.0) * IsoCamera.fromFlatZoom;
-    _camera = IsoCamera.atTile(from.x, from.y, zoom: zoom.clamp(IsoCamera.minZoom, IsoCamera.maxZoom));
+    final from = widget.cameraPosition;
+    _camera = IsoCamera.atTile(from.x, from.y, zoom: IsoCamera.fromFlatZoom.clamp(IsoCamera.minZoom, IsoCamera.maxZoom));
     _flight = AnimationController(vsync: this, duration: const Duration(milliseconds: 450))..addListener(_onFlight);
     _glide = createTicker(_onGlide);
     _motionTicker = createTicker((_) {
@@ -456,8 +447,8 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
     super.dispose();
   }
 
-  /// When the 2D map takes over the controller (the player switched the 3D
-  /// map off), it starts where this view was, at about the same zoom.
+  /// When the flat map takes over the controller (this map gave up and showed
+  /// it), it starts where this view was, at about the same zoom.
   void _handOver() {
     final c = widget.controller;
     if (c == null) return;
