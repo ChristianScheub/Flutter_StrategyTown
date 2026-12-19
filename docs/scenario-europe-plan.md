@@ -108,7 +108,7 @@ difficulty, the existing win rule.
 | WP | What | Status | PR |
 |---|---|---|---|
 | 0 | This plan, the hourly check-in | done | #204 |
-| 1 | Map data pipeline and generated data | in review | see the log |
+| 1 | Map data pipeline and generated data | in review | #205 |
 | 2 | `WorldStyle.europe` | open | - |
 | 3 | Start service, `GameSetup` fields, smoke test | open | - |
 | 4 | Screens | open | - |
