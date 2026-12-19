@@ -375,13 +375,17 @@ class Tactics {
     final damages = _damages, known = _damageKnown, units = near.units;
     final xyl = near.xyl, reach = near.reach, inReach = near.inReach;
     final px = p.x, py = p.y;
+    // The enemies that strike [p] (most do not: a loop of its own, small enough
+    // to keep its numbers in registers), then their damages in the order of the list.
+    final hits = _hitsAt(xyl, count, px, py);
+    final struck = _hitBuf;
     var sum = 0.0;
-    for (var j = 0, k = 0; j < count; j++, k += 4) {
+    for (var h = 0; h < hits; h++) {
+      final j = struck[h];
       // How many strikes the enemy makes on [p] before my next turn (as
-      // [_strikesOn]): none beyond its farthest reach; within its own reach all
-      // it has, otherwise (within the farther reach) one.
-      final d = (xyl[k] - px).abs() + (xyl[k + 1] - py).abs();
-      if (d > xyl[k + 2]) continue;
+      // [_strikesOn]): within its own reach all it has, otherwise (within the
+      // farther reach) one.
+      final d = (xyl[4 * j] - px).abs() + (xyl[4 * j + 1] - py).abs();
       final strikes = d <= reach[j] ? inReach[j] : 1;
       double dmg;
       if (known[j] != 0) {
@@ -396,16 +400,32 @@ class Tactics {
     return sum;
   }
 
+  /// The places (in [_hitBuf], ascending; how many) of the enemies of a [_Near.xyl]
+  /// that can strike (px, py): those within the farthest they strike from.
+  static int _hitsAt(Int32List xyl, int count, int px, int py) {
+    var out = _hitBuf;
+    if (out.length < count) out = _hitBuf = Int32List(count * 2);
+    var n = 0;
+    for (var j = 0, k = 0; j < count; j++, k += 4) {
+      final d = (xyl[k] - px).abs() + (xyl[k + 1] - py).abs();
+      if (d <= xyl[k + 2]) out[n++] = j;
+    }
+    return n;
+  }
+
+  static Int32List _hitBuf = Int32List(256);
+
   /// [enemyPowerAt] for the enemies of [near].
   double _enemyPowerNear(Position p, _Near near) {
     if (!_ready) _prepare();
     final at = near.at, count = at.length, power = _enemyPower, known = _enemyPowerKnown;
     final xyl = near.xyl;
     final px = p.x, py = p.y;
+    final hits = _hitsAt(xyl, count, px, py);
+    final struck = _hitBuf;
     var sum = 0.0;
-    for (var j = 0, k = 0; j < count; j++, k += 4) {
-      final d = (xyl[k] - px).abs() + (xyl[k + 1] - py).abs();
-      if (d > xyl[k + 2]) continue;
+    for (var h = 0; h < hits; h++) {
+      final j = struck[h];
       final i = at[j];
       if (known[i] == 0) {
         power[i] = AiView.powerOf(state, enemies[i]);
