@@ -534,7 +534,7 @@ class MilitaryModule {
     // reach is hit, near my cities or not (and an enemy building taken).
     if (plan.focusedFire &&
         AiExperiment.on('strikeAll') &&
-        _engage(unit, v.enemyUnits, [for (final b in v.enemyBuildings) if (b is! Wall) b])) {
+        _engage(unit, v.enemyUnits, _strikeBuildings(v))) {
       return;
     }
     // Standing opposite a weaker army: shoot at whatever is in reach.
@@ -560,6 +560,20 @@ class MilitaryModule {
       if (step != null && step != unit.position) s.move(unit.id, step);
     }
   }
+
+  /// The enemy buildings that are not walls, as a list of their own, kept per
+  /// list of enemy buildings (every unit asks for it).
+  List<Building> _strikeBuildings(AiView v) {
+    final all = v.enemyBuildings;
+    if (!identical(all, _strikeFrom)) {
+      _strikeFrom = all;
+      _strikeList = [for (final b in all) if (b is! Wall) b];
+    }
+    return _strikeList;
+  }
+
+  List<Building>? _strikeFrom;
+  List<Building> _strikeList = const [];
 
   /// The threats [unit] can hit; the same for every unit that can (or cannot)
   /// hit aircraft, so kept per list of threats for both kinds.
