@@ -4,6 +4,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_city_frontend/ui3d/camera/iso_camera.dart';
+import 'package:flutter_city_frontend/ui3d/render/profile.dart';
 import 'package:flutter_city_frontend/ui3d/widgets/mini_map_3d.dart';
 import 'package:flutter_city_frontend/widgets/mini_map.dart' show ExploredArea;
 import 'package:flutter_test/flutter_test.dart';
@@ -116,5 +117,52 @@ void main() {
       if ((fresh[i] - changed[i]).abs() > 12) off++;
     }
     expect(off, lessThan(fresh.length * 0.001), reason: '$off values differ');
+  });
+
+  testWidgets('dots that nothing repaints are made into an image on their own, and look the same', (tester) async {
+    // A mini map that is drawn once (the camera stands, the game waits) kept its picture of
+    // hundreds of circles for good: the image waited for two more paints that never came.
+    tester.view.devicePixelRatio = 2;
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final units = [
+      for (var i = 0; i < 40; i++)
+        TestUnit(id: 'u$i', position: Position(x: 2 + i % 9, y: 3 + i ~/ 9), ownerID: 'me', type: UnitType.knight),
+    ];
+    final mine = [Building.create(BuildingType.cityCenter, const Position(x: 4, y: 4), ownerID: 'me')];
+    final camera = IsoCamera.atTile(5, 5, zoom: 1, viewport: const Size(400, 800));
+    final before = Ui3dProfile.miniMapImages;
+    await tester.pumpWidget(host(units, mine, const [], camera));
+    final picture = await pixels(tester);
+    expect(Ui3dProfile.miniMapImages, before, reason: 'drawn once: a picture so far');
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(Ui3dProfile.miniMapImages, before, reason: 'not yet: the dots may still change');
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pump();
+    expect(Ui3dProfile.miniMapImages, before + 1, reason: 'settled: one image');
+    final image = await pixels(tester);
+    var off = 0;
+    for (var i = 0; i < picture.length; i++) {
+      if ((picture[i] - image[i]).abs() > 6) off++;
+    }
+    expect(off, lessThan(picture.length * 0.001), reason: '$off values differ');
+    // Nothing more to make while nothing changes.
+    await tester.pump(const Duration(seconds: 2));
+    expect(Ui3dProfile.miniMapImages, before + 1);
+  });
+
+  testWidgets('dots that keep moving are not made into an image until they settle', (tester) async {
+    tester.view.devicePixelRatio = 2;
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final camera = IsoCamera.atTile(5, 5, zoom: 1, viewport: const Size(400, 800));
+    final mine = [Building.create(BuildingType.cityCenter, const Position(x: 4, y: 4), ownerID: 'me')];
+    final before = Ui3dProfile.miniMapImages;
+    for (var i = 0; i < 8; i++) {
+      final units = [TestUnit(id: 'u', position: Position(x: 2 + i, y: 3), ownerID: 'me', type: UnitType.knight)];
+      await tester.pumpWidget(host(units, mine, const [], camera));
+      await tester.pump(const Duration(milliseconds: 150));
+    }
+    expect(Ui3dProfile.miniMapImages, before, reason: 'every 150 ms a dot moved: no image made for nothing');
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(Ui3dProfile.miniMapImages, before + 1, reason: 'the last position settled');
   });
 }

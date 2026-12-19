@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
@@ -223,6 +224,7 @@ class _MiniMap3DPainter extends CustomPainter {
   final double devicePixelRatio;
 
   _MiniMap3DPainter({
+    required this.dots,
     required this.image,
     required this.ix0,
     required this.iy0,
@@ -232,9 +234,8 @@ class _MiniMap3DPainter extends CustomPainter {
     required this.myUnits,
     required this.enemyBuildings,
     required this.explored,
-    required this.dots,
     required this.devicePixelRatio,
-  });
+  }) : super(repaint: dots);
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -319,9 +320,17 @@ class _MiniMap3DPainter extends CustomPainter {
 /// to draw for the screen in every frame than the rest of the map's corner.
 /// What the dots show is kept by what is in it, not by the lists it came in
 /// (a game that plays on makes new lists all the time). A picture of them,
-/// first; once they have stayed as they are for two more paints, an image
-/// with a pixel for each pixel of the screen, which is one thing to draw.
-class _MiniMapDots {
+/// first; once they have stayed as they are for two more paints, or for [settle], an image
+/// with a pixel for each pixel of the screen, which is one thing to draw. (A mini map that
+/// nothing repaints stays as it was drawn, as a picture of hundreds of circles in every frame
+/// of the map, if the image waited for paints alone: so the image is also made, and the mini
+/// map told to repaint, a moment after the dots last changed.)
+class _MiniMapDots extends ChangeNotifier {
+  /// How long the dots stay as they are before they are made into an image on their own.
+  static const Duration settle = Duration(milliseconds: 350);
+  Timer? _timer;
+  bool _disposed = false;
+
   List<double>? _dots;
   (double, double, double, double, double, double)? _key;
   ui.Picture? _picture;
@@ -338,6 +347,7 @@ class _MiniMapDots {
       _dots = dots;
       _key = key;
       _still = 0;
+      _settleLater(size, dpr);
     } else if (_image == null && _imagesWork && ++_still >= 2) {
       _rasterise(size, dpr);
     }
@@ -348,6 +358,17 @@ class _MiniMapDots {
     } else if (_picture != null) {
       canvas.drawPicture(_picture!);
     }
+  }
+
+  void _settleLater(Size size, double dpr) {
+    _timer?.cancel();
+    if (!_imagesWork) return;
+    _timer = Timer(settle, () {
+      _timer = null;
+      if (_disposed || _image != null || _picture == null || !_imagesWork) return;
+      _rasterise(size, dpr);
+      if (_image != null) notifyListeners();
+    });
   }
 
   static ui.Picture _record(List<double> dots) {
@@ -375,6 +396,7 @@ class _MiniMapDots {
       }
       _picture!.dispose();
       _picture = null;
+      Ui3dProfile.miniMapImages++;
     } catch (_) {
       // No images made on the spot here: the picture stays.
       _imagesWork = false;
@@ -390,14 +412,19 @@ class _MiniMapDots {
   }
 
   void _dispose() {
+    _timer?.cancel();
+    _timer = null;
     _picture?.dispose();
     _picture = null;
     _image?.dispose();
     _image = null;
   }
 
+  @override
   void dispose() {
+    _disposed = true;
     _dispose();
     _dots = null;
+    super.dispose();
   }
 }
