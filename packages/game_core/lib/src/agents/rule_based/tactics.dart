@@ -293,7 +293,28 @@ class Tactics {
       if ((xs[i] - px).abs() + (ys[i] - py).abs() <= radius) at[count++] = i;
     }
     final out = <Unit>[for (var j = 0; j < count; j++) all[at[j]]];
-    return _Near(out, at.sublist(0, count));
+    // What a question about a tile asks of each enemy, in the order of [out]:
+    // where it stands, how far it strikes from there and with all its actions
+    // (-1: not at all), and how many strikes it makes if the tile is within
+    // its reach (as [_strikesOn]).
+    final nx = Int32List(count), ny = Int32List(count);
+    final reach = Int32List(count), outer = Int32List(count), inReach = Int32List(count);
+    final turns = _enemyTurns, reaches = _enemyReach, actions = _enemyActions;
+    for (var j = 0; j < count; j++) {
+      final i = at[j];
+      nx[j] = xs[i];
+      ny[j] = ys[i];
+      final k = turns[i];
+      if (k == 0) {
+        reach[j] = -1;
+        outer[j] = -1;
+      } else {
+        reach[j] = reaches[i];
+        outer[j] = k >= 2 ? reaches[i] + actions[i] : -1;
+        inReach[j] = k >= 2 ? 2 : 1;
+      }
+    }
+    return _Near(out, at.sublist(0, count), nx, ny, reach, outer, inReach);
   }
 
   bool _ready = false;
@@ -344,20 +365,16 @@ class Tactics {
       _damageKnown = Uint8List(count);
     }
     final damages = _damages, known = _damageKnown, units = near.units;
-    final xs = _enemyX, ys = _enemyY, turns = _enemyTurns, reach = _enemyReach, actions = _enemyActions;
+    final xs = near.x, ys = near.y, reach = near.reach, outer = near.outer, inReach = near.inReach;
     final px = p.x, py = p.y;
     var sum = 0.0;
     for (var j = 0; j < count; j++) {
       // How many strikes the enemy makes on [p] before my next turn (as [_strikesOn]).
-      final i = at[j];
-      final k = turns[i];
-      if (k == 0) continue;
-      final d = (xs[i] - px).abs() + (ys[i] - py).abs();
-      final r = reach[i];
+      final d = (xs[j] - px).abs() + (ys[j] - py).abs();
       int strikes;
-      if (d <= r) {
-        strikes = k >= 2 ? 2 : 1;
-      } else if (k >= 2 && d <= r + actions[i]) {
+      if (d <= reach[j]) {
+        strikes = inReach[j];
+      } else if (d <= outer[j]) {
         strikes = 1;
       } else {
         continue;
@@ -379,16 +396,13 @@ class Tactics {
   double _enemyPowerNear(Position p, _Near near) {
     if (!_ready) _prepare();
     final at = near.at, count = at.length, power = _enemyPower, known = _enemyPowerKnown;
-    final xs = _enemyX, ys = _enemyY, turns = _enemyTurns, reach = _enemyReach, actions = _enemyActions;
+    final xs = near.x, ys = near.y, reach = near.reach, outer = near.outer;
     final px = p.x, py = p.y;
     var sum = 0.0;
     for (var j = 0; j < count; j++) {
+      final d = (xs[j] - px).abs() + (ys[j] - py).abs();
+      if (d > reach[j] && d > outer[j]) continue;
       final i = at[j];
-      final k = turns[i];
-      if (k == 0) continue;
-      final d = (xs[i] - px).abs() + (ys[i] - py).abs();
-      final r = reach[i];
-      if (d > r && !(k >= 2 && d <= r + actions[i])) continue;
       if (known[i] == 0) {
         power[i] = AiView.powerOf(state, enemies[i]);
         known[i] = 1;
@@ -612,8 +626,11 @@ final class _DamageTable {
 
 /// The enemies near a tile: their units, and their places in [Tactics.enemies].
 final class _Near {
-  _Near(this.units, this.at);
+  _Near(this.units, this.at, this.x, this.y, this.reach, this.outer, this.inReach);
   final List<Unit> units;
   final Int32List at;
+  // Per enemy of [units]: its place, how far it strikes, how far with all its
+  // actions, and its strikes when in reach (see [Tactics._nearUncached]).
+  final Int32List x, y, reach, outer, inReach;
   bool get isEmpty => units.isEmpty;
 }
