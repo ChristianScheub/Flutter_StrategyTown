@@ -514,22 +514,22 @@ class PathFinder {
           final base = gValue[slot] + 1;
           // The tile this one was reached from is left out (see [_pathWith]).
           final back = slot != startSlot ? stepAt[slot] ^ 1 : -1;
-          for (var di = 0; di < 4; di++) {
-            if (di == back) continue;
-            final nx = di == 0 ? px + 1 : (di == 1 ? px - 1 : px);
-            final ny = di == 2 ? py + 1 : (di == 3 ? py - 1 : py);
+          // The four neighbours in the order east, west, south, north, written
+          // out one after the other (a loop over them keeps a dozen values on the
+          // stack, and each knows which way it goes).
+          if (back != 0) {
+            final nx = px + 1, ny = py;
             final int enter;
-            final nk = _key(nx, ny);
-            if (hypoCache != null && nk == changedKey) {
+            if (hypoCache != null && _key(nx, ny) == changedKey) {
               enter = ctx.enterAt(nx, ny).index;
             } else {
               final cix = nx - cox, ciy = ny - coy;
               if (near != null && cix >= 0 && cix < _EnterCache._size && ciy >= 0 && ciy < _EnterCache._size) {
-                final at = cix * _EnterCache._size + ciy;
-                var known = near[at];
+                final nat = cix * _EnterCache._size + ciy;
+                var known = near[nat];
                 if (known == 0) {
-                  known = (baseCtx ?? ctx)._enterAt(nx, ny, nk, naval, captures).index + 1;
-                  near[at] = known;
+                  known = (baseCtx ?? ctx)._enterAt(nx, ny, _key(nx, ny), naval, captures).index + 1;
+                  near[nat] = known;
                 }
                 enter = known - 1;
               } else {
@@ -537,25 +537,148 @@ class PathFinder {
                 final place = ((nx & 31) << 5) | (ny & 31);
                 var known = chunk[place];
                 if (known == 0) {
-                  known = (baseCtx ?? ctx)._enterAt(nx, ny, nk, naval, captures).index + 1;
+                  known = (baseCtx ?? ctx)._enterAt(nx, ny, _key(nx, ny), naval, captures).index + 1;
                   chunk[place] = known;
                 }
                 enter = known - 1;
               }
             }
-            if (enter == _noIndex) continue;
-            if (enter == _goalOnlyIndex && !(nx == tx && ny == ty)) continue;
-            final ix = nx - ox, iy = ny - oy;
-            if (ix < 0 || ix >= _window || iy < 0 || iy >= _window) {
-              _leftWindow = true;
-              return null;
+            if (enter != _noIndex && (enter != _goalOnlyIndex || nx == tx && ny == ty)) {
+              final ix = ipx + (1), iy = ipy + (0);
+              if (ix < 0 || ix >= _window || iy < 0 || iy >= _window) {
+                _leftWindow = true;
+                return null;
+              }
+              final at = slot + (256);
+              if (gStamp[at] != gen || base < gValue[at]) {
+                gStamp[at] = gen;
+                gValue[at] = base;
+                stepAt[at] = 0;
+                open.add(base + (nx - tx).abs() + (ny - ty).abs(), at);
+              }
             }
-            final at = ix * _window + iy;
-            if (gStamp[at] != gen || base < gValue[at]) {
-              gStamp[at] = gen;
-              gValue[at] = base;
-              stepAt[at] = di;
-              open.add(base + (nx - tx).abs() + (ny - ty).abs(), at);
+          }
+          if (back != 1) {
+            final nx = px - 1, ny = py;
+            final int enter;
+            if (hypoCache != null && _key(nx, ny) == changedKey) {
+              enter = ctx.enterAt(nx, ny).index;
+            } else {
+              final cix = nx - cox, ciy = ny - coy;
+              if (near != null && cix >= 0 && cix < _EnterCache._size && ciy >= 0 && ciy < _EnterCache._size) {
+                final nat = cix * _EnterCache._size + ciy;
+                var known = near[nat];
+                if (known == 0) {
+                  known = (baseCtx ?? ctx)._enterAt(nx, ny, _key(nx, ny), naval, captures).index + 1;
+                  near[nat] = known;
+                }
+                enter = known - 1;
+              } else {
+                final chunk = seen!.chunkOf(nx, ny);
+                final place = ((nx & 31) << 5) | (ny & 31);
+                var known = chunk[place];
+                if (known == 0) {
+                  known = (baseCtx ?? ctx)._enterAt(nx, ny, _key(nx, ny), naval, captures).index + 1;
+                  chunk[place] = known;
+                }
+                enter = known - 1;
+              }
+            }
+            if (enter != _noIndex && (enter != _goalOnlyIndex || nx == tx && ny == ty)) {
+              final ix = ipx + (-1), iy = ipy + (0);
+              if (ix < 0 || ix >= _window || iy < 0 || iy >= _window) {
+                _leftWindow = true;
+                return null;
+              }
+              final at = slot + (-256);
+              if (gStamp[at] != gen || base < gValue[at]) {
+                gStamp[at] = gen;
+                gValue[at] = base;
+                stepAt[at] = 1;
+                open.add(base + (nx - tx).abs() + (ny - ty).abs(), at);
+              }
+            }
+          }
+          if (back != 2) {
+            final nx = px, ny = py + 1;
+            final int enter;
+            if (hypoCache != null && _key(nx, ny) == changedKey) {
+              enter = ctx.enterAt(nx, ny).index;
+            } else {
+              final cix = nx - cox, ciy = ny - coy;
+              if (near != null && cix >= 0 && cix < _EnterCache._size && ciy >= 0 && ciy < _EnterCache._size) {
+                final nat = cix * _EnterCache._size + ciy;
+                var known = near[nat];
+                if (known == 0) {
+                  known = (baseCtx ?? ctx)._enterAt(nx, ny, _key(nx, ny), naval, captures).index + 1;
+                  near[nat] = known;
+                }
+                enter = known - 1;
+              } else {
+                final chunk = seen!.chunkOf(nx, ny);
+                final place = ((nx & 31) << 5) | (ny & 31);
+                var known = chunk[place];
+                if (known == 0) {
+                  known = (baseCtx ?? ctx)._enterAt(nx, ny, _key(nx, ny), naval, captures).index + 1;
+                  chunk[place] = known;
+                }
+                enter = known - 1;
+              }
+            }
+            if (enter != _noIndex && (enter != _goalOnlyIndex || nx == tx && ny == ty)) {
+              final ix = ipx + (0), iy = ipy + (1);
+              if (ix < 0 || ix >= _window || iy < 0 || iy >= _window) {
+                _leftWindow = true;
+                return null;
+              }
+              final at = slot + (1);
+              if (gStamp[at] != gen || base < gValue[at]) {
+                gStamp[at] = gen;
+                gValue[at] = base;
+                stepAt[at] = 2;
+                open.add(base + (nx - tx).abs() + (ny - ty).abs(), at);
+              }
+            }
+          }
+          if (back != 3) {
+            final nx = px, ny = py - 1;
+            final int enter;
+            if (hypoCache != null && _key(nx, ny) == changedKey) {
+              enter = ctx.enterAt(nx, ny).index;
+            } else {
+              final cix = nx - cox, ciy = ny - coy;
+              if (near != null && cix >= 0 && cix < _EnterCache._size && ciy >= 0 && ciy < _EnterCache._size) {
+                final nat = cix * _EnterCache._size + ciy;
+                var known = near[nat];
+                if (known == 0) {
+                  known = (baseCtx ?? ctx)._enterAt(nx, ny, _key(nx, ny), naval, captures).index + 1;
+                  near[nat] = known;
+                }
+                enter = known - 1;
+              } else {
+                final chunk = seen!.chunkOf(nx, ny);
+                final place = ((nx & 31) << 5) | (ny & 31);
+                var known = chunk[place];
+                if (known == 0) {
+                  known = (baseCtx ?? ctx)._enterAt(nx, ny, _key(nx, ny), naval, captures).index + 1;
+                  chunk[place] = known;
+                }
+                enter = known - 1;
+              }
+            }
+            if (enter != _noIndex && (enter != _goalOnlyIndex || nx == tx && ny == ty)) {
+              final ix = ipx + (0), iy = ipy + (-1);
+              if (ix < 0 || ix >= _window || iy < 0 || iy >= _window) {
+                _leftWindow = true;
+                return null;
+              }
+              final at = slot + (-1);
+              if (gStamp[at] != gen || base < gValue[at]) {
+                gStamp[at] = gen;
+                gValue[at] = base;
+                stepAt[at] = 3;
+                open.add(base + (nx - tx).abs() + (ny - ty).abs(), at);
+              }
             }
           }
         }
