@@ -839,15 +839,26 @@ class MilitaryModule {
   /// breach: the ones a melee unit can take over now.
   List<Building> _towersInBreach(Unit unit, AiView v) {
     final reach = unit.actionsLeft - 1 + (unit.combatCapability?.attackRange ?? 1);
+    // The ones in breach are the same for every unit: listed once per list of
+    // enemy buildings (a few of the many walls and houses), in its order.
+    final all = v.enemyBuildings;
+    if (!identical(all, _breachFrom)) {
+      _breachFrom = all;
+      _breachList = [
+        for (final b in all)
+          if (b.type != BuildingType.flakTower && CombatRules.fallsByDamage(b) && CombatRules.inBreach(b)) b,
+      ];
+    }
+    final inBreach = _breachList;
+    if (inBreach.isEmpty) return const <Building>[];
     return [
-      for (final b in v.enemyBuildings)
-        if (b.type != BuildingType.flakTower &&
-            CombatRules.fallsByDamage(b) &&
-            CombatRules.inBreach(b) &&
-            b.position.manhattanDistance(unit.position) <= reach)
-          b,
+      for (final b in inBreach)
+        if (b.position.manhattanDistance(unit.position) <= reach) b,
     ];
   }
+
+  List<Building>? _breachFrom;
+  List<Building> _breachList = const [];
 
   bool get _towerCapture => AiExperiment.on('towerCapture');
   bool get _staging => plan.gathers && AiExperiment.on('staging');

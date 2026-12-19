@@ -1435,6 +1435,7 @@ class _PackedHeap {
   }
 
   /// Removes the entry with the smallest order and returns its place.
+  @pragma('vm:never-inline')
   int removeFirst() {
     final h = _h;
     final top = h[0] & 0xffff;
@@ -1444,28 +1445,22 @@ class _PackedHeap {
       final f = last >> 16;
       var i = 0;
       while (true) {
-        final l = 2 * i + 1;
-        if (l >= n) break;
-        var m = i;
-        var mf = f;
-        var mv = last;
-        final lv = h[l];
-        if ((lv >> 16) < mf) {
-          m = l;
-          mf = lv >> 16;
-          mv = lv;
-        }
-        final r = l + 1;
+        var c = 2 * i + 1;
+        if (c >= n) break;
+        var cv = h[c];
+        final r = c + 1;
         if (r < n) {
           final rv = h[r];
-          if ((rv >> 16) < mf) {
-            m = r;
-            mv = rv;
+          // The right one only when it is smaller than the left (not equal).
+          if ((rv >> 16) < (cv >> 16)) {
+            c = r;
+            cv = rv;
           }
         }
-        if (m == i) break;
-        h[i] = mv;
-        i = m;
+        // The smaller child moves up only when it is smaller than the entry.
+        if ((cv >> 16) >= f) break;
+        h[i] = cv;
+        i = c;
       }
       h[i] = last;
     }

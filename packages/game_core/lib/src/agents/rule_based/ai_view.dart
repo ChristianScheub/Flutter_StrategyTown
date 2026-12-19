@@ -1698,9 +1698,38 @@ class AiView {
   /// Tower reach per owner (asked for every tile a move or a step looks at).
   final Map<String, int> _towerRanges = {};
 
+  // The visible enemy towers as numbers (made on the first question: the
+  // list never changes): their places and how far each shoots.
+  Int32List? _towerX, _towerY, _towerReach;
+
+  void _makeTowerTable() {
+    final towers = knownEnemyTowers;
+    final n = towers.length;
+    final xs = Int32List(n), ys = Int32List(n), rs = Int32List(n);
+    for (var i = 0; i < n; i++) {
+      final t = towers[i];
+      xs[i] = t.position.x;
+      ys[i] = t.position.y;
+      rs[i] = _rangeOf(t);
+    }
+    _towerX = xs;
+    _towerY = ys;
+    _towerReach = rs;
+  }
+
   /// Whether [p] is within reach of a visible enemy tower.
-  bool inTowerRange(Position p) =>
-      knownEnemyTowers.any((t) => t.position.manhattanDistance(p) <= _rangeOf(t));
+  bool inTowerRange(Position p) => _towerWithin(p, 0);
+
+  /// Whether a visible enemy tower reaches [p] with [extra] tiles more.
+  bool _towerWithin(Position p, int extra) {
+    if (_towerReach == null) _makeTowerTable();
+    final xs = _towerX!, ys = _towerY!, rs = _towerReach!;
+    final px = p.x, py = p.y;
+    for (var i = 0, n = xs.length; i < n; i++) {
+      if ((xs[i] - px).abs() + (ys[i] - py).abs() <= rs[i] + extra) return true;
+    }
+    return false;
+  }
 
   /// Whether [p] is a place to keep out of: within reach of a visible enemy
   /// tower, or (random events) in the ring of a meteorite or on land a flood
@@ -1710,8 +1739,7 @@ class AiView {
 
   /// Whether new units appearing at or next to [p] would be shot at once
   /// (tower reach plus the tiles around a building where units appear).
-  bool underTowerFire(Position p) =>
-      knownEnemyTowers.any((t) => t.position.manhattanDistance(p) <= _rangeOf(t) + 2);
+  bool underTowerFire(Position p) => _towerWithin(p, 2);
 
   /// The mean strength of one of my fighters (a tower's kills are worth this much each).
   late final double _armyUnitPower =

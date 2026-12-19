@@ -5,6 +5,8 @@ import '../../models/game/game_state.dart';
 import '../../models/map/position.dart';
 import '../../models/units/unit.dart';
 import '../../rules/diplomacy_rules.dart';
+import '../../rules/era_rules.dart';
+import '../../rules/garrison_rules.dart';
 import '../../models/resource/resource.dart';
 import '../../rules/path_finder.dart';
 import '../../rules/research_rules.dart';
@@ -49,7 +51,7 @@ class Tactics {
 
   /// Damage by (attacker owner, attacker type, defender owner, defender type):
   /// it only depends on those and on research, which does not change in a turn.
-  final Map<int, double> _damage = {};
+  final _DamageTable _damage = _DamageTable();
   // The owners met, in the order they were first asked for (a handful of them:
   // looked through by identity instead of a hash look-up per question).
   final List<String> _ownerList = [];
@@ -156,23 +158,53 @@ class Tactics {
     final cap = attacker.combatCapability;
     if (cap == null || !CombatSystem.canHit(attacker, defender)) return 0;
     const n = 128;
-    final key = ((_ownerIndex(attacker.ownerID) * n + attacker.type.index) * 64 + _ownerIndex(defender.ownerID)) * n +
-        defender.type.index;
+    // What only the defender decides (the same defender is asked about for
+    // every attacker in turn): its garrison, owner, rank, and the era gap
+    // defence per attacking owner.
+    if (!identical(defender, _defUnit)) {
+      _defUnit = defender;
+      _defGarrison = GarrisonRules.bonus(state, defender);
+      _defOwner = _ownerIndex(defender.ownerID);
+      _defRank = VeteranRules.rankOf(defender).index;
+      _defGapKnown = 0;
+    }
+    final attackerOwner = _ownerIndex(attacker.ownerID);
+    final key = ((attackerOwner * n + attacker.type.index) * 64 + _defOwner) * n + defender.type.index;
     // The ranks of both (three each) belong to the key: they change the damage.
-    final ranked = key * 9 + VeteranRules.rankOf(attacker).index * 3 + VeteranRules.rankOf(defender).index;
+    final ranked = key * 9 + VeteranRules.rankOf(attacker).index * 3 + _defRank;
     // A garrisoned defender (or one on its own land behind in eras) depends
     // on its tile: worked out on its own.
-    final garrisoned = CombatSystem.extraDefence(state, attacker, defender) > 0;
-    final cached = garrisoned ? null : _damage[ranked];
-    if (cached != null) return cached;
+    int gap;
+    if (attackerOwner < 16 && (_defGapKnown >> attackerOwner) & 1 == 1) {
+      gap = _defGaps[attackerOwner];
+    } else {
+      gap = EraRules.gapDefence(state, attacker.ownerID, defender.ownerID, defender.position);
+      if (attackerOwner < 16) {
+        _defGaps[attackerOwner] = gap;
+        _defGapKnown |= 1 << attackerOwner;
+      }
+    }
+    final garrisoned = _defGarrison + gap > 0;
+    if (!garrisoned) {
+      final cached = _damage.get(ranked);
+      if (cached >= 0) return cached;
+    }
     final raw = CombatSystem.rawDamage(state, attacker, defender);
     final a = 1 + ResearchRules.attackBonus(state, attacker.ownerID, attacker.type);
     final d = 1 + ResearchRules.defenceBonus(state, defender.ownerID, defender.type);
     final kind = attacker.spec.strongAgainst[defender.spec.domain] ?? 1.0;
     final rank = VeteranRules.attackFactor(attacker);
     final value = VeteranRules.roundWithRank(raw * a * kind / d, raw * a * rank * kind / d).clamp(1, Resource.maxAmount).toDouble();
-    return garrisoned ? value : _damage[ranked] = value;
+    if (!garrisoned) _damage.put(ranked, value);
+    return value;
   }
+
+  // The defender asked about last and what is worked out for it alone.
+  Unit? _defUnit;
+  int _defGarrison = 0, _defOwner = 0, _defRank = 0;
+  final Int32List _defGaps = Int32List(16);
+  // Which of the gaps are worked out for the defender (a bit per attacking owner).
+  int _defGapKnown = 0;
 
   /// Whether [attacker] kills [defender] with one attack.
   bool kills(Unit attacker, Unit defender) => damage(attacker, defender) >= defender.currentHealth;
@@ -203,8 +235,23 @@ class Tactics {
 
   /// The enemies within [radius] of [p] (to keep the per-tile questions cheap).
   List<Unit> near(Position p, int radius) {
+    // The enemies never change, so what stands near a tile is the same every
+    // time it is asked (units gather on a few tiles and ask for the same
+    // target): the answer is kept, and shared (nobody changes it).
+    final px = p.x, py = p.y;
+    final memoKey = ((radius * 1048576) + (px + 524288)) * 1048576 + (py + 524288);
+    final kept = _nearKept[memoKey];
+    if (kept != null) return kept;
+    final out = _nearUncached(px, py, radius);
+    _nearKept[memoKey] = out;
+    return out;
+  }
+
+  final Map<int, List<Unit>> _nearKept = {};
+
+  List<Unit> _nearUncached(int px, int py, int radius) {
     final out = <Unit>[];
-    final px = p.x, py = p.y, all = enemies;
+    final all = enemies;
     // The places of the enemies as numbers in two arrays (made on the first
     // question: the list never changes), so the many that are far are passed
     // without looking at their unit and its position.
@@ -347,5 +394,74 @@ class Tactics {
       }
     });
     return best;
+  }
+}
+
+/// The damages worked out, by key, in an open-addressing table of numbers (a
+/// hash map answered each question with a hundred instructions). Every damage
+/// is at least 1: [get] answers -1 for a key it does not hold.
+final class _DamageTable {
+  Int32List _keys = Int32List(256)..fillRange(0, 256, -1);
+  Float64List _values = Float64List(256);
+  int _used = 0;
+  // Keys that do not fit in 31 bits (many players): kept in a map.
+  final Map<int, double> _big = {};
+
+  static int _slot(int key) => key ^ (key >> 9) ^ (key >> 19);
+
+  double get(int key) {
+    if (key < 0 || key > 0x7fffffff) return _big[key] ?? -1.0;
+    final keys = _keys, mask = keys.length - 1;
+    var i = _slot(key) & mask;
+    while (true) {
+      final k = keys[i];
+      if (k == key) return _values[i];
+      if (k == -1) return -1.0;
+      i = (i + 1) & mask;
+    }
+  }
+
+  void put(int key, double value) {
+    if (key < 0 || key > 0x7fffffff) {
+      _big[key] = value;
+      return;
+    }
+    if ((_used + 1) * 2 > _keys.length) _grow();
+    final keys = _keys, mask = keys.length - 1;
+    var i = _slot(key) & mask;
+    while (true) {
+      final k = keys[i];
+      if (k == key) {
+        _values[i] = value;
+        return;
+      }
+      if (k == -1) {
+        keys[i] = key;
+        _values[i] = value;
+        _used++;
+        return;
+      }
+      i = (i + 1) & mask;
+    }
+  }
+
+  void _grow() {
+    final oldKeys = _keys, oldValues = _values;
+    final size = oldKeys.length * 2;
+    final keys = Int32List(size)..fillRange(0, size, -1);
+    final values = Float64List(size);
+    final mask = size - 1;
+    for (var j = 0; j < oldKeys.length; j++) {
+      final k = oldKeys[j];
+      if (k == -1) continue;
+      var i = _slot(k) & mask;
+      while (keys[i] != -1) {
+        i = (i + 1) & mask;
+      }
+      keys[i] = k;
+      values[i] = oldValues[j];
+    }
+    _keys = keys;
+    _values = values;
   }
 }
