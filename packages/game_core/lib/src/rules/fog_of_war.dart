@@ -6,6 +6,7 @@ import '../models/game/fog_memory.dart';
 import '../models/game/game_events.dart';
 import '../models/game/game_state.dart';
 import '../models/map/position.dart';
+import '../models/id_table.dart';
 import '../models/list_changes.dart';
 import '../models/units/unit.dart';
 import 'combat_rules.dart';
@@ -289,13 +290,13 @@ class PerceptionTracker {
     final vision = Vision.of(real, player);
     final side = Vision.sideOf(real, player);
     final known = Perception._of(real, player, vision, side);
-    final ids = <String, int>{};
+    final ids = IdTable(known.units.length);
     for (var i = 0; i < known.units.length; i++) {
-      ids[known.units[i].id] = i;
+      ids.put(known.units[i].id, i);
     }
     final places = Int32List(real.units.length);
     for (var i = 0; i < places.length; i++) {
-      places[i] = ids[real.units[i].id] ?? -1;
+      places[i] = ids.get(real.units[i].id);
     }
     _place = places;
     _inSight = {
@@ -303,12 +304,12 @@ class PerceptionTracker {
         if (!side.contains(b.ownerID) && vision.sees(b.position)) b.id,
     };
     // The buildings shown as they are now (the side's and those in sight).
-    final shownNow = <String, int>{};
+    final shownNow = IdTable(known.buildings.length);
     for (var i = 0; i < known.buildings.length; i++) {
       final b = known.buildings[i];
-      if (side.contains(b.ownerID) || _inSight.contains(b.id)) shownNow[b.id] = i;
+      if (side.contains(b.ownerID) || _inSight.contains(b.id)) shownNow.put(b.id, i);
     }
-    _buildingPlace = [for (final b in real.buildings) shownNow[b.id] ?? -1];
+    _buildingPlace = [for (final b in real.buildings) shownNow.get(b.id)];
     _knownIds = null;
     _vision = vision;
     _real = real;

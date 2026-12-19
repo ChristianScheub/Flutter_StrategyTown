@@ -1,4 +1,5 @@
 import 'fog_memory.dart';
+import '../id_table.dart';
 import '../list_changes.dart';
 import 'package:equatable/equatable.dart';
 import '../buildings/building.dart';
@@ -785,9 +786,9 @@ class GameState extends Equatable {
     if (ids == null) {
       // The first place of each id: filled from the back, the first place is
       // written last (the index is only looked up, its order is never read).
-      final index = <String, int>{};
+      final index = IdTable(units.length);
       for (var i = units.length - 1; i >= 0; i--) {
-        index[units[i].id] = i;
+        index.put(units[i].id, i);
       }
       ids = _Ids(index, const [], const [], index.length == units.length);
     }
@@ -1492,7 +1493,7 @@ class GameState extends Equatable {
 /// or more), or an id added at the end (-1, its id in [added] in the same
 /// order). [unique]: every id is in the list once.
 final class _Ids {
-  final Map<String, int> index;
+  final IdTable index;
   final List<int> steps;
   final List<String> added;
   final bool unique;
@@ -1506,7 +1507,8 @@ final class _Ids {
   _Ids withAdded(String id, int at) => _Ids(index, [...steps, -1 - at], [...added, id], true);
 
   int? at(String id) {
-    var at = index[id];
+    final first = index.get(id);
+    int? at = first < 0 ? null : first;
     var from = 0;
     if (at == null) {
       // An id added on the way: its place then, moved by the steps after.
