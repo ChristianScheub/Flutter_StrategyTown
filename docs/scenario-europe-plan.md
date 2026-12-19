@@ -19,6 +19,12 @@ difficulty, the existing win rule.
 
 ## Rules for this work (read before every change)
 
+- **Only the scenario. Nothing else about the game changes.** The game dynamics, the rules, the economy,
+  the interface of the running game and above all the **free, endless game** stay exactly as they are. No
+  new game logic and no new interface except the selection at the start (the start screen, the scenario
+  menu and the Europe set-up). Everything else is used as it is. If the scenario leads to performance
+  problems, odd computer players or an overloaded interface (36 players, a big map), that is a separate
+  problem for later: it is reported, not solved here.
 - **The computer players are not touched.** Nothing under `packages/game_core/lib/src/agents/` changes, and
   no tool or training file of the AI (`tool/train_es.dart`, `tool/saves/*`). The user and another agent
   are working on the AI logic at the same time. This work only uses the public API (levels, profiles,
@@ -46,7 +52,7 @@ difficulty, the existing win rule.
 | Difficulty | One level for **all** computer players, chosen in the scenario set-up (the existing levels). Later: a level per country by real strength. |
 | Terrain | Seas and coasts from the real map. Mountains, forests and resources: the classic generator, unchanged. No rivers or lakes in the first version. |
 | City names | Real names live in the data table; showing them in the game is a later step. |
-| Game flow | Start screen: "New game" becomes **"New free game"**; a new button **"Scenario Game"** below it opens a menu with one entry, "Europe". The Europe set-up looks like the free-game set-up: country list sorted A to Z, one difficulty for all computer players, the options that still apply (map section, fog of war, diplomacy, events, sky events, city spacing). "Start game" opens on your capital. The last choice is remembered. Default country on the first visit: Germany. |
+| Game flow | Start screen: "New game" becomes **"New free game"**; a new button **"Scenario Game"** below it opens a menu with one entry, "Europe". The Europe set-up looks like the free-game set-up: country list sorted A to Z, one difficulty for all computer players, the options that still apply (map section, fog of war, diplomacy, events, sky events, city spacing). "Start game" opens on your capital. The last choice is remembered. On the first visit Germany is preselected, and the whole list stays open for choosing another country. |
 
 ## Design
 
