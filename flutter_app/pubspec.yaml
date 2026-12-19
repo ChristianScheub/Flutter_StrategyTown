@@ -41,6 +41,7 @@ flutter:
   uses-material-design: true
   assets:
     - ../assets/images/
+    - assets/models/manifest.json
     # Cooked by hook/build.dart (flutter_scene); the platform folders are filled at build time.
     - flutter_scene_generated/
     - path: flutter_scene_generated/metal_ios/
