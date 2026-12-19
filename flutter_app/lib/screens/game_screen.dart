@@ -32,7 +32,6 @@ import '../ui3d/render/event_marks.dart';
 import '../ui3d/render/scene_painter.dart' show OwnerColors;
 import '../ui3d/troops/troop.dart';
 import '../ui3d/render/scene_painter.dart' show PlacementGhost;
-import '../ui3d/widgets/game_map_3d.dart';
 import '../services/save_game_service.dart';
 import '../services/recording/auto_saver.dart';
 import '../services/recording/recording_save.dart';
@@ -86,6 +85,9 @@ import 'start/start_screen.dart' show HowToPlayDialog;
 import '../widgets/explore_marks.dart';
 import '../widgets/founding_go_button.dart';
 import '../widgets/founding_view.dart';
+import '../ui_scene/map_render_input.dart';
+import '../ui_scene/map_renderer.dart';
+import '../ui_scene/map_style.dart';
 
 part 'game_screen_army.dart';
 
@@ -304,35 +306,45 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     return hud != null && hud.mounted ? hud : context;
   }
 
-  /// The 3D map made from the flat map's description. It shows the flat map
-  /// by itself if drawing fails.
-  Widget _map3dOf(GameMap map, GameState gameState, ResolvedSelection selection) =>
-      GameMap3D.fromGameMap(map,
-          ghost: _ghost,
-          wallPlan: _walls.view,
-          planInput: _walls.input,
-          frame: _walls.frame,
-          covered: _mapCover,
-          defense: DefenseView.of(_known(gameState), gameState.currentPlayerId,
-              selected: selection.selectedBuilding,
-              all: _defenseView,
-              unit: selection.selectedUnit,
-              moves: map.validMovePositions),
-          cityZones: CityZoneView.of(gameState, gameState.currentPlayerId,
-              unit: selection.selectedUnit, building: selection.selectedBuilding, pickFor: _sitePick(gameState)),
-          focusTarget: selection.selectedUnit == null ? null : _focusTarget,
-          attackTargets: selection.selectedUnit == null
-              ? const {}
-              : CombatPreview.targets(gameState, selection.selectedUnit!),
-          onTroopTap: _selectTroop,
-          passengers: {for (final list in gameState.cargo.values) ...list},
-          controlsInsets: GameHud3D.mapInsetsFor(context),
-          showPosition: false,
-          onFallback: (_) {
-            if (!mounted) return;
-            ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('The 3D map could not be drawn. Showing the flat map.')));
-          });
+  /// The map in the style the player chose (More > Settings): the classic 3D map
+  /// or the realistic one. Both are made from the flat map's description, and
+  /// the realistic one shows the classic map if it cannot start.
+  Widget _mapOf(GameMap map, GameState gameState, ResolvedSelection selection) {
+    final input = MapRenderInput(
+        map: map,
+        ghost: _ghost,
+        wallPlan: _walls.view,
+        planInput: _walls.input,
+        frame: _walls.frame,
+        covered: _mapCover,
+        defense: DefenseView.of(_known(gameState), gameState.currentPlayerId,
+            selected: selection.selectedBuilding,
+            all: _defenseView,
+            unit: selection.selectedUnit,
+            moves: map.validMovePositions),
+        cityZones: CityZoneView.of(gameState, gameState.currentPlayerId,
+            unit: selection.selectedUnit, building: selection.selectedBuilding, pickFor: _sitePick(gameState)),
+        focusTarget: selection.selectedUnit == null ? null : _focusTarget,
+        attackTargets: selection.selectedUnit == null
+            ? const {}
+            : CombatPreview.targets(gameState, selection.selectedUnit!),
+        onTroopTap: _selectTroop,
+        passengers: {for (final list in gameState.cargo.values) ...list},
+        controlsInsets: GameHud3D.mapInsetsFor(context),
+        showPosition: false,
+        onFallback: (_) {
+          if (!mounted) return;
+          final style = ref.read(mapStyleProvider);
+          ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+              content: Text(style == MapStyle.realistic
+                  ? 'The realistic map cannot run here. Showing the classic map.'
+                  : 'The 3D map could not be drawn. Showing the flat map.')));
+        });
+    // One key per style, so switching builds the other renderer from scratch
+    // (and frees the first).
+    final style = ref.watch(mapStyleProvider);
+    return mapRendererOf(style).build(input, key: ValueKey(style));
+  }
 
   @override
   void didChangeDependencies() {
@@ -1089,7 +1101,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
           return GameHud3D(
             gameState: gameState,
             selection: selection,
-            map: _map3dOf(_gameMap(gameState, selection), gameState, selection),
+            map: _mapOf(_gameMap(gameState, selection), gameState, selection),
             moreMenu: _moreMenu(gameState, enemyCity, army?.needs.length ?? 0),
             modeChip: const ModeChip(),
             showCombatOdds: troop == null,
@@ -1286,6 +1298,9 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
             break;
           case 'ai_difficulty':
             _showDifficultyDialog();
+            break;
+          case 'map_style':
+            ref.read(mapStyleProvider.notifier).toggle();
             break;
           case 'new_game':
             _newGame();
