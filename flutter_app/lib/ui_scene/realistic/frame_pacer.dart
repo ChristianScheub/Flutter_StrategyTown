@@ -28,3 +28,6 @@ class FramePacer {
     return now - _lastActive > holdSeconds ? idleFps : null;
   }
 }
+
+/// [ratio] limited to [max] (0 or less: no limit).
+double capPixelRatio(double ratio, double max) => max > 0 && ratio > max ? max : ratio;
