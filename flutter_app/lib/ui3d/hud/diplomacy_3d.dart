@@ -53,20 +53,22 @@ class Diplomacy3D extends ConsumerWidget {
 
   /// Asks before war is declared on [name], like tearing down a building:
   /// it cannot be taken back at once. [withdrawn]: my open offers to them end.
-  /// [intro] replaces the first sentence ("Peace ends now."), [confirmLabel] the words of the button.
+  /// [intro] replaces the first sentence ("Peace ends now."), [confirmLabel] the words of the button; [alternative] is a button of
+  /// another way than war.
   static Future<bool> confirmWar(BuildContext context, String name,
       {bool withdrawn = false,
       List<(String, String, bool)> facts = const [],
       WarOutlook? outlook,
       String Function(String)? nameOf,
       String? intro,
-      String confirmLabel = 'Declare war'}) async {
+      String confirmLabel = 'Declare war',
+      ({String label, VoidCallback onPressed})? alternative}) async {
     final yes = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
         key: const ValueKey('war-dialog'),
         title: Text('Declare war on $name?'),
-        content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+        content: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text('${intro ?? 'Peace ends now.'}${withdrawn ? ' Your open offers to $name are withdrawn.' : ''}'),
           // What follows from it: their allies, the armies, your cities near
           // theirs. Facts, no advice.
@@ -84,13 +86,23 @@ class Diplomacy3D extends ConsumerWidget {
               ]),
             ),
           if (outlook != null && outlook.deep) _outlook(outlook, name, nameOf ?? (id) => id),
-        ]),
+        ])),
         actions: [
           TextButton(
             key: const ValueKey('war-cancel'),
             onPressed: () => Navigator.of(context).pop(false),
             child: const Text('Cancel'),
           ),
+          // Another way than war (the crossing of a border: a right of passage): the dialog closes with a no, then it is done.
+          if (alternative != null)
+            OutlinedButton(
+              key: const ValueKey('war-alternative'),
+              onPressed: () {
+                Navigator.of(context).pop(false);
+                alternative.onPressed();
+              },
+              child: Text(alternative.label),
+            ),
           FilledButton.icon(
             key: const ValueKey('war-confirm'),
             style: FilledButton.styleFrom(backgroundColor: const Color(0xFFD9534F), foregroundColor: Colors.white),

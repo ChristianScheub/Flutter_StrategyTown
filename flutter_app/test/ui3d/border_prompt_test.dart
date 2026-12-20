@@ -122,6 +122,33 @@ void main() {
       expect(answer, isTrue);
     });
 
+    testWidgets('in a deep game the question also offers a right of passage, which is no war', (tester) async {
+      final deep = world([soldier(4, 0)]).copyWith(diplomacyDeep: true);
+      String? offered;
+      bool? answer;
+      Widget asker(GameState s) => host(Consumer(
+            builder: (context, ref, _) => TextButton(
+                onPressed: () async => answer = await BorderPrompt.ask(context, ref, s, {rival}, onOffer: (id) => offered = id),
+                child: const Text('ask')),
+          ));
+      await tester.pumpWidget(asker(deep));
+      await tester.tap(find.text('ask'));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('war-alternative')), findsOneWidget);
+      expect(find.text('Propose right of passage'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('war-alternative')));
+      await tester.pumpAndSettle();
+      expect((offered, answer), (rival, false));
+      // Not in a classic game (there are no deals), nor between allies.
+      offered = null;
+      await tester.pumpWidget(asker(world([soldier(4, 0)])));
+      await tester.tap(find.text('ask'));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('war-alternative')), findsNothing);
+      expect(BorderPrompt.canOfferPassage(deep, me, rival), isTrue);
+      expect(BorderPrompt.canOfferPassage(world([], status: DiplomaticStatus.pact).copyWith(diplomacyDeep: true), me, rival), isTrue);
+    });
+
     testWidgets('two owners: one question each, in the order of their ids; one no ends it', (tester) async {
       final s = world([soldier(4, 0)], thirdCity: true);
       bool? answer;

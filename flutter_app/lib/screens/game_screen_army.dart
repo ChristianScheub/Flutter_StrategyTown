@@ -439,10 +439,18 @@ extension _ArmyCommand on _GameScreenState {
     return true;
   }
 
+  /// The offer of a right of passage to [owner] (the other way over a border): sent as a proposal, answered in their turn.
+  void _offerPassage(String owner) {
+    final me = ref.read(gameStateProvider).currentPlayerId;
+    final result = ref.read(gameControllerProvider).dispatch(Propose(me, owner, ProposalKind.deal, BorderPrompt.passageTerms));
+    final name = ref.read(gameStateProvider).playerManager.getPlayer(owner)?.name ?? owner;
+    _say(result.ok ? 'You offered $name a right of passage: ten rounds, for both.' : 'The offer could not be made.');
+  }
+
   /// The question, then the wars and the move. After the answer the game is looked at again: when it moved on while the dialog
   /// was open, nothing is declared.
   Future<void> _crossBorder(GameState asked, List<Unit> chosen, Position position, Set<String> owners, {required bool asTroop}) async {
-    final yes = await BorderPrompt.ask(_dialogContext, ref, asked, owners, units: chosen.length);
+    final yes = await BorderPrompt.ask(_dialogContext, ref, asked, owners, units: chosen.length, onOffer: _offerPassage);
     if (!yes || !mounted) return;
     final now = ref.read(gameStateProvider);
     final me = asked.currentPlayerId;
