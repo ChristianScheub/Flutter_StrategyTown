@@ -24,6 +24,7 @@ import '../models/objects_layer.dart';
 import '../props/props_layer.dart';
 import '../walls/walls_layer.dart';
 import '../scene_layer.dart';
+import '../terrain/terrain_layer.dart';
 import '../terrain/terrain_height.dart';
 import 'frame_pacer.dart';
 import 'scene_debug.dart';
@@ -96,12 +97,26 @@ class _SceneMapViewState extends State<SceneMapView> {
       return;
     }
     _layers = layers;
-    for (final layer in layers) {
-      await layer.attach(_scene);
-      if (_disposed) return;
-    }
     _attached = true;
+    // The ground first (it is quick and everything stands on it), then all other
+    // layers at once; each one starts working as soon as it is ready, so the ground
+    // shows while the models still load.
+    Future<void> attach(SceneLayer layer) => layer.attach(_scene).then((_) {
+          if (_disposed) return;
+          _ready.add(layer);
+          // ignore: avoid_print
+          if (SceneDebug.showFps) print('scene-stats ready ${layer.name} after ${_wall.elapsedMilliseconds} ms');
+        }).catchError((Object e, StackTrace st) {
+          debugPrint('Realistic map layer ${layer.name} failed: $e');
+        });
+    final first = layers.where((l) => l is TerrainLayer).toList();
+    await Future.wait([for (final l in first) attach(l)]);
+    if (_disposed) return;
+    await Future.wait([for (final l in layers) if (!first.contains(l)) attach(l)]);
   }
+
+  /// Layers whose models and resources are loaded.
+  final Set<SceneLayer> _ready = {};
 
   @override
   void didUpdateWidget(SceneMapView old) {
@@ -135,7 +150,7 @@ class _SceneMapViewState extends State<SceneMapView> {
   static double? _pixelRatio(BuildContext context) => capPixelRatio(View.of(context).devicePixelRatio, SceneDebug.maxPixelRatio);
 
   void _updatePace() {
-    final busy = _layers.any((l) => l is BusyLayer && (l as BusyLayer).busy);
+    final busy = _layers.any((l) => !_ready.contains(l) || (l is BusyLayer && (l as BusyLayer).busy));
     final cap = _pacer.capAt(_now, moving: _camera.moving, busy: busy);
     if (cap != _frameCap && mounted) setState(() => _frameCap = cap);
   }
@@ -169,7 +184,7 @@ class _SceneMapViewState extends State<SceneMapView> {
         time: _time,
         zoom: _camera.zoom);
     for (final layer in _layers) {
-      layer.update(frame);
+      if (_ready.contains(layer)) layer.update(frame);
     }
     _updatePace();
   }
