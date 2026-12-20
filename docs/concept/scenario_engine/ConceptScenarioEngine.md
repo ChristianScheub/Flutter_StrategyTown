@@ -1307,6 +1307,39 @@ The earliest start is whenever the owner gives the Go; the stages depend on each
 
 **Rollback.** Each PR reverts alone. PR 4 is the riskiest; the old free start stays in git history and in the legacy oracle until PR 4 is merged and verified. PR 1 is tests only and cannot affect behaviour.
 
+### Working in parallel during the implementation
+
+What stays free and what is a conflict zone while the plan is implemented (derived from sections 11, 13 and 16; checked on 2026-12-20). New files in a free zone are always safe. In a conflict zone keep changes small and tell the assistant first, because the plan rewrites or moves these files.
+
+**Free: work here without coordination**
+
+| Area | Paths | Note |
+|---|---|---|
+| The AI | `packages/game_core/lib/src/agents/**`, `tool/train_es.dart`, `tool/saves/*` | Not touched by the plan (C-01, D-53). Keep stable what the start uses: the `AiDifficulty`, `AiProfile` (`fixedDoctrine`) and `AiHandicap` APIs (`AiHandicap.applyAtStart`, `AiDifficulty.byName/of`), and what `agents/neural/{game_env,episode}.dart` import (the façade `InitGameForGuiService`, `GameSetup`, `StartDistance`). If one of these must change, tell the assistant. |
+| Gameplay rules | `rules/**` for combat, economy, research and eras, diplomacy, healing, building, training, upkeep, events, air, fog of war, mastery, scoring | Free, with three small exceptions: `rules/city_area.dart` (the names part, `_realNames` / `_nameAll`), `rules/terrain_events.dart:197-200` (how the map is rebuilt) and `rules/diplomacy_rules.dart:181,287` (the alliance limit, PR 8). |
+| Units, buildings, technologies, resources | `models/units`, `models/buildings`, `models/research`, `models/resource`, `models/combat`, `models/game/diplomacy.dart` | A new unit, building or technology is central and free. A **new terrain kind** (`TileType`) is not free: it touches 49 files and the world picture's 2-bit packing; tell the assistant. |
+| 3D game view | `flutter_app/lib/ui3d/**` for rendering, camera, far zoom, HUD, unit and building drawing, city zones, diplomacy 3D, statistics, research | Free, except the files named in the conflict table below. |
+| Other | `flutter_app/lib/ui_scene/**` (another developer; only the `TileMap.scenario` alias and the `ExploredArea` API are a contract), balance tools and simulations (they keep calling the façade), `backend_service/` (not changed, only compiled in CI), other concepts under `docs/concept/` | The borders concept will also touch `rules/city_area.dart`; agree on the timing with the names change (PR 2 and 3b). |
+
+**Conflict zones: coordinate before changing**
+
+| Zone | Paths | Planned by |
+|---|---|---|
+| Start and setup | `services/controlService/init_game_for_gui_service.dart`, `europe_start_service.dart`, `models/game/game_setup.dart`; app `screens/start/*`, `widgets/new_game_dialog.dart`, `services/settings_service.dart`, `screens/game_screen.dart` (start, load, new-game detection, the hot-seat dialog), `ui3d/widgets/game_3d_screen.dart`, `ui3d/hud/save_load_3d.dart`, `ui3d/hud/hud_nav.dart` (the "Setup multiplayer" entry), `services/save_game_service.dart`, `services/recording/*` | PR 1 to 7 |
+| Map and world | `models/map/tile_map.dart`, `world_gen.dart`, `world_source.dart`, `europe_*`, `models/models.dart` exports, `tool/europe_map/`, `assets/` | PR 2, Phase M |
+| Game state and notifier | `models/game/game_state.dart` (JSON, `initial` / `empty`), `services/game/game_state_notifier.dart` (`setAiProfile`, `setWorldStyle`, `loadGameState`), `services/game/turn_service.dart` (only if the optional hygiene step is done) | PR 2, 3a |
+| Faction display | `NationView`, `ui3d/render/world_image.dart`, `ui3d/widgets/{world_overview,mini_map_3d,game_map_3d}.dart` (the far-view faction parts), `widgets/mini_map.dart` (`ExploredArea`), `ui3d/camera/iso_camera.dart` (zoom floor) | PR 5, stage 6 |
+| Tests and CI | `test/support/**`, `europe_start_test`, `europe_world_test`, `europe_data_test`, `scenario_flow_test`, `new_game_dialog_test`, `more_window_test`, `.github/workflows/**`, the `pubspec.yaml` files (new packages) | PR 1 to 7 |
+
+**Rules while working in parallel**
+- Add no self-barrel import (`package:game_core/game_core.dart`) under `packages/game_core/lib/src` (banned by the import test).
+- Add no new callers of `EuropeStartService`, `NationView`, `nationIndexAt`, `europeNations` / `europe_*` or `TileMap.scenario`: they are removed or renamed.
+- Add no new direct `TileMap(...)` constructions and no new `GameSetup` fields without telling the assistant (map identity and option handling are being unified).
+- Do not change what the start draws from `GameRng` (order and count of draws in the start path): the id stream is pinned by the differential tests. Draws during play are covered by `determinism_check`.
+- Changing the default start units or ids of the free game changes the start fingerprint: tell the assistant.
+- New tests that use `initAITestGame` and a `ProviderContainer` are fine (the façade stays).
+- Work on branches off `main`; the assistant merges `main` regularly into its branch.
+
 ## 17. Test and validation plan
 
 - **Unit tests** (new, each with the module): era presets are closed under `requires` and `EraRules.eraOf` of a preset equals its era; city presets; `StartSteps`; `FactionTerritory` (per-region and grouped); `SetupPolicy.enforce` and `SetupOption` copy functions; `AiSeat.resolve` with each start's fallback; `RasterWorld` codec round-trip (64 x 64 fixture and Europe); `WorldCatalog` (typed `MapNotLoadedError`, memoised `ensureLoaded`, bound-terrain mismatch); `placeSettlerCircle`; a second region layer on the `europe` terrain yields its own city names.
@@ -1377,6 +1410,7 @@ Newest entry first.
 
 | Date | Change |
 |---|---|
+| 2026-12-20 | Added "Working in parallel during the implementation" (section 16): which areas stay free and which are conflict zones. |
 | 2026-12-20 | Owner: the hot-seat dialog ("Setup multiplayer") is removed, `backend_service` stays out of scope (D-70); Q-14 closed, no question is open. |
 | 2026-12-20 | **Owner answers, second round** (D-65 to D-69): `GameStarter` in `game_core` with an injected map loader; an explicit game generation now; `game_scenarios` as a package; the campaign far future; the Go also covers the maximum-scale items, now specified in 6.14 (stage 6); the hot-seat dialog is reachable from the HUD's More menu (Q-14 still open). |
 | 2026-12-20 | **Owner answers on the open questions** (D-54 to D-64): the Go covers the whole concept; CI jobs yes; `game_world` as a package; AI level behaviour as in the free game; assets in `flutter_app/assets/maps/`; play styles saved; per-scenario alliance limit; new terrain kinds only centrally; Q-07, Q-10, Q-14 and Q-15 explained and still open; Q-18 added. |
