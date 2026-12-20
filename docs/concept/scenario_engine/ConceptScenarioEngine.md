@@ -143,13 +143,13 @@ proofs do not depend on AI behaviour.
 | C-01 | `packages/game_core/lib/src/agents/`, `tool/train_es.dart` and `tool/saves/*` are not changed. A scenario reaches the AI only through `GameState`. | Owner, 2026-12-19 |
 | C-02 | The free game's behaviour is unchanged: `dart run tool/determinism_check.dart` (in `packages/game_core`) gives identical results before and after each pull request. | Owner, 2026-12-19 |
 | C-03 | Nothing is implemented before the owner's explicit "Go". Plan, question, report; do not build blindly. | Owner, 2026-12-19 |
-| C-04 | `GameState` gains **one** optional field; it is `null` for the free game and written to JSON only when set. | This concept (D-22) |
+| C-04 | `GameState` gains **one** optional field; it is `null` for the free game and written to JSON only when set. | This concept (D-20) |
 | C-05 | The start is deterministic but **not pure**: ids come from the global `GameRng` stream, which the AI's code also draws from. The start must never run in an isolate or `compute` (the static `GameRng` state is per isolate). | Code (`models/game_rng.dart`), 2026-12-20 |
 | C-06 | Coordinates per axis stay inside **[-16,383, 16,383]**: the AI packs positions as `(x + 16384) * 32768 + (y + 16384)` and is not changed. | Code (`TileMap._keyLimit`), C-01 |
 | C-07 | `dart:io` must not be reachable from `package:game_core/game_core.dart` (the web build). File access for maps sits behind its own entry point. | Platform (web) |
 | C-08 | Flutter asset folders are not recursive: each asset directory needs its own `pubspec.yaml` line, so map assets live in **one flat folder**. | Platform (Flutter) |
 | C-09 | `game_core` declares Dart `>=3.0.0`: no extension types, no features above 3.0 in `game_core`. | Code (`pubspec.yaml`) |
-| C-10 | Every pull request leaves the app compiling and its tests green; temporary shims bridge the renames (16). | Review (Fable), D-36 |
+| C-10 | Every pull request leaves the app compiling and its tests green; temporary shims bridge the renames (16). | Review (Fable), D-33 |
 | C-11 | Git: development on branch `claude/vibrant-curie-9t4q7w`; pull requests through the REST API; the concept PR is not merged by the assistant. | Owner / repository rules |
 | C-12 | Everything new is tested; DRY; small modules; one-way dependencies. | Owner (coding practice) |
 
@@ -173,18 +173,18 @@ proofs do not depend on AI behaviour.
 | R-02 | The free game starts through the same `ScenarioStart` as `Scenario.free`; behaviour, unit/building/city ids, `GameRng` streams and checksums are identical to today's. | MUST | D-16, C-02 |
 | R-03 | A scenario can set, per faction: start research (and so the era), start buildings and cities, start armies and fleets, resources; and per scenario: start diplomacy (alliances and wars of any size), fixed/default/hidden setup options. | MUST | D-01, D-11, D-07 |
 | R-04 | No bans, objectives, time limits, per-player defeat rules or scripted events exist; victory, defeat and scoring are the free game's. | MUST | D-03, D-08 |
-| R-05 | The `ScenarioState` (id, region layer id, faction of each player) is stored in the save; the scenario definition is never saved. | MUST | D-22 |
+| R-05 | The `ScenarioState` (id, region layer id, faction of each player) is stored in the save; the scenario definition is never saved. | MUST | D-20 |
 | R-06 | The display identifies factions by id (`factionOf`), not by name or position. | MUST | Problem 2.2 |
-| R-07 | Maps (terrain) and region layers (borders, start sites) are binary, self-describing assets loaded by id on demand; no map is Dart source. | MUST | D-27, D-28 |
-| R-08 | One generic pipeline makes every map file from one small config per terrain map and per region layer; Europe is config no. 1 and its decoded rasters and site lists are identical to today's. | MUST | D-27 |
-| R-09 | `InitGameForGuiService`, its four methods' signatures and its provider keep working for the AI trainer, tests and tools. | MUST | C-01, D-30 |
-| R-10 | `ScenarioStart.build` returns the game state **and the AI profile table and a camera focus**; `notifier.adoptGame` installs them exactly and clears stale profiles. | MUST | D-31 |
-| R-11 | One setup screen serves the free game, scenarios and the must-answer variant; fixed options are read-only, hidden ones not shown, not-applicable ones derived. | MUST | D-17, D-32 |
-| R-12 | Real city names come from the region layer the game was started with, not from a Europe constant. | MUST | D-33 |
-| R-13 | Import rules are enforced by a transitive-closure test; no file under `lib/src` imports the public barrel. | MUST | D-34 |
+| R-07 | Maps (terrain) and region layers (borders, start sites) are binary, self-describing assets loaded by id on demand; no map is Dart source. | MUST | D-25 |
+| R-08 | One generic pipeline makes every map file from one small config per terrain map and per region layer; Europe is config no. 1 and its decoded rasters and site lists are identical to today's. | MUST | D-25 |
+| R-09 | `InitGameForGuiService`, its four methods' signatures and its provider keep working for the AI trainer, tests and tools. | MUST | C-01, D-26 |
+| R-10 | `ScenarioStart.build` returns the game state **and the AI profile table and a camera focus**; `notifier.adoptGame` installs them exactly and clears stale profiles. | MUST | D-28 |
+| R-11 | One setup screen serves the free game, scenarios and the must-answer variant; fixed options are read-only, hidden ones not shown, not-applicable ones derived. | MUST | D-17, D-29 |
+| R-12 | Real city names come from the region layer the game was started with, not from a Europe constant. | MUST | D-30 |
+| R-13 | Import rules are enforced by a transitive-closure test; no file under `lib/src` imports the public barrel. | MUST | D-31 |
 | R-14 | The format has no size limit of its own; the engine ceiling (C-06) is the only one. The catalog smoke test checks that each map's frame is inside it. | SHOULD | D-09 |
-| R-15 | A scenario can reuse another scenario's terrain with its own region layer (medieval Europe on the Europe map). | MUST | D-28 |
-| R-16 | Every play style and level chosen at the start reaches the orchestrator (the profile table), including for the free game. | MUST | D-31 |
+| R-15 | A scenario can reuse another scenario's terrain with its own region layer (medieval Europe on the Europe map). | MUST | D-25 |
+| R-16 | Every play style and level chosen at the start reaches the orchestrator (the profile table), including for the free game. | MUST | D-28 |
 | R-17 | The start screen keeps its two buttons (New free game, Scenario Game); the scenario menu is built from the catalog and grouped. | SHOULD | D-17 |
 | R-18 | A campaign is one file (`Campaign(id, nodes)`), progress stored by the app. | MAY (later) | 6.8 |
 
@@ -348,7 +348,7 @@ levels are those of the free game for every scenario, permanently. Neutral land 
 
 - **The AI code does not change** (C-01). The scenario reaches it only through `GameState`: players, `aiLevels`, the world and the diplomacy.
 - **Profiles are installed exactly** (R-10, R-16): the start returns a profile table (`playerId -> AiProfile`, including a play style `fixedDoctrine` and the handicap) and `adoptGame` applies it with the existing the existing `setAiPlayerProfile` calls, after clearing stale per-player profiles through the existing `setAiProfile` (which clears `_playerProfiles`, `_appliedLevels` and the agents); no `agents/` change. The UI reads `aiProfileOf` before round 1 (level label in `game_screen.dart`, the diplomacy memory in `diplomacy_3d.dart`), so profiles are applied eagerly, not lazily by the orchestrator in round 1.
-- **Level resolution is one function** (`AiSeat.resolve(level, style)`, in the kit's `scenario/start/`, not in `agents/`) replacing six copies. Today's differing fallback is preserved: an unknown or unavailable level in the free game keeps the orchestrator default (no `aiLevels` entry); Europe falls back to Easy (`europe_start_service.dart:79-80`). Re-baselining that would be a deliberate, separate decision (Q-09).
+- **Level resolution is one function** (`AiSeat.resolve(level, style)`, in the kit's `scenario/start/`, not in `agents/`) replacing six copies. Today's differing fallback is preserved: an unknown or unavailable level in the free game keeps the orchestrator default (no `aiLevels` entry); Europe falls back to Easy (`europe_start_service.dart:79-80`). Re-baselining that would be a deliberate, separate decision (Q-08).
 - **Handicap**: `AiHandicap.applyAtStart` runs inside the start from the profile table, not from `notifier.aiProfileOf`.
 - **No bans** means a Caesar-start faction or AI can still research an air force; the AI turns to sea and air from 40 technologies as in the free game.
 - **Large maps**: AI searches are capped (the path finder searches a 256-tile window with a node cap `_packedLimit = 32000`), so on a huge map the AI acts locally. Accepted (D-09).
