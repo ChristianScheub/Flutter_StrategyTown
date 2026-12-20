@@ -51,6 +51,11 @@ class ObjectsLayer implements SceneLayer, BusyLayer {
 
   @override
   bool get busy => _pending.isNotEmpty;
+
+  /// Number of drawn parts (one draw call each, again per shadow cascade) of all
+  /// buildings and units now in the scene, and how many objects that is (for the readout).
+  int get partCount => [..._bNodes.values, ..._uNodes.values].fold(0, (n, node) => n + node.meshNodes.fold(0, (m, x) => m + (x.mesh?.primitives.length ?? 0)));
+  int get objectCount => _bNodes.length + _uNodes.length;
   final Map<String, (double, double, double)> _uLast = {};
 
   // Animated parts of the shown models (only objects with moving parts).

@@ -11,8 +11,8 @@ there are none). It is the memory of the performance work.
 - **Software-GL browser** (headless Chromium with swiftshader, seeded `Math.random` so
   the map is the same): only *relative* numbers, very noisy (the same setting can differ
   by 2x between runs), so small gains cannot be shown this way.
-- **Web address switches** (`SceneDebug`): `?fps=1` readout (fps, ms, mesh count, far
-  chunks), `?fx=noshadow,noao,nobloom,nograde,novig,nofocus,nofog,noprops,nograss,notrees`,
+- **Web address switches** (`SceneDebug`): `?fps=1` readout at the left (fps, ms, plant meshes
+  and far chunks, objects and their parts, wall parts; also printed to the console), `?fx=noshadow,noao,nobloom,nograde,novig,nofocus,nofog,noprops,nograss,notrees`,
   `?cascades=N`, `?shadowres=N`, `?shadowfilter=name`, `?idlefps=N`.
 - Rule: no visible loss of resolution or detail; savings must not be noticeable.
 
