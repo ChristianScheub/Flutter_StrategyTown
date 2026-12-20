@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
@@ -19,7 +20,8 @@ import '../hud/faction_view.dart';
 /// without images made on the spot, a world wider than [maxSide] tiles) leaves [image] null: those
 /// who draw it then leave the land out. Listeners are told when a new image is there.
 class WorldPicture extends ChangeNotifier {
-  /// The widest or tallest world that is made into an image.
+  /// The widest or tallest picture, in pixels. A world larger than this is made into a picture of [maxSide] pixels with
+  /// several tiles to a pixel (see [tilesPerPixel]), read from the map of the world alone, never tile by tile.
   static const int maxSide = 4096;
 
   /// The time a step of a background job may take.
@@ -41,6 +43,9 @@ class WorldPicture extends ChangeNotifier {
   /// The tile that the pixel at the top left of [image] stands for.
   int originX = 0, originY = 0;
 
+  /// How many tiles a pixel of [image] stands for on each side (1 for a world that fits).
+  int tilesPerPixel = 1;
+
   Object? _key;
   _Job? _job;
   bool _disposed = false;
@@ -48,7 +53,7 @@ class WorldPicture extends ChangeNotifier {
   /// The tiles the image covers (empty when there is none).
   ui.Rect get tiles => image == null
       ? ui.Rect.zero
-      : ui.Rect.fromLTWH(originX.toDouble(), originY.toDouble(), image!.width.toDouble(), image!.height.toDouble());
+      : ui.Rect.fromLTWH(originX.toDouble(), originY.toDouble(), (image!.width * tilesPerPixel).toDouble(), (image!.height * tilesPerPixel).toDouble());
 
   /// Whether a background job is making the next image.
   bool get busy => _job != null;
@@ -76,10 +81,14 @@ class WorldPicture extends ChangeNotifier {
     }
     if (background && _job?.key == key) return image != null;
     final w = e.frameMaxX - e.frameMinX + 1, h = e.frameMaxY - e.frameMinY + 1;
-    if (w <= 0 || h <= 0 || w > maxSide || h > maxSide) return image != null;
+    if (w <= 0 || h <= 0) return image != null;
+    // A world that is wider than the picture is read at a coarser grain, from the map of the world; a generated world has no
+    // such map (and no end), so a box that is too wide is left out as before.
+    final n = (math.max(w, h) + maxSide - 1) ~/ maxSide;
+    if (n > 1 && map.mapTypeAt(e.frameMinX, e.frameMinY) == null) return image != null;
     _cancel();
     try {
-      final job = _Job(key, map, e, world, own, borders);
+      final job = _Job(key, map, e, world, own, borders, n);
       if (background) {
         _job = job;
         _schedule(job);
@@ -116,6 +125,7 @@ class WorldPicture extends ChangeNotifier {
     image = made;
     originX = job.x0;
     originY = job.y0;
+    tilesPerPixel = job.n;
     _key = job.key;
     _job = null;
   }
@@ -143,11 +153,16 @@ class _Job {
   final FactionTables? world;
   final int? own;
   final bool borders;
-  final int x0, y0, w, h;
+
+  /// The tile at the top left of the picture, how many tiles a pixel stands for on each side and the size of the picture.
+  final int x0, y0, n, w, h;
+
+  /// The last tile of the frame (a pixel at the edge samples inside it).
+  final int xMax, yMax;
   Timer? timer;
 
   /// What is made of the tiles: the explored ones of a game with fog of war (a copy, for they
-  /// grow meanwhile), else the whole box, row by row.
+  /// grow meanwhile), else every pixel of the picture, row by row.
   final List<Position>? _list;
   int _next = 0;
   final int _total;
@@ -155,13 +170,15 @@ class _Job {
   final Map<int, List<double>> _byColour = {};
   final Map<int, int> _colours = {};
 
-  _Job(this.key, this.map, ExploredArea e, this.world, this.own, this.borders)
+  _Job(this.key, this.map, ExploredArea e, this.world, this.own, this.borders, this.n)
       : x0 = e.frameMinX,
         y0 = e.frameMinY,
-        w = e.frameMaxX - e.frameMinX + 1,
-        h = e.frameMaxY - e.frameMinY + 1,
+        xMax = e.frameMaxX,
+        yMax = e.frameMaxY,
+        w = (e.frameMaxX - e.frameMinX + n) ~/ n,
+        h = (e.frameMaxY - e.frameMinY + n) ~/ n,
         _list = e.showAll && e.box != null ? null : e.tiles.toList(),
-        _total = e.showAll && e.box != null ? (e.frameMaxX - e.frameMinX + 1) * (e.frameMaxY - e.frameMinY + 1) : e.count;
+        _total = e.showAll && e.box != null ? ((e.frameMaxX - e.frameMinX + n) ~/ n) * ((e.frameMaxY - e.frameMinY + n) ~/ n) : e.count;
 
   int _colourOf(int k) => _colours[k] ??= () {
         final base = WorldPicture.colors[TileType.values[(k >> 1) & 3]]!;
@@ -173,8 +190,11 @@ class _Job {
         return (k & 1 == 1 ? FactionView.border(tinted, own: mine) : tinted).toARGB32();
       }();
 
-  void _add(int x, int y) {
-    final type = map.getTile(Position(x: x, y: y)).type;
+  /// The pixel ([px], [py]) stands for the tile in the middle of its block of [n] x [n] tiles.
+  void _addPixel(int px, int py) {
+    final x = math.min(x0 + px * n + n ~/ 2, xMax), y = math.min(y0 + py * n + n ~/ 2, yMax);
+    // A world that fits is read tile by tile as ever (its forests and the changes of the game); a larger one from its map.
+    final type = n == 1 ? map.getTile(Position(x: x, y: y)).type : map.mapTypeAt(x, y) ?? TileType.water;
     var k = type.index << 1;
     final world = this.world;
     if (world != null) {
@@ -182,7 +202,7 @@ class _Job {
       var border = false;
       if (borders && i >= 0) {
         for (final (dx, dy) in const [(1, 0), (-1, 0), (0, 1), (0, -1)]) {
-          final j = world.indexAt(x + dx, y + dy);
+          final j = world.indexAt(x + dx * n, y + dy * n);
           if (j >= 0 && j != i) {
             border = true;
             break;
@@ -191,11 +211,11 @@ class _Job {
       }
       k = ((i + 1) << 3) | k | (border ? 1 : 0);
     }
-    // One pixel for each tile: a square point on its pixel. The tiles of one colour in one call,
+    // One pixel for each block: a square point on its pixel. The pixels of one colour in one call,
     // a call for every tile would cost more than all the rest.
     (_byColour[_colourOf(k)] ??= [])
-      ..add(x - x0 + 0.5)
-      ..add(y - y0 + 0.5);
+      ..add(px + 0.5)
+      ..add(py + 0.5);
   }
 
   /// Does tiles for [budget] (all of them when null). Returns whether it is done.
@@ -203,12 +223,18 @@ class _Job {
     final watch = Stopwatch()..start();
     final list = _list;
     while (_next < _total) {
-      for (var n = 0; n < 512 && _next < _total; n++, _next++) {
+      for (var c = 0; c < 512 && _next < _total; c++, _next++) {
         if (list != null) {
           final p = list[_next];
-          _add(p.x, p.y);
+          // Of the explored tiles only those a pixel stands for are drawn (all of them when a pixel is a tile).
+          final dx = p.x - x0, dy = p.y - y0;
+          if (n == 1) {
+            _addPixel(dx, dy);
+          } else if (dx % n == n ~/ 2 && dy % n == n ~/ 2) {
+            _addPixel(dx ~/ n, dy ~/ n);
+          }
         } else {
-          _add(x0 + _next % w, y0 + _next ~/ w);
+          _addPixel(_next % w, _next ~/ w);
         }
       }
       if (budget != null && watch.elapsed >= budget) break;
