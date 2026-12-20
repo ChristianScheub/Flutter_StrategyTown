@@ -14,7 +14,7 @@ import 'tile_marks_plan.dart';
 /// and the outline of the plan frame (pale). One mesh and one translucent
 /// material per kind; a mesh is rebuilt only when the marks in view change (see
 /// [TileMarkSnapshot]). The meshes follow [TerrainHeight].
-class TileMarksLayer implements SceneLayer {
+class TileMarksLayer implements SceneLayer, AnimatedLayer {
   /// Seconds of one pulse of the alpha.
   static const double pulsePeriod = 1.8;
 
@@ -102,6 +102,10 @@ class TileMarksLayer implements SceneLayer {
       overlay.shown = true;
     }
   }
+
+  /// Shown marks pulse.
+  @override
+  bool get animating => _overlays.values.any((o) => o.shown);
 
   /// A gentle pulse of the alpha of the shown marks.
   void _pulse(double time) {

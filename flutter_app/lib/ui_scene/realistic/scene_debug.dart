@@ -11,6 +11,8 @@
 ///
 /// * `?idlefps=N` sets the frame rate of a still map (default 15; 0 renders every
 ///   display frame as before).
+/// * `?staticfps=N` sets the frame rate of a map where nothing moves by itself (default 3; 0 uses
+///   the idle rate).
 ///
 /// Example: `https://.../?fps=1&fx=noshadow,nofocus`.
 class SceneDebug {
@@ -30,6 +32,9 @@ class SceneDebug {
 
   /// Frames per second of a still map (see `FramePacer`).
   static final double idleFps = double.tryParse(Uri.base.queryParameters['idlefps'] ?? '') ?? 15;
+
+  /// Frames per second of a map that is still and where nothing moves by itself.
+  static final double staticFps = double.tryParse(Uri.base.queryParameters['staticfps'] ?? '') ?? 3;
 
   /// Measuring only: `?cascades=N`, `?shadowres=N`, `?shadowfilter=name` override the sun's
   /// shadow settings (null when absent).

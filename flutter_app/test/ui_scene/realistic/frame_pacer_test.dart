@@ -65,4 +65,32 @@ void main() {
     p.noteChange(10);
     expect(p.capAt(11, moving: false, busy: false, frameSeconds: 0.125), 2);
   });
+
+  test('a map where nothing moves by itself drops to the static rate, anything moving keeps the idle rate', () {
+    final p = FramePacer(idleFps: 15, staticFps: 3);
+    expect(p.capAt(50, moving: false, busy: false, animating: false), 3);
+    expect(p.capAt(50, moving: false, busy: false, animating: true), 15);
+    expect(p.capAt(50, moving: false, busy: false), 15); // unknown counts as animating
+  });
+
+  test('the static rate never lifts the idle rate and 0 switches it off', () {
+    expect(FramePacer(idleFps: 2, staticFps: 3).capAt(50, moving: false, busy: false, animating: false), 2);
+    expect(FramePacer(idleFps: 15, staticFps: 0).capAt(50, moving: false, busy: false, animating: false), 15);
+  });
+
+  test('touch, loading and the hold time beat the static rate', () {
+    final p = FramePacer(idleFps: 15, staticFps: 3, holdSeconds: 1.5)..wake(10);
+    expect(p.capAt(10.5, moving: false, busy: false, animating: false), isNull);
+    expect(p.capAt(12, moving: false, busy: true, animating: false), isNull);
+    expect(p.capAt(12.5, moving: false, busy: false, animating: false), isNull);
+    expect(p.capAt(14, moving: false, busy: false, animating: false), 3);
+  });
+
+  test('fast rounds still lower a static map when the frames are slow', () {
+    final p = FramePacer(idleFps: 15, staticFps: 3, fastFps: 5, fastChanges: 1)..noteChange(10);
+    expect(p.fastRounds(11), isTrue);
+    expect(p.capAt(11, moving: false, busy: false, animating: false, frameSeconds: 0.01), 3);
+    expect(p.capAt(11, moving: false, busy: false, animating: false, frameSeconds: 0.25), 1.5);
+    expect(p.fastRounds(20), isFalse);
+  });
 }

@@ -141,6 +141,14 @@ void main() {
       expect(m.position('u', 0.175 + 0.35), const math.Point(4.0, 4.0));
     });
 
+    test('anyGliding is true only while some unit is on its way', () {
+      final m = UnitMotion()..observe('u', 0, 0, 0)..observe('v', 5, 5, 0);
+      expect(m.anyGliding(0), isFalse); // new units just stand
+      m.observe('u', 1, 0, 2);
+      expect(m.anyGliding(2.1), isTrue);
+      expect(m.anyGliding(2 + UnitMotion.glideSeconds + 0.01), isFalse);
+    });
+
     test('retain forgets removed units', () {
       final m = UnitMotion()..observe('u', 1, 1, 0)..observe('v', 2, 2, 0);
       m.retain({'v'});
