@@ -81,7 +81,7 @@ abstract final class CityBuilder {
         place(state.createBuilding(onCore[next++], p, ownerID: city.ownerID), t);
       }
       // The countryside: the tiles round the core, in the country of the city, free, outside every core.
-      final reach = CityArea.radiusFor(city.level) + CityArea.countrysideReach;
+      final reach = CityArea.claimRadiusFor(city.level);
       final near = <(int, Position, Tile)>[];
       for (var dy = -reach; dy <= reach; dy++) {
         for (var dx = -reach; dx <= reach; dx++) {

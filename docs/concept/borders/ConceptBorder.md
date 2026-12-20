@@ -738,8 +738,12 @@ Every rule goes **into the funnel that exists**, not beside it, so that human, A
   shares `_owner`, so `CityArea.sameLand(a, b)` compares that. For a new list, reuse works from `ListChanges.between` hints, as the
   path finder does, and a bounded map keyed by a signature of the sources, verified by a full compare. An appended outpost is the
   youngest of its tier, so it only fills unclaimed tiles of its diamond: an incremental O(claim) path for the most common AI command.
-- **Budget:** measured in PR 1 and written here: rebuild time at 2,100 and 10,000 sources, on native and on dart2js (`tool/web_bench`),
-  and the AI pattern (perceived lists per player per command), not only one rebuild.
+- **Budget (measured in PR 1 with `packages/game_core/tool/territory_bench.dart`, Europe 2020 after 50 rounds, 303 cities):** a rebuild
+  from scratch takes 1.7 ms at 2,800 sources and 4.9 ms at 10,000 on native, 9 ms and 21 ms on dart2js. A new list in which no source
+  changed (the full comparison) takes 0.07 ms and 0.4 ms native, 1 and 2 ms on dart2js; 36 perceived lists of one round 2.6 ms (native)
+  at 2,800 sources. A first version with a hash map was three times slower; the chunked typed-data grid replaced it. The incremental
+  path for an appended outpost is not built yet: the territory is asked for nothing in the engine until PR 5, which asks it for
+  every build and founding, so PR 5 measures the round time again and builds the incremental path if the round time moves.
 - **Path finder:** its contexts stay per owner and layer, its enter caches per naval and capture flag. `_Context` computes
   `closedOwners` once, beside the existing war map, and keeps a reference to the `Territory`. The gate is in `_enterAt`, so each tile
   is asked once per context. Context reuse also requires the same `Territory` instance and an equal closed set. `_sameBuildingPlaces`
@@ -1296,6 +1300,8 @@ only; none reopened a product decision.
 
 | Date | Change |
 |---|---|
+| 2026-12-20 | **PR 1 (Territory):** `rules/territory.dart` and `territory_source.dart` (every building a source, the claim steps of 6.2, a chunked typed-data grid, the cache of 11.4 with identical instances), `CityArea.claimRadiusFor` and `sameLand` (the four copies of the radius formula replaced), tests and `tool/territory_bench.dart`. Not wired into any rule. |
+| 2026-12-20 | **PR 0 (baseline) merged:** `analysis/measure.sh`, `summarize.py`, `compare.py` and the recorded baseline of `main`. |
 | 2026-12-20 | **D-30: Go.** All proposals confirmed, autonomous execution of the plan, review at the end of every PR, the assistant merges. |
 | 2026-12-20 | **D-29:** every building claims at least its own tile (radius 0): one model, every building is a source. |
 | 2026-12-20 | **D-28:** one owner per tile, enclaves are their owner's land, buildings in foreign land keep working (P-11 dropped), enemy enclaves count for border tension. |
