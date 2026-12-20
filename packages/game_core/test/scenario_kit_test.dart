@@ -222,6 +222,16 @@ void main() {
       expect(c.read(gameGenerationProvider), 2, reason: 'a round or a command is not a new game');
     });
 
+    test('gives the same profile table as the setters of a start (K-25)', () {
+      const setup = GameSetup(levels: ['hardRules', 'medium', 'nonsense', 'mediumEnhanced'], styles: ['turtle', 'raider', 'rusher', null]);
+      final viaSetters = startFree(setup: setup, seed: 6);
+      final c = ProviderContainer();
+      addTearDown(c.dispose);
+      c.read(gameStateProvider.notifier).adoptGame(started(viaSetters.live, AiSeat.tableOf(viaSetters.live)));
+      final viaAdopt = Game(c, true);
+      expect(profileTable(viaAdopt), profileTable(viaSetters));
+    });
+
     test('emits the empty state first only when asked (the screens that guess a new game from the sequence)', () {
       for (final emitEmpty in [false, true]) {
         final c = ProviderContainer();
