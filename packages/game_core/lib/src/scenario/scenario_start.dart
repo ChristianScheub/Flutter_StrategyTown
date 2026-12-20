@@ -1,6 +1,5 @@
 import 'package:game_world/game_world.dart' show Maps;
 
-import '../agents/rule_based/ai_difficulty.dart';
 import '../agents/rule_based/ai_profile.dart';
 import '../models/game_rng.dart';
 import '../rules/start/settler_circle.dart';
