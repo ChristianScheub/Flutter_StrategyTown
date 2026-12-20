@@ -1,0 +1,23 @@
+/// Hidden switches to measure the realistic map on a real graphics card. They
+/// are read from the web address and do nothing elsewhere:
+///
+/// * `?fps=1` shows the frames per second and the frame time in a corner.
+/// * `?fx=name,name` switches parts off: `noshadow`, `noao`, `nobloom`, `nofocus`
+///   (depth of field), `nofog`, `nograde`, `novig`, `noprops` (all plants),
+///   `nograss` (grass, flowers, reeds), `notrees` (trees and bushes).
+///
+/// Example: `https://.../?fps=1&fx=noshadow,nofocus`.
+class SceneDebug {
+  SceneDebug._();
+
+  static Set<String> parse(String? fx) =>
+      {for (final part in (fx ?? '').split(',')) if (part.trim().isNotEmpty) part.trim()};
+
+  static final Set<String> _off = parse(Uri.base.queryParameters['fx']);
+
+  /// Whether [name] was switched off in the address.
+  static bool off(String name) => _off.contains(name);
+
+  /// Whether the frame rate readout is shown.
+  static final bool showFps = Uri.base.queryParameters['fps'] == '1';
+}

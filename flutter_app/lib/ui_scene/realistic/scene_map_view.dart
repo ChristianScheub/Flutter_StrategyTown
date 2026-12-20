@@ -22,6 +22,7 @@ import '../look/look_preset.dart';
 import '../map_render_input.dart';
 import '../scene_layer.dart';
 import '../terrain/terrain_height.dart';
+import 'scene_debug.dart';
 import 'scene_layers.dart';
 
 /// The map in the 3D engine: the layers (terrain, plants, buildings and units)
@@ -105,8 +106,22 @@ class _SceneMapViewState extends State<SceneMapView> {
     if (was != now) _camera.flyTo(now);
   }
 
+  /// The frame rate readout of `?fps=1` (see [SceneDebug]).
+  final ValueNotifier<String> _fps = ValueNotifier('');
+  int _fpsFrames = 0;
+  double _fpsStart = 0;
+
   void _tick(Duration elapsed, double dt) {
     _time = elapsed.inMicroseconds / 1e6;
+    if (SceneDebug.showFps) {
+      _fpsFrames++;
+      if (_time - _fpsStart >= 1) {
+        final fps = _fpsFrames / (_time - _fpsStart);
+        _fps.value = '${fps.toStringAsFixed(1)} fps  ${(1000 / fps).toStringAsFixed(0)} ms';
+        _fpsFrames = 0;
+        _fpsStart = _time;
+      }
+    }
     _camera.tick(dt);
     _look.updateFocus(_scene, (_camera.eye - _camera.lookAt).length);
     if (!_attached) return;
@@ -125,6 +140,7 @@ class _SceneMapViewState extends State<SceneMapView> {
   void dispose() {
     _disposed = true;
     _noteTimer?.cancel();
+    _fps.dispose();
     _handover?.release();
     for (final layer in _layers) {
       layer.dispose();
@@ -246,6 +262,23 @@ class _SceneMapViewState extends State<SceneMapView> {
               SceneView(_scene, cameraBuilder: _engineCamera, onTick: _tick),
               SceneMapControls(input: widget.input, camera: _camera),
               if (_foundingNote != null) FoundingNote(_foundingNote!),
+              if (SceneDebug.showFps)
+                Positioned(
+                  left: 8,
+                  bottom: 8,
+                  child: IgnorePointer(
+                    child: ValueListenableBuilder<String>(
+                      valueListenable: _fps,
+                      builder: (_, text, __) => DecoratedBox(
+                        decoration: BoxDecoration(color: const Color(0xAA000000), borderRadius: BorderRadius.circular(4)),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+                          child: Text(text, style: const TextStyle(color: Colors.white, fontSize: 12)),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
             ]),
           ),
         );

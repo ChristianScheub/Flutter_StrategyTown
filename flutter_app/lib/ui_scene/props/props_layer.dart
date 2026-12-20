@@ -6,6 +6,7 @@ import 'package:vector_math/vector_math.dart' as vm;
 
 import '../scene_layer.dart';
 import '../terrain/chunk_key.dart';
+import '../realistic/scene_debug.dart';
 import '../terrain/terrain_height.dart';
 import 'prop_chunk_book.dart';
 import 'prop_placer.dart';
@@ -149,7 +150,7 @@ class PropsLayer implements SceneLayer {
       }
     }
     for (final key in _book.built) {
-      if (_detailNodes.containsKey(key) || _chebyshev(key, centre) > detailRadius) continue;
+      if (SceneDebug.off('nograss') || _detailNodes.containsKey(key) || _chebyshev(key, centre) > detailRadius) continue;
       _detailNodes[key] = _build(s, key, map, blocked, small: true);
       break;
     }
@@ -177,6 +178,10 @@ class PropsLayer implements SceneLayer {
   /// Builds the props of [key]: the small ones when [small], else all others.
   /// Returns the nodes (also stored in [_nodes] for the large ones).
   List<Node> _build(Scene scene, ChunkKey key, TileMap map, Set<Position> blocked, {required bool small}) {
+    if (!small && SceneDebug.off('notrees')) {
+      _nodes[key] = const [];
+      return const [];
+    }
     final props = PropPlacer.place(map, key, table, blocked: blocked);
     final nodes = <Node>[];
     final byKind = <String, List<PropInstance>>{};
