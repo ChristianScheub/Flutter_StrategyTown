@@ -143,6 +143,7 @@ are each under 10 % does not hold on a real GPU.
 | 287 | Near trees and bushes cast their shadow with the simple far model (`ShadowCastingMode.shadowsOnly` proxy mesh; the visible mesh casts none) | the shadow passes (one per cascade) draw under 45 % of the triangles; at the closest zoom (all near models, 3 cascades) about 45 % of the tree triangle load. Shadows look the same in the close-up screenshot |
 | 262 | Shadow cascades 3 / 2 / 1 by camera distance (24, 44); grass only 3 x 3 chunks when the view is wider than 50 tiles | fewer draw calls zoomed out (not measurable in software GL) |
 | 294 | Ground chunks, plant groups (with their shadow stand-ins) and the shared building and wall meshes are promised to the engine as static shadow casters (`Node.shadowStatic`): their shadow tiles are kept between frames and only moving casters are drawn each frame; units stay dynamic. `?fx=nostatic` turns it off | Real GPU (M1, 2560x1326, round 81): still 73-79 ms against 86 ms without (12.6-13.7 against 11.6 fps), pan 89-93 against 96 ms. The picture is the same (mean difference 1.8 of 255, which is JPEG and water noise). Most of the shadow cost is in sampling the shadows and putting the tiles together, not in drawing the casters, so this is a modest gain |
+| 296 | The sun's shadow edge is filtered with the 4-tap bilinear grid (`DirectionalShadowFilter.bilinearPcf`) instead of the engine's default rotated Poisson disk (16 taps, per-pixel rotation). `?shadowfilter=name` still overrides it | Real GPU (M1, 2560x1326, round 81, still): 60-68 ms against 73-86 ms (about 15 ms per frame). The edge is a little smoother and without the dither; full-resolution crops of the city and a close-up read the same (mean difference 4.2 of 255, 0.6 % of the pixels differ, along shadow edges) |
 
 ## Rejected or not needed
 
@@ -150,7 +151,7 @@ are each under 10 % does not hold on a real GPU.
 |------|---------|
 | Shadow refresh `onDemand` | The engine already keeps cascade tiles while nothing changes (static signature); `onDemand` would freeze shadows of moving units and cascades that follow the camera. |
 | Lower render resolution during fast rounds | Visible loss; only with the player's OK. |
-| Cheaper shadow filter (`bilinearPcf`, `fixedPcf`, `pcss`) | Screenshots next to the default (`rotatedPoisson`) are indistinguishable, but all read about 16 texels per pixel, and the engine's shader already skips the filter where its probes agree (fully lit or fully shadowed): no real saving. |
+| Cheaper shadow filter (`fixedPcf`, `pcss`, `vsm`) | The conclusion "no real saving" came from software GL. On a real GPU `bilinearPcf` saves ~15 ms (296, accepted). `fixedPcf` 73-78 ms (no gain over the default 73-86 ms), `vsm` 85-99 ms (worse). `pcss` not measured (its blocker search costs more taps). |
 | Pixel readback cache of baked ground pixels | Would hold ~8 MB per fine chunk for every kept chunk; the texture-object cache (281) gives the same result without main memory. |
 | Measuring single effects (fog, ao, bloom, grade, vignette, focus) for savings | Each under 10 % in software GL; not worth quality loss. |
 

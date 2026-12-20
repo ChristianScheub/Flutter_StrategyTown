@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:game_core/game_core.dart';
 
 import '../../services/auto_harvest/send_build.dart';
+import '../render/claim_preview.dart';
 import '../render/scene_painter.dart' show PlacementGhost;
 import 'action_panel_3d.dart';
 import 'game_hud_3d.dart' show ScrollsItself;
@@ -29,9 +30,13 @@ class SendBuildSheet extends StatefulWidget with ScrollsItself {
   /// Where the see-through building is shown on the map.
   final ValueNotifier<PlacementGhost?>? preview;
 
+  /// The game as the player knows it (null: [state]), for what the preview tells about the land.
+  final GameState? known;
+
   const SendBuildSheet({
     super.key,
     required this.state,
+    this.known,
     required this.draft,
     required this.turns,
     required this.onChoose,
@@ -90,7 +95,16 @@ class _SendBuildSheetState extends State<SendBuildSheet> {
     final preview = widget.preview;
     if (preview == null) return;
     final type = widget.draft.build;
-    final ghost = type == null ? null : PlacementGhost(type, widget.draft.destination, ok: true);
+    // The land the player knows, not the whole game: what hides in the fog is not told by the preview.
+    final known = widget.known ?? widget.state;
+    final ghost = type == null
+        ? null
+        : PlacementGhost(type, widget.draft.destination,
+            ok: true,
+            claimOf: ClaimPreview.claims(type)
+                ? () => ClaimPreview.cached(known, type, widget.draft.destination, known.currentPlayerId)
+                : null,
+            basis: known);
     if (ghost == _shown) return;
     final before = _shown;
     _shown = ghost;

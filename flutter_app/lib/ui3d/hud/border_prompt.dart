@@ -54,7 +54,7 @@ abstract final class BorderPrompt {
   /// right of passage" (where the rules allow the offer): it calls [onOffer] and ends the question with a no. With several owners
   /// the way needs a war with each, and an offer to one of them would not open it: no button then.
   static Future<bool> ask(BuildContext context, WidgetRef ref, GameState state, Set<String> owners,
-      {int units = 1, void Function(String owner)? onOffer}) async {
+      {int units = 1, void Function(String owner)? onOffer, Offset? anchor}) async {
     final me = state.currentPlayerId;
     String name(String id) => state.playerManager.getPlayer(id)?.name ?? id;
     for (final id in owners.toList()..sort()) {
@@ -65,6 +65,7 @@ abstract final class BorderPrompt {
           nameOf: name,
           outlook: Diplomacy3D.warOutlook(ref, state, me, id),
           confirmLabel: 'Declare war and go',
+          anchor: anchor,
           alternative: onOffer != null && owners.length == 1 && canOfferPassage(state, me, id)
               ? (label: 'Propose right of passage', onPressed: () => onOffer(id))
               : null);
