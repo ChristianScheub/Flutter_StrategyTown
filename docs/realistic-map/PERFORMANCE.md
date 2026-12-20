@@ -170,6 +170,30 @@ frame, draw submission, instance packing, the picture handed to the page). What 
 city that is always the case (`?fps=1` shows `pace 15.0 terrain+objects`), so there it renders what the card can deliver
 (11-13 fps). Only views without anything that moves by themselves drop to 3 fps.
 
+### Where we stand (2026-12-20, `main` with 294, 296, 297, 301 against the build before them)
+
+Goal set by the owner: 60 % less graphics-card load and 70 % less main-thread load for the map, with no noticeable loss
+of quality. Back-to-back runs of both builds in one session, same scene, `?idlefps=60&staticfps=0` (so the frame time is
+visible), median ms per frame, two runs each:
+
+| View | before | now | change |
+|------|--------|-----|--------|
+| idle (default zoom) | 85-86 | 58-59 | -32 % |
+| pan | 94 | 60-63 | -35 % |
+| zoom (wheel in and out) | 59-60 | 56 | -5 % |
+| closest zoom (single run) | 93 | 54 | -42 % |
+| zoomed out by 6 notches (single run) | 119 | 87 | -27 % |
+
+**Not reached:** 60 % less per frame on the card, 70 % less on the main thread. Per frame the card needs about a third less; the
+main thread needs about the same (~15 ms: the engine's flat per-frame work, see above). Load is frames per second times cost per
+frame, and the idle cap of 15 fps now takes up the saving: before, a still city with water ran at 11.8 fps with the card at
+100 %; now it runs at the cap of 15 fps (card ~87 %, main thread ~22 % as before). The gain shows as a smoother map (+27 % fps in
+idle, +60 % in pan), not as a lower load. A lower load needs a lower idle rate (`?idlefps=10`: card ~58 %, main thread ~15 %;
+`?idlefps=5`: card ~29 %, main thread ~7 %, but water and mills then visibly step) or less resolution, both visible.
+
+What is left without a visible change needs models or the engine: a third tree level (trees carry the zoomed-out frame),
+keeping the plants out of the ambient-occlusion depth pass (needs a material that opts out), and the engine's own per-frame work.
+
 ## Accepted
 
 | PR | Change | Effect |
