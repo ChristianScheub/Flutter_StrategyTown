@@ -39,7 +39,7 @@ class GameRecorder {
   /// Starts a recording at [state] (and makes it the active one).
   /// [notes] is free text data stored in the first line (levels, setup ...).
   static GameRecorder start(GameState state, {Map<String, dynamic> notes = const {}}) {
-    final r = GameRecorder._();
+    final r = GameRecorder._().._styled = state.aiStyles.isNotEmpty;
     // Units and buildings made from here on must get the same ids in a replay.
     // A game that is not seeded gets a seed for its ids with every recording.
     final worldSeed = GameRng.worldSeed;
@@ -67,10 +67,16 @@ class GameRecorder {
   }
 
   /// The levels of the computer players were changed: not a command, but part
-  /// of the state a replay checks.
+  /// of the state a replay checks. The play styles that go with the levels are recorded when there are any, or when
+  /// there were before (so that a style that is dropped is dropped in the replay too).
   void levels(GameState state) {
-    lines.add(jsonEncode({'e': 'levels', 't': state.turn, 'levels': state.aiLevels}));
+    final styled = state.aiStyles.isNotEmpty || _styled;
+    lines.add(jsonEncode({'e': 'levels', 't': state.turn, 'levels': state.aiLevels, if (styled) 'styles': state.aiStyles}));
+    _styled = state.aiStyles.isNotEmpty;
   }
+
+  /// Whether the play styles of the game were not empty the last time they were written.
+  bool _styled = false;
 
   void endRound(GameState state) {
     lines.add(jsonEncode({'e': 'round', 't': state.turn, 'i': GameRng.idCalls, 'h': checksum(state)}));
@@ -158,7 +164,10 @@ class GameRecorder {
               rejected++;
             }
           case 'levels':
-            state = state.copyWith(aiLevels: (e['levels'] as Map<String, dynamic>).cast<String, String>());
+            state = state.copyWith(
+              aiLevels: (e['levels'] as Map<String, dynamic>).cast<String, String>(),
+              aiStyles: e['styles'] == null ? null : (e['styles'] as Map<String, dynamic>).cast<String, String>(),
+            );
           case 'round':
             GameRng.advanceIdsTo(e['i'] as int? ?? 0);
             if (e['h'] != null) {

@@ -43,7 +43,7 @@ void main() {
     test('the folders of the engine import each other only along today\'s edges', () {
       printOnFailure('File-level edges today: ${graph.fileEdges.length} (information only).');
       // The scenario kit is a layer of its own, governed by the next two tests, not part of this list.
-      expectAllowlist({for (final e in graph.folderEdges) if (!e.contains(_kit)) e},
+      expectAllowlist({for (final e in graph.folderEdges) if (!e.split(' -> ').contains(_kit)) e},
           file: 'allowed_internal_edges.txt', what: 'folder-to-folder imports');
     });
 

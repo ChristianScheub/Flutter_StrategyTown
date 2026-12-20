@@ -31,4 +31,18 @@ abstract final class AiSeat {
     }
     return table;
   }
+
+  /// [state] with the levels and play styles of [profiles] recorded in it (`aiLevels`, `aiStyles`), in the order of the
+  /// table: what the notifier does when it sets the profile of one player. (A start builds the state first and hands the
+  /// profiles to `adoptGame` together with it; the two must say the same.)
+  static GameState recordIn(GameState state, Map<String, AiProfile> profiles) {
+    final levels = {...state.aiLevels};
+    final styles = {...state.aiStyles};
+    for (final e in profiles.entries) {
+      levels[e.key] = AiDifficulty.of(e.value).name;
+      final doctrine = e.value.fixedDoctrine;
+      doctrine == null ? styles.remove(e.key) : styles[e.key] = doctrine;
+    }
+    return state.copyWith(aiLevels: levels, aiStyles: styles);
+  }
 }

@@ -7,6 +7,7 @@ import 'package:game_core/src/models/units/unit.dart';
 import 'package:game_core/src/models/map/position.dart';
 import 'package:game_core/src/services/game/game_state_notifier.dart';
 import 'package:game_core/src/agents/rule_based/ai_difficulty.dart';
+import 'package:game_core/src/scenario/scenario.dart';
 
 /// Service für Spielaktionen
 /// Stellt eine vereinfachte API für alle Spielaktionen zur Verfügung
@@ -237,11 +238,8 @@ class GameActionService {
   /// null: the level's own) plays the turn of [playerId], as for a computer
   /// player. False for a level that is unknown or not built yet.
   bool playSide(String playerId, String levelName, {String? doctrine}) {
-    final level = AiDifficulty.byName(levelName);
-    if (level == null || !level.available) return false;
-    final profile = doctrine == null || !level.allowsPlaystyle
-        ? level.profile
-        : level.profile.copyWith(fixedDoctrine: doctrine);
+    final profile = AiSeat.resolve(levelName, style: doctrine);
+    if (profile == null) return false;
     _gameNotifier.playSide(playerId, profile);
     return true;
   }

@@ -29,9 +29,7 @@ int fnv(String text) {
 /// It does not hash the rounds an AI plays: the AI changes in parallel (D-53).
 Map<String, Object?> startFingerprint(Game game) {
   final state = game.live;
-  // `aiStyles` is written by the new start only when a play style was chosen (D-62, K-30); the legacy start never wrote it.
-  // The styles are compared through the profile table (the doctrine of every profile); `scenario_kit_test.dart` pins the key.
-  final json = state.toJson()..remove('aiStyles');
+  final json = state.toJson();
   final notifier = game.container.read(gameStateProvider.notifier);
   return {
     'json': fnv(jsonEncode(json)),

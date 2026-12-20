@@ -179,8 +179,9 @@ void main() {
       final c = ProviderContainer();
       addTearDown(c.dispose);
       final n = c.read(gameStateProvider.notifier);
-      final game = startFree(setup: const GameSetup(levels: ['easy', 'easy'])).live;
       final profile = AiDifficulty.hardRules.profile.copyWith(fixedDoctrine: 'turtle');
+      // The state records what the profiles say (the two must not disagree).
+      final game = AiSeat.recordIn(startFree(setup: const GameSetup(levels: ['easy', 'easy'])).live, {'ai_player_1': profile});
       n.adoptGame(started(game, {'ai_player_1': profile}));
       expect(c.read(gameStateProvider), game);
       expect(n.aiProfileOf('ai_player_1').fixedDoctrine, 'turtle');
@@ -205,8 +206,9 @@ void main() {
       final c = ProviderContainer();
       addTearDown(c.dispose);
       final game = startFree(setup: const GameSetup(levels: ['medium', 'easy'])).live;
-      c.read(gameStateProvider.notifier).adoptGame(started(game, {'ai_player_1': AiDifficulty.easy.profile}));
+      c.read(gameStateProvider.notifier).adoptGame(started(game, {'ai_player_1': AiDifficulty.medium.profile}));
       expect(c.read(gameStateProvider).aiLevels, game.aiLevels);
+      expect(c.read(gameStateProvider).aiLevels, {'ai_player_1': 'medium', 'ai_player_2': 'easy'});
     });
 
     test('raises the game generation, once per game', () {
@@ -283,7 +285,43 @@ void main() {
     });
   });
 
-  test('the fingerprint of a styled start is the legacy one apart from the saved styles', () {
+  group('a recording of a game with play styles', () {
+    test('replays exactly after a computer player\'s level is changed in the middle of the game', () {
+      final g = startFree(setup: const GameSetup(levels: ['hardRules', 'medium'], styles: ['turtle', 'raider']), seed: 11);
+      final recorder = GameRecorder.start(g.live);
+      final ctl = g.container.read(gameControllerProvider);
+      ctl.endTurn();
+      ctl.setAiDifficultyFor('ai_player_1', 'easy'); // the style of this player is dropped
+      ctl.endTurn();
+      g.container.read(gameStateProvider.notifier).setAiPlayerProfile('ai_player_2', AiDifficulty.hardRules.profile.copyWith(fixedDoctrine: 'rusher'));
+      ctl.endTurn();
+      recorder.stop();
+      expect(g.live.aiStyles, {'ai_player_2': 'rusher'});
+      final r = GameRecorder.replay(recorder.toText());
+      expect((r.rejected, r.mismatches), (0, 0));
+      expect(r.state.aiStyles, g.live.aiStyles);
+    });
+
+    test('writes no styles into the levels line of a game that never had any (the recordings are as they were)', () {
+      final g = startFree(setup: const GameSetup(levels: ['medium']), seed: 12);
+      final recorder = GameRecorder.start(g.live);
+      g.container.read(gameControllerProvider).setAiDifficultyFor('ai_player_1', 'easy');
+      recorder.stop();
+      expect(recorder.lines.where((l) => l.contains('"e":"levels"')).single, isNot(contains('styles')));
+    });
+  });
+
+  test('the generation is raised after the state is set: a listener reads the new game', () {
+    final c = ProviderContainer();
+    addTearDown(c.dispose);
+    final seen = <int>[];
+    c.listen(gameGenerationProvider, (_, g) => seen.add(c.read(gameStateProvider).playerManager.playerCount));
+    final game = startFree().live;
+    c.read(gameStateProvider.notifier).adoptGame(StartedGame(state: game));
+    expect(seen, [game.playerManager.playerCount]);
+  });
+
+  test('the fingerprint of a styled start is the legacy one (the oracle runs on the same notifier, so it saves the styles too)', () {
     const setup = GameSetup(levels: ['hardRules', 'medium'], styles: ['turtle', 'raider']);
     final old = startFingerprint(startFree(setup: setup, via: StartVia.legacy));
     final now = startFingerprint(startFree(setup: setup));

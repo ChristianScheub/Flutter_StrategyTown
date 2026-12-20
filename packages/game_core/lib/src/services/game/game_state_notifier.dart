@@ -27,9 +27,10 @@ import 'package:game_core/src/scenario/scenario.dart';
 /// True while a round is being ended in steps ([GameStateNotifier.nextTurnAsync]).
 final turnRunningProvider = StateProvider<bool>((ref) => false);
 
-/// How many games have entered the notifier through [GameStateNotifier.adoptGame] (a start, a load): raised by
-/// every one, so a screen can tell a new game from a round of the same game without guessing from the sequence of
-/// states. It is not part of the game state (no effect on a save or a checksum).
+/// How many games have entered the notifier through [GameStateNotifier.adoptGame] (a load now; the starts, when they go
+/// through it, PR 3b and PR 4): raised by every one, after its state is set, so that a listener reads the new game and can
+/// tell it from a round of the same game without guessing from the sequence of states. It is not part of the game state
+/// (no effect on a save or a checksum).
 final gameGenerationProvider = StateProvider<int>((ref) => 0);
 
 final gameStateProvider = StateNotifierProvider<GameStateNotifier, GameState>(
@@ -90,14 +91,14 @@ class GameStateNotifier extends StateNotifier<GameState> {
     _turnService.setAiProfile(profile);
     final name = AiDifficulty.of(profile).name;
     final ai = [for (final p in state.playerManager.allPlayers) if (p.isAI) p.id];
-    state = state.copyWith(aiLevels: {for (final id in ai) id: name}, aiStyles: _stylesWith(state.aiStyles, ai, profile));
+    // No player has a profile of its own after this, so none has a play style of its own either.
+    state = state.copyWith(aiLevels: {for (final id in ai) id: name}, aiStyles: _stylesWith(state.aiStyles, ai, null));
     GameRecorder.active?.levels(state);
   }
 
-  /// [styles] with the fixed play style of [profile] noted for [players] (or removed, when the profile has none): a play
-  /// style lives only in the profile, so the game state records it for a save to keep it (`GameState.aiStyles`).
-  static Map<String, String> _stylesWith(Map<String, String> styles, Iterable<String> players, AiProfile profile) {
-    final doctrine = profile.fixedDoctrine;
+  /// [styles] with the fixed play style [doctrine] noted for [players] (or removed, when there is none): a play style lives
+  /// only in the profile, so the game state records it for a save to keep it (`GameState.aiStyles`).
+  static Map<String, String> _stylesWith(Map<String, String> styles, Iterable<String> players, String? doctrine) {
     final next = {...styles};
     for (final id in players) {
       doctrine == null ? next.remove(id) : next[id] = doctrine;
@@ -111,7 +112,7 @@ class GameStateNotifier extends StateNotifier<GameState> {
     _turnService.setAiPlayerProfile(playerId, profile);
     state = state.copyWith(
       aiLevels: {...state.aiLevels, playerId: AiDifficulty.of(profile).name},
-      aiStyles: _stylesWith(state.aiStyles, [playerId], profile),
+      aiStyles: _stylesWith(state.aiStyles, [playerId], profile.fixedDoctrine),
     );
     GameRecorder.active?.levels(state);
   }
@@ -163,6 +164,10 @@ class GameStateNotifier extends StateNotifier<GameState> {
   /// that still guess a new game from the sequence of states need it (until they listen to the generation, PR 3b);
   /// a load has never emitted it.
   void adoptGame(StartedGame game, {bool emitEmpty = false}) {
+    // The profiles and the state record the same levels and styles (two sources of truth must not disagree: the
+    // orchestrator would replace a profile that its level in the state does not match).
+    assert(game.profiles.entries.every((e) =>
+        game.state.aiLevels[e.key] == AiDifficulty.of(e.value).name && game.state.aiStyles[e.key] == e.value.fixedDoctrine));
     _turnService.reset();
     _turnService.setAiProfile(_turnService.aiProfile);
     game.profiles.forEach(_turnService.setAiPlayerProfile);
