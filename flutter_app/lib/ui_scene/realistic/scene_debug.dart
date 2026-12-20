@@ -34,6 +34,9 @@ class SceneDebug {
   /// overrides it, 0 means the device's own ratio.
   static final double maxPixelRatio = double.tryParse(Uri.base.queryParameters['pixelratio'] ?? '') ?? 2.25;
 
+  /// Frames per second while rounds run fast on their own (default 5; 0 = same as idle).
+  static final double fastFps = double.tryParse(Uri.base.queryParameters['fastfps'] ?? '') ?? 5;
+
   /// Whether the frame rate readout is shown.
   static final bool showFps = Uri.base.queryParameters['fps'] == '1';
 }
