@@ -90,8 +90,8 @@ class GameStarter {
 
   StartOutcome _adopt(StartPlan plan) {
     final started = ScenarioStart.build(plan, worldSeed: GameRng.nextWorldSeed());
-    // The screens that guess a new game from the sequence of states need the empty state first (until they listen to the
-    // generation); a game that cannot be built leaves the game that runs as it is.
+    // The empty state comes first: the autopilot hub tells a restart of the same players by the number of players (the
+    // screens listen to the generation). A game that cannot be built leaves the game that runs as it is.
     _notifier.adoptGame(started, emitEmpty: true);
     return GameStarted(started.focus);
   }

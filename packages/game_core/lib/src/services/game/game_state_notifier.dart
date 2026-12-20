@@ -27,10 +27,10 @@ import 'package:game_core/src/scenario/kit.dart';
 /// True while a round is being ended in steps ([GameStateNotifier.nextTurnAsync]).
 final turnRunningProvider = StateProvider<bool>((ref) => false);
 
-/// How many games have entered the notifier through [GameStateNotifier.adoptGame] (a load now; the starts, when they go
-/// through it, PR 3b and PR 4): raised by every one, after its state is set, so that a listener reads the new game and can
-/// tell it from a round of the same game without guessing from the sequence of states. It is not part of the game state
-/// (no effect on a save or a checksum).
+/// How many games have entered the notifier through [GameStateNotifier.adoptGame] (every start and every load): raised by
+/// every one, after its state is set, so that a listener reads the new game and can tell it from a round of the same game
+/// without guessing from the sequence of states. The screens begin their picture, recording and autosaver again on it. It
+/// is not part of the game state (no effect on a save or a checksum).
 final gameGenerationProvider = StateProvider<int>((ref) => 0);
 
 final gameStateProvider = StateNotifierProvider<GameStateNotifier, GameState>(
@@ -160,9 +160,10 @@ class GameStateNotifier extends StateNotifier<GameState> {
   /// The one way a game enters the notifier: a start, a load, a replay. It forgets the agents and every per-player profile of
   /// the game before (through the turn service, which keeps the default profile and does not touch `aiLevels`: the
   /// notifier's own [setAiProfile] would rewrite them), installs the profile table of [game], sets the state and raises
-  /// the [gameGenerationProvider]. With [emitEmpty] the empty state comes first, as [startNewGame] does it: the screens
-  /// that still guess a new game from the sequence of states need it (until they listen to the generation, PR 3b);
-  /// a load has never emitted it.
+  /// the [gameGenerationProvider]. The selection of the game before is dropped (it lives apart from the state and would
+  /// name a unit of the old game). With [emitEmpty] the empty state comes first, as [startNewGame] does it: the listeners
+  /// that tell a restart of the same players from a round by the number of players (the autopilot hub) need it; the
+  /// screens listen to the generation and do not. A load has never emitted it.
   void adoptGame(StartedGame game, {bool emitEmpty = false}) {
     // The profiles and the state record the same levels and styles (two sources of truth must not disagree: the
     // orchestrator would replace a profile that its level in the state does not match).
@@ -171,6 +172,7 @@ class GameStateNotifier extends StateNotifier<GameState> {
     _turnService.reset();
     _turnService.setAiProfile(_turnService.aiProfile);
     game.profiles.forEach(_turnService.setAiPlayerProfile);
+    setSelection(Selection.none);
     if (emitEmpty) state = GameState.empty();
     state = game.state;
     ref.read(gameGenerationProvider.notifier).state++;
