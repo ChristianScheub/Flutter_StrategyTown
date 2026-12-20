@@ -29,6 +29,18 @@ void main() {
       expect(files.folder.replaceAll('\\', '/'), endsWith('flutter_app/assets/maps'));
     });
 
+    test('are not written for a layer that has not the frame of its terrain', () {
+      final layer = Maps.layerOf(Maps.europeModern);
+      final shifted = RegionLayer(
+        id: 'shifted',
+        terrainId: Maps.europe,
+        frame: WorldFrame(originX: layer.frame.originX + 1, originY: layer.frame.originY, width: layer.frame.width, height: layer.frame.height),
+        regions: layer.regions,
+        rasterAt: (x, y) => 0,
+      );
+      expect(() => MapPacker.pack(mapId: Maps.europe, world: Maps.worldOf(Maps.europe), layer: shifted), throwsArgumentError);
+    });
+
     test('are refused with a clear message when a file is missing', () async {
       await expectLater(files('nowhere.terrain.bin'), throwsA(isA<StateError>()));
     });

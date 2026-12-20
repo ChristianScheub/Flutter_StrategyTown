@@ -20,7 +20,9 @@ final class FileMapLoader {
     if (uri == null) throw StateError('The package game_world cannot be found: set GAME_MAP_DIR to the folder of the map files');
     // <repo>/packages/game_world/lib/game_world.dart
     final repo = File.fromUri(uri).parent.parent.parent.parent;
-    return FileMapLoader('${repo.path}/flutter_app/assets/maps');
+    final folder = '${repo.path}/flutter_app/assets/maps';
+    if (!Directory(folder).existsSync()) throw StateError('The map folder $folder does not exist: set GAME_MAP_DIR to the folder of the map files');
+    return FileMapLoader(folder);
   }
 
   final String folder;
