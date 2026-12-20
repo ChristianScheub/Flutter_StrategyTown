@@ -89,4 +89,16 @@ void main() {
       last = v;
     }
   });
+
+  test('zoomed out, the sun needs fewer shadow cascades, with a margin at the borders', () {
+    expect(LookApplier.cascadeCount(16.5, 3), 3);
+    expect(LookApplier.cascadeCount(30, 3), 2);
+    expect(LookApplier.cascadeCount(60, 3), 1);
+    expect(LookApplier.cascadeCount(30, 1), 1);
+    // Just past the border the count stays, clearly past it changes.
+    expect(LookApplier.cascadeCount(25, 3, was: 3), 3);
+    expect(LookApplier.cascadeCount(27, 3, was: 3), 2);
+    expect(LookApplier.cascadeCount(23, 3, was: 2), 2);
+    expect(LookApplier.cascadeCount(20, 3, was: 2), 3);
+  });
 }
