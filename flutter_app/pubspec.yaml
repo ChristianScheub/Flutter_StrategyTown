@@ -3,13 +3,15 @@ description: A frontend application for the Sim City-style game
 version: 1.0.0
 
 environment:
-  sdk: '>=3.0.0 <4.0.0'
+  sdk: '>=3.10.0 <4.0.0'
 
 dependencies:
   flutter:
     sdk: flutter
   game_core:
     path: ../packages/game_core
+  game_scenarios:
+    path: ../packages/game_scenarios
   # HTTP server related
   shelf: ^1.4.1
   shelf_router: ^1.1.4
@@ -25,6 +27,8 @@ dependencies:
   archive: ^4.7.1
   # IndexedDB for saved games in the browser
   web: ^1.1.0
+  flutter_scene: ^0.25.1
+  hooks: ^2.2.0
 
 dev_dependencies:
   flutter_test:
@@ -39,3 +43,16 @@ flutter:
   uses-material-design: true
   assets:
     - ../assets/images/
+    - assets/models/manifest.json
+    # The map files (terrain and region layers) of the scenarios; written by packages/game_world/tool/pack_maps.dart.
+    - assets/maps/
+    # Cooked by hook/build.dart (flutter_scene); the platform folders are filled at build time.
+    - flutter_scene_generated/
+    - path: flutter_scene_generated/metal_ios/
+      platforms: [ios]
+    - path: flutter_scene_generated/metal_desktop/
+      platforms: [macos]
+    - path: flutter_scene_generated/opengl_es_vulkan/
+      platforms: [android, linux, windows]
+    - path: flutter_scene_generated/opengl_es/
+      platforms: [web]

@@ -4,7 +4,6 @@ import '../../models/map/tile.dart';
 import '../../models/resource/resource.dart';
 import '../../models/units/unit.dart';
 import '../../rules/build_rules.dart';
-import '../../rules/city_area.dart';
 import '../../rules/path_finder.dart';
 import '../agent_session.dart';
 import 'ai_memory.dart';
@@ -43,12 +42,12 @@ class ExpansionModule {
 
   void _foundFirstCity(Unit unit) {
     final scan = MapScan(s.state);
-    if (scan.tile(unit.position).canBuildOn && _freeLand(unit.position)) {
+    if (_siteOk(unit.position)) {
       s.foundCity(unit.id);
       return;
     }
     final spot = scan.nearestReachable(unit, unit.position, 10,
-        (t) => t.canBuildOn && _freeLand(t.position) && _farFromEnemyCities(t.position, AiView(s.state, s.playerId)));
+        (t) => _siteOk(t.position) && _farFromEnemyCities(t.position, AiView(s.state, s.playerId)));
     if (spot != null) {
       final step = scan.stepToward(unit, spot);
       if (step != null) s.move(unit.id, step);
@@ -58,7 +57,7 @@ class ExpansionModule {
   void _settle(Unit unit, AiView v) {
     final scan = MapScan(s.state);
     var target = mem.settleTargets[unit.id];
-    if (target == null || !siteOk(scan.tile(target), v)) {
+    if (target == null || !siteOk(target, v)) {
       target = _bestSite(unit, v, scan);
       if (target == null) {
         mem.settlerFoundNoSite(s.state.turn);
@@ -75,20 +74,20 @@ class ExpansionModule {
     if (step != null) s.move(unit.id, step);
   }
 
-  /// Whether [p] is no city's tile (a city is never founded on one) and keeps
-  /// the distance the game asks between city centres (none unless chosen).
-  bool _freeLand(Position p) => CityArea.of(s.state).ownerAt(p) == null && BuildRules.cityGapKept(s.state, p);
+  /// Whether the game lets this player found a city on [p] (the rule's own site check: the tile, no city tile, the gap between
+  /// city centres).
+  bool _siteOk(Position p) => BuildRules.citySiteError(s.state, s.playerId, p) == null;
 
   bool _farFromEnemyCities(Position p, AiView v) =>
       v.enemyCities.every((c) => c.position.manhattanDistance(p) >= minDistToEnemyCity);
 
-  /// Whether a city may be founded on [t] (also asked by the settling over water).
-  bool siteOk(Tile t, AiView v) {
-    if (!t.canBuildOn || !_freeLand(t.position)) return false;
+  /// Whether a city may be founded on [p] (also asked by the settling over water).
+  bool siteOk(Position p, AiView v) {
+    if (!_siteOk(p)) return false;
     for (final c in v.myCities) {
-      if (c.position.manhattanDistance(t.position) < minDistToOwnCity) return false;
+      if (c.position.manhattanDistance(p) < minDistToOwnCity) return false;
     }
-    return _farFromEnemyCities(t.position, v);
+    return _farFromEnemyCities(p, v);
   }
 
   /// The best new city site near my territory: rich in resources around it,
@@ -106,7 +105,7 @@ class ExpansionModule {
       for (var d = radius.$1; d <= radius.$2; d += 1) {
         for (final p in scan.ring(home.position, d)) {
           if ((p.x + p.y) % 2 != 0) continue; // sample every other tile
-          if (!siteOk(scan.tile(p), v)) continue;
+          if (!siteOk(p, v)) continue;
           // Two settlers on the way (next logic) do not go for the same land.
           if (mem.settleTargets.entries.any((e) =>
               e.key != unit.id && e.value.manhattanDistance(p) < apart)) {
@@ -125,7 +124,7 @@ class ExpansionModule {
     // With a wide gap the rings around the home city may hold no free land
     // the settler can reach: the nearest one it can walk to, then.
     return scan.nearestReachable(unit, unit.position, gap + 24, (t) =>
-        siteOk(t, v) &&
+        siteOk(t.position, v) &&
         !mem.settleTargets.entries.any((e) => e.key != unit.id && e.value.manhattanDistance(t.position) < apart));
   }
 

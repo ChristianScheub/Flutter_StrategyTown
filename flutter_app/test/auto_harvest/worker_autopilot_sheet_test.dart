@@ -18,13 +18,13 @@ void main() {
       overrides: [autoHarvestProvider.overrideWith((ref) => runner)],
       child: const MaterialApp(home: Scaffold(body: WorkerAutopilotSheet())),
     ));
-    expect(find.text('Worker autopilot'), findsOneWidget);
+    expect(find.text('Workers'), findsOneWidget);
     for (final t in WorkerAutopilot.types) {
       expect(find.byKey(ValueKey('workerMode-${t.name}-off')), findsOneWidget);
       expect(find.byKey(ValueKey('workerMode-${t.name}-harvest')), findsOneWidget);
       expect(find.byKey(ValueKey('workerMode-${t.name}-build')), findsOneWidget);
     }
-    expect(find.text('Build a lumber camp'), findsOneWidget);
+    expect(find.text('Build'), findsNWidgets(3));
     expect(runner.autopilot.isOn, isFalse, reason: 'off by default');
 
     await tester.tap(find.byKey(const ValueKey('workerMode-lumberjack-build')));

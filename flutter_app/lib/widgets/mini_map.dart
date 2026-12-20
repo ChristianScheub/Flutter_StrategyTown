@@ -1,69 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:game_core/game_core.dart';
 
-/// The tiles a player has already seen: everything within [radius] of one of
-/// its buildings or units, now or earlier. It only exists in the screen (the
-/// game has no fog of war), and it starts again when a game is started or
-/// loaded.
-class ExploredArea {
-  static const int radius = 12;
+import 'explored_area.dart';
 
-  final Set<int> _tiles = {};
-  final Set<int> _anchors = {};
-  int minX = 0, maxX = 0, minY = 0, maxY = 0;
-
-  static int _key(int x, int y) => (x + 5000) * 10001 + (y + 5000);
-  static Position _position(int key) => Position(x: key ~/ 10001 - 5000, y: key % 10001 - 5000);
-
-  int get count => _tiles.length;
-  bool contains(Position p) => _tiles.contains(_key(p.x, p.y));
-  Iterable<Position> get tiles => _tiles.map(_position);
-
-  void clear() {
-    _tiles.clear();
-    _anchors.clear();
-    minX = maxX = minY = maxY = 0;
-  }
-
-  void _from(Position p) {
-    if (!_anchors.add(_key(p.x, p.y))) return;
-    for (var dx = -radius; dx <= radius; dx++) {
-      final room = radius - dx.abs();
-      for (var dy = -room; dy <= room; dy++) {
-        final x = p.x + dx, y = p.y + dy;
-        if (_tiles.isEmpty) {
-          minX = maxX = x;
-          minY = maxY = y;
-        }
-        _tiles.add(_key(x, y));
-        if (x < minX) minX = x;
-        if (x > maxX) maxX = x;
-        if (y < minY) minY = y;
-        if (y > maxY) maxY = y;
-      }
-    }
-  }
-
-  /// Adds what [player] sees from where its buildings and units stand now.
-  void see(GameState state, String player) {
-    for (final b in state.buildings) {
-      if (b.ownerID == player) _from(b.position);
-    }
-    for (final u in state.units) {
-      if (u.ownerID == player) _from(u.position);
-    }
-  }
-
-  /// What has been seen, as the places it was seen from (small enough to save).
-  List<int> toJson() => _anchors.toList();
-
-  /// Takes the places saved by [toJson] and sees from them again.
-  void restore(List<int> anchors) {
-    for (final key in anchors) {
-      _from(_position(key));
-    }
-  }
-}
+// The explored area lives in its own file now; this export keeps the imports of the other screens and of `ui_scene` working.
+export 'explored_area.dart';
 
 /// A small map in the corner: the known world, where my things stand, where
 /// the opponents' known buildings are, and what the main view shows. Tap or

@@ -77,45 +77,148 @@ class TileArea {
     var minX = x, maxX = x, minY = y, maxY = y;
     for (var i = 0; i < n; i++) {
       final px = xs[i], py = ys[i];
-      // The four neighbours in the order of [_dirs], worked out in place (a
-      // record per step made each sum a call).
-      for (var di = 0; di < 4; di++) {
-        final nx = di == 0 ? px + 1 : (di == 1 ? px - 1 : px);
-        final ny = di == 2 ? py + 1 : (di == 3 ? py - 1 : py);
+      // The four neighbours in the order of [_dirs], worked out in place and
+      // written out one after the other (a loop over them keeps a dozen values
+      // on the stack, and a record per step made each sum a call).
+      {
+        final nx = px + 1, ny = py;
         final ix = nx - ox, iy = ny - oy;
         final inside = ix >= 0 && ix < _size && iy >= 0 && iy < _size;
-        if (inside) {
-          if (stamp[ix * _size + iy] == gen) continue;
-        } else if (far != null && far.contains(_key(nx, ny))) {
-          continue;
-        }
-        if (!enterable(nx, ny)) continue;
-        if (inside) {
-          stamp[ix * _size + iy] = gen;
-        } else {
-          (far ??= <int>{}).add(_key(nx, ny));
-        }
-        if (n == xs.length) {
-          final bx = Int32List(n * 2)..setRange(0, n, xs);
-          final by = Int32List(n * 2)..setRange(0, n, ys);
-          if (identical(xs, _xs)) {
-            _xs = bx;
-            _ys = by;
+        if (inside ? stamp[ix * _size + iy] != gen : far == null || !far.contains(_key(nx, ny))) {
+          if (enterable(nx, ny)) {
+            if (inside) {
+              stamp[ix * _size + iy] = gen;
+            } else {
+              (far ??= <int>{}).add(_key(nx, ny));
+            }
+            if (n == xs.length) {
+              final bx = Int32List(n * 2)..setRange(0, n, xs);
+              final by = Int32List(n * 2)..setRange(0, n, ys);
+              if (identical(xs, _xs)) {
+                _xs = bx;
+                _ys = by;
+              }
+              xs = bx;
+              ys = by;
+            }
+            if (stopNear != null && (nx - nearX).abs() + (ny - nearY).abs() == 1) {
+              _reachedNear = true;
+              return null;
+            }
+            xs[n] = nx;
+            ys[n++] = ny;
+            if (n > limit) return null;
+            if (nx < minX) minX = nx;
+            if (nx > maxX) maxX = nx;
+            if (ny < minY) minY = ny;
+            if (ny > maxY) maxY = ny;
           }
-          xs = bx;
-          ys = by;
         }
-        if (stopNear != null && (nx - nearX).abs() + (ny - nearY).abs() == 1) {
-          _reachedNear = true;
-          return null;
+      }
+      {
+        final nx = px - 1, ny = py;
+        final ix = nx - ox, iy = ny - oy;
+        final inside = ix >= 0 && ix < _size && iy >= 0 && iy < _size;
+        if (inside ? stamp[ix * _size + iy] != gen : far == null || !far.contains(_key(nx, ny))) {
+          if (enterable(nx, ny)) {
+            if (inside) {
+              stamp[ix * _size + iy] = gen;
+            } else {
+              (far ??= <int>{}).add(_key(nx, ny));
+            }
+            if (n == xs.length) {
+              final bx = Int32List(n * 2)..setRange(0, n, xs);
+              final by = Int32List(n * 2)..setRange(0, n, ys);
+              if (identical(xs, _xs)) {
+                _xs = bx;
+                _ys = by;
+              }
+              xs = bx;
+              ys = by;
+            }
+            if (stopNear != null && (nx - nearX).abs() + (ny - nearY).abs() == 1) {
+              _reachedNear = true;
+              return null;
+            }
+            xs[n] = nx;
+            ys[n++] = ny;
+            if (n > limit) return null;
+            if (nx < minX) minX = nx;
+            if (nx > maxX) maxX = nx;
+            if (ny < minY) minY = ny;
+            if (ny > maxY) maxY = ny;
+          }
         }
-        xs[n] = nx;
-        ys[n++] = ny;
-        if (n > limit) return null;
-        if (nx < minX) minX = nx;
-        if (nx > maxX) maxX = nx;
-        if (ny < minY) minY = ny;
-        if (ny > maxY) maxY = ny;
+      }
+      {
+        final nx = px, ny = py + 1;
+        final ix = nx - ox, iy = ny - oy;
+        final inside = ix >= 0 && ix < _size && iy >= 0 && iy < _size;
+        if (inside ? stamp[ix * _size + iy] != gen : far == null || !far.contains(_key(nx, ny))) {
+          if (enterable(nx, ny)) {
+            if (inside) {
+              stamp[ix * _size + iy] = gen;
+            } else {
+              (far ??= <int>{}).add(_key(nx, ny));
+            }
+            if (n == xs.length) {
+              final bx = Int32List(n * 2)..setRange(0, n, xs);
+              final by = Int32List(n * 2)..setRange(0, n, ys);
+              if (identical(xs, _xs)) {
+                _xs = bx;
+                _ys = by;
+              }
+              xs = bx;
+              ys = by;
+            }
+            if (stopNear != null && (nx - nearX).abs() + (ny - nearY).abs() == 1) {
+              _reachedNear = true;
+              return null;
+            }
+            xs[n] = nx;
+            ys[n++] = ny;
+            if (n > limit) return null;
+            if (nx < minX) minX = nx;
+            if (nx > maxX) maxX = nx;
+            if (ny < minY) minY = ny;
+            if (ny > maxY) maxY = ny;
+          }
+        }
+      }
+      {
+        final nx = px, ny = py - 1;
+        final ix = nx - ox, iy = ny - oy;
+        final inside = ix >= 0 && ix < _size && iy >= 0 && iy < _size;
+        if (inside ? stamp[ix * _size + iy] != gen : far == null || !far.contains(_key(nx, ny))) {
+          if (enterable(nx, ny)) {
+            if (inside) {
+              stamp[ix * _size + iy] = gen;
+            } else {
+              (far ??= <int>{}).add(_key(nx, ny));
+            }
+            if (n == xs.length) {
+              final bx = Int32List(n * 2)..setRange(0, n, xs);
+              final by = Int32List(n * 2)..setRange(0, n, ys);
+              if (identical(xs, _xs)) {
+                _xs = bx;
+                _ys = by;
+              }
+              xs = bx;
+              ys = by;
+            }
+            if (stopNear != null && (nx - nearX).abs() + (ny - nearY).abs() == 1) {
+              _reachedNear = true;
+              return null;
+            }
+            xs[n] = nx;
+            ys[n++] = ny;
+            if (n > limit) return null;
+            if (nx < minX) minX = nx;
+            if (nx > maxX) maxX = nx;
+            if (ny < minY) minY = ny;
+            if (ny > maxY) maxY = ny;
+          }
+        }
       }
     }
     final width = maxX - minX + 1, height = maxY - minY + 1;

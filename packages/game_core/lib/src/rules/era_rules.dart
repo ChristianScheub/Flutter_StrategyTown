@@ -135,10 +135,22 @@ class EraRules {
     // never changed), as the unlocking itself is.
     final done = state.researchOf(playerId).completed;
     if (!identical(tree, TechTree.standard)) return _eraOf(state, playerId, tree);
-    return _eraKept[done] ??= _eraOf(state, playerId, tree);
+    // The last few sets asked for (a fight asks for both sides' eras, again and
+    // again) are found by a look through four places, before the weak table.
+    for (var i = 0; i < 4; i++) {
+      if (identical(_recentDone[i], done)) return _recentEra[i];
+    }
+    final era = _eraKept[done] ??= _eraOf(state, playerId, tree);
+    _recentDone[_recentNext] = done;
+    _recentEra[_recentNext] = era;
+    _recentNext = (_recentNext + 1) & 3;
+    return era;
   }
 
   static final Expando<int> _eraKept = Expando();
+  static final List<Set<String>?> _recentDone = List.filled(4, null);
+  static final List<int> _recentEra = List.filled(4, 0);
+  static int _recentNext = 0;
 
   static int _eraOf(GameState state, String playerId, TechTree tree) {
     final top = tree.maxEra;
@@ -246,12 +258,42 @@ class EraRules {
   /// of its own cities, 0 anywhere else or when it is not behind.
   static int gapDefence(GameState state, String attackerOwner, String defenderOwner, Position at) {
     if (attackerOwner == defenderOwner) return 0;
-    final gap = eraOf(state, attackerOwner) - eraOf(state, defenderOwner);
+    final gap = _gapOf(state, attackerOwner, defenderOwner);
     if (gap <= 0) return 0;
     if (CityArea.of(state).ownerAt(at) != defenderOwner) return 0;
     final points = gap * gapDefencePerEra;
     return points > gapDefenceMax ? gapDefenceMax : points;
   }
+
+  /// How many eras [attackerOwner] is ahead of [defenderOwner] (negative: behind).
+  /// Every attack that is looked at asks it for the same few pairs of the same
+  /// research, whose eras do not change with it: the last four answers are kept
+  /// by the research map and the identity of the two ids.
+  static int _gapOf(GameState state, String attackerOwner, String defenderOwner) {
+    final research = state.research;
+    if (!identical(research, _gapResearch)) {
+      _gapResearch = research;
+      for (var k = 0; k < 4; k++) {
+        _gapAttackers[k] = null;
+      }
+    } else {
+      for (var k = 0; k < 4; k++) {
+        if (identical(_gapAttackers[k], attackerOwner) && identical(_gapDefenders[k], defenderOwner)) return _gapValues[k];
+      }
+    }
+    final gap = eraOf(state, attackerOwner) - eraOf(state, defenderOwner);
+    final k = _gapNext;
+    _gapNext = (k + 1) & 3;
+    _gapAttackers[k] = attackerOwner;
+    _gapDefenders[k] = defenderOwner;
+    _gapValues[k] = gap;
+    return gap;
+  }
+
+  static Object? _gapResearch;
+  static final List<String?> _gapAttackers = List.filled(4, null), _gapDefenders = List.filled(4, null);
+  static final List<int> _gapValues = List.filled(4, 0);
+  static int _gapNext = 0;
 
   // ---- technology trade ---------------------------------------------------------------------
 

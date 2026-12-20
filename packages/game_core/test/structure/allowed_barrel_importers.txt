@@ -1,0 +1,9 @@
+# Files under lib/src that import the public barrel `package:game_core/game_core.dart`
+# (or the old relative form `game_core.dart`). Paths are relative to lib/src, one per line, sorted.
+#
+# Measured 2026-12-20 (concept ADR-008, requirement R-13): the barrel exports services, agents,
+# rules and commands, so each of these files reaches the whole package.
+#
+# THIS LIST CAN ONLY SHRINK. Never add a file: import the file you need directly. When you remove
+# an import, delete its line here (the test fails until you do), so the new state stays enforced.
+# Empty since PR 2 (the barrel split): no file under lib/src may import the barrel, and none does.

@@ -1,0 +1,60 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:game_core/game_core.dart';
+
+import '../auto_harvest/auto_harvest_save.dart';
+import 'architect_provider.dart';
+import 'conductor_provider.dart';
+import 'repair_provider.dart';
+import 'repair_settings.dart';
+import 'mode_provider.dart';
+import 'research_provider.dart';
+import 'rotation_provider.dart';
+import 'rotation_runner.dart';
+import 'training_provider.dart';
+import 'research_settings.dart';
+
+/// What the game screen calls on every change of the game state for the new
+/// autopilot areas (research, later architects and training): a loaded game
+/// brings their settings, a new game starts with the defaults, and otherwise
+/// each area looks at what changed.
+void autopilotAreasOnGameChanged(WidgetRef ref, GameState? before, GameState next) {
+  final loaded = AutoHarvestSave.pendingAreas;
+  final research = ref.read(researchAutopilotProvider);
+  final architects = ref.read(architectAutopilotProvider);
+  final training = ref.read(trainingAutopilotProvider);
+  final repair = ref.read(repairAutopilotProvider);
+  final rotation = ref.read(rotationAutopilotProvider);
+  final conductor = ref.read(autopilotConductorProvider);
+  final mode = ref.read(modeRunnerProvider);
+  if (loaded != null) {
+    AutoHarvestSave.pendingAreas = null;
+    research.restore(ResearchSettings.fromJson(loaded['research']));
+    architects.restore(loaded['architects']);
+    training.restore(loaded['training']);
+    repair.restore(RepairSettings.fromJson(loaded['repair']));
+    repair.restoreOff(loaded['repair']);
+    final (rotationSettings, sent, released) = RotationRunner.fromJson(loaded['rotation']);
+    rotation.restore(rotationSettings, sent, released);
+    return;
+  }
+  if (before == null ||
+      next.turn < before.turn ||
+      next.map.seed != before.map.seed ||
+      next.playerManager.playerIds.length != before.playerManager.playerIds.length) {
+    research.clearAll();
+    architects.clearAll();
+    training.clearAll();
+    repair.clearAll();
+    rotation.clearAll();
+    conductor.clear();
+    mode.clearAll();
+    return;
+  }
+  // The areas start their turn together, in the order of the hub's money order.
+  research.observe(before, next);
+  architects.observe(before, next);
+  training.observe(before, next);
+  repair.observe(before, next);
+  conductor.observe(before, next);
+  mode.observe(before, next);
+}

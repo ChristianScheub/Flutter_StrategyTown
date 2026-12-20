@@ -1,0 +1,261 @@
+import 'dart:async';
+import 'dart:math' as math;
+import 'dart:typed_data';
+import 'dart:ui' as ui;
+
+import 'package:flutter/foundation.dart' show ChangeNotifier;
+import 'package:game_core/game_core.dart';
+
+import '../../widgets/mini_map.dart' show ExploredArea;
+import '../hud/faction_view.dart';
+
+/// The shown world (see `ExploredArea.shownTiles`) as one small picture: a pixel for each tile, in
+/// the colour of its terrain; in a scenario laid over with the colour of its faction (the player's
+/// own faction in gold) and a darker pixel on every border.
+///
+/// The world overview, the mini map and the far view of the map draw this one picture, scaled, instead of
+/// hundreds of thousands of tiles. It is made again only when the shown world changes, and can be
+/// made in the background (a few milliseconds a frame, see [ensure]): on the web one thread does
+/// everything, and a map of Europe is 300,000 tiles. A picture that cannot be made (a backend
+/// without images made on the spot, a world wider than [maxSide] tiles) leaves [image] null: those
+/// who draw it then leave the land out. Listeners are told when a new image is there.
+class WorldPicture extends ChangeNotifier {
+  /// The widest or tallest picture, in pixels. A world larger than this is made into a picture of [maxSide] pixels with
+  /// several tiles to a pixel (see [tilesPerPixel]), read from the map of the world alone, never tile by tile.
+  static const int maxSide = 4096;
+
+  /// The time a step of a background job may take.
+  static const Duration slice = Duration(milliseconds: 6);
+
+  /// The colours of the terrain.
+  static const Map<TileType, ui.Color> colors = {
+    TileType.grass: ui.Color(0xFF7FA35A),
+    TileType.forest: ui.Color(0xFF3E6B3A),
+    TileType.water: ui.Color(0xFF3C6E9E),
+    TileType.mountain: ui.Color(0xFF8C877F),
+  };
+
+  /// The colour of the water, for what lies round the picture.
+  static const ui.Color sea = ui.Color(0xFF3C6E9E);
+
+  ui.Image? image;
+
+  /// The tile that the pixel at the top left of [image] stands for.
+  int originX = 0, originY = 0;
+
+  /// How many tiles a pixel of [image] stands for on each side (1 for a world that fits).
+  int tilesPerPixel = 1;
+
+  Object? _key;
+  _Job? _job;
+  bool _disposed = false;
+
+  /// The tiles the image covers (empty when there is none).
+  ui.Rect get tiles => image == null
+      ? ui.Rect.zero
+      : ui.Rect.fromLTWH(originX.toDouble(), originY.toDouble(), (image!.width * tilesPerPixel).toDouble(), (image!.height * tilesPerPixel).toDouble());
+
+  /// Whether a background job is making the next image.
+  bool get busy => _job != null;
+
+  /// Makes the image of what [explored] shows of [map], unless it is made (or being made)
+  /// already. With [factions] the land is laid over with the colour of its faction, with a darker pixel on every
+  /// border unless [borders] is false, and the player's own faction in gold unless [markOwn] is false (the mini map
+  /// shows neither). With [background] the work is done in slices, the old image stays until the new one is
+  /// there and the listeners are told; else it is done at once. Returns whether there is an image.
+  bool ensure(TileMap map, ExploredArea explored,
+      {FactionView? factions, bool borders = true, bool markOwn = true, bool background = false}) {
+    final own = markOwn ? factions?.own : null;
+    final world = factions?.tables;
+    final e = explored;
+    if (e.count == 0 && !(e.showAll && e.box != null)) return image != null;
+    // The map by identity for a game with fog of war (what is shown grows with what is seen); the
+    // whole world is made of the map's seed and the box alone (a building does not change a tile).
+    final key = e.showAll && e.box != null
+        ? Object.hash('all', e.frameMinX, e.frameMaxX, e.frameMinY, e.frameMaxY, map.seed, world?.scenarioId, world?.layer.id, own, borders)
+        : Object.hash(e.count, e.minX, e.maxX, e.minY, e.maxY, identityHashCode(map), world == null ? null : identityHashCode(world), own, borders);
+    if (key == _key && image != null) {
+      // (a job for another key that is still running would put its picture over this one)
+      if (_job != null && _job!.key != key) _cancel();
+      return true;
+    }
+    if (background && _job?.key == key) return image != null;
+    final w = e.frameMaxX - e.frameMinX + 1, h = e.frameMaxY - e.frameMinY + 1;
+    if (w <= 0 || h <= 0) return image != null;
+    // A world that is wider than the picture is read at a coarser grain, from the map of the world; a generated world has no
+    // such map (and no end), so a box that is too wide is left out as before.
+    final n = (math.max(w, h) + maxSide - 1) ~/ maxSide;
+    if (n > 1 && map.mapTypeAt(e.frameMinX, e.frameMinY) == null) return image != null;
+    _cancel();
+    try {
+      final job = _Job(key, map, e, world, own, borders, n);
+      if (background) {
+        _job = job;
+        _schedule(job);
+        return image != null;
+      }
+      job.step(null);
+      _finish(job);
+    } catch (_) {
+      // No images made on the spot here: the land is left out.
+      _job = null;
+    }
+    return image != null;
+  }
+
+  void _schedule(_Job job) {
+    job.timer = Timer(Duration.zero, () {
+      if (_disposed || _job != job) return;
+      try {
+        if (job.step(slice)) {
+          _finish(job);
+          notifyListeners();
+        } else {
+          _schedule(job);
+        }
+      } catch (_) {
+        _job = null;
+      }
+    });
+  }
+
+  void _finish(_Job job) {
+    final made = job.picture();
+    image?.dispose();
+    image = made;
+    originX = job.x0;
+    originY = job.y0;
+    tilesPerPixel = job.n;
+    _key = job.key;
+    _job = null;
+  }
+
+  void _cancel() {
+    _job?.timer?.cancel();
+    _job = null;
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    _cancel();
+    image?.dispose();
+    image = null;
+    _key = null;
+    super.dispose();
+  }
+}
+
+/// The making of one image, in steps.
+class _Job {
+  final Object key;
+  final TileMap map;
+  final FactionTables? world;
+  final int? own;
+  final bool borders;
+
+  /// The tile at the top left of the picture, how many tiles a pixel stands for on each side and the size of the picture.
+  final int x0, y0, n, w, h;
+
+  /// The last tile of the frame (a pixel at the edge samples inside it).
+  final int xMax, yMax;
+  Timer? timer;
+
+  /// What is made of the tiles: the explored ones of a game with fog of war (a copy, for they
+  /// grow meanwhile), else every pixel of the picture, row by row.
+  final List<Position>? _list;
+  int _next = 0;
+  final int _total;
+
+  final Map<int, List<double>> _byColour = {};
+  final Map<int, int> _colours = {};
+
+  _Job(this.key, this.map, ExploredArea e, this.world, this.own, this.borders, this.n)
+      : x0 = e.frameMinX,
+        y0 = e.frameMinY,
+        xMax = e.frameMaxX,
+        yMax = e.frameMaxY,
+        w = (e.frameMaxX - e.frameMinX + n) ~/ n,
+        h = (e.frameMaxY - e.frameMinY + n) ~/ n,
+        _list = e.showAll && e.box != null ? null : e.tiles.toList(),
+        _total = e.showAll && e.box != null ? ((e.frameMaxX - e.frameMinX + n) ~/ n) * ((e.frameMaxY - e.frameMinY + n) ~/ n) : e.count;
+
+  int _colourOf(int k) => _colours[k] ??= () {
+        final base = WorldPicture.colors[TileType.values[(k >> 1) & 3]]!;
+        final i = (k >> 3) - 1;
+        final world = this.world;
+        if (world == null || i < 0) return base.toARGB32();
+        final mine = i == own;
+        final tinted = FactionView.tint(base, world.colorOf(i), own: mine);
+        return (k & 1 == 1 ? FactionView.border(tinted, own: mine) : tinted).toARGB32();
+      }();
+
+  /// The pixel ([px], [py]) stands for the tile in the middle of its block of [n] x [n] tiles.
+  void _addPixel(int px, int py) {
+    final x = math.min(x0 + px * n + n ~/ 2, xMax), y = math.min(y0 + py * n + n ~/ 2, yMax);
+    // A world that fits is read tile by tile as ever (its forests and the changes of the game); a larger one from its map.
+    final type = n == 1 ? map.getTile(Position(x: x, y: y)).type : map.mapTypeAt(x, y) ?? TileType.water;
+    var k = type.index << 1;
+    final world = this.world;
+    if (world != null) {
+      final i = world.indexAt(x, y);
+      var border = false;
+      if (borders && i >= 0) {
+        for (final (dx, dy) in const [(1, 0), (-1, 0), (0, 1), (0, -1)]) {
+          final j = world.indexAt(x + dx * n, y + dy * n);
+          if (j >= 0 && j != i) {
+            border = true;
+            break;
+          }
+        }
+      }
+      k = ((i + 1) << 3) | k | (border ? 1 : 0);
+    }
+    // One pixel for each block: a square point on its pixel. The pixels of one colour in one call,
+    // a call for every tile would cost more than all the rest.
+    (_byColour[_colourOf(k)] ??= [])
+      ..add(px + 0.5)
+      ..add(py + 0.5);
+  }
+
+  /// Does tiles for [budget] (all of them when null). Returns whether it is done.
+  bool step(Duration? budget) {
+    final watch = Stopwatch()..start();
+    final list = _list;
+    while (_next < _total) {
+      for (var c = 0; c < 512 && _next < _total; c++, _next++) {
+        if (list != null) {
+          final p = list[_next];
+          // Of the explored tiles only those a pixel stands for are drawn (all of them when a pixel is a tile).
+          final dx = p.x - x0, dy = p.y - y0;
+          if (n == 1) {
+            _addPixel(dx, dy);
+          } else if (dx % n == n ~/ 2 && dy % n == n ~/ 2) {
+            _addPixel(dx ~/ n, dy ~/ n);
+          }
+        } else {
+          _addPixel(_next % w, _next ~/ w);
+        }
+      }
+      if (budget != null && watch.elapsed >= budget) break;
+    }
+    return _next >= _total;
+  }
+
+  /// The image of everything done.
+  ui.Image picture() {
+    final recorder = ui.PictureRecorder();
+    final canvas = ui.Canvas(recorder);
+    final paint = ui.Paint()
+      ..strokeWidth = 1
+      ..strokeCap = ui.StrokeCap.square;
+    for (final entry in _byColour.entries) {
+      paint.color = ui.Color(entry.key);
+      canvas.drawRawPoints(ui.PointMode.points, Float32List.fromList(entry.value), paint);
+    }
+    final picture = recorder.endRecording();
+    final made = picture.toImageSync(w, h);
+    picture.dispose();
+    return made;
+  }
+}

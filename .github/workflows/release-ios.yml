@@ -30,12 +30,16 @@ on:
     paths:
       - 'flutter_app/**'
       - 'packages/game_core/**'
+      - 'packages/game_world/**'
+      - 'packages/game_scenarios/**'
       - '.github/workflows/release-ios.yml'
       - '.github/scripts/**'
   pull_request:
     paths:
       - 'flutter_app/**'
       - 'packages/game_core/**'
+      - 'packages/game_world/**'
+      - 'packages/game_scenarios/**'
       - '.github/workflows/release-ios.yml'
       - '.github/scripts/**'
   workflow_dispatch:

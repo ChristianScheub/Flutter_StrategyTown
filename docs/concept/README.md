@@ -1,0 +1,35 @@
+# Concepts
+
+Design concepts for features that are not built yet (or not built the way the concept describes). A concept
+records the background, the reasons, the decisions, the alternatives that were weighed, the software architecture
+and the history, so that later work does not have to rediscover them.
+
+## Structure
+
+```
+docs/concept/
+  README.md                  this index
+  concept_template.md        the template every concept starts from
+  <topic>/
+    Concept<Topic>.md        the concept (English)
+    images/                  mockups and screenshots, named NN-short-name.png
+    analysis/                scripts and data behind numbers in the concept
+    reviews/                 raw review reports, named YYYY-MM-DD-<reviewer>.md
+```
+
+## Rules
+
+- Copy [`concept_template.md`](concept_template.md) to `docs/concept/<topic>/Concept<Topic>.md` and fill every section.
+- Write in English. Keep "Status", "Created", "Last updated" and the History table current.
+- A concept starts as **Draft**. A concept is not a specification and does not mean the work is scheduled.
+- Decisions are never rewritten: add a new row that supersedes the old one.
+- Diagrams are code. GitHub renders Mermaid in Markdown. PlantUML is not rendered by GitHub; commit the rendered
+  SVG next to the `.puml` source if you use it.
+
+## Concepts
+
+| Concept | Status | Created | Last updated | Implementation |
+|---|---|---|---|---|
+| [Territory and borders](borders/ConceptBorder.md) | Implemented, tuning open | 2026-12-20 | 2026-12-20 | Merged 2026-12-20 (section 16.6 of the concept); follow-ups open |
+| [Scenario engine](scenario_engine/ConceptScenarioEngine.md) | In progress | 2026-12-19 | 2026-12-20 | Go given 2026-12-20; stage 0 (tests and CI) done, stage 1 next |
+| [Europe scenarios: start borders (handover note)](europe_borders/ConceptEuropeBorders.md) | Draft (quick and dirty) | 2026-12-20 | 2026-12-20 | Not planned |

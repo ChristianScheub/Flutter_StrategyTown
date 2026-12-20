@@ -10,9 +10,11 @@ import '../models/resource/resource.dart';
 import '../models/units/civilian/unit_base_classes.dart';
 import '../models/units/unit.dart';
 import 'action_result.dart';
+import 'combat_rules.dart';
 import 'fog_of_war.dart';
 import 'city_area.dart';
 import 'era_rules.dart';
+import 'heal_zones.dart';
 import 'research_rules.dart';
 import 'terrain_events.dart';
 import 'trade_rules.dart';
@@ -400,18 +402,8 @@ class EventRules {
           if ((e.player == player || e.player == '*') && e.kind != EventKind.meteor && e.runsIn(state.turn)) e,
       ];
 
-  static bool _atOwnCentre(GameState state, Unit u) {
-    for (final b in state.buildings) {
-      if (b.type == BuildingType.cityCenter && b.ownerID == u.ownerID && b.position.manhattanDistance(u.position) <= 1) {
-        return true;
-      }
-    }
-    return false;
-  }
-
-  /// A plague: units away from their cities do not recover.
-  static bool healBlocked(GameState state, Unit u) =>
-      plagueActive(state, u.ownerID) && !_atOwnCentre(state, u);
+  /// A plague: units away from their cities do not recover ([zones] of [state], worked out once by the caller).
+  static bool healBlocked(GameState state, Unit u, HealZones zones) => plagueActive(state, u.ownerID) && !zones.atOwnCentre(u);
 
   /// A plague: units in a city with housing recover faster.
   static double healBonus(GameState state, Unit u) {
@@ -464,14 +456,19 @@ class EventRules {
       ];
 
   static bool _seenNow(GameState state, FindSite s) {
-    final p = Position(x: s.x, y: s.y);
     // In a fog (an event) everything sees half as far, a ruin too.
     final sight = state.events.effects.isEmpty ? EventRules.sight : min(EventRules.sight, Vision.sightOf(state));
-    for (final u in state.units) {
-      if (u.ownerID == s.player && u.position.manhattanDistance(p) <= sight) return true;
+    final sx = s.x, sy = s.y, player = s.player;
+    // The distance first (a few numbers), the owner only for what is near.
+    final units = state.units;
+    for (var i = 0, n = units.length; i < n; i++) {
+      final u = units[i], q = u.position;
+      if ((q.x - sx).abs() + (q.y - sy).abs() <= sight && u.ownerID == player) return true;
     }
-    for (final b in state.buildings) {
-      if (b.ownerID == s.player && b.position.manhattanDistance(p) <= sight) return true;
+    final buildings = state.buildings;
+    for (var i = 0, n = buildings.length; i < n; i++) {
+      final b = buildings[i], q = b.position;
+      if ((q.x - sx).abs() + (q.y - sy).abs() <= sight && b.ownerID == player) return true;
     }
     return false;
   }
@@ -1145,13 +1142,22 @@ class EventRules {
 
   /// The unit of the site's player standing on it who can take it.
   static Unit? _taker(GameState state, FindSite site) {
-    for (final u in state.units) {
-      if (u.ownerID != site.player || u.position.x != site.x || u.position.y != site.y) continue;
+    // The units on the site's tile, in list order (the index gives their
+    // places in no order).
+    final units = state.units;
+    final places = CombatRules.unitPlacesAt(units, site.x, site.y);
+    if (places == null || places.isEmpty) return null;
+    var best = -1;
+    for (var k = 0, n = places.length; k < n; k++) {
+      final i = places[k];
+      if (best >= 0 && i > best) continue;
+      final u = units[i];
+      if (u.ownerID != site.player) continue;
       if (state.isEmbarked(u.id) || u.isNaval) continue;
       if (site.kind == EventKind.sword && u.type != UnitType.commander) continue;
-      return u;
+      best = i;
     }
-    return null;
+    return best < 0 ? null : units[best];
   }
 
   /// A technology fitting the player's era that it has not got (nor works

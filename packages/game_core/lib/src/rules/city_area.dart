@@ -1,9 +1,13 @@
+import 'dart:collection';
+
 import 'city_growth.dart';
 import 'terrain_events.dart';
 import '../models/buildings/building.dart';
 import '../models/buildings/city_center.dart';
 import '../models/game/game_state.dart';
+import 'package:game_world/game_world.dart' show RegionLayer;
 import '../models/map/position.dart';
+import '../models/map/tile_map.dart';
 import '../models/map/tile.dart';
 import '../models/resource/resource.dart';
 
@@ -45,6 +49,9 @@ class CityArea {
 
   /// How far beyond the core radius the countryside reaches.
   static const int countrysideReach = 3;
+
+  /// How far the land of a city of [level] reaches in all: the radius of its core plus the countryside.
+  static int claimRadiusFor(int level) => radiusFor(level) + countrysideReach;
 
   /// Yield bonus of farms, camps and mines in a city's countryside per city
   /// level above 1, and its cap.
@@ -141,23 +148,57 @@ class CityArea {
 
   /// The area of [state] (kept per list of buildings and map).
   static CityArea of(GameState state) {
+    // Asked again and again for the same lists (every look at who owns a tile):
+    // the area made last is found by identity, before the weak tables.
+    if (identical(state.buildings, _askedBuildings) && identical(state.map, _askedMap)) return _askedArea!;
+    final area = _of(state);
+    _askedBuildings = state.buildings;
+    _askedMap = state.map;
+    return _askedArea = area;
+  }
+
+  static List<Building>? _askedBuildings;
+  static Object? _askedMap;
+  static CityArea? _askedArea;
+
+  static CityArea _of(GameState state) {
     final kept = _kept[state.buildings];
     if (kept != null && identical(_keptMap[state.buildings], state.map)) return kept;
     // Most changes of the building list (a wall hit, a building upgraded or
     // trained in) leave the cities themselves as they were: then the area of
-    // the list before is the area of this one.
-    final last = _last;
-    final made = last != null && identical(_lastMap, state.map) ? _reuse(last, state.buildings) : null;
+    // an earlier list is the area of this one. (With fog of war every player
+    // asks about its own list of buildings, so a few earlier areas are kept,
+    // the latest first.)
+    // The land a city has depends on the sites (grass without a resource) of
+    // the map alone: a map made from the earlier one by changes that leave
+    // every tile's site status as it was (a building put on a tile, say) has
+    // the same land.
+    CityArea? made;
+    var from = -1;
+    for (var n = 0; n < _ringSize && made == null; n++) {
+      final slot = (_ringLast - n + _ringSize) % _ringSize;
+      final last = _ringAreas[slot], lastMap = _ringMaps[slot];
+      if (last == null) break;
+      if (identical(lastMap, state.map) || lastMap is TileMap && TileMap.sameBy(lastMap, state.map, _site)) {
+        made = _reuse(last, state.buildings);
+        if (made != null) from = slot;
+      }
+    }
     final area = made ?? _make(state);
-    _last = area;
-    _lastMap = state.map;
+    // The area replaces the one it was taken over from, else the oldest.
+    final slot = from >= 0 ? from : (_ringLast + 1) % _ringSize;
+    _ringAreas[slot] = area;
+    _ringMaps[slot] = state.map;
+    _ringLast = slot;
     _kept[state.buildings] = area;
     _keptMap[state.buildings] = state.map;
     return area;
   }
 
-  static CityArea? _last;
-  static Object? _lastMap;
+  static const _ringSize = 8;
+  static final List<CityArea?> _ringAreas = List.filled(_ringSize, null);
+  static final List<Object?> _ringMaps = List.filled(_ringSize, null);
+  static int _ringLast = 0;
 
   /// The area of [last] for [buildings] when its cities stand where they
   /// stood, with the same owner, level and id, in the same order: the land
@@ -186,6 +227,10 @@ class CityArea {
     if (i != old.length) return null;
     return CityArea._(List.unmodifiable(fresh), last._owner, last._cores, last._sites, last._names);
   }
+
+  /// Whether [a] and [b] hold the same land: the same cores, whoever holds the cities. An area taken over from an earlier one
+  /// (see [_reuse]) shares its cores, so this is how a later area is known to leave the land as it was.
+  static bool sameLand(CityArea a, CityArea b) => identical(a, b) || identical(a._owner, b._owner);
 
   static int _key(int x, int y) => (x + 16384) * 32768 + (y + 16384);
 
@@ -274,7 +319,7 @@ class CityArea {
       }
       sites.add(n);
     }
-    return CityArea._(List.unmodifiable(cities), owner, cores, sites, _nameAll(cities));
+    return CityArea._(List.unmodifiable(cities), owner, cores, sites, _nameAll(cities, state.regionLayer));
   }
 
   // ---- questions -------------------------------------------------------------
@@ -295,6 +340,9 @@ class CityArea {
   /// The player whose city tile [p] is, or null.
   String? ownerAt(Position p) => cityAt(p)?.ownerID;
 
+  /// The tiles of the core of the city at [index] in [cities], as a view (no copy): the rules that work out the land of all cities.
+  List<Position> coreAt(int index) => UnmodifiableListView(_cores[index]);
+
   /// The tiles of the core of [cityId] (empty for an unknown id).
   List<Position> coreOf(String cityId) {
     final i = _indexOf(cityId);
@@ -311,11 +359,11 @@ class CityArea {
   /// The free building sites of [cityId] right now (no building on them).
   List<Position> freeSitesOf(GameState state, String cityId) {
     final built = _builtOf[state.buildings] ??= {
-      for (final b in state.buildings) _key(b.position.x, b.position.y),
+      for (final b in state.buildings) Position.hashKey(b.position.x, b.position.y),
     };
     return [
       for (final p in coreOf(cityId))
-        if (!built.contains(_key(p.x, p.y)) && state.map.getTile(p).canBuildOn) p,
+        if (!built.contains(Position.hashKey(p.x, p.y)) && state.map.getTile(p).canBuildOn) p,
     ];
   }
 
@@ -344,7 +392,7 @@ class CityArea {
     CityCenter? best;
     for (final c in cities) {
       if (c.ownerID != playerId) continue;
-      if (p.manhattanDistance(c.position) > radiusFor(c.level) + countrysideReach) continue;
+      if (p.manhattanDistance(c.position) > claimRadiusFor(c.level)) continue;
       if (best == null || c.level > best.level) best = c;
     }
     return best;
@@ -373,10 +421,28 @@ class CityArea {
   List<Building> buildingsIn(GameState state, String cityId) {
     final i = _indexOf(cityId);
     if (i < 0) return const [];
-    return [
-      for (final b in state.buildings)
-        if (_owner[_key(b.position.x, b.position.y)] == i) b,
-    ];
+    final out = <Building>[];
+    final all = state.buildings;
+    for (var k = 0, n = all.length; k < n; k++) {
+      final b = all[k];
+      if (_owner[_key(b.position.x, b.position.y)] == i) out.add(b);
+    }
+    return out;
+  }
+
+  /// How many buildings that pass [test] stand on the core of [cityId]: the
+  /// same as `buildingsIn(state, cityId).where(test).length`, but a tile is
+  /// only looked up for a building that passes.
+  int countIn(GameState state, String cityId, bool Function(Building) test) {
+    final i = _indexOf(cityId);
+    if (i < 0) return 0;
+    var n = 0;
+    final all = state.buildings;
+    for (var k = 0, len = all.length; k < len; k++) {
+      final b = all[k];
+      if (test(b) && _owner[_key(b.position.x, b.position.y)] == i) n++;
+    }
+    return n;
   }
 
   /// The people of [cityId]: two per city level, three per level of each
@@ -406,7 +472,9 @@ class CityArea {
   /// Whether a building of [type] of [playerId] stands right next to [p] (up,
   /// down, left, right).
   static bool hasNeighbour(GameState state, String playerId, Position p, BuildingType type) {
-    for (final b in state.buildings) {
+    final all = state.buildings;
+    for (var i = 0, n = all.length; i < n; i++) {
+      final b = all[i];
       if (b.type == type && b.ownerID == playerId && b.position.manhattanDistance(p) == 1) return true;
     }
     return false;
@@ -438,12 +506,53 @@ class CityArea {
     'Dunmore', 'Everdale', 'Foxley', 'Glenrock', 'Harrowgate', 'Kestrel', 'Larkspur', 'Moorfield',
   ];
 
+  /// How far (in steps along the grid) a city may stand from the site of a real city to carry its name
+  /// (a capital of the Europe scenario is founded up to 24 tiles off its site).
+  static const int _siteReach = 26;
+
+  /// The real name of each city that stands at a site of the region layer (index in [cities] -> name). The
+  /// nearest pairs of city and site come first, so each site names one city at most; a city that was founded
+  /// elsewhere (by a player, later) has none and is named as in every game.
+  static Map<int, String> _realNames(List<CityCenter> cities, RegionLayer layer) {
+    final sites = <(int, int, String)>[
+      for (final region in layer.regions)
+        for (final s in region.sites) (s.x, s.y, layer.nameOfSite(s)),
+    ];
+    final pairs = <(int, int, int)>[]; // distance, city, site
+    for (var i = 0; i < cities.length; i++) {
+      final p = cities[i].position;
+      for (var j = 0; j < sites.length; j++) {
+        final d = (p.x - sites[j].$1).abs() + (p.y - sites[j].$2).abs();
+        if (d <= _siteReach) pairs.add((d, i, j));
+      }
+    }
+    pairs.sort((a, b) {
+      if (a.$1 != b.$1) return a.$1.compareTo(b.$1);
+      return a.$2 != b.$2 ? a.$2.compareTo(b.$2) : a.$3.compareTo(b.$3);
+    });
+    final named = <int, String>{};
+    final taken = <int>{};
+    for (final (_, city, site) in pairs) {
+      if (named.containsKey(city) || !taken.add(site)) continue;
+      named[city] = sites[site].$3;
+    }
+    return named;
+  }
+
   /// The names of [cities], oldest first: picked by the position (so a
-  /// replay names them alike), the next free one when taken.
-  static List<String> _nameAll(List<CityCenter> cities) {
+  /// replay names them alike), the next free one when taken. In a game with a region layer the
+  /// cities at its sites carry the real names (see [_realNames]).
+  static List<String> _nameAll(List<CityCenter> cities, RegionLayer? layer) {
+    final real = layer == null ? const <int, String>{} : _realNames(cities, layer);
     final used = <int>{};
     final out = <String>[];
-    for (final c in cities) {
+    for (var k = 0; k < cities.length; k++) {
+      final name = real[k];
+      if (name != null) {
+        out.add(name);
+        continue;
+      }
+      final c = cities[k];
       // Plain arithmetic: the same on the web as on the device.
       var i = ((c.position.x * 31 + c.position.y * 17) % _cityNames.length + _cityNames.length) % _cityNames.length;
       var round = 0;

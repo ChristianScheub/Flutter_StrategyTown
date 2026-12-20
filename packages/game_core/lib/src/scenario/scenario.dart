@@ -1,0 +1,242 @@
+import 'package:game_world/game_world.dart' show RegionLayer;
+
+import '../agents/rule_based/ai_difficulty.dart';
+import '../agents/rule_based/ai_profile.dart';
+import '../models/game/game_setup.dart';
+import '../models/map/world_style.dart';
+import 'city_count.dart';
+import 'faction.dart';
+import 'start/player_ids.dart';
+import 'presets/start_profile.dart';
+import 'relations.dart';
+import 'setup_option.dart';
+import 'setup_policy.dart';
+import 'start/start_options.dart';
+
+/// How a game starts: the first axis of a scenario. Sealed, so that every place that starts a game must say what it does
+/// for each kind.
+sealed class StartKind {
+  const StartKind();
+}
+
+/// A generated world with one settler per player on a circle round the origin: the free game.
+final class CircleStart extends StartKind {
+  const CircleStart();
+}
+
+/// A fixed map with cities and buildings at the sites of its region layer.
+final class SiteStart extends StartKind {
+  const SiteStart({
+    required this.mapId,
+    required this.regions,
+    required this.defaultFaction,
+    required this.cities,
+    this.factions,
+  });
+
+  /// The terrain map (see `Maps`) and the region layer (see `RegionLayer`) the game is played on.
+  final String mapId, regions;
+
+  /// The faction played when the set-up names none, or one that is not there.
+  final String defaultFaction;
+
+  /// How many cities beside its capital a faction starts with.
+  final CityCount cities;
+
+  /// The factions, in the order the players are made; null: one per region ([Factions.perRegion]).
+  final List<Faction>? factions;
+
+  /// The factions of the game on [layer]: the ones the scenario names, or one per region.
+  List<Faction> factionsOn(RegionLayer layer) => factions ?? Factions.perRegion(layer);
+
+  /// How many cities [faction] starts with beside its capital (from the strength of its regions on [layer]).
+  int citiesBesideCapital(Faction faction, RegionLayer layer) {
+    final strength = faction.regions.fold<int>(0, (sum, id) => sum + (layer.indexOf(id) >= 0 ? layer.regions[layer.indexOf(id)].strength : 0));
+    return cities.of(strength);
+  }
+}
+
+/// One scenario: an immutable value in its own file. The rest of the game (rules, AI, victory, scoring) is the free
+/// game's, whatever the scenario.
+final class Scenario {
+  const Scenario({required this.id, required this.title, required this.start, this.blurb = '', this.group = '', this.factionNoun = 'faction',
+      this.setup = SetupPolicy.free,
+      this.profile = const StartProfile(),
+      this.alliances = const [],
+      this.wars = const [],
+      this.allianceLimit});
+
+  /// The free game: a circle of settlers on a generated world. It is never in the catalog and never in a `ScenarioState`
+  /// (a free game has no scenario), so its saves and checksums do not move.
+  static const Scenario free = Scenario(id: 'free', title: 'Free game', start: CircleStart());
+
+  /// The id in the catalog, in a save (`ScenarioState.id`) and in the remembered set-up.
+  final String id;
+  final String title;
+  final String blurb;
+
+  /// The heading of the menu the scenario is listed under.
+  final String group;
+
+  /// What the UI calls a faction of this scenario in the singular ("country", "nation", "people"); the plural adds an "s"
+  /// (or turns a final "y" into "ies").
+  final String factionNoun;
+  String get factionNounPlural =>
+      factionNoun.endsWith('y') ? '${factionNoun.substring(0, factionNoun.length - 1)}ies' : '${factionNoun}s';
+
+  final StartKind start;
+
+  /// How the factions start where a faction's own profile says nothing (era, how the cities are built, the start resources);
+  /// unset fields are today's start of Europe 2020 (`StartProfile.standard`).
+  final StartProfile profile;
+
+  /// Alliances and wars that exist from the first round, by faction id (any number of members each).
+  final List<Alliance> alliances;
+  final List<War> wars;
+
+  /// How many players an alliance may hold in this scenario (null: the game's, `Diplomacy.maxAlliance`). Only the proposal of
+  /// an alliance (by the human or by a computer player: both go through the rules) and the text of the diplomacy window read
+  /// it; the AI's own logic never compares with it.
+  final int? allianceLimit;
+
+  /// What the player may choose of the set-up (see [SetupPolicy]); the free game and most scenarios leave it all free.
+  final SetupPolicy setup;
+
+  /// The options a screen does not offer: the ones the kind of start cannot use (a start at sites has no rivals to choose, no
+  /// start distance and no generated world; the level of the computer players is the one `levels[0]`) and those the policy hides.
+  Set<SetupOption> get hiddenOptions => {
+        ...setup.hidden,
+        if (start is SiteStart) ...const {SetupOption.rivals, SetupOption.distance, SetupOption.worldStyle},
+      };
+
+  /// The faction played when the set-up names none (or one that is not there); null for a start without factions.
+  String? get defaultFaction => switch (start) {
+        SiteStart s => s.defaultFaction,
+        CircleStart() => null,
+      };
+
+  /// What a start of this scenario does with the choices of [setup] (the AI level `setup.levels[0]`, the options; for the free
+  /// game the opponents, their levels and styles and the distance) and the faction [faction] the human plays (a start at
+  /// sites; null or an unknown one: the scenario's default). The policy comes first: a fixed option has the preset's value
+  /// whatever [setup] says. [defaultProfile] is the AI profile of players that have none of their own (the game's current
+  /// default; Easy if not given).
+  StartPlan resolve(GameSetup setup, {String? faction, AiProfile? defaultProfile}) {
+    final profile = defaultProfile ?? AiDifficulty.easy.profile;
+    final enforced = this.setup.enforce(setup);
+    return switch (start) {
+      SiteStart() => SitePlan(scenario: this, factionId: faction, setup: enforced, defaultProfile: profile),
+      CircleStart() => CirclePlan.free(enforced, defaultProfile: profile),
+    };
+  }
+}
+
+/// A start, resolved and free of any screen. `ScenarioStart.build` turns it into a game.
+sealed class StartPlan {
+  const StartPlan({required this.defaultProfile});
+
+  /// The AI profile of the players that have none of their own.
+  final AiProfile defaultProfile;
+}
+
+/// The start of a scenario with sites: the faction the human plays (null or unknown: the scenario's default) and the
+/// choices of the set-up (the level of all computer players, the options).
+final class SitePlan extends StartPlan {
+  SitePlan({required this.scenario, required super.defaultProfile, required this.factionId, required this.setup})
+      : start = scenario.start is SiteStart ? scenario.start as SiteStart : throw ArgumentError('${scenario.id} is not a scenario with sites');
+
+  final Scenario scenario;
+
+  /// The start of [scenario]: a fixed map with cities at sites.
+  final SiteStart start;
+  final String? factionId;
+  final GameSetup setup;
+}
+
+/// One player of a circle start: a human or a computer player, with the level and the fixed play style of a computer player.
+final class Seat {
+  const Seat.human(this.name, {this.id})
+      : isAi = false,
+        level = null,
+        style = null;
+  const Seat.ai(this.name, {this.id, this.level, this.style}) : isAi = true;
+
+  final String name;
+  final bool isAi;
+
+  /// The id of the player; null: `human_player_N` or `ai_player_N` from the place in the list (N from 1).
+  final String? id;
+
+  /// The level of a computer player by name (null, unknown or not built: the game's default profile) and its fixed play style.
+  final String? level;
+  final String? style;
+}
+
+/// The start of the free game and of the games that tools and tests make: [seats] in order, one settler each on a circle of
+/// [radius] tiles in a generated world of [worldStyle].
+final class CirclePlan extends StartPlan {
+  const CirclePlan({
+    required super.defaultProfile,
+    required this.seats,
+    required this.radius,
+    this.worldStyle = WorldStyle.realistic,
+    this.options = const StartOptions(),
+    this.currentId,
+  });
+
+  /// A human player ("Player") and the opponents of [setup] (`ai_player_1` ...), the human to play first.
+  factory CirclePlan.free(GameSetup setup, {String humanName = 'Player', String aiName = 'Computer', required AiProfile defaultProfile}) =>
+      CirclePlan(
+        defaultProfile: defaultProfile,
+        seats: [
+          Seat.human(humanName, id: PlayerIds.human),
+          for (var i = 1; i <= setup.opponents; i++)
+            Seat.ai(i == 1 ? aiName : '$aiName $i', id: PlayerIds.ai(i), level: setup.levels[i - 1], style: setup.styleOf(i - 1)),
+        ],
+        radius: setup.distance.radius,
+        worldStyle: setup.worldStyle,
+        options: StartOptions.of(setup),
+        currentId: PlayerIds.human,
+      );
+
+  /// A game of [count] computer players only, as the tools and the trainer start it.
+  factory CirclePlan.aiOnly({
+    required int count,
+    String namePrefix = 'AI Player',
+    StartDistance distance = StartDistance.near,
+    int? radius,
+    int cityGap = 0,
+    WorldStyle worldStyle = WorldStyle.realistic,
+    required AiProfile defaultProfile,
+  }) =>
+      CirclePlan(
+        defaultProfile: defaultProfile,
+        seats: [for (var i = 0; i < count; i++) Seat.ai('$namePrefix ${i + 1}', id: PlayerIds.ai(i + 1))],
+        radius: radius ?? distance.radius,
+        worldStyle: worldStyle,
+        options: StartOptions(cityGap: cityGap),
+        currentId: count > 0 ? PlayerIds.ai(1) : null,
+      );
+
+  /// A game of the given [seats] (the screenshot tools, the backend and tests; the hot-seat dialog of old is gone). The first human plays first, else
+  /// the first player; an id that is not a player leaves nobody current, as it always did.
+  factory CirclePlan.custom(List<Seat> seats, {required AiProfile defaultProfile, int? radius}) {
+    String? current;
+    final firstHuman = seats.where((s) => !s.isAi).firstOrNull;
+    if (firstHuman != null) {
+      current = firstHuman.id ?? PlayerIds.human;
+    } else if (seats.isNotEmpty) {
+      current = seats.first.id ?? PlayerIds.ai(1);
+    }
+    return CirclePlan(defaultProfile: defaultProfile, seats: seats, radius: radius ?? StartDistance.near.radius, currentId: current);
+  }
+
+  final List<Seat> seats;
+
+  /// The radius of the circle the start positions lie on (see `StartDistance`).
+  final int radius;
+  final WorldStyle worldStyle;
+  final StartOptions options;
+
+  /// The id of the player whose turn it is first (null: nobody is made current).
+  final String? currentId;
+}

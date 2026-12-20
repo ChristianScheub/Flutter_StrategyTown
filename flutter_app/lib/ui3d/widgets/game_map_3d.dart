@@ -18,10 +18,15 @@ import '../../widgets/mini_map.dart';
 import '../camera/iso_camera.dart';
 import '../hud/hud_style.dart';
 import '../hud/model_icon.dart';
+import '../hud/faction_view.dart';
+import '../hud/territory_layer.dart' show BordersPopover, TerritoryLayerButton;
 import '../hud/world_overview.dart' show WorldOverviewButton;
 import '../input/picking.dart';
 import '../input/tap_resolver.dart';
 import '../render/ambient_clock.dart';
+import '../render/land_signs.dart';
+import '../render/territory_view.dart';
+import '../render/refresh_probe.dart';
 import '../render/motion.dart';
 import '../render/resource_look.dart';
 import '../render/profile.dart';
@@ -30,6 +35,8 @@ import '../render/scene.dart';
 import '../render/city_zones.dart';
 import '../render/defense_view.dart';
 import '../render/event_marks.dart';
+import '../render/far_world_painter.dart';
+import '../render/world_picture.dart';
 import '../render/scene_painter.dart';
 import '../render/terrain_chunk.dart' show SeenLookup;
 import '../render/terrain_field.dart';
@@ -38,7 +45,6 @@ import '../render/terrain_layer_painter.dart';
 import '../render/terrain_renderer.dart';
 import '../render/water_fx.dart';
 import '../troops/troop.dart' show troopName;
-import 'flat_map_view.dart';
 import 'mini_map_3d.dart';
 
 /// The map drawn as a tilted 3D landscape. A drop-in replacement of
@@ -46,7 +52,7 @@ import 'mini_map_3d.dart';
 ///
 /// It only reads what it is given and reports taps through the callbacks; it
 /// never changes the game. If drawing fails it shows [fallback] (usually the
-/// 2D map) instead and calls [onFallback] once.
+/// flat map it was made from) instead and calls [onFallback] once.
 class GameMap3D extends StatefulWidget {
   final TileMap map;
   final List<Unit> units;
@@ -93,15 +99,25 @@ class GameMap3D extends StatefulWidget {
   /// Opens the world overview (a button under the mini map; null: none).
   final VoidCallback? onOverview;
 
+  /// Whether the borders are shown, and the switch for it (null: none).
+  final bool territoryOn;
+  final VoidCallback? onTerritory;
+
+  /// Whether the whole land is tinted and whether the pieces of land carry name signs, with their switches.
+  final bool landTint, landNames;
+  final VoidCallback? onLandTint, onLandNames;
+
+  /// The name signs of the pieces of land (empty: none).
+  final List<LandSign> landSigns;
+
+  /// The borders of the land the player knows (null: none, or the layer is off).
+  final TerritoryView? territory;
+
   /// Shown instead of the 3D map if it fails.
   final Widget? fallback;
 
   /// Called once when the 3D map gave up and shows [fallback].
   final void Function(Object error)? onFallback;
-
-  /// Where to look at first (instead of [cameraPosition]): the view of the
-  /// 2D map this one replaces.
-  final FlatMapView? start;
 
   /// Keeps the map's own controls (mini map, zoom buttons, position) this far
   /// from the edges, for panels laid over the map.
@@ -146,6 +162,9 @@ class GameMap3D extends StatefulWidget {
   /// the map moves just far enough to show them.
   final ValueListenable<List<Rect>>? covered;
 
+  /// The factions of the scenario (their colours on the far view and the mini map, their names on the far view); null: none.
+  final FactionView? factions;
+
   const GameMap3D({
     super.key,
     this.controller,
@@ -172,9 +191,16 @@ class GameMap3D extends StatefulWidget {
     this.exploreMarks = const [],
     this.founding,
     this.onOverview,
+    this.territoryOn = true,
+    this.onTerritory,
+    this.landTint = false,
+    this.landNames = false,
+    this.landSigns = const [],
+    this.onLandTint,
+    this.onLandNames,
+    this.territory,
     this.fallback,
     this.onFallback,
-    this.start,
     this.controlsInsets = EdgeInsets.zero,
     this.showPosition = true,
     this.ghost,
@@ -187,6 +213,7 @@ class GameMap3D extends StatefulWidget {
     this.cityZones,
     this.defense,
     this.eventMarks,
+    this.factions,
   });
 
   /// The 3D map with everything [map] was given; [map] itself is the
@@ -194,7 +221,6 @@ class GameMap3D extends StatefulWidget {
   factory GameMap3D.fromGameMap(GameMap map,
           {Key? key,
           void Function(Object error)? onFallback,
-          FlatMapView? start,
           EdgeInsets controlsInsets = EdgeInsets.zero,
           bool showPosition = true,
           ValueListenable<PlacementGhost?>? ghost,
@@ -205,8 +231,15 @@ class GameMap3D extends StatefulWidget {
           ValueListenable<TileRect?>? frame,
           ValueListenable<List<Rect>>? covered,
           CityZoneView? cityZones,
+          TerritoryView? territory,
+          bool landTint = false,
+          bool landNames = false,
+          List<LandSign> landSigns = const [],
+          VoidCallback? onLandTint,
+          VoidCallback? onLandNames,
           DefenseView? defense,
           EventMarks? eventMarks,
+          FactionView? factions,
           void Function(Position at, UnitType type)? onTroopTap,
           Set<String> passengers = const {}}) =>
       GameMap3D(
@@ -235,9 +268,16 @@ class GameMap3D extends StatefulWidget {
         exploreMarks: map.exploreMarks,
         founding: map.founding,
         onOverview: map.onOverview,
+        territoryOn: map.territoryOn,
+        onTerritory: map.onTerritory,
+        landTint: landTint,
+        landNames: landNames,
+        landSigns: landSigns,
+        onLandTint: onLandTint,
+        onLandNames: onLandNames,
+        territory: territory,
         fallback: map,
         onFallback: onFallback,
-        start: start,
         controlsInsets: controlsInsets,
         showPosition: showPosition,
         ghost: ghost,
@@ -250,6 +290,7 @@ class GameMap3D extends StatefulWidget {
         cityZones: cityZones,
         defense: defense,
         eventMarks: eventMarks ?? map.eventMarks,
+        factions: factions,
       );
 
   @override
@@ -282,6 +323,43 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
   final ValueNotifier<int> _motionFrame = ValueNotifier(0);
   late final Ticker _motionTicker;
 
+  /// Far out the map is small and so is what moves on it: a unit gliding to
+  /// its new tile covers a few logical pixels (about the same size on any
+  /// screen) in a frame at 30 frames a second, and the screen has to repaint
+  /// the whole map for each. There (at this zoom and below) the frames come
+  /// from a timer about every other vsync ([_paceStep]) instead of from the
+  /// ticker, which repaints the whole map at every vsync. This holds for all
+  /// that moves on the map (flashes, lunges, rings…), they share the frames.
+  static const double _pacedZoom = 0.4;
+
+  /// Once paced, the map stays so until the zoom is this much above
+  /// [_pacedZoom] (a pinch around the limit does not switch back and forth).
+  static const double _paceHysteresis = 0.03;
+  bool _paced = false;
+
+  /// From the start of one frame to the timer for the next: two vsyncs at
+  /// 60 Hz less a little room for the timer to be late. The next frame is the
+  /// first vsync after the timer: about 30 frames a second at 60 Hz, a few
+  /// more at higher refresh rates, fewer if the timer is late.
+  static const Duration _paceGap = Duration(milliseconds: 27);
+  Timer? _paceTimer;
+
+  /// Tells a fast screen (about 105 Hz and up) from the gaps of the ticker's
+  /// frames. On one the map is paced close up too, to about 60 frames a
+  /// second: twice that many repaints of the whole map are not seen as much
+  /// as they heat the phone. A 60 or 90 Hz screen keeps the ticker.
+  final RefreshProbe _refresh = RefreshProbe();
+
+  /// The gap of the pace on a fast screen: a little under two of its frames.
+  Duration get _fastGap => Duration(microseconds: (_refresh.paceGapMs * 1000).round());
+
+  /// The frame a step asked for, until it begins.
+  int? _paceFrame;
+
+  /// When the last frame of the pace began (null: the pace has just started).
+  Duration? _lastPaceFrame;
+  bool _tickerEnabled = true;
+
   double get _now => _motionWatch.elapsedMicroseconds / 1e6;
 
   /// Flight of the camera to a new place.
@@ -304,23 +382,53 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
   /// The camera (for tests and the screen around the map).
   IsoCamera get camera => _camera;
 
+  /// The picture of the whole shown world, for the far view (made in the background while the
+  /// map is zoomed out some way, see [_farPrefetch]).
+  final WorldPicture _world = WorldPicture();
+
+  /// The world the map is zoomed out to see whole: the tiles that are shown (null: not known yet,
+  /// then the zoom range is the old one).
+  Rect? _frameRect;
+  List<FarCity> _farCities = const [];
+  List<FarLabel> _farLabels = const [];
+  List<Object?>? _farKey;
+  FactionView? _farFactions;
+
+  /// Below this zoom the picture of the world is made in the background, so that it is there
+  /// when the far view fades in (at [IsoCamera.farStart]).
+  static const double _farPrefetch = 0.5;
+
+  /// A tap on the far view zooms in on the place, to this zoom.
+  static const double _farTapZoom = 0.35;
+
   @override
   void initState() {
     super.initState();
-    final from = widget.start?.center ?? widget.cameraPosition;
-    final zoom = (widget.start?.zoom ?? 1.0) * IsoCamera.fromFlatZoom;
-    _camera = IsoCamera.atTile(from.x, from.y, zoom: zoom.clamp(IsoCamera.minZoom, IsoCamera.maxZoom));
+    final from = widget.cameraPosition;
+    _camera = IsoCamera.atTile(from.x, from.y, zoom: IsoCamera.fromFlatZoom.clamp(IsoCamera.minZoom, IsoCamera.maxZoom));
     _flight = AnimationController(vsync: this, duration: const Duration(milliseconds: 450))..addListener(_onFlight);
     _glide = createTicker(_onGlide);
-    _motionTicker = createTicker((_) {
+    _motionTicker = createTicker((elapsed) {
+      if (_mapHidden) {
+        // The far view is complete: nothing of the map is drawn, so the glides need no frames
+        // (they go on in time; the next build starts the ticker again where they can be seen).
+        _motionTicker.stop();
+        return;
+      }
       if (!_motion.busy(_now)) {
         _motion.prune(_now);
         _motionTicker.stop();
+      } else if (!_refresh.fast) {
+        _refresh.tick(elapsed);
       }
       _motionFrame.value++;
+      // A fast screen has just shown itself: from the next frame on the timer
+      // paces the map ([_syncMotion] stops the ticker).
+      if (_refresh.fast && _motionTicker.isActive) _syncMotion(_tickerEnabled);
     });
     _attach(widget.controller);
     widget.frame?.addListener(_onFrame);
+    _world.addListener(_onWorld);
     _wakeZoom();
     widget.covered?.addListener(_keepTargetsClear);
     if (_stats) SchedulerBinding.instance.addTimingsCallback(_onTimings);
@@ -430,11 +538,23 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
     return Offset(dx, dy);
   }
 
+  /// Where tile [p] is on the screen (its middle, on the ground), or null while the map has no place yet.
+  Offset? _screenOfTile(Position p) {
+    final box = context.findRenderObject();
+    if (!mounted || box is! RenderBox || !box.attached || !box.hasSize) return null;
+    final local = _camera.worldToScreen(p.x + 0.5, p.y + 0.5, TerrainField(_tileAt).standHeight(p.x, p.y));
+    return box.localToGlobal(local);
+  }
+
   void _attach(GameMapController? c) {
     if (c == null) return;
     c.jumpToPosition = flyTo;
+    c.screenOf = _screenOfTile;
     c.setZoom =
-        (z) => setState(() => _camera.zoom = (z * IsoCamera.fromFlatZoom).clamp(IsoCamera.minZoom, IsoCamera.maxZoom));
+        (z) => setState(() {
+              _camera.zoom = (z * IsoCamera.fromFlatZoom).clamp(_camera.zoomFloor, IsoCamera.maxZoom);
+              _keepInView();
+            });
   }
 
   @override
@@ -442,11 +562,17 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
     _noteTimer?.cancel();
     _zoomTimer?.cancel();
     if (_stats) SchedulerBinding.instance.removeTimingsCallback(_onTimings);
+    // The controller must not keep a closure over this camera (tear-offs of the same method compare equal).
+    if (widget.controller?.screenOf == _screenOfTile) widget.controller!.screenOf = null;
     _handOver();
     widget.frame?.removeListener(_onFrame);
+    _world.removeListener(_onWorld);
+    _world.dispose();
     widget.covered?.removeListener(_keepTargetsClear);
     _flight.dispose();
     _motionTicker.dispose();
+    _paceTimer?.cancel();
+    if (_paceFrame != null) SchedulerBinding.instance.cancelFrameCallbackWithId(_paceFrame!);
     _glide.dispose();
     _motionFrame.dispose();
     _clock.dispose();
@@ -456,11 +582,12 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
     super.dispose();
   }
 
-  /// When the 2D map takes over the controller (the player switched the 3D
-  /// map off), it starts where this view was, at about the same zoom.
+  /// When another flat map takes over the controller while this one is
+  /// replaced, it starts where this view was, at about the same zoom.
   void _handOver() {
     final c = widget.controller;
-    if (c == null) return;
+    // After a failure the flat fallback is this map's own child and goes away with it.
+    if (c == null || _failure != null) return;
     final ownJump = flyTo; // tear-offs of the same method compare equal
     final (x, y) = _camera.centerTile;
     final zoom = _camera.zoom / IsoCamera.fromFlatZoom;
@@ -500,16 +627,24 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
     _flyToWorld(x, y);
   }
 
-  void _flyToWorld(double x, double y) {
+  /// Zoom of the flight: from where it started to where it ends (the same when it only moves).
+  double _flightZoomFrom = 1, _flightZoomTo = 1;
+
+  /// Moves the view to ([x], [y]); with [zoom] it zooms there as well, always as a flight.
+  void _flyToWorld(double x, double y, {double? zoom}) {
     if (!mounted) return;
     _stopGlide();
     _flightFrom = (_camera.centerX, _camera.centerY);
     _flightTo = (x, y);
+    _flightZoomFrom = _camera.zoom;
+    _flightZoomTo = zoom == null ? _camera.zoom : zoom.clamp(_camera.zoomFloor, IsoCamera.maxZoom);
     final far = (_flightTo.$1 - _flightFrom.$1).abs() + (_flightTo.$2 - _flightFrom.$2).abs() > 80;
-    if (far || !TickerMode.valuesOf(context).enabled) {
+    if ((far && zoom == null) || !TickerMode.valuesOf(context).enabled) {
       setState(() {
         _camera.centerX = _flightTo.$1;
         _camera.centerY = _flightTo.$2;
+        _camera.zoom = _flightZoomTo;
+        _keepInView();
       });
       return;
     }
@@ -521,7 +656,28 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
     setState(() {
       _camera.centerX = _flightFrom.$1 + (_flightTo.$1 - _flightFrom.$1) * t;
       _camera.centerY = _flightFrom.$2 + (_flightTo.$2 - _flightFrom.$2) * t;
+      if (_flightZoomTo != _flightZoomFrom) {
+        // Zooms are felt by their ratio: the steps are equal in the logarithm.
+        _camera.zoom = math.exp(math.log(_flightZoomFrom) + (math.log(_flightZoomTo) - math.log(_flightZoomFrom)) * t);
+      }
+      _keepInView();
     });
+  }
+
+  /// A tap on the far view (where there is nothing to select): zooms in on the place.
+  void _zoomInOn(Offset screen) {
+    final (x, y) = _camera.screenToGround(screen);
+    _flyToWorld(x, y, zoom: _farTapZoom);
+  }
+
+  /// In the far view the world is on the screen as a whole: a drag or a flight must not lose it.
+  void _keepInView() {
+    final r = _frameRect;
+    if (r != null && _camera.zoom < IsoCamera.farStart) _camera.keepWorldInView(r);
+  }
+
+  void _onWorld() {
+    if (mounted) setState(() {});
   }
 
   /// How the tile at ([x], [y]) is drawn (resources scaled to how much was
@@ -580,7 +736,7 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
   int get _seenVersion {
     final e = widget.explored;
     if (e == null) return 0;
-    return Object.hash(e.count, e.minX, e.maxX, e.minY, e.maxY);
+    return Object.hash(e.count, e.minX, e.maxX, e.minY, e.maxY, e.showAll);
   }
 
   // Input ----------------------------------------------------------------------
@@ -633,6 +789,7 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
       }
       _camera.panBy(d.localFocalPoint - _lastFocal);
       _lastFocal = d.localFocalPoint;
+      _keepInView();
     });
   }
 
@@ -658,7 +815,10 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
     // The distance covered in dt while slowing down from v to v * decay.
     final step = _glideVelocity * ((1 - decay) / _glideFriction);
     _glideVelocity *= decay;
-    setState(() => _camera.panBy(step));
+    setState(() {
+      _camera.panBy(step);
+      _keepInView();
+    });
     if (_glideVelocity.distance < 15) _stopGlide();
   }
 
@@ -671,7 +831,10 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
     if (e is PointerScrollEvent) {
       GestureBinding.instance.pointerSignalResolver.register(e, (event) {
         final s = event as PointerScrollEvent;
-        setState(() => _camera.zoomAt(s.localPosition, math.exp(-s.scrollDelta.dy / 400)));
+        setState(() {
+          _camera.zoomAt(s.localPosition, math.exp(-s.scrollDelta.dy / 400));
+          _keepInView();
+        });
       });
     }
   }
@@ -694,8 +857,13 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
   (TileRect, Object, int)? _waterKey;
   List<WaterTile> _water = const [];
 
-  /// Below this zoom the water's glitter is too small to see.
+  /// Below this zoom the water's glitter is too small to see, and the clock
+  /// ticks [_clockFar] instead of [_clockNear] (kept until the zoom is
+  /// [_clockHysteresis] above it).
   static const double _waterFxZoom = 0.55;
+  static const double _clockHysteresis = 0.03;
+  bool _clockSlow = false;
+  static const Duration _clockNear = Duration(milliseconds: 50), _clockFar = Duration(milliseconds: 100);
 
   List<WaterTile> _visibleWater(SeenLookup? seen) {
     if (_camera.zoom < _waterFxZoom) return const [];
@@ -729,14 +897,84 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
     return _resolver.resolve(object: object, tile: tile);
   }
 
+  /// The far view is complete: the terrain and what stands on it are not drawn (see [build]).
+  bool get _mapHidden => _camera.farAmount >= 1;
+
+  /// How often what repaints the map has been asked to (a frame of the ticker or of the pace).
+  @visibleForTesting
+  int get motionFrames => _motionFrame.value;
+
+  /// Starts what repaints the map while something glides, grows or flashes
+  /// (and switches between the ticker and the paced timer when the zoom
+  /// crosses [_pacedZoom]).
+  void _syncMotion(bool enabled) {
+    _tickerEnabled = enabled;
+    if (!enabled || _mapHidden || !_motion.busy(_now)) return;
+    _paced = _camera.zoom <= _pacedZoom || (_paced && _camera.zoom <= _pacedZoom + _paceHysteresis);
+    if (_paced || _refresh.fast) {
+      if (_motionTicker.isActive) _motionTicker.stop();
+      if (_paceTimer == null && _paceFrame == null) {
+        _lastPaceFrame = null;
+        _paceTimer = Timer(Duration.zero, _paceStep);
+      }
+    } else {
+      _paceTimer?.cancel();
+      _paceTimer = null;
+      if (_paceFrame != null) {
+        SchedulerBinding.instance.cancelFrameCallbackWithId(_paceFrame!);
+        _paceFrame = null;
+      }
+      if (!_motionTicker.isActive) {
+        _refresh.restart();
+        _motionTicker.start();
+      }
+    }
+  }
+
+  /// One paced frame, and the timer for the next. The timer starts when the
+  /// frame begins (not when the step runs), so the frames keep their beat
+  /// with the screen: a vsync, the next one skipped, the next one drawn.
+  void _paceStep() {
+    _paceTimer = null;
+    if (!mounted || !_tickerEnabled || _mapHidden) return;
+    final busy = _motion.busy(_now);
+    if (!busy) _motion.prune(_now);
+    // One more frame when it is over, as the ticker paints: the end state.
+    _motionFrame.value++;
+    if (!busy) return;
+    _paceFrame = SchedulerBinding.instance.scheduleFrameCallback((stamp) {
+      _paceFrame = null;
+      if (!mounted) return;
+      // On a fast screen the frames of the pace show whether the screen is
+      // still as fast as it was measured: if it is not (a phone that went
+      // from 120 to 90 Hz), the ticker takes over and measures it again.
+      if (!_paced && _refresh.fast) {
+        final last = _lastPaceFrame;
+        _lastPaceFrame = stamp;
+        if (last != null && _refresh.notePaced((stamp - last).inMicroseconds / 1000) && _motion.busy(_now)) {
+          _syncMotion(_tickerEnabled);
+          return;
+        }
+      }
+      _paceTimer = Timer(_paced || !_refresh.fast ? _paceGap : _fastGap, _paceStep);
+    });
+  }
+
   void _onTapUp(TapUpDetails d) {
+    // A tap on the map closes the window of the flag button.
+    if (_bordersOpen) setState(() => _bordersOpen = false);
+    // The far view has no things to choose: a tap zooms in on the place.
+    if (_camera.farAmount >= 1 && widget.planInput == null) {
+      _zoomInOn(d.localPosition);
+      return;
+    }
     final input = widget.planInput;
     if (input != null) {
       final tile = _tileUnder(d.localPosition);
       if (tile == null) return;
       if (_fingers) HapticFeedback.selectionClick();
       _motion.tap(tile, _now);
-      if (!_motionTicker.isActive && TickerMode.valuesOf(context).enabled) _motionTicker.start();
+      _syncMotion(TickerMode.valuesOf(context).enabled);
       input.onTap(tile);
       return;
     }
@@ -751,7 +989,7 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
     if (_fingers) HapticFeedback.selectionClick();
     if (tap case TapTile(:final position) || ChooseAt(:final position)) {
       _motion.tap(position, _now);
-      if (!_motionTicker.isActive && TickerMode.valuesOf(context).enabled) _motionTicker.start();
+      _syncMotion(TickerMode.valuesOf(context).enabled);
     }
     switch (tap) {
       case TapTile(:final position):
@@ -915,7 +1153,10 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
   }
 
   void _zoomBy(double factor) {
-    setState(() => _camera.zoomAt(_camera.screenCenter, factor));
+    setState(() {
+      _camera.zoomAt(_camera.screenCenter, factor);
+      _keepInView();
+    });
     _wakeZoom();
   }
 
@@ -960,6 +1201,22 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
       _camera.viewport = size;
       final dpr = MediaQuery.maybeDevicePixelRatioOf(context) ?? 1.0;
       final explored = widget.explored;
+      // The map zooms out until the whole shown world is on the screen (and no less far than it
+      // always did); where the world is small that is the old limit.
+      _frameRect = _worldFrame(explored);
+      _camera.zoomFloor = _frameRect == null ? IsoCamera.minZoom : _camera.fitZoom(_frameRect!);
+      if (_camera.zoom < _camera.zoomFloor) {
+        _camera.zoom = _camera.zoomFloor;
+        _keepInView();
+      }
+      // The far view fades in over the terrain; the terrain and what stands on it are gone when
+      // it is complete.
+      final farAmount = _camera.farAmount;
+      final farView = farAmount > 0 && explored != null;
+      if (explored != null && _camera.zoom < _farPrefetch) {
+        _world.ensure(widget.map, explored, factions: widget.factions, background: true);
+      }
+      if (farView) _updateFar(explored);
       final field = TerrainField(_tileAt);
       // The objects change only with the game; a frame that only moves the
       // camera (most of them) takes them as they were.
@@ -996,15 +1253,20 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
         _layoutInputs = inputs;
       }
       _motion.prune(_now);
-      if (_motion.busy(_now) && !_motionTicker.isActive && TickerMode.valuesOf(context).enabled) {
-        _motionTicker.start();
-      }
-      _scene = SceneLayout.visible(_layout, _camera);
+      _syncMotion(TickerMode.valuesOf(context).enabled);
+      _scene = farAmount >= 1 ? const [] : SceneLayout.visible(_layout, _camera);
       final targets = _targets();
-      final SeenLookup? seen = explored == null ? null : (x, y) => explored.contains(Position(x: x, y: y));
+      // Without fog of war nothing is dark: the whole world counts as seen (see ExploredArea.showWorld).
+      final SeenLookup? seen = explored == null || explored.showAll ? null : (x, y) => explored.contains(Position(x: x, y: y));
       final water = _visibleWater(seen);
+      // Far out the little movements (a mine bobbing, the selection's glow)
+      // are a logical pixel or less: half the frames show them just as well.
+      _clockSlow = _camera.zoom < _waterFxZoom || (_clockSlow && _camera.zoom < _waterFxZoom + _clockHysteresis);
+      _clock.interval = _clockSlow ? _clockFar : _clockNear;
       // Tick only while something on the screen moves.
+      // (Nothing of the terrain's or the things' moves is drawn once the far view is complete.)
       _clock.running = TickerMode.valuesOf(context).enabled &&
+          farAmount < 1 &&
           (widget.selectedTilePosition != null ||
               widget.selectedUnitId != null ||
               widget.selectedBuildingId != null ||
@@ -1029,7 +1291,8 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
           onTapUp: _onTapUp,
           child: Stack(
             children: [
-              Positioned.fill(
+              if (farAmount < 1)
+                Positioned.fill(
                 child: RepaintBoundary(
                   child: CustomPaint(
                     painter: TerrainLayerPainter(
@@ -1046,8 +1309,11 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
                   ),
                 ),
               ),
-              Positioned.fill(
-                child: RepaintBoundary(
+              if (farAmount < 1)
+                Positioned.fill(
+                child: _fadeOut(
+                  farAmount,
+                  RepaintBoundary(
                   child: CustomPaint(
                     painter: ScenePainter(
                       camera: _camera.copy(),
@@ -1069,16 +1335,20 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
                         exploring: [for (final m in widget.exploreMarks) (m.from, m.target)],
                         founding: widget.founding,
                         zones: widget.cityZones,
+                        territory: widget.territory,
+                        landTint: widget.landTint,
+                        landSigns: widget.landSigns,
                         defense: widget.defense,
                         events: widget.eventMarks,
                       ),
                       colors: OwnerColors.of(enemies),
                       models: _models,
                       clock: _clock,
+                      devicePixelRatio: dpr,
                       water: water,
                       unseen: widget.inSight != null
                           ? (p) => !widget.inSight!(p)
-                          : explored == null
+                          : explored == null || explored.showAll
                               ? null
                               : (p) => !explored.contains(p),
                       onError: _fail,
@@ -1090,7 +1360,24 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
                     ),
                   ),
                 ),
+                ),
               ),
+              if (farView)
+                Positioned.fill(
+                  child: RepaintBoundary(
+                    child: CustomPaint(
+                      key: const ValueKey('far-view'),
+                      painter: FarWorldPainter(
+                        camera: _camera.copy(),
+                        image: _world.image,
+                        imageTiles: _world.tiles,
+                        amount: farAmount,
+                        cities: _farCities,
+                        labels: _farLabels,
+                      ),
+                    ),
+                  ),
+                ),
               if (widget.showPosition)
                 Positioned(
                   bottom: 10 + widget.controlsInsets.bottom,
@@ -1145,6 +1432,45 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
     });
   }
 
+  /// [child] fading out as the far view fades in (not wrapped at all while it has not begun).
+  Widget _fadeOut(double farAmount, Widget child) =>
+      farAmount > 0 ? Opacity(opacity: 1 - farAmount, child: child) : child;
+
+  /// The tiles that are shown, as a rectangle (null when nothing is known yet).
+  static Rect? _worldFrame(ExploredArea? e) {
+    if (e == null || (e.count == 0 && !(e.showAll && e.box != null))) return null;
+    return Rect.fromLTRB(e.frameMinX.toDouble(), e.frameMinY.toDouble(), e.frameMaxX + 1.0, e.frameMaxY + 1.0);
+  }
+
+  /// The marks and names of the far view, made again only when what they come from changes.
+  void _updateFar(ExploredArea explored) {
+    final key = [widget.buildings, widget.enemyBuildings, widget.map, explored.count, explored.showAll];
+    final old = _farKey;
+    // (a view that says the same is the same: the provider may hand out a new one)
+    if (old != null && _sameAll(old, key) && _farFactions == widget.factions) return;
+    _farKey = key;
+    _farFactions = widget.factions;
+    // Only the cities (they number in the hundreds in a scenario, the other buildings in the
+    // thousands), of the others only those the display shows.
+    _farCities = [
+      for (final b in widget.enemyBuildings ?? const <Building>[])
+        if (b.type == BuildingType.cityCenter && explored.shows(b.position)) FarCity(b.position, false),
+      for (final b in widget.buildings)
+        if (b.type == BuildingType.cityCenter) FarCity(b.position, true),
+    ];
+    final factions = widget.factions;
+    if (factions == null) {
+      _farLabels = const [];
+      return;
+    }
+    final own = factions.own;
+    _farLabels = [
+      for (var i = 0; i < factions.length; i++)
+        if (i == own || explored.shows(factions.centerOf(i)))
+          FarLabel(factions.nameOf(i), factions.centerOf(i), factions.tilesOf(i), own: i == own),
+    ];
+  }
+
   Widget _miniMap(ExploredArea explored) {
     final phone = (MediaQuery.maybeSizeOf(context)?.width ?? 1000) < 600;
     final size = phone ? const Size(118, 72) : const Size(184, 112);
@@ -1161,14 +1487,36 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
           camera: _camera,
           size: size,
           onJump: flyTo,
+          factions: widget.factions,
         ),
         if (widget.onOverview != null) ...[
           const SizedBox(height: 6),
           WorldOverviewButton(onPressed: widget.onOverview!),
+          if (widget.onTerritory != null) ...[
+            const SizedBox(height: 6),
+            Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              TerritoryLayerButton(
+                  on: widget.territoryOn, opensWindow: true, onPressed: () => setState(() => _bordersOpen = !_bordersOpen)),
+              if (_bordersOpen) ...[
+                const SizedBox(width: 8),
+                BordersPopover(
+                  borders: widget.territoryOn,
+                  tint: widget.landTint,
+                  names: widget.landNames,
+                  onBorders: widget.onTerritory!,
+                  onTint: widget.onLandTint ?? () {},
+                  onNames: widget.onLandNames ?? () {},
+                  onClose: () => setState(() => _bordersOpen = false),
+                ),
+              ],
+            ]),
+          ],
         ],
       ]),
     );
   }
+
+  bool _bordersOpen = false;
 
   /// A finger has touched the map (seen from the first touch, for browsers
   /// that do not tell the platform).

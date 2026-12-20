@@ -39,7 +39,7 @@ class GameRecorder {
   /// Starts a recording at [state] (and makes it the active one).
   /// [notes] is free text data stored in the first line (levels, setup ...).
   static GameRecorder start(GameState state, {Map<String, dynamic> notes = const {}}) {
-    final r = GameRecorder._();
+    final r = GameRecorder._().._styled = state.aiStyles.isNotEmpty;
     // Units and buildings made from here on must get the same ids in a replay.
     // A game that is not seeded gets a seed for its ids with every recording.
     final worldSeed = GameRng.worldSeed;
@@ -67,10 +67,16 @@ class GameRecorder {
   }
 
   /// The levels of the computer players were changed: not a command, but part
-  /// of the state a replay checks.
+  /// of the state a replay checks. The play styles that go with the levels are recorded when there are any, or when
+  /// there were before (so that a style that is dropped is dropped in the replay too).
   void levels(GameState state) {
-    lines.add(jsonEncode({'e': 'levels', 't': state.turn, 'levels': state.aiLevels}));
+    final styled = state.aiStyles.isNotEmpty || _styled;
+    lines.add(jsonEncode({'e': 'levels', 't': state.turn, 'levels': state.aiLevels, if (styled) 'styles': state.aiStyles}));
+    _styled = state.aiStyles.isNotEmpty;
   }
+
+  /// Whether the play styles of the game were not empty the last time they were written.
+  bool _styled = false;
 
   void endRound(GameState state) {
     lines.add(jsonEncode({'e': 'round', 't': state.turn, 'i': GameRng.idCalls, 'h': checksum(state)}));
@@ -89,19 +95,48 @@ class GameRecorder {
     // than the hashing).
     final json =
         state.toJson(withMap: false, withView: false, withUnits: false, withBuildings: false);
+    _withoutSaveOnlyKeys(json);
     final hash = _JsonHash();
     if (hash.addState(json, state.units, state.buildings)) return hash.h;
     return checksumOfText(state);
   }
 
   /// [checksum] worked out from the whole JSON text (for tests).
-  static int checksumOfText(GameState state) =>
-      _hashText(0x811c9dc5, jsonEncode(state.toJson(withMap: false, withView: false)));
+  static int checksumOfText(GameState state) {
+    final json = state.toJson(withMap: false, withView: false);
+    _withoutSaveOnlyKeys(json);
+    return _hashText(0x811c9dc5, jsonEncode(json));
+  }
+
+  /// Keys the save of a building has and the checksum does not see: they say how the building was made (a mine
+  /// on iron), which follows from the game so far, and leaving them out keeps the checksum of every game, and of
+  /// every recording made before the key existed, as it was.
+  static const _saveOnlyKeys = ['ironMine'];
+
+  static void _withoutBuildingKeys(Object? building) {
+    if (building is Map<String, dynamic>) building.removeWhere((k, _) => _saveOnlyKeys.contains(k));
+  }
+
+  /// Takes the save-only keys out of the buildings in [json] (a state's JSON, with its buildings and the
+  /// buildings a player remembers under fog of war).
+  static void _withoutSaveOnlyKeys(Map<String, dynamic> json) {
+    final buildings = json['buildings'];
+    if (buildings is List) buildings.forEach(_withoutBuildingKeys);
+    final memory = json['fogMemory']; // player -> building id -> {round, building}
+    if (memory is Map) {
+      for (final ofPlayer in memory.values) {
+        if (ofPlayer is! Map) continue;
+        for (final seen in ofPlayer.values) {
+          if (seen is Map) _withoutBuildingKeys(seen['building']);
+        }
+      }
+    }
+  }
 
   /// The JSON text of each building asked for (a building never changes).
   static final Expando<String> _buildingText = Expando();
 
-  static String _textOf(Building b) => _buildingText[b] ??= jsonEncode(b.toJson());
+  static String _textOf(Building b) => _buildingText[b] ??= jsonEncode(b.toJson()..removeWhere((k, _) => _saveOnlyKeys.contains(k)));
 
   static int _hashText(int h, String text) {
     for (var i = 0; i < text.length; i++) {
@@ -158,7 +193,10 @@ class GameRecorder {
               rejected++;
             }
           case 'levels':
-            state = state.copyWith(aiLevels: (e['levels'] as Map<String, dynamic>).cast<String, String>());
+            state = state.copyWith(
+              aiLevels: (e['levels'] as Map<String, dynamic>).cast<String, String>(),
+              aiStyles: e['styles'] == null ? null : (e['styles'] as Map<String, dynamic>).cast<String, String>(),
+            );
           case 'round':
             GameRng.advanceIdsTo(e['i'] as int? ?? 0);
             if (e['h'] != null) {

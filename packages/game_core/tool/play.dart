@@ -60,8 +60,7 @@ void main(List<String> args) {
   GameRng.seed(seed);
   final c = ProviderContainer();
   final init = c.read(initGameForGuiServiceProvider);
-  init.initAITestGame(aiPlayerCount: 0, distance: distance, worldStyle: args.contains('--classic') ? WorldStyle.classic : WorldStyle.realistic); // sets the spawn distance
-  init.initCustomGame(playerConfigs: [
+  init.initCustomGame(distance: distance, playerConfigs: [
     for (var k = 1; k <= humans; k++) PlayerConfig.human(k == 1 ? 'You' : 'Player $k', playerId: 'human_player_$k'),
     for (var i = 0; i < levels.length; i++) PlayerConfig.ai('AI ${i + 1}', playerId: 'ai_player_${i + 1}'),
   ]);
@@ -486,6 +485,7 @@ commands (units/buildings by the short names from "show"):
                            {"give":{"wood":100},"get":{"stone":50}} pays once (up to 300 a resource);
                            {"trade":{"give":"wood","giveAmount":20,"get":"food","getAmount":20},"rounds":20},
                            {"sight":true,"rounds":20} or {"guarantee":true,"rounds":20} run for some rounds;
+                           {"passage":true,"rounds":10} lets both cross the other's land for exactly 10 rounds (alone in its deal);
                            {"tech":{"get":"gunpowder"},"give":{"wood":3000}} buys a technology (or "give": you sell
                            one), at once; only one the other has and you lack, of your era or an earlier one
   opinion                  with --deep: what each player thinks of you and why, and your running deals

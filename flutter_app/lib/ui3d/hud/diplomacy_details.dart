@@ -160,6 +160,7 @@ List<String> termsLines(DealTerms t, {String giver = 'You', String taker = 'they
     if (t.techGet != null) '${_cap(taker)} give${taker == 'they' ? '' : 's'} the technology ${_techName(t.techGet!)}',
     if (t.sight) 'Both see what the other sees, for ${t.rounds} rounds',
     if (t.guarantee) 'Both keep their troops off the other\'s land, for ${t.rounds} rounds',
+    if (t.passage) 'Both may cross the other\'s land, for ${t.rounds} rounds',
   ];
 }
 
@@ -178,7 +179,8 @@ String incidentText(Incident i, String me, String Function(String) name) {
     IncidentKind.treatyBroken => '$a broke a peace treaty with $v',
     IncidentKind.allianceLeft => '$a left the alliance with $v',
     IncidentKind.peaceRefused => '$a refused peace from $v',
-    IncidentKind.borderViolation => '$a had troops on the land of $v',
+    IncidentKind.borderViolation => '$a broke a border agreement with $v',
+    IncidentKind.borderTension => 'Troops at the border of $a and $v',
     IncidentKind.sharedWar => '$a and $v fought a common enemy',
     IncidentKind.peaceKept => '$a and $v kept the peace',
     IncidentKind.dealEnded => '$a ended a deal with $v early',

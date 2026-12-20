@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_city_frontend/screens/start/load_game_screen.dart';
-import 'package:flutter_city_frontend/screens/start/new_game_screen.dart';
+import 'package:flutter_city_frontend/screens/start/game_setup_screen.dart';
 import 'package:flutter_city_frontend/screens/start/start_backdrop.dart';
 import 'package:flutter_city_frontend/screens/start/start_screen.dart';
 import 'package:flutter_city_frontend/services/save_game_service.dart';
+import 'package:flutter_city_frontend/services/setup_choice.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_core/game_core.dart';
@@ -72,17 +73,18 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('options')));
       await tester.pumpAndSettle();
-      expect(find.byKey(const ValueKey('option-3d')), findsOneWidget);
+      expect(find.byKey(const ValueKey('option-first-steps')), findsOneWidget);
+      expect(find.byKey(const ValueKey('option-3d')), findsNothing);
     });
   });
 
   group('new game screen', () {
     Future<GameSetup?> run(WidgetTester tester, GameSetup initial, Future<void> Function() body) async {
-      GameSetup? result;
+      SetupChoice? result;
       await tester.pumpWidget(app(Builder(
         builder: (context) => Scaffold(
           body: TextButton(
-            onPressed: () async => result = await Navigator.of(context).push<GameSetup>(MaterialPageRoute(builder: (_) => NewGameScreen(initial: initial))),
+            onPressed: () async => result = await Navigator.of(context).push<SetupChoice>(MaterialPageRoute(builder: (_) => GameSetupScreen(initial: initial))),
             child: const Text('open'),
           ),
         ),
@@ -91,7 +93,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
       await body();
-      return result;
+      return result?.setup;
     }
 
     const six = GameSetup(

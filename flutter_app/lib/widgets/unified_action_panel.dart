@@ -796,7 +796,7 @@ class ActionPanel extends StatelessWidget {
         const SizedBox(height: 12),
         if (selection.selectedTilePosition != null)
           ElevatedButton.icon(
-            onPressed: selection.selectedTile!.canBuildOn 
+            onPressed: selection.selectedTile!.canBuildOnFor(buildingType)
                 ? () => onBuild(selection.selectedTilePosition!)
                 : null,
             icon: Text(_getBuildingEmoji(buildingType)),

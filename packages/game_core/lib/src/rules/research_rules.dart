@@ -331,18 +331,24 @@ class ResearchRules {
   static bool workshopAtEdge(GameState state, Building b) {
     final served = servedBy(b.type);
     if (served == null || !CityArea.of(state).isEdge(b.position)) return false;
-    for (final o in state.buildings) {
+    final all = state.buildings;
+    for (var i = 0, n = all.length; i < n; i++) {
+      final o = all[i];
       if (o.type == served && o.ownerID == b.ownerID && o.position.manhattanDistance(b.position) <= 2) return true;
     }
     return false;
   }
 
   static (int, double) _workshopExtras(GameState state, String playerId, BuildingType type) {
-    final extras = <double>[
-      for (final b in state.buildings)
-        if (b.ownerID == playerId && b.type == type)
-          bonusPerLevel * (b.effectiveLevel - 1) + (workshopAtEdge(state, b) ? workshopEdgeBonus : 0),
-    ]..sort((a, b) => b.compareTo(a));
+    final extras = <double>[];
+    final all = state.buildings;
+    for (var i = 0, n = all.length; i < n; i++) {
+      final b = all[i];
+      if (b.ownerID == playerId && b.type == type) {
+        extras.add(bonusPerLevel * (b.effectiveLevel - 1) + (workshopAtEdge(state, b) ? workshopEdgeBonus : 0));
+      }
+    }
+    extras.sort((a, b) => b.compareTo(a));
     var sum = 0.0;
     final counted = extras.take(bonusBuildingsCounted).toList();
     for (final e in counted) {

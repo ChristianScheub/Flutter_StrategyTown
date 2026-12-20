@@ -4,15 +4,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:game_core/game_core.dart';
 
-import '../../services/settings_service.dart';
+import '../../providers/scenario_providers.dart';
 import '../../widgets/game_map.dart' show GameMapController;
 import '../../widgets/mini_map.dart';
-import '../../widgets/new_game_dialog.dart';
+import '../../screens/start/game_setup_screen.dart';
 import '../../widgets/unified_action_panel.dart';
 import '../hud/action_panel_3d.dart';
 import '../hud/combat_3d.dart' show CombatPreview;
 import '../hud/diplomacy_3d.dart';
 import '../hud/game_hud_3d.dart';
+import '../hud/hud_nav.dart' show MoreMenuData;
 import '../hud/game_over_3d.dart';
 import '../hud/hud_style.dart';
 import '../hud/stats_3d.dart';
@@ -72,24 +73,29 @@ class _Game3DScreenState extends ConsumerState<Game3DScreen> {
     if (mounted) setState(() {});
   }
 
-  /// Remembers what the current player has seen (as the normal screen does).
+  /// Remembers what the current player has seen (as the normal screen does): another player starts the picture again.
   void _trackExplored(GameState? before, GameState next) {
-    if (before == null ||
-        next.turn < before.turn ||
-        next.currentPlayerId != before.currentPlayerId ||
-        next.playerManager.playerIds.length != before.playerManager.playerIds.length) {
-      _explored.clear();
-    }
-    _explored.see(next, next.currentPlayerId);
+    if (before != null && next.currentPlayerId != before.currentPlayerId) _explored.clear();
+    _seeNow(next);
+  }
+
+  /// A game that enters (a start, a load) starts the picture again.
+  void _onNewGame(GameState game) {
+    _explored.clear();
+    ref.read(wallPlanProvider).clearAll();
+    _seeNow(game);
+  }
+
+  void _seeNow(GameState game) {
+    _explored.see(game, game.currentPlayerId);
+    _explored.showWorld(game);
   }
 
   Future<void> _newGame({bool cancellable = true}) async {
-    final saved = await SettingsService.loadGameSetup();
-    if (!mounted) return;
     final hud = _hudContext;
-    final setup = await NewGameDialog.show(hud != null && hud.mounted ? hud : context, saved, cancellable: cancellable);
-    if (setup == null || !mounted) return;
-    await SettingsService.saveGameSetup(setup);
+    final choice = await GameSetupScreen.ask(hud != null && hud.mounted ? hud : context, Scenario.free, cancellable: cancellable);
+    if (choice == null || !mounted) return;
+    final setup = choice.setup;
     ref.read(initGameForGuiServiceProvider).initSinglePlayerGame(setup: setup);
     final state = ref.read(gameStateProvider);
     final mine = state.units.where((u) => u.ownerID == state.currentPlayerId).firstOrNull;
@@ -113,6 +119,8 @@ class _Game3DScreenState extends ConsumerState<Game3DScreen> {
   Widget build(BuildContext context) {
     final gameState = ref.watch(gameStateProvider);
     final selection = ref.watch(resolvedSelectionProvider);
+    final factions = ref.watch(factionViewProvider);
+    ref.listen<int>(gameGenerationProvider, (_, __) => _onNewGame(ref.read(gameStateProvider)));
     ref.listen<GameState>(gameStateProvider, (before, next) {
       _trackExplored(before, next);
       wallPlansOnGameChanged(ref.read(wallPlanProvider), before, next);
@@ -120,6 +128,7 @@ class _Game3DScreenState extends ConsumerState<Game3DScreen> {
     });
     if (_explored.count == 0 && gameState.playerManager.playerIds.isNotEmpty) {
       _explored.see(gameState, gameState.currentPlayerId);
+      _explored.showWorld(gameState);
     }
     final me = gameState.currentPlayerId;
     final controller = ref.read(gameControllerProvider);
@@ -129,7 +138,6 @@ class _Game3DScreenState extends ConsumerState<Game3DScreen> {
     _walls.sync(gameState, selection.selectedUnitId, plans);
     final planSheet = _walls.sheet(plans, onMessage: (text) => _message(text));
 
-    final enemyCity = gameState.buildings.any((b) => b.type == BuildingType.cityCenter && b.ownerID != me);
     return Theme(
       data: HudStyle.theme(Theme.of(context)),
       child: Scaffold(
@@ -146,7 +154,9 @@ class _Game3DScreenState extends ConsumerState<Game3DScreen> {
               buildings: gameState.buildings.where((b) => b.ownerID == me).toList(),
               cameraPosition: gameState.cameraPosition,
               explored: _explored,
-              onOverview: () => WorldOverview.show(_hudContext ?? context, gameState, gameState, _explored),
+              onOverview: () => WorldOverview.show(_hudContext ?? context, gameState, gameState, _explored,
+                  factions: factions),
+              factions: factions,
               selectedUnitId: selection.selectedUnitId,
               selectedBuildingId: selection.selectedBuildingId,
               selectedTilePosition: selection.selectedTilePosition,
@@ -158,7 +168,7 @@ class _Game3DScreenState extends ConsumerState<Game3DScreen> {
               onBuildingTap: (id) => ref.read(gameControllerProvider).selectBuilding(id),
               enemyUnits: gameState.units.where((u) => u.ownerID != me).toList(),
               enemyBuildings: gameState.buildings.where((b) => b.ownerID != me).toList(),
-              controlsInsets: GameHud3D.mapInsets,
+              controlsInsets: GameHud3D.mapInsetsFor(context),
               showPosition: false,
               ghost: _ghost,
               wallPlan: _walls.view,
@@ -167,18 +177,23 @@ class _Game3DScreenState extends ConsumerState<Game3DScreen> {
               attackTargets:
                   selection.selectedUnit == null ? const {} : CombatPreview.targets(gameState, selection.selectedUnit!),
             ),
-            menu: PopupMenuButton<String>(
-              icon: const Icon(Icons.menu),
-              tooltip: 'Menu',
-              onSelected: (v) {
-                if (v == 'new') _newGame();
+
+            moreMenu: MoreMenuData(
+              onAction: (key) {
+                if (key == 'new_game') _newGame();
               },
-              itemBuilder: (_) => const [
-                PopupMenuItem(
-                  value: 'new',
-                  child: Row(children: [Icon(Icons.add_circle_outline), SizedBox(width: 8), Text('New Game')]),
-                ),
-              ],
+              limited: true,
+              canLeaveToMenu: false,
+              defenseView: false,
+              onDefenseView: null,
+              onWorldMap: () {},
+              onJumpToFirstCity: controller.jumpToFirstCity,
+              onJumpToSettler: controller.jumpToFirstSettler,
+              onJumpToEnemyHQ: null,
+              onReport: null,
+              reportCount: null,
+              onNeeds: null,
+              needs: 0,
             ),
             actions: planSheet ??
                 ActionPanel3D(
@@ -232,7 +247,6 @@ class _Game3DScreenState extends ConsumerState<Game3DScreen> {
               }
             },
             onJumpToFirstCity: controller.jumpToFirstCity,
-            onJumpToEnemyHQ: enemyCity ? controller.jumpToEnemyHeadquarters : null,
             onJumpToSettler: controller.jumpToFirstSettler,
             onResearch: () => TechTree3D.show(hudContext),
             onDiplomacy: () => Diplomacy3D.show(hudContext),

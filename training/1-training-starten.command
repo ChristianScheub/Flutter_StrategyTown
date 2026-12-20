@@ -11,7 +11,7 @@ warn_if_busy
 echo "Training wird vorbereitet (etwa eine Minute) ..."
 mkdir -p "$RESULTS/bin"
 dart compile exe tool/training/train.dart -o "$RESULTS/bin/nn-train" > /dev/null || { echo "Fehler beim Bauen."; pause; exit 1; }
-nohup caffeinate -i -s zsh "$FOLDER/_lauf.sh" "$RESULTS" "$RUN" --generations 1000 --mix fixed --games 10 "$@" > /dev/null 2>&1 &!
+nohup caffeinate -i -s zsh "$FOLDER/_lauf.sh" "$RESULTS" "$RUN" --generations 1000 --mix full --games 10 --sigma 0.1 --lr 0.02 --from "$RESULTS/lauf3/state.json" "$@" > /dev/null 2>&1 &!
 sleep 2
 echo
 if training_runs; then

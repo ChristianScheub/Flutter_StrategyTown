@@ -1,0 +1,10 @@
+# Files outside flutter_app/lib/ui_scene that read the TileMap's `scenario` getter (`map.scenario`,
+# `state.map.scenario`, `widget.map.scenario`, ...). Paths are relative to the repository root,
+# one per line, sorted.
+#
+# Measured 2026-12-20 (concept K-23, D-34). The alias stays only for the ui_scene of the other
+# developer; everybody else moves to the region layer / `ScenarioState` (PR 3b) and to
+# `TileMap.mapId`, so that `state.map.scenario` (a map id) is never confused with `state.scenario`.
+#
+# THIS LIST CAN ONLY SHRINK. Never add a file. When a file stops reading `map.scenario`, delete its
+# line here (the test fails until you do), so the new state stays enforced.

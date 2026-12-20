@@ -104,7 +104,7 @@ void main() {
   Future<ProviderContainer> open(WidgetTester tester, GameState state,
       {required Size size, double textScale = 1.0, bool stampSeen = true, bool coachSeen = true}) async {
     SharedPreferences.setMockInitialValues(
-        {'setting_3d_map': true, 'setting_era_stamp_seen': stampSeen, 'setting_era_coach_seen': coachSeen,
+        {'setting_era_stamp_seen': stampSeen, 'setting_era_coach_seen': coachSeen,
       'setting_coach_slot': coachSeen, 'setting_coach_rank': coachSeen});
     final c = ProviderContainer();
     addTearDown(c.dispose);
@@ -239,7 +239,7 @@ void main() {
 
   shotTest('first hint', (tester) async {
     await open(tester, game, size: landscape, coachSeen: false);
-    await tapKey(tester, 'playersPill', frames: 2).catchError((_) {});
+    await tapKey(tester, 'barEmpire', frames: 2).catchError((_) {});
     await shoot(tester, 'ui-review-fixes/04-first-hint-over-the-list-phone-landscape');
   });
 

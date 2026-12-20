@@ -6,7 +6,13 @@ import 'package:game_core/game_core.dart';
 
 import '../render/scene_painter.dart' show OwnerColors;
 import '../../widgets/ai_level_label.dart';
+import 'era_chip.dart' show EraBadge, EraComparison;
+import 'era_gift.dart';
+import 'era_view.dart';
+import 'hud_nav.dart';
+import 'tech_tree_3d.dart';
 import 'hud_style.dart';
+import 'income_view.dart';
 import 'weather_report.dart';
 import '../../utils/amounts.dart';
 
@@ -15,18 +21,22 @@ import '../../utils/amounts.dart';
 /// research and the timeline (share of every player over the rounds). On a
 /// wide screen the ranking stays on the left and the tabs sit beside it.
 class Stats3D extends ConsumerStatefulWidget {
-  const Stats3D({super.key, this.initialTab = StatsTab.overview});
+  const Stats3D({super.key, this.initialTab = StatsTab.overview, this.initialResource = ResourceType.wood});
 
   final StatsTab initialTab;
 
-  static Future<void> show(BuildContext context, {StatsTab tab = StatsTab.overview}) {
+  /// The resource the economy tab opens with.
+  final ResourceType initialResource;
+
+  static Future<void> show(BuildContext context,
+      {StatsTab tab = StatsTab.overview, ResourceType resource = ResourceType.wood}) {
     final theme = HudStyle.theme(Theme.of(context));
     return Navigator.of(context).push(PageRouteBuilder<void>(
       opaque: false,
       barrierColor: const Color(0x99000000),
       transitionDuration: const Duration(milliseconds: 200),
       reverseTransitionDuration: const Duration(milliseconds: 150),
-      pageBuilder: (_, __, ___) => Theme(data: theme, child: Stats3D(initialTab: tab)),
+      pageBuilder: (_, __, ___) => Theme(data: theme, child: HudPageFrame(active: HudDoor.empire, child: Stats3D(initialTab: tab, initialResource: resource))),
       transitionsBuilder: (_, a, __, child) => FadeTransition(
         opacity: a,
         child: ScaleTransition(scale: Tween(begin: 0.97, end: 1.0).animate(a), child: child),
@@ -63,7 +73,7 @@ class Stats3D extends ConsumerStatefulWidget {
   ConsumerState<Stats3D> createState() => _Stats3DState();
 }
 
-enum StatsTab { overview, economy, military, buildings, research, timeline, events }
+enum StatsTab { overview, economy, military, buildings, research, timeline, events, eras }
 
 enum TimelineMetric { score, production, army, cities }
 
@@ -89,13 +99,16 @@ const _tabular = [FontFeature.tabularFigures()];
 
 class _Stats3DState extends ConsumerState<Stats3D> {
   late StatsTab _tab = widget.initialTab;
-  ResourceType _resource = ResourceType.wood;
+  late ResourceType _resource = widget.initialResource;
   TimelineMetric _metric = TimelineMetric.score;
 
   late GameState _state;
   late String _me;
   late List<PlayerStats> _ranking;
   late OwnerColors _colors;
+
+  /// What I see now (with fog of war), worked out once per state.
+  bool Function(Position)? _sees;
 
   /// The history entry one round back (what "since round" compares with).
   RoundStats? _before;
@@ -118,10 +131,14 @@ class _Stats3DState extends ConsumerState<Stats3D> {
     _state = ref.watch(gameStateProvider);
     _me = _state.currentPlayerId;
     _ranking = StatsService.ranking(_state);
+    // The same set as the map and the comparison of eras use, so the colours agree.
     _colors = OwnerColors.of({
-      for (final s in _ranking)
-        if (s.playerId != _me) s.playerId
+      for (final u in _state.units)
+        if (u.ownerID != _me) u.ownerID,
+      for (final b in _state.buildings)
+        if (b.ownerID != _me) b.ownerID,
     });
+    _sees = null;
     final h = _state.history;
     _before = h.length >= 2 ? h[h.length - 2] : null;
   }
@@ -253,6 +270,16 @@ class _Stats3DState extends ConsumerState<Stats3D> {
         StatsTab.research => _research(),
         StatsTab.timeline => _timeline(),
         StatsTab.events => [EventHistory(state: _state, me: _me)],
+        StatsTab.eras => [
+          EraComparison(
+            key: const ValueKey('statsEras'),
+            state: _state,
+            embedded: true,
+            onClose: () {},
+            onMastery: () => TechTree3D.show(context, tab: TechTreeTab.mastery),
+            onGift: () => EraGiftDialog.show(context),
+          ),
+        ],
       };
 
   /// The tabs shown: the events only in a game that has them.
@@ -503,6 +530,7 @@ class _Stats3DState extends ConsumerState<Stats3D> {
       ]),
       for (var i = 0; i < _ranking.length; i++) _leaderCard(places[i], _ranking[i], top, placesBefore),
       if (mine >= 0) _gaps(mine, places),
+      ..._othersRelations(),
       Padding(
         padding: const EdgeInsets.fromLTRB(2, 8, 2, 0),
         child: Text(
@@ -524,6 +552,15 @@ class _Stats3DState extends ConsumerState<Stats3D> {
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [
           Expanded(child: _who(place, id)),
+          // How the player stands to me (war, pact, alliance) and its era.
+          if (!own && _relationIcon(id) != null) _relationIcon(id)!,
+          if (EraView.markOf(_state, _me, id) case final mark?)
+            Padding(
+              padding: const EdgeInsets.only(right: 6),
+              child: Semantics(
+                  label: 'Era $mark',
+                  child: EraBadge(mark, key: ValueKey('eraMark-$id'), size: 20, filled: own)),
+            ),
           _change(was == null ? null : was - place),
           const SizedBox(width: 8),
           _value(_fmt(s.total), before == null ? 'points' : '${_signed(s.total - before)} since'),
@@ -532,6 +569,7 @@ class _Stats3DState extends ConsumerState<Stats3D> {
         _bar(top == 0 ? 0 : s.total / top, [
           for (final c in ScoreCategory.values) (s.score[c]!, Stats3D.categoryColors[c]!),
         ]),
+        _standing(id),
         if (own) ...[
           const SizedBox(height: 10),
           Row(children: [
@@ -543,6 +581,75 @@ class _Stats3DState extends ConsumerState<Stats3D> {
         ],
       ]),
     );
+  }
+
+  /// How [id] stands to me, as a small symbol: crossed swords for war, a
+  /// handshake for a pact, a shield for an alliance; nothing for plain peace.
+  Widget? _relationIcon(String id) {
+    final status = _state.diplomacy.status(_me, id);
+    final (IconData icon, Color color, String label) = switch (status) {
+      DiplomaticStatus.war => (Icons.sports_kabaddi, HudStyle.bad, 'At war'),
+      DiplomaticStatus.pact => (Icons.handshake_outlined, const Color(0xFF3FA7A0), 'Pact'),
+      DiplomaticStatus.alliance => (Icons.shield, HudStyle.good, 'Alliance'),
+      DiplomaticStatus.peace => (Icons.circle, Colors.transparent, 'Peace'),
+    };
+    if (status == DiplomaticStatus.peace) return null;
+    return Padding(
+      padding: const EdgeInsets.only(right: 6),
+      child: Semantics(
+        label: label,
+        child: Tooltip(
+          message: label,
+          child: Icon(icon, key: ValueKey('relation-$id-${status.name}'), size: 16, color: color),
+        ),
+      ),
+    );
+  }
+
+  /// What is known of a player: cities, units, fighters, buildings; with fog
+  /// of war only what is seen of the others; "Eliminated"; or the rounds left
+  /// without a city and a settler.
+  Widget _standing(String id) {
+    final hidden = _state.fogOfWar && !Vision.sideOf(_state, _me).contains(id);
+    final seen = hidden ? (_sees ??= Vision.of(_state, _me).sees) : null;
+    final units = _state.units.where((u) => u.ownerID == id && (seen == null || seen(u.position))).length;
+    final buildings = _state.buildings.where((b) => b.ownerID == id);
+    final cities = buildings.where((b) => b.type == BuildingType.cityCenter).length;
+    final army = _state.units.where((u) => u.ownerID == id && u.isCombatUnit).length;
+    final left = hidden ? null : _state.roundsToTakeCity(id);
+    final eliminated = cities == 0 && !_state.units.any((u) => u.ownerID == id);
+    final text = eliminated
+        ? 'Eliminated'
+        : hidden
+            ? '$cities ${cities == 1 ? 'city' : 'cities'} · ${buildings.length} ${buildings.length == 1 ? 'building' : 'buildings'} · $units ${units == 1 ? 'unit' : 'units'} seen'
+            : '$cities ${cities == 1 ? 'city' : 'cities'} · $units ${units == 1 ? 'unit' : 'units'} ($army fighters) · ${buildings.length} ${buildings.length == 1 ? 'building' : 'buildings'}'
+                '${left != null ? ' · No city, no settler: $left rounds left' : ''}';
+    return Padding(
+      padding: const EdgeInsets.only(top: 6),
+      child: Text(text,
+          key: ValueKey('standing-$id'),
+          style: TextStyle(color: left != null || eliminated ? HudStyle.bad : HudStyle.muted, fontSize: 12)),
+    );
+  }
+
+  /// The relations among the others that are not plain peace.
+  List<Widget> _othersRelations() {
+    final others = [for (final id in _state.activePlayerIds) if (id != _me) id];
+    final lines = [
+      for (var i = 0; i < others.length; i++)
+        for (var j = i + 1; j < others.length; j++)
+          if (_state.diplomacy.status(others[i], others[j]) case final st when st != DiplomaticStatus.peace)
+            '${_name(others[i])} – ${_name(others[j])}: ${st.label.toLowerCase()}',
+    ];
+    if (lines.isEmpty) return const [];
+    return [
+      _heading('Between the others'),
+      for (final line in lines)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 4),
+          child: Text(line, key: ValueKey('others-$line'), style: const TextStyle(color: HudStyle.muted, fontSize: 13)),
+        ),
+    ];
   }
 
   /// Places won (up) or lost (down) since the round before.
@@ -688,6 +795,7 @@ class _Stats3DState extends ConsumerState<Stats3D> {
       if (meIndex >= 0)
         _economyHero(sorted[meIndex], _placesOrNone([for (final s in sorted) s.production[r] ?? 0])[meIndex],
             sorted.length, all, color),
+      if (meIndex >= 0) ..._incomeCards(r),
       _heading('Production per round', trailing: 'stock · net'),
       for (final (i, place) in _placesOrNone([for (final s in sorted) s.production[r] ?? 0]).indexed)
         _economyRow(place, sorted[i], best, color),
@@ -700,6 +808,28 @@ class _Stats3DState extends ConsumerState<Stats3D> {
           style: const TextStyle(color: HudStyle.muted, fontSize: 12, height: 1.35),
         ),
       ),
+    ];
+  }
+
+  /// The own income statement of [r] and, on a wide screen, of all four
+  /// resources side by side (what comes in, what goes out, what is left).
+  List<Widget> _incomeCards(ResourceType r) {
+    String nameOf(String id) => _name(id);
+    final wide = MediaQuery.sizeOf(context).width >= 900;
+    return [
+      _heading('Income statement · ${_resourceName(r).toLowerCase()}', trailing: 'per round'),
+      _card(
+        own: true,
+        child: IncomeTable(
+            key: ValueKey('income-table-${r.name}'),
+            statement: IncomeRules.of(_state, _me, r),
+            nameOf: nameOf,
+            emptyHint: incomeEmptyHint(r)),
+      ),
+      if (wide) ...[
+        _heading('All resources', trailing: 'per round'),
+        _card(child: IncomeMatrix(state: _state, playerId: _me)),
+      ],
     ];
   }
 
@@ -775,7 +905,8 @@ class _Stats3DState extends ConsumerState<Stats3D> {
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [
           Expanded(
-              child: _who(place, s.playerId, second: 'Stock ${shortAmount(s.stock[r] ?? 0)}  ·  net ${_signed(s.net(r))}')),
+              child: _who(place, s.playerId,
+                  second: 'Stock ${shortAmount(s.stock[r] ?? 0)}  ·  net ${_signed(_own(s.playerId) ? IncomeRules.of(_state, _me, r).net : s.net(r))}')),
           _value(_fmt(made), '/round', width: 70),
         ]),
         const SizedBox(height: 8),

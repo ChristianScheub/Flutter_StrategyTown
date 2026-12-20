@@ -18,11 +18,12 @@ class MasteryLineInfo {
   final String name;
 
   /// What level 1 costs (the cost of the tree technology of the same kind:
-  /// Drill, Composite bows, Lances and saddles, Siege crews, Fortification).
+  /// Drill, Composite bows, Lances and saddles, Siege crews, Fortification,
+  /// Armoured warfare, Steel hulls, Flight).
   final Map<ResourceType, int> baseCost;
 
-  /// False for the placeholders (armour, navy, air): the row exists, nothing
-  /// can be bought yet.
+  /// False for a row of the table that cannot be bought yet (none at the
+  /// moment: every line can be bought).
   final bool available;
 
   /// Why the line cannot be bought (null when it can).
@@ -173,12 +174,9 @@ class MasteryRules {
     MasteryLineInfo(MasteryLine.cavalry, 'Cavalry', {ResourceType.wood: 150, ResourceType.stone: 100, ResourceType.iron: 110}),
     MasteryLineInfo(MasteryLine.siege, 'Siege', {ResourceType.wood: 150, ResourceType.stone: 110, ResourceType.iron: 100}),
     MasteryLineInfo(MasteryLine.fortification, 'Fortification', {ResourceType.wood: 150, ResourceType.stone: 200, ResourceType.iron: 60}),
-    MasteryLineInfo(MasteryLine.armour, 'Armour', {ResourceType.wood: 300, ResourceType.stone: 250, ResourceType.iron: 300},
-        available: false, lockedReason: 'Arrives with era IV'),
-    MasteryLineInfo(MasteryLine.navy, 'Navy', {ResourceType.wood: 260, ResourceType.stone: 200, ResourceType.iron: 240},
-        available: false, lockedReason: 'Arrives with era V'),
-    MasteryLineInfo(MasteryLine.air, 'Air', {ResourceType.wood: 280, ResourceType.stone: 240, ResourceType.iron: 200},
-        available: false, lockedReason: 'Arrives with era V'),
+    MasteryLineInfo(MasteryLine.armour, 'Armour', {ResourceType.wood: 300, ResourceType.stone: 250, ResourceType.iron: 300}),
+    MasteryLineInfo(MasteryLine.navy, 'Navy', {ResourceType.wood: 260, ResourceType.stone: 200, ResourceType.iron: 240}),
+    MasteryLineInfo(MasteryLine.air, 'Air', {ResourceType.wood: 280, ResourceType.stone: 240, ResourceType.iron: 200}),
   ];
 
   static MasteryLineInfo info(MasteryLine line) => lines[line.index];
@@ -192,8 +190,11 @@ class MasteryRules {
   }
 
   /// The line of every unit type (null: no line, e.g. civilians and the
-  /// commander). A line that cannot be bought yet still has its units, so
-  /// the table does not change when it opens. Musketeers shoot (range 2): they
+  /// commander). Only units with a combat value belong to a line, so the
+  /// unarmed boats and planes (scout and fishing boat, minelayer,
+  /// minesweeper, scout and transport plane) have none: a level would do
+  /// nothing for them, and the screens and the autopilot count the units of
+  /// a line to recommend it. Musketeers shoot (range 2): they
   /// are ranged although the technology Drill counts them as infantry; the
   /// knight rides: cavalry although Drill counts it as infantry. The tower
   /// that shoots in a fight ([UnitType.virtualTower]) belongs to the
@@ -205,22 +206,8 @@ class MasteryRules {
         UnitType.ram || UnitType.cannon => MasteryLine.siege,
         UnitType.virtualTower => MasteryLine.fortification,
         UnitType.tank => MasteryLine.armour,
-        UnitType.scoutBoat ||
-        UnitType.fishingBoat ||
-        UnitType.warship ||
-        UnitType.cruiser ||
-        UnitType.minelayer ||
-        UnitType.minesweeper ||
-        UnitType.galleon ||
-        UnitType.flakCruiser =>
-          MasteryLine.navy,
-        UnitType.scoutPlane ||
-        UnitType.fighter ||
-        UnitType.bomber ||
-        UnitType.transportPlane ||
-        UnitType.patrolBomber ||
-        UnitType.paratrooper =>
-          MasteryLine.air,
+        UnitType.warship || UnitType.cruiser || UnitType.galleon || UnitType.flakCruiser => MasteryLine.navy,
+        UnitType.fighter || UnitType.bomber || UnitType.patrolBomber || UnitType.paratrooper => MasteryLine.air,
         _ => null,
       };
 
@@ -315,8 +302,20 @@ class MasteryRules {
   /// exactly 1.0 without mastery. For the strength estimates of the computer
   /// players.
   static double attackFactor(GameState state, String playerId, UnitType type) {
+    // The same state and player as asked last (a state is never changed):
+    // the answer table is at hand (null: no mastery, the factor is 1).
+    if (identical(state, _askedState) && identical(playerId, _askedPlayer)) {
+      final table = _askedTable;
+      if (table == null) return 1.0;
+      return table[type.index] ??= _attackFactor(state, playerId, type);
+    }
     final r = state.researchOf(playerId);
-    if (r.mastery.isEmpty) return 1.0;
+    if (r.mastery.isEmpty) {
+      _askedState = state;
+      _askedPlayer = playerId;
+      _askedTable = null;
+      return 1.0;
+    }
     // It depends on the player's research only: kept per research object
     // (a state's research is never changed), the one asked last first.
     final List<double?> factors;
@@ -327,8 +326,15 @@ class MasteryRules {
       _factorsOwner = r;
       _factors = factors;
     }
+    _askedState = state;
+    _askedPlayer = playerId;
+    _askedTable = factors;
     return factors[type.index] ??= _attackFactor(state, playerId, type);
   }
+
+  static GameState? _askedState;
+  static String? _askedPlayer;
+  static List<double?>? _askedTable;
 
   static double _attackFactor(GameState state, String playerId, UnitType type) {
     final tech = ResearchRules.techAttackBonus(state, playerId, type);

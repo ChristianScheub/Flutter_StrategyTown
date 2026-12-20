@@ -4,7 +4,7 @@ FOLDER="$(cd "$(dirname "$0")" && pwd)"
 PACKAGE="$FOLDER/../packages/game_core"
 # Results live next to the project folder, so updating the project never touches them.
 RESULTS="${NN_RESULTS:-$FOLDER/../../nn-training}"
-RUN="$RESULTS/lauf2"
+RUN="$RESULTS/lauf4"
 
 pause() {
   echo

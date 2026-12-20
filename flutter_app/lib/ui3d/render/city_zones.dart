@@ -4,19 +4,16 @@ import 'package:game_core/game_core.dart';
 /// city is selected, or a city tile is picked for a building.
 ///
 /// * [own]: the tiles of the player's cities (filled, solid edge);
-/// * [countryside]: their countryside (dashed edge);
 /// * [foreign]: the tiles of other players' cities, with their owner
 ///   (hatched, dotted edge);
 /// * [spots]: free city tiles where something can be built (a hammer).
 class CityZoneView {
   final Set<Position> own;
-  final Set<Position> countryside;
   final Map<Position, String> foreign;
   final List<Position> spots;
 
   const CityZoneView({
     this.own = const {},
-    this.countryside = const {},
     this.foreign = const {},
     this.spots = const [],
   });
@@ -38,11 +35,14 @@ class CityZoneView {
     for (final c in area.cities) {
       if (c.ownerID == me) {
         own.addAll(area.coreOf(c.id));
-        final reach = CityArea.radiusFor(c.level) + CityArea.countrysideReach;
-        for (var dx = -reach; dx <= reach; dx++) {
-          final left = reach - dx.abs();
-          for (var dy = -left; dy <= left; dy++) {
-            countryside.add(Position(x: c.position.x + dx, y: c.position.y + dy));
+        if (pickFor == BuildingType.harbour) {
+          // A harbour may stand beside the city tiles, in the countryside (the borders show where it lies, this only offers its spots).
+          final reach = CityArea.claimRadiusFor(c.level);
+          for (var dx = -reach; dx <= reach; dx++) {
+            final left = reach - dx.abs();
+            for (var dy = -left; dy <= left; dy++) {
+              countryside.add(Position(x: c.position.x + dx, y: c.position.y + dy));
+            }
           }
         }
         // Hammers where something can go: for the building being placed,
@@ -70,6 +70,6 @@ class CityZoneView {
         }
       }
     }
-    return CityZoneView(own: own, countryside: countryside, foreign: foreign, spots: spots);
+    return CityZoneView(own: own, foreign: foreign, spots: spots);
   }
 }

@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -5,12 +7,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:game_core/game_core.dart';
 
 import '../render/scene_painter.dart' show OwnerColors;
+import '../render/status_look.dart';
 import '../../widgets/ai_level_label.dart';
 import 'deal_builder.dart';
 import 'diplomacy_details.dart';
 import 'diplomacy_forecast.dart';
 import 'rival_era.dart';
 import 'tech_tree_3d.dart';
+import 'hud_nav.dart';
 import 'hud_style.dart';
 import '../../utils/amounts.dart';
 
@@ -28,7 +32,7 @@ class Diplomacy3D extends ConsumerWidget {
       barrierColor: const Color(0x99000000),
       transitionDuration: const Duration(milliseconds: 200),
       reverseTransitionDuration: const Duration(milliseconds: 150),
-      pageBuilder: (_, __, ___) => Theme(data: theme, child: const Diplomacy3D()),
+      pageBuilder: (_, __, ___) => Theme(data: theme, child: HudPageFrame(active: HudDoor.diplomacy, child: const Diplomacy3D())),
       transitionsBuilder: (_, a, __, child) => FadeTransition(
         opacity: a,
         child: ScaleTransition(scale: Tween(begin: 0.97, end: 1.0).animate(a), child: child),
@@ -36,34 +40,51 @@ class Diplomacy3D extends ConsumerWidget {
     ));
   }
 
-  static Color statusColor(DiplomaticStatus s) => switch (s) {
-        DiplomaticStatus.peace => const Color(0xFF7D8DA1),
-        DiplomaticStatus.war => const Color(0xFFD9534F),
-        DiplomaticStatus.pact => const Color(0xFF3FA7A0),
-        DiplomaticStatus.alliance => const Color(0xFF5DB65D),
-      };
+  static Color statusColor(DiplomaticStatus s) => StatusLook.of(s).color;
 
-  static IconData statusIcon(DiplomaticStatus s) => switch (s) {
-        DiplomaticStatus.peace => Icons.spa_outlined,
-        DiplomaticStatus.war => Icons.gpp_maybe,
-        DiplomaticStatus.pact => Icons.handshake_outlined,
-        DiplomaticStatus.alliance => Icons.shield,
-      };
+  static IconData statusIcon(DiplomaticStatus s) => StatusLook.of(s).icon;
 
   /// Asks before war is declared on [name], like tearing down a building:
   /// it cannot be taken back at once. [withdrawn]: my open offers to them end.
+  /// [intro] replaces the first sentence ("Peace ends now."), [confirmLabel] the words of the button; [alternative] is a button of
+  /// another way than war.
   static Future<bool> confirmWar(BuildContext context, String name,
       {bool withdrawn = false,
       List<(String, String, bool)> facts = const [],
       WarOutlook? outlook,
-      String Function(String)? nameOf}) async {
+      String Function(String)? nameOf,
+      String? intro,
+      String confirmLabel = 'Declare war',
+      ({String label, VoidCallback onPressed})? alternative,
+      Offset? anchor}) async {
+    final bubble = _bubbleAt(anchor, MediaQuery.sizeOf(context));
+    Widget dialog(Widget child) => bubble == null
+        ? child
+        : Stack(children: [
+            // The point of the bubble, half hidden behind its edge, towards the tile.
+            Positioned(
+              left: bubble.left + (bubble.toTheRight ? -8 : _bubbleWidth - 8),
+              top: bubble.pointerTop,
+              child: Transform.rotate(
+                angle: math.pi / 4,
+                child: Container(
+                  width: 16,
+                  height: 16,
+                  decoration: BoxDecoration(color: HudStyle.panelSolid, border: Border.all(color: HudStyle.rim)),
+                ),
+              ),
+            ),
+            child,
+          ]);
     final yes = await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (context) => dialog(AlertDialog(
+        alignment: bubble == null ? null : Alignment.topLeft,
+        insetPadding: bubble == null ? const EdgeInsets.symmetric(horizontal: 40, vertical: 24) : EdgeInsets.only(left: bubble.left, top: bubble.top),
         key: const ValueKey('war-dialog'),
-        title: Text('Declare war on $name?'),
-        content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('Peace ends now.${withdrawn ? ' Your open offers to $name are withdrawn.' : ''}'),
+        title: Text(bubble == null ? 'Declare war on $name?' : 'Land closed: war on $name?', style: bubble == null ? null : const TextStyle(fontSize: 18)),
+        content: SizedBox(width: bubble == null ? null : _bubbleWidth - 48, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text('${intro ?? 'Peace ends now.'}${withdrawn ? ' Your open offers to $name are withdrawn.' : ''}'),
           // What follows from it: their allies, the armies, your cities near
           // theirs. Facts, no advice.
           for (final (label, value, warn) in facts)
@@ -80,25 +101,64 @@ class Diplomacy3D extends ConsumerWidget {
               ]),
             ),
           if (outlook != null && outlook.deep) _outlook(outlook, name, nameOf ?? (id) => id),
-        ]),
+        ]))),
         actions: [
           TextButton(
             key: const ValueKey('war-cancel'),
             onPressed: () => Navigator.of(context).pop(false),
             child: const Text('Cancel'),
           ),
+          // Another way than war (the crossing of a border: a right of passage): the dialog closes with a no, then it is done.
+          if (alternative != null)
+            OutlinedButton(
+              key: const ValueKey('war-alternative'),
+              onPressed: () {
+                Navigator.of(context).pop(false);
+                alternative.onPressed();
+              },
+              child: Text(alternative.label),
+            ),
           FilledButton.icon(
             key: const ValueKey('war-confirm'),
             style: FilledButton.styleFrom(backgroundColor: const Color(0xFFD9534F), foregroundColor: Colors.white),
             onPressed: () => Navigator.of(context).pop(true),
             icon: const Icon(Icons.gpp_maybe),
-            label: const Text('Declare war'),
+            label: Text(confirmLabel),
           ),
         ],
-      ),
+      )),
     );
     return yes ?? false;
   }
+
+  static const _bubbleWidth = 540.0;
+
+  /// Where the war question hangs when it is about a tile at [anchor] (a point on the screen of [size]): beside the tile, on the side
+  /// where it fits, with its point towards the tile. Null, and then the usual dialog, when there is no anchor, the tile is off the
+  /// screen, or the screen is too narrow for a bubble on either side of the tile (a phone).
+  static ({double left, double top, bool toTheRight, double pointerTop})? _bubbleAt(Offset? anchor, Size size) {
+    if (anchor == null || !(Offset.zero & size).contains(anchor)) return null;
+    const gap = 46.0, navWidth = 100.0, edge = 12.0;
+    final right = anchor.dx + gap;
+    final left = anchor.dx - gap - _bubbleWidth;
+    final toTheRight = right + _bubbleWidth <= size.width - edge;
+    if (!toTheRight && left < navWidth) return null;
+    final top = (anchor.dy - 64).clamp(64.0, math.max(64.0, size.height - 420)).toDouble();
+    return (
+      left: toTheRight ? right : left,
+      top: top,
+      toTheRight: toTheRight,
+      pointerTop: (anchor.dy - 8).clamp(top + 18, top + 300).toDouble(),
+    );
+  }
+
+  /// What a war on [other] would cost [me] in a deep game (null in a classic one): the numbers the computer players use.
+  static WarOutlook? warOutlook(WidgetRef ref, GameState state, String me, String other) => state.diplomacyDeep
+      ? WarOutlook.of(state, me, other,
+          memoryOf: (id) => state.playerManager.isHumanPlayer(id)
+              ? DiplomacyMemory.all
+              : ref.read(gameStateProvider.notifier).aiProfileOf(id).diplomacyMemory)
+      : null;
 
   /// The consequences of a war in a deep game (a4): reputation, what a missing
   /// reason costs, and what the others will think. Numbers from [WarOutlook],
@@ -199,13 +259,13 @@ class Diplomacy3D extends ConsumerWidget {
   }
 
   /// What an offer means, with the real numbers of the rules.
-  static String offerMeaning(ProposalKind kind) => switch (kind) {
+  static String offerMeaning(ProposalKind kind, {int allianceLimit = Diplomacy.maxAlliance}) => switch (kind) {
         ProposalKind.peace =>
           'Ends the war now; war can be declared again after ${Diplomacy.peaceLockRounds} rounds.',
         ProposalKind.pact => 'No attacks for ${Diplomacy.pactRounds} rounds, then peace.',
         ProposalKind.alliance =>
-          'Up to ${Diplomacy.maxAlliance} players, binding for ${Diplomacy.allianceRounds} rounds; allies win together.',
-        ProposalKind.deal => 'Payments are made when you accept; trade, shared sight and guarantees run for their time.',
+          'Up to $allianceLimit players, binding for ${Diplomacy.allianceRounds} rounds; allies win together.',
+        ProposalKind.deal => 'Payments are made when you accept; trade, shared sight, guarantees and passages run for their time.',
       };
 
   void _do(BuildContext context, WidgetRef ref, GameCommand command, [String? done]) {
@@ -293,9 +353,9 @@ class Diplomacy3D extends ConsumerWidget {
                                 'Remembered as traitors: ${d.traitors.map(name).join(', ')}'),
                           ],
                           const SizedBox(height: 18),
-                          const Text(
+                          Text(
                             'Peace is where everybody starts. War is declared by one side. Peace, a pact (10 rounds) '
-                            'and an alliance (15 rounds, up to 3 players) need both sides to say yes. Leaving an '
+                            'and an alliance (15 rounds, up to ${DiplomacyRules.allianceLimit(state)} players) need both sides to say yes. Leaving an '
                             'alliance means peace, not war, and the others remember it. Offers are answered at the '
                             'end of your round.',
                             style: TextStyle(fontSize: 12, color: HudStyle.muted, height: 1.35),
@@ -423,7 +483,7 @@ class Diplomacy3D extends ConsumerWidget {
         Padding(
           key: ValueKey('offer-meaning-${p.from}'),
           padding: const EdgeInsets.only(top: 8),
-          child: Text('${offerMeaning(p.kind)} Expires at the end of this round.',
+          child: Text('${offerMeaning(p.kind, allianceLimit: DiplomacyRules.allianceLimit(state0(ref)))} Expires at the end of this round.',
               style: const TextStyle(color: HudStyle.text, fontSize: 13)),
         ),
         Padding(
@@ -505,7 +565,7 @@ class Diplomacy3D extends ConsumerWidget {
           padding: const EdgeInsets.only(top: 4),
           child: Text(
               'Worth to you: ${signedUnits(once + perRound)} resource units'
-              '${t.hasTech ? ' (the technology, sight and guarantees are not counted)' : t.sight || t.guarantee ? ' (sight and guarantees are not counted)' : ''}',
+              '${t.hasTech ? ' (the technology, sight, guarantees and passages are not counted)' : t.sight || t.guarantee || t.passage ? ' (sight, guarantees and passages are not counted)' : ''}',
               key: ValueKey('deal-offer-worth-${p.from}'),
               style: TextStyle(color: once + perRound >= 0 ? HudStyle.good : HudStyle.bad, fontSize: 12.5, fontWeight: FontWeight.w700)),
         ),
@@ -578,12 +638,7 @@ class Diplomacy3D extends ConsumerWidget {
                 withdrawn: sent.isNotEmpty,
                 facts: warFacts(state, me, other),
                 nameOf: name,
-                outlook: state.diplomacyDeep
-                    ? WarOutlook.of(state, me, other,
-                        memoryOf: (id) => state.playerManager.isHumanPlayer(id)
-                            ? DiplomacyMemory.all
-                            : ref.read(gameStateProvider.notifier).aiProfileOf(id).diplomacyMemory)
-                    : null)),
+                outlook: warOutlook(ref, state, me, other))),
     ];
 
     final deals = state.diplomacy.deals.where((x) => x.involves(me) && x.involves(other)).toList();

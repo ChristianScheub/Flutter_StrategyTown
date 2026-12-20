@@ -117,8 +117,13 @@ enum IncidentKind {
   /// [actor] turned down an offer of peace from [victim].
   peaceRefused('Peace refused', -4, 12),
 
-  /// [actor] had troops in the land of a city of [victim] while at peace.
-  borderViolation('Troops on their land', -8, 20),
+  /// [actor] broke an agreement about the border with [victim]: its troops stood at the border of a border guarantee, or stayed
+  /// in the land of the other after a right of passage ended.
+  borderViolation('Border agreement broken', -8, 20),
+
+  /// Troops of one of [actor] and [victim] stand at the border of the other while the two are at peace or in a pact (counts both
+  /// ways): a sign that either side may attack.
+  borderTension('Troops at the border', -4, 10, symmetric: true),
 
   /// [actor] and [victim] fought the same enemy (counts both ways).
   sharedWar('Common war', 10, 40, symmetric: true),
@@ -269,12 +274,18 @@ class Diplomacy extends Equatable {
 
   DiplomaticStatus status(String a, String b) => relation(a, b).status;
 
-  /// Everybody [id] has an alliance with.
-  Set<String> alliesOf(String id) => {
-        for (final e in relations.entries)
-          if (e.value.status == DiplomaticStatus.alliance && e.key.split('|').contains(id))
-            e.key.split('|').firstWhere((p) => p != id),
-      };
+  /// Everybody [id] has an alliance with. The set is worked out once for each
+  /// diplomacy and player (a diplomacy never changes) and shared: do not change it.
+  Set<String> alliesOf(String id) {
+    final kept = (_alliesKept[this] ??= {});
+    return kept[id] ??= {
+      for (final e in relations.entries)
+        if (e.value.status == DiplomaticStatus.alliance && e.key.split('|').contains(id))
+          e.key.split('|').firstWhere((p) => p != id),
+    };
+  }
+
+  static final Expando<Map<String, Set<String>>> _alliesKept = Expando();
 
   /// The players [id] shares its sight with through a running deal in round [turn].
   Set<String> sightPartnersOf(String id, int turn) => {
@@ -284,6 +295,14 @@ class Diplomacy extends Equatable {
 
   /// [id] and its allies.
   Set<String> groupOf(String id) => {id, ...alliesOf(id)};
+
+  /// Whether [a] and [b] have a right of passage through a running deal in round [turn] (each may cross the land of the other).
+  bool hasPassage(String a, String b, int turn) {
+    for (final d in deals) {
+      if (d.terms.passage && turn < d.until && d.involves(a) && d.involves(b)) return true;
+    }
+    return false;
+  }
 
   Diplomacy copyWith({
     DiplomaticStatus? defaultStatus,

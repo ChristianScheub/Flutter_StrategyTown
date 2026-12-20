@@ -96,9 +96,13 @@ class Architect extends CivilianUnit implements BuilderUnit {
       return false;
     }
     
-    // Prüfe, ob das Feld für den Bau geeignet ist
-    if (tile.type == TileType.water ||
-        tile.type == TileType.mountain || 
+    // Prüfe, ob das Feld für den Bau geeignet ist. Mauern und Türme stehen
+    // auf jedem begehbaren Land (auch Wald, Weizen, Stein, Eisen); alles
+    // andere nur auf freiem Gelände ohne Berg.
+    if (Tile.isDefence(buildingType)) {
+      if (!tile.canBuildDefenceOn) return false;
+    } else if (tile.type == TileType.water ||
+        tile.type == TileType.mountain ||
         tile.hasBuilding) {
       return false;
     }

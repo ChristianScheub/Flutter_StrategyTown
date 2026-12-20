@@ -2,6 +2,7 @@ import 'dart:math' show max, min;
 import '../../models/map/position.dart';
 import '../../models/buildings/building.dart';
 import '../../models/buildings/building_abilities.dart';
+import '../../models/game_rng.dart';
 import '../../models/game/game_state.dart';
 import '../../models/resource/resource.dart';
 import '../../models/units/unit.dart';
@@ -15,6 +16,7 @@ import 'ai_plan.dart';
 import 'ai_profile.dart';
 import 'ai_threat.dart';
 import 'ai_view.dart';
+import 'fortify_module.dart';
 import 'event_response.dart';
 
 /// Decides what to train this turn and where. Workers and settlers come from
@@ -149,7 +151,7 @@ class TrainingModule {
   bool get _siegeCrew => plan.allFronts && AiExperiment.on('siegeCrew') && plan.targetOwner != null;
 
   int _architectsWanted(AiView v) =>
-      (_siegeCrew ? _crewExtra : 0) + _architectsBase(v);
+      (_siegeCrew ? _crewExtra : 0) + _architectsBase(v) + (mem.fort.job.isEmpty ? 0 : FortifyModule.extraArchitects);
 
   /// Settlers on the way at once: one, and with the improved logic ('expandMax')
   /// two once the stores are full (the land goes to whoever gets there first).
@@ -181,14 +183,33 @@ class TrainingModule {
     for (final trainer in trainers) {
       for (final t in trainer.trainableUnits) {
         if (!_isMilitary(t) || !ResearchRules.canTrain(s.state, s.playerId, t)) continue;
-        final unit = UnitFactory.createUnit(t, at ??= v.myCities.first.position, ownerID: s.playerId);
-        if (unit.isSiege != siege) continue;
+        final facts = _factsOf(t, at ??= v.myCities.first.position);
+        if (facts.siege != siege) continue;
         // Knights stay a late, iron-rich choice as before.
         if (t == UnitType.knight && !(v.amount(ResourceType.iron) >= 90 && v.turn >= 40)) continue;
-        options[t] = AiView.strengthOf(unit);
+        options[t] = facts.strength;
       }
     }
     return (options.keys.toList()..sort((a, b) => options[b]!.compareTo(options[a]!)));
+  }
+
+  /// What the table says of a unit of each type, found from a unit made once.
+  /// Making one draws an id: a later question draws that id too (without the
+  /// text), so the ids of the units made after it are the same.
+  static final List<_UnitFacts?> _facts = List.filled(UnitType.values.length, null);
+
+  _UnitFacts _factsOf(UnitType t, Position at) {
+    final known = _facts[t.index];
+    if (known != null) {
+      GameRng.skipId();
+      return known;
+    }
+    final before = GameRng.idCalls;
+    final unit = UnitFactory.createUnit(t, at, ownerID: s.playerId);
+    // A type that draws other than one id is not kept (made anew each time).
+    final facts = _UnitFacts(unit.isSiege, AiView.strengthOf(unit), unit.combatCapability?.attackRange ?? 1);
+    if (GameRng.idCalls - before == 1) _facts[t.index] = facts;
+    return facts;
   }
 
   /// My barracks and fortresses that are not under enemy tower fire; the
@@ -216,12 +237,7 @@ class TrainingModule {
   UnitType _militaryType(AiView v) {
     final options = _fighters(v, siege: false);
     if (options.isEmpty) return UnitType.soldierTroop;
-    bool ranged(UnitType t) =>
-        (UnitFactory.createUnit(t, v.myCities.first.position, ownerID: s.playerId)
-                .combatCapability
-                ?.attackRange ??
-            1) >
-        1;
+    bool ranged(UnitType t) => _factsOf(t, v.myCities.first.position).range > 1;
     final army = v.army;
     final rangedCount = army.where((u) => (u.combatCapability?.attackRange ?? 1) > 1).length;
     // The dial moves the wished share of ranged soldiers (0.5 as always).
@@ -321,4 +337,12 @@ class TrainingModule {
     }
     return false;
   }
+}
+
+/// What the unit table says of a unit type (see [TrainingModule._factsOf]).
+final class _UnitFacts {
+  final bool siege;
+  final double strength;
+  final int range;
+  const _UnitFacts(this.siege, this.strength, this.range);
 }

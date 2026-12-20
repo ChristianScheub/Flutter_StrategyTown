@@ -1,0 +1,135 @@
+import '../models/game/game_events.dart';
+import '../models/game/game_state.dart';
+import '../models/list_changes.dart';
+import '../models/map/position.dart';
+import '../models/map/tile.dart';
+import '../models/units/unit.dart';
+import 'air_rules.dart';
+import '../models/game/diplomacy.dart' show DiplomaticStatus;
+import 'nearest_tile.dart';
+import 'territory.dart';
+import 'territory_rules.dart';
+
+/// The one place where units that stand on land they have no right to be on are moved out (concept ConceptBorder.md, 6.2,
+/// P-08, ADR-006). The path finder treats the land of a player at peace as closed, so a unit that stands in it, because a
+/// peace treaty followed a war or a city was founded or grew around it, could hardly move any more: it is moved to the nearest
+/// tile it may stand on. A unit on a tile of its own (an enclave) stands on its own land and stays; leaving it is a crossing
+/// like any other.
+abstract final class TerritoryExpulsion {
+  /// How far (Manhattan distance) a unit is looked for a tile; beyond it, or when there is none, it stays.
+  static const int searchLimit = 30;
+
+  /// [state] with every stranded unit moved to the nearest tile it may stand on, and what happened to each of them (a unit
+  /// that has no tile within reach stays and is told of once: asking again for the same unit on the same tile adds nothing).
+  /// The same state when nobody can be moved and nothing is new. Passengers go with their boat. Deterministic: the units in the
+  /// order of the list, each to the first tile of a ring search with a fixed tie order ([NearestTile]).
+  static (GameState, List<Expulsion>) settle(GameState state) {
+    final land = Territory.of(state);
+    if (land.owners.isEmpty) return (state, const []);
+    final closedFor = <String, ClosedLand>{};
+    ClosedLand closed(String player) => closedFor[player] ??= TerritoryRules.closedLand(state, player);
+    final aboard = {for (final ids in state.cargo.values) ...ids};
+    final stranded = <int>[];
+    for (var i = 0; i < state.units.length; i++) {
+      final u = state.units[i];
+      if (!aboard.contains(u.id) && closed(u.ownerID).closedAt(u.position.x, u.position.y)) stranded.add(i);
+    }
+    if (stranded.isEmpty) return (state, const []);
+
+    final units = [...state.units];
+    // Who stands where and what is built where, to keep clear of what would be in the way.
+    final standing = <int, List<String>>{};
+    for (final u in units) {
+      if (!aboard.contains(u.id)) (standing[Position.hashKey(u.position.x, u.position.y)] ??= []).add(u.ownerID);
+    }
+    final buildingAt = <int, String>{for (final b in state.buildings) Position.hashKey(b.position.x, b.position.y): b.ownerID};
+    final told = {
+      for (final e in state.events.expulsions)
+        if (e.to == null) e.unitId: e.from,
+    };
+    final report = <Expulsion>[];
+    final changed = <int>[];
+    final moved = <String, Position>{};
+    for (final i in stranded) {
+      final u = units[i];
+      final to = _where(state, land, closed(u.ownerID), u, standing, buildingAt);
+      if (to == null) {
+        if (told[u.id] != u.position) {
+          report.add(Expulsion(
+              round: state.turn,
+              unitId: u.id,
+              unitType: u.type,
+              owner: u.ownerID,
+              landOwner: land.ownerIdAt(u.position.x, u.position.y)!,
+              from: u.position,
+              to: null,
+              fights: _fights(u)));
+        }
+        continue;
+      }
+      report.add(Expulsion(
+          round: state.turn,
+          unitId: u.id,
+          unitType: u.type,
+          owner: u.ownerID,
+          landOwner: land.ownerIdAt(u.position.x, u.position.y)!,
+          from: u.position,
+          to: to,
+          fights: _fights(u)));
+      standing[Position.hashKey(u.position.x, u.position.y)]?.remove(u.ownerID);
+      (standing[Position.hashKey(to.x, to.y)] ??= []).add(u.ownerID);
+      units[i] = u.copyWith(position: to);
+      changed.add(i);
+      moved[u.id] = to;
+    }
+    if (report.isEmpty) return (state, const []);
+    final events = state.events.withExpulsions(report);
+    if (moved.isEmpty) return (state.copyWith(events: events), report);
+    // Passengers travel with their boat.
+    final places = {for (var i = 0; i < units.length; i++) units[i].id: i};
+    for (final entry in state.cargo.entries) {
+      final to = moved[entry.key];
+      if (to == null) continue;
+      for (final id in entry.value) {
+        final i = places[id];
+        if (i == null) continue;
+        units[i] = units[i].copyWith(position: to);
+        changed.add(i);
+      }
+    }
+    ListChanges.replaced(units, state.units, changed..sort());
+    return (state.copyWith(units: units, events: events), report);
+  }
+
+  static bool _fights(Unit u) => u.isCombatUnit && u.type != UnitType.commander;
+
+  /// The nearest tile [u] may stand on: open to its owner, of the right kind for the unit (an aircraft within fuel range of an
+  /// airfield), with no building of another player and no unit of another player on it (a second try accepts units of players it
+  /// is not at war with). Null: none within the limit.
+  static Position? _where(GameState state, Territory land, ClosedLand closed, Unit u, Map<int, List<String>> standing,
+      Map<int, String> buildingAt) {
+    final map = state.map;
+    final needsFuel = u.isAir && u.spec.fuel > 0;
+    bool fits(int x, int y) {
+      if (closed.closedAt(x, y)) return false;
+      final at = Position(x: x, y: y);
+      if (!map.isValidPosition(at)) return false;
+      final built = buildingAt[Position.hashKey(x, y)];
+      if (built != null && built != u.ownerID) return false;
+      if (u.isAir) return !needsFuel || (AirRules.fuelSlack(state, u, at) ?? -1) >= 0;
+      final tile = map.getTileAt(x, y);
+      if (u.isNaval) return tile.type == TileType.water && !state.hasDamAt(at);
+      return tile.isWalkable || (tile.type == TileType.water && state.hasDamAt(at));
+    }
+
+    for (var pass = 0; pass < 2; pass++) {
+      final found = NearestTile.find(u.position, (x, y) {
+        if (!fits(x, y)) return false;
+        final others = standing[Position.hashKey(x, y)]?.where((o) => o != u.ownerID) ?? const <String>[];
+        return pass == 0 ? others.isEmpty : !others.any((o) => state.diplomacy.status(u.ownerID, o) == DiplomaticStatus.war);
+      }, maxDistance: searchLimit);
+      if (found != null) return found;
+    }
+    return null;
+  }
+}

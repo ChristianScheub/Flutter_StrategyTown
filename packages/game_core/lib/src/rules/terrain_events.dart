@@ -8,13 +8,15 @@ import '../models/game/game_state.dart';
 import '../models/map/position.dart';
 import '../models/map/tile.dart';
 import '../models/map/tile_map.dart';
-import '../models/map/world_gen.dart';
+import 'package:game_world/game_world.dart' show WorldKind;
 import '../models/resource/resource.dart';
 import '../models/units/unit.dart';
 import 'city_area.dart';
 import 'diplomacy_rules.dart';
 import 'event_rules.dart';
+import 'nearest_tile.dart';
 import 'path_finder.dart';
+import 'territory_rules.dart';
 
 /// What a flood (or a drought) knows about one player: the land that will lie
 /// under water, ring by ring, and the water it comes from.
@@ -190,13 +192,14 @@ class TerrainEvents {
   static final Map<String, ({List<Position> rivers, List<Position> coast})> _scans = {};
 
   /// The river tiles and the coast of seas and lakes round ([home]), worked
-  /// out from a map made from the seed alone (so it never depends on what has
-  /// happened to the real one, and the same on every run).
+  /// out from a map made from the seed alone (and the fixed map of a scenario,
+  /// if the game has one), so it never depends on what has happened to the real
+  /// one, and the same on every run.
   static ({List<Position> rivers, List<Position> coast}) scan(GameState state, Position home) {
-    final k = '${state.map.seed}|${state.map.style.name}|${home.x},${home.y}';
+    final k = '${state.map.seed}|${state.map.style.name}|${state.map.mapId}|${home.x},${home.y}';
     final known = _scans[k];
     if (known != null) return known;
-    final fresh = TileMap(seed: state.map.seed, style: state.map.style);
+    final fresh = state.map.pristine();
     final rivers = <Position>[];
     final coast = <Position>[];
     bool water(int x, int y) => fresh.getTileAt(x, y).type == TileType.water;
@@ -595,12 +598,13 @@ class TerrainEvents {
       (occupied[key(u.position.x, u.position.y)] ??= []).add(u.ownerID);
     }
     final built = {for (final b in state.buildings) key(b.position.x, b.position.y)};
+    final closedFor = <String, ClosedLand>{};
     for (var i = 0; i < units.length; i++) {
       final u = units[i];
       if (u.isNaval || u.isAir || state.isEmbarked(u.id)) continue;
       final k = key(u.position.x, u.position.y);
       if (!keys.contains(k)) continue;
-      final to = _nearestDry(state, u, keys, occupied, built);
+      final to = _nearestDry(state, u, keys, occupied, built, closedFor[u.ownerID] ??= TerritoryRules.closedLand(state, u.ownerID));
       final hurt = EventRules.withHealth(u, max(1, u.currentHealth - (u.maxHealth * unitLoss / 100).round()));
       units[i] = to == null ? hurt : hurt.copyWith(position: to);
       if (to != null) {
@@ -613,31 +617,20 @@ class TerrainEvents {
     return (state.copyWith(units: units), moved);
   }
 
-  /// The nearest tile [u] can stand on that is not one of [keys]: empty and
-  /// without a building if there is one, else with units of friends only.
-  static Position? _nearestDry(GameState state, Unit u, Set<int> keys, Map<int, List<String>> occupied, Set<int> built) {
-    final from = u.position;
+  /// The nearest tile [u] can stand on that is not one of [keys] and not closed land: empty and without a building if there is
+  /// one, else with units of friends only.
+  static Position? _nearestDry(
+      GameState state, Unit u, Set<int> keys, Map<int, List<String>> occupied, Set<int> built, ClosedLand closed) {
     for (var pass = 0; pass < 2; pass++) {
-      for (var d = 1; d <= 30; d++) {
-        for (var dy = -d; dy <= d; dy++) {
-          final rest = d - dy.abs();
-          for (final dx in rest == 0 ? [0] : [-rest, rest]) {
-            final x = from.x + dx, y = from.y + dy;
-            final k = key(x, y);
-            if (keys.contains(k) || built.contains(k)) continue;
-            final t = state.map.getTileAt(x, y);
-            if (!t.isWalkable) continue;
-            final here = occupied[k];
-            if (pass == 0) {
-              if (here != null && here.isNotEmpty) continue;
-            } else if (here != null && here.any((o) => o != u.ownerID && DiplomacyRules.atWar(state, u.ownerID, o))) {
-              continue;
-            }
-            return Position(x: x, y: y);
-          }
-        }
-        // Ties by (y, x): the rows above are tried first (dy runs from -d).
-      }
+      final found = NearestTile.find(u.position, (x, y) {
+        final k = key(x, y);
+        if (keys.contains(k) || built.contains(k) || closed.closedAt(x, y)) return false;
+        if (!state.map.getTileAt(x, y).isWalkable) return false;
+        final here = occupied[k];
+        if (pass == 0) return here == null || here.isEmpty;
+        return here == null || !here.any((o) => o != u.ownerID && DiplomacyRules.atWar(state, u.ownerID, o));
+      });
+      if (found != null) return found;
     }
     return null;
   }

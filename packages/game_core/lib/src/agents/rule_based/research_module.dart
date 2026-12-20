@@ -260,7 +260,7 @@ class ResearchModule {
   BuildingType? _nextLandmark(AiView v) {
     final area = CityArea.of(s.state);
     final big = v.myCities.where((c) => CityArea.landmarkSlotsFor(c.level) >
-        area.buildingsIn(s.state, c.id).where((b) => landmarkTypes.contains(b.type)).length);
+        area.countIn(s.state, c.id, (b) => landmarkTypes.contains(b.type)));
     if (big.isEmpty) return null;
     final cost = baseBuildingCosts[BuildingType.granary]!;
     // Only out of plenty: twice the price in the stores.
@@ -496,9 +496,9 @@ class ResearchModule {
     return sum;
   }
 
-  /// The strength a tower is counted as for the fortification line: about a
-  /// strong unit, as its level raises both its damage and its health.
-  static const double _towerWorth = 30;
+  /// The strength a tower is counted as for the fortification line: about two
+  /// strong units, as its level raises both its damage and its health.
+  static const double _towerWorth = 60;
 
   /// Mastery starts from this era: its first levels cost little and help
   /// every fight from then on.

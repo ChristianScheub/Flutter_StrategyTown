@@ -3,10 +3,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../services/game/game_state_notifier.dart' show gameMapControllerProvider;
+import '../providers/scenario_providers.dart';
 import '../widgets/mini_map.dart';
 import '../widgets/unified_action_panel.dart';
 import '../widgets/game_map.dart';
 import '../ui3d/hud/action_panel_3d.dart';
+import '../ui3d/hud/border_prompt.dart';
 import '../ui3d/plan/wall_plan_runner.dart';
 import '../ui3d/plan/wall_plan_ui.dart';
 import '../ui3d/hud/wall_plan_3d.dart';
@@ -29,16 +31,11 @@ import '../ui3d/hud/weather_report.dart';
 import '../ui3d/render/city_zones.dart';
 import '../ui3d/render/defense_view.dart';
 import '../ui3d/render/event_marks.dart';
+import '../ui3d/render/land_signs.dart';
+import '../ui3d/render/territory_view.dart';
 import '../ui3d/render/scene_painter.dart' show OwnerColors;
 import '../ui3d/troops/troop.dart';
 import '../ui3d/render/scene_painter.dart' show PlacementGhost;
-import '../ui3d/widgets/flat_map_view.dart';
-import '../ui3d/widgets/game_map_3d.dart';
-import '../widgets/resource_panel.dart';
-import '../widgets/turn_info_panel.dart';
-import '../widgets/save_load_dialog.dart';
-import 'diplomacy_screen.dart';
-import 'research_screen.dart';
 import '../services/save_game_service.dart';
 import '../services/recording/auto_saver.dart';
 import '../services/recording/recording_save.dart';
@@ -46,14 +43,25 @@ import '../services/recording/recording_session.dart';
 import '../services/auto_harvest/auto_harvest_messages.dart';
 import '../services/auto_harvest/auto_harvest_provider.dart';
 import '../services/auto_upgrade/auto_upgrade_provider.dart';
-import '../widgets/auto_upgrade_sheet.dart';
-import '../widgets/worker_autopilot_sheet.dart';
+import '../ui3d/hud/autopilot_hub.dart';
+import '../services/autopilot/hub_provider.dart';
+import '../services/autopilot/autopilot_areas.dart';
+import '../services/autopilot/research_provider.dart';
+import '../services/autopilot/architect_provider.dart';
+import '../services/autopilot/training_provider.dart';
+import '../services/autopilot/repair_provider.dart';
+import '../services/autopilot/rotation_provider.dart';
+import '../ui3d/hud/plan_panel.dart';
+import '../ui3d/hud/mode_chip.dart';
+import '../ui3d/hud/round_digest_sheet.dart';
+import '../services/autopilot/round_digest.dart';
+import '../services/autopilot/mode_provider.dart';
+import '../services/autopilot/architect_sites.dart';
 import '../services/auto_harvest/auto_harvest_save.dart';
 import '../services/auto_harvest/auto_travel_service.dart';
 import '../services/auto_harvest/send_build.dart';
 import '../services/wall_chain.dart';
-import 'start/new_game_screen.dart';
-import '../widgets/new_game_dialog.dart';
+import 'start/game_setup_screen.dart';
 import '../ui3d/hud/send_build_sheet.dart';
 import '../ui3d/hud/tile_strip_3d.dart';
 import '../widgets/auto_explore_button.dart';
@@ -72,10 +80,18 @@ import '../ui3d/army/march_cards.dart';
 import '../utils/unit_names.dart';
 import 'package:game_core/game_core.dart';
 import '../utils/amounts.dart';
+import '../ui3d/hud/territory_layer.dart';
 import '../ui3d/hud/world_overview.dart';
+import '../ui3d/hud/first_steps_view.dart';
+import '../ui3d/hud/hud_nav.dart';
+import '../services/first_steps/first_steps.dart';
+import 'start/start_screen.dart' show HowToPlayDialog;
 import '../widgets/explore_marks.dart';
 import '../widgets/founding_go_button.dart';
 import '../widgets/founding_view.dart';
+import '../ui_scene/map_render_input.dart';
+import '../ui_scene/map_renderer.dart';
+import '../ui_scene/map_style.dart';
 
 part 'game_screen_army.dart';
 
@@ -103,8 +119,8 @@ Widget? unitPanelExtras(Widget? travel, Widget? walls) {
 String playerName(GameState state, String playerId) => state.playerManager.getPlayer(playerId)?.name ?? playerId;
 
 class GameScreen extends ConsumerStatefulWidget {
-  /// The setup of a game that was just started from the start screen: the map opens at
-  /// the zoom it asked for, on the player's own units.
+  /// The setup of a game that was just started from the start screen (a new game starts
+  /// the first-steps list, a loaded one does not).
   final GameSetup? startSetup;
 
   const GameScreen({super.key, this.startSetup});
@@ -122,6 +138,10 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
 
   /// 3D: the building a pressed or hovered build button would put down.
   final ValueNotifier<PlacementGhost?> _ghost = ValueNotifier(null);
+
+  /// The digest and the hand-back round of the full mode that were shown already.
+  RoundDigest? _shownDigest;
+  int? _shownBack;
 
   /// 3D: the wall plan being laid out and what the map shows of plans.
   final WallPlanUi _walls = WallPlanUi();
@@ -168,6 +188,11 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
 
   /// 3D: the march being prepared (who goes where), before it is given.
   _MarchDraft? _march;
+
+  /// Whether a war question is open (a second tap meanwhile is ignored) and, for the march card, the owners of the last answer of
+  /// `AutoTravelService.warOwners` with what it was asked about (the card is built often, the search is not).
+  bool _asking = false;
+  ({_MarchDraft draft, Object diplomacy, Set<String> owners})? _marchOwners;
 
   /// 3D: units waiting for the player to tap where they march ("Send to…"
   /// of the army overview, "New target" of a march).
@@ -230,6 +255,14 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
   GameState? _knownState;
   Vision? _knownVision;
 
+  /// The name signs of the lands the player knows, while the borders and the names are shown (empty: none).
+  List<LandSign> _landSigns(GameState gameState) {
+    if (!ref.watch(territoryLayerProvider) || !ref.watch(landNamesProvider)) return const [];
+    final known = _known(gameState);
+    final view = TerritoryView.of(known, gameState.currentPlayerId, seen: _explored.mask, seenStamp: _explored.maskStamp);
+    return view == null ? const [] : LandSigns.of(known, gameState.currentPlayerId, view);
+  }
+
   GameState _known(GameState state) {
     if (!state.fogOfWar) return state;
     if (!identical(_knownOf, state)) {
@@ -281,52 +314,64 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
 
   void _update(VoidCallback fn) => setState(fn);
 
-  /// The map is drawn in 3D (options menu, remembered; off by default).
-  bool _map3d = false;
-
-  /// The view of the 2D map when 3D was switched on: 3D starts there.
-  FlatMapView? _map3dStart;
-
-  /// A place below the theme of the 3D interface, so dialogs opened while
-  /// the 3D map is on look like it.
+  /// A place below the theme of the 3D interface, so dialogs opened from here
+  /// look like it.
   BuildContext? _hudContext;
 
   BuildContext get _dialogContext {
     final hud = _hudContext;
-    return _map3d && hud != null && hud.mounted ? hud : context;
+    return hud != null && hud.mounted ? hud : context;
   }
 
-  /// The 2D map, or the 3D map made from it when switched on. The 3D map
-  /// shows the 2D map by itself if it fails.
-  Widget _withMapMode(GameMap map, GameState gameState, ResolvedSelection selection) => !_map3d
-      ? map
-      : GameMap3D.fromGameMap(map,
-          ghost: _ghost,
-          wallPlan: _walls.view,
-          planInput: _walls.input,
-          frame: _walls.frame,
-          covered: _mapCover,
-          defense: DefenseView.of(_known(gameState), gameState.currentPlayerId,
-              selected: selection.selectedBuilding,
-              all: _defenseView,
-              unit: selection.selectedUnit,
-              moves: map.validMovePositions),
-          cityZones: CityZoneView.of(gameState, gameState.currentPlayerId,
-              unit: selection.selectedUnit, building: selection.selectedBuilding, pickFor: _sitePick(gameState)),
-          focusTarget: selection.selectedUnit == null ? null : _focusTarget,
-          attackTargets: selection.selectedUnit == null
-              ? const {}
-              : CombatPreview.targets(gameState, selection.selectedUnit!),
-          onTroopTap: _selectTroop,
-          passengers: {for (final list in gameState.cargo.values) ...list},
-          start: _map3dStart,
-          controlsInsets: GameHud3D.mapInsets,
-          showPosition: false,
-          onFallback: (_) {
-          setState(() => _map3d = false);
-          ScaffoldMessenger.of(context)
-              .showSnackBar(const SnackBar(content: Text('The 3D map could not be drawn. Showing the 2D map.')));
+  /// The map in the style the player chose (More > Settings): the classic 3D map
+  /// or the realistic one. Both are made from the flat map's description, and
+  /// the realistic one shows the classic map if it cannot start.
+  Widget _mapOf(GameMap map, GameState gameState, ResolvedSelection selection) {
+    final input = MapRenderInput(
+        map: map,
+        ghost: _ghost,
+        wallPlan: _walls.view,
+        planInput: _walls.input,
+        frame: _walls.frame,
+        covered: _mapCover,
+        defense: DefenseView.of(_known(gameState), gameState.currentPlayerId,
+            selected: selection.selectedBuilding,
+            all: _defenseView,
+            unit: selection.selectedUnit,
+            moves: map.validMovePositions),
+        cityZones: CityZoneView.of(gameState, gameState.currentPlayerId,
+            unit: selection.selectedUnit, building: selection.selectedBuilding, pickFor: _sitePick(gameState)),
+        // The borders of the land the player knows: its perceived buildings, where it has been.
+        territory: ref.watch(territoryLayerProvider)
+            ? TerritoryView.of(_known(gameState), gameState.currentPlayerId, seen: _explored.mask, seenStamp: _explored.maskStamp)
+            : null,
+        landTint: ref.watch(landTintProvider),
+        landNames: ref.watch(landNamesProvider),
+        landSigns: _landSigns(gameState),
+        onLandTint: () => ref.read(landTintProvider.notifier).update((on) => !on),
+        onLandNames: () => ref.read(landNamesProvider.notifier).update((on) => !on),
+        focusTarget: selection.selectedUnit == null ? null : _focusTarget,
+        attackTargets: selection.selectedUnit == null
+            ? const {}
+            : CombatPreview.targets(gameState, selection.selectedUnit!),
+        onTroopTap: _selectTroop,
+        passengers: {for (final list in gameState.cargo.values) ...list},
+        controlsInsets: GameHud3D.mapInsetsFor(context),
+        showPosition: false,
+        factions: ref.read(factionViewProvider),
+        onFallback: (_) {
+          if (!mounted) return;
+          final style = ref.read(mapStyleProvider);
+          ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+              content: Text(style == MapStyle.realistic
+                  ? 'The realistic map cannot run here. Showing the classic map.'
+                  : 'The 3D map could not be drawn. Showing the flat map.')));
         });
+    // One key per style, so switching builds the other renderer from scratch
+    // (and frees the first).
+    final style = ref.watch(mapStyleProvider);
+    return mapRendererOf(style).build(input, key: ValueKey(style));
+  }
 
   @override
   void didChangeDependencies() {
@@ -352,6 +397,32 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
       showAutoHarvestNotices(context, notices);
     };
     final autoUpgrade = ref.read(autoUpgradeProvider);
+    ref.read(autopilotHubProvider);
+    ref.read(architectAutopilotProvider).onNotices = (notices) {
+      if (!mounted) return;
+      if (_intoReport(RoundReport.fromNotices(ref.read(gameStateProvider), notices))) return;
+      showAutoHarvestNotices(context, notices);
+    };
+    ref.read(trainingAutopilotProvider).onNotices = (notices) {
+      if (!mounted) return;
+      if (_intoReport(RoundReport.fromNotices(ref.read(gameStateProvider), notices))) return;
+      showAutoHarvestNotices(context, notices);
+    };
+    ref.read(repairAutopilotProvider).onNotices = (notices) {
+      if (!mounted) return;
+      if (_intoReport(RoundReport.fromNotices(ref.read(gameStateProvider), notices))) return;
+      showAutoHarvestNotices(context, notices);
+    };
+    ref.read(rotationAutopilotProvider).onNotices = (notices) {
+      if (!mounted) return;
+      if (_intoReport(RoundReport.fromNotices(ref.read(gameStateProvider), notices))) return;
+      showAutoHarvestNotices(context, notices);
+    };
+    ref.read(researchAutopilotProvider).onNotices = (notices) {
+      if (!mounted) return;
+      if (_intoReport(RoundReport.fromNotices(ref.read(gameStateProvider), notices))) return;
+      showAutoHarvestNotices(context, notices);
+    };
     AutoHarvestSave.upgradeToSave = () => autoUpgrade.settings;
     autoUpgrade.onNotices = (notices) {
       if (!mounted) return;
@@ -374,9 +445,6 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
       if (_intoReport(entries)) return;
       showWallPlanNotices(_dialogContext, notices);
     };
-    SettingsService.loadMap3d().then((on) {
-      if (on && mounted) setState(() => _map3d = true);
-    });
     SettingsService.loadCoachSeen('rank').then((seen) => _rankTipSeen = seen);
     SettingsService.loadEraCoachSeen().then((seen) {
       if (!seen && mounted) setState(() => _eraCoachOpen = true);
@@ -392,66 +460,60 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
       if (ref.read(gameControllerProvider).getAllPlayerIds().isEmpty) {
         _newGame(cancellable: false);
       } else {
-        // The game was started or loaded before this screen was opened, so no change of it was
-        // heard here: start its recording (and take over what a loaded game brought) now.
+        // The game was started or loaded before this screen was opened, so its generation was not heard here: begin
+        // its recording (and take over what a loaded game brought) now.
         final state = ref.read(gameStateProvider);
-        _trackExplored(null, state);
+        _onNewGame(state);
         final setup = widget.startSetup;
         if (setup != null) {
-          // A game just started from the start screen: open on the player's own units.
-          final mine = state.units.where((u) => u.ownerID == state.currentPlayerId).firstOrNull;
-          _gameMapController.setZoom?.call(setup.mapSize.initialZoom);
-          if (mine != null) _gameMapController.jumpToPosition?.call(mine.position);
+          // A game just started from the start screen.
+          ref.read(firstStepsProvider).startNewGame();
+        } else {
+          ref.read(firstStepsProvider).loadedGame();
         }
       }
     });
   }
 
-  /// Remembers what the current player has seen. A new game, a loaded game or
-  /// another player starts the picture again.
-  void _trackExplored(GameState? before, GameState next) {
-    final fresh = SaveGameService.pendingExplored != null ||
-        before == null ||
-        next.turn < before.turn ||
-        next.currentPlayerId != before.currentPlayerId ||
-        next.playerManager.playerIds.length != before.playerManager.playerIds.length;
-    // A loaded game brings the recording it was saved with (an empty one for an old save).
+  /// What belongs to one game begins again: the picture of what was seen (a loaded game brings what it had seen), the
+  /// recording (a loaded game brings the recording it was saved with, an empty one for an old save) and the autosaver.
+  /// Called for every game that enters (the game generation went up) and for a game that was there before the screen opened.
+  void _onNewGame(GameState game) {
     final loadedRecording = RecordingSave.pending;
     RecordingSave.pending = null;
-    final restart = before == null ||
-        next.turn < before.turn ||
-        next.playerManager.playerIds.length != before.playerManager.playerIds.length ||
-        SaveGameService.pendingExplored != null ||
-        loadedRecording != null;
-    if (restart) _autoSaver.reset();
-    if (restart && !next.isGameOver) {
-      RecordingSession.start(next, previous: loadedRecording);
-    }
-    if (fresh) {
-      _explored.clear();
-      // A loaded game brings what it had seen.
-      final saved = SaveGameService.pendingExplored;
-      SaveGameService.pendingExplored = null;
-      if (saved != null) _explored.restore(saved);
-    }
-    _explored.see(next, next.currentPlayerId);
+    _autoSaver.reset();
+    if (!game.isGameOver) RecordingSession.start(game, previous: loadedRecording);
+    _explored.clear();
+    final saved = SaveGameService.pendingExplored;
+    SaveGameService.pendingExplored = null;
+    if (saved != null) _explored.restore(saved);
+    // Wall plans are not saved: every game begins without them (also a load that looks like the same game).
+    ref.read(wallPlanProvider).clearAll();
+    _seeNow(game);
+  }
+
+  /// Remembers what the current player has seen. Another player starts the picture again (a new game does, see [_onNewGame]).
+  void _trackExplored(GameState? before, GameState next) {
+    if (before != null && next.currentPlayerId != before.currentPlayerId) _explored.clear();
+    _seeNow(next);
+  }
+
+  void _seeNow(GameState game) {
+    _explored.see(game, game.currentPlayerId);
+    // Without fog of war the display shows the whole world, not only what was explored.
+    _explored.showWorld(game);
   }
 
   /// Asks for the rivals, the start distance and the zoom, then starts the game.
   Future<void> _newGame({bool cancellable = true}) async {
-    final saved = await SettingsService.loadGameSetup();
-    if (!mounted) return;
-    // From the menu (a game is running): the same setup screen as on the
-    // start screen, saying that the running game ends ("Back" returns to it).
-    // Without a game nothing can be gone back to: the dialog that must be
-    // answered.
-    final setup = cancellable
-        ? await Navigator.of(context).push<GameSetup>(MaterialPageRoute(
-            builder: (_) => NewGameScreen(initial: saved, runningRound: ref.read(gameStateProvider).turn)))
-        : await NewGameDialog.show(_dialogContext, saved, cancellable: false);
-    if (setup == null || !mounted) return;
-    await SettingsService.saveGameSetup(setup);
+    // From the menu (a game is running): the same setup screen as on the start screen, saying that the running game ends
+    // ("Back" returns to it). Without a game nothing can be gone back to: the screen that must be answered.
+    final choice = await GameSetupScreen.ask(_dialogContext, Scenario.free,
+        runningRound: cancellable ? ref.read(gameStateProvider).turn : null, cancellable: cancellable);
+    if (choice == null || !mounted) return;
+    final setup = choice.setup;
     ref.read(initGameForGuiServiceProvider).initSinglePlayerGame(setup: setup);
+    ref.read(firstStepsProvider).startNewGame();
     final state = ref.read(gameStateProvider);
     final mine = state.units.where((u) => u.ownerID == state.currentPlayerId).firstOrNull;
     _gameMapController.setZoom?.call(setup.mapSize.initialZoom);
@@ -512,8 +574,10 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     // Research finishes when a round ends. Loading or starting a game also
     // changes the research, but that is not news.
     if (after.turn != before.turn + 1) return;
+    // The computer player plays: the digest tells what finished.
+    if (ref.read(modeRunnerProvider).quiet) return;
     // The 3D game tells it in the round report.
-    if (_map3d && _report?.turn == after.turn) return;
+    if (_report?.turn == after.turn) return;
     final me = after.currentPlayerId;
     final done = after
         .researchOf(me)
@@ -539,23 +603,12 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
 
   // The diplomacy screen
   void _showDiplomacy() {
-    if (_map3d) {
-      Diplomacy3D.show(context);
-      return;
-    }
-    Navigator.of(context).push(MaterialPageRoute(
-        fullscreenDialog: true, builder: (_) => const DiplomacyScreen()));
+    Diplomacy3D.show(context);
   }
 
   // The research tree screen
   void _showResearchDialog() {
-    if (_map3d) {
-      TechTree3D.show(context);
-      return;
-    }
-    Navigator.of(context).push(
-      MaterialPageRoute(fullscreenDialog: true, builder: (_) => const ResearchScreen()),
-    );
+    TechTree3D.show(context);
   }
 
   /// The recording of this game: how much there is, saved in the browser's
@@ -647,34 +700,12 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
 
   // Show the save dialog
   void _showSaveDialog() {
-    if (_map3d) {
-      SaveLoad3D.show(context, saving: true);
-      return;
-    }
-    showDialog(
-      context: _dialogContext,
-      builder: (context) => const SaveLoadDialog(isSaving: true),
-    );
+    SaveLoad3D.show(context, saving: true);
   }
   
   // Show the load dialog
   void _showLoadDialog() {
-    if (_map3d) {
-      SaveLoad3D.show(context, saving: false);
-      return;
-    }
-    showDialog(
-      context: _dialogContext,
-      builder: (context) => const SaveLoadDialog(isSaving: false),
-    );
-  }
-
-  // Show multiplayer setup dialog
-  void _showMultiplayerSetupDialog() {
-    showDialog(
-      context: _dialogContext,
-      builder: (context) => _MultiplayerSetupDialog(),
-    );
+    SaveLoad3D.show(context, saving: false);
   }
 
   // Show player management dialog
@@ -709,32 +740,8 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
         : (winners.isNotEmpty
             ? '$winnerNames ${winners.length > 1 ? 'have' : 'has'} taken over. You have no city and no settler left.'
             : 'No human player is left in the game.');
-    if (_map3d) {
-      GameOver3D.show(_dialogContext,
-          victory: humanWon, title: title, text: text, onNewGame: _newGame, onStats: Stats3D.show);
-      return;
-    }
-    showDialog(
-      context: _dialogContext,
-      barrierDismissible: false,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(title),
-        content: Text(text),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(),
-            child: const Text('Close'),
-          ),
-          FilledButton(
-            onPressed: () {
-              Navigator.of(dialogContext).pop();
-              _newGame();
-            },
-            child: const Text('New game'),
-          ),
-        ],
-      ),
-    );
+    GameOver3D.show(_dialogContext,
+        victory: humanWon, title: title, text: text, onNewGame: _newGame, onStats: Stats3D.show);
   }
 
   void _endTurn(GameState gameState) {
@@ -787,11 +794,6 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     final moment = EraMoment.of(next, me, era);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      if (!_map3d) {
-        ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('Era reached: ${moment.roman} ${moment.name}')));
-        return;
-      }
       if (!_eraStampSeen) {
         _eraStampSeen = true;
         SettingsService.saveEraStampSeen();
@@ -839,6 +841,8 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
   /// Units of the player promoted in the round just played: a short banner.
   void _trackPromotions(GameState? previous, GameState next) {
     if (previous == null || !next.isCurrentPlayerHuman || next.turn != previous.turn + 1) return;
+    // The computer player plays: its digest tells about promotions.
+    if (ref.read(modeRunnerProvider).quiet) return;
     final me = next.currentPlayerId;
     final fresh = [
       for (final p in VeteranRules.promotionsOf(next, previous.turn))
@@ -865,6 +869,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     if (previous == null || !next.isCurrentPlayerHuman || next.turn != previous.turn + 1) return;
     final me = next.currentPlayerId;
     if (EraRules.eraOf(next, me) > EraRules.eraOf(previous, me)) return;
+    if (ref.read(modeRunnerProvider).quiet) return;
     final done = next.researchOf(me).completed.difference(previous.researchOf(me).completed);
     final names = [for (final id in done) if (TechTree.standard.byId(id) case final t?) t.name];
     if (names.isEmpty) return;
@@ -1075,7 +1080,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
   bool _intoReport(List<ReportEntry> entries) {
     final state = ref.read(gameStateProvider);
     final report = _report;
-    if (!_map3d || report == null || report.turn != state.turn || !state.isCurrentPlayerHuman) return false;
+    if (report == null || report.turn != state.turn || !state.isCurrentPlayerHuman) return false;
     if (entries.isEmpty) return true;
     final next = report.plus(entries);
     if (mounted) {
@@ -1108,8 +1113,9 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
           return GameHud3D(
             gameState: gameState,
             selection: selection,
-            map: _withMapMode(_gameMap(gameState, selection), gameState, selection),
-            menu: _gameMenu(),
+            map: _mapOf(_gameMap(gameState, selection), gameState, selection),
+            moreMenu: _moreMenu(gameState, enemyCity, army?.needs.length ?? 0),
+            modeChip: const ModeChip(),
             showCombatOdds: troop == null,
             needs: army?.needs.length ?? 0,
             onNeeds: _openArmyOverview,
@@ -1122,7 +1128,6 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
             onMastery: () => TechTree3D.show(_dialogContext, tab: TechTreeTab.mastery),
             onGift: () => EraGiftDialog.show(_dialogContext),
             reportCount: _reportCount(gameState),
-            onReport: _reportCount(gameState) == null ? null : () => setState(() => _reportOpen = !_reportOpen),
             coach: _rankTip && gameState.isCurrentPlayerHuman
                 ? CoachCard(
                     title: 'First promotion',
@@ -1152,7 +1157,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
               gameState: gameState,
               known: _known(gameState),
               selection: selection,
-              details: _actionPanel(_known(gameState), selection, embedded: true),
+              details: _actionPanel(_known(gameState), selection),
               onFoundCity: () => _foundCity(selection.selectedUnit?.position),
               onHarvest: () => controller.harvestResource(),
               onBuild: (type) => controller.buildSelected(type),
@@ -1167,6 +1172,9 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
               onClose: controller.clearSelection,
               onPickSpot: (type) => _pickSpot(selection.selectedUnit, type),
               onMoveCapital: () => _moveCapital(gameState, selection.selectedBuilding),
+              onPlan: selection.selectedBuilding is CityCenter && selection.selectedBuilding!.ownerID == gameState.currentPlayerId
+                  ? () => PlanWindow.show(_dialogContext, selection.selectedBuilding!.id)
+                  : null,
               onAutoRepair: (on) {
                 final b = selection.selectedBuilding;
                 if (b != null) controller.dispatch(SetAutoRepair(gameState.currentPlayerId, b.id, on));
@@ -1186,21 +1194,15 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
             onEndTurn: () => _endTurn(gameState),
             turnBusy: ref.watch(turnRunningProvider),
             onJumpToFirstCity: controller.jumpToFirstCity,
-            onDefenseView: () {
-              setState(() => _defenseView = !_defenseView);
-              final n = gameState.buildings
-                  .where((b) => b.ownerID == gameState.currentPlayerId && DefenseView.reachOf(gameState, b) != null)
-                  .length;
-              _say(_defenseView
-                  ? (n == 0 ? 'Defence view: you have no towers yet.' : 'Defence view: reach of your $n ${n == 1 ? 'tower' : 'towers'}.')
-                  : 'Defence view off.');
-            },
+            onDefenseView: _toggleDefenseView,
             defenseView: _defenseView,
-            onJumpToEnemyHQ: enemyCity ? () => _jumpToEnemyCity(gameState) : null,
             onJumpToSettler: controller.jumpToFirstSettler,
             onResearch: _showResearchDialog,
             onDiplomacy: _showDiplomacy,
             onStats: () => Stats3D.show(context),
+            firstSteps: FirstStepsMapButton(state: gameState, onOpen: _openFirstSteps),
+            calm: ref.watch(modeRunnerProvider).quiet,
+            autoplay: const AutoplayStrip(),
             onSwitchPlayer: _switchToNextPlayer,
             onClearSelection: controller.clearSelection,
             onFocusUnit: (unit) {
@@ -1214,11 +1216,44 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     );
   }
 
-  /// The options menu (top left).
-  Widget _gameMenu() {
-    return PopupMenuButton<String>(
-      icon: const Icon(Icons.menu),
-      onSelected: (value) async {
+  void _toggleDefenseView() {
+    final gameState = ref.read(gameStateProvider);
+    setState(() => _defenseView = !_defenseView);
+    final n = gameState.buildings
+        .where((b) => b.ownerID == gameState.currentPlayerId && DefenseView.reachOf(gameState, b) != null)
+        .length;
+    _say(_defenseView
+        ? (n == 0 ? 'Defence view: you have no towers yet.' : 'Defence view: reach of your $n ${n == 1 ? 'tower' : 'towers'}.')
+        : 'Defence view off.');
+  }
+
+  /// What the More window needs (the entries of the old menu and the things
+  /// that used to be round buttons).
+  MoreMenuData _moreMenu(GameState gameState, bool enemyCity, int needs) {
+    final reportCount = _reportCount(gameState);
+    final me = gameState.currentPlayerId;
+    return MoreMenuData(
+      onAction: (key) => _menuAction(key),
+      canLeaveToMenu: Navigator.of(context).canPop(),
+      hasCity: gameState.buildings.any((b) => b.ownerID == me && b.type == BuildingType.cityCenter),
+      defenseView: _defenseView,
+      onDefenseView: _toggleDefenseView,
+      onWorldMap: () {
+        final now = ref.read(gameStateProvider);
+        WorldOverview.show(_dialogContext, now, _known(now), _explored, factions: ref.read(factionViewProvider));
+      },
+      onJumpToFirstCity: ref.read(gameControllerProvider).jumpToFirstCity,
+      onJumpToSettler: ref.read(gameControllerProvider).jumpToFirstSettler,
+      onJumpToEnemyHQ: enemyCity ? () => _jumpToEnemyCity(gameState) : null,
+      onReport: reportCount == null ? null : () => setState(() => _reportOpen = !_reportOpen),
+      reportCount: reportCount,
+      onNeeds: _openArmyOverview,
+      needs: needs,
+    );
+  }
+
+  /// Runs an entry of the More window (by its key).
+  Future<void> _menuAction(String value) async {
         final gameController = ref.read(gameControllerProvider);
         switch (value) {
           case 'save':
@@ -1247,6 +1282,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
               if (gameState != null) {
                 // Update the game state - use prefixed provider
                 ref.read(gameStateProvider.notifier).loadGameState(gameState);
+                ref.read(firstStepsProvider).loadedGame();
                 if (mounted) {
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(content: Text('Loaded: ${latest['name']}')),
@@ -1263,9 +1299,6 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
               );
             }
             break;
-          case 'multiplayer_setup':
-            _showMultiplayerSetupDialog();
-            break;
           case 'player_management':
             _showPlayerManagementDialog();
             break;
@@ -1274,6 +1307,9 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
             break;
           case 'ai_difficulty':
             _showDifficultyDialog();
+            break;
+          case 'map_style':
+            ref.read(mapStyleProvider.notifier).toggle();
             break;
           case 'new_game':
             _newGame();
@@ -1287,205 +1323,67 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
           case 'recording':
             _showRecordingDialog();
             break;
-          case 'map_3d':
-            _map3dStart = _map3d ? null : FlatMapView.read(context);
-            setState(() => _map3d = !_map3d);
-            SettingsService.saveMap3d(_map3d);
-            break;
           case 'statistics':
             Stats3D.show(context);
             break;
           case 'diplomacy':
             _showDiplomacy();
             break;
-          case 'auto_upgrade':
-            AutoUpgradeSheet.show(context);
+          case 'autopilot':
+            ref.read(firstStepsProvider).triedAutopilot();
+            AutopilotHub.show(context);
             break;
-          case 'worker_autopilot':
-            WorkerAutopilotSheet.show(context);
+          case 'first_steps':
+            _openFirstSteps();
+            break;
+          case 'how_to_play':
+            _howToPlay();
             break;
         }
-      },
-      itemBuilder: (context) {
-        // Wir brauchen gameState hier eigentlich nicht mehr, da wir immer im Mehrspielermodus sind
-        return [
-          const PopupMenuItem(
-            value: 'new_game',
-            child: Row(
-              children: [
-                Icon(Icons.add_circle_outline),
-                SizedBox(width: 8),
-                Text('New Game'),
-              ],
-            ),
-          ),
-          const PopupMenuItem(
-            value: 'save',
-            child: Row(
-              children: [
-                Icon(Icons.save),
-                SizedBox(width: 8),
-                Text('Save Game'),
-              ],
-            ),
-          ),
-          const PopupMenuItem(
-            value: 'load',
-            child: Row(
-              children: [
-                Icon(Icons.folder_open),
-                SizedBox(width: 8),
-                Text('Load Game'),
-              ],
-            ),
-          ),
-          const PopupMenuItem(
-            value: 'autosave',
-            child: Row(
-              children: [
-                Icon(Icons.flash_on),
-                SizedBox(width: 8),
-                Text('Quick Save'),
-              ],
-            ),
-          ),
-          const PopupMenuItem(
-            value: 'load_autosave',
-            child: Row(
-              children: [
-                Icon(Icons.flash_auto),
-                SizedBox(width: 8),
-                Text('Load Last Autosave'),
-              ],
-            ),
-          ),
-          const PopupMenuDivider(),
-
-          // Multiplayer options
-          const PopupMenuItem(
-            value: 'multiplayer_setup',
-            child: Row(
-              children: [
-                Icon(Icons.group_add),
-                SizedBox(width: 8),
-                Text('Setup Multiplayer'),
-              ],
-            ),
-          ),
-          const PopupMenuItem(
-            value: 'player_management',
-            child: Row(
-              children: [
-                Icon(Icons.manage_accounts),
-                SizedBox(width: 8),
-                Text('Manage Players'),
-              ],
-            ),
-          ),
-          if (Navigator.of(context).canPop())
-            const PopupMenuItem(
-              value: 'main_menu',
-              child: Row(
-                children: [
-                  Icon(Icons.home_outlined),
-                  SizedBox(width: 8),
-                  Text('Main menu'),
-                ],
-              ),
-            ),
-          const PopupMenuItem(
-            value: 'recording',
-            child: Row(
-              children: [
-                Icon(Icons.fiber_manual_record),
-                SizedBox(width: 8),
-                Text('Recording'),
-              ],
-            ),
-          ),
-          const PopupMenuItem(
-            value: 'statistics',
-            child: Row(
-              children: [
-                Icon(Icons.leaderboard_outlined),
-                SizedBox(width: 8),
-                Text('Statistics'),
-              ],
-            ),
-          ),
-          const PopupMenuItem(
-            value: 'diplomacy',
-            child: Row(
-              children: [
-                Icon(Icons.handshake),
-                SizedBox(width: 8),
-                Text('Diplomacy'),
-              ],
-            ),
-          ),
-          const PopupMenuItem(
-            value: 'research',
-            child: Row(
-              children: [
-                Icon(Icons.school),
-                SizedBox(width: 8),
-                Text('Research'),
-              ],
-            ),
-          ),
-          PopupMenuItem(
-            value: 'auto_upgrade',
-            key: const ValueKey('menu-auto-upgrade'),
-            child: Row(
-              children: [
-                const Icon(Icons.keyboard_double_arrow_up_rounded),
-                const SizedBox(width: 8),
-                Text(ref.read(autoUpgradeProvider).settings.isOn ? 'Auto-upgrade (on)' : 'Auto-upgrade'),
-              ],
-            ),
-          ),
-          PopupMenuItem(
-            value: 'worker_autopilot',
-            key: const ValueKey('menu-worker-autopilot'),
-            child: Row(
-              children: [
-                const Icon(Icons.engineering_outlined),
-                const SizedBox(width: 8),
-                Text(ref.read(autoHarvestProvider).autopilot.isOn ? 'Worker autopilot (on)' : 'Worker autopilot'),
-              ],
-            ),
-          ),
-          const PopupMenuItem(
-            value: 'ai_difficulty',
-            child: Row(
-              children: [
-                Icon(Icons.speed),
-                SizedBox(width: 8),
-                Text('AI Difficulty'),
-              ],
-            ),
-          ),
-          const PopupMenuItem(
-            value: 'switch_player',
-            child: Row(
-              children: [
-                Icon(Icons.switch_account),
-                SizedBox(width: 8),
-                Text('Switch Player'),
-              ],
-            ),
-          ),
-          CheckedPopupMenuItem(
-            value: 'map_3d',
-            checked: _map3d,
-            child: const Text('3D Map'),
-          ),
-        ];
-      },
-    );
   }
 
-  /// The map as the 2D map draws it.
+  /// The list of first steps ("Go" on a step jumps to the place for it).
+  void _openFirstSteps() =>
+      FirstStepsSheet.show(_dialogContext, ref, onGo: _goFirstStep, onHowToPlay: _howToPlay);
+
+  void _howToPlay() => showDialog<void>(
+        context: _dialogContext,
+        barrierColor: const Color(0xB3000000),
+        builder: (_) => Theme(
+          data: HudStyle.theme(Theme.of(context)),
+          child: HowToPlayDialog(onFirstSteps: () {
+            Navigator.of(_dialogContext).pop();
+            _openFirstSteps();
+          }),
+        ),
+      );
+
+  void _goFirstStep(FirstStep step) {
+    final controller = ref.read(gameControllerProvider);
+    final state = ref.read(gameStateProvider);
+    final me = state.currentPlayerId;
+    switch (step) {
+      case FirstStep.foundCity:
+        controller.jumpToFirstSettler();
+      case FirstStep.trainFarmer || FirstStep.trainLumberjack || FirstStep.buildTower:
+        controller.jumpToFirstCity();
+      case FirstStep.workField:
+        final farmer = state.units.where((u) => u.ownerID == me && u.type == UnitType.farmer).firstOrNull;
+        if (farmer != null) {
+          controller.selectUnit(farmer.id);
+          _gameMapController.jumpToPosition?.call(farmer.position);
+        } else {
+          controller.jumpToFirstCity();
+        }
+      case FirstStep.chooseResearch:
+        _showResearchDialog();
+      case FirstStep.tryAutopilot:
+        ref.read(firstStepsProvider).triedAutopilot();
+        AutopilotHub.show(context);
+    }
+  }
+
+  /// The flat map description the 3D map is built from (and falls back to).
   GameMap _gameMap(GameState gameState, ResolvedSelection selection) {
     // While a water tile is picked, those tiles are lit instead of the moves.
     final water = _waterPickTargets(gameState, selection);
@@ -1532,9 +1430,11 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
       founding: FoundingView.of(gameState, _known(gameState), selection.selectedUnit, reach: moves),
       exploreMarks: ExploreMark.of(gameState, ref.read(autoHarvestProvider)),
       eventMarks: EventMarks.of(gameState, gameState.currentPlayerId),
+      territoryOn: ref.watch(territoryLayerProvider),
+      onTerritory: () => ref.read(territoryLayerProvider.notifier).update((on) => !on),
       onOverview: () {
         final now = ref.read(gameStateProvider);
-        WorldOverview.show(_dialogContext, now, _known(now), _explored);
+        WorldOverview.show(_dialogContext, now, _known(now), _explored, factions: ref.read(factionViewProvider));
       },
       mines: gameState
           .visibleMines(gameState.currentPlayerId)
@@ -1542,9 +1442,11 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
           .map(GameState.mineKeyPosition)
           .toList(),
       onTileTap: (position) {
+        if (_planSiteTapped(position)) return;
         if (_buildOnPickedWater(position)) return;
         if (_pickMarchTarget(position)) return;
         if (_sendPickedUnitTo(position)) return;
+        if (_crossBorderTapped(position)) return;
         if (_orderTroop(position)) return;
         if (_keepTroopOnMiss(position)) return;
         ref.read(gameControllerProvider).selectTile(position);
@@ -1576,8 +1478,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     final focus = _troop;
     if (focus == null) return null;
     final troop = Troop.of(state, focus.at, focus.type, state.currentPlayerId);
-    final valid = _map3d &&
-        selection.selectedUnitId == focus.leadId &&
+    final valid = selection.selectedUnitId == focus.leadId &&
         focus.turn == state.turn &&
         focus.player == state.currentPlayerId &&
         troop.size > 1 &&
@@ -1758,11 +1659,11 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
   /// Moves the chosen units of the troop to [to]. A part sent away leaves
   /// the rest selected where they stand; the whole troop stays selected
   /// where it went.
-  void _moveTroop(Position to) {
+  int _moveTroop(Position to) {
     final state = ref.read(gameStateProvider);
     final focus = _troop;
     final troop = _activeTroop(state, ref.read(resolvedSelectionProvider));
-    if (focus == null || troop == null) return;
+    if (focus == null || troop == null) return 0;
     final chosen = troop.chosen(focus.count);
     final controller = ref.read(gameControllerProvider);
     final moved = TroopMove.execute(state, TroopMove.movers(state, chosen, to), to, controller.dispatch);
@@ -1778,6 +1679,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     } else {
       _troopNotice('$moved ${troopName(focus.type, moved)} moved.');
     }
+    return moved;
   }
 
   /// "Computer's city" when walking onto [at] took an enemy city, else null.
@@ -1974,6 +1876,8 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
   /// The city building whose city tile is picked now ("Only in a city ·
   /// pick a spot"), while "Send to…" waits for that unit's destination.
   BuildingType? _sitePick(GameState state) {
+    final plan = ref.read(planSitePickProvider);
+    if (plan != null) return plan.type;
     final pick = ref.read(buildSitePickProvider);
     if (pick == null || ref.read(travelPickProvider) != pick.$1) return null;
     return pick.$2;
@@ -1985,6 +1889,28 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     if (!await CapitalConfirm.ask(_dialogContext, state, city)) return;
     final r = ref.read(gameControllerProvider).dispatch(MoveCapital(state.currentPlayerId, city.id));
     if (r.ok) _say('${CityArea.of(r.state).nameOf(city.id)} is your capital now.');
+  }
+
+  /// While the place of a planned building is picked: a tap on a free city
+  /// tile puts the line there (or says why not). False when nothing is picked.
+  bool _planSiteTapped(Position position) {
+    final pick = ref.read(planSitePickProvider);
+    if (pick == null) return false;
+    final state = ref.read(gameStateProvider);
+    final runner = ref.read(architectAutopilotProvider);
+    if (!ArchitectSites.allowed(state, state.currentPlayerId, pick.type, position)) {
+      _say('The ${SendBuild.nameOf(pick.type)} cannot go there. Tap a free city tile with a hammer. Opening the build plan cancels the choice.');
+      return true;
+    }
+    ref.read(planSitePickProvider.notifier).state = null;
+    if (pick.jobId != null) {
+      runner.setSite(pick.cityId, pick.jobId!, position);
+    } else {
+      runner.add(pick.cityId, pick.type, site: position);
+    }
+    _say('Planned: ${SendBuild.nameOf(pick.type)} at (${position.x}, ${position.y}). It shows on the map.');
+    PlanWindow.show(_dialogContext, pick.cityId);
+    return true;
   }
 
   void _startWaterPick(Unit? unit, BuildingType type) {
@@ -2043,6 +1969,15 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     final picked = pickCtl.state;
     final unitId = draft?.unitId ?? picked;
     final unit = unitId == null ? null : GameState.unitById(state.units, unitId);
+    if (unit != null) {
+      // A way over land of a player at peace: the war question first, nothing is declared without a yes; with the war declared the order
+      // goes on as it always does (the tap is taken again, the unit is still waiting for its destination).
+      final owners = AutoTravelService.warOwnersAfter(AutoTravelService.check(state, unit, position), state, [unit], position);
+      if (owners.isNotEmpty) {
+        unawaited(_travelOverBorder(state, unit, position, owners, () => _sendPickedUnitTo(position)));
+        return true;
+      }
+    }
     if (unit != null && (draft != null || SendBuild.isBuilder(state, unit))) {
       final refused = AutoTravelService.check(state, unit, position);
       if (refused != null) {
@@ -2110,6 +2045,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     return SendBuildSheet(
       key: ValueKey('sendBuild-${draft.unitId}'),
       state: state,
+      known: _known(state),
       draft: draft,
       turns: _draftRoute(state)?.turns,
       preview: _ghost,
@@ -2135,11 +2071,11 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
   void _demolish(GameState gameState, ResolvedSelection selection) => DemolishConfirm.run(
       _dialogContext, gameState, selection.selectedUnit?.id, () => ref.read(gameControllerProvider).demolish());
 
-  Widget _actionPanel(GameState gameState, ResolvedSelection selection, {bool embedded = false}) {
+  Widget _actionPanel(GameState gameState, ResolvedSelection selection) {
     return ActionPanel(
       gameState: gameState,
       selection: selection,
-      embedded: embedded,
+      embedded: true,
       unitExtra: (unit) => _autoHarvestToggle(gameState, unit),
       onFoundCity: () {
         ref.read(gameControllerProvider).foundCity();
@@ -2211,14 +2147,38 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
   Widget build(BuildContext context) {
     final gameState = ref.watch(gameStateProvider);
     final selection = ref.watch(resolvedSelectionProvider);
+    // The factions of the scenario for the far view and the mini map (read where the map is built; watched here).
+    ref.watch(factionViewProvider);
     // The marks of units with an auto-harvest order follow the orders.
     ref.watch(autoHarvestProvider);
     ref.watch(travelPickProvider);
+    ref.watch(planSitePickProvider);
+    // The computer player's digest of a round, and the hand-back of the full mode.
+    ref.listen(modeRunnerProvider, (prev, next) {
+      if (!mounted) return;
+      // (the notifier is the same object before and after: remember what was shown)
+      if (next.pending != null && !identical(next.pending, _shownDigest)) {
+        _shownDigest = next.pending;
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted && ref.read(modeRunnerProvider).pending != null) RoundDigestSheet.show(_dialogContext);
+        });
+      }
+      final back = next.handedBackAt;
+      if (back != null && back != _shownBack) {
+        _shownBack = back;
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) HandBackDialog.show(_dialogContext, back);
+        });
+      }
+    });
     ref.watch(buildSitePickProvider);
     ref.watch(sendBuildDraftProvider);
     ref.watch(armyRemindersProvider);
     ref.watch(wallPlanProvider);
 
+    // A game that enters (a start, a load) begins its picture, recording and autosaver again. (It comes after the
+    // states of the start, so the screen reads the finished game.)
+    ref.listen<int>(gameGenerationProvider, (_, __) => _onNewGame(ref.read(gameStateProvider)));
     ref.listen<GameState>(gameStateProvider, (previous, next) {
       if (next.isGameOver && !(previous?.isGameOver ?? false)) {
         _showGameOver(next);
@@ -2233,240 +2193,16 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
       if (previous != null) _announceFinishedResearch(previous, next);
       autoHarvestOnGameChanged(ref.read(autoHarvestProvider), previous, next);
       autoUpgradeOnGameChanged(ref.read(autoUpgradeProvider), previous, next);
+      autopilotHubOnGameChanged(
+          ref.read(autopilotHubProvider),
+          previous == null ||
+              next.turn < previous.turn ||
+              next.map.seed != previous.map.seed ||
+              next.playerManager.playerIds.length != previous.playerManager.playerIds.length);
+      autopilotAreasOnGameChanged(ref, previous, next);
       wallPlansOnGameChanged(ref.read(wallPlanProvider), previous, next);
     });
-    if (_map3d) return _build3d(gameState, selection);
-
-    return Scaffold(
-      body: SafeArea(
-        child: Column(
-          children: [
-            // Top Bar with Resources and Menu
-            Row(
-              children: [
-                // Game menu button
-                _gameMenu(),
-                
-                // Resources panel takes the remaining space
-                Expanded(
-                  child: ResourcePanel(
-                    resources: gameState.getPlayerResources(gameState.currentPlayerId),
-                    playerName: gameState.playerManager.getPlayer(gameState.currentPlayerId)?.name,
-                    playerId: gameState.currentPlayerId,
-                    foodIncome: UpkeepRules.foodIncome(gameState, gameState.currentPlayerId),
-                    foodUpkeep: UpkeepRules.upkeepOf(gameState, gameState.currentPlayerId),
-                  ),
-                ),
-              ],
-            ),
-            
-            // Game area (map)
-            Expanded(
-              child: Stack(
-                children: [
-                  // Game map
-                  _withMapMode(_gameMap(gameState, selection), gameState, selection),
-                  
-                  // Turn information overlay
-                  Positioned(
-                    top: 16,
-                    right: 16,
-                    child: TurnInfoPanel(
-                      gameState: gameState, // Übergebe den gesamten GameState
-                      turn: gameState.turn, 
-                      onNextTurn: () => _endTurn(gameState),
-                      onJumpToFirstCity: () {
-                        ref.read(gameControllerProvider).jumpToFirstCity();
-                      },
-                      onJumpToEnemyHQ: _knowsEnemyCity(gameState) ? () => _jumpToEnemyCity(gameState) : null,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            
-            // Bottom action panel (or what a unit about to be sent builds)
-            if (_sendBuildSheet(gameState) case final sheet?)
-              Theme(
-                data: HudStyle.theme(Theme.of(context)),
-                child: ConstrainedBox(
-                  constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.5),
-                  child: SingleChildScrollView(child: sheet),
-                ),
-              )
-            else
-              _actionPanel(_known(gameState), selection),
-          ],
-        ),
-      ),
-      // ADDED: Floating action button for multiplayer player switching
-      floatingActionButton: Consumer(
-        builder: (context, ref, child) {
-          final gameState = ref.watch(gameStateProvider);
-          
-          return FloatingActionButton.extended(
-            onPressed: _switchToNextPlayer,
-            backgroundColor: gameState.isCurrentPlayerHuman ? Colors.blue : Colors.red,
-            icon: Icon(
-              gameState.isCurrentPlayerHuman ? Icons.person : Icons.computer,
-              color: Colors.white,
-            ),
-            label: Text(
-              'Current: ${playerName(gameState, gameState.currentPlayerId)}',
-              style: const TextStyle(color: Colors.white),
-            ),
-          );
-        },
-      ),
-      floatingActionButtonLocation: FloatingActionButtonLocation.miniEndFloat,
-    );
-  }
-}
-
-// Multiplayer Setup Dialog
-class _MultiplayerSetupDialog extends ConsumerStatefulWidget {
-  @override
-  ConsumerState<_MultiplayerSetupDialog> createState() => _MultiplayerSetupDialogState();
-}
-
-class _MultiplayerSetupDialogState extends ConsumerState<_MultiplayerSetupDialog> {
-  final List<PlayerConfig> _playerConfigs = [
-    PlayerConfig.human('Player 1'),
-    PlayerConfig.human('Player 2'),
-  ];
-
-  void _addPlayer() {
-    setState(() {
-      _playerConfigs.add(PlayerConfig.human('Player ${_playerConfigs.length + 1}'));
-    });
-  }
-
-  void _removePlayer(int index) {
-    if (_playerConfigs.length > 2) {
-      setState(() {
-        _playerConfigs.removeAt(index);
-      });
-    }
-  }
-
-  void _togglePlayerType(int index) {
-    setState(() {
-      final config = _playerConfigs[index];
-      _playerConfigs[index] = PlayerConfig(
-        name: config.name,
-        isAI: !config.isAI,
-        playerId: config.playerId,
-      );
-    });
-  }
-
-  void _setupMultiplayerGame() async {
-    final initService = ref.read(initGameForGuiServiceProvider);
-    
-    final success = await initService.initCustomGame(
-      playerConfigs: _playerConfigs,
-    );
-    
-    if (success && mounted) {
-      Navigator.of(context).pop();
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Multiplayer game started with ${_playerConfigs.length} players!'),
-          backgroundColor: Colors.green,
-        ),
-      );
-    } else if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Failed to start multiplayer game'),
-          backgroundColor: Colors.red,
-        ),
-      );
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return AlertDialog(
-      title: const Text('Setup Multiplayer Game'),
-      content: SizedBox(
-        width: 400,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Text('Configure players for the game:'),
-            const SizedBox(height: 16),
-            
-            // Player list
-            Flexible(
-              child: ListView.builder(
-                shrinkWrap: true,
-                itemCount: _playerConfigs.length,
-                itemBuilder: (context, index) {
-                  final config = _playerConfigs[index];
-                  return Card(
-                    child: ListTile(
-                      leading: Icon(
-                        config.isAI ? Icons.computer : Icons.person,
-                        color: config.isAI ? Colors.red : Colors.blue,
-                      ),
-                      title: TextFormField(
-                        initialValue: config.name,
-                        decoration: const InputDecoration(
-                          border: InputBorder.none,
-                          hintText: 'Player name',
-                        ),
-                        onChanged: (value) {
-                          _playerConfigs[index] = PlayerConfig(
-                            name: value,
-                            isAI: config.isAI,
-                            playerId: config.playerId,
-                          );
-                        },
-                      ),
-                      trailing: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Switch(
-                            value: config.isAI,
-                            onChanged: (_) => _togglePlayerType(index),
-                          ),
-                          if (_playerConfigs.length > 2)
-                            IconButton(
-                              icon: const Icon(Icons.delete, color: Colors.red),
-                              onPressed: () => _removePlayer(index),
-                            ),
-                        ],
-                      ),
-                    ),
-                  );
-                },
-              ),
-            ),
-            
-            const SizedBox(height: 16),
-            
-            // Add player button
-            if (_playerConfigs.length < 6)
-              OutlinedButton.icon(
-                onPressed: _addPlayer,
-                icon: const Icon(Icons.add),
-                label: const Text('Add Player'),
-              ),
-          ],
-        ),
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Cancel'),
-        ),
-        ElevatedButton(
-          onPressed: _setupMultiplayerGame,
-          child: const Text('Start Game'),
-        ),
-      ],
-    );
+    return _build3d(gameState, selection);
   }
 }
 

@@ -191,8 +191,7 @@ Map<String, Object?> _play({
   GameEventLog.entries.clear();
   final c = ProviderContainer();
   final init = c.read(initGameForGuiServiceProvider);
-  init.initAITestGame(aiPlayerCount: 0, distance: StartDistance.medium);
-  init.initCustomGame(playerConfigs: [
+  init.initCustomGame(distance: StartDistance.medium, playerConfigs: [
     PlayerConfig.human('Rival', playerId: _rival),
     PlayerConfig.ai('AI', playerId: _ai),
   ]);

@@ -1,0 +1,88 @@
+import '../models/game/diplomacy.dart';
+import '../models/game/game_state.dart';
+import '../models/map/position.dart';
+import 'territory.dart';
+
+/// Who may enter whose land (concept ConceptBorder.md, section 6.2, D-23): a unit crosses the land of a player it is at war or
+/// allied with, and land nobody holds, freely; the land of everybody else (peace, a pact) is closed to it. Pure functions of the
+/// diplomacy and the [Territory]; the path finder and the landing rules ask [closedLand], the war prompt asks
+/// `BorderCrossing.ownersToCross`.
+abstract final class TerritoryRules {
+  /// The players whose land is closed to [player]: everybody who owns a building and is at peace or in a pact with [player].
+  /// A new set for every call (the territory keeps the owners, the diplomacy the statuses); it may be changed by the caller.
+  static Set<String> closedOwners(GameState state, String player) {
+    final land = Territory.of(state);
+    return {
+      for (final owner in land.owners)
+        if (isClosed(state, player, owner)) owner,
+    };
+  }
+
+  /// The land that is closed to [player]: what the searches ask for every tile.
+  static ClosedLand closedLand(GameState state, String player) {
+    final owners = closedOwners(state, player);
+    return owners.isEmpty ? ClosedLand.none : ClosedLand._(owners, Territory.of(state));
+  }
+
+  /// Whether the land of [owner] is closed to [player]: they are at peace or in a pact, and no right of passage runs between them.
+  static bool isClosed(GameState state, String player, String owner) {
+    if (owner == player) return false;
+    return _closes(state.diplomacy.status(player, owner)) && !state.diplomacy.hasPassage(player, owner, state.turn);
+  }
+
+  /// Whether [target] is land that is closed to [player].
+  static bool isClosedAt(GameState state, String player, Position target) {
+    final owner = Territory.of(state).ownerAt(target);
+    return owner != null && isClosed(state, player, owner);
+  }
+
+  static bool _samePassages(Diplomacy a, Diplomacy b) {
+    if (identical(a.deals, b.deals)) return true;
+    final pa = [for (final d in a.deals) if (d.terms.passage) d];
+    final pb = [for (final d in b.deals) if (d.terms.passage) d];
+    if (pa.isEmpty && pb.isEmpty) return true;
+    return pa.length == pb.length && pa.every((d) => pb.any((e) => e.involves(d.a) && e.involves(d.b)));
+  }
+
+  static bool _closes(DiplomaticStatus s) => s == DiplomaticStatus.peace || s == DiplomaticStatus.pact;
+
+  /// Whether every pair of players is closed to each other under [a] exactly when it is under [b] (peace or a pact without a
+  /// right of passage: closed; war, an alliance or a passage: open). What a search of a route asks of the diplomacy, beyond who
+  /// is at war. The passages are compared by their pairs, not by their last round: a passage that ran out is settled (and the
+  /// diplomacy rebuilt) in the same step that turns the round, so no state holds one that has expired but is still in the list.
+  /// Comparing the pairs is conservative: a passage that was renewed for the same pair counts as the same.
+  static bool sameBorders(Diplomacy a, Diplomacy b) {
+    if (identical(a, b)) return true;
+    if (!_samePassages(a, b)) return false;
+    if (_closes(a.defaultStatus) != _closes(b.defaultStatus)) return false;
+    for (final e in a.relations.entries) {
+      if (_closes(e.value.status) != _closes(b.relations[e.key]?.status ?? b.defaultStatus)) return false;
+    }
+    for (final e in b.relations.entries) {
+      if (!a.relations.containsKey(e.key) && _closes(e.value.status) != _closes(a.defaultStatus)) return false;
+    }
+    return true;
+  }
+}
+
+/// The land that is closed to one player in one state: the owners and the territory that says whose a tile is.
+final class ClosedLand {
+  const ClosedLand._(this.owners, this._land);
+
+  /// No land is closed (a lone player, or everybody at war or allied).
+  static const none = ClosedLand._({}, null);
+
+  final Set<String> owners;
+  final Territory? _land;
+
+  bool get isEmpty => owners.isEmpty;
+
+  /// Whether the tile ([x], [y]) is land of a closed owner.
+  bool closedAt(int x, int y) {
+    final land = _land;
+    return land != null && owners.contains(land.ownerIdAt(x, y));
+  }
+
+  /// The territory the answers come from (null when nothing is closed).
+  Territory? get territory => _land;
+}

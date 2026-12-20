@@ -85,8 +85,17 @@ class GameMix {
     events: 0,
   );
 
+  /// The same frame with a step between Hard and Very hard (only the double
+  /// start resources of Very hard) instead of Hard: 60 % that step, 40 % Very hard.
+  static const steppedFrame = GameMix(
+    opponents: {'hardRes': 60, 'veryHardBalanced': 40},
+    players: {2: 100},
+    distances: {StartDistance.near: 100},
+    events: 0,
+  );
+
   /// The mixes the trainer can be started with.
-  static const named = {'full': GameMix(), 'fixed': fixedFrame};
+  static const named = {'full': GameMix(), 'fixed': fixedFrame, 'stepped': steppedFrame};
 
   static T _pick<T>(Random r, Map<T, int> shares) {
     var left = r.nextInt(shares.values.fold(0, (a, b) => a + b));
@@ -109,6 +118,7 @@ class GameMix {
       'hard' => 'hardRules',
       'hardBalanced' => 'hardRules@balanced',
       'veryHardBalanced' => 'mediumEnhanced@balanced',
+      'hardRes' => 'hardRules@balanced+res',
       'oldNetwork' => oldNetwork,
       'medium' => 'medium',
       'berserker' || 'bunker' || 'tycoon' => kind,

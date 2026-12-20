@@ -203,7 +203,8 @@ enum StyleMode { neutral, fixed, adaptive }
 
 `allowsPlaystyle` becomes "every rule level" (Very easy to Very hard); the Adaptive AI still adapts
 by itself. The old `fixedDoctrine == 'turtle'` special case (`FortifyModule`) becomes "a fixed style
-whose doctrine is turtle", whoever plays it (an adapting turtle does not fortify, as before).
+whose doctrine is turtle", whoever plays it (an adapting turtle does not fortify, as before). How the
+turtle walls itself in is in [turtle-walls.md](turtle-walls.md).
 
 ### 6. `handicap` (`AiHandicap`)
 

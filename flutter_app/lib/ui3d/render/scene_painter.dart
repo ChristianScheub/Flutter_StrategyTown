@@ -1,8 +1,8 @@
 import 'dart:math' as math;
 
-import 'package:flutter/foundation.dart' show Listenable, ValueListenable;
+import 'package:flutter/foundation.dart' show Listenable, ValueListenable, ValueNotifier;
 // ignore: deprecated_member_use
-import 'package:flutter/material.dart' show Icons;
+import 'package:flutter/material.dart' show IconData, Icons;
 import 'package:flutter/rendering.dart';
 import 'package:game_core/game_core.dart';
 
@@ -14,11 +14,16 @@ import '../hud/rank_widgets.dart' show RankPainter;
 import 'ambient_clock.dart';
 import '../../widgets/founding_view.dart';
 import 'city_zones.dart';
+import 'claim_preview.dart';
+import 'land_signs.dart';
+import 'status_look.dart';
+import 'territory_view.dart';
 import 'defense_view.dart';
 import 'event_marks.dart';
 import 'motion.dart';
 import 'profile.dart';
 import 'models.dart';
+import 'sprite_cache.dart';
 import 'scene.dart';
 import 'terrain_field.dart';
 import 'water_fx.dart';
@@ -48,14 +53,35 @@ class PlacementGhost {
   final Position at;
   final bool ok;
 
-  const PlacementGhost(this.type, this.at, {required this.ok});
+  /// What the building would do to the land (a tower or a fortress; null: nothing to tell), worked out when it is first asked for:
+  /// the ghost of every build button is made on every build of the panel, the answer is needed only for the one that is pressed.
+  ClaimPreview? get claim => _claim ??= _claimOf?.call();
+
+  ClaimPreview? _claim;
+  final ClaimPreview? Function()? _claimOf;
+
+  /// The state the claim is worked out in (two ghosts of the same place in different states are not the same ghost).
+  final Object? _basis;
+
+  PlacementGhost(this.type, this.at, {required this.ok, ClaimPreview? claim, ClaimPreview? Function()? claimOf, Object? basis})
+      : _claim = claim,
+        _claimOf = claimOf,
+        _basis = basis;
 
   @override
-  bool operator ==(Object other) => other is PlacementGhost && other.type == type && other.at == at && other.ok == ok;
+  bool operator ==(Object other) =>
+      other is PlacementGhost && other.type == type && other.at == at && other.ok == ok && identical(other._basis, _basis);
 
   @override
-  int get hashCode => Object.hash(type, at, ok);
+  int get hashCode => Object.hash(type, at, ok, identityHashCode(_basis));
 }
+
+/// The buildings the architects have planned, drawn see-through on the 3D and
+/// 2D maps (set by the architect runner whenever the plans change).
+final ValueNotifier<List<PlacementGhost>> plannedGhosts = ValueNotifier(const []);
+
+/// How much of a planned building shows (0.5: half see-through).
+const double plannedOpacity = 0.5;
 
 /// What the scene layer shows besides the objects themselves.
 class SceneOverlay {
@@ -90,6 +116,13 @@ class SceneOverlay {
   /// The city tiles, while they matter (null: not shown).
   final CityZoneView? zones;
 
+  /// The borders of the land the player knows (null: the layer is off, or there is none).
+  final TerritoryView? territory;
+
+  /// Whether the whole land is tinted (else only its outer tiles), and the name signs of the pieces of land (empty: none).
+  final bool landTint;
+  final List<LandSign> landSigns;
+
   /// Tower reach and enemy fire on the move tiles (null: none).
   final DefenseView? defense;
 
@@ -109,6 +142,9 @@ class SceneOverlay {
     this.exploring = const [],
     this.founding,
     this.zones,
+    this.territory,
+    this.landTint = false,
+    this.landSigns = const [],
     this.defense,
     this.events,
   });
@@ -124,6 +160,10 @@ class ScenePainter extends CustomPainter {
   final OwnerColors colors;
   final ModelPainter models;
   final AmbientClock clock;
+
+  /// Device pixels in a logical one (for drawing models as images
+  /// that fall on whole pixels).
+  final double devicePixelRatio;
 
   /// Visible water for the glitter and surf (empty: none drawn).
   final List<WaterTile> water;
@@ -151,6 +191,7 @@ class ScenePainter extends CustomPainter {
     required this.colors,
     required this.models,
     required this.clock,
+    this.devicePixelRatio = 1,
     this.water = const [],
     this.unseen,
     required this.onError,
@@ -161,21 +202,24 @@ class ScenePainter extends CustomPainter {
     Listenable? repaint,
   }) : super(
             repaint: Listenable.merge(
-                [clock, if (repaint != null) repaint, if (ghost != null) ghost, if (wallPlan != null) wallPlan]));
+                [clock, plannedGhosts, if (repaint != null) repaint, if (ghost != null) ghost, if (wallPlan != null) wallPlan]));
 
   @override
   void paint(Canvas canvas, Size size) {
     final watch = Stopwatch()..start();
     var saved = false;
     try {
-      models.beginFrame();
       final cam = camera.copy()..viewport = size;
+      final c = cam.centerBase;
+      // Where the scene lies on the screen (the transform below), for models
+      // drawn as images on whole pixels.
+      final tx = size.width / 2 - c.dx * cam.zoom, ty = size.height / 2 - c.dy * cam.zoom;
+      models.beginFrame(sprites: SpriteGrid(cam.zoom, devicePixelRatio, tx, ty));
       canvas.save();
       saved = true;
       canvas.clipRect(Offset.zero & size);
       canvas.translate(size.width / 2, size.height / 2);
       canvas.scale(cam.zoom);
-      final c = cam.centerBase;
       canvas.translate(-c.dx, -c.dy);
       final t = clock.seconds;
       WaterEffects.paint(canvas, water, t);
@@ -201,7 +245,7 @@ class ScenePainter extends CustomPainter {
           // Known only from afar: the opponent shows faded.
           canvas.saveLayer(o.hitBox.inflate(14).translate(0, -o.lift), Paint()..color = const Color(0x8C000000));
         }
-        _object(canvas, o, t, still: identical(o, placed));
+        _object(canvas, o, t, still: identical(o, placed), sprites: grow >= 1);
         if (dim) canvas.restore();
         if (grow < 1) canvas.restore();
         if (o.kind == SceneKind.unit && o.stackCount > 1 && grow >= 1) badges.add((o, dim));
@@ -212,9 +256,11 @@ class ScenePainter extends CustomPainter {
       }
       // The counts above everything, so no model covers them.
       _troopBadges(canvas, badges, buildingBadges);
+      if (overlay.landSigns.isNotEmpty) _landSigns(canvas);
       if (overlay.targets.isNotEmpty) _targetMarkers(canvas, m, now, t);
       m?.paintEffects(canvas, now, field, models, (id, own) => colors.of(id, own: own), view: cam.visibleBase);
       _ghost(canvas, t);
+      _planned(canvas, t);
       _wallPlan(canvas, t);
     } catch (e, s) {
       onError(e, s);
@@ -227,23 +273,24 @@ class ScenePainter extends CustomPainter {
 
   // Highlights on the ground ---------------------------------------------------
 
-  Path _outline(Position p, {double inset = 0.06}) {
+  Path _outline(Position p, {double inset = 0.06}) => Path()..addPolygon(_outlineLoop(p, inset), true);
+
+  /// The corners of the outline of tile [p] and a few points along each edge,
+  /// so that the outline lies on hills too.
+  List<Offset> _outlineLoop(Position p, double inset) {
     final s = field.surface(p.x, p.y);
     final x = p.x.toDouble(), y = p.y.toDouble();
     final a = inset, b = 1 - inset;
     Offset at(double u, double v) => IsoProjection.toBase(x + u, y + v, s.heightAt(x + u, y + v) + 0.01);
-    final path = Path()..moveTo(at(a, a).dx, at(a, a).dy);
-    // Follow the four edges with a few points each, so the outline lies on
-    // hills too.
+    final points = [at(a, a)];
     const steps = 4;
     for (final (u0, v0, u1, v1) in [(a, a, b, a), (b, a, b, b), (b, b, a, b), (a, b, a, a)]) {
       for (var i = 1; i <= steps; i++) {
         final f = i / steps;
-        final q = at(u0 + (u1 - u0) * f, v0 + (v1 - v0) * f);
-        path.lineTo(q.dx, q.dy);
+        points.add(at(u0 + (u1 - u0) * f, v0 + (v1 - v0) * f));
       }
     }
-    return path..close();
+    return points;
   }
 
   // Random events ----------------------------------------------------------------
@@ -414,24 +461,102 @@ class ScenePainter extends CustomPainter {
     return out;
   }
 
+  /// The borders of the land: a light tint on the outermost tiles and a line along the edge, in the colour of the owner; where
+  /// two players meet the line has both colours (the other one thinner, on top).
+  void _territory(Canvas canvas, TerritoryView v) {
+    final fill = Paint()..style = PaintingStyle.fill;
+    final line = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+    Color colorOf(String id) => colors.of(id, own: id == v.me);
+    // Every tile of the border is asked about; the screen is worked out once, not for each of them.
+    final shows = camera.tilesMayShow();
+    final tint = <String, Path>{};
+    // The whole land, lightly: the band below it then reads as the stronger edge of the same tint.
+    if (overlay.landTint) _wholeLand(canvas, v, fill, colorOf);
+    for (final (p, owner) in v.band) {
+      if (shows(p.x, p.y)) (tint[owner] ??= Path()).addPath(_outline(p, inset: 0), Offset.zero);
+    }
+    for (final e in tint.entries) {
+      fill.color = colorOf(e.key).withValues(alpha: overlay.landTint ? 0.12 : 0.13);
+      canvas.drawPath(e.value, fill);
+    }
+    final byOwner = <String, Path>{};
+    final inner = <String, Path>{};
+    for (final e in v.edges) {
+      if (!shows(e.x, e.y)) continue;
+      final path = _edge(Position(x: e.x, y: e.y), e.dx, e.dy);
+      (byOwner[e.owner] ??= Path()).addPath(path, Offset.zero);
+      final other = e.other;
+      if (other != null) (inner[other] ??= Path()).addPath(path, Offset.zero);
+    }
+    line
+      ..color = const Color(0x66000000)
+      ..strokeWidth = 4.4;
+    for (final path in byOwner.values) {
+      canvas.drawPath(path, line);
+    }
+    for (final e in byOwner.entries) {
+      line
+        ..color = colorOf(e.key)
+        ..strokeWidth = 2.6;
+      canvas.drawPath(e.value, line);
+    }
+    for (final e in inner.entries) {
+      line
+        ..color = colorOf(e.key)
+        ..strokeWidth = 1.1;
+      canvas.drawPath(e.value, line);
+    }
+  }
+
+  /// The chunks of tiles (of this many on a side) the tint of the whole land is kept in.
+  static const _tintChunk = 16;
+  static const _tintChunksKept = 1500;
+  static ({TerritoryView view, Map<int, List<(Position, String)>> index, Map<int, Map<String, Path>> paths})? _tint;
+
+  static int _chunkKey(int cx, int cy) => cx * 100003 + cy;
+
+  /// Tints the whole land: the outline of every tile in one path for each owner and chunk, made when the chunk first shows and kept
+  /// while the view is the same (the land of a big map is tens of thousands of tiles; only the chunks on the screen are drawn).
+  /// The outlines follow the terrain, which does not change under a view.
+  void _wholeLand(Canvas canvas, TerritoryView v, Paint fill, Color Function(String) colorOf) {
+    var kept = _tint;
+    if (kept == null || !identical(kept.view, v) || kept.paths.length > _tintChunksKept) {
+      final index = <int, List<(Position, String)>>{};
+      for (final t in v.land) {
+        (index[_chunkKey((t.$1.x / _tintChunk).floor(), (t.$1.y / _tintChunk).floor())] ??= []).add(t);
+      }
+      kept = _tint = (view: v, index: index, paths: {});
+    }
+    final r = camera.visibleTiles();
+    for (var cx = (r.minX / _tintChunk).floor(); cx <= (r.maxX / _tintChunk).floor(); cx++) {
+      for (var cy = (r.minY / _tintChunk).floor(); cy <= (r.maxY / _tintChunk).floor(); cy++) {
+        final key = _chunkKey(cx, cy);
+        final tiles = kept.index[key];
+        if (tiles == null) continue;
+        final paths = kept.paths[key] ??= () {
+          final byOwner = <String, Path>{};
+          for (final (p, owner) in tiles) {
+            (byOwner[owner] ??= Path()).addPath(_outline(p, inset: 0), Offset.zero);
+          }
+          return byOwner;
+        }();
+        for (final e in paths.entries) {
+          fill.color = colorOf(e.key).withValues(alpha: 0.17);
+          canvas.drawPath(e.value, fill);
+        }
+      }
+    }
+  }
+
   void _cityZones(Canvas canvas, CityZoneView z, double pulse) {
     final fill = Paint()..style = PaintingStyle.fill;
     final line = Paint()
       ..style = PaintingStyle.stroke
       ..strokeCap = StrokeCap.round
       ..strokeJoin = StrokeJoin.round;
-    // Countryside: a dashed edge around city and countryside.
-    if (z.countryside.isNotEmpty) {
-      final rim = _dashed(_rim({...z.countryside, ...z.own}), 7, 6);
-      line
-        ..color = const Color(0x66000000)
-        ..strokeWidth = 3.6;
-      canvas.drawPath(rim, line);
-      line
-        ..color = _zoneGold.withValues(alpha: 0.85)
-        ..strokeWidth = 1.8;
-      canvas.drawPath(rim, line);
-    }
     // Own city tiles: a light gold fill and a solid edge.
     fill.color = _zoneGold.withValues(alpha: 0.16);
     for (final p in z.own) {
@@ -555,6 +680,8 @@ class ScenePainter extends CustomPainter {
       ..style = PaintingStyle.stroke
       ..strokeJoin = StrokeJoin.round;
     final pulse = 0.5 + 0.5 * math.sin(t * math.pi * 2 / 1.6);
+    final territory = overlay.territory;
+    if (territory != null) _territory(canvas, territory);
     final zones = overlay.zones;
     if (zones != null) _cityZones(canvas, zones, pulse);
     final founding = overlay.founding;
@@ -563,9 +690,34 @@ class ScenePainter extends CustomPainter {
     if (defense != null && defense.rings.isNotEmpty) _towerRings(canvas, defense);
     final events = overlay.events;
     if (events != null) _eventMarks(canvas, events, t, pulse);
+    // The tiles to move to: one fill and one line for all of them, not a fill
+    // and a line for each. On level ground their outlines keep a gap of about
+    // 5.7 pixels from one tile to the next (each is 0.1 tile in from its edge,
+    // a line is 1.8 wide): none touches another, so this draws the same
+    // pixels. On steep ground two outlines can overlap: the overlap is then
+    // blended once, not twice. A tile whose outline turns the other way
+    // (a steep slope facing away) goes into a path of its own, so that its
+    // winding cannot cancel the others' fill.
+    final facing = Path(), away = Path();
+    var facingTiles = 0, awayTiles = 0;
     for (final p in overlay.moves) {
       if (!camera.tileMayShow(p.x, p.y)) continue;
-      final path = _outline(p, inset: 0.1);
+      final loop = _outlineLoop(p, 0.1);
+      var twice = 0.0;
+      for (var i = 0; i < loop.length; i++) {
+        final q = loop[(i + 1) % loop.length], o = loop[i];
+        twice += o.dx * q.dy - q.dx * o.dy;
+      }
+      if (twice >= 0) {
+        facing.addPolygon(loop, true);
+        facingTiles++;
+      } else {
+        away.addPolygon(loop, true);
+        awayTiles++;
+      }
+    }
+    for (final (path, tiles) in [(facing, facingTiles), (away, awayTiles)]) {
+      if (tiles == 0) continue;
       fill.color = Ui3dTheme.moveTarget.withValues(alpha: 0.16 + 0.08 * pulse);
       canvas.drawPath(path, fill);
       line
@@ -805,7 +957,7 @@ class ScenePainter extends CustomPainter {
 
   /// [still]: not moving now, so its model may come from the pictures made
   /// before ([ModelPainter.cachedBuilding]).
-  void _object(Canvas canvas, SceneObject o, double t, {bool still = false}) {
+  void _object(Canvas canvas, SceneObject o, double t, {bool still = false, bool sprites = true}) {
     switch (o.kind) {
       case SceneKind.mine:
         models.seaMine(canvas, o.ground, t + o.position.x * 0.37);
@@ -814,7 +966,7 @@ class ScenePainter extends CustomPainter {
         final selected = o.own && b.id == overlay.selectedBuildingId;
         if (selected) _ring(canvas, o.ground, SceneLayout.buildingHalfWidth * 0.95, t);
         if (still) {
-          models.cachedObject(canvas, o, colors.of(b.ownerID, own: o.own), t);
+          models.cachedObject(canvas, o, colors.of(b.ownerID, own: o.own), t, sprites: sprites);
         } else {
           models.building(canvas, b, o.ground, colors.of(b.ownerID, own: o.own), t, links: o.links);
         }
@@ -823,7 +975,7 @@ class ScenePainter extends CustomPainter {
         final selected = o.own && u.id == overlay.selectedUnitId;
         if (selected) _ring(canvas, o.ground, u.isNaval ? 15 : 10, t);
         if (still) {
-          models.cachedObject(canvas, o, colors.of(u.ownerID, own: o.own), t);
+          models.cachedObject(canvas, o, colors.of(u.ownerID, own: o.own), t, sprites: sprites);
         } else {
           models.unit(canvas, u, o.ground, o.lift, colors.of(u.ownerID, own: o.own), t);
         }
@@ -875,11 +1027,21 @@ class ScenePainter extends CustomPainter {
 
   static const double _figure = 6.0, _pad = 4.0, _gap = 2.5;
 
+  /// The size of a badge by its two numbers (the count, and how many can
+  /// still act, 0 when that is not shown): found for every badge in every
+  /// frame, laid out once.
+  static final Map<int, Size> _badgeSizes = {};
+
   Size _troopBadgeSize(SceneObject o) {
+    final showsReady = o.own && o.stackReady < o.stackCount && o.stackReady != 0;
+    final key = o.stackCount * 100003 + (showsReady ? o.stackReady : 0);
+    final known = _badgeSizes[key];
+    if (known != null) return known;
+    if (_badgeSizes.length > 300) _badgeSizes.clear();
     final count = _troopLabel('${o.stackCount}', const Color(0xFFFFFFFF), 10.5);
     final ready = _readyLabel(o);
     final w = _pad + _figure + _gap + count.width + (ready == null ? 0 : _gap + ready.width + 4) + _pad;
-    return Size(w, SceneLayout.badgeHeight);
+    return _badgeSizes[key] = Size(w, SceneLayout.badgeHeight);
   }
 
   /// For my own troops: how many can still act, when not all of them can.
@@ -954,7 +1116,10 @@ class ScenePainter extends CustomPainter {
   static final Map<String, TextPainter> _troopText = {};
 
   TextPainter _troopLabel(String text, Color color, double size) {
-    if (_troopText.length > 300) _troopText.clear();
+    if (_troopText.length > 300) {
+      _troopText.clear();
+      _badgeSizes.clear();
+    }
     return _troopText.putIfAbsent(
         '$text|${color.toARGB32()}|$size',
         () => TextPainter(
@@ -962,6 +1127,28 @@ class ScenePainter extends CustomPainter {
                   text: text, style: TextStyle(color: color, fontSize: size, fontWeight: FontWeight.w800, height: 1)),
               textDirection: TextDirection.ltr,
             )..layout());
+  }
+
+  /// The buildings the architects have planned: the same see-through look as
+  /// [_ghost], paler, with a gold outline (they are plans, not yet built).
+  void _planned(Canvas canvas, double t) {
+    for (final g in plannedGhosts.value) {
+      if (!camera.tileMayShow(g.at.x, g.at.y)) continue;
+      final path = _outline(g.at, inset: 0.1);
+      canvas.drawPath(path, Paint()..color = Ui3dTheme.selection.withValues(alpha: 0.2));
+      canvas.drawPath(
+          path,
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 2.6
+            ..color = Ui3dTheme.selection.withValues(alpha: 0.95));
+      final ground = IsoProjection.toBase(g.at.x + 0.5, g.at.y + 0.5, field.standHeight(g.at.x, g.at.y));
+      final probe = Building.create(g.type, g.at, ownerID: '');
+      final box = Rect.fromLTRB(ground.dx - 60, ground.dy - 100, ground.dx + 60, ground.dy + 24);
+      canvas.saveLayer(box, Paint()..color = const Color.fromRGBO(255, 255, 255, plannedOpacity));
+      models.building(canvas, probe, ground, Ui3dTheme.ownColor, t);
+      canvas.restore();
+    }
   }
 
   void _ghost(Canvas canvas, double t) {
@@ -976,11 +1163,174 @@ class ScenePainter extends CustomPainter {
           ..style = PaintingStyle.stroke
           ..strokeWidth = 2.4
           ..color = color.withValues(alpha: 0.9));
+    // What a tower or a fortress would claim: a dashed ring round the tiles of its diamond (the borders show the rest once it stands).
+    final (tier, reach) = TerritorySource.claimFor(g.type);
+    final claim = g.claim;
+    if (g.ok && claim != null) {
+      _claimPreview(canvas, g, claim);
+    } else if (g.ok && tier == SourceTier.fortification) {
+      final ring = _dashed(
+          _rim({
+            for (var dx = -reach; dx <= reach; dx++)
+              for (var dy = -(reach - dx.abs()); dy <= reach - dx.abs(); dy++) Position(x: g.at.x + dx, y: g.at.y + dy),
+          }),
+          6,
+          5);
+      canvas.drawPath(
+          ring,
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 2.2
+            ..strokeCap = StrokeCap.round
+            ..color = color.withValues(alpha: 0.85));
+    }
     final ground = IsoProjection.toBase(g.at.x + 0.5, g.at.y + 0.5, field.standHeight(g.at.x, g.at.y));
     final probe = Building.create(g.type, g.at, ownerID: '');
     final box = Rect.fromLTRB(ground.dx - 60, ground.dy - 100, ground.dx + 60, ground.dy + 24);
     canvas.saveLayer(box, Paint()..color = Color.fromRGBO(255, 255, 255, g.ok ? 0.65 : 0.45));
     models.building(canvas, probe, ground, g.ok ? Ui3dTheme.ownColor : Ui3dTheme.attack, t);
+    canvas.restore();
+  }
+
+  static final Map<String, TextPainter> _signTexts = {};
+
+  /// The texts of the signs and of the preview chip, laid out once (the words repeat from frame to frame); the few that there are
+  /// are dropped together when they have grown (a chip counts tiles).
+  static TextPainter _signPainter(String key, TextSpan Function() span) {
+    final kept = _signTexts[key];
+    if (kept != null) return kept;
+    if (_signTexts.length >= 256) {
+      for (final p in _signTexts.values) {
+        p.dispose();
+      }
+      _signTexts.clear();
+    }
+    return _signTexts[key] = TextPainter(textDirection: TextDirection.ltr, text: span())..layout();
+  }
+
+  static TextPainter _signText(String text, double size, FontWeight weight, Color color) =>
+      _signPainter('$text|$size|${weight.value}|${color.toARGB32()}',
+          () => TextSpan(text: text, style: TextStyle(fontFamily: 'Roboto', fontSize: size, fontWeight: weight, color: color, height: 1.1)));
+
+  static TextPainter _signIcon(IconData icon, double size) => _signPainter(
+      'icon|${icon.codePoint}|$size',
+      () => TextSpan(
+            text: String.fromCharCode(icon.codePoint),
+            style: TextStyle(fontFamily: icon.fontFamily, package: icon.fontPackage, fontSize: size, color: const Color(0xFFFFFFFF)),
+          ));
+
+  /// The name signs of the pieces of land (design A): the owner's colour, the name and what the diplomacy says, with the sign
+  /// of the status on the right. They keep their size on the screen at every zoom.
+  void _landSigns(Canvas canvas) {
+    final shows = camera.tilesMayShow();
+    final inv = 1 / camera.zoom;
+    for (final g in overlay.landSigns) {
+      if (!shows(g.at.x, g.at.y)) continue;
+      final look = StatusLook.of(g.status, passage: g.passage);
+      final ring = look.color;
+      final icon = look.icon;
+      final word = look.word;
+      final status = g.status;
+      final name = _signText(g.name, 12.5, FontWeight.w700, const Color(0xFFEFE8DA));
+      final sub = _signText(status == null ? word : '$word · ${g.open ? 'open' : 'closed'}', 10.5, FontWeight.w400, const Color(0xFFB8BFC9));
+      final text = name.width > sub.width ? name.width : sub.width;
+      const padX = 9.0, dot = 11.0, disc = 20.0, gap = 7.0;
+      final w = padX + dot + gap + text + gap + disc + padX, h = 36.0;
+      final ground = IsoProjection.toBase(g.at.x + 0.5, g.at.y + 0.5, field.standHeight(g.at.x, g.at.y));
+      canvas.save();
+      canvas.translate(ground.dx, ground.dy - 22 * inv);
+      canvas.scale(inv);
+      final box = RRect.fromRectAndRadius(Rect.fromLTWH(-w / 2, -h, w, h), const Radius.circular(11));
+      canvas.drawRRect(box.shift(const Offset(0, 2)), Paint()..color = const Color(0x66000000));
+      canvas.drawRRect(box, Paint()..color = const Color(0xF2131A24));
+      canvas.drawRRect(
+          box,
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 2
+            ..color = ring);
+      final x0 = -w / 2 + padX;
+      final cy = -h / 2;
+      final owner = colors.of(g.owner, own: status == null);
+      canvas.drawCircle(Offset(x0 + dot / 2, cy), dot / 2, Paint()..color = owner);
+      canvas.drawCircle(
+          Offset(x0 + dot / 2, cy),
+          dot / 2,
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 1.2
+            ..color = const Color(0xFFFFFFFF));
+      final tx = x0 + dot + gap;
+      name.paint(canvas, Offset(tx, cy - name.height + 1));
+      sub.paint(canvas, Offset(tx, cy + 1));
+      final dc = Offset(w / 2 - padX - disc / 2, cy);
+      canvas.drawCircle(dc, disc / 2, Paint()..color = ring);
+      final ic = _signIcon(icon, 13);
+      ic.paint(canvas, dc - Offset(ic.width / 2, ic.height / 2));
+      canvas.restore();
+    }
+  }
+
+  /// What a tower or a fortress would do to the land (design A): the free tiles it takes in gold, the tiles another player holds
+  /// hatched in red (they stay with them), a dashed rim round everything the player would hold there, and the count in a chip.
+  void _claimPreview(Canvas canvas, PlacementGhost g, ClaimPreview c) {
+    const gold = Color(0xFFFFE08A);
+    final fill = Paint()..style = PaintingStyle.fill;
+    final line = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round;
+    final fresh = Path();
+    for (final p in c.fresh) {
+      if (camera.tileMayShow(p.x, p.y)) fresh.addPath(_outline(p, inset: 0.02), Offset.zero);
+    }
+    fill.color = gold.withValues(alpha: 0.4);
+    canvas.drawPath(fresh, fill);
+    for (final (p, _) in c.kept) {
+      if (!camera.tileMayShow(p.x, p.y)) continue;
+      final path = _outline(p, inset: 0.02);
+      fill.color = Ui3dTheme.attack.withValues(alpha: 0.2);
+      canvas.drawPath(path, fill);
+      final b = path.getBounds();
+      canvas.save();
+      canvas.clipPath(path);
+      line
+        ..color = Ui3dTheme.attack.withValues(alpha: 0.85)
+        ..strokeWidth = 2.2;
+      for (var x = b.left - b.height; x < b.right; x += 7) {
+        canvas.drawLine(Offset(x, b.bottom), Offset(x + b.height, b.top), line);
+      }
+      canvas.restore();
+    }
+    final all = {...c.fresh, ...c.mine};
+    if (all.isNotEmpty) {
+      line
+        ..color = const Color(0x99000000)
+        ..strokeWidth = 4.4;
+      final ring = _dashed(_rim(all), 7, 5);
+      canvas.drawPath(ring, line);
+      line
+        ..color = gold
+        ..strokeWidth = 2.6;
+      canvas.drawPath(ring, line);
+    }
+    final ground = IsoProjection.toBase(g.at.x + 0.5, g.at.y + 0.5, field.standHeight(g.at.x, g.at.y));
+    final label = _signText(c.gain, 12.5, FontWeight.w800, gold);
+    final rest = c.keptNote.isEmpty ? null : _signText(c.keptNote, 11.5, FontWeight.w400, const Color(0xFFEFE8DA));
+    final w = label.width + (rest?.width ?? 0) + 22, h = 26.0;
+    final inv = 1 / camera.zoom;
+    canvas.save();
+    canvas.translate(ground.dx, ground.dy - 84 * inv);
+    canvas.scale(inv);
+    final box = RRect.fromRectAndRadius(Rect.fromLTWH(-w / 2, -h / 2, w, h), const Radius.circular(13));
+    canvas.drawRRect(box, Paint()..color = const Color(0xF2131A24));
+    canvas.drawRRect(
+        box,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.8
+          ..color = gold);
+    label.paint(canvas, Offset(-w / 2 + 11, -label.height / 2));
+    rest?.paint(canvas, Offset(-w / 2 + 11 + label.width, -rest.height / 2 + 0.5));
     canvas.restore();
   }
 

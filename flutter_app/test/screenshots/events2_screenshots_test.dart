@@ -9,7 +9,7 @@ import 'package:flutter/foundation.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_city_frontend/screens/game_screen.dart';
-import 'package:flutter_city_frontend/screens/start/new_game_screen.dart';
+import 'package:flutter_city_frontend/screens/start/game_setup_screen.dart';
 import 'package:flutter_city_frontend/services/game/game_state_notifier.dart' show gameMapControllerProvider;
 import 'package:flutter_city_frontend/theme/app_theme.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -64,8 +64,8 @@ void main() {
   }
 
   Future<ProviderContainer> open(WidgetTester tester, GameState state,
-      {required bool map3d, Size size = desktop, double zoom = 0.5, Position? at}) async {
-    SharedPreferences.setMockInitialValues({'setting_3d_map': map3d});
+      {Size size = desktop, double zoom = 0.5, Position? at}) async {
+    SharedPreferences.setMockInitialValues({});
     final c = ProviderContainer();
     addTearDown(c.dispose);
     c.read(gameStateProvider.notifier).loadGameState(state);
@@ -87,6 +87,11 @@ void main() {
 
   Future<void> openReport(WidgetTester tester) async {
     final chip = find.byKey(const ValueKey('roundReportChip'));
+    // A first-time tip can cover the chip on a small screen: read it away first.
+    for (var i = 0; i < 3 && find.text('Understood').evaluate().isNotEmpty; i++) {
+      await tester.tap(find.text('Understood').first);
+      await settle(tester, frames: 4);
+    }
     if (chip.evaluate().isNotEmpty) {
       await tester.tap(chip);
       await settle(tester, frames: 6);
@@ -181,7 +186,7 @@ void main() {
   }
 
   group('flood', () {
-    shotTest('three phases on the real river (3D), two rings in 2D', (tester) async {
+    shotTest('three phases on the real river', (tester) async {
       floodScene();
       expect(floodPlan.isEmpty, isFalse);
       for (final (name, state, zoom) in [
@@ -191,13 +196,11 @@ void main() {
       ]) {
         // The report stands on the right: the camera looks a little to the east then.
         final warn = name.startsWith('01');
-        await open(tester, state, map3d: true, zoom: zoom, at: warn ? Position(x: floodAt.x + 5, y: floodAt.y) : floodAt);
+        await open(tester, state, zoom: zoom, at: warn ? Position(x: floodAt.x + 5, y: floodAt.y) : floodAt);
         if (warn) await openReport(tester);
         await shoot(tester, name);
         await tester.pumpWidget(const SizedBox());
       }
-      await open(tester, floodRising, map3d: false, zoom: 0.8, at: floodAt);
-      await shoot(tester, '02-flood-2-water-rises-2d');
     });
 
     shotTest('the weather report of a coming flood (desktop and phone)', (tester) async {
@@ -209,7 +212,7 @@ void main() {
       final done = {...s.researchOf(me).completed, 'hydraulics'};
       s = s.copyWith(units: [...s.units, unitOf(UnitType.soldierTroop, inWay)], research: {...s.research, me: PlayerResearch(completed: done)});
       for (final (label, size) in [('desktop', desktop), ('phone', phone)]) {
-        await open(tester, s, map3d: true, size: size, zoom: 0.4, at: floodAt);
+        await open(tester, s, size: size, zoom: 0.4, at: floodAt);
         await laterDecision(tester);
         await openReport(tester);
         expect(find.textContaining('Flood'), findsWidgets);
@@ -222,7 +225,7 @@ void main() {
   // ---- the drought pulls the water back ----------------------------------------------
 
   group('drought', () {
-    shotTest('the water falls back: a land bridge and a boat on the seabed (3D and 2D)', (tester) async {
+    shotTest('the water falls back: a land bridge and a boat on the seabed', (tester) async {
       var s = base.copyWith(turn: 70, skyFrequency: EventFrequency.off);
       final home = EventRules.homeCity(s, me)!.position;
       final probe = EventRules.forceStart(s, EventKind.drought);
@@ -237,13 +240,11 @@ void main() {
           cameraPosition: at);
       s = EventRules.forceStart(s, EventKind.drought);
       expect(TerrainEvents.stranded(s, s.units.firstWhere((u) => u.isNaval && u.position == boatAt)), isTrue);
-      for (final (label, map3d, zoom) in [('3d', true, 0.55), ('2d', false, 0.8)]) {
-        await open(tester, s, map3d: map3d, zoom: zoom, at: map3d ? Position(x: at.x + 4, y: at.y) : at);
-        await laterDecision(tester);
-        if (map3d) await openReport(tester);
-        await shoot(tester, '05-drought-water-falls-back-$label');
-        await tester.pumpWidget(const SizedBox());
-      }
+      await open(tester, s, zoom: 0.55, at: Position(x: at.x + 4, y: at.y));
+      await laterDecision(tester);
+      await openReport(tester);
+      await shoot(tester, '05-drought-water-falls-back-3d');
+      await tester.pumpWidget(const SizedBox());
       expect(home, isNotNull);
     });
   });
@@ -251,7 +252,7 @@ void main() {
   // ---- meteorites -----------------------------------------------------------------
 
   group('meteorites', () {
-    shotTest('rings two rounds ahead, then the craters with iron (3D and 2D)', (tester) async {
+    shotTest('rings two rounds ahead, then the craters with iron', (tester) async {
       final calm = roundFor(base, (f) => f.isEmpty);
       var s = base.copyWith(turn: calm);
       final probe = EventRules.forceStart(s, EventKind.meteor);
@@ -272,18 +273,16 @@ void main() {
           map: extra.isEmpty ? s.map : s.map.withTile(s.map.getTile(farmAt).copyWith(hasBuilding: true)));
       s = EventRules.forceStart(s, EventKind.meteor).copyWith(cameraPosition: centre);
       expect(TerrainEvents.coming(s).length, 4);
-      for (final (label, map3d, zoom) in [('3d', true, 0.95), ('2d', false, 0.85)]) {
-        await open(tester, s, map3d: map3d, zoom: zoom, at: centre);
-        await shoot(tester, '06-meteorites-rings-before-$label');
-        await tester.pumpWidget(const SizedBox());
-      }
+      await open(tester, s, zoom: 0.95, at: centre);
+      await shoot(tester, '06-meteorites-rings-before-3d');
+      await tester.pumpWidget(const SizedBox());
       // The report of the coming strike.
-      await open(tester, s, map3d: true, zoom: 0.35, at: centre);
+      await open(tester, s, zoom: 0.35, at: centre);
       await openReport(tester);
       expect(find.textContaining('Meteorites'), findsWidgets);
       await shoot(tester, '07-weather-meteorites-desktop');
       await tester.pumpWidget(const SizedBox());
-      await open(tester, s, map3d: true, size: phone, zoom: 0.35, at: centre);
+      await open(tester, s, size: phone, zoom: 0.35, at: centre);
       await openReport(tester);
       await shoot(tester, '07-weather-meteorites-phone');
       await tester.pumpWidget(const SizedBox());
@@ -292,11 +291,9 @@ void main() {
       final crater = after.map.getTile(centre);
       expect(crater.resourceType, ResourceType.iron);
       expect(crater.resourceAmount, TerrainEvents.craterIron);
-      for (final (label, map3d, zoom) in [('3d', true, 0.95), ('2d', false, 0.85)]) {
-        await open(tester, after, map3d: map3d, zoom: zoom, at: centre);
-        await shoot(tester, '08-meteorites-craters-after-$label');
-        await tester.pumpWidget(const SizedBox());
-      }
+      await open(tester, after, zoom: 0.95, at: centre);
+      await shoot(tester, '08-meteorites-craters-after-3d');
+      await tester.pumpWidget(const SizedBox());
     });
   });
 
@@ -308,12 +305,12 @@ void main() {
       var s = base.copyWith(turn: calm, fogOfWar: true, skyFrequency: EventFrequency.off);
       final home = mine.first.position;
       s = s.copyWith(cameraPosition: home);
-      await open(tester, s, map3d: true, zoom: 0.3, at: home);
+      await open(tester, s, zoom: 0.3, at: home);
       await shoot(tester, '09-fog-before-sight-12');
       await tester.pumpWidget(const SizedBox());
       final foggy = EventRules.forceStart(s, EventKind.fog);
       expect(Vision.sightOf(foggy), 6);
-      await open(tester, foggy, map3d: true, zoom: 0.3, at: home);
+      await open(tester, foggy, zoom: 0.3, at: home);
       await openReport(tester);
       await shoot(tester, '10-fog-during-sight-6');
       await tester.pumpWidget(const SizedBox());
@@ -324,7 +321,7 @@ void main() {
       final t = roundFor(fogBase, (f) => f.any((x) => x.kind == EventKind.fog && x.affected));
       final s = fogBase.copyWith(turn: t);
       for (final (label, size) in [('desktop', desktop), ('phone', phone)]) {
-        await open(tester, s, map3d: true, size: size, zoom: 0.35, at: mine.first.position);
+        await open(tester, s, size: size, zoom: 0.35, at: mine.first.position);
         await laterDecision(tester);
         await openReport(tester);
         expect(find.text('Fog'), findsWidgets);
@@ -343,7 +340,7 @@ void main() {
         useSize(tester, size);
         await tester.pumpWidget(shootable(MaterialApp(
           theme: theme(),
-          home: const NewGameScreen(initial: GameSetup(levels: ['medium', 'medium'], events: EventFrequency.normal)),
+          home: const GameSetupScreen(initial: GameSetup(levels: ['medium', 'medium'], events: EventFrequency.normal)),
           debugShowCheckedModeBanner: false,
         )));
         await tester.pumpAndSettle();

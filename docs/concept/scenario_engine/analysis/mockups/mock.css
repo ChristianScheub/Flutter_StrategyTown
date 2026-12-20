@@ -1,0 +1,30 @@
+/* Shared look of the three mockups: dark navy panels, gold accent (as the app's start screens). Placeholder, not the app's code. */
+* { box-sizing: border-box; }
+body { margin: 0; width: 390px; min-height: 800px; font-family: Roboto, "Helvetica Neue", Arial, sans-serif; color: #e9e6df;
+  background: linear-gradient(180deg, #14202b 0%, #1a2a22 55%, #2a2418 100%); padding-bottom: 96px; position: relative; }
+.bar { display: flex; align-items: center; gap: 14px; padding: 14px 16px; }
+.back { border: 1px solid #c9a96a; border-radius: 22px; padding: 10px 16px; color: #e8c27a; font-size: 14px; }
+h1 { margin: 0; font-size: 28px; font-weight: 600; color: #f1ead9; }
+.blurb { padding: 0 20px 6px; font-size: 14px; line-height: 1.4; color: #cfc9bb; }
+.label { margin: 18px 20px 8px; font-size: 12px; letter-spacing: 1.2px; text-transform: uppercase; color: #aab3b8; }
+.seg { display: flex; margin: 0 20px; border: 1px solid #3b4756; border-radius: 12px; overflow: hidden; background: #1b2636; }
+.seg div { flex: 1; text-align: center; padding: 14px 4px; font-size: 15px; border-right: 1px solid #3b4756; }
+.seg div:last-child { border-right: 0; }
+.seg .on { background: #3a3526; color: #e8c27a; }
+.seg.locked { opacity: .72; }
+.help { margin: 8px 20px 0; font-size: 14px; line-height: 1.4; color: #cfc9bb; }
+.lock { color: #e8c27a; font-size: 12px; margin-left: 6px; letter-spacing: 0; text-transform: none; }
+.card { margin: 10px 20px; border: 1px solid #3b4756; border-radius: 14px; background: #1b2636; overflow: hidden; }
+.row { display: flex; align-items: center; padding: 12px 14px; border-bottom: 1px solid #2c3746; gap: 12px; }
+.row:last-child { border-bottom: 0; }
+.row .t { flex: 1; font-size: 15px; } .row .s { font-size: 12.5px; color: #aab3b8; }
+.row.on { background: #3a3526; } .row.on .t { color: #e8c27a; }
+.chip { font-size: 12px; border: 1px solid #55627a; border-radius: 12px; padding: 3px 9px; color: #cfd6e0; }
+.dot { width: 14px; height: 14px; border-radius: 50%; display: inline-block; }
+.thumb { width: 64px; height: 48px; border-radius: 8px; border: 1px solid #55627a; }
+.grp { margin: 18px 20px 4px; font-size: 13px; letter-spacing: 1.2px; text-transform: uppercase; color: #e8c27a; }
+.start { position: absolute; left: 12px; right: 12px; bottom: 16px; height: 56px; border-radius: 28px; background: #e8c27a; color: #2a2418;
+  display: flex; align-items: center; justify-content: center; font-size: 18px; font-weight: 500; }
+.sum { margin: 16px 20px 0; padding: 12px 14px; border: 1px dashed #55627a; border-radius: 12px; font-size: 14px; color: #cfc9bb; line-height: 1.45; }
+.tag { position: absolute; top: 6px; right: 8px; font-size: 10px; color: #7f8a93; }
+.muted { opacity: .55; }

@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:math';
 
 import 'package:game_core/game_core.dart';
 import 'package:riverpod/riverpod.dart';
@@ -21,9 +22,12 @@ void main() {
     expect(c.read(gameStateProvider).cityGap, 12);
     expect(c.read(gameStateProvider).diplomacyDeep, isTrue);
     final ctl = c.read(gameControllerProvider);
+    var deeds = 0;
     for (var t = 0; t < 150; t++) {
       if (c.read(gameStateProvider).isGameOver) break;
       ctl.endTurn();
+      // Incidents run out after some rounds: look at them as they come.
+      deeds = max(deeds, c.read(gameStateProvider).diplomacy.incidents.length);
     }
     final end = c.read(gameStateProvider);
     final centres = end.buildings.where((b) => b.type == BuildingType.cityCenter).toList();
@@ -33,7 +37,7 @@ void main() {
         expect(centres[i].position.manhattanDistance(centres[j].position), greaterThanOrEqualTo(12));
       }
     }
-    expect(end.diplomacy.incidents, isNotEmpty, reason: 'deeds were recorded');
+    expect(deeds, greaterThan(0), reason: 'deeds were recorded');
     // Both options survive a save.
     final back = GameState.fromJson(jsonDecode(jsonEncode(end.toJson())) as Map<String, dynamic>);
     expect(back.cityGap, 12);

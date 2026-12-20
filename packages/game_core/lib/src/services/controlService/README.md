@@ -65,9 +65,8 @@ Zugriff auf Spielzustand:
 **Zeilen: 117**  
 Vorkonfigurierte Spielinitialisierung:
 - `initSinglePlayerGame()` - Einzelspieler-Spiel
-- `initMultiPlayerGame()` - Mehrspieler-Spiel
+- `initCustomGame()` - Spiel mit frei gewählten Spielern
 - `initAITestGame()` - KI-Test-Spiel
-- `initCustomGame()` - Benutzerdefiniertes Spiel
 
 ### 6. TerminalGameInterface (`terminal_game_interface.dart`)
 **Zeilen: 232**  
@@ -161,9 +160,8 @@ initService.initSinglePlayerGame(
 );
 
 // Mehrspieler
-initService.initMultiPlayerGame(
-  playerNames: ["Player 1", "Player 2"],
-  includeAI: true
+initService.initCustomGame(
+  playerConfigs: [PlayerConfig.human("Player 1"), PlayerConfig.human("Player 2"), PlayerConfig.ai("Computer")]
 );
 ```
 
@@ -483,10 +481,8 @@ initService.initSinglePlayerGame(
 #### Mehrspieler
 ```dart
 // Mehrere menschliche Spieler
-initService.initMultiPlayerGame(
-  playerNames: ["Alice", "Bob", "Charlie"],
-  includeAI: true,  // Optional KI-Gegner
-  aiPlayerName: "Computer"
+initService.initCustomGame(
+  playerConfigs: [PlayerConfig.human("Alice"), PlayerConfig.human("Bob"), PlayerConfig.human("Charlie"), PlayerConfig.ai("Computer")]
 );
 
 // Benutzerdefiniert mit KI/Human-Mix
@@ -548,10 +544,8 @@ initService.initSinglePlayerGame(
 #### Mehrspieler
 ```dart
 // Mehrere menschliche Spieler
-initService.initMultiPlayerGame(
-  playerNames: ["Alice", "Bob", "Charlie"],
-  includeAI: true,  // Optional KI-Gegner
-  aiPlayerName: "Computer"
+initService.initCustomGame(
+  playerConfigs: [PlayerConfig.human("Alice"), PlayerConfig.human("Bob"), PlayerConfig.human("Charlie"), PlayerConfig.ai("Computer")]
 );
 
 // Benutzerdefiniert mit KI/Human-Mix

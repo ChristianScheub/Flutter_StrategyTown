@@ -172,6 +172,14 @@ class GameController {
   String get aiDifficulty => _gameActionService.aiDifficulty;
   bool setAiDifficulty(String name) => _gameActionService.setAiDifficulty(name);
   String aiDifficultyOf(String playerId) => _gameActionService.aiDifficultyOf(playerId);
+  /// The computer logic of [levelName] (and the play style [doctrine]) plays the turn of
+  /// [playerId], a human who handed over their side. False for an unknown or unbuilt level.
+  bool playSide(String playerId, String levelName, {String? doctrine}) =>
+      _gameActionService.playSide(playerId, levelName, doctrine: doctrine);
+
+  /// The human plays [playerId] again.
+  void releaseSide(String playerId) => _gameActionService.releaseSide(playerId);
+
   bool setAiDifficultyFor(String playerId, String name) =>
       _gameActionService.setAiDifficultyFor(playerId, name);
 

@@ -1,0 +1,694 @@
+// ignore: deprecated_member_use
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:game_core/game_core.dart';
+
+import '../../services/autopilot/hub_provider.dart';
+import '../../services/first_steps/first_steps.dart';
+import '../../ui_scene/map_style.dart';
+import 'mode_chip.dart' show areasOn;
+import '../../services/autopilot/hub_settings.dart' show ControlMode;
+import 'hud_style.dart';
+import 'hud_window.dart';
+
+/// The doors of the bottom bar.
+enum HudDoor { empire, research, diplomacy, more }
+
+/// Lets every window show the bottom bar too: the HUD that owns the bar
+/// registers how to build it, a [HudPageFrame] around a window asks for it.
+/// With no HUD (a test of a single window) the frame shows the window alone.
+class HudNavHost extends ChangeNotifier {
+  static final HudNavHost instance = HudNavHost();
+
+  final List<_Owner> _owners = [];
+
+  /// Builds the bar for a window whose door is [active] (null: none).
+  Widget Function(BuildContext context, HudDoor? active)? get bar => _owners.isEmpty ? null : _owners.last.bar;
+
+  /// Closes every window that stands over the map.
+  VoidCallback? get closePages => _owners.isEmpty ? null : _owners.last.closePages;
+
+  /// The newest HUD owns the bar; when it goes, the one before it gets it back.
+  void attach(Object owner, {required Widget Function(BuildContext, HudDoor?) bar, required VoidCallback closePages}) {
+    _owners.removeWhere((o) => identical(o.owner, owner));
+    _owners.add(_Owner(owner, bar, closePages));
+    _notifyLater();
+  }
+
+  void detach(Object owner) {
+    final before = _owners.length;
+    _owners.removeWhere((o) => identical(o.owner, owner));
+    if (_owners.length != before) _notifyLater();
+  }
+
+  /// The game changed: windows rebuild their bar (badges, the round number).
+  void refresh() => _notifyLater();
+
+  // A HUD attaches while the tree is built and detaches while it is torn down:
+  // the windows listening must not be marked then.
+  bool _pending = false;
+  void _notifyLater() {
+    if (_pending) return;
+    _pending = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _pending = false;
+      notifyListeners();
+    });
+    WidgetsBinding.instance.ensureVisualUpdate();
+  }
+}
+
+class _Owner {
+  final Object owner;
+  final Widget Function(BuildContext, HudDoor?) bar;
+  final VoidCallback closePages;
+  const _Owner(this.owner, this.bar, this.closePages);
+}
+
+/// A window with the bottom bar under it: the window gets the room above the
+/// bar, the bar stays where it always is and keeps working.
+class HudPageFrame extends StatelessWidget {
+  final HudDoor? active;
+  final Widget child;
+
+  const HudPageFrame({super.key, required this.child, this.active});
+
+  @override
+  Widget build(BuildContext context) {
+    final host = HudNavHost.instance;
+    return AnimatedBuilder(
+      animation: host,
+      builder: (context, _) {
+        final bar = host.bar;
+        if (bar == null) return child;
+        final bottom = MediaQuery.paddingOf(context).bottom;
+        final rail = HudBar.useRail(context);
+        return Stack(children: [
+          Positioned.fill(
+            left: rail ? HudBar.railWidth : 0,
+            bottom: rail ? 0 : HudBar.height + bottom,
+            child: MediaQuery.removePadding(context: context, removeBottom: !rail, child: child),
+          ),
+          if (rail)
+            Positioned(
+                left: 0,
+                top: HudBar.railTop(context),
+                bottom: 0,
+                child: Material(type: MaterialType.transparency, child: bar(context, active)))
+          else
+            Positioned(
+                left: 0,
+                right: 0,
+                bottom: 0,
+                child: Material(type: MaterialType.transparency, child: bar(context, active))),
+        ]);
+      },
+    );
+  }
+}
+
+/// The bar at the bottom of the map: four doors (Empire, Research, Diplomacy,
+/// More) and the round button in the middle. It never moves and is never
+/// covered; the panels of the map stand above it.
+class HudBar extends StatelessWidget {
+  /// The bar's height without the safe area.
+  static const double height = 76;
+
+  /// The width of the rail that stands in the bar's place on a big screen.
+  static const double railWidth = 88;
+
+  /// Where the rail starts from the top (under the top bar).
+  static double railTop(BuildContext context) => 60 + MediaQuery.paddingOf(context).top;
+
+  /// A big screen (a desktop window, a tablet held wide) has the rail at the
+  /// left instead of the bar at the bottom; a phone, also held sideways, the bar.
+  static bool useRail(BuildContext context) {
+    final size = MediaQuery.sizeOf(context);
+    return size.width >= 900 && size.height >= 560;
+  }
+
+  final GameState state;
+  final VoidCallback? onEmpire;
+  final VoidCallback onResearch;
+  final VoidCallback? onDiplomacy;
+  final VoidCallback? onMore;
+
+  /// The door whose window is open (it is lit).
+  final HudDoor? active;
+
+  /// Marks the bar's own area for the map's cover rectangles.
+  final Key? coverKey;
+
+  /// The round button (it has its own badge, pulse and states).
+  final Widget endTurn;
+
+  /// A number on the More door (the round report), 0 or null: none.
+  final int? moreBadge;
+
+  const HudBar({
+    super.key,
+    required this.state,
+    required this.onEmpire,
+    required this.onResearch,
+    required this.onDiplomacy,
+    required this.onMore,
+    required this.endTurn,
+    this.moreBadge,
+    this.coverKey,
+    this.active,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final me = state.currentPlayerId;
+    final offers = state.diplomacy.proposals.where((p) => p.to == me).length;
+    // Whom I am at war with is shown on the door itself, so a war is not
+    // forgotten once the diplomacy window is closed.
+    final enemies = [
+      for (final p in state.playerManager.activePlayers)
+        if (p.id != me && !state.isEliminated(p.id) && DiplomacyRules.atWar(state, me, p.id)) p.name,
+    ];
+    final war = enemies.isEmpty ? '' : ' · at war with ${enemies.join(', ')}';
+    final noResearch = state.researchOf(me).active.isEmpty;
+    // Where I stand, in the tooltip of the Empire door (the list itself is in the Empire).
+    final ranking = ScoreService.getPlayerRanking(state);
+    final place = 1 + ranking.where((e) => e.key != me && e.value > (ranking.where((x) => x.key == me).firstOrNull?.value ?? 0)).length;
+    final rank = ranking.length > 1 ? ' · #$place of ${ranking.length}' : '';
+    final rail = useRail(context);
+    final wide = MediaQuery.sizeOf(context).width >= 720;
+    final bottom = MediaQuery.paddingOf(context).bottom;
+    final empire = _Door(
+      key: const ValueKey('barEmpire'),
+      icon: Icons.account_balance_outlined,
+      label: 'Empire',
+      tooltip: HudStyle.withKey(context, 'Empire: statistics$rank', 'S'),
+      onTap: onEmpire,
+      lit: active == HudDoor.empire,
+      rail: rail,
+    );
+    final research = _Door(
+      key: const ValueKey('researchColumnButton'),
+      icon: Icons.science_outlined,
+      label: 'Research',
+      tooltip: HudStyle.withKey(context, 'Research', 'R'),
+      onTap: onResearch,
+      highlight: noResearch,
+      dot: noResearch,
+      lit: active == HudDoor.research,
+      rail: rail,
+    );
+    final diplomacy = _Door(
+      key: const ValueKey('diplomacyButton'),
+      icon: Icons.handshake_outlined,
+      label: 'Diplomacy',
+      tooltip: offers > 0
+          ? '${HudStyle.withKey(context, 'Diplomacy', 'D')} · $offers new offers$war'
+          : '${HudStyle.withKey(context, 'Diplomacy', 'D')}$war',
+      onTap: onDiplomacy,
+      highlight: offers > 0,
+      count: offers > 0 ? offers : null,
+      alarm: enemies.isNotEmpty,
+      lit: active == HudDoor.diplomacy,
+      badgeKey: const ValueKey('diplomacyBadge'),
+      rail: rail,
+    );
+    final more = _Door(
+      key: const ValueKey('barMore'),
+      icon: Icons.apps,
+      label: 'More',
+      tooltip: 'More: menu, autopilot, save, settings, help',
+      onTap: onMore,
+      count: (moreBadge ?? 0) > 0 ? moreBadge : null,
+      lit: active == HudDoor.more,
+      rail: rail,
+    );
+    if (rail) {
+      return KeyedSubtree(
+        key: coverKey,
+        child: Container(
+          key: const ValueKey('hudBar'),
+          width: railWidth,
+          padding: EdgeInsets.only(bottom: bottom),
+          decoration: const BoxDecoration(
+            color: Color(0xF70E141D),
+            border: Border(right: BorderSide(color: HudStyle.rim)),
+          ),
+          child: Column(children: [
+            empire,
+            research,
+            diplomacy,
+            more,
+            const Spacer(),
+            Padding(padding: const EdgeInsets.only(bottom: 14), child: endTurn),
+          ]),
+        ),
+      );
+    }
+    final bar = Container(
+      key: const ValueKey('hudBar'),
+      height: height + bottom,
+      padding: EdgeInsets.only(bottom: bottom),
+      decoration: BoxDecoration(
+        color: const Color(0xF70E141D),
+        border: const Border(top: BorderSide(color: HudStyle.rim)),
+        borderRadius: wide ? const BorderRadius.vertical(top: Radius.circular(20)) : null,
+      ),
+      child: Row(children: [
+        Expanded(child: empire),
+        Expanded(child: research),
+        SizedBox(width: 88, child: Center(child: endTurn)),
+        Expanded(child: diplomacy),
+        Expanded(child: more),
+      ]),
+    );
+    if (!wide) return KeyedSubtree(key: coverKey, child: bar);
+    return Center(
+        heightFactor: 1,
+        child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 560), child: KeyedSubtree(key: coverKey, child: bar)));
+  }
+}
+
+class _Door extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final String tooltip;
+  final VoidCallback? onTap;
+  final bool highlight;
+  final bool alarm;
+  final bool dot;
+  final int? count;
+  final Key? badgeKey;
+  final bool lit;
+  final bool rail;
+
+  const _Door({
+    super.key,
+    required this.icon,
+    required this.label,
+    required this.tooltip,
+    required this.onTap,
+    this.highlight = false,
+    this.alarm = false,
+    this.dot = false,
+    this.count,
+    this.badgeKey,
+    this.lit = false,
+    this.rail = false,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final color = alarm ? HudStyle.bad : (highlight || lit ? HudStyle.gold : HudStyle.muted);
+    return Tooltip(
+      message: tooltip,
+      child: InkWell(
+        onTap: onTap,
+        child: Container(
+          height: HudBar.height,
+          width: rail ? HudBar.railWidth : null,
+          decoration: lit
+              ? BoxDecoration(
+                  color: const Color(0x1FE3C27E),
+                  border: rail
+                      ? const Border(left: BorderSide(color: HudStyle.gold, width: 3))
+                      : const Border(top: BorderSide(color: HudStyle.gold, width: 2)))
+              : null,
+          child: Stack(alignment: Alignment.center, clipBehavior: Clip.none, children: [
+            Column(mainAxisSize: MainAxisSize.min, children: [
+              Icon(icon, size: 24, color: color),
+              const SizedBox(height: 2),
+              Text(label, style: TextStyle(color: color, fontSize: 12, fontWeight: FontWeight.w600)),
+            ]),
+            if (count != null || dot || alarm)
+              Positioned(
+                top: 10,
+                right: 14,
+                child: IgnorePointer(
+                  child: Container(
+                    key: badgeKey,
+                    constraints: BoxConstraints(minWidth: count == null ? 10 : 18, minHeight: count == null ? 10 : 18),
+                    padding: EdgeInsets.symmetric(horizontal: count == null ? 0 : 4),
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: alarm && count == null ? HudStyle.bad : HudStyle.gold,
+                      borderRadius: BorderRadius.circular(9),
+                      border: Border.all(color: HudStyle.panelSolid, width: 1.5),
+                    ),
+                    child: count == null
+                        ? null
+                        : Text('$count',
+                            style: const TextStyle(color: Color(0xFF241A08), fontSize: 11, fontWeight: FontWeight.w800)),
+                  ),
+                ),
+              ),
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
+/// A small button on the map (like "Defence"): with its label on a wide
+/// screen, as an icon with a tooltip on a phone (where the row has no room).
+class HudToolPill extends StatelessWidget {
+  final IconData icon;
+  final String? label;
+  final String? tooltip;
+  final VoidCallback? onTap;
+  final bool on;
+
+  const HudToolPill({super.key, required this.icon, this.label, this.tooltip, required this.onTap, this.on = false});
+
+  @override
+  Widget build(BuildContext context) {
+    final color = on ? HudStyle.gold : HudStyle.text;
+    final pill = Material(
+      color: Colors.transparent,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(22),
+        onTap: onTap,
+        child: Container(
+          height: HudStyle.touch,
+          constraints: const BoxConstraints(minWidth: HudStyle.touch),
+          padding: EdgeInsets.symmetric(horizontal: label == null ? 0 : 12),
+          decoration: HudStyle.box(radius: 22).copyWith(border: Border.all(color: on ? HudStyle.gold : HudStyle.rim, width: on ? 1.5 : 1)),
+          child: Row(mainAxisSize: MainAxisSize.min, mainAxisAlignment: MainAxisAlignment.center, children: [
+            Icon(icon, size: 20, color: color),
+            if (label != null) ...[
+              const SizedBox(width: 6),
+              Text(label!, style: TextStyle(color: color, fontWeight: FontWeight.w600, fontSize: 13)),
+            ],
+          ]),
+        ),
+      ),
+    );
+    return tooltip == null ? pill : Tooltip(message: tooltip!, child: pill);
+  }
+}
+
+/// What the More window needs from the game screen and the HUD.
+class MoreMenuData {
+  /// Runs a menu entry of the game screen: save, load, autosave, load_autosave,
+  /// new_game, main_menu, player_management, switch_player,
+  /// ai_difficulty, recording, first_steps, how_to_play, autopilot.
+  final void Function(String key) onAction;
+  final bool canLeaveToMenu;
+
+  /// Whether the player has a city to jump to.
+  final bool hasCity;
+
+  /// Only "New game" works here (the small 3D entry point): the window shows just that.
+  final bool limited;
+  final bool defenseView;
+  final VoidCallback? onDefenseView;
+  final VoidCallback onWorldMap;
+  final VoidCallback onJumpToFirstCity;
+  final VoidCallback onJumpToSettler;
+  final VoidCallback? onJumpToEnemyHQ;
+  final VoidCallback? onReport;
+  final int? reportCount;
+  final VoidCallback? onNeeds;
+  final int needs;
+
+  const MoreMenuData({
+    required this.onAction,
+    required this.canLeaveToMenu,
+    this.hasCity = true,
+    this.limited = false,
+    required this.defenseView,
+    required this.onDefenseView,
+    required this.onWorldMap,
+    required this.onJumpToFirstCity,
+    required this.onJumpToSettler,
+    required this.onJumpToEnemyHQ,
+    required this.onReport,
+    required this.reportCount,
+    required this.onNeeds,
+    required this.needs,
+  });
+}
+
+class _Entry {
+  final IconData icon;
+  final String title;
+  final String status;
+  final String? badge;
+  final VoidCallback onTap;
+  final bool danger;
+  final ValueKey<String> key;
+
+  const _Entry(this.key, this.icon, this.title, this.status, this.onTap, {this.badge, this.danger = false});
+}
+
+/// More: a page of tiles with a search. Everything that used to sit in the
+/// menu and in the column of round buttons is here; each tile says its state.
+class MoreWindow extends ConsumerStatefulWidget {
+  final MoreMenuData data;
+
+  /// Opens the comparison of eras (it lives in the HUD).
+  final VoidCallback onEras;
+
+  const MoreWindow({super.key, required this.data, required this.onEras});
+
+  static Future<void> show(BuildContext context, {required MoreMenuData data, required VoidCallback onEras}) =>
+      HudWindow.show(context, MoreWindow(data: data, onEras: onEras), door: HudDoor.more);
+
+  @override
+  ConsumerState<MoreWindow> createState() => _MoreWindowState();
+}
+
+class _MoreWindowState extends ConsumerState<MoreWindow> {
+  String _query = '';
+
+  MoreMenuData get d => widget.data;
+
+  // Watched in build (live: the statuses follow the game while the window is open).
+  late FirstStepsController _steps;
+  late GameState _state;
+  String _autopilot = 'Manual';
+
+  /// Runs [f] after the window closes (the entry opens its own window).
+  void _run(VoidCallback f) {
+    Navigator.of(context).pop();
+    f();
+  }
+
+  /// A page of a group (Save & load, Players, Settings, Help): the window
+  /// of the group over this one; "‹ More" goes back.
+  void _page(String title, IconData icon, List<_Entry> rows) {
+    HudWindow.show(
+      context,
+      HudWindow(
+        title: title,
+        icon: icon,
+        maxWidth: 440,
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(10, 6, 10, 12),
+          children: [
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                key: const ValueKey('morePageBack'),
+                onPressed: () => Navigator.of(context).pop(),
+                icon: const Icon(Icons.chevron_left),
+                label: const Text('More'),
+              ),
+            ),
+            for (final r in rows)
+              ListTile(
+                key: r.key,
+                leading: Icon(r.icon, color: r.danger ? HudStyle.bad : HudStyle.muted),
+                title: Text(r.title, style: TextStyle(color: r.danger ? HudStyle.bad : HudStyle.text)),
+                trailing: r.status.isEmpty ? null : Text(r.status, style: const TextStyle(color: HudStyle.muted, fontSize: 12.5)),
+                onTap: () {
+                  // Close this page and More, then run it.
+                  Navigator.of(context).pop();
+                  _run(r.onTap);
+                },
+              ),
+          ],
+        ),
+      ),
+      door: HudDoor.more,
+    );
+  }
+
+  List<_Entry> get _saveRows => [
+        _Entry(const ValueKey('more-save'), Icons.save_outlined, 'Save game', '', () => d.onAction('save')),
+        _Entry(const ValueKey('more-load'), Icons.folder_open_outlined, 'Load game', '', () => d.onAction('load')),
+        _Entry(const ValueKey('more-autosave'), Icons.bolt, 'Quick save', '', () => d.onAction('autosave')),
+        _Entry(const ValueKey('more-load_autosave'), Icons.restore, 'Load last autosave', '', () => d.onAction('load_autosave')),
+        _Entry(const ValueKey('more-new_game'), Icons.add_circle_outline, 'New game…', 'asks first', () => d.onAction('new_game'), danger: true),
+        if (d.canLeaveToMenu)
+          _Entry(const ValueKey('more-main_menu'), Icons.home_outlined, 'Main menu…', 'asks first', () => d.onAction('main_menu'), danger: true),
+      ];
+
+  List<_Entry> get _playerRows => [
+        _Entry(const ValueKey('more-player_management'), Icons.manage_accounts_outlined, 'Manage players', '', () => d.onAction('player_management')),
+        _Entry(const ValueKey('more-switch_player'), Icons.switch_account_outlined, 'Switch player', '', () => d.onAction('switch_player')),
+      ];
+
+  List<_Entry> get _settingsRows => [
+        _Entry(const ValueKey('more-ai_difficulty'), Icons.speed, 'AI difficulty', '', () => d.onAction('ai_difficulty')),
+        _Entry(const ValueKey('more-recording'), Icons.fiber_manual_record, 'Recording', '', () => d.onAction('recording')),
+        _Entry(const ValueKey('more-map_style'), Icons.terrain_outlined, 'Map', ref.watch(mapStyleProvider).label, () => d.onAction('map_style')),
+      ];
+
+  List<_Entry> get _helpRows => [
+        _Entry(const ValueKey('more-first_steps'), Icons.flag_outlined, 'First steps',
+            '${_steps.done(_state, _state.currentPlayerId).length} of ${FirstStep.values.length}', () => d.onAction('first_steps')),
+        _Entry(const ValueKey('more-how_to_play'), Icons.menu_book_outlined, 'How to play', '', () => d.onAction('how_to_play')),
+      ];
+
+  List<_Entry> _tiles() {
+    final steps = _steps.done(_state, _state.currentPlayerId).length;
+    return [
+      _Entry(const ValueKey('more-autopilot'), Icons.auto_mode, 'Autopilot', _autopilot, () => d.onAction('autopilot')),
+      if (d.onDefenseView != null)
+        _Entry(const ValueKey('more-defence'), Icons.shield_outlined, 'Defence view', d.defenseView ? 'On' : 'Off', d.onDefenseView!),
+      _Entry(const ValueKey('more-army'), Icons.military_tech_outlined, 'Army', d.needs > 0 ? '${d.needs} need you' : 'overview', d.onNeeds ?? () {}, badge: d.needs > 0 ? '${d.needs}' : null),
+      _Entry(const ValueKey('more-eras'), Icons.account_balance_outlined, 'Eras & mastery', 'compare eras', widget.onEras),
+      _Entry(const ValueKey('more-world'), Icons.public, 'World map', 'overview of all cities', d.onWorldMap),
+      if (d.onReport != null)
+        _Entry(const ValueKey('more-report'), Icons.receipt_long_outlined, 'Round report',
+            (d.reportCount ?? 0) > 0 ? '${d.reportCount} entries' : 'quiet', d.onReport!, badge: (d.reportCount ?? 0) > 0 ? '${d.reportCount}' : null),
+      _Entry(const ValueKey('more-saveload'), Icons.save_outlined, 'Save & load', 'save, load, new game', () => _page('Save & load', Icons.save_outlined, _saveRows)),
+      _Entry(const ValueKey('more-players'), Icons.group_outlined, 'Players', 'multiplayer · switch', () => _page('Players', Icons.group_outlined, _playerRows)),
+      _Entry(const ValueKey('more-settings'), Icons.settings_outlined, 'Settings', 'AI · recording · map', () => _page('Settings', Icons.settings_outlined, _settingsRows)),
+      _Entry(const ValueKey('more-help'), Icons.explore_outlined, 'Help', 'First steps $steps of ${FirstStep.values.length}', () => _page('Help', Icons.explore_outlined, _helpRows),
+          badge: _steps.enabledThisGame && steps < FirstStep.values.length ? '${FirstStep.values.length - steps}' : null),
+    ];
+  }
+
+  /// The quick actions under the search.
+  List<_Entry> _quick() => [
+        _Entry(const ValueKey('quick-save'), Icons.bolt, 'Quick save', '', () => d.onAction('autosave')),
+        if (d.hasCity) _Entry(const ValueKey('quick-city'), Icons.my_location, 'Go to city', '', d.onJumpToFirstCity),
+        _Entry(const ValueKey('quick-settler'), Icons.explore, 'Find settler', '', d.onJumpToSettler),
+        if (d.onJumpToEnemyHQ != null) _Entry(const ValueKey('quick-rival'), Icons.flag, 'Go to rival capital', '', d.onJumpToEnemyHQ!),
+        _Entry(const ValueKey('quick-autosave'), Icons.restore, 'Last autosave', '', () => d.onAction('load_autosave')),
+      ];
+
+  bool _match(String s) => _query.isEmpty || s.toLowerCase().contains(_query.toLowerCase());
+
+  @override
+  Widget build(BuildContext context) {
+    _steps = ref.watch(firstStepsProvider);
+    _state = ref.watch(gameStateProvider);
+    final hub = ref.watch(autopilotHubProvider).settings;
+    final on = hub.mode == ControlMode.selective ? areasOn(ref) : 0;
+    _autopilot = on == 0 ? hub.mode.label : '${hub.mode.label} · $on on';
+    if (d.limited) {
+      return HudWindow(
+        title: 'More',
+        icon: Icons.apps,
+        maxWidth: 440,
+        child: ListView(padding: const EdgeInsets.all(12), children: [
+          ListTile(
+            key: const ValueKey('more-new_game'),
+            leading: const Icon(Icons.add_circle_outline, color: HudStyle.bad),
+            title: const Text('New game…', style: TextStyle(color: HudStyle.bad)),
+            onTap: () => _run(() => d.onAction('new_game')),
+          ),
+        ]),
+      );
+    }
+    final tiles = [for (final t in _tiles()) if (_match(t.title) || _match(t.status)) t];
+    // With a search the group pages are searched too: their entries show as tiles.
+    final deep = _query.isEmpty
+        ? const <_Entry>[]
+        : [for (final r in [..._saveRows, ..._playerRows, ..._settingsRows, ..._helpRows]) if (_match(r.title)) r];
+    final quick = [for (final q in _quick()) if (_match(q.title)) q];
+    Widget tile(_Entry e) => InkWell(
+          key: e.key,
+          borderRadius: BorderRadius.circular(14),
+          onTap: () => e.key.value.startsWith('more-') && _isPage(e.key.value) ? e.onTap() : _run(e.onTap),
+          child: Container(
+            padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+            decoration: BoxDecoration(
+              color: const Color(0xFF18212F),
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: e.danger ? HudStyle.bad : HudStyle.rim),
+            ),
+            child: Stack(children: [
+              Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                Icon(e.icon, color: HudStyle.gold, size: 26),
+                const SizedBox(height: 6),
+                Text(e.title, style: const TextStyle(color: HudStyle.text, fontWeight: FontWeight.w700, fontSize: 14.5)),
+                if (e.status.isNotEmpty)
+                  Text(e.status, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Color(0xFFC9CFD6), fontSize: 12.5)),
+              ]),
+              if (e.badge != null)
+                Positioned(
+                  top: 0,
+                  right: 0,
+                  child: Container(
+                    constraints: const BoxConstraints(minWidth: 18, minHeight: 18),
+                    padding: const EdgeInsets.symmetric(horizontal: 5),
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(color: HudStyle.gold, borderRadius: BorderRadius.circular(9)),
+                    child: Text(e.badge!, style: const TextStyle(color: Color(0xFF241A08), fontSize: 11, fontWeight: FontWeight.w800)),
+                  ),
+                ),
+            ]),
+          ),
+        );
+    return HudWindow(
+      title: 'More',
+      icon: Icons.apps,
+      maxWidth: 520,
+      child: ListView(
+        padding: const EdgeInsets.fromLTRB(12, 10, 12, 14),
+        children: [
+          TextField(
+            key: const ValueKey('moreSearch'),
+            onChanged: (v) => setState(() => _query = v),
+            style: const TextStyle(color: HudStyle.text),
+            decoration: InputDecoration(
+              prefixIcon: const Icon(Icons.search, color: HudStyle.muted),
+              hintText: 'Search a function…',
+              hintStyle: const TextStyle(color: HudStyle.muted),
+              filled: true,
+              fillColor: const Color(0xFF1D2736),
+              contentPadding: const EdgeInsets.symmetric(vertical: 10),
+              border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: HudStyle.rim)),
+            ),
+          ),
+          if (quick.isNotEmpty) ...[
+            const SizedBox(height: 10),
+            Wrap(spacing: 8, runSpacing: 8, children: [
+              for (final q in quick)
+                ActionChip(
+                  key: q.key,
+                  avatar: Icon(q.icon, size: 18, color: HudStyle.gold),
+                  label: Text(q.title),
+                  onPressed: () => _run(q.onTap),
+                ),
+            ]),
+          ],
+          const SizedBox(height: 12),
+          if (tiles.isNotEmpty)
+            LayoutBuilder(builder: (context, c) {
+              final cols = c.maxWidth > 460 ? 3 : 2;
+              final w = (c.maxWidth - (cols - 1) * 8) / cols;
+              return Wrap(spacing: 8, runSpacing: 8, children: [for (final t in tiles) SizedBox(width: w, child: tile(t))]);
+            }),
+          if (deep.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            for (final r in deep)
+              ListTile(
+                key: ValueKey('found-${r.key.value}'),
+                leading: Icon(r.icon, color: r.danger ? HudStyle.bad : HudStyle.gold),
+                title: Text(r.title, style: const TextStyle(color: HudStyle.text)),
+                onTap: () => _run(r.onTap),
+              ),
+          ],
+          if (tiles.isEmpty && deep.isEmpty && quick.isEmpty)
+            const Padding(padding: EdgeInsets.all(20), child: Text('Nothing found.', style: TextStyle(color: HudStyle.muted))),
+        ],
+      ),
+    );
+  }
+
+  static bool _isPage(String key) => const {'more-saveload', 'more-players', 'more-settings', 'more-help'}.contains(key);
+}

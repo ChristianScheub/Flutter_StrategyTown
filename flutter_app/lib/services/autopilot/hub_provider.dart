@@ -1,0 +1,75 @@
+import 'package:flutter/foundation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../auto_harvest/auto_harvest_provider.dart';
+import '../auto_harvest/auto_harvest_save.dart';
+import '../auto_upgrade/auto_upgrade_provider.dart';
+import 'hub_settings.dart';
+import 'architect_provider.dart';
+import 'repair_provider.dart';
+import 'research_provider.dart';
+import 'rotation_provider.dart';
+import 'training_provider.dart';
+
+/// The state of the autopilot hub: "Stop all" and the order of the money.
+/// The areas look at [paused] before they act.
+class AutopilotHubState extends ChangeNotifier {
+  HubSettings _settings = HubSettings.standard;
+  void Function(bool paused)? onPaused;
+
+  HubSettings get settings => _settings;
+  bool get paused => _settings.areasPaused;
+
+  void update(HubSettings next) {
+    if (next == _settings) return;
+    final pausedChanged = next.areasPaused != _settings.areasPaused;
+    _settings = next;
+    if (pausedChanged) onPaused?.call(next.areasPaused);
+    notifyListeners();
+  }
+
+  /// Takes over what a save brought (the standard for none).
+  void restore(HubSettings next) {
+    _settings = next;
+    onPaused?.call(next.areasPaused);
+    notifyListeners();
+  }
+
+  void clearAll() => restore(HubSettings.standard);
+}
+
+final autopilotHubProvider = ChangeNotifierProvider<AutopilotHubState>((ref) {
+  final hub = AutopilotHubState();
+  final harvest = ref.read(autoHarvestProvider);
+  final upgrade = ref.read(autoUpgradeProvider);
+  final research = ref.read(researchAutopilotProvider);
+  final architects = ref.read(architectAutopilotProvider);
+  final training = ref.read(trainingAutopilotProvider);
+  final repair = ref.read(repairAutopilotProvider);
+  final rotation = ref.read(rotationAutopilotProvider);
+  hub.onPaused = (paused) {
+    harvest.paused = paused;
+    upgrade.paused = paused;
+    research.paused = paused;
+    architects.paused = paused;
+    training.paused = paused;
+    repair.paused = paused;
+    rotation.paused = paused;
+  };
+  AutoHarvestSave.hubToSave = () => hub.settings;
+  // A game starts by hand: the areas rest until the player chooses Selective.
+  hub.onPaused?.call(hub.settings.areasPaused);
+  return hub;
+});
+
+/// Called with the game state like the other areas: a loaded game brings its
+/// hub settings, a new game starts with the standard.
+void autopilotHubOnGameChanged(AutopilotHubState hub, bool newGame) {
+  final loaded = AutoHarvestSave.pendingHub;
+  if (loaded != null) {
+    AutoHarvestSave.pendingHub = null;
+    hub.restore(loaded);
+    return;
+  }
+  if (newGame) hub.clearAll();
+}

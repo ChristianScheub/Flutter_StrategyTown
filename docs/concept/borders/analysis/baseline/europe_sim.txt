@@ -1,0 +1,7 @@
+🚀 GameState.empty() called - creating truly empty game state
+🚀 GameState.empty() called - creating truly empty game state
+🚀 GameState.empty() called - creating truly empty game state
+start ok in 473 ms (easy, seed 1)
+round 51: 203 ms a round  players 36  cities 303  buildings 2800  units 1410  wars 0  agent errors 0
+round 101: 568 ms a round  players 36  cities 304  buildings 3594  units 3246  wars 19  agent errors 0
+total 38550 ms; most cities: United Kingdom 10, France 10, Germany 10, Italy 10, Spain 10

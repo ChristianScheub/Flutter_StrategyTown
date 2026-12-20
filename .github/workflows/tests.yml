@@ -1,11 +1,19 @@
 name: tests
 
+# What runs on every change to the code (concept `docs/concept/scenario_engine`, D-32, D-55):
+#  - game-core:      the engine's unit tests (`dart test`), a pure Dart package;
+#  - game-world:     the world package below the engine (terrain sources, frames, the built-in maps);
+#  - game-scenarios: the scenarios and their catalog (one smoke test over every scenario);
+#  - flutter-app:    the app's tests (`flutter test`), which no workflow ran before;
+#  - determinism:    fixed AI games on the base and on the head of a pull request must give
+#                    byte-identical results (a refactoring must not move the game);
+#  - backend-service: the HTTP backend compiles against the engine (nothing else tests it).
 on:
   pull_request:
-    paths: ['packages/game_core/**', '.github/workflows/**']
+    paths: ['packages/**', 'flutter_app/**', 'backend_service/**', '.github/workflows/**']
   push:
     branches: [main]
-    paths: ['packages/game_core/**', '.github/workflows/**']
+    paths: ['packages/**', 'flutter_app/**', 'backend_service/**', '.github/workflows/**']
 
 concurrency:
   group: tests-${{ github.ref }}
@@ -26,3 +34,82 @@ jobs:
       - name: Tests
         working-directory: packages/game_core
         run: dart test
+
+  game-world:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dart-lang/setup-dart@v1
+        with:
+          sdk: stable
+      - name: Install dependencies
+        working-directory: packages/game_world
+        run: dart pub get
+      - name: Tests
+        working-directory: packages/game_world
+        run: dart test
+
+  game-scenarios:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dart-lang/setup-dart@v1
+        with:
+          sdk: stable
+      - name: Install dependencies
+        working-directory: packages/game_scenarios
+        run: dart pub get
+      - name: Tests (the catalog smoke test)
+        working-directory: packages/game_scenarios
+        run: dart test
+
+  flutter-app:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Install dependencies
+        working-directory: flutter_app
+        run: flutter pub get
+      # The screenshot suites (tag `screenshots`) draw pictures for pull requests and load fonts from a
+      # fixed path of one machine (`test/screenshots/shot_tools.dart`): they are run by
+      # `tool/pr_screenshots.sh`, not here.
+      - name: Tests
+        working-directory: flutter_app
+        run: flutter test --concurrency=2 --exclude-tags screenshots
+
+  determinism:
+    # Only a pull request has a base to compare with.
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: dart-lang/setup-dart@v1
+        with:
+          sdk: stable
+      - name: Base against head
+        run: bash packages/game_core/tool/determinism_base_vs_head.sh "${{ github.event.pull_request.head.sha }}" "origin/${{ github.base_ref }}"
+
+  backend-service:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dart-lang/setup-dart@v1
+        with:
+          sdk: stable
+      - name: Install dependencies
+        working-directory: backend_service
+        run: dart pub get
+      - name: Compile the server
+        working-directory: backend_service
+        run: dart compile kernel bin/server.dart -o "${RUNNER_TEMP}/server.dill"

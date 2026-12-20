@@ -64,11 +64,11 @@ void main() {
 
   test('with events off the game is the same as one that never knew them', () {
     final off = record(seed: 8, turns: 70, events: EventFrequency.off).$2;
-    // The record of fallen cities is not an event of the game.
-    expect(off.events.copyWith(captures: const []), GameEvents.none);
+    // The records of fallen cities and of units moved out of foreign land are not events of the game.
+    expect(off.events.copyWith(captures: const [], expulsions: const []), GameEvents.none);
     expect(off.events.isEmpty, isTrue);
     final saved = off.toJson()['events'] as Map<String, dynamic>?;
-    expect(saved == null || saved.keys.every((k) => k == 'captures'), isTrue);
+    expect(saved == null || saved.keys.every((k) => k == 'captures' || k == 'expulsions'), isTrue);
     expect(off.toJson().containsKey('eventFrequency'), isFalse);
   }, timeout: const Timeout(Duration(minutes: 4)));
 }

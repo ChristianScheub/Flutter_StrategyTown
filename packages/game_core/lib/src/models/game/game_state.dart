@@ -1,4 +1,6 @@
 import 'fog_memory.dart';
+import 'scenario_state.dart';
+import '../id_table.dart';
 import '../list_changes.dart';
 import 'package:equatable/equatable.dart';
 import '../buildings/building.dart';
@@ -28,6 +30,7 @@ import '../buildings/wall.dart';
 import '../research/player_research.dart';
 import '../research/technology.dart';
 import '../buildings/warehouse.dart';
+import 'package:game_world/game_world.dart' show Maps, RegionLayer;
 import '../map/position.dart';
 import '../resource/resource.dart';
 import '../resource/resources_collection.dart';
@@ -38,6 +41,7 @@ import '../units/civilian/settler.dart';
 import '../../rules/air_rules.dart';
 import '../../rules/diplomacy_rules.dart';
 import '../../rules/event_rules.dart';
+import '../../rules/heal_zones.dart';
 import '../../rules/healing_rules.dart';
 import '../../rules/research_rules.dart';
 import '../../rules/upkeep_rules.dart';
@@ -118,6 +122,14 @@ class GameState extends Equatable {
   /// With [fogOfWar]: what each player remembers of the others' buildings.
   final Map<String, FogMemory> fogMemory;
 
+  /// The scenario this game was started from (null: a free game; never set by a free start, so its JSON does not move).
+  final ScenarioState? scenario;
+
+  /// The fixed play style (a doctrine name) of the computer players that were given one when the game was set up
+  /// (player id to style); empty for most games. Saved only when it is not empty, so that a loaded game keeps its
+  /// play styles (decision D-62).
+  final Map<String, String> aiStyles;
+
   /// Only in the game as one player knows it (`Perception`): the players
   /// still in the game, whose units and buildings may be out of sight, so
   /// they do not look eliminated. Null in the game itself; never saved.
@@ -153,11 +165,13 @@ class GameState extends Equatable {
     this.skyFrequency = EventFrequency.off,
     this.events = GameEvents.none,
     this.fogMemory = const {},
+    this.scenario,
+    this.aiStyles = const {},
     this.playersIn,
   });
 
   factory GameState.initial() {
-    final map = TileMap();
+    final map = TileMap.generated();
     final initialPosition = const Position(x: 0, y: 0);
     return GameState(
       map: map,
@@ -176,7 +190,7 @@ class GameState extends Equatable {
   /// Wird für moderne Multiplayer-Initialisierung verwendet
   factory GameState.empty() {
     print('🚀 GameState.empty() called - creating truly empty game state');
-    final map = TileMap();
+    final map = TileMap.generated();
     final initialPosition = const Position(x: 0, y: 0);
     
     // Erstelle einen komplett leeren PlayerManager ohne Default-Spieler
@@ -221,6 +235,8 @@ class GameState extends Equatable {
     EventFrequency? skyFrequency,
     GameEvents? events,
     Map<String, FogMemory>? fogMemory,
+    ScenarioState? scenario,
+    Map<String, String>? aiStyles,
     Set<String>? playersIn,
   }) {
     return GameState(
@@ -250,6 +266,8 @@ class GameState extends Equatable {
       skyFrequency: skyFrequency ?? this.skyFrequency,
       events: events ?? this.events,
       fogMemory: fogMemory ?? this.fogMemory,
+      scenario: scenario ?? this.scenario,
+      aiStyles: aiStyles ?? this.aiStyles,
       playersIn: playersIn ?? this.playersIn,
     );
   }
@@ -339,7 +357,37 @@ class GameState extends Equatable {
   }
 
   /// What [playerId] has researched and is researching.
-  PlayerResearch researchOf(String playerId) => research[playerId] ?? PlayerResearch.none;
+  PlayerResearch researchOf(String playerId) {
+    // Asked millions of times a game, about the same few players of the same
+    // research map (a state's research is never changed): the last four answers
+    // are kept, found by the identity of the id (the same string object as long
+    // as it comes from the same player), else by what it says.
+    final map = research;
+    if (!identical(map, _researchMap)) {
+      _researchMap = map;
+      for (var k = 0; k < 4; k++) {
+        _researchIds[k] = null;
+      }
+    } else {
+      for (var k = 0; k < 4; k++) {
+        if (identical(_researchIds[k], playerId)) return _researchValues[k];
+      }
+      for (var k = 0; k < 4; k++) {
+        if (_researchIds[k] == playerId) return _researchValues[k];
+      }
+    }
+    final value = map[playerId] ?? PlayerResearch.none;
+    final k = _researchNext;
+    _researchNext = (k + 1) & 3;
+    _researchIds[k] = playerId;
+    _researchValues[k] = value;
+    return value;
+  }
+
+  static Map<String, PlayerResearch>? _researchMap;
+  static final List<String?> _researchIds = List.filled(4, null);
+  static final List<PlayerResearch> _researchValues = List.filled(4, PlayerResearch.none);
+  static int _researchNext = 0;
 
   // Get units at position
   List<Unit> getUnitsAt(Position position) {
@@ -451,7 +499,9 @@ class GameState extends Equatable {
   GameState withEveryoneAtWar() =>
       copyWith(diplomacy: diplomacy.copyWith(defaultStatus: DiplomaticStatus.war));
 
-  /// Pacts run out and old proposals lapse.
+  /// The diplomacy of the round's end: pacts run out and old proposals lapse; units that stand on land they have no right to be
+  /// on are moved out of it (see `TerritoryExpulsion`, in every diplomacy mode); deep diplomacy settles its deals and counts its
+  /// incidents (see [DiplomacyRules.endOfRound]).
   GameState withDiplomacyAged() => DiplomacyRules.endOfRound(this);
 
   /// Events: effects that ran out end, the event of the new round starts.
@@ -534,6 +584,15 @@ class GameState extends Equatable {
 
   static (Set<String>, Set<String>) _unitOwnersOf(List<Unit> units) {
     final last = _lastUnitOwners;
+    if (last != null && (last.$1.length - units.length).abs() == 1) {
+      // A unit more (trained) or less (it died): the owners follow from the one
+      // that came or went.
+      final owners = _ownersAfterOne(last.$1, last.$2, units);
+      if (owners != null) {
+        _lastUnitOwners = (units, owners);
+        return owners;
+      }
+    }
     if (last != null && last.$1.length == units.length) {
       final before = last.$1;
       var same = true, changed = 0;
@@ -570,6 +629,43 @@ class GameState extends Equatable {
   }
 
   static (List<Unit>, (Set<String>, Set<String>))? _lastUnitOwners;
+
+  /// The owners of [now] (see [_unitOwnersOf]) when it is [before] with one
+  /// unit added at the end or one taken out (every other entry the same
+  /// object), worked out from the owners of [before]; null when that does not
+  /// settle it. Owners keep their order of first appearance in the list.
+  static (Set<String>, Set<String>)? _ownersAfterOne(
+      List<Unit> before, (Set<String>, Set<String>) owners, List<Unit> now) {
+    final Unit unit;
+    if (now.length == before.length + 1) {
+      for (var i = 0, n = before.length; i < n; i++) {
+        if (!identical(before[i], now[i])) return null;
+      }
+      unit = now[before.length];
+      if (!_isFighter(unit)) return owners;
+      final o = unit.ownerID;
+      final fighters = owners.$1.contains(o) ? owners.$1 : ({...owners.$1, o});
+      final settlers = unit.type != UnitType.settler || owners.$2.contains(o) ? owners.$2 : ({...owners.$2, o});
+      return identical(fighters, owners.$1) && identical(settlers, owners.$2) ? owners : (fighters, settlers);
+    }
+    // One taken out, at the place noted by the rule that took it out.
+    final at = removedAt(now, before);
+    if (at < 0) return null;
+    unit = before[at];
+    if (!_isFighter(unit)) return owners;
+    final o = unit.ownerID;
+    var fighters = owners.$1, settlers = owners.$2;
+    var stays = false, staysSettler = unit.type != UnitType.settler;
+    for (var i = 0, n = now.length; i < n && !(stays && staysSettler); i++) {
+      final u = now[i];
+      if (u.ownerID != o) continue;
+      if (!stays && _isFighter(u)) stays = true;
+      if (!staysSettler && u.type == UnitType.settler) staysSettler = true;
+    }
+    if (!stays) fighters = {for (final x in fighters) if (x != o) x};
+    if (!staysSettler) settlers = {for (final x in settlers) if (x != o) x};
+    return identical(fighters, owners.$1) && identical(settlers, owners.$2) ? owners : (fighters, settlers);
+  }
 
   /// The ids named in the cargo that belong to a unit, in list order. Kept
   /// from the last call when the cargo is the same and the units only differ
@@ -755,9 +851,9 @@ class GameState extends Equatable {
     if (ids == null) {
       // The first place of each id: filled from the back, the first place is
       // written last (the index is only looked up, its order is never read).
-      final index = <String, int>{};
+      final index = IdTable(units.length);
       for (var i = units.length - 1; i >= 0; i--) {
-        index[units[i].id] = i;
+        index.put(units[i].id, i);
       }
       ids = _Ids(index, const [], const [], index.length == units.length);
     }
@@ -795,6 +891,15 @@ class GameState extends Equatable {
   static int _idsNext = 0;
 
   static (List<Unit>, _Ids)? _lastIds;
+
+  /// Whether every id is in [units] once, when that is already known for this
+  /// very list (no index is made for the question); false when not known.
+  static bool idsKnownUnique(List<Unit> units) {
+    final recent = _lastIds;
+    if (recent != null && identical(recent.$1, units)) return recent.$2.unique;
+    final known = _idsAmong(units);
+    return known != null && known.unique;
+  }
 
   /// Owners of a city or barracks, per list of buildings; owners of a settler
   /// or fighter, per list of units (a state's lists are never changed).
@@ -952,11 +1057,12 @@ class GameState extends Equatable {
     // Wounded units recover next to their cities, then everyone gets the
     // action points back.
     final raining = s.events.effects.any((e) => e.kind == EventKind.plague);
-    final newUnits = HealingRules.heal(s._resetUnitActions(), s.buildings,
+    final zones = HealZones.of(s);
+    final newUnits = HealingRules.heal(s._resetUnitActions(), zones.zoneOf,
         fractionFor: (owner) => ResearchRules.healFraction(s, owner),
         healsAnywhere: (owner) => ResearchRules.healsAnywhere(s, owner),
         // A plague (events): no recovery away from cities, more in a city with housing.
-        blocked: raining ? (u) => EventRules.healBlocked(s, u) : null,
+        blocked: raining ? (u) => EventRules.healBlocked(s, u, zones) : null,
         bonusFor: raining ? (u) => EventRules.healBonus(s, u) : null);
 
     // Buildings set to repair themselves take their tenth of health as the
@@ -966,6 +1072,17 @@ class GameState extends Equatable {
         .withHomelessTracked()
         .withDiplomacyAged()
         .withEventsAdvanced();
+  }
+
+  /// The region layer of this game: the countries, provinces or tribes of its map and their cities' real names,
+  /// or null when the game has none (the free game). The layer the scenario names; interim, for a game without a
+  /// [scenario] on the map of Europe (a save from before the scenario was kept in the state): the countries of today.
+  RegionLayer? get regionLayer {
+    final named = scenario?.regions;
+    if (named != null) return Maps.layerOf(named);
+    final mapId = map.mapId;
+    final layerId = mapId == null ? null : Maps.defaultLayerOf(mapId);
+    return layerId == null ? null : Maps.layerOf(layerId);
   }
 
   /// Removes a destroyed building and frees its tile.
@@ -1232,7 +1349,9 @@ class GameState extends Equatable {
       if (diplomacyDeep) 'diplomacyDeep': true,
       if (eventFrequency.isOn) 'eventFrequency': eventFrequency.name,
       if (skyFrequency.isOn) 'skyFrequency': skyFrequency.name,
-      if (!events.isEmpty || (withView && (events.log.isNotEmpty || events.promotions.isNotEmpty || events.captures.isNotEmpty))) 'events': events.toJson(withLog: withView),
+      if (!events.isEmpty || (withView && (events.log.isNotEmpty || events.promotions.isNotEmpty || events.captures.isNotEmpty || events.expulsions.isNotEmpty))) 'events': events.toJson(withLog: withView),
+      if (scenario != null) 'scenario': scenario!.toJson(),
+      if (aiStyles.isNotEmpty) 'aiStyles': {for (final k in (aiStyles.keys.toList()..sort())) k: aiStyles[k]},
       if (fogOfWar && fogMemory.values.any((m) => !m.isEmpty))
         'fogMemory': {
           for (final e in fogMemory.entries)
@@ -1306,6 +1425,8 @@ class GameState extends Equatable {
         for (final e in (json['fogMemory'] as Map<String, dynamic>? ?? const {}).entries)
           e.key: FogMemory.fromJson(e.value as Map<String, dynamic>?, _deserializeBuilding),
       },
+      scenario: json['scenario'] == null ? null : ScenarioState.fromJson(json['scenario'] as Map<String, dynamic>),
+      aiStyles: {for (final e in (json['aiStyles'] as Map<String, dynamic>? ?? const {}).entries) e.key: e.value as String},
     );
   }
 
@@ -1357,7 +1478,8 @@ class GameState extends Equatable {
         return Farm.create(position, ownerID: ownerID)
             .copyWith(id: id, level: level);
       case BuildingType.mine:
-        return Mine.create(position, ownerID: ownerID)
+        // A mine on iron pays other yields than one on stone: the saved flag says which it was.
+        return Mine.create(position, isIronMine: json['ironMine'] == true, ownerID: ownerID)
             .copyWith(id: id, level: level);
       case BuildingType.lumberCamp:
         return LumberCamp.create(position, ownerID: ownerID)
@@ -1445,6 +1567,8 @@ class GameState extends Equatable {
     skyFrequency,
     events,
     fogMemory,
+    scenario,
+    aiStyles,
   ];
 }
 
@@ -1453,7 +1577,7 @@ class GameState extends Equatable {
 /// or more), or an id added at the end (-1, its id in [added] in the same
 /// order). [unique]: every id is in the list once.
 final class _Ids {
-  final Map<String, int> index;
+  final IdTable index;
   final List<int> steps;
   final List<String> added;
   final bool unique;
@@ -1467,7 +1591,8 @@ final class _Ids {
   _Ids withAdded(String id, int at) => _Ids(index, [...steps, -1 - at], [...added, id], true);
 
   int? at(String id) {
-    var at = index[id];
+    final first = index.get(id);
+    int? at = first < 0 ? null : first;
     var from = 0;
     if (at == null) {
       // An id added on the way: its place then, moved by the steps after.

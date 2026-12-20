@@ -1,12 +1,13 @@
 import 'package:game_core/src/rules/rules.dart';
 import 'package:game_core/src/commands/commands.dart';
-import 'package:game_core/game_core.dart';
 import 'package:riverpod/riverpod.dart';
 import 'package:game_core/src/models/game/game_state.dart';
 import 'package:game_core/src/models/buildings/building.dart';
 import 'package:game_core/src/models/units/unit.dart';
 import 'package:game_core/src/models/map/position.dart';
 import 'package:game_core/src/services/game/game_state_notifier.dart';
+import 'package:game_core/src/agents/rule_based/ai_difficulty.dart';
+import 'package:game_core/src/scenario/kit.dart';
 
 /// Service für Spielaktionen
 /// Stellt eine vereinfachte API für alle Spielaktionen zur Verfügung
@@ -233,6 +234,19 @@ class GameActionService {
     }
   }
   
+  /// The computer logic of the level [levelName] (and the play style [doctrine],
+  /// null: the level's own) plays the turn of [playerId], as for a computer
+  /// player. False for a level that is unknown or not built yet.
+  bool playSide(String playerId, String levelName, {String? doctrine}) {
+    final profile = AiSeat.resolve(levelName, style: doctrine);
+    if (profile == null) return false;
+    _gameNotifier.playSide(playerId, profile);
+    return true;
+  }
+
+  /// The human plays [playerId] again (the computer logic is forgotten).
+  void releaseSide(String playerId) => _gameNotifier.releaseSide(playerId);
+
   /// Beendet den aktuellen Zug
   void endTurn() {
     _gameNotifier.nextTurn();

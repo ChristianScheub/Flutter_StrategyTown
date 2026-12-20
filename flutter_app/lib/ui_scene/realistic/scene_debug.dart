@@ -1,0 +1,54 @@
+/// Hidden switches to measure the realistic map on a real graphics card. They
+/// are read from the web address and do nothing elsewhere:
+///
+/// * `?fps=1` shows the frames per second and the frame time in a corner.
+/// * `?fx=name,name` switches parts off: `noshadow`, `noao`, `nobloom`, `nofocus`
+///   (depth of field), `nofog`, `nograde`, `novig`, `noprops` (all plants),
+///   `nograss` (grass, flowers, reeds), `notrees` (trees and bushes).
+///
+/// * `?fx=nostatic` draws every shadow caster again in every frame instead of letting the engine keep
+///   the shadow tiles of still things (ground, plants, buildings) between frames.
+///
+/// * `?idlefps=N` sets the frame rate of a still map (default 15; 0 renders every
+///   display frame as before).
+/// * `?staticfps=N` sets the frame rate of a map where nothing moves by itself (default 3; 0 uses
+///   the idle rate).
+///
+/// Example: `https://.../?fps=1&fx=noshadow,nofocus`.
+class SceneDebug {
+  SceneDebug._();
+
+  static Set<String> parse(String? fx) =>
+      {for (final part in (fx ?? '').split(',')) if (part.trim().isNotEmpty) part.trim()};
+
+  static final Set<String> _off = parse(Uri.base.queryParameters['fx']);
+
+  /// Whether [name] was switched off in the address.
+  static bool off(String name) => _off.contains(name);
+
+  /// Whether still things (ground, plants, buildings, walls) are promised to the engine as static
+  /// shadow casters, so their shadow tiles are kept between frames (see `Node.shadowStatic`).
+  static final bool staticShadows = !_off.contains('nostatic');
+
+  /// Frames per second of a still map (see `FramePacer`).
+  static final double idleFps = double.tryParse(Uri.base.queryParameters['idlefps'] ?? '') ?? 15;
+
+  /// Frames per second of a map that is still and where nothing moves by itself.
+  static final double staticFps = double.tryParse(Uri.base.queryParameters['staticfps'] ?? '') ?? 3;
+
+  /// Measuring only: `?cascades=N`, `?shadowres=N`, `?shadowfilter=name` override the sun's
+  /// shadow settings (null when absent).
+  static final int? cascades = int.tryParse(Uri.base.queryParameters['cascades'] ?? '');
+  static final int? shadowRes = int.tryParse(Uri.base.queryParameters['shadowres'] ?? '');
+  static final String? shadowFilter = Uri.base.queryParameters['shadowfilter'];
+
+  /// Largest pixel ratio the scene renders with (see `SceneMapView`); `?pixelratio=N`
+  /// overrides it, 0 means the device's own ratio.
+  static final double maxPixelRatio = double.tryParse(Uri.base.queryParameters['pixelratio'] ?? '') ?? 2.25;
+
+  /// Frames per second while rounds run fast on their own (default 5; 0 = same as idle).
+  static final double fastFps = double.tryParse(Uri.base.queryParameters['fastfps'] ?? '') ?? 5;
+
+  /// Whether the frame rate readout is shown.
+  static final bool showFps = Uri.base.queryParameters['fps'] == '1';
+}

@@ -6,6 +6,7 @@ import '../models/units/unit.dart';
 import '../models/units/unit_spec.dart';
 import 'action_result.dart';
 import 'rule_helpers.dart';
+import 'territory_rules.dart';
 
 /// Boats: where they appear, and how land units get on and off them.
 class NavalRules {
@@ -22,24 +23,42 @@ class NavalRules {
   static bool _occupied(GameState state, Position p) =>
       state.units.any((u) => u.position == p && !state.isEmbarked(u.id));
 
-  /// A free water tile for a boat built at [harbour]: next to it first, then
-  /// farther out (up to four tiles). Never the harbour's own land tile. Null
-  /// if the sea around the harbour is full.
-  static Position? spawnTile(GameState state, Position harbour) {
+  /// A free water tile for a boat built at [harbour] by [playerId]: next to it first, then farther out (up to four tiles).
+  /// Never the harbour's own land tile, never water of a player whose land is closed to [playerId]. Null if the sea around the
+  /// harbour is full, or ([seaIsClosed]) closed.
+  static Position? spawnTile(GameState state, Position harbour, String playerId) {
+    final closed = TerritoryRules.closedLand(state, playerId);
     for (var radius = 1; radius <= 4; radius++) {
       for (var dx = -radius; dx <= radius; dx++) {
         final dy = radius - dx.abs();
         for (final sy in dy == 0 ? [0] : [dy, -dy]) {
           final p = Position(x: harbour.x + dx, y: harbour.y + sy);
-          if (_isWater(state, p) && !_occupied(state, p)) return p;
+          if (_isWater(state, p) && !_occupied(state, p) && !closed.closedAt(p.x, p.y)) return p;
         }
       }
     }
     return null;
   }
 
-  /// Whether a passenger of [playerId] could step onto [target] (free land).
+  /// Whether the sea around [harbour] is closed to [playerId]: there is water within four tiles, and all of it belongs to players
+  /// the player is at peace with. Then [spawnTile] stays null for good, not only while the sea is full.
+  static bool seaIsClosed(GameState state, Position harbour, String playerId) {
+    final closed = TerritoryRules.closedLand(state, playerId);
+    var water = false;
+    for (var dx = -4; dx <= 4; dx++) {
+      for (var dy = -(4 - dx.abs()); dy <= 4 - dx.abs(); dy++) {
+        final p = Position(x: harbour.x + dx, y: harbour.y + dy);
+        if ((dx == 0 && dy == 0) || !_isWater(state, p)) continue;
+        if (!closed.closedAt(p.x, p.y)) return false;
+        water = true;
+      }
+    }
+    return water;
+  }
+
+  /// Whether a passenger of [playerId] could step onto [target] (free land, and not land that is closed to the player).
   static bool canLandOn(GameState state, String playerId, Position target) {
+    if (TerritoryRules.isClosedAt(state, playerId, target)) return false;
     if (!state.map.getTile(target).isWalkable && !state.hasDamAt(target)) return false;
     final x = target.x, y = target.y;
     final units = state.units;
@@ -69,7 +88,9 @@ class NavalRules {
       if (b.ownerID != playerId) foreign.add(key(b.position));
       if (b.type == BuildingType.dam) dams.add(key(b.position));
     }
+    final closed = TerritoryRules.closedLand(state, playerId);
     return (target) {
+      if (closed.closedAt(target.x, target.y)) return false;
       final k = key(target);
       if (!state.map.getTile(target).isWalkable && !dams.contains(k)) return false;
       return !standing.contains(k) && !foreign.contains(k);
@@ -140,6 +161,7 @@ class NavalRules {
     if (!state.map.getTile(target).isWalkable && !state.hasDamAt(target)) {
       return ActionResult.fail(state, ActionError.notWalkable);
     }
+    if (TerritoryRules.isClosedAt(state, playerId, target)) return ActionResult.fail(state, ActionError.borderClosed);
     if (!canLandOn(state, playerId, target)) return ActionResult.fail(state, ActionError.occupied);
     final rest = (state.cargo[boatId] ?? const <String>[]).where((id) => id != unit.id).toList();
     final cargo = {...state.cargo};

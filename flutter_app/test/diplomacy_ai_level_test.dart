@@ -1,6 +1,5 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
-import 'package:flutter_city_frontend/screens/diplomacy_screen.dart';
 import 'package:flutter_city_frontend/ui3d/hud/diplomacy_3d.dart';
 import 'package:flutter_city_frontend/widgets/ai_level_label.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -36,26 +35,25 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('the classic diplomacy screen shows the level of a computer player', (tester) async {
-    await open(tester, start({'ai_player': AiDifficulty.mediumEnhanced.name}), (_) => const DiplomacyScreen());
-    expect(find.byKey(const ValueKey('ai-level-ai_player')), findsOneWidget);
-    expect(find.text('AI: ${AiDifficulty.mediumEnhanced.label}'), findsOneWidget);
-    expect(find.byKey(const ValueKey('ai-level-player')), findsNothing);
-  });
-
-  testWidgets('the 3D diplomacy view shows the level of a computer player', (tester) async {
+  /// Opens the diplomacy view over a game in which `ai_player` has the given levels.
+  Future<void> openDiplomacy(WidgetTester tester, Map<String, String> levels) async {
     await open(
       tester,
-      start({'ai_player': AiDifficulty.veryEasy.name}),
+      start(levels),
       (context) => Center(child: TextButton(onPressed: () => Diplomacy3D.show(context), child: const Text('open'))),
     );
     await tester.tap(find.text('open'));
     await tester.pumpAndSettle();
+  }
+
+  testWidgets('the diplomacy view shows the level of a computer player', (tester) async {
+    await openDiplomacy(tester, {'ai_player': AiDifficulty.veryEasy.name});
     expect(find.text('AI: ${AiDifficulty.veryEasy.label}'), findsOneWidget);
+    expect(find.byKey(const ValueKey('ai-level-player')), findsNothing);
   });
 
   testWidgets('without a saved level the controller\'s level is shown', (tester) async {
-    await open(tester, start(const {}), (_) => const DiplomacyScreen());
+    await openDiplomacy(tester, const {});
     expect(find.byKey(const ValueKey('ai-level-ai_player')), findsOneWidget);
     expect(find.textContaining('AI: '), findsOneWidget);
   });
@@ -71,7 +69,7 @@ void main() {
   });
 
   testWidgets('the chip of the Adaptive AI does not say "AI: Adaptive AI"', (tester) async {
-    await open(tester, start({'ai_player': AiDifficulty.hard.name}), (_) => const DiplomacyScreen());
+    await openDiplomacy(tester, {'ai_player': AiDifficulty.hard.name});
     expect(find.text('Adaptive AI'), findsOneWidget);
     expect(find.textContaining('AI: '), findsNothing);
   });

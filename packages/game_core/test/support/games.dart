@@ -1,0 +1,111 @@
+import 'package:game_core/game_core.dart';
+import 'package:riverpod/riverpod.dart';
+import 'package:test/test.dart';
+
+import 'package:game_scenarios/game_scenarios.dart';
+
+/// A started game: the container it lives in and whether the start reported success.
+class Game {
+  Game(this.container, this.ok);
+
+  final ProviderContainer container;
+  final bool ok;
+
+  /// The state of the game now (the start's result until something is played).
+  GameState get live => container.read(gameStateProvider);
+
+  GameStateNotifier get notifier => container.read(gameStateProvider.notifier);
+
+  void dispose() => container.dispose();
+}
+
+/// Puts the process-wide state of the engine back to a known point (K-20): a
+/// seeded `GameRng`, no active recorder, a quiet orchestrator. Call it at the
+/// start of every test that compares two starts; when new globals appear (the
+/// world catalog, a game generation) they are reset here, in one place.
+void resetGlobals({int? seed}) {
+  GameRecorder.active = null;
+  WorldCatalog.reset();
+  TurnOrchestrator.verbose = false;
+  if (seed == null) {
+    GameRng.unseed();
+  } else {
+    GameRng.seed(seed);
+  }
+}
+
+/// The container a game starts in: a fresh one, or [into] (to start twice in one).
+ProviderContainer _container(ProviderContainer? into) {
+  if (into != null) return into;
+  final c = ProviderContainer();
+  addTearDown(c.dispose);
+  return c;
+}
+
+/// A free game of [setup] with the human player ("Player") and the computer players of the set-up
+/// (`initSinglePlayerGame`), seeded with [seed]. The Europe scenario is [startScenario].
+Game startFree({
+  GameSetup setup = const GameSetup(levels: ['easy'], distance: StartDistance.near),
+  int seed = 1,
+  ProviderContainer? into,
+}) {
+  resetGlobals(seed: seed);
+  final c = _container(into);
+  return Game(c, c.read(initGameForGuiServiceProvider).initSinglePlayerGame(setup: setup));
+}
+
+/// A game of computer players only (`initAITestGame`), as the tools and the trainer start it.
+Game startAiOnly({
+  int players = 2,
+  StartDistance distance = StartDistance.near,
+  int? radius,
+  int cityGap = 0,
+  WorldStyle worldStyle = WorldStyle.realistic,
+  int seed = 1,
+  ProviderContainer? into,
+}) {
+  resetGlobals(seed: seed);
+  final c = _container(into);
+  return Game(
+      c,
+      c
+          .read(initGameForGuiServiceProvider)
+          .initAITestGame(aiPlayerCount: players, distance: distance, radius: radius, cityGap: cityGap, worldStyle: worldStyle));
+}
+
+/// A game from a list of players (`initCustomGame`: the screenshot tools and the backend).
+Game startCustom(
+  List<PlayerConfig> players, {
+  int seed = 1,
+  ProviderContainer? into,
+  StartDistance distance = StartDistance.near,
+}) {
+  resetGlobals(seed: seed);
+  final c = _container(into);
+  return Game(c, c.read(initGameForGuiServiceProvider).initCustomGame(playerConfigs: players, distance: distance));
+}
+
+/// The Europe scenario (`TileMap.europeScenario`) with the human playing the faction [nation].
+Game startScenario({
+  String nation = 'DEU',
+  List<String> levels = const ['easy'],
+  bool fog = false,
+  CitySpacing spacing = CitySpacing.close,
+  DiplomacyMode diplomacy = DiplomacyMode.classic,
+  EventFrequency events = EventFrequency.off,
+  EventFrequency sky = EventFrequency.off,
+  int seed = 5,
+  ProviderContainer? into,
+}) {
+  final setup = GameSetup(
+    levels: levels,
+    fogOfWar: fog,
+    citySpacing: spacing,
+    diplomacy: diplomacy,
+    events: events,
+    sky: sky,
+  );
+  resetGlobals(seed: seed);
+  final c = _container(into);
+  return Game(c, c.read(gameStarterProvider).startNow(europe2020, setup, faction: nation) is GameStarted);
+}

@@ -1,0 +1,4 @@
+start ok in 335 ms (easy, seed 1)
+round 51: 222 ms a round  players 36  cities 303  buildings 2823  units 1380  wars 0  agent errors 0
+round 101: 537 ms a round  players 36  cities 304  buildings 3641  units 3207  wars 22  agent errors 0
+total 37976 ms; most cities: Spain 10, Slovenia 10, France 10, Germany 10, Italy 10

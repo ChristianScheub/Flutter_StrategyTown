@@ -19,6 +19,12 @@ enum TravelRefusal {
   /// boat, a foreign building).
   cannotEnter,
 
+  /// The land of a player the unit's owner is at peace or in a pact with (it is closed to the unit, see `TerritoryRules`): no
+  /// order can walk there; war opens it. The screen asks the war question first (`AutoTravelService.warOwners`) and gives the order
+  /// after a yes, so this is only told where a war would not open a way: none can be declared (a pact, the peace lock after a treaty),
+  /// or the way is not by land (the sea, a wall), or the order is given where nobody asks (the founding button, the needs panel).
+  closedLand,
+
   /// Farther than [AutoTravelService.maxDistance].
   tooFar,
 
@@ -134,8 +140,28 @@ class AutoTravelService {
     if (unit.position == destination) return TravelRefusal.alreadyThere;
     if (unit.position.manhattanDistance(destination) > maxDistance) return TravelRefusal.tooFar;
     if (!canStandOn(state, unit, destination)) return TravelRefusal.cannotEnter;
+    if (TerritoryRules.isClosedAt(state, unit.ownerID, destination)) return TravelRefusal.closedLand;
     return null;
   }
+
+  /// The owners at peace whose land the way of [units] to [goal] leads over once war is declared on them: what the war question of a
+  /// trip asks (see `BorderCrossing.ownersToCross`; the trip is searched as long as the orders are, [routeNodes]). Empty when no border
+  /// is in the way, when the units can go round the land of the others, or when no war could open a way (a pact, the peace lock after
+  /// a treaty, the sea, a wall). Units that cannot be sent are left out; units that would search the same way (the same tile and the
+  /// same kind of movement, as a troop does) search it once.
+  static Set<String> warOwners(GameState state, Iterable<Unit> units, Position goal) {
+    final searched = <(Position, bool, bool, bool)>{};
+    return {
+      for (final u in units)
+        if (supports(state, u) && searched.add((u.position, u.canCapture, u.isNaval, u.isAir)))
+          ...BorderCrossing.ownersToCross(state, u, goal, maxNodes: routeNodes),
+    };
+  }
+
+  /// [warOwners] for an order that [check] answered with [refused]: only a free destination (null) or one on closed land is a question
+  /// of war; every other refusal (too far, no tile to stand on, ...) stays a refusal.
+  static Set<String> warOwnersAfter(TravelRefusal? refused, GameState state, Iterable<Unit> units, Position goal) =>
+      refused == null || refused == TravelRefusal.closedLand ? warOwners(state, units, goal) : const {};
 
   /// Whether [unit] could ever end a move on [p] (terrain and buildings; a
   /// unit standing there may move away).

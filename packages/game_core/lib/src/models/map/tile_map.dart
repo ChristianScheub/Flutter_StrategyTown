@@ -5,7 +5,7 @@ import '../game_rng.dart';
 import 'position.dart';
 import '../resource/resource.dart';
 import 'tile.dart';
-import 'world_gen.dart';
+import 'package:game_world/game_world.dart';
 import 'world_style.dart';
 
 /// Immutable world map.
@@ -30,8 +30,62 @@ class TileMap extends Equatable {
   /// sharing it between copies with the same seed is safe.
   final Map<String, Tile> _generated;
 
-  TileMap({int? seed, WorldStyle style = WorldStyle.realistic})
+  /// A map of the seed (a random one if none is given). [scenario] names a built-in fixed map
+  /// ([europeScenario]) or loaded map instead of a generated world (a name that is not a map gives a
+  /// generated one); the seed then only shapes the forests and resources on its land. The shim
+  /// of the older code: new code says what it means with [TileMap.generated] or [TileMap.fixed].
+  TileMap({int? seed, WorldStyle style = WorldStyle.realistic, String? scenario})
+      : this._(seed ?? GameRng.nextWorldSeed(), _Overrides(const {}), <String, Tile>{}, null, null, null, null, style,
+            scenario != null && Maps.has(scenario) ? Maps.worldOf(scenario) : null,
+            scenario != null && Maps.has(scenario) ? scenario : null);
+
+  /// A generated world of the seed (a random one if none is given) in [style]: the free game.
+  TileMap.generated({int? seed, WorldStyle style = WorldStyle.realistic})
       : this._(seed ?? GameRng.nextWorldSeed(), _Overrides(const {}), <String, Tile>{}, null, null, null, null, style);
+
+  /// The fixed map [mapId] (see [Maps]); the seed only shapes the forests and resources on its
+  /// land. Throws a [MapNotLoadedError] for a map that is not there.
+  TileMap.fixed(String mapId, {int? seed})
+      : this._(seed ?? GameRng.nextWorldSeed(), _Overrides(const {}), <String, Tile>{}, null, null, null, null,
+            WorldStyle.realistic, Maps.worldOf(mapId), mapId);
+
+  /// The same map as it was made: the same seed, style and world, none of the changes of play. (What the
+  /// terrain events use to work out the land of a game afresh.)
+  TileMap pristine() => TileMap._(seed, _Overrides(const {}), <String, Tile>{}, null, null, null, null, style, _world, mapId);
+
+  /// The id of the fixed map this is (see [Maps]), or null for a generated world.
+  final String? mapId;
+
+  /// The name of the fixed map of Europe (see [mapId]).
+  static const String europeScenario = Maps.europe;
+
+  /// The same as [mapId]: the name the older code and the other developer's `ui_scene` know it by
+  /// (kept as a contract; the engine and the new code say [mapId]).
+  String? get scenario => mapId;
+
+  /// The index in `europeNations` of the country the tile ([x], [y]) belongs to
+  /// on the map of Europe, or -1 (sea, free land, or another kind of map). Interim, like the
+  /// countries in `europeNations`: no display reads it any more (they ask the region layer and the factions); it goes with
+  /// the interim Europe data when the map comes from a file (Phase M).
+  int nationIndexAt(int x, int y) => _world?.nationIndexAt(x, y) ?? -1;
+
+  /// The terrain of the tile ([x], [y]) as the map of the world alone says it (water where it has the sea, a river or a lake,
+  /// a mountain where its relief has one, else grass): no generated detail (forests, resources) and none of the changes of the
+  /// game. For the picture of a world too large to ask every tile; null for a generated world, which has no map to read.
+  TileType? mapTypeAt(int x, int y) {
+    final world = _world;
+    if (world == null || world.frame == null) return null;
+    final kind = world.kindAt(x, y);
+    if (kind == WorldKind.sea || kind == WorldKind.river || kind == WorldKind.lake) return TileType.water;
+    if (world.relief?.isMountain(x, y) ?? false) return TileType.mountain;
+    return TileType.grass;
+  }
+
+  /// How many tiles this map has made so far (what asking every tile of a large world would cost in memory).
+  int get madeTileCount => _generated.length;
+
+  /// The extent of the world of a fixed map (null: a generated world, which has no end the display could frame).
+  WorldFrame? get frame => _world?.frame;
 
   /// How the terrain is generated (see [WorldStyle]); part of what makes the
   /// map, like the [seed].
@@ -39,7 +93,7 @@ class TileMap extends Equatable {
 
   /// The water of a [WorldStyle.realistic] map (null for the classic one),
   /// shared by the copies of the map like the generated tiles.
-  final WorldGen? _world;
+  final WorldSource? _world;
 
   /// The same tiles as [_generated] and [_overrides], keyed by one integer:
   /// building a string key for every look-up was the main cost of path
@@ -48,7 +102,7 @@ class TileMap extends Equatable {
 
   TileMap._(this.seed, this._changes, this._generated,
       [Map<int, Tile>? generatedByKey, this._overridesGiven, _TileGrid? grid, this._madeFrom,
-      this.style = WorldStyle.realistic, WorldGen? world])
+      this.style = WorldStyle.realistic, WorldSource? world, this.mapId])
       : _generatedByKey = generatedByKey ?? <int, Tile>{},
         _grid = grid ?? _TileGrid(),
         _world = world ?? (style == WorldStyle.realistic ? WorldGen(seed) : null);
@@ -81,10 +135,12 @@ class TileMap extends Equatable {
     return byKey;
   }
 
-  /// Checks if a position is valid in the current map context
+  /// Whether a position is on the map: within 1,000 tiles of the origin, or inside the frame of a
+  /// fixed world (which may be wider; the frame widens the area, it never narrows it).
   bool isValidPosition(Position position) {
     const maxSize = 1000;
-    return position.x.abs() <= maxSize && position.y.abs() <= maxSize;
+    if (position.x.abs() <= maxSize && position.y.abs() <= maxSize) return true;
+    return _world?.frame?.contains(position.x, position.y) ?? false;
   }
 
   Tile getTile(Position position) => getTileAt(position.x, position.y, position);
@@ -94,19 +150,18 @@ class TileMap extends Equatable {
     if (_TileGrid.covers(x, y)) {
       final overrides = _overridesInt;
       final grid = _grid;
-      final chunk = _TileGrid.chunkOf(x, y), slot = _TileGrid.slotOf(x, y);
-      // [_TileGrid.overridden] and [_TileGrid.tileAt], written out.
-      final changed = grid._changed[chunk];
-      if (changed != null && changed[slot] == 1) {
+      final at = _TileGrid.flagAt(x, y);
+      if (grid._flags[at] & _TileGrid.overridden != 0) {
         final over = overrides.at(_intKey(x, y), x, y);
         if (over != null) return over;
       }
+      final chunk = _TileGrid.chunkOf(x, y), slot = _TileGrid.slotOf(x, y);
       final tiles = grid._tiles[chunk];
       final known = tiles == null ? null : tiles[slot];
       if (known != null) return known;
       final p = position ?? Position(x: x, y: y);
       final tile = _generated[_tileKey(p)] ??= _withFish(_generateTile(p));
-      grid.put(chunk, slot, tile);
+      grid.put(chunk, slot, at, tile);
       return tile;
     }
     if (!_inKeyRange(x, y)) {
@@ -120,6 +175,25 @@ class TileMap extends Equatable {
     final p = position ?? Position(x: x, y: y);
     final key = _tileKey(p);
     return _generatedByKey[k] = (_generated[key] ??= _withFish(_generateTile(p)));
+  }
+
+  /// Whether the tile at ([x], [y]) is walkable: the same as
+  /// `getTileAt(x, y).isWalkable`, read from a table of bytes kept per chunk of
+  /// the generated tiles instead of the tiles themselves.
+  @pragma('vm:prefer-inline')
+  bool isWalkableAt(int x, int y) {
+    if (_TileGrid.covers(x, y)) {
+      // The overrides are set up first (that marks the tiles they change).
+      final overrides = _overridesInt;
+      final flags = _grid._flags[_TileGrid.flagAt(x, y)];
+      if (flags & _TileGrid.overridden != 0) {
+        final over = overrides.at(_intKey(x, y), x, y);
+        if (over != null) return over.isWalkable;
+      }
+      final known = flags & _TileGrid.walkState;
+      if (known != 0) return known == 1;
+    }
+    return getTileAt(x, y).isWalkable;
   }
 
   Tile _lookUp(Position position) {
@@ -141,6 +215,7 @@ class TileMap extends Equatable {
       (this, tile.position.x, tile.position.y),
       style,
       _world,
+      mapId,
     );
     _grid.markOverridden(tile.position.x, tile.position.y);
     return next;
@@ -170,6 +245,7 @@ class TileMap extends Equatable {
       null,
       style,
       _world,
+      mapId,
     );
   }
 
@@ -185,6 +261,41 @@ class TileMap extends Equatable {
   /// See [madeFrom] (a field instead of an expando, whose table grew with
   /// every map and was rebuilt often).
   final (TileMap, int, int)? _madeFrom;
+
+  /// Whether [now] can be walked on exactly where [old] can: [now] is [old], or
+  /// was made from it by [withTile] (at most [maxSteps] times), and none of the
+  /// tiles changed on the way differs in [Tile.isWalkable]. False when that
+  /// cannot be told (another way of making the map, or too many steps).
+  static bool sameLand(TileMap old, TileMap now, {int maxSteps = 400}) {
+    var m = now;
+    for (var steps = 0; !identical(m, old); steps++) {
+      final from = m._madeFrom;
+      if (from == null || steps >= maxSteps) return false;
+      final (before, x, y) = from;
+      if (m.getTileAt(x, y).isWalkable != before.getTileAt(x, y).isWalkable) return false;
+      m = before;
+    }
+    return true;
+  }
+
+  /// Whether [a] and [b] agree on [of] for every tile: one is the other, or was
+  /// made from it by [withTile] (at most [maxSteps] times), and none of the
+  /// tiles changed on the way differs in [of]. False when that cannot be told
+  /// (another way of making the map, or too many steps).
+  static bool sameBy(TileMap a, TileMap b, bool Function(Tile) of, {int maxSteps = 400}) =>
+      identical(a, b) || _sameChain(a, b, of, maxSteps) || _sameChain(b, a, of, maxSteps);
+
+  static bool _sameChain(TileMap old, TileMap now, bool Function(Tile) of, int maxSteps) {
+    var m = now;
+    for (var steps = 0; !identical(m, old); steps++) {
+      final from = m._madeFrom;
+      if (from == null || steps >= maxSteps) return false;
+      final (before, x, y) = from;
+      if (of(m.getTileAt(x, y)) != of(before.getTileAt(x, y))) return false;
+      m = before;
+    }
+    return true;
+  }
 
   /// Tiles that differ from the generated terrain.
   Iterable<Tile> get changedTiles => _overrides.values;
@@ -246,7 +357,24 @@ class TileMap extends Equatable {
   int _cellSeed(int x, int y) =>
       ((x * 73856093) ^ (y * 19349663) ^ ((seed % 65521) * 83492791)) & 0x7fffffff;
 
+  /// The tile of the generator, and on a fixed map with a relief (Europe) the real mountain ranges instead
+  /// of its own: a mountain on the real range (a mountain without iron cannot be walked; three in ten hold
+  /// iron, which leaves passes), none elsewhere.
   Tile _generateTile(Position position) {
+    final tile = _generateBaseTile(position);
+    final relief = _world?.relief;
+    if (relief == null || tile.type == TileType.water) return tile;
+    if (relief.isMountain(position.x, position.y)) {
+      final r = Random(_cellSeed(position.x, position.y) ^ 0x5A17);
+      return r.nextDouble() < 0.3
+          ? Tile(position: position, type: TileType.mountain, resourceType: ResourceType.iron, resourceAmount: r.nextInt(30) + 20)
+          : Tile(position: position, type: TileType.mountain);
+    }
+    if (tile.type == TileType.mountain) return Tile(position: position, type: TileType.grass);
+    return tile;
+  }
+
+  Tile _generateBaseTile(Position position) {
     // The realistic world: its water first (seas, rivers, lakes, fords); the
     // rest is the classic terrain without the classic water, so mountains,
     // forests and resources are the same in both styles.
@@ -431,16 +559,22 @@ class TileMap extends Equatable {
         'seed': seed,
         // Only the classic world is named: no entry means the realistic one.
         if (style != WorldStyle.realistic) 'style': style.name,
+        if (mapId != null) 'scenario': mapId,
         'overrides': {
           for (final e in _overrides.entries) e.key: e.value.toJson(),
         },
       };
+
+  /// The id of the fixed map a saved map names (the key is `scenario` in the saves, `mapId` is read too), or null.
+  static String? mapIdOfJson(Map<String, dynamic>? json) => (json?['mapId'] ?? json?['scenario']) as String?;
 
   factory TileMap.fromJson(Map<String, dynamic> json) {
     final seed = (json['seed'] as int?) ?? 0;
     // Old saves stored every generated tile under 'tiles'; treat them as overrides.
     final raw = (json['overrides'] ?? json['tiles'] ?? const {}) as Map<String, dynamic>;
     final style = WorldStyle.values.firstWhere((s) => s.name == json['style'], orElse: () => WorldStyle.realistic);
+    // The id of the fixed map (the key is still `scenario`, as in the saves; `mapId` is read too).
+    final mapId = mapIdOfJson(json);
     return TileMap._(
       seed,
       _Overrides(Map.unmodifiable({
@@ -452,11 +586,13 @@ class TileMap extends Equatable {
       null,
       null,
       style,
+      mapId == null ? null : Maps.worldOf(mapId),
+      mapId,
     );
   }
 
   @override
-  List<Object?> get props => [seed, style, _overrides];
+  List<Object?> get props => [seed, style, mapId, _overrides];
 }
 
 /// The changed tiles keyed by integer: a map, and the tiles changed since it
@@ -587,7 +723,14 @@ class _TileGrid {
   static const _half = 1024, _side = 64, _chunks = 2 * _half ~/ _side;
 
   final List<List<Tile?>?> _tiles = List.filled(_chunks * _chunks, null);
-  final List<Uint8List?> _changed = List.filled(_chunks * _chunks, null);
+
+  /// One byte per tile of the covered area, in one array (a read from a list
+  /// of arrays costs a call each). The two lowest bits ([walkState]) tell for
+  /// a generated tile whether it is walkable (1), not (2), or not known yet
+  /// (0); [overridden] is set for each tile some map changes.
+  final Uint8List _flags = Uint8List(2 * _half * 2 * _half);
+
+  static const walkState = 3, overridden = 4;
 
   static bool covers(int x, int y) => x >= -_half && x < _half && y >= -_half && y < _half;
 
@@ -598,19 +741,17 @@ class _TileGrid {
 
   static int slotOf(int x, int y) => (((x + _half) & 63) << 6) + ((y + _half) & 63);
 
-  bool overridden(int chunk, int slot) {
-    final changed = _changed[chunk];
-    return changed != null && changed[slot] == 1;
+  /// The place of a tile in [_flags].
+  static int flagAt(int x, int y) => ((x + _half) << 11) + (y + _half);
+
+  void put(int chunk, int slot, int flagAt, Tile tile) {
+    (_tiles[chunk] ??= List<Tile?>.filled(_side * _side, null))[slot] = tile;
+    _flags[flagAt] = (_flags[flagAt] & overridden) | (tile.isWalkable ? 1 : 2);
   }
-
-  Tile? tileAt(int chunk, int slot) => _tiles[chunk]?[slot];
-
-  void put(int chunk, int slot, Tile tile) =>
-      (_tiles[chunk] ??= List<Tile?>.filled(_side * _side, null))[slot] = tile;
 
   void markOverridden(int x, int y) {
     if (!covers(x, y)) return;
-    (_changed[chunkOf(x, y)] ??= Uint8List(_side * _side))[slotOf(x, y)] = 1;
+    _flags[flagAt(x, y)] |= overridden;
   }
 }
 

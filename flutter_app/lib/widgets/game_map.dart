@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_city_frontend/widgets/explore_marks.dart';
+import 'package:flutter_city_frontend/ui3d/render/scene_painter.dart' show PlacementGhost, plannedGhosts, plannedOpacity;
 import 'package:flutter_city_frontend/ui3d/render/event_marks.dart';
 import 'package:flutter_city_frontend/ui3d/hud/world_overview.dart' show WorldOverviewButton;
 import 'package:flutter_city_frontend/widgets/founding_view.dart';
@@ -20,6 +21,9 @@ class GameMapController {
 
   /// Sets the zoom (1 = tiles at full size, smaller = further away).
   void Function(double)? setZoom;
+
+  /// Where a tile is on the screen (its middle, on the ground), or null when the map cannot say.
+  Offset? Function(Position)? screenOf;
 }
 
 class GameMap extends StatefulWidget {
@@ -70,6 +74,10 @@ class GameMap extends StatefulWidget {
   /// Opens the world overview (a button under the mini map; null: none).
   final VoidCallback? onOverview;
 
+  /// Whether the borders of the land are shown, and the switch for it (null: no switch).
+  final bool territoryOn;
+  final VoidCallback? onTerritory;
+
   /// Ruins, the sword's reach and a plague (random events; null: none).
   final EventMarks? eventMarks;
 
@@ -99,6 +107,8 @@ class GameMap extends StatefulWidget {
     this.exploreMarks = const [],
     this.founding,
     this.onOverview,
+    this.territoryOn = true,
+    this.onTerritory,
     this.eventMarks,
   });
 
@@ -226,6 +236,7 @@ class _GameMapState extends State<GameMap> {
           
           // Render units on top so they're always selectable
           ..._renderUnits(),
+          _renderPlanned(),
           
           // Debug-Anzeige für Koordinaten
           Positioned(
@@ -399,6 +410,39 @@ class _GameMapState extends State<GameMap> {
     final screen = MediaQuery.of(context).size;
     return [FoundingLayer.build(v, _mapPosition, Offset(screen.width / 2, screen.height / 2), tileSize * _scale, screen)];
   }
+
+  /// The buildings the architects have planned, see-through on their tiles.
+  Widget _renderPlanned() => ValueListenableBuilder<List<PlacementGhost>>(
+        valueListenable: plannedGhosts,
+        builder: (context, ghosts, _) {
+          if (ghosts.isEmpty) return const SizedBox.shrink();
+          final screen = MediaQuery.of(context).size;
+          final size = tileSize * _scale;
+          return Stack(children: [
+            for (final g in ghosts)
+              Positioned(
+                key: ValueKey('planned-${g.at.x}-${g.at.y}'),
+                left: screen.width / 2 + (g.at.x - _mapPosition.x) * size - size / 2,
+                top: screen.height / 2 + (g.at.y - _mapPosition.y) * size - size / 2,
+                child: IgnorePointer(
+                  child: Container(
+                    width: size,
+                    height: size,
+                    decoration: BoxDecoration(
+                      border: Border.all(color: const Color(0xFFE3C27E), width: 2.5),
+                      color: const Color(0x33E3C27E),
+                    ),
+                    child: Opacity(
+                      opacity: plannedOpacity + 0.2,
+                      child: BuildingWidget(
+                          building: Building.create(g.type, g.at, ownerID: ''), isSelected: false, size: size, isEnemy: false),
+                    ),
+                  ),
+                ),
+              ),
+          ]);
+        },
+      );
 
   /// The goals of the exploring units in [GameMap.exploreMarks].
   List<Widget> _renderExploreMarks() {

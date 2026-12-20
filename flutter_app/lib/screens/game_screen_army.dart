@@ -364,7 +364,9 @@ extension _ArmyCommand on _GameScreenState {
     if (lead == null || !state.map.isValidPosition(target)) return false;
     final goal = MarchService.destinationFor(state, lead, target, lead.position);
     if (goal == null || goal == lead.position) return false;
-    if (AutoTravelService.check(state, lead, goal) != null) return false;
+    // A way over land at peace with the player is still offered: the march then starts with the war question.
+    final refused = AutoTravelService.check(state, lead, goal);
+    if (refused != null && AutoTravelService.warOwnersAfter(refused, state, marching, goal).isEmpty) return false;
     // Only idle fighters go along: workers and units with an order stay.
     final runner = ref.read(autoHarvestProvider);
     final plans = ref.read(wallPlanProvider).plans;
@@ -421,6 +423,116 @@ extension _ArmyCommand on _GameScreenState {
       _march = _MarchDraft([for (final u in units) u.id], const [], position);
     });
     return true;
+  }
+
+  /// A tap on a tile that is out of reach only because of a border while a unit or a troop is selected: asks whether to declare
+  /// war on the owners of the land in the way, and on yes declares it and sends the unit or the troop there. False when the tap
+  /// is no such order (the other taps go on).
+  bool _crossBorderTapped(Position position) {
+    final state = ref.read(gameStateProvider);
+    final selection = ref.read(resolvedSelectionProvider);
+    final troop = _activeTroop(state, selection);
+    final focus = _troop;
+    final asTroop = troop != null && focus != null;
+    final chosen = asTroop ? troop.chosen(focus.count) : [?selection.selectedUnit];
+    final order = BorderPrompt.orderFor(state, chosen, position);
+    if (order == null) return false;
+    unawaited(_crossBorder(state, chosen, position, order.owners, asTroop: asTroop));
+    return true;
+  }
+
+  /// The offer of a right of passage to [owner] (the other way over a border): sent as a proposal, answered in their turn. [asked]:
+  /// the game the question was asked in; when it has moved on since, nothing is sent.
+  void _offerPassage(GameState asked, String owner) {
+    if (!mounted) return;
+    final now = ref.read(gameStateProvider);
+    final me = asked.currentPlayerId;
+    if (now.currentPlayerId != me || now.turn != asked.turn) {
+      _say('The situation changed: nothing was offered.');
+      return;
+    }
+    final name = now.playerManager.getPlayer(owner)?.name ?? owner;
+    final result = ref.read(gameControllerProvider).dispatch(Propose(me, owner, ProposalKind.deal, BorderPrompt.passageTerms));
+    _say(result.ok
+        ? 'You offered $name a right of passage: ${DealRules.passageRounds} rounds, for both. No war was declared.'
+        : result.error == ActionError.alreadyProposed
+            ? 'Your offer to $name is still open.'
+            : 'The offer could not be made.');
+  }
+
+  /// The question, then the wars and the move. After the answer the game is looked at again: when it moved on while the dialog
+  /// was open, nothing is declared.
+  Future<void> _crossBorder(GameState asked, List<Unit> chosen, Position position, Set<String> owners, {required bool asTroop}) async {
+    final declared = await _declareForOrder(asked, owners, position,
+        units: chosen.length,
+        needs: (now) => BorderPrompt.orderFor(now, [for (final u in chosen) ?GameState.unitById(now.units, u.id)], position)?.owners ?? const {});
+    if (!declared || !mounted) return;
+    if (asTroop) {
+      if (_moveTroop(position) == 0) _say('War is declared, but the troop did not get there.');
+    } else {
+      // The ordinary tap: attack, board or move, as the rules allow it now.
+      ref.read(gameControllerProvider).selectTile(position);
+    }
+  }
+
+  /// The war question of an order that needs a war with [owners] to get to [at] ([units]: how many units go): the bubble beside the
+  /// tile, a ring on it meanwhile, and on yes the war on each owner (all or none). [needs] says what the same order needs in the game
+  /// of now: the game may have moved on while the question was open, and a war is declared only for the very same owners. [onNo] is
+  /// told to the player on a no (not when the offer of a right of passage was the answer: that says its own). True when the war is
+  /// declared and the order may go on; false on a no, when the game changed, when a question is open already (a second tap meanwhile
+  /// is ignored), or when a declaration failed (it says so).
+  Future<bool> _declareForOrder(GameState asked, Set<String> owners, Position at,
+      {required int units, required Set<String> Function(GameState now) needs, String? onNo}) async {
+    if (_asking) return false;
+    _asking = true;
+    try {
+      final anchor = ref.read(gameMapControllerProvider)?.screenOf?.call(at);
+      final ringBefore = _focusTarget;
+      if (mounted) _update(() => _focusTarget = at);
+      var offered = false;
+      final yes = await BorderPrompt.ask(_dialogContext, ref, asked, owners, units: units, anchor: anchor, onOffer: (owner) {
+        offered = true;
+        _offerPassage(asked, owner);
+      });
+      if (mounted && _focusTarget == at) _update(() => _focusTarget = ringBefore);
+      if (!mounted) return false;
+      if (!yes) {
+        if (!offered && onNo != null) _say(onNo);
+        return false;
+      }
+      final now = ref.read(gameStateProvider);
+      final me = asked.currentPlayerId;
+      final again = now.currentPlayerId == me && now.turn == asked.turn ? needs(now) : const <String>{};
+      if (again.length != owners.length || !again.containsAll(owners)) {
+        _say('The situation changed: nothing was declared.');
+        return false;
+      }
+      String name(String id) => now.playerManager.getPlayer(id)?.name ?? id;
+      final result = BorderPrompt.declare(now, me, owners, ref.read(gameControllerProvider).dispatch);
+      final failed = result.failed;
+      if (failed == null) return true;
+      _say(result.declared.isEmpty
+          ? 'The war on ${name(failed)} could not be declared.'
+          : 'War declared on ${result.declared.map(name).join(' and ')}, but not on ${name(failed)}.');
+      return false;
+    } finally {
+      _asking = false;
+    }
+  }
+
+  /// An order for a trip of [unit] to [goal] whose way leads over the land of [owners]: asks the war question and, when the war is
+  /// declared, goes on with [then] (the order as it would have been given at war). Nothing is declared by itself. The yes belongs to
+  /// the order asked about: the unit must still be the one waiting for its destination.
+  Future<void> _travelOverBorder(GameState asked, Unit unit, Position goal, Set<String> owners, VoidCallback then) async {
+    bool stillWaiting() =>
+        ref.read(travelPickProvider) == unit.id || ref.read(sendBuildDraftProvider)?.unitId == unit.id;
+    final declared = await _declareForOrder(asked, owners, goal,
+        units: 1,
+        onNo: 'No war declared. Tap another destination, or cancel.',
+        needs: (now) => stillWaiting() && GameState.unitById(now.units, unit.id) != null
+            ? AutoTravelService.warOwners(now, [GameState.unitById(now.units, unit.id)!], goal)
+            : const {});
+    if (declared && mounted) then();
   }
 
   /// The units of the draft that still exist and are mine, the pace setter
@@ -491,14 +603,47 @@ extension _ArmyCommand on _GameScreenState {
         _march = null;
         _draftRoutes.clear();
       }),
-      onMarch: () => _giveMarch(draft),
+      borders: _marchBorders(state, draft, units, goal),
+      onMarch: () => unawaited(_giveMarch(draft)),
     );
   }
 
-  /// Gives the march: the units start at once with the actions they have.
-  void _giveMarch(_MarchDraft draft) {
-    final state = ref.read(gameStateProvider);
-    final plan = _marchPlan(state, draft);
+  /// The names of the players at peace whose land the march of [draft] (all of [units]) leads over, for its card (null: no border is in
+  /// the way). Asked once for the draft and the diplomacy: the card is built often and the search is not cheap.
+  String? _marchBorders(GameState state, _MarchDraft draft, List<Unit> units, Position goal) {
+    final kept = _marchOwners;
+    final owners = kept != null && identical(kept.draft, draft) && identical(kept.diplomacy, state.diplomacy)
+        ? kept.owners
+        : AutoTravelService.warOwners(state, units, goal);
+    _marchOwners = (draft: draft, diplomacy: state.diplomacy, owners: owners);
+    return owners.isEmpty ? null : _namesOf(state, owners);
+  }
+
+  /// The names of [owners], "Rival 1 and Rival 2".
+  String _namesOf(GameState state, Set<String> owners) =>
+      ([...owners]..sort()).map((id) => state.playerManager.getPlayer(id)?.name ?? id).join(' and ');
+
+  /// Gives the march: the units start at once with the actions they have. A way over the land of players at peace starts with the war
+  /// question (the card stays while it is asked, and when it is answered with no).
+  Future<void> _giveMarch(_MarchDraft draft) async {
+    var state = ref.read(gameStateProvider);
+    var plan = _marchPlan(state, draft);
+    if (plan != null) {
+      final (units, _, goal) = plan;
+      final owners = AutoTravelService.warOwners(state, units, goal);
+      if (owners.isNotEmpty) {
+        final declared = await _declareForOrder(state, owners, goal,
+            units: units.length,
+            needs: (now) {
+              final again = _marchPlan(now, draft);
+              return again == null ? const {} : AutoTravelService.warOwners(now, again.$1, again.$3);
+            });
+        if (!declared || !mounted) return;
+        state = ref.read(gameStateProvider);
+        plan = _marchPlan(state, draft);
+        if (plan == null) _say('War is declared, but the march could not start.');
+      }
+    }
     _update(() => _march = null);
     _draftRoutes.clear();
     if (plan == null) return;

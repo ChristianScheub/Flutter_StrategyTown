@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import '../storage/save_store.dart';
 import '../auto_upgrade/auto_upgrade_settings.dart';
+import '../autopilot/hub_settings.dart';
 import 'auto_order.dart';
 
 /// Keeps the auto-harvest orders of a saved game next to it: under their own
@@ -39,6 +40,26 @@ class AutoHarvestSave {
   /// over (null: not loaded; a save without one gives an empty map).
   static Map<String, dynamic>? pendingWorkers;
 
+  /// The autopilot hub's settings (pause, order of the money) go under their own key.
+  static const String hubKeyPrefix = 'auto_hub_';
+
+  static String hubKeyFor(String saveKey) => '$hubKeyPrefix$saveKey';
+
+  /// The hub settings to save with the next game saved (set by the game screen).
+  static HubSettings Function()? hubToSave;
+
+  /// The hub settings of the game loaded last, until the game screen takes them over.
+  static HubSettings? pendingHub;
+
+  /// More autopilot areas (research, architects, training) each keep one JSON
+  /// under `auto_<name>_<saveKey>`: what to save with the next game (null: the
+  /// area is at its default, nothing is stored) and what a loaded game brought.
+  static final Map<String, Object? Function()> areaToSave = {};
+  static Map<String, Object?>? pendingAreas;
+  static const List<String> areaNames = ['research', 'architects', 'training', 'repair', 'rotation'];
+
+  static String areaKeyFor(String name, String saveKey) => 'auto_${name}_$saveKey';
+
   /// Where the orders of the save [saveKey] are kept.
   static String keyFor(String saveKey) => '$keyPrefix$saveKey';
 
@@ -62,6 +83,20 @@ class AutoHarvestSave {
       await store.write(workersKeyFor(saveKey), jsonEncode(workers));
     } else {
       await store.remove(workersKeyFor(saveKey));
+    }
+    final hub = hubToSave?.call() ?? HubSettings.standard;
+    if (hub.isDefault) {
+      await store.remove(hubKeyFor(saveKey));
+    } else {
+      await store.write(hubKeyFor(saveKey), jsonEncode(hub.toJson()));
+    }
+    for (final name in areaNames) {
+      final json = areaToSave[name]?.call();
+      if (json == null) {
+        await store.remove(areaKeyFor(name, saveKey));
+      } else {
+        await store.write(areaKeyFor(name, saveKey), jsonEncode(json));
+      }
     }
     final orders = ordersToSave?.call() ?? const <String, AutoOrder>{};
     if (orders.isEmpty) {
@@ -106,11 +141,35 @@ class AutoHarvestSave {
       }
     }
     pendingWorkers = workers;
+    // The hub: an old save has the standard.
+    var hub = HubSettings.standard;
+    final hubText = await store.read(hubKeyFor(saveKey));
+    if (hubText != null) {
+      try {
+        hub = HubSettings.fromJson(jsonDecode(hubText));
+      } catch (_) {
+        hub = HubSettings.standard;
+      }
+    }
+    pendingHub = hub;
+    final areas = <String, Object?>{};
+    for (final name in areaNames) {
+      final text = await store.read(areaKeyFor(name, saveKey));
+      if (text == null) continue;
+      try {
+        areas[name] = jsonDecode(text);
+      } catch (_) {}
+    }
+    pendingAreas = areas;
   }
 
   static Future<void> deleteFor(SaveStore store, String saveKey) async {
     await store.remove(keyFor(saveKey));
     await store.remove(upgradeKeyFor(saveKey));
     await store.remove(workersKeyFor(saveKey));
+    await store.remove(hubKeyFor(saveKey));
+    for (final name in areaNames) {
+      await store.remove(areaKeyFor(name, saveKey));
+    }
   }
 }

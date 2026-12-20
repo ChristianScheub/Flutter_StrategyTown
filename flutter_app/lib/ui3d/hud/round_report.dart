@@ -127,16 +127,13 @@ class RoundReport {
           at: p, place: placeOf(p), hit: true));
     }
 
-    // Cities that fell in the round: one line each says what it cost (the
-    // buildings it took with it are not told again below).
+    // Cities that fell in the round: one line each says what it cost (the buildings that went with it, standing in its new core,
+    // are not told again below).
     final fallen = [
       for (final c in after.events.captures)
         if (c.victim == me && !before.events.captures.contains(c)) c,
     ];
     final fallenIds = {for (final c in fallen) c.cityId};
-    final demolished = {
-      for (final c in fallen) for (final l in c.lost) '${l.type}@${l.x},${l.y}',
-    };
     for (final c in fallen) {
       out.add(cityFallEntry(after, c));
     }
@@ -145,8 +142,9 @@ class RoundReport {
     final bNow = {for (final b in after.buildings) b.id: b};
     for (final b in before.buildings) {
       if (b.ownerID != me) continue;
-      if (fallenIds.contains(b.id) || demolished.contains('${b.type.name}@${b.position.x},${b.position.y}')) continue;
+      if (fallenIds.contains(b.id)) continue;
       final now = bNow[b.id];
+      if (now != null && now.ownerID != me && fallenIds.contains(area.cityAt(b.position)?.id)) continue;
       final name = BuildingSpecs.of(b.type).name;
       if (now == null) {
         out.add(ReportEntry(ReportSection.underAttack, Icons.close, HudStyle.bad, 'Lost: $name destroyed',
@@ -185,17 +183,80 @@ class RoundReport {
     out.addAll(researchNews(before, after, me));
     out.addAll(rankNews(before, after, me));
     out.addAll(_diplomacyNews(before, after, me));
+    out.addAll(borderNews(before, after, me, visible: visible));
+    out.addAll(landNews(before, after, me));
     return RoundReport(after.turn, me, out);
   }
 
+  /// The land the player won and lost in the round, from the difference between the territory of the two states (a city that
+  /// was founded or grew, a source that fell or was taken). Only a display.
+  static List<ReportEntry> landNews(GameState before, GameState after, String me) {
+    final was = Territory.of(before), now = Territory.of(after);
+    if (identical(was, now)) return const [];
+    Set<int> tilesOf(Territory t) {
+      final out = <int>{};
+      t.forEachClaimed((x, y, owner) {
+        if (owner == me) out.add(Position.hashKey(x, y));
+      });
+      return out;
+    }
+
+    final before0 = tilesOf(was), after0 = tilesOf(now);
+    final gained = after0.difference(before0).length, lost = before0.difference(after0).length;
+    String tiles(int n) => '$n ${n == 1 ? 'tile' : 'tiles'}';
+    // Neutral words: the states are what the player knows, so a rival's land that is discovered can take tiles that were thought free.
+    return [
+      if (gained > 0) ReportEntry(ReportSection.done, Icons.flag_outlined, HudStyle.good, 'Your land grew by ${tiles(gained)}'),
+      if (lost > 0) ReportEntry(ReportSection.done, Icons.flag_outlined, HudStyle.gold, 'Your land shrank by ${tiles(lost)}'),
+    ];
+  }
+
+  /// Units moved out of land they had no right to be on in the round: mine (one line for each player whose land they stood on;
+  /// a unit that had nowhere to go is a line of its own, it needs the player), and those of others that stood on my land (where
+  /// [visible] says I see it). Only a display: reads the record of expulsions.
+  static List<ReportEntry> borderNews(GameState before, GameState after, String me, {bool Function(Position)? visible}) {
+    final fresh = [
+      for (final e in after.events.expulsions)
+        if (!before.events.expulsions.contains(e)) e,
+    ];
+    String name(String id) => after.playerManager.getPlayer(id)?.name ?? id;
+    String units(int n) => '$n ${n == 1 ? 'unit' : 'units'}';
+    final out = <ReportEntry>[];
+    for (final byLand in _groupBy(fresh.where((e) => e.owner == me && e.to != null), (e) => e.landOwner).entries) {
+      out.add(ReportEntry(ReportSection.done, Icons.exit_to_app, HudStyle.gold,
+          '${units(byLand.value.length)} of yours had to leave the land of ${name(byLand.key)}',
+          at: byLand.value.first.to, place: 'At the border of ${name(byLand.key)}'));
+    }
+    for (final byLand in _groupBy(fresh.where((e) => e.owner == me && e.to == null), (e) => e.landOwner).entries) {
+      out.add(ReportEntry(ReportSection.underAttack, Icons.warning_amber_rounded, HudStyle.bad,
+          '${units(byLand.value.length)} of yours cannot leave the land of ${name(byLand.key)}',
+          at: byLand.value.first.from, place: 'In the land of ${name(byLand.key)}'));
+    }
+    final theirs = fresh.where((e) => e.landOwner == me && e.to != null && (visible == null || visible(e.from)));
+    for (final byOwner in _groupBy(theirs, (e) => e.owner).entries) {
+      out.add(ReportEntry(ReportSection.done, Icons.exit_to_app, HudStyle.good,
+          '${units(byOwner.value.length)} of ${name(byOwner.key)} had to leave your land',
+          at: byOwner.value.first.from, place: 'At your border'));
+    }
+    return out;
+  }
+
+  static Map<String, List<Expulsion>> _groupBy(Iterable<Expulsion> list, String Function(Expulsion) key) {
+    final out = <String, List<Expulsion>>{};
+    for (final e in list) {
+      (out[key(e)] ??= []).add(e);
+    }
+    return out;
+  }
+
   /// The line for a city of mine that was taken: who took it, what it is now,
-  /// what was demolished and what was looted.
+  /// how many buildings went with it and what was looted.
   static ReportEntry cityFallEntry(GameState state, CityCapture c) {
     final who = state.playerManager.getPlayer(c.taker)?.name ?? c.taker;
     final loot = BuildingFall.lootText(c.loot);
     final parts = [
       'now level ${c.newLevel}',
-      if (c.lost.isNotEmpty) '${c.lost.length} ${c.lost.length == 1 ? 'building' : 'buildings'} demolished',
+      if (c.gained > 0) '${c.gained} ${c.gained == 1 ? 'building' : 'buildings'} went with it',
       if (loot != null) 'looted: $loot',
     ];
     return ReportEntry(ReportSection.underAttack, Icons.flag, HudStyle.bad,
@@ -269,8 +330,8 @@ class RoundReport {
     return out;
   }
 
-  /// Pacts that ran out (pact -> peace) and alliances that can be left now,
-  /// seen by comparing the two states: only a display, nothing is changed.
+  /// Pacts that ran out (pact -> peace), alliances that can be left now and rights of passage that end soon, seen by comparing
+  /// the two states: only a display, nothing is changed.
   static List<ReportEntry> _diplomacyNews(GameState before, GameState after, String me) {
     final out = <ReportEntry>[];
     for (final other in after.playerManager.playerIds) {
@@ -287,6 +348,18 @@ class RoundReport {
               'The alliance with $name can be left now'));
         }
       }
+    }
+    // A right of passage that is about to end: the troops that are still in the other's land are moved out, and two that stay are
+    // an offence.
+    for (final d in after.diplomacy.deals) {
+      final left = d.roundsLeft(after.turn);
+      if (!d.terms.passage || !d.involves(me) || left < 1 || left > DealRules.passageWarning) continue;
+      // Between allies there is nothing to leave.
+      if (after.diplomacy.status(me, d.otherOf(me)) == DiplomaticStatus.alliance) continue;
+      final name = after.playerManager.getPlayer(d.otherOf(me))?.name ?? d.otherOf(me);
+      out.add(ReportEntry(ReportSection.needsYou, Icons.exit_to_app, HudStyle.gold,
+          'The right of passage with $name ends in $left ${left == 1 ? 'round' : 'rounds'}: troops that stay are moved out',
+          needs: true));
     }
     return out;
   }
@@ -342,6 +415,16 @@ class RoundReport {
           out.add(ReportEntry(ReportSection.done, Icons.keyboard_double_arrow_up_rounded, HudStyle.good, n.text));
         case AutoNoticeKind.upgradeIdle:
           out.add(ReportEntry(ReportSection.done, Icons.keyboard_double_arrow_up_rounded, HudStyle.muted, n.text));
+        case AutoNoticeKind.research:
+          out.add(ReportEntry(ReportSection.done, Icons.school_outlined, HudStyle.good, n.text));
+        case AutoNoticeKind.architect:
+          out.add(ReportEntry(ReportSection.done, Icons.architecture, HudStyle.good, n.text));
+        case AutoNoticeKind.rotation:
+          out.add(ReportEntry(ReportSection.done, Icons.healing_outlined, HudStyle.good, n.text));
+        case AutoNoticeKind.repair:
+          out.add(ReportEntry(ReportSection.done, Icons.build_circle_outlined, HudStyle.good, n.text));
+        case AutoNoticeKind.training:
+          out.add(ReportEntry(ReportSection.done, Icons.military_tech_outlined, HudStyle.good, n.text));
         case AutoNoticeKind.autopilot:
           out.add(ReportEntry(ReportSection.done, Icons.engineering_outlined, HudStyle.good, n.text));
         case AutoNoticeKind.walking:

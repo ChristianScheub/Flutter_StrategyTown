@@ -48,9 +48,11 @@ class DealWeights {
   /// then still fails on the opinion.
   static const double tradeWelcome = 10;
 
-  /// Fixed worth of shared sight and of a border guarantee.
+  /// Fixed worth of shared sight, of a border guarantee and of a right of passage (a passage is a smaller sign of trust: the
+  /// other's army may walk in as well).
   static const double sightPoints = 6;
   static const double guaranteePoints = 8;
+  static const double passagePoints = 3;
 
   /// Rounds between two offers of its own to one player.
   static const int offerEvery = 12;
@@ -106,8 +108,6 @@ class DealWeights {
   /// Offers of a trader (improved logic): no offers to players it thinks this badly of.
   static const double dislike = -15;
 
-  /// A border guarantee goes to neighbours at least this strong (share of its own army).
-  static const double guaranteeStrength = 0.8;
 
   /// A trade needs this much of the surplus resource, and the resource it is
   /// short of below a [tradeImbalance]-th of it.
@@ -163,6 +163,7 @@ class DealWeights {
     }
     if (terms.sight) out.add(const DiplomacyFactor('Shared sight', sightPoints, 'both see what the other sees'));
     if (terms.guarantee) out.add(const DiplomacyFactor('Border guarantee', guaranteePoints, 'troops stay off each other\'s land'));
+    if (terms.passage) out.add(const DiplomacyFactor('Right of passage', passagePoints, 'both may cross the other\'s land'));
     final tech = techFactor(terms, scale: scale);
     if (tech != null) out.add(tech);
     return out;
@@ -199,6 +200,7 @@ class DealWeights {
     }
     if (terms.sight) out.add(const DiplomacyFactor('Shared sight', sightPoints, 'both see what the other sees'));
     if (terms.guarantee) out.add(const DiplomacyFactor('Border guarantee', guaranteePoints, 'troops stay off each other\'s land'));
+    if (terms.passage) out.add(const DiplomacyFactor('Right of passage', passagePoints, 'both may cross the other\'s land'));
     // A technology is worth what a unit is worth to a player with this much in store (on average).
     final mean = stock.values.isEmpty ? 0 : stock.values.fold(0, (a, b) => a + b) ~/ stock.length;
     final tech = techFactor(terms, scale: needScale(mean));

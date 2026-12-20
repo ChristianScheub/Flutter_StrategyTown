@@ -58,7 +58,7 @@ void main() {
       s = DiplomacyRules.declareWar(s, 'a', 'b').state;
       s = CombatRules.captureBuilding(s, s.buildings.firstWhere((b) => b.ownerID == 'b'), 'a');
       s = DiplomacyRules.endOfRound(s.copyWith(units: [
-        for (var n = 0; n < 4; n++) UnitFactory.createUnit(UnitType.soldierTroop, pos(100 + n, 101), ownerID: 'c'),
+        for (var n = 0; n < 4; n++) UnitFactory.createUnit(UnitType.soldierTroop, pos(100 + n, 107), ownerID: 'c'),
       ]));
       expect(s.diplomacy.incidents, isEmpty);
       expect(s.diplomacy.toJson().containsKey('incidents'), isFalse);
@@ -93,21 +93,84 @@ void main() {
       expect(WarOutlook.of(later(s, 40), 'a', 'b').reputationChange, 0);
     });
 
-    test('troops on foreign land are one incident in a while, and only with a few soldiers', () {
-      var s = world();
-      GameState walk(GameState s, int n) => s.copyWith(units: [
-            ...s.units,
-            for (var i = 0; i < n; i++) UnitFactory.createUnit(UnitType.soldierTroop, pos(100 + i, 102), ownerID: 'a'),
-          ]);
+    // The land of b: its city at (100,100) holds the tiles up to 5 away. [n] units below it, the first two tiles from the land
+    // ([y] 107); every one of the first four within two tiles of it.
+    const spots = [(0, 0), (0, -1), (1, -1), (-1, -1)];
+    GameState walk(GameState s, int n, {int y = 107, int x = 100, String owner = 'a', UnitType type = UnitType.soldierTroop}) =>
+        s.copyWith(units: [
+          ...s.units,
+          for (var i = 0; i < n; i++) UnitFactory.createUnit(type, pos(x + spots[i].$1, y + spots[i].$2), ownerID: owner),
+        ]);
+
+    test('troops at the border of a player at peace are one incident in a while, and only with a few soldiers', () {
+      final s = world();
       expect(DiplomacyRules.endOfRound(walk(s, 1)).diplomacy.incidents, isEmpty);
       final one = DiplomacyRules.endOfRound(walk(s, 3));
-      expect(one.diplomacy.incidents.map((i) => (i.kind, i.actor, i.victim)), [(IncidentKind.borderViolation, 'a', 'b')]);
+      expect(one.diplomacy.incidents.map((i) => (i.kind, i.actor, i.victim)), [(IncidentKind.borderTension, 'a', 'b')]);
       // The next round: still there, but not again so soon.
       expect(DiplomacyRules.endOfRound(later(one, 1)).diplomacy.incidents, hasLength(1));
       expect(DiplomacyRules.endOfRound(later(one, DiplomacyRules.borderCooldown)).diplomacy.incidents, hasLength(2));
-      // At war it is no violation.
-      expect(DiplomacyRules.endOfRound(at(walk(s, 3), DiplomaticStatus.war, 'a', 'b')).diplomacy.incidents
-          .where((i) => i.kind == IncidentKind.borderViolation), isEmpty);
+      // At war and among allies it is no tension; a pact is as peace.
+      for (final status in [DiplomaticStatus.war, DiplomaticStatus.alliance]) {
+        expect(DiplomacyRules.endOfRound(at(walk(s, 3), status, 'a', 'b')).diplomacy.incidents.where((i) => i.kind == IncidentKind.borderTension),
+            isEmpty, reason: status.name);
+      }
+      expect(DiplomacyRules.endOfRound(at(walk(s, 3), DiplomaticStatus.pact, 'a', 'b', since: 25)).diplomacy.incidents
+          .map((i) => i.kind), [IncidentKind.borderTension]);
+    });
+
+    test('not further than two tiles from the land, not commanders, not passengers, not units that were just moved out', () {
+      final s = world();
+      expect(DiplomacyRules.endOfRound(walk(s, 3, y: 109)).diplomacy.incidents, isEmpty, reason: 'three tiles from the land');
+      expect(DiplomacyRules.endOfRound(walk(s, 3, type: UnitType.commander)).diplomacy.incidents, isEmpty);
+      final boat = UnitFactory.createUnit(UnitType.galleon, pos(110, 130), ownerID: 'a');
+      final walking = walk(s, 3);
+      final aboard = walking.copyWith(
+          units: [...walking.units, boat], cargo: {boat.id: [for (final u in walking.units.where((u) => u.ownerID == 'a')) u.id]});
+      expect(DiplomacyRules.endOfRound(aboard).diplomacy.incidents, isEmpty);
+      // Inside the land (they have no right to be there): moved out at once, and not counted for it.
+      final inside = DiplomacyRules.endOfRound(walk(s, 3, y: 102));
+      expect(inside.events.expulsions, hasLength(3));
+      expect(inside.diplomacy.incidents, isEmpty);
+    });
+
+    test('both sides at each other\'s border: one incident for the pair, for either side', () {
+      // The soldiers of a stand at the border of b, and the soldiers of b at the border of a (its city at (0,100)).
+      final s = walk(walk(world(), 3), 3, x: 0, owner: 'b');
+      final one = DiplomacyRules.endOfRound(s);
+      expect(one.diplomacy.incidents.where((i) => i.kind == IncidentKind.borderTension), hasLength(1));
+      // It counts for both sides: each thinks less of the other.
+      expect(DiplomacyOpinion.of(one, 'a', 'b').value, lessThan(0));
+      expect(DiplomacyOpinion.of(one, 'b', 'a').value, lessThan(0));
+      // The cooldown holds for troops of either side: b's troops alone, a round later, add nothing within it.
+      final later1 = later(one.copyWith(units: walk(world(), 3, x: 0, owner: 'b').units), 1);
+      expect(DiplomacyRules.endOfRound(later1).diplomacy.incidents.where((i) => i.kind == IncidentKind.borderTension), hasLength(1));
+    });
+
+    test('a tower or a city of the owner, a garrison and an enclave count like anything standing at the border', () {
+      final s = world();
+      // Units that stand on land of their own (inside the countryside of their own city) near a foreign enclave: b has a wall
+      // 8 tiles from its city, in the land of nobody; a's troops stand next to it.
+      final enclave = Building.create(BuildingType.wall, pos(100, 120), ownerID: 'b');
+      final next = DiplomacyRules.endOfRound(walk(s, 3, y: 122).copyWith(buildings: [...s.buildings, enclave]));
+      expect(next.diplomacy.incidents.map((i) => i.kind), [IncidentKind.borderTension], reason: 'the tile of a wall is land of its owner');
+    });
+
+    test('a classic game moves units out of foreign land, and records nothing', () {
+      // Not deep, nothing ever said between the players: units inside foreign land are still moved out.
+      final classic = DiplomacyRules.endOfRound(walk(world(deep: false), 3, y: 102));
+      expect(classic.events.expulsions, hasLength(3));
+      expect(classic.diplomacy.incidents, isEmpty);
+    });
+
+    test('units moved out by a command during the round just played are no tension either', () {
+      final s = walk(world(), 3, y: 102);
+      // A peace treaty that ended a war moves the troops out at once (executeCommand): they stand at the border for it.
+      final war = at(s, DiplomaticStatus.war, 'a', 'b');
+      final peace = war.copyWith(diplomacy: war.diplomacy.copyWith(proposals: [Proposal('b', 'a', ProposalKind.peace, s.turn)]));
+      final signed = executeCommand(peace, const Respond('a', 'b', true)).state;
+      expect(signed.events.expulsions, hasLength(3));
+      expect(DiplomacyRules.endOfRound(later(signed, 1)).diplomacy.incidents.where((i) => i.kind == IncidentKind.borderTension), isEmpty);
     });
 
     test('a long peace and a common war are good incidents', () {

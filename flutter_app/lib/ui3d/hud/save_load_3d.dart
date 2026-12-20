@@ -1,6 +1,7 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import '../../services/first_steps/first_steps.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:game_core/game_core.dart';
 
@@ -55,8 +56,7 @@ class SaveEntry {
 
 /// Saving and loading in the style of the 3D interface: big rows that are
 /// easy to hit with a finger. Loading is one tap on a save; saving can
-/// replace an existing save. Uses the same [SaveGameService] as the classic
-/// dialog, which stays for the 2D interface.
+/// replace an existing save.
 class SaveLoad3D extends ConsumerStatefulWidget {
   final bool saving;
 
@@ -136,6 +136,7 @@ class _SaveLoad3DState extends ConsumerState<SaveLoad3D> {
       return;
     }
     ref.read(gameStateProvider.notifier).loadGameState(state);
+    ref.read(firstStepsProvider).loadedGame();
     _tell('Loaded "${save.name}"');
     Navigator.of(context).pop();
   }

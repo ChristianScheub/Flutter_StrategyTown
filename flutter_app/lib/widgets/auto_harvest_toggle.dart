@@ -7,6 +7,7 @@ import '../ui3d/hud/hud_style.dart';
 
 import '../services/auto_harvest/auto_harvest_provider.dart';
 import '../services/auto_harvest/auto_harvest_service.dart';
+import '../services/auto_harvest/worker_autopilot.dart';
 
 /// The "Auto-harvest" switch for a selected harvesting unit of the human
 /// player (lumberjack, miner, farmer, ...). A unit that can harvest more than
@@ -37,6 +38,8 @@ class _AutoHarvestToggleState extends ConsumerState<AutoHarvestToggle> {
     ResourceType.iron: 'Iron',
     ResourceType.food: 'Food',
   };
+
+  Widget _modeChip(BuildContext context, Unit unit) => _modeChipBody(context, ref, unit);
 
   @override
   Widget build(BuildContext context) {
@@ -71,6 +74,7 @@ class _AutoHarvestToggleState extends ConsumerState<AutoHarvestToggle> {
             }
           },
         ),
+        if (WorkerAutopilot.resourceFor(unit.type) != null) _modeChip(context, unit),
         if (types.length > 1)
           for (final type in types)
             ChoiceChip(
@@ -85,6 +89,35 @@ class _AutoHarvestToggleState extends ConsumerState<AutoHarvestToggle> {
       ],
     );
   }
+}
+
+/// The chip of a worker's own autopilot: it changes only this worker, in the
+/// order Harvest, Build, By hand. The type's setting is the default of new workers.
+Widget _modeChipBody(BuildContext context, WidgetRef ref, Unit unit) {
+  final runner = ref.read(autoHarvestProvider);
+  final mode = runner.unitMode(unit);
+  final label = switch (mode) {
+    WorkerMode.harvest => 'Harvest',
+    WorkerMode.build => 'Build',
+    WorkerMode.off => 'By hand',
+  };
+  final next = switch (mode) {
+    WorkerMode.harvest => WorkerMode.build,
+    WorkerMode.build => WorkerMode.off,
+    WorkerMode.off => WorkerMode.harvest,
+  };
+  return ActionChip(
+    key: const ValueKey('unit-autopilot'),
+    avatar: Icon(Icons.engineering_outlined, size: 18, color: mode == WorkerMode.off ? null : Colors.green.shade700),
+    label: Text('Autopilot: $label${runner.orderOf(unit.id)?.auto == true ? ' · auto' : ''}'),
+    tooltip: HudStyle.hoverTip(context, 'Only this worker. Tap for: ${next == WorkerMode.off ? 'by hand' : next.label.toLowerCase()}'),
+    onPressed: () {
+      if (!runner.setUnitMode(unit.id, next)) {
+        ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+            const SnackBar(content: Text('No free site to build on within reach, or not researched yet.')));
+      }
+    },
+  );
 }
 
 /// The small mark on a unit that has an order (auto-harvest or travel).

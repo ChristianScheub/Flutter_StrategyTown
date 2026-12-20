@@ -8,12 +8,17 @@ class Mine extends Building {
   final int stonePerTurn;
   final int ironPerTurn;
 
+  /// Built on a tile with iron: such a mine pays little stone (see [Mine.create]). The yield depends on where the
+  /// mine was built, not on its type and level alone, so a save keeps this flag (see [toJson]).
+  final bool ironMine;
+
   Mine({
     required String id,
     required Position position,
     int level = 1,
     required this.stonePerTurn,
     required this.ironPerTurn,
+    this.ironMine = false,
     int? maxHealth,
     int? currentHealth,
     required String ownerID,
@@ -41,6 +46,7 @@ class Mine extends Building {
       position: position,
       stonePerTurn: stone,
       ironPerTurn: iron,
+      ironMine: isIronMine,
       ownerID: ownerID,
     );
   }
@@ -66,6 +72,7 @@ class Mine extends Building {
       ownerID: ownerID ?? this.ownerID,
       stonePerTurn: stonePerTurn ?? this.stonePerTurn,
       ironPerTurn: ironPerTurn ?? this.ironPerTurn,
+      ironMine: ironMine,
     );
   }
 
@@ -96,6 +103,11 @@ class Mine extends Building {
     };
   }
 
+  /// The saved form: the building's own fields, and `ironMine` for a mine on iron (only then, so the JSON of every
+  /// other mine is as it was). The yield is not saved (it follows from the type, the level and this flag).
   @override
-  List<Object?> get props => super.props..addAll([stonePerTurn, ironPerTurn]);
+  Map<String, dynamic> toJson() => {...super.toJson(), if (ironMine) 'ironMine': true};
+
+  @override
+  List<Object?> get props => super.props..addAll([stonePerTurn, ironPerTurn, ironMine]);
 }

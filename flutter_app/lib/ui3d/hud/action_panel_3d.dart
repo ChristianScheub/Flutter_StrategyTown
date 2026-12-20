@@ -10,6 +10,7 @@ import '../../widgets/founding_view.dart';
 
 import '../render/resource_look.dart';
 import '../render/defense_view.dart';
+import '../render/claim_preview.dart';
 import '../render/scene_painter.dart' show PlacementGhost;
 import '../../services/wall_chain.dart';
 import 'building_info.dart';
@@ -109,6 +110,9 @@ class ActionPanel3D extends StatefulWidget {
   /// such button.
   final VoidCallback? onMoveCapital;
 
+  /// Opens the build plan of the selected own city (the architects' queue).
+  final VoidCallback? onPlan;
+
   /// A city building cannot stand where the selected unit is: the player
   /// picks one of the free city tiles for it (null: not offered).
   final void Function(BuildingType type)? onPickSpot;
@@ -146,6 +150,7 @@ class ActionPanel3D extends StatefulWidget {
     required this.onClose,
     this.onPickSpot,
     this.onMoveCapital,
+    this.onPlan,
     this.onAutoRepair,
     this.onDemolish,
     this.aiLevelOf,
@@ -256,6 +261,25 @@ class ActionPanel3D extends StatefulWidget {
         : 'Countryside of ${area.nameOf(home.id)}: farms, camps and mines get a bonus as it grows';
   }
 
+  /// Whose land [p] is and what applies to the player there (null: land nobody holds): the tile card of the borders. Only a
+  /// display: the rules are in `TerritoryRules` and `BuildRules`.
+  static String? landLine(GameState state, Position p) {
+    final me = state.currentPlayerId;
+    final owner = Territory.of(state).ownerAt(p);
+    if (owner == null) return null;
+    if (owner == me) return 'Your land';
+    final name = state.playerManager.getPlayer(owner)?.name ?? owner;
+    // What lets the troops in (or not); the rules of the border are TerritoryRules', the words only follow them.
+    final entry = TerritoryRules.isClosed(state, me, owner)
+        ? 'closed to your troops (war or a right of passage opens it)'
+        : switch (state.diplomacy.status(me, owner)) {
+            DiplomaticStatus.war => 'at war: open to your troops',
+            DiplomaticStatus.alliance => 'allied: open to your troops',
+            _ => 'right of passage: open to your troops',
+          };
+    return 'Land of $name, $entry; nobody builds or founds here';
+  }
+
   /// "Barracks need", "Defensive Towers need": the building in the plural.
   static String _theyNeed(BuildingType type) {
     final name = BuildingSpecs.of(type).name;
@@ -293,6 +317,9 @@ class ActionPanel3D extends StatefulWidget {
         ActionError.notInCityArea => 'Only in a city',
         ActionError.reservedForCity => 'Not on city tiles',
         ActionError.foreignCityArea => "Another player's city",
+        ActionError.foreignTerritory => 'Land of another player',
+        ActionError.notLinked => 'Must touch your land',
+        ActionError.notOwnTerritory => 'Only on your land',
         ActionError.tooCloseToCity => "On a city's tiles",
         ActionError.cityGap => 'Too close to another city',
         ActionError.cityLimit => 'City is full: upgrade it',
@@ -537,6 +564,20 @@ class ActionPanel3D extends StatefulWidget {
         onPressed: cb.onUpgrade,
       ));
     }
+    // A city: its build plan (the architects' queue and the places chosen).
+    final plan = cb.onPlan;
+    if (b is CityCenter && plan != null) {
+      out.add(PanelAction(
+        id: 'plan',
+        emoji: '🏗️',
+        art: const Icon(Icons.architecture, color: HudStyle.gold, size: 28),
+        label: 'Plan',
+        cost: const {},
+        paid: false,
+        blocked: null,
+        onPressed: plan,
+      ));
+    }
     // A city: make it the capital (only the capital reaches level 8).
     final moveCapital = cb.onMoveCapital;
     if (b is CityCenter && moveCapital != null) {
@@ -611,6 +652,9 @@ class ActionPanel3D extends StatefulWidget {
 
 class _ActionPanel3DState extends State<ActionPanel3D> {
   bool _details = false;
+
+  /// The chips and action tiles folded away, so the map is free to see.
+  bool _folded = false;
   List<PanelAction>? _actions;
 
   @override
@@ -683,11 +727,41 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
                 ),
               ]),
             ],
-          if (unit != null && widget.extra != null) ...[
+          if (unit != null && widget.extra != null && !_folded) ...[
             const SizedBox(height: 6),
             widget.extra!,
           ],
-          if (actions.isNotEmpty) ...[
+          if (actions.isNotEmpty || (unit != null && widget.extra != null))
+            Center(
+              child: InkWell(
+                key: const ValueKey('panelFold'),
+                borderRadius: BorderRadius.circular(12),
+                onTap: () => setState(() => _folded = !_folded),
+                child: SizedBox(
+                  width: 72,
+                  height: HudStyle.touch - 8,
+                  child: Icon(_folded ? Icons.expand_more_rounded : Icons.expand_less_rounded,
+                      color: HudStyle.muted, semanticLabel: _folded ? 'Show actions' : 'Hide actions'),
+                ),
+              ),
+            ),
+          if (actions.isNotEmpty && !_folded) ...[
+            // What a tower or a fortress would do to the land, while its button is pressed or hovered. The line keeps its place, so
+            // that the buttons do not move under the finger.
+            if (widget.preview case final preview? when actions.any((a) => ClaimPreview.claims(a.builds)))
+              Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: SizedBox(
+                  height: 18,
+                  child: ValueListenableBuilder<PlacementGhost?>(
+                    valueListenable: preview,
+                    builder: (context, ghost, _) => ghost?.claim == null
+                        ? const SizedBox.shrink()
+                        : Text(ghost!.claim!.line,
+                            key: const ValueKey('claimLine'), style: const TextStyle(color: HudStyle.gold, fontSize: 12.5)),
+                  ),
+                ),
+              ),
             SizedBox(height: big ? 10 : 8),
             SizedBox(
               height: big ? 100 : 88,
@@ -835,6 +909,10 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
               const SizedBox(height: 2),
               Text(zone, key: const ValueKey('zoneLine'), style: const TextStyle(color: HudStyle.gold, fontSize: 12.5)),
             ],
+            if (ActionPanel3D.landLine(widget.known ?? widget.gameState, tile.position) case final land?) ...[
+              const SizedBox(height: 2),
+              Text(land, key: const ValueKey('landLine'), style: const TextStyle(color: HudStyle.muted, fontSize: 12.5)),
+            ],
           ]),
         ),
         IconButton(
@@ -852,7 +930,12 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
     final type = a.builds;
     final at = _sel.selectedUnit?.position;
     if (widget.preview == null || type == null || at == null) return null;
-    return PlacementGhost(type, at, ok: a.enabled);
+    // The land the player knows, not the whole game: what hides in the fog is not told by the preview.
+    final known = widget.known ?? widget.gameState;
+    return PlacementGhost(type, at,
+        ok: a.enabled,
+        claimOf: a.enabled && ClaimPreview.claims(type) ? () => ClaimPreview.cached(known, type, at, known.currentPlayerId) : null,
+        basis: known);
   }
 
   Widget _header(Unit? unit, Building? building, bool big) {

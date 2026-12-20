@@ -167,7 +167,7 @@ bought, ranks earned, two universities and stores added). Phone landscape 844x39
 
 | Files | Show |
 | --- | --- |
-| `01-mastery-panel-*` | Mastery tab: five lines, pips up to the max level, cost, duration, why a level cannot be bought, locked rows |
+| `01-mastery-panel-*` | Mastery tab: eight lines, pips up to the max level, cost, duration, why a level cannot be bought |
 | `02-buy-dialog-*` | Buy dialog with cost, duration, slot and effect on the army, fixed footer |
 | `03-mastery-slots-busy-*`, `03b`, `03c`, `03d` | Levels running, all slots busy; text scale 1.3 (panel and dialog); first hint for the research slot |
 | `04-era-gift-*`, `04b`, `04c` | Era gift choice; gift waiting (mark on the chip, row in the comparison); the gift after the era stamp |

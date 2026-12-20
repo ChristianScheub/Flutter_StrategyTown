@@ -17,14 +17,18 @@ migrated. This change is game logic only; the screens follow later. All numbers 
 | Cavalry | rider, knight, dragoon | 150 / 100 / 110 | Lances and saddles |
 | Siege | battering ram, cannon | 150 / 110 / 100 | Siege crews |
 | Fortification | towers (damage), towers and walls (health) | 150 / 200 / 60 | Fortification |
-| Armour | tank | 300 / 250 / 300 | locked: "Arrives with era IV" |
-| Navy | all ships | 260 / 200 / 240 | locked: "Arrives with era V" |
-| Air | all aircraft, paratrooper | 280 / 240 / 200 | locked: "Arrives with era V" |
+| Armour | tank | 300 / 250 / 300 | Armoured warfare |
+| Navy | armed ships (warship, cruiser, galleon, flak cruiser) | 260 / 200 / 240 | Steel hulls |
+| Air | fighter, bomber, patrol bomber, paratrooper | 280 / 240 / 200 | Flight |
 
 The table unit type -> line is `MasteryRules.lineOf`. Two choices: the **musketeer is ranged** (it shoots with
 range 2; the technology Drill counts it as infantry and Sharpshooters as ranged, a unit can only have one
 line), the **knight is cavalry** (it rides; Drill counts it as infantry). The commander and the civilians have
-no line. The locked lines are rows of the table with their units, so opening one later changes no table.
+no line. All eight lines can be bought. A row of the table can still be closed (`MasteryLineInfo.available`
+false, with a `lockedReason`), but none is at the moment; only units with a combat value belong to a line: the
+unarmed boats and planes (scout boat, fishing boat, minelayer, minesweeper, scout plane, transport plane) have
+none, a level would do nothing for them and the screens and the autopilot count the units of a line to
+recommend it.
 The tower that shoots in a fight (`UnitType.virtualTower`) belongs to the fortification line, which is why
 the tower damage runs through the same attack sum as everything else.
 
@@ -35,6 +39,7 @@ the tower damage runs through the same attack sum as everything else.
 | Infantry, ranged, cavalry | +8% attack and +8% health per level | +2% per level |
 | Siege | the same, and +8% damage against buildings per level | +2% |
 | Fortification | +8% tower damage, +8% tower health, +8% wall health per level (existing and new) | +2% |
+| Armour, navy, air | the same as infantry: +8% attack and +8% health of the units of the line | +2% |
 
 Level 10 = +80%, level 30 = +120%. The bonus is **additive** with the technology bonuses and goes into the same
 sum (`ResearchRules.attackBonus`, `healthBonus`); the attack of technologies and mastery together is capped at
@@ -45,8 +50,9 @@ point of defence, rounding, the 80% cap on the reduction): only the sums are big
   (1 + share of the new level) / (1 + share of the old level) (current health gains the same), so technologies
   and mastery stay additive. New units and walls/towers start with the sum (`shapeNewUnit`,
   `shapeNewBuilding`). Towers that are upgraded keep the bonus (their health grows by the usual 20%).
-- The siege bonus against buildings is added to the attack sum of the ram or cannon in
-  `CombatRules._ramBuilding`: damage = attack x building factor x (1 + attack bonus + building bonus). Towers
+- The siege bonus against buildings is added to the attack sum of every unit with a building factor (ram and
+  cannon, but also warships, cruisers, galleons, flak cruisers and bombers) in
+  `CombatRules.damageToBuilding`: damage = attack x building factor x (1 + attack bonus + building bonus). Towers
   that shoot at buildings use the same tower factor as against units (`ResearchRules.towerDamage`).
 - Mastery is stored **apart from the technologies** (`PlayerResearch.mastery`), never as ids in `completed`:
   the neural net still sees `completed.length / 59` and the same inputs, the doctrine check (`techs >= 40`) and
@@ -132,7 +138,7 @@ has your mastery).
   `eraCap`, `nextLevel`, `nextCost`, `nextTurns` at the best free university, `blocker` (an `ActionError`) and
   `reason` text, `running` level with rounds left, `waitRounds` until a university is free, `units`, `effect`,
   `nextEffect` and `effectText`); `MasteryRules.giftLines`, `info(line)` (name, base cost, `available`,
-  `lockedReason`), `costOf(line, level)`, `baseTurnsOf(level)`, `turnsFor`, `shareAt`, `eraCap`, `lineOf`,
+  `lockedReason`: only for a closed row, none at the moment), `costOf(line, level)`, `baseTurnsOf(level)`, `turnsFor`, `shareAt`, `eraCap`, `lineOf`,
   `unitsOf`. State: `PlayerResearch.mastery`, `masteryActive`, `giftsPending`, `busy(universityId)`,
   `busyCount`, `levelOf(line)`.
 - `ActionError`: `masteryLocked`, `masteryCapReached`, `masteryMaxLevel`, `masteryTailNeedsTen`,
@@ -167,6 +173,6 @@ See STATUS.md, section "Military mastery".
 
 ## Not done
 
-Armour, navy and air (rows exist, nothing can be bought), a screen for any of it, veterans (separate work),
+A screen for any of it, veterans (separate work),
 retraining of the neural net (inputs are unchanged; it plays against computer players that have mastery and was
 not trained for that), points for mastery in the score.

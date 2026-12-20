@@ -86,67 +86,75 @@ class CombatRules {
       _unitsByTile(units)[(x + 16384) * 32768 + (y + 16384)];
 
 
-  /// The places of the units by tile (in no order), for the list asked last.
-  /// A new list is compared with that one: only the places that hold
-  /// another unit (one that moved, came or went) are looked at again.
+  /// The places of the units by tile (in no order), for the last few lists
+  /// asked: the game's own, the ones the computer players see under fog of war
+  /// (and a what-if copy now and then) are asked in turns, so there is one
+  /// index for each, every one followed from its own earlier list. A new list
+  /// is compared with the index of the list it is made from (the one that
+  /// holds the same units at the same places): only the places that hold
+  /// another unit (one that moved, came or went) are looked at again. A list
+  /// that none of them is near is indexed anew in the one asked longest ago.
   static Map<int, List<int>> _unitsByTile(List<Unit> units) {
-    final before = _tileList;
-    if (identical(before, units)) return _tileIndex;
-    final index = _tileIndex;
-    _tileList = units;
-    if (before == null) {
-      for (var i = 0; i < units.length; i++) {
-        _addAt(index, _tileKey(units[i].position), i);
+    final slots = _tileSlots;
+    for (var s = 0; s < slots.length; s++) {
+      final x = slots[s];
+      if (identical(x.list, units)) {
+        if (s > 0) {
+          // Now the one asked last.
+          for (var k = s; k > 0; k--) {
+            slots[k] = slots[k - 1];
+          }
+          slots[0] = x;
+        }
+        return x.index;
       }
-      return index;
     }
-    final n0 = before.length, n1 = units.length;
-    final common = n0 < n1 ? n0 : n1;
-    final hint = n0 == n1 ? ListChanges.between(before, units) : null;
-    for (var k = 0, count = hint?.length ?? common; k < count; k++) {
-      final i = hint == null ? k : hint[k];
-      final a = before[i], b = units[i];
-      if (identical(a, b)) continue;
-      final from = _tileKey(a.position), to = _tileKey(b.position);
-      if (from == to) continue;
-      _takeAt(index, from, i);
-      _addAt(index, to, i);
+    // The index whose list shares most of 16 places spread over the list.
+    final n = units.length;
+    var at = -1, best = 5;
+    for (var s = 0; s < slots.length; s++) {
+      final before = slots[s].list;
+      if (before == null) continue;
+      final m = before.length < n ? before.length : n;
+      if (m < 2) continue;
+      // The places as they are, and with one unit gone or come in front.
+      var same = 0, gone = 0, came = 0;
+      for (var k = 0; k < 16; k++) {
+        final i = (k * (m - 2)) ~/ 15;
+        if (identical(before[i], units[i])) same++;
+        if (identical(before[i + 1], units[i])) gone++;
+        if (identical(before[i], units[i + 1])) came++;
+      }
+      if (gone > same) same = gone;
+      if (came > same) same = came;
+      if (same > best) {
+        best = same;
+        at = s;
+      }
     }
-    for (var i = n0 - 1; i >= common; i--) {
-      _takeAt(index, _tileKey(before[i].position), i);
+    final _TileIndex use;
+    if (at >= 0) {
+      use = slots[at];
+      for (var k = at; k > 0; k--) {
+        slots[k] = slots[k - 1];
+      }
+      slots[0] = use;
+      use.follow(units);
+    } else {
+      use = slots[slots.length - 1];
+      for (var k = slots.length - 1; k > 0; k--) {
+        slots[k] = slots[k - 1];
+      }
+      slots[0] = use;
+      use.rebuild(units);
     }
-    for (var i = common; i < n1; i++) {
-      _addAt(index, _tileKey(units[i].position), i);
-    }
-    return index;
+    return use.index;
   }
 
-  static List<Unit>? _tileList;
-  static final Map<int, List<int>> _tileIndex = {};
-
-  /// Where each place stands in the places of its tile.
-  static final List<int> _slotOf = [];
+  /// The indices, the one asked last first.
+  static final List<_TileIndex> _tileSlots = [_TileIndex(), _TileIndex(), _TileIndex(), _TileIndex()];
 
   static int _tileKey(Position p) => (p.x + 16384) * 32768 + (p.y + 16384);
-
-  static void _addAt(Map<int, List<int>> index, int key, int i) {
-    final at = index[key] ??= [];
-    while (_slotOf.length <= i) {
-      _slotOf.add(0);
-    }
-    _slotOf[i] = at.length;
-    at.add(i);
-  }
-
-  static void _takeAt(Map<int, List<int>> index, int key, int i) {
-    final at = index[key]!;
-    final last = at.removeLast();
-    if (last != i) {
-      final j = _slotOf[i];
-      at[j] = last;
-      _slotOf[last] = j;
-    }
-  }
 
   /// Kept for [targetAt]: the units it may hit.
   static final List<Unit> _hits = [];
@@ -196,13 +204,13 @@ class CombatRules {
   /// The first building on [pos] (looked up in the index by tile).
   static Building? buildingAt(GameState state, Position pos) {
     final buildings = state.buildings;
-    final at = _buildingsAt(buildings)[(pos.x + 16384) * 32768 + (pos.y + 16384)];
+    final at = _buildingsAt(buildings).at(pos.x, pos.y);
     return at == null || at.isEmpty ? null : buildings[at.first];
   }
 
   static Building? hostileBuildingAt(GameState state, String playerId, Position pos) {
     final buildings = state.buildings;
-    final at = _buildingsAt(buildings)[(pos.x + 16384) * 32768 + (pos.y + 16384)];
+    final at = _buildingsAt(buildings).at(pos.x, pos.y);
     if (at == null) return null;
     for (final i in at) {
       final b = buildings[i];
@@ -216,7 +224,7 @@ class CombatRules {
   /// are mostly asked in turns). A new list is followed from one of them
   /// (the one asked last first), see [_follow]; any other list is grouped
   /// anew in the place of the one asked before.
-  static Map<int, List<int>> _buildingsAt(List<Building> buildings) {
+  static _TileLists _buildingsAt(List<Building> buildings) {
     final last = _askedList, index = _askedIndex;
     if (identical(buildings, last)) return index!;
     final other = _otherList, otherIndex = _otherIndex;
@@ -240,27 +248,26 @@ class CombatRules {
   }
 
   static List<Building>? _askedList, _otherList;
-  static Map<int, List<int>>? _askedIndex, _otherIndex;
+  static _TileLists? _askedIndex, _otherIndex;
 
   /// Changes [index] (that of [from]) into that of [buildings] if that is
   /// quick: a list whose buildings stand where those of [from] stood takes
   /// the index over, one with a building more at the end (a building put up,
   /// a what-if wall) or the last one taken away changes it in place.
-  static bool _follow(List<Building> from, Map<int, List<int>> index, List<Building> buildings) {
+  static bool _follow(List<Building> from, _TileLists index, List<Building> buildings) {
     final n = from.length;
     if (buildings.length == n && _samePlaces(from, buildings)) return true;
     if (buildings.length == n + 1 && _samePrefix(from, buildings, n)) {
       final p = buildings[n].position;
-      (index[(p.x + 16384) * 32768 + (p.y + 16384)] ??= []).add(n);
+      index.ensure(p.x, p.y).add(n);
       return true;
     }
     if (buildings.length + 1 == n && _samePrefix(from, buildings, n - 1)) {
       final p = from[n - 1].position;
-      final k = (p.x + 16384) * 32768 + (p.y + 16384);
-      final at = index[k]!;
-      // The last place is the largest: it stands at the end of its tile's list.
+      final at = index.at(p.x, p.y)!;
+      // The last place is the largest: it stands at the end of its tile's list
+      // (the list stays, empty, in the table).
       at.removeLast();
-      if (at.isEmpty) index.remove(k);
       return true;
     }
     return false;
@@ -288,11 +295,11 @@ class CombatRules {
     return true;
   }
 
-  static Map<int, List<int>> _group(List<Building> buildings) {
-    final out = <int, List<int>>{};
+  static _TileLists _group(List<Building> buildings) {
+    final out = _TileLists();
     for (var i = 0; i < buildings.length; i++) {
       final p = buildings[i].position;
-      (out[(p.x + 16384) * 32768 + (p.y + 16384)] ??= []).add(i);
+      out.ensure(p.x, p.y).add(i);
     }
     return out;
   }
@@ -607,4 +614,197 @@ class BuildingAttackPreview {
 
   bool get captures => kind == BuildingAttackKind.capture;
   bool get demolishes => kind == BuildingAttackKind.demolish;
+}
+
+/// The places of a list of units by tile (see [CombatRules._unitsByTile]).
+final class _TileIndex {
+  List<Unit>? list;
+  final Map<int, List<int>> index = {};
+
+  /// Where each place stands in the places of its tile, and the list of the
+  /// places of its tile.
+  final List<int> _slotOf = [];
+  final List<List<int>?> _listOf = [];
+
+  /// Makes this the index of [units] without looking at the list it held.
+  void rebuild(List<Unit> units) {
+    index.clear();
+    list = units;
+    for (var i = 0; i < units.length; i++) {
+      _addAt(CombatRules._tileKey(units[i].position), i);
+    }
+  }
+
+  /// Makes this the index of [units], from the list it holds now.
+  void follow(List<Unit> units) {
+    final before = list;
+    list = units;
+    if (before == null) {
+      for (var i = 0; i < units.length; i++) {
+        _addAt(CombatRules._tileKey(units[i].position), i);
+      }
+      return;
+    }
+    final n0 = before.length, n1 = units.length;
+    // One unit less or more in the middle of the list (one died, came into
+    // sight or went out of it): the places after it move by one.
+    if (n1 == n0 - 1 && _removed(before, units)) return;
+    if (n1 == n0 + 1 && _inserted(before, units)) return;
+    final common = n0 < n1 ? n0 : n1;
+    final hint = n0 == n1 ? ListChanges.between(before, units) : null;
+    for (var k = 0, count = hint?.length ?? common; k < count; k++) {
+      final i = hint == null ? k : hint[k];
+      final a = before[i], b = units[i];
+      if (identical(a, b)) continue;
+      final from = CombatRules._tileKey(a.position), to = CombatRules._tileKey(b.position);
+      if (from == to) continue;
+      _takeAt(from, i);
+      _addAt(to, i);
+    }
+    for (var i = n0 - 1; i >= common; i--) {
+      _takeAt(CombatRules._tileKey(before[i].position), i);
+    }
+    for (var i = common; i < n1; i++) {
+      _addAt(CombatRules._tileKey(units[i].position), i);
+    }
+  }
+
+  /// [units] is [before] without one unit: the places after it come down by one.
+  bool _removed(List<Unit> before, List<Unit> units) {
+    final n1 = units.length;
+    var p = 0;
+    while (p < n1 && identical(before[p], units[p])) {
+      p++;
+    }
+    for (var i = p; i < n1; i++) {
+      if (!identical(before[i + 1], units[i])) return false;
+    }
+    _takeAt(CombatRules._tileKey(before[p].position), p);
+    for (var q = p + 1; q <= n1; q++) {
+      final at = _listOf[q]!, slot = _slotOf[q];
+      at[slot] = q - 1;
+      _listOf[q - 1] = at;
+      _slotOf[q - 1] = slot;
+    }
+    return true;
+  }
+
+  /// [units] is [before] with one unit more: the places from it go up by one.
+  bool _inserted(List<Unit> before, List<Unit> units) {
+    final n0 = before.length;
+    var p = 0;
+    while (p < n0 && identical(before[p], units[p])) {
+      p++;
+    }
+    for (var i = p; i < n0; i++) {
+      if (!identical(before[i], units[i + 1])) return false;
+    }
+    while (_slotOf.length <= n0) {
+      _slotOf.add(0);
+      _listOf.add(null);
+    }
+    for (var q = n0 - 1; q >= p; q--) {
+      final at = _listOf[q]!, slot = _slotOf[q];
+      at[slot] = q + 1;
+      _listOf[q + 1] = at;
+      _slotOf[q + 1] = slot;
+    }
+    _addAt(CombatRules._tileKey(units[p].position), p);
+    return true;
+  }
+
+  void _addAt(int key, int i) {
+    while (_slotOf.length <= i) {
+      _slotOf.add(0);
+      _listOf.add(null);
+    }
+    var at = index[key];
+    if (at == null) {
+      // The first unit of a tile (most tiles hold one): a list of one, which
+      // is made at its size instead of growing to it.
+      index[key] = at = [i];
+      _slotOf[i] = 0;
+    } else {
+      _slotOf[i] = at.length;
+      at.add(i);
+    }
+    _listOf[i] = at;
+  }
+
+  void _takeAt(int key, int i) {
+    final at = _listOf[i]!;
+    final last = at.removeLast();
+    if (last != i) {
+      final j = _slotOf[i];
+      at[j] = last;
+      _slotOf[last] = j;
+    }
+    _listOf[i] = null;
+  }
+}
+
+/// Lists of places by tile, in an open-addressing table over the tile's
+/// coordinates (a hash map of integer keys cost a hundred instructions a
+/// look-up, and the buildings of a tile are asked for all the time). A tile
+/// keeps its list when it empties.
+final class _TileLists {
+  Int32List _xs = Int32List(64), _ys = Int32List(64);
+  List<List<int>?> _lists = List.filled(64, null);
+  int _used = 0;
+
+  static int _slot(int x, int y) => (x * 73856093) ^ (y * 19349663);
+
+  /// The list of the tile ([x], [y]), or null when it never had one.
+  List<int>? at(int x, int y) {
+    final lists = _lists, xs = _xs, ys = _ys, mask = lists.length - 1;
+    var i = _slot(x, y) & mask;
+    while (true) {
+      final l = lists[i];
+      if (l == null) return null;
+      if (xs[i] == x && ys[i] == y) return l;
+      i = (i + 1) & mask;
+    }
+  }
+
+  /// The list of the tile ([x], [y]), made when there is none yet.
+  List<int> ensure(int x, int y) {
+    if (2 * (_used + 1) > _lists.length) _grow();
+    final lists = _lists, xs = _xs, ys = _ys, mask = lists.length - 1;
+    var i = _slot(x, y) & mask;
+    while (true) {
+      final l = lists[i];
+      if (l == null) {
+        final made = <int>[];
+        lists[i] = made;
+        xs[i] = x;
+        ys[i] = y;
+        _used++;
+        return made;
+      }
+      if (xs[i] == x && ys[i] == y) return l;
+      i = (i + 1) & mask;
+    }
+  }
+
+  void _grow() {
+    final oldLists = _lists, oldXs = _xs, oldYs = _ys;
+    final size = oldLists.length * 2;
+    final lists = List<List<int>?>.filled(size, null);
+    final xs = Int32List(size), ys = Int32List(size);
+    final mask = size - 1;
+    for (var k = 0; k < oldLists.length; k++) {
+      final l = oldLists[k];
+      if (l == null) continue;
+      var i = _slot(oldXs[k], oldYs[k]) & mask;
+      while (lists[i] != null) {
+        i = (i + 1) & mask;
+      }
+      lists[i] = l;
+      xs[i] = oldXs[k];
+      ys[i] = oldYs[k];
+    }
+    _lists = lists;
+    _xs = xs;
+    _ys = ys;
+  }
 }

@@ -40,8 +40,8 @@ enum ActionError {
   /// The era of this technology is not open yet.
   eraLocked,
 
-  /// The mastery line cannot be bought yet (armour, navy and air are rows of
-  /// the table without effect so far).
+  /// The mastery line cannot be bought: it is unknown or a row of the table
+  /// that is not open (`MasteryLineInfo.available`).
   masteryLocked,
 
   /// The line stands at the highest level its era allows (2 per era).
@@ -95,7 +95,7 @@ enum ActionError {
   /// An alliance cannot be left in its first rounds.
   allianceLocked,
 
-  /// An alliance would have more than three members.
+  /// An alliance would have more members than the limit of the game (three, or the scenario's own).
   groupTooBig,
 
   /// The alliance would unite everybody still in the game (which would end
@@ -124,6 +124,20 @@ enum ActionError {
 
   /// Nobody builds on the tiles of another player's city.
   foreignCityArea,
+
+  /// Nobody builds or founds a city on land that another player holds (every building claims at least its own tile, cities,
+  /// towers, fortresses and outposts more; see `Territory`).
+  foreignTerritory,
+
+  /// A tower or fortress must touch land of an own city, tower or fortress when it is built.
+  notLinked,
+
+  /// A building put up without a unit (`BuildAt`) only goes on land of the player.
+  notOwnTerritory,
+
+  /// The way leads over the land of a player at peace or in a pact: it is closed (war opens it, a pact allows no war). The
+  /// war prompt asks `TerritoryRules.ownersToCross` whom to fight.
+  borderClosed,
 
   /// A new city cannot be founded on the tiles of a city.
   tooCloseToCity,

@@ -1,0 +1,195 @@
+import 'dart:typed_data';
+
+import 'package:game_core/game_core.dart';
+
+/// The tiles a player has already seen: everything within [radius] of one of
+/// its buildings or units, now or earlier. It only exists in the screen (the
+/// computer players never read it), and it starts again when a game is started
+/// or loaded.
+///
+/// Without fog of war the display shows the whole world, not only what was
+/// explored: see [showWorld]. That is the display only: [contains], [count] and
+/// the extents stay what was explored, because the automatic orders of the
+/// player (workers, scouts) read them.
+class ExploredArea {
+  static const int radius = 12;
+
+  /// What has been seen: one bit per tile, a row of 32 tiles in a word, 32 rows to a block (32-bit words, because dart2js has no
+  /// 64-bit integers), the blocks by their place. A block is made when a tile in it is first seen.
+  final Map<int, Uint32List> _blocks = {};
+  int _count = 0;
+  final Set<int> _anchors = {};
+  int minX = 0, maxX = 0, minY = 0, maxY = 0;
+
+  /// Whether the display shows the whole world (a game without fog of war),
+  /// and the box of it that is framed (null until [showWorld] has made one).
+  bool showAll = false;
+  ({int minX, int minY, int maxX, int maxY})? box;
+
+  /// How far the box of a free game reaches beyond the outermost buildings, and
+  /// the grid it grows on (so that a new building rarely changes the box).
+  static const int boxMargin = 12, boxGrid = 8;
+
+  /// Sets what the display shows for the game in [state]: with fog of war what was
+  /// explored, without it the whole world. The world of a fixed map (a scenario) is the
+  /// whole map; in a free game, whose map has no end, it is the box round every
+  /// building of every player and everything explored.
+  void showWorld(GameState state) {
+    if (state.fogOfWar) {
+      showAll = false;
+      box = null;
+      return;
+    }
+    showAll = true;
+    final frame = state.map.frame;
+    if (frame != null) {
+      box = (minX: frame.minX, minY: frame.minY, maxX: frame.maxX, maxY: frame.maxY);
+      return;
+    }
+    int? x0, y0, x1, y1;
+    void add(int x, int y) {
+      x0 = x0 == null || x < x0! ? x : x0;
+      y0 = y0 == null || y < y0! ? y : y0;
+      x1 = x1 == null || x > x1! ? x : x1;
+      y1 = y1 == null || y > y1! ? y : y1;
+    }
+
+    for (final b in state.buildings) {
+      add(b.position.x, b.position.y);
+    }
+    if (_count > 0) {
+      add(minX, minY);
+      add(maxX, maxY);
+    }
+    if (x0 == null) {
+      box = null;
+      return;
+    }
+    int floorTo(int v) => (v / boxGrid).floor() * boxGrid;
+    int ceilTo(int v) => (v / boxGrid).ceil() * boxGrid;
+    box = (minX: floorTo(x0! - boxMargin), minY: floorTo(y0! - boxMargin), maxX: ceilTo(x1! + boxMargin), maxY: ceilTo(y1! + boxMargin));
+  }
+
+  /// Whether the display shows the tile [p]: all of them without fog of war.
+  bool shows(Position p) => showAll || contains(p);
+
+  /// The extents the mini map and the overview frame: the box of the world
+  /// without fog of war, else what was explored.
+  int get frameMinX => showAll && box != null ? box!.minX : minX;
+  int get frameMaxX => showAll && box != null ? box!.maxX : maxX;
+  int get frameMinY => showAll && box != null ? box!.minY : minY;
+  int get frameMaxY => showAll && box != null ? box!.maxY : maxY;
+
+  /// The tiles the mini map and the overview draw: those of the box without fog
+  /// of war (when there is one), else the explored ones.
+  Iterable<Position> get shownTiles sync* {
+    final b = box;
+    if (!showAll || b == null) {
+      yield* tiles;
+      return;
+    }
+    for (var y = b.minY; y <= b.maxY; y++) {
+      for (var x = b.minX; x <= b.maxX; x++) {
+        yield Position(x: x, y: y);
+      }
+    }
+  }
+
+  /// The engine holds tiles from -16,383 to 16,383 on each axis (`TileMap`): a key for a tile of that range, and the block of it.
+  static const int _offset = 16384, _side = 32768, _blocksPerSide = 1024;
+  static int _key(int x, int y) => (x + _offset) * _side + (y + _offset);
+
+  /// The key of the place ([x], [y]) in the saved form of the explored area (see [toJson], [restore]).
+  static int keyOf(int x, int y) => _key(x, y);
+  static Position _position(int key) => Position(x: key ~/ _side - _offset, y: key % _side - _offset);
+  static bool _inRange(int x, int y) => x.abs() < _offset && y.abs() < _offset;
+
+  int get count => _count;
+
+  /// What the borders on the map are masked by: the explored tiles, or nothing when the whole world is shown ([showAll], a game
+  /// without fog of war).
+  bool Function(int x, int y)? get mask => showAll ? null : (x, y) => contains(Position(x: x, y: y));
+
+  /// Changes whenever the answer of [mask] does.
+  Object get maskStamp => (showAll, _count);
+
+  bool contains(Position p) {
+    if (!_inRange(p.x, p.y)) return false;
+    final block = _blocks[((p.x + _offset) >> 5) * _blocksPerSide + ((p.y + _offset) >> 5)];
+    return block != null && (block[(p.y + _offset) & 31] & (1 << ((p.x + _offset) & 31))) != 0;
+  }
+
+  /// The tiles seen, block by block (not in the order they were seen).
+  Iterable<Position> get tiles sync* {
+    for (final entry in _blocks.entries) {
+      final x0 = (entry.key ~/ _blocksPerSide) * 32 - _offset, y0 = (entry.key % _blocksPerSide) * 32 - _offset;
+      final words = entry.value;
+      for (var row = 0; row < 32; row++) {
+        final word = words[row];
+        if (word == 0) continue;
+        for (var bit = 0; bit < 32; bit++) {
+          if ((word & (1 << bit)) != 0) yield Position(x: x0 + bit, y: y0 + row);
+        }
+      }
+    }
+  }
+
+  /// Marks the tile as seen; whether it was new.
+  bool _mark(int x, int y) {
+    if (!_inRange(x, y)) return false;
+    final block = _blocks[((x + _offset) >> 5) * _blocksPerSide + ((y + _offset) >> 5)] ??=
+        Uint32List(32);
+    final row = (y + _offset) & 31, bit = 1 << ((x + _offset) & 31);
+    if ((block[row] & bit) != 0) return false;
+    block[row] |= bit;
+    _count++;
+    return true;
+  }
+
+  void clear() {
+    _blocks.clear();
+    _count = 0;
+    _anchors.clear();
+    minX = maxX = minY = maxY = 0;
+  }
+
+  void _from(Position p) {
+    if (!_anchors.add(_key(p.x, p.y))) return;
+    for (var dx = -radius; dx <= radius; dx++) {
+      final room = radius - dx.abs();
+      for (var dy = -room; dy <= room; dy++) {
+        final x = p.x + dx, y = p.y + dy;
+        if (!_inRange(x, y)) continue;
+        if (_count == 0) {
+          minX = maxX = x;
+          minY = maxY = y;
+        }
+        _mark(x, y);
+        if (x < minX) minX = x;
+        if (x > maxX) maxX = x;
+        if (y < minY) minY = y;
+        if (y > maxY) maxY = y;
+      }
+    }
+  }
+
+  /// Adds what [player] sees from where its buildings and units stand now.
+  void see(GameState state, String player) {
+    for (final b in state.buildings) {
+      if (b.ownerID == player) _from(b.position);
+    }
+    for (final u in state.units) {
+      if (u.ownerID == player) _from(u.position);
+    }
+  }
+
+  /// What has been seen, as the places it was seen from (small enough to save).
+  List<int> toJson() => _anchors.toList();
+
+  /// Takes the places saved by [toJson] and sees from them again.
+  void restore(List<int> anchors) {
+    for (final key in anchors) {
+      _from(_position(key));
+    }
+  }
+}

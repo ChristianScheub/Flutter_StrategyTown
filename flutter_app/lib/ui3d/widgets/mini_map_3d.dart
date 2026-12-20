@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
@@ -6,8 +7,10 @@ import 'package:flutter/material.dart';
 import 'package:game_core/game_core.dart';
 
 import '../../widgets/mini_map.dart' show ExploredArea;
+import '../hud/faction_view.dart';
 import '../camera/iso_camera.dart';
 import '../render/profile.dart';
+import '../render/world_picture.dart';
 
 /// The mini map of the 3D map: the known world turned like the main view
 /// (a diamond), the part the main view shows as an outline, cities and
@@ -25,6 +28,9 @@ class MiniMap3D extends StatefulWidget {
   final Size size;
   final void Function(Position p) onJump;
 
+  /// The factions of the scenario, whose land is tinted in their colours (null: none).
+  final FactionView? factions;
+
   const MiniMap3D({
     super.key,
     required this.map,
@@ -35,6 +41,7 @@ class MiniMap3D extends StatefulWidget {
     required this.camera,
     required this.onJump,
     this.size = const Size(184, 112),
+    this.factions,
   });
 
   @override
@@ -77,62 +84,20 @@ class MiniMapFit {
 }
 
 class _MiniMap3DState extends State<MiniMap3D> {
-  ui.Image? _image;
-  Object? _imageKey;
-  int _ix0 = 0, _iy0 = 0;
-
-  static const _colors = {
-    TileType.grass: Color(0xFF7FA35A),
-    TileType.forest: Color(0xFF3E6B3A),
-    TileType.water: Color(0xFF3C6E9E),
-    TileType.mountain: Color(0xFF8C877F),
-  };
+  final WorldPicture _picture = WorldPicture();
 
   final _MiniMapDots _dots = _MiniMapDots();
 
   @override
   void dispose() {
-    _image?.dispose();
+    _picture.dispose();
     _dots.dispose();
     super.dispose();
   }
 
   void _ensureImage() {
-    final e = widget.explored;
-    if (e.count == 0) return;
-    // The map by identity: hashing its tiles for every frame cost more than
-    // drawing the image anew when a map with the same tiles comes along.
-    final key = Object.hash(e.count, e.minX, e.maxX, e.minY, e.maxY, identityHashCode(widget.map));
-    if (key == _imageKey && _image != null) return;
-    final w = e.maxX - e.minX + 1, h = e.maxY - e.minY + 1;
-    if (w <= 0 || h <= 0 || w > 4096 || h > 4096) return;
-    final recorder = ui.PictureRecorder();
-    final canvas = Canvas(recorder);
-    // One pixel per tile, a square point on its pixel (exactly the pixel a
-    // 1x1 rectangle there fills); the tiles of one colour in one call: a call
-    // per tile cost more than everything else of a new round on large maps.
-    final byColour = <Color, List<double>>{};
-    for (final p in e.tiles) {
-      final colour = _colors[widget.map.getTile(p).type] ?? const Color(0xFF555555);
-      (byColour[colour] ??= [])
-        ..add(p.x - e.minX + 0.5)
-        ..add(p.y - e.minY + 0.5);
-    }
-    final paint = Paint()
-      ..strokeWidth = 1
-      ..strokeCap = StrokeCap.square;
-    for (final entry in byColour.entries) {
-      paint.color = entry.key;
-      canvas.drawRawPoints(ui.PointMode.points, Float32List.fromList(entry.value), paint);
-    }
-    final pic = recorder.endRecording();
-    final img = pic.toImageSync(w, h);
-    pic.dispose();
-    _image?.dispose();
-    _image = img;
-    _imageKey = key;
-    _ix0 = e.minX;
-    _iy0 = e.minY;
+    // The picture of what is shown, in the colours of the factions (no borders, no gold: at this size they only blur it).
+    _picture.ensure(widget.map, widget.explored, factions: widget.factions, borders: false, markOwn: false);
   }
 
   MiniMapFit _fit() {
@@ -140,10 +105,10 @@ class _MiniMap3DState extends State<MiniMap3D> {
     final c = widget.camera;
     var x0 = c.centerX - 12, x1 = c.centerX + 12, y0 = c.centerY - 12, y1 = c.centerY + 12;
     if (e.count > 0) {
-      x0 = x0 < e.minX ? x0 : e.minX.toDouble();
-      y0 = y0 < e.minY ? y0 : e.minY.toDouble();
-      x1 = x1 > e.maxX + 1 ? x1 : e.maxX + 1.0;
-      y1 = y1 > e.maxY + 1 ? y1 : e.maxY + 1.0;
+      x0 = x0 < e.frameMinX ? x0 : e.frameMinX.toDouble();
+      y0 = y0 < e.frameMinY ? y0 : e.frameMinY.toDouble();
+      x1 = x1 > e.frameMaxX + 1 ? x1 : e.frameMaxX + 1.0;
+      y1 = y1 > e.frameMaxY + 1 ? y1 : e.frameMaxY + 1.0;
     }
     return MiniMapFit.of(x0 - 2, y0 - 2, x1 + 2, y1 + 2, widget.size);
   }
@@ -179,9 +144,10 @@ class _MiniMap3DState extends State<MiniMap3D> {
           child: CustomPaint(
             size: widget.size,
             painter: _MiniMap3DPainter(
-              image: _image,
-              ix0: _ix0,
-              iy0: _iy0,
+              image: _picture.image,
+              ix0: _picture.originX,
+              iy0: _picture.originY,
+              tilesPerPixel: _picture.tilesPerPixel,
               fit: fit,
               camera: widget.camera.copy(),
               myBuildings: widget.myBuildings,
@@ -189,6 +155,7 @@ class _MiniMap3DState extends State<MiniMap3D> {
               enemyBuildings: widget.enemyBuildings,
               explored: widget.explored,
               dots: _dots,
+              devicePixelRatio: MediaQuery.maybeDevicePixelRatioOf(context) ?? 1.0,
             ),
           ),
         ),
@@ -200,6 +167,9 @@ class _MiniMap3DState extends State<MiniMap3D> {
 class _MiniMap3DPainter extends CustomPainter {
   final ui.Image? image;
   final int ix0, iy0;
+
+  /// How many tiles a pixel of [image] stands for on each side (more than one for a world wider than the picture).
+  final int tilesPerPixel;
   final MiniMapFit fit;
   final IsoCamera camera;
   final List<Building> myBuildings;
@@ -207,19 +177,22 @@ class _MiniMap3DPainter extends CustomPainter {
   final List<Building> enemyBuildings;
   final ExploredArea explored;
   final _MiniMapDots dots;
+  final double devicePixelRatio;
 
   _MiniMap3DPainter({
+    required this.dots,
     required this.image,
     required this.ix0,
     required this.iy0,
+    required this.tilesPerPixel,
     required this.fit,
     required this.camera,
     required this.myBuildings,
     required this.myUnits,
     required this.enemyBuildings,
     required this.explored,
-    required this.dots,
-  });
+    required this.devicePixelRatio,
+  }) : super(repaint: dots);
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -228,12 +201,16 @@ class _MiniMap3DPainter extends CustomPainter {
     if (img != null) {
       canvas.save();
       canvas.transform(fit.matrix);
-      canvas.drawImage(img, Offset(ix0.toDouble(), iy0.toDouble()), Paint()..filterQuality = FilterQuality.none);
+      canvas.drawImageRect(
+          img,
+          Rect.fromLTWH(0, 0, img.width.toDouble(), img.height.toDouble()),
+          Rect.fromLTWH(ix0.toDouble(), iy0.toDouble(), (img.width * tilesPerPixel).toDouble(), (img.height * tilesPerPixel).toDouble()),
+          Paint()..filterQuality = FilterQuality.none);
       canvas.restore();
     }
-    // The dots change with the game only, not with the camera: drawn once.
-    canvas.drawPicture(dots.of(
-        [enemyBuildings, myBuildings, myUnits, explored, explored.count, fit.scale, fit.tx, fit.ty], _dots));
+    // The dots change with the game only, not with the camera: drawn again
+    // only when one of them moved.
+    dots.paint(canvas, size, devicePixelRatio, _dotList(), fit);
     // What the main view shows.
     final v = camera.viewport;
     if (v.width > 0) {
@@ -255,16 +232,25 @@ class _MiniMap3DPainter extends CustomPainter {
     Ui3dProfile.miniMapUs += watch.elapsedMicroseconds;
   }
 
-  void _dots(Canvas canvas) {
+  /// The dots in the order they are drawn, as x, y, radius and colour of each
+  /// (in the box of the mini map).
+  List<double> _dotList() {
+    final out = <double>[];
     void dot(Position p, double r, Color c) {
       final o = fit.toBox(p.x + 0.5, p.y + 0.5);
-      canvas.drawCircle(o, r + 1, Paint()..color = const Color(0xAA000000));
-      canvas.drawCircle(o, r, Paint()..color = c);
+      out
+        ..add(o.dx)
+        ..add(o.dy)
+        ..add(r)
+        ..add(c.toARGB32().toDouble());
     }
 
     for (final b in enemyBuildings) {
-      if (!explored.contains(b.position)) continue;
-      dot(b.position, b.type == BuildingType.cityCenter ? 3.2 : 1.6, const Color(0xFFE5574B));
+      if (!explored.shows(b.position)) continue;
+      // Without fog of war every building of every rival is there (a scenario has thousands): only
+      // their cities, small, so that the picture of the land stays.
+      if (explored.showAll && b.type != BuildingType.cityCenter) continue;
+      dot(b.position, explored.showAll ? 1.3 : (b.type == BuildingType.cityCenter ? 3.2 : 1.6), const Color(0xFFE5574B));
     }
     for (final b in myBuildings) {
       dot(b.position, b.type == BuildingType.cityCenter ? 3.2 : 1.6, const Color(0xFF5B9BE6));
@@ -272,48 +258,135 @@ class _MiniMap3DPainter extends CustomPainter {
     for (final u in myUnits) {
       dot(u.position, 1.5, const Color(0xFFF4F1E8));
     }
+    return out;
   }
 
   @override
   bool shouldRepaint(covariant _MiniMap3DPainter old) =>
       old.image != image ||
+      old.tilesPerPixel != tilesPerPixel ||
       old.camera.centerX != camera.centerX ||
       old.camera.centerY != camera.centerY ||
       old.camera.zoom != camera.zoom ||
       old.camera.viewport != camera.viewport ||
+      old.devicePixelRatio != devicePixelRatio ||
       old.myUnits != myUnits ||
       old.myBuildings != myBuildings ||
       old.enemyBuildings != enemyBuildings ||
       old.fit.scale != fit.scale;
 }
 
-/// The dots of the mini map as a picture, made again only when what it
-/// shows changed (the lists, what is explored, the fit).
-class _MiniMapDots {
-  List<Object?>? _key;
-  ui.Picture? _picture;
+/// The dots of the mini map, kept until a dot moves (or the fit changes).
+///
+/// Hundreds of units are hundreds of circles, each with its dark outline: more
+/// to draw for the screen in every frame than the rest of the map's corner.
+/// What the dots show is kept by what is in it, not by the lists it came in
+/// (a game that plays on makes new lists all the time). A picture of them,
+/// first; once they have stayed as they are for two more paints, or for [settle], an image
+/// with a pixel for each pixel of the screen, which is one thing to draw. (A mini map that
+/// nothing repaints stays as it was drawn, as a picture of hundreds of circles in every frame
+/// of the map, if the image waited for paints alone: so the image is also made, and the mini
+/// map told to repaint, a moment after the dots last changed.)
+class _MiniMapDots extends ChangeNotifier {
+  /// How long the dots stay as they are before they are made into an image on their own.
+  static const Duration settle = Duration(milliseconds: 350);
+  Timer? _timer;
+  bool _disposed = false;
 
-  ui.Picture of(List<Object?> key, void Function(Canvas canvas) draw) {
-    final old = _key;
-    final picture = _picture;
-    if (picture != null && old != null && _same(old, key)) return picture;
-    picture?.dispose();
-    final recorder = ui.PictureRecorder();
-    draw(Canvas(recorder));
-    _key = key;
-    return _picture = recorder.endRecording();
+  List<double>? _dots;
+  (double, double, double, double, double, double)? _key;
+  ui.Picture? _picture;
+  ui.Image? _image;
+  int _still = 0;
+  bool _imagesWork = true;
+
+  void paint(Canvas canvas, Size size, double dpr, List<double> dots, MiniMapFit fit) {
+    final key = (fit.scale, fit.tx, fit.ty, dpr, size.width, size.height);
+    final old = _dots;
+    if ((_image == null && _picture == null) || old == null || _key != key || !_same(old, dots)) {
+      _dispose();
+      _picture = _record(dots);
+      _dots = dots;
+      _key = key;
+      _still = 0;
+      _settleLater(size, dpr);
+    } else if (_image == null && _imagesWork && ++_still >= 2) {
+      _rasterise(size, dpr);
+    }
+    final image = _image;
+    if (image != null) {
+      canvas.drawImageRect(image, Rect.fromLTWH(0, 0, image.width.toDouble(), image.height.toDouble()),
+          Offset.zero & Size(image.width / dpr, image.height / dpr), Paint()..filterQuality = FilterQuality.none);
+    } else if (_picture != null) {
+      canvas.drawPicture(_picture!);
+    }
   }
 
-  static bool _same(List<Object?> a, List<Object?> b) {
+  void _settleLater(Size size, double dpr) {
+    _timer?.cancel();
+    if (!_imagesWork) return;
+    _timer = Timer(settle, () {
+      _timer = null;
+      if (_disposed || _image != null || _picture == null || !_imagesWork) return;
+      _rasterise(size, dpr);
+      if (_image != null) notifyListeners();
+    });
+  }
+
+  static ui.Picture _record(List<double> dots) {
+    final recorder = ui.PictureRecorder();
+    final canvas = Canvas(recorder);
+    for (var i = 0; i < dots.length; i += 4) {
+      final o = Offset(dots[i], dots[i + 1]);
+      canvas.drawCircle(o, dots[i + 2] + 1, Paint()..color = const Color(0xAA000000));
+      canvas.drawCircle(o, dots[i + 2], Paint()..color = Color(dots[i + 3].toInt()));
+    }
+    return recorder.endRecording();
+  }
+
+  void _rasterise(Size size, double dpr) {
+    try {
+      final flat = ui.PictureRecorder();
+      final c = Canvas(flat);
+      c.scale(dpr);
+      c.drawPicture(_picture!);
+      final scaled = flat.endRecording();
+      try {
+        _image = scaled.toImageSync((size.width * dpr).ceil(), (size.height * dpr).ceil());
+      } finally {
+        scaled.dispose();
+      }
+      _picture!.dispose();
+      _picture = null;
+      Ui3dProfile.miniMapImages++;
+    } catch (_) {
+      // No images made on the spot here: the picture stays.
+      _imagesWork = false;
+    }
+  }
+
+  static bool _same(List<double> a, List<double> b) {
+    if (a.length != b.length) return false;
     for (var i = 0; i < a.length; i++) {
-      final x = a[i], y = b[i];
-      if (x is num ? x != y : !identical(x, y)) return false;
+      if (a[i] != b[i]) return false;
     }
     return true;
   }
 
-  void dispose() {
+  void _dispose() {
+    _timer?.cancel();
+    _timer = null;
     _picture?.dispose();
     _picture = null;
+    _image?.dispose();
+    _image = null;
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    _dispose();
+    _dots = null;
+    super.dispose();
   }
 }

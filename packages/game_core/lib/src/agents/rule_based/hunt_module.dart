@@ -1,4 +1,5 @@
 import 'dart:math';
+import 'dart:typed_data';
 
 import '../../commands/game_command.dart';
 import '../../models/buildings/building.dart';
@@ -24,6 +25,7 @@ import 'ai_plan.dart';
 import 'ai_profile.dart';
 import 'ai_view.dart';
 import 'build_helper.dart';
+import 'land_set.dart';
 import 'map_scan.dart';
 import 'military_module.dart';
 import 'settle_water.dart';
@@ -62,6 +64,13 @@ class HuntModule {
   /// The land search goes this far from the first city (the search for land
   /// to look at stays well inside it).
   static const int _landReach = 180;
+
+  // Work areas of [landAround] (see there): the coordinates of the tiles found, in the order
+  // found, at most the tiles of a diamond of radius [_landReach].
+  static Uint32List _landCell = Uint32List(0);
+  static final Int32List _landQx = Int32List(2 * _landReach * _landReach + 2 * _landReach + 1);
+  static final Int32List _landQy = Int32List(2 * _landReach * _landReach + 2 * _landReach + 1);
+  static int _landRuns = 0;
 
   /// How often the cached land and water are worked out again.
   static const int _refresh = 25;
@@ -209,7 +218,7 @@ class HuntModule {
   static int _key(int x, int y) => (x + 16384) * 32768 + (y + 16384);
 
   /// Whether [p] or a tile beside it is in [land].
-  bool _touches(Set<int> land, Position p) {
+  bool _touches(LandSet land, Position p) {
     if (land.contains(_key(p.x, p.y))) return true;
     for (final d in const [(1, 0), (-1, 0), (0, 1), (0, -1)]) {
       if (land.contains(_key(p.x + d.$1, p.y + d.$2))) return true;
@@ -233,23 +242,68 @@ class HuntModule {
         if (b.type == BuildingType.dam && b.ownerID == me) _key(b.position.x, b.position.y),
     };
     final home = v.myCities.first.position;
-    final seen = <int>{};
-    final queue = <Position>[];
-    seen.add(_key(home.x, home.y));
-    queue.add(home);
-    for (var i = 0; i < queue.length && seen.length < _landLimit; i++) {
-      final p = queue[i];
-      for (final d in const [(1, 0), (-1, 0), (0, 1), (0, -1)]) {
-        final x = p.x + d.$1, y = p.y + d.$2;
-        final k = _key(x, y);
-        if (seen.contains(k)) continue;
-        if ((x - home.x).abs() + (y - home.y).abs() > _landReach) continue;
-        if (!map.getTileAt(x, y).isWalkable && !dams.contains(k)) continue;
-        seen.add(k);
-        queue.add(Position(x: x, y: y));
+    // The land only depends on which tiles can be walked on, my dams and the
+    // home: a new city or a harvested tile changes none of them, so the fill
+    // of 100,000 tiles is not made again.
+    final homeKey = _key(home.x, home.y);
+    final kept = _kept[homeKey];
+    if (kept != null && kept.dams.length == dams.length && kept.dams.containsAll(dams) && TileMap.sameLand(kept.map, map)) {
+      _kept[homeKey] = (land: kept.land, map: map, dams: kept.dams);
+      mem.huntLand = kept.land;
+      return;
+    }
+    final land = landAround(map, dams, home);
+    if (_kept.length >= 16) _kept.clear();
+    _kept[homeKey] = (land: land, map: map, dams: dams);
+    mem.huntLand = land;
+  }
+
+  /// The land last filled by [landAround] for each home, with what it was made for.
+  static final Map<int, ({LandSet land, TileMap map, Set<int> dams})> _kept = {};
+
+
+  /// The walkable tiles (and [dams]) connected to [home] within [_landReach] tiles.
+  static LandSet landAround(TileMap map, Set<int> dams, Position home) {
+    // The same breadth-first fill as ever (east, west, south, north), on
+    // arrays that every search reuses: the number of the search in the upper
+    // bits of a tile's cell says whether what it holds is current, the lower
+    // two bits: 1 found, 2 not walkable. The result holds the same tiles.
+    const reach = _landReach, side = 2 * reach + 1;
+    if (_landCell.length < side * side) {
+      _landCell = Uint32List(side * side);
+      _landRuns = 0;
+    }
+    final cell = _landCell, rx = _landQx, ry = _landQy;
+    // The result: a byte per tile of the box (column after column), set as the tile is found.
+    final bits = Uint8List(side * side);
+    final run = ++_landRuns;
+    final tag = run << 2;
+    final start = reach * side + reach;
+    cell[start] = tag | 1;
+    bits[reach * side + reach] = 1;
+    rx[0] = 0;
+    ry[0] = 0;
+    var n = 1;
+    for (var i = 0; i < n && n < _landLimit; i++) {
+      final px = rx[i], py = ry[i]; // relative to home
+      for (var k = 0; k < 4; k++) {
+        final ax = k == 0 ? px + 1 : k == 1 ? px - 1 : px;
+        final ay = k == 2 ? py + 1 : k == 3 ? py - 1 : py;
+        if (ax.abs() + ay.abs() > reach) continue;
+        final qi = (ay + reach) * side + (ax + reach);
+        if ((cell[qi] >> 2) == run) continue; // found, or known not to be walkable
+        final x = home.x + ax, y = home.y + ay;
+        if (!map.isWalkableAt(x, y) && !dams.contains(_key(x, y))) {
+          cell[qi] = tag | 2;
+          continue;
+        }
+        cell[qi] = tag | 1;
+        bits[(ax + reach) * side + (ay + reach)] = 1;
+        rx[n] = ax;
+        ry[n++] = ay;
       }
     }
-    mem.huntLand = seen;
+    return LandSet.ofBits(home.x - reach, home.y - reach, side, side, bits, n);
   }
 
   /// The open water by [goal]: the water a boat can sail on (no dams) that
@@ -320,7 +374,7 @@ class HuntModule {
         final d = dx.abs() + dy.abs();
         if (d > reach) continue;
         final x = home.x + dx, y = home.y + dy;
-        if (!map.getTileAt(x, y).isWalkable || land.contains(_key(x, y))) continue;
+        if (!map.isWalkableAt(x, y) || land.contains(_key(x, y))) continue;
         if (mem.huntSeen.contains(_cellOf(x, y))) continue;
         final p = Position(x: x, y: y);
         if (!_byOpenWater(map, x, y)) continue;
@@ -356,7 +410,7 @@ class HuntModule {
   static const int roomy = 80, _sized = 24;
 
   /// The land round [p] that is not mine, counted up to [roomy] tiles.
-  int _room(Position p, Set<int> land) {
+  int _room(Position p, LandSet land) {
     final map = s.state.map;
     final seen = <int>{_key(p.x, p.y)};
     final queue = [p];
@@ -365,7 +419,7 @@ class HuntModule {
       for (final d in const [(1, 0), (-1, 0), (0, 1), (0, -1)]) {
         final x = q.x + d.$1, y = q.y + d.$2;
         final k = _key(x, y);
-        if (seen.contains(k) || land.contains(k) || !map.getTileAt(x, y).isWalkable) continue;
+        if (seen.contains(k) || land.contains(k) || !map.isWalkableAt(x, y)) continue;
         seen.add(k);
         queue.add(Position(x: x, y: y));
       }
@@ -396,7 +450,7 @@ class HuntModule {
       for (var dx = -r; dx <= r; dx++) {
         for (final dy in {r - dx.abs(), -(r - dx.abs())}) {
           final x = goal.x + dx, y = goal.y + dy;
-          if (land.contains(_key(x, y)) && s.state.map.getTileAt(x, y).isWalkable) {
+          if (land.contains(_key(x, y)) && s.state.map.isWalkableAt(x, y)) {
             spot = Position(x: x, y: y);
             break search;
           }
@@ -491,6 +545,11 @@ class HuntModule {
       stand = w;
     }
     if (next == null) return false; // built: the army walks over
+    if (BuildRules.zoneError(state, me, BuildingType.dam, next) != null) {
+      // The rival's land (or another's) has grown over the crossing: nobody builds there, look again later.
+      mem.huntBridge = const [];
+      return false;
+    }
     var builder = _architect(v, stand);
     if (builder == null) return true;
     mem.homeBusy.add(builder.id);
@@ -522,26 +581,26 @@ class HuntModule {
     final map = state.map;
     final land = mem.huntLand;
     // The rival's land round the goal.
-    final theirs = <int>{_key(goal.x, goal.y)};
+    final theirs = <int>{Position.hashKey(goal.x, goal.y)};
     final queue = <Position>[goal];
     for (var i = 0; i < queue.length && theirs.length < 20000; i++) {
       final p = queue[i];
       for (final d in const [(1, 0), (-1, 0), (0, 1), (0, -1)]) {
         final x = p.x + d.$1, y = p.y + d.$2;
-        final k = _key(x, y);
-        if (theirs.contains(k) || !map.getTileAt(x, y).isWalkable) continue;
+        final k = Position.hashKey(x, y);
+        if (theirs.contains(k) || !map.isWalkableAt(x, y)) continue;
         theirs.add(k);
         queue.add(Position(x: x, y: y));
       }
     }
-    final built = {for (final b in state.buildings) _key(b.position.x, b.position.y)};
+    final built = {for (final b in state.buildings) Position.hashKey(b.position.x, b.position.y)};
     // Over the water from their shore, nearest the goal first, until my shore.
     final shore = <Position>[];
     final parent = <int, Position?>{};
     for (final p in queue) {
       for (final d in const [(1, 0), (-1, 0), (0, 1), (0, -1)]) {
         final w = Position(x: p.x + d.$1, y: p.y + d.$2);
-        final k = _key(w.x, w.y);
+        final k = Position.hashKey(w.x, w.y);
         if (parent.containsKey(k) || map.getTileAt(w.x, w.y).type != TileType.water || built.contains(k)) continue;
         parent[k] = null;
         shore.add(w);
@@ -554,8 +613,8 @@ class HuntModule {
       for (final w in layer) {
         for (final d in const [(1, 0), (-1, 0), (0, 1), (0, -1)]) {
           final x = w.x + d.$1, y = w.y + d.$2;
-          final k = _key(x, y);
-          if (land.contains(k) && map.getTileAt(x, y).isWalkable && !built.contains(k)) {
+          final k = Position.hashKey(x, y);
+          if (land.contains(_key(x, y)) && map.isWalkableAt(x, y) && !built.contains(k)) {
             // Found: from my shore tile over to theirs.
             final out = <(Position, Position)>[];
             var stand = Position(x: x, y: y);
@@ -563,9 +622,11 @@ class HuntModule {
             while (at != null) {
               out.add((at, stand));
               stand = at;
-              at = parent[_key(at.x, at.y)];
+              at = parent[Position.hashKey(at.x, at.y)];
             }
-            return out;
+            // A dam goes only where nobody else's land lies: water of the rival or a third player is no way over.
+            if (out.every((e) => BuildRules.zoneError(state, me, BuildingType.dam, e.$1) == null)) return out;
+            continue;
           }
           if (parent.containsKey(k) || map.getTileAt(x, y).type != TileType.water || built.contains(k)) continue;
           parent[k] = w;
@@ -628,8 +689,9 @@ class HuntModule {
     // A harbour whose boats are put on that water (one between two waters
     // may put them on the other).
     bool launches(Position h) {
-      final spawn = NavalRules.spawnTile(s.state, h);
-      return spawn == null || water.contains(_key(spawn.x, spawn.y));
+      final spawn = NavalRules.spawnTile(s.state, h, me);
+      // A full sea is for a moment; water that is closed to me stays closed.
+      return spawn == null ? !NavalRules.seaIsClosed(s.state, h, me) : water.contains(_key(spawn.x, spawn.y));
     }
 
     final harbours = [
@@ -648,7 +710,6 @@ class HuntModule {
     }
     final better = farD - portGain;
     final scan = MapScan(s.state);
-    final area = CityArea.of(s.state);
     // A site for a harbour in one of my cities on that water.
     Position? site;
     var siteD = 1 << 30;
@@ -670,7 +731,7 @@ class HuntModule {
       return far;
     }
     // No city on that water: a settler founds one, as near the goal as my land allows.
-    _foundPort(v, water, goal, area, better);
+    _foundPort(v, water, goal, better);
     return far;
   }
 
@@ -731,13 +792,12 @@ class HuntModule {
     return builder;
   }
 
-  void _foundPort(AiView v, Set<int> water, Position goal, CityArea area, int better) {
+  void _foundPort(AiView v, Set<int> water, Position goal, int better) {
     final state = s.state;
     final land = mem.huntLand;
     var site = mem.huntPortSite;
     bool ok(Position p) {
-      final t = state.map.getTile(p);
-      if (!t.canBuildOn || area.ownerAt(p) != null || !BuildRules.cityGapKept(state, p)) return false;
+      if (BuildRules.citySiteError(state, me, p) != null) return false;
       if (mem.huntPortBad.contains(p)) return false;
       if (v.myCities.any((c) => c.position.manhattanDistance(p) < 6)) return false;
       return v.enemyCities.every((c) => c.position.manhattanDistance(p) >= 8);

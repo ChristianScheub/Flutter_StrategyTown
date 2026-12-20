@@ -2,14 +2,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../services/first_steps/first_steps.dart';
 import '../../services/save_game_service.dart';
-import '../../services/settings_service.dart';
 import '../../ui3d/hud/hud_style.dart';
 import 'start_backdrop.dart';
 import 'start_flow.dart';
 
-/// The first screen: Continue (the newest autosave or quick save, when there is one), New game,
-/// Load game, How to play and Options, in front of the 3D landscape.
+/// The first screen: Continue (the newest autosave or quick save, when there is one), New free game,
+/// Scenario Game, Load game, How to play and Options, in front of the 3D landscape.
 class StartScreen extends ConsumerStatefulWidget {
   const StartScreen({super.key});
 
@@ -69,7 +69,9 @@ class _StartScreenState extends ConsumerState<StartScreen> {
       );
 
   Future<void> _options() async {
-    var map3d = await SettingsService.loadMap3d();
+    final steps = ref.read(firstStepsProvider);
+    await steps.load();
+    var showSteps = steps.always;
     if (!mounted) return;
     await showDialog<void>(
       context: context,
@@ -78,17 +80,19 @@ class _StartScreenState extends ConsumerState<StartScreen> {
         child: StatefulBuilder(
           builder: (context, set) => AlertDialog(
             title: const Text('Options'),
-            content: SwitchListTile(
-              key: const ValueKey('option-3d'),
-              contentPadding: EdgeInsets.zero,
-              title: const Text('3D map'),
-              subtitle: const Text('Draw the map in 3D. You can also change it in the game.'),
-              value: map3d,
-              onChanged: (v) async {
-                await SettingsService.saveMap3d(v);
-                set(() => map3d = v);
-              },
-            ),
+            content: Column(mainAxisSize: MainAxisSize.min, children: [
+              SwitchListTile(
+                key: const ValueKey('option-first-steps'),
+                contentPadding: EdgeInsets.zero,
+                title: const Text('Show first steps in new games'),
+                subtitle: const Text('The list of goals for a new player. Without it, only the first game has it.'),
+                value: showSteps,
+                onChanged: (v) async {
+                  await steps.setAlways(v);
+                  set(() => showSteps = v);
+                },
+              ),
+            ]),
             actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('Close'))],
           ),
         ),
@@ -126,9 +130,11 @@ class _StartScreenState extends ConsumerState<StartScreen> {
           ),
         ],
         if (_loaded && _latest == null)
-          _Primary(key: const ValueKey('new-game'), title: 'New game', subtitle: 'Takes about a minute', onTap: () => _go(() => StartFlow.newGame(context, ref)))
+          _Primary(key: const ValueKey('new-game'), title: 'New free game', subtitle: 'Takes about a minute', onTap: () => _go(() => StartFlow.newGame(context, ref)))
         else
-          _MenuButton(key: const ValueKey('new-game'), label: 'New game', onTap: () => _go(() => StartFlow.newGame(context, ref))),
+          _MenuButton(key: const ValueKey('new-game'), label: 'New free game', onTap: () => _go(() => StartFlow.newGame(context, ref))),
+        const SizedBox(height: 12),
+        _MenuButton(key: const ValueKey('scenario-game'), label: 'Scenario Game', onTap: () => _go(() => StartFlow.scenarioGame(context, ref))),
         if (_latest != null) ...[
           const SizedBox(height: 12),
           _MenuButton(key: const ValueKey('load-game'), label: 'Load game', onTap: () => _go(() => StartFlow.loadGame(context, ref))),
@@ -265,7 +271,10 @@ class _CrestPainter extends CustomPainter {
 /// How to play: four short steps with the game's own pictures, under the
 /// gold header of the game's dialogs.
 class HowToPlayDialog extends StatelessWidget {
-  const HowToPlayDialog({super.key});
+  /// Opens the list of first steps (in the game; null on the start screen).
+  final VoidCallback? onFirstSteps;
+
+  const HowToPlayDialog({super.key, this.onFirstSteps});
 
   static const steps = [
     (Icons.account_balance_rounded, 'Found a city', 'Tap your settler, then "Found city".'),
@@ -323,6 +332,16 @@ class HowToPlayDialog extends StatelessWidget {
                           ]),
                         ),
                       ]),
+                    ),
+                  if (onFirstSteps != null)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 12),
+                      child: OutlinedButton.icon(
+                        key: const ValueKey('howToFirstSteps'),
+                        onPressed: onFirstSteps,
+                        icon: const Icon(Icons.flag_outlined),
+                        label: const Text('First steps'),
+                      ),
                     ),
                   const Text('The game saves itself every 15 minutes.',
                       style: TextStyle(color: HudStyle.muted, fontSize: 12.5)),

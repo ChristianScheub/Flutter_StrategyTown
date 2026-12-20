@@ -144,10 +144,11 @@ void main() {
 
   test('the round report tells of a city that fell, and not again of its buildings', () {
     final c = city(level: 6);
-    final farm = Building.create(BuildingType.farm, pos(5, 0), ownerID: 'ai_player');
+    final farm = Building.create(BuildingType.farm, pos(5, 0), ownerID: 'ai_player'); // outside the new core: stays
+    final mine = Building.create(BuildingType.mine, pos(0, 2), ownerID: 'ai_player'); // inside it: goes with the city
     final breached = c.copyWith(currentHealth: 1);
     final soldier = unit(UnitType.soldierTroop, 1, 0);
-    final before = land([breached, farm], [soldier]);
+    final before = land([breached, farm, mine], [soldier]);
     final after = CombatRules.attack(before, 'player', soldier.id, pos(0, 0)).state.copyWith(turn: 6);
     expect(after.events.captures, hasLength(1));
     final report = RoundReport.between(before, after, 'ai_player');
@@ -156,6 +157,10 @@ void main() {
     expect(fell, hasLength(1), reason: lines.join(' | '));
     expect(fell.single, contains('level 6'));
     expect(fell.single, contains('now level 3'));
+    expect(fell.single, contains('1 building went with it'));
+    expect(after.buildings.firstWhere((b) => b.id == mine.id).ownerID, 'player');
+    expect(after.buildings.firstWhere((b) => b.id == farm.id).ownerID, 'ai_player');
+    expect(report.losses, 1, reason: 'the city is one loss; the mine that went with it and the farm that stayed add none');
     expect(report.entries.firstWhere((e) => e.text.contains('took')).lost, isTrue);
     expect(lines.where((t) => t.contains('destroyed')), isEmpty);
     // My own capture (already in the state before) is not told again.

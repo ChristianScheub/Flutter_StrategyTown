@@ -15,11 +15,17 @@ dependencies:
   equatable: ^2.0.5
   # For file operations
   path: ^1.8.3
+  # The world below the engine (terrain sources, frames, the built-in maps)
+  game_world:
+    path: ../game_world
 
 dev_dependencies:
   test: ^1.24.3
   build_runner: ^2.4.6
   json_serializable: ^6.7.1
   lints: ^2.1.0
+  # The scenarios are tested against the engine (the package depends on game_core, never the other way round at run time).
+  game_scenarios:
+    path: ../game_scenarios
 
 # This is a pure Dart package - NO Flutter dependencies
