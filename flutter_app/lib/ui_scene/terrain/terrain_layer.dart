@@ -16,27 +16,46 @@ import 'chunk_key.dart';
 import 'chunk_mesh.dart';
 import 'ground_bake_job.dart';
 
+/// The colour and normal texture of a chunk at one resolution.
+class _TexSet {
+  final Texture2D color, normal;
+
+  /// Pixels per side.
+  final int side;
+  _TexSet(this.color, this.normal, this.side);
+
+  /// Graphics memory of both textures with their mip chains.
+  int get bytes => (side * side * 4 * 2 * 4 / 3).round();
+}
+
 /// What the layer knows about one chunk. The GPU objects are created lazily and
 /// only by [TerrainLayer]; the rest is plain data.
 class _Chunk {
   final ChunkKey key;
-  final ChunkMeshJob job;
+  ChunkMeshJob job;
+
+  /// Subdivisions per tile of the mesh being built or shown, and the build of a mesh with
+  /// other subdivisions that is going to replace it (the chunk moved into another distance band).
+  int lod;
+  ChunkMeshJob? relod;
+
+  /// Mountains in or next to the chunk: it needs a finer mesh than flat ground (see [TerrainLayer.subdivisionsFor]).
+  final bool rugged;
   GroundBakeJob? bake;
   Node? node;
   PhysicallyBasedMaterial? material;
-  /// 0 none yet, 1 coarse texture, 2 fine texture.
-  int level = 0;
+
+  /// The coarse texture (128 or 256 px) every chunk gets quickly, and the detail
+  /// texture (512 or 1024 px) of a chunk near the camera while the view is close enough
+  /// to show it. [shown] is the one on the material now.
+  _TexSet? base, detail, shown;
 
   /// A baked texture is being uploaded (the chunk is not baked again meanwhile).
   bool uploading = false;
   int uploadFailures = 0;
-  bool get textured => level > 0;
+  bool get textured => shown != null;
 
-  /// The fine textures (colour, normal map) while the chunk is kept, so a chunk that
-  /// is dropped and comes back soon does not have to be baked and uploaded again.
-  Texture2D? fineColor, fineNormal;
-
-  _Chunk(this.key, this.job);
+  _Chunk(this.key, this.job, {required this.rugged}) : lod = job.subdivisions;
 }
 
 /// The ground and the water of the realistic map.
@@ -48,14 +67,54 @@ class _Chunk {
 class TerrainLayer implements SceneLayer, BusyLayer, AnimatedLayer {
   final GroundBaker baker;
 
-  /// Pixels per side of the fine ground texture of chunks near the camera.
+  /// Pixels per side of the finest ground texture, for chunks near the camera.
   final int textureSize;
 
   /// Pixels per side of the first, coarse texture every chunk gets quickly.
   final int coarseSize;
 
-  /// Chunks closer than this (tiles, to the view centre) are refined to [textureSize].
-  final double fineRadius;
+  /// Chunks closer than this (tiles, to the view centre) get a detail texture.
+  static const double fineRadius = 20;
+
+  /// Chunks farther than this get a coarse texture of half the size (they are a few pixels wide).
+  static const double farTextureDistance = 70;
+
+  /// How long (seconds) the view radius has to stay put before the meshes and textures are made for it,
+  /// so a zoom does not build a mesh for every radius it passes.
+  static const double settleSeconds = 0.4;
+
+  /// The texture side a chunk [distance] tiles from the view centre wants, given the side it shows now
+  /// ([shown], 0 for none): the 1024 px texture near the centre, 256 px further out and 128 px far out.
+  /// A margin on the limit keeps a chunk on the border from flipping. The size does not depend on the
+  /// zoom: a tile in the middle of the screen is 45 device pixels wide even zoomed out to the limit,
+  /// so a chunk there needs all its 1024 pixels.
+  static int wantedSide(double distance, {required int shown, int fine = 1024, int coarse = 256}) {
+    if (SceneDebug.off('notiers')) return distance <= fineRadius ? fine : coarse;
+    if (distance <= fineRadius * (shown >= fine ? 1.2 : 1.0)) return fine;
+    return distance > farTextureDistance ? coarse ~/ 2 : coarse;
+  }
+
+  /// Subdivisions per tile of the mesh of a chunk [distance] tiles from the view centre at
+  /// [viewRadius], given the ones it has now ([current], 0 for none yet). The finest mesh (8) has
+  /// 33 thousand triangles; beyond the first ring a chunk is a few dozen pixels wide, where a quad
+  /// of an eighth of a tile is smaller than a pixel. A margin on each limit keeps a chunk from flipping.
+  ///
+  /// A [rugged] chunk (mountains in it or next to it, whose relief has a wavelength of about a tile) keeps 8 within 44 tiles
+  /// of the centre and never gets fewer than 4: with fewer its slopes lose their shading or turn into flat facets.
+  static int subdivisionsFor(double distance, double viewRadius, {required int current, bool rugged = false}) {
+    final s = _subdivisionsFor(distance, viewRadius, current: current);
+    if (!rugged) return s;
+    final near = distance <= (current >= meshSubdivisions ? 44 * 1.15 : 44);
+    return s < (near ? meshSubdivisions : 4) ? (near ? meshSubdivisions : 4) : s;
+  }
+
+  static int _subdivisionsFor(double distance, double viewRadius, {required int current}) {
+    if (SceneDebug.off('nolod')) return meshSubdivisions;
+    final zoomedOut = viewRadius > (current >= meshSubdivisions ? 56 * 1.1 : (current > 0 ? 56 / 1.1 : 56));
+    if (distance <= (current >= meshSubdivisions ? 16 * 1.2 : 16)) return zoomedOut ? 4 : meshSubdivisions;
+    if (!zoomedOut && distance <= (current >= 4 ? 44 * 1.15 : 44)) return 4;
+    return 2;
+  }
 
   /// Time spent per frame on building meshes and baking, in microseconds.
   final int meshBudgetMicros;
@@ -76,24 +135,26 @@ class TerrainLayer implements SceneLayer, BusyLayer, AnimatedLayer {
 
   final ChunkBook<_Chunk> _book;
 
-  /// Fine textures of chunks that were dropped, newest last (about 10 MB of graphics
-  /// memory each). They are used again when the view comes back, instead of baking
-  /// (342 ms) and uploading again.
-  final Map<ChunkKey, ({Texture2D color, Texture2D normal})> _fineCache = {};
-  static const int fineCacheSize = 6;
+  /// Detail textures that are not shown (the chunk was dropped, or the view moved out), newest
+  /// last, at most [cacheBytes] of graphics memory. They are used again when the view comes
+  /// back, instead of baking (342 ms for 1024 px) and uploading again.
+  final Map<ChunkKey, _TexSet> _cache = {};
+  static const int cacheBytes = 48 * 1024 * 1024;
+  int _cachedBytes = 0;
+  double _lastRadius = 0, _radiusChangedAt = -1e9, _tierRadius = 0;
   Scene? _scene;
   final WaterSurface _water;
   final List<_Chunk> _meshing = [];
+  final List<_Chunk> _relodding = [];
   final Stopwatch _clock = Stopwatch();
 
   TerrainLayer({
     required this.baker,
     this.textureSize = 1024,
     this.coarseSize = 256,
-    this.fineRadius = 20,
     this.meshBudgetMicros = 2500,
     this.bakeBudgetMicros = 2500,
-    int maxChunks = 80,
+    int maxChunks = 170,
     LookPreset look = LookPreset.day,
   })  : _book = ChunkBook<_Chunk>(maxChunks: maxChunks),
         _water = WaterSurface(look: look);
@@ -113,6 +174,12 @@ class TerrainLayer implements SceneLayer, BusyLayer, AnimatedLayer {
   /// How many chunks are held (for logs and tests of the layer's behaviour).
   int get chunkCount => _book.length;
 
+  /// Chunks with a ground texture, chunks showing a detail texture, and detail textures kept
+  /// in the cache (for the `?fps=1` readout).
+  int get texturedCount => _book.values.where((c) => c.textured).length;
+  int get detailCount => _book.values.where((c) => c.detail != null).length;
+  int get cachedCount => _cache.length;
+
   @override
   Future<void> attach(Scene scene) async {
     _scene = scene;
@@ -128,6 +195,14 @@ class TerrainLayer implements SceneLayer, BusyLayer, AnimatedLayer {
     final cz = frame.center.y.toDouble();
     _water.update(frame);
 
+    // The radius the texture sizes are chosen for: the view radius once it has stopped changing.
+    final radius = frame.viewRadius;
+    if ((radius - _lastRadius).abs() > _lastRadius * 0.004) {
+      _lastRadius = radius;
+      _radiusChangedAt = frame.time;
+    }
+    if (_tierRadius == 0 || frame.time - _radiusChangedAt >= settleSeconds) _tierRadius = radius;
+
     // Drop what is far away.
     for (final e in _book.prune(cx, cz, frame.viewRadius)) {
       _free(scene, e.value);
@@ -137,11 +212,17 @@ class TerrainLayer implements SceneLayer, BusyLayer, AnimatedLayer {
     for (final key in ChunkBook.wanted(cx, cz, frame.viewRadius)) {
       if (_book.contains(key)) continue;
       if (_book.length >= _book.maxChunks) break;
-      final chunk = _Chunk(key, ChunkMeshJob(map, key));
+      final d = ChunkBook.distanceTo(key, cx, cz);
+      final rugged = ChunkMeshJob.isRugged(map, key);
+      final job = ChunkMeshJob(map, key,
+          subdivisions: subdivisionsFor(d, _tierRadius, current: 0, rugged: rugged), skirtDrop: meshSkirtDrop);
+      final chunk = _Chunk(key, job, rugged: rugged);
       _book.put(key, chunk);
       _meshing.add(chunk);
     }
     _meshing.removeWhere((c) => !identical(_book[c.key], c));
+    _relodding.removeWhere((c) => !identical(_book[c.key], c) || c.relod == null);
+    _planRelods(map, cx, cz);
 
     if (_lastTime >= 0 && frame.time > _lastTime) {
       final micros = (frame.time - _lastTime) * 1e6;
@@ -158,18 +239,57 @@ class TerrainLayer implements SceneLayer, BusyLayer, AnimatedLayer {
     _stepBakes(map, cx, cz);
   }
 
+  /// Starts the new mesh of chunks that moved into another band of subdivisions (the textures
+  /// stay: only the geometry is replaced).
+  void _planRelods(TileMap map, double cx, double cz) {
+    for (final chunk in _book.values) {
+      if (chunk.node == null || chunk.relod != null) continue;
+      final want = subdivisionsFor(ChunkBook.distanceTo(chunk.key, cx, cz), _tierRadius, current: chunk.lod, rugged: chunk.rugged);
+      if (want == chunk.lod) continue;
+      chunk.relod = ChunkMeshJob(map, chunk.key, subdivisions: want, skirtDrop: meshSkirtDrop);
+      _relodding.add(chunk);
+    }
+  }
+
   void _stepMeshes(Scene scene) {
-    var uploaded = false;
+    // A mesh is about 50 KB: as many as the time allows go to the GPU in one frame. Zoomed far out
+    // there are over a hundred chunks to build, and one per frame left holes on slow screens.
     while (_meshing.isNotEmpty && _clock.elapsedMicroseconds < _budget ~/ 2) {
       final chunk = _meshing.first;
       chunk.job.step(600);
       if (!chunk.job.isDone) continue;
-      if (uploaded) break; // one GPU upload per frame
       _meshing.removeAt(0);
       _addNode(scene, chunk);
-      uploaded = true;
+    }
+    // New chunks come first; then the meshes that change their subdivisions.
+    while (_meshing.isEmpty && _relodding.isNotEmpty && _clock.elapsedMicroseconds < _budget ~/ 2) {
+      final chunk = _relodding.first;
+      final job = chunk.relod;
+      final node = chunk.node;
+      final material = chunk.material;
+      if (job == null || node == null || material == null) {
+        _relodding.removeAt(0);
+        chunk.relod = null;
+        continue;
+      }
+      job.step(600);
+      if (!job.isDone) continue;
+      _relodding.removeAt(0);
+      chunk.relod = null;
+      chunk.job = job;
+      chunk.lod = job.subdivisions;
+      node.mesh = Mesh(_geometry(job), material);
     }
   }
+
+  static MeshGeometry _geometry(ChunkMeshJob job) => MeshGeometry.fromArrays(
+        positions: job.positions,
+        normals: job.normals,
+        texCoords: job.texCoords,
+        tangents: job.tangents,
+        indices: job.indices,
+        retainCpuData: false,
+      );
 
   /// Distance (tiles from the view centre) up to which a chunk casts shadows: the
   /// shadow of a far hill is not seen, and every chunk is drawn again in each cascade.
@@ -195,14 +315,7 @@ class TerrainLayer implements SceneLayer, BusyLayer, AnimatedLayer {
       ..roughnessFactor = 0.95
       ..metallicFactor = 0.0
       ..setBaseColor(Rgba(c[0], c[1], c[2], 1));
-    final geometry = MeshGeometry.fromArrays(
-      positions: job.positions,
-      normals: job.normals,
-      texCoords: job.texCoords,
-      tangents: job.tangents,
-      indices: job.indices,
-      retainCpuData: false,
-    );
+    final geometry = _geometry(job);
     // A chunk's mesh does not change once built, so its shadow tile is kept between frames.
     final node = Node(mesh: Mesh(geometry, material))..shadowStatic = SceneDebug.staticShadows;
     scene.add(node);
@@ -213,22 +326,23 @@ class TerrainLayer implements SceneLayer, BusyLayer, AnimatedLayer {
   void _stepBakes(TileMap map, double cx, double cz) {
     // First every chunk gets a coarse texture (nearest first), so the ground is
     // never a plain colour for long. Then the chunks near the camera are baked
-    // again at full size, nearest first.
+    // again at the size the view needs, nearest first.
     _Chunk? next;
+    var nextSide = 0;
     var best = double.infinity;
     var needsCoarse = false;
     for (final chunk in _book.values) {
       if (chunk.uploading) _busy = true;
-      if (chunk.node == null || chunk.uploading) continue;
+      if (chunk.node == null || chunk.uploading || chunk.uploadFailures >= 2) continue;
       final d = ChunkBook.distanceTo(chunk.key, cx, cz);
       if (chunk.bake != null && chunk.bake!.isDone) {
         next = chunk; // a finished bake waiting for its upload goes first
+        nextSide = chunk.bake!.size;
         break;
       }
-      final wantsCoarse = chunk.level == 0;
-      final wantsFine = chunk.level == 1 && d <= fineRadius;
-      if (!wantsCoarse && !wantsFine) continue;
-      // A coarse bake always beats a refinement; within a kind the nearest wins.
+      final want = wantedSide(d, shown: chunk.shown?.side ?? 0, fine: textureSize, coarse: coarseSize);
+      if (_useStored(chunk, want)) continue;
+      final wantsCoarse = chunk.shown == null;
       if (wantsCoarse && !needsCoarse) {
         needsCoarse = true;
         best = double.infinity;
@@ -237,59 +351,109 @@ class TerrainLayer implements SceneLayer, BusyLayer, AnimatedLayer {
       if (d < best) {
         best = d;
         next = chunk;
+        nextSide = wantsCoarse ? math.min(want, coarseSize) : want;
       }
     }
     if (next == null) return;
     _busy = true;
-    // A chunk baked fine before and dropped since: its textures are used again at once.
-    final cached = next.bake == null ? _fineCache.remove(next.key) : null;
-    final material = next.material;
-    if (cached != null && next.level <= 1 && material != null) {
-      material.baseColorTexture = cached.color;
-      material.normalTexture = cached.normal;
-      material.setBaseColor(const Rgba(1, 1, 1, 1));
-      next.fineColor = cached.color;
-      next.fineNormal = cached.normal;
-      next.level = 2;
-      return;
-    }
-    final size = next.level == 0 ? coarseSize : textureSize;
-    final bake = next.bake ??= baker.start(map, next.key, size: size);
+    // A chunk that is already baking carries on with its own size.
+    final bake = next.bake ??= baker.start(map, next.key, size: nextSide);
     while (!bake.isDone && _clock.elapsedMicroseconds < _budget) {
       bake.step(8);
     }
     if (!bake.isDone) return;
     next.bake = null;
     next.uploading = true;
-    unawaited(_upload(next, bake.rgba, bake.normalRgba, bake.size, fine: bake.size == textureSize));
+    unawaited(_upload(next, bake.rgba, bake.normalRgba, bake.size));
+  }
+
+  /// Shows what the chunk already holds (or what the cache has) for the wanted [side] and
+  /// puts away what the view no longer shows. Returns whether nothing has to be baked.
+  bool _useStored(_Chunk chunk, int want) {
+    final material = chunk.material;
+    if (material == null) return true;
+    final shown = chunk.shown?.side ?? 0;
+    if (want <= coarseSize) {
+      // The view needs no detail: the coarse texture shows, the detail goes to the cache.
+      final base = chunk.base;
+      if (chunk.detail != null) {
+        if (base != null) _show(chunk, base);
+        _stash(chunk);
+      }
+      return (chunk.shown?.side ?? 0) >= want;
+    }
+    // Detail wanted. What is here is used if it is big enough; a bigger one found in the cache too.
+    var detail = chunk.detail;
+    if (detail == null || detail.side < want) {
+      final cached = _cache[chunk.key];
+      if (cached != null && cached.side >= want) {
+        _cache.remove(chunk.key);
+        _cachedBytes -= cached.bytes;
+        chunk.detail = detail = cached;
+      }
+    }
+    if (detail != null && detail.side >= want) {
+      if (!identical(chunk.shown, detail)) _show(chunk, detail);
+      return true;
+    }
+    return shown >= want;
+  }
+
+  void _show(_Chunk chunk, _TexSet set) {
+    final material = chunk.material;
+    if (material == null) return;
+    material.baseColorTexture = set.color;
+    material.normalTexture = set.normal;
+    material.setBaseColor(const Rgba(1, 1, 1, 1));
+    chunk.shown = set;
+  }
+
+  /// Moves the chunk's detail textures to the cache (it is not shown any more).
+  void _stash(_Chunk chunk) {
+    final detail = chunk.detail;
+    if (detail == null) return;
+    chunk.detail = null;
+    if (identical(chunk.shown, detail)) chunk.shown = chunk.base;
+    _cache.remove(chunk.key);
+    _cache[chunk.key] = detail;
+    _cachedBytes = _cache.values.fold(0, (sum, t) => sum + t.bytes);
+    while (_cachedBytes > cacheBytes && _cache.isNotEmpty) {
+      _cache.remove(_cache.keys.first);
+      _cachedBytes = _cache.values.fold(0, (sum, t) => sum + t.bytes);
+    }
   }
 
   /// Uploads a baked ground texture and its normal map. The pixels go through
   /// [ui.Image] and [Texture2D.fromImage]: on the web the engine then builds the
   /// mip chain on the GPU, while [Texture2D.fromPixels] builds it in Dart on the
   /// main thread (about 100 ms per chunk, a visible stutter).
-  Future<void> _upload(_Chunk chunk, Uint8List rgba, Uint8List normal, int side, {bool fine = false}) async {
+  Future<void> _upload(_Chunk chunk, Uint8List rgba, Uint8List normal, int side) async {
     final sampling = TextureSampling(addressMode: gpu.SamplerAddressMode.clampToEdge);
+    Texture2D? color, normalTexture;
     try {
       final colorImage = await _image(rgba, side);
       final normalImage = await _image(normal, side);
-      final color = await Texture2D.fromImage(colorImage, sampling: sampling);
-      final normalTexture = await Texture2D.fromImage(normalImage, content: TextureContent.normal, sampling: sampling);
+      color = await Texture2D.fromImage(colorImage, sampling: sampling);
+      normalTexture = await Texture2D.fromImage(normalImage, content: TextureContent.normal, sampling: sampling);
       colorImage.dispose();
       normalImage.dispose();
       final material = chunk.material;
-      if (_scene == null || material == null || chunk.node == null) return; // freed meanwhile
-      material.baseColorTexture = color;
-      material.normalTexture = normalTexture;
-      material.setBaseColor(const Rgba(1, 1, 1, 1));
-      chunk.level = fine ? 2 : (chunk.level == 0 ? 1 : 2);
-      if (fine) {
-        chunk.fineColor = color;
-        chunk.fineNormal = normalTexture;
+      if (_scene == null || material == null || chunk.node == null) {
+        // freed meanwhile: nothing refers to the textures any more
+        return;
+      }
+      final set = _TexSet(color, normalTexture, side);
+      if (side > coarseSize) {
+        chunk.detail = set;
+        _show(chunk, set);
+      } else {
+        chunk.base = set;
+        // The coarse texture is shown unless a detail texture already is.
+        if (chunk.detail == null || (chunk.shown?.side ?? 0) < set.side) _show(chunk, set);
       }
     } catch (_) {
       // The chunk keeps its plain colour (or its coarse texture) and is tried again once.
-      if (++chunk.uploadFailures >= 2) chunk.level = 2;
+      if (++chunk.uploadFailures >= 2) chunk.uploadFailures = 99; // see _useStored: gives up
     } finally {
       chunk.uploading = false;
     }
@@ -302,16 +466,6 @@ class TerrainLayer implements SceneLayer, BusyLayer, AnimatedLayer {
   }
 
   void _free(Scene scene, _Chunk chunk) {
-    final color = chunk.fineColor, normal = chunk.fineNormal;
-    if (color != null && normal != null && chunk.level == 2) {
-      _fineCache.remove(chunk.key);
-      _fineCache[chunk.key] = (color: color, normal: normal);
-      while (_fineCache.length > fineCacheSize) {
-        _fineCache.remove(_fineCache.keys.first);
-      }
-    }
-    chunk.fineColor = null;
-    chunk.fineNormal = null;
     final node = chunk.node;
     if (node != null) scene.remove(node);
     chunk.node = null;
@@ -319,6 +473,11 @@ class TerrainLayer implements SceneLayer, BusyLayer, AnimatedLayer {
     chunk.material?.normalTexture = null;
     chunk.material = null;
     chunk.bake = null;
+    chunk.relod = null;
+    // The detail textures wait in the cache for the view to come back; the coarse ones are freed.
+    _stash(chunk);
+    chunk.base = null;
+    chunk.shown = null;
   }
 
   @override
@@ -330,8 +489,10 @@ class TerrainLayer implements SceneLayer, BusyLayer, AnimatedLayer {
       }
     }
     _water.dispose();
-    _fineCache.clear();
+    _cache.clear();
+    _cachedBytes = 0;
     _meshing.clear();
+    _relodding.clear();
     _scene = null;
   }
 }
