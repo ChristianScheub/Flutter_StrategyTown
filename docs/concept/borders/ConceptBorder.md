@@ -163,7 +163,8 @@ implementation is not scheduled.
    illegal moves and the UI only explains them.
 4. **Cheap to gain, cheap to lose.** Small sources are cheap and easy to capture. Big sources are expensive and held.
 5. **Same rule for everyone.** Every unit follows one crossing rule (D-23), human and AI alike.
-6. **No stranded units.** Every rule that can leave units inside foreign land has a defined way out.
+6. **No stranded units.** Every rule that can leave units inside foreign land has a defined way out: expulsion, or, for a unit on its own
+   enclave, a crossing like any other (a war or a right).
 
 ## 4. Requirements
 
@@ -173,7 +174,7 @@ implementation is not scheduled.
 | R-02 | Sources and radii follow the table in 6.3. The radius belongs to the building and grows with its level where stated. | MUST | D-06 |
 | R-03 | Claims are resolved in the order of 6.2: building tiles, city cores, city countryside (nearest city wins), fortresses and towers (oldest first), outposts and harbours (oldest first). Age is the position in the building list of the true state. Within tiers 4 and 5 a younger source never takes land from an older one. A city is the exception: a new or levelled city takes the countryside tiles that are nearer to it, also from a foreign city. | MUST | ADR-002, P-20 |
 | R-04 | A tower or fortress (`defensiveTower` and `fortress` only) must touch land claimed by an own city, tower or fortress when built. Outposts need no link. | MUST | D-06, P-12 |
-| R-05 | A building's own tile always belongs to its owner (the tile owner), even inside foreign territory. Every rule about where a unit or a building stands asks the claim owner of the tile (6.2). | MUST | P-04 |
+| R-05 | A building's own tile always belongs to its owner, even inside foreign territory: a one-tile enclave. There is one owner per tile and no second layer (D-28). | MUST | P-04, D-28 |
 | R-06 | Claims include water tiles in reach, as far as on land. Straits narrower than the claims are closed to boats at peace. | MUST | D-08, D-14 |
 | R-07 | A captured building changes its claim to the new owner at once. A destroyed building takes its claim along. | MUST | D-06 |
 | R-08 | Nobody builds in foreign territory with a unit. `BuildAt` (no unit) builds in own territory only. Settlers found cities on unclaimed land or own territory only. | MUST | D-01, P-12, D-25 |
@@ -184,7 +185,7 @@ implementation is not scheduled.
 | R-13 | (Removed.) The start buildings of a scenario are scenario data and not part of this concept. | - | D-17 |
 | R-14 | There is no switch: every game, mode and scenario uses the same implementation. | MUST | D-16, ADR-008 |
 | R-15 | Units on foreign land they have no right to be on are moved out by one deterministic rule that runs after each command that changed diplomacy or claims and once per round, in every diplomacy mode. | MUST | P-08, ADR-006 |
-| R-16 | A building in foreign territory cannot train units. | MUST | P-11 |
+| R-16 | (Removed.) A building in foreign territory works as usual, training included (D-28). | - | D-28 |
 | R-17 | `MoveUnit` never declares war. The UI sends `DeclareWar` and then `MoveUnit`. | MUST | P-17 |
 | R-18 | A city fall changes the owner of the city things only: the centre and everything inside the new core, towers and fortresses included (D-19). Buildings outside the new core that carry their own claim (outposts, towers, fortresses, harbours) keep their owner and their land; nothing is demolished because its home city fell. | MUST | D-13, D-19, P-23 |
 
@@ -203,8 +204,7 @@ implementation is not scheduled.
 | Source | A building that claims land: city, fortress, tower, harbour, mine, lumber camp, farm. |
 | Claim | The set of tiles within a source's radius (Manhattan distance, terrain independent). |
 | Territory | The tiles a player owns after all claims are resolved. |
-| Claim owner | Who owns a tile by the claim steps alone (`claimOwnerAt`, 6.2 steps 2 to 5). |
-| Tile owner | The owner of the building that stands on the tile, else the claim owner (`ownerAt`). A building is in foreign territory when the claim owner of its tile is another player. |
+| Enclave of a building | A building's own tile inside the land of another player. It is its owner's land (one tile), not a second layer of ownership (D-28). |
 | Core | The city tiles of `CityArea`: the whole area around the city centre where city buildings stand, a diamond of radius 2 up to 20 by level (13 tiles at level 1-2, 25 at 3-4, 41 at 5-6, 61 at 7-8, 85 at 9-10, growing up to level 63), filled up with the nearest grass tiles. Always inside the territory of its city. |
 | City centre zone | The centre tile and its four neighbours (Manhattan distance 1), 5 tiles: the only place where units heal at the full rate today (and at a barracks for combat units). |
 | Countryside | Core radius + 3. Becomes the city's claim. |
@@ -241,10 +241,8 @@ The territory of a player is the union of the claims of its sources after resolu
 Claims are pure Manhattan diamonds on the tile grid and do not depend on terrain, so terrain events never move
 borders. Only the city cores depend on the map, through `CityArea`. The resolution order is fixed:
 
-1. **Building tiles:** the tile a building stands on belongs to its owner (an enclave if it lies in foreign
-   territory). This is the **tile owner** (`ownerAt`). The **claim owner** (`claimOwnerAt`) of a tile is the result of steps 2 to 5
-   alone. A building is in foreign territory when the claim owner of its tile is another player. Crossing, the tower link,
-   expulsion and border tension ask the claim owner; only "whose building is this" asks the tile owner.
+1. **Building tiles:** the tile a building stands on belongs to its owner (an enclave if it lies in foreign territory). There is
+   one owner per tile; a building's tile is its owner's land (D-28).
 2. **City cores:** the cores as `CityArea` computes them (not a plain diamond: the core is filled up with the nearest
    grass tiles beyond the radius).
 3. **City countryside:** the diamond of radius core + 3 of each city on the tiles not yet taken. The nearest city wins,
@@ -277,20 +275,20 @@ owner, that is the centre and what stands inside the new core. Buildings that ca
 mines, lumber camps, farms) keep their owner and their land, and nothing is demolished because its home city fell. The exception is
 what stands inside the new core: that goes to the taker, towers and fortresses included (D-19), otherwise enemy towers would stand in
 the middle of the captured city. Buildings outside the new core stay with their owner; those without a claim (walls, barracks,
-warehouses) become legacy buildings in the taker's land and cannot train units (P-11).
+warehouses) stay with their owner as enclaves in the taker's land and work as usual (D-28).
 
 **Building and settling.** Nobody builds in foreign territory (like in a foreign core today, only larger). A settler founds
 cities on unclaimed land or own territory only (D-25): a border is a border, whether a farm or a city sets it. A farm can
 therefore close a land bridge at peace; the answers are war, or founding on the unclaimed land beside it (a new city takes the
 land of foreign outposts in its reach, because cities come first). A
-building that ends up in foreign territory because a city grew over it stays and works (like `CityArea.isLegacy` today) but
-**cannot train units** (P-11), because its units would spawn as a staging army inside foreign land.
+building that ends up in foreign territory (a city grew over it, or a city fell) stays with its owner and works as usual, training
+included (D-28): it is lost only by capture, like at any time. It is a one-tile enclave of its owner.
 
 **Units inside foreign land (expulsion)** (P-08, ADR-006). The path finder treats every neighbour of a unit standing on foreign
 land as not enterable, so such a unit would be stuck for good. One function, `TerritoryExpulsion.settle(state)`, moves every unit
-that stands on land whose claim owner is a player it has no right to be with (not at war, not allied, no passage deal) to the
-nearest tile that is legal for its layer (land, water, air). Standing on an own building tile inside a foreign claim gives no
-right: that unit is moved too. It runs at exactly two places: after each command that changed the diplomacy or the claims (in
+that stands on land owned by a player it has no right to be with (not at war, not allied, no passage deal) to the
+nearest tile that is legal for its layer (land, water, air). A unit on its own enclave stands on its own land and may stay; leaving
+it is a crossing like any other (a war or a right). It runs at exactly two places: after each command that changed the diplomacy or the claims (in
 `executeCommand`, next to `EventRules.afterCommand`, before the fog step) and once per round after `withDiplomacyAged()`. That
 covers every event (a war ended by a peace treaty, a passage that ended or was cut by `EndDeal`, an alliance that was left, a
 foreign city that was founded or grew, a foreign building that appeared) without a call in each rule. It works in every
@@ -354,11 +352,11 @@ is replaced by a tension reach of 2, and `borderTension('Troops at the border', 
   An expulsion for another reason (peace treaty, alliance left, a city founded around them) is nobody's fault and records
   nothing. The incident keeps feeding `hasCause`.
 - `borderTension` (new, "Troops at the border"): at the end of a round, at least 2 combat units (commanders excluded) of a player
-  within 2 tiles (Manhattan distance) of land whose claim owner is another player it is at peace or in a pact with worsen the
+  within 2 tiles (Manhattan distance) of land owned by another player it is at peace or in a pact with (enclave tiles count) worsen the
   relationship of the pair, because it is a sign that either side may attack. It counts for both players of the pair (like "Common
   war"). It does not apply between allies, at war, or while a passage deal runs between the two; units expelled this round do not
-  count. There is no exemption: garrisons count too (D-27), so a city on the border with a garrison makes relations harder, as in
-  reality. It is not a cause for war (`hasCause` ignores it): nobody was harmed.
+  count. There is no exemption: garrisons and enclaves count too (D-27, D-28), so a city on the border with a garrison, or an enemy
+  enclave next to your troops, makes relations harder, as in reality. It is not a cause for war (`hasCause` ignores it): nobody was harmed.
 - `guarantee` (D-24): when a guarantee runs between two players, the same test is a breach. Today's breach branch stays as it is (two
   `borderViolation` incidents and a `treatyBroken` from the breaker to the other side, directed, and the deal ends); only the
   trigger test changes. The breach therefore gives the victim a cause for war (`hasCause`) without new code. Passage and
@@ -467,11 +465,12 @@ design for rule PRs (16.4).
 - Perceived lists reorder, so a tie in the UI may differ from the true state. Rules always use the true state (C-07).
 - A new or levelled city takes the countryside tiles that are nearer to it from a foreign city (6.2 step 3, D-27). Foreign units on
   those tiles are expelled; foreign outposts keep their own tile (R-05) and lose the rest of their claim there.
-- A unit stands on its own building tile inside a foreign claim: it has no right to be there and is moved (6.2).
+- A unit stands on its own building tile inside foreign land (an enclave): it stands on its own land and may stay; leaving is a
+  crossing like any other (D-28).
 - A boat is trained in a harbour whose spawn tile (up to 4 tiles away) is foreign water: `NavalRules.spawnTile` skips it.
 - A route crosses the land of two players at peace: a war with each is needed (6.2).
-- A captured enemy barracks inside enemy countryside cannot train until the land is won (P-11 has no war exception, so an enemy
-  barracks is never a staging base).
+- A barracks on an enclave keeps training (D-28): if the enemy takes your city but your barracks stays yours, you train there as
+  before; the units spawn on its tile.
 
 ### 6.7 Comparison matrix
 
@@ -603,6 +602,7 @@ edited: a changed decision becomes a new row and the old one is marked supersede
 | D-25 | 2026-12-20 | **Three small answers.** (1) Settlers may not found a city on land held by a foreign outpost: a border is a border, whether a farm or a city sets it (Q-12; supersedes P-13). (2) A captured outpost needs no special rule: it keeps its own tile and claims by the normal order, so it is an enclave only where other buildings' claims cover its surroundings (Q-06). (3) Allies do not share healing; their sight is already shared (Q-08). | One rule for every border; no exception for cheap buildings. | Decided |
 | D-26 | 2026-12-20 | **The neural network (adaptive AI) is out of scope:** correcting it for the new rules is the project owner's own task. This concept and its plan only cover the rule-based AI and the client autopilots. | Separate work with its own tooling and training. | Decided |
 | D-27 | 2026-12-20 | **Two clarifications after the final review.** (1) The countryside rule "nearest city wins" stays: a new or levelled city takes the countryside tiles that are nearer to it, also from a foreign city, as `CityArea` does for cores today. The statements that land changes owner only by conquest are corrected (R-03, ADR-002, A-04, 6.2, image 8). (2) `borderTension` has no exemption: garrisons count, and a city on the border with a garrison makes relations harder, as in reality. | A wording fix, not a rule change; one rule without exceptions. | Decided |
+| D-28 | 2026-12-20 | **One owner per tile, and buildings in foreign land keep working.** A building's tile is its owner's land (a one-tile enclave); there is no second layer of ownership. A building in foreign territory works as usual, training included (P-11 is dropped): if the enemy takes your city but your barracks stays yours, you keep training there. Enclave tiles count as land of their owner for border tension (an enemy garrison next to your enclave is tension, as in reality), and a unit on its own enclave leaves like any crossing: a war or a right. Supersedes ADR-009 and P-11; revises the handling of F-01 of the final review. | Simpler than two layers; the owner finds the staging-base worry unconvincing, since a building that still belongs to you may train. | Decided |
 | P-01 | 2026-12-19 | Owner of a tile: nearest reaching source wins, tiers city > fortress and tower > outposts. | Same rule as `CityArea` ("the nearer city wins"). | Superseded in part by P-20 |
 | P-02 | 2026-12-19 | City claim = core radius + 3 (the existing countryside). Table in 6.3. | Reuses an existing number. A fixed 10 would leave no free land at start distance "near" (10) or city spacing 9-16. | Proposed |
 | P-03 | 2026-12-19 | Towers and fortresses must touch own territory and claim only unclaimed tiles. | Prevents claim chains through enemy land and border creeping. | Superseded by P-12 |
@@ -613,7 +613,7 @@ edited: a changed decision becomes a new row and the old one is marked supersede
 | P-08 | 2026-12-20 | Expulsion: at round end and at defined events, units on foreign land they have no right to be on move to the nearest tile not foreign to them (BFS, fixed direction order, ties by position). | The path finder blocks every neighbour of such a unit, so it would be stuck for good (review D2). | Proposed; mechanism refined in ADR-006 (ring search, one entry point) |
 | P-09 | 2026-12-20 | The right of passage is a deep-diplomacy deal of exactly 10 rounds. `EndDeal` and war end it at once, followed by expulsion. The warning applies to the natural end only. | Deals are deep only, allow 3 to 30 rounds, and `EndDeal` cuts all at once (review D3, verified). | Proposed; the war part is superseded by D-22 (no expulsion at a declaration of war) |
 | P-10 | 2026-12-20 | A declaration of war under a passage deal first expels the declarer's units from the victim's land. | Otherwise passage allows an army to reach the capital and then declare war (review D4). | Superseded by D-22 (accepted as betrayal) |
-| P-11 | 2026-12-20 | A building in foreign territory cannot train units. | An enclosed barracks would be a staging base (review D5). | Proposed |
+| P-11 | 2026-12-20 | A building in foreign territory cannot train units. | An enclosed barracks would be a staging base (review D5). | Superseded by D-28 |
 | P-12 | 2026-12-20 | A tower or fortress must touch land claimed by an own city, tower or fortress, not outpost land or a bare building tile. `BuildAt` is limited to own territory. | Outposts plus towers would hop across the map, and `BuildAt` places buildings from home (review D6). Replaces P-03. | Proposed |
 | P-13 | 2026-12-20 | Settlers may found a city on land held only by a foreign outpost tier. The outpost stays as an enclave. | Two farms would close a land bridge against every rival (review D7). | Superseded by D-25 (a border is a border) |
 | P-14 | 2026-12-20 | The Europe border posts are level-1 defensive towers (radius 2) at offline-generated positions placed inside the border. Replaces P-07. | Types cannot be chosen offline (forests and resources come from the seed), level-5 producers would multiply the start economy, 320 border tiles lie in mountains (review D9). | Superseded by D-15, P-24 |
@@ -625,7 +625,7 @@ edited: a changed decision becomes a new row and the old one is marked supersede
 | P-20 | 2026-12-20 | Claim resolution order: building tiles, city cores, city countryside (nearest city), fortresses and towers (oldest first), outposts and harbours (oldest first). Age = position in the building list of the true state. | "Claims only unclaimed tiles" needs a history that a nearest-wins function cannot give (review D1, option b). | Proposed |
 | P-21 | 2026-12-20 | Claims are terrain independent diamonds. Only the city cores depend on the map. | Terrain events must not move borders. | Proposed |
 | P-22 | 2026-12-20 | A `GameState.borders` flag (and `GameSetup`), written to JSON only when on. Stage 1 (display) needs no state field. | Checksums of games without borders stay identical (review). | Superseded by D-16 |
-| P-23 | 2026-12-20 | City fall details: what stands inside the new core goes to the taker as today; buildings outside it stay with their owner, those without a claim as legacy buildings that cannot train. | Follows D-13, D-19 and P-11. | Proposed |
+| P-23 | 2026-12-20 | City fall details: what stands inside the new core goes to the taker as today; buildings outside it stay with their owner, those without a claim stay as enclaves. | Follows D-13 and D-19. | Proposed; the "cannot train" part is dropped (D-28) |
 | P-24 | 2026-12-20 | The Europe border fill is a start step of the scenario kit (not a table in the Europe data): per faction, outposts along its land border, the type chosen from the terrain at the start (farm on grass, lumber camp in forest, mine on a resource tile), the radius from the level, towers only where nothing else can stand. | Follows D-15. The kit builds with the real map, so the type can be chosen there (review D9). | Handed over to the scenario work (D-17) |
 
 ## 10. Alternatives considered
@@ -667,12 +667,12 @@ edited: a changed decision becomes a new row and the old one is marked supersede
 
 | Component | Where (proposal) | Responsibility |
 |---|---|---|
-| `Territory` | `packages/game_core/lib/src/rules/territory.dart` | Pure and derived, never stored. Two layers (ADR-009): `claimOwnerAt(p)` is the result of the claim steps 2 to 5; `ownerAt(p)` is the owner of the building on the tile, else the claim owner. Also `sourceAt`, `edgeTiles`, `claimOf(player)`. Reads only the buildings, the map and terrain events; never diplomacy, never the scenario kit or `game_world`. It is `resolve(CityArea cores, sources)`: the nearest-city countryside rule exists once (in `CityArea` or one shared function), not twice. |
+| `Territory` | `packages/game_core/lib/src/rules/territory.dart` | Pure and derived, never stored. One owner per tile (D-28): `ownerAt(p)` is the owner of the building on the tile, else the owner by the claim steps 2 to 5. Also `sourceAt`, `edgeTiles`, `claimOf(player)`. Reads only the buildings, the map and terrain events; never diplomacy, never the scenario kit or `game_world`. It is `resolve(CityArea cores, sources)`: the nearest-city countryside rule exists once (in `CityArea` or one shared function), not twice. |
 | Claim function | same | One exhaustive `switch` over `BuildingType` returning the radius and the tier (by `effectiveLevel`), also used by the build preview (image 5) and the AI. A new building type forces a decision. `CityArea.claimRadiusFor(level)` is the one city formula (core radius + 3). |
 | `TerritoryRules` | `rules/territory_rules.dart` | Crossing only. `closedOwners(state, player)`: the owners whose land is closed to the player (peace, pact, no passage); a pure function of `state.diplomacy` (deals live there and expired ones are removed by `DealRules.settle`), later also of the unit's crossing capability. `ownersToCross(state, unit, target)`: one search that treats closed owners as open and reports which it crossed; the what-if for the prompt and for the AI. |
 | `TerritoryExpulsion` | `rules/territory_expulsion.dart` | `settle(state)`: the one entry point of the deterministic move of stranded units (P-08, ADR-006). Returns the state and a report. |
 | `BuildRules` | exists | New `citySiteError(state, player, position)` extracted from the inline checks of `foundCity`; `zoneError` gains the foreign-territory error and the tower link; `buildAt` and `EngineeringRules.buildOnWater` go through it. |
-| `CityArea` | exists | Stays the source of truth for cores and for the nearest-city rule. New: `claimRadiusFor(level)`, `sameLand(a, b)` (identical `_owner`). `isLegacy` and P-11 share one predicate. |
+| `CityArea` | exists | Stays the source of truth for cores and for the nearest-city rule. New: `claimRadiusFor(level)`, `sameLand(a, b)` (identical `_owner`). `isLegacy` stays as it is. |
 | `HealingRules` | exists | The tiers of D-18. Stays pure over lists and callbacks: `nextTurn` passes `tierOf(unit)` built from `Territory` and `CityArea` (the way it passes `fractionFor`). One zone enum, also used by the tile card. |
 | `DealTerms` / `DealRules` | exists | New lasting term `passage` (exactly 10 rounds, stands alone in its deal). One `_overlaps` helper for `check` and `accept`. |
 | `PathFinder` | exists | `_Context` computes `closedOwners` once, beside the war map, and holds the `Territory`; the gate is in `_enterAt`. Details in 11.4. |
@@ -708,7 +708,7 @@ Every rule goes **into the funnel that exists**, not beside it, so that human, A
 - **Building:** `zoneError` gets the foreign-territory error and the tower link. `buildWithUnit`, `buildAt` and
   `EngineeringRules.buildOnWater` (no zone check at all today: dams and bridges anywhere) go through it. `BuildAt` is used only by the
   UI and the REST handlers, so limiting it to own territory is safe for the AI and the scenario kit.
-- **Training:** `TrainingRules.trainUnit` (P-11).  `LayMine` is covered by movement.
+- **Training:** `TrainingRules.trainUnit` is unchanged (D-28). `LayMine` is covered by movement.
 - **New `ActionError` values:** `foreignTerritory` (build and found) and `borderClosed` (move into foreign land). They need entries in
   the switches of `send_build.dart` (two), `action_panel_3d.dart` and `ui3d/plan/wall_plan.dart` (which compares against
   `foreignCityArea` and would silently miss a new value).
@@ -855,16 +855,14 @@ Every rule goes **into the funnel that exists**, not beside it, so that human, A
 
 #### ADR-009: Territory has two owner layers
 
-- **Status:** Proposed
+- **Status:** Superseded by D-28 (one owner per tile)
 - **Date:** 2026-12-20
-- **Context:** "A building's own tile always belongs to its owner" (R-05) and "a building in foreign territory" (P-11, legacy buildings
-  after a city fall) cannot both be answered by one `ownerAt`. A foreign wall inside the taker's city would also count as land of
-  another player and fire border tension for the taker's garrison.
-- **Decision:** `claimOwnerAt(p)` is the result of the claim steps 2 to 5. `ownerAt(p)` is the building's owner where a building
-  stands, else `claimOwnerAt(p)`. Crossing, the tower link, expulsion and border tension ask `claimOwnerAt`; only "whose building"
-  asks `ownerAt`.
-- **Consequences:** A unit on its own building tile inside a foreign claim has no right to be there and is expelled. Legacy
-  buildings are buildings whose tile has a foreign claim owner (one predicate with `CityArea.isLegacy`).
+- **Context:** "A building's own tile always belongs to its owner" (R-05) and "a building in foreign territory" (P-11) cannot both be
+  answered by one `ownerAt`; a foreign enclave would also count as land of another player for border tension.
+- **Decision (not taken):** `claimOwnerAt` and `ownerAt` as two layers.
+- **Why not:** The owner accepted the consequences of one layer: enclave tiles count as land of their owner for border tension, a
+  building on an enclave keeps working (training included, so P-11 is not needed), and a unit on its own enclave leaves like any
+  crossing. One layer is simpler (D-28).
 
 ### 11.6 Interaction with the scenario engine (after its rebuild)
 
@@ -916,7 +914,6 @@ flowchart LR
 classDiagram
     class Territory {
         +of(buildings, map) Territory
-        +claimOwnerAt(Position) String
         +ownerAt(Position) String
         +sourceAt(Position) TerritorySource
         +edgeTiles(String) List
@@ -1018,15 +1015,14 @@ stateDiagram-v2
     Expelled --> [*]
 ```
 
-### 12.5 Logic: who owns a tile (tile owner and claim owner, ADR-009)
+### 12.5 Logic: who owns a tile
 
 ```mermaid
 flowchart TD
     T[Tile] --> B{A building stands here?}
-    B -->|yes| BO[Tile owner: the building's owner]
-    BO --> K
+    B -->|yes| BO[Owner of the building]
     B -->|no| K{Inside a city core?}
-    K -->|yes| KO[Claim owner: owner of that core]
+    K -->|yes| KO[Owner of that core]
     K -->|no| C{Reached by a city countryside?}
     C -->|yes| CO[Nearest city wins, older on a tie]
     C -->|no| F{Reached by a fortress or tower?}
@@ -1040,7 +1036,7 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-    S[Unit wants to enter a tile] --> A{Tile owner}
+    S[Unit wants to enter a tile] --> A{Owner of the tile}
     A -->|none or own| OK[Allowed]
     A -->|other player| B{Relation}
     B -->|war or alliance| OK
@@ -1055,7 +1051,7 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-    E[After a command that changed diplomacy or claims, or round end] --> U{Claim owner of the unit's tile is another player?}
+    E[After a command that changed diplomacy or claims, or round end] --> U{Unit on land of another player?}
     U -->|no| N[Nothing]
     U -->|yes| R{Right to be there?}
     R -->|war, alliance or passage| N
@@ -1067,7 +1063,7 @@ flowchart TD
 
 | Area | Impact | Action needed |
 |---|---|---|
-| Game rules (`packages/game_core`) | New `Territory`, `TerritoryRules`, `TerritoryExpulsion`. Changes in `BuildRules` (`zoneError`, `foundCity`, `buildAt`), `EngineeringRules`, `TrainingRules`, `NavalRules`, `HealingRules`, `PathFinder`, `MovementRules`, `DealTerms`/`DealRules`, `DiplomacyRules`, `CityFall`. No setup option and no `GameState` field (D-16). | Stage 1 to 4. |
+| Game rules (`packages/game_core`) | New `Territory`, `TerritoryRules`, `TerritoryExpulsion`. Changes in `BuildRules` (`zoneError`, `foundCity`, `buildAt`), `EngineeringRules`, `NavalRules`, `HealingRules`, `PathFinder`, `MovementRules`, `DealTerms`/`DealRules`, `DiplomacyRules`, `CityFall`. No setup option and no `GameState` field (D-16). | Stage 1 to 4. |
 | Diplomacy | `borderViolation` is redefined and the incident `borderTension` is new (D-22); `hasCause` keeps its input. Passage deals are deep diplomacy only (D-12). `guarantee` is rebound to border tension (D-24). | Implement with stage 3. |
 | Computer players / AI | The rule stages 2 and 3 change their play for every game (building sites, siege towers, war before marching, no routes through foreign land, passage deals, failed moves). Stage 1 does not. | Adapt in the same change as each rule stage; re-run the tournaments in `STATUS.md` before and after. |
 | Saves and migration | Nothing about land is stored. Old saves may be discarded (alpha, D-20). | None. |
@@ -1155,7 +1151,7 @@ Recommended order: **1, 4, 2, 3** (stage 4 does not depend on stages 2 and 3).
 |---|---|---|---|---|
 | 1 | `Territory` (pure, cached) with tests and a benchmark; `CityArea.claimRadiusFor`; the map layer: tint, line, labels, tile card, tower preview ring, round report line, layer switch. | None. | Territory matches the rule on test vectors (cached equals fresh; reuse returns the identical instance). Rebuild at 2,100 and 10,000 sources measured on native and dart2js and written into 11.4. Screenshots on desktop and phone. No rule, AI, checksum or save changes. | Baseline (PR 0) |
 | 4 | Healing tiers (D-18) in `HealingRules` through `tierOf`. | None expected. | Table test; duels flat or better. | Stage 1 |
-| 2 | Build and settle: no building or founding in foreign land (D-25), `BuildAt` own territory only, tower and fortress link (P-12), no training in foreign land (P-11), the `CityFall` change (D-13, D-19). | `expansion_module`, `hunt_module`, `settle_water`, `siege_module`, `front_builder`, `defence_module`, `ai_memory`, `fort_memory` (6.5). | Unit tests for the rule table and the city fall cases; the start tests stay green (11.6). Duels before and after not worse beyond the noise band. No stalled AI. | Stage 1 |
+| 2 | Build and settle: no building or founding in foreign land (D-25), `BuildAt` own territory only, tower and fortress link (P-12), the `CityFall` change (D-13, D-19). | `expansion_module`, `hunt_module`, `settle_water`, `siege_module`, `front_builder`, `defence_module`, `ai_memory`, `fort_memory` (6.5). | Unit tests for the rule table and the city fall cases; the start tests stay green (11.6). Duels before and after not worse beyond the noise band. No stalled AI. | Stage 1 |
 | 3 | Crossing for every unit (D-23), pact block, peace lock, war prompt, expulsion, the incidents `borderTension` and `borderViolation`, `guarantee` rebound (D-24), the passage deal (D-22), UI for prompt, chip and labels. | `diplomacy_module`, `military_module`, `hunt_module`, `defence_module`, `ai_plan` reachability, `fleet_module`, `air_module`, `explore_module`, `deal_policy`, staging code, autopilots (6.5). | Illegal moves refused by every entry point (11.3). Duels not worse beyond the noise band; the rejected-command count per game within the agreed band and no stalls. | Stage 2 |
 
 The start buildings of scenarios are scenario work and not a stage of this concept (D-17). Europe fills its borders in the scenario
@@ -1201,8 +1197,8 @@ be that close to a foreign city; PR 9 follows PR 8 directly and the window is ac
 - **Coordination:** the project owner and the scenario AI work on the AI too (Europe plan). Before each AI change, check which AI
   branches are open and base on fresh main; tell the scenario work about PR 4.
 - **Before the Go:** agree the noise band and how a red job is accepted; confirm which AI branches are open; **the owner confirms every
-  row of section 9 that is still Proposed** (P-02, P-04, P-05, P-08, P-09, P-11, P-12, P-17, P-20, P-21, P-23) **and the ADRs 001, 002,
-  004, 006, 007 and 009**, so the plan stands on decisions; confirm the order 1, 4, 2, 3; merge PR 259 so that this concept is the
+  row of section 9 that is still Proposed** (P-02, P-04, P-05, P-08, P-09, P-12, P-17, P-20, P-21, P-23) **and the ADRs 001, 002,
+  004, 006 and 007**, so the plan stands on decisions; confirm the order 1, 4, 2, 3; merge PR 259 so that this concept is the
   baseline. The neural network is the owner's own task and not a gate (D-26).
 
 There is no feature flag (D-16). Rollback is a revert of the change; nothing about land is stored.
@@ -1248,7 +1244,7 @@ Rules that come from findings are **Proposed**, not Decided (section 9).
 | 2026-12-20 | Independent AI review | D2 units inside foreign land | Stranded units cannot move. | Accepted as P-08, ADR-006, 6.2, 12.7. |
 | 2026-12-20 | Independent AI review | D3 passage deal | Deep only, 3-30 rounds, `EndDeal` cuts all. | Accepted as P-09. Decided: D-12 (borders work in every mode, passage deals only in deep diplomacy). |
 | 2026-12-20 | Independent AI review | D4 surprise attack under passage | Army walks in, then declares war. | Accepted as P-10, then overruled by D-22: betrayal under a passage is accepted. |
-| 2026-12-20 | Independent AI review | D5 enclave staging bases | A barracks in foreign land trains units. | Accepted as P-11. |
+| 2026-12-20 | Independent AI review | D5 enclave staging bases | A barracks in foreign land trains units. | Accepted as P-11, then dropped by D-28: a building that is still yours keeps training. |
 | 2026-12-20 | Independent AI review | D6 tower link and `BuildAt` | Outposts plus towers hop; `BuildAt` works from home. | Accepted as P-12 (replaces P-03). |
 | 2026-12-20 | Independent AI review | D7 city-site denial | Two farms close a land bridge. | Accepted as P-13, then overruled by D-25: a border is a border. |
 | 2026-12-20 | Independent AI review | D8 city fall wipes belts | Every building of the home city is demolished. | Decided: D-13 (nothing with its own claim is demolished); towers and fortresses inside the new core go to the taker (D-19, Q-21). |
@@ -1273,7 +1269,7 @@ only; none reopened a product decision.
 | Findings | Topic | Handling |
 |---|---|---|
 | O-01, F-08 | The scenario kit founds start cities through `BuildRules.foundCity`, which stage 2 changes | Accepted: 11.6, a byte-identical kit PR first (PR 4), start tests in 16.5, Europe note C-05. |
-| F-01 | A building's tile is always its owner's vs "building in foreign territory" | Accepted: two layers `claimOwnerAt` and `ownerAt` (ADR-009, glossary, R-05, 12.5). |
+| F-01 | A building's tile is always its owner's vs "building in foreign territory" | Resolved differently by the owner: one owner per tile, enclaves are their owner's land, P-11 dropped (D-28, ADR-009 superseded). |
 | O-04, F-02, O-15 | Path finder integration, one source of truth for "closed" | Accepted: `closedOwners` once per context, the gate in `_enterAt`, `ownersToCross` in rules (11.1, 11.4, ADR-004, 12.2, 12.3). |
 | O-03 | Stale route memo after a war declaration or passage | Accepted: closed set in the key or `clearMemo()` (11.4, K-10). |
 | O-05, F-03 | Expulsion: scattered triggers, duplicate mechanism, round-end order, undefined cases | Accepted: one entry point at two funnels, shared nearest-tile helper, a report, the round-end order, rules per layer (6.2, ADR-006, 12.7). |
@@ -1292,13 +1288,14 @@ only; none reopened a product decision.
 | O-19 | AI items | Accepted: withdraw before a passage ends, landing funnels (6.5). |
 | O-20 | The claim table is not exhaustive | Accepted: one exhaustive `switch`, `effectiveLevel`, flak tower claims nothing (6.3, 11.1). |
 | O-21, F-11, F-12 | Wrong references and stale text | Accepted: all corrected. |
-| F-13 | Smaller points (healing precedence, `minHeal`, P-11 war case, `spawnTile`) | Accepted: 6.2, 6.6. |
+| F-13 | Smaller points (healing precedence, `minHeal`, P-11 war case, `spawnTile`) | Accepted: 6.2, 6.6; the P-11 point is moot (D-28). |
 
 ## 19. History
 
 | Date | Change |
 |---|---|
-| 2026-12-20 | **Final review by two independent reviewers incorporated** (section 18.2): architecture rewritten (11.1 to 11.4, ADR-004, ADR-006, new ADR-009, 11.6), plan rewritten with preparation PRs, gates and an inventory (16), the AI table extended (6.5), stale text and references fixed; **D-27** (cities take nearer countryside, a wording fix; garrisons count for border tension). Images 2 and 8 updated. |
+| 2026-12-20 | **D-28:** one owner per tile, enclaves are their owner's land, buildings in foreign land keep working (P-11 dropped), enemy enclaves count for border tension. |
+| 2026-12-20 | **Final review by two independent reviewers incorporated** (section 18.2): architecture rewritten (11.1 to 11.4, ADR-004, ADR-006, ADR-009 written and superseded the same day, 11.6), plan rewritten with preparation PRs, gates and an inventory (16), the AI table extended (6.5), stale text and references fixed; **D-27** (cities take nearer countryside, a wording fix; garrisons count for border tension). Images 2 and 8 updated. |
 | 2026-12-20 | **D-26:** the neural network is the project owner's task and not part of this plan. |
 | 2026-12-20 | Plan completed: AI module list (6.5), interaction with the scenario engine (11.6), stages with order 1, 4, 2, 3, PR slicing with sizes, gates (16). |
 | 2026-12-20 | **D-25:** Q-12 no (a border is a border, P-13 superseded), Q-06 no special rule, Q-08 no shared healing. Only Q-03 and Q-25 (tuning) stay open. |
