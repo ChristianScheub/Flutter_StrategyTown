@@ -68,6 +68,25 @@ void main() {
     expect(find.byKey(const ValueKey('tab-research')), findsOneWidget);
   });
 
+  test('unarmed boats and planes are no units of navy and air: star, gift and effect text do not count them', () {
+    var s = world();
+    s = s.copyWith(units: [
+      ...s.units,
+      for (var i = 0; i < 3; i++) UnitFactory.createUnit(UnitType.fishingBoat, pos(i, 81), ownerID: 'h'),
+      UnitFactory.createUnit(UnitType.transportPlane, pos(5, 81), ownerID: 'h'),
+    ]);
+    expect(MasteryView.unitsInLine(s, 'h', MasteryLine.navy), 0);
+    expect(MasteryView.unitsInLine(s, 'h', MasteryLine.air), 0);
+    expect(MasteryView.unitsInLine(s, 'h', MasteryLine.infantry), 4);
+    // Three fishing boats do not make the navy the better advice than the four soldiers.
+    expect(MasteryView.recommended(s, 'h'), isNot(MasteryLine.navy));
+    expect(EraGiftDialog.recommended(s.copyWith(research: {
+      ...s.research,
+      'h': s.researchOf('h').copyWith(giftsPending: 1, giftEra: 1),
+    }), 'h'), MasteryLine.infantry);
+    expect(MasteryBuyDialog.armyEffect(s, 'h', MasteryRules.status(s, 'h', MasteryLine.navy)), startsWith('You have no navy units yet'));
+  });
+
   testWidgets('a level shows its pips only up to the max level; from level 10 the late phase', (tester) async {
     await open(tester, world(mastery: {MasteryLine.infantry: 2}));
     expect(find.text('level 2/8', skipOffstage: false), findsOneWidget);

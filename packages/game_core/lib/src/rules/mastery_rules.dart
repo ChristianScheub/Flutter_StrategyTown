@@ -190,8 +190,11 @@ class MasteryRules {
   }
 
   /// The line of every unit type (null: no line, e.g. civilians and the
-  /// commander). Armour, navy and air have their units since the table
-  /// was made (their rows opened later). Musketeers shoot (range 2): they
+  /// commander). Only units with a combat value belong to a line, so the
+  /// unarmed boats and planes (scout and fishing boat, minelayer,
+  /// minesweeper, scout and transport plane) have none: a level would do
+  /// nothing for them, and the screens and the autopilot count the units of
+  /// a line to recommend it. Musketeers shoot (range 2): they
   /// are ranged although the technology Drill counts them as infantry; the
   /// knight rides: cavalry although Drill counts it as infantry. The tower
   /// that shoots in a fight ([UnitType.virtualTower]) belongs to the
@@ -203,22 +206,8 @@ class MasteryRules {
         UnitType.ram || UnitType.cannon => MasteryLine.siege,
         UnitType.virtualTower => MasteryLine.fortification,
         UnitType.tank => MasteryLine.armour,
-        UnitType.scoutBoat ||
-        UnitType.fishingBoat ||
-        UnitType.warship ||
-        UnitType.cruiser ||
-        UnitType.minelayer ||
-        UnitType.minesweeper ||
-        UnitType.galleon ||
-        UnitType.flakCruiser =>
-          MasteryLine.navy,
-        UnitType.scoutPlane ||
-        UnitType.fighter ||
-        UnitType.bomber ||
-        UnitType.transportPlane ||
-        UnitType.patrolBomber ||
-        UnitType.paratrooper =>
-          MasteryLine.air,
+        UnitType.warship || UnitType.cruiser || UnitType.galleon || UnitType.flakCruiser => MasteryLine.navy,
+        UnitType.fighter || UnitType.bomber || UnitType.patrolBomber || UnitType.paratrooper => MasteryLine.air,
         _ => null,
       };
 

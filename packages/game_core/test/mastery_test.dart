@@ -90,6 +90,37 @@ void main() {
       expect(MasteryRules.unitsOf(MasteryLine.ranged), [UnitType.archer, UnitType.musketeer]);
     });
 
+    test('only units that fight are in a line: no unarmed boat or plane in navy and air', () {
+      const unarmed = [
+        UnitType.scoutBoat,
+        UnitType.fishingBoat,
+        UnitType.minelayer,
+        UnitType.minesweeper,
+        UnitType.scoutPlane,
+        UnitType.transportPlane,
+      ];
+      for (final t in unarmed) {
+        expect(UnitFactory.createUnit(t, pos(0, 0), ownerID: 'player').isCombatUnit, isFalse, reason: t.name);
+        expect(MasteryRules.lineOf(t), isNull, reason: t.name);
+        for (final l in MasteryLine.values) {
+          expect(MasteryRules.unitsOf(l), isNot(contains(t)), reason: '${l.name}: ${t.name}');
+        }
+      }
+      // And the other way round: every unit of a line fights (the tower is no unit that can be built).
+      for (final t in UnitType.values) {
+        if (MasteryRules.lineOf(t) == null || t == UnitType.virtualTower) continue;
+        expect(UnitFactory.createUnit(t, pos(0, 0), ownerID: 'player').isCombatUnit, isTrue, reason: t.name);
+      }
+      expect(MasteryRules.unitsOf(MasteryLine.navy),
+          unorderedEquals([UnitType.warship, UnitType.cruiser, UnitType.galleon, UnitType.flakCruiser]));
+      expect(MasteryRules.unitsOf(MasteryLine.air),
+          unorderedEquals([UnitType.fighter, UnitType.bomber, UnitType.patrolBomber, UnitType.paratrooper]));
+      // The status lists the same units, so the screens count only these.
+      final s = world();
+      expect(MasteryRules.status(s, 'player', MasteryLine.navy).units, isNot(contains(UnitType.fishingBoat)));
+      expect(MasteryRules.status(s, 'player', MasteryLine.air).units, isNot(contains(UnitType.transportPlane)));
+    });
+
     test('all eight lines can be bought, armour, navy and air too', () {
       final s = world();
       for (final l in MasteryLine.values) {
@@ -421,36 +452,44 @@ void main() {
       expect(fresh.combatCapability!.maxHealth, (base * 1.08).round());
     });
 
-    test('armour, navy and air: their units follow the level, unarmed boats and other lines do not', () {
+    test('armour, navy and air: their units follow the level, unarmed boats and planes and other lines do not', () {
       final tank = UnitFactory.createUnit(UnitType.tank, pos(0, 0), ownerID: 'player');
       final warship = UnitFactory.createUnit(UnitType.warship, pos(1, 0), ownerID: 'player');
       final fighter = UnitFactory.createUnit(UnitType.fighter, pos(2, 0), ownerID: 'player');
-      final scout = UnitFactory.createUnit(UnitType.scoutBoat, pos(3, 0), ownerID: 'player');
-      final soldier = UnitFactory.createUnit(UnitType.soldierTroop, pos(4, 0), ownerID: 'player');
-      final units = [tank, warship, fighter, scout, soldier];
+      final para = UnitFactory.createUnit(UnitType.paratrooper, pos(3, 0), ownerID: 'player');
+      final fishing = UnitFactory.createUnit(UnitType.fishingBoat, pos(4, 0), ownerID: 'player');
+      final transport = UnitFactory.createUnit(UnitType.transportPlane, pos(5, 0), ownerID: 'player');
+      final soldier = UnitFactory.createUnit(UnitType.soldierTroop, pos(6, 0), ownerID: 'player');
+      final units = [tank, warship, fighter, para, fishing, transport, soldier];
       final lines = {
-        MasteryLine.armour: tank,
-        MasteryLine.navy: warship,
-        MasteryLine.air: fighter,
+        MasteryLine.armour: [tank],
+        MasteryLine.navy: [warship],
+        MasteryLine.air: [fighter, para],
       };
       for (final e in lines.entries) {
         var s = world(units: units);
-        final line = e.key, unit = e.value;
-        final base = unit.combatCapability!.maxHealth;
+        final line = e.key;
         s = tick(buy(s, line), 5);
         Unit now(Unit u) => s.units.firstWhere((x) => x.id == u.id);
-        // The unit of the line is 8% tougher and hits 8% harder ...
-        expect(now(unit).combatCapability!.maxHealth, (base * 1.08).round(), reason: line.name);
-        expect(now(unit).combatCapability!.currentHealth, now(unit).combatCapability!.maxHealth, reason: line.name);
-        expect(ResearchRules.attackBonus(s, 'player', unit.type), closeTo(0.08, 1e-12), reason: line.name);
-        // ... a new one starts with the bonus ...
-        final fresh = ResearchRules.shapeNewUnit(s, 'player', UnitFactory.createUnit(unit.type, pos(5, 0), ownerID: 'player'));
-        expect(fresh.combatCapability!.maxHealth, (base * 1.08).round(), reason: line.name);
-        // ... and nobody else changes (other lines, and a boat without weapons).
-        for (final other in units.where((u) => u.id != unit.id)) {
-          expect(now(other).combatCapability?.maxHealth, other.combatCapability?.maxHealth, reason: '${line.name}: ${other.type.name}');
+        for (final unit in e.value) {
+          final base = unit.combatCapability!.maxHealth;
+          // The unit of the line is 8% tougher and hits 8% harder ...
+          expect(now(unit).combatCapability!.maxHealth, (base * 1.08).round(), reason: '${line.name}: ${unit.type.name}');
+          expect(now(unit).combatCapability!.currentHealth, now(unit).combatCapability!.maxHealth, reason: unit.type.name);
+          expect(ResearchRules.attackBonus(s, 'player', unit.type), closeTo(0.08, 1e-12), reason: '${line.name}: ${unit.type.name}');
+          // ... and a new one starts with the bonus.
+          final fresh = ResearchRules.shapeNewUnit(s, 'player', UnitFactory.createUnit(unit.type, pos(7, 0), ownerID: 'player'));
+          expect(fresh.combatCapability!.maxHealth, (base * 1.08).round(), reason: '${line.name}: ${unit.type.name}');
         }
-        expect(ResearchRules.attackBonus(s, 'player', UnitType.soldierTroop), 0, reason: line.name);
+        // Nobody else changes: other lines, and the boat and the plane without weapons.
+        for (final other in units.where((u) => !e.value.contains(u))) {
+          expect(now(other).maxHealth, other.maxHealth, reason: '${line.name}: ${other.type.name}');
+          expect(ResearchRules.attackBonus(s, 'player', other.type), 0, reason: '${line.name}: ${other.type.name}');
+        }
+        for (final t in [UnitType.fishingBoat, UnitType.transportPlane]) {
+          final fresh = ResearchRules.shapeNewUnit(s, 'player', UnitFactory.createUnit(t, pos(7, 0), ownerID: 'player'));
+          expect(fresh.maxHealth, UnitFactory.createUnit(t, pos(7, 0), ownerID: 'player').maxHealth, reason: '${line.name}: ${t.name}');
+        }
       }
     });
 
