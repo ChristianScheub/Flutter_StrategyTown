@@ -68,7 +68,7 @@ abstract final class ScenarioStart {
 
   static StartedGame _siteStart(SitePlan plan, SiteStart start, int worldSeed) {
     final layer = Maps.layerOf(start.regions);
-    final factions = start.factions ?? Factions.perRegion(layer);
+    final factions = start.factionsOn(layer);
     final territory = FactionTerritory(layer, factions);
     final human = factions.firstWhere((f) => f.id == plan.factionId, orElse: () => factions.firstWhere((f) => f.id == start.defaultFaction));
 

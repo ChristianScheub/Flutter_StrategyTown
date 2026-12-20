@@ -4,6 +4,7 @@ import 'package:flutter/widgets.dart' show Rect;
 import 'package:game_core/game_core.dart';
 
 import '../ui3d/camera/iso_camera.dart' show TileRect;
+import '../ui3d/hud/faction_view.dart' show FactionView;
 import '../ui3d/plan/wall_plan_draft.dart' show WallPlanView;
 import '../ui3d/render/city_zones.dart';
 import '../ui3d/render/defense_view.dart';
@@ -34,6 +35,9 @@ class MapRenderInput {
   final EdgeInsets controlsInsets;
   final bool showPosition;
 
+  /// The factions of the scenario (their names and colours on the far view and the mini map); null: none.
+  final FactionView? factions;
+
   /// Called once when the renderer cannot draw and shows the classic map instead.
   final void Function(Object reason)? onFallback;
 
@@ -52,6 +56,7 @@ class MapRenderInput {
     this.passengers = const {},
     this.controlsInsets = EdgeInsets.zero,
     this.showPosition = true,
+    this.factions,
     this.onFallback,
   });
 }

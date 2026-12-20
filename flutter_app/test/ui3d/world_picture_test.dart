@@ -1,8 +1,8 @@
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
-import 'package:flutter_city_frontend/ui3d/hud/nation_view.dart';
-import 'package:flutter_city_frontend/ui3d/render/world_image.dart';
+import 'package:flutter_city_frontend/ui3d/hud/faction_view.dart';
+import 'package:flutter_city_frontend/ui3d/render/world_picture.dart';
 import 'package:flutter_city_frontend/widgets/mini_map.dart' show ExploredArea;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -15,8 +15,18 @@ import '../auto_harvest/test_world.dart';
 void main() {
   final map = testMap(size: 60);
 
+  /// A started Europe 2020 (the human plays [nation]) and the view of its factions.
+  (GameState, FactionView) europe(WidgetTester tester, {String nation = 'DEU'}) {
+    GameRng.seed(5);
+    final c = ProviderContainer();
+    addTearDown(c.dispose);
+    c.read(gameStarterProvider).startNow(europe2020, GameSetup(scenario: 'europe', nation: nation, levels: const ['easy']));
+    final s = c.read(gameStateProvider);
+    return (s, FactionView.of(s, FactionTables.of(europe2020, s.regionLayer!))!);
+  }
+
   /// The colour (ARGB) of the pixel for tile ([x], [y]) in [w].
-  Future<int> pixel(WidgetTester tester, WorldImage w, int x, int y) async {
+  Future<int> pixel(WidgetTester tester, WorldPicture w, int x, int y) async {
     final bytes = await tester.runAsync(() => w.image!.toByteData(format: ui.ImageByteFormat.rawRgba));
     final i = ((y - w.originY) * w.image!.width + (x - w.originX)) * 4;
     final b = bytes!.buffer.asUint8List();
@@ -28,7 +38,7 @@ void main() {
   testWidgets('has a pixel for each tile of the shown world, in the colour of its terrain', (tester) async {
     final s = world(map, const [], buildings: [Building.create(BuildingType.cityCenter, const Position(x: 10, y: 10), ownerID: 'player')]);
     final e = whole(s);
-    final w = WorldImage();
+    final w = WorldPicture();
     addTearDown(w.dispose);
     expect(w.image, isNull);
     expect(w.ensure(s.map, e), isTrue);
@@ -40,7 +50,7 @@ void main() {
     for (var y = e.frameMinY; y <= e.frameMaxY && checked < 40; y += 3) {
       for (var x = e.frameMinX; x <= e.frameMaxX && checked < 40; x += 3) {
         final type = s.map.getTile(Position(x: x, y: y)).type;
-        expect(await pixel(tester, w, x, y), WorldImage.colors[type]!.toARGB32(), reason: '($x, $y) $type');
+        expect(await pixel(tester, w, x, y), WorldPicture.colors[type]!.toARGB32(), reason: '($x, $y) $type');
         checked++;
       }
     }
@@ -48,7 +58,7 @@ void main() {
 
   testWidgets('is made once and again only when the shown world changes', (tester) async {
     final s = world(map, const [], buildings: [Building.create(BuildingType.cityCenter, const Position(x: 10, y: 10), ownerID: 'player')]);
-    final w = WorldImage();
+    final w = WorldPicture();
     addTearDown(w.dispose);
     final e = whole(s);
     w.ensure(s.map, e);
@@ -64,100 +74,105 @@ void main() {
 
   testWidgets('has nothing for a world that is not known yet, and none for one that is too wide', (tester) async {
     final s = world(map, const [], buildings: const []);
-    final w = WorldImage();
+    final w = WorldPicture();
     addTearDown(w.dispose);
     expect(w.ensure(s.map, ExploredArea()), isFalse, reason: 'nothing explored');
     expect(w.image, isNull);
     final wide = ExploredArea()
       ..showAll = true
-      ..box = (minX: 0, minY: 0, maxX: WorldImage.maxSide + 10, maxY: 10);
+      ..box = (minX: 0, minY: 0, maxX: WorldPicture.maxSide + 10, maxY: 10);
     expect(w.ensure(s.map, wide), isFalse);
     expect(w.image, isNull);
   });
 
   testWidgets('shows a country in its colour, the own one in gold, and a darker pixel on a border', (tester) async {
-    GameRng.seed(5);
-    final c = ProviderContainer();
-    addTearDown(c.dispose);
-    c.read(gameStarterProvider).startNow(europe2020, const GameSetup(scenario: 'europe', nation: 'DEU', levels: ['easy']));
-    final s = c.read(gameStateProvider);
-    final nv = NationView.of(s)!;
-    final w = WorldImage();
+    final (s, nv) = europe(tester);
+    final frame = s.map.frame!;
+    final w = WorldPicture();
     addTearDown(w.dispose);
-    expect(w.ensure(s.map, whole(s), own: nv.own), isTrue);
-    expect(w.image!.width, EuropeRaster.instance.width);
+    expect(w.ensure(s.map, whole(s), factions: nv), isTrue);
+    expect(w.image!.width, frame.width);
 
     // A land tile inside France (no border near) and one inside Germany.
-    Future<int> inside(String id) async {
-      final i = europeNations.indexWhere((n) => n.id == id);
-      final p = NationView.centerOf(i);
-      return pixel(tester, w, p.x, p.y);
-    }
-
-    final fra = europeNations.indexWhere((n) => n.id == 'FRA');
-    final deu = europeNations.indexWhere((n) => n.id == 'DEU');
-    final pf = NationView.centerOf(fra), pd = NationView.centerOf(deu);
+    final tables = nv.tables;
+    final fra = tables.indexOf('FRA');
+    final deu = tables.indexOf('DEU');
+    final pf = tables.centers[fra], pd = tables.centers[deu];
     final tf = s.map.getTile(pf).type, td = s.map.getTile(pd).type;
-    expect(await inside('FRA'), NationView.tint(WorldImage.colors[tf]!, fra).toARGB32());
-    expect(await inside('DEU'), NationView.tint(WorldImage.colors[td]!, deu, own: true).toARGB32(), reason: 'the own country is gold');
+    expect(await pixel(tester, w, pf.x, pf.y), FactionView.tint(WorldPicture.colors[tf]!, tables.colorOf(fra)).toARGB32());
+    expect(await pixel(tester, w, pd.x, pd.y), FactionView.tint(WorldPicture.colors[td]!, tables.colorOf(deu), own: true).toARGB32(),
+        reason: 'the own country is gold');
 
     // On the border of France and Germany some tile is darkened (or gold, for the own country).
     var borders = 0;
-    for (var y = EuropeRaster.instance.originY; y < EuropeRaster.instance.originY + EuropeRaster.instance.height; y += 2) {
+    for (var y = frame.minY; y <= frame.maxY; y += 2) {
       final x = pd.x;
-      final i = s.map.nationIndexAt(x, y);
-      final j = s.map.nationIndexAt(x + 1, y);
+      final i = tables.indexAt(x, y);
+      final j = tables.indexAt(x + 1, y);
       if (i >= 0 && j >= 0 && i != j) {
         borders++;
         final t = s.map.getTile(Position(x: x, y: y)).type;
-        final plain = NationView.tint(WorldImage.colors[t]!, i, own: i == deu).toARGB32();
+        final plain = FactionView.tint(WorldPicture.colors[t]!, tables.colorOf(i), own: i == deu).toARGB32();
         expect(await pixel(tester, w, x, y), isNot(plain), reason: 'the border at ($x, $y)');
       }
     }
     expect(borders, greaterThan(0));
     // The sea has the colour of the water.
-    final sea = await pixel(tester, w, EuropeRaster.instance.originX + 2, EuropeRaster.instance.originY + 2);
-    expect(sea, WorldImage.sea.toARGB32());
+    final sea = await pixel(tester, w, frame.minX + 2, frame.minY + 2);
+    expect(sea, WorldPicture.sea.toARGB32());
+  });
+
+  testWidgets('can leave out the borders and the gold of the own faction (the mini map)', (tester) async {
+    final (s, nv) = europe(tester);
+    final tables = nv.tables;
+    final deu = tables.indexOf('DEU');
+    final p = tables.centers[deu];
+    final t = s.map.getTile(p).type;
+    final w = WorldPicture();
+    addTearDown(w.dispose);
+    expect(w.ensure(s.map, whole(s), factions: nv, borders: false, markOwn: false), isTrue);
+    expect(await pixel(tester, w, p.x, p.y), FactionView.tint(WorldPicture.colors[t]!, tables.colorOf(deu)).toARGB32(),
+        reason: 'the colour of the faction, not gold');
+    // The other options are another picture (the key tells them apart).
+    final plain = w.image;
+    w.ensure(s.map, whole(s), factions: nv);
+    expect(w.image, isNot(same(plain)));
   });
 
   testWidgets('can be made in the background, in slices, and tells its listeners', (tester) async {
-    GameRng.seed(5);
-    final c = ProviderContainer();
-    addTearDown(c.dispose);
-    c.read(gameStarterProvider).startNow(europe2020, const GameSetup(scenario: 'europe', nation: 'DEU', levels: ['easy']));
-    final s = c.read(gameStateProvider);
-    final w = WorldImage();
+    final (s, nv) = europe(tester);
+    final w = WorldPicture();
     addTearDown(w.dispose);
     var told = 0;
     w.addListener(() => told++);
     // The timers of the slices are real ones: started in the real zone.
     await tester.runAsync(() async {
-      expect(w.ensure(s.map, whole(s), own: 3, background: true), isFalse, reason: 'not there yet');
+      expect(w.ensure(s.map, whole(s), factions: nv, background: true), isFalse, reason: 'not there yet');
       expect(w.busy, isTrue);
       expect(w.image, isNull);
       // Asking again for the same does not start anew.
-      expect(w.ensure(s.map, whole(s), own: 3, background: true), isFalse);
+      expect(w.ensure(s.map, whole(s), factions: nv, background: true), isFalse);
       for (var i = 0; i < 400 && w.busy; i++) {
         await Future<void>.delayed(const Duration(milliseconds: 5));
       }
     });
     expect(w.busy, isFalse);
     expect(told, 1);
-    expect(w.image!.width, EuropeRaster.instance.width);
+    expect(w.image!.width, s.map.frame!.width);
 
     // The same picture as the one made at once.
-    Future<Uint8List> bytesOf(WorldImage x) async =>
+    Future<Uint8List> bytesOf(WorldPicture x) async =>
         (await tester.runAsync(() => x.image!.toByteData(format: ui.ImageByteFormat.rawRgba)))!.buffer.asUint8List();
-    final now = WorldImage();
+    final now = WorldPicture();
     addTearDown(now.dispose);
-    now.ensure(s.map, whole(s), own: 3);
+    now.ensure(s.map, whole(s), factions: nv);
     expect(await bytesOf(w), await bytesOf(now));
 
     // A job that is not finished is dropped with the object (no timer is left, no one is told).
     await tester.runAsync(() async {
-      final dropped = WorldImage();
+      final dropped = WorldPicture();
       dropped.addListener(() => told++);
-      dropped.ensure(s.map, whole(s), own: 4, background: true);
+      dropped.ensure(s.map, whole(s), factions: nv, background: true);
       dropped.dispose();
       await Future<void>.delayed(const Duration(milliseconds: 100));
     });
@@ -165,14 +180,10 @@ void main() {
   });
 
   testWidgets('is the same picture for the same inputs', (tester) async {
-    GameRng.seed(5);
-    final c = ProviderContainer();
-    addTearDown(c.dispose);
-    c.read(gameStarterProvider).startNow(europe2020, const GameSetup(scenario: 'europe', nation: 'FRA', levels: ['easy']));
-    final s = c.read(gameStateProvider);
+    final (s, nv) = europe(tester, nation: 'FRA');
     Future<Uint8List> bytes() async {
-      final w = WorldImage();
-      w.ensure(s.map, whole(s), own: 3);
+      final w = WorldPicture();
+      w.ensure(s.map, whole(s), factions: nv);
       final b = await tester.runAsync(() => w.image!.toByteData(format: ui.ImageByteFormat.rawRgba));
       w.dispose();
       return b!.buffer.asUint8List();

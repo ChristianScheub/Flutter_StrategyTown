@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../services/game/game_state_notifier.dart' show gameMapControllerProvider;
+import '../providers/scenario_providers.dart';
 import '../widgets/mini_map.dart';
 import '../widgets/unified_action_panel.dart';
 import '../widgets/game_map.dart';
@@ -332,6 +333,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
         passengers: {for (final list in gameState.cargo.values) ...list},
         controlsInsets: GameHud3D.mapInsetsFor(context),
         showPosition: false,
+        factions: ref.watch(factionViewProvider),
         onFallback: (_) {
           if (!mounted) return;
           final style = ref.read(mapStyleProvider);
@@ -1227,7 +1229,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
       onDefenseView: _toggleDefenseView,
       onWorldMap: () {
         final now = ref.read(gameStateProvider);
-        WorldOverview.show(_dialogContext, now, _known(now), _explored);
+        WorldOverview.show(_dialogContext, now, _known(now), _explored, factions: ref.read(factionViewProvider));
       },
       onJumpToFirstCity: ref.read(gameControllerProvider).jumpToFirstCity,
       onJumpToSettler: ref.read(gameControllerProvider).jumpToFirstSettler,
@@ -1422,7 +1424,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
       eventMarks: EventMarks.of(gameState, gameState.currentPlayerId),
       onOverview: () {
         final now = ref.read(gameStateProvider);
-        WorldOverview.show(_dialogContext, now, _known(now), _explored);
+        WorldOverview.show(_dialogContext, now, _known(now), _explored, factions: ref.read(factionViewProvider));
       },
       mines: gameState
           .visibleMines(gameState.currentPlayerId)

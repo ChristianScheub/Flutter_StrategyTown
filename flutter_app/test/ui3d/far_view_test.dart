@@ -1,6 +1,7 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_city_frontend/ui3d/camera/iso_camera.dart';
+import 'package:flutter_city_frontend/ui3d/hud/faction_view.dart';
 import 'package:flutter_city_frontend/ui3d/render/far_world_painter.dart';
 import 'package:flutter_city_frontend/ui3d/render/scene_painter.dart' show ScenePainter;
 import 'package:flutter_city_frontend/ui3d/render/terrain_layer_painter.dart' show TerrainLayerPainter;
@@ -33,6 +34,7 @@ void main() {
     List<Building> rivals = const [],
     Position at = const Position(x: 0, y: 0),
     void Function(Position)? onTile,
+    FactionView? factions,
   }) =>
       MaterialApp(
         home: Scaffold(
@@ -50,6 +52,7 @@ void main() {
               onTileTap: onTile ?? (_) {},
               onUnitTap: (_) {},
               onBuildingTap: (_) {},
+              factions: factions,
             ),
           ),
         ),
@@ -208,12 +211,13 @@ void main() {
     expect(taps, hasLength(1));
   });
 
-  testWidgets('names the countries of the Europe scenario on the far view, the own one first', (tester) async {
+  testWidgets('names the factions of the scenario on the far view, the own one first', (tester) async {
     GameRng.seed(5);
     final c = ProviderContainer();
     addTearDown(c.dispose);
     c.read(gameStarterProvider).startNow(europe2020, const GameSetup(scenario: 'europe', nation: 'DEU', levels: ['easy']));
     final s = c.read(gameStateProvider);
+    final factions = FactionView.of(s, FactionTables.of(europe2020, s.regionLayer!))!;
     final me = s.currentPlayerId;
     final explored = ExploredArea()
       ..see(s, me)
@@ -221,6 +225,7 @@ void main() {
     final controller = GameMapController();
     await tester.pumpWidget(host(
       controller: controller,
+      factions: factions,
       tiles: s.map,
       explored: explored,
       mine: s.buildings.where((b) => b.ownerID == me).toList(),
@@ -230,16 +235,17 @@ void main() {
     controller.setZoom!(0.0001);
     await frames(tester);
     final p = far(tester);
-    expect(p.labels, hasLength(europeNations.length));
+    expect(p.labels, hasLength(factions.length));
     expect(p.labels.where((l) => l.own).map((l) => l.text), ['Germany']);
     expect(p.cities.where((x) => x.own), hasLength(s.buildings.where((b) => b.ownerID == me && b.type == BuildingType.cityCenter).length));
     expect(p.cities, hasLength(s.buildings.where((b) => b.type == BuildingType.cityCenter).length));
     expect(p.image, isNotNull, reason: 'the picture of Europe is made');
-    expect(p.imageTiles.width, EuropeRaster.instance.width);
+    final frame = s.map.frame!;
+    expect(p.imageTiles.width, frame.width);
     // The whole of Europe is on the screen.
     final cam = stateOf(tester).camera;
-    final tl = cam.worldToScreen(EuropeRaster.instance.originX.toDouble(), EuropeRaster.instance.originY.toDouble());
-    final br = cam.worldToScreen((EuropeRaster.instance.originX + EuropeRaster.instance.width).toDouble(), (EuropeRaster.instance.originY + EuropeRaster.instance.height).toDouble());
+    final tl = cam.worldToScreen(frame.originX.toDouble(), frame.originY.toDouble());
+    final br = cam.worldToScreen((frame.originX + frame.width).toDouble(), (frame.originY + frame.height).toDouble());
     expect(tl.dx, greaterThanOrEqualTo(0));
     expect(br.dx, lessThanOrEqualTo(view.width));
     expect(br.dy, lessThanOrEqualTo(view.height));
