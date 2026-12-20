@@ -102,20 +102,12 @@ class RotationRunner extends ChangeNotifier {
     return (RotationSettings.fromJson(json['settings']), sent, released);
   }
 
-  /// Whether [u] stands where it heals (in or next to an own home).
-  static bool atHome(GameState state, Unit u) => homes(state, u.ownerID, u).any((p) => p.manhattanDistance(u.position) <= 1);
-
-  /// The positions of the own buildings that heal [u]: city centres, and
-  /// barracks for fighters.
-  static List<Position> homes(GameState state, String me, Unit u) => [
-        for (final b in state.buildings)
-          if (b.ownerID == me && (b.type == BuildingType.cityCenter || (u.isCombatUnit && b.type == BuildingType.barracks)))
-            b.position,
-      ];
+  /// Whether [u] stands where it heals in full (the centre zone of the game's own healing rule).
+  static bool atHome(GameState state, Unit u) => HealZones.of(state).zoneOf(u) == HealZone.centre;
 
   /// The nearest home of [u] (ties by y, x), or null.
-  static Position? nearestHome(GameState state, String me, Unit u) {
-    final list = homes(state, me, u)
+  static Position? nearestHome(GameState state, Unit u) {
+    final list = HealZones.of(state).homesFor(u)
       ..sort((a, b) {
         final d = a.manhattanDistance(u.position).compareTo(b.manhattanDistance(u.position));
         if (d != 0) return d;
@@ -174,7 +166,7 @@ class RotationRunner extends ChangeNotifier {
       }
       if (_released.contains(id)) continue;
       if (atHome(state, u) || state.isEmbarked(id) || orderOf(id) != null) continue;
-      final home = nearestHome(state, me, u);
+      final home = nearestHome(state, u);
       if (home == null) continue;
       final from = u.position;
       if (assign(id, home)) {

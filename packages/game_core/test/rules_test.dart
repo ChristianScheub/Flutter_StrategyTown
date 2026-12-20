@@ -180,10 +180,10 @@ void main() {
   });
 
   group('healing', () {
-    test('units recover next to their own city, not far away', () {
+    test('units recover next to their own city, not on land nobody owns', () {
       final city = Building.create(BuildingType.cityCenter, pos(0, 0), ownerID: 'p1');
       final near = withHealth(unit(UnitType.soldierTroop, pos(1, 0), 'p1'), 10);
-      final far = withHealth(unit(UnitType.soldierTroop, pos(5, 0), 'p1'), 10);
+      final far = withHealth(unit(UnitType.soldierTroop, pos(9, 0), 'p1'), 10); // beyond the land of the city
       final farmer = withHealth(unit(UnitType.farmer, pos(0, 1), 'p1'), 10);
       final next = world(units: [near, far, farmer], buildings: [city]).nextTurn();
       Unit byId(Unit u) => next.units.firstWhere((x) => x.id == u.id);

@@ -45,7 +45,7 @@ class OverlayMesh {
         indices: part.indices,
         retainCpuData: false,
       );
-      fresh.add(Node(mesh: Mesh(geometry, material)));
+      fresh.add(Node(mesh: Mesh(geometry, material))..shadowCastingMode = ShadowCastingMode.off);
     }
     clear();
     for (final n in fresh) {

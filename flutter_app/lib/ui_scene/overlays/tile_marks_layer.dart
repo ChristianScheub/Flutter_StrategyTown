@@ -38,7 +38,8 @@ class TileMarksLayer implements SceneLayer {
         ..depthLayer = 1
         ..renderOrder = -1
         ..setBaseColor(Rgba.fromArgb32(style.color.withValues(alpha: style.alpha).toARGB32()));
-      final node = Node(name: 'tile marks ${kind.name}')..visible = false;
+      final node = Node(name: 'tile marks ${kind.name}')..visible = false
+        ..shadowCastingMode = ShadowCastingMode.off;
       scene.add(node);
       _overlays[kind] = _Overlay(node, material, style);
     }
