@@ -16,17 +16,18 @@ abstract final class BorderCrossing {
   /// cannot go there at war either (a pact, the peace lock after a treaty, the sea or a wall in the way). Otherwise the owners at
   /// peace whose land the route crosses once war is declared on them (what the war prompt names; with every owner that can be
   /// declared on at war at once, so the list is what one route needs, not always the fewest). The route is searched at war, as it
-  /// will be walked: hostile units and walls in the way count.
-  static Set<String> ownersToCross(GameState state, Unit unit, Position target) {
+  /// will be walked: hostile units and walls in the way count. [maxNodes] is the size of the searches (a trip over many turns,
+  /// which the app sends units on, is far longer than a move of this round).
+  static Set<String> ownersToCross(GameState state, Unit unit, Position target, {int maxNodes = 4000}) {
     final me = unit.ownerID;
     final closed = TerritoryRules.closedOwners(state, me);
-    if (closed.isEmpty || PathFinder.path(state, unit, target) != null) return const {};
+    if (closed.isEmpty || PathFinder.path(state, unit, target, maxNodes: maxNodes) != null) return const {};
     final declarable = {
       for (final owner in closed)
         if (DiplomacyRules.declareWarError(state, me, owner) == null) owner,
     };
     if (declarable.isEmpty) return const {};
-    final route = PathFinder.whatIf(() => PathFinder.path(_atWarWith(state, me, declarable), unit, target));
+    final route = PathFinder.whatIf(() => PathFinder.path(_atWarWith(state, me, declarable), unit, target, maxNodes: maxNodes));
     if (route == null) return const {};
     final land = Territory.of(state);
     return {

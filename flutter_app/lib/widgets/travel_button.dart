@@ -169,7 +169,7 @@ class TravelButton extends ConsumerWidget {
         TravelRefusal.notYours => 'Only your own units can be sent',
         TravelRefusal.notSupported => '$name cannot be sent this way',
         TravelRefusal.cannotEnter => '$name cannot go onto that tile',
-        TravelRefusal.closedLand => 'That land belongs to a player you are at peace with: it takes a war to go there',
+        TravelRefusal.closedLand => 'That land is closed to you (peace or a pact), and a war would not open a way there now',
         TravelRefusal.tooFar => 'Too far: at most ${AutoTravelService.maxDistance} tiles',
         TravelRefusal.alreadyThere => '$name is already there',
       };
