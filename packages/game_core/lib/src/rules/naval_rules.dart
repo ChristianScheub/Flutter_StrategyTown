@@ -6,6 +6,8 @@ import '../models/units/unit.dart';
 import '../models/units/unit_spec.dart';
 import 'action_result.dart';
 import 'rule_helpers.dart';
+import 'territory.dart';
+import 'territory_rules.dart';
 
 /// Boats: where they appear, and how land units get on and off them.
 class NavalRules {
@@ -22,24 +24,27 @@ class NavalRules {
   static bool _occupied(GameState state, Position p) =>
       state.units.any((u) => u.position == p && !state.isEmbarked(u.id));
 
-  /// A free water tile for a boat built at [harbour]: next to it first, then
-  /// farther out (up to four tiles). Never the harbour's own land tile. Null
-  /// if the sea around the harbour is full.
-  static Position? spawnTile(GameState state, Position harbour) {
+  /// A free water tile for a boat built at [harbour] by [playerId]: next to it first, then farther out (up to four tiles).
+  /// Never the harbour's own land tile, never water of a player whose land is closed to [playerId]. Null if the sea around the
+  /// harbour is full.
+  static Position? spawnTile(GameState state, Position harbour, String playerId) {
+    final closed = TerritoryRules.closedOwners(state, playerId);
+    final land = closed.isEmpty ? null : Territory.of(state);
     for (var radius = 1; radius <= 4; radius++) {
       for (var dx = -radius; dx <= radius; dx++) {
         final dy = radius - dx.abs();
         for (final sy in dy == 0 ? [0] : [dy, -dy]) {
           final p = Position(x: harbour.x + dx, y: harbour.y + sy);
-          if (_isWater(state, p) && !_occupied(state, p)) return p;
+          if (_isWater(state, p) && !_occupied(state, p) && !(land != null && closed.contains(land.ownerAt(p)))) return p;
         }
       }
     }
     return null;
   }
 
-  /// Whether a passenger of [playerId] could step onto [target] (free land).
+  /// Whether a passenger of [playerId] could step onto [target] (free land, and not land that is closed to the player).
   static bool canLandOn(GameState state, String playerId, Position target) {
+    if (TerritoryRules.isClosedAt(state, playerId, target)) return false;
     if (!state.map.getTile(target).isWalkable && !state.hasDamAt(target)) return false;
     final x = target.x, y = target.y;
     final units = state.units;
@@ -69,7 +74,10 @@ class NavalRules {
       if (b.ownerID != playerId) foreign.add(key(b.position));
       if (b.type == BuildingType.dam) dams.add(key(b.position));
     }
+    final closed = TerritoryRules.closedOwners(state, playerId);
+    final land = closed.isEmpty ? null : Territory.of(state);
     return (target) {
+      if (land != null && closed.contains(land.ownerIdAt(target.x, target.y))) return false;
       final k = key(target);
       if (!state.map.getTile(target).isWalkable && !dams.contains(k)) return false;
       return !standing.contains(k) && !foreign.contains(k);

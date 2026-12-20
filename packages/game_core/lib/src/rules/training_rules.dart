@@ -34,7 +34,7 @@ class TrainingRules {
     // Boats are launched on a free water tile beside the building, never on
     // the land tile of the harbour itself.
     final spawn = UnitFactory.createUnit(unitType, building.position, ownerID: playerId).isNaval
-        ? NavalRules.spawnTile(state, building.position)
+        ? NavalRules.spawnTile(state, building.position, playerId)
         : building.position;
     if (spawn == null) return ActionResult.fail(state, ActionError.noSpawnTile);
     var paid = resources;

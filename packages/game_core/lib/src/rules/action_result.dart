@@ -135,6 +135,10 @@ enum ActionError {
   /// A building put up without a unit (`BuildAt`) only goes on land of the player.
   notOwnTerritory,
 
+  /// The way leads over the land of a player at peace or in a pact: it is closed (war opens it, a pact allows no war). The
+  /// war prompt asks `TerritoryRules.ownersToCross` whom to fight.
+  borderClosed,
+
   /// A new city cannot be founded on the tiles of a city.
   tooCloseToCity,
 

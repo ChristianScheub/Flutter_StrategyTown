@@ -13,6 +13,9 @@ import '../models/map/tile.dart';
 import '../models/units/unit.dart';
 import 'combat_rules.dart';
 import 'diplomacy_rules.dart';
+import 'territory.dart';
+import 'territory_rules.dart';
+import 'territory_source.dart';
 import 'tile_area.dart';
 
 /// Where a unit can walk. A unit moves one tile at a time (up, down, left or
@@ -24,6 +27,9 @@ import 'tile_area.dart';
 /// walked through; hostile towers, fortresses and flak towers block like
 /// walls (they are attacked, never entered). Own units and buildings do not block. Because walls and
 /// water block, a closed wall line really keeps enemy walkers out.
+///
+/// The land of a player the unit is at peace or in a pact with is closed to it, for every kind of unit (see
+/// [TerritoryRules.closedOwners]): such a tile cannot be entered, whatever it is. War, an alliance and unclaimed land are open.
 class PathFinder {
   PathFinder._();
 
@@ -865,6 +871,11 @@ class _Context {
 
   // What the searches ask of the unit on every tile, worked out once per unit.
   bool _air = false, _naval = false, _captures = false;
+
+  /// The players whose land is closed to the owner of the unit, and the territory that says whose land a tile is (null when
+  /// nobody's land is closed: the common case of a game in which everybody is at war or allied, and of a lone player).
+  Set<String> _closed = const {};
+  Territory? _land;
   Set<int> hostileUnits = {};
 
   /// What stands on each tile with a building (see [_BuildingTiles]).
@@ -931,6 +942,7 @@ class _Context {
             ctx._buildingsKept && hit._base == null && base == null) &&
         identical(hit.state.diplomacy, state.diplomacy) &&
         identical(hit.state.map, state.map) &&
+        identical(hit._land, ctx._land) &&
         (identical(hit.hostileUnits, ctx.hostileUnits) ||
             hit.hostileUnits.length == ctx.hostileUnits.length &&
                 hit.hostileUnits.containsAll(ctx.hostileUnits))) {
@@ -951,6 +963,11 @@ class _Context {
 
   _Context(this.state, Unit unit, [_Context? previous]) : _unit = unit {
     this.unit = unit;
+    final closed = TerritoryRules.closedOwners(state, unit.ownerID);
+    if (closed.isNotEmpty) {
+      _closed = closed;
+      _land = Territory.of(state);
+    }
     // One war check per owner, not per unit and building.
     final war = <String, bool>{};
     // The units of one owner stand together in the list: the last answer first.
@@ -1150,6 +1167,8 @@ class _Context {
     }
     final added = now.last.position;
     if (added.x != made.$2 || added.y != made.$3) return null;
+    // A building that claims land beyond its own tile moves borders: what the candidate knows of closed land is no more.
+    if (candidate._land != null && TerritorySource.of(now.last).radius > 0) return null;
     return candidate;
   }
 
@@ -1218,6 +1237,9 @@ class _Context {
   }
 
   _Enter _enterAt(int x, int y, int k, bool naval, bool captures) {
+    // The land of a player at peace or in a pact is closed to every kind of unit, aircraft and boats too.
+    final land = _land;
+    if (land != null && _closed.contains(land.ownerIdAt(x, y))) return _Enter.no;
     // Aircraft fly over terrain, walls and buildings.
     if (_air) return hostileUnits.contains(k) ? _Enter.no : _Enter.yes;
     final marks = buildingTiles.at(k, x, y);

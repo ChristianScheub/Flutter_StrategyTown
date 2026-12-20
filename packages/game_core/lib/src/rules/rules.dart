@@ -18,6 +18,8 @@ export 'healing_rules.dart';
 export 'research_rules.dart';
 export 'tech_trade_rules.dart';
 export 'territory.dart';
+export 'territory_expulsion.dart';
+export 'territory_rules.dart';
 export 'territory_source.dart';
 export 'tower_balance.dart';
 export 'trade_rules.dart';

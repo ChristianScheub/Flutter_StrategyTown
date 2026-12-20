@@ -12,6 +12,7 @@ import 'naval_rules.dart';
 import 'path_finder.dart';
 import 'rule_helpers.dart';
 import 'terrain_events.dart';
+import 'territory_rules.dart';
 
 class MovementRules {
   MovementRules._();
@@ -49,8 +50,8 @@ class MovementRules {
     }
     final steps = PathFinder.reachable(state, unit, unit.actionsLeft)[target];
     if (steps == null) {
-      // Close enough but no route: a wall, a hostile building or terrain is in the way.
-      return ActionResult.fail(state, ActionError.noPath);
+      // Close enough but no route: the border, a wall, a hostile building or terrain is in the way.
+      return ActionResult.fail(state, TerritoryRules.closesTheWay(state, unit, target) ? ActionError.borderClosed : ActionError.noPath);
     }
 
 

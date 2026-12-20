@@ -42,6 +42,7 @@ import '../../rules/air_rules.dart';
 import '../../rules/diplomacy_rules.dart';
 import '../../rules/event_rules.dart';
 import '../../rules/heal_zones.dart';
+import '../../rules/territory_expulsion.dart';
 import '../../rules/healing_rules.dart';
 import '../../rules/research_rules.dart';
 import '../../rules/upkeep_rules.dart';
@@ -501,6 +502,10 @@ class GameState extends Equatable {
 
   /// Pacts run out and old proposals lapse.
   GameState withDiplomacyAged() => DiplomacyRules.endOfRound(this);
+
+  /// Units that stand on land they have no right to be on are moved out of it (see [TerritoryExpulsion]); once a round, after
+  /// the diplomacy has aged (a pact or a passage may have ended), in every diplomacy mode.
+  GameState withBordersSettled() => TerritoryExpulsion.settle(this).$1;
 
   /// Events: effects that ran out end, the event of the new round starts.
   GameState withEventsAdvanced() => EventRules.endOfRound(this);
@@ -1069,6 +1074,7 @@ class GameState extends Equatable {
         .cleanedCargo()
         .withHomelessTracked()
         .withDiplomacyAged()
+        .withBordersSettled()
         .withEventsAdvanced();
   }
 

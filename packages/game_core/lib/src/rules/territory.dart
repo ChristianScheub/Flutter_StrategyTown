@@ -62,8 +62,19 @@ final class Territory {
     return i < 0 ? null : sources[i];
   }
 
+  /// [ownerAt] for a tile given by its numbers (the path finder asks it for thousands of tiles and allocates no [Position]).
+  String? ownerIdAt(int x, int y) {
+    final t = _tiles.get(x, y);
+    if (t >= 0) return sources[t].ownerId;
+    final c = _claims.get(x, y);
+    return c < 0 ? null : sources[c].ownerId;
+  }
+
   /// Whether [p] is land of [playerId].
   bool isOwn(String playerId, Position p) => ownerAt(p) == playerId;
+
+  /// The players that own a building, and so may own land (worked out once per territory).
+  late final Set<String> owners = {for (final s in sources) s.ownerId};
 
   // ---- the territory of a state ---------------------------------------------------
 

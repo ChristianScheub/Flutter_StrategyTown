@@ -689,7 +689,7 @@ class HuntModule {
     // A harbour whose boats are put on that water (one between two waters
     // may put them on the other).
     bool launches(Position h) {
-      final spawn = NavalRules.spawnTile(s.state, h);
+      final spawn = NavalRules.spawnTile(s.state, h, me);
       return spawn == null || water.contains(_key(spawn.x, spawn.y));
     }
 
