@@ -36,6 +36,7 @@ class ClassicMapRenderer implements MapRenderer {
       passengers: input.passengers,
       controlsInsets: input.controlsInsets,
       showPosition: input.showPosition,
+      factions: input.factions,
       onFallback: input.onFallback);
 }
 

@@ -8,6 +8,7 @@ import 'package:flutter_city_frontend/services/settings_service.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_core/game_core.dart';
+import 'package:game_scenarios/game_scenarios.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../auto_harvest/test_world.dart';
@@ -104,9 +105,10 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('scenario-game')));
       await tester.pumpAndSettle();
       expect(find.byType(ScenarioMenuScreen), findsOneWidget);
-      expect(find.byKey(const ValueKey('scenario-europe')), findsOneWidget);
-      expect(find.textContaining('${europeNations.length} countries'), findsOneWidget);
-      expect(ScenarioInfo.all.length, 1);
+      expect(find.byKey(ValueKey('scenario-${europe2020.id}')), findsOneWidget);
+      expect(find.text(europe2020.title), findsOneWidget);
+      expect(find.text(europe2020.blurb), findsOneWidget);
+      expect(ScenarioCatalog.all.length, 1);
       await tester.tap(find.byKey(const ValueKey('back')));
       await tester.pumpAndSettle();
       expect(find.byType(StartScreen), findsOneWidget);
@@ -118,7 +120,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('scenario-game')));
       await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const ValueKey('scenario-europe')));
+      await tester.tap(find.byKey(ValueKey('scenario-${europe2020.id}')));
       await tester.pumpAndSettle();
       expect(find.byType(EuropeSetupScreen), findsOneWidget);
       expect(find.textContaining('You play Germany'), findsOneWidget);

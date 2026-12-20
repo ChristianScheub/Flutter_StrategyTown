@@ -1,3 +1,5 @@
+import 'package:game_world/game_world.dart' show RegionLayer;
+
 import '../agents/rule_based/ai_difficulty.dart';
 import '../agents/rule_based/ai_profile.dart';
 import '../models/game/game_setup.dart';
@@ -40,6 +42,9 @@ final class SiteStart extends StartKind {
 
   /// The factions, in the order the players are made; null: one per region ([Factions.perRegion]).
   final List<Faction>? factions;
+
+  /// The factions of the game on [layer]: the ones the scenario names, or one per region.
+  List<Faction> factionsOn(RegionLayer layer) => factions ?? Factions.perRegion(layer);
 
   /// The start resources of a faction are the ordinary start times `1 + resourcesPerExtraCity x (cities - 1)`. A first
   /// value, not tuned (moves into the start profile with PR 8).

@@ -7,9 +7,10 @@ import 'package:flutter/material.dart';
 import 'package:game_core/game_core.dart';
 
 import '../../widgets/mini_map.dart' show ExploredArea;
-import '../hud/nation_view.dart';
+import '../hud/faction_view.dart';
 import '../camera/iso_camera.dart';
 import '../render/profile.dart';
+import '../render/world_picture.dart';
 
 /// The mini map of the 3D map: the known world turned like the main view
 /// (a diamond), the part the main view shows as an outline, cities and
@@ -27,6 +28,9 @@ class MiniMap3D extends StatefulWidget {
   final Size size;
   final void Function(Position p) onJump;
 
+  /// The factions of the scenario, whose land is tinted in their colours (null: none).
+  final FactionView? factions;
+
   const MiniMap3D({
     super.key,
     required this.map,
@@ -37,6 +41,7 @@ class MiniMap3D extends StatefulWidget {
     required this.camera,
     required this.onJump,
     this.size = const Size(184, 112),
+    this.factions,
   });
 
   @override
@@ -79,73 +84,20 @@ class MiniMapFit {
 }
 
 class _MiniMap3DState extends State<MiniMap3D> {
-  ui.Image? _image;
-  Object? _imageKey;
-  int _ix0 = 0, _iy0 = 0;
-
-  static const _colors = {
-    TileType.grass: Color(0xFF7FA35A),
-    TileType.forest: Color(0xFF3E6B3A),
-    TileType.water: Color(0xFF3C6E9E),
-    TileType.mountain: Color(0xFF8C877F),
-  };
+  final WorldPicture _picture = WorldPicture();
 
   final _MiniMapDots _dots = _MiniMapDots();
 
   @override
   void dispose() {
-    _image?.dispose();
+    _picture.dispose();
     _dots.dispose();
     super.dispose();
   }
 
   void _ensureImage() {
-    final e = widget.explored;
-    if (e.count == 0) return;
-    // The map by identity: hashing its tiles for every frame cost more than
-    // drawing the image anew when a map with the same tiles comes along.
-    // Without fog of war the whole world is drawn (see ExploredArea.showWorld): only its box
-    // and the world matter then, not the map by identity (a building does not change a tile's
-    // type, and the map of a game changes with every building).
-    final key = e.showAll && e.box != null
-        ? Object.hash('all', e.frameMinX, e.frameMaxX, e.frameMinY, e.frameMaxY, widget.map.seed, widget.map.scenario)
-        : Object.hash(e.count, e.minX, e.maxX, e.minY, e.maxY, identityHashCode(widget.map));
-    if (key == _imageKey && _image != null) return;
-    final w = e.frameMaxX - e.frameMinX + 1, h = e.frameMaxY - e.frameMinY + 1;
-    if (w <= 0 || h <= 0 || w > 4096 || h > 4096) return;
-    final recorder = ui.PictureRecorder();
-    final canvas = Canvas(recorder);
-    // One pixel per tile, a square point on its pixel (exactly the pixel a
-    // 1x1 rectangle there fills); the tiles of one colour in one call: a call
-    // per tile cost more than everything else of a new round on large maps.
-    final byColour = <Color, List<double>>{};
-    final tinted = widget.map.scenario != null;
-    for (final p in e.shownTiles) {
-      var colour = _colors[widget.map.getTile(p).type] ?? const Color(0xFF555555);
-      if (tinted) {
-        // The countries of the Europe scenario, each in its colour.
-        final i = widget.map.nationIndexAt(p.x, p.y);
-        if (i >= 0) colour = NationView.tint(colour, i);
-      }
-      (byColour[colour] ??= [])
-        ..add(p.x - e.frameMinX + 0.5)
-        ..add(p.y - e.frameMinY + 0.5);
-    }
-    final paint = Paint()
-      ..strokeWidth = 1
-      ..strokeCap = StrokeCap.square;
-    for (final entry in byColour.entries) {
-      paint.color = entry.key;
-      canvas.drawRawPoints(ui.PointMode.points, Float32List.fromList(entry.value), paint);
-    }
-    final pic = recorder.endRecording();
-    final img = pic.toImageSync(w, h);
-    pic.dispose();
-    _image?.dispose();
-    _image = img;
-    _imageKey = key;
-    _ix0 = e.frameMinX;
-    _iy0 = e.frameMinY;
+    // The picture of what is shown, in the colours of the factions (no borders, no gold: at this size they only blur it).
+    _picture.ensure(widget.map, widget.explored, factions: widget.factions, borders: false, markOwn: false);
   }
 
   MiniMapFit _fit() {
@@ -192,9 +144,9 @@ class _MiniMap3DState extends State<MiniMap3D> {
           child: CustomPaint(
             size: widget.size,
             painter: _MiniMap3DPainter(
-              image: _image,
-              ix0: _ix0,
-              iy0: _iy0,
+              image: _picture.image,
+              ix0: _picture.originX,
+              iy0: _picture.originY,
               fit: fit,
               camera: widget.camera.copy(),
               myBuildings: widget.myBuildings,

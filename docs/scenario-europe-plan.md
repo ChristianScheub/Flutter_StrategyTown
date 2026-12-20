@@ -238,7 +238,7 @@ area; with fewer it is as before. Tests: `flutter_app/test/ui3d/shown_world_test
 
 ### Countries on the maps (owner's wish: "who is where")
 
-`flutter_app/lib/ui3d/hud/nation_view.dart` (`NationView`, only for the Europe scenario, null in every other
+`flutter_app/lib/ui3d/hud/faction_view.dart` (`FactionView`, since the scenario engine's PR 5 (it was `nation_view.dart`, `NationView`), only for the Europe scenario, null in every other
 game): a colour for each country (hues a golden angle apart over 285 degrees, none of them blue, because the
 sea is blue and a blue country looked like water in the first picture), the place of its name (the tile of the
 country nearest to the middle of its land), and what is written: the name and, without fog of war (or for the

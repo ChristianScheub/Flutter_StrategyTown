@@ -2,7 +2,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:game_core/game_core.dart';
-import 'package:game_scenarios/game_scenarios.dart';
 
 import '../../services/save_game_service.dart';
 import '../../services/settings_service.dart';
@@ -32,17 +31,18 @@ class StartFlow {
   /// from the set-up returns to the menu, Back from the menu to the start screen.
   static Future<void> scenarioGame(BuildContext context, WidgetRef ref) async {
     while (true) {
-      final scenario = await Navigator.of(context).push<ScenarioInfo>(MaterialPageRoute(builder: (_) => const ScenarioMenuScreen()));
+      final scenario = await Navigator.of(context).push<Scenario>(MaterialPageRoute(builder: (_) => const ScenarioMenuScreen()));
       if (scenario == null || !context.mounted) return;
-      final saved = await SettingsService.loadScenarioSetup(scenario.id);
+      // (what was chosen last time is kept by the map of the scenario until the set-up screens become one, PR 7)
+      final start = scenario.start;
+      final saved = await SettingsService.loadScenarioSetup(start is SiteStart ? start.mapId : scenario.id);
       if (!context.mounted) return;
       final setup = await Navigator.of(context).push<GameSetup>(MaterialPageRoute(builder: (_) => EuropeSetupScreen(initial: saved)));
       if (!context.mounted) return;
       if (setup == null) continue;
       await SettingsService.saveScenarioSetup(setup);
       // The scenario game starts through the starter (the free game through the façade); the map is loaded first.
-      final scenarioToStart = ScenarioCatalog.forSetup(setup);
-      final outcome = scenarioToStart == null ? null : await ref.read(gameStarterProvider).start(scenarioToStart, setup);
+      final outcome = await ref.read(gameStarterProvider).start(scenario, setup);
       if (outcome is StartBusy) return; // a start is already running: this tap is the second one
       if (outcome is StartFailed) debugPrint('The scenario could not be started: ${outcome.error}\n${outcome.trace}');
       if (outcome is! GameStarted) {

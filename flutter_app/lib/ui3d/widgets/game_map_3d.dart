@@ -18,7 +18,7 @@ import '../../widgets/mini_map.dart';
 import '../camera/iso_camera.dart';
 import '../hud/hud_style.dart';
 import '../hud/model_icon.dart';
-import '../hud/nation_view.dart';
+import '../hud/faction_view.dart';
 import '../hud/world_overview.dart' show WorldOverviewButton;
 import '../input/picking.dart';
 import '../input/tap_resolver.dart';
@@ -33,7 +33,7 @@ import '../render/city_zones.dart';
 import '../render/defense_view.dart';
 import '../render/event_marks.dart';
 import '../render/far_world_painter.dart';
-import '../render/world_image.dart';
+import '../render/world_picture.dart';
 import '../render/scene_painter.dart';
 import '../render/terrain_chunk.dart' show SeenLookup;
 import '../render/terrain_field.dart';
@@ -145,6 +145,9 @@ class GameMap3D extends StatefulWidget {
   /// the map moves just far enough to show them.
   final ValueListenable<List<Rect>>? covered;
 
+  /// The factions of the scenario (their colours on the far view and the mini map, their names on the far view); null: none.
+  final FactionView? factions;
+
   const GameMap3D({
     super.key,
     this.controller,
@@ -185,6 +188,7 @@ class GameMap3D extends StatefulWidget {
     this.cityZones,
     this.defense,
     this.eventMarks,
+    this.factions,
   });
 
   /// The 3D map with everything [map] was given; [map] itself is the
@@ -204,6 +208,7 @@ class GameMap3D extends StatefulWidget {
           CityZoneView? cityZones,
           DefenseView? defense,
           EventMarks? eventMarks,
+          FactionView? factions,
           void Function(Position at, UnitType type)? onTroopTap,
           Set<String> passengers = const {}}) =>
       GameMap3D(
@@ -246,6 +251,7 @@ class GameMap3D extends StatefulWidget {
         cityZones: cityZones,
         defense: defense,
         eventMarks: eventMarks ?? map.eventMarks,
+        factions: factions,
       );
 
   @override
@@ -339,7 +345,7 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
 
   /// The picture of the whole shown world, for the far view (made in the background while the
   /// map is zoomed out some way, see [_farPrefetch]).
-  final WorldImage _world = WorldImage();
+  final WorldPicture _world = WorldPicture();
 
   /// The world the map is zoomed out to see whole: the tiles that are shown (null: not known yet,
   /// then the zoom range is the old one).
@@ -347,6 +353,7 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
   List<FarCity> _farCities = const [];
   List<FarLabel> _farLabels = const [];
   List<Object?>? _farKey;
+  FactionView? _farFactions;
 
   /// Below this zoom the picture of the world is made in the background, so that it is there
   /// when the far view fades in (at [IsoCamera.farStart]).
@@ -1155,7 +1162,7 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
       final farAmount = _camera.farAmount;
       final farView = farAmount > 0 && explored != null;
       if (explored != null && _camera.zoom < _farPrefetch) {
-        _world.ensure(widget.map, explored, own: _ownNation(), background: true);
+        _world.ensure(widget.map, explored, factions: widget.factions, background: true);
       }
       if (farView) _updateFar(explored);
       final field = TerrainField(_tileAt);
@@ -1380,32 +1387,14 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
     return Rect.fromLTRB(e.frameMinX.toDouble(), e.frameMinY.toDouble(), e.frameMaxX + 1.0, e.frameMaxY + 1.0);
   }
 
-  List<Building>? _ownNationFor;
-  int? _ownNationIndex;
-
-  /// The country of the Europe scenario the player plays (the one its first own city stands in),
-  /// if this is that scenario.
-  int? _ownNation() {
-    if (widget.map.scenario == null) return null;
-    if (!identical(_ownNationFor, widget.buildings)) {
-      _ownNationFor = widget.buildings;
-      _ownNationIndex = null;
-      for (final b in widget.buildings) {
-        if (b.type != BuildingType.cityCenter) continue;
-        final i = widget.map.nationIndexAt(b.position.x, b.position.y);
-        if (i >= 0) _ownNationIndex = i;
-        break;
-      }
-    }
-    return _ownNationIndex;
-  }
-
   /// The marks and names of the far view, made again only when what they come from changes.
   void _updateFar(ExploredArea explored) {
     final key = [widget.buildings, widget.enemyBuildings, widget.map, explored.count, explored.showAll];
     final old = _farKey;
-    if (old != null && _sameAll(old, key)) return;
+    // (a view that says the same is the same: the provider may hand out a new one)
+    if (old != null && _sameAll(old, key) && _farFactions == widget.factions) return;
     _farKey = key;
+    _farFactions = widget.factions;
     // Only the cities (they number in the hundreds in a scenario, the other buildings in the
     // thousands), of the others only those the display shows.
     _farCities = [
@@ -1414,15 +1403,16 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
       for (final b in widget.buildings)
         if (b.type == BuildingType.cityCenter) FarCity(b.position, true),
     ];
-    if (widget.map.scenario != TileMap.europeScenario) {
+    final factions = widget.factions;
+    if (factions == null) {
       _farLabels = const [];
       return;
     }
-    final own = _ownNation();
+    final own = factions.own;
     _farLabels = [
-      for (var i = 0; i < europeNations.length; i++)
-        if (i == own || explored.shows(NationView.centerOf(i)))
-          FarLabel(europeNations[i].name, NationView.centerOf(i), europeNations[i].tiles, own: i == own),
+      for (var i = 0; i < factions.length; i++)
+        if (i == own || explored.shows(factions.centerOf(i)))
+          FarLabel(factions.nameOf(i), factions.centerOf(i), factions.tilesOf(i), own: i == own),
     ];
   }
 
@@ -1442,6 +1432,7 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
           camera: _camera,
           size: size,
           onJump: flyTo,
+          factions: widget.factions,
         ),
         if (widget.onOverview != null) ...[
           const SizedBox(height: 6),

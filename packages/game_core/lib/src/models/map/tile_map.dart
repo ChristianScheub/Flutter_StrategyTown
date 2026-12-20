@@ -65,8 +65,12 @@ class TileMap extends Equatable {
 
   /// The index in `europeNations` of the country the tile ([x], [y]) belongs to
   /// on the map of Europe, or -1 (sea, free land, or another kind of map). Interim, like the
-  /// countries in `europeNations`: it goes with the region layer (PR 5).
+  /// countries in `europeNations`: no display reads it any more (they ask the region layer and the factions); it goes with
+  /// the interim Europe data when the map comes from a file (Phase M).
   int nationIndexAt(int x, int y) => _world?.nationIndexAt(x, y) ?? -1;
+
+  /// The extent of the world of a fixed map (null: a generated world, which has no end the display could frame).
+  WorldFrame? get frame => _world?.frame;
 
   /// How the terrain is generated (see [WorldStyle]); part of what makes the
   /// map, like the [seed].

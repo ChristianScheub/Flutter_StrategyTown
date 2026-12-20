@@ -29,7 +29,7 @@ class FarLabel {
   const FarLabel(this.text, this.at, this.size, {this.own = false});
 }
 
-/// The far view of the map: the picture of the whole world ([WorldImage]), laid on the map with
+/// The far view of the map: the picture of the whole world ([WorldPicture]), laid on the map with
 /// the camera's own projection, so that it grows out of the terrain when the camera zooms out and
 /// turns upright with it, and over it the cities as small marks and the names of the countries.
 /// [amount] is how far the far view has faded in ([IsoCamera.farAmount]): while it is less than

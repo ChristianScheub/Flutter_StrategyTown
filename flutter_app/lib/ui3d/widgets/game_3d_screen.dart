@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:game_core/game_core.dart';
 
+import '../../providers/scenario_providers.dart';
 import '../../services/settings_service.dart';
 import '../../widgets/game_map.dart' show GameMapController;
 import '../../widgets/mini_map.dart';
@@ -121,6 +122,7 @@ class _Game3DScreenState extends ConsumerState<Game3DScreen> {
   Widget build(BuildContext context) {
     final gameState = ref.watch(gameStateProvider);
     final selection = ref.watch(resolvedSelectionProvider);
+    final factions = ref.watch(factionViewProvider);
     ref.listen<int>(gameGenerationProvider, (_, __) => _onNewGame(ref.read(gameStateProvider)));
     ref.listen<GameState>(gameStateProvider, (before, next) {
       _trackExplored(before, next);
@@ -155,7 +157,9 @@ class _Game3DScreenState extends ConsumerState<Game3DScreen> {
               buildings: gameState.buildings.where((b) => b.ownerID == me).toList(),
               cameraPosition: gameState.cameraPosition,
               explored: _explored,
-              onOverview: () => WorldOverview.show(_hudContext ?? context, gameState, gameState, _explored),
+              onOverview: () => WorldOverview.show(_hudContext ?? context, gameState, gameState, _explored,
+                  factions: factions),
+              factions: factions,
               selectedUnitId: selection.selectedUnitId,
               selectedBuildingId: selection.selectedBuildingId,
               selectedTilePosition: selection.selectedTilePosition,

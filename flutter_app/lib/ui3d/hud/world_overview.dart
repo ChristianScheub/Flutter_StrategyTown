@@ -8,9 +8,9 @@ import 'package:flutter/services.dart';
 import 'package:game_core/game_core.dart';
 
 import '../../widgets/mini_map.dart' show ExploredArea;
-import '../render/world_image.dart';
+import '../render/world_picture.dart';
 import 'hud_style.dart';
-import 'nation_view.dart';
+import 'faction_view.dart';
 
 /// A city on the world overview.
 class OverviewCity {
@@ -78,8 +78,8 @@ class WorldOverviewData {
   /// The smallest distance between two cities (0: no rule).
   final int cityGap;
 
-  /// The countries of the Europe scenario (colours, names, city counts); null in every other game.
-  final NationView? nations;
+  /// The factions of the scenario (colours, names, city counts); null in a game without one.
+  final FactionView? factions;
 
   const WorldOverviewData({
     required this.state,
@@ -88,14 +88,14 @@ class WorldOverviewData {
     required this.rivals,
     required this.links,
     required this.cityGap,
-    this.nations,
+    this.factions,
   });
 
   /// [real] is the game, [known] the game as the current player knows it
   /// (the same without fog of war). With fog of war only rival cities that
   /// were seen are shown, with the round they were last seen; without it
-  /// all of them (see [ExploredArea.showWorld]).
-  static WorldOverviewData of(GameState real, GameState known, ExploredArea explored) {
+  /// all of them (see [ExploredArea.showWorld]). [factions] is the view of the scenario's factions (null: none).
+  static WorldOverviewData of(GameState real, GameState known, ExploredArea explored, {FactionView? factions}) {
     final me = real.currentPlayerId;
     final names = CityArea.of(real);
     String ownerName(String id) => real.playerManager.getPlayer(id)?.name ?? id;
@@ -140,7 +140,7 @@ class WorldOverviewData {
         rivals: rivals,
         links: links,
         cityGap: real.cityGap,
-        nations: NationView.of(real));
+        factions: factions);
   }
 
   /// With very many rival cities (a game without fog of war shows all of them, and a
@@ -190,10 +190,11 @@ class WorldOverview extends StatelessWidget {
 
   const WorldOverview({super.key, required this.data});
 
-  /// Opens the overview over the map.
-  static Future<void> show(BuildContext context, GameState real, GameState known, ExploredArea explored) {
+  /// Opens the overview over the map. [factions] is the view of the scenario's factions (null: a game without one).
+  static Future<void> show(BuildContext context, GameState real, GameState known, ExploredArea explored,
+      {FactionView? factions}) {
     final theme = HudStyle.theme(Theme.of(context));
-    final data = WorldOverviewData.of(real, known, explored);
+    final data = WorldOverviewData.of(real, known, explored, factions: factions);
     return Navigator.of(context).push(PageRouteBuilder<void>(
       opaque: false,
       barrierColor: const Color(0xCC000000),
@@ -330,7 +331,7 @@ class WorldOverview extends StatelessWidget {
 
 /// The zoomed-out land with the cities and the lines between them, in a viewer to pan and zoom.
 ///
-/// The land is the [WorldImage], one picture. What is written and the marks are as large on the
+/// The land is the [WorldPicture], one picture. What is written and the marks are as large on the
 /// screen at every zoom of the viewer (the viewer scales its child, so they are drawn the other
 /// way round), and what is written is chosen by the zoom: the more is zoomed in, the more room
 /// there is, so more names fit. A name that would lie over another is left out.
@@ -354,7 +355,7 @@ class _MapViewState extends State<_MapView> {
   /// The zoom of the viewer, in steps (a quarter of an octave): the marks and names are made
   /// again when it moves from one step to the next.
   final ValueNotifier<double> _zoom = ValueNotifier(1);
-  final WorldImage _world = WorldImage();
+  final WorldPicture _world = WorldPicture();
 
   @override
   void initState() {
@@ -388,7 +389,7 @@ class _MapViewState extends State<_MapView> {
   @override
   Widget build(BuildContext context) {
     final data = widget.data;
-    _world.ensure(data.state.map, data.explored, own: data.nations?.own, background: true);
+    _world.ensure(data.state.map, data.explored, factions: data.factions, background: true);
     return LayoutBuilder(builder: (context, box) {
       final size = box.biggest;
       final world = data.bounds;
@@ -475,28 +476,28 @@ class _MapViewState extends State<_MapView> {
       ));
     }
 
-    void country(int i, NationView nv) {
-      final centre = NationView.centerOf(i);
-      // The own country is always named; the others where the display shows their land.
+    void country(int i, FactionView nv) {
+      final centre = nv.centerOf(i);
+      // The own faction is always named; the others where the display shows their land.
       if (i != nv.own && !data.explored.shows(centre)) return;
       final mine = i == nv.own;
       final full = nv.labelFor(i);
       final text = mine || z >= _MapView.countsFrom ? full : full.split('\n').first;
-      put(ValueKey('world-nation-${europeNations[i].id}'), text, mid(centre), mine ? 12 : 10,
-          mine ? NationView.ownBorder : const Color(0xE6FFFFFF),
+      put(ValueKey('world-faction-${nv.idOf(i)}'), text, mid(centre), mine ? 12 : 10,
+          mine ? FactionView.ownBorder : const Color(0xE6FFFFFF),
           weight: mine ? FontWeight.w700 : FontWeight.w500, width: 140);
     }
 
     // The own country first, then the own cities (what the player looks for), then the other
     // countries from the largest, then the way to the nearest rival cities and their names.
-    final nv = data.nations;
+    final nv = data.factions;
     if (nv?.own != null) country(nv!.own!, nv);
     for (final c in data.mine) {
       put(ValueKey('world-city-${c.id}'), c.name, mid(c.position), 11, const Color(0xFFBFD9FA), dy: 8, fromTop: true);
     }
     if (nv != null) {
-      final order = [for (var i = 0; i < europeNations.length; i++) if (i != nv.own) i]
-        ..sort((a, b) => europeNations[b].tiles.compareTo(europeNations[a].tiles));
+      final order = [for (var i = 0; i < nv.length; i++) if (i != nv.own) i]
+        ..sort((a, b) => nv.tilesOf(b).compareTo(nv.tilesOf(a)));
       for (final i in order) {
         country(i, nv);
       }
