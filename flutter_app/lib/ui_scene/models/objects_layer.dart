@@ -116,6 +116,7 @@ class ObjectsLayer implements SceneLayer, BusyLayer {
     if (scene == null || _disposed) return;
     final map = frame.input.map;
     final time = frame.time;
+    _updateUnitShadows(frame.viewRadius / 1.7, _uNodes.values);
     if (!identical(map, _lastMap) || frame.center != _lastCenter || frame.viewRadius != _lastRadius) {
       _lastMap = map;
       _lastCenter = frame.center;
@@ -291,10 +292,37 @@ class ObjectsLayer implements SceneLayer, BusyLayer {
       root.remove(c);
     }
     _tint(model, entry.ownerMaterial, _tone(_colors[id]!, _uViews[id]?.dimmed ?? false));
+    _setShadows(model, _unitShadows);
     root.add(model);
     _uModelled.add(id);
     final rig = AnimationRig.attach(objectId: id, modelId: entry.id, model: model);
     if (rig != null) _uAnim[id] = rig;
+  }
+
+  /// Whether units cast shadows: not when zoomed out, where a unit is a few pixels
+  /// and each one would be drawn again (all its parts) into every shadow cascade.
+  bool _unitShadows = true;
+
+  /// Camera distance beyond which units cast no shadow (back at 10 % less).
+  static const double unitShadowDistance = 30;
+
+  /// Whether units cast shadows at [cameraDistance], given the state [was].
+  static bool unitShadowsAt(double cameraDistance, {required bool was}) =>
+      cameraDistance <= (was ? unitShadowDistance * 1.1 : unitShadowDistance);
+
+  void _updateUnitShadows(double cameraDistance, Iterable<Node> units) {
+    final on = unitShadowsAt(cameraDistance, was: _unitShadows);
+    if (on == _unitShadows) return;
+    _unitShadows = on;
+    for (final n in units) {
+      _setShadows(n, on);
+    }
+  }
+
+  static void _setShadows(Node node, bool on) {
+    for (final n in node.meshNodes) {
+      n.shadowCastingMode = on ? ShadowCastingMode.on : ShadowCastingMode.off;
+    }
   }
 
   void _addTeamRing(Scene scene, String id, Color own) {
