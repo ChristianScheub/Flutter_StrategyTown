@@ -7,9 +7,11 @@
 // Until the start is rewritten (PR 3b, PR 4) both sides are the same code, so these
 // tests are green by construction; they exist so that the rewrite is proven against
 // the old behaviour in the same commit. The oracle runs on the current engine: no
-// engine change in a PR that relies on it alone (K-24). Delete this file with the
-// oracle after PR 4.
+// engine change in a PR that relies on it alone (K-24). (`initMultiPlayerGame`, which no
+// code called, is gone since PR 4: its test went with it.) Delete this file with the
+// oracle after PR 4 is merged and verified.
 import 'package:game_core/game_core.dart';
+import 'package:riverpod/riverpod.dart';
 import 'package:test/test.dart';
 
 import 'support/fingerprint.dart';
@@ -118,20 +120,51 @@ void main() {
     }
   });
 
-  group('the hot-seat game (initMultiPlayerGame) starts as the legacy start did', () {
-    for (final (names, ai) in [
-      (['Ada', 'Bob'], false),
-      (['Ada', 'Bob', 'Cy'], true),
-      (['Ada'], true),
-      (<String>[], false),
-    ]) {
-      test('${names.length} humans${ai ? ' and a computer player' : ''}', () {
-        final old = startMultiPlayer(names, includeAi: ai, seed: 4, via: StartVia.legacy);
-        final oldPrint = startFingerprint(old);
-        final fresh = startMultiPlayer(names, includeAi: ai, seed: 4);
-        expect(fresh.ok, old.ok);
-        expect(startFingerprint(fresh), equals(oldPrint));
-      });
+  group('the default profile of the game (what a tool or the player set before the start)', () {
+    // A handicap level as the default: players without a profile of their own get its head start. The legacy start read it
+    // through the orchestrator at the time, the new one has it carried in the plan.
+    ProviderContainer withDefault() {
+      final c = ProviderContainer();
+      addTearDown(c.dispose);
+      c.read(gameStateProvider.notifier).setAiProfile(AiDifficulty.mediumEnhanced.profile);
+      return c;
+    }
+
+    test('a computer-only game', () {
+      for (final players in [1, 3]) {
+        _same((via) => startAiOnly(players: players, seed: 5, via: via, into: withDefault()));
+      }
+    });
+
+    test('a custom game', () {
+      _same((via) => startCustom([PlayerConfig.human('Ada'), PlayerConfig.ai('Bot'), PlayerConfig.ai('Bot 2')], seed: 6, via: via, into: withDefault()));
+    });
+
+    test('a free game with an opponent whose level does not resolve', () {
+      _same((via) => startFree(setup: const GameSetup(levels: ['nonsense', 'easy']), seed: 7, via: via, into: withDefault()));
+    });
+  });
+
+  group('the distance of a custom game', () {
+    test('is told to the start (the old one took the distance of the game started before on the same service)', () {
+      for (final distance in StartDistance.values) {
+        final c = ProviderContainer();
+        addTearDown(c.dispose);
+        startAiOnly(players: 0, distance: distance, via: StartVia.legacy, into: c);
+        final old = startFingerprint(startCustom([PlayerConfig.human('A'), PlayerConfig.human('B')], seed: 3, via: StartVia.legacy, into: c));
+        final fresh = startFingerprint(startCustom([PlayerConfig.human('A'), PlayerConfig.human('B')], seed: 3, distance: distance));
+        expect(fresh, old, reason: distance.name);
+      }
+    });
+  });
+
+  group('the computer-only game with more players on both world styles', () {
+    for (final style in WorldStyle.values) {
+      for (final players in [6, 8]) {
+        test('$players players, ${style.name}', () {
+          _same((via) => startAiOnly(players: players, worldStyle: style, distance: StartDistance.medium, seed: 21, via: via));
+        });
+      }
     }
   });
 

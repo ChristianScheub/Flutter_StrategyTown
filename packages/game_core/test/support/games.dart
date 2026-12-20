@@ -97,29 +97,14 @@ Game startCustom(
   int seed = 1,
   StartVia via = StartVia.current,
   ProviderContainer? into,
+  StartDistance distance = StartDistance.near,
 }) {
   resetGlobals(seed: seed);
   final c = _container(into);
   final ok = switch (via) {
-    StartVia.current => c.read(initGameForGuiServiceProvider).initCustomGame(playerConfigs: players),
+    // (The old start took the distance of the game started before on the same service; the new one is told.)
+    StartVia.current => c.read(initGameForGuiServiceProvider).initCustomGame(playerConfigs: players, distance: distance),
     StartVia.legacy => c.read(legacyInitGameProvider).initCustomGame(playerConfigs: players),
-  };
-  return Game(c, ok);
-}
-
-/// A game with several human players and optionally one computer player (`initMultiPlayerGame`;
-/// no caller in the app, deleted in PR 4: its test goes with it).
-Game startMultiPlayer(
-  List<String> names, {
-  bool includeAi = false,
-  int seed = 1,
-  StartVia via = StartVia.current,
-}) {
-  resetGlobals(seed: seed);
-  final c = _container(null);
-  final ok = switch (via) {
-    StartVia.current => c.read(initGameForGuiServiceProvider).initMultiPlayerGame(playerNames: names, includeAI: includeAi),
-    StartVia.legacy => c.read(legacyInitGameProvider).initMultiPlayerGame(playerNames: names, includeAI: includeAi),
   };
   return Game(c, ok);
 }

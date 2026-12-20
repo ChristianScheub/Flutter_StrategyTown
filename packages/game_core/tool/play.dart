@@ -60,8 +60,7 @@ void main(List<String> args) {
   GameRng.seed(seed);
   final c = ProviderContainer();
   final init = c.read(initGameForGuiServiceProvider);
-  init.initAITestGame(aiPlayerCount: 0, distance: distance, worldStyle: args.contains('--classic') ? WorldStyle.classic : WorldStyle.realistic); // sets the spawn distance
-  init.initCustomGame(playerConfigs: [
+  init.initCustomGame(distance: distance, playerConfigs: [
     for (var k = 1; k <= humans; k++) PlayerConfig.human(k == 1 ? 'You' : 'Player $k', playerId: 'human_player_$k'),
     for (var i = 0; i < levels.length; i++) PlayerConfig.ai('AI ${i + 1}', playerId: 'ai_player_${i + 1}'),
   ]);

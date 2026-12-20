@@ -121,7 +121,7 @@ class Rig {
   /// Starts a game of two humans at one device (the player changes without a new game).
   void startHotSeat(int seed) {
     GameRng.seed(seed);
-    expect(starter.initMultiPlayerGame(playerNames: ['Anna', 'Ben']), isTrue);
+    expect(starter.initCustomGame(playerConfigs: [PlayerConfig.human('Anna'), PlayerConfig.human('Ben')]), isTrue);
   }
 
   /// Starts a game of computer players only (as `main_3d.dart` can).

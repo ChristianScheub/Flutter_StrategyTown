@@ -1,6 +1,7 @@
 import '../../models/game/game_events.dart';
 import '../../models/game/game_setup.dart';
 import '../../models/game/game_state.dart';
+import 'start_options.dart';
 
 /// The options of a set-up as plain functions on the game state: one per option, each one pure (a new state, or the
 /// same one when nothing changes). The notifier's setters delegate to them and [apply] is their composition, so
@@ -26,11 +27,14 @@ abstract final class SetupOptions {
 
   /// All the options of [setup] applied to [s], in the order the starts have always applied them: fog of war, city
   /// spacing, deep diplomacy, events, and the sky (which only strikes when events are on).
-  static GameState apply(GameState s, GameSetup setup) {
-    var next = fogOfWar(s, setup.fogOfWar);
-    next = cityGap(next, setup.citySpacing.gap);
-    next = diplomacyDeep(next, setup.diplomacy == DiplomacyMode.deep);
-    next = eventFrequency(next, setup.events);
-    return skyFrequency(next, setup.events.isOn ? setup.sky : EventFrequency.off);
+  static GameState apply(GameState s, GameSetup setup) => applyTo(s, StartOptions.of(setup));
+
+  /// The same for options that are already resolved (see [StartOptions]).
+  static GameState applyTo(GameState s, StartOptions options) {
+    var next = fogOfWar(s, options.fogOfWar);
+    next = cityGap(next, options.cityGap);
+    next = diplomacyDeep(next, options.diplomacyDeep);
+    next = eventFrequency(next, options.events);
+    return skyFrequency(next, options.sky);
   }
 }

@@ -36,8 +36,9 @@ for set in default classic options; do
   for side in base head; do "set_$set" "$WORK/$side" "$OUT/$side.$set.txt"; done
 done
 
-# The per-game times and the closing "total N ms" line are timings, not results.
-strip() { sed -E 's/ *\([0-9]+ ms\)//; /^total [0-9]+ ms$/d' "$1"; }
+# Only the result lines count: one `players N seed S: winner ..., final <checksum>, rounds <checksum>, ids <n>` per game (the
+# per-game time is a timing, not a result). What a start prints on the way is log noise: the start was rewritten and prints less.
+strip() { grep '^players' "$1" | sed -E 's/ *\([0-9]+ ms\)//'; }
 games=0
 for set in default classic options; do
   if ! grep -q '^players' "$OUT/base.$set.txt"; then echo "no output from the base run of set $set:"; tail -5 "$OUT/base.$set.txt"; ok=0; continue; fi

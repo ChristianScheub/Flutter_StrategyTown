@@ -1,11 +1,10 @@
 // The AI profile table of a start, and a start that must not depend on what ran before it
 // in the same container (K-03, B1, D-28, D-45).
 //
-// Which level and which play style every computer player ends up with is not in the saved
-// state (the play style lives only in the orchestrator), so it is tested through the
-// notifier, as the orchestrator holds it. These tests characterise TODAY's behaviour; the
-// start rewrite (PR 3a, 3b, 4) must keep the table and fixes the known stale-profile leak
-// (the skipped tests below are switched on when the starts go through `adoptGame`, PR 3b and PR 4: from PR 3a on a LOADED game clears them).
+// Which level and which play style every computer player ends up with is not in the orchestrator's memory alone: the state
+// records it (`aiLevels`, `aiStyles`), and these tests read it through the notifier, as the orchestrator holds it. They
+// characterise the start (PR 1) and keep it through the rewrite: since PR 4 every start goes through `adoptGame`, which clears
+// the profiles of the game before (the stale-profile leak B1); the one test left skipped is a design choice, not a leak.
 import 'package:game_core/game_core.dart';
 import 'package:riverpod/riverpod.dart';
 import 'package:test/test.dart';
@@ -97,7 +96,7 @@ void main() {
       used.container.read(gameControllerProvider).setAiDifficulty('hardRules');
       final again = startFree(setup: const GameSetup(levels: ['nonsense']), into: used.container);
       expect(profileTable(again).values.single, _row('-', 'easy'));
-    }, skip: 'known leak (B1): the default profile survives a new game; fixed when the starts go through adoptGame (PR 3b and PR 4, D-45)');
+    }, skip: 'by design: the default profile of the game (what `setAiDifficulty` sets) stays across games; only a level that does not resolve falls back to it (D-45)');
   });
 
   group('starting twice in one container equals a fresh start', () {
@@ -136,7 +135,7 @@ void main() {
       final again = startFingerprint(startAiOnly(players: 2, seed: 4, into: used.container));
       final fresh = startFingerprint(startAiOnly(players: 2, seed: 4));
       expect(again, equals(fresh));
-    }, skip: 'known leak (B1): per-player profiles survive a new game; fixed when the starts go through adoptGame (PR 3b and PR 4, D-28, D-45)');
+    });
 
     test('a free game with an unresolvable level after a free game with play styles', () {
       final used = startFree(setup: const GameSetup(levels: ['hardRules', 'hardRules'], styles: ['rusher', 'turtle']));
@@ -144,6 +143,6 @@ void main() {
       final again = startFingerprint(startFree(setup: setup, into: used.container));
       final fresh = startFingerprint(startFree(setup: setup));
       expect(again, equals(fresh));
-    }, skip: 'known leak (B1): per-player profiles survive a new game; fixed when the starts go through adoptGame (PR 3b and PR 4, D-28, D-45)');
+    });
   });
 }
