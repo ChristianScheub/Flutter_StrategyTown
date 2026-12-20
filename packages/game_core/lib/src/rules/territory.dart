@@ -73,6 +73,16 @@ final class Territory {
   /// Whether [p] is land of [playerId].
   bool isOwn(String playerId, Position p) => ownerAt(p) == playerId;
 
+  /// Calls [visit] with the tile and the owner of every tile that belongs to somebody (the order of the tiles is not specified).
+  /// What the map layer draws its borders from.
+  void forEachClaimed(void Function(int x, int y, String owner) visit) {
+    // A building tile is its owner's whatever claim lies under it.
+    _tiles.forEachCell((x, y, i) => visit(x, y, sources[i].ownerId));
+    _claims.forEachCell((x, y, i) {
+      if (_tiles.get(x, y) < 0) visit(x, y, sources[i].ownerId);
+    });
+  }
+
   /// The players that own a building, and so may own land (worked out once per territory).
   late final Set<String> owners = {for (final s in sources) s.ownerId};
 
@@ -208,7 +218,7 @@ final class _ClaimGrid {
     return _ClaimGrid._(x0, y0, Position.floorShift(maxX, _shift) - x0 + 1, Position.floorShift(maxY, _shift) - y0 + 1);
   }
 
-  static const _shift = 5, _mask = 31, _cells = 1024;
+  static const _shift = 5, _mask = 31, _cells = 1024, _side = 32;
 
   /// More than the number of buildings in any game: keeps a distance and an index apart in one number.
   static const _indexRange = 1 << 20;
@@ -236,6 +246,22 @@ final class _ClaimGrid {
     final cx = Position.floorShift(x, _shift) - _x0, cy = Position.floorShift(y, _shift) - _y0;
     assert(cx >= 0 && cx < _w && cy >= 0 && cy < _h, 'the tile $x,$y lies outside the grid of the territory');
     return _chunks[cy * _w + cx] ??= Int32List(_cells)..fillRange(0, _cells, -1);
+  }
+
+  /// Calls [visit] with the tile and the value of every tile that has one.
+  void forEachCell(void Function(int x, int y, int value) visit) {
+    for (var cy = 0; cy < _h; cy++) {
+      for (var cx = 0; cx < _w; cx++) {
+        final chunk = _chunks[cy * _w + cx];
+        if (chunk == null) continue;
+        // A product, not a shift: on the web a shift works on 32 bits unsigned, and the chunk indices are negative left of 0.
+        final x0 = (_x0 + cx) * _side, y0 = (_y0 + cy) * _side;
+        for (var i = 0; i < _cells; i++) {
+          final v = chunk[i];
+          if (v >= 0) visit(x0 + (i >> _shift), y0 + (i & _mask), v);
+        }
+      }
+    }
   }
 
   /// Gives the tile to [index] unless it already has a value; whether it did.

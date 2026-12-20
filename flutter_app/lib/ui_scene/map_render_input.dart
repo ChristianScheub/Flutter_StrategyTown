@@ -7,6 +7,7 @@ import '../ui3d/camera/iso_camera.dart' show TileRect;
 import '../ui3d/hud/faction_view.dart' show FactionView;
 import '../ui3d/plan/wall_plan_draft.dart' show WallPlanView;
 import '../ui3d/render/city_zones.dart';
+import '../ui3d/render/territory_view.dart';
 import '../ui3d/render/defense_view.dart';
 import '../ui3d/render/scene_painter.dart' show PlacementGhost;
 import '../ui3d/widgets/game_map_3d.dart' show MapTileInput;
@@ -28,6 +29,9 @@ class MapRenderInput {
   final ValueListenable<List<Rect>>? covered;
   final DefenseView? defense;
   final CityZoneView? cityZones;
+
+  /// The borders of the land the player knows (null: none, or the layer is off).
+  final TerritoryView? territory;
   final Position? focusTarget;
   final Set<Position>? attackTargets;
   final void Function(Position at, UnitType type)? onTroopTap;
@@ -50,6 +54,7 @@ class MapRenderInput {
     this.covered,
     this.defense,
     this.cityZones,
+    this.territory,
     this.focusTarget,
     this.attackTargets,
     this.onTroopTap,

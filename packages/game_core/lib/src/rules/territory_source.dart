@@ -69,19 +69,22 @@ final class TerritorySource {
 
   /// What [b] claims: its tier and the radius, by its type and its effective level (a city by its level, like [CityArea]). The one
   /// exhaustive switch over [BuildingType]: a new building type has to say what it claims.
-  static (SourceTier, int) claimOf(Building b) {
-    final level = b.effectiveLevel;
-    return switch (b.type) {
-      BuildingType.cityCenter => (SourceTier.city, CityArea.claimRadiusFor(b.level)),
+  static (SourceTier, int) claimOf(Building b) => claimFor(b.type, level: b.level, effectiveLevel: b.effectiveLevel);
+
+  /// What a building of [type] claims at [level] ([effectiveLevel]: the level that counts for outposts and towers). Needs no
+  /// building: the build preview asks it for a building that does not exist yet.
+  static (SourceTier, int) claimFor(BuildingType type, {int level = 1, int effectiveLevel = 1}) {
+    return switch (type) {
+      BuildingType.cityCenter => (SourceTier.city, CityArea.claimRadiusFor(level)),
       BuildingType.fortress => (SourceTier.fortification, ClaimBalance.fortressRadius),
       BuildingType.defensiveTower => (
           SourceTier.fortification,
-          ClaimBalance.grown(ClaimBalance.towerRadius, ClaimBalance.towerGrowthLevels, level)
+          ClaimBalance.grown(ClaimBalance.towerRadius, ClaimBalance.towerGrowthLevels, effectiveLevel)
         ),
       BuildingType.harbour => (SourceTier.outpost, ClaimBalance.harbourRadius),
       BuildingType.farm || BuildingType.mine || BuildingType.lumberCamp => (
           SourceTier.outpost,
-          ClaimBalance.grown(ClaimBalance.outpostRadius, ClaimBalance.outpostGrowthLevels, level)
+          ClaimBalance.grown(ClaimBalance.outpostRadius, ClaimBalance.outpostGrowthLevels, effectiveLevel)
         ),
       BuildingType.warehouse ||
       BuildingType.barracks ||

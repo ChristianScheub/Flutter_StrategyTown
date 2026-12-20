@@ -31,6 +31,7 @@ import '../ui3d/hud/weather_report.dart';
 import '../ui3d/render/city_zones.dart';
 import '../ui3d/render/defense_view.dart';
 import '../ui3d/render/event_marks.dart';
+import '../ui3d/render/territory_view.dart';
 import '../ui3d/render/scene_painter.dart' show OwnerColors;
 import '../ui3d/troops/troop.dart';
 import '../ui3d/render/scene_painter.dart' show PlacementGhost;
@@ -78,6 +79,7 @@ import '../ui3d/army/march_cards.dart';
 import '../utils/unit_names.dart';
 import 'package:game_core/game_core.dart';
 import '../utils/amounts.dart';
+import '../ui3d/hud/territory_layer.dart';
 import '../ui3d/hud/world_overview.dart';
 import '../ui3d/hud/first_steps_view.dart';
 import '../ui3d/hud/hud_nav.dart';
@@ -325,6 +327,10 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
             moves: map.validMovePositions),
         cityZones: CityZoneView.of(gameState, gameState.currentPlayerId,
             unit: selection.selectedUnit, building: selection.selectedBuilding, pickFor: _sitePick(gameState)),
+        // The borders of the land the player knows: its perceived buildings, where it has been.
+        territory: ref.watch(territoryLayerProvider)
+            ? TerritoryView.of(_known(gameState), gameState.currentPlayerId, seen: _explored.mask, seenStamp: _explored.maskStamp)
+            : null,
         focusTarget: selection.selectedUnit == null ? null : _focusTarget,
         attackTargets: selection.selectedUnit == null
             ? const {}
@@ -1405,6 +1411,8 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
       founding: FoundingView.of(gameState, _known(gameState), selection.selectedUnit, reach: moves),
       exploreMarks: ExploreMark.of(gameState, ref.read(autoHarvestProvider)),
       eventMarks: EventMarks.of(gameState, gameState.currentPlayerId),
+      territoryOn: ref.watch(territoryLayerProvider),
+      onTerritory: () => ref.read(territoryLayerProvider.notifier).update((on) => !on),
       onOverview: () {
         final now = ref.read(gameStateProvider);
         WorldOverview.show(_dialogContext, now, _known(now), _explored, factions: ref.read(factionViewProvider));

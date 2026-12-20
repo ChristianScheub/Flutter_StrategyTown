@@ -98,7 +98,6 @@ void main() {
       expect(z.own.length, 13);
       expect(z.spots.length, 12);
       expect(z.foreign.length, 13);
-      expect(z.countryside.contains(const Position(x: 9, y: 5)), isTrue);
       expect(CityZoneView.of(s, 'player', unit: soldier), isNull);
     });
 

@@ -1,19 +1,33 @@
-import '../../ui3d/render/scene_painter.dart' show plannedGhosts;
+import 'package:game_core/game_core.dart' show Building, Unit;
+
+import '../../ui3d/render/scene_painter.dart' show OwnerColors, plannedGhosts;
 import '../scene_layer.dart';
 import 'defense_plan.dart';
 import 'event_plan.dart';
 import 'fog_layer.dart';
 import 'ghost_plan.dart';
 import 'plan_layer.dart';
+import 'territory_plan.dart';
 import 'travel_plan.dart';
 import 'zones_plan.dart';
 
 /// The overlay layers of the realistic map, in drawing order (lowest first):
-/// city zones and founding view, defence view, event marks, travel (routes,
+/// the borders of the land, city zones and founding view, defence view, event marks, travel (routes,
 /// destinations, exploring), what is being placed (ghost, planned buildings, wall
 /// plan) and the fog of war. Each lies on the ground and follows the terrain.
 /// The integrator adds `...overlayLayers()` to the layer list.
 List<SceneLayer> overlayLayers() => [
+      PlanLayer<TerritoryPlan>(
+        name: 'territory',
+        renderOrder: 0.9,
+        watch: (f) => [f.input.territory, f.input.map.enemyBuildings, f.input.map.enemyUnits],
+        planOf: (f) => TerritoryPlan.of(
+            f.input.territory,
+            OwnerColors.of({
+              for (final b in f.input.map.enemyBuildings ?? const <Building>[]) b.ownerID,
+              for (final u in f.input.map.enemyUnits ?? const <Unit>[]) u.ownerID,
+            })),
+      ),
       PlanLayer<ZonesPlan>(
         name: 'zones',
         renderOrder: 1,

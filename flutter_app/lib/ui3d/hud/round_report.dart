@@ -184,7 +184,31 @@ class RoundReport {
     out.addAll(rankNews(before, after, me));
     out.addAll(_diplomacyNews(before, after, me));
     out.addAll(borderNews(before, after, me, visible: visible));
+    out.addAll(landNews(before, after, me));
     return RoundReport(after.turn, me, out);
+  }
+
+  /// The land the player won and lost in the round, from the difference between the territory of the two states (a city that
+  /// was founded or grew, a source that fell or was taken). Only a display.
+  static List<ReportEntry> landNews(GameState before, GameState after, String me) {
+    final was = Territory.of(before), now = Territory.of(after);
+    if (identical(was, now)) return const [];
+    Set<int> tilesOf(Territory t) {
+      final out = <int>{};
+      t.forEachClaimed((x, y, owner) {
+        if (owner == me) out.add(Position.hashKey(x, y));
+      });
+      return out;
+    }
+
+    final before0 = tilesOf(was), after0 = tilesOf(now);
+    final gained = after0.difference(before0).length, lost = before0.difference(after0).length;
+    String tiles(int n) => '$n ${n == 1 ? 'tile' : 'tiles'}';
+    // Neutral words: the states are what the player knows, so a rival's land that is discovered can take tiles that were thought free.
+    return [
+      if (gained > 0) ReportEntry(ReportSection.done, Icons.flag_outlined, HudStyle.good, 'Your land grew by ${tiles(gained)}'),
+      if (lost > 0) ReportEntry(ReportSection.done, Icons.flag_outlined, HudStyle.gold, 'Your land shrank by ${tiles(lost)}'),
+    ];
   }
 
   /// Units moved out of land they had no right to be on in the round: mine (one line for each player whose land they stood on;

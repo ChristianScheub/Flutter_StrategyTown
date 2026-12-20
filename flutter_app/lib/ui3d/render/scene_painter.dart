@@ -14,6 +14,7 @@ import '../hud/rank_widgets.dart' show RankPainter;
 import 'ambient_clock.dart';
 import '../../widgets/founding_view.dart';
 import 'city_zones.dart';
+import 'territory_view.dart';
 import 'defense_view.dart';
 import 'event_marks.dart';
 import 'motion.dart';
@@ -98,6 +99,9 @@ class SceneOverlay {
   /// The city tiles, while they matter (null: not shown).
   final CityZoneView? zones;
 
+  /// The borders of the land the player knows (null: the layer is off, or there is none).
+  final TerritoryView? territory;
+
   /// Tower reach and enemy fire on the move tiles (null: none).
   final DefenseView? defense;
 
@@ -117,6 +121,7 @@ class SceneOverlay {
     this.exploring = const [],
     this.founding,
     this.zones,
+    this.territory,
     this.defense,
     this.events,
   });
@@ -432,24 +437,60 @@ class ScenePainter extends CustomPainter {
     return out;
   }
 
+  /// The borders of the land: a light tint on the outermost tiles and a line along the edge, in the colour of the owner; where
+  /// two players meet the line has both colours (the other one thinner, on top).
+  void _territory(Canvas canvas, TerritoryView v) {
+    final fill = Paint()..style = PaintingStyle.fill;
+    final line = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+    Color colorOf(String id) => colors.of(id, own: id == v.me);
+    // Every tile of the border is asked about; the screen is worked out once, not for each of them.
+    final shows = camera.tilesMayShow();
+    final tint = <String, Path>{};
+    for (final (p, owner) in v.band) {
+      if (shows(p.x, p.y)) (tint[owner] ??= Path()).addPath(_outline(p, inset: 0), Offset.zero);
+    }
+    for (final e in tint.entries) {
+      fill.color = colorOf(e.key).withValues(alpha: 0.13);
+      canvas.drawPath(e.value, fill);
+    }
+    final byOwner = <String, Path>{};
+    final inner = <String, Path>{};
+    for (final e in v.edges) {
+      if (!shows(e.x, e.y)) continue;
+      final path = _edge(Position(x: e.x, y: e.y), e.dx, e.dy);
+      (byOwner[e.owner] ??= Path()).addPath(path, Offset.zero);
+      final other = e.other;
+      if (other != null) (inner[other] ??= Path()).addPath(path, Offset.zero);
+    }
+    line
+      ..color = const Color(0x66000000)
+      ..strokeWidth = 4.4;
+    for (final path in byOwner.values) {
+      canvas.drawPath(path, line);
+    }
+    for (final e in byOwner.entries) {
+      line
+        ..color = colorOf(e.key)
+        ..strokeWidth = 2.6;
+      canvas.drawPath(e.value, line);
+    }
+    for (final e in inner.entries) {
+      line
+        ..color = colorOf(e.key)
+        ..strokeWidth = 1.1;
+      canvas.drawPath(e.value, line);
+    }
+  }
+
   void _cityZones(Canvas canvas, CityZoneView z, double pulse) {
     final fill = Paint()..style = PaintingStyle.fill;
     final line = Paint()
       ..style = PaintingStyle.stroke
       ..strokeCap = StrokeCap.round
       ..strokeJoin = StrokeJoin.round;
-    // Countryside: a dashed edge around city and countryside.
-    if (z.countryside.isNotEmpty) {
-      final rim = _dashed(_rim({...z.countryside, ...z.own}), 7, 6);
-      line
-        ..color = const Color(0x66000000)
-        ..strokeWidth = 3.6;
-      canvas.drawPath(rim, line);
-      line
-        ..color = _zoneGold.withValues(alpha: 0.85)
-        ..strokeWidth = 1.8;
-      canvas.drawPath(rim, line);
-    }
     // Own city tiles: a light gold fill and a solid edge.
     fill.color = _zoneGold.withValues(alpha: 0.16);
     for (final p in z.own) {
@@ -573,6 +614,8 @@ class ScenePainter extends CustomPainter {
       ..style = PaintingStyle.stroke
       ..strokeJoin = StrokeJoin.round;
     final pulse = 0.5 + 0.5 * math.sin(t * math.pi * 2 / 1.6);
+    final territory = overlay.territory;
+    if (territory != null) _territory(canvas, territory);
     final zones = overlay.zones;
     if (zones != null) _cityZones(canvas, zones, pulse);
     final founding = overlay.founding;
@@ -1054,6 +1097,24 @@ class ScenePainter extends CustomPainter {
           ..style = PaintingStyle.stroke
           ..strokeWidth = 2.4
           ..color = color.withValues(alpha: 0.9));
+    // What a tower or a fortress would claim: a dashed ring round the tiles of its diamond (the borders show the rest once it stands).
+    final (tier, reach) = TerritorySource.claimFor(g.type);
+    if (g.ok && tier == SourceTier.fortification) {
+      final ring = _dashed(
+          _rim({
+            for (var dx = -reach; dx <= reach; dx++)
+              for (var dy = -(reach - dx.abs()); dy <= reach - dx.abs(); dy++) Position(x: g.at.x + dx, y: g.at.y + dy),
+          }),
+          6,
+          5);
+      canvas.drawPath(
+          ring,
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 2.2
+            ..strokeCap = StrokeCap.round
+            ..color = color.withValues(alpha: 0.85));
+    }
     final ground = IsoProjection.toBase(g.at.x + 0.5, g.at.y + 0.5, field.standHeight(g.at.x, g.at.y));
     final probe = Building.create(g.type, g.at, ownerID: '');
     final box = Rect.fromLTRB(ground.dx - 60, ground.dy - 100, ground.dx + 60, ground.dy + 24);

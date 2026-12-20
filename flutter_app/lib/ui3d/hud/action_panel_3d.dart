@@ -260,6 +260,25 @@ class ActionPanel3D extends StatefulWidget {
         : 'Countryside of ${area.nameOf(home.id)}: farms, camps and mines get a bonus as it grows';
   }
 
+  /// Whose land [p] is and what applies to the player there (null: land nobody holds): the tile card of the borders. Only a
+  /// display: the rules are in `TerritoryRules` and `BuildRules`.
+  static String? landLine(GameState state, Position p) {
+    final me = state.currentPlayerId;
+    final owner = Territory.of(state).ownerAt(p);
+    if (owner == null) return null;
+    if (owner == me) return 'Your land';
+    final name = state.playerManager.getPlayer(owner)?.name ?? owner;
+    // What lets the troops in (or not); the rules of the border are TerritoryRules', the words only follow them.
+    final entry = TerritoryRules.isClosed(state, me, owner)
+        ? 'closed to your troops (war or a right of passage opens it)'
+        : switch (state.diplomacy.status(me, owner)) {
+            DiplomaticStatus.war => 'at war: open to your troops',
+            DiplomaticStatus.alliance => 'allied: open to your troops',
+            _ => 'right of passage: open to your troops',
+          };
+    return 'Land of $name, $entry; nobody builds or founds here';
+  }
+
   /// "Barracks need", "Defensive Towers need": the building in the plural.
   static String _theyNeed(BuildingType type) {
     final name = BuildingSpecs.of(type).name;
@@ -872,6 +891,10 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
             if (ActionPanel3D.zoneLine(widget.gameState, tile.position) case final zone?) ...[
               const SizedBox(height: 2),
               Text(zone, key: const ValueKey('zoneLine'), style: const TextStyle(color: HudStyle.gold, fontSize: 12.5)),
+            ],
+            if (ActionPanel3D.landLine(widget.known ?? widget.gameState, tile.position) case final land?) ...[
+              const SizedBox(height: 2),
+              Text(land, key: const ValueKey('landLine'), style: const TextStyle(color: HudStyle.muted, fontSize: 12.5)),
             ],
           ]),
         ),

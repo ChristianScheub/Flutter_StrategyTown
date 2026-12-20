@@ -106,6 +106,13 @@ class ExploredArea {
 
   int get count => _count;
 
+  /// What the borders on the map are masked by: the explored tiles, or nothing when the whole world is shown ([showAll], a game
+  /// without fog of war).
+  bool Function(int x, int y)? get mask => showAll ? null : (x, y) => contains(Position(x: x, y: y));
+
+  /// Changes whenever the answer of [mask] does.
+  Object get maskStamp => (showAll, _count);
+
   bool contains(Position p) {
     if (!_inRange(p.x, p.y)) return false;
     final block = _blocks[((p.x + _offset) >> 5) * _blocksPerSide + ((p.y + _offset) >> 5)];
