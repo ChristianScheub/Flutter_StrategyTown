@@ -36,7 +36,7 @@ class ObjectsLayer implements SceneLayer, BusyLayer, AnimatedLayer {
   final int maxPending;
   final int perFrame;
 
-  ObjectsLayer({required this.library, required this.table, this.maxPending = 3, this.perFrame = 3});
+  ObjectsLayer({required this.library, required this.table, this.maxPending = 6, this.perFrame = 12});
 
   static const _placeholderKey = '#block';
 

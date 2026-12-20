@@ -30,6 +30,9 @@ class _TexSet {
 
 /// What the layer knows about one chunk. The GPU objects are created lazily and
 /// only by [TerrainLayer]; the rest is plain data.
+/// What one go of [TerrainLayer._bakeOne] did.
+enum _Bake { nothing, unfinished, finished, firstTexture }
+
 class _Chunk {
   final ChunkKey key;
   ChunkMeshJob job;
@@ -130,8 +133,15 @@ class TerrainLayer implements SceneLayer, BusyLayer, AnimatedLayer {
 
   /// The budget (microseconds, meshes and baking together) for a frame whose
   /// previous frames took [frameMicros] on average, given the base [baseMicros].
-  static int budgetFor(double frameMicros, int baseMicros) =>
-      math.max(baseMicros, math.min(maxBudgetMicros, (frameMicros / 4).round()));
+  static int budgetFor(double frameMicros, int baseMicros, {bool starting = false}) => starting
+      ? math.max(baseMicros, math.min(startupBudgetMicros, (frameMicros * 0.6).round()))
+      : math.max(baseMicros, math.min(maxBudgetMicros, (frameMicros / 4).round()));
+
+  /// In the first [startupSeconds] after the layer starts, the ground may take more of each frame (a longer frame is no
+  /// harm while nobody is moving yet), so the sharp textures of the chunks near the camera are there sooner.
+  static const int startupBudgetMicros = 48000;
+  static const double startupSeconds = 8;
+  double _firstTime = -1;
 
   final ChunkBook<_Chunk> _book;
 
@@ -229,7 +239,8 @@ class TerrainLayer implements SceneLayer, BusyLayer, AnimatedLayer {
       _frameMicros = _frameMicros == 0 ? micros : _frameMicros * 0.9 + micros * 0.1;
     }
     _lastTime = frame.time;
-    _budget = budgetFor(_frameMicros, meshBudgetMicros + bakeBudgetMicros);
+    if (_firstTime < 0) _firstTime = frame.time;
+    _budget = budgetFor(_frameMicros, meshBudgetMicros + bakeBudgetMicros, starting: frame.time - _firstTime < startupSeconds);
     _clock
       ..reset()
       ..start();
@@ -323,14 +334,22 @@ class TerrainLayer implements SceneLayer, BusyLayer, AnimatedLayer {
     chunk.material = material;
   }
 
+  /// Pixels per side of the very first texture of a chunk: a quarter of the work of [coarseSize], so the ground has a
+  /// texture everywhere within a few frames of the start, before it is baked again at the size the view needs.
+  static const int firstSize = 128;
+
   void _stepBakes(TileMap map, double cx, double cz) {
-    // First every chunk gets a coarse texture (nearest first), so the ground is
-    // never a plain colour for long. Then the chunks near the camera are baked
-    // again at the size the view needs, nearest first.
+    // The first texture of a chunk is quick (a few milliseconds), so several fit into one frame.
+    while (_clock.elapsedMicroseconds < _budget && _bakeOne(map, cx, cz) == _Bake.firstTexture) {}
+  }
+
+  _Bake _bakeOne(TileMap map, double cx, double cz) {
+    // Three rounds, each one done for all chunks before the next starts: a first small texture where there is none,
+    // then the coarse size where the view wants at least that, then the detail size near the camera.
     _Chunk? next;
     var nextSide = 0;
     var best = double.infinity;
-    var needsCoarse = false;
+    var round = 4;
     for (final chunk in _book.values) {
       if (chunk.uploading) _busy = true;
       if (chunk.node == null || chunk.uploading || chunk.uploadFailures >= 2) continue;
@@ -342,29 +361,31 @@ class TerrainLayer implements SceneLayer, BusyLayer, AnimatedLayer {
       }
       final want = wantedSide(d, shown: chunk.shown?.side ?? 0, fine: textureSize, coarse: coarseSize);
       if (_useStored(chunk, want)) continue;
-      final wantsCoarse = chunk.shown == null;
-      if (wantsCoarse && !needsCoarse) {
-        needsCoarse = true;
+      final shown = chunk.shown?.side ?? 0;
+      final mine = shown == 0 ? 1 : (shown < math.min(want, coarseSize) ? 2 : 3);
+      if (mine > round) continue;
+      if (mine < round) {
+        round = mine;
         best = double.infinity;
       }
-      if (needsCoarse && !wantsCoarse) continue;
       if (d < best) {
         best = d;
         next = chunk;
-        nextSide = wantsCoarse ? math.min(want, coarseSize) : want;
+        nextSide = mine == 1 ? math.min(want, firstSize) : (mine == 2 ? math.min(want, coarseSize) : want);
       }
     }
-    if (next == null) return;
+    if (next == null) return _Bake.nothing;
     _busy = true;
     // A chunk that is already baking carries on with its own size.
     final bake = next.bake ??= baker.start(map, next.key, size: nextSide);
     while (!bake.isDone && _clock.elapsedMicroseconds < _budget) {
       bake.step(8);
     }
-    if (!bake.isDone) return;
+    if (!bake.isDone) return _Bake.unfinished;
     next.bake = null;
     next.uploading = true;
     unawaited(_upload(next, bake.rgba, bake.normalRgba, bake.size));
+    return bake.size <= firstSize ? _Bake.firstTexture : _Bake.finished;
   }
 
   /// Shows what the chunk already holds (or what the cache has) for the wanted [side] and

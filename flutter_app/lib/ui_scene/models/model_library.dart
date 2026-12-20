@@ -2,6 +2,7 @@ import 'package:flutter_scene/scene.dart';
 import 'package:vector_math/vector_math.dart' as vm;
 
 import 'model_manifest.dart';
+import 'texture_sharing.dart';
 
 const double _degreesToRadians = 0.017453292519943295;
 
@@ -20,7 +21,13 @@ abstract interface class ModelLibrary {
 /// scale, yaw and ground offset from the manifest.
 class SceneModelLibrary implements ModelLibrary {
   SceneModelLibrary(this.manifest, {Future<Node> Function(String path)? loader})
-      : _loader = loader ?? loadScene;
+      : _loader = loader ?? loadScene {
+    final folder = manifest.sharedTextures;
+    sharing = TextureSharing((slot, id) => _loader('assets/models/$folder/${slot}_$id.glb'));
+  }
+
+  /// The textures all models share (see `TextureSharing`).
+  late final TextureSharing sharing;
 
   /// Manifest that says which file, scale and placement each id uses.
   final ModelManifest manifest;
@@ -51,9 +58,28 @@ class SceneModelLibrary implements ModelLibrary {
     return wrapper;
   }
 
+  /// Starts loading the models of [modelIds] (and their textures), [parallel] at a time, so the map finds them ready. Never
+  /// throws; a model that fails is simply loaded again when it is asked for. [pause] is awaited between two models, so the
+  /// caller can let the app draw a frame in between.
+  Future<void> preload(Iterable<String> modelIds, {int parallel = 1, Future<void> Function()? pause}) async {
+    final queue = modelIds.toList();
+    Future<void> worker() async {
+      while (queue.isNotEmpty) {
+        final entry = manifest.byId(queue.removeAt(0));
+        if (entry == null) continue;
+        await (_templates[entry.id] ??= _load(entry.id, entry.file));
+        if (pause != null) await pause();
+      }
+    }
+
+    await Future.wait([for (var i = 0; i < parallel; i++) worker()]);
+  }
+
   Future<Node?> _load(String modelId, String file) async {
     try {
-      return await _loader('assets/models/$file');
+      final node = await _loader('assets/models/$file');
+      await sharing.apply(node, manifest.texturesOf(file));
+      return node;
     } on Object catch (error) {
       loadErrors[modelId] = error;
       return null;

@@ -80,6 +80,12 @@ double _hash(int x, int z, int salt) {
   return h / 2147483648.0;
 }
 
+/// The lattice values of the cell a noise point was in last (see `_RecipeGroundJob._vnCell`).
+class _Cell {
+  int ix = -0x40000000, iz = 0;
+  double a = 0, b = 0, c = 0, d = 0;
+}
+
 class _RecipeGroundJob implements GroundBakeJob {
   @override
   final int size;
@@ -292,6 +298,48 @@ class _RecipeGroundJob implements GroundBakeJob {
     return a + (b - a) * ux + (c - a) * uz + (a - b - c + d) * ux * uz;
   }
 
+  /// [_vn] for the pixels of a row: the four lattice values of the cell are kept in [cell] and only looked up again when
+  /// the point moves to another cell (a cell is 1 to 10 pixels wide), which saves most of the hashing. The same result.
+  double _vnCell(_Cell cell, double x, double z, int salt) {
+    final fx = x.floorToDouble();
+    final fz = z.floorToDouble();
+    final ix = fx.toInt();
+    final iz = fz.toInt();
+    if (ix != cell.ix || iz != cell.iz) {
+      cell
+        ..ix = ix
+        ..iz = iz
+        ..a = _lattice(ix, iz, salt)
+        ..b = _lattice(ix + 1, iz, salt)
+        ..c = _lattice(ix, iz + 1, salt)
+        ..d = _lattice(ix + 1, iz + 1, salt);
+    }
+    final tx = x - fx;
+    final tz = z - fz;
+    final ux = tx * tx * (3 - 2 * tx);
+    final uz = tz * tz * (3 - 2 * tz);
+    return cell.a + (cell.b - cell.a) * ux + (cell.c - cell.a) * uz + (cell.a - cell.b - cell.c + cell.d) * ux * uz;
+  }
+
+  /// [_fbm] with one [_Cell] per octave (the same result).
+  double _fbmCell(List<_Cell> cells, double x, double z, int salt, double scale) {
+    var total = 0.0;
+    var amp = 0.5;
+    var freq = scale;
+    for (var o = 0; o < cells.length; o++) {
+      total += amp * _vnCell(cells[o], x * freq, z * freq, salt + o * 13);
+      freq *= 2.03;
+      amp *= 0.5;
+    }
+    return total;
+  }
+
+  // Lattice caches of the per-pixel noises (see [_vnCell]).
+  final List<_Cell> _cFine = List.generate(3, (_) => _Cell());
+  final List<_Cell> _cStrata = List.generate(4, (_) => _Cell());
+  final _Cell _cMicro = _Cell(), _cBlades = _Cell(), _cBlades2 = _Cell(), _cTuft = _Cell();
+  final _Cell _cDirt = _Cell(), _cField = _Cell(), _cFoam = _Cell();
+
   /// Fractal noise; [scale] is the cell frequency per tile of the first octave.
   double _fbm(double x, double z, int salt, double scale, int octaves) {
     var total = 0.0;
@@ -337,11 +385,11 @@ class _RecipeGroundJob implements GroundBakeJob {
     final slope = _clamp01(math.sqrt(gx * gx + gz * gz) / 1.4);
 
     final big = _cv[3];
-    final fine = _fbm(wx, wz, 6, 6, 3);
-    final micro = _vn(wx * 12, wz * 12, 8);
+    final fine = _fbmCell(_cFine, wx, wz, 6, 6);
+    final micro = _vnCell(_cMicro, wx * 12, wz * 12, 8);
     // Isotropic grain at two scales: no stripes, so a lawn does not look mown.
-    final blades = 0.55 * _vn(wx * 26, wz * 26, 50) + 0.45 * _vn(wx * 44, wz * 44, 51);
-    final tuft = _vn(wx * 9, wz * 9, 52);
+    final blades = 0.55 * _vnCell(_cBlades, wx * 26, wz * 26, 50) + 0.45 * _vnCell(_cBlades2, wx * 44, wz * 44, 51);
+    final tuft = _vnCell(_cTuft, wx * 9, wz * 9, 52);
     final clump = _cv[6];
 
     // Grass: two greens, dry patches, blades and tufts.
@@ -362,7 +410,7 @@ class _RecipeGroundJob implements GroundBakeJob {
     final patch = _cv[5] + (micro - 0.5) * 0.08;
     final dirtShare = _clamp01((patch - 0.5) * 7) * (1 - slope);
     if (dirtShare > 0) {
-      final k = 0.85 + 0.3 * _vn(wx * 16, wz * 16, 23);
+      final k = 0.85 + 0.3 * _vnCell(_cDirt, wx * 16, wz * 16, 23);
       _mixRgb((_dirt[0] * (1 - micro) + _dirtDark[0] * micro) * k,
           (_dirt[1] * (1 - micro) + _dirtDark[1] * micro) * k,
           (_dirt[2] * (1 - micro) + _dirtDark[2] * micro) * k, dirtShare);
@@ -382,7 +430,7 @@ class _RecipeGroundJob implements GroundBakeJob {
       final rows = rowsAlongX ? wx : wz;
       final stripe = (math.sin(rows * 2 * math.pi * 6) + 1) / 2;
       final q = math.min(4, (tid * 5).floor());
-      final k = (0.72 + 0.5 * stripe) * (0.88 + fine * 0.3) * (0.9 + 0.2 * _vn(wx * 10, wz * 10, 91));
+      final k = (0.72 + 0.5 * stripe) * (0.88 + fine * 0.3) * (0.9 + 0.2 * _vnCell(_cField, wx * 10, wz * 10, 91));
       _mixTo(_fieldPalette[q], k, fieldShare);
     }
 
@@ -392,7 +440,7 @@ class _RecipeGroundJob implements GroundBakeJob {
           _clamp01(slope - 0.35) * 1.2 * _clamp01(h * 1.2 + 0.1),
     );
     if (rockShare > 0) {
-      final strata = 0.85 + 0.3 * _fbm(wx * 0.6, wz * 3.2, 12, 1.2, 4);
+      final strata = 0.85 + 0.3 * _fbmCell(_cStrata, wx * 0.6, wz * 3.2, 12, 1.2);
       final rr = (_rockLight[0] * (1 - fine) + _rockDark[0] * fine) * strata;
       final rg = (_rockLight[1] * (1 - fine) + _rockDark[1] * fine) * strata;
       final rb = (_rockLight[2] * (1 - fine) + _rockDark[2] * fine) * strata;
@@ -430,8 +478,11 @@ class _RecipeGroundJob implements GroundBakeJob {
     _r *= 1 - 0.12 * forestShare * fine;
     _g *= 1 - 0.12 * forestShare * fine;
     _b *= 1 - 0.12 * forestShare * fine;
-    final foam = _clamp01(1 - h.abs() / 0.045) * (0.6 + 0.4 * _vn(wx * 12, wz * 12, 61));
-    _mixTo(_foamColour, 1, foam * 0.55);
+    final shore = _clamp01(1 - h.abs() / 0.045);
+    if (shore > 0) {
+      final foam = shore * (0.6 + 0.4 * _vnCell(_cFoam, wx * 12, wz * 12, 61));
+      _mixTo(_foamColour, 1, foam * 0.55);
+    }
 
     final p = (j * size + i) * 4;
     _rgba[p] = _byte(_r);
