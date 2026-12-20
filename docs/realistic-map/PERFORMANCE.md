@@ -75,6 +75,15 @@ no Dart or engine function can be told apart. CPU questions need a real trace fr
   node tools/realistic-map/measure/analyze_trace.js out/run-idle.trace.json
   ```
 
+  More options of `measure.js`: `--zoomin N` (wheel notches before the phases: positive in, negative out, so
+  `--zoomin -6` is the zoomed-out view), `--shot 1` (a jpeg of the view per run, for picture comparisons; compare
+  two with `pngdiff.py a.png b.png` after converting to png, on macOS `sips -s format png a.jpg --out a.png`), `--mode profile` (CPU profile, summarised by
+  `analyze_profile.js <file> <main.dart.js.map>`), `--probe 1` (injects `glprobe.js`: counts draws, triangles and
+  instances per render pass and times the passes with GL timer queries; `glprobe_report.js` prints the table; the
+  timings are inflated by the queries, use them for the ranking of passes only). For builds that print `pace ...` in the
+  `?fps=1` readout the harness waits until nothing loads or bakes any more, so the phases measure the steady state. Use
+  `?idlefps=60&staticfps=0` in the address when measuring the frame time of a map that would otherwise run at the idle rate.
+
 ### Baseline (`main`, default settings)
 
 | Phase | fps | ms per frame |

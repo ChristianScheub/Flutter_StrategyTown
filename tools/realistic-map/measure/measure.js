@@ -3,7 +3,7 @@
 //
 //   node measure.js --save late.json [--url http://localhost:8765/] [--query "fps=1&cascades=2"]
 //        [--phases idle,pan,zoom,travel] [--secs 20] [--mode fps|trace|profile] [--out dir] [--label name]
-//        [--width 1280] [--height 700] [--dpr 0] [--shot 0|1]   (dpr 0: the screen's own ratio; else emulated)
+//        [--width 1280] [--height 700] [--dpr 0] [--shot 0|1] [--zoomin N] [--probe 0|1]   (dpr 0: the screen's own ratio; else emulated)
 //
 // One run = one fresh Chrome profile: the save is written into IndexedDB, the game is continued,
 // the scene is loaded until it stands still, then every phase runs for --secs seconds.
@@ -29,6 +29,8 @@ const out = opt('out', '.');
 const label = opt('label', 'run');
 const savePath = opt('save', '');
 const shot = opt('shot', '1') === '1';
+const probe = opt('probe', '0') === '1'; // per-pass GPU timing, see glprobe.js
+const zoomIn = +opt('zoomin', 0); // wheel notches in before the picture (close-up shots)
 const url = `${base}?fps=1${query ? '&' + query : ''}`;
 
 // Enough for busy time per thread and the named slices of the page; the chattier categories
@@ -46,8 +48,8 @@ const TRACE_CATEGORIES = [
   browser.on((msg) => {
     if (msg.method === 'Runtime.consoleAPICalled' && msg.sessionId === page.sessionId) {
       const text = msg.params.args.map((a) => a.value ?? a.description ?? '').join(' ');
-      let m = /^scene-stats ([\d.]+) fps\s+(\d+) ms(?:\s+props (\d+) far (\d+))?(?:\s+objects (\d+) parts (\d+))?(?:\s+walls (\d+))?/.exec(text);
-      if (m) stats.push({ t: Date.now(), fps: +m[1], ms: +m[2], props: +m[3] || 0, far: +m[4] || 0, objects: +m[5] || 0, parts: +m[6] || 0, walls: +m[7] || 0 });
+      let m = /^scene-stats ([\d.]+) fps\s+(\d+) ms(?:\s+props (\d+) far (\d+))?(?:\s+objects (\d+) parts (\d+))?(?:\s+walls (\d+))?(?:\s+pace (\S+) (\S+))?/.exec(text);
+      if (m) stats.push({ t: Date.now(), fps: +m[1], ms: +m[2], props: +m[3] || 0, far: +m[4] || 0, objects: +m[5] || 0, parts: +m[6] || 0, walls: +m[7] || 0, pace: m[8] || '', anim: m[9] || '' });
       m = /^scene-stats ready (\S+) after (\d+) ms/.exec(text);
       if (m) ready.push(`${m[1]}:${m[2]}`);
     }
@@ -57,6 +59,7 @@ const TRACE_CATEGORIES = [
   const mouse = (type, x, y, extra = {}) => page.send('Input.dispatchMouseEvent', { type, x, y, button: 'left', buttons: type === 'mouseReleased' ? 0 : 1, clickCount: 1, ...extra });
   const click = async (x, y) => { await mouse('mouseMoved', x, y, { buttons: 0 }); await mouse('mousePressed', x, y); await mouse('mouseReleased', x, y); };
 
+  if (probe) await page.send('Page.addScriptToEvaluateOnNewDocument', { source: fs.readFileSync(path.join(__dirname, 'glprobe.js'), 'utf8') });
   await page.send('Page.navigate', { url });
   await page.emulate();
   log('navigated');
@@ -94,12 +97,21 @@ const TRACE_CATEGORIES = [
     if (!stats.length && Date.now() - loadStart > 45000) throw new Error('the realistic map did not start (no scene-stats in 45 s): check the click on Continue and the map style');
     const last = stats.slice(-8);
     const still = last.length === 8 && last.every((s) => s.props === last[0].props && s.parts === last[0].parts && s.objects === last[0].objects);
-    if ((still && Date.now() - loadStart > 20000) || Date.now() - loadStart > 150000) break;
+    // Builds that report their frame limit (`pace`): also wait until nothing loads or bakes any more
+    // (the map renders at the full rate while it does), so the phases measure the steady state.
+    const tail = stats.slice(-5);
+    const quiet = !tail.length || tail.every((s) => !s.pace) || (tail.length === 5 && tail.every((s) => s.pace !== 'full'));
+    if ((still && quiet && Date.now() - loadStart > 20000) || Date.now() - loadStart > 200000) break;
   }
   const loadSecs = Math.round((Date.now() - loadStart) / 1000);
   log('scene settled after', loadSecs, 's;', stats.length, 'readouts');
   await click(779, 193); // Understood (tip card)
   await sleep(3000);
+  if (zoomIn) { // positive: zoom in, negative: zoom out
+    const [w0, h0] = view.split('@')[0].split('x').map(Number);
+    for (let i = 0; i < Math.abs(zoomIn); i++) { await page.send('Input.dispatchMouseEvent', { type: 'mouseWheel', x: Math.round(w0 / 2), y: Math.round(h0 / 2), deltaX: 0, deltaY: zoomIn > 0 ? -60 : 60 }); await sleep(60); }
+    await sleep(8000); // the near models and the sharp ground load
+  }
   // A picture of what was measured; it never blocks a run.
   if (shot) await Promise.race([
     page.send('Page.captureScreenshot', { format: 'jpeg', quality: 80 }).then((r) => fs.writeFileSync(path.join(out, `${label}.jpg`), Buffer.from(r.data, 'base64'))),
@@ -157,7 +169,9 @@ const TRACE_CATEGORIES = [
       await page.send('Profiler.setSamplingInterval', { interval: 500 });
       await page.send('Profiler.start');
     }
+    if (probe) await page.eval('window.__glProbe.reset()');
     await drive(phase, secs * 1000);
+    if (probe) fs.writeFileSync(file + '.glprobe.json', await page.eval('JSON.stringify(window.__glProbe.dump())'));
     if (mode === 'trace') {
       const done = new Promise((res) => browser.on((m) => { if (m.method === 'Tracing.tracingComplete') res(m.params); }));
       await browser.send('Tracing.end');
@@ -187,7 +201,7 @@ const TRACE_CATEGORIES = [
       label, phase, mode, query, gl, view, loadSecs, secs,
       readouts: s.length, fpsMean: +(fps.reduce((a, b) => a + b, 0) / (fps.length || 1)).toFixed(1), fpsMedian: med(fps), fpsMin: fps[0] || 0,
       msMedian: med(s.map((x) => x.ms).sort((a, b) => a - b)),
-      props: last.props, far: last.far, objects: last.objects, parts: last.parts, walls: last.walls,
+      props: last.props, far: last.far, objects: last.objects, parts: last.parts, walls: last.walls, pace: last.pace, anim: last.anim,
     });
     console.log(JSON.stringify(results[results.length - 1]));
     await sleep(1500);
