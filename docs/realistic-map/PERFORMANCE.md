@@ -47,6 +47,7 @@ there are none). It is the memory of the performance work.
 | 268 | Units cast no shadow once the camera is further than 30 (10 % margin) | a unit has ~9 parts, each drawn again in every shadow cascade; at that zoom a unit is a few pixels and has its team ring |
 | 271 | Fast rounds (3 game changes in 4 s, no touch): 5 fps instead of 15 (`?fastfps=N`, 0 = off) | in trace 3 the main thread was saturated by drawing (125 ms per frame), starving the computer players; a lower rate leaves it time for the rounds. Expected to shorten autopilot rounds; **to be verified with a 20-round run (same save, with and without)** |
 | 272 | Terrain meshing and baking budget grows with the frame time (a quarter of it, 5-24 ms) | loading used 5 ms per frame; at 125 ms frames a 342 ms fine chunk took ~70 frames (~9 s). Now ~3x faster in slow-frame cases (the frames get ~20 % longer while loading). Needs a real check on the saved game |
+| 275 | Still buildings and units are drawn through shared instanced meshes (one per geometry + material, e.g. all farms of one owner); moving parts (mill, boats, planes) and block placeholders stay own nodes | estimate for a nation at round 80 (~75 buildings, ~32 units, ~9 parts each): ~1000 draw calls (each again per shadow cascade) down to roughly the number of distinct models x parts (~150-250). Looks the same in the city screenshot; `?fps=1` shows the draw call count (`objects N parts M`) |
 | 262 | Shadow cascades 3 / 2 / 1 by camera distance (24, 44); grass only 3 x 3 chunks when the view is wider than 50 tiles | fewer draw calls zoomed out (not measurable in software GL) |
 
 ## Rejected or not needed
@@ -59,7 +60,7 @@ there are none). It is the memory of the performance work.
 
 ## Ideas queue (next first)
 
-0. Buildings and units: about 9 parts each (one per material), drawn one by one and again per shadow cascade. Options: instance equal models (rigs for animated parts stay separate), or merge parts by material class with vertex colours (look risk). Big change.
+0. ~~Buildings and units~~ batched (see above). Merging parts into one primitive with vertex colours was rejected: the models use per-material textures, it would change the look.
 1. ~~Merge plant meshes of several chunks~~ done (3 x 3 groups). Next: check if bigger groups or merging the small-props groups further helps; read the real mesh count again in a trace.
 2. Fewer instanced meshes: merge parts of one model where they share a material.
 3. Instance buffer uploads (`bufferSubData`) with `cullInstances` while the camera moves: check cost; maybe cull per chunk instead.

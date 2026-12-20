@@ -54,13 +54,20 @@ class ObjectsLayer implements SceneLayer, BusyLayer {
 
   /// Number of drawn parts (one draw call each, again per shadow cascade) of all
   /// buildings and units now in the scene, and how many objects that is (for the readout).
-  int get partCount => [..._bNodes.values, ..._uNodes.values].fold(0, (n, node) => n + node.meshNodes.fold(0, (m, x) => m + (x.mesh?.primitives.length ?? 0)));
+  int get partCount =>
+      _batches.length + [..._bNodes.values, ..._uNodes.values].fold(0, (n, node) => n + node.meshNodes.fold(0, (m, x) => m + (x.mesh?.primitives.length ?? 0)));
   int get objectCount => _bNodes.length + _uNodes.length;
   final Map<String, (double, double, double)> _uLast = {};
 
   // Animated parts of the shown models (only objects with moving parts).
   final Map<String, AnimationRig> _bAnim = {};
   final Map<String, AnimationRig> _uAnim = {};
+
+  // Still models are drawn through shared instanced meshes: all parts with the
+  // same geometry and material (all farms of one owner, say) are one draw call.
+  final Map<(Geometry, Material), _Batch> _batches = {};
+  final Map<String, List<_Placed>> _bBatched = {};
+  final Map<String, List<_Placed>> _uBatched = {};
 
   // What is wanted (from the last selection).
   Map<String, BuildingView> _bViews = {};
@@ -147,6 +154,7 @@ class ObjectsLayer implements SceneLayer, BusyLayer {
     for (final id in b.remove) {
       _bKeys.remove(id);
       _bAnim.remove(id);
+      _unbatch(scene, _bBatched.remove(id));
       final n = _bNodes.remove(id);
       if (n != null) scene.remove(n);
     }
@@ -167,6 +175,7 @@ class ObjectsLayer implements SceneLayer, BusyLayer {
       _uLast.remove(id);
       _uAnim.remove(id);
       _uModelled.remove(id);
+      _unbatch(scene, _uBatched.remove(id));
       final n = _uNodes.remove(id);
       if (n != null) scene.remove(n);
       final r = _teamRings.remove(id);
@@ -261,14 +270,21 @@ class ObjectsLayer implements SceneLayer, BusyLayer {
       root.add(_blockNode(color));
     } else {
       _tint(model, entry?.ownerMaterial, color);
-      root.add(model);
       final rig = entry == null
           ? null
           : AnimationRig.attach(objectId: id, modelId: entry.id, model: model);
-      if (rig != null) _bAnim[id] = rig;
+      if (rig != null) {
+        // Moving parts: this one is drawn as its own node.
+        root.add(model);
+        _bAnim[id] = rig;
+      }
     }
     final y = TerrainHeight.at(tiles, view.x.toDouble(), view.y.toDouble());
     root.position = vm.Vector3(view.x.toDouble(), y, view.y.toDouble());
+    if (model != null && root.children.isEmpty) {
+      // Still model: its parts join the shared instanced meshes.
+      _bBatched[id] = _batch(scene, id, model, root.position, unit: false);
+    }
     // The old node of this id (if its key changed) was removed before.
     scene.add(root);
     _bNodes[id] = root;
@@ -297,11 +313,77 @@ class ObjectsLayer implements SceneLayer, BusyLayer {
       root.remove(c);
     }
     _tint(model, entry.ownerMaterial, _tone(_colors[id]!, _uViews[id]?.dimmed ?? false));
-    _setShadows(model, _unitShadows);
-    root.add(model);
-    _uModelled.add(id);
     final rig = AnimationRig.attach(objectId: id, modelId: entry.id, model: model);
-    if (rig != null) _uAnim[id] = rig;
+    if (rig != null) {
+      _setShadows(model, _unitShadows);
+      root.add(model);
+      _uAnim[id] = rig;
+    } else {
+      final scene = _scene;
+      if (scene == null) return;
+      _uBatched[id] = _batch(scene, id, model, root.position, unit: true);
+    }
+    _uModelled.add(id);
+  }
+
+  /// Adds the parts of [model] (placed at [position]) to the shared batches.
+  List<_Placed> _batch(Scene scene, String id, Node model, vm.Vector3 position, {required bool unit}) {
+    final placed = <_Placed>[];
+    var n = 0;
+    for (final node in model.meshNodes) {
+      final mesh = node.mesh;
+      if (mesh == null) continue;
+      final offset = _offsetFromRoot(node);
+      for (final primitive in mesh.primitives) {
+        final batch = _batches.putIfAbsent((primitive.geometry, primitive.material), () {
+          final instanced = InstancedMesh(geometry: primitive.geometry, material: primitive.material, cullInstances: true);
+          final batchNode = Node(name: 'objects')..addComponent(InstancedMeshComponent(instanced));
+          batchNode.shadowCastingMode = unit && !_unitShadows ? ShadowCastingMode.off : ShadowCastingMode.on;
+          scene.add(batchNode);
+          return _Batch(instanced, batchNode, unit);
+        });
+        final slot = '$id#${n++}';
+        batch.index[slot] = batch.mesh.addInstance(vm.Matrix4.translation(position) * offset);
+        placed.add(_Placed(batch, slot, offset, (primitive.geometry, primitive.material)));
+      }
+    }
+    return placed;
+  }
+
+  void _moveBatched(String id, List<_Placed> parts, vm.Vector3 position) {
+    final base = vm.Matrix4.translation(position);
+    for (final p in parts) {
+      final i = p.batch.index[p.slot];
+      if (i != null) p.batch.mesh.setInstanceTransform(i, base * p.offset);
+    }
+  }
+
+  void _unbatch(Scene scene, List<_Placed>? parts) {
+    if (parts == null) return;
+    for (final p in parts) {
+      final batch = p.batch;
+      final i = batch.index.remove(p.slot);
+      if (i == null) continue;
+      batch.mesh.removeInstanceAt(i);
+      for (final e in batch.index.entries.toList()) {
+        if (e.value > i) batch.index[e.key] = e.value - 1;
+      }
+      if (batch.index.isEmpty) {
+        scene.remove(batch.node);
+        _batches.remove(p.key);
+      }
+    }
+  }
+
+  /// The transform of [node] inside its glb (all parents up to the root).
+  static vm.Matrix4 _offsetFromRoot(Node node) {
+    var m = vm.Matrix4.identity();
+    Node? cur = node;
+    while (cur != null) {
+      m = cur.localTransform * m;
+      cur = cur.parent;
+    }
+    return m;
   }
 
   /// Whether units cast shadows: not when zoomed out, where a unit is a few pixels
@@ -321,6 +403,9 @@ class ObjectsLayer implements SceneLayer, BusyLayer {
     _unitShadows = on;
     for (final n in units) {
       _setShadows(n, on);
+    }
+    for (final b in _batches.values) {
+      if (b.unit) b.node.shadowCastingMode = on ? ShadowCastingMode.on : ShadowCastingMode.off;
     }
   }
 
@@ -374,6 +459,8 @@ class ObjectsLayer implements SceneLayer, BusyLayer {
       if (last != null && last.$1 == x && last.$2 == y && last.$3 == z) continue;
       _uLast[e.key] = (x, y, z);
       e.value.position = vm.Vector3(x, y, z);
+      final parts = _uBatched[e.key];
+      if (parts != null) _moveBatched(e.key, parts, e.value.position);
     }
   }
 
@@ -433,6 +520,14 @@ class ObjectsLayer implements SceneLayer, BusyLayer {
         scene.remove(n);
       }
     }
+    if (scene != null) {
+      for (final b in _batches.values) {
+        scene.remove(b.node);
+      }
+    }
+    _batches.clear();
+    _bBatched.clear();
+    _uBatched.clear();
     _bNodes.clear();
     _uNodes.clear();
     _teamRings.clear();
@@ -458,4 +553,24 @@ class ObjectsLayer implements SceneLayer, BusyLayer {
     _blockMaterial = null;
     _scene = null;
   }
+}
+
+/// One shared instanced mesh for a geometry and material, with the slot of each instance.
+class _Batch {
+  final InstancedMesh mesh;
+  final Node node;
+  final bool unit;
+  final Map<String, int> index = {};
+
+  _Batch(this.mesh, this.node, this.unit);
+}
+
+/// A part of one object inside a [_Batch].
+class _Placed {
+  final _Batch batch;
+  final String slot;
+  final vm.Matrix4 offset;
+  final (Geometry, Material) key;
+
+  _Placed(this.batch, this.slot, this.offset, this.key);
 }
