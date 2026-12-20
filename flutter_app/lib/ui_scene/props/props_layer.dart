@@ -309,6 +309,9 @@ class PropsLayer implements SceneLayer, BusyLayer {
           mesh.addInstance(placed * part.offset);
         }
         final node = Node(name: 'props ${id.gx},${id.gz} $kind')..addComponent(InstancedMeshComponent(mesh));
+        // The shadow of a tuft of grass or a flower is not seen, but thousands of
+        // them would be drawn again into every shadow cascade.
+        if (id.small) node.shadowCastingMode = ShadowCastingMode.off;
         scene.add(node);
         nodes.add(node);
       }
