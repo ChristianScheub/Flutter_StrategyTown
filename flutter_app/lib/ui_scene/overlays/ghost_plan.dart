@@ -83,6 +83,13 @@ class GhostPlan extends OverlayPlan {
     if (g != null) {
       final color = g.ok ? OverlayStyle.good : OverlayStyle.bad;
       _frame(out, h, g.at, color, 0.22, 0.9, inset: 0.04);
+      // What it would claim: a dashed ring round the tiles of its diamond.
+      final reach = TerritorySource.claimFor(g.type).$2;
+      if (reach > 0) {
+        final ring = rimSegments(diamondTiles(g.at, reach));
+        GroundShapes.edges(out, h, ring, 0.12, OverlayStyle.c(OverlayStyle.shadow, 0.4), dashed: true, lift: 0.03);
+        GroundShapes.edges(out, h, ring, 0.07, OverlayStyle.c(color, 0.9), dashed: true, lift: 0.04);
+      }
       GroundShapes.box(out, h, g.at.x.toDouble(), g.at.y.toDouble(), 0.7, heightOf(g.type), 0.7,
           OverlayStyle.c(g.ok ? OverlayStyle.ownColor : OverlayStyle.bad, g.ok ? 0.65 : 0.5));
       yield null;

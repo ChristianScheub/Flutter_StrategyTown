@@ -5,15 +5,22 @@ import 'event_plan.dart';
 import 'fog_layer.dart';
 import 'ghost_plan.dart';
 import 'plan_layer.dart';
+import 'territory_plan.dart';
 import 'travel_plan.dart';
 import 'zones_plan.dart';
 
 /// The overlay layers of the realistic map, in drawing order (lowest first):
-/// city zones and founding view, defence view, event marks, travel (routes,
+/// the borders of the land, city zones and founding view, defence view, event marks, travel (routes,
 /// destinations, exploring), what is being placed (ghost, planned buildings, wall
 /// plan) and the fog of war. Each lies on the ground and follows the terrain.
 /// The integrator adds `...overlayLayers()` to the layer list.
 List<SceneLayer> overlayLayers() => [
+      PlanLayer<TerritoryPlan>(
+        name: 'territory',
+        renderOrder: 0.9,
+        watch: (f) => [f.input.territory],
+        planOf: (f) => TerritoryPlan.of(f.input.territory),
+      ),
       PlanLayer<ZonesPlan>(
         name: 'zones',
         renderOrder: 1,

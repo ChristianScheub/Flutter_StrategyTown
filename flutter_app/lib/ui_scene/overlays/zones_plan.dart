@@ -9,13 +9,12 @@ import 'overlay_plan.dart';
 import 'overlay_style.dart';
 
 /// The zones round cities and the founding view, lying on the ground: own city
-/// tiles (gold fill, solid edge), their countryside (dashed edge), other
+/// tiles (gold fill, solid edge), other
 /// players' city tiles (their colour, dashed edge), free building spots (a ring)
 /// and, while a settler is selected, the free founding sites and the red zone
 /// round each known city.
 class ZonesPlan extends OverlayPlan {
   final Set<Position> own;
-  final Set<Position> countryside;
 
   /// Tile of another player's city -> its colour (0xAARRGGBB).
   final Map<Position, int> foreign;
@@ -27,7 +26,6 @@ class ZonesPlan extends OverlayPlan {
 
   const ZonesPlan({
     this.own = const {},
-    this.countryside = const {},
     this.foreign = const {},
     this.spots = const [],
     this.sites = const {},
@@ -36,14 +34,13 @@ class ZonesPlan extends OverlayPlan {
   });
 
   bool get isEmpty =>
-      own.isEmpty && countryside.isEmpty && foreign.isEmpty && spots.isEmpty && sites.isEmpty && cityCentres.isEmpty;
+      own.isEmpty && foreign.isEmpty && spots.isEmpty && sites.isEmpty && cityCentres.isEmpty;
 
   /// Null when there is nothing to draw.
   static ZonesPlan? of(CityZoneView? zones, FoundingView? founding) {
     final colors = OwnerColors.of(zones?.foreign.values.toSet() ?? const {});
     final plan = ZonesPlan(
       own: zones?.own ?? const {},
-      countryside: zones?.countryside ?? const {},
       foreign: {
         for (final e in zones?.foreign.entries ?? const <MapEntry<Position, String>>[])
           e.key: colors.of(e.value, own: false).toARGB32(),
@@ -61,26 +58,18 @@ class ZonesPlan extends OverlayPlan {
       other is ZonesPlan &&
       other.gap == gap &&
       setEquals(other.own, own) &&
-      setEquals(other.countryside, countryside) &&
       mapEquals(other.foreign, foreign) &&
       listEquals(other.spots, spots) &&
       setEquals(other.sites, sites) &&
       listEquals(other.cityCentres, cityCentres);
 
   @override
-  int get hashCode => Object.hash(own.length, countryside.length, foreign.length, spots.length, sites.length, gap);
+  int get hashCode => Object.hash(own.length, foreign.length, spots.length, sites.length, gap);
 
   @override
   Iterable<void> build(ShapeBuffer out, HeightFn h) sync* {
     final shadow = OverlayStyle.c(OverlayStyle.shadow, 0.4);
     final gold = OverlayStyle.c(OverlayStyle.zoneGold, 0.9);
-    // Countryside: a dashed edge round city and countryside together.
-    if (countryside.isNotEmpty) {
-      final rim = rimSegments({...countryside, ...own});
-      GroundShapes.edges(out, h, rim, 0.13, shadow, dashed: true, lift: 0.025);
-      GroundShapes.edges(out, h, rim, 0.07, gold, dashed: true, lift: 0.035);
-      yield null;
-    }
     // Own city tiles: a light gold fill and a solid edge.
     var n = 0;
     for (final p in capTiles(own)) {

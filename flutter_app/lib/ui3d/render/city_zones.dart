@@ -4,19 +4,16 @@ import 'package:game_core/game_core.dart';
 /// city is selected, or a city tile is picked for a building.
 ///
 /// * [own]: the tiles of the player's cities (filled, solid edge);
-/// * [countryside]: their countryside (dashed edge);
 /// * [foreign]: the tiles of other players' cities, with their owner
 ///   (hatched, dotted edge);
 /// * [spots]: free city tiles where something can be built (a hammer).
 class CityZoneView {
   final Set<Position> own;
-  final Set<Position> countryside;
   final Map<Position, String> foreign;
   final List<Position> spots;
 
   const CityZoneView({
     this.own = const {},
-    this.countryside = const {},
     this.foreign = const {},
     this.spots = const [],
   });
@@ -70,6 +67,6 @@ class CityZoneView {
         }
       }
     }
-    return CityZoneView(own: own, countryside: countryside, foreign: foreign, spots: spots);
+    return CityZoneView(own: own, foreign: foreign, spots: spots);
   }
 }

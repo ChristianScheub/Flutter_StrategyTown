@@ -113,7 +113,7 @@ void main() {
     });
 
     test('own tiles are filled and rimmed; spots add a ring', () {
-      final z = CityZoneView(own: {p(0, 0), p(1, 0)}, countryside: {p(2, 0)}, spots: [p(2, 0)]);
+      final z = CityZoneView(own: {p(0, 0), p(1, 0)}, spots: [p(2, 0)]);
       final plan = ZonesPlan.of(z, null)!;
       expect(plan.own.length, 2);
       final b = draw(plan);
@@ -195,6 +195,15 @@ void main() {
       // The box rises above the tile.
       final ys = [for (var i = 0; i < ok.vertexCount; i++) ok.parts.single.positions[i * 3 + 1]];
       expect(ys.reduce((a, b) => a > b ? a : b), greaterThan(0.5));
+    });
+
+    test('a building that claims land also draws the ring of what it would claim; a wall does not', () {
+      int triangles(BuildingType t) => draw(GhostPlan.of(PlacementGhost(t, p(3, 3), ok: true), const [], null)!).triangleCount;
+      expect(triangles(BuildingType.defensiveTower), greaterThan(triangles(BuildingType.wall)));
+      expect(triangles(BuildingType.fortress), greaterThan(triangles(BuildingType.defensiveTower)), reason: 'its diamond is larger');
+      final ring = draw(GhostPlan.of(PlacementGhost(BuildingType.defensiveTower, p(3, 3), ok: true), const [], null)!);
+      // The tower claims a diamond of radius 2 round its tile.
+      expect(tilesUnder(ring), contains((3, 5)));
     });
 
     test('a wall plan draws every tile except a built wall; walls to build get a block', () {

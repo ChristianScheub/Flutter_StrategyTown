@@ -118,6 +118,21 @@ void main() {
       expect(free.claimedTiles, 1);
     });
 
+    test('forEachClaimed visits every owned tile once, with the owner ownerAt gives (an enclave is its builder\'s)', () {
+      final t = territoryOf([city(0, 0), bld(BuildingType.wall, 2, 0, owner: 'ai_player_1'), bld(BuildingType.farm, 12, 0)]);
+      final seen = <Position, String>{};
+      t.forEachClaimed((x, y, owner) {
+        final p = pos(x, y);
+        expect(seen.containsKey(p), isFalse, reason: 'twice: $p');
+        seen[p] = owner;
+      });
+      expect(seen.length, t.claimedTiles);
+      for (final e in seen.entries) {
+        expect(t.ownerAt(e.key), e.value, reason: '${e.key}');
+      }
+      expect(seen[pos(2, 0)], 'ai_player_1');
+    });
+
     test('a tower of level 1 holds 13 tiles, a farm 5, a fortress 41', () {
       expect(tilesOf(territoryOf([bld(BuildingType.defensiveTower, 0, 0)]), 'player'), 13);
       expect(tilesOf(territoryOf([bld(BuildingType.farm, 0, 0)]), 'player'), 5);

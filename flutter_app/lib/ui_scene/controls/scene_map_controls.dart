@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 
 import '../../ui3d/hud/hud_style.dart' show HudButton;
-import '../../ui3d/hud/world_overview.dart' show WorldOverviewButton;
+import '../../ui3d/hud/world_overview.dart' show TerritoryLayerButton, WorldOverviewButton;
 import '../camera/map_camera.dart';
 import '../map_render_input.dart';
 import 'scene_mini_map.dart';
@@ -111,6 +111,10 @@ class SceneMapControls extends StatelessWidget {
                     if (overview != null) ...[
                       const SizedBox(height: 6),
                       WorldOverviewButton(onPressed: overview),
+                      if (input.map.onTerritory != null) ...[
+                        const SizedBox(height: 6),
+                        TerritoryLayerButton(on: input.map.territoryOn, onPressed: input.map.onTerritory!),
+                      ],
                     ],
                   ],
                 ),

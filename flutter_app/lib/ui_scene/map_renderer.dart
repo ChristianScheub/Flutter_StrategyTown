@@ -30,6 +30,7 @@ class ClassicMapRenderer implements MapRenderer {
       covered: input.covered,
       defense: input.defense,
       cityZones: input.cityZones,
+      territory: input.territory,
       focusTarget: input.focusTarget,
       attackTargets: input.attackTargets,
       onTroopTap: input.onTroopTap,

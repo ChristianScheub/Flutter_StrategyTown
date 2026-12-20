@@ -260,6 +260,23 @@ class ActionPanel3D extends StatefulWidget {
         : 'Countryside of ${area.nameOf(home.id)}: farms, camps and mines get a bonus as it grows';
   }
 
+  /// Whose land [p] is and what applies to the player there (null: land nobody holds): the tile card of the borders. Only a
+  /// display: the rules are in `TerritoryRules` and `BuildRules`.
+  static String? landLine(GameState state, Position p) {
+    final me = state.currentPlayerId;
+    final owner = Territory.of(state).ownerAt(p);
+    if (owner == null) return null;
+    if (owner == me) return 'Your land: you build here';
+    final name = state.playerManager.getPlayer(owner)?.name ?? owner;
+    return switch (state.diplomacy.status(me, owner)) {
+      DiplomaticStatus.war => 'Land of $name, at war: your troops may enter; nobody builds or founds here',
+      DiplomaticStatus.alliance => 'Land of $name, allied: your troops may enter; nobody builds or founds here',
+      _ => state.diplomacy.hasPassage(me, owner, state.turn)
+          ? 'Land of $name, right of passage: your troops may enter; nobody builds or founds here'
+          : 'Land of $name: closed to your troops at peace (war opens it); nobody builds or founds here',
+    };
+  }
+
   /// "Barracks need", "Defensive Towers need": the building in the plural.
   static String _theyNeed(BuildingType type) {
     final name = BuildingSpecs.of(type).name;
@@ -872,6 +889,10 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
             if (ActionPanel3D.zoneLine(widget.gameState, tile.position) case final zone?) ...[
               const SizedBox(height: 2),
               Text(zone, key: const ValueKey('zoneLine'), style: const TextStyle(color: HudStyle.gold, fontSize: 12.5)),
+            ],
+            if (ActionPanel3D.landLine(widget.known ?? widget.gameState, tile.position) case final land?) ...[
+              const SizedBox(height: 2),
+              Text(land, key: const ValueKey('landLine'), style: const TextStyle(color: HudStyle.muted, fontSize: 12.5)),
             ],
           ]),
         ),

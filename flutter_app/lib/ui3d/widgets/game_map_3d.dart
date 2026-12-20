@@ -19,10 +19,11 @@ import '../camera/iso_camera.dart';
 import '../hud/hud_style.dart';
 import '../hud/model_icon.dart';
 import '../hud/faction_view.dart';
-import '../hud/world_overview.dart' show WorldOverviewButton;
+import '../hud/world_overview.dart' show TerritoryLayerButton, WorldOverviewButton;
 import '../input/picking.dart';
 import '../input/tap_resolver.dart';
 import '../render/ambient_clock.dart';
+import '../render/territory_view.dart';
 import '../render/refresh_probe.dart';
 import '../render/motion.dart';
 import '../render/resource_look.dart';
@@ -95,6 +96,13 @@ class GameMap3D extends StatefulWidget {
 
   /// Opens the world overview (a button under the mini map; null: none).
   final VoidCallback? onOverview;
+
+  /// Whether the borders are shown, and the switch for it (null: none).
+  final bool territoryOn;
+  final VoidCallback? onTerritory;
+
+  /// The borders of the land the player knows (null: none, or the layer is off).
+  final TerritoryView? territory;
 
   /// Shown instead of the 3D map if it fails.
   final Widget? fallback;
@@ -174,6 +182,9 @@ class GameMap3D extends StatefulWidget {
     this.exploreMarks = const [],
     this.founding,
     this.onOverview,
+    this.territoryOn = true,
+    this.onTerritory,
+    this.territory,
     this.fallback,
     this.onFallback,
     this.controlsInsets = EdgeInsets.zero,
@@ -206,6 +217,7 @@ class GameMap3D extends StatefulWidget {
           ValueListenable<TileRect?>? frame,
           ValueListenable<List<Rect>>? covered,
           CityZoneView? cityZones,
+          TerritoryView? territory,
           DefenseView? defense,
           EventMarks? eventMarks,
           FactionView? factions,
@@ -237,6 +249,9 @@ class GameMap3D extends StatefulWidget {
         exploreMarks: map.exploreMarks,
         founding: map.founding,
         onOverview: map.onOverview,
+        territoryOn: map.territoryOn,
+        onTerritory: map.onTerritory,
+        territory: territory,
         fallback: map,
         onFallback: onFallback,
         controlsInsets: controlsInsets,
@@ -1283,6 +1298,7 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
                         exploring: [for (final m in widget.exploreMarks) (m.from, m.target)],
                         founding: widget.founding,
                         zones: widget.cityZones,
+                        territory: widget.territory,
                         defense: widget.defense,
                         events: widget.eventMarks,
                       ),
@@ -1437,6 +1453,10 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
         if (widget.onOverview != null) ...[
           const SizedBox(height: 6),
           WorldOverviewButton(onPressed: widget.onOverview!),
+          if (widget.onTerritory != null) ...[
+            const SizedBox(height: 6),
+            TerritoryLayerButton(on: widget.territoryOn, onPressed: widget.onTerritory!),
+          ],
         ],
       ]),
     );

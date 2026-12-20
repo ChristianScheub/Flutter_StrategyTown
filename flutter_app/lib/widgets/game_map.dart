@@ -71,6 +71,10 @@ class GameMap extends StatefulWidget {
   /// Opens the world overview (a button under the mini map; null: none).
   final VoidCallback? onOverview;
 
+  /// Whether the borders of the land are shown, and the switch for it (null: no switch).
+  final bool territoryOn;
+  final VoidCallback? onTerritory;
+
   /// Ruins, the sword's reach and a plague (random events; null: none).
   final EventMarks? eventMarks;
 
@@ -100,6 +104,8 @@ class GameMap extends StatefulWidget {
     this.exploreMarks = const [],
     this.founding,
     this.onOverview,
+    this.territoryOn = true,
+    this.onTerritory,
     this.eventMarks,
   });
 
