@@ -1,13 +1,17 @@
 == hardRules_vs_medium: 60 games
-   hardRules  standing +0.192 +- 0.032   best in 59 games
-   medium     standing -0.192 +- 0.022   best in 1 games
+   hardRules  standing +0.251 +- 0.036
+   medium     standing -0.180 +- 0.023
+   gap hardRules - medium: +0.432 +- 0.056   hardRules ahead in 53 of 60 games
    rounds 262.8 +- 8.0   agent errors 0
 == medium_mirror: 60 games
-   medium     standing +0.000 +- 0.011   best in 60 games
+   seat 0     standing +0.029 +- 0.018
+   seat 1     standing -0.054 +- 0.020
+   seat 2     standing +0.026 +- 0.018
    rounds 294.7 +- 2.8   agent errors 0
 == medium_vs_easy: 60 games
-   easy       standing -0.176 +- 0.017   best in 2 games
-   medium     standing +0.176 +- 0.023   best in 58 games
+   medium     standing +0.217 +- 0.029
+   easy       standing -0.179 +- 0.016
+   gap medium - easy: +0.395 +- 0.042   medium ahead in 59 of 60 games
    rounds 285.9 +- 4.8   agent errors 0
 == determinism lines: 17
 == europe_sim (last lines)
