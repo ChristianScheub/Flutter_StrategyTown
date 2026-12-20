@@ -3,7 +3,8 @@
 <!--
 HOW TO USE THIS TEMPLATE
 1. Copy this file to docs/concept/<topic>/Concept<Topic>.md (for example docs/concept/borders/ConceptBorder.md).
-   Put images in docs/concept/<topic>/images/ and scripts behind numbers in docs/concept/<topic>/analysis/.
+   Put images in docs/concept/<topic>/images/, scripts behind numbers in docs/concept/<topic>/analysis/ and raw
+   review reports in docs/concept/<topic>/reviews/ (named YYYY-MM-DD-<reviewer>.md).
 2. Fill every section. If a section does not apply, keep the heading and write "Not applicable" with a reason.
    Do not delete, rename, renumber or reorder sections: the same structure in every concept is the point.
 3. Write in English.
@@ -345,7 +346,8 @@ Rollback:
 ## 18. Review log
 
 <!-- Every review, human or AI, with date, reviewer kind, scope, findings and what was done about each finding.
-Findings stay here; accepted ones also change the concept and are mentioned in History. -->
+Findings stay here; accepted ones also change the concept and are mentioned in History. Keep the raw report in
+reviews/ and link it. A finding that needs a choice becomes a row in section 15. -->
 
 | Date | Reviewer | Scope | Finding | Resolution |
 |---|---|---|---|---|
