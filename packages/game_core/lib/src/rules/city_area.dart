@@ -1,3 +1,5 @@
+import 'dart:collection';
+
 import 'city_growth.dart';
 import 'terrain_events.dart';
 import '../models/buildings/building.dart';
@@ -47,6 +49,9 @@ class CityArea {
 
   /// How far beyond the core radius the countryside reaches.
   static const int countrysideReach = 3;
+
+  /// How far the land of a city of [level] reaches in all: the radius of its core plus the countryside.
+  static int claimRadiusFor(int level) => radiusFor(level) + countrysideReach;
 
   /// Yield bonus of farms, camps and mines in a city's countryside per city
   /// level above 1, and its cap.
@@ -223,6 +228,10 @@ class CityArea {
     return CityArea._(List.unmodifiable(fresh), last._owner, last._cores, last._sites, last._names);
   }
 
+  /// Whether [a] and [b] hold the same land: the same cores, whoever holds the cities. An area taken over from an earlier one
+  /// (see [_reuse]) shares its cores, so this is how a later area is known to leave the land as it was.
+  static bool sameLand(CityArea a, CityArea b) => identical(a, b) || identical(a._owner, b._owner);
+
   static int _key(int x, int y) => (x + 16384) * 32768 + (y + 16384);
 
   /// The tile at [p] as the city counts it: a flood or a receding water does not
@@ -331,6 +340,9 @@ class CityArea {
   /// The player whose city tile [p] is, or null.
   String? ownerAt(Position p) => cityAt(p)?.ownerID;
 
+  /// The tiles of the core of the city at [index] in [cities], as a view (no copy): the rules that work out the land of all cities.
+  List<Position> coreAt(int index) => UnmodifiableListView(_cores[index]);
+
   /// The tiles of the core of [cityId] (empty for an unknown id).
   List<Position> coreOf(String cityId) {
     final i = _indexOf(cityId);
@@ -380,7 +392,7 @@ class CityArea {
     CityCenter? best;
     for (final c in cities) {
       if (c.ownerID != playerId) continue;
-      if (p.manhattanDistance(c.position) > radiusFor(c.level) + countrysideReach) continue;
+      if (p.manhattanDistance(c.position) > claimRadiusFor(c.level)) continue;
       if (best == null || c.level > best.level) best = c;
     }
     return best;

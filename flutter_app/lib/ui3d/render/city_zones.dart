@@ -38,7 +38,7 @@ class CityZoneView {
     for (final c in area.cities) {
       if (c.ownerID == me) {
         own.addAll(area.coreOf(c.id));
-        final reach = CityArea.radiusFor(c.level) + CityArea.countrysideReach;
+        final reach = CityArea.claimRadiusFor(c.level);
         for (var dx = -reach; dx <= reach; dx++) {
           final left = reach - dx.abs();
           for (var dy = -left; dy <= left; dy++) {

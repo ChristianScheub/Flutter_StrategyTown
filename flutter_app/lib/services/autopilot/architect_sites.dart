@@ -34,7 +34,7 @@ class ArchitectSites {
     }
     // The city tiles and the countryside round them: what the rules allow
     // decides (towers and walls stand outside the city tiles, most others in).
-    final reach = CityArea.radiusFor(city.level) + CityArea.countrysideReach;
+    final reach = CityArea.claimRadiusFor(city.level);
     final core = {...area.coreOf(cityId)};
     final spots = <Position>{
       for (var dx = -reach; dx <= reach; dx++)

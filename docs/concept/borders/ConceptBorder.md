@@ -736,10 +736,17 @@ Every rule goes **into the funnel that exists**, not beside it, so that human, A
   That serves 36 perceived lists without counting slots, and Riverpod `copyWith` copies keep the list identity. Reuse returns the
   **identical** `Territory` instance, so the path finder can compare by identity. `CityArea._reuse` allocates a new wrapper that
   shares `_owner`, so `CityArea.sameLand(a, b)` compares that. For a new list, reuse works from `ListChanges.between` hints, as the
-  path finder does, and a bounded map keyed by a signature of the sources, verified by a full compare. An appended outpost is the
+  path finder does, and a ring of the latest 8 territories, as `CityArea` keeps (lists with the same sources share a territory, a
+  list with other sources is worked out once and found again by the identity of its list). An appended outpost is the
   youngest of its tier, so it only fills unclaimed tiles of its diamond: an incremental O(claim) path for the most common AI command.
-- **Budget:** measured in PR 1 and written here: rebuild time at 2,100 and 10,000 sources, on native and on dart2js (`tool/web_bench`),
-  and the AI pattern (perceived lists per player per command), not only one rebuild.
+- **Budget (measured in PR 1 with `packages/game_core/tool/territory_bench.dart`, Europe 2020 after 50 rounds, 303 cities):** a rebuild
+  from scratch takes 1.4 ms at 2,800 sources and 3.0 ms at 10,000 on native, 7 ms and 14 ms on dart2js. A new list in which no source
+  changed takes 0.07 ms (2,800) and 0.26 ms (10,000) native, 1 and 2 ms on dart2js when it has to be compared in full, and 0.01 to
+  0.04 ms native when `ListChanges` says which entry was replaced. 36 players with a list of their own, one round: 2.4 ms (2,800
+  sources) and 11 ms (10,000) native, 35 and 49 ms on dart2js. A first version with a hash map was three times slower; the chunked
+  typed-data grid replaced it. The incremental path for an appended outpost is not built yet: the territory is asked for nothing in
+  the engine until PR 5, which asks it for every build and founding, so PR 5 measures the round time again (also with fog of war,
+  where each player has its own list) and builds the incremental path if the round time moves.
 - **Path finder:** its contexts stay per owner and layer, its enter caches per naval and capture flag. `_Context` computes
   `closedOwners` once, beside the existing war map, and keeps a reference to the `Territory`. The gate is in `_enterAt`, so each tile
   is asked once per context. Context reuse also requires the same `Territory` instance and an equal closed set. `_sameBuildingPlaces`
@@ -923,11 +930,11 @@ classDiagram
     class TerritorySource {
         +String id
         +String ownerId
-        +Position position
+        +BuildingType type
+        +int x
+        +int y
         +int radius
-        +int tier
-        +int order
-        +kind SourceKind
+        +SourceTier tier
     }
     class CityArea {
         +claimRadiusFor(int) int
@@ -1296,6 +1303,8 @@ only; none reopened a product decision.
 
 | Date | Change |
 |---|---|
+| 2026-12-20 | **PR 1 (Territory):** `rules/territory.dart` and `territory_source.dart` (every building a source, the claim steps of 6.2, a chunked typed-data grid, the cache of 11.4 with identical instances), `CityArea.claimRadiusFor` and `sameLand` (the four copies of the radius formula replaced), tests and `tool/territory_bench.dart`. Not wired into any rule. |
+| 2026-12-20 | **PR 0 (baseline) merged:** `analysis/measure.sh`, `summarize.py`, `compare.py` and the recorded baseline of `main`. |
 | 2026-12-20 | **D-30: Go.** All proposals confirmed, autonomous execution of the plan, review at the end of every PR, the assistant merges. |
 | 2026-12-20 | **D-29:** every building claims at least its own tile (radius 0): one model, every building is a source. |
 | 2026-12-20 | **D-28:** one owner per tile, enclaves are their owner's land, buildings in foreign land keep working (P-11 dropped), enemy enclaves count for border tension. |
