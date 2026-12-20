@@ -45,9 +45,12 @@ jobs:
       - name: Install dependencies
         working-directory: flutter_app
         run: flutter pub get
+      # The screenshot suites (tag `screenshots`) draw pictures for pull requests and load fonts from a
+      # fixed path of one machine (`test/screenshots/shot_tools.dart`): they are run by
+      # `tool/pr_screenshots.sh`, not here.
       - name: Tests
         working-directory: flutter_app
-        run: flutter test --concurrency=2
+        run: flutter test --concurrency=2 --exclude-tags screenshots
 
   determinism:
     # Only a pull request has a base to compare with.

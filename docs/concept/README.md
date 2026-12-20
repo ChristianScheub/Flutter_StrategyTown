@@ -31,4 +31,4 @@ docs/concept/
 | Concept | Status | Created | Last updated | Implementation |
 |---|---|---|---|---|
 | [Territory and borders](borders/ConceptBorder.md) | Draft, reviewed | 2026-12-20 | 2026-12-20 | Unclear, earliest 2027 |
-| [Scenario engine](scenario_engine/ConceptScenarioEngine.md) | Draft | 2026-12-19 | 2026-12-20 | Not started; waiting for the owner's explicit Go |
+| [Scenario engine](scenario_engine/ConceptScenarioEngine.md) | In progress | 2026-12-19 | 2026-12-20 | Go given 2026-12-20; stage 0 (tests and CI) done, stage 1 next |

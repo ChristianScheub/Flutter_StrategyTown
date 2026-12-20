@@ -1,15 +1,15 @@
 # Concept: Scenario Engine
 
-> **DRAFT**: this is a concept, not a specification. Nothing described here is implemented.
-> **Nothing is built before the owner gives an explicit "Go"** (section 16). Numbers marked *(proposal)* are starting points.
+> **IN PROGRESS**: this is a concept that is being implemented; the owner gave the "Go" on 2026-12-20 (section 16). What is done is in the field "Implementation" and in the History.
+> **The plan changes only by new decision rows** (section 9): an implementation finding that contradicts the text is recorded as a new row, never by editing an old one. Numbers marked *(proposal)* are starting points.
 > The architecture was reviewed by two senior-architect reviewers on 2026-12-20 (section 18): both signed off **with conditions**, and a final review on clean code, DRY, modularity and extensibility (section 18) found the layering statement too optimistic and several gaps for historical maps; all of it is written into this concept.
 
 | | |
 |---|---|
-| **Status** | Draft |
+| **Status** | In progress |
 | **Created** | 2026-12-19 |
 | **Last updated** | 2026-12-20 |
-| **Implementation** | Not started. Waiting for the owner's explicit "Go". Stages and pull requests are in section 16. |
+| **Implementation** | In progress. Go: 2026-12-20. **Stage 0 (PR 1, tests and CI): done** (the differential oracle, profile, stale-container, world-fingerprint, round-trip, option, fixture, import-closure and `map.scenario` tests; the CI jobs `flutter test`, base-versus-head `determinism_check` and the `backend_service` compile). Next: stage 1 (PR 2). Stages and pull requests are in section 16. |
 | **Scope** | `packages/game_core` (world seam, start, state, kit), `flutter_app` (start screens, providers, display), `tool/` (map pipeline), CI. **Not** `packages/game_core/lib/src/agents/`. |
 | **Related** | [`docs/scenario-europe-plan.md`](../../scenario-europe-plan.md) (the Europe scenario that exists today), [Territory and borders](../borders/ConceptBorder.md), [`docs/city-fall.md`](../../city-fall.md), [`docs/era-research.md`](../../era-research.md), [`concept_template.md`](../concept_template.md) |
 
@@ -673,6 +673,7 @@ Decisions are in the order they were made. **Decided** = explicitly confirmed by
 | D-68 | 2026-12-20 | **The campaign is far future and not part of the Go.** Campaigns do not depend directly on each other; a carry-over is expressed like a scenario's start research (start profile data). | Owner. | Decided |
 | D-69 | 2026-12-20 | **The Go also covers the maximum-scale items**, which the assistant specifies in 6.14 (stage 6). Amends D-54. | Owner: the Go should consider everything; nothing more is needed from the owner for them. | Decided |
 | D-70 | 2026-12-20 | **The hot-seat dialog is removed**: the HUD entry "Setup multiplayer", `_MultiplayerSetupDialog` and the `multiplayer_setup` case; "Manage players" and "Switch player" stay unchanged. **`backend_service` stays out of scope** and is only compiled in CI (it does not use maps). | Owner: "throw the hot-seat dialog out, with Setup multiplayer"; "backend_service has nothing to do with the map, yes". | Decided |
+| D-71 | 2026-12-20 | **PR 1 deviations, found while building the tests.** (a) The 64 x 64 fixture is committed as raw cells (`test/fixtures/fixture64.*.raw`, made by `test/support/fixture_world.dart`, with two region layers); the encoded binary form needs the codec, so it is produced by PR 2's codec and the raw cells are its round-trip input. (b) The tests that start a game after another one in the same container are written as the invariant; those that fail today because of the stale profiles (B1: per-player profiles and the default profile survive a new game) are `skip`ped with the reason and switched on in PR 3a. (c) Europe's unresolvable-level fallback (Easy) is pinned as today's behaviour and changes by D-57 in PR 3b. (d) The Europe multi-round replay test is `skip`ped: a loaded Europe game does not play exactly like the live one (K-31). | The plan said these tests exist in PR 1; the code did not allow all of them to be green on the old behaviour. | Decided |
 
 ## 10. Alternatives considered
 
@@ -1236,6 +1237,9 @@ flowchart LR
 | K-28 | A scenario cannot add terrain kinds: jungle, desert, steppe and ice look like grass or forest | High | Medium | C-13 stated in the authoring notes; the optional vegetation layer (6.8); no new kinds while `agents/` is frozen. |
 | K-29 | The inventory of start paths and setup UIs is still incomplete (hot-seat dialog, `backend_service`, tool preambles, `Game3DScreen`) | Medium | Medium | D-52, D-70; the closure and compile checks in CI include `backend_service`. |
 | K-30 | Saving the play styles changes the JSON (and so the checksum) of a game that was started with a style | High | Low | `aiStyles` is written only when a style was chosen; the differential tests compare the profile table for such games and the JSON hash for games without styles; `determinism_check` uses no styles. |
+| K-31 | **A saved and loaded Europe game does not play exactly like the live one** (found by PR 1): the same start state, saved and loaded, gives the human 73 stone instead of 67 after the first round; units, buildings, map and players are identical at the start, so the cause is state that is not in the JSON, most likely a cache of `CityArea.of` / the countryside bonus (`collectResourcesForPlayer`). A replay of a recorded Europe game drifts from round 1. The free game replays exactly. | Present today | Medium | The multi-round Europe replay test is `skip`ped with this text (D-71). Not caused by the scenario engine and not fixed by PR 1 (tests only); fix it where it is found (rules, `CityArea`), then switch the test on. It matters for the async load path (K-27) and for saves. |
+| K-32 | The import graph is better than the concept's honest statement: **without the four barrel imports the engine block is two strongly connected components** (about 81 files: `models` and `rules`; about 40 files: `services/game`, the AI modules and `commands`), connected one way only (measured by PR 1's import-closure test, `test/structure/`). The four barrel imports (above all `models/buildings/barracks.dart`) fuse them. | Present today | Low | Removing them (a rule of the plan anyway) gives a real two-layer split; the closure test records the folder edges (17) and can only shrink. It is not enforced beyond that (D-49 stays). The frozen `agents/neural/*` also import `services/controlService/game_controller.dart`, besides the start service; PR 3b decides whether it counts as part of the façade edge. |
+| K-33 | **A one-step state replacement leaves the selection of the old game** (found by PR 1's new-game detection test): `selectionProvider` lives apart from `GameState` and is pruned only after commands, not by `loadGameState`; with a unit of the old game selected, `ActionPanel._getActionPanelTitle` throws a null-check error (`unified_action_panel.dart:121`). Today's start does not hit it because the façade selects the new settler before a frame is drawn. A game started while a screen is open is also recorded from its half-built state (players, no units, no current player) because the recorder restarts at every emission that changes the player count. | Medium (after PR 3a) | Medium | `adoptGame` resets the selection (and, with D-66, the generation counter restarts the recording from the complete state); the new-game detection test (`flutter_app/test/start/new_game_detection_test.dart`, 16 tests, one "known gap" test that documents today's missed one-step replacement and is turned around in PR 3b). |
 
 ## 15. Open questions
 
@@ -1262,7 +1266,7 @@ flowchart LR
 
 ## 16. Implementation plan
 
-**Approval gate.** `Not approved yet.` Nothing is built before an explicit "Go". Record it here as `Go: <date, scope>`. The owner's Go will cover the whole planned concept (D-54, D-69): stages 0 to 6 including Phase M; the assistant then works through it autonomously. The campaign is not part of it (D-68).
+**Approval gate.** `Go: 2026-12-20, the whole planned concept (D-54, D-69): stages 0 to 6 including Phase M; the assistant works through it autonomously, one pull request at a time, and may merge its own pull requests when the tests are green, `determinism_check` is identical and the review findings are resolved. The campaign is not part of it (D-68).` Given in chat after a last check of the plan. Subagent models for the work: Haiku where sensible, Sonnet and Opus for reviews; no Fable agents (owner).
 
 The earliest start is whenever the owner gives the Go; the stages depend on each other as drawn in 12.7. **Until the proof scenario (PR 9), every pull request is behaviour-preserving**: the free game and Europe 2020 play exactly as today, and the free game's `determinism_check` is identical.
 
@@ -1410,6 +1414,7 @@ Newest entry first.
 
 | Date | Change |
 |---|---|
+| 2026-12-20 | **The Go** (owner, in chat): the whole concept, stages 0 to 6 including Phase M, autonomously; no Fable agents. **PR 1 (stage 0): tests and CI**, tests only, no production code: the legacy oracle (`test/support/legacy_start.dart`, generated mechanically from the start sources), differential, profile, stale-container, world-fingerprint, round-trip, option, fixture, import-closure and `map.scenario` tests, the new-game detection widget test, and the CI jobs. Findings: D-71, K-31, K-32, K-33. |
 | 2026-12-20 | Added "Working in parallel during the implementation" (section 16): which areas stay free and which are conflict zones. |
 | 2026-12-20 | Owner: the hot-seat dialog ("Setup multiplayer") is removed, `backend_service` stays out of scope (D-70); Q-14 closed, no question is open. |
 | 2026-12-20 | **Owner answers, second round** (D-65 to D-69): `GameStarter` in `game_core` with an injected map loader; an explicit game generation now; `game_scenarios` as a package; the campaign far future; the Go also covers the maximum-scale items, now specified in 6.14 (stage 6); the hot-seat dialog is reachable from the HUD's More menu (Q-14 still open). |
