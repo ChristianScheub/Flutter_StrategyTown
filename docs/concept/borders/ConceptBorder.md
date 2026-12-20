@@ -171,10 +171,10 @@ implementation is not scheduled.
 | ID | Requirement | Priority | Source |
 |---|---|---|---|
 | R-01 | A tile has at most one territory owner, derived from the buildings and the map alone. | MUST | D-01, ADR-001 |
-| R-02 | Sources and radii follow the table in 6.3. The radius belongs to the building and grows with its level where stated. | MUST | D-06 |
+| R-02 | Every building is a source. Sources and radii follow the table in 6.3; a building claims at least its own tile (radius 0, D-29). The radius belongs to the building and grows with its level where stated. | MUST | D-06, D-29 |
 | R-03 | Claims are resolved in the order of 6.2: building tiles, city cores, city countryside (nearest city wins), fortresses and towers (oldest first), outposts and harbours (oldest first). Age is the position in the building list of the true state. Within tiers 4 and 5 a younger source never takes land from an older one. A city is the exception: a new or levelled city takes the countryside tiles that are nearer to it, also from a foreign city. | MUST | ADR-002, P-20 |
 | R-04 | A tower or fortress (`defensiveTower` and `fortress` only) must touch land claimed by an own city, tower or fortress when built. Outposts need no link. | MUST | D-06, P-12 |
-| R-05 | A building's own tile always belongs to its owner, even inside foreign territory: a one-tile enclave. There is one owner per tile and no second layer (D-28). | MUST | P-04, D-28 |
+| R-05 | A building's own tile always belongs to its owner, even inside foreign territory: a one-tile enclave. This is the claim of radius 0 that every building has (D-29). There is one owner per tile and no second layer (D-28). | MUST | P-04, D-28, D-29 |
 | R-06 | Claims include water tiles in reach, as far as on land. Straits narrower than the claims are closed to boats at peace. | MUST | D-08, D-14 |
 | R-07 | A captured building changes its claim to the new owner at once. A destroyed building takes its claim along. | MUST | D-06 |
 | R-08 | Nobody builds in foreign territory with a unit. `BuildAt` (no unit) builds in own territory only. Settlers found cities on unclaimed land or own territory only. | MUST | D-01, P-12, D-25 |
@@ -187,7 +187,7 @@ implementation is not scheduled.
 | R-15 | Units on foreign land they have no right to be on are moved out by one deterministic rule that runs after each command that changed diplomacy or claims and once per round, in every diplomacy mode. | MUST | P-08, ADR-006 |
 | R-16 | (Removed.) A building in foreign territory works as usual, training included (D-28). | - | D-28 |
 | R-17 | `MoveUnit` never declares war. The UI sends `DeclareWar` and then `MoveUnit`. | MUST | P-17 |
-| R-18 | A city fall changes the owner of the city things only: the centre and everything inside the new core, towers and fortresses included (D-19). Buildings outside the new core that carry their own claim (outposts, towers, fortresses, harbours) keep their owner and their land; nothing is demolished because its home city fell. | MUST | D-13, D-19, P-23 |
+| R-18 | A city fall changes the owner of the city things only: the centre and everything inside the new core, towers and fortresses included (D-19). Buildings outside the new core that claim land beyond their own tile (outposts, towers, fortresses, harbours) keep their owner and their land; nothing is demolished because its home city fell. | MUST | D-13, D-19, P-23 |
 
 | ID | Non-functional requirement | Priority |
 |---|---|---|
@@ -201,7 +201,7 @@ implementation is not scheduled.
 
 | Term | Meaning |
 |---|---|
-| Source | A building that claims land: city, fortress, tower, harbour, mine, lumber camp, farm. |
+| Source | A building. It claims land around it by its radius; every building claims at least its own tile (radius 0): city, fortress, tower, harbour, mine, lumber camp and farm claim more, a wall or a barracks only the tile it stands on (D-29). |
 | Claim | The set of tiles within a source's radius (Manhattan distance, terrain independent). |
 | Territory | The tiles a player owns after all claims are resolved. |
 | Enclave of a building | A building's own tile inside the land of another player. It is its owner's land (one tile), not a second layer of ownership (D-28). |
@@ -262,7 +262,7 @@ expelled; foreign outposts keep their own tile (R-05).
 **Linking.** A tower or fortress may only be built where its tile touches (is inside or next to) land claimed by an own
 city, tower or fortress. Outpost land and a bare building tile do not count, otherwise farm, tower, farm, tower would
 hop across the map (P-12). Outposts need no link. `BuildAt` (building without a unit) is limited to own territory. Flak towers
-and all other building types claim nothing and are no link.
+and all other building types claim only their own tile and are no link.
 
 **Growing and losing land.** Found a city on unclaimed land (+61 tiles at once), level a city up (the core radius grows at
 levels 3, 5, 7, 9, 11, 15, 19 ...), build a tower or fortress at the own edge, build outposts, or conquer. Land is lost when a
@@ -271,10 +271,10 @@ the new radius become unclaimed (image 6: 61 tiles flip to the taker, 24 become 
 
 **City fall** (D-13, P-23). Today a city fall demolishes every building of the victim whose home city it is, however far
 away, unless it lies inside the new smaller core (those go to the taker). That changes: only the city things change
-owner, that is the centre and what stands inside the new core. Buildings that carry their own claim (fortresses, towers, harbours,
+owner, that is the centre and what stands inside the new core. Buildings that claim land beyond their own tile (fortresses, towers, harbours,
 mines, lumber camps, farms) keep their owner and their land, and nothing is demolished because its home city fell. The exception is
 what stands inside the new core: that goes to the taker, towers and fortresses included (D-19), otherwise enemy towers would stand in
-the middle of the captured city. Buildings outside the new core stay with their owner; those without a claim (walls, barracks,
+the middle of the captured city. Buildings outside the new core stay with their owner; those that claim only their own tile (walls, barracks,
 warehouses) stay with their owner as enclaves in the taker's land and work as usual (D-28).
 
 **Building and settling.** Nobody builds in foreign territory (like in a foreign core today, only larger). A settler founds
@@ -376,7 +376,7 @@ that plus 3.
 | Defensive tower | 2, +1 at level 5, +1 at level 10 (max 4) *(proposal)* | 13 to 41 |
 | Harbour | 2 | 13 |
 | Mine, lumber camp, farm: level 1-4 / 5-9 / 10 and up (cap) *(proposal)* | 1 / 2 / 3 | 5 / 13 / 25 |
-| All other building types (flak tower, airfield, dam, barracks, warehouse, wall, housing, library, ...) | none | none |
+| All other building types (flak tower, airfield, dam, barracks, warehouse, wall, housing, library, ...) | 0 (their own tile only, D-29) | 1 |
 
 The radius of a city grows at levels 3, 5, 7, 9, 11, 15, 19, ...
 
@@ -603,6 +603,7 @@ edited: a changed decision becomes a new row and the old one is marked supersede
 | D-26 | 2026-12-20 | **The neural network (adaptive AI) is out of scope:** correcting it for the new rules is the project owner's own task. This concept and its plan only cover the rule-based AI and the client autopilots. | Separate work with its own tooling and training. | Decided |
 | D-27 | 2026-12-20 | **Two clarifications after the final review.** (1) The countryside rule "nearest city wins" stays: a new or levelled city takes the countryside tiles that are nearer to it, also from a foreign city, as `CityArea` does for cores today. The statements that land changes owner only by conquest are corrected (R-03, ADR-002, A-04, 6.2, image 8). (2) `borderTension` has no exemption: garrisons count, and a city on the border with a garrison makes relations harder, as in reality. | A wording fix, not a rule change; one rule without exceptions. | Decided |
 | D-28 | 2026-12-20 | **One owner per tile, and buildings in foreign land keep working.** A building's tile is its owner's land (a one-tile enclave); there is no second layer of ownership. A building in foreign territory works as usual, training included (P-11 is dropped): if the enemy takes your city but your barracks stays yours, you keep training there. Enclave tiles count as land of their owner for border tension (an enemy garrison next to your enclave is tension, as in reality), and a unit on its own enclave leaves like any crossing: a war or a right. Supersedes ADR-009 and P-11; revises the handling of F-01 of the final review. | Simpler than two layers; the owner finds the staging-base worry unconvincing, since a building that still belongs to you may train. | Decided |
+| D-29 | 2026-12-20 | **Every building claims at least the tile it stands on.** A wall, a barracks or any other building has a claim of radius 0: only its own tile, nothing around it. Buildings with a radius (city, fortress, tower, harbour, outposts) claim that radius on top. This is the same as R-05 and step 1 of the resolution order, now said as one model: every building is a source. Refines R-02, R-05 and D-28. | One model for all buildings; a wall can never grab land beyond its own tile, so it is no cheap land grabber. | Decided |
 | P-01 | 2026-12-19 | Owner of a tile: nearest reaching source wins, tiers city > fortress and tower > outposts. | Same rule as `CityArea` ("the nearer city wins"). | Superseded in part by P-20 |
 | P-02 | 2026-12-19 | City claim = core radius + 3 (the existing countryside). Table in 6.3. | Reuses an existing number. A fixed 10 would leave no free land at start distance "near" (10) or city spacing 9-16. | Proposed |
 | P-03 | 2026-12-19 | Towers and fortresses must touch own territory and claim only unclaimed tiles. | Prevents claim chains through enemy land and border creeping. | Superseded by P-12 |
@@ -668,7 +669,7 @@ edited: a changed decision becomes a new row and the old one is marked supersede
 | Component | Where (proposal) | Responsibility |
 |---|---|---|
 | `Territory` | `packages/game_core/lib/src/rules/territory.dart` | Pure and derived, never stored. One owner per tile (D-28): `ownerAt(p)` is the owner of the building on the tile, else the owner by the claim steps 2 to 5. Also `sourceAt`, `edgeTiles`, `claimOf(player)`. Reads only the buildings, the map and terrain events; never diplomacy, never the scenario kit or `game_world`. It is `resolve(CityArea cores, sources)`: the nearest-city countryside rule exists once (in `CityArea` or one shared function), not twice. |
-| Claim function | same | One exhaustive `switch` over `BuildingType` returning the radius and the tier (by `effectiveLevel`), also used by the build preview (image 5) and the AI. A new building type forces a decision. `CityArea.claimRadiusFor(level)` is the one city formula (core radius + 3). |
+| Claim function | same | One exhaustive `switch` over `BuildingType` returning the radius (at least 0) and the tier (by `effectiveLevel`), also used by the build preview (image 5) and the AI. A new building type forces a decision. `CityArea.claimRadiusFor(level)` is the one city formula (core radius + 3). |
 | `TerritoryRules` | `rules/territory_rules.dart` | Crossing only. `closedOwners(state, player)`: the owners whose land is closed to the player (peace, pact, no passage); a pure function of `state.diplomacy` (deals live there and expired ones are removed by `DealRules.settle`), later also of the unit's crossing capability. `ownersToCross(state, unit, target)`: one search that treats closed owners as open and reports which it crossed; the what-if for the prompt and for the AI. |
 | `TerritoryExpulsion` | `rules/territory_expulsion.dart` | `settle(state)`: the one entry point of the deterministic move of stranded units (P-08, ADR-006). Returns the state and a report. |
 | `BuildRules` | exists | New `citySiteError(state, player, position)` extracted from the inline checks of `foundCity`; `zoneError` gains the foreign-territory error and the tower link; `buildAt` and `EngineeringRules.buildOnWater` go through it. |
@@ -1286,7 +1287,7 @@ only; none reopened a product decision.
 | O-17, F-10 | PR slicing | Accepted: preparation PRs 4 and 7, the expulsion in PR 8, PR 9 follows PR 8 (16.3). |
 | O-18, F-13 | `DealTerms` details | Accepted: passage stands alone, shared `_overlaps`, consumers, no passage between allies (6.2, 11.3). |
 | O-19 | AI items | Accepted: withdraw before a passage ends, landing funnels (6.5). |
-| O-20 | The claim table is not exhaustive | Accepted: one exhaustive `switch`, `effectiveLevel`, flak tower claims nothing (6.3, 11.1). |
+| O-20 | The claim table is not exhaustive | Accepted: one exhaustive `switch`, `effectiveLevel`, flak tower claims its own tile only (6.3, 11.1, D-29). |
 | O-21, F-11, F-12 | Wrong references and stale text | Accepted: all corrected. |
 | F-13 | Smaller points (healing precedence, `minHeal`, P-11 war case, `spawnTile`) | Accepted: 6.2, 6.6; the P-11 point is moot (D-28). |
 
@@ -1294,6 +1295,7 @@ only; none reopened a product decision.
 
 | Date | Change |
 |---|---|
+| 2026-12-20 | **D-29:** every building claims at least its own tile (radius 0): one model, every building is a source. |
 | 2026-12-20 | **D-28:** one owner per tile, enclaves are their owner's land, buildings in foreign land keep working (P-11 dropped), enemy enclaves count for border tension. |
 | 2026-12-20 | **Final review by two independent reviewers incorporated** (section 18.2): architecture rewritten (11.1 to 11.4, ADR-004, ADR-006, ADR-009 written and superseded the same day, 11.6), plan rewritten with preparation PRs, gates and an inventory (16), the AI table extended (6.5), stale text and references fixed; **D-27** (cities take nearer countryside, a wording fix; garrisons count for border tension). Images 2 and 8 updated. |
 | 2026-12-20 | **D-26:** the neural network is the project owner's task and not part of this plan. |
