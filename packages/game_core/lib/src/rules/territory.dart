@@ -48,7 +48,7 @@ final class Territory {
   // ---- questions -------------------------------------------------------------
 
   /// The player whose land [p] is, or null.
-  String? ownerAt(Position p) => sourceAt(p)?.ownerId;
+  String? ownerAt(Position p) => ownerIdAt(p.x, p.y);
 
   /// The source whose land [p] is, or null: the building on the tile if there is one, else the source whose claim holds it.
   TerritorySource? sourceAt(Position p) {

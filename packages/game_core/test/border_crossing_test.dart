@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:game_core/game_core.dart';
 import 'package:game_core/src/models/game/player_manager.dart';
 import 'package:test/test.dart';
@@ -128,8 +130,8 @@ void main() {
       expect(MovementRules.moveUnit(s, me, walker.id, pos(6, 0)).error, ActionError.borderClosed);
       // Behind a river at war too: no way, whatever the diplomacy says.
       final river = {for (var y = -8; y <= 8; y++) pos(2, y)};
-      final cut = world(units: [unit(UnitType.soldierTroop, 0, 0)], water: river);
-      expect(MovementRules.moveUnit(cut, me, cut.units.single.id, pos(3, 0)).error, isNot(ActionError.borderClosed));
+      final cut = world(units: [unit(UnitType.soldierTroop, 1, 0)], water: river);
+      expect(MovementRules.moveUnit(cut, me, cut.units.single.id, pos(3, 0)).error, ActionError.noPath);
     });
 
     test('the same move works after a declaration of war', () {
@@ -144,16 +146,16 @@ void main() {
     test('names the player at peace whose land the way leads over; nobody when the way is free', () {
       final walker = unit(UnitType.soldierTroop, 4, 0);
       final s = world(units: [walker]);
-      expect(TerritoryRules.ownersToCross(s, walker, pos(6, 0)), {rival});
-      expect(TerritoryRules.ownersToCross(s, walker, pos(2, 0)), isEmpty);
+      expect(BorderCrossing.ownersToCross(s, walker, pos(6, 0)), {rival});
+      expect(BorderCrossing.ownersToCross(s, walker, pos(2, 0)), isEmpty);
     });
 
     test('nobody for a pact (no war can be declared), nobody for the peace lock after a treaty', () {
       final walker = unit(UnitType.soldierTroop, 4, 0);
-      expect(TerritoryRules.ownersToCross(world(units: [walker], status: DiplomaticStatus.pact), walker, pos(6, 0)), isEmpty);
+      expect(BorderCrossing.ownersToCross(world(units: [walker], status: DiplomaticStatus.pact), walker, pos(6, 0)), isEmpty);
       var locked = world(units: [walker]);
       locked = locked.copyWith(diplomacy: locked.diplomacy.withRelation(me, rival, Relation(DiplomaticStatus.peace, since: 18, lockUntil: 28)));
-      expect(TerritoryRules.ownersToCross(locked, walker, pos(6, 0)), isEmpty);
+      expect(BorderCrossing.ownersToCross(locked, walker, pos(6, 0)), isEmpty);
       expect(MovementRules.moveUnit(locked, me, walker.id, pos(6, 0)).error, ActionError.borderClosed, reason: 'the border is the reason all the same');
     });
 
@@ -164,8 +166,8 @@ void main() {
       expect(s.diplomacy.status(me, third), DiplomaticStatus.peace);
       final walker = s.units.single;
       // Too far for one round, but the route is searched without the limit of the round.
-      expect(TerritoryRules.ownersToCross(s, walker, pos(8, 0)), {third, rival});
-      expect(TerritoryRules.ownersToCross(s, walker, pos(-5, 0)), {third});
+      expect(BorderCrossing.ownersToCross(s, walker, pos(8, 0)), {third, rival});
+      expect(BorderCrossing.ownersToCross(s, walker, pos(-5, 0)), {third});
     });
   });
 
@@ -207,7 +209,8 @@ void main() {
       expect(report.single.landOwner, rival);
       expect(report.single.to, moved.position);
       expect(next.events.expulsions, report);
-      // The nearest legal tile: the tile of the rival's land edge, 3 tiles from (8,0) is x 4.
+      // The nearest tiles outside the rival's land are four steps away; the ring search takes the one in the top row first.
+      expect(moved.position, pos(8, -4));
       expect(moved.position.manhattanDistance(walker.position), 4);
     });
 
@@ -274,10 +277,128 @@ void main() {
     });
   });
 
-  test('the same state gives the same expulsions', () {
+  group('what the review of the first version found', () {
+    test('while routes are remembered, the what-if searches neither give a wrong answer nor spoil the real ones', () {
+      final walker = unit(UnitType.soldierTroop, 4, 0);
+      final s = world(units: [walker]);
+      PathFinder.clearMemo();
+      PathFinder.memoize = true;
+      addTearDown(() {
+        PathFinder.memoize = false;
+        PathFinder.clearMemo();
+      });
+      expect(BorderCrossing.ownersToCross(s, walker, pos(6, 0)), {rival}, reason: 'asked first, in a game that remembers routes');
+      expect(PathFinder.path(s, walker, pos(6, 0)), isNull, reason: 'the real world stays closed');
+      expect(BorderCrossing.closesTheWay(s, walker, pos(6, 0)), isTrue);
+      expect(PathFinder.path(s, walker, pos(6, 0)), isNull);
+      expect(PathFinder.path(s, walker, pos(2, 0)), isNotNull);
+    });
+
+    test('the what-if search leaves the context of the real game as it was', () {
+      final walker = unit(UnitType.soldierTroop, 4, 0);
+      final s = world(units: [walker]);
+      PathFinder.reachable(s, walker, 4);
+      BorderCrossing.closesTheWay(s, walker, pos(6, 0));
+      expect(PathFinder.reachable(s, walker, 4).keys.every((p) => Territory.of(s).ownerAt(p) != rival), isTrue);
+    });
+
+    test('the record of expulsions survives a save', () {
+      final s = world(units: [unit(UnitType.soldierTroop, 8, 0)]);
+      final next = TerritoryExpulsion.settle(s).$1;
+      expect(next.events.expulsions, hasLength(1));
+      final back = GameState.fromJson(jsonDecode(jsonEncode(next.toJson())) as Map<String, dynamic>);
+      expect(back.events.expulsions, next.events.expulsions);
+    });
+
+    test('a unit that cannot be moved is told of once, however often the borders are settled', () {
+      var map = TileMap(seed: 1).withTiles([
+        for (var x = -40; x <= 50; x++)
+          for (var y = -40; y <= 40; y++) Tile(position: pos(x, y), type: TileType.water),
+      ]).withTile(Tile(position: pos(8, 0), type: TileType.grass));
+      var s = world(units: [unit(UnitType.soldierTroop, 8, 0)], mine: false).copyWith(map: map);
+      for (var i = 0; i < 3; i++) {
+        s = TerritoryExpulsion.settle(s).$1;
+      }
+      expect(s.events.expulsions, hasLength(1));
+      expect(identical(TerritoryExpulsion.settle(s).$1, s), isTrue, reason: 'nothing new, nothing changed');
+    });
+
+    test('a city founded next to a unit of another player moves it out at once (executeCommand)', () {
+      final settler = unit(UnitType.settler, -8, 0);
+      final intruder = unit(UnitType.soldierTroop, -4, 0, owner: rival);
+      final s = world(units: [settler, intruder], mine: false);
+      expect(TerritoryRules.isClosedAt(s, rival, pos(-4, 0)), isFalse, reason: 'free land before the city');
+      final founded = executeCommand(s, FoundCity(me, settler.id));
+      expect(founded.ok, isTrue, reason: '${founded.error}');
+      final moved = founded.state.units.firstWhere((u) => u.id == intruder.id);
+      expect(TerritoryRules.isClosedAt(founded.state, rival, moved.position), isFalse);
+      expect(moved.position, pos(-4, -2), reason: 'two steps, the first free tile of the ring');
+      expect(founded.state.events.expulsions.single.landOwner, me);
+    });
+
+    test('units of two players stranded on one tile do not end on one tile; a tile with a building of another player is not one', () {
+      final mine = unit(UnitType.soldierTroop, 8, 0), theirs = unit(UnitType.soldierTroop, 8, 0, owner: third);
+      final wall = Building.create(BuildingType.wall, pos(7, -3), ownerID: rival);
+      final s = world(units: [mine, theirs], extra: [wall]);
+      final next = TerritoryExpulsion.settle(s).$1;
+      final at = [for (final u in next.units) u.position];
+      expect(at.toSet(), hasLength(2));
+      expect(at, isNot(contains(pos(7, -3))), reason: 'a wall of another player stands there');
+      expect(next.units.every((u) => !TerritoryRules.isClosedAt(next, u.ownerID, u.position)), isTrue);
+    });
+
+    test('an aircraft is moved only to a tile within the fuel range of an airfield of its own', () {
+      final plane = unit(UnitType.fighter, 8, 0);
+      expect(TerritoryExpulsion.settle(world(units: [plane])).$2.single.to, isNull, reason: 'no airfield: it stays');
+      final field = Building.create(BuildingType.airfield, pos(-9, 0), ownerID: me);
+      final next = TerritoryExpulsion.settle(world(units: [plane], extra: [field]));
+      expect(next.$2.single.to, isNotNull);
+      expect((AirRules.fuelSlack(next.$1, next.$1.units.single) ?? -1) >= 0, isTrue);
+    });
+
+    test('a passenger cannot land on closed land (borderClosed), and a boat cannot be launched into closed water', () {
+      final water = {for (var x = 3; x <= 9; x++) for (var y = -2; y <= 2; y++) pos(x, y)};
+      final boat = unit(UnitType.galleon, 4, 2), rider = unit(UnitType.soldierTroop, 4, 2);
+      var s = world(units: [boat, rider], water: water);
+      s = s.copyWith(cargo: {boat.id: [rider.id]});
+      expect(NavalRules.disembark(s, me, rider.id, pos(4, 3)).ok, isTrue, reason: 'land nobody holds');
+      final onShore = s.copyWith(units: [boat.copyWith(position: pos(9, 2)), rider.copyWith(position: pos(9, 2))]);
+      expect(NavalRules.disembark(onShore, me, rider.id, pos(9, 3)).error, ActionError.borderClosed, reason: 'land of the rival');
+      // A harbour whose water the rival holds is no place to build boats.
+      final held = {for (var x = 6; x <= 7; x++) for (var y = -1; y <= 1; y++) pos(x, y)};
+      final h = Building.create(BuildingType.harbour, pos(5, 0), ownerID: me);
+      final closed = world(extra: [h], water: held);
+      expect(NavalRules.seaIsClosed(closed, h.position, me), isTrue);
+      expect(NavalRules.seaIsClosed(world(extra: [h], water: {pos(3, 0), pos(2, 0)}), h.position, me), isFalse);
+      expect(NavalRules.seaIsClosed(world(extra: [h]), h.position, me), isFalse, reason: 'no water at all is no closed water');
+    });
+
+    test('who is closed to whom: war and an alliance open, peace and a pact close; the same classes are the same borders', () {
+      final peace = world().diplomacy, pact = world(status: DiplomaticStatus.pact).diplomacy;
+      final war = world(status: DiplomaticStatus.war).diplomacy, ally = world(status: DiplomaticStatus.alliance).diplomacy;
+      expect(TerritoryRules.sameBorders(peace, pact), isTrue);
+      expect(TerritoryRules.sameBorders(war, ally), isTrue);
+      expect(TerritoryRules.sameBorders(peace, war), isFalse);
+      expect(TerritoryRules.sameBorders(pact, ally), isFalse);
+      expect(TerritoryRules.sameBorders(peace, peace), isTrue);
+    });
+
+    test('a command that changes nothing of the borders (a unit trained) does not search for stranded units', () {
+      final s = world(units: [unit(UnitType.soldierTroop, 8, 0)]);
+      // The unit stands on closed land from the start of this state (nobody settled it): a command that is not about the
+      // borders leaves it alone, the next one that is (or the end of the round) moves it.
+      final city = s.buildings.firstWhere((b) => b.ownerID == me);
+      final trained = executeCommand(s, SetAutoRepair(me, city.id, true));
+      expect(trained.ok, isTrue);
+      expect(trained.state.units.single.position, pos(8, 0));
+    });
+  });
+
+  test('the same crowd is moved to the same tiles, one after the other', () {
     final units = [for (var i = 0; i < 6; i++) unit(UnitType.soldierTroop, 7 + i % 3, i - 3)];
     final a = TerritoryExpulsion.settle(world(units: units)).$1;
     final b = TerritoryExpulsion.settle(world(units: units)).$1;
     expect([for (final u in a.units) u.position], [for (final u in b.units) u.position]);
+    expect(a.units.every((u) => !TerritoryRules.isClosedAt(a, me, u.position)), isTrue);
   });
 }

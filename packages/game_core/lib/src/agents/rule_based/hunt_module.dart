@@ -690,7 +690,8 @@ class HuntModule {
     // may put them on the other).
     bool launches(Position h) {
       final spawn = NavalRules.spawnTile(s.state, h, me);
-      return spawn == null || water.contains(_key(spawn.x, spawn.y));
+      // A full sea is for a moment; water that is closed to me stays closed.
+      return spawn == null ? !NavalRules.seaIsClosed(s.state, h, me) : water.contains(_key(spawn.x, spawn.y));
     }
 
     final harbours = [

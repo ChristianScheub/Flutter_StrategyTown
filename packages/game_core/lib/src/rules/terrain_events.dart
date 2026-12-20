@@ -16,6 +16,7 @@ import 'diplomacy_rules.dart';
 import 'event_rules.dart';
 import 'nearest_tile.dart';
 import 'path_finder.dart';
+import 'territory_rules.dart';
 
 /// What a flood (or a drought) knows about one player: the land that will lie
 /// under water, ring by ring, and the water it comes from.
@@ -597,12 +598,13 @@ class TerrainEvents {
       (occupied[key(u.position.x, u.position.y)] ??= []).add(u.ownerID);
     }
     final built = {for (final b in state.buildings) key(b.position.x, b.position.y)};
+    final closedFor = <String, ClosedLand>{};
     for (var i = 0; i < units.length; i++) {
       final u = units[i];
       if (u.isNaval || u.isAir || state.isEmbarked(u.id)) continue;
       final k = key(u.position.x, u.position.y);
       if (!keys.contains(k)) continue;
-      final to = _nearestDry(state, u, keys, occupied, built);
+      final to = _nearestDry(state, u, keys, occupied, built, closedFor[u.ownerID] ??= TerritoryRules.closedLand(state, u.ownerID));
       final hurt = EventRules.withHealth(u, max(1, u.currentHealth - (u.maxHealth * unitLoss / 100).round()));
       units[i] = to == null ? hurt : hurt.copyWith(position: to);
       if (to != null) {
@@ -615,13 +617,14 @@ class TerrainEvents {
     return (state.copyWith(units: units), moved);
   }
 
-  /// The nearest tile [u] can stand on that is not one of [keys]: empty and
-  /// without a building if there is one, else with units of friends only.
-  static Position? _nearestDry(GameState state, Unit u, Set<int> keys, Map<int, List<String>> occupied, Set<int> built) {
+  /// The nearest tile [u] can stand on that is not one of [keys] and not closed land: empty and without a building if there is
+  /// one, else with units of friends only.
+  static Position? _nearestDry(
+      GameState state, Unit u, Set<int> keys, Map<int, List<String>> occupied, Set<int> built, ClosedLand closed) {
     for (var pass = 0; pass < 2; pass++) {
       final found = NearestTile.find(u.position, (x, y) {
         final k = key(x, y);
-        if (keys.contains(k) || built.contains(k)) return false;
+        if (keys.contains(k) || built.contains(k) || closed.closedAt(x, y)) return false;
         if (!state.map.getTileAt(x, y).isWalkable) return false;
         final here = occupied[k];
         if (pass == 0) return here == null || here.isEmpty;

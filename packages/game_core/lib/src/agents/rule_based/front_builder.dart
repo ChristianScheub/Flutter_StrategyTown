@@ -10,6 +10,7 @@ import '../../models/units/unit.dart';
 import '../../models/units/unit_factory.dart';
 import '../../rules/build_rules.dart';
 import '../../rules/path_finder.dart';
+import '../../rules/territory_rules.dart';
 import '../agent_session.dart';
 import 'ai_plan.dart';
 import 'ai_threat.dart';
@@ -344,7 +345,10 @@ final class _Detour {
       (p.x - _fx).abs() + (p.y - _fy).abs() + (p.x - _tx).abs() + (p.y - _ty).abs() <= length + 4;
 
   bool holdsIn(GameState world) {
-    if (!identical(diplomacy, world.diplomacy) && !PathFinder.sameWars(diplomacy, world.diplomacy)) return false;
+    if (!identical(diplomacy, world.diplomacy) &&
+        !(PathFinder.sameWars(diplomacy, world.diplomacy) && TerritoryRules.sameBorders(diplomacy, world.diplomacy))) {
+      return false;
+    }
     final now = world.map;
     if (!identical(map, now) && !(TileMap.sameBy(map, now, _walkable) && TileMap.sameBy(map, now, _water))) {
       return false;

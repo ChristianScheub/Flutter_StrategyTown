@@ -40,17 +40,21 @@ class DiplomacyRules {
 
   // ---- war -------------------------------------------------------------------
 
+  /// Why [player] may not declare war on [other] now, or null: only a known player, only from peace, and not in the rounds right
+  /// after a peace treaty.
+  static ActionError? declareWarError(GameState state, String player, String other) {
+    if (player == other || !_known(state, other)) return ActionError.diplomacyInvalid;
+    final r = state.diplomacy.relation(player, other);
+    if (r.status != DiplomaticStatus.peace) return ActionError.diplomacyInvalid;
+    if (state.turn < r.lockUntil) return ActionError.peaceLock;
+    return null;
+  }
+
   /// [player] declares war on [other] (at once). Only possible from peace, and
   /// not in the rounds right after a peace treaty.
   static ActionResult declareWar(GameState state, String player, String other) {
-    if (player == other || !_known(state, other)) {
-      return ActionResult.fail(state, ActionError.diplomacyInvalid);
-    }
-    final r = state.diplomacy.relation(player, other);
-    if (r.status != DiplomaticStatus.peace) {
-      return ActionResult.fail(state, ActionError.diplomacyInvalid);
-    }
-    if (state.turn < r.lockUntil) return ActionResult.fail(state, ActionError.peaceLock);
+    final refused = declareWarError(state, player, other);
+    if (refused != null) return ActionResult.fail(state, refused);
     final war = state.copyWith(
         diplomacy: state.diplomacy.withRelation(
             player, other, Relation(DiplomaticStatus.war, since: state.turn)));

@@ -409,16 +409,18 @@ class Promotion {
   int get hashCode => Object.hash(round, unitId, unitType, owner, rank, x, y);
 }
 
-/// A unit that was moved out of land it had no right to be on (the peace came, a passage ended, a city was founded around it):
-/// what the round report shows and what the diplomacy reads for the overstay of a passage. Kept in [GameEvents.expulsions] (a
-/// record like [GameEvents.captures], not part of the checksum). [to] is null when no tile was found: the unit stayed.
+/// A unit that was moved out of land it had no right to be on (the peace came, a city was founded or grew around it): what the
+/// round report shows. Kept in [GameEvents.expulsions] (a record like [GameEvents.captures], not part of the checksum). [to] is
+/// null when no tile was found: the unit stayed (and is told of once).
 class Expulsion extends Equatable {
   final int round;
   final String unitId;
   final UnitType unitType;
 
-  /// The owner of the unit, and the owner of the land it stood on.
+  /// The owner of the unit.
   final String owner;
+
+  /// The owner of the land it stood on.
   final String landOwner;
   final Position from;
   final Position? to;

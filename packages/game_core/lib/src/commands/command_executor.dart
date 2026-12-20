@@ -36,13 +36,15 @@ ActionResult executeCommand(GameState state, GameCommand command) {
   return result;
 }
 
-/// After a command that changed the diplomacy or the buildings (and so the borders), units that stand on land they have no
-/// right to be on are moved out (one place for every event: a war ended by a peace treaty, a city founded or grown around a
-/// unit, a deal that ended). A diplomacy that changed also ends what the route memo of an AI turn remembers.
+/// After a command that moved a border (a war or a peace, an alliance, a new or grown source of land), units that stand on land
+/// they have no right to be on are moved out: one place for every event (a war ended by a peace treaty, a city founded or grown
+/// around a unit). A change of who is closed to whom also ends what the route memo of an AI turn remembers.
 GameState _bordersSettled(GameState before, GameState after) {
-  final diplomacyChanged = !identical(before.diplomacy, after.diplomacy);
-  if (diplomacyChanged && PathFinder.memoize) PathFinder.clearMemo();
-  if (!diplomacyChanged && identical(before.buildings, after.buildings)) return after;
+  final borders = TerritoryRules.sameBorders(before.diplomacy, after.diplomacy);
+  if (!borders && PathFinder.memoize) PathFinder.clearMemo();
+  if (borders && identical(before.buildings, after.buildings)) return after;
+  // The same territory (a unit trained, a wall hit) and the same borders: nobody can have been stranded by this command.
+  if (borders && identical(Territory.of(before), Territory.of(after))) return after;
   return TerritoryExpulsion.settle(after).$1;
 }
 

@@ -36,7 +36,10 @@ class TrainingRules {
     final spawn = UnitFactory.createUnit(unitType, building.position, ownerID: playerId).isNaval
         ? NavalRules.spawnTile(state, building.position, playerId)
         : building.position;
-    if (spawn == null) return ActionResult.fail(state, ActionError.noSpawnTile);
+    if (spawn == null) {
+      return ActionResult.fail(
+          state, NavalRules.seaIsClosed(state, building.position, playerId) ? ActionError.borderClosed : ActionError.noSpawnTile);
+    }
     var paid = resources;
     for (final entry in cost.entries) {
       if (entry.value > 0) paid = paid.subtract(entry.key, entry.value);

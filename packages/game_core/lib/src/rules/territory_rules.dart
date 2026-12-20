@@ -1,14 +1,12 @@
 import '../models/game/diplomacy.dart';
 import '../models/game/game_state.dart';
 import '../models/map/position.dart';
-import '../models/units/unit.dart';
-import 'path_finder.dart';
 import 'territory.dart';
 
-/// Who may enter whose land (concept ConceptBorder.md, section 6.2, D-23): a unit crosses the land of a player it is at
-/// war or allied with, and land nobody holds, freely; the land of everybody else (peace, a pact) is closed to it. Pure
-/// functions of the diplomacy and the [Territory]; the path finder and the landing rules ask [closedOwners], the war prompt
-/// asks [ownersToCross].
+/// Who may enter whose land (concept ConceptBorder.md, section 6.2, D-23): a unit crosses the land of a player it is at war or
+/// allied with, and land nobody holds, freely; the land of everybody else (peace, a pact) is closed to it. Pure functions of the
+/// diplomacy and the [Territory]; the path finder and the landing rules ask [closedLand], the war prompt asks
+/// `BorderCrossing.ownersToCross`.
 abstract final class TerritoryRules {
   /// The players whose land is closed to [player]: everybody who owns a building and is at peace or in a pact with [player].
   /// A new set for every call (the territory keeps the owners, the diplomacy the statuses); it may be changed by the caller.
@@ -20,11 +18,16 @@ abstract final class TerritoryRules {
     };
   }
 
+  /// The land that is closed to [player]: what the searches ask for every tile.
+  static ClosedLand closedLand(GameState state, String player) {
+    final owners = closedOwners(state, player);
+    return owners.isEmpty ? ClosedLand.none : ClosedLand._(owners, Territory.of(state));
+  }
+
   /// Whether the land of [owner] is closed to [player].
   static bool isClosed(GameState state, String player, String owner) {
     if (owner == player) return false;
-    final status = state.diplomacy.status(player, owner);
-    return status == DiplomaticStatus.peace || status == DiplomaticStatus.pact;
+    return _closes(state.diplomacy.status(player, owner));
   }
 
   /// Whether [target] is land that is closed to [player].
@@ -33,55 +36,41 @@ abstract final class TerritoryRules {
     return owner != null && isClosed(state, player, owner);
   }
 
-  /// The owners [unit] would have to fight to reach [target]: empty when it can go there as things are, and empty when it
-  /// cannot go there at war either (a pact, the peace lock after a treaty, the sea or a wall in the way). Otherwise the owners at
-  /// peace whose land the route crosses once war is declared on them (what the war prompt names). The route is searched at war,
-  /// as it will be walked: hostile units and walls in the way count.
-  static Set<String> ownersToCross(GameState state, Unit unit, Position target) {
-    final me = unit.ownerID;
-    final closed = closedOwners(state, me);
-    if (closed.isEmpty || PathFinder.path(state, unit, target) != null) return const {};
-    final declarable = {
-      for (final owner in closed)
-        if (_canDeclare(state, me, owner)) owner,
-    };
-    if (declarable.isEmpty) return const {};
-    final route = PathFinder.path(_atWarWith(state, me, declarable), unit, target);
-    if (route == null) return const {};
-    final land = Territory.of(state);
-    // The route may also cross the land of a pact: then nothing can be done about it.
-    final crossed = <String>{};
-    for (final p in route) {
-      final owner = land.ownerAt(p);
-      if (owner != null && closed.contains(owner)) crossed.add(owner);
+  static bool _closes(DiplomaticStatus s) => s == DiplomaticStatus.peace || s == DiplomaticStatus.pact;
+
+  /// Whether every pair of players is closed to each other under [a] exactly when it is under [b] (peace or a pact: closed; war
+  /// or an alliance: open). What a search of a route asks of the diplomacy, beyond who is at war.
+  static bool sameBorders(Diplomacy a, Diplomacy b) {
+    if (identical(a, b)) return true;
+    if (_closes(a.defaultStatus) != _closes(b.defaultStatus)) return false;
+    for (final e in a.relations.entries) {
+      if (_closes(e.value.status) != _closes(b.relations[e.key]?.status ?? b.defaultStatus)) return false;
     }
-    return crossed.every(declarable.contains) ? crossed : const {};
-  }
-
-  /// Whether the borders are what keeps [unit] from reaching [target] this round: it could get there, with the action points it
-  /// has left, if the land of the players at peace or in a pact with it were open. What [MovementRules.moveUnit] answers with
-  /// [ActionError.borderClosed] instead of "no path".
-  static bool closesTheWay(GameState state, Unit unit, Position target) {
-    final closed = closedOwners(state, unit.ownerID);
-    if (closed.isEmpty) return false;
-    return PathFinder.reachable(_atWarWith(state, unit.ownerID, closed), unit, unit.actionsLeft)[target] != null;
-  }
-
-  /// [state] as it would be if [player] were at war with every one of [owners].
-  static GameState _atWarWith(GameState state, String player, Set<String> owners) {
-    var diplomacy = state.diplomacy;
-    for (final owner in owners) {
-      diplomacy = diplomacy.withRelation(player, owner, const Relation(DiplomaticStatus.war));
+    for (final e in b.relations.entries) {
+      if (!a.relations.containsKey(e.key) && _closes(e.value.status) != _closes(a.defaultStatus)) return false;
     }
-    return state.copyWith(diplomacy: diplomacy);
+    return true;
+  }
+}
+
+/// The land that is closed to one player in one state: the owners and the territory that says whose a tile is.
+final class ClosedLand {
+  const ClosedLand._(this.owners, this._land);
+
+  /// No land is closed (a lone player, or everybody at war or allied).
+  static const none = ClosedLand._({}, null);
+
+  final Set<String> owners;
+  final Territory? _land;
+
+  bool get isEmpty => owners.isEmpty;
+
+  /// Whether the tile ([x], [y]) is land of a closed owner.
+  bool closedAt(int x, int y) {
+    final land = _land;
+    return land != null && owners.contains(land.ownerIdAt(x, y));
   }
 
-  /// Whether [player] may declare war on [other] now (peace, and the peace lock after a treaty is over).
-  static bool _canDeclare(GameState state, String player, String other) {
-    final r = state.diplomacy.relation(player, other);
-    return r.status == DiplomaticStatus.peace &&
-        state.turn >= r.lockUntil &&
-        state.playerManager.hasPlayer(other) &&
-        !state.isEliminated(other);
-  }
+  /// The territory the answers come from (null when nothing is closed).
+  Territory? get territory => _land;
 }
