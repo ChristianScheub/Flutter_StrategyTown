@@ -9,6 +9,7 @@ import 'package:game_core/game_core.dart';
 
 import '../look/look_preset.dart';
 import '../look/water_surface.dart';
+import '../realistic/scene_debug.dart';
 import '../scene_layer.dart';
 import 'chunk_book.dart';
 import 'chunk_key.dart';
@@ -198,7 +199,8 @@ class TerrainLayer implements SceneLayer, BusyLayer {
       indices: job.indices,
       retainCpuData: false,
     );
-    final node = Node(mesh: Mesh(geometry, material));
+    // A chunk's mesh does not change once built, so its shadow tile is kept between frames.
+    final node = Node(mesh: Mesh(geometry, material))..shadowStatic = SceneDebug.staticShadows;
     scene.add(node);
     chunk.node = node;
     chunk.material = material;

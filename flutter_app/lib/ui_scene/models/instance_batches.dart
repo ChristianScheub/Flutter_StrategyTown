@@ -1,6 +1,8 @@
 import 'package:flutter_scene/scene.dart';
 import 'package:vector_math/vector_math.dart' as vm;
 
+import '../realistic/scene_debug.dart';
+
 /// Draws still models through shared instanced meshes: every part with the same
 /// geometry and material (all farms of one owner, all wall pieces of one kind)
 /// is one draw call, however many objects use it. The engine culls single
@@ -26,6 +28,9 @@ class InstanceBatches {
           final instanced = InstancedMesh(geometry: primitive.geometry, material: primitive.material, cullInstances: true);
           final batchNode = Node(name: 'batch')..addComponent(InstancedMeshComponent(instanced));
           batchNode.shadowCastingMode = unit && !unitShadows ? ShadowCastingMode.off : ShadowCastingMode.on;
+          // Buildings and wall pieces change rarely; units walk every round, and any change of a static
+          // caster makes the engine draw its tiles again, so units stay dynamic.
+          batchNode.shadowStatic = !unit && SceneDebug.staticShadows;
           scene.add(batchNode);
           return _Batch(instanced, batchNode, unit);
         });
