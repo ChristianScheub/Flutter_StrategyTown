@@ -22,6 +22,7 @@ import '../look/look_preset.dart';
 import '../map_render_input.dart';
 import '../scene_layer.dart';
 import '../terrain/terrain_height.dart';
+import 'frame_pacer.dart';
 import 'scene_debug.dart';
 import 'scene_layers.dart';
 
@@ -111,6 +112,25 @@ class _SceneMapViewState extends State<SceneMapView> {
   int _fpsFrames = 0;
   double _fpsStart = 0;
 
+  /// Lowers the frame rate while nothing happens (see [FramePacer]).
+  final FramePacer _pacer = FramePacer(idleFps: SceneDebug.idleFps);
+  final Stopwatch _wall = Stopwatch()..start();
+  double? _frameCap;
+
+  double get _now => _wall.elapsedMicroseconds / 1e6;
+
+  /// The player touched the map: back to the full frame rate at once.
+  void _wake() {
+    _pacer.wake(_now);
+    if (_frameCap != null && mounted) setState(() => _frameCap = null);
+  }
+
+  void _updatePace() {
+    final busy = _layers.any((l) => l is BusyLayer && (l as BusyLayer).busy);
+    final cap = _pacer.capAt(_now, moving: _camera.moving, busy: busy);
+    if (cap != _frameCap && mounted) setState(() => _frameCap = cap);
+  }
+
   void _tick(Duration elapsed, double dt) {
     _time = elapsed.inMicroseconds / 1e6;
     if (SceneDebug.showFps) {
@@ -134,6 +154,7 @@ class _SceneMapViewState extends State<SceneMapView> {
     for (final layer in _layers) {
       layer.update(frame);
     }
+    _updatePace();
   }
 
   @override
@@ -161,6 +182,7 @@ class _SceneMapViewState extends State<SceneMapView> {
   TapDispatcher get _taps => TapDispatcher(widget.input, _camera);
 
   void _onScaleStart(ScaleStartDetails d) {
+    _wake();
     _camera.stopMotion();
     _lastFocal = d.localFocalPoint;
     _lastScale = 1;
@@ -175,6 +197,7 @@ class _SceneMapViewState extends State<SceneMapView> {
   }
 
   void _onScaleUpdate(ScaleUpdateDetails d) {
+    _wake();
     if (_drawing) {
       if (d.pointerCount > 1) {
         // A second finger: it was a pinch after all.
@@ -196,6 +219,7 @@ class _SceneMapViewState extends State<SceneMapView> {
   }
 
   void _onScaleEnd(ScaleEndDetails d) {
+    _wake();
     if (_drawing) {
       _drawing = false;
       widget.input.planInput?.onDragEnd?.call();
@@ -207,6 +231,7 @@ class _SceneMapViewState extends State<SceneMapView> {
   }
 
   void _onPointerSignal(PointerSignalEvent e) {
+    _wake();
     if (e is PointerScrollEvent) {
       GestureBinding.instance.pointerSignalResolver.register(e, (event) {
         final s = event as PointerScrollEvent;
@@ -216,6 +241,7 @@ class _SceneMapViewState extends State<SceneMapView> {
   }
 
   void _onTapUp(TapUpDetails d) {
+    _wake();
     final plan = widget.input.planInput;
     if (plan != null) {
       final tile = _camera.tileAt(d.localPosition);
@@ -251,7 +277,12 @@ class _SceneMapViewState extends State<SceneMapView> {
         _camera.setView(box.biggest, widget.input.controlsInsets);
         return Listener(
           onPointerSignal: _onPointerSignal,
-          onPointerDown: (_) => _camera.stopMotion(),
+          onPointerDown: (_) {
+            _wake();
+            _camera.stopMotion();
+          },
+          onPointerMove: (_) => _wake(),
+          onPointerHover: (_) => _wake(),
           child: GestureDetector(
             behavior: HitTestBehavior.opaque,
             onScaleStart: _onScaleStart,
@@ -259,7 +290,7 @@ class _SceneMapViewState extends State<SceneMapView> {
             onScaleEnd: _onScaleEnd,
             onTapUp: _onTapUp,
             child: Stack(fit: StackFit.expand, children: [
-              SceneView(_scene, cameraBuilder: _engineCamera, onTick: _tick),
+              SceneView(_scene, cameraBuilder: _engineCamera, onTick: _tick, maxFrameRate: _frameCap),
               SceneMapControls(input: widget.input, camera: _camera),
               if (_foundingNote != null) FoundingNote(_foundingNote!),
               if (SceneDebug.showFps)

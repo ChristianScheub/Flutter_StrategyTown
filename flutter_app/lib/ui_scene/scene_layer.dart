@@ -45,3 +45,10 @@ abstract interface class SceneLayer {
   /// Called once; free everything the layer holds (nodes, textures, caches).
   void dispose();
 }
+
+/// A layer that can say it is still loading or building something. While any
+/// layer is busy the map keeps the full frame rate (see `FramePacer`), because
+/// the work is done a slice per frame.
+abstract interface class BusyLayer {
+  bool get busy;
+}

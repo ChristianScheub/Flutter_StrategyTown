@@ -26,7 +26,7 @@ abstract interface class ModelLookup {
 /// [ModelLibrary] (a grey block where a kind has none); units are simple
 /// placeholders until unit models exist. The pure decisions (what is shown, what
 /// is created or removed, how units glide) are in `objects/objects_plan.dart`.
-class ObjectsLayer implements SceneLayer {
+class ObjectsLayer implements SceneLayer, BusyLayer {
   final ModelLibrary library;
   final ModelLookup table;
 
@@ -48,6 +48,9 @@ class ObjectsLayer implements SceneLayer {
   final Map<String, String> _uKeys = {};
   final Map<String, Node> _uNodes = {};
   final Set<String> _pending = {};
+
+  @override
+  bool get busy => _pending.isNotEmpty;
   final Map<String, (double, double, double)> _uLast = {};
 
   // Animated parts of the shown models (only objects with moving parts).

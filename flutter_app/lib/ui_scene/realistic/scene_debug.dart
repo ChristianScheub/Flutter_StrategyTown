@@ -6,6 +6,9 @@
 ///   (depth of field), `nofog`, `nograde`, `novig`, `noprops` (all plants),
 ///   `nograss` (grass, flowers, reeds), `notrees` (trees and bushes).
 ///
+/// * `?idlefps=N` sets the frame rate of a still map (default 15; 0 renders every
+///   display frame as before).
+///
 /// Example: `https://.../?fps=1&fx=noshadow,nofocus`.
 class SceneDebug {
   SceneDebug._();
@@ -17,6 +20,9 @@ class SceneDebug {
 
   /// Whether [name] was switched off in the address.
   static bool off(String name) => _off.contains(name);
+
+  /// Frames per second of a still map (see `FramePacer`).
+  static final double idleFps = double.tryParse(Uri.base.queryParameters['idlefps'] ?? '') ?? 15;
 
   /// Whether the frame rate readout is shown.
   static final bool showFps = Uri.base.queryParameters['fps'] == '1';

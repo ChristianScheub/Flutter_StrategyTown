@@ -39,7 +39,7 @@ class _Chunk {
 /// the mesh first (a plain colour at once), then the ground texture and normal map
 /// from the [GroundBaker]. Far chunks are removed from the scene and dropped; the
 /// engine frees their GPU buffers and textures when nothing refers to them.
-class TerrainLayer implements SceneLayer {
+class TerrainLayer implements SceneLayer, BusyLayer {
   final GroundBaker baker;
 
   /// Pixels per side of the fine ground texture of chunks near the camera.
@@ -72,6 +72,11 @@ class TerrainLayer implements SceneLayer {
     LookPreset look = LookPreset.day,
   })  : _book = ChunkBook<_Chunk>(maxChunks: maxChunks),
         _water = WaterSurface(look: look);
+
+  bool _busy = false;
+
+  @override
+  bool get busy => _busy;
 
   @override
   String get name => 'terrain';
@@ -112,6 +117,7 @@ class TerrainLayer implements SceneLayer {
     _clock
       ..reset()
       ..start();
+    _busy = _meshing.isNotEmpty;
     _stepMeshes(scene);
     _stepBakes(map, cx, cz);
   }
@@ -158,6 +164,7 @@ class TerrainLayer implements SceneLayer {
     var best = double.infinity;
     var needsCoarse = false;
     for (final chunk in _book.values) {
+      if (chunk.uploading) _busy = true;
       if (chunk.node == null || chunk.uploading) continue;
       final d = ChunkBook.distanceTo(chunk.key, cx, cz);
       if (chunk.bake != null && chunk.bake!.isDone) {
@@ -179,6 +186,7 @@ class TerrainLayer implements SceneLayer {
       }
     }
     if (next == null) return;
+    _busy = true;
     final size = next.level == 0 ? coarseSize : textureSize;
     final bake = next.bake ??= baker.start(map, next.key, size: size);
     while (!bake.isDone && _clock.elapsedMicroseconds < meshBudgetMicros + bakeBudgetMicros) {
